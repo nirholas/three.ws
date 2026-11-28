@@ -3,6 +3,17 @@
 	"entries": [
 		{
 			"date": "2026-11-28",
+			"title": "Download everything your account holds, and delete it knowing exactly what happens",
+			"summary": "Settings, Danger Zone now has \"Download my data\": one JSON file with everything your three.ws account holds, from profile and linked sign-ins to avatars, agents, memories, payments and history, with signed links to every file you uploaded or generated. Passwords, keys and tokens are listed but never included, and other people in your records are shown as \"another-account\". \"Export all data\" on the dashboard now downloads the same complete file instead of a partial list. Deleting your account works again: since late October both account deletion and password reset could fail with a server error, and they no longer do. Deleting now says what really happens: you are signed out and taken offline at once, you get a confirmation email with the date everything is erased, and you can restore the account by emailing privacy@three.ws until then. When the 30 days are up, the purge also erases your newsletter subscription and pending invites, and asks PostHog to delete the analytics and session recordings tied to your account.",
+			"tags": [
+				"security",
+				"feature",
+				"fix"
+			],
+			"link": "/docs/account-deletion"
+		},
+		{
+			"date": "2026-11-28",
 			"title": "three.ws Forge for Supabase: insert a prompt, get a 3D model in Storage",
 			"summary": "Supabase projects can now make textured 3D models from text without running anything outside Supabase. Add two SQL migrations and one Edge Function, set two secrets, and every prompt a signed-in user inserts into the three_ws_models table becomes a GLB in a private Storage bucket under that user's folder, usually within a few minutes. Your app follows progress over Realtime and shows the model with a signed URL. Row level security lets each user insert only a prompt and read only their own models, a per-user cap of three unfinished models protects your quota, every submission is idempotent so a retry never pays twice, and a job waits out busy moments and the daily limit instead of failing. The setup guide is at three.ws/docs/supabase, with a complete example client, and the source is in integrations/supabase in the three.ws repository.",
 			"tags": [

@@ -4322,6 +4322,18 @@ URL: https://three.ws/docs/basecamp
 
 How the three.ws Basecamp chatbot works: command URLs and revoking them, the !threews commands, one generation per request, delivery back to the room, the callback guard, the settings API and the tests.
 
+### Docs · three.ws for Notion
+
+URL: https://three.ws/docs/notion
+
+How the three.ws Notion connection works: OAuth and Marketplace installs, which Forge models sync, the database columns, rate limits, token rotation, trashed databases, the API, storage, configuration and the tests.
+
+### Docs · Make a 3D model from a Linear issue
+
+URL: https://three.ws/docs/linear
+
+How the three.ws agent for Linear works: the install flow, what people can say, how a mention becomes an agent session with a model, token sealing and refresh, removal, the API, configuration and the tests.
+
 ### Docs · three.ws 3D for SharePoint and Viva Connections
 
 URL: https://three.ws/docs/microsoft-sharepoint
@@ -5522,6 +5534,18 @@ URL: https://three.ws/docs/three-microbuy
 
 Many tiny, real on-chain buys of $THREE per minute, each triggered by and paid through a settled pay-per-call payment. It exists to put continuous, verifiable buy pressure behind the platform's own token.
 
+### Docs · three.ws Forge for Supabase
+
+URL: https://three.ws/docs/supabase
+
+Insert a prompt into a Postgres table and get a textured 3D model back in Supabase Storage: two migrations and an Edge Function, with row level security, a private bucket and Realtime progress.
+
+### Docs · three.ws for Make
+
+URL: https://three.ws/docs/make
+
+Generate 3D models, manage your model library and create and talk to AI agents from Make scenarios, with an instant trigger for every three.ws webhook event.
+
 ### Docs · IBM watsonx and Granite
 
 URL: https://three.ws/docs/ibm
@@ -5724,6 +5748,13 @@ URL: https://three.ws/settings/microsoft-365
 Indexable: no (excluded from sitemap)
 
 Connect a three.ws account to your organization's Microsoft 365 tenant with admin consent, index your agents, Forge models and avatars for Microsoft Search and Copilot, choose who can see them, watch sync status, run a full re-sync, and disconnect.
+
+### Notion Connection Settings
+
+URL: https://three.ws/settings/notion
+Indexable: no (excluded from sitemap)
+
+Connect a Notion workspace, see how many Forge models have been added to its three.ws models database, include private models, sync now, open the database in Notion, and disconnect.
 
 ### MCP Integrations
 
@@ -6649,11 +6680,23 @@ URL: https://three.ws/integrations/basecamp
 
 Add the three.ws chatbot to Basecamp: type !threews and a description in a Campfire or Ping and a textured 3D model comes back in the room with a viewer, AR and a GLB download.
 
+### three.ws for Linear
+
+URL: https://three.ws/integrations/linear
+
+Add the three.ws agent to Linear: mention @three.ws on an issue or delegate it, and a textured 3D model comes back in the thread with a viewer, AR and a GLB download, attached to the issue.
+
 ### three.ws for Slack
 
 URL: https://three.ws/slack
 
 Add the three.ws app to Slack: talk to your AI agent in DMs and threads, run private /three commands, approve trades with buttons, and see exactly which scopes it asks for and why.
+
+### three.ws for Notion
+
+URL: https://three.ws/notion
+
+Connect three.ws to Notion: every 3D model you make in Forge lands in a Notion database with its preview, a 3D viewer link, the GLB download, category, tier and date, added within two minutes.
 
 ### Accessibility statement
 

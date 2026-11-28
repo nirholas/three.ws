@@ -112,7 +112,33 @@ export function renderReferralCommission({ amount, currency, fromHandle, skillNa
 	};
 }
 
+// Accounts with no real inbox carry an address the platform minted under a
+// `.local` domain (wallet, Privy, SAML, X and username sign-up). Never mail one.
+export function isDeliverableEmail(address) {
+	const v = String(address || '').trim().toLowerCase();
+	const at = v.lastIndexOf('@');
+	if (at < 1 || at === v.length - 1) return false;
+	const domain = v.slice(at + 1);
+	return domain !== 'local' && !domain.endsWith('.local');
+}
+
+// Sent when an account is deleted (DELETE /api/auth/me). GDPR Article 12(3):
+// tell the person what was done, when the permanent purge happens, and how to
+// stop it during the recovery window.
+export function renderAccountDeleted({ purgeOn }) {
+	const date = new Date(purgeOn).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+	return {
+		subject: 'Your three.ws account was deleted',
+		html: accountDeletedHtml(date),
+		text: accountDeletedText(date),
+	};
+}
+
 // ─── Template wrappers ────────────────────────────────────────────────────────
+
+export function sendAccountDeletedEmail({ to, purgeOn }) {
+	return sendEmail({ to, ...renderAccountDeleted({ purgeOn }) });
+}
 
 export function sendWelcomeEmail({ to, displayName }) {
 	return sendEmail({ to, ...renderWelcome({ displayName }) });
@@ -436,6 +462,32 @@ function resetHtml(url, mins) {
 
 function resetText(url, mins) {
 	return `Reset your three.ws password:\n${url}\n\nExpires in ${mins} minutes.`;
+}
+
+function accountDeletedHtml(date) {
+	return layout('Your three.ws account was deleted', `
+    <p class="brand">three.ws</p>
+    <h1>Your account was deleted</h1>
+    <p>We received a request from your signed-in session to delete your three.ws account. You have been signed out everywhere, your avatars, agents and embeds are no longer public, and your username is free.</p>
+    <p>On <strong>${esc(date)}</strong> everything is permanently erased: your uploads and files, your account record, and your analytics. Records the law requires us to keep (legal acceptances, and financial records with your name, email and wallet removed) are kept as described in our privacy policy.</p>
+    <p>Changed your mind, or did not request this? Reply to this email or write to <a href="mailto:privacy@three.ws" style="color:#9d93ff">privacy@three.ws</a> before ${esc(date)} and we will restore the account.</p>
+    <a class="btn" href="${APP_URL}/docs/account-deletion">What gets deleted</a>
+    <p class="muted">Blockchain transactions are public and permanent, and are not affected.</p>
+  `);
+}
+
+function accountDeletedText(date) {
+	return [
+		'Your three.ws account was deleted.',
+		'',
+		'You have been signed out everywhere, your avatars, agents and embeds are no longer public, and your username is free.',
+		'',
+		`On ${date} everything is permanently erased: your uploads and files, your account record, and your analytics. Legal acceptance records, and financial records with your name, email and wallet removed, are kept as described in our privacy policy.`,
+		'',
+		`Changed your mind, or did not request this? Reply to this email or write to privacy@three.ws before ${date} and we will restore the account.`,
+		'',
+		`What gets deleted: ${APP_URL}/docs/account-deletion`,
+	].join('\n');
 }
 
 function subscriptionHtml(plan, chain, txId) {

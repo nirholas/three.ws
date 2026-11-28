@@ -493,7 +493,9 @@ exception when duplicate_object then null; end $$;
 -- ── agent_identities — every agent gets a body, a place, an identity ─────────
 CREATE TABLE IF NOT EXISTS agent_identities (
 	id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-	user_id uuid NOT NULL REFERENCES users(id),
+	-- ON DELETE CASCADE is what production's agent_identities_user_id_fkey holds
+	-- (read from pg_constraint 2026-11-28); the 30-day account purge relies on it.
+	user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
 	created_at timestamptz NOT NULL DEFAULT now(),
 	updated_at timestamptz,
 	deleted_at timestamptz,

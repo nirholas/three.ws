@@ -23,6 +23,14 @@
 			<description>How the three.ws agent for Linear works: the install flow, what people can say, how a mention becomes an agent session with a model, token sealing and refresh, removal, the API, configuration and the tests.</description>
 		</item>
 		<item>
+			<title>Docs · three.ws for Make</title>
+			<link>https://three.ws/docs/make</link>
+			<guid isPermaLink="false">2026-11-28:Docs · three.ws for Make</guid>
+			<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Generate 3D models, manage your model library and create and talk to AI agents from Make scenarios, with an instant trigger for every three.ws webhook event.</description>
+		</item>
+		<item>
 			<title>Docs · three.ws for Notion</title>
 			<link>https://three.ws/docs/notion</link>
 			<guid isPermaLink="false">2026-11-28:Docs · three.ws for Notion</guid>
@@ -111,12 +119,28 @@
 			<description>When you connect the three.ws 3D studio to an assistant, the consent screen lets you untick &quot;Create and update avatars&quot;. That choice now holds on the server: a read-only connection can still search the catalog, read docs, check jobs and look at models, but any tool that would create or save something answers that it needs the wider permission, without generating or charging anything. Reconnect with the box ticked to make models.</description>
 		</item>
 		<item>
+			<title>Deep 3D models now fit whole in the viewer</title>
+			<link>https://three.ws/forge</link>
+			<guid isPermaLink="false">2026-11-28:Deep 3D models now fit whole in the viewer</guid>
+			<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>The three.ws 3D viewer used to frame a model by its middle, so objects that are deep from front to back, like a desk telephone, a car or a chest, could come out cropped at the bottom and sides, with their front pushed right up to the camera. The viewer now leaves room for the full depth of props and other unrigged models, so a model made in Forge or loaded from a file appears whole on first view. Rigged avatars are framed exactly as before. This applies everywhere the viewer runs, including agent-3d embeds on other sites.</description>
+		</item>
+		<item>
 			<title>Docker Desktop's MCP Toolkit gets full access when you sign in to three.ws</title>
 			<link>https://three.ws/docs/mcp</link>
 			<guid isPermaLink="false">2026-11-28:Docker Desktop's MCP Toolkit gets full access when you sign in to three.ws</guid>
 			<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
 			<category>fix</category>
 			<description>Clients that read the OAuth scope list only from a server's sign-in challenge, like Docker's MCP gateway, used to register with no scope, so three.ws handed them a read-only token for avatars. Every hosted three.ws MCP server now names its full scope list in that challenge, as the MCP authorization spec recommends, so signing in from Docker Desktop shows the same consent screen as Claude or Cursor. The entry that lists three.ws in Docker's MCP Catalog is ready and passes Docker's own validator.</description>
+		</item>
+		<item>
+			<title>Download everything your account holds, and delete it knowing exactly what happens</title>
+			<link>https://three.ws/docs/account-deletion</link>
+			<guid isPermaLink="false">2026-11-28:Download everything your account holds, and delete it knowing exactly what happens</guid>
+			<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+			<category>security</category>
+			<description>Settings, Danger Zone now has &quot;Download my data&quot;: one JSON file with everything your three.ws account holds, from profile and linked sign-ins to avatars, agents, memories, payments and history, with signed links to every file you uploaded or generated. Passwords, keys and tokens are listed but never included, and other people in your records are shown as &quot;another-account&quot;. &quot;Export all data&quot; on the dashboard now downloads the same complete file instead of a partial list. Deleting your account works again: since late October both account deletion and password reset could fail with a server error, and they no longer do. Deleting now says what really happens: you are signed out and taken offline at once, you get a confirmation email with the date everything is erased, and you can restore the account by emailing privacy@three.ws until then. When the 30 days are up, the purge also erases your newsletter subscription and pending invites, and asks PostHog to delete the analytics and session recordings tied to your account.</description>
 		</item>
 		<item>
 			<title>Embed codes credit the creator and three.ws with a link</title>
@@ -159,6 +183,14 @@
 			<description>A request with broken JSON sent to any three.ws MCP server used to get a generic web error that MCP clients could not parse. It now gets the standard JSON-RPC parse error (-32700), and an oversized request gets a JSON-RPC invalid-request error, so the client shows a real message instead of failing silently.</description>
 		</item>
 		<item>
+			<title>The browser extensions are ready for Firefox, and Checkout Companion sends less</title>
+			<link>https://three.ws/extension/privacy</link>
+			<guid isPermaLink="false">2026-11-28:The browser extensions are ready for Firefox, and Checkout Companion sends less</guid>
+			<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Walk Avatar and Checkout Companion now build for Firefox 140 and newer, and both are prepared for Firefox Add-ons review, with the listings to follow once Mozilla approves them. On Firefox, Walk Avatar collects nothing by default and asks for each kind of data from the click that needs it: page text when you turn on narration, and a sign-in token when you sign in. Turning either off in Firefox's add-on settings turns the feature off too. Checkout Companion now removes card numbers, security codes, emails, phone numbers and similar details in your browser before anything is sent, and sends only the site's address (for example https://shop.example/), never the page path or query. That matches what its privacy policy always said, and three.ws already removed those details on the server. The extension privacy page explains the Firefox data choices.</description>
+		</item>
+		<item>
 			<title>The Hermes plugin signs you in and loads its 3D tools</title>
 			<link>https://three.ws/changelog</link>
 			<guid isPermaLink="false">2026-11-28:The Hermes plugin signs you in and loads its 3D tools</guid>
@@ -173,6 +205,30 @@
 			<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
 			<category>feature</category>
 			<description>The three.ws extension for Raycast now has three commands. Search 3D Assets finds free CC0 props, rigged characters and motion clips and copies paste-ready embed code or downloads the file, with no account. Search My Models lists every model you forged with its preview and prompt, and forges a prompt again in one keystroke. Forge a 3D Model now starts at once when you type the prompt as its argument. The extension is ready for the Raycast Store pull request.</description>
+		</item>
+		<item>
+			<title>three.ws for Make: 3D models and agents in your scenarios</title>
+			<link>https://three.ws/docs/make</link>
+			<guid isPermaLink="false">2026-11-28:three.ws for Make: 3D models and agents in your scenarios</guid>
+			<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>three.ws now has an app for Make. Scenarios can turn a prompt into a textured 3D model, save it to your library, create an agent and send it a message, and start the moment a model finishes or an agent changes. Connect with a Connector API key, which can never spend funds. Errors carry the API's own message, so a scenario can tell a missing agent from a bad key. The app is going through Make's review before it appears in the module picker.</description>
+		</item>
+		<item>
+			<title>three.ws Forge for Supabase: insert a prompt, get a 3D model in Storage</title>
+			<link>https://three.ws/docs/supabase</link>
+			<guid isPermaLink="false">2026-11-28:three.ws Forge for Supabase: insert a prompt, get a 3D model in Storage</guid>
+			<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Supabase projects can now make textured 3D models from text without running anything outside Supabase. Add two SQL migrations and one Edge Function, set two secrets, and every prompt a signed-in user inserts into the three_ws_models table becomes a GLB in a private Storage bucket under that user's folder, usually within a few minutes. Your app follows progress over Realtime and shows the model with a signed URL. Row level security lets each user insert only a prompt and read only their own models, a per-user cap of three unfinished models protects your quota, every submission is idempotent so a retry never pays twice, and a job waits out busy moments and the daily limit instead of failing. The setup guide is at three.ws/docs/supabase, with a complete example client, and the source is in integrations/supabase in the three.ws repository.</description>
+		</item>
+		<item>
+			<title>Webhooks now fire when an agent is created, changed or deleted</title>
+			<link>https://three.ws/docs/developer-platform</link>
+			<guid isPermaLink="false">2026-11-28:Webhooks now fire when an agent is created, changed or deleted</guid>
+			<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>The agent.created, agent.updated and agent.deleted webhook events were listed and could be subscribed to, but were never sent. They now fire from every place an agent is created, edited or deleted, including the Studio, the v1 agents API and the MCP tools, with the agent's id, name, persona, visibility, avatar and link.</description>
 		</item>
 		<item>
 			<title>Your 3D models, collected in Notion</title>

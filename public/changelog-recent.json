@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-11-28T08:31:29.930Z",
+	"generated_at": "2026-11-28T08:52:46.922Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4816,
+	"total": 4823,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -25,6 +25,16 @@
 			"title": "Docs · Make a 3D model from a Linear issue",
 			"summary": "How the three.ws agent for Linear works: the install flow, what people can say, how a mention becomes an agent session with a model, token sealing and refresh, removal, the API, configuration and the tests.",
 			"link": "/docs/linear",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-11-28",
+			"type": "launch",
+			"title": "Docs · three.ws for Make",
+			"summary": "Generate 3D models, manage your model library and create and talk to AI agents from Make scenarios, with an instant trigger for every three.ws webhook event.",
+			"link": "/docs/make",
 			"tags": [
 				"launch"
 			]
@@ -142,10 +152,32 @@
 		{
 			"date": "2026-11-28",
 			"type": "update",
+			"title": "Deep 3D models now fit whole in the viewer",
+			"summary": "The three.ws 3D viewer used to frame a model by its middle, so objects that are deep from front to back, like a desk telephone, a car or a chest, could come out cropped at the bottom and sides, with their front pushed right up to the camera. The viewer now leaves room for the full depth of props and other unrigged models, so a model made in Forge or loaded from a file appears whole on first view. Rigged avatars are framed exactly as before. This applies everywhere the viewer runs, including agent-3d embeds on other sites.",
+			"link": "/forge",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-11-28",
+			"type": "update",
 			"title": "Docker Desktop's MCP Toolkit gets full access when you sign in to three.ws",
 			"summary": "Clients that read the OAuth scope list only from a server's sign-in challenge, like Docker's MCP gateway, used to register with no scope, so three.ws handed them a read-only token for avatars. Every hosted three.ws MCP server now names its full scope list in that challenge, as the MCP authorization spec recommends, so signing in from Docker Desktop shows the same consent screen as Claude or Cursor. The entry that lists three.ws in Docker's MCP Catalog is ready and passes Docker's own validator.",
 			"link": "/docs/mcp",
 			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-11-28",
+			"type": "update",
+			"title": "Download everything your account holds, and delete it knowing exactly what happens",
+			"summary": "Settings, Danger Zone now has \"Download my data\": one JSON file with everything your three.ws account holds, from profile and linked sign-ins to avatars, agents, memories, payments and history, with signed links to every file you uploaded or generated. Passwords, keys and tokens are listed but never included, and other people in your records are shown as \"another-account\". \"Export all data\" on the dashboard now downloads the same complete file instead of a partial list. Deleting your account works again: since late October both account deletion and password reset could fail with a server error, and they no longer do. Deleting now says what really happens: you are signed out and taken offline at once, you get a confirmation email with the date everything is erased, and you can restore the account by emailing privacy@three.ws until then. When the 30 days are up, the purge also erases your newsletter subscription and pending invites, and asks PostHog to delete the analytics and session recordings tied to your account.",
+			"link": "/docs/account-deletion",
+			"tags": [
+				"security",
+				"feature",
 				"fix"
 			]
 		},
@@ -202,6 +234,17 @@
 		{
 			"date": "2026-11-28",
 			"type": "update",
+			"title": "The browser extensions are ready for Firefox, and Checkout Companion sends less",
+			"summary": "Walk Avatar and Checkout Companion now build for Firefox 140 and newer, and both are prepared for Firefox Add-ons review, with the listings to follow once Mozilla approves them. On Firefox, Walk Avatar collects nothing by default and asks for each kind of data from the click that needs it: page text when you turn on narration, and a sign-in token when you sign in. Turning either off in Firefox's add-on settings turns the feature off too. Checkout Companion now removes card numbers, security codes, emails, phone numbers and similar details in your browser before anything is sent, and sends only the site's address (for example https://shop.example/), never the page path or query. That matches what its privacy policy always said, and three.ws already removed those details on the server. The extension privacy page explains the Firefox data choices.",
+			"link": "/extension/privacy",
+			"tags": [
+				"feature",
+				"security"
+			]
+		},
+		{
+			"date": "2026-11-28",
+			"type": "update",
 			"title": "The Hermes plugin signs you in and loads its 3D tools",
 			"summary": "Installing the three.ws plugin in Hermes Agent now opens the free three.ws sign-in in your browser the first time it connects, and all 21 studio tools (free text to 3D, rigged avatars, rigging, the CC0 catalog, panoramas and personas) appear as soon as you approve. Before this, Hermes connected without signing in and got no tools. The plugin needs Node.js 20.18.1 or newer, keeps its sign-in in its own Hermes data folder, and its README lists exactly what runs on your machine.",
 			"link": null,
@@ -217,6 +260,36 @@
 			"link": "/integrations",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-11-28",
+			"type": "update",
+			"title": "three.ws for Make: 3D models and agents in your scenarios",
+			"summary": "three.ws now has an app for Make. Scenarios can turn a prompt into a textured 3D model, save it to your library, create an agent and send it a message, and start the moment a model finishes or an agent changes. Connect with a Connector API key, which can never spend funds. Errors carry the API's own message, so a scenario can tell a missing agent from a bad key. The app is going through Make's review before it appears in the module picker.",
+			"link": "/docs/make",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-11-28",
+			"type": "update",
+			"title": "three.ws Forge for Supabase: insert a prompt, get a 3D model in Storage",
+			"summary": "Supabase projects can now make textured 3D models from text without running anything outside Supabase. Add two SQL migrations and one Edge Function, set two secrets, and every prompt a signed-in user inserts into the three_ws_models table becomes a GLB in a private Storage bucket under that user's folder, usually within a few minutes. Your app follows progress over Realtime and shows the model with a signed URL. Row level security lets each user insert only a prompt and read only their own models, a per-user cap of three unfinished models protects your quota, every submission is idempotent so a retry never pays twice, and a job waits out busy moments and the daily limit instead of failing. The setup guide is at three.ws/docs/supabase, with a complete example client, and the source is in integrations/supabase in the three.ws repository.",
+			"link": "/docs/supabase",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-11-28",
+			"type": "update",
+			"title": "Webhooks now fire when an agent is created, changed or deleted",
+			"summary": "The agent.created, agent.updated and agent.deleted webhook events were listed and could be subscribed to, but were never sent. They now fire from every place an agent is created, edited or deleted, including the Studio, the v1 agents API and the MCP tools, with the agent's id, name, persona, visibility, avatar and link.",
+			"link": "/docs/developer-platform",
+			"tags": [
+				"fix"
 			]
 		},
 		{
@@ -1482,81 +1555,6 @@
 			"link": "/docs/voice-grok",
 			"tags": [
 				"launch"
-			]
-		},
-		{
-			"date": "2026-11-20",
-			"type": "launch",
-			"title": "Docs · Share to X and Ask @grok",
-			"summary": "The Share on X and Ask @grok actions on every model, avatar and anatomy page: X's weighted length rule, the UTM tags, the click counters and the large image card each page unfurls.",
-			"link": "/docs/share-to-x",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-11-20",
-			"type": "launch",
-			"title": "Talk to a 3D avatar with Grok voice",
-			"summary": "Speech to speech with a lip-synced 3D avatar: pick an avatar, hold to talk or leave the mic open, and watch the measured reply and mouth latency for every turn.",
-			"link": "/voice/grok",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-11-20",
-			"type": "update",
-			"title": "Ask @grok about any model, avatar or machine, straight from its page",
-			"summary": "Every 3D model, avatar and anatomy cutaway now has two X actions in its share menu: Share on X, and Ask @grok about it, which posts the link with one line about the thing and a question for Grok to answer in the replies. The model page's Share button now opens that full menu instead of only copying the link. Posts are fitted to X's real length rule, so a long title or a Japanese or Chinese prompt is trimmed before X can refuse it, and the link is never cut. Every link unfurls as a large card showing the model, avatar or machine itself. On a browser without 3D graphics, an anatomy page now shows a still drawing of the machine instead of an error, and sharing still works.",
-			"link": "/anatomy",
-			"tags": [
-				"feature",
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-20",
-			"type": "update",
-			"title": "Every three.ws tool and integration asks for an account before it makes a model",
-			"summary": "The account requirement for making or uploading a 3D model now reaches every place that can do it, and everything that described it is accurate. The Material Studio restyle and colorway tools, GLB uploads in /play, the PowerPoint add-in and Pipeline Studio ask you to sign in, and Microsoft Teams generates on behalf of the signed-in user. The SDKs and plugins (create-agent, the AI SDK and LangChain tools, Google ADK, Dify, n8n, Raycast, Semantic Kernel for Python and .NET, the MCP server package, the 3D AR Studio and its MCP server) send your API key, and Hermes, Cursor, Grok Build, Copilot and ChatGPT sign in with OAuth. A missing or refused key gets a clear message linking to the API keys page instead of a bare error. The cookbook, the docs, the agent card and the partner pages stop promising text to 3D with no account. Browsing, inspecting and viewing models still need none.",
-			"link": "/dashboard/api",
-			"tags": [
-				"security",
-				"sdk",
-				"docs"
-			]
-		},
-		{
-			"date": "2026-11-20",
-			"type": "update",
-			"title": "Four Grok Bot task templates you can paste as they stand",
-			"summary": "The Grok page now has four ready task templates for Grok Bot: a home-office scene kit pulled from the free catalog, a weekly game-jam prop pack that only generates what the catalog is missing, a product photo turned into a 3D model and checked from two angles, and a rigged mascot avatar with a pose studio link. Each card has a one-click copy of the exact prompt, the tools it calls, what it returns and how long it took when we ran it against production, from 3 seconds for the catalog kit to about 7.5 minutes for the rigged mascot. The Grok Bot guide gains the same templates, how to share one as a Grok Bot template link, and a step-by-step test path for anyone reviewing the connector: create a free account, then three asks that finished in under a second, about three minutes and about fifteen seconds.",
-			"link": "/grok",
-			"tags": [
-				"feature",
-				"docs"
-			]
-		},
-		{
-			"date": "2026-11-20",
-			"type": "update",
-			"title": "Free text to 3D tells the truth about its lane and its wait",
-			"summary": "The free text to 3D draft lane now says which engine really runs your job (Microsoft TRELLIS on NVIDIA NIM when available, otherwise our own GPU worker) in the API, the MCP server instructions and the docs. The time estimate for a cold GPU worker now reflects the measured boot of several minutes instead of under a minute, and the docs no longer promise a 240 second inline wait: a job on our own GPU returns a queued handle within seconds, so poll it.",
-			"link": null,
-			"tags": [
-				"fix",
-				"docs"
-			]
-		},
-		{
-			"date": "2026-11-20",
-			"type": "update",
-			"title": "Hunyuan3D textured models load again",
-			"summary": "A dependency security update made the Hunyuan3D 2.1 texture stage refuse to load its own bundled paint pipeline, so every Hunyuan3D job failed before it started. The worker now explicitly trusts that pipeline, which ships inside the image, and the build fails if the fix ever stops applying.",
-			"link": null,
-			"tags": [
-				"fix"
 			]
 		}
 	]
