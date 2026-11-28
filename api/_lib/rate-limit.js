@@ -645,6 +645,11 @@ export const FORGE_WORLD_PLAYER_BUCKET = ['forge:world:player', { limit: 1, wind
 export const FORGE_WORLD_SLOTS_BUCKET = ['forge:world:slots', { limit: FORGE_WORLD_SLOTS, window: `${FORGE_WORLD_SLOT_WINDOW_S} s` }];
 
 export const limits = {
+	// Notion connection writes from /settings/notion (sync now, include-private,
+	// disconnect, confirm a connect started in Notion). A person clicks these a
+	// few times; 30 an hour per account stops a script from hammering Notion
+	// through our token while leaving room to retry.
+	notionWrite: (userId) => getLimiter('notion:write', { limit: 30, window: '1 h' }).limit(userId),
 	// Microsoft Marketplace lead destination (/api/microsoft-marketplace/leads).
 	// Partner Center posts one request per lead plus a test lead on Validate, so
 	// real traffic is a handful an hour; 60 per 10 min per IP leaves room for a

@@ -3545,6 +3545,14 @@
 			"dest": "/partners.html"
 		},
 		{
+			"src": "/integrations/notion/?",
+			"dest": "/notion.html"
+		},
+		{
+			"src": "/notion/?",
+			"dest": "/notion.html"
+		},
+		{
 			"src": "/partners/",
 			"dest": "/partners.html"
 		},
@@ -6201,6 +6209,10 @@
 			"dest": "/settings-memory.html"
 		},
 		{
+			"src": "/settings/notion/?",
+			"dest": "/settings/notion/index.html"
+		},
+		{
 			"src": "/settings/sandbox/?",
 			"dest": "/settings-sandbox.html"
 		},
@@ -6355,6 +6367,10 @@
 		{
 			"src": "/agents",
 			"dest": "/agents/index.html"
+		},
+		{
+			"src": "/api/notion/(connect|oauth|status|claim|sync|settings|disconnect)/?",
+			"dest": "/api/notion/[action]?action=$1"
 		},
 		{
 			"src": "/agents/",
@@ -7725,6 +7741,10 @@
 		{
 			"path": "/api/cron/hood-portfolio-snapshot",
 			"schedule": "17 2 * * *"
+		},
+		{
+			"path": "/api/cron/notion-sync",
+			"schedule": "*/2 * * * *"
 		},
 		{
 			"path": "/api/cron/economy-tick",
