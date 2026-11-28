@@ -62,7 +62,7 @@ export interface SweepOptions {
 	batch?: number;
 	leaseSeconds?: number;
 	pollIntervalS?: number;
-	/** Transient failures a row may take before it is failed. Quota waits do not count. */
+	/** Transient failures to start a job before the row is failed. Quota waits and polls of an accepted job do not count. */
 	maxAttempts?: number;
 	/** A job three.ws accepted but has not finished this long after is failed as timed out. */
 	maxAgeMs?: number;
@@ -115,11 +115,13 @@ export async function sweep(options: SweepOptions): Promise<SweepSummary> {
 		});
 	}
 
-	// A quota wait (the account's daily limit) is the expected answer until the
-	// limit resets, not a failure, so it does not spend one of the row's attempts.
-	async function retry(row: ModelRow, status: ModelStatus, code: string, message: string, afterS: number, quota = false) {
-		const attempts = quota ? row.attempts : row.attempts + 1;
-		if (!quota && attempts >= maxAttempts) {
+	// Two kinds of wait do not spend one of the row's attempts: a quota wait (the
+	// account's daily limit), which is the expected answer until the limit resets,
+	// and a slow or failed poll of a job three.ws already accepted, which the age
+	// limit bounds instead. Attempts count failures to get a job started.
+	async function retry(row: ModelRow, status: ModelStatus, code: string, message: string, afterS: number, free = false) {
+		const attempts = free ? row.attempts : row.attempts + 1;
+		if (!free && attempts >= maxAttempts) {
 			await fail(row, code, `${message} Gave up after ${attempts} attempts.`);
 			return;
 		}
@@ -183,7 +185,7 @@ export async function sweep(options: SweepOptions): Promise<SweepSummary> {
 					lease_until: null,
 				});
 			case 'retry':
-				return retry(row, row.forge_job_id ? 'generating' : 'queued', outcome.code, outcome.message, outcome.retryAfterS, outcome.quota);
+				return retry(row, row.forge_job_id ? 'generating' : 'queued', outcome.code, outcome.message, outcome.retryAfterS, outcome.quota || Boolean(row.forge_job_id));
 			case 'fatal':
 				return fail(row, outcome.code, outcome.message);
 		}

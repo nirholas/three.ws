@@ -183,8 +183,9 @@ are stored under `service/`.
 - `draft` is the fastest, `standard` (the default) balances speed and detail, and `high` takes
   longest. All three run on the free image-to-3D pipeline.
 - A model usually takes one to three minutes. A job three.ws has not finished 45 minutes after
-  it started is failed with `error_code = 'timeout'`. Time spent waiting for a limit to reset
-  does not count.
+  it started is failed with `error_code = 'timeout'`. Until then the function keeps polling an
+  accepted job through slow or failed answers, and time spent waiting for a limit to reset does
+  not count.
 - Generations count against the three.ws account that owns `THREE_WS_API_KEY`. When its daily
   limit is reached, rows wait (`error_code = 'daily_limit_reached'`) and resume when it resets
   at midnight UTC. Shorter rate limits wait the `retry_after` three.ws sends.

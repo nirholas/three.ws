@@ -150,6 +150,19 @@ describe('sweep', () => {
 		assert.match(after.error, /Gave up after 12 attempts/);
 	});
 
+	it('keeps polling a job three.ws accepted through slow or failed polls without spending attempts', async () => {
+		const { db, insert, read, store } = await setup();
+		const row = await insert('a copper kettle');
+		await db.query(`update public.three_ws_models set status = 'generating', forge_job_id = 'f1.cold', submitted_at = now(), attempts = 11 where id = $1`, [row.id]);
+		const { fetchImpl } = forgeFetch({ 'GET /api/forge?job=f1.cold': [new DOMException('The operation timed out.', 'TimeoutError')] });
+		await run(store, fetchImpl, { budgetMs: 1500 });
+		const after = await read(row.id);
+		assert.equal(after.status, 'generating', JSON.stringify(after));
+		assert.equal(after.attempts, 11);
+		assert.equal(after.error_code, 'timeout');
+		assert.equal(after.forge_job_id, 'f1.cold');
+	});
+
 	it('fails a row whose job three.ws reports as failed', async () => {
 		const { db, insert, read, store } = await setup();
 		const row = await insert('a paper crane');

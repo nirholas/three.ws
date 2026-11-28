@@ -12,7 +12,7 @@ Submitting the form is an owner action. Everything it needs is below.
 ## State
 
 - Integration: two SQL migrations and one Edge Function, in `supabase/` here.
-- `npm test`: 44 tests pass. The migrations run on Postgres 18 with Supabase's roles,
+- `npm test`: 46 tests pass. The migrations run on Postgres 18 with Supabase's roles,
   `auth.uid()`, Storage and Realtime, and the sweep runs every failure path.
 - `npm run test:live`: passes against production three.ws, both for a new generation
   (submit, poll, download, store; 83 s) and for a cached prompt.
@@ -78,7 +78,7 @@ https://github.com/nirholas/three.ws/tree/main/integrations/supabase
 **Maintenance**
 
 three.ws maintains the integration in its main repository, beside the Forge API it calls, so
-an API change and the integration change ship together. It has 44 tests over the real
+an API change and the integration change ship together. It has 46 tests over the real
 migrations and a live test that generates a real model through production Forge. Support is
 through GitHub issues at https://github.com/nirholas/three.ws/issues.
 
