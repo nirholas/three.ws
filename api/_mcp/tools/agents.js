@@ -18,6 +18,7 @@ import { REGISTRY_DEPLOYMENTS } from '../../../src/erc8004/abi.js';
 import { isUuid } from '../../_lib/validate.js';
 import { gateAvatarAction } from '../../_lib/vroid/license-gate.js';
 import { logAudit } from '../../_lib/audit.js';
+import { raiseAgentEvent } from '../../_lib/agent-webhook-events.js';
 
 // Base mainnet — the EVM chain we expose for ERC-8004 self-registration.
 const BASE_CHAIN_ID = 8453;
@@ -531,8 +532,9 @@ export const toolDefs = [
 				UPDATE agent_identities
 				SET avatar_id = ${avatar.id}, updated_at = now()
 				WHERE id = ${agent.id}
-				RETURNING id, name, avatar_id, wallet_address, meta
+				RETURNING id, user_id, name, description, is_public, avatar_id, wallet_address, meta, created_at, updated_at
 			`;
+			await raiseAgentEvent('agent.updated', updated);
 
 			logAudit({
 				userId: auth.userId,

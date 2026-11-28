@@ -37,6 +37,7 @@ import {
 import { trackConnectorCall } from './_lib/microsoft-surface-events.js';
 import { announceIndexNow } from './_lib/indexnow-queue.js';
 import { isIndexableAgent } from './_lib/indexable-entity.js';
+import { raiseAgentEvent } from './_lib/agent-webhook-events.js';
 
 const animationEntrySchema = z.object({
 	name: z.string().trim().min(1).max(60),
@@ -580,6 +581,7 @@ export async function handleUpdate(req, res, id, auth) {
 			indexable: updated.is_public !== false && isIndexableAgent(updated),
 			source: 'agent',
 		});
+		await raiseAgentEvent('agent.updated', updated);
 	}
 	return json(res, 200, { agent: decorate(updated) });
 }
@@ -596,7 +598,8 @@ async function handleDelete(req, res, id, auth) {
 	const scopeErr = requireScopeForMutation(auth, res, 'avatars:delete');
 	if (scopeErr) return scopeErr;
 	const [existing] = await sql`
-		SELECT id, user_id, is_public FROM agent_identities WHERE id = ${id} AND deleted_at IS NULL
+		SELECT id, user_id, name, description, is_public, avatar_id, created_at, updated_at
+		FROM agent_identities WHERE id = ${id} AND deleted_at IS NULL
 	`;
 	if (!existing) return error(res, 404, 'not_found', 'agent not found');
 	if (existing.user_id !== auth.userId) return error(res, 403, 'forbidden', 'not your agent');
@@ -610,6 +613,7 @@ async function handleDelete(req, res, id, auth) {
 		sql`DELETE FROM agent_memories WHERE agent_id = ${id}`,
 	]);
 	announceIndexNow('agent', id, { indexable: false, wasPublic: existing.is_public !== false, reason: 'delete', source: 'agent' });
+	await raiseAgentEvent('agent.deleted', existing);
 	return json(res, 200, { ok: true });
 }
 

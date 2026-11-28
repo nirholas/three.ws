@@ -13,6 +13,7 @@ import { checkIdentityIntegrity } from './identity-integrity.js';
 import { announceIndexNow } from './indexnow-queue.js';
 import { isIndexableAgent } from './indexable-entity.js';
 import { publishFeedEvent } from './feed.js';
+import { raiseAgentEvent } from './agent-webhook-events.js';
 
 export const DEFAULT_AGENT_SKILLS = Object.freeze(['greet', 'present-model', 'validate-model', 'remember', 'think']);
 
@@ -147,6 +148,10 @@ export async function createAgentIdentity({
 		agentId: agent.id,
 		name,
 	}).catch(() => {});
+
+	// agent.created for the owner's developer webhooks (a Make or n8n trigger,
+	// their own server). Every creation surface lands here, so it fires once.
+	await raiseAgentEvent('agent.created', agent);
 
 	return { agent };
 }
