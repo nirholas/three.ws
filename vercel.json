@@ -3541,16 +3541,16 @@
 			"dest": "/slack.html"
 		},
 		{
-			"src": "/partners",
-			"dest": "/partners.html"
-		},
-		{
 			"src": "/integrations/notion/?",
 			"dest": "/notion.html"
 		},
 		{
 			"src": "/notion/?",
 			"dest": "/notion.html"
+		},
+		{
+			"src": "/partners",
+			"dest": "/partners.html"
 		},
 		{
 			"src": "/partners/",
@@ -6205,12 +6205,12 @@
 			"dest": "/settings/microsoft-365/index.html"
 		},
 		{
-			"src": "/settings/memory/?",
-			"dest": "/settings-memory.html"
-		},
-		{
 			"src": "/settings/notion/?",
 			"dest": "/settings/notion/index.html"
+		},
+		{
+			"src": "/settings/memory/?",
+			"dest": "/settings-memory.html"
 		},
 		{
 			"src": "/settings/sandbox/?",
@@ -6365,12 +6365,12 @@
 			"dest": "/api/microsoft-365/[action]?action=$1"
 		},
 		{
-			"src": "/agents",
-			"dest": "/agents/index.html"
-		},
-		{
 			"src": "/api/notion/(connect|oauth|status|claim|sync|settings|disconnect)/?",
 			"dest": "/api/notion/[action]?action=$1"
+		},
+		{
+			"src": "/agents",
+			"dest": "/agents/index.html"
 		},
 		{
 			"src": "/agents/",
@@ -7739,12 +7739,12 @@
 			"schedule": "*/15 * * * *"
 		},
 		{
-			"path": "/api/cron/hood-portfolio-snapshot",
-			"schedule": "17 2 * * *"
-		},
-		{
 			"path": "/api/cron/notion-sync",
 			"schedule": "*/2 * * * *"
+		},
+		{
+			"path": "/api/cron/hood-portfolio-snapshot",
+			"schedule": "17 2 * * *"
 		},
 		{
 			"path": "/api/cron/economy-tick",

@@ -996,8 +996,8 @@ const appConfig = {
 				integrations: resolve(__dirname, 'pages/integrations.html'),
 				'integrations-basecamp': resolve(__dirname, 'pages/integrations-basecamp.html'),
 				slack: resolve(__dirname, 'pages/slack.html'),
-				partners: resolve(__dirname, 'pages/partners.html'),
 				notion: resolve(__dirname, 'pages/notion.html'),
+				partners: resolve(__dirname, 'pages/partners.html'),
 				'partner-benefits': resolve(__dirname, 'pages/partner-benefits.html'),
 				sperax: resolve(__dirname, 'pages/sperax.html'),
 				widget: resolve(__dirname, 'pages/widget.html'),
@@ -2188,9 +2188,9 @@ const appConfig = {
 					'/settings/robinhood/': resolve(root, 'public/settings/robinhood/index.html'),
 					'/settings/microsoft-365': resolve(root, 'public/settings/microsoft-365/index.html'),
 					'/settings/microsoft-365/': resolve(root, 'public/settings/microsoft-365/index.html'),
-					'/activity': resolve(root, 'pages/activity.html'),
 					'/settings/notion': resolve(root, 'public/settings/notion/index.html'),
 					'/settings/notion/': resolve(root, 'public/settings/notion/index.html'),
+					'/activity': resolve(root, 'pages/activity.html'),
 					'/activity/': resolve(root, 'pages/activity.html'),
 					'/tty': resolve(root, 'pages/tty.html'),
 					'/tty/': resolve(root, 'pages/tty.html'),
@@ -2876,12 +2876,12 @@ const appConfig = {
 						filePath = resolve(root, 'pages/integrations-basecamp.html');
 					// /slack and /integrations/slack → the Slack app page. Mirrors vercel.json.
 					else if (!filePath && /^\/(?:integrations\/)?slack\/?$/.test(path)) filePath = resolve(root, 'pages/slack.html');
+					// /notion and /integrations/notion → the Notion connection page. Mirrors vercel.json.
+					else if (!filePath && /^\/(?:integrations\/)?notion\/?$/.test(path)) filePath = resolve(root, 'pages/notion.html');
 					// /microsoft/teams-tab → the Agents tab of the three.ws Teams app.
 					else if (!filePath && /^\/microsoft\/teams-tab\/?$/.test(path))
 						filePath = resolve(root, 'pages/microsoft-teams-tab.html');
 					// /microsoft/teams-stage → the Live Share review stage (meeting stage, side panel, config).
-					// /notion and /integrations/notion → the Notion connection page. Mirrors vercel.json.
-					else if (!filePath && /^\/(?:integrations\/)?notion\/?$/.test(path)) filePath = resolve(root, 'pages/notion.html');
 					else if (!filePath && /^\/microsoft\/teams-stage\/?$/.test(path))
 						filePath = resolve(root, 'pages/microsoft-teams-stage.html');
 					// /sidebar → the Edge side panel layout; /open → web+threews links.
