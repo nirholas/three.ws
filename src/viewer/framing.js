@@ -62,3 +62,37 @@ export function computeFramingWidth(bbWidth, bodyHeight, mode = 'full') {
 	}
 	return bbWidth;
 }
+
+/** Padding around the framed model: ~12.5% margin per side vertically, ~7.5% horizontally. */
+export const PAD_V = 1.25;
+export const PAD_H = 1.15;
+
+/**
+ * Camera distance from the model's centre that fits it in the viewport, used by
+ * both viewer.setContent (initial framing) and viewer.frameContent (re-framing),
+ * which must agree or a resize would jump the camera.
+ *
+ * @param {object} o
+ * @param {number} o.visH        visible height to frame (computeFramingExtent)
+ * @param {number} o.width       horizontal extent to frame (computeFramingWidth)
+ * @param {number} [o.depth]     extent along the view direction
+ * @param {number} o.vFovRad     vertical field of view, radians
+ * @param {number} o.aspect      viewport width / height
+ * @param {number} [o.usableFrac] share of the viewport height above any bottom panel
+ * @param {boolean} [o.rigged]   true when the model has a readable humanoid rig
+ * @returns {{ dist:number, extentV:number }}
+ */
+export function computeFitDistance({ visH, width, depth = 0, vFovRad, aspect, usableFrac = 1, rigged = true }) {
+	const tanV = Math.tan(vFovRad / 2);
+	const tanH = tanV * Math.max(aspect, 0.01);
+	const extentV = ((visH / 2) * PAD_V) / usableFrac;
+	const distV = extentV / tanV;
+	const distH = ((width / 2) * PAD_H) / tanH;
+	// The fit above frames the plane through the model's centre. A deep model's
+	// front face sits depth/2 nearer the camera and projects larger, so a prop as
+	// deep as it is tall (a telephone, a chair) spills past the frame. Stepping
+	// back by depth/2 puts the front face where the centre plane was. Rigged
+	// avatars are thin front to back and keep their framing exactly.
+	const depthMargin = rigged ? 0 : Math.max(0, depth) / 2;
+	return { dist: Math.max(distV, distH) + depthMargin, extentV };
+}
