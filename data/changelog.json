@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-11-28",
+			"title": "three.ws Forge for Supabase: insert a prompt, get a 3D model in Storage",
+			"summary": "Supabase projects can now make textured 3D models from text without running anything outside Supabase. Add two SQL migrations and one Edge Function, set two secrets, and every prompt a signed-in user inserts into the three_ws_models table becomes a GLB in a private Storage bucket under that user's folder, usually within a few minutes. Your app follows progress over Realtime and shows the model with a signed URL. Row level security lets each user insert only a prompt and read only their own models, a per-user cap of three unfinished models protects your quota, every submission is idempotent so a retry never pays twice, and a job waits out busy moments and the daily limit instead of failing. The setup guide is at three.ws/docs/supabase, with a complete example client, and the source is in integrations/supabase in the three.ws repository.",
+			"tags": [
+				"feature"
+			],
+			"link": "/docs/supabase"
+		},
+		{
+			"date": "2026-11-28",
 			"title": "Deep 3D models now fit whole in the viewer",
 			"summary": "The three.ws 3D viewer used to frame a model by its middle, so objects that are deep from front to back, like a desk telephone, a car or a chest, could come out cropped at the bottom and sides, with their front pushed right up to the camera. The viewer now leaves room for the full depth of props and other unrigged models, so a model made in Forge or loaded from a file appears whole on first view. Rigged avatars are framed exactly as before. This applies everywhere the viewer runs, including agent-3d embeds on other sites.",
 			"tags": [
