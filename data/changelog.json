@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-11-28",
+			"title": "The browser extensions are ready for Firefox, and Checkout Companion sends less",
+			"summary": "Walk Avatar and Checkout Companion now build for Firefox 140 and newer, and both are prepared for Firefox Add-ons review, with the listings to follow once Mozilla approves them. On Firefox, Walk Avatar collects nothing by default and asks for each kind of data from the click that needs it: page text when you turn on narration, and a sign-in token when you sign in. Turning either off in Firefox's add-on settings turns the feature off too. Checkout Companion now removes card numbers, security codes, emails, phone numbers and similar details in your browser before anything is sent, and sends only the site's address (for example https://shop.example/), never the page path or query. That matches what its privacy policy always said, and three.ws already removed those details on the server. The extension privacy page explains the Firefox data choices.",
+			"tags": [
+				"feature",
+				"security"
+			],
+			"link": "/extension/privacy"
+		},
+		{
+			"date": "2026-11-28",
 			"title": "three.ws for Make: 3D models and agents in your scenarios",
 			"summary": "three.ws now has an app for Make. Scenarios can turn a prompt into a textured 3D model, save it to your library, create an agent and send it a message, and start the moment a model finishes or an agent changes. Connect with a Connector API key, which can never spend funds. Errors carry the API's own message, so a scenario can tell a missing agent from a bad key. The app is going through Make's review before it appears in the module picker.",
 			"tags": [

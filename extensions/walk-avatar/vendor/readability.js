@@ -2312,17 +2312,3 @@ if (typeof module === "object") {
   /* global module */
   module.exports = Readability;
 }
-
-/*
- * three.ws vendor shim — expose the Readability constructor on the content
- * script's isolated-world global. Each file injected via
- * chrome.scripting.executeScript runs as a separate script sharing one isolated
- * world; top-level function declarations do NOT cross between them, so the
- * `module.exports` block above is a no-op here (no CommonJS `module`). This line
- * is how content-narrator.js — injected just after this file — reaches the class
- * as window.__ThreewsReadability.
- *
- * Upstream: @mozilla/readability@0.5.0 (Readability.js), Apache-2.0. Vendored
- * verbatim above this comment; see vendor/LICENSE-readability.txt.
- */
-try { window.__ThreewsReadability = Readability; } catch (_) { /* no DOM global */ }

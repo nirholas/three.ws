@@ -60,6 +60,29 @@ function thumbUrl(av) {
 	return av.thumb_url || `${THREEWS}/api/avatars/${av.id}/thumb`;
 }
 
+// Pages no extension may script: browser-internal schemes, and the store and
+// account domains each browser protects (Firefox's
+// extensions.webextensions.restrictedDomains, the Chrome Web Store).
+const RESTRICTED_SCHEMES = /^(chrome|edge|about|chrome-extension|moz-extension|devtools|view-source|resource|file):/i;
+const RESTRICTED_HOSTS = new Set([
+	'addons.mozilla.org',
+	'discovery.addons.mozilla.org',
+	'accounts.firefox.com',
+	'support.mozilla.org',
+	'chromewebstore.google.com',
+	'microsoftedge.microsoft.com',
+]);
+
+function isRestrictedUrl(url) {
+	if (RESTRICTED_SCHEMES.test(url)) return true;
+	try {
+		const u = new URL(url);
+		return RESTRICTED_HOSTS.has(u.hostname) || (u.hostname === 'chrome.google.com' && u.pathname.startsWith('/webstore'));
+	} catch {
+		return true;
+	}
+}
+
 // ── Auth header ───────────────────────────────────────────────────────────────
 async function renderAuth() {
 	const pill = document.getElementById('auth-pill');
@@ -145,13 +168,28 @@ function renderEmpty(gridEl, tab) {
 	}
 }
 
+// The message can carry network error text, so it is set as text, never markup.
 function renderError(gridEl, errorEl, tab, message) {
 	gridEl.innerHTML = '';
-	errorEl.innerHTML = `
-		<span class="err-text">Couldn't load avatars: ${message}</span>
-		<button class="retry-btn" id="retry-${tab}">Retry</button>`;
+	const text = document.createElement('span');
+	text.className = 'err-text';
+	text.textContent = `Couldn't load avatars: ${message}`;
+	const retry = document.createElement('button');
+	retry.className = 'retry-btn';
+	retry.id = `retry-${tab}`;
+	retry.textContent = 'Retry';
+	retry.addEventListener('click', () => loadAvatars(tab));
+	errorEl.replaceChildren(text, retry);
 	errorEl.style.display = 'flex';
-	errorEl.querySelector(`#retry-${tab}`)?.addEventListener('click', () => loadAvatars(tab));
+}
+
+// "<host> [tag]": the host and the reason are page- and error-derived, so both
+// are set as text.
+function renderSiteLabel(siteEl, host, tag) {
+	const pill = document.createElement('span');
+	pill.className = 'filtered-tag';
+	pill.textContent = tag;
+	siteEl.replaceChildren(document.createTextNode(`${host} `), pill);
 }
 
 function fallbackGlyph(name) {
@@ -307,7 +345,7 @@ async function initCurrentTab() {
 	const siteEl = document.getElementById('current-site');
 	const toggle = document.getElementById('enable-toggle');
 
-	const restricted = !tab?.url || /^(chrome|edge|about|chrome-extension|devtools):/i.test(tab.url);
+	const restricted = !tab?.url || isRestrictedUrl(tab.url);
 	if (restricted) {
 		siteEl.textContent = 'unavailable on this page';
 		toggle.disabled = true;
@@ -330,7 +368,7 @@ async function initCurrentTab() {
 	// Surface allow/blocklist filtering so the user knows why a toggle is a no-op.
 	const { allowed } = await msg('check-site', { url: tab.url }).catch(() => ({ allowed: true }));
 	if (!allowed) {
-		siteEl.innerHTML = `${host} <span class="filtered-tag">filtered</span>`;
+		renderSiteLabel(siteEl, host, 'filtered');
 	}
 }
 
@@ -350,7 +388,8 @@ document.getElementById('enable-toggle').addEventListener('change', async (e) =>
 		// Site filtered or injection blocked — revert the switch and explain.
 		e.target.checked = false;
 		const siteEl = document.getElementById('current-site');
-		siteEl.innerHTML = `${siteEl.textContent} <span class="filtered-tag">${res.reason || res.error}</span>`;
+		const host = siteEl.firstChild?.nodeType === Node.TEXT_NODE ? siteEl.firstChild.textContent.trim() : siteEl.textContent;
+		renderSiteLabel(siteEl, host, res.reason || res.error || 'blocked');
 		await chrome.storage.session.set({ [key]: false }).catch(() => {});
 		state.tabEnabled = false;
 		await persistSelection();

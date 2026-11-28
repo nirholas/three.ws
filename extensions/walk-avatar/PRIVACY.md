@@ -1,6 +1,6 @@
 # Privacy Policy — three.ws Walk Avatar
 
-_Last updated 2026-05-25 · Live copy: https://three.ws/extension/privacy_
+_Last updated 2026-11-28 · Live copy: https://three.ws/extension/privacy_
 
 The three.ws Walk Avatar extension is built to keep your data on your device.
 This policy describes exactly what the extension stores, what it sends over the
@@ -42,6 +42,21 @@ The extension contacts **three.ws only**. There are no third-party endpoints.
 No page content leaves your browser unless you turn on narration, and even then
 only the visible section text is sent — never the full page, never in the
 background.
+
+## Firefox data consent
+
+On Firefox the extension declares, in Firefox's built-in data consent screen,
+that it collects nothing by default (`data_collection_permissions.required` is
+`["none"]`). The two features that send data are optional and each asks at the
+moment you turn it on:
+
+- **Narration** asks for *website content*: the visible section text sent to
+  `/api/tts/speak`. Decline and narration stays off.
+- **Sign-in** asks for *authentication information*: the three.ws session token
+  stored on this device. Decline and the extension keeps working signed out.
+
+Withdraw either one later in `about:addons` and the extension acts on it at
+once: narration switches off, or the stored session token is deleted.
 
 ## Permissions
 
