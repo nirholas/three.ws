@@ -328,7 +328,9 @@ create index if not exists oauth_refresh_expiry on oauth_refresh_tokens(expires_
 -- on the next request (api/_lib/auth.js revokeClientGrant / authenticateBearer).
 create table if not exists oauth_client_revocations (
     user_id    uuid        not null references users(id) on delete cascade,
-    client_id  text        not null references oauth_clients(client_id) on delete cascade,
+    -- No foreign key: a cutoff also names unregistered first-party clients
+    -- such as the walk extension (migration 20261128200000).
+    client_id  text        not null,
     revoked_at timestamptz not null default now(),
     primary key (user_id, client_id)
 );
