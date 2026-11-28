@@ -995,6 +995,7 @@ const appConfig = {
 				'embodiment-embed': resolve(__dirname, 'pages/embodiment/embed.html'),
 				integrations: resolve(__dirname, 'pages/integrations.html'),
 				'integrations-basecamp': resolve(__dirname, 'pages/integrations-basecamp.html'),
+				'integrations-linear': resolve(__dirname, 'pages/integrations-linear.html'),
 				slack: resolve(__dirname, 'pages/slack.html'),
 				notion: resolve(__dirname, 'pages/notion.html'),
 				partners: resolve(__dirname, 'pages/partners.html'),
@@ -2874,6 +2875,9 @@ const appConfig = {
 					// /integrations/basecamp → the Basecamp chatbot setup page. Mirrors vercel.json.
 					else if (!filePath && /^\/integrations\/basecamp\/?$/.test(path))
 						filePath = resolve(root, 'pages/integrations-basecamp.html');
+					// /integrations/linear → the Linear agent install page. Mirrors vercel.json.
+					else if (!filePath && /^\/integrations\/linear\/?$/.test(path))
+						filePath = resolve(root, 'pages/integrations-linear.html');
 					// /slack and /integrations/slack → the Slack app page. Mirrors vercel.json.
 					else if (!filePath && /^\/(?:integrations\/)?slack\/?$/.test(path)) filePath = resolve(root, 'pages/slack.html');
 					// /notion and /integrations/notion → the Notion connection page. Mirrors vercel.json.

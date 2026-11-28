@@ -3533,6 +3533,10 @@
 			"dest": "/integrations-basecamp.html"
 		},
 		{
+			"src": "/integrations/linear/?",
+			"dest": "/integrations-linear.html"
+		},
+		{
 			"src": "/integrations/slack/?",
 			"dest": "/slack.html"
 		},

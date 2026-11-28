@@ -209,6 +209,19 @@
 	</ul>
 	<p>Questions or deletion requests: <a href="mailto:privacy@three.ws">privacy@three.ws</a>.</p>
 
+	<h2 id="linear">10d. The three.ws Agent for Linear</h2>
+	<p>A Linear workspace can add the three.ws agent, which makes a 3D model when someone mentions it on an issue or delegates an issue to it. This section covers what it sees and keeps.</p>
+	<ul>
+		<li><strong>What it reads:</strong> only the agent sessions Linear opens for it. That means the comment that mentioned it, the title and description of an issue delegated to it, and replies in its own session. It does not read other issues, comments, projects or members. The permissions it asks for, with the reason for each, are listed on <a href="/integrations/linear">three.ws/integrations/linear</a>.</li>
+		<li><strong>Workspace install:</strong> we store the Linear workspace ID, name and URL key, the agent's user ID in that workspace, the three.ws account that added it, a count of models made and when the last one was made, and the access and refresh tokens Linear issues. The tokens are encrypted at rest with the same primitive we use for custodial wallet keys. When the app is removed, in Linear or on three.ws, the tokens are revoked and we erase our copy at once.</li>
+		<li><strong>Requests:</strong> for each model we keep the session and issue IDs, the description it was made from and the job's progress for 3 days, so a retry or a reply can find it. Then the record expires.</li>
+		<li><strong>Models:</strong> each model is saved, unlisted, to the three.ws account that added the agent, and appears in that account's history. Anyone with a model's link can view it. Delete it there at any time.</li>
+		<li><strong>AI processing:</strong> the description is sent to the 3D generation providers listed in Section 10, which process it under their own privacy policies.</li>
+		<li><strong>Not sold or shared:</strong> we do not sell Linear content or share it beyond the providers needed to make the model.</li>
+		<li><strong>Deleting your account</strong> stops the agent in every workspace that account added it to at once, and its Linear installs are erased with the account when it is purged (Section 5).</li>
+	</ul>
+	<p>Questions or deletion requests: <a href="mailto:privacy@three.ws">privacy@three.ws</a>.</p>
+
 	<h2 data-i18n="legal_privacy.11_changes_to_this_policy">11. Changes to This Policy</h2>
 	<p data-i18n="legal_privacy.we_may_update_this_privacy_policy_we">We may update this Privacy Policy. We will notify you of material changes by email or a prominent notice on the Service. The "Effective" date and version at the top reflect the most recent revision.</p>
 

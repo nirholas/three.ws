@@ -5691,6 +5691,14 @@
 					"added": "2026-11-28"
 				},
 				{
+					"path": "/docs/linear",
+					"title": "Docs · Make a 3D model from a Linear issue",
+					"description": "How the three.ws agent for Linear works: the install flow, what people can say, how a mention becomes an agent session with a model, token sealing and refresh, removal, the API, configuration and the tests.",
+					"priority": 0.5,
+					"changefreq": "monthly",
+					"added": "2026-11-28"
+				},
+				{
 					"path": "/docs/microsoft-sharepoint",
 					"title": "Docs · three.ws 3D for SharePoint and Viva Connections",
 					"description": "Admin and site-owner guide for the SharePoint Framework solution: upload the package, allow one script source, then add the Agent web part, the 3D Model web part or the Viva Connections Agent card.",
@@ -8683,6 +8691,14 @@
 					"path": "/integrations/basecamp",
 					"title": "three.ws for Basecamp",
 					"description": "Add the three.ws chatbot to Basecamp: type !threews and a description in a Campfire or Ping and a textured 3D model comes back in the room with a viewer, AR and a GLB download.",
+					"priority": 0.6,
+					"changefreq": "monthly",
+					"added": "2026-11-28"
+				},
+				{
+					"path": "/integrations/linear",
+					"title": "three.ws for Linear",
+					"description": "Add the three.ws agent to Linear: mention @three.ws on an issue or delegate it, and a textured 3D model comes back in the thread with a viewer, AR and a GLB download, attached to the issue.",
 					"priority": 0.6,
 					"changefreq": "monthly",
 					"added": "2026-11-28"
