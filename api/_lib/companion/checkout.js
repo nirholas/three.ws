@@ -52,9 +52,10 @@ export function formatAmount(minor, currency = 'USD') {
 
 // ── Redaction ────────────────────────────────────────────────────────────────
 //
-// Everything below runs BEFORE a single byte leaves the browser. The extension
-// never reads form input values at all (see extensions/checkout-companion), so
-// a card number should never reach this function; it runs anyway, because
+// The extension never reads form input values at all, and it runs this same
+// redaction in the tab before sending (extensions/checkout-companion/extract.js,
+// pinned to identical output by tests/checkout-extract.test.js), so a card
+// number should never reach this function; it runs again here anyway, because
 // "should never" is not a security control. A merchant that prints the last
 // four, a confirmation step that echoes the card back as text, and a page that
 // stashes an order payload in a visible <pre> are all real, and all of them put

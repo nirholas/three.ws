@@ -16,6 +16,7 @@ import {
 	collectAmounts,
 	primaryTotal,
 	buildExtract,
+	redactPageText,
 } from '../extensions/checkout-companion/extract.js';
 
 describe('parseAmount', () => {
@@ -171,22 +172,73 @@ describe('reading the DOM', () => {
 });
 
 describe('buildExtract', () => {
-	it('drops the url fragment and caps the payload', () => {
-		const out = buildExtract({
+	it('caps the payload', () => {
+		const { payload } = buildExtract({
 			url: 'https://shop.example/checkout#step2',
-			title: 'x'.repeat(500),
-			text: 'y'.repeat(70_000),
+			title: 'ab '.repeat(200),
+			text: 'cd '.repeat(30_000),
 			amounts: [{ value: 100, currency: 'GBP', role: 'total' }],
 			quoted: { value: 90 },
 		});
-		expect(out.url).toBe('https://shop.example/checkout');
-		expect(out.title).toHaveLength(300);
-		expect(out.text).toHaveLength(60_000);
-		expect(out.currency).toBe('GBP');
-		expect(out.quoted).toEqual({ value: 90, currency: 'GBP' });
+		expect(payload.title).toHaveLength(300);
+		expect(payload.text).toHaveLength(60_000);
+		expect(payload.currency).toBe('GBP');
+		expect(payload.quoted).toEqual({ value: 90, currency: 'GBP' });
 	});
 
 	it('carries no quoted price when there is nothing remembered', () => {
-		expect(buildExtract({ url: 'https://a.example/', text: 'x', amounts: [] }).quoted).toBeNull();
+		expect(buildExtract({ url: 'https://a.example/', text: 'x', amounts: [] }).payload.quoted).toBeNull();
+	});
+
+	// PRIVACY.md: "The hostname of the site. Never the full URL, never the path,
+	// never the query string." Checkout paths and queries carry order ids, cart
+	// tokens and sometimes the buyer's email.
+	it('sends only the origin of the page, never its path or query', () => {
+		const { payload } = buildExtract({
+			url: 'https://shop.example/checkout/ord_8812?email=jane%40example.com&cart=tok_abc#pay',
+			text: 'Order summary',
+			amounts: [],
+		});
+		expect(payload.url).toBe('https://shop.example/');
+	});
+
+	// PRIVACY.md: "Redaction happens in your browser, before the request."
+	it('redacts payment and identity data in the browser before anything is sent', () => {
+		const { payload, redactions } = buildExtract({
+			url: 'https://shop.example/checkout',
+			title: 'Checkout for jane@example.com',
+			text: 'Paying with 4242 4242 4242 4242. Receipt to jane@example.com, call +1 415-555-0134. CVV: 123',
+			amounts: [{ value: 4999, currency: 'USD', role: 'total', context: 'Total for jane@example.com' }],
+		});
+		const sent = JSON.stringify(payload);
+		expect(sent).not.toContain('4242 4242 4242 4242');
+		expect(sent).not.toContain('jane@example.com');
+		expect(sent).not.toContain('555-0134');
+		expect(payload.text).toContain('[card ending 4242]');
+		expect(payload.text).toContain('[email removed]');
+		expect(payload.text).toContain('[security code removed]');
+		expect(payload.title).toBe('Checkout for [email removed]');
+		expect(payload.amounts[0].context).toBe('Total for [email removed]');
+		expect(redactions).toBe(6);
+	});
+});
+
+describe('redactPageText (in-browser) matches the server redaction', () => {
+	const corpus = [
+		'Card 4111 1111 1111 1111 exp 12/29',
+		'Order 1234567890123456 ships soon',
+		'IBAN DE89 3704 0044 0532 0130 00',
+		'Email a.b+shop@mail.example.co.uk or phone (020) 7946 0958',
+		'SSN 123-45-6789, security code 9876',
+		'session eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9abcdef0123',
+		'Nothing personal here, just a $49.99 total.',
+	];
+	it.each(corpus)('%s', async (text) => {
+		const server = await import('../api/_lib/companion/checkout.js');
+		const browser = redactPageText(text);
+		const expected = server.redactPageText(text);
+		expect(browser.text).toBe(expected.text);
+		expect(browser.counts).toEqual(expected.counts);
+		expect(browser.redactionCount).toBe(expected.redactionCount);
 	});
 });
