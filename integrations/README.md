@@ -48,6 +48,8 @@ Workspace connections run on the three.ws server rather than inside the host, so
 | Connection | Folder | Host |
 |---|---|---|
 | Notion public connection (every finished Forge model as a row in a "three.ws models" database, synced every two minutes; doc [docs/notion.md](../docs/notion.md)) | [`notion/`](notion/) | [Notion Marketplace](https://www.notion.com/integrations) |
+| Linear agent (mention `@three.ws` or delegate an issue; the model lands in the agent session and on the issue) | [`linear/`](linear/) (app setup, listing assets, `SUBMITTING.md` for Linear's integration directory) | [Linear](https://linear.app/integrations) |
+| Basecamp chatbot (`!threews <description>` in a Campfire or Ping) | [`basecamp/`](basecamp/) (basecamp.com/extras listing kit) | [Basecamp](https://basecamp.com/extras) |
 
 Driving Blender from an **agent** rather than by hand is a different job, and it
 has its own package: [`packages/blender-mcp/`](../packages/blender-mcp) is an MCP
