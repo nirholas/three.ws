@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<script>/* three.ws theme boot, no-flash; runtime in /theme-switcher.js */(function(){try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+	<meta charset="utf-8" />
+	<link rel="icon" href="/favicon.ico" sizes="any" />
+	<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+	<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+	<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+	<link rel="manifest" href="/manifest.webmanifest" />
+	<title>Privacy Policy: three.ws Forge Browser Extension</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<meta name="description" content="What the three.ws Forge browser extension stores, what it sends to three.ws, and what it never touches." />
+	<link rel="canonical" href="https://three.ws/extension/forge/privacy" />
+	<meta property="og:type" content="website" />
+	<meta property="og:site_name" content="three.ws" />
+	<meta property="og:url" content="https://three.ws/extension/forge/privacy" />
+	<meta property="og:title" content="Privacy Policy: three.ws Forge Browser Extension" />
+	<meta property="og:description" content="What the three.ws Forge browser extension stores, what it sends to three.ws, and what it never touches." />
+	<meta property="og:image" content="https://three.ws/og-image.png" />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:site" content="@trythreews" />
+	<meta name="twitter:title" content="Privacy Policy: three.ws Forge Browser Extension" />
+	<meta name="twitter:image" content="https://three.ws/og-image.png" />
+	<link rel="stylesheet" href="/style.css" />
+	<link rel="stylesheet" href="/nav.css" />
+	<link rel="stylesheet" href="/fonts/fonts.css" />
+	<style>
+		.legal-wrap { max-width: 720px; margin: 0 auto; padding: 80px 24px; }
+		h1 { font-size: 32px; font-weight: 600; margin-bottom: 8px; }
+		.updated { color: var(--text-2, #888); font-size: 13px; margin-bottom: 48px; }
+		h2 { font-size: 18px; font-weight: 600; margin: 40px 0 12px; }
+		p, li { font-size: 15px; line-height: 1.7; color: var(--text-2, #ccc); }
+		li { margin-bottom: 6px; }
+		ul { padding-left: 20px; }
+		a { color: var(--accent, #ffffff); }
+		a:hover { text-decoration: none; }
+		a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 2px; }
+	</style>
+</head>
+<body>
+	<div id="nav-container"></div>
+	<main class="legal-wrap">
+		<h1>Privacy Policy</h1>
+		<p class="updated">three.ws Forge browser extension · Last updated 2026-11-28</p>
+
+		<p>The three.ws Forge extension turns a short description, or an image you right-click on a website, into a 3D model made by three.ws Forge. This page lists everything it stores, everything it sends, and what it never touches.</p>
+
+		<h2>What the extension stores on your device</h2>
+		<ul>
+			<li><strong>Your three.ws API key</strong> and the display name of the account it belongs to, in <code>chrome.storage.local</code>. It stays on this device, is never synced, and is sent only to three.ws. Disconnecting in the settings page deletes it.</li>
+			<li><strong>Your recent models</strong>, up to 20: the description you typed or the link of the image you picked, the hostname of the site the image was on (for example <code>example.com</code>, never the full page address), the quality you chose, its progress and the links to the finished model.</li>
+			<li><strong>Your preferences</strong> (default quality and whether to notify you), in <code>chrome.storage.sync</code> so they follow your browser profile.</li>
+			<li><strong>A random install identifier</strong> (<code>ext-forge-</code> followed by a random UUID) sent with requests so three.ws can tell extension traffic apart from the website. It is not linked to your browsing.</li>
+			<li><strong>An unsent description</strong>, kept in session storage only while the browser is open so closing the popup does not lose what you typed.</li>
+		</ul>
+
+		<h2>What the extension sends, and where</h2>
+		<p>The extension talks only to <strong>three.ws</strong>, and only when you ask it to:</p>
+		<ul>
+			<li><code>POST https://three.ws/api/forge</code> when you make a model. It carries your API key, the description you typed or the public link of the image you right-clicked, and the quality you chose. Forge downloads that image itself to build the model.</li>
+			<li><code>GET https://three.ws/api/forge?job=…</code> every few seconds while a model is building, to read its progress.</li>
+			<li><code>GET https://three.ws/api/me</code> once, when you connect a key, to check it belongs to a live account.</li>
+			<li>When you open a finished model, the popup downloads its GLB file and preview picture from three.ws storage (the <code>three.ws</code> CDN, or the three.ws Google Cloud Storage bucket at <code>storage.googleapis.com</code>) to draw it in 3D.</li>
+		</ul>
+		<p>Models you make are saved to your three.ws account like any model made on <a href="https://three.ws/forge">three.ws/forge</a>. They start unlisted: the link works for anyone you share it with, but the model stays out of public feeds and search until you publish it. Your account's data is covered by the <a href="https://three.ws/legal/privacy">three.ws privacy policy</a>.</p>
+
+		<h2>What the extension never does</h2>
+		<ul>
+			<li>It has no content scripts and cannot read the pages you visit. The right-click menu only gives it the link of the image you clicked and the address of that page, and it keeps only the hostname.</li>
+			<li>It does not track your browsing history.</li>
+			<li>It contains no analytics, advertising or tracking code, and loads no code from the internet: everything it runs ships inside the extension.</li>
+			<li>It does not sell or share any data with third parties.</li>
+		</ul>
+
+		<h2>Permissions it asks for</h2>
+		<ul>
+			<li><strong>contextMenus</strong>: adds "Make a 3D model from this image" when you right-click an image.</li>
+			<li><strong>storage</strong>: keeps your key, preferences and recent models on this device, as listed above.</li>
+			<li><strong>notifications</strong>: tells you when a model is ready, if you leave notifications on.</li>
+			<li><strong>alarms</strong>: wakes the extension briefly to keep checking a model that is still building.</li>
+			<li><strong>Access to three.ws</strong>: the only site it can talk to.</li>
+		</ul>
+
+		<h2>Deleting your data</h2>
+		<p>Click <strong>Disconnect</strong> in the extension settings to delete your key, or remove the extension to delete everything it stored. To revoke a key everywhere, delete it on <a href="https://three.ws/dashboard/api-keys">three.ws/dashboard/api-keys</a>. To delete models you made, open them in your three.ws dashboard, or delete your three.ws account from its settings.</p>
+
+		<h2>Contact</h2>
+		<p>Questions? Email <a href="mailto:privacy@three.ws">privacy@three.ws</a> or visit <a href="https://three.ws">three.ws</a>.</p>
+	</main>
+	<script type="module" src="/nav.js"></script>
+	<script src="/brand.js" defer></script>
+	<div id="footer-container"></div>
+	<script src="/footer.js"></script>
+</body>
+</html>

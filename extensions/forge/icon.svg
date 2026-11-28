@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="three.ws Forge">
+	<defs>
+		<linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+			<stop offset="0" stop-color="#6D5CFF"/>
+			<stop offset="1" stop-color="#21D4C2"/>
+		</linearGradient>
+	</defs>
+	<rect width="128" height="128" rx="28" fill="url(#g)"/>
+	<path d="M62 30 92 47v34L62 98 32 81V47Z" fill="#ffffff" opacity=".2"/>
+	<path d="M62 30 92 47 62 64 32 47Z" fill="#ffffff"/>
+	<path d="M32 47 62 64v34L32 81Z" fill="#ffffff" opacity=".78"/>
+	<path d="M92 47 62 64v34l30-17Z" fill="#ffffff" opacity=".55"/>
+	<path d="M98 18l3.6 9.4L111 31l-9.4 3.6L98 44l-3.6-9.4L85 31l9.4-3.6Z" fill="#16181D"/>
+</svg>

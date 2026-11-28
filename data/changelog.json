@@ -13,6 +13,15 @@
 		},
 		{
 			"date": "2026-11-28",
+			"title": "three.ws Forge as a browser extension: right-click any image to make it 3D",
+			"summary": "A Chrome extension that does one job: make a 3D model with three.ws Forge without leaving the page you are on. Right-click any image and choose \"Make a 3D model from this image\", or click the toolbar button and describe an object. The badge counts models still building, a notification says when each one is ready, and the popup draws the finished model in 3D so you can turn it, download the GLB or copy a share link. It works with a free three.ws API key, saves every model to your account like three.ws/forge does, and talks to nothing but three.ws: no content scripts, no remote code, no analytics, and from a right-click it keeps only the image link and the site's name. The package and listing are ready for the Chrome Web Store; until it is listed, developers can build it with npm run build:forge-extension and load it unpacked.",
+			"tags": [
+				"feature"
+			],
+			"link": "/extension/forge/privacy"
+		},
+		{
+			"date": "2026-11-28",
 			"title": "Download everything your account holds, and delete it knowing exactly what happens",
 			"summary": "Settings, Danger Zone now has \"Download my data\": one JSON file with everything your three.ws account holds, from profile and linked sign-ins to avatars, agents, memories, payments and history, with signed links to every file you uploaded or generated. Passwords, keys and tokens are listed but never included, and other people in your records are shown as \"another-account\". \"Export all data\" on the dashboard now downloads the same complete file instead of a partial list. Deleting your account works again: since late October both account deletion and password reset could fail with a server error, and they no longer do. Deleting now says what really happens: you are signed out and taken offline at once, you get a confirmation email with the date everything is erased, and you can restore the account by emailing privacy@three.ws until then. When the 30 days are up, the purge also erases your newsletter subscription and pending invites, and asks PostHog to delete the analytics and session recordings tied to your account.",
 			"tags": [

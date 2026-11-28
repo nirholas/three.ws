@@ -7145,6 +7145,10 @@
 			"dest": "/extension-privacy.html"
 		},
 		{
+			"src": "/extension/forge/privacy/?",
+			"dest": "/forge-extension-privacy.html"
+		},
+		{
 			"src": "/extension/terms/?",
 			"dest": "/extension-terms.html"
 		},
