@@ -1114,6 +1114,10 @@
 					"path": "supabase"
 				},
 				{
+					"label": "Make",
+					"path": "make"
+				},
+				{
 					"label": "NVIDIA free models",
 					"path": "nvidia-models"
 				},

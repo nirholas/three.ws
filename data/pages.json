@@ -7181,6 +7181,14 @@
 					"added": "2026-11-28"
 				},
 				{
+					"path": "/docs/make",
+					"title": "Docs · three.ws for Make",
+					"description": "Generate 3D models, manage your model library and create and talk to AI agents from Make scenarios, with an instant trigger for every three.ws webhook event.",
+					"priority": 0.7,
+					"changefreq": "monthly",
+					"added": "2026-11-28"
+				},
+				{
 					"path": "/docs/ibm",
 					"title": "Docs · IBM watsonx and Granite",
 					"description": "three.ws agents can think on IBM Granite foundation models served through IBM watsonx.ai. The whole integration for developers and operators: model selection, credentials, request shapes, and the fallback behind it.",

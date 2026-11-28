@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Verifies the listing packages under integrations/ (Zed, Raycast, Airtable extension, n8n,
 // Gradio Space, Poe bot, Docker MCP Catalog entry, Gemini CLI extension, Supabase integration,
-// EmDash CMS plugin).
+// EmDash CMS plugin, Make custom app).
 // Each package is tested and built with its own toolchain. A package whose toolchain is not
 // installed is reported as skipped and makes the run exit 2, so a green exit means everything ran.
 //
@@ -169,6 +169,19 @@ const packages = {
 			if (!r.ok) return { fail: `${cmd} ${args.join(' ')}\n${r.out.slice(-1500)}` };
 		}
 		return { ok: 'manifest valid, sandbox suite and types pass, registry bundle validates' };
+	},
+	make: () => {
+		// Pure Node: the review-rule checks, the strict replay of the recorded
+		// production run, and a dry run of every Custom Apps API call push makes.
+		const steps = [
+			['npx', ['vitest', 'run', 'tests/make-app.test.js']],
+			['node', ['scripts/make-app.mjs', 'push', '--dry-run']],
+		];
+		for (const [cmd, args] of steps) {
+			const r = run(root, cmd, args);
+			if (!r.ok) return { fail: `${cmd} ${args.join(' ')}\n${r.out.slice(-1500)}` };
+		}
+		return { ok: 'review rules pass, recorded production run replays, push plan builds' };
 	},
 	zed: () => {
 		const cargo = run(dir('zed'), 'cargo', ['--version'], { PATH: cargoPath });
