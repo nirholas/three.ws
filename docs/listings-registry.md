@@ -4,7 +4,7 @@
 
 Every place three.ws is listed, submitted to, or known to be absent from. This is the master index; the prose record with announcements and context is [listings.md](./listings.md), and the action list for stuck items is [partners/opportunities.md](./partners/opportunities.md).
 
-**127 tracked surfaces.** 50 live, 17 pr open, 2 submitted, pending, 7 ready to submit, 13 not listed, 22 declined or closed, 16 unverified.
+**128 tracked surfaces.** 50 live, 17 pr open, 2 submitted, pending, 8 ready to submit, 13 not listed, 22 declined or closed, 16 unverified.
 
 Maintain it:
 
@@ -171,6 +171,7 @@ A `live` entry is only ever set after the page was fetched and rendered three.ws
 | Surface | Status | Evidence | Next | Checked |
 |---|---|---|---|---|
 | [BNB Chain Dappbay](https://dappbay.bnbchain.org/detail/three) | Live | Listed under AI Agent Launchpad, AI Data, AI Infra |  | 2026-10-11 |
+| Slack Marketplace | Ready to submit | App manifest, login-free OAuth install, App Home, /slack landing page, privacy section 10c and the submission kit are built and tested | Owner runs npm run slack:app, approves the API and agent-gateway deploys, reaches 10 active workspaces, then submits using integrations/slack/SUBMITTING.md | 2026-11-28 |
 
 ## Press, blogs and media
 
