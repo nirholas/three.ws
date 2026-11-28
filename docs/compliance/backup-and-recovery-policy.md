@@ -6,7 +6,7 @@ Owner and approver: the platform owner. Review cadence: every 12 months, with a 
 
 | Objective | Value | How known |
 |---|---|---|
-| Recovery time for the database from the independent dump | 215 s (download 5 s, restore 210 s into a fresh PostgreSQL 17), measured 2026-11-16, 762 of 762 tables restored with 0 errors | the restore test that runs inside every backup build; figures republished in `gs://three-ws-db-backups/neondb/latest.json` |
+| Recovery time for the database from the independent dump | 215 s (download 5 s, restore 210 s into a fresh PostgreSQL 17), measured 2026-11-16, 762 of 762 tables restored with 0 errors | the restore test that runs inside every backup build; figures published in each run's `report.json` under `gs://three-ws-db-backups/neondb/`; `node scripts/schedule-db-backup.mjs --latest` prints the newest |
 | Recovery point of the independent dump | 24 hours (daily 06:30 UTC schedule) | schedule in [deploy/db-backup](../../deploy/db-backup/README.md) |
 | Recovery point of Neon point-in-time restore | the provider's history window, down to the second | Neon project settings |
 | Application recovery | minutes | Cloud Run revisions are immutable and traffic can return to a previous revision at once |
