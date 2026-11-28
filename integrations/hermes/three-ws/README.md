@@ -8,9 +8,9 @@ so every model has an owner who can publish or delete it (new models stay
 unlisted until you publish them).
 
 This is a portable Agent Plugins v1 package (`plugin.json`, `mcp.json`,
-`skills/`). It has no local code. It points Hermes at the hosted three.ws studio
-MCP server and bundles four workflow skills that teach the agent when to use
-which tool.
+`skills/`). It has no code of its own. It connects Hermes to the hosted three.ws
+studio MCP server and bundles four workflow skills that teach the agent when to
+use which tool.
 
 ## Install
 
@@ -20,10 +20,22 @@ From the Hermes plugin catalog:
 hermes plugins install three-ws
 ```
 
-Hermes signs you in to three.ws (free) with OAuth the first time the server
-connects. If it does not open the sign-in, run `hermes mcp login three-ws`.
+Needs Node.js 20.18.1 or newer with `npx` on your `PATH`, and Hermes 0.21.6 or
+newer.
 
-Or connect the server by hand in your Hermes config, with OAuth:
+The first time the server connects, a browser opens the three.ws sign-in
+(free account) and asks you to authorize "Hermes Agent (three.ws)". Approve it
+and the tools appear in that session. Later sessions reuse the saved sign-in.
+
+Why a local helper: Agent Plugins v1 remote servers carry only a URL and
+headers, so Hermes cannot run an OAuth sign-in for them. The package therefore
+launches the pinned [`mcp-remote@0.1.49`](https://www.npmjs.com/package/mcp-remote/v/0.1.49)
+through `npx` as a stdio server, which runs the standard MCP OAuth flow (PKCE,
+dynamic client registration) against three.ws and forwards every call to
+`https://three.ws/api/mcp-studio`.
+
+Or skip the plugin and connect the server by hand in your Hermes config. With
+OAuth (run `hermes mcp login three-ws` once to sign in):
 
 ```yaml
 mcp_servers:
@@ -46,7 +58,7 @@ mcp_servers:
 ## What the agent gets
 
 The server's tool list comes from `https://three.ws/api/mcp-studio` at run time.
-These are the 17 tools it lists today:
+These are the 21 tools it lists today:
 
 | Tool | What it does |
 | --- | --- |
@@ -61,6 +73,8 @@ These are the 17 tools it lists today:
 | `search_catalog`, `get_catalog_item`, `get_item_source` | Searches thousands of ready-made CC0 props, rigged characters and motion clips, and returns embed code |
 | `search_docs` | Searches the three.ws documentation |
 | `create_agent_persona`, `get_agent_persona`, `persona_say` | Turns a generated GLB into a named, reusable talking 3D persona |
+| `pano_capture_start`, `pano_capture_status`, `pano_capture_list` | Captures a 360 panorama from a place and tracks it |
+| `pano_scene_create`, `pano_scene_status` | Turns a panorama into an explorable 3D scene |
 
 ## Bundled skills
 
@@ -92,12 +106,23 @@ Read this before you install.
 - **What reaches your model provider.** Tool results (URLs, metadata, and the
   rendered frames from `look_at_model`) enter the session context, and so reach
   your model provider.
-- **Credentials.** The server URL ends in `?auth=oauth`, so the first connect
-  answers with a standard MCP OAuth challenge and Hermes runs the three.ws
-  sign-in. The plugin itself stores no keys or tokens (Hermes caches the OAuth
-  token in `~/.hermes/mcp-tokens/`) and reads no files outside its own package.
-- **No local processes.** There are no shell commands, background processes, or
-  telemetry. The plugin is configuration plus Markdown.
+- **Local helper process.** Each Hermes session that loads the server runs
+  `npx -y mcp-remote@0.1.49` as a child process (npm downloads it on first use
+  and caches it). It lives only as long as the session and makes no requests
+  except to `three.ws`. There is no telemetry.
+- **Browser and local port.** On first use, and whenever the saved sign-in
+  expires, the helper opens your browser at `https://three.ws/oauth/authorize`
+  and listens on a local callback port on 127.0.0.1 (4573, derived from the
+  server URL, or a random free port if that one is taken) until you approve or
+  the connect times out.
+- **Stored credentials.** OAuth tokens are saved in the plugin's own Hermes data
+  folder (`~/.hermes/plugin-data/agent-plugin-three-ws-*/mcp-auth/`), not in
+  your home directory. Delete that folder to sign out. The package reads no
+  other files.
+- **Unattended runs.** With no saved sign-in, a cron job or gateway session
+  cannot finish the browser step: the connect times out after Hermes's 60
+  second limit, the session continues without three.ws tools, and nothing is
+  called. Sign in once from an interactive session first.
 - **Rate limits.** The free studio caps generations per account per hour. When a
   call is refused, the response says when the quota resets.
 - **No payments.** The studio server has no payment, wallet, or trading path.
@@ -107,6 +132,7 @@ Read this before you install.
 ## Links
 
 - Server: `https://three.ws/api/mcp-studio?auth=oauth` (Streamable HTTP, MCP OAuth; an `Authorization: Bearer <API key>` header also works)
+- Sign-in helper: [`mcp-remote@0.1.49`](https://www.npmjs.com/package/mcp-remote/v/0.1.49)
 - Docs: <https://three.ws/docs>
 - Source: <https://github.com/nirholas/three.ws>
 

@@ -3,6 +3,12 @@
 	"entries": [
 		{
 			"date": "2026-11-28",
+			"title": "The Hermes plugin signs you in and loads its 3D tools",
+			"summary": "Installing the three.ws plugin in Hermes Agent now opens the free three.ws sign-in in your browser the first time it connects, and all 21 studio tools (free text to 3D, rigged avatars, rigging, the CC0 catalog, panoramas and personas) appear as soon as you approve. Before this, Hermes connected without signing in and got no tools. The plugin needs Node.js 20.18.1 or newer, keeps its sign-in in its own Hermes data folder, and its README lists exactly what runs on your machine.",
+			"tags": ["fix"]
+		},
+		{
+			"date": "2026-11-28",
 			"title": "Add three.ws to Slack from three.ws/slack",
 			"summary": "three.ws/slack is the new home of the Slack app. Any workspace can add it with one button, no three.ws account needed to install. The app's Home tab explains what it does and whether your DM is paired, and the page shows exactly which Slack permissions it asks for and why. After installing, send the app a message to pair it with your account, then talk to your agent in DMs and threads, run private /three commands, and approve trades with buttons. Removing the app erases its stored token at once.",
 			"tags": ["feature"],
