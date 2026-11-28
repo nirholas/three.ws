@@ -108,6 +108,8 @@ drops below the 7-day figure (95.5%), set the URL back.
 | Load balancer and certificate | `three-ws-ip` 136.82.11.20 | Built; certificate `ACTIVE`; waits on the DNS A records |
 | Crons | One `three-ws-scheduler-tick` job | Created at cutover, never in both projects |
 | Vertex AI access | `vercel-inference@aerial-vehicle-466722-p5` holds `aiplatform.user` on `three-ws` | Granted 2026-11-28, verified with real calls. See "2026-11-28 sweep" below |
+| Daily database backup | Scheduler job `db-backup-daily` and its Cloud Build in `three-ws` (`E2_MEDIUM` on the trial), writing to the old project's `three-ws-db-backups` bucket | Moved 2026-11-28; first run passed (build `e866a969`); the old project's job is paused, not deleted |
+| `vanity-grinder` job | `three-ws`, us-central1, image rebuilt from `main` (`workers/vanity-grinder:latest`), SA `vanity-grinder@three-ws` | Moved 2026-11-28; verified with two real executions (keys sealed under the old KMS key, resume from `vanity_inventory`). The old job stays as it is |
 | Monitoring | Uptime check `three.ws API healthz`, policies `Event: three.ws is DOWN` and `Event: three-ws-api 5xx rate elevated`, email channel | Created 2026-11-28 (mirrors the old project's) |
 
 ### Required (the site breaks or data is lost without these)
@@ -146,9 +148,10 @@ in `three-ws-model-weights`.
 succeeds (17 done, 26 failed in 7 days). It moves as it is; fixing it is
 separate work.
 
-Cloud Run jobs that move: `vanity-grinder` and `three-ws-x-partners`. Their live
-images are copied by digest to `us-central1-docker.pkg.dev/three-ws/workers/<job>:migrated`
-and their secrets are in `three-ws` (2026-11-28). `three-ws-x-partners` runs
+Cloud Run jobs that move: `vanity-grinder` (moved 2026-11-28, see "Already
+moved") and `three-ws-x-partners`. The x-partners image is copied by digest to
+`us-central1-docker.pkg.dev/three-ws/workers/three-ws-x-partners:migrated` and
+its secrets are in `three-ws`. `three-ws-x-partners` runs
 daily from the old Scheduler job `three-ws-x-partners-daily`, which is not a
 `vercel.json` cron, so the tick never replaces it: recreate it in `three-ws`
 when the job moves, and pause the old one in the same session.
@@ -192,7 +195,8 @@ new services are granted access instead:
 | `three-ws-storage-fallback` | The API | `three-ws@three-ws` object admin |
 | `three-ws-x-content-bundles` | The API | `three-ws@three-ws` object admin |
 | `three-ws-desktop-releases` | The new load balancer, through an internet NEG | Public read |
-| `three-ws-db-backups`, `three-ws-db-archive`, `three-ws-news-archive` | Backup and archive jobs | Granted when those jobs move |
+| `three-ws-db-backups` | The daily backup (30 day locked retention, so the archives cannot move early) | `three-ws-build@three-ws` object admin; `nich@three.ws` storage admin on the bucket so `scripts/schedule-db-backup.mjs` runs from one account |
+| `three-ws-db-archive`, `three-ws-news-archive` | Archive jobs | Granted when those jobs move |
 | `three-ws-okx-bot-state` | `okx-chat-bot` (116 GB) | Granted when the bot moves at cutover |
 
 This keeps the old project alive for as long as these buckets live in it,
@@ -243,10 +247,31 @@ project.
   three retired claim bots' tokens). Left behind on purpose: the old Redis URIs
   (replaced by the VM) and every secret of the owner's other projects.
 - **Scheduler jobs outside the tick.** Besides `three-ws-x-partners-daily`
-  (above), `db-backup-daily` runs a Cloud Build in the old project every day at
-  06:30 UTC (`deploy/db-backup/`, `scripts/schedule-db-backup.mjs`). Neither
-  `--tick` nor `--pause` touches it, so backups keep running from the old
-  project. Move it with the backup buckets.
+  (above), `db-backup-daily` ran a Cloud Build in the old project every day at
+  06:30 UTC. Neither `--tick` nor `--pause` touches it. It moved to `three-ws`
+  on 2026-11-28 and the old job is paused. Moving it exposed that every build
+  from 2026-11-17 had failed at its last step: the bucket's locked retention
+  refused the overwrite of the fixed-name `neondb/latest.json` pointer. The
+  archives and restore tests had succeeded daily; only the pointer write
+  failed. Fixed in `8f12a86a6` (no fixed-name objects; the newest report is
+  found by listing), with a test.
+- **`vanity-grinder` image was stale and the cron could not run the old job.**
+  The old job ran a July image without the runtime budget or resume seeding,
+  and an image built from `main` crashed on start because `api/_lib` now
+  imports packages the worker did not declare (fixed in `052ab885a`, with a
+  test). Separately, the replenish cron authenticates as
+  `vercel-inference@aerial-vehicle-466722-p5`, which holds no Cloud Run role in
+  the old project, so a low-stock trigger there would have been refused. In
+  `three-ws` that identity and `three-ws@three-ws` hold `run.invoker` on the
+  job (checked with `testIamPermissions` using the production key).
+- **IAM added for these moves:** `three-ws-build@three-ws` holds
+  `serviceAccountUser` on itself (Scheduler submits builds as it);
+  `vanity-grinder@three-ws` holds `secretAccessor` on `JWT_SECRET`,
+  `WALLET_ENCRYPTION_KEY` and `DATABASE_URL` in `three-ws`, and
+  `cryptoKeyEncrypter` on the old project's `three-vanity/inventory-secrets`
+  key; `nich@sperax.io` holds `cloudscheduler.viewer` on `three-ws`, so
+  `scripts/compliance-m365-evidence.mjs` (run as the old project's account)
+  can read the backup job.
 - **Monitoring.** The old project's uptime checks and alert policies covered
   three.ws, and the 5xx policy watches the old `three-ws-api`, so it goes blind
   at cutover. The new project now has the healthz uptime check, the DOWN policy
@@ -262,6 +287,10 @@ project.
 
 ### Kept there on purpose
 
+- **KMS key `inventory-secrets`** (key ring `three-vanity`, us-central1). Every
+  premium vanity key in stock is sealed under it. `vanity-grinder@three-ws`
+  encrypts with it and `vercel-inference@aerial-vehicle-466722-p5` (the key the
+  API authenticates with) decrypts at delivery. Same rule as below: it stays.
 - **KMS key `wallet-backup`** (key ring `x402-wallet-custody`, us-central1) and
   the `cryptoKeyDecrypter` grant to `three-ws@three-ws`. KMS keys cannot be
   exported, and every wallet backup sealed before 2026-11-25 names this key.
