@@ -241,7 +241,7 @@ async function storeRefreshed(organizationId, tokens) {
 	await sql`
 		update linear_installs set access_token = ${access}, refresh_token = coalesce(${refresh}, refresh_token),
 			expires_at = ${tokens.expiresAt}, updated_at = now()
-		where organization_id = ${organizationId}`;
+		where organization_id = ${organizationId} and revoked_at is null`;
 }
 
 function due(row, now) {
@@ -308,7 +308,11 @@ export function dropCachedToken(organizationId) {
 
 /** Linear de-authorized the app in a workspace, or its refresh token died. */
 export async function revokeLinearInstall(organizationId) {
-	await sql`update linear_installs set revoked_at = now() where organization_id = ${organizationId} and revoked_at is null`;
+	// Erase the sealed tokens with the revocation: a removed workspace leaves no
+	// credential behind, only the record that it was once connected.
+	await sql`
+		update linear_installs set revoked_at = now(), access_token = '', refresh_token = null, expires_at = null, updated_at = now()
+		where organization_id = ${organizationId} and revoked_at is null`;
 	cache.delete(organizationId);
 }
 
