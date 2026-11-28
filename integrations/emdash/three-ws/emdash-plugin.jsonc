@@ -2,20 +2,66 @@
 	"$schema": "./node_modules/@emdash-cms/plugin-cli/schemas/emdash-plugin.schema.json",
 
 	"slug": "three-ws",
+	"name": "three.ws 3D Forge",
 	"publisher": "three.ws",
 
 	"license": "MIT",
 	"author": { "name": "three.ws", "url": "https://three.ws" },
 	"security": { "email": "security@three.ws" },
-	"description": "Generate textured 3D models from text inside EmDash with three.ws Forge.",
+	"description": "Generate textured 3D models from text with three.ws Forge, embed them in any page, and import their previews into your media library.",
+	"keywords": ["3d", "text-to-3d", "glb", "model-viewer", "ai"],
 	"repo": "https://github.com/nirholas/three.ws",
 
-	// Trust contract: what runtime APIs the plugin asks for.
-	// Empty arrays mean no extra privileges beyond logging,
-	// KV, and route/hook registration. Changing these between
-	// releases requires a version bump because installed
-	// users have consented to the old contract.
-	"capabilities": [],
-	"allowedHosts": [],
-	"storage": {}
+	// Trust contract.
+	//   network:request  talk to the three.ws Forge API and download preview
+	//                    renders, only on three.ws (see allowedHosts).
+	//   media:write      import each finished model's preview render into the
+	//                    media library. Nothing else in the library is touched.
+	// The plugin reads no content, sends no email and stores only its own
+	// model records (prompt, status, three.ws URLs).
+	"capabilities": ["network:request", "media:write"],
+	"allowedHosts": ["three.ws"],
+	"storage": {
+		"models": { "indexes": ["status", "createdAt"] },
+	},
+
+	"admin": {
+		"pages": [{ "path": "/models", "label": "3D models", "icon": "image" }],
+		"widgets": [{ "id": "recent", "title": "3D models", "size": "third" }],
+		"settingsSchema": {
+			"apiKey": {
+				"type": "secret",
+				"label": "three.ws API key",
+				"description": "Create a free key at https://three.ws/dashboard/api-keys. Generations use this account's quota.",
+			},
+			"defaultTier": {
+				"type": "select",
+				"label": "Default quality",
+				"description": "Draft usually finishes in one to three minutes. Standard and High take longer and add detail.",
+				"options": [
+					{ "value": "draft", "label": "Draft (fastest)" },
+					{ "value": "standard", "label": "Standard" },
+					{ "value": "high", "label": "High (most detail)" },
+				],
+				"default": "draft",
+			},
+			"importPreview": {
+				"type": "boolean",
+				"label": "Import preview renders into the media library",
+				"description": "Saves each finished model's preview image as a media item you can use as a poster or fallback.",
+				"default": true,
+			},
+		},
+	},
+
+	"sections": {
+		"description": { "file": "docs/description.md" },
+		"installation": { "file": "docs/installation.md" },
+		"faq": { "file": "docs/faq.md" },
+		"security": { "file": "docs/security.md" },
+	},
+
+	"release": {
+		"requires": { "env:emdash": ">=1.0.0" },
+	},
 }

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Verifies the listing packages under integrations/ (Zed, Raycast, Airtable extension, n8n,
-// Gradio Space, Poe bot, Docker MCP Catalog entry, Gemini CLI extension, Supabase integration).
+// Gradio Space, Poe bot, Docker MCP Catalog entry, Gemini CLI extension, Supabase integration,
+// EmDash CMS plugin).
 // Each package is tested and built with its own toolchain. A package whose toolchain is not
 // installed is reported as skipped and makes the run exit 2, so a green exit means everything ran.
 //
@@ -152,6 +153,22 @@ const packages = {
 		const check = run(fn, 'deno', ['check', '--no-lock', 'index.ts']);
 		if (!check.ok) return { fail: `deno check index.ts\n${check.out.slice(-1500)}` };
 		return { ok: 'migration, client and sweep suites pass on PGlite; deno check passes on the Edge Function' };
+	},
+	// The EmDash suite runs the plugin inside the real sandbox runtime (workerd), then the
+	// registry bundler validates the tarball exactly as `emdash-plugin publish` would.
+	emdash: () => {
+		const cwd = join(root, 'integrations', 'emdash', 'three-ws');
+		if (!existsSync(join(cwd, 'node_modules'))) return { skip: 'run npm install in integrations/emdash/three-ws' };
+		const steps = [
+			['npm', ['test']],
+			['npm', ['run', 'typecheck']],
+			['npm', ['run', 'bundle']],
+		];
+		for (const [cmd, args] of steps) {
+			const r = run(cwd, cmd, args);
+			if (!r.ok) return { fail: `${cmd} ${args.join(' ')}\n${r.out.slice(-1500)}` };
+		}
+		return { ok: 'manifest valid, sandbox suite and types pass, registry bundle validates' };
 	},
 	zed: () => {
 		const cargo = run(dir('zed'), 'cargo', ['--version'], { PATH: cargoPath });
