@@ -1,70 +1,66 @@
-# Hermes Agent (NousResearch/hermes-agent) optional-MCP submission
+# Hermes Agent plugin catalog listing
 
-Target: `https://github.com/NousResearch/hermes-agent`, file `optional-mcps/three-ws/manifest.yaml`.
+Target: `https://github.com/NousResearch/hermes-agent`, one new file `plugin-catalog/three-ws.yaml`.
+A merged entry gets a page at `https://hermes-agent.nousresearch.com/marketplace/three-ws` (the
+README at the pinned commit renders there) and installs with `hermes plugins install three-ws`.
 
-Re-verified 2026-11-14: repo exists, not archived, MIT, default branch `main`; `optional-mcps/` now holds 66
-entries and none is three.ws; the live `optional-mcps/context7/manifest.yaml` still has the same keys
-(`manifest_version: 1`, `transport: {type: http, url}`, `auth: {type: none}`, `suggest`, `post_install`), so the
-manifest below is unchanged and valid. No open or merged PR from us. `https://three.ws/api/mcp-studio` now lists
-16 tools (the three named below are all still present).
+Status 2026-11-28: everything is built and tested; the public mirror repo and the PR wait on the
+owner's yes (they publish outside the repo). No three.ws entry or PR exists upstream yet, and the
+name `three-ws` is free.
 
-Originally confirmed 2026-10-13 against the real `optional-mcps/context7/manifest.yaml` (fetched live from
-`raw.githubusercontent.com`): remote HTTP MCP entries use `manifest_version: 1`, `transport: {type: http, url}`,
-and `auth: {type: none}` for a no-key server, which matches three.ws's free `/api/mcp-studio` endpoint exactly.
+The earlier route in this file (`optional-mcps/three-ws/manifest.yaml`, `auth: {type: none}`) is
+retired: generating now needs a free three.ws account, which that format cannot sign in to, and the
+plugin catalog is the surface with the marketplace page.
 
 ## What ships
 
-The manifest below describes three.ws's free MCP server (`forge_free`, `rig_mesh`, `look_at_model`) to any Hermes
-agent that enables it. `text_to_animation` is intentionally left off this listing: it is paid and x402-gated, and
-Hermes's optional-MCP format has no field for "pay per call," so listing it here would make the tool call fail
-silently without a wallet. The free tools are the complete, working offering for this surface.
+- Source: `integrations/hermes/three-ws/` (Agent Plugins v1: `plugin.json`, `mcp.json`, four skills
+  kept byte-identical to `.agents/skills/` by `tests/hermes-plugin.test.js`).
+- Mirror: `nirholas/three-ws-hermes-plugin`, built by
+  `node scripts/export-plugin-repo.mjs --src integrations/hermes/three-ws --out dist/three-ws-hermes-plugin`.
+  Hermes clones the whole repo on install, so the 2.9 GB monorepo cannot be the `repo`.
+- Pinned export: `1f7224f4364fdd98ad03f8694aadba926b83b2cb` (three-ws 1.2.0, exported from monorepo
+  `bd6ade212`). Re-exporting after any new monorepo commit yields a different SHA, because the
+  export commit message names the monorepo HEAD; `scripts/submit-hermes-catalog.sh` refuses to run
+  when the export and the entry disagree.
+- Entry: [hermes-agent/three-ws.yaml](hermes-agent/three-ws.yaml). PR description, disclosures and
+  test results: [hermes-agent/pr-body.md](hermes-agent/pr-body.md).
 
-## `optional-mcps/three-ws/manifest.yaml`
+## The sign-in decision
 
-```yaml
-manifest_version: 1
-name: three.ws
-description: >
-  Generative 3D for agents: forge a textured GLB from a text prompt, auto-rig it for
-  animation, and render a turntable preview with geometry stats. Free, no API key.
-source: https://three.ws
-transport:
-  type: http
-  url: https://three.ws/api/mcp-studio
-auth:
-  type: none
-suggest:
-  keywords:
-    - 3d
-    - glb
-    - gltf
-    - mesh
-    - avatar
-    - rigging
-    - model generation
-  hosts:
-    - three.ws
-post_install: |
-  three.ws exposes three free tools over this MCP server:
-    - forge_free(prompt, tier?) -> generates a textured GLB from text
-    - rig_mesh(glb_url) -> auto-rigs a static GLB with a humanoid skeleton
-    - look_at_model(glb_url, views?, size?) -> renders a turntable preview + geometry stats
-  No API key is required. A paid, x402-gated animation tool (text_to_animation) also exists
-  at https://three.ws/api/mcp but is out of scope for this optional-MCP listing since it
-  requires a per-call payment the agent must resolve with its own wallet.
+A portable package's remote server carries only `type`, `url` and `headers`, so Hermes never runs
+OAuth for it, and `https://three.ws/api/mcp-studio?auth=oauth` answered HTTP 401 with zero tools
+(reproduced on Hermes v0.23.5 with the MCP SDK installed). Plugin 1.2.0 runs the pinned
+`mcp-remote@0.1.49` over stdio instead, the shape the catalog already admitted for `adaptlypost`,
+with its token folder moved into `${PLUGIN_DATA}/mcp-auth`. `requires_hermes: ">=0.21.6"` is the
+first release whose portable loader expands `${PLUGIN_DATA}` in stdio `env` (checked at the tag).
+
+## Verification (2026-11-28, Hermes v0.23.5)
+
+- `hermes plugins validate --install-deps` on the export: passed, security scan safe, no Python.
+- `scripts/validate_plugin_catalog.py` on the entry: valid.
+- Installed with `--ref 1f7224f…`, fresh sign-in through the real three.ws consent screen, 21 tools,
+  `search_catalog` and `forge_free` called through Hermes's dispatcher; `get_job` returned a 4.8 MB
+  GLB. Unattended connect with no tokens gave up after 63.7 s with 0 tools and Hermes continued.
+- Not runnable before the push: the catalog CI's pinned-source gate
+  (`scripts/ci/catalog_validate_pinned_entries.py`) requires an `https://` repo URL. It runs the
+  same `hermes plugins validate` that passed above.
+
+Harness used (session scratch, reproducible from these notes): a Hermes tag checkout with
+`uv sync --frozen --extra mcp`, a throwaway `HERMES_HOME`, a Python driver that calls
+`tools.mcp_tool_discovery.register_mcp_servers` and `model_tools.handle_function_call`, and a
+Playwright driver that reads the authorization URL from `$HERMES_HOME/logs/mcp-stderr.log`, signs in
+with the QA account and clicks Allow.
+
+## Owner step
+
+With the owner's yes, one command creates the public mirror at the pinned commit, forks
+`NousResearch/hermes-agent`, adds the entry on a branch and opens the PR with the prepared body:
+
+```bash
+git push threews main   # so the export commit's "Exported from .../tree/bd6ade212..." link resolves
+bash scripts/submit-hermes-catalog.sh
 ```
 
-## Verification packet
-
-- `transport.type: http` + `auth.type: none` shape confirmed against the live `context7` entry
-  (`optional-mcps/context7/manifest.yaml`) in the same repo, fetched 2026-10-13.
-- `forge_free`, `rig_mesh`, `look_at_model` schemas confirmed live against `https://three.ws/api/mcp-studio`
-  in this same session (see `packages/ai-sdk/test/tools.test.js` and `packages/langchain/test/tools.test.js`,
-  which call all three against production and pass).
-
-## Owner steps (not automatable here)
-
-1. Fork `NousResearch/hermes-agent`, add `optional-mcps/three-ws/manifest.yaml` with the content above.
-2. Open a pull request titled "Add three.ws optional MCP" with a one-paragraph description pointing at
-   `https://three.ws/.well-known/skills/index.json` (see `packages/ai-sdk` and `packages/langchain` for
-   framework-native tool wrappers of the same server).
+After it opens: wait for the catalog CI job to go green, answer reviewer questions on the PR, and
+bump the pin with a new PR (rule 4) whenever the plugin changes.
