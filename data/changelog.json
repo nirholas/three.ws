@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-11-28",
+			"title": "A three.ws 3D Forge plugin for EmDash sites",
+			"summary": "Sites built on EmDash, Cloudflare's open-source CMS, can now make 3D models without leaving the admin. The three.ws 3D Forge plugin adds a 3D models page where editors describe an object, pick draft, standard or high quality, and get a textured GLB a few minutes later, with a paste-ready embed for the hosted 3D viewer, a GLB download and the preview render saved to the media library. A dashboard widget shows what is ready, models finish in the background even after the editor closes the page, and AI assistants connected to the site can generate, check and list models through three MCP tools. The plugin runs in EmDash's sandbox, talks only to three.ws, and uses the site owner's three.ws API key, which EmDash stores encrypted. The source is in integrations/emdash in the three.ws repository, and the listing in the EmDash plugin directory follows.",
+			"tags": ["feature"],
+			"link": "/integrations"
+		},
+		{
+			"date": "2026-11-28",
 			"title": "Your 3D models, collected in Notion",
 			"summary": "Connect three.ws to a Notion workspace and every model you make in Forge lands in a Notion database called three.ws models, one row per model with its preview image, a link to the 3D viewer, the GLB download, category, tier, visibility, size and date. Your 50 newest models are added when you connect, and each new one arrives within about two minutes of finishing. It only adds to the one page you share, never edits your pages, leaves private models out unless you turn them on, and disconnecting revokes access at once. Connect and manage it at three.ws/settings/notion. Until the connection is switched on, Connect explains that it is not available yet instead of failing.",
 			"tags": ["feature"],

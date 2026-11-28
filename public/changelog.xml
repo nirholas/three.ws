@@ -15,12 +15,60 @@
 			<description>How the three.ws Basecamp chatbot works: command URLs and revoking them, the !threews commands, one generation per request, delivery back to the room, the callback guard, the settings API and the tests.</description>
 		</item>
 		<item>
+			<title>Docs · Make a 3D model from a Linear issue</title>
+			<link>https://three.ws/docs/linear</link>
+			<guid isPermaLink="false">2026-11-28:Docs · Make a 3D model from a Linear issue</guid>
+			<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>How the three.ws agent for Linear works: the install flow, what people can say, how a mention becomes an agent session with a model, token sealing and refresh, removal, the API, configuration and the tests.</description>
+		</item>
+		<item>
+			<title>Docs · three.ws for Notion</title>
+			<link>https://three.ws/docs/notion</link>
+			<guid isPermaLink="false">2026-11-28:Docs · three.ws for Notion</guid>
+			<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>How the three.ws Notion connection works: OAuth and Marketplace installs, which Forge models sync, the database columns, rate limits, token rotation, trashed databases, the API, storage, configuration and the tests.</description>
+		</item>
+		<item>
+			<title>Docs · three.ws Forge for Supabase</title>
+			<link>https://three.ws/docs/supabase</link>
+			<guid isPermaLink="false">2026-11-28:Docs · three.ws Forge for Supabase</guid>
+			<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Insert a prompt into a Postgres table and get a textured 3D model back in Supabase Storage: two migrations and an Edge Function, with row level security, a private bucket and Realtime progress.</description>
+		</item>
+		<item>
+			<title>Notion Connection Settings</title>
+			<link>https://three.ws/settings/notion</link>
+			<guid isPermaLink="false">2026-11-28:Notion Connection Settings</guid>
+			<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Connect a Notion workspace, see how many Forge models have been added to its three.ws models database, include private models, sync now, open the database in Notion, and disconnect.</description>
+		</item>
+		<item>
 			<title>three.ws for Basecamp</title>
 			<link>https://three.ws/integrations/basecamp</link>
 			<guid isPermaLink="false">2026-11-28:three.ws for Basecamp</guid>
 			<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
 			<description>Add the three.ws chatbot to Basecamp: type !threews and a description in a Campfire or Ping and a textured 3D model comes back in the room with a viewer, AR and a GLB download.</description>
+		</item>
+		<item>
+			<title>three.ws for Linear</title>
+			<link>https://three.ws/integrations/linear</link>
+			<guid isPermaLink="false">2026-11-28:three.ws for Linear</guid>
+			<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Add the three.ws agent to Linear: mention @three.ws on an issue or delegate it, and a textured 3D model comes back in the thread with a viewer, AR and a GLB download, attached to the issue.</description>
+		</item>
+		<item>
+			<title>three.ws for Notion</title>
+			<link>https://three.ws/notion</link>
+			<guid isPermaLink="false">2026-11-28:three.ws for Notion</guid>
+			<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Connect three.ws to Notion: every 3D model you make in Forge lands in a Notion database with its preview, a 3D viewer link, the GLB download, category, tier and date, added within two minutes.</description>
 		</item>
 		<item>
 			<title>three.ws for Slack</title>
@@ -37,6 +85,22 @@
 			<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
 			<category>fix</category>
 			<description>When an assistant asked the three.ws 3D studio for a model while the generator was too busy to take it, the next status check said the generation had failed and, in the same sentence, that it was queued and would be picked up. Neither was true: nothing was running and nothing was held in line. The status check now says the generator was too busy to start it, gives the wait the generator stated, and frees the request's idempotency key so the same call can simply be sent again.</description>
+		</item>
+		<item>
+			<title>A three.ws 3D Forge plugin for EmDash sites</title>
+			<link>https://three.ws/integrations</link>
+			<guid isPermaLink="false">2026-11-28:A three.ws 3D Forge plugin for EmDash sites</guid>
+			<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Sites built on EmDash, Cloudflare's open-source CMS, can now make 3D models without leaving the admin. The three.ws 3D Forge plugin adds a 3D models page where editors describe an object, pick draft, standard or high quality, and get a textured GLB a few minutes later, with a paste-ready embed for the hosted 3D viewer, a GLB download and the preview render saved to the media library. A dashboard widget shows what is ready, models finish in the background even after the editor closes the page, and AI assistants connected to the site can generate, check and list models through three MCP tools. The plugin runs in EmDash's sandbox, talks only to three.ws, and uses the site owner's three.ws API key, which EmDash stores encrypted. The source is in integrations/emdash in the three.ws repository, and the listing in the EmDash plugin directory follows.</description>
+		</item>
+		<item>
+			<title>Add three.ws to Slack from three.ws/slack</title>
+			<link>https://three.ws/slack</link>
+			<guid isPermaLink="false">2026-11-28:Add three.ws to Slack from three.ws/slack</guid>
+			<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>three.ws/slack is the new home of the Slack app. Any workspace can add it with one button, no three.ws account needed to install. The app's Home tab explains what it does and whether your DM is paired, and the page shows exactly which Slack permissions it asks for and why. After installing, send the app a message to pair it with your account, then talk to your agent in DMs and threads, run private /three commands, and approve trades with buttons. Removing the app erases its stored token at once.</description>
 		</item>
 		<item>
 			<title>Connect the 3D studio read-only, and the choice is enforced</title>
@@ -63,6 +127,22 @@
 			<description>Every embed code three.ws hands out (Forge models, agents, avatars, widgets, dioramas, the editor and the get_embed_code MCP tool) now ends with one short credit line under the embed: the model or agent's name linked to its page, and a link to three.ws. Readers of the site you embed on can find the original, and the link tells search engines where the work came from. It is plain HTML in the snippet, so you can restyle or remove it.</description>
 		</item>
 		<item>
+			<title>Forge 3D models from Airtable records</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-11-28:Forge 3D models from Airtable records</guid>
+			<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>A new Airtable extension, Forge 3D Models, turns the prompt in each record (&quot;a brass desk lamp with a green glass shade&quot;) into a textured GLB model and saves it back into the record, with a link to its 3D page and a Done or failure note. You map your own table, view and fields, generate everything still missing, only the records you selected, or one row at a time, and regenerating keeps the old file next to the new one. When Forge is busy each row shows its place in line instead of failing. Your three.ws API key stays in your own browser and is never stored in the base. The extension is built and tested against production and is being prepared for the Airtable Marketplace; its source and setup steps are in integrations/airtable.</description>
+		</item>
+		<item>
+			<title>Make 3D models from a Linear issue with @three.ws</title>
+			<link>https://three.ws/integrations/linear</link>
+			<guid isPermaLink="false">2026-11-28:Make 3D models from a Linear issue with @three.ws</guid>
+			<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>three.ws now has an agent for Linear. A workspace admin adds it once from three.ws/integrations/linear, and then anyone can mention @three.ws with a description in an issue comment, or delegate an issue to three.ws, and the agent shows its progress in the issue's agent session. A couple of minutes later it posts the finished model with a preview, a 3D viewer link, an AR link for phones and a GLB download, and attaches the model to the issue. Reply in the session to change the model, add --draft or --high to pick speed or detail, or press Stop to cancel. Models are made on the free lane and saved, unlisted, to the account that added the agent, and removing the app erases its Linear tokens at once.</description>
+		</item>
+		<item>
 			<title>Make 3D models from Basecamp with !threews</title>
 			<link>https://three.ws/integrations/basecamp</link>
 			<guid isPermaLink="false">2026-11-28:Make 3D models from Basecamp with !threews</guid>
@@ -79,12 +159,28 @@
 			<description>A request with broken JSON sent to any three.ws MCP server used to get a generic web error that MCP clients could not parse. It now gets the standard JSON-RPC parse error (-32700), and an oversized request gets a JSON-RPC invalid-request error, so the client shows a real message instead of failing silently.</description>
 		</item>
 		<item>
+			<title>The Hermes plugin signs you in and loads its 3D tools</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-11-28:The Hermes plugin signs you in and loads its 3D tools</guid>
+			<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Installing the three.ws plugin in Hermes Agent now opens the free three.ws sign-in in your browser the first time it connects, and all 21 studio tools (free text to 3D, rigged avatars, rigging, the CC0 catalog, panoramas and personas) appear as soon as you approve. Before this, Hermes connected without signing in and got no tools. The plugin needs Node.js 20.18.1 or newer, keeps its sign-in in its own Hermes data folder, and its README lists exactly what runs on your machine.</description>
+		</item>
+		<item>
 			<title>The Raycast extension searches 3D assets and your own models</title>
 			<link>https://three.ws/integrations</link>
 			<guid isPermaLink="false">2026-11-28:The Raycast extension searches 3D assets and your own models</guid>
 			<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
 			<category>feature</category>
 			<description>The three.ws extension for Raycast now has three commands. Search 3D Assets finds free CC0 props, rigged characters and motion clips and copies paste-ready embed code or downloads the file, with no account. Search My Models lists every model you forged with its preview and prompt, and forges a prompt again in one keystroke. Forge a 3D Model now starts at once when you type the prompt as its argument. The extension is ready for the Raycast Store pull request.</description>
+		</item>
+		<item>
+			<title>Your 3D models, collected in Notion</title>
+			<link>https://three.ws/notion</link>
+			<guid isPermaLink="false">2026-11-28:Your 3D models, collected in Notion</guid>
+			<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Connect three.ws to a Notion workspace and every model you make in Forge lands in a Notion database called three.ws models, one row per model with its preview image, a link to the 3D viewer, the GLB download, category, tier, visibility, size and date. Your 50 newest models are added when you connect, and each new one arrives within about two minutes of finishing. It only adds to the one page you share, never edits your pages, leaves private models out unless you turn them on, and disconnecting revokes access at once. Connect and manage it at three.ws/settings/notion. Until the connection is switched on, Connect explains that it is not available yet instead of failing.</description>
 		</item>
 		<item>
 			<title>Docs · 3D tools for Grok fleet apps</title>

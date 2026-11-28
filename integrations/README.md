@@ -35,6 +35,7 @@ Listing packages for developer-tool stores each carry a README and a `SUBMITTING
 | n8n community node | [`n8n/`](n8n/) | [n8n](https://n8n.io) |
 | Docker MCP Catalog entry (remote `https://three.ws/mcp` with OAuth, checked by Docker's own validator) | [`docker-mcp-catalog/`](docker-mcp-catalog/) | [Docker MCP Catalog](https://hub.docker.com/mcp) and the MCP Toolkit in Docker Desktop |
 | Airtable extension (Forge 3D Models: record prompts to GLB models saved back into the record, user-mapped fields, per-browser API key) | [`airtable/`](airtable/) | [Airtable Marketplace](https://airtable.com/marketplace) |
+| EmDash CMS plugin (three.ws 3D Forge: sandboxed plugin with an admin page, a dashboard widget, a background poll, preview import into the media library and three MCP tools; published to the EmDash plugin registry with `emdash-plugin publish`) | [`emdash/three-ws/`](emdash/three-ws/) | [EmDash](https://github.com/emdash-cms/emdash) plugin directory |
 
 Microsoft 365 and Power Platform get packages of their own, each built and validated by a script in `scripts/`:
 

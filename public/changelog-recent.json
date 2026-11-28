@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-11-28T07:56:20.639Z",
+	"generated_at": "2026-11-28T08:31:29.930Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4804,
+	"total": 4816,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -22,9 +22,69 @@
 		{
 			"date": "2026-11-28",
 			"type": "launch",
+			"title": "Docs · Make a 3D model from a Linear issue",
+			"summary": "How the three.ws agent for Linear works: the install flow, what people can say, how a mention becomes an agent session with a model, token sealing and refresh, removal, the API, configuration and the tests.",
+			"link": "/docs/linear",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-11-28",
+			"type": "launch",
+			"title": "Docs · three.ws for Notion",
+			"summary": "How the three.ws Notion connection works: OAuth and Marketplace installs, which Forge models sync, the database columns, rate limits, token rotation, trashed databases, the API, storage, configuration and the tests.",
+			"link": "/docs/notion",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-11-28",
+			"type": "launch",
+			"title": "Docs · three.ws Forge for Supabase",
+			"summary": "Insert a prompt into a Postgres table and get a textured 3D model back in Supabase Storage: two migrations and an Edge Function, with row level security, a private bucket and Realtime progress.",
+			"link": "/docs/supabase",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-11-28",
+			"type": "launch",
+			"title": "Notion Connection Settings",
+			"summary": "Connect a Notion workspace, see how many Forge models have been added to its three.ws models database, include private models, sync now, open the database in Notion, and disconnect.",
+			"link": "/settings/notion",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-11-28",
+			"type": "launch",
 			"title": "three.ws for Basecamp",
 			"summary": "Add the three.ws chatbot to Basecamp: type !threews and a description in a Campfire or Ping and a textured 3D model comes back in the room with a viewer, AR and a GLB download.",
 			"link": "/integrations/basecamp",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-11-28",
+			"type": "launch",
+			"title": "three.ws for Linear",
+			"summary": "Add the three.ws agent to Linear: mention @three.ws on an issue or delegate it, and a textured 3D model comes back in the thread with a viewer, AR and a GLB download, attached to the issue.",
+			"link": "/integrations/linear",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-11-28",
+			"type": "launch",
+			"title": "three.ws for Notion",
+			"summary": "Connect three.ws to Notion: every 3D model you make in Forge lands in a Notion database with its preview, a 3D viewer link, the GLB download, category, tier and date, added within two minutes.",
+			"link": "/notion",
 			"tags": [
 				"launch"
 			]
@@ -47,6 +107,26 @@
 			"link": "/docs/mcp-studio",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-11-28",
+			"type": "update",
+			"title": "A three.ws 3D Forge plugin for EmDash sites",
+			"summary": "Sites built on EmDash, Cloudflare's open-source CMS, can now make 3D models without leaving the admin. The three.ws 3D Forge plugin adds a 3D models page where editors describe an object, pick draft, standard or high quality, and get a textured GLB a few minutes later, with a paste-ready embed for the hosted 3D viewer, a GLB download and the preview render saved to the media library. A dashboard widget shows what is ready, models finish in the background even after the editor closes the page, and AI assistants connected to the site can generate, check and list models through three MCP tools. The plugin runs in EmDash's sandbox, talks only to three.ws, and uses the site owner's three.ws API key, which EmDash stores encrypted. The source is in integrations/emdash in the three.ws repository, and the listing in the EmDash plugin directory follows.",
+			"link": "/integrations",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-11-28",
+			"type": "update",
+			"title": "Add three.ws to Slack from three.ws/slack",
+			"summary": "three.ws/slack is the new home of the Slack app. Any workspace can add it with one button, no three.ws account needed to install. The app's Home tab explains what it does and whether your DM is paired, and the page shows exactly which Slack permissions it asks for and why. After installing, send the app a message to pair it with your account, then talk to your agent in DMs and threads, run private /three commands, and approve trades with buttons. Removing the app erases its stored token at once.",
+			"link": "/slack",
+			"tags": [
+				"feature"
 			]
 		},
 		{
@@ -82,6 +162,26 @@
 		{
 			"date": "2026-11-28",
 			"type": "update",
+			"title": "Forge 3D models from Airtable records",
+			"summary": "A new Airtable extension, Forge 3D Models, turns the prompt in each record (\"a brass desk lamp with a green glass shade\") into a textured GLB model and saves it back into the record, with a link to its 3D page and a Done or failure note. You map your own table, view and fields, generate everything still missing, only the records you selected, or one row at a time, and regenerating keeps the old file next to the new one. When Forge is busy each row shows its place in line instead of failing. Your three.ws API key stays in your own browser and is never stored in the base. The extension is built and tested against production and is being prepared for the Airtable Marketplace; its source and setup steps are in integrations/airtable.",
+			"link": null,
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-11-28",
+			"type": "update",
+			"title": "Make 3D models from a Linear issue with @three.ws",
+			"summary": "three.ws now has an agent for Linear. A workspace admin adds it once from three.ws/integrations/linear, and then anyone can mention @three.ws with a description in an issue comment, or delegate an issue to three.ws, and the agent shows its progress in the issue's agent session. A couple of minutes later it posts the finished model with a preview, a 3D viewer link, an AR link for phones and a GLB download, and attaches the model to the issue. Reply in the session to change the model, add --draft or --high to pick speed or detail, or press Stop to cancel. Models are made on the free lane and saved, unlisted, to the account that added the agent, and removing the app erases its Linear tokens at once.",
+			"link": "/integrations/linear",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-11-28",
+			"type": "update",
 			"title": "Make 3D models from Basecamp with !threews",
 			"summary": "three.ws now has a Basecamp chatbot. Create a command URL in Settings, Basecamp chatbot, add it to any Campfire as a chatbot named threews, and anyone in that Basecamp account can type !threews and a description in a Campfire or Ping. The chatbot answers at once, then posts the finished model in the same room, mentioning whoever asked, with a preview, a 3D viewer link, an AR link for phones and a GLB download. Models are saved to the account that made the URL, replies only ever go to Basecamp, and a URL can be revoked at any time.",
 			"link": "/integrations/basecamp",
@@ -102,9 +202,29 @@
 		{
 			"date": "2026-11-28",
 			"type": "update",
+			"title": "The Hermes plugin signs you in and loads its 3D tools",
+			"summary": "Installing the three.ws plugin in Hermes Agent now opens the free three.ws sign-in in your browser the first time it connects, and all 21 studio tools (free text to 3D, rigged avatars, rigging, the CC0 catalog, panoramas and personas) appear as soon as you approve. Before this, Hermes connected without signing in and got no tools. The plugin needs Node.js 20.18.1 or newer, keeps its sign-in in its own Hermes data folder, and its README lists exactly what runs on your machine.",
+			"link": null,
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-11-28",
+			"type": "update",
 			"title": "The Raycast extension searches 3D assets and your own models",
 			"summary": "The three.ws extension for Raycast now has three commands. Search 3D Assets finds free CC0 props, rigged characters and motion clips and copies paste-ready embed code or downloads the file, with no account. Search My Models lists every model you forged with its preview and prompt, and forges a prompt again in one keystroke. Forge a 3D Model now starts at once when you type the prompt as its argument. The extension is ready for the Raycast Store pull request.",
 			"link": "/integrations",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-11-28",
+			"type": "update",
+			"title": "Your 3D models, collected in Notion",
+			"summary": "Connect three.ws to a Notion workspace and every model you make in Forge lands in a Notion database called three.ws models, one row per model with its preview image, a link to the 3D viewer, the GLB download, category, tier, visibility, size and date. Your 50 newest models are added when you connect, and each new one arrives within about two minutes of finishing. It only adds to the one page you share, never edits your pages, leaves private models out unless you turn them on, and disconnecting revokes access at once. Connect and manage it at three.ws/settings/notion. Until the connection is switched on, Connect explains that it is not available yet instead of failing.",
+			"link": "/notion",
 			"tags": [
 				"feature"
 			]
@@ -1437,136 +1557,6 @@
 			"link": null,
 			"tags": [
 				"fix"
-			]
-		},
-		{
-			"date": "2026-11-20",
-			"type": "update",
-			"title": "Live uptime numbers for the Grok MCP connectors",
-			"summary": "Every five minutes a synthetic client now connects to the Grok-facing MCP connectors exactly the way Grok and Cursor do: it opens a session, lists the tools, makes one read-only tool call and checks the OAuth sign-in challenge, timing every step. The results appear on the status page under Connector uptime, with 24 hour, 7 day and 30 day success rates and how long a connector waits for the tool list, and the same numbers are published as a public feed at /api/status/mcp. A connector that fails twice in a row alerts the team.",
-			"link": "/status",
-			"tags": [
-				"feature",
-				"infra"
-			]
-		},
-		{
-			"date": "2026-11-20",
-			"type": "update",
-			"title": "Making or uploading a 3D model now needs a free account",
-			"summary": "Anyone could generate a 3D model or upload a photo with no account behind it, and the result landed on a public three.ws link with nobody answerable for it. Generating from text, a photo or a sketch (the free lane included), uploading, refining, rigging and the other creation tools now ask you to sign in first. Forge asks the moment you press Generate or add a photo, so you never wait on a job that cannot start, and every other page shows a sign-in bar with a link straight back. What you make is saved to your account and stays unlisted until you publish it, and only a signed-in owner can make a model public. Browsing, viewing and sharing models still need no account, and the free lane is still free. Scripts, plugins and AI connectors (Blender, ComfyUI, Modly, Omniverse, the Hugging Face Space, the MCP servers and the custom GPT) sign in or send an API key from your dashboard.",
-			"link": "/forge",
-			"tags": [
-				"security",
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-11-20",
-			"type": "update",
-			"title": "Manage or report any 3D model from its page",
-			"summary": "If you made a model, its page now lets you choose who sees it (public, unlisted or private) and delete it for good, even after switching browsers, because the site keeps a private key for every model you make. A private model still opens for you so you can publish it again. Anyone else can use Request removal on the page to report their own lost model, a copyright problem, their likeness or harmful content, and a person reviews every request.",
-			"link": null,
-			"tags": [
-				"feature",
-				"security"
-			]
-		},
-		{
-			"date": "2026-11-20",
-			"type": "update",
-			"title": "Model review moved off the website, and flagged evidence cannot be deleted by accident",
-			"summary": "The internal review boards for held 3D models and for the Forge quality judge are gone from the public server: there is no admin page or admin endpoint left that can approve, label or delete a model. Operators review from their own workstation with signed-in command line tools instead (npm run forge:safety and npm run forge:judge). The takedown tool now refuses to delete any model the safety screen flagged as possible child abuse material until the legal report has been filed and recorded, so the evidence is preserved.",
-			"link": null,
-			"tags": [
-				"security",
-				"infra"
-			]
-		},
-		{
-			"date": "2026-11-20",
-			"type": "update",
-			"title": "New 3D models start unlisted until you publish them",
-			"summary": "A model made from a text prompt used to go straight into the public gallery, feeds, search and sitemaps. Every new model you make now starts unlisted: your link works and you can share it, but it stays out of the public showcase until you choose to make it public on the model page. Uploads from your own photo already worked this way.",
-			"link": null,
-			"tags": [
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-11-20",
-			"type": "update",
-			"title": "Paid-call caps and Fastify gating now hold, and the embed docs point at what works",
-			"summary": "The x402 buyer MCP now enforces the per-call spend cap (MAX_PAY_USD or max_usd) in session-token mode too, refusing before the platform wallet pays. The x402 merchant package now returns a real 402 on Fastify 5 routes instead of serving the paid output, and its README shows the working form. Package repository links point at their real repos, the MCP server README states its free-tool count exactly, and the embed docs load the hosted agent-3d module instead of telling readers to npm install a stale three.ws package.",
-			"link": null,
-			"tags": [
-				"fix",
-				"docs"
-			]
-		},
-		{
-			"date": "2026-11-20",
-			"type": "update",
-			"title": "PiXal3D image builds can ship their attention kernels",
-			"summary": "The PiXal3D worker compiles its neighborhood attention kernels from source, but the build image had no CMake, so every rebuild since the kernel fix failed and production kept the older image without those kernels. CMake is now installed before the kernel build, and a test keeps it there.",
-			"link": null,
-			"tags": [
-				"fix",
-				"infra"
-			]
-		},
-		{
-			"date": "2026-11-20",
-			"type": "update",
-			"title": "Public models are safety-checked before they are listed",
-			"summary": "Before a model appears in the public gallery, feeds, search or sitemaps, its prompt, its preview render and every photo it was made from are screened. Clean models publish automatically; if the screen cannot answer, the model stays unlisted and is retried, then reviewed by a person. Unsafe models are kept private. Three reports for harmful content or someone's likeness also take a model out of public view for review. Nothing you generate is refused, and your own link keeps working.",
-			"link": null,
-			"tags": [
-				"security",
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-11-20",
-			"type": "update",
-			"title": "Rocket engine and launch stack cutaways, narrated by Grok",
-			"summary": "Anatomy now opens with two featured cutaways. The first is a full-flow staged-combustion rocket engine: both preburners and turbopumps spin, six propellant flows are coloured by species, the methane cools the nozzle on its way to the preburner, and the plume shows shock diamonds. The second is a fully reusable two-stage launch system, toured from liftoff through hot staging and boostback to the tower catch. Every number on screen is listed with its public source and date on a Sources page, and anything that could not be sourced was cut. Press Listen in the tour to hear each step. The narration is built for Grok to write from that step's sourced facts only, and the page reads the written step text whenever Grok is not connected. Shared links unfurl as cards rendered from the real cutaway.",
-			"link": "/anatomy",
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-11-20",
-			"type": "update",
-			"title": "Signing in to the free 3D Studio connector works in MCP clients",
-			"summary": "Making a model on the free 3D Studio MCP server (/api/mcp-studio) needs a free three.ws account, but its sign-in pointed MCP clients at the wrong protected resource, so clients built on the MCP SDK stopped before the sign-in page with \"Protected resource does not match expected\". The studio is now its own OAuth resource: its sign-in challenge, its protected-resource metadata and the tokens the authorization server mints all name /api/mcp-studio, so connectors such as Grok Bot and IBM Bob reach consent and come back signed in. Existing platform tokens keep working.",
-			"link": "/docs/mcp-studio",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-20",
-			"type": "update",
-			"title": "Six runnable examples for building 3D with Grok",
-			"summary": "A new examples pack shows Grok and three.ws working together six ways: Python with xai-sdk, Node with the Responses API, a single curl script, Grok's X search turning a trending topic into a 3D prop (it drafts a post and never posts), a talking 3D avatar with Grok as its brain, and a walk-through of the three.ws plugin for Grok Build that ends with the model loaded in a three.js starter. Every example has a README with the exact run command, output captured from a real run and what a run costs, and a no-key mode that runs the three.ws side live. One command, npm run grok:examples-smoke, sets each one up in a fresh folder and runs them all against production; the fastest goes from a fresh copy to a finished GLB in about two minutes.",
-			"link": "/grok",
-			"tags": [
-				"docs",
-				"sdk"
-			]
-		},
-		{
-			"date": "2026-11-20",
-			"type": "update",
-			"title": "Talk to a 3D avatar with Grok voice, speech to speech",
-			"summary": "A new page at /voice/grok lets you talk to a 3D avatar through Grok Voice, xAI's speech-to-speech model. Your voice goes up and the spoken reply comes back over one connection instead of three separate steps, the avatar's lips move with the reply as you hear it, and you can talk over it to cut in. Every turn shows how long the reply took to start and how quickly the mouth followed. Any three.ws embed can switch its mic button to Grok Voice with one attribute, voice-provider=\"grok-realtime\". The mouth waits for your speakers instead of running ahead of the sound, Bluetooth included. The LiveKit and Pipecat plugins gained Grok Voice examples and fixes so the avatar keeps the first words of a reply and the visitor's own words. Grok Voice needs a free three.ws account, and the page uses the standard voice chain whenever Grok Voice is not available.",
-			"link": "/voice/grok",
-			"tags": [
-				"feature",
-				"fix",
-				"sdk"
 			]
 		}
 	]
