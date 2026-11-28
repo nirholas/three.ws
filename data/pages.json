@@ -5691,6 +5691,14 @@
 					"added": "2026-11-28"
 				},
 				{
+					"path": "/docs/notion",
+					"title": "Docs · three.ws for Notion",
+					"description": "How the three.ws Notion connection works: OAuth and Marketplace installs, which Forge models sync, the database columns, rate limits, token rotation, trashed databases, the API, storage, configuration and the tests.",
+					"priority": 0.5,
+					"changefreq": "monthly",
+					"added": "2026-11-28"
+				},
+				{
 					"path": "/docs/linear",
 					"title": "Docs · Make a 3D model from a Linear issue",
 					"description": "How the three.ws agent for Linear works: the install flow, what people can say, how a mention becomes an agent session with a model, token sealing and refresh, removal, the API, configuration and the tests.",
@@ -7424,6 +7432,15 @@
 					"indexable": false
 				},
 				{
+					"path": "/settings/notion",
+					"title": "Notion Connection Settings",
+					"description": "Connect a Notion workspace, see how many Forge models have been added to its three.ws models database, include private models, sync now, open the database in Notion, and disconnect.",
+					"priority": 0.3,
+					"changefreq": "monthly",
+					"added": "2026-11-28",
+					"indexable": false
+				},
+				{
 					"path": "/mcp-integrations",
 					"title": "MCP Integrations",
 					"description": "Connect your agent to third-party MCP servers: a vetted catalog of 80+ servers (documentation, developer tools, project trackers, CRM, payments, data and more) plus any public HTTPS server by URL. Sign in with OAuth or paste a token, turn tools on per agent grouped by read, write and financial tiers, and review a custom server's tools before anything runs. The agent sees each tool as ext_<name>_<tool>.",
@@ -8707,6 +8724,14 @@
 					"path": "/slack",
 					"title": "three.ws for Slack",
 					"description": "Add the three.ws app to Slack: talk to your AI agent in DMs and threads, run private /three commands, approve trades with buttons, and see exactly which scopes it asks for and why.",
+					"priority": 0.6,
+					"changefreq": "monthly",
+					"added": "2026-11-28"
+				},
+				{
+					"path": "/notion",
+					"title": "three.ws for Notion",
+					"description": "Connect three.ws to Notion: every 3D model you make in Forge lands in a Notion database with its preview, a 3D viewer link, the GLB download, category, tier and date, added within two minutes.",
 					"priority": 0.6,
 					"changefreq": "monthly",
 					"added": "2026-11-28"

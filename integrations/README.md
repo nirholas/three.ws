@@ -43,6 +43,12 @@ Microsoft 365 and Power Platform get packages of their own, each built and valid
 | Microsoft 365 app (Copilot agent, Teams tabs and the Agents search command) | [`microsoft/copilot-teams/`](microsoft/copilot-teams/) (built by `npm run package:microsoft-app`) | Microsoft 365 Copilot, Teams, Outlook |
 | Power Platform connector (five actions over `/api/3d/studio` and the agents API, OAuth 2.0 with PKCE) | [`microsoft/power-platform-connector/`](microsoft/power-platform-connector/) (built by `npm run package:power-platform-connector`) | Power Automate, Power Apps, Logic Apps, Copilot Studio |
 
+Workspace connections run on the three.ws server rather than inside the host, so their folders hold only the marketplace listing kit (README, `SUBMITTING.md`, logo):
+
+| Connection | Folder | Host |
+|---|---|---|
+| Notion public connection (every finished Forge model as a row in a "three.ws models" database, synced every two minutes; doc [docs/notion.md](../docs/notion.md)) | [`notion/`](notion/) | [Notion Marketplace](https://www.notion.com/integrations) |
+
 Driving Blender from an **agent** rather than by hand is a different job, and it
 has its own package: [`packages/blender-mcp/`](../packages/blender-mcp) is an MCP
 server that runs Blender headlessly (no GUI, no add-on) so an assistant can

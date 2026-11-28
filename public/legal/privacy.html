@@ -222,6 +222,18 @@
 	</ul>
 	<p>Questions or deletion requests: <a href="mailto:privacy@three.ws">privacy@three.ws</a>.</p>
 
+	<h2 id="notion">10e. three.ws for Notion</h2>
+	<p>You can connect a Notion workspace so the 3D models you make in Forge are added to a Notion database. This section covers what the connection sees and keeps.</p>
+	<ul>
+		<li><strong>What it can see:</strong> only the pages you share with it on Notion's consent screen, or later from a page's Connections menu. It asks Notion for two capabilities, read content and insert content, and for no user information, so it never learns the names or email addresses of the people in your workspace. It uses them to find the page you shared, to check that its own database is still there, and to add rows.</li>
+		<li><strong>What it writes:</strong> one database named "three.ws models" on the page you shared, and one row per finished model: the prompt, a preview image, links to the 3D viewer and the GLB file, and the category, tier, visibility, size and date. It never edits or deletes your pages. Private models are left out unless you turn them on.</li>
+		<li><strong>What we store:</strong> the Notion workspace ID, name and icon, the connection's bot ID, the page and database it writes to, which models it has added and the Notion page for each, counts and sync times, and the access and refresh tokens Notion issues. The tokens are encrypted at rest with the same primitive we use for custodial wallet keys.</li>
+		<li><strong>Disconnecting:</strong> on <a href="/settings/notion">Settings, Notion</a> or by removing the connection in Notion. We revoke the token at Notion and erase our copy at once. The database and its rows stay in your workspace, because they are yours; delete them in Notion if you want them gone.</li>
+		<li><strong>Not sold or shared:</strong> we read nothing from Notion beyond what is needed to place and check the database, and we do not sell or share anything about your workspace.</li>
+		<li><strong>Deleting your account</strong> stops the sync at once, and the connection records are erased with the account when it is purged (Section 5).</li>
+	</ul>
+	<p>Questions or deletion requests: <a href="mailto:privacy@three.ws">privacy@three.ws</a>.</p>
+
 	<h2 data-i18n="legal_privacy.11_changes_to_this_policy">11. Changes to This Policy</h2>
 	<p data-i18n="legal_privacy.we_may_update_this_privacy_policy_we">We may update this Privacy Policy. We will notify you of material changes by email or a prominent notice on the Service. The "Effective" date and version at the top reflect the most recent revision.</p>
 
