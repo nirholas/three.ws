@@ -61,11 +61,13 @@ const packages = {
 	n8n: () => {
 		const cwd = dir('n8n');
 		if (!existsSync(join(cwd, 'node_modules'))) return { skip: 'run npm install in integrations/n8n' };
-		for (const [cmd, args] of [['npm', ['test']], ['npm', ['run', 'build']], ['npx', ['eslint', '.', '--max-warnings', '5']]]) {
+		// `npm run lint` is n8n-node lint in strict mode: the same rules n8n's
+		// verification review applies, so a pass here is a pass there.
+		for (const [cmd, args] of [['npm', ['test']], ['npm', ['run', 'build']], ['npm', ['run', 'lint']]]) {
 			const r = run(cwd, cmd, args);
 			if (!r.ok) return { fail: `${cmd} ${args.join(' ')}\n${r.out.slice(-1500)}` };
 		}
-		return { ok: 'tests, build and lint pass' };
+		return { ok: 'tests, build and strict n8n-node lint pass' };
 	},
 	'huggingface-space': () => {
 		const r = run(dir('huggingface-space'), 'python3', ['-m', 'pytest', '-q', 'test_app.py']);

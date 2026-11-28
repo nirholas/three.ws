@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-11-28",
+			"title": "The three.ws n8n node is rebuilt and ready for n8n verification",
+			"summary": "The n8n community node (n8n-nodes-three-ws 0.3.0) now talks only to the public three.ws REST API, with no runtime dependencies, and passes n8n's strict verification lint and security scanner. It covers Model (Generate, Generate From Image, Refine, Rig, Inspect with rendered PNG views), Avatar > Generate (a rigged character, or the finished mesh with the reason if rigging is refused), Job > Get to collect a generation later, and the free CC0 asset catalog with Get Many, Get and paste-ready embed code for model-viewer, Three.js, agent-3d and React. Generations wait longer by default (20 minutes for Generate, 30 for Avatar), wait out a briefly full generator instead of failing, and name the job to collect if they time out. The credential test now checks your key for real. It also works as a tool for n8n's AI Agent, and a sample workflow ships with the package.",
+			"tags": [
+				"feature",
+				"improvement"
+			],
+			"link": "/docs/integrations"
+		},
+		{
+			"date": "2026-11-28",
 			"title": "Download everything your account holds, and delete it knowing exactly what happens",
 			"summary": "Settings, Danger Zone now has \"Download my data\": one JSON file with everything your three.ws account holds, from profile and linked sign-ins to avatars, agents, memories, payments and history, with signed links to every file you uploaded or generated. Passwords, keys and tokens are listed but never included, and other people in your records are shown as \"another-account\". \"Export all data\" on the dashboard now downloads the same complete file instead of a partial list. Deleting your account works again: since late October both account deletion and password reset could fail with a server error, and they no longer do. Deleting now says what really happens: you are signed out and taken offline at once, you get a confirmation email with the date everything is erased, and you can restore the account by emailing privacy@three.ws until then. When the 30 days are up, the purge also erases your newsletter subscription and pending invites, and asks PostHog to delete the analytics and session recordings tied to your account.",
 			"tags": [

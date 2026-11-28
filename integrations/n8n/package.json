@@ -1,11 +1,24 @@
 {
   "name": "n8n-nodes-three-ws",
-  "version": "0.2.0",
-  "description": "n8n community node for three.ws: free text-to-3D with Forge and a generic call into the three.ws MCP studio tools.",
-  "keywords": ["n8n-community-node-package", "3d", "glb", "text-to-3d", "mcp", "three.ws"],
+  "version": "0.3.0",
+  "description": "n8n community node for three.ws: generate, refine, rig and inspect 3D models and avatars, and search ready-made 3D assets.",
+  "keywords": [
+    "n8n-community-node-package",
+    "3d",
+    "glb",
+    "text-to-3d",
+    "image-to-3d",
+    "avatar",
+    "rigging",
+    "3d-assets",
+    "three.ws"
+  ],
   "license": "MIT",
   "homepage": "https://three.ws",
-  "author": { "name": "three.ws", "email": "hello@three.ws" },
+  "author": {
+    "name": "three.ws",
+    "email": "hello@three.ws"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/nirholas/three.ws.git",
@@ -18,36 +31,33 @@
     "lint": "n8n-node lint",
     "lint:fix": "n8n-node lint --fix",
     "test": "vitest run",
+    "e2e": "node scripts/e2e.mjs",
     "release": "n8n-node release",
     "prepublishOnly": "n8n-node prerelease"
   },
-  "files": ["dist"],
+  "files": [
+    "dist",
+    "!dist/tsconfig.tsbuildinfo"
+  ],
   "n8n": {
     "n8nNodesApiVersion": 1,
     "strict": true,
-    "credentials": ["dist/credentials/ThreeWsApi.credentials.js"],
-    "nodes": ["dist/nodes/ThreeWs/ThreeWs.node.js"]
+    "credentials": [
+      "dist/credentials/ThreeWsApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/ThreeWs/ThreeWs.node.js"
+    ]
   },
   "devDependencies": {
-    "@n8n/node-cli": "^1.1.0",
-    "eslint": "9.32.0",
-    "prettier": "3.6.2",
-    "release-it": "^19.0.4",
-    "typescript": "5.9.2",
+    "@n8n/node-cli": "^1.4.1",
+    "eslint": "9.39.4",
+    "prettier": "3.8.3",
+    "release-it": "^21.1.3",
+    "typescript": "5.9.3",
     "vitest": "^4.1.12"
   },
   "peerDependencies": {
     "n8n-workflow": "*"
-  },
-  "overrides": {
-    "undici@6": "^6.29.1",
-    "qs": "^6.17.1",
-    "uuid": "^11.1.1",
-    "stream-json": "^3.8.0",
-    "minimatch@>=7 <11.0.1": "^11.0.4",
-    "glob@>=9 <14.0.2": "^14.0.3",
-    "basic-ftp": "^6.2.6",
-    "@browserbasehq/stagehand": "^4.4.0",
-    "zod": "^4.6.6"
   }
 }

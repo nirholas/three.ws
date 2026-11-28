@@ -1,20 +1,77 @@
-# Publishing the n8n node
+# Publishing and verifying the n8n node
 
-## Verified 2026-11-04
+A verified n8n node gets installed from the n8n editor (Cloud included) and a listing page on n8n.io. Verification has four parts. This folder already meets the code requirements. Publishing, the Creator Portal submission and the demo video belong to the owner.
 
-`npm test` 7 passed, `npm run build` successful, `npx eslint .` reports 0 errors and 1 warning (the MCP tool arguments are an arbitrary JSON object by design).
+## Where it stands (0.3.0, 2026-11-28)
 
-Live run of the built `dist/nodes/ThreeWs/forge.js` against production: submit then resolve for "a small wooden chair" returned `https://three.ws/cdn/forge/0f0944390b17/f65f5ace-26cc-4e42-97ef-f081fb7f49a5.glb`, and `search_catalog` on `/api/mcp-studio` returned `24 matches for "chair"`.
+- **Strict mode:** `package.json` sets `"n8n": { "strict": true }`, `eslint.config.mjs` is the unmodified n8n default, and there is no `overrides` field. `npm run lint` (n8n-node lint) reports no problems.
+- **REST only, no runtime dependencies.** The node no longer calls the MCP studio server, because n8n's verification lint (`no-mcp-protocol-client`) rejects MCP clients in community nodes. The only peer dependency is `n8n-workflow`.
+- **Tests:** `npm test` passes 38 tests against recorded production responses.
+- **Build:** `npm run build` succeeds, and the codex file `ThreeWs.node.json` ships in `dist`.
+- **Scanner:** `npx @n8n/scan-community-package <unpacked tarball>` reports that the package passed the security checks that run before publishing. The npm provenance and attested-source checks can only run after publishing.
+- **Real n8n:** `npm run e2e` installed the packed tarball in self-hosted n8n 2.49.8 (`n8nio/n8n:2.49.8`) and ran the tour workflow against production with a real key. All six nodes succeeded: Asset > Get Many (2 lamps), Model > Inspect with side and top PNG renders, Asset > Get Embed Code, Model > Generate with Wait for Completion off, and Job > Get. A second run with a bad key failed the node with the sign-in message.
+- **Live through the built code:** Generate From Image (trellis_selfhost, about 9 minutes in a busy queue) and Rig (about 1 minute) both finished with GLBs. A draft text generation finished in about 15 minutes, so the timeout defaults are now 1200s for Generate and Generate From Image, and 1800s for Avatar.
+- **Not run:** the AI Agent tool path, because this machine has no LLM credential for n8n's chat model nodes. The node sets `usableAsTool: true`. The demo video below exercises it.
+- **npm audit:** n8n's own CLI (`@n8n/node-cli`, dev only) pulls in langchain and zod 3, and npm audit flags those. None of it ships: the published tarball holds only `dist`, the README, the license and `package.json`. Strict mode forbids `overrides`, so the dev tree stays as n8n ships it.
 
-## 0.2.0 (2026-11-20)
+## 1. Publish to npm (owner decision)
 
-Adds the required three.ws API credential (`credentials/ThreeWsApi.credentials.ts`), since making a model now needs an account. `npm test` 13 passed, `npm run build` successful, `npx eslint credentials nodes` 0 errors and the same 1 warning. The live sign_in_required answers are verified after the account gate is deployed to production.
+Since 2026-05-01 n8n only verifies packages that were published from GitHub Actions with npm provenance. CLAUDE.md says this repository does not use GitHub Actions, so pick one path:
 
-## Owner decision
+1. **Verified (recommended for the listing).** Allow one tag-triggered publish workflow for this folder. On npmjs.com, add a trusted publisher for `n8n-nodes-three-ws` (GitHub Actions, repository `nirholas/three.ws`, workflow `publish-n8n.yml`). Then save the workflow below as `.github/workflows/publish-n8n.yml`. Releasing is then `git tag n8n-v0.3.0 && git push threews n8n-v0.3.0`.
+2. **Unverified.** Run `npm publish --access public` from this folder. Self-hosted users can install it by name, but n8n will not verify it, so there is no Cloud install and no listing page.
 
-Verified-node status needs publishing through a GitHub Actions workflow with npm provenance, and this repo does not use GitHub Actions (CLAUDE.md). Two paths:
+The workflow for path 1, kept here and not in `.github/workflows` until the owner approves it:
 
-1. Unverified (works today): `npm publish --access public` from this folder. Users install it by name on self-hosted n8n.
-2. Verified (n8n Cloud): publish from a separate repo that has the provenance workflow, then submit in the n8n Creator Portal.
+```yaml
+name: Publish n8n node
+on:
+  push:
+    tags: ['n8n-v*']
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: integrations/n8n
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@latest
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npm publish --provenance --access public
+```
 
-Publishing to npm is an external action and is owned by order 938.
+With a trusted publisher configured, npm reads the GitHub OIDC token and no npm token secret is needed.
+
+## 2. Submit in the Creator Portal
+
+Once the package is on npm, sign in at [creators.n8n.io](https://creators.n8n.io/nodes) and submit `n8n-nodes-three-ws`. Suggested copy:
+
+- **Name:** three.ws
+- **Short description:** Generate, refine, rig and inspect 3D models and avatars, and search thousands of free CC0 3D assets, from any workflow or AI agent.
+- **Repository:** https://github.com/nirholas/three.ws/tree/main/integrations/n8n
+- **Documentation:** the README in this folder
+
+n8n's review can take up to four weeks.
+
+## 3. Record the demo video
+
+Record in one uncut take on self-hosted n8n, after the package is on npm:
+
+1. Start n8n with `N8N_COMMUNITY_PACKAGES_ALLOW_TOOL_USAGE=true`, open **Settings > Community Nodes > Install**, and install `n8n-nodes-three-ws`.
+2. Add a **three.ws API** credential with a key from https://three.ws/dashboard/api-keys and show the credential test passing.
+3. Import `examples/three-ws-tour.workflow.json`, select the credential, and run it. Open the Inspect node's binary tab to show the rendered views, and open a `viewerUrl`.
+4. Run Model > Generate with Wait for Completion on, and open the finished model in the viewer. Then run Model > Refine on its `glbUrl` with "make it metallic".
+5. Add an AI Agent node with any chat model, add three.ws as a tool (Asset > Get Many, Query defined by the model), and ask: "Find me a free 3D lamp and give me the embed code."
+
+To rehearse before publishing, `THREE_WS_API_KEY=... DOCKER="sudo docker" npm run e2e -- --ui` starts the same n8n release with the node preinstalled and the tour imported. Step 1 needs the real npm install.

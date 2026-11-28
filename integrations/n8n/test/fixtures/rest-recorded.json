@@ -1,0 +1,565 @@
+{
+	"recorded": "2026-11-28",
+	"note": "Real three.ws REST responses recorded with a signed-in account; per-job manage tokens removed, and the two dashes in the inspect advice text rewritten as periods for the repo style.",
+	"catalogSearch": {
+		"request": "GET /api/catalog?q=chair&limit=3",
+		"body": {
+			"ok": true,
+			"items": [
+				{
+					"id": "object:ArmChair_01",
+					"kind": "object",
+					"name": "ArmChair_01",
+					"title": "Arm Chair 01",
+					"categories": ["furniture", "seating"],
+					"tags": [
+						"gothic",
+						"vintage",
+						"chair",
+						"furniture",
+						"victorian",
+						"couch",
+						"wood",
+						"varnished",
+						"classic"
+					],
+					"license": "CC0",
+					"url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/ArmChair_01.glb",
+					"thumb": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/thumbs/ArmChair_01.png",
+					"bytes": 768216,
+					"format": "glb"
+				},
+				{
+					"id": "object:bar_chair_round_01",
+					"kind": "object",
+					"name": "bar_chair_round_01",
+					"title": "Bar Chair Round 01",
+					"categories": ["seating", "furniture"],
+					"tags": ["bar", "pub", "stool", "tall", "wooden", "classical", "old", "vintage", "cigar"],
+					"license": "CC0",
+					"url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/bar_chair_round_01.glb",
+					"thumb": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/thumbs/bar_chair_round_01.png",
+					"bytes": 2811332,
+					"format": "glb"
+				},
+				{
+					"id": "object:BarberShopChair_01",
+					"kind": "object",
+					"name": "BarberShopChair_01",
+					"title": "Barber Shop Chair 01",
+					"categories": ["furniture", "seating"],
+					"tags": ["chair", "vintage", "wood", "leather", "fancy", "upholstery", "barber", "salon"],
+					"license": "CC0",
+					"url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/BarberShopChair_01.glb",
+					"thumb": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/thumbs/BarberShopChair_01.png",
+					"bytes": 878232,
+					"format": "glb"
+				}
+			],
+			"matched": 24,
+			"relaxed": false,
+			"total": 1306,
+			"offset": 0,
+			"next_offset": 3,
+			"facets": {
+				"kinds": {
+					"object": 24
+				},
+				"categories": [
+					{
+						"value": "furniture",
+						"count": 23
+					},
+					{
+						"value": "seating",
+						"count": 23
+					},
+					{
+						"value": "office",
+						"count": 1
+					},
+					{
+						"value": "props",
+						"count": 1
+					}
+				],
+				"tags": [
+					{
+						"value": "chair",
+						"count": 17
+					},
+					{
+						"value": "vintage",
+						"count": 13
+					},
+					{
+						"value": "wood",
+						"count": 10
+					},
+					{
+						"value": "furniture",
+						"count": 8
+					},
+					{
+						"value": "leather",
+						"count": 7
+					},
+					{
+						"value": "wooden",
+						"count": 7
+					},
+					{
+						"value": "couch",
+						"count": 6
+					},
+					{
+						"value": "antique",
+						"count": 5
+					},
+					{
+						"value": "old",
+						"count": 5
+					},
+					{
+						"value": "prop",
+						"count": 5
+					},
+					{
+						"value": "decorative",
+						"count": 4
+					},
+					{
+						"value": "fancy",
+						"count": 4
+					}
+				]
+			},
+			"generated_at": {
+				"object": "2026-07-21T13:16:14.305Z",
+				"character": "2026-07-21T13:39:15.447Z",
+				"animation": "2026-11-04T06:20:27.250Z"
+			},
+			"degraded": false
+		}
+	},
+	"catalogItem": {
+		"request": "GET /api/catalog?id=object:ArmChair_01",
+		"body": {
+			"ok": true,
+			"item": {
+				"id": "object:ArmChair_01",
+				"kind": "object",
+				"name": "ArmChair_01",
+				"title": "Arm Chair 01",
+				"categories": ["furniture", "seating"],
+				"tags": [
+					"gothic",
+					"vintage",
+					"chair",
+					"furniture",
+					"victorian",
+					"couch",
+					"wood",
+					"varnished",
+					"classic"
+				],
+				"license": "CC0",
+				"url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/ArmChair_01.glb",
+				"thumb": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/thumbs/ArmChair_01.png",
+				"bytes": 768216,
+				"format": "glb"
+			},
+			"links": {
+				"browse": "https://three.ws/objects",
+				"preview": "https://three.ws/app#model=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2FArmChair_01.glb&kind=object&title=Arm%20Chair%2001",
+				"ar": "https://three.ws/ar/studio?src=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2FArmChair_01.glb&title=Arm%20Chair%2001",
+				"download": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/ArmChair_01.glb"
+			},
+			"related": [
+				{
+					"id": "object:Sofa_01",
+					"kind": "object",
+					"name": "Sofa_01",
+					"title": "Sofa 01",
+					"categories": ["furniture", "seating"],
+					"tags": [
+						"wood",
+						"prop",
+						"furniture",
+						"vintage",
+						"gothic",
+						"chair",
+						"couch",
+						"victorian",
+						"decorative"
+					],
+					"license": "CC0",
+					"url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/Sofa_01.glb",
+					"thumb": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/thumbs/Sofa_01.png",
+					"bytes": 517032,
+					"format": "glb"
+				},
+				{
+					"id": "object:WoodenChair_01",
+					"kind": "object",
+					"name": "WoodenChair_01",
+					"title": "Wooden Chair 01",
+					"categories": ["furniture", "seating"],
+					"tags": [
+						"wood",
+						"prop",
+						"vintage",
+						"furniture",
+						"chair",
+						"gothic",
+						"victorian",
+						"decorative"
+					],
+					"license": "CC0",
+					"url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/WoodenChair_01.glb",
+					"thumb": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/thumbs/WoodenChair_01.png",
+					"bytes": 1078588,
+					"format": "glb"
+				},
+				{
+					"id": "object:GreenChair_01",
+					"kind": "object",
+					"name": "GreenChair_01",
+					"title": "Green Chair 01",
+					"categories": ["furniture", "seating"],
+					"tags": ["vintage", "wood", "gothic", "furniture", "chair", "fabric", "decorative"],
+					"license": "CC0",
+					"url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/GreenChair_01.glb",
+					"thumb": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/thumbs/GreenChair_01.png",
+					"bytes": 607116,
+					"format": "glb"
+				},
+				{
+					"id": "object:Rockingchair_01",
+					"kind": "object",
+					"name": "Rockingchair_01",
+					"title": "Rockingchair 01",
+					"categories": ["furniture", "seating"],
+					"tags": [
+						"chair",
+						"vintage",
+						"prop",
+						"wood",
+						"furniture",
+						"rocking chair",
+						"rocking",
+						"decorative",
+						"curved legs",
+						"traditional",
+						"solid wood",
+						"armrest",
+						"slatted backrest",
+						"antique style"
+					],
+					"license": "CC0",
+					"url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/Rockingchair_01.glb",
+					"thumb": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/thumbs/Rockingchair_01.png",
+					"bytes": 803816,
+					"format": "glb"
+				},
+				{
+					"id": "object:sofa_02",
+					"kind": "object",
+					"name": "sofa_02",
+					"title": "Sofa 02",
+					"categories": ["furniture", "seating"],
+					"tags": ["wood", "furniture", "chair", "prop", "couch", "leather", "fabric"],
+					"license": "CC0",
+					"url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/sofa_02.glb",
+					"thumb": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/thumbs/sofa_02.png",
+					"bytes": 425576,
+					"format": "glb"
+				},
+				{
+					"id": "object:sofa_03",
+					"kind": "object",
+					"name": "sofa_03",
+					"title": "Sofa 03",
+					"categories": ["furniture", "seating"],
+					"tags": [
+						"vintage",
+						"chair",
+						"couch",
+						"seat",
+						"fancy",
+						"mansion",
+						"manor",
+						"victorian",
+						"antique",
+						"leather"
+					],
+					"license": "CC0",
+					"url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/sofa_03.glb",
+					"thumb": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/thumbs/sofa_03.png",
+					"bytes": 818108,
+					"format": "glb"
+				}
+			],
+			"frameworks": ["model-viewer", "three", "agent-3d", "react"],
+			"snippets": {
+				"agent-3d": {
+					"language": "html",
+					"code": "<script\n  type=\"module\"\n  src=\"https://three.ws/agent-3d/1.5.2/agent-3d.js\"\n  integrity=\"sha384-KdAiFRsdcCbQMu4O5rkoL8hOEYLkmrdpf9ELd7jro+9NTNipWis3oqqFLll7v20Q\"\n  crossorigin=\"anonymous\"\n></script>\n\n<agent-3d\n  body=\"https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/ArmChair_01.glb\"\n  mode=\"section\"\n  style=\"width:100%;height:420px;display:block\"\n></agent-3d>",
+					"notes": [
+						"Pinned to agent-3d 1.5.2 with its published SRI hash. Release data: https://three.ws/agent-3d/versions.json",
+						"The bundle is served with access-control-allow-origin: *, so it loads from any domain."
+					]
+				},
+				"model-viewer": {
+					"language": "html",
+					"code": "<script\n  type=\"module\"\n  src=\"https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js\"\n  integrity=\"sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p\"\n  crossorigin=\"anonymous\"\n></script>\n\n<model-viewer\n  src=\"https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/ArmChair_01.glb\"\n  alt=\"Arm Chair 01\"\n  camera-controls\n  auto-rotate\n  ar\n  shadow-intensity=\"1\"\n  style=\"width:100%;height:420px\"\n></model-viewer>",
+					"notes": [
+						"This is the exact renderer and build the three.ws browse grids use.",
+						"Drop the `ar` attribute if you do not want the mobile AR button."
+					]
+				},
+				"three": {
+					"language": "javascript",
+					"code": "import * as THREE from \"three\";\nimport { GLTFLoader } from \"three/examples/jsm/loaders/GLTFLoader.js\";\n\nconst loader = new GLTFLoader();\nconst gltf = await loader.loadAsync(\"https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/ArmChair_01.glb\");\nscene.add(gltf.scene);",
+					"notes": [
+						"The GLB is served cross-origin from the three.ws CDN; no proxy or re-hosting is needed. It is 750 KB."
+					]
+				},
+				"react": {
+					"language": "jsx",
+					"code": "import { useEffect } from \"react\";\n\nconst AGENT_3D_SRC = \"https://three.ws/agent-3d/1.5.2/agent-3d.js\";\n\n/** Renders the three.ws Arm Chair 01 model. The custom element is defined once per page. */\nexport function ArmChair01() {\n  useEffect(() => {\n    if (document.querySelector('script[data-agent-3d]')) return;\n    const s = document.createElement(\"script\");\n    s.type = \"module\";\n    s.src = AGENT_3D_SRC;\n    s.crossOrigin = \"anonymous\";\n    s.dataset.agent3d = \"1\";\n    document.head.appendChild(s);\n  }, []);\n\n  return (\n    <agent-3d\n      body=\"https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/ArmChair_01.glb\"\n      mode=\"section\"\n      style={{ width: \"100%\", height: 420, display: \"block\" }}\n    />\n  );\n}",
+					"notes": [
+						"Pinned to agent-3d 1.5.2 with its published SRI hash. Release data: https://three.ws/agent-3d/versions.json"
+					]
+				}
+			}
+		}
+	},
+	"inspect": {
+		"request": "GET /api/3d/inspect?url=<ArmChair_01.glb>",
+		"body": {
+			"url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/ArmChair_01.glb",
+			"valid": true,
+			"stats": {
+				"vertices": 3758,
+				"triangles": 5626,
+				"materials": 1,
+				"textures": 3,
+				"animations": 0,
+				"extensions": [],
+				"meshes": 1,
+				"nodes": 1,
+				"scenes": 1,
+				"skins": 0,
+				"joints": 0,
+				"indexedPrimitives": 1,
+				"nonIndexedPrimitives": 0,
+				"extensionsRequired": [],
+				"container": "glb",
+				"generator": "glTF-Transform v4.5.1"
+			},
+			"sizeBytes": 768216,
+			"recommendations": [
+				{
+					"severity": "info",
+					"issue": "Model looks well-optimized for web delivery. No suggestions flagged.",
+					"fix": "No action needed. The model is already well-suited for web delivery."
+				}
+			],
+			"validation": {
+				"valid": true,
+				"validatorVersion": "2.0.0-dev.3.10",
+				"numErrors": 0,
+				"numWarnings": 1,
+				"numInfos": 0,
+				"numHints": 0,
+				"issues": [
+					{
+						"code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
+						"message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
+						"severity": "warning",
+						"pointer": "/meshes/0/primitives/0/material"
+					}
+				],
+				"truncated": false
+			},
+			"ts": "2026-11-28T08:11:22.669Z"
+		}
+	},
+	"rigSubmit": {
+		"request": "POST /api/forge?action=rig",
+		"body": {
+			"job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWNtVnlhV2NpTENKMFlYTnJTV1FpT2lJNU1ETXpNVFU1T0MwMU1tWXpMVFJpWVdZdE9UVXlNUzA1T0RBME1UTTVPVFU1TjJRaUxDSmlZWE5sVlhKc0lqb2lhSFIwY0hNNkx5OXRiMlJsYkMxeWFXY3RiSEEyTkRKck0ydHdZUzExWXk1aExuSjFiaTVoY0hBaUxDSnlaWE4xYkhSTFpYa2lPaUp5YVdkblpXUmZaMk56WDNWeWJDSjkiLCJ4IjoxNzk2NDU4Mzc4fQ.sO1l7MhgkJ44SvdDrgRpQx0hqSj-UYn9hqZm_DgMnBc",
+			"creation_id": "c0618a2d-1e84-49dd-91d4-0306035afc14",
+			"status": "queued",
+			"mode": "rig",
+			"source_glb_url": "https://three.ws/cdn/forge/anon/432bb1a8-8766-483b-a061-44915d2effca.glb",
+			"subject": "humanoid",
+			"eta_seconds": 45
+		}
+	},
+	"rigDone": {
+		"request": "GET /api/forge?job=<rig job>",
+		"body": {
+			"job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWNtVnlhV2NpTENKMFlYTnJTV1FpT2lJNU1ETXpNVFU1T0MwMU1tWXpMVFJpWVdZdE9UVXlNUzA1T0RBME1UTTVPVFU1TjJRaUxDSmlZWE5sVlhKc0lqb2lhSFIwY0hNNkx5OXRiMlJsYkMxeWFXY3RiSEEyTkRKck0ydHdZUzExWXk1aExuSjFiaTVoY0hBaUxDSnlaWE4xYkhSTFpYa2lPaUp5YVdkblpXUmZaMk56WDNWeWJDSjkiLCJ4IjoxNzk2NDU4Mzc4fQ.sO1l7MhgkJ44SvdDrgRpQx0hqSj-UYn9hqZm_DgMnBc",
+			"creation_id": "c0618a2d-1e84-49dd-91d4-0306035afc14",
+			"status": "done",
+			"glb_url": "https://three.ws/cdn/forge/5cd8125e1566/c0618a2d-1e84-49dd-91d4-0306035afc14.glb",
+			"durable": true,
+			"quality": {
+				"valid": true,
+				"flag": "ok",
+				"score": 0.988,
+				"reasons": [],
+				"metrics": {
+					"sizeBytes": 37894940,
+					"vertexCount": 28247,
+					"triangleCount": 38376,
+					"meshCount": 1,
+					"primitiveCount": 1,
+					"bboxDiagonal": 1.229036,
+					"flatness": 0.431904,
+					"thinAxis": "z",
+					"planar": false,
+					"veryHeavy": false,
+					"hasMaterials": true,
+					"hasTextures": true,
+					"materialCount": 1,
+					"textureCount": 3,
+					"imageCount": 3,
+					"isIndexed": true,
+					"watertightish": true,
+					"generator": "glTF-Transform v4.5.1"
+				}
+			},
+			"quality_gate": {
+				"pass": true,
+				"score": null,
+				"realism": null,
+				"completeness": null,
+				"subject": "object",
+				"subject_detected": null,
+				"is_photoreal": null,
+				"defects": [],
+				"reason": "qa_unavailable: no verdict inside 20000ms",
+				"suggested_retry_hint": null,
+				"provider": null,
+				"model": null,
+				"qa_available": false,
+				"render_source": "none"
+			},
+			"compression": null,
+			"worker_stats": {
+				"elapsed_ms": 26369
+			},
+			"views_requested": null,
+			"views_used": null,
+			"multiview": null,
+			"backend": null,
+			"tier": null,
+			"path": null,
+			"engine_version": null,
+			"preview_image_url": null
+		}
+	},
+	"imageSubmit": {
+		"request": "POST /api/forge (image_urls)",
+		"body": {
+			"job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNklqZzNPVGhqWW1NM0xUYzRZakl0TkRZek5pMWlabVk0TFRJNVlUZzJaREZoTnpKa05pSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTY0NTgzODJ9.j7XAfgxZikIetczqIYf4EQql1EGLdfmmZD_RKvD6PFA",
+			"creation_id": "60664334-4f9f-4a23-8a19-3f743e201e29",
+			"status": "queued",
+			"mode": "image_to_3d",
+			"path": "image",
+			"tier": "standard",
+			"backend": "trellis_selfhost",
+			"prompt": null,
+			"directed_prompt": null,
+			"direction": null,
+			"preview_image_url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/thumbs/ArmChair_01.png",
+			"reference_image_urls": [
+				"https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/thumbs/ArmChair_01.png"
+			],
+			"views_requested": 1,
+			"views_used": 1,
+			"multiview": false,
+			"text_to_image_model": null,
+			"cold_start": false,
+			"eta_seconds": 60,
+			"estimated_credits": null
+		}
+	},
+	"imageDone": {
+		"request": "GET /api/forge?job=<image job>",
+		"body": {
+			"job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNklqZzNPVGhqWW1NM0xUYzRZakl0TkRZek5pMWlabVk0TFRJNVlUZzJaREZoTnpKa05pSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTY0NTgzODJ9.j7XAfgxZikIetczqIYf4EQql1EGLdfmmZD_RKvD6PFA",
+			"creation_id": "60664334-4f9f-4a23-8a19-3f743e201e29",
+			"status": "done",
+			"glb_url": "https://three.ws/cdn/forge/5cd8125e1566/60664334-4f9f-4a23-8a19-3f743e201e29.glb",
+			"durable": true,
+			"quality": {
+				"valid": true,
+				"flag": "ok",
+				"score": 1,
+				"reasons": [],
+				"metrics": {
+					"sizeBytes": 8084656,
+					"vertexCount": 70458,
+					"triangleCount": 108206,
+					"meshCount": 1,
+					"primitiveCount": 1,
+					"bboxDiagonal": 1.474659,
+					"flatness": 0.75013,
+					"thinAxis": "z",
+					"planar": false,
+					"veryHeavy": false,
+					"hasMaterials": true,
+					"hasTextures": true,
+					"materialCount": 1,
+					"textureCount": 3,
+					"imageCount": 3,
+					"isIndexed": true,
+					"watertightish": true,
+					"generator": "glTF-Transform v4.5.1"
+				}
+			},
+			"quality_gate": {
+				"pass": true,
+				"score": 80,
+				"realism": 75,
+				"completeness": 100,
+				"subject": "object",
+				"subject_detected": "ornate armchair",
+				"is_photoreal": false,
+				"defects": ["low_detail"],
+				"reason": "The model is complete, has correct proportions, and features convincing material definition.",
+				"suggested_retry_hint": "Increase material detail for better PBR look",
+				"provider": "nvidia",
+				"model": "nvidia/nemotron-3.5-bolt-e4b",
+				"qa_available": true,
+				"render_source": "rendered_glb"
+			},
+			"compression": null,
+			"worker_stats": {
+				"elapsed_ms": 190313
+			},
+			"views_requested": 1,
+			"views_used": 1,
+			"multiview": false,
+			"backend": "trellis_selfhost",
+			"tier": "standard",
+			"path": "image",
+			"engine_version": null,
+			"preview_image_url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/thumbs/ArmChair_01.png"
+		}
+	},
+	"iterateBusy": {
+		"request": "POST /api/forge-iterate",
+		"status": 429,
+		"body": {
+			"error": "busy",
+			"message": "You're next. Your generation starts in about 45 seconds.",
+			"kind": "shape",
+			"retry_after": 15
+		}
+	}
+}

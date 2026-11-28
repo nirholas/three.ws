@@ -33,7 +33,7 @@ Listing packages for developer-tool stores each carry a README and a `SUBMITTING
 | Raycast extension (Forge a 3D Model, Search 3D Assets, Search My Models) | [`raycast/`](raycast/) | [Raycast](https://raycast.com) |
 | Gradio Space and MCP server | [`huggingface-space/`](huggingface-space/) | [Hugging Face Spaces](https://huggingface.co/spaces) |
 | Poe server bot | [`poe/`](poe/) | [Poe](https://poe.com) |
-| n8n community node | [`n8n/`](n8n/) | [n8n](https://n8n.io) |
+| n8n community node (strict-mode verified-node candidate over the REST API: model generate, generate from image, refine, rig and inspect with rendered views, avatar generate, job get, and the free asset catalog with embed code; usable as an AI Agent tool; `npm run e2e` runs it in a real self-hosted n8n) | [`n8n/`](n8n/) | [n8n](https://n8n.io) |
 | Make custom app (14 modules: Forge generation, the 3D model library, agents and agent chat, a Watch Events instant trigger and a universal API call; defined in code, replay-tested against a recorded production run, pushed with `node scripts/make-app.mjs push`) | [`make/`](make/) | [Make](https://www.make.com/en/integrations) |
 | Docker MCP Catalog entry (remote `https://three.ws/mcp` with OAuth, checked by Docker's own validator) | [`docker-mcp-catalog/`](docker-mcp-catalog/) | [Docker MCP Catalog](https://hub.docker.com/mcp) and the MCP Toolkit in Docker Desktop |
 | Airtable extension (Forge 3D Models: record prompts to GLB models saved back into the record, user-mapped fields, per-browser API key) | [`airtable/`](airtable/) | [Airtable Marketplace](https://airtable.com/marketplace) |
