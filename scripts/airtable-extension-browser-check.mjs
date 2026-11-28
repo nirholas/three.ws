@@ -136,7 +136,7 @@ try {
 	await tab.getByRole('button', { name: `Generate: ${PROMPT}` }).click();
 	// A cached prompt finishes before any progress paints, so progress is only captured when seen.
 	const progress = await tab
-		.getByText(/^(In line|Generating|three\.ws is busy, retrying) · ([3-9]|\d{2,})s$/)
+		.getByText(/^(In line|Generating|three\.ws is busy, retrying)( · [^·]+)? · ([3-9]|\d{2,})s$/)
 		.first()
 		.waitFor({ timeout: 60_000 })
 		.then(() => true, () => false);
@@ -158,7 +158,8 @@ try {
 	}
 	console.log(`3D page: ${cells.fldPage}`);
 	console.log(`Progress captured: ${progress ? 'yes' : 'no (finished before a 3s progress frame painted)'}`);
-	console.log(`Forge exchanges: ${exchanges.join(', ')}`);
+	const tally = exchanges.reduce((counts, key) => counts.set(key, (counts.get(key) || 0) + 1), new Map());
+	console.log(`Forge exchanges: ${[...tally].map(([key, count]) => `${key} x${count}`).join(', ')}`);
 	if (handled429) console.log(`Rate-limit answers waited out and retried: ${handled429}`);
 	console.log(`Generated and saved in ${Math.round((Date.now() - started) / 1000)}s`);
 } catch (error) {

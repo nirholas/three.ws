@@ -1,5 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Button, Heading, Text, useCursor, useLoadable, useRecords, useSettingsButton, useWatchable } from '@airtable/blocks/ui';
+import {
+	Box,
+	Button,
+	Heading,
+	Text,
+	useCursor,
+	useLoadable,
+	useRecords,
+	useSession,
+	useSettingsButton,
+	useWatchable,
+} from '@airtable/blocks/ui';
 import { AbortedError, ForgeClient, ForgeError } from './forge-client.js';
 import { cellUpdatesFor, failureNoteFor, hasModel, hasUsablePrompt, promptOf } from './fields.js';
 import { ForgeQueue } from './queue.js';
@@ -56,6 +67,8 @@ function Generator({ settings, apiKey, clientOptions, onOpenSettings, onKeyRejec
 	const records = useRecords(view || table, {
 		fields: [table.primaryField, promptField, modelField, linkField, statusField].filter(Boolean),
 	});
+	// Re-render when the collaborator's permission level changes, so the write check below stays current.
+	useSession();
 	const cursor = useCursor();
 	useLoadable(cursor);
 	useWatchable(cursor, ['selectedRecordIds', 'activeTableId']);

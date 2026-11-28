@@ -1,7 +1,8 @@
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-	esbuild: { jsx: 'transform', jsxFactory: 'React.createElement', jsxFragment: 'React.Fragment' },
+	// The extension uses the classic React.createElement runtime, like the Blocks CLI bundler.
+	oxc: { jsx: { runtime: 'classic', pragma: 'React.createElement', pragmaFrag: 'React.Fragment' } },
 	test: {
 		environment: 'jsdom',
 		include: ['test/**/*.test.{js,jsx}'],

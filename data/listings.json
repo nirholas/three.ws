@@ -1188,6 +1188,16 @@
 			"evidence": "App manifest, login-free OAuth install, App Home, /slack landing page, privacy section 10c and the submission kit are built and tested",
 			"next": "Owner runs npm run slack:app, approves the API and agent-gateway deploys, reaches 10 active workspaces, then submits using integrations/slack/SUBMITTING.md",
 			"checked": "2026-11-28"
+		},
+		{
+			"id": "airtable-marketplace",
+			"name": "Airtable Marketplace",
+			"category": "ecosystem",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Forge 3D Models extension (Blocks SDK) turns record prompts into GLB models; 39 tests, npm audit clean, real-browser run against production saved a model; listing copy, icons, screenshots, reviewer script and example base in integrations/airtable/SUBMITTING.md",
+			"next": "Owner deploys the /api/forge CORS change for *.airtableblocks.com, builds the example base in a paid-plan workspace, then runs block submit per integrations/airtable/SUBMITTING.md",
+			"checked": "2026-11-28"
 		}
 	]
 }

@@ -1,6 +1,6 @@
 // Which Airtable field types each mapped role accepts, and how a Forge result is
 // written into each type. Plain strings match the SDK's FieldType enum values
-// (tests/fields.test.js pins them), so this module loads without the SDK.
+// (test/fields.test.js pins them), so this module loads without the SDK.
 
 export const PROMPT_FIELD_TYPES = [
 	'singleLineText',

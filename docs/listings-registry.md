@@ -4,7 +4,7 @@
 
 Every place three.ws is listed, submitted to, or known to be absent from. This is the master index; the prose record with announcements and context is [listings.md](./listings.md), and the action list for stuck items is [partners/opportunities.md](./partners/opportunities.md).
 
-**128 tracked surfaces.** 50 live, 17 pr open, 2 submitted, pending, 8 ready to submit, 13 not listed, 22 declined or closed, 16 unverified.
+**129 tracked surfaces.** 50 live, 17 pr open, 2 submitted, pending, 9 ready to submit, 13 not listed, 22 declined or closed, 16 unverified.
 
 Maintain it:
 
@@ -171,6 +171,7 @@ A `live` entry is only ever set after the page was fetched and rendered three.ws
 | Surface | Status | Evidence | Next | Checked |
 |---|---|---|---|---|
 | [BNB Chain Dappbay](https://dappbay.bnbchain.org/detail/three) | Live | Listed under AI Agent Launchpad, AI Data, AI Infra |  | 2026-10-11 |
+| Airtable Marketplace | Ready to submit | Forge 3D Models extension (Blocks SDK) turns record prompts into GLB models; 39 tests, npm audit clean, real-browser run against production saved a model; listing copy, icons, screenshots, reviewer script and example base in integrations/airtable/SUBMITTING.md | Owner deploys the /api/forge CORS change for *.airtableblocks.com, builds the example base in a paid-plan workspace, then runs block submit per integrations/airtable/SUBMITTING.md | 2026-11-28 |
 | Slack Marketplace | Ready to submit | App manifest, login-free OAuth install, App Home, /slack landing page, privacy section 10c and the submission kit are built and tested | Owner runs npm run slack:app, approves the API and agent-gateway deploys, reaches 10 active workspaces, then submits using integrations/slack/SUBMITTING.md | 2026-11-28 |
 
 ## Press, blogs and media

@@ -3,6 +3,12 @@
 	"entries": [
 		{
 			"date": "2026-11-28",
+			"title": "Forge 3D models from Airtable records",
+			"summary": "A new Airtable extension, Forge 3D Models, turns the prompt in each record (\"a brass desk lamp with a green glass shade\") into a textured GLB model and saves it back into the record, with a link to its 3D page and a Done or failure note. You map your own table, view and fields, generate everything still missing, only the records you selected, or one row at a time, and regenerating keeps the old file next to the new one. When Forge is busy each row shows its place in line instead of failing. Your three.ws API key stays in your own browser and is never stored in the base. The extension is built and tested against production and is being prepared for the Airtable Marketplace; its source and setup steps are in integrations/airtable.",
+			"tags": ["feature"]
+		},
+		{
+			"date": "2026-11-28",
 			"title": "The Hermes plugin signs you in and loads its 3D tools",
 			"summary": "Installing the three.ws plugin in Hermes Agent now opens the free three.ws sign-in in your browser the first time it connects, and all 21 studio tools (free text to 3D, rigged avatars, rigging, the CC0 catalog, panoramas and personas) appear as soon as you approve. Before this, Hermes connected without signing in and got no tools. The plugin needs Node.js 20.18.1 or newer, keeps its sign-in in its own Hermes data folder, and its README lists exactly what runs on your machine.",
 			"tags": ["fix"]

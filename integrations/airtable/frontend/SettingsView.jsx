@@ -24,7 +24,7 @@ const TIER_OPTIONS = [
 const TIER_NOTES = {
 	draft: 'Fastest. A model usually lands in under a minute.',
 	standard: 'More geometry and texture detail. Takes a little longer.',
-	high: 'The most detail Forge offers. Takes the longest.',
+	high: 'The most detail Forge offers. Takes the longest and needs High access on your three.ws account; Draft and Standard are free.',
 };
 
 export default function SettingsView({ settings, apiKey, onApiKeyChange, onDone }) {

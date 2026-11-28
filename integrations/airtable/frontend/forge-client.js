@@ -119,8 +119,13 @@ export class ForgeClient {
 			parsed = {};
 		}
 		if (!response.ok) {
+			// The High tier refusal speaks to three.ws web users; inside Airtable the useful next
+			// step is the account page or the free tiers one click away in Settings.
+			const highRefused = response.status === 402 && parsed.feature === 'forge.high';
 			const error = new ForgeError(
-				parsed.message || parsed.error_description || parsed.error || `three.ws answered HTTP ${response.status}.`,
+				highRefused
+					? `High quality needs High access on your three.ws account (${this.baseUrl}/pricing). Draft and Standard are free: switch quality in Settings.`
+					: parsed.message || parsed.error_description || parsed.error || `three.ws answered HTTP ${response.status}.`,
 				parsed.error || '',
 				response.status,
 			);
