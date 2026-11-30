@@ -921,7 +921,7 @@
 		"@axe-core/playwright": "^4.13.0",
 		"@electric-sql/pglite": "^0.5.17",
 		"@fluidframework/azure-local-service": "^3.12.0",
-		"@joplin/turndown-plugin-gfm": "^1.0.68",
+		"@joplin/turndown-plugin-gfm": "^1.0.71",
 		"@playwright/test": "^1.65.0",
 		"@x402/fetch": "^2.31.0",
 		"adaptive-expressions": "^4.23.3",
