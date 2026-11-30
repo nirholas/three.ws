@@ -758,7 +758,7 @@
 		"@huggingface/transformers": "^4.3.2",
 		"@jaames/iro": "^5.5.2",
 		"@jup-ag/api": "^6.0.48",
-		"@kamino-finance/klend-sdk": "^13.1.0",
+		"@kamino-finance/klend-sdk": "^14.0.1",
 		"@kamino-finance/scope-sdk": "^14.0.0",
 		"@kninnug/constrainautor": "^4.1.0",
 		"@leeoniya/ufuzzy": "^1.0.19",
