@@ -1,0 +1,17 @@
+{
+	"name": "@three-ws/liquidation-collector-cloudflare",
+	"version": "1.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Cloudflare Worker + Durable Object port of services/liquidation-collector (Binance/Bybit/OKX public liquidation streams, rolling 4h window, REST snapshot).",
+	"scripts": {
+		"dev": "wrangler dev",
+		"test": "vitest run",
+		"test:repo": "vitest run --config vitest.repo.config.js",
+		"deploy": "wrangler deploy"
+	},
+	"devDependencies": {
+		"vitest": "^3.2.7",
+		"wrangler": "^4.168.0"
+	}
+}
