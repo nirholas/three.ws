@@ -466,6 +466,7 @@ The build is controlled by the `TARGET` environment variable:
 | `npm run build` | `app` (default) | `dist/` | Full multi-page SPA |
 | `npm run build:lib` | `lib` | `dist-lib/` | Self-contained web component for CDN (ES module only) |
 | `npm run build:lib:full` | `lib` | `dist-lib/` | The same bundle in both ES and UMD form (`LIB_FORMATS=es,umd`); this is what `build:gcp` runs |
+| `npm run build:lib:site` | `lib` (`LIB_SPLIT=1`) | `dist-lib-site/` | The code-split build three.ws's own pages load: an entry plus content-hashed chunks, published by `npm run pin:agent-3d` |
 | `npm run build:all` | both | both | Builds the chat bundle first, then app and lib in parallel |
 
 **App build** (`TARGET=app`) emits many HTML entry points for the multi-page app, sourced from `pages/`:
@@ -484,6 +485,8 @@ dist-lib/agent-3d.umd.cjs  # UMD, CommonJS-compatible (npm run build:lib:full)
 ```
 
 Three.js and ethers are bundled (not externalized) so the web component works as a zero-install drop-in embed via `<script type="module">`.
+
+**Split site build** (`TARGET=lib LIB_SPLIT=1`, `npm run build:lib:site`) emits the same element as an entry plus chunks in `dist-lib-site/`, with every dynamic `import()` left as its own file. Third parties never load it. After `publish:lib`, `npm run pin:agent-3d` ([scripts/pin-agent-3d-build.mjs](../scripts/pin-agent-3d-build.mjs)) copies it to `dist/agent-3d/b-<hash>/`, which `vercel.json` serves `immutable`, and rewrites every built page's `<script src=".../agent-3d/latest/agent-3d.js">` to that directory. `check:dist` fails the deploy if a page still loads `latest/` or names a chunk that was not copied. Chunks sit beside the entry, never in a subfolder, because the bundle resolves its decoders with `new URL('../../three/', import.meta.url)`.
 
 **VitePWA** generates a service worker for the app build. Only `**/*.{ico,woff2}`, `offline.html` and `pwa-icon.svg` (the offline shell) are precached; HTML pages, JS, and CSS are deliberately excluded so deploys take effect immediately. Google Fonts are cached with a `CacheFirst` strategy and a 1-year TTL, and `/api/*` is never intercepted by the service worker.
 
