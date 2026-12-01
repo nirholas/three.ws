@@ -2,6 +2,12 @@
 	"$comment": "Curated changelog entries for three.ws, the editorial layer of the public changelog. New PAGE launches are tracked automatically via the `added` field in data/pages.json; this file is for everything else holders care about: improvements, fixes, SDK releases, trading/payments capabilities, security work. scripts/build-page-index.mjs merges both sources into CHANGELOG.md, public/changelog.json, and public/changelog.xml. Newest first. Allowed tags: feature, improvement, fix, sdk, infra, docs, security, desktop (desktop entries become the desktop app's release notes). `link` is optional and must be a live three.ws path.",
 	"entries": [
 		{
+			"date": "2026-12-01",
+			"title": "Bazaar searches work with more facilitator catalogs",
+			"summary": "Bazaar searches can now read catalogs that reject the HTTP or MCP type filter. The search still returns the requested type and can keep reading when a facilitator limits how many listings it sends at once.",
+			"tags": ["fix"]
+		},
+		{
 			"date": "2026-11-28",
 			"title": "Make 3D models from Basecamp with !threews",
 			"summary": "three.ws now has a Basecamp chatbot. Create a command URL in Settings, Basecamp chatbot, add it to any Campfire as a chatbot named threews, and anyone in that Basecamp account can type !threews and a description in a Campfire or Ping. The chatbot answers at once, then posts the finished model in the same room, mentioning whoever asked, with a preview, a 3D viewer link, an AR link for phones and a GLB download. Models are saved to the account that made the URL, replies only ever go to Basecamp, and a URL can be revoked at any time.",

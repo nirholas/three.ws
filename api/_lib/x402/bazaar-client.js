@@ -81,6 +81,12 @@ function formatPrice(atomic, asset) {
 	return symbol ? `${str} ${symbol}` : str;
 }
 
+function resourceUrlOf(item) {
+	const resource = item?.resource;
+	if (typeof resource === 'string') return resource;
+	return resource?.url || item?.accepts?.[0]?.resource || (typeof item?.url === 'string' ? item.url : '');
+}
+
 // Normalize one raw item into a stable shape. We keep the original under
 // `raw` so callers needing facilitator-specific fields still have them.
 export function normalizeItem(item, facilitator) {
@@ -94,11 +100,7 @@ export function normalizeItem(item, facilitator) {
 	const isMcp = input?.type === 'mcp';
 	const toolName = isMcp ? input?.toolName || '' : '';
 
-	const resourceUrl =
-		typeof item.resource === 'string'
-			? item.resource
-			: item.resource?.url || primary?.resource || '';
-
+	const resourceUrl = resourceUrlOf(item);
 	const resourceMeta = typeof item.resource === 'object' ? item.resource : {};
 	const serviceMeta = bazaarInfo?.service || {};
 	// The v1 ListDiscoveryResourcesResponse carries the human-facing fields on
@@ -234,7 +236,7 @@ async function fetchJson(url, { timeoutMs = 15000, untrusted = false } = {}) {
 // `uniqueKey` normalizeItem() derives. Used only to spot a facilitator that
 // replays the same page; the authoritative dedupe still happens in list().
 function rawItemKey(item) {
-	const url = typeof item?.resource === 'string' ? item.resource : item?.resource?.url || '';
+	const url = resourceUrlOf(item);
 	const info = item?.extensions?.bazaar?.info || item?.inputSchema || null;
 	const input = info?.input || info || null;
 	const tool = input?.type === 'mcp' ? input?.toolName || '' : '';
@@ -248,14 +250,25 @@ async function listOneFacilitator(facilitatorUrl, { type, limit, maxItems, untru
 	const items = [];
 	const seen = new Set();
 	const pageSize = Math.min(200, Math.max(1, limit || 200));
+	let typeFilter = type;
 	let offset = 0;
 	let total = null;
 	while (items.length < maxItems) {
 		const u = new URL(facilitatorUrl.replace(/\/$/, '') + '/discovery/resources');
-		if (type) u.searchParams.set('type', type);
+		if (typeFilter) u.searchParams.set('type', typeFilter);
 		u.searchParams.set('limit', String(pageSize));
 		u.searchParams.set('offset', String(offset));
-		const body = await fetchJson(u.toString(), { untrusted });
+		let body;
+		try {
+			body = await fetchJson(u.toString(), { untrusted });
+		} catch (err) {
+			if (!typeFilter || err?.status !== 400 || !/\bunknown query parameter:\s*type\b/i.test(err.message)) {
+				throw err;
+			}
+			// list() filters the returned items by type after normalization.
+			typeFilter = null;
+			continue;
+		}
 		const got = Array.isArray(body?.items) ? body.items : Array.isArray(body) ? body : [];
 		if (got.length === 0) break;
 		let fresh = 0;
@@ -273,10 +286,8 @@ async function listOneFacilitator(facilitatorUrl, { type, limit, maxItems, untru
 		// turned a small `limit` into hundreds of identical round trips. Stop as
 		// soon as a page carries nothing we have not already collected.
 		if (fresh === 0) break;
-		// Stop if facilitator returned fewer than requested (last page).
-		if (got.length < pageSize) break;
-		// Or if we've reached the reported total.
-		if (total != null && offset >= total) break;
+		// Prefer the reported total since a facilitator may cap the page size.
+		if (total != null ? offset >= total : got.length < pageSize) break;
 	}
 	// One page can exceed the cap when a facilitator ignores `limit`, so enforce
 	// the bound on the way out instead of trusting the loop guard.
