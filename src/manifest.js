@@ -1,9 +1,10 @@
 // Manifest loader — resolves agent://, ipfs://, https:// into a normalized manifest.
 // See specs/AGENT_MANIFEST.md
 
-import { Contract } from 'ethers';
 import { IDENTITY_REGISTRY_ABI, REGISTRY_DEPLOYMENTS } from './erc8004/abi.js';
-import { findAvatar3D } from './erc8004/queries.js';
+// avatar-meta.js directly: queries.js re-exports it but also imports ethers,
+// and this module is part of the <agent-3d> startup path.
+import { findAvatar3D } from './erc8004/avatar-meta.js';
 import { resolveURI, fetchWithFallback } from './ipfs.js';
 import { getEvmProvider } from './shared/evm-rpc-fallback.js';
 
@@ -50,6 +51,8 @@ async function loadFromAgentURI(uri, { rpcURL, registryOverride }) {
 	// Same-origin /api/evm-rpc proxy first (server failover), then the chain's
 	// public hosts; a caller-supplied rpcURL is pinned ahead of the public tail.
 	const provider = await getEvmProvider(chainId, { primaryUrl: rpcURL || null });
+	// ethers loads only for agent:// manifests, not with every <agent-3d>.
+	const { Contract } = await import('ethers');
 	const registry = new Contract(registryAddr, IDENTITY_REGISTRY_ABI, provider);
 	const agentId = BigInt(agentIdStr);
 
