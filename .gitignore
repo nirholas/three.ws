@@ -6,6 +6,7 @@ dist
 # vendored dependency copies ship their built files
 !**/vendor/*/dist/
 dist-lib
+dist-lib-site
 dist-artifact
 .cache
 .vercel
