@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-11-28T08:52:46.825Z",
+	"generated_at": "2026-11-28T09:04:58.417Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -8567,9 +8567,9 @@
 					"job": null
 				},
 				{
-					"path": "/docs/notion",
-					"title": "Docs · three.ws for Notion",
-					"description": "How the three.ws Notion connection works: OAuth and Marketplace installs, which Forge models sync, the database columns, rate limits, token rotation, trashed databases, the API, storage, configuration and the tests.",
+					"path": "/docs/linear",
+					"title": "Docs · Make a 3D model from a Linear issue",
+					"description": "How the three.ws agent for Linear works: the install flow, what people can say, how a mention becomes an agent session with a model, token sealing and refresh, removal, the API, configuration and the tests.",
 					"added": "2026-11-28",
 					"auth": null,
 					"indexable": true,
@@ -8579,9 +8579,9 @@
 					"job": null
 				},
 				{
-					"path": "/docs/linear",
-					"title": "Docs · Make a 3D model from a Linear issue",
-					"description": "How the three.ws agent for Linear works: the install flow, what people can say, how a mention becomes an agent session with a model, token sealing and refresh, removal, the API, configuration and the tests.",
+					"path": "/docs/notion",
+					"title": "Docs · three.ws for Notion",
+					"description": "How the three.ws Notion connection works: OAuth and Marketplace installs, which Forge models sync, the database columns, rate limits, token rotation, trashed databases, the API, storage, configuration and the tests.",
 					"added": "2026-11-28",
 					"auth": null,
 					"indexable": true,

@@ -4322,17 +4322,17 @@ URL: https://three.ws/docs/basecamp
 
 How the three.ws Basecamp chatbot works: command URLs and revoking them, the !threews commands, one generation per request, delivery back to the room, the callback guard, the settings API and the tests.
 
-### Docs · three.ws for Notion
-
-URL: https://three.ws/docs/notion
-
-How the three.ws Notion connection works: OAuth and Marketplace installs, which Forge models sync, the database columns, rate limits, token rotation, trashed databases, the API, storage, configuration and the tests.
-
 ### Docs · Make a 3D model from a Linear issue
 
 URL: https://three.ws/docs/linear
 
 How the three.ws agent for Linear works: the install flow, what people can say, how a mention becomes an agent session with a model, token sealing and refresh, removal, the API, configuration and the tests.
+
+### Docs · three.ws for Notion
+
+URL: https://three.ws/docs/notion
+
+How the three.ws Notion connection works: OAuth and Marketplace installs, which Forge models sync, the database columns, rate limits, token rotation, trashed databases, the API, storage, configuration and the tests.
 
 ### Docs · three.ws 3D for SharePoint and Viva Connections
 

@@ -5691,17 +5691,17 @@
 					"added": "2026-11-28"
 				},
 				{
-					"path": "/docs/notion",
-					"title": "Docs · three.ws for Notion",
-					"description": "How the three.ws Notion connection works: OAuth and Marketplace installs, which Forge models sync, the database columns, rate limits, token rotation, trashed databases, the API, storage, configuration and the tests.",
+					"path": "/docs/linear",
+					"title": "Docs · Make a 3D model from a Linear issue",
+					"description": "How the three.ws agent for Linear works: the install flow, what people can say, how a mention becomes an agent session with a model, token sealing and refresh, removal, the API, configuration and the tests.",
 					"priority": 0.5,
 					"changefreq": "monthly",
 					"added": "2026-11-28"
 				},
 				{
-					"path": "/docs/linear",
-					"title": "Docs · Make a 3D model from a Linear issue",
-					"description": "How the three.ws agent for Linear works: the install flow, what people can say, how a mention becomes an agent session with a model, token sealing and refresh, removal, the API, configuration and the tests.",
+					"path": "/docs/notion",
+					"title": "Docs · three.ws for Notion",
+					"description": "How the three.ws Notion connection works: OAuth and Marketplace installs, which Forge models sync, the database columns, rate limits, token rotation, trashed databases, the API, storage, configuration and the tests.",
 					"priority": 0.5,
 					"changefreq": "monthly",
 					"added": "2026-11-28"

@@ -207,12 +207,28 @@
 			<description>The three.ws extension for Raycast now has three commands. Search 3D Assets finds free CC0 props, rigged characters and motion clips and copies paste-ready embed code or downloads the file, with no account. Search My Models lists every model you forged with its preview and prompt, and forges a prompt again in one keystroke. Forge a 3D Model now starts at once when you type the prompt as its argument. The extension is ready for the Raycast Store pull request.</description>
 		</item>
 		<item>
+			<title>The three.ws n8n node is rebuilt and ready for n8n verification</title>
+			<link>https://three.ws/docs/integrations</link>
+			<guid isPermaLink="false">2026-11-28:The three.ws n8n node is rebuilt and ready for n8n verification</guid>
+			<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>The n8n community node (n8n-nodes-three-ws 0.3.0) now talks only to the public three.ws REST API, with no runtime dependencies, and passes n8n's strict verification lint and security scanner. It covers Model (Generate, Generate From Image, Refine, Rig, Inspect with rendered PNG views), Avatar &gt; Generate (a rigged character, or the finished mesh with the reason if rigging is refused), Job &gt; Get to collect a generation later, and the free CC0 asset catalog with Get Many, Get and paste-ready embed code for model-viewer, Three.js, agent-3d and React. Generations wait longer by default (20 minutes for Generate, 30 for Avatar), wait out a briefly full generator instead of failing, and name the job to collect if they time out. The credential test now checks your key for real. It also works as a tool for n8n's AI Agent, and a sample workflow ships with the package.</description>
+		</item>
+		<item>
 			<title>three.ws for Make: 3D models and agents in your scenarios</title>
 			<link>https://three.ws/docs/make</link>
 			<guid isPermaLink="false">2026-11-28:three.ws for Make: 3D models and agents in your scenarios</guid>
 			<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
 			<category>feature</category>
 			<description>three.ws now has an app for Make. Scenarios can turn a prompt into a textured 3D model, save it to your library, create an agent and send it a message, and start the moment a model finishes or an agent changes. Connect with a Connector API key, which can never spend funds. Errors carry the API's own message, so a scenario can tell a missing agent from a bad key. The app is going through Make's review before it appears in the module picker.</description>
+		</item>
+		<item>
+			<title>three.ws Forge as a browser extension: right-click any image to make it 3D</title>
+			<link>https://three.ws/extension/forge/privacy</link>
+			<guid isPermaLink="false">2026-11-28:three.ws Forge as a browser extension: right-click any image to make it 3D</guid>
+			<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>A Chrome extension that does one job: make a 3D model with three.ws Forge without leaving the page you are on. Right-click any image and choose &quot;Make a 3D model from this image&quot;, or click the toolbar button and describe an object. The badge counts models still building, a notification says when each one is ready, and the popup draws the finished model in 3D so you can turn it, download the GLB or copy a share link. It works with a free three.ws API key, saves every model to your account like three.ws/forge does, and talks to nothing but three.ws: no content scripts, no remote code, no analytics, and from a right-click it keeps only the image link and the site's name. The package and listing are ready for the Chrome Web Store; until it is listed, developers can build it with npm run build:forge-extension and load it unpacked.</description>
 		</item>
 		<item>
 			<title>three.ws Forge for Supabase: insert a prompt, get a 3D model in Storage</title>
