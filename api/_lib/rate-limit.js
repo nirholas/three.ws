@@ -2546,6 +2546,14 @@ export const limits = {
 	// repeats of the same model are cache hits on the worker but still count.
 	usdExportIp: (ip) =>
 		getLimiter('usd:export:ip', { limit: 20, window: '1 h', local: true }).limit(ip),
+	// Floor Plan to 3D (api/floorplan.js). Analyze is one free vision-chain call
+	// per uploaded plan (the geometry itself is computed in the browser), open to
+	// anonymous visitors, so it is bounded per IP. Save persists a small GLB and
+	// the plan JSON per account.
+	floorplanAnalyzeIp: (ip) =>
+		getLimiter('floorplan:analyze:ip', { limit: 40, window: '1 h', local: true }).limit(ip),
+	floorplanSave: (key) =>
+		getLimiter('floorplan:save', { limit: 60, window: '1 h', local: true }).limit(key),
 	// Bedrock structure export (api/minecraft-export.js). Each call voxelizes a
 	// GLB (the parsed mesh is cached per URL, so slider moves skip the download),
 	// sized for someone dragging the height slider and downloading a few packs.
