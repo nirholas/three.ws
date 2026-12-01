@@ -11,6 +11,8 @@ import {
 	resolveConsent,
 	createConsentStore,
 	applyToPosthog,
+	isFramed,
+	shouldAskUnprompted,
 } from '../src/shared/cookie-consent.js';
 
 function memoryStorage(seed = {}) {
@@ -138,5 +140,28 @@ describe('applyToPosthog', () => {
 		const ph = { __loaded: true, opt_in_capturing: vi.fn() };
 		applyToPosthog('granted', { posthog: ph, __threewsStartAnalytics: vi.fn() }, memoryStorage(), null);
 		expect(ph.opt_in_capturing).toHaveBeenCalled();
+	});
+});
+
+describe('embedded pages never ask', () => {
+	// /forge/embed and the other viewers run inside other people's sites. A
+	// banner there covers the customer's model, and the visitor cannot give
+	// three.ws consent from inside someone else's page (storage is partitioned
+	// per top-level site anyway), so a framed page stays silent and collects nothing.
+	it('detects a page running inside an iframe, including a cross-origin one', () => {
+		const top = {};
+		expect(isFramed({ self: top, top })).toBe(false);
+		expect(isFramed({ self: {}, top: {} })).toBe(true);
+		const crossOrigin = { self: {} };
+		Object.defineProperty(crossOrigin, 'top', { get() { throw new Error('SecurityError'); } });
+		expect(isFramed(crossOrigin)).toBe(true);
+	});
+
+	it('asks on a first visit only for a top-level page that runs analytics', () => {
+		expect(shouldAskUnprompted({ status: 'unset', hasAnalytics: true, framed: false })).toBe(true);
+		expect(shouldAskUnprompted({ status: 'unset', hasAnalytics: true, framed: true })).toBe(false);
+		expect(shouldAskUnprompted({ status: 'unset', hasAnalytics: false, framed: false })).toBe(false);
+		expect(shouldAskUnprompted({ status: 'granted', hasAnalytics: true, framed: false })).toBe(false);
+		expect(shouldAskUnprompted({ status: 'denied', hasAnalytics: true, framed: false })).toBe(false);
 	});
 });
