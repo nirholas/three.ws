@@ -1874,6 +1874,17 @@
 			"powers": "Foundry testing helpers for the smart-contract test suite (contracts/lib/forge-std)."
 		},
 		{
+			"id": "npm:gifenc",
+			"kind": "npm",
+			"name": "gifenc",
+			"area": "infrastructure",
+			"license": "MIT",
+			"repo": "https://github.com/mattdesl/gifenc",
+			"funding": null,
+			"version": "1.0.3",
+			"powers": null
+		},
+		{
 			"id": "npm:glob",
 			"kind": "npm",
 			"name": "glob",
