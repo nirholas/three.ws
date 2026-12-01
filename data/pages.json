@@ -1136,6 +1136,14 @@
 					"added": "2026-10-13"
 				},
 				{
+					"path": "/floor-plan-to-3d",
+					"title": "Floor Plan to 3D: Turn a Floor Plan Image into an Editable 3D Model",
+					"description": "Drop a floor plan image or sketch and get walls, doors, windows and named rooms in 3D. Fix it in a 2D editor, set the scale, walk through it, and download a GLB or an OpenUSD package for Omniverse and Isaac Sim.",
+					"priority": 0.7,
+					"changefreq": "monthly",
+					"added": "2026-12-01"
+				},
+				{
 					"path": "/forge-nim",
 					"title": "Forge · NIM: Self-Hosted Image to 3D",
 					"description": "Drive a self-hosted TRELLIS NIM (nvcr.io/nim/microsoft/trellis) directly: drop a photo, hit /v1/infer, and get the textured GLB back synchronously as base64: rendered live and downloadable.",
@@ -6746,6 +6754,13 @@
 					"path": "/docs/video-to-motion",
 					"title": "Docs · Video to Motion",
 					"description": "Upload a video of a person and download the motion itself as a GLB, BVH, or FBX animation file, instead of a composited video. Preview on any rigged avatar, trim it, and save it to your animation library.",
+					"priority": 0.6,
+					"changefreq": "monthly"
+				},
+				{
+					"path": "/docs/floor-plan-to-3d",
+					"title": "Docs · Floor Plan to 3D",
+					"description": "How a floor plan image becomes walls, doors, windows and named rooms in the browser, how scale is found, the editor shortcuts, the plan format, the floorplan API, and GLB and OpenUSD export.",
 					"priority": 0.6,
 					"changefreq": "monthly"
 				},

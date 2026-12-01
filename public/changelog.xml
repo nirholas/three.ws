@@ -15,6 +15,14 @@
 			<description>The studio on every model page that turns a Forge model into website embed code for nine stacks, an MP4 or GIF turntable, share links, an AR QR code, phone wallpapers, a sticker pack, USDZ, a PowerPoint slide, a GitHub STL block, game-engine files and a 3D print. Plus the hosted embed parameters and the browser check.</description>
 		</item>
 		<item>
+			<title>Floor Plan to 3D: Turn a Floor Plan Image into an Editable 3D Model</title>
+			<link>https://three.ws/floor-plan-to-3d</link>
+			<guid isPermaLink="false">2026-12-01:Floor Plan to 3D: Turn a Floor Plan Image into an Editable 3D Model</guid>
+			<pubDate>Tue, 01 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Drop a floor plan image or sketch and get walls, doors, windows and named rooms in 3D. Fix it in a 2D editor, set the scale, walk through it, and download a GLB or an OpenUSD package for Omniverse and Isaac Sim.</description>
+		</item>
+		<item>
 			<title>Use your 3D models anywhere: websites, social, phones, slides and games</title>
 			<link>https://three.ws/creations</link>
 			<guid isPermaLink="false">2026-12-01:Use your 3D models anywhere: websites, social, phones, slides and games</guid>

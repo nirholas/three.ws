@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-01T22:03:58.532Z",
+	"generated_at": "2026-12-01T22:40:39.637Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -12,6 +12,16 @@
 			"title": "Docs · Use it anywhere: one Forge model, every destination",
 			"summary": "The studio on every model page that turns a Forge model into website embed code for nine stacks, an MP4 or GIF turntable, share links, an AR QR code, phone wallpapers, a sticker pack, USDZ, a PowerPoint slide, a GitHub STL block, game-engine files and a 3D print. Plus the hosted embed parameters and the browser check.",
 			"link": "/docs/use-anywhere",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-01",
+			"type": "launch",
+			"title": "Floor Plan to 3D: Turn a Floor Plan Image into an Editable 3D Model",
+			"summary": "Drop a floor plan image or sketch and get walls, doors, windows and named rooms in 3D. Fix it in a 2D editor, set the scale, walk through it, and download a GLB or an OpenUSD package for Omniverse and Isaac Sim.",
+			"link": "/floor-plan-to-3d",
 			"tags": [
 				"launch"
 			]

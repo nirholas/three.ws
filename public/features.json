@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-01T22:03:58.499Z",
+	"generated_at": "2026-12-01T22:40:39.531Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -1576,6 +1576,18 @@
 					"title": "Video to Motion: Turn Any Video into an Animation File",
 					"description": "Upload a video of a person and download the motion as a GLB, BVH, or FBX animation file. Preview it on a default avatar or your own rig, trim it, and save it to your animation library.",
 					"added": "2026-10-13",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.7,
+					"job": "make"
+				},
+				{
+					"path": "/floor-plan-to-3d",
+					"title": "Floor Plan to 3D: Turn a Floor Plan Image into an Editable 3D Model",
+					"description": "Drop a floor plan image or sketch and get walls, doors, windows and named rooms in 3D. Fix it in a 2D editor, set the scale, walk through it, and download a GLB or an OpenUSD package for Omniverse and Isaac Sim.",
+					"added": "2026-12-01",
 					"auth": null,
 					"indexable": true,
 					"tags": [],
@@ -10286,6 +10298,18 @@
 					"path": "/docs/video-to-motion",
 					"title": "Docs · Video to Motion",
 					"description": "Upload a video of a person and download the motion itself as a GLB, BVH, or FBX animation file, instead of a composited video. Preview on any rigged avatar, trim it, and save it to your animation library.",
+					"added": null,
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.6,
+					"job": null
+				},
+				{
+					"path": "/docs/floor-plan-to-3d",
+					"title": "Docs · Floor Plan to 3D",
+					"description": "How a floor plan image becomes walls, doors, windows and named rooms in the browser, how scale is found, the editor shortcuts, the plan format, the floorplan API, and GLB and OpenUSD export.",
 					"added": null,
 					"auth": null,
 					"indexable": true,

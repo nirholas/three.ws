@@ -786,6 +786,12 @@ URL: https://three.ws/video-to-motion
 
 Upload a video of a person and download the motion as a GLB, BVH, or FBX animation file. Preview it on a default avatar or your own rig, trim it, and save it to your animation library.
 
+### Floor Plan to 3D: Turn a Floor Plan Image into an Editable 3D Model
+
+URL: https://three.ws/floor-plan-to-3d
+
+Drop a floor plan image or sketch and get walls, doors, windows and named rooms in 3D. Fix it in a 2D editor, set the scale, walk through it, and download a GLB or an OpenUSD package for Omniverse and Isaac Sim.
+
 ### Forge · NIM: Self-Hosted Image to 3D
 
 URL: https://three.ws/forge-nim
@@ -5185,6 +5191,12 @@ Upload a video of yourself and get it back with your 3D avatar performing your e
 URL: https://three.ws/docs/video-to-motion
 
 Upload a video of a person and download the motion itself as a GLB, BVH, or FBX animation file, instead of a composited video. Preview on any rigged avatar, trim it, and save it to your animation library.
+
+### Docs · Floor Plan to 3D
+
+URL: https://three.ws/docs/floor-plan-to-3d
+
+How a floor plan image becomes walls, doors, windows and named rooms in the browser, how scale is found, the editor shortcuts, the plan format, the floorplan API, and GLB and OpenUSD export.
 
 ### Docs · Token due diligence
 

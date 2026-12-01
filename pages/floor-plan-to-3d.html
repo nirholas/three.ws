@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<script>/* three.ws theme boot, no-flash */(function(){try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+		<meta charset="utf-8" />
+		<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+		<title>Floor Plan to 3D: Turn Any Floor Plan into a 3D Model · three.ws</title>
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="description" content="Upload a floor plan image or sketch and get an editable 3D model with walls, doors, windows and named rooms. Walk through it, fix it in the plan editor, and export GLB or sim-ready OpenUSD. Free, no install." />
+		<meta name="theme-color" content="#000000" />
+		<link rel="canonical" href="https://three.ws/floor-plan-to-3d" />
+
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="three.ws" />
+		<meta property="og:title" content="Floor Plan to 3D: Turn Any Floor Plan into a 3D Model · three.ws" />
+		<meta property="og:description" content="Upload a floor plan, get an editable 3D model with walls, doors, windows and named rooms. Walk through it and export GLB or OpenUSD." />
+		<meta property="og:url" content="https://three.ws/floor-plan-to-3d" />
+		<meta property="og:image" content="https://three.ws/api/page-og?s=build&amp;t=Floor+Plan+to+3D&amp;d=Upload+a+floor+plan+image+or+sketch+and+get+an+editable+3D+model+with+walls%2C+doors%2C+windows+and+named+rooms.+Walk+through+it+and+export+GLB+or+OpenUSD.&amp;p=%2Ffloor-plan-to-3d" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content="Floor Plan to 3D, three.ws" />
+		<meta property="og:locale" content="en_US" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:site" content="@trythreews" />
+		<meta name="twitter:title" content="Floor Plan to 3D: Turn Any Floor Plan into a 3D Model · three.ws" />
+		<meta name="twitter:description" content="Upload a floor plan, get an editable 3D model with walls, doors, windows and named rooms. Walk through it and export GLB or OpenUSD." />
+		<meta name="twitter:image" content="https://three.ws/api/page-og?s=build&amp;t=Floor+Plan+to+3D&amp;d=Upload+a+floor+plan+image+or+sketch+and+get+an+editable+3D+model+with+walls%2C+doors%2C+windows+and+named+rooms.+Walk+through+it+and+export+GLB+or+OpenUSD.&amp;p=%2Ffloor-plan-to-3d" />
+		<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+
+		<link rel="icon" href="/favicon.ico" sizes="any" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="stylesheet" href="/style.css" />
+		<link rel="stylesheet" href="/nav.css" />
+		<link rel="stylesheet" href="/footer.css" />
+		<link rel="stylesheet" href="/fonts/fonts.css" />
+		<link rel="stylesheet" href="/src/floor-plan-to-3d.css" />
+		<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Floor Plan to 3D","url":"https://three.ws/floor-plan-to-3d","applicationCategory":"DesignApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Upload a floor plan image or sketch and get an editable 3D model with walls, doors, windows and named rooms. Walk through it and export GLB or sim-ready OpenUSD.","publisher":{"@type":"Organization","name":"three.ws","url":"https://three.ws"}}]}</script>
+	</head>
+	<body>
+		<div class="fp-page">
+			<div id="nav-container"></div>
+			<script type="module" src="/nav.js"></script>
+			<main class="fp-wrap">
+				<header class="fp-head">
+					<span class="fp-chip"><span class="fp-chip-dot"></span> Floor plan to 3D, in your browser</span>
+					<h1>Turn any floor plan into a 3D model you can walk through.</h1>
+					<p>
+						Drop a floor plan image or a clean sketch. Walls, doors, windows and rooms are traced right here in your
+						browser, rooms are named from the labels on the drawing, and the scale is read from the doors. Fix anything in the
+						plan editor, walk through the result, then download a GLB or a sim-ready
+						<a href="/docs/openusd-export">OpenUSD</a> package.
+					</p>
+				</header>
+
+				<section class="fp-stage" id="fp-stage" aria-label="Floor plan workspace">
+					<div class="fp-toolbar" id="fp-toolbar" role="toolbar" aria-label="Plan editing tools" hidden>
+						<div class="fp-tools" id="fp-tools">
+							<button class="fp-tool" type="button" data-tool="select" aria-pressed="true" title="Select and move (V)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8-6 2-2 6z"/></svg><span>Select</span><kbd>V</kbd></button>
+							<button class="fp-tool" type="button" data-tool="wall" aria-pressed="false" title="Draw walls (W). Click to place corners, Esc or double-click to finish."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V8h6v12M10 14h10v6"/></svg><span>Wall</span><kbd>W</kbd></button>
+							<button class="fp-tool" type="button" data-tool="door" aria-pressed="false" title="Add a door on a wall (D)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4V6a10 10 0 0 1 10 10v4"/></svg><span>Door</span><kbd>D</kbd></button>
+							<button class="fp-tool" type="button" data-tool="window" aria-pressed="false" title="Add a window on a wall (N)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18v4H3zM3 12h18"/></svg><span>Window</span><kbd>N</kbd></button>
+							<button class="fp-tool" type="button" data-tool="label" aria-pressed="false" title="Name a room (L)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V5h16v2M12 5v14M9 19h6"/></svg><span>Name</span><kbd>L</kbd></button>
+							<button class="fp-tool" type="button" data-tool="calibrate" aria-pressed="false" title="Set the scale from a known length (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2"/></svg><span>Scale</span><kbd>C</kbd></button>
+						</div>
+						<div class="fp-tools">
+							<button class="fp-icon" type="button" id="fp-undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+							<button class="fp-icon" type="button" id="fp-redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+							<button class="fp-icon" type="button" id="fp-delete" title="Delete the selection (Del)" aria-label="Delete selection" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+							<button class="fp-icon" type="button" id="fp-drawing" title="Show or hide the original drawing (H)" aria-label="Toggle the original drawing" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/></svg></button>
+							<button class="fp-icon" type="button" id="fp-fit" title="Fit the plan to the view (F)" aria-label="Fit to view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+						</div>
+					</div>
+
+					<div class="fp-calibrate" id="fp-calibrate" hidden>
+						<label for="fp-cal-len">That line is</label>
+						<input id="fp-cal-len" type="number" min="0.1" max="500" step="0.01" inputmode="decimal" />
+						<select id="fp-cal-unit" aria-label="Unit">
+							<option value="m">metres</option>
+							<option value="ft">feet</option>
+						</select>
+						<button class="fp-btn fp-btn--primary" type="button" id="fp-cal-apply">Set scale</button>
+						<button class="fp-btn" type="button" id="fp-cal-cancel">Cancel</button>
+					</div>
+
+					<div class="fp-panes" id="fp-panes">
+						<div class="fp-pane fp-pane--plan">
+							<div class="fp-pane-label">Plan <span id="fp-tool-hint">Drag to pan, scroll to zoom. Click a wall, door or room to select it.</span></div>
+							<canvas id="fp-plan" aria-label="Editable floor plan" tabindex="0"></canvas>
+						</div>
+						<div class="fp-pane fp-pane--3d" id="fp-pane-3d">
+							<div class="fp-pane-label">3D <span id="fp-view-hint">Drag to orbit, scroll to zoom.</span></div>
+							<div class="fp-3d" id="fp-3d"></div>
+							<div class="fp-3d-bar">
+								<button class="fp-btn" type="button" id="fp-walk" title="Walk through at eye height">Walk through</button>
+								<button class="fp-btn" type="button" id="fp-cutaway" aria-pressed="false" title="Lower the walls to see into every room">Cutaway</button>
+								<button class="fp-btn" type="button" id="fp-labels" aria-pressed="true" title="Show room names">Names</button>
+								<label class="fp-slider">Walls <input id="fp-height" type="range" min="2.2" max="4.5" step="0.05" value="2.7" aria-label="Wall height in metres" /> <output id="fp-height-out">2.70 m</output></label>
+							</div>
+							<div class="fp-walk-hint" id="fp-walk-hint" hidden>
+								<p><strong>Walking.</strong> W A S D or the arrow keys to move, the mouse to look, Shift to hurry. Esc to stop.</p>
+								<div class="fp-walk-pad" id="fp-walk-pad" aria-hidden="true">
+									<button type="button" data-move="f">▲</button>
+									<button type="button" data-move="b">▼</button>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<div class="fp-statsbar" id="fp-stats" hidden aria-live="polite"></div>
+
+					<div class="fp-overlay" id="fp-empty">
+						<div class="fp-dropzone" id="fp-drop" role="button" tabindex="0" aria-label="Upload a floor plan image">
+							<div class="fp-glyph" aria-hidden="true">
+								<svg viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 12h7M14 3v9h7M10 12v9"/></svg>
+							</div>
+							<h3>Drop a floor plan</h3>
+							<p>PNG, JPEG, WebP or SVG, up to 20 MB. Architect drawings, listing plans, scans and tidy sketches all work. For a PDF, export the page as an image first.</p>
+							<span class="fp-btn fp-btn--primary">Choose an image</span>
+						</div>
+						<button class="fp-link" type="button" id="fp-sample">No plan handy? Try a sample apartment</button>
+						<input id="fp-file" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif,image/bmp" hidden />
+					</div>
+
+					<div class="fp-overlay" id="fp-working" hidden>
+						<div class="fp-spinner" role="status" aria-label="Working"></div>
+						<h3 id="fp-working-title">Building your plan</h3>
+						<ol class="fp-steps" id="fp-steps">
+							<li data-step="trace">Tracing walls, doors and windows</li>
+							<li data-step="name">Reading room names and dimensions</li>
+							<li data-step="build">Building the 3D model</li>
+						</ol>
+					</div>
+
+					<div class="fp-overlay" id="fp-notplan" hidden>
+						<h3>This does not look like a floor plan</h3>
+						<p id="fp-notplan-reason">No walls could be traced. Photos, 3D renders, elevations and sections cannot be turned into a plan.</p>
+						<div class="fp-row">
+							<button class="fp-btn fp-btn--primary" type="button" id="fp-notplan-other">Try another image</button>
+							<button class="fp-btn" type="button" id="fp-notplan-anyway">Use it anyway</button>
+						</div>
+					</div>
+
+					<div class="fp-overlay" id="fp-failed" hidden>
+						<h3>That did not work</h3>
+						<p id="fp-fail-reason">Something went wrong reading that file.</p>
+						<button class="fp-btn fp-btn--primary" type="button" id="fp-retry">Try another image</button>
+					</div>
+
+					<div class="fp-overlay fp-overlay--skeleton" id="fp-loading" hidden aria-busy="true" aria-label="Loading a shared plan">
+						<div class="fp-skel fp-skel--a"></div>
+						<div class="fp-skel fp-skel--b"></div>
+					</div>
+				</section>
+
+				<p class="fp-status" id="fp-status" role="status" hidden></p>
+
+				<div class="fp-layout" id="fp-side" hidden>
+					<section class="fp-card fp-card--rooms">
+						<h2>Rooms</h2>
+						<ul class="fp-rooms" id="fp-rooms"></ul>
+						<p class="fp-note" id="fp-rooms-empty" hidden>No closed rooms yet. Rooms appear when walls, doors and windows enclose a space: draw the missing walls with the Wall tool (W).</p>
+					</section>
+
+					<section class="fp-card">
+						<h2>Scale</h2>
+						<p class="fp-scale" id="fp-scale"></p>
+						<button class="fp-btn" type="button" id="fp-scale-cal">Set scale from a known length</button>
+						<p class="fp-note">The scale comes from the dimensions written on the drawing, else the median door width (0.85 m), else the wall thickness. Calibrate when you know a length.</p>
+					</section>
+
+					<section class="fp-card">
+						<h2>Export</h2>
+						<label class="fp-field">Name <input id="fp-name" type="text" maxlength="80" autocomplete="off" /></label>
+						<div class="fp-export">
+							<button class="fp-btn fp-btn--primary" type="button" id="fp-glb">Download GLB</button>
+							<button class="fp-btn" type="button" id="fp-scene">Open in Scene Studio</button>
+							<button class="fp-btn" type="button" id="fp-save">Save and share</button>
+							<button class="fp-btn" type="button" id="fp-usd">Export OpenUSD</button>
+						</div>
+						<div class="fp-share" id="fp-share" hidden>
+							<input id="fp-share-url" type="text" readonly aria-label="Share link" />
+							<button class="fp-btn" type="button" id="fp-share-copy">Copy</button>
+						</div>
+						<div class="fp-usd" id="fp-usd-box" hidden>
+							<div class="fp-progress" id="fp-usd-progress" role="progressbar" aria-label="OpenUSD export progress" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+							<p class="fp-note" id="fp-usd-status"></p>
+							<div class="fp-usd-files" id="fp-usd-files"></div>
+						</div>
+						<p class="fp-note">GLB opens in Blender, Unity, Unreal, Omniverse and every web viewer. OpenUSD adds collision, mass and semantic labels for Isaac Sim and Omniverse. Saving needs a free account.</p>
+					</section>
+
+					<section class="fp-card">
+						<h2>How it works</h2>
+						<p class="fp-note">The tracing runs in your browser: it finds the wall strokes, thins them to centre lines, closes junctions, and reads each gap as a door or, when glazing lines cross it, a window. Rooms are the spaces those walls enclose.</p>
+						<p class="fp-note">Only a downscaled copy of the image is sent, once, to read room names and written dimensions. The drawing is never stored; a saved plan keeps only the geometry and the model.</p>
+					</section>
+				</div>
+
+				<nav class="fp-related" aria-label="Related tools">
+					<a href="/scene">Furnish it in Scene Studio →</a>
+					<a href="/forge">Make furniture from a prompt in Forge →</a>
+					<a href="/docs/floor-plan-to-3d">How Floor Plan to 3D works →</a>
+				</nav>
+			</main>
+			<div id="footer-container"></div>
+			<script src="/footer.js" defer></script>
+		</div>
+		<script type="module" src="/src/floor-plan-to-3d.js"></script>
+		<script type="module" src="/i18n.js"></script>
+	</body>
+</html>
