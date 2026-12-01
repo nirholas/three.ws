@@ -394,66 +394,128 @@ export function snapAxes(walls, tol = 4 * DEG) {
 	return walls;
 }
 
-function projectionFrame(w) {
-	const len = wallLength(w) || 1;
-	return { ux: (w.x2 - w.x1) / len, uy: (w.y2 - w.y1) / len, len };
+
+/**
+ * Group walls by direction, then by offset from the origin along the group's
+ * normal: walls in one group lie on (nearly) the same infinite line. Returns
+ * groups of { w, off, s1, s2 } in the group's own frame { ux, uy, nx, ny }.
+ */
+function lineGroups(walls, angleTol) {
+	const items = walls.map((w) => {
+		let a = angleOf(w);
+		if (a > Math.PI - angleTol) a -= Math.PI;
+		return { w, a, len: wallLength(w) };
+	});
+	items.sort((p, q) => p.a - q.a);
+	const byAngle = [];
+	for (const it of items) {
+		const g = byAngle[byAngle.length - 1];
+		if (g && it.a - g[g.length - 1].a <= angleTol) g.push(it);
+		else byAngle.push([it]);
+	}
+	return byAngle.map((g) => {
+		const total = g.reduce((s, it) => s + it.len, 0) || 1;
+		const a = g.reduce((s, it) => s + it.a * it.len, 0) / total;
+		const ux = Math.cos(a), uy = Math.sin(a);
+		const nx = -uy, ny = ux;
+		const rows = g.map(({ w }) => {
+			const p1 = w.x1 * ux + w.y1 * uy;
+			const p2 = w.x2 * ux + w.y2 * uy;
+			return { w, off: ((w.x1 + w.x2) / 2) * nx + ((w.y1 + w.y2) / 2) * ny, s1: Math.min(p1, p2), s2: Math.max(p1, p2) };
+		});
+		rows.sort((p, q) => p.off - q.off);
+		return { ux, uy, nx, ny, rows };
+	});
 }
+
+const fromFrame = (f, off, s1, s2, t, id) => ({
+	id,
+	x1: f.nx * off + f.ux * s1,
+	y1: f.ny * off + f.uy * s1,
+	x2: f.nx * off + f.ux * s2,
+	y2: f.ny * off + f.uy * s2,
+	t,
+});
 
 /**
  * Merge walls that are the same wall: parallel, on (nearly) the same line, and
- * overlapping or separated by a hairline gap. With `pairDistance`, also merges
- * parallel overlapping walls up to that far apart into one centred wall whose
- * thickness spans both (a wall drawn as two thin lines).
+ * overlapping or separated by at most `gap`. Sort-and-sweep, O(n log n).
  */
-export function mergeCollinear(walls, { gap, pairDistance = 0, angleTol = 3 * DEG } = {}) {
-	let list = walls.map((w) => ({ ...w }));
-	let merged = true;
-	while (merged) {
-		merged = false;
-		outer: for (let i = 0; i < list.length; i++) {
-			for (let j = i + 1; j < list.length; j++) {
-				const a = list[i];
-				const b = list[j];
-				if (angleDiff(angleOf(a), angleOf(b)) > angleTol) continue;
-				const base = wallLength(a) >= wallLength(b) ? a : b;
-				const other = base === a ? b : a;
-				const { ux, uy } = projectionFrame(base);
-				const nx = -uy, ny = ux;
-				const off = (x, y) => (x - base.x1) * nx + (y - base.y1) * ny;
-				const along = (x, y) => (x - base.x1) * ux + (y - base.y1) * uy;
-				const o1 = off(other.x1, other.y1);
-				const o2 = off(other.x2, other.y2);
-				const perp = Math.abs((o1 + o2) / 2);
-				const p1 = Math.min(along(base.x1, base.y1), along(base.x2, base.y2));
-				const p2 = Math.max(along(base.x1, base.y1), along(base.x2, base.y2));
-				const q1 = Math.min(along(other.x1, other.y1), along(other.x2, other.y2));
-				const q2 = Math.max(along(other.x1, other.y1), along(other.x2, other.y2));
-				const separation = Math.max(q1 - p2, p1 - q2);
-				const sameLine = perp <= Math.max(a.t, b.t) * 0.6 + 1.5;
-				let t = null;
-				if (sameLine && separation <= gap) {
-					const la = wallLength(a), lb = wallLength(b);
-					t = (a.t * la + b.t * lb) / (la + lb);
-				} else if (pairDistance && !sameLine && perp <= pairDistance) {
-					// Double-line wall: the shorter must lie mostly alongside the longer.
-					const overlap = Math.min(p2, q2) - Math.max(p1, q1);
-					if (overlap < 0.6 * Math.min(p2 - p1, q2 - q1)) continue;
-					t = perp + (a.t + b.t) / 2;
-				} else continue;
-				const s = Math.min(p1, q1);
-				const e = Math.max(p2, q2);
-				// Centre line: weighted toward the base for collinear merges, midway for pairs.
-				const shift = pairDistance && !sameLine ? (o1 + o2) / 4 : 0;
-				const cx = base.x1 + nx * shift;
-				const cy = base.y1 + ny * shift;
-				list[i] = { id: a.id, x1: cx + ux * s, y1: cy + uy * s, x2: cx + ux * e, y2: cy + uy * e, t };
-				list.splice(j, 1);
-				merged = true;
-				break outer;
+export function mergeCollinear(walls, { gap, angleTol = 3 * DEG } = {}) {
+	let list = walls;
+	for (let pass = 0; pass < 4; pass++) {
+		const out = [];
+		for (const f of lineGroups(list, angleTol)) {
+			// Chain rows whose offsets are within the thicker wall's half width.
+			const clusters = [];
+			for (const r of f.rows) {
+				const c = clusters[clusters.length - 1];
+				const last = c && c[c.length - 1];
+				if (last && r.off - last.off <= Math.max(r.w.t, last.w.t) * 0.6 + 1.5) c.push(r);
+				else clusters.push([r]);
+			}
+			for (const c of clusters) {
+				c.sort((p, q) => p.s1 - q.s1);
+				let cur = null;
+				const flush = () => {
+					if (cur) out.push(fromFrame(f, cur.offW / cur.len, cur.s1, cur.s2, cur.tW / cur.len, cur.id));
+				};
+				for (const r of c) {
+					const len = Math.max(r.s2 - r.s1, 0.5);
+					if (cur && r.s1 - cur.s2 <= gap) {
+						cur.s2 = Math.max(cur.s2, r.s2);
+						cur.offW += r.off * len;
+						cur.tW += r.w.t * len;
+						cur.len += len;
+					} else {
+						flush();
+						cur = { s1: r.s1, s2: r.s2, offW: r.off * len, tW: r.w.t * len, len, id: r.w.id };
+					}
+				}
+				flush();
 			}
 		}
+		const changed = out.length !== list.length;
+		list = out;
+		if (!changed) break;
 	}
 	return list;
+}
+
+/**
+ * Merge pairs of parallel walls up to `pairDistance` apart that run alongside
+ * each other into one centred wall spanning both: a wall drawn as two thin
+ * lines, the norm in hand sketches and CAD outlines.
+ */
+export function mergeParallelPairs(walls, { pairDistance, angleTol = 3 * DEG }) {
+	const out = [];
+	for (const f of lineGroups(walls, angleTol)) {
+		const used = new Uint8Array(f.rows.length);
+		for (let i = 0; i < f.rows.length; i++) {
+			if (used[i]) continue;
+			const a = f.rows[i];
+			let best = -1;
+			for (let j = i + 1; j < f.rows.length; j++) {
+				const b = f.rows[j];
+				const d = b.off - a.off;
+				if (d > pairDistance) break;
+				if (used[j] || d <= Math.max(a.w.t, b.w.t)) continue;
+				const overlap = Math.min(a.s2, b.s2) - Math.max(a.s1, b.s1);
+				if (overlap < 0.6 * Math.min(a.s2 - a.s1, b.s2 - b.s1)) continue;
+				best = j;
+				break;
+			}
+			if (best < 0) {
+				out.push(a.w);
+				continue;
+			}
+			const b = f.rows[best];
+			used[i] = used[best] = 1;
+			const t = b.off - a.off + (a.w.t + b.w.t) / 2;
+			out.push(fromFrame(f, (a.off + b.off) / 2, Math.min(a.s1, b.s1), Math.max(a.s2, b.s2), t, a.w.id));
+		}
+	}
+	return out;
 }
 
 // ── 6. junctions and openings ────────────────────────────────────────────────
@@ -844,7 +906,8 @@ export function vectorizePlan(rgba, width, height) {
 	walls = mergeCollinear(walls, { gap: Math.max(2, T * 0.8) });
 	walls = walls.filter((w) => wallLength(w) >= minLen);
 	if (mode === 'line') {
-		walls = mergeCollinear(walls, { gap: dim * 0.01, pairDistance: dim * 0.018 });
+		walls = mergeParallelPairs(walls, { pairDistance: dim * 0.018 });
+		walls = mergeCollinear(walls, { gap: dim * 0.01 });
 		snapAxes(walls);
 	}
 
