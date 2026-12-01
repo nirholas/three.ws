@@ -868,7 +868,7 @@
 		"hyparquet": "^1.33.1",
 		"hyparquet-compressors": "^1.1.2",
 		"imapflow": "^2.12.2",
-		"jose": "^6.2.17",
+		"jose": "^6.2.18",
 		"lightweight-charts": "^5.3.0",
 		"livekit-client": "^2.25.0",
 		"livepeer": "^3.5.0",
