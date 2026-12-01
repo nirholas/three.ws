@@ -98,6 +98,19 @@ describe('rooms', () => {
 		expect(rooms.map((r) => r.name).sort()).toEqual(['Room 1', 'Room 2']);
 	});
 
+	it('returns rooms largest first and numbers unnamed ones in that order', () => {
+		// The page lists rooms by size, so "Room 1" must be the biggest, not
+		// whichever room the flood fill happened to reach first (the small left one).
+		const p = twoRooms();
+		p.walls[4] = { id: 'w5', x1: 250, y1: 100, x2: 250, y2: 400, t: 20 };
+		p.openings = [{ id: 'o1', type: 'door', x1: 250, y1: 205, x2: 250, y2: 295 }];
+		const rooms = computeRooms(p);
+		expect(rooms).toHaveLength(2);
+		expect(rooms[0].areaM2).toBeGreaterThan(rooms[1].areaM2);
+		expect(rooms.map((r) => r.name)).toEqual(['Room 1', 'Room 2']);
+		expect(rooms[0].cx).toBeGreaterThan(250);
+	});
+
 	it('names a room from a label inside it and keeps the name through renames', () => {
 		const p = twoRooms();
 		p.labels.push({ name: 'Kitchen', x: 250, y: 250 });

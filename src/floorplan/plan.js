@@ -159,8 +159,8 @@ export function roomKind(name) {
 }
 
 /**
- * Rooms for the current geometry: enclosed regions with their name (the label
- * point inside each one), kind and area in square metres.
+ * Rooms for the current geometry, largest first: enclosed regions with their
+ * name (the label point inside each one), kind and area in square metres.
  */
 export function computeRooms(plan) {
 	if (!plan.walls.length) return [];
@@ -175,7 +175,9 @@ export function computeRooms(plan) {
 	});
 	const used = new Set();
 	let unnamed = 0;
-	return raw.map((r, i) => {
+	// Largest first, so "Room 1" is the biggest room and lists read in order.
+	const bySize = [...raw].sort((a, b) => b.area - a.area);
+	return bySize.map((r, i) => {
 		const li = plan.labels.findIndex((l, k) => !used.has(k) && pointInPolygon(l.x, l.y, r.polygon));
 		if (li >= 0) used.add(li);
 		const name = li >= 0 ? plan.labels[li].name : `Room ${++unnamed}`;
