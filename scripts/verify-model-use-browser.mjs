@@ -109,9 +109,13 @@ async function main() {
 	// Website
 	await page.waitForSelector('#mu-embed-iframe');
 	const embedSrc = await page.getAttribute('#mu-embed-iframe', 'src');
-	const frame = page.frameLocator('#mu-embed-iframe');
-	const embedReady = await frame.locator('model-viewer').waitFor({ timeout: 30_000 }).then(() => true, () => false);
-	check('live embed preview loads a viewer', embedReady, embedSrc);
+	const embedFrame = await (await page.$('#mu-embed-iframe')).contentFrame();
+	const embedReady = await embedFrame
+		.waitForFunction(() => document.querySelector('model-viewer')?.loaded === true, null, { timeout: 90_000 })
+		.then(() => true, () => false);
+	check('live embed preview loads the model', embedReady, embedSrc);
+	const embedBanner = await embedFrame.evaluate(() => /Cookies and analytics/.test(document.body.innerText));
+	check('embed shows no cookie banner inside a host page', !embedBanner);
 	const chips = await page.$$eval('[data-snippet]', (els) => els.map((e) => e.dataset.snippet));
 	const codes = new Set();
 	for (const chip of chips) {

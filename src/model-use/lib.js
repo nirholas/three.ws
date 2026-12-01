@@ -336,11 +336,11 @@ export function wallpaperShift(width, height) {
 /**
  * How much of a wallpaper the model fills (fraction of the frame, measured on
  * its real on-screen box): a lock screen keeps the top third for the clock and
- * the bottom for widgets, so the model takes about 42% of the height; a desktop
+ * the bottom for widgets, so the model takes about 48% of the height; a desktop
  * leaves room for icons on both sides. The width cap keeps wide models whole.
  */
 export function wallpaperFill(width, height) {
-	return height > width ? { fillX: 0.82, fillY: 0.42 } : { fillX: 0.5, fillY: 0.6 };
+	return height > width ? { fillX: 0.82, fillY: 0.48 } : { fillX: 0.5, fillY: 0.6 };
 }
 
 /**

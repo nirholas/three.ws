@@ -445,6 +445,8 @@ body {
 @media (max-width: 520px) {
 	.mu-shell { padding-left: var(--space-md); padding-right: var(--space-md); }
 	.mu-card { padding: var(--space-md); }
+	.mu-tab { padding: var(--space-sm) 10px; }
 	.mu-tab span { display: none; }
-	.mu-tabs { grid-template-columns: repeat(5, minmax(96px, 1fr)); }
+	.mu-tab b { font-size: var(--text-sm); white-space: nowrap; }
+	.mu-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; }
 }
