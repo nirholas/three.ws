@@ -59,9 +59,5 @@
   },
   "peerDependencies": {
     "n8n-workflow": "*"
-  },
-  "overrides": {
-    "minimatch@^10": "^11.0.10",
-    "minimatch@^11": "^11.0.10"
   }
 }
