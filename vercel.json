@@ -1888,6 +1888,10 @@
 			"dest": "/model.html"
 		},
 		{
+			"src": "/m/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/use/?",
+			"dest": "/model-use.html"
+		},
+		{
 			"src": "/hero-clip/([A-Za-z0-9-]{8,80})/?",
 			"dest": "/api/hero-clip-page?id=$1"
 		},

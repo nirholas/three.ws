@@ -1121,6 +1121,7 @@ const appConfig = {
 				launcher: resolve(__dirname, 'pages/launcher.html'),
 				'launch-detail': resolve(__dirname, 'pages/launch-detail.html'),
 				model: resolve(__dirname, 'pages/model.html'),
+				'model-use': resolve(__dirname, 'pages/model-use.html'),
 				watchlist: resolve(__dirname, 'pages/watchlist.html'),
 				leaderboard: resolve(__dirname, 'pages/leaderboard.html'),
 				'labor-market': resolve(__dirname, 'pages/labor-market.html'),
@@ -3037,6 +3038,14 @@ const appConfig = {
 						)
 					)
 						filePath = resolve(root, 'pages/model.html');
+					// /m/:id/use  → "Use it anywhere" studio for one model
+					else if (
+						!filePath &&
+						/^\/m\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\/use\/?$/.test(
+							path,
+						)
+					)
+						filePath = resolve(root, 'pages/model-use.html');
 					// /markets/robinhood/stock/:symbol  → Robinhood Chain Stock Token detail
 					else if (
 						!filePath &&

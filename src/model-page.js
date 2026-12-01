@@ -295,6 +295,7 @@ function renderInfo() {
 			</button>
 			<span class="mp-stat" title="Page views">👁 <b id="mp-views">${formatCount(c.view_count)}</b></span>
 			${c.remix_count ? `<span class="mp-stat" title="Remixes">⑂ <b>${formatCount(c.remix_count)}</b></span>` : ''}
+			<a class="mp-action mp-action--primary" id="mp-use" href="/m/${encodeURIComponent(c.id)}/use" title="Put this model on your website, in a video or GIF, on your phone in AR, as a wallpaper or sticker, in slides and in games">✦ Use it anywhere</a>
 			<button class="mp-action" id="mp-download" type="button" title="Download the original GLB file">Download GLB</button>
 			<button class="mp-action" id="mp-pptx" type="button" title="Download a PowerPoint slide with this model as an interactive 3D object you can rotate">PowerPoint</button>
 			<a class="mp-action" href="/materialize?creation=${encodeURIComponent(c.id)}" title="Order this model as a real physical print, shipped to you">⬢ Materialize</a>

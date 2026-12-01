@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<script>/* three.ws theme boot, no-flash; runtime in /theme-switcher.js */(function(){try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Use this 3D model anywhere · three.ws</title>
+		<meta
+			name="description"
+			content="Put a 3D model forged on three.ws on any website, in a video or GIF, on your phone in AR, as a wallpaper or sticker, in slides, READMEs and game engines."
+		/>
+		<!-- The model page (/m/:id) is the canonical, indexable page; this studio
+		     is a tool view of it. src/model-use/page.js points the canonical there. -->
+		<meta name="robots" content="noindex, follow" />
+		<link rel="canonical" href="https://three.ws/creations" />
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="three.ws" />
+		<meta property="og:title" content="Use this 3D model anywhere · three.ws" />
+		<meta property="og:image" content="https://three.ws/og-image.png" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:site" content="@trythreews" />
+		<meta name="theme-color" content="#0a0a0a" />
+		<link rel="icon" href="/favicon.ico" sizes="any" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="stylesheet" href="/fonts/fonts.css" />
+		<link rel="stylesheet" href="/nav.css" />
+		<link rel="stylesheet" href="/src/model-use/model-use.css" />
+		<link rel="stylesheet" href="/footer.css" />
+		<script defer src="/footer-newsletter.js"></script>
+		<script src="/model-viewer-meshopt.js"></script>
+		<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js" integrity="sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p" crossorigin="anonymous"></script>
+	</head>
+	<body>
+		<header><div id="nav-container"></div></header>
+		<script src="/nav.js"></script>
+
+		<main id="mu-shell" class="mu-shell" aria-busy="true">
+			<!-- Hydrated by src/model-use/page.js: hero, destination tabs, panels. -->
+			<div class="mu-skeleton" aria-hidden="true">
+				<div class="mu-sk mu-sk-hero"></div>
+				<div class="mu-sk mu-sk-tabs"></div>
+				<div class="mu-sk-grid">
+					<div class="mu-sk mu-sk-card"></div>
+					<div class="mu-sk mu-sk-card"></div>
+				</div>
+			</div>
+			<p class="mu-visually-hidden" role="status">Loading the model…</p>
+		</main>
+
+		<div id="mu-toast" class="mu-toast" role="status" aria-live="polite"></div>
+
+		<script type="module" src="/src/model-use/page.js"></script>
+		<script src="/brand.js" defer></script>
+		<div id="footer-container"></div>
+		<script src="/footer.js"></script>
+		<script type="module" src="/i18n.js"></script>
+	</body>
+</html>

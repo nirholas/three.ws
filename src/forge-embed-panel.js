@@ -32,6 +32,7 @@ import {
 	buildPageAgentSnippet,
 	buildWalkCompanionSnippet,
 } from './forge-embed-snippets.js';
+import { creationIdFromGlbUrl } from './slicer-handoff.js';
 
 const STYLE_ID = 'tws-forge-embed-styles';
 
@@ -99,6 +100,18 @@ function ensureStyles() {
 	(document.head || document.documentElement).appendChild(el);
 }
 
+// The full "Use it anywhere" studio (/m/:id/use) covers what a paste can't:
+// MP4 and GIF clips, AR QR codes, wallpapers, stickers, slides and engines.
+// It needs a creation id, which only Forge storage URLs carry.
+function useAnywhereLink() {
+	const id = creationIdFromGlbUrl(state.glbUrl);
+	if (!id) return '';
+	return `<a class="tws-emb-more" href="/m/${encodeURIComponent(id)}/use">
+		<span><strong>More places to use it</strong>Video, GIF, AR, stickers, wallpaper, slides and game engines</span>
+		<span aria-hidden="true">→</span>
+	</a>`;
+}
+
 function bodyHtml() {
 	const s = size();
 	const tabBtn = (id, label) =>
@@ -138,6 +151,7 @@ function bodyHtml() {
 				${esc(TAB_FOOTERS[state.tab] || TAB_FOOTERS.iframe)}
 				<a href="${esc(embedPageUrl())}" target="_blank" rel="noopener">Open the standalone viewer ↗</a>
 			</p>
+			${useAnywhereLink()}
 		</div>
 	`;
 }
@@ -310,4 +324,17 @@ const CSS = `
 }
 .tws-emb-foot a { color: var(--accent, #6ee7b7); text-decoration: none; }
 .tws-emb-foot a:hover { text-decoration: underline; }
+.tws-emb-more {
+	display: flex; align-items: center; justify-content: space-between; gap: 12px;
+	margin-top: 12px; padding: 12px 14px; border-radius: 10px;
+	border: 1px solid var(--stroke, rgba(255,255,255,0.12));
+	background: var(--surface-2, rgba(255,255,255,0.04));
+	color: var(--ink, #e8e8ee); text-decoration: none; font-size: 13px;
+	transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+}
+.tws-emb-more span:first-child { color: var(--ink-dim, #a0a0b0); }
+.tws-emb-more strong { display: block; font-weight: 600; margin-bottom: 2px; color: var(--ink, #e8e8ee); }
+.tws-emb-more:hover { border-color: var(--accent, #6ee7b7); background: var(--surface-3, rgba(255,255,255,0.07)); }
+.tws-emb-more:active { transform: translateY(1px); }
+.tws-emb-more:focus-visible { outline: 2px solid var(--accent, #6ee7b7); outline-offset: 2px; }
 `;

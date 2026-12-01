@@ -869,6 +869,7 @@
 		"fast-xml-parser": "^5.11.2",
 		"fflate": "^0.8.3",
 		"fluid-framework": "^1.4.0",
+		"gifenc": "^1.0.3",
 		"gltf-validator": "^2.0.0-dev.3.10",
 		"halloween.js": "^1.0.3",
 		"helius-sdk": "^4.0.0",
