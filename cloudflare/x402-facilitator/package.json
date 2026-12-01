@@ -1,0 +1,32 @@
+{
+  "name": "sperax-x402-facilitator-worker",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Cloudflare Workers port of Sperax/USDs-x402-facilitator: x402 v2 facilitator for USDs (Permit2) and USDC (EIP-3009) on Arbitrum One and Base",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "types": "wrangler types",
+    "typecheck": "wrangler types && tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
+    "test": "vitest run tests/unit",
+    "testnet:e2e": "node --experimental-strip-types scripts/testnet-e2e.ts",
+    "deploy:dry-run": "wrangler deploy --dry-run --outdir dist"
+  },
+  "dependencies": {
+    "@x402/core": "2.26.0",
+    "@x402/evm": "2.26.0",
+    "@x402/extensions": "2.26.0",
+    "@x402/hono": "2.26.0",
+    "hono": "4.13.8",
+    "viem": "2.56.6",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.3",
+    "@x402/fetch": "2.26.0",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7",
+    "wrangler": "4.160.1"
+  },
+  "license": "Apache-2.0"
+}
