@@ -234,3 +234,44 @@ describe('selection codec and effects', () => {
 		expect(selectedIds(file, sel).has('ceil-9ft')).toBe(true);
 	});
 });
+
+describe('ERP CSV import', () => {
+	it('parses quoted cells, commas inside quotes, escaped quotes and CRLF', async () => {
+		const { parseCsv } = await import('../src/homes/options-csv.js');
+		expect(parseCsv('a,b\r\n"x, y","say ""hi"""\r\n')).toEqual([['a', 'b'], ['x, y', 'say "hi"']]);
+	});
+
+	it('builds a validated options file with rules, effects and file-level lines', async () => {
+		const { csvToOptions } = await import('../src/homes/options-csv.js');
+		const csv = [
+			'#version=2026-12-02',
+			'#base_price=250000',
+			'group,group_label,kind,select,option,label,price,default,requires,only_with,effect_type,effect_target,effect_color',
+			'floor,Flooring,material,one,oak,Oak,0,1,,,material,floors:living,#b98a5e',
+			'floor,,,,"stone","Slate, honed","$4,500",,pkg,,material,floors:living,#555555',
+			'extras,Extras,package,many,pkg,Framing,1200,,,,,,',
+			'extras,,,,solar,Solar,3000,,,pkg,,,',
+		].join('\n');
+		const f = csvToOptions(csv);
+		expect(f.version).toBe('2026-12-02');
+		expect(f.base_price).toBe(250000);
+		expect(f.groups[0].default).toBe('oak');
+		expect(f.groups[0].options[1]).toMatchObject({ id: 'stone', label: 'Slate, honed', price: 4500, requires: ['pkg'] });
+		expect(f.groups[1].select).toBe('many');
+		expect(checkSelection(f, { floor: 'stone', extras: [] })[0].message).toBe('Requires framing.');
+		expect(verifyQuote(f, { floor: 'stone', extras: ['pkg'] }).total).toBe(250000 + 4500 + 1200);
+	});
+
+	it('reports the row of a bad price and a missing column', async () => {
+		const { csvToOptions } = await import('../src/homes/options-csv.js');
+		expect(() => csvToOptions('group,option,price\nf,a,cheap\n', { base: { version: 'v', base_price: 1 } })).toThrow(/row 2 \(a\) has no valid price/);
+		expect(() => csvToOptions('group,option\nf,a\n')).toThrow(/"price" column/);
+	});
+
+	it('keeps the base file version and price for a price-only export', async () => {
+		const { csvToOptions } = await import('../src/homes/options-csv.js');
+		const f = csvToOptions('group,option,price,default\nf,a,10,1\n', { base: file });
+		expect(f.version).toBe(file.version);
+		expect(f.base_price).toBe(file.base_price);
+	});
+});

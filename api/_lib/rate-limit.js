@@ -2554,6 +2554,13 @@ export const limits = {
 		getLimiter('floorplan:analyze:ip', { limit: 40, window: '1 h', local: true }).limit(ip),
 	floorplanSave: (key) =>
 		getLimiter('floorplan:save', { limit: 60, window: '1 h', local: true }).limit(key),
+	// Home configurator (api/homes.js). Quote and plan reads are cheap pure
+	// computation; leads reach a builder's own endpoint and the plan agent calls a
+	// language model, so those two are held tighter. Ingest is the builder's ERP.
+	homesQuoteIp: (ip) => getLimiter('homes:quote:ip', { limit: 240, window: '10 m', local: true }).limit(ip),
+	homesLeadIp: (ip) => getLimiter('homes:lead:ip', { limit: 6, window: '1 h', local: true }).limit(ip),
+	homesAskIp: (ip) => getLimiter('homes:ask:ip', { limit: 30, window: '1 h', local: true }).limit(ip),
+	homesIngestIp: (ip) => getLimiter('homes:ingest:ip', { limit: 30, window: '1 h', local: true }).limit(ip),
 	// Bedrock structure export (api/minecraft-export.js). Each call voxelizes a
 	// GLB (the parsed mesh is cached per URL, so slider moves skip the download),
 	// sized for someone dragging the height slider and downloading a few packs.
