@@ -5,7 +5,7 @@ import { Box3, Color, Vector3 } from 'three';
 import { describe3dCanvas } from './shared/viewer-description.js';
 import { Viewer } from './viewer.js';
 import { pagePreference } from './renderer-factory.js';
-import { createVariantController } from './khr-variants.js';
+import { declaresMaterialVariants } from './khr-variants-detect.js';
 import { buildBestEffortArUsdz } from './usdz-animated.js';
 import { Runtime, skillAccessFromAgentDetail } from './runtime/index.js';
 import { SkillPaymentModal, PaymentChip } from './payment-modal.js';
@@ -2786,7 +2786,12 @@ class Agent3DElement extends HTMLElement {
 	async _setupVariants(bytes, gltf, token) {
 		let controller = null;
 		try {
-			controller = await createVariantController(bytes, gltf);
+			// glTF-Transform is only fetched and run for a model that declares
+			// the extension; see src/khr-variants-detect.js.
+			if (declaresMaterialVariants(gltf)) {
+				const { createVariantController } = await import('./khr-variants.js');
+				controller = await createVariantController(bytes, gltf);
+			}
 		} catch (err) {
 			log.warn('[agent-3d] KHR_materials_variants parsing failed', err);
 		}

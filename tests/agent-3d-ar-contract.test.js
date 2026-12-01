@@ -53,8 +53,10 @@ describe('agent-3d public JS API mirrors model-viewer', () => {
 });
 
 describe('agent-3d variant wiring', () => {
-	it('imports the KHR_materials_variants controller', () => {
-		expect(element).toContain("from './khr-variants.js'");
+	it('loads the KHR_materials_variants controller on demand', () => {
+		// Lazy so glTF-Transform stays out of the embed's entry chunk; see
+		// tests/khr-variants-detect.test.js.
+		expect(element).toContain("await import('./khr-variants.js')");
 	});
 
 	it('builds the controller after the body loads and emits agent:variants-ready', () => {

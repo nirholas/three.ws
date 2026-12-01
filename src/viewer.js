@@ -37,12 +37,10 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GUI } from 'dat.gui';
 
 import { environments } from './environments.js';
-import { createModelInfo } from './model-info.js';
 import { isDecentralizedURI, resolveURI, normalizeGatewayURL } from './ipfs.js';
 import { canUseQuickLook, openQuickLook } from './ar/quick-look.js';
 import { canUseSceneViewer, openSceneViewer } from './ar/scene-viewer.js';
 import { WebXRSession } from './ar/webxr.js';
-import { buildAnnotations, renderAnnotationCanvas } from './annotations.js';
 import {
 	DEFAULT_CAMERA,
 	Preset,
@@ -2144,25 +2142,46 @@ export class Viewer {
 	 *
 	 * See: https://stackoverflow.com/q/16226693/1314762
 	 */
+	// The info overlay and the annotation labels lay text out with
+	// @chenglou/pretext (about 200 KB), so both modules load on first use
+	// instead of riding in the <agent-3d> entry chunk. The import usually
+	// settles while the model is still decoding; when it lands, the overlay is
+	// only built if the same model is still showing and the toggle is still on.
 	updateModelInfo(object, clips) {
 		if (this.modelInfo) {
 			this.modelInfo.remove();
 			this.modelInfo = null;
 		}
-		if (this.state.showInfo && object) {
-			this.modelInfo = createModelInfo(this.el, object, clips);
-		}
+		if (!this.state.showInfo || !object) return;
+		const ticket = (this._modelInfoTicket = (this._modelInfoTicket || 0) + 1);
+		import('./model-info.js')
+			.then(({ createModelInfo }) => {
+				if (ticket !== this._modelInfoTicket || this._disposed) return;
+				if (!this.state.showInfo || this.content !== object || this.modelInfo) return;
+				this.modelInfo = createModelInfo(this.el, object, clips);
+			})
+			.catch((err) => log.warn('[viewer] model info overlay failed to load', err));
 	}
 
 	updateAnnotations() {
 		// Clear existing
 		this.annotationEls.forEach((a) => a.el.remove());
 		this.annotationEls = [];
+		const ticket = (this._annotationsTicket = (this._annotationsTicket || 0) + 1);
 
 		if (!this.state.showLabels || !this.content) return;
 
-		const annotations = buildAnnotations(this.content);
+		const content = this.content;
+		import('./annotations.js')
+			.then(({ buildAnnotations, renderAnnotationCanvas }) => {
+				if (ticket !== this._annotationsTicket || this._disposed) return;
+				if (!this.state.showLabels || this.content !== content) return;
+				this._mountAnnotations(buildAnnotations(content), renderAnnotationCanvas);
+			})
+			.catch((err) => log.warn('[viewer] annotation labels failed to load', err));
+	}
 
+	_mountAnnotations(annotations, renderAnnotationCanvas) {
 		annotations.forEach((ann) => {
 			const canvas = renderAnnotationCanvas(ann);
 			const el = document.createElement('div');

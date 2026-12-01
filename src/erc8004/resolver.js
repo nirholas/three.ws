@@ -17,9 +17,10 @@
  * (owner, URI) + off-chain metadata + a resolved GLB URL.
  */
 
-import { getAgentOnchain, fetchAgentMetadata, findAvatar3D } from './queries.js';
 import { REGISTRY_DEPLOYMENTS, agentRegistryId } from './abi.js';
-import { CHAIN_META } from './chain-meta.js';
+// chain-meta-data.js, not chain-meta.js: this module is on the <agent-3d>
+// startup path and must not pull ethers into the embed's entry chunk.
+import { CHAIN_META } from './chain-meta-data.js';
 import { IPFS_GATEWAYS, uriCandidates } from '../ipfs.js';
 
 // ---------------------------------------------------------------------------
@@ -214,6 +215,9 @@ export async function resolveOnchainAgent(input, { ethProvider, fresh = false, o
 	};
 
 	try {
+		// queries.js carries ethers (about 280 KB); it loads only when an on-chain
+		// agent is actually resolved, never just because <agent-3d> was defined.
+		const { getAgentOnchain, fetchAgentMetadata, findAvatar3D } = await import('./queries.js');
 		const { owner, uri } = await getAgentOnchain({
 			chainId: ref.chainId,
 			agentId: ref.agentId,
