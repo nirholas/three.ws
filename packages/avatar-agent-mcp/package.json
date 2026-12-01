@@ -80,7 +80,10 @@
 		"toml@^3": "^5.0.1",
 		"uuid@^8": "^11.1.1",
 		"jayson@^4": "^5.0.0",
-		"bigint-buffer": "$bigint-buffer"
+		"bigint-buffer": "$bigint-buffer",
+		"cross-spawn@^7": "^7.1.2",
+		"ws@^7": "^7.5.14",
+		"ws@^8": "^8.23.1"
 	},
 	"devDependencies": {
 		"bigint-buffer": "file:vendor/bigint-buffer"

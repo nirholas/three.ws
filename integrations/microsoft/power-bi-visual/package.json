@@ -43,6 +43,7 @@
     "uuid": "^11.1.1",
     "@typescript-eslint/typescript-estree": {
       "minimatch": "^11.0.8"
-    }
+    },
+    "websocket-driver": "^0.8.3"
   }
 }

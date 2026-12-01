@@ -68,7 +68,7 @@
 		"bn.js": "^5.2.5",
 		"bs58": "^6.0.0",
 		"playwright": "^1.65.1",
-		"ws": "^8.22.0",
+		"ws": "^8.23.1",
 		"zod": "^4.6.7"
 	},
 	"optionalDependencies": {
@@ -82,7 +82,7 @@
 		"vitest": "^5.0.1"
 	},
 	"overrides": {
-		"ws@^8": "^8.22.0",
+		"ws@^8": "^8.23.1",
 		"adm-zip@~0.4": "~0.6.1",
 		"cookie@~0.4": "^0.7.2",
 		"serialize-javascript@^6": "^7.0.5",
@@ -96,9 +96,12 @@
 		"elliptic": "$elliptic",
 		"bigint-buffer": "$bigint-buffer",
 		"follow-redirects@^1": "^1.16.2",
-		"node-forge": "^1.4.3",
+		"node-forge": "^1.4.4",
 		"helia@^5": "^7.1.16",
 		"@helia/unixfs@^4": "^7",
-		"hono": "^4.13.18"
+		"hono": "^4.13.18",
+		"cross-spawn@^7": "^7.1.2",
+		"terser": "^5.51.4",
+		"ws@^7": "^7.5.14"
 	}
 }
