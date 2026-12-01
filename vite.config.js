@@ -4533,9 +4533,25 @@ function hostedThreeDecoders() {
 // Library build — the web component + public API, for CDN drop-in:
 //   <script type="module" src="https://cdn.example.com/agent-3d.js"></script>
 //
-// Three.js and ethers stay bundled (the element must be self-contained for a
-// zero-install embed). Size will be ~600-900KB gzipped; split via dynamic
-// imports in a later pass.
+// Two shapes come out of this config:
+//
+//   default       dist-lib/agent-3d.js, ONE self-contained file. This is what
+//                 /agent-3d/<channel>/ serves to third-party embeds, which are
+//                 promised a single <script> with no chunk fetches.
+//   LIB_SPLIT=1   dist-lib-site/, an entry plus content-hashed chunks, every
+//                 dynamic import() left as its own file. Only three.ws's own
+//                 pages load this (scripts/pin-agent-3d-build.mjs publishes it
+//                 under /agent-3d/b-<hash>/, cached immutable). The single file
+//                 is 4.8 MB; the split entry graph a page waits on was 1.8 MB
+//                 (488 KB gzipped) on 2026-12-01, with the WebGPU renderer,
+//                 path tracer, ambient occlusion, wallet code and editor
+//                 fetched only when a feature asks for them.
+//
+// Chunks land beside the entry, never in a subfolder: the bundle resolves its
+// decoders and three.js assets with new URL('../../three/', import.meta.url)
+// (src/viewer/internal.js and hostedThreeDecoders above), so every module has
+// to sit exactly one directory below /agent-3d/.
+const LIB_SPLIT = process.env.LIB_SPLIT === '1';
 const libConfig = {
 	plugins: [hostedThreeDecoders(), minifyLibWhitespace()],
 	// Read by src/runtime/livekit-voice.js and src/voice/vad.js: in this
@@ -4550,14 +4566,16 @@ const libConfig = {
 	worker: {
 		rollupOptions: { output: { banner: LEGACY_RUNTIME_POLYFILL } },
 	},
+	// The split build only needs the bundle; public/ is already in dist/.
+	...(LIB_SPLIT ? { publicDir: false } : {}),
 	build: {
-		outDir: 'dist-lib',
+		outDir: LIB_SPLIT ? 'dist-lib-site' : 'dist-lib',
 		emptyOutDir: true,
 		chunkSizeWarningLimit: 2000,
 		lib: {
 			entry: resolve(__dirname, 'src/lib.js'),
 			name: 'Agent3D',
-			formats: process.env.LIB_FORMATS ? process.env.LIB_FORMATS.split(',') : ['es'],
+			formats: LIB_SPLIT ? ['es'] : process.env.LIB_FORMATS ? process.env.LIB_FORMATS.split(',') : ['es'],
 			fileName: (format) => (format === 'es' ? 'agent-3d.js' : 'agent-3d.umd.cjs'),
 		},
 		rollupOptions: {
@@ -4565,8 +4583,11 @@ const libConfig = {
 			// inlineDynamicImports keeps the output as a single file so CDN
 			// consumers get one <script type="module"> with no chunk fetches.
 			// The lib IS the third-party embed, so it needs the old-WebView
-			// polyfill even more than the app does.
-			output: { inlineDynamicImports: true, banner: LEGACY_RUNTIME_POLYFILL },
+			// polyfill even more than the app does (and so does every chunk
+			// of the split build, which old WebViews in our own app load).
+			output: LIB_SPLIT
+				? { inlineDynamicImports: false, chunkFileNames: '[name]-[hash].js', banner: LEGACY_RUNTIME_POLYFILL }
+				: { inlineDynamicImports: true, banner: LEGACY_RUNTIME_POLYFILL },
 		},
 	},
 };

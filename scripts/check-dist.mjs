@@ -113,6 +113,57 @@ for (const { rel, min } of distLibChecks) {
 	}
 }
 
+// Pinned first-party <agent-3d> build (scripts/pin-agent-3d-build.mjs). Every
+// page script tag that names a b-<hash> directory must find it in dist/, or
+// the element never defines on that page; and no built page may still load the
+// short-lived latest channel, which is what made repeat visits re-download it.
+{
+	const manifest = resolve(root, 'dist/agent-3d/site-build.json');
+	if (!existsSync(manifest)) {
+		console.error('[check-dist] MISSING: dist/agent-3d/site-build.json (run `npm run pin:agent-3d` after publish:lib)');
+		ok = false;
+	} else {
+		const { dir, files = [] } = JSON.parse(readFileSync(manifest, 'utf8'));
+		// The split build's entry imports its chunks by relative name; one
+		// missing file and the element never defines.
+		const missing = ['agent-3d.js', ...files].filter((f) => !existsSync(resolve(root, 'dist/agent-3d', dir, f)));
+		for (const f of [...new Set(missing)]) console.error(`[check-dist] MISSING: dist/agent-3d/${dir}/${f}`);
+		if (missing.length) ok = false;
+		else {
+			const pinnedDir = resolve(root, 'dist/agent-3d', dir);
+			for (const f of files.filter((n) => n.endsWith('.js'))) {
+				const code = readFileSync(resolve(pinnedDir, f), 'utf8');
+				for (const m of code.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)["']\.\/([^"']+)["']/g)) {
+					if (!existsSync(resolve(pinnedDir, f, '..', m[1]))) {
+						console.error(`[check-dist] dist/agent-3d/${dir}/${f} imports ./${m[1]}, which is not in the pinned build`);
+						ok = false;
+					}
+				}
+			}
+		}
+		const stale = [];
+		const wrongDir = [];
+		const walkPages = (folder) => {
+			for (const entry of readdirSync(folder, { withFileTypes: true })) {
+				const p = resolve(folder, entry.name);
+				if (entry.isDirectory()) {
+					if (p !== resolve(root, 'dist/agent-3d')) walkPages(p);
+				} else if (entry.name.endsWith('.html')) {
+					const html = readFileSync(p, 'utf8');
+					if (/<script\b[^>]*?\bsrc="(?:https:\/\/three\.ws)?\/agent-3d\/latest\/agent-3d\.js"/.test(html)) stale.push(p);
+					for (const m of html.matchAll(/<script\b[^>]*?\bsrc="\/agent-3d\/(b-[0-9a-f]{16})\/agent-3d\.js"/g)) {
+						if (m[1] !== dir) wrongDir.push(p);
+					}
+				}
+			}
+		};
+		walkPages(resolve(root, 'dist'));
+		for (const p of stale) console.error(`[check-dist] page still loads /agent-3d/latest/: ${p}`);
+		for (const p of wrongDir) console.error(`[check-dist] page pins an agent-3d build that is not ${dir}: ${p}`);
+		if (stale.length || wrongDir.length) ok = false;
+	}
+}
+
 // Known high-traffic static pages, checked directly against server/index.mjs's
 // resolveStatic() resolution (directory → index.html fallback). A deploy with
 // `npm run build` skipped (or run from a stale checkout) ships an incomplete
