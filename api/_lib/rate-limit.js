@@ -1,6 +1,7 @@
 // Distributed rate limiting via Upstash Redis. Falls back to Postgres for the
 // buckets that must stay distributed (money, auth), and to in-memory otherwise.
 
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { Ratelimit } from '@upstash/ratelimit';
 import { env } from './env.js';
 import { sql } from './db.js';
@@ -645,6 +646,11 @@ export const FORGE_WORLD_PLAYER_BUCKET = ['forge:world:player', { limit: 1, wind
 export const FORGE_WORLD_SLOTS_BUCKET = ['forge:world:slots', { limit: FORGE_WORLD_SLOTS, window: `${FORGE_WORLD_SLOT_WINDOW_S} s` }];
 
 export const limits = {
+	// Notion connection writes from /settings/notion (sync now, include-private,
+	// disconnect, confirm a connect started in Notion). A person clicks these a
+	// few times; 30 an hour per account stops a script from hammering Notion
+	// through our token while leaving room to retry.
+	notionWrite: (userId) => getLimiter('notion:write', { limit: 30, window: '1 h' }).limit(userId),
 	// Microsoft Marketplace lead destination (/api/microsoft-marketplace/leads).
 	// Partner Center posts one request per lead plus a test lead on Validate, so
 	// real traffic is a handful an hour; 60 per 10 min per IP leaves room for a
@@ -2540,6 +2546,14 @@ export const limits = {
 	// repeats of the same model are cache hits on the worker but still count.
 	usdExportIp: (ip) =>
 		getLimiter('usd:export:ip', { limit: 20, window: '1 h', local: true }).limit(ip),
+	// Floor Plan to 3D (api/floorplan.js). Analyze is one free vision-chain call
+	// per uploaded plan (the geometry itself is computed in the browser), open to
+	// anonymous visitors, so it is bounded per IP. Save persists a small GLB and
+	// the plan JSON per account.
+	floorplanAnalyzeIp: (ip) =>
+		getLimiter('floorplan:analyze:ip', { limit: 40, window: '1 h', local: true }).limit(ip),
+	floorplanSave: (key) =>
+		getLimiter('floorplan:save', { limit: 60, window: '1 h', local: true }).limit(key),
 	// Bedrock structure export (api/minecraft-export.js). Each call voxelizes a
 	// GLB (the parsed mesh is cached per URL, so slider moves skip the download),
 	// sized for someone dragging the height slider and downloading a few packs.
@@ -2819,6 +2833,31 @@ const TRUSTED_PROXY_HOPS = (() => {
 	return Number.isInteger(n) && n >= 0 ? n : 1;
 })();
 
+// RapidAPI Hub listings (distributions/rapidapi/) proxy consumers to this origin
+// from RapidAPI's own egress IPs. The gateway puts the consumer's IP in
+// X-Forwarded-For, so behind our load balancer the chain reads
+// `<consumer>, <rapidapi-egress>, <lb>` and the default skip would key every Hub
+// consumer onto the egress IP: one shared bucket for the whole Hub. RapidAPI
+// signs each proxied request with a per-API X-RapidAPI-Proxy-Secret; only a
+// match against RAPIDAPI_PROXY_SECRET (comma-separated, one per listing) earns
+// the extra hop. Unsigned or wrongly signed requests keep the default key, so
+// sending the header buys a caller nothing. Digests are compared in constant time.
+const RAPIDAPI_SECRET_DIGESTS = String(process.env.RAPIDAPI_PROXY_SECRET ?? '')
+	.split(',')
+	.map((s) => s.trim())
+	.filter(Boolean)
+	.map((s) => createHash('sha256').update(s).digest());
+
+function isVerifiedRapidApiProxy(req) {
+	if (!RAPIDAPI_SECRET_DIGESTS.length) return false;
+	const sent = req.headers?.['x-rapidapi-proxy-secret'];
+	if (typeof sent !== 'string' || !sent) return false;
+	const digest = createHash('sha256').update(sent).digest();
+	let match = false;
+	for (const known of RAPIDAPI_SECRET_DIGESTS) match = timingSafeEqual(digest, known) || match;
+	return match;
+}
+
 // The caller's IP, as the key for every per-IP rate limiter on the platform.
 //
 // Two ways to get this wrong, both of which this function used to:
@@ -2867,7 +2906,9 @@ export function clientIp(req) {
 			// that URL is fixed by Google's routing; a caller who sends it through the
 			// LB only collapses their own key onto the LB address.
 			const host = String(req.headers?.host ?? '').split(':')[0].toLowerCase();
-			const skip = host.endsWith('.run.app') ? 0 : TRUSTED_PROXY_HOPS;
+			const skip =
+				(host.endsWith('.run.app') ? 0 : TRUSTED_PROXY_HOPS) +
+				(isVerifiedRapidApiProxy(req) ? 1 : 0);
 			const ip = hops[Math.max(0, hops.length - 1 - skip)];
 			if (ip) return ip;
 		}

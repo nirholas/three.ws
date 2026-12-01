@@ -41,7 +41,8 @@
 			"uuid": "^11.1.0"
 		},
 		"jayson@^4": "^5.0.0",
-		"minimatch@>=7.0.0 <11.0.1": "$minimatch"
+		"minimatch@>=7.0.0 <11.0.1": "$minimatch",
+		"tar@^7": "^8.0.4"
 	},
 	"devDependencies": {
 		"electron": "^45.0.0",

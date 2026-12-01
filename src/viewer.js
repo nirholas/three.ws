@@ -55,7 +55,7 @@ import { attachPanoDrop, createPanoOverlay, createPanoPanel } from './viewer/pan
 import { parseEnvParam } from './viewer/pano-photo.js';
 import { takeScreenshot, captureScreenshot } from './viewer/screenshot.js';
 import { setClips, playAllClips } from './viewer/animation.js';
-import { computeFramingExtent, computeFramingWidth } from './viewer/framing.js';
+import { computeFitDistance, computeFramingExtent, computeFramingWidth } from './viewer/framing.js';
 import { estimateFacingYaw, forwardFromYaw, horizontalExtentAt } from './viewer/facing.js';
 import { LightProbeGrid } from './light-probe-grid.js';
 import { AnimationManager } from './animation-manager.js';
@@ -846,16 +846,9 @@ export class Viewer {
 
 		const vFovRad = this.defaultCamera.fov * (Math.PI / 180);
 		const aspect = Math.max(this.defaultCamera.aspect, 0.01);
-		const hFovRad = 2 * Math.atan(Math.tan(vFovRad / 2) * aspect);
 
 		const panelFrac = this._panelFrac();
 		const usableFrac = Math.max(1 - panelFrac, 0.55);
-
-		// Padding around the model. 1.25 leaves ~12.5% margin per side so the
-		// avatar isn't clipped at idle and stays mostly visible during animations
-		// with root motion (Death, Jump, etc).
-		const PAD_V = 1.25;
-		const PAD_H = 1.15;
 
 		// `portrait` framing crops to head-to-mid-thigh so the avatar fills the
 		// frame in a wide/short card; `full` is unchanged (baseY == bbCenter.y).
@@ -864,14 +857,21 @@ export class Viewer {
 
 		// Sit the camera in front of the avatar's face, whichever way its rig
 		// was authored; yaw 0 (no readable rig) keeps the historical +Z seat.
-		const yaw = estimateFacingYaw(this.content, bbSize.y) ?? 0;
+		const facingYaw = estimateFacingYaw(this.content, bbSize.y);
+		const yaw = facingYaw ?? 0;
 		const forward = forwardFromYaw(yaw);
 
-		const extentV = (visH / 2) * PAD_V / usableFrac;
-		const distV = extentV / Math.tan(vFovRad / 2);
-		const framingWidth = computeFramingWidth(horizontalExtentAt(bbSize.x, bbSize.z, yaw), bbSize.y, framingMode);
-		const distH = (framingWidth / 2) * PAD_H / Math.tan(hFovRad / 2);
-		const dist = Math.max(distV, distH);
+		// Padding (PAD_V / PAD_H) and the depth margin for unrigged props live in
+		// computeFitDistance, shared with setContent.
+		const { dist, extentV } = computeFitDistance({
+			visH,
+			width: computeFramingWidth(horizontalExtentAt(bbSize.x, bbSize.z, yaw), bbSize.y, framingMode),
+			depth: horizontalExtentAt(bbSize.z, bbSize.x, yaw),
+			vFovRad,
+			aspect,
+			usableFrac,
+			rigged: facingYaw !== null,
+		});
 
 		// Center look-at on the usable area: with no panel focusY = baseY;
 		// with a bottom panel, shift down so the avatar rises into the upper area.
@@ -1754,11 +1754,6 @@ export class Viewer {
 		const bbSize = box.getSize(new Vector3());
 		const vFovRad = this.defaultCamera.fov * (Math.PI / 180);
 		const aspect = Math.max(this.defaultCamera.aspect, 0.01);
-		const hFovRad = 2 * Math.atan(Math.tan(vFovRad / 2) * aspect);
-
-		// Same padding as frameContent() — keep both code paths in sync.
-		const PAD_V = 1.25;
-		const PAD_H = 1.15;
 
 		// Model has been recentered so the body spans [-bbSize.y/2, +bbSize.y/2]
 		// and the crown is at +bbSize.y/2. `portrait` crops to head-to-mid-thigh;
@@ -1768,14 +1763,20 @@ export class Viewer {
 
 		// Same front-on seat as frameContent(): read the rig's facing rather
 		// than assuming the avatar was authored looking down +Z.
-		const yaw = estimateFacingYaw(this.content, bbSize.y) ?? 0;
+		const facingYaw = estimateFacingYaw(this.content, bbSize.y);
+		const yaw = facingYaw ?? 0;
 		const forward = forwardFromYaw(yaw);
 
-		const extentV = (visH / 2) * PAD_V / usableFrac;
-		const distV = extentV / Math.tan(vFovRad / 2);
-		const framingWidth = computeFramingWidth(horizontalExtentAt(bbSize.x, bbSize.z, yaw), bbSize.y, framingMode);
-		const distH = (framingWidth / 2) * PAD_H / Math.tan(hFovRad / 2);
-		const dist = Math.max(distV, distH);
+		// Same fit as frameContent(), from the shared computeFitDistance.
+		const { dist, extentV } = computeFitDistance({
+			visH,
+			width: computeFramingWidth(horizontalExtentAt(bbSize.x, bbSize.z, yaw), bbSize.y, framingMode),
+			depth: horizontalExtentAt(bbSize.z, bbSize.x, yaw),
+			vFovRad,
+			aspect,
+			usableFrac,
+			rigged: facingYaw !== null,
+		});
 
 		// Center the look-at on the usable area: with no panel focusY=baseY;
 		// with a bottom panel shift down so the avatar rises into the usable

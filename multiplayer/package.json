@@ -60,6 +60,11 @@
 		"deepmerge": "$deepmerge",
 		"elliptic": "$elliptic",
 		"bigint-buffer": "$bigint-buffer",
-		"nanoid@^2": "$nanoid"
+		"nanoid@^2": "$nanoid",
+		"cross-spawn@^7": "^7.1.2",
+		"node-forge": "^1.4.4",
+		"terser": "^5.51.4",
+		"ws@^7": "^7.5.14",
+		"ws@^8": "^8.23.1"
 	}
 }

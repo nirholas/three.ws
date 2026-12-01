@@ -100,7 +100,10 @@
 		}
 
 		_readabilitySections() {
-			const R = window.__ThreewsReadability;
+			// vendor/readability.js is the unmodified upstream file, injected just
+			// before this one into the same content-script global, so its top-level
+			// `function Readability` is visible here as a global.
+			const R = typeof Readability === 'function' ? Readability : null;
 			if (!R) return [];
 			let articleRoot = null;
 			try {
@@ -110,8 +113,10 @@
 				if (!parsed || !parsed.content) return [];
 				// Re-anchor parsed blocks back onto live nodes by matching text, so
 				// the IntersectionObserver observes elements that actually scroll.
-				const holder = document.createElement('div');
-				holder.innerHTML = parsed.content;
+				// Parse into an inert document: markup set on an element the live page
+				// owns still loads images and fires their onerror handlers, even
+				// while detached. DOMParser runs nothing and fetches nothing.
+				const holder = new DOMParser().parseFromString(parsed.content, 'text/html');
 				const blocks = Array.from(holder.querySelectorAll('p, h1, h2, h3, li, blockquote'))
 					.map((b) => b.textContent.replace(/\s+/g, ' ').trim())
 					.filter((t) => t.length >= MIN_SECTION_CHARS);

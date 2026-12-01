@@ -1,0 +1,39 @@
+{
+	"$comment": "ClawHub catalog metadata for each published skill. The skill files themselves are generated from public/skills/3d-studio by scripts/build-clawhub-skills.mjs; only this file is edited by hand. Categories must be slugs from ClawHub's list (docs/publishing.md in openclaw/clawhub), at most 3; topics are free-form, at most 5, and must avoid ClawHub's reserved words.",
+	"sourceRepo": "nirholas/three.ws",
+	"homepage": "https://three.ws",
+	"signupUrl": "https://three.ws/register",
+	"apiKeyUrl": "https://three.ws/dashboard/api-keys",
+	"skills": {
+		"generate-3d-model": {
+			"displayName": "three.ws Text to 3D Model",
+			"categories": ["creative", "integrations"],
+			"topics": ["3d", "text-to-3d", "glb", "3d-models", "game-assets"]
+		},
+		"create-3d-avatar": {
+			"displayName": "three.ws Rigged 3D Avatar",
+			"categories": ["creative", "integrations"],
+			"topics": ["3d", "avatar", "rigging", "glb", "characters"]
+		},
+		"rig-a-model": {
+			"displayName": "three.ws Auto-Rig a 3D Model",
+			"categories": ["creative", "integrations"],
+			"topics": ["3d", "rigging", "animation", "glb", "skeleton"]
+		},
+		"find-3d-assets": {
+			"displayName": "three.ws 3D Asset Search",
+			"categories": ["creative", "research"],
+			"topics": ["3d", "cc0", "3d-assets", "glb", "animations"]
+		},
+		"anatomy": {
+			"displayName": "three.ws Machine Anatomy",
+			"categories": ["creative", "knowledge"],
+			"topics": ["3d", "explainers", "engineering", "education", "interactive"]
+		},
+		"embed-three-ws-avatar": {
+			"displayName": "three.ws Avatar Embed",
+			"categories": ["development", "creative"],
+			"topics": ["3d", "avatar", "web-components", "threejs", "websites"]
+		}
+	}
+}

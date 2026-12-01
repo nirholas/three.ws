@@ -1,0 +1,20 @@
+{
+	"_recorded": "2026-11-28, POST https://three.ws/api/forge with tier high and an API key on an account without High access. Trimmed to the fields the client reads.",
+	"status": 402,
+	"body": {
+		"error": "three_hold_required",
+		"message": "High-quality generation (200k poly + PBR) requires holding $THREE (Bronze+) \u2014 or pay per use.",
+		"feature": "forge.high",
+		"label": "High-quality generation (200k poly + PBR)",
+		"required": {
+			"level": 1,
+			"id": "bronze",
+			"label": "Bronze",
+			"min_usd": 25
+		},
+		"pay_per_use": {
+			"action": "forge.high",
+			"usd": 0.5
+		}
+	}
+}

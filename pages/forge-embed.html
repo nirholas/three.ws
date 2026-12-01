@@ -248,6 +248,14 @@
 					if (b) b.style.display = 'none';
 				}
 
+				// rotate=0: start still (the visitor can still orbit). ar=0: no AR
+				// launcher, for hosts that want a plain viewer.
+				var noRotate = params.get('rotate') === '0';
+				var noAR = params.get('ar') === '0';
+				var mvEl = document.getElementById('mv');
+				if (noRotate && mvEl) mvEl.removeAttribute('auto-rotate');
+				if (noAR && mvEl) mvEl.removeAttribute('ar');
+
 				// Only accept http(s) absolute URLs or same-origin absolute paths.
 				// Anything else (javascript:, data:, protocol-relative) is rejected
 				// so a hostile embedder can't turn the iframe into an XSS vector.
@@ -303,7 +311,7 @@
 				// and trigger it from the user's tap (AR needs a gesture).
 				var arBtn = document.getElementById('ar-btn');
 				function maybeShowAR() {
-					if (arBtn && mv.canActivateAR) arBtn.hidden = false;
+					if (arBtn && !noAR && mv.canActivateAR) arBtn.hidden = false;
 				}
 				mv.addEventListener('load', maybeShowAR);
 				// canActivateAR can resolve before 'load' on supported devices.

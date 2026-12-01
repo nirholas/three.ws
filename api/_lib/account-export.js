@@ -172,8 +172,10 @@ async function* readTable(source, prepared) {
 	if (source.identifiers) params.push(prepared.identifiers);
 	const cursorAt = params.length + 1;
 	const where = source.preds.map((p) => `(${p})`).join(' or ');
+	// Every parameter must appear typed in the text: an email-keyed source never
+	// names $1, and Postgres refuses a parameter it cannot infer a type for.
 	const text = `select to_jsonb(t) as r, t.ctid::text as c from ${qi(source.table)} t
-		where (${where}) and t.ctid > $${cursorAt}::tid order by t.ctid limit ${PAGE_ROWS}`;
+		where $1::uuid is not null and (${where}) and t.ctid > $${cursorAt}::tid order by t.ctid limit ${PAGE_ROWS}`;
 	let cursor = '(0,0)';
 	for (;;) {
 		const rows = await sql(text, [...params, cursor]);

@@ -4,7 +4,7 @@
 
 Every place three.ws is listed, submitted to, or known to be absent from. This is the master index; the prose record with announcements and context is [listings.md](./listings.md), and the action list for stuck items is [partners/opportunities.md](./partners/opportunities.md).
 
-**127 tracked surfaces.** 50 live, 17 pr open, 2 submitted, pending, 7 ready to submit, 13 not listed, 22 declined or closed, 16 unverified.
+**131 tracked surfaces.** 50 live, 17 pr open, 2 submitted, pending, 11 ready to submit, 13 not listed, 22 declined or closed, 16 unverified.
 
 Maintain it:
 
@@ -145,6 +145,7 @@ A `live` entry is only ever set after the page was fetched and rendered three.ws
 | Surface | Status | Evidence | Next | Checked |
 |---|---|---|---|---|
 | [Hugging Face org](https://huggingface.co/three-ws) | Live | Avatar Viewer Space, avatars model repo, two articles |  | 2026-10-11 |
+| RapidAPI Hub | Ready to submit | Two OpenAPI 3.0.3 import files (3D API in Artificial Intelligence/Machine Learning, Crypto Data API in Finance) generated from the live catalogs with Hub listing fields; both pass swagger-parser validation and every prefilled keyless GET answers 2xx on production; clientIp() honours a verified X-RapidAPI-Proxy-Secret so Hub consumers get their own rate-limit buckets. Kit in distributions/rapidapi/README.md | Owner creates both Studio projects from distributions/rapidapi/, sets RAPIDAPI_PROXY_SECRET on three-ws-api, switches both listings public, then marks this entry live with the listing URLs | 2026-11-28 |
 | Docker Hub | Not listed | Searched, nothing found |  | 2026-10-11 |
 | PyPI | Not listed | Searched, nothing found |  | 2026-10-11 |
 | [npm @three-ws scope](https://www.npmjs.com/org/three-ws) | Unverified | npm org page 403; package names referenced by MCP registry (@three-ws/agent-sniper, metaplex-agent-mcp) |  | 2026-10-11 |
@@ -171,6 +172,9 @@ A `live` entry is only ever set after the page was fetched and rendered three.ws
 | Surface | Status | Evidence | Next | Checked |
 |---|---|---|---|---|
 | [BNB Chain Dappbay](https://dappbay.bnbchain.org/detail/three) | Live | Listed under AI Agent Launchpad, AI Data, AI Infra |  | 2026-10-11 |
+| Airtable Marketplace | Ready to submit | Forge 3D Models extension (Blocks SDK) turns record prompts into GLB models; 39 tests, npm audit clean, real-browser run against production saved a model; listing copy, icons, screenshots, reviewer script and example base in integrations/airtable/SUBMITTING.md | Owner deploys the /api/forge CORS change for *.airtableblocks.com, builds the example base in a paid-plan workspace, then runs block submit per integrations/airtable/SUBMITTING.md | 2026-11-28 |
+| Slack Marketplace | Ready to submit | App manifest, login-free OAuth install, App Home, /slack landing page, privacy section 10c and the submission kit are built and tested | Owner runs npm run slack:app, approves the API and agent-gateway deploys, reaches 10 active workspaces, then submits using integrations/slack/SUBMITTING.md | 2026-11-28 |
+| Supabase partner catalog | Ready to submit | Forge integration (migrations, Edge Function, example client) passes 46 tests, a live production generation and an end-to-end run on a real local Supabase stack; docs page /docs/supabase and the application kit are written | Owner pushes and deploys so three.ws/docs/supabase is live, then applies as an Integration Partner using integrations/supabase/SUBMITTING.md | 2026-11-28 |
 
 ## Press, blogs and media
 

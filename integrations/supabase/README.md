@@ -33,7 +33,7 @@ deploy.
 
 ```bash
 cd integrations/supabase
-npm test             # 44 tests, about a minute, no network
+npm test             # 46 tests, about a minute, no network
 npm run test:live    # one real draft generation through production three.ws
 ```
 
@@ -46,8 +46,9 @@ Storage tables and Realtime publication a Supabase project has, then checks:
 - the schedule migration against recording stand-ins for `pg_net`, `pg_cron` and Vault;
 - `forge.ts` against every status and error code `/api/forge` documents;
 - the sweep's whole state machine, with three.ws answers injected so each failure path runs:
-  cached results, submit and poll, busy lanes, rejected keys, the attempt limit, quota waits,
-  non-GLB files, a crashed sweep, Storage failures and the age limit.
+  cached results, submit and poll, busy lanes, rejected keys, the attempt limit, slow polls of
+  an accepted job, quota waits, non-GLB files, a crashed sweep, Storage failures and the age
+  limit.
 
 `npm run test:live` needs `THREE_WS_API_KEY` (a key from
 [three.ws/dashboard/api-keys](https://three.ws/dashboard/api-keys)). It inserts a row as a

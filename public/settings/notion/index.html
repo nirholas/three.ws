@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>Notion connection · three.ws</title>
+		<meta name="description" content="Send every finished three.ws Forge model into a Notion database with its prompt, preview, GLB download and viewer link." />
+		<meta name="robots" content="noindex" />
+		<link rel="icon" href="/favicon.ico" />
+		<link rel="stylesheet" href="/fonts/fonts.css" />
+		<style>
+			:root {
+				color-scheme: dark;
+				--bg: #000;
+				--panel: #141414;
+				--panel-2: #0c0c0c;
+				--border: #222;
+				--border-strong: #333;
+				--text: #eee;
+				--muted: #888;
+				--accent: #fff;
+				--ok: #6fcf97;
+				--warn: #f2c94c;
+				--err: #ff7b7b;
+			}
+			* { box-sizing: border-box; }
+			body { font: 15px/1.55 -apple-system, system-ui, Segoe UI, Roboto, sans-serif; color: var(--text); background: var(--bg); margin: 0; min-height: 100vh; }
+			a { color: #ccc; }
+			a:hover { color: #fff; }
+			a:focus-visible, button:focus-visible, input:focus-visible, .check:focus-within { outline: 2px solid #fff; outline-offset: 2px; }
+			header { display: flex; align-items: center; gap: 12px; padding: 0 24px; height: 60px; border-bottom: 1px solid var(--border); }
+			header img { height: 1.55rem; width: auto; display: block; }
+			header .back { margin-left: auto; font-size: 13px; }
+			main { max-width: 760px; margin: 0 auto; padding: 32px 16px 96px; }
+			h1 { font-size: 22px; margin: 0 0 6px; letter-spacing: -0.01em; }
+			h2 { font-size: 15px; margin: 0 0 4px; }
+			.sub { color: var(--muted); margin: 0 0 20px; font-size: 14px; }
+			.card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; margin-bottom: 14px; animation: rise 0.18s ease-out; }
+			@keyframes rise { from { opacity: 0; transform: translateY(4px); } }
+			.card .hint { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+			.card-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+			.card-head > div { flex: 1; min-width: 0; }
+			.ws-icon { width: 36px; height: 36px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--border-strong); display: grid; place-items: center; font-size: 18px; font-weight: 700; overflow: hidden; flex: none; }
+			.ws-icon img { width: 100%; height: 100%; object-fit: cover; }
+			.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border-strong); white-space: nowrap; }
+			.pill::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+			.pill.ok { color: var(--ok); }
+			.pill.warn { color: var(--warn); }
+			.pill.err { color: var(--err); }
+			.pill.idle { color: var(--muted); }
+			dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; font-size: 13.5px; }
+			dl.facts dt { color: var(--muted); }
+			dl.facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+			ol.steps { margin: 0 0 14px; padding-left: 20px; font-size: 13.5px; color: #ccc; }
+			ol.steps li { margin-bottom: 6px; }
+			.counts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 4px 0 14px; }
+			.count { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+			.count strong { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+			.count span { color: var(--muted); font-size: 12px; }
+			.check { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-size: 13.5px; cursor: pointer; border-radius: 6px; }
+			.check input { margin-top: 4px; accent-color: #fff; cursor: pointer; }
+			.check small { display: block; color: var(--muted); font-size: 12.5px; }
+			.check:hover small { color: #aaa; }
+			.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+			.btn { display: inline-block; text-decoration: none; padding: 9px 18px; border-radius: 9px; border: 0; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; background: var(--accent); color: #000; transition: filter 0.12s, transform 0.05s, background 0.12s; }
+			.btn:hover { filter: brightness(0.88); color: #000; }
+			.btn:active { transform: translateY(1px); }
+			.btn:disabled, .btn[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; filter: none; transform: none; pointer-events: none; }
+			.btn.sec { background: #222; color: #ddd; }
+			.btn.sec:hover { background: #2c2c2c; filter: none; color: #fff; }
+			.btn.danger { background: #3a1414; color: #ffb3b3; }
+			.btn.danger:hover { background: #4a1a1a; filter: none; color: #ffb3b3; }
+			.status { font-size: 13px; min-height: 1em; }
+			.status.ok { color: var(--ok); }
+			.status.err { color: var(--err); }
+			.banner { border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 13.5px; border: 1px solid; display: flex; gap: 12px; align-items: flex-start; }
+			.banner.ok { border-color: #1f4a32; background: #0b1a12; color: #c9f0d8; }
+			.banner.err { border-color: #4a1a1a; background: #1a0b0b; color: #ffd0d0; }
+			.banner p { margin: 0; flex: 1; }
+			.banner button { background: none; border: 0; color: inherit; cursor: pointer; font-size: 16px; line-height: 1; padding: 0 2px; opacity: 0.7; }
+			.banner button:hover { opacity: 1; }
+			.note { margin-top: 12px; border: 1px solid #4a3d14; background: #1a160b; border-radius: 8px; padding: 12px; font-size: 13.5px; color: #f0e2b8; }
+			.note strong { color: var(--warn); }
+			.note ol { margin: 6px 0 0; padding-left: 20px; }
+			.fix { margin-top: 12px; border: 1px solid #4a1a1a; background: #1a0b0b; border-radius: 8px; padding: 12px; font-size: 13.5px; }
+			.fix strong { color: var(--err); }
+			.fix p { margin: 4px 0 0; color: #f0caca; }
+			.confirm { margin-top: 12px; border: 1px solid #4a1a1a; background: #1a0b0b; border-radius: 8px; padding: 12px; font-size: 13.5px; }
+			.confirm p { margin: 0 0 10px; }
+			.claim { border-color: #1f4a32; background: #0b1a12; }
+			.empty { color: var(--muted); font-size: 13.5px; margin: 0 0 12px; }
+			.error-box { color: var(--err); font-size: 13.5px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+			.skeleton { border-radius: 10px; background: linear-gradient(90deg, #111 25%, #1a1a1a 50%, #111 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite linear; margin-bottom: 14px; }
+			@keyframes shimmer { to { background-position: -200% 0; } }
+			@media (prefers-reduced-motion: reduce) { .skeleton, .card { animation: none; } }
+			@media (max-width: 560px) {
+				header { padding: 0 16px; }
+				.card-head { flex-wrap: wrap; }
+				dl.facts { grid-template-columns: 1fr; gap: 2px; }
+				dl.facts dd { margin-bottom: 6px; }
+			}
+		</style>
+	</head>
+	<body>
+		<header>
+			<a href="/"><img src="/three.svg" alt="three.ws" /></a>
+			<a class="back" href="/settings">Back to settings</a>
+		</header>
+		<main>
+			<h1>Notion</h1>
+			<p class="sub">Every 3D model you finish in Forge lands in a <i>three.ws models</i> database in your Notion workspace, with its prompt, preview image, GLB download and a link to the 3D viewer. <a href="/notion">How it works</a></p>
+
+			<div id="banner"></div>
+			<div id="app" aria-live="polite" aria-busy="true">
+				<div class="skeleton" style="height: 190px"></div>
+				<div class="skeleton" style="height: 120px"></div>
+			</div>
+		</main>
+
+		<script type="module">
+			import { apiFetch } from '/src/api.js';
+
+			const API = '/api/notion';
+			const app = document.getElementById('app');
+			const bannerEl = document.getElementById('banner');
+			const params = new URLSearchParams(location.search);
+			let pendingId = params.get('pending');
+			let state = null;
+
+			const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+			const when = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : 'Never');
+			const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+			// What each redirect or API failure means, and what to do about it.
+			const ERRORS = {
+				not_configured: 'Notion is not set up on this three.ws deployment yet, so it cannot ask Notion for access. Nothing on your side is wrong; try again later.',
+				cancelled: 'Access was cancelled in Notion, so nothing was connected. Choose Connect Notion and select Allow access.',
+				failed: 'Notion did not confirm the connection. Choose Connect Notion to try again.',
+				expired: 'The connect round trip expired or was opened in another browser. Choose Connect Notion to start again.',
+				session_changed: 'You signed in as a different three.ws account while connecting. Sign in to the account you want to connect and start again.',
+				pending_expired: 'That Notion authorization expired before it was confirmed. Choose Connect Notion to start again.',
+				not_found: 'That Notion connection no longer exists. Refresh the page.',
+				rate_limited: 'Too many changes in a short time. Wait a minute and try again.',
+			};
+
+			class ApiError extends Error {
+				constructor(status, code, message) {
+					super(message);
+					this.status = status;
+					this.code = code;
+				}
+			}
+
+			async function call(path, init = {}) {
+				const opts = { ...init };
+				if (opts.body !== undefined) {
+					opts.headers = { 'content-type': 'application/json', ...(opts.headers || {}) };
+					opts.body = JSON.stringify(opts.body);
+				}
+				let res;
+				try {
+					res = await apiFetch(API + path, opts);
+				} catch {
+					throw new ApiError(0, 'network', 'Could not reach three.ws. Check your connection and try again.');
+				}
+				if (res.status === 401) {
+					location.href = '/login?next=' + encodeURIComponent(location.pathname + location.search);
+					throw new ApiError(401, 'unauthorized', 'Sign in to continue.');
+				}
+				const json = await res.json().catch(() => null);
+				if (!res.ok) throw new ApiError(res.status, json?.error || 'error', ERRORS[json?.error] || json?.error_description || `Request failed (${res.status}).`);
+				return json;
+			}
+
+			function banner(kind, message) {
+				bannerEl.innerHTML = message ? `<div class="banner ${kind}" role="${kind === 'err' ? 'alert' : 'status'}"><p>${esc(message)}</p><button type="button" aria-label="Dismiss">&times;</button></div>` : '';
+				bannerEl.querySelector('button')?.addEventListener('click', () => banner(null, ''));
+			}
+
+			function readRedirectParams() {
+				if (params.get('error')) banner('err', ERRORS[params.get('error')] || `Connecting failed (${params.get('error')}). Choose Connect Notion to start again.`);
+				if (params.has('connected') || params.has('error')) {
+					const keep = pendingId ? `?pending=${encodeURIComponent(pendingId)}` : '';
+					history.replaceState(null, '', location.pathname + keep);
+				}
+			}
+
+			const STATUS = {
+				ready: ['ok', 'Syncing'],
+				needs_page: ['warn', 'Needs a page'],
+				revoked: ['idle', 'Disconnected'],
+			};
+
+			function connectButton(label = 'Connect Notion', cls = '') {
+				const off = state && !state.configured;
+				return `<a class="btn ${cls}" href="${esc(state?.connect_url || API + '/connect')}"${off ? ' aria-disabled="true" tabindex="-1"' : ''}>${esc(label)}</a>`;
+			}
+
+			function wsIcon(c) {
+				const icon = c.workspace_icon || '';
+				if (/^https:\/\//.test(icon)) return `<span class="ws-icon"><img src="${esc(icon)}" alt="" referrerpolicy="no-referrer" /></span>`;
+				const glyph = icon && icon.length <= 4 ? icon : (c.workspace_name || 'N').trim().charAt(0).toUpperCase();
+				return `<span class="ws-icon" aria-hidden="true">${esc(glyph)}</span>`;
+			}
+
+			const notConfigured = () =>
+				state.configured ? '' : '<div class="fix"><strong>Not available on this deployment yet.</strong><p>The three.ws Notion connection is not configured here. Nothing on your side is wrong.</p></div>';
+
+			function renderClaim() {
+				if (!pendingId || !state.pending) return '';
+				if (state.pending.expired) {
+					return `<section class="card"><div class="fix" style="margin-top:0"><strong>That authorization expired.</strong><p>${esc(ERRORS.pending_expired)}</p></div><div class="actions">${connectButton()}</div></section>`;
+				}
+				const name = state.pending.workspace_name || 'your Notion workspace';
+				return `
+					<section class="card">
+						<div class="confirm claim" role="alertdialog" aria-labelledby="claim-text" style="margin-top:0">
+							<p id="claim-text"><b>Connect ${esc(name)} to this three.ws account?</b> You allowed three.ws in Notion. Confirm to start sending this account's finished Forge models into that workspace. If you did not start this, choose Not now and nothing is connected.</p>
+							<div class="actions" style="margin-top:0">
+								<button class="btn" type="button" id="claim-yes">Connect ${esc(name)}</button>
+								<button class="btn sec" type="button" id="claim-no">Not now</button>
+								<span class="status" id="claim-status" role="status"></span>
+							</div>
+						</div>
+					</section>`;
+			}
+
+			function renderEmpty() {
+				return `
+					<section class="card">
+						<div class="card-head">
+							<div>
+								<h2>Not connected</h2>
+								<p class="hint">Nothing from this account is in Notion yet.</p>
+							</div>
+							<span class="pill idle">Off</span>
+						</div>
+						<ol class="steps">
+							<li>Choose <b>Connect Notion</b>, pick a workspace, and select the page where the models database should live. three.ws can only see the pages you select.</li>
+							<li>three.ws creates a <i>three.ws models</i> database on that page and adds your 50 most recent finished models.</li>
+							<li>From then on, each model you finish in <a href="/forge">Forge</a> appears as a new row within a few minutes.</li>
+						</ol>
+						${notConfigured()}
+						<div class="actions">${connectButton()}<a class="btn sec" href="/notion">What gets sent</a></div>
+					</section>`;
+			}
+
+			function renderNeedsPage() {
+				return `<div class="note" role="note"><strong>Share a page with three.ws.</strong> Notion has not given three.ws access to any page, so there is nowhere to put the database yet.
+					<ol>
+						<li>In Notion, open the page that should hold your models.</li>
+						<li>Open the <b>&middot;&middot;&middot;</b> menu at the top right, choose <b>Connections</b>, and add <b>three.ws</b>.</li>
+						<li>Come back and choose <b>Sync now</b>. three.ws also checks again on its own every few minutes.</li>
+					</ol></div>`;
+			}
+
+			function renderConnection(c) {
+				const [tone, label] = STATUS[c.status] || ['idle', c.status];
+				const revoked = c.status === 'revoked';
+				const err = !revoked && c.status === 'ready' && c.last_error
+					? `<div class="fix" role="alert"><strong>Last sync failed</strong><p>${esc(c.last_error)} three.ws retries on its own.</p></div>`
+					: '';
+				const empty = c.status === 'ready' && c.synced_count === 0 && !c.last_error
+					? `<p class="empty">The database is ready and empty. Only finished ${c.include_private ? '' : 'public and unlisted '}models are sent. <a href="/forge">Make a model in Forge</a> and it appears here within a few minutes.</p>`
+					: '';
+				const actions = revoked
+					? `<div class="actions">${connectButton('Connect again')}</div>`
+					: `
+						<label class="check"><input type="checkbox" data-private="${esc(c.bot_id)}"${c.include_private ? ' checked' : ''} />
+							<span>Include private models<small>Off by default, because Notion databases are usually shared with a team. Turn on to send models you kept private on three.ws as well.</small></span></label>
+						<div class="actions">
+							${c.database_url ? `<a class="btn" href="${esc(c.database_url)}" target="_blank" rel="noopener">Open in Notion</a>` : ''}
+							<button class="btn sec" type="button" data-sync="${esc(c.bot_id)}">Sync now</button>
+							<button class="btn danger" type="button" data-disconnect="${esc(c.bot_id)}">Disconnect</button>
+							<span class="status" data-status="${esc(c.bot_id)}" role="status"></span>
+						</div>
+						<div data-confirm="${esc(c.bot_id)}"></div>`;
+				return `
+					<section class="card">
+						<div class="card-head">
+							${wsIcon(c)}
+							<div>
+								<h2>${esc(c.workspace_name || 'Notion workspace')}</h2>
+								<p class="hint">${revoked ? `Disconnected ${esc(when(c.revoked_at))}. Rows already in Notion stay there.` : 'Finished Forge models are added as rows in the three.ws models database.'}</p>
+							</div>
+							<span class="pill ${tone}">${esc(label)}</span>
+						</div>
+						${revoked ? (c.last_error ? `<p class="empty">${esc(c.last_error)}</p>` : '') : `
+						<div class="counts" aria-label="Sync totals">
+							<div class="count"><strong>${c.synced_count}</strong><span>Models in Notion</span></div>
+							<div class="count"><strong>${esc(c.last_synced_at ? when(c.last_synced_at) : 'Not yet')}</strong><span>Last model added</span></div>
+						</div>
+						${empty}
+						<dl class="facts">
+							<dt>Connected</dt><dd>${esc(when(c.created_at))}</dd>
+							<dt>Private models</dt><dd>${c.include_private ? 'Included' : 'Not sent'}</dd>
+						</dl>
+						${c.status === 'needs_page' ? renderNeedsPage() : ''}
+						${err}`}
+						${actions}
+					</section>`;
+			}
+
+			function render() {
+				app.setAttribute('aria-busy', 'false');
+				const live = state.connections.filter((c) => c.status !== 'revoked');
+				const gone = state.connections.filter((c) => c.status === 'revoked');
+				let html = renderClaim();
+				html += live.length ? live.map(renderConnection).join('') : renderEmpty();
+				if (live.length) html += `<section class="card"><h2>Another workspace</h2><p class="hint">Connect a second Notion workspace and every finished model goes to both.</p>${notConfigured()}<div class="actions">${connectButton('Connect another workspace', 'sec')}</div></section>`;
+				html += gone.map(renderConnection).join('');
+				app.innerHTML = html;
+				wire();
+			}
+
+			function renderLoadError(err) {
+				app.setAttribute('aria-busy', 'false');
+				app.innerHTML = `<section class="card"><div class="error-box"><span>${esc(err.message)}</span><button class="btn sec" type="button" id="retry">Try again</button></div></section>`;
+				document.getElementById('retry').addEventListener('click', load);
+			}
+
+			function setStatus(botId, kind, message) {
+				const el = app.querySelector(`[data-status="${CSS.escape(botId)}"]`);
+				if (!el) return;
+				el.className = `status ${kind || ''}`;
+				el.textContent = message;
+			}
+
+			function replaceConnection(conn) {
+				const i = state.connections.findIndex((c) => c.bot_id === conn.bot_id);
+				if (i >= 0) state.connections[i] = conn;
+				else state.connections.unshift(conn);
+			}
+
+			function runMessage(run, conn) {
+				if (!run) return ['ok', 'Checked.'];
+				if (run.status === 'busy') return ['ok', 'A sync is already running. Refresh in a minute.'];
+				if (run.error) return ['err', run.error];
+				if (conn.status === 'needs_page') return ['err', 'Still no page shared with three.ws. Follow the steps above.'];
+				if (run.synced) return ['ok', `Added ${plural(run.synced, 'model')}.${run.more ? ' The rest follow within a few minutes.' : ''}`];
+				return ['ok', 'Up to date.'];
+			}
+
+			function clearPending() {
+				pendingId = null;
+				delete state.pending;
+				history.replaceState(null, '', location.pathname);
+			}
+
+			function wire() {
+				document.getElementById('claim-yes')?.addEventListener('click', async (e) => {
+					const btn = e.currentTarget;
+					btn.disabled = true;
+					btn.textContent = 'Connecting...';
+					try {
+						const out = await call('/claim', { method: 'POST', body: { pending: pendingId } });
+						clearPending();
+						replaceConnection(out.connection);
+						render();
+						banner('ok', connectedMessage(out.connection));
+					} catch (err) {
+						if (err.code === 'pending_expired') {
+							state.pending = { expired: true };
+							return render();
+						}
+						btn.disabled = false;
+						btn.textContent = 'Try again';
+						const el = document.getElementById('claim-status');
+						el.className = 'status err';
+						el.textContent = err.message;
+					}
+				});
+				document.getElementById('claim-no')?.addEventListener('click', () => {
+					clearPending();
+					render();
+				});
+
+				for (const box of app.querySelectorAll('[data-private]')) {
+					box.addEventListener('change', async () => {
+						const botId = box.dataset.private;
+						box.disabled = true;
+						setStatus(botId, '', 'Saving...');
+						try {
+							const out = await call('/settings', { method: 'PATCH', body: { bot_id: botId, include_private: box.checked } });
+							replaceConnection(out.connection);
+							render();
+							setStatus(botId, 'ok', box.checked ? 'Private models will be sent on the next sync.' : 'Private models will no longer be sent. Rows already in Notion stay.');
+						} catch (err) {
+							box.checked = !box.checked;
+							box.disabled = false;
+							setStatus(botId, 'err', err.message);
+						}
+					});
+				}
+
+				for (const btn of app.querySelectorAll('[data-sync]')) {
+					btn.addEventListener('click', async () => {
+						const botId = btn.dataset.sync;
+						btn.disabled = true;
+						btn.textContent = 'Syncing...';
+						try {
+							const out = await call('/sync', { method: 'POST', body: { bot_id: botId } });
+							replaceConnection(out.connection);
+							render();
+							const [kind, msg] = runMessage(out.run, out.connection);
+							setStatus(botId, kind, msg);
+						} catch (err) {
+							btn.disabled = false;
+							btn.textContent = 'Sync now';
+							setStatus(botId, 'err', err.message);
+						}
+					});
+				}
+
+				for (const btn of app.querySelectorAll('[data-disconnect]')) {
+					btn.addEventListener('click', () => {
+						const botId = btn.dataset.disconnect;
+						const slot = app.querySelector(`[data-confirm="${CSS.escape(botId)}"]`);
+						slot.innerHTML = `<div class="confirm" role="alertdialog" aria-labelledby="confirm-${esc(botId)}">
+							<p id="confirm-${esc(botId)}">Disconnect stops sending models to this workspace and removes three.ws's access to it. The database and the rows already in Notion stay where they are; delete them in Notion if you no longer want them.</p>
+							<div class="actions" style="margin-top:0"><button class="btn danger" type="button" data-yes>Disconnect</button><button class="btn sec" type="button" data-no>Keep connected</button></div></div>`;
+						slot.querySelector('[data-no]').addEventListener('click', () => (slot.innerHTML = ''));
+						const yes = slot.querySelector('[data-yes]');
+						yes.focus();
+						yes.addEventListener('click', async () => {
+							yes.disabled = true;
+							yes.textContent = 'Disconnecting...';
+							try {
+								const out = await call('/disconnect', { method: 'POST', body: { bot_id: botId } });
+								state.connections = out.connections;
+								render();
+								banner('ok', 'Disconnected. three.ws no longer has access to that workspace.');
+							} catch (err) {
+								yes.disabled = false;
+								yes.textContent = 'Disconnect';
+								setStatus(botId, 'err', err.message);
+							}
+						});
+					});
+				}
+			}
+
+			function connectedMessage(c) {
+				if (!c) return 'Connected.';
+				const name = c.workspace_name || 'your workspace';
+				if (c.status === 'needs_page') return `Connected to ${name}, but no page was shared with three.ws. Follow the steps below so it has somewhere to create the database.`;
+				return `Connected to ${name}. ${c.synced_count ? `${plural(c.synced_count, 'model')} added so far.` : 'The three.ws models database is ready.'} New models appear within a few minutes of finishing.`;
+			}
+
+			async function load() {
+				try {
+					state = await call('/status' + (pendingId ? `?pending=${encodeURIComponent(pendingId)}` : ''));
+					const connected = params.get('connected');
+					if (connected) {
+						banner('ok', connectedMessage(state.connections.find((c) => c.bot_id === connected)));
+						params.delete('connected');
+					}
+					render();
+				} catch (err) {
+					renderLoadError(err);
+				}
+			}
+
+			readRedirectParams();
+			load();
+		</script>
+	</body>
+</html>

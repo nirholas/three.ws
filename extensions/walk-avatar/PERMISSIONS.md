@@ -31,3 +31,16 @@ on all pages — injection only occurs on user action.
 Required because the user can enable the avatar on any website they choose to visit.
 The content script is injected only into tabs where the user has explicitly enabled
 the extension. The extension does not automatically run on every page.
+
+## Firefox: `data_collection_permissions`
+The Firefox build (`npm run package:firefox`, see [../FIREFOX.md](../FIREFOX.md))
+declares `required: ["none"]` and two optional categories, each requested with
+`permissions.request({ data_collection: [...] })` from the click that turns the
+feature on ([data-consent.js](data-consent.js)):
+- `websiteContent`: narration sends the visible section text to
+  `https://three.ws/api/tts/speak`.
+- `authenticationInfo`: sign-in stores the three.ws session token locally.
+
+Revoking either in `about:addons` turns narration off or deletes the token
+(`permissions.onRemoved`). Chromium has no such API, so the Chrome and Edge
+builds skip the prompt.

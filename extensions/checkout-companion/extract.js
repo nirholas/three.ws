@@ -302,15 +302,104 @@ export function primaryTotal(amounts) {
 	return totals.reduce((best, a) => (a.value > best.value ? a : best), totals[0]);
 }
 
-/** Build the exact payload the API accepts, with nothing else attached. */
+// ── Redaction, in the tab ────────────────────────────────────────────────────
+//
+// The reader never touches a form field, but visible text can still carry
+// payment or identity data: a confirmation step that prints the card back, a
+// receipt line with the buyer's email. All of it is stripped here, before the
+// payload exists, so it never leaves the browser. The server runs the same
+// pass again (api/_lib/companion/checkout.js redactPageText); a test pins the
+// two to identical output so they cannot drift.
+
+/** Luhn check: the difference between a card number and a 16-digit order id. */
+function luhnValid(digits) {
+	let sum = 0;
+	let alt = false;
+	for (let i = digits.length - 1; i >= 0; i -= 1) {
+		let n = digits.charCodeAt(i) - 48;
+		if (n < 0 || n > 9) return false;
+		if (alt) {
+			n *= 2;
+			if (n > 9) n -= 9;
+		}
+		sum += n;
+		alt = !alt;
+	}
+	return sum % 10 === 0;
+}
+
+const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
+const CARDISH_RE = /\b(?:\d[ -]?){12,19}\b/g;
+const IBAN_RE = /\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){2,7}\b/g;
+const PHONE_RE = /(?:\+\d{1,3}[ .-]?)?(?:\(\d{2,4}\)[ .-]?|\d{2,4}[ .-])\d{3,4}[ .-]\d{3,4}\b/g;
+const CVV_RE = /\b(?:cvv|cvc|cid|security code)\b\s*[:#]?\s*\d{3,4}\b/gi;
+const SSNISH_RE = /\b\d{3}-\d{2}-\d{4}\b/g;
+const LONG_TOKEN_RE = /\b[A-Za-z0-9_-]{32,}\b/g;
+
+/**
+ * Strip payment and identity material out of page text. Returns the cleaned
+ * text and a count per class; the panel shows the total, so what left the
+ * device is checkable against the page.
+ */
+export function redactPageText(raw) {
+	const counts = { card: 0, iban: 0, email: 0, phone: 0, cvv: 0, government_id: 0, token: 0 };
+	let text = String(raw || '');
+	const swap = (re, key, replacement) => {
+		text = text.replace(re, (match) => {
+			const out = replacement(match);
+			if (out !== match) counts[key] += 1;
+			return out;
+		});
+	};
+
+	swap(CVV_RE, 'cvv', () => '[security code removed]');
+	// A 12-19 digit run that passes Luhn is a card; one that fails is an order
+	// number, tracking number or SKU, which is exactly the context a finding needs.
+	swap(CARDISH_RE, 'card', (match) => {
+		const digits = match.replace(/[^\d]/g, '');
+		return digits.length >= 13 && digits.length <= 19 && luhnValid(digits)
+			? `[card ending ${digits.slice(-4)}]`
+			: match;
+	});
+	swap(IBAN_RE, 'iban', () => '[bank account removed]');
+	swap(SSNISH_RE, 'government_id', () => '[government id removed]');
+	swap(EMAIL_RE, 'email', () => '[email removed]');
+	swap(PHONE_RE, 'phone', () => '[phone removed]');
+	swap(LONG_TOKEN_RE, 'token', () => '[token removed]');
+
+	const redactionCount = Object.values(counts).reduce((a, b) => a + b, 0);
+	return { text: text.replace(/[ \t]+/g, ' ').trim(), counts, redactionCount };
+}
+
+/** The site's origin only: checkout paths and queries carry order ids and cart tokens. */
+function originOf(url) {
+	try {
+		return `${new URL(String(url)).origin}/`;
+	} catch {
+		return '';
+	}
+}
+
+/**
+ * Build the exact payload the API accepts, with nothing else attached: the
+ * page's origin (never its path or query) and redacted text, title and amount
+ * labels. `redactions` is how many items were stripped, for the panel.
+ */
 export function buildExtract({ url, title, text, amounts, quoted = null }) {
 	const currency = amounts?.find((a) => a.currency)?.currency || 'USD';
-	return {
-		url: String(url || '').split('#')[0],
-		title: String(title || '').slice(0, 300),
-		text: String(text || '').slice(0, 60_000),
+	let redactions = 0;
+	const clean = (value) => {
+		const r = redactPageText(value);
+		redactions += r.redactionCount;
+		return r.text;
+	};
+	const payload = {
+		url: originOf(url),
+		title: clean(title).slice(0, 300),
+		text: clean(text).slice(0, 60_000),
 		currency,
-		amounts: (amounts || []).slice(0, 60),
+		amounts: (amounts || []).slice(0, 60).map((a) => (a.context ? { ...a, context: clean(a.context).slice(0, 120) } : a)),
 		quoted: quoted ? { value: quoted.value, currency: quoted.currency || currency } : null,
 	};
+	return { payload, redactions };
 }

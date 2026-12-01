@@ -286,6 +286,10 @@
 					"path": "video-to-motion"
 				},
 				{
+					"label": "Floor Plan to 3D (plan image to editable 3D, GLB and OpenUSD)",
+					"path": "floor-plan-to-3d"
+				},
+				{
 					"label": "Import your VRoid Hub avatar",
 					"path": "vroid-hub-import"
 				},
@@ -1112,6 +1116,10 @@
 				{
 					"label": "Supabase",
 					"path": "supabase"
+				},
+				{
+					"label": "Make",
+					"path": "make"
 				},
 				{
 					"label": "NVIDIA free models",

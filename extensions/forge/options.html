@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>three.ws Forge settings</title>
+	<link rel="stylesheet" href="ui.css" />
+</head>
+<body class="settings">
+	<main>
+		<header class="bar">
+			<img src="icons/icon-48.png" width="40" height="40" alt="" />
+			<div class="bar-title">
+				<h1>three.ws Forge</h1>
+				<p class="muted">Turn a sentence or any image on the web into a downloadable 3D model.</p>
+			</div>
+		</header>
+
+		<section class="card" id="pending-card" hidden>
+			<h2>Finish your model</h2>
+			<div class="pending-image">
+				<img id="pending-img" alt="The image you right-clicked" referrerpolicy="no-referrer" />
+				<div>
+					<p class="muted" id="pending-text">Connect your account below, then make the 3D model from the image you right-clicked.</p>
+					<div class="job-actions">
+						<button type="button" class="btn small" id="pending-go" disabled>Make the 3D model</button>
+						<button type="button" class="btn small secondary" id="pending-drop">Not now</button>
+					</div>
+					<p class="field-msg" id="pending-msg" role="status" aria-live="polite"></p>
+				</div>
+			</div>
+		</section>
+
+		<section class="card" aria-labelledby="acct-h">
+			<h2 id="acct-h">three.ws account</h2>
+			<div id="connected" class="key-status" hidden>
+				<div>
+					<span class="pill" id="acct-pill">Connected</span>
+					<p class="muted" style="margin-top:6px">Your API key is stored on this device only and is sent only to three.ws.</p>
+				</div>
+				<button type="button" class="btn small danger" id="disconnect">Disconnect</button>
+			</div>
+			<div id="disconnected">
+				<p class="muted">Making models is free, and each one is saved to your account so you can find, share or delete it later. Create a free key, then paste it here.</p>
+				<ol class="steps" style="padding-left:20px;display:grid;gap:10px;margin:12px 0 0">
+					<li><a class="btn secondary small" href="https://three.ws/dashboard/api-keys" target="_blank" rel="noopener">Create a free API key on three.ws</a></li>
+					<li>
+						<form id="key-form" class="key-form" novalidate>
+							<label for="key-input" class="sr-only">three.ws API key</label>
+							<input id="key-input" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key (sk_live_...)" />
+							<button type="submit" class="btn" id="key-save">Connect</button>
+						</form>
+					</li>
+				</ol>
+			</div>
+			<p class="field-msg" id="key-msg" role="status" aria-live="polite"></p>
+		</section>
+
+		<section class="card" aria-labelledby="prefs-h">
+			<h2 id="prefs-h">Preferences</h2>
+			<div class="row">
+				<label for="tier">Default quality<small>All three are free. Higher quality only takes longer.</small></label>
+				<select id="tier">
+					<option value="draft">Draft (fastest)</option>
+					<option value="standard">Standard</option>
+					<option value="high">High (most detail)</option>
+				</select>
+			</div>
+			<div class="row">
+				<label for="notify">Notify me when a model is ready<small>Click the notification to open the model in 3D.</small></label>
+				<input type="checkbox" id="notify" />
+			</div>
+			<p class="field-msg" id="prefs-msg" role="status" aria-live="polite"></p>
+		</section>
+
+		<section class="card" aria-labelledby="how-h">
+			<h2 id="how-h">How to use it</h2>
+			<ul class="muted" style="padding-left:18px;margin:0;display:grid;gap:6px;font-size:13px">
+				<li>Click the three.ws Forge button in the toolbar and describe one object. Lead with the subject, then its material and color.</li>
+				<li>Or right-click any image on a website and choose <strong>Make a 3D model from this image</strong>. Photos of a single object on a plain background work best.</li>
+				<li>Open the result in 3D, download the GLB for Blender, Unity or three.js, or copy a link to share.</li>
+			</ul>
+		</section>
+
+		<footer class="foot">
+			<a href="https://three.ws/forge" target="_blank" rel="noopener">three.ws/forge</a>
+			<a href="https://three.ws/extension/forge/privacy" target="_blank" rel="noopener">Privacy policy</a>
+		</footer>
+	</main>
+	<script type="module" src="options.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+name: three-ws
+title: three.ws
+repo: https://github.com/nirholas/three-ws-hermes-plugin
+sha: 1f7224f4364fdd98ad03f8694aadba926b83b2cb
+version: "1.2.0"
+description: "Free text-to-3D for Hermes through the hosted three.ws studio MCP server: turn a prompt into a textured, downloadable GLB, generate a rigged, animation-ready avatar, rig a GLB you already have, refine a generated model by describing the change, render a model from several angles so the agent can check its own work, search thousands of CC0 props, rigged characters and motion clips with paste-ready embed code, and turn panoramas into explorable 3D scenes. No payment; generating needs a free three.ws account. Bundles four workflow skills (generate-3d-model, create-3d-avatar, rig-a-model, find-3d-assets). Agent Plugins v1 package (plugin.json + mcp.json + skills/), configuration only. Disclosure: every tool call goes to the three.ws hosted server (three.ws/api/mcp-studio) and acts on the user's three.ws account; prompts, reference image URLs and model URLs are sent there, and generated models are stored on the three.ws CDN at unguessable URLs, unlisted until the user publishes them. The tool set is served by that server at runtime and is not covered by the pinned sha. Generations are rate-limited per account, and the server has no payment, wallet or trading path. Sign-in runs the pinned mcp-remote@0.1.49 through npx (Node.js 20.18.1+ and npm required), which opens a browser and a local 127.0.0.1 callback port on first use and stores OAuth tokens in the plugin's own Hermes data folder (plugin-data/agent-plugin-three-ws-*/mcp-auth), not in the home directory. Without a saved sign-in, unattended runs time out at Hermes's MCP connect limit and continue without the tools."
+maintainer: three.ws
+tier: community
+category: tools
+docs_url: https://github.com/nirholas/three-ws-hermes-plugin#install
+requires_hermes: ">=0.21.6"
+readme: true
+platforms: []
+capabilities:
+  provides_tools: []
+  provides_hooks: []
+  provides_middleware: []
+  requires_env: []

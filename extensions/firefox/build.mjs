@@ -29,6 +29,10 @@ async function bundleWalkAvatar(src, out) {
 				minify: false,
 				sourcemap: false,
 				target: `firefox${FIREFOX_MIN_VERSION.split('.')[0]}`,
+				// Hermetic: never pick up a tsconfig.json from a parent directory
+				// (the monorepo root has one, the AMO source package does not), so
+				// both rebuild the same bytes.
+				tsconfigRaw: {},
 				logLevel: 'warning',
 			}),
 		),

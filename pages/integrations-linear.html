@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<script>/* three.ws theme boot: no-flash */(function(){try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+	<title>three.ws for Linear · 3D models from an issue · three.ws</title>
+	<meta name="description" content="Add the three.ws agent to Linear. Mention @three.ws on an issue, or delegate the issue to it, and a textured 3D model comes back in the thread with a 3D viewer, AR on your phone and a GLB download, attached to the issue." />
+	<link rel="canonical" href="https://three.ws/integrations/linear" />
+	<meta property="og:type" content="website" />
+	<meta property="og:title" content="three.ws for Linear" />
+	<meta property="og:description" content="Mention @three.ws on a Linear issue and get a textured 3D model back in the thread, attached to the issue." />
+	<meta property="og:url" content="https://three.ws/integrations/linear" />
+	<meta property="og:image" content="https://three.ws/api/page-og?s=build&amp;t=three.ws+for+Linear&amp;d=Mention+%40three.ws+on+a+Linear+issue+and+get+a+textured+3D+model+back+in+the+thread.&amp;p=%2Fintegrations%2Flinear" />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta property="og:image:alt" content="three.ws for Linear" />
+	<meta property="og:site_name" content="three.ws" />
+	<meta property="og:locale" content="en_US" />
+	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:site" content="@trythreews" />
+	<meta name="twitter:title" content="three.ws for Linear" />
+	<meta name="twitter:description" content="Mention @three.ws on a Linear issue and get a textured 3D model back in the thread, attached to the issue." />
+	<meta name="twitter:image" content="https://three.ws/api/page-og?s=build&amp;t=three.ws+for+Linear&amp;d=Mention+%40three.ws+on+a+Linear+issue+and+get+a+textured+3D+model+back+in+the+thread.&amp;p=%2Fintegrations%2Flinear" />
+	<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+	<link rel="icon" href="/favicon.ico" sizes="any" />
+	<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+	<link rel="manifest" href="/manifest.webmanifest" />
+	<link rel="stylesheet" href="/style.css" />
+	<link rel="stylesheet" href="/nav.css" />
+	<link rel="stylesheet" href="/mobile.css" />
+	<link rel="stylesheet" href="/footer.css" />
+	<link rel="stylesheet" href="/src/integrations-linear.css" />
+	<script src="/model-viewer-meshopt.js"></script>
+	<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js"></script>
+	<script type="module" src="/src/integrations-linear.js"></script>
+	<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"three.ws for Linear","applicationCategory":"DesignApplication","operatingSystem":"Web","description":"A Linear agent that turns an issue mention or delegation into a textured 3D model, posted back in the issue thread with a 3D viewer, AR and a GLB download, and attached to the issue.","url":"https://three.ws/integrations/linear","isPartOf":{"@type":"WebSite","name":"three.ws","url":"https://three.ws"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}},{"@type":"HowTo","name":"Add the three.ws agent to Linear","step":[{"@type":"HowToStep","name":"Add to Linear","text":"Sign in to three.ws, choose Add to Linear on this page, pick your Linear workspace and approve. A Linear workspace admin must approve the install."},{"@type":"HowToStep","name":"Mention or delegate","text":"On any issue, write a comment that mentions @three.ws with a description, or delegate the issue to three.ws."},{"@type":"HowToStep","name":"Use the model","text":"The finished model is posted in the thread with a 3D viewer, an AR link and a GLB download, and is attached to the issue."}]}]}</script>
+</head>
+<body class="lnx-body">
+	<header class="site-header"><div id="nav-container"></div></header>
+	<script src="/nav.js"></script>
+
+	<main class="lnx">
+		<div id="lnxResult" class="lnx-result" role="status" tabindex="-1" hidden>
+			<p id="lnxResultTitle" class="lnx-result__title"></p>
+			<p id="lnxResultText" class="lnx-result__text"></p>
+			<div id="lnxResultActions" class="lnx-result__actions"></div>
+		</div>
+
+		<section class="lnx-hero" aria-labelledby="lnxTitle">
+			<div class="lnx-hero__copy">
+				<p class="lnx-eyebrow"><span class="lnx-eyebrow__mark" aria-hidden="true"></span>Integration · Linear</p>
+				<h1 id="lnxTitle">Turn a Linear issue into a 3D model.</h1>
+				<p class="lnx-lede">Add the three.ws agent to your Linear workspace, then mention <code>@three.ws</code> on any issue with a description, or delegate the issue to it. A textured 3D model comes back in the thread in a minute or two with a 3D viewer, a link to place it in your space with AR, and a GLB file for Blender, Unity, Unreal or the web. The model is attached to the issue, so it stays with the work.</p>
+				<div class="lnx-actions">
+					<a id="lnxInstall" class="lnx-btn lnx-btn--primary" href="/api/linear/install" data-state="checking">
+						<span>Add to Linear</span>
+					</a>
+					<a class="lnx-btn" href="#setup">How it works</a>
+				</div>
+				<p id="lnxInstallNote" class="lnx-note">Free with a three.ws account. A Linear workspace admin approves the install. Models are made on the free Forge lane and saved, unlisted, to the three.ws account that installed the agent.</p>
+			</div>
+
+			<figure class="lnx-issue" aria-label="An example three.ws agent session on a Linear issue">
+				<div class="lnx-issue__bar">
+					<span class="lnx-issue__id">ART-42</span>
+					<span class="lnx-issue__title">Brass desk lamp prop for the studio scene</span>
+				</div>
+				<ol class="lnx-thread">
+					<li class="lnx-comment">
+						<span class="lnx-avatar" aria-hidden="true">M</span>
+						<div class="lnx-comment__body">
+							<p class="lnx-who">Maya <span class="lnx-when">just now</span></p>
+							<p><span class="lnx-mention">@three.ws</span> a low-poly lighthouse on a rocky island</p>
+						</div>
+					</li>
+					<li class="lnx-comment lnx-comment--agent">
+						<span class="lnx-avatar lnx-avatar--agent" aria-hidden="true"><img src="/favicon.svg" alt="" width="16" height="16" /></span>
+						<div class="lnx-comment__body">
+							<p class="lnx-who">three.ws <span class="lnx-badge">Agent</span></p>
+							<ul class="lnx-activity">
+								<li class="lnx-step lnx-step--thought">Making a 3D model from your comment: <strong>a low-poly lighthouse on a rocky island</strong>. It usually takes about two minutes.</li>
+								<li class="lnx-step lnx-step--action"><span class="lnx-step__verb">Generated 3D model</span> a low-poly lighthouse on a rocky island <span class="lnx-step__result">GLB ready</span></li>
+							</ul>
+							<p><strong>Your 3D model is ready:</strong> a low-poly lighthouse on a rocky island</p>
+							<div class="lnx-model">
+								<model-viewer
+									src="https://three.ws/cdn/forge/anon/fb4e585f-e77a-461f-a9f0-522fe4e0289e.glb"
+									poster="https://three.ws/api/render/glb?glbUrl=https%3A%2F%2Fthree.ws%2Fcdn%2Fforge%2Fanon%2Ffb4e585f-e77a-461f-a9f0-522fe4e0289e.glb&amp;width=640&amp;height=640"
+									alt="A low-poly lighthouse on a rocky island, generated by three.ws from the comment above"
+									camera-controls
+									auto-rotate
+									auto-rotate-delay="0"
+									interaction-prompt="none"
+									shadow-intensity="0.8"
+									exposure="1.05"
+									loading="lazy"
+								></model-viewer>
+							</div>
+							<p class="lnx-links">
+								<a href="https://three.ws/viewer?src=https%3A%2F%2Fthree.ws%2Fcdn%2Fforge%2Fanon%2Ffb4e585f-e77a-461f-a9f0-522fe4e0289e.glb">Open in 3D</a>
+								<span aria-hidden="true">·</span>
+								<a href="https://three.ws/api/ar?src=https%3A%2F%2Fthree.ws%2Fcdn%2Fforge%2Fanon%2Ffb4e585f-e77a-461f-a9f0-522fe4e0289e.glb&amp;title=a%20low-poly%20lighthouse%20on%20a%20rocky%20island">View in AR</a>
+								<span aria-hidden="true">·</span>
+								<a href="https://three.ws/cdn/forge/anon/fb4e585f-e77a-461f-a9f0-522fe4e0289e.glb" download>Download GLB</a>
+							</p>
+						</div>
+					</li>
+				</ol>
+				<div class="lnx-attachment" aria-label="The model attached to the issue">
+					<img src="/brand/three-ws-app-icon-512.png" alt="" width="28" height="28" />
+					<div>
+						<p class="lnx-attachment__title">3D model: a low-poly lighthouse on a rocky island</p>
+						<p class="lnx-attachment__sub">three.ws · 3D viewer, AR and GLB</p>
+					</div>
+				</div>
+				<figcaption class="lnx-issue__caption">The model, viewer and links are real three.ws output from 28 November 2026. Drag the model to turn it.</figcaption>
+			</figure>
+		</section>
+
+		<section id="workspaces" class="lnx-section" aria-labelledby="lnxWorkspaces" hidden>
+			<h2 id="lnxWorkspaces" class="lnx-h2">Your Linear workspaces</h2>
+			<p class="lnx-sub">Workspaces you added the agent to from this three.ws account. Models made in them are saved to this account.</p>
+			<div id="lnxInstalls" class="lnx-installs" aria-live="polite" aria-busy="true">
+				<div class="lnx-skeleton" aria-hidden="true"></div>
+				<div class="lnx-skeleton" aria-hidden="true"></div>
+			</div>
+		</section>
+
+		<section id="setup" class="lnx-section" aria-labelledby="lnxSetup">
+			<h2 id="lnxSetup" class="lnx-h2">Set it up</h2>
+			<p class="lnx-sub">You need a free three.ws account and a Linear workspace admin to approve the app. One install covers every team in the workspace.</p>
+			<ol class="lnx-steps">
+				<li class="lnx-step-card">
+					<span class="lnx-step-card__n" aria-hidden="true">1</span>
+					<h3 class="lnx-h3">Add to Linear</h3>
+					<p>Choose <strong>Add to Linear</strong> above. If you are not signed in to three.ws you will be asked to <a href="/login?next=%2Fapi%2Flinear%2Finstall">sign in</a> or <a href="/register?next=%2Fapi%2Flinear%2Finstall">create an account</a> first, so the models have an owner.</p>
+					<p>Linear then asks you to pick a workspace and approve the permissions listed below. You come back here when it is done.</p>
+				</li>
+				<li class="lnx-step-card">
+					<span class="lnx-step-card__n" aria-hidden="true">2</span>
+					<h3 class="lnx-h3">Mention or delegate</h3>
+					<p>On any issue, write a comment that mentions <code>@three.ws</code> followed by what you want, for example <code>@three.ws a brass desk lamp with a green glass shade</code>.</p>
+					<p>Or delegate the issue to <strong>three.ws</strong> from the assignee menu: it models what the issue's title and first paragraph describe.</p>
+				</li>
+				<li class="lnx-step-card">
+					<span class="lnx-step-card__n" aria-hidden="true">3</span>
+					<h3 class="lnx-h3">Use the model</h3>
+					<p>The agent answers at once, shows its progress in the thread, then posts the finished model with a picture, a 3D viewer, an AR link and a GLB download.</p>
+					<p>The model is attached to the issue and its links appear on the agent session, so anyone on the issue can open it later.</p>
+				</li>
+			</ol>
+		</section>
+
+		<section class="lnx-section" aria-labelledby="lnxUse">
+			<h2 id="lnxUse" class="lnx-h2">What you can say</h2>
+			<dl class="lnx-commands">
+				<div class="lnx-cmd">
+					<dt><code>@three.ws &lt;description&gt;</code></dt>
+					<dd>Makes a textured 3D model of the description on the standard quality setting. Descriptions can be 3 to 1,000 characters. One concrete object works best: what it is, what it is made of, its colours and style.</dd>
+				</div>
+				<div class="lnx-cmd">
+					<dt>Delegate the issue to three.ws</dt>
+					<dd>Models the issue itself, from its title and the first paragraph of its description. Mentioning <code>@three.ws</code> with nothing else does the same.</dd>
+				</div>
+				<div class="lnx-cmd">
+					<dt><code>--draft</code> or <code>--high</code></dt>
+					<dd>Add either anywhere in the comment. <code>--draft</code> is a quicker, lighter model for trying ideas; <code>--high</code> has more detail and better textures and takes longer.</dd>
+				</div>
+				<div class="lnx-cmd">
+					<dt>Reply in the thread</dt>
+					<dd>Changes the last model. A short change such as <code>make it blue</code> or <code>with a taller tower --high</code> is applied to the previous description; a full new description starts fresh.</dd>
+				</div>
+				<div class="lnx-cmd">
+					<dt><code>@three.ws help</code></dt>
+					<dd>Shows these instructions in the thread.</dd>
+				</div>
+				<div class="lnx-cmd">
+					<dt>Stop</dt>
+					<dd>Use Linear's stop control on the agent session. The model in progress is cancelled and nothing more is posted.</dd>
+				</div>
+			</dl>
+		</section>
+
+		<section class="lnx-section lnx-grid" aria-labelledby="lnxPrivacy">
+			<div>
+				<h2 id="lnxPrivacy" class="lnx-h2">Permissions and privacy</h2>
+				<p class="lnx-sub">The install asks Linear for these scopes, and uses each for one thing:</p>
+				<ul class="lnx-scopes" aria-label="Scopes the install requests">
+					<li><code>read</code> Reads the issue and the comment the agent was mentioned in or delegated from, to know what to model.</li>
+					<li><code>write</code> Posts the agent's progress and the finished model in the agent session, and attaches the model to the issue. It never edits, moves or closes issues.</li>
+					<li><code>app:mentionable</code> Lets people mention <code>@three.ws</code> in comments and documents.</li>
+					<li><code>app:assignable</code> Lets people delegate an issue to three.ws.</li>
+				</ul>
+				<ul class="lnx-list">
+					<li><strong>Only what it is asked about.</strong> The agent acts only when someone mentions it, delegates to it or replies in its session. It does not browse, index or copy your workspace.</li>
+					<li><strong>Tokens are sealed.</strong> The workspace's Linear access and refresh tokens are stored encrypted, used only to answer in sessions the agent was invited to, and erased the moment the app is removed from the workspace.</li>
+					<li><strong>Models belong to you.</strong> Each model is saved, unlisted, to the three.ws account that installed the agent. Anyone with the links can open it.</li>
+					<li><strong>The full policy.</strong> What is stored, for how long and how to delete it is in <a href="/legal/privacy#linear">section 10d of the privacy policy</a>.</li>
+				</ul>
+			</div>
+			<div>
+				<h2 class="lnx-h2">Remove, limits and cost</h2>
+				<ul class="lnx-list">
+					<li><strong>Remove any time.</strong> Choose <strong>Remove</strong> next to the workspace under Your Linear workspaces on this page, or remove three.ws from Linear's <strong>Settings, Applications</strong>. Either way the token is revoked and the agent stops at once.</li>
+					<li><strong>Limits.</strong> A workspace can start 30 models every 10 minutes, shared by everyone in it. The same webhook delivered twice is recognised and made once.</li>
+					<li><strong>Cost.</strong> Free. Models use the free Forge lane on three.ws servers; no paid plan or API key is needed.</li>
+				</ul>
+			</div>
+		</section>
+
+		<section class="lnx-section" aria-labelledby="lnxTrouble">
+			<h2 id="lnxTrouble" class="lnx-h2">Troubleshooting</h2>
+			<div class="lnx-faq">
+				<details>
+					<summary><code>@three.ws</code> does not appear when I type it</summary>
+					<p>The app is not installed in this workspace yet, or it was removed. Choose Add to Linear on this page and approve it for the workspace. Guests and some restricted members cannot mention apps.</p>
+				</details>
+				<details>
+					<summary>Linear says I need an admin to install it</summary>
+					<p>Apps that can be mentioned and delegated to are approved by a workspace admin. Send this page to an admin, or ask them to install it from the Add to Linear button.</p>
+				</details>
+				<details>
+					<summary>It said it was making a model, but nothing came back</summary>
+					<p>Most models arrive within two minutes; high quality models and busy periods can take longer, and the agent says so in the thread. If generation fails it posts an error with the reason. If nothing arrives within 15 minutes, reply with the description and <code>--draft</code>. If it keeps happening, email <a href="mailto:support@three.ws">support@three.ws</a> with the issue identifier and the time.</p>
+				</details>
+				<details>
+					<summary>It says the workspace has asked for too many models</summary>
+					<p>A workspace can start 30 models every 10 minutes. Wait a few minutes and reply in the thread to try again.</p>
+				</details>
+				<details>
+					<summary>The install link expired</summary>
+					<p>An install has 15 minutes to finish, in the same browser that started it. Start again with Add to Linear.</p>
+				</details>
+			</div>
+		</section>
+
+		<aside class="lnx-foot" aria-label="About this integration">
+			<p>Prefer the full studio? <a href="/forge">Forge</a> makes models in the browser with more controls, and <a href="/integrations">other integrations</a> bring three.ws into Slack, Basecamp and the other tools you already use.</p>
+			<p class="lnx-legal">Linear is a trademark of Linear Orbit, Inc. three.ws is an independent service and is not affiliated with or endorsed by Linear. Questions or problems: <a href="mailto:support@three.ws">support@three.ws</a>.</p>
+		</aside>
+	</main>
+
+	<div id="footer-container"></div>
+	<script src="/footer.js"></script>
+</body>
+</html>

@@ -58,7 +58,7 @@ const { purgeDeletedAccounts, countPurgeable, previewPurge, RETAINED_TABLES, use
 	'../../api/_lib/account-purge.js'
 );
 
-const MIGRATIONS = ['20261104180000_account_purge.sql', '20261104220000_account_purge_transfer_links.sql'].map((file) =>
+const MIGRATIONS = ['20261104180000_account_purge.sql', '20261104220000_account_purge_transfer_links.sql', '20261128190000_processor_erasure_requests.sql'].map((file) =>
 	readFileSync(new URL(`../../api/_lib/migrations/${file}`, import.meta.url), 'utf8'),
 );
 
@@ -223,6 +223,28 @@ describe('purgeDeletedAccounts', () => {
 		expect(receipt.user_hash).toBe(userRef(id));
 		expect(receipt.r2_objects).toBe(3);
 		expect(JSON.stringify(receipt)).not.toMatch(/gone@example|THREEsynthetic/);
+	});
+
+	it('queues the PostHog erasure for the purged account in the same run, and nothing for accounts it leaves alone', async () => {
+		const gone = await makeUser({ email: 'tracked@example.test', wallet: null, deletedDaysAgo: 31 });
+		const kept = await makeUser({ email: 'kept@example.test', wallet: null, deletedDaysAgo: 10 });
+
+		await purgeDeletedAccounts({ olderThanDays: 30, limit: 25 });
+
+		const queued = await q(`select processor, subject from processor_erasure_requests order by subject`);
+		expect(queued).toEqual([{ processor: 'posthog', subject: gone }]);
+		expect(queued.map((r) => r.subject)).not.toContain(kept);
+	});
+
+	it('refuses to purge when the processor erasure queue is missing, instead of erasing here and not at PostHog', async () => {
+		await q(`drop table processor_erasure_requests`);
+		const id = await makeUser({ email: 'noqueue@example.test', wallet: null, deletedDaysAgo: 31 });
+
+		const result = await purgeDeletedAccounts({ olderThanDays: 30, limit: 25 });
+
+		expect(result.purged).toBe(0);
+		expect(result.failed.map((f) => f.code)).toEqual(['processor_queue_missing']);
+		expect(await countRows('users', 'id = $1', [id])).toBe(1);
 	});
 
 	it('leaves an account soft-deleted 29 days ago untouched', async () => {

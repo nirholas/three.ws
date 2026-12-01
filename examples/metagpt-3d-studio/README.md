@@ -24,9 +24,11 @@ is the GLB URL, a viewer link and the review.
 
 ## Prerequisites
 
-- **Python 3.9, 3.10 or 3.11.** MetaGPT declares `python_requires >=3.9, <3.12`,
-  so Python 3.12 and newer cannot install it. `.python-version` pins 3.11.
-  `--check` uses only the standard library and runs on any Python 3.10+.
+- **Python 3.11 (3.11.5 or later).** MetaGPT declares `python_requires >=3.9, <3.12`,
+  so Python 3.12 and newer cannot install it, and the patched `soupsieve` in
+  `requirements.txt` needs 3.11.5 or later. `.python-version` pins 3.11, and uv
+  fetches the latest 3.11 release. `--check` uses only the standard library and
+  runs on any Python 3.10+.
 - [uv](https://docs.astral.sh/uv/getting-started/installation/), which fetches
   Python 3.11 when the machine lacks it. With your own Python 3.11, use
   `python3.11 -m venv .venv` and `pip install --no-deps -r requirements.txt`
@@ -53,11 +55,17 @@ XAI_API_KEY=... python main.py
 XAI_API_KEY=... THREE_WS_API_KEY=... python main.py "a brass desk lamp"
 ```
 
-`requirements.txt` is fully pinned and installs with `--no-deps`: MetaGPT pins
-`lancedb==0.4.0`, which no longer exists on PyPI, so the file pins the whole tree
-(with `lancedb==0.14.0`, which this example never calls). `pip check` reports that
-one known mismatch. MetaGPT is installed from commit `11cdf466` of its `main`
-branch because the last PyPI release (0.8.1, April 2024) predates its current API.
+`requirements.txt` is fully pinned and installs with `--no-deps`. MetaGPT pins
+`lancedb==0.4.0`, which no longer exists on PyPI, and exact versions of `aiohttp`,
+`semantic-kernel`, `qdrant-client`, `gitpython`, `urllib3` and others that carry
+published security advisories. [`overrides.txt`](overrides.txt) replaces those pins
+with the first fixed releases (and `lancedb==0.14.0`, which this example never
+calls), and the header of `requirements.txt` holds the one command that recompiles
+it. `pip check` therefore lists MetaGPT's stale pins as mismatches; that is
+expected. The overridden tree was verified on Python 3.11.18 by building the full
+team and completing an LLM round trip through MetaGPT's OpenAI provider.
+MetaGPT is installed from commit `11cdf466` of its `main` branch because the last
+PyPI release (0.8.1, April 2024) predates its current API.
 
 | Variable | Default | Purpose |
 |---|---|---|

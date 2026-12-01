@@ -597,6 +597,16 @@
 			"checked": "2026-10-11"
 		},
 		{
+			"id": "rapidapi-hub",
+			"name": "RapidAPI Hub",
+			"category": "dev-registry",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Two OpenAPI 3.0.3 import files (3D API in Artificial Intelligence/Machine Learning, Crypto Data API in Finance) generated from the live catalogs with Hub listing fields; both pass swagger-parser validation and every prefilled keyless GET answers 2xx on production; clientIp() honours a verified X-RapidAPI-Proxy-Secret so Hub consumers get their own rate-limit buckets. Kit in distributions/rapidapi/README.md",
+			"next": "Owner creates both Studio projects from distributions/rapidapi/, sets RAPIDAPI_PROXY_SECRET on three-ws-api, switches both listings public, then marks this entry live with the listing URLs",
+			"checked": "2026-11-28"
+		},
+		{
 			"id": "8004scan-solana-agent-registry",
 			"name": "8004scan / Solana agent registry",
 			"category": "agent-registry",
@@ -1187,6 +1197,26 @@
 			"url": null,
 			"evidence": "App manifest, login-free OAuth install, App Home, /slack landing page, privacy section 10c and the submission kit are built and tested",
 			"next": "Owner runs npm run slack:app, approves the API and agent-gateway deploys, reaches 10 active workspaces, then submits using integrations/slack/SUBMITTING.md",
+			"checked": "2026-11-28"
+		},
+		{
+			"id": "supabase-partner-catalog",
+			"name": "Supabase partner catalog",
+			"category": "ecosystem",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Forge integration (migrations, Edge Function, example client) passes 46 tests, a live production generation and an end-to-end run on a real local Supabase stack; docs page /docs/supabase and the application kit are written",
+			"next": "Owner pushes and deploys so three.ws/docs/supabase is live, then applies as an Integration Partner using integrations/supabase/SUBMITTING.md",
+			"checked": "2026-11-28"
+		},
+		{
+			"id": "airtable-marketplace",
+			"name": "Airtable Marketplace",
+			"category": "ecosystem",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Forge 3D Models extension (Blocks SDK) turns record prompts into GLB models; 39 tests, npm audit clean, real-browser run against production saved a model; listing copy, icons, screenshots, reviewer script and example base in integrations/airtable/SUBMITTING.md",
+			"next": "Owner deploys the /api/forge CORS change for *.airtableblocks.com, builds the example base in a paid-plan workspace, then runs block submit per integrations/airtable/SUBMITTING.md",
 			"checked": "2026-11-28"
 		}
 	]

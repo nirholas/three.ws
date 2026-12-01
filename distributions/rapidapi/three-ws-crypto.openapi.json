@@ -1,0 +1,2128 @@
+{
+	"openapi": "3.0.3",
+	"info": {
+		"title": "three.ws Crypto Data API",
+		"version": "1.0.0",
+		"description": "Free, keyless Solana token and wallet data: holders, rug signals, whale buys, portfolios, trending and live launches.",
+		"termsOfService": "https://three.ws/legal/tos",
+		"contact": {
+			"name": "three.ws",
+			"url": "https://three.ws",
+			"email": "support@three.ws"
+		},
+		"license": {
+			"name": "Free to use",
+			"url": "https://three.ws/docs/crypto-api"
+		},
+		"x-category": "Finance",
+		"x-long-description": "Free, keyless Solana crypto data for AI agents and trading tools: token snapshots, holder concentration, rug and security signals, bonding-curve status, whale buys, wallet portfolios, funding graphs, trending tokens and live pump.fun launches, all from one origin.\n\n## What you can do\n\n- **Token research**: `/api/crypto/token`, `/api/crypto/holders`, `/api/crypto/security`, `/api/crypto/due-diligence`.\n- **Launch tracking**: `/api/crypto/launches` (live pump.fun launches), `/api/crypto/bonding` (graduation status), `/api/crypto/whales` (large buys).\n- **Wallet intelligence**: `/api/crypto/wallet`, `/api/crypto/portfolio`, `/api/crypto/funding-graph`, `/api/crypto/linkage`, `/api/crypto/airdrops`.\n- **Discovery**: `/api/crypto/trending`, `/api/crypto/symbol` (ticker availability).\n\n## Quick start\n\nSubscribe to the free BASIC plan and call any endpoint. No three.ws account or key is needed.\n\nThrough RapidAPI, copy a ready snippet from the Code Snippets panel. The same API also answers directly at https://three.ws with no RapidAPI account:\n\n```bash\ncurl \"https://three.ws/api/crypto/token?address=FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump\"\n```\n\nFull docs: https://three.ws/docs/crypto-api",
+		"x-website": "https://three.ws",
+		"x-thumbnail": "https://three.ws/brand/three-ws-app-icon-512.png",
+		"x-public": false
+	},
+	"servers": [
+		{
+			"url": "https://three.ws"
+		}
+	],
+	"tags": [
+		{
+			"name": "crypto",
+			"description": "Free, keyless crypto market & on-chain data endpoints."
+		}
+	],
+	"paths": {
+		"/api/crypto/airdrops": {
+			"get": {
+				"operationId": "airdrops",
+				"summary": "Airdrop Eligibility",
+				"description": "Score a wallet's real on-chain activity against the live airdrop registry: per-airdrop met/missing/manual criteria, an eligibility verdict, and the measured activity behind it. Omit the address to get the registry alone. Solana is keyless; EVM scanning needs an explorer key.",
+				"tags": [
+					"crypto"
+				],
+				"parameters": [
+					{
+						"name": "address",
+						"in": "query",
+						"required": false,
+						"description": "Wallet to score (Solana base58 or EVM 0x). Omit to return the registry alone.",
+						"schema": {
+							"type": "string"
+						},
+						"example": "FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Score a wallet's real on-chain activity against the live airdrop registry: per-airdrop met/missing/manual criteria, an eligibility verdict, and the measured activity behind it. Omit the address to get the registry alone. Solana is keyless; EVM scanning needs an explorer key.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"address": {
+											"type": "string"
+										},
+										"family": {
+											"type": "string",
+											"enum": [
+												"solana",
+												"evm"
+											]
+										},
+										"activity": {
+											"type": "object",
+											"description": "Measured on-chain activity: tx_count, days_active, account_age_days, unique_tokens, and the chains behind them."
+										},
+										"opportunities": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string"
+													},
+													"name": {
+														"type": "string"
+													},
+													"chain": {
+														"type": "string"
+													},
+													"status": {
+														"type": "string"
+													},
+													"score": {
+														"type": "number"
+													},
+													"eligibility": {
+														"type": "string",
+														"enum": [
+															"qualified",
+															"in_progress",
+															"not_eligible"
+														]
+													},
+													"met": {
+														"type": "array",
+														"items": {
+															"type": "object"
+														}
+													},
+													"missing": {
+														"type": "array",
+														"items": {
+															"type": "object"
+														}
+													},
+													"manual": {
+														"type": "array",
+														"items": {
+															"type": "object"
+														}
+													},
+													"estimatedValue": {
+														"type": "string",
+														"nullable": true
+													},
+													"deadline": {
+														"type": "string",
+														"nullable": true
+													},
+													"source": {
+														"type": "string",
+														"nullable": true
+													}
+												}
+											}
+										},
+										"otherFamily": {
+											"type": "array",
+											"description": "Registry entries on the other chain family, returned unevaluated rather than scored as a fake zero.",
+											"items": {
+												"type": "object"
+											}
+										},
+										"summary": {
+											"type": "object"
+										},
+										"registry": {
+											"type": "array",
+											"description": "Returned instead of a scored result when no address is supplied.",
+											"items": {
+												"type": "object"
+											}
+										},
+										"thresholds": {
+											"type": "object",
+											"properties": {
+												"qualified": {
+													"type": "number"
+												},
+												"inProgress": {
+													"type": "number"
+												}
+											}
+										},
+										"ts": {
+											"type": "string",
+											"format": "date-time"
+										}
+									}
+								},
+								"example": "/api/crypto/airdrops?address=FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump"
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid or missing input."
+					},
+					"429": {
+						"description": "Rate limited: retry after the `Retry-After` header."
+					},
+					"503": {
+						"description": "Upstream data source temporarily unavailable."
+					}
+				}
+			}
+		},
+		"/api/crypto/bonding": {
+			"get": {
+				"operationId": "bonding",
+				"summary": "Bonding-Curve / Graduation Status",
+				"description": "Where a pump.fun token sits on its bonding curve: % to graduation, SOL in the curve, and tokens left to buy: plus whether it has already graduated and migrated to an AMM (Raydium / PumpSwap). The read an agent needs to time entries and exits around graduation.",
+				"tags": [
+					"crypto"
+				],
+				"parameters": [
+					{
+						"name": "mint",
+						"in": "query",
+						"required": true,
+						"description": "pump.fun token mint (base58 Solana address).",
+						"schema": {
+							"type": "string"
+						},
+						"example": "FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Where a pump.fun token sits on its bonding curve: % to graduation, SOL in the curve, and tokens left to buy: plus whether it has already graduated and migrated to an AMM (Raydium / PumpSwap). The read an agent needs to time entries and exits around graduation.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"mint",
+										"onCurve",
+										"graduated",
+										"ts",
+										"source"
+									],
+									"properties": {
+										"mint": {
+											"type": "string"
+										},
+										"onCurve": {
+											"type": "boolean",
+											"description": "true while still on the bonding curve"
+										},
+										"bondingProgressPct": {
+											"minimum": 0,
+											"maximum": 100,
+											"description": "share of the curve bought out (100 once graduated)",
+											"type": "number",
+											"nullable": true
+										},
+										"solInCurve": {
+											"description": "real SOL reserves in the curve (null once graduated)",
+											"type": "number",
+											"nullable": true
+										},
+										"tokensRemaining": {
+											"description": "tokens left to buy on the curve (null once graduated)",
+											"type": "number",
+											"nullable": true
+										},
+										"marketCapUsd": {
+											"type": "number",
+											"nullable": true
+										},
+										"graduated": {
+											"type": "boolean",
+											"description": "completed the curve and migrated to an AMM"
+										},
+										"migratedTo": {
+											"enum": [
+												"raydium",
+												"pumpswap",
+												null
+											],
+											"description": "the AMM a graduated token migrated to",
+											"type": "string",
+											"nullable": true
+										},
+										"ts": {
+											"type": "string",
+											"format": "date-time"
+										},
+										"source": {
+											"type": "string"
+										}
+									}
+								},
+								"example": {
+									"mint": "FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump",
+									"onCurve": true,
+									"bondingProgressPct": 70.67,
+									"solInCurve": 32.81,
+									"tokensRemaining": 232581073.73,
+									"marketCapUsd": 10095.72,
+									"graduated": false,
+									"migratedTo": null,
+									"ts": "2026-07-07T00:00:00.000Z",
+									"source": "pumpfun"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid or missing input."
+					},
+					"429": {
+						"description": "Rate limited: retry after the `Retry-After` header."
+					},
+					"503": {
+						"description": "Upstream data source temporarily unavailable."
+					}
+				}
+			}
+		},
+		"/api/crypto/due-diligence": {
+			"get": {
+				"operationId": "due-diligence",
+				"summary": "Token Due Diligence",
+				"description": "Who holds a Solana token, not just what its contract can do: insider hold rate, sniper share, bundler exposure, fresh-wallet ratio and smart-money holders as shares of supply, computed from chain data and our own tracked wallet history, with a two-hop funding graph of the largest holders. Cached per mint for five minutes; a field is null when its data could not be read.",
+				"tags": [
+					"crypto"
+				],
+				"parameters": [
+					{
+						"name": "address",
+						"in": "query",
+						"required": true,
+						"description": "Solana token mint to inspect (base58).",
+						"schema": {
+							"type": "string"
+						},
+						"example": "FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Who holds a Solana token, not just what its contract can do: insider hold rate, sniper share, bundler exposure, fresh-wallet ratio and smart-money holders as shares of supply, computed from chain data and our own tracked wallet history, with a two-hop funding graph of the largest holders. Cached per mint for five minutes; a field is null when its data could not be read.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"address": {
+											"type": "string"
+										},
+										"chain": {
+											"type": "string"
+										},
+										"computed_at": {
+											"type": "string",
+											"format": "date-time"
+										},
+										"ttl_seconds": {
+											"type": "integer"
+										},
+										"fields": {
+											"type": "object",
+											"properties": {
+												"insider_pct": {
+													"type": "number",
+													"nullable": true
+												},
+												"sniper_pct": {
+													"type": "number",
+													"nullable": true
+												},
+												"bundler_pct": {
+													"type": "number",
+													"nullable": true
+												},
+												"fresh_wallet_pct": {
+													"type": "number",
+													"nullable": true
+												},
+												"fresh_wallet_ratio": {
+													"type": "number",
+													"nullable": true
+												},
+												"smart_money_holders": {
+													"type": "integer",
+													"nullable": true
+												},
+												"smart_money_pct": {
+													"type": "number",
+													"nullable": true
+												}
+											}
+										},
+										"holders": {
+											"type": "array",
+											"items": {
+												"type": "object"
+											}
+										},
+										"clusters": {
+											"type": "array",
+											"items": {
+												"type": "object"
+											}
+										},
+										"coverage": {
+											"type": "object"
+										},
+										"notes": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
+										"graph": {
+											"type": "object"
+										},
+										"thresholds": {
+											"type": "object"
+										},
+										"definitions": {
+											"type": "object"
+										}
+									}
+								},
+								"example": "/api/crypto/due-diligence?address=FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump"
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid or missing input."
+					},
+					"429": {
+						"description": "Rate limited: retry after the `Retry-After` header."
+					},
+					"503": {
+						"description": "Upstream data source temporarily unavailable."
+					}
+				}
+			}
+		},
+		"/api/crypto/funding-graph": {
+			"get": {
+				"operationId": "funding-graph",
+				"summary": "Wallet Funding Graph",
+				"description": "Two-hop funding trace for a Solana wallet: who paid it into existence and who funded that account, as nodes and edges ready to render. A funder with history too long to reach (an exchange, a router) is flagged as a service and the trace stops there.",
+				"tags": [
+					"crypto"
+				],
+				"parameters": [
+					{
+						"name": "wallet",
+						"in": "query",
+						"required": true,
+						"description": "Solana wallet address to trace (base58).",
+						"schema": {
+							"type": "string"
+						},
+						"example": "FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Two-hop funding trace for a Solana wallet: who paid it into existence and who funded that account, as nodes and edges ready to render. A funder with history too long to reach (an exchange, a router) is flagged as a service and the trace stops there.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"wallet": {
+											"type": "string"
+										},
+										"hops": {
+											"type": "integer"
+										},
+										"nodes": {
+											"type": "array",
+											"items": {
+												"type": "object"
+											}
+										},
+										"edges": {
+											"type": "array",
+											"items": {
+												"type": "object"
+											}
+										},
+										"truncated": {
+											"type": "boolean"
+										},
+										"ts": {
+											"type": "string",
+											"format": "date-time"
+										}
+									}
+								},
+								"example": "/api/crypto/funding-graph?wallet=FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump"
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid or missing input."
+					},
+					"429": {
+						"description": "Rate limited: retry after the `Retry-After` header."
+					},
+					"503": {
+						"description": "Upstream data source temporarily unavailable."
+					}
+				}
+			}
+		},
+		"/api/crypto/holders": {
+			"get": {
+				"operationId": "holders",
+				"summary": "Holders & Concentration",
+				"description": "Holder distribution for any Solana token: top wallets with amounts and % of supply, cumulative top-10 share, and a documented low/medium/high concentration verdict: the exit-risk read an agent needs before sizing a position. Keyless top-N via RPC; exact holder count when the deployment has an indexer key.",
+				"tags": [
+					"crypto"
+				],
+				"parameters": [
+					{
+						"name": "address",
+						"in": "query",
+						"required": true,
+						"description": "Solana token mint to inspect (base58).",
+						"schema": {
+							"type": "string"
+						},
+						"example": "FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump"
+					},
+					{
+						"name": "chain",
+						"in": "query",
+						"required": false,
+						"description": "Solana only: SPL token accounts have no EVM equivalent in this reader.",
+						"schema": {
+							"type": "string",
+							"enum": [
+								"solana"
+							],
+							"default": "solana"
+						}
+					},
+					{
+						"name": "limit",
+						"in": "query",
+						"required": false,
+						"description": "How many top holders to return (capped at 50).",
+						"schema": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 50,
+							"default": 10
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Holder distribution for any Solana token: top wallets with amounts and % of supply, cumulative top-10 share, and a documented low/medium/high concentration verdict: the exit-risk read an agent needs before sizing a position. Keyless top-N via RPC; exact holder count when the deployment has an indexer key.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"address": {
+											"type": "string"
+										},
+										"chain": {
+											"type": "string"
+										},
+										"holderCount": {
+											"type": "integer",
+											"nullable": true
+										},
+										"top": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"owner": {
+														"type": "string"
+													},
+													"amount": {
+														"type": "number"
+													},
+													"pct": {
+														"type": "number",
+														"nullable": true
+													}
+												}
+											}
+										},
+										"top10Pct": {
+											"type": "number",
+											"nullable": true
+										},
+										"concentration": {
+											"type": "string",
+											"enum": [
+												"low",
+												"medium",
+												"high",
+												"unknown"
+											]
+										},
+										"ts": {
+											"type": "string",
+											"format": "date-time"
+										},
+										"sources": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
+										"note": {
+											"type": "string"
+										}
+									}
+								},
+								"example": "/api/crypto/holders?address=FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump&limit=10"
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid or missing input."
+					},
+					"429": {
+						"description": "Rate limited: retry after the `Retry-After` header."
+					},
+					"503": {
+						"description": "Upstream data source temporarily unavailable."
+					}
+				}
+			}
+		},
+		"/api/crypto/launches": {
+			"get": {
+				"operationId": "launches",
+				"summary": "Live pump.fun Launches",
+				"description": "The freshest pump.fun launches, newest first, with the fields a sniper/discovery agent filters on: name, symbol, mint, age, market cap, bonding-curve progress, and dev wallet. Poll it free, then watch the interesting mints via /api/crypto/bonding and /api/crypto/whales.",
+				"tags": [
+					"crypto"
+				],
+				"parameters": [
+					{
+						"name": "limit",
+						"in": "query",
+						"required": false,
+						"description": "How many launches to return (newest first).",
+						"schema": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 100,
+							"default": 20
+						}
+					},
+					{
+						"name": "minMarketCap",
+						"in": "query",
+						"required": false,
+						"description": "Only launches at or above this USD market cap.",
+						"schema": {
+							"type": "number",
+							"minimum": 0
+						}
+					},
+					{
+						"name": "maxAgeMin",
+						"in": "query",
+						"required": false,
+						"description": "Only launches at most this many minutes old.",
+						"schema": {
+							"type": "number",
+							"exclusiveMinimum": true,
+							"minimum": 0
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "The freshest pump.fun launches, newest first, with the fields a sniper/discovery agent filters on: name, symbol, mint, age, market cap, bonding-curve progress, and dev wallet. Poll it free, then watch the interesting mints via /api/crypto/bonding and /api/crypto/whales.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"launches",
+										"count",
+										"ts",
+										"source"
+									],
+									"properties": {
+										"launches": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"required": [
+													"mint",
+													"url"
+												],
+												"properties": {
+													"mint": {
+														"type": "string"
+													},
+													"name": {
+														"type": "string",
+														"nullable": true
+													},
+													"symbol": {
+														"type": "string",
+														"nullable": true
+													},
+													"createdAt": {
+														"format": "date-time",
+														"type": "string",
+														"nullable": true
+													},
+													"ageMinutes": {
+														"type": "number",
+														"nullable": true
+													},
+													"marketCapUsd": {
+														"type": "number",
+														"nullable": true
+													},
+													"bondingProgressPct": {
+														"minimum": 0,
+														"maximum": 100,
+														"type": "number",
+														"nullable": true
+													},
+													"graduated": {
+														"type": "boolean"
+													},
+													"dev": {
+														"description": "creator wallet",
+														"type": "string",
+														"nullable": true
+													},
+													"url": {
+														"type": "string",
+														"description": "pump.fun coin page"
+													},
+													"imageUrl": {
+														"type": "string",
+														"nullable": true
+													}
+												}
+											}
+										},
+										"count": {
+											"type": "integer"
+										},
+										"ts": {
+											"type": "string",
+											"format": "date-time"
+										},
+										"source": {
+											"type": "string",
+											"description": "\"pumpfun\", or \"pumpfun:unavailable\" when the feed is momentarily unreachable (still a 200 with an empty sweep)."
+										},
+										"note": {
+											"type": "string",
+											"description": "present when the sweep is empty: says why"
+										}
+									}
+								},
+								"example": {
+									"launches": [
+										{
+											"mint": "THREEsynthetic111111111111111111111111111111",
+											"name": "Example Launch",
+											"symbol": "EXMPL",
+											"createdAt": "2026-07-07T00:00:00.000Z",
+											"ageMinutes": 3.5,
+											"marketCapUsd": 6543.21,
+											"bondingProgressPct": 4.2,
+											"graduated": false,
+											"dev": "THREEsyntheticDev11111111111111111111111111",
+											"url": "https://pump.fun/coin/THREEsynthetic111111111111111111111111111111",
+											"imageUrl": null
+										}
+									],
+									"count": 1,
+									"ts": "2026-07-07T00:00:00.000Z",
+									"source": "pumpfun"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid or missing input."
+					},
+					"429": {
+						"description": "Rate limited: retry after the `Retry-After` header."
+					},
+					"503": {
+						"description": "Upstream data source temporarily unavailable."
+					}
+				}
+			}
+		},
+		"/api/crypto/linkage": {
+			"get": {
+				"operationId": "linkage",
+				"summary": "Wallet Linkage",
+				"description": "Are these Solana wallets the same person? Pairwise 0-100 same-controller scores with evidence (shared fee payer, first-funder, SPL token-account control, direct transfer, funding burst), combined by noisy-OR across 2-10 addresses. Keyless, live on-chain history.",
+				"tags": [
+					"crypto"
+				],
+				"parameters": [
+					{
+						"name": "addresses",
+						"in": "query",
+						"required": true,
+						"description": "Comma-separated list of 2 to 10 Solana addresses to cross-check for shared control.",
+						"schema": {
+							"type": "string"
+						},
+						"example": "FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump,11111111111111111111111111111111"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Are these Solana wallets the same person? Pairwise 0-100 same-controller scores with evidence (shared fee payer, first-funder, SPL token-account control, direct transfer, funding burst), combined by noisy-OR across 2-10 addresses. Keyless, live on-chain history.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"addresses": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
+										"pairs": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"a": {
+														"type": "string"
+													},
+													"b": {
+														"type": "string"
+													},
+													"score": {
+														"type": "integer"
+													},
+													"band": {
+														"type": "string",
+														"enum": [
+															"none",
+															"weak",
+															"moderate",
+															"strong",
+															"confirmed"
+														]
+													},
+													"topSignal": {
+														"type": "string",
+														"nullable": true
+													},
+													"signals": {
+														"type": "array",
+														"items": {
+															"type": "string"
+														}
+													},
+													"evidence": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {
+																	"type": "string"
+																},
+																"weight": {
+																	"type": "number"
+																},
+																"evidence": {
+																	"type": "array",
+																	"items": {
+																		"type": "object",
+																		"properties": {
+																			"kind": {
+																				"type": "string"
+																			},
+																			"account": {
+																				"type": "string"
+																			},
+																			"signature": {
+																				"type": "string"
+																			},
+																			"detail": {
+																				"type": "string"
+																			}
+																		}
+																	}
+																}
+															}
+														}
+													}
+												}
+											}
+										},
+										"complete": {
+											"type": "boolean"
+										},
+										"ts": {
+											"type": "string",
+											"format": "date-time"
+										}
+									}
+								},
+								"example": "/api/crypto/linkage?addresses=FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump,11111111111111111111111111111111"
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid or missing input."
+					},
+					"429": {
+						"description": "Rate limited: retry after the `Retry-After` header."
+					},
+					"503": {
+						"description": "Upstream data source temporarily unavailable."
+					}
+				}
+			}
+		},
+		"/api/crypto/portfolio": {
+			"get": {
+				"operationId": "portfolio",
+				"summary": "Portfolio Overview",
+				"description": "A wallet read shaped for a portfolio view rather than a raw balance dump: stable/major/other classification, top-asset allocation with palette slots, per-row portfolio share, per-token 24h change, and an aggregate 24h move that states its own coverage. Keyless on Solana; Ethereum needs a provider key.",
+				"tags": [
+					"crypto"
+				],
+				"parameters": [
+					{
+						"name": "address",
+						"in": "query",
+						"required": true,
+						"description": "Wallet address to inspect (Solana base58 or EVM 0x).",
+						"schema": {
+							"type": "string"
+						},
+						"example": "FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump"
+					},
+					{
+						"name": "chain",
+						"in": "query",
+						"required": false,
+						"description": "Chain to read. Solana is keyless; Ethereum needs a provider key.",
+						"schema": {
+							"type": "string",
+							"enum": [
+								"solana",
+								"ethereum"
+							],
+							"default": "solana"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "A wallet read shaped for a portfolio view rather than a raw balance dump: stable/major/other classification, top-asset allocation with palette slots, per-row portfolio share, per-token 24h change, and an aggregate 24h move that states its own coverage. Keyless on Solana; Ethereum needs a provider key.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"address": {
+											"type": "string"
+										},
+										"chain": {
+											"type": "string"
+										},
+										"totalUsd": {
+											"type": "number"
+										},
+										"unpricedCount": {
+											"type": "integer"
+										},
+										"change24h": {
+											"properties": {
+												"usd": {
+													"type": "number"
+												},
+												"pct": {
+													"type": "number"
+												},
+												"coveragePct": {
+													"type": "number",
+													"description": "Share of portfolio value the 24h move actually covers. Nothing is extrapolated over the gap."
+												}
+											},
+											"type": "object",
+											"nullable": true
+										},
+										"summary": {
+											"type": "object",
+											"description": "Value split across stable / major / other, each with usd, pct and count."
+										},
+										"topAssets": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string"
+													},
+													"symbol": {
+														"type": "string",
+														"nullable": true
+													},
+													"name": {
+														"type": "string",
+														"nullable": true
+													},
+													"usd": {
+														"type": "number"
+													},
+													"pct": {
+														"type": "number"
+													},
+													"slot": {
+														"type": "integer",
+														"description": "Palette slot, so a chart colors consistently across reloads."
+													},
+													"logo": {
+														"type": "string",
+														"nullable": true
+													}
+												}
+											}
+										},
+										"rows": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string"
+													},
+													"symbol": {
+														"type": "string",
+														"nullable": true
+													},
+													"name": {
+														"type": "string",
+														"nullable": true
+													},
+													"kind": {
+														"type": "string",
+														"enum": [
+															"native",
+															"token"
+														]
+													},
+													"class": {
+														"type": "string",
+														"enum": [
+															"stable",
+															"major",
+															"other"
+														]
+													},
+													"amount": {
+														"type": "number"
+													},
+													"price": {
+														"type": "number",
+														"nullable": true
+													},
+													"usd": {
+														"type": "number",
+														"nullable": true
+													},
+													"pct": {
+														"type": "number",
+														"nullable": true
+													},
+													"change24h": {
+														"type": "number",
+														"nullable": true
+													},
+													"logo": {
+														"type": "string",
+														"nullable": true
+													}
+												}
+											}
+										},
+										"tokenCount": {
+											"type": "integer"
+										},
+										"truncated": {
+											"type": "boolean"
+										},
+										"stale": {
+											"type": "boolean"
+										},
+										"ts": {
+											"type": "string",
+											"format": "date-time"
+										},
+										"sources": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										}
+									}
+								},
+								"example": "/api/crypto/portfolio?address=FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump&chain=solana"
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid or missing input."
+					},
+					"429": {
+						"description": "Rate limited: retry after the `Retry-After` header."
+					},
+					"503": {
+						"description": "Upstream data source temporarily unavailable."
+					}
+				}
+			}
+		},
+		"/api/crypto/security": {
+			"get": {
+				"operationId": "security",
+				"summary": "Token Security / Rug Signals",
+				"description": "Pre-trade safety check for any Solana token: mint & freeze authority status, holder concentration, liquidity depth, metadata mutability, LP custody: composed into a documented, deterministic riskLevel (low/medium/high/unknown) with plain-language reasons. Facts, never an LLM opinion; unknowns stay null.",
+				"tags": [
+					"crypto"
+				],
+				"parameters": [
+					{
+						"name": "address",
+						"in": "query",
+						"required": true,
+						"description": "Solana token mint to check (base58).",
+						"schema": {
+							"type": "string"
+						},
+						"example": "FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump"
+					},
+					{
+						"name": "chain",
+						"in": "query",
+						"required": false,
+						"description": "Solana only: SPL authorities and holder concentration have no EVM equivalent in this reader.",
+						"schema": {
+							"type": "string",
+							"enum": [
+								"solana"
+							],
+							"default": "solana"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Pre-trade safety check for any Solana token: mint & freeze authority status, holder concentration, liquidity depth, metadata mutability, LP custody: composed into a documented, deterministic riskLevel (low/medium/high/unknown) with plain-language reasons. Facts, never an LLM opinion; unknowns stay null.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"address": {
+											"type": "string"
+										},
+										"chain": {
+											"type": "string"
+										},
+										"checks": {
+											"type": "object",
+											"properties": {
+												"mintAuthorityRevoked": {
+													"type": "boolean",
+													"nullable": true
+												},
+												"freezeAuthorityRevoked": {
+													"type": "boolean",
+													"nullable": true
+												},
+												"metadataMutable": {
+													"type": "boolean",
+													"nullable": true
+												},
+												"lpBurnedOrLocked": {
+													"type": "boolean",
+													"nullable": true
+												},
+												"liquidityUsd": {
+													"type": "number",
+													"nullable": true
+												},
+												"topHolderPctFlag": {
+													"type": "boolean",
+													"nullable": true
+												}
+											}
+										},
+										"riskLevel": {
+											"type": "string",
+											"enum": [
+												"low",
+												"medium",
+												"high",
+												"unknown"
+											]
+										},
+										"reasons": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
+										"ts": {
+											"type": "string",
+											"format": "date-time"
+										},
+										"sources": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										}
+									}
+								},
+								"example": "/api/crypto/security?address=FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump"
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid or missing input."
+					},
+					"429": {
+						"description": "Rate limited: retry after the `Retry-After` header."
+					},
+					"503": {
+						"description": "Upstream data source temporarily unavailable."
+					}
+				}
+			}
+		},
+		"/api/crypto/symbol": {
+			"get": {
+				"operationId": "symbol_get",
+				"summary": "Symbol availability",
+				"description": "Check up to 20 candidate ticker symbols for exact and fuzzy (look-alike) collisions across live token registries before launching a token. Free, keyless. Feeds the paid Pump Launcher: clear the name here, mint there.",
+				"tags": [
+					"crypto"
+				],
+				"parameters": [
+					{
+						"name": "symbols",
+						"in": "query",
+						"required": true,
+						"description": "Candidate tickers. GET accepts a comma-separated ?symbols=A,B,C.",
+						"schema": {
+							"type": "array",
+							"items": {
+								"type": "string",
+								"minLength": 1,
+								"maxLength": 32
+							},
+							"minItems": 1,
+							"maxItems": 20
+						},
+						"example": "THREE,MOONZ,BLERGZ"
+					},
+					{
+						"name": "chain",
+						"in": "query",
+						"required": false,
+						"description": "Optional chain filter (e.g. \"solana\"). Omit to check every indexed chain.",
+						"schema": {
+							"type": "string"
+						},
+						"example": "solana"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Check up to 20 candidate ticker symbols for exact and fuzzy (look-alike) collisions across live token registries before launching a token. Free, keyless. Feeds the paid Pump Launcher: clear the name here, mint there.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"results",
+										"availableCount",
+										"takenCount",
+										"ts"
+									],
+									"properties": {
+										"results": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"required": [
+													"symbol",
+													"available",
+													"exactCollisions",
+													"fuzzyCollisions"
+												],
+												"properties": {
+													"symbol": {
+														"type": "string"
+													},
+													"available": {
+														"description": "null when the source could not be reached",
+														"type": "boolean",
+														"nullable": true
+													},
+													"exactCollisions": {
+														"type": "array",
+														"items": {
+															"type": "object"
+														}
+													},
+													"fuzzyCollisions": {
+														"type": "array",
+														"items": {
+															"type": "object"
+														}
+													},
+													"note": {
+														"type": "string"
+													}
+												}
+											}
+										},
+										"availableCount": {
+											"type": "number"
+										},
+										"takenCount": {
+											"type": "number"
+										},
+										"degraded": {
+											"type": "boolean"
+										},
+										"chain": {
+											"type": "string",
+											"nullable": true
+										},
+										"ts": {
+											"type": "string",
+											"format": "date-time"
+										}
+									}
+								},
+								"example": {
+									"request": "GET /api/crypto/symbol?symbols=THREE,MOONZ,BLERGZ&chain=solana",
+									"response": {
+										"results": [
+											{
+												"symbol": "THREE",
+												"available": false,
+												"exactCollisions": [
+													{
+														"symbol": "three",
+														"name": "three.ws",
+														"mint": "FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump",
+														"chain": "solana"
+													}
+												],
+												"fuzzyCollisions": []
+											},
+											{
+												"symbol": "MOONZ",
+												"available": true,
+												"exactCollisions": [],
+												"fuzzyCollisions": []
+											},
+											{
+												"symbol": "BLERGZ",
+												"available": true,
+												"exactCollisions": [],
+												"fuzzyCollisions": []
+											}
+										],
+										"availableCount": 2,
+										"takenCount": 1,
+										"chain": "solana",
+										"ts": "2026-07-07T00:00:00.000Z"
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid or missing input."
+					},
+					"429": {
+						"description": "Rate limited: retry after the `Retry-After` header."
+					},
+					"503": {
+						"description": "Upstream data source temporarily unavailable."
+					}
+				}
+			},
+			"post": {
+				"operationId": "symbol_post",
+				"summary": "Symbol availability",
+				"description": "Check up to 20 candidate ticker symbols for exact and fuzzy (look-alike) collisions across live token registries before launching a token. Free, keyless. Feeds the paid Pump Launcher: clear the name here, mint there.",
+				"tags": [
+					"crypto"
+				],
+				"parameters": [
+					{
+						"name": "symbols",
+						"in": "query",
+						"required": true,
+						"description": "Candidate tickers. GET accepts a comma-separated ?symbols=A,B,C.",
+						"schema": {
+							"type": "array",
+							"items": {
+								"type": "string",
+								"minLength": 1,
+								"maxLength": 32
+							},
+							"minItems": 1,
+							"maxItems": 20
+						},
+						"example": "THREE,MOONZ,BLERGZ"
+					},
+					{
+						"name": "chain",
+						"in": "query",
+						"required": false,
+						"description": "Optional chain filter (e.g. \"solana\"). Omit to check every indexed chain.",
+						"schema": {
+							"type": "string"
+						},
+						"example": "solana"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Check up to 20 candidate ticker symbols for exact and fuzzy (look-alike) collisions across live token registries before launching a token. Free, keyless. Feeds the paid Pump Launcher: clear the name here, mint there.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"results",
+										"availableCount",
+										"takenCount",
+										"ts"
+									],
+									"properties": {
+										"results": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"required": [
+													"symbol",
+													"available",
+													"exactCollisions",
+													"fuzzyCollisions"
+												],
+												"properties": {
+													"symbol": {
+														"type": "string"
+													},
+													"available": {
+														"description": "null when the source could not be reached",
+														"type": "boolean",
+														"nullable": true
+													},
+													"exactCollisions": {
+														"type": "array",
+														"items": {
+															"type": "object"
+														}
+													},
+													"fuzzyCollisions": {
+														"type": "array",
+														"items": {
+															"type": "object"
+														}
+													},
+													"note": {
+														"type": "string"
+													}
+												}
+											}
+										},
+										"availableCount": {
+											"type": "number"
+										},
+										"takenCount": {
+											"type": "number"
+										},
+										"degraded": {
+											"type": "boolean"
+										},
+										"chain": {
+											"type": "string",
+											"nullable": true
+										},
+										"ts": {
+											"type": "string",
+											"format": "date-time"
+										}
+									}
+								},
+								"example": {
+									"request": "GET /api/crypto/symbol?symbols=THREE,MOONZ,BLERGZ&chain=solana",
+									"response": {
+										"results": [
+											{
+												"symbol": "THREE",
+												"available": false,
+												"exactCollisions": [
+													{
+														"symbol": "three",
+														"name": "three.ws",
+														"mint": "FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump",
+														"chain": "solana"
+													}
+												],
+												"fuzzyCollisions": []
+											},
+											{
+												"symbol": "MOONZ",
+												"available": true,
+												"exactCollisions": [],
+												"fuzzyCollisions": []
+											},
+											{
+												"symbol": "BLERGZ",
+												"available": true,
+												"exactCollisions": [],
+												"fuzzyCollisions": []
+											}
+										],
+										"availableCount": 2,
+										"takenCount": 1,
+										"chain": "solana",
+										"ts": "2026-07-07T00:00:00.000Z"
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid or missing input."
+					},
+					"429": {
+						"description": "Rate limited: retry after the `Retry-After` header."
+					},
+					"503": {
+						"description": "Upstream data source temporarily unavailable."
+					}
+				}
+			}
+		},
+		"/api/crypto/token": {
+			"get": {
+				"operationId": "token",
+				"summary": "Token Snapshot",
+				"description": "Current market state of any token by contract address in one call: price, 24 h change, market cap, FDV, liquidity, volume, venue link. DexScreener-backed with a keyless pump.fun fallback for fresh Solana launches. For buy / alert / ignore decisions.",
+				"tags": [
+					"crypto"
+				],
+				"parameters": [
+					{
+						"name": "address",
+						"in": "query",
+						"required": true,
+						"description": "Token contract address (Solana base58 mint or EVM 0x contract).",
+						"schema": {
+							"type": "string"
+						},
+						"example": "FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump"
+					},
+					{
+						"name": "chain",
+						"in": "query",
+						"required": false,
+						"description": "Optional chain filter ('solana', 'ethereum', 'base', 'bsc', …). Inferred from the address shape when omitted; pins multi-chain EVM deployments to one chain.",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Current market state of any token by contract address in one call: price, 24 h change, market cap, FDV, liquidity, volume, venue link. DexScreener-backed with a keyless pump.fun fallback for fresh Solana launches. For buy / alert / ignore decisions.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"address": {
+											"type": "string"
+										},
+										"chain": {
+											"type": "string"
+										},
+										"name": {
+											"type": "string",
+											"nullable": true
+										},
+										"symbol": {
+											"type": "string",
+											"nullable": true
+										},
+										"priceUsd": {
+											"type": "number",
+											"nullable": true
+										},
+										"change24h": {
+											"type": "number",
+											"nullable": true
+										},
+										"marketCapUsd": {
+											"type": "number",
+											"nullable": true
+										},
+										"liquidityUsd": {
+											"type": "number",
+											"nullable": true
+										},
+										"volume24hUsd": {
+											"type": "number",
+											"nullable": true
+										},
+										"fdvUsd": {
+											"type": "number",
+											"nullable": true
+										},
+										"pairCreatedAt": {
+											"format": "date-time",
+											"type": "string",
+											"nullable": true
+										},
+										"dexId": {
+											"type": "string",
+											"nullable": true
+										},
+										"url": {
+											"type": "string",
+											"nullable": true
+										},
+										"ts": {
+											"type": "string",
+											"format": "date-time"
+										},
+										"sources": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
+										"note": {
+											"type": "string"
+										}
+									}
+								},
+								"example": "/api/crypto/token?address=FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump"
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid or missing input."
+					},
+					"429": {
+						"description": "Rate limited: retry after the `Retry-After` header."
+					},
+					"503": {
+						"description": "Upstream data source temporarily unavailable."
+					}
+				}
+			}
+		},
+		"/api/crypto/trending": {
+			"get": {
+				"operationId": "trending",
+				"summary": "Trending / hot tokens",
+				"description": "Solana tokens ranked by momentum (windowed volume + buy pressure + volume spike + short-window price change) fused across pump.fun, DexScreener, and GMGN smart money. One call for a discovery agent's \"what's hot right now\".",
+				"tags": [
+					"crypto"
+				],
+				"parameters": [
+					{
+						"name": "window",
+						"in": "query",
+						"required": false,
+						"description": "Trade window the momentum score measures.",
+						"schema": {
+							"type": "string",
+							"enum": [
+								"5m",
+								"1h",
+								"24h"
+							],
+							"default": "1h"
+						}
+					},
+					{
+						"name": "limit",
+						"in": "query",
+						"required": false,
+						"description": "Max tokens to return (capped at 50).",
+						"schema": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 50,
+							"default": 20
+						}
+					},
+					{
+						"name": "source",
+						"in": "query",
+						"required": false,
+						"description": "'pumpfun' restricts to the pump.fun board; 'all' fuses every source.",
+						"schema": {
+							"type": "string",
+							"enum": [
+								"pumpfun",
+								"all"
+							],
+							"default": "all"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Solana tokens ranked by momentum (windowed volume + buy pressure + volume spike + short-window price change) fused across pump.fun, DexScreener, and GMGN smart money. One call for a discovery agent's \"what's hot right now\".",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"window": {
+											"type": "string"
+										},
+										"tokens": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"mint": {
+														"type": "string"
+													},
+													"symbol": {
+														"type": "string",
+														"nullable": true
+													},
+													"name": {
+														"type": "string",
+														"nullable": true
+													},
+													"marketCapUsd": {
+														"type": "number",
+														"nullable": true
+													},
+													"volumeUsd": {
+														"type": "number",
+														"nullable": true
+													},
+													"change": {
+														"description": "Price change % over the window.",
+														"type": "number",
+														"nullable": true
+													},
+													"score": {
+														"type": "number",
+														"description": "Momentum score 0-100, ranked desc."
+													},
+													"url": {
+														"type": "string",
+														"nullable": true
+													}
+												},
+												"required": [
+													"mint",
+													"score"
+												]
+											}
+										},
+										"count": {
+											"type": "integer"
+										},
+										"ts": {
+											"type": "string",
+											"format": "date-time"
+										},
+										"sources": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
+										"note": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"window",
+										"tokens",
+										"count",
+										"ts",
+										"sources"
+									]
+								},
+								"example": {
+									"request": "/api/crypto/trending?window=1h&limit=5&source=all",
+									"response": {
+										"window": "1h",
+										"tokens": [
+											{
+												"mint": "FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump",
+												"symbol": "THREE",
+												"name": "three.ws",
+												"marketCapUsd": 412000,
+												"volumeUsd": 18450.32,
+												"change": 12.4,
+												"score": 87.5,
+												"url": "https://pump.fun/coin/FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump"
+											}
+										],
+										"count": 1,
+										"ts": "2026-07-07T00:00:00.000Z",
+										"sources": [
+											"pumpfun",
+											"dexscreener"
+										]
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid or missing input."
+					},
+					"429": {
+						"description": "Rate limited: retry after the `Retry-After` header."
+					},
+					"503": {
+						"description": "Upstream data source temporarily unavailable."
+					}
+				}
+			}
+		},
+		"/api/crypto/wallet": {
+			"get": {
+				"operationId": "wallet",
+				"summary": "Wallet Portfolio",
+				"description": "Native balance, every SPL/token holding, and a rough USD valuation for any wallet: keyless. For treasury, copy-trade, and pre-trade counterparty checks.",
+				"tags": [
+					"crypto"
+				],
+				"parameters": [
+					{
+						"name": "address",
+						"in": "query",
+						"required": true,
+						"description": "Wallet address to inspect (Solana base58 or EVM 0x).",
+						"schema": {
+							"type": "string"
+						},
+						"example": "FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump"
+					},
+					{
+						"name": "chain",
+						"in": "query",
+						"required": false,
+						"description": "Chain to read. Solana is keyless; Ethereum needs a provider key.",
+						"schema": {
+							"type": "string",
+							"enum": [
+								"solana",
+								"ethereum"
+							],
+							"default": "solana"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Native balance, every SPL/token holding, and a rough USD valuation for any wallet: keyless. For treasury, copy-trade, and pre-trade counterparty checks.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"address": {
+											"type": "string"
+										},
+										"chain": {
+											"type": "string"
+										},
+										"native": {
+											"type": "object",
+											"properties": {
+												"symbol": {
+													"type": "string"
+												},
+												"amount": {
+													"type": "number"
+												},
+												"usd": {
+													"type": "number",
+													"nullable": true
+												}
+											}
+										},
+										"tokens": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"mint": {
+														"type": "string"
+													},
+													"symbol": {
+														"type": "string",
+														"nullable": true
+													},
+													"name": {
+														"type": "string",
+														"nullable": true
+													},
+													"amount": {
+														"type": "number"
+													},
+													"usd": {
+														"type": "number",
+														"nullable": true
+													},
+													"logo": {
+														"type": "string",
+														"nullable": true
+													}
+												}
+											}
+										},
+										"totalUsd": {
+											"type": "number"
+										},
+										"tokenCount": {
+											"type": "integer"
+										},
+										"truncated": {
+											"type": "boolean"
+										},
+										"ts": {
+											"type": "string",
+											"format": "date-time"
+										},
+										"sources": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										}
+									}
+								},
+								"example": "/api/crypto/wallet?address=FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump&chain=solana"
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid or missing input."
+					},
+					"429": {
+						"description": "Rate limited: retry after the `Retry-After` header."
+					},
+					"503": {
+						"description": "Upstream data source temporarily unavailable."
+					}
+				}
+			}
+		},
+		"/api/crypto/whales": {
+			"get": {
+				"operationId": "whales",
+				"summary": "Whale / Large-Buy Activity",
+				"description": "Free read of large buys on pump.fun. Pass ?mint= for whale buys of a specific token, or omit it for the top whale wallets active across the market. Returns a deterministic bullish/bearish/neutral buy-pressure signal so an agent can tell whether big money is moving in before it commits.",
+				"tags": [
+					"crypto"
+				],
+				"parameters": [
+					{
+						"name": "mint",
+						"in": "query",
+						"required": false,
+						"description": "Optional base58 Solana mint. Present → whale buys of that token; omitted → top whale wallets active across pump.fun.",
+						"schema": {
+							"type": "string"
+						},
+						"example": "FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump"
+					},
+					{
+						"name": "minSol",
+						"in": "query",
+						"required": false,
+						"description": "Minimum SOL in a single buy to qualify as a whale.",
+						"schema": {
+							"type": "number",
+							"minimum": 0.1,
+							"default": 5
+						}
+					},
+					{
+						"name": "limit",
+						"in": "query",
+						"required": false,
+						"description": "Rows to return.",
+						"schema": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 25,
+							"default": 10
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Free read of large buys on pump.fun. Pass ?mint= for whale buys of a specific token, or omit it for the top whale wallets active across the market. Returns a deterministic bullish/bearish/neutral buy-pressure signal so an agent can tell whether big money is moving in before it commits.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"scope",
+										"whales",
+										"whaleCount",
+										"totalSolMoved",
+										"signal",
+										"ts",
+										"source"
+									],
+									"properties": {
+										"scope": {
+											"type": "string",
+											"enum": [
+												"token",
+												"market"
+											]
+										},
+										"mint": {
+											"type": "string",
+											"nullable": true
+										},
+										"minSol": {
+											"type": "number"
+										},
+										"whales": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"wallet": {
+														"type": "string"
+													},
+													"solMoved": {
+														"type": "number"
+													},
+													"txHash": {
+														"type": "string",
+														"nullable": true
+													},
+													"ts": {
+														"format": "date-time",
+														"type": "string",
+														"nullable": true
+													}
+												}
+											}
+										},
+										"whaleCount": {
+											"type": "integer",
+											"minimum": 0
+										},
+										"totalSolMoved": {
+											"type": "number",
+											"minimum": 0
+										},
+										"signal": {
+											"type": "string",
+											"enum": [
+												"bullish",
+												"bearish",
+												"neutral"
+											]
+										},
+										"ts": {
+											"type": "string",
+											"format": "date-time"
+										},
+										"source": {
+											"type": "string"
+										},
+										"note": {
+											"type": "string"
+										}
+									}
+								},
+								"example": {
+									"scope": "token",
+									"mint": "FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump",
+									"minSol": 5,
+									"whales": [
+										{
+											"wallet": "AbcDEF12345GHJKLMNopqrstuvwxyZabcdefghijk1",
+											"solMoved": 12.4,
+											"txHash": "5xTr4nSacT1oNsigNaTuReExampLe1111111111111111111111111111111111",
+											"ts": "2026-07-07T00:00:00.000Z"
+										}
+									],
+									"whaleCount": 1,
+									"totalSolMoved": 12.4,
+									"signal": "bullish",
+									"ts": "2026-07-07T00:00:00.000Z",
+									"source": "pump.fun"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid or missing input."
+					},
+					"429": {
+						"description": "Rate limited: retry after the `Retry-After` header."
+					},
+					"503": {
+						"description": "Upstream data source temporarily unavailable."
+					}
+				}
+			}
+		}
+	}
+}

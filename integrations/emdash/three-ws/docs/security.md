@@ -1,0 +1,5 @@
+- **Network:** the plugin only connects to `three.ws` (enforced by EmDash's `allowedHosts`). It sends the prompt, the chosen quality and your API key, and downloads preview renders from the three.ws CDN.
+- **Secrets:** the API key is a secret setting, encrypted at rest by EmDash and never returned to the admin UI or the routes.
+- **Media:** the plugin only creates new media items for preview renders. It never reads, edits or deletes existing media.
+- **Data:** each model record holds the prompt, status, quality, timestamps, the three.ws URLs and the id of the user who created it. Removing a model from the list deletes that record; the imported preview stays in the media library.
+- **Reporting:** email security@three.ws.

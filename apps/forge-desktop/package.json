@@ -33,7 +33,7 @@
     "esbuild": "^0.28.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "tar": "^7.5.9",
+    "tar": "^8.0.4",
     "three": "^0.186.1",
     "three-mesh-bvh": "^0.9.9",
     "zustand": "^5.0.3"
@@ -65,7 +65,8 @@
   "overrides": {
     "esbuild": "^0.28.0",
     "postcss-selector-parser": "^7.1.7",
-    "minimatch@>=7.0.0 <11.0.1": "$minimatch"
+    "minimatch@>=7.0.0 <11.0.1": "$minimatch",
+    "tar@^7": "$tar"
   },
   "homepage": "https://three.ws/forge-desktop",
   "license": "MIT"

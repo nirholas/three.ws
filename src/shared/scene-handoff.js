@@ -41,7 +41,8 @@ function run(db, mode, fn) {
 
 /**
  * Stash a one-shot handoff for /scene to consume.
- * @param {{ glb: ArrayBuffer, name?: string, animationName?: string }} payload
+ * @param {{ glb: ArrayBuffer, name?: string, animationName?: string, source?: { label: string, path: string } }} payload
+ *   `source` names the sending page for /scene's error message.
  */
 export async function putSceneHandoff(payload) {
 	const db = await openDb();

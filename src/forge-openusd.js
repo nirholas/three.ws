@@ -50,16 +50,18 @@ async function request(url, init) {
 }
 
 /**
- * Export a creation and resolve with the finished job
+ * Export a creation (or a public GLB) and resolve with the finished job
  * ({ files, summary, ... }). `onProgress(job)` sees every poll.
  * `isCancelled()` stops polling quietly when the model on screen changes.
  */
-export async function exportUsd(creationId, { onProgress = () => {}, isCancelled = () => false } = {}) {
-	if (!creationId) throw new UsdExportError('Save the model first, then export it.', 'no_creation');
+export async function exportUsd(target, { onProgress = () => {}, isCancelled = () => false } = {}) {
+	if (!target) throw new UsdExportError('Save the model first, then export it.', 'no_creation');
+	// A creation id, or a request body naming any public GLB ({ src, label, size_m }).
+	const body = typeof target === 'string' ? { id: target } : target;
 	let job = await request(USD_ENDPOINT, {
 		method: 'POST',
 		headers: { 'content-type': 'application/json' },
-		body: JSON.stringify({ id: creationId }),
+		body: JSON.stringify(body),
 	});
 	const deadline = Date.now() + TIMEOUT_MS;
 	while (job.status !== 'done' && job.status !== 'error') {

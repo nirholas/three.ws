@@ -68,6 +68,8 @@ Want to choose the steps yourself? [Workbench](./workbench.md) runs a photo thro
 
 Have a graphics card? [Modly and three.ws](./modly.md) covers generating on your own GPU through the free Modly app (from [/modly](https://three.ws/modly) or the Forge's **Use your GPU** panel), plus the three.ws nodes for Modly that bring cloud generation, auto-rigging, remeshing and publishing into Modly itself. Prefer a desktop app? [three.ws Forge for desktop](./forge-desktop.md) is a full 3D studio for Windows, Linux and Apple silicon Macs with local and cloud generation, node workflows, the CC0 library and one-click publishing ([download](https://three.ws/forge-desktop)).
 
+Made a model and want it everywhere? [Use it anywhere](./use-anywhere.md) covers the studio on every model page (`/m/<id>/use`) that turns it into website embed code, an MP4 or GIF turntable, an AR QR code, a phone wallpaper, a sticker pack, a slide, a README block, game-engine files and a print.
+
 Curious what happens between the prompt and the model? [How the Forge works](./how-forge-works.md) tells the story in plain language; [the Forge pipeline](./forge-pipeline.md) is the full engineering deep dive.
 
 Need a functional part rather than a sculpture, such as a bracket, an enclosure, a gear or a knob? [CAD Forge](./cad-forge.md) turns a sentence into real parametric CAD that the OpenCascade kernel has built, with exact dimensions you can drag, STEP and STL downloads, and a drawing sheet.

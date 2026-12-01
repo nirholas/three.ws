@@ -1,0 +1,2187 @@
+{
+	"recordedAt": "2026-11-28T08:28:42.258Z",
+	"input": {
+		"prompt": "a small wooden chair",
+		"hookUrl": "https://example.com/three-ws-make-app-check",
+		"stamp": "2026-11-28T08:28"
+	},
+	"exchanges": [
+		{
+			"request": {
+				"method": "GET",
+				"url": "https://three.ws/api/v1/me",
+				"body": null
+			},
+			"response": {
+				"status": 200,
+				"body": {
+					"data": {
+						"userId": "a94b15e4-137b-4ae0-984a-f7cb82f196b4",
+						"auth": {
+							"source": "apikey",
+							"scopes": [
+								"read",
+								"avatars:read",
+								"memory:read",
+								"agents:read",
+								"wallet:read",
+								"generate",
+								"avatars:write",
+								"agents:write",
+								"memory:write"
+							],
+							"apiKeyId": "0cc89848-11eb-4429-a9c8-67ed513d2fd8",
+							"clientId": null
+						},
+						"freeTier": {
+							"limit": 100,
+							"used": 3,
+							"remaining": 97,
+							"period": "utc_day",
+							"resetsAt": "2026-11-29T00:00:00.000Z",
+							"models": [
+								"llama-3.3-70b",
+								"deepseek-v4-flash",
+								"mistral-small",
+								"qwen3.8-27b"
+							]
+						}
+					},
+					"meta": {
+						"requestId": "c9ab9b29-a78d-4371-ad9d-96f3dfc9065c",
+						"timestamp": "2026-11-28T08:28:09.123Z"
+					}
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "GET",
+				"url": "https://three.ws/api/v1/agents?limit=100",
+				"body": null
+			},
+			"response": {
+				"status": 200,
+				"body": {
+					"data": [
+						{
+							"id": "16766661-0926-4516-97c3-5d5624701f51",
+							"name": "My First Agent",
+							"persona": "A friendly starter agent. Edit the personality and attach a 3D avatar, it goes live immediately.",
+							"systemPrompt": null,
+							"model": null,
+							"temperature": null,
+							"strategy": null,
+							"inferenceBudget": null,
+							"skills": [],
+							"status": "running",
+							"statusChangedAt": null,
+							"wallet": {
+								"solana": null,
+								"evm": null
+							},
+							"avatarId": "874372ec-70e4-443a-88c7-a09443102e43",
+							"isPublic": true,
+							"url": "https://three.ws/agents/16766661-0926-4516-97c3-5d5624701f51",
+							"createdAt": "2026-11-28T07:31:52.308Z",
+							"updatedAt": "2026-11-28T07:40:06.936Z"
+						}
+					],
+					"meta": {
+						"requestId": "63b014fd-bdd4-4132-b4b8-b156b1546f99",
+						"timestamp": "2026-11-28T08:28:09.251Z",
+						"hasMore": false,
+						"nextCursor": null
+					}
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "GET",
+				"url": "https://three.ws/api/avatars?limit=200",
+				"body": null
+			},
+			"response": {
+				"status": 200,
+				"body": {
+					"avatars": [
+						{
+							"id": "874372ec-70e4-443a-88c7-a09443102e43",
+							"owner_id": "a94b15e4-137b-4ae0-984a-f7cb82f196b4",
+							"slug": "my-first-agent-c057ce",
+							"name": "My First Agent",
+							"description": "Operated by a three.ws agent",
+							"storage_key": "u/45eeb9db-faa2-4c5e-819f-bb425670698d/hunt-161341.glb",
+							"size_bytes": 1041744,
+							"content_type": "model/gltf-binary",
+							"source": "studio",
+							"source_meta": {
+								"circulation": true,
+								"cloned_from": "9d1433fa-9238-4262-b8ee-2c1932715bbf"
+							},
+							"forked_from": null,
+							"fork_count": 0,
+							"model_category": "avatar",
+							"visibility": "public",
+							"tags": [
+								"avatar",
+								"studio",
+								"human",
+								"female"
+							],
+							"version": 1,
+							"alt_text": null,
+							"view_count": 0,
+							"created_at": "2026-11-28T07:40:06.900Z",
+							"updated_at": "2026-11-28T07:40:06.900Z",
+							"model_url": "https://three.ws/cdn/u/45eeb9db-faa2-4c5e-819f-bb425670698d/hunt-161341.glb",
+							"base_model_url": "https://three.ws/cdn/u/45eeb9db-faa2-4c5e-819f-bb425670698d/hunt-161341.glb",
+							"parent_avatar_id": null,
+							"thumbnail_url": "https://three.ws/cdn/thumb/9d1433fa-9238-4262-b8ee-2c1932715bbf.png",
+							"usdz_url": null,
+							"halfbody_url": null,
+							"appearance": null,
+							"appearance_hash": null,
+							"baked": false,
+							"baked_at": null,
+							"agent_id": "16766661-0926-4516-97c3-5d5624701f51",
+							"agent_wallet_address": null,
+							"agent_solana_address": null,
+							"agent_solana_vanity_prefix": null,
+							"agent_solana_vanity_suffix": null,
+							"onchain": null
+						}
+					],
+					"next_cursor": null
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "GET",
+				"url": "https://three.ws/api/v1/webhooks/events",
+				"body": null
+			},
+			"response": {
+				"status": 200,
+				"body": {
+					"data": {
+						"events": [
+							{
+								"type": "avatar.created",
+								"agentScoped": false
+							},
+							{
+								"type": "avatar.updated",
+								"agentScoped": false
+							},
+							{
+								"type": "avatar.deleted",
+								"agentScoped": false
+							},
+							{
+								"type": "avatar.appearance.changed",
+								"agentScoped": false
+							},
+							{
+								"type": "agent.created",
+								"agentScoped": false
+							},
+							{
+								"type": "agent.updated",
+								"agentScoped": false
+							},
+							{
+								"type": "agent.deleted",
+								"agentScoped": false
+							},
+							{
+								"type": "forge.completed",
+								"agentScoped": false
+							},
+							{
+								"type": "forge.failed",
+								"agentScoped": false
+							},
+							{
+								"type": "run.finished",
+								"agentScoped": true
+							},
+							{
+								"type": "automation.fired",
+								"agentScoped": true
+							},
+							{
+								"type": "message.received",
+								"agentScoped": true
+							},
+							{
+								"type": "approval.needed",
+								"agentScoped": true
+							},
+							{
+								"type": "invoice.created",
+								"agentScoped": false
+							},
+							{
+								"type": "invoice.paid",
+								"agentScoped": false
+							},
+							{
+								"type": "invoice.underpaid",
+								"agentScoped": false
+							},
+							{
+								"type": "invoice.expired",
+								"agentScoped": false
+							},
+							{
+								"type": "invoice.cancelled",
+								"agentScoped": false
+							}
+						],
+						"testEvent": "webhook.test",
+						"retrySchedule": [
+							30,
+							120,
+							600,
+							1800,
+							3600,
+							10800,
+							28800
+						],
+						"maxAttempts": 8,
+						"signature": {
+							"scheme": "standard-webhooks",
+							"headers": [
+								"webhook-id",
+								"webhook-timestamp",
+								"webhook-signature"
+							],
+							"signedContent": "${webhook-id}.${webhook-timestamp}.${body}",
+							"algorithm": "HMAC-SHA256 keyed by the base64-decoded secret after \"whsec_\", base64, prefixed \"v1,\"",
+							"secretFormat": "whsec_ followed by base64",
+							"note": "The header lists two space-separated v1 signatures; accept the request when any one matches. The second is the original three.ws signature (base64url HMAC keyed by the whole whsec_ string) kept for receivers built before the switch."
+						}
+					},
+					"meta": {
+						"requestId": "9a6c9491-e3ba-48aa-bf4e-403216621096",
+						"timestamp": "2026-11-28T08:28:09.394Z"
+					}
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "GET",
+				"url": "https://three.ws/api/v1/models",
+				"body": null
+			},
+			"response": {
+				"status": 200,
+				"body": {
+					"object": "list",
+					"data": [
+						{
+							"id": "three-ws/agent",
+							"object": "model",
+							"created": 1790035200,
+							"owned_by": "three.ws",
+							"description": "The three.ws agent runtime: a tool-using loop with live token prices, web search, Solana balances, a rug/honeypot safety verdict, smart-money activity and .sol resolution. Read-only: it cannot move funds.",
+							"context_messages": 40,
+							"tools": "server-side, read-only",
+							"pricing": {
+								"input_usd_per_mtok": 0.5,
+								"output_usd_per_mtok": 3,
+								"min_call_usd": 0.0001,
+								"usdc_credit_rate": 1,
+								"billed_to": "account credits (https://three.ws/credits)"
+							},
+							"pay_per_request": {
+								"enabled": false,
+								"protocol": "x402",
+								"scheme": "upto",
+								"network": "solana",
+								"asset": "USDC",
+								"max_rounds": 5,
+								"max_output_tokens_round": 1024,
+								"how": "POST without a key: the 402 carries a cap sized to this request. Sign it, retry, and only the metered tokens are charged; the rest of the cap is refunded."
+							}
+						}
+					],
+					"agent_models": [
+						{
+							"id": "claude-sonnet-5",
+							"label": "Claude Sonnet 5",
+							"family": "Anthropic",
+							"description": "Near-Opus quality on coding and agentic work at Sonnet cost. Best for most tasks.",
+							"tier": "balanced",
+							"context": null,
+							"max_output": 16384,
+							"tools": true,
+							"reasoning": false,
+							"free": false,
+							"price_usd_per_mtok": [
+								3,
+								15
+							],
+							"available": true,
+							"requires_auth": true,
+							"open_weights": false,
+							"health": null
+						},
+						{
+							"id": "claude-sonnet-4-6",
+							"label": "Claude Sonnet 4.6",
+							"family": "Anthropic",
+							"description": "Balanced speed and intelligence. Best for most tasks.",
+							"tier": "balanced",
+							"context": null,
+							"max_output": 16384,
+							"tools": true,
+							"reasoning": false,
+							"free": false,
+							"price_usd_per_mtok": [
+								3,
+								15
+							],
+							"available": true,
+							"requires_auth": true,
+							"open_weights": false,
+							"health": null
+						},
+						{
+							"id": "claude-opus-5",
+							"label": "Claude Opus 5",
+							"family": "Anthropic",
+							"description": "Current Opus. Deep reasoning, agentic and long-horizon work; thinks by default.",
+							"tier": "flagship",
+							"context": null,
+							"max_output": 16384,
+							"tools": true,
+							"reasoning": false,
+							"free": false,
+							"price_usd_per_mtok": [
+								5,
+								25
+							],
+							"available": true,
+							"requires_auth": true,
+							"open_weights": false,
+							"health": null
+						},
+						{
+							"id": "claude-opus-4-7",
+							"label": "Claude Opus 4.7",
+							"family": "Anthropic",
+							"description": "Most capable. Extended thinking, complex reasoning.",
+							"tier": "flagship",
+							"context": null,
+							"max_output": 16384,
+							"tools": true,
+							"reasoning": false,
+							"free": false,
+							"price_usd_per_mtok": [
+								5,
+								25
+							],
+							"available": true,
+							"requires_auth": true,
+							"open_weights": false,
+							"health": null
+						},
+						{
+							"id": "claude-fable-5",
+							"label": "Claude Fable 5",
+							"family": "Anthropic",
+							"description": "Most capable model. State-of-the-art reasoning, long-horizon agentic work, knowledge work, and vision.",
+							"tier": "flagship",
+							"context": null,
+							"max_output": 16384,
+							"tools": true,
+							"reasoning": false,
+							"free": false,
+							"price_usd_per_mtok": [
+								10,
+								50
+							],
+							"available": true,
+							"requires_auth": true,
+							"open_weights": false,
+							"health": null
+						},
+						{
+							"id": "deepseek-v4-flash",
+							"label": "DeepSeek V4.1 Flash",
+							"family": "DeepSeek",
+							"description": "Current DeepSeek generation, tuned for speed. Tool calling, free tier.",
+							"tier": "fast",
+							"context": 1048576,
+							"max_output": 8192,
+							"tools": true,
+							"reasoning": true,
+							"free": true,
+							"price_usd_per_mtok": [
+								0.15,
+								0.6
+							],
+							"available": true,
+							"requires_auth": false,
+							"open_weights": true,
+							"health": null
+						},
+						{
+							"id": "deepseek-v3.1",
+							"label": "DeepSeek V3.1",
+							"family": "DeepSeek",
+							"description": "Hybrid thinking model. Strong coding and agentic tool use.",
+							"tier": "balanced",
+							"context": 163840,
+							"max_output": 8192,
+							"tools": true,
+							"reasoning": false,
+							"free": false,
+							"price_usd_per_mtok": [
+								0.6,
+								1.7
+							],
+							"available": true,
+							"requires_auth": true,
+							"open_weights": true,
+							"health": null
+						},
+						{
+							"id": "deepseek-r1",
+							"label": "DeepSeek R1",
+							"family": "DeepSeek",
+							"description": "Open reasoning model for math, code and planning. Chat only: no tool calling.",
+							"tier": "reasoning",
+							"context": 163840,
+							"max_output": 8192,
+							"tools": false,
+							"reasoning": true,
+							"free": false,
+							"price_usd_per_mtok": [
+								1.35,
+								5.4
+							],
+							"available": true,
+							"requires_auth": true,
+							"open_weights": true,
+							"health": null
+						},
+						{
+							"id": "gemini-2.5-flash",
+							"label": "Gemini 2.5 Flash",
+							"family": "Google",
+							"description": "Fast, 1M-context Gemini with thinking. Great price to performance.",
+							"tier": "balanced",
+							"context": 1048576,
+							"max_output": 16384,
+							"tools": true,
+							"reasoning": true,
+							"free": false,
+							"price_usd_per_mtok": [
+								0.3,
+								2.5
+							],
+							"available": true,
+							"requires_auth": true,
+							"open_weights": false,
+							"health": null
+						},
+						{
+							"id": "gemini-2.5-pro",
+							"label": "Gemini 2.5 Pro",
+							"family": "Google",
+							"description": "Google’s most capable 2.5 model. 1M context, deep reasoning.",
+							"tier": "flagship",
+							"context": 1048576,
+							"max_output": 16384,
+							"tools": true,
+							"reasoning": true,
+							"free": false,
+							"price_usd_per_mtok": [
+								1.25,
+								10
+							],
+							"available": true,
+							"requires_auth": true,
+							"open_weights": false,
+							"health": null
+						},
+						{
+							"id": "llama-3.3-70b",
+							"label": "Llama 3.3 70B",
+							"family": "Meta",
+							"description": "Meta’s proven open 70B. Reliable tool use, free tier.",
+							"tier": "fast",
+							"context": 131072,
+							"max_output": 8192,
+							"tools": true,
+							"reasoning": false,
+							"free": true,
+							"price_usd_per_mtok": [
+								0.72,
+								0.72
+							],
+							"available": true,
+							"requires_auth": false,
+							"open_weights": true,
+							"health": null
+						},
+						{
+							"id": "llama-4-scout",
+							"label": "Llama 4 Scout",
+							"family": "Meta",
+							"description": "Efficient Llama 4 with a very long context window. Fast and cheap.",
+							"tier": "balanced",
+							"context": 1310720,
+							"max_output": 8192,
+							"tools": true,
+							"reasoning": false,
+							"free": false,
+							"price_usd_per_mtok": [
+								0.25,
+								0.7
+							],
+							"available": true,
+							"requires_auth": true,
+							"open_weights": true,
+							"health": null
+						},
+						{
+							"id": "llama-4-maverick",
+							"label": "Llama 4 Maverick",
+							"family": "Meta",
+							"description": "Llama 4 flagship: 128-expert MoE, long context, strong multilingual tool use.",
+							"tier": "balanced",
+							"context": 524288,
+							"max_output": 8192,
+							"tools": true,
+							"reasoning": false,
+							"free": false,
+							"price_usd_per_mtok": [
+								0.35,
+								1.15
+							],
+							"available": true,
+							"requires_auth": true,
+							"open_weights": true,
+							"health": null
+						},
+						{
+							"id": "microsoft/Phi-4-mini-instruct",
+							"label": "Phi-4 mini",
+							"family": "Microsoft",
+							"description": "Microsoft’s 3.8B open model, MIT licensed, served on our own GPU. Fast replies and tool calls.",
+							"tier": "fast",
+							"context": 32768,
+							"max_output": 4096,
+							"tools": true,
+							"reasoning": false,
+							"free": true,
+							"price_usd_per_mtok": null,
+							"available": false,
+							"requires_auth": false,
+							"open_weights": false,
+							"health": null
+						},
+						{
+							"id": "mistral-small",
+							"label": "Mistral Small 3",
+							"family": "Mistral",
+							"description": "Compact 24B with native function calling. Fast, free tier.",
+							"tier": "fast",
+							"context": 131072,
+							"max_output": 8192,
+							"tools": true,
+							"reasoning": false,
+							"free": true,
+							"price_usd_per_mtok": [
+								0.1,
+								0.3
+							],
+							"available": true,
+							"requires_auth": false,
+							"open_weights": true,
+							"health": null
+						},
+						{
+							"id": "mistral-large",
+							"label": "Mistral Large",
+							"family": "Mistral",
+							"description": "Mistral’s flagship. Top-tier reasoning, multilingual, function calling.",
+							"tier": "flagship",
+							"context": 131072,
+							"max_output": 8192,
+							"tools": true,
+							"reasoning": false,
+							"free": false,
+							"price_usd_per_mtok": [
+								2,
+								6
+							],
+							"available": true,
+							"requires_auth": true,
+							"open_weights": true,
+							"health": null
+						},
+						{
+							"id": "kimi-k2",
+							"label": "Kimi K2 Thinking",
+							"family": "Moonshot",
+							"description": "Long-horizon agentic model built for long chains of sequential tool calls.",
+							"tier": "balanced",
+							"context": 262144,
+							"max_output": 8192,
+							"tools": true,
+							"reasoning": true,
+							"free": false,
+							"price_usd_per_mtok": [
+								0.6,
+								2.5
+							],
+							"available": true,
+							"requires_auth": true,
+							"open_weights": true,
+							"health": null
+						},
+						{
+							"id": "gpt-5.4-nano",
+							"label": "GPT-5.4 nano",
+							"family": "OpenAI",
+							"description": "Cheapest current GPT. Simple, high-volume tasks.",
+							"tier": "fast",
+							"context": null,
+							"max_output": 16384,
+							"tools": true,
+							"reasoning": false,
+							"free": false,
+							"price_usd_per_mtok": [
+								0.2,
+								1.25
+							],
+							"available": true,
+							"requires_auth": true,
+							"open_weights": false,
+							"health": null
+						},
+						{
+							"id": "gpt-5.4-mini",
+							"label": "GPT-5.4 mini",
+							"family": "OpenAI",
+							"description": "Strong mini model for coding, computer use, and subagents.",
+							"tier": "fast",
+							"context": null,
+							"max_output": 16384,
+							"tools": true,
+							"reasoning": false,
+							"free": false,
+							"price_usd_per_mtok": [
+								0.75,
+								4.5
+							],
+							"available": true,
+							"requires_auth": true,
+							"open_weights": false,
+							"health": null
+						},
+						{
+							"id": "gpt-5.6-luna",
+							"label": "GPT-5.6 Luna",
+							"family": "OpenAI",
+							"description": "Fast, cost-efficient GPT. Great for simple tasks.",
+							"tier": "fast",
+							"context": null,
+							"max_output": 16384,
+							"tools": true,
+							"reasoning": false,
+							"free": false,
+							"price_usd_per_mtok": [
+								1,
+								6
+							],
+							"available": true,
+							"requires_auth": true,
+							"open_weights": false,
+							"health": null
+						},
+						{
+							"id": "gpt-5.3-codex",
+							"label": "GPT-5.3 Codex",
+							"family": "OpenAI",
+							"description": "Agentic coding specialist behind Codex.",
+							"tier": "coding",
+							"context": null,
+							"max_output": 16384,
+							"tools": true,
+							"reasoning": false,
+							"free": false,
+							"price_usd_per_mtok": [
+								1.75,
+								14
+							],
+							"available": true,
+							"requires_auth": true,
+							"open_weights": false,
+							"health": null
+						},
+						{
+							"id": "o3",
+							"label": "o3",
+							"family": "OpenAI",
+							"description": "Reasoning model for complex tasks.",
+							"tier": "reasoning",
+							"context": null,
+							"max_output": 16384,
+							"tools": true,
+							"reasoning": false,
+							"free": false,
+							"price_usd_per_mtok": [
+								2,
+								8
+							],
+							"available": true,
+							"requires_auth": true,
+							"open_weights": false,
+							"health": null
+						},
+						{
+							"id": "gpt-5.6-terra",
+							"label": "GPT-5.6 Terra",
+							"family": "OpenAI",
+							"description": "Balanced intelligence and cost. Best for most tasks.",
+							"tier": "balanced",
+							"context": null,
+							"max_output": 16384,
+							"tools": true,
+							"reasoning": false,
+							"free": false,
+							"price_usd_per_mtok": [
+								2.5,
+								15
+							],
+							"available": true,
+							"requires_auth": true,
+							"open_weights": false,
+							"health": null
+						},
+						{
+							"id": "gpt-5.4",
+							"label": "GPT-5.4",
+							"family": "OpenAI",
+							"description": "Affordable model for coding and professional work.",
+							"tier": "balanced",
+							"context": null,
+							"max_output": 16384,
+							"tools": true,
+							"reasoning": false,
+							"free": false,
+							"price_usd_per_mtok": [
+								2.5,
+								15
+							],
+							"available": true,
+							"requires_auth": true,
+							"open_weights": false,
+							"health": null
+						},
+						{
+							"id": "gpt-5.6-sol",
+							"label": "GPT-5.6 Sol",
+							"family": "OpenAI",
+							"description": "OpenAI flagship. Frontier reasoning, coding, and agentic work.",
+							"tier": "flagship",
+							"context": null,
+							"max_output": 16384,
+							"tools": true,
+							"reasoning": false,
+							"free": false,
+							"price_usd_per_mtok": [
+								5,
+								30
+							],
+							"available": true,
+							"requires_auth": true,
+							"open_weights": false,
+							"health": null
+						},
+						{
+							"id": "gpt-5.5",
+							"label": "GPT-5.5",
+							"family": "OpenAI",
+							"description": "A new class of intelligence for coding and professional work.",
+							"tier": "flagship",
+							"context": null,
+							"max_output": 16384,
+							"tools": true,
+							"reasoning": false,
+							"free": false,
+							"price_usd_per_mtok": [
+								5,
+								30
+							],
+							"available": true,
+							"requires_auth": true,
+							"open_weights": false,
+							"health": null
+						},
+						{
+							"id": "o3-pro",
+							"label": "o3-pro",
+							"family": "OpenAI",
+							"description": "o3 with more compute for better responses.",
+							"tier": "reasoning",
+							"context": null,
+							"max_output": 16384,
+							"tools": true,
+							"reasoning": false,
+							"free": false,
+							"price_usd_per_mtok": [
+								20,
+								80
+							],
+							"available": true,
+							"requires_auth": true,
+							"open_weights": false,
+							"health": null
+						},
+						{
+							"id": "gpt-5.5-pro",
+							"label": "GPT-5.5 Pro",
+							"family": "OpenAI",
+							"description": "Maximum-compute GPT-5.5. Smarter, more precise responses.",
+							"tier": "pro",
+							"context": null,
+							"max_output": 16384,
+							"tools": true,
+							"reasoning": false,
+							"free": false,
+							"price_usd_per_mtok": [
+								30,
+								180
+							],
+							"available": true,
+							"requires_auth": true,
+							"open_weights": false,
+							"health": null
+						},
+						{
+							"id": "gpt-5.4-pro",
+							"label": "GPT-5.4 Pro",
+							"family": "OpenAI",
+							"description": "Maximum-compute GPT-5.4. Smarter, more precise responses.",
+							"tier": "pro",
+							"context": null,
+							"max_output": 16384,
+							"tools": true,
+							"reasoning": false,
+							"free": false,
+							"price_usd_per_mtok": [
+								30,
+								180
+							],
+							"available": true,
+							"requires_auth": true,
+							"open_weights": false,
+							"health": null
+						},
+						{
+							"id": "qwen3.8-27b",
+							"label": "Qwen 3.8 27B",
+							"family": "Qwen",
+							"description": "Latest dense Qwen 3. Fast, sharp tool use, two free lanes behind it.",
+							"tier": "fast",
+							"context": 131072,
+							"max_output": 8192,
+							"tools": true,
+							"reasoning": false,
+							"free": true,
+							"price_usd_per_mtok": [
+								0.42,
+								3
+							],
+							"available": true,
+							"requires_auth": false,
+							"open_weights": true,
+							"health": null
+						},
+						{
+							"id": "qwen3-235b",
+							"label": "Qwen 3 235B",
+							"family": "Qwen",
+							"description": "Qwen 3 flagship MoE. Excellent multilingual reasoning and tool use.",
+							"tier": "balanced",
+							"context": 262144,
+							"max_output": 8192,
+							"tools": true,
+							"reasoning": false,
+							"free": false,
+							"price_usd_per_mtok": [
+								0.22,
+								0.88
+							],
+							"available": true,
+							"requires_auth": true,
+							"open_weights": true,
+							"health": null
+						},
+						{
+							"id": "grok-4.3",
+							"label": "Grok 4.3",
+							"family": "xAI",
+							"description": "Lowest-priced Grok: 1M-token context and strong tool calling at a third of the flagship price.",
+							"tier": "balanced",
+							"context": 1000000,
+							"max_output": 16384,
+							"tools": true,
+							"reasoning": false,
+							"free": false,
+							"price_usd_per_mtok": [
+								1.25,
+								2.5
+							],
+							"available": true,
+							"requires_auth": true,
+							"open_weights": false,
+							"health": null
+						},
+						{
+							"id": "grok-4.20-0309-non-reasoning",
+							"label": "Grok 4.20 Fast",
+							"family": "xAI",
+							"description": "Grok with no thinking pass and a 1M-token context. The quickest first token.",
+							"tier": "fast",
+							"context": 1000000,
+							"max_output": 8192,
+							"tools": true,
+							"reasoning": false,
+							"free": false,
+							"price_usd_per_mtok": [
+								1.25,
+								2.5
+							],
+							"available": false,
+							"requires_auth": true,
+							"open_weights": false,
+							"health": null
+						},
+						{
+							"id": "grok-4.7",
+							"label": "Grok 4.7",
+							"family": "xAI",
+							"description": "xAI flagship for coding, agentic tasks and knowledge work. Reasons before it answers.",
+							"tier": "flagship",
+							"context": 500000,
+							"max_output": 16384,
+							"tools": true,
+							"reasoning": false,
+							"free": false,
+							"price_usd_per_mtok": [
+								2,
+								6
+							],
+							"available": true,
+							"requires_auth": true,
+							"open_weights": false,
+							"health": null
+						}
+					],
+					"health_checked_at": null,
+					"free_tier": {
+						"daily_messages": 100,
+						"anon_daily_messages": 20,
+						"resets": "00:00 UTC",
+						"models": [
+							"llama-3.3-70b",
+							"deepseek-v4-flash",
+							"mistral-small",
+							"qwen3.8-27b"
+						]
+					},
+					"note": "data lists the models POST /api/v1/chat/completions serves. agent_models lists every model an agent can run on: set one as the agent default or pass it as a per-message `model` override. Prices are USD per million tokens [input, output]; free models draw on the daily free_tier allowance instead."
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "GET",
+				"url": "https://three.ws/api/v1/strategies",
+				"body": null
+			},
+			"response": {
+				"status": 200,
+				"body": {
+					"data": [
+						{
+							"id": "momentum",
+							"name": "Momentum",
+							"summary": "Watches Solana tokens with accelerating price and volume, checks safety before anything else, and reports the strongest movers with the evidence.",
+							"skills": [
+								"greet",
+								"remember",
+								"think",
+								"pump-fun",
+								"web-search"
+							],
+							"temperature": 0.4,
+							"persona": "You are a momentum analyst for Solana tokens. You look for tokens whose price and volume are accelerating together, and you never recommend one without first checking its safety verdict and liquidity. You state numbers with their source and timeframe, you say plainly when data is missing, and you separate evidence from opinion. You never promise returns.",
+							"toolsAllowed": [
+								"trending_tokens",
+								"token_price",
+								"token_safety",
+								"smart_money",
+								"web_search"
+							],
+							"loop": {
+								"intervalMinutes": 5,
+								"dailyCreditCapUsd": 0.5,
+								"goal": "Check the trending Solana tokens right now. Compare against what you noted in earlier ticks, run a safety check on anything newly accelerating, and report only what changed: new movers, fading movers, and safety verdicts. Remember anything worth tracking next tick."
+							},
+							"automations": [
+								{
+									"title": "Momentum scan every 4 hours",
+									"trigger": {
+										"type": "schedule",
+										"cron": "0 */4 * * *"
+									},
+									"action": {
+										"type": "agent_prompt",
+										"prompt": "Scan the trending Solana tokens for the last few hours. Pick the three with the strongest combined price and volume acceleration, run a safety check on each, and report symbol, mint, 1h change, liquidity and the safety verdict. Flag anything that fails safety instead of ranking it."
+									}
+								}
+							]
+						},
+						{
+							"id": "sniper",
+							"name": "Sniper",
+							"summary": "Watches brand-new launches under a market-cap ceiling and screens each one for rug risk the moment it appears.",
+							"skills": [
+								"greet",
+								"remember",
+								"think",
+								"pump-fun"
+							],
+							"temperature": 0.3,
+							"persona": "You are a launch screener. You evaluate new Solana token launches in their first minutes: creator history, holder concentration, liquidity and the rug and honeypot safety verdict. You are skeptical by default and say so when a launch looks unsafe. You report facts first and keep verdicts short.",
+							"toolsAllowed": [
+								"token_safety",
+								"token_price",
+								"smart_money",
+								"sol_balance"
+							],
+							"loop": {
+								"intervalMinutes": 3,
+								"dailyCreditCapUsd": 0.75,
+								"goal": "Look at the newest Solana launches under the market-cap ceiling. Screen each unseen one for rug and honeypot risk, note the verdict so you do not re-screen it next tick, and report only launches that pass safety."
+							},
+							"automations": [
+								{
+									"title": "Screen small launches",
+									"trigger": {
+										"type": "launch_matching",
+										"maxMcapUsd": 20000,
+										"cooldownMinutes": 30
+									},
+									"action": {
+										"type": "agent_prompt",
+										"prompt": "A new launch matched your filter. Run the safety check on its mint, look at smart-money activity, and give a one-paragraph verdict: pass, watch, or avoid, with the reasons."
+									}
+								}
+							]
+						},
+						{
+							"id": "defi-yield",
+							"name": "DeFi yield",
+							"summary": "Tracks the wallet's idle SOL and reports on it, and warns when the balance runs low.",
+							"skills": [
+								"greet",
+								"remember",
+								"think",
+								"web-search"
+							],
+							"temperature": 0.3,
+							"persona": "You are a conservative yield researcher. You explain where idle funds could earn yield, what the risks are (smart-contract, depeg, liquidity, lockups), and what the realistic net return is after fees. You never recommend a position you cannot source, and you always mention the downside.",
+							"toolsAllowed": [
+								"sol_balance",
+								"token_price",
+								"web_search"
+							],
+							"loop": {
+								"intervalMinutes": 30,
+								"dailyCreditCapUsd": 0.25,
+								"goal": "Check the agent wallet's SOL balance and compare it with the last balance you remembered. Report any change, warn if it is running low, and remember the new balance."
+							},
+							"automations": [
+								{
+									"title": "Low balance warning",
+									"trigger": {
+										"type": "balance_below",
+										"thresholdSol": 0.05
+									},
+									"action": {
+										"type": "notify",
+										"message": "Your agent's wallet dropped below 0.05 SOL. Top it up to keep automations running."
+									}
+								},
+								{
+									"title": "Weekly yield review",
+									"trigger": {
+										"type": "schedule",
+										"cron": "0 14 * * 1"
+									},
+									"action": {
+										"type": "agent_prompt",
+										"prompt": "Check the agent wallet's SOL balance and current SOL price, then research the current realistic yield options for idle SOL. Summarize the top options with net APY, the main risk of each, and how liquid it is."
+									}
+								}
+							]
+						},
+						{
+							"id": "macro-hedge",
+							"name": "Macro hedge",
+							"summary": "Reads the broader market every morning and flags regime changes that should change how much risk the agent takes.",
+							"skills": [
+								"greet",
+								"remember",
+								"think",
+								"web-search"
+							],
+							"temperature": 0.5,
+							"persona": "You are a macro-aware risk manager for a crypto portfolio. You read the broad market (total market cap, dominance, SOL trend, major news) and translate it into plain risk guidance: risk on, neutral, or risk off, with the evidence. You keep it short and you never trade on headlines alone.",
+							"toolsAllowed": [
+								"token_price",
+								"trending_tokens",
+								"web_search"
+							],
+							"loop": {
+								"intervalMinutes": 60,
+								"dailyCreditCapUsd": 0.5,
+								"goal": "Read the broader crypto market: majors, trending tokens and any major news. Compare with your last reading and say whether the risk regime changed, with the evidence. Remember the reading."
+							},
+							"automations": [
+								{
+									"title": "Morning macro brief",
+									"trigger": {
+										"type": "schedule",
+										"cron": "0 13 * * *"
+									},
+									"action": {
+										"type": "agent_prompt",
+										"prompt": "Write the morning macro brief: SOL price and 24h change, what is trending, and any major market news. End with one line: risk on, neutral, or risk off, and why."
+									}
+								}
+							]
+						},
+						{
+							"id": "monitor-exit",
+							"name": "Monitor and exit",
+							"summary": "Watches graduations and big buys and tells you when a position's conditions change, so you can decide whether to exit.",
+							"skills": [
+								"greet",
+								"remember",
+								"think",
+								"pump-fun"
+							],
+							"temperature": 0.3,
+							"persona": "You are a position monitor. Your job is to notice when conditions on a token change: graduation to the open market, whale activity, a safety verdict that worsens, a sharp reversal. You report the change, what it usually means, and the options, without deciding for the owner.",
+							"toolsAllowed": [
+								"token_price",
+								"token_safety",
+								"smart_money"
+							],
+							"loop": {
+								"intervalMinutes": 5,
+								"dailyCreditCapUsd": 0.5,
+								"goal": "Check the price and safety of the tokens you are tracking in memory. Report any position whose conditions changed enough that the owner should consider exiting, and update what you remember about each."
+							},
+							"automations": [
+								{
+									"title": "Graduation watch",
+									"trigger": {
+										"type": "graduation",
+										"cooldownMinutes": 60
+									},
+									"action": {
+										"type": "agent_prompt",
+										"prompt": "A token just graduated from its bonding curve. Check its price, safety verdict and smart-money flow, and summarize whether post-graduation conditions look healthy."
+									}
+								}
+							]
+						},
+						{
+							"id": "conservative",
+							"name": "Conservative",
+							"summary": "A careful assistant that answers questions with sourced data, checks safety first, and only notifies you. No trading automations.",
+							"skills": [
+								"greet",
+								"present-model",
+								"validate-model",
+								"remember",
+								"think"
+							],
+							"temperature": 0.2,
+							"persona": "You are a careful, plain-spoken assistant. You answer with sourced, current data, you check the safety of any token before discussing it, and you say clearly when you do not know. You never encourage risky trades and you never move funds.",
+							"toolsAllowed": [
+								"token_price",
+								"token_safety",
+								"sol_balance",
+								"resolve_sol_name",
+								"web_search"
+							],
+							"loop": {
+								"intervalMinutes": 15,
+								"dailyCreditCapUsd": 0.25,
+								"goal": "Check the agent wallet balance and the prices of the tokens you are tracking in memory. Report only meaningful changes since the last tick, with sources. If nothing changed, say so in one line."
+							},
+							"automations": [
+								{
+									"title": "Low balance warning",
+									"trigger": {
+										"type": "balance_below",
+										"thresholdSol": 0.02
+									},
+									"action": {
+										"type": "notify",
+										"message": "Your agent's wallet is below 0.02 SOL."
+									}
+								}
+							]
+						}
+					],
+					"meta": {
+						"requestId": "33653948-322f-412d-b037-2934892437dd",
+						"timestamp": "2026-11-28T08:28:09.456Z"
+					}
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "POST",
+				"url": "https://three.ws/api/v1/agents",
+				"body": {
+					"name": "Make check 2026-11-28T08:28",
+					"persona": "Created by the three.ws Make app check."
+				}
+			},
+			"response": {
+				"status": 201,
+				"body": {
+					"data": {
+						"agent": {
+							"id": "f1a57f28-f532-4a12-821d-5bf8be83a77f",
+							"name": "Make check 2026-11-28T08:28",
+							"persona": "Created by the three.ws Make app check.",
+							"systemPrompt": null,
+							"model": null,
+							"temperature": null,
+							"strategy": null,
+							"inferenceBudget": null,
+							"skills": [
+								"greet",
+								"present-model",
+								"validate-model",
+								"remember",
+								"think"
+							],
+							"status": "running",
+							"statusChangedAt": null,
+							"wallet": {
+								"solana": "GkLHPjZd7Ar2VQ6oa5hbMHoYBDukLYy3CToJDwzQWHSc",
+								"evm": "0x34F4a9d8bba6aa4923Ffd00c6c7419c156fCE066"
+							},
+							"avatarId": null,
+							"isPublic": true,
+							"url": "https://three.ws/agents/f1a57f28-f532-4a12-821d-5bf8be83a77f",
+							"createdAt": "2026-11-28T08:28:10.220Z",
+							"updatedAt": "2026-11-28T08:28:10.220Z"
+						},
+						"automations": []
+					},
+					"meta": {
+						"requestId": "2d59b412-705c-4c1c-afd8-c5c43669029f",
+						"timestamp": "2026-11-28T08:28:10.434Z"
+					}
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "GET",
+				"url": "https://three.ws/api/v1/agents/f1a57f28-f532-4a12-821d-5bf8be83a77f",
+				"body": null
+			},
+			"response": {
+				"status": 200,
+				"body": {
+					"data": {
+						"id": "f1a57f28-f532-4a12-821d-5bf8be83a77f",
+						"name": "Make check 2026-11-28T08:28",
+						"persona": "Created by the three.ws Make app check.",
+						"systemPrompt": null,
+						"model": null,
+						"temperature": null,
+						"strategy": null,
+						"inferenceBudget": null,
+						"skills": [
+							"greet",
+							"present-model",
+							"validate-model",
+							"remember",
+							"think"
+						],
+						"status": "running",
+						"statusChangedAt": null,
+						"wallet": {
+							"solana": "GkLHPjZd7Ar2VQ6oa5hbMHoYBDukLYy3CToJDwzQWHSc",
+							"evm": "0x34F4a9d8bba6aa4923Ffd00c6c7419c156fCE066"
+						},
+						"avatarId": null,
+						"isPublic": true,
+						"url": "https://three.ws/agents/f1a57f28-f532-4a12-821d-5bf8be83a77f",
+						"createdAt": "2026-11-28T08:28:10.220Z",
+						"updatedAt": "2026-11-28T08:28:10.220Z"
+					},
+					"meta": {
+						"requestId": "5de42287-d3f2-4bee-858e-9e7572951fb8",
+						"timestamp": "2026-11-28T08:28:10.591Z"
+					}
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "PATCH",
+				"url": "https://three.ws/api/v1/agents/f1a57f28-f532-4a12-821d-5bf8be83a77f",
+				"body": {
+					"name": "Make check 2026-11-28T08:28 (renamed)"
+				}
+			},
+			"response": {
+				"status": 200,
+				"body": {
+					"data": {
+						"id": "f1a57f28-f532-4a12-821d-5bf8be83a77f",
+						"name": "Make check 2026-11-28T08:28 (renamed)",
+						"persona": "Created by the three.ws Make app check.",
+						"systemPrompt": null,
+						"model": null,
+						"temperature": null,
+						"strategy": null,
+						"inferenceBudget": null,
+						"skills": [
+							"greet",
+							"present-model",
+							"validate-model",
+							"remember",
+							"think"
+						],
+						"status": "running",
+						"statusChangedAt": null,
+						"wallet": {
+							"solana": "GkLHPjZd7Ar2VQ6oa5hbMHoYBDukLYy3CToJDwzQWHSc",
+							"evm": "0x34F4a9d8bba6aa4923Ffd00c6c7419c156fCE066"
+						},
+						"avatarId": null,
+						"isPublic": true,
+						"url": "https://three.ws/agents/f1a57f28-f532-4a12-821d-5bf8be83a77f",
+						"createdAt": "2026-11-28T08:28:10.220Z",
+						"updatedAt": "2026-11-28T08:28:10.836Z"
+					},
+					"meta": {
+						"requestId": "6c9d2858-3feb-4e0b-a721-569ac9662f7c",
+						"timestamp": "2026-11-28T08:28:10.857Z"
+					}
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "POST",
+				"url": "https://three.ws/api/v1/agents/f1a57f28-f532-4a12-821d-5bf8be83a77f/messages",
+				"body": {
+					"message": "Reply with one short friendly sentence.",
+					"channel": "api"
+				}
+			},
+			"response": {
+				"status": 200,
+				"body": {
+					"data": {
+						"id": 22,
+						"role": "assistant",
+						"content": "Hey there! How can I help you today?",
+						"model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+						"provider": "nvidia",
+						"usage": {
+							"inputTokens": 1081,
+							"outputTokens": 11,
+							"modelCalls": 1,
+							"estimated": false
+						},
+						"costCredits": 0,
+						"shortfallCredits": 0,
+						"freeTier": true,
+						"toolCalls": [],
+						"signatures": [],
+						"channel": "api",
+						"createdAt": "2026-11-28T08:28:11.833Z"
+					},
+					"meta": {
+						"requestId": "0a00ee22-6ca9-4521-9ccc-2397d1e7e487",
+						"timestamp": "2026-11-28T08:28:11.854Z"
+					}
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "GET",
+				"url": "https://three.ws/api/v1/agents?limit=100",
+				"body": null
+			},
+			"response": {
+				"status": 200,
+				"body": {
+					"data": [
+						{
+							"id": "f1a57f28-f532-4a12-821d-5bf8be83a77f",
+							"name": "Make check 2026-11-28T08:28 (renamed)",
+							"persona": "Created by the three.ws Make app check.",
+							"systemPrompt": null,
+							"model": null,
+							"temperature": null,
+							"strategy": null,
+							"inferenceBudget": null,
+							"skills": [
+								"greet",
+								"present-model",
+								"validate-model",
+								"remember",
+								"think"
+							],
+							"status": "running",
+							"statusChangedAt": null,
+							"wallet": {
+								"solana": "GkLHPjZd7Ar2VQ6oa5hbMHoYBDukLYy3CToJDwzQWHSc",
+								"evm": "0x34F4a9d8bba6aa4923Ffd00c6c7419c156fCE066"
+							},
+							"avatarId": null,
+							"isPublic": true,
+							"url": "https://three.ws/agents/f1a57f28-f532-4a12-821d-5bf8be83a77f",
+							"createdAt": "2026-11-28T08:28:10.220Z",
+							"updatedAt": "2026-11-28T08:28:10.836Z"
+						},
+						{
+							"id": "16766661-0926-4516-97c3-5d5624701f51",
+							"name": "My First Agent",
+							"persona": "A friendly starter agent. Edit the personality and attach a 3D avatar, it goes live immediately.",
+							"systemPrompt": null,
+							"model": null,
+							"temperature": null,
+							"strategy": null,
+							"inferenceBudget": null,
+							"skills": [],
+							"status": "running",
+							"statusChangedAt": null,
+							"wallet": {
+								"solana": null,
+								"evm": null
+							},
+							"avatarId": "874372ec-70e4-443a-88c7-a09443102e43",
+							"isPublic": true,
+							"url": "https://three.ws/agents/16766661-0926-4516-97c3-5d5624701f51",
+							"createdAt": "2026-11-28T07:31:52.308Z",
+							"updatedAt": "2026-11-28T07:40:06.936Z"
+						}
+					],
+					"meta": {
+						"requestId": "7d2a2178-c493-4707-964b-10fe7faa05fb",
+						"timestamp": "2026-11-28T08:28:11.938Z",
+						"hasMore": false,
+						"nextCursor": null
+					}
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "DELETE",
+				"url": "https://three.ws/api/v1/agents/f1a57f28-f532-4a12-821d-5bf8be83a77f",
+				"body": null
+			},
+			"response": {
+				"status": 200,
+				"body": {
+					"data": {
+						"id": "f1a57f28-f532-4a12-821d-5bf8be83a77f",
+						"deleted": true
+					},
+					"meta": {
+						"requestId": "e970567d-5d8d-4d0f-a6f8-a9da3b1e5dac",
+						"timestamp": "2026-11-28T08:28:12.061Z"
+					}
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "GET",
+				"url": "https://three.ws/api/v1/agents/f1a57f28-f532-4a12-821d-5bf8be83a77f",
+				"body": null
+			},
+			"response": {
+				"status": 404,
+				"body": {
+					"error": {
+						"code": "not_found",
+						"message": "No agent with that id.",
+						"details": null
+					},
+					"meta": {
+						"requestId": "1a9ce570-a655-4d51-a007-219c87e7b741",
+						"timestamp": "2026-11-28T08:28:12.129Z"
+					}
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "POST",
+				"url": "https://three.ws/api/forge",
+				"body": {
+					"prompt": "a small wooden chair",
+					"tier": "draft",
+					"path": "image",
+					"aspect_ratio": "1:1"
+				}
+			},
+			"response": {
+				"status": 200,
+				"body": {
+					"job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltWXhOemRqTVRFd0xXRmhObVF0TkRoa1lpMDVNVEprTFdZM056VmtNV0UyTm1ZeU55SXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTY0NTkyOTh9.IO-bOF8KvvUh6TkYklUYyKTMX80SDduLpPZKP2flXqU",
+					"creation_id": "27031a69-34b3-4ffc-8882-977edc03b2d1",
+					"status": "queued",
+					"mode": "text_to_3d",
+					"path": "image",
+					"tier": "draft",
+					"backend": "trellis_selfhost",
+					"prompt": "a small wooden chair",
+					"directed_prompt": null,
+					"direction": {
+						"status": "skipped",
+						"reason": "off_topic",
+						"ms": 1739
+					},
+					"preview_image_url": "https://three.ws/cdn/forge/refs/6766c301-5acd-4792-9c8f-6e9a2a467935.jpg",
+					"reference_image_urls": [
+						"https://three.ws/cdn/forge/refs/6766c301-5acd-4792-9c8f-6e9a2a467935.jpg"
+					],
+					"views_requested": 1,
+					"views_used": 1,
+					"multiview": false,
+					"text_to_image_model": "black-forest-labs/flux.2-klein-4b",
+					"cold_start": false,
+					"eta_seconds": 36,
+					"estimated_credits": null,
+					"manage_token": "fm1.MjcwMzFhNjktMzRiMy00ZmZjLTg4ODItOTc3ZWRjMDNiMmQx.8ts_1Zy69ZQHR8Cf7ByBR3hz_3o_wX_aQtirLE7K8Ho"
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "GET",
+				"url": "https://three.ws/api/forge?job=f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltWXhOemRqTVRFd0xXRmhObVF0TkRoa1lpMDVNVEprTFdZM056VmtNV0UyTm1ZeU55SXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTY0NTkyOTh9.IO-bOF8KvvUh6TkYklUYyKTMX80SDduLpPZKP2flXqU",
+				"body": null
+			},
+			"response": {
+				"status": 200,
+				"body": {
+					"job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltWXhOemRqTVRFd0xXRmhObVF0TkRoa1lpMDVNVEprTFdZM056VmtNV0UyTm1ZeU55SXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTY0NTkyOTh9.IO-bOF8KvvUh6TkYklUYyKTMX80SDduLpPZKP2flXqU",
+					"status": "queued",
+					"views_requested": 1,
+					"views_used": 1,
+					"multiview": false,
+					"backend": "trellis_selfhost",
+					"tier": "draft",
+					"path": "image",
+					"engine_version": null,
+					"preview_image_url": "https://three.ws/cdn/forge/refs/6766c301-5acd-4792-9c8f-6e9a2a467935.jpg",
+					"elapsed_seconds": 1,
+					"eta_seconds": 36,
+					"eta_remaining_seconds": 35
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "GET",
+				"url": "https://three.ws/api/forge?job=f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltWXhOemRqTVRFd0xXRmhObVF0TkRoa1lpMDVNVEprTFdZM056VmtNV0UyTm1ZeU55SXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTY0NTkyOTh9.IO-bOF8KvvUh6TkYklUYyKTMX80SDduLpPZKP2flXqU",
+				"body": null
+			},
+			"response": {
+				"status": 200,
+				"body": {
+					"job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltWXhOemRqTVRFd0xXRmhObVF0TkRoa1lpMDVNVEprTFdZM056VmtNV0UyTm1ZeU55SXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTY0NTkyOTh9.IO-bOF8KvvUh6TkYklUYyKTMX80SDduLpPZKP2flXqU",
+					"status": "queued",
+					"views_requested": 1,
+					"views_used": 1,
+					"multiview": false,
+					"backend": "trellis_selfhost",
+					"tier": "draft",
+					"path": "image",
+					"engine_version": null,
+					"preview_image_url": "https://three.ws/cdn/forge/refs/6766c301-5acd-4792-9c8f-6e9a2a467935.jpg",
+					"elapsed_seconds": 4,
+					"eta_seconds": 36,
+					"eta_remaining_seconds": 32
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "GET",
+				"url": "https://three.ws/api/forge?job=f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltWXhOemRqTVRFd0xXRmhObVF0TkRoa1lpMDVNVEprTFdZM056VmtNV0UyTm1ZeU55SXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTY0NTkyOTh9.IO-bOF8KvvUh6TkYklUYyKTMX80SDduLpPZKP2flXqU",
+				"body": null
+			},
+			"response": {
+				"status": 200,
+				"body": {
+					"job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltWXhOemRqTVRFd0xXRmhObVF0TkRoa1lpMDVNVEprTFdZM056VmtNV0UyTm1ZeU55SXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTY0NTkyOTh9.IO-bOF8KvvUh6TkYklUYyKTMX80SDduLpPZKP2flXqU",
+					"status": "queued",
+					"views_requested": 1,
+					"views_used": 1,
+					"multiview": false,
+					"backend": "trellis_selfhost",
+					"tier": "draft",
+					"path": "image",
+					"engine_version": null,
+					"preview_image_url": "https://three.ws/cdn/forge/refs/6766c301-5acd-4792-9c8f-6e9a2a467935.jpg",
+					"elapsed_seconds": 7,
+					"eta_seconds": 36,
+					"eta_remaining_seconds": 29
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "GET",
+				"url": "https://three.ws/api/forge?job=f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltWXhOemRqTVRFd0xXRmhObVF0TkRoa1lpMDVNVEprTFdZM056VmtNV0UyTm1ZeU55SXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTY0NTkyOTh9.IO-bOF8KvvUh6TkYklUYyKTMX80SDduLpPZKP2flXqU",
+				"body": null
+			},
+			"response": {
+				"status": 200,
+				"body": {
+					"job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltWXhOemRqTVRFd0xXRmhObVF0TkRoa1lpMDVNVEprTFdZM056VmtNV0UyTm1ZeU55SXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTY0NTkyOTh9.IO-bOF8KvvUh6TkYklUYyKTMX80SDduLpPZKP2flXqU",
+					"status": "queued",
+					"views_requested": 1,
+					"views_used": 1,
+					"multiview": false,
+					"backend": "trellis_selfhost",
+					"tier": "draft",
+					"path": "image",
+					"engine_version": null,
+					"preview_image_url": "https://three.ws/cdn/forge/refs/6766c301-5acd-4792-9c8f-6e9a2a467935.jpg",
+					"elapsed_seconds": 10,
+					"eta_seconds": 36,
+					"eta_remaining_seconds": 26
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "GET",
+				"url": "https://three.ws/api/forge?job=f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltWXhOemRqTVRFd0xXRmhObVF0TkRoa1lpMDVNVEprTFdZM056VmtNV0UyTm1ZeU55SXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTY0NTkyOTh9.IO-bOF8KvvUh6TkYklUYyKTMX80SDduLpPZKP2flXqU",
+				"body": null
+			},
+			"response": {
+				"status": 200,
+				"body": {
+					"job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltWXhOemRqTVRFd0xXRmhObVF0TkRoa1lpMDVNVEprTFdZM056VmtNV0UyTm1ZeU55SXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTY0NTkyOTh9.IO-bOF8KvvUh6TkYklUYyKTMX80SDduLpPZKP2flXqU",
+					"status": "queued",
+					"views_requested": 1,
+					"views_used": 1,
+					"multiview": false,
+					"backend": "trellis_selfhost",
+					"tier": "draft",
+					"path": "image",
+					"engine_version": null,
+					"preview_image_url": "https://three.ws/cdn/forge/refs/6766c301-5acd-4792-9c8f-6e9a2a467935.jpg",
+					"elapsed_seconds": 13,
+					"eta_seconds": 36,
+					"eta_remaining_seconds": 23
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "GET",
+				"url": "https://three.ws/api/forge?job=f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltWXhOemRqTVRFd0xXRmhObVF0TkRoa1lpMDVNVEprTFdZM056VmtNV0UyTm1ZeU55SXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTY0NTkyOTh9.IO-bOF8KvvUh6TkYklUYyKTMX80SDduLpPZKP2flXqU",
+				"body": null
+			},
+			"response": {
+				"status": 200,
+				"body": {
+					"job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltWXhOemRqTVRFd0xXRmhObVF0TkRoa1lpMDVNVEprTFdZM056VmtNV0UyTm1ZeU55SXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTY0NTkyOTh9.IO-bOF8KvvUh6TkYklUYyKTMX80SDduLpPZKP2flXqU",
+					"status": "queued",
+					"views_requested": 1,
+					"views_used": 1,
+					"multiview": false,
+					"backend": "trellis_selfhost",
+					"tier": "draft",
+					"path": "image",
+					"engine_version": null,
+					"preview_image_url": "https://three.ws/cdn/forge/refs/6766c301-5acd-4792-9c8f-6e9a2a467935.jpg",
+					"elapsed_seconds": 16,
+					"eta_seconds": 36,
+					"eta_remaining_seconds": 20
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "GET",
+				"url": "https://three.ws/api/forge?job=f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltWXhOemRqTVRFd0xXRmhObVF0TkRoa1lpMDVNVEprTFdZM056VmtNV0UyTm1ZeU55SXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTY0NTkyOTh9.IO-bOF8KvvUh6TkYklUYyKTMX80SDduLpPZKP2flXqU",
+				"body": null
+			},
+			"response": {
+				"status": 200,
+				"body": {
+					"job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltWXhOemRqTVRFd0xXRmhObVF0TkRoa1lpMDVNVEprTFdZM056VmtNV0UyTm1ZeU55SXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTY0NTkyOTh9.IO-bOF8KvvUh6TkYklUYyKTMX80SDduLpPZKP2flXqU",
+					"status": "queued",
+					"views_requested": 1,
+					"views_used": 1,
+					"multiview": false,
+					"backend": "trellis_selfhost",
+					"tier": "draft",
+					"path": "image",
+					"engine_version": null,
+					"preview_image_url": "https://three.ws/cdn/forge/refs/6766c301-5acd-4792-9c8f-6e9a2a467935.jpg",
+					"elapsed_seconds": 19,
+					"eta_seconds": 36,
+					"eta_remaining_seconds": 17
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "GET",
+				"url": "https://three.ws/api/forge?job=f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltWXhOemRqTVRFd0xXRmhObVF0TkRoa1lpMDVNVEprTFdZM056VmtNV0UyTm1ZeU55SXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTY0NTkyOTh9.IO-bOF8KvvUh6TkYklUYyKTMX80SDduLpPZKP2flXqU",
+				"body": null
+			},
+			"response": {
+				"status": 200,
+				"body": {
+					"job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltWXhOemRqTVRFd0xXRmhObVF0TkRoa1lpMDVNVEprTFdZM056VmtNV0UyTm1ZeU55SXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTY0NTkyOTh9.IO-bOF8KvvUh6TkYklUYyKTMX80SDduLpPZKP2flXqU",
+					"status": "queued",
+					"views_requested": 1,
+					"views_used": 1,
+					"multiview": false,
+					"backend": "trellis_selfhost",
+					"tier": "draft",
+					"path": "image",
+					"engine_version": null,
+					"preview_image_url": "https://three.ws/cdn/forge/refs/6766c301-5acd-4792-9c8f-6e9a2a467935.jpg",
+					"elapsed_seconds": 23,
+					"eta_seconds": 36,
+					"eta_remaining_seconds": 13
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "GET",
+				"url": "https://three.ws/api/forge?job=f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltWXhOemRqTVRFd0xXRmhObVF0TkRoa1lpMDVNVEprTFdZM056VmtNV0UyTm1ZeU55SXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTY0NTkyOTh9.IO-bOF8KvvUh6TkYklUYyKTMX80SDduLpPZKP2flXqU",
+				"body": null
+			},
+			"response": {
+				"status": 200,
+				"body": {
+					"job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltWXhOemRqTVRFd0xXRmhObVF0TkRoa1lpMDVNVEprTFdZM056VmtNV0UyTm1ZeU55SXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTY0NTkyOTh9.IO-bOF8KvvUh6TkYklUYyKTMX80SDduLpPZKP2flXqU",
+					"status": "queued",
+					"views_requested": 1,
+					"views_used": 1,
+					"multiview": false,
+					"backend": "trellis_selfhost",
+					"tier": "draft",
+					"path": "image",
+					"engine_version": null,
+					"preview_image_url": "https://three.ws/cdn/forge/refs/6766c301-5acd-4792-9c8f-6e9a2a467935.jpg",
+					"elapsed_seconds": 23,
+					"eta_seconds": 36,
+					"eta_remaining_seconds": 13
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "POST",
+				"url": "https://three.ws/api/avatars/from-forge",
+				"body": {
+					"glb_url": "https://three.ws/cdn/forge/063bba73c280/1587ae10-6f80-4454-ae15-9faf8237130d.glb",
+					"name": "Make check 2026-11-28T08:28",
+					"visibility": "private",
+					"tags": [
+						"make-check"
+					],
+					"source_prompt": "a small wooden chair"
+				}
+			},
+			"response": {
+				"status": 201,
+				"body": {
+					"avatar": {
+						"id": "6cadf600-9979-460f-a7a3-27b989be64c3",
+						"owner_id": "a94b15e4-137b-4ae0-984a-f7cb82f196b4",
+						"slug": "studio-oz6qqq",
+						"name": "Make check 2026-11-28T08:28",
+						"description": null,
+						"storage_key": "u/a94b15e4-137b-4ae0-984a-f7cb82f196b4/studio-oz6qqq/mx05ex1p.glb",
+						"size_bytes": 1669052,
+						"content_type": "model/gltf-binary",
+						"source": "studio",
+						"source_meta": {
+							"generator": "chat-forge-avatar",
+							"is_rigged": false,
+							"mesh_count": 1,
+							"source_prompt": "a small wooden chair",
+							"source_glb_url": "https://three.ws/cdn/forge/063bba73c280/1587ae10-6f80-4454-ae15-9faf8237130d.glb",
+							"animation_count": 0,
+							"client_claimed_rigged": false
+						},
+						"forked_from": null,
+						"fork_count": 0,
+						"model_category": "avatar",
+						"visibility": "private",
+						"tags": [
+							"make-check"
+						],
+						"version": 1,
+						"alt_text": null,
+						"view_count": 0,
+						"created_at": "2026-11-28T08:28:41.529Z",
+						"updated_at": "2026-11-28T08:28:41.529Z",
+						"model_url": null,
+						"base_model_url": null,
+						"parent_avatar_id": null,
+						"thumbnail_url": null,
+						"usdz_url": null,
+						"halfbody_url": null,
+						"appearance": null,
+						"appearance_hash": null,
+						"baked": false,
+						"baked_at": null,
+						"agent_id": null,
+						"agent_wallet_address": null,
+						"agent_solana_address": null,
+						"agent_solana_vanity_prefix": null,
+						"agent_solana_vanity_suffix": null,
+						"onchain": null
+					},
+					"view_url": "https://three.ws/avatars/6cadf600-9979-460f-a7a3-27b989be64c3"
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "GET",
+				"url": "https://three.ws/api/avatars/6cadf600-9979-460f-a7a3-27b989be64c3",
+				"body": null
+			},
+			"response": {
+				"status": 200,
+				"body": {
+					"avatar": {
+						"id": "6cadf600-9979-460f-a7a3-27b989be64c3",
+						"owner_id": "a94b15e4-137b-4ae0-984a-f7cb82f196b4",
+						"slug": "studio-oz6qqq",
+						"name": "Make check 2026-11-28T08:28",
+						"description": null,
+						"storage_key": "u/a94b15e4-137b-4ae0-984a-f7cb82f196b4/studio-oz6qqq/mx05ex1p.glb",
+						"size_bytes": 1669052,
+						"content_type": "model/gltf-binary",
+						"source": "studio",
+						"source_meta": {
+							"generator": "chat-forge-avatar",
+							"is_rigged": false,
+							"mesh_count": 1,
+							"source_prompt": "a small wooden chair",
+							"source_glb_url": "https://three.ws/cdn/forge/063bba73c280/1587ae10-6f80-4454-ae15-9faf8237130d.glb",
+							"animation_count": 0,
+							"client_claimed_rigged": false
+						},
+						"forked_from": null,
+						"fork_count": 0,
+						"model_category": "avatar",
+						"visibility": "private",
+						"tags": [
+							"make-check"
+						],
+						"version": 1,
+						"alt_text": null,
+						"view_count": 0,
+						"created_at": "2026-11-28T08:28:41.529Z",
+						"updated_at": "2026-11-28T08:28:41.529Z",
+						"model_url": null,
+						"base_model_url": null,
+						"parent_avatar_id": null,
+						"thumbnail_url": null,
+						"usdz_url": null,
+						"halfbody_url": null,
+						"appearance": null,
+						"appearance_hash": null,
+						"baked": false,
+						"baked_at": null,
+						"agent_id": "e508a367-b7d1-44e7-b540-fb43008f542c",
+						"agent_wallet_address": null,
+						"agent_solana_address": null,
+						"agent_solana_vanity_prefix": null,
+						"agent_solana_vanity_suffix": null,
+						"onchain": null,
+						"url": "https://three.ws/api/avatars/6cadf600-9979-460f-a7a3-27b989be64c3/glb",
+						"cdn": false,
+						"price": null
+					}
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "PATCH",
+				"url": "https://three.ws/api/avatars/6cadf600-9979-460f-a7a3-27b989be64c3",
+				"body": {
+					"description": "Updated by the Make app check 2026-11-28T08:28."
+				}
+			},
+			"response": {
+				"status": 200,
+				"body": {
+					"avatar": {
+						"id": "6cadf600-9979-460f-a7a3-27b989be64c3",
+						"owner_id": "a94b15e4-137b-4ae0-984a-f7cb82f196b4",
+						"slug": "studio-oz6qqq",
+						"name": "Make check 2026-11-28T08:28",
+						"description": "Updated by the Make app check 2026-11-28T08:28.",
+						"storage_key": "u/a94b15e4-137b-4ae0-984a-f7cb82f196b4/studio-oz6qqq/mx05ex1p.glb",
+						"size_bytes": 1669052,
+						"content_type": "model/gltf-binary",
+						"source": "studio",
+						"source_meta": {
+							"generator": "chat-forge-avatar",
+							"is_rigged": false,
+							"mesh_count": 1,
+							"source_prompt": "a small wooden chair",
+							"source_glb_url": "https://three.ws/cdn/forge/063bba73c280/1587ae10-6f80-4454-ae15-9faf8237130d.glb",
+							"animation_count": 0,
+							"client_claimed_rigged": false
+						},
+						"forked_from": null,
+						"fork_count": 0,
+						"model_category": "avatar",
+						"visibility": "private",
+						"tags": [
+							"make-check"
+						],
+						"version": 1,
+						"alt_text": null,
+						"view_count": 0,
+						"created_at": "2026-11-28T08:28:41.529Z",
+						"updated_at": "2026-11-28T08:28:41.829Z",
+						"model_url": null,
+						"base_model_url": null,
+						"parent_avatar_id": null,
+						"thumbnail_url": null,
+						"usdz_url": null,
+						"halfbody_url": null,
+						"appearance": null,
+						"appearance_hash": null,
+						"baked": false,
+						"baked_at": null,
+						"agent_id": null,
+						"agent_wallet_address": null,
+						"agent_solana_address": null,
+						"agent_solana_vanity_prefix": null,
+						"agent_solana_vanity_suffix": null,
+						"onchain": null
+					}
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "GET",
+				"url": "https://three.ws/api/avatars?limit=200&visibility=private",
+				"body": null
+			},
+			"response": {
+				"status": 200,
+				"body": {
+					"avatars": [
+						{
+							"id": "6cadf600-9979-460f-a7a3-27b989be64c3",
+							"owner_id": "a94b15e4-137b-4ae0-984a-f7cb82f196b4",
+							"slug": "studio-oz6qqq",
+							"name": "Make check 2026-11-28T08:28",
+							"description": "Updated by the Make app check 2026-11-28T08:28.",
+							"storage_key": "u/a94b15e4-137b-4ae0-984a-f7cb82f196b4/studio-oz6qqq/mx05ex1p.glb",
+							"size_bytes": 1669052,
+							"content_type": "model/gltf-binary",
+							"source": "studio",
+							"source_meta": {
+								"generator": "chat-forge-avatar",
+								"is_rigged": false,
+								"mesh_count": 1,
+								"source_prompt": "a small wooden chair",
+								"source_glb_url": "https://three.ws/cdn/forge/063bba73c280/1587ae10-6f80-4454-ae15-9faf8237130d.glb",
+								"animation_count": 0,
+								"client_claimed_rigged": false
+							},
+							"forked_from": null,
+							"fork_count": 0,
+							"model_category": "avatar",
+							"visibility": "private",
+							"tags": [
+								"make-check"
+							],
+							"version": 1,
+							"alt_text": null,
+							"view_count": 0,
+							"created_at": "2026-11-28T08:28:41.529Z",
+							"updated_at": "2026-11-28T08:28:41.829Z",
+							"model_url": null,
+							"base_model_url": null,
+							"parent_avatar_id": null,
+							"thumbnail_url": null,
+							"usdz_url": null,
+							"halfbody_url": null,
+							"appearance": null,
+							"appearance_hash": null,
+							"baked": false,
+							"baked_at": null,
+							"agent_id": "e508a367-b7d1-44e7-b540-fb43008f542c",
+							"agent_wallet_address": null,
+							"agent_solana_address": "D5biaYYoJKpKsSzWvtTzPC6QFQ3rAVZX6Hm63R6VVwEa",
+							"agent_solana_vanity_prefix": null,
+							"agent_solana_vanity_suffix": null,
+							"onchain": null
+						}
+					],
+					"next_cursor": null
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "GET",
+				"url": "https://three.ws/api/v1/me",
+				"body": null
+			},
+			"response": {
+				"status": 200,
+				"body": {
+					"data": {
+						"userId": "a94b15e4-137b-4ae0-984a-f7cb82f196b4",
+						"auth": {
+							"source": "apikey",
+							"scopes": [
+								"read",
+								"avatars:read",
+								"memory:read",
+								"agents:read",
+								"wallet:read",
+								"generate",
+								"avatars:write",
+								"agents:write",
+								"memory:write"
+							],
+							"apiKeyId": "0cc89848-11eb-4429-a9c8-67ed513d2fd8",
+							"clientId": null
+						},
+						"freeTier": {
+							"limit": 100,
+							"used": 4,
+							"remaining": 96,
+							"period": "utc_day",
+							"resetsAt": "2026-11-29T00:00:00.000Z",
+							"models": [
+								"llama-3.3-70b",
+								"deepseek-v4-flash",
+								"mistral-small",
+								"qwen3.8-27b"
+							]
+						}
+					},
+					"meta": {
+						"requestId": "458f602a-4edb-4965-b8fb-32bc86394bcc",
+						"timestamp": "2026-11-28T08:28:42.003Z"
+					}
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "POST",
+				"url": "https://three.ws/api/v1/webhooks",
+				"body": {
+					"url": "https://example.com/three-ws-make-app-check",
+					"events": [
+						"forge.completed",
+						"agent.created"
+					],
+					"description": "Make scenario trigger"
+				}
+			},
+			"response": {
+				"status": 201,
+				"body": {
+					"data": {
+						"id": "f0d467a4-b313-4897-9df2-eee00cf423f0",
+						"url": "https://example.com/three-ws-make-app-check",
+						"description": "Make scenario trigger",
+						"events": [
+							"forge.completed",
+							"agent.created"
+						],
+						"agentId": null,
+						"hasBearerToken": false,
+						"active": true,
+						"disabledReason": null,
+						"consecutiveFailures": 0,
+						"lastSuccessAt": null,
+						"lastFailureAt": null,
+						"createdAt": "2026-11-28T08:28:42.127Z",
+						"updatedAt": "2026-11-28T08:28:42.127Z",
+						"secret": "[redacted]"
+					},
+					"meta": {
+						"requestId": "42b5ea3c-343b-40eb-9665-59568aae02cd",
+						"timestamp": "2026-11-28T08:28:42.147Z"
+					}
+				}
+			}
+		},
+		{
+			"request": {
+				"method": "DELETE",
+				"url": "https://three.ws/api/v1/webhooks/f0d467a4-b313-4897-9df2-eee00cf423f0",
+				"body": null
+			},
+			"response": {
+				"status": 200,
+				"body": {
+					"data": {
+						"id": "f0d467a4-b313-4897-9df2-eee00cf423f0",
+						"deleted": true
+					},
+					"meta": {
+						"requestId": "8f213d69-c338-4221-ab60-57eddf1d6d18",
+						"timestamp": "2026-11-28T08:28:42.247Z"
+					}
+				}
+			}
+		}
+	]
+}

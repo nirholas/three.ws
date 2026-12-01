@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<title>three.ws Forge</title>
+	<link rel="stylesheet" href="ui.css" />
+</head>
+<body class="popup">
+	<header class="bar">
+		<img src="icons/icon-32.png" width="28" height="28" alt="" />
+		<div class="bar-title">
+			<h1>three.ws Forge</h1>
+			<p class="muted" id="account">Text and images to 3D</p>
+		</div>
+		<button type="button" class="icon-btn" id="open-settings" aria-label="Settings" title="Settings">
+			<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg>
+		</button>
+	</header>
+
+	<section id="connect" class="card connect" hidden>
+		<h2>Connect your free three.ws account</h2>
+		<p class="muted">Every model you make is saved to your account, so you can find, share or delete it later. Making models is free.</p>
+		<ol class="steps">
+			<li>
+				<a class="btn secondary" id="get-key" href="https://three.ws/dashboard/api-keys" target="_blank" rel="noopener">Create a free API key</a>
+			</li>
+			<li>
+				<form id="key-form" class="key-form" novalidate>
+					<label for="key-input" class="sr-only">three.ws API key</label>
+					<input id="key-input" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key (sk_live_...)" />
+					<button type="submit" class="btn" id="key-save">Connect</button>
+				</form>
+				<p class="field-msg" id="key-msg" role="status" aria-live="polite"></p>
+			</li>
+		</ol>
+	</section>
+
+	<form id="forge-form" class="card" hidden novalidate>
+		<label for="prompt" class="field-label">Describe one object</label>
+		<textarea id="prompt" rows="3" maxlength="1000" placeholder="a friendly round robot mascot, glossy white plastic, big blue eyes"></textarea>
+		<div class="form-row">
+			<div class="seg" role="radiogroup" aria-label="Quality">
+				<label><input type="radio" name="tier" value="draft" checked /><span>Draft</span></label>
+				<label><input type="radio" name="tier" value="standard" /><span>Standard</span></label>
+				<label><input type="radio" name="tier" value="high" /><span>High</span></label>
+			</div>
+			<span class="counter muted" id="counter" aria-live="polite">0 / 1000</span>
+		</div>
+		<p class="field-msg" id="forge-msg" role="status" aria-live="polite"></p>
+		<button type="submit" class="btn wide" id="forge-btn">Make 3D model</button>
+		<p class="hint muted">Or right-click any image on the web and choose <strong>Make a 3D model from this image</strong>.</p>
+	</form>
+
+	<section id="jobs-section" hidden>
+		<div class="section-head">
+			<h2>Your models</h2>
+			<button type="button" class="link-btn" id="clear-finished" hidden>Clear finished</button>
+		</div>
+		<ul id="jobs" class="jobs"></ul>
+		<p id="jobs-empty" class="empty muted" hidden>Models you make appear here. Lead with the subject, then its material and color: "a worn leather armchair, brass studs, deep oxblood".</p>
+	</section>
+
+	<footer class="foot">
+		<a href="https://three.ws/forge" target="_blank" rel="noopener">All your creations on three.ws</a>
+		<a href="https://three.ws/extension/forge/privacy" target="_blank" rel="noopener">Privacy</a>
+	</footer>
+
+	<script type="module" src="popup.js"></script>
+</body>
+</html>

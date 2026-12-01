@@ -13,6 +13,13 @@ import { PGlite } from '@electric-sql/pglite';
 const FRAGMENT = Symbol('pglite-sql-fragment');
 
 function compile(fragment, params) {
+	// A function-form query `sql(text, params)` carries finished text whose
+	// placeholders start at $1. Like production it only runs on its own or as a
+	// transaction entry, never spliced into another query.
+	if (fragment.raw) {
+		params.push(...fragment.raw.params);
+		return fragment.raw.text;
+	}
 	let text = '';
 	fragment.strings.forEach((part, i) => {
 		text += part;
@@ -41,11 +48,10 @@ export function createPgliteSql({ pg = null } = {}) {
 	};
 	const sql = (strings, ...values) => {
 		// The function form `sql(text, params)`, which api/_lib/db.js also accepts.
-		if (typeof strings === 'string') {
-			state.calls.push(strings);
-			return state.pg.query(strings, values[0] || []).then((r) => r.rows);
-		}
-		const fragment = { [FRAGMENT]: true, strings, values };
+		// Lazy and usable inside sql.transaction([...]), as Neon's client.query is.
+		const fragment = typeof strings === 'string'
+			? { [FRAGMENT]: true, raw: { text: strings, params: values[0] || [] } }
+			: { [FRAGMENT]: true, strings, values };
 		let promise = null;
 		const settle = () => (promise ??= run(fragment));
 		fragment.then = (onOk, onErr) => settle().then(onOk, onErr);

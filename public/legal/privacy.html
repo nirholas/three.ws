@@ -124,6 +124,7 @@
 
 	<h2 data-i18n="legal_privacy.6_your_rights">6. Your Rights</h2>
 	<p data-i18n-html="legal_privacy.depending_on_your_jurisdiction_you_may_have">Depending on your jurisdiction you may have rights to access, correct, delete, or export your personal data, and to object to or restrict certain processing. To exercise any of these rights, email <a href="mailto:privacy@three.ws">privacy@three.ws</a> from the email address associated with your account, or sign a message with your wallet address confirming the request.</p>
+	<p><strong>Self-serve access, export and deletion.</strong> When signed in you can do the two most common requests yourself under <a href="/settings#danger">Settings, Danger Zone</a>. "Download my data" gives you one machine-readable JSON file with everything your account holds, including signed links to the files you uploaded or generated; passwords, keys and tokens are listed but never included. "Delete my account" takes effect at once and is confirmed by email. Thirty days later the account is permanently purged, and at that point we also instruct PostHog to delete the analytics events and session recordings tied to your account. What is erased and what is kept is set out in <a href="/docs/account-deletion">Account deletion</a>.</p>
 	<p data-i18n="legal_privacy.we_will_respond_within_30_days_or">We will respond within 30 days (or sooner where the law requires). Requests to delete your account will remove all content stored on our servers, except records we must keep (Section 5); on-chain data cannot be deleted by us. We will never discriminate against you for exercising a privacy right.</p>
 
 	<h2 data-i18n="legal_privacy.7_gdpr_eea_uk_users">7. GDPR (EEA &amp; UK Users)</h2>
@@ -206,6 +207,31 @@
 		<li><strong>AI processing:</strong> to answer, your message, voice clip or image is sent to the AI model providers listed in Section 10. Each processes it under its own privacy policy.</li>
 		<li><strong>Not sold or shared:</strong> we do not sell chat messages or share them with anyone beyond the providers needed to answer you.</li>
 		<li><strong>Trades and payments:</strong> nothing in a chat message can move funds by itself. A trade your agent prepares is shown as a preview that only you can approve, and an unanswered preview expires after ten minutes.</li>
+	</ul>
+	<p>Questions or deletion requests: <a href="mailto:privacy@three.ws">privacy@three.ws</a>.</p>
+
+	<h2 id="linear">10d. The three.ws Agent for Linear</h2>
+	<p>A Linear workspace can add the three.ws agent, which makes a 3D model when someone mentions it on an issue or delegates an issue to it. This section covers what it sees and keeps.</p>
+	<ul>
+		<li><strong>What it reads:</strong> only the agent sessions Linear opens for it. That means the comment that mentioned it, the title and description of an issue delegated to it, and replies in its own session. It does not read other issues, comments, projects or members. The permissions it asks for, with the reason for each, are listed on <a href="/integrations/linear">three.ws/integrations/linear</a>.</li>
+		<li><strong>Workspace install:</strong> we store the Linear workspace ID, name and URL key, the agent's user ID in that workspace, the three.ws account that added it, a count of models made and when the last one was made, and the access and refresh tokens Linear issues. The tokens are encrypted at rest with the same primitive we use for custodial wallet keys. When the app is removed, in Linear or on three.ws, the tokens are revoked and we erase our copy at once.</li>
+		<li><strong>Requests:</strong> for each model we keep the session and issue IDs, the description it was made from and the job's progress for 3 days, so a retry or a reply can find it. Then the record expires.</li>
+		<li><strong>Models:</strong> each model is saved, unlisted, to the three.ws account that added the agent, and appears in that account's history. Anyone with a model's link can view it. Delete it there at any time.</li>
+		<li><strong>AI processing:</strong> the description is sent to the 3D generation providers listed in Section 10, which process it under their own privacy policies.</li>
+		<li><strong>Not sold or shared:</strong> we do not sell Linear content or share it beyond the providers needed to make the model.</li>
+		<li><strong>Deleting your account</strong> stops the agent in every workspace that account added it to at once, and its Linear installs are erased with the account when it is purged (Section 5).</li>
+	</ul>
+	<p>Questions or deletion requests: <a href="mailto:privacy@three.ws">privacy@three.ws</a>.</p>
+
+	<h2 id="notion">10e. three.ws for Notion</h2>
+	<p>You can connect a Notion workspace so the 3D models you make in Forge are added to a Notion database. This section covers what the connection sees and keeps.</p>
+	<ul>
+		<li><strong>What it can see:</strong> only the pages you share with it on Notion's consent screen, or later from a page's Connections menu. It asks Notion for two capabilities, read content and insert content, and for no user information, so it never learns the names or email addresses of the people in your workspace. It uses them to find the page you shared, to check that its own database is still there, and to add rows.</li>
+		<li><strong>What it writes:</strong> one database named "three.ws models" on the page you shared, and one row per finished model: the prompt, a preview image, links to the 3D viewer and the GLB file, and the category, tier, visibility, size and date. It never edits or deletes your pages. Private models are left out unless you turn them on.</li>
+		<li><strong>What we store:</strong> the Notion workspace ID, name and icon, the connection's bot ID, the page and database it writes to, which models it has added and the Notion page for each, counts and sync times, and the access and refresh tokens Notion issues. The tokens are encrypted at rest with the same primitive we use for custodial wallet keys.</li>
+		<li><strong>Disconnecting:</strong> on <a href="/settings/notion">Settings, Notion</a> or by removing the connection in Notion. We revoke the token at Notion and erase our copy at once. The database and its rows stay in your workspace, because they are yours; delete them in Notion if you want them gone.</li>
+		<li><strong>Not sold or shared:</strong> we read nothing from Notion beyond what is needed to place and check the database, and we do not sell or share anything about your workspace.</li>
+		<li><strong>Deleting your account</strong> stops the sync at once, and the connection records are erased with the account when it is purged (Section 5).</li>
 	</ul>
 	<p>Questions or deletion requests: <a href="mailto:privacy@three.ws">privacy@three.ws</a>.</p>
 

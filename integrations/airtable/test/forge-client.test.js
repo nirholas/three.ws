@@ -4,6 +4,7 @@ import { PHASES, phaseForForgeStatus } from '../frontend/queue.js';
 import { lineAnswer } from '../../../api/_lib/forge-line.js';
 import { AbortedError, ForgeClient, ForgeError, modelPageUrl, posterUrl } from '../frontend/forge-client.js';
 import { exchange, instantSleep, replayFetch } from './replay.js';
+import highGate from './fixtures/forge-high-gate.json';
 
 const KEY = 'sk_live_fixture-key-not-real-000000';
 const done = exchange.polls.at(-1).body;
@@ -122,6 +123,19 @@ describe('ForgeClient against recorded production answers', () => {
 		const error = await client.generate(exchange.prompt, 'draft').catch((e) => e);
 		expect(error.code).toBe('failed');
 		expect(error.message).toBe('The image step could not find one object.');
+	});
+
+	it('turns a High tier refusal into a next step the user can take from the extension', async () => {
+		const { fetchImpl, calls } = replayFetch({ script: [highGate] });
+		const client = new ForgeClient({ apiKey: KEY, fetchImpl, sleep: instantSleep });
+		const error = await client.generate(exchange.prompt, 'high').catch((e) => e);
+		expect(calls).toHaveLength(1);
+		expect(error).toBeInstanceOf(ForgeError);
+		expect(error.status).toBe(402);
+		expect(error.code).toBe('three_hold_required');
+		expect(error.message).toBe(
+			'High quality needs High access on your three.ws account (https://three.ws/pricing). Draft and Standard are free: switch quality in Settings.',
+		);
 	});
 
 	it('stops when aborted', async () => {

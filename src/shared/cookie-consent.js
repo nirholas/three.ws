@@ -81,6 +81,29 @@ export function createConsentStore({ storage, navigator: nav }) {
 	};
 }
 
+/**
+ * True when this page runs inside an iframe. Reading `top` from a cross-origin
+ * frame can throw, and a frame that cannot read its parent is framed.
+ */
+export function isFramed(win) {
+	try {
+		return win.self !== win.top;
+	} catch {
+		return true;
+	}
+}
+
+/**
+ * Whether to open the banner without being asked. Only a top-level page that
+ * runs analytics asks, and only on a first visit. Embeds (/forge/embed, the
+ * avatar and walk viewers) live inside other people's sites: a banner there
+ * covers the customer's content, and consent given in a partitioned iframe is
+ * not consent to three.ws, so they stay silent and analytics never starts.
+ */
+export function shouldAskUnprompted({ status, hasAnalytics, framed }) {
+	return status === 'unset' && Boolean(hasAnalytics) && !framed;
+}
+
 function isPosthogKey(name) {
 	return name.startsWith('ph_') || name.startsWith('__ph_');
 }
@@ -270,9 +293,9 @@ function boot() {
 	const initial = store.get();
 	applyToPosthog(initial.status, window, storage, document);
 
-	// Only pages that actually run analytics (the PostHog stub is present) ask
-	// unprompted. Other pages still get the footer "Cookie settings" button.
-	if (initial.status === 'unset' && window.posthog) {
+	// Only top-level pages that actually run analytics (the PostHog stub is
+	// present) ask unprompted. Other pages still get the footer "Cookie settings".
+	if (shouldAskUnprompted({ status: initial.status, hasAnalytics: Boolean(window.posthog), framed: isFramed(window) })) {
 		const show = () => ensureBanner().open();
 		if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show, { once: true });
 		else show();

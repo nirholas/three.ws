@@ -88,7 +88,9 @@ async function run() {
 
 	STATE.ran = true;
 	const quoted = config.rememberPrices ? await rememberedPrice(origin) : null;
-	const payload = extract.buildExtract({ url, title: document.title, text, amounts, quoted });
+	// Redacted here, in the tab: card numbers, emails and the like never leave
+	// the browser, and only the site's origin is sent, never the path or query.
+	const { payload, redactions } = extract.buildExtract({ url, title: document.title, text, amounts, quoted });
 
 	const panel = await import(chrome.runtime.getURL('panel.js'));
 	STATE.panel = panel.mount({ speak: config.speak });
@@ -100,7 +102,10 @@ async function run() {
 		STATE.panel.setState('error', reply?.error || { code: 'unknown', message: 'The read did not complete.' });
 		return;
 	}
-	STATE.panel.setState('done', reply.result);
+	// The server re-runs the same redaction and so finds nothing left; the
+	// honest count is what was stripped here before sending, plus anything the
+	// server still caught.
+	STATE.panel.setState('done', { ...reply.result, redactions: redactions + (Number(reply.result?.redactions) || 0) });
 }
 
 // A checkout is usually rendered after the first paint and often replaced in

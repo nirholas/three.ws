@@ -83,8 +83,9 @@ async function getSettings() {
 
 // Inject the content modules in dependency order (idempotent — re-injection is
 // a no-op once the guard flag is set inside content.js). vendor/readability.js
-// runs first so it can publish window.__ThreewsReadability before
-// content-narrator.js reads it; content.js mounts the iframe and owns the
+// (unmodified upstream) runs first: files injected together share one
+// content-script global, so its top-level `function Readability` is what
+// content-narrator.js reads. content.js mounts the iframe and owns the
 // narrator lifecycle, so it goes last.
 async function injectContent(tabId) {
 	await chrome.scripting.executeScript({

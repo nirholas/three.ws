@@ -1136,6 +1136,14 @@
 					"added": "2026-10-13"
 				},
 				{
+					"path": "/floor-plan-to-3d",
+					"title": "Floor Plan to 3D: Turn a Floor Plan Image into an Editable 3D Model",
+					"description": "Drop a floor plan image or sketch and get walls, doors, windows and named rooms in 3D. Fix it in a 2D editor, set the scale, walk through it, and download a GLB or an OpenUSD package for Omniverse and Isaac Sim.",
+					"priority": 0.7,
+					"changefreq": "monthly",
+					"added": "2026-12-01"
+				},
+				{
 					"path": "/forge-nim",
 					"title": "Forge · NIM: Self-Hosted Image to 3D",
 					"description": "Drive a self-hosted TRELLIS NIM (nvcr.io/nim/microsoft/trellis) directly: drop a photo, hit /v1/infer, and get the textured GLB back synchronously as base64: rendered live and downloadable.",
@@ -4346,6 +4354,14 @@
 					"added": "2026-07-18"
 				},
 				{
+					"path": "/docs/use-anywhere",
+					"title": "Docs · Use it anywhere: one Forge model, every destination",
+					"description": "The studio on every model page that turns a Forge model into website embed code for nine stacks, an MP4 or GIF turntable, share links, an AR QR code, phone wallpapers, a sticker pack, USDZ, a PowerPoint slide, a GitHub STL block, game-engine files and a 3D print. Plus the hosted embed parameters and the browser check.",
+					"priority": 0.7,
+					"changefreq": "monthly",
+					"added": "2026-12-01"
+				},
+				{
 					"path": "/docs/image-to-3d",
 					"title": "Docs · Image to 3D",
 					"description": "Turn 1 to 6 photos of an object into a textured GLB on the free self-hosted reconstruction lane. When to use it versus Selfie to Avatar for faces, the multi-view flow, and the API.",
@@ -5691,6 +5707,22 @@
 					"added": "2026-11-28"
 				},
 				{
+					"path": "/docs/linear",
+					"title": "Docs · Make a 3D model from a Linear issue",
+					"description": "How the three.ws agent for Linear works: the install flow, what people can say, how a mention becomes an agent session with a model, token sealing and refresh, removal, the API, configuration and the tests.",
+					"priority": 0.5,
+					"changefreq": "monthly",
+					"added": "2026-11-28"
+				},
+				{
+					"path": "/docs/notion",
+					"title": "Docs · three.ws for Notion",
+					"description": "How the three.ws Notion connection works: OAuth and Marketplace installs, which Forge models sync, the database columns, rate limits, token rotation, trashed databases, the API, storage, configuration and the tests.",
+					"priority": 0.5,
+					"changefreq": "monthly",
+					"added": "2026-11-28"
+				},
+				{
 					"path": "/docs/microsoft-sharepoint",
 					"title": "Docs · three.ws 3D for SharePoint and Viva Connections",
 					"description": "Admin and site-owner guide for the SharePoint Framework solution: upload the package, allow one script source, then add the Agent web part, the 3D Model web part or the Viva Connections Agent card.",
@@ -6726,6 +6758,13 @@
 					"changefreq": "monthly"
 				},
 				{
+					"path": "/docs/floor-plan-to-3d",
+					"title": "Docs · Floor Plan to 3D",
+					"description": "How a floor plan image becomes walls, doors, windows and named rooms in the browser, how scale is found, the editor shortcuts, the plan format, the floorplan API, and GLB and OpenUSD export.",
+					"priority": 0.6,
+					"changefreq": "monthly"
+				},
+				{
 					"path": "/docs/token-due-diligence",
 					"title": "Docs · Token due diligence",
 					"description": "How insider hold rate, sniper share, bundler exposure, fresh-wallet share and smart-money holders are computed from chain data, with every threshold and the trade guard limits.",
@@ -7165,6 +7204,14 @@
 					"added": "2026-11-28"
 				},
 				{
+					"path": "/docs/make",
+					"title": "Docs · three.ws for Make",
+					"description": "Generate 3D models, manage your model library and create and talk to AI agents from Make scenarios, with an instant trigger for every three.ws webhook event.",
+					"priority": 0.7,
+					"changefreq": "monthly",
+					"added": "2026-11-28"
+				},
+				{
 					"path": "/docs/ibm",
 					"title": "Docs · IBM watsonx and Granite",
 					"description": "three.ws agents can think on IBM Granite foundation models served through IBM watsonx.ai. The whole integration for developers and operators: model selection, credentials, request shapes, and the fallback behind it.",
@@ -7413,6 +7460,15 @@
 					"priority": 0.3,
 					"changefreq": "monthly",
 					"added": "2026-11-11",
+					"indexable": false
+				},
+				{
+					"path": "/settings/notion",
+					"title": "Notion Connection Settings",
+					"description": "Connect a Notion workspace, see how many Forge models have been added to its three.ws models database, include private models, sync now, open the database in Notion, and disconnect.",
+					"priority": 0.3,
+					"changefreq": "monthly",
+					"added": "2026-11-28",
 					"indexable": false
 				},
 				{
@@ -8688,9 +8744,25 @@
 					"added": "2026-11-28"
 				},
 				{
+					"path": "/integrations/linear",
+					"title": "three.ws for Linear",
+					"description": "Add the three.ws agent to Linear: mention @three.ws on an issue or delegate it, and a textured 3D model comes back in the thread with a viewer, AR and a GLB download, attached to the issue.",
+					"priority": 0.6,
+					"changefreq": "monthly",
+					"added": "2026-11-28"
+				},
+				{
 					"path": "/slack",
 					"title": "three.ws for Slack",
 					"description": "Add the three.ws app to Slack: talk to your AI agent in DMs and threads, run private /three commands, approve trades with buttons, and see exactly which scopes it asks for and why.",
+					"priority": 0.6,
+					"changefreq": "monthly",
+					"added": "2026-11-28"
+				},
+				{
+					"path": "/notion",
+					"title": "three.ws for Notion",
+					"description": "Connect three.ws to Notion: every 3D model you make in Forge lands in a Notion database with its preview, a 3D viewer link, the GLB download, category, tier and date, added within two minutes.",
 					"priority": 0.6,
 					"changefreq": "monthly",
 					"added": "2026-11-28"

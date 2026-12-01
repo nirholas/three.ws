@@ -11,7 +11,10 @@ export class ThreeWsApi implements ICredentialType {
 
 	displayName = 'three.ws API';
 
-	icon: Icon = { light: 'file:../nodes/ThreeWs/threews.svg', dark: 'file:../nodes/ThreeWs/threews.dark.svg' };
+	icon: Icon = {
+		light: 'file:../nodes/ThreeWs/threews.svg',
+		dark: 'file:../nodes/ThreeWs/threews.dark.svg',
+	};
 
 	documentationUrl = 'https://github.com/nirholas/three.ws/tree/main/integrations/n8n#credentials';
 
@@ -33,15 +36,13 @@ export class ThreeWsApi implements ICredentialType {
 		properties: { headers: { Authorization: '=Bearer {{$credentials.apiKey}}' } },
 	};
 
-	// The studio answers HTTP 401 at the transport for a bearer that does not
-	// verify, so listing its tools proves the key belongs to a real account.
+	// The usage summary answers HTTP 401 for a key that does not verify and 200
+	// with the account's plan for one that does, so it proves the key is real.
 	test: ICredentialTestRequest = {
 		request: {
 			baseURL: 'https://three.ws',
-			url: '/api/mcp-studio',
-			method: 'POST',
-			headers: { accept: 'application/json, text/event-stream' },
-			body: { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+			url: '/api/usage/summary',
+			method: 'GET',
 		},
 	};
 }

@@ -21,6 +21,7 @@ server and bundle skills rather than calling `/api/forge` directly:
 | Orca plugin | [`orca/three-ws/`](orca/three-ws/) (declarative plugin: one `orca-plugin.json` that contributes the studio MCP server) | [Orca](https://github.com/stablyai/orca) (Stably) |
 | Cursor plugin | [`cursor/three-ws/`](cursor/three-ws/) (Open Plugins: `.cursor-plugin/plugin.json`, `mcp.json`, four skills; mirrored to [nirholas/three-ws-cursor-plugin](https://github.com/nirholas/three-ws-cursor-plugin) for cursor.directory) | [Cursor](https://cursor.com) |
 | Gemini CLI extension | [`gemini/three-ws/`](gemini/three-ws/) (`gemini-extension.json` with the studio server over OAuth, `GEMINI.md`, `/make-3d` `/rig` `/embed` TOML commands, four skills; published to its own repository for the extension gallery by `npm run gemini:extension-publish`, steps in [`gemini/SUBMITTING.md`](gemini/SUBMITTING.md)) | [Gemini CLI](https://github.com/google-gemini/gemini-cli) (Google) |
+| ClawHub skills | [`clawhub/three-ws/`](clawhub/three-ws/) (six 3D skills with OpenClaw `metadata.openclaw` requirements and a setup section, generated from [`public/skills/3d-studio/`](../public/skills/3d-studio) by `npm run build:clawhub-skills`, published by `npm run clawhub:publish -- --live`) | [OpenClaw](https://github.com/openclaw/openclaw) via [ClawHub](https://clawhub.ai) |
 | Dify tool plugin | [`dify/three_ws/`](dify/three_ws/) (four Python tools over the studio server; packaged with `dify-plugin plugin package`) | [Dify](https://github.com/langgenius/dify) |
 | Premiere Pro panel (UXP) | [`premiere-uxp/`](premiere-uxp/) (manifest v5 panel: 360 clip to 3D scene, resumable upload, results imported into a bin; `.ccx` built by `npm run build` there) | [Adobe Premiere Pro](https://www.adobe.com/products/premiere.html) |
 
@@ -32,8 +33,12 @@ Listing packages for developer-tool stores each carry a README and a `SUBMITTING
 | Raycast extension (Forge a 3D Model, Search 3D Assets, Search My Models) | [`raycast/`](raycast/) | [Raycast](https://raycast.com) |
 | Gradio Space and MCP server | [`huggingface-space/`](huggingface-space/) | [Hugging Face Spaces](https://huggingface.co/spaces) |
 | Poe server bot | [`poe/`](poe/) | [Poe](https://poe.com) |
-| n8n community node | [`n8n/`](n8n/) | [n8n](https://n8n.io) |
+| n8n community node (strict-mode verified-node candidate over the REST API: model generate, generate from image, refine, rig and inspect with rendered views, avatar generate, job get, and the free asset catalog with embed code; usable as an AI Agent tool; `npm run e2e` runs it in a real self-hosted n8n) | [`n8n/`](n8n/) | [n8n](https://n8n.io) |
+| Make custom app (14 modules: Forge generation, the 3D model library, agents and agent chat, a Watch Events instant trigger and a universal API call; defined in code, replay-tested against a recorded production run, pushed with `node scripts/make-app.mjs push`) | [`make/`](make/) | [Make](https://www.make.com/en/integrations) |
 | Docker MCP Catalog entry (remote `https://three.ws/mcp` with OAuth, checked by Docker's own validator) | [`docker-mcp-catalog/`](docker-mcp-catalog/) | [Docker MCP Catalog](https://hub.docker.com/mcp) and the MCP Toolkit in Docker Desktop |
+| Airtable extension (Forge 3D Models: record prompts to GLB models saved back into the record, user-mapped fields, per-browser API key) | [`airtable/`](airtable/) | [Airtable Marketplace](https://airtable.com/marketplace) |
+| EmDash CMS plugin (three.ws 3D Forge: sandboxed plugin with an admin page, a dashboard widget, a background poll, preview import into the media library and three MCP tools; published to the EmDash plugin registry with `emdash-plugin publish`) | [`emdash/three-ws/`](emdash/three-ws/) | [EmDash](https://github.com/emdash-cms/emdash) plugin directory |
+| Supabase integration (three.ws Forge: two SQL migrations and an Edge Function that turn a prompt row in Postgres into a GLB in Storage, with RLS, Realtime progress and an example client) | [`supabase/`](supabase/) | [Supabase partner catalog](https://supabase.com/partners/integrations) |
 
 Microsoft 365 and Power Platform get packages of their own, each built and validated by a script in `scripts/`:
 
@@ -41,6 +46,14 @@ Microsoft 365 and Power Platform get packages of their own, each built and valid
 |---|---|---|
 | Microsoft 365 app (Copilot agent, Teams tabs and the Agents search command) | [`microsoft/copilot-teams/`](microsoft/copilot-teams/) (built by `npm run package:microsoft-app`) | Microsoft 365 Copilot, Teams, Outlook |
 | Power Platform connector (five actions over `/api/3d/studio` and the agents API, OAuth 2.0 with PKCE) | [`microsoft/power-platform-connector/`](microsoft/power-platform-connector/) (built by `npm run package:power-platform-connector`) | Power Automate, Power Apps, Logic Apps, Copilot Studio |
+
+Workspace connections run on the three.ws server rather than inside the host, so their folders hold only the marketplace listing kit (README, `SUBMITTING.md`, logo):
+
+| Connection | Folder | Host |
+|---|---|---|
+| Notion public connection (every finished Forge model as a row in a "three.ws models" database, synced every two minutes; doc [docs/notion.md](../docs/notion.md)) | [`notion/`](notion/) | [Notion Marketplace](https://www.notion.com/integrations) |
+| Linear agent (mention `@three.ws` or delegate an issue; the model lands in the agent session and on the issue) | [`linear/`](linear/) (app setup, listing assets, `SUBMITTING.md` for Linear's integration directory) | [Linear](https://linear.app/integrations) |
+| Basecamp chatbot (`!threews <description>` in a Campfire or Ping) | [`basecamp/`](basecamp/) (basecamp.com/extras listing kit) | [Basecamp](https://basecamp.com/extras) |
 
 Driving Blender from an **agent** rather than by hand is a different job, and it
 has its own package: [`packages/blender-mcp/`](../packages/blender-mcp) is an MCP

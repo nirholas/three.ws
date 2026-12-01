@@ -33,6 +33,12 @@
  * DOM guarded so importing this file in Node is safe.
  */
 
+import { createModelStage, sampleTrack, fitRadius } from './shared/model-stage.js';
+
+// The track sampler and framing maths live with the shared stage; re-exported
+// so the reel's public surface (and tests/forge-reel.test.js) is unchanged.
+export { sampleTrack, fitRadius };
+
 /** Frames per second the reel is rendered and encoded at. */
 export const REEL_FPS = 30;
 
@@ -103,48 +109,6 @@ export const REEL_PRESETS = [
 	},
 ];
 
-const EASINGS = {
-	linear: (x) => x,
-	out: (x) => 1 - (1 - x) ** 3,
-	in: (x) => x ** 3,
-	inout: (x) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2),
-};
-
-/**
- * Sample a camera track at normalised time `t`.
- *
- * Returns `{ theta, phi, radius, fov }` with radius and fov still expressed as
- * multiples. Out-of-range `t` clamps to the endpoints rather than extrapolating,
- * because an extrapolated camera flies through the model.
- */
-export function sampleTrack(track, t) {
-	if (!Array.isArray(track) || track.length === 0) {
-		throw new Error('sampleTrack needs at least one keyframe');
-	}
-	const clamped = Math.min(1, Math.max(0, Number(t) || 0));
-	if (clamped <= track[0].t) return frameOf(track[0]);
-	const last = track[track.length - 1];
-	if (clamped >= last.t) return frameOf(last);
-
-	let i = 0;
-	while (i < track.length - 1 && track[i + 1].t < clamped) i++;
-	const a = track[i];
-	const b = track[i + 1];
-	const span = b.t - a.t;
-	const local = span <= 0 ? 1 : (clamped - a.t) / span;
-	const ease = EASINGS[b.ease] || EASINGS.inout;
-	const k = ease(local);
-	return {
-		theta: lerp(a.theta, b.theta, k),
-		phi: lerp(a.phi, b.phi, k),
-		radius: lerp(a.radius, b.radius, k),
-		fov: lerp(a.fov, b.fov, k),
-	};
-}
-
-const lerp = (a, b, k) => a + (b - a) * k;
-const frameOf = (kf) => ({ theta: kf.theta, phi: kf.phi, radius: kf.radius, fov: kf.fov });
-
 /**
  * How many frames a reel contains.
  *
@@ -154,26 +118,6 @@ const frameOf = (kf) => ({ theta: kf.theta, phi: kf.phi, radius: kf.radius, fov:
  */
 export function reelFrameCount(seconds, fps = REEL_FPS) {
 	return Math.max(2, Math.round((Number(seconds) || 0) * fps));
-}
-
-/**
- * Distance at which a sphere of `radius` fills the frame with a little air.
- *
- * A portrait frame is limited by its horizontal field of view, not its
- * vertical, so the aspect has to enter the maths. Getting this wrong is how a
- * 9:16 reel ends up with the model's shoulders cropped off.
- *
- * @param {number} radius bounding-sphere radius of the model
- * @param {number} fovDeg vertical field of view in degrees
- * @param {number} aspect width / height
- * @param {number} margin multiplier for breathing room around the subject
- */
-export function fitRadius(radius, fovDeg, aspect, margin = 1.18) {
-	const vFov = (Math.max(1, fovDeg) * Math.PI) / 180;
-	const safeAspect = Math.max(0.05, aspect || 1);
-	const hFov = 2 * Math.atan(Math.tan(vFov / 2) * safeAspect);
-	const limiting = Math.min(vFov, hFov);
-	return (Math.max(1e-6, radius) / Math.sin(limiting / 2)) * margin;
 }
 
 /**
@@ -233,172 +177,6 @@ export function formatBytes(bytes) {
 	if (n < 1024) return `${n} B`;
 	if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
 	return `${(n / (1024 * 1024)).toFixed(n < 10 * 1024 * 1024 ? 1 : 0)} MB`;
-}
-
-// ---------------------------------------------------------------------------
-// Renderer
-// ---------------------------------------------------------------------------
-
-let threeModules = null;
-
-async function loadThree() {
-	if (threeModules) return threeModules;
-	const [THREE, gltf, draco, meshopt, cinematic] = await Promise.all([
-		import('three'),
-		import('three/addons/loaders/GLTFLoader.js'),
-		import('three/addons/loaders/DRACOLoader.js'),
-		import('three/addons/libs/meshopt_decoder.module.js'),
-		import('./shared/cinematic-render.js'),
-	]);
-	threeModules = {
-		THREE,
-		GLTFLoader: gltf.GLTFLoader,
-		DRACOLoader: draco.DRACOLoader,
-		MeshoptDecoder: meshopt.MeshoptDecoder,
-		cinematic,
-	};
-	return threeModules;
-}
-
-/**
- * A self-contained cinematic stage for one model.
- *
- * Owns its canvas, renderer, scene and camera. Sizes are exact: the drawing
- * buffer is the requested pixel size with the pixel ratio pinned to 1, so the
- * encoded frame is never quietly doubled on a retina display.
- */
-async function createStage(modelUrl, { width, height }) {
-	const { THREE, GLTFLoader, DRACOLoader, MeshoptDecoder, cinematic } = await loadThree();
-
-	const canvas = document.createElement('canvas');
-	const renderer = new THREE.WebGLRenderer({
-		canvas,
-		antialias: true,
-		alpha: true,
-		// Manual frame capture reads the buffer after the draw call, so the
-		// buffer has to survive it.
-		preserveDrawingBuffer: true,
-	});
-	cinematic.applyCinematicDefaults(renderer, { exposure: 1.2 });
-	renderer.setPixelRatio(1);
-	renderer.setSize(width, height, false);
-
-	const scene = new THREE.Scene();
-	const camera = new THREE.PerspectiveCamera(38, width / height, 0.01, 1000);
-
-	await cinematic.loadEnvironment(renderer, scene, 'studio');
-
-	// A key light exists only to cast the contact shadow; the IBL does the
-	// actual lighting, so it is deliberately soft.
-	const key = new THREE.DirectionalLight(0xffffff, 1.1);
-	key.position.set(2.4, 4.2, 2.6);
-	key.castShadow = true;
-	key.shadow.mapSize.set(1024, 1024);
-	key.shadow.bias = -0.0012;
-	scene.add(key);
-
-	const loader = new GLTFLoader();
-	const dracoLoader = new DRACOLoader();
-	dracoLoader.setDecoderPath('/three/draco/gltf/');
-	loader.setDRACOLoader(dracoLoader);
-	loader.setMeshoptDecoder(MeshoptDecoder);
-	const gltf = await loader.loadAsync(modelUrl);
-	const model = gltf.scene;
-
-	// Recentre on the origin and stand it on the ground plane, so every preset
-	// orbits the subject rather than wherever the exporter left the pivot.
-	const box = new THREE.Box3().setFromObject(model);
-	const centre = box.getCenter(new THREE.Vector3());
-	model.position.sub(centre);
-	const recentred = new THREE.Box3().setFromObject(model);
-	model.position.y -= recentred.min.y;
-
-	model.traverse((node) => {
-		if (node.isMesh) {
-			node.castShadow = true;
-			node.receiveShadow = true;
-		}
-	});
-	scene.add(model);
-
-	const framed = new THREE.Box3().setFromObject(model);
-	const sphere = framed.getBoundingSphere(new THREE.Sphere());
-	const target = new THREE.Vector3(0, sphere.center.y, 0);
-	const shadow = cinematic.updateGroundContactShadow(scene, model, null, 0.4);
-	if (shadow) scene.add(shadow);
-
-	const backdrop = makeBackdrop(THREE);
-	scene.background = backdrop;
-
-	const baseFov = camera.fov;
-	const baseRadius = fitRadius(sphere.radius, baseFov, width / height);
-	key.shadow.camera.left = -sphere.radius * 2;
-	key.shadow.camera.right = sphere.radius * 2;
-	key.shadow.camera.top = sphere.radius * 2;
-	key.shadow.camera.bottom = -sphere.radius * 2;
-	key.shadow.camera.far = baseRadius * 4;
-	key.shadow.camera.updateProjectionMatrix();
-	key.target.position.copy(target);
-	scene.add(key.target);
-
-	function setCamera(sample) {
-		camera.fov = baseFov * sample.fov;
-		camera.updateProjectionMatrix();
-		const theta = (sample.theta * Math.PI) / 180;
-		const phi = (sample.phi * Math.PI) / 180;
-		const r = baseRadius * sample.radius;
-		camera.position.set(
-			target.x + r * Math.sin(phi) * Math.sin(theta),
-			target.y + r * Math.cos(phi),
-			target.z + r * Math.sin(phi) * Math.cos(theta),
-		);
-		camera.lookAt(target);
-	}
-
-	function resize(w, h) {
-		renderer.setSize(w, h, false);
-		camera.aspect = w / h;
-		camera.updateProjectionMatrix();
-	}
-
-	return {
-		canvas,
-		setCamera,
-		resize,
-		render: () => renderer.render(scene, camera),
-		setBackdrop: (on) => {
-			scene.background = on ? backdrop : null;
-			renderer.setClearAlpha(on ? 1 : 0);
-		},
-		dispose: () => {
-			backdrop.dispose?.();
-			dracoLoader.dispose?.();
-			renderer.dispose();
-		},
-	};
-}
-
-/**
- * The reel's backdrop: a soft vertical gradient rather than flat black.
- *
- * Flat black loses every dark model against it and photographs badly in a
- * thumbnail. The gradient gives the subject something to sit against without
- * introducing a colour the model has to compete with.
- */
-function makeBackdrop(THREE) {
-	const canvas = document.createElement('canvas');
-	canvas.width = 4;
-	canvas.height = 512;
-	const ctx = canvas.getContext('2d');
-	const gradient = ctx.createLinearGradient(0, 0, 0, 512);
-	gradient.addColorStop(0, '#1b1b28');
-	gradient.addColorStop(0.55, '#111119');
-	gradient.addColorStop(1, '#08080d');
-	ctx.fillStyle = gradient;
-	ctx.fillRect(0, 0, 4, 512);
-	const texture = new THREE.CanvasTexture(canvas);
-	texture.colorSpace = THREE.SRGBColorSpace;
-	return texture;
 }
 
 // ---------------------------------------------------------------------------
@@ -676,7 +454,7 @@ function mountForgeReel() {
 			return;
 		}
 		stage?.dispose();
-		stage = await createStage(modelUrl, choice.aspect);
+		stage = await createModelStage(modelUrl, choice.aspect);
 		stageUrl = modelUrl;
 		el.stage.textContent = '';
 		el.stage.appendChild(stage.canvas);

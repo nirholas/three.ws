@@ -262,7 +262,9 @@ async function storeJob(record) {
 export async function patchJob(key, patch) {
 	const current = await loadJob(key);
 	if (!current) return null;
-	if (settled(current) && patch?.state && !settled(patch)) return current;
+	// A settled job keeps its outcome: a stop that lands while the generator is
+	// still working must not be overwritten when the model arrives anyway.
+	if (settled(current) && patch?.state && patch.state !== current.state) return current;
 	return storeJob({ ...current, ...patch });
 }
 
@@ -445,7 +447,7 @@ export async function runLinearForge(key, overrides = {}) {
 	if (!record) return null;
 	if (settled(record)) {
 		await deliverSettled(record, deps);
-		return record;
+		return (await loadJob(key)) || record;
 	}
 	if (!(await cacheSetIfAbsent(runLockKey(key), deps.now(), Math.ceil(RUN_BUDGET_MS / 1000) + 60))) return record;
 	const started = deps.now();
@@ -507,7 +509,7 @@ export async function runLinearForge(key, overrides = {}) {
 		return record;
 	}
 	await deliverSettled(record, deps);
-	return record;
+	return (await loadJob(key)) || record;
 }
 
 // ---------------------------------------------------------------------------

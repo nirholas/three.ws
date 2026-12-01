@@ -1404,7 +1404,7 @@ function renderDataExport() {
 	panel.innerHTML = `
 		<div style="margin-bottom:14px">
 			<div class="dn-panel-title">Data export</div>
-			<div class="dn-panel-sub" style="margin:2px 0 0">Download a copy of your account data including agents, avatars, and settings.</div>
+			<div class="dn-panel-sub" style="margin:2px 0 0">Export all data downloads everything your account holds in one JSON file, with signed links to every file you uploaded or generated. Passwords, keys and tokens are listed but never included. The other two are quick lists of your agents or avatars.</div>
 		</div>
 		<div style="display:flex;gap:10px;flex-wrap:wrap">
 			<button class="dn-btn" data-action="export-agents" type="button">
@@ -1422,39 +1422,56 @@ function renderDataExport() {
 		</div>
 	`;
 
+	function download(blob, name) {
+		const url = URL.createObjectURL(blob);
+		const a = Object.assign(document.createElement('a'), { href: url, download: name });
+		document.body.appendChild(a);
+		a.click();
+		a.remove();
+		setTimeout(() => URL.revokeObjectURL(url), 60_000);
+	}
+
+	// The full account export (GDPR Articles 15 and 20): every record the
+	// account owns, streamed by the server from the same ownership walk the
+	// 30-day purge deletes by. See api/_lib/account-export.js.
+	async function exportAll() {
+		const res = await fetch('/api/auth/export', { credentials: 'include' });
+		if (!res.ok) {
+			const body = await res.json().catch(() => null);
+			if (res.status === 429) throw new Error('You have requested several exports in the last hour. Try again later.');
+			throw new Error(body?.error_description || `Export failed (${res.status})`);
+		}
+		const blob = await res.blob();
+		const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '')?.[1] || 'three-ws-account.json';
+		download(blob, name);
+		const tail = await blob.slice(Math.max(0, blob.size - 400)).text();
+		toast(/"complete":false/.test(tail)
+			? 'Saved, but part of the export could not be read. Try again shortly for a complete copy.'
+			: 'Account data exported. File links inside expire in 7 days.');
+	}
+
+	async function exportList(type) {
+		const data = type === 'agents'
+			? { agents: (await get('/api/agents'))?.agents || [] }
+			: { avatars: (await get('/api/avatars?limit=100'))?.avatars || [] };
+		data.exported_at = new Date().toISOString();
+		download(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), `threews-${type}-${new Date().toISOString().slice(0, 10)}.json`);
+		toast('Data exported');
+	}
+
 	async function exportData(type) {
 		const btn = panel.querySelector(`[data-action="export-${type}"]`);
 		const originalHtml = btn.innerHTML;
 		btn.disabled = true;
-		btn.textContent = 'Exporting...';
+		btn.setAttribute('aria-busy', 'true');
+		btn.textContent = type === 'all' ? 'Preparing your file...' : 'Exporting...';
 		try {
-			const calls = [];
-			if (type === 'agents' || type === 'all') calls.push(get('/api/agents').catch(() => ({ agents: [] })));
-			if (type === 'avatars' || type === 'all') calls.push(get('/api/avatars?limit=100').catch(() => ({ avatars: [] })));
-			if (type === 'all') calls.push(get('/api/widgets').catch(() => ({ widgets: [] })));
-
-			const results = await Promise.all(calls);
-			const data = {};
-			let i = 0;
-			if (type === 'agents' || type === 'all') { data.agents = results[i]?.agents || []; i++; }
-			if (type === 'avatars' || type === 'all') { data.avatars = results[i]?.avatars || []; i++; }
-			if (type === 'all') { data.widgets = results[i]?.widgets || []; i++; }
-			data.exported_at = new Date().toISOString();
-
-			const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-			const url = URL.createObjectURL(blob);
-			const a = document.createElement('a');
-			a.href = url;
-			a.download = `threews-${type}-${new Date().toISOString().slice(0, 10)}.json`;
-			document.body.appendChild(a);
-			a.click();
-			a.remove();
-			URL.revokeObjectURL(url);
-			toast('Data exported');
+			await (type === 'all' ? exportAll() : exportList(type));
 		} catch (err) {
 			toast(err?.message || 'Export failed');
 		} finally {
 			btn.disabled = false;
+			btn.removeAttribute('aria-busy');
 			btn.innerHTML = originalHtml;
 		}
 	}

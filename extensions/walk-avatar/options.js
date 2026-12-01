@@ -116,6 +116,14 @@ function avSkeleton(n = 5) {
 	return Array.from({ length: n }, () => '<div class="av-thumb skeleton" aria-hidden="true"></div>').join('');
 }
 
+function escapeHtml(value) {
+	const el = document.createElement('span');
+	el.textContent = String(value ?? '');
+	return el.innerHTML;
+}
+
+// `html` is markup this file writes; anything from the network goes through
+// escapeHtml first.
 function renderAvatarMessage(html) {
 	document.getElementById('av-grid').innerHTML = `<div class="av-msg" role="status">${html}</div>`;
 }
@@ -232,7 +240,7 @@ async function loadAvatars(tab) {
 		renderAvatarMessage(`
 			<div class="emoji" aria-hidden="true">⚠️</div>
 			<div class="title">Couldn’t load avatars</div>
-			<p>${err.message}</p>
+			<p>${escapeHtml(err.message)}</p>
 			<button class="btn ghost" id="av-retry">Retry</button>`);
 		document.getElementById('av-retry')?.addEventListener('click', () => loadAvatars(tab));
 	}

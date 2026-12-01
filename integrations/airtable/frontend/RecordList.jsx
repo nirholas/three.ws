@@ -125,10 +125,12 @@ function Row({ record, job, settings, canWrite, onGenerate }) {
 	let status;
 	if (busy) {
 		const seconds = Math.round((job.elapsedMs || 0) / 1000);
+		const place =
+			phase === 'waiting' && job.position ? (job.position === 1 ? "you're next" : `number ${job.position}`) : null;
+		const parts = [PHASES[phase], place, seconds > 0 ? `${seconds}s` : null].filter(Boolean);
 		status = (
 			<Text size="small" textColor="light" role="status">
-				{PHASES[phase]}
-				{seconds > 0 ? ` · ${seconds}s` : ''}
+				{parts.join(' · ')}
 			</Text>
 		);
 	} else if (phase === 'failed') {

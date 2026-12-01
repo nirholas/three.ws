@@ -1,0 +1,43 @@
+{
+	"manifest_version": 3,
+	"name": "three.ws Forge: Image and Text to 3D",
+	"short_name": "three.ws 3D",
+	"version": "1.0.0",
+	"description": "Turn any image on the web, or a short description, into a free downloadable 3D model (GLB) with three.ws Forge.",
+	"homepage_url": "https://three.ws/forge",
+
+	"icons": {
+		"16": "icons/icon-16.png",
+		"32": "icons/icon-32.png",
+		"48": "icons/icon-48.png",
+		"128": "icons/icon-128.png"
+	},
+
+	"action": {
+		"default_popup": "popup.html",
+		"default_icon": {
+			"16": "icons/icon-16.png",
+			"32": "icons/icon-32.png",
+			"48": "icons/icon-48.png",
+			"128": "icons/icon-128.png"
+		},
+		"default_title": "three.ws Forge: make a 3D model"
+	},
+
+	"background": {
+		"service_worker": "background.js",
+		"type": "module"
+	},
+
+	"permissions": ["contextMenus", "storage", "notifications", "alarms"],
+
+	"host_permissions": ["https://three.ws/*"],
+
+	"options_page": "options.html",
+
+	"content_security_policy": {
+		"extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+	},
+
+	"minimum_chrome_version": "116"
+}

@@ -1,6 +1,6 @@
 # Privacy policy: three.ws Checkout Companion
 
-Last updated: 2026-08-28
+Last updated: 2026-11-28
 
 This extension reads checkout pages so it can tell you what you are about to
 pay. That is a sensitive thing to point at a browser, so this document is
@@ -52,8 +52,9 @@ To `https://three.ws/api/companion/checkout`, over TLS:
 
 - The redacted visible text of the checkout page.
 - The amounts on the page and the label beside each one.
-- The **hostname** of the site. Never the full URL, never the path, never the
-  query string.
+- The site's **origin** (scheme and hostname, for example
+  `https://shop.example/`). Never the path, never the query string, never the
+  fragment: those carry order ids and cart tokens.
 - Your credential: your three.ws session or a companion bridge token.
 
 ## What is kept
@@ -85,6 +86,14 @@ advertising, analytics, or tracking in this extension.
 - Turn off remembered prices to stop the cross-page comparison.
 - Disconnect your account from the options page.
 - Uninstalling removes everything the extension stored.
+
+## Firefox data consent
+
+The Firefox build declares these categories in Firefox's install-time data
+consent screen, all required because they are the feature: *website content*
+(the redacted page text), *financial and payment information* (the amounts),
+*browsing activity* (the site's origin) and *authentication information* (your
+three.ws credential). Firefox shows them before the extension installs.
 
 ## Contact
 

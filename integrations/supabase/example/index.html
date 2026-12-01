@@ -94,7 +94,7 @@
 
 	<section class="panel" id="create" aria-labelledby="create-title" hidden>
 		<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px">
-			<h2 id="create-title" style="margin:0">3. Describe a 3D model</h2>
+			<h2 id="create-title" style="margin:0">Describe a 3D model</h2>
 			<button type="button" class="ghost" id="signout">Sign out</button>
 		</div>
 		<form class="row" id="create-form">
@@ -154,6 +154,7 @@
 			const btn = document.createElement('button');
 			btn.type = 'button';
 			btn.className = 'model';
+			btn.dataset.status = m.status;
 			btn.setAttribute('aria-current', String(m.id === selected));
 			const pillClass = m.status === 'done' ? 'done' : m.status === 'failed' ? 'failed' : 'active';
 			btn.innerHTML = `<span class="top"><span class="prompt"></span><span class="pill ${pillClass}"></span></span><span class="meta"></span>`;

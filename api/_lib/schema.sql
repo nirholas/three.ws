@@ -328,7 +328,9 @@ create index if not exists oauth_refresh_expiry on oauth_refresh_tokens(expires_
 -- on the next request (api/_lib/auth.js revokeClientGrant / authenticateBearer).
 create table if not exists oauth_client_revocations (
     user_id    uuid        not null references users(id) on delete cascade,
-    client_id  text        not null references oauth_clients(client_id) on delete cascade,
+    -- No foreign key: a cutoff also names unregistered first-party clients
+    -- such as the walk extension (migration 20261128200000).
+    client_id  text        not null,
     revoked_at timestamptz not null default now(),
     primary key (user_id, client_id)
 );
@@ -491,7 +493,9 @@ exception when duplicate_object then null; end $$;
 -- ── agent_identities — every agent gets a body, a place, an identity ─────────
 CREATE TABLE IF NOT EXISTS agent_identities (
 	id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-	user_id uuid NOT NULL REFERENCES users(id),
+	-- ON DELETE CASCADE is what production's agent_identities_user_id_fkey holds
+	-- (read from pg_constraint 2026-11-28); the 30-day account purge relies on it.
+	user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
 	created_at timestamptz NOT NULL DEFAULT now(),
 	updated_at timestamptz,
 	deleted_at timestamptz,

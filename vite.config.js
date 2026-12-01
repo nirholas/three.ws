@@ -995,7 +995,9 @@ const appConfig = {
 				'embodiment-embed': resolve(__dirname, 'pages/embodiment/embed.html'),
 				integrations: resolve(__dirname, 'pages/integrations.html'),
 				'integrations-basecamp': resolve(__dirname, 'pages/integrations-basecamp.html'),
+				'integrations-linear': resolve(__dirname, 'pages/integrations-linear.html'),
 				slack: resolve(__dirname, 'pages/slack.html'),
+				notion: resolve(__dirname, 'pages/notion.html'),
 				partners: resolve(__dirname, 'pages/partners.html'),
 				'partner-benefits': resolve(__dirname, 'pages/partner-benefits.html'),
 				sperax: resolve(__dirname, 'pages/sperax.html'),
@@ -1068,6 +1070,7 @@ const appConfig = {
 				'avatar-edit': resolve(__dirname, 'pages/avatar-edit.html'),
 				'create-video': resolve(__dirname, 'pages/create/video.html'),
 				'extension-privacy': resolve(__dirname, 'pages/extension-privacy.html'),
+				'forge-extension-privacy': resolve(__dirname, 'pages/forge-extension-privacy.html'),
 				'extension-terms': resolve(__dirname, 'pages/extension-terms.html'),
 				'embed-walk': resolve(__dirname, 'pages/embed-walk.html'),
 				'agent-embed': resolve(__dirname, 'pages/agent-embed.html'),
@@ -1118,6 +1121,7 @@ const appConfig = {
 				launcher: resolve(__dirname, 'pages/launcher.html'),
 				'launch-detail': resolve(__dirname, 'pages/launch-detail.html'),
 				model: resolve(__dirname, 'pages/model.html'),
+				'model-use': resolve(__dirname, 'pages/model-use.html'),
 				watchlist: resolve(__dirname, 'pages/watchlist.html'),
 				leaderboard: resolve(__dirname, 'pages/leaderboard.html'),
 				'labor-market': resolve(__dirname, 'pages/labor-market.html'),
@@ -1378,6 +1382,7 @@ const appConfig = {
 				'pano-scene': resolve(__dirname, 'pages/pano-scene.html'),
 				'motion-swap': resolve(__dirname, 'pages/motion-swap.html'),
 				'video-to-motion': resolve(__dirname, 'pages/video-to-motion.html'),
+				'floor-plan-to-3d': resolve(__dirname, 'pages/floor-plan-to-3d.html'),
 				club: resolve(__dirname, 'pages/club.html'),
 				theater: resolve(__dirname, 'pages/theater.html'),
 				stage: resolve(__dirname, 'pages/stage.html'),
@@ -1933,6 +1938,8 @@ const appConfig = {
 					'/create/video/': resolve(root, 'pages/create/video.html'),
 					'/extension/privacy': resolve(root, 'pages/extension-privacy.html'),
 					'/extension/privacy/': resolve(root, 'pages/extension-privacy.html'),
+					'/extension/forge/privacy': resolve(root, 'pages/forge-extension-privacy.html'),
+					'/extension/forge/privacy/': resolve(root, 'pages/forge-extension-privacy.html'),
 					'/extension/terms': resolve(root, 'pages/extension-terms.html'),
 					'/extension/terms/': resolve(root, 'pages/extension-terms.html'),
 					'/embed/walk': resolve(root, 'pages/embed-walk.html'),
@@ -2187,6 +2194,8 @@ const appConfig = {
 					'/settings/robinhood/': resolve(root, 'public/settings/robinhood/index.html'),
 					'/settings/microsoft-365': resolve(root, 'public/settings/microsoft-365/index.html'),
 					'/settings/microsoft-365/': resolve(root, 'public/settings/microsoft-365/index.html'),
+					'/settings/notion': resolve(root, 'public/settings/notion/index.html'),
+					'/settings/notion/': resolve(root, 'public/settings/notion/index.html'),
 					'/activity': resolve(root, 'pages/activity.html'),
 					'/activity/': resolve(root, 'pages/activity.html'),
 					'/tty': resolve(root, 'pages/tty.html'),
@@ -2438,6 +2447,8 @@ const appConfig = {
 					'/motion-swap/': resolve(root, 'pages/motion-swap.html'),
 					'/video-to-motion': resolve(root, 'pages/video-to-motion.html'),
 					'/video-to-motion/': resolve(root, 'pages/video-to-motion.html'),
+					'/floor-plan-to-3d': resolve(root, 'pages/floor-plan-to-3d.html'),
+					'/floor-plan-to-3d/': resolve(root, 'pages/floor-plan-to-3d.html'),
 					'/brain': resolve(root, 'pages/brain.html'),
 					'/brain/': resolve(root, 'pages/brain.html'),
 					'/lipsync': resolve(root, 'public/demos/lipsync-tts.html'),
@@ -2871,8 +2882,13 @@ const appConfig = {
 					// /integrations/basecamp → the Basecamp chatbot setup page. Mirrors vercel.json.
 					else if (!filePath && /^\/integrations\/basecamp\/?$/.test(path))
 						filePath = resolve(root, 'pages/integrations-basecamp.html');
+					// /integrations/linear → the Linear agent install page. Mirrors vercel.json.
+					else if (!filePath && /^\/integrations\/linear\/?$/.test(path))
+						filePath = resolve(root, 'pages/integrations-linear.html');
 					// /slack and /integrations/slack → the Slack app page. Mirrors vercel.json.
 					else if (!filePath && /^\/(?:integrations\/)?slack\/?$/.test(path)) filePath = resolve(root, 'pages/slack.html');
+					// /notion and /integrations/notion → the Notion connection page. Mirrors vercel.json.
+					else if (!filePath && /^\/(?:integrations\/)?notion\/?$/.test(path)) filePath = resolve(root, 'pages/notion.html');
 					// /microsoft/teams-tab → the Agents tab of the three.ws Teams app.
 					else if (!filePath && /^\/microsoft\/teams-tab\/?$/.test(path))
 						filePath = resolve(root, 'pages/microsoft-teams-tab.html');
@@ -3025,6 +3041,14 @@ const appConfig = {
 						)
 					)
 						filePath = resolve(root, 'pages/model.html');
+					// /m/:id/use  → "Use it anywhere" studio for one model
+					else if (
+						!filePath &&
+						/^\/m\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\/use\/?$/.test(
+							path,
+						)
+					)
+						filePath = resolve(root, 'pages/model-use.html');
 					// /markets/robinhood/stock/:symbol  → Robinhood Chain Stock Token detail
 					else if (
 						!filePath &&

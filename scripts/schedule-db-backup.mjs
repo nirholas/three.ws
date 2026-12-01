@@ -10,20 +10,32 @@
 //   3. downloads that object back and checks its SHA-256,
 //   4. restores it into a fresh Postgres 17 cluster and compares table count
 //      and critical-table row counts against the source,
-//   5. writes report.json beside the archive and as neondb/latest.json, and
-//      fails the build when the restore did not verify.
+//   5. writes report.json beside the archive and fails the build when the
+//      restore did not verify. There is no fixed-name "latest" pointer: the
+//      retention lock forbids rewriting any object, so `transfer.sh latest`
+//      (and latestBackupReport() below) find the newest run by listing.
 // The report carries the measured RTO (download + restore seconds).
+//
+// The job and its builds run in the three-ws project. The bucket stays in the
+// old project (aerial-vehicle-466722-p5): its locked retention means the
+// archives cannot be moved early, and three-ws-build@three-ws holds object
+// admin on it. On the free trial Cloud Build refuses E2_HIGHCPU_8, so the
+// worker is E2_MEDIUM; set DB_BACKUP_MACHINE=E2_HIGHCPU_8 once billing is
+// upgraded for faster runs.
 //
 //   node scripts/schedule-db-backup.mjs            # provision bucket + create/update the daily job
 //   node scripts/schedule-db-backup.mjs --run-now  # also trigger one run immediately
 //   node scripts/schedule-db-backup.mjs --print    # print the Cloud Build body and exit
+//   node scripts/schedule-db-backup.mjs --latest   # print the newest run's report
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const PROJECT = 'aerial-vehicle-466722-p5';
+export const PROJECT = process.env.DB_BACKUP_PROJECT || 'three-ws';
+export const BUCKET_PROJECT = 'aerial-vehicle-466722-p5';
+export const MACHINE_TYPE = process.env.DB_BACKUP_MACHINE || 'E2_MEDIUM';
 export const REGION = 'us-central1';
 export const JOB = 'db-backup-daily';
 export const SCHEDULE = '30 6 * * *';
@@ -61,21 +73,21 @@ export function buildBody() {
 			],
 		},
 		serviceAccount: `projects/${PROJECT}/serviceAccounts/${SA}`,
-		options: { logging: 'CLOUD_LOGGING_ONLY', machineType: 'E2_HIGHCPU_8', diskSizeGb: 200 },
+		options: { logging: 'CLOUD_LOGGING_ONLY', machineType: MACHINE_TYPE, diskSizeGb: 200 },
 		timeout: '10800s',
 		tags: [JOB],
 	};
 }
 
-const gcloud = (args, { quiet = false } = {}) => {
-	const r = spawnSync('gcloud', [...args, `--project=${PROJECT}`], { encoding: 'utf8' });
+const gcloud = (args, { quiet = false, project = PROJECT } = {}) => {
+	const r = spawnSync('gcloud', [...args, `--project=${project}`], { encoding: 'utf8' });
 	if (r.status !== 0 && !quiet) throw new Error(`gcloud ${args.slice(0, 4).join(' ')} failed:\n${r.stderr}`);
 	return r;
 };
 
 function ensureBucket() {
 	const uri = `gs://${BUCKET}`;
-	const exists = gcloud(['storage', 'buckets', 'describe', uri, '--format=value(name)'], { quiet: true }).status === 0;
+	const exists = gcloud(['storage', 'buckets', 'describe', uri, '--format=value(name)'], { quiet: true, project: BUCKET_PROJECT }).status === 0;
 	if (!exists) {
 		gcloud([
 			'storage', 'buckets', 'create', uri,
@@ -83,7 +95,7 @@ function ensureBucket() {
 			'--uniform-bucket-level-access',
 			'--public-access-prevention',
 			'--default-storage-class=STANDARD',
-		]);
+		], { project: BUCKET_PROJECT });
 	}
 	const dir = mkdtempSync(join(tmpdir(), 'db-backup-'));
 	const lifecycle = join(dir, 'lifecycle.json');
@@ -93,12 +105,12 @@ function ensureBucket() {
 		`--retention-period=${RETENTION_DAYS}d`,
 		`--lifecycle-file=${lifecycle}`,
 		'--soft-delete-duration=7d',
-	]);
+	], { project: BUCKET_PROJECT });
 	gcloud([
 		'storage', 'buckets', 'add-iam-policy-binding', uri,
 		`--member=serviceAccount:${SA}`,
 		'--role=roles/storage.objectAdmin',
-	]);
+	], { project: BUCKET_PROJECT });
 	console.log(`${exists ? 'updated' : 'created'} ${uri}: ${RETENTION_DAYS}d retention, delete at ${DELETE_AFTER_DAYS}d, 7d soft delete, private`);
 }
 
@@ -124,9 +136,25 @@ function ensureJob() {
 	console.log(`${exists ? 'updated' : 'created'} Cloud Scheduler job ${JOB} (${SCHEDULE} UTC)`);
 }
 
+// The newest run's report.json, found by listing the run prefixes
+// (YYYY-MM-DD/HHMMSSZ, zero-padded, so name order is time order).
+export function latestBackupReport({ run = spawnSync } = {}) {
+	const r = run('gcloud', ['storage', 'ls', `gs://${BUCKET}/neondb/*/*/report.json`, `--project=${BUCKET_PROJECT}`], { encoding: 'utf8' });
+	if (r.status !== 0) throw new Error(`listing gs://${BUCKET}/neondb failed:\n${r.stderr}`);
+	const url = r.stdout.split('\n').map((l) => l.trim()).filter((l) => l.endsWith('/report.json')).sort().pop();
+	if (!url) throw new Error(`no backup report under gs://${BUCKET}/neondb yet`);
+	const cat = run('gcloud', ['storage', 'cat', url, `--project=${BUCKET_PROJECT}`], { encoding: 'utf8' });
+	if (cat.status !== 0) throw new Error(`reading ${url} failed:\n${cat.stderr}`);
+	return { url, report: JSON.parse(cat.stdout) };
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	if (process.argv.includes('--print')) {
 		console.log(JSON.stringify(buildBody(), null, 2));
+	} else if (process.argv.includes('--latest')) {
+		const { url, report } = latestBackupReport();
+		console.log(url);
+		console.log(JSON.stringify(report, null, 2));
 	} else {
 		ensureBucket();
 		ensureJob();

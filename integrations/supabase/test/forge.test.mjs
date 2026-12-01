@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { classify, normalizeBaseUrl, submitModel } from '../supabase/functions/three-ws-forge/forge.ts';
+import { classify, DEFAULT_POLL_TIMEOUT_MS, normalizeBaseUrl, submitModel } from '../supabase/functions/three-ws-forge/forge.ts';
 
 describe('classify', () => {
 	it('treats a cached submit (done + glb_url, no job id) as done', () => {
@@ -87,6 +87,12 @@ describe('submitModel', () => {
 	it('refuses a too-short prompt without calling three.ws', async () => {
 		const out = await submitModel({ apiKey: 'k', fetch: () => assert.fail('no request expected') }, { id: 'r1', prompt: ' a ', tier: 'draft' });
 		assert.deepEqual(out, { kind: 'fatal', code: 'invalid_prompt', message: 'Describe one subject in at least 3 characters.' });
+	});
+
+	it('gives a poll long enough for three.ws to store a finished model', () => {
+		// The poll that sees a job finish is the one that saves the GLB and runs the
+		// quality check on the three.ws side, which can take well over 30 seconds.
+		assert.ok(DEFAULT_POLL_TIMEOUT_MS >= 60_000, `poll timeout ${DEFAULT_POLL_TIMEOUT_MS}ms`);
 	});
 
 	it('normalizes the base URL', () => {

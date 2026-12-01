@@ -4,7 +4,8 @@
 // only accepted GET, so "Permanently delete" always failed with the generic
 // "contact support" alert. These tests pin the behavior it needs: three gates
 // (session, CSRF, typed confirmation) before any write, a soft delete that also
-// retires the account's public content, and a cleared session cookie.
+// retires the account's public content, a cleared session cookie, and the
+// GDPR Article 12(3) confirmation email naming the purge date.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -15,10 +16,11 @@ vi.mock('../api/_lib/zauth.js', () => ({ instrument: () => {}, drain: async () =
 vi.mock('../api/_lib/sentry.js', () => ({ captureException: () => {} }));
 
 const statements = [];
+const accountEmail = { value: 'ada@example.com' };
 const sqlMock = vi.fn(async (strings, ...values) => {
 	const text = Array.isArray(strings) ? strings.join(' ') : String(strings);
 	statements.push({ text: text.replace(/\s+/g, ' ').trim(), values });
-	if (text.includes('select username from users')) return [{ username: 'ada' }];
+	if (text.includes('select username, email from users')) return [{ username: 'ada', email: accountEmail.value }];
 	// Neon's HTTP driver resolves every query to a plain rows array: a statement
 	// with no RETURNING yields [] and carries no `.count` field. Mocking a
 	// `.count` is what let the handler ship reporting every deletion as having
@@ -50,10 +52,16 @@ vi.mock('../api/_lib/rate-limit.js', () => ({
 }));
 const logAudit = vi.fn();
 vi.mock('../api/_lib/audit.js', () => ({ logAudit: (...args) => logAudit(...args) }));
-vi.mock('../api/_lib/email.js', () => ({
-	sendPasswordResetEmail: vi.fn(async () => {}),
-	sendVerificationEmail: vi.fn(async () => {}),
-}));
+const sendAccountDeletedEmail = vi.fn();
+vi.mock('../api/_lib/email.js', async () => {
+	const actual = await vi.importActual('../api/_lib/email.js');
+	return {
+		sendPasswordResetEmail: vi.fn(async () => {}),
+		sendVerificationEmail: vi.fn(async () => {}),
+		isDeliverableEmail: actual.isDeliverableEmail,
+		sendAccountDeletedEmail: (...args) => sendAccountDeletedEmail(...args),
+	};
+});
 vi.mock('../api/_lib/seed-default-agent.js', () => ({ seedDefaultAgent: vi.fn() }));
 vi.mock('../api/_lib/usage.js', () => ({ recordEvent: vi.fn() }));
 vi.mock('../api/_lib/legal.js', () => ({
@@ -92,6 +100,9 @@ beforeEach(() => {
 	requireCsrf.mockResolvedValue(true);
 	getSessionUser.mockReset();
 	getSessionUser.mockResolvedValue({ id: 'user-1', email: 'ada@example.com' });
+	accountEmail.value = 'ada@example.com';
+	sendAccountDeletedEmail.mockReset();
+	sendAccountDeletedEmail.mockResolvedValue({ data: { id: 'email-1' }, error: null });
 });
 
 describe('DELETE /api/auth/me', () => {
@@ -182,5 +193,44 @@ describe('DELETE /api/auth/me', () => {
 		await handler(req, res);
 		expect(res.statusCode).toBe(200);
 		expect(res.json().user).toMatchObject({ id: 'user-1' });
+	});
+
+	it('emails the owner the purge date and reports it as notified', async () => {
+		const before = Date.now();
+		const res = makeRes();
+		await handler(makeReq({ confirm: 'delete my account' }), res);
+
+		expect(res.statusCode).toBe(200);
+		const body = res.json();
+		expect(body).toMatchObject({ ok: true, recovery_days: 30, notified: true });
+		const purgeMs = Date.parse(body.purge_on);
+		expect(purgeMs - before).toBeGreaterThanOrEqual(30 * 86400_000 - 1000);
+		expect(purgeMs - before).toBeLessThan(30 * 86400_000 + 60_000);
+		expect(sendAccountDeletedEmail).toHaveBeenCalledWith({ to: 'ada@example.com', purgeOn: body.purge_on });
+	});
+
+	it('does not mail a placeholder address and says so', async () => {
+		accountEmail.value = 'wallet-0xabc@wallet.local';
+		const res = makeRes();
+		await handler(makeReq({ confirm: 'delete my account' }), res);
+		expect(res.statusCode).toBe(200);
+		expect(res.json().notified).toBe(false);
+		expect(sendAccountDeletedEmail).not.toHaveBeenCalled();
+	});
+
+	it('still deletes when the email fails, is skipped, or is refused', async () => {
+		for (const outcome of [
+			() => Promise.reject(new Error('resend down')),
+			() => Promise.resolve({ skipped: true, reason: 'missing_api_key' }),
+			() => Promise.resolve({ data: null, error: { name: 'validation_error' } }),
+		]) {
+			statements.length = 0;
+			sendAccountDeletedEmail.mockImplementationOnce(outcome);
+			const res = makeRes();
+			await handler(makeReq({ confirm: 'delete my account' }), res);
+			expect(res.statusCode).toBe(200);
+			expect(res.json()).toMatchObject({ ok: true, notified: false });
+			expect(written('update users set deleted_at')).toHaveLength(1);
+		}
 	});
 });

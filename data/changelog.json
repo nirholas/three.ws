@@ -9,6 +9,134 @@
 			"link": "/classic"
 		},
 		{
+			"date": "2026-12-01",
+			"title": "Use your 3D models anywhere: websites, social, phones, slides and games",
+			"summary": "Every Forge model now has a Use it anywhere studio. Copy embed code for your site (plain HTML, React, Vue, Svelte, Webflow, Shopify, WordPress and more) with a live preview, render a looping MP4 or GIF sized for TikTok, Reels, X and YouTube, scan a QR code to drop the model in your room, save a phone wallpaper or a sticker pack for WhatsApp and Telegram, and export a PowerPoint slide, a GitHub README block, a USDZ for iPhone, game-engine files or a 3D print. Open it from the Use it anywhere button on any model page. Embedded viewers also no longer show a cookie banner on other people's sites.",
+			"tags": [
+				"feature",
+				"fix"
+			],
+			"link": "/creations"
+		},
+		{
+			"date": "2026-11-28",
+			"title": "The three.ws n8n node is rebuilt and ready for n8n verification",
+			"summary": "The n8n community node (n8n-nodes-three-ws 0.3.0) now talks only to the public three.ws REST API, with no runtime dependencies, and passes n8n's strict verification lint and security scanner. It covers Model (Generate, Generate From Image, Refine, Rig, Inspect with rendered PNG views), Avatar > Generate (a rigged character, or the finished mesh with the reason if rigging is refused), Job > Get to collect a generation later, and the free CC0 asset catalog with Get Many, Get and paste-ready embed code for model-viewer, Three.js, agent-3d and React. Generations wait longer by default (20 minutes for Generate, 30 for Avatar), wait out a briefly full generator instead of failing, and name the job to collect if they time out. The credential test now checks your key for real. It also works as a tool for n8n's AI Agent, and a sample workflow ships with the package.",
+			"tags": [
+				"feature",
+				"improvement"
+			],
+			"link": "/docs/integrations"
+		},
+		{
+			"date": "2026-11-28",
+			"title": "three.ws Forge as a browser extension: right-click any image to make it 3D",
+			"summary": "A Chrome extension that does one job: make a 3D model with three.ws Forge without leaving the page you are on. Right-click any image and choose \"Make a 3D model from this image\", or click the toolbar button and describe an object. The badge counts models still building, a notification says when each one is ready, and the popup draws the finished model in 3D so you can turn it, download the GLB or copy a share link. It works with a free three.ws API key, saves every model to your account like three.ws/forge does, and talks to nothing but three.ws: no content scripts, no remote code, no analytics, and from a right-click it keeps only the image link and the site's name. The package and listing are ready for the Chrome Web Store; until it is listed, developers can build it with npm run build:forge-extension and load it unpacked.",
+			"tags": [
+				"feature"
+			],
+			"link": "/extension/forge/privacy"
+		},
+		{
+			"date": "2026-11-28",
+			"title": "Download everything your account holds, and delete it knowing exactly what happens",
+			"summary": "Settings, Danger Zone now has \"Download my data\": one JSON file with everything your three.ws account holds, from profile and linked sign-ins to avatars, agents, memories, payments and history, with signed links to every file you uploaded or generated. Passwords, keys and tokens are listed but never included, and other people in your records are shown as \"another-account\". \"Export all data\" on the dashboard now downloads the same complete file instead of a partial list. Deleting your account works again: since late October both account deletion and password reset could fail with a server error, and they no longer do. Deleting now says what really happens: you are signed out and taken offline at once, you get a confirmation email with the date everything is erased, and you can restore the account by emailing privacy@three.ws until then. When the 30 days are up, the purge also erases your newsletter subscription and pending invites, and asks PostHog to delete the analytics and session recordings tied to your account.",
+			"tags": [
+				"security",
+				"feature",
+				"fix"
+			],
+			"link": "/docs/account-deletion"
+		},
+		{
+			"date": "2026-11-28",
+			"title": "Deep 3D models now fit whole in the viewer",
+			"summary": "The three.ws 3D viewer used to frame a model by its middle, so objects that are deep from front to back, like a desk telephone, a car or a chest, could come out cropped at the bottom and sides, with their front pushed right up to the camera. The viewer now leaves room for the full depth of props and other unrigged models, so a model made in Forge or loaded from a file appears whole on first view. Rigged avatars are framed exactly as before. This applies everywhere the viewer runs, including agent-3d embeds on other sites.",
+			"tags": [
+				"fix"
+			],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-11-28",
+			"title": "three.ws for Make: 3D models and agents in your scenarios",
+			"summary": "three.ws now has an app for Make. Scenarios can turn a prompt into a textured 3D model, save it to your library, create an agent and send it a message, and start the moment a model finishes or an agent changes. Connect with a Connector API key, which can never spend funds. Errors carry the API's own message, so a scenario can tell a missing agent from a bad key. The app is going through Make's review before it appears in the module picker.",
+			"tags": [
+				"feature"
+			],
+			"link": "/docs/make"
+		},
+		{
+			"date": "2026-11-28",
+			"title": "Webhooks now fire when an agent is created, changed or deleted",
+			"summary": "The agent.created, agent.updated and agent.deleted webhook events were listed and could be subscribed to, but were never sent. They now fire from every place an agent is created, edited or deleted, including the Studio, the v1 agents API and the MCP tools, with the agent's id, name, persona, visibility, avatar and link.",
+			"tags": [
+				"fix"
+			],
+			"link": "/docs/developer-platform"
+		},
+		{
+			"date": "2026-11-28",
+			"title": "three.ws Forge for Supabase: insert a prompt, get a 3D model in Storage",
+			"summary": "Supabase projects can now make textured 3D models from text without running anything outside Supabase. Add two SQL migrations and one Edge Function, set two secrets, and every prompt a signed-in user inserts into the three_ws_models table becomes a GLB in a private Storage bucket under that user's folder, usually within a few minutes. Your app follows progress over Realtime and shows the model with a signed URL. Row level security lets each user insert only a prompt and read only their own models, a per-user cap of three unfinished models protects your quota, every submission is idempotent so a retry never pays twice, and a job waits out busy moments and the daily limit instead of failing. The setup guide is at three.ws/docs/supabase, with a complete example client, and the source is in integrations/supabase in the three.ws repository.",
+			"tags": [
+				"feature"
+			],
+			"link": "/docs/supabase"
+		},
+		{
+			"date": "2026-11-28",
+			"title": "The browser extensions are ready for Firefox, and Checkout Companion sends less",
+			"summary": "Walk Avatar and Checkout Companion now build for Firefox 140 and newer, and both are prepared for Firefox Add-ons review, with the listings to follow once Mozilla approves them. On Firefox, Walk Avatar collects nothing by default and asks for each kind of data from the click that needs it: page text when you turn on narration, and a sign-in token when you sign in. Turning either off in Firefox's add-on settings turns the feature off too. Checkout Companion now removes card numbers, security codes, emails, phone numbers and similar details in your browser before anything is sent, and sends only the site's address (for example https://shop.example/), never the page path or query. That matches what its privacy policy always said, and three.ws already removed those details on the server. The extension privacy page explains the Firefox data choices.",
+			"tags": [
+				"feature",
+				"security"
+			],
+			"link": "/extension/privacy"
+		},
+		{
+			"date": "2026-11-28",
+			"title": "A three.ws 3D Forge plugin for EmDash sites",
+			"summary": "Sites built on EmDash, Cloudflare's open-source CMS, can now make 3D models without leaving the admin. The three.ws 3D Forge plugin adds a 3D models page where editors describe an object, pick draft, standard or high quality, and get a textured GLB a few minutes later, with a paste-ready embed for the hosted 3D viewer, a GLB download and the preview render saved to the media library. A dashboard widget shows what is ready, models finish in the background even after the editor closes the page, and AI assistants connected to the site can generate, check and list models through three MCP tools. The plugin runs in EmDash's sandbox, talks only to three.ws, and uses the site owner's three.ws API key, which EmDash stores encrypted. The source is in integrations/emdash in the three.ws repository, and the listing in the EmDash plugin directory follows.",
+			"tags": [
+				"feature"
+			],
+			"link": "/integrations"
+		},
+		{
+			"date": "2026-11-28",
+			"title": "Make 3D models from a Linear issue with @three.ws",
+			"summary": "three.ws now has an agent for Linear. A workspace admin adds it once from three.ws/integrations/linear, and then anyone can mention @three.ws with a description in an issue comment, or delegate an issue to three.ws, and the agent shows its progress in the issue's agent session. A couple of minutes later it posts the finished model with a preview, a 3D viewer link, an AR link for phones and a GLB download, and attaches the model to the issue. Reply in the session to change the model, add --draft or --high to pick speed or detail, or press Stop to cancel. Models are made on the free lane and saved, unlisted, to the account that added the agent, and removing the app erases its Linear tokens at once.",
+			"tags": ["feature"],
+			"link": "/integrations/linear"
+		},
+		{
+			"date": "2026-11-28",
+			"title": "Your 3D models, collected in Notion",
+			"summary": "Connect three.ws to a Notion workspace and every model you make in Forge lands in a Notion database called three.ws models, one row per model with its preview image, a link to the 3D viewer, the GLB download, category, tier, visibility, size and date. Your 50 newest models are added when you connect, and each new one arrives within about two minutes of finishing. It only adds to the one page you share, never edits your pages, leaves private models out unless you turn them on, and disconnecting revokes access at once. Connect and manage it at three.ws/settings/notion. Until the connection is switched on, Connect explains that it is not available yet instead of failing.",
+			"tags": ["feature"],
+			"link": "/notion"
+		},
+		{
+			"date": "2026-11-28",
+			"title": "Forge 3D models from Airtable records",
+			"summary": "A new Airtable extension, Forge 3D Models, turns the prompt in each record (\"a brass desk lamp with a green glass shade\") into a textured GLB model and saves it back into the record, with a link to its 3D page and a Done or failure note. You map your own table, view and fields, generate everything still missing, only the records you selected, or one row at a time, and regenerating keeps the old file next to the new one. When Forge is busy each row shows its place in line instead of failing. Your three.ws API key stays in your own browser and is never stored in the base. The extension is built and tested against production and is being prepared for the Airtable Marketplace; its source and setup steps are in integrations/airtable.",
+			"tags": ["feature"]
+		},
+		{
+			"date": "2026-11-28",
+			"title": "The Hermes plugin signs you in and loads its 3D tools",
+			"summary": "Installing the three.ws plugin in Hermes Agent now opens the free three.ws sign-in in your browser the first time it connects, and all 21 studio tools (free text to 3D, rigged avatars, rigging, the CC0 catalog, panoramas and personas) appear as soon as you approve. Before this, Hermes connected without signing in and got no tools. The plugin needs Node.js 20.18.1 or newer, keeps its sign-in in its own Hermes data folder, and its README lists exactly what runs on your machine.",
+			"tags": ["fix"]
+		},
+		{
+			"date": "2026-11-28",
+			"title": "Add three.ws to Slack from three.ws/slack",
+			"summary": "three.ws/slack is the new home of the Slack app. Any workspace can add it with one button, no three.ws account needed to install. The app's Home tab explains what it does and whether your DM is paired, and the page shows exactly which Slack permissions it asks for and why. After installing, send the app a message to pair it with your account, then talk to your agent in DMs and threads, run private /three commands, and approve trades with buttons. Removing the app erases its stored token at once.",
+			"tags": ["feature"],
+			"link": "/slack"
+		},
+		{
 			"date": "2026-11-28",
 			"title": "Make 3D models from Basecamp with !threews",
 			"summary": "three.ws now has a Basecamp chatbot. Create a command URL in Settings, Basecamp chatbot, add it to any Campfire as a chatbot named threews, and anyone in that Basecamp account can type !threews and a description in a Campfire or Ping. The chatbot answers at once, then posts the finished model in the same room, mentioning whoever asked, with a preview, a 3D viewer link, an AR link for phones and a GLB download. Models are saved to the account that made the URL, replies only ever go to Basecamp, and a URL can be revoked at any time.",

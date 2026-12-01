@@ -1,0 +1,1870 @@
+{
+	"openapi": "3.0.3",
+	"info": {
+		"title": "three.ws 3D API",
+		"version": "1.0.0",
+		"description": "Text to 3D model (GLB) generation plus glTF/GLB inspection, validation, diffing and 3D-print prep. Free.",
+		"termsOfService": "https://three.ws/legal/tos",
+		"contact": {
+			"name": "three.ws",
+			"url": "https://three.ws",
+			"email": "support@three.ws"
+		},
+		"license": {
+			"name": "Free to use",
+			"url": "https://three.ws/docs/3d-api"
+		},
+		"x-category": "Artificial Intelligence/Machine Learning",
+		"x-long-description": "Generate real, textured 3D models (GLB) from a text prompt, and inspect, diff or print-prepare any glTF/GLB file. Built for AI agents and developers who need 3D assets in code.\n\n## What you can do\n\n- **Text to 3D**: `POST /api/3d/generate` with a prompt returns a GLB URL, a browser viewer link and an AR link. Long jobs return a job token; poll `GET /api/3d/generate?job=<token>` every `retryAfter` seconds.\n- **Inspect and validate**: `/api/3d/inspect` runs the Khronos glTF validator and reports meshes, materials, textures, triangle counts and file size.\n- **Diff**: `/api/3d/diff` compares two models and reports what changed.\n- **Print prep**: `/api/print/quote` checks printability; `/api/print/prepare` repairs a mesh and exports STL, 3MF or GLB.\n\n## Quick start\n\n1. Subscribe to the free BASIC plan.\n2. Inspecting, diffing and print prep need nothing else.\n3. Generating a model needs a free three.ws API key. Make one at https://three.ws/dashboard/api and send it as `Authorization: Bearer <your key>`.\n\nThrough RapidAPI, copy a ready snippet from the Code Snippets panel and add the `Authorization` header. The same API also answers directly at https://three.ws with no RapidAPI account:\n\n```bash\ncurl -X POST \"https://three.ws/api/3d/generate\" \\\n  -H \"Authorization: Bearer <your three.ws key>\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"prompt\":\"a small ceramic robot figurine\"}'\n```\n\nFull docs: https://three.ws/docs/3d-api",
+		"x-website": "https://three.ws",
+		"x-thumbnail": "https://three.ws/brand/three-ws-app-icon-512.png",
+		"x-public": false
+	},
+	"servers": [
+		{
+			"url": "https://three.ws"
+		}
+	],
+	"tags": [
+		{
+			"name": "3d",
+			"description": "Free text→3D (with an account) and keyless glTF/GLB inspection endpoints."
+		}
+	],
+	"paths": {
+		"/api/print/quote": {
+			"post": {
+				"operationId": "print-quote",
+				"summary": "Printability Report & Print Quote",
+				"description": "Analyzes a GLB for real-world manufacturing and, when a material is given, prices it. The report covers whether the mesh is a closed solid, how many separate bodies it contains, its open and non-manifold edges, self-intersections, exact enclosed volume, thinnest wall, and a 0-100 printability score with named deductions, plus the smallest height each material class can hold that detail at. With a materialId it returns an itemized quote (build setup, material with the cm3 it was computed from, finish, quantity break, shipping) and an HMAC-signed quote token valid for 24 hours. Free and keyless in both modes; nothing is ordered and no money moves. Settle the token at POST /api/x402/print-order to have the object manufactured and shipped.",
+				"tags": [
+					"3d"
+				],
+				"requestBody": {
+					"required": false,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"creationId": {
+										"type": "string",
+										"description": "A three.ws forge creation id."
+									},
+									"glbUrl": {
+										"type": "string",
+										"format": "uri",
+										"description": "Public https URL of a .glb model, instead of a creation id. Max 100 MB, 2M triangles."
+									},
+									"materialId": {
+										"type": "string",
+										"description": "Material id from GET /api/print/catalog. Omit for analysis only."
+									},
+									"finishId": {
+										"type": "string",
+										"description": "Optional finish id from that material."
+									},
+									"targetHeightMm": {
+										"type": "number",
+										"minimum": 1,
+										"maximum": 1000,
+										"description": "Printed height in millimetres."
+									},
+									"quantity": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 500,
+										"default": 1,
+										"description": "How many. Price breaks at 5 and 20."
+									},
+									"country": {
+										"type": "string",
+										"minLength": 2,
+										"maxLength": 2,
+										"description": "ISO 3166-1 alpha-2 destination, for shipping."
+									},
+									"hollow": {
+										"type": "boolean",
+										"description": "Hollow the solid where it is geometrically safe. Lowers the price."
+									},
+									"note": {
+										"type": "string",
+										"maxLength": 500,
+										"description": "Optional note about the intended object. Read by the fabrication safety gate."
+									}
+								}
+							}
+						}
+					}
+				},
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": "Measure whether a 3D model can be physically printed, and price the print in USDC.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"report",
+										"fits"
+									],
+									"properties": {
+										"report": {
+											"type": "object",
+											"required": [
+												"version",
+												"manifold",
+												"volume_cm3",
+												"bbox_mm",
+												"score",
+												"deductions"
+											],
+											"properties": {
+												"version": {
+													"type": "integer"
+												},
+												"manifold": {
+													"type": "boolean"
+												},
+												"watertight": {
+													"type": "boolean"
+												},
+												"shells": {
+													"type": "integer"
+												},
+												"open_edges": {
+													"type": "integer"
+												},
+												"non_manifold_edges": {
+													"type": "integer"
+												},
+												"self_intersections": {
+													"type": "integer"
+												},
+												"triangles": {
+													"type": "integer"
+												},
+												"volume_cm3": {
+													"type": "number"
+												},
+												"volume_source": {
+													"type": "string",
+													"enum": [
+														"manifold",
+														"signed_sum"
+													]
+												},
+												"surface_area_cm2": {
+													"type": "number"
+												},
+												"min_wall_mm": {
+													"type": "number",
+													"nullable": true
+												},
+												"bbox_mm": {
+													"type": "object",
+													"properties": {
+														"x": {
+															"type": "number"
+														},
+														"y": {
+															"type": "number"
+														},
+														"z": {
+															"type": "number"
+														},
+														"diagonal": {
+															"type": "number"
+														}
+													}
+												},
+												"recommended_min_height_mm": {
+													"type": "object",
+													"nullable": true
+												},
+												"score": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 100
+												},
+												"deductions": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"required": [
+															"id",
+															"points",
+															"detail"
+														],
+														"properties": {
+															"id": {
+																"type": "string"
+															},
+															"points": {
+																"type": "number"
+															},
+															"detail": {
+																"type": "string"
+															}
+														}
+													}
+												}
+											}
+										},
+										"fits": {
+											"type": "array",
+											"description": "Per material: the height band this mesh can be printed at, or why it cannot."
+										},
+										"screening": {
+											"type": "object",
+											"description": "The fabrication gate verdict. A refused request answers 451 instead.",
+											"properties": {
+												"verdict": {
+													"type": "string"
+												},
+												"stage": {
+													"type": "string"
+												},
+												"policy_url": {
+													"type": "string"
+												}
+											}
+										},
+										"quote": {
+											"description": "Itemized price. Null when no material was given or the mesh was rejected.",
+											"type": "object",
+											"nullable": true
+										},
+										"rejection": {
+											"description": "Why this material cannot take this mesh, with the measured number, the required number and the fix.",
+											"type": "object",
+											"nullable": true
+										},
+										"token": {
+											"description": "Signed quote token, valid 24 hours. Null for a quote-on-request material.",
+											"type": "string",
+											"nullable": true
+										},
+										"expiresInSeconds": {
+											"type": "integer",
+											"nullable": true
+										}
+									}
+								},
+								"example": {
+									"request": "POST /api/print/quote {\"creationId\":\"6f1b…\",\"materialId\":\"resin-standard\",\"targetHeightMm\":120,\"quantity\":1,\"country\":\"US\"}",
+									"response": {
+										"report": {
+											"version": 1,
+											"manifold": true,
+											"shells": 1,
+											"open_edges": 0,
+											"triangles": 4672,
+											"volume_cm3": 27.144,
+											"volume_source": "manifold",
+											"min_wall_mm": 2.4,
+											"bbox_mm": {
+												"x": 41,
+												"y": 120,
+												"z": 38,
+												"diagonal": 133
+											},
+											"score": 100,
+											"deductions": []
+										},
+										"screening": {
+											"verdict": "allow",
+											"stage": "quote",
+											"policy_url": "/docs/materialize#content-policy"
+										},
+										"quote": {
+											"currency": "USDC",
+											"chain": "solana",
+											"lines": [
+												{
+													"id": "setup",
+													"label": "Build setup, Standard resin",
+													"amount": 6
+												},
+												{
+													"id": "material",
+													"label": "Standard resin",
+													"detail": "27.144 cm3 at 0.55 USDC per cm3.",
+													"amount": 14.93
+												},
+												{
+													"id": "shipping",
+													"label": "Shipping to United States and Canada",
+													"amount": 12.94
+												}
+											],
+											"total": 33.87,
+											"leadTimeDays": 12
+										},
+										"token": "pq1.eyJ2IjoxLC…",
+										"expiresInSeconds": 86400
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid or missing input."
+					},
+					"429": {
+						"description": "Rate limited: retry after the `Retry-After` header."
+					},
+					"502": {
+						"description": "Upstream fetch or generation backend failed."
+					}
+				}
+			}
+		},
+		"/api/print/prepare": {
+			"post": {
+				"operationId": "print-prepare",
+				"summary": "Repair & Export for Printing (STL, 3MF, GLB)",
+				"description": "Welds and re-winds the surface, fills the holes a generator left, closes it into a real solid, scales it to the ordered height, optionally hollows it with drain holes for resin economy, and writes three artifacts to durable storage: a binary STL in millimetres, a 3MF carrying per-vertex colour when the source had a texture (which is what makes a full-colour print possible), and the repaired GLB so the buyer can see exactly what will be printed. Returns the printability report before and after side by side, plus the measured repair metrics. Free and keyless: preparing a file costs CPU, not fulfillment.",
+				"tags": [
+					"3d"
+				],
+				"requestBody": {
+					"required": false,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"creationId": {
+										"type": "string",
+										"description": "A three.ws forge creation id."
+									},
+									"glbUrl": {
+										"type": "string",
+										"format": "uri",
+										"description": "Public https URL of a .glb model, instead of a creation id."
+									},
+									"materialId": {
+										"type": "string",
+										"description": "Material id from GET /api/print/catalog. Decides the hollowing rules and wall limits."
+									},
+									"targetHeightMm": {
+										"type": "number",
+										"minimum": 1,
+										"maximum": 1000,
+										"description": "Printed height in millimetres."
+									},
+									"hollow": {
+										"type": "boolean",
+										"description": "Hollow the solid where it is geometrically safe, adding drain holes."
+									}
+								}
+							}
+						}
+					}
+				},
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": "Turn a generated mesh into a watertight solid and export the files a 3D printer takes.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"assets",
+										"before",
+										"after",
+										"repair"
+									],
+									"properties": {
+										"sourceUrl": {
+											"format": "uri",
+											"type": "string",
+											"nullable": true
+										},
+										"creationId": {
+											"type": "string",
+											"nullable": true
+										},
+										"assets": {
+											"type": "object",
+											"required": [
+												"stl",
+												"threemf",
+												"glb"
+											],
+											"properties": {
+												"stl": {
+													"type": "string",
+													"format": "uri"
+												},
+												"threemf": {
+													"type": "string",
+													"format": "uri"
+												},
+												"glb": {
+													"type": "string",
+													"format": "uri"
+												},
+												"bytes": {
+													"type": "object"
+												}
+											}
+										},
+										"before": {
+											"type": "object",
+											"description": "The printability report of the mesh as supplied."
+										},
+										"after": {
+											"type": "object",
+											"description": "The printability report of the repaired solid."
+										},
+										"repair": {
+											"type": "object",
+											"description": "What actually changed, all measured.",
+											"properties": {
+												"strategy": {
+													"type": "string"
+												},
+												"holesFilled": {
+													"type": "integer"
+												},
+												"patchTriangles": {
+													"type": "integer"
+												},
+												"mergedVertices": {
+													"type": "integer"
+												},
+												"degenerateRemoved": {
+													"type": "integer"
+												},
+												"trianglesFlipped": {
+													"type": "integer"
+												},
+												"trianglesBefore": {
+													"type": "integer"
+												},
+												"trianglesAfter": {
+													"type": "integer"
+												},
+												"shells": {
+													"type": "integer"
+												},
+												"elapsedMs": {
+													"type": "integer"
+												}
+											}
+										},
+										"hollow": {
+											"type": "object",
+											"properties": {
+												"applied": {
+													"type": "boolean"
+												},
+												"reason": {
+													"type": "string",
+													"nullable": true
+												},
+												"wallMm": {
+													"type": "number",
+													"nullable": true
+												},
+												"drainHoles": {
+													"type": "integer"
+												}
+											}
+										},
+										"targetHeightMm": {
+											"type": "number",
+											"nullable": true
+										},
+										"catalogVersion": {
+											"type": "integer"
+										}
+									}
+								},
+								"example": {
+									"request": "POST /api/print/prepare {\"creationId\":\"6f1b…\",\"materialId\":\"resin-standard\",\"targetHeightMm\":120,\"hollow\":true}",
+									"response": {
+										"assets": {
+											"stl": "https://three.ws/cdn/print/prepared/6f1b…/model.stl",
+											"threemf": "https://three.ws/cdn/print/prepared/6f1b…/model.3mf",
+											"glb": "https://three.ws/cdn/print/prepared/6f1b…/model.glb",
+											"bytes": {
+												"stl": 233684,
+												"threemf": 118220,
+												"glb": 402113
+											}
+										},
+										"before": {
+											"version": 1,
+											"manifold": false,
+											"open_edges": 214,
+											"score": 62
+										},
+										"after": {
+											"version": 1,
+											"manifold": true,
+											"open_edges": 0,
+											"score": 100
+										},
+										"repair": {
+											"strategy": "fill_and_close",
+											"holesFilled": 7,
+											"patchTriangles": 412,
+											"trianglesFlipped": 96,
+											"shells": 1,
+											"elapsedMs": 1840
+										},
+										"hollow": {
+											"applied": true,
+											"reason": null,
+											"wallMm": 2,
+											"drainHoles": 2
+										},
+										"targetHeightMm": 120,
+										"catalogVersion": 1
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid or missing input."
+					},
+					"429": {
+						"description": "Rate limited: retry after the `Retry-After` header."
+					},
+					"502": {
+						"description": "Upstream fetch or generation backend failed."
+					}
+				}
+			}
+		},
+		"/api/3d/diff": {
+			"get": {
+				"operationId": "diff_get",
+				"summary": "3D Model Diff",
+				"description": "Fetches two glTF/GLB models and returns a structural change set: geometry, hierarchy, materials, textures, skeletons, and animation clips, each classified as added, removed, renamed, moved, or modified. Rename and move detection works the way git does (match by name, then by content hash, then by similarity), so re-exporting a file does not read as a rewrite. Every change carries a severity: none, cosmetic, minor, major, breaking. Set format=markdown or format=text to get a rendered report instead of JSON.",
+				"tags": [
+					"3d"
+				],
+				"parameters": [
+					{
+						"name": "a",
+						"in": "query",
+						"required": true,
+						"description": "Baseline model URL.",
+						"schema": {
+							"type": "string",
+							"format": "uri"
+						},
+						"example": "https://three.ws/avatars/cesium-man.glb"
+					},
+					{
+						"name": "b",
+						"in": "query",
+						"required": true,
+						"description": "Candidate model URL.",
+						"schema": {
+							"type": "string",
+							"format": "uri"
+						},
+						"example": "https://three.ws/avatars/michelle.glb"
+					},
+					{
+						"name": "format",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"enum": [
+								"json",
+								"markdown",
+								"text"
+							],
+							"default": "json"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Compare two glTF/GLB models and report what changed, with a severity you can gate a build on.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"version",
+										"identical",
+										"severity",
+										"summary",
+										"totals",
+										"sections",
+										"highlights",
+										"ts"
+									],
+									"properties": {
+										"version": {
+											"type": "integer",
+											"description": "Change-set schema version."
+										},
+										"identical": {
+											"type": "boolean"
+										},
+										"severity": {
+											"type": "string",
+											"enum": [
+												"none",
+												"cosmetic",
+												"minor",
+												"major",
+												"breaking"
+											]
+										},
+										"a": {
+											"type": "object",
+											"properties": {
+												"name": {
+													"type": "string",
+													"nullable": true
+												},
+												"url": {
+													"type": "string"
+												},
+												"sizeBytes": {
+													"type": "integer"
+												}
+											}
+										},
+										"b": {
+											"type": "object",
+											"properties": {
+												"name": {
+													"type": "string",
+													"nullable": true
+												},
+												"url": {
+													"type": "string"
+												},
+												"sizeBytes": {
+													"type": "integer"
+												}
+											}
+										},
+										"summary": {
+											"type": "object",
+											"properties": {
+												"changed": {
+													"type": "integer"
+												},
+												"added": {
+													"type": "integer"
+												},
+												"removed": {
+													"type": "integer"
+												},
+												"modified": {
+													"type": "integer"
+												},
+												"renamed": {
+													"type": "integer"
+												},
+												"moved": {
+													"type": "integer"
+												}
+											}
+										},
+										"totals": {
+											"type": "object",
+											"description": "Per-metric before/after with delta and percent change (vertices, triangles, joints, sizeBytes, ...).",
+											"additionalProperties": {
+												"type": "object",
+												"properties": {
+													"a": {
+														"type": "number"
+													},
+													"b": {
+														"type": "number"
+													},
+													"delta": {
+														"type": "number"
+													},
+													"pct": {
+														"type": "number",
+														"nullable": true
+													}
+												}
+											}
+										},
+										"sections": {
+											"type": "object",
+											"description": "One block per object kind, each with added/removed/renamed/modified lists.",
+											"properties": {
+												"nodes": {
+													"type": "object"
+												},
+												"meshes": {
+													"type": "object"
+												},
+												"materials": {
+													"type": "object"
+												},
+												"textures": {
+													"type": "object"
+												},
+												"animations": {
+													"type": "object"
+												},
+												"skins": {
+													"type": "object"
+												}
+											}
+										},
+										"extensions": {
+											"type": "object",
+											"properties": {
+												"used": {
+													"type": "object"
+												},
+												"required": {
+													"type": "object"
+												}
+											}
+										},
+										"asset": {
+											"type": "array",
+											"items": {
+												"type": "object"
+											}
+										},
+										"highlights": {
+											"type": "array",
+											"description": "Plain-language sentences, worst first.",
+											"items": {
+												"type": "object",
+												"required": [
+													"severity",
+													"text"
+												],
+												"properties": {
+													"severity": {
+														"type": "string"
+													},
+													"text": {
+														"type": "string"
+													}
+												}
+											}
+										},
+										"ts": {
+											"type": "string",
+											"format": "date-time"
+										}
+									}
+								},
+								"example": {
+									"request": "GET /api/3d/diff?a=https://three.ws/avatars/cesium-man.glb&b=https://three.ws/avatars/michelle.glb",
+									"response": {
+										"version": 1,
+										"identical": false,
+										"severity": "breaking",
+										"a": {
+											"name": "cesium-man.glb",
+											"url": "https://three.ws/avatars/cesium-man.glb",
+											"sizeBytes": 438044
+										},
+										"b": {
+											"name": "michelle.glb",
+											"url": "https://three.ws/avatars/michelle.glb",
+											"sizeBytes": 849756
+										},
+										"summary": {
+											"changed": 111,
+											"added": 75,
+											"removed": 26,
+											"modified": 1,
+											"renamed": 1,
+											"moved": 0
+										},
+										"totals": {
+											"triangles": {
+												"a": 4672,
+												"b": 28106,
+												"delta": 23434,
+												"pct": 501.6
+											},
+											"joints": {
+												"a": 19,
+												"b": 65,
+												"delta": 46,
+												"pct": 242.1
+											},
+											"sizeBytes": {
+												"a": 438044,
+												"b": 849756,
+												"delta": 411712,
+												"pct": 94
+											}
+										},
+										"highlights": [
+											{
+												"severity": "breaking",
+												"text": "Skeleton \"Armature\" was removed. The model is no longer rigged."
+											},
+											{
+												"severity": "breaking",
+												"text": "Mesh \"Cesium_Man\" was removed (4,672 triangles gone)."
+											},
+											{
+												"severity": "major",
+												"text": "Triangle count is up 23,434 (+501.6%)."
+											}
+										],
+										"ts": "2026-08-28T00:00:00.000Z"
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid or missing input."
+					},
+					"429": {
+						"description": "Rate limited: retry after the `Retry-After` header."
+					},
+					"502": {
+						"description": "Upstream fetch or generation backend failed."
+					}
+				}
+			},
+			"post": {
+				"operationId": "diff_post",
+				"summary": "3D Model Diff",
+				"description": "Fetches two glTF/GLB models and returns a structural change set: geometry, hierarchy, materials, textures, skeletons, and animation clips, each classified as added, removed, renamed, moved, or modified. Rename and move detection works the way git does (match by name, then by content hash, then by similarity), so re-exporting a file does not read as a rewrite. Every change carries a severity: none, cosmetic, minor, major, breaking. Set format=markdown or format=text to get a rendered report instead of JSON.",
+				"tags": [
+					"3d"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"a",
+									"b"
+								],
+								"properties": {
+									"a": {
+										"type": "string",
+										"format": "uri",
+										"description": "Baseline model URL."
+									},
+									"b": {
+										"type": "string",
+										"format": "uri",
+										"description": "Candidate model URL."
+									},
+									"format": {
+										"type": "string",
+										"enum": [
+											"json",
+											"markdown",
+											"text"
+										],
+										"default": "json"
+									}
+								}
+							}
+						}
+					}
+				},
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": "Compare two glTF/GLB models and report what changed, with a severity you can gate a build on.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"version",
+										"identical",
+										"severity",
+										"summary",
+										"totals",
+										"sections",
+										"highlights",
+										"ts"
+									],
+									"properties": {
+										"version": {
+											"type": "integer",
+											"description": "Change-set schema version."
+										},
+										"identical": {
+											"type": "boolean"
+										},
+										"severity": {
+											"type": "string",
+											"enum": [
+												"none",
+												"cosmetic",
+												"minor",
+												"major",
+												"breaking"
+											]
+										},
+										"a": {
+											"type": "object",
+											"properties": {
+												"name": {
+													"type": "string",
+													"nullable": true
+												},
+												"url": {
+													"type": "string"
+												},
+												"sizeBytes": {
+													"type": "integer"
+												}
+											}
+										},
+										"b": {
+											"type": "object",
+											"properties": {
+												"name": {
+													"type": "string",
+													"nullable": true
+												},
+												"url": {
+													"type": "string"
+												},
+												"sizeBytes": {
+													"type": "integer"
+												}
+											}
+										},
+										"summary": {
+											"type": "object",
+											"properties": {
+												"changed": {
+													"type": "integer"
+												},
+												"added": {
+													"type": "integer"
+												},
+												"removed": {
+													"type": "integer"
+												},
+												"modified": {
+													"type": "integer"
+												},
+												"renamed": {
+													"type": "integer"
+												},
+												"moved": {
+													"type": "integer"
+												}
+											}
+										},
+										"totals": {
+											"type": "object",
+											"description": "Per-metric before/after with delta and percent change (vertices, triangles, joints, sizeBytes, ...).",
+											"additionalProperties": {
+												"type": "object",
+												"properties": {
+													"a": {
+														"type": "number"
+													},
+													"b": {
+														"type": "number"
+													},
+													"delta": {
+														"type": "number"
+													},
+													"pct": {
+														"type": "number",
+														"nullable": true
+													}
+												}
+											}
+										},
+										"sections": {
+											"type": "object",
+											"description": "One block per object kind, each with added/removed/renamed/modified lists.",
+											"properties": {
+												"nodes": {
+													"type": "object"
+												},
+												"meshes": {
+													"type": "object"
+												},
+												"materials": {
+													"type": "object"
+												},
+												"textures": {
+													"type": "object"
+												},
+												"animations": {
+													"type": "object"
+												},
+												"skins": {
+													"type": "object"
+												}
+											}
+										},
+										"extensions": {
+											"type": "object",
+											"properties": {
+												"used": {
+													"type": "object"
+												},
+												"required": {
+													"type": "object"
+												}
+											}
+										},
+										"asset": {
+											"type": "array",
+											"items": {
+												"type": "object"
+											}
+										},
+										"highlights": {
+											"type": "array",
+											"description": "Plain-language sentences, worst first.",
+											"items": {
+												"type": "object",
+												"required": [
+													"severity",
+													"text"
+												],
+												"properties": {
+													"severity": {
+														"type": "string"
+													},
+													"text": {
+														"type": "string"
+													}
+												}
+											}
+										},
+										"ts": {
+											"type": "string",
+											"format": "date-time"
+										}
+									}
+								},
+								"example": {
+									"request": "GET /api/3d/diff?a=https://three.ws/avatars/cesium-man.glb&b=https://three.ws/avatars/michelle.glb",
+									"response": {
+										"version": 1,
+										"identical": false,
+										"severity": "breaking",
+										"a": {
+											"name": "cesium-man.glb",
+											"url": "https://three.ws/avatars/cesium-man.glb",
+											"sizeBytes": 438044
+										},
+										"b": {
+											"name": "michelle.glb",
+											"url": "https://three.ws/avatars/michelle.glb",
+											"sizeBytes": 849756
+										},
+										"summary": {
+											"changed": 111,
+											"added": 75,
+											"removed": 26,
+											"modified": 1,
+											"renamed": 1,
+											"moved": 0
+										},
+										"totals": {
+											"triangles": {
+												"a": 4672,
+												"b": 28106,
+												"delta": 23434,
+												"pct": 501.6
+											},
+											"joints": {
+												"a": 19,
+												"b": 65,
+												"delta": 46,
+												"pct": 242.1
+											},
+											"sizeBytes": {
+												"a": 438044,
+												"b": 849756,
+												"delta": 411712,
+												"pct": 94
+											}
+										},
+										"highlights": [
+											{
+												"severity": "breaking",
+												"text": "Skeleton \"Armature\" was removed. The model is no longer rigged."
+											},
+											{
+												"severity": "breaking",
+												"text": "Mesh \"Cesium_Man\" was removed (4,672 triangles gone)."
+											},
+											{
+												"severity": "major",
+												"text": "Triangle count is up 23,434 (+501.6%)."
+											}
+										],
+										"ts": "2026-08-28T00:00:00.000Z"
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid or missing input."
+					},
+					"429": {
+						"description": "Rate limited: retry after the `Retry-After` header."
+					},
+					"502": {
+						"description": "Upstream fetch or generation backend failed."
+					}
+				}
+			}
+		},
+		"/api/3d/generate": {
+			"post": {
+				"operationId": "generate",
+				"summary": "Text → 3D (free draft)",
+				"description": "Turn a text prompt into a real textured GLB model. Free with a three.ws account: send `Authorization: Bearer <API key>` (make one at /dashboard/api-keys) or a signed-in session. Unsigned callers get 401 sign_in_required. Models are saved unlisted to the account. The draft/NIM tier (single-subject, draft-fidelity geometry, no rigging); higher quality + rigging live behind paid Forge Pro and Rigged Avatars. Returns the GLB inline when the draft finishes fast, otherwise a job token to poll at GET /api/3d/generate?job=<id>.",
+				"tags": [
+					"3d"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"prompt"
+								],
+								"properties": {
+									"prompt": {
+										"type": "string",
+										"minLength": 3,
+										"maxLength": 1000,
+										"description": "One subject to model, e.g. \"a small ceramic robot figurine\"."
+									},
+									"format": {
+										"type": "string",
+										"enum": [
+											"glb"
+										],
+										"default": "glb",
+										"description": "Output format. The free lane returns GLB only."
+									}
+								}
+							},
+							"example": {
+								"prompt": "a small ceramic robot figurine"
+							}
+						}
+					}
+				},
+				"parameters": [
+					{
+						"name": "Authorization",
+						"in": "header",
+						"required": true,
+						"description": "Your free three.ws API key as a Bearer token. Make one at https://three.ws/dashboard/api.",
+						"schema": {
+							"type": "string"
+						},
+						"example": "Bearer sk_live_your_three_ws_key"
+					}
+				],
+				"security": [
+					{
+						"bearerAuth": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Turn a text prompt into a real textured GLB model. Free with a three.ws account: send `Authorization: Bearer <API key>` (make one at /dashboard/api-keys) or a signed-in session. Unsigned callers get 401 sign_in_required. Models are saved unlisted to the account. The draft/NIM tier (single-subject, draft-fidelity geometry, no rigging); higher quality + rigging live behind paid Forge Pro and Rigged Avatars. Returns the GLB inline when the draft finishes fast, otherwise a job token to poll at GET /api/3d/generate?job=<id>.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"status": {
+											"type": "string",
+											"enum": [
+												"done",
+												"pending",
+												"error"
+											]
+										},
+										"glbUrl": {
+											"type": "string",
+											"description": "Durable URL to the generated GLB (when status=done)."
+										},
+										"viewerUrl": {
+											"type": "string",
+											"description": "three.ws viewer link for the GLB (when status=done)."
+										},
+										"arUrl": {
+											"type": "string",
+											"description": "Place-in-your-room AR launch link (when status=done). On a phone it opens AR directly (Scene Viewer on Android, Quick Look on iOS); on desktop it falls back to the viewer."
+										},
+										"job": {
+											"type": "string",
+											"description": "Opaque job token to poll (when status=pending)."
+										},
+										"poll": {
+											"type": "string",
+											"description": "GET this URL to poll the job (when status=pending). Carries the prompt as `title` to label the AR/viewer pages."
+										},
+										"retryAfter": {
+											"type": "integer",
+											"description": "Recommended seconds to wait before the next poll (when status=pending). Also sent as the Retry-After header. Honor it to stay under the poll rate limit and spare the shared free GPU lane."
+										},
+										"etaSeconds": {
+											"type": "integer",
+											"description": "Estimated seconds until the model is ready (when status=pending), when the lane reports one."
+										},
+										"creationId": {
+											"type": "string",
+											"description": "Stable forge creation handle for correlating/dedup and referencing the generation across calls."
+										},
+										"error": {
+											"type": "string",
+											"description": "Actionable message (when status=error). Free lane: no charge."
+										},
+										"format": {
+											"type": "string"
+										},
+										"tier": {
+											"type": "string"
+										},
+										"free": {
+											"type": "boolean"
+										}
+									}
+								},
+								"example": {
+									"request": {
+										"method": "POST",
+										"path": "/api/3d/generate",
+										"body": {
+											"prompt": "a small ceramic robot figurine"
+										}
+									},
+									"response": {
+										"status": "pending",
+										"job": "f1.eyJwIjoibnZpZGlhIiwiayI6InRleHQiLCJ0IjoibmltLXRhc2stMTIzIn0.c2ln",
+										"poll": "/api/3d/generate?job=f1.eyJwIjoibnZpZGlhIiwiayI6InRleHQiLCJ0IjoibmltLXRhc2stMTIzIn0.c2ln&title=a%20small%20ceramic%20robot%20figurine",
+										"retryAfter": 5,
+										"etaSeconds": 20,
+										"creationId": "a1b2c3d4-0000-4000-8000-000000000002",
+										"format": "glb",
+										"tier": "draft",
+										"free": true
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid or missing input."
+					},
+					"401": {
+						"description": "sign_in_required: send a three.ws API key as a Bearer token, or sign in. Accounts are free."
+					},
+					"429": {
+						"description": "Rate limited: retry after the `Retry-After` header."
+					},
+					"502": {
+						"description": "Upstream fetch or generation backend failed."
+					}
+				}
+			},
+			"get": {
+				"operationId": "generate_poll",
+				"summary": "Text → 3D: poll a generation job",
+				"description": "Poll a job token returned by POST /api/3d/generate. Answers status \"pending\" with a retryAfter hint (seconds) until the model is ready, then status \"done\" with glbUrl, viewerUrl and arUrl. Polling needs no key.",
+				"tags": [
+					"3d"
+				],
+				"parameters": [
+					{
+						"name": "job",
+						"in": "query",
+						"required": true,
+						"description": "The `job` token from the POST response.",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "title",
+						"in": "query",
+						"required": false,
+						"description": "Optional label for the viewer and AR pages, usually the prompt.",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Turn a text prompt into a real textured GLB model. Free with a three.ws account: send `Authorization: Bearer <API key>` (make one at /dashboard/api-keys) or a signed-in session. Unsigned callers get 401 sign_in_required. Models are saved unlisted to the account. The draft/NIM tier (single-subject, draft-fidelity geometry, no rigging); higher quality + rigging live behind paid Forge Pro and Rigged Avatars. Returns the GLB inline when the draft finishes fast, otherwise a job token to poll at GET /api/3d/generate?job=<id>.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"status": {
+											"type": "string",
+											"enum": [
+												"done",
+												"pending",
+												"error"
+											]
+										},
+										"glbUrl": {
+											"type": "string",
+											"description": "Durable URL to the generated GLB (when status=done)."
+										},
+										"viewerUrl": {
+											"type": "string",
+											"description": "three.ws viewer link for the GLB (when status=done)."
+										},
+										"arUrl": {
+											"type": "string",
+											"description": "Place-in-your-room AR launch link (when status=done). On a phone it opens AR directly (Scene Viewer on Android, Quick Look on iOS); on desktop it falls back to the viewer."
+										},
+										"job": {
+											"type": "string",
+											"description": "Opaque job token to poll (when status=pending)."
+										},
+										"poll": {
+											"type": "string",
+											"description": "GET this URL to poll the job (when status=pending). Carries the prompt as `title` to label the AR/viewer pages."
+										},
+										"retryAfter": {
+											"type": "integer",
+											"description": "Recommended seconds to wait before the next poll (when status=pending). Also sent as the Retry-After header. Honor it to stay under the poll rate limit and spare the shared free GPU lane."
+										},
+										"etaSeconds": {
+											"type": "integer",
+											"description": "Estimated seconds until the model is ready (when status=pending), when the lane reports one."
+										},
+										"creationId": {
+											"type": "string",
+											"description": "Stable forge creation handle for correlating/dedup and referencing the generation across calls."
+										},
+										"error": {
+											"type": "string",
+											"description": "Actionable message (when status=error). Free lane: no charge."
+										},
+										"format": {
+											"type": "string"
+										},
+										"tier": {
+											"type": "string"
+										},
+										"free": {
+											"type": "boolean"
+										}
+									}
+								},
+								"example": {
+									"request": {
+										"method": "POST",
+										"path": "/api/3d/generate",
+										"body": {
+											"prompt": "a small ceramic robot figurine"
+										}
+									},
+									"response": {
+										"status": "pending",
+										"job": "f1.eyJwIjoibnZpZGlhIiwiayI6InRleHQiLCJ0IjoibmltLXRhc2stMTIzIn0.c2ln",
+										"poll": "/api/3d/generate?job=f1.eyJwIjoibnZpZGlhIiwiayI6InRleHQiLCJ0IjoibmltLXRhc2stMTIzIn0.c2ln&title=a%20small%20ceramic%20robot%20figurine",
+										"retryAfter": 5,
+										"etaSeconds": 20,
+										"creationId": "a1b2c3d4-0000-4000-8000-000000000002",
+										"format": "glb",
+										"tier": "draft",
+										"free": true
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Missing or malformed job token."
+					},
+					"429": {
+						"description": "Polling too fast. Wait for the `Retry-After` header."
+					},
+					"502": {
+						"description": "The generation backend failed."
+					},
+					"503": {
+						"description": "No 3D lane is configured on this deployment."
+					}
+				}
+			}
+		},
+		"/api/3d/inspect": {
+			"get": {
+				"operationId": "inspect_get",
+				"summary": "3D Model Inspect & Validate",
+				"description": "Fetches a glTF (.gltf) or binary glTF (.glb) from a URL (or accepts a raw upload), runs the Khronos glTF-Validator for the spec-compliance verdict, and reports structural stats (vertices, triangles, materials, textures, animations, extensions) plus a severity-ranked list of make-it-smaller/faster recommendations. Free, keyless, no account.",
+				"tags": [
+					"3d"
+				],
+				"parameters": [
+					{
+						"name": "url",
+						"in": "query",
+						"required": false,
+						"description": "Public https URL of a glTF (.gltf) or binary glTF (.glb) model. Max 32 MiB.",
+						"schema": {
+							"type": "string",
+							"format": "uri"
+						},
+						"example": "https://three.ws/avatars/cesium-man.glb"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Validate a glTF/GLB and return structural stats plus a prioritized optimization plan.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"valid",
+										"stats",
+										"sizeBytes",
+										"recommendations",
+										"ts"
+									],
+									"properties": {
+										"url": {
+											"format": "uri",
+											"type": "string",
+											"nullable": true
+										},
+										"valid": {
+											"type": "boolean"
+										},
+										"sizeBytes": {
+											"type": "integer"
+										},
+										"stats": {
+											"type": "object",
+											"required": [
+												"vertices",
+												"triangles",
+												"materials",
+												"textures",
+												"animations",
+												"extensions"
+											],
+											"properties": {
+												"vertices": {
+													"type": "integer"
+												},
+												"triangles": {
+													"type": "integer"
+												},
+												"materials": {
+													"type": "integer"
+												},
+												"textures": {
+													"type": "integer"
+												},
+												"animations": {
+													"type": "integer"
+												},
+												"extensions": {
+													"type": "array",
+													"items": {
+														"type": "string"
+													}
+												},
+												"meshes": {
+													"type": "integer"
+												},
+												"nodes": {
+													"type": "integer"
+												},
+												"scenes": {
+													"type": "integer"
+												},
+												"skins": {
+													"type": "integer"
+												},
+												"joints": {
+													"type": "integer"
+												},
+												"container": {
+													"type": "string",
+													"enum": [
+														"glb",
+														"gltf"
+													]
+												},
+												"generator": {
+													"type": "string",
+													"nullable": true
+												}
+											}
+										},
+										"recommendations": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"required": [
+													"severity",
+													"issue",
+													"fix"
+												],
+												"properties": {
+													"severity": {
+														"type": "string",
+														"enum": [
+															"critical",
+															"warn",
+															"info"
+														]
+													},
+													"issue": {
+														"type": "string"
+													},
+													"fix": {
+														"type": "string"
+													}
+												}
+											}
+										},
+										"validation": {
+											"type": "object",
+											"properties": {
+												"valid": {
+													"type": "boolean"
+												},
+												"validatorVersion": {
+													"type": "string",
+													"nullable": true
+												},
+												"numErrors": {
+													"type": "integer"
+												},
+												"numWarnings": {
+													"type": "integer"
+												},
+												"numInfos": {
+													"type": "integer"
+												},
+												"numHints": {
+													"type": "integer"
+												}
+											}
+										},
+										"ts": {
+											"type": "string",
+											"format": "date-time"
+										}
+									}
+								},
+								"example": {
+									"request": "GET /api/3d/inspect?url=https://three.ws/avatars/cesium-man.glb",
+									"response": {
+										"url": "https://three.ws/avatars/cesium-man.glb",
+										"valid": true,
+										"sizeBytes": 495956,
+										"stats": {
+											"vertices": 3272,
+											"triangles": 4672,
+											"materials": 1,
+											"textures": 1,
+											"animations": 1,
+											"extensions": [],
+											"meshes": 1,
+											"nodes": 22,
+											"scenes": 1,
+											"skins": 1,
+											"joints": 19,
+											"container": "glb",
+											"generator": "COLLADA2GLTF"
+										},
+										"recommendations": [
+											{
+												"severity": "info",
+												"issue": "Model looks well-optimized for web delivery: no suggestions flagged.",
+												"fix": "No action needed: the model is already well-suited for web delivery."
+											}
+										],
+										"validation": {
+											"valid": true,
+											"numErrors": 0,
+											"numWarnings": 0,
+											"numInfos": 0,
+											"numHints": 0
+										},
+										"ts": "2026-07-07T00:00:00.000Z"
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid or missing input."
+					},
+					"429": {
+						"description": "Rate limited: retry after the `Retry-After` header."
+					},
+					"502": {
+						"description": "Upstream fetch or generation backend failed."
+					}
+				}
+			},
+			"post": {
+				"operationId": "inspect_post",
+				"summary": "3D Model Inspect & Validate",
+				"description": "Fetches a glTF (.gltf) or binary glTF (.glb) from a URL (or accepts a raw upload), runs the Khronos glTF-Validator for the spec-compliance verdict, and reports structural stats (vertices, triangles, materials, textures, animations, extensions) plus a severity-ranked list of make-it-smaller/faster recommendations. Free, keyless, no account.",
+				"tags": [
+					"3d"
+				],
+				"requestBody": {
+					"required": false,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"url": {
+										"type": "string",
+										"format": "uri",
+										"description": "Public https URL of a glTF (.gltf) or binary glTF (.glb) model. Max 32 MiB."
+									}
+								}
+							}
+						}
+					}
+				},
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": "Validate a glTF/GLB and return structural stats plus a prioritized optimization plan.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"valid",
+										"stats",
+										"sizeBytes",
+										"recommendations",
+										"ts"
+									],
+									"properties": {
+										"url": {
+											"format": "uri",
+											"type": "string",
+											"nullable": true
+										},
+										"valid": {
+											"type": "boolean"
+										},
+										"sizeBytes": {
+											"type": "integer"
+										},
+										"stats": {
+											"type": "object",
+											"required": [
+												"vertices",
+												"triangles",
+												"materials",
+												"textures",
+												"animations",
+												"extensions"
+											],
+											"properties": {
+												"vertices": {
+													"type": "integer"
+												},
+												"triangles": {
+													"type": "integer"
+												},
+												"materials": {
+													"type": "integer"
+												},
+												"textures": {
+													"type": "integer"
+												},
+												"animations": {
+													"type": "integer"
+												},
+												"extensions": {
+													"type": "array",
+													"items": {
+														"type": "string"
+													}
+												},
+												"meshes": {
+													"type": "integer"
+												},
+												"nodes": {
+													"type": "integer"
+												},
+												"scenes": {
+													"type": "integer"
+												},
+												"skins": {
+													"type": "integer"
+												},
+												"joints": {
+													"type": "integer"
+												},
+												"container": {
+													"type": "string",
+													"enum": [
+														"glb",
+														"gltf"
+													]
+												},
+												"generator": {
+													"type": "string",
+													"nullable": true
+												}
+											}
+										},
+										"recommendations": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"required": [
+													"severity",
+													"issue",
+													"fix"
+												],
+												"properties": {
+													"severity": {
+														"type": "string",
+														"enum": [
+															"critical",
+															"warn",
+															"info"
+														]
+													},
+													"issue": {
+														"type": "string"
+													},
+													"fix": {
+														"type": "string"
+													}
+												}
+											}
+										},
+										"validation": {
+											"type": "object",
+											"properties": {
+												"valid": {
+													"type": "boolean"
+												},
+												"validatorVersion": {
+													"type": "string",
+													"nullable": true
+												},
+												"numErrors": {
+													"type": "integer"
+												},
+												"numWarnings": {
+													"type": "integer"
+												},
+												"numInfos": {
+													"type": "integer"
+												},
+												"numHints": {
+													"type": "integer"
+												}
+											}
+										},
+										"ts": {
+											"type": "string",
+											"format": "date-time"
+										}
+									}
+								},
+								"example": {
+									"request": "GET /api/3d/inspect?url=https://three.ws/avatars/cesium-man.glb",
+									"response": {
+										"url": "https://three.ws/avatars/cesium-man.glb",
+										"valid": true,
+										"sizeBytes": 495956,
+										"stats": {
+											"vertices": 3272,
+											"triangles": 4672,
+											"materials": 1,
+											"textures": 1,
+											"animations": 1,
+											"extensions": [],
+											"meshes": 1,
+											"nodes": 22,
+											"scenes": 1,
+											"skins": 1,
+											"joints": 19,
+											"container": "glb",
+											"generator": "COLLADA2GLTF"
+										},
+										"recommendations": [
+											{
+												"severity": "info",
+												"issue": "Model looks well-optimized for web delivery: no suggestions flagged.",
+												"fix": "No action needed: the model is already well-suited for web delivery."
+											}
+										],
+										"validation": {
+											"valid": true,
+											"numErrors": 0,
+											"numWarnings": 0,
+											"numInfos": 0,
+											"numHints": 0
+										},
+										"ts": "2026-07-07T00:00:00.000Z"
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid or missing input."
+					},
+					"429": {
+						"description": "Rate limited: retry after the `Retry-After` header."
+					},
+					"502": {
+						"description": "Upstream fetch or generation backend failed."
+					}
+				}
+			}
+		}
+	},
+	"components": {
+		"securitySchemes": {
+			"bearerAuth": {
+				"type": "http",
+				"scheme": "bearer",
+				"description": "A three.ws API key (free account, make one at https://three.ws/dashboard/api-keys)."
+			}
+		}
+	}
+}

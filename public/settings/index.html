@@ -238,6 +238,33 @@
 			}
 			.danger-zone h3 { color: #ffb3b3; text-transform: none; letter-spacing: 0; font-size: 14px; margin: 0 0 6px; }
 			.danger-zone p { color: #888; font-size: 13px; margin: 0 0 14px; }
+			.danger-zone a.action, .data-card a.action { color: #ffd2d2; text-decoration: underline; text-underline-offset: 2px; }
+			.danger-zone a.action:hover { color: #fff; }
+			.data-card {
+				border: 1px solid var(--border, #2a2a2a);
+				border-radius: 12px;
+				padding: 18px;
+				margin-bottom: 16px;
+				background: rgba(255,255,255,0.02);
+			}
+			.data-card h3, .deleted-card h3 { text-transform: none; letter-spacing: 0; font-size: 14px; margin: 0 0 6px; color: #eee; }
+			.data-card p, .deleted-card p { color: #888; font-size: 13px; margin: 0 0 14px; }
+			.data-card .inline-msg, .confirm-delete .inline-msg { margin-top: 0; }
+			.confirm-delete .inline-msg { margin-top: 10px; }
+			#export-data-btn[aria-busy="true"]::before {
+				content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 8px; vertical-align: -1px;
+				border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+				animation: exportSpin 0.7s linear infinite;
+			}
+			@keyframes exportSpin { to { transform: rotate(360deg); } }
+			@media (prefers-reduced-motion: reduce) { #export-data-btn[aria-busy="true"]::before { animation: none; } }
+			.deleted-card {
+				border: 1px solid rgba(74,222,128,0.3);
+				border-radius: 12px;
+				padding: 18px;
+				background: rgba(74,222,128,0.05);
+			}
+			.deleted-card a.btn { text-decoration: none; display: inline-block; }
 			.confirm-delete { display: none; margin-top: 12px; }
 			.confirm-delete input { margin-bottom: 10px; }
 			.confirm-delete p { font-size: 13px; color: #888; margin: 0 0 10px; }
@@ -521,6 +548,7 @@
 				<a href="/dashboard/account" data-i18n="settings_index.wallets">Wallets ↗</a>
 				<a href="/settings/robinhood">Robinhood Crypto ↗</a>
 				<a href="/settings/microsoft-365">Microsoft 365 ↗</a>
+				<a href="/settings/notion">Notion ↗</a>
 				<a href="/dashboard/settings" data-i18n="settings_index.notifications">Notifications ↗</a>
 				<div class="aside-section">More</div>
 				<a href="#danger" data-tab="danger" data-i18n="settings_index.danger_zone">Danger Zone</a>
@@ -871,21 +899,39 @@
 
 				<div class="page" id="tab-danger">
 					<h2 data-i18n="settings_index.danger_zone_2">Danger Zone</h2>
-					<p class="sub" data-i18n="settings_index.irreversible_actions_proceed_with_care">Irreversible actions — proceed with care</p>
+					<p class="sub" data-i18n="settings_index.your_data_sub">Take a copy of your data, or delete your account.</p>
 
-					<div class="danger-zone">
+					<div class="data-card">
+						<h3 data-i18n="settings_index.download_your_data">Download your data</h3>
+						<p data-i18n="settings_index.download_your_data_body">One JSON file with everything your account holds: profile, linked sign-ins, avatars, agents, memories, payments and history, plus signed links to every file you uploaded or generated. Passwords, keys and tokens are listed but never included.</p>
+						<div class="row">
+							<button class="btn sec" id="export-data-btn" data-i18n="settings_index.download_my_data">Download my data</button>
+							<span class="inline-msg" id="export-msg" role="status" aria-live="polite"></span>
+						</div>
+					</div>
+
+					<div class="danger-zone" id="delete-zone">
 						<h3 data-i18n="settings_index.delete_account">Delete account</h3>
-						<p data-i18n="settings_index.permanently_deletes_your_account_all_avatars">Permanently deletes your account, all avatars, agents, and API keys. This cannot be undone.</p>
+						<p data-i18n="settings_index.delete_account_body">Deleting signs you out everywhere, takes your profile, agents and avatars offline, and frees your username at once. 30 days later every record and file is erased for good, along with your product analytics. Legal acceptance records are kept, and payment records are kept with your identity removed.</p>
+						<p data-i18n-html="settings_index.delete_account_recovery">Changed your mind? Email <a class="action" href="mailto:privacy@three.ws">privacy@three.ws</a> within the 30 days to restore the account. <a class="action" href="/docs/account-deletion">What is deleted and what is kept</a></p>
 						<button class="btn danger" id="show-delete-btn" data-i18n="settings_index.delete_my_account">Delete my account…</button>
 						<div class="confirm-delete" id="confirm-delete-wrap">
+							<p data-i18n="settings_index.delete_export_first">Download your data first if you want to keep a copy.</p>
 							<p id="delete-confirm-help" data-i18n-html="settings_index.type_delete_my_account_to_confirm">Type <strong style="color:#eee">delete my account</strong> to confirm:</p>
 							<label for="delete-confirm-input" class="visually-hidden" data-i18n="settings_index.confirmation_phrase">Confirmation phrase</label>
-							<input id="delete-confirm-input" type="text" placeholder="delete my account" aria-describedby="delete-confirm-help" style="max-width:300px;margin-bottom:12px" />
+							<input id="delete-confirm-input" type="text" placeholder="delete my account" autocomplete="off" aria-describedby="delete-confirm-help" style="max-width:300px;margin-bottom:12px" />
 							<div class="row">
-								<button class="btn danger" id="confirm-delete-btn" disabled data-i18n="settings_index.permanently_delete">Permanently delete</button>
+								<button class="btn danger" id="confirm-delete-btn" disabled data-i18n="settings_index.delete_account_now">Delete account</button>
 								<button class="btn sec" id="cancel-delete-btn" data-i18n="settings_index.cancel">Cancel</button>
 							</div>
+							<p class="inline-msg err" id="delete-msg" role="alert"></p>
 						</div>
+					</div>
+
+					<div class="deleted-card" id="deleted-card" hidden tabindex="-1">
+						<h3 data-i18n="settings_index.account_deleted">Your account is deleted</h3>
+						<p id="deleted-summary"></p>
+						<a class="btn sec" href="/" data-i18n="settings_index.go_to_home">Go to the home page</a>
 					</div>
 				</div>
 			</main>
@@ -894,6 +940,7 @@
 		<script type="module">
 			import { renderHeaderUser } from '/src/header-user.js';
 			import { apiFetch as sharedFetch } from '/src/api.js';
+			import { resetIdentity } from '/src/analytics.js';
 
 			// Every call routes through the shared client so mutations carry a
 			// single-use x-csrf-token. A local raw fetch() used to send none, and
@@ -1340,39 +1387,128 @@
 					});
 			});
 
+			// ── Download your data ────────────────────────────────────────
+			// GET /api/auth/export streams the whole account as one JSON file
+			// (GDPR Articles 15 and 20). Fetched rather than navigated to, so a
+			// rate limit or an expired session lands as an inline message here
+			// instead of replacing the page with an error body.
+			function formatBytes(n) {
+				if (n < 1024) return `${n} B`;
+				if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+				return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+			}
+			function setExportMsg(type, text) {
+				const el = document.getElementById('export-msg');
+				el.className = 'inline-msg' + (type ? ' ' + type : '');
+				el.textContent = text;
+				el.style.display = text ? 'inline-block' : 'none';
+			}
+			document.getElementById('export-data-btn').addEventListener('click', async () => {
+				const btn = document.getElementById('export-data-btn');
+				const label = btn.textContent;
+				btn.disabled = true;
+				btn.setAttribute('aria-busy', 'true');
+				btn.textContent = 'Preparing your file…';
+				setExportMsg('', '');
+				try {
+					const res = await apiFetch('/api/auth/export');
+					const blob = await res.blob();
+					const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '')?.[1] || 'three-ws-account.json';
+					const url = URL.createObjectURL(blob);
+					const a = Object.assign(document.createElement('a'), { href: url, download: name });
+					document.body.appendChild(a);
+					a.click();
+					a.remove();
+					setTimeout(() => URL.revokeObjectURL(url), 60_000);
+					// A read that failed midway still ends as valid JSON, marked
+					// incomplete: say so instead of reporting a partial file as done.
+					const tail = await blob.slice(Math.max(0, blob.size - 400)).text();
+					if (/"complete":false/.test(tail)) {
+						setExportMsg('err', `Saved ${name}, but part of it could not be read. Try again in a few minutes for a complete copy.`);
+					} else {
+						setExportMsg('ok', `Saved ${name} (${formatBytes(blob.size)}). File links inside expire in 7 days.`);
+					}
+				} catch (e) {
+					const msg = e.status === 429
+						? 'You have requested several exports in the last hour. Try again later.'
+						: e.status === 401
+							? 'Your session expired. Sign in again, then retry.'
+							: e.data?.error_description || 'The export could not be prepared. Check your connection and try again.';
+					setExportMsg('err', msg);
+				} finally {
+					btn.disabled = false;
+					btn.removeAttribute('aria-busy');
+					btn.textContent = label;
+				}
+			});
+
 			// ── Delete account ────────────────────────────────────────────
+			const deleteMsg = document.getElementById('delete-msg');
+			function setDeleteError(text) {
+				deleteMsg.textContent = text;
+				deleteMsg.style.display = text ? 'block' : 'none';
+			}
 			document.getElementById('show-delete-btn').addEventListener('click', () => {
 				document.getElementById('confirm-delete-wrap').style.display = 'block';
 				document.getElementById('show-delete-btn').style.display = 'none';
+				document.getElementById('delete-confirm-input').focus();
 			});
 			document.getElementById('cancel-delete-btn').addEventListener('click', () => {
 				document.getElementById('confirm-delete-wrap').style.display = 'none';
 				document.getElementById('show-delete-btn').style.display = 'inline-block';
 				document.getElementById('delete-confirm-input').value = '';
 				document.getElementById('confirm-delete-btn').disabled = true;
+				setDeleteError('');
+				document.getElementById('show-delete-btn').focus();
 			});
 			document.getElementById('delete-confirm-input').addEventListener('input', (e) => {
-				document.getElementById('confirm-delete-btn').disabled = e.target.value !== 'delete my account';
+				document.getElementById('confirm-delete-btn').disabled = e.target.value.trim().toLowerCase() !== 'delete my account';
 			});
 			document.getElementById('confirm-delete-btn').addEventListener('click', async () => {
 				const btn = document.getElementById('confirm-delete-btn');
+				const label = btn.textContent;
 				btn.disabled = true;
 				btn.textContent = 'Deleting…';
+				setDeleteError('');
 				try {
 					// The typed phrase is echoed to the server, which refuses the
 					// delete without it. CSRF alone shouldn't be able to wipe an
 					// account from a stray request in an authenticated tab.
-					await apiFetch('/api/auth/me', {
+					const res = await apiFetch('/api/auth/me', {
 						method: 'DELETE',
 						headers: { 'content-type': 'application/json' },
 						body: JSON.stringify({ confirm: 'delete my account' }),
 					});
+					const out = await res.json().catch(() => ({}));
+					// Signed out from here on: forget the auth hint, stop analytics
+					// under the deleted account's id, and drop the account menu.
 					try { localStorage.removeItem('3dagent:auth-hint'); } catch {}
-					location.href = '/?deleted=1';
+					resetIdentity();
+					const headerSlot = document.getElementById('header-user-slot');
+					headerSlot.replaceChildren();
+					headerSlot.classList.remove('hu-root');
+					const on = out.purge_on
+						? new Date(out.purge_on).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
+						: null;
+					document.getElementById('deleted-summary').textContent = [
+						'You are signed out everywhere and your public pages are offline.',
+						on ? `Everything is erased for good on ${on}.` : 'Everything is erased for good in 30 days.',
+						out.notified ? 'A confirmation is on its way to your email.' : '',
+						'To restore the account before then, email privacy@three.ws.',
+					].filter(Boolean).join(' ');
+					document.getElementById('delete-zone').hidden = true;
+					document.querySelector('#tab-danger .data-card').hidden = true;
+					const card = document.getElementById('deleted-card');
+					card.hidden = false;
+					card.focus();
 				} catch (e) {
-					btn.textContent = 'Permanently delete';
+					btn.textContent = label;
 					btn.disabled = false;
-					alert(e.data?.error_description || 'Failed to delete account. Please contact support.');
+					setDeleteError(
+						e.status === 401
+							? 'Your session expired. Sign in again, then retry.'
+							: e.data?.error_description || 'The account could not be deleted. Try again, or email privacy@three.ws and we will do it for you.',
+					);
 				}
 			});
 

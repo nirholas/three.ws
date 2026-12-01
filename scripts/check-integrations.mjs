@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Verifies the listing packages under integrations/ (Zed, Raycast, Airtable extension, n8n,
-// Gradio Space, Poe bot, Docker MCP Catalog entry, Gemini CLI extension, Supabase integration).
+// Gradio Space, Poe bot, Docker MCP Catalog entry, Gemini CLI extension, Supabase integration,
+// EmDash CMS plugin, Make custom app).
 // Each package is tested and built with its own toolchain. A package whose toolchain is not
 // installed is reported as skipped and makes the run exit 2, so a green exit means everything ran.
 //
@@ -60,11 +61,13 @@ const packages = {
 	n8n: () => {
 		const cwd = dir('n8n');
 		if (!existsSync(join(cwd, 'node_modules'))) return { skip: 'run npm install in integrations/n8n' };
-		for (const [cmd, args] of [['npm', ['test']], ['npm', ['run', 'build']], ['npx', ['eslint', '.', '--max-warnings', '5']]]) {
+		// `npm run lint` is n8n-node lint in strict mode: the same rules n8n's
+		// verification review applies, so a pass here is a pass there.
+		for (const [cmd, args] of [['npm', ['test']], ['npm', ['run', 'build']], ['npm', ['run', 'lint']]]) {
 			const r = run(cwd, cmd, args);
 			if (!r.ok) return { fail: `${cmd} ${args.join(' ')}\n${r.out.slice(-1500)}` };
 		}
-		return { ok: 'tests, build and lint pass' };
+		return { ok: 'tests, build and strict n8n-node lint pass' };
 	},
 	'huggingface-space': () => {
 		const r = run(dir('huggingface-space'), 'python3', ['-m', 'pytest', '-q', 'test_app.py']);
@@ -152,6 +155,35 @@ const packages = {
 		const check = run(fn, 'deno', ['check', '--no-lock', 'index.ts']);
 		if (!check.ok) return { fail: `deno check index.ts\n${check.out.slice(-1500)}` };
 		return { ok: 'migration, client and sweep suites pass on PGlite; deno check passes on the Edge Function' };
+	},
+	// The EmDash suite runs the plugin inside the real sandbox runtime (workerd), then the
+	// registry bundler validates the tarball exactly as `emdash-plugin publish` would.
+	emdash: () => {
+		const cwd = join(root, 'integrations', 'emdash', 'three-ws');
+		if (!existsSync(join(cwd, 'node_modules'))) return { skip: 'run npm install in integrations/emdash/three-ws' };
+		const steps = [
+			['npm', ['test']],
+			['npm', ['run', 'typecheck']],
+			['npm', ['run', 'bundle']],
+		];
+		for (const [cmd, args] of steps) {
+			const r = run(cwd, cmd, args);
+			if (!r.ok) return { fail: `${cmd} ${args.join(' ')}\n${r.out.slice(-1500)}` };
+		}
+		return { ok: 'manifest valid, sandbox suite and types pass, registry bundle validates' };
+	},
+	make: () => {
+		// Pure Node: the review-rule checks, the strict replay of the recorded
+		// production run, and a dry run of every Custom Apps API call push makes.
+		const steps = [
+			['npx', ['vitest', 'run', 'tests/make-app.test.js']],
+			['node', ['scripts/make-app.mjs', 'push', '--dry-run']],
+		];
+		for (const [cmd, args] of steps) {
+			const r = run(root, cmd, args);
+			if (!r.ok) return { fail: `${cmd} ${args.join(' ')}\n${r.out.slice(-1500)}` };
+		}
+		return { ok: 'review rules pass, recorded production run replays, push plan builds' };
 	},
 	zed: () => {
 		const cargo = run(dir('zed'), 'cargo', ['--version'], { PATH: cargoPath });

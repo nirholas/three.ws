@@ -170,8 +170,15 @@ export function submitModel(config: ForgeConfig, row: { id: string; prompt: stri
 	);
 }
 
+/**
+ * Most polls answer in well under a second. The one that sees the job finish
+ * also saves the GLB and runs the quality check on the three.ws side, so it
+ * gets a full minute.
+ */
+export const DEFAULT_POLL_TIMEOUT_MS = 60_000;
+
 export function pollModel(config: ForgeConfig, jobId: string): Promise<ForgeOutcome> {
-	return call(config, 'GET', `/api/forge?job=${encodeURIComponent(jobId)}`, config.pollTimeoutMs ?? 30_000);
+	return call(config, 'GET', `/api/forge?job=${encodeURIComponent(jobId)}`, config.pollTimeoutMs ?? DEFAULT_POLL_TIMEOUT_MS);
 }
 
 export class GlbDownloadError extends Error {

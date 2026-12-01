@@ -272,6 +272,31 @@ Event types:
 - `forge.completed`
 - `forge.failed`
 
+### Agent events
+
+`agent.created`, `agent.updated` and `agent.deleted` fire for every agent on
+your account, whichever surface made the change: the v1 agents API, the Studio,
+the MCP tools, or agent signup. They are account-level events, so they go to
+endpoints that are not narrowed to one agent (`agentScoped: false` in
+`GET /api/v1/webhooks/events`). `data` carries identity fields only, never the
+system prompt or wallet secrets:
+
+```json
+{
+  "id": "0b6f2a52-2b44-4c1c-9f2e-4d6c1a7e9b10",
+  "name": "Scout",
+  "persona": "Finds models.",
+  "isPublic": true,
+  "avatarId": null,
+  "url": "https://three.ws/agents/0b6f2a52-2b44-4c1c-9f2e-4d6c1a7e9b10",
+  "createdAt": "2026-11-28T08:00:00.000Z",
+  "updatedAt": "2026-11-28T08:05:00.000Z"
+}
+```
+
+`agent.deleted` adds `"deleted": true` and carries the agent as it was just
+before deletion.
+
 ### Generation job events
 
 A forge generation is asynchronous and outlives the request that started it: you

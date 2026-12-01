@@ -13,6 +13,7 @@ import { env } from '../env.js';
 import { apiError, strParam, numParam } from './http.js';
 import { getStrategy } from './strategies.js';
 import { createAutomation } from './automations.js';
+import { raiseAgentEvent } from '../agent-webhook-events.js';
 import {
 	normalizeInferenceBudget,
 	getInferenceBudget,
@@ -208,6 +209,7 @@ export async function updateAgent(agent, body) {
 	if (budget !== undefined && (await resumeAfterBudgetChange(agent.id, agent.meta))) {
 		row.status = 'running';
 	}
+	await raiseAgentEvent('agent.updated', row);
 	return serializeAgent(row);
 }
 
@@ -223,6 +225,7 @@ export async function deleteAgent(agent) {
 		sql`DELETE FROM agent_actions WHERE agent_id = ${agent.id}`,
 		sql`DELETE FROM agent_memories WHERE agent_id = ${agent.id}`,
 	]);
+	await raiseAgentEvent('agent.deleted', agent);
 	return { id: agent.id, deleted: true };
 }
 

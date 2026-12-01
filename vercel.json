@@ -1888,6 +1888,10 @@
 			"dest": "/model.html"
 		},
 		{
+			"src": "/m/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/use/?",
+			"dest": "/model-use.html"
+		},
+		{
 			"src": "/hero-clip/([A-Za-z0-9-]{8,80})/?",
 			"dest": "/api/hero-clip-page?id=$1"
 		},
@@ -3521,6 +3525,14 @@
 			"dest": "/video-to-motion.html"
 		},
 		{
+			"src": "/floor-plan-to-3d",
+			"dest": "/floor-plan-to-3d.html"
+		},
+		{
+			"src": "/floor-plan-to-3d/",
+			"dest": "/floor-plan-to-3d.html"
+		},
+		{
 			"src": "/integrations",
 			"dest": "/integrations.html"
 		},
@@ -3533,12 +3545,24 @@
 			"dest": "/integrations-basecamp.html"
 		},
 		{
+			"src": "/integrations/linear/?",
+			"dest": "/integrations-linear.html"
+		},
+		{
 			"src": "/integrations/slack/?",
 			"dest": "/slack.html"
 		},
 		{
 			"src": "/slack/?",
 			"dest": "/slack.html"
+		},
+		{
+			"src": "/integrations/notion/?",
+			"dest": "/notion.html"
+		},
+		{
+			"src": "/notion/?",
+			"dest": "/notion.html"
 		},
 		{
 			"src": "/partners",
@@ -6197,6 +6221,10 @@
 			"dest": "/settings/microsoft-365/index.html"
 		},
 		{
+			"src": "/settings/notion/?",
+			"dest": "/settings/notion/index.html"
+		},
+		{
 			"src": "/settings/memory/?",
 			"dest": "/settings-memory.html"
 		},
@@ -6351,6 +6379,10 @@
 		{
 			"src": "/api/microsoft-365/(status|settings|resync|disconnect)/?",
 			"dest": "/api/microsoft-365/[action]?action=$1"
+		},
+		{
+			"src": "/api/notion/(connect|oauth|status|claim|sync|settings|disconnect)/?",
+			"dest": "/api/notion/[action]?action=$1"
 		},
 		{
 			"src": "/agents",
@@ -7136,6 +7168,10 @@
 			"dest": "/extension-privacy.html"
 		},
 		{
+			"src": "/extension/forge/privacy/?",
+			"dest": "/forge-extension-privacy.html"
+		},
+		{
 			"src": "/extension/terms/?",
 			"dest": "/extension-terms.html"
 		},
@@ -7732,6 +7768,10 @@
 		{
 			"path": "/api/cron/m365-connector-sync",
 			"schedule": "*/15 * * * *"
+		},
+		{
+			"path": "/api/cron/notion-sync",
+			"schedule": "*/2 * * * *"
 		},
 		{
 			"path": "/api/cron/hood-portfolio-snapshot",

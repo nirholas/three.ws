@@ -28,6 +28,7 @@ import os from 'node:os';
 import path from 'node:path';
 import tls from 'node:tls';
 import { fileURLToPath } from 'node:url';
+import { latestBackupReport, PROJECT as BACKUP_PROJECT, REGION as BACKUP_REGION, JOB as BACKUP_JOB } from './schedule-db-backup.mjs';
 import { promisify } from 'node:util';
 import {
 	adminMfaSummary,
@@ -233,11 +234,10 @@ await collector('gcloud', 'Google Cloud configuration (IAM, Cloud Run, logging, 
 			uniformBucketLevelAccess: bucket.uniform_bucket_level_access ?? null,
 		}),
 	);
-	const latest = await cmd('gcloud', ['storage', 'cat', 'gs://three-ws-db-backups/neondb/latest.json', `--project=${PROJECT}`]);
-	const report = JSON.parse(latest);
-	files.push(write('backup-latest-report.json', report));
-	const jobs = await gcloud(['scheduler', 'jobs', 'list', `--location=${REGION}`]);
-	const backupJob = jobs.find((j) => /db-backup/.test(j.name));
+	const { url: latestUrl, report } = latestBackupReport();
+	files.push(write('backup-latest-report.json', { url: latestUrl, ...report }));
+	const jobs = JSON.parse(await cmd('gcloud', ['scheduler', 'jobs', 'list', `--location=${BACKUP_REGION}`, `--project=${BACKUP_PROJECT}`, '--format=json']) || '[]');
+	const backupJob = jobs.find((j) => j.name.endsWith(`/jobs/${BACKUP_JOB}`));
 	files.push(write('backup-scheduler-job.json', backupJob ? { name: backupJob.name, schedule: backupJob.schedule, timeZone: backupJob.timeZone, state: backupJob.state, lastAttemptTime: backupJob.lastAttemptTime } : null));
 	return {
 		files,

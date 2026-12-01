@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { computeFramingExtent, computeFramingWidth } from '../src/viewer/framing.js';
+import { computeFitDistance, computeFramingExtent, computeFramingWidth } from '../src/viewer/framing.js';
 
 describe('computeFramingExtent — full (default)', () => {
 	it('is the legacy full-body framing: baseY at the vertical centre, full height', () => {
@@ -98,5 +98,41 @@ describe('computeFramingWidth', () => {
 	it('scales the cap linearly with body height', () => {
 		expect(computeFramingWidth(10, 2, 'portrait')).toBeCloseTo(2 * 0.55, 9);
 		expect(computeFramingWidth(10, 4, 'portrait')).toBeCloseTo(4 * 0.55, 9);
+	});
+});
+
+describe('computeFitDistance', () => {
+	const vFovRad = (45 * Math.PI) / 180;
+	const aspect = 1000 / 420; // a wide viewer card
+	const tanV = Math.tan(vFovRad / 2);
+	const tanH = tanV * aspect;
+
+	// Project a point (camera on +Z at `dist`, looking at the origin) to NDC.
+	const ndc = (x, y, z, dist) => ({ x: x / (dist - z) / tanH, y: y / (dist - z) / tanV });
+
+	it('keeps the near face of a deep, unrigged prop inside the frame', () => {
+		// A Forge object such as a desk telephone: about as deep as it is tall.
+		const w = 1, h = 0.8, d = 0.7;
+		const { dist } = computeFitDistance({ visH: h, width: w, depth: d, vFovRad, aspect, rigged: false });
+		for (const sx of [-1, 1]) {
+			for (const sy of [-1, 1]) {
+				const p = ndc((sx * w) / 2, (sy * h) / 2, d / 2, dist);
+				expect(Math.abs(p.x)).toBeLessThanOrEqual(1);
+				expect(Math.abs(p.y)).toBeLessThanOrEqual(1);
+			}
+		}
+	});
+
+	it('leaves a rigged avatar at exactly the distance it always had', () => {
+		const h = 1.8, w = 0.5, d = 0.3, usableFrac = 0.8;
+		const legacy = Math.max((((h / 2) * 1.25) / usableFrac) / tanV, ((w / 2) * 1.15) / tanH);
+		const { dist, extentV } = computeFitDistance({ visH: h, width: w, depth: d, vFovRad, aspect, usableFrac, rigged: true });
+		expect(dist).toBeCloseTo(legacy, 12);
+		expect(extentV).toBeCloseTo(((h / 2) * 1.25) / usableFrac, 12);
+	});
+
+	it('treats a model as rigged when the caller does not say', () => {
+		const args = { visH: 1, width: 1, depth: 1, vFovRad, aspect };
+		expect(computeFitDistance(args)).toEqual(computeFitDistance({ ...args, rigged: true }));
 	});
 });

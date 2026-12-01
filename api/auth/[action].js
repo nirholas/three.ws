@@ -16,7 +16,8 @@ import { requireCsrf } from '../_lib/csrf.js';
 import { limits, clientIp, ipRateKey } from '../_lib/rate-limit.js';
 import captcha, { verifyBypassToken } from './captcha.js';
 import { parse, loginBody, registerBody, usernameRegisterBody, username as usernameValidator, displayName, email, password, bio as bioValidator, profileLocation, httpUrl, avatarVisibility } from '../_lib/validate.js';
-import { sendPasswordResetEmail, sendVerificationEmail } from '../_lib/email.js';
+import { sendPasswordResetEmail, sendVerificationEmail, sendAccountDeletedEmail, isDeliverableEmail } from '../_lib/email.js';
+import { PURGE_AFTER_DAYS } from '../_lib/account-purge.js';
 import { referralCodeCandidates, normalizeReferralCode } from '../_lib/referrals.js';
 import { seedDefaultAgent } from '../_lib/seed-default-agent.js';
 import { recordEvent } from '../_lib/usage.js';
@@ -315,7 +316,7 @@ async function handleDeleteAccount(req, res) {
 		return error(res, 400, 'confirmation_required', `send {"confirm":"${DELETE_ACCOUNT_CONFIRM}"} to delete this account`);
 	}
 
-	const [current] = await sql`select username from users where id = ${user.id} and deleted_at is null limit 1`;
+	const [current] = await sql`select username, email from users where id = ${user.id} and deleted_at is null limit 1`;
 	if (!current) return error(res, 401, 'unauthenticated', 'not signed in');
 
 	// Content first, identity second: if the request dies midway the account is
@@ -375,7 +376,22 @@ async function handleDeleteAccount(req, res) {
 		},
 		req,
 	});
-	return json(res, 200, { ok: true, deleted });
+	const purgeOn = new Date(Date.now() + PURGE_AFTER_DAYS * 24 * 60 * 60 * 1000).toISOString();
+	// Awaited, not fire-and-forget: Cloud Run throttles the instance once the
+	// response is sent, so an unawaited send can stall. A failed send never undoes
+	// the deletion; `notified` tells the page whether to promise an email.
+	let notified = false;
+	if (isDeliverableEmail(current.email)) {
+		try {
+			const sent = await sendAccountDeletedEmail({ to: current.email, purgeOn });
+			// Skipped (no RESEND_API_KEY) and a Resend { error } reply are not deliveries.
+			notified = Boolean(sent) && !sent.skipped && !sent.error;
+			if (!notified) console.warn('[auth] account-deleted email not sent', { user: user.id, reason: sent?.reason || sent?.error?.name || 'unknown' });
+		} catch (err) {
+			console.warn('[auth] account-deleted email failed', { user: user.id, error: err?.message });
+		}
+	}
+	return json(res, 200, { ok: true, deleted, purge_on: purgeOn, recovery_days: PURGE_AFTER_DAYS, notified });
 }
 
 // ── data export (GET /api/auth/export) ────────────────────────────────────────

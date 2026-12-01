@@ -30,7 +30,7 @@ vi.mock('../api/_lib/db.js', () => {
 			if (ownerDeleted && /deleted_at is null/.test(text)) return Promise.resolve([]);
 			return Promise.resolve([{ id: KEY_ID, user_id: 'user-1', scope: 'read', preset: null, expires_at: null, revoked_at: null, ip_allowlist: null, overlap_until: null }]);
 		}
-		if (/select username from users/.test(text)) return Promise.resolve([{ username: 'ada' }]);
+		if (/select username, email from users/.test(text)) return Promise.resolve([{ username: 'ada', email: 'ada@example.com' }]);
 		if (/returning id/i.test(text)) return Promise.resolve([{ id: KEY_ID }]);
 		return Promise.resolve([]);
 	};
@@ -46,7 +46,12 @@ vi.mock('../api/_lib/rate-limit.js', () => ({
 	clientIp: () => '127.0.0.1',
 }));
 vi.mock('../api/_lib/audit.js', () => ({ logAudit: vi.fn() }));
-vi.mock('../api/_lib/email.js', () => ({ sendPasswordResetEmail: vi.fn(), sendVerificationEmail: vi.fn() }));
+vi.mock('../api/_lib/email.js', () => ({
+	sendPasswordResetEmail: vi.fn(),
+	sendVerificationEmail: vi.fn(),
+	isDeliverableEmail: () => true,
+	sendAccountDeletedEmail: vi.fn(async () => ({ data: { id: 'email-1' }, error: null })),
+}));
 vi.mock('../api/_lib/seed-default-agent.js', () => ({ seedDefaultAgent: vi.fn() }));
 vi.mock('../api/_lib/legal.js', () => ({ tosAcceptanceFromBody: vi.fn(() => null), recordTosAcceptance: vi.fn(), TOS_VERSION: 2 }));
 vi.mock('../api/_lib/home/members.js', () => ({ revokeAllMemberships: async () => ({ removedFrom: [], ownedHomes: [] }) }));

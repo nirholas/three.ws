@@ -128,7 +128,7 @@ function findingHtml(f) {
 }
 
 function redactionNote(result) {
-	const n = result?.redactions || 0;
+	const n = Math.max(0, Math.trunc(Number(result?.redactions) || 0));
 	return `<p class="privacy">${
 		n
 			? `${n} piece${n === 1 ? '' : 's'} of personal data removed before this page was read.`
