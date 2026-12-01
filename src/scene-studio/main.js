@@ -256,14 +256,17 @@ async function importHandoffAnimation() {
 	if (!record) return;
 
 	try {
-		const object = await addGltfBufferToScene(record.glb, record.name || 'Animation');
+		const object = await addGltfBufferToScene(record.glb, record.name || 'Model');
 		if (object.animations.length > 0) {
 			editor.execute(new AddScriptCommand(editor, object, { ...HANDOFF_PLAY_SCRIPT }));
 		}
 	} catch (error) {
+		// Each sender names itself; /pose predates that and sends no source.
+		const label = record.source?.label || 'the Animation Studio';
+		const path = record.source?.path || '/pose';
 		toastError(
-			`Could not load the animation from the Animation Studio: ${error.message}. ` +
-				'Try Export GLB on /pose and drag the file in instead.',
+			`Could not load the model from ${label}: ${error.message}. ` +
+				`Try Export GLB on ${path} and drag the file in instead.`,
 			{ duration: 7000 },
 		);
 	}
