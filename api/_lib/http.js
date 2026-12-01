@@ -516,11 +516,26 @@ export function varyOn(res, ...fields) {
 export function cors(
 	req,
 	res,
-	{ origins = null, extraOrigins = null, methods = 'GET,POST,OPTIONS', credentials = false, payments = true } = {},
+	{
+		origins = null,
+		extraOrigins = null,
+		methods = 'GET,POST,OPTIONS',
+		credentials = false,
+		payments = true,
+		nullOrigin = false,
+	} = {},
 ) {
 	const origin = req.headers.origin;
 	if (origins === '*') {
 		res.setHeader('access-control-allow-origin', '*');
+	} else if (origin === 'null' && nullOrigin && !credentials) {
+		// Opaque-origin callers: the Figma plugin UI (and every other sandboxed
+		// plugin iframe) sends `Origin: null`. Echoing it is safe only without
+		// credentials: the browser then never attaches or exposes a session
+		// cookie, so the caller can act solely with a bearer key it already
+		// holds. Opt-in per endpoint, and never combined with credentials.
+		res.setHeader('access-control-allow-origin', 'null');
+		res.setHeader('vary', 'origin');
 	} else if (
 		origin &&
 		(isAllowedOrigin(origin, origins) || (extraOrigins && isAllowedOrigin(origin, extraOrigins)))

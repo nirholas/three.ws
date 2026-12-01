@@ -1,0 +1,17 @@
+{
+	"name": "three.ws Forge: Frame to 3D",
+	"id": "1455000000000000000",
+	"api": "1.0.0",
+	"main": "dist/code.js",
+	"ui": "dist/ui.html",
+	"editorType": ["figma"],
+	"documentAccess": "dynamic-page",
+	"networkAccess": {
+		"allowedDomains": ["https://three.ws", "https://*.r2.cloudflarestorage.com"],
+		"reasoning": "three.ws is the Forge API that turns the exported frame into a 3D model and serves the finished model. The selected frame's PNG is uploaded straight to three.ws object storage (Cloudflare R2) through a short-lived presigned URL that three.ws issues."
+	},
+	"relaunchButtons": [
+		{ "command": "open", "name": "Open in three.ws 3D viewer" },
+		{ "command": "panel", "name": "three.ws Forge" }
+	]
+}

@@ -3838,7 +3838,7 @@ async function pollJob(req, res, jobId) {
 export default wrap(async (req, res) => {
 	// The Airtable extension (integrations/airtable) submits and polls from its block
 	// iframe with the user's own API key as a bearer, never a cookie.
-	if (cors(req, res, { methods: 'GET,POST,DELETE,OPTIONS', extraOrigins: [AIRTABLE_BLOCKS_ORIGIN] })) return;
+	if (cors(req, res, { methods: 'GET,POST,DELETE,OPTIONS', extraOrigins: [AIRTABLE_BLOCKS_ORIGIN], nullOrigin: true })) return;
 	if (!method(req, res, ['GET', 'POST', 'DELETE'])) return;
 
 	const url = new URL(req.url, 'http://localhost');
