@@ -1,0 +1,15 @@
+fastapi==0.115.5
+uvicorn[standard]==0.32.1
+diffusers==0.38.0
+transformers==5.10.1
+accelerate==1.15.0
+safetensors==0.8.0
+numpy==1.26.4
+opencv-python-headless==4.10.0.84
+scikit-image==0.24.0
+# Pillow 13.0.0: same pin as the texture worker (open advisories on every older release).
+Pillow==13.0.0
+torch==2.13.0
+torchvision==0.28.0
+httpx==0.27.2
+pydantic==2.10.3
