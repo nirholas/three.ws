@@ -129,8 +129,10 @@ cryptography==50.0.2
     #   msal
     #   pyopenssl
     #   volcengine-python-sdk
-curl-cffi==0.7.4
-    # via metagpt
+curl-cffi==0.17.0
+    # via
+    #   --override overrides.txt
+    #   metagpt
 dashscope==1.19.3
     # via metagpt
 debugpy==1.8.22
@@ -748,7 +750,6 @@ typing-extensions==4.16.0
     #   azure-identity
     #   azure-storage-blob
     #   cryptography
-    #   curl-cffi
     #   gitpython
     #   google-generativeai
     #   gymnasium
@@ -816,8 +817,10 @@ websockets==15.0.1
     #   metagpt
     #   semantic-kernel
     #   spark-ai-python
-werkzeug==3.1.1
-    # via openapi-core
+werkzeug==3.1.9
+    # via
+    #   --override overrides.txt
+    #   openapi-core
 widgetsnbextension==4.0.16
     # via ipywidgets
 wrapt==1.15.0
