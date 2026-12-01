@@ -4,7 +4,7 @@
 
 Every place three.ws is listed, submitted to, or known to be absent from. This is the master index; the prose record with announcements and context is [listings.md](./listings.md), and the action list for stuck items is [partners/opportunities.md](./partners/opportunities.md).
 
-**130 tracked surfaces.** 50 live, 17 pr open, 2 submitted, pending, 10 ready to submit, 13 not listed, 22 declined or closed, 16 unverified.
+**131 tracked surfaces.** 50 live, 17 pr open, 2 submitted, pending, 11 ready to submit, 13 not listed, 22 declined or closed, 16 unverified.
 
 Maintain it:
 
@@ -145,6 +145,7 @@ A `live` entry is only ever set after the page was fetched and rendered three.ws
 | Surface | Status | Evidence | Next | Checked |
 |---|---|---|---|---|
 | [Hugging Face org](https://huggingface.co/three-ws) | Live | Avatar Viewer Space, avatars model repo, two articles |  | 2026-10-11 |
+| RapidAPI Hub | Ready to submit | Two OpenAPI 3.0.3 import files (3D API in Artificial Intelligence/Machine Learning, Crypto Data API in Finance) generated from the live catalogs with Hub listing fields; both pass swagger-parser validation and every prefilled keyless GET answers 2xx on production; clientIp() honours a verified X-RapidAPI-Proxy-Secret so Hub consumers get their own rate-limit buckets. Kit in distributions/rapidapi/README.md | Owner creates both Studio projects from distributions/rapidapi/, sets RAPIDAPI_PROXY_SECRET on three-ws-api, switches both listings public, then marks this entry live with the listing URLs | 2026-11-28 |
 | Docker Hub | Not listed | Searched, nothing found |  | 2026-10-11 |
 | PyPI | Not listed | Searched, nothing found |  | 2026-10-11 |
 | [npm @three-ws scope](https://www.npmjs.com/org/three-ws) | Unverified | npm org page 403; package names referenced by MCP registry (@three-ws/agent-sniper, metaplex-agent-mcp) |  | 2026-10-11 |

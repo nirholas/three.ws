@@ -597,6 +597,16 @@
 			"checked": "2026-10-11"
 		},
 		{
+			"id": "rapidapi-hub",
+			"name": "RapidAPI Hub",
+			"category": "dev-registry",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Two OpenAPI 3.0.3 import files (3D API in Artificial Intelligence/Machine Learning, Crypto Data API in Finance) generated from the live catalogs with Hub listing fields; both pass swagger-parser validation and every prefilled keyless GET answers 2xx on production; clientIp() honours a verified X-RapidAPI-Proxy-Secret so Hub consumers get their own rate-limit buckets. Kit in distributions/rapidapi/README.md",
+			"next": "Owner creates both Studio projects from distributions/rapidapi/, sets RAPIDAPI_PROXY_SECRET on three-ws-api, switches both listings public, then marks this entry live with the listing URLs",
+			"checked": "2026-11-28"
+		},
+		{
 			"id": "8004scan-solana-agent-registry",
 			"name": "8004scan / Solana agent registry",
 			"category": "agent-registry",
