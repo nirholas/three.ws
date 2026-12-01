@@ -342,6 +342,38 @@ export function simplify(points, eps) {
 	return points.filter((_, i) => keep[i]);
 }
 
+/**
+ * RDP for a closed ring (no repeated end point). Plain RDP measures every point
+ * against the zero-length chord from the start back to itself and collapses
+ * the ring, so split it at the point farthest from the start and simplify the
+ * two halves as open polylines.
+ */
+export function simplifyClosed(ring, eps) {
+	if (ring.length < 4) return ring.slice();
+	const [sx, sy] = ring[0];
+	let far = 0;
+	let farD = -1;
+	for (let i = 1; i < ring.length; i++) {
+		const d = Math.hypot(ring[i][0] - sx, ring[i][1] - sy);
+		if (d > farD) {
+			farD = d;
+			far = i;
+		}
+	}
+	const a = simplify(ring.slice(0, far + 1), eps);
+	const b = simplify([...ring.slice(far), ring[0]], eps);
+	const out = [...a, ...b.slice(1, -1)];
+	// The split points are arbitrary; drop them when they sit on a straight run.
+	return out.filter((p, i) => {
+		const prev = out[(i - 1 + out.length) % out.length];
+		const next = out[(i + 1) % out.length];
+		const dx = next[0] - prev[0];
+		const dy = next[1] - prev[1];
+		const len = Math.hypot(dx, dy) || 1;
+		return Math.abs(dy * (p[0] - prev[0]) - dx * (p[1] - prev[1])) / len > eps;
+	});
+}
+
 // ── geometry helpers ─────────────────────────────────────────────────────────
 
 export const wallLength = (w) => Math.hypot(w.x2 - w.x1, w.y2 - w.y1);
@@ -556,8 +588,12 @@ function inkInBand(ink, width, height, x1, y1, x2, y2, halfWidth) {
  * joined (a corner or T junction drawn slightly short). A hit within the
  * door range becomes an opening: the wall is extended through it and an
  * opening recorded over the gap, classified by the ink drawn across it.
+ *
+ * `endInset` is how far a traced end sits short of the drawn end: a skeleton
+ * stops about half a stroke width before the stroke does, so an opening
+ * measured between skeleton ends would come out one wall thickness too wide.
  */
-export function resolveJunctions(walls, { closeGap, doorMin, doorMax, ink, width, height }) {
+export function resolveJunctions(walls, { closeGap, doorMin, doorMax, windowMax = doorMax, ink, width, height, endInset = 0 }) {
 	const openings = [];
 	const ends = [];
 	for (const w of walls) ends.push({ w, end: 1 }, { w, end: 2 });
@@ -609,26 +645,29 @@ export function resolveJunctions(walls, { closeGap, doorMin, doorMax, ink, width
 					const along = (px - ex) * dx + (py - ey) * dy;
 					const perp = Math.abs((px - ex) * -dy + (py - ey) * dx);
 					if (along <= 0 || perp > Math.max(w.t, o.t) * 0.6 + 1.5) continue;
-					if (!best || along < best.dist) best = { dist: along, gap: along, x: px, y: py, wall: o, collinear: true };
+					if (!best || along < best.dist) best = { dist: along, stop: along - endInset, x: px, y: py, wall: o, collinear: true };
 				}
 				continue;
 			}
 			const ix = lineIntersect(ray, o);
 			if (!ix || ix.s <= 0 || ix.r < -0.02 || ix.r > 1.02) continue;
 			const sin = Math.sin(angleDiff(angleOf(w), angleOf(o))) || 1;
-			const gapLen = ix.s - o.t / 2 / sin;
-			if (!best || ix.s < best.dist) best = { dist: ix.s, gap: gapLen, x: ix.x, y: ix.y, wall: o, collinear: false };
+			if (!best || ix.s < best.dist) best = { dist: ix.s, stop: ix.s - o.t / 2 / sin, x: ix.x, y: ix.y, wall: o, collinear: false };
 		}
 		if (!best) continue;
-		if (best.gap <= closeGap) {
+		const gap = best.stop - endInset;
+		if (gap <= closeGap) {
 			setEnd(w, end, best.x, best.y);
 			continue;
 		}
-		if (best.gap < doorMin || best.gap > doorMax) continue;
-		const gx1 = ex, gy1 = ey;
-		const gx2 = ex + dx * best.gap, gy2 = ey + dy * best.gap;
-		const cover = inkInBand(ink, width, height, gx1, gy1, gx2, gy2, w.t * 0.4);
-		openings.push({ type: cover > 0.6 ? 'window' : 'door', x1: gx1, y1: gy1, x2: gx2, y2: gy2 });
+		if (gap < doorMin || gap > Math.max(doorMax, windowMax)) continue;
+		const gx1 = ex + dx * endInset, gy1 = ey + dy * endInset;
+		const gx2 = ex + dx * best.stop, gy2 = ey + dy * best.stop;
+		// Glazing lines across the gap make it a window, and windows run wider
+		// than doors; an empty gap is a door only within door widths.
+		const isWindow = inkInBand(ink, width, height, gx1, gy1, gx2, gy2, w.t * 0.4) > 0.6;
+		if (isWindow ? gap > windowMax : gap > doorMax) continue;
+		openings.push({ type: isWindow ? 'window' : 'door', x1: gx1, y1: gy1, x2: gx2, y2: gy2 });
 		setEnd(w, end, best.x, best.y);
 	}
 	return { walls, openings };
@@ -750,6 +789,30 @@ export function pointInPolygon(x, y, poly) {
 	return inside;
 }
 
+/**
+ * Snap near-horizontal and near-vertical edges of a traced outline onto the
+ * exact axis (the grid trace leaves one-cell steps where a wall's end pad
+ * meets its neighbour), then drop vertices left on a straight run.
+ */
+export function squarePolygon(poly, tol = 6 * DEG) {
+	const out = poly.map((p) => [p[0], p[1]]);
+	const n = out.length;
+	for (let i = 0; i < n; i++) {
+		const a = out[i];
+		const b = out[(i + 1) % n];
+		const dx = Math.abs(b[0] - a[0]);
+		const dy = Math.abs(b[1] - a[1]);
+		if (dy <= Math.tan(tol) * dx) a[1] = b[1] = (a[1] + b[1]) / 2;
+		else if (dx <= Math.tan(tol) * dy) a[0] = b[0] = (a[0] + b[0]) / 2;
+	}
+	return out.filter((p, i) => {
+		const prev = out[(i - 1 + n) % n];
+		const next = out[(i + 1) % n];
+		const cross = (p[0] - prev[0]) * (next[1] - p[1]) - (p[1] - prev[1]) * (next[0] - p[0]);
+		return Math.abs(cross) > 1e-9 && !(p[0] === prev[0] && p[1] === prev[1]);
+	});
+}
+
 /** A point guaranteed inside the polygon (centroid, or the best interior grid cell). */
 function interiorPoint(poly, labels, gw, id, cell) {
 	const [cx, cy] = polygonCentroid(poly);
@@ -771,11 +834,15 @@ function interiorPoint(poly, labels, gw, id, cell) {
  * big enough to be a room.
  */
 export function detectRooms(walls, openings, width, height, { cell, minArea, defaultThickness }) {
-	const gw = Math.ceil(width / cell) + 2;
-	const gh = Math.ceil(height / cell) + 2;
+	// A margin wider than the thickest wall plus its end pad and slack, so a
+	// wall drawn along the image edge can never seal off part of the outside.
+	let maxT = Math.max(cell, defaultThickness || 0);
+	for (const w of walls) maxT = Math.max(maxT, w.t || 0);
+	const margin = Math.ceil(maxT / cell) + 2;
+	const gw = Math.ceil(width / cell) + 2 * margin;
+	const gh = Math.ceil(height / cell) + 2 * margin;
 	const grid = new Uint8Array(gw * gh);
-	// One cell of margin so the outside is connected all the way round.
-	const off = cell;
+	const off = margin * cell;
 	for (const w of walls) fillOrientedRect(grid, gw, gh, cell, w.x1 + off, w.y1 + off, w.x2 + off, w.y2 + off, Math.max(w.t, cell) / 2);
 	for (const o of openings) {
 		const host = defaultThickness || cell;
@@ -810,12 +877,14 @@ export function detectRooms(walls, openings, width, height, { cell, minArea, def
 		if (cells * cell * cell < minArea) continue;
 		const loop = traceRegion(labels, gw, gh, id);
 		if (loop.length < 4) continue;
-		const poly = simplify([...loop, loop[0]], 1.01)
-			.slice(0, -1)
-			.map(([x, y]) => [x * cell - off, y * cell - off]);
+		const poly = squarePolygon(simplifyClosed(loop, 1.5)).map(([x, y]) => [x * cell - off, y * cell - off]);
 		if (poly.length < 3) continue;
+		// A region much smaller than its own outline is a ring around other
+		// regions (the margin inside a drawing frame), not a room.
+		const area = polygonArea(poly);
+		if (cells * cell * cell < area * 0.6) continue;
 		const [cx, cy] = interiorPoint(poly.map(([x, y]) => [x + off, y + off]), labels, gw, id, cell);
-		rooms.push({ id: `r${rooms.length + 1}`, polygon: poly, area: polygonArea(poly), cx: cx - off, cy: cy - off });
+		rooms.push({ id: `r${rooms.length + 1}`, polygon: poly, area, cx: cx - off, cy: cy - off });
 	}
 	return rooms;
 }
@@ -917,11 +986,13 @@ export function vectorizePlan(rgba, width, height) {
 		closeGap: mode === 'thick' ? T * 1.2 : dim * 0.012,
 		doorMin,
 		doorMax,
+		windowMax: mode === 'thick' ? T * 30 : dim * 0.3,
 		ink,
 		width,
 		height,
+		endInset: mode === 'thick' ? T / 2 : 1,
 	});
-	walls = mergeCollinear(resolved.walls, { gap: Math.max(2, T * 0.8) });
+	walls = snapAxes(mergeCollinear(resolved.walls, { gap: Math.max(2, T * 0.8) }));
 	walls.forEach((w) => (w.id = nextId('w')));
 	const openings = dedupeOpenings(resolved.openings, T * 1.5).map((o) => ({ id: nextId('o'), ...o }));
 
