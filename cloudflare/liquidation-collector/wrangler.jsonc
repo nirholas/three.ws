@@ -1,0 +1,40 @@
+// Cloudflare port of services/liquidation-collector.
+// One Worker (HTTP + cron) in front of one SQLite-backed Durable Object that
+// holds the Binance/Bybit/OKX liquidation WebSockets. See README.md.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "three-ws-liquidation-collector",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-20",
+  "workers_dev": true,
+  "send_metrics": false,
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "COLLECTOR",
+        "class_name": "LiquidationCollector"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["LiquidationCollector"]
+    }
+  ],
+  "triggers": {
+    // Wakes the Durable Object every 5 minutes. Its own 30 s alarm chain is
+    // the primary keep-alive; this restarts it if that chain ever breaks.
+    "crons": ["*/5 * * * *"]
+  },
+  "vars": {
+    // Durable Object name. Changing it starts a fresh instance (empty window).
+    "COLLECTOR_INSTANCE": "global",
+    // Placement hint, honoured only when the instance is first created.
+    // Western Europe keeps the Binance lane out of its US geo-block (HTTP 451).
+    "LOCATION_HINT": "weur"
+  },
+  "observability": {
+    "enabled": true
+  }
+}
