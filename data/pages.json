@@ -4346,6 +4346,14 @@
 					"added": "2026-07-18"
 				},
 				{
+					"path": "/docs/use-anywhere",
+					"title": "Docs · Use it anywhere: one Forge model, every destination",
+					"description": "The studio on every model page that turns a Forge model into website embed code for nine stacks, an MP4 or GIF turntable, share links, an AR QR code, phone wallpapers, a sticker pack, USDZ, a PowerPoint slide, a GitHub STL block, game-engine files and a 3D print. Plus the hosted embed parameters and the browser check.",
+					"priority": 0.7,
+					"changefreq": "monthly",
+					"added": "2026-12-01"
+				},
+				{
 					"path": "/docs/image-to-3d",
 					"title": "Docs · Image to 3D",
 					"description": "Turn 1 to 6 photos of an object into a textured GLB on the free self-hosted reconstruction lane. When to use it versus Selfie to Avatar for faces, the multi-view flow, and the API.",

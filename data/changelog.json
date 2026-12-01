@@ -2,6 +2,16 @@
 	"$comment": "Curated changelog entries for three.ws, the editorial layer of the public changelog. New PAGE launches are tracked automatically via the `added` field in data/pages.json; this file is for everything else holders care about: improvements, fixes, SDK releases, trading/payments capabilities, security work. scripts/build-page-index.mjs merges both sources into CHANGELOG.md, public/changelog.json, and public/changelog.xml. Newest first. Allowed tags: feature, improvement, fix, sdk, infra, docs, security, desktop (desktop entries become the desktop app's release notes). `link` is optional and must be a live three.ws path.",
 	"entries": [
 		{
+			"date": "2026-12-01",
+			"title": "Use your 3D models anywhere: websites, social, phones, slides and games",
+			"summary": "Every Forge model now has a Use it anywhere studio. Copy embed code for your site (plain HTML, React, Vue, Svelte, Webflow, Shopify, WordPress and more) with a live preview, render a looping MP4 or GIF sized for TikTok, Reels, X and YouTube, scan a QR code to drop the model in your room, save a phone wallpaper or a sticker pack for WhatsApp and Telegram, and export a PowerPoint slide, a GitHub README block, a USDZ for iPhone, game-engine files or a 3D print. Open it from the Use it anywhere button on any model page. Embedded viewers also no longer show a cookie banner on other people's sites.",
+			"tags": [
+				"feature",
+				"fix"
+			],
+			"link": "/creations"
+		},
+		{
 			"date": "2026-11-28",
 			"title": "The three.ws n8n node is rebuilt and ready for n8n verification",
 			"summary": "The n8n community node (n8n-nodes-three-ws 0.3.0) now talks only to the public three.ws REST API, with no runtime dependencies, and passes n8n's strict verification lint and security scanner. It covers Model (Generate, Generate From Image, Refine, Rig, Inspect with rendered PNG views), Avatar > Generate (a rigged character, or the finished mesh with the reason if rigging is refused), Job > Get to collect a generation later, and the free CC0 asset catalog with Get Many, Get and paste-ready embed code for model-viewer, Three.js, agent-3d and React. Generations wait longer by default (20 minutes for Generate, 30 for Avatar), wait out a briefly full generator instead of failing, and name the job to collect if they time out. The credential test now checks your key for real. It also works as a tool for n8n's AI Agent, and a sample workflow ships with the package.",

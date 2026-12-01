@@ -1,14 +1,35 @@
 {
-	"generated_at": "2026-11-28T09:04:58.508Z",
+	"generated_at": "2026-12-01T22:03:58.571Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4825,
+	"total": 4827,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-01",
+			"type": "launch",
+			"title": "Docs · Use it anywhere: one Forge model, every destination",
+			"summary": "The studio on every model page that turns a Forge model into website embed code for nine stacks, an MP4 or GIF turntable, share links, an AR QR code, phone wallpapers, a sticker pack, USDZ, a PowerPoint slide, a GitHub STL block, game-engine files and a 3D print. Plus the hosted embed parameters and the browser check.",
+			"link": "/docs/use-anywhere",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-01",
+			"type": "update",
+			"title": "Use your 3D models anywhere: websites, social, phones, slides and games",
+			"summary": "Every Forge model now has a Use it anywhere studio. Copy embed code for your site (plain HTML, React, Vue, Svelte, Webflow, Shopify, WordPress and more) with a live preview, render a looping MP4 or GIF sized for TikTok, Reels, X and YouTube, scan a QR code to drop the model in your room, save a phone wallpaper or a sticker pack for WhatsApp and Telegram, and export a PowerPoint slide, a GitHub README block, a USDZ for iPhone, game-engine files or a 3D print. Open it from the Use it anywhere button on any model page. Embedded viewers also no longer show a cookie banner on other people's sites.",
+			"link": "/creations",
+			"tags": [
+				"feature",
+				"fix"
+			]
+		},
 		{
 			"date": "2026-11-28",
 			"type": "launch",
@@ -1533,27 +1554,6 @@
 			"title": "Turn 360 footage into a 3D scene on /capture",
 			"summary": "A new 360 video tab on /capture previews your footage on a sphere right in the browser, lets you trim it, and uploads big files in resumable parts you can pick up after a reload. Then it shows the scene being built step by step and hands you a viewer, a preview clip, and SPZ and PLY downloads. Works with any 360 camera.",
 			"link": "/capture?mode=360",
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-11-21",
-			"type": "update",
-			"title": "Upload 360 footage and start a scene from the terminal",
-			"summary": "The three-ws CLI gains a capture command: three-ws capture 360 <file> uploads a 360 clip, stills set or .insv from any 360 camera in resumable 8 MiB parts and starts the reconstruction, capture scene <photo> turns one 360 photo into a scene, and capture status, list and cancel follow the job. An interrupted upload picks up where it stopped. It signs in with a stored login or THREE_WS_API_KEY. /openapi.json now documents every capture upload, pano-capture and pano-scene route with request and response schemas, the error shape and examples taken from real responses.",
-			"link": "/docs/cli",
-			"tags": [
-				"sdk",
-				"docs"
-			]
-		},
-		{
-			"date": "2026-11-21",
-			"type": "update",
-			"title": "Use your own 360 photo as your avatar's world",
-			"summary": "Drop an equirectangular photo from any 360 camera on the viewer, or paste a link, and it becomes both the light on your avatar and the backdrop behind it. Lighting and background are separate switches with rotation, blur and brightness sliders, and a brighten-highlights option makes a clipped sun light the avatar like a real one. Huge photos are resized safely on phones, a non-360 image or a blocked link explains itself, and the same backdrop control is on the Splat Viewer. Embeds accept it through the environment attribute.",
-			"link": "/splat",
 			"tags": [
 				"feature"
 			]

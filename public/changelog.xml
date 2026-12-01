@@ -7,6 +7,22 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>Docs · Use it anywhere: one Forge model, every destination</title>
+			<link>https://three.ws/docs/use-anywhere</link>
+			<guid isPermaLink="false">2026-12-01:Docs · Use it anywhere: one Forge model, every destination</guid>
+			<pubDate>Tue, 01 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>The studio on every model page that turns a Forge model into website embed code for nine stacks, an MP4 or GIF turntable, share links, an AR QR code, phone wallpapers, a sticker pack, USDZ, a PowerPoint slide, a GitHub STL block, game-engine files and a 3D print. Plus the hosted embed parameters and the browser check.</description>
+		</item>
+		<item>
+			<title>Use your 3D models anywhere: websites, social, phones, slides and games</title>
+			<link>https://three.ws/creations</link>
+			<guid isPermaLink="false">2026-12-01:Use your 3D models anywhere: websites, social, phones, slides and games</guid>
+			<pubDate>Tue, 01 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Every Forge model now has a Use it anywhere studio. Copy embed code for your site (plain HTML, React, Vue, Svelte, Webflow, Shopify, WordPress and more) with a live preview, render a looping MP4 or GIF sized for TikTok, Reels, X and YouTube, scan a QR code to drop the model in your room, save a phone wallpaper or a sticker pack for WhatsApp and Telegram, and export a PowerPoint slide, a GitHub README block, a USDZ for iPhone, game-engine files or a 3D print. Open it from the Use it anywhere button on any model page. Embedded viewers also no longer show a cookie banner on other people's sites.</description>
+		</item>
+		<item>
 			<title>Docs · Make a 3D model from a Basecamp Campfire or Ping</title>
 			<link>https://three.ws/docs/basecamp</link>
 			<guid isPermaLink="false">2026-11-28:Docs · Make a 3D model from a Basecamp Campfire or Ping</guid>
