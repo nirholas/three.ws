@@ -593,7 +593,37 @@ function inkInBand(ink, width, height, x1, y1, x2, y2, halfWidth) {
  * stops about half a stroke width before the stroke does, so an opening
  * measured between skeleton ends would come out one wall thickness too wide.
  */
-export function resolveJunctions(walls, { closeGap, doorMin, doorMax, windowMax = doorMax, ink, width, height, endInset = 0 }) {
+/**
+ * Walk the wall pixels from (x, y) along (dx, dy): past the junction's solid
+ * run, through an empty run, until solid resumes. Returns the empty run as
+ * distances { a, b, len } along the ray, or null when nothing resumes within
+ * `reach` (an L corner, or the end of the building). The band is half the
+ * wall thick so a crossing door leaf or a dimension tick never fills a gap.
+ */
+function junctionGap(solid, width, height, x, y, dx, dy, t, reach) {
+	const half = Math.max(1, t / 4);
+	const nx = -dy, ny = dx;
+	const filled = (s) => {
+		let hit = 0, n = 0;
+		for (let k = -half; k <= half; k += 1) {
+			const px = Math.round(x + dx * s + nx * k);
+			const py = Math.round(y + dy * s + ny * k);
+			if (px < 0 || py < 0 || px >= width || py >= height) continue;
+			n++;
+			if (solid[py * width + px]) hit++;
+		}
+		return n > 0 && hit * 2 >= n;
+	};
+	let s = 0;
+	while (s < reach && filled(s)) s++;
+	if (s === 0 || s >= reach) return null;
+	const a = s;
+	while (s < reach && !filled(s)) s++;
+	if (s >= reach) return null;
+	return { a, b: s, len: s - a };
+}
+
+export function resolveJunctions(walls, { closeGap, doorMin, doorMax, windowMax = doorMax, ink, solid = null, width, height, endInset = 0 }) {
 	const openings = [];
 	const ends = [];
 	for (const w of walls) ends.push({ w, end: 1 }, { w, end: 2 });
@@ -627,6 +657,27 @@ export function resolveJunctions(walls, { closeGap, doorMin, doorMax, windowMax 
 		}
 		if (touching) {
 			if (angleDiff(angleOf(w), angleOf(touching)) > 20 * DEG) {
+				// A T or cross junction can hide a door on its far side: the
+				// wall carries on past the crossing wall after a gap, and the
+				// skeleton end sits in the junction, so no free end ever casts
+				// across that gap. Read it from the solid wall pixels instead.
+				if (solid) {
+					const gapThrough = junctionGap(solid, width, height, ex, ey, dx, dy, w.t, touching.t + w.t + Math.max(doorMax, windowMax));
+					if (gapThrough && gapThrough.len >= doorMin) {
+						const gx1 = ex + dx * gapThrough.a, gy1 = ey + dy * gapThrough.a;
+						const gx2 = ex + dx * gapThrough.b, gy2 = ey + dy * gapThrough.b;
+						const continues = walls.some(
+							(o) =>
+								o !== w &&
+								o !== touching &&
+								angleDiff(angleOf(w), angleOf(o)) < 3 * DEG &&
+								pointToSegment(gx2 + dx * w.t, gy2 + dy * w.t, o.x1, o.y1, o.x2, o.y2).d <= Math.max(w.t, o.t) * 0.6 + 1.5,
+						);
+						const isWindow = continues && inkInBand(ink, width, height, gx1, gy1, gx2, gy2, w.t * 0.4) > 0.6;
+						if (continues && gapThrough.len <= (isWindow ? windowMax : doorMax))
+							openings.push({ type: isWindow ? 'window' : 'door', x1: gx1, y1: gy1, x2: gx2, y2: gy2 });
+					}
+				}
 				const ix = lineIntersect(w, touching);
 				if (ix && Math.hypot(ix.x - ex, ix.y - ey) <= touching.t + w.t + 2) setEnd(w, end, ix.x, ix.y);
 			}
@@ -955,9 +1006,17 @@ export function vectorizePlan(rgba, width, height) {
 	}
 
 	// Measure each segment's own thickness from the stroke map (min run, corrected for angle).
+	// Fragments shorter than a wall is thick sit inside a junction, where the
+	// stroke map reads along the wall run (tens of px), so they keep T; and no
+	// wall is taken as thicker than 3T, which is what keeps one bad sample from
+	// widening mergeCollinear's offset tolerance across neighbouring walls.
 	for (const w of walls) {
 		const samples = [];
 		const len = wallLength(w);
+		if (len < T) {
+			w.t = T;
+			continue;
+		}
 		const steps = Math.max(1, Math.floor(len / 2));
 		const a = angleOf(w);
 		const corr = Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a)));
@@ -968,7 +1027,7 @@ export function vectorizePlan(rgba, width, height) {
 			if (v) samples.push(v * corr);
 		}
 		samples.sort((p, q) => p - q);
-		if (samples.length) w.t = mode === 'thick' ? Math.max(3, samples[Math.floor(samples.length / 2)]) : T;
+		if (samples.length) w.t = mode === 'thick' ? Math.min(T * 3, Math.max(3, samples[Math.floor(samples.length / 2)])) : T;
 	}
 
 	snapAxes(walls);
@@ -988,6 +1047,9 @@ export function vectorizePlan(rgba, width, height) {
 		doorMax,
 		windowMax: mode === 'thick' ? T * 30 : dim * 0.3,
 		ink,
+		// Thick drawings only: in a line drawing the centreline of a merged
+		// pair runs between its two strokes, so every point would read as a gap.
+		solid: mode === 'thick' ? wallMask : null,
 		width,
 		height,
 		endInset: mode === 'thick' ? T / 2 : 1,

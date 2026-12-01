@@ -3,6 +3,7 @@
 // programmatically into RGBA buffers so every expectation is exact.
 
 import { describe, it, expect } from 'vitest';
+import { fileURLToPath } from 'node:url';
 import {
 	simplify,
 	simplifyClosed,
@@ -164,5 +165,43 @@ describe('vectorizePlan', () => {
 	it('derives a scale from the wall thickness when there is only one door', () => {
 		expect(plan.scale.source).toBe('walls');
 		expect(plan.scale.pxPerM).toBeCloseTo(plan.wallT / 0.2);
+	});
+});
+
+// The original sample plan shipped with /floor-plan-to-3d: doors sit right
+// beside T-junctions, where the skeleton leaves 1 px fragments whose stroke
+// thickness reads along the wall run (tens of px) instead of across it.
+describe('vectorizePlan on the shipped sample plan', async () => {
+	const { default: sharp } = await import('sharp');
+	const file = new URL('../public/floorplan/sample-apartment.svg', import.meta.url);
+	const { data, info } = await sharp(fileURLToPath(file)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+	const plan = vectorizePlan(new Uint8ClampedArray(data.buffer, data.byteOffset, data.length), info.width, info.height);
+
+	it('keeps parallel walls 90 px apart as separate walls', () => {
+		const bedroomWall = plan.walls.find((w) => w.y1 === w.y2 && Math.abs(w.y1 - 420) <= 2);
+		expect(bedroomWall).toBeTruthy();
+		expect(Math.max(bedroomWall.x1, bedroomWall.x2)).toBeLessThan(450);
+		expect(plan.walls.find((w) => w.y1 === w.y2 && Math.abs(w.y1 - 405) <= 4)).toBeUndefined();
+	});
+
+	it('measures the door beside a junction at its drawn width', () => {
+		const bath = plan.openings.find((o) => o.type === 'door' && Math.abs(o.y1 - 330) <= 2 && Math.abs(o.y2 - 330) <= 2 && Math.min(o.x1, o.x2) < 600);
+		expect(bath).toBeTruthy();
+		expect(Math.abs(Math.hypot(bath.x2 - bath.x1, bath.y2 - bath.y1) - 60)).toBeLessThanOrEqual(6);
+		expect(Math.abs((bath.x1 + bath.x2) / 2 - 540)).toBeLessThanOrEqual(4);
+	});
+
+	it('finds a door whose both jambs are T-junctions', () => {
+		const bed1 = plan.openings.find((o) => o.type === 'door' && Math.abs(o.x1 - 440) <= 2 && Math.abs(o.x2 - 440) <= 2 && Math.min(o.y1, o.y2) < 400);
+		expect(bed1).toBeTruthy();
+		expect(Math.abs(Math.hypot(bed1.x2 - bed1.x1, bed1.y2 - bed1.y1) - 60)).toBeLessThanOrEqual(6);
+		expect(Math.abs((bed1.y1 + bed1.y2) / 2 - 375)).toBeLessThanOrEqual(4);
+	});
+
+	it('finds all six rooms, six doors and six windows', () => {
+		expect(plan.rooms).toHaveLength(6);
+		expect(plan.openings.filter((o) => o.type === 'door')).toHaveLength(6);
+		expect(plan.openings.filter((o) => o.type === 'window')).toHaveLength(6);
+		expect(plan.scale.source).toBe('doors');
 	});
 });

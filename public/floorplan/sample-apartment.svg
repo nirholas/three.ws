@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="820" viewBox="0 0 1200 820">
+<title>Sample two-bedroom apartment plan</title>
+<rect width="1200" height="820" fill="#fff"/>
+<g fill="#111"><rect x="93" y="93" width="107" height="14"/><rect x="340" y="93" width="170" height="14"/><rect x="570" y="93" width="230" height="14"/><rect x="960" y="93" width="147" height="14"/><rect x="1093" y="93" width="14" height="327"/><rect x="1093" y="620" width="14" height="87"/><rect x="93" y="693" width="417" height="14"/><rect x="570" y="693" width="190" height="14"/><rect x="960" y="693" width="147" height="14"/><rect x="93" y="93" width="14" height="407"/><rect x="93" y="620" width="14" height="87"/><rect x="433" y="93" width="14" height="252"/><rect x="433" y="405" width="14" height="55"/><rect x="433" y="520" width="14" height="187"/><rect x="93" y="413" width="354" height="14"/><rect x="633" y="93" width="14" height="467"/><rect x="633" y="620" width="14" height="87"/><rect x="433" y="323" width="77" height="14"/><rect x="570" y="323" width="77" height="14"/><rect x="633" y="323" width="67" height="14"/><rect x="760" y="323" width="347" height="14"/></g>
+<path d="M200 93V107M340 93V107M200 98H340M200 102H340M510 93V107M570 93V107M510 98H570M510 102H570M800 93V107M960 93V107M800 98H960M800 102H960M1093 420H1107M1093 620H1107M1098 420V620M1102 420V620M510 700V640A60 60 0 0 1 570 700M760 693V707M960 693V707M760 698H960M760 702H960M93 500H107M93 620H107M98 500V620M102 500V620M440 345H500A60 60 0 0 1 440 405M440 460H500A60 60 0 0 1 440 520M640 560H580A60 60 0 0 0 640 620M510 330V270A60 60 0 0 1 570 330M700 330V390A60 60 0 0 0 760 330" fill="none" stroke="#111" stroke-width="1.5"/>
+<g font-family="Helvetica, Arial, sans-serif" fill="#222" text-anchor="middle">
+<text x="270" y="250" font-size="17" font-weight="700" letter-spacing="1">BEDROOM 1</text><text x="270" y="272" font-size="13" fill="#555">3.4 x 4.5 m</text>
+<text x="270" y="575" font-size="17" font-weight="700" letter-spacing="1">BEDROOM 2</text><text x="270" y="597" font-size="13" fill="#555">3.4 x 3.9 m</text>
+<text x="540" y="220" font-size="17" font-weight="700" letter-spacing="1">BATH</text>
+<text x="540" y="600" font-size="17" font-weight="700" letter-spacing="1">HALL</text>
+<text x="870" y="220" font-size="17" font-weight="700" letter-spacing="1">KITCHEN</text><text x="870" y="242" font-size="13" fill="#555">6.5 x 3.1 m</text>
+<text x="870" y="520" font-size="17" font-weight="700" letter-spacing="1">LIVING / DINING</text><text x="870" y="542" font-size="13" fill="#555">6.5 x 5.2 m</text>
+<text x="600" y="760" font-size="15" fill="#444">OVERALL 14.36 m x 8.70 m</text>
+<text x="600" y="790" font-size="12" fill="#777">SAMPLE PLAN, THREE.WS</text>
+</g>
+</svg>
