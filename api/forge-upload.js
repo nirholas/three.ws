@@ -46,7 +46,7 @@ const CONTENT_TYPE_EXT = Object.freeze({
 const MAX_IMAGE_BYTES = ANON_UPLOAD_LIMITS['forge/uploads/']; // matches forge-store's preview copy cap
 
 export default wrap(async (req, res) => {
-	if (cors(req, res, { methods: 'POST,OPTIONS' })) return;
+	if (cors(req, res, { methods: 'POST,OPTIONS', nullOrigin: true })) return;
 	if (!method(req, res, ['POST'])) return;
 
 	// Account first, before any storage probe or rate-limit spend, so an

@@ -117,6 +117,11 @@ const ALLOWED_ORIGINS = [
 	'https://*.app.github.dev',
 	'http://localhost:3000',
 	'http://localhost:5173',
+	// Opaque origin of sandboxed plugin iframes (the Figma plugin in
+	// integrations/figma). A presigned PUT URL is itself the authorization:
+	// short-lived, minted per account by /api/forge-upload, and CORS on a PUT
+	// adds no protection beyond it.
+	'null',
 ];
 
 const POLICY = {

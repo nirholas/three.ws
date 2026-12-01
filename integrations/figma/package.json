@@ -1,0 +1,20 @@
+{
+	"name": "@three-ws/figma-plugin",
+	"private": true,
+	"version": "1.0.0",
+	"description": "Figma plugin: send selected frames to three.ws Forge (image to 3D) and place the rendered model back on the canvas.",
+	"license": "Apache-2.0",
+	"type": "module",
+	"scripts": {
+		"build": "node scripts/build.mjs",
+		"watch": "node scripts/build.mjs --watch",
+		"check": "node scripts/build.mjs --check",
+		"assets": "node scripts/make-assets.mjs",
+		"test": "node --test test/"
+	},
+	"devDependencies": {
+		"@figma/plugin-typings": "1.109.0",
+		"esbuild": "0.25.10",
+		"three": "0.180.0"
+	}
+}

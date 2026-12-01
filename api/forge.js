@@ -3622,7 +3622,7 @@ async function pollJob(req, res, jobId) {
 }
 
 export default wrap(async (req, res) => {
-	if (cors(req, res, { methods: 'GET,POST,OPTIONS' })) return;
+	if (cors(req, res, { methods: 'GET,POST,OPTIONS', nullOrigin: true })) return;
 	if (!method(req, res, ['GET', 'POST'])) return;
 
 	const url = new URL(req.url, 'http://localhost');
