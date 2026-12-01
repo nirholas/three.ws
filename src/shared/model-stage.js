@@ -215,6 +215,47 @@ export async function createModelStage(modelUrl, { width, height, backdrop, fov 
 		camera.lookAt(target);
 	}
 
+	const bounds = new THREE.Box3().setFromObject(model);
+	const corners = [];
+	for (const x of [bounds.min.x, bounds.max.x])
+		for (const y of [bounds.min.y, bounds.max.y])
+			for (const z of [bounds.min.z, bounds.max.z]) corners.push(new THREE.Vector3(x, y, z));
+	const scratch = new THREE.Vector3();
+
+	// Half the width and height of the model's on-screen box, in NDC (1 = the
+	// whole frame edge to centre), for the camera as it stands.
+	function projectedHalfSpan() {
+		camera.updateMatrixWorld();
+		let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+		for (const c of corners) {
+			scratch.copy(c).project(camera);
+			minX = Math.min(minX, scratch.x);
+			maxX = Math.max(maxX, scratch.x);
+			minY = Math.min(minY, scratch.y);
+			maxY = Math.max(maxY, scratch.y);
+		}
+		return { x: (maxX - minX) / 2, y: (maxY - minY) / 2 };
+	}
+
+	// The sphere fit is safe for every shape and every angle, which makes it
+	// loose: a standing figure in a portrait frame fills a quarter of it. This
+	// moves the camera until the model's real projected box fills `fillX` of the
+	// width or `fillY` of the height, whichever binds first. Apparent size goes
+	// as 1/distance, so a few passes converge.
+	function fitSample(sample, { fillX = 0.8, fillY = 0.8 } = {}) {
+		const next = { ...sample };
+		for (let i = 0; i < 4; i++) {
+			setCamera(next);
+			const span = projectedHalfSpan();
+			const k = Math.max(span.x / fillX, span.y / fillY);
+			if (!Number.isFinite(k) || k <= 0) break;
+			next.radius = Math.min(4, Math.max(0.2, next.radius * k));
+			if (Math.abs(k - 1) < 0.01) break;
+		}
+		setCamera(next);
+		return next;
+	}
+
 	let size = { w: width, h: height };
 	let shift = 0;
 
@@ -240,6 +281,7 @@ export async function createModelStage(modelUrl, { width, height, backdrop, fov 
 		/** Animation clips baked into the GLB (for callers that want them). */
 		animations: gltf.animations || [],
 		setCamera,
+		fitSample,
 		resize,
 		setViewShift: (fy) => {
 			shift = Number(fy) || 0;

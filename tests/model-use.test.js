@@ -29,6 +29,7 @@ import {
 	WALLPAPER_SIZES,
 	wallpaperForScreen,
 	wallpaperShift,
+	wallpaperFill,
 	STICKER_PX,
 	STICKER_ANGLES,
 	fileBase,
@@ -240,6 +241,14 @@ describe('wallpapers', () => {
 	it('clamps an absurd device pixel ratio and rejects an unknown screen', () => {
 		expect(wallpaperForScreen(100, 200, 50).width).toBe(400);
 		expect(wallpaperForScreen(0, 0, 2)).toBeNull();
+	});
+
+	it('keeps a portrait model under half the height so the clock and widgets stay clear', () => {
+		const portrait = wallpaperFill(1179, 2556);
+		const desktop = wallpaperFill(3840, 2160);
+		expect(portrait.fillY).toBeLessThan(0.5);
+		expect(portrait.fillY + wallpaperShift(1179, 2556) * 2).toBeLessThan(1);
+		expect(desktop.fillX).toBeLessThan(portrait.fillX);
 	});
 
 	it('moves the model below the clock on portrait screens only', () => {

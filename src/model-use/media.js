@@ -26,6 +26,7 @@ import {
 	frameCount,
 	backdropById,
 	wallpaperShift,
+	wallpaperFill,
 	watermarkText,
 	fileBase,
 } from './lib.js';
@@ -267,7 +268,7 @@ function canvasToBlob(canvas, type, quality) {
 }
 
 /** The hero angle a wallpaper is shot from: a little above, a little off axis. */
-const WALLPAPER_SAMPLE = Object.freeze({ theta: 28, phi: 72, radius: 1.12, fov: 1 });
+const WALLPAPER_SAMPLE = Object.freeze({ theta: 28, phi: 74, radius: 1, fov: 1 });
 
 /**
  * PNG wallpaper at an exact device resolution.
@@ -279,7 +280,7 @@ const WALLPAPER_SAMPLE = Object.freeze({ theta: 28, phi: 72, radius: 1.12, fov: 
 export function renderWallpaper(host, { id, width, height, backdrop, watermark = false }) {
 	return host.run(async (stage) => {
 		setupStage(stage, { width, height, backdrop, shift: wallpaperShift(width, height) });
-		stage.setCamera(WALLPAPER_SAMPLE);
+		stage.fitSample(WALLPAPER_SAMPLE, wallpaperFill(width, height));
 		stage.render();
 		const { canvas, ctx } = compositeCanvas(width, height);
 		ctx.drawImage(stage.canvas, 0, 0, width, height);
@@ -287,6 +288,10 @@ export function renderWallpaper(host, { id, width, height, backdrop, watermark =
 		return canvasToBlob(canvas, 'image/png');
 	});
 }
+
+// A sticker reads at thumbnail size in a chat, so the model fills the tile
+// (its real on-screen box, not the loose bounding sphere) with a thin margin.
+const STICKER_FILL = Object.freeze({ fillX: 0.88, fillY: 0.88 });
 
 /**
  * Encode a 512 px sticker as WebP under the WhatsApp static limit (100 KB),
@@ -315,7 +320,7 @@ export function renderStickers(host, { onProgress } = {}) {
 		const out = [];
 		for (let i = 0; i < STICKER_ANGLES.length; i++) {
 			const angle = STICKER_ANGLES[i];
-			stage.setCamera(angle.sample);
+			stage.fitSample(angle.sample, STICKER_FILL);
 			stage.render();
 			const { canvas, ctx } = compositeCanvas(STICKER_PX, STICKER_PX);
 			ctx.drawImage(stage.canvas, 0, 0);

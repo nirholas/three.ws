@@ -89,7 +89,9 @@ async function main() {
 	page.on('pageerror', (e) => consoleErrors.push(`pageerror: ${e.message}`));
 	page.on('requestfailed', (r) => {
 		const u = r.url();
-		if (u.startsWith(BASE) && !u.startsWith('blob:')) failedRequests.push(`${u} ${r.failure()?.errorText}`);
+		const why = r.failure()?.errorText || '';
+		// ERR_ABORTED is the browser cancelling in-flight loads on navigation (the reload check), not a failure.
+		if (u.startsWith(BASE) && why !== 'net::ERR_ABORTED') failedRequests.push(`${u} ${why}`);
 	});
 	page.on('response', (r) => {
 		const u = r.url();
