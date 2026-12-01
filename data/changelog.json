@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-01",
+			"title": "Pages with a 3D agent load much faster, and stay fast on repeat visits",
+			"summary": "The home page and every other page that shows a live 3D agent used to wait on one 4.8 MB script before the agent could appear, and browsers were only allowed to keep it for an hour. Those pages now load a split build: what they need to start is 1.8 MB (488 KB compressed, down from 1.35 MB), and the WebGPU renderer, path tracer, ambient occlusion, material variants, text overlays and wallet code load only when something uses them. The files are content-addressed, so a returning visitor reuses them for up to a year instead of downloading them again. Third-party embeds keep the single-file /agent-3d/latest/ script.",
+			"tags": ["improvement"],
+			"link": "/classic"
+		},
+		{
+			"date": "2026-12-01",
 			"title": "Use your 3D models anywhere: websites, social, phones, slides and games",
 			"summary": "Every Forge model now has a Use it anywhere studio. Copy embed code for your site (plain HTML, React, Vue, Svelte, Webflow, Shopify, WordPress and more) with a live preview, render a looping MP4 or GIF sized for TikTok, Reels, X and YouTube, scan a QR code to drop the model in your room, save a phone wallpaper or a sticker pack for WhatsApp and Telegram, and export a PowerPoint slide, a GitHub README block, a USDZ for iPhone, game-engine files or a 3D print. Open it from the Use it anywhere button on any model page. Embedded viewers also no longer show a cookie banner on other people's sites.",
 			"tags": [

@@ -1,0 +1,53 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Cloudflare Workers port of the sperax-x402-facilitator Cloud Run service.
+  // Secrets (set with `wrangler secret put`, never in this file):
+  //   FACILITATOR_PRIVATE_KEY, ARBITRUM_RPC_URL, BASE_RPC_URL
+  "name": "sperax-x402-facilitator",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-11-11",
+  // @x402/extensions imports node:url, node:crypto and node:buffer.
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "send_metrics": false,
+  // A settle waits on chain confirmations (wall time, not CPU), but loading
+  // viem and verifying signatures needs more than the free plan's 10 ms.
+  "limits": { "cpu_ms": 30000 },
+  "durable_objects": {
+    "bindings": [{ "name": "FACILITATOR", "class_name": "Facilitator" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Facilitator"] }],
+  // Production settings, matching deploy/cloud-run.sh upstream.
+  "vars": {
+    "ENABLE_ARBITRUM": "true",
+    "ENABLE_BASE": "true",
+    "LOG_LEVEL": "info",
+    "CONFIRMATION_TIMEOUT_MS": "60000",
+    "DEMO_PAY_TO": "0x40252CFDF8B20Ed757D61ff157719F33Ec332402",
+    "TRUSTED_PROXY_HOPS": "1",
+    // Near the US-East RPC providers and Cloud Run's old region.
+    "DO_LOCATION_HINT": "enam"
+  },
+  "observability": { "enabled": true },
+  "env": {
+    // Local testnet runs: `wrangler dev --env testnet`. Mainnet is off and
+    // TESTNET_ONLY makes the service refuse to start if that ever changes.
+    "testnet": {
+      "name": "sperax-x402-facilitator-testnet",
+      "durable_objects": {
+        "bindings": [{ "name": "FACILITATOR", "class_name": "Facilitator" }]
+      },
+      "vars": {
+        "TESTNET_ONLY": "true",
+        "ENABLE_ARBITRUM": "false",
+        "ENABLE_BASE": "false",
+        "ENABLE_BASE_SEPOLIA": "true",
+        "ENABLE_ARBITRUM_SEPOLIA": "true",
+        "LOG_LEVEL": "info",
+        "CONFIRMATION_TIMEOUT_MS": "60000",
+        "TRUSTED_PROXY_HOPS": "1",
+        "DO_LOCATION_HINT": "enam"
+      }
+    }
+  }
+}
