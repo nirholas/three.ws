@@ -2,6 +2,13 @@
 	"$comment": "Curated changelog entries for three.ws, the editorial layer of the public changelog. New PAGE launches are tracked automatically via the `added` field in data/pages.json; this file is for everything else holders care about: improvements, fixes, SDK releases, trading/payments capabilities, security work. scripts/build-page-index.mjs merges both sources into CHANGELOG.md, public/changelog.json, and public/changelog.xml. Newest first. Allowed tags: feature, improvement, fix, sdk, infra, docs, security, desktop (desktop entries become the desktop app's release notes). `link` is optional and must be a live three.ws path.",
 	"entries": [
 		{
+			"date": "2026-12-01",
+			"title": "Pages with a 3D agent load much faster, and stay fast on repeat visits",
+			"summary": "The home page and every other page that shows a live 3D agent used to wait on one 4.8 MB script before the agent could appear, and browsers were only allowed to keep it for an hour. Those pages now load a split build: what they need to start is 1.8 MB (488 KB compressed, down from 1.35 MB), and the WebGPU renderer, path tracer, ambient occlusion, material variants, text overlays and wallet code load only when something uses them. The files are content-addressed, so a returning visitor reuses them for up to a year instead of downloading them again. Third-party embeds keep the single-file /agent-3d/latest/ script.",
+			"tags": ["improvement"],
+			"link": "/classic"
+		},
+		{
 			"date": "2026-11-25",
 			"title": "A prompt, a photo, or a video frame becomes a model in the terminal",
 			"summary": "On /tty, describe an object, drop a photo, or pick a video and the page builds a real model, then draws it in the terminal panel. The same thing works from the shell: three-tty --prompt, three-tty photo.jpg, or three-tty --find, which uses the newest image in the folder. A video contributes one frame, reconstructed as an object. A full walkthrough cloud stays on /capture. Making a model needs a free three.ws account.",

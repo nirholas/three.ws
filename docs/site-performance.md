@@ -468,6 +468,21 @@ predated it. Two more call sites in the community lobby had the same gap.
 **A proxy that can resize only resizes when asked.** If you write an image URL by
 hand, write the width with it.
 
+## 13. Our own pages load a split, content-addressed `<agent-3d>`
+
+**Invariant: no built page loads `/agent-3d/latest/agent-3d.js` from a `<script>` tag.** Third-party embeds use that URL; three.ws pages use `/agent-3d/b-<hash>/agent-3d.js`.
+
+Measured on 2026-12-01 against `https://three.ws/classic`: the HTML answered in about 0.1s, but the page then waited on `agent-3d.js`, a single 4,839,559-byte file (about 1.35 MB gzipped) that took 0.5s to 3.2s to arrive across eight back-to-back tries from the same machine. It was also the shortest-lived file on the page: `latest/` is a moving channel, so it is served `max-age=3600, s-maxage=300`. A visitor coming back after an hour downloaded it again, and the edge went back to the origin for it every five minutes. That is why the page felt slow at random.
+
+Two changes, both in the deploy chain:
+
+- **Split.** `npm run build:lib:site` (`LIB_SPLIT=1` in [vite.config.js](../vite.config.js)) keeps every dynamic `import()` as its own chunk. The single-file embed build inlines them all, so the WebGPU renderer (`three/webgpu`, about 1.35 MB with TSL), the path tracer, N8AO, the editor and the Solana libraries were in the file every page waited on, even though the code already loaded them lazily. Four static imports on the startup path were made lazy as well: glTF-Transform behind a `KHR_materials_variants` check ([src/khr-variants-detect.js](../src/khr-variants-detect.js)), pretext for the info overlay and labels ([src/viewer.js](../src/viewer.js)), and ethers in [src/manifest.js](../src/manifest.js) and [src/erc8004/resolver.js](../src/erc8004/resolver.js), which now reads chain names from the ethers-free [src/erc8004/chain-meta-data.js](../src/erc8004/chain-meta-data.js). The graph a page waits on went from 4.8 MB / 1.35 MB gzipped to 1.8 MB / 488 KB gzipped.
+- **Pin.** `npm run pin:agent-3d` ([scripts/pin-agent-3d-build.mjs](../scripts/pin-agent-3d-build.mjs)) copies that build to `dist/agent-3d/b-<sha256 prefix>/`, served `max-age=31536000, immutable`, and rewrites page `<script>` tags to it. Page HTML is `private, no-cache`, so a deploy reaches every visitor with the new hash immediately; the bytes behind a hash never change.
+
+Measure the graph, not the entry file: the entry imports its chunks statically, so the cost is the entry plus everything it imports without `import()`. `check:dist` verifies that every relative import inside the pinned directory resolves.
+
+**Do not add a static import of `ethers`, `@solana/*`, `@gltf-transform/*`, `@chenglou/pretext` or `three/webgpu` to anything `src/lib.js` reaches.** Load it with `import()` where it is used. A static import silently puts the library back on every page's critical path.
+
 ---
 
 ## Open: three costs the 2026-08-15 sweep measured and did not fix
