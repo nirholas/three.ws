@@ -6899,6 +6899,14 @@
 					"changefreq": "monthly"
 				},
 				{
+					"path": "/docs/synthetic-recipes",
+					"title": "Docs · Synthetic dataset recipes and curricula",
+					"description": "Write synthetic computer-vision dataset recipes in YAML with line-numbered errors, render them as staged curricula that widen pose, color, lighting, textures and clutter, and emit worker-ready COCO, YOLO and KITTI jobs from the CLI.",
+					"added": "2026-12-02",
+					"priority": 0.6,
+					"changefreq": "monthly"
+				},
+				{
 					"path": "/usd",
 					"title": "OpenUSD viewer",
 					"description": "Open any OpenUSD stage in the browser with the real OpenUSD engine: layer stack, references, payloads, variant switching, measuring, USDZ and GLB export and usdchecker validation.",
