@@ -89,6 +89,10 @@ export const TOOL_PRICING = Object.freeze({
 		amount_usdc: 0.01,
 		description: 'Per call: rebuild a CAD part at new dimensions on the OpenCascade kernel',
 	},
+	product_shot: {
+		amount_usdc: 0.08,
+		description: 'Per call: a generated scene around a hero 3D product with the product pixels locked and a signed content credential',
+	},
 	anchor_provenance: {
 		amount_usdc: 0.05,
 		description: 'Per call — sign a content credential and anchor its hash on Solana',

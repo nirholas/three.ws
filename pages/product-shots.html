@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<script>/* three.ws theme boot, no-flash */(function(){try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+		<meta charset="utf-8" />
+		<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+		<title>Product Shots: Generated Scenes, Your Product Untouched · three.ws</title>
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="description" content="Place your 3D product in any generated scene and keep the product itself pixel-exact. The real render is composited back through a mask and checked, with a signed content credential on every paid image. Batch a CSV of prompts and copy lines." />
+		<meta name="theme-color" content="#000000" />
+		<link rel="canonical" href="https://three.ws/product-shots" />
+
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="three.ws" />
+		<meta property="og:title" content="Product Shots: Generated Scenes, Your Product Untouched · three.ws" />
+		<meta property="og:description" content="Generated scenes around your 3D product. The product is never redrawn: its real pixels are locked back in and measured." />
+		<meta property="og:url" content="https://three.ws/product-shots" />
+		<meta property="og:image" content="https://three.ws/api/page-og?s=build&amp;t=Product+Shots&amp;d=Generated+scenes+around+your+3D+product.+The+product+is+never+redrawn.&amp;p=%2Fproduct-shots" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content="Product Shots, three.ws" />
+		<meta property="og:locale" content="en_US" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:site" content="@trythreews" />
+		<meta name="twitter:title" content="Product Shots: Generated Scenes, Your Product Untouched · three.ws" />
+		<meta name="twitter:description" content="Generated scenes around your 3D product. The product is never redrawn: its real pixels are locked back in and measured." />
+		<meta name="twitter:image" content="https://three.ws/api/page-og?s=build&amp;t=Product+Shots&amp;d=Generated+scenes+around+your+3D+product.+The+product+is+never+redrawn.&amp;p=%2Fproduct-shots" />
+		<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+
+		<link rel="icon" href="/favicon.ico" sizes="any" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="stylesheet" href="/style.css" />
+		<link rel="stylesheet" href="/nav.css" />
+		<link rel="stylesheet" href="/footer.css" />
+		<link rel="stylesheet" href="/fonts/fonts.css" />
+		<link rel="stylesheet" href="/src/product-shots/page.css" />
+		<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Product Shots","url":"https://three.ws/product-shots","applicationCategory":"DesignApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Generate scenes around a 3D product while keeping the product pixel-exact. Free watermarked previews, paid full size renders with a signed content credential.","publisher":{"@type":"Organization","name":"three.ws","url":"https://three.ws"}}]}</script>
+	</head>
+	<body>
+		<div class="ps-page">
+			<div id="nav-container"></div>
+			<script type="module" src="/nav.js"></script>
+			<main class="ps-wrap">
+				<header class="ps-head">
+					<span class="ps-chip"><span class="ps-chip-dot"></span> Product Shots</span>
+					<h1>Any scene you can describe. Your product, exactly as it is.</h1>
+					<p>
+						Drop a GLB, pick a layout and describe the scene. The scene is generated around your product, then the real
+						render of the product is put back through its mask and measured. If a single product pixel drifted, the image is
+						rejected instead of delivered. Paid images carry a signed
+						<a href="/docs/provenance">content credential</a> that names your source asset.
+					</p>
+				</header>
+
+				<div class="ps-grid">
+					<section class="ps-card ps-controls" aria-label="Product and scene">
+						<h2>1. Product</h2>
+						<div class="ps-drop" id="ps-drop" role="button" tabindex="0" aria-label="Choose a GLB product model">
+							<strong id="ps-drop-title">Drop a GLB</strong>
+							<span id="ps-drop-sub">Or click to choose one. Up to 60 MB, rendered here in your browser.</span>
+						</div>
+						<input id="ps-file" type="file" accept=".glb,model/gltf-binary" hidden />
+						<button class="ps-link" type="button" id="ps-sample">No model handy? Use a sample product</button>
+
+						<h2>2. Layout</h2>
+						<div class="ps-chips" id="ps-layouts" role="radiogroup" aria-label="Layout"></div>
+						<div class="ps-sliders">
+							<label>Angle <input id="ps-yaw" type="range" min="-60" max="60" step="1" value="25" aria-label="Camera angle" /></label>
+							<label>Height <input id="ps-elev" type="range" min="0" max="40" step="1" value="14" aria-label="Camera height" /></label>
+						</div>
+
+						<h2>3. Size</h2>
+						<div class="ps-chips" id="ps-aspects" role="radiogroup" aria-label="Aspect ratio"></div>
+
+						<h2>4. Scene</h2>
+						<label class="ps-field">Prompt
+							<textarea id="ps-prompt" rows="3" maxlength="600" placeholder="a sunlit marble kitchen counter, soft morning light">a sunlit marble kitchen counter, soft morning light</textarea>
+						</label>
+						<label class="ps-field">Copy line (optional)
+							<input id="ps-copy" type="text" maxlength="90" autocomplete="off" placeholder="Fresh start, every morning" />
+						</label>
+						<label class="ps-field ps-field--seed">Seed
+							<span><input id="ps-seed" type="number" min="0" max="4294967295" inputmode="numeric" placeholder="random" /></span>
+						</label>
+
+						<div class="ps-actions">
+							<button class="ps-btn ps-btn--primary" type="button" id="ps-preview" disabled>Free preview</button>
+							<button class="ps-btn" type="button" id="ps-full" disabled>Full render ($0.08)</button>
+						</div>
+						<p class="ps-note">The free preview is 512 px and watermarked. The full render is 1024 to 1344 px with a signed credential, paid per image in USDC on Solana or Base.</p>
+					</section>
+
+					<section class="ps-stage" aria-label="Result">
+						<div class="ps-tabs" id="ps-tabs" role="tablist" aria-label="Views">
+							<button role="tab" type="button" data-view="result" aria-selected="true">Result</button>
+							<button role="tab" type="button" data-view="beauty" aria-selected="false">Product</button>
+							<button role="tab" type="button" data-view="depth" aria-selected="false">Depth</button>
+							<button role="tab" type="button" data-view="edges" aria-selected="false">Edges</button>
+						</div>
+						<div class="ps-canvas" id="ps-canvas">
+							<div class="ps-empty" id="ps-empty">
+								<h3>Start with a product</h3>
+								<p>Drop a GLB on the left. You will see exactly what the scene is built from (the product, its depth and its edges) before anything is generated.</p>
+							</div>
+							<div class="ps-skeleton" id="ps-skeleton" hidden aria-busy="true" aria-label="Working">
+								<div class="ps-skel-block"></div>
+								<p id="ps-skel-text">Rendering passes</p>
+							</div>
+							<div class="ps-error" id="ps-error" hidden role="alert">
+								<h3 id="ps-error-title">That did not work</h3>
+								<p id="ps-error-text"></p>
+								<button class="ps-btn" type="button" id="ps-error-dismiss">Dismiss</button>
+							</div>
+							<img id="ps-img" alt="" hidden />
+						</div>
+						<div class="ps-meta" id="ps-meta" hidden aria-live="polite"></div>
+						<div class="ps-pay" id="ps-pay" hidden>
+							<h3>Payment required</h3>
+							<p id="ps-pay-text"></p>
+							<div class="ps-actions">
+								<button class="ps-btn" type="button" id="ps-copy-curl">Copy request as cURL</button>
+								<button class="ps-btn" type="button" id="ps-pay-close">Close</button>
+							</div>
+						</div>
+					</section>
+				</div>
+
+				<section class="ps-card ps-batch" aria-label="Batch">
+					<h2>Batch personalization</h2>
+					<p class="ps-note">One row per image: <code>prompt</code>, <code>aspect</code> (1:1, 4:5, 16:9, 9:16) and <code>copy_line</code>. Each row renders its own passes at its own size from the product above and returns a set: a watermarked preview and its share exports.</p>
+					<textarea id="ps-csv" rows="7" spellcheck="false" aria-label="Batch CSV"></textarea>
+					<div class="ps-actions">
+						<input id="ps-csv-file" type="file" accept=".csv,text/csv" hidden />
+						<button class="ps-btn" type="button" id="ps-csv-load">Load a CSV file</button>
+						<button class="ps-btn" type="button" id="ps-csv-sample">Fill with an example</button>
+						<button class="ps-btn ps-btn--primary" type="button" id="ps-batch-run" disabled>Run batch</button>
+					</div>
+					<p class="ps-note" id="ps-batch-status" role="status" hidden></p>
+					<ol class="ps-sets" id="ps-sets"></ol>
+				</section>
+
+				<section class="ps-card ps-verify" aria-label="Verify an image">
+					<h2>Verify a downloaded image</h2>
+					<p class="ps-note">Choose a PNG you got from a paid render. Its hash is checked against the signed credential, which names the source asset. The file never leaves your device; only its hash is sent.</p>
+					<input id="ps-verify-file" type="file" accept="image/png" hidden />
+					<button class="ps-btn" type="button" id="ps-verify-btn">Choose an image to verify</button>
+					<p class="ps-verdict" id="ps-verdict" role="status" hidden></p>
+				</section>
+
+				<nav class="ps-related" aria-label="Related tools">
+					<a href="/gallery">Use a model anywhere from the gallery →</a>
+					<a href="/forge">Make a product model in Forge →</a>
+					<a href="/docs/product-shots">How Product Shots works →</a>
+				</nav>
+			</main>
+			<div id="footer-container"></div>
+			<script src="/footer.js" defer></script>
+		</div>
+		<script type="module" src="/src/product-shots/page.js"></script>
+		<script type="module" src="/i18n.js"></script>
+	</body>
+</html>

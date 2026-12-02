@@ -9,11 +9,18 @@
 //
 // All three share one camera and one output size, so they register exactly.
 
+import { VIDEO_FORMATS } from '../model-use/lib.js';
+
+// Sizes and their platform hints come from the "Use it anywhere" studio
+// (src/model-use/lib.js VIDEO_FORMATS). Pixels are the generation sizes the worker
+// accepts (multiples of 8, long side 512 to 1344); 4:5 is added for portrait feeds.
+const STUDIO_HINT = Object.fromEntries(VIDEO_FORMATS.map((f) => [f.label, f.hint]));
+
 export const ASPECTS = Object.freeze({
-	'1:1': { width: 1024, height: 1024, label: '1:1', hint: 'Feed posts, marketplaces' },
+	'1:1': { width: 1024, height: 1024, label: '1:1', hint: STUDIO_HINT['1:1'] },
 	'4:5': { width: 896, height: 1120, label: '4:5', hint: 'Portrait feed, product pages' },
-	'16:9': { width: 1344, height: 768, label: '16:9', hint: 'Sites, decks, video' },
-	'9:16': { width: 768, height: 1344, label: '9:16', hint: 'Stories, Reels, Shorts' },
+	'16:9': { width: 1344, height: 768, label: '16:9', hint: STUDIO_HINT['16:9'] },
+	'9:16': { width: 768, height: 1344, label: '9:16', hint: STUDIO_HINT['9:16'] },
 });
 
 export const LAYOUTS = Object.freeze({
@@ -30,6 +37,15 @@ export function sizeFor(aspect) {
 	const size = ASPECTS[aspect];
 	if (!size) throw new Error(`Unknown aspect ratio "${aspect}". Use one of ${Object.keys(ASPECTS).join(', ')}.`);
 	return { width: size.width, height: size.height };
+}
+
+// An explicit size, for draft renders and tests. Same bounds the worker enforces.
+export function checkedSize({ width, height }) {
+	const ok = (n) => Number.isInteger(n) && n % 8 === 0;
+	if (!ok(width) || !ok(height)) throw new Error('Width and height must be whole multiples of 8.');
+	const long = Math.max(width, height);
+	if (long < 512 || long > 1344) throw new Error('The long side must be between 512 and 1344 pixels.');
+	return { width, height };
 }
 
 async function loadGlb(source) {
@@ -126,12 +142,12 @@ function canvasToBlob(canvas) {
 
 /**
  * Render the three passes.
- * @param {{ source: string|Blob, aspect?: string, layout?: string, yaw?: number, elevation?: number }} options
+ * @param {{ source: string|Blob, aspect?: string, size?: {width:number,height:number}, layout?: string, yaw?: number, elevation?: number }} options
  * @returns {Promise<{ width:number, height:number, beauty:Blob, depth:Blob, edges:Blob }>}
  */
-export async function renderPasses({ source, aspect = '1:1', layout = 'tabletop', yaw = 25, elevation = 14 }) {
+export async function renderPasses({ source, aspect = '1:1', size, layout = 'tabletop', yaw = 25, elevation = 14 }) {
 	if (!LAYOUTS[layout]) throw new Error(`Unknown layout "${layout}". Use one of ${Object.keys(LAYOUTS).join(', ')}.`);
-	const { width, height } = sizeFor(aspect);
+	const { width, height } = size ? checkedSize(size) : sizeFor(aspect);
 	const THREE = await import('three');
 	const product = await loadGlb(source);
 

@@ -1603,7 +1603,7 @@
 				"idempotentHint": true,
 				"openWorldHint": true
 			},
-			"schemaHash": "25a25f263453"
+			"schemaHash": "ee0ade26bb46"
 		}
 	],
 	"api/_mcp3d/tools/persona-identity.js": [
@@ -1653,6 +1653,21 @@
 				"openWorldHint": true
 			},
 			"schemaHash": "e4c9a9154062"
+		}
+	],
+	"api/_mcp3d/tools/product-shot.js": [
+		{
+			"name": "product_shot",
+			"title": "Place a 3D product in a generated scene, product pixels untouched",
+			"descHead": "dynamic",
+			"descHash": "dynamic",
+			"annotations": {
+				"readOnlyHint": false,
+				"destructiveHint": false,
+				"idempotentHint": false,
+				"openWorldHint": true
+			},
+			"schemaHash": "eb4a9c09e1c9"
 		}
 	],
 	"api/_mcp3d/tools/provenance.js": [
