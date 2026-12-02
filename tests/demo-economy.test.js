@@ -1,10 +1,4 @@
-// Regression cover for the two remaining /api/demo/* handlers.
-//
-// api/demo/coin/og.js: the brand card resolved the active coin twice. The
-// condition read `mint || (await listActiveCoins()).length === 1 ? ... : null`,
-// where `||` binds looser than `===`, so the guard ran listActiveCoins() and
-// then resolveCoin() ran it again. Every un-parameterised share-card hit (the
-// common case, since social scrapers fetch the bare URL) paid for two queries.
+// Regression cover for /api/demo/economy.
 //
 // api/demo/economy.js: `?status=1` returned before the rate limiter, so the
 // branch that fans out to two Solana RPC balance reads plus a SOL price lookup
@@ -12,39 +6,10 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const MINT = 'THREEsynthetic1111111111111111111111111111';
 const ORACLE = 'ORACLEaddr11111111111111111111111111111111';
 const TRADER = 'TRADERaddr11111111111111111111111111111111';
 
 // ── Shared doubles ─────────────────────────────────────────────────────────
-
-vi.mock('@vercel/og', () => ({
-	ImageResponse: class {
-		constructor(node, opts) {
-			this.node = node;
-			this.status = 200;
-			this.headers = new Map(Object.entries({ 'content-type': 'image/png', ...(opts?.headers || {}) }));
-		}
-		async arrayBuffer() {
-			return new Uint8Array([0x89, 0x50, 0x4e, 0x47]).buffer;
-		}
-	},
-}));
-
-const sqlCalls = [];
-vi.mock('../api/_lib/db.js', () => ({
-	sql: (strings, ...values) => {
-		sqlCalls.push({ text: strings.join('?'), values });
-		return Promise.resolve([{ eligible: 3 }]);
-	},
-}));
-
-const listActiveCoins = vi.fn();
-const loadCoinByMint = vi.fn();
-vi.mock('../api/_lib/coin/index.js', () => ({
-	listActiveCoins: (...a) => listActiveCoins(...a),
-	loadCoinByMint: (...a) => loadCoinByMint(...a),
-}));
 
 const publicIp = vi.fn(async () => ({ success: true, limit: 60, remaining: 59, reset: Date.now() + 60_000 }));
 vi.mock('../api/_lib/rate-limit.js', () => ({
@@ -77,17 +42,7 @@ vi.mock('../api/_lib/auth.js', () => ({
 	extractBearer: (req) => (req.headers?.authorization || '').replace(/^Bearer /, '') || null,
 }));
 
-const { default: og } = await import('../api/demo/coin/og.js');
 const { default: economy } = await import('../api/demo/economy.js');
-
-const COIN = {
-	id: 7,
-	mint: MINT,
-	symbol: 'THREE',
-	min_holder_balance: '1000',
-	lottery_pot_lamports: '5000000000',
-	reflection_pot_lamports: '2500000000',
-};
 
 function mkRes() {
 	return {
@@ -135,64 +90,12 @@ beforeEach(() => {
 	// demo_mode branch (covered by its own case below). Set it here so the paid path
 	// is exercised too, since that is the branch that signs a real transfer.
 	process.env.AGENT_B_WALLET_SECRET = 'test-trader-secret';
-	sqlCalls.length = 0;
-	listActiveCoins.mockReset().mockResolvedValue([COIN]);
-	loadCoinByMint.mockReset().mockResolvedValue(COIN);
 	publicIp.mockClear();
 	getSolBalance.mockClear();
 	sendSol.mockClear();
 	trendingPools.mockClear();
 	getSessionUser.mockReset().mockResolvedValue(null);
 	authenticateBearer.mockReset().mockResolvedValue(null);
-});
-
-describe('GET /api/demo/coin/og', () => {
-	const mkReq = (qs = '') => ({ method: 'GET', url: `/api/demo/coin/og${qs}`, headers: {} });
-
-	it('resolves the active coin exactly once when no mint is supplied', async () => {
-		const res = mkRes();
-		await og(mkReq(), res);
-		expect(res.statusCode).toBe(200);
-		// The pre-fix ternary called this twice for a single render.
-		expect(listActiveCoins).toHaveBeenCalledTimes(1);
-	});
-
-	it('renders a PNG with a short cache for the live state card', async () => {
-		const res = mkRes();
-		await og(mkReq(`?mint=${MINT}`), res);
-		expect(res.statusCode).toBe(200);
-		expect(res.getHeader('content-type')).toBe('image/png');
-		expect(res.getHeader('cache-control')).toContain('max-age=30');
-		expect(Buffer.isBuffer(res.body)).toBe(true);
-	});
-
-	it('falls back to the brand card instead of erroring when the coin lookup throws', async () => {
-		loadCoinByMint.mockRejectedValue(new Error('db unreachable'));
-		const res = mkRes();
-		await og(mkReq(`?mint=${MINT}`), res);
-		expect(res.statusCode).toBe(200);
-		expect(res.getHeader('content-type')).toBe('image/png');
-	});
-
-	it('405s a non-GET and 204s a preflight', async () => {
-		const post = mkRes();
-		await og({ ...mkReq(), method: 'POST' }, post);
-		expect(post.statusCode).toBe(405);
-
-		const preflight = mkRes();
-		await og({ ...mkReq(), method: 'OPTIONS' }, preflight);
-		expect(preflight.statusCode).toBe(204);
-	});
-
-	it('429s a rate-limited scraper before rendering or querying', async () => {
-		publicIp.mockResolvedValueOnce({ success: false, limit: 60, remaining: 0, reset: Date.now() + 30_000 });
-		const res = mkRes();
-		await og(mkReq(), res);
-		expect(res.statusCode).toBe(429);
-		expect(payload(res).error).toBe('rate_limited');
-		expect(res.getHeader('retry-after')).toBeDefined();
-		expect(sqlCalls).toHaveLength(0);
-	});
 });
 
 describe('GET /api/demo/economy', () => {

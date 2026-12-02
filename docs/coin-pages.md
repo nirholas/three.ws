@@ -736,5 +736,6 @@ text before they reach the client.
 
 Routing: `vercel.json` rewrites `/coins`, `/coin/<id>`, `/heatmap`,
 `/fear-greed`, `/gas`, and `/compare` to their pages in production; the Vite dev
-server mirrors each (including the dynamic `/coin/:id` path). The pre-existing
-`/coin` (no id) redirect to `/demo/coin` is untouched.
+server mirrors each (including the dynamic `/coin/:id` path). The bare `/coin`
+(no id) redirects to `/legal/closed-products`, because the lottery coin demo it
+used to point at is closed.

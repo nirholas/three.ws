@@ -3070,7 +3070,7 @@ The catalogs below are the output of an exhaustive automated sweep of the codeba
 
 Two layers resolve paths: **`vercel.json`** (`routes` array, 932 entries — production) and **`vite.config.js`** (dev-server `fileMap` + regex rewrites mirroring prod). Dynamic segments use `:param`.
 
-**Core / Marketing / 3D:** `/` → `pages/home.html`; `/home*` 301→`/`; `/what-is`, `/pitch`, `/tour`, `/features` (+ `/features/{ar,forge,scan,play,walk,studio,marketplace,agent-exchange,deploy}`), `/playground`, `/coin3d`, `/hero-demo`, `/constellation`, `/galaxy`, `/cosmos`, `/genome`; `/coin`→`/demo/coin`.
+**Core / Marketing / 3D:** `/` → `pages/home.html`; `/home*` 301→`/`; `/what-is`, `/pitch`, `/tour`, `/features` (+ `/features/{ar,forge,scan,play,walk,studio,marketplace,agent-exchange,deploy}`), `/playground`, `/coin3d`, `/hero-demo`, `/constellation`, `/galaxy`, `/cosmos`, `/genome`; `/coin` and `/demo/coin`→`/legal/closed-products` (closed lottery demo).
 
 **Agent:** `/agents` → `public/agents/index.html`; `/agents/:id` → `pages/agent-detail.html`; `/agent/:id` 301→`/agents/:id`; `/agent/new`, `/agent/:id/{edit,mind,embed,wallet}`; `/my-agents`; `/discover` (+`/discover/detail.html`); `/agent-studio`; `/agent-badge.html`, `/agent-passport.html`; `/a/:chainId/:agentId` (+`/edit`,`/embed`), `/a/me`, `/a/sol/:asset/.well-known/agent-card.json`→`/api/agents/solana`; `/skills`, `/brain`, `/guardian`, `/reasoning-ledger` (`/ledger/:agentId`).
 
@@ -3080,7 +3080,7 @@ Two layers resolve paths: **`vercel.json`** (`routes` array, 932 entries — pro
 
 **Creation / Studio / Avatars:** `/start`, `/create` (+`/create/{selfie,prompt,character,video,next,studio}`, `/create-review`, `/creating`), `/genesis`, `/scan`, `/segment`, `/scene`, `/dad`, `/forge` (+`/forge/embed`,`/forge-studio`,`/forge-nim`,`/nim-forge`,`/forge-spark`), `/import/rpm`, `/avatar-studio` (dev serves `character-studio/build/`), `/avatars/:id` (+`/edit`,`/ar`), `/avatar-sdk`, `/avatar-artifact`, `/avatar-wallet-chat`, `/embed/avatar` (`/:handle`), `/characters`, `/character/:id`, `/gallery`, `/gallery-picker`, `/pose` (+`/pose-mini`), `/animations`, `/mocap-studio`, `/overlay-control`, `/voice`, `/xr`, `/ar`, `/hydrate`, `/first-meet`, `/store/:slug`, `/internal/avaturn-forge.html`.
 
-**Launch / Token / $THREE:** `/launch`, `/launchpad`, `/launches` (+`/launches/:mint`), `/launch-week`, `/three`, `/three-live`, `/three-token`, `/threews/claim`, `/claim-wallet`, `/mint-success`, `/p/:slug`, `/demo/coin` (`/:mint`), `/bounties` (+`/bounty/:id`), `/go`.
+**Launch / Token / $THREE:** `/launch`, `/launchpad`, `/launches` (+`/launches/:mint`), `/launch-week`, `/three`, `/three-live`, `/three-token`, `/threews/claim`, `/claim-wallet`, `/mint-success`, `/p/:slug`, `/bounties` (+`/bounty/:id`), `/go`.
 
 **x402 / Payments:** `/x402` → `public/x402-stripe.html`; `/x402/studio`; `/ca2x402`; `/pay` (+`/pay/calls/:txSig`, `/pay/c/:slug`); `/bazaar`; `/paywall`; `/crypto-demo.html`, `/wallet-connect-demo.html`, `/studio-deposit-harness.html`; `.well-known/x402[.json]`→`/api/wk`; `.well-known/did.json`→`/api/x402/did`.
 

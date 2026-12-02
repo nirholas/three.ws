@@ -5218,54 +5218,18 @@
 			"dest": "/api/clash/[action]?action=leaderboard"
 		},
 		{
-			"src": "/api/demo/coin/state",
-			"dest": "/api/demo/coin/[action]?action=state"
-		},
-		{
-			"src": "/api/demo/coin/holder",
-			"dest": "/api/demo/coin/[action]?action=holder"
-		},
-		{
-			"src": "/api/demo/coin/history",
-			"dest": "/api/demo/coin/[action]?action=history"
-		},
-		{
-			"src": "/api/demo/coin/events",
-			"dest": "/api/demo/coin/[action]?action=events"
-		},
-		{
-			"src": "/api/demo/coin/winners",
-			"dest": "/api/demo/coin/[action]?action=winners"
-		},
-		{
-			"src": "/api/demo/coin/holders",
-			"dest": "/api/demo/coin/[action]?action=holders"
-		},
-		{
-			"src": "/coin",
+			"src": "/coin/?",
 			"status": 301,
 			"headers": {
-				"Location": "/demo/coin"
+				"Location": "/legal/closed-products"
 			}
 		},
 		{
-			"src": "/coin/",
+			"src": "/demo/coin(?:/[1-9A-HJ-NP-Za-km-z]{32,44})?/?",
 			"status": 301,
 			"headers": {
-				"Location": "/demo/coin"
+				"Location": "/legal/closed-products"
 			}
-		},
-		{
-			"src": "/demo/coin",
-			"dest": "/demo/coin/index.html"
-		},
-		{
-			"src": "/demo/coin/",
-			"dest": "/demo/coin/index.html"
-		},
-		{
-			"src": "/demo/coin/([1-9A-HJ-NP-Za-km-z]{32,44})/?",
-			"dest": "/demo/coin/index.html"
 		},
 		{
 			"src": "/api/avatars/presign",

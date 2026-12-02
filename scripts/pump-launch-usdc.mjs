@@ -98,7 +98,7 @@ async function main() {
 
 	// The launched mint must carry the three.ws brand mark (address starts with
 	// `3ws…`). mint-latest.json is expected to be a pre-ground vanity keypair
-	// (grind one with `node scripts/coin-cli.mjs launch …` or the /vanity tool).
+	// (grind one with the /vanity tool).
 	// Fail closed on an unbranded mint unless ALLOW_UNMARKED_MINT=1 is set for
 	// genuinely coin-agnostic plumbing — the same kill-switch the server exposes.
 	if (!hasThreeWsMark(mint.publicKey.toBase58()) && process.env.ALLOW_UNMARKED_MINT !== '1') {

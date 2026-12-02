@@ -9702,7 +9702,6 @@ Every agent can mint a coin alongside its avatar - turning the agent into a trad
 | ---------------- | ---------------------------- | ------------------------------------------------------------------ |
 | Launchpad Studio | `/launchpad`                 | Configure coin name, ticker, supply, fee shares                    |
 | Hosted page      | `/p/[slug]`                  | Public launch page with `<agent-3d>` widget + buy button           |
-| Avatar coin drop | `public/demo/coin/`          | Demo flow - connect wallet → mint avatar + coin in one transaction |
 | Pump.fun bridge  | `POST /api/pump/launch-prep` | Route the launch through pump.fun's bonding curve                  |
 | Direct mint      | `contracts/script/`          | Deploy a standalone ERC-20 / SPL-22 alongside the agent            |
 

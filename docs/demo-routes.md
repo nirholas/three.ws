@@ -27,8 +27,6 @@ at the end, which also records what each later pass actually checked.
 | Route | Page file | What it does |
 |---|---|---|
 | `/demo` | `pages/demo-economy.html` | Agent Economy demo — two AI agents pay each other on-chain. |
-| `/demo/coin` | `public/demo/coin/index.html` | Lottery + reflection demo on a single Pump.fun coin (real-time holder feed, payout history). |
-| `/demo/coin/<mint>` | `public/demo/coin/index.html` | Same page hydrated for a specific base58 mint address (32–44 chars). |
 | `/demo/avatar-os/` | `public/demo/avatar-os/index.html` | OSS avatar pipeline hub linking to the three sub-pages below. |
 | `/demo/avatar-os/studio.html` | `public/demo/avatar-os/studio.html` | Avatar Studio (rebranded Character Studio fork) embed. |
 | `/demo/avatar-os/selfie.html` | `public/demo/avatar-os/selfie.html` | Selfie-to-avatar flow. |
@@ -130,12 +128,14 @@ live at their own top-level URLs:
 
 | Old | New | Configured in |
 |---|---|---|
-| `/coin` | `/demo/coin` | `vercel.json` (301), mirrored in `vite.config.js` middleware for dev. |
-| `/coin/` | `/demo/coin` | `vercel.json` (301), mirrored in `vite.config.js` middleware for dev. |
+| `/coin`, `/coin/` | `/legal/closed-products` | `vercel.json` (301), mirrored in `vite.config.js` middleware for dev. |
+| `/demo/coin`, `/demo/coin/<mint>` | `/legal/closed-products` | `vercel.json` (301), mirrored in `vite.config.js` middleware for dev. |
 
-Both redirects land on a `200` (`/demo/coin`) after following the
-30x. The legacy `pages/pump-coin-page.html` has been removed —
-`/pump-coin-page` now `404`s and `/demo/coin` is the only coin demo URL.
+The lottery + reflection coin demo and its `/api/demo/coin/*` read API were
+removed on 2026-12-02: they marketed holder rewards and draws, a closed product
+(`holder_rewards`, see [closed-products.md](closed-products.md)). Old links land
+on the closed list. `/coin/<id>` is the separate coin market page and is not
+redirected.
 
 ## Adding a new demo
 
@@ -173,8 +173,8 @@ Both redirects land on a `200` (`/demo/coin`) after following the
 
 Re-verified against production (`https://three.ws`) with `curl -sIL`:
 
-- Every route in the tables above returns **200**. `/coin` and `/coin/`
-  return **301 → `/demo/coin` → 200**.
+- Every route in the tables above returned **200**. (The `/coin` redirect
+  target changed on 2026-12-02; see Legacy redirects.)
 - All 27 `/demos/<slug>` pages return 200 in the extensionless form (the
   `vercel.json` rewrite) and the `.html` form; in-page links use `.html`.
 - All 17 `/demos/agents/<slug>.html` pages return 200. The extensionless

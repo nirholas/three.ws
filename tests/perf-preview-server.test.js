@@ -59,7 +59,17 @@ describe('perf-preview-server routing', () => {
 	});
 
 	it('honours route-table redirects', () => {
-		expect(resolve('/coin/')).toEqual({ kind: 'redirect', status: 301, location: '/demo/coin' });
+		expect(resolve('/coin/')).toEqual({ kind: 'redirect', status: 301, location: '/legal/closed-products' });
+	});
+
+	// The lottery + reflection coin demo marketed holder rewards and draws, a
+	// closed product (holder_rewards), so its URLs send people to the closed list.
+	it('sends the closed coin demo to the closed-products page', () => {
+		for (const p of ['/coin', '/demo/coin', '/demo/coin/', '/demo/coin/FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump']) {
+			expect(resolve(p), p).toEqual({ kind: 'redirect', status: 301, location: '/legal/closed-products' });
+		}
+		// /coin/<id> is the live coin market page and must not be caught.
+		expect(resolve('/coin/bitcoin').kind).not.toBe('redirect');
 	});
 
 	it('never resolves a path outside the build directory', () => {

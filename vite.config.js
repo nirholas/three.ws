@@ -2533,8 +2533,6 @@ const appConfig = {
 					'/demos/agents/': resolve(root, 'public/demos/agents/index.html'),
 					'/demo/avatar-os': resolve(root, 'public/demo/avatar-os/index.html'),
 					'/demo/avatar-os/': resolve(root, 'public/demo/avatar-os/index.html'),
-					'/demo/coin': resolve(root, 'public/demo/coin/index.html'),
-					'/demo/coin/': resolve(root, 'public/demo/coin/index.html'),
 					'/': resolve(root, 'pages/desktop.html'),
 					'/classic': resolve(root, 'pages/home.html'),
 					'/classic/': resolve(root, 'pages/home.html'),
@@ -2623,7 +2621,6 @@ const appConfig = {
 					'/gallery',
 					'/docs',
 					'/demo/avatar-os',
-					'/demo/coin',
 				]);
 				server.middlewares.use(async (req, res, next) => {
 					const url = req.url || '/';
@@ -2712,11 +2709,12 @@ const appConfig = {
 						res.setHeader('Location', '/agents');
 						return res.end();
 					}
-					// /coin is the legacy URL for /demo/coin (the lottery+reflection
-					// demo). Kept as a 301 so old links and shares keep working.
-					if (path === '/coin' || path === '/coin/') {
+					// /coin and /demo/coin were the lottery + reflection coin demo, which
+					// marketed holder rewards and draws (closed product holder_rewards).
+					// Old links land on the closed list. Mirrors vercel.json.
+					if (path === '/coin' || path === '/coin/' || /^\/demo\/coin(?:\/[1-9A-HJ-NP-Za-km-z]{32,44})?\/?$/.test(path)) {
 						res.statusCode = 301;
-						res.setHeader('Location', '/demo/coin');
+						res.setHeader('Location', '/legal/closed-products');
 						return res.end();
 					}
 					// Chat sub-app is proxied to its own Vite dev server at :5174
@@ -2795,14 +2793,6 @@ const appConfig = {
 							.replace(/\.html$/, '')
 							.replace(/\/$/, '');
 						filePath = resolve(root, `public/demos/agents/${slug}.html`);
-					}
-					// /demo/coin/<base58 mint> → demo/coin index hydrates from the
-					// mint address in the URL path. Mirrors vercel.json.
-					else if (
-						!filePath &&
-						/^\/demo\/coin\/[1-9A-HJ-NP-Za-km-z]{32,44}\/?$/.test(path)
-					) {
-						filePath = resolve(root, 'public/demo/coin/index.html');
 					}
 					// /tutorials/<slug>  → dedicated tutorial viewer template
 					else if (!filePath && /^\/tutorials\/[a-z0-9-]+\/?$/.test(path))
