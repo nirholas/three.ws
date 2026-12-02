@@ -237,7 +237,8 @@ export function withLimits(argv, { limits, nproc = null, language }) {
 //             isolation without any privilege on the host.
 //
 // detectIsolation() probes each mode with a real child and keeps the first
-// whose child sees no network interface but loopback. A caller that gets null
+// whose child sees no network interface but loopback (and the kernel fallback
+// tunnels), has no route and runs as nobody. A caller that gets null
 // must refuse to run untrusted code.
 
 export const SANDBOX_UID = 65534;
@@ -267,13 +268,30 @@ export function isolate(argv, mode) {
 	throw new Error(`unknown isolation mode: ${mode}`);
 }
 
-/** Whether `/proc/net/dev` text lists any interface other than loopback. */
+// The kernel creates these fallback tunnel devices in EVERY new network
+// namespace when the matching tunnel module is loaded (Cloud Run gen2 loads
+// ipip and ip6_tunnel, so a fresh namespace there lists tunl0 and ip6tnl0).
+// They start down with no address and no peer, and the sandboxed program has
+// no capability to configure them, so they cannot carry a packet. The probe
+// also requires an empty route table, which is what actually makes the
+// namespace a dead end.
+const FALLBACK_TUNNELS = new Set(['tunl0', 'sit0', 'ip6tnl0', 'gre0', 'gretap0', 'erspan0', 'ip6gre0', 'ip_vti0', 'ip6_vti0']);
+
+/** Whether `/proc/net/dev` text lists any interface other than loopback and the kernel's fallback tunnels. */
 export function hasExternalInterface(procNetDev) {
 	return String(procNetDev)
 		.split('\n')
 		.slice(2)
 		.map((l) => l.split(':')[0].trim())
-		.some((name) => name && name !== 'lo');
+		.some((name) => name && name !== 'lo' && !FALLBACK_TUNNELS.has(name));
+}
+
+/** Whether `/proc/net/route` text holds any IPv4 route. */
+export function hasRoute(procNetRoute) {
+	return String(procNetRoute)
+		.split('\n')
+		.slice(1)
+		.some((l) => l.trim());
 }
 
 /**
@@ -285,16 +303,22 @@ export function detectIsolation({ modes } = {}) {
 	const order = modes || (typeof process.getuid === 'function' && process.getuid() === 0 ? ['root', 'userns'] : ['userns']);
 	const tried = [];
 	for (const mode of order) {
-		const argv = isolate(['/bin/sh', '-c', 'cat /proc/net/dev; id -u'], mode);
+		const argv = isolate(['/bin/sh', '-c', 'cat /proc/net/dev; echo @@route; cat /proc/net/route; echo @@uid; id -u'], mode);
 		const r = spawnSync(argv[0], argv.slice(1), { encoding: 'utf8', timeout: 10_000 });
 		if (r.status !== 0) {
 			tried.push({ mode, ok: false, reason: (r.stderr || r.error?.message || `exit ${r.status}`).trim().slice(0, 200) });
 			continue;
 		}
-		const lines = r.stdout.trim().split('\n');
-		const uid = Number(lines.pop());
-		if (hasExternalInterface(lines.join('\n'))) {
-			tried.push({ mode, ok: false, reason: 'the child still saw a network interface' });
+		const [dev = '', rest = ''] = r.stdout.split('@@route\n');
+		const [routes = '', uidText = ''] = rest.split('@@uid\n');
+		const uid = Number(uidText.trim());
+		if (hasExternalInterface(dev)) {
+			const names = dev.split('\n').slice(2).map((l) => l.split(':')[0].trim()).filter(Boolean);
+			tried.push({ mode, ok: false, reason: `the child still saw a network interface (${names.join(', ')})` });
+			continue;
+		}
+		if (hasRoute(routes)) {
+			tried.push({ mode, ok: false, reason: 'the child still had a route out' });
 			continue;
 		}
 		if (uid !== SANDBOX_UID) {

@@ -9,7 +9,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-import { SANDBOX_UID, detectIsolation, hasExternalInterface, isolate, programEnv, runProcess } from '../api/_lib/sandbox/exec-core.js';
+import { SANDBOX_UID, detectIsolation, hasExternalInterface, hasRoute, isolate, programEnv, runProcess } from '../api/_lib/sandbox/exec-core.js';
 import { limitsFor } from '../api/_lib/sandbox/limits.js';
 
 const iso = process.platform === 'linux' ? detectIsolation() : { mode: null, tried: [] };
@@ -21,6 +21,37 @@ describe('hasExternalInterface', () => {
 	});
 	it('flags any other interface', () => {
 		expect(hasExternalInterface(`${header}    lo: 0 0\n  eth0: 10 2\n`)).toBe(true);
+	});
+	// Verbatim from a fresh network namespace on Cloud Run gen2 (2026-12-02):
+	// the kernel creates its fallback tunnel devices in every new namespace when
+	// the tunnel modules are loaded. They are down, carry no address and the
+	// namespace has no route, so they cannot carry a packet anywhere.
+	it("accepts the kernel's per-namespace fallback tunnel devices", () => {
+		const cloudRunGen2 = [
+			'Inter-|   Receive                                                |  Transmit',
+			' face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed',
+			'    lo:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0',
+			' tunl0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0',
+			'ip6tnl0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0',
+		].join('\n');
+		expect(hasExternalInterface(cloudRunGen2)).toBe(false);
+		expect(hasExternalInterface(`${header}    lo: 0\n  sit0: 0\n  gre0: 0\n gretap0: 0\nerspan0: 0\nip_vti0: 0\nip6_vti0: 0\nip6gre0: 0\n`)).toBe(false);
+	});
+	it('still flags a real or VPN interface beside the fallback tunnels', () => {
+		expect(hasExternalInterface(`${header}    lo: 0\n tunl0: 0\nipvlan-eth0: 660 6\n`)).toBe(true);
+		expect(hasExternalInterface(`${header}    lo: 0\n  tun0: 0\n`)).toBe(true);
+		expect(hasExternalInterface(`${header}    lo: 0\n tunl1: 0\n`)).toBe(true);
+	});
+});
+
+describe('hasRoute', () => {
+	const header = 'Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT\n';
+	it('reports no route for an empty table', () => {
+		expect(hasRoute(header)).toBe(false);
+		expect(hasRoute('')).toBe(false);
+	});
+	it('reports a route when the table has an entry', () => {
+		expect(hasRoute(`${header}eth0\t00000000\t0101A8C0\t0003\t0\t0\t0\t00000000\t0\t0\t0\n`)).toBe(true);
 	});
 });
 
