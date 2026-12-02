@@ -55,3 +55,6 @@ Remaining:
 - KHR_materials_variants export for AR/GLB: not written; the USD export carries the variants instead.
 - `src/homes/furnish.js` now starts all model downloads at once (committed, not browser-verified; vitest could not run after node_modules became unreadable).
 - `data/homes/two-bed-apartment/home.json` still has 6 of 12 furniture roles; re-run `node scripts/homes.mjs furnish two-bed-apartment --local --forge` when Forge is free.
+
+## 2026-12-02 order 204 follow-up
+Fixed live /extract 422 (PDAL writers.ply precision on binary), redeployed worker image fix1 (revision 00002, min 0). Live extract on HL2 bedRoom2: x span 3.529 m vs 3.54 m reference; IFC4 from that response has 8 walls, 1 space, 0 IfcOpenShell issues. Remaining: 30 fps laptop measurement (owner).
