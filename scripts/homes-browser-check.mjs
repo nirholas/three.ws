@@ -9,7 +9,7 @@ const slug = process.env.HOME_SLUG || 'two-bed-apartment';
 const shots = process.env.SHOTS_DIR;
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const ctx = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true } : { viewport: { width: 1440, height: 900 } });
+const ctx = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true } : { viewport: { width: Number(process.env.VW) || 1440, height: Number(process.env.VH) || 900 } });
 const page = await ctx.newPage();
 const problems = [];
 page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) problems.push(`${m.type()}: ${m.text()}`); });
@@ -32,18 +32,21 @@ const total = () => page.textContent('#hm-total');
 console.log('total at start', await total());
 
 const switchMs = async (option) => {
-	const before = await total();
+	// Handler time is the page's own work (rules, rebuild, price); the frame wait adds software-GL render time.
 	const t = Date.now();
-	await page.click(`[data-option="${option}"]`);
-	await page.waitForFunction((b) => document.getElementById('hm-total').textContent !== b || true, before);
+	const handler = await page.evaluate((o) => {
+		const t0 = performance.now();
+		document.querySelector(`[data-option="${o}"]`).click();
+		return performance.now() - t0;
+	}, option);
 	await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-	return Date.now() - t;
+	return `${Math.round(handler)} handler, ${Date.now() - t} with two frames`;
 };
 console.log('switch floor-walnut ms', await switchMs('floor-walnut'), 'total', await total());
 console.log('switch ceil-9ft ms', await switchMs('ceil-9ft'), 'total', await total());
 console.log('switch elev-craftsman ms', await switchMs('elev-craftsman'), 'total', await total());
 await snap('2-craftsman');
-await page.click('[data-option="ceil-10ft"]');
+await page.click('[data-option="ceil-10ft"]', { force: true });
 console.log('notes after blocked pick:', (await page.textContent('#hm-notes')).trim());
 await page.click('[data-mode="dollhouse"]');
 await page.waitForTimeout(600);
