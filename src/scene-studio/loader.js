@@ -42,21 +42,35 @@ function getGltfLoader(editor) {
 }
 
 /**
- * Parse a GLB ArrayBuffer and add it to the scene via AddObjectCommand
- * (undo-able, autosave-triggering, outliner-visible — identical to a manual
- * drag-and-drop import).
+ * Parse a GLB ArrayBuffer into an object without touching the scene, for callers
+ * that place it themselves (the Assets tab swaps a referenced model in place).
  *
  * @param {import('./vendor/js/Editor.js').Editor} editor
  * @param {ArrayBuffer} contents
- * @param {string} [label] — object name in the outliner.
+ * @param {string} [label]
  * @returns {Promise<THREE.Object3D>}
  */
-export async function addGltfBufferToScene(editor, contents, label) {
+export async function parseGltfBuffer(editor, contents, label) {
 	const loader = await getGltfLoader(editor);
 	const result = await loader.parseAsync(contents, '');
 	const object = result.scene;
 	if (label) object.name = label;
 	object.animations.push(...result.animations);
+	return object;
+}
+
+/**
+ * Parse a GLB ArrayBuffer and add it to the scene via AddObjectCommand
+ * (undo-able, autosave-triggering, outliner-visible, identical to a manual
+ * drag-and-drop import).
+ *
+ * @param {import('./vendor/js/Editor.js').Editor} editor
+ * @param {ArrayBuffer} contents
+ * @param {string} [label]: object name in the outliner.
+ * @returns {Promise<THREE.Object3D>}
+ */
+export async function addGltfBufferToScene(editor, contents, label) {
+	const object = await parseGltfBuffer(editor, contents, label);
 	editor.execute(new AddObjectCommand(editor, object));
 	editor.selectByUuid(object.uuid);
 	return object;
