@@ -1,0 +1,58 @@
+# Builds run as the pinned three-ws-build service account (the default compute
+# service account was deleted). The docker build runs test_ingest.py and
+# test_structure.py as a gate, so a regression fails the build before a push.
+#
+# Deploy (first time also create the repo and bucket, see README.md):
+#   gcloud builds submit --config workers/pointcloud-ingest/cloudbuild.yaml \
+#     --substitutions=SHORT_SHA=$(git rev-parse --short HEAD) .
+serviceAccount: projects/aerial-vehicle-466722-p5/serviceAccounts/three-ws-build@aerial-vehicle-466722-p5.iam.gserviceaccount.com
+
+substitutions:
+  _REGION: us-central1
+  _RUN_SA: avatar-reconstruction-sa@aerial-vehicle-466722-p5.iam.gserviceaccount.com
+  _SERVICE: pointcloud-ingest
+  _REPO: pointcloud-ingest
+  _BUCKET: three-ws-pointclouds
+  # Scale to zero: scans arrive occasionally and PDAL is the cost, not the idle instance.
+  _MIN_INSTANCES: "0"
+  _MAX_INSTANCES: "3"
+
+steps:
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    dir: workers/pointcloud-ingest
+    args: [build, --tag, "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:$SHORT_SHA", --tag, "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:latest", .]
+
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args: [push, --all-tags, "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server"]
+
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:$SHORT_SHA
+      - --region=${_REGION}
+      - --service-account=${_RUN_SA}
+      - --platform=managed
+      - --port=8080
+      - --cpu=4
+      - --memory=16Gi
+      - --concurrency=1
+      - --min-instances=${_MIN_INSTANCES}
+      - --max-instances=${_MAX_INSTANCES}
+      - --timeout=900
+      - --allow-unauthenticated
+      - --set-env-vars=MAX_CONCURRENT=1,GCS_BUCKET=${_BUCKET}
+      - --set-secrets=API_KEY=avatar-reconstruction-key:latest
+
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:$SHORT_SHA
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:latest
+
+options:
+  machineType: E2_HIGHCPU_8
+  logging: CLOUD_LOGGING_ONLY
