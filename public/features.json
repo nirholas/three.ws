@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-02T13:43:23.665Z",
+	"generated_at": "2026-12-02T15:13:09.445Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -7175,6 +7175,18 @@
 					"job": null
 				},
 				{
+					"path": "/docs/elysium-agents",
+					"title": "Docs · 3D agents on Elysium",
+					"description": "Deploy a three.ws agent to Elysium with an ERC-8004 identity from your own wallet, and how the immutable registries work.",
+					"added": "2026-12-02",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.5,
+					"job": null
+				},
+				{
 					"path": "/docs/agent-reputation",
 					"title": "Docs · Agent Reputation",
 					"description": "Why autonomous agents need verifiable trust, and how three.ws delivers portable on-chain reputation.",
@@ -10611,6 +10623,54 @@
 					"title": "Docs · OpenUSD export (simulation-ready)",
 					"description": "Export a Forge model or any public GLB as validated OpenUSD for NVIDIA Omniverse and Isaac Sim: convex collision hulls, a rigid body with mass from volume times density, semantic labels and skeletons, from the Forge menu, the API or the MCP tool.",
 					"added": "2026-11-16",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.6,
+					"job": null
+				},
+				{
+					"path": "/synthetic",
+					"title": "Synthetic Data Studio",
+					"description": "Generate labeled computer-vision datasets from catalog and Forge 3D models: exact masks, depth, normals and boxes in COCO, YOLO and KITTI, with a live browser preview of every label pass.",
+					"added": "2026-12-02",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.8,
+					"job": null
+				},
+				{
+					"path": "/workspace",
+					"title": "Team Asset Store",
+					"description": "A shared 3D asset library for your team: roles, immutable versions with labels, license and lineage, scene references that offer an update when an asset changes, and OpenUSD export with real references.",
+					"added": "2026-12-02",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.8,
+					"job": null
+				},
+				{
+					"path": "/docs/asset-store",
+					"title": "Docs · Team Asset Store",
+					"description": "Roles, immutable versions, pinned and latest reference policies, the scene reference convention, search, the REST routes, OpenUSD export and the MCP tools.",
+					"added": "2026-12-02",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.6,
+					"job": null
+				},
+				{
+					"path": "/docs/synthetic-data",
+					"title": "Docs · Synthetic Data Studio",
+					"description": "Recipes, prices, label guarantees, the REST route, the generate_synthetic_dataset MCP tool and how the browser preview is computed.",
+					"added": "2026-12-02",
 					"auth": null,
 					"indexable": true,
 					"tags": [],

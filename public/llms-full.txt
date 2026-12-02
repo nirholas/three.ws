@@ -3626,6 +3626,12 @@ URL: https://three.ws/docs/erc8004
 
 Reference for the on-chain agent identity standard.
 
+### Docs · 3D agents on Elysium
+
+URL: https://three.ws/docs/elysium-agents
+
+Deploy a three.ws agent to Elysium with an ERC-8004 identity from your own wallet, and how the immutable registries work.
+
 ### Docs · Agent Reputation
 
 URL: https://three.ws/docs/agent-reputation
@@ -5347,6 +5353,30 @@ A free physics grade for any 3D model: whether a rigid-body solver can use it as
 URL: https://three.ws/docs/openusd-export
 
 Export a Forge model or any public GLB as validated OpenUSD for NVIDIA Omniverse and Isaac Sim: convex collision hulls, a rigid body with mass from volume times density, semantic labels and skeletons, from the Forge menu, the API or the MCP tool.
+
+### Synthetic Data Studio
+
+URL: https://three.ws/synthetic
+
+Generate labeled computer-vision datasets from catalog and Forge 3D models: exact masks, depth, normals and boxes in COCO, YOLO and KITTI, with a live browser preview of every label pass.
+
+### Team Asset Store
+
+URL: https://three.ws/workspace
+
+A shared 3D asset library for your team: roles, immutable versions with labels, license and lineage, scene references that offer an update when an asset changes, and OpenUSD export with real references.
+
+### Docs · Team Asset Store
+
+URL: https://three.ws/docs/asset-store
+
+Roles, immutable versions, pinned and latest reference policies, the scene reference convention, search, the REST routes, OpenUSD export and the MCP tools.
+
+### Docs · Synthetic Data Studio
+
+URL: https://three.ws/docs/synthetic-data
+
+Recipes, prices, label guarantees, the REST route, the generate_synthetic_dataset MCP tool and how the browser preview is computed.
 
 ### Docs · Synthetic dataset recipes and curricula
 

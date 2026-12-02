@@ -15,6 +15,14 @@
 			<description>The money products three.ws no longer offers, why each closed, what still works, and where to take your money out.</description>
 		</item>
 		<item>
+			<title>Docs · 3D agents on Elysium</title>
+			<link>https://three.ws/docs/elysium-agents</link>
+			<guid isPermaLink="false">2026-12-02:Docs · 3D agents on Elysium</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Deploy a three.ws agent to Elysium with an ERC-8004 identity from your own wallet, and how the immutable registries work.</description>
+		</item>
+		<item>
 			<title>Docs · Closed products</title>
 			<link>https://three.ws/docs/closed-products</link>
 			<guid isPermaLink="false">2026-12-02:Docs · Closed products</guid>
@@ -63,12 +71,28 @@
 			<description>How a sentence or a photo becomes a compiled three-live scene: the write, compile, repair and polish loop, the scene page and player, sandboxing, the /api/scene-forge HTTP API, the twelve MCP tools, the AI proxy and how to run it all locally.</description>
 		</item>
 		<item>
+			<title>Docs · Synthetic Data Studio</title>
+			<link>https://three.ws/docs/synthetic-data</link>
+			<guid isPermaLink="false">2026-12-02:Docs · Synthetic Data Studio</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Recipes, prices, label guarantees, the REST route, the generate_synthetic_dataset MCP tool and how the browser preview is computed.</description>
+		</item>
+		<item>
 			<title>Docs · Synthetic dataset recipes and curricula</title>
 			<link>https://three.ws/docs/synthetic-recipes</link>
 			<guid isPermaLink="false">2026-12-02:Docs · Synthetic dataset recipes and curricula</guid>
 			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
 			<description>Write synthetic computer-vision dataset recipes in YAML with line-numbered errors, render them as staged curricula that widen pose, color, lighting, textures and clutter, and emit worker-ready COCO, YOLO and KITTI jobs from the CLI.</description>
+		</item>
+		<item>
+			<title>Docs · Team Asset Store</title>
+			<link>https://three.ws/docs/asset-store</link>
+			<guid isPermaLink="false">2026-12-02:Docs · Team Asset Store</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Roles, immutable versions, pinned and latest reference policies, the scene reference convention, search, the REST routes, OpenUSD export and the MCP tools.</description>
 		</item>
 		<item>
 			<title>Factory Twin From Office Files: Column Mapper, Re-import, Optimizer and USD Export</title>
@@ -151,6 +175,22 @@
 			<description>Play a Scene Forge scene full screen from a link that carries the whole scene, view it in AR on iPhone and Android, enter it in VR on a headset, or remix it.</description>
 		</item>
 		<item>
+			<title>Synthetic Data Studio</title>
+			<link>https://three.ws/synthetic</link>
+			<guid isPermaLink="false">2026-12-02:Synthetic Data Studio</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Generate labeled computer-vision datasets from catalog and Forge 3D models: exact masks, depth, normals and boxes in COCO, YOLO and KITTI, with a live browser preview of every label pass.</description>
+		</item>
+		<item>
+			<title>Team Asset Store</title>
+			<link>https://three.ws/workspace</link>
+			<guid isPermaLink="false">2026-12-02:Team Asset Store</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>A shared 3D asset library for your team: roles, immutable versions with labels, license and lineage, scene references that offer an update when an asset changes, and OpenUSD export with real references.</description>
+		</item>
+		<item>
 			<title>Agent wallet keys can now be sealed by a hardware security module</title>
 			<link>https://three.ws/changelog</link>
 			<guid isPermaLink="false">2026-12-02:Agent wallet keys can now be sealed by a hardware security module</guid>
@@ -175,6 +215,14 @@
 			<description>Open the Collab tab, start co-editing and send an editor or viewer link. Everyone sees edits within a fraction of a second, with names, selection outlines and live 3D pointers. Pin comments to objects with threads, mentions and resolve, undo only your own changes, and watch the Scene Agent appear as a named collaborator. Offline edits merge when you reconnect, and viewer links can never change the scene.</description>
 		</item>
 		<item>
+			<title>Deploy 3D agents to Elysium from your own wallet</title>
+			<link>https://three.ws/deploy</link>
+			<guid isPermaLink="false">2026-12-02:Deploy 3D agents to Elysium from your own wallet</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Elysium, Kinetiq's chain with HYPE as gas, is now a deploy target for three.ws agents. Pick Elysium in the register flow and your agent gets an ERC-8004 identity there, minted to your own wallet, with you paying the HYPE gas. three.ws never holds funds on Elysium. The standard ERC-8004 registry cannot be created on Elysium, so it runs a locked copy of the same contracts: no owner, no upgrade path and no way to receive funds, at addresses fixed in advance. Registering opens the moment those contracts are on chain. Until then the register button says so and sends nothing, so nobody pays gas for a mint that would do nothing. Every other chain gets the same check before a register or update is sent.</description>
+		</item>
+		<item>
 			<title>Event Markets stakes need the signed Real-Funds Agreements</title>
 			<link>https://three.ws/legal/agreements</link>
 			<guid isPermaLink="false">2026-12-02:Event Markets stakes need the signed Real-Funds Agreements</guid>
@@ -189,6 +237,14 @@
 			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
 			<category>improvement</category>
 			<description>The discover pages and the glTF validator now use the fonts three.ws hosts itself instead of Google Fonts, and launch week shows posts from X as plain links until you press Load posts from X, so X is not contacted unless you ask. Privacy Policy version 6 names the public code and font hosts some pages load from, explains the click-to-load posts, and states the parental-consent age in the EEA and UK.</description>
+		</item>
+		<item>
+			<title>Floor plan doors swing on real hinges in Isaac Sim and Newton</title>
+			<link>https://three.ws/docs/openusd-export</link>
+			<guid isPermaLink="false">2026-12-02:Floor plan doors swing on real hinges in Isaac Sim and Newton</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Export a floor plan from Floor Plan to 3D as OpenUSD and every door is now its own rigid body on a revolute hinge. It closes flush into its doorway, opens to 90 degrees, and hinge damping brings a swinging door to rest, while the walls stay one static collider so doorways stay open for robots. Each door is kept from colliding with its own frame, which otherwise made doors jitter and fly between their stops. In NVIDIA's open-source Newton physics engine, all six doors of the sample apartment closed and opened to their exact stops with under 0.1 mm of hinge drift. Forge, the export_openusd MCP tool and the floor plan page now say how many hinged doors an export has.</description>
 		</item>
 		<item>
 			<title>Floor plans and buildings drop into Isaac Sim with open doorways</title>
@@ -279,6 +335,14 @@
 			<description>Withdrawals, EVM transfers, vault deposits, human-task escrow and payouts, and x402 payments now check both wallets against the 526 digital currency addresses on the US Treasury OFAC sanctions list (Solana, Ethereum and ERC-20 stablecoins, Tron, Bitcoin and more). A match is refused with HTTP 451 sanctioned_address, nothing is signed, and an audit row is written. The list refreshes from Treasury every day and falls back to a committed snapshot if Treasury is unreachable. This is in addition to the existing region block.</description>
 		</item>
 		<item>
+			<title>Scene Forge gallery shows the scenes themselves, not the compiler's debug view</title>
+			<link>https://three.ws/scene-forge</link>
+			<guid isPermaLink="false">2026-12-02:Scene Forge gallery shows the scenes themselves, not the compiler's debug view</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>Every Scene Forge thumbnail and share image is now a clean render from the scene's own camera. Before, they showed the compiler's debug overlay: a reference grid, wireframe boxes and node labels drawn over the scene. Existing scenes were re-rendered. The gallery now sits centred under the prompt box and shows each thumbnail whole instead of cropping its sides. Scenes compiled from a script without a title are named after their prompt or their main objects instead of all being called &quot;Hand-written scene&quot;.</description>
+		</item>
+		<item>
 			<title>Scene Forge: describe a scene or drop in a photo and get a live, interactive 3D scene</title>
 			<link>https://three.ws/scene-forge</link>
 			<guid isPermaLink="false">2026-12-02:Scene Forge: describe a scene or drop in a photo and get a live, interactive 3D scene</guid>
@@ -303,6 +367,22 @@
 			<description>A new EVM chains tab in the Agent Wallet shows what an agent's EVM address holds on Base, Robinhood Chain and BNB Chain, live, with explorer links. The owner can send ETH, BNB or USDC to an address on the agent's Allowlist: review a quote with gas, ceilings and anything blocking the send, then confirm. Retries never send twice. The same balances, quotes and confirmed transfers are available to AI clients as MCP tools. Solana stays the agent's home wallet.</description>
 		</item>
 		<item>
+			<title>Synthetic Data Studio: labeled computer-vision datasets from your 3D models</title>
+			<link>https://three.ws/synthetic</link>
+			<guid isPermaLink="false">2026-12-02:Synthetic Data Studio: labeled computer-vision datasets from your 3D models</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Pick objects from the catalog, a Forge model or any public GLB, set the scene and the randomization, and get COCO, YOLO and KITTI with exact instance and semantic masks, depth, normals and 2D and 3D boxes. The new /synthetic page previews the real label passes in your browser before you spend anything, and every mask, box and occlusion figure is read from the rendered scene, never from an image model. Up to 24 images is free. Larger sets cost $20 per 1,000 images (photoreal transfer adds $100 per 1,000), settled over x402 on Solana. AI clients get the same through the generate_synthetic_dataset MCP tool.</description>
+		</item>
+		<item>
+			<title>Synthetic training data colors grey objects, hides objects behind clutter, and measures itself</title>
+			<link>https://three.ws/docs/synthetic-recipes</link>
+			<guid isPermaLink="false">2026-12-02:Synthetic training data colors grey objects, hides objects behind clutter, and measures itself</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>A new tint setting colors grey and white surfaces such as cardboard and metal cans, which a hue shift alone could not change, while colored surfaces only get deeper and are never washed out. Half the clutter now lands right beside the objects being labeled, so they get partly hidden the way they are on a real warehouse floor. Every dataset report now measures, per class, how widely colors spread and how often objects are hidden, and a compare command lines two datasets up. On matched runs the tint raised color saturation by 13 to 36 percent, and nearby clutter raised the share of partly hidden spray cans from about 6 to 16 percent. These figures describe the training data: whether a detector improves on real cameras still has to be scored on real labeled images.</description>
+		</item>
+		<item>
 			<title>Synthetic training data: YAML recipes, staged curricula, recolored materials and real clutter</title>
 			<link>https://three.ws/docs/synthetic-recipes</link>
 			<guid isPermaLink="false">2026-12-02:Synthetic training data: YAML recipes, staged curricula, recolored materials and real clutter</guid>
@@ -317,6 +397,14 @@
 			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
 			<category>feature</category>
 			<description>The home configurator now has a Download USD button. It writes your house as an OpenUSD stage with real door and window openings and a floor per room, plus a switchable choice for every option group (flooring, ceiling height, cabinets and the rest), each carrying its price. Open it in the /usd viewer and flip the ceiling from 8 ft to 10 ft or the flooring from oak to walnut, and the house changes.</description>
+		</item>
+		<item>
+			<title>Team asset store: shared 3D libraries with versions, and scenes that offer the update</title>
+			<link>https://three.ws/workspace</link>
+			<guid isPermaLink="false">2026-12-02:Team asset store: shared 3D libraries with versions, and scenes that offer the update</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Create a workspace with owner, editor and viewer roles, add models with a license and lineage, and publish immutable versions. Scene Studio gets an Assets tab: place a model, and when someone publishes a new version the scene offers it and swaps it in place, keeping the transform, as one undoable step. Pin a model to hold its version. Search by words and meaning with class, license and polycount filters, export a scene as an OpenUSD package with real references, or reach it all over REST and three new MCP tools.</description>
 		</item>
 		<item>
 			<title>Terms of Service version 4: copyright complaints, plans, credits and refunds</title>
@@ -341,6 +429,14 @@
 			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
 			<category>security</category>
 			<description>To keep three.ws safe to use in the US, these no longer take new money: agent vaults, swarms, automatic copy trading and copy-trading performance fees, paid live signals, paid gacha pulls, paid wheel spins, staked event markets, the fee bridge, sealed wallet drops, funded human tasks, live perpetual futures, live prediction-market orders, holder rewards and draws, and trading or reviews by platform-owned agents (now also left out of every public figure). The coin demo that showed holder draws is gone. Accounts opened from 2 December 2026 connect their own wallet instead of getting one held by three.ws. Nothing you already hold is frozen: redeem, exit, withdraw, unfollow, cancel, claim and refund all still work, the free wheel spin and paper trading stay, and prepaid x402 withdrawals are now checked against the US sanctions list. A closed action shows what still works and links to the full list.</description>
+		</item>
+		<item>
+			<title>Vision Assistant: talk with your three.ws agent about whatever you are looking at</title>
+			<link>https://three.ws/dashboard/api</link>
+			<guid isPermaLink="false">2026-12-02:Vision Assistant: talk with your three.ws agent about whatever you are looking at</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>A new open-source app for your three.ws agents. Share a camera, a browser tab, a window, your screen, a selected area or an image, then ask about it by voice or by typing. Your agent answers in its own persona and voice, and you can talk over a reply to stop it. It runs on the three.ws API (speech recognition, your agent's chat brain, vision and text to speech) through a small server that keeps your API key off the browser. Run it locally with one key from the API &amp; Embed dashboard, or host it with the included Node server or Docker image. It is derived under Apache-2.0 from Convai's web vision assistant, with full attribution in its NOTICE.</description>
 		</item>
 		<item>
 			<title>Voice cloning asks whose voice it is</title>

@@ -28,36 +28,65 @@
 		},
 		{
 			"date": "2026-12-02",
-			"title": "Scene Forge gallery shows the scenes themselves, not the compiler's debug view",
-			"summary": "Every Scene Forge thumbnail and share image is now a clean render from the scene's own camera. Before, they showed the compiler's debug overlay: a reference grid, wireframe boxes and node labels drawn over the scene. Existing scenes were re-rendered. The gallery now sits centred under the prompt box and shows each thumbnail whole instead of cropping its sides. Scenes compiled from a script without a title are named after their prompt or their main objects instead of all being called \"Hand-written scene\".",
-			"tags": ["improvement"],
-			"link": "/scene-forge"
+			"title": "Vision Assistant: talk with your three.ws agent about whatever you are looking at",
+			"summary": "A new open-source app for your three.ws agents. Share a camera, a browser tab, a window, your screen, a selected area or an image, then ask about it by voice or by typing. Your agent answers in its own persona and voice, and you can talk over a reply to stop it. It runs on the three.ws API (speech recognition, your agent's chat brain, vision and text to speech) through a small server that keeps your API key off the browser. Run it locally with one key from the API & Embed dashboard, or host it with the included Node server or Docker image. It is derived under Apache-2.0 from Convai's web vision assistant, with full attribution in its NOTICE.",
+			"tags": [
+				"feature",
+				"sdk"
+			],
+			"link": "/dashboard/api"
 		},
 		{
 			"date": "2026-12-02",
-			"title": "Agent wallet keys can now be sealed by a hardware security module",
-			"summary": "Every custodial wallet key the platform holds can now be encrypted under a Google Cloud HSM key instead of a key kept in the server environment. Each secret gets its own data key, and only Cloud KMS can unwrap it, so a leaked database backup, a leaked env file or both together open nothing, every unwrap is an access-checked call in the audit log, and access can be revoked in one step. A KMS outage is reported as a retryable error and never mistaken for a lost key, so no wallet is ever abandoned because Google was briefly unreachable. Existing keys move over with a re-seal that checks each one still derives its stored address before writing, keeps a backup of every old value, and can be rolled back. The per-agent spend limits (1 SOL per transaction and 5 SOL per day by default) still cap what any single compromised signing request can move.",
-			"tags": ["security"]
+			"title": "Team asset store: shared 3D libraries with versions, and scenes that offer the update",
+			"summary": "Create a workspace with owner, editor and viewer roles, add models with a license and lineage, and publish immutable versions. Scene Studio gets an Assets tab: place a model, and when someone publishes a new version the scene offers it and swaps it in place, keeping the transform, as one undoable step. Pin a model to hold its version. Search by words and meaning with class, license and polycount filters, export a scene as an OpenUSD package with real references, or reach it all over REST and three new MCP tools.",
+			"tags": [
+				"feature"
+			],
+			"link": "/workspace"
+		},
+		{
+			"date": "2026-12-02",
+			"title": "Scene Forge gallery shows the scenes themselves, not the compiler's debug view",
+			"summary": "Every Scene Forge thumbnail and share image is now a clean render from the scene's own camera. Before, they showed the compiler's debug overlay: a reference grid, wireframe boxes and node labels drawn over the scene. Existing scenes were re-rendered. The gallery now sits centred under the prompt box and shows each thumbnail whole instead of cropping its sides. Scenes compiled from a script without a title are named after their prompt or their main objects instead of all being called \"Hand-written scene\".",
+			"tags": [
+				"improvement"
+			],
+			"link": "/scene-forge"
 		},
 		{
 			"date": "2026-12-02",
 			"title": "Synthetic Data Studio: labeled computer-vision datasets from your 3D models",
 			"summary": "Pick objects from the catalog, a Forge model or any public GLB, set the scene and the randomization, and get COCO, YOLO and KITTI with exact instance and semantic masks, depth, normals and 2D and 3D boxes. The new /synthetic page previews the real label passes in your browser before you spend anything, and every mask, box and occlusion figure is read from the rendered scene, never from an image model. Up to 24 images is free. Larger sets cost $20 per 1,000 images (photoreal transfer adds $100 per 1,000), settled over x402 on Solana. AI clients get the same through the generate_synthetic_dataset MCP tool.",
-			"tags": ["feature"],
+			"tags": [
+				"feature"
+			],
 			"link": "/synthetic"
+		},
+		{
+			"date": "2026-12-02",
+			"title": "Agent wallet keys can now be sealed by a hardware security module",
+			"summary": "Every custodial wallet key the platform holds can now be encrypted under a Google Cloud HSM key instead of a key kept in the server environment. Each secret gets its own data key, and only Cloud KMS can unwrap it, so a leaked database backup, a leaked env file or both together open nothing, every unwrap is an access-checked call in the audit log, and access can be revoked in one step. A KMS outage is reported as a retryable error and never mistaken for a lost key, so no wallet is ever abandoned because Google was briefly unreachable. Existing keys move over with a re-seal that checks each one still derives its stored address before writing, keeps a backup of every old value, and can be rolled back. The per-agent spend limits (1 SOL per transaction and 5 SOL per day by default) still cap what any single compromised signing request can move.",
+			"tags": [
+				"security"
+			]
 		},
 		{
 			"date": "2026-12-02",
 			"title": "Product Shots: generated scenes around your product, and the product is never redrawn",
 			"summary": "Drop a GLB at /product-shots, pick a layout and a size, describe the scene and get a still where the real render of your product is pasted back through its mask, bit for bit. SSIM inside the mask is measured on the finished image and anything below 0.98 is refused and never charged. Upload a CSV of prompts, aspect ratios and copy lines for a whole batch. A free watermarked preview is on the page, full size images cost $0.08 USDC over x402 and carry a signed content credential naming your source asset that anyone can verify, and the product_shot MCP tool does the same for agents.",
-			"tags": ["feature"],
+			"tags": [
+				"feature"
+			],
 			"link": "/docs/product-shots"
 		},
 		{
 			"date": "2026-12-02",
 			"title": "Open a lidar scan of any size, pull out its floor plan and export IFC",
 			"summary": "A new Reality Capture page streams point clouds in the browser from a COPC file, so a 364 million point stadium opens as fast as a room because only the pieces in view are fetched. You can colour by photo colour, intensity, classification or height, shade depth edges, cut the cloud with a section box and measure distances by clicking points. For a scanned room, one button finds the floor, ceiling and walls, traces them into a floor plan in metres and draws the walls on the scan; on real apartment scans the wall to wall distances land within 1 to 4 cm of the dataset's reference model. The result exports as a GLB with the scan as a reference layer, as OpenUSD, or as an IFC that opens in IfcOpenShell, and an existing IFC can be loaded beside the scan and saved back. LAS, LAZ and E57 files are converted by a new scale-to-zero worker.",
-			"tags": ["feature"],
+			"tags": [
+				"feature"
+			],
 			"link": "/reality-capture"
 		},
 		{
@@ -217,14 +246,18 @@
 			"date": "2026-12-02",
 			"title": "Open and edit OpenUSD stages in the browser",
 			"summary": "The new /usd viewer opens USD, USDA, USDC, USDZ and multi-file folders with the real OpenUSD engine. It reads scale and up axis correctly, lists layers, references and payloads, switches variants live, measures in meters and feet, exports USDZ, USDA or GLB, and validates the result with usdchecker. The inspect_openusd MCP tool reads any public stage for agents.",
-			"tags": ["feature"],
+			"tags": [
+				"feature"
+			],
 			"link": "/usd"
 		},
 		{
 			"date": "2026-12-02",
 			"title": "Live industrial twin: MQTT and OPC UA tags drive a 3D scene, and setpoints wait for approval",
 			"summary": "Connect an MQTT broker (JSON or Sparkplug B), an OPC UA server or Home Assistant, open /twin/<id>, click a part of your glTF or OpenUSD model and bind a tag to it: colour ramp, rotation, translation, readout and amber or red alarm outlines. Stale and lost tags are ghosted instead of clearing the scene, hovering or tapping a part shows a last-hour sparkline, history exports as CSV, and an asset shell import names the tags. Your agent can list tags, read values and history, explain an alarm and propose a setpoint. A setpoint is never written automatically: it lands in your approvals inbox and runs only after you approve it.",
-			"tags": ["feature"],
+			"tags": [
+				"feature"
+			],
 			"link": "/docs/industrial-twin"
 		},
 		{
@@ -240,21 +273,27 @@
 			"date": "2026-12-02",
 			"title": "Home configurator: walk a furnished house and see your price",
 			"summary": "Open a builder's floor plan at /homes/two-bed-apartment as a furnished 3D house. Walk every room, switch finishes, ceiling height, roof and facade, and watch the price update. Options that conflict are blocked with the reason, you can copy a link to your exact configuration, download an itemized PDF, view the house in AR, ask questions answered from the builder's own options, and send the configuration to the builder. The floor plan page now also reads PDF plans.",
-			"tags": ["feature"],
+			"tags": [
+				"feature"
+			],
 			"link": "/homes"
 		},
 		{
 			"date": "2026-12-02",
 			"title": "Take your configured home into any OpenUSD viewer",
 			"summary": "The home configurator now has a Download USD button. It writes your house as an OpenUSD stage with real door and window openings and a floor per room, plus a switchable choice for every option group (flooring, ceiling height, cabinets and the rest), each carrying its price. Open it in the /usd viewer and flip the ceiling from 8 ft to 10 ft or the flooring from oak to walnut, and the house changes.",
-			"tags": ["feature"],
+			"tags": [
+				"feature"
+			],
 			"link": "/homes"
 		},
 		{
 			"date": "2026-12-01",
 			"title": "Pages with a 3D agent load much faster, and stay fast on repeat visits",
 			"summary": "The home page and every other page that shows a live 3D agent used to wait on one 4.8 MB script before the agent could appear, and browsers were only allowed to keep it for an hour. Those pages now load a split build: what they need to start is 1.8 MB (488 KB compressed, down from 1.35 MB), and the WebGPU renderer, path tracer, ambient occlusion, material variants, text overlays and wallet code load only when something uses them. The files are content-addressed, so a returning visitor reuses them for up to a year instead of downloading them again. Third-party embeds keep the single-file /agent-3d/latest/ script.",
-			"tags": ["improvement"],
+			"tags": [
+				"improvement"
+			],
 			"link": "/classic"
 		},
 		{
@@ -356,68 +395,88 @@
 			"date": "2026-11-28",
 			"title": "Make 3D models from a Linear issue with @three.ws",
 			"summary": "three.ws now has an agent for Linear. A workspace admin adds it once from three.ws/integrations/linear, and then anyone can mention @three.ws with a description in an issue comment, or delegate an issue to three.ws, and the agent shows its progress in the issue's agent session. A couple of minutes later it posts the finished model with a preview, a 3D viewer link, an AR link for phones and a GLB download, and attaches the model to the issue. Reply in the session to change the model, add --draft or --high to pick speed or detail, or press Stop to cancel. Models are made on the free lane and saved, unlisted, to the account that added the agent, and removing the app erases its Linear tokens at once.",
-			"tags": ["feature"],
+			"tags": [
+				"feature"
+			],
 			"link": "/integrations/linear"
 		},
 		{
 			"date": "2026-11-28",
 			"title": "Your 3D models, collected in Notion",
 			"summary": "Connect three.ws to a Notion workspace and every model you make in Forge lands in a Notion database called three.ws models, one row per model with its preview image, a link to the 3D viewer, the GLB download, category, tier, visibility, size and date. Your 50 newest models are added when you connect, and each new one arrives within about two minutes of finishing. It only adds to the one page you share, never edits your pages, leaves private models out unless you turn them on, and disconnecting revokes access at once. Connect and manage it at three.ws/settings/notion. Until the connection is switched on, Connect explains that it is not available yet instead of failing.",
-			"tags": ["feature"],
+			"tags": [
+				"feature"
+			],
 			"link": "/notion"
 		},
 		{
 			"date": "2026-11-28",
 			"title": "Forge 3D models from Airtable records",
 			"summary": "A new Airtable extension, Forge 3D Models, turns the prompt in each record (\"a brass desk lamp with a green glass shade\") into a textured GLB model and saves it back into the record, with a link to its 3D page and a Done or failure note. You map your own table, view and fields, generate everything still missing, only the records you selected, or one row at a time, and regenerating keeps the old file next to the new one. When Forge is busy each row shows its place in line instead of failing. Your three.ws API key stays in your own browser and is never stored in the base. The extension is built and tested against production and is being prepared for the Airtable Marketplace; its source and setup steps are in integrations/airtable.",
-			"tags": ["feature"]
+			"tags": [
+				"feature"
+			]
 		},
 		{
 			"date": "2026-11-28",
 			"title": "The Hermes plugin signs you in and loads its 3D tools",
 			"summary": "Installing the three.ws plugin in Hermes Agent now opens the free three.ws sign-in in your browser the first time it connects, and all 21 studio tools (free text to 3D, rigged avatars, rigging, the CC0 catalog, panoramas and personas) appear as soon as you approve. Before this, Hermes connected without signing in and got no tools. The plugin needs Node.js 20.18.1 or newer, keeps its sign-in in its own Hermes data folder, and its README lists exactly what runs on your machine.",
-			"tags": ["fix"]
+			"tags": [
+				"fix"
+			]
 		},
 		{
 			"date": "2026-11-28",
 			"title": "Add three.ws to Slack from three.ws/slack",
 			"summary": "three.ws/slack is the new home of the Slack app. Any workspace can add it with one button, no three.ws account needed to install. The app's Home tab explains what it does and whether your DM is paired, and the page shows exactly which Slack permissions it asks for and why. After installing, send the app a message to pair it with your account, then talk to your agent in DMs and threads, run private /three commands, and approve trades with buttons. Removing the app erases its stored token at once.",
-			"tags": ["feature"],
+			"tags": [
+				"feature"
+			],
 			"link": "/slack"
 		},
 		{
 			"date": "2026-11-28",
 			"title": "Make 3D models from Basecamp with !threews",
 			"summary": "three.ws now has a Basecamp chatbot. Create a command URL in Settings, Basecamp chatbot, add it to any Campfire as a chatbot named threews, and anyone in that Basecamp account can type !threews and a description in a Campfire or Ping. The chatbot answers at once, then posts the finished model in the same room, mentioning whoever asked, with a preview, a 3D viewer link, an AR link for phones and a GLB download. Models are saved to the account that made the URL, replies only ever go to Basecamp, and a URL can be revoked at any time.",
-			"tags": ["feature"],
+			"tags": [
+				"feature"
+			],
 			"link": "/integrations/basecamp"
 		},
 		{
 			"date": "2026-11-28",
 			"title": "A busy 3D generator now says nothing started and when to try again",
 			"summary": "When an assistant asked the three.ws 3D studio for a model while the generator was too busy to take it, the next status check said the generation had failed and, in the same sentence, that it was queued and would be picked up. Neither was true: nothing was running and nothing was held in line. The status check now says the generator was too busy to start it, gives the wait the generator stated, and frees the request's idempotency key so the same call can simply be sent again.",
-			"tags": ["fix"],
+			"tags": [
+				"fix"
+			],
 			"link": "/docs/mcp-studio"
 		},
 		{
 			"date": "2026-11-28",
 			"title": "Connect the 3D studio read-only, and the choice is enforced",
 			"summary": "When you connect the three.ws 3D studio to an assistant, the consent screen lets you untick \"Create and update avatars\". That choice now holds on the server: a read-only connection can still search the catalog, read docs, check jobs and look at models, but any tool that would create or save something answers that it needs the wider permission, without generating or charging anything. Reconnect with the box ticked to make models.",
-			"tags": ["security"],
+			"tags": [
+				"security"
+			],
 			"link": "/docs/mcp-studio"
 		},
 		{
 			"date": "2026-11-28",
 			"title": "MCP servers answer a malformed request in a format MCP clients can read",
 			"summary": "A request with broken JSON sent to any three.ws MCP server used to get a generic web error that MCP clients could not parse. It now gets the standard JSON-RPC parse error (-32700), and an oversized request gets a JSON-RPC invalid-request error, so the client shows a real message instead of failing silently.",
-			"tags": ["fix"],
+			"tags": [
+				"fix"
+			],
 			"link": "/docs/mcp"
 		},
 		{
 			"date": "2026-11-28",
 			"title": "Docker Desktop's MCP Toolkit gets full access when you sign in to three.ws",
 			"summary": "Clients that read the OAuth scope list only from a server's sign-in challenge, like Docker's MCP gateway, used to register with no scope, so three.ws handed them a read-only token for avatars. Every hosted three.ws MCP server now names its full scope list in that challenge, as the MCP authorization spec recommends, so signing in from Docker Desktop shows the same consent screen as Claude or Cursor. The entry that lists three.ws in Docker's MCP Catalog is ready and passes Docker's own validator.",
-			"tags": ["fix"],
+			"tags": [
+				"fix"
+			],
 			"link": "/docs/mcp"
 		},
 		{
@@ -451,14 +510,20 @@
 			"date": "2026-11-27",
 			"title": "3D for the open Grok toolkit: xAI's SDKs, MetaGPT, LiteLLM and 11 more",
 			"summary": "A new page lists 14 open-source projects built around Grok and what three.ws gives each one, all through the same free 3D server. New this week: an example on xAI's TypeScript SDK that streams Grok's tool calls, a LiteLLM proxy config that serves Grok together with the 3D tools from one endpoint, a three-role MetaGPT team where Grok reviews renders of the model and sends it back with the fault named, a plugin for Orca and a config file Happy reads on open. The page says which of these were run against production and gives the command that repeats each check. The MetaGPT team also now starts a new generation when the free generator is busy, instead of ending the run.",
-			"tags": ["feature", "docs"],
+			"tags": [
+				"feature",
+				"docs"
+			],
 			"link": "/docs/grok-toolkit"
 		},
 		{
 			"date": "2026-11-27",
 			"title": "The six Grok examples show real runs, and the curl one reads xAI's answers",
 			"summary": "All six Grok examples were run live with a working xAI key, and each README now shows what came back: the tool call Grok made to three.ws, the model and viewer link, and the reply. The curl example used to stop on every answer from xAI, good or bad. It now prints the model on success and xAI's own message on an error. The Grok Build plugin page shows a real turn where Grok searched the three.ws catalog.",
-			"tags": ["fix", "docs"],
+			"tags": [
+				"fix",
+				"docs"
+			],
 			"link": "/grok#build-examples"
 		},
 		{
@@ -541,69 +606,100 @@
 			"date": "2026-11-27",
 			"title": "Forge's quality check can only improve your model now, and tells you when it stepped in",
 			"summary": "When a free Forge model looks broken or misses the prompt, Forge quietly makes it once more before showing it to you. That second try now follows strict rules. It happens at most once per model, never twice. It never counts against your generation limit, and Forge skips it when you are down to your last generation or when the service is busy. Forge compares both attempts and shows you the better one, instead of simply the newer one. If the checker itself is slow, down or gives a garbled answer, your model is delivered on time as it is. A small label next to the quality badge now says what happened, for example \"Regenerated once\" or \"Kept first of two\", and hovering or focusing it explains why.",
-			"tags": ["fix", "improvement"],
+			"tags": [
+				"fix",
+				"improvement"
+			],
 			"link": "/forge"
 		},
 		{
 			"date": "2026-11-27",
 			"title": "Forge stops waiting on a dead NVIDIA image model",
 			"summary": "When you describe an object, Forge first paints a reference picture. NVIDIA's free FLUX.1 image model had stopped answering, so that step could sit for a full minute before Forge moved on. Forge now uses NVIDIA's FLUX.2 klein model, gives it 30 seconds at most, and tries it less and less often while it keeps failing, so a bad stretch on NVIDIA's side no longer slows every build. The image health check now says when NVIDIA stops serving the model instead of reporting it healthy, the /nvidia status page probes this step every hour, and /nim-forge says plainly when no self-hosted TRELLIS NIM is connected instead of inviting an upload that could only fail.",
-			"tags": ["fix", "improvement"],
+			"tags": [
+				"fix",
+				"improvement"
+			],
 			"link": "/nvidia"
 		},
 		{
 			"date": "2026-11-27",
 			"title": "The Forge wait now tells the truth the whole way through",
 			"summary": "While a model builds, the Elapsed clock on Forge only ever moves forward. Before, it could jump back (from 0:40 to 0:05, for example) once the engine picked up the job. The time it quotes now comes from what the engine serving your job actually took on recent runs, counted from when your job reached that engine, so the art direction and reference image steps no longer make a normal run look slow. Before the engine has your job, the page says the build starts after these first steps. A GPU worker that is booting gets its own line, with the boot time the server gives, and the page says so plainly if the boot runs long. The build after a boot is never called slow because of the boot. Screen readers hear when a boot runs long, and the Studio page now follows the same rules, including stopping the turntable for people who asked for reduced motion. A slow 3D viewer download no longer prints an error either.",
-			"tags": ["fix", "improvement"],
+			"tags": [
+				"fix",
+				"improvement"
+			],
 			"link": "/forge"
 		},
 		{
 			"date": "2026-11-27",
 			"title": "Signing in from Forge no longer loses your prompt",
 			"summary": "Making a model on Forge needs a free account, and the page now says so right under Generate, with why: every model is saved to its owner, unlisted, so you can find, download or delete it later. If you type a prompt and pick a quality, engine or aspect before signing in or creating an account, all of it comes back with you and Generate is ready for one click. Photos are not carried over, so they never sit in browser storage on a shared computer: the page tells you before you leave and reminds you to add them again. If your session ends mid-visit, Forge now says your session ended and offers to sign you in again instead of showing a confusing error, and a model that was already building keeps going and is picked up when you come back. Sign-in links from Forge can only return to a page on three.ws.",
-			"tags": ["improvement", "fix", "security"],
+			"tags": [
+				"improvement",
+				"fix",
+				"security"
+			],
 			"link": "/forge"
 		},
 		{
 			"date": "2026-11-27",
 			"title": "Forge caching never hands back a wrong, failed, private or removed model",
 			"summary": "Forge answers a repeated prompt from its cache instead of generating again, and that cache is now strict about what it hands out. Every setting that changes the model (size, pose, aspect ratio, sampler settings, the prompt director and more) gives a separate entry, so you never get a model made with different settings. A failed, partial or rejected model is never cached. A model you did not make public is only ever served back to you. A model that is deleted or taken down stops being served at once, and a poll for it says it was removed. Two identical requests sent together, such as a double click or a second tab, now make one model instead of two. If the cache itself is down, Forge still generates, just without the shortcut.",
-			"tags": ["fix", "security"],
+			"tags": [
+				"fix",
+				"security"
+			],
 			"link": "/forge"
 		},
 		{
 			"date": "2026-11-27",
 			"title": "Forge API errors carry a support reference instead of provider text",
 			"summary": "When an engine fails while starting a model or a rig, the Forge API now answers with a plain message and a short reference you can quote to support, instead of passing the provider's own error text along. The Forge page also explains four more errors in plain words: a photo that is not an image, a photo with too many pixels (naming which photo of a set), a provider that refused the request, and a provider that is not responding.",
-			"tags": ["improvement", "security"],
+			"tags": [
+				"improvement",
+				"security"
+			],
 			"link": "/forge"
 		},
 		{
 			"date": "2026-11-27",
 			"title": "Forge photo sets: extra views never delay or break a model, and the page says which photos were used",
 			"summary": "Generating extra side and back views is now optional and time-limited: if it fails, is throttled or takes too long, your model carries on from the image you gave. Generated views are checked before they are used, and a photo in a set that is plainly a different object, or empty, is left out and named. Engines that read a single photo now get your front view and the page tells you, instead of implying every photo counted. You can reorder photos with Alt and the arrow keys and remove one with Delete, and an upload that is refused says which photo it was.",
-			"tags": ["improvement", "fix"]
+			"tags": [
+				"improvement",
+				"fix"
+			]
 		},
 		{
 			"date": "2026-11-27",
 			"title": "Forge never loses or doubles a generation on reload, a closed tab, a double click or a dropped connection",
 			"summary": "Reload /forge, close the tab or lose your connection in the middle of a generation and the page now picks the same job back up when you return, even if you left while the request was still being sent. A double click, a held Enter key or a second tab joins the generation already running instead of starting and charging a second one, on /forge and in Forge Studio. A dropped connection shows an offline note and waits for the network instead of failing, a background tab stops polling until you look at it again, and a job that finished while you were away opens on the result with a note saying so. A job whose engine never answers now ends as failed with a reason instead of spinning forever.",
-			"tags": ["fix", "improvement"],
+			"tags": [
+				"fix",
+				"improvement"
+			],
 			"link": "/forge"
 		},
 		{
 			"date": "2026-11-27",
 			"title": "Forge tells you why a Hunyuan engine is off, and keeps excluded regions off it for every route",
 			"summary": "The Hunyuan3D model licence excludes the EU, the UK and South Korea. Forge now shows a plain note under the engine picker saying which engines are off and why, worded differently when we could not confirm your location, so you are never told you are somewhere you may not be. Behind it, no route (default, fallback, a named engine, the paid API, the 3D Studio tools, photo avatars) can reach a Hunyuan lane for an excluded or unknown country, and you still get a model from another engine. A Hugging Face lane that has run out of free GPU time now rests for half an hour instead of failing every request.",
-			"tags": ["improvement", "fix"],
+			"tags": [
+				"improvement",
+				"fix"
+			],
 			"link": "/forge"
 		},
 		{
 			"date": "2026-11-27",
 			"title": "Your own Meshy, Tripo, Rodin and Stability key is checked before use, never leaks, and failures say what happened",
 			"summary": "A key you bring to Forge is now checked locally before any billed call (spaces, line breaks and the wrong vendor prefix are refused without repeating the key), scrubbed from every error and log line even if a provider echoes it back, and sent only to the provider's own address. When your provider account is out of credits, throttling you, down, or refuses the prompt, Forge says which, instead of quietly running on a free engine. A key revoked mid-job now says so instead of spinning. A captured Tripo callback can no longer be replayed under a new delivery id. The key field no longer invites browser autofill, has a Clear button, and says exactly how the key is used.",
-			"tags": ["fix", "improvement"],
+			"tags": [
+				"fix",
+				"improvement"
+			],
 			"link": "/forge"
 		},
 		{
@@ -630,63 +726,87 @@
 			"date": "2026-11-27",
 			"title": "Forge takes iPhone photos, big photos and sideways photos, and tells you plainly when a file is not a photo",
 			"summary": "Photo to 3D on Forge and Forge Studio now reads each file by its contents instead of its name. iPhone HEIC photos, AVIF, GIF and SVG images are converted on your device, photos over 8 MB or wider than 8192 pixels are shrunk instead of refused, and a photo taken sideways is turned upright before it is sent. A PDF or web page renamed to .jpg, an empty file or a tiny icon is refused with a sentence saying what it is and which formats work. Picking a file, dropping it, pasting an image and pasting or dragging an image link all work the same way, and a link is fetched for you safely. If an upload drops, times out or your session expires, the photo stays on the tile and Retry sends it again. Photos that already worked are sent exactly as before.",
-			"tags": ["improvement", "fix"],
+			"tags": [
+				"improvement",
+				"fix"
+			],
 			"link": "/forge"
 		},
 		{
 			"date": "2026-11-27",
 			"title": "Forge now refuses photos and links that point inside our network or are not really images",
 			"summary": "A reference photo or link sent to Forge could be aimed at an address inside our own network, and an uploaded file was only checked by the name it claimed. Forge now checks where every reference address really goes before a model starts, refuses anything private, and reads the first bytes of each uploaded photo to confirm it is a PNG, JPEG or WebP of a sane size and canvas. Remote images are cut off while they download instead of after, and a malformed 3D file can no longer crash the check that reads it.",
-			"tags": ["fix", "security"],
+			"tags": [
+				"fix",
+				"security"
+			],
 			"link": "/forge"
 		},
 		{
 			"date": "2026-11-27",
 			"title": "A takedown now removes every copy of a Forge model, and repeat offenders get a human check",
 			"summary": "Removing a Forge model used to leave copies behind: its display thumbnail, its game-ready exports, any avatar saved from it and its Sketchfab listing. The takedown now finds and removes all of them, clears every cached page and feed that showed it, and says plainly what it could not remove instead of reporting success. A model that is private, held or blocked is also no longer picked for the Sketchfab showcase or shown on its social preview card. An account that keeps having models blocked now alerts an operator, and its later models wait for a manual look before they can go public.",
-			"tags": ["fix", "security"],
+			"tags": [
+				"fix",
+				"security"
+			],
 			"link": "/forge"
 		},
 		{
 			"date": "2026-11-27",
 			"title": "A private Forge model now stays private on every page, and old job links stop working",
 			"summary": "A model you set to private could still be liked, commented on, counted and downloaded by anyone who had its link. Now every one of those answers exactly like a model that does not exist, and only you can open, keep, comment on or download it. A job link from a generation expires after seven days, so one left in a log or a shared message stops being useful. A Tripo completion notice can no longer finish a job that belongs to a different provider, and the file it points at must be a public https address, so it cannot be aimed at an internal one.",
-			"tags": ["fix", "security"],
+			"tags": [
+				"fix",
+				"security"
+			],
 			"link": "/forge"
 		},
 		{
 			"date": "2026-11-27",
 			"title": "Every Forge error now says what happened and what to do next",
 			"summary": "When something goes wrong in Forge, the message now says in plain words what happened and what you can do about it, for every error Forge can return: making a model, uploading a photo, rigging, styling, remeshing and the other tools on a finished model. Your prompt and settings are always kept. A provider's raw error text, internal addresses and anything that looks like a key never reach the page. An error Forge does not recognise still gets an honest message with a short reference you can quote to support. Screen readers now hear every error, including the high demand, limit and storage notices.",
-			"tags": ["fix", "improvement"],
+			"tags": [
+				"fix",
+				"improvement"
+			],
 			"link": "/forge"
 		},
 		{
 			"date": "2026-11-26",
 			"title": "Forge keeps generating when every prompt-writing model is down, and says so plainly",
 			"summary": "Before Forge paints the picture your 3D model is built from, an assistant model rewrites your prompt with materials and lighting. When every one of those models was refusing, Forge used to wait on each of them in turn and then reported the step as if it had run. Now a model that refuses for billing or credit is set aside for half an hour, a busy one for exactly as long as it asks, and when none is available your own prompt goes forward in a fraction of a second. The progress list says whether your prompt was rewritten, used as written because the assistant was unavailable, or used as written because its rewrite was not usable. The Enhance button answers within seconds, leaves your text untouched when it cannot help, tells you so in one sentence, and never keeps spinning.",
-			"tags": ["fix", "improvement"],
+			"tags": [
+				"fix",
+				"improvement"
+			],
 			"link": "/forge"
 		},
 		{
 			"date": "2026-11-26",
 			"title": "Forge skips Google's image service instantly while it is refusing, and brings it back on its own",
 			"summary": "Forge paints a reference picture from your prompt before it builds the 3D model, and Google's image service goes first. When Google refuses for a reason that will not clear in seconds, such as a billing hold, Forge now notices after one try and moves straight to the next image service for every later request, with no wait. A busy service is tried again exactly when Google says, an outage is retried after a short pause, and a prompt Google declines for content reasons no longer sets the whole service aside. Once the pause is over a single request checks whether Google is back, and Forge returns to it without a restart. Forge also checks every picture before using it, so a blank or broken image is replaced instead of turning into a broken model.",
-			"tags": ["fix"],
+			"tags": [
+				"fix"
+			],
 			"link": "/forge"
 		},
 		{
 			"date": "2026-11-26",
 			"title": "Text to 3D keeps painting when an image provider is down",
 			"summary": "Typing a prompt into Forge first paints a reference image, and that step tries several image providers in turn. When the first one was out of credits or refusing requests, Forge could stop there and fail, even though the free provider at the end of the line was fine. Now a failing provider hands off at once, a provider out of credits or refusing access is set aside for five minutes so later requests skip it with no wait, a busy one is retried exactly when it says, and the free provider always keeps enough time to answer. When every provider is busy, Forge tells you the real cause and the shortest wait.",
-			"tags": ["fix"],
+			"tags": [
+				"fix"
+			],
 			"link": "/forge"
 		},
 		{
 			"date": "2026-11-26",
 			"title": "Forge tells you when it is busy, instead of saying you hit your limit",
 			"summary": "When the image step or a 3D engine was busy, Forge said \"Generation limit reached\" as if you had used up your account. It now says which wait it is: a busy engine counts down the real wait, keeps your prompt and settings, and tries again once by itself (you can cancel). Your own limit says when it resets, and the daily cap on paid engines points you to the free engines that stay open.",
-			"tags": ["fix"],
+			"tags": [
+				"fix"
+			],
 			"link": "/forge"
 		},
 		{
@@ -749,7 +869,9 @@
 			"date": "2026-11-26",
 			"title": "Forge waits when the image engine asks it to",
 			"summary": "When the engine painting a text prompt's reference image says how long to wait, Forge now passes that wait to you instead of immediately asking again, which was refused and delayed your next try.",
-			"tags": ["fix"],
+			"tags": [
+				"fix"
+			],
 			"link": "/forge"
 		},
 		{
@@ -942,61 +1064,81 @@
 			"date": "2026-11-25",
 			"title": "Saved animations play again while object storage refuses its key",
 			"summary": "Opening or playing a saved animation clip no longer fails with a storage error when the signed storage read is refused: the clip is read from the bucket's public copy, the same fallback avatar models already use. Who may see a private or paid clip is unchanged.",
-			"tags": ["fix"]
+			"tags": [
+				"fix"
+			]
 		},
 		{
 			"date": "2026-11-25",
 			"title": "Crypto Data API token endpoints accept ?mint= as well as ?address=",
 			"summary": "/api/crypto/holders, /security, /due-diligence and /token now read a token passed as ?mint=, the name /bonding and /whales already use, instead of answering 400 missing_address for a mint the caller plainly sent.",
-			"tags": ["fix"]
+			"tags": [
+				"fix"
+			]
 		},
 		{
 			"date": "2026-11-25",
 			"title": "Coin cards no longer give up on a live bonding curve when Solana RPC is busy",
 			"summary": "When every Solana RPC provider was rate limited, the bonding curve read reported live coins as having no curve at all, and the coin cards on /launches stopped refreshing. A busy or unreachable RPC is now treated as a temporary outage: the read tries the next provider, serves the last good figures when it has them, and only a curve that truly does not exist is reported as missing.",
-			"tags": ["fix"]
+			"tags": [
+				"fix"
+			]
 		},
 		{
 			"date": "2026-11-25",
 			"title": "Agent profiles stop requesting a private body they cannot show",
 			"summary": "When a public agent wears a private avatar, its profile asked for that avatar anyway and was always refused, for every visitor. Both agent profile layouts now skip that request unless you own the agent, so the page loads with one fewer failed call and the owner still sees the body.",
-			"tags": ["fix"]
+			"tags": [
+				"fix"
+			]
 		},
 		{
 			"date": "2026-11-25",
 			"title": "A private agent's profile no longer shows an earnings error",
 			"summary": "The Earned card on a private agent's profile used to ask for earnings that only the owner may see, then show \"Couldn't load earnings\" with a Try again button that could never succeed. Visitors now simply do not see the card, the owner still sees their figures, and the retry is kept for real outages.",
-			"tags": ["fix"]
+			"tags": [
+				"fix"
+			]
 		},
 		{
 			"date": "2026-11-25",
 			"title": "The Hunyuan3D 2.1 GPU worker answers its health check during a cold start",
 			"summary": "While the worker was still loading its model, its health check crashed on a half-loaded library and answered with a server error, so probes could read a starting backend as a broken one. It now reports the GPU as unknown until loading finishes.",
-			"tags": ["fix"]
+			"tags": [
+				"fix"
+			]
 		},
 		{
 			"date": "2026-11-25",
 			"title": "Token sentiment pulse reads Bluesky when pump.fun refuses",
 			"summary": "The sentiment pulse (and the paid sentiment_pulse tool) failed for every coin for five days because pump.fun stopped serving its community callouts to outside callers. It now also reads Bluesky posts that name the coin's mint or its exact $TICKER cashtag, reports each source's status separately, and only answers with an error when every source is down.",
-			"tags": ["fix"]
+			"tags": [
+				"fix"
+			]
 		},
 		{
 			"date": "2026-11-25",
 			"title": "Busy coin charts stay up when the main price source is rate limited",
 			"summary": "When many visitors open the same coin's chart at once during a market data slowdown, the backup price oracle is now asked once and the answer is shared, instead of every visitor asking separately and some of them getting an error.",
-			"tags": ["fix"]
+			"tags": [
+				"fix"
+			]
 		},
 		{
 			"date": "2026-11-25",
 			"title": "Price charts load for thinly traded coins during a data outage",
 			"summary": "When the primary market data source is rate limited, a coin's price chart falls back to a second price oracle. That fallback now looks for the nearest price around each point on the chart instead of only within ten minutes of it, so coins priced every few hours (tokenized stocks, thin tokens) show a full 7 day and 365 day chart instead of an error.",
-			"tags": ["fix"]
+			"tags": [
+				"fix"
+			]
 		},
 		{
 			"date": "2026-11-25",
 			"title": "Exchange links in a coin's Markets table open the right venue",
 			"summary": "When a coin page's Markets table is served by a backup data source, each venue now links to its CoinGecko exchange profile, matched by id or name against CoinGecko's own exchange list. A venue with no clear match shows as plain text instead of a link to a page that could not load, and an exchange id that does not exist now answers not found instead of an upstream error.",
-			"tags": ["fix"]
+			"tags": [
+				"fix"
+			]
 		},
 		{
 			"date": "2026-11-25",
@@ -1066,82 +1208,111 @@
 			"date": "2026-11-25",
 			"title": "Pump.fun bonding curves show the SOL they have really raised",
 			"summary": "Pump.fun renamed the curve fields that hold a coin's SOL, and some of our readers still asked for the old names. The on-chain curve read behind coin pages and agent alpha failed on every live coin, the pump.fun MCP worker and the stats snapshot reported every live curve as 0 SOL raised, and Strategy Battle paper sells returned almost nothing because the SOL held in the curve was read as lamports. All of them now read the current fields, so curve progress, liquidity and paper-trade results match the chain again.",
-			"tags": ["fix"]
+			"tags": [
+				"fix"
+			]
 		},
 		{
 			"date": "2026-11-25",
 			"title": "Stuck avatar jobs now close with a clear reason instead of retrying forever",
 			"summary": "About 17 avatar generations stayed in the rigging step for days: their un-rigged model had been saved to the backup bucket while the main bucket was rejecting writes, and the recovery read only looked at the main bucket's URL, so it failed with a 404 every five minutes. Recovery now also reads the backup copy, and a model that is genuinely gone is closed as failed with a message to generate again.",
-			"tags": ["fix"]
+			"tags": [
+				"fix"
+			]
 		},
 		{
 			"date": "2026-11-25",
 			"title": "Model and image requests stop paying for a rejected storage credential",
 			"summary": "While the main storage credential is rejected, every model and image request first made a failing call to it before the backup bucket answered. After one rejection the platform now goes straight to the backup for a minute, then retries the main bucket once so a fixed credential recovers on its own. The storage health check shows when this is active.",
-			"tags": ["fix"]
+			"tags": [
+				"fix"
+			]
 		},
 		{
 			"date": "2026-11-25",
 			"title": "The Oracle social feed skips suspended X accounts instead of failing on them every run",
 			"summary": "A suspended handle in the tracked list was read and logged as a failure on every run of the social ingest. A suspended, deactivated or unavailable account is now reported once and skipped for 24 hours, so the failure log only shows faults worth acting on.",
-			"tags": ["fix"]
+			"tags": [
+				"fix"
+			]
 		},
 		{
 			"date": "2026-11-25",
 			"title": "News analysis and AI answers fail less often when traffic spikes",
 			"summary": "When many readers or a crawler opened the same story at once, every request ran its own article analysis, and those duplicate runs used up the free AI providers for everyone else on the platform. Requests for a story that is already being analyzed now share that one run. The AI fallback chain also stopped skipping a fast model just because a slower model on the same provider timed out, so NVIDIA's quick Nemotron model now gets its turn instead of the request failing.",
-			"tags": ["fix"]
+			"tags": [
+				"fix"
+			]
 		},
 		{
 			"date": "2026-11-25",
 			"title": "Solana reads back off when every RPC lane is rate limited",
 			"summary": "With Helius at its monthly cap and the free lanes answering 429, each page read re-asked the same exhausted lanes and logged a failure on every request. After one read exhausts the chain on rate limits, other reads now wait a few seconds and are served from the last good answer, so pages keep their data and the providers get room to recover. When every lane is resting, reads now try the one closest to recovering first instead of a paid lane that is out of quota for hours.",
-			"tags": ["fix"]
+			"tags": [
+				"fix"
+			]
 		},
 		{
 			"date": "2026-11-25",
 			"title": "Concept images keep a second Hugging Face route, and image health tells the truth",
 			"summary": "Hugging Face stopped routing FLUX.1-schnell through nscale, so the second Hugging Face rung of the text-to-image ladder failed on every call. It now runs on WaveSpeed, which Hugging Face still maps to the model. /api/v1/ai/image?health=1 now asks each Hugging Face route whether it would actually serve, so an empty credit balance or a retired route shows as down with the reason instead of passing on a valid token. Images made on Hugging Face or the Livepeer network are now credited to that lane instead of to NVIDIA.",
-			"tags": ["fix"],
+			"tags": [
+				"fix"
+			],
 			"link": "/docs/api-reference"
 		},
 		{
 			"date": "2026-11-25",
 			"title": "Chat stops wasting turns on free models that no longer exist",
 			"summary": "OpenRouter quietly retired eight free model routes, including the Nemotron 3 Super option in the agent, avatar, editor and chat model pickers. Picking it now runs Nemotron 3.5 Super, agents that saved a retired model keep answering on its closest live successor, and the fallback chain and image understanding no longer spend a request on a dead route before reaching one that answers. The nightly free-model audit now watches every route the chain actually calls, so the next retirement is caught the day it happens.",
-			"tags": ["fix"]
+			"tags": [
+				"fix"
+			]
 		},
 		{
 			"date": "2026-11-25",
 			"title": "A prompt, a photo, or a video frame becomes a model in the terminal",
 			"summary": "On /tty, describe an object, drop a photo, or pick a video and the page builds a real model, then draws it in the terminal panel. The same thing works from the shell: three-tty --prompt, three-tty photo.jpg, or three-tty --find, which uses the newest image in the folder. A video contributes one frame, reconstructed as an object. A full walkthrough cloud stays on /capture. Making a model needs a free three.ws account.",
-			"tags": ["feature"],
+			"tags": [
+				"feature"
+			],
 			"link": "/tty"
 		},
 		{
 			"date": "2026-11-25",
 			"title": "The terminal can walk, flock, shade, and splat",
 			"summary": "curl three.ws/tty/walk plays a person walking in profile. The same stream now has a flock of birds, a lit torus, a raymarched shader, a lathed solid, and a point garden whose banner states the real point count. A parade plays two walks in turn, meet draws both characters in one frame, and say puts your words above the walker. Glyph styles are half-block, braille, density, ASCII, a green matrix tint, and points.",
-			"tags": ["feature"],
+			"tags": [
+				"feature"
+			],
 			"link": "/tty"
 		},
 		{
 			"date": "2026-11-22",
 			"title": "The Android widget token stays on the phone it was linked on",
 			"summary": "The three.ws Android app no longer copies the home screen widget's sign-in token into Google Drive backups or onto a phone restored from one. A new phone gets its own token when you link the widget from three.ws/glance. Found by a Google Play compliance scan of the 1.1.0 build, which now passes with no critical findings.",
-			"tags": ["security", "fix"]
+			"tags": [
+				"security",
+				"fix"
+			]
 		},
 		{
 			"date": "2026-11-22",
 			"title": "360 video and photos now solve into camera positions on our own GPUs",
 			"summary": "The new pano_sfm stage splits each stitched 360 frame into a rig of flat views and solves where the camera was with COLMAP 4.2.1, so the splat trainer can start from a real 360 walk. Measured on an L4 GPU: a 30 second indoor clip registered every view in 3 minutes, an Insta360 X6 outdoor walk registered all 816 views (0.52 px error), and an Insta360 X5 walking tour registered 85 percent. Footage the solver cannot place now fails with a plain walk-slower message instead of a bad scene.",
-			"tags": ["feature", "infra"]
+			"tags": [
+				"feature",
+				"infra"
+			]
 		},
 		{
 			"date": "2026-11-21",
 			"title": "A 360 photo becomes a metric depth shell",
 			"summary": "The new model-panodepth GPU worker turns one equirectangular photo into a metric depth shell (GLB, PLY and a depth map) with MoGe-2 (MIT). It was proven end to end on five real 360 photos on an L4 GPU, about 80 seconds each, and every GLB passes the glTF validator with zero errors.",
-			"tags": ["feature", "infra"]
+			"tags": [
+				"feature",
+				"infra"
+			]
 		},
 		{
 			"date": "2026-11-21",
@@ -1172,7 +1343,9 @@
 			"date": "2026-11-21",
 			"title": "Motion capture from 360 video follows the person for you",
 			"summary": "Send a stitched 360 clip to Video to Motion or Motion Swap and the worker finds the person on the sphere, keeps a perspective camera pointed at them (even across the wrap-around seam), and captures their motion from that view. You get the usual animation plus the reframed video and the camera track it followed, so you can see exactly what was tracked. Optionally pass the direction to the person to skip the search. Regular videos behave exactly as before.",
-			"tags": ["feature"],
+			"tags": [
+				"feature"
+			],
 			"link": "/video-to-motion"
 		},
 		{
@@ -1187,35 +1360,47 @@
 			"date": "2026-11-21",
 			"title": "Use your own 360 photo as your avatar's world",
 			"summary": "Drop an equirectangular photo from any 360 camera on the viewer, or paste a link, and it becomes both the light on your avatar and the backdrop behind it. Lighting and background are separate switches with rotation, blur and brightness sliders, and a brighten-highlights option makes a clipped sun light the avatar like a real one. Huge photos are resized safely on phones, a non-360 image or a blocked link explains itself, and the same backdrop control is on the Splat Viewer. Embeds accept it through the environment attribute.",
-			"tags": ["feature"],
+			"tags": [
+				"feature"
+			],
 			"link": "/splat"
 		},
 		{
 			"date": "2026-11-21",
 			"title": "Your 360 scenes keep building after you close the tab",
 			"summary": "A 360 capture is now saved to your account the moment you start it. It keeps processing with the tab closed, the finished scene is copied into our own storage so its links never expire, and every capture shows on My creations under 360 scenes: finished ones open in the splat viewer, unfinished ones reopen their progress view, and failed ones offer Capture again. You can cancel a capture that is still running or delete a finished one with its files, and up to two can process at once. Developers get the same through /api/pano-capture.",
-			"tags": ["feature"],
+			"tags": [
+				"feature"
+			],
 			"link": "/mine"
 		},
 		{
 			"date": "2026-11-21",
 			"title": "Turn 360 footage into a 3D scene on /capture",
 			"summary": "A new 360 video tab on /capture previews your footage on a sphere right in the browser, lets you trim it, and uploads big files in resumable parts you can pick up after a reload. Then it shows the scene being built step by step and hands you a viewer, a preview clip, and SPZ and PLY downloads. Works with any 360 camera.",
-			"tags": ["feature"],
+			"tags": [
+				"feature"
+			],
 			"link": "/capture?mode=360"
 		},
 		{
 			"date": "2026-11-21",
 			"title": "Start a 360 scene from a link when uploads are down",
 			"summary": "The /pano-scene page now takes a public https link to a 360 photo or .insp as well as a file. While our file storage is recovering, an upload says so plainly and offers that link box instead of failing on a broken request, and /api/scene-upload answers 503 storage_unavailable with retry-after so other clients can do the same. When the 3D server refuses a photo, you now see its reason instead of a bare status code, and the progress shows the Mesh step while the shell is being built.",
-			"tags": ["fix"],
+			"tags": [
+				"fix"
+			],
 			"link": "/pano-scene"
 		},
 		{
 			"date": "2026-11-21",
 			"title": "Every x402 call the platform pays for is kept, and no loop wallet key can be lost",
 			"summary": "The platform's own x402 loop now stores the full response of every paid call with its receipt (transaction, paying wallet, amount, endpoint), deduplicated by content and spooled to object storage if the database is briefly unavailable, so the data bought can be reused and every wallet's spend reconciled. Each wallet the loop creates now keeps two independently sealed copies of its key, one under a Cloud KMS key that cannot be exported, the database refuses to delete or re-key a wallet and archives any replaced key copy, and a daily audit proves every key still opens and alerts if one does not.",
-			"tags": ["security", "infra", "feature"],
+			"tags": [
+				"security",
+				"infra",
+				"feature"
+			],
 			"link": "/docs/x402-paid-data-and-custody"
 		},
 		{
@@ -1250,14 +1435,20 @@
 			"date": "2026-11-21",
 			"title": "360 capture tools on the free studio MCP server",
 			"summary": "Agents can now turn 360 footage or a 360 photo into a 3D scene over MCP: pano_capture_start, pano_capture_status, pano_capture_list, pano_scene_create and pano_scene_status on /api/mcp-studio (full and Grok surfaces, signed-in accounts). They call the same lanes as the capture pages, so a job started from an agent shows up in the browser. Start tools take a public https URL; local files go through the three-ws CLI.",
-			"tags": ["feature", "sdk"],
+			"tags": [
+				"feature",
+				"sdk"
+			],
 			"link": "/docs/mcp-studio"
 		},
 		{
 			"date": "2026-11-21",
 			"title": "Resumable uploads for multi-gigabyte 360 capture files",
 			"summary": "The new /api/capture-upload endpoints (create, sign, parts, complete, abort) upload 360 videos, photos and raw .insv, .insp and .lrv files up to 8 GiB straight to storage in parallel parts. A dropped connection costs one part, and a resumed upload re-sends only what is missing. Limits are 3 uploads in progress and 32 GiB per account per day. A 2.19 GB file killed mid-upload and resumed came back byte-identical.",
-			"tags": ["feature", "sdk"],
+			"tags": [
+				"feature",
+				"sdk"
+			],
 			"link": "/docs/api-reference#capture-upload-api"
 		},
 		{
@@ -1273,54 +1464,78 @@
 			"date": "2026-11-21",
 			"title": "A page and tutorial for turning 360 footage into 3D",
 			"summary": "The new /insta360 page explains how to turn a 360 walkaround into a Gaussian splat you can download as PLY or SPZ, step inside one 360 photo, or capture motion from a 360 clip, with a shooting guide and links to each tool. It works with Insta360 X3, X4, X5 and X6 files, and any 360 camera. A step-by-step tutorial covers each route and every error code.",
-			"tags": ["docs", "feature"],
+			"tags": [
+				"docs",
+				"feature"
+			],
 			"link": "/insta360"
 		},
 		{
 			"date": "2026-11-21",
 			"title": "Grok conversations reuse xAI's prompt cache",
 			"summary": "Every Grok call three.ws makes now tells xAI which conversation it belongs to, so follow-up turns with the same agent reach the server that already holds that agent's persona and tools in its cache. Cached input costs a quarter of the normal rate and starts the reply sooner. Only a one-way fingerprint of the prompt is sent, never the text. The Grok usage report now shows how much of each lane's input came from the cache.",
-			"tags": ["improvement", "infra"]
+			"tags": [
+				"improvement",
+				"infra"
+			]
 		},
 		{
 			"date": "2026-11-21",
 			"title": "Agents set to Grok Build 0.1 now answer on Grok 4.7",
 			"summary": "xAI stopped serving Grok Build 0.1 on November 19. The model menus no longer offer it, and any agent, embed or saved setting that picked it now answers on Grok 4.7, the model Grok Build itself runs on, instead of failing. The Grok model check now also reads xAI's release notes, so the next retirement is caught the day it is announced.",
-			"tags": ["fix"]
+			"tags": [
+				"fix"
+			]
 		},
 		{
 			"date": "2026-11-20",
 			"title": "Talk to a 3D avatar with Grok voice, speech to speech",
 			"summary": "A new page at /voice/grok lets you talk to a 3D avatar through Grok Voice, xAI's speech-to-speech model. Your voice goes up and the spoken reply comes back over one connection instead of three separate steps, the avatar's lips move with the reply as you hear it, and you can talk over it to cut in. Every turn shows how long the reply took to start and how quickly the mouth followed. Any three.ws embed can switch its mic button to Grok Voice with one attribute, voice-provider=\"grok-realtime\". The mouth waits for your speakers instead of running ahead of the sound, Bluetooth included. The LiveKit and Pipecat plugins gained Grok Voice examples and fixes so the avatar keeps the first words of a reply and the visitor's own words. Grok Voice needs a free three.ws account, and the page uses the standard voice chain whenever Grok Voice is not available.",
-			"tags": ["feature", "fix", "sdk"],
+			"tags": [
+				"feature",
+				"fix",
+				"sdk"
+			],
 			"link": "/voice/grok"
 		},
 		{
 			"date": "2026-11-20",
 			"title": "The three.ws plugin for Grok Build gets /make-3d, /rig, /embed and an art director agent",
 			"summary": "The three.ws plugin for Grok Build, xAI's coding agent, now does the whole 3D job from the terminal. /make-3d checks the free catalog first and otherwise generates a textured model, /rig turns a humanoid GLB into an animation-ready avatar, /embed writes paste-ready HTML for any model, and /three-ws-init teaches a project's AGENTS.md how to load and embed GLBs safely. A 3d-art-director agent makes a model to a brief, renders it from four sides, fixes the one thing that is wrong and stops after two rounds. Catalog search, render checks and embed code are free with no account; making or rigging a model needs a free three.ws account, signed in once from Grok Build with OAuth or with an API key. The plugin installs in under a second and is ready for xAI's plugin marketplace.",
-			"tags": ["feature", "docs"],
+			"tags": [
+				"feature",
+				"docs"
+			],
 			"link": "/grok"
 		},
 		{
 			"date": "2026-11-20",
 			"title": "Rocket engine and launch stack cutaways, narrated by Grok",
 			"summary": "Anatomy now opens with two featured cutaways. The first is a full-flow staged-combustion rocket engine: both preburners and turbopumps spin, six propellant flows are coloured by species, the methane cools the nozzle on its way to the preburner, and the plume shows shock diamonds. The second is a fully reusable two-stage launch system, toured from liftoff through hot staging and boostback to the tower catch. Every number on screen is listed with its public source and date on a Sources page, and anything that could not be sourced was cut. Press Listen in the tour to hear each step. The narration is built for Grok to write from that step's sourced facts only, and the page reads the written step text whenever Grok is not connected. Shared links unfurl as cards rendered from the real cutaway.",
-			"tags": ["feature"],
+			"tags": [
+				"feature"
+			],
 			"link": "/anatomy"
 		},
 		{
 			"date": "2026-11-20",
 			"title": "Six runnable examples for building 3D with Grok",
 			"summary": "A new examples pack shows Grok and three.ws working together six ways: Python with xai-sdk, Node with the Responses API, a single curl script, Grok's X search turning a trending topic into a 3D prop (it drafts a post and never posts), a talking 3D avatar with Grok as its brain, and a walk-through of the three.ws plugin for Grok Build that ends with the model loaded in a three.js starter. Every example has a README with the exact run command, output captured from a real run and what a run costs, and a no-key mode that runs the three.ws side live. One command, npm run grok:examples-smoke, sets each one up in a fresh folder and runs them all against production; the fastest goes from a fresh copy to a finished GLB in about two minutes.",
-			"tags": ["docs", "sdk"],
+			"tags": [
+				"docs",
+				"sdk"
+			],
 			"link": "/grok"
 		},
 		{
 			"date": "2026-11-20",
 			"title": "The three.ws plugin for Cursor gets /make-3d, /rig and /embed",
 			"summary": "The Cursor plugin now has three commands. /make-3d checks the free catalog, generates a textured model, renders it so the agent can see whether it matches, and prints the GLB, a viewer link, the run receipt and paste-ready embed code. /rig turns a humanoid GLB into an animation-ready one, and /embed writes HTML for any website. Signing in from Cursor now always asks for the same four permissions (read and update your 3D models, see your name and email, stay connected) and nothing else, even when Cursor registers without naming them. The plugin ships a five-minute test plan with measured timings, and the privacy policy now spells out what the plugin's server can reach, how long models are kept, and that prompts and models are never used for training or sold.",
-			"tags": ["feature", "fix", "docs"],
+			"tags": [
+				"feature",
+				"fix",
+				"docs"
+			],
 			"link": "/docs/mcp"
 		},
 		{
@@ -1337,21 +1552,29 @@
 			"date": "2026-11-20",
 			"title": "Four Grok Bot task templates you can paste as they stand",
 			"summary": "The Grok page now has four ready task templates for Grok Bot: a home-office scene kit pulled from the free catalog, a weekly game-jam prop pack that only generates what the catalog is missing, a product photo turned into a 3D model and checked from two angles, and a rigged mascot avatar with a pose studio link. Each card has a one-click copy of the exact prompt, the tools it calls, what it returns and how long it took when we ran it against production, from 3 seconds for the catalog kit to about 7.5 minutes for the rigged mascot. The Grok Bot guide gains the same templates, how to share one as a Grok Bot template link, and a step-by-step test path for anyone reviewing the connector: create a free account, then three asks that finished in under a second, about three minutes and about fifteen seconds.",
-			"tags": ["feature", "docs"],
+			"tags": [
+				"feature",
+				"docs"
+			],
 			"link": "/grok"
 		},
 		{
 			"date": "2026-11-20",
 			"title": "The free NVIDIA image step accepts requests again",
 			"summary": "When you make a 3D model from text, the first step draws a reference picture, and the free NVIDIA FLUX service is the first place it asks. That service changed its rules and began refusing any request that carried a random seed, so every attempt was turned away in under a second and the job had to wait for a backup service instead. Requests no longer carry the seed, so the free step can answer again whenever NVIDIA has capacity.",
-			"tags": ["fix"],
+			"tags": [
+				"fix"
+			],
 			"link": "/forge"
 		},
 		{
 			"date": "2026-11-20",
 			"title": "Live uptime numbers for the Grok MCP connectors",
 			"summary": "Every five minutes a synthetic client now connects to the Grok-facing MCP connectors exactly the way Grok and Cursor do: it opens a session, lists the tools, makes one read-only tool call and checks the OAuth sign-in challenge, timing every step. The results appear on the status page under Connector uptime, with 24 hour, 7 day and 30 day success rates and how long a connector waits for the tool list, and the same numbers are published as a public feed at /api/status/mcp. A connector that fails twice in a row alerts the team.",
-			"tags": ["feature", "infra"],
+			"tags": [
+				"feature",
+				"infra"
+			],
 			"link": "/status"
 		},
 		{

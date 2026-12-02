@@ -6970,6 +6970,22 @@
 					"changefreq": "weekly"
 				},
 				{
+					"path": "/workspace",
+					"title": "Team Asset Store",
+					"description": "A shared 3D asset library for your team: roles, immutable versions with labels, license and lineage, scene references that offer an update when an asset changes, and OpenUSD export with real references.",
+					"added": "2026-12-02",
+					"priority": 0.8,
+					"changefreq": "weekly"
+				},
+				{
+					"path": "/docs/asset-store",
+					"title": "Docs · Team Asset Store",
+					"description": "Roles, immutable versions, pinned and latest reference policies, the scene reference convention, search, the REST routes, OpenUSD export and the MCP tools.",
+					"added": "2026-12-02",
+					"priority": 0.6,
+					"changefreq": "monthly"
+				},
+				{
 					"path": "/docs/synthetic-data",
 					"title": "Docs · Synthetic Data Studio",
 					"description": "Recipes, prices, label guarantees, the REST route, the generate_synthetic_dataset MCP tool and how the browser preview is computed.",

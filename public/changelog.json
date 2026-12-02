@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-02T13:43:23.857Z",
+	"generated_at": "2026-12-02T15:13:09.530Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -12,6 +12,16 @@
 			"title": "Closed products",
 			"summary": "The money products three.ws no longer offers, why each closed, what still works, and where to take your money out.",
 			"link": "/legal/closed-products",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "launch",
+			"title": "Docs · 3D agents on Elysium",
+			"summary": "Deploy a three.ws agent to Elysium with an ERC-8004 identity from your own wallet, and how the immutable registries work.",
+			"link": "/docs/elysium-agents",
 			"tags": [
 				"launch"
 			]
@@ -79,9 +89,29 @@
 		{
 			"date": "2026-12-02",
 			"type": "launch",
+			"title": "Docs · Synthetic Data Studio",
+			"summary": "Recipes, prices, label guarantees, the REST route, the generate_synthetic_dataset MCP tool and how the browser preview is computed.",
+			"link": "/docs/synthetic-data",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "launch",
 			"title": "Docs · Synthetic dataset recipes and curricula",
 			"summary": "Write synthetic computer-vision dataset recipes in YAML with line-numbered errors, render them as staged curricula that widen pose, color, lighting, textures and clutter, and emit worker-ready COCO, YOLO and KITTI jobs from the CLI.",
 			"link": "/docs/synthetic-recipes",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "launch",
+			"title": "Docs · Team Asset Store",
+			"summary": "Roles, immutable versions, pinned and latest reference policies, the scene reference convention, search, the REST routes, OpenUSD export and the MCP tools.",
+			"link": "/docs/asset-store",
 			"tags": [
 				"launch"
 			]
@@ -188,6 +218,26 @@
 		},
 		{
 			"date": "2026-12-02",
+			"type": "launch",
+			"title": "Synthetic Data Studio",
+			"summary": "Generate labeled computer-vision datasets from catalog and Forge 3D models: exact masks, depth, normals and boxes in COCO, YOLO and KITTI, with a live browser preview of every label pass.",
+			"link": "/synthetic",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "launch",
+			"title": "Team Asset Store",
+			"summary": "A shared 3D asset library for your team: roles, immutable versions with labels, license and lineage, scene references that offer an update when an asset changes, and OpenUSD export with real references.",
+			"link": "/workspace",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-02",
 			"type": "update",
 			"title": "Agent wallet keys can now be sealed by a hardware security module",
 			"summary": "Every custodial wallet key the platform holds can now be encrypted under a Google Cloud HSM key instead of a key kept in the server environment. Each secret gets its own data key, and only Cloud KMS can unwrap it, so a leaked database backup, a leaked env file or both together open nothing, every unwrap is an access-checked call in the audit log, and access can be revoked in one step. A KMS outage is reported as a retryable error and never mistaken for a lost key, so no wallet is ever abandoned because Google was briefly unreachable. Existing keys move over with a re-seal that checks each one still derives its stored address before writing, keeps a backup of every old value, and can be rolled back. The per-agent spend limits (1 SOL per transaction and 5 SOL per day by default) still cap what any single compromised signing request can move.",
@@ -219,6 +269,16 @@
 		{
 			"date": "2026-12-02",
 			"type": "update",
+			"title": "Deploy 3D agents to Elysium from your own wallet",
+			"summary": "Elysium, Kinetiq's chain with HYPE as gas, is now a deploy target for three.ws agents. Pick Elysium in the register flow and your agent gets an ERC-8004 identity there, minted to your own wallet, with you paying the HYPE gas. three.ws never holds funds on Elysium. The standard ERC-8004 registry cannot be created on Elysium, so it runs a locked copy of the same contracts: no owner, no upgrade path and no way to receive funds, at addresses fixed in advance. Registering opens the moment those contracts are on chain. Until then the register button says so and sends nothing, so nobody pays gas for a mint that would do nothing. Every other chain gets the same check before a register or update is sent.",
+			"link": "/deploy",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
 			"title": "Event Markets stakes need the signed Real-Funds Agreements",
 			"summary": "Staking on an Event Market checked your region and age but not the signed Terms, Risk Disclosure and Agent Wallet Agreement that every other real-money action requires. It now does, and the stake panel opens the signing dialog in place. A country override set by an operator can no longer reopen a comprehensively sanctioned country: those are always blocked, whatever the override says.",
 			"link": "/legal/agreements",
@@ -234,6 +294,16 @@
 			"link": "/legal/privacy",
 			"tags": [
 				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
+			"title": "Floor plan doors swing on real hinges in Isaac Sim and Newton",
+			"summary": "Export a floor plan from Floor Plan to 3D as OpenUSD and every door is now its own rigid body on a revolute hinge. It closes flush into its doorway, opens to 90 degrees, and hinge damping brings a swinging door to rest, while the walls stay one static collider so doorways stay open for robots. Each door is kept from colliding with its own frame, which otherwise made doors jitter and fly between their stops. In NVIDIA's open-source Newton physics engine, all six doors of the sample apartment closed and opened to their exact stops with under 0.1 mm of hinge drift. Forge, the export_openusd MCP tool and the floor plan page now say how many hinged doors an export has.",
+			"link": "/docs/openusd-export",
+			"tags": [
+				"feature"
 			]
 		},
 		{
@@ -349,6 +419,16 @@
 		{
 			"date": "2026-12-02",
 			"type": "update",
+			"title": "Scene Forge gallery shows the scenes themselves, not the compiler's debug view",
+			"summary": "Every Scene Forge thumbnail and share image is now a clean render from the scene's own camera. Before, they showed the compiler's debug overlay: a reference grid, wireframe boxes and node labels drawn over the scene. Existing scenes were re-rendered. The gallery now sits centred under the prompt box and shows each thumbnail whole instead of cropping its sides. Scenes compiled from a script without a title are named after their prompt or their main objects instead of all being called \"Hand-written scene\".",
+			"link": "/scene-forge",
+			"tags": [
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
 			"title": "Scene Forge: describe a scene or drop in a photo and get a live, interactive 3D scene",
 			"summary": "Scene Forge turns a sentence or a photo into a real interactive 3D scene with physics, tap and grab interactions and lighting. Google's open-source three-live compiler checks every scene before you see it, and any problems it finds go back to the model to fix. Each scene gets a page where you can refine it in words, edit it with AI or in code, simulate its physics, play it step by step and download GLB, USDZ, the script and a contact sheet. Share a link that carries the whole scene, view it in AR on iPhone and Android, or enter it in VR on a headset. Agents get the same tools over MCP.",
 			"link": "/scene-forge",
@@ -379,6 +459,26 @@
 		{
 			"date": "2026-12-02",
 			"type": "update",
+			"title": "Synthetic Data Studio: labeled computer-vision datasets from your 3D models",
+			"summary": "Pick objects from the catalog, a Forge model or any public GLB, set the scene and the randomization, and get COCO, YOLO and KITTI with exact instance and semantic masks, depth, normals and 2D and 3D boxes. The new /synthetic page previews the real label passes in your browser before you spend anything, and every mask, box and occlusion figure is read from the rendered scene, never from an image model. Up to 24 images is free. Larger sets cost $20 per 1,000 images (photoreal transfer adds $100 per 1,000), settled over x402 on Solana. AI clients get the same through the generate_synthetic_dataset MCP tool.",
+			"link": "/synthetic",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
+			"title": "Synthetic training data colors grey objects, hides objects behind clutter, and measures itself",
+			"summary": "A new tint setting colors grey and white surfaces such as cardboard and metal cans, which a hue shift alone could not change, while colored surfaces only get deeper and are never washed out. Half the clutter now lands right beside the objects being labeled, so they get partly hidden the way they are on a real warehouse floor. Every dataset report now measures, per class, how widely colors spread and how often objects are hidden, and a compare command lines two datasets up. On matched runs the tint raised color saturation by 13 to 36 percent, and nearby clutter raised the share of partly hidden spray cans from about 6 to 16 percent. These figures describe the training data: whether a detector improves on real cameras still has to be scored on real labeled images.",
+			"link": "/docs/synthetic-recipes",
+			"tags": [
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
 			"title": "Synthetic training data: YAML recipes, staged curricula, recolored materials and real clutter",
 			"summary": "Write a synthetic dataset recipe in YAML and get errors and typo warnings with line numbers. A curriculum renders it in stages that only ever widen: pose, camera and color first, then lighting and surface grime, then clutter. The renderer now gives every object its own randomized hue, saturation, brightness and grime, and can scatter real models from the asset catalog (wet-floor signs, barrels, propane tanks) as unlabeled clutter instead of plain boxes. Occlusion labels are fixed: objects away from the scene origin were measured against the wrong geometry. Ready-made curricula cover a warehouse pallet jack detector and an overhead conveyor inspection line, and one command writes worker-ready jobs with every catalog model resolved.",
 			"link": "/docs/synthetic-recipes",
@@ -392,6 +492,16 @@
 			"title": "Take your configured home into any OpenUSD viewer",
 			"summary": "The home configurator now has a Download USD button. It writes your house as an OpenUSD stage with real door and window openings and a floor per room, plus a switchable choice for every option group (flooring, ceiling height, cabinets and the rest), each carrying its price. Open it in the /usd viewer and flip the ceiling from 8 ft to 10 ft or the flooring from oak to walnut, and the house changes.",
 			"link": "/homes",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
+			"title": "Team asset store: shared 3D libraries with versions, and scenes that offer the update",
+			"summary": "Create a workspace with owner, editor and viewer roles, add models with a license and lineage, and publish immutable versions. Scene Studio gets an Assets tab: place a model, and when someone publishes a new version the scene offers it and swaps it in place, keeping the transform, as one undoable step. Pin a model to hold its version. Search by words and meaning with class, license and polycount filters, export a scene as an OpenUSD package with real references, or reach it all over REST and three new MCP tools.",
+			"link": "/workspace",
 			"tags": [
 				"feature"
 			]
@@ -424,6 +534,17 @@
 			"link": "/legal/closed-products",
 			"tags": [
 				"security"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
+			"title": "Vision Assistant: talk with your three.ws agent about whatever you are looking at",
+			"summary": "A new open-source app for your three.ws agents. Share a camera, a browser tab, a window, your screen, a selected area or an image, then ask about it by voice or by typing. Your agent answers in its own persona and voice, and you can talk over a reply to stop it. It runs on the three.ws API (speech recognition, your agent's chat brain, vision and text to speech) through a small server that keeps your API key off the browser. Run it locally with one key from the API & Embed dashboard, or host it with the included Node server or Docker image. It is derived under Apache-2.0 from Convai's web vision assistant, with full attribution in its NOTICE.",
+			"link": "/dashboard/api",
+			"tags": [
+				"feature",
+				"sdk"
 			]
 		},
 		{
