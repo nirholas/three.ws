@@ -44,7 +44,7 @@
 	<meta name="twitter:description" content="Plans and pricing for three.ws: free forge quota, premium passes, and pay-per-use API surfaces." data-i18n-attr="content:pricing.meta_twitter_description">
 	<meta name="twitter:image" content="https://three.ws/api/page-og?s=main&amp;t=Pricing&amp;d=Plans+and+pricing+for+three.ws%3A+free+forge+quota%2C+premium+passes%2C+and+pay-per-use+API+surfaces.&amp;p=%2Fpricing">
 	<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Pricing","description":"Plans and pricing for three.ws: free forge quota, premium passes, and pay-per-use API surfaces.","url":"https://three.ws/pricing","isPartOf":{"@type":"WebSite","name":"three.ws","url":"https://three.ws"},"primaryImageOfPage":"https://three.ws/api/page-og?s=main&t=Pricing&d=Plans+and+pricing+for+three.ws%3A+free+forge+quota%2C+premium+passes%2C+and+pay-per-use+API+surfaces.&p=%2Fpricing"}]}</script>
-	<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","url":"https://three.ws/pricing","mainEntity":[{"@type":"Question","name":"What's included in the free beta?","acceptedAnswer":{"@type":"Answer","text":"Everything: unlimited embeds, voice, animation, mocap, AR, x402 paid skills, the dashboard, and the API. We're intentionally not metering anything during beta. We want to see how people actually use the platform before drawing pricing lines."}},{"@type":"Question","name":"What happens when beta ends?","acceptedAnswer":{"@type":"Answer","text":"A generous free tier stays free forever for hobby and open-source projects. Paid tiers add higher agent limits, custom domains, priority infrastructure, and dedicated support. Existing users get 60 days' notice and a grandfathered transition rate."}},{"@type":"Question","name":"Can I monetize my own agents?","acceptedAnswer":{"@type":"Answer","text":"Yes. The x402 protocol lets you charge per skill invocation (per chat turn, per generation, per API call) in USDC. During beta you keep 100% of revenue. After beta the platform fee is 2.9% on Pro and negotiable on Enterprise."}},{"@type":"Question","name":"Do I need crypto to use three.ws?","acceptedAnswer":{"@type":"Answer","text":"No. The web component, dashboard, and API work without a wallet. Crypto unlocks: on-chain agent identity (ERC-8004), payable skills (x402), and creator payouts. If you don't need those, the platform works like any other SaaS."}},{"@type":"Question","name":"Can I switch plans later?","acceptedAnswer":{"@type":"Answer","text":"Upgrade or downgrade any time from your dashboard. When upgrading, you're prorated for the remainder of the current billing cycle. When downgrading, the change takes effect at the start of the next cycle."}},{"@type":"Question","name":"What about enterprise pricing?","acceptedAnswer":{"@type":"Answer","text":"Custom subdomain, SSO, audit logs, embed-policy whitelisting, white-label themes, self-hosted runtime, and SLA. Email support@three.ws and we'll set up a call within 24 hours."}},{"@type":"Question","name":"How does the annual discount work?","acceptedAnswer":{"@type":"Answer","text":"Annual billing saves 17% compared to monthly. You're billed once per year at the discounted rate. If you cancel mid-year, your access continues through the end of the paid period."}}]}</script>
+	<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","url":"https://three.ws/pricing","mainEntity":[{"@type":"Question","name":"What's included in the free beta?","acceptedAnswer":{"@type":"Answer","text":"Everything: unlimited embeds, voice, animation, mocap, AR, x402 paid skills, the dashboard, and the API. We're intentionally not metering anything during beta. We want to see how people actually use the platform before drawing pricing lines."}},{"@type":"Question","name":"What happens when beta ends?","acceptedAnswer":{"@type":"Answer","text":"A generous free tier stays free forever for hobby and open-source projects. Paid tiers add higher agent limits, custom domains, priority infrastructure, and dedicated support. Existing users get 60 days' notice and a grandfathered transition rate."}},{"@type":"Question","name":"Can I monetize my own agents?","acceptedAnswer":{"@type":"Answer","text":"Yes. The x402 protocol lets you charge per skill invocation (per chat turn, per generation, per API call) in USDC. During beta you keep 100% of revenue. After beta the platform fee is 2.9% on Pro and negotiable on Enterprise."}},{"@type":"Question","name":"Do I need crypto to use three.ws?","acceptedAnswer":{"@type":"Answer","text":"No. The web component, dashboard, and API work without a wallet. Crypto unlocks: on-chain agent identity (ERC-8004), payable skills (x402), and creator payouts. If you don't need those, the platform works like any other SaaS."}},{"@type":"Question","name":"Can I switch plans later?","acceptedAnswer":{"@type":"Answer","text":"A paid plan is a 30-day pass. Buying the same plan again before it ends adds 30 days to the time you have left. Buying a different plan switches you to it straight away for 30 days from the purchase."}},{"@type":"Question","name":"What about enterprise pricing?","acceptedAnswer":{"@type":"Answer","text":"Custom subdomain, SSO, audit logs, embed-policy whitelisting, white-label themes, self-hosted runtime, and SLA. Email support@three.ws and we'll set up a call within 24 hours."}},{"@type":"Question","name":"Does Pro renew automatically?","acceptedAnswer":{"@type":"Answer","text":"No. Each payment is a single on-chain transfer that you approve in your wallet, and nothing is ever charged automatically, so there is nothing to cancel. On-chain payments are final once confirmed, except where the law requires a refund (see the Terms of Service)."}}]}</script>
 </head>
 	<body>
 		<a href="#main-content" class="h-skip-link" data-i18n="pricing.skip_to_main_content">Skip to main content</a>
@@ -63,28 +63,18 @@
 					dedicated support when you need them.
 				</p>
 
-				<div class="billing-toggle" id="billing-toggle">
-					<span class="label-monthly is-active" data-period="monthly" data-i18n="pricing.monthly">Monthly</span>
-					<div
-						class="toggle-track"
-						role="switch"
-						aria-checked="false"
-						aria-label="Toggle annual billing"
-						tabindex="0"
-					>
-						<div class="toggle-thumb"></div>
-					</div>
-					<span class="label-annual" data-period="annual"
-						 data-i18n-html="pricing.annual_save_17">Annual <span class="billing-save">Save 17%</span></span
-					>
-				</div>
+				<p class="billing-note" data-i18n="pricing.billing_note_one_time">
+					Paid plans are one-time payments for 30 days. Nothing renews or charges you automatically.
+				</p>
 			</section>
 
 			<!-- ── TIERS ───────────────────────────────────────────────────── -->
 			<!--
-				Pro/Enterprise subscription prices ($49/mo, $480/yr, the 2.9% platform
-				fee) are FIXED MARKETING FIGURES for the optional team plans — they are
-				not per-call compute and so are not in the pricing catalog
+				Plan prices come from data/plans.json through /api/payments/solana/plans
+				(loadPlans below overwrites the Pro figure with what checkout charges).
+				A paid plan is a one-time 30-day pass (billing_period_days) that never
+				renews, so this page must not describe monthly or annual billing. Plans
+				are not per-call compute and so are not in the pricing catalog
 				(api/_lib/pricing/catalog.js). Per-generation / per-call prices ARE
 				catalog-driven and rendered live in the "Pay only for what you generate"
 				section below, so the two never drift. Update plan prices here; update
@@ -110,16 +100,10 @@
 				<div class="pricing-tier-card featured" data-tier="pro">
 					<span class="pricing-popular" data-i18n="pricing.most_popular">Most popular</span>
 					<div class="pricing-tier-name">Pro</div>
-					<div class="pricing-amount" data-monthly="$49" data-annual="$40">
-						$49<sub>/mo</sub>
+					<div class="pricing-amount">
+						$49<sub>/30 days</sub>
 					</div>
-					<div
-						class="pricing-cycle-info"
-						data-monthly="Billed monthly"
-						data-annual="$480/yr — billed annually"
-					>
-						Billed monthly
-					</div>
+					<div class="pricing-cycle-info" data-i18n="pricing.one_time_payment_does_not_renew">One-time payment · does not renew</div>
 					<ul class="pricing-features">
 						<li data-i18n="pricing.everything_in_free">Everything in Free</li>
 						<li data-i18n="pricing.unlimited_agents_custom_avatars">Unlimited agents &amp; custom avatars</li>
@@ -128,7 +112,7 @@
 						<li data-i18n="pricing.custom_subdomain_embed">Custom subdomain embed</li>
 						<li data-i18n="pricing.priority_cdn_gpu_rendering">Priority CDN &amp; GPU rendering</li>
 						<li data-i18n="pricing.advanced_analytics_dashboard">Advanced analytics dashboard</li>
-						<li data-i18n="pricing.priority_email_support_sla">Priority email support &amp; SLA</li>
+						<li data-i18n="pricing.priority_email_support">Priority email support</li>
 					</ul>
 					<!-- data-no-transition: the site-wide view-transition script intercepts
 					     internal links at capture phase and navigates programmatically,
@@ -520,9 +504,9 @@
 							<td><span class="check yes"></span></td>
 						</tr>
 						<tr>
-							<td data-i18n="pricing.sla_guarantee">SLA guarantee</td>
+							<td data-i18n="pricing.written_sla_by_contract">Written SLA (by contract)</td>
 							<td><span class="check"></span></td>
-							<td class="featured-col"><span class="check yes"></span></td>
+							<td class="featured-col"><span class="check"></span></td>
 							<td><span class="check yes"></span></td>
 						</tr>
 						<tr>
@@ -582,10 +566,10 @@
 				</details>
 				<details>
 					<summary data-i18n="pricing.can_i_switch_plans_later">Can I switch plans later?</summary>
-					<p data-i18n="pricing.upgrade_or_downgrade_any_time_from_your">
-						Upgrade or downgrade any time from your dashboard. When upgrading, you're
-						prorated for the remainder of the current billing cycle. When downgrading,
-						the change takes effect at the start of the next cycle.
+					<p data-i18n="pricing.a_paid_plan_is_a_30_day_pass">
+						A paid plan is a 30-day pass. Buying the same plan again before it ends adds
+						30 days to the time you have left. Buying a different plan switches you to it
+						straight away for 30 days from the purchase.
 					</p>
 				</details>
 				<details>
@@ -597,11 +581,12 @@
 					</p>
 				</details>
 				<details>
-					<summary data-i18n="pricing.how_does_the_annual_discount_work">How does the annual discount work?</summary>
-					<p data-i18n="pricing.annual_billing_saves_17_compared_to_monthly">
-						Annual billing saves 17% compared to monthly. You're billed once per year at
-						the discounted rate. If you cancel mid-year, your access continues through
-						the end of the paid period.
+					<summary data-i18n="pricing.does_pro_renew_automatically">Does Pro renew automatically?</summary>
+					<p data-i18n-html="pricing.no_each_payment_is_a_single_on_chain">
+						No. Each payment is a single on-chain transfer that you approve in your wallet,
+						and nothing is ever charged automatically, so there is nothing to cancel. On-chain
+						payments are final once confirmed, except where the law requires a refund (see the
+						<a href="/legal/tos">Terms of Service</a>).
 					</p>
 				</details>
 			</section>
@@ -826,58 +811,6 @@
 			})();
 		</script>
 
-		<!-- ── Billing toggle ──────────────────────────────────────────────── -->
-		<script>
-			(function () {
-				const toggle = document.getElementById('billing-toggle');
-				if (!toggle) return;
-				const track = toggle.querySelector('.toggle-track');
-				const labelM = toggle.querySelector('.label-monthly');
-				const labelA = toggle.querySelector('.label-annual');
-				let annual = false;
-
-				function apply() {
-					toggle.classList.toggle('annual', annual);
-					track.setAttribute('aria-checked', String(annual));
-					labelM.classList.toggle('is-active', !annual);
-					labelA.classList.toggle('is-active', annual);
-
-					document.querySelectorAll('[data-monthly][data-annual]').forEach((el) => {
-						const val = annual ? el.dataset.annual : el.dataset.monthly;
-						if (el.classList.contains('pricing-amount')) {
-							el.innerHTML = val + '<sub>/mo</sub>';
-						} else {
-							el.textContent = val;
-						}
-						// Crossfade the figure on cycle flip (no-op under reduced motion —
-						// the .price-swap animation is disabled in pricing.css).
-						el.classList.remove('price-swap');
-						void el.offsetWidth; /* restart the animation */
-						el.classList.add('price-swap');
-					});
-				}
-
-				track.addEventListener('click', () => {
-					annual = !annual;
-					apply();
-				});
-				track.addEventListener('keydown', (e) => {
-					if (e.key === ' ' || e.key === 'Enter') {
-						e.preventDefault();
-						annual = !annual;
-						apply();
-					}
-				});
-				labelM.addEventListener('click', () => {
-					annual = false;
-					apply();
-				});
-				labelA.addEventListener('click', () => {
-					annual = true;
-					apply();
-				});
-			})();
-		</script>
 
 		<!-- ── 3D Avatar on pricing tiers ──────────────────────────────────── -->
 		<script type="module">
@@ -1425,10 +1358,7 @@
 							'[data-tier="pro"] .pricing-amount',
 						);
 						if (amountEl) {
-							amountEl.dataset.monthly = fmtUsd(pro.price_usd);
-							if (!document.querySelector('#billing-toggle.annual')) {
-								amountEl.innerHTML = fmtUsd(pro.price_usd) + '<sub>/mo</sub>';
-							}
+							amountEl.innerHTML = `${fmtUsd(pro.price_usd)}<sub>/${pro.duration_days || 30} days</sub>`;
 						}
 						ready = plans.checkout_ready || null;
 						pricing = {

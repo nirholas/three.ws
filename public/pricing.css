@@ -86,72 +86,13 @@
 	line-height: 1.6;
 }
 
-/* ── Billing toggle ────────────────────────────────────────────────────── */
+/* ── Billing note ──────────────────────────────────────────────────────── */
 
-.billing-toggle {
-	display: inline-flex;
-	align-items: center;
-	gap: 14px;
-	margin-bottom: 52px;
+.billing-note {
+	margin: 0 auto 52px;
 	font-size: 14px;
 	font-weight: 500;
-	color: rgba(var(--pr-fg), 0.5);
-}
-
-.billing-toggle span {
-	cursor: pointer;
-	transition: color var(--duration-base);
-}
-
-.billing-toggle span.is-active {
-	color: rgb(var(--pr-fg));
-}
-
-.billing-toggle .toggle-track {
-	position: relative;
-	width: 46px;
-	height: 24px;
-	border-radius: 999px;
-	background: rgba(var(--pr-fg), 0.1);
-	border: 1px solid rgba(var(--pr-fg), 0.12);
-	cursor: pointer;
-	transition: background var(--duration-base), border-color var(--duration-base);
-}
-
-.billing-toggle .toggle-track:hover {
-	border-color: rgba(var(--pr-fg), 0.25);
-}
-
-.billing-toggle .toggle-thumb {
-	position: absolute;
-	top: 2px;
-	left: 2px;
-	width: 18px;
-	height: 18px;
-	border-radius: 50%;
-	background: rgb(var(--pr-fg));
-	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
-	transition: transform var(--duration-base) var(--ease-standard);
-}
-
-.billing-toggle.annual .toggle-thumb {
-	transform: translateX(22px);
-}
-
-.billing-toggle.annual .toggle-track {
-	background: rgba(var(--pr-fg), 0.15);
-}
-
-.billing-save {
-	display: inline-block;
-	padding: 2px 8px;
-	margin-left: 4px;
-	background: rgba(74, 222, 128, 0.12);
-	color: var(--success);
-	border-radius: 999px;
-	font-size: 11px;
-	font-weight: 600;
-	letter-spacing: 0.05em;
+	color: rgba(var(--pr-fg), 0.6);
 }
 
 /* ── Tier cards ────────────────────────────────────────────────────────── */
@@ -814,24 +755,6 @@
 	to   { opacity: 1; transform: translateY(0); }
 }
 
-/* Billing toggle — keyboard ring + press feedback */
-.billing-toggle span:hover { color: rgba(var(--pr-fg), 0.78); }
-.billing-toggle span.is-active:hover { color: rgb(var(--pr-fg)); }
-.billing-toggle .toggle-track:active { background: rgba(var(--pr-fg), 0.18); }
-.billing-toggle .toggle-track:focus-visible {
-	outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, rgb(var(--pr-fg)));
-	outline-offset: var(--focus-ring-offset, 2px);
-}
-
-/* Price figures crossfade when the billing cycle flips (class set by JS). */
-.price-swap {
-	animation: pricing-price-swap var(--duration-base, 220ms) var(--ease-standard, cubic-bezier(0.2, 0.8, 0.2, 1));
-}
-@keyframes pricing-price-swap {
-	from { opacity: 0; transform: translateY(4px); }
-	to   { opacity: 1; transform: translateY(0); }
-}
-
 /* CTAs — press + focus */
 .pricing-cta { transition: background var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard); }
 .pricing-cta:active {
@@ -882,8 +805,7 @@
 /* Reduced motion: this sheet uses literal durations, so disable explicitly. */
 @media (prefers-reduced-motion: reduce) {
 	.pricing-tier-card,
-	.pricing-faq details[open] p,
-	.price-swap {
+	.pricing-faq details[open] p {
 		animation: none !important;
 	}
 	.reveal-section {
@@ -894,7 +816,6 @@
 	.pricing-hero *,
 	.pricing-tier-card,
 	.pricing-cta,
-	.billing-toggle *,
 	.upgrade-banner,
 	.upgrade-banner-btn,
 	.pricing-embed-card,

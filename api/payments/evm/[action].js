@@ -8,6 +8,7 @@ import { limits, clientIp } from '../../_lib/rate-limit.js';
 import { parse } from '../../_lib/validate.js';
 import { randomToken } from '../../_lib/crypto.js';
 import { sendSubscriptionConfirmEmail } from '../../_lib/email.js';
+import { grantPlanQuery } from '../_grant.js';
 import { PLANS, EVM_USDC, getEvmRecipient, INTENT_TTL_MINUTES } from '../_config.js';
 
 // ── checkout ──────────────────────────────────────────────────────────────────
@@ -131,13 +132,11 @@ async function handleConfirm(req, res) {
 	// grace window above already decided this confirm is still in time. On a
 	// unique-index violation (concurrent confirm with same tx_hash) the entire
 	// transaction rolls back and we return 409.
-	const planConfig = PLANS[intent.plan];
-	const activeUntil = new Date(Date.now() + planConfig.duration_days * 86400 * 1000);
-	let claimed;
+	let claimed, granted;
 	try {
-		[claimed] = await sql.transaction([
+		[claimed, granted] = await sql.transaction([
 			sql`update plan_payment_intents set status='confirmed', tx_hash=${tx_hash}, confirmed_at=now() where id=${intent_id} and status in ('pending', 'expired') returning id`,
-			sql`insert into subscriptions (user_id, plan, chain_type, chain_id, token_address, tx_hash, amount_usd, status, active_until) values (${user.id}, ${intent.plan}, 'evm', ${chainId}, ${usdcAddress}, ${tx_hash}, ${intent.amount_usdc}, 'active', ${activeUntil}) on conflict (user_id) where status='active' do update set plan=excluded.plan, chain_type=excluded.chain_type, chain_id=excluded.chain_id, token_address=excluded.token_address, tx_hash=excluded.tx_hash, amount_usd=excluded.amount_usd, active_until=excluded.active_until, updated_at=now()`,
+			grantPlanQuery(sql, { intentId: intent_id, userId: user.id, plan: intent.plan, chainType: 'evm', chainId, tokenAddress: usdcAddress, txHash: tx_hash, amountUsd: intent.amount_usdc }),
 			sql`update users set plan=${intent.plan} where id=${user.id}`,
 		]);
 	} catch (e) {
@@ -146,7 +145,7 @@ async function handleConfirm(req, res) {
 	}
 	if (!claimed?.[0]) return error(res, 409, 'already_confirmed', 'payment already confirmed');
 	queueMicrotask(() => sendSubscriptionConfirmEmail({ to: user.email, plan: intent.plan, chain: `EVM chain ${chainId}`, txId: tx_hash }).catch(() => {}));
-	return json(res, 200, { ok: true, plan: intent.plan, active_until: activeUntil.toISOString(), tx_hash });
+	return json(res, 200, { ok: true, plan: intent.plan, active_until: new Date(granted[0].active_until).toISOString(), tx_hash });
 }
 
 // ── dispatcher ────────────────────────────────────────────────────────────────

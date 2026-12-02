@@ -9,6 +9,7 @@ import { limits, clientIp } from '../../_lib/rate-limit.js';
 import { parse } from '../../_lib/validate.js';
 import { randomToken } from '../../_lib/crypto.js';
 import { sendSubscriptionConfirmEmail } from '../../_lib/email.js';
+import { grantPlanQuery } from '../_grant.js';
 import { TOKEN_MINT as THREE_MINT, TOKEN_DECIMALS as THREE_DECIMALS } from '../../_lib/token/config.js';
 import { getTokenPriceUsd } from '../../_lib/token/price.js';
 import { solanaMintUsdPrice } from '../../_lib/balances.js';
@@ -245,16 +246,14 @@ async function handleConfirm(req, res) {
 	// All three writes in one transaction: intent claim + subscription grant + user
 	// plan update. A crash between claim and grant can't leave the user paid but
 	// unsubscribed (the 409 they'd get on retry would permanently block recovery).
-	const planConfig = PLANS[intent.plan];
-	const activeUntil = new Date(Date.now() + planConfig.duration_days * 86400 * 1000);
-	const [claimed] = await sql.transaction([
+	const [claimed, granted] = await sql.transaction([
 		sql`update plan_payment_intents set status='confirmed', tx_hash=${tx_signature}, confirmed_at=now() where id=${intent_id} and status in ('pending', 'expired') returning id`,
-		sql`insert into subscriptions (user_id, plan, chain_type, token_address, tx_hash, amount_usd, status, active_until) values (${user.id}, ${intent.plan}, 'solana', ${mint ?? SOL_NATIVE_MINT}, ${tx_signature}, ${intent.amount_usdc}, 'active', ${activeUntil}) on conflict (user_id) where status='active' do update set plan=excluded.plan, chain_type=excluded.chain_type, token_address=excluded.token_address, tx_hash=excluded.tx_hash, amount_usd=excluded.amount_usd, active_until=excluded.active_until, updated_at=now()`,
+		grantPlanQuery(sql, { intentId: intent_id, userId: user.id, plan: intent.plan, chainType: 'solana', tokenAddress: mint ?? SOL_NATIVE_MINT, txHash: tx_signature, amountUsd: intent.amount_usdc }),
 		sql`update users set plan=${intent.plan} where id=${user.id}`,
 	]);
 	if (!claimed?.[0]) return error(res, 409, 'already_confirmed', 'payment already confirmed');
 	queueMicrotask(() => sendSubscriptionConfirmEmail({ to: user.email, plan: intent.plan, chain: `Solana ${network}`, txId: tx_signature }).catch(() => {}));
-	return json(res, 200, { ok: true, plan: intent.plan, asset, active_until: activeUntil.toISOString(), tx_signature });
+	return json(res, 200, { ok: true, plan: intent.plan, asset, active_until: new Date(granted[0].active_until).toISOString(), tx_signature });
 }
 
 // ── plans (public) ────────────────────────────────────────────────────────────
