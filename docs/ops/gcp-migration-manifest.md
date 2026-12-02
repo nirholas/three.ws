@@ -104,6 +104,7 @@ drops below the 7-day figure (95.5%), set the URL back.
 | `three-ws-api` | `three-ws`, us-central1 | Built and verified; serves the public once DNS moves. Runs older code than the live service (revision `00004` of 2026-11-27 13:41 vs the old project's `00561` of 23:33), so cutover step 6 (deploy current `main`) is required |
 | Secrets (87 the API reads) | Secret Manager in `three-ws` | Copied, every value hash-checked; re-checked 2026-11-28, no drift |
 | Secrets (39 more, 2026-11-28) | Secret Manager in `three-ws`, label `migrated-from=aerial-vehicle-466722-p5` | Copied, every value hash-checked. See "2026-11-28 sweep" below |
+| Env parity re-check (2026-12-02) | `three-ws-api` revision `00005-d92` | Diffed all 253 vars against the old service: added the four that landed there after the copy (`GCP_THREE_LIVE_URL`, `GCP_POINTCLOUD_INGEST_URL`, `THREE_LIVE_WORKER_TOKEN`, `SCENE_FORGE_AI_KEY`), copied secrets `three-live-worker-token` and `three-live-ai-key` (hash-checked), turned on session affinity to match. All 89 referenced secrets match by hash. Only intended differences remain: `GOOGLE_CLOUD_PROJECT`, `UPSTASH_REDIS_REST_URL`, `X402_WALLET_BACKUP_KMS_KEY` |
 | Redis for the API | VM `three-ws-redis` (e2-small), Direct VPC egress | Live on the new API since revision `three-ws-api-00003-tjr` |
 | Load balancer and certificate | `three-ws-ip` 136.82.11.20 | Built; certificate `ACTIVE`; waits on the DNS A records |
 | Crons | One `three-ws-scheduler-tick` job | Created at cutover, never in both projects |
