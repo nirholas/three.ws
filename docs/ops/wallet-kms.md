@@ -119,7 +119,7 @@ The order matters. Code older than this change cannot read `kms1:` rows, and a w
 
    A rerun skips rows already under the key, so an interrupted run resumes. A KMS outage aborts the run without touching the rows it had not reached.
 
-6. **Confirm** with a second dry run: every target should report `current` equal to its row count, with zero `resealable`.
+6. **Confirm** with a second dry run. Every target should report zero `resealable`, and `current` should equal the resealable count of the first run. The undecryptable and mismatched rows stay as they were.
 
 ## Rollback
 
