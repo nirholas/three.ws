@@ -2578,6 +2578,10 @@ export const limits = {
 	// repeats of the same model are cache hits on the worker but still count.
 	usdExportIp: (ip) =>
 		getLimiter('usd:export:ip', { limit: 20, window: '1 h', local: true }).limit(ip),
+	// Synthetic Data Studio free preview tier (api/synthetic.js): a real Blender
+	// render of at most 24 images on the platform's worker, so it is bounded per IP.
+	syntheticPreviewIp: (ip) =>
+		getLimiter('synthetic:preview:ip', { limit: 6, window: '1 h', local: true }).limit(ip),
 	// Floor Plan to 3D (api/floorplan.js). Analyze is one free vision-chain call
 	// per uploaded plan (the geometry itself is computed in the browser), open to
 	// anonymous visitors, so it is bounded per IP. Save persists a small GLB and

@@ -1511,9 +1511,9 @@
 			"name": "copy_subscribe",
 			"title": "Subscribe to copy a trader",
 			"descHead": "Set up non-custodial copy-trading: mirror a leader agent's future pump.f",
-			"descHash": "c905cc978279",
+			"descHash": "05ffe3d57099",
 			"annotations": "ref:WRITE",
-			"schemaHash": "4371f009b2b2"
+			"schemaHash": "2b1fbccde7f8"
 		},
 		{
 			"name": "sentiment_scout",
@@ -1910,7 +1910,7 @@
 				"idempotentHint": false,
 				"openWorldHint": false
 			},
-			"schemaHash": "352b474f63b8"
+			"schemaHash": "249015ff63d0"
 		},
 		{
 			"name": "three_live_link",
@@ -2152,6 +2152,21 @@
 			"descHash": "acfd63a4c947",
 			"annotations": "ref:GENERATIVE_ANNOTATIONS",
 			"schemaHash": "764012918b1c"
+		}
+	],
+	"api/_mcp3d/tools/synthetic.js": [
+		{
+			"name": "generate_synthetic_dataset",
+			"title": "Generate a labeled synthetic computer-vision dataset",
+			"descHead": "dynamic",
+			"descHash": "dynamic",
+			"annotations": {
+				"readOnlyHint": false,
+				"destructiveHint": false,
+				"idempotentHint": true,
+				"openWorldHint": true
+			},
+			"schemaHash": "bc3296d23db1"
 		}
 	],
 	"api/_mcpagent/tools.js": [

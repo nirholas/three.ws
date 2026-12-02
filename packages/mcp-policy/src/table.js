@@ -534,6 +534,7 @@ export const POLICY = {
 		anchor_provenance: w('assets'),
 		grade_sim_readiness: r('assets'),
 		export_openusd: w('assets'),
+		generate_synthetic_dataset: w('assets'),
 		inspect_openusd: r('assets'),
 		product_shot: w('assets'),
 		validate_spatial_response: r('utility'),

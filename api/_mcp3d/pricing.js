@@ -163,6 +163,10 @@ export const FREE_TOOLS = Object.freeze(
 		// The OpenUSD export runs on the platform's own CPU worker and is free on
 		// the web route; the MCP tool matches it, rate limited per caller.
 		'export_openusd',
+		// Free to call because the quote and the 24-image preview cost nothing; a
+		// paid render is settled over x402 on POST /api/synthetic, where the price
+		// scales with the image count, so the tool never starts an unpaid job.
+		'generate_synthetic_dataset',
 		'inspect_openusd',
 		// Free on purpose and permanently. An assurance check that costs money is one
 		// nobody calls, and one nobody calls prevents nothing.
