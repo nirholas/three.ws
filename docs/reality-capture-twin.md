@@ -49,3 +49,7 @@ web-ifc (MPL-2.0) is used unmodified, as an npm dependency. `copc` and laz-perf 
 ## Running the worker
 
 See [workers/pointcloud-ingest/README.md](../workers/pointcloud-ingest/README.md). The API needs `GCP_POINTCLOUD_INGEST_URL` and `GCP_RECONSTRUCTION_KEY`; without them `/api/reality-capture` answers 503 and the page keeps the viewer, samples, COPC and PLY working.
+
+## Live worker run (2026-12-02)
+
+The deployed `pointcloud-ingest` service ingested the Autzen classified COPC (10,438,887 points, public domain-style open data from the same host as the SoFi file) in 164 s and wrote a 90.4 MB COPC to the bucket. The output answers anonymous ranged reads with CORS `*`, so the browser viewer streams it directly.

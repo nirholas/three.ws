@@ -618,6 +618,14 @@
 					"indexable": false
 				},
 				{
+					"path": "/docs/reality-capture-twin",
+					"title": "Docs · Reality Capture",
+					"description": "How a lidar scan becomes a twin: COPC streaming, the ingest worker, wall extraction through the floor plan vectorizer, measured accuracy, and IFC, GLB and OpenUSD export.",
+					"priority": 0.6,
+					"changefreq": "monthly",
+					"added": "2026-12-02"
+				},
+				{
 					"path": "/docs/revenue-ledger",
 					"title": "Docs · Revenue ledger",
 					"description": "How the earnings ledger counts creator fees, skill sales, hires, royalties, invoices and trading PnL, reconciles them against the chain, and how confirmed reinvest rules spend a share of each period's income.",
