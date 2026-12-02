@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "Fiecare nod din lumea /play, prețuit exact, la fiecare nivel. Formă închisă, nu măsurată.",
 		"meta_twitter_title": "Solverul economiei · three.ws",
 		"see_the_raw_price_tables": "Vezi tabelele de prețuri brute",
-		"served_by_which_imports_the_authoritative_ga": "Servit de <code>/api/play/solver</code>, care importă modulele de joc autoritare în loc să le repete: curbele de randament din <code>items.js</code>, cadentele din <code>activities.js</code>, prețurile din <code>shop.js</code> și reglajul pe nod din <code>world-features.js</code>. Niciun număr de pe această pagină nu a fost măsurat, prelevat sau transcris, așa că nu poate devia de la ceea ce face efectiv serverul. Presupunerile modelului sunt publicate cu fiecare rezultat și listate la baza acestei pagini, pentru că o rată citată fără presupunerile sale este o minciună. Banii sunt o resursă de joc care nu părăsește niciodată lumea; doar deblocările de tip boutique și rotirile plătite ating lanțul.",
 		"so_we_solved_them_move_the_level": "Așadar, le-am rezolvat. Mută nivelul de mai jos și întreaga lume își reajustează prețurile: fiecare copac, fiecare piatră, fiecare iaz, roata, magazinul și fiecare mob din el.",
 		"the_play_world_economy_solved": "Economia lumii /play, rezolvată",
 		"what_is_an_hour_actually_worth": "Cât valorează de fapt o oră <em>în realitate</em>?"

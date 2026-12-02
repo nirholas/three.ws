@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "Pob nod yn y byd /play, wedi'i prisio'n fanwl, ar bob lefel. Ffurf gaeedig, heb ei fesur.",
 		"meta_twitter_title": "Y datrysiwr economi · three.ws",
 		"see_the_raw_price_tables": "Gweld y tablau prisiau crai",
-		"served_by_which_imports_the_authoritative_ga": "Darperir gan <code>/api/play/solver</code>, sy'n mewnforio'r modiwlau gêm awdurdodol yn hytrach na'u hailadrodd: y cyrff dychwelyd o <code>items.js</code>, y cyfnodau o <code>activities.js</code>, y prisiau o <code>shop.js</code> a'r addasiad fesul nod o <code>world-features.js</code>. Nid oes unrhyw rif ar y dudalen hon a fesurwyd, a samplwyd nac a drosgrifiwyd, felly ni all ddiflannu oddi wrth yr hyn a wna'r gweinydd yn wirioneddol. Mae rhagdybiaethau'r model wedi'u cyhoeddi gyda phob canlyniad ac wedi'u rhestru ar waelod y dudalen hon, oherwydd mae cyfradd a ddyfynnir heb ei rhagdybiaethau yn gelwydd. Mae arian yn adnodd gêm sy'n byth yn gadael y byd; dim ond datgloi siop a troelli talu sy'n cyffwrdd â'r gadwyn.",
 		"so_we_solved_them_move_the_level": "Felly, fe wnaethom eu datrys. Symudwch y lefel isod a bydd y byd cyfan yn ailbrisio: pob coeden, pob carreg, pob pwll, y olwyn, y siop a phob mob ynddo.",
 		"the_play_world_economy_solved": "Yr economi byd /play, wedi'i datrys",
 		"what_is_an_hour_actually_worth": "Beth yw gwerth awr <em>mewn gwirionedd</em>?"

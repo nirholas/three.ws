@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "Minden csomópont a /play világban, pontosan árazva, minden szinten. Zárt forma, nem mért.",
 		"meta_twitter_title": "A gazdaság megoldója · three.ws",
 		"see_the_raw_price_tables": "Nézd meg a nyers árlistákat",
-		"served_by_which_imports_the_authoritative_ga": "Szolgáltatja a <code>/api/play/solver</code>, amely az autoritatív játékmodulokat importálja, nem pedig újra megfogalmazza őket: a hozamgörbéket a <code>items.js</code>, a ritmusokat a <code>activities.js</code>, az árakat a <code>shop.js</code> és a per-node hangolást a <code>world-features.js</code>. Ezen az oldalon egy szám sem lett mérve, mintázva vagy átkonvertálva, így nem térhet el attól, amit a szerver valójában csinál. A modell feltételei minden eredménnyel együtt közzétételre kerülnek, és az oldal alján találhatók, mert egy feltételek nélküli ár idézése hazugság.",
 		"so_we_solved_them_move_the_level": "Tehát megoldottuk őket. Mozgasd az alábbi szintet, és az egész világ újraárazódik: minden fa, minden kő, minden tó, a kerék, az üzlet és minden mob benne.",
 		"the_play_world_economy_solved": "A /play világ gazdasága, megoldva",
 		"what_is_an_hour_actually_worth": "Mennyit ér egy óra <em>valójában</em>?"

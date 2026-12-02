@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "Každý uzel ve světě /play, oceněný přesně, na každé úrovni. Uzavřená forma, ne měřeno.",
 		"meta_twitter_title": "Ekonomický solver · three.ws",
 		"see_the_raw_price_tables": "Zobrazit základní cenové tabulky",
-		"served_by_which_imports_the_authoritative_ga": "Servírováno přes <code>/api/play/solver</code>, které importuje autoritativní herní moduly místo jejich opakování: výnosové křivky z <code>items.js</code>, rytmy z <code>activities.js</code>, ceny z <code>shop.js</code> a ladění na uzlu z <code>world-features.js</code>. Žádné číslo na této stránce nebylo měřeno, vzorkováno nebo přepsáno, takže se nemůže odchýlit od toho, co server skutečně dělá. Předpoklady modelu jsou publikovány s každým výsledkem a uvedeny na konci této stránky, protože sazba uvedená bez svých předpokladů je lež. Hotovost je herní zdroj, který nikdy neopustí svět; pouze butikové odemykání a placené otáčky se dotýkají řetězce.",
 		"so_we_solved_them_move_the_level": "Takže jsme je vyřešili. Posuňte úroveň níže a celý svět přecení: každý strom, každá skála, každý rybník, kolo, obchod a každý mob v něm.",
 		"the_play_world_economy_solved": "Ekonomika světa /play, vyřešena",
 		"what_is_an_hour_actually_worth": "Co vlastně stojí hodina <em>skutečně</em>?"

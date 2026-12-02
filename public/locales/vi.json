@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "Mọi nút trong thế giới /play, được định giá chính xác, ở mọi cấp độ. Dạng đóng, không được đo lường.",
 		"meta_twitter_title": "Giải pháp kinh tế · three.ws",
 		"see_the_raw_price_tables": "Xem bảng giá thô",
-		"served_by_which_imports_the_authoritative_ga": "Được phục vụ bởi <code>/api/play/solver</code>, nhập khẩu các mô-đun trò chơi chính xác thay vì lặp lại chúng: đường cong lợi suất từ <code>items.js</code>, nhịp điệu từ <code>activities.js</code>, giá từ <code>shop.js</code> và điều chỉnh theo từng nút từ <code>world-features.js</code>. Không có số nào trên trang này được đo lường, lấy mẫu hoặc sao chép, vì vậy nó không thể lệch khỏi những gì máy chủ thực sự làm. Các giả định của mô hình được công bố cùng với mỗi kết quả và được liệt kê ở cuối trang này, vì một tỷ lệ được trích dẫn mà không có giả định của nó là một lời nói dối. Tiền mặt là một tài nguyên trò chơi không bao giờ rời khỏi thế giới; chỉ có các mở khóa boutique và vòng quay trả phí mới chạm vào chuỗi.",
 		"so_we_solved_them_move_the_level": "Vậy chúng tôi đã giải quyết chúng. Di chuyển cấp độ bên dưới và toàn bộ thế giới sẽ định giá lại: mỗi cái cây, mỗi viên đá, mỗi cái ao, bánh xe, cửa hàng và mỗi mob trong đó.",
 		"the_play_world_economy_solved": "Kinh tế thế giới /play, đã được giải quyết",
 		"what_is_an_hour_actually_worth": "Một giờ <em>thực sự</em> đáng giá bao nhiêu?"

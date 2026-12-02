@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "Elke node in de /play wereld, exact geprijsd, op elk niveau. Gesloten vorm, niet gemeten.",
 		"meta_twitter_title": "De economie-oplosser · three.ws",
 		"see_the_raw_price_tables": "Bekijk de ruwe prijstabellen",
-		"served_by_which_imports_the_authoritative_ga": "Geleverd door <code>/api/play/solver</code>, dat de gezaghebbende game-modules importeert in plaats van ze te herhalen: de opbrengstcurves van <code>items.js</code>, de cadans van <code>activities.js</code>, de prijzen van <code>shop.js</code> en de per-node afstemming van <code>world-features.js</code>. Geen enkel nummer op deze pagina is gemeten, bemonsterd of overgeschreven, dus het kan niet afwijken van wat de server daadwerkelijk doet. De aannames van het model worden gepubliceerd met elk resultaat en onderaan deze pagina vermeld, omdat een tarief zonder zijn aannames een leugen is. Cash is een gamebron die nooit de wereld verlaat; alleen boutique ontgrendelingen en betaalde spins raken de keten.",
 		"so_we_solved_them_move_the_level": "Dus we hebben ze opgelost. Verplaats het niveau hieronder en de hele wereld herprijs: elke boom, elke steen, elke vijver, het wiel, de winkel en elke mob erin.",
 		"the_play_world_economy_solved": "De /play wereld economie, opgelost",
 		"what_is_an_hour_actually_worth": "Wat is een uur <em>eigenlijk</em> waard?"

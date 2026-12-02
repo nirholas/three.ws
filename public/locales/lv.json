@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "Katrs mezgls /play pasaulē, precīzi novērtēts, katrā līmenī. Slēgta forma, nevis mērīts.",
 		"meta_twitter_title": "Ekonomikas risinātājs · three.ws",
 		"see_the_raw_price_tables": "Skatīt neapstrādāto cenu tabulas",
-		"served_by_which_imports_the_authoritative_ga": "Piegādā <code>/api/play/solver</code>, kas importē autoritatīvos spēļu moduļus, nevis tos atkārto: ienesīguma līknes no <code>items.js</code>, ritmi no <code>activities.js</code>, cenas no <code>shop.js</code> un katra mezgla regulēšana no <code>world-features.js</code>. Neviens skaitlis šajā lapā netika mērīts, ņemts paraugs vai pārrakstīts, tāpēc tas nevar novirzīties no tā, ko serveris patiesībā dara. Modeļa pieņēmumi tiek publicēti ar katru rezultātu un uzskaitīti lapas apakšā, jo likme, kas citēta bez tās pieņēmumiem, ir meli. Nauda ir spēles resurss, kas nekad neatstāj pasauli; tikai boutique atbloķēšana un maksas griezieni pieskaras ķēdei.",
 		"so_we_solved_them_move_the_level": "Tātad mēs tos atrisinājām. Pārvietojiet līmeni zemāk, un visa pasaule pārkalkulējas: katrs koks, katra klints, katrs dīķis, ritenis, veikals un katrs mobils tajā.",
 		"the_play_world_economy_solved": "/play pasaules ekonomika, atrisināta",
 		"what_is_an_hour_actually_worth": "Cik patiesībā vērta ir stunda <em>īstenībā</em>?"

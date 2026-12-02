@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "Node kasta oo ku jira adduunka /play, si sax ah loo qiimeeyay, heer kasta. Qaab xiran, ma cabbirin.",
 		"meta_twitter_title": "Xalka dhaqaalaha · three.ws",
 		"see_the_raw_price_tables": "Eeg jadwalka qiimaha asalka ah",
-		"served_by_which_imports_the_authoritative_ga": "Waxaa bixiya <code>/api/play/solver</code>, kaas oo soo dejinaya modules-ka ciyaarta ee rasmiga ah halkii uu ka soo celin lahaa: khadadka soo noqnoqda ee <code>items.js</code>, cadences-ka ee <code>activities.js</code>, qiimaha ee <code>shop.js</code> iyo tuning-ka per-node ee <code>world-features.js</code>. Nambarka boggan ma la cabbirin, ma la tijaabin ama ma la qorin, sidaas darteed ma dhici karto inuu ka leexdo waxa server-ku dhab ahaan sameeyo. Fikradaha moodeelka waxaa lagu daabacay natiijo kasta waxaana lagu taxay hoosta boggan, sababtoo ah heerka la sheegay iyada oo aan la tixgelin fikradaha waa been. Lacagtu waa kheyraad ciyaar oo aan marnaba ka bixin adduunka; kaliya furitaanka boutique iyo spins lacag leh ayaa taabanaya silsiladda.",
 		"so_we_solved_them_move_the_level": "Sidaas darteed waan xallinay. Dhaqaaji heerka hoose iyo adduunka oo dhan ayaa dib u qiimeynaya: geed kasta, dhagax kasta, haro kasta, taayirka, dukaanka iyo koox kasta oo ku jirta.",
 		"the_play_world_economy_solved": "Dhaqaalaha adduunka /play, la xalliyay",
 		"what_is_an_hour_actually_worth": "Saacadu maxay dhab ahaan <em>tahay</em>?"

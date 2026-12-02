@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "Cada nodo en el mundo /play, fijado exactamente, en cada nivel. Forma cerrada, no medida.",
 		"meta_twitter_title": "El solucionador de economía · three.ws",
 		"see_the_raw_price_tables": "Ver las tablas de precios en bruto",
-		"served_by_which_imports_the_authoritative_ga": "Servido por <code>/api/play/solver</code>, que importa los módulos de juego autoritativos en lugar de volver a enunciarlos: las curvas de rendimiento de <code>items.js</code>, las cadencias de <code>activities.js</code>, los precios de <code>shop.js</code> y la afinación por nodo de <code>world-features.js</code>. Ningún número en esta página fue medido, muestreado o transcrito, por lo que no puede desviarse de lo que realmente hace el servidor. Las suposiciones del modelo se publican con cada resultado y se enumeran al final de esta página, porque una tasa citada sin sus suposiciones es una mentira. El efectivo es un recurso del juego que nunca sale del mundo; solo los desbloqueos boutique y giros pagados tocan la cadena.",
 		"so_we_solved_them_move_the_level": "Así que los resolvimos. Mueve el nivel de abajo y todo el mundo vuelve a fijar precios: cada árbol, cada roca, cada estanque, la rueda, la tienda y cada mob en él.",
 		"the_play_world_economy_solved": "La economía del mundo /play, resuelta",
 		"what_is_an_hour_actually_worth": "¿Cuánto vale realmente una hora <em>de verdad</em>?"

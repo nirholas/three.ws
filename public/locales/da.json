@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "Hver node i /play verden, prissat præcist, på hvert niveau. Lukket form, ikke målt.",
 		"meta_twitter_title": "Økonomi-løsner · three.ws",
 		"see_the_raw_price_tables": "Se de rå prisskemaer",
-		"served_by_which_imports_the_authoritative_ga": "Serveret af <code>/api/play/solver</code>, som importerer de autoritative spilmuligheder i stedet for at gentage dem: afkastkurverne fra <code>items.js</code>, rytmerne fra <code>activities.js</code>, priserne fra <code>shop.js</code> og per-node tuning fra <code>world-features.js</code>. Ingen tal på denne side blev målt, udtaget eller transskriberet, så de kan ikke afvige fra, hvad serveren faktisk gør. Modellens antagelser offentliggøres med hvert resultat og listes nederst på denne side, fordi en sats, der citeres uden sine antagelser, er en løgn. Kontanter er en spilressource, der aldrig forlader verden; kun boutique-oplåsninger og betalte spins berører kæden.",
 		"so_we_solved_them_move_the_level": "Så vi løste dem. Flyt niveauet nedenfor, og hele verden omprissættes: hvert træ, hver sten, hver dam, hjulet, butikken og hver mob i den.",
 		"the_play_world_economy_solved": "Den /play verden økonomi, løst",
 		"what_is_an_hour_actually_worth": "Hvad er en time <em>faktisk</em> værd?"

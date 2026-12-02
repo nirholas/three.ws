@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "/play dünyasındakı hər düyün, hər səviyyədə dəqiq qiymətləndirilib. Bağlanmış forma, ölçülməmiş.",
 		"meta_twitter_title": "İqtisadiyyat həlli · three.ws",
 		"see_the_raw_price_tables": "Xam qiymət cədvəllərinə bax",
-		"served_by_which_imports_the_authoritative_ga": "<code>/api/play/solver</code> tərəfindən təqdim edilir, bu, oyun modullarını təkrar ifadə etmək əvəzinə, onları idxal edir: <code>items.js</code>-dən gəlir əyriləri, <code>activities.js</code>-dən ritmlər, <code>shop.js</code>-dən qiymətlər və <code>world-features.js</code>-dən hər düyün tənzimləmələri. Bu səhifədəki heç bir rəqəm ölçülməmiş, nümunə götürülməmiş və ya transkripti edilməmişdir, buna görə də serverin faktiki fəaliyyətindən uzaqlaşa bilməz. Modelin fərziyyələri hər nəticə ilə dərc olunur və bu səhifənin alt hissəsində siyahıya alınır, çünki fərziyyələri olmayan bir qiymət yalançıdır. Pul, dünyadan heç vaxt ayrılmayan bir oyun resursudur; yalnız butik açılışlar və ödənişli fırlanmalar zəncirə toxunur.",
 		"so_we_solved_them_move_the_level": "Beləliklə, biz onları həll etdik. Aşağıdakı səviyyəni dəyişdirin və bütün dünya yenidən qiymətləndirilir: hər ağac, hər daş, hər göl, təkər, mağaza və içindəki hər mob.",
 		"the_play_world_economy_solved": "/play dünya iqtisadiyyatı, həll edildi",
 		"what_is_an_hour_actually_worth": "Bir saat <em>əslində</em> nə qədər dəyər?"

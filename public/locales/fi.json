@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "Jokainen solmu /play-maailmassa, hinnoiteltu tarkasti, jokaisella tasolla. Suljettu muoto, ei mitattu.",
 		"meta_twitter_title": "Talouden ratkaisu · three.ws",
 		"see_the_raw_price_tables": "Katso raakatietotaulukot",
-		"served_by_which_imports_the_authoritative_ga": "Tarjoaa <code>/api/play/solver</code>, joka tuo sisään auktorisoidut pelimoduulit sen sijaan, että toistaisi niitä: tuottokäyrät <code>items.js</code>, rytmit <code>activities.js</code>, hinnat <code>shop.js</code> ja per-solmu säätö <code>world-features.js</code>. Tällä sivulla ei ole mitattu, näytteistetty tai transkriptoitu numeroa, joten se ei voi poiketa siitä, mitä palvelin todella tekee. Mallin oletukset julkaistaan jokaisen tuloksen yhteydessä ja listataan tämän sivun alareunassa, koska hinta ilman oletuksia on valhe. Käteinen on peliresurssi, joka ei koskaan poistu maailmasta; vain boutique-avaukset ja maksulliset pyöräytykset koskettavat ketjua.",
 		"so_we_solved_them_move_the_level": "Joten ratkaisimme ne. Siirrä tasoa alhaalla ja koko maailma hinnoittelee uudelleen: jokainen puu, jokainen kivi, jokainen lampi, pyörä, kauppa ja jokainen mob siinä.",
 		"the_play_world_economy_solved": "/play-maailman talous, ratkaistu",
 		"what_is_an_hour_actually_worth": "Mitä tunti <em>oikeasti</em> on arvoltaan?"

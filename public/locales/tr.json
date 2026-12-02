@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "/play dünyasındaki her düğüm, her seviyede tam olarak fiyatlandırılmıştır. Kapalı form, ölçülmemiş.",
 		"meta_twitter_title": "Ekonomi çözücü · three.ws",
 		"see_the_raw_price_tables": "Ham fiyat tablolarını görüntüle",
-		"served_by_which_imports_the_authoritative_ga": "<code>/api/play/solver</code> tarafından sağlanır; bu, yetkili oyun modüllerini yeniden ifade etmek yerine ithal eder: <code>items.js</code>'den getiri eğrileri, <code>activities.js</code>'den ritimler, <code>shop.js</code>'den fiyatlar ve <code>world-features.js</code>'den düğüm başına ayarlamalar. Bu sayfadaki hiçbir sayı ölçülmedi, örneklenmedi veya transkribe edilmedi, bu nedenle sunucunun gerçekten yaptığı şeyden sapamaz. Modelin varsayımları her sonuçla birlikte yayınlanır ve bu sayfanın en altında listelenir, çünkü varsayımları olmadan belirtilen bir oran yalandır. Nakit, dünyadan asla çıkmayan bir oyun kaynağıdır; yalnızca butik açılımlar ve ücretli dönüşler zinciri etkiler.",
 		"so_we_solved_them_move_the_level": "Yani onları çözdük. Aşağıdaki seviyeyi hareket ettirin ve tüm dünya yeniden fiyatlandırılır: her ağaç, her taş, her gölet, tekerlek, dükkan ve içindeki her mob.",
 		"the_play_world_economy_solved": "/play dünya ekonomisi, çözüldü",
 		"what_is_an_hour_actually_worth": "Bir saat <em>aslında</em> ne kadar değerli?"

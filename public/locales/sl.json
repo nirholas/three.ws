@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "Vsako vozlišče v svetu /play, natančno ocenjeno, na vsaki ravni. Zaprta oblika, ne merjeno.",
 		"meta_twitter_title": "Rešitelj ekonomije · three.ws",
 		"see_the_raw_price_tables": "Oglejte si surove cenovne tabele",
-		"served_by_which_imports_the_authoritative_ga": "Servirano z <code>/api/play/solver</code>, ki uvaža avtoritativne igralne module namesto, da bi jih ponavljalo: krivulje donosa iz <code>items.js</code>, ritmi iz <code>activities.js</code>, cene iz <code>shop.js</code> in prilagoditve na voznik iz <code>world-features.js</code>. Nobena številka na tej strani ni bila izmerjena, vzorčena ali prepisana, zato se ne more odmakniti od tega, kar strežnik dejansko počne. Predpostavke modela so objavljene z vsakim rezultatom in navedene na dnu te strani, ker je stopnja, navedena brez svojih predpostavk, laž. Gotovina je igralni vir, ki nikoli ne zapusti sveta; le butični odklenki in plačljivi obrati se dotikajo verige.",
 		"so_we_solved_them_move_the_level": "Torej smo jih rešili. Premaknite raven spodaj in celoten svet ponovno oceni: vsak drevo, vsak kamen, vsak ribnik, kolo, trgovina in vsak mob v njem.",
 		"the_play_world_economy_solved": "Ekonomija /play sveta, rešena",
 		"what_is_an_hour_actually_worth": "Koliko dejansko stane ura <em>dejansko</em>?"

@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "I-node ngayinye emhlabeni we /play, ibhajethi kahle, kuzo zonke izinga. Indlela evaliwe, hhayi elinganisiwe.",
 		"meta_twitter_title": "Isixazululo somnotho · three.ws",
 		"see_the_raw_price_tables": "Bheka amatafela amanani raw",
-		"served_by_which_imports_the_authoritative_ga": "Ithunyelwe ngu <code>/api/play/solver</code>, ethatha imodyuli zomdlalo ezisemthethweni esikhundleni sokuziphinda: ama-yield curves avela ku <code>items.js</code>, ama-cadences avela ku <code>activities.js</code>, amanani avela ku <code>shop.js</code> kanye nokulungiswa kwe-per-node avela ku <code>world-features.js</code>. Akukho inombolo kuleli khasi eyalinganisiwe, yathathwa noma yabhala, ngakho ayikwazi ukuphuma kulokho okwenziwa yiserver. Izinkolelo zomodeli zishicilelwe nazo zonke imiphumela futhi zibalwe phansi kwaleli khasi, ngoba izinga elishiwo ngaphandle kwezinkolelo zalo liyiqiniso. Imali iyinsiza yomdlalo engashiyi umhlaba; kuphela ukuvuleka kwe-boutique nezinsiza ezikhokhelwayo ezithinta uchungechunge.",
 		"so_we_solved_them_move_the_level": "Ngakho sixazulule. Phakamisa izinga elingezansi futhi umhlaba wonke uphinde ubize: yonke imithi, wonke itshe, wonke umfula, isondo, isitolo kanye nezinhlanga zakhona.",
 		"the_play_world_economy_solved": "Umnotho we /play, usuxazululiwe",
 		"what_is_an_hour_actually_worth": "Iyini inani lehora <em>empeleni</em>?"

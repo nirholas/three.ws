@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "Gach nóid sa domhan /play, praghsáilte go cruinn, ag gach leibhéal. Cruth dúnta, ní thomhas.",
 		"meta_twitter_title": "An réiteach eacnamaíochta · three.ws",
 		"see_the_raw_price_tables": "Féach ar na táblaí praghsanna amh",
-		"served_by_which_imports_the_authoritative_ga": "Seirbhísí ó <code>/api/play/solver</code>, a thagann le modúil cluiche údarásacha seachas iad a athrá: na cuairteanna toradh ó <code>items.js</code>, na cadences ó <code>activities.js</code>, na praghsanna ó <code>shop.js</code> agus an tuning per-node ó <code>world-features.js</code>. Ní raibh aon uimhir ar an leathanach seo tomhaiste, sampláilte ná trascríofa, mar sin ní féidir léi dul as a chéile ó cad a dhéanann an freastalaí i ndáiríre. Tá na hionchais atá ag an múnla foilsithe le gach toradh agus liostaithe ag bun an leathanach seo, mar tá ráta a luaitear gan a hionchais bréagach. Is acmhainn cluiche é airgead nach fhágann an domhan; ní théann ach laige boutique agus casadh íoctha i dteagmháil leis an slabhra.",
 		"so_we_solved_them_move_the_level": "Mar sin, réitigh muid iad. Bog an leibhéal thíos agus athphraghsáiltear an domhan ar fad: gach crann, gach carraig, gach loch, an roth, an siopa agus gach mob ann.",
 		"the_play_world_economy_solved": "An eacnamaíocht domhanda /play, réitithe",
 		"what_is_an_hour_actually_worth": "Cad é luach uair <em>i ndáiríre</em>?"

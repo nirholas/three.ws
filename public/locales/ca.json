@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "Cada node en el món /play, preu exacte, a cada nivell. Forma tancada, no mesurat.",
 		"meta_twitter_title": "El solucionador d'economia · three.ws",
 		"see_the_raw_price_tables": "Veure les taules de preus en brut",
-		"served_by_which_imports_the_authoritative_ga": "Servit per <code>/api/play/solver</code>, que importa els mòduls de joc autoritzats en comptes de repetir-los: les corbes de rendiment de <code>items.js</code>, les cadències de <code>activities.js</code>, els preus de <code>shop.js</code> i la configuració per node de <code>world-features.js</code>. Cap número d'aquesta pàgina ha estat mesurat, mostrat o transcrit, així que no pot desviar-se del que realment fa el servidor. Les suposicions del model es publiquen amb cada resultat i es llisten al final d'aquesta pàgina, perquè una tarifa citada sense les seves suposicions és una mentida. El diner és un recurs del joc que mai no deixa el món; només els desbloquejos boutique i les girades de pagament toquen la cadena.",
 		"so_we_solved_them_move_the_level": "Així que els hem resolt. Mou el nivell a continuació i tot el món es revalora: cada arbre, cada roca, cada estany, la roda, la botiga i cada mob en ell.",
 		"the_play_world_economy_solved": "L'economia del món /play, resolta",
 		"what_is_an_hour_actually_worth": "Quin valor té una hora <em>realment</em>?"

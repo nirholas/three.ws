@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "/play dunyosidagi har bir tugun, har bir darajada aniq narxlarda. Yopiq shaklda, o'lchanmagan.",
 		"meta_twitter_title": "Iqtisodiy muammo yechuvchi · three.ws",
 		"see_the_raw_price_tables": "Xom narxlar jadvalini ko'ring",
-		"served_by_which_imports_the_authoritative_ga": "<code>/api/play/solver</code> orqali taqdim etiladi, bu mualliflik o'yin modullarini qayta ifodalash o'rniga import qiladi: <code>items.js</code> dan daromad egri chiziqlari, <code>activities.js</code> dan ritmlar, <code>shop.js</code> dan narxlar va <code>world-features.js</code> dan har bir tugun sozlamalari. Ushbu sahifadagi hech qanday raqam o'lchanmagan, namuna olinmagan yoki yozilmagan, shuning uchun serverning haqiqiy ishidan chetga chiqishi mumkin emas. Modelning farazlari har bir natija bilan e'lon qilinadi va ushbu sahifaning pastki qismida ro'yxatga olinadi, chunki farazlarsiz keltirilgan stavka yolg'on. Naqd pul - bu hech qachon dunyoni tark etmaydigan o'yin resursi; faqat butik ochilishlar va pullik aylanishlar zanjirga ta'sir qiladi.",
 		"so_we_solved_them_move_the_level": "Shunday qilib, biz ularni hal qildik. Quyidagi darajani harakatlantiring va butun dunyo qayta narxlansin: har bir daraxt, har bir tosh, har bir hovuz, g'ildirak, do'kon va undagi har bir to'da.",
 		"the_play_world_economy_solved": "/play dunyo iqtisodiyoti, hal qilingan",
 		"what_is_an_hour_actually_worth": "Bir soat <em>aslida</em> qancha turadi?"

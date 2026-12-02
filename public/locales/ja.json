@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "/playの世界のすべてのノード、すべてのレベルで正確に価格設定されています。閉じた形で、測定されていません。",
 		"meta_twitter_title": "経済ソルバー · three.ws",
 		"see_the_raw_price_tables": "生の価格表を見る",
-		"served_by_which_imports_the_authoritative_ga": "<code>/api/play/solver</code>によって提供され、権威あるゲームモジュールを再述するのではなくインポートします：<code>items.js</code>からの利回り曲線、<code>activities.js</code>からのケイデンス、<code>shop.js</code>からの価格、<code>world-features.js</code>からのノードごとの調整。このページの数値は測定、サンプリング、または転記されていないため、サーバーが実際に行うことから逸脱することはありません。モデルの仮定はすべての結果と共に公開され、このページの下部にリストされています。仮定なしに引用されたレートは嘘です。現金は世界から決して離れないゲームリソースです。ブティックのアンロックや有料スピンのみがチェーンに触れます。",
 		"so_we_solved_them_move_the_level": "だから私たちはそれを解決しました。下のレベルを動かすと、世界全体の価格が再設定されます：すべての木、すべての岩、すべての池、車輪、店、そしてその中の各モブ。",
 		"the_play_world_economy_solved": "/playの世界経済、解決済み",
 		"what_is_an_hour_actually_worth": "1時間は実際に<em>いくら</em>の価値があるのか？"

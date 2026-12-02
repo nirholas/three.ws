@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "/play 世界中的每個節點，精確定價，適用於每個級別。封閉形式，而非測量。",
 		"meta_twitter_title": "經濟解決者 · three.ws",
 		"see_the_raw_price_tables": "查看原始價格表",
-		"served_by_which_imports_the_authoritative_ga": "由<code>/api/play/solver</code>提供，該接口導入權威遊戲模組，而不是重述它們：來自<code>items.js</code>的收益曲線，來自<code>activities.js</code>的節奏，來自<code>shop.js</code>的價格，以及來自<code>world-features.js</code>的每節點調整。此頁面上的數字未經測量、取樣或轉錄，因此無法偏離伺服器實際執行的內容。模型的假設與每個結果一起發布，並列在此頁面底部，因為未附帶假設的報價是謊言。現金是遊戲資源，永遠不會離開世界；只有精品解鎖和付費旋轉會觸及鏈。",
 		"so_we_solved_them_move_the_level": "所以我們解決了它們。移動下面的級別，整個世界重新定價：每棵樹、每塊石頭、每個池塘、輪子、商店和其中的每個怪物。",
 		"the_play_world_economy_solved": "/play世界經濟，已解決",
 		"what_is_an_hour_actually_worth": "一小時<em>實際上</em>值多少？"

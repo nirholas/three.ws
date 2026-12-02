@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "Çdo nod në botën /play, çmuar saktësisht, në çdo nivel. Forma e mbyllur, jo e matur.",
 		"meta_twitter_title": "Zgjidhësi i ekonomisë · three.ws",
 		"see_the_raw_price_tables": "Shiko tabelat e çmimeve të papërpunuara",
-		"served_by_which_imports_the_authoritative_ga": "Shërbyer nga <code>/api/play/solver</code>, i cili importon modulet autoritative të lojës në vend që t'i ripërsërisë ato: kurbat e të ardhurave nga <code>items.js</code>, ritmet nga <code>activities.js</code>, çmimet nga <code>shop.js</code> dhe rregullimi për çdo nod nga <code>world-features.js</code>. Asnjë numër në këtë faqe nuk është matur, mostruar ose transkriptuar, kështu që nuk mund të largohet nga ajo që serveri bën në të vërtetë. Supozimet e modelit publikohen me çdo rezultat dhe listohen në fund të kësaj faqeje, sepse një tarifë e cituar pa supozimet e saj është një gënjeshtër. Para është një burim loje që kurrë nuk largohet nga bota; vetëm çelësat e butikëve dhe rrotullimet e paguara prekin zinxhirin.",
 		"so_we_solved_them_move_the_level": "Pra, ne i zgjidhëm ata. Lëvizni nivelin më poshtë dhe e gjithë bota riçmon: çdo pemë, çdo gur, çdo pellg, rrota, dyqani dhe çdo mob në të.",
 		"the_play_world_economy_solved": "Ekonomia e botës /play, e zgjidhur",
 		"what_is_an_hour_actually_worth": "Sa vlen një orë <em>në të vërtetë</em>?"

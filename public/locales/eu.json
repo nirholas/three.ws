@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "/play munduko nodo guztiak, zehazki prezioztatuak, maila guztietan. Itxurazko forma, neurtuta ez.",
 		"meta_twitter_title": "Ekonomia irtenbidea · three.ws",
 		"see_the_raw_price_tables": "Ikusi prezio gordinen taulak",
-		"served_by_which_imports_the_authoritative_ga": "<code>/api/play/solver</code> bidez zerbitzatzen da, autoritatezko joko moduluekin inportatzen ditu, berriro adierazi beharrean: <code>items.js</code>-ko irabazi kurbak, <code>activities.js</code>-ko erritmoak, <code>shop.js</code>-ko prezioak eta <code>world-features.js</code>-ko nodo bakoitzeko doikuntza. Orrialde honetan agertzen den zenbaki bakar bat ere ez da neurtu, lagin hartu edo transkribatu, beraz, zerbitzariak benetan egiten duenetik aldentzeko aukera ez du. Modeloko aurreikuspenak emaitza bakoitzarekin argitaratzen dira eta orrialde honen behealdean zerrendatzen dira, aurreikuspenik gabe adierazitako tasa gezurra baita. Dirua joko baliabide bat da, inoiz ez da mundutik ateratzen; boutique desblokeatzeak eta ordaindutako bira bakarrik ukitzen dute katean.",
 		"so_we_solved_them_move_the_level": "Beraz, konpondu ditugu. Mugitu beheko maila eta mundu osoak prezioa aldatzen du: zuhaitz bakoitza, arroka bakoitza, putzu bakoitza, gurpila, denda eta bertako mob bakoitza.",
 		"the_play_world_economy_solved": "/play munduko ekonomia, konponduta",
 		"what_is_an_hour_actually_worth": "Ordu bat <em>benetan</em> zenbat balio du?"

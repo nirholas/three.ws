@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "Svaki čvor u svetu /play, tačno cenjen, na svakom nivou. Zatvorena forma, ne mereno.",
 		"meta_twitter_title": "Rešavač ekonomije · three.ws",
 		"see_the_raw_price_tables": "Pogledajte sirove cenovne tabele",
-		"served_by_which_imports_the_authoritative_ga": "Servirano od <code>/api/play/solver</code>, koji uvozi autoritativne module igara umesto da ih ponavlja: krive prinosa iz <code>items.js</code>, ritmovi iz <code>activities.js</code>, cene iz <code>shop.js</code> i podešavanje po čvoru iz <code>world-features.js</code>. Nijedan broj na ovoj stranici nije meren, uzorkovan ili transkribovan, tako da se ne može odvojiti od onoga što server zapravo radi. Pretpostavke modela su objavljene sa svakim rezultatom i navedene na dnu ove stranice, jer je stopa citirana bez svojih pretpostavki laž. Gotovina je resurs u igri koji nikada ne napušta svet; samo butik otključavanja i plaćeni spinovi dodiruju lanac.",
 		"so_we_solved_them_move_the_level": "Dakle, rešili smo ih. Pomaknite nivo ispod i ceo svet će ponovo odrediti cene: svako drvo, svaka stena, svaka bara, točak, prodavnica i svaki mob u njoj.",
 		"the_play_world_economy_solved": "Ekonomija /play sveta, rešena",
 		"what_is_an_hour_actually_worth": "Koliko zapravo vredi sat <em>zapravo</em>?"

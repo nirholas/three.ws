@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "/play 세계의 모든 노드, 모든 레벨에서 정확하게 가격 책정됨. 닫힌 형태, 측정되지 않음.",
 		"meta_twitter_title": "경제 해결사 · three.ws",
 		"see_the_raw_price_tables": "원시 가격 테이블 보기",
-		"served_by_which_imports_the_authoritative_ga": "<code>/api/play/solver</code>에 의해 제공되며, 권위 있는 게임 모듈을 재진술하는 것이 아니라 가져옵니다: <code>items.js</code>의 수익 곡선, <code>activities.js</code>의 리듬, <code>shop.js</code>의 가격 및 <code>world-features.js</code>의 노드별 조정. 이 페이지의 숫자는 측정, 샘플링 또는 전사되지 않았으므로 서버가 실제로 수행하는 것에서 벗어날 수 없습니다. 모델의 가정은 모든 결과와 함께 게시되며 이 페이지 하단에 나열되어 있습니다. 가정 없이 인용된 비율은 거짓입니다. 현금은 결코 세상을 떠나지 않는 게임 자원입니다; 오직 부티크 잠금 해제와 유료 스핀만이 체인에 영향을 미칩니다.",
 		"so_we_solved_them_move_the_level": "그래서 우리는 그것들을 해결했습니다. 아래 레벨을 이동하면 전체 세계의 가격이 조정됩니다: 모든 나무, 모든 바위, 모든 연못, 바퀴, 상점 및 그 안의 모든 몹.",
 		"the_play_world_economy_solved": "/play 세계 경제, 해결됨",
 		"what_is_an_hour_actually_worth": "한 시간 <em>실제로</em> 얼마의 가치가 있나요?"

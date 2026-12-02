@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "Kiekvienas mazgas /play pasaulyje, tiksliai įkainotas, kiekviename lygyje. Uždara forma, ne matuota.",
 		"meta_twitter_title": "Ekonomikos sprendėjas · three.ws",
 		"see_the_raw_price_tables": "Peržiūrėti žaliavas kainų lenteles",
-		"served_by_which_imports_the_authoritative_ga": "Teikia <code>/api/play/solver</code>, kuris importuoja autoritetingus žaidimų modulius, o ne juos perrašinėja: pajamingumo kreivės iš <code>items.js</code>, ritmai iš <code>activities.js</code>, kainos iš <code>shop.js</code> ir per mazgą derinimas iš <code>world-features.js</code>. Nėra jokio skaičiaus šioje pusėje, kuris būtų matuojamas, imamas ar perrašomas, todėl jis negali nukrypti nuo to, ką serveris iš tikrųjų daro. Modelio prielaidos yra paskelbtos su kiekvienu rezultatu ir išvardytos šios pusės apačioje, nes tarifas, nurodytas be savo prielaidų, yra melas. Grynieji pinigai yra žaidimo išteklius, kuris niekada neišeina iš pasaulio; tik boutique atrakcionai ir mokami sukimai liečia grandinę.",
 		"so_we_solved_them_move_the_level": "Taigi mes juos išsprendėme. Perkelkite lygį žemiau ir visas pasaulis perskaičiuos: kiekvienas medis, kiekviena uola, kiekvienas tvenkinys, ratas, parduotuvė ir kiekvienas mobas joje.",
 		"the_play_world_economy_solved": "/play pasaulio ekonomika, išspręsta",
 		"what_is_an_hour_actually_worth": "Kiek iš tikrųjų verta valanda <em></em>?"

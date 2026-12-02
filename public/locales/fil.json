@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "Bawat node sa /play world, eksaktong na-presyo, sa bawat antas. Closed form, hindi nasusukat.",
 		"meta_twitter_title": "Ang tagapag-solve ng ekonomiya · three.ws",
 		"see_the_raw_price_tables": "Tingnan ang mga raw na talahanayan ng presyo",
-		"served_by_which_imports_the_authoritative_ga": "Ipinagkakaloob ng <code>/api/play/solver</code>, na nag-iimport ng mga awtoritatibong module ng laro sa halip na ulitin ang mga ito: ang mga yield curve mula sa <code>items.js</code>, ang mga cadence mula sa <code>activities.js</code>, ang mga presyo mula sa <code>shop.js</code> at ang per-node tuning mula sa <code>world-features.js</code>. Walang numero sa pahinang ito ang nasukat, sinample o na-transcribe, kaya hindi ito maaaring lumihis mula sa aktwal na ginagawa ng server. Ang mga palagay ng modelo ay inilathala kasama ng bawat resulta at nakalista sa ibaba ng pahinang ito, dahil ang rate na binanggit nang walang mga palagay ay isang kasinungalingan. Ang cash ay isang mapagkukunan ng laro na hindi kailanman umaalis sa mundo; tanging ang mga boutique unlocks at bayad na spins ang humahawak sa chain.",
 		"so_we_solved_them_move_the_level": "Kaya't nalutas namin sila. Ilipat ang antas sa ibaba at muling ipaprice ang buong mundo: bawat puno, bawat bato, bawat lawa, ang gulong, ang tindahan at bawat mob dito.",
 		"the_play_world_economy_solved": "Ang /play na ekonomiya ng mundo, nalutas",
 		"what_is_an_hour_actually_worth": "Ano ang halaga ng isang oras <em>talaga</em>?"

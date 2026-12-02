@@ -97,7 +97,7 @@ export default wrap(async (req, res) => {
 				onchain: true,
 				chain: 'solana',
 				summary:
-					'The platform coin, spent on-chain from the player’s connected wallet to unlock premium cosmetics and paid spins.',
+					'The platform coin, spent on-chain from the player’s connected wallet to unlock premium cosmetics. The wheel is free.',
 			},
 		},
 

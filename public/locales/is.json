@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "Hver hnútur í /play heiminum, verðlagður nákvæmlega, á hverju stigi. Lokað form, ekki mælt.",
 		"meta_twitter_title": "Efnahagslausnir · three.ws",
 		"see_the_raw_price_tables": "Skoða hráu verðtöflurnar",
-		"served_by_which_imports_the_authoritative_ga": "Þjónustað af <code>/api/play/solver</code>, sem flytur inn opinberu leikjaskrárnar frekar en að endurtaka þær: ávöxtunarkúrfurnar frá <code>items.js</code>, taktarnir frá <code>activities.js</code>, verðin frá <code>shop.js</code> og stillingarnar per node frá <code>world-features.js</code>. Engin tala á þessari síðu var mæld, sýnd eða afrituð, svo hún getur ekki verið frábrugðin því sem þjónninn gerir í raun. Forsendur líkansins eru birtar með hverju niðurstöðu og skráðar neðst á þessari síðu, því verð sem er tilkynnt án forsendna er lygi. Peningar eru leikjaauðlind sem aldrei yfirgefa heiminn; aðeins sérsniðnar opnanir og greiddar snúningar snerta keðjuna.",
 		"so_we_solved_them_move_the_level": "Svo við leystum þau. Færðu stigann hér að neðan og allt heimurinn endurverðleggst: hvert tré, hver steinn, hver tjörn, hjólið, búðin og hver einasti hópur í henni.",
 		"the_play_world_economy_solved": "Efnahagur /play heimsins, leystur",
 		"what_is_an_hour_actually_worth": "Hvað er klukkustund <em>í raun</em> virði?"

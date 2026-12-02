@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "Elke knoop in die /play wêreld, presies geprys, op elke vlak. Geslote vorm, nie gemeet nie.",
 		"meta_twitter_title": "Die ekonomie-oplosser · three.ws",
 		"see_the_raw_price_tables": "Sien die rou prys tafels",
-		"served_by_which_imports_the_authoritative_ga": "Bedien deur <code>/api/play/solver</code>, wat die gesaghebbende speletjie-modules invoer eerder as om hulle te herhaal: die opbrengskoerse van <code>items.js</code>, die ritmes van <code>activities.js</code>, die pryse van <code>shop.js</code> en die per-node afstemming van <code>world-features.js</code>. Geen nommer op hierdie bladsy is gemeet, monsters geneem of getranskribeer nie, so dit kan nie afwyk van wat die bediener werklik doen nie. Die model se aannames word saam met elke resultaat gepubliseer en onderaan hierdie bladsy gelys, want 'n tarief wat aangehaal word sonder sy aannames is 'n leuen. Kontant is 'n speletjie-hulpbron wat nooit die wêreld verlaat nie; slegs boetiek ontsluitings en betaalde draaie raak die ketting.",
 		"so_we_solved_them_move_the_level": "So ons het hulle opgelos. Verskuif die vlak hieronder en die hele wêreld herprys: elke boom, elke rots, elke poel, die wiel, die winkel en elke mob daarin.",
 		"the_play_world_economy_solved": "Die /play wêreld ekonomie, opgelos",
 		"what_is_an_hour_actually_worth": "Wat is 'n uur <em>werklik</em> werd?"

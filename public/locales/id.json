@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "Setiap node di dunia /play, dihargai dengan tepat, di setiap level. Bentuk tertutup, tidak diukur.",
 		"meta_twitter_title": "Penyelesai ekonomi · three.ws",
 		"see_the_raw_price_tables": "Lihat tabel harga mentah",
-		"served_by_which_imports_the_authoritative_ga": "Disajikan oleh <code>/api/play/solver</code>, yang mengimpor modul game otoritatif daripada mengulangi mereka: kurva hasil dari <code>items.js</code>, irama dari <code>activities.js</code>, harga dari <code>shop.js</code> dan penyetelan per-node dari <code>world-features.js</code>. Tidak ada angka di halaman ini yang diukur, diambil sampel, atau ditranskripsikan, jadi tidak dapat menyimpang dari apa yang sebenarnya dilakukan server. Asumsi model dipublikasikan dengan setiap hasil dan terdaftar di bagian bawah halaman ini, karena tarif yang dikutip tanpa asumsi adalah kebohongan. Uang tunai adalah sumber daya game yang tidak pernah meninggalkan dunia; hanya pembukaan butik dan putaran berbayar yang menyentuh rantai.",
 		"so_we_solved_them_move_the_level": "Jadi kami telah menyelesaikannya. Pindahkan level di bawah dan seluruh dunia akan mengubah harga: setiap pohon, setiap batu, setiap kolam, roda, toko, dan setiap mob di dalamnya.",
 		"the_play_world_economy_solved": "Ekonomi dunia /play, diselesaikan",
 		"what_is_an_hour_actually_worth": "Sebenarnya, satu jam <em>bernilai</em> berapa?"

@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "Cada nó no mundo /play, precificado exatamente, em cada nível. Forma fechada, não medida.",
 		"meta_twitter_title": "O solucionador de economia · three.ws",
 		"see_the_raw_price_tables": "Veja as tabelas de preços brutos",
-		"served_by_which_imports_the_authoritative_ga": "Servido por <code>/api/play/solver</code>, que importa os módulos de jogo autoritativos em vez de repeti-los: as curvas de rendimento de <code>items.js</code>, as cadências de <code>activities.js</code>, os preços de <code>shop.js</code> e a afinação por nó de <code>world-features.js</code>. Nenhum número nesta página foi medido, amostrado ou transcrito, portanto não pode divergir do que o servidor realmente faz. As suposições do modelo são publicadas com cada resultado e listadas no final desta página, porque uma taxa citada sem suas suposições é uma mentira. Dinheiro é um recurso do jogo que nunca sai do mundo; apenas desbloqueios boutique e giros pagos tocam a cadeia.",
 		"so_we_solved_them_move_the_level": "Então nós os resolvemos. Mova o nível abaixo e todo o mundo repricará: cada árvore, cada pedra, cada lago, a roda, a loja e cada mob nele.",
 		"the_play_world_economy_solved": "A economia do mundo /play, resolvida",
 		"what_is_an_hour_actually_worth": "Quanto vale uma hora <em>realmente</em>?"

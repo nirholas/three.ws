@@ -108,6 +108,8 @@ describe('GET /api/play/economy', () => {
 		expect(currencies.cash.onchain).toBe(false);
 		expect(currencies.token.onchain).toBe(true);
 		expect(currencies.token.chain).toBe('solana');
+		// Paid spins are closed (paid_spins), so $THREE no longer buys a spin.
+		expect(currencies.token.summary).not.toMatch(/spin/i);
 		// The separation is the design; a client must never have to guess which
 		// currency a price is denominated in.
 		expect(currencies.cash.label).not.toBe(currencies.token.label);

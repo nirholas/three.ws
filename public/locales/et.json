@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "Iga sõlm /play maailmas, täpselt hinnatud, igal tasemel. Suletud kujul, mitte mõõdetud.",
 		"meta_twitter_title": "Majanduse lahendaja · three.ws",
 		"see_the_raw_price_tables": "Vaata toore hinnatabeleid",
-		"served_by_which_imports_the_authoritative_ga": "Teenindab <code>/api/play/solver</code>, mis impordib autoriteetsed mängumoodulid, mitte ei kordab neid: tootlikkuse kõverad <code>items.js</code>, rütmid <code>activities.js</code>, hinnad <code>shop.js</code> ja per-node häälestus <code>world-features.js</code>. Ükski number sellel lehel ei ole mõõdetud, proovitud ega transkribeeritud, seega ei saa see erineda sellest, mida server tegelikult teeb. Mudeli eeldused avaldatakse iga tulemusega ja loetletakse selle lehe allosas, sest hind, mis on esitatud ilma oma eeldusteta, on vale. Raha on mängu ressurss, mis ei lahku maailmast; ainult boutique lukustused ja tasulised keerutused puudutavad ahelat.",
 		"so_we_solved_them_move_the_level": "Nii et me lahendasime need. Liiguta allolevat taset ja kogu maailm hindab ümber: iga puu, iga kivi, iga tiik, ratas, pood ja iga mob selles.",
 		"the_play_world_economy_solved": "/play maailma majandus, lahendatud",
 		"what_is_an_hour_actually_worth": "Mis on tunni <em>tegelik</em> väärtus?"

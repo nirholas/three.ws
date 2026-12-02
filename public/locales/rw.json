@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "Buri node mu isi ya /play, igiciro cyayo neza, ku rwego rwose. Uburyo bwihariye, ntibipimwa.",
 		"meta_twitter_title": "Umukino w'ubukungu · three.ws",
 		"see_the_raw_price_tables": "Reba ibiciro by'ukuri",
-		"served_by_which_imports_the_authoritative_ga": "Iherezo rya <code>/api/play/solver</code>, ryinjiza imiyoboro y'imikino y'ukuri aho kuyisubiramo: imiyoboro y'inyungu iva muri <code>items.js</code>, imirongo iva muri <code>activities.js</code>, ibiciro biva muri <code>shop.js</code> n'ibipimo bya buri node biva muri <code>world-features.js</code>. Nta mubare uri kuri iyi paji wigeze ukurwaho, gufatwa cyangwa kwandikwa, bityo ntushobora kuva ku byo server ikora. Ibyifuzo by'icyitegererezo byanditswe hamwe n'ibisubizo byose kandi bigaragara hasi kuri iyi paji, kuko igipimo cyavuzwe kitari kumwe n'ibyifuzo byacyo ni ikinyoma. Amafaranga ni umutungo w'umukino udashobora kuva mu isi; gusa gufungura boutique no kwishyura spins ni byo byinjira mu murongo.",
 		"so_we_solved_them_move_the_level": "Nuko twabikemuye. Hindura urwego hasi maze isi yose isubiramo ibiciro: igiti cyose, amabuye yose, ikiyaga cyose, igikuriro, iduka n'ibikoko byose biri muri yo.",
 		"the_play_world_economy_solved": "Ubukungu bw'isi /play, bwakemuwe",
 		"what_is_an_hour_actually_worth": "Isaha <em>niyi</em> ifite agaciro kangana iki?"

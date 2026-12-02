@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "Kila node katika ulimwengu wa /play, bei sahihi, kwa kila kiwango. Mfumo wa kufungwa, si kupimwa.",
 		"meta_twitter_title": "Mchambuzi wa uchumi · three.ws",
 		"see_the_raw_price_tables": "Tazama jedwali la bei za asili",
-		"served_by_which_imports_the_authoritative_ga": "Imetolewa na <code>/api/play/solver</code>, ambayo inaagiza moduli za mchezo zenye mamlaka badala ya kuzirejelea: mikondo ya faida kutoka <code>items.js</code>, midundo kutoka <code>activities.js</code>, bei kutoka <code>shop.js</code> na urekebishaji wa kila nodi kutoka <code>world-features.js</code>. Hakuna nambari kwenye ukurasa huu iliyopimwa, kuchukuliwa au kuandikwa, hivyo haiwezi kutofautiana na kile ambacho seva inafanya. Dhana za mfano zimechapishwa na kila matokeo na orodheshwa chini ya ukurasa huu, kwa sababu kiwango kilichonukuliwa bila dhana zake ni uongo. Fedha ni rasilimali ya mchezo ambayo haitoki kwenye ulimwengu; ni ufunguo wa boutique tu na mizunguko ya kulipia inayogusa mnyororo.",
 		"so_we_solved_them_move_the_level": "Hivyo tumewatatulia. Hamisha kiwango kilichopo chini na ulimwengu mzima unarejeshwa: kila mti, kila jiwe, kila ziwa, gurudumu, duka na kila kundi ndani yake.",
 		"the_play_world_economy_solved": "Uchumi wa ulimwengu wa /play, umetatuliwa",
 		"what_is_an_hour_actually_worth": "Saa moja <em>ni ya thamani gani </em>?"

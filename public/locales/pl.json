@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "Każdy węzeł w świecie /play, wyceniony dokładnie, na każdym poziomie. Forma zamknięta, nie mierzona.",
 		"meta_twitter_title": "Rozwiązywacz ekonomii · three.ws",
 		"see_the_raw_price_tables": "Zobacz surowe tabele cen",
-		"served_by_which_imports_the_authoritative_ga": "Obsługiwane przez <code>/api/play/solver</code>, które importuje autorytatywne moduły gier zamiast je powtarzać: krzywe dochodowości z <code>items.js</code>, rytmy z <code>activities.js</code>, ceny z <code>shop.js</code> oraz dostosowanie per węzeł z <code>world-features.js</code>. Żaden numer na tej stronie nie został zmierzony, pobrany ani przepisany, więc nie może odbiegać od tego, co naprawdę robi serwer. Założenia modelu są publikowane z każdym wynikiem i wymienione na dole tej strony, ponieważ stawka podana bez swoich założeń to kłamstwo. Gotówka to zasób gry, który nigdy nie opuszcza świata; tylko butikowe odblokowania i płatne obroty dotykają łańcucha.",
 		"so_we_solved_them_move_the_level": "Więc je rozwiązaliśmy. Przesuń poziom poniżej, a cały świat przeliczy ceny: każde drzewo, każdy kamień, każdy staw, koło, sklep i każda mobka w nim.",
 		"the_play_world_economy_solved": "Ekonomia świata /play, rozwiązana",
 		"what_is_an_hour_actually_worth": "Ile tak naprawdę warta jest godzina <em>właściwie</em>?"

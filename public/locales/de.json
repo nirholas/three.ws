@@ -19941,7 +19941,6 @@
 		"meta_twitter_description": "Jeder Knoten in der /play-Welt, genau bepreist, auf jedem Niveau. Geschlossene Form, nicht gemessen.",
 		"meta_twitter_title": "Der Wirtschaftslöser · three.ws",
 		"see_the_raw_price_tables": "Siehe die Rohpreistabellen",
-		"served_by_which_imports_the_authoritative_ga": "Bereitgestellt von <code>/api/play/solver</code>, das die autoritativen Spielmodule importiert, anstatt sie zu wiederholen: die Renditekurven aus <code>items.js</code>, die Kadenz aus <code>activities.js</code>, die Preise aus <code>shop.js</code> und die pro-Knoten-Tuning aus <code>world-features.js</code>. Keine Zahl auf dieser Seite wurde gemessen, entnommen oder transkribiert, sodass sie nicht von dem abweichen kann, was der Server tatsächlich tut. Die Annahmen des Modells werden mit jedem Ergebnis veröffentlicht und am Ende dieser Seite aufgelistet, denn ein Preis ohne seine Annahmen ist eine Lüge. Bargeld ist eine Spielressource, die die Welt nie verlässt; nur Boutique-Freischaltungen und bezahlte Spins berühren die Kette.",
 		"so_we_solved_them_move_the_level": "Also haben wir sie gelöst. Bewege das Level unten und die gesamte Welt wird neu bepreist: jeder Baum, jeder Stein, jeder Teich, das Rad, der Laden und jedes Mob darin.",
 		"the_play_world_economy_solved": "Die /play-Weltwirtschaft, gelöst",
 		"what_is_an_hour_actually_worth": "Was ist eine Stunde <em>eigentlich</em> wert?"
