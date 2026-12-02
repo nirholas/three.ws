@@ -463,7 +463,8 @@ export async function ensureDraftPlan({ agent, imageUrl = null }) {
  * agent-creation surface calls this, so the agent home leads with the coin no
  * matter where the agent was born. Idempotent and never throws: a wallet that
  * cannot be minted now is minted lazily on first use, and the draft is still
- * written so the owner sees the plan. An agent that already launched a coin
+ * written so the owner sees the plan. A new account (api/_lib/custody-policy.js)
+ * gets no platform key at all and stays walletless. An agent that already launched a coin
  * gets no draft.
  *
  * @param {{ agent: { id: string, user_id: string, name?: string, meta?: object|null }, imageUrl?: string|null }} o
@@ -478,7 +479,11 @@ export async function ensureAgentLaunchPath({ agent, imageUrl = null }) {
 			const { getOrCreateAgentSolanaWallet } = await import('./agent-wallet.js');
 			wallet = (await getOrCreateAgentSolanaWallet(agent.id))?.address || null;
 		} catch (err) {
-			console.warn('[agent-token-plan] solana wallet provisioning deferred:', err?.message);
+			// A new account (custody cutoff) has no platform key by design: the
+			// owner connects their own wallet. Not a deferred failure, no warning.
+			if (err?.code !== 'product_closed') {
+				console.warn('[agent-token-plan] solana wallet provisioning deferred:', err?.message);
+			}
 		}
 	}
 	if (agent.meta?.token) return { wallet, plan: none };

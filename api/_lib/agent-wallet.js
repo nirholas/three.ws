@@ -28,6 +28,7 @@ import { encryptSecret, decryptSecret, isEncryptedSecret } from './secret-box.js
 // importing it costs nothing, and concurrent first-time dynamic imports of the
 // same module could resolve to different instances under a test module registry.
 import { sql } from './db.js';
+import { assertCustodyAllowedForAgent } from './custody-policy.js';
 
 const randomBytes = (n) => {
 	const b = new Uint8Array(n);
@@ -124,6 +125,8 @@ export async function getOrCreateAgentEvmWallet(agentId, { chainId = 8453 } = {}
 		return { address: row.wallet_address, created: false };
 	}
 
+	// New accounts never get a platform-held key (api/_lib/custody-policy.js).
+	await assertCustodyAllowedForAgent(agentId);
 	const wallet = await generateAgentWallet();
 	const meta = {
 		...(row.meta || {}),
@@ -417,6 +420,8 @@ export async function getOrCreateAgentSolanaWallet(agentId) {
 		return { address: meta.solana_address, created: false };
 	}
 
+	// New accounts never get a platform-held key (api/_lib/custody-policy.js).
+	await assertCustodyAllowedForAgent(agentId);
 	const sol = await generateSolanaAgentWallet();
 	meta = {
 		...meta,
@@ -537,6 +542,8 @@ export async function ensureAgentWallet(agentId, userId = null, opts = {}) {
 		return { address: meta.solana_address, created: false };
 	}
 
+	// New accounts never get a platform-held key (api/_lib/custody-policy.js).
+	await assertCustodyAllowedForAgent(agentId);
 	const sol = await generateSolanaAgentWallet();
 	const nextMeta = {
 		...meta,

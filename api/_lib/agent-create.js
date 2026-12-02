@@ -7,6 +7,7 @@
 // stay with the caller.
 
 import { sql } from './db.js';
+import { custodyAllowedForUser } from './custody-policy.js';
 import { generateAgentWallet, generateSolanaAgentWallet } from './agent-wallet.js';
 import { ensureAgentLaunchPath } from './agent-token-plan.js';
 import { checkIdentityIntegrity } from './identity-integrity.js';
@@ -26,8 +27,18 @@ export const DEFAULT_AGENT_SKILLS = Object.freeze(['greet', 'present-model', 'va
 // the avatar-agent path degrades. On failure the agent is created with a null
 // wallet_address and no encrypted keys, and a warning is logged (never the
 // secret-box internals). Returns { walletAddress, meta } for the INSERT.
-export async function mintAgentWalletMeta() {
+//
+// Custody cutoff (api/_lib/custody-policy.js): an account opened on or after
+// the cutoff never gets a platform-held key, so for it this returns the same
+// walletless result WITHOUT calling the generators. The agent is created and
+// works; the owner connects their own wallet and signs their own transactions.
+// An owner that cannot be resolved is treated as a new account (fail closed).
+/**
+ * @param {{ userId?: string|null }} [owner]
+ */
+export async function mintAgentWalletMeta({ userId = null } = {}) {
 	try {
+		if (!(await custodyAllowedForUser(userId))) return { walletAddress: null, meta: {} };
 		const [wallet, sol] = await Promise.all([generateAgentWallet(), generateSolanaAgentWallet()]);
 		return {
 			walletAddress: wallet.address,
@@ -94,7 +105,7 @@ export async function createAgentIdentity({
 		integrity = null;
 	}
 
-	const { walletAddress, meta: walletMeta } = await mintAgentWalletMeta();
+	const { walletAddress, meta: walletMeta } = await mintAgentWalletMeta({ userId });
 	const meta = { ...(extraMeta || {}), ...walletMeta };
 	// Stamp the integrity verdict onto the identity so the profile/editor can show
 	// a "distinct identity" signal and reviewers can see what was checked at birth.

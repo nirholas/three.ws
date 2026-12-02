@@ -243,17 +243,21 @@ export const defaultSteps = {
 
 	async sweep_wallet({ transfer, listing, agent }) {
 		const pending = transfer.rotation?.pending;
-		const destination = listing.include_balance ? pending.solana_address : listing.payout_address;
+		// A walletless transfer (a buyer opened after the custody cutoff, see
+		// api/_lib/custody-policy.js) has no wallet to receive the balance, so
+		// everything goes to the seller whatever the listing said.
+		const toBuyer = listing.include_balance && !pending?.walletless;
+		const destination = toBuyer ? pending.solana_address : listing.payout_address;
 		await sweepOldWallet({ transfer, agent, destination });
 		if (pending?.old_evm_address) {
 			// Base funds follow the balance setting when the seller named an EVM
 			// payout address; otherwise they transfer with the agent.
-			const evmDest = listing.include_balance || !listing.snapshot?.payout_evm_address
+			const evmDest = toBuyer || !listing.snapshot?.payout_evm_address
 				? pending.evm_address
 				: listing.snapshot.payout_evm_address;
 			await sweepOldEvmWallet({ transfer: await dbStore.load(transfer.id), agent, destination: evmDest });
 		}
-		await repointPositions({ transfer, agent, includeBalance: listing.include_balance });
+		await repointPositions({ transfer, agent, includeBalance: toBuyer });
 	},
 
 	async swap_keys({ transfer, agent }) {

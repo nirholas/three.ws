@@ -79,6 +79,14 @@ vi.mock('../api/_lib/rate-limit.js', () => ({
 // live 500: three handlers chained `.catch()` onto the call, which threw a
 // TypeError after the wallet row was committed and after the transfer was
 // already on chain. Keep this mock's shape pinned to the real one.
+// These tests cover wallet-creation mechanics for an existing custodial account;
+// the cutoff itself is covered in tests/custody-new-account-gate.test.js.
+vi.mock('../api/_lib/custody-policy.js', () => ({
+	custodyAllowedForUser: async () => true,
+	custodyAllowedForAgent: async () => true,
+	assertCustodyAllowedForUser: async () => {},
+	assertCustodyAllowedForAgent: async () => {},
+}));
 vi.mock('../api/_lib/usage.js', () => ({ recordEvent: vi.fn(() => undefined) }));
 vi.mock('../api/_lib/cache.js', () => ({
 	cacheGet: vi.fn(async () => null),

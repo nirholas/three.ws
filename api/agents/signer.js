@@ -9,6 +9,7 @@
 // revoke transaction, so the on-chain approval disappears too.
 
 import { sql } from '../_lib/db.js';
+import { assertCustodyAllowedForAgent } from '../_lib/custody-policy.js';
 import { cors, json, method, rateLimited } from '../_lib/http.js';
 import { limits } from '../_lib/rate-limit.js';
 import { requireCsrf } from '../_lib/csrf.js';
@@ -75,6 +76,10 @@ async function setMode(req, agentId, principal) {
 		return { status: 202, data: { ...(await view(agentId, principal.userId)), prepared } };
 	}
 
+	// Platform signing needs a platform-held key, which an agent owned by an
+	// account opened after the custody cutoff never has. Refuse before touching
+	// a live session.
+	if (mode === 'platform') await assertCustodyAllowedForAgent(agentId);
 	const revoke = await closeSession(agentId, principal.userId);
 	if (mode === 'external') {
 		const pubkey = await ownerKey(body, principal.userId);

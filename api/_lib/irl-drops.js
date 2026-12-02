@@ -27,6 +27,8 @@ import { env } from './env.js';
 import { sha256 } from './crypto.js';
 import { encodeGeohash } from './geohash.js';
 import { generateSolanaAgentWallet } from './agent-wallet.js';
+import { assertCustodyAllowedForUser, assertCustodyAllowedForAgent } from './custody-policy.js';
+import { ProductClosedError } from './closed-products.js';
 import { decryptSecret } from './secret-box.js';
 import { solanaConnection } from './agent-pumpfun.js';
 import { solanaConnection as rawSolanaConnection } from './solana/connection.js';
@@ -210,6 +212,12 @@ export async function createDrop(cfg) {
 		throw dropError('refund address must be a Solana address', 400, 'invalid_refund_address');
 	}
 
+	// The escrow key is platform-held, so only an account opened before the custody
+	// cutoff may create one. A creator with no account (a bare device) cannot be
+	// shown to be an old account, so it is refused too (api/_lib/custody-policy.js).
+	if (creatorUserId) await assertCustodyAllowedForUser(creatorUserId);
+	else if (creatorAgentId) await assertCustodyAllowedForAgent(creatorAgentId);
+	else throw new ProductClosedError('platform_custody');
 	const escrow = await generateSolanaAgentWallet(); // { address, encrypted_secret }
 	const geocell = encodeGeohash(lat, lng, FIX_CELL_PRECISION);
 	const expiresAt = new Date(Date.now() + ttl).toISOString();

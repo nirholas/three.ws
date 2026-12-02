@@ -12,6 +12,7 @@ import { PublicKey } from '@solana/web3.js';
 import { sql } from '../db.js';
 import { cacheGet, cacheSet } from '../cache.js';
 import { logAudit } from '../audit.js';
+import { assertCustodyAllowedForUser } from '../custody-policy.js';
 import { insertNotification } from '../notify.js';
 import { currentSignatureFor, agreementRequirement } from '../real-funds-agreement.js';
 import { getSolanaAddressBalances } from '../agent-wallet.js';
@@ -559,6 +560,12 @@ async function resolveFunding(user, p, currency) {
 
 async function bidTerms(user, p, kind) {
 	const listing = await loadActiveListingForBid(user, p.listing_id);
+	// A listing that includes the agent's wallet balance hands that balance to the
+	// buyer's platform-held wallet. A buyer opened after the custody cutoff has none
+	// (api/_lib/custody-policy.js), so refuse before any money moves. They can still
+	// buy a listing that leaves the balance with the seller; that agent arrives
+	// walletless.
+	if (listing.include_balance) await assertCustodyAllowedForUser(user.id);
 	const currency = kind === 'buy_now' && p.currency === 'THREE' ? 'THREE' : 'USDC';
 	let amount;
 	if (kind === 'buy_now') {

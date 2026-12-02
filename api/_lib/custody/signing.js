@@ -28,6 +28,7 @@
 // ask.
 
 import { sql } from '../db.js';
+import { custodyAllowedForAgent } from '../custody-policy.js';
 import { prepareExternalTx } from './external-tx.js';
 import { clientError } from './builders.js';
 
@@ -55,10 +56,18 @@ export function parseSignerChoice(value) {
 	return v;
 }
 
-/** The agent's signer row, or the implicit platform default. */
+/**
+ * The agent's signer row, or the implicit default. The default is platform
+ * signing for an agent whose owner may hold platform keys, and external signing
+ * for an agent owned by an account opened after the custody cutoff
+ * (api/_lib/custody-policy.js): it has no platform key to sign with, so every
+ * signing route sends it down the build-then-user-signs path instead.
+ */
 export async function getAgentSigner(agentId) {
 	const [row] = await sql`SELECT * FROM agent_signers WHERE agent_id = ${agentId}`;
-	return row || { agent_id: agentId, mode: 'platform' };
+	if (row) return row;
+	if (await custodyAllowedForAgent(agentId)) return { agent_id: agentId, mode: 'platform' };
+	return { agent_id: agentId, mode: 'external' };
 }
 
 /** A session row's effective status, folding in the expiry clock. */

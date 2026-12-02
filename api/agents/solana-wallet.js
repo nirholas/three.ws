@@ -5,6 +5,8 @@ import { getSessionUser, authenticateBearer, extractBearer } from '../_lib/auth.
 import { assertBearerMaySpend } from '../_lib/spend-scope.js';
 import { requireRealFundsAgreement } from '../_lib/real-funds-agreement.js';
 import { sql } from '../_lib/db.js';
+import { custodyAllowedForAgent } from '../_lib/custody-policy.js';
+import { refuseClosedProduct } from '../_lib/closed-products.js';
 import { confirmOrThrow, pollConfirmation } from '../_lib/solana/confirm.js';
 import { cors, json, method, error, readJson, rateLimited, serverError } from '../_lib/http.js';
 import { limits, clientIp } from '../_lib/rate-limit.js';
@@ -460,6 +462,13 @@ async function handleWallet(req, res, id) {
 		const body = await readJson(req).catch(() => ({}));
 		const importing = body && (body.secret_key || body.vanity_prefix || body.vanity_suffix);
 
+		// Provisioning a wallet, generated or imported, stores a platform-held key.
+		// New accounts never get one (api/_lib/custody-policy.js); an agent that
+		// already has a wallet is just read below, never blocked.
+		if ((importing || !meta.solana_address) && !(await custodyAllowedForAgent(id))) {
+			return refuseClosedProduct(res, 'platform_custody');
+		}
+
 		if (importing) {
 			const sk = body.secret_key;
 			if (!Array.isArray(sk) || sk.length !== 64 || !sk.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)) {
@@ -628,7 +637,7 @@ async function handleWithdraw(req, res, id) {
 	// the real-funds agreements. Checked before CSRF so a refusal does not burn
 	// the owner's single-use token.
 	if (!simulate) assertBearerMaySpend(auth.bearer, req);
-	if (!simulate && !(await requireRealFundsAgreement(req, res, { userId: auth.userId, network, context: 'withdraw' }))) return;
+	if (!simulate && !(await requireRealFundsAgreement(req, res, { userId: auth.userId, network, context: 'withdraw', addresses: [fromAddress, body.destination] }))) return;
 	if (!simulate && !(await requireCsrf(req, res, auth.userId))) return;
 
 	const idempotencyKey =

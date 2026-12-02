@@ -19,6 +19,7 @@ import { sql } from './db.js';
 import { confirmOrThrow, sendAndConfirm } from './solana/confirm.js';
 import { generateSolanaAgentWallet, getSolanaAddressBalances } from './agent-wallet.js';
 import { decryptSecret } from './secret-box.js';
+import { custodyAllowedForUser, assertCustodyAllowedForUser } from './custody-policy.js';
 import { TOKEN_MINT, TOKEN_DECIMALS } from './token/config.js';
 import { publishFeedEvent } from './feed.js';
 
@@ -96,7 +97,8 @@ export async function ensureHumanCitizen({ user, cluster = 'devnet' }) {
 	if (existing) {
 		// Keep the live presence fresh + repair a missing wallet (never hand a
 		// downstream signer an empty secret).
-		if (!existing.meta?.encrypted_solana_secret) {
+		// A new account (api/_lib/custody-policy.js) is never given a platform key.
+		if (!existing.meta?.encrypted_solana_secret && (await custodyAllowedForUser(user.id))) {
 			const wallet = await generateSolanaAgentWallet();
 			const meta = { ...(existing.meta || {}), solana_address: wallet.address, encrypted_solana_secret: wallet.encrypted_secret, solana_wallet_source: 'generated' };
 			const [repaired] = await sql`
@@ -109,12 +111,19 @@ export async function ensureHumanCitizen({ user, cluster = 'devnet' }) {
 		return { citizen: touched, created: false };
 	}
 
-	const wallet = await generateSolanaAgentWallet();
+	// An account opened before the custody cutoff gets the custodial Solana wallet;
+	// a new account joins the Commons walletless (api/_lib/custody-policy.js) and
+	// actions that need a key answer 451 until it connects its own wallet.
+	const wallet = (await custodyAllowedForUser(user.id)) ? await generateSolanaAgentWallet() : null;
 	const home = homeForId(user.id);
 	const meta = {
-		solana_address: wallet.address,
-		encrypted_solana_secret: wallet.encrypted_secret,
-		solana_wallet_source: 'generated',
+		...(wallet
+			? {
+					solana_address: wallet.address,
+					encrypted_solana_secret: wallet.encrypted_secret,
+					solana_wallet_source: 'generated',
+				}
+			: {}),
 		handle: user.username || null,
 	};
 	const [citizen] = await sql`
@@ -142,6 +151,9 @@ export async function ensureHumanCitizen({ user, cluster = 'devnet' }) {
 /** Decrypt the citizen's custodial secret into a Solana Keypair (server-only). */
 export async function recoverCitizenKeypair(citizen) {
 	const enc = citizen.meta?.encrypted_solana_secret;
+	if (!enc) {
+		if (citizen.user_id) await assertCustodyAllowedForUser(citizen.user_id);
+	}
 	if (!enc) throw Object.assign(new Error('citizen has no custodial wallet'), { status: 409, code: 'no_wallet' });
 	const { Keypair } = await import('@solana/web3.js');
 	const secretB64 = await decryptSecret(enc);

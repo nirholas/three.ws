@@ -262,6 +262,10 @@ export function reportServerError(err, { code = 'internal_error', status = 500, 
 // is logged + captured server-side under a correlation id the caller can quote
 // to support; the client only sees a generic description + the ref.
 export function serverError(res, status, code, err, extra = {}) {
+	// A closed product (HTTP 451, api/_lib/closed-products.js) is a deliberate
+	// refusal, not a fault: catch blocks that funnel every error here still hand
+	// the client the refusal and its explanation instead of an opaque 5xx.
+	if (isClosedProductRefusal(err)) return closedProductResponse(res, err);
 	// Coerce a DB outage OR a storage-cap failure to 503 + Retry-After regardless of
 	// the caller's status, so boundaries that catch internally (sitemap, deployments)
 	// advertise "retry shortly" to clients and CDNs exactly like wrap() does, instead
@@ -293,6 +297,16 @@ export function serverError(res, status, code, err, extra = {}) {
 		ref,
 		...extra,
 	}, { 'cache-control': 'no-store' });
+}
+
+// A ProductClosedError (see closed-products.js, which imports this module, so the
+// class is recognised by shape rather than imported).
+function isClosedProductRefusal(err) {
+	return Boolean(err) && err.code === 'product_closed' && err.status === 451 && typeof err.product === 'string';
+}
+
+function closedProductResponse(res, err) {
+	return error(res, 451, 'product_closed', err.message, err.detail && typeof err.detail === 'object' ? err.detail : {});
 }
 
 // Dispatch: client-fault (4xx) keep their descriptive message; server-fault
@@ -774,6 +788,8 @@ export function wrap(handler) {
 			} else if (!res.headersSent && !res.writableEnded) {
 				if (err.code === 'validation_error' && Array.isArray(err.issues)) {
 					validationError(res, err);
+				} else if (isClosedProductRefusal(err)) {
+					closedProductResponse(res, err);
 				} else {
 					error(res, status, err.code || 'bad_request', err.message || 'error');
 				}

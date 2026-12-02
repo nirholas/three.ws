@@ -187,7 +187,11 @@ export default wrap(async (req, res) => {
 				})
 			: null;
 		if (agent?.id) {
-			const wallets = await provisionAgentWallets(agent.id);
+			// A new account (custody cutoff) forks walletless: the fork still succeeds.
+			const wallets = await provisionAgentWallets(agent.id).catch((e) => {
+				if (e?.code === 'product_closed') return { evm: null, solana: null };
+				throw e;
+			});
 			agent = { id: agent.id, wallet_address: wallets.evm, solana_address: wallets.solana };
 			// The forked agent's home leads with its coin like every new agent's.
 			// The wallet is already provisioned, so this only drafts the plan.

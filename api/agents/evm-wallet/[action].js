@@ -116,7 +116,8 @@ async function handleSpend(req, res, id, action) {
 	const rlUser = await limits.withdrawalPerUser(auth.userId);
 	if (!rlUser.success) return rateLimited(res, rlUser);
 	// Checked before CSRF so a refusal does not burn the owner's single-use token.
-	if (!(await requireRealFundsAgreement(req, res, { userId: auth.userId, network: 'mainnet', context: 'evm-transfer' }))) return;
+	const sender = await loadAgentEvmWallet(id, { userId: auth.userId });
+	if (!(await requireRealFundsAgreement(req, res, { userId: auth.userId, network: 'mainnet', context: 'evm-transfer', addresses: [sender.wallet_address, body.to] }))) return;
 	if (!(await requireCsrf(req, res, auth.userId))) return;
 
 	// Required, never generated here: a key minted per request would let a

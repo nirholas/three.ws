@@ -12,6 +12,8 @@
 // custody schema that once decided the table's constraints by whichever ran first.
 // Encryption: same AES-256-GCM scheme as agent wallets (WALLET_ENCRYPTION_KEY).
 
+import { custodyAllowedForUser } from '../../_lib/custody-policy.js';
+import { refuseClosedProduct } from '../../_lib/closed-products.js';
 import { getSessionUser } from '../../_lib/auth.js';
 import { sql } from '../../_lib/db.js';
 import { cors, json, error, wrap, method } from '../../_lib/http.js';
@@ -66,6 +68,11 @@ export default wrap(async (req, res) => {
 				},
 			});
 		}
+
+		// A new account never gets a platform-held master wallet; it connects its
+		// own wallet instead (api/_lib/custody-policy.js). Existing wallets above
+		// are returned untouched.
+		if (!(await custodyAllowedForUser(session.id))) return refuseClosedProduct(res, 'platform_custody');
 
 		const [solWallet, evmWallet] = await Promise.all([
 			generateSolanaAgentWallet(),

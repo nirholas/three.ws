@@ -17,6 +17,7 @@ import { PublicKey, SystemProgram } from '@solana/web3.js';
 import { TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from '@solana/spl-token';
 
 import { sql } from '../db.js';
+import { custodyAllowedForUser } from '../custody-policy.js';
 import { invalidateApiKey } from '../api-key-cache.js';
 import {
 	decryptSecret,
@@ -76,7 +77,14 @@ export async function loadAgent(agentId) {
  * never strand funds on a key nobody stored.
  */
 export async function prepareNewKeys(transfer, agent) {
-	if (transfer.rotation?.pending?.solana_address) return transfer.rotation.pending;
+	const existing = transfer.rotation?.pending;
+	if (existing?.solana_address || existing?.walletless) return existing;
+	// A buyer opened on or after the custody cutoff never receives a platform-held
+	// key (api/_lib/custody-policy.js). The agent changes hands walletless: the
+	// old wallet is still swept off it (to the seller) and its keys are removed,
+	// and the buyer connects their own wallet. Nothing the seller holds is
+	// stranded, and the old key is never kept alive.
+	if (!(await custodyAllowedForUser(transfer.buyer_user_id))) return parkWalletlessRotation(transfer, agent);
 	const sol = await generateSolanaAgentWallet();
 	const pending = {
 		solana_address: sol.address,
@@ -102,6 +110,33 @@ export async function prepareNewKeys(transfer, agent) {
 	if (row) {
 		await custody(agent.id, transfer.seller_user_id, 'key_rotation', 'marketplace_new_key', {
 			transfer_id: transfer.id, new_address: pending.solana_address, evm: Boolean(pending.evm_address),
+		});
+		return pending;
+	}
+	const [fresh] = await sql`SELECT rotation FROM agent_transfers WHERE id = ${transfer.id}`;
+	return fresh.rotation.pending;
+}
+
+async function parkWalletlessRotation(transfer, agent) {
+	const pending = {
+		walletless: true,
+		solana_address: null,
+		old_solana_address: agent.meta?.solana_address || null,
+		generated_at: new Date().toISOString(),
+	};
+	if (agent.meta?.encrypted_wallet_key) pending.old_evm_address = agent.wallet_address || null;
+	const [row] = await sql`
+		UPDATE agent_transfers
+		SET rotation = rotation || jsonb_build_object('pending', ${JSON.stringify(pending)}::jsonb),
+		    old_wallet_address = ${pending.old_solana_address},
+		    new_wallet_address = NULL,
+		    updated_at = now()
+		WHERE id = ${transfer.id} AND NOT (rotation ? 'pending')
+		RETURNING rotation
+	`;
+	if (row) {
+		await custody(agent.id, transfer.seller_user_id, 'key_rotation', 'marketplace_walletless_transfer', {
+			transfer_id: transfer.id, old_address: pending.old_solana_address,
 		});
 		return pending;
 	}
@@ -270,6 +305,19 @@ export async function sweepOldEvmWallet({ transfer, agent, destination }) {
 	}
 	const wallet = createWalletClient({ account, chain, transport });
 	const hashes = [];
+	// A walletless transfer (new-account buyer) has no EVM destination of its own:
+	// funds go to the seller's EVM payout address, and with none named the sweep
+	// stops before the key is destroyed rather than send to nowhere.
+	if (!destination) {
+		const held = (await pub.getBalance({ address: account.address })) > 0n;
+		const usdcAddr = EVM_USDC[chainId];
+		const usdcHeld = usdcAddr
+			? (await pub.readContract({ address: usdcAddr, abi: ERC20_ABI, functionName: 'balanceOf', args: [account.address] })) > 0n
+			: false;
+		if (held || usdcHeld) {
+			throw typed(409, 'evm_payout_required', `the agent's EVM wallet ${account.address} holds funds and the buyer has no wallet to receive them; the seller must add an EVM payout address to the listing, then resume`);
+		}
+	}
 	const usdc = EVM_USDC[chainId];
 	if (usdc) {
 		const bal = await pub.readContract({ address: usdc, abi: ERC20_ABI, functionName: 'balanceOf', args: [account.address] });
@@ -315,8 +363,8 @@ export async function sweepOldEvmWallet({ transfer, agent, destination }) {
  */
 export async function swapKeys({ transfer, agent }) {
 	const pending = transfer.rotation?.pending;
-	if (!pending?.solana_address) throw typed(500, 'rotation_missing_keys', 'no pending keys to install');
-	if (agent.meta?.solana_address === pending.solana_address) return { swapped: false, already: true };
+	if (!pending?.solana_address && !pending?.walletless) throw typed(500, 'rotation_missing_keys', 'no pending keys to install');
+	if ((agent.meta?.solana_address ?? null) === (pending.solana_address ?? null)) return { swapped: false, already: true };
 
 	const meta = { ...(agent.meta || {}) };
 	const history = Array.isArray(meta.solana_wallet_history) ? meta.solana_wallet_history : [];
@@ -326,14 +374,24 @@ export async function swapKeys({ transfer, agent }) {
 			{ address: pending.old_solana_address, replaced_at: new Date().toISOString(), reason: 'marketplace_transfer', swept: true },
 		].slice(-10);
 	}
-	meta.solana_address = pending.solana_address;
-	meta.encrypted_solana_secret = pending.encrypted_solana_secret;
-	meta.solana_wallet_source = 'marketplace_rotation';
+	if (pending.walletless) {
+		delete meta.solana_address;
+		delete meta.encrypted_solana_secret;
+		delete meta.solana_wallet_source;
+		delete meta.encrypted_wallet_key;
+		delete meta.evm_wallet_source;
+	} else {
+		meta.solana_address = pending.solana_address;
+		meta.encrypted_solana_secret = pending.encrypted_solana_secret;
+		meta.solana_wallet_source = 'marketplace_rotation';
+	}
 	delete meta.solana_vanity_prefix;
 	delete meta.solana_vanity_suffix;
 
 	let walletAddress = agent.wallet_address;
-	if (pending.evm_address) {
+	if (pending.walletless) {
+		walletAddress = null;
+	} else if (pending.evm_address) {
 		meta.encrypted_wallet_key = pending.encrypted_evm_key;
 		walletAddress = pending.evm_address;
 	} else if (agent.wallet_address && !agent.meta?.encrypted_wallet_key) {
@@ -555,6 +613,27 @@ export async function reassignOwner({ transfer, agent }) {
  */
 export async function destroyOldKey({ transfer, agent }) {
 	const pending = transfer.rotation?.pending;
+	if (pending?.walletless) {
+		// Nothing was installed; verify the old key is really gone instead.
+		if (agent.meta?.encrypted_solana_secret || agent.meta?.encrypted_wallet_key) {
+			throw typed(500, 'rotation_verify_failed', 'the old key is still on the agent after a walletless transfer');
+		}
+		const record = {
+			new_address: null,
+			old_address: transfer.old_wallet_address,
+			evm_new_address: null,
+			evm_old_address: pending.old_evm_address || null,
+			walletless: true,
+			verified_at: new Date().toISOString(),
+		};
+		await sql`
+			UPDATE agent_transfers
+			SET rotation = (rotation - 'pending') || jsonb_build_object('keys', ${JSON.stringify(record)}::jsonb), updated_at = now()
+			WHERE id = ${transfer.id}
+		`;
+		await custody(agent.id, transfer.buyer_user_id, 'key_rotation', 'marketplace_old_key_destroyed', { transfer_id: transfer.id, ...record });
+		return record;
+	}
 	const installed = await recoverSolanaAgentKeypair(agent.meta.encrypted_solana_secret);
 	if (installed.publicKey.toBase58() !== pending?.solana_address && installed.publicKey.toBase58() !== transfer.new_wallet_address) {
 		throw typed(500, 'rotation_verify_failed', 'the installed key does not derive the new wallet address');

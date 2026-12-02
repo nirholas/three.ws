@@ -20,6 +20,7 @@ import { cors, isAllowedOrigin, json, method, readJson, wrap, error, serverError
 import { requireCsrf } from './_lib/csrf.js';
 import { limits, clientIp } from './_lib/rate-limit.js';
 import { createAgentIdentity, mintAgentWalletMeta } from './_lib/agent-create.js';
+import { isProductClosedError, refuseClosedProduct } from './_lib/closed-products.js';
 import { publicUrl, thumbnailUrl } from './_lib/r2.js';
 import { pedigreeScore } from './_lib/genome.js';
 import { getSkillPrices, skillPriceMap } from './_lib/skill-price-cache.js';
@@ -242,7 +243,7 @@ async function handleGetOrCreateMe(req, res, auth) {
 		`;
 
 		if (!agent) {
-			const { walletAddress, meta } = await mintAgentWalletMeta();
+			const { walletAddress, meta } = await mintAgentWalletMeta({ userId: auth.userId });
 			await sql`
 				INSERT INTO agent_identities (user_id, name, skills, wallet_address, meta)
 				SELECT
@@ -686,6 +687,8 @@ export async function handleWallet(req, res, id, action = null) {
 				solana_address: wallets.solana,
 			});
 		} catch (e) {
+			// A new account never gets a platform-held wallet (custody cutoff).
+			if (isProductClosedError(e)) return refuseClosedProduct(res, e.product);
 			// EVM/Solana wallet provisioning hits keyed RPC providers (Alchemy URL
 				// embeds the API key); never echo the raw provider error to the client.
 				return serverError(res, 500, 'provision_failed', e);

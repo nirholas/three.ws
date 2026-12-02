@@ -35,6 +35,7 @@ import { registerAgentIdentity, MPL_AGENT_IDENTITY_PROGRAM_ID } from './agent-re
 import { getAgentCollection } from './solana-collection.js';
 import { solanaConnection } from './solana/connection.js';
 import { generateSolanaAgentWallet } from './agent-wallet.js';
+import { custodyAllowedForAgent } from './custody-policy.js';
 import { publishFeedEvent } from './feed.js';
 import { pinToIPFS } from './ipfs-pin.js';
 import { register8004Agent, registrationEnabled as registry8004Enabled } from './solana-8004.js';
@@ -261,7 +262,9 @@ export async function deployAgentOnce({ umi, authoritySigner, collectionAddr, co
 	let meta = { ...(agent.meta || {}) };
 	let ownerAddress = meta.solana_address;
 	if (!ownerAddress) {
-		if (process.env.JWT_SECRET) {
+		// A new account (api/_lib/custody-policy.js) never gets a platform-held key;
+		// its asset is custodied under the collection authority until it claims it.
+		if (process.env.JWT_SECRET && (await custodyAllowedForAgent(agent.id))) {
 			const wallet = await generateSolanaAgentWallet();
 			meta = {
 				...meta,

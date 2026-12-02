@@ -24,13 +24,17 @@ await import('../api/_lib/db.js');
 const W = await import('../api/_lib/agent-wallet.js');
 
 const EVM_AGENT = '44444444-4444-4444-8444-444444444444';
+// Owned by an account opened before the custody cutoff, so platform custody is allowed.
+const OWNER = '66666666-6666-4666-8666-666666666666';
 const SOL_AGENT = '55555555-5555-4555-8555-555555555555';
 
 beforeAll(async () => {
 	dbState.pg = new PGlite();
 	await dbState.pg.exec(`
-		create table agent_identities (id uuid primary key, wallet_address text, chain_id int, deleted_at timestamptz, meta jsonb default '{}'::jsonb);
-		insert into agent_identities (id) values ('${EVM_AGENT}'), ('${SOL_AGENT}');
+		create table users (id uuid primary key, created_at timestamptz not null);
+		insert into users (id, created_at) values ('${OWNER}', '2026-01-01T00:00:00Z');
+		create table agent_identities (id uuid primary key, user_id uuid, wallet_address text, chain_id int, deleted_at timestamptz, meta jsonb default '{}'::jsonb);
+		insert into agent_identities (id, user_id) values ('${EVM_AGENT}', '${OWNER}'), ('${SOL_AGENT}', '${OWNER}');
 	`);
 });
 

@@ -3,6 +3,8 @@
 // Keypair derived from the agent's encrypted Solana secret.
 
 import { sql } from './db.js';
+import { custodyAllowedForAgent } from './custody-policy.js';
+import { closedProductMessage } from './closed-products.js';
 import { solanaConnection as failoverConnection } from './solana/connection.js';
 import {
 	generateSolanaAgentWallet,
@@ -45,6 +47,10 @@ export function solanaPublicConnection(network = 'mainnet') {
 	return failoverConnection({ url: RPC_PUBLIC[network] || RPC_PUBLIC.mainnet, commitment: 'confirmed' });
 }
 
+function custodyRefusal() {
+	return { status: 451, code: 'product_closed', msg: closedProductMessage('platform_custody') };
+}
+
 /**
  * Load an agent owned by `userId`. If the agent has no Solana wallet yet
  * (older rows from before pump-fun integration), one is generated and
@@ -67,6 +73,8 @@ export async function loadAgentForSigning(agentId, userId, audit = null) {
 
 	let meta = { ...(row.meta || {}) };
 	if (!meta.encrypted_solana_secret || !meta.solana_address) {
+		// New accounts never get a platform-held key (api/_lib/custody-policy.js).
+		if (!(await custodyAllowedForAgent(agentId))) return { error: custodyRefusal() };
 		const sol = await generateSolanaAgentWallet();
 		meta = {
 			...meta,
@@ -128,6 +136,7 @@ export async function loadAgentForSigning(agentId, userId, audit = null) {
 				},
 			};
 		}
+		if (!(await custodyAllowedForAgent(agentId))) return { error: custodyRefusal() };
 		const sol = await generateSolanaAgentWallet();
 		meta = {
 			...meta,
