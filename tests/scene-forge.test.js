@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { extractScript, formatDiagnostics, parseSceneMeta, repairMessage, SCENE_SYSTEM } from '../api/_lib/scene-forge/prompt.js';
 import { SceneForgeError, buildProblem, forgeScene, polishDiagnostics } from '../api/_lib/scene-forge/forge.js';
 import { chatCompletion, flattenMessages, generateImage, imageBytes, inlineImage, sameSiteOrigin, workerKeyOk } from '../api/_lib/scene-forge/ai-proxy.js';
-import { cleanCode, cleanImage, cleanPrompt, publicObservation, sceneStats } from '../api/_lib/scene-forge/service.js';
+import { cleanCode, cleanImage, cleanPrompt, codeSceneTitle, publicObservation, sceneStats } from '../api/_lib/scene-forge/service.js';
 
 const SCRIPT = `// title: Reading nook
 // summary: An armchair beside a floor lamp on a rug.
@@ -164,6 +164,43 @@ describe('Scene Forge service input', () => {
 		expect(stats.meshCount).toBe(3);
 		expect(stats.hasInteractivity).toBe(true);
 		expect(stats.nodes).toEqual([{ name: 'door', traits: ['grabbable'], events: ['onSelect'] }]);
+	});
+});
+
+// Regression (2026-12-02): every script compiled without a `// title:` line
+// was saved as "Hand-written scene", so the gallery filled with identical
+// cards even when the caller sent a prompt or the scene named its objects.
+describe('Scene Forge titles for compiled scripts', () => {
+	// Real node shape from three_live_validate on the desk scene in production.
+	const DESK = {
+		nodes: [
+			{ name: 'floor', meshIndex: 0, screenCoveragePct: 61 },
+			{ name: 'desk-frame', screenCoveragePct: 9 },
+			{ name: 'tabletop', meshIndex: 1, screenCoveragePct: 7.5 },
+			{ name: 'leg', meshIndex: 2, screenCoveragePct: 0.4 },
+			{ name: 'leg', meshIndex: 3, screenCoveragePct: 0.4 },
+			{ name: 'lamp-shade', meshIndex: 7, screenCoveragePct: 2.1 },
+			{ name: 'rubber-ball', meshIndex: 9, screenCoveragePct: 1.2 },
+			{ name: 'switch-knob', meshIndex: 5, screenCoveragePct: 0.05 },
+			{ name: 'Node_14', screenCoveragePct: 0 },
+		],
+	};
+
+	it('prefers the script title, then the edit chain, then the prompt', () => {
+		expect(codeSceneTitle({ meta: { title: 'Reading nook' }, prompt: 'x y z', validation: DESK })).toBe('Reading nook');
+		expect(codeSceneTitle({ parent: { title: 'Desk lamp' }, validation: DESK })).toBe('Desk lamp (edited)');
+		expect(codeSceneTitle({ prompt: 'a gear spinning on a dark floor under a spotlight', validation: DESK })).toBe('A gear spinning on a dark floor under');
+	});
+
+	it('names the scene after its largest named meshes, without floors or generated names', () => {
+		expect(codeSceneTitle({ validation: DESK })).toBe('Tabletop, lamp shade and rubber ball');
+		expect(codeSceneTitle({ validation: { nodes: [{ name: 'gear', meshIndex: 0, screenCoveragePct: 4 }, { name: 'floor', meshIndex: 1, screenCoveragePct: 50 }] } })).toBe('Gear');
+		expect(codeSceneTitle({ validation: { nodes: [{ name: 'crate_01', meshIndex: 0 }, { name: 'crate_02', meshIndex: 1 }, { name: 'barrelStack', meshIndex: 2 }] } })).toBe('Crate and barrel stack');
+	});
+
+	it('falls back to a generic title only when nothing names the scene', () => {
+		expect(codeSceneTitle({ validation: { nodes: [{ name: 'floor', meshIndex: 0 }, { name: 'Node_3', meshIndex: 1 }] } })).toBe('Hand-written scene');
+		expect(codeSceneTitle({})).toBe('Hand-written scene');
 	});
 });
 

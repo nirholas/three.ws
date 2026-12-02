@@ -97,6 +97,45 @@ export function sceneStats(validation) {
 	};
 }
 
+// Surfaces and helpers a scene almost always has: naming a scene after them
+// says nothing about it.
+const BACKDROP_NODE = /^(floor|ground|groundplane|wall|walls|ceiling|sky|backdrop|plane|terrain|room|scene|root|world|light|lights|camera)$/;
+const GENERATED_NODE = /^(node|mesh|object|group|obj)\s*\d*$/;
+
+function humanNodeName(name) {
+	return String(name || '')
+		.replace(/([a-z])([A-Z])/g, '$1 $2')
+		.replace(/[-_.]+/g, ' ')
+		.replace(/\s*\d+$/, '')
+		.replace(/\s+/g, ' ')
+		.trim()
+		.toLowerCase();
+}
+
+function sentenceCase(text) {
+	return text ? text[0].toUpperCase() + text.slice(1) : text;
+}
+
+/**
+ * Title for a script saved without a `// title:` line: its edit chain, the
+ * prompt that came with it, or its three largest named meshes on screen.
+ */
+export function codeSceneTitle({ meta = {}, parent = null, prompt = '', validation = null } = {}) {
+	if (meta.title) return meta.title;
+	if (parent?.title) return `${parent.title} (edited)`.slice(0, 80);
+	const words = String(prompt || '').trim().split(/\s+/).filter(Boolean);
+	if (words.join(' ').length >= 3) return sentenceCase(words.slice(0, 8).join(' ')).slice(0, 80);
+	const nodes = Array.isArray(validation?.nodes) ? validation.nodes : [];
+	const ranked = nodes
+		.map((n, i) => ({ name: humanNodeName(n?.name), mesh: n?.meshIndex != null, cover: Number(n?.screenCoveragePct) || 0, i }))
+		.filter((n) => n.mesh && n.name && !BACKDROP_NODE.test(n.name.replace(/\s+/g, '')) && !GENERATED_NODE.test(n.name))
+		.sort((a, b) => b.cover - a.cover || a.i - b.i);
+	const names = [...new Set(ranked.map((n) => n.name))].slice(0, 3);
+	if (!names.length) return 'Hand-written scene';
+	const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+	return sentenceCase(list).slice(0, 80);
+}
+
 function linkHash(build) {
 	const url = build?.link?.url;
 	if (typeof url !== 'string') return null;
@@ -162,12 +201,13 @@ export async function compileScene({ code, parentId = null, prompt = '', user = 
 		return { ok: false, stage: build?.stage || 'validate', validation: build?.validation || null, error: build?.error || null };
 	}
 	const meta = parseSceneMeta(script);
+	const cleanedPrompt = cleanPrompt(prompt, { required: false });
 	const scene = await persist({
 		build,
 		code: script,
-		title: meta.title || (parent ? `${parent.title} (edited)`.slice(0, 80) : 'Hand-written scene'),
+		title: codeSceneTitle({ meta, parent, prompt: cleanedPrompt, validation: build.validation }),
 		summary: meta.summary || parent?.summary || null,
-		prompt: cleanPrompt(prompt, { required: false }) || null,
+		prompt: cleanedPrompt || null,
 		parent,
 		source: 'code',
 		model: null,
