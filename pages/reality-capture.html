@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<script>/* three.ws theme boot, no-flash */(function(){try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+		<meta charset="utf-8" />
+		<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+		<title>Reality Capture: Stream a Lidar Scan, Extract the Plan, Export IFC · three.ws</title>
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="description" content="Open a point cloud of any size in your browser, measure it, cut it with a section box, then turn a scanned room into a floor plan with walls and export GLB, OpenUSD or IFC. COPC streaming, no install." />
+		<meta name="theme-color" content="#000000" />
+		<link rel="canonical" href="https://three.ws/reality-capture" />
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="three.ws" />
+		<meta property="og:title" content="Reality Capture: Stream a Lidar Scan, Extract the Plan, Export IFC · three.ws" />
+		<meta property="og:description" content="Stream a COPC point cloud, measure and section it, extract a floor plan from a scanned room and export GLB, OpenUSD or IFC." />
+		<meta property="og:url" content="https://three.ws/reality-capture" />
+		<meta property="og:locale" content="en_US" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:site" content="@trythreews" />
+		<meta name="twitter:title" content="Reality Capture: Stream a Lidar Scan, Extract the Plan, Export IFC · three.ws" />
+		<meta name="twitter:description" content="Stream a COPC point cloud, measure and section it, extract a floor plan from a scanned room and export GLB, OpenUSD or IFC." />
+		<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+		<link rel="icon" href="/favicon.ico" sizes="any" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="stylesheet" href="/style.css" />
+		<link rel="stylesheet" href="/nav.css" />
+		<link rel="stylesheet" href="/footer.css" />
+		<link rel="stylesheet" href="/fonts/fonts.css" />
+		<link rel="stylesheet" href="/src/reality-capture.css" />
+		<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Reality Capture","url":"https://three.ws/reality-capture","applicationCategory":"DesignApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Stream COPC point clouds in the browser, measure and section them, extract a floor plan from a scanned room and export GLB, OpenUSD or IFC.","publisher":{"@type":"Organization","name":"three.ws","url":"https://three.ws"}}]}</script>
+	</head>
+	<body>
+		<div class="rc-page">
+			<div id="nav-container"></div>
+			<script type="module" src="/nav.js"></script>
+			<main class="rc-wrap">
+				<header class="rc-head">
+					<span class="rc-chip"><span class="rc-chip-dot"></span> Reality capture to digital twin</span>
+					<h1>Open a lidar scan of any size. Get the plan, the walls and an IFC.</h1>
+					<p>
+						Point clouds stream in from a COPC file in pieces, so a 364 million point stadium opens as fast as a room.
+						Measure it, cut it with a section box, then turn a scanned room into a floor plan with measured walls and send it on
+						as GLB, <a href="/docs/openusd-export">OpenUSD</a> or IFC. <a href="/docs/reality-capture-twin">How it works</a>.
+					</p>
+				</header>
+
+				<div class="rc-grid">
+					<section class="rc-stage" aria-label="Point cloud viewer">
+						<div class="rc-view" id="rc-view"></div>
+
+						<div class="rc-hud" id="rc-hud" hidden aria-live="off">
+							<span id="rc-fps">0 fps</span>
+							<span id="rc-pts">0 points</span>
+							<span id="rc-total"></span>
+						</div>
+						<div class="rc-viewbar" id="rc-viewbar" hidden>
+							<button class="rc-btn" type="button" id="rc-fit" title="Fit the whole cloud in view">Fit</button>
+							<button class="rc-btn" type="button" id="rc-top" title="Look straight down">Plan view</button>
+						</div>
+						<div class="rc-source-line" id="rc-source-line" hidden></div>
+
+						<div class="rc-overlay" id="rc-empty">
+							<h2>Pick a scan to open</h2>
+							<p>Real public lidar and room scans, streamed or loaded in your browser. Or bring your own COPC or PLY file.</p>
+							<div class="rc-samples" id="rc-samples" role="list"></div>
+							<div class="rc-row">
+								<button class="rc-btn rc-btn--primary" type="button" id="rc-pick">Open a file</button>
+								<form class="rc-url" id="rc-url-form">
+									<label class="rc-sr" for="rc-url">COPC or PLY URL</label>
+									<input id="rc-url" type="url" inputmode="url" placeholder="https://example.com/scan.copc.laz" autocomplete="off" />
+									<button class="rc-btn" type="submit">Open URL</button>
+								</form>
+							</div>
+							<p class="rc-note">COPC and PLY open directly. LAS, LAZ and E57 are converted to COPC by the worker once you are signed in.</p>
+							<input id="rc-file" type="file" accept=".laz,.las,.e57,.ply,.copc,.copc.laz" hidden />
+						</div>
+
+						<div class="rc-overlay" id="rc-loading" hidden>
+							<div class="rc-skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+							<h2 id="rc-loading-title">Reading the file header</h2>
+							<p id="rc-loading-detail">Only the index is fetched first. Points stream in as the view needs them.</p>
+							<div class="rc-bar" id="rc-bar" hidden><span id="rc-bar-fill"></span></div>
+						</div>
+
+						<div class="rc-overlay" id="rc-error" hidden role="alert">
+							<h2>That scan did not open</h2>
+							<p id="rc-error-text"></p>
+							<div class="rc-row">
+								<button class="rc-btn rc-btn--primary" type="button" id="rc-error-back">Choose another scan</button>
+							</div>
+						</div>
+					</section>
+
+					<aside class="rc-side" id="rc-side" aria-label="Controls">
+						<section class="rc-card">
+							<h2>Display</h2>
+							<div class="rc-seg" role="group" aria-label="Colour mode" id="rc-modes">
+								<button type="button" class="rc-seg-btn" data-mode="rgb" aria-pressed="true">Colour</button>
+								<button type="button" class="rc-seg-btn" data-mode="intensity" aria-pressed="false">Intensity</button>
+								<button type="button" class="rc-seg-btn" data-mode="classification" aria-pressed="false">Class</button>
+								<button type="button" class="rc-seg-btn" data-mode="elevation" aria-pressed="false">Height</button>
+							</div>
+							<label class="rc-field">Point size <input id="rc-size" type="range" min="0.5" max="4" step="0.1" value="1.5" /></label>
+							<label class="rc-field">Point budget
+								<select id="rc-budget">
+									<option value="1000000">1 million (light laptop)</option>
+									<option value="2500000" selected>2.5 million</option>
+									<option value="5000000">5 million</option>
+									<option value="10000000">10 million (discrete GPU)</option>
+								</select>
+							</label>
+							<label class="rc-check"><input id="rc-edl" type="checkbox" checked /> Eye-dome lighting <span>shades depth edges so structure reads without colour</span></label>
+						</section>
+
+						<section class="rc-card">
+							<h2>Section box</h2>
+							<label class="rc-check"><input id="rc-box" type="checkbox" /> Cut the cloud to a box</label>
+							<div class="rc-box" id="rc-box-sliders" hidden></div>
+						</section>
+
+						<section class="rc-card">
+							<h2>Measure</h2>
+							<div class="rc-row">
+								<button class="rc-btn" type="button" id="rc-measure" aria-pressed="false">Measure</button>
+								<button class="rc-btn" type="button" id="rc-measure-clear" disabled>Clear</button>
+							</div>
+							<p class="rc-note" id="rc-measure-hint">Turn on, then click points on the cloud. Each click adds a segment.</p>
+							<ol class="rc-measures" id="rc-measures" aria-live="polite"></ol>
+						</section>
+
+						<section class="rc-card">
+							<h2>Scan to plan</h2>
+							<p class="rc-note" id="rc-plan-note">Open a scan of a room or an apartment floor, then extract its floor, ceiling and walls.</p>
+							<div class="rc-row">
+								<button class="rc-btn rc-btn--primary" type="button" id="rc-extract" disabled>Extract floor plan</button>
+								<label class="rc-check rc-check--inline"><input id="rc-show-plan" type="checkbox" checked disabled /> Show walls on the scan</label>
+							</div>
+							<dl class="rc-facts" id="rc-facts" hidden></dl>
+							<svg class="rc-plan" id="rc-plan" viewBox="0 0 10 10" hidden role="img" aria-label="Extracted floor plan"></svg>
+						</section>
+
+						<section class="rc-card">
+							<h2>IFC alongside the scan</h2>
+							<p class="rc-note">Load an IFC to compare it with the scan. Loaded with web-ifc, and saved back unchanged.</p>
+							<div class="rc-row">
+								<button class="rc-btn" type="button" id="rc-ifc-pick">Open an IFC</button>
+								<button class="rc-btn" type="button" id="rc-ifc-align" disabled>Align to scan</button>
+								<button class="rc-btn" type="button" id="rc-ifc-save" disabled>Save IFC</button>
+							</div>
+							<div class="rc-ifc" id="rc-ifc-ctl" hidden>
+								<label class="rc-field">Opacity <input id="rc-ifc-opacity" type="range" min="0.1" max="1" step="0.05" value="0.55" /></label>
+								<label class="rc-field">Shift X (m) <input id="rc-ifc-dx" type="number" step="0.05" value="0" /></label>
+								<label class="rc-field">Shift Y (m) <input id="rc-ifc-dy" type="number" step="0.05" value="0" /></label>
+								<label class="rc-field">Shift Z (m) <input id="rc-ifc-dz" type="number" step="0.05" value="0" /></label>
+								<label class="rc-field">Rotate (deg) <input id="rc-ifc-rot" type="number" step="0.5" value="0" /></label>
+							</div>
+							<input id="rc-ifc-file" type="file" accept=".ifc" hidden />
+						</section>
+
+						<section class="rc-card">
+							<h2>Export the twin</h2>
+							<label class="rc-check"><input id="rc-ref-cloud" type="checkbox" checked /> Include the scan as a reference layer in the GLB</label>
+							<div class="rc-row">
+								<button class="rc-btn" type="button" id="rc-glb" disabled>Download GLB</button>
+								<button class="rc-btn" type="button" id="rc-ifc-out" disabled>Download IFC</button>
+								<button class="rc-btn" type="button" id="rc-usd" disabled>OpenUSD</button>
+							</div>
+							<div class="rc-usd" id="rc-usd-box" hidden>
+								<div class="rc-bar" id="rc-usd-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+								<p class="rc-note" id="rc-usd-status"></p>
+								<div class="rc-files" id="rc-usd-files"></div>
+							</div>
+						</section>
+					</aside>
+				</div>
+
+				<div class="rc-status" id="rc-status" role="status" aria-live="polite" hidden></div>
+
+				<nav class="rc-related" aria-label="Related tools">
+					<a href="/floor-plan-to-3d">Trace a plan from a drawing →</a>
+					<a href="/capture">Make a point cloud from video →</a>
+					<a href="/docs/reality-capture-twin">Reality capture docs →</a>
+				</nav>
+			</main>
+			<div id="footer-container"></div>
+			<script src="/footer.js" defer></script>
+		</div>
+		<script type="module" src="/src/reality-capture.js"></script>
+		<script type="module" src="/i18n.js"></script>
+	</body>
+</html>

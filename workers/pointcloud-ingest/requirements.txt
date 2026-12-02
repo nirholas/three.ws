@@ -1,0 +1,8 @@
+# PDAL (BSD) and its readers/writers come from the pdal/pdal base image.
+# Open3D (MIT) does the RANSAC plane fitting for structure extraction.
+open3d==0.19.0
+numpy==1.26.4
+fastapi==0.115.5
+uvicorn[standard]==0.32.1
+httpx==0.28.1
+google-cloud-storage==2.18.2
