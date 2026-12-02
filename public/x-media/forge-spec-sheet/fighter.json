@@ -1,0 +1,35 @@
+{
+	"glb": "https://three.ws/cdn/forge/4b93262b9102/e094d211-932b-45b9-bc46-ca740518ec50.glb",
+	"source": "public/x-media/forge-spec-sheet/fighter-reference.jpg",
+	"engine": "TRELLIS (self-host)",
+	"size": "1920x1080",
+	"fps": 30,
+	"seconds": 12,
+	"triangles": 16842,
+	"vertices": 11412,
+	"meshes": 1,
+	"textures": [
+		{
+			"slot": "color",
+			"width": 2048,
+			"height": 2048
+		},
+		{
+			"slot": "normal",
+			"width": 2048,
+			"height": 2048
+		},
+		{
+			"slot": "orm",
+			"width": 1024,
+			"height": 1024
+		}
+	],
+	"lines": [
+		"THREE.WS FORGE // TRELLIS (SELF-HOST)",
+		"FACES 16,842",
+		"VERTS 11,412",
+		"PBR 2K  COLOR / ORM / NORMAL"
+	],
+	"heroT": 0.82
+}
