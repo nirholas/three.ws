@@ -131,9 +131,39 @@ Credential issuance needs `ATTEST_AGENT_SECRET_KEY` and object storage on the AP
 service; without them the image is still returned and the response says no
 credential was issued.
 
+## Measured results (2026-12-02)
+
+Twenty real generations on the deployed Cloud Run GPU worker (`product-shot-service`,
+L4, device `cuda`): five hero products (a toy car, sunglasses, a cowboy hat, hoop
+earrings, a knit beanie) times the four layouts (tabletop, podium, shelf, floor),
+seeds 1001 to 1020, 1024x1024, 30 steps.
+
+- All 20 returned HTTP 200. SSIM inside the product mask is 1.0 on every one
+  (threshold 0.98). Each downloaded PNG was re-measured outside the worker: the
+  largest per-channel difference between the final image and the beauty render
+  inside the mask is 0, over 212,849 mask pixels on the car.
+- The 1.0 is by construction: the lock copies the beauty pixels back through the
+  mask. The measurement is the end-to-end guard on the decoded output, so a later
+  step that touched those pixels would fail the shot with `422`.
+- The scene is genuinely generated. Outside the mask the mean absolute difference
+  from the source render (transparent areas read as black) is 122 to 160 on a 0 to
+  255 scale.
+- Generation takes 22 to 28 seconds per image on the L4 once warm (the first call
+  also paid the cold start, 56 s end to end).
+- The page batch ran the five-row sample CSV in a real browser against the same
+  worker: 5 of 5 sets returned in 330 s (the browser renders each row's passes in
+  software GL, which dominates). The free preview is 512 px and watermarked.
+- Content credential: a full-tier render's PNG, saved to disk, hashes to a
+  credential that `GET /api/provenance?hash=` reports as `verified`, with the
+  prompt, model and lineage (`source-glb:sha256:`, `source-name:`). A copy with a
+  single byte changed returns `unknown`. This proof used a throwaway issuer key and
+  an S3-compatible emulator, not the production issuer.
+- Not measured: how good the generated scene looks to a person. The lock
+  guarantees the product, not the taste of the background.
+
 ## Tests
 
-`npm test -- tests/product-shot.test.js tests/product-shots-batch-csv.test.js`
+`npm test -- tests/product-shot.test.js tests/product-shots-batch-csv.test.js tests/product-shots-pay-text.test.js`
 for the API and the CSV parser, and `python -m pytest -q` inside
 `workers/product-shot` for the compositor, the lock, the copy line and the HTTP
 contract.
