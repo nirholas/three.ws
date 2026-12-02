@@ -162,6 +162,10 @@
 					"path": "omniverse-extension"
 				},
 				{
+					"label": "Synthetic dataset recipes and curricula",
+					"path": "synthetic-recipes"
+				},
+				{
 					"label": "Pocket Console",
 					"path": "pocket"
 				},
