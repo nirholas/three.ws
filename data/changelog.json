@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-02",
+			"title": "Seal your agent's wallet keys behind a hardware key",
+			"summary": "A new Key protection tab in the agent wallet shows where each key your agent signs with is held, and lets you move its Solana, EVM, Hyperliquid and session keys behind a Google Cloud hardware security module. Each key is checked against its address before it is sealed and nothing changes unless all of them pass. Once sealed, a leaked database or server environment cannot open the keys, every signature is an access-checked call in the audit log, and any new key the agent gets later, such as a vanity address or a session key, is sealed the same way. The tab states the tradeoff before you confirm: a sealed agent cannot sign while the hardware key service is unreachable. Agents you do not seal keep working exactly as before.",
+			"tags": [
+				"security",
+				"feature"
+			],
+			"link": "/agents"
+		},
+		{
+			"date": "2026-12-02",
 			"title": "Floor Plan to 3D furnishes every room and reads PDF plans again",
 			"summary": "Drop a floor plan on /floor-plan-to-3d and the 3D house now comes furnished: bedrooms get a bed, nightstand and wardrobe, kitchens a refrigerator, stove and a cabinet run sized to the wall, baths a toilet, sink and tub, and living rooms a sofa, coffee table and armchair, all real 3D models laid out clear of the doors. The layout follows every edit, the furniture is solid when you walk through, and a Furniture button hides it. PDF plans work again: a PDF dropped on the page failed with \"That PDF could not be read\" and now goes from drop to a furnished house in about 25 seconds.",
 			"tags": [

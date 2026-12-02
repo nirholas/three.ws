@@ -3,7 +3,9 @@
 Every custodial secret the platform holds goes through one primitive,
 [api/_lib/secret-box.js](../../api/_lib/secret-box.js). Examples: agent wallets on every chain, master wallets, x402 ring and fresh wallets, vaults, IRL drops, signers, launch intents, MCP connection credentials, and home satellites.
 
-With only `WALLET_ENCRYPTION_KEY`, whoever holds that env var and a copy of the database can decrypt every wallet offline, forever. Setting `WALLET_KMS_KEY` changes that. Every secret written from then on is sealed under a Cloud KMS key that never leaves Google's HSMs. The re-seal tool lifts the existing rows the same way.
+With only `WALLET_ENCRYPTION_KEY`, whoever holds that env var and a copy of the database can decrypt every wallet offline, forever. A Cloud KMS key closes that: a secret sealed under it opens only through an IAM-checked, audit-logged call to a key that never leaves Google's HSMs.
+
+It ships as an option first. With `WALLET_KMS_KEY` set and `WALLET_KMS_WRITES` left at its default (`opt-in`), every service can open KMS envelopes, but new secrets stay on the env key unless something asks for the HSM. Today that something is an agent owner: the **Key protection** tab in the agent wallet seals that agent's signing keys. The full switchover (`WALLET_KMS_WRITES=all`, then the re-seal tool for existing rows) comes later, once opt-in agents have run on it for a while.
 
 ## What it protects against, and what it does not
 
@@ -18,7 +20,7 @@ With only `WALLET_ENCRYPTION_KEY`, whoever holds that env var and a copy of the 
 - **A compromised running service** (code execution inside the API or sniper) can still ask KMS to unwrap, because it is the identity KMS trusts, and nothing in the application stops it from signing whatever it likes. What KMS changes is the shape of that theft: the attacker has to keep the service compromised while unwrapping, every unwrap lands in the audit log, and removing the service account's binding ends it at once. Offline theft from a copied dump is no longer possible.
 - **Abuse through product paths** (a hijacked session or agent driving the real endpoints) is bounded by the per-agent spend policy ([api/_lib/agent-spend-policy.js](../../api/_lib/agent-spend-policy.js)): at most 1 SOL per transaction and 5 SOL per day by default, reserved under a per-agent advisory lock. That policy runs inside the service, so it does not bound the compromised-service case above.
 - **A GCP principal with decrypt rights on the key** (project owners included) can unwrap. Keep the key's IAM list to the identities below.
-- **Rows not yet re-sealed** still open with the env key until the re-seal tool has run with `--apply`.
+- **Everything not sealed yet.** In the opt-in phase that is every wallet whose owner has not sealed it, plus every non-agent secret (master wallets, x402 ring and fresh wallets, vaults). Those rows still open with the env key until `WALLET_KMS_WRITES=all` and the re-seal tool have run.
 - **Account takeover and phishing** of a user's own login are a separate problem. KMS protects keys at rest, not sessions.
 
 `WALLET_ENCRYPTION_KEY` stays in the service env after the switch. It still opens rows written before the re-seal, and other secrets derive from it when their own variable is unset (`WALLET_CAPABILITY_SECRET`, `PERSONA_WALLET_SECRET`, `AGENT_MARKET_ESCROW_SECRET`), so treat it as sensitive.
@@ -75,11 +77,43 @@ The envelope format is the one [api/_lib/kms-envelope.js](../../api/_lib/kms-env
   An outage therefore never makes the platform abandon a wallet.
 - Unwrapped data keys are cached in memory for 10 minutes (1024 entries, expired entries swept on every lookup), so a signing burst costs one KMS call per wallet, and hot wallets keep signing through a short KMS blip. Concurrent opens of the same envelope share one unwrap.
 
-**The write-key binding moves with it.** The database records which key it was written under (`app_settings.secret_box_write_key`). The first KMS write moves that binding from the env key to the KMS key. From then on, a process still configured with only the env key is refused with `secret_box_key_mismatch` instead of writing weaker records. This is why every writer needs `WALLET_KMS_KEY` before the API gets it.
+**The write-key binding.** The database records which key it is written under (`app_settings.secret_box_write_key`). In `opt-in` mode the binding stays on the env key, including for the owner-sealed writes, so a process without `WALLET_KMS_KEY` keeps writing normally. Under `WALLET_KMS_WRITES=all` the first write moves the binding to the KMS key; from then on a process configured with only the env key is refused with `secret_box_key_mismatch` instead of writing weaker records. That is why every writer needs `WALLET_KMS_KEY` before any service gets `all`.
+
+## Write modes
+
+`WALLET_KMS_WRITES` decides which new writes `WALLET_KMS_KEY` seals. Any value other than the two below is refused as `secret_box_kms_misconfigured`.
+
+- **`opt-in` (default, also when unset).** New writes use the env key. A caller that passes `encryptSecret(plaintext, { seal: 'kms' })` gets a KMS envelope. A sealed request on a process with no `WALLET_KMS_KEY` throws `secret_box_kms_not_configured` and never downgrades to the env key.
+- **`all`.** Every new write is sealed under KMS, and the binding moves as described above. This is the full switchover.
+
+**Per-agent opt-in.** [api/_lib/agent-key-seal.js](../../api/_lib/agent-key-seal.js) seals every key an agent signs with: its Solana wallet, its EVM wallet, its Hyperliquid API wallet and its delegated session key. For each key it:
+- opens it and checks it still derives the address stored beside it (a key with no stored address is refused, not sealed blind)
+- seals it under KMS and opens the result again through KMS
+- writes it back with a compare-and-swap, so a key that changed meanwhile is reported as `key_changed`, not overwritten
+
+Nothing is written unless every key verifies first, and a rerun on a sealed agent calls KMS for nothing.
+
+Once an agent has any sealed key, `sealOptsFor(meta)` marks it, and every writer that replaces a key for that agent passes the result to `encryptSecret`:
+- a vanity upgrade or import
+- the rotate-after-export flow
+- a custody transfer to a marketplace buyer
+- a lazy re-provision
+- an on-chain deploy
+- a Hyperliquid relink
+- a new session grant
+
+The mark is derived from the stored ciphertexts, not a meta flag, so a meta write cannot clear it. The product has no unseal path; an operator can still roll a row back with the re-seal tool.
+
+**Owner surface.** `GET /api/agents/:id/solana/key-protection` lists each key as `server` or `hsm`, plus `available` (whether this service has `WALLET_KMS_KEY`) and `mode`. `POST` seals behind CSRF and writes a `custody.keys_sealed` audit entry. Its errors:
+- `503 key_service_unavailable`: KMS did not answer or rate-limited. Retry.
+- `503 key_sealing_unavailable`: no key, or KMS answered 4xx (a missing grant or a wrong key name). Waiting will not fix it.
+- `409 key_address_mismatch` or `409 key_changed`
+
+The wallet hub tab ([src/agent-wallet-hub/tabs/keyseal.js](../../src/agent-wallet-hub/tabs/keyseal.js)) shows that status. Before the owner confirms, it states the tradeoff: a sealed agent cannot sign while Cloud KMS is unreachable.
 
 ## Rollout
 
-The order matters. Code older than this change cannot read `kms1:` rows, and a writer without `WALLET_KMS_KEY` is refused once the binding has moved.
+The order matters. Code older than this change cannot read `kms1:` rows, so no service gets `WALLET_KMS_KEY` before it runs this code. Steps 1 to 4 are the opt-in phase and leave every existing row and every default write exactly as they were. Steps 5 to 7 are the full switchover, for later.
 
 1. **Key and IAM** (done 2026-12-02): `scripts/gcp/wallet-kms-setup.sh` with the identities above.
 
@@ -88,15 +122,20 @@ The order matters. Code older than this change cannot read `kms1:` rows, and a w
        CLOUDSDK_CORE_ACCOUNT=nich@sperax.io npm run deploy:gcp:full   # three-ws-api, rebuilds the shared image
        npm run deploy:sniper                                          # agent-sniper
 
-3. **Give every reader the key, the API last.** Config-only updates are pre-approved. `--update-env-vars` keeps the rest of the env.
+3. **Give every reader the key, the API last.** Config-only updates are pre-approved. `--update-env-vars` keeps the rest of the env. With `WALLET_KMS_WRITES` unset this only lets the services open KMS envelopes and lets owners opt in; default writes stay on the env key.
 
        K=projects/three-ws/locations/us-central1/keyRings/wallet-custody/cryptoKeys/secret-box
        gcloud run services update agent-sniper --region us-central1 --project aerial-vehicle-466722-p5 --account nich@sperax.io --update-env-vars WALLET_KMS_KEY=$K
        gcloud run services update three-ws-api --region us-central1 --project aerial-vehicle-466722-p5 --account nich@sperax.io --update-env-vars WALLET_KMS_KEY=$K
 
-4. **Prove new writes land under KMS.** Create an agent wallet, then check its row starts with `kms1:`. Also, the health canary in `api/_lib/health-probes.js` seals and opens through the same path on every probe.
+4. **Prove the opt-in.** Seal a test agent from its wallet's Key protection tab, check its `encrypted_solana_secret` starts with `kms1:`, and make one small signed action with it (a devnet airdrop or a tiny withdrawal). Then create a fresh agent and check its row still starts with `v2:`.
 
-5. **Re-seal the existing rows.** Run a dry run first; it is read-only and prints only table names and counts.
+5. **Switch every write over (later).** Set `WALLET_KMS_WRITES=all` on the sniper, then the API. Prove a fresh agent wallet now starts with `kms1:`. The health canary in `api/_lib/health-probes.js` seals and opens through the same path on every probe.
+
+       gcloud run services update agent-sniper --region us-central1 --project aerial-vehicle-466722-p5 --account nich@sperax.io --update-env-vars WALLET_KMS_WRITES=all
+       gcloud run services update three-ws-api --region us-central1 --project aerial-vehicle-466722-p5 --account nich@sperax.io --update-env-vars WALLET_KMS_WRITES=all
+
+6. **Re-seal the existing rows.** Run a dry run first; it is read-only and prints only table names and counts.
 
        export DATABASE_URL="$(node scripts/read-service-env.mjs '^DATABASE_URL$' --raw)"
        export WALLET_ENCRYPTION_KEY="$(node scripts/read-service-env.mjs '^WALLET_ENCRYPTION_KEY$' --raw)"
@@ -136,9 +175,14 @@ The order matters. Code older than this change cannot read `kms1:` rows, and a w
 
    A rerun skips rows already under the key, so an interrupted run resumes. A KMS outage aborts the run without touching the rows it had not reached.
 
-6. **Confirm** with a second dry run. Every target should report zero `resealable`, and `current` should equal the resealable count of the first run. The undecryptable and mismatched rows stay as they were.
+7. **Confirm** with a second dry run. Every target should report zero `resealable`, and `current` should equal the resealable count of the first run. The undecryptable and mismatched rows stay as they were.
 
 ## Rollback
+
+- **From `all` back to `opt-in`.** Set `WALLET_KMS_WRITES=opt-in` and list the key in `WALLET_KMS_KEY_PREVIOUS` too, so env-key writes may take the binding back. Rows already under KMS keep opening.
+
+      gcloud run services update three-ws-api --region us-central1 --project aerial-vehicle-466722-p5 --account nich@sperax.io \
+        --update-env-vars WALLET_KMS_WRITES=opt-in,WALLET_KMS_KEY_PREVIOUS=$K
 
 - **Before the re-seal.** Move the key to the previous list so rows already written under it keep opening, then stop sealing under it. The binding accepts the env key back because the KMS key is now retired.
 
@@ -169,6 +213,9 @@ The order matters. Code older than this change cannot read `kms1:` rows, and a w
 ## Tests
 
 - [tests/secret-box-kms.test.js](../../tests/secret-box-kms.test.js): seal and open, the key allowlist, outage classification, fail-closed writes, the data-key cache, the vanity vault dispatch, and the write-key binding moving and rolling back.
+- [tests/secret-box-kms.test.js](../../tests/secret-box-kms.test.js) `opt-in KMS writes`: env-key writes continue while envelopes still open, a requested seal seals, a seal with no key refuses, `all` seals everything.
+- [tests/agent-key-seal.test.js](../../tests/agent-key-seal.test.js): the per-agent seal against PGlite, address checks, the compare-and-swap, outages, and fresh keys for a sealed agent landing sealed.
+- [tests/agent-key-protection-endpoint.test.js](../../tests/agent-key-protection-endpoint.test.js): the owner endpoint through the real dispatcher (ownership, CSRF, audit, outage and permission faults).
 - [tests/reseal-custodial-wallets-kms.test.js](../../tests/reseal-custodial-wallets-kms.test.js): the re-seal into KMS against PGlite.
 - [tests/agent-wallet-rekey-guard.test.js](../../tests/agent-wallet-rekey-guard.test.js), [tests/custodial-key-health.test.js](../../tests/custodial-key-health.test.js) and [tests/rekey-stale-launch-wallets.test.js](../../tests/rekey-stale-launch-wallets.test.js): an outage is never read as a lost key.
 - [tests/robinhood-crypto-service.test.js](../../tests/robinhood-crypto-service.test.js), [tests/home-satellite-kms.test.js](../../tests/home-satellite-kms.test.js) and [tests/treasury-selfheal-visibility.test.js](../../tests/treasury-selfheal-visibility.test.js): an outage reaches users and operators as "retry", not as a lost credential or a failed send.
