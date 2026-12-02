@@ -31,6 +31,22 @@
 			<description>Open, inspect, edit and re-export OpenUSD stages at /usd: layer stack, variants, measuring, USDZ and GLB export, usdchecker validation and the inspect_openusd MCP tool.</description>
 		</item>
 		<item>
+			<title>Docs · Product Shots</title>
+			<link>https://three.ws/docs/product-shots</link>
+			<guid isPermaLink="false">2026-12-02:Docs · Product Shots</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>How Product Shots paints a scene around a 3D product without redrawing it: the three passes, SDXL with depth and canny ControlNets, the hero lock and its SSIM check, batch CSV, x402 pricing, content credentials and the MCP tool.</description>
+		</item>
+		<item>
+			<title>Docs · Reality Capture</title>
+			<link>https://three.ws/docs/reality-capture-twin</link>
+			<guid isPermaLink="false">2026-12-02:Docs · Reality Capture</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>How a lidar scan becomes a twin: COPC streaming, the ingest worker, wall extraction through the floor plan vectorizer, measured accuracy, and IFC, GLB and OpenUSD export.</description>
+		</item>
+		<item>
 			<title>Docs · Sanctioned wallet address screening</title>
 			<link>https://three.ws/docs/sanctions-screening</link>
 			<guid isPermaLink="false">2026-12-02:Docs · Sanctioned wallet address screening</guid>
@@ -135,12 +151,12 @@
 			<description>Play a Scene Forge scene full screen from a link that carries the whole scene, view it in AR on iPhone and Android, enter it in VR on a headset, or remix it.</description>
 		</item>
 		<item>
-			<title>Agents hold, send and track funds on Elysium and every EVM chain</title>
-			<link>https://three.ws/docs/agent-wallets#the-evm-leg-wallet</link>
-			<guid isPermaLink="false">2026-12-02:Agents hold, send and track funds on Elysium and every EVM chain</guid>
+			<title>Agent wallet keys can now be sealed by a hardware security module</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-02:Agent wallet keys can now be sealed by a hardware security module</guid>
 			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
-			<category>feature</category>
-			<description>Every agent's EVM address now works on Elysium, the HYPE-gas chain that settles to HyperEVM, next to Base, Robinhood Chain and BNB Chain. A new EVM chains tab in the Agent Wallet shows live balances on each chain with explorer links. The owner can send ETH, BNB, HYPE, USDC or WHYPE to an address on the agent's Allowlist: review a quote with gas, ceilings and anything blocking the send, then confirm. Retries never send twice. The same balances, quotes and confirmed transfers are available to AI clients as MCP tools. Solana stays the agent's home wallet.</description>
+			<category>security</category>
+			<description>Every custodial wallet key the platform holds can now be encrypted under a Google Cloud HSM key instead of a key kept in the server environment. Each secret gets its own data key, and only Cloud KMS can unwrap it, so a leaked database backup, a leaked env file or both together open nothing, every unwrap is an access-checked call in the audit log, and access can be revoked in one step. A KMS outage is reported as a retryable error and never mistaken for a lost key, so no wallet is ever abandoned because Google was briefly unreachable. Existing keys move over with a re-seal that checks each one still derives its stored address before writing, keeps a backup of every old value, and can be rolled back. The per-agent spend limits (1 SOL per transaction and 5 SOL per day by default) still cap what any single compromised signing request can move.</description>
 		</item>
 		<item>
 			<title>Buying a pass again adds 30 days instead of resetting the clock</title>
@@ -215,6 +231,14 @@
 			<description>Drop a hall plan (PowerPoint, PDF or image) and a machine list (Excel or CSV) on /twin/new. The walls are traced in your browser, the columns are mapped once and remembered, and every machine lands on the plan with racks filled with inventory boxes. Upload a changed sheet and accept or skip each change. Optimize the layout with a before and after travel metric, simulate an 8 hour shift with bottleneck heat and a timeline scrubber, and export OpenUSD (one layer per source file, a variant set per layout) or GLB.</description>
 		</item>
 		<item>
+			<title>Open a lidar scan of any size, pull out its floor plan and export IFC</title>
+			<link>https://three.ws/reality-capture</link>
+			<guid isPermaLink="false">2026-12-02:Open a lidar scan of any size, pull out its floor plan and export IFC</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>A new Reality Capture page streams point clouds in the browser from a COPC file, so a 364 million point stadium opens as fast as a room because only the pieces in view are fetched. You can colour by photo colour, intensity, classification or height, shade depth edges, cut the cloud with a section box and measure distances by clicking points. For a scanned room, one button finds the floor, ceiling and walls, traces them into a floor plan in metres and draws the walls on the scan; on real apartment scans the wall to wall distances land within 1 to 4 cm of the dataset's reference model. The result exports as a GLB with the scan as a reference layer, as OpenUSD, or as an IFC that opens in IfcOpenShell, and an existing IFC can be loaded beside the scan and saved back. LAS, LAZ and E57 files are converted by a new scale-to-zero worker.</description>
+		</item>
+		<item>
 			<title>Open and edit OpenUSD stages in the browser</title>
 			<link>https://three.ws/usd</link>
 			<guid isPermaLink="false">2026-12-02:Open and edit OpenUSD stages in the browser</guid>
@@ -237,6 +261,14 @@
 			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
 			<category>improvement</category>
 			<description>x402 stays fully open. You can again deposit USDC on Solana at /x402-prepaid and pay for x402 calls by signing in with your wallet instead of signing every payment, and withdraw whatever you do not spend at any time, to the wallet that funded it. Deposits from wallets on the US Treasury sanctions list are not credited. The platform's own x402 traffic that keeps paid endpoints exercised is running again, and it is still left out of every public volume and demand figure, so the numbers you see come only from outside buyers.</description>
+		</item>
+		<item>
+			<title>Product Shots: generated scenes around your product, and the product is never redrawn</title>
+			<link>https://three.ws/docs/product-shots</link>
+			<guid isPermaLink="false">2026-12-02:Product Shots: generated scenes around your product, and the product is never redrawn</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Drop a GLB at /product-shots, pick a layout and a size, describe the scene and get a still where the real render of your product is pasted back through its mask, bit for bit. SSIM inside the mask is measured on the finished image and anything below 0.98 is refused and never charged. Upload a CSV of prompts, aspect ratios and copy lines for a whole batch. A free watermarked preview is on the page, full size images cost $0.08 USDC over x402 and carry a signed content credential naming your source asset that anyone can verify, and the product_shot MCP tool does the same for agents.</description>
 		</item>
 		<item>
 			<title>Sanctioned wallet addresses are now blocked before money moves</title>
@@ -263,12 +295,28 @@
 			<description>The gym panel on a Scene Forge scene now offers what that scene can actually do. A scene with a character keeps the walking pad, a scene with something you can tap gets a Tap button, and every scene gets Advance 0.5 s to watch the physics run. Before, a scene without a character tried to push an object, which the gym does not support, so every step failed. The walking companion no longer sits on top of the gym's Start button, and the result panels no longer print the word &quot;null&quot;. Agents using the gym over MCP now see exactly which actions it accepts.</description>
 		</item>
 		<item>
+			<title>See and send what an agent holds on Base, Robinhood Chain and BNB Chain</title>
+			<link>https://three.ws/docs/agent-wallets#the-evm-leg-wallet</link>
+			<guid isPermaLink="false">2026-12-02:See and send what an agent holds on Base, Robinhood Chain and BNB Chain</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>A new EVM chains tab in the Agent Wallet shows what an agent's EVM address holds on Base, Robinhood Chain and BNB Chain, live, with explorer links. The owner can send ETH, BNB or USDC to an address on the agent's Allowlist: review a quote with gas, ceilings and anything blocking the send, then confirm. Retries never send twice. The same balances, quotes and confirmed transfers are available to AI clients as MCP tools. Solana stays the agent's home wallet.</description>
+		</item>
+		<item>
 			<title>Synthetic training data: YAML recipes, staged curricula, recolored materials and real clutter</title>
 			<link>https://three.ws/docs/synthetic-recipes</link>
 			<guid isPermaLink="false">2026-12-02:Synthetic training data: YAML recipes, staged curricula, recolored materials and real clutter</guid>
 			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
 			<category>feature</category>
 			<description>Write a synthetic dataset recipe in YAML and get errors and typo warnings with line numbers. A curriculum renders it in stages that only ever widen: pose, camera and color first, then lighting and surface grime, then clutter. The renderer now gives every object its own randomized hue, saturation, brightness and grime, and can scatter real models from the asset catalog (wet-floor signs, barrels, propane tanks) as unlabeled clutter instead of plain boxes. Occlusion labels are fixed: objects away from the scene origin were measured against the wrong geometry. Ready-made curricula cover a warehouse pallet jack detector and an overhead conveyor inspection line, and one command writes worker-ready jobs with every catalog model resolved.</description>
+		</item>
+		<item>
+			<title>Take your configured home into any OpenUSD viewer</title>
+			<link>https://three.ws/homes</link>
+			<guid isPermaLink="false">2026-12-02:Take your configured home into any OpenUSD viewer</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>The home configurator now has a Download USD button. It writes your house as an OpenUSD stage with real door and window openings and a floor per room, plus a switchable choice for every option group (flooring, ceiling height, cabinets and the rest), each carrying its price. Open it in the /usd viewer and flip the ceiling from 8 ft to 10 ft or the flooring from oak to walnut, and the house changes.</description>
 		</item>
 		<item>
 			<title>Terms of Service version 4: copyright complaints, plans, credits and refunds</title>

@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-02T10:43:11.103Z",
+	"generated_at": "2026-12-02T13:43:24.186Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4866,
+	"total": 4872,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -35,6 +35,26 @@
 			"title": "Docs · OpenUSD in the browser",
 			"summary": "Open, inspect, edit and re-export OpenUSD stages at /usd: layer stack, variants, measuring, USDZ and GLB export, usdchecker validation and the inspect_openusd MCP tool.",
 			"link": "/docs/openusd-in-the-browser",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "launch",
+			"title": "Docs · Product Shots",
+			"summary": "How Product Shots paints a scene around a 3D product without redrawing it: the three passes, SDXL with depth and canny ControlNets, the hero lock and its SSIM check, batch CSV, x402 pricing, content credentials and the MCP tool.",
+			"link": "/docs/product-shots",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "launch",
+			"title": "Docs · Reality Capture",
+			"summary": "How a lidar scan becomes a twin: COPC streaming, the ingest worker, wall extraction through the floor plan vectorizer, measured accuracy, and IFC, GLB and OpenUSD export.",
+			"link": "/docs/reality-capture-twin",
 			"tags": [
 				"launch"
 			]
@@ -172,11 +192,11 @@
 		{
 			"date": "2026-12-02",
 			"type": "update",
-			"title": "Agents hold, send and track funds on Elysium and every EVM chain",
-			"summary": "Every agent's EVM address now works on Elysium, the HYPE-gas chain that settles to HyperEVM, next to Base, Robinhood Chain and BNB Chain. A new EVM chains tab in the Agent Wallet shows live balances on each chain with explorer links. The owner can send ETH, BNB, HYPE, USDC or WHYPE to an address on the agent's Allowlist: review a quote with gas, ceilings and anything blocking the send, then confirm. Retries never send twice. The same balances, quotes and confirmed transfers are available to AI clients as MCP tools. Solana stays the agent's home wallet.",
-			"link": "/docs/agent-wallets#the-evm-leg-wallet",
+			"title": "Agent wallet keys can now be sealed by a hardware security module",
+			"summary": "Every custodial wallet key the platform holds can now be encrypted under a Google Cloud HSM key instead of a key kept in the server environment. Each secret gets its own data key, and only Cloud KMS can unwrap it, so a leaked database backup, a leaked env file or both together open nothing, every unwrap is an access-checked call in the audit log, and access can be revoked in one step. A KMS outage is reported as a retryable error and never mistaken for a lost key, so no wallet is ever abandoned because Google was briefly unreachable. Existing keys move over with a re-seal that checks each one still derives its stored address before writing, keeps a backup of every old value, and can be rolled back. The per-agent spend limits (1 SOL per transaction and 5 SOL per day by default) still cap what any single compromised signing request can move.",
+			"link": null,
 			"tags": [
-				"feature"
+				"security"
 			]
 		},
 		{
@@ -272,6 +292,16 @@
 		{
 			"date": "2026-12-02",
 			"type": "update",
+			"title": "Open a lidar scan of any size, pull out its floor plan and export IFC",
+			"summary": "A new Reality Capture page streams point clouds in the browser from a COPC file, so a 364 million point stadium opens as fast as a room because only the pieces in view are fetched. You can colour by photo colour, intensity, classification or height, shade depth edges, cut the cloud with a section box and measure distances by clicking points. For a scanned room, one button finds the floor, ceiling and walls, traces them into a floor plan in metres and draws the walls on the scan; on real apartment scans the wall to wall distances land within 1 to 4 cm of the dataset's reference model. The result exports as a GLB with the scan as a reference layer, as OpenUSD, or as an IFC that opens in IfcOpenShell, and an existing IFC can be loaded beside the scan and saved back. LAS, LAZ and E57 files are converted by a new scale-to-zero worker.",
+			"link": "/reality-capture",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
 			"title": "Open and edit OpenUSD stages in the browser",
 			"summary": "The new /usd viewer opens USD, USDA, USDC, USDZ and multi-file folders with the real OpenUSD engine. It reads scale and up axis correctly, lists layers, references and payloads, switches variants live, measures in meters and feet, exports USDZ, USDA or GLB, and validates the result with usdchecker. The inspect_openusd MCP tool reads any public stage for agents.",
 			"link": "/usd",
@@ -297,6 +327,16 @@
 			"link": "/x402-prepaid",
 			"tags": [
 				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
+			"title": "Product Shots: generated scenes around your product, and the product is never redrawn",
+			"summary": "Drop a GLB at /product-shots, pick a layout and a size, describe the scene and get a still where the real render of your product is pasted back through its mask, bit for bit. SSIM inside the mask is measured on the finished image and anything below 0.98 is refused and never charged. Upload a CSV of prompts, aspect ratios and copy lines for a whole batch. A free watermarked preview is on the page, full size images cost $0.08 USDC over x402 and carry a signed content credential naming your source asset that anyone can verify, and the product_shot MCP tool does the same for agents.",
+			"link": "/docs/product-shots",
+			"tags": [
+				"feature"
 			]
 		},
 		{
@@ -332,9 +372,29 @@
 		{
 			"date": "2026-12-02",
 			"type": "update",
+			"title": "See and send what an agent holds on Base, Robinhood Chain and BNB Chain",
+			"summary": "A new EVM chains tab in the Agent Wallet shows what an agent's EVM address holds on Base, Robinhood Chain and BNB Chain, live, with explorer links. The owner can send ETH, BNB or USDC to an address on the agent's Allowlist: review a quote with gas, ceilings and anything blocking the send, then confirm. Retries never send twice. The same balances, quotes and confirmed transfers are available to AI clients as MCP tools. Solana stays the agent's home wallet.",
+			"link": "/docs/agent-wallets#the-evm-leg-wallet",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
 			"title": "Synthetic training data: YAML recipes, staged curricula, recolored materials and real clutter",
 			"summary": "Write a synthetic dataset recipe in YAML and get errors and typo warnings with line numbers. A curriculum renders it in stages that only ever widen: pose, camera and color first, then lighting and surface grime, then clutter. The renderer now gives every object its own randomized hue, saturation, brightness and grime, and can scatter real models from the asset catalog (wet-floor signs, barrels, propane tanks) as unlabeled clutter instead of plain boxes. Occlusion labels are fixed: objects away from the scene origin were measured against the wrong geometry. Ready-made curricula cover a warehouse pallet jack detector and an overhead conveyor inspection line, and one command writes worker-ready jobs with every catalog model resolved.",
 			"link": "/docs/synthetic-recipes",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
+			"title": "Take your configured home into any OpenUSD viewer",
+			"summary": "The home configurator now has a Download USD button. It writes your house as an OpenUSD stage with real door and window openings and a floor per room, plus a switchable choice for every option group (flooring, ceiling height, cabinets and the rest), each carrying its price. Open it in the /usd viewer and flip the ceiling from 8 ft to 10 ft or the flooring from oak to walnut, and the house changes.",
+			"link": "/homes",
 			"tags": [
 				"feature"
 			]
@@ -1482,66 +1542,6 @@
 			"type": "update",
 			"title": "Older avatars and models load faster and stop timing out during the storage outage",
 			"summary": "Models saved before our main storage provider started refusing us were only reachable through a slow, rate-limited public link, so some avatars and GLBs took over 10 seconds or failed outright. The first time one of them is opened now, a copy is kept in our own Google Cloud bucket, and every later load comes from there.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-25",
-			"type": "update",
-			"title": "Pages left open across an update reload themselves instead of breaking",
-			"summary": "A tab opened before a site update could fail the next time it loaded a feature, because the files it asked for had been replaced. Every page now notices when a file it needs is gone, reloads once to pick up the new version, and never reloads in a loop.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-25",
-			"type": "update",
-			"title": "Photo, scene and model uploads work again during the storage outage",
-			"summary": "While our primary object store refuses its credential, uploading a reference photo to Forge, a scene, a print file or an avatar model answered \"storage unavailable\" or failed in the browser. Uploads now go straight to the Google Cloud backup bucket under the same name, and the file is readable everywhere the moment it lands.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-25",
-			"type": "update",
-			"title": "Price charts load for thinly traded coins during a data outage",
-			"summary": "When the primary market data source is rate limited, a coin's price chart falls back to a second price oracle. That fallback now looks for the nearest price around each point on the chart instead of only within ten minutes of it, so coins priced every few hours (tokenized stocks, thin tokens) show a full 7 day and 365 day chart instead of an error.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-25",
-			"type": "update",
-			"title": "Pump.fun bonding curves show the SOL they have really raised",
-			"summary": "Pump.fun renamed the curve fields that hold a coin's SOL, and some of our readers still asked for the old names. The on-chain curve read behind coin pages and agent alpha failed on every live coin, the pump.fun MCP worker and the stats snapshot reported every live curve as 0 SOL raised, and Strategy Battle paper sells returned almost nothing because the SOL held in the curve was read as lamports. All of them now read the current fields, so curve progress, liquidity and paper-trade results match the chain again.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-25",
-			"type": "update",
-			"title": "Saved animations play again while object storage refuses its key",
-			"summary": "Opening or playing a saved animation clip no longer fails with a storage error when the signed storage read is refused: the clip is read from the bucket's public copy, the same fallback avatar models already use. Who may see a private or paid clip is unchanged.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-25",
-			"type": "update",
-			"title": "Scene Studio loads saved scenes reliably and explains when 3D cannot start",
-			"summary": "Opening /scene could stop partway through loading when a saved scene asked for its lighting environment before the 3D renderer had finished starting, so models passed in the link and handoff animations never arrived. The environment now waits for the renderer. If WebGPU cannot start, the studio switches to WebGL on its own, and if this browser cannot run 3D at all, the viewport says so and explains how to turn it on instead of staying blank.",
 			"link": null,
 			"tags": [
 				"fix"

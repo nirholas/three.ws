@@ -394,6 +394,12 @@ Indexable: no (excluded from sitemap)
 
 One ledger for everything your agents earn: creator fees, skill sales, hires, royalties, invoices and realised trading PnL, each row linked to its Solana transaction, plus reinvest rules you confirm.
 
+### Docs · Reality Capture
+
+URL: https://three.ws/docs/reality-capture-twin
+
+How a lidar scan becomes a twin: COPC streaming, the ingest worker, wall extraction through the floor plan vectorizer, measured accuracy, and IFC, GLB and OpenUSD export.
+
 ### Docs · Revenue ledger
 
 URL: https://three.ws/docs/revenue-ledger
@@ -6451,6 +6457,12 @@ Six working Grok Bot workflows run against live production: a daily 3D brief, a 
 URL: https://three.ws/nodes
 
 The open inference network: community nodes that sell compute into the three.ws queue, their capabilities, uptime and verified earnings.
+
+### Docs · Product Shots
+
+URL: https://three.ws/docs/product-shots
+
+How Product Shots paints a scene around a 3D product without redrawing it: the three passes, SDXL with depth and canny ControlNets, the hero lock and its SSIM check, batch CSV, x402 pricing, content credentials and the MCP tool.
 
 ## Blog
 

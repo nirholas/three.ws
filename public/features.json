@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-02T10:43:11.020Z",
+	"generated_at": "2026-12-02T13:43:23.665Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -819,6 +819,18 @@
 					"showcase": false,
 					"priority": 0.5,
 					"job": "explore"
+				},
+				{
+					"path": "/docs/reality-capture-twin",
+					"title": "Docs · Reality Capture",
+					"description": "How a lidar scan becomes a twin: COPC streaming, the ingest worker, wall extraction through the floor plan vectorizer, measured accuracy, and IFC, GLB and OpenUSD export.",
+					"added": "2026-12-02",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.6,
+					"job": "dev"
 				},
 				{
 					"path": "/docs/revenue-ledger",
@@ -12812,6 +12824,18 @@
 					"tags": [],
 					"showcase": false,
 					"priority": 0.5,
+					"job": null
+				},
+				{
+					"path": "/docs/product-shots",
+					"title": "Docs · Product Shots",
+					"description": "How Product Shots paints a scene around a 3D product without redrawing it: the three passes, SDXL with depth and canny ControlNets, the hero lock and its SSIM check, batch CSV, x402 pricing, content credentials and the MCP tool.",
+					"added": "2026-12-02",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.6,
 					"job": null
 				}
 			]
