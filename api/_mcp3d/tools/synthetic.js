@@ -33,7 +33,7 @@ function toolError(message, code, extra) {
 function quoteText(quote) {
 	const parts = [`${quote.images} images`, quote.free ? 'free preview tier' : `${quote.total_usdc} USDC on Solana`];
 	if (quote.photoreal_usdc) parts.push(`includes ${quote.photoreal_usdc} USDC photoreal transfer`);
-	if (quote.minimum_applied) parts.push('minimum charge applied');
+	if (quote.minimum_applied && !quote.free) parts.push('minimum charge applied');
 	return `Quote: ${parts.join(', ')}.`;
 }
 

@@ -210,6 +210,13 @@ describe('generate_synthetic_dataset tool', () => {
 		expect(worker.posts).toHaveLength(0);
 	});
 
+	it('never tells a free preview caller a minimum charge applies', async () => {
+		// Seen live on 2026-12-02: a 4-image quote read "free preview tier, minimum charge applied".
+		const out = await handler({ recipe: recipe({ images: 4 }), quote_only: true });
+		expect(out.structuredContent.quote.free).toBe(true);
+		expect(out.content[0].text).toBe('Quote: 4 images, free preview tier.');
+	});
+
 	it('does not start a paid render, and points at the x402 route', async () => {
 		const out = await handler({ recipe: recipe({ images: 1000 }) });
 		expect(out.structuredContent).toMatchObject({ requires_payment: true, pay_url: 'https://three.ws/api/synthetic' });
