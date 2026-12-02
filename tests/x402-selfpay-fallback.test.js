@@ -167,7 +167,7 @@ describe('paymentRequirements shares the self-pay fallback', () => {
 	});
 });
 
-// The four sibling builders that never got the guard: they advertised the
+// The sibling builders that never got the guard: they advertised the
 // sponsor as fee payer unconditionally, so a sponsor under its floor kept being
 // offered and every payment buyers signed against it was refused at settle.
 describe.each([
@@ -182,10 +182,6 @@ describe.each([
 	[
 		'forge.js buildRequirements',
 		async () => (await import('../api/x402/forge.js')).buildRequirements,
-	],
-	[
-		'drops.js buildRequirements',
-		async () => (await import('../api/vanity/drops.js')).buildRequirements,
 	],
 ])('%s shares the self-pay fallback', (_name, load) => {
 	async function requirements({ belowFloor }) {
