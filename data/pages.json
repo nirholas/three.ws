@@ -1144,6 +1144,14 @@
 					"added": "2026-12-02"
 				},
 				{
+					"path": "/docs/industrial-twin",
+					"title": "Live Industrial Twin: MQTT and OPC UA Tags Bound to 3D Geometry",
+					"description": "How /twin/:id binds MQTT, Sparkplug B and OPC UA tags to meshes with colour, motion, readouts and alarm outlines, keeps history, imports asset shells, and sends setpoint changes through an approvals inbox instead of writing to the plant.",
+					"priority": 0.5,
+					"changefreq": "monthly",
+					"added": "2026-12-02"
+				},
+				{
 					"path": "/twin/new",
 					"title": "Office Files to Factory Twin: Spreadsheet, Slides and PDF to 3D",
 					"description": "Drop the hall plan as PowerPoint, PDF or an image and the machine list as Excel or CSV. Get a placed 3D factory twin, an optimized layout with a before and after travel metric, a simulated shift with bottleneck heat, and an OpenUSD or GLB export.",

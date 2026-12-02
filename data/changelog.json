@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-02",
+			"title": "Live industrial twin: MQTT and OPC UA tags drive a 3D scene, and setpoints wait for approval",
+			"summary": "Connect an MQTT broker (JSON or Sparkplug B), an OPC UA server or Home Assistant, open /twin/<id>, click a part of your glTF or OpenUSD model and bind a tag to it: colour ramp, rotation, translation, readout and amber or red alarm outlines. Stale and lost tags are ghosted instead of clearing the scene, hovering or tapping a part shows a last-hour sparkline, history exports as CSV, and an asset shell import names the tags. Your agent can list tags, read values and history, explain an alarm and propose a setpoint. A setpoint is never written automatically: it lands in your approvals inbox and runs only after you approve it.",
+			"tags": ["feature"],
+			"link": "/docs/industrial-twin"
+		},
+		{
+			"date": "2026-12-02",
 			"title": "Office files to factory twin: PowerPoint plan plus Excel list becomes a placed 3D factory",
 			"summary": "Drop a hall plan (PowerPoint, PDF or image) and a machine list (Excel or CSV) on /twin/new. The walls are traced in your browser, the columns are mapped once and remembered, and every machine lands on the plan with racks filled with inventory boxes. Upload a changed sheet and accept or skip each change. Optimize the layout with a before and after travel metric, simulate an 8 hour shift with bottleneck heat and a timeline scrubber, and export OpenUSD (one layer per source file, a variant set per layout) or GLB.",
 			"tags": [

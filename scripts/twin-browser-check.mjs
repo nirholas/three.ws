@@ -86,7 +86,8 @@ try {
 	await page.waitForFunction(() => /^Waiting for approval/.test(document.getElementById('tw-write-note').textContent));
 	out.write = await page.textContent('#tw-write-note');
 
-	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await page.click('#tw-edit');
+	await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 	await page.waitForSelector('#tw-tip:not([hidden])', { timeout: 10_000 });
 	out.tip = await page.textContent('#tw-tip');
 	if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/twin${phone ? '-phone' : ''}.png` });

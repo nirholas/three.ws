@@ -302,7 +302,8 @@ function pick(event) {
 }
 
 function onPick(event) {
-	if (!state.editing) return;
+	// Touch has no hover: a tap on a bound part opens the same value and history card.
+	if (!state.editing) return void onHover(event);
 	const obj = pick(event);
 	if (!obj) return;
 	state.picked = obj.name;
