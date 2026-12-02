@@ -1136,6 +1136,14 @@
 					"added": "2026-10-13"
 				},
 				{
+					"path": "/docs/factory-twin-from-files",
+					"title": "Factory Twin From Office Files: Column Mapper, Re-import, Optimizer and USD Export",
+					"description": "How /twin/new turns a PowerPoint, PDF or image plan and an Excel or CSV machine list into a placed factory twin, with live re-import, layout optimization, shift simulation and OpenUSD export.",
+					"priority": 0.5,
+					"changefreq": "monthly",
+					"added": "2026-12-02"
+				},
+				{
 					"path": "/homes",
 					"title": "Home Configurator: Walk the House, Pick Options, See the Price",
 					"description": "Open a builder's floor plan as a furnished 3D house. Walk every room, switch finishes, ceiling height, roof and facade, watch the price and rules update, view it in AR and send the configuration to the builder.",
