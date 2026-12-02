@@ -53,6 +53,7 @@ import { mfaGateMiddleware } from './mfa-gate.mjs';
 import { setBounded, touchBounded } from './bounded-cache.mjs';
 import { runWithRequestContext } from '../api/_lib/request-context.js';
 import { tracingMiddleware, flushSpans } from '../api/_lib/tracing.js';
+import { attachSceneCollab, flushSceneCollab } from '../api/_lib/scene-collab-server.js';
 import { rpcCallerTag } from './rpc-caller-tag.mjs';
 import { acquisitionMiddleware } from '../api/_lib/acquisition.js';
 import { assertEmulatorModeAllowed } from '../api/_lib/microsoft-marketplace-emulator.js';
@@ -815,6 +816,8 @@ server.on('error', (err) => {
 });
 // SSE endpoints hold connections open; keep Node's idle timeouts out of the way
 // (Cloud Run enforces the real request deadline).
+// Scene Studio co-editing websocket (api/_lib/scene-collab-server.js).
+attachSceneCollab(server);
 server.requestTimeout = 0;
 server.headersTimeout = 65_000;
 server.keepAliveTimeout = 620_000;
@@ -822,6 +825,6 @@ server.keepAliveTimeout = 620_000;
 // Cloud Run sends SIGTERM before scale-down; finish in-flight work, then exit.
 process.on('SIGTERM', () => {
 	console.log('[server] SIGTERM received, draining…');
-	void flushSpans().finally(() => server.close(() => process.exit(0)));
+	void Promise.allSettled([flushSceneCollab(), flushSpans()]).finally(() => server.close(() => process.exit(0)));
 	setTimeout(() => process.exit(0), 10_000).unref();
 });

@@ -39,6 +39,7 @@ import { addGltfBufferToScene as sharedAddGltfBufferToScene } from './loader.js'
 import { mountStudioActions } from './actions.js';
 import { mountEmptyState } from './empty-state.js';
 import { createAgentPanel } from './agent-tab.js';
+import { mountCollab } from './collab/collab.js';
 import { createTslEditorPanel } from './tsl-editor.js';
 import { enhanceAnimationA11y, enhanceToolbarA11y } from './toolbar-a11y.js';
 import { toast, toastError } from '../shared/toast.js';
@@ -77,6 +78,8 @@ container.appendChild(sidebar.dom);
 // vendor/** (Sidebar.addTab is the vendored editor's own extension point).
 sidebar.addTab('agent', 'Agent', createAgentPanel(editor));
 sidebar.addTab('nodes', 'Nodes', createTslEditorPanel(editor));
+const collab = mountCollab(editor, container);
+sidebar.addTab('collab', 'Collab', collab.panel);
 sidebar.select('scene'); // addTab() auto-selects the tab it just added; keep Scene the default
 
 const menubar = new Menubar(editor);
@@ -142,6 +145,7 @@ editor.storage.init(function () {
 
 		importModelFromQuery();
 		importHandoffAnimation();
+		await collab.autoJoin();
 	});
 
 	//
@@ -150,6 +154,11 @@ editor.storage.init(function () {
 
 	function saveState() {
 		if (editor.config.getKey('autosave') === false) {
+			return;
+		}
+
+		// A room's scene belongs to the room, not to this browser's autosave.
+		if (editor.collab?.active) {
 			return;
 		}
 

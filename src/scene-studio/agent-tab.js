@@ -331,6 +331,10 @@ export class SceneAgent {
 	async send(userText, { onStatus, onAssistant } = {}) {
 		this.messages.push({ role: 'user', content: userText });
 		let mutated = false;
+		// Co-editing (collab/collab.js) listens to show the agent as a named
+		// collaborator and to attribute the edits it makes.
+		const announce = (phase, label) => window.dispatchEvent(new CustomEvent('tws:agent-activity', { detail: { phase, label } }));
+		announce('start');
 
 		for (let round = 0; round < MAX_ROUNDS; round++) {
 			let data;
@@ -344,6 +348,7 @@ export class SceneAgent {
 				if (!res.ok) throw new Error(data?.error_description || data?.message || `HTTP ${res.status}`);
 			} catch (err) {
 				onAssistant?.(`Could not reach the scene agent: ${err.message}. Try again in a moment.`, { error: true });
+				announce('end');
 				return;
 			}
 
@@ -362,6 +367,7 @@ export class SceneAgent {
 
 			for (const call of toolCalls) {
 				onStatus?.(`${call.name.replace(/_/g, ' ')}…`);
+				announce('step', call.name.replace(/_/g, ' '));
 				let result;
 				try {
 					result = await this.runTool(call.name, call.arguments, { onStatus });
@@ -375,15 +381,23 @@ export class SceneAgent {
 
 		onStatus?.(null);
 		if (mutated) this.pushVersion(userText);
+		announce('end', mutated ? userText : '');
 	}
 
 	pushVersion(label) {
 		forceRender(this.editor);
 		const snapshot = this.editor.scene.toJSON();
 		const screenshot = captureScreenshot();
-		this.versions.push({ id: uid(), label, at: Date.now(), snapshot, screenshot });
+		const version = { id: uid(), label, at: Date.now(), snapshot, screenshot };
+		if (this.editor.collab?.active) {
+			// In a room the version history is shared: collab.js stores it in the
+			// document and sends every peer's list back through tws:collab-versions.
+			window.dispatchEvent(new CustomEvent('tws:agent-version', { detail: version }));
+			return version;
+		}
+		this.versions.push(version);
 		if (this.versions.length > MAX_VERSIONS) this.versions.shift();
-		return this.versions[this.versions.length - 1];
+		return version;
 	}
 
 	/**
@@ -476,6 +490,11 @@ export function createAgentPanel(editor) {
 			versionsList.appendChild(li);
 		}
 	}
+
+	window.addEventListener('tws:collab-versions', (e) => {
+		agent.versions = e.detail.slice(-MAX_VERSIONS);
+		renderVersions();
+	});
 
 	versionsList.addEventListener('click', (e) => {
 		const btn = e.target.closest('[data-restore]');

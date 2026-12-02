@@ -1,0 +1,73 @@
+/* Co-editing UI for Scene Studio. Sibling of the vendored editor: it only adds
+   its own tws-co-* classes and never restyles vendor selectors. */
+.tws-co-panel { padding: 8px 12px 16px; color: #e8e8ec; font: 12px/1.45 system-ui, -apple-system, sans-serif; }
+.tws-co-sec { padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+.tws-co-sec:last-child { border-bottom: 0; }
+.tws-co-sec h4 { margin: 0 0 6px; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; color: #9a9aa8; }
+.tws-co-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.tws-co-head h4 { margin: 0; color: #e8e8ec; text-transform: none; font-size: 13px; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tws-co-note { margin: 0 0 8px; color: #9a9aa8; font-size: 11.5px; }
+.tws-co-error { margin: 0 0 8px; padding: 8px 10px; border-radius: 6px; background: rgba(255,107,107,0.12); border: 1px solid rgba(255,107,107,0.4); color: #ffb3b3; }
+.tws-co-error a { color: #ffd0d0; }
+.tws-co-label { display: block; margin-bottom: 4px; color: #9a9aa8; font-size: 11.5px; }
+.tws-co-input { width: 100%; box-sizing: border-box; padding: 6px 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.18); background: #0e0f15; color: #e8e8ec; font: inherit; margin-top: 6px; }
+.tws-co-input:hover { border-color: rgba(255,255,255,0.32); }
+.tws-co-input:focus-visible { outline: 2px solid #4dabf7; outline-offset: 1px; }
+.tws-co-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.tws-co-btn { appearance: none; cursor: pointer; border: 1px solid rgba(255,255,255,0.16); border-radius: 8px; padding: 6px 10px; background: rgba(34,34,40,0.9); color: #e8e8ec; font: 600 12px/1.2 system-ui, sans-serif; transition: background 0.14s, border-color 0.14s, transform 0.08s; }
+.tws-co-btn:hover:not(:disabled) { background: rgba(52,52,60,0.95); border-color: rgba(255,255,255,0.32); }
+.tws-co-btn:active:not(:disabled) { transform: translateY(1px); }
+.tws-co-btn:focus-visible { outline: 2px solid #4dabf7; outline-offset: 2px; }
+.tws-co-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.tws-co-btn[aria-pressed="true"] { background: #1c6fd1; border-color: #4dabf7; }
+.tws-co-primary { background: #1c6fd1; border-color: #4dabf7; }
+.tws-co-primary:hover:not(:disabled) { background: #2a82ea; }
+.tws-co-danger { color: #ffb3b3; border-color: rgba(255,107,107,0.4); }
+.tws-co-check { display: inline-flex; align-items: center; gap: 4px; color: #9a9aa8; cursor: pointer; }
+.tws-co-chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: rgba(255,255,255,0.1); white-space: nowrap; }
+.tws-co-chip.is-live { background: rgba(56,217,169,0.18); color: #63e6be; }
+.tws-co-chip.is-wait { background: rgba(255,212,59,0.16); color: #ffe066; }
+.tws-co-chip.is-off { background: rgba(255,107,107,0.16); color: #ffa8a8; }
+.tws-co-people, .tws-co-threads, .tws-co-activity { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tws-co-people li { display: flex; align-items: center; gap: 8px; }
+.tws-co-people em { margin-left: auto; color: #9a9aa8; font-style: normal; font-size: 11px; }
+.tws-co-avatar { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; font-size: 10px; font-weight: 700; color: #0a0a0f; border: 2px solid #0a0a0f; flex: none; }
+.tws-co-avatar.is-agent { color: #04201a; }
+.tws-co-more { background: #3a3a44; color: #e8e8ec; }
+.tws-co-skel { height: 14px; margin: 8px 0; border-radius: 4px; background: linear-gradient(90deg, rgba(255,255,255,0.06), rgba(255,255,255,0.14), rgba(255,255,255,0.06)); background-size: 200% 100%; animation: tws-co-shimmer 1.2s linear infinite; }
+@keyframes tws-co-shimmer { to { background-position: -200% 0; } }
+.tws-co-thread-row { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+.tws-co-thread-row:hover { background: rgba(255,255,255,0.08); }
+.tws-co-thread-row:active { background: rgba(255,255,255,0.14); }
+.tws-co-thread-row:focus-visible { outline: 2px solid #4dabf7; }
+.tws-co-thread-row.is-resolved { opacity: 0.55; }
+.tws-co-num { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; color: #0a0a0f; font-weight: 700; font-size: 11px; flex: none; }
+.tws-co-snippet { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tws-co-count { color: #9a9aa8; font-size: 11px; white-space: nowrap; }
+.tws-co-activity li { color: #c8c8d0; }
+.tws-co-activity time { color: #70707c; margin-left: 4px; }
+
+.tws-co-bar { position: absolute; top: 44px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 10px; background: rgba(20,20,24,0.82); border: 1px solid rgba(255,255,255,0.16); backdrop-filter: blur(6px); }
+.tws-co-bar[hidden] { display: none; }
+.tws-co-avatars { display: flex; }
+.tws-co-avatars .tws-co-avatar { margin-left: -6px; }
+.tws-co-avatars .tws-co-avatar:first-child { margin-left: 0; }
+.tws-co-viewonly #viewport { cursor: default; }
+
+.tws-co-cursors, .tws-co-pins { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
+.tws-co-cursor { position: absolute; left: 0; top: 0; will-change: transform; transition: transform 0.05s linear; }
+.tws-co-cursor span { position: absolute; left: 12px; top: 14px; padding: 1px 6px; border-radius: 4px; color: #0a0a0f; font: 600 11px/1.4 system-ui, sans-serif; white-space: nowrap; }
+.tws-co-pin { position: absolute; left: 0; top: 0; width: 24px; height: 24px; margin: -24px 0 0 -12px; border-radius: 50% 50% 50% 0; transform-origin: bottom left; pointer-events: auto; cursor: pointer; border: 2px solid #0a0a0f; color: #0a0a0f; font: 700 11px/1 system-ui, sans-serif; display: flex; align-items: center; justify-content: center; }
+.tws-co-pin:hover { filter: brightness(1.15); }
+.tws-co-pin:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.tws-co-pin.is-resolved { opacity: 0.45; }
+.tws-co-placing { cursor: crosshair; }
+.tws-co-pop { position: absolute; z-index: 20; width: 260px; padding: 10px; border-radius: 10px; background: #14151c; border: 1px solid rgba(255,255,255,0.2); box-shadow: 0 8px 28px rgba(0,0,0,0.5); color: #e8e8ec; font: 12px/1.45 system-ui, sans-serif; pointer-events: auto; }
+.tws-co-pop textarea { width: 100%; box-sizing: border-box; min-height: 52px; padding: 6px 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.18); background: #0e0f15; color: inherit; font: inherit; resize: vertical; }
+.tws-co-pop textarea:focus-visible { outline: 2px solid #4dabf7; }
+.tws-co-msgs { display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto; margin-bottom: 8px; }
+.tws-co-msg { padding: 6px 8px; border-radius: 6px; background: rgba(255,255,255,0.06); }
+.tws-co-mentions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.tws-co-form .tws-co-actions { margin: 6px 0 0; justify-content: flex-end; }
+@media (max-width: 600px) { .tws-co-bar { top: 84px; max-width: calc(100% - 16px); } }
+@media (prefers-reduced-motion: reduce) { .tws-co-skel { animation: none; } .tws-co-cursor { transition: none; } }
