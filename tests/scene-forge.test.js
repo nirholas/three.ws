@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { extractScript, formatDiagnostics, parseSceneMeta, repairMessage, SCENE_SYSTEM } from '../api/_lib/scene-forge/prompt.js';
 import { SceneForgeError, buildProblem, forgeScene, polishDiagnostics } from '../api/_lib/scene-forge/forge.js';
-import { chatCompletion, flattenMessages, generateImage, inlineImage, sameSiteOrigin, workerKeyOk } from '../api/_lib/scene-forge/ai-proxy.js';
+import { chatCompletion, flattenMessages, generateImage, imageBytes, inlineImage, sameSiteOrigin, workerKeyOk } from '../api/_lib/scene-forge/ai-proxy.js';
 import { cleanCode, cleanImage, cleanPrompt, sceneStats } from '../api/_lib/scene-forge/service.js';
 
 const SCRIPT = `// title: Reading nook
@@ -221,6 +221,8 @@ describe('Scene Forge AI proxy', () => {
 		);
 		expect(call.imageBase64).toBe('AAAA');
 		expect(call.extraImages).toEqual([{ imageBase64: 'BBBB', mimeType: 'image/jpeg' }]);
+		// three-live's photo tools must answer on a deployment with no vision key.
+		expect(call.keyless).toBe(true);
 		expect(out.usage.total_tokens).toBe(7);
 		expect(out.choices[0].message.content).toBe('seen');
 	});
@@ -239,5 +241,33 @@ describe('Scene Forge AI proxy', () => {
 		expect(asked.o.aspectRatio).toBe('1:1');
 		expect(out.data).toEqual([{ b64_json: 'UE5H', revised_prompt: 'brushed steel, tileable' }]);
 		await expect(generateImage({ prompt: '  ' })).rejects.toThrow(/prompt is required/);
+	});
+
+	it('reads a generated image stored in our own bucket from storage, not back over the CDN', async () => {
+		// textToImage persists every image and hands back our own /cdn/<key> URL.
+		// Fetching that URL went out through the public internet (and refused the
+		// plain-http origin of a local run), so the bake tool failed right after
+		// the image model had answered.
+		const fetched = [];
+		const read = [];
+		const out = await imageBytes('http://localhost:3000/cdn/forge/text2img/abc.png', {
+			fetchImpl: async (u) => (fetched.push(u), new Response('x')),
+			keyOf: (u) => (u.includes('/cdn/') ? u.split('/cdn/')[1] : null),
+			readStored: async (key) => (read.push(key), Buffer.from('PNGBYTES')),
+		});
+		expect(fetched).toEqual([]);
+		expect(read).toEqual(['forge/text2img/abc.png']);
+		expect(out).toBe(Buffer.from('PNGBYTES').toString('base64'));
+	});
+
+	it('still fetches third-party image URLs through the guarded fetch', async () => {
+		const fetched = [];
+		const out = await imageBytes('https://images.example.org/a.png', {
+			fetchImpl: async (u) => (fetched.push(u), new Response(Buffer.from('EXT'))),
+			keyOf: () => null,
+			readStored: async () => { throw new Error('not ours'); },
+		});
+		expect(fetched).toEqual(['https://images.example.org/a.png']);
+		expect(out).toBe(Buffer.from('EXT').toString('base64'));
 	});
 });

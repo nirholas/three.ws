@@ -21,6 +21,7 @@ import { writeCad } from '../cad/writer.js';
 import { describeImage } from '../vision.js';
 import { isInlineImageRef } from '../image-persist.js';
 import { fetchSafePublicUrl } from '../ssrf-guard.js';
+import { getObjectBuffer, keyFromPublicUrl } from '../r2.js';
 import { textToImage } from '../../_mcp3d/text-to-image.js';
 import { SceneForgeError } from './worker.js';
 
@@ -167,6 +168,7 @@ export async function chatCompletion(body, { track = {}, writeImpl = writeCad, v
 				imageBase64: first.imageBase64,
 				mimeType: first.mimeType,
 				extraImages: rest,
+				keyless: true,
 				maxTokens: CHAT_MAX_TOKENS,
 				timeoutMs: 90_000,
 				deadlineMs: CHAT_BUDGET_MS,
@@ -189,12 +191,20 @@ export async function chatCompletion(body, { track = {}, writeImpl = writeCad, v
 	return completionBody({ content: out.text, model: out.model });
 }
 
-async function imageBytes(imageUrl, { fetchImpl = fetchSafePublicUrl } = {}) {
+/**
+ * The base64 bytes of an image the image ladder returned. The ladder persists
+ * what it makes and returns our own /cdn/<key> URL, so those are read straight
+ * from the bucket: fetching our own URL back over the public internet is a
+ * wasted round trip, and the guarded fetch refuses a local run's http origin.
+ */
+export async function imageBytes(imageUrl, { fetchImpl = fetchSafePublicUrl, keyOf = keyFromPublicUrl, readStored = getObjectBuffer } = {}) {
 	if (isInlineImageRef(imageUrl)) {
 		const m = DATA_IMAGE.exec(imageUrl);
 		if (!m) throw new SceneForgeError('ai_unavailable', 'The image model returned an unreadable image.', 503);
 		return m[2].replace(/\s+/g, '');
 	}
+	const key = keyOf(imageUrl);
+	if (key) return (await readStored(key)).toString('base64');
 	const res = await fetchImpl(imageUrl, {}, { maxBytes: 16 * 1024 * 1024, timeoutMs: 20_000 });
 	if (!res.ok) throw new SceneForgeError('ai_unavailable', `The generated image could not be read (HTTP ${res.status}).`, 503);
 	return Buffer.from(await res.arrayBuffer()).toString('base64');

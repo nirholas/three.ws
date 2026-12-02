@@ -226,6 +226,42 @@ describe('vision helper — provider chain', () => {
 	});
 });
 
+describe('vision helper: keyless opt-in lane', () => {
+	// Scene Forge's photo-to-scene tool must work on a deployment with no vision
+	// key. Kilo's free Nemotron VL route needs none, but it is opt-in so
+	// visionConfigured() still reports false for consumers that skip vision
+	// when nothing is configured.
+	it('without a key, keyless:true answers through the free lane with no auth header', async () => {
+		delete process.env.NVIDIA_API_KEY;
+		const headers = [];
+		const calls = stubFetch([['api.kilo.ai', () => chatOk('a red cube')]]);
+		const realFetch = globalThis.fetch;
+		globalThis.fetch = vi.fn(async (url, opts = {}) => (headers.push(opts.headers || {}), realFetch(url, opts)));
+		const out = await describeImage({ prompt: 'what is this', imageBase64: 'UE5H', mimeType: 'image/png', keyless: true });
+		expect(out.text).toBe('a red cube');
+		expect(calls).toHaveLength(1);
+		expect(calls[0].body.model).toMatch(/:free$/);
+		expect(calls[0].body.reasoning).toEqual({ enabled: false });
+		expect(headers[0].authorization).toBeUndefined();
+		expect(visionConfigured()).toBe(false);
+	});
+
+	it('without keyless:true, no key still means VisionUnavailableError', async () => {
+		delete process.env.NVIDIA_API_KEY;
+		await expect(describeImage({ prompt: 'x', imageBase64: 'UE5H', mimeType: 'image/png' })).rejects.toBeInstanceOf(VisionUnavailableError);
+	});
+
+	it('keeps keyed lanes ahead of the free lane', async () => {
+		const calls = stubFetch([
+			['integrate.api.nvidia.com', () => chatOk('from nim')],
+			['api.kilo.ai', () => chatOk('from kilo')],
+		]);
+		const out = await describeImage({ prompt: 'x', imageBase64: 'UE5H', mimeType: 'image/png', keyless: true });
+		expect(out.text).toBe('from nim');
+		expect(calls[0].url).toContain('integrate.api.nvidia.com');
+	});
+});
+
 describe('vision helper — JSON parsing', () => {
 	it('parseJsonLoose strips a ```json fence and trailing prose', () => {
 		expect(parseJsonLoose('```json\n{"a":1}\n```')).toEqual({ a: 1 });

@@ -375,7 +375,7 @@ export function openaiCompatVisionProvider({ name, key, url, model, getHeaders =
 		url,
 		...(getHeaders
 			? { getHeaders }
-			: { headers: { 'content-type': 'application/json', authorization: `Bearer ${key}`, ...(extraHeaders || {}) } }),
+			: { headers: { 'content-type': 'application/json', ...(key ? { authorization: `Bearer ${key}` } : {}), ...(extraHeaders || {}) } }),
 		buildBody: (system, parts, maxTokens) => {
 			const messages = [];
 			if (system) messages.push({ role: 'system', content: system });
@@ -468,6 +468,24 @@ export function visionChain() {
 		}));
 	}
 	return chain;
+}
+
+// Kilo Code's gateway serves Nemotron 3.5 Super VL free with no key (about 200
+// req/hr per IP; read a rendered PNG correctly in 1.4 s on 2026-12-02). It is
+// NOT part of visionChain(): adding it there would make visionConfigured() true
+// on every deployment and switch on vision for consumers that deliberately skip
+// it when nothing is configured. Callers that must answer on a keyless
+// deployment pass `keyless: true` to describeImage, which appends this lane
+// after every keyed one. Only the ':free' id, so it cannot bill.
+export const KILO_FREE_VISION_MODEL = 'nvidia/nemotron-3.5-super-vl:free';
+export function keylessVisionProvider() {
+	return openaiCompatVisionProvider({
+		name: 'kilo',
+		key: null,
+		url: 'https://api.kilo.ai/api/gateway/chat/completions',
+		model: KILO_FREE_VISION_MODEL,
+		extraBody: { reasoning: { enabled: false } },
+	});
 }
 
 // True when at least one vision provider can serve a request. Use to gate a
@@ -645,6 +663,9 @@ function normalizeStatus(status) {
 // answerers; cooldowns still apply on top, so a cooling lead rung drops to the
 // back like any other.
 //
+// `keyless: true` appends Kilo's free VL lane (keylessVisionProvider) after
+// every keyed rung, so a deployment with no vision key still answers.
+//
 // Returns { text, provider, model, usage:{input,output}, raw }.
 // Throws VisionUnavailableError when nothing is configured, or the last upstream
 // error (with .status = 502/504, .code = normalized) when every provider failed
@@ -678,8 +699,9 @@ export async function describeImage({
 	accept = null,
 	lead = null,
 	extraImages = null,
+	keyless = false,
 }) {
-	const chain = leadWith(visionChain(), lead);
+	const chain = leadWith(keyless ? [...visionChain(), keylessVisionProvider()] : visionChain(), lead);
 	if (!chain.length) throw new VisionUnavailableError();
 	const deadlineAt = deadlineMs != null ? Date.now() + deadlineMs : Infinity;
 
