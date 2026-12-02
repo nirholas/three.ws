@@ -2,7 +2,9 @@
 // Assets tab offering and applying a new version of an asset a scene uses.
 //   npx playwright test --config=playwright.asset-store.config.js
 import { test, expect } from '@playwright/test';
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { unzipSync } from 'fflate';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -38,9 +40,9 @@ test.afterAll(() => server?.kill('SIGTERM'));
 // logged by the vendored editor on boot, with or without the Assets tab).
 const NOISE = /is not an instance of UIElement|Failed to load resource|GPU stall|ReadPixels|WebGL|swiftshader|favicon/i;
 
-async function open(browser, url) {
+async function open(browser, url, user = 0) {
 	const context = await browser.newContext({ viewport: { width: 1400, height: 900 } });
-	await context.setExtraHTTPHeaders({ cookie: `__Host-sid=${users[0].cookie}` });
+	await context.setExtraHTTPHeaders({ cookie: `__Host-sid=${users[user].cookie}` });
 	const page = await context.newPage();
 	page.setDefaultTimeout(120_000);
 	const problems = [];
@@ -163,4 +165,88 @@ test('Assets tab error state is actionable and recovers on Try again', async ({ 
 	fail = false;
 	await results.getByRole('button', { name: /try again/i }).click();
 	await expect(results).toContainText(/library is empty|not in a workspace|Wooden Box/i, { timeout: 120_000 });
+});
+
+test('Assets tab skeleton, empty state, and hover, active and focus styles', async ({ browser }) => {
+	// A member of no workspace: the empty state tells them what to do.
+	const { page, context } = await open(browser, '/scene', 1);
+	let hold;
+	const gate = new Promise((r) => { hold = r; });
+	await context.route('**/api/workspaces', async (route) => { await gate; await route.continue(); });
+	await page.reload({ waitUntil: 'domcontentloaded' });
+	await page.waitForFunction(() => window.editor && document.querySelector('#sidebar'));
+	await page.click('#sidebar >> text=Assets');
+	await expect(page.locator('.tws-as-results .tws-as-skel').first()).toBeVisible({ timeout: 120_000 });
+	hold();
+	await expect(page.locator('.tws-as-results')).toContainText(/not in a workspace yet/i, { timeout: 120_000 });
+	await expect(page.locator('.tws-as-results').getByRole('link', { name: 'Create one' })).toHaveAttribute('href', '/workspace');
+	await expect(page.locator('.tws-as-list')).toContainText(/nothing from the library/i);
+
+	// Interaction states on the real controls.
+	const style = (sel, props) => page.$eval(sel, (el, p) => { const c = getComputedStyle(el); return Object.fromEntries(p.map((k) => [k, c[k]])); }, props);
+	const input = page.locator('.tws-as-panel input[type=search]');
+	await input.focus();
+	await page.keyboard.press('Shift+Tab');
+	await page.keyboard.press('Tab');
+	expect((await style('.tws-as-panel input[type=search]', ['outlineStyle'])).outlineStyle).not.toBe('none');
+
+	const link = page.locator('.tws-as-panel .tws-as-link').first();
+	await link.focus();
+	await page.keyboard.press('Shift+Tab');
+	await page.keyboard.press('Tab');
+	expect((await link.evaluate((el) => getComputedStyle(el).outlineStyle))).not.toBe('none');
+	const before = await link.evaluate((el) => getComputedStyle(el).textDecorationLine);
+	await link.hover();
+	expect(await link.evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('underline');
+	expect(before).toBe('none');
+});
+
+test('Assets tab: library button hover, active and focus, on an enabled button', async ({ browser }) => {
+	const { page } = await open(browser, '/scene', 0);
+	await page.waitForFunction(() => window.editor && document.querySelector('#sidebar'));
+	await page.click('#sidebar >> text=Assets');
+	const add = page.locator('.tws-as-card .tws-as-btn').first();
+	await expect(add).toBeVisible({ timeout: 120_000 });
+	const read = () => add.evaluate((el) => { const c = getComputedStyle(el); return { bg: c.backgroundColor, tf: c.transform, ol: c.outlineStyle }; });
+	const rest = await read();
+	await add.hover();
+	await expect.poll(async () => (await read()).bg).not.toBe(rest.bg);
+	await page.mouse.down();
+	await expect.poll(async () => (await read()).tf).not.toBe('none');
+	await page.mouse.up();
+	await page.mouse.move(0, 0);
+	await add.focus();
+	await page.keyboard.press('Shift+Tab');
+	await page.keyboard.press('Tab');
+	expect((await read()).ol).not.toBe('none');
+});
+
+test('REST export zip composes in usd-core with one distinct geometry per asset', async ({ browser }) => {
+	const python = process.env.USD_PYTHON || '/tmp/usdcheck-venv/bin/python';
+	test.skip(!existsSync(python), 'usd-core is not installed (set USD_PYTHON to a python with pxr)');
+	const { page } = await open(browser, '/scene', 0);
+	await page.waitForFunction(() => window.editor && document.querySelector('#sidebar'));
+	const out = await page.evaluate(async ({ duck }) => {
+		const c = await import('/src/workspace/client.js');
+		const ws = (await c.listWorkspaces()).find((w) => w.name === 'E2E Studio');
+		const boxes = (await c.searchAssets(ws.id, { q: 'Wooden' })).results;
+		const box = boxes[0];
+		const d = await c.createAsset(ws.id, { name: 'Duck', class: 'prop', license: 'CC0', source: { url: duck } });
+		const I = (x) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, 0, 0, 1];
+		const inst = (a, name, x) => ({ asset_id: a, name, policy: 'latest', pinned_version: null, applied_version: 1, matrix: I(x) });
+		const { blob, report } = await c.exportUsd(ws.id, { title: 'proof', instances: [inst(box.id, 'Box_A', 0), inst(box.id, 'Box_B', 3), inst(d.asset.id, 'Duck_A', 6)] });
+		const bytes = new Uint8Array(await blob.arrayBuffer());
+		let bin = '';
+		for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+		return { b64: btoa(bin), report };
+	}, { duck: DUCK });
+	expect(out.report.assets).toHaveLength(2);
+	const dir = path.join(ROOT, 'node_modules/.cache/asset-store-e2e/export-proof');
+	const files = unzipSync(Buffer.from(out.b64, 'base64'));
+	for (const [name, data] of Object.entries(files)) {
+		mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
+		writeFileSync(path.join(dir, name), data);
+	}
+	const result = JSON.parse(execFileSync(python, ['-I', path.join(ROOT, 'scripts/asset-usd-check.py'), path.join(dir, 'scene.usda')], { encoding: 'utf8' }));
+	expect(result).toMatchObject({ errors: 0, instances: 3, with_reference: 3, with_payload: 3, distinct_geometries: 2 });
 });
