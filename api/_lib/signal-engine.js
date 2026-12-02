@@ -21,18 +21,13 @@
 //   - Realized outcomes count losers; nothing is hidden.
 
 import { sql } from './db.js';
-import { PublicKey } from '@solana/web3.js';
 import { fetchTraderPositions, computeTraderMetrics } from './trader-stats.js';
-import { runFollowerTrade, loadFollower } from './agent-mirror.js';
-import { transferUsdcGuarded } from './agent-usdc-transfer.js';
-import { solanaConnection } from './agent-pumpfun.js';
-import { WSOL_MINT } from './pump-trade-args.js';
 
 // The PURE half lives in signal-engine-core.js (no DB / network / SDK imports) so
 // it can be tested in isolation. Re-export it here so every production caller and
 // the DB layer below keep importing from one place.
 import {
-	lamToSol, clamp, median,
+	lamToSol, median,
 	classifyOutcome, computeSizeMultiple, computeConviction, subscriberOrderSol,
 	feedEdgeScore, rankFeeds, FEED_SORTS,
 } from './signal-engine-core.js';
@@ -41,8 +36,6 @@ export {
 	classifyOutcome, computeSizeMultiple, computeConviction, subscriberOrderSol,
 	feedEdgeScore, rankFeeds, FEED_SORTS,
 };
-
-const DEFAULT_MIRROR_SLIPPAGE_BPS = 300;
 
 // ── DB: publisher reference + verification ─────────────────────────────────────
 
@@ -168,42 +161,18 @@ export async function syncFeedEmissions(feed) {
 	return out;
 }
 
-// ── DB: paid delivery + auto-mirror to a subscriber ────────────────────────────
-
-/** The subscriber's full token balance for a mint (sizes the mirrored exit). */
-async function readTokenBalanceRaw(conn, ownerPk, mintPk) {
-	try {
-		const res = await conn.getParsedTokenAccountsByOwner(ownerPk, { mint: mintPk });
-		let raw = 0n;
-		for (const acc of res?.value || []) {
-			const amt = acc.account?.data?.parsed?.info?.tokenAmount?.amount;
-			if (amt) raw += BigInt(amt);
-		}
-		return raw;
-	} catch { return 0n; }
-}
-
-/** Resolve the USDC price the subscriber owes for one emission under its billing. */
-function priceForDelivery({ feed, subscription, emission, now }) {
-	if (subscription.mode === 'simulate') return { usdc: 0, charge: false };
-	if (subscription.billing === 'per_epoch') {
-		const paidUntil = subscription.epoch_paid_until ? new Date(subscription.epoch_paid_until).getTime() : 0;
-		if (now <= paidUntil) return { usdc: 0, charge: false };           // inside a paid epoch
-		const usdc = Number(feed.price_per_epoch_usdc) || 0;
-		return usdc > 0 ? { usdc, charge: true, epoch: true } : { usdc: 0, charge: false };
-	}
-	// per_signal — only entries are billable; exits ride free once the entry is paid.
-	if (emission.side !== 'entry') return { usdc: 0, charge: false };
-	const usdc = Number(feed.price_per_signal_usdc) || 0;
-	return usdc > 0 ? { usdc, charge: true } : { usdc: 0, charge: false };
-}
+// ── DB: paper delivery to a subscriber ─────────────────────────────────────────
+// Paid live signals are a closed product (api/_lib/closed-products.js): paying a
+// trader per signal and executing it automatically is paid trading advice. A
+// delivery here only sizes and records a paper entry or exit. It never charges
+// the subscriber and never places a trade.
 
 /**
- * Deliver one emission to one subscription: claim the idempotent delivery row,
- * settle the x402 payment (live only), then auto-mirror through the shared guarded
- * trade path. Returns the delivery summary. Never throws past the boundary.
+ * Deliver one emission to one paper subscription: claim the idempotent delivery
+ * row, then record the sized paper order. Returns the delivery summary. Never
+ * throws past the boundary.
  */
-export async function deliverOne({ subscription, feed, emission, follower, now = Date.now() }) {
+export async function deliverOne({ subscription, feed, emission, now = Date.now() }) {
 	const network = subscription.network === 'devnet' ? 'devnet' : 'mainnet';
 
 	// Idempotency: one delivery per (subscription, emission). A retry no-ops.
@@ -221,16 +190,10 @@ export async function deliverOne({ subscription, feed, emission, follower, now =
 	const finalize = async (patch) => {
 		await sql`
 			update signal_deliveries set
-				payment_status = ${patch.payment_status ?? 'none'},
-				payment_custody_event_id = ${patch.payment_custody_event_id ?? null},
-				payment_signature = ${patch.payment_signature ?? null},
-				payment_usdc = ${patch.payment_usdc ?? null},
+				payment_status = 'none',
 				mirror_status = ${patch.mirror_status ?? 'skipped'},
 				mirror_skip_reason = ${patch.mirror_skip_reason ?? null},
-				mirror_custody_event_id = ${patch.mirror_custody_event_id ?? null},
-				mirror_signature = ${patch.mirror_signature ?? null},
 				order_sol = ${patch.order_sol ?? null},
-				price_impact_pct = ${patch.price_impact_pct ?? null},
 				emit_to_fill_ms = ${patch.emit_to_fill_ms ?? null},
 				signal_realized_pct = ${emission.realized_pnl_pct ?? null},
 				updated_at = now()
@@ -242,117 +205,29 @@ export async function deliverOne({ subscription, feed, emission, follower, now =
 	const emittedAt = new Date(emission.emitted_at).getTime();
 	const latencyMs = Math.max(0, now - emittedAt);
 
-	// Exits the subscriber opted out of — record and move on.
+	// Exits the subscriber opted out of: record and move on.
 	if (emission.side === 'exit' && !subscription.copy_exits) {
 		return finalize({ mirror_status: 'skipped', mirror_skip_reason: 'exits_disabled', emit_to_fill_ms: latencyMs });
 	}
 
-	// 1. Payment leg (x402 USDC, live only).
-	const price = priceForDelivery({ feed, subscription, emission, now });
-	let payment = { payment_status: 'none', payment_usdc: null, payment_custody_event_id: null, payment_signature: null };
-	if (price.charge) {
-		const idem = `signal:${subscription.id}:${price.epoch ? `epoch:${Math.floor(now / 1000)}` : `emit:${emission.id}`}`;
-		const pay = await transferUsdcGuarded({
-			fromAgentId: subscription.subscriber_agent_id, fromUserId: subscription.owner_user_id,
-			fromMeta: follower.meta, toAddress: feed.payout_address, usdc: price.usdc,
-			network, category: 'signal', idempotencyKey: idem,
-			rowMeta: { feed_id: feed.id, emission_id: emission.id, billing: subscription.billing, publisher_agent_id: feed.publisher_agent_id },
-		});
-		if (pay.status === 'paid' || pay.status === 'replayed') {
-			payment = { payment_status: 'paid', payment_usdc: price.usdc, payment_custody_event_id: pay.custodyEventId ?? null, payment_signature: pay.signature ?? null };
-			if (price.epoch) {
-				const until = new Date(now + Number(feed.epoch_seconds || 86400) * 1000).toISOString();
-				await sql`update signal_subscriptions set epoch_paid_until = ${until}, updated_at = now() where id = ${subscription.id}`.catch(() => {});
-			}
-		} else {
-			// Payment blocked (cap/frozen) or failed — never trade unpaid alpha.
-			return finalize({
-				payment_status: 'failed', payment_usdc: price.usdc, mirror_status: 'skipped',
-				mirror_skip_reason: `unpaid_${pay.code || pay.status}`, emit_to_fill_ms: latencyMs,
-			});
-		}
-	}
-
-	// 2. Mirror leg.
-	// Simulate mode: size the order, label it, spend nothing.
-	if (subscription.mode === 'simulate') {
-		let orderSol = null;
-		if (emission.side === 'entry') {
-			orderSol = subscriberOrderSol({
-				baseSol: subscription.base_sol, sizeMultiple: emission.size_multiple ?? 1,
-				sizeScaling: subscription.size_scaling, maxPerTradeSol: subscription.max_per_trade_sol,
-			});
-		}
-		return finalize({ ...payment, mirror_status: 'simulated', order_sol: orderSol, emit_to_fill_ms: latencyMs });
-	}
-
-	if (emission.mint === WSOL_MINT) {
-		return finalize({ ...payment, mirror_status: 'skipped', mirror_skip_reason: 'wsol', emit_to_fill_ms: latencyMs });
-	}
-
-	const slippageBps = clamp(Number(subscription.slippage_bps) || DEFAULT_MIRROR_SLIPPAGE_BPS, 0, 5000);
-	const leaderRef = {
-		leader_agent_id: feed.publisher_agent_id, leader_name: feed.publisher_name || null,
-		feed_id: feed.id, emission_id: emission.id, source: 'signal',
-	};
-
+	let orderSol = null;
 	if (emission.side === 'entry') {
-		const orderSol = subscriberOrderSol({
+		orderSol = subscriberOrderSol({
 			baseSol: subscription.base_sol, sizeMultiple: emission.size_multiple ?? 1,
 			sizeScaling: subscription.size_scaling, maxPerTradeSol: subscription.max_per_trade_sol,
 		});
-		if (!orderSol) return finalize({ ...payment, mirror_status: 'skipped', mirror_skip_reason: 'dust_order', order_sol: 0, emit_to_fill_ms: latencyMs });
-		const result = await runFollowerTrade({
-			follower, side: 'buy', mint: emission.mint, network,
-			solAmount: orderSol, tokenAmountRaw: null, slippageBps,
-			idempotencyKey: `signal:${subscription.id}:${emission.id}:buy`, leaderRef,
-			firewallLevel: subscription.firewall_level === 'warn' ? 'warn' : 'block',
-		});
-		return finalize({
-			...payment,
-			mirror_status: mirrorStatusOf(result),
-			mirror_skip_reason: result.status === 'executed' ? null : (result.code || null),
-			mirror_custody_event_id: result.custodyEventId ?? null,
-			mirror_signature: result.signature ?? null,
-			order_sol: orderSol, price_impact_pct: result.priceImpact ?? null, emit_to_fill_ms: latencyMs,
-		});
 	}
-
-	// EXIT — sell the subscriber's full holding of the mint.
-	let ownerPk;
-	try { ownerPk = new PublicKey(follower.address); } catch { return finalize({ ...payment, mirror_status: 'skipped', mirror_skip_reason: 'wallet_preparing', emit_to_fill_ms: latencyMs }); }
-	const conn = solanaConnection(network);
-	const raw = await readTokenBalanceRaw(conn, ownerPk, new PublicKey(emission.mint));
-	if (raw <= 0n) return finalize({ ...payment, mirror_status: 'skipped', mirror_skip_reason: 'no_holding', emit_to_fill_ms: latencyMs });
-	const result = await runFollowerTrade({
-		follower, side: 'sell', mint: emission.mint, network,
-		solAmount: null, tokenAmountRaw: raw.toString(), slippageBps,
-		idempotencyKey: `signal:${subscription.id}:${emission.id}:sell`, leaderRef,
-	});
-	return finalize({
-		...payment,
-		mirror_status: mirrorStatusOf(result),
-		mirror_skip_reason: result.status === 'executed' ? null : (result.code || null),
-		mirror_custody_event_id: result.custodyEventId ?? null,
-		mirror_signature: result.signature ?? null,
-		price_impact_pct: result.priceImpact ?? null, emit_to_fill_ms: latencyMs,
-	});
-}
-
-function mirrorStatusOf(result) {
-	if (result.status === 'executed') return 'executed';
-	if (result.status === 'unconfirmed') return 'unconfirmed';
-	if (result.status === 'skipped') return 'skipped';
-	return 'failed';
+	return finalize({ mirror_status: 'simulated', order_sol: orderSol, emit_to_fill_ms: latencyMs });
 }
 
 /**
- * Deliver every undelivered emission for one active subscription, advancing the
- * subscription cursor. Used by the cron fanout and the owner's "Sync now". Halts
- * instantly on kill / non-active status. Never throws.
+ * Deliver every undelivered emission for one active paper subscription,
+ * advancing the subscription cursor. Used by the cron fanout and the owner's
+ * "Sync now". Halts instantly on kill / non-active status, and does nothing for
+ * a live subscription (a closed product): no charge, no trade. Never throws.
  */
 export async function deliverSubscription(subscription, { maxEvents = 20 } = {}) {
-	if (subscription.killed || subscription.status !== 'active') return { delivered: 0, results: [] };
+	if (subscription.killed || subscription.status !== 'active' || subscription.mode !== 'simulate') return { delivered: 0, results: [] };
 
 	const [feed] = await sql`
 		select f.*, a.name as publisher_name
@@ -370,26 +245,16 @@ export async function deliverSubscription(subscription, { maxEvents = 20 } = {})
 	`.catch(() => []);
 	if (!emissions.length) return { delivered: 0, results: [] };
 
-	const follower = await loadFollower(subscription.subscriber_agent_id);
-	if (!follower) return { delivered: 0, results: [] };
-
 	const results = [];
 	let cursor = Number(subscription.last_emission_id || 0);
-	// Re-read the subscription's epoch state between deliveries (a payment may extend it).
-	let sub = { ...subscription };
 	for (const em of emissions) {
 		try {
-			const r = await deliverOne({ subscription: sub, feed, emission: em, follower });
+			const r = await deliverOne({ subscription, feed, emission: em });
 			results.push({ emissionId: em.id, side: em.side, ...r });
 		} catch (e) {
 			results.push({ emissionId: em.id, side: em.side, status: 'failed', error: (e?.message || 'error').slice(0, 120) });
 		}
 		cursor = Math.max(cursor, Number(em.id));
-		// Refresh epoch_paid_until so subsequent same-epoch deliveries don't re-charge.
-		if (sub.billing === 'per_epoch') {
-			const [row] = await sql`select epoch_paid_until from signal_subscriptions where id = ${sub.id}`.catch(() => []);
-			if (row) sub = { ...sub, epoch_paid_until: row.epoch_paid_until };
-		}
 	}
 	if (cursor > Number(subscription.last_emission_id || 0)) {
 		await sql`update signal_subscriptions set last_emission_id = ${cursor}, updated_at = now() where id = ${subscription.id}`.catch(() => {});

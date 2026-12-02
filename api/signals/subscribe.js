@@ -8,30 +8,29 @@
  *   POST   /api/signals/subscribe { id, action:'sync' } deliver pending now (owner-triggered)
  *   DELETE /api/signals/subscribe?id=                   stop (soft, keeps delivery history)
  *
- * A subscriber agent's own custodial wallet pays the x402 USDC and signs the
- * mirror, so a subscription is owner-authenticated and scoped to an agent the
- * caller owns. `mode:'simulate'` mirrors WITHOUT paying or trading (trust-building);
- * `live` does both within the agent's spend policy. `killed` halts everything the
- * instant it is set: the kill is honoured before any payment or trade fires.
+ * Paid live signals are a closed product (../_lib/closed-products.js): paying a
+ * trader per signal and executing it automatically is paid trading advice. A
+ * live subscription can no longer be created, resumed, un-killed or synced; each
+ * of those answers 451 product_closed. Stop, delete and kill stay open for an
+ * existing live subscription. `mode:'simulate'` tracks a feed on paper, paying
+ * and trading nothing, and stays open. A subscription is owner-authenticated and
+ * scoped to an agent the caller owns.
  */
 
 import { cors, json, error, method, wrap, readJson, rateLimited } from '../_lib/http.js';
 import { limits, clientIp } from '../_lib/rate-limit.js';
 import { requireCsrf } from '../_lib/csrf.js';
-import { requireRealFundsAgreement } from '../_lib/real-funds-agreement.js';
+import { refuseClosedProduct } from '../_lib/closed-products.js';
 import { sql } from '../_lib/db.js';
 import { deliverSubscription } from '../_lib/signal-engine.js';
 import {
-	SignalSubscriptionError, isLiveRunning, listSignalSubscriptions, loadSignalSubscription as loadSub,
-	loadSubscribableFeed, existingSubscription, subscriptionKnobs, upsertSignalSubscription,
+	SignalSubscriptionError, listSignalSubscriptions, loadSignalSubscription as loadSub,
+	loadSubscribableFeed, subscriptionKnobs, upsertSignalSubscription,
 	setSignalSubscriptionStatus, setSignalSubscriptionKilled,
 } from '../_lib/signal-subscription-control.js';
-import { requireUser, loadOwnedAgent, normNetwork, parseRowId } from './_common.js';
+import { requireUser, loadOwnedAgent, parseRowId } from './_common.js';
 import { assertBearerMaySpend } from '../_lib/spend-scope.js';
 
-// A live subscription pays x402 USDC and mirrors trades from the subscriber
-// agent's custodial wallet. Turning one on (or delivering it now) needs the
-// signed real-funds agreement; simulate mode, pause, stop and kill never do.
 // The store itself (api/_lib/signal-subscription-control.js) is shared with the
 // threews-agent MCP tool sniper_subscribe.
 
@@ -45,8 +44,7 @@ export default wrap(async (req, res) => {
 	const auth = await requireUser(req, res);
 	if (!auth) return;
 	const { userId } = auth;
-	// Subscribing (or a sync) pays x402 USDC and mirrors trades. Unsubscribing
-	// stops both, so any owning bearer may do it.
+	// Unsubscribing stops everything, so any owning bearer may do it.
 	if (req.method === 'POST') assertBearerMaySpend(auth.bearer, req);
 
 	if (req.method === 'GET') {
@@ -78,7 +76,7 @@ export default wrap(async (req, res) => {
 			const killed = body.killed === true || body.killed === 'true';
 			if (!killed) {
 				const cur = await loadSub(subId, userId);
-				if (cur?.mode === 'live' && !isLiveRunning(cur) && !(await requireRealFundsAgreement(req, res, { userId, network: normNetwork(cur.network), context: 'signal-subscribe' }))) return;
+				if (cur?.mode === 'live') return refuseClosedProduct(res, 'signals_live');
 			}
 			const row = await setSignalSubscriptionKilled({ userId, subId, killed });
 			if (!row) return error(res, 404, 'not_found', 'subscription not found');
@@ -87,7 +85,7 @@ export default wrap(async (req, res) => {
 		if (body.action === 'sync') {
 			const row = await loadSub(subId, userId);
 			if (!row) return error(res, 404, 'not_found', 'subscription not found');
-			if (row.mode === 'live' && !(await requireRealFundsAgreement(req, res, { userId, network: normNetwork(row.network), context: 'signal-subscribe' }))) return;
+			if (row.mode === 'live') return refuseClosedProduct(res, 'signals_live');
 			const result = await deliverSubscription(row, { maxEvents: 10 });
 			return json(res, 200, { ok: true, ...result });
 		}
@@ -95,7 +93,7 @@ export default wrap(async (req, res) => {
 			const status = ['active', 'paused', 'stopped'].includes(body.status) ? body.status : 'paused';
 			if (status === 'active') {
 				const cur = await loadSub(subId, userId);
-				if (cur?.mode === 'live' && !isLiveRunning(cur) && !(await requireRealFundsAgreement(req, res, { userId, network: normNetwork(cur.network), context: 'signal-subscribe' }))) return;
+				if (cur?.mode === 'live') return refuseClosedProduct(res, 'signals_live');
 			}
 			// Resuming clears any kill; pausing/stopping leaves the kill flag untouched.
 			const row = await setSignalSubscriptionStatus({ userId, subId, status });
@@ -106,6 +104,7 @@ export default wrap(async (req, res) => {
 	}
 
 	// ── Create / update a subscription ──────────────────────────────────────────
+	if (body.mode === 'live') return refuseClosedProduct(res, 'signals_live');
 	if (!body.feed_id) return error(res, 400, 'invalid_feed', 'feed_id required');
 	const feedId = parseRowId(body.feed_id);
 	if (!feedId) return error(res, 400, 'invalid_feed', 'numeric feed_id required');
@@ -121,10 +120,6 @@ export default wrap(async (req, res) => {
 	}
 
 	const knobs = subscriptionKnobs(body);
-	if (knobs.mode === 'live') {
-		const cur = await existingSubscription(body.agent_id, feed.id);
-		if (!isLiveRunning(cur) && !(await requireRealFundsAgreement(req, res, { userId, network: feed.network, context: 'signal-subscribe' }))) return;
-	}
 
 	const subscription = await upsertSignalSubscription({ userId, agentId: body.agent_id, feed, knobs });
 	return json(res, 200, { subscription });

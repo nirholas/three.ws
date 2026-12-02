@@ -27,6 +27,7 @@
 import { hasScope } from '../_lib/auth.js';
 import { limits } from '../_lib/rate-limit.js';
 import { currentSignatureFor, agreementRequirement } from '../_lib/real-funds-agreement.js';
+import { closedProductMessage, PRODUCT_CLOSED_ERROR } from '../_lib/closed-products.js';
 import {
 	SNIPER_TRIGGERS, SniperControlError, sniperStatus, previewActivation, activateSniper, deactivateSniper,
 } from '../_lib/sniper-control.js';
@@ -242,7 +243,7 @@ export const sniperAlertToolDefs = [
 		group: 'trading',
 		tier: 'write',
 		annotations: SETTLE,
-		description: "Copy another agent's published trade signals. action 'list' shows your subscriptions and the active public feeds you could follow. 'subscribe' starts (or updates) a paper-mode subscription for one of your agents: it mirrors the feed's entries and exits on paper with your sizing, paying nothing and trading nothing, so you can judge the feed first. 'pause', 'resume', 'stop' and 'kill' control an existing subscription. Live mode, which pays the feed in USDC and trades real funds, is switched on by the owner on /signals. Use this when the owner wants an agent to follow another trader's signals, starting on paper.",
+		description: "Copy another agent's published trade signals. action 'list' shows your subscriptions and the active public feeds you could follow. 'subscribe' starts (or updates) a paper-mode subscription for one of your agents: it mirrors the feed's entries and exits on paper with your sizing, paying nothing and trading nothing, so you can judge the feed first. 'pause', 'resume', 'stop' and 'kill' control an existing subscription. Paid live signals are closed, so paper mode is the only mode. Use this when the owner wants an agent to follow another trader's signals, starting on paper.",
 		inputSchema: {
 			type: 'object',
 			properties: {
@@ -281,12 +282,12 @@ export const sniperAlertToolDefs = [
 				const feed = await loadSubscribableFeed(args.feed_id, args.agent_id);
 				const current = await existingSubscription(args.agent_id, feed.id);
 				if (current?.mode === 'live' && current.status !== 'stopped') {
-					return refusal(`${name} already follows this feed live. Change a live subscription on /signals.`, 'live_subscription_exists', { subscription_id: Number(current.id) });
+					return refusal(`${name} has a live subscription to this feed. Paid live signals are closed, so stop it (action "stop") before following on paper.`, 'live_subscription_exists', { subscription_id: Number(current.id) });
 				}
 				const subscription = await upsertSignalSubscription({ userId, agentId: args.agent_id, feed, knobs: subscriptionKnobs({ ...args, mode: 'simulate' }) });
 				return ok([
 					`${name} now follows "${feed.title}" on paper (#${subscription.id}): base ${sol(subscription.base_sol)}, max ${sol(subscription.max_per_trade_sol)} per trade, exits ${subscription.copy_exits ? 'copied' : 'not copied'}.`,
-					'Nothing is paid and nothing trades in paper mode. The owner can switch it live on /signals.',
+					'Nothing is paid and nothing trades in paper mode.',
 				], { ok: true, subscription, feed: { id: Number(feed.id), slug: feed.slug, title: feed.title, url: `/signals/${feed.slug}` } });
 			}
 			if (!args.subscription_id) return refusal(`${action} needs subscription_id. action "list" shows yours.`, 'invalid_id');
@@ -297,7 +298,7 @@ export const sniperAlertToolDefs = [
 				return ok([`Killed subscription #${subscription.id}. Nothing further is paid or mirrored.`], { ok: true, subscription });
 			}
 			if (action === 'resume' && current.mode === 'live') {
-				return refusal('This is a live subscription, which pays and trades real funds. Resume it on /signals, where the real-funds agreement is checked.', 'live_resume_requires_owner', { subscription_id: Number(current.id) });
+				return refusal(closedProductMessage('signals_live'), PRODUCT_CLOSED_ERROR, { product: 'signals_live', subscription_id: Number(current.id) });
 			}
 			const status = action === 'resume' ? 'active' : action === 'stop' ? 'stopped' : 'paused';
 			const subscription = await setSignalSubscriptionStatus({ userId, subId: args.subscription_id, status });

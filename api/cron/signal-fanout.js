@@ -7,13 +7,12 @@
 //      realized outcome onto closed entries (api/_lib/signal-engine.js
 //      syncFeedEmissions). Sellers never hand-author signals — every emission
 //      binds to an on-chain fill.
-//   2. DELIVER — for every active, non-killed subscription with undelivered
-//      emissions, settle the x402 USDC payment and auto-mirror the trade through
-//      the SAME firewall + MEV + spend-guard pipeline every other path uses
-//      (deliverSubscription → runFollowerTrade). Idempotent end to end: the
-//      signal_deliveries unique key and the custody idempotency key both prevent
-//      double-paying / double-trading, so re-running (or overlapping with an owner
-//      "Sync now") is safe.
+//   2. DELIVER: for every active, non-killed PAPER subscription with
+//      undelivered emissions, record the sized paper order. Paid live signals are
+//      a closed product (api/_lib/closed-products.js): live subscriptions are
+//      never selected, nobody is charged and no trade is placed. Idempotent: the
+//      signal_deliveries unique key makes re-running (or overlapping with an
+//      owner "Sync now") safe.
 //
 // Bounded so a 2-minute cron can never run away: only feeds with recent publisher
 // activity emit, and each subscription delivers at most N emissions per run.
@@ -70,7 +69,7 @@ async function deliverPass(network, stats) {
 		FROM signal_subscriptions s
 		JOIN signal_feeds f ON f.id = s.feed_id AND f.status = 'active'
 		JOIN agent_identities sa ON sa.id = s.subscriber_agent_id AND sa.deleted_at IS NULL
-		WHERE s.status = 'active' AND s.killed = false AND s.network = ${network}
+		WHERE s.status = 'active' AND s.killed = false AND s.mode = 'simulate' AND s.network = ${network}
 		  AND EXISTS (
 		    SELECT 1 FROM signal_emissions e
 		    WHERE e.feed_id = s.feed_id AND e.id > s.last_emission_id

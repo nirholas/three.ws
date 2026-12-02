@@ -342,7 +342,7 @@ describe('sniper_subscribe', () => {
 		expect(signals.upsertSignalSubscription).toHaveBeenCalledTimes(1);
 	});
 
-	it('leaves a live subscription to the owner', async () => {
+	it('refuses to resume a live subscription, since paid live signals are closed', async () => {
 		signals.loadSubscribableFeed.mockResolvedValue(FEED);
 		signals.existingSubscription.mockResolvedValue({ id: 4, mode: 'live', status: 'active' });
 		const res = await call('sniper_subscribe', { action: 'subscribe', agent_id: AGENT, feed_id: 7 });
@@ -350,7 +350,7 @@ describe('sniper_subscribe', () => {
 
 		signals.loadSignalSubscription.mockResolvedValue({ id: 4, mode: 'live', status: 'paused' });
 		const resume = await call('sniper_subscribe', { action: 'resume', subscription_id: 4 });
-		expect(out(resume).reason).toBe('live_resume_requires_owner');
+		expect(out(resume)).toMatchObject({ reason: 'product_closed', product: 'signals_live' });
 		expect(signals.setSignalSubscriptionStatus).not.toHaveBeenCalled();
 	});
 
