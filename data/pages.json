@@ -290,6 +290,22 @@
 					"added": "2026-12-02"
 				},
 				{
+					"path": "/reality-capture",
+					"title": "Reality Capture",
+					"description": "Open a point cloud of any size in your browser, measure it, cut it with a section box, then turn a scanned room into a floor plan with walls and export GLB, OpenUSD or IFC. COPC streaming, no install.",
+					"priority": 0.7,
+					"changefreq": "weekly",
+					"added": "2026-12-02"
+				},
+				{
+					"path": "/product-shots",
+					"title": "Product Shots",
+					"description": "Place your 3D product in any generated scene and keep the product itself pixel-exact. The real render is composited back through a mask and checked, with a signed content credential on every paid image. Batch a CSV of prompts and copy lines.",
+					"priority": 0.7,
+					"changefreq": "weekly",
+					"added": "2026-12-02"
+				},
+				{
 					"path": "/diorama",
 					"title": "Diorama",
 					"description": "Speak a little world into being: describe a scene and watch it assemble into an explorable 3D diorama you can walk through, then take it into AR.",
