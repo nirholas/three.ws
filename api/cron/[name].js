@@ -123,8 +123,8 @@ const HANDLERS = {
 	'run-x-triggers': handleRunXTriggers,
 	'x-mentions': handleXMentions,
 	'fetch-x-metrics': handleFetchXMetrics,
-	'run-coin-cycle': handleRunCoinCycle,
-	'run-coin-payouts': handleRunCoinPayouts,
+	'run-coin-cycle': handleHolderRewardsClosed,
+	'run-coin-payouts': handleHolderRewardsClosed,
 	'club-payouts': handleClubPayouts,
 	'siwx-gc': handleSiwxGc,
 	'unstoppable-tick': handleUnstoppableTick,
@@ -5121,178 +5121,21 @@ async function handleFetchXMetrics(req, res) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// run-coin-cycle
+// run-coin-cycle and run-coin-payouts: retired with holder rewards
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// One unified pass over every active coin_launches row:
-//   1. refresh holder snapshot via Helius RPC
-//   2. claim creator-vault SOL from pump.fun and split into pots
-//   3. commit the next lottery draw (one per draw_interval_seconds)
-//   4. resolve any committed draws whose Drand round has been published
-//   5. allocate the reflection pot pro-rata to eligible holders
-//
-// Payouts (SOL transfers) are NOT done here — see run-coin-payouts which
-// drains the coin_payouts queue. Splitting these two crons means a slow
-// or stuck payout tx can't block the next cycle from being committed.
-//
-// Scheduled every 5 minutes by Vercel. Each step is idempotent — running
-// twice within the same draw/reflection bucket is a no-op.
+// Holder rewards and draws are a closed product (api/_lib/closed-products.js):
+// the lottery draws, the pro-rata reflection pot and the payout queue that
+// drained them are removed. Both handlers stay only so the scheduler entries
+// still resolve. They check cron auth, answer at once, and read and send
+// nothing. Both crons were always behind COIN_DEMO_ENABLED (off in production),
+// so no real payout was ever queued or owed.
 
-async function handleRunCoinCycle(req, res) {
+async function handleHolderRewardsClosed(req, res) {
 	if (cors(req, res, { methods: 'GET,POST,OPTIONS' })) return;
 	if (!method(req, res, ['GET', 'POST'])) return;
-
 	if (!requireCron(req, res)) return;
-
-	// Demo gate: cron is wired in vercel.json but stays a no-op until the
-	// operator opts in by setting COIN_DEMO_ENABLED=true in env. Until then
-	// neither Vercel cron nor a manual call can touch any coin_launches row.
-	if (process.env.COIN_DEMO_ENABLED !== 'true') {
-		return json(res, 200, {
-			ok: true,
-			disabled: true,
-			hint: 'set COIN_DEMO_ENABLED=true to enable',
-		});
-	}
-
-	const coinLib = await import('../_lib/coin/index.js');
-	const coins = await coinLib.listActiveCoins();
-
-	const phaseFilter = (req.query?.phase || '').toString();
-	const onlyPhase = phaseFilter
-		? new Set(
-				phaseFilter
-					.split(',')
-					.map((s) => s.trim())
-					.filter(Boolean),
-			)
-		: null;
-	const wantPhase = (name) => !onlyPhase || onlyPhase.has(name);
-
-	const report = { coins: [], errors: [] };
-
-	for (const coin of coins) {
-		const result = { mint: coin.mint, symbol: coin.symbol, steps: {} };
-		try {
-			if (wantPhase('snapshot')) {
-				result.steps.snapshot = await coinLib.snapshotHolders(coin);
-			}
-		} catch (err) {
-			result.steps.snapshot = { error: err.message || String(err) };
-			report.errors.push({
-				mint: coin.mint,
-				step: 'snapshot',
-				error: result.steps.snapshot.error,
-			});
-		}
-
-		// Refresh row after snapshot so we have current last_snapshot_at.
-		const refreshed1 = await coinLib.loadCoinById(coin.id);
-		const c1 = refreshed1 || coin;
-
-		try {
-			if (wantPhase('claim')) {
-				result.steps.claim = await coinLib.claimAndSplit(c1);
-			}
-		} catch (err) {
-			result.steps.claim = { error: err.message || String(err) };
-			report.errors.push({ mint: coin.mint, step: 'claim', error: result.steps.claim.error });
-		}
-
-		const refreshed2 = await coinLib.loadCoinById(coin.id);
-		const c2 = refreshed2 || c1;
-
-		try {
-			if (wantPhase('commit')) {
-				result.steps.commit_lottery = await coinLib.commitLottery(c2);
-			}
-		} catch (err) {
-			result.steps.commit_lottery = { error: err.message || String(err) };
-			report.errors.push({
-				mint: coin.mint,
-				step: 'commit_lottery',
-				error: result.steps.commit_lottery.error,
-			});
-		}
-
-		try {
-			if (wantPhase('resolve')) {
-				result.steps.resolve_lottery = await coinLib.resolvePendingDraws(c2);
-			}
-		} catch (err) {
-			result.steps.resolve_lottery = { error: err.message || String(err) };
-			report.errors.push({
-				mint: coin.mint,
-				step: 'resolve_lottery',
-				error: result.steps.resolve_lottery.error,
-			});
-		}
-
-		const refreshed3 = await coinLib.loadCoinById(coin.id);
-		const c3 = refreshed3 || c2;
-
-		try {
-			if (wantPhase('reflection')) {
-				result.steps.reflection = await coinLib.allocateReflection(c3);
-			}
-		} catch (err) {
-			result.steps.reflection = { error: err.message || String(err) };
-			report.errors.push({
-				mint: coin.mint,
-				step: 'reflection',
-				error: result.steps.reflection.error,
-			});
-		}
-
-		report.coins.push(result);
-	}
-
-	return json(res, 200, { ok: true, processed: report.coins.length, report });
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// run-coin-payouts
-// ═══════════════════════════════════════════════════════════════════════════
-//
-// Drains pending coin_payouts rows for every active coin. Each row already has
-// a committed amount + recipient (queued by run-coin-cycle); this cron just
-// signs + submits the batched SystemProgram.transfer txs.
-//
-// Runs on a separate schedule from run-coin-cycle so RPC issues on the
-// payout side never block fresh draws/reflection from being committed.
-
-async function handleRunCoinPayouts(req, res) {
-	if (cors(req, res, { methods: 'GET,POST,OPTIONS' })) return;
-	if (!method(req, res, ['GET', 'POST'])) return;
-
-	if (!requireCron(req, res)) return;
-
-	if (await payoutsPaused()) return json(res, 200, { paused: true, reason: 'payouts_paused', processed: 0 });
-
-	// Demo gate — see handleRunCoinCycle. Until COIN_DEMO_ENABLED=true is set,
-	// the payout drainer cannot fire even if rows are pending.
-	if (process.env.COIN_DEMO_ENABLED !== 'true') {
-		return json(res, 200, {
-			ok: true,
-			disabled: true,
-			hint: 'set COIN_DEMO_ENABLED=true to enable',
-		});
-	}
-
-	const coinLib = await import('../_lib/coin/index.js');
-	const coins = await coinLib.listActiveCoins();
-
-	const report = { coins: [], errors: [] };
-	for (const coin of coins) {
-		try {
-			const result = await coinLib.drainPendingPayouts(coin);
-			report.coins.push({ mint: coin.mint, ...result });
-		} catch (err) {
-			report.errors.push({ mint: coin.mint, error: err.message || String(err) });
-		}
-	}
-
-	return json(res, 200, { ok: true, processed: report.coins.length, report });
+	return json(res, 200, { ok: true, closed: true, product: 'holder_rewards', note: 'holder rewards and draws are closed; nothing is distributed' });
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
