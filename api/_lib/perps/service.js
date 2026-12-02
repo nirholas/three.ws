@@ -37,7 +37,7 @@ import { confirmOrThrow } from '../solana/confirm.js';
 import { USDC_MINT_BY_NETWORK } from '../vault-jupiter.js';
 import { currentSignatureFor, agreementRequirement } from '../real-funds-agreement.js';
 import {
-	getSpendLimits, getTradeLimits, reserveSpendUsd, releaseSpendReservation,
+	getSpendLimits, getTradeLimits,
 	recordCustodyEvent, updateCustodyEvent, SpendLimitError,
 } from '../agent-trade-guards.js';
 import {
@@ -45,6 +45,7 @@ import {
 } from '../action-previews.js';
 import { getVenue, DEFAULT_VENUE, listVenues, ORDER_TYPES, SIDES } from './index.js';
 import { PerpsError, perpsError } from './errors.js';
+import { assertProductClosed, isProductClosedError } from '../closed-products.js';
 import { Wallet } from 'ethers';
 import { decryptSecret, encryptSecret } from '../secret-box.js';
 import { postExchange } from './hyperliquid-signing.js';
@@ -77,7 +78,7 @@ const round = (n, dp = 6) => (n == null || !Number.isFinite(n) ? null : Math.rou
 
 /** Map any perps-stack failure to { status, code, message, detail } for a boundary. */
 export function describeError(err) {
-	if (err instanceof PerpsError || err instanceof ActionPreviewError || err instanceof SpendLimitError) {
+	if (err instanceof PerpsError || err instanceof ActionPreviewError || err instanceof SpendLimitError || isProductClosedError(err)) {
 		return { status: err.status || 400, code: err.code, message: err.message, detail: err.detail || null };
 	}
 	if (err && (err.code === 'unknown_venue' || err.code === 'platform_signing_disabled') && err.status) {
@@ -512,11 +513,11 @@ export async function getLimits({ agentId, userId }) {
 	return { limits: getPerpsLimits(agent.meta), guards: guardState(agent.meta) };
 }
 
-/** Owner-only: patch the perps limits. Turning live on requires the signed agreements. */
+/** Owner-only: patch the perps limits. Turning live on is closed (perps_live); turning it off is always allowed. */
 export async function updateLimits({ agentId, userId, patch, req = null }) {
 	const agent = await loadOwnedAgent(agentId, userId);
 	const prev = getPerpsLimits(agent.meta);
-	if (patch?.live_enabled === true && !prev.live_enabled) await requireLiveAgreement(userId);
+	if (patch?.live_enabled === true && !prev.live_enabled) assertProductClosed('perps_live');
 	const reason = patch?.halted === false && prev.halted ? 'perps_resumed' : 'perps_limits_updated';
 	const limits = await setPerpsLimits(agentId, userId, patch, { req, reason });
 	return { limits, guards: guardState(agent.meta) };
@@ -803,123 +804,46 @@ export async function previewDeposit({ agentId, userId, venueId = DEFAULT_VENUE,
 	const agent = await loadOwnedAgent(agentId, userId);
 	const limits = getPerpsLimits(agent.meta);
 	const mode = resolveMode(limits, requested);
+	if (mode === 'live') assertProductClosed('perps_live');
 	const amount = parseUsd(amountUsd, 'amount_usd');
-	if (mode === 'live') requireCapability(venue, 'deposit_withdraw', 'deposits from the agent wallet');
-	const owner = await walletFor(agent, userId, 'perps_preview');
 	const acct = await accountFor({ agent, userId, venue, mode });
-	const spend = getSpendLimits(agent.meta);
 	const checks = [];
-	let quote;
-
-	if (mode === 'paper') {
-		const after = acct.collateral_usd + amount;
-		checks.push({ id: 'paper_cap', ok: after <= PAPER_MAX_COLLATERAL_USD, label: `Paper collateral after the deposit: $${after.toFixed(2)} of $${PAPER_MAX_COLLATERAL_USD.toLocaleString('en-US')} allowed` });
-		quote = {
-			from: 'Paper balance (simulated, no funds move)',
-			to: 'Paper perps collateral',
-			amount_usd: amount,
-			asset: venue.collateral.asset,
-			chain: 'solana',
-			collateral_before_usd: acct.collateral_usd,
-			collateral_after_usd: round(after, 6),
-		};
-	} else {
-		const balances = await getSolanaAddressBalances(owner, 'mainnet');
-		checks.push(
-			{ id: 'wallet_usdc', ok: balances.usdc != null && balances.usdc + 1e-9 >= amount, label: balances.usdc == null ? 'Could not read the wallet USDC balance' : `Wallet holds $${balances.usdc.toFixed(2)} USDC for a $${amount.toFixed(2)} deposit` },
-			{ id: 'wallet_sol', ok: balances.sol != null && balances.sol >= MIN_SOL_FOR_FEES, label: balances.sol == null ? 'Could not read the wallet SOL balance' : `Wallet holds ${balances.sol.toFixed(4)} SOL for network fees${acct.registered ? '' : ' and the one-time trader account rent'}` },
-			{ id: 'wallet_frozen', ok: !spend.frozen, label: spend.frozen ? 'The wallet is frozen' : 'The wallet is not frozen' },
-		);
-		if (spend.per_tx_usd != null) checks.push({ id: 'per_tx', ok: amount <= spend.per_tx_usd + 1e-9, label: `Wallet per-transaction limit: $${spend.per_tx_usd.toFixed(2)}` });
-		quote = {
-			from: owner,
-			to: acct.trader_account,
-			to_label: `${venue.label} trader account`,
-			amount_usd: amount,
-			asset: venue.collateral.asset,
-			chain: 'solana',
-			registers_account: !acct.registered,
-			collateral_before_usd: acct.collateral_usd,
-			collateral_after_usd: round(acct.collateral_usd + amount, 6),
-			wallet: { address: owner, usdc: balances.usdc, sol: balances.sol },
-		};
-	}
+	const after = acct.collateral_usd + amount;
+	checks.push({ id: 'paper_cap', ok: after <= PAPER_MAX_COLLATERAL_USD, label: `Paper collateral after the deposit: $${after.toFixed(2)} of $${PAPER_MAX_COLLATERAL_USD.toLocaleString('en-US')} allowed` });
+	const quote = {
+		from: 'Paper balance (simulated, no funds move)',
+		to: 'Paper perps collateral',
+		amount_usd: amount,
+		asset: venue.collateral.asset,
+		chain: 'solana',
+		collateral_before_usd: acct.collateral_usd,
+		collateral_after_usd: round(after, 6),
+	};
 	return storePreview({ agent, userId, venue, mode, kind: 'deposit', action: 'perps.deposit', ttlMs: FUNDS_PREVIEW_TTL_MS, params: { amount_usd: amount }, quote, checks });
 }
 
 export async function executeDeposit({ agentId, userId, previewId, confirm, idempotencyKey, req = null, source = 'owner' }) {
 	const { agent, key } = await begin({ agentId, userId, previewId, confirm, idempotencyKey, what: 'deposit' });
 	const { preview, venue, mode } = await previewContext({ agent, userId, previewId, action: 'perps.deposit' });
+	if (mode === 'live') assertProductClosed('perps_live');
 	const amount = preview.params.amount_usd;
 	return onceByKey({ agent, userId, venue, mode, action: 'deposit', previewId: preview.id, key, source }, async () => {
 		await consumeActionPreview(preview.id, { hint: HINT });
 		try {
-			if (mode === 'paper') {
-				const after = await mutatePaper(agent.id, userId, venue.id, (s) => {
-					if (s.collateral_usd + amount > PAPER_MAX_COLLATERAL_USD + 1e-6) {
-						throw perpsError(409, 'paper_cap', `Paper collateral is capped at $${PAPER_MAX_COLLATERAL_USD.toLocaleString('en-US')}.`);
-					}
-					const state = { ...s, collateral_usd: s.collateral_usd + amount, deposited_usd: s.deposited_usd + amount };
-					return { state, result: state.collateral_usd };
-				});
-				logAudit({ userId, action: 'perps.paper_deposit', resourceId: agent.id, meta: { amount_usd: amount, source }, req });
-				return { ok: true, mode, action: 'deposit', amount_usd: amount, collateral_usd: round(after, 6), signatures: [], summary: `Paper deposit of $${amount.toFixed(2)}` };
-			}
-			return await liveDeposit({ agent, userId, venue, amount, preview, req, source });
+			const after = await mutatePaper(agent.id, userId, venue.id, (s) => {
+				if (s.collateral_usd + amount > PAPER_MAX_COLLATERAL_USD + 1e-6) {
+					throw perpsError(409, 'paper_cap', `Paper collateral is capped at $${PAPER_MAX_COLLATERAL_USD.toLocaleString('en-US')}.`);
+				}
+				const state = { ...s, collateral_usd: s.collateral_usd + amount, deposited_usd: s.deposited_usd + amount };
+				return { state, result: state.collateral_usd };
+			});
+			logAudit({ userId, action: 'perps.paper_deposit', resourceId: agent.id, meta: { amount_usd: amount, source }, req });
+			return { ok: true, mode, action: 'deposit', amount_usd: amount, collateral_usd: round(after, 6), signatures: [], summary: `Paper deposit of $${amount.toFixed(2)}` };
 		} catch (err) {
 			if (!err?.sent) await releaseActionPreview(preview.id).catch(() => {});
 			throw err;
 		}
 	});
-}
-
-async function liveDeposit({ agent, userId, venue, amount, preview, req, source }) {
-	const owner = await walletFor(agent, userId, 'perps_deposit');
-	const reservation = await reserveSpendUsd({
-		agentId: agent.id,
-		userId,
-		meta: agent.meta,
-		category: 'perps',
-		usdValue: amount,
-		destination: `perps-venue:${venue.id}`,
-		asset: venue.collateral.asset,
-		rowMeta: { perps_action: 'deposit', venue: venue.id, preview_id: preview.id, source },
-	});
-	const custodyId = reservation.reservationId;
-	const signatures = [];
-	try {
-		const acct = await venue.getAccount(owner);
-		if (!acct.registered) {
-			const prep = await venue.prepareAccount(owner);
-			if (prep.instructions.length) {
-				const landed = await landInstructions({
-					agentId: agent.id, userId, owner, instructions: prep.instructions, maxUsdcOutAtomic: 0n,
-					reason: 'perps_register', meta: { venue: venue.id, custody_event_id: custodyId },
-					submitVia: prep.cosigned_by_venue ? (tx) => venue.submitPrepare({ authority: owner, transactionBase64: tx }) : null,
-				});
-				signatures.push(landed.signature);
-			}
-		}
-		const ixs = await venue.buildDeposit(owner, amount);
-		const landed = await landInstructions({
-			agentId: agent.id, userId, owner, instructions: ixs,
-			maxUsdcOutAtomic: BigInt(Math.round(amount * 10 ** USDC_DECIMALS)),
-			reason: 'perps_deposit', meta: { venue: venue.id, custody_event_id: custodyId },
-		});
-		signatures.push(landed.signature);
-		await updateCustodyEvent(custodyId, { status: 'confirmed', signature: landed.signature, meta: { simulation: landed.simulation, signatures } }).catch(() => {});
-		logAudit({ userId, action: 'custody.perps_deposit', resourceId: agent.id, meta: { amount_usd: amount, venue: venue.id, signatures, source }, req });
-		return { ok: true, mode: 'live', action: 'deposit', amount_usd: amount, signature: landed.signature, explorer: landed.explorer, signatures, summary: `Deposited $${amount.toFixed(2)} ${venue.collateral.asset}` };
-	} catch (err) {
-		if (err?.sent) {
-			await updateCustodyEvent(custodyId, { status: 'failed', signature: err.signature }).catch(() => {});
-		} else {
-			await releaseSpendReservation(custodyId, err?.code || 'perps_deposit_failed').catch(() => {});
-		}
-		logAudit({ userId, action: 'custody.perps_deposit_failed', resourceId: agent.id, meta: { amount_usd: amount, code: err?.code || null, signatures, source }, req });
-		if (signatures.length) Object.assign(err, { partial: true, signatures: [...signatures, ...(err.signature ? [err.signature] : [])] });
-		throw err;
-	}
 }
 
 // ── collateral: withdraw ─────────────────────────────────────────────────────
@@ -964,7 +888,7 @@ export async function executeWithdraw({ agentId, userId, previewId, confirm, ide
 		await consumeActionPreview(preview.id, { hint: HINT });
 		try {
 			if (mode === 'paper') {
-				const after = await mutatePaper(agent.id, userId, venue.id, (s) => {
+			const after = await mutatePaper(agent.id, userId, venue.id, (s) => {
 					const state = { ...s, collateral_usd: s.collateral_usd - amount, withdrawn_usd: s.withdrawn_usd + amount };
 					return { state, result: state.collateral_usd };
 				});
@@ -1108,6 +1032,7 @@ export async function previewOrder({ agentId, userId, venueId = DEFAULT_VENUE, m
 	if (o.type === 'limit' && !o.price) throw perpsError(400, 'price_required', 'A limit order needs price.');
 	const acct = await accountFor({ agent, userId, venue, mode, reason: 'perps_preview' });
 	const quote = await quoteFor({ venue, o, acct, limits });
+	if (mode === 'live' && quote.risk_increasing) assertProductClosed('perps_live');
 	const g = guardState(agent.meta);
 	const guard = checkPerpsOrder({ limits, quote, tradeKill: g.trade_kill_switch, walletFrozen: g.wallet_frozen, mode });
 	const checks = [...guard.checks];
@@ -1152,6 +1077,7 @@ export async function executeOrder({ agentId, userId, previewId, confirm, idempo
 			sizePercent: p.size_percent, reduceOnly: p.reduce_only, slippageBps: p.slippage_bps, leverage: p.leverage ?? null,
 		};
 		const fresh = await quoteFor({ venue, o, acct, limits });
+		if (mode === 'live' && fresh.risk_increasing) assertProductClosed('perps_live');
 		const moved = o.type === 'take_profit' || o.type === 'stop_loss'
 			? (Math.abs((fresh.position?.size || 0) - (preview.quote.position?.size || 0)) > 1e-12
 				? { reason: 'quote_moved', detail: { field: 'position_size', preview: preview.quote.position?.size, now: fresh.position?.size } }

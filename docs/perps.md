@@ -16,12 +16,14 @@ Related reading: [agent wallets](./agent-wallets.md) covers the custody and spen
 
 ## Paper and live
 
+**Live perps is closed (2 December 2026).** Turning live mode on, opening or increasing a live position and depositing into the venue answer HTTP 451 `product_closed`. Closing or reducing a live position, take-profit and stop-loss on an existing position, withdrawals and switching live off stay open. Paper mode is unchanged. See [closed products](./closed-products.md).
+
 | | Paper (the default) | Live |
 | --- | --- | --- |
 | Prices | The venue's live order book, marks and funding | The same |
 | Fills | The platform's paper ledger (`perps_paper_*` tables) | The venue program on Solana mainnet |
 | Signing | Nothing is built or signed | The agent's custodial wallet signs, after simulation |
-| Turned on by | Nothing: every agent starts here | The owner, signed in, per agent, after signing the real-funds agreements |
+| Turned on by | Nothing: every agent starts here | Closed: no longer offered |
 
 Paper mode is not a toy. It follows the same rules the venue does, so a paper result means something:
 

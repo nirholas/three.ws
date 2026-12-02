@@ -92,7 +92,7 @@ function executeText(r) {
 }
 
 const agentIdProp = { type: 'string', format: 'uuid', description: 'The agent whose Solana wallet trades. wallet_status or three://agents lists yours.' };
-const modeProp = { type: 'string', enum: ['paper', 'live'], description: 'paper fills at live prices with no funds moving. live needs the owner to have turned live perps on for this agent. Defaults to live when it is on, paper otherwise.' };
+const modeProp = { type: 'string', enum: ['paper', 'live'], description: 'paper fills at live prices with no funds moving. live perps is closed to new positions (451 product_closed): live mode only closes or reduces a position, sets take-profit or stop-loss, or withdraws. Defaults to live for an agent that already has it on, paper otherwise.' };
 const venueProp = { type: 'string', maxLength: 32, description: 'Venue id; perps_markets lists them. Defaults to the platform venue.' };
 const previewIdProp = { type: 'string', pattern: '^[a-z]{2,8}_[0-9a-f]{32}$', description: 'preview_id from the matching preview tool, before it expires.' };
 const confirmProp = { type: 'boolean', description: 'Must be true. Set it only after showing the preview to the user and getting a clear yes.' };
@@ -395,7 +395,7 @@ const perpsToolDefsBase = [
 		confirmFlag: 'confirm_trade',
 		previewTool: 'perps_action_preview',
 		annotations: FINANCIAL,
-		description: 'Move USDC from the agent wallet into its perps trader account (or credit paper collateral in paper mode), under the wallet spend caps. Opens the trader account on first use. Pass the preview_id from perps_action_preview with action "deposit", confirm_trade: true and a unique idempotency_key. Use this when the perps account needs more margin to open or hold positions.',
+		description: 'Credit paper collateral. Live deposits into the perps venue are closed (451 product_closed); withdrawals stay open. Pass the preview_id from perps_action_preview with action "deposit", confirm_trade: true and a unique idempotency_key. Use this when the perps account needs more margin to open or hold positions.',
 		inputSchema: financialSchema,
 		handler: (args, auth) => run(auth, { scope: 'wallet:trade' }, async () => {
 			const r = await perps.executeDeposit(executeArgs(args, auth));
@@ -453,7 +453,7 @@ const perpsToolDefsBase = [
 		group: 'perps',
 		tier: 'write',
 		annotations: WRITE,
-		description: "Read or tighten an agent's perps risk limits and set its alert thresholds. Lower the leverage cap, the per-position margin cap, slippage or quote tolerance, turn live mode off, or engage the halt; set alerts for liquidation distance, unrealized loss or gain, and funding paid (null turns one off). Loosening any limit, turning live on, or resuming after the kill switch is refused here: the owner does that signed in at /agents/:id/perps. Call with only agent_id to read. Use this when the owner wants to reduce an agent's perps risk or be alerted before a position gets into trouble.",
+		description: "Read or tighten an agent's perps risk limits and set its alert thresholds. Lower the leverage cap, the per-position margin cap, slippage or quote tolerance, turn live mode off, or engage the halt; set alerts for liquidation distance, unrealized loss or gain, and funding paid (null turns one off). Loosening any limit, or resuming after the kill switch is refused here: the owner does that signed in at /agents/:id/perps. Call with only agent_id to read. Use this when the owner wants to reduce an agent's perps risk or be alerted before a position gets into trouble.",
 		inputSchema: {
 			type: 'object',
 			properties: {
