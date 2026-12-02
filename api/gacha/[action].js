@@ -1,17 +1,16 @@
 // /api/gacha/*: the server side of the /play gacha machine
 // (src/game/gacha-station.js + src/game/gacha-ui.js), a same-origin bridge to
 // Collector Crypt's real gacha API. Every card is a professionally graded,
-// vaulted trading card minted as a Solana NFT; every pull is paid in USDC by the
-// player's own wallet. The platform never holds or moves the player's funds: the
-// upstream builds the transaction, we prove it is the payment the player was
+// vaulted trading card minted as a Solana NFT; paid pulls are closed.
+// The platform never holds or moves the player's funds: for a buyback the
+// upstream builds the transaction, we prove it is the sale the player was
 // shown (api/_lib/collectorcrypt-gacha.js), the player signs, and we relay it.
 //
 // Routes (all accept ?net=devnet for Collector Crypt's test machines):
 //   GET  /api/gacha/machines                 open machines: price, odds, stock, EV, art
 //   GET  /api/gacha/winners?code=            the five most recent pulls on a machine
 //   GET  /api/gacha/pool?code=&rarity=&cursor=  cards still inside a machine
-//   POST /api/gacha/pull    {player, code, turbo}   build + verify a pack payment
-//   POST /api/gacha/submit  {player, signedTransaction}  relay the signed payment
+//   POST /api/gacha/pull, /submit            CLOSED: 451 product_closed (paid pulls are a game of chance)
 //   GET  /api/gacha/status?memo=             has the payment landed, was the card sent
 //   POST /api/gacha/open    {memo}           reveal the card (poll while `waiting`)
 //   GET  /api/gacha/buyback-quote?nft=       the instant-buyback offer, if still open
@@ -22,6 +21,7 @@
 
 import { cors, json, method, wrap, error, rateLimited, readJson, reportServerError } from '../_lib/http.js';
 import { limits, clientIp } from '../_lib/rate-limit.js';
+import { refuseClosedProduct } from '../_lib/closed-products.js';
 import { env } from '../_lib/env.js';
 import { cacheGet, cacheSet } from '../_lib/cache.js';
 import {
@@ -33,9 +33,7 @@ import {
 	isMemo,
 	isBase64Tx,
 	formatUsdc,
-	usdToAtomic,
 	gachaFetch,
-	describePackError,
 	describeBroadcastError,
 	normalizeMachines,
 	normalizeWinner,
@@ -43,7 +41,6 @@ import {
 	normalizeOpenResult,
 	normalizePackStatus,
 	decodeTransaction,
-	inspectPackTransaction,
 	inspectBuybackTransaction,
 	transactionId,
 } from '../_lib/collectorcrypt-gacha.js';
@@ -324,112 +321,6 @@ async function cards(req, res, net) {
 
 // ── POST handlers ───────────────────────────────────────────────────────────
 
-async function pull(req, res, net, body) {
-	const player = String(body.player || '');
-	const code = String(body.code || '');
-	const turbo = body.turbo === true;
-	if (!isSolanaAddress(player)) return error(res, 400, 'bad_player', 'player must be a Solana wallet address');
-	if (!isPackCode(code)) return error(res, 400, 'bad_code', 'code must be a machine code such as pokemon_50');
-
-	const list = await loadMachines(net);
-	const machine = list.find((m) => m.code === code);
-	if (!machine) return error(res, 409, 'machine_closed', 'That machine is closed right now. Pick another machine.');
-	if (!machine.available) return error(res, 409, 'machine_empty', 'This machine is out of cards right now. Pick another machine.');
-	if (turbo && !machine.turboMode) return error(res, 400, 'turbo_unavailable', 'Turbo mode is not offered on this machine.');
-
-	const up = await gachaFetch(net, '/api/generatePack', {
-		method: 'POST',
-		body: { playerAddress: player, packType: code, turbo },
-		apiKey: env.COLLECTORCRYPT_API_KEY,
-	});
-	if (up.status !== 200 || !isMemo(up.body?.memo) || !isBase64Tx(up.body?.transaction)) {
-		const d = describePackError(up.status, up.body);
-		return error(res, up.status === 429 ? 429 : up.status === 403 ? 403 : 409, d.code, d.message);
-	}
-
-	const decoded = decodeOrNull(up.body.transaction);
-	if (!decoded) return rejectedTx(res, new GachaTxRejected('undecodable pack transaction'), { net, code });
-	let payment;
-	try {
-		payment = inspectPackTransaction(decoded, { player, net, expectedAtomic: usdToAtomic(machine.price) });
-	} catch (err) {
-		if (err instanceof GachaTxRejected) return rejectedTx(res, err, { net, code, memo: up.body.memo });
-		throw err;
-	}
-
-	res.setHeader('cache-control', 'no-store');
-	return json(res, 200, {
-		ok: true,
-		network: net,
-		memo: up.body.memo,
-		transaction: up.body.transaction,
-		machine: { code: machine.code, name: machine.name, price: machine.price, instantBuyback: machine.instantBuyback },
-		turbo,
-		payment: {
-			amountUsdc: payment.amountUsdc,
-			amountAtomic: payment.amountAtomic,
-			mint: payment.mint,
-			destination: payment.destination,
-			feePayer: payment.feePayer,
-			networkFeePaidBy: payment.networkFeePaidBy,
-			networkFeeLamports: payment.networkFeeLamports,
-		},
-		expiresInHours: 2,
-	});
-}
-
-async function submit(req, res, net, body) {
-	const player = String(body.player || '');
-	const signed = String(body.signedTransaction || '');
-	if (!isSolanaAddress(player)) return error(res, 400, 'bad_player', 'player must be a Solana wallet address');
-	if (!isBase64Tx(signed)) return error(res, 400, 'bad_transaction', 'signedTransaction must be a base64 transaction');
-
-	const decoded = decodeOrNull(signed);
-	if (!decoded) return error(res, 400, 'bad_transaction', 'signedTransaction could not be decoded');
-	try {
-		inspectPackTransaction(decoded, { player, net, expectedAtomic: null });
-	} catch (err) {
-		if (err instanceof GachaTxRejected) return error(res, 400, 'not_a_pack_payment', 'That transaction is not a gacha pack payment from this wallet.');
-		throw err;
-	}
-	if (!decoded.signatures.find((s) => s.pubkey === player)?.signed) {
-		return error(res, 400, 'unsigned', 'The wallet did not sign the payment.');
-	}
-
-	// Relay through Collector Crypt (the documented path, so their pack record
-	// sees the signature immediately) and broadcast through our own RPC at the
-	// same time. The same signed bytes land once however many times they are
-	// sent; the second path is the failsafe if either one is down.
-	const [cc, rpc] = await Promise.all([
-		gachaFetch(net, '/api/submitTransaction', {
-			method: 'POST',
-			body: { signedTransaction: signed },
-			apiKey: env.COLLECTORCRYPT_API_KEY,
-		}).catch((err) => ({ status: 0, body: { error: err.message } })),
-		broadcast(net, signed),
-	]);
-	const signature = transactionId(signed);
-	const ccOk = cc.status === 200 && cc.body?.success !== false;
-	if (!rpc.ok && !rpc.unreachable) {
-		const d = describeBroadcastError(rpc.rpcError, { playerPaysFee: decoded.feePayer === player });
-		if (d && !ccOk) return error(res, 400, d.code, d.message);
-	}
-	if (!ccOk && !rpc.ok) {
-		reportServerError(new Error('gacha submit failed on both paths'), {
-			code: 'gacha_submit_failed',
-			status: 502,
-			context: { net, ccStatus: cc.status, rpcError: rpc.rpcError?.message },
-		});
-		return error(res, 502, 'submit_failed', 'The payment could not be sent. Nothing was charged; try again.');
-	}
-	res.setHeader('cache-control', 'no-store');
-	return json(res, 200, {
-		ok: true,
-		signature: signature || cc.body?.signature || rpc.signature,
-		confirmationStatus: typeof cc.body?.confirmationStatus === 'string' ? cc.body.confirmationStatus : 'submitted',
-	});
-}
-
 async function open(req, res, net, body) {
 	const memo = String(body.memo || '');
 	if (!isMemo(memo)) return error(res, 400, 'bad_memo', 'memo is not a pack memo');
@@ -523,12 +414,17 @@ async function buybackSubmit(req, res, net, body) {
 // ── dispatch ────────────────────────────────────────────────────────────────
 
 const GET_ROUTES = { machines, winners, pool, status, cards, 'buyback-quote': buybackQuote };
-const POST_ROUTES = { pull, submit, open, buyback, 'buyback-submit': buybackSubmit };
+const POST_ROUTES = { open, buyback, 'buyback-submit': buybackSubmit };
 const READ_POSTS = new Set(['open']);
+// Paying for a pack is the entry into a closed product (api/_lib/closed-products.js).
+// Both steps of it refuse; opening a pack that was already paid for and selling a
+// card back stay open.
+const CLOSED_ENTRY_ACTIONS = new Set(['pull', 'submit']);
 
 export default wrap(async (req, res) => {
 	if (cors(req, res, { methods: 'GET,POST,OPTIONS' })) return;
 	const action = String(req.query?.action || '').toLowerCase();
+	if (CLOSED_ENTRY_ACTIONS.has(action)) return refuseClosedProduct(res, 'gacha');
 	const isGet = Object.hasOwn(GET_ROUTES, action);
 	const isPost = Object.hasOwn(POST_ROUTES, action);
 	if (!isGet && !isPost) return error(res, 404, 'not_found', `unknown gacha action "${action}"`);
