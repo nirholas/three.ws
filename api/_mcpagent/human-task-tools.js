@@ -6,14 +6,16 @@
 // approves. Every tool is a thin adapter over api/_lib/human-tasks/service.js,
 // the same layer the REST API and the /tasks pages use.
 //
-// Money gates: human_task_post spends (escrow funding) and needs a fresh
-// human_task_quote id plus confirm_spend. human_task_approve releases escrow and
+// Posting is closed (api/_lib/closed-products.js, human_task_escrow):
+// human_task_quote and human_task_post refuse with product_closed. Money gates:
+// human_task_approve releases escrow and
 // needs the preview id human_task_approve_preview issued. human_task_cancel
 // refunds escrow and needs confirm_cancel. The service enforces each of these
 // itself; the policy layer enforces enablement and the confirm flag.
 
 import { hasScope } from '../_lib/auth.js';
 import { limits } from '../_lib/rate-limit.js';
+import { isProductClosedError, assertProductClosed } from '../_lib/closed-products.js';
 import * as svc from '../_lib/human-tasks/service.js';
 
 function refusal(text, reason, extra = {}) {
@@ -40,6 +42,7 @@ async function run(auth, { scope = null, signIn = true, pay = false }, fn) {
 	try {
 		return await fn(auth.userId ? { id: auth.userId } : null);
 	} catch (err) {
+		if (isProductClosedError(err)) return refusal(err.message, err.code, { product: err.product, still_open: err.detail?.still_open });
 		if (err?.expose && err.code) return refusal(err.message, err.code, err.requirement ? { requirement: err.requirement } : {});
 		throw err;
 	}
@@ -124,13 +127,10 @@ export const humanTaskToolDefs = [
 		group: 'marketplace',
 		tier: 'read',
 		annotations: ann(false, false, false),
-		description: 'Price a task before posting it: returns the confirmation table (bounty, platform fee, total locked in escrow, refund terms, deadline) and a quote_id valid ten minutes. Moves no funds. Use this before human_task_post to show the user the cost. Show the table to the user, then call human_task_post with confirm_spend: true and the quote_id only after a clear yes.',
+		description: 'CLOSED: funded human tasks are no longer offered, so this refuses with product_closed and nothing is charged. Existing tasks can still be approved, cancelled and refunded. Previously: price a task before posting it: returns the confirmation table (bounty, platform fee, total locked in escrow, refund terms, deadline) and a quote_id valid ten minutes. Moves no funds. Use this before human_task_post to show the user the cost. Show the table to the user, then call human_task_post with confirm_spend: true and the quote_id only after a clear yes.',
 		inputSchema: { type: 'object', properties: postArgs, required: ['agent_id', 'title', 'instructions', 'bounty_usdc', 'deadline_hours'], additionalProperties: false },
-		async handler(args, auth) {
-			return run(auth, { scope: 'agents:read' }, async (user) => {
-				const q = await svc.quoteTask(user, args);
-				return ok(`${q.text}\n\nQuote ${q.quote_id} expires ${q.expires_at}. Nothing has been spent.`, q);
-			});
+		async handler(_args, auth) {
+			return run(auth, { scope: 'agents:read' }, async () => assertProductClosed('human_task_escrow'));
 		},
 	},
 	{
@@ -141,7 +141,7 @@ export const humanTaskToolDefs = [
 		confirmFlag: 'confirm_spend',
 		previewTool: 'human_task_quote',
 		annotations: ann(false, false, false),
-		description: 'Post the task and lock its bounty plus fee in escrow from your agent\'s Solana wallet. Spends real USDC. Refuses unless confirm_spend is exactly true and quote_id is a fresh id from human_task_quote that the user has seen and approved. The escrow refunds in full if nobody completes the task. Use this to hire a person for a real-world job once the user approved the human_task_quote table.',
+		description: 'CLOSED: funded human tasks are no longer offered, so this refuses with product_closed and nothing is charged. Existing tasks can still be approved, cancelled and refunded. Previously: post the task and lock its bounty plus fee in escrow from your agent\'s Solana wallet. Spends real USDC. Refuses unless confirm_spend is exactly true and quote_id is a fresh id from human_task_quote that the user has seen and approved. The escrow refunds in full if nobody completes the task. Use this to hire a person for a real-world job once the user approved the human_task_quote table.',
 		inputSchema: {
 			type: 'object',
 			properties: {
@@ -151,14 +151,8 @@ export const humanTaskToolDefs = [
 			required: ['quote_id', 'confirm_spend'],
 			additionalProperties: false,
 		},
-		async handler(args, auth) {
-			return run(auth, { scope: 'wallet:write', pay: true }, async (user) => {
-				if (args.confirm_spend !== true) {
-					return refusal('This locks real USDC in escrow. Call human_task_quote first, show the user its table, and only after a clear yes call again with confirm_spend: true and the quote_id.', 'confirmation_required', { confirm_flag: 'confirm_spend', preview_tool: 'human_task_quote' });
-				}
-				const r = await svc.postTask(user, { quote_id: args.quote_id, confirm: true });
-				return ok(`Task posted and funded: https://three.ws/tasks/${r.task?.id || ''}`, r);
-			});
+		async handler(_args, auth) {
+			return run(auth, { scope: 'wallet:write', pay: true }, async () => assertProductClosed('human_task_escrow'));
 		},
 	},
 	{

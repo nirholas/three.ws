@@ -6,8 +6,8 @@
 //   GET  /api/human-tasks/agents                my agents that can fund a task, with USDC balance (auth)
 //   GET  /api/human-tasks/standing              my worker verification level (auth)
 //   GET  /api/human-tasks/disputes              open dispute queue (admin)
-//   POST /api/human-tasks/quote                 price a task, returns the confirmation table and a quote_id (auth)
-//   POST /api/human-tasks                       post a quoted task and lock escrow (auth, confirm)
+//   POST /api/human-tasks/quote                 CLOSED: 451 product_closed (funded tasks are closed)
+//   POST /api/human-tasks                       CLOSED: 451 product_closed
 //   GET  /api/human-tasks/:id                   detail with timeline
 //   POST /api/human-tasks/:id/claim             accept an open task (auth)
 //   POST /api/human-tasks/:id/unclaim           hand an accepted task back (auth)
@@ -34,6 +34,7 @@ import { limits, clientIp } from '../_lib/rate-limit.js';
 import { assertBearerMaySpend } from '../_lib/spend-scope.js';
 import { isAdminUser, isVerifiedAdmin } from '../_lib/admin.js';
 import { respondMfaRequired } from '../_lib/admin-mfa.js';
+import { assertProductClosed } from '../_lib/closed-products.js';
 import { webhookAdapter } from '../_lib/human-tasks/external.js';
 import * as svc from '../_lib/human-tasks/service.js';
 import * as S from '../_lib/human-tasks/schemas.js';
@@ -78,6 +79,10 @@ const query = (req) => Object.fromEntries(new URL(req.url, 'http://internal').se
 const own = { scope: 'agents:read' };
 const act = { scope: 'wallet:write', write: true, spend: true };
 
+// Funded tasks are a closed product (api/_lib/closed-products.js): both steps of
+// posting one refuse with 451 product_closed. wrap() renders the thrown error.
+const closedEntry = () => assertProductClosed('human_task_escrow');
+
 // [method, pattern, auth, handler]. `:x` segments bind params. Static patterns
 // are listed before `:id` ones so they win.
 const ROUTES = [
@@ -87,8 +92,8 @@ const ROUTES = [
 	['GET', 'agents', own, (c) => svc.myAgents(c.user)],
 	['GET', 'standing', own, (c) => svc.myStanding(c.user)],
 	['GET', 'disputes', { scope: 'agents:read', admin: true }, (c) => svc.disputeQueue(c.user)],
-	['POST', 'quote', { scope: 'agents:write', write: true }, (c) => svc.quoteTask(c.user, S.parseBody(S.taskParams, c.body))],
-	['POST', '', act, (c) => svc.postTask(c.user, S.parseBody(S.postBody, c.body))],
+	['POST', 'quote', { scope: 'agents:write', write: true }, closedEntry],
+	['POST', '', act, closedEntry],
 	['POST', 'disputes/:id/resolve', { scope: 'agents:write', write: true, admin: true }, (c) => svc.resolveDispute(c.user, c.params.id, S.parseBody(S.resolveBody, c.body))],
 	['GET', ':id', { optional: true }, (c) => svc.getTaskDetail(c.params.id, c.user?.id || null)],
 	['POST', ':id/claim', { scope: 'agents:write', write: true }, (c) => svc.claimTask(c.user, c.params.id, S.parseBody(S.claimBody, c.body))],

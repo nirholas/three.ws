@@ -20,25 +20,19 @@ import { sql } from '../db.js';
 import { logAudit } from '../audit.js';
 import { insertNotification } from '../notify.js';
 import { screenForMoneyMove, SANCTIONED_ADDRESS_MESSAGE } from '../sanctions-screen.js';
-import { currentSignatureFor, agreementRequirement } from '../real-funds-agreement.js';
-import { transferUsdcGuarded } from '../agent-usdc-transfer.js';
-import { resolveMarketplacePayer } from '../solana/gasless-tx.js';
-import { getFeeBps } from '../fee.js';
 import { presignGet, presignUpload, headObject } from '../r2.js';
-import { feeRecipient } from '../agent-market/settlement.js';
 import { getSolanaAddressBalances } from '../agent-wallet.js';
 import {
 	TERMINAL, STATUS_LABELS, TransitionError, assertTransition, canReview, isAcceptable,
 	posterActions, refundOwed, wasFunded, workerActions,
 } from './state.js';
-import { clampFeeBps, computeEscrow, parseBounty, refundLeg, releaseLegs, usdc, MAX_FEE_BPS } from './money.js';
+import { refundLeg, releaseLegs, usdc } from './money.js';
 import {
-	closeTaskEscrow, escrowAddressFor, escrowBalance, isSolanaAddress, sendFromEscrow, taskNetwork,
+	closeTaskEscrow, escrowBalance, isSolanaAddress, sendFromEscrow, taskNetwork,
 } from './chain.js';
-import { LEVELS, defaultLevelForBounty, levelInfo, workerStanding } from './verification.js';
+import { LEVELS, levelInfo, workerStanding } from './verification.js';
 import { activeAdapter, adapterByName, externalStatus } from './external.js';
 
-export const QUOTE_TTL_MS = 10 * 60 * 1000;
 export const PREVIEW_TTL_MS = 10 * 60 * 1000;
 export const REVIEW_WINDOW_MS = 72 * 3_600_000;
 export const MIN_DEADLINE_HOURS = 1;
@@ -72,19 +66,6 @@ function requireConfirm(confirm, what) {
 async function requireUnsanctioned(userId, addresses, context) {
 	const hits = await screenForMoneyMove(addresses, { userId, context });
 	if (hits.length) fail(451, 'sanctioned_address', SANCTIONED_ADDRESS_MESSAGE);
-}
-
-async function requireAgreement(userId) {
-	let signed;
-	try {
-		signed = await currentSignatureFor(userId);
-	} catch {
-		fail(503, 'agreement_check_unavailable', 'Could not verify your signed real-funds agreements, so nothing moved.');
-	}
-	if (!signed) {
-		const req = agreementRequirement();
-		fail(403, 'risk_ack_required', `Sign the real-funds agreements first at ${req.sign_url}`, { requirement: req });
-	}
 }
 
 async function event(taskId, actorKind, actorUserId, name, from = null, to = null, detail = {}) {
@@ -151,32 +132,6 @@ async function loadOwnedTask(user, taskId) {
 	return task;
 }
 
-async function loadOwnedAgent(agentId, userId) {
-	if (!isUuid(agentId)) fail(400, 'bad_request', 'agent_id must be a uuid');
-	const [row] = await sql`
-		SELECT id, user_id, name, meta, deleted_at FROM agent_identities WHERE id = ${agentId} LIMIT 1
-	`;
-	if (!row || row.deleted_at) fail(404, 'agent_not_found', 'Agent not found.');
-	if (row.user_id !== userId) fail(403, 'forbidden', "That agent isn't on your account.");
-	return row;
-}
-
-function taskFeeBps() {
-	const raw = process.env.HUMAN_TASK_FEE_BPS;
-	const n = raw == null || String(raw).trim() === '' ? getFeeBps() : parseInt(raw, 10);
-	return Number.isFinite(n) ? Math.min(Math.max(n, 0), MAX_FEE_BPS) : 0;
-}
-
-/** Fee rate and recipient to lock in at quote time: zero when no wallet could receive the fee. */
-async function feeTerms() {
-	const bps = clampFeeBps(taskFeeBps());
-	if (bps === 0) return { bps: 0, recipient: null };
-	const recipient = await feeRecipient('USDC').catch(() => null);
-	return recipient ? { bps, recipient } : { bps: 0, recipient: null };
-}
-
-// ── Param normalization ──────────────────────────────────────────────────────
-
 function haversineM(a, b) {
 	const R = 6_371_000;
 	const rad = (d) => (d * Math.PI) / 180;
@@ -194,118 +149,12 @@ function text(value, field, min, max) {
 	return s;
 }
 
-function normalizeTaskParams(p) {
-	const title = text(p.title, 'title', 3, 120);
-	const instructions = text(p.instructions, 'instructions', 10, 4000);
-	const category = CATEGORIES.includes(p.category) ? p.category : 'other';
-	const hours = Number(p.deadline_hours);
-	if (!Number.isFinite(hours) || hours < MIN_DEADLINE_HOURS || hours > MAX_DEADLINE_HOURS) {
-		fail(400, 'bad_deadline', `deadline_hours must be between ${MIN_DEADLINE_HOURS} and ${MAX_DEADLINE_HOURS}`);
-	}
-	const bounty = parseBounty(p.bounty_usdc);
-	const onsite = p.location_kind === 'onsite';
-	let loc = { kind: 'remote', label: null, lat: null, lng: null, radius_m: null };
-	if (onsite) {
-		const lat = Number(p.lat);
-		const lng = Number(p.lng);
-		if (!(lat >= -90 && lat <= 90) || !(lng >= -180 && lng <= 180) || p.lat == null || p.lng == null) {
-			fail(400, 'bad_location', 'An on-site task needs a valid lat and lng.');
-		}
-		const radius = p.radius_m == null ? 200 : Math.floor(Number(p.radius_m));
-		if (!Number.isFinite(radius) || radius < 25 || radius > 50_000) fail(400, 'bad_location', 'radius_m must be between 25 and 50000.');
-		loc = { kind: 'onsite', label: p.location_label ? text(p.location_label, 'location_label', 1, 160) : null, lat, lng, radius_m: radius };
-	}
-	const minVerification = p.min_verification == null || p.min_verification === ''
-		? defaultLevelForBounty(bounty)
-		: Math.floor(Number(p.min_verification));
-	if (![0, 1, 2].includes(minVerification)) fail(400, 'bad_request', 'min_verification must be 0, 1 or 2');
-	return {
-		agent_id: p.agent_id,
-		title,
-		instructions,
-		category,
-		deadline_hours: hours,
-		bounty_atomics: bounty.toString(),
-		location: loc,
-		min_verification: minVerification,
-		proof_requirements: p.proof_requirements ? text(p.proof_requirements, 'proof_requirements', 1, 1000) : null,
-		allow_external: p.allow_external === true,
-	};
-}
-
-// ── Quote and post ───────────────────────────────────────────────────────────
-
-/**
- * Price a task without posting it. Returns the confirmation table the poster
- * must see, and a quote_id good for ten minutes that postTask redeems.
- */
-export async function quoteTask(user, p) {
-	requireUser(user);
-	const agent = await loadOwnedAgent(p.agent_id, user.id);
-	if (!agent.meta?.solana_address || !agent.meta?.encrypted_solana_secret) {
-		fail(409, 'wallet_preparing', 'That agent has no Solana wallet yet, so it cannot fund a task.');
-	}
-	const params = normalizeTaskParams(p);
-	const terms = await feeTerms();
-	const e = computeEscrow(BigInt(params.bounty_atomics), terms.bps);
-	const network = taskNetwork();
-	const id = randomUUID();
-	const expiresAt = new Date(Date.now() + QUOTE_TTL_MS);
-	const stored = { ...params, fee_recipient: terms.recipient };
-	await sql`
-		INSERT INTO human_task_quotes (id, agent_id, user_id, params, bounty_atomics, fee_atomics, fee_bps, escrow_atomics, network, expires_at)
-		VALUES (${id}, ${agent.id}, ${user.id}, ${JSON.stringify(stored)}::jsonb, ${e.bounty.toString()}, ${e.fee.toString()},
-		        ${e.feeBps}, ${e.escrow.toString()}, ${network}, ${expiresAt.toISOString()})
-	`;
-	const deadline = new Date(Date.now() + params.deadline_hours * 3_600_000);
-	const table = [
-		{ label: 'Task', value: params.title },
-		{ label: 'Poster agent', value: `${agent.name} (${agent.id})` },
-		{ label: 'Bounty to the worker', value: `${usdc(e.bounty)} USDC` },
-		{ label: 'Platform fee', value: `${usdc(e.fee)} USDC (${e.feeBps / 100}%, charged only if the task pays out)` },
-		{ label: 'Locked in escrow now', value: `${usdc(e.escrow)} USDC from ${agent.meta.solana_address}` },
-		{ label: 'Refund if nobody completes it', value: `${usdc(e.escrow)} USDC back to the same wallet` },
-		{ label: 'Deadline', value: deadline.toISOString() },
-		{ label: 'Who can accept', value: `${levelInfo(params.min_verification).label} workers and above` },
-		{ label: 'Chain', value: `Solana ${network}` },
-	];
-	return {
-		quote_id: id,
-		expires_at: expiresAt.toISOString(),
-		bounty_usdc: usdc(e.bounty),
-		fee_usdc: usdc(e.fee),
-		escrow_usdc: usdc(e.escrow),
-		fee_bps: e.feeBps,
-		network,
-		table,
-		text: ['| Field | Value |', '|---|---|', ...table.map((r) => `| ${r.label} | ${String(r.value).replace(/\|/g, '/')} |`)].join('\n'),
-	};
-}
-
-async function fundEscrow(task, agent) {
-	const result = await transferUsdcGuarded({
-		fromAgentId: agent.id,
-		fromUserId: agent.user_id,
-		fromMeta: agent.meta,
-		toAddress: task.escrow_address,
-		usdc: Number(usdc(task.escrow_atomics)),
-		amountAtomics: BigInt(String(task.escrow_atomics)),
-		network: task.network,
-		category: 'human_task',
-		destinationTrust: 'system',
-		idempotencyKey: `human-task:${task.id}`,
-		rowMeta: { task_id: task.id, escrow: task.escrow_address },
-	});
-	return result;
-}
-
-const FUNDING_MESSAGES = {
-	wallet_frozen: "That agent's wallet is frozen, so it cannot fund a task. Unfreeze it under Limits & Safety.",
-	daily_limit: "This task would exceed that agent's daily spend limit. Raise the limit or post a smaller bounty.",
-	per_tx_limit: "This task is above that agent's per-transaction limit. Raise the limit or post a smaller bounty.",
-	wallet_preparing: 'That agent has no Solana wallet yet.',
-	send_failed: 'The escrow transfer could not be sent. Nothing left the wallet; check its USDC and SOL balance and try again.',
-};
+// ── Funding ──────────────────────────────────────────────────────────────────
+//
+// Quoting and posting a funded task is closed (api/_lib/closed-products.js,
+// human_task_escrow): the platform held task budgets in escrow between two
+// other parties. The REST routes and MCP tools refuse with product_closed.
+// What remains here finishes tasks that were already funded or mid-funding.
 
 /** Mark a funding task open after its escrow transfer landed. */
 async function markFunded(task, signature, custodyEventId = null) {
@@ -314,66 +163,6 @@ async function markFunded(task, signature, custodyEventId = null) {
 	});
 	if (row) await event(task.id, 'system', null, 'funded', 'funding', 'open', { signature });
 	return row;
-}
-
-/**
- * Post a quoted task and lock its escrow. Committing: real USDC leaves the
- * poster agent's wallet. Synchronous; returns once the transfer confirmed.
- */
-export async function postTask(user, { quote_id: quoteId, confirm = false } = {}) {
-	requireUser(user);
-	requireConfirm(confirm, 'Posting a task');
-	if (!isUuid(quoteId)) fail(400, 'bad_request', 'quote_id is required: call the quote first and show the user its table.');
-	await requireAgreement(user.id);
-	if (!(await resolveMarketplacePayer())) fail(503, 'fee_payer_unavailable', 'The marketplace fee payer is not configured, so escrow cannot settle.');
-
-	const [claimed] = await sql`
-		UPDATE human_task_quotes SET used_at = now()
-		WHERE id = ${quoteId} AND user_id = ${user.id} AND used_at IS NULL AND expires_at > now()
-		RETURNING *
-	`;
-	if (!claimed) fail(409, 'quote_stale', 'That quote is missing, already used, or older than ten minutes. Request a fresh quote.');
-
-	const agent = await loadOwnedAgent(claimed.agent_id, user.id);
-	await requireUnsanctioned(user.id, [agent.meta?.solana_address], 'human-task-escrow');
-	const params = claimed.params;
-	const id = randomUUID();
-	const escrowAddress = escrowAddressFor(id);
-	const deadline = new Date(Date.now() + params.deadline_hours * 3_600_000);
-	const loc = params.location;
-	await sql`
-		INSERT INTO human_tasks (
-			id, poster_agent_id, poster_user_id, status, title, instructions, category,
-			location_kind, location_label, lat, lng, radius_m, deadline_at,
-			bounty_atomics, fee_atomics, fee_bps, escrow_atomics, network, escrow_address,
-			min_verification, proof_requirements, allow_external, quote_id, fee_recipient)
-		VALUES (
-			${id}, ${agent.id}, ${user.id}, 'funding', ${params.title}, ${params.instructions}, ${params.category},
-			${loc.kind}, ${loc.label}, ${loc.lat}, ${loc.lng}, ${loc.radius_m}, ${deadline.toISOString()},
-			${claimed.bounty_atomics}, ${claimed.fee_atomics}, ${claimed.fee_bps}, ${claimed.escrow_atomics}, ${claimed.network}, ${escrowAddress},
-			${params.min_verification}, ${params.proof_requirements}, ${params.allow_external}, ${quoteId}, ${params.fee_recipient || null})
-	`;
-	await sql`UPDATE human_task_quotes SET task_id = ${id} WHERE id = ${quoteId}`;
-	await event(id, 'poster', user.id, 'posted', null, 'funding', { escrow: escrowAddress });
-	const [task] = await sql`SELECT * FROM human_tasks WHERE id = ${id}`;
-
-	const result = await fundEscrow(task, agent);
-	if (result.status === 'paid' || result.status === 'replayed') {
-		const open = await markFunded(task, result.signature, result.custodyEventId ?? null);
-		logAudit({ userId: user.id, action: 'human_task.post', resourceId: id, meta: { escrow_usdc: usdc(task.escrow_atomics), signature: result.signature } });
-		return { task: await taskView(open || (await loadTask(id)), { viewerId: user.id }), signature: result.signature };
-	}
-	if (result.code === 'unconfirmed' || result.code === 'in_flight') {
-		return { task: await taskView(await loadTask(id), { viewerId: user.id }), signature: result.signature || null, pending: true };
-	}
-	await move(id, 'funding', 'cancelled', { funding_error: String(result.code || result.message || 'funding_failed').slice(0, 200), cancelled_at: new Date(), cancel_reason: 'funding_failed' });
-	await event(id, 'system', null, 'funding_failed', 'funding', 'cancelled', { code: result.code || null });
-	fail(
-		result.status === 'blocked' ? 403 : 502,
-		result.code || 'funding_failed',
-		FUNDING_MESSAGES[result.code] || result.message || 'The escrow transfer failed. Nothing moved.',
-		{ signature: result.signature || null },
-	);
 }
 
 // ── Views ────────────────────────────────────────────────────────────────────

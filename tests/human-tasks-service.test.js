@@ -106,21 +106,6 @@ describe('dispute freezes release', () => {
 	});
 });
 
-describe('postTask gates', () => {
-	it('refuses without confirm before touching the quote', async () => {
-		await expect(svc.postTask(poster, { quote_id: ids.task })).rejects.toMatchObject({ code: 'confirmation_required' });
-		expect(state.updates).toHaveLength(0);
-	});
-
-	it('refuses a missing quote id', async () => {
-		await expect(svc.postTask(poster, { confirm: true })).rejects.toMatchObject({ code: 'bad_request' });
-	});
-
-	it('requires a configured fee payer so escrow can settle', async () => {
-		await expect(svc.postTask(poster, { quote_id: ids.task, confirm: true })).rejects.toMatchObject({ code: 'fee_payer_unavailable' });
-	});
-});
-
 describe('haversineM', () => {
 	it('is zero for the same point', () => {
 		expect(svc.haversineM({ lat: 40.7, lng: -74 }, { lat: 40.7, lng: -74 })).toBe(0);
