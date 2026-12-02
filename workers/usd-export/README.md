@@ -20,7 +20,13 @@ NVIDIA Omniverse and Isaac Sim with physics already set up:
   is written into the asset metadata and `report.json`. Buildings, trees and
   terrain are static: one collider on the exact triangle mesh (approximation
   `none`), no rigid body and no mass, so walls do not fall and doorways stay
-  open (convex hulls would fill them).
+  open (convex hulls would fill them). Inside such an asset, a glTF node whose
+  `extras.threews_physics` names a `revolute` joint (every door hinge from
+  /floor-plan-to-3d) becomes its own rigid body with a convex hull, a mass, a
+  `PhysicsRevoluteJoint` with the file's limits and an angular drive for hinge
+  damping, and is left out of the static collider and filtered against it
+  (`physics:filteredPairs`), since a leaf hangs closer to its jambs than any
+  solver's contact offset.
 - **Semantics**: a class label (`chair`, `vehicle`, `robot`, ...) from the
   prompt and its group, applied with the OpenUSD `UsdSemantics` labels schema
   (instances `class` and `category`) so synthetic-data annotators pick it up.
@@ -86,17 +92,19 @@ browser.
 | `test_export.py` | build-time gate (runs in the Dockerfile) |
 | `bench.py` | export real Forge creations, locally or through the deployed service |
 | `drop_test.py` | physics drop test in Newton (not shipped in the image) |
+| `hinge_test.py` | door hinge test in Newton: close, open, kick and coast every articulated part (not shipped in the image) |
 | `render_preview.py` | glTF, USD visual mesh and collision hull preview image (not shipped in the image) |
 | `test_preview.py` | local check for `render_preview.py` (needs matplotlib; not in the image) |
 
 ## Test
 
 ```
-python test_export.py                       # 16 tests, both validators, about 20 s
+python test_export.py                       # 19 tests, both validators
 python test_preview.py                      # preview renderer, needs matplotlib
 USD_EXPORT_KEY=... python bench.py --worker https://usd-export-service-lp642k3kpa-uc.a.run.app \
   --json ../../docs/openusd-export/bench-results.json
-pip install newton warp-lang && python drop_test.py out/asset.usd
+pip install 'newton[importers]' && python drop_test.py out/asset.usd
+python hinge_test.py out/asset.usd          # a building with hinged doors
 python render_preview.py --glb model.glb --usd out/asset.usdz --out preview.png
 ```
 

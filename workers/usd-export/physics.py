@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
+from typing import Optional
 
 import numpy as np
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade, Vt
@@ -220,7 +221,8 @@ def author_physics(stage: Usd.Stage, root_path: Sdf.Path, points: np.ndarray, tr
 
     if cls.static_body:
         sv, sf, deco = static_collision(points, tris)
-        _author_collider(stage, col_path.AppendChild("Mesh"), sv, sf, UsdPhysics.Tokens.none, phys_mat)
+        static_path = col_path.AppendChild("Mesh")
+        _author_collider(stage, static_path, sv, sf, UsdPhysics.Tokens.none, phys_mat)
     else:
         hulls, deco = decompose(points, tris)
         deco = {"method": "convex decomposition", **deco, "approximation": "convexHull"}
@@ -238,7 +240,7 @@ def author_physics(stage: Usd.Stage, root_path: Sdf.Path, points: np.ndarray, tr
     root = stage.GetPrimAtPath(root_path)
     if cls.static_body:
         record["body"] = "static collider (no rigid body: architecture, terrain and trees do not move)"
-        record["articulated"] = [author_part(stage, root_path, part, phys_mat) for part in parts]
+        record["articulated"] = [author_part(stage, root_path, part, phys_mat, static_path) for part in parts]
         return record
 
     props = mass_properties(points, tris, hulls, cls.density)
@@ -276,7 +278,8 @@ def _joint_axis(axis: np.ndarray) -> tuple[str, Gf.Quatf]:
     return "X", Gf.Quatf(q)
 
 
-def author_part(stage: Usd.Stage, root_path: Sdf.Path, part, phys_mat: UsdShade.Material) -> dict:
+def author_part(stage: Usd.Stage, root_path: Sdf.Path, part, phys_mat: UsdShade.Material,
+                static_collider: Optional[Sdf.Path] = None) -> dict:
     """One articulated part: rigid body, convex hull collider, mass, joint and hinge damping."""
     spec = part.spec
     pts = np.concatenate(part.points)
@@ -304,6 +307,16 @@ def author_part(stage: Usd.Stage, root_path: Sdf.Path, part, phys_mat: UsdShade.
     joint.CreateLowerLimitAttr(float(spec["lower_deg"]))
     joint.CreateUpperLimitAttr(float(spec["upper_deg"]))
     joint.CreateCollisionEnabledAttr(False)
+    # A door leaf hangs in its frame with millimetres to spare, closer than
+    # any solver's contact offset, and solvers apply the joint's
+    # collisionEnabled only between two bodies, not against static geometry.
+    # So a part hinged on the building is filtered against the building's
+    # static collider; its joint limits keep it inside the opening, and
+    # every other body (a robot, a dropped box) still collides with it.
+    filtered = []
+    if static_collider is not None and part.parent is None:
+        UsdPhysics.FilteredPairsAPI.Apply(prim).CreateFilteredPairsRel().SetTargets([static_collider])
+        filtered.append(str(static_collider))
 
     # Moment of inertia about the hinge line (parallel axis theorem), and the
     # damping that settles a swing in PART_SETTLE_S. UsdPhysics angular drive
@@ -331,6 +344,7 @@ def author_part(stage: Usd.Stage, root_path: Sdf.Path, part, phys_mat: UsdShade.
         "inertia_about_axis_kg_m2": float(f"{i_axis:.6g}"),
         "damping_nm_s_per_rad": float(f"{damping_rad:.6g}"),
         "collision": "convex hull",
+        "filtered_against": filtered,
     }
 
 

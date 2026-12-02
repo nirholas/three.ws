@@ -203,7 +203,9 @@ def _vt_safe(value):
             return Vt.StringArray(items)
         if items and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in items):
             return Vt.DoubleArray([float(v) for v in items])
-        return json.dumps(items)
+        # Mixed or nested lists (the articulated parts) are kept as JSON text
+        # of the plain values; the converted items hold Vt arrays.
+        return json.dumps([v for v in value if v is not None], default=str)
     if isinstance(value, bool):
         return value
     if isinstance(value, int):

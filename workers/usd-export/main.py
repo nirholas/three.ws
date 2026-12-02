@@ -178,6 +178,8 @@ def _summary(report: dict) -> dict:
         "body": phys.get("body"),
         "hulls": (phys.get("collision") or {}).get("hulls"),
         "static_body": report["semantics"].get("static_body"),
+        "articulated": len(phys.get("articulated") or []),
+        "articulated_labels": sorted({p["label"] for p in phys.get("articulated") or []}),
         "scale": report.get("scale"),
         "validation": {"passed": v.get("passed"), "usd": counts("usd"), "usdz": counts("usdz")},
         "seconds": report.get("seconds"),

@@ -503,6 +503,13 @@ class ExportTests(unittest.TestCase):
                    and UsdPhysics.MeshCollisionAPI(p).GetApproximationAttr().Get() == "none"]
         self.assertEqual(len(statics), 1)
         self.assertEqual(len(UsdGeom.Mesh(statics[0]).GetFaceVertexCountsAttr().Get()), 60, "door is in the static collider")
+        # The leaf hangs in its doorway with millimetres to spare, closer than
+        # any solver's contact offset, so it must not collide with its own
+        # walls (Newton and PhysX ignore joint collisionEnabled against a
+        # static parent). The joint limits keep it inside the opening.
+        self.assertTrue(door.HasAPI(UsdPhysics.FilteredPairsAPI), "door collides with its own door frame")
+        self.assertEqual(UsdPhysics.FilteredPairsAPI(door).GetFilteredPairsRel().GetTargets(), [statics[0].GetPath()])
+        self.assertEqual(part["filtered_against"], [str(statics[0].GetPath())])
 
         joints = [UsdPhysics.RevoluteJoint(p) for p in stage.Traverse() if p.IsA(UsdPhysics.RevoluteJoint)]
         self.assertEqual(len(joints), 1)

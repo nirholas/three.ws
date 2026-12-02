@@ -40,13 +40,14 @@ const check = (name, ok, detail = '') => {
 	console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? `: ${detail}` : ''}`);
 };
 
-await page.goto(`${base}/floor-plan-to-3d`, { waitUntil: 'domcontentloaded' });
-await page.waitForSelector('#fp-empty:not([hidden])');
+// A cold Vite dev server transforms the whole module graph on first load.
+await page.goto(`${base}/floor-plan-to-3d`, { waitUntil: 'domcontentloaded', timeout: 180_000 });
+await page.waitForSelector('#fp-empty:not([hidden])', { timeout: 120_000 });
 check('empty state shows', true);
 await page.screenshot({ path: join(out, 'fp-1-empty.png') });
 
 await page.click('#fp-sample');
-await page.waitForSelector('#fp-side:not([hidden])', { timeout: 90_000 });
+await page.waitForSelector('#fp-side:not([hidden])', { timeout: 180_000 });
 const steps = await page.$$eval('#fp-steps li', (lis) => lis.map((li) => `${li.dataset.step}=${li.dataset.state || ''} ${li.querySelector('small')?.textContent || ''}`));
 console.log('steps:', steps.join(' | '));
 const stats = await page.textContent('#fp-stats');

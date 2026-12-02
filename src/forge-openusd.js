@@ -91,6 +91,15 @@ function fmtSize(size) {
 	return size.map((v) => (v >= 1 ? v.toFixed(2) : v.toFixed(3))).join(' x ') + ' m';
 }
 
+/** "3 hinged doors", "1 hinged door", "2 hinged parts" from an export summary, or null. */
+export function hingedText(s = {}) {
+	const n = Number(s.articulated) || 0;
+	if (!n) return null;
+	const labels = Array.isArray(s.articulated_labels) ? s.articulated_labels : [];
+	const noun = labels.length === 1 ? labels[0] : 'part';
+	return `${n} hinged ${noun}${n === 1 ? '' : 's'}`;
+}
+
 function countFindings(validation, key) {
 	let n = 0;
 	for (const kind of ['usd', 'usdz']) {
@@ -229,7 +238,7 @@ export function mountOpenUsdMenuItem(menu, { isLocalEdit = () => false } = {}) {
 			s.rigged
 				? `${s.joints} joints, kinematic`
 				: s.static_body
-					? 'static collider on the exact mesh'
+					? ['static collider on the exact mesh', hingedText(s)].filter(Boolean).join(', ')
 					: s.hulls
 						? `${s.hulls} collision hulls`
 						: null,

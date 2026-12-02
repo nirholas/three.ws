@@ -115,7 +115,11 @@ USDZ, a USD package (.zip), the USDA text and the validation report, ready for
 Omniverse and Isaac Sim. The building is labelled `building`, which makes it a
 static collider on its exact walls: it stays put when the simulation starts,
 and a robot or a walking character can pass through every doorway (convex
-collision hulls would have filled them).
+collision hulls would have filled them). Every door leaf is exported on its
+own hinge node with joint data in its glTF `extras`, so in the OpenUSD file
+each door is a rigid body on a revolute joint that closes into its doorway and
+opens to 90 degrees, with hinge damping
+([details](./openusd-export.md#hinged-parts-doors)).
 
 ## API
 

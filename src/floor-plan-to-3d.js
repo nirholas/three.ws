@@ -36,7 +36,7 @@ import {
 import { pointInPolygon, pointToSegment, wallLength } from './floorplan/vectorize.js';
 import { buildPlan3D, collide } from './floorplan/build3d.js';
 import { putSceneHandoff } from './shared/scene-handoff.js';
-import { exportUsd } from './forge-openusd.js';
+import { exportUsd, hingedText } from './forge-openusd.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -2101,7 +2101,10 @@ async function exportOpenUsd() {
 		);
 		if (!job) return;
 		bar.style.width = '100%';
-		el.usdStatus.textContent = 'Ready. A static collider on the exact walls, so doorways stay open, plus semantic labels for Isaac Sim and Omniverse.';
+		const hinged = hingedText(job.summary);
+		el.usdStatus.textContent = `Ready. A static collider on the exact walls, so doorways stay open${
+			hinged ? `, ${hinged} on revolute joints` : ''
+		}, plus semantic labels for Isaac Sim and Omniverse.`;
 		for (const [key, label] of USD_FILES) {
 			const url = job.files?.[key];
 			if (!url) continue;

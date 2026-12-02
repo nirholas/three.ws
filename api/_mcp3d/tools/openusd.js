@@ -45,13 +45,22 @@ function findings(validation, key) {
 	return n;
 }
 
+/** "3 hinged doors", "1 hinged door", "2 hinged parts" from an export summary, or null. */
+function hingedText(s) {
+	const n = Number(s.articulated) || 0;
+	if (!n) return null;
+	const labels = Array.isArray(s.articulated_labels) ? s.articulated_labels : [];
+	const noun = labels.length === 1 ? labels[0] : 'part';
+	return `${n} hinged ${noun}${n === 1 ? '' : 's'}`;
+}
+
 function doneText(job) {
 	const s = job.summary || {};
 	const size = Array.isArray(s.size_m) ? `${s.size_m.map((v) => Number(v).toFixed(3)).join(' x ')} m` : null;
 	const body = s.rigged
 		? `${s.joints} joints (kinematic)`
 		: s.static_body
-			? 'static collider on the exact mesh (no rigid body)'
+			? ['static collider on the exact mesh (no rigid body)', hingedText(s)].filter(Boolean).join(', ')
 			: s.hulls
 				? `${s.hulls} convex collision hulls`
 				: null;

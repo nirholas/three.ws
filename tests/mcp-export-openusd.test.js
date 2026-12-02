@@ -139,6 +139,21 @@ describe('export_openusd handler', () => {
 		expect(text).not.toContain('collision hulls');
 	});
 
+	it('counts the hinged doors of a building', async () => {
+		const building = { ...DONE.summary, label: 'building', mass_kg: null, hulls: null, static_body: true };
+		worker.done = { ...DONE, summary: { ...building, articulated: 3, articulated_labels: ['door'] } };
+		let text = (await handler({ glb_url: 'https://three.ws/cdn/floorplans/abc/plan.glb' })).content[0].text;
+		expect(text).toContain('static collider on the exact mesh (no rigid body), 3 hinged doors');
+
+		worker.done = { ...DONE, summary: { ...building, articulated: 1, articulated_labels: ['door'] } };
+		text = (await handler({ glb_url: 'https://three.ws/cdn/floorplans/abc/plan.glb' })).content[0].text;
+		expect(text).toContain('1 hinged door,');
+
+		worker.done = { ...DONE, summary: { ...building, articulated: 2, articulated_labels: ['door', 'hatch'] } };
+		text = (await handler({ glb_url: 'https://three.ws/cdn/floorplans/abc/plan.glb' })).content[0].text;
+		expect(text).toContain('2 hinged parts');
+	});
+
 	it('returns the running job when the wait runs out, then finishes when polled by job', async () => {
 		worker.doneAfter = 99;
 		const first = await handler({ creation_id: ID, wait_seconds: 0 });
