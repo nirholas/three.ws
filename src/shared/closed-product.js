@@ -76,7 +76,7 @@ export const CLOSED_COPY = Object.freeze({
 	platform_custody: {
 		title: 'Platform-held wallets for new accounts',
 		description: 'Accounts opened on or after 2 December 2026 do not get a wallet held by three.ws. You connect your own wallet and sign your own transactions.',
-		still_open: 'Accounts created before 2 December 2026 keep their wallets, and withdrawals are never blocked.',
+		still_open: 'Accounts created before 2 December 2026 keep their wallets, and withdrawals are never blocked. New accounts use their own wallet and sign their own transactions.',
 	},
 	perps_live: {
 		title: 'Live perpetual futures',
