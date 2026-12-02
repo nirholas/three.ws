@@ -45,18 +45,27 @@ let PREPAID_ASSET;
 
 function fakeReq(method, url, body) {
 	const payload = body ? Buffer.from(JSON.stringify(body)) : Buffer.alloc(0);
-	return {
+	const listeners = {};
+	const req = {
 		method,
 		url,
 		headers: { host: 'three.ws', 'content-type': 'application/json', 'content-length': String(payload.length) },
 		socket: { remoteAddress: '127.0.0.1' },
+		on(event, fn) {
+			(listeners[event] ||= []).push(fn);
+			if (event === 'end') {
+				queueMicrotask(() => {
+					for (const d of listeners.data || []) d(payload);
+					for (const e of listeners.end || []) e();
+				});
+			}
+			return req;
+		},
 		[Symbol.asyncIterator]: async function* () {
 			if (payload.length) yield payload;
 		},
-		on() {
-			return this;
-		},
 	};
+	return req;
 }
 
 function fakeRes() {
