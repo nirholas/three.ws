@@ -163,17 +163,11 @@ async def ingest_route(body: dict, authorization: Optional[str] = Header(default
 
 def _to_ply(src: str, name: str, dst: str, cell: float) -> None:
     """Voxel-thin any supported scan to an XYZ PLY that Open3D reads."""
-    reader = ingest_mod.reader_for(name)
-    stages = [
-        {"type": reader, "filename": src},
-        {"type": "filters.voxeldownsize", "cell": cell, "mode": "center"},
-        {"type": "writers.ply", "filename": dst, "storage_mode": "little endian", "dims": "X,Y,Z", "precision": 6},
-    ]
     import json
 
     pipe = dst + ".json"
     with open(pipe, "w") as f:
-        json.dump({"pipeline": stages}, f)
+        json.dump({"pipeline": ingest_mod.ply_stages(src, name, dst, cell)}, f)
     ingest_mod.run_pdal(["pipeline", pipe], timeout=900)
 
 

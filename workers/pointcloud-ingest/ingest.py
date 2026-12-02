@@ -113,3 +113,12 @@ def ingest(src: str, dst: str, filename: str, **opts) -> dict:
     info["bytes"] = os.path.getsize(dst)
     info["reader"] = reader
     return info
+
+
+def ply_stages(src: str, name: str, dst: str, cell: float) -> list:
+    """PDAL stages that voxel-thin a scan to a binary XYZ PLY for structure extraction."""
+    return [
+        {"type": reader_for(name), "filename": src},
+        {"type": "filters.voxeldownsize", "cell": cell, "mode": "center"},
+        {"type": "writers.ply", "filename": dst, "storage_mode": "little endian", "dims": "X,Y,Z"},
+    ]

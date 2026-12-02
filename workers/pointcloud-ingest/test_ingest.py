@@ -46,6 +46,14 @@ def _write_ply(path, pts):
         f.write(pts.astype("<f8").tobytes())
 
 
+def test_ply_stages_are_valid_for_the_writer():
+    # PDAL rejects `precision` on a binary writers.ply; extract returned 422 in production.
+    stages = ingest.ply_stages("a.laz", "a.laz", "o.ply", 0.01)
+    writer = stages[-1]
+    assert writer["type"] == "writers.ply"
+    assert "precision" not in writer or writer["storage_mode"] == "ascii", writer
+
+
 def test_ply_to_denoised_copc():
     pts = box_room()
     # Ten ghost points far outside the room must be removed by the outlier filter.
@@ -69,5 +77,6 @@ def test_ply_to_denoised_copc():
 if __name__ == "__main__":
     test_reader_selection()
     test_pipeline_shape()
+    test_ply_stages_are_valid_for_the_writer()
     test_ply_to_denoised_copc()
     print("ingest ok")
