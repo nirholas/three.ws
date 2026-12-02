@@ -1,6 +1,6 @@
 # twin 06: Home configurator, a floor plan becomes a walkable house with priced, rule-checked options
 
-**Status (2026-12-02):** built and committed (fe51a0cfb, 6b9661f79, cac0563d0, 47578999c, c60178229, c11f638f7). Open: the 60 s PDF-to-house time and the phone 30 fps number are not measured, KHR_materials_variants export is not done. See [_context/twin-PROGRESS.md](_context/twin-PROGRESS.md). Source: [docs/research/openusd-twin-startups-2026-12.md](../../docs/research/openusd-twin-startups-2026-12.md).
+**Status (2026-12-02):** built and committed (fe51a0cfb, 6b9661f79, cac0563d0, 47578999c, c60178229, c11f638f7). Also done: KHR_materials_variants AR export (src/homes/khr-export.js), all 12 furniture roles filled for two-bed-apartment. Open: the 60 s PDF-to-house time (harness scripts/homes-pdf-timing.mjs; two runs on the loaded host, load 50 to 76, hit ERR_NETWORK_CHANGED and never finished tracing, so no number) and the phone dollhouse/walk 30 fps number (needs a quiet host or a real phone). See [_context/twin-PROGRESS.md](_context/twin-PROGRESS.md). Source: [docs/research/openusd-twin-startups-2026-12.md](../../docs/research/openusd-twin-startups-2026-12.md).
 
 How to run: paste this file's repo path into a fresh Claude Code chat in this repository and say "run this work order". Runnable now, no gate.
 
