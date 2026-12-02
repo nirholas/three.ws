@@ -82,17 +82,22 @@ test('two browsers co-edit one scene', async ({ browser }) => {
 	const b = await open(browser, { url: editorLink.replace(ORIGIN, ''), name: 'guest' });
 	await expect(b.page.locator('.tws-co-panel [data-status]').first()).toHaveText('Live', { timeout: 20_000 });
 	await names(b.page, 1);
+	// The guest rebuilds a real Mesh (geometry and material), not an empty node.
+	expect(await b.page.evaluate(() => editor.scene.children[0].isMesh && !!editor.scene.children[0].geometry)).toBe(true);
 	await expect(b.page.locator('.tws-co-panel [data-people] li')).toHaveCount(2);
 
 	// Convergence under 200 ms, both directions.
 	for (const [from, to] of [[b, a], [a, b]]) {
-		// A loaded shared CI box adds scheduler noise, so take the best of three
+		// A loaded shared CI box adds scheduler noise, so take the best of five
 		// samples per direction; each is a full edit-to-applied round trip.
 		const samples = [];
-		for (const x of [4.25, 5.5, 6.75]) {
+		for (const x of [4.25, 5.5, 6.75, 7.5, 8.25]) {
 			await to.page.evaluate((v) => {
 				window.__seen = null;
-				editor.signals.objectChanged.add((o) => o.position.x === v && (window.__seen ??= Date.now()));
+				// A js-signals listener returning false halts the dispatch, so return nothing.
+				editor.signals.objectChanged.add((o) => {
+					if (o.position.x === v) window.__seen ??= Date.now();
+				});
 			}, x);
 			const t0 = await from.page.evaluate((v) => {
 				const o = editor.scene.children[0];

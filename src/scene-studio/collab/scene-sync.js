@@ -41,7 +41,7 @@ export function nodeJSON(object) {
 		const meta = { geometries: {}, materials: {}, textures: {}, images: {}, shapes: {}, skeletons: {}, animations: {}, nodes: {} };
 		if (object.geometry) meta.geometries[object.geometry.uuid] = true;
 		for (const m of arr(object.material)) meta.materials[m.uuid] = true;
-		const json = object.toJSON(meta);
+		const json = object.toJSON(meta).object;
 		delete json.matrix;
 		delete json.children;
 		return json;
