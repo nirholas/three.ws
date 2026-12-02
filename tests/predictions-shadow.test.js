@@ -144,21 +144,20 @@ describe('strategy setting', () => {
 		expect(getStrategy({}).mode).toBe('shadow');
 		expect(getStrategy(null).mode).toBe('shadow');
 		expect(getStrategy({ prediction_strategy: { mode: 'anything-else' } }).mode).toBe('shadow');
-		expect(getStrategy({ prediction_strategy: { mode: 'live' } }).mode).toBe('live');
+		expect(getStrategy({ prediction_strategy: { mode: 'live' } }).mode).toBe('shadow');
 	});
 
-	it('treats live and looser caps as loosening', () => {
+	it('treats looser caps as loosening', () => {
 		const base = getStrategy({});
-		expect(strategyLoosens(base, { ...base, mode: 'live' })).toBe(true);
 		expect(strategyLoosens(base, { ...base, max_stake_usd: base.max_stake_usd + 1 })).toBe(true);
 		expect(strategyLoosens(base, { ...base, min_edge_pct: 0 })).toBe(true);
 		expect(strategyLoosens(base, { ...base, max_stake_usd: 1 })).toBe(false);
 	});
 
-	it('refuses to go live without the owner session and writes nothing', async () => {
-		await expect(setStrategy({ agentId: 'a1', userId: 'u1', patch: { mode: 'live' }, ownerSession: false })).rejects.toMatchObject({ code: 'owner_session_required' });
+	it('refuses a looser cap without the owner session and writes nothing', async () => {
+		await expect(setStrategy({ agentId: 'a1', userId: 'u1', patch: { max_stake_usd: 99999 }, ownerSession: false })).rejects.toMatchObject({ code: 'owner_session_required' });
 		expect(sqlSpy).not.toHaveBeenCalled();
-		await setStrategy({ agentId: 'a1', userId: 'u1', patch: { mode: 'live' }, ownerSession: true });
+		await setStrategy({ agentId: 'a1', userId: 'u1', patch: { max_stake_usd: 99999 }, ownerSession: true });
 		expect(sqlSpy).toHaveBeenCalledTimes(1);
 	});
 });
@@ -183,16 +182,6 @@ describe('shadow mode never trades', () => {
 		expect(out.mode).toBe('shadow');
 		expect(previewOpen).not.toHaveBeenCalled();
 		expect(buildOpenOrder).not.toHaveBeenCalled();
-	});
-
-	it('in live mode previews through the engine but still never executes or builds', async () => {
-		state.agentMeta = { prediction_strategy: { mode: 'live' } };
-		const out = await submitIntent({ agentId: 'a1', userId: 'u1', intent: { market_id: 'SYN-1', side: 'yes', stake_usd: 10 } });
-		expect(out.mode).toBe('live');
-		expect(previewOpen).toHaveBeenCalledTimes(1);
-		expect(executeOpen).not.toHaveBeenCalled();
-		expect(buildOpenOrder).not.toHaveBeenCalled();
-		expect(submit).not.toHaveBeenCalled();
 	});
 
 	it('refuses a stake over the strategy cap before touching the ledger', async () => {

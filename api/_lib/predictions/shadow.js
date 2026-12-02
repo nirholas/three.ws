@@ -4,9 +4,8 @@
 // is priced against the live order book, recorded to prediction_shadow_ledger
 // with the price at decision time, and nothing else happens: no preview, no
 // order build, no wallet access. Going live is an explicit setting only the
-// signed-in owner can flip (PUT .../predictions/strategy); even then an intent
-// only produces the engine's normal preview, and the confirmed execute stays
-// the owner's call.
+// signed-in owner could once flip; live decisions are now closed
+// (predictions_live), so every strategy is shadow.
 //
 // Open entries are marked to market from the venue's bid and settled when the
 // market resolves, so the dashboard can compare what shadow would have earned,
@@ -17,14 +16,15 @@ import { logAudit } from '../audit.js';
 import { getVenue, DEFAULT_VENUE } from './index.js';
 import { asksFor, estimateBuy } from './book.js';
 import { totalFee, DEFAULT_MODELS } from './arb.js';
-import { PredictionError, MIN_STAKE_USD, MAX_STAKE_USD, loadOwnedAgent, previewOpen } from './engine.js';
+import { assertProductClosed } from '../closed-products.js';
+import { PredictionError, MIN_STAKE_USD, MAX_STAKE_USD, loadOwnedAgent } from './engine.js';
 
 export const MODES = Object.freeze(['shadow', 'live']);
 const round = (n, dp = 4) => Math.round(n * 10 ** dp) / 10 ** dp + 0;
 
 // ── Strategy setting ─────────────────────────────────────────────────────────
 
-/** The agent's strategy, with defaults. Anything but an explicit 'live' is shadow. */
+/** The agent's strategy, with defaults. Live decisions are closed (predictions_live), so the mode is always shadow. */
 export function getStrategy(meta, models = DEFAULT_MODELS) {
 	const d = models.strategy_defaults;
 	const s = meta?.prediction_strategy || {};
@@ -33,20 +33,20 @@ export function getStrategy(meta, models = DEFAULT_MODELS) {
 		return Number.isFinite(n) && n >= lo && n <= hi ? n : fallback;
 	};
 	return {
-		mode: s.mode === 'live' ? 'live' : 'shadow',
+		mode: 'shadow',
 		max_stake_usd: num(s.max_stake_usd, d.max_stake_usd, MIN_STAKE_USD, MAX_STAKE_USD),
 		min_edge_pct: num(s.min_edge_pct, d.min_edge_pct, 0, 100),
 		updated_at: s.updated_at || null,
 	};
 }
 
-/** Whether a patch moves the strategy toward live or loosens a cap. */
+/** Whether a patch loosens a cap. */
 export function strategyLoosens(prev, next) {
-	return (next.mode === 'live' && prev.mode !== 'live') || next.max_stake_usd > prev.max_stake_usd || next.min_edge_pct < prev.min_edge_pct;
+	return next.max_stake_usd > prev.max_stake_usd || next.min_edge_pct < prev.min_edge_pct;
 }
 
 /**
- * Patch the strategy. Loosening (live, a larger stake cap, a lower edge floor)
+ * Patch the strategy. Going live is closed (predictions_live). Loosening (a larger stake cap, a lower edge floor)
  * needs the owner's signed-in session; tightening is open to any caller.
  */
 export async function setStrategy({ agentId, userId, patch, ownerSession, req = null }) {
@@ -54,11 +54,12 @@ export async function setStrategy({ agentId, userId, patch, ownerSession, req = 
 	const prev = getStrategy(agent.meta);
 	const p = patch && typeof patch === 'object' ? patch : {};
 	if ('mode' in p && !MODES.includes(p.mode)) throw new PredictionError('invalid_mode', `mode must be one of: ${MODES.join(', ')}.`);
+	if (p.mode === 'live') assertProductClosed('predictions_live');
 	const next = getStrategy({ prediction_strategy: { ...prev, ...pick(p, ['mode', 'max_stake_usd', 'min_edge_pct']) } });
 	if (strategyLoosens(prev, next) && !ownerSession) {
 		throw new PredictionError(
 			'owner_session_required',
-			'Turning live on or loosening a strategy cap needs the owner signed in on three.ws. Nothing changed.',
+			'Loosening a strategy cap needs the owner signed in on three.ws. Nothing changed.',
 			403,
 			{ keys: Object.keys(p) },
 		);
@@ -195,13 +196,8 @@ export function summarize(rows) {
 
 // ── Ledger I/O ───────────────────────────────────────────────────────────────
 
-/**
- * Record an intent. In shadow mode this is the whole story: no engine call, no
- * wallet read, no order. In live mode the intent is recorded as well and the
- * engine's normal preview is returned for the owner to confirm.
- */
-export async function submitIntent({ agentId, userId, intent, source = 'agent', venueId = DEFAULT_VENUE, deps = {} }) {
-	const preview = deps.previewOpen || previewOpen;
+/** Record an intent. This is the whole story: no engine call, no wallet read, no order. */
+export async function submitIntent({ agentId, userId, intent, source = 'agent', venueId = DEFAULT_VENUE }) {
 	const agent = await loadOwnedAgent(agentId, userId);
 	const strategy = getStrategy(agent.meta);
 	const side = String(intent?.side || '').toLowerCase();
@@ -235,16 +231,7 @@ export async function submitIntent({ agentId, userId, intent, source = 'agent', 
        ${priced.cost_usd}, ${edge}, ${intent?.reason ? String(intent.reason).slice(0, 500) : null}, ${source}, ${market.close_time})
     RETURNING *
   `;
-	if (strategy.mode === 'shadow') {
-		return { mode: 'shadow', recorded: row, note: 'Shadow mode: the decision was recorded at the live price. No order was built and no funds can move.' };
-	}
-	const quote = await preview({ agentId, userId, venueId: venue.id, marketId: market.id, side, stakeUsd: stake, maxPrice: intent?.max_price });
-	return {
-		mode: 'live',
-		recorded: row,
-		preview: quote,
-		note: 'Live mode: the decision was recorded and the order is previewed. Nothing is sent until the owner confirms the preview.',
-	};
+	return { mode: 'shadow', recorded: row, note: 'Shadow mode: the decision was recorded at the live price. No order was built and no funds can move.' };
 }
 
 /** Mark every open entry for an agent against current markets, then return the page. */

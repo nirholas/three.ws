@@ -1,4 +1,5 @@
-// Prediction orders from the agent's custodial Solana wallet.
+// Prediction sells and redeems from the agent's custodial Solana wallet. Buying
+// (previewOpen, executeOpen) is closed: predictions_live, HTTP 451.
 //
 // One engine behind the REST routes (api/v1/agents/[id]/predictions/) and the
 // MCP tools (api/_mcpagent/predictions-tools.js), so both are held to the same
@@ -16,6 +17,7 @@
 // whatever the instructions are, the agent wallet cannot lose more USDC than
 // the stake the owner confirmed, nor more SOL than network fees.
 
+import { assertProductClosed, isProductClosedError } from '../closed-products.js';
 import { PublicKey, VersionedTransaction } from '@solana/web3.js';
 import { getAssociatedTokenAddressSync } from '@solana/spl-token';
 import { sql } from '../db.js';
@@ -23,12 +25,10 @@ import { logAudit } from '../audit.js';
 import { ensureAgentWallet, recoverSolanaAgentKeypair, getSolanaAddressBalances } from '../agent-wallet.js';
 import { solanaConnection } from '../agent-pumpfun.js';
 import {
-	getPredictionLimits, checkPredictionStake, getPredictionStakeUsd, tradeGuardResponse,
-	reserveSpendUsd, releaseSpendReservation, updateCustodyEvent, recordCustodyEvent,
-	SpendLimitError, getSpendLimits,
+	getPredictionLimits, updateCustodyEvent, recordCustodyEvent, SpendLimitError,
 } from '../agent-trade-guards.js';
 import { getVenue, DEFAULT_VENUE, VenueError } from './index.js';
-import { asksFor, bidsFor, estimateBuy, estimateSell } from './book.js';
+import { bidsFor, estimateSell } from './book.js';
 import { createPreview, loadPreview, consumePreview, releasePreview, PreviewError } from './previews.js';
 
 export const MIN_STAKE_USD = 1;
@@ -36,7 +36,6 @@ export const MAX_STAKE_USD = 100_000;
 // SOL the wallet may spend on a prediction transaction: base fee, priority fee
 // and at most one token-account rent. Anything past this is refused.
 const MAX_LAMPORTS_OUT = 5_000_000;
-const MIN_SOL_FOR_FEES = 0.002;
 const USDC_DECIMALS = 6;
 // A buy can cost at most its stake; the venue's own fee rides inside it. Allow
 // one cent of rounding and nothing else.
@@ -54,7 +53,7 @@ export class PredictionError extends Error {
 
 /** Map any engine failure to { status, code, message, detail } for a boundary. */
 export function describeError(err) {
-	if (err instanceof PredictionError || err instanceof PreviewError || err instanceof VenueError) {
+	if (err instanceof PredictionError || err instanceof PreviewError || err instanceof VenueError || isProductClosedError(err)) {
 		return { status: err.status, code: err.code, message: err.message, detail: err.detail || null };
 	}
 	if (err instanceof SpendLimitError) {
@@ -91,77 +90,11 @@ function usdcAtaFor(owner, venue) {
 
 // ── Validation ───────────────────────────────────────────────────────────────
 
-function parseSide(v) {
-	const s = String(v || '').toLowerCase();
-	if (s !== 'yes' && s !== 'no') throw new PredictionError('invalid_side', 'side must be "yes" or "no".');
-	return s;
-}
-
-function parseStake(v) {
-	const n = Number(v);
-	if (!Number.isFinite(n) || n < MIN_STAKE_USD || n > MAX_STAKE_USD) {
-		throw new PredictionError('invalid_stake', `stake_usd must be between $${MIN_STAKE_USD} and $${MAX_STAKE_USD.toLocaleString('en-US')}.`);
-	}
-	return Math.round(n * 100) / 100;
-}
-
 function parsePrice(v, name) {
 	const n = Number(v);
 	if (!Number.isFinite(n) || n <= 0 || n >= 1) throw new PredictionError(`invalid_${name}`, `${name} must be a probability strictly between 0 and 1 (0.62 means 62 cents a contract).`);
 	return Math.round(n * 100) / 100;
 }
-
-function sideOutcome(market, side) {
-	return market.outcomes.find((o) => o.side === side) || null;
-}
-
-// ── Guards ───────────────────────────────────────────────────────────────────
-
-async function marketExposureUsd(venue, owner, agentId, marketId) {
-	let positions;
-	try {
-		positions = await venue.listPositions(owner);
-	} catch {
-		// Venue positions unreadable: fall back to every stake this platform
-		// placed in the market over the last 30 days, which can only overcount.
-		return getPredictionStakeUsd(agentId, { marketId, windowHours: 24 * 30 });
-	}
-	const filled = positions
-		.filter((p) => p.market_id === marketId && p.status === 'open')
-		.reduce((sum, p) => sum + (p.cost_usd || 0), 0);
-	// A stake submitted in the last 30 minutes may not have filled into a
-	// position yet; count it so two quick orders cannot pass the cap together.
-	// A fast fill is briefly counted twice, which errs toward refusing.
-	const inflight = await getPredictionStakeUsd(agentId, { marketId, windowHours: 0.5 });
-	return filled + inflight;
-}
-
-/** Run the stake guards. Returns { ok, checks[] } or throws PredictionError with the guard message. */
-async function stakeGuards({ agent, venue, owner, marketId, stakeUsd, throwOnBlock }) {
-	const limits = getPredictionLimits(agent.meta);
-	const spend = getSpendLimits(agent.meta);
-	const [exposure, daily] = await Promise.all([
-		marketExposureUsd(venue, owner, agent.id, marketId),
-		getPredictionStakeUsd(agent.id, { windowHours: 24 }),
-	]);
-	const blocked = checkPredictionStake({ limits, stakeUsd, marketExposureUsd: exposure, dailyStakedUsd: daily });
-	const checks = [
-		{ id: 'enabled', ok: limits.enabled, label: limits.enabled ? 'Prediction orders are on for this agent' : 'Prediction orders are off for this agent' },
-		{ id: 'market_cap', ok: exposure + stakeUsd <= limits.max_stake_per_market_usd + 1e-9, label: `At risk in this market after the order: $${(exposure + stakeUsd).toFixed(2)} of $${limits.max_stake_per_market_usd.toFixed(2)}` },
-		{ id: 'daily_cap', ok: daily + stakeUsd <= limits.max_daily_stake_usd + 1e-9, label: `Staked in the last 24h after the order: $${(daily + stakeUsd).toFixed(2)} of $${limits.max_daily_stake_usd.toFixed(2)}` },
-		{ id: 'wallet_frozen', ok: !spend.frozen, label: spend.frozen ? 'The wallet is frozen' : 'The wallet is not frozen' },
-	];
-	if (spend.per_tx_usd != null) {
-		checks.push({ id: 'per_tx', ok: stakeUsd <= spend.per_tx_usd + 1e-9, label: `Wallet per-transaction limit: $${spend.per_tx_usd.toFixed(2)}` });
-	}
-	if (blocked && throwOnBlock) {
-		const r = tradeGuardResponse(blocked);
-		throw new PredictionError(r.code, r.message, r.status, r.detail);
-	}
-	return { limits, exposure_usd: exposure, staked_today_usd: daily, blocked: blocked ? tradeGuardResponse(blocked) : null, checks };
-}
-
-// ── Simulation bound ─────────────────────────────────────────────────────────
 
 function decodeTokenAmount(account) {
 	if (!account) return 0n;
@@ -242,88 +175,12 @@ async function signAndSubmit({ agent, userId, venue, built, maxUsdcOutAtomic, ow
 
 // ── Open ─────────────────────────────────────────────────────────────────────
 
-async function priceOpen({ venue, owner, market, side, stakeUsd, maxPrice }) {
-	const book = await venue.getOrderbook(market.id);
-	const est = estimateBuy(asksFor(book, side), stakeUsd, maxPrice);
-	let venueQuote = null;
-	let venueQuoteError = null;
-	try {
-		const built = await venue.buildOpenOrder({ owner, marketId: market.id, side, usd: stakeUsd, maxPrice, quoteOnly: true });
-		venueQuote = built.quote;
-	} catch (err) {
-		if (!(err instanceof VenueError)) throw err;
-		venueQuoteError = { code: err.code, message: err.message };
-	}
-	return { book, est, venueQuote, venueQuoteError };
-}
-
-/** Preview an open. Never moves funds. */
-export async function previewOpen({ agentId, userId, venueId = DEFAULT_VENUE, marketId, side: rawSide, stakeUsd: rawStake, maxPrice: rawMax }) {
-	const venue = getVenue(venueId);
-	const agent = await loadOwnedAgent(agentId, userId);
-	const side = parseSide(rawSide);
-	const stakeUsd = parseStake(rawStake);
-	const market = await venue.getMarket(String(marketId || ''));
-	if (!market.tradable) throw new PredictionError('market_closed', `This market is ${market.status || 'not open'}; it takes no new orders.`, 409);
-	const outcome = sideOutcome(market, side);
-	const ask = outcome?.buy_price ?? null;
-	if (ask == null) throw new PredictionError('no_liquidity', 'Nobody is selling this side right now, so there is no price to buy at.', 409);
-	// Default limit: two cents over the best ask, capped at 99 cents.
-	const maxPrice = rawMax != null ? parsePrice(rawMax, 'max_price') : Math.min(0.99, Math.round((ask + 0.02) * 100) / 100);
-	if (maxPrice < ask - 1e-9) {
-		throw new PredictionError('max_price_below_market', `Your max price of ${(maxPrice * 100).toFixed(0)}¢ is under the best ask of ${(ask * 100).toFixed(1)}¢, so the order would not fill. Raise max_price or wait for the price to come down.`, 409, { best_ask: ask });
-	}
-	const owner = await walletFor(agent, userId, 'prediction_preview');
-	const [{ est, venueQuote, venueQuoteError }, balances, status, guards] = await Promise.all([
-		priceOpen({ venue, owner, market, side, stakeUsd, maxPrice }),
-		getSolanaAddressBalances(owner, 'mainnet'),
-		venue.tradingStatus().catch(() => ({ trading_active: null })),
-		stakeGuards({ agent, venue, owner, marketId: market.id, stakeUsd, throwOnBlock: false }),
-	]);
-
-	const contracts = venueQuote?.contracts || est.contracts;
-	const avgPrice = venueQuote?.avg_price || est.avg_price;
-	const walletOk = balances.usdc != null && balances.usdc + 1e-9 >= stakeUsd;
-	const solOk = balances.sol != null && balances.sol >= MIN_SOL_FOR_FEES;
-	const checks = [
-		...guards.checks,
-		{ id: 'wallet_usdc', ok: walletOk, label: balances.usdc == null ? 'Could not read the wallet USDC balance' : `Wallet holds $${balances.usdc.toFixed(2)} USDC for a $${stakeUsd.toFixed(2)} stake` },
-		{ id: 'wallet_sol', ok: solOk, label: balances.sol == null ? 'Could not read the wallet SOL balance' : `Wallet holds ${balances.sol.toFixed(4)} SOL for network fees` },
-		{ id: 'fill', ok: est.filled_fully, label: est.filled_fully ? 'The book holds enough at or under your max price to fill the whole stake' : `Only $${est.spent_usd.toFixed(2)} of the stake fills at or under your max price` },
-		{ id: 'venue_trading', ok: status.trading_active !== false, label: status.trading_active === false ? 'The venue has paused trading' : 'The venue is taking orders' },
-	];
-	if (venueQuoteError) checks.push({ id: 'venue_quote', ok: false, label: venueQuoteError.message, code: venueQuoteError.code });
-
-	const quote = {
-		market: { id: market.id, event_id: market.event_id, title: market.title, provider: market.provider, close_time: market.close_time },
-		side,
-		side_label: outcome.label,
-		stake_usd: stakeUsd,
-		max_price: maxPrice,
-		best_ask: ask,
-		expected_contracts: contracts,
-		expected_avg_price: avgPrice,
-		max_payout_usd: contracts,
-		max_profit_usd: contracts != null ? Math.round((contracts - stakeUsd) * 100) / 100 : null,
-		slippage_bps: venueQuote?.slippage_bps ?? est.slippage_bps,
-		fees_usd: venueQuote?.fees_usd ?? null,
-		quote_source: venueQuote ? 'venue' : 'order_book',
-		book_fill: est,
-		wallet: { address: owner, usdc: balances.usdc, sol: balances.sol },
-		limits: { max_stake_per_market_usd: guards.limits.max_stake_per_market_usd, max_daily_stake_usd: guards.limits.max_daily_stake_usd, exposure_usd: guards.exposure_usd, staked_today_usd: guards.staked_today_usd },
-		checks,
-		blocked_by: checks.filter((c) => !c.ok).map((c) => c.id),
-		executable: checks.every((c) => c.ok),
-	};
-	const { preview_id, expires_at } = await createPreview({
-		agentId: agent.id,
-		userId,
-		venue: venue.id,
-		kind: 'open',
-		params: { market_id: market.id, side, stake_usd: stakeUsd, max_price: maxPrice },
-		quote,
-	});
-	return { preview_id, expires_at, venue: venue.id, chain: 'solana', ...quote, confirm_with: { confirm_trade: true, preview_id } };
+/**
+ * Buying outcome shares with real money is closed (predictions_live). Selling,
+ * redeeming and shadow mode stay open.
+ */
+export async function previewOpen() {
+	assertProductClosed('predictions_live');
 }
 
 function requireConfirm(confirm, kind) {
@@ -332,79 +189,9 @@ function requireConfirm(confirm, kind) {
 	}
 }
 
-/** Execute a previewed open. Moves the stake. */
-export async function executeOpen({ agentId, userId, previewId, confirm, req = null, source = 'owner' }) {
-	requireConfirm(confirm, 'order');
-	const preview = await loadPreview(previewId, { agentId, kind: 'open' });
-	const venue = getVenue(preview.venue);
-	const agent = await loadOwnedAgent(agentId, userId);
-	const { market_id: marketId, side, stake_usd: stakeUsd, max_price: maxPrice } = preview.params;
-	const owner = await walletFor(agent, userId, 'prediction_open');
-	await stakeGuards({ agent, venue, owner, marketId, stakeUsd, throwOnBlock: true });
-	await consumePreview(preview.id, 'open');
-
-	let reservation;
-	try {
-		reservation = await reserveSpendUsd({
-			agentId: agent.id,
-			userId,
-			meta: agent.meta,
-			category: 'prediction',
-			usdValue: stakeUsd,
-			destination: `prediction-venue:${venue.id}`,
-			destinationTrust: 'system',
-			asset: 'USDC',
-			rowMeta: { prediction_action: 'open', market_id: marketId, side, max_price: maxPrice, venue: venue.id, preview_id: preview.id, source },
-		});
-	} catch (err) {
-		await releasePreview(preview.id).catch(() => {});
-		throw err;
-	}
-	const custodyId = reservation.reservationId;
-
-	let built;
-	try {
-		built = await venue.buildOpenOrder({ owner, marketId, side, usd: stakeUsd, maxPrice });
-	} catch (err) {
-		await releaseSpendReservation(custodyId, 'prediction_build_failed').catch(() => {});
-		await releasePreview(preview.id).catch(() => {});
-		throw err;
-	}
-
-	let landed;
-	try {
-		landed = await signAndSubmit({
-			agent, userId, venue, built, owner, custodyId,
-			maxUsdcOutAtomic: BigInt(Math.round(stakeUsd * 10 ** USDC_DECIMALS)),
-			reason: 'prediction_open',
-		});
-	} catch (err) {
-		await releaseSpendReservation(custodyId, err?.code || 'prediction_submit_failed').catch(() => {});
-		logAudit({ userId, action: 'custody.prediction_open_failed', resourceId: agent.id, meta: { market_id: marketId, side, stake_usd: stakeUsd, code: err?.code || null, source }, req });
-		throw err;
-	}
-
-	await updateCustodyEvent(custodyId, {
-		status: 'confirmed',
-		signature: landed.signature,
-		meta: { order_id: built.order_id, position_id: built.position_id, quote: built.quote, simulation: landed.simulation },
-	}).catch(() => {});
-	logAudit({ userId, action: 'custody.prediction_open', resourceId: agent.id, meta: { market_id: marketId, side, stake_usd: stakeUsd, signature: landed.signature, source }, req });
-
-	return {
-		ok: true,
-		action: 'open',
-		signature: landed.signature,
-		explorer: `https://solscan.io/tx/${landed.signature}`,
-		order_id: built.order_id,
-		position_id: built.position_id,
-		market_id: marketId,
-		side,
-		stake_usd: stakeUsd,
-		max_price: maxPrice,
-		expected_contracts: built.quote?.contracts ?? null,
-		note: 'The order is on chain. The venue fills it against the book within moments; the position appears under positions once filled.',
-	};
+/** Closed with previewOpen (predictions_live): nothing is built, reserved or signed. */
+export async function executeOpen() {
+	assertProductClosed('predictions_live');
 }
 
 // ── Close ────────────────────────────────────────────────────────────────────

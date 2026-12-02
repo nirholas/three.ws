@@ -176,7 +176,7 @@ export const predictionToolDefs = [
 		group: 'predictions',
 		tier: 'read',
 		annotations: PREVIEW,
-		description: 'Price a buy of one outcome before placing it: expected contracts, average price, slippage, fees, payout, and every guard (limits, wallet balance, liquidity). Never moves funds. Returns the preview_id predictions_open requires. Call this before every predictions_open and show the user the result.',
+		description: 'Closed (451 product_closed): buying outcome shares is no longer offered. Selling, redeeming and shadow mode still work. Formerly: price a buy of one outcome before placing it: expected contracts, average price, slippage, fees, payout, and every guard (limits, wallet balance, liquidity). Never moves funds. Returns the preview_id predictions_open requires. Call this before every predictions_open and show the user the result.',
 		inputSchema: {
 			type: 'object',
 			properties: {
@@ -214,7 +214,7 @@ export const predictionToolDefs = [
 		confirmFlag: 'confirm_trade',
 		previewTool: 'predictions_open_preview',
 		annotations: FINANCIAL,
-		description: 'Place the order a predictions_open_preview priced, spending USDC from the agent wallet on Solana. Use this after the user approves a predictions_open_preview; pass its fresh preview_id with confirm_trade: true. Returns the transaction signature.',
+		description: 'Closed (451 product_closed): buying outcome shares is no longer offered. Formerly: place the order a predictions_open_preview priced, spending USDC from the agent wallet on Solana. Use this after the user approves a predictions_open_preview; pass its fresh preview_id with confirm_trade: true. Returns the transaction signature.',
 		inputSchema: financialSchema,
 		handler: (args, auth) => run(auth, { scope: 'wallet:trade', agreement: true }, async () => {
 			const r = await executeOpen({ agentId: args.agent_id, userId: auth.userId, previewId: args.preview_id, confirm: args.confirm_trade, source: 'mcp' });
