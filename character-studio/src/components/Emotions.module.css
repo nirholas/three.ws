@@ -99,7 +99,8 @@
     background-color: #1e2530;
     height: 30px;
     width: 80%;
-    font-family: "TTSC-Bold";
+    font-family: "Space Grotesk", sans-serif;
+    font-weight: 700;
     text-transform: uppercase !important;
     font-size:x-small;
     display: flex;

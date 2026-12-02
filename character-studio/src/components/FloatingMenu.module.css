@@ -196,7 +196,8 @@
     background-color: #1e2530;
     height: 30px;
     width: 80%;
-    font-family: "TTSC-Bold";
+    font-family: "Space Grotesk", sans-serif;
+    font-weight: 700;
     text-transform: uppercase !important;
     font-size:x-small;
     display: flex;
@@ -223,7 +224,8 @@
     background-color: #1e2530;
     height: 15px;
     padding: 2px 10px;
-    font-family: "TTSC-Bold";
+    font-family: "Space Grotesk", sans-serif;
+    font-weight: 700;
     text-transform: uppercase !important;
     font-size:x-small;
     display: flex;

@@ -52,6 +52,12 @@ describe('territory classification', () => {
 		expect(isRestrictedTerritory('gb')).toBe(true);
 	});
 
+	it('names all 27 EU member states explicitly', () => {
+		const EU27 = ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'];
+		expect(EU27).toHaveLength(27);
+		for (const c of EU27) expect(RESTRICTED_COUNTRIES, c).toContain(c);
+	});
+
 	it('fails closed on an unknown or malformed country', () => {
 		for (const c of [null, undefined, '', 'XX1', 42]) expect(isRestrictedTerritory(c)).toBe(true);
 	});

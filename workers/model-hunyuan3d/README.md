@@ -66,9 +66,12 @@ lane is the fallback.
 
 ## License
 
-Hunyuan3D-2.1 is released under the **TENCENT HUNYUAN NON-COMMERCIAL LICENSE
+Hunyuan3D-2.1 is released under the **TENCENT HUNYUAN 3D 2.1 COMMUNITY LICENSE
 AGREEMENT** (the full text ships in the weights bucket at
-`gs://three-ws-model-weights/hunyuan3d-2.1/LICENSE` and in the cloned repo). This
+`gs://three-ws-model-weights/hunyuan3d-2.1/LICENSE` and in the cloned repo).
+Commercial use is allowed inside the Territory, and a separate license from
+Tencent is required once a licensee's products pass 1 million monthly active
+users (Section 4). This
 worker performs **self-hosted inference on our own GPU infrastructure**, exactly
 as the 2.0 lane already runs in production. The RealESRGAN super-res checkpoint
 and DINOv2 reference encoder carry their own upstream licenses (BSD-3 and Apache

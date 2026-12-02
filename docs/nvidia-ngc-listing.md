@@ -66,7 +66,7 @@ NVIDIA's four published prerequisites, each against the code:
 |---|---|---|
 | [model-trellis](../workers/model-trellis) | Microsoft TRELLIS, MIT | **Candidate, with a disclosed restriction.** Model and code are MIT and the weights are fetched by the user, but nvdiffrast and diff-gaussian-rasterization are research and evaluation only ([gate 5](#gate-5-third-party-licenses-in-the-image)). |
 | [model-text2motion](../workers/model-text2motion) | MDM, MIT | **Second candidate.** Commercial-safe code and model, but the deployed HumanML3D checkpoint inherits research-only dataset terms, so the listing would have to point users at the upstream checkpoint and say so plainly. |
-| [model-hunyuan3d](../workers/model-hunyuan3d) | Tencent Hunyuan **non-commercial** | **Not publishable.** The license is documented in [its README](../workers/model-hunyuan3d/README.md). Publishing a serving image for it into an enterprise catalog invites exactly the use the license forbids. |
+| [model-hunyuan3d](../workers/model-hunyuan3d) | Tencent Hunyuan 3D 2.1 Community License (territory-restricted) | **Not publishable.** The license is documented in [its README](../workers/model-hunyuan3d/README.md). Publishing a serving image for it into an enterprise catalog invites exactly the use the license forbids. |
 | [model-triposg](../workers/model-triposg), [model-triposr](../workers/model-triposr), [model-video2scene](../workers/model-video2scene), [avatar-reconstruction](../workers/avatar-reconstruction), [longcat](../workers/longcat) | Mixed | Not first. Each carries its own upstream terms to clear, and one clean listing beats five contested ones. |
 
 None of these images bake the generative weights, which is what makes any of
@@ -369,7 +369,7 @@ and none of them are an agent's call:
 | CUDA architecture configuration | [Dockerfile](../workers/model-trellis/Dockerfile) | Production defaults to `8.9`; the NGC build pins `8.0;8.6;8.9;9.0+PTX` |
 | Two-stage image is smaller and scan-clean of CRITICAL | Cloud Build `0d26c01f`, Trivy scan build `1d5a5e6c`, 2026-11-10 | 22 layers and 8.39 GB (was 31 and 12.30 GB); 0 CRITICAL, 2 upstream-only HIGH (was 70 and 1437) |
 | Real inference on Ampere and Ada | `scripts/ngc-validate-trellis.sh` on GCE A100 and L4 VMs, 2026-11-10 | Both tasks `done`, both GLBs load with a textured mesh; VMs deleted. H100 quota denied |
-| Upstream licenses | Worker READMEs | TRELLIS MIT, MDM MIT, Hunyuan3D non-commercial |
+| Upstream licenses | Worker READMEs | TRELLIS MIT, MDM MIT, Hunyuan3D 2.1 Community License (excludes EU, UK, KR) |
 | Source-built component licenses | Each repository's LICENSE file, read 2026-11-14 | nvdiffrast and diff-gaussian-rasterization research/evaluation only; diffoctreerast removed; the rest MIT, Apache-2.0 or BSD. Bundled in-image at `/licenses` |
 
 ## Related

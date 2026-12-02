@@ -126,7 +126,7 @@
 
 .buttonWrap .innerWrap {
     border: 1px solid #FFFFFF;
-    font-family: "TTSC-Bold";
+    font-family: "Space Grotesk", sans-serif;
     font-weight: 800;
     background: #FFFFFF;
     color: #000000;
@@ -140,7 +140,8 @@
 
 .buttonWrap.dark .innerWrap {
     border: 1px solid #FFFFFF;
-    font-family: "TTSC-Bold";
+    font-family: "Space Grotesk", sans-serif;
+    font-weight: 700;
     background: #000000;
     color: #FFFFFF;
     text-transform: uppercase !important;
@@ -149,7 +150,8 @@
 
 .buttonWrap:hover:enabled .innerWrap {
     border: 1px solid #FFC000;
-    font-family: "TTSC-Bold";
+    font-family: "Space Grotesk", sans-serif;
+    font-weight: 700;
     background: #FFC000;
     color: #EFEFEF;
 }
@@ -160,7 +162,8 @@
 
 .buttonWrap:active:enabled .innerWrap {
     border: 1px solid #FFC000;
-    font-family: "TTSC-Bold";
+    font-family: "Space Grotesk", sans-serif;
+    font-weight: 700;
     background: #000000;
     color: #FFC000;
 }

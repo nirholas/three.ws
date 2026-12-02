@@ -42,6 +42,83 @@
 			"powers": "The Avaturn avatar creator embedded in the Avatar Creator flow."
 		},
 		{
+			"id": "asset:club-alleyway",
+			"kind": "asset",
+			"name": "Armentrout Textured Game Environment - Alleyway (dcarmentrout)",
+			"area": "assets",
+			"license": "CC BY 4.0",
+			"repo": "https://sketchfab.com/3d-models/armentrout-textured-game-environment-alleyway-ad32afd3994643a1b68eb2f44d77c60c",
+			"funding": null,
+			"version": null,
+			"powers": "The alleyway walk-in entrance of /club (public/club/venue/alleyway.glb), optimized and credited on screen while visible."
+		},
+		{
+			"id": "asset:font-atkinson-hyperlegible",
+			"kind": "asset",
+			"name": "Atkinson Hyperlegible",
+			"area": "assets",
+			"license": "SIL Open Font License 1.1",
+			"repo": "https://github.com/googlefonts/atkinson-hyperlegible",
+			"funding": null,
+			"version": null,
+			"powers": "The high-legibility typeface of the Forge desktop app (apps/forge-desktop/src/assets/fonts)."
+		},
+		{
+			"id": "asset:font-creepster",
+			"kind": "asset",
+			"name": "Creepster",
+			"area": "assets",
+			"license": "SIL Open Font License 1.1",
+			"repo": "https://fonts.google.com/specimen/Creepster",
+			"funding": null,
+			"version": null,
+			"powers": "The Halloween display typeface of the haunted and pumpkin pages (public/fonts)."
+		},
+		{
+			"id": "asset:font-geist",
+			"kind": "asset",
+			"name": "Geist",
+			"area": "assets",
+			"license": "SIL Open Font License 1.1",
+			"repo": "https://github.com/vercel/geist-font",
+			"funding": null,
+			"version": null,
+			"powers": "A typeface for server-rendered share images (api/_lib/fonts)."
+		},
+		{
+			"id": "asset:font-ibm-plex",
+			"kind": "asset",
+			"name": "IBM Plex",
+			"area": "assets",
+			"license": "SIL Open Font License 1.1",
+			"repo": "https://github.com/IBM/plex",
+			"funding": null,
+			"version": null,
+			"powers": "The IBM partnership page typeface (pages/ibm/fonts) and the share-card renderer (api/_lib/fonts)."
+		},
+		{
+			"id": "asset:font-inter",
+			"kind": "asset",
+			"name": "Inter",
+			"area": "assets",
+			"license": "SIL Open Font License 1.1",
+			"repo": "https://github.com/rsms/inter",
+			"funding": "https://github.com/sponsors/rsms",
+			"version": null,
+			"powers": "The interface typeface of the site, self-hosted in public/fonts and the Oracle Desk satellite (license text beside the files)."
+		},
+		{
+			"id": "asset:font-jetbrains-mono",
+			"kind": "asset",
+			"name": "JetBrains Mono",
+			"area": "assets",
+			"license": "SIL Open Font License 1.1",
+			"repo": "https://github.com/JetBrains/JetBrainsMono",
+			"funding": null,
+			"version": null,
+			"powers": "The monospace typeface for code, addresses and numbers, self-hosted in public/fonts and the Oracle Desk satellite."
+		},
+		{
 			"id": "asset:kenney-graveyard",
 			"kind": "asset",
 			"name": "Kenney Graveyard Kit",
@@ -64,6 +141,17 @@
 			"powers": "Every prop in the /objects library and the curated HDRI environment set, fetched by scripts/fetch-polyhaven-objects.mjs."
 		},
 		{
+			"id": "asset:club-tour",
+			"kind": "asset",
+			"name": "Richard's Art Gallery - Audio Tour (shinymagic)",
+			"area": "assets",
+			"license": "CC BY 4.0",
+			"repo": "https://sketchfab.com/3d-models/richards-art-gallery-audio-tour-0e3e19faa6474fd5974e6a7ed1b221d8",
+			"funding": null,
+			"version": null,
+			"powers": "The gallery walk-in entrance of /club (public/club/venue/tour.glb), optimized and credited on screen while visible."
+		},
+		{
 			"id": "npm:simple-dropzone",
 			"kind": "npm",
 			"name": "simple-dropzone",
@@ -73,6 +161,17 @@
 			"funding": null,
 			"version": "0.8.3",
 			"powers": "Drag-and-drop file intake for avatar and model uploads."
+		},
+		{
+			"id": "asset:font-space-grotesk",
+			"kind": "asset",
+			"name": "Space Grotesk",
+			"area": "assets",
+			"license": "SIL Open Font License 1.1",
+			"repo": "https://github.com/floriankarsten/space-grotesk",
+			"funding": null,
+			"version": null,
+			"powers": "The display typeface of the site and the Avatar Studio, self-hosted in public/fonts, the Oracle Desk satellite and character-studio/public/fonts."
 		},
 		{
 			"id": "npm:@ffmpeg/ffmpeg",
@@ -215,7 +314,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/hyparam/hyparquet",
 			"funding": null,
-			"version": "1.33.0",
+			"version": "1.33.1",
 			"powers": "Reads Parquet files for dataset and analytics tooling."
 		},
 		{
@@ -423,7 +522,7 @@
 			"kind": "model",
 			"name": "Tencent Hunyuan3D 2.1",
 			"area": "generation",
-			"license": "Tencent Hunyuan Non-Commercial License (self-hosted inference only, no redistribution)",
+			"license": "Tencent Hunyuan 3D 2.1 Community License Agreement (commercial use allowed within the Territory, which excludes the EU, UK and South Korea; a separate license is required above 1 million monthly active users)",
 			"repo": "https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1",
 			"funding": null,
 			"version": null,
@@ -506,7 +605,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/aws/aws-sdk-js-v3",
 			"funding": null,
-			"version": "3.1169.0",
+			"version": "3.1175.0",
 			"powers": null
 		},
 		{
@@ -517,7 +616,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/aws/aws-sdk-js-v3",
 			"funding": null,
-			"version": "3.1173.0",
+			"version": "3.1178.0",
 			"powers": null
 		},
 		{
@@ -528,7 +627,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/aws/aws-sdk-js-v3",
 			"funding": null,
-			"version": "3.1173.0",
+			"version": "3.1175.0",
 			"powers": null
 		},
 		{
@@ -598,6 +697,17 @@
 			"powers": null
 		},
 		{
+			"id": "npm:@bubo-squared/gyroview",
+			"kind": "npm",
+			"name": "@bubo-squared/gyroview",
+			"area": "infrastructure",
+			"license": "MIT",
+			"repo": "https://github.com/bubo-squared/GyroView",
+			"funding": null,
+			"version": "0.10.1",
+			"powers": null
+		},
+		{
 			"id": "npm:@chenglou/pretext",
 			"kind": "npm",
 			"name": "@chenglou/pretext",
@@ -627,7 +737,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/coinbase/cdp-sdk",
 			"funding": null,
-			"version": "1.61.0",
+			"version": "1.62.0",
 			"powers": null
 		},
 		{
@@ -682,7 +792,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/electric-sql/pglite",
 			"funding": null,
-			"version": "0.5.16",
+			"version": "0.5.17",
 			"powers": null
 		},
 		{
@@ -790,9 +900,9 @@
 			"name": "@joplin/turndown-plugin-gfm",
 			"area": "infrastructure",
 			"license": "MIT",
-			"repo": "https://github.com/laurent22/joplin-turndown-plugin-gfm",
+			"repo": "https://github.com/laurent22/joplin",
 			"funding": null,
-			"version": "1.0.68",
+			"version": "1.0.71",
 			"powers": null
 		},
 		{
@@ -814,7 +924,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/Kamino-Finance/klend-sdk",
 			"funding": null,
-			"version": "13.1.0",
+			"version": "14.0.1",
 			"powers": null
 		},
 		{
@@ -957,7 +1067,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/Brooooooklyn/canvas",
 			"funding": "https://github.com/sponsors/Brooooooklyn",
-			"version": "1.1.1",
+			"version": "1.2.0",
 			"powers": null
 		},
 		{
@@ -990,7 +1100,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/nirholas/pump-fun-sdk",
 			"funding": null,
-			"version": "3.0.0",
+			"version": "3.1.0",
 			"powers": null
 		},
 		{
@@ -1309,7 +1419,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/Sparticuz/chromium",
 			"funding": null,
-			"version": "153.0.0",
+			"version": "158.0.0",
 			"powers": null
 		},
 		{
@@ -1320,7 +1430,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/tetsuo-ai/agenc-protocol",
 			"funding": null,
-			"version": "0.5.2",
+			"version": "0.6.0",
 			"powers": null
 		},
 		{
@@ -1397,7 +1507,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/x402-foundation/x402",
 			"funding": null,
-			"version": "2.31.0",
+			"version": "2.32.0",
 			"powers": null
 		},
 		{
@@ -1408,7 +1518,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/x402-foundation/x402",
 			"funding": null,
-			"version": "2.30.0",
+			"version": "2.32.0",
 			"powers": null
 		},
 		{
@@ -1441,7 +1551,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/x402-foundation/x402",
 			"funding": null,
-			"version": "2.31.0",
+			"version": "2.32.0",
 			"powers": null
 		},
 		{
@@ -1463,7 +1573,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/x402-foundation/x402",
 			"funding": null,
-			"version": "2.31.0",
+			"version": "2.32.0",
 			"powers": null
 		},
 		{
@@ -1551,7 +1661,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/vercel/ai",
 			"funding": null,
-			"version": "7.0.173",
+			"version": "7.0.179",
 			"powers": "The Vercel AI SDK powering agent chat streaming and tool calls."
 		},
 		{
@@ -1584,7 +1694,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/altcha-org/altcha-lib",
 			"funding": null,
-			"version": "2.8.0",
+			"version": "2.10.0",
 			"powers": null
 		},
 		{
@@ -1672,7 +1782,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/rvagg/cborg",
 			"funding": null,
-			"version": "6.2.1",
+			"version": "7.0.0",
 			"powers": null
 		},
 		{
@@ -1709,6 +1819,17 @@
 			"powers": "Multiplayer room client paired with the colyseus server."
 		},
 		{
+			"id": "npm:copc",
+			"kind": "npm",
+			"name": "copc",
+			"area": "infrastructure",
+			"license": "MIT",
+			"repo": null,
+			"funding": null,
+			"version": "0.0.9",
+			"powers": null
+		},
+		{
 			"id": "npm:cron-parser",
 			"kind": "npm",
 			"name": "cron-parser",
@@ -1727,7 +1848,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/streetsidesoftware/cspell",
 			"funding": null,
-			"version": "10.5.1",
+			"version": "10.5.2",
 			"powers": null
 		},
 		{
@@ -1892,7 +2013,7 @@
 			"license": "BlueOak-1.0.0",
 			"repo": "https://github.com/isaacs/node-glob",
 			"funding": "https://github.com/sponsors/isaacs",
-			"version": "14.0.4",
+			"version": "14.0.7",
 			"powers": null
 		},
 		{
@@ -1914,7 +2035,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/helius-labs/helius-sdk",
 			"funding": null,
-			"version": "3.5.0",
+			"version": "4.0.0",
 			"powers": null
 		},
 		{
@@ -1947,7 +2068,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/postalsys/imapflow",
 			"funding": null,
-			"version": "2.12.1",
+			"version": "2.12.2",
 			"powers": null
 		},
 		{
@@ -1958,7 +2079,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/panva/jose",
 			"funding": "https://github.com/sponsors/panva",
-			"version": "6.2.17",
+			"version": "6.2.18",
 			"powers": null
 		},
 		{
@@ -1995,6 +2116,17 @@
 			"powers": null
 		},
 		{
+			"id": "npm:lib0",
+			"kind": "npm",
+			"name": "lib0",
+			"area": "infrastructure",
+			"license": "MIT",
+			"repo": "https://github.com/dmonad/lib0",
+			"funding": "https://github.com/sponsors/dmonad",
+			"version": "0.2.120",
+			"powers": null
+		},
+		{
 			"id": "npm:lightweight-charts",
 			"kind": "npm",
 			"name": "lightweight-charts",
@@ -2024,7 +2156,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/livekit/client-sdk-js",
 			"funding": null,
-			"version": "2.23.0",
+			"version": "2.25.0",
 			"powers": "Real-time audio/video for the LiveKit avatar presence lane."
 		},
 		{
@@ -2112,7 +2244,18 @@
 			"license": "MIT",
 			"repo": "https://github.com/wevm/mppx",
 			"funding": null,
-			"version": "0.19.0",
+			"version": "0.21.1",
+			"powers": null
+		},
+		{
+			"id": "npm:mqtt",
+			"kind": "npm",
+			"name": "mqtt",
+			"area": "infrastructure",
+			"license": "MIT",
+			"repo": "https://github.com/mqttjs/MQTT.js",
+			"funding": null,
+			"version": "5.17.0",
 			"powers": null
 		},
 		{
@@ -2123,7 +2266,7 @@
 			"license": "Apache-2.0 OR MIT",
 			"repo": "https://github.com/multiformats/js-multiformats",
 			"funding": null,
-			"version": "14.0.5",
+			"version": "14.0.8",
 			"powers": null
 		},
 		{
@@ -2171,6 +2314,17 @@
 			"powers": null
 		},
 		{
+			"id": "npm:node-opcua",
+			"kind": "npm",
+			"name": "node-opcua",
+			"area": "infrastructure",
+			"license": "MIT",
+			"repo": "https://github.com/node-opcua/node-opcua",
+			"funding": "https://github.com/sponsors/erossignon",
+			"version": "2.189.0",
+			"powers": null
+		},
+		{
 			"id": "npm:openapi-to-postmanv2",
 			"kind": "npm",
 			"name": "openapi-to-postmanv2",
@@ -2212,6 +2366,28 @@
 			"repo": "https://github.com/mholt/PapaParse",
 			"funding": null,
 			"version": "5.7.1",
+			"powers": null
+		},
+		{
+			"id": "npm:pdf-lib",
+			"kind": "npm",
+			"name": "pdf-lib",
+			"area": "infrastructure",
+			"license": "MIT",
+			"repo": "https://github.com/Hopding/pdf-lib",
+			"funding": null,
+			"version": "1.17.1",
+			"powers": null
+		},
+		{
+			"id": "npm:pdfjs-dist",
+			"kind": "npm",
+			"name": "pdfjs-dist",
+			"area": "infrastructure",
+			"license": "Apache-2.0",
+			"repo": "https://github.com/mozilla/pdf.js",
+			"funding": null,
+			"version": "6.5.438",
 			"powers": null
 		},
 		{
@@ -2266,7 +2442,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/puppeteer/puppeteer/tree/main/packages/puppeteer-core",
 			"funding": null,
-			"version": "25.17.0",
+			"version": "25.18.1",
 			"powers": "Headless Chromium automation for server-side rendering and screenshots."
 		},
 		{
@@ -2288,7 +2464,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/resend/resend-node",
 			"funding": null,
-			"version": "6.38.1",
+			"version": "6.39.0",
 			"powers": null
 		},
 		{
@@ -2354,7 +2530,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/bennycode/trading-signals",
 			"funding": null,
-			"version": "8.4.0",
+			"version": "8.4.1",
 			"powers": null
 		},
 		{
@@ -2409,7 +2585,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/unjs/unpdf",
 			"funding": null,
-			"version": "2.2.1",
+			"version": "2.2.2",
 			"powers": null
 		},
 		{
@@ -2442,7 +2618,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/wevm/viem",
 			"funding": "https://github.com/sponsors/wevm",
-			"version": "2.58.0",
+			"version": "2.58.4",
 			"powers": "Typed EVM client used alongside ethers for EVM-chain integrations."
 		},
 		{
@@ -2487,6 +2663,17 @@
 			"repo": "https://github.com/vitest-dev/vitest",
 			"funding": "https://opencollective.com/vitest",
 			"version": "5.1.0",
+			"powers": null
+		},
+		{
+			"id": "npm:web-ifc",
+			"kind": "npm",
+			"name": "web-ifc",
+			"area": "infrastructure",
+			"license": "MPL-2.0",
+			"repo": "https://github.com/ThatOpen/engine_web-ifc",
+			"funding": null,
+			"version": "0.0.81",
 			"powers": null
 		},
 		{
@@ -2541,7 +2728,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/websockets/ws",
 			"funding": null,
-			"version": "8.22.1",
+			"version": "8.23.1",
 			"powers": "WebSocket transport for live agent and multiplayer connections."
 		},
 		{
@@ -2556,6 +2743,39 @@
 			"powers": null
 		},
 		{
+			"id": "npm:xr-live",
+			"kind": "npm",
+			"name": "xr-live",
+			"area": "infrastructure",
+			"license": "Apache-2.0",
+			"repo": "https://github.com/google/three-live",
+			"funding": null,
+			"version": "1.3.0",
+			"powers": null
+		},
+		{
+			"id": "npm:y-protocols",
+			"kind": "npm",
+			"name": "y-protocols",
+			"area": "infrastructure",
+			"license": "MIT",
+			"repo": "https://github.com/yjs/y-protocols",
+			"funding": "https://github.com/sponsors/dmonad",
+			"version": "1.0.7",
+			"powers": null
+		},
+		{
+			"id": "npm:y-websocket",
+			"kind": "npm",
+			"name": "y-websocket",
+			"area": "infrastructure",
+			"license": "MIT",
+			"repo": "https://github.com/yjs/y-websocket",
+			"funding": "https://github.com/sponsors/dmonad",
+			"version": "3.1.0",
+			"powers": null
+		},
+		{
 			"id": "npm:yaml",
 			"kind": "npm",
 			"name": "yaml",
@@ -2564,6 +2784,17 @@
 			"repo": "https://github.com/eemeli/yaml",
 			"funding": "https://github.com/sponsors/eemeli",
 			"version": "2.9.1",
+			"powers": null
+		},
+		{
+			"id": "npm:yjs",
+			"kind": "npm",
+			"name": "yjs",
+			"area": "infrastructure",
+			"license": "MIT",
+			"repo": "https://github.com/yjs/yjs",
+			"funding": "https://github.com/sponsors/dmonad",
+			"version": "13.6.33",
 			"powers": null
 		},
 		{
@@ -2762,6 +2993,17 @@
 			"powers": "Physics simulation for AgenC rooms and interactive 3D scenes."
 		},
 		{
+			"id": "npm:@openusd-wasm/three-loader",
+			"kind": "npm",
+			"name": "@openusd-wasm/three-loader",
+			"area": "rendering",
+			"license": "MIT",
+			"repo": "https://github.com/openusd-wasm/openusd-pxr-wasm",
+			"funding": null,
+			"version": "0.0.17",
+			"powers": null
+		},
+		{
 			"id": "npm:@pixiv/three-vrm",
 			"kind": "npm",
 			"name": "@pixiv/three-vrm",
@@ -2769,7 +3011,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/pixiv/three-vrm",
 			"funding": null,
-			"version": "3.5.5",
+			"version": "3.6.0",
 			"powers": "VRM avatar import and rendering across the viewer and avatar pipeline."
 		},
 		{
@@ -2780,7 +3022,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/pixiv/three-vrm",
 			"funding": null,
-			"version": "3.5.5",
+			"version": "3.6.0",
 			"powers": "VRM animation playback paired with @pixiv/three-vrm."
 		},
 		{
@@ -2916,6 +3158,17 @@
 			"powers": "The physically based path-traced render mode in the Forge viewer and cinematic captures."
 		},
 		{
+			"id": "npm:three-live",
+			"kind": "npm",
+			"name": "three-live",
+			"area": "rendering",
+			"license": "Apache-2.0",
+			"repo": "https://github.com/google/three-live",
+			"funding": null,
+			"version": "1.5.1",
+			"powers": null
+		},
+		{
 			"id": "npm:three-mesh-bvh",
 			"kind": "npm",
 			"name": "three-mesh-bvh",
@@ -2923,7 +3176,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/gkjohnson/three-mesh-bvh",
 			"funding": null,
-			"version": "0.9.18",
+			"version": "0.10.0",
 			"powers": "Accelerated raycasting and collision queries for the viewer and AR placement."
 		},
 		{

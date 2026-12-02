@@ -1,43 +1,19 @@
-/* New UI: TT Squares Condensed Font */
+/* Space Grotesk (SIL OFL 1.1, license in ./fonts/space-grotesk/) */
 @font-face {
-  font-family: "TTSC-Black-Italic";
-  src: url("./fonts/tt-squares/TT Squares Condensed Black Italic.otf");
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("./fonts/space-grotesk/space-grotesk-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: "TTSC-Black";
-  src: url("./fonts/tt-squares/TT Squares Condensed Black.otf");
-}
-@font-face {
-  font-family: "TTSC-Bold-Italic";
-  src: url("./fonts/tt-squares/TT Squares Condensed Bold Italic.otf");
-}
-@font-face {
-  font-family: "TTSC-Bold";
-  src: url("./fonts/tt-squares/TT Squares Condensed Bold.otf");
-}
-@font-face {
-  font-family: "TTSC-Light-Italic";
-  src: url("./fonts/tt-squares/TT Squares Condensed Light Italic.otf");
-}
-@font-face {
-  font-family: "TTSC-Light";
-  src: url("./fonts/tt-squares/TT Squares Condensed Light.otf");
-}
-@font-face {
-  font-family: "TTSC-Regular-Italic";
-  src: url("./fonts/tt-squares/TT Squares Condensed Regular Italic.otf");
-}
-@font-face {
-  font-family: "TTSC-Regular";
-  src: url("./fonts/tt-squares/TT Squares Condensed Regular.otf");
-}
-@font-face {
-  font-family: "TTSC-Thin-Italic";
-  src: url("./fonts/tt-squares/TT Squares Condensed Thin italic.otf");
-}
-@font-face {
-  font-family: "TTSC-Thin";
-  src: url("./fonts/tt-squares/TT Squares Condensed Thin.otf");
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("./fonts/space-grotesk/space-grotesk-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 html,
@@ -45,7 +21,8 @@ body {
   margin: 0;
   padding: 0;
   height: 100%;
-  font-family: "TTSC-Regular";
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 400;
 }
 
 #root {

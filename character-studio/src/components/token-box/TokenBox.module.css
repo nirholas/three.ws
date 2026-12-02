@@ -12,7 +12,8 @@
     bottom: 2px;
     left: 0;
     font-size: 9px;
-    font-family: "TTSC-Bold";
+    font-family: "Space Grotesk", sans-serif;
+    font-weight: 700;
 }
 
 .tokenBoxWrap .level {
@@ -21,7 +22,8 @@
     width: 30px;
     background-color: #303746;
     padding: 0;
-    font-family: "TTSC-Bold";
+    font-family: "Space Grotesk", sans-serif;
+    font-weight: 700;
     color: #ededed;
     text-align: center;
     font-size: 10px;
