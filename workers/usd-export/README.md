@@ -110,9 +110,14 @@ python render_preview.py --glb model.glb --usd out/asset.usdz --out preview.png
 
 ## Deploy
 
+Deploy from a clean export of the committed worker, not the live worktree:
+other agents add and delete files while gcloud builds its upload tarball, and
+a file that vanishes mid-upload crashes `gcloud builds submit`.
+
 ```
-TMPDIR=/home/user/.cache/gcloud-tmp gcloud builds submit \
-  --config workers/usd-export/cloudbuild.yaml --substitutions SHORT_SHA=$(git rev-parse --short HEAD) .
+SRC=$(mktemp -d) && git archive HEAD workers/usd-export | tar -x -C "$SRC"
+CLOUDSDK_CORE_ACCOUNT=nich@sperax.io gcloud builds submit "$SRC" --project aerial-vehicle-466722-p5 \
+  --config "$SRC/workers/usd-export/cloudbuild.yaml" --substitutions SHORT_SHA=$(git rev-parse --short HEAD)
 ```
 
 Cloud Build runs `test_export.py` inside the image build, so a regression never
@@ -127,4 +132,4 @@ Checked against the code and the `three-ws-api` service env for the Forge fleet 
 - **Production:** Wired: `GCP_USD_EXPORT_URL` is set.
 - **GPU and memory:** CPU only (no GPU): 8 vCPU, 16 GiB.
 - **Cold start:** No model: startup imports OpenUSD, so a cold start is the container boot. Scales to zero (repo default `_MIN_INSTANCES` is 0).
-- **Deploy:** `gcloud builds submit --config workers/usd-export/cloudbuild.yaml .` (see Deploy above).
+- **Deploy:** `gcloud builds submit` on a `git archive HEAD workers/usd-export` export (see Deploy above).
