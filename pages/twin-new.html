@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<script>/* three.ws theme boot, no-flash */(function(){try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+		<meta charset="utf-8" />
+		<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+		<title>Office Files to Factory Twin: Spreadsheet, Slides and PDF to 3D · three.ws</title>
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="description" content="Drop the floor plan in PowerPoint or PDF and the machine list in Excel. Get a placed 3D factory twin, an optimized layout with a before and after travel metric, a simulated shift with bottleneck heat, and an OpenUSD or GLB export. Runs in your browser." />
+		<meta name="theme-color" content="#000000" />
+		<link rel="canonical" href="https://three.ws/twin/new" />
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="three.ws" />
+		<meta property="og:title" content="Office Files to Factory Twin · three.ws" />
+		<meta property="og:description" content="Plan in PowerPoint or PDF, machine list in Excel: a placed 3D factory twin with layout optimization, a shift simulation and OpenUSD export." />
+		<meta property="og:url" content="https://three.ws/twin/new" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:site" content="@trythreews" />
+		<meta name="twitter:title" content="Office Files to Factory Twin · three.ws" />
+		<meta name="twitter:description" content="Plan in PowerPoint or PDF, machine list in Excel: a placed 3D factory twin with layout optimization, a shift simulation and OpenUSD export." />
+		<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+		<link rel="icon" href="/favicon.ico" sizes="any" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="stylesheet" href="/style.css" />
+		<link rel="stylesheet" href="/nav.css" />
+		<link rel="stylesheet" href="/footer.css" />
+		<link rel="stylesheet" href="/fonts/fonts.css" />
+		<link rel="stylesheet" href="/src/twin-new.css" />
+		<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Office Files to Factory Twin","url":"https://three.ws/twin/new","applicationCategory":"DesignApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Build a placed 3D factory twin from a PowerPoint or PDF plan and an Excel machine list, optimize the layout, simulate a shift and export OpenUSD or GLB.","publisher":{"@type":"Organization","name":"three.ws","url":"https://three.ws"}}]}</script>
+	</head>
+	<body>
+		<div class="tw-page">
+			<div id="nav-container"></div>
+			<script type="module" src="/nav.js"></script>
+			<main class="tw-wrap">
+				<header class="tw-head">
+					<span class="tw-chip"><span class="tw-chip-dot"></span> Factory twin, in your browser</span>
+					<h1>Turn the plan in PowerPoint and the list in Excel into a factory twin.</h1>
+					<p>
+						Drop the hall plan (PPTX, PDF or an image) together with the machine list (XLSX or CSV). The walls are traced here with the
+						same reader as <a href="/floor-plan-to-3d">Floor Plan to 3D</a>, the columns are mapped by you once and remembered, and
+						every row lands on the plan. Then optimize the layout, simulate a shift, and export
+						<a href="/docs/factory-twin-from-files">OpenUSD or GLB</a>.
+					</p>
+				</header>
+
+				<section class="tw-stage" id="tw-stage" aria-label="Factory twin workspace">
+					<div class="tw-bar" id="tw-bar" hidden>
+						<div class="tw-files" id="tw-files" aria-label="Loaded files"></div>
+						<div class="tw-bar-actions">
+							<button class="tw-btn" type="button" id="tw-add">Add or re-upload files</button>
+							<button class="tw-btn" type="button" id="tw-reset">Start over</button>
+						</div>
+					</div>
+
+					<div class="tw-grid" id="tw-grid" hidden>
+						<aside class="tw-side" aria-label="Sources">
+							<section class="tw-card" id="tw-plan-card" hidden>
+								<h2>Plan scale</h2>
+								<p class="tw-note" id="tw-scale-note"></p>
+								<label class="tw-field" for="tw-hall">Known hall width (m)
+									<span class="tw-row"><input id="tw-hall" type="number" min="1" max="2000" step="0.01" inputmode="decimal" placeholder="e.g. 24" /><button class="tw-btn tw-btn--sm" type="button" id="tw-hall-apply">Set scale</button></span>
+								</label>
+							</section>
+							<section class="tw-card" id="tw-map-card" hidden>
+								<h2>Columns</h2>
+								<label class="tw-field" id="tw-sheet-pick-wrap" for="tw-sheet-pick" hidden>Sheet <select id="tw-sheet-pick"></select></label>
+								<p class="tw-note" id="tw-map-note"></p>
+								<div class="tw-map" id="tw-map"></div>
+								<div class="tw-units">
+									<label class="tw-field" for="tw-unit-dims">Sizes in <select id="tw-unit-dims"><option>m</option><option>cm</option><option>mm</option><option>ft</option><option>in</option></select></label>
+									<label class="tw-field" for="tw-unit-pos">Positions in <select id="tw-unit-pos"><option>m</option><option>cm</option><option>mm</option><option>ft</option><option>in</option></select></label>
+								</div>
+								<ul class="tw-issues" id="tw-issues" aria-live="polite"></ul>
+							</section>
+						</aside>
+
+						<div class="tw-main">
+							<div class="tw-viewbar">
+								<div class="tw-seg" role="tablist" aria-label="View">
+									<button class="tw-seg-btn" type="button" role="tab" id="tw-v2d" aria-selected="true">2D plan</button>
+									<button class="tw-seg-btn" type="button" role="tab" id="tw-v3d" aria-selected="false">3D</button>
+								</div>
+								<div class="tw-seg" role="group" aria-label="Layout option" id="tw-options" hidden>
+									<button class="tw-seg-btn" type="button" id="tw-opt-current" aria-pressed="true">Current layout</button>
+									<button class="tw-seg-btn" type="button" id="tw-opt-optimized" aria-pressed="false">Optimized layout</button>
+								</div>
+								<button class="tw-btn tw-btn--sm" type="button" id="tw-fit" title="Fit the plan to the view (F)">Fit</button>
+							</div>
+							<div class="tw-canvas-wrap" id="tw-canvas-wrap">
+								<canvas id="tw-canvas" tabindex="0" aria-label="Factory plan with placed machines. Drag to pan, scroll to zoom, click a machine to select it."></canvas>
+								<div class="tw-3d" id="tw-3d" hidden></div>
+								<div class="tw-legend" id="tw-legend" hidden></div>
+							</div>
+							<div class="tw-scrub" id="tw-scrub" hidden>
+								<button class="tw-btn tw-btn--sm" type="button" id="tw-play" aria-label="Play the shift">Play</button>
+								<input id="tw-time" type="range" min="0" max="100" value="0" aria-label="Time in the shift" />
+								<output id="tw-time-out" aria-live="off">0:00</output>
+							</div>
+						</div>
+
+						<aside class="tw-side tw-side--right" aria-label="Actions">
+							<div class="tw-tabs" role="tablist" aria-label="Actions">
+								<button class="tw-tab" type="button" role="tab" id="tw-tab-machine" aria-selected="true" aria-controls="tw-pane-machine">Machine</button>
+								<button class="tw-tab" type="button" role="tab" id="tw-tab-changes" aria-selected="false" aria-controls="tw-pane-changes">Changes <span class="tw-badge" id="tw-changes-n" hidden>0</span></button>
+								<button class="tw-tab" type="button" role="tab" id="tw-tab-optimize" aria-selected="false" aria-controls="tw-pane-optimize">Optimize</button>
+								<button class="tw-tab" type="button" role="tab" id="tw-tab-simulate" aria-selected="false" aria-controls="tw-pane-simulate">Simulate</button>
+								<button class="tw-tab" type="button" role="tab" id="tw-tab-export" aria-selected="false" aria-controls="tw-pane-export">Export</button>
+							</div>
+							<section class="tw-pane" id="tw-pane-machine" role="tabpanel" aria-labelledby="tw-tab-machine"></section>
+							<section class="tw-pane" id="tw-pane-changes" role="tabpanel" aria-labelledby="tw-tab-changes" hidden></section>
+							<section class="tw-pane" id="tw-pane-optimize" role="tabpanel" aria-labelledby="tw-tab-optimize" hidden></section>
+							<section class="tw-pane" id="tw-pane-simulate" role="tabpanel" aria-labelledby="tw-tab-simulate" hidden></section>
+							<section class="tw-pane" id="tw-pane-export" role="tabpanel" aria-labelledby="tw-tab-export" hidden></section>
+						</aside>
+					</div>
+
+					<div class="tw-overlay" id="tw-empty">
+						<div class="tw-drop" id="tw-drop" role="button" tabindex="0" aria-label="Choose the plan and the machine list">
+							<div class="tw-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 20V9l5 3V9l5 3V6h3l1 14zM6 16h2M11 16h2M16 16h2"/></svg></div>
+							<h3>Drop the plan and the machine list</h3>
+							<p>A plan as PPTX, PDF, PNG, JPEG or SVG, and the machines as XLSX or CSV. Drop them together or one at a time, up to 40 MB each. A list alone works too: a hall is drawn around it.</p>
+							<span class="tw-btn tw-btn--primary">Choose files</span>
+						</div>
+						<button class="tw-link" type="button" id="tw-sample">No files handy? Load the sample machine shop</button>
+						<input id="tw-file" type="file" multiple accept=".pptx,.pdf,.png,.jpg,.jpeg,.webp,.svg,.xlsx,.xlsm,.csv,.tsv" hidden />
+					</div>
+
+					<div class="tw-overlay" id="tw-working" hidden>
+						<div class="tw-skel" aria-hidden="true"><span></span><span></span><span></span></div>
+						<h3 id="tw-working-title" role="status">Reading your files</h3>
+						<p class="tw-note" id="tw-working-note"></p>
+					</div>
+				</section>
+
+				<p class="tw-status" id="tw-status" role="status" aria-live="polite"></p>
+			</main>
+		</div>
+		<script type="module" src="/src/twin-new.js"></script>
+	</body>
+</html>

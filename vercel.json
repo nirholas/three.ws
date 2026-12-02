@@ -3543,16 +3543,24 @@
 			"dest": "/video-to-motion.html"
 		},
 		{
-			"src": "/usd/",
+			"src": "/usd",
 			"dest": "/usd.html"
 		},
 		{
-			"src": "/usd",
+			"src": "/usd/",
 			"dest": "/usd.html"
 		},
 		{
 			"src": "/homes(?:/[a-zA-Z0-9][a-zA-Z0-9-]{0,63})?/?",
 			"dest": "/homes.html"
+		},
+		{
+			"src": "/twin/new",
+			"dest": "/twin-new.html"
+		},
+		{
+			"src": "/twin/new/",
+			"dest": "/twin-new.html"
 		},
 		{
 			"src": "/floor-plan-to-3d",
@@ -3561,6 +3569,14 @@
 		{
 			"src": "/floor-plan-to-3d/",
 			"dest": "/floor-plan-to-3d.html"
+		},
+		{
+			"src": "/product-shots",
+			"dest": "/product-shots.html"
+		},
+		{
+			"src": "/product-shots/",
+			"dest": "/product-shots.html"
 		},
 		{
 			"src": "/integrations",
@@ -7471,6 +7487,10 @@
 		{
 			"src": "/home/([0-9a-fA-F-]{36})/?",
 			"dest": "/home-scene.html"
+		},
+		{
+			"src": "/twin/([0-9a-fA-F-]{36})/?",
+			"dest": "/twin.html"
 		},
 		{
 			"src": "/home",

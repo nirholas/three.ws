@@ -900,6 +900,7 @@ const appConfig = {
 				nodes: resolve(__dirname, 'pages/nodes.html'),
 				globe: resolve(__dirname, 'pages/globe.html'),
 				'home-scene': resolve(__dirname, 'pages/home-scene.html'),
+				'twin': resolve(__dirname, 'pages/twin.html'),
 				materialize: resolve(__dirname, 'pages/materialize.html'),
 				'smart-home': resolve(__dirname, 'pages/smart-home.html'),
 				'smart-home-join': resolve(__dirname, 'pages/smart-home-join.html'),
@@ -1392,7 +1393,9 @@ const appConfig = {
 				'motion-swap': resolve(__dirname, 'pages/motion-swap.html'),
 				'video-to-motion': resolve(__dirname, 'pages/video-to-motion.html'),
 				'floor-plan-to-3d': resolve(__dirname, 'pages/floor-plan-to-3d.html'),
+				'twin-new': resolve(__dirname, 'pages/twin-new.html'),
 				'homes': resolve(__dirname, 'pages/homes.html'),
+				'product-shots': resolve(__dirname, 'pages/product-shots.html'),
 				usd: resolve(__dirname, 'pages/usd.html'),
 				club: resolve(__dirname, 'pages/club.html'),
 				theater: resolve(__dirname, 'pages/theater.html'),
@@ -2460,10 +2463,14 @@ const appConfig = {
 					'/video-to-motion/': resolve(root, 'pages/video-to-motion.html'),
 					'/floor-plan-to-3d': resolve(root, 'pages/floor-plan-to-3d.html'),
 					'/floor-plan-to-3d/': resolve(root, 'pages/floor-plan-to-3d.html'),
+					'/twin/new': resolve(root, 'pages/twin-new.html'),
+					'/twin/new/': resolve(root, 'pages/twin-new.html'),
+					'/product-shots': resolve(root, 'pages/product-shots.html'),
+					'/product-shots/': resolve(root, 'pages/product-shots.html'),
+					'/usd': resolve(root, 'pages/usd.html'),
+					'/usd/': resolve(root, 'pages/usd.html'),
 					'/brain': resolve(root, 'pages/brain.html'),
 					'/brain/': resolve(root, 'pages/brain.html'),
-					'/usd/': resolve(root, 'pages/usd.html'),
-					'/usd': resolve(root, 'pages/usd.html'),
 					'/lipsync': resolve(root, 'public/demos/lipsync-tts.html'),
 					'/lipsync/': resolve(root, 'public/demos/lipsync-tts.html'),
 					'/lipsync/mic': resolve(root, 'public/demos/lipsync-mic.html'),
@@ -3104,6 +3111,8 @@ const appConfig = {
 						filePath = resolve(root, 'pages/smart-home.html');
 					else if (!filePath && /^\/(?:smart-)?home\/[0-9a-fA-F-]{36}\/?$/.test(path))
 						filePath = resolve(root, 'pages/home-scene.html');
+					else if (!filePath && /^\/twin\/[0-9a-fA-F-]{36}\/?$/.test(path))
+						filePath = resolve(root, 'pages/twin.html');
 					// /drops/:slug  → one generative 3D collection. Declared ahead of the
 					// /drop/:id rule below so the singular sealed-gift route and this
 					// plural collection route can never shadow each other.

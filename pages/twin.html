@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<script>/* three.ws theme boot */(function(){document.documentElement.classList.add('js');try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+	<title>Live twin · three.ws</title>
+	<meta name="description" content="A live 3D twin of a plant or building: MQTT and OPC UA tags bound to meshes, with colour, motion, readouts and alarm outlines, in a browser tab." />
+	<meta name="robots" content="noindex, follow" />
+	<link rel="icon" href="/favicon.ico" sizes="any" />
+	<link rel="manifest" href="/manifest.webmanifest" />
+	<link rel="stylesheet" href="/style.css" />
+	<link rel="stylesheet" href="/nav.css" />
+	<link rel="stylesheet" href="/fonts/fonts.css" />
+</head>
+<body class="tw-body">
+	<a class="tw-skip" href="#tw-stage">Skip to the twin</a>
+	<header class="tw-bar">
+		<a class="tw-back" href="/twin/new">Twins</a>
+		<h1 class="tw-title" id="tw-title">Loading twin</h1>
+		<span class="tw-pill" id="tw-link" role="status" aria-live="polite">connecting</span>
+		<span class="tw-pill" id="tw-alarm" hidden>alarm</span>
+		<span class="tw-spacer"></span>
+		<button class="tw-btn" id="tw-edit" type="button" aria-pressed="false" hidden>Edit bindings</button>
+	</header>
+
+	<main class="tw-main">
+		<section class="tw-stage" id="tw-stage" tabindex="-1" aria-label="3D twin">
+			<canvas id="tw-canvas" aria-label="Live 3D view. Hover a bound part to see its value and history."></canvas>
+			<div class="tw-labels" id="tw-labels" aria-hidden="true"></div>
+			<div class="tw-tip" id="tw-tip" role="tooltip" hidden></div>
+			<div class="tw-skeleton" id="tw-skeleton" aria-hidden="true"><span></span></div>
+			<div class="tw-state" id="tw-state" hidden></div>
+		</section>
+
+		<aside class="tw-side" id="tw-side" aria-label="Tags and bindings">
+			<section class="tw-card">
+				<h2>Live tags</h2>
+				<ul class="tw-tags" id="tw-tags"></ul>
+				<p class="tw-empty" id="tw-tags-empty">No tags are bound yet. Choose Edit bindings, click a part of the model, and pick a tag to drive it.</p>
+			</section>
+			<section class="tw-card" id="tw-editor" hidden>
+				<h2>Bind a tag</h2>
+				<p class="tw-hint" id="tw-picked">Click a part of the model to bind a tag to it.</p>
+				<div id="tw-existing"></div>
+				<form id="tw-form" autocomplete="off" hidden>
+					<label class="tw-field">Search tags
+						<input id="tw-tagq" type="search" placeholder="Filter by name or address" />
+					</label>
+					<ul class="tw-pick" id="tw-pick" role="listbox" aria-label="Tags"></ul>
+					<label class="tw-field">Tag
+						<input id="tw-tag" required maxlength="400" />
+					</label>
+					<fieldset class="tw-fx">
+						<legend><label><input type="checkbox" id="fx-color" /> Colour ramp</label></legend>
+						<div class="tw-row"><label>Low <input type="number" step="any" id="c-lo" value="0" /></label><input type="color" id="c-lo-c" value="#2e7dff" aria-label="Low colour" /><label>High <input type="number" step="any" id="c-hi" value="100" /></label><input type="color" id="c-hi-c" value="#ff4d2e" aria-label="High colour" /></div>
+					</fieldset>
+					<fieldset class="tw-fx">
+						<legend><label><input type="checkbox" id="fx-rotate" /> Rotate</label></legend>
+						<div class="tw-row"><select id="r-axis" aria-label="Axis"><option>x</option><option selected>y</option><option>z</option></select><label>In <input type="number" step="any" id="r-in0" value="0" /> to <input type="number" step="any" id="r-in1" value="100" /></label></div>
+						<div class="tw-row"><label>Degrees <input type="number" step="any" id="r-d0" value="0" /> to <input type="number" step="any" id="r-d1" value="360" /></label></div>
+					</fieldset>
+					<fieldset class="tw-fx">
+						<legend><label><input type="checkbox" id="fx-translate" /> Translate</label></legend>
+						<div class="tw-row"><select id="t-axis" aria-label="Axis"><option>x</option><option selected>y</option><option>z</option></select><label>In <input type="number" step="any" id="t-in0" value="0" /> to <input type="number" step="any" id="t-in1" value="100" /></label></div>
+						<div class="tw-row"><label>Metres <input type="number" step="any" id="t-o0" value="0" /> to <input type="number" step="any" id="t-o1" value="1" /></label></div>
+					</fieldset>
+					<fieldset class="tw-fx">
+						<legend><label><input type="checkbox" id="fx-readout" checked /> Readout</label></legend>
+						<div class="tw-row"><label>Label <input id="o-label" maxlength="60" /></label><label>Unit <input id="o-unit" maxlength="16" size="5" /></label><label>Decimals <input type="number" id="o-dec" min="0" max="6" value="1" /></label></div>
+					</fieldset>
+					<fieldset class="tw-fx">
+						<legend><label><input type="checkbox" id="fx-alarm" /> Alarm outline</label></legend>
+						<div class="tw-row"><label>Amber below <input type="number" step="any" id="a-la" /></label><label>Amber above <input type="number" step="any" id="a-ha" /></label></div>
+						<div class="tw-row"><label>Red below <input type="number" step="any" id="a-lr" /></label><label>Red above <input type="number" step="any" id="a-hr" /></label></div>
+					</fieldset>
+					<p class="tw-error" id="tw-form-error" role="alert" hidden></p>
+					<div class="tw-actions"><button class="tw-btn tw-btn--primary" type="submit" id="tw-save">Save binding</button></div>
+				</form>
+			</section>
+			<section class="tw-card" id="tw-write" hidden>
+				<h2>Propose a setpoint</h2>
+				<p class="tw-hint">Nothing is sent to the plant from this page. A proposal goes to your approvals inbox and runs only after a person approves it.</p>
+				<form id="tw-write-form" autocomplete="off">
+					<label class="tw-field">Tag <select id="w-tag"></select></label>
+					<label class="tw-field">Value <input id="w-value" required /></label>
+					<label class="tw-field">Reason <input id="w-reason" maxlength="200" /></label>
+					<button class="tw-btn" type="submit">Send for approval</button>
+				</form>
+				<p class="tw-note" id="tw-write-note" role="status" hidden></p>
+			</section>
+			<section class="tw-card" id="tw-scene-card" hidden>
+				<h2>Scene</h2>
+				<p class="tw-hint">Point the twin at a glTF or OpenUSD file by URL. It is saved on this twin.</p>
+				<form id="tw-scene-form">
+					<label class="tw-field">Model URL (.glb, .gltf, .usd, .usdz) <input id="tw-scene-url" type="url" placeholder="https://" required /></label>
+					<button class="tw-btn" type="submit">Use this model</button>
+				</form>
+			</section>
+		</aside>
+	</main>
+	<script type="module" src="/src/twin-page.js"></script>
+</body>
+</html>
