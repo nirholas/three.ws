@@ -48,7 +48,7 @@ from google.cloud import storage
 from pydantic import BaseModel
 
 import labels
-import packaging
+import dataset_packaging
 import photoreal as photoreal_stage
 from prep_assets import prepare_all
 from recipe_mirror import RecipeError, asset_names, check_recipe
@@ -231,17 +231,17 @@ def _run_job(key: str, req: JobRequest, record: dict) -> None:
         stage("packaging", progress=0.92)
         root = work / "dataset"
         root.mkdir()
-        merged = packaging.merge_shards(shard_dirs)
+        merged = dataset_packaging.merge_shards(shard_dirs)
         _gather(shard_dirs, root)
         info = {"description": recipe.get("name") or "three.ws synthetic dataset", "version": "1", "recipe_hash": rhash, "date_created": time.strftime("%Y-%m-%d")}
         photo = {"requested": False, "transferred_images": [], "dropped_images": []}
         if req.photoreal:
             stage("photoreal", progress=0.9)
             photo = photoreal_stage.run_pass(root, [im["id"] for im in merged["images"]], recipe["seed"], lambda i: f"{i:06d}")
-        packaging.write_labels(root, recipe, merged, info)
-        packaging.write_manifest(root, recipe, merged)
-        grid = packaging.preview_grid(root, recipe, merged)
-        report = packaging.build_report(recipe, merged, rhash, {
+        dataset_packaging.write_labels(root, recipe, merged, info)
+        dataset_packaging.write_manifest(root, recipe, merged)
+        grid = dataset_packaging.preview_grid(root, recipe, merged)
+        report = dataset_packaging.build_report(recipe, merged, rhash, {
             "photoreal": photo,
             "engine": {"renderer": "Kubric (Blender Cycles)", "samples": SAMPLES, "denoised": True, "physics": "PyBullet"},
             "assets": {n: {"source": a["source"], "size_m": [round(v, 4) for v in a["size_m"]], "mass_kg": round(a["mass_kg"], 3)} for n, a in prepared.items()},
@@ -252,7 +252,7 @@ def _run_job(key: str, req: JobRequest, record: dict) -> None:
         out = work / "out"
         out.mkdir()
         zip_path = out / "dataset.zip"
-        packaging.zip_dataset(root, zip_path)
+        dataset_packaging.zip_dataset(root, zip_path)
         shutil.copy(root / "report.json", out / "report.json")
         shutil.copy(root / "manifest.json", out / "manifest.json")
         shutil.copy(grid, out / "preview_grid.jpg")

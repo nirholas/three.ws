@@ -42,7 +42,7 @@ ENV KUBRIC_COMMIT=${KUBRIC_COMMIT}
 
 WORKDIR /app
 COPY worker_security.py gltf_meshopt.py recipe_mirror.py labels.py prep_assets.py \
-     render_job.py packaging.py photoreal.py main.py /app/
+     render_job.py dataset_packaging.py photoreal.py main.py /app/
 
 # Gate: recipe mirror, COCO/YOLO/KITTI writers, the alignment filter and the
 # task key all run at build time, so a regression fails the image.

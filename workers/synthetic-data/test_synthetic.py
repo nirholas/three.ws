@@ -296,5 +296,20 @@ class PhotorealGeometry(unittest.TestCase):
         self.assertGreater(labels.mask_iou(frame[..., 0] > 100, out[..., 0] > 100), 0.9)
 
 
+class ModuleNames(unittest.TestCase):
+    """The worker runs from /app with its own directory first on sys.path, so a worker module
+    named like a third-party package replaces that package for every dependency. A local
+    packaging.py broke SAM 2 (hydra imports packaging.version) inside the image."""
+
+    def test_no_worker_module_shadows_a_third_party_package(self):
+        from importlib.metadata import packages_distributions
+        from pathlib import Path
+
+        here = Path(__file__).resolve().parent
+        local = {p.stem for p in here.glob("*.py")} | {p.stem for p in (here / "tools").glob("*.py")}
+        taken = set(packages_distributions()) | {"packaging", "hydra", "sam2", "torch", "av", "httpx"}
+        self.assertEqual(sorted(local & taken), [])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

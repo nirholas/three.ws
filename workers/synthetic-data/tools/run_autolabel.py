@@ -20,8 +20,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-# Appended, not prepended: the worker has its own packaging.py that would otherwise shadow the PyPI
-# "packaging" package that SAM 2 (hydra) imports.
+# Appended, not prepended, so a worker module can never shadow an installed package that a
+# dependency imports (test_synthetic.ModuleNames guards the names).
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 
 import autolabel

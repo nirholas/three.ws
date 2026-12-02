@@ -18,7 +18,7 @@ os.environ.setdefault("API_KEY", "local")
 os.environ.setdefault("GCS_BUCKET", "local")
 
 import labels
-import packaging
+import dataset_packaging
 from main import SAMPLES, _gather, _render_shard, _shards
 from prep_assets import prepare_all
 from recipe_mirror import asset_names, check_recipe
@@ -52,20 +52,20 @@ def main() -> None:
     if root.exists():
         shutil.rmtree(root)
     root.mkdir()
-    merged = packaging.merge_shards(dirs)
+    merged = dataset_packaging.merge_shards(dirs)
     _gather(dirs, root)
     info = {"description": recipe.get("name") or "synthetic", "version": "1", "recipe_hash": rhash, "date_created": time.strftime("%Y-%m-%d")}
-    packaging.write_labels(root, recipe, merged, info)
-    packaging.write_manifest(root, recipe, merged)
-    grid = packaging.preview_grid(root, recipe, merged)
-    report = packaging.build_report(recipe, merged, rhash, {
+    dataset_packaging.write_labels(root, recipe, merged, info)
+    dataset_packaging.write_manifest(root, recipe, merged)
+    grid = dataset_packaging.preview_grid(root, recipe, merged)
+    report = dataset_packaging.build_report(recipe, merged, rhash, {
         "photoreal": {"requested": False, "transferred_images": [], "dropped_images": []},
         "engine": {"renderer": "Kubric (Blender Cycles)", "samples": SAMPLES, "denoised": True, "physics": "PyBullet"},
         "assets": {n: {"source": a["source"], "size_m": a["size_m"], "mass_kg": a["mass_kg"]} for n, a in prepared.items()},
     })
     (root / "report.json").write_text(json.dumps(report))
     shutil.copy(grid, work / "preview_grid.jpg")
-    packaging.zip_dataset(root, work / "dataset.zip")
+    dataset_packaging.zip_dataset(root, work / "dataset.zip")
     print(json.dumps({"images": report["counts"], "histogram": report["class_histogram"], "diversity": report["diversity"], "seconds": int(time.time() - t0)}))
 
 
