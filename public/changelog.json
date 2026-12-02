@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-02T01:34:20.885Z",
+	"generated_at": "2026-12-02T01:28:47.172Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -69,6 +69,16 @@
 		{
 			"date": "2026-12-02",
 			"type": "update",
+			"title": "Agents hold, send and track funds on Elysium and every EVM chain",
+			"summary": "Every agent's EVM address now works on Elysium, the HYPE-gas chain that settles to HyperEVM, next to Base, Robinhood Chain and BNB Chain. A new EVM chains tab in the Agent Wallet shows live balances on each chain with explorer links. The owner can send ETH, BNB, HYPE, USDC or WHYPE to an address on the agent's Allowlist: review a quote with gas, ceilings and anything blocking the send, then confirm. Retries never send twice. The same balances, quotes and confirmed transfers are available to AI clients as MCP tools. Solana stays the agent's home wallet.",
+			"link": "/docs/agent-wallets#the-evm-leg-wallet",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
 			"title": "Co-edit a scene live in Scene Studio",
 			"summary": "Open the Collab tab, start co-editing and send an editor or viewer link. Everyone sees edits within a fraction of a second, with names, selection outlines and live 3D pointers. Pin comments to objects with threads, mentions and resolve, undo only your own changes, and watch the Scene Agent appear as a named collaborator. Offline edits merge when you reconnect, and viewer links can never change the scene.",
 			"link": "/docs/scene-studio-co-editing",
@@ -122,16 +132,6 @@
 			"title": "Open and edit OpenUSD stages in the browser",
 			"summary": "The new /usd viewer opens USD, USDA, USDC, USDZ and multi-file folders with the real OpenUSD engine. It reads scale and up axis correctly, lists layers, references and payloads, switches variants live, measures in meters and feet, exports USDZ, USDA or GLB, and validates the result with usdchecker. The inspect_openusd MCP tool reads any public stage for agents.",
 			"link": "/usd",
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "update",
-			"title": "Synthetic training data: YAML recipes, staged curricula, recolored materials and real clutter",
-			"summary": "Write a synthetic dataset recipe in YAML and get errors and typo warnings with line numbers. A curriculum renders it in stages that only ever widen: pose, camera and color first, then lighting and surface grime, then clutter. The renderer now gives every object its own randomized hue, saturation, brightness and grime, and can scatter real models from the asset catalog (wet-floor signs, barrels, propane tanks) as unlabeled clutter instead of plain boxes. Occlusion labels are fixed: objects away from the scene origin were measured against the wrong geometry. Ready-made curricula cover a warehouse pallet jack detector and an overhead conveyor inspection line, and one command writes worker-ready jobs with every catalog model resolved.",
-			"link": "/docs/synthetic-recipes",
 			"tags": [
 				"feature"
 			]

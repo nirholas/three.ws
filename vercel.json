@@ -4075,6 +4075,10 @@
 			"dest": "/api/agents/uniswap/[action]?id=$1&action=$2"
 		},
 		{
+			"src": "/api/agents/([^/]+)/evm-wallet/([^/]+)",
+			"dest": "/api/agents/evm-wallet/[action]?id=$1&action=$2"
+		},
+		{
 			"src": "/api/multichain-launch/([^/]+)",
 			"dest": "/api/multichain-launch/[action]?action=$1"
 		},

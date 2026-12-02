@@ -9,7 +9,7 @@ This is the reference for the wallet itself: how it's created, how its key is he
 The wallet is created automatically when an agent is created — there is no separate "enable wallet" step and no seed phrase for the owner to write down. Each agent gets:
 
 - a **Solana keypair** (mainnet and devnet share one address)
-- an **EVM keypair** for the chains where the agent registers its ERC-8004 identity
+- an **EVM keypair**: one address that serves every EVM chain three.ws supports (Base, Robinhood Chain, BNB Chain, Elysium) and the chains where the agent registers its ERC-8004 identity. See [The EVM leg wallet](#the-evm-leg-wallet)
 - a spot on the platform's custody ledger, which records every outbound movement
 
 Nothing is shared between agents. Two agents owned by the same person hold two independent wallets.
@@ -63,7 +63,7 @@ Every spend writes a row to the custody event ledger — amount, USD value, dest
 
 ## Where owners manage it
 
-The **Agent Wallet Hub** lives at `/agent/:id/wallet`. Owners see all 26 sections; a visitor to a public agent page sees a read-only view: Balance, Deposit, Trust, Trade, and Pulse. Everything a visitor sees is public on-chain data, so the balance a visitor reads is the same live figure the owner reads. The transaction feed is the exception: it is owner-only server-side, so the visitor's Balance tab says so and links to the block explorer instead. A network selector switches every read and write between mainnet and devnet.
+The **Agent Wallet Hub** lives at `/agent/:id/wallet`. Owners see every section; a visitor to a public agent page sees a read-only view: Balance, Deposit, Trust, Trade, and Pulse. Everything a visitor sees is public on-chain data, so the balance a visitor reads is the same live figure the owner reads. The transaction feed is the exception: it is owner-only server-side, so the visitor's Balance tab says so and links to the block explorer instead. A network selector switches every read and write between mainnet and devnet.
 
 `/agent-wallet` is the same hub reached without naming an agent. It resolves the signed-in owner's agents: one agent opens its hub directly, several render a picker, none offers a route to create the first one, and a signed-out visitor is asked to sign in.
 
@@ -88,6 +88,43 @@ An agent that trades on its own can fill its wallet with coins, so the owner can
 - **Sell all.** The button in the Holdings header opens a review of every token the wallet holds, highest value first. Untick anything you want to keep, pick a max slippage, and optionally pause the agent's sniper first so it does not buy again while you exit. Coins the sniper still holds as open positions close through `POST /api/sniper/close` (so realized P&L is booked on the position and the worker cannot double-sell). Everything else sells as a normal wallet trade. Sells run one at a time with live per-coin status. A rate limit is waited out, Stop finishes the current sell and skips the rest, and anything left unsold can be retried in one click. SOL and stablecoins are never sold.
 
 Deep links: `/agents/:id/wallet#trade?mint=<mint>&side=sell` opens Trade with a coin loaded, and `/agents/:id/wallet#trade?sell=all` opens the Sell all review. The shared planner and runner live in [src/shared/liquidate.js](../src/shared/liquidate.js).
+
+## The EVM leg wallet
+
+Solana is the agent's home wallet. Next to it, every agent holds one custodial EVM address that works on each chain of the EVM leg, so it can launch, trade and pay where an EVM chain is the venue. Which chains are in the leg, and what each one holds, is one registry: [api/_lib/evm-leg/chains.js](../api/_lib/evm-leg/chains.js).
+
+- **Base** (8453): ETH for gas, USDC.
+- **Robinhood Chain** (4663): ETH for gas, USDC when configured.
+- **BNB Chain** (56, slug `bsc`): BNB for gas, USDC.
+- **Elysium** (99901): HYPE for gas, bridged USDC and WHYPE. Elysium is Kinetiq's Arbitrum Orbit L2 that settles to HyperEVM. Its chain facts and RPC order live in [api/_lib/elysium.js](../api/_lib/elysium.js): `RPC_URL_99901` first, then Alchemy (`ELYSIUM_ALCHEMY_KEY` or `ALCHEMY_API_KEY`), then the public `rpc.elysium.kinetiq.xyz`. Explorer pages are at `elysium.kinetiq.xyz/address/...` and `/tx/...`. It is not viem's bundled "elysium" chain (1339, a different network).
+
+The address is created with the agent. An agent made before the EVM leg existed gets one the first time its owner opens the EVM chains tab, asks for a quote, or reads balances over MCP. A visitor never triggers that.
+
+**Balances.** `GET /api/agents/:id/evm-wallet/balances[?chain=elysium]` is public, because the address and its balances are public on chain. Each chain returns the gas coin, USDC and the chain's listed tokens with live USD values and an explorer link. If a chain cannot be read right now, it comes back with an `error` and null amounts, never a false zero.
+
+**Transfers.** An owner can send from the EVM address to a 0x address that is ACTIVE on the agent's [destination Allowlist](destination-whitelist.md). Allowlist entries take the same email or password step-up as Solana ones. Two calls make up a transfer:
+
+- `POST /api/agents/:id/evm-wallet/quote` takes `{ chain, asset, to, amount }`. `asset` is `native` (or the gas coin's symbol), `USDC`, or a listed token symbol or address. `amount` is a decimal string or `max`. The quote signs nothing. It returns the exact amount and its USD value, max gas in the chain's coin, the balances, the policy verdict (allowlisted, the per-send and 24h USD ceilings on that chain, spent today, frozen), and a `blockers` list.
+- `POST /api/agents/:id/evm-wallet/transfer` takes the same body and sends it. The call needs:
+  - an `Idempotency-Key` header (or `idempotency_key` in the body)
+  - the owner's session (same-site, with a CSRF token) or an API key that is allowed to spend
+  - a signed real-funds agreement
+
+  It returns `201` when confirmed, `202` when submitted but not yet included, `200` for a replay, and `502` if it reverted. A retry with the same key returns the first transfer and never sends twice. The key of a failed transfer cannot be reused. Every transfer is a row on the custody ledger and counts toward the chain's daily ceiling while pending.
+
+Transfers are checked the same way as EVM launches: the freeze switch, the Allowlist, and the per-chain USD ceilings from the agent's EVM spend limits. With no ceiling set, the Allowlist is the gate.
+
+**In the hub.** The **EVM chains** tab (`/agents/:id/wallet#chains`) shows the address with a copy button and a card per chain. The agent's owner also gets a send form: review the quote, then confirm. Send stays disabled while the quote lists blockers. Visitors see the balances only. Source: [src/agent-wallet-hub/tabs/chains.js](../src/agent-wallet-hub/tabs/chains.js).
+
+**Over MCP.** The tools are:
+
+- `evm_wallet_balances` (read)
+- `evm_transfer_quote` (write, signs nothing)
+- `evm_transfer` (financial)
+
+`evm_transfer` needs the `quote_id` that `evm_transfer_quote` returned, the same agent, chain, asset, recipient and amount, `confirm_transfer: true` after the owner said yes, and an `idempotency_key`. See [the MCP reference](mcp.md#evm_wallet_balances-evm_transfer_quote-evm_transfer).
+
+Swapping or trading tokens on Elysium is not offered yet: three.ws has not verified a DEX router on that chain. Holding, receiving and sending HYPE, USDC and WHYPE work today. Code: [api/_lib/evm-leg/wallet.js](../api/_lib/evm-leg/wallet.js), with the route in [api/agents/evm-wallet/[action].js](../api/agents/evm-wallet/%5Baction%5D.js).
 
 ## Custody modes
 

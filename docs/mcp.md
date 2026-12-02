@@ -10,7 +10,7 @@ This document covers the MCP server's tools, authentication, client configuratio
 
 ## One endpoint for every tool
 
-`https://three.ws/mcp` is the default install target: one Streamable HTTP server, one sign-in, <!-- mcp-count:unified.tools -->413<!-- /mcp-count --> tools in <!-- mcp-count:unified.groups -->22<!-- /mcp-count --> groups. It merges the main, 3D, studio, agent, bazaar, partner and launch servers. A key or session lists the read and write tiers of every group by default (<!-- mcp-count:unified.defaultTools -->343<!-- /mcp-count --> tools); financial tiers are opt-in. The route behind it is `/api/mcp/all`, and the seven per-server endpoints below keep working unchanged.
+`https://three.ws/mcp` is the default install target: one Streamable HTTP server, one sign-in, <!-- mcp-count:unified.tools -->424<!-- /mcp-count --> tools in <!-- mcp-count:unified.groups -->22<!-- /mcp-count --> groups. It merges the main, 3D, studio, agent, bazaar, partner and launch servers. A key or session lists the read and write tiers of every group by default (<!-- mcp-count:unified.defaultTools -->353<!-- /mcp-count --> tools); financial tiers are opt-in. The route behind it is `/api/mcp/all`, and the seven per-server endpoints below keep working unchanged.
 
 For a stdio client, `npx -y @three-ws/mcp` proxies to the same endpoint using `THREE_WS_API_KEY` ([packages/mcp](../packages/mcp)). The live tool and group list is on [/mcp-tools](/mcp-tools).
 
@@ -518,6 +518,20 @@ All tools return `{ content: [{ type, text }], structuredContent: {...} }`. On e
 ### `get_whitelist`, `add_to_whitelist`, `remove_from_whitelist`
 
 Manage the [destination whitelist](./destination-whitelist.md) of an agent you own. `get_whitelist` (read) returns entries with status, labels, caps and seconds until active. `add_to_whitelist` (write) takes `agent_id`, `address`, optional `label` and caps, and only **proposes** the address: it stays inert until the owner approves it in the app with step-up, then serves the cooldown. `remove_from_whitelist` (write) removes an address at once. No tool can approve or activate an address.
+
+---
+
+### `evm_wallet_balances`, `evm_transfer_quote`, `evm_transfer`
+
+The agent's custodial EVM wallet on Base, Robinhood Chain, BNB Chain (`bsc`) and Elysium. `evm_wallet_balances` (read) returns what the one EVM address holds on each chain: the gas coin, USDC and listed tokens, with USD values and explorer links. A chain that cannot be read comes back with an error and null amounts, never a false zero. For your own agent it creates the address on first read. `evm_transfer_quote` (write, signs nothing) prices a send of `asset` (`native`, `USDC` or a listed token such as WHYPE) to `to`, which must be on the agent's [destination whitelist](./destination-whitelist.md). The quote gives the amount, its USD value, max gas, the per-chain ceilings and any blockers. `evm_transfer` (financial) sends it. It needs:
+
+- the `quote_id` from the quote
+- the same `agent_id`, `chain`, `asset`, `to` and `amount`
+- `confirm_transfer: true`, only after the owner approved the quote
+- an `idempotency_key`, so a retry never sends twice
+- signed real-funds agreements
+
+Details in [Agent wallets: the EVM leg wallet](./agent-wallets.md#the-evm-leg-wallet).
 
 ---
 

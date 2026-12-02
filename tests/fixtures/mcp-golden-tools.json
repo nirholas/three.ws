@@ -757,6 +757,32 @@
 			"schemaHash": "f6bbfa126bf8"
 		}
 	],
+	"api/_mcp/tools/evm-wallet.js": [
+		{
+			"name": "evm_transfer",
+			"title": "Send from an agent EVM wallet",
+			"descHead": "Send the transfer evm_transfer_quote priced, signed by the agent's custo",
+			"descHash": "78aeccf0d255",
+			"annotations": "ref:MONEY",
+			"schemaHash": "dbe0fe697449"
+		},
+		{
+			"name": "evm_transfer_quote",
+			"title": "Quote a transfer from an agent EVM wallet",
+			"descHead": "Price a transfer out of an agent's EVM wallet without signing anything: ",
+			"descHash": "8d9184dc475f",
+			"annotations": "ref:WRITE",
+			"schemaHash": "f08f4f986bde"
+		},
+		{
+			"name": "evm_wallet_balances",
+			"title": "Read an agent's EVM wallet balances",
+			"descHead": "What an agent's custodial EVM address holds on each EVM chain three.ws s",
+			"descHash": "4a35bff6345c",
+			"annotations": "ref:READ",
+			"schemaHash": "d31b8b33f4ff"
+		}
+	],
 	"api/_mcp/tools/expand.js": [
 		{
 			"name": "expand",

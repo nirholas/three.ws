@@ -805,6 +805,9 @@ export const limits = {
 	// instances) while costing zero Redis commands. Keeping it distributed is what
 	// spent the shared Upstash allowance that the money buckets actually need.
 	authedReadIp: (ip) => getLimiter('authed:read:ip', { limit: 300, window: '5 m', local: true }).limit(ip),
+	// Agent EVM-leg balance reads (GET /api/agents/:id/evm-wallet/balances): each
+	// call fans out one RPC read per chain, so it gets its own bucket.
+	evmWalletReadIp: (ip) => getLimiter('evm-wallet:read:ip', { limit: 120, window: '5 m', local: true }).limit(ip),
 	// Agent creation (POST /api/agents) mints real EVM + Solana wallets, so it
 	// keeps a strict ceiling — but a DEDICATED one. Sharing `authIp` meant page
 	// browsing could exhaust the budget before the user ever pressed "create",

@@ -786,6 +786,18 @@ URL: https://three.ws/video-to-motion
 
 Upload a video of a person and download the motion as a GLB, BVH, or FBX animation file. Preview it on a default avatar or your own rig, trim it, and save it to your animation library.
 
+### Factory Twin From Office Files: Column Mapper, Re-import, Optimizer and USD Export
+
+URL: https://three.ws/docs/factory-twin-from-files
+
+How /twin/new turns a PowerPoint, PDF or image plan and an Excel or CSV machine list into a placed factory twin, with live re-import, layout optimization, shift simulation and OpenUSD export.
+
+### Live Industrial Twin: MQTT and OPC UA Tags Bound to 3D Geometry
+
+URL: https://three.ws/docs/industrial-twin
+
+How /twin/:id binds MQTT, Sparkplug B and OPC UA tags to meshes with colour, motion, readouts and alarm outlines, keeps history, imports asset shells, and sends setpoint changes through an approvals inbox instead of writing to the plant.
+
 ### Office Files to Factory Twin: Spreadsheet, Slides and PDF to 3D
 
 URL: https://three.ws/twin/new
@@ -5293,6 +5305,18 @@ A free physics grade for any 3D model: whether a rigid-body solver can use it as
 URL: https://three.ws/docs/openusd-export
 
 Export a Forge model or any public GLB as validated OpenUSD for NVIDIA Omniverse and Isaac Sim: convex collision hulls, a rigid body with mass from volume times density, semantic labels and skeletons, from the Forge menu, the API or the MCP tool.
+
+### OpenUSD viewer
+
+URL: https://three.ws/usd
+
+Open any OpenUSD stage in the browser with the real OpenUSD engine: layer stack, references, payloads, variant switching, measuring, USDZ and GLB export and usdchecker validation.
+
+### Docs · OpenUSD in the browser
+
+URL: https://three.ws/docs/openusd-in-the-browser
+
+Open, inspect, edit and re-export OpenUSD stages at /usd: layer stack, variants, measuring, USDZ and GLB export, usdchecker validation and the inspect_openusd MCP tool.
 
 ### Docs · Omniverse Kit extension
 

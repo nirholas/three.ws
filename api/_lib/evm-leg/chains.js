@@ -1,4 +1,4 @@
-// The EVM leg's chains: Base, Robinhood Chain and BNB Chain.
+// The EVM leg's chains: Base, Robinhood Chain, BNB Chain and Elysium.
 //
 // Solana is the home chain; this module describes the secondary leg every agent
 // also has. One custodial EVM address (agent_identities.wallet_address, key in
@@ -8,6 +8,10 @@
 //
 // BNB Chain joined the leg for the multichain launchpad (flap.sh and four.meme
 // launches); it has no x402 rail here.
+//
+// Elysium (Kinetiq's rollup on HyperEVM, gas in HYPE) joined so agents can hold
+// and send HYPE and USDC where pump.fun now trades; definition and verified
+// facts in api/_lib/elysium.js. It has no x402 rail and no launch venue here.
 //
 // Each chain entry carries what the wallet, transfer, launch and payment paths
 // need, and nothing is hardcoded that the libraries already know: the chain
@@ -27,6 +31,7 @@ import { EVM_USDC } from '../../payments/_config.js';
 import { evmTransport } from '../evm/rpc.js';
 import { evmNativeCoingeckoId } from '../evm/chain-market.js';
 import { HOOD_MAINNET, rpcUrls as hoodRpcUrls } from '../robinhood.js';
+import { ELYSIUM_MAINNET, ELYSIUM_USDC, ELYSIUM_WHYPE, HYPE_COINGECKO_ID, elysiumTransport } from '../elysium.js';
 
 const USDC_DECIMALS = 6;
 
@@ -78,6 +83,21 @@ export const EVM_LEG_CHAINS = Object.freeze({
 		viemChain: bsc,
 		transport: () => evmTransport(bsc.id, { retryCount: 1, timeout: 12_000 }),
 		usdc: () => EVM_USDC[bsc.id] || null,
+		x402: false,
+	}),
+	elysium: Object.freeze({
+		slug: 'elysium',
+		chainId: ELYSIUM_MAINNET.id,
+		caip2: `eip155:${ELYSIUM_MAINNET.id}`,
+		name: ELYSIUM_MAINNET.name,
+		viemChain: ELYSIUM_MAINNET,
+		transport: elysiumTransport,
+		usdc: () => ELYSIUM_USDC,
+		// The general market table does not list Elysium, and HYPE is not the
+		// same asset as Base's gas coin, so the price id is carried here.
+		nativePriceId: HYPE_COINGECKO_ID,
+		// ERC-20s besides USDC that the wallet reads on this chain.
+		tokens: Object.freeze([Object.freeze({ symbol: 'WHYPE', name: 'Wrapped HYPE', address: ELYSIUM_WHYPE, decimals: 18, priceId: HYPE_COINGECKO_ID })]),
 		x402: false,
 	}),
 });
@@ -140,9 +160,10 @@ export function nativeCurrency(chain) {
 /**
  * The market-data id that prices this chain's native gas coin. A chain the
  * market table does not list, but whose gas coin is the same asset as Base's,
- * is priced like Base.
+ * is priced like Base. A chain entry may name its price id outright.
  */
 export function nativePriceId(chain) {
+	if (chain.nativePriceId) return chain.nativePriceId;
 	const direct = evmNativeCoingeckoId(chain.chainId);
 	if (direct) return direct;
 	return chain.viemChain.nativeCurrency.symbol === base.nativeCurrency.symbol ? evmNativeCoingeckoId(base.id) : null;

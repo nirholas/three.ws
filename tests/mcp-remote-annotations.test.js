@@ -115,6 +115,7 @@ const DESTRUCTIVE_TOOLS = new Set([
 	'agent_card_create', 'agent_card_withdraw',
 	'robinhood_place_order',
 	'domain_register', 'paired_launch', 'uniswap_launch', 'paired_claim_fees', 'automation_trigger',
+	'evm_transfer',
 	'create_marketplace_listing', 'delist_marketplace_listing', 'place_bid', 'buy_now',
 	'accept_marketplace_bid', 'withdraw_marketplace_bid',
 	'predictions_open', 'predictions_close', 'predictions_redeem',

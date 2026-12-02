@@ -1325,6 +1325,9 @@
 					"product_shot"
 				],
 				"mcp": [
+					"evm_transfer",
+					"evm_transfer_quote",
+					"evm_wallet_balances",
 					"twin_explain_alarm",
 					"twin_list",
 					"twin_list_tags",
@@ -1335,9 +1338,9 @@
 			},
 			"removed": {},
 			"counts": {
-				"added": 8,
+				"added": 11,
 				"removed": 0,
-				"total": 817
+				"total": 820
 			}
 		}
 	]

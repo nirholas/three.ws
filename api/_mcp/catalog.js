@@ -31,6 +31,7 @@ import { toolDefs as skillImportDefs } from './tools/skill-imports.js';
 import { toolDefs as resourceDefs } from './tools/resources.js';
 import { toolDefs as mailDefs } from './tools/mail.js';
 import { toolDefs as whitelistDefs } from './tools/whitelist.js';
+import { toolDefs as evmWalletDefs } from './tools/evm-wallet.js';
 import { toolDefs as domainDefs } from './tools/domains.js';
 import { toolDefs as robinhoodDefs } from './tools/robinhood.js';
 import { toolDefs as robinhoodCryptoDefs } from './tools/robinhood-crypto.js';
@@ -68,6 +69,7 @@ const baseDefs = [
 	...agentLifecycleDefs,
 	...mailDefs,
 	...whitelistDefs,
+	...evmWalletDefs,
 	...domainDefs,
 	...robinhoodDefs,
 	...robinhoodCryptoDefs,
