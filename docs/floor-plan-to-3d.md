@@ -112,7 +112,8 @@ gets a refrigerator, stove and a cabinet run sized to the wall, a Bath gets a
 toilet, sink and tub, and a Living room gets a sofa, coffee table, armchair
 and dining table when it is large enough. Pieces stay clear of doors and are
 skipped where they do not fit. The models are the published sample home's set
-(`GET /api/homes?plan=two-bed-apartment`, one catalog model per role), and the
+(`GET /api/homes?plan=two-bed-apartment`, one model per role, each slimmed to
+25,000 triangles and 1024 px WebP textures by `npm run homes -- slim`), and the
 layout is recomputed for this plan after every edit; the downloads load once
 and are reused. Furniture is solid when walking (each piece is a collision
 footprint beside the walls). The note beside the button reports how many
@@ -121,8 +122,12 @@ furniture download says so without affecting the house. The GLB and OpenUSD
 exports stay the architectural shell.
 
 A real PDF (the sample plan printed to US letter) goes from drop to a traced,
-furnished 3D house in about 25 s under software GL:
-`node scripts/homes-pdf-timing.mjs <scratch-dir>` with Vite on :3199.
+furnished 3D house in 25 to 30 s under software GL, with the furniture done
+about 2 s after the 3D view: `node scripts/homes-pdf-timing.mjs <scratch-dir>`
+with Vite on :3199. Room names come from `/api/floorplan?action=analyze`, so
+point Vite at an API that has its vision settings (production, or a local
+server started with them); without them the rooms stay numbered and only a
+few pieces are placed.
 
 ## Saving, sharing and OpenUSD
 

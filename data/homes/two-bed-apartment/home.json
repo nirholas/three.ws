@@ -663,19 +663,19 @@
 		},
 		{
 			"role": "armchair",
-			"url": "https://three.ws/cdn/forge/anon/7ebb3c3d-fff3-462b-94b1-2107e3f6dbe8.glb",
+			"url": "https://three.ws/cdn/homes/two-bed-apartment/furniture/armchair-422f218456d4.glb",
 			"title": "Forge: armchair",
 			"source": "forge"
 		},
 		{
 			"role": "dining-table",
-			"url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/dining_table.glb",
+			"url": "https://three.ws/cdn/homes/two-bed-apartment/furniture/dining-table-a0d978ca0825.glb",
 			"title": "Dining Table",
 			"source": "catalog"
 		},
 		{
 			"role": "bed",
-			"url": "https://three.ws/cdn/forge/anon/703c791e-470f-4384-b9e0-0c8fb6f2d34b.glb",
+			"url": "https://three.ws/cdn/homes/two-bed-apartment/furniture/bed-6223a4a93e10.glb",
 			"title": "Forge: bed",
 			"source": "forge"
 		},
@@ -687,40 +687,40 @@
 		},
 		{
 			"role": "wardrobe",
-			"url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/modern_wooden_cabinet.glb",
+			"url": "https://three.ws/cdn/homes/two-bed-apartment/furniture/wardrobe-265ed614ea92.glb",
 			"title": "Modern Wooden Cabinet",
 			"source": "catalog"
 		},
 		{
 			"role": "refrigerator",
-			"url": "https://three.ws/cdn/forge/anon/15955007-f191-45e8-9069-fcdb22279f7c.glb",
+			"url": "https://three.ws/cdn/homes/two-bed-apartment/furniture/refrigerator-f27d5763b18b.glb",
 			"title": "Forge: refrigerator",
 			"source": "forge"
 		},
 		{
 			"role": "stove",
-			"url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/electric_stove.glb",
+			"url": "https://three.ws/cdn/homes/two-bed-apartment/furniture/stove-6109210f880a.glb",
 			"title": "Electric Stove",
 			"source": "catalog"
 		},
 		{
 			"role": "toilet",
-			"url": "https://three.ws/cdn/forge/anon/768c129c-f5c5-4b81-b146-5d7c80bc3c24.glb",
+			"url": "https://three.ws/cdn/homes/two-bed-apartment/furniture/toilet-71d7f2809861.glb",
 			"title": "Forge: toilet",
 			"source": "forge"
 		},
 		{
 			"role": "sink",
-			"url": "https://three.ws/cdn/forge/anon/b49d8046-2032-4e9c-8b3f-1d18d0af14bf.glb",
+			"url": "https://three.ws/cdn/homes/two-bed-apartment/furniture/sink-6de23bbc2f9c.glb",
 			"title": "Forge: sink",
 			"source": "forge"
 		},
 		{
 			"role": "bathtub",
-			"url": "https://three.ws/cdn/forge/anon/12a7b069-5efa-4dcb-ae42-e65ddfa68995.glb",
+			"url": "https://three.ws/cdn/homes/two-bed-apartment/furniture/bathtub-9fdf97d2d2fd.glb",
 			"title": "Forge: bathtub",
 			"source": "forge"
 		}
 	],
-	"updated_at": "2026-12-02T13:51:01.949Z"
+	"updated_at": "2026-12-02T17:12:18.064Z"
 }

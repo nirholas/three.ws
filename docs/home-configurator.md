@@ -39,11 +39,20 @@ npm run homes -- trace plan.png --name "Larkspur" --labels labels.json --out pla
 npm run homes -- publish larkspur --plan plan.json --options options.csv --builder "Acme Homes" \
   --lead-url https://crm.example/hook --lead-secret <secret> --new-ingest-token --prod-env
 npm run homes -- furnish larkspur --forge --prod-env
+npm run homes -- slim larkspur --prod-env
 npm run homes -- ingest larkspur export.csv --prod-env
 npm run homes -- show larkspur --prod-env
 ```
 
 `--local` writes the record under `data/homes/<slug>/` in the repo instead of object storage. `--new-ingest-token` prints a token once and stores only its hash.
+
+### Furniture models sized for phones
+
+A house draws a dozen furniture models at once, and a Forge model arrives at 5 to 13 MB with 2048 or 4096 px PNG textures. `furnish` therefore slims every model it picks, and `slim` does the same for a home that is already furnished: each model is brought inside 25,000 triangles and 1024 px textures re-encoded as WebP, with dedup, weld and prune (`scripts/lib/slim-furniture.mjs`, gltf-transform with meshoptimizer and sharp). The meshoptimizer error bound is loosened step by step until the triangle budget holds, and stops at 5% of the model's size so a piece never collapses. The output stays standard glTF 2.0 plus `EXT_texture_webp`, which GLTFLoader reads without extra decoders. Each slimmed model is stored at `homes/<slug>/furniture/<role>-<sha256 prefix>.glb` and the home points at its `/cdn/` URL. Models already inside the budget keep their URL, and a model that fails to download or slim keeps its original URL, with the failure printed.
+
+The models always go to object storage, so `slim --local` (which rewrites `data/homes/<slug>/home.json`) still needs `--prod-env`. While the R2 credential is rejected, writes land in the GCS fallback bucket, signed with your `gcloud auth print-access-token` identity (set `CLOUDSDK_CORE_ACCOUNT` to choose it).
+
+Measured on the sample home on 2026-12-02, the twelve models went from 55.4 MB to 11.0 MB. For example, the bed went from 13.43 MB (50,466 triangles, 4096 px) to 1.08 MB (25,000 triangles, 1024 px), and the sink from 5.62 MB to 0.80 MB. Side-by-side renders of each model before and after look the same. On phone emulation (390x844 at DPR 2) the buyer page loaded in 11.8 s instead of 25 s, and on /floor-plan-to-3d the furniture finished 2.2 s after the 3D view instead of 6.6 s.
 
 ### ERP price feed
 
@@ -71,5 +80,5 @@ Proof: `tests/homes-usd.test.js`, plus an OpenUSD run in which the exported stag
 
 ## Tests and proof
 
-- `tests/homes-rules.test.js`, `tests/homes-layout.test.js`, `tests/homes-api.test.js`, `tests/homes-usd.test.js`
+- `tests/homes-rules.test.js`, `tests/homes-layout.test.js`, `tests/homes-api.test.js`, `tests/homes-usd.test.js`, `tests/homes-slim-furniture.test.js`
 - Browser proof: `node scripts/homes-browser-check.mjs [baseUrl] [--phone]` drives the real page, switches options, blocked picks, modes and walking, and reports console problems, option switch time and horizontal overflow.

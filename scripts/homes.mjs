@@ -14,9 +14,16 @@
 //       --new-ingest-token prints a fresh ERP ingest token once and stores only its hash.
 //   npm run homes -- ingest <slug> <export.csv> [--prod-env]
 //       Apply an ERP CSV export to a published home (same code as the webhook).
-//   npm run homes -- furnish <slug> [--forge] [--prod-env]
+//   npm run homes -- furnish <slug> [--forge] [--local] [--prod-env]
 //       Resolve a furniture model for each room type from the catalog. --forge fills any
 //       role the catalog lacks through the free Forge lane (needs THREE_WS_API_KEY).
+//       Every model is then slimmed as in `slim` below.
+//   npm run homes -- slim <slug> [--local] [--prod-env]
+//       Bring each furniture model inside a phone budget (25k triangles, textures at most
+//       1024 px as WebP, scripts/lib/slim-furniture.mjs), store the result at
+//       homes/<slug>/furniture/<role>-<hash>.glb and point the home at its /cdn/ URL.
+//       Models already inside the budget keep their URL. The models always go to object
+//       storage, so --local still needs storage settings (--prod-env).
 //   npm run homes -- show <slug> [--prod-env]
 //       Print the published record without secrets.
 //
@@ -24,6 +31,7 @@
 
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { dirname, resolve, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SERVICE, loadCloudRunEnv } from './lib/cloud-run-env.mjs';
@@ -33,7 +41,7 @@ const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,47}$/;
 
 function usage(msg) {
 	if (msg) console.error(`homes: ${msg}`);
-	console.error('Usage: npm run homes -- trace|publish|ingest|furnish|show <args>  (see the header of scripts/homes.mjs)');
+	console.error('Usage: npm run homes -- trace|publish|ingest|furnish|slim|show <args>  (see the header of scripts/homes.mjs)');
 	process.exit(2);
 }
 
@@ -65,7 +73,9 @@ function readJson(path) {
 
 function loadStorageEnv(flags) {
 	if (flags['prod-env']) {
-		const n = loadCloudRunEnv({ wanted: /^S3_(ENDPOINT|BUCKET|PUBLIC_DOMAIN|ACCESS_KEY_ID|SECRET_ACCESS_KEY|REGION)$/, required: ['S3_ENDPOINT', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'] });
+		// STORAGE_FALLBACK_BUCKET lets a write land in the GCS fallback while the R2 credential
+		// is rejected, signed with this workstation's gcloud credentials.
+		const n = loadCloudRunEnv({ wanted: /^(S3_(ENDPOINT|BUCKET|PUBLIC_DOMAIN|ACCESS_KEY_ID|SECRET_ACCESS_KEY|REGION)|STORAGE_FALLBACK_BUCKET)$/, required: ['S3_ENDPOINT', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'] });
 		console.log(`homes: loaded ${n} storage settings from ${SERVICE} into this process only`);
 	}
 }
@@ -106,9 +116,20 @@ async function optionsFrom(path, base) {
 	return readJson(path);
 }
 
+let operatorToken = false;
 async function storage() {
 	const r2 = await import('../api/_lib/r2.js');
 	if (!r2.objectStorageConfigured()) fail('object storage is not configured here. Pass --prod-env, or --local to write into data/homes/.');
+	// While R2 refuses its credential every write lands in the GCS fallback bucket. Off Cloud
+	// Run, sign those writes as the operator (gcloud) rather than as this machine's metadata
+	// identity, whose scopes do not include storage writes.
+	if (!operatorToken && process.env.STORAGE_FALLBACK_BUCKET && !process.env.K_SERVICE) {
+		const { useOperatorAccessToken } = await import('../api/_lib/gcp-auth.js');
+		const r = spawnSync('gcloud', ['auth', 'print-access-token'], { encoding: 'utf8' });
+		if (r.status !== 0) fail(`gcloud auth print-access-token failed (${(r.stderr || '').trim().split('\n').pop()}); run gcloud auth login or set CLOUDSDK_CORE_ACCOUNT`);
+		useOperatorAccessToken(r.stdout);
+		operatorToken = true;
+	}
 	return r2;
 }
 
@@ -224,8 +245,47 @@ async function furnish(pos, flags) {
 		if (found) furniture.push(found);
 		console.log(`${role}: ${found ? `${found.source} ${found.title || found.url}` : 'no model (rerun with --forge)'}`);
 	}
-	await writeHome(slug, { ...home, furniture, updated_at: new Date().toISOString() }, flags);
+	await writeHome(slug, { ...home, furniture: await slimFurniture(slug, furniture), updated_at: new Date().toISOString() }, flags);
 	if (qaKey) await (await import('./lib/qa-api-key.mjs')).revokeQaKey(qaKey);
+}
+
+// Slim every model the home references and return the entries with their new URLs. A model
+// that fails to download or slim keeps its original URL, so one bad file never unfurnishes
+// a house; the failure is printed for the operator.
+async function slimFurniture(slug, furniture) {
+	const { slimGlb } = await import('./lib/slim-furniture.mjs');
+	const r2 = await storage();
+	const mb = (n) => `${(n / 1e6).toFixed(2)} MB`;
+	const out = [];
+	for (const entry of furniture) {
+		try {
+			const res = await fetch(entry.url);
+			if (!res.ok) throw new Error(`download answered ${res.status}`);
+			const { glb, before, after, changed } = await slimGlb(new Uint8Array(await res.arrayBuffer()));
+			if (!changed) {
+				console.log(`${entry.role}: already inside the budget (${before.tris} triangles, ${before.texture} px, ${mb(before.bytes)})`);
+				out.push(entry);
+				continue;
+			}
+			const key = `homes/${slug}/furniture/${entry.role}-${createHash('sha256').update(glb).digest('hex').slice(0, 12)}.glb`;
+			await r2.putObject({ key, body: Buffer.from(glb), contentType: 'model/gltf-binary', metadata: { source: 'homes-cli' } });
+			console.log(`${entry.role}: ${before.tris} -> ${after.tris} triangles, ${before.texture} -> ${after.texture} px, ${mb(before.bytes)} -> ${mb(after.bytes)}`);
+			out.push({ ...entry, url: `https://three.ws/cdn/${key}` });
+		} catch (err) {
+			console.error(`${entry.role}: kept the original model, slimming failed: ${err?.message || err}`);
+			out.push(entry);
+		}
+	}
+	return out;
+}
+
+async function slim(pos, flags) {
+	const [slug] = pos;
+	if (!slug) usage('slim needs a slug');
+	loadStorageEnv(flags);
+	const home = await readHome(slug, flags);
+	if (!home.furniture?.length) fail(`"${slug}" has no furniture yet. Run furnish first.`);
+	await writeHome(slug, { ...home, furniture: await slimFurniture(slug, home.furniture), updated_at: new Date().toISOString() }, flags);
 }
 
 let qaKey = null;
@@ -278,7 +338,7 @@ async function show(pos, flags) {
 
 const [cmd, ...rest] = process.argv.slice(2);
 const { flags, pos } = parse(rest);
-const commands = { trace, publish, ingest: ingestCmd, furnish, show };
+const commands = { trace, publish, ingest: ingestCmd, furnish, slim, show };
 if (!commands[cmd]) usage(cmd ? `unknown command ${cmd}` : 'give a command');
 try {
 	await commands[cmd](pos, flags);
