@@ -1,6 +1,6 @@
 # twin 04: Office files to factory twin, from XLSX, PPTX and PDF to a placed, optimized, simulated layout
 
-**Status (2026-12-01):** not started. Source: [docs/research/openusd-twin-startups-2026-12.md](../../docs/research/openusd-twin-startups-2026-12.md).
+**Status (2026-12-02):** done except the owner steps listed in twin-PROGRESS.md (cuOpt GPU lane, optimizer worker deploy and GCP_TWIN_OPTIMIZER_URL). Browser check: 22/22 pass, clean console. Source: [docs/research/openusd-twin-startups-2026-12.md](../../docs/research/openusd-twin-startups-2026-12.md).
 
 How to run: paste this file's repo path into a fresh Claude Code chat in this repository and say "run this work order". Runnable now, no gate.
 
