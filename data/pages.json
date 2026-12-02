@@ -4547,6 +4547,14 @@
 					"added": "2026-07-18"
 				},
 				{
+					"path": "/docs/scene-studio-co-editing",
+					"title": "Docs · Scene Studio co-editing",
+					"description": "Edit one Scene Studio scene with other people live: invite links with viewer or editor roles, presence, pinned comments, per-user undo and the shared Yjs document schema.",
+					"priority": 0.6,
+					"changefreq": "monthly",
+					"added": "2026-12-02"
+				},
+				{
 					"path": "/docs/compose",
 					"title": "Docs · Scene Composer",
 					"description": "Forge props from text, attach them to your avatar's skeleton bones, arrange and scale freely, then export a GLB or save the result as a reusable outfit.",
