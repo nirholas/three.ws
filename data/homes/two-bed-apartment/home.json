@@ -1,0 +1,690 @@
+{
+	"slug": "two-bed-apartment",
+	"name": "Two-bedroom apartment",
+	"builder": {
+		"name": "three.ws sample builder",
+		"site": null,
+		"lead_url": null,
+		"lead_secret": null,
+		"ingest_token_hash": null
+	},
+	"plan": {
+		"v": 1,
+		"name": "Two-bedroom apartment",
+		"width": 1200,
+		"height": 820,
+		"pxPerM": 70.59,
+		"scaleSource": "doors",
+		"wallHeight": 2.7,
+		"walls": [
+			{
+				"id": "w1",
+				"x1": 99,
+				"y1": 99,
+				"x2": 1099,
+				"y2": 99,
+				"t": 14
+			},
+			{
+				"id": "w2",
+				"x1": 439,
+				"y1": 329.32,
+				"x2": 1099,
+				"y2": 329.32,
+				"t": 14
+			},
+			{
+				"id": "w3",
+				"x1": 99,
+				"y1": 419,
+				"x2": 439,
+				"y2": 419,
+				"t": 14
+			},
+			{
+				"id": "w4",
+				"x1": 99,
+				"y1": 699,
+				"x2": 1099,
+				"y2": 699,
+				"t": 14
+			},
+			{
+				"id": "w5",
+				"x1": 1099,
+				"y1": 99,
+				"x2": 1099,
+				"y2": 699,
+				"t": 14
+			},
+			{
+				"id": "w6",
+				"x1": 639,
+				"y1": 99,
+				"x2": 639,
+				"y2": 699,
+				"t": 14
+			},
+			{
+				"id": "w7",
+				"x1": 439,
+				"y1": 99,
+				"x2": 439,
+				"y2": 329,
+				"t": 14
+			},
+			{
+				"id": "w8",
+				"x1": 439.4,
+				"y1": 419,
+				"x2": 439.4,
+				"y2": 699,
+				"t": 14
+			},
+			{
+				"id": "w9",
+				"x1": 99,
+				"y1": 99.01,
+				"x2": 99,
+				"y2": 699,
+				"t": 14
+			}
+		],
+		"openings": [
+			{
+				"id": "oa",
+				"type": "window",
+				"x1": 200,
+				"y1": 99.01,
+				"x2": 339,
+				"y2": 99.01
+			},
+			{
+				"id": "ob",
+				"type": "window",
+				"x1": 510,
+				"y1": 99,
+				"x2": 569,
+				"y2": 99
+			},
+			{
+				"id": "oc",
+				"type": "window",
+				"x1": 800,
+				"y1": 99,
+				"x2": 959,
+				"y2": 99
+			},
+			{
+				"id": "od",
+				"type": "door",
+				"x1": 510,
+				"y1": 329,
+				"x2": 570,
+				"y2": 329
+			},
+			{
+				"id": "oe",
+				"type": "door",
+				"x1": 699,
+				"y1": 329,
+				"x2": 759,
+				"y2": 329
+			},
+			{
+				"id": "of",
+				"type": "door",
+				"x1": 510,
+				"y1": 699,
+				"x2": 570,
+				"y2": 699
+			},
+			{
+				"id": "og",
+				"type": "window",
+				"x1": 760,
+				"y1": 699,
+				"x2": 959,
+				"y2": 699
+			},
+			{
+				"id": "oh",
+				"type": "window",
+				"x1": 1099,
+				"y1": 420,
+				"x2": 1099,
+				"y2": 619
+			},
+			{
+				"id": "oi",
+				"type": "door",
+				"x1": 639,
+				"y1": 560,
+				"x2": 639,
+				"y2": 620
+			},
+			{
+				"id": "oj",
+				"type": "door",
+				"x1": 439,
+				"y1": 346,
+				"x2": 439,
+				"y2": 404
+			},
+			{
+				"id": "ok",
+				"type": "door",
+				"x1": 439,
+				"y1": 459,
+				"x2": 439,
+				"y2": 519
+			},
+			{
+				"id": "ol",
+				"type": "window",
+				"x1": 99,
+				"y1": 500,
+				"x2": 99,
+				"y2": 619
+			}
+		],
+		"labels": [
+			{
+				"name": "Bedroom 1",
+				"x": 270,
+				"y": 230
+			},
+			{
+				"name": "Bedroom 2",
+				"x": 270,
+				"y": 555
+			},
+			{
+				"name": "Bath",
+				"x": 540,
+				"y": 200
+			},
+			{
+				"name": "Hall",
+				"x": 540,
+				"y": 580
+			},
+			{
+				"name": "Kitchen",
+				"x": 870,
+				"y": 200
+			},
+			{
+				"name": "Living / Dining",
+				"x": 870,
+				"y": 500
+			}
+		]
+	},
+	"options": {
+		"v": 1,
+		"version": "2026-12-01",
+		"currency": "USD",
+		"base_price": 318000,
+		"plans": [
+			"two-bed-apartment"
+		],
+		"groups": [
+			{
+				"id": "ceiling",
+				"label": "Ceiling height",
+				"description": "",
+				"kind": "structural",
+				"select": "one",
+				"required": true,
+				"default": "ceil-8ft",
+				"defaults": [],
+				"options": [
+					{
+						"id": "ceil-8ft",
+						"label": "8 ft ceilings",
+						"description": "Standard 2.45 m ceilings throughout.",
+						"price": 0,
+						"plans": null,
+						"requires": [],
+						"excludes": [],
+						"only_with": [],
+						"effect": {
+							"type": "ceiling_height",
+							"metres": 2.45
+						}
+					},
+					{
+						"id": "ceil-9ft",
+						"label": "9 ft ceiling package",
+						"description": "2.75 m ceilings throughout, taller doors and window heads.",
+						"price": 6400,
+						"plans": null,
+						"requires": [],
+						"excludes": [],
+						"only_with": [],
+						"effect": {
+							"type": "ceiling_height",
+							"metres": 2.75
+						}
+					},
+					{
+						"id": "ceil-10ft",
+						"label": "10 ft vaulted ceiling package",
+						"description": "3.05 m ceilings throughout.",
+						"price": 11800,
+						"plans": null,
+						"requires": [
+							"ceil-9ft-ready"
+						],
+						"excludes": [],
+						"only_with": [],
+						"effect": {
+							"type": "ceiling_height",
+							"metres": 3.05
+						}
+					}
+				]
+			},
+			{
+				"id": "flooring",
+				"label": "Flooring",
+				"description": "",
+				"kind": "material",
+				"select": "one",
+				"required": true,
+				"default": "floor-oak",
+				"defaults": [],
+				"options": [
+					{
+						"id": "floor-oak",
+						"label": "Natural oak plank",
+						"description": "",
+						"price": 0,
+						"plans": null,
+						"requires": [],
+						"excludes": [],
+						"only_with": [],
+						"effect": {
+							"type": "material",
+							"target": "floors:living",
+							"color": "#b98a5e",
+							"roughness": 0.7
+						}
+					},
+					{
+						"id": "floor-walnut",
+						"label": "Smoked walnut plank",
+						"description": "",
+						"price": 4200,
+						"plans": null,
+						"requires": [],
+						"excludes": [],
+						"only_with": [],
+						"effect": {
+							"type": "material",
+							"target": "floors:living",
+							"color": "#6f4a30",
+							"roughness": 0.6
+						}
+					},
+					{
+						"id": "floor-concrete",
+						"label": "Polished concrete",
+						"description": "",
+						"price": 5600,
+						"plans": null,
+						"requires": [],
+						"excludes": [
+							"pkg-radiant-off"
+						],
+						"only_with": [],
+						"effect": {
+							"type": "material",
+							"target": "floors:living",
+							"color": "#9a9a98",
+							"roughness": 0.35
+						}
+					}
+				]
+			},
+			{
+				"id": "cabinets",
+				"label": "Kitchen cabinets",
+				"description": "",
+				"kind": "material",
+				"select": "one",
+				"required": true,
+				"default": "cab-white",
+				"defaults": [],
+				"options": [
+					{
+						"id": "cab-white",
+						"label": "Shaker white",
+						"description": "",
+						"price": 0,
+						"plans": null,
+						"requires": [],
+						"excludes": [],
+						"only_with": [],
+						"effect": {
+							"type": "material",
+							"target": "cabinets",
+							"color": "#ecebe7",
+							"roughness": 0.55
+						}
+					},
+					{
+						"id": "cab-navy",
+						"label": "Navy matte",
+						"description": "",
+						"price": 3100,
+						"plans": null,
+						"requires": [],
+						"excludes": [],
+						"only_with": [],
+						"effect": {
+							"type": "material",
+							"target": "cabinets",
+							"color": "#27364f",
+							"roughness": 0.7
+						}
+					},
+					{
+						"id": "cab-oak",
+						"label": "Rift oak slab",
+						"description": "",
+						"price": 5200,
+						"plans": null,
+						"requires": [],
+						"excludes": [],
+						"only_with": [],
+						"effect": {
+							"type": "material",
+							"target": "cabinets",
+							"color": "#b48a5a",
+							"roughness": 0.6
+						}
+					}
+				]
+			},
+			{
+				"id": "counters",
+				"label": "Counters",
+				"description": "",
+				"kind": "material",
+				"select": "one",
+				"required": true,
+				"default": "ctr-laminate",
+				"defaults": [],
+				"options": [
+					{
+						"id": "ctr-laminate",
+						"label": "Stone-look laminate",
+						"description": "",
+						"price": 0,
+						"plans": null,
+						"requires": [],
+						"excludes": [],
+						"only_with": [],
+						"effect": {
+							"type": "material",
+							"target": "counters",
+							"color": "#c9c6c0",
+							"roughness": 0.5
+						}
+					},
+					{
+						"id": "ctr-quartz",
+						"label": "White quartz",
+						"description": "",
+						"price": 4800,
+						"plans": null,
+						"requires": [],
+						"excludes": [],
+						"only_with": [],
+						"effect": {
+							"type": "material",
+							"target": "counters",
+							"color": "#f1f0ed",
+							"roughness": 0.25
+						}
+					},
+					{
+						"id": "ctr-marble",
+						"label": "Calacatta marble",
+						"description": "",
+						"price": 9400,
+						"plans": null,
+						"requires": [
+							"cab-white"
+						],
+						"excludes": [],
+						"only_with": [],
+						"effect": {
+							"type": "material",
+							"target": "counters",
+							"color": "#e8e6e2",
+							"roughness": 0.18
+						}
+					}
+				]
+			},
+			{
+				"id": "fixtures",
+				"label": "Bath fixtures",
+				"description": "",
+				"kind": "material",
+				"select": "one",
+				"required": true,
+				"default": "fix-chrome",
+				"defaults": [],
+				"options": [
+					{
+						"id": "fix-chrome",
+						"label": "Polished chrome",
+						"description": "",
+						"price": 0,
+						"plans": null,
+						"requires": [],
+						"excludes": [],
+						"only_with": [],
+						"effect": {
+							"type": "material",
+							"target": "fixtures",
+							"color": "#c8ccd0",
+							"roughness": 0.2,
+							"metalness": 0.9
+						}
+					},
+					{
+						"id": "fix-black",
+						"label": "Matte black",
+						"description": "",
+						"price": 1800,
+						"plans": null,
+						"requires": [],
+						"excludes": [],
+						"only_with": [],
+						"effect": {
+							"type": "material",
+							"target": "fixtures",
+							"color": "#1d1d20",
+							"roughness": 0.5,
+							"metalness": 0.6
+						}
+					},
+					{
+						"id": "fix-brass",
+						"label": "Brushed brass",
+						"description": "",
+						"price": 2400,
+						"plans": null,
+						"requires": [],
+						"excludes": [],
+						"only_with": [],
+						"effect": {
+							"type": "material",
+							"target": "fixtures",
+							"color": "#b79a5b",
+							"roughness": 0.35,
+							"metalness": 0.9
+						}
+					}
+				]
+			},
+			{
+				"id": "elevation",
+				"label": "Elevation",
+				"description": "",
+				"kind": "structural",
+				"select": "one",
+				"required": true,
+				"default": "elev-modern",
+				"defaults": [],
+				"options": [
+					{
+						"id": "elev-modern",
+						"label": "Modern, flat roof",
+						"description": "",
+						"price": 0,
+						"plans": null,
+						"requires": [],
+						"excludes": [],
+						"only_with": [],
+						"effect": {
+							"type": "facade",
+							"style": "modern"
+						}
+					},
+					{
+						"id": "elev-traditional",
+						"label": "Traditional, hip roof",
+						"description": "",
+						"price": 9800,
+						"plans": null,
+						"requires": [],
+						"excludes": [],
+						"only_with": [],
+						"effect": {
+							"type": "facade",
+							"style": "traditional"
+						}
+					},
+					{
+						"id": "elev-craftsman",
+						"label": "Craftsman, gable roof and entry canopy",
+						"description": "",
+						"price": 14600,
+						"plans": null,
+						"requires": [],
+						"excludes": [],
+						"only_with": [],
+						"effect": {
+							"type": "facade",
+							"style": "craftsman"
+						}
+					}
+				]
+			},
+			{
+				"id": "extras",
+				"label": "Upgrade packages",
+				"description": "",
+				"kind": "package",
+				"select": "many",
+				"required": false,
+				"default": null,
+				"defaults": [],
+				"options": [
+					{
+						"id": "ceil-9ft-ready",
+						"label": "Reinforced upper framing",
+						"description": "Engineered framing that carries the 10 ft vaulted ceiling.",
+						"price": 2200,
+						"plans": null,
+						"requires": [],
+						"excludes": [],
+						"only_with": [],
+						"effect": null
+					},
+					{
+						"id": "pkg-radiant-off",
+						"label": "Forced-air heating only",
+						"description": "Deletes the in-floor heating loop.",
+						"price": -2600,
+						"plans": null,
+						"requires": [],
+						"excludes": [],
+						"only_with": [],
+						"effect": null
+					},
+					{
+						"id": "pkg-solar",
+						"label": "Rooftop solar ready",
+						"description": "Conduit, panel space and a south-facing roof plane. Needs a pitched roof.",
+						"price": 3900,
+						"plans": null,
+						"requires": [],
+						"excludes": [],
+						"only_with": [
+							"elev-traditional",
+							"elev-craftsman"
+						],
+						"effect": null
+					},
+					{
+						"id": "pkg-smart",
+						"label": "Smart home wiring",
+						"description": "Structured wiring and a central hub location.",
+						"price": 2900,
+						"plans": null,
+						"requires": [],
+						"excludes": [],
+						"only_with": [],
+						"effect": null
+					}
+				]
+			}
+		]
+	},
+	"furniture": [
+		{
+			"role": "sofa",
+			"url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/sofa_02.glb",
+			"title": "Sofa 02",
+			"source": "catalog"
+		},
+		{
+			"role": "coffee-table",
+			"url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/modern_coffee_table_01.glb",
+			"title": "Modern Coffee Table 01",
+			"source": "catalog"
+		},
+		{
+			"role": "dining-table",
+			"url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/dining_table.glb",
+			"title": "Dining Table",
+			"source": "catalog"
+		},
+		{
+			"role": "nightstand",
+			"url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/side_table_01.glb",
+			"title": "Side Table 01",
+			"source": "catalog"
+		},
+		{
+			"role": "wardrobe",
+			"url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/modern_wooden_cabinet.glb",
+			"title": "Modern Wooden Cabinet",
+			"source": "catalog"
+		},
+		{
+			"role": "stove",
+			"url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/electric_stove.glb",
+			"title": "Electric Stove",
+			"source": "catalog"
+		}
+	],
+	"updated_at": "2026-12-01T23:56:26.207Z"
+}
