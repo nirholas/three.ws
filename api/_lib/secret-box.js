@@ -216,19 +216,30 @@ async function guardWriteKey(secret, retired) {
 export const KMS_SECRET_PREFIX = 'kms1:';
 const KMS_KEY_NAME = /^projects\/[^/]+\/locations\/[^/]+\/keyRings\/[^/]+\/cryptoKeys\/[^/]+$/;
 
+const PERMANENT_KMS_CODES = new Set(['secret_box_kms_key_not_allowed', 'secret_box_kms_not_configured', 'secret_box_kms_misconfigured']);
+
 /**
  * Cloud KMS could not seal or open a secret: unreachable, refusing this service
- * account, or not configured. The stored record is intact, so callers must treat
- * this as retryable. Its message deliberately avoids the phrases that
+ * account, or not configured. The stored record is intact either way, so no
+ * caller may treat this as a lost key. `retryable` is false only for
+ * configuration faults (a refused key name, a malformed WALLET_KMS_KEY), which
+ * a retry cannot fix. Its message deliberately avoids the phrases that
  * isUnrecoverableSecret (agent-pumpfun.js) reads as a destroyed key.
  */
 export class SecretBoxKmsError extends Error {
-	constructor(message, { code = 'secret_box_kms_unavailable', status = null, cause = null } = {}) {
+	constructor(message, { code = 'secret_box_kms_unavailable', kmsStatus = null, cause = null } = {}) {
 		super(`[secret-box] ${message}`);
 		this.name = 'SecretBoxKmsError';
 		this.code = code;
-		this.status = status;
-		this.retryable = true;
+		// `status` is what an HTTP handler answers when this bubbles to wrap(): the
+		// service cannot serve the request, whatever KMS said. KMS's own answer
+		// (403 binding removed, 400 damaged wrapped key) stays in `kmsStatus`, so a
+		// caller never sees a 4xx that blames them or the internal KMS message.
+		this.status = 503;
+		this.kmsStatus = kmsStatus;
+		// An outage clears on its own. A refused key name or a malformed
+		// WALLET_KMS_KEY is configuration: retrying the same call cannot succeed.
+		this.retryable = !PERMANENT_KMS_CODES.has(code);
 		if (cause) this.cause = cause;
 	}
 }
@@ -281,11 +292,35 @@ const DEK_CACHE_MAX = 1024;
 const DEK_CACHE_TTL_MS = 10 * 60 * 1000;
 /** @type {Map<string, { dek: Uint8Array, expires: number }>} */
 const _dekCache = new Map();
+// Unwraps in flight, so a burst of opens of one record costs one KMS call.
+/** @type {Map<string, Promise<Uint8Array>>} */
+const _dekInflight = new Map();
+
+function dropDek(wrapped) {
+	_dekCache.get(wrapped)?.dek.fill(0);
+	_dekCache.delete(wrapped);
+}
+
+// Zero and drop every expired entry. The Map is in insertion order and a hit
+// moves its entry to the end, so expired entries sit at the front.
+function sweepExpiredDeks(now = Date.now()) {
+	for (const [wrapped, entry] of _dekCache) {
+		if (entry.expires > now) break;
+		dropDek(wrapped);
+	}
+}
 
 /** Test hook. */
 export function resetSecretBoxKmsCache() {
 	for (const { dek } of _dekCache.values()) dek.fill(0);
 	_dekCache.clear();
+	_dekInflight.clear();
+}
+
+/** Test hook: live (unexpired) cached data keys. */
+export function secretBoxKmsCacheSize() {
+	sweepExpiredDeks();
+	return _dekCache.size;
 }
 
 function kmsFailure(op, err) {
@@ -293,7 +328,7 @@ function kmsFailure(op, err) {
 	const why = status === 403 ? 'this service account is not allowed to use the key'
 		: status === 404 ? 'the key does not exist or is not visible to this service account'
 			: status ? `KMS answered HTTP ${status}` : 'KMS could not be reached';
-	return new SecretBoxKmsError(`Cloud KMS ${op} unavailable: ${why}. The stored secret is intact; retry.`, { status, cause: err });
+	return new SecretBoxKmsError(`Cloud KMS ${op} unavailable: ${why}. The stored secret is intact; retry.`, { kmsStatus: status, cause: err });
 }
 
 async function kmsModule() {
@@ -301,8 +336,10 @@ async function kmsModule() {
 }
 
 // Operator CLIs call KMS as the operator's own gcloud login: a workstation's
-// metadata identity has no rights on the production key. The server never sets
-// this and mints its own token per call.
+// metadata identity has no rights on the production key. A server never sets
+// this and calls KMS as its runtime service account (metadata server), never
+// through GCP_SERVICE_ACCOUNT_JSON: production carries an exported key there,
+// and a leaked env export holding it must not be able to unwrap wallet keys.
 let _operatorToken = null;
 
 /** Route this process's KMS calls through `provider()` (returns an OAuth access token). */
@@ -311,7 +348,9 @@ export function useOperatorKmsToken(provider) {
 }
 
 async function kmsOpts() {
-	return _operatorToken ? { token: await _operatorToken() } : {};
+	if (_operatorToken) return { token: await _operatorToken() };
+	const { getRuntimeAccessToken } = await import('./gcp-auth.js');
+	return { token: await getRuntimeAccessToken() };
 }
 
 async function sealSecretWithKms(plaintext, keyName) {
@@ -332,30 +371,41 @@ async function openSecretWithKms(ciphertext) {
 		throw new Error('[secret-box] malformed KMS envelope');
 	}
 	const allowed = allowedKmsKeys();
+	if (allowed.length === 0) {
+		throw new SecretBoxKmsError('this record is sealed under Cloud KMS but this process has no WALLET_KMS_KEY configured', {
+			code: 'secret_box_kms_not_configured',
+		});
+	}
 	if (!allowed.includes(keyName)) {
-		throw new SecretBoxKmsError(
-			allowed.length === 0
-				? 'this record is sealed under Cloud KMS but this process has no WALLET_KMS_KEY configured'
-				: 'this record names a Cloud KMS key that is neither WALLET_KMS_KEY nor listed in WALLET_KMS_KEY_PREVIOUS',
-			{ code: 'secret_box_kms_key_not_allowed' },
-		);
+		throw new SecretBoxKmsError('this record names a Cloud KMS key that is neither WALLET_KMS_KEY nor listed in WALLET_KMS_KEY_PREVIOUS', {
+			code: 'secret_box_kms_key_not_allowed',
+		});
 	}
 	const cachedUnwrap = async (wrapped, name) => {
+		sweepExpiredDeks();
 		const hit = _dekCache.get(wrapped);
-		if (hit && hit.expires > Date.now()) return hit.dek.slice();
-		let dek;
-		try {
-			dek = await kms.kmsUnwrap(wrapped, name, await kmsOpts());
-		} catch (err) {
-			throw kmsFailure('open', err);
+		if (hit) {
+			// Least recently used goes first: a hit moves to the back.
+			_dekCache.delete(wrapped);
+			_dekCache.set(wrapped, hit);
+			return hit.dek.slice();
 		}
-		if (_dekCache.size >= DEK_CACHE_MAX) {
-			const oldest = _dekCache.keys().next().value;
-			_dekCache.get(oldest)?.dek.fill(0);
-			_dekCache.delete(oldest);
+		let pending = _dekInflight.get(wrapped);
+		if (!pending) {
+			pending = (async () => {
+				let dek;
+				try {
+					dek = await kms.kmsUnwrap(wrapped, name, await kmsOpts());
+				} catch (err) {
+					throw kmsFailure('open', err);
+				}
+				while (_dekCache.size >= DEK_CACHE_MAX) dropDek(_dekCache.keys().next().value);
+				_dekCache.set(wrapped, { dek: dek.slice(), expires: Date.now() + DEK_CACHE_TTL_MS });
+				return dek;
+			})().finally(() => _dekInflight.delete(wrapped));
+			_dekInflight.set(wrapped, pending);
 		}
-		_dekCache.set(wrapped, { dek: dek.slice(), expires: Date.now() + DEK_CACHE_TTL_MS });
-		return dek;
+		return (await pending).slice();
 	};
 	return kms.openKmsEnvelope(ciphertext, { keyName, unwrap: cachedUnwrap });
 }
@@ -376,7 +426,13 @@ export async function sealWithKmsKey(plaintext, keyName) {
 export async function openWithKmsKey(ciphertext, keyName) {
 	if (!isKmsSecret(ciphertext)) return null;
 	const kms = await kmsModule();
-	if (kms.kmsEnvelopeKeyName(ciphertext) !== keyName) return null;
+	let named;
+	try {
+		named = kms.kmsEnvelopeKeyName(ciphertext);
+	} catch {
+		return null;
+	}
+	if (named !== keyName) return null;
 	try {
 		return await kms.openKmsEnvelope(ciphertext, { keyName, unwrap: async (w, name) => kms.kmsUnwrap(w, name, await kmsOpts()) });
 	} catch (err) {

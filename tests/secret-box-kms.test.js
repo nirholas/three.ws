@@ -12,8 +12,10 @@ const KEY_B = 'projects/p/locations/us-central1/keyRings/custody/cryptoKeys/secr
 const ATTACKER = 'projects/evil/locations/us-central1/keyRings/x/cryptoKeys/y';
 const DEDICATED = 'dedicated-wallet-encryption-key-0987654321-XYZ';
 
-const kmsCalls = { wrap: 0, unwrap: 0 };
+const kmsCalls = { wrap: 0, unwrap: 0, tokens: [] };
+// true for a 503 outage, or the HTTP status KMS should answer with.
 let kmsDown = false;
+const kmsDownStatus = () => (kmsDown === true ? 503 : kmsDown);
 
 // AES-GCM under a per-key-name master stands in for the KMS-held key.
 const masters = new Map();
@@ -29,16 +31,18 @@ vi.mock('../api/_lib/kms-envelope.js', async (importOriginal) => {
 	const actual = await importOriginal();
 	return {
 		...actual,
-		kmsWrap: async (dek, keyName) => {
+		kmsWrap: async (dek, keyName, opts = {}) => {
 			kmsCalls.wrap++;
-			if (kmsDown) throw new Error('KMS encrypt failed (503): service unavailable');
+			kmsCalls.tokens.push(opts.token ?? null);
+			if (kmsDown) throw new Error(`KMS encrypt failed (${kmsDownStatus()}): service unavailable`);
 			const iv = webcrypto.getRandomValues(new Uint8Array(12));
 			const ct = new Uint8Array(await webcrypto.subtle.encrypt({ name: 'AES-GCM', iv }, await masterFor(keyName), dek));
 			return Buffer.concat([iv, ct]).toString('base64');
 		},
-		kmsUnwrap: async (wrapped, keyName) => {
+		kmsUnwrap: async (wrapped, keyName, opts = {}) => {
 			kmsCalls.unwrap++;
-			if (kmsDown) throw new Error('KMS decrypt failed (503): service unavailable');
+			kmsCalls.tokens.push(opts.token ?? null);
+			if (kmsDown) throw new Error(`KMS decrypt failed (${kmsDownStatus()}): service unavailable`);
 			const raw = Buffer.from(wrapped, 'base64');
 			try {
 				const plain = await webcrypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.subarray(0, 12) }, await masterFor(keyName), raw.subarray(12));
@@ -49,6 +53,14 @@ vi.mock('../api/_lib/kms-envelope.js', async (importOriginal) => {
 		},
 	};
 });
+
+// The two identities a production process could present to KMS: the runtime
+// service account (metadata server) and the exported key in GCP_SERVICE_ACCOUNT_JSON.
+vi.mock('../api/_lib/gcp-auth.js', async (importOriginal) => ({
+	...(await importOriginal()),
+	getGcpAccessToken: async () => 'token-from-service-account-key-file',
+	getRuntimeAccessToken: async () => 'token-from-runtime-identity',
+}));
 
 const load = () => import('../api/_lib/secret-box.js');
 
@@ -61,6 +73,7 @@ beforeAll(() => {
 beforeEach(async () => {
 	kmsCalls.wrap = 0;
 	kmsCalls.unwrap = 0;
+	kmsCalls.tokens = [];
 	kmsDown = false;
 	(await load()).resetSecretBoxKmsCache();
 });
@@ -129,7 +142,7 @@ describe('secret-box under Cloud KMS', () => {
 		resetSecretBoxKmsCache();
 		await expect(decryptSecret(planted)).rejects.toMatchObject({ code: 'secret_box_kms_key_not_allowed' });
 		delete process.env.WALLET_KMS_KEY;
-		await expect(decryptSecret(planted)).rejects.toMatchObject({ code: 'secret_box_kms_key_not_allowed' });
+		await expect(decryptSecret(planted)).rejects.toMatchObject({ code: 'secret_box_kms_not_configured', retryable: false });
 	});
 
 	it('reports a KMS outage on open as a retryable KMS error, never a lost key', async () => {
@@ -232,5 +245,91 @@ describe('write-key binding moves from the env key to the KMS key', () => {
 		// Rollback: the KMS key listed as retired lets env-key writes take it back.
 		const back = await verifyWriteKey(sql, DEDICATED, [`kms:${KEY_A}`]);
 		expect(back.rotated).toBe(true);
+	});
+});
+
+describe('secret-box KMS edge cases found in the audit', () => {
+	it('calls KMS as the runtime identity, never as a service-account key file', async () => {
+		const { encryptSecret, decryptSecret } = await load();
+		process.env.WALLET_KMS_KEY = KEY_A;
+		const ct = await encryptSecret('sealed-by-the-service');
+		expect(await decryptSecret(ct)).toBe('sealed-by-the-service');
+		expect(kmsCalls.tokens.length).toBe(2);
+		expect(new Set(kmsCalls.tokens)).toEqual(new Set(['token-from-runtime-identity']));
+	});
+
+	it('still lets an operator CLI call KMS as the operator', async () => {
+		const { encryptSecret, useOperatorKmsToken } = await load();
+		process.env.WALLET_KMS_KEY = KEY_A;
+		useOperatorKmsToken(async () => 'token-from-operator-gcloud');
+		try {
+			await encryptSecret('sealed-by-the-operator');
+		} finally {
+			useOperatorKmsToken(null);
+		}
+		expect(kmsCalls.tokens).toEqual(['token-from-operator-gcloud']);
+	});
+
+	// wrap() answers with err.status. A KMS 403 (binding removed) or 400 (damaged
+	// wrapped key) must reach the caller as our 503, never as their own 403/400
+	// carrying the internal KMS message.
+	it('answers 503 whatever KMS answered, and keeps the KMS status apart', async () => {
+		const { encryptSecret, decryptSecret } = await load();
+		process.env.WALLET_KMS_KEY = KEY_A;
+		const ct = await encryptSecret('still-intact');
+		for (const kmsStatus of [403, 400, 404, 503]) {
+			(await load()).resetSecretBoxKmsCache();
+			kmsDown = kmsStatus;
+			const err = await decryptSecret(ct).catch((e) => e);
+			expect(err).toMatchObject({ name: 'SecretBoxKmsError', status: 503, kmsStatus });
+		}
+	});
+
+	it('openWithKmsKey reports a malformed envelope as unopenable instead of throwing', async () => {
+		const { openWithKmsKey, KMS_SECRET_PREFIX } = await load();
+		await expect(openWithKmsKey(`${KMS_SECRET_PREFIX}abc`, KEY_A)).resolves.toBeNull();
+		const noKey = KMS_SECRET_PREFIX + Buffer.from(JSON.stringify({ v: 1, k: 'nope', dek: 'x', iv: 'y', ct: 'z' })).toString('base64');
+		await expect(openWithKmsKey(noKey, KEY_A)).resolves.toBeNull();
+	});
+
+	it('marks a refused key and a misconfigured key name as permanent, an outage as retryable', async () => {
+		const { encryptSecret, decryptSecret } = await load();
+		process.env.WALLET_KMS_KEY = KEY_A;
+		const sealed = await encryptSecret('agent-secret');
+		process.env.WALLET_KMS_KEY = KEY_B;
+		await expect(decryptSecret(sealed)).rejects.toMatchObject({ code: 'secret_box_kms_key_not_allowed', retryable: false });
+		process.env.WALLET_KMS_KEY = 'not-a-key';
+		await expect(encryptSecret('x')).rejects.toMatchObject({ code: 'secret_box_kms_misconfigured', retryable: false });
+		process.env.WALLET_KMS_KEY = KEY_A;
+		(await load()).resetSecretBoxKmsCache();
+		kmsDown = true;
+		await expect(decryptSecret(sealed)).rejects.toMatchObject({ code: 'secret_box_kms_unavailable', retryable: true });
+	});
+
+	it('drops expired data keys instead of serving or holding them past the TTL', async () => {
+		const { encryptSecret, decryptSecret, secretBoxKmsCacheSize } = await load();
+		process.env.WALLET_KMS_KEY = KEY_A;
+		const sealed = await encryptSecret('agent-secret');
+		await decryptSecret(sealed);
+		expect(secretBoxKmsCacheSize()).toBe(1);
+		vi.useFakeTimers({ now: Date.now() + 11 * 60 * 1000 });
+		try {
+			expect(secretBoxKmsCacheSize()).toBe(0);
+			kmsCalls.unwrap = 0;
+			await decryptSecret(sealed);
+			expect(kmsCalls.unwrap).toBe(1);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('makes one KMS call for a burst of concurrent opens of the same record', async () => {
+		const { encryptSecret, decryptSecret } = await load();
+		process.env.WALLET_KMS_KEY = KEY_A;
+		const sealed = await encryptSecret('agent-secret');
+		kmsCalls.unwrap = 0;
+		const out = await Promise.all(Array.from({ length: 8 }, () => decryptSecret(sealed)));
+		expect(out.every((v) => v === 'agent-secret')).toBe(true);
+		expect(kmsCalls.unwrap).toBe(1);
 	});
 });

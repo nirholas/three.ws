@@ -66,6 +66,43 @@ export function _resetGcpTokenCache() {
 	_tokenCache.token = null;
 	_tokenCache.refreshAt = 0;
 	_tokenCache.expiresAt = 0;
+	_runtimeCache.token = null;
+	_runtimeCache.refreshAt = 0;
+	_runtimeCache.expiresAt = 0;
+}
+
+// The runtime identity: the service account Cloud Run attached to this
+// service, from the metadata server and nothing else. Custodial-wallet KMS
+// calls use it (api/_lib/secret-box.js) because the whole point of sealing
+// under KMS is that a leaked env export opens nothing, and
+// GCP_SERVICE_ACCOUNT_JSON is a long-lived key that sits in that env. A host
+// with no metadata server gets an error, never a different credential.
+const _runtimeCache = { token: null, refreshAt: 0, expiresAt: 0 };
+
+export async function getRuntimeAccessToken() {
+	const now = Date.now();
+	if (_runtimeCache.token && now < _runtimeCache.refreshAt) return _runtimeCache.token;
+	let failure = null;
+	const res = await fetchUpstream(
+		'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token',
+		{ headers: { 'Metadata-Flavor': 'Google' } },
+		{ name: 'gcp-metadata-token', timeoutMs: 3_000, attempts: 3 },
+	).catch((err) => {
+		failure = err?.message || String(err);
+		return null;
+	});
+	if (res?.ok) {
+		const data = await res.json();
+		const ttlMs = Number(data.expires_in) * 1000;
+		_runtimeCache.token = data.access_token;
+		_runtimeCache.expiresAt = now + ttlMs - HARD_MARGIN_S * 1000;
+		_runtimeCache.refreshAt = Math.min(_runtimeCache.expiresAt, now + ttlMs - REFRESH_AHEAD_S * 1000);
+		return _runtimeCache.token;
+	}
+	if (res) failure = `metadata server answered HTTP ${res.status}`;
+	// A refresh that blips while the cached token is still valid keeps serving it.
+	if (_runtimeCache.token && Date.now() < _runtimeCache.expiresAt) return _runtimeCache.token;
+	throw Object.assign(new Error(`no runtime service-account identity (${failure})`), { code: 'runtime_identity_unavailable' });
 }
 
 // Obtain a Google OAuth 2.0 access token, cached until shortly before expiry.
