@@ -18,6 +18,14 @@ import { recordEvent } from '../usage.js';
 
 const NIM_URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
+// Kilo Code's gateway serves free Nemotron routes with no key (about 200 req/hr
+// per IP). The general chain reaches it too, but capped at its 12 s
+// per-provider wall, which no model meets for a full program; this rung gives
+// the same route a code-sized timeout, so a deployment with no key still
+// writes. Only ':free' ids, so it cannot bill. `reasoning.enabled: false`
+// keeps the answer in `content`.
+const KILO_URL = 'https://api.kilo.ai/api/gateway/chat/completions';
+const KILO_WRITER_MODEL = 'nvidia/nemotron-3.5-super-vl:free';
 const MAX_TOKENS = 4_000;
 const RETRY_PAUSE_MS = 3_000;
 
@@ -32,6 +40,7 @@ export function writerRungs(env = process.env) {
 	if (env.GROQ_API_KEY) {
 		rungs.push({ name: 'groq', url: GROQ_URL, key: env.GROQ_API_KEY, model: 'openai/gpt-oss-120b', timeoutMs: 45_000 });
 	}
+	rungs.push({ name: 'kilo', url: KILO_URL, key: null, model: KILO_WRITER_MODEL, timeoutMs: 90_000, extraBody: { reasoning: { enabled: false } } });
 	return rungs;
 }
 
@@ -51,7 +60,7 @@ async function callRung(rung, { system, user, deadline, fetchImpl, maxTokens }) 
 		try {
 			res = await fetchImpl(rung.url, {
 				method: 'POST',
-				headers: { authorization: `Bearer ${rung.key}`, 'content-type': 'application/json' },
+				headers: rung.key ? { authorization: `Bearer ${rung.key}`, 'content-type': 'application/json' } : { 'content-type': 'application/json' },
 				body: JSON.stringify({
 					model: rung.model,
 					max_tokens: maxTokens,
@@ -61,6 +70,7 @@ async function callRung(rung, { system, user, deadline, fetchImpl, maxTokens }) 
 						{ role: 'user', content: user },
 					],
 					...(rung.name === 'nvidia' ? { chat_template_kwargs: { enable_thinking: false, thinking: false } } : {}),
+					...(rung.extraBody || {}),
 				}),
 				signal: AbortSignal.timeout(Math.floor(budget)),
 			});
