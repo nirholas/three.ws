@@ -323,13 +323,40 @@ def box3d_record(item: dict, scene, w: int, h: int) -> tuple[dict, float]:
     }, truncation
 
 
-def occlusion_by_rays(scene, renderer, labeled, occluders, w: int, h: int) -> dict[int, tuple[int, int]]:
-    """Per instance: (rays that reach it first, rays that would reach it unoccluded)."""
+class WorldBVH:
+    """A mesh's BVH tree queried with world-space rays.
+
+    BVHTree.FromObject builds the tree in the object's own frame (no location,
+    rotation or scale), so each world ray is moved into that frame and each hit
+    is moved back out, returning the distance in world metres.
+    """
+
+    def __init__(self, bobj, depsgraph):
+        self.tree = BVHTree.FromObject(bobj, depsgraph)
+        self.to_world = bobj.evaluated_get(depsgraph).matrix_world.copy()
+        self.to_local = self.to_world.inverted()
+        self.to_local_dir = self.to_local.to_3x3()
+
+    def distance(self, origin: Vector, direction: Vector):
+        hit = self.tree.ray_cast(self.to_local @ origin, (self.to_local_dir @ direction).normalized())
+        if hit[0] is None:
+            return None
+        return (self.to_world @ hit[0] - origin).length
+
+
+def layout_trees(renderer, labeled, occluders):
+    """World-space ray targets for one settled layout: objects do not move between views."""
     depsgraph = bpy.context.evaluated_depsgraph_get()
-    trees = {}
-    for item in labeled:
-        trees[item["instance"]] = BVHTree.FromObject(item["obj"].linked_objects[renderer], depsgraph)
-    clutter = [BVHTree.FromObject(o.linked_objects[renderer], depsgraph) for o in occluders]
+    trees = {item["instance"]: WorldBVH(item["obj"].linked_objects[renderer], depsgraph) for item in labeled}
+    clutter = [WorldBVH(o.linked_objects[renderer], depsgraph) for o in occluders]
+    return trees, clutter
+
+
+def occlusion_by_rays(scene, renderer, labeled, occluders, w: int, h: int, trees=None) -> dict[int, tuple[int, int]]:
+    """Per instance: (rays that reach it first, rays that would reach it unoccluded).
+
+    `trees` is layout_trees() for the layout, built once and reused across views."""
+    trees, clutter = trees or layout_trees(renderer, labeled, occluders)
     fx, rot, pos = camera_matrix(scene, w)
     gw, gh = RAY_GRID
     origin = Vector(pos.tolist())
@@ -342,9 +369,9 @@ def occlusion_by_rays(scene, renderer, labeled, occluders, w: int, h: int) -> di
             d = Vector((rot @ d_cam).tolist()).normalized()
             hits = {}
             for inst, tree in trees.items():
-                loc = tree.ray_cast(origin, d)
-                if loc[0] is not None:
-                    hits[inst] = loc[3]
+                dist = tree.distance(origin, d)
+                if dist is not None:
+                    hits[inst] = dist
             if not hits:
                 continue
             for inst in hits:
@@ -353,8 +380,8 @@ def occlusion_by_rays(scene, renderer, labeled, occluders, w: int, h: int) -> di
             near = hits[near_inst]
             blocked = False
             for tree in clutter:
-                loc = tree.ray_cast(origin, d)
-                if loc[0] is not None and loc[3] < near:
+                dist = tree.distance(origin, d)
+                if dist is not None and dist < near:
                     blocked = True
                     break
             if not blocked:
@@ -413,6 +440,7 @@ def run(spec: dict) -> None:
             scratch.mkdir(parents=True)
             scene, renderer, simulator, labeled, sun, fill = build_layout(recipe, assets, layout_rng, scratch)
             occluders = [o for o in scene.foreground_assets if o.segmentation_id == 0 and o.name.startswith("clutter")]
+            trees = layout_trees(renderer, labeled, occluders)
             centroid = np.mean([np.array(i["obj"].position) for i in labeled], axis=0)
             rand = recipe["randomize"]
             views = 0
@@ -432,7 +460,7 @@ def run(spec: dict) -> None:
                 scene.camera.look_at(tuple(target))
                 bpy.context.view_layer.update()
 
-                counts = occlusion_by_rays(scene, renderer, labeled, occluders, w, h)
+                counts = occlusion_by_rays(scene, renderer, labeled, occluders, w, h, trees)
                 over = [
                     i for i, (vis, full) in counts.items()
                     if full >= 12 and 1.0 - vis / full > max_occ

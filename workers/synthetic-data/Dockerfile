@@ -46,8 +46,10 @@ COPY worker_security.py gltf_meshopt.py recipe_mirror.py labels.py prep_assets.p
 
 # Gate: recipe mirror, COCO/YOLO/KITTI writers, the alignment filter and the
 # task key all run at build time, so a regression fails the image.
-COPY test_synthetic.py /app/test_synthetic.py
+COPY test_synthetic.py test_render_geometry.py /app/
 RUN API_KEY=build-gate GCS_BUCKET=build-gate python test_synthetic.py
+# Occlusion rays against real Blender objects.
+RUN python test_render_geometry.py
 
 EXPOSE 8080
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8080", "--workers", "1"]
