@@ -2783,6 +2783,30 @@ function linkResultTools(glbUrl) {
 	if (els.irlBtn) els.irlBtn.href = `/irl?avatar=${encodeURIComponent(glbUrl)}`;
 }
 
+// The one image a fresh generation was rebuilt from, for surfaces that show it
+// next to the model (Forge Reel's spec sheet). A photo the user uploaded is the
+// input; a text prompt's painted view is the reference. Multi-view jobs and
+// lanes with no reference image (geometry-first) return null: "one image in"
+// must only ever be said when it is true.
+function singleSourceImage(cfg, referenceUrls) {
+	const uploaded = Array.isArray(cfg?.imageUrls) ? cfg.imageUrls : [];
+	if (uploaded.length > 1) return null;
+	const url = Array.isArray(referenceUrls) ? referenceUrls[0] : null;
+	if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return null;
+	return { url, kind: uploaded.length === 1 ? 'photo' : 'reference' };
+}
+
+// A saved creation (gallery card or share link) keeps the image it was rebuilt
+// from as preview_image_url: the uploaded photo in image mode, the painted
+// reference on the text image path, nothing on a native text-to-3D lane. The
+// record cannot tell a photo from a painted reference, so it is labelled as the
+// reference image either way.
+function savedSourceImage(c) {
+	if (c?.multiview) return null;
+	const url = c?.preview_image_url;
+	return typeof url === 'string' && /^https?:\/\//i.test(url) ? { url, kind: 'reference' } : null;
+}
+
 // `glbUrl` is what the VIEWER loads and `downloadUrl` is what the Download
 // button hands over. They differ for a re-opened creation that has a delivery
 // variant (api/_lib/forge-store.js): the viewer takes the phone-sized meshopt +
@@ -2885,7 +2909,15 @@ function showResult(glbUrl, label, meta, { autoSaved = false, downloadUrl = null
 	// creationId lets the slicer handoff address the creation directly instead
 	// of parsing it out of a storage URL a lane may not have produced.
 	document.dispatchEvent(
-		new CustomEvent('forge:model-ready', { detail: { glbUrl, label, creationId: currentCreationId } }),
+		new CustomEvent('forge:model-ready', {
+			detail: {
+				glbUrl,
+				label,
+				creationId: currentCreationId,
+				engine: meta?.backend ? engineLabel(meta.backend) : null,
+				source: meta?.source || null,
+			},
+		}),
 	);
 	document.dispatchEvent(
 		new CustomEvent('tws:feature-done', {
@@ -3131,6 +3163,7 @@ function openCreation(c, { scroll = true } = {}) {
 			tier: c.tier,
 			path: c.path,
 			creatorUsername: c.creatorUsername || null,
+			source: savedSourceImage(c),
 		},
 		{ downloadUrl: c.glb_url },
 	);
@@ -3624,6 +3657,7 @@ async function run(cfg, { handoff = false } = {}) {
 				quality_gate: done.quality_gate ?? job.quality_gate,
 				quality_retry: done.quality_retry ?? job.quality_retry,
 				rigged: done.rigged ?? job.rigged,
+				source: singleSourceImage(cfg, done.reference_image_urls ?? job.reference_image_urls),
 			},
 			{ autoSaved: !!done.creation_id },
 		);

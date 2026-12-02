@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-02T15:20:24.616Z",
+	"generated_at": "2026-12-02T16:48:19.155Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -82,6 +82,16 @@
 			"title": "Docs · Scene Forge (text and photo to interactive 3D scenes)",
 			"summary": "How a sentence or a photo becomes a compiled three-live scene: the write, compile, repair and polish loop, the scene page and player, sandboxing, the /api/scene-forge HTTP API, the twelve MCP tools, the AI proxy and how to run it all locally.",
 			"link": "/docs/scene-forge",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "launch",
+			"title": "Docs · Scene Studio co-editing",
+			"summary": "Edit one Scene Studio scene with other people live: invite links with viewer or editor roles, presence, pinned comments, per-user undo and the shared Yjs document schema.",
+			"link": "/docs/scene-studio-co-editing",
 			"tags": [
 				"launch"
 			]
@@ -240,7 +250,7 @@
 			"date": "2026-12-02",
 			"type": "update",
 			"title": "Agent wallet keys can now be sealed by a hardware security module",
-			"summary": "Every custodial wallet key the platform holds can now be encrypted under a Google Cloud HSM key instead of a key kept in the server environment. Each secret gets its own data key, and only Cloud KMS can unwrap it, so a leaked database backup, a leaked env file or both together open nothing, every unwrap is an access-checked call in the audit log, and access can be revoked in one step. A KMS outage is reported as a retryable error and never mistaken for a lost key, so no wallet is ever abandoned because Google was briefly unreachable. Existing keys move over with a re-seal that checks each one still derives its stored address before writing, keeps a backup of every old value, and can be rolled back. The per-agent spend limits (1 SOL per transaction and 5 SOL per day by default) still cap what any single compromised signing request can move.",
+			"summary": "Every custodial wallet key the platform holds can now be encrypted under a Google Cloud HSM key instead of a key kept in the server environment. Each secret gets its own data key, and only Cloud KMS can unwrap it, so a leaked database backup, a leaked env file or both together open nothing, every unwrap is an access-checked call in the audit log, and access can be revoked in one step. A KMS outage is reported as a retryable error and never mistaken for a lost key, so no wallet is ever abandoned because Google was briefly unreachable. During an outage, Robinhood and home satellite connections answer \"try again in a minute\" instead of asking you to reconnect. Existing keys move over with a re-seal that checks each one still derives its stored address before writing, keeps a KMS-sealed backup of every old value, and can be rolled back. The per-agent spend limits (1 SOL per transaction and 5 SOL per day by default) still cap what a hijacked agent or session can move.",
 			"link": null,
 			"tags": [
 				"security"
@@ -324,6 +334,16 @@
 			"link": "/open-source",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
+			"title": "Forge Reel: a Spec sheet shot with the model's real numbers",
+			"summary": "Reel on /forge has a new Spec sheet shot. It opens on the wireframe, sweeps the textured surface in with a scan line, and overlays the file's measured face and vertex counts, texture resolution and PBR maps, the image the model was rebuilt from, and a strip of its actual texture channels. Every number is read from the GLB, never typed in. The same shot renders frame by frame to a smooth 1080p MP4 from the command line for posts.",
+			"link": "/forge",
+			"tags": [
+				"feature"
 			]
 		},
 		{
@@ -519,6 +539,17 @@
 		{
 			"date": "2026-12-02",
 			"type": "update",
+			"title": "Test your agent's speed and behavior with Agent Evals",
+			"summary": "Agent Evals is a new open source toolkit that runs scripted conversations against a live three.ws agent and reports what happened. Write scenarios as JSON or CSV, run them from the command line or a local web page, and get time to first chunk and total time percentiles for typed and spoken turns, a named reason for every failure, checks on the words and actions of each reply, and an optional grade from an agent acting as judge. It is derived under Apache-2.0 from Convai Evals and ships as a satellite repository.",
+			"link": null,
+			"tags": [
+				"sdk",
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
 			"title": "The subprocessor list now includes the fallback AI providers",
 			"summary": "Kilo Code, OVHcloud AI Endpoints, Pollinations and LLM7.io answer some text requests when the main AI providers refuse or are unavailable. They are now listed on the subprocessors page with their region and terms, and named in the Privacy Policy.",
 			"link": "/trust/subprocessors",
@@ -534,6 +565,17 @@
 			"link": "/legal/closed-products",
 			"tags": [
 				"security"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
+			"title": "threews: a command line for the three.ws API",
+			"summary": "A Go CLI that creates and runs agents, sends messages, schedules automations and calls any of the 224 documented operations from a terminal or script. It signs in with an API key, checks its commands against a pinned copy of the OpenAPI contract, and never pays or spends on-chain without an explicit --yes after printing the request.",
+			"link": null,
+			"tags": [
+				"feature",
+				"sdk"
 			]
 		},
 		{

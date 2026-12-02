@@ -225,10 +225,13 @@ over the finished model and hands back three real files:
 | `<name>-<shot>-hero.png` | The shot's hero frame on the reel backdrop | Thumbnails, link previews |
 | `<name>-<shot>-cutout.png` | The same frame with a transparent background | Dropping the model onto any design |
 
-Three shots ship. **Turntable** is one clean revolution whose last frame lands
+Four shots ship. **Turntable** is one clean revolution whose last frame lands
 exactly on its first, so it loops without a jump. **Hero push** opens wide and
-dollies into a three-quarter hero angle. **Low reveal** rises from below the
-horizon. Aspect is 16:9, 1:1 or 9:16, and length is 4, 8 or 12 seconds.
+dollies into a three-quarter hero angle. **Spec sheet** shows the mesh and its
+measured numbers (see [Spec sheet](#spec-sheet-the-model-and-its-real-numbers)).
+**Low reveal** rises from below the horizon. Aspect is 16:9, 1:1 or 9:16, and
+length is 4, 8 or 12 seconds (Spec sheet needs 8 or more, so a 4-second pick
+renders at 8).
 
 Everything runs client side. Nothing is uploaded, no job is queued, and no
 server renders anything, so a reel costs nothing and works while you are signed
@@ -261,6 +264,58 @@ by [tests/forge-reel.test.js](../tests/forge-reel.test.js).
 
 If a browser has no canvas video encoder, Reel says so and still produces both
 stills; it never reports a recording that did not happen.
+
+#### Spec sheet: the model and its real numbers
+
+The Spec sheet shot is a technical breakdown. It opens on the hidden-line
+wireframe, a scan line then sweeps the textured surface in across the frame,
+and the camera finishes on a three-quarter hero angle. A HUD over the shot
+carries:
+
+- `THREE.WS FORGE // <engine>` and the file's **face and vertex counts**;
+- the **texture resolution** (its largest map) **and PBR maps**, for example `PBR 2K  COLOR / ORM / NORMAL`;
+- the **image the model was rebuilt from**: the photo you uploaded, or the
+  reference image Forge painted from your prompt on the image path;
+- a strip of the actual **texture channels**, read from the GLB's own images;
+- a caption per phase (wireframe, surface, then "one image in, one model out"
+  when the source image is known).
+
+Every number is measured from the loaded GLB by `inspect()` in
+[src/shared/model-stage.js](../src/shared/model-stage.js) (triangles from the
+index buffers, textures deduped by image and labelled by material slot). None of
+it is typed in, so the HUD can never claim more than the file holds. Multi-view
+jobs and native text-to-3D lanes have no single source image, so the inset and
+the "one image in" caption are left out for them. Drawing lives in
+[src/shared/spec-sheet.js](../src/shared/spec-sheet.js), covered by
+[tests/spec-sheet.test.js](../tests/spec-sheet.test.js).
+
+**Rendering it for a post.** A browser recording on a machine without a GPU
+stutters, so the same shot also renders frame by frame from the command line.
+Each frame is drawn by the same `renderSpecFrame`, read back as a PNG and encoded
+with ffmpeg (H.264, CRF 18, faststart), so playback is a smooth 30 fps however
+long a frame took:
+
+```bash
+node scripts/forge-spec-reel.mjs \
+  --glb https://three.ws/cdn/forge/<owner>/<creation>.glb \
+  --source <reference image url or path> --source-kind reference \
+  --engine "TRELLIS (self-host)" --seconds 12 \
+  --out public/x-media/forge-spec-sheet/<name>.mp4
+```
+
+It writes `<name>.mp4`, `<name>-hero.png` and `<name>.json` (the measured
+stats). `--preview` writes three PNGs (wire, sweep, surface) instead of a video,
+which is the fast way to check framing. `--size` (default `1920x1080`) and
+`--fps` (default 30) set the output. On this CPU-only devbox SwiftShader draws a
+1080p frame in about 3 to 8 seconds, so a 12-second reel takes 20 to 45 minutes.
+
+The example in
+[public/x-media/forge-spec-sheet/](../public/x-media/forge-spec-sheet/) is a
+space fighter forged on production from one prompt on the image path: Forge
+painted the reference image, then self-hosted TRELLIS rebuilt it in 137 seconds
+on the free standard tier. The file measures 16,842 faces and 11,412 vertices,
+with 2K color and normal maps and a 1K ORM map. The HUD prints those counts and
+`PBR 2K`, the resolution of its largest map.
 
 ## Walkthrough
 

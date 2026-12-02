@@ -14,6 +14,8 @@ import {
 	reelFrameCount,
 	fitRadius,
 	REEL_FPS,
+	REEL_DURATIONS,
+	durationFor,
 } from '../src/forge-reel.js';
 
 const track = [
@@ -107,6 +109,19 @@ describe('pickVideoFormat', () => {
 	it('prefers MP4 when the browser can encode it', () => {
 		const chosen = pickVideoFormat((mime) => mime.startsWith('video/mp4'));
 		expect(chosen.ext).toBe('mp4');
+	});
+
+	// Chrome logs "the codec description is not supposed to change during the
+	// entire recording" on every avc1 MP4 recording, because avc1 freezes the
+	// H.264 parameter sets in the file header. avc3 carries them in-band.
+	it('records H.264 as avc3 when the browser offers it', () => {
+		const chosen = pickVideoFormat((mime) => mime.startsWith('video/mp4'));
+		expect(chosen.mime).toMatch(/codecs=avc3\./);
+	});
+
+	it('still records MP4 as avc1 on a browser without avc3', () => {
+		const chosen = pickVideoFormat((mime) => mime.startsWith('video/mp4') && !mime.includes('avc3'));
+		expect(chosen).toEqual({ mime: 'video/mp4;codecs=avc1.42E01E', ext: 'mp4' });
 	});
 
 	it('falls back to VP9 WebM when MP4 is unavailable', () => {
@@ -228,5 +243,26 @@ describe('aspects', () => {
 			expect(aspect.width % 2).toBe(0);
 			expect(aspect.height % 2).toBe(0);
 		}
+	});
+});
+
+describe('durationFor', () => {
+	const spec = REEL_PRESETS.find((p) => p.id === 'spec');
+
+	it('ships a spec sheet shot that needs time for its three beats', () => {
+		expect(spec).toBeTruthy();
+		expect(spec.overlay).toBe('spec');
+		expect(spec.minDuration).toBeGreaterThanOrEqual(8);
+	});
+
+	it('raises a pick below the shot minimum to the next offered length', () => {
+		expect(durationFor(spec, 4)).toBe(8);
+		expect(durationFor(spec, 12)).toBe(12);
+		expect(REEL_DURATIONS).toContain(durationFor(spec, 4));
+	});
+
+	it('leaves shots without a minimum alone', () => {
+		const turntable = REEL_PRESETS.find((p) => p.id === 'turntable');
+		expect(durationFor(turntable, 4)).toBe(4);
 	});
 });

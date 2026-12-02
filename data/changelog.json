@@ -10,7 +10,8 @@
 				"fix"
 			],
 			"link": "/floor-plan-to-3d"
-		},		{
+		},
+		{
 			"date": "2026-12-02",
 			"title": "Test your agent's speed and behavior with Agent Evals",
 			"summary": "Agent Evals is a new open source toolkit that runs scripted conversations against a live three.ws agent and reports what happened. Write scenarios as JSON or CSV, run them from the command line or a local web page, and get time to first chunk and total time percentiles for typed and spoken turns, a named reason for every failure, checks on the words and actions of each reply, and an optional grade from an agent acting as judge. It is derived under Apache-2.0 from Convai Evals and ships as a satellite repository.",
@@ -18,6 +19,15 @@
 				"sdk",
 				"feature"
 			]
+		},
+		{
+			"date": "2026-12-02",
+			"title": "Forge Reel: a Spec sheet shot with the model's real numbers",
+			"summary": "Reel on /forge has a new Spec sheet shot. It opens on the wireframe, sweeps the textured surface in with a scan line, and overlays the file's measured face and vertex counts, texture resolution and PBR maps, the image the model was rebuilt from, and a strip of its actual texture channels. Every number is read from the GLB, never typed in. The same shot renders frame by frame to a smooth 1080p MP4 from the command line for posts.",
+			"tags": [
+				"feature"
+			],
+			"link": "/forge"
 		},
 		{
 			"date": "2026-12-02",

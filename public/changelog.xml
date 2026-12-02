@@ -71,6 +71,14 @@
 			<description>How a sentence or a photo becomes a compiled three-live scene: the write, compile, repair and polish loop, the scene page and player, sandboxing, the /api/scene-forge HTTP API, the twelve MCP tools, the AI proxy and how to run it all locally.</description>
 		</item>
 		<item>
+			<title>Docs · Scene Studio co-editing</title>
+			<link>https://three.ws/docs/scene-studio-co-editing</link>
+			<guid isPermaLink="false">2026-12-02:Docs · Scene Studio co-editing</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Edit one Scene Studio scene with other people live: invite links with viewer or editor roles, presence, pinned comments, per-user undo and the shared Yjs document schema.</description>
+		</item>
+		<item>
 			<title>Docs · Synthetic Data Studio</title>
 			<link>https://three.ws/docs/synthetic-data</link>
 			<guid isPermaLink="false">2026-12-02:Docs · Synthetic Data Studio</guid>
@@ -196,7 +204,7 @@
 			<guid isPermaLink="false">2026-12-02:Agent wallet keys can now be sealed by a hardware security module</guid>
 			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
 			<category>security</category>
-			<description>Every custodial wallet key the platform holds can now be encrypted under a Google Cloud HSM key instead of a key kept in the server environment. Each secret gets its own data key, and only Cloud KMS can unwrap it, so a leaked database backup, a leaked env file or both together open nothing, every unwrap is an access-checked call in the audit log, and access can be revoked in one step. A KMS outage is reported as a retryable error and never mistaken for a lost key, so no wallet is ever abandoned because Google was briefly unreachable. Existing keys move over with a re-seal that checks each one still derives its stored address before writing, keeps a backup of every old value, and can be rolled back. The per-agent spend limits (1 SOL per transaction and 5 SOL per day by default) still cap what any single compromised signing request can move.</description>
+			<description>Every custodial wallet key the platform holds can now be encrypted under a Google Cloud HSM key instead of a key kept in the server environment. Each secret gets its own data key, and only Cloud KMS can unwrap it, so a leaked database backup, a leaked env file or both together open nothing, every unwrap is an access-checked call in the audit log, and access can be revoked in one step. A KMS outage is reported as a retryable error and never mistaken for a lost key, so no wallet is ever abandoned because Google was briefly unreachable. During an outage, Robinhood and home satellite connections answer &quot;try again in a minute&quot; instead of asking you to reconnect. Existing keys move over with a re-seal that checks each one still derives its stored address before writing, keeps a KMS-sealed backup of every old value, and can be rolled back. The per-agent spend limits (1 SOL per transaction and 5 SOL per day by default) still cap what a hijacked agent or session can move.</description>
 		</item>
 		<item>
 			<title>Buying a pass again adds 30 days instead of resetting the clock</title>
@@ -261,6 +269,14 @@
 			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
 			<category>fix</category>
 			<description>Character Studio now uses Space Grotesk, an open-licensed font, in place of a commercial typeface the site had no web license for. Every bundled open font now ships with its license text, the open-source credits page lists each font and the Creative Commons club assets with their authors, and the Hunyuan 3D model is labelled with its real community license.</description>
+		</item>
+		<item>
+			<title>Forge Reel: a Spec sheet shot with the model's real numbers</title>
+			<link>https://three.ws/forge</link>
+			<guid isPermaLink="false">2026-12-02:Forge Reel: a Spec sheet shot with the model's real numbers</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Reel on /forge has a new Spec sheet shot. It opens on the wireframe, sweeps the textured surface in with a scan line, and overlays the file's measured face and vertex counts, texture resolution and PBR maps, the image the model was rebuilt from, and a strip of its actual texture channels. Every number is read from the GLB, never typed in. The same shot renders frame by frame to a smooth 1080p MP4 from the command line for posts.</description>
 		</item>
 		<item>
 			<title>Home configurator: walk a furnished house and see your price</title>
@@ -415,6 +431,14 @@
 			<description>The Terms now include a full copyright complaint procedure: what a notice must contain, what happens after a takedown, how to send a counter-notice and when content comes back, and how repeat infringers are handled. A new Plans, Credits, and Payments section explains one-time 30-day passes, prepaid credits (not withdrawable, refunded when a paid action fails), recurring charges and how to stop them, marketplace purchases, and the refund policy, including the 14-day withdrawal right in the EEA and UK. Sign-up and sign-in now ask you to confirm you are at least 13, and the Terms state the parental-consent age for the EEA and UK.</description>
 		</item>
 		<item>
+			<title>Test your agent's speed and behavior with Agent Evals</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-02:Test your agent's speed and behavior with Agent Evals</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>sdk</category>
+			<description>Agent Evals is a new open source toolkit that runs scripted conversations against a live three.ws agent and reports what happened. Write scenarios as JSON or CSV, run them from the command line or a local web page, and get time to first chunk and total time percentiles for typed and spoken turns, a named reason for every failure, checks on the words and actions of each reply, and an optional grade from an agent acting as judge. It is derived under Apache-2.0 from Convai Evals and ships as a satellite repository.</description>
+		</item>
+		<item>
 			<title>The subprocessor list now includes the fallback AI providers</title>
 			<link>https://three.ws/trust/subprocessors</link>
 			<guid isPermaLink="false">2026-12-02:The subprocessor list now includes the fallback AI providers</guid>
@@ -429,6 +453,14 @@
 			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
 			<category>security</category>
 			<description>To keep three.ws safe to use in the US, these no longer take new money: agent vaults, swarms, automatic copy trading and copy-trading performance fees, paid live signals, paid gacha pulls, paid wheel spins, staked event markets, the fee bridge, sealed wallet drops, funded human tasks, live perpetual futures, live prediction-market orders, holder rewards and draws, and trading or reviews by platform-owned agents (now also left out of every public figure). The coin demo that showed holder draws is gone. Accounts opened from 2 December 2026 connect their own wallet instead of getting one held by three.ws. Nothing you already hold is frozen: redeem, exit, withdraw, unfollow, cancel, claim and refund all still work, the free wheel spin and paper trading stay, and prepaid x402 withdrawals are now checked against the US sanctions list. A closed action shows what still works and links to the full list.</description>
+		</item>
+		<item>
+			<title>threews: a command line for the three.ws API</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-02:threews: a command line for the three.ws API</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>A Go CLI that creates and runs agents, sends messages, schedules automations and calls any of the 224 documented operations from a terminal or script. It signs in with an API key, checks its commands against a pinned copy of the OpenAPI contract, and never pays or spends on-chain without an explicit --yes after printing the request.</description>
 		</item>
 		<item>
 			<title>Vision Assistant: talk with your three.ws agent about whatever you are looking at</title>

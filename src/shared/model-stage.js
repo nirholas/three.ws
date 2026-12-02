@@ -276,8 +276,119 @@ export async function createModelStage(modelUrl, { width, height, backdrop, fov 
 		baseRadius = fitRadius(sphere.radius, baseFov, aspect, margin);
 	}
 
+	// ---- spec pass: hidden-line wireframe and an honest read of the mesh ----
+	//
+	// Built lazily, only for callers that ask for the spec look (Forge Reel's
+	// "Spec sheet" shot), so a plain turntable never pays for the extra
+	// materials.
+	let specMats = null;
+	function specMaterials() {
+		if (specMats) return specMats;
+		specMats = {
+			// Dark fill that writes depth, pushed back a hair so the wire drawn
+			// over it wins the depth test: back edges are hidden, front edges show.
+			fill: new THREE.MeshBasicMaterial({
+				color: 0x070b14,
+				polygonOffset: true,
+				polygonOffsetFactor: 1,
+				polygonOffsetUnits: 1,
+			}),
+			wire: new THREE.MeshBasicMaterial({
+				color: 0x4fc3ff,
+				wireframe: true,
+				transparent: true,
+				opacity: 0.5,
+				depthWrite: false,
+			}),
+			background: new THREE.Color(0x05070d),
+		};
+		return specMats;
+	}
+
+	/**
+	 * Render the textured model, then the hidden-line wireframe over the left
+	 * `split` fraction of the frame (1 = all wire, 0 = all surface).
+	 */
+	function renderSplit(split, { wireColor } = {}) {
+		const k = Math.min(1, Math.max(0, Number(split) || 0));
+		renderer.setScissorTest(false);
+		renderer.render(scene, camera);
+		if (k <= 0) return;
+
+		const mats = specMaterials();
+		if (wireColor) mats.wire.color.set(wireColor);
+		const prevBackground = scene.background;
+		const prevOverride = scene.overrideMaterial;
+		const shadowWasVisible = shadow ? shadow.visible : false;
+		if (shadow) shadow.visible = false;
+
+		renderer.setScissorTest(true);
+		renderer.setScissor(0, 0, Math.ceil(size.w * k), size.h);
+		scene.background = prevBackground ? mats.background : null;
+		scene.overrideMaterial = mats.fill;
+		renderer.render(scene, camera);
+		const autoClear = renderer.autoClear;
+		renderer.autoClear = false;
+		scene.background = null;
+		scene.overrideMaterial = mats.wire;
+		renderer.render(scene, camera);
+		renderer.autoClear = autoClear;
+
+		scene.overrideMaterial = prevOverride;
+		scene.background = prevBackground;
+		if (shadow) shadow.visible = shadowWasVisible;
+		renderer.setScissorTest(false);
+	}
+
+	/**
+	 * What is actually in this GLB: triangle and vertex counts summed over
+	 * every mesh, and each distinct texture by the PBR slot it fills. Read from
+	 * the parsed scene, so the numbers on a spec sheet are the file's own.
+	 */
+	function inspect() {
+		let triangles = 0;
+		let vertices = 0;
+		let meshes = 0;
+		const seen = new Map();
+		const slotOf = {
+			map: 'color',
+			normalMap: 'normal',
+			metalnessMap: 'orm',
+			roughnessMap: 'orm',
+			aoMap: 'orm',
+			emissiveMap: 'emissive',
+		};
+		model.traverse((node) => {
+			if (!node.isMesh || !node.geometry) return;
+			meshes++;
+			const geo = node.geometry;
+			const position = geo.getAttribute('position');
+			const count = position ? position.count : 0;
+			vertices += count;
+			triangles += Math.floor((geo.index ? geo.index.count : count) / 3);
+			const materials = Array.isArray(node.material) ? node.material : [node.material];
+			for (const material of materials) {
+				if (!material) continue;
+				for (const [key, slot] of Object.entries(slotOf)) {
+					const tex = material[key];
+					const image = tex?.image;
+					if (!image || seen.has(tex.uuid)) continue;
+					seen.set(tex.uuid, {
+						slot,
+						width: Number(image.width) || 0,
+						height: Number(image.height) || 0,
+						image,
+					});
+				}
+			}
+		});
+		return { triangles, vertices, meshes, textures: [...seen.values()] };
+	}
+
 	return {
 		canvas,
+		inspect,
+		renderSplit,
 		/** Animation clips baked into the GLB (for callers that want them). */
 		animations: gltf.animations || [],
 		setCamera,
@@ -302,6 +413,10 @@ export async function createModelStage(modelUrl, { width, height, backdrop, fov 
 			if (wasOn) scene.background = backdropTexture;
 		},
 		dispose: () => {
+			if (specMats) {
+				specMats.fill.dispose();
+				specMats.wire.dispose();
+			}
 			backdropTexture.dispose?.();
 			dracoLoader.dispose?.();
 			renderer.dispose();

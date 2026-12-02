@@ -34,6 +34,7 @@
  */
 
 import { createModelStage, sampleTrack, fitRadius } from './shared/model-stage.js';
+import { renderSpecFrame, fitTrack } from './shared/spec-sheet.js';
 
 // The track sampler and framing maths live with the shared stage; re-exported
 // so the reel's public surface (and tests/forge-reel.test.js) is unchanged.
@@ -97,6 +98,19 @@ export const REEL_PRESETS = [
 		],
 	},
 	{
+		id: 'spec',
+		label: 'Spec sheet',
+		blurb: 'Wireframe first, then the surface sweeps in, with the real face count, texture maps and source image on screen.',
+		heroT: 0.82,
+		minDuration: 8,
+		overlay: 'spec',
+		track: [
+			{ t: 0, theta: -42, phi: 80, radius: 1.12, fov: 1, ease: 'linear' },
+			{ t: 0.5, theta: 18, phi: 74, radius: 1.02, fov: 1, ease: 'inout' },
+			{ t: 1, theta: 78, phi: 70, radius: 0.98, fov: 0.97, ease: 'inout' },
+		],
+	},
+	{
 		id: 'reveal',
 		label: 'Low reveal',
 		blurb: 'Rises from below the horizon into the hero angle. Good for props.',
@@ -108,6 +122,21 @@ export const REEL_PRESETS = [
 		],
 	},
 ];
+
+/** HUD and wireframe colour for the spec sheet shot. */
+export const SPEC_ACCENT = '#5cc8ff';
+
+/**
+ * The reel length to use for a preset: a preset that needs time to tell its
+ * story (the spec sheet's wire, sweep and surface beats) raises a shorter pick
+ * to its minimum rather than cramming three beats into four seconds.
+ */
+export function durationFor(preset, seconds) {
+	const min = Number(preset?.minDuration) || 0;
+	const pick = Number(seconds) || REEL_DURATIONS[0];
+	if (pick >= min) return pick;
+	return REEL_DURATIONS.find((d) => d >= min) || REEL_DURATIONS[REEL_DURATIONS.length - 1];
+}
 
 /**
  * How many frames a reel contains.
@@ -126,8 +155,13 @@ export function reelFrameCount(seconds, fps = REEL_FPS) {
  * MP4 is preferred because it drops straight into a slide, a phone, or a post
  * without conversion. Chrome gained MP4 recording only recently and Safari
  * spells its codecs differently, so VP9 WebM stays as the universal floor.
+ *
+ * avc3 comes before avc1. avc1 writes the H.264 parameter sets once into the
+ * file header, so Chrome's muxer warns on every recording that they must not
+ * change; avc3 repeats them in the stream, which every player decodes.
  */
 export const REEL_MIME_CANDIDATES = [
+	{ mime: 'video/mp4;codecs=avc3.42E01E', ext: 'mp4' },
 	{ mime: 'video/mp4;codecs=avc1.42E01E', ext: 'mp4' },
 	{ mime: 'video/mp4', ext: 'mp4' },
 	{ mime: 'video/webm;codecs=vp9', ext: 'webm' },
@@ -236,12 +270,23 @@ function mountForgeReel() {
 	};
 
 	const choice = { preset: REEL_PRESETS[0], aspect: REEL_ASPECTS[0], duration: REEL_DURATIONS[0] };
+	// What Forge told us about the model on screen: the engine that made it and
+	// the single image it was rebuilt from. Keyed by GLB URL so a gallery model
+	// opened later never inherits a previous generation's source image.
+	let provenance = null;
+	document.addEventListener('forge:model-ready', (event) => {
+		const d = event.detail || {};
+		provenance = d.glbUrl ? { glbUrl: d.glbUrl, engine: d.engine || null, source: d.source || null } : null;
+	});
 	let busy = false;
 	let cancelled = false;
 	let lastFocus = null;
 	let stage = null;
 	let stageUrl = null;
 	const artefacts = [];
+	// The spec sheet composites the HUD over the stage on this 2D canvas.
+	let composite = null;
+	let spec = null;
 
 	buildChoiceRow(el.presets, REEL_PRESETS, 'preset');
 	buildChoiceRow(el.aspects, REEL_ASPECTS, 'aspect');
@@ -261,6 +306,7 @@ function mountForgeReel() {
 				for (const sib of host.querySelectorAll('.reel-chip')) {
 					sib.setAttribute('aria-pressed', String(sib.dataset.id === item.id));
 				}
+				if (kind === 'preset') syncDurations();
 				syncSummary();
 			});
 			host.appendChild(b);
@@ -277,12 +323,23 @@ function mountForgeReel() {
 			b.innerHTML = `<span class="reel-chip-label">${seconds}s</span>`;
 			b.addEventListener('click', () => {
 				choice.duration = seconds;
-				for (const sib of host.querySelectorAll('.reel-chip')) {
-					sib.setAttribute('aria-pressed', String(Number(sib.dataset.id) === seconds));
-				}
+				syncDurations();
 				syncSummary();
 			});
 			host.appendChild(b);
+		}
+	}
+
+	// Lengths shorter than the chosen shot's minimum are disabled, and a pick
+	// below it is raised, so the chips always show the length that will render.
+	function syncDurations() {
+		const min = Number(choice.preset.minDuration) || 0;
+		choice.duration = durationFor(choice.preset, choice.duration);
+		for (const chip of el.durations.querySelectorAll('.reel-chip')) {
+			const seconds = Number(chip.dataset.id);
+			chip.disabled = seconds < min;
+			chip.title = chip.disabled ? `${choice.preset.label} needs at least ${min}s` : '';
+			chip.setAttribute('aria-pressed', String(seconds === choice.duration));
 		}
 	}
 
@@ -293,8 +350,9 @@ function mountForgeReel() {
 	function syncSummary() {
 		const format = pickVideoFormat(supportsMime);
 		const { width, height } = choice.aspect;
+		const seconds = durationFor(choice.preset, choice.duration);
 		el.summary.textContent = format
-			? `${width} by ${height} ${format.ext.toUpperCase()}, ${choice.duration}s at ${REEL_FPS}fps, plus two PNG stills.`
+			? `${width} by ${height} ${format.ext.toUpperCase()}, ${seconds}s at ${REEL_FPS}fps, plus two PNG stills.`
 			: 'This browser cannot encode video, so Reel will render the stills only.';
 	}
 
@@ -407,9 +465,11 @@ function mountForgeReel() {
 		try {
 			await ensureStage(modelUrl);
 			if (cancelled) return void abandon();
+			await prepareSpec(modelUrl);
+			if (cancelled) return void abandon();
 
 			const format = pickVideoFormat(supportsMime);
-			if (format && typeof stage.canvas.captureStream === 'function') {
+			if (format && typeof outputCanvas().captureStream === 'function') {
 				setPhase('Rendering the reel', false);
 				const video = await renderVideo(format);
 				if (video) addArtefact('Video', video.blob, video.filename);
@@ -460,8 +520,51 @@ function mountForgeReel() {
 		el.stage.appendChild(stage.canvas);
 	}
 
+	/**
+	 * Spec sheet setup: read the mesh's real numbers and load the source image.
+	 * Plain shots clear it, so the stage canvas is recorded directly.
+	 */
+	async function prepareSpec(modelUrl) {
+		if (choice.preset.overlay !== 'spec') {
+			spec = null;
+			el.stage.replaceChildren(stage.canvas);
+			return;
+		}
+		const known = provenance && provenance.glbUrl === modelUrl ? provenance : null;
+		const source = known?.source?.url ? await loadSourceImage(known.source.url) : null;
+		spec = {
+			track: fitTrack(stage, choice.preset.track),
+			stats: stage.inspect(),
+			engine: known?.engine || null,
+			source: source ? { image: source, kind: known.source.kind } : null,
+		};
+		composite = composite || document.createElement('canvas');
+		composite.width = choice.aspect.width;
+		composite.height = choice.aspect.height;
+		el.stage.replaceChildren(composite);
+	}
+
+	function outputCanvas() {
+		return spec ? composite : stage.canvas;
+	}
+
+	// One frame of the shot at time t, drawn onto the canvas being recorded.
+	function drawFrame(t, { backdrop = true } = {}) {
+		if (!spec) {
+			stage.setBackdrop(backdrop);
+			stage.setCamera(sampleTrack(choice.preset.track, t));
+			stage.render();
+			return;
+		}
+		renderSpecFrame(stage, composite.getContext('2d'), t, {
+			...spec,
+			accent: SPEC_ACCENT,
+			backdrop,
+		});
+	}
+
 	async function renderVideo(format) {
-		const stream = stage.canvas.captureStream(0);
+		const stream = outputCanvas().captureStream(0);
 		const track = stream.getVideoTracks()[0];
 		const recorder = new MediaRecorder(stream, {
 			mimeType: format.mime,
@@ -475,10 +578,8 @@ function mountForgeReel() {
 			recorder.onstop = () => resolve();
 		});
 
-		const frames = reelFrameCount(choice.duration);
-		stage.setBackdrop(true);
-		stage.setCamera(sampleTrack(choice.preset.track, 0));
-		stage.render();
+		const frames = reelFrameCount(durationFor(choice.preset, choice.duration));
+		drawFrame(0);
 		await nextFrame();
 
 		recorder.start(250);
@@ -491,8 +592,7 @@ function mountForgeReel() {
 			const due = startedAt + (i * 1000) / REEL_FPS;
 			while (performance.now() < due && !cancelled) await nextFrame();
 			if (cancelled) break;
-			stage.setCamera(sampleTrack(choice.preset.track, i / frames));
-			stage.render();
+			drawFrame(i / frames);
 			track.requestFrame?.();
 			setProgress((i + 1) / frames, `frame ${i + 1} of ${frames}`);
 		}
@@ -520,12 +620,10 @@ function mountForgeReel() {
 	 */
 	async function renderStills() {
 		const out = [];
-		const hero = sampleTrack(choice.preset.track, choice.preset.heroT);
+		const hero = sampleTrack(spec?.track || choice.preset.track, choice.preset.heroT);
 
-		stage.setBackdrop(true);
-		stage.setCamera(hero);
-		stage.render();
-		const onBackdrop = await canvasBlob(stage.canvas);
+		drawFrame(choice.preset.heroT);
+		const onBackdrop = await canvasBlob(outputCanvas());
 		if (onBackdrop) {
 			out.push({
 				label: `Hero still ${choice.aspect.label}`,
@@ -622,6 +720,22 @@ function mountForgeReel() {
 // ---------------------------------------------------------------------------
 
 const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Load the model's source image for the HUD inset, CORS-clean or not at all:
+ * a tainted image would make the recording canvas unreadable, so an image the
+ * host will not share is skipped and the slot is simply left off.
+ */
+function loadSourceImage(url) {
+	return new Promise((resolve) => {
+		const img = new Image();
+		img.crossOrigin = 'anonymous';
+		img.decoding = 'async';
+		img.onload = () => resolve(img.naturalWidth > 0 ? img : null);
+		img.onerror = () => resolve(null);
+		img.src = url;
+	});
+}
 
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
 
