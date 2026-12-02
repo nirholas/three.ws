@@ -231,7 +231,7 @@ safetensors==0.8.0
     #   accelerate
     #   diffusers
     #   transformers
-setuptools==84.1.0
+setuptools==81.0.0
     # via torch
 shellingham==1.5.4
     # via typer

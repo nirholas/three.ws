@@ -93,3 +93,23 @@ updates:
       - dependency-name: "@noble/hashes"
         versions:
           - ">=2.0.0"
+  # The Cosmos world worker installs requirements.txt with
+  # `uv pip install --torch-backend cu128`, so torch, torchvision and the CUDA
+  # libraries resolve only from the CUDA 12.8 index, and torch 2.11+cu128
+  # requires setuptools<82. A setuptools security bump (5bfb18813, 2026-11-18)
+  # re-resolved the lock against PyPI to torch 2.15 with CUDA 13 and the image
+  # stopped building. Move torch and the lock together, by hand, with
+  # `uv pip compile --torch-backend cu128`.
+  # workers/model-cosmos/test_requirements_lock.py holds the lock on the backend.
+  - package-ecosystem: pip
+    directory: /workers/model-cosmos
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    ignore:
+      - dependency-name: "torch"
+      - dependency-name: "torchvision"
+      - dependency-name: "nvidia-*"
+      - dependency-name: "setuptools"
+        versions:
+          - ">=82.0.0"

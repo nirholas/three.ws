@@ -31,6 +31,14 @@ def test_torch_and_torchvision_are_pinned_to_the_dockerfile_cuda_backend():
         assert pins[name].endswith("+" + backend), f"{name}=={pins[name]} is not a +{backend} build"
 
 
+def test_setuptools_stays_inside_the_range_the_pinned_torch_accepts():
+    # torch 2.11+cu128 declares setuptools<82; a bump past it makes the lock unsatisfiable.
+    pins = _pins()
+    if pins["torch"].startswith("2.11."):
+        major = int(pins["setuptools"].split(".")[0])
+        assert major < 82, f"setuptools=={pins['setuptools']} is outside torch {pins['torch']}'s setuptools<82"
+
+
 def test_cuda_runtime_libraries_match_the_backend_major_version():
     major = _backend()[2:4]
     stray = sorted(n for n in _pins() if re.match(r"nvidia-.*", n) and not n.endswith(f"-cu{major}"))
