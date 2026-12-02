@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-02T01:09:01.270Z",
+	"generated_at": "2026-12-02T01:34:20.885Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -122,6 +122,16 @@
 			"title": "Open and edit OpenUSD stages in the browser",
 			"summary": "The new /usd viewer opens USD, USDA, USDC, USDZ and multi-file folders with the real OpenUSD engine. It reads scale and up axis correctly, lists layers, references and payloads, switches variants live, measures in meters and feet, exports USDZ, USDA or GLB, and validates the result with usdchecker. The inspect_openusd MCP tool reads any public stage for agents.",
 			"link": "/usd",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
+			"title": "Synthetic training data: YAML recipes, staged curricula, recolored materials and real clutter",
+			"summary": "Write a synthetic dataset recipe in YAML and get errors and typo warnings with line numbers. A curriculum renders it in stages that only ever widen: pose, camera and color first, then lighting and surface grime, then clutter. The renderer now gives every object its own randomized hue, saturation, brightness and grime, and can scatter real models from the asset catalog (wet-floor signs, barrels, propane tanks) as unlabeled clutter instead of plain boxes. Occlusion labels are fixed: objects away from the scene origin were measured against the wrong geometry. Ready-made curricula cover a warehouse pallet jack detector and an overhead conveyor inspection line, and one command writes worker-ready jobs with every catalog model resolved.",
+			"link": "/docs/synthetic-recipes",
 			"tags": [
 				"feature"
 			]

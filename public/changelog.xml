@@ -103,6 +103,14 @@
 			<description>The new /usd viewer opens USD, USDA, USDC, USDZ and multi-file folders with the real OpenUSD engine. It reads scale and up axis correctly, lists layers, references and payloads, switches variants live, measures in meters and feet, exports USDZ, USDA or GLB, and validates the result with usdchecker. The inspect_openusd MCP tool reads any public stage for agents.</description>
 		</item>
 		<item>
+			<title>Synthetic training data: YAML recipes, staged curricula, recolored materials and real clutter</title>
+			<link>https://three.ws/docs/synthetic-recipes</link>
+			<guid isPermaLink="false">2026-12-02:Synthetic training data: YAML recipes, staged curricula, recolored materials and real clutter</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Write a synthetic dataset recipe in YAML and get errors and typo warnings with line numbers. A curriculum renders it in stages that only ever widen: pose, camera and color first, then lighting and surface grime, then clutter. The renderer now gives every object its own randomized hue, saturation, brightness and grime, and can scatter real models from the asset catalog (wet-floor signs, barrels, propane tanks) as unlabeled clutter instead of plain boxes. Occlusion labels are fixed: objects away from the scene origin were measured against the wrong geometry. Ready-made curricula cover a warehouse pallet jack detector and an overhead conveyor inspection line, and one command writes worker-ready jobs with every catalog model resolved.</description>
+		</item>
+		<item>
 			<title>Docs · Use it anywhere: one Forge model, every destination</title>
 			<link>https://three.ws/docs/use-anywhere</link>
 			<guid isPermaLink="false">2026-12-01:Docs · Use it anywhere: one Forge model, every destination</guid>
