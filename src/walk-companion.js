@@ -13,7 +13,7 @@
 // lazy import() chunk and isn't pulled in until the avatar detaches.
 
 import { createWalkCompanion } from '../walk-sdk/src/companion.js';
-import { DEFAULT_EXCLUDED_PREFIXES } from '../walk-sdk/src/config.js';
+import { COMPANION_EXCLUDED_ROUTES } from './walk-companion-routes.js';
 import { installTransitions } from './walk-companion-transitions.js';
 import { createWalkTrails2D, createTrailSetting, TRAIL_STYLE_LABELS } from './walk-trails.js';
 import { installClickToWalk } from './walk-companion-click-to-walk.js';
@@ -33,20 +33,8 @@ const walk = createWalkCompanion({
 	manifestUrl: '/animations/manifest.json',
 	// "Make your own" link in the avatar picker → the avatar builder.
 	docsUrl: '/avatar-studio',
-	// /concierge mounts its own corner widget (the live Concierge demo); two
-	// companions fighting over the same corner reads as broken, so the walk
-	// mascot sits that page out. /agent-studio is the same case for the same
-	// reason the SDK's own list carries /avatar-studio and /pose: its left half
-	// is a persistent live stage of THIS user's agent, so the corner mascot is a
-	// second copy of the same body, and its 218px corner reservation pushed the
-	// stack's chips into the middle of the editing panel at 320px.
-	// /timeline is a full-screen 3D scene with its own idle-animated guide
-	// walking the path, and its bottom-right corner is the auto-play button:
-	// the corner mascot sat exactly on top of it and swallowed the click.
-	// /crawl already walks every crawling agent's own body across its live
-	// screen; a corner mascot narrating the page beside them is a second,
-	// unrelated avatar competing for the same attention.
-	excludedRoutes: [...DEFAULT_EXCLUDED_PREFIXES, '/concierge', '/agent-studio', '/timeline', '/crawl'],
+	// Pages the companion sits out, and why each one does: see walk-companion-routes.js.
+	excludedRoutes: COMPANION_EXCLUDED_ROUTES,
 });
 
 // public/nav.js drives the companion through this global (toggle from the nav
