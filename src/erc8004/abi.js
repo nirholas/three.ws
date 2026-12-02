@@ -145,6 +145,20 @@ const MAINNET = {
 	validationRegistry: '', // not yet deployed on mainnet
 };
 
+// Elysium (Kinetiq, chain 99901) has no canonical deployment, and the canonical
+// addresses cannot be created there (their upgrade is signed by the canonical
+// owner key). It runs the immutable port of the same contracts
+// (contracts/src/erc8004): identical interface, no owner, no upgrade path, no
+// payable function. Addresses are fixed by CREATE2 through the Arachnid factory
+// (contracts/script/erc8004/DeployImmutableRegistries.s.sol) and do not depend
+// on the deployer. Writes are refused until the bytecode is live
+// (getLiveIdentityRegistry in agent-registry.js).
+const ELYSIUM = {
+	identityRegistry: '0x0e500E8185b590aAF27883ED02a1B72Dd6128A77',
+	reputationRegistry: '0x4E6b3A3e4832fb2678F6A1d23E9a80Af8C6C958A',
+	validationRegistry: '',
+};
+
 /**
  * Known deployments keyed by chainId.
  */
@@ -165,6 +179,7 @@ export const REGISTRY_DEPLOYMENTS = {
 	43114: MAINNET, // Avalanche
 	59144: MAINNET, // Linea
 	534352: MAINNET, // Scroll
+	99901: ELYSIUM, // Elysium (immutable port, see above)
 
 	// Testnets
 	97: TESTNET, // BSC Testnet

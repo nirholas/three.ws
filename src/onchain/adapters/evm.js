@@ -5,7 +5,7 @@
  * don't fork wallet state. The adapter is a thin facade over those helpers.
  */
 
-import { ensureWallet, getIdentityRegistry } from '../../erc8004/agent-registry.js';
+import { ensureWallet, getLiveIdentityRegistry } from '../../erc8004/agent-registry.js';
 import { switchChain, CHAIN_META } from '../../erc8004/chain-meta.js';
 import { evm } from '../chain-ref.js';
 
@@ -39,7 +39,7 @@ export class EvmAdapter {
 	async signAndSend(prep, ref) {
 		if (ref.family !== 'evm') throw new Error('EvmAdapter expects an EVM ChainRef');
 		const { signer } = await ensureWallet();
-		const registry = getIdentityRegistry(ref.chainId, signer);
+		const registry = await getLiveIdentityRegistry(ref.chainId, signer);
 
 		const tx = await registry['register(string)'](prep.metadataUri);
 		const receipt = await tx.wait();

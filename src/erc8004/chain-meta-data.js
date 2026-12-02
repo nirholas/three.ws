@@ -161,6 +161,14 @@ export const CHAIN_META = {
 		explorer: 'https://scrollscan.com',
 		testnet: false,
 	},
+	99901: {
+		name: 'Elysium',
+		shortName: 'Elysium',
+		currency: { name: 'HYPE', symbol: 'HYPE', decimals: 18 },
+		rpcUrl: 'https://rpc.elysium.kinetiq.xyz',
+		explorer: 'https://elysium.kinetiq.xyz',
+		testnet: false,
+	},
 
 	// ── Testnets ──────────────────────────────────────────────────────────
 	97: {

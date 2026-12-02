@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-02",
+			"title": "Deploy 3D agents to Elysium from your own wallet",
+			"summary": "Elysium, Kinetiq's chain with HYPE as gas, is now a deploy target for three.ws agents. Pick Elysium in the register flow and your agent gets an ERC-8004 identity there, minted to your own wallet, with you paying the HYPE gas. three.ws never holds funds on Elysium. The standard ERC-8004 registry cannot be created on Elysium, so it runs a locked copy of the same contracts: no owner, no upgrade path and no way to receive funds, at addresses fixed in advance. Registering opens the moment those contracts are on chain. Until then the register button says so and sends nothing, so nobody pays gas for a mint that would do nothing. Every other chain gets the same check before a register or update is sent.",
+			"tags": [
+				"feature"
+			],
+			"link": "/register"
+		},
+		{
+			"date": "2026-12-02",
 			"title": "Floor plan doors swing on real hinges in Isaac Sim and Newton",
 			"summary": "Export a floor plan from Floor Plan to 3D as OpenUSD and every door is now its own rigid body on a revolute hinge. It closes flush into its doorway, opens to 90 degrees, and hinge damping brings a swinging door to rest, while the walls stay one static collider so doorways stay open for robots. Each door is kept from colliding with its own frame, which otherwise made doors jitter and fly between their stops. In NVIDIA's open-source Newton physics engine, all six doors of the sample apartment closed and opened to their exact stops with under 0.1 mm of hinge drift. Forge, the export_openusd MCP tool and the floor plan page now say how many hinged doors an export has.",
 			"tags": [

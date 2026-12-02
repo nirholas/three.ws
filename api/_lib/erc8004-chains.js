@@ -10,6 +10,13 @@
 export const IDENTITY_REGISTRY_MAINNET = '0x8004A169FB4a3325136EB29fA0ceB6D2e539a432';
 export const IDENTITY_REGISTRY_TESTNET = '0x8004A818BFB912233c491871b3d84c89A494BD9e';
 
+// Elysium (Kinetiq, chain 99901) has no canonical deployment and the canonical
+// addresses cannot be created there, so it runs the immutable port of the same
+// registry (contracts/src/erc8004/ImmutableIdentityRegistry.sol, CREATE2 via the
+// Arachnid factory, deployer-independent). Same interface and events, so the
+// crawler and every read below treat it like any other chain.
+export const IDENTITY_REGISTRY_ELYSIUM = '0x0e500E8185b590aAF27883ED02a1B72Dd6128A77';
+
 // ValidationRegistry: the canonical ERC-8004 reference deployment
 // (`ValidationRegistryUpgradeable` behind an ERC-1967 proxy), the same family of
 // 0x8004-vanity addresses as the Identity Registry above, one address per
@@ -339,11 +346,28 @@ export const CHAINS = [
 		explorer: 'https://testnet.snowtrace.io',
 		rpcUrls: ['https://api.avax-test.network/ext/bc/C/rpc', 'https://avalanche-fuji-c-chain-rpc.publicnode.com', 'https://avalanche-fuji.drpc.org'],
 	},
+	{
+		id: 99901,
+		name: 'Elysium',
+		testnet: false,
+		registry: IDENTITY_REGISTRY_ELYSIUM,
+		// No validation registry exists on Elysium; '' renders no badge.
+		validationRegistry: '',
+		explorer: 'https://elysium.kinetiq.xyz',
+		// The explorer serves /address and /tx at its root but has no verified
+		// per-token page format, so agent links open the registry's address page.
+		tokenPages: false,
+		// Keyless rungs: Kinetiq's public RPC, then dRPC. Both answered eth_chainId
+		// and an eth_call-class read identically on 2026-12-02. RPC_URL_99901 and
+		// Alchemy's elysium-mainnet (api/_lib/evm/rpc.js) lead them when configured.
+		rpcUrls: ['https://rpc.elysium.kinetiq.xyz', 'https://elysium.drpc.org'],
+	},
 ];
 
 // Decorate each chain with its ValidationRegistry address (deterministic by
 // network class). Mainnet entries carry '' until a mainnet deployment exists.
 for (const c of CHAINS) {
+	if (c.validationRegistry !== undefined) continue;
 	c.validationRegistry = c.testnet ? VALIDATION_REGISTRY_TESTNET : VALIDATION_REGISTRY_MAINNET;
 }
 
@@ -361,6 +385,7 @@ export function validationRegistryFor(chainId) {
 export function tokenExplorerUrl(chainId, agentId) {
 	const c = CHAIN_BY_ID[chainId];
 	if (!c) return null;
+	if (c.tokenPages === false) return `${c.explorer}/address/${c.registry}`;
 	return `${c.explorer}/token/${c.registry}?a=${agentId}`;
 }
 

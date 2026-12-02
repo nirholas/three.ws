@@ -11,6 +11,30 @@ remappings = [
     "forge-std/=lib/forge-std/src/",
 ]
 
+# The immutable ERC-8004 registries (src/erc8004). They deploy through CREATE2,
+# so their addresses depend on the exact bytecode: every setting here is pinned
+# and must never change once a chain has them (see script/erc8004/DeployImmutableRegistries.s.sol).
+# via_ir is required (the canonical feedback struct write is stack-too-deep
+# without it), and the metadata hash is dropped so the bytecode does not depend
+# on source paths or comments.
+[profile.erc8004]
+src = "src/erc8004"
+test = "test/erc8004"
+script = "script/erc8004"
+out = "out-erc8004"
+libs = ["lib"]
+solc_version = "0.8.24"
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 200
+via_ir = true
+bytecode_hash = "none"
+cbor_metadata = false
+remappings = [
+    "@openzeppelin/=lib/openzeppelin-contracts/",
+    "forge-std/=lib/forge-std/src/",
+]
+
 [rpc_endpoints]
 base_sepolia = "${BASE_SEPOLIA_RPC_URL}"
 base = "${BASE_RPC_URL}"

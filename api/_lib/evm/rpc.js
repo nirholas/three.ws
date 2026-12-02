@@ -29,6 +29,8 @@ const ALCHEMY_SUBDOMAIN = {
 	59144: 'linea-mainnet',
 	534352: 'scroll-mainnet',
 	324: 'zksync-mainnet',
+	// Elysium (Kinetiq): Alchemy is the provider Kinetiq recommends for production traffic.
+	99901: 'elysium-mainnet',
 	// testnets
 	84532: 'base-sepolia',
 	421614: 'arb-sepolia',
@@ -47,6 +49,7 @@ const ALCHEMY_CHAIN_KEY = {
 	137: 'ALCHEMY_POLYGON_KEY',
 	8453: 'ALCHEMY_BASE_KEY',
 	42161: 'ALCHEMY_ARB_KEY',
+	99901: 'ELYSIUM_ALCHEMY_KEY',
 };
 
 function alchemyKey(chainId) {

@@ -44,6 +44,24 @@ Arbitrum One (42161), Celo (42220), Avalanche (43114), Linea (59144), Scroll (53
 | ReputationRegistry   | [`0x8004BAa17C55a88189AE136b182e5fdA19dE9b63`](https://basescan.org/address/0x8004BAa17C55a88189AE136b182e5fdA19dE9b63) | bytecode ✓ (2026-06-19) on 12 chains; tx unrecoverable |
 | ValidationRegistry   | not deployed on mainnet                      | pending mainnet deploy (`src/erc8004/abi.js` MAINNET.validationRegistry = '') |
 
+## Elysium (immutable port)
+
+Elysium (Kinetiq, chain 99901) has no canonical deployment, and the canonical
+addresses cannot be created there (their deterministic upgrade is signed by the
+canonical owner key). It runs the immutable ports in `src/erc8004`, deployed by
+`script/erc8004/DeployImmutableRegistries.s.sol` through the Arachnid CREATE2
+factory with fixed salts, so the addresses do not depend on the deployer.
+
+| Contract             | Address                                      | Provenance              |
+| -------------------- | -------------------------------------------- | ----------------------- |
+| IdentityRegistry     | [`0x0e500E8185b590aAF27883ED02a1B72Dd6128A77`](https://elysium.kinetiq.xyz/address/0x0e500E8185b590aAF27883ED02a1B72Dd6128A77) | CREATE2-predicted, matched by the live dry-run on 2026-12-02; broadcast pending the owner |
+| ReputationRegistry   | [`0x4E6b3A3e4832fb2678F6A1d23E9a80Af8C6C958A`](https://elysium.kinetiq.xyz/address/0x4E6b3A3e4832fb2678F6A1d23E9a80Af8C6C958A) | same; constructor argument = the identity registry above |
+| ValidationRegistry   | none                                         | not part of the Elysium deploy |
+
+Until the broadcast lands, every browser write path refuses Elysium before
+anything is sent (`getLiveIdentityRegistry` in `src/erc8004/agent-registry.js`
+checks the bytecode first).
+
 ## Testnet
 
 Chains (all bytecode-verified 2026-06-19): BSC Testnet (97), Ethereum Sepolia (11155111),

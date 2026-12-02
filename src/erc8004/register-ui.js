@@ -21,7 +21,7 @@ import {
 	eagerConnectWallet,
 	onWalletChange,
 	pinFile,
-	getIdentityRegistry,
+	getLiveIdentityRegistry,
 	buildRegistrationJSON,
 } from './agent-registry.js';
 import { glbFileToThumbnail } from './thumbnail.js';
@@ -111,6 +111,7 @@ function _resolveNetworkArg(raw) {
 		arbitrum: 42161, arb: 42161,
 		avalanche: 43114, avax: 43114,
 		linea: 59144, scroll: 534352, celo: 42220,
+		elysium: 99901,
 		'bsc-testnet': 97, sepolia: 11155111,
 		'base-sepolia': 84532, 'arbitrum-sepolia': 421614,
 	};
@@ -3528,7 +3529,7 @@ export class RegisterUI {
 				`Wallet is on chain ${chainId} but this agent lives on ${this.selectedChainId} (${CHAIN_META[this.selectedChainId]?.name || 'unknown'}). Switch chains in your wallet and try again.`,
 			);
 		}
-		const registry = getIdentityRegistry(chainId, signer);
+		const registry = await getLiveIdentityRegistry(chainId, signer);
 		const registryAddr = REGISTRY_DEPLOYMENTS[chainId].identityRegistry;
 
 		const registrationJSON = buildRegistrationJSON({
@@ -3610,7 +3611,7 @@ export class RegisterUI {
 			try {
 				say('Connecting wallet…');
 				const { signer, address } = await connectWallet();
-				const registry = getIdentityRegistry(this.selectedChainId, signer);
+				const registry = await getLiveIdentityRegistry(this.selectedChainId, signer);
 				say('Submitting safeTransferFrom…');
 				const tx = await registry['safeTransferFrom(address,address,uint256)'](
 					address,

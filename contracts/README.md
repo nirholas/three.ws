@@ -24,6 +24,8 @@ contracts are additional surfaces.
 | `ThreeWSFactory` | [`ThreeWSFactory.sol`](./ThreeWSFactory.sol) | CREATE2 deployer behind the platform's vanity addresses | Live on the same three chains |
 | `IdentityRegistry` | [`src/IdentityRegistry.sol`](./src/IdentityRegistry.sol) | ERC-8004 agents as ERC-721, EIP-712 delegated wallet, key/value metadata | Canonical ERC-8004 address live everywhere; not deployed from this tree |
 | `ReputationRegistry` | [`src/ReputationRegistry.sol`](./src/ReputationRegistry.sol) | One signed score per reviewer per agent, aggregated on-chain | Same as above |
+| `ImmutableIdentityRegistry` | [`src/erc8004/ImmutableIdentityRegistry.sol`](./src/erc8004/ImmutableIdentityRegistry.sol) | Non-upgradeable port of the canonical ERC-8004 Identity Registry v2.0.0 for chains without the canonical deployment. No owner, no payable function | Elysium (99901) at `0x0e500E81...8A77`, broadcast pending the owner. See [Deploy the immutable registries](#deploy-the-immutable-erc-8004-registries-elysium) |
+| `ImmutableReputationRegistry` | [`src/erc8004/ImmutableReputationRegistry.sol`](./src/erc8004/ImmutableReputationRegistry.sol) | Non-upgradeable port of the canonical Reputation Registry, bound to the identity registry at construction | Elysium (99901) at `0x4E6b3A3e...958A`, same broadcast |
 | `ValidationRegistry` | [`src/ValidationRegistry.sol`](./src/ValidationRegistry.sol) | Allow-listed validators attest to off-chain proofs (for example glTF-Validator reports) | Not deployed from this tree; the platform uses the ERC-8004 reference registry |
 | `AgentPayments` | [`src/AgentPayments.sol`](./src/AgentPayments.sol) | Payments in, split into authority and buyback shares, buyback swaps and burns | CREATE2 deploy script, parity test and fork proof done; live broadcast pending the owner. See [`AGENT_PAYMENTS.md`](./AGENT_PAYMENTS.md) |
 | `GreenfieldVault` | [`src/GreenfieldVault.sol`](./src/GreenfieldVault.sol) | Pay-to-unlock marketplace over a real BNB Greenfield cross-chain permission grant | Not deployed to a public chain; proven on an anvil fork |
@@ -145,6 +147,36 @@ canonical registries.
 
 Same as above with `$BASE_RPC_URL`, replacing the `8453` entry (which references
 the shared `MAINNET` constant) the same way.
+
+## Deploy the immutable ERC-8004 registries (Elysium)
+
+Elysium (chain 99901) has no canonical ERC-8004 deployment, so agents there
+register against the immutable ports in `src/erc8004`. They build under their
+own Foundry profile, which pins every setting that affects the bytecode. Never
+change `[profile.erc8004]` in `foundry.toml`: the CREATE2 addresses wired into
+the app depend on the exact init code.
+
+```bash
+# Tests (registry behaviour, no-funds guarantee, script lands at the predicted addresses).
+FOUNDRY_PROFILE=erc8004 forge test
+
+# Dry run against live Elysium. Prints both addresses and the gas estimate. Sends nothing.
+FOUNDRY_PROFILE=erc8004 forge script script/erc8004/DeployImmutableRegistries.s.sol \
+  --rpc-url https://rpc.elysium.kinetiq.xyz --sender <deployer>
+
+# Broadcast (irreversible, costs HYPE gas). About 6.57M gas for both contracts.
+FOUNDRY_PROFILE=erc8004 forge script script/erc8004/DeployImmutableRegistries.s.sol \
+  --rpc-url https://rpc.elysium.kinetiq.xyz --private-key $DEPLOYER_PRIVATE_KEY --broadcast
+```
+
+The deployer only pays gas. CREATE2 through the Arachnid factory
+(`0x4e59b448...4956C`, live on Elysium) makes the addresses
+`0x0e500E8185b590aAF27883ED02a1B72Dd6128A77` (identity) and
+`0x4E6b3A3e4832fb2678F6A1d23E9a80Af8C6C958A` (reputation) whoever sends it, and
+the deployer gets no rights over either contract. The script is idempotent: a
+rerun skips whatever is already deployed. To reuse it on another chain without
+the canonical deployment, add the chain to the tables listed in
+[`../docs/elysium-agents.md`](../docs/elysium-agents.md).
 
 ## After deploy: register three.ws itself
 

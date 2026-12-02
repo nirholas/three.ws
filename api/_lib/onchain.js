@@ -15,6 +15,7 @@ import { evmFallbackProvider } from './evm/rpc.js';
 import { cacheGet, cacheSet, cacheDel } from './cache.js';
 import {
 	CHAIN_BY_ID,
+	IDENTITY_REGISTRY_ELYSIUM,
 	VALIDATION_REGISTRY_ABI,
 	validationRegistryFor,
 } from './erc8004-chains.js';
@@ -156,6 +157,14 @@ export const SERVER_CHAIN_META = {
 		rpc: 'https://rpc.scroll.io',
 		explorer: 'https://scrollscan.com',
 		registry: MAINNET,
+		testnet: false,
+	},
+	99901: {
+		name: 'Elysium',
+		short: 'Elysium',
+		rpc: 'https://rpc.elysium.kinetiq.xyz',
+		explorer: 'https://elysium.kinetiq.xyz',
+		registry: IDENTITY_REGISTRY_ELYSIUM,
 		testnet: false,
 	},
 

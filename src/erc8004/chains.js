@@ -235,6 +235,16 @@ export const CHAIN_INFO = {
 		],
 		kind: 'mainnet',
 	},
+	99901: {
+		chainId: 99901,
+		name: 'Elysium',
+		short: 'Elysium',
+		symbol: 'HYPE',
+		explorer: 'https://elysium.kinetiq.xyz',
+		rpc: 'https://rpc.elysium.kinetiq.xyz',
+		rpcUrls: ['https://rpc.elysium.kinetiq.xyz', 'https://elysium.drpc.org'],
+		kind: 'mainnet',
+	},
 
 	// ── Testnets ──────────────────────────────────────────────────────────
 	97: {

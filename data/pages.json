@@ -4927,6 +4927,12 @@
 					"added": "2026-04-27"
 				},
 				{
+					"path": "/docs/elysium-agents",
+					"title": "Docs · 3D agents on Elysium",
+					"description": "Deploy a three.ws agent to Elysium with an ERC-8004 identity from your own wallet, and how the immutable registries work.",
+					"added": "2026-12-02"
+				},
+				{
 					"path": "/docs/agent-reputation",
 					"title": "Docs · Agent Reputation",
 					"description": "Why autonomous agents need verifiable trust, and how three.ws delivers portable on-chain reputation.",

@@ -313,6 +313,35 @@ export function getIdentityRegistry(chainId, signer) {
 	return new Contract(deployment.identityRegistry, IDENTITY_REGISTRY_ABI, signer);
 }
 
+// Chains whose Identity Registry address answered with bytecode this session.
+const _liveRegistryChains = new Set();
+
+/**
+ * getIdentityRegistry(), after proving the registry contract exists on-chain.
+ * A transaction to an address with no code succeeds and does nothing, so
+ * without this check a configured-but-undeployed registry would take the
+ * user's gas for a mint that never happened. Every write path (register,
+ * setAgentURI, batch mint) goes through here.
+ * @param {number} chainId
+ * @param {import('ethers').Signer} signer
+ * @returns {Promise<Contract>}
+ */
+export async function getLiveIdentityRegistry(chainId, signer) {
+	const registry = getIdentityRegistry(chainId, signer);
+	if (_liveRegistryChains.has(chainId)) return registry;
+	const provider = signer?.provider;
+	if (!provider) throw new Error('Wallet is not connected to a network. Reconnect your wallet and try again.');
+	const code = await provider.getCode(REGISTRY_DEPLOYMENTS[chainId].identityRegistry);
+	if (!code || code === '0x') {
+		const name = CHAIN_META[chainId]?.name || `chain ${chainId}`;
+		throw new Error(
+			`The ERC-8004 Identity Registry is not deployed on ${name} yet, so nothing was sent and no gas was spent. Pick another chain.`,
+		);
+	}
+	_liveRegistryChains.add(chainId);
+	return registry;
+}
+
 /**
  * Full ERC-8004 registration flow.
  *
@@ -387,7 +416,7 @@ export async function registerAgent({
 	// (no popup) and only prompts for a brand-new authorization.
 	log('Connecting wallet...');
 	const { signer, chainId } = await ensureWallet();
-	const registry = getIdentityRegistry(chainId, signer);
+	const registry = await getLiveIdentityRegistry(chainId, signer);
 
 	// ── 4. Mint with seed URI (useful metadata in the Registered event even if
 	//     setAgentURI fails before step 7 completes).
@@ -589,7 +618,7 @@ export async function bindExistingAgentOnchain(agentId, chainId, { onStatus } = 
 			);
 		}
 	}
-	const registry = getIdentityRegistry(chainId, signer);
+	const registry = await getLiveIdentityRegistry(chainId, signer);
 	const registryAddr = REGISTRY_DEPLOYMENTS[chainId].identityRegistry;
 
 	// ── 5. Mint, seeded with the existing GLB (or thumbnail).

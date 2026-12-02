@@ -2789,7 +2789,7 @@ function bindMyAgents(body) {
 		list.innerHTML = '';
 
 		try {
-			const [{ connectWallet, getIdentityRegistry }, { REGISTRY_DEPLOYMENTS }] =
+			const [{ connectWallet, getLiveIdentityRegistry }, { REGISTRY_DEPLOYMENTS }] =
 				await Promise.all([
 					import('/src/erc8004/agent-registry.js'),
 					import('/src/erc8004/abi.js'),
@@ -2803,7 +2803,7 @@ function bindMyAgents(body) {
 			}
 
 			status.textContent = 'Reading registry…';
-			const registry = getIdentityRegistry(chainId, signer);
+			const registry = await getLiveIdentityRegistry(chainId, signer);
 			const balance = Number(await registry.balanceOf(address));
 
 			// Fire the DB lookup in parallel with on-chain work.
@@ -2912,7 +2912,7 @@ async function rePinAgentManifest({ agent, animations, logEl }) {
 	logEl.textContent = '';
 	try {
 		const [
-			{ connectWallet, getIdentityRegistry, pinFile, buildRegistrationJSON },
+			{ connectWallet, getLiveIdentityRegistry, pinFile, buildRegistrationJSON },
 			{ REGISTRY_DEPLOYMENTS },
 		] = await Promise.all([
 			import('/src/erc8004/agent-registry.js'),
@@ -2933,7 +2933,7 @@ async function rePinAgentManifest({ agent, animations, logEl }) {
 		}
 
 		say('Reading current manifest from chain…');
-		const registry = getIdentityRegistry(chainId, signer);
+		const registry = await getLiveIdentityRegistry(chainId, signer);
 		const currentURI = await registry.tokenURI(agentIdOnchain);
 		let currentMeta = {};
 		if (currentURI) {
