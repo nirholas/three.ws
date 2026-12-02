@@ -1,7 +1,7 @@
 {
 	"$comment": "Source for /trust/subprocessors. Every row names the repo files that call the provider (evidence) and the provider's own published terms (terms). tests/trust-page.test.js fails if an evidence path stops existing. Re-review when a provider key is added to or removed from the three-ws-api Cloud Run service, then bump lastReviewed.",
-	"lastReviewed": "2026-11-26",
-	"method": "Built from the environment variable names on the production Cloud Run service three-ws-api (names only, never values) and the code that reads each one. A key that is set but not called from a production request path is not listed.",
+	"lastReviewed": "2026-12-02",
+	"method": "Built from the environment variable names on the production Cloud Run service three-ws-api (names only, never values) and the code that reads each one. A key that is set but not called from a production request path is not listed. Keyless providers that need no environment variable are found from the provider chain in api/_lib/llm.js and api/_lib/ai-image-lanes.js, and are listed when a production request path reaches them.",
 	"groups": [
 		{
 			"id": "infrastructure",
@@ -197,6 +197,68 @@
 				"api/_lib/ai-image-lanes.js"
 			],
 			"terms": "https://huggingface.co/privacy"
+		},
+		{
+			"name": "Kilo Code",
+			"group": "ai",
+			"purpose": "Keyless failover text inference (Nemotron models on Kilo's free gateway). Reached only when the keyed providers above refuse or are rate limited.",
+			"data": [
+				"Prompts and responses for agent replies, prompt enhancement and text features"
+			],
+			"region": "United States",
+			"evidence": [
+				"api/_lib/llm.js",
+				"api/_lib/agent-turn.js",
+				"api/_lib/feedback/triage.js"
+			],
+			"terms": "https://kilo.ai/terms"
+		},
+		{
+			"name": "OVHcloud AI Endpoints",
+			"group": "ai",
+			"purpose": "Keyless failover text inference (Llama 3.3 70B), anonymous tier. Reached only when earlier providers refuse.",
+			"data": [
+				"Prompts and responses for agent replies, prompt enhancement and text features"
+			],
+			"region": "European Union",
+			"evidence": [
+				"api/_lib/llm.js",
+				"api/_lib/agent-turn.js",
+				"api/_lib/feedback/triage.js"
+			],
+			"terms": "https://www.ovhcloud.com/en/public-cloud/ai-endpoints/"
+		},
+		{
+			"name": "Pollinations (Myceli.AI OÜ)",
+			"group": "ai",
+			"purpose": "Keyless failover text inference and an image generation lane. Reached only when earlier providers refuse.",
+			"data": [
+				"Prompts and responses for agent replies and text features",
+				"Image prompts"
+			],
+			"region": "European Union (Estonia)",
+			"evidence": [
+				"api/_lib/llm.js",
+				"api/_lib/agent-turn.js",
+				"api/_lib/feedback/triage.js",
+				"api/_lib/ai-image-lanes.js"
+			],
+			"terms": "https://pollinations.ai/privacy"
+		},
+		{
+			"name": "LLM7.io",
+			"group": "ai",
+			"purpose": "Keyless last-resort text inference. Reached only when every earlier provider refuses.",
+			"data": [
+				"Prompts and responses for agent replies, prompt enhancement and text features"
+			],
+			"region": "United Kingdom (operator), hosted on Cloudflare",
+			"evidence": [
+				"api/_lib/llm.js",
+				"api/_lib/agent-turn.js",
+				"api/_lib/feedback/triage.js"
+			],
+			"terms": "https://llm7.io/privacy"
 		},
 		{
 			"name": "Helius",
