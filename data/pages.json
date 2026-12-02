@@ -6956,6 +6956,22 @@
 					"changefreq": "monthly"
 				},
 				{
+					"path": "/synthetic",
+					"title": "Synthetic Data Studio",
+					"description": "Generate labeled computer-vision datasets from catalog and Forge 3D models: exact masks, depth, normals and boxes in COCO, YOLO and KITTI, with a live browser preview of every label pass.",
+					"added": "2026-12-02",
+					"priority": 0.8,
+					"changefreq": "weekly"
+				},
+				{
+					"path": "/docs/synthetic-data",
+					"title": "Docs · Synthetic Data Studio",
+					"description": "Recipes, prices, label guarantees, the REST route, the generate_synthetic_dataset MCP tool and how the browser preview is computed.",
+					"added": "2026-12-02",
+					"priority": 0.6,
+					"changefreq": "monthly"
+				},
+				{
 					"path": "/docs/synthetic-recipes",
 					"title": "Docs · Synthetic dataset recipes and curricula",
 					"description": "Write synthetic computer-vision dataset recipes in YAML with line-numbered errors, render them as staged curricula that widen pose, color, lighting, textures and clutter, and emit worker-ready COCO, YOLO and KITTI jobs from the CLI.",

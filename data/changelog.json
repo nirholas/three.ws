@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-02",
+			"title": "Synthetic Data Studio: labeled computer-vision datasets from your 3D models",
+			"summary": "Pick objects from the catalog, a Forge model or any public GLB, set the scene and the randomization, and get COCO, YOLO and KITTI with exact instance and semantic masks, depth, normals and 2D and 3D boxes. The new /synthetic page previews the real label passes in your browser before you spend anything, and every mask, box and occlusion figure is read from the rendered scene, never from an image model. Up to 24 images is free. Larger sets cost $20 per 1,000 images (photoreal transfer adds $100 per 1,000), settled over x402 on Solana. AI clients get the same through the generate_synthetic_dataset MCP tool.",
+			"tags": ["feature"],
+			"link": "/synthetic"
+		},
+		{
+			"date": "2026-12-02",
 			"title": "Product Shots: generated scenes around your product, and the product is never redrawn",
 			"summary": "Drop a GLB at /product-shots, pick a layout and a size, describe the scene and get a still where the real render of your product is pasted back through its mask, bit for bit. SSIM inside the mask is measured on the finished image and anything below 0.98 is refused and never charged. Upload a CSV of prompts, aspect ratios and copy lines for a whole batch. A free watermarked preview is on the page, full size images cost $0.08 USDC over x402 and carry a signed content credential naming your source asset that anyone can verify, and the product_shot MCP tool does the same for agents.",
 			"tags": ["feature"],
