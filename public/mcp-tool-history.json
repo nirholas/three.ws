@@ -1321,6 +1321,7 @@
 			"date": "2026-12-02",
 			"added": {
 				"mcp-3d": [
+					"generate_synthetic_dataset",
 					"inspect_openusd",
 					"product_shot",
 					"scene_forge_compile",
@@ -1350,9 +1351,9 @@
 			},
 			"removed": {},
 			"counts": {
-				"added": 23,
+				"added": 24,
 				"removed": 0,
-				"total": 832
+				"total": 833
 			}
 		}
 	]
