@@ -53,6 +53,10 @@ function run(command, args, cwd) {
 	execFileSync(command, args, { cwd, stdio: 'inherit' });
 }
 
+function isGoModule(directory) {
+	return existsSync(join(directory, 'go.mod')) && !existsSync(join(directory, 'package.json'));
+}
+
 function copyProject(target) {
 	const source = join(REPO, target.source);
 	const destination = join(OUT, target.name);
@@ -69,8 +73,13 @@ function copyProject(target) {
 		const sourceFile = join(REPO, legal);
 		if (existsSync(sourceFile) && !existsSync(join(source, legal))) cpSync(sourceFile, join(destination, legal));
 	}
-	const packageJson = JSON.parse(readFileSync(join(destination, 'package.json'), 'utf8'));
-	if (!packageJson.license) throw new Error(`${target.name} package.json has no license`);
+	// A Go module declares its license through the LICENSE file; a Node package through package.json.
+	if (isGoModule(destination)) {
+		if (!existsSync(join(destination, 'LICENSE'))) throw new Error(`${target.name} has no LICENSE`);
+	} else {
+		const packageJson = JSON.parse(readFileSync(join(destination, 'package.json'), 'utf8'));
+		if (!packageJson.license) throw new Error(`${target.name} package.json has no license`);
+	}
 	if (!existsSync(join(destination, 'README.md'))) throw new Error(`${target.name} has no README.md`);
 	if (!existsSync(join(destination, '.gitignore'))) throw new Error(`${target.name} has no .gitignore`);
 	return destination;
@@ -107,6 +116,11 @@ function assertBundleMatchesSource(target, destination) {
 
 function verifyProject(target, destination) {
 	if (OFFLINE) return;
+	if (isGoModule(destination)) {
+		run('go', ['test', './...'], destination);
+		run('go', ['build', './...'], destination);
+		return;
+	}
 	// A satellite locked with pnpm installs and tests with the pnpm version its package.json pins.
 	if (existsSync(join(destination, 'pnpm-lock.yaml'))) {
 		run('corepack', ['pnpm', 'install', '--frozen-lockfile', '--ignore-scripts'], destination);
