@@ -12,14 +12,16 @@ and Isaac Sim.
 ## How to use it
 
 1. Open [/floor-plan-to-3d](https://three.ws/floor-plan-to-3d) and drop a plan
-   (PNG, JPEG, WebP or SVG, up to 20 MB), paste one from the clipboard, or
-   press **Try a sample apartment**. For a PDF, export the plan page as a PNG
-   first.
+   (PNG, JPEG, WebP, SVG or PDF, up to 20 MB), paste one from the clipboard,
+   or press **Try a sample apartment**. A PDF is rasterized from its first
+   page in the browser (`src/floorplan/pdf-raster.js`, pdf.js legacy build)
+   at 2800 px on the long side before tracing.
 2. The page traces the drawing in your browser and, at the same time, asks the
    vision chain for room names and any overall dimensions written on the
    drawing. The three steps (trace, read names, build 3D) show as they finish.
 3. Check the plan on the left. Fix it with the tools below; the 3D view on the
-   right rebuilds as you edit.
+   right rebuilds as you edit, furnished room by room (see **Furniture**
+   below).
 4. Set the scale if the stats bar says it is a guess: press **C**, click the
    two ends of a length you know (a dimension line, a wall), and type the
    length in metres or feet.
@@ -99,6 +101,29 @@ the **Walls** slider (2.2 to 4.5 m). **Cutaway** rebuilds at 1.2 m so every
 room is visible from above. Walking collides against the wall segments with a
 0.22 m radius, in sub-steps so nothing tunnels through a thin wall.
 
+### Furniture
+
+**Furniture** (on by default) furnishes every room for its kind with real 3D
+models, using the same layout engine as the home configurator
+(`src/homes/layout.js` and `src/homes/furnish.js`, described in
+[home-configurator.md](home-configurator.md)). The kind comes from the room
+name, so a room named Bedroom gets a bed, nightstand and wardrobe, a Kitchen
+gets a refrigerator, stove and a cabinet run sized to the wall, a Bath gets a
+toilet, sink and tub, and a Living room gets a sofa, coffee table, armchair
+and dining table when it is large enough. Pieces stay clear of doors and are
+skipped where they do not fit. The models are the published sample home's set
+(`GET /api/homes?plan=two-bed-apartment`, one catalog model per role), and the
+layout is recomputed for this plan after every edit; the downloads load once
+and are reused. Furniture is solid when walking (each piece is a collision
+footprint beside the walls). The note beside the button reports how many
+pieces were placed; unnamed rooms get a prompt to name them, and a failed
+furniture download says so without affecting the house. The GLB and OpenUSD
+exports stay the architectural shell.
+
+A real PDF (the sample plan printed to US letter) goes from drop to a traced,
+furnished 3D house in about 25 s under software GL:
+`node scripts/homes-pdf-timing.mjs <scratch-dir>` with Vite on :3199.
+
 ## Saving, sharing and OpenUSD
 
 **Save and share** needs a three.ws account. It stores the plan JSON and the
@@ -159,7 +184,7 @@ page and the API.
 
 ## Development
 
-- Tests: `npx vitest run tests/floorplan-plan.test.js tests/floorplan-vectorize.test.js`.
+- Tests: `npx vitest run tests/floorplan-plan.test.js tests/floorplan-vectorize.test.js tests/floorplan-pdf-raster.test.js tests/homes-furnish.test.js`.
 - Browser proof: run `PORT=8131 node --env-file=.env server/index.mjs` and
   `DEV_API_PROXY=http://127.0.0.1:8131 npx vite --port 3131`, then
   `node scripts/floorplan-browser-proof.mjs --base=http://localhost:3131 --out=<dir>`.

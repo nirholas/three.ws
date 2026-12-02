@@ -35,6 +35,7 @@ import {
 } from './floorplan/plan.js';
 import { pointInPolygon, pointToSegment, wallLength } from './floorplan/vectorize.js';
 import { buildPlan3D, collide } from './floorplan/build3d.js';
+import { furnishHouse } from './homes/furnish.js';
 import { putSceneHandoff } from './shared/scene-handoff.js';
 import { exportUsd, hingedText } from './forge-openusd.js';
 
@@ -100,6 +101,8 @@ const el = {
 	walk: $('fp-walk'),
 	cutaway: $('fp-cutaway'),
 	labels: $('fp-labels'),
+	furnish: $('fp-furnish'),
+	furnishNote: $('fp-furnish-note'),
 	height: $('fp-height'),
 	heightOut: $('fp-height-out'),
 	walkHint: $('fp-walk-hint'),
@@ -1591,6 +1594,10 @@ const three = {
 	labels: [],
 	showLabels: true,
 	cutaway: false,
+	furnish: true,
+	furniture: null,
+	obstacles: [],
+	furnishGen: 0,
 	walking: false,
 	locked: false,
 	yaw: 0,
@@ -1724,6 +1731,105 @@ function rebuild3D(refit) {
 	three.sun.position.set(span * 0.5, span * 1.1, span * 0.35);
 	if (refit) frameCamera(built);
 	three.dirty = true;
+	refurnish();
+}
+
+// Furniture ------------------------------------------------------------------
+
+// The furniture set is the published sample home's (data/homes/two-bed-apartment): one real
+// model per role, resolved from the asset catalog by the builder CLI. The layout itself is
+// computed for this plan, room by room, from each room's kind and doors.
+const FURNITURE_HOME = 'two-bed-apartment';
+let furnitureSet = null;
+
+function loadFurnitureSet() {
+	if (!furnitureSet) {
+		furnitureSet = fetch(`/api/homes?plan=${FURNITURE_HOME}`)
+			.then((r) => {
+				if (!r.ok) throw new Error(`the furniture list answered ${r.status}`);
+				return r.json();
+			})
+			.then((home) => {
+				if (!Array.isArray(home.furniture) || !home.furniture.length) throw new Error('the furniture list is empty');
+				return home.furniture;
+			})
+			.catch((err) => {
+				furnitureSet = null;
+				throw err;
+			});
+	}
+	return furnitureSet;
+}
+
+// Placed models are clones that share geometry and materials with the loader cache, so only the
+// procedural pieces (cabinet runs, taps) are disposed here.
+function disposeFurniture(group) {
+	group.traverse((o) => {
+		if (o.userData.procedural) disposeTree(o);
+	});
+}
+
+function clearFurniture() {
+	if (three.furniture) {
+		three.scene.remove(three.furniture);
+		disposeFurniture(three.furniture);
+	}
+	three.furniture = null;
+	three.obstacles = [];
+	three.dirty = true;
+}
+
+function setFurnishNote(text, kind = 'info') {
+	el.furnishNote.textContent = text;
+	el.furnishNote.dataset.kind = kind;
+}
+
+async function refurnish() {
+	const gen = ++three.furnishGen;
+	if (!three.furnish || !three.built || !state.plan) {
+		clearFurniture();
+		setFurnishNote('');
+		return;
+	}
+	el.furnish.setAttribute('aria-busy', 'true');
+	if (!three.furniture) setFurnishNote('Placing furniture…');
+	try {
+		const furniture = await loadFurnitureSet();
+		if (gen !== three.furnishGen) return;
+		const f = await furnishHouse({ plan: state.plan, rooms: state.rooms, built: three.built, furniture });
+		if (gen !== three.furnishGen) {
+			disposeFurniture(f.group);
+			return;
+		}
+		clearFurniture();
+		three.furniture = f.group;
+		three.obstacles = f.obstacles;
+		three.scene.add(f.group);
+		three.dirty = true;
+		if (f.skipped.length) console.info('[floor-plan] furniture not placed:', f.skipped);
+		const named = state.rooms.filter((r) => r.kind && r.kind !== 'other').length;
+		const failed = f.skipped.filter((why) => why.includes('failed to load')).length;
+		const unfit = f.skipped.length - failed;
+		const extra = [unfit && `${unfit} left out where they did not fit`, failed && `${failed} model${failed === 1 ? '' : 's'} could not load`].filter(Boolean);
+		if (f.placed) setFurnishNote(`${f.placed} piece${f.placed === 1 ? '' : 's'} placed${extra.length ? `, ${extra.join(', ')}` : ''}.`);
+		else if (!named) setFurnishNote('Name the rooms (Bedroom, Kitchen, Bath, Living) and each gets its furniture.');
+		else setFurnishNote('No furniture fits these rooms yet. Larger rooms or more wall space make room for it.');
+	} catch (err) {
+		if (gen !== three.furnishGen) return;
+		setFurnishNote(`Furniture could not load (${err?.message || err}). The house is complete; press Furniture twice to retry.`, 'error');
+	} finally {
+		if (gen === three.furnishGen) el.furnish.removeAttribute('aria-busy');
+	}
+}
+
+function setFurnish(on) {
+	three.furnish = on;
+	el.furnish.setAttribute('aria-pressed', String(on));
+	refurnish();
+}
+
+function walkColliders() {
+	return three.obstacles.length ? [...three.built.colliders, ...three.obstacles] : three.built.colliders;
 }
 
 function frameCamera(built) {
@@ -1773,7 +1879,7 @@ function walkStart() {
 	const rooms = state.rooms;
 	const pick = rooms.find((r) => pointInPolygon(r.cx, r.cy, r.polygon)) || rooms[0];
 	const start = pick ? toWorld(pick) : { x: 0, z: 0 };
-	const fixed = collide(start.x, start.z, WALKER_R, b.colliders);
+	const fixed = collide(start.x, start.z, WALKER_R, walkColliders());
 	// Face the longest view across the room: towards the farthest polygon corner.
 	let yaw = 0;
 	if (pick) {
@@ -1856,7 +1962,7 @@ function walkStep(dt) {
 	const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.05));
 	let { x, z } = three.camera.position;
 	for (let i = 0; i < steps; i++) {
-		const q = collide(x + dx / steps, z + dz / steps, WALKER_R, three.built.colliders);
+		const q = collide(x + dx / steps, z + dz / steps, WALKER_R, walkColliders());
 		x = q.x;
 		z = q.z;
 	}
@@ -2323,6 +2429,7 @@ function bindUi() {
 	el.walk.addEventListener('click', () => (three.walking ? stopWalk() : startWalk()));
 	el.cutaway.addEventListener('click', () => setCutaway(!three.cutaway));
 	el.labels.addEventListener('click', () => setLabels(!three.showLabels));
+	el.furnish.addEventListener('click', () => setFurnish(!three.furnish));
 	el.height.addEventListener('input', () => {
 		const v = Number(el.height.value);
 		state.plan.wallHeight = v;

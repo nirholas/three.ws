@@ -96,6 +96,8 @@
 								<button class="fp-btn" type="button" id="fp-walk" title="Walk through at eye height">Walk through</button>
 								<button class="fp-btn" type="button" id="fp-cutaway" aria-pressed="false" title="Lower the walls to see into every room">Cutaway</button>
 								<button class="fp-btn" type="button" id="fp-labels" aria-pressed="true" title="Show room names">Names</button>
+								<button class="fp-btn" type="button" id="fp-furnish" aria-pressed="true" title="Furnish each room for its kind with real 3D models">Furniture</button>
+								<span class="fp-3d-note" id="fp-furnish-note" role="status" aria-live="polite"></span>
 								<label class="fp-slider">Walls <input id="fp-height" type="range" min="2.2" max="4.5" step="0.05" value="2.7" aria-label="Wall height in metres" /> <output id="fp-height-out">2.70 m</output></label>
 							</div>
 							<div class="fp-walk-hint" id="fp-walk-hint" hidden>
@@ -116,7 +118,7 @@
 								<svg viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 12h7M14 3v9h7M10 12v9"/></svg>
 							</div>
 							<h3>Drop a floor plan</h3>
-							<p>PNG, JPEG, WebP or SVG, up to 20 MB. Architect drawings, listing plans, scans and tidy sketches all work. For a PDF, export the page as an image first.</p>
+							<p>PNG, JPEG, WebP, SVG or PDF, up to 20 MB. Architect drawings, listing plans, scans and tidy sketches all work. A PDF is read from its first page.</p>
 							<span class="fp-btn fp-btn--primary">Choose an image</span>
 						</div>
 						<button class="fp-link" type="button" id="fp-sample">No plan handy? Try a sample apartment</button>

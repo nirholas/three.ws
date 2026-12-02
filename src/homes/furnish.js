@@ -81,6 +81,8 @@ function tagged(material, target) {
 function faucet(material) {
 	const g = new THREE.Group();
 	g.name = 'Faucet';
+	// Built here rather than cloned from the loader cache, so a caller that clears the furniture owns and disposes it.
+	g.userData.procedural = true;
 	const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.22, 16), material);
 	stem.position.y = 0.11;
 	const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 16), material);
@@ -94,6 +96,7 @@ function faucet(material) {
 function counterRun(item) {
 	const g = new THREE.Group();
 	g.name = 'Kitchen run';
+	g.userData.procedural = true;
 	const cab = tagged(new THREE.MeshStandardMaterial({ name: 'Cabinets', color: '#ecebe7', roughness: 0.55 }), 'cabinets');
 	const top = tagged(new THREE.MeshStandardMaterial({ name: 'Counter', color: '#c9c6c0', roughness: 0.5 }), 'counters');
 	const metal = tagged(new THREE.MeshStandardMaterial({ name: 'Fixture', color: '#c8ccd0', roughness: 0.2, metalness: 0.9 }), 'fixtures');

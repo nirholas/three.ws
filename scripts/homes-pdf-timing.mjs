@@ -1,5 +1,5 @@
 // Times a real PDF floor plan (the sample plan printed to PDF) from file drop to a traced,
-// 3D-rendered house on /floor-plan-to-3d. Usage: node scripts/homes-pdf-timing.mjs <scratch-dir>
+// 3D-rendered, furnished house on /floor-plan-to-3d. Usage: node scripts/homes-pdf-timing.mjs <scratch-dir>
 // with Vite on :3199 (DEV_API_PROXY to a local API). Software GL, so numbers are indicative.
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
@@ -23,6 +23,10 @@ try { await page.waitForSelector('#fp-side:not([hidden])', { timeout: 150000 });
 const traced = Date.now() - t0;
 await page.waitForFunction(() => document.querySelector('#fp-3d canvas'), null, { timeout: 120000 });
 const threeD = Date.now() - t0;
-console.log(JSON.stringify({ tracedMs: traced, threeDMs: threeD, stats: (await page.textContent('#fp-stats')).replace(/\s+/g, ' '), rooms: await page.$$eval('#fp-rooms li', l => l.length), problems }));
+// Furnished: the note reports placed pieces once every model has loaded and been laid out.
+await page.waitForFunction(() => /placed|could not load|Name the rooms|No furniture/.test(document.querySelector('#fp-furnish-note')?.textContent || ''), null, { timeout: 120000 });
+const furnished = Date.now() - t0;
+const furnishNote = await page.textContent('#fp-furnish-note');
+console.log(JSON.stringify({ tracedMs: traced, threeDMs: threeD, furnishedMs: furnished, furnishNote, stats: (await page.textContent('#fp-stats')).replace(/\s+/g, ' '), rooms: await page.$$eval('#fp-rooms li', l => l.length), problems }));
 await page.screenshot({ path: `${S}/pdf-traced.png` });
 await b.close();

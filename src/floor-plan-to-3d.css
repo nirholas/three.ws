@@ -101,6 +101,9 @@
 }
 .fp-3d-bar .fp-btn { padding: 6px 11px; font-size: 12.5px; }
 .fp-3d-bar .fp-btn[aria-pressed='true'] { background: var(--surface-2, #1d1d1d); border-color: var(--text-3, #555); }
+.fp-3d-bar .fp-btn[aria-busy='true'] { cursor: progress; }
+.fp-3d-note { font-size: 12px; color: var(--text-3, #8a8a8a); max-width: 260px; }
+.fp-3d-note[data-kind='error'] { color: #ff8a8a; }
 .fp-slider { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; font-size: 12.5px; color: var(--text-2, #b4b4b4); }
 .fp-slider input { width: 110px; accent-color: var(--fp-accent); }
 .fp-slider output { font-variant-numeric: tabular-nums; min-width: 48px; text-align: right; }

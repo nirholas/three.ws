@@ -128,4 +128,20 @@ describe('furnishHouse', () => {
 		expect(sink).toBeTruthy();
 		expect(sink.children.some((c) => c.children.some((g) => g.name === 'Faucet'))).toBe(true);
 	});
+
+	it('marks only the pieces it builds itself as procedural, never the cached model clones', async () => {
+		// /floor-plan-to-3d re-furnishes on every edit and disposes only procedural pieces; disposing a
+		// clone would free geometry the loader cache still hands to the next layout.
+		vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockImplementation(async () => ({ scene: scene() }));
+		const res = await furnishHouse({ plan, rooms, built: null, furniture: furniture() });
+		const procedural = new Set();
+		res.group.traverse((o) => o.userData.procedural && procedural.add(o));
+		const models = res.group.children.filter((n) => !procedural.has(n));
+		expect(models.length).toBeGreaterThan(0);
+		// Everything a cached model clone carries is shared with the cache: none of it may be marked.
+		// A placed model is a wrapper whose first child is the clone (a sink's tap is added beside it).
+		for (const node of models) node.children[0].traverse((o) => expect(o.userData.procedural).toBeFalsy());
+		expect([...procedural].some((o) => o.userData.role === 'counter-run')).toBe(true);
+		expect([...procedural].some((o) => o.name === 'Faucet')).toBe(true);
+	});
 });
