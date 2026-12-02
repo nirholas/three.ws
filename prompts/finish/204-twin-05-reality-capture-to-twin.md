@@ -1,6 +1,6 @@
 # twin 05: Reality capture to twin, lidar ingest, streamed point clouds, measured plans and IFC
 
-**Status (2026-12-01):** not started. Source: [docs/research/openusd-twin-startups-2026-12.md](../../docs/research/openusd-twin-startups-2026-12.md).
+**Status (2026-12-02):** built and committed; worker deployed (min 0) and live-ingested Autzen COPC (10.4M pts, 164 s). Open: 30 fps laptop measurement (no GPU here; Benchmark button on the page measures it) and owner step to set GCP_POINTCLOUD_INGEST_URL on the API. Source: [docs/research/openusd-twin-startups-2026-12.md](../../docs/research/openusd-twin-startups-2026-12.md).
 
 How to run: paste this file's repo path into a fresh Claude Code chat in this repository and say "run this work order". Runnable now, no gate.
 

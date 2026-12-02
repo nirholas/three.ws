@@ -41,3 +41,6 @@ Verified: tests/synthetic-recipe.test.js and tests/synthetic-recipe-yaml.test.js
 Remaining:
 - Worker deploy (owner): `gcloud builds submit --config workers/synthetic-data/cloudbuild.yaml`; the image build reruns both suites.
 - The pallet jack class is a Forge prompt (the catalog has no pallet jack); generate it and add its GLB URL to assets.json before a full render. The catalog has no traffic cone, so propane tanks stand in.
+
+## 2026-12-02 order 204 (reality capture)
+Commits: 7ea20911f (worker, viewer libs, API), 10b789315 (page), 8183e49af (cloudbuild), c21408add (benchmark, docs), cf6d724e5 (docs, pages.json). Worker deployed min 0, live ingest of Autzen COPC: 10,438,887 pts in 164 s, public CORS+Range ok. Open: 30 fps measurement on real GPU; owner sets GCP_POINTCLOUD_INGEST_URL on API.
