@@ -171,6 +171,10 @@ if (await fetch(`${BASE}/scene-forge`).then((r) => r.ok && r.text().then((t) => 
 
 	await step('editor: scene page runs live with kits and AI editing', async () => {
 		const page = await openPage(`/scene-forge/${sceneId}`);
+		// #sfSceneBody stays hidden while the scene record is fetched, which makes
+		// the loading badge count as hidden before <three-live> even exists. Wait
+		// for the element first, then for the badge its first run clears.
+		await page.waitForSelector('#sfViewport three-live', { state: 'attached', timeout: 60_000 });
 		await page.waitForSelector('#sfViewLoading', { state: 'hidden', timeout: 90_000 });
 		if (await page.isVisible('#sfViewportError')) throw new Error(await page.textContent('#sfViewportError'));
 		const info = await page.evaluate(() => {
