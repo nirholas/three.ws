@@ -241,6 +241,17 @@ function frameOptions(o = {}) {
 	};
 }
 
+/**
+ * The observation as callers see it. three-live writes the rendered frame to a
+ * temp file inside the worker and names that path in observation.frame; the
+ * image itself comes back separately as `frame`, so the path is dropped.
+ */
+export function publicObservation(observation) {
+	if (!observation || typeof observation !== 'object') return observation ?? null;
+	const { frame: _path, ...rest } = observation;
+	return rest;
+}
+
 /** Start an episode on a script or a saved scene. Returns { sessionId, observation, frame }. */
 export async function startGym({ code, sceneId, user = null, ...opts }) {
 	if (!sceneWorkerConfigured()) throw new SceneForgeError('scene_forge_unavailable', 'Scene Forge is not configured on this deployment.', 503);
@@ -248,7 +259,7 @@ export async function startGym({ code, sceneId, user = null, ...opts }) {
 	const out = await gymReset({ code: src.code, ...frameOptions(opts) });
 	const sessionId = await createGymSession({ session: out.session, sceneId: src.sceneId, userId: user?.id ?? null });
 	if (!sessionId) throw new SceneForgeError('gym_store_unavailable', 'Gym episodes need the database, which is not configured here.', 503);
-	return { sessionId, observation: out.observation, frame: out.frame || null };
+	return { sessionId, observation: publicObservation(out.observation), frame: out.frame || null };
 }
 
 /** Advance an episode. Returns { sessionId, observation, frame, steps }. */
@@ -258,7 +269,7 @@ export async function stepGym({ sessionId, actions = [], ticks, ...opts }) {
 	if (!held) throw new SceneForgeError('session_not_found', 'That gym episode ended or expired. Start a new one with three_live_gym_reset.', 404);
 	const out = await gymStep({ session: held.session, actions: Array.isArray(actions) ? actions : [], ...(ticks ? { ticks: Number(ticks) } : {}), ...frameOptions(opts) });
 	await updateGymSession(held.id, out.session);
-	return { sessionId: held.id, observation: out.observation, frame: out.frame || null, steps: held.steps + 1 };
+	return { sessionId: held.id, observation: publicObservation(out.observation), frame: out.frame || null, steps: held.steps + 1 };
 }
 
 export async function closeGym({ sessionId }) {

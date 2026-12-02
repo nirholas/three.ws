@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { extractScript, formatDiagnostics, parseSceneMeta, repairMessage, SCENE_SYSTEM } from '../api/_lib/scene-forge/prompt.js';
 import { SceneForgeError, buildProblem, forgeScene, polishDiagnostics } from '../api/_lib/scene-forge/forge.js';
 import { chatCompletion, flattenMessages, generateImage, imageBytes, inlineImage, sameSiteOrigin, workerKeyOk } from '../api/_lib/scene-forge/ai-proxy.js';
-import { cleanCode, cleanImage, cleanPrompt, sceneStats } from '../api/_lib/scene-forge/service.js';
+import { cleanCode, cleanImage, cleanPrompt, publicObservation, sceneStats } from '../api/_lib/scene-forge/service.js';
 
 const SCRIPT = `// title: Reading nook
 // summary: An armchair beside a floor lamp on a rug.
@@ -164,6 +164,16 @@ describe('Scene Forge service input', () => {
 		expect(stats.meshCount).toBe(3);
 		expect(stats.hasInteractivity).toBe(true);
 		expect(stats.nodes).toEqual([{ name: 'door', traits: ['grabbable'], events: ['onSelect'] }]);
+	});
+});
+
+describe('Scene Forge gym observations', () => {
+	it('drops the worker temp-file path three-live puts in observation.frame', () => {
+		const obs = { step: 0, score: 0, bodies: [{ name: 'box', position: [0, 1, 0] }], frame: '/tmp/tl-NDwy7l/frame.png' };
+		const out = publicObservation(obs);
+		expect(out).not.toHaveProperty('frame');
+		expect(out).toEqual({ step: 0, score: 0, bodies: [{ name: 'box', position: [0, 1, 0] }] });
+		expect(publicObservation(null)).toBeNull();
 	});
 });
 
