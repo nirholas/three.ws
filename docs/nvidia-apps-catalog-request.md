@@ -485,6 +485,29 @@ share" checkbox.
 That closes send steps 2 and 3 above. Nothing more is owed from our side before the
 listing. Next check: once a month, run the catalog pull above.
 
+### Reviewer test login, ready 2026-12-02
+
+The 2026-11-27 reply offered NVIDIA a test login. It exists, so it can go out the same day
+they ask:
+
+- Account `nvidia-catalog-review`, a normal free-plan member created through the real
+  `/register` page by `scripts/provision-audit-account.mjs`.
+- Credentials: `NVIDIA_REVIEWER_USERNAME` and `NVIDIA_REVIEWER_PASSWORD` in the local
+  `.env` (gitignored). They are never committed. Send them only in reply to an NVIDIA
+  request, from support@three.ws, in the same thread.
+- Proven 2026-12-02: signed in through `/api/auth/login`, made "a small wooden chair" on
+  `/api/forge` (served by `trellis_selfhost`), and the GLB downloaded (HTTP 200, 6.5 MB).
+- How the reviewer signs in: https://three.ws/login, then use the username (not an email)
+  and the password, then open https://three.ws/forge.
+
+An earlier attempt the same day left an unused free account, `nvidia-reviewer`, whose
+password was never recorded. Do not hand that one out.
+
+The same day, every public page that still promised generation "with no account" (press,
+press kit, OpenAI page, Workbench, AR Forge, watch page, privacy policy section 10a, the
+NVIDIA tutorial description) was corrected to match what the reply told NVIDIA. The test
+`tests/public-copy-account-truth.test.js` keeps them honest.
+
 ## After you send
 
 1. Send date recorded in the **Sent** field at the top of this doc.
