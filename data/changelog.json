@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-02",
+			"title": "Furnished houses load in half the time on phones",
+			"summary": "Every furniture model in a furnished house is now brought down to a phone-sized budget before the house uses it: at most 25,000 triangles and 1024 px textures, with no visible change to the piece. The sample home's furniture went from 55 MB to 11 MB, so the home configurator loads in about 12 s instead of 25 s on a phone, and Floor Plan to 3D finishes furnishing a plan about 2 s after the 3D view appears instead of nearly 7 s.",
+			"tags": ["improvement"],
+			"link": "/floor-plan-to-3d"
+		},
+		{
+			"date": "2026-12-02",
 			"title": "Seal your agent's wallet keys behind a hardware key",
 			"summary": "A new Key protection tab in the agent wallet shows where each key your agent signs with is held, and lets you move its Solana, EVM, Hyperliquid and session keys behind a Google Cloud hardware security module. Each key is checked against its address before it is sealed and nothing changes unless all of them pass. Once sealed, a leaked database or server environment cannot open the keys, every signature is an access-checked call in the audit log, and any new key the agent gets later, such as a vanity address or a session key, is sealed the same way. The tab states the tradeoff before you confirm: a sealed agent cannot sign while the hardware key service is unreachable. Agents you do not seal keep working exactly as before.",
 			"tags": [
