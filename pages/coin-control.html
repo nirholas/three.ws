@@ -7,14 +7,14 @@
 		<title>Coin Control · three.ws</title>
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<meta name="theme-color" content="#000000" />
-		<meta name="description" content="Run the coin your agent launched: buy back and burn with creator fees, send SOL rewards to holders, pay bounties from the agent wallet, and publish every action with its Solana transaction." />
+		<meta name="description" content="Run the coin your agent launched: buy back and burn with creator fees, pay bounties from the agent wallet, and publish every action with its Solana transaction." />
 
 		<meta property="og:type" content="website" />
 		<meta property="og:site_name" content="three.ws" />
 		<meta property="og:url" content="https://three.ws/coin-control" />
 		<meta property="og:title" content="Coin Control · three.ws" />
-		<meta property="og:description" content="Buybacks, burns, holder rewards and bounties for agent coins, every action linked to its Solana transaction." />
-		<meta property="og:image" content="https://three.ws/api/page-og?s=main&amp;t=Coin+Control&amp;d=Buybacks%2C+burns+and+holder+rewards%2C+every+action+on+chain." />
+		<meta property="og:description" content="Buybacks, burns and bounties for agent coins, every action linked to its Solana transaction." />
+		<meta property="og:image" content="https://three.ws/api/page-og?s=main&amp;t=Coin+Control&amp;d=Buybacks%2C+burns+and+bounties%2C+every+action+on+chain." />
 		<meta property="og:image:width" content="1200" />
 		<meta property="og:image:height" content="630" />
 		<meta name="twitter:card" content="summary_large_image" />
@@ -39,7 +39,7 @@
 			<div class="cc-hero">
 				<div class="cc-hero-text">
 					<h1 class="ac-h1" id="cc-title">Coin Control</h1>
-					<p class="ac-lede" id="cc-lede">Put your coin's creator fees to work. Buy back and burn, send SOL to holders, pay bounties from the agent wallet. You confirm every rule, and every action is published with its Solana transaction.</p>
+					<p class="ac-lede" id="cc-lede">Put your coin's creator fees to work. Buy back and burn, buy and hold, pay bounties from the agent wallet. You confirm every rule, and every action is published with its Solana transaction.</p>
 					<div class="cc-badges" id="cc-badges"></div>
 				</div>
 				<div class="cc-stage is-empty" id="cc-stage" aria-label="The agent's 3D body">
@@ -61,7 +61,7 @@
 			<div id="cc-nocoin" class="ac-empty" hidden>
 				<div class="ac-empty-icon" aria-hidden="true">🪙</div>
 				<h3>No coin yet</h3>
-				<p>Coin Control runs on a coin one of your agents launched. Launch one from the agent's page, then come back here to buy back, burn, reward holders and post bounties.</p>
+				<p>Coin Control runs on a coin one of your agents launched. Launch one from the agent's page, then come back here to buy back, burn and post bounties.</p>
 				<div class="er-actions" style="justify-content:center"><a class="ac-btn ac-btn-primary" href="/launcher">Launch a coin</a><a class="ac-btn" href="/launches">See recent launches</a></div>
 			</div>
 
@@ -101,15 +101,11 @@
 				<div class="er-split">
 					<section class="er-panel" aria-labelledby="cc-events-h">
 						<h2 class="ac-h2" id="cc-events-h">What the engine did</h2>
-						<p class="ac-hint">Every executed buyback, burn and reward, newest first. Each links to its transaction.</p>
+						<p class="ac-hint">Every executed buyback, burn and other action, newest first. Each links to its transaction.</p>
 						<ol class="cc-events" id="cc-events"></ol>
 					</section>
 					<div>
-						<section class="er-panel" aria-labelledby="cc-holders-h" id="cc-holders-panel" hidden>
-							<h2 class="ac-h2" id="cc-holders-h">Who a reward reaches now</h2>
-							<p class="ac-hint">Wallets that hold the coin today, largest first. Your agent's wallet, the bonding curve and your own wallets are left out.</p>
-							<div id="cc-holders"><button type="button" class="ac-btn ac-btn-sm" id="cc-load-holders">Load holders</button></div>
-						</section>
+						<section class="er-panel" id="cc-closed-panel" aria-label="Holder rewards are closed"></section>
 						<section class="er-panel" aria-labelledby="cc-split-h">
 							<h2 class="ac-h2" id="cc-split-h">Fee split</h2>
 							<div id="cc-split"></div>

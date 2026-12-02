@@ -78,6 +78,11 @@ export const CLOSED_COPY = Object.freeze({
 		description: 'Accounts opened on or after 2 December 2026 do not get a wallet held by three.ws. You connect your own wallet and sign your own transactions.',
 		still_open: 'Accounts created before 2 December 2026 keep their wallets, and withdrawals are never blocked. New accounts use their own wallet and sign their own transactions.',
 	},
+	holder_rewards: {
+		title: 'Holder rewards and draws',
+		description: 'Paying coin holders a share of revenue, or a draw prize for holding, is closed.',
+		still_open: 'Nothing to withdraw: rewards were never distributed. Buyback and burn and buy and hold still work.',
+	},
 	perps_live: {
 		title: 'Live perpetual futures',
 		description: 'Live perpetual futures are closed.',

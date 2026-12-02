@@ -55,7 +55,6 @@ vi.mock('../api/_lib/withdrawal-chain-status.js', () => ({ checkSendStatus: vi.f
 
 process.env.TREASURY_KEYPAIR = 'synthetic-treasury-key';
 process.env.CRON_SECRET = 'test-cron';
-process.env.COIN_DEMO_ENABLED = 'false';
 
 const { default: cron } = await import('../api/cron/[name].js');
 const { default: adminPause } = await import('../api/admin-payouts-pause.js');
@@ -89,7 +88,7 @@ beforeEach(() => {
 });
 
 describe('payout kill switch', () => {
-	it.each(['process-withdrawals', 'monetization-payouts', 'run-coin-payouts', 'club-payouts'])(
+	it.each(['process-withdrawals', 'monetization-payouts', 'club-payouts'])(
 		'%s claims nothing and returns paused:true while the flag is on',
 		async (name) => {
 			state.flag = { key: 'payouts_paused', enabled: true, value: { reason: 'runaway' } };

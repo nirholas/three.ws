@@ -2,8 +2,7 @@
 //
 // Two modes on one page:
 //   /coin-control          the owner's control room for a coin their agent
-//                          launched: fee engine rules (buyback and burn, holder
-//                          rewards, DCA), what the engine did, who a reward
+//                          launched: fee engine rules (buyback and burn, DCA), what the engine did, who a reward
 //                          reaches, the fee split, and bounties paid from the
 //                          agent wallet.
 //   /coin-control/:mint    the public proof page for that coin: the same totals
@@ -23,6 +22,7 @@ import { apiFetch } from './api.js';
 import { esc, relTime } from './agent-commerce-format.js';
 import { usd } from './earnings-chart.js';
 import { mountRiskNoteOnMain } from './shared/risk-note-mount.js';
+import { mountClosedNotice } from './shared/closed-product.js';
 
 mountRiskNoteOnMain('launch');
 
@@ -32,14 +32,14 @@ const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const POLL_MS = 60_000;
 const ENGINE_LEGS = [
 	{ kind: 'buyback_burn', label: 'Buy back and burn', hint: 'Buys the coin with SOL from the agent wallet, then burns every token that buy returned.' },
-	{ kind: 'holder_rewards', label: 'SOL rewards to holders', hint: 'Sends SOL to the top holders, split by holding size or by a lottery anyone can re-check.' },
 	{ kind: 'dca_own_coin', label: 'Buy and hold', hint: 'Buys the coin and keeps it in the agent wallet.' },
 ];
-const ENGINE_KINDS = new Set(ENGINE_LEGS.map((l) => l.kind));
+// A rule saved before holder rewards closed can still carry that leg: it stays
+// listed here so the rule shows in this console, where it can be edited to drop it.
+const ENGINE_KINDS = new Set([...ENGINE_LEGS.map((l) => l.kind), 'holder_rewards']);
 const PRESETS = [
 	{ id: 'burn', label: 'Burn half of every period', legs: [{ kind: 'buyback_burn', pct: 50 }] },
-	{ id: 'holders', label: 'Reward the top 10 holders', legs: [{ kind: 'holder_rewards', pct: 30, mode: 'pro_rata', recipients: 10 }] },
-	{ id: 'mix', label: 'Burn plus a weekly lottery', legs: [{ kind: 'buyback_burn', pct: 40 }, { kind: 'holder_rewards', pct: 20, mode: 'lottery', recipients: 3 }] },
+	{ id: 'hold', label: 'Buy and hold a quarter of every period', legs: [{ kind: 'dca_own_coin', pct: 25 }] },
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -105,8 +105,7 @@ const tokens = (s) => {
 };
 const sol = (s) => `${Number(s || 0).toLocaleString(undefined, { maximumFractionDigits: 4 })} SOL`;
 const txLink = (tx, label) => (tx?.url ? `<a href="${esc(tx.url)}" target="_blank" rel="noopener" class="ac-mono" title="${esc(tx.signature)}">${esc(label || short(tx.signature))}</a>` : '');
-const legLabel = (kind) => ENGINE_LEGS.find((l) => l.kind === kind)?.label || kind.replace(/_/g, ' ');
-const modeLabel = (l) => (l.mode === 'lottery' ? `lottery, ${l.recipients ?? 3} winners` : `top ${l.recipients ?? 10} holders by size`);
+const legLabel = (kind) => (kind === 'holder_rewards' ? 'Holder rewards (closed)' : ENGINE_LEGS.find((l) => l.kind === kind)?.label || kind.replace(/_/g, ' '));
 
 // ── 3D agent: reacts to what the engine just did ─────────────────────────────
 
@@ -241,15 +240,15 @@ function render(d) {
 	els.title.textContent = `${sym(coin)} Coin Control`;
 	els.crumb.textContent = coin.symbol ? `$${coin.symbol}` : 'Coin Control';
 	if (!owner) {
-		els.lede.textContent = `What ${coin.agent_name || 'this agent'} does with ${sym(coin)}'s creator fees. Every buyback, burn and holder reward below is a Solana transaction you can check.`;
+		els.lede.textContent = `What ${coin.agent_name || 'this agent'} does with ${sym(coin)}'s creator fees. Every buyback and burn below is a Solana transaction you can check.`;
 	}
+	mountClosedNotice($('cc-closed-panel'), 'holder_rewards');
 	renderBadges(d);
 	renderStats(d);
 	renderEngine(d);
 	renderEvents(d);
 	renderSplit(d);
 	renderBounties(d);
-	els.holdersPanel.hidden = !owner;
 	if (owner) {
 		const pub = new URL(d.public_url, location.origin).href;
 		els.publicLink.href = pub;
@@ -290,8 +289,10 @@ function renderStats(d) {
 	const tiles = [
 		{ k: 'Bought back', v: usd(t.bought_back_usd), s: `${t.buyback_runs} buy${t.buyback_runs === 1 ? '' : 's'} from the agent wallet` },
 		{ k: 'Burned', v: `${tokens(t.burned)} <span class="cc-unit">${esc(sym(coin))}</span>`, s: t.burns_pending ? `${t.burns_pending} burn${t.burns_pending === 1 ? '' : 's'} settling` : 'Removed from supply for good' },
-		{ k: 'Paid to holders', v: sol(t.rewarded_sol), s: `${t.rewards_sent} payment${t.rewards_sent === 1 ? '' : 's'} over ${t.reward_runs} run${t.reward_runs === 1 ? '' : 's'}` },
 	];
+	if (t.rewards_sent > 0) {
+		tiles.push({ k: 'Paid to holders (closed)', v: sol(t.rewarded_sol), s: `${t.rewards_sent} payment${t.rewards_sent === 1 ? '' : 's'} before holder rewards closed` });
+	}
 	if (state.mode === 'owner') {
 		const e = d.earnings;
 		tiles.push(e
@@ -325,8 +326,8 @@ function renderEngine(d) {
 	if (!owner) {
 		els.engineHint.textContent = 'What the creator has switched on. Each runs once per period on the fees the agent earned.';
 		els.rules.innerHTML = d.engine.length
-			? `<ul class="cc-rule-list">${d.engine.map((l) => `<li class="cc-rule-pub"><strong>${l.pct}%</strong> ${esc(legLabel(l.kind))}${l.kind === 'holder_rewards' ? ` <span class="ac-hint">(${esc(modeLabel(l))})</span>` : ''} <span class="ac-hint">every ${esc(periodNoun(l.period))}, on since ${esc(new Date(l.since).toLocaleDateString())}</span></li>`).join('')}</ul>`
-			: '<p class="ac-empty-inline">The creator has not switched on any buyback, burn or holder reward yet.</p>';
+			? `<ul class="cc-rule-list">${d.engine.map((l) => `<li class="cc-rule-pub"><strong>${l.pct}%</strong> ${esc(legLabel(l.kind))} <span class="ac-hint">every ${esc(periodNoun(l.period))}, on since ${esc(new Date(l.since).toLocaleDateString())}</span></li>`).join('')}</ul>`
+			: '<p class="ac-empty-inline">The creator has not switched on any buyback or burn yet.</p>';
 		return;
 	}
 	els.engineHint.textContent = `Rules run after each complete period on what ${d.coin.agent_name || 'the agent'} earned, within the caps you set. Nothing runs until you confirm the exact terms.`;
@@ -354,7 +355,7 @@ function ruleStatus(r) {
 
 function ruleCard(r) {
 	const engineOnly = r.legs.every((l) => ENGINE_KINDS.has(l.kind));
-	const legs = r.legs.map((l) => `<li><strong>${l.pct}%</strong> ${esc(ENGINE_KINDS.has(l.kind) ? legLabel(l.kind) : l.kind.replace(/_/g, ' '))}${l.kind === 'holder_rewards' ? ` <span class="ac-hint">(${esc(modeLabel(l))})</span>` : ''}</li>`).join('');
+	const legs = r.legs.map((l) => `<li><strong>${l.pct}%</strong> ${esc(ENGINE_KINDS.has(l.kind) ? legLabel(l.kind) : l.kind.replace(/_/g, ' '))}</li>`).join('');
 	return `<article class="ac-card cc-rule" data-rule="${esc(r.id)}">
 		<div class="cc-rule-head"><h3 class="ac-section-title">${esc(r.name)}</h3>${ruleStatus(r)}</div>
 		<ul class="cc-legs">${legs}</ul>
@@ -447,7 +448,6 @@ function openRuleForm(rule = null, preset = null) {
 	state.editing = rule?.id || null;
 	const legs = rule?.legs || preset?.legs || [];
 	const legOf = (k) => legs.find((l) => l.kind === k);
-	const hr = legOf('holder_rewards');
 	const f = els.ruleForm;
 	f.innerHTML = `
 		<h3 class="ac-section-title" style="margin:0">${rule ? 'Edit engine rule' : 'New engine rule'}</h3>
@@ -462,11 +462,7 @@ function openRuleForm(rule = null, preset = null) {
 			<div class="cc-leg-row">
 				<div><label for="cr-pct-${l.kind}">${esc(l.label)}</label><small>${esc(l.hint)}</small></div>
 				<div class="cc-pct"><input id="cr-pct-${l.kind}" inputmode="decimal" autocomplete="off" placeholder="0" value="${legOf(l.kind)?.pct ?? ''}" /><span aria-hidden="true">%</span></div>
-			</div>
-			${l.kind === 'holder_rewards' ? `<div class="cc-leg-opts ac-inline">
-				<div class="ac-field"><label for="cr-hr-mode">Split</label><select id="cr-hr-mode"><option value="pro_rata" ${hr?.mode !== 'lottery' ? 'selected' : ''}>By holding size</option><option value="lottery" ${hr?.mode === 'lottery' ? 'selected' : ''}>Weighted lottery</option></select></div>
-				<div class="ac-field"><label for="cr-hr-n">Holders paid (1 to 20)</label><input id="cr-hr-n" inputmode="numeric" value="${hr?.recipients ?? (hr?.mode === 'lottery' ? 3 : 10)}" /></div>
-			</div>` : ''}`).join('')}
+			</div>`).join('')}
 			<small id="cr-keep"></small>
 		</fieldset>
 		<div class="ac-inline">
@@ -495,11 +491,6 @@ async function submitRule(e) {
 	msg.textContent = '';
 	const legs = ENGINE_LEGS.map((l) => ({ kind: l.kind, pct: Number($(`cr-pct-${l.kind}`).value) })).filter((l) => l.pct > 0);
 	if (!legs.length) { msg.textContent = 'Give at least one action a share above 0%.'; return; }
-	const rewards = legs.find((l) => l.kind === 'holder_rewards');
-	if (rewards) {
-		rewards.mode = $('cr-hr-mode').value;
-		rewards.recipients = Number($('cr-hr-n').value);
-	}
 	const body = {
 		name: $('cr-name').value, period: $('cr-period').value, basis: $('cr-basis').value, network: state.data.coin.network, legs,
 		per_run_cap_usd: Number($('cr-per').value), lifetime_cap_usd: Number($('cr-life').value), min_run_usd: Number($('cr-min').value || 0),
@@ -547,25 +538,6 @@ function renderEvents(d) {
 	els.events.innerHTML = d.events.length
 		? d.events.map((e) => eventHtml(e, d.coin)).join('')
 		: `<li class="ac-empty-inline">${state.mode === 'owner' ? 'Nothing yet. Once a confirmed rule runs, every buyback, burn and reward shows up here and on your public page.' : 'The engine has not acted yet. Every buyback, burn and reward will show up here with its transaction.'}</li>`;
-}
-
-async function loadHolders() {
-	els.holders.innerHTML = '<div class="er-skel" style="height:120px"></div>';
-	const q = new URLSearchParams(state.key);
-	const res = await call(`${CC}/holders?${q}`);
-	if (!res.ok) {
-		els.holders.innerHTML = `<p class="er-neg">${esc(res.message)}</p><button type="button" class="ac-btn ac-btn-sm" id="cc-load-holders">Try again</button>`;
-		return;
-	}
-	const { holders, eligible } = res.data;
-	if (!holders.length) {
-		els.holders.innerHTML = '<p class="ac-empty-inline">No wallet besides yours and the curve holds the coin yet, so a reward would reach nobody.</p>';
-		return;
-	}
-	const scale = 10 ** (state.data.coin.decimals ?? 6);
-	const top = Number(holders[0].amount) || 1;
-	els.holders.innerHTML = `<p class="ac-hint">${eligible} eligible wallet${eligible === 1 ? '' : 's'}. Top ${holders.length}:</p>
-		<ol class="cc-holders">${holders.map((h) => `<li><a class="ac-mono" href="https://solscan.io/account/${esc(h.owner)}${state.key.network === 'devnet' ? '?cluster=devnet' : ''}" target="_blank" rel="noopener" title="${esc(h.owner)}">${esc(short(h.owner))}</a><span class="cc-bar" style="--w:${Math.max(2, Math.round((Number(h.amount) / top) * 100))}%"></span><span class="ac-num">${tokens(Number(h.amount) / scale)}</span></li>`).join('')}</ol>`;
 }
 
 // ── bounties ─────────────────────────────────────────────────────────────────
@@ -690,7 +662,6 @@ function bind() {
 		state.payouts.clear();
 		els.ruleForm.hidden = true;
 		els.bountyForm.hidden = true;
-		els.holders.innerHTML = '<button type="button" class="ac-btn ac-btn-sm" id="cc-load-holders">Load holders</button>';
 		loadOverview();
 	});
 	els.copyPublic.addEventListener('click', async () => {
@@ -715,7 +686,6 @@ function bind() {
 		const b = e.target.closest('button[data-act]');
 		if (b) ruleAction(b.closest('[data-rule]'), b.dataset.act);
 	});
-	els.holdersPanel.addEventListener('click', (e) => { if (e.target.closest('#cc-load-holders')) loadHolders(); });
 	els.newBounty.addEventListener('click', () => {
 		els.bountyForm.hidden = false;
 		$('cb-title').focus();
@@ -757,7 +727,7 @@ function init() {
 		live: $('cc-live'), error: $('cc-error'), flash: $('cc-flash'), auth: $('cc-auth'), login: $('cc-login'), nocoin: $('cc-nocoin'),
 		skel: $('cc-skel'), main: $('cc-main'), controls: $('cc-controls'), coin: $('cc-coin'), copyPublic: $('cc-copy-public'), publicLink: $('cc-public-link'),
 		stats: $('cc-stats'), engineHint: $('cc-engine-hint'), newRule: $('cc-new-rule'), presets: $('cc-presets'), ruleForm: $('cc-rule-form'), rules: $('cc-rules'),
-		events: $('cc-events'), holdersPanel: $('cc-holders-panel'), holders: $('cc-holders'), split: $('cc-split'),
+		events: $('cc-events'), split: $('cc-split'),
 		bountiesHint: $('cc-bounties-hint'), newBounty: $('cc-new-bounty'), bountyForm: $('cc-bounty-form'), bounties: $('cc-bounties'),
 	});
 	bind();

@@ -1,8 +1,7 @@
-// Public surface of the coin (lottery + reflection) library.
+// Public surface of the coin library (holder reads, cohorts, treasury sends).
 // Re-exports the building blocks so cron handlers and API endpoints can
 // import from one stable path.
 
-export { claimCreatorFees, isValidPubkey } from './creator-fees.js';
 export {
 	loadCoinTreasury,
 	loadCoinCreatorFromCoin,
@@ -27,27 +26,7 @@ export {
 	liveCohortCounts,
 	liveCohortMembers,
 } from './cohorts-live.js';
-export {
-	DRAND,
-	roundForTime,
-	timeForRound,
-	fetchDrandRound,
-	verifyDrandSignature,
-	drandRoundMessage,
-	seedFor,
-	weightedPick,
-	weightsHash,
-	bigintPRNG,
-} from './randomness.js';
-export {
-	snapshotHolders,
-	claimAndSplit,
-	commitLottery,
-	resolveLottery,
-	resolvePendingDraws,
-	allocateReflection,
-} from './distribution.js';
-export { drainPendingPayouts } from './payouts.js';
+
 
 import { sql } from '../db.js';
 

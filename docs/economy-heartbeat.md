@@ -34,7 +34,7 @@ that makes the economy move:
 | --- | --- | --- |
 | Payments & x402 | `x402-ring-tick`, `x402-seed-cron`, `x402-autonomous-loop`, `x402-fresh-workers`, `wallets-leak-scan`, `run-distribute-payments`, `payment-session-sweep` | ring settlements, micropayment feed, catalog spend, fresh-wallet workers, wallet leak scan, payout distribution |
 | Money Pulse, Labor & delegation | `pulse-tick`, `/api/labor/tick`, `index-delegations` | live wallet-activity feed, bounty bids/awards/settlements, agent hiring/delegation |
-| Coin launches (pump.fun) | `launcher-tick`, `launcher-claimer`, `pumpfun-monitor`, `pumpfun-graduations-sync`, `run-coin-cycle`, `run-coin-payouts` | autonomous minting, fee claims, graduation sync, coin lifecycle + payouts |
+| Coin launches (pump.fun) | `launcher-tick`, `launcher-claimer`, `pumpfun-monitor`, `pumpfun-graduations-sync` | autonomous minting, fee claims, graduation sync |
 | Autonomous / copy / strategy trading | `copy-fanout`, `mirror-fanout`, `signal-fanout`, `strategy-fanout`, `run-dca` | copy trading, signal/strategy execution, DCA |
 | Tips, payouts, subscriptions, royalties | `club-payouts`, `run-subscriptions`, `process-subscriptions`, `settle-royalties`, `cosmetic-splits-sweep` | tipping payouts, subscription billing, royalty + cosmetic-split settlement |
 | $THREE buyback | `run-buyback`, `run-three-buyback`, `three-buy-loop` | revenue → buy → treasury (internally gated hourly/daily), plus the x402-settled micro-buy loop |

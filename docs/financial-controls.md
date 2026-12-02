@@ -156,8 +156,7 @@ kills (`SNIPER_/ORACLE_/MM_/ORDERS_GLOBAL_KILL` — **env flags, need a redeploy
 
 **Payout kill switch (runtime, no redeploy)**: the `payouts_paused` row in
 `app_flags` ([flags.js](../api/_lib/flags.js), env fallback `PAYOUTS_PAUSED`)
-stops the `process-withdrawals` / `monetization-payouts`, `run-coin-payouts`,
-`club-payouts` and `growth-payouts` crons from claiming or sending anything; each
+stops the `process-withdrawals` / `monetization-payouts`, `club-payouts` and `growth-payouts` crons from claiming or sending anything; each
 answers `{ paused: true, reason: "payouts_paused" }`. It propagates fleet-wide
 within the 30 s flag cache. Flip it with `POST /api/admin-payouts-pause`
 `{ "paused": true, "reason": "..." }` (admin session plus CSRF; a reason is

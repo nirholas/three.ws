@@ -104,7 +104,7 @@ export const SOLANA_SIGNERS = [
 		env: 'COIN_TREASURY_SECRET_KEY_B64',
 		minSol: 0.05,
 		holdsTokens: true,
-		purpose: 'signs lottery/reflection distribution txs for launched coins',
+		purpose: 'launched-coin treasury (holder lottery and reflection payouts are closed)',
 		network: 'mainnet',
 	},
 	{

@@ -1555,10 +1555,10 @@ export const env = {
 		return opt('VANITY_DROP_FUNDING_KEY');
 	},
 
-	// ── Lottery + Reflection coin (api/_lib/coin/*) ───────────────────────
-	// Treasury keypair (base64-encoded 64-byte secret). Fee payer for every
-	// lottery winner transfer + reflection batch transfer. Holds the SOL that
-	// was claimed from the pump.fun creator vault.
+	// ── Launched-coin treasury (api/_lib/coin/treasury.js) ────────────────
+	// Treasury keypair (base64-encoded 64-byte secret). Holds the SOL claimed
+	// from the pump.fun creator vault. Holder lottery and reflection payouts
+	// are closed (docs/closed-products.md), so it pays no holder distribution.
 	get COIN_TREASURY_SECRET_KEY_B64() {
 		return opt('COIN_TREASURY_SECRET_KEY_B64');
 	},

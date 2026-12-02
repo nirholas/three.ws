@@ -10094,8 +10094,8 @@ The crons in `vercel.json` (180 entries on 2026-11-21) are routed through a sing
 | Every 10 min         | `/api/cron/solana-attestations-crawl`   | Index new Solana feedback / validation memos                                                                                 |
 | Every 5 min          | `/api/cron/index-delegations`           | Index EIP-7710 delegations                                                                                                   |
 | Every 5 min          | `/api/cron/run-x-triggers`              | Trigger-based X posts (mentions, milestones)                                                                                 |
-| Every 5 min          | `/api/cron/run-coin-cycle`              | Unified coin-launch tick: holder snapshots, vault claims, lottery draws, reflections                                         |
-| Every 5 min (offset) | `/api/cron/run-coin-payouts`            | Drain the coin-payouts queue; runs on a different minute from `run-coin-cycle` so a stuck payout never blocks the next cycle |
+| Every 5 min          | `/api/cron/run-coin-cycle`              | Closed (holder rewards): answers a no-op                                         |
+| Every 5 min (offset) | `/api/cron/run-coin-payouts`            | Closed (holder rewards): answers a no-op |
 | Every 5 min (offset) | `/api/cron/club-payouts`                | Sweep unpaid Pole Club tips to each dancer's wallet                                                                          |
 | Every 10 min         | `/api/cron/pump-agent-stats`            | Refresh pump-agent dashboard stats                                                                                           |
 | Every 10 min         | `/api/cron/solana-attest-event-cleanup` | Prune Solana attestation events older than ~1 hour                                                                           |

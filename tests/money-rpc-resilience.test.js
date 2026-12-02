@@ -7,14 +7,11 @@
 // - x402-spending-price.js: the spend-cap oracle walks the shared price chain
 //   and serves last-known-good on a total outage; only a never-priced symbol
 //   throws.
-// - coin/randomness.js: a dead drand relay rolls to the next one; a 404 is a
-//   real answer and stops the chain.
 // - gcp-auth.js: a failed refresh keeps serving a token that is still valid.
 //
 // No live network: global.fetch is stubbed per case.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { sha256 } from '@noble/hashes/sha2.js';
 
 vi.mock('../api/_lib/cache.js', async (importOriginal) => {
 	const real = await importOriginal();
@@ -26,7 +23,6 @@ import { jupiterQuote, jupiterSwapTx } from '../api/_lib/token/jupiter.js';
 import { getTokenPriceUsd } from '../api/_lib/token/price.js';
 import { TOKEN_MINT } from '../api/_lib/token/config.js';
 import { toMicroUsd } from '../api/_lib/x402-spending-price.js';
-import { fetchDrandRound, DRAND_RELAYS, QUICKNET_CHAIN_HASH } from '../api/_lib/coin/randomness.js';
 import { getGcpAccessToken, _resetGcpTokenCache } from '../api/_lib/gcp-auth.js';
 import { _resetBreakers } from '../api/_lib/resilience.js';
 import { __resetMarketCache } from '../api/_lib/market/token-market.js';
@@ -163,32 +159,6 @@ describe('x402 spending price oracle', () => {
 		global.fetch = vi.fn(async () => { throw new TypeError('network down'); });
 		await expect(toMicroUsd('1000', { asset: '0xdeadbeef', extra: { name: 'BNB', decimals: 18 } }))
 			.rejects.toThrow(/spending-price: every price source for BNB-USD failed/);
-	});
-});
-
-describe('drand relay chain', () => {
-	it('rolls past a dead relay to the next one', async () => {
-		const path = `/${QUICKNET_CHAIN_HASH}/public/7`;
-		const signature = 'abcdef';
-		const randomness = Buffer.from(sha256(Buffer.from(signature, 'hex'))).toString('hex');
-		global.fetch = vi.fn(async (url) => {
-			const u = String(url);
-			expect(u.endsWith(path)).toBe(true);
-			if (u.startsWith(DRAND_RELAYS[0])) throw Object.assign(new TypeError('fetch failed'), { code: 'ECONNREFUSED' });
-			return json({ round: 7, randomness, signature });
-		});
-		const out = await fetchDrandRound(7);
-		expect(out.round).toBe(7);
-		const hosts = global.fetch.mock.calls.map(([u]) => new URL(String(u)).origin);
-		expect(hosts).toContain(new URL(DRAND_RELAYS[0]).origin);
-		expect(hosts).toContain(new URL(DRAND_RELAYS[1]).origin);
-	});
-
-	it('treats a 404 as "round not published yet" and does not ask another relay', async () => {
-		global.fetch = vi.fn(async () => json({}, 404));
-		await expect(fetchDrandRound(999_999_999)).rejects.toThrow(/drand_round_unavailable/);
-		const hosts = new Set(global.fetch.mock.calls.map(([u]) => new URL(String(u)).origin));
-		expect(hosts.size).toBe(1);
 	});
 });
 

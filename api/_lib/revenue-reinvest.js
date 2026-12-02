@@ -26,11 +26,14 @@
 //                  burned from the agent wallet (read from the confirmed
 //                  transaction, never from the quote). A burn that fails is
 //                  retried by the settle pass; the buy is never repeated.
-//   holder_rewards SOL from the agent wallet to the coin's top holders, split
-//                  pro-rata or drawn by a weighted lottery whose seed (leg key +
-//                  a finalized blockhash) is stored so anyone can re-run the draw.
+//
+// A holder_rewards leg (SOL to a coin's holders, pro-rata or by draw) is a closed
+// product (api/_lib/closed-products.js). A rule cannot be created, edited into or
+// confirmed with one, and a run skips any that was saved earlier. Its past
+// receipts stay readable.
 
 import { sql } from './db.js';
+import { assertProductClosed, closedProductMessage } from './closed-products.js';
 import { insertNotification } from './notify.js';
 import {
 	RuleError, normalizeRule, ruleHash, lastPeriod, runKey, legKey, planRun, LEG_LABELS, usdToUsdcAtomics, formatAtomics,
@@ -83,8 +86,14 @@ export async function getRule(ruleId, userId) {
 	return r;
 }
 
+/** Refuse a rule that carries the closed holder_rewards leg. */
+function refuseClosedLegs(legs) {
+	if (Array.isArray(legs) && legs.some((l) => l?.kind === 'holder_rewards')) assertProductClosed('holder_rewards');
+}
+
 export async function createRule({ userId, agentId, body }) {
 	await ownedAgent(agentId, userId);
+	refuseClosedLegs(body?.legs);
 	const rule = normalizeRule(body);
 	for (const l of rule.legs) if (l.kind === 'tools_budget') await assertSession(l.session_id, userId);
 	const [row] = await sql`
@@ -98,7 +107,9 @@ export async function createRule({ userId, agentId, body }) {
 /** Editing clears the confirmation and returns the rule to draft: the owner must confirm the new terms. */
 export async function updateRule({ ruleId, userId, body }) {
 	const cur = await getRule(ruleId, userId);
-	const rule = normalizeRule({ ...cur, ...body, legs: body.legs ?? cur.legs });
+	const legs = body.legs ?? cur.legs;
+	refuseClosedLegs(legs);
+	const rule = normalizeRule({ ...cur, ...body, legs });
 	for (const l of rule.legs) if (l.kind === 'tools_budget') await assertSession(l.session_id, userId);
 	const [row] = await sql`
 		update revenue_reinvest_rules set name = ${rule.name}, network = ${rule.network}, period = ${rule.period}, basis = ${rule.basis},
@@ -125,6 +136,7 @@ export async function deleteRule({ ruleId, userId }) {
  */
 export async function confirmRule({ ruleId, userId, hash }) {
 	const cur = await getRule(ruleId, userId);
+	refuseClosedLegs(cur.legs);
 	const now = ruleView(cur);
 	if (!hash || hash !== now.hash) throw fail(409, 'rule_changed', 'The rule changed since you reviewed it. Review the terms again and confirm.');
 	const { confirmation } = await rulePreview({ ruleId, userId });
@@ -192,10 +204,7 @@ export async function rulePreview({ ruleId, userId, now = Date.now() }) {
 		const noCoin = 'Agent has no coin on this network';
 		if (l.kind === 'dca_own_coin') return { ...base, asset: 'SOL', recipient: coin?.mint || null, recipient_label: coin ? `${coin.symbol || 'own coin'} (pump.fun)` : noCoin, ready: Boolean(coin) };
 		if (l.kind === 'buyback_burn') return { ...base, asset: 'SOL', recipient: coin?.mint || null, recipient_label: coin ? `Buy ${coin.symbol || 'own coin'}, then burn every token bought` : noCoin, ready: Boolean(coin) };
-		if (l.kind === 'holder_rewards') {
-			const how = l.mode === 'lottery' ? `${l.recipients} winners drawn by holding size` : `top ${l.recipients} holders, by holding size`;
-			return { ...base, asset: 'SOL', recipient: null, recipient_label: coin ? `${coin.symbol || 'own coin'} holders: ${how}` : noCoin, ready: Boolean(coin) };
-		}
+		if (l.kind === 'holder_rewards') return { ...base, label: 'Holder rewards (closed)', asset: 'SOL', recipient: null, recipient_label: 'Closed: nothing is sent', ready: false };
 		return { ...base, asset: 'USDC', recipient: deposit, recipient_label: l.kind === 'tools_budget' ? `Platform deposit wallet, then payment session ${String(l.session_id).slice(0, 8)}` : 'Platform deposit wallet, credited to your balance', ready: Boolean(deposit) };
 	});
 	return {
@@ -411,110 +420,6 @@ export async function settleBurns() {
 	return burned;
 }
 
-/** Wallets that must never receive a holder reward: the agent, the platform, and the creator's own. */
-async function rewardExclusions(rule) {
-	const [agent] = await sql`select meta->>'solana_address' as address from agent_identities where id = ${rule.agent_id}`;
-	const own = await sql`select address from user_wallets where user_id = ${rule.user_id} and chain_type = 'solana'`;
-	const deposit = (await import('./credit-deposit.js')).depositWallet();
-	return [agent?.address, deposit, ...own.map((w) => w.address)].filter(Boolean);
-}
-
-/**
- * Who gets what this period. Pure on its inputs once the holder list and (for a
- * lottery) the blockhash are read, so the stored detail is a full receipt.
- */
-async function planHolderRewards({ rule, leg }) {
-	const coin = await ownCoinMint(rule.agent_id, rule.network);
-	if (!coin) throw fail(409, 'no_coin', 'This agent has no coin on this network, so there are no holders to reward. Nothing was sent.');
-	const solUsd = await cachedSolUsd().catch(() => null);
-	if (!solUsd) throw fail(503, 'price_unavailable', 'No live SOL price right now, so the reward size cannot be set. Nothing was sent.');
-	const cfg = rule.legs.find((l) => l.kind === 'holder_rewards') || {};
-	const mode = cfg.mode === 'lottery' ? 'lottery' : 'pro_rata';
-	const count = Number(cfg.recipients) || (mode === 'lottery' ? 3 : 10);
-	const lamports = BigInt(Math.floor((Number(leg.capped_usd) / solUsd) * 1e9));
-	const { fetchEligibleHolders, recentBlockhash } = await import('./coin-control/chain.js');
-	const { splitProRata, drawLottery, lotterySeed, MIN_REWARD_LAMPORTS } = await import('./coin-control/core.js');
-	const holders = await fetchEligibleHolders({ mint: coin.mint, network: rule.network, exclude: await rewardExclusions(rule) });
-	let recipients;
-	let lottery = null;
-	if (mode === 'lottery') {
-		const blockhash = await recentBlockhash(rule.network);
-		const seed = lotterySeed(leg.leg_key, blockhash);
-		recipients = drawLottery(holders, lamports, count, seed, MIN_REWARD_LAMPORTS);
-		lottery = { seed, blockhash, leg_key: leg.leg_key, pool: holders.map((h) => ({ owner: h.owner, amount: h.amount })) };
-	} else {
-		recipients = splitProRata(holders, lamports, count, MIN_REWARD_LAMPORTS);
-	}
-	return {
-		coin, mode, sol_usd: solUsd, pot_lamports: lamports.toString(), eligible: holders.length, lottery,
-		recipients: recipients.map((r) => ({ owner: r.owner, amount: r.amount, lamports: r.lamports.toString() })),
-	};
-}
-
-async function parkHolderRewards({ rule, run, leg, plan, gateReason }) {
-	const { createApprovalRequest } = await import('./approvals.js');
-	const { lamportsToSolString } = await import('./coin-control/core.js');
-	const sol = lamportsToSolString(plan.pot_lamports);
-	const created = await createApprovalRequest({
-		userId: rule.user_id, agentId: rule.agent_id, source: 'revenue_reinvest', sourceRef: `leg:${leg.leg_key}`,
-		actionType: 'reinvest_transfer', venue: 'revenue_reinvest',
-		payload: { kind: 'reinvest_leg', leg_id: leg.id, leg_key: leg.leg_key, run_id: run.id, rule_id: rule.id, agent_id: rule.agent_id, network: rule.network, leg_kind: leg.kind, lamports: plan.pot_lamports, recipients: plan.recipients },
-		summary: `Send ${sol} SOL to ${plan.recipients.length} ${plan.coin.symbol || 'coin'} holder${plan.recipients.length === 1 ? '' : 's'} (rule "${rule.name}")`,
-		amount: Number(sol), amountUsd: Number(leg.capped_usd), asset: 'SOL', chain: 'solana', network: rule.network,
-		recipient: plan.recipients[0]?.owner || null, recipientLabel: `${plan.recipients.length} holders, listed in the request`,
-		riskNotes: ['This is an automatic holder reward from a rule you confirmed. It needs your yes this time because of your spend policy.'],
-		gateReason, idempotencyKey: `reinvest-approval:${leg.leg_key}`, autoApprovable: false,
-	});
-	return created.request;
-}
-
-/**
- * Pay the period's holder rewards. On an approved retry the exact recipient
- * list the owner saw is reused, never redrawn.
- */
-async function runHolderRewardsLeg({ rule, run, leg, preview, stepUpApproved = false, approvalId = null }) {
-	let plan = stepUpApproved && leg.detail?.plan ? leg.detail.plan : null;
-	if (!plan) {
-		try {
-			plan = await planHolderRewards({ rule, leg });
-		} catch (err) {
-			return setLeg(leg.id, { status: 'failed', asset: 'SOL', error: String(err?.message || err).slice(0, 300) });
-		}
-	}
-	if (!plan.recipients.length) {
-		const why = plan.eligible ? 'The pot is too small to give any holder the 0.001 SOL minimum.' : 'No holder wallets were eligible (program accounts and your own wallets are excluded).';
-		return setLeg(leg.id, { status: 'skipped', destination: plan.coin.mint, asset: 'SOL', detail: { plan, reason: why } });
-	}
-	if (preview) return setLeg(leg.id, { status: 'planned', destination: plan.coin.mint, asset: 'SOL', amount_atomics: plan.pot_lamports, detail: { preview: true, plan } });
-
-	const { airdropSol } = await import('./coin-control/chain.js');
-	let res;
-	try {
-		res = await airdropSol({
-			agentId: rule.agent_id, userId: rule.user_id, network: rule.network, stepUpApproved,
-			recipients: plan.recipients.map((r) => ({ owner: r.owner, lamports: BigInt(r.lamports) })),
-			memo: `three.ws holder reward ${plan.coin.symbol || ''}`.trim(),
-			rowMeta: { source: 'revenue_reinvest', rule_id: rule.id, run_id: run.id, leg: leg.kind, idempotency_key: leg.idempotency_key, mint: plan.coin.mint },
-		});
-	} catch (err) {
-		return setLeg(leg.id, { status: 'failed', destination: plan.coin.mint, asset: 'SOL', amount_atomics: plan.pot_lamports, detail: { plan }, error: String(err?.message || err).slice(0, 300) });
-	}
-	const gate = res.failed[0];
-	if (!res.sent.length && gate?.code === 'policy_step_up' && !stepUpApproved) {
-		const req = await parkHolderRewards({ rule, run, leg, plan, gateReason: gate.error });
-		return setLeg(leg.id, { status: 'awaiting_approval', approval_id: req.id, destination: plan.coin.mint, asset: 'SOL', amount_atomics: plan.pot_lamports, detail: { plan, gate: gate.error } });
-	}
-	const sentLamports = res.sent.reduce((a, r) => a + BigInt(r.lamports), 0n).toString();
-	const detail = { plan, sent: res.sent, failed: res.failed, sent_lamports: sentLamports, signatures: res.signatures };
-	if (!res.sent.length) {
-		return setLeg(leg.id, { status: 'failed', destination: plan.coin.mint, asset: 'SOL', amount_atomics: plan.pot_lamports, detail, error: gate?.error || 'No reward was sent.' });
-	}
-	return setLeg(leg.id, {
-		status: 'executed', signature: res.signatures[0], approval_id: approvalId, destination: plan.coin.mint, asset: 'SOL', amount_atomics: sentLamports,
-		detail, error: res.failed.length ? `${res.failed.length} of ${plan.recipients.length} rewards were not sent: ${gate.error}`.slice(0, 300) : null,
-	});
-}
-
 // ── runs ────────────────────────────────────────────────────────────────────
 
 async function pauseAfterFailures(rule, why) {
@@ -585,7 +490,8 @@ function runLeg({ rule, run, leg, preview }) {
 	switch (leg.kind) {
 		case 'dca_own_coin': return runDcaLeg({ rule, run, leg, preview });
 		case 'buyback_burn': return runBuybackBurnLeg({ rule, run, leg, preview });
-		case 'holder_rewards': return runHolderRewardsLeg({ rule, run, leg, preview });
+		case 'holder_rewards':
+			return setLeg(leg.id, { status: 'skipped', detail: { reason: 'Holder rewards are closed, so nothing was sent.', product: 'holder_rewards' } });
 		default:
 			return preview
 				? setLeg(leg.id, { status: 'planned', asset: 'USDC', detail: { preview: true, would_send_usd: Number(leg.capped_usd) } })
@@ -683,9 +589,8 @@ export async function executeApprovedReinvestLeg(row) {
 	if (!leg || !rule) return { status: 'error', note: 'The rule behind this request was deleted, so nothing was executed.' };
 	if (String(rule.user_id) !== String(row.user_id)) return { status: 'error', note: 'This rule is no longer owned by the account that approved it, so nothing was executed.' };
 	if (leg.status === 'executed') return { status: 'ok', signature: leg.signature, usd: Number(leg.capped_usd) };
-	const done = leg.kind === 'holder_rewards'
-		? await runHolderRewardsLeg({ rule, run, leg, preview: false, stepUpApproved: true, approvalId: row.id })
-		: await runTransferLeg({ rule, run, leg, stepUpApproved: true, approvalId: row.id });
+	if (leg.kind === 'holder_rewards') return { status: 'error', note: closedProductMessage('holder_rewards') };
+	const done = await runTransferLeg({ rule, run, leg, stepUpApproved: true, approvalId: row.id });
 	if (done.status !== 'executed') return { status: 'error', note: done.error || 'The reinvest transfer did not go through.' };
 	return { status: 'ok', signature: done.signature, usd: Number(done.capped_usd) };
 }

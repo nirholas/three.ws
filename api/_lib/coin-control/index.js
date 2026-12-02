@@ -1,9 +1,9 @@
 // Coin Control: one place for a creator to see and run their coin's money.
 //
 // Reads (owner):  overview of one coin: the fee split, earnings, the wallet,
-//                 the fee-engine rules (buyback and burn, holder rewards, DCA),
+//                 the fee-engine rules (buyback and burn, DCA),
 //                 everything the engine already did, bounties, and the X badge.
-// Reads (public): the proof feed for a coin: every buyback, burn and holder
+// Reads (public): the proof feed for a coin: every buyback, burn and past holder
 //                 reward with its transaction, so holders can check the creator.
 // Writes (owner): bounties for the coin, paid from the agent wallet through the
 //                 standard send flow (allowlist, caps, approvals inbox).
