@@ -47,6 +47,20 @@ function rememberToken(token, expiresInSeconds, now = Date.now()) {
 	return token;
 }
 
+/**
+ * Operator CLIs only: serve `token` (from `gcloud auth print-access-token`) in
+ * place of a minted one until it nears expiry. On a GCE developer VM the
+ * metadata server answers first with a token limited to the VM's scopes, so a
+ * local script writing to GCS would otherwise get 403 "Provided scope(s) are
+ * not authorized". Deliberately not readable from an env var: nothing on Cloud
+ * Run can pick it up.
+ */
+export function useOperatorAccessToken(token, expiresInSeconds = 3599) {
+	const value = String(token ?? '').trim();
+	if (!value) throw new Error('useOperatorAccessToken needs a non-empty access token');
+	return rememberToken(value, expiresInSeconds);
+}
+
 /** Test hook: forget the cached token. */
 export function _resetGcpTokenCache() {
 	_tokenCache.token = null;

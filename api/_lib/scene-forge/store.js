@@ -201,6 +201,23 @@ export async function getScene(id) {
 	}
 }
 
+/**
+ * Point a saved scene at a re-rendered hero frame and, optionally, a new
+ * title (scripts/scene-forge-rehero.mjs). The old hero object is left where it
+ * is. Returns true when a row changed.
+ */
+export async function updateSceneCard(id, { hero, title } = {}) {
+	if (!id || !hero || !(await ensureTables())) return false;
+	const rows = await sql`
+		update scene_forge_scenes
+		set files = jsonb_set(files, '{hero}', to_jsonb(${hero}::text)),
+		    title = coalesce(${title || null}, title)
+		where id = ${id}
+		returning id
+	`;
+	return rows.length > 0;
+}
+
 /** A scene's lineage: its parent (if any) and its direct refinements. */
 export async function getLineage(id) {
 	if (!id || !(await ensureTables())) return { parent: null, children: [] };

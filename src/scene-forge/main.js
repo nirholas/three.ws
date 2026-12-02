@@ -385,7 +385,7 @@ function skeletonCards(n = 6) {
 function sceneCard(s) {
 	const meta = [s.meshCount ? `${s.meshCount} object${s.meshCount === 1 ? '' : 's'}` : null, SOURCE_LABEL[s.source] || null, timeAgo(s.createdAt)].filter(Boolean).join(' · ');
 	return el('a', { class: 'sf-card', href: `/scene-forge/${s.id}`, 'data-nav': true, title: s.summary || s.prompt || s.title }, [
-		el('div', { class: 'sf-card__thumb' }, s.thumb ? el('img', { src: s.thumb, alt: '', loading: 'lazy', decoding: 'async', width: 480, height: 300 }) : null),
+		el('div', { class: 'sf-card__thumb' }, s.thumb ? el('img', { src: s.thumb, alt: '', loading: 'lazy', decoding: 'async', width: 480, height: 252 }) : null),
 		el('div', { class: 'sf-card__body' }, [el('span', { class: 'sf-card__title', text: s.title }), el('span', { class: 'sf-card__meta', text: meta })]),
 	]);
 }

@@ -3,9 +3,10 @@
 	"entries": [
 		{
 			"date": "2026-12-02",
-			"title": "Agent wallet keys can now be sealed by a hardware security module",
-			"summary": "Every custodial wallet key the platform holds can now be encrypted under a Google Cloud HSM key instead of a key kept in the server environment. Each secret gets its own data key, and only Cloud KMS can unwrap it, so a leaked database backup, a leaked env file or both together open nothing, every unwrap is an access-checked call in the audit log, and access can be revoked in one step. A KMS outage is reported as a retryable error and never mistaken for a lost key, so no wallet is ever abandoned because Google was briefly unreachable. Existing keys move over with a re-seal that checks each one still derives its stored address before writing, keeps a backup of every old value, and can be rolled back. The per-agent spend limits (1 SOL per transaction and 5 SOL per day by default) still cap what any single compromised signing request can move.",
-			"tags": ["security"]
+			"title": "Scene Forge gallery shows the scenes themselves, not the compiler's debug view",
+			"summary": "Every Scene Forge thumbnail and share image is now a clean render from the scene's own camera. Before, they showed the compiler's debug overlay: a reference grid, wireframe boxes and node labels drawn over the scene. Existing scenes were re-rendered. The gallery now sits centred under the prompt box and shows each thumbnail whole instead of cropping its sides. Scenes compiled from a script without a title are named after their prompt or their main objects instead of all being called \"Hand-written scene\".",
+			"tags": ["improvement"],
+			"link": "/scene-forge"
 		},
 		{
 			"date": "2026-12-02",

@@ -11,7 +11,7 @@ Describe a scene in a sentence, or drop in a photo, and get a live, interactive 
 ## How a scene is made
 
 1. **Write.** A coding model writes a three-live scene script: plain Three.js against the predefined `THREE`, `scene` and `camera` globals, with interactivity, physics and XR traits declared on `userData`. The writer is the CAD Forge model ladder ([`api/_lib/cad/writer.js`](../api/_lib/cad/writer.js)), billed under the tool name `scene-forge`. Its system prompt is Google's scene guide ([`api/_lib/scene-forge/three-live-guide.md`](../api/_lib/scene-forge/three-live-guide.md)).
-2. **Compile.** The [three-live worker](../workers/three-live/README.md) validates the script in a sandbox. When it is valid, one CLI session renders a four-view contact sheet and a hero frame, exports GLB and USDZ, and encodes a play link.
+2. **Compile.** The [three-live worker](../workers/three-live/README.md) validates the script in a sandbox. When it is valid, one CLI session renders a four-view contact sheet and a hero frame, exports GLB and USDZ, and encodes a play link. The contact sheet is the compiler's annotated debug view (reference grid, bounding boxes, node names). The hero frame is a clean render from the scene's own camera with no grid, labels or overlays, because it is the gallery thumbnail and the share image.
 3. **Repair.** If the compiler rejects the script, its real TL diagnostics (code, message, node) go back to the model, which rewrites it. This repeats up to three times inside a 270-second budget.
 4. **Polish.** A script that compiles but draws a flawed scene (meshes off screen, floating, unlit, overlapping: codes TL2xx and TL301 to TL306) gets one polish round. The first build stays the answer if the polish does not improve it. Contrast hints (TL6xx) and info notes appear on the page but never cost a round.
 5. **Save.** The script, the compiler's scene summary, its diagnostics and the five files are stored, and the scene gets a permanent page.
@@ -55,7 +55,7 @@ All writes are `POST /api/scene-forge` with a JSON body and an `action`.
 
 - `generate`: `{ prompt, parentId?, stream? }` writes and compiles a scene. With `parentId` it refines that scene. Answers `201 { scene, attempts }`.
 - `from_image`: `{ image: "data:image/png;base64,...", prompt?, stream? }` reconstructs a scene from a photo. Same answer.
-- `compile`: `{ code, parentId?, prompt? }` compiles and saves a hand-written script with no model. Answers `{ ok: true, scene }`, or `{ ok: false, stage, validation, error }` with the diagnostics when the compiler rejects it.
+- `compile`: `{ code, parentId?, prompt? }` compiles and saves a hand-written script with no model. Answers `{ ok: true, scene }`, or `{ ok: false, stage, validation, error }` with the diagnostics when the compiler rejects it. The title comes from the script's `// title:` line, else the parent's title plus "(edited)", else the first words of `prompt`, else the scene's three largest named meshes on screen (floors, walls and generated `Node_3` style names are skipped).
 - `tool`: `{ name, arguments }` runs one read-only compiler tool on a script: `three_live_validate`, `three_live_render`, `three_live_sim` or `three_live_link`.
 - `gym_reset`: `{ sceneId | code, includeFrame? }` starts an episode and answers `{ sessionId, observation, frame }`.
 - `gym_step`: `{ sessionId, actions, ticks?, includeFrame? }` advances it and answers `{ observation, frame, steps }`. `actions` may be empty to let physics run.
@@ -125,6 +125,18 @@ Worker (`workers/three-live`):
 - `THREE_LIVE_AI_KEY`: equal to the API's `SCENE_FORGE_AI_KEY`.
 
 Deploy the worker before the API image that carries Scene Forge. Its build and deploy steps are in [workers/three-live/README.md](../workers/three-live/README.md).
+
+### Re-render stored heroes
+
+Scenes saved before 2026-12-02 carry the debug view as their hero. After a worker deploy that changes how the hero is rendered, rebuild the stored ones from their scripts:
+
+```bash
+npm run scene-forge:rehero -- --prod-env             # dry run: lists every scene and its current hero
+npm run scene-forge:rehero -- --prod-env --apply     # rebuild them all
+npm run scene-forge:rehero -- <scene-id> --prod-env --apply
+```
+
+Each frame is uploaded under a content-addressed key (`scene-forge/<id>/hero-<sha>.png`), so no edge cache serves a stale image at the new URL, and the script fetches it back before pointing the row at it. Scenes still titled "Hand-written scene" get a title from their prompt or their named meshes. `--prod-env` reads the database, storage and worker settings from the `three-ws-api` Cloud Run service into memory only. To rebuild with a local worker before its change is deployed, set `GCP_THREE_LIVE_URL=http://localhost:8787 THREE_LIVE_WORKER_TOKEN=dev-token` in the shell and that worker is used instead. Writes that land in the GCS fallback bucket (while R2 refuses its credential) are signed with `gcloud auth print-access-token`, because a developer VM's metadata identity cannot write to storage.
 
 ## Run it locally
 

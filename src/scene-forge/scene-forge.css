@@ -451,6 +451,12 @@
 
 /* ── gallery ─────────────────────────────────────────────────────────────── */
 
+/* Centred under the hero, wide enough for four cards at desktop widths. */
+.sf-gallery {
+	max-width: 1120px;
+	margin: 0 auto;
+}
+
 .sf-gallery__head {
 	display: flex;
 	align-items: center;
@@ -493,7 +499,7 @@
 
 .sf-grid {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
 	gap: var(--space-md, 16px);
 }
 
@@ -516,7 +522,8 @@
 }
 
 .sf-card__thumb {
-	aspect-ratio: 4 / 3;
+	/* the worker's hero frame is 1200x630: show all of it, uncropped */
+	aspect-ratio: 1200 / 630;
 	background: radial-gradient(ellipse at 50% 35%, #1a2333, #0d1118);
 	display: grid;
 	place-items: center;
