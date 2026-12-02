@@ -24,3 +24,11 @@ Remaining:
 - OPC UA dial-out relay for plants that cannot accept inbound connections: not written (agent: next twin run).
 - Migration 20261201130000_twin_industrial.sql: apply to production with `npm run db:status` then `npm run db:migrate` (owner gate).
 - Home Assistant twin adapter wraps the home bridge unchanged; the home test suite was not re-run for latency after the change.
+
+## 2026-12-02 synthetic data for industrial robots: randomization, clutter, DES export, YAML workflows (agent run)
+
+Commits: fe81cba60 (simulated shift wired into the factory OpenUSD export, layout-variant fix), 3d121bd66 (usd.js simulation layer, swept in by a sibling commit), 45748486b (YAML recipes, staged curricula, CLI that emits worker jobs), a09e3d2b9 (occlusion rays cast in each object's local frame; WORKER_VERSION 2), 997c0d337 (hue, saturation, brightness and texture_noise jitter per instance; distractor_assets of real catalog models; warehouse curriculum widened color, textures and clutter), 325a762da, 82cd1efac, 8b7973d56 (changelog, feeds, docs nav, page index).
+Verified: tests/synthetic-recipe.test.js and tests/synthetic-recipe-yaml.test.js 54/54 (including JS to Python limit parity); worker test_synthetic.py 22 and test_render_geometry.py 8 inside the synthetic-data image against real Blender; the CLI resolves WetFloorSign_01, Barrel_01 and propane_tank against the live catalog; a docker smoke render of the warehouse clutter stage wrote 4 images and 7 annotations with 0 rejected views, per-instance materials in the report.
+Remaining:
+- Worker deploy (owner): `gcloud builds submit --config workers/synthetic-data/cloudbuild.yaml`; the image build reruns both suites.
+- The pallet jack class is a Forge prompt (the catalog has no pallet jack); generate it and add its GLB URL to assets.json before a full render. The catalog has no traffic cone, so propane tanks stand in.
