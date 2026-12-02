@@ -3571,6 +3571,14 @@
 			"dest": "/floor-plan-to-3d.html"
 		},
 		{
+			"src": "/reality-capture",
+			"dest": "/reality-capture.html"
+		},
+		{
+			"src": "/reality-capture/",
+			"dest": "/reality-capture.html"
+		},
+		{
 			"src": "/product-shots",
 			"dest": "/product-shots.html"
 		},

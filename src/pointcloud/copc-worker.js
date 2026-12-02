@@ -9,8 +9,11 @@
 //   -> { id, op: 'node', key }                 <- { id, key, count, position, color, intensity, classification }
 
 import { Copc } from 'copc';
-import createLazPerf from 'laz-perf';
+import * as lazModule from 'laz-perf';
 import lazWasmUrl from 'laz-perf/lib/web/laz-perf.wasm?url';
+
+// laz-perf ships CommonJS with a named factory; bundlers expose it as a named or default export.
+const createLazPerf = lazModule.createLazPerf ?? lazModule.default?.createLazPerf ?? lazModule.default;
 
 let copc = null;
 let getter = null;
