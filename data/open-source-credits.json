@@ -2743,17 +2743,6 @@
 			"powers": null
 		},
 		{
-			"id": "npm:xr-live",
-			"kind": "npm",
-			"name": "xr-live",
-			"area": "infrastructure",
-			"license": "Apache-2.0",
-			"repo": "https://github.com/google/three-live",
-			"funding": null,
-			"version": "1.3.0",
-			"powers": null
-		},
-		{
 			"id": "npm:y-protocols",
 			"kind": "npm",
 			"name": "y-protocols",
@@ -3166,7 +3155,7 @@
 			"repo": "https://github.com/google/three-live",
 			"funding": null,
 			"version": "1.5.1",
-			"powers": null
+			"powers": "Scene Forge end to end: the <three-live> element, its domain kits and AI editing plugin on /scene-forge and the player, and the headless compiler, simulator, gym and GLB/USDZ exporters in workers/three-live."
 		},
 		{
 			"id": "npm:three-mesh-bvh",
@@ -3211,6 +3200,17 @@
 			"funding": null,
 			"version": null,
 			"powers": "A read, pattern-matched third-party source tree under third_party/threeui, not shipped to production."
+		},
+		{
+			"id": "npm:xr-live",
+			"kind": "npm",
+			"name": "xr-live",
+			"area": "rendering",
+			"license": "Apache-2.0",
+			"repo": "https://github.com/google/three-live",
+			"funding": null,
+			"version": "1.3.0",
+			"powers": "The WebXR player behind Scene Forge's Open in VR: hands, locomotion and physics for a saved scene's GLB in a headset browser."
 		},
 		{
 			"id": "npm:@elevenlabs/elevenlabs-js",

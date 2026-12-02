@@ -30,4 +30,12 @@ each carrying the notice in its header or folder:
   workers/modly/                      Modly backend on a GPU worker
   integrations/modly/tests/host/      copy of Modly's BaseGenerator for tests
 
+three-live and xr-live (https://github.com/google/three-live), Apache
+License 2.0, Copyright Google LLC. Scene Forge runs them unmodified:
+
+  workers/three-live/                 the three-live MCP server on Cloud Run
+  public/three/live/                  the browser bundles, copied from the
+                                      npm packages at build time
+  src/scene-forge/                    the Scene Forge pages that embed them
+
 Nothing in this NOTICE modifies the terms of the Apache License, Version 2.0.

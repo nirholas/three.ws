@@ -273,6 +273,23 @@
 					"showcase": true
 				},
 				{
+					"path": "/scene-forge",
+					"title": "Scene Forge",
+					"description": "Describe a scene or drop in a photo and get a live, interactive 3D scene that Google's three-live compiler has checked: physics, tap and grab interactions, GLB and USDZ exports, View in AR, AI and code editing, simulation and step-by-step play.",
+					"priority": 0.8,
+					"changefreq": "daily",
+					"added": "2026-12-02",
+					"showcase": true
+				},
+				{
+					"path": "/scene-forge/play",
+					"title": "Scene Forge player",
+					"description": "Play a Scene Forge scene full screen from a link that carries the whole scene, view it in AR on iPhone and Android, enter it in VR on a headset, or remix it.",
+					"priority": 0.5,
+					"changefreq": "weekly",
+					"added": "2026-12-02"
+				},
+				{
 					"path": "/diorama",
 					"title": "Diorama",
 					"description": "Speak a little world into being: describe a scene and watch it assemble into an explorable 3D diorama you can walk through, then take it into AR.",
@@ -4416,6 +4433,14 @@
 					"priority": 0.7,
 					"changefreq": "monthly",
 					"added": "2026-10-09"
+				},
+				{
+					"path": "/docs/scene-forge",
+					"title": "Docs · Scene Forge (text and photo to interactive 3D scenes)",
+					"description": "How a sentence or a photo becomes a compiled three-live scene: the write, compile, repair and polish loop, the scene page and player, sandboxing, the /api/scene-forge HTTP API, the twelve MCP tools, the AI proxy and how to run it all locally.",
+					"priority": 0.7,
+					"changefreq": "monthly",
+					"added": "2026-12-02"
 				},
 				{
 					"path": "/docs/anatomy",

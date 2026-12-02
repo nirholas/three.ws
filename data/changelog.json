@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-02",
+			"title": "Scene Forge: describe a scene or drop in a photo and get a live, interactive 3D scene",
+			"summary": "Scene Forge turns a sentence or a photo into a real interactive 3D scene with physics, tap and grab interactions and lighting. Google's open-source three-live compiler checks every scene before you see it, and any problems it finds go back to the model to fix. Each scene gets a page where you can refine it in words, edit it with AI or in code, simulate its physics, play it step by step and download GLB, USDZ, the script and a contact sheet. Share a link that carries the whole scene, view it in AR on iPhone and Android, or enter it in VR on a headset. Agents get the same tools over MCP.",
+			"tags": [
+				"feature"
+			],
+			"link": "/scene-forge"
+		},
+		{
+			"date": "2026-12-02",
 			"title": "Sanctioned wallet addresses are now blocked before money moves",
 			"summary": "Withdrawals, EVM transfers, vault deposits, human-task escrow and payouts, and x402 payments now check both wallets against the 526 digital currency addresses on the US Treasury OFAC sanctions list (Solana, Ethereum and ERC-20 stablecoins, Tron, Bitcoin and more). A match is refused with HTTP 451 sanctioned_address, nothing is signed, and an audit row is written. The list refreshes from Treasury every day and falls back to a committed snapshot if Treasury is unreachable. This is in addition to the existing region block.",
 			"tags": [

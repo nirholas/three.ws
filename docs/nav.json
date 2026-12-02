@@ -134,6 +134,10 @@
 					"path": "anatomy"
 				},
 				{
+					"label": "Scene Forge (interactive scenes, compiled)",
+					"path": "scene-forge"
+				},
+				{
 					"label": "Anatomy: rocket cutaway sources",
 					"path": "anatomy/rocket-engines-sources"
 				},

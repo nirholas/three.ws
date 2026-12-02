@@ -180,6 +180,15 @@ const CURATED_PACKAGES = {
 	},
 	colyseus: { area: 'infrastructure', powers: 'Multiplayer room server used by shared 3D spaces.' },
 	'colyseus.js': { area: 'infrastructure', powers: 'Multiplayer room client paired with the colyseus server.' },
+	'three-live': {
+		area: 'rendering',
+		powers:
+			'Scene Forge end to end: the <three-live> element, its domain kits and AI editing plugin on /scene-forge and the player, and the headless compiler, simulator, gym and GLB/USDZ exporters in workers/three-live.',
+	},
+	'xr-live': {
+		area: 'rendering',
+		powers: "The WebXR player behind Scene Forge's Open in VR: hands, locomotion and physics for a saved scene's GLB in a headset browser.",
+	},
 };
 
 // ---- GPU worker models ------------------------------------------------------
