@@ -79,7 +79,7 @@
 		"bigint-buffer": "file:vendor/bigint-buffer",
 		"deepmerge": "file:vendor/deepmerge",
 		"elliptic": "file:vendor/elliptic",
-		"vitest": "^5.0.1"
+		"vitest": "^5.1.2"
 	},
 	"overrides": {
 		"ws@^8": "^8.23.1",
