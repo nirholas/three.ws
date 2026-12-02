@@ -20,10 +20,25 @@ export const FOCUS = Object.freeze({
 	pose_camera: 'Object pose, scale and camera placement and lens',
 	lighting: 'Light intensity, color temperature and environment lighting',
 	clutter: 'Distractor objects, occlusion and sensor noise',
+	appearance: 'Object hue, saturation, brightness and surface texture',
 	custom: 'Any randomization the stage widens',
 });
 
-const RANGE_KEYS = ['yaw_deg', 'tilt_deg', 'scale', 'light_intensity', 'color_temp_k', 'distractors', 'fov_deg', 'distance', 'elevation_deg'];
+const RANGE_KEYS = [
+	'yaw_deg',
+	'tilt_deg',
+	'scale',
+	'light_intensity',
+	'color_temp_k',
+	'distractors',
+	'fov_deg',
+	'distance',
+	'elevation_deg',
+	'hue_shift_deg',
+	'saturation',
+	'brightness',
+	'texture_noise',
+];
 
 function isObj(v) {
 	return v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -241,6 +256,13 @@ const WAREHOUSE = Object.freeze({
 			{ name: 'cardboard_box', source: { type: 'catalog', id: 'cardboard_box_01' }, weight: 1 },
 		],
 		scene: { type: 'warehouse' },
+		// Real floor clutter, unlabeled. Unused until the distractor stage opens
+		// distractors above 0.
+		distractor_assets: [
+			{ name: 'wet_floor_sign', source: { type: 'catalog', id: 'WetFloorSign_01' } },
+			{ name: 'barrel', source: { type: 'catalog', id: 'Barrel_01' } },
+			{ name: 'propane_tank', source: { type: 'catalog', id: 'propane_tank' } },
+		],
 		objects_per_image: [1, 2],
 		resolution: [1280, 720],
 		sensor: { channels: ['rgb', 'depth', 'instance', 'semantic'] },
@@ -261,14 +283,23 @@ const WAREHOUSE = Object.freeze({
 	},
 	stages: [
 		{
-			name: 'Pose and camera',
+			name: 'Pose, camera and color',
 			focus: 'pose_camera',
-			widen: { tilt_deg: [0, 4], scale: [0.9, 1.1], fov_deg: [35, 75], distance: [2.5, 12], elevation_deg: [5, 55] },
+			widen: {
+				tilt_deg: [0, 4],
+				scale: [0.9, 1.1],
+				fov_deg: [35, 75],
+				distance: [2.5, 12],
+				elevation_deg: [5, 55],
+				hue_shift_deg: [-180, 180],
+				saturation: [0.6, 1.3],
+				brightness: [0.7, 1.3],
+			},
 		},
 		{
-			name: 'Lighting',
+			name: 'Lighting and textures',
 			focus: 'lighting',
-			widen: { light_intensity: [0.25, 3], color_temp_k: [2700, 8000], hdri: true },
+			widen: { light_intensity: [0.25, 3], color_temp_k: [2700, 8000], hdri: true, texture_noise: [0, 0.6] },
 		},
 		{
 			name: 'Distractors and occlusion',
@@ -316,9 +347,9 @@ const CONVEYOR = Object.freeze({
 			widen: { tilt_deg: [0, 25], scale: [0.95, 1.05], fov_deg: [35, 60], distance: [0.9, 1.8], elevation_deg: [60, 90] },
 		},
 		{
-			name: 'Lighting',
+			name: 'Lighting and label variation',
 			focus: 'lighting',
-			widen: { light_intensity: [0.5, 2.5], color_temp_k: [4000, 6500] },
+			widen: { light_intensity: [0.5, 2.5], color_temp_k: [4000, 6500], saturation: [0.8, 1.2], brightness: [0.8, 1.2] },
 		},
 		{
 			name: 'Clutter and occlusion',

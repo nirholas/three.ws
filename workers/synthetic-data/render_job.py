@@ -40,6 +40,7 @@ from mathutils.bvhtree import BVHTree
 from pyquaternion import Quaternion
 
 import labels
+from recipe_mirror import material_jitter_on
 
 SENSOR_WIDTH_MM = 36.0
 SETTLE_FRAMES = 36
@@ -94,6 +95,102 @@ def texturize_floor(blender_obj, base, rng: np.random.RandomState, scale: float)
     tree.links.new(coord.outputs["Object"], noise.inputs["Vector"])
     tree.links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
     tree.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+
+
+def _socket(sockets, name: str, kind: str):
+    """A node socket by name and type (mix nodes repeat names across data types)."""
+    return next(s for s in sockets if s.name == name and s.type == kind)
+
+
+def jitter_materials(bobj, rand: dict, rng: np.random.RandomState) -> dict:
+    """Recolour one imported model: its own material copies, shifted and grimed.
+
+    Every Principled BSDF's base colour runs through a Hue/Saturation/Value node
+    (Blender's hue input is 0.5 for no shift and wraps over 0..1, so the recipe's
+    -180..180 degrees covers the full circle). With texture_noise above zero, a
+    noise texture in object space multiplies dark blotches into the colour and
+    nudges the roughness, so plain-coloured surfaces stop being flat. Works with
+    or without UVs and whether the base colour is a texture or a constant.
+    """
+    hue = uniform(rng, rand["hue_shift_deg"])
+    sat = uniform(rng, rand["saturation"])
+    val = uniform(rng, rand["brightness"])
+    grime = uniform(rng, rand["texture_noise"])
+    noise_scale = float(rng.uniform(4.0, 40.0))
+    rough_shift = float(rng.uniform(-0.3, 0.3)) * grime
+    copies = {}
+    for slot in bobj.material_slots:
+        if slot.material is None:
+            continue
+        if slot.material.name not in copies:
+            copies[slot.material.name] = slot.material.copy()
+        mat = copies[slot.material.name]
+        slot.link = "OBJECT"
+        slot.material = mat
+        mat.use_nodes = True
+        tree = mat.node_tree
+        for bsdf in [n for n in tree.nodes if n.type == "BSDF_PRINCIPLED"]:
+            base_in = bsdf.inputs["Base Color"]
+            hsv = tree.nodes.new("ShaderNodeHueSaturation")
+            hsv.inputs["Hue"].default_value = 0.5 + hue / 360.0
+            hsv.inputs["Saturation"].default_value = sat
+            hsv.inputs["Value"].default_value = val
+            if base_in.is_linked:
+                link = base_in.links[0]
+                source = link.from_socket
+                tree.links.remove(link)
+                tree.links.new(source, hsv.inputs["Color"])
+            else:
+                hsv.inputs["Color"].default_value = tuple(base_in.default_value)
+            colour = hsv.outputs["Color"]
+            if grime > 0:
+                coord = tree.nodes.new("ShaderNodeTexCoord")
+                noise = tree.nodes.new("ShaderNodeTexNoise")
+                noise.inputs["Scale"].default_value = noise_scale
+                noise.inputs["Detail"].default_value = 6.0
+                ramp = tree.nodes.new("ShaderNodeValToRGB")
+                ramp.color_ramp.elements[0].position = 0.35
+                ramp.color_ramp.elements[0].color = (0.2, 0.18, 0.16, 1.0)
+                ramp.color_ramp.elements[1].position = 0.65
+                ramp.color_ramp.elements[1].color = (1.0, 1.0, 1.0, 1.0)
+                mix = tree.nodes.new("ShaderNodeMix")
+                mix.data_type = "RGBA"
+                mix.blend_type = "MULTIPLY"
+                _socket(mix.inputs, "Factor", "VALUE").default_value = grime
+                tree.links.new(coord.outputs["Object"], noise.inputs["Vector"])
+                tree.links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
+                tree.links.new(colour, _socket(mix.inputs, "A", "RGBA"))
+                tree.links.new(ramp.outputs["Color"], _socket(mix.inputs, "B", "RGBA"))
+                colour = _socket(mix.outputs, "Result", "RGBA")
+                rough_in = bsdf.inputs["Roughness"]
+                if not rough_in.is_linked:
+                    rough_in.default_value = float(np.clip(rough_in.default_value + rough_shift, 0.05, 1.0))
+            tree.links.new(colour, base_in)
+    return {"hue_shift_deg": round(hue, 2), "saturation": round(sat, 3), "brightness": round(val, 3), "texture_noise": round(grime, 3)}
+
+
+def add_model(scene, renderer, a: dict, asset_id: str, name: str, s: float, segmentation_id: int):
+    """Import a prepared GLB as a physics body whose render and collision origins agree."""
+    lo, hi = np.array(a["bounds"][0]), np.array(a["bounds"][1])
+    obj = kb.FileBasedObject(
+        asset_id=asset_id,
+        name=name,
+        render_filename=a["glb"],
+        simulation_filename=a["urdf"],
+        bounds=(tuple(lo / a["rescale"]), tuple(hi / a["rescale"])),
+        scale=(s, s, s),
+        segmentation_id=segmentation_id,
+        friction=0.8,
+        restitution=0.1,
+        glb_do_transform_apply_after_import=True,
+        do_not_rotate_glb_90_degrees_after_import=True,
+    )
+    scene += obj
+    bobj = obj.linked_objects[renderer]
+    bobj.data.transform(Matrix.Translation(Vector(a["centroid"]) * -1.0))
+    # Height of the dropped body in world metres, for the placement region.
+    height = float(hi[2] - lo[2]) * s / a["rescale"]
+    return obj, bobj, height
 
 
 def set_sky(renderer, rng: np.random.RandomState, strength: float) -> None:
@@ -179,6 +276,7 @@ def build_layout(recipe: dict, assets: dict, rng: np.random.RandomState, scratch
                              material=kb.PrincipledBSDFMaterial(color=wall_color, roughness=0.9))
 
     labeled = []
+    jitter = material_jitter_on(rand)
     n_objects = rand_int(rng, recipe["objects_per_image"])
     largest = max(max(assets[c["name"]]["size_m"]) for c in recipe["classes"]) * rand["scale"][1]
     # Room for every object: the layout area grows with the count and the largest class.
@@ -187,24 +285,8 @@ def build_layout(recipe: dict, assets: dict, rng: np.random.RandomState, scratch
         cls = class_pick(rng, recipe["classes"])
         a = assets[cls["name"]]
         s = uniform(rng, rand["scale"]) * a["rescale"]
-        lo, hi = np.array(a["bounds"][0]), np.array(a["bounds"][1])
-        half_z = float((hi[2] - lo[2]) / 2.0)
-        obj = kb.FileBasedObject(
-            asset_id=cls["name"],
-            name=f"{cls['name']}_{k}",
-            render_filename=a["glb"],
-            simulation_filename=a["urdf"],
-            bounds=(tuple(lo / a["rescale"]), tuple(hi / a["rescale"])),
-            scale=(s, s, s),
-            segmentation_id=k + 1,
-            friction=0.8,
-            restitution=0.1,
-            glb_do_transform_apply_after_import=True,
-            do_not_rotate_glb_90_degrees_after_import=True,
-        )
-        scene += obj
-        bobj = obj.linked_objects[renderer]
-        bobj.data.transform(Matrix.Translation(Vector(a["centroid"]) * -1.0))
+        obj, bobj, height = add_model(scene, renderer, a, cls["name"], f"{cls['name']}_{k}", s, k + 1)
+        material = jitter_materials(bobj, rand, rng) if jitter else None
         yaw = math.radians(uniform(rng, rand["yaw_deg"]))
         tilt = math.radians(uniform(rng, rand["tilt_deg"]))
         axis = rng.normal(size=2)
@@ -214,20 +296,36 @@ def build_layout(recipe: dict, assets: dict, rng: np.random.RandomState, scratch
         # Kubric's position sampler keeps the object's whole bounding box inside the
         # region, so the region spans the object's height plus a short drop. The
         # yaw and tilt set above stay: only the position is resampled.
-        height = 2.0 * half_z * s / a["rescale"]
         place(obj, simulator, rng, spread, height + 0.25, 200)
-        labeled.append({"obj": obj, "instance": k + 1, "category_id": cls["id"], "asset": a, "scale": s})
+        labeled.append({"obj": obj, "instance": k + 1, "category_id": cls["id"], "asset": a, "scale": s, "material": material})
 
-    for k in range(rand_int(rng, rand["distractors"])):
-        size = float(rng.uniform(0.04, 0.18)) * max(1.0, spread / 1.5)
-        color = kb.Color(*[float(c) for c in rng.uniform(0.05, 0.95, 3)])
-        mat = kb.PrincipledBSDFMaterial(color=color, roughness=float(rng.uniform(0.2, 0.9)))
-        if rng.rand() < 0.5:
-            d = kb.Cube(name=f"clutter_{k}", scale=(size, size, size), segmentation_id=0, material=mat, friction=0.8)
-        else:
-            d = kb.Sphere(name=f"clutter_{k}", scale=(size, size, size), segmentation_id=0, material=mat, friction=0.8)
-        scene += d
-        place(d, simulator, rng, spread, 2 * size + 0.25, 100)
+    models = recipe.get("distractor_assets") or []
+    n_distractors = rand_int(rng, rand["distractors"])
+    if models:
+        # Real clutter (signs, barrels, ...) from the recipe's distractor models,
+        # unlabeled (segmentation 0) and named clutter_* so occlusion counts it.
+        biggest = max(max(assets[m["name"]]["size_m"]) for m in models)
+        d_spread = max(spread, 0.75 * biggest * math.sqrt(n_objects + n_distractors))
+        for k in range(n_distractors):
+            m = models[int(rng.randint(len(models)))]
+            a = assets[m["name"]]
+            s = float(rng.uniform(0.85, 1.15)) * a["rescale"]
+            d, dobj, height = add_model(scene, renderer, a, m["name"], f"clutter_asset_{k}", s, 0)
+            if jitter:
+                jitter_materials(dobj, rand, rng)
+            d.quaternion = tuple(Quaternion(axis=[0, 0, 1], angle=float(rng.uniform(0, 2 * math.pi))).elements)
+            place(d, simulator, rng, d_spread, height + 0.25, 100)
+    else:
+        for k in range(n_distractors):
+            size = float(rng.uniform(0.04, 0.18)) * max(1.0, spread / 1.5)
+            color = kb.Color(*[float(c) for c in rng.uniform(0.05, 0.95, 3)])
+            mat = kb.PrincipledBSDFMaterial(color=color, roughness=float(rng.uniform(0.2, 0.9)))
+            if rng.rand() < 0.5:
+                d = kb.Cube(name=f"clutter_{k}", scale=(size, size, size), segmentation_id=0, material=mat, friction=0.8)
+            else:
+                d = kb.Sphere(name=f"clutter_{k}", scale=(size, size, size), segmentation_id=0, material=mat, friction=0.8)
+            scene += d
+            place(d, simulator, rng, spread, 2 * size + 0.25, 100)
 
     simulator.run(frame_start=0, frame_end=SETTLE_FRAMES)
     for item in labeled:
@@ -497,6 +595,7 @@ def run(spec: dict) -> None:
                 per_image.append({
                     "image_id": image_id, "layout": layout_no, "camera": {"fov_deg": round(fov, 2), "distance": round(dist, 3), "elevation_deg": round(math.degrees(elev), 2)},
                     "lighting": lighting, **labels.image_label_stats(records),
+                    **({"materials": {it["instance"]: it["material"] for it in labeled}} if labeled[0]["material"] else {}),
                 })
                 produced += 1
                 views += 1

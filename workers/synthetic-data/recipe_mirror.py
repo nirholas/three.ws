@@ -9,6 +9,8 @@ and test_synthetic.py pin the same numbers).
 
 from __future__ import annotations
 
+import re
+
 SCENES = ("tabletop", "warehouse", "indoor", "aerial", "studio")
 CHANNELS = ("rgb", "depth", "normals", "instance", "semantic")
 FORMATS = ("coco", "yolo", "kitti")
@@ -28,8 +30,23 @@ LIMITS = {
     "tilt": (0, 90),
     "noise_sigma": (0, 0.2),
     "occlusion": (0, 0.9),
+    "hue_shift": (-180, 180),
+    "saturation": (0, 2),
+    "brightness": (0.2, 2),
+    "texture_noise": (0, 1),
+    "max_distractor_assets": 16,
     "photoreal_max_images": 2000,
 }
+
+# Material jitter fields arrived after the first recipes were written; a recipe
+# that omits them renders exactly as before (no material is touched).
+MATERIAL_DEFAULTS = {
+    "hue_shift_deg": [0, 0],
+    "saturation": [1, 1],
+    "brightness": [1, 1],
+    "texture_noise": [0, 0],
+}
+NAME_RE = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
 
 # Scenes this worker renders. Infinigen indoor rooms need a pre-generated pool
 # (see README); until one is published the worker refuses the scene.
@@ -53,8 +70,20 @@ def _check_range(recipe_rand: dict, key: str, bounds: tuple[float, float]) -> No
         raise RecipeError(f"randomize.{key} must stay within {bounds[0]} to {bounds[1]}")
 
 
+def asset_names(recipe: dict) -> set[str]:
+    """Every name the job's asset map must cover: the classes, then the distractor models."""
+    return {c["name"] for c in recipe["classes"]} | {d["name"] for d in recipe.get("distractor_assets", [])}
+
+
+def material_jitter_on(rand: dict) -> bool:
+    """True when any material range differs from the identity (no shift, no grime)."""
+    return any(list(rand.get(k, v)) != v for k, v in MATERIAL_DEFAULTS.items())
+
+
 def check_recipe(recipe: dict) -> dict:
-    """Return the recipe when it is within limits, raise RecipeError otherwise."""
+    """Return the recipe when it is within limits, raise RecipeError otherwise.
+
+    Fills the optional material and distractor fields with their defaults in place."""
     if not isinstance(recipe, dict) or recipe.get("version") != 1:
         raise RecipeError("recipe must be a version 1 object")
     classes = recipe.get("classes")
@@ -86,6 +115,10 @@ def check_recipe(recipe: dict) -> dict:
     if not (isinstance(opi, list) and len(opi) == 2 and LIMITS["objects_per_image"][0] <= opi[0] <= opi[1] <= LIMITS["objects_per_image"][1]):
         raise RecipeError("objects_per_image is out of range")
     rand = recipe.get("randomize") or {}
+    for key, default in MATERIAL_DEFAULTS.items():
+        if key not in rand:
+            rand[key] = list(default)
+    recipe["randomize"] = rand
     for key, bounds in (
         ("yaw_deg", (0, 360)),
         ("tilt_deg", LIMITS["tilt"]),
@@ -96,11 +129,24 @@ def check_recipe(recipe: dict) -> dict:
         ("fov_deg", LIMITS["fov"]),
         ("distance", LIMITS["distance"]),
         ("elevation_deg", LIMITS["elevation"]),
+        ("hue_shift_deg", LIMITS["hue_shift"]),
+        ("saturation", LIMITS["saturation"]),
+        ("brightness", LIMITS["brightness"]),
+        ("texture_noise", LIMITS["texture_noise"]),
     ):
         _check_range(rand, key, bounds)
     occ = rand.get("max_occlusion")
     if not isinstance(occ, (int, float)) or not LIMITS["occlusion"][0] <= occ <= LIMITS["occlusion"][1]:
         raise RecipeError("randomize.max_occlusion is out of range")
+    distractor_assets = recipe.setdefault("distractor_assets", [])
+    if not isinstance(distractor_assets, list) or len(distractor_assets) > LIMITS["max_distractor_assets"]:
+        raise RecipeError(f"distractor_assets must be a list of at most {LIMITS['max_distractor_assets']} entries")
+    for i, d in enumerate(distractor_assets):
+        if not isinstance(d, dict) or not isinstance(d.get("name"), str) or not NAME_RE.match(d["name"]):
+            raise RecipeError(f"distractor_assets[{i}] needs a lowercase name")
+        if d["name"] in names:
+            raise RecipeError(f"distractor_assets[{i}].name is already a class or distractor name")
+        names.add(d["name"])
     sensor = recipe.get("sensor") or {}
     channels = sensor.get("channels")
     if not (isinstance(channels, list) and channels and all(c in CHANNELS for c in channels) and "rgb" in channels):

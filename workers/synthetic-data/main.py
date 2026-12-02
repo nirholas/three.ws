@@ -6,7 +6,7 @@ the scene graph. Output is COCO, YOLO and KITTI plus depth, normals, instance
 and semantic masks, a FiftyOne-loadable manifest and a report, zipped to GCS.
 
 API contract:
-  POST /jobs { recipe, assets: {class name: https glb url}, photoreal? }
+  POST /jobs { recipe, assets: {class or distractor name: https glb url}, photoreal? }
       -> 202 task record (200 with the finished record on a cache hit)
   GET  /jobs/{job_id} -> { job_id, status: queued|running|done|error, stage,
       stages, progress, images_done, files?, summary?, error? }
@@ -51,7 +51,7 @@ import labels
 import packaging
 import photoreal as photoreal_stage
 from prep_assets import prepare_all
-from recipe_mirror import RecipeError, check_recipe
+from recipe_mirror import RecipeError, asset_names, check_recipe
 from worker_security import UnsafeUrlError, assert_safe_url, require_api_key, safe_error
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -304,9 +304,9 @@ async def create_job(req: JobRequest, background: BackgroundTasks, authorization
         recipe = check_recipe(req.recipe)
     except RecipeError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    wanted = {c["name"] for c in recipe["classes"]}
+    wanted = asset_names(recipe)
     if set(req.assets) != wanted:
-        raise HTTPException(status_code=422, detail="assets must hold exactly one glb url per recipe class")
+        raise HTTPException(status_code=422, detail="assets must hold exactly one glb url per recipe class and distractor asset")
     try:
         for url in req.assets.values():
             assert_safe_url(url)

@@ -13,7 +13,8 @@
  *   node scripts/synthetic-recipe.mjs curriculum <preset id|curriculum.yaml> [--images N] [--seed N] [--shards N] [--out DIR] [--assets]
  *       Build every stage of a curriculum. With --out, writes per stage
  *       stage-N.yaml and stage-N.recipe.json (or stage-N.shard-K.recipe.json with
- *       --shards), and with --assets an assets.json mapping each class to its GLB
+ *       --shards), and with --assets an assets.json mapping each class and
+ *       distractor model to its GLB
  *       URL: the two inputs of workers/synthetic-data/tools/local_run.py and of the
  *       worker's POST /jobs.
  *
@@ -61,13 +62,13 @@ function report(label, { errors = [], warnings = [] }) {
 	if (errors.length) console.error(`${label}: ${errors.length} error${errors.length === 1 ? '' : 's'}.`);
 }
 
-/** Resolve every catalog class to its GLB URL through the live catalog API. */
+/** Resolve every class and distractor model to its GLB URL through the live catalog API. */
 async function resolveAssets(recipes) {
 	const assets = {};
 	const problems = [];
 	const seen = new Map();
 	for (const recipe of recipes) {
-		for (const c of recipe.classes) {
+		for (const c of [...recipe.classes, ...(recipe.distractor_assets || [])]) {
 			if (assets[c.name] || seen.has(c.name)) continue;
 			seen.set(c.name, true);
 			if (c.source.type === 'glb') {
@@ -84,7 +85,7 @@ async function resolveAssets(recipes) {
 				if (res.ok && body?.item?.url) assets[c.name] = body.item.url;
 				else problems.push(`${c.name}: catalog id "${c.source.id}" not found (HTTP ${res.status}).`);
 			} else {
-				problems.push(`${c.name}: Forge class ("${c.source.prompt}"). Generate the GLB first (the generate-3d-model skill or POST /api/forge), then put its URL in assets.json under "${c.name}".`);
+				problems.push(`${c.name}: Forge model ("${c.source.prompt}"). Generate the GLB first (the generate-3d-model skill or POST /api/forge), then put its URL in assets.json under "${c.name}".`);
 			}
 		}
 	}
@@ -182,7 +183,7 @@ async function cmdCurriculum(source, flags) {
 		for (const [name, url] of Object.entries(assets)) console.log(`  asset ${name}: ${url}`);
 		for (const p of problems) console.error(`  unresolved: ${p}`);
 		files.push(['assets.json', assets]);
-		assetsOk = !problems.some((p) => !p.includes('Forge class'));
+		assetsOk = !problems.some((p) => !p.includes('Forge model'));
 	}
 	if (flags.out) {
 		const dir = resolve(String(flags.out));

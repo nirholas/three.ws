@@ -166,6 +166,24 @@ describe('buildCurriculum', () => {
 		expect(clutter.recipe.randomize.color_temp_k).toEqual(light.recipe.randomize.color_temp_k);
 	});
 
+	it('randomizes color in stage 1 and texture in stage 2, and carries the catalog distractors throughout', () => {
+		const [pose, light, clutter] = buildCurriculum(presetSpec('warehouse_pallet_jack')).curriculum.stages;
+		expect(pose.widened).toEqual(expect.arrayContaining(['randomize.hue_shift_deg', 'randomize.saturation', 'randomize.brightness']));
+		expect(pose.recipe.randomize.texture_noise).toEqual([0, 0]);
+		expect(light.widened).toContain('randomize.texture_noise');
+		expect(light.recipe.randomize.hue_shift_deg).toEqual([-180, 180]);
+		expect(clutter.recipe.distractor_assets.map((d) => d.source.id)).toEqual(['WetFloorSign_01', 'Barrel_01', 'propane_tank']);
+		expect(pose.recipe.distractor_assets).toEqual(clutter.recipe.distractor_assets);
+	});
+
+	it('flags a narrowed material range like any other', () => {
+		const spec = presetSpec('warehouse_pallet_jack');
+		spec.stages[1].widen.saturation = [0.8, 1.1];
+		const built = buildCurriculum(spec);
+		expect(built.ok).toBe(false);
+		expect(built.errors.join(' ')).toMatch(/narrows randomize\.saturation/);
+	});
+
 	it('rejects a stage that narrows a range or widens nothing', () => {
 		const spec = presetSpec('warehouse_pallet_jack');
 		spec.stages[2].widen.distractors = [3, 16];
@@ -257,5 +275,31 @@ stages:
 		expect(r.warnings).toEqual(['line 18: stages[1].widdn is not a curriculum field and is ignored.']);
 		const narrow = parseCurriculumYaml(CURRICULUM_YAML.replace('fov_deg: [35, 70]', 'fov_deg: [55, 70]'));
 		expect(narrow.errors[0]).toMatch(/^line 16: stages\[0\] narrows randomize\.fov_deg relative to start/);
+	});
+});
+
+describe('distractor assets in YAML', () => {
+	it('parses them, warns on a misspelled entry key and round-trips', () => {
+		const text = [
+			'classes:',
+			'  - name: pallet_jack',
+			'    source: { type: forge, prompt: a manual pallet jack }',
+			'distractor_assets:',
+			'  - name: barrel',
+			'    source: { type: catalog, id: Barrel_01 }',
+			'  - name: wet_floor_sign',
+			'    sorce: { type: catalog, id: WetFloorSign_01 }',
+			'randomize:',
+			'  hue_shift_deg: [-180, 180]',
+		].join('\n');
+		const r = parseRecipeYaml(text);
+		expect(r.ok).toBe(false);
+		expect(r.warnings).toEqual([expect.stringMatching(/^line 8: distractor_assets\[1\]\.sorce is not a recipe field.*did you mean source/)]);
+		const fixed = parseRecipeYaml(text.replace('sorce', 'source'));
+		expect(fixed.ok).toBe(true);
+		expect(fixed.recipe.randomize.hue_shift_deg).toEqual([-180, 180]);
+		const back = parseRecipeYaml(recipeToYaml(fixed.recipe));
+		expect(back.warnings).toEqual([]);
+		expect(canonicalRecipeJson(back.recipe)).toBe(canonicalRecipeJson(fixed.recipe));
 	});
 });

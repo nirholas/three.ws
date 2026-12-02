@@ -19,11 +19,12 @@ const MAX_ALIASES = 50;
 
 /** Every key the recipe schema reads, by where it may appear. */
 export const RECIPE_KEYS = Object.freeze({
-	root: ['version', 'name', 'seed', 'classes', 'scene', 'objects_per_image', 'randomize', 'sensor', 'images', 'resolution', 'formats', 'photoreal'],
+	root: ['version', 'name', 'seed', 'classes', 'scene', 'objects_per_image', 'randomize', 'distractor_assets', 'sensor', 'images', 'resolution', 'formats', 'photoreal'],
 	class: ['name', 'source', 'weight'],
+	distractor: ['name', 'source'],
 	source: ['type', 'id', 'prompt', 'url'],
 	scene: ['type'],
-	randomize: ['yaw_deg', 'tilt_deg', 'scale', 'light_intensity', 'color_temp_k', 'hdri', 'distractors', 'max_occlusion', 'fov_deg', 'distance', 'elevation_deg'],
+	randomize: ['yaw_deg', 'tilt_deg', 'scale', 'light_intensity', 'color_temp_k', 'hdri', 'distractors', 'max_occlusion', 'fov_deg', 'distance', 'elevation_deg', 'hue_shift_deg', 'saturation', 'brightness', 'texture_noise'],
 	sensor: ['channels', 'noise_sigma'],
 });
 
@@ -112,10 +113,11 @@ function unknownKeyWarnings(node, scope, counter, path, out) {
 			continue;
 		}
 		const value = pair.value;
-		if (scope === 'root' && key === 'classes' && isSeq(value)) {
+		if (scope === 'root' && (key === 'classes' || key === 'distractor_assets') && isSeq(value)) {
+			const itemScope = key === 'classes' ? 'class' : 'distractor';
 			value.items.forEach((item, i) => {
-				unknownKeyWarnings(item, 'class', counter, `classes[${i}]`, out);
-				if (isMap(item)) unknownKeyWarnings(item.get('source', true), 'source', counter, `classes[${i}].source`, out);
+				unknownKeyWarnings(item, itemScope, counter, `${key}[${i}]`, out);
+				if (isMap(item)) unknownKeyWarnings(item.get('source', true), 'source', counter, `${key}[${i}].source`, out);
 			});
 		} else if (scope === 'root' && RECIPE_KEYS[key]) {
 			unknownKeyWarnings(value, key, counter, where, out);
@@ -179,6 +181,7 @@ const SECTION_NOTES = {
 	classes: ' What to label. source.type is catalog (id), forge (prompt) or glb (https url).',
 	objects_per_image: ' Labeled objects per frame, [min, max].',
 	randomize: ' Each range is [min, max] and is sampled per frame; a single number fixes it.',
+	distractor_assets: ' Unlabeled models placed as clutter instead of procedural shapes. source as for classes.',
 	sensor: ' Render passes written per frame; rgb is always on.',
 	formats: ' Label formats written into the dataset zip.',
 };

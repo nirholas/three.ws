@@ -21,7 +21,7 @@ import labels
 import packaging
 from main import SAMPLES, _gather, _render_shard, _shards
 from prep_assets import prepare_all
-from recipe_mirror import check_recipe
+from recipe_mirror import asset_names, check_recipe
 
 
 def main() -> None:
@@ -33,6 +33,9 @@ def main() -> None:
     args = ap.parse_args()
     recipe = check_recipe(json.loads(Path(args.recipe).read_text()))
     assets = json.loads(Path(args.assets).read_text())
+    missing = sorted(asset_names(recipe) - set(assets))
+    if missing:
+        raise SystemExit(f"assets.json has no GLB url for: {', '.join(missing)} (node scripts/synthetic-recipe.mjs curriculum ... --assets writes it)")
     work = Path(args.out)
     work.mkdir(parents=True, exist_ok=True)
     t0 = time.time()

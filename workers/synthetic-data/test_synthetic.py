@@ -16,7 +16,7 @@ from pycocotools.coco import COCO
 
 import labels
 import photoreal
-from recipe_mirror import LIMITS, RecipeError, check_recipe
+from recipe_mirror import LIMITS, RecipeError, asset_names, check_recipe, material_jitter_on
 
 RECIPE = json.loads(
     '{"version":1,"name":"t","seed":7,"classes":[{"id":1,"name":"mug","source":{"type":"glb","url":"https://example.com/a.glb"},"weight":1},'
@@ -53,6 +53,45 @@ class RecipeMirror(unittest.TestCase):
         r["photoreal"] = True
         r["images"] = LIMITS["photoreal_max_images"] + 1
         with self.assertRaises(RecipeError):
+            check_recipe(r)
+
+
+class MaterialsAndDistractorAssets(unittest.TestCase):
+    def test_older_recipes_get_identity_material_ranges(self):
+        r = check_recipe(copy.deepcopy(RECIPE))
+        self.assertEqual(r["randomize"]["hue_shift_deg"], [0, 0])
+        self.assertEqual(r["randomize"]["saturation"], [1, 1])
+        self.assertEqual(r["distractor_assets"], [])
+        self.assertFalse(material_jitter_on(r["randomize"]))
+
+    def test_material_ranges_are_checked(self):
+        r = copy.deepcopy(RECIPE)
+        r["randomize"]["hue_shift_deg"] = [-90, 90]
+        r["randomize"]["texture_noise"] = [0, 0.5]
+        self.assertTrue(material_jitter_on(check_recipe(r)["randomize"]))
+        for key, bad in (("hue_shift_deg", [-200, 0]), ("saturation", [0, 3]), ("brightness", [0.1, 1]), ("texture_noise", [0, 1.5])):
+            r = copy.deepcopy(RECIPE)
+            r["randomize"][key] = bad
+            with self.assertRaisesRegex(RecipeError, key):
+                check_recipe(r)
+
+    def test_distractor_assets_extend_the_asset_map(self):
+        r = copy.deepcopy(RECIPE)
+        r["distractor_assets"] = [{"name": "barrel", "source": {"type": "catalog", "id": "Barrel_01"}}]
+        self.assertEqual(asset_names(check_recipe(r)), {"mug", "chair", "barrel"})
+
+    def test_distractor_assets_may_not_collide_or_overflow(self):
+        r = copy.deepcopy(RECIPE)
+        r["distractor_assets"] = [{"name": "mug", "source": {"type": "catalog", "id": "x"}}]
+        with self.assertRaisesRegex(RecipeError, "already a class"):
+            check_recipe(r)
+        r = copy.deepcopy(RECIPE)
+        r["distractor_assets"] = [{"name": f"d{i}", "source": {}} for i in range(LIMITS["max_distractor_assets"] + 1)]
+        with self.assertRaisesRegex(RecipeError, "at most"):
+            check_recipe(r)
+        r = copy.deepcopy(RECIPE)
+        r["distractor_assets"] = [{"name": "Bad Name"}]
+        with self.assertRaisesRegex(RecipeError, "lowercase"):
             check_recipe(r)
 
 

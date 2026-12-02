@@ -43,9 +43,9 @@ formats: [coco, yolo]
 
 A detector trained on one wide distribution from the start learns slowly and fails in ways that are hard to diagnose. The standard sim-to-real loop trains in stages instead. Each stage keeps everything the previous stage randomized and opens up one more axis:
 
-1. **Pose and camera**: object yaw, tilt and scale, camera field of view, distance and elevation. Light, color temperature and clutter stay fixed.
-2. **Lighting**: light intensity, color temperature, environment lighting (HDRI).
-3. **Clutter**: distractor objects, occlusion, more objects per frame, sensor noise.
+1. **Pose, camera and color**: object yaw, tilt and scale, camera field of view, distance and elevation, object hue, saturation and brightness. Light, texture and clutter stay fixed.
+2. **Lighting and textures**: light intensity, color temperature, environment lighting (HDRI), surface grime (`texture_noise`).
+3. **Clutter**: distractor objects (real models such as wet-floor signs and barrels), occlusion, more objects per frame, sensor noise.
 
 A curriculum spec names a `base` (a recipe without `randomize`), a `start` randomize block, and `stages`, each of which overlays a `widen` block on everything before it:
 
@@ -80,8 +80,8 @@ Seeds are spaced `SEED_STRIDE` (1000) apart per stage, and `expandStage(recipe, 
 
 ### Presets
 
-- `warehouse_pallet_jack`: a pallet jack detector in a warehouse, the classic three iterations. The pallet jack class comes from a Forge prompt because the live asset catalog has no pallet jack model; a cardboard box from the catalog is the second class. 2,000 images per stage at 1280x720, COCO and YOLO.
-- `conveyor_inspection`: mixed packages on an inspection line seen from overhead (60 to 90 degrees elevation), three catalog classes (cleaner bottle, spray can, gallon jug) at 1024x1024. Tilt widens to 25 degrees in stage 1 for products that tip over on the belt.
+- `warehouse_pallet_jack`: a pallet jack detector in a warehouse, the classic three iterations: color and camera, then textures and lighting, then distractors. The pallet jack class comes from a Forge prompt because the live asset catalog has no pallet jack model; a cardboard box from the catalog is the second class. The distractor stage drops catalog wet-floor signs, barrels and propane tanks around them (the catalog has no traffic cone). 2,000 images per stage at 1280x720, COCO and YOLO.
+- `conveyor_inspection`: mixed packages on an inspection line seen from overhead (60 to 90 degrees elevation), three catalog classes (cleaner bottle, spray can, gallon jug) at 1024x1024. Tilt widens to 25 degrees in stage 1 for products that tip over on the belt; stage 2 adds saturation and brightness spread for label print variation.
 
 `presetSpec(id)` returns an editable copy.
 
@@ -95,16 +95,35 @@ node scripts/synthetic-recipe.mjs curriculum conveyor_inspection --images 500 --
 node scripts/synthetic-recipe.mjs curriculum my-curriculum.yaml --out ./run
 ```
 
-`curriculum --out` writes `stage-N.yaml` (the stage as editable YAML) and `stage-N.recipe.json` (or one `stage-N.shard-K.recipe.json` per shard). `--assets` resolves every catalog class against the live catalog (`GET /api/catalog?id=object:<id>`) and writes `assets.json`. Those two files are exactly the inputs of the worker's `POST /jobs` and of its local runner:
+`curriculum --out` writes `stage-N.yaml` (the stage as editable YAML) and `stage-N.recipe.json` (or one `stage-N.shard-K.recipe.json` per shard). `--assets` resolves every catalog class and distractor model against the live catalog (`GET /api/catalog?id=object:<id>`) and writes `assets.json`. Those two files are exactly the inputs of the worker's `POST /jobs` and of its local runner:
 
 ```bash
 python workers/synthetic-data/tools/local_run.py conveyor/stage-1.shard-1.recipe.json conveyor/assets.json --out /tmp/stage-1
 ```
 
-A Forge class is listed as unresolved with the instruction to generate it first and add its GLB URL to `assets.json`. Every emitted recipe also passes the worker's Python mirror validator (`recipe_mirror.check_recipe`).
+A Forge model is listed as unresolved with the instruction to generate it first and add its GLB URL to `assets.json`. Every emitted recipe also passes the worker's Python mirror validator (`recipe_mirror.check_recipe`).
 
-## Not yet covered
+## Materials and distractor models
 
-The recipe schema randomizes pose, scale, lighting, HDRI, camera and the count of procedural distractors. It does not yet randomize the materials and colors of the labeled objects, and the worker's distractors are procedural cubes and spheres rather than catalog models such as wet-floor signs and barrels. Both need a recipe field plus worker support; they belong to the synthetic data studio work order (`prompts/finish/200-twin-01-synthetic-data-studio.md`).
+Two optional recipe fields cover the parts of domain randomization beyond pose, light and camera:
 
-Tests: [tests/synthetic-recipe-yaml.test.js](../tests/synthetic-recipe-yaml.test.js) (YAML lane, round trip, curricula, sharding) and [tests/synthetic-recipe.test.js](../tests/synthetic-recipe.test.js) (the schema).
+```yaml
+randomize:
+  hue_shift_deg: [-180, 180]  # degrees around the color wheel; 0 keeps the original
+  saturation: [0.6, 1.3]      # 1 keeps the original
+  brightness: [0.7, 1.3]      # 1 keeps the original
+  texture_noise: [0, 0.6]     # grime blotches and roughness change; 0 is off
+distractors: [0, 16]          # under randomize; how many per layout
+distractor_assets:            # top level; up to 16
+  - name: wet_floor_sign
+    source: { type: catalog, id: WetFloorSign_01 }
+  - name: barrel
+    source: { type: catalog, id: Barrel_01 }
+```
+
+- **Material jitter** gives each labeled object and each distractor model its own recolored materials, sampled per instance. It works on textured and plain materials and on models without UVs. Defaults are the identity, so a recipe without these keys renders as it always did. In a curriculum they widen like any other range.
+- **Distractor models** replace the procedural cubes and spheres when listed: `randomize.distractors` still sets the count, each draw picks one listed model, and it is placed upright at real size, unlabeled, and counted as an occluder. A name must differ from every class name because both key the worker's asset map. `--assets` resolves them with the classes.
+
+How the worker renders them: [workers/synthetic-data/README.md](../workers/synthetic-data/README.md).
+
+Tests: [tests/synthetic-recipe-yaml.test.js](../tests/synthetic-recipe-yaml.test.js) (YAML lane, round trip, curricula, sharding) and [tests/synthetic-recipe.test.js](../tests/synthetic-recipe.test.js) (the schema, and its parity with the worker's Python mirror).

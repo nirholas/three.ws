@@ -29,6 +29,11 @@ export const LIMITS = Object.freeze({
 	tilt: [0, 90],
 	noiseSigma: [0, 0.2],
 	occlusion: [0, 0.9],
+	hueShift: [-180, 180],
+	saturation: [0, 2],
+	brightness: [0.2, 2],
+	textureNoise: [0, 1],
+	maxDistractorAssets: 16,
 	photorealMaxImages: 2000,
 });
 
@@ -50,7 +55,12 @@ export const DEFAULTS = Object.freeze({
 		fov_deg: [40, 60],
 		distance: [1.5, 4],
 		elevation_deg: [15, 60],
+		hue_shift_deg: [0, 0],
+		saturation: [1, 1],
+		brightness: [1, 1],
+		texture_noise: [0, 0],
 	},
+	distractor_assets: [],
 	sensor: { channels: ['rgb', 'depth', 'normals', 'instance', 'semantic'], noise_sigma: 0 },
 	images: 100,
 	resolution: [640, 480],
@@ -196,6 +206,10 @@ export function validateRecipe(input, opts = {}) {
 			fov_deg: range(rIn.fov_deg, LIMITS.fov, 'randomize.fov_deg', errors, d.fov_deg),
 			distance: range(rIn.distance, LIMITS.distance, 'randomize.distance', errors, d.distance),
 			elevation_deg: range(rIn.elevation_deg, LIMITS.elevation, 'randomize.elevation_deg', errors, d.elevation_deg),
+			hue_shift_deg: range(rIn.hue_shift_deg, LIMITS.hueShift, 'randomize.hue_shift_deg', errors, d.hue_shift_deg),
+			saturation: range(rIn.saturation, LIMITS.saturation, 'randomize.saturation', errors, d.saturation),
+			brightness: range(rIn.brightness, LIMITS.brightness, 'randomize.brightness', errors, d.brightness),
+			texture_noise: range(rIn.texture_noise, LIMITS.textureNoise, 'randomize.texture_noise', errors, d.texture_noise),
 		};
 		if (rIn.hdri !== undefined) {
 			if (typeof rIn.hdri !== 'boolean') errors.push('randomize.hdri must be true or false.');
@@ -206,6 +220,32 @@ export function validateRecipe(input, opts = {}) {
 			if (typeof o !== 'number' || o < LIMITS.occlusion[0] || o > LIMITS.occlusion[1]) {
 				errors.push(`randomize.max_occlusion must be ${LIMITS.occlusion[0]} to ${LIMITS.occlusion[1]}.`);
 			} else randomize.max_occlusion = o;
+		}
+	}
+
+	// Unlabeled models dropped into the scene as clutter (segmentation id 0), drawn
+	// in place of the procedural cubes and spheres when listed. Names key the
+	// worker's asset map next to the class names, so they must not collide.
+	const distractorAssets = [];
+	if (input.distractor_assets !== undefined) {
+		const list = input.distractor_assets;
+		if (!Array.isArray(list)) {
+			errors.push('distractor_assets must be a list of { name, source } entries.');
+		} else if (list.length > LIMITS.maxDistractorAssets) {
+			errors.push(`distractor_assets holds at most ${LIMITS.maxDistractorAssets} entries.`);
+		} else {
+			const taken = new Set(classes.map((c) => c.name));
+			list.forEach((dIn, i) => {
+				const path = `distractor_assets[${i}]`;
+				if (!isObj(dIn)) return errors.push(`${path} must be an object.`);
+				if (typeof dIn.name !== 'string' || !CLASS_NAME_RE.test(dIn.name)) {
+					return errors.push(`${path}.name must be lowercase letters, digits and underscores, starting with a letter.`);
+				}
+				if (taken.has(dIn.name)) return errors.push(`${path}.name "${dIn.name}" is already a class or distractor name.`);
+				taken.add(dIn.name);
+				const source = readSource(dIn.source, `${path}.source`, errors, known);
+				if (source) distractorAssets.push({ name: dIn.name, source });
+			});
 		}
 	}
 
@@ -278,6 +318,7 @@ export function validateRecipe(input, opts = {}) {
 			scene,
 			objects_per_image: objectsPerImage,
 			randomize,
+			distractor_assets: distractorAssets,
 			sensor,
 			images,
 			resolution,
