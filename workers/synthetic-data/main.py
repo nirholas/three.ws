@@ -237,7 +237,8 @@ def _run_job(key: str, req: JobRequest, record: dict) -> None:
         photo = {"requested": False, "transferred_images": [], "dropped_images": []}
         if req.photoreal:
             stage("photoreal", progress=0.9)
-            photo = photoreal_stage.run_pass(root, [im["id"] for im in merged["images"]], recipe["seed"], lambda i: f"{i:06d}")
+            objects = photoreal_stage.objects_by_image({"categories": recipe["classes"], "annotations": merged["annotations"]})
+            photo = photoreal_stage.run_pass(root, [im["id"] for im in merged["images"]], recipe["seed"], lambda i: f"{i:06d}", objects)
         dataset_packaging.write_labels(root, recipe, merged, info)
         dataset_packaging.write_manifest(root, recipe, merged)
         grid = dataset_packaging.preview_grid(root, recipe, merged)

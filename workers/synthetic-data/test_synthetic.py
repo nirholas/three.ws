@@ -296,6 +296,61 @@ class PhotorealGeometry(unittest.TestCase):
         self.assertGreater(labels.mask_iou(frame[..., 0] > 100, out[..., 0] > 100), 0.9)
 
 
+class PhotorealPrompt(unittest.TestCase):
+    """Depth alone fixes the shapes, not what they are: with a generic prompt Cosmos turned a red
+    oil barrel into a wooden drum and a ceramic cup while the labels still said barrel. The prompt
+    names each labelled object with the colour it was rendered in, so the photo keeps matching
+    its labels."""
+
+    def scene(self):
+        rgb = np.full((40, 60, 3), 200, np.uint8)
+        inst = np.zeros((40, 60), np.uint8)
+        inst[5:30, 5:20] = 1
+        rgb[5:30, 5:20] = (190, 40, 35)  # red
+        inst[10:30, 30:45] = 2
+        rgb[10:30, 30:45] = (110, 70, 35)  # brown
+        inst[30:38, 50:58] = 3  # an unlabelled distractor
+        rgb[30:38, 50:58] = (240, 240, 240)
+        return rgb, inst
+
+    def test_colour_names(self):
+        self.assertEqual(photoreal.colour_name([0.0, 0.8, 0.75]), "red")
+        self.assertEqual(photoreal.colour_name([0.08, 0.7, 0.43]), "brown")
+        self.assertEqual(photoreal.colour_name([0.6, 0.6, 0.7]), "blue")
+        self.assertEqual(photoreal.colour_name([0.0, 0.02, 0.95]), "white")
+        self.assertEqual(photoreal.colour_name([0.0, 0.05, 0.5]), "grey")
+        self.assertEqual(photoreal.colour_name([0.3, 0.9, 0.05]), "black")
+
+    def test_prompt_names_each_labelled_object_in_its_rendered_colour(self):
+        rgb, inst = self.scene()
+        prompt = photoreal.scene_prompt(rgb, inst, {1: "barrel", 2: "plastic_crate"})
+        self.assertIn("a red barrel", prompt)
+        self.assertIn("a brown plastic crate", prompt)
+        self.assertIn("photorealistic", prompt)
+        self.assertNotIn("natural materials", prompt)
+
+    def test_repeated_objects_are_counted(self):
+        rgb, inst = self.scene()
+        rgb[10:30, 30:45] = (190, 40, 35)
+        prompt = photoreal.scene_prompt(rgb, inst, {1: "barrel", 2: "barrel"})
+        self.assertIn("two red barrels", prompt)
+
+    def test_no_labels_falls_back_to_the_generic_prompt(self):
+        rgb, inst = self.scene()
+        self.assertEqual(photoreal.scene_prompt(rgb, inst, {}), photoreal.PROMPT)
+
+    def test_objects_by_image_reads_coco(self):
+        coco = {
+            "categories": [{"id": 1, "name": "barrel"}, {"id": 2, "name": "crate"}],
+            "annotations": [
+                {"image_id": 0, "instance": 3, "category_id": 1},
+                {"image_id": 0, "instance": 5, "category_id": 2},
+                {"image_id": 1, "attributes": {"instance": 2}, "category_id": 2},
+            ],
+        }
+        self.assertEqual(photoreal.objects_by_image(coco), {0: {3: "barrel", 5: "crate"}, 1: {2: "crate"}})
+
+
 class ModuleNames(unittest.TestCase):
     """The worker runs from /app with its own directory first on sys.path, so a worker module
     named like a third-party package replaces that package for every dependency. A local

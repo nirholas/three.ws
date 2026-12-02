@@ -40,6 +40,10 @@ DEFAULT_IOU = 0.85
 POLL_SECONDS = 15
 JOB_TIMEOUT_SECONDS = 40 * 60
 PROMPT = "a photorealistic photograph of the scene, natural materials, realistic lighting, sharp focus"
+STYLE = "true-to-life materials and colours, realistic lighting, sharp focus"
+NUMBERS = {2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight"}
+# Hue bands (degrees, upper bound) for saturated colours.
+HUES = ((15, "red"), (40, "orange"), (65, "yellow"), (170, "green"), (200, "teal"), (255, "blue"), (290, "purple"), (345, "pink"), (360, "red"))
 
 
 def configured() -> bool:
@@ -109,13 +113,59 @@ def middle_frame(mp4: bytes) -> np.ndarray:
     return frames[len(frames) // 2]
 
 
-def run_cosmos(client: httpx.Client, control_mp4: bytes, seed: int) -> bytes:
+def colour_name(hsv: list[float]) -> str:
+    """Plain colour word for a visible mean colour (hue, saturation, value in 0..1)."""
+    h, sat, val = hsv
+    if val < 0.15:
+        return "black"
+    if sat < 0.15:
+        return "white" if val > 0.8 else "grey"
+    deg = h * 360.0
+    name = next(n for upper, n in HUES if deg < upper)
+    if name in ("red", "orange", "yellow") and val < 0.55:
+        return "brown"
+    return name
+
+
+def objects_by_image(coco: dict) -> dict[int, dict[int, str]]:
+    """{image id: {instance id: class name}} from a COCO document carrying instance ids."""
+    names = {c["id"]: c["name"] for c in coco.get("categories", [])}
+    out: dict[int, dict[int, str]] = {}
+    for a in coco.get("annotations", []):
+        # The packaged coco.json keeps the instance id under attributes; the merged shard
+        # annotations the job holds before packaging keep it at the top level.
+        inst = a.get("instance", (a.get("attributes") or {}).get("instance"))
+        if a.get("category_id") in names and inst is not None:
+            out.setdefault(a["image_id"], {})[int(inst)] = names[a["category_id"]]
+    return out
+
+
+def scene_prompt(rgb: np.ndarray, instance_map: np.ndarray, objects: dict[int, str]) -> str:
+    """A prompt naming each labelled object in the colour it was rendered in.
+
+    Depth conditioning fixes the shapes but not what they are, so a generic prompt lets the
+    model reinterpret a barrel as a vase while the labels still say barrel."""
+    counts: dict[str, int] = {}
+    for inst, cls in sorted(objects.items()):
+        hsv = labels.visible_hsv(rgb, instance_map == inst)
+        if hsv is None:
+            continue
+        phrase = f"{colour_name(hsv)} {cls.replace('_', ' ').replace('-', ' ').strip()}"
+        counts[phrase] = counts.get(phrase, 0) + 1
+    if not counts:
+        return PROMPT
+    parts = [f"{NUMBERS[n]} {phrase}s" if n in NUMBERS else f"a {phrase}" if n == 1 else f"{n} {phrase}s" for phrase, n in counts.items()]
+    listed = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
+    return f"a photorealistic photograph of {listed}, {STYLE}"
+
+
+def run_cosmos(client: httpx.Client, control_mp4: bytes, seed: int, prompt: str = PROMPT) -> bytes:
     base = os.environ["COSMOS_URL"].rstrip("/")
     headers = {"Authorization": f"Bearer {os.environ['COSMOS_KEY']}"}
     import base64
 
     body = {
-        "mode": "depth", "prompt": PROMPT, "seed": seed, "resolution": COSMOS_RESOLUTION, "num_frames": CONTROL_FRAMES,
+        "mode": "depth", "prompt": prompt, "seed": seed, "resolution": COSMOS_RESOLUTION, "num_frames": CONTROL_FRAMES,
         "control_video": "data:video/mp4;base64," + base64.b64encode(control_mp4).decode("ascii"),
     }
     started = client.post(base + "/infer", json=body, headers=headers)
@@ -156,12 +206,12 @@ class Sam2Aligner:
         return out
 
 
-def transfer_image(client, aligner, image_index: int, depth_mm: np.ndarray, instance_map: np.ndarray, seed: int, threshold: float):
+def transfer_image(client, aligner, image_index: int, depth_mm: np.ndarray, instance_map: np.ndarray, seed: int, threshold: float, prompt: str = PROMPT):
     """Photoreal frame at the render's geometry plus its alignment score."""
     h, w = depth_mm.shape
     ch, cw = COSMOS_GEOMETRY
     control = np.repeat(to_canvas(depth_control_image(depth_mm), ch, cw)[..., None], 3, axis=2)
-    clip = run_cosmos(client, encode_control_video(control), seed)
+    clip = run_cosmos(client, encode_control_video(control), seed, prompt)
     frame = from_canvas(middle_frame(clip), h, w)
     silhouette = instance_map > 0
     boxes = []
@@ -172,8 +222,12 @@ def transfer_image(client, aligner, image_index: int, depth_mm: np.ndarray, inst
     return frame, scores[image_index], bool(kept_idx)
 
 
-def run_pass(root: Path, indices: list[int], seed: int, name_of) -> dict:
-    """Photoreal pass over the chosen images; writes photoreal/<name>.jpg for the aligned ones."""
+def run_pass(root: Path, indices: list[int], seed: int, name_of, objects: dict[int, dict[int, str]] | None = None) -> dict:
+    """Photoreal pass over the chosen images; writes photoreal/<name>.jpg for the aligned ones.
+
+    `objects` maps image id to {instance id: class name} (objects_by_image of the labels); each
+    image's prompt then names its objects in their rendered colours."""
+    objects = objects or {}
     threshold = iou_threshold()
     aligner = Sam2Aligner()
     out_dir = root / "photoreal"
@@ -184,10 +238,13 @@ def run_pass(root: Path, indices: list[int], seed: int, name_of) -> dict:
             name = name_of(i)
             depth = np.asarray(Image.open(root / "depth" / f"{name}.png"))
             instance = np.asarray(Image.open(root / "instance" / f"{name}.png"))
-            frame, score, ok = transfer_image(client, aligner, i, depth, instance, seed + i, threshold)
+            rgb = np.asarray(Image.open(root / "images" / f"{name}.png").convert("RGB"))
+            prompt = scene_prompt(rgb, instance, objects.get(i, {}))
+            frame, score, ok = transfer_image(client, aligner, i, depth, instance, seed + i, threshold, prompt)
+            entry = {"image_id": i, "iou": round(score, 4), "prompt": prompt}
             if ok:
                 Image.fromarray(frame).save(out_dir / f"{name}.jpg", quality=95)
-                kept.append({"image_id": i, "iou": round(score, 4)})
+                kept.append(entry)
             else:
-                dropped.append({"image_id": i, "iou": round(score, 4)})
+                dropped.append(entry)
     return {"requested": True, "model": "Cosmos 3 Nano depth transfer", "alignment": "SAM 2 mask IoU vs conditioning silhouette", "iou_threshold": threshold, "transferred_images": kept, "dropped_images": dropped}
