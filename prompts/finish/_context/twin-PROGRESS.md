@@ -68,3 +68,9 @@ Remaining:
 - 500-image local render (docker synthetic-data:dev, out in the session scratch) was at 3 of ~11 shards; then verify fiftyone Dataset.from_dir, pycocotools, 20 mask spot-checks, one-epoch detector.
 - Auto-label lane (SAM 2 + CVAT) and photoreal pass proof not built.
 - Depth pass shows a visible ground edge in the preview (cosmetic); semantic and normals tabs not screenshotted.
+
+## 2026-12-02 orchestrator: owner steps done, order 203 closed
+- three-ws-api: session affinity on (revision 00566), GCP_POINTCLOUD_INGEST_URL (00567), GCP_TWIN_OPTIMIZER_URL (00568), all via --update-env-vars or config-only updates.
+- twin-optimizer worker deployed from workers/twin-optimizer/cloudbuild.yaml (image c564e6d9f, min 0, max 3). Live /simulate through the worker: bottleneck B at 59.75/h against a hand-calculated 60/h; a request without the key answers 401.
+- Migration 20261201130000_twin_industrial.sql is applied in production. 20261202130000_asset_store.sql (order 208) is pending on purpose until 208 lands.
+- Order 203 closed: usdchecker (UsdValidation via usd-core, scripts/twin-usd-check.py) on the fixture export reports 0 errors, 0 warnings, variant set current/optimized, 150 prims. The cuOpt GPU lane stays an optional scale lane (not a DoD line); OR-Tools serves halls up to 200 machines and 600 slots.
