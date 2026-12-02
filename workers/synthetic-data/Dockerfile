@@ -1,0 +1,53 @@
+# Synthetic dataset worker: Kubric (Apache-2.0) drives Blender Cycles (GPL-3.0,
+# separate process, never redistributed) for the render passes and PyBullet for
+# the physics. Kubric is built from a pinned commit so the image never picks up
+# an unreviewed change.
+FROM python:3.12-slim AS gltfpack
+ARG GLTFPACK_VERSION=v1.2
+ARG GLTFPACK_SHA256=ebc236f5f6c08c7e5c5750476a187d24805d44d8c680449c4b7369c333f817b1
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl unzip \
+    && curl -fsSL -o /tmp/gltfpack.zip \
+        https://github.com/zeux/meshoptimizer/releases/download/${GLTFPACK_VERSION}/gltfpack-ubuntu.zip \
+    && echo "${GLTFPACK_SHA256}  /tmp/gltfpack.zip" | sha256sum -c - \
+    && unzip -j /tmp/gltfpack.zip gltfpack -d /usr/local/bin \
+    && chmod +x /usr/local/bin/gltfpack \
+    && /usr/local/bin/gltfpack -v
+
+# bpy 4.2 is built for python 3.11, so the worker runs on 3.11.
+FROM python:3.11-slim
+COPY --from=gltfpack /usr/local/bin/gltfpack /usr/local/bin/gltfpack
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    GLTFPACK_BIN=/usr/local/bin/gltfpack
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        git ca-certificates libgl1 libxi6 libxrender1 libxkbcommon0 libsm6 \
+        libxfixes3 libxxf86vm1 libegl1 libgomp1 libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt /app/requirements.txt
+RUN pip install -r /app/requirements.txt
+
+ARG KUBRIC_COMMIT=61f2422c84bab75006df33c6989e0b483db3ccfe
+RUN git clone https://github.com/google-research/kubric.git /opt/kubric \
+    && git -C /opt/kubric checkout ${KUBRIC_COMMIT} \
+    && test "$(git -C /opt/kubric rev-parse HEAD)" = "${KUBRIC_COMMIT}"
+COPY patch_kubric.py /tmp/patch_kubric.py
+RUN python /tmp/patch_kubric.py /opt/kubric \
+    && pip install --no-deps -e /opt/kubric \
+    && python -c "import kubric; from kubric.renderer.blender import Blender; from kubric.simulator.pybullet import PyBullet"
+ENV KUBRIC_COMMIT=${KUBRIC_COMMIT}
+
+WORKDIR /app
+COPY worker_security.py gltf_meshopt.py recipe_mirror.py labels.py prep_assets.py \
+     render_job.py packaging.py photoreal.py main.py /app/
+
+# Gate: recipe mirror, COCO/YOLO/KITTI writers, the alignment filter and the
+# task key all run at build time, so a regression fails the image.
+COPY test_synthetic.py /app/test_synthetic.py
+RUN API_KEY=build-gate GCS_BUCKET=build-gate python test_synthetic.py
+
+EXPOSE 8080
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8080", "--workers", "1"]

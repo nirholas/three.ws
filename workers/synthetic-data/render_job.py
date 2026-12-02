@@ -1,0 +1,485 @@
+"""Render one shard of a synthetic dataset with Kubric (Blender Cycles + PyBullet).
+
+Runs as its own process (`python render_job.py spec.json`) so Blender never
+shares an address space with the API server. Every label is read from a render
+pass or from the scene graph:
+
+  instance / semantic  Cycles object-index pass (exact, no anti-aliasing)
+  depth                Cycles depth pass, euclidean metres
+  normals              Cycles normal pass
+  bbox / area / RLE    computed from the instance mask
+  occlusion            visible rays over unoccluded rays, cast against the meshes
+  KITTI 3D box         object bounds through the scene graph and the camera
+
+No label comes from an image model. One physics layout (objects dropped and
+settled with PyBullet) is photographed from several cameras, which amortizes
+GLB import and the simulation; each camera also re-draws the lighting.
+
+spec.json: { recipe, assets: {class: prepared asset}, shard: {index, start, count},
+             outdir, samples, views_per_layout, recipe_hash }
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+import bpy  # noqa: F401  (Blender as a module; must import before kubric.renderer)
+import kubric as kb
+from kubric.renderer.blender import Blender as KubricRenderer
+from kubric.simulator.pybullet import PyBullet as KubricSimulator
+from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
+from pyquaternion import Quaternion
+
+import labels
+
+SENSOR_WIDTH_MM = 36.0
+SETTLE_FRAMES = 36
+MIN_VISIBLE_PIXELS = 64
+RAY_GRID = (120, 90)
+CAMERA_TRIES = 40
+SCENE_SPREAD = {"tabletop": 0.55, "warehouse": 2.0, "studio": 0.8, "aerial": 3.0}
+SCENE_FLOOR = {
+    "tabletop": {"base": (0.45, 0.30, 0.18), "scale": 18.0, "rough": 0.55},
+    "warehouse": {"base": (0.42, 0.42, 0.44), "scale": 6.0, "rough": 0.8},
+    "studio": {"base": (0.82, 0.82, 0.84), "scale": 1.5, "rough": 0.9},
+    "aerial": {"base": (0.25, 0.33, 0.20), "scale": 12.0, "rough": 0.95},
+}
+
+
+def kelvin_to_rgb(kelvin: float) -> tuple[float, float, float]:
+    """Blackbody colour for a colour temperature (Tanner Helland's fit), 0..1."""
+    t = kelvin / 100.0
+    r = 255.0 if t <= 66 else 329.698727446 * ((t - 60) ** -0.1332047592)
+    g = 99.4708025861 * math.log(t) - 161.1195681661 if t <= 66 else 288.1221695283 * ((t - 60) ** -0.0755148492)
+    if t >= 66:
+        b = 255.0
+    elif t <= 19:
+        b = 0.0
+    else:
+        b = 138.5177312231 * math.log(t - 10) - 305.0447927307
+    return tuple(float(np.clip(v, 0, 255)) / 255.0 for v in (r, g, b))
+
+
+def uniform(rng: np.random.RandomState, pair) -> float:
+    return float(rng.uniform(pair[0], pair[1]))
+
+
+def rand_int(rng: np.random.RandomState, pair) -> int:
+    return int(rng.randint(pair[0], pair[1] + 1))
+
+
+def texturize_floor(blender_obj, base, rng: np.random.RandomState, scale: float) -> None:
+    """Noise-textured floor material so the ground is not a flat colour."""
+    mat = blender_obj.active_material
+    mat.use_nodes = True
+    tree = mat.node_tree
+    bsdf = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED")
+    coord = tree.nodes.new("ShaderNodeTexCoord")
+    noise = tree.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = scale * float(rng.uniform(0.6, 1.6))
+    noise.inputs["Detail"].default_value = 8.0
+    ramp = tree.nodes.new("ShaderNodeValToRGB")
+    dark = [c * float(rng.uniform(0.45, 0.8)) for c in base]
+    ramp.color_ramp.elements[0].color = (*dark, 1.0)
+    ramp.color_ramp.elements[1].color = (*base, 1.0)
+    tree.links.new(coord.outputs["Object"], noise.inputs["Vector"])
+    tree.links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
+    tree.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+
+
+def set_sky(renderer, rng: np.random.RandomState, strength: float) -> None:
+    """Procedural physical sky for both ambient light and what the camera sees."""
+    tree = renderer.blender_scene.world.node_tree
+    sky = tree.nodes.new("ShaderNodeTexSky")
+    sky.sky_type = "NISHITA"
+    sky.sun_elevation = math.radians(float(rng.uniform(15, 65)))
+    sky.sun_rotation = math.radians(float(rng.uniform(0, 360)))
+    sky.air_density = float(rng.uniform(0.6, 1.6))
+    sky.dust_density = float(rng.uniform(0.2, 1.8))
+    sky.sun_disc = False
+    tree.links.new(sky.outputs["Color"], renderer.ambient_node.inputs["Color"])
+    tree.links.new(sky.outputs["Color"], renderer.bg_node.inputs["Color"])
+    renderer.ambient_node.inputs["Strength"].default_value = strength
+    renderer.bg_node.inputs["Strength"].default_value = strength
+
+
+def clear_sky(renderer) -> None:
+    tree = renderer.blender_scene.world.node_tree
+    for node in [n for n in tree.nodes if n.type == "TEX_SKY"]:
+        tree.nodes.remove(node)
+
+
+def hash_seed(*parts: int) -> int:
+    value = 0x9E3779B1
+    for p in parts:
+        value = (value * 1000003 ^ (int(p) & 0xFFFFFFFF)) & 0xFFFFFFFF
+    return value
+
+
+def class_pick(rng: np.random.RandomState, classes: list[dict]) -> dict:
+    w = np.array([c["weight"] for c in classes], dtype=np.float64)
+    return classes[int(rng.choice(len(classes), p=w / w.sum()))]
+
+
+def place(obj, simulator, rng, spread: float, drop: float, trials: int) -> None:
+    """Drop obj at a random free spot; widen the area until one exists."""
+    for widen in range(8):
+        half = spread * (1.0 + 0.35 * widen)
+        region = ((-half, -half, 0.02), (half, half, 0.02 + drop))
+        try:
+            kb.randomness.resample_while(obj, [kb.randomness.position_sampler(region)], simulator.check_overlap, max_trials=trials, rng=rng)
+            return
+        except RuntimeError:
+            continue
+    raise RuntimeError(f"no free spot for {obj.name} after widening the layout area eight times")
+
+
+def build_layout(recipe: dict, assets: dict, rng: np.random.RandomState, scratch: Path):
+    """One physics layout: floor, lit scene, dropped objects settled by PyBullet."""
+    scene_type = recipe["scene"]["type"]
+    rand = recipe["randomize"]
+    w, h = recipe["resolution"]
+    scene = kb.Scene(resolution=(w, h), frame_start=0, frame_end=SETTLE_FRAMES, frame_rate=24)
+    renderer = KubricRenderer(
+        scene,
+        scratch_dir=str(scratch / "blender"),
+        adaptive_sampling=True,
+        use_denoising=True,
+        samples_per_pixel=SPP[0],
+    )
+    simulator = KubricSimulator(scene, scratch_dir=str(scratch / "bullet"))
+
+    spec = SCENE_FLOOR[scene_type]
+    base = tuple(float(np.clip(c * rng.uniform(0.75, 1.25), 0.02, 0.98)) for c in spec["base"])
+    floor = kb.Cube(
+        name="floor",
+        scale=(30, 30, 0.5),
+        position=(0, 0, -0.5),
+        static=True,
+        friction=0.8,
+        restitution=0.1,
+        segmentation_id=0,
+        material=kb.PrincipledBSDFMaterial(color=kb.Color(*base), roughness=spec["rough"], specular=0.3),
+    )
+    scene += floor
+    texturize_floor(floor.linked_objects[renderer], base, rng, spec["scale"])
+    if scene_type == "warehouse":
+        for pos, sc in (((0, 7, 3), (14, 0.2, 3)), ((-7, 0, 3), (0.2, 14, 3))):
+            wall_color = kb.Color(*[float(np.clip(c, 0, 1)) for c in rng.uniform(0.35, 0.7, 3)])
+            scene += kb.Cube(name="wall", scale=sc, position=pos, static=True, segmentation_id=0,
+                             material=kb.PrincipledBSDFMaterial(color=wall_color, roughness=0.9))
+
+    labeled = []
+    n_objects = rand_int(rng, recipe["objects_per_image"])
+    largest = max(max(assets[c["name"]]["size_m"]) for c in recipe["classes"]) * rand["scale"][1]
+    # Room for every object: the layout area grows with the count and the largest class.
+    spread = max(SCENE_SPREAD[scene_type], 0.75 * largest * math.sqrt(n_objects))
+    for k in range(n_objects):
+        cls = class_pick(rng, recipe["classes"])
+        a = assets[cls["name"]]
+        s = uniform(rng, rand["scale"]) * a["rescale"]
+        lo, hi = np.array(a["bounds"][0]), np.array(a["bounds"][1])
+        half_z = float((hi[2] - lo[2]) / 2.0)
+        obj = kb.FileBasedObject(
+            asset_id=cls["name"],
+            name=f"{cls['name']}_{k}",
+            render_filename=a["glb"],
+            simulation_filename=a["urdf"],
+            bounds=(tuple(lo / a["rescale"]), tuple(hi / a["rescale"])),
+            scale=(s, s, s),
+            segmentation_id=k + 1,
+            friction=0.8,
+            restitution=0.1,
+            glb_do_transform_apply_after_import=True,
+            do_not_rotate_glb_90_degrees_after_import=True,
+        )
+        scene += obj
+        bobj = obj.linked_objects[renderer]
+        bobj.data.transform(Matrix.Translation(Vector(a["centroid"]) * -1.0))
+        yaw = math.radians(uniform(rng, rand["yaw_deg"]))
+        tilt = math.radians(uniform(rng, rand["tilt_deg"]))
+        axis = rng.normal(size=2)
+        axis = axis / (np.linalg.norm(axis) + 1e-9)
+        q = Quaternion(axis=[0, 0, 1], angle=yaw) * Quaternion(axis=[axis[0], axis[1], 0], angle=tilt)
+        obj.quaternion = tuple(q.elements)
+        # Kubric's position sampler keeps the object's whole bounding box inside the
+        # region, so the region spans the object's height plus a short drop. The
+        # yaw and tilt set above stay: only the position is resampled.
+        height = 2.0 * half_z * s / a["rescale"]
+        place(obj, simulator, rng, spread, height + 0.25, 200)
+        labeled.append({"obj": obj, "instance": k + 1, "category_id": cls["id"], "asset": a, "scale": s})
+
+    for k in range(rand_int(rng, rand["distractors"])):
+        size = float(rng.uniform(0.04, 0.18)) * max(1.0, spread / 1.5)
+        color = kb.Color(*[float(c) for c in rng.uniform(0.05, 0.95, 3)])
+        mat = kb.PrincipledBSDFMaterial(color=color, roughness=float(rng.uniform(0.2, 0.9)))
+        if rng.rand() < 0.5:
+            d = kb.Cube(name=f"clutter_{k}", scale=(size, size, size), segmentation_id=0, material=mat, friction=0.8)
+        else:
+            d = kb.Sphere(name=f"clutter_{k}", scale=(size, size, size), segmentation_id=0, material=mat, friction=0.8)
+        scene += d
+        place(d, simulator, rng, spread, 2 * size + 0.25, 100)
+
+    simulator.run(frame_start=0, frame_end=SETTLE_FRAMES)
+    for item in labeled:
+        item["obj"].velocity = (0, 0, 0)
+
+    scene.camera = kb.PerspectiveCamera(focal_length=35.0, sensor_width=SENSOR_WIDTH_MM)
+    sun = kb.DirectionalLight(name="sun", position=(0, 0, 5), look_at=(0, 0, 0), intensity=2.0)
+    scene += sun
+    fill = kb.RectAreaLight(name="fill", position=(0, 0, 3), look_at=(0, 0, 0), intensity=30.0, width=3, height=3)
+    scene += fill
+    bpy.context.scene.frame_set(SETTLE_FRAMES)
+    return scene, renderer, simulator, labeled, sun, fill
+
+
+SPP = [24]
+
+
+def apply_lighting(scene, renderer, sun, fill, recipe: dict, rng: np.random.RandomState) -> dict:
+    rand = recipe["randomize"]
+    intensity = uniform(rng, rand["light_intensity"])
+    temp = uniform(rng, rand["color_temp_k"])
+    color = kb.Color(*kelvin_to_rgb(temp))
+    az = rng.uniform(0, 2 * math.pi)
+    el = math.radians(rng.uniform(25, 75))
+    sun.position = (6 * math.cos(az) * math.cos(el), 6 * math.sin(az) * math.cos(el), 6 * math.sin(el))
+    sun.look_at((0, 0, 0))
+    sun.color = color
+    sun.intensity = intensity * 3.0
+    fill.color = kb.Color(*kelvin_to_rgb(float(np.clip(temp + rng.uniform(-800, 800), 1500, 12000))))
+    fill.intensity = intensity * 40.0
+    clear_sky(renderer)
+    if rand["hdri"]:
+        set_sky(renderer, rng, strength=0.5 * intensity)
+    else:
+        amb = float(rng.uniform(0.05, 0.4)) * intensity
+        renderer._set_ambient_light_color((amb * color.r, amb * color.g, amb * color.b, 1.0))
+        renderer._set_background_color(kb.Color(*[float(c) for c in rng.uniform(0.1, 0.8, 3)]))
+    return {"intensity": round(intensity, 3), "color_temp_k": round(temp), "hdri": bool(rand["hdri"])}
+
+
+def camera_matrix(scene, w: int):
+    cam = scene.camera
+    fx = cam.focal_length / SENSOR_WIDTH_MM * w
+    return fx, np.array(Quaternion(cam.quaternion).rotation_matrix), np.array(cam.position, dtype=np.float64)
+
+
+def project(points_world: np.ndarray, scene, w: int, h: int):
+    """Camera-space (OpenCV axes) points and their pixel projections."""
+    fx, rot, pos = camera_matrix(scene, w)
+    pc = (points_world - pos) @ rot  # blender camera axes: x right, y up, -z forward
+    cv = np.stack([pc[:, 0], -pc[:, 1], -pc[:, 2]], axis=1)
+    z = cv[:, 2]
+    u = fx * cv[:, 0] / np.where(np.abs(z) < 1e-9, 1e-9, z) + w / 2.0
+    v = fx * cv[:, 1] / np.where(np.abs(z) < 1e-9, 1e-9, z) + h / 2.0
+    return cv, np.stack([u, v], axis=1)
+
+
+def box3d_record(item: dict, scene, w: int, h: int) -> tuple[dict, float]:
+    """KITTI 3D box (bottom-centre in camera axes) and truncation fraction."""
+    obj = item["obj"]
+    a = item["asset"]
+    lo = np.array(a["bounds"][0]) / a["rescale"] * item["scale"]
+    hi = np.array(a["bounds"][1]) / a["rescale"] * item["scale"]
+    corners = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])])
+    rot = np.array(Quaternion(obj.quaternion).rotation_matrix)
+    world = corners @ rot.T + np.array(obj.position)
+    cv, uv = project(world, scene, w, h)
+    truncation = 0.0
+    if (cv[:, 2] > 0.01).all():
+        x0, y0 = uv.min(axis=0)
+        x1, y1 = uv.max(axis=0)
+        full = max((x1 - x0) * (y1 - y0), 1e-9)
+        cx0, cy0, cx1, cy1 = max(x0, 0), max(y0, 0), min(x1, w), min(y1, h)
+        inside = max(cx1 - cx0, 0) * max(cy1 - cy0, 0)
+        truncation = float(np.clip(1.0 - inside / full, 0, 1))
+    else:
+        truncation = 1.0
+    size = hi - lo
+    bottom_world = np.array(obj.position) + rot @ np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]])
+    loc, _ = project(bottom_world[None, :], scene, w, h)
+    fx, cam_rot, cam_pos = camera_matrix(scene, w)
+    xaxis = rot @ np.array([1.0, 0, 0])
+    xc = (xaxis) @ cam_rot
+    xcv = np.array([xc[0], -xc[1], -xc[2]])
+    ry = math.atan2(-xcv[2], xcv[0])
+    alpha = ry - math.atan2(loc[0][0], loc[0][2])
+    alpha = (alpha + math.pi) % (2 * math.pi) - math.pi
+    return {
+        "dims_hwl": [float(size[2]), float(size[1]), float(size[0])],
+        "location": [float(v) for v in loc[0]],
+        "rotation_y": float(ry),
+        "alpha": float(alpha),
+    }, truncation
+
+
+def occlusion_by_rays(scene, renderer, labeled, occluders, w: int, h: int) -> dict[int, tuple[int, int]]:
+    """Per instance: (rays that reach it first, rays that would reach it unoccluded)."""
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    trees = {}
+    for item in labeled:
+        trees[item["instance"]] = BVHTree.FromObject(item["obj"].linked_objects[renderer], depsgraph)
+    clutter = [BVHTree.FromObject(o.linked_objects[renderer], depsgraph) for o in occluders]
+    fx, rot, pos = camera_matrix(scene, w)
+    gw, gh = RAY_GRID
+    origin = Vector(pos.tolist())
+    counts = {item["instance"]: [0, 0] for item in labeled}
+    for gy in range(gh):
+        for gx in range(gw):
+            u = (gx + 0.5) / gw * w
+            v = (gy + 0.5) / gh * h
+            d_cam = np.array([(u - w / 2) / fx, -(v - h / 2) / fx, -1.0])
+            d = Vector((rot @ d_cam).tolist()).normalized()
+            hits = {}
+            for inst, tree in trees.items():
+                loc = tree.ray_cast(origin, d)
+                if loc[0] is not None:
+                    hits[inst] = loc[3]
+            if not hits:
+                continue
+            for inst in hits:
+                counts[inst][1] += 1
+            near_inst = min(hits, key=hits.get)
+            near = hits[near_inst]
+            blocked = False
+            for tree in clutter:
+                loc = tree.ray_cast(origin, d)
+                if loc[0] is not None and loc[3] < near:
+                    blocked = True
+                    break
+            if not blocked:
+                counts[near_inst][0] += 1
+    return {k: (v[0], v[1]) for k, v in counts.items()}
+
+
+def render_view(renderer, scratch: Path, return_layers=("rgba", "depth", "normal", "segmentation")):
+    for sub in ("exr", "images"):
+        shutil.rmtree(scratch / "blender" / sub, ignore_errors=True)
+    out = renderer.render(frames=[SETTLE_FRAMES], return_layers=return_layers)
+    return {k: v[0] for k, v in out.items()}
+
+
+def write_image_set(outdir: Path, index: int, frame: dict, instance_map: np.ndarray, semantic_map: np.ndarray, sigma: float, rng, channels) -> None:
+    stem = f"{index:06d}"
+    rgb = np.asarray(frame["rgba"][..., :3], dtype=np.float32)
+    if sigma > 0:
+        rgb = np.clip(rgb + rng.normal(0, sigma * 255.0, rgb.shape), 0, 255)
+    Image.fromarray(rgb.astype(np.uint8)).save(outdir / "images" / f"{stem}.png")
+    if "depth" in channels:
+        depth_mm = np.clip(np.nan_to_num(frame["depth"][..., 0], nan=0.0, posinf=0.0) * 1000.0, 0, 65535).astype(np.uint16)
+        Image.fromarray(depth_mm).save(outdir / "depth" / f"{stem}.png")
+    if "normals" in channels:
+        Image.fromarray((frame["normal"] >> 8).astype(np.uint8)).save(outdir / "normals" / f"{stem}.png")
+    if "instance" in channels:
+        Image.fromarray(instance_map.astype(np.uint16)).save(outdir / "instance" / f"{stem}.png")
+    if "semantic" in channels:
+        Image.fromarray(semantic_map.astype(np.uint8)).save(outdir / "semantic" / f"{stem}.png")
+
+
+def run(spec: dict) -> None:
+    recipe = spec["recipe"]
+    assets = spec["assets"]
+    shard = spec["shard"]
+    outdir = Path(spec["outdir"])
+    views_per_layout = int(spec.get("views_per_layout", 4))
+    SPP[0] = int(spec.get("samples", 24))
+    w, h = recipe["resolution"]
+    channels = set(recipe["sensor"]["channels"])
+    for sub in ("images", "depth", "normals", "instance", "semantic"):
+        (outdir / sub).mkdir(parents=True, exist_ok=True)
+    sigma = float(recipe["sensor"].get("noise_sigma", 0))
+    max_occ = float(recipe["randomize"]["max_occlusion"])
+    cat_of_instance = {}
+
+    images, annotations, per_image, rejected = [], [], [], 0
+    produced = 0
+    layout_no = 0
+    scratch_root = Path(tempfile.mkdtemp(prefix="kubric-"))
+    try:
+        while produced < shard["count"]:
+            layout_rng = np.random.RandomState(hash_seed(recipe["seed"], shard["index"], layout_no, 1))
+            layout_no += 1
+            scratch = scratch_root / f"layout{layout_no}"
+            scratch.mkdir(parents=True)
+            scene, renderer, simulator, labeled, sun, fill = build_layout(recipe, assets, layout_rng, scratch)
+            occluders = [o for o in scene.foreground_assets if o.segmentation_id == 0 and o.name.startswith("clutter")]
+            centroid = np.mean([np.array(i["obj"].position) for i in labeled], axis=0)
+            rand = recipe["randomize"]
+            views = 0
+            for attempt in range(CAMERA_TRIES):
+                if views >= views_per_layout or produced >= shard["count"]:
+                    break
+                cam_rng = np.random.RandomState(hash_seed(recipe["seed"], shard["index"], layout_no, 100 + attempt))
+                fov = uniform(cam_rng, rand["fov_deg"])
+                scene.camera.focal_length = SENSOR_WIDTH_MM / (2.0 * math.tan(math.radians(fov) / 2.0))
+                dist = uniform(cam_rng, rand["distance"])
+                elev = math.radians(uniform(cam_rng, rand["elevation_deg"]))
+                az = cam_rng.uniform(0, 2 * math.pi)
+                target = centroid + np.array([cam_rng.normal(0, 0.03), cam_rng.normal(0, 0.03), 0.0])
+                position = target + dist * np.array([math.cos(az) * math.cos(elev), math.sin(az) * math.cos(elev), math.sin(elev)])
+                position[2] = max(position[2], 0.12)
+                scene.camera.position = tuple(position)
+                scene.camera.look_at(tuple(target))
+                bpy.context.view_layer.update()
+
+                counts = occlusion_by_rays(scene, renderer, labeled, occluders, w, h)
+                over = [
+                    i for i, (vis, full) in counts.items()
+                    if full >= 12 and 1.0 - vis / full > max_occ
+                ]
+                if over:
+                    rejected += 1
+                    continue
+                lighting = apply_lighting(scene, renderer, sun, fill, recipe, cam_rng)
+                frame = render_view(renderer, scratch)
+                seg = frame["segmentation"][..., 0].astype(np.int32)
+                instance_map = np.where(seg > 0, seg, 0)
+                cat_lookup = np.zeros(len(labeled) + 2, dtype=np.int32)
+                for it in labeled:
+                    cat_lookup[it["instance"]] = it["category_id"]
+                semantic_map = cat_lookup[np.clip(instance_map, 0, len(cat_lookup) - 1)]
+                insts = []
+                for it in labeled:
+                    vis, full = counts[it["instance"]]
+                    box3d, trunc = box3d_record(it, scene, w, h)
+                    insts.append({
+                        "instance": it["instance"], "category_id": it["category_id"],
+                        "occlusion": (1.0 - vis / full) if full else 0.0,
+                        "truncation": trunc, "box3d": box3d,
+                    })
+                records = labels.instance_records(instance_map, insts, MIN_VISIBLE_PIXELS)
+                if not records:
+                    rejected += 1
+                    continue
+                image_id = shard["start"] + produced
+                write_image_set(outdir, image_id, frame, instance_map, semantic_map, sigma, cam_rng, channels)
+                images.append({"id": image_id, "file_name": f"images/{image_id:06d}.png", "width": w, "height": h})
+                for r in records:
+                    annotations.append({**r, "image_id": image_id})
+                per_image.append({
+                    "image_id": image_id, "layout": layout_no, "camera": {"fov_deg": round(fov, 2), "distance": round(dist, 3), "elevation_deg": round(math.degrees(elev), 2)},
+                    "lighting": lighting, **labels.image_label_stats(records),
+                })
+                produced += 1
+                views += 1
+                print(f"PROGRESS {produced}", flush=True)
+    finally:
+        shutil.rmtree(scratch_root, ignore_errors=True)
+    (outdir / "shard.json").write_text(json.dumps({
+        "shard": shard, "images": images, "annotations": annotations,
+        "per_image": per_image, "rejected_views": rejected,
+    }))
+
+
+if __name__ == "__main__":
+    run(json.loads(Path(sys.argv[1]).read_text()))

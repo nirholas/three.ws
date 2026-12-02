@@ -1,0 +1,193 @@
+"""Optional photoreal pass: depth-conditioned Cosmos plus a SAM 2 alignment gate.
+
+For each selected image the render's depth pass becomes a depth control video
+(near = bright, the convention the Cosmos worker documents in docs/cosmos.md),
+the Cosmos worker generates a photoreal clip from it, and one frame is cut back
+to the image's geometry. Cosmos can drift from the conditioning geometry, and
+the dataset labels come from the render, so a frame only counts when the object
+silhouettes still agree: SAM 2 segments the output (prompted with boxes taken
+from the conditioning masks) and the mask IoU against the conditioning
+silhouette must reach the threshold. Frames below it are dropped and listed in
+the report. Labels are never taken from SAM 2; it only judges the pixels.
+
+Configuration (all required; the stage reports itself unavailable otherwise):
+  COSMOS_URL       base URL of the model-cosmos worker
+  COSMOS_KEY       its bearer key
+  SAM2_CHECKPOINT  path to a SAM 2.1 checkpoint (.pt)
+  SAM2_CONFIG      its config name, default configs/sam2.1/sam2.1_hiera_t.yaml
+  PHOTOREAL_IOU    alignment threshold, default 0.85
+"""
+
+from __future__ import annotations
+
+import io
+import os
+import time
+from fractions import Fraction
+from pathlib import Path
+
+import av
+import httpx
+import numpy as np
+from PIL import Image
+
+import labels
+
+COSMOS_RESOLUTION = "480"
+COSMOS_GEOMETRY = (480, 832)  # height, width of the worker's 480p 16:9 output
+CONTROL_FRAMES = 33
+DEFAULT_IOU = 0.85
+POLL_SECONDS = 15
+JOB_TIMEOUT_SECONDS = 40 * 60
+PROMPT = "a photorealistic photograph of the scene, natural materials, realistic lighting, sharp focus"
+
+
+def configured() -> bool:
+    return all(os.environ.get(k) for k in ("COSMOS_URL", "COSMOS_KEY", "SAM2_CHECKPOINT"))
+
+
+def iou_threshold() -> float:
+    return float(os.environ.get("PHOTOREAL_IOU", DEFAULT_IOU))
+
+
+def letterbox_box(src_h: int, src_w: int, dst_h: int, dst_w: int) -> tuple[int, int, int, int]:
+    """(top, left, height, width) of the source fitted inside the destination, aspect kept."""
+    scale = min(dst_h / src_h, dst_w / src_w)
+    h, w = max(1, round(src_h * scale)), max(1, round(src_w * scale))
+    return (dst_h - h) // 2, (dst_w - w) // 2, h, w
+
+
+def to_canvas(arr: np.ndarray, dst_h: int, dst_w: int, resample=Image.NEAREST) -> np.ndarray:
+    """Place arr on a black 16:9 canvas without distorting it."""
+    top, left, h, w = letterbox_box(arr.shape[0], arr.shape[1], dst_h, dst_w)
+    img = Image.fromarray(arr).resize((w, h), resample)
+    canvas = np.zeros((dst_h, dst_w) + arr.shape[2:], dtype=arr.dtype)
+    canvas[top : top + h, left : left + w] = np.asarray(img)
+    return canvas
+
+
+def from_canvas(arr: np.ndarray, src_h: int, src_w: int, resample=Image.BICUBIC) -> np.ndarray:
+    """Cut the letterboxed region back out and resize it to the original geometry."""
+    top, left, h, w = letterbox_box(src_h, src_w, arr.shape[0], arr.shape[1])
+    return np.asarray(Image.fromarray(arr[top : top + h, left : left + w]).resize((src_w, src_h), resample))
+
+
+def depth_control_image(depth_mm: np.ndarray) -> np.ndarray:
+    """Depth pass (uint16 millimetres, 0 = no surface) to a near-bright uint8 hint."""
+    valid = depth_mm > 0
+    out = np.zeros(depth_mm.shape, dtype=np.uint8)
+    if not valid.any():
+        return out
+    d = depth_mm[valid].astype(np.float64)
+    lo, hi = d.min(), d.max()
+    span = max(hi - lo, 1.0)
+    out[valid] = np.clip(255 - (d - lo) / span * 190, 65, 255).astype(np.uint8)
+    return out
+
+
+def encode_control_video(frame_rgb: np.ndarray, frames: int = CONTROL_FRAMES, fps: int = 16) -> bytes:
+    """A still depth hint as a short mp4 (the worker resamples it to its frame count)."""
+    buf = io.BytesIO()
+    h, w = frame_rgb.shape[:2]
+    with av.open(buf, mode="w", format="mp4") as container:
+        stream = container.add_stream("libx264", rate=fps)
+        stream.width, stream.height, stream.pix_fmt = w, h, "yuv420p"
+        stream.options = {"crf": "10"}
+        for _ in range(frames):
+            for packet in stream.encode(av.VideoFrame.from_ndarray(frame_rgb, format="rgb24")):
+                container.mux(packet)
+        for packet in stream.encode():
+            container.mux(packet)
+    return buf.getvalue()
+
+
+def middle_frame(mp4: bytes) -> np.ndarray:
+    with av.open(io.BytesIO(mp4)) as container:
+        frames = [f.to_ndarray(format="rgb24") for f in container.decode(container.streams.video[0])]
+    if not frames:
+        raise ValueError("cosmos clip held no frames")
+    return frames[len(frames) // 2]
+
+
+def run_cosmos(client: httpx.Client, control_mp4: bytes, seed: int) -> bytes:
+    base = os.environ["COSMOS_URL"].rstrip("/")
+    headers = {"Authorization": f"Bearer {os.environ['COSMOS_KEY']}"}
+    import base64
+
+    body = {
+        "mode": "depth", "prompt": PROMPT, "seed": seed, "resolution": COSMOS_RESOLUTION, "num_frames": CONTROL_FRAMES,
+        "control_video": "data:video/mp4;base64," + base64.b64encode(control_mp4).decode("ascii"),
+    }
+    started = client.post(base + "/infer", json=body, headers=headers)
+    started.raise_for_status()
+    task_id = started.json()["task_id"]
+    deadline = time.time() + JOB_TIMEOUT_SECONDS
+    while time.time() < deadline:
+        task = client.get(f"{base}/tasks/{task_id}", headers=headers).json()
+        if task.get("status") == "done":
+            video = client.get(f"{base}/tasks/{task_id}/video", headers=headers)
+            video.raise_for_status()
+            return video.content
+        if task.get("status") in ("error", "failed"):
+            raise RuntimeError("cosmos job failed: " + str(task.get("error") or task.get("detail") or "unknown")[:200])
+        time.sleep(POLL_SECONDS)
+    raise TimeoutError("cosmos job did not finish in time")
+
+
+class Sam2Aligner:
+    """SAM 2 box-prompted masks of an output frame (lazy: torch and sam2 load on first use)."""
+
+    def __init__(self) -> None:
+        import torch
+        from sam2.build_sam import build_sam2
+        from sam2.sam2_image_predictor import SAM2ImagePredictor
+
+        cfg = os.environ.get("SAM2_CONFIG", "configs/sam2.1/sam2.1_hiera_t.yaml")
+        self._torch = torch
+        self._predictor = SAM2ImagePredictor(build_sam2(cfg, os.environ["SAM2_CHECKPOINT"], device="cpu"))
+
+    def union_mask(self, rgb: np.ndarray, boxes: list[list[float]]) -> np.ndarray:
+        out = np.zeros(rgb.shape[:2], dtype=bool)
+        with self._torch.inference_mode():
+            self._predictor.set_image(rgb)
+            for box in boxes:
+                masks, scores, _ = self._predictor.predict(box=np.array(box, dtype=np.float32), multimask_output=False)
+                out |= masks[0].astype(bool)
+        return out
+
+
+def transfer_image(client, aligner, image_index: int, depth_mm: np.ndarray, instance_map: np.ndarray, seed: int, threshold: float):
+    """Photoreal frame at the render's geometry plus its alignment score."""
+    h, w = depth_mm.shape
+    ch, cw = COSMOS_GEOMETRY
+    control = np.repeat(to_canvas(depth_control_image(depth_mm), ch, cw)[..., None], 3, axis=2)
+    clip = run_cosmos(client, encode_control_video(control), seed)
+    frame = from_canvas(middle_frame(clip), h, w)
+    silhouette = instance_map > 0
+    boxes = []
+    for inst in np.unique(instance_map[silhouette]):
+        x, y, bw, bh = labels.mask_bbox(instance_map == inst)
+        boxes.append([x, y, x + bw, y + bh])
+    kept_idx, scores = labels.alignment_filter([(image_index, silhouette, aligner.union_mask(frame, boxes))], threshold)
+    return frame, scores[image_index], bool(kept_idx)
+
+
+def run_pass(root: Path, indices: list[int], seed: int, name_of) -> dict:
+    """Photoreal pass over the chosen images; writes photoreal/<name>.jpg for the aligned ones."""
+    threshold = iou_threshold()
+    aligner = Sam2Aligner()
+    out_dir = root / "photoreal"
+    out_dir.mkdir(exist_ok=True)
+    kept, dropped = [], []
+    with httpx.Client(timeout=120.0) as client:
+        for i in indices:
+            name = name_of(i)
+            depth = np.asarray(Image.open(root / "depth" / f"{name}.png"))
+            instance = np.asarray(Image.open(root / "instance" / f"{name}.png"))
+            frame, score, ok = transfer_image(client, aligner, i, depth, instance, seed + i, threshold)
+            if ok:
+                Image.fromarray(frame).save(out_dir / f"{name}.jpg", quality=95)
+                kept.append({"image_id": i, "iou": round(score, 4)})
+            else:
+                dropped.append({"image_id": i, "iou": round(score, 4)})
+    return {"requested": True, "model": "Cosmos 3 Nano depth transfer", "alignment": "SAM 2 mask IoU vs conditioning silhouette", "iou_threshold": threshold, "transferred_images": kept, "dropped_images": dropped}

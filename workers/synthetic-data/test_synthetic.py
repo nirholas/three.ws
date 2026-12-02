@@ -1,0 +1,207 @@
+"""Build-gate tests: recipe mirror, label writers, alignment filter, task key.
+
+Pure numpy and pycocotools, no Blender, so they run during `docker build`.
+Run: API_KEY=x GCS_BUCKET=x python test_synthetic.py
+"""
+
+import copy
+import hashlib
+import json
+import re
+import unittest
+
+import numpy as np
+from pycocotools import mask as mask_utils
+from pycocotools.coco import COCO
+
+import labels
+import photoreal
+from recipe_mirror import LIMITS, RecipeError, check_recipe
+
+RECIPE = json.loads(
+    '{"version":1,"name":"t","seed":7,"classes":[{"id":1,"name":"mug","source":{"type":"glb","url":"https://example.com/a.glb"},"weight":1},'
+    '{"id":2,"name":"chair","source":{"type":"glb","url":"https://example.com/b.glb"},"weight":1}],"scene":{"type":"tabletop"},'
+    '"objects_per_image":[2,6],"randomize":{"yaw_deg":[0,360],"tilt_deg":[0,10],"scale":[0.9,1.1],"light_intensity":[0.6,1.6],'
+    '"color_temp_k":[3500,7500],"hdri":true,"distractors":[0,4],"max_occlusion":0.6,"fov_deg":[40,60],"distance":[1.5,4],"elevation_deg":[15,60]},'
+    '"sensor":{"channels":["rgb","depth","normals","instance","semantic"],"noise_sigma":0},"images":20,"resolution":[640,480],'
+    '"formats":["coco","yolo","kitti"],"photoreal":false}'
+)
+
+
+class RecipeMirror(unittest.TestCase):
+    def test_valid_recipe_passes(self):
+        self.assertEqual(check_recipe(copy.deepcopy(RECIPE))["images"], 20)
+
+    def test_indoor_is_refused_plainly(self):
+        r = copy.deepcopy(RECIPE)
+        r["scene"]["type"] = "indoor"
+        with self.assertRaisesRegex(RecipeError, "indoor"):
+            check_recipe(r)
+
+    def test_out_of_range_fields_are_named(self):
+        r = copy.deepcopy(RECIPE)
+        r["randomize"]["fov_deg"] = [5, 60]
+        with self.assertRaisesRegex(RecipeError, "fov_deg"):
+            check_recipe(r)
+        r = copy.deepcopy(RECIPE)
+        r["images"] = LIMITS["max_images"] + 1
+        with self.assertRaises(RecipeError):
+            check_recipe(r)
+
+    def test_photoreal_image_cap(self):
+        r = copy.deepcopy(RECIPE)
+        r["photoreal"] = True
+        r["images"] = LIMITS["photoreal_max_images"] + 1
+        with self.assertRaises(RecipeError):
+            check_recipe(r)
+
+
+class TaskKey(unittest.TestCase):
+    assets = {"mug": "https://example.com/a.glb", "chair": "https://example.com/b.glb"}
+
+    def test_stable_40_hex_and_key_order_independent(self):
+        a = labels.task_key(RECIPE, self.assets)
+        self.assertRegex(a, r"^[0-9a-f]{40}$")
+        shuffled = dict(reversed(list(RECIPE.items())))
+        self.assertEqual(a, labels.task_key(shuffled, dict(reversed(list(self.assets.items())))))
+
+    def test_changes_with_inputs(self):
+        base = labels.task_key(RECIPE, self.assets)
+        r2 = copy.deepcopy(RECIPE)
+        r2["seed"] = 8
+        self.assertNotEqual(base, labels.task_key(r2, self.assets))
+        self.assertNotEqual(base, labels.task_key(RECIPE, {**self.assets, "mug": "https://example.com/c.glb"}))
+        self.assertNotEqual(base, labels.task_key(RECIPE, self.assets, photoreal=True))
+        self.assertNotEqual(base, labels.task_key(RECIPE, self.assets, version="other"))
+
+    def test_recipe_hash_matches_the_js_canonical_hash(self):
+        self.assertEqual(labels.recipe_hash(RECIPE), hashlib.sha256(labels.canonical_json(RECIPE).encode()).hexdigest())
+
+
+def scene():
+    inst = np.zeros((48, 64), dtype=np.uint16)
+    inst[5:15, 10:30] = 1
+    inst[20:40, 40:60] = 2
+    inst[30:33, 5:8] = 3  # 9 pixels, below the minimum
+    return inst
+
+
+class Coco(unittest.TestCase):
+    def setUp(self):
+        self.inst = scene()
+        self.records = labels.instance_records(
+            self.inst,
+            [{"instance": 1, "category_id": 1}, {"instance": 2, "category_id": 2, "occlusion": 0.3, "truncation": 0.1}, {"instance": 3, "category_id": 1}],
+        )
+
+    def test_small_instances_dropped_and_boxes_exact(self):
+        self.assertEqual([r["instance"] for r in self.records], [1, 2])
+        self.assertEqual(self.records[0]["bbox"], [10.0, 5.0, 20.0, 10.0])
+        self.assertEqual(self.records[0]["area"], 200)
+        self.assertEqual(self.records[1]["bbox"], [40.0, 20.0, 20.0, 20.0])
+
+    def test_rle_decodes_to_the_source_mask(self):
+        for r in self.records:
+            rle = {"size": r["segmentation"]["size"], "counts": r["segmentation"]["counts"].encode("ascii")}
+            decoded = mask_utils.decode(rle).astype(bool)
+            self.assertTrue(np.array_equal(decoded, self.inst == r["instance"]))
+            self.assertEqual(int(mask_utils.area(rle)), r["area"])
+            self.assertEqual(list(mask_utils.toBbox(rle)), r["bbox"])
+
+    def test_document_loads_in_pycocotools(self):
+        images = [{"id": 0, "file_name": "images/000000.png", "width": 64, "height": 48}]
+        anns = [{**r, "image_id": 0} for r in self.records]
+        cats = [{"id": 1, "name": "mug", "supercategory": "object"}, {"id": 2, "name": "chair", "supercategory": "object"}]
+        doc = labels.coco_document(images, anns, cats, {"description": "t"})
+        self.assertEqual([a["id"] for a in doc["annotations"]], [1, 2])
+        self.assertTrue(all(a["iscrowd"] == 0 for a in doc["annotations"]))
+        import os, tempfile
+
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "coco.json")
+            with open(path, "w") as fh:
+                json.dump(doc, fh)
+            coco = COCO(path)
+        self.assertEqual(len(coco.getAnnIds()), 2)
+        self.assertTrue(np.array_equal(coco.annToMask(coco.anns[2]).astype(bool), self.inst == 2))
+
+    def test_yolo_normalized_and_zero_based(self):
+        lines = labels.yolo_lines(self.records, 64, 48, {1: 0, 2: 1})
+        cls, cx, cy, w, h = lines[0].split()
+        self.assertEqual(cls, "0")
+        self.assertAlmostEqual(float(cx), (10 + 10) / 64, places=5)
+        self.assertAlmostEqual(float(cy), (5 + 5) / 48, places=5)
+        self.assertAlmostEqual(float(w), 20 / 64, places=5)
+        self.assertAlmostEqual(float(h), 10 / 48, places=5)
+        self.assertTrue(lines[1].startswith("1 "))
+
+    def test_kitti_fields(self):
+        recs = copy.deepcopy(self.records)
+        recs[1]["box3d"] = {"dims_hwl": [1.0, 0.5, 0.7], "location": [0.1, 0.2, 3.0], "rotation_y": 0.5, "alpha": 0.25}
+        lines = labels.kitti_lines(recs, {1: "mug", 2: "chair"})
+        f = lines[1].split()
+        self.assertEqual(f[0], "chair")
+        self.assertEqual(f[1], "0.10")  # truncation
+        self.assertEqual(f[2], "1")  # occlusion 0.3 -> partly
+        self.assertEqual(f[4:8], ["40.00", "20.00", "60.00", "40.00"])
+        self.assertEqual(f[8:11], ["1.00", "0.50", "0.70"])
+        self.assertEqual(len(f), 15)
+
+    def test_histogram_and_stats(self):
+        hist = labels.class_histogram([self.records], {1: "mug", 2: "chair"})
+        self.assertEqual(hist, {"mug": 1, "chair": 1})
+        stats = labels.image_label_stats(self.records)
+        self.assertEqual((stats["instances"], stats["min_area"], stats["max_area"]), (2, 200, 400))
+        self.assertEqual(labels.image_label_stats([])["instances"], 0)
+
+
+class AlignmentFilter(unittest.TestCase):
+    def test_iou_on_real_masks(self):
+        a = np.zeros((20, 20), bool)
+        a[0:10, 0:10] = True
+        b = np.zeros((20, 20), bool)
+        b[0:10, 5:15] = True
+        self.assertAlmostEqual(labels.mask_iou(a, a), 1.0)
+        self.assertAlmostEqual(labels.mask_iou(a, b), 50 / 150)
+        self.assertEqual(labels.mask_iou(np.zeros((4, 4), bool), np.zeros((4, 4), bool)), 0.0)
+
+    def test_filter_keeps_only_aligned_frames(self):
+        cond = np.zeros((40, 40), bool)
+        cond[10:30, 10:30] = True
+        good = np.roll(cond, 1, axis=1)  # one pixel drift
+        bad = np.roll(cond, 15, axis=0)  # object moved away
+        kept, scores = labels.alignment_filter([(0, cond, good), (1, cond, bad), (2, cond, cond)], 0.85)
+        self.assertEqual(sorted(kept), [0, 2])
+        self.assertGreater(scores[0], 0.85)
+        self.assertLess(scores[1], 0.2)
+
+
+class PhotorealGeometry(unittest.TestCase):
+    def test_letterbox_roundtrip_keeps_silhouette(self):
+        sil = np.zeros((480, 640), np.uint8)
+        sil[100:300, 200:400] = 255
+        canvas = photoreal.to_canvas(sil, 480, 832)
+        self.assertEqual(canvas.shape, (480, 832))
+        back = photoreal.from_canvas(canvas, 480, 640, resample=0)
+        self.assertGreater(labels.mask_iou(sil > 0, back > 0), 0.99)
+
+    def test_depth_hint_is_near_bright_and_background_black(self):
+        d = np.zeros((10, 10), np.uint16)
+        d[2:5, 2:5] = 1000
+        d[6:9, 6:9] = 3000
+        hint = photoreal.depth_control_image(d)
+        self.assertEqual(hint[0, 0], 0)
+        self.assertGreater(hint[3, 3], hint[7, 7])
+        self.assertGreater(hint[7, 7], 0)
+
+    def test_control_video_round_trips_through_the_codec(self):
+        frame = np.zeros((64, 96, 3), np.uint8)
+        frame[16:48, 24:72] = 220
+        mp4 = photoreal.encode_control_video(frame, frames=8)
+        out = photoreal.middle_frame(mp4)
+        self.assertEqual(out.shape, frame.shape)
+        self.assertGreater(labels.mask_iou(frame[..., 0] > 100, out[..., 0] > 100), 0.9)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)
