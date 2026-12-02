@@ -97,7 +97,7 @@ On 2026-12-02 a 4-image recipe (crate, barrel, toolbox, jerrycan from the catalo
 
 For photographs with no labels, `workers/synthetic-data/tools/run_autolabel.py` runs SAM 2 (Apache-2.0) and writes `coco.json`, a CVAT for images 1.1 `annotations.xml` (zipped for import) and a report. Give it boxes per image (from a detector, for example one trained on a synthetic set) or pass `--everything` to propose every object for a reviewer to classify. Masks with a predicted IoU under 0.88 carry a `review` attribute so the CVAT task opens with the doubtful ones flagged. It needs `SAM2_CHECKPOINT` (a SAM 2.1 `.pt`); `SAM2_DEVICE` defaults to cpu.
 
-Check on 2026-12-02 with the tiny checkpoint on CPU: boxes taken from 8 rendered frames, 18 masks, mean IoU 0.957 (lowest 0.877) against the render's exact instance masks, none flagged. The `--everything` mode is written but has not been run yet. The worker's own `packaging.py` shadows the PyPI `packaging` package that SAM 2 imports, so the tool appends the worker directory to `sys.path` instead of prepending it.
+Check on 2026-12-02 with the tiny checkpoint on CPU: boxes taken from 8 rendered frames, 18 masks, mean IoU 0.957 (lowest 0.877) against the render's exact instance masks, none flagged. The `--everything` mode, run the same day on 8 rendered frames, proposed 62 masks and found every one of the 18 labelled objects (best-matching proposal IoU: mean 0.959, lowest 0.881); 5 proposals were flagged for review, and the CVAT 1.1 export held all 8 images and 62 masks. The worker's own `packaging.py` shadows the PyPI `packaging` package that SAM 2 imports, so the tool appends the worker directory to `sys.path` instead of prepending it.
 
 ## 500-image run and dataset checks
 
