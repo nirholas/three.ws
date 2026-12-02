@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-01T22:40:39.531Z",
+	"generated_at": "2026-12-02T00:24:08.076Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -1576,6 +1576,30 @@
 					"title": "Video to Motion: Turn Any Video into an Animation File",
 					"description": "Upload a video of a person and download the motion as a GLB, BVH, or FBX animation file. Preview it on a default avatar or your own rig, trim it, and save it to your animation library.",
 					"added": "2026-10-13",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.7,
+					"job": "make"
+				},
+				{
+					"path": "/twin/new",
+					"title": "Office Files to Factory Twin: Spreadsheet, Slides and PDF to 3D",
+					"description": "Drop the hall plan as PowerPoint, PDF or an image and the machine list as Excel or CSV. Get a placed 3D factory twin, an optimized layout with a before and after travel metric, a simulated shift with bottleneck heat, and an OpenUSD or GLB export.",
+					"added": "2026-12-02",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.7,
+					"job": "make"
+				},
+				{
+					"path": "/homes",
+					"title": "Home Configurator: Walk the House, Pick Options, See the Price",
+					"description": "Open a builder's floor plan as a furnished 3D house. Walk every room, switch finishes, ceiling height, roof and facade, watch the price and rules update, view it in AR and send the configuration to the builder.",
+					"added": "2026-12-02",
 					"auth": null,
 					"indexable": true,
 					"tags": [],
@@ -10298,6 +10322,18 @@
 					"path": "/docs/video-to-motion",
 					"title": "Docs · Video to Motion",
 					"description": "Upload a video of a person and download the motion itself as a GLB, BVH, or FBX animation file, instead of a composited video. Preview on any rigged avatar, trim it, and save it to your animation library.",
+					"added": null,
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.6,
+					"job": null
+				},
+				{
+					"path": "/docs/home-configurator",
+					"title": "Docs · Home configurator",
+					"description": "How a floor plan becomes a walkable furnished house with priced, rule-checked options: the options file, the rules, the quote and lead API, the ERP price feed and the local builder CLI.",
 					"added": null,
 					"auth": null,
 					"indexable": true,

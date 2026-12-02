@@ -1,14 +1,54 @@
 {
-	"generated_at": "2026-12-01T22:40:39.774Z",
+	"generated_at": "2026-12-02T00:24:08.266Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4828,
+	"total": 4832,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-02",
+			"type": "launch",
+			"title": "Home Configurator: Walk the House, Pick Options, See the Price",
+			"summary": "Open a builder's floor plan as a furnished 3D house. Walk every room, switch finishes, ceiling height, roof and facade, watch the price and rules update, view it in AR and send the configuration to the builder.",
+			"link": "/homes",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "launch",
+			"title": "Office Files to Factory Twin: Spreadsheet, Slides and PDF to 3D",
+			"summary": "Drop the hall plan as PowerPoint, PDF or an image and the machine list as Excel or CSV. Get a placed 3D factory twin, an optimized layout with a before and after travel metric, a simulated shift with bottleneck heat, and an OpenUSD or GLB export.",
+			"link": "/twin/new",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
+			"title": "Home configurator: walk a furnished house and see your price",
+			"summary": "Open a builder's floor plan at /homes/two-bed-apartment as a furnished 3D house. Walk every room, switch finishes, ceiling height, roof and facade, and watch the price update. Options that conflict are blocked with the reason, you can copy a link to your exact configuration, download an itemized PDF, view the house in AR, ask questions answered from the builder's own options, and send the configuration to the builder. The floor plan page now also reads PDF plans.",
+			"link": "/homes",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
+			"title": "Office files to factory twin: PowerPoint plan plus Excel list becomes a placed 3D factory",
+			"summary": "Drop a hall plan (PowerPoint, PDF or image) and a machine list (Excel or CSV) on /twin/new. The walls are traced in your browser, the columns are mapped once and remembered, and every machine lands on the plan with racks filled with inventory boxes. Upload a changed sheet and accept or skip each change. Optimize the layout with a before and after travel metric, simulate an 8 hour shift with bottleneck heat and a timeline scrubber, and export OpenUSD (one layer per source file, a variant set per layout) or GLB.",
+			"link": "/twin/new",
+			"tags": [
+				"feature"
+			]
+		},
 		{
 			"date": "2026-12-01",
 			"type": "launch",
@@ -1513,47 +1553,6 @@
 			"title": "Raw Insta360 files stitch into level 360 video on our own GPUs",
 			"summary": "The new pano_stitch stage reads the lens calibration and gyro that Insta360 X-series cameras write at the end of every raw .insv and .insp file, so you no longer need an exported file from the camera app. It pairs split X3 files, handles the single-file two-track X5, blends the seam, matches exposure, optionally levels the horizon from the gyro, trims without re-encoding, and writes a 360 video or a photo with the metadata viewers expect. Measured on real X3 and X5 footage: a 5 second X3 clip stitches in 21 seconds on one L4 GPU at 1920 wide and in 49 seconds on 8 CPU cores, and levelling cut the measured tilt of the X3 clip from 3.3 to 1.5 degrees.",
 			"link": null,
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-11-21",
-			"type": "update",
-			"title": "Resumable uploads for multi-gigabyte 360 capture files",
-			"summary": "The new /api/capture-upload endpoints (create, sign, parts, complete, abort) upload 360 videos, photos and raw .insv, .insp and .lrv files up to 8 GiB straight to storage in parallel parts. A dropped connection costs one part, and a resumed upload re-sends only what is missing. Limits are 3 uploads in progress and 32 GiB per account per day. A 2.19 GB file killed mid-upload and resumed came back byte-identical.",
-			"link": "/docs/api-reference#capture-upload-api",
-			"tags": [
-				"feature",
-				"sdk"
-			]
-		},
-		{
-			"date": "2026-11-21",
-			"type": "update",
-			"title": "Send 360 footage from Blender and get the splat back in your scene",
-			"summary": "The three.ws Blender extension (version 1.1.0) has a new 360 Capture panel. Pick a 360 video, either a 2:1 equirectangular mp4 or the raw .insv file from an Insta360 X3, X4, X5 or X6 camera, and it uploads in resumable parallel parts, becomes a 3D Gaussian splat on three.ws, and lands in your scene selected. A single 360 photo, including a raw .insp, comes back as a depth shell mesh instead. With the KIRI Engine 3DGS Render add-on enabled the splat renders as Gaussians; without it you get a coloured point cloud. Choose a quality preset, trim the clip, pick the up axis, cancel at any point, and reopen past captures from the Your captures list, with the preview video one click away in the sequencer. Blender stays smooth while a job runs, and the panel respects Allow Online Access.",
-			"link": null,
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-11-21",
-			"type": "update",
-			"title": "Start a 360 scene from a link when uploads are down",
-			"summary": "The /pano-scene page now takes a public https link to a 360 photo or .insp as well as a file. While our file storage is recovering, an upload says so plainly and offers that link box instead of failing on a broken request, and /api/scene-upload answers 503 storage_unavailable with retry-after so other clients can do the same. When the 3D server refuses a photo, you now see its reason instead of a bare status code, and the progress shows the Mesh step while the shell is being built.",
-			"link": "/pano-scene",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-21",
-			"type": "update",
-			"title": "Step inside your 360 photo",
-			"summary": "The new /pano-scene page turns one 360 photo, or a raw .insp file, into a 3D shell in real metres. Drop it, watch the real stages (stitch, depth, mesh), then look around, step off-centre and use your phone's gyroscope inside it, or download the GLB and PLY. Works with Insta360 X3, X4, X5 and X6 photos, and any 360 camera.",
-			"link": "/pano-scene",
 			"tags": [
 				"feature"
 			]

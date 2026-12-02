@@ -1144,6 +1144,14 @@
 					"added": "2026-12-02"
 				},
 				{
+					"path": "/twin/new",
+					"title": "Office Files to Factory Twin: Spreadsheet, Slides and PDF to 3D",
+					"description": "Drop the hall plan as PowerPoint, PDF or an image and the machine list as Excel or CSV. Get a placed 3D factory twin, an optimized layout with a before and after travel metric, a simulated shift with bottleneck heat, and an OpenUSD or GLB export.",
+					"priority": 0.7,
+					"changefreq": "monthly",
+					"added": "2026-12-02"
+				},
+				{
 					"path": "/homes",
 					"title": "Home Configurator: Walk the House, Pick Options, See the Price",
 					"description": "Open a builder's floor plan as a furnished 3D house. Walk every room, switch finishes, ceiling height, roof and facade, watch the price and rules update, view it in AR and send the configuration to the builder.",

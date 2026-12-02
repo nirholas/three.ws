@@ -786,6 +786,18 @@ URL: https://three.ws/video-to-motion
 
 Upload a video of a person and download the motion as a GLB, BVH, or FBX animation file. Preview it on a default avatar or your own rig, trim it, and save it to your animation library.
 
+### Office Files to Factory Twin: Spreadsheet, Slides and PDF to 3D
+
+URL: https://three.ws/twin/new
+
+Drop the hall plan as PowerPoint, PDF or an image and the machine list as Excel or CSV. Get a placed 3D factory twin, an optimized layout with a before and after travel metric, a simulated shift with bottleneck heat, and an OpenUSD or GLB export.
+
+### Home Configurator: Walk the House, Pick Options, See the Price
+
+URL: https://three.ws/homes
+
+Open a builder's floor plan as a furnished 3D house. Walk every room, switch finishes, ceiling height, roof and facade, watch the price and rules update, view it in AR and send the configuration to the builder.
+
 ### Floor Plan to 3D: Turn a Floor Plan Image into an Editable 3D Model
 
 URL: https://three.ws/floor-plan-to-3d
@@ -5191,6 +5203,12 @@ Upload a video of yourself and get it back with your 3D avatar performing your e
 URL: https://three.ws/docs/video-to-motion
 
 Upload a video of a person and download the motion itself as a GLB, BVH, or FBX animation file, instead of a composited video. Preview on any rigged avatar, trim it, and save it to your animation library.
+
+### Docs · Home configurator
+
+URL: https://three.ws/docs/home-configurator
+
+How a floor plan becomes a walkable furnished house with priced, rule-checked options: the options file, the rules, the quote and lead API, the ERP price feed and the local builder CLI.
 
 ### Docs · Floor Plan to 3D
 
