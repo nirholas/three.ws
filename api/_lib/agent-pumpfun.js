@@ -183,6 +183,9 @@ async function staleWalletBalanceSol(address) {
 export function isUnrecoverableSecret(err) {
 	const name = err?.name || '';
 	const msg = String(err?.message || '');
+	// A KMS-sealed secret that KMS would not open right now is intact. Re-keying on
+	// an outage or an IAM gap would abandon a wallet that opens again on retry.
+	if (name === 'SecretBoxKmsError' || String(err?.code || '').startsWith('secret_box_kms_')) return false;
 	return (
 		name === 'OperationError' ||
 		/decrypt failed|no candidate key|bad secret key|invalid secret key|secret key size/i.test(msg)

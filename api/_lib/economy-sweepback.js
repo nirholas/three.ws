@@ -766,9 +766,11 @@ export async function reclaimIdleAgentSol({ connection, network = 'mainnet', dry
 				audit ? { agentId: p.agentId, reason: 'economy_reclaim', meta: { to: master, sol: p.sol } } : null,
 			);
 		} catch (e) {
+			// A KMS outage is not a key problem: the wallet opens again on retry.
+			const kmsDown = e?.name === 'SecretBoxKmsError' || String(e?.code || '').startsWith('secret_box_kms_');
 			failed.push({
 				name: p.name, address: p.address, sol: p.sol, stage: 'recover',
-				reason: `secret_undecryptable: ${e?.message || 'unknown'}`,
+				reason: `${kmsDown ? 'secret_kms_unavailable' : 'secret_undecryptable'}: ${e?.message || 'unknown'}`,
 			});
 			return null;
 		}

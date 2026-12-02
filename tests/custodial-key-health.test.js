@@ -16,9 +16,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 vi.mock('../api/_lib/db.js', () => ({ sql: async () => [] }));
-vi.mock('../api/_lib/secret-box.js', () => ({
+vi.mock('../api/_lib/secret-box.js', async () => ({
 	decryptSecret: async () => 'plaintext',
 	secretBoxKeyCandidates: () => ['key'],
+	isSecretBoxKmsError: (await vi.importActual('../api/_lib/secret-box.js')).isSecretBoxKmsError,
 }));
 
 const {
@@ -75,6 +76,22 @@ describe('secret classification', () => {
 		expect(rowsOut[0].reason).toBe('wrong_key');
 		expect(rowsOut[1].decryptable).toBe(true);
 		expect(rowsOut[1].reason).toBe(null);
+	});
+
+	// A KMS outage says nothing about custody: every KMS-sealed wallet would fail
+	// at once and the audit would print a fleet-wide stranded total, the same
+	// artifact a keyless run once produced. It has to stop the audit instead.
+	it('aborts on a Cloud KMS failure instead of counting KMS wallets as stranded', async () => {
+		const outage = Object.assign(new Error('[secret-box] Cloud KMS open unavailable: KMS answered HTTP 503.'), {
+			name: 'SecretBoxKmsError',
+			code: 'secret_box_kms_unavailable',
+		});
+		const rows = [{ secret: 'kms-sealed' }, { secret: 'fine' }];
+		await expect(classifyCustodialSecrets(rows, async (s) => {
+			if (s === 'kms-sealed') throw outage;
+			return 'plaintext';
+		})).rejects.toMatchObject({ code: 'secret_box_kms_unavailable' });
+		expect(rows[0].decryptable).toBeUndefined();
 	});
 
 	it('treats an empty plaintext as undecryptable rather than a healthy wallet', async () => {

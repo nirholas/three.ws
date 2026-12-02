@@ -11,6 +11,7 @@
 // was sealed with even after the configured key moves to a new one.
 //
 // Callers:
+//   api/_lib/secret-box.js             every custodial secret once WALLET_KMS_KEY is set
 //   api/_lib/vanity-vault.js           pre-ground vanity keys (VANITY_KMS_KEY)
 //   api/_lib/x402/wallet-custody.js    backup copy of every x402 loop wallet key
 //                                      (X402_WALLET_BACKUP_KMS_KEY)
@@ -110,6 +111,14 @@ export async function sealWithKms(plaintext, keyName, { wrap = kmsWrap } = {}) {
 	} finally {
 		dek.fill(0);
 	}
+}
+
+/** The KMS key resource name an envelope says it was sealed under. Throws on a malformed envelope. */
+export function kmsEnvelopeKeyName(ciphertext) {
+	if (!isKmsEnvelope(ciphertext)) throw new Error('kmsEnvelopeKeyName: not a KMS envelope');
+	const envelope = JSON.parse(Buffer.from(ciphertext.slice(KMS_PREFIX.length), 'base64').toString('utf8'));
+	if (!isKmsKeyName(envelope?.k)) throw new Error('kmsEnvelopeKeyName: envelope names no valid key');
+	return envelope.k;
 }
 
 /**

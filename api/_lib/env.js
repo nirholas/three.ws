@@ -432,6 +432,21 @@ export const env = {
 		return opt('WALLET_ENCRYPTION_KEY_PREVIOUS');
 	},
 
+	// Cloud KMS crypto key (full resource name) that seals every new custodial
+	// secret (api/_lib/secret-box.js). With it set, opening a wallet key needs an
+	// IAM-granted, audit-logged KMS call, so a database dump plus every env var
+	// opens nothing. Unset, writes stay on WALLET_ENCRYPTION_KEY.
+	get WALLET_KMS_KEY() {
+		return opt('WALLET_KMS_KEY');
+	},
+
+	// KMS keys records may still be sealed under after WALLET_KMS_KEY moved to a
+	// different key, comma or whitespace separated. Also the rollback switch: move
+	// the key here and unset WALLET_KMS_KEY to send writes back to the env key.
+	get WALLET_KMS_KEY_PREVIOUS() {
+		return opt('WALLET_KMS_KEY_PREVIOUS');
+	},
+
 	// HMAC key that makes scoped session-key (capability) grants tamper-evident
 	// (api/_lib/wallet-capabilities.js). Each capability stores an HMAC over its
 	// immutable scope keyed by this secret; the spend path re-verifies on every

@@ -19,6 +19,16 @@
 // and records written under a key that has since been rotated out. Encryption is
 // NOT tolerant: it always uses the current dedicated key (fail-closed in prod), so
 // rotation upgrades records as they are rewritten and never depends on JWT_SECRET.
+//
+// Cloud KMS (kms1): when WALLET_KMS_KEY names a Cloud KMS crypto key, new writes
+// are KMS envelopes instead of v2 records. Each secret gets its own random data
+// key, and that data key is wrapped by KMS, which never lets the key itself out.
+// Opening a record then needs a live KMS call that IAM grants per service account
+// and Cloud Audit Logs record, so a database dump plus every env var on the
+// service (WALLET_ENCRYPTION_KEY included) opens nothing. v2 and v1 records keep
+// opening as before until scripts/reseal-custodial-wallets.mjs lifts them into
+// KMS. A KMS failure is a SecretBoxKmsError, never an AES OperationError: an
+// outage must not read as a lost key to the code that re-keys dead wallets.
 
 import { createHash, webcrypto } from 'node:crypto';
 import { env } from './env.js';
@@ -188,14 +198,182 @@ let _verifiedWriteKey = null;
 // Unit tests encrypt against mocked or absent databases, and a process with no
 // database has nowhere to strand a wallet, so both skip the guard. A failed
 // check is not cached: a transient database error retries on the next write.
-async function guardWriteKey(secret) {
+async function guardWriteKey(secret, retired) {
 	if (process.env.VITEST || _verifiedWriteKey === secret) return;
 	let hasDb = false;
 	try { hasDb = Boolean(env.DATABASE_URL); } catch { hasDb = false; }
 	if (!hasDb) return;
 	const { sql } = await import('./db.js');
-	await verifyWriteKey(sql, secret, retiredSecrets());
+	await verifyWriteKey(sql, secret, retired);
 	_verifiedWriteKey = secret;
+}
+
+// ── Cloud KMS envelopes ─────────────────────────────────────────────────────
+
+// Mirrors KMS_PREFIX in ./kms-envelope.js (pinned equal by tests/secret-box-kms.test.js).
+// Kept local so the sync prefix checks below never load the KMS module, whose
+// GCP auth and fetch stack lean call sites should not pay for.
+export const KMS_SECRET_PREFIX = 'kms1:';
+const KMS_KEY_NAME = /^projects\/[^/]+\/locations\/[^/]+\/keyRings\/[^/]+\/cryptoKeys\/[^/]+$/;
+
+/**
+ * Cloud KMS could not seal or open a secret: unreachable, refusing this service
+ * account, or not configured. The stored record is intact, so callers must treat
+ * this as retryable. Its message deliberately avoids the phrases that
+ * isUnrecoverableSecret (agent-pumpfun.js) reads as a destroyed key.
+ */
+export class SecretBoxKmsError extends Error {
+	constructor(message, { code = 'secret_box_kms_unavailable', status = null, cause = null } = {}) {
+		super(`[secret-box] ${message}`);
+		this.name = 'SecretBoxKmsError';
+		this.code = code;
+		this.status = status;
+		this.retryable = true;
+		if (cause) this.cause = cause;
+	}
+}
+
+/** True when `err` is a KMS-side failure (the record is intact; retry later). */
+export function isSecretBoxKmsError(err) {
+	return Boolean(err) && (err.name === 'SecretBoxKmsError' || String(err.code || '').startsWith('secret_box_kms_'));
+}
+
+function kmsKeyList(value) {
+	return String(value || '').split(/[\s,]+/).map((s) => s.trim()).filter(Boolean);
+}
+
+function assertKmsKeyName(name, from) {
+	if (!KMS_KEY_NAME.test(name)) {
+		throw new SecretBoxKmsError(`${from} must be a full Cloud KMS crypto key resource name (projects/P/locations/L/keyRings/R/cryptoKeys/K)`, { code: 'secret_box_kms_misconfigured' });
+	}
+	return name;
+}
+
+/** The KMS key new writes are sealed under, or null when the env-key scheme still writes. */
+export function walletKmsKey() {
+	const configured = env.WALLET_KMS_KEY;
+	return configured ? assertKmsKeyName(String(configured).trim(), 'WALLET_KMS_KEY') : null;
+}
+
+/**
+ * Every KMS key a stored envelope may name: the current one, then retired ones
+ * from WALLET_KMS_KEY_PREVIOUS. An envelope names its own key, so without this
+ * list a row rewritten by anyone with database access could point the service at
+ * a key they control. KMS key versions rotate inside one key name, so a routine
+ * rotation never needs this list; only moving to a different key does.
+ */
+export function allowedKmsKeys() {
+	const keys = [];
+	const current = walletKmsKey();
+	if (current) keys.push(current);
+	for (const k of kmsKeyList(env.WALLET_KMS_KEY_PREVIOUS)) keys.push(assertKmsKeyName(k, 'WALLET_KMS_KEY_PREVIOUS'));
+	return [...new Set(keys)];
+}
+
+const kmsWriteMarker = (keyName) => `kms:${keyName}`;
+
+// Unwrapped data keys, keyed by their wrapped form. Every record has its own data
+// key, so this only saves the KMS round trip when the same record is opened again
+// within the TTL (a wallet signing a burst of transactions, a store re-reading a
+// token). Bounded and short-lived; a process that can read this memory can call
+// KMS with its own identity anyway.
+const DEK_CACHE_MAX = 1024;
+const DEK_CACHE_TTL_MS = 10 * 60 * 1000;
+/** @type {Map<string, { dek: Uint8Array, expires: number }>} */
+const _dekCache = new Map();
+
+/** Test hook. */
+export function resetSecretBoxKmsCache() {
+	for (const { dek } of _dekCache.values()) dek.fill(0);
+	_dekCache.clear();
+}
+
+function kmsFailure(op, err) {
+	const status = Number(String(err?.message || '').match(/\((\d{3})\)/)?.[1]) || null;
+	const why = status === 403 ? 'this service account is not allowed to use the key'
+		: status === 404 ? 'the key does not exist or is not visible to this service account'
+			: status ? `KMS answered HTTP ${status}` : 'KMS could not be reached';
+	return new SecretBoxKmsError(`Cloud KMS ${op} unavailable: ${why}. The stored secret is intact; retry.`, { status, cause: err });
+}
+
+async function kmsModule() {
+	return import('./kms-envelope.js');
+}
+
+async function sealSecretWithKms(plaintext, keyName) {
+	const kms = await kmsModule();
+	try {
+		return await kms.sealWithKms(plaintext, keyName, { wrap: kms.kmsWrap });
+	} catch (err) {
+		throw kmsFailure('seal', err);
+	}
+}
+
+async function openSecretWithKms(ciphertext) {
+	const kms = await kmsModule();
+	let keyName;
+	try {
+		keyName = kms.kmsEnvelopeKeyName(ciphertext);
+	} catch {
+		throw new Error('[secret-box] malformed KMS envelope');
+	}
+	const allowed = allowedKmsKeys();
+	if (!allowed.includes(keyName)) {
+		throw new SecretBoxKmsError(
+			allowed.length === 0
+				? 'this record is sealed under Cloud KMS but this process has no WALLET_KMS_KEY configured'
+				: 'this record names a Cloud KMS key that is neither WALLET_KMS_KEY nor listed in WALLET_KMS_KEY_PREVIOUS',
+			{ code: 'secret_box_kms_key_not_allowed' },
+		);
+	}
+	const cachedUnwrap = async (wrapped, name) => {
+		const hit = _dekCache.get(wrapped);
+		if (hit && hit.expires > Date.now()) return hit.dek.slice();
+		let dek;
+		try {
+			dek = await kms.kmsUnwrap(wrapped, name);
+		} catch (err) {
+			throw kmsFailure('open', err);
+		}
+		if (_dekCache.size >= DEK_CACHE_MAX) {
+			const oldest = _dekCache.keys().next().value;
+			_dekCache.get(oldest)?.dek.fill(0);
+			_dekCache.delete(oldest);
+		}
+		_dekCache.set(wrapped, { dek: dek.slice(), expires: Date.now() + DEK_CACHE_TTL_MS });
+		return dek;
+	};
+	return kms.openKmsEnvelope(ciphertext, { keyName, unwrap: cachedUnwrap });
+}
+
+/**
+ * Seal `plaintext` under an explicit Cloud KMS key, without the write-key guard.
+ * The re-seal tooling uses it to lift existing records into KMS before the
+ * service's WALLET_KMS_KEY is switched on.
+ */
+export async function sealWithKmsKey(plaintext, keyName) {
+	return sealSecretWithKms(plaintext, assertKmsKeyName(keyName, 'the KMS key'));
+}
+
+/**
+ * Open a KMS envelope only if it names `keyName`. Re-seal post-checks use it to
+ * prove a stored value opens under the target key and nothing else.
+ */
+export async function openWithKmsKey(ciphertext, keyName) {
+	if (!isKmsSecret(ciphertext)) return null;
+	const kms = await kmsModule();
+	if (kms.kmsEnvelopeKeyName(ciphertext) !== keyName) return null;
+	try {
+		return await kms.openKmsEnvelope(ciphertext, { keyName, unwrap: kms.kmsUnwrap });
+	} catch (err) {
+		if (err?.name === 'OperationError') return null;
+		throw kmsFailure('open', err);
+	}
+}
+
+/** True if a stored value is a Cloud KMS envelope written by this module. */
+export function isKmsSecret(value) {
+	return typeof value === 'string' && value.startsWith(KMS_SECRET_PREFIX);
 }
 
 // v2 layout: "v2:" + base64( salt[16] || iv[12] || ciphertext+tag ).
@@ -240,8 +418,21 @@ export async function sealWithKey(plaintext, secret) {
 }
 
 export async function encryptSecret(plaintext) {
+	const kmsKey = walletKmsKey();
+	if (kmsKey) {
+		// The first KMS write moves the database's write binding from the env key
+		// to this KMS key, so a process still writing env-key records afterwards is
+		// refused instead of minting secrets production would never have sealed.
+		let envKey = null;
+		try { envKey = walletMasterSecret(); } catch { envKey = null; }
+		const retired = [envKey, ...retiredSecrets(), ...kmsKeyList(env.WALLET_KMS_KEY_PREVIOUS).map(kmsWriteMarker)].filter(Boolean);
+		await guardWriteKey(kmsWriteMarker(kmsKey), retired);
+		return sealSecretWithKms(plaintext, kmsKey);
+	}
 	const secret = walletMasterSecret();
-	await guardWriteKey(secret);
+	// A KMS key moved to WALLET_KMS_KEY_PREVIOUS is a rollback: env-key writes
+	// may take the binding back from it.
+	await guardWriteKey(secret, [...retiredSecrets(), ...kmsKeyList(env.WALLET_KMS_KEY_PREVIOUS).map(kmsWriteMarker)]);
 	return sealWithKey(plaintext, secret);
 }
 
@@ -280,6 +471,7 @@ export async function openWithKeys(ciphertext, secrets) {
 }
 
 export async function decryptSecret(ciphertext) {
+	if (isKmsSecret(ciphertext)) return openSecretWithKms(ciphertext);
 	if (typeof ciphertext === 'string' && ciphertext.startsWith(V2_PREFIX)) {
 		const raw = Buffer.from(ciphertext.slice(V2_PREFIX.length), 'base64');
 		const salt = raw.subarray(0, 16);
@@ -323,7 +515,7 @@ export async function decryptSecret(ciphertext) {
 	throw lastErr || new Error('[secret-box] v1 decrypt failed: no candidate key available');
 }
 
-/** True if a stored value is a v2 ciphertext (vs a legacy plaintext/base64 blob). */
+/** True if a stored value is a v2 or KMS ciphertext (vs a legacy plaintext/base64 blob). */
 export function isEncryptedSecret(value) {
-	return typeof value === 'string' && value.startsWith(V2_PREFIX);
+	return typeof value === 'string' && (value.startsWith(V2_PREFIX) || value.startsWith(KMS_SECRET_PREFIX));
 }

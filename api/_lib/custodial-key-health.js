@@ -31,7 +31,7 @@
 //     that says a zero is not yet trustworthy.
 
 import { sql } from './db.js';
-import { decryptSecret, secretBoxKeyCandidates } from './secret-box.js';
+import { decryptSecret, secretBoxKeyCandidates, isSecretBoxKmsError } from './secret-box.js';
 
 /** The platform's own agent-owner account. Anything else is a customer. */
 export const PLATFORM_AGENT_OWNER_EMAIL = 'three-ws@users.three.ws.local';
@@ -85,6 +85,7 @@ export async function readCustodialWalletRows({ platformOnly = false } = {}) {
  * Test every stored secret against the live key candidates. Decrypt IS the test:
  * AES-GCM authenticates, so a wrong key throws rather than returning wrong
  * plaintext, and the recovered material is never used beyond checking it exists.
+ * A Cloud KMS failure is rethrown: it says nothing about the wallet.
  *
  * @param {Array<{secret:string}>} rows mutated in place with `decryptable` + `reason`
  * @param {(secret:string)=>Promise<string|Uint8Array|null>} [decrypt] injectable for tests
@@ -97,6 +98,9 @@ export async function classifyCustodialSecrets(rows, decrypt = decryptSecret) {
 			w.decryptable = Boolean(plain && plain.length > 0);
 			w.reason = w.decryptable ? null : 'empty_plaintext';
 		} catch (e) {
+			// KMS down or refusing this identity: the wallet is intact and the audit
+			// cannot measure anything, so stop rather than report it stranded.
+			if (isSecretBoxKmsError(e)) throw e;
 			w.decryptable = false;
 			w.reason = e?.name === 'OperationError' ? 'wrong_key' : e?.message || 'decrypt_failed';
 		}
