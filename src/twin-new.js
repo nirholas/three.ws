@@ -15,7 +15,7 @@ import { planFromVectorized, buildLayout, buildLayoutWithoutPlan } from './twin/
 import { diffItems, describeChange, applyChanges } from './twin/diff.js';
 import { optimizeLayout, travelCost, findDepot } from './twin/optimize.js';
 import { simulateShift, stationsFromItems, heatAt } from './twin/simulate.js';
-import { exportFactoryUsd } from './twin/usd.js';
+import { exportFactoryUsd, SIM_TIME_CODES_PER_SECOND } from './twin/usd.js';
 import { effectiveScale } from './floorplan/plan.js';
 import { strictMatch } from './twin/catalog-match.js';
 
@@ -1059,6 +1059,7 @@ function renderExportPane() {
 	const both = state.opt?.ok && !state.opt.unchanged;
 	pane.innerHTML = `<h3>Export</h3>
 		<p><b>OpenUSD</b> (.zip): one layer per source file (${esc(state.plan?.file || 'the hall')}, ${esc(state.sheet?.file || 'the machines')}) and a <code>layout</code> variant set${both ? ' with current and optimized' : ''} on the machines. Open the root layer in any USD viewer and switch the variant.</p>
+		<p>${state.sim ? `<b>Includes the simulated shift</b> as an animated layer: each machine's heat, the parts waiting in every buffer and the running part count, one time code per minute (${clock(state.sim.shiftSeconds)} h plays in ${fmt(state.sim.shiftSeconds / 60 / SIM_TIME_CODES_PER_SECOND, 0)} s). Press play on the viewer's timeline.` : 'Run <b>Simulate a shift</b> first to add the shift to the USD as animation: machine heat, buffer levels and parts completed over time.'}</p>
 		<div class="tw-actions"><button class="tw-btn tw-btn--primary" type="button" id="tw-x-usd"${state.layout ? '' : ' disabled'}>Download USD</button><button class="tw-btn" type="button" id="tw-x-glb"${state.layout ? '' : ' disabled'}>Download GLB</button></div>
 		<p>The GLB is the layout you are looking at (${state.option === 'optimized' ? 'optimized' : 'current'}), with racks and inventory boxes.</p>`;
 }
@@ -1066,10 +1067,11 @@ $('tw-pane-export').addEventListener('click', async (e) => {
 	if (e.target.id === 'tw-x-usd') {
 		const options = [{ name: 'current', machines: state.layout.machines }];
 		if (state.opt?.ok && !state.opt.unchanged) options.push({ name: 'optimized', machines: state.opt.layout.machines });
-		const out = exportFactoryUsd(state.layout, options, { planFile: state.plan?.file || '', sheetFile: state.sheet?.file || '', select: state.option });
+		const out = exportFactoryUsd(state.layout, options, { planFile: state.plan?.file || '', sheetFile: state.sheet?.file || '', select: state.option, simulation: state.sim });
 		const files = Object.fromEntries(Object.entries(out.files).map(([k, v]) => [k, strToU8(v)]));
 		download('factory-twin-usd.zip', new Blob([zipSync(files)], { type: 'application/zip' }));
-		setStatus(`Exported ${Object.keys(files).length} USD layers with the layout variants ${out.variants.join(', ')}.`, 'success');
+		const simNote = out.simulation ? `, and the shift animated on ${out.simulation.animated} machines` : '';
+		setStatus(`Exported ${Object.keys(files).length} USD layers with the layout variants ${out.variants.join(', ')}${simNote}.`, 'success');
 	}
 	if (e.target.id === 'tw-x-glb') {
 		try {

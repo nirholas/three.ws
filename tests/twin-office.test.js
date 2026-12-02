@@ -17,7 +17,7 @@ import { assignmentCost, buildProblem, isFeasible, optimizeLayout, solveLocal, t
 import { buildLayout, planFromVectorized } from '../src/twin/pipeline.js';
 import { parseCsv, readSheets } from '../src/twin/sheet.js';
 import { capacityPerHour, simulateShift, stationsFromItems } from '../src/twin/simulate.js';
-import { exportFactoryUsd } from '../src/twin/usd.js';
+import { dominantState, exportFactoryUsd, heatColor } from '../src/twin/usd.js';
 
 const FX = new URL('./fixtures/twin/', import.meta.url).pathname;
 
@@ -263,6 +263,73 @@ describe('USD export', () => {
 		expect(root).toContain('subLayers');
 		expect(usd.files['layers/machines_machine_shop.usda']).toContain('"M03_1"');
 		expect(usd.files['layers/plan_machine_shop_plan.usda']).toContain('upAxis = "Y"');
+		expect(usd.simulation).toBeNull();
+	});
+
+	it('keeps machine positions inside the layout variants so switching the variant moves machines', async () => {
+		const plan = await fixturePlan();
+		const { items } = await fixtureSheet();
+		const layout = buildLayout(plan, items);
+		const result = await optimizeLayout(layout);
+		const usd = exportFactoryUsd(layout, [{ name: 'current', machines: layout.machines }, { name: 'optimized', machines: result.layout.machines }], { sheetFile: 'machine-shop.xlsx' });
+		const machinesText = usd.files['layers/machines_machine_shop.usda'];
+		// A plain translate outside the variant set would beat every variant opinion.
+		// (Inventory boxes keep their own local translate inside each machine.)
+		const outsideVariant = machinesText.slice(0, machinesText.indexOf('variantSet "layout"'));
+		expect(outsideVariant).not.toMatch(/^\t\t\tdouble3 xformOp:translate/m);
+		expect(machinesText).toContain('string layout = "current"');
+		// The optimized variant places every machine, not only the ones that moved.
+		const root = usd.files['factory_twin.usda'];
+		const optimized = root.slice(root.indexOf('"optimized" {'));
+		expect((optimized.match(/xformOp:translate =/g) || []).length).toBe(layout.machines.length);
+	});
+
+	it('writes the simulated shift as an animated layer the root sublayers', async () => {
+		const plan = await fixturePlan();
+		const { items } = await fixtureSheet();
+		const layout = buildLayout(plan, items);
+		const sim = simulateShift(stationsFromItems(items));
+		const usd = exportFactoryUsd(layout, [{ name: 'current', machines: layout.machines }], { sheetFile: 'machine-shop.xlsx', simulation: sim });
+		expect(usd.simulation).toEqual({ file: 'layers/simulation_shift.usda', endTimeCode: 480, animated: 8 });
+		const root = usd.files['factory_twin.usda'];
+		expect(root).toMatch(/endTimeCode = 480/);
+		expect(root).toMatch(/timeCodesPerSecond = 24/);
+		// Strongest first: the simulation overrides the machine colours it animates.
+		expect(root.indexOf('simulation_shift.usda')).toBeLessThan(root.indexOf('machines_machine_shop.usda'));
+		const layer = usd.files['layers/simulation_shift.usda'];
+		expect(layer).toContain('custom string twin:sim:bottleneck = "Paint booth"');
+		expect(layer).toContain(`custom int twin:sim:completedTotal = ${sim.completed}`);
+		// One colour sample per bucket plus the end of the shift, on every animated machine.
+		const colourBlocks = layer.split('primvars:displayColor.timeSamples').slice(1);
+		expect(colourBlocks).toHaveLength(8);
+		const firstBlock = colourBlocks[0].slice(0, colourBlocks[0].indexOf('}'));
+		expect(firstBlock.match(/^\s*[\d.]+: \[/gm)).toHaveLength(sim.timeline.length + 1);
+		// Buffer stacks sit in front of every station but the first.
+		expect(layer.match(/def Cube "SimBuffer"/g)).toHaveLength(sim.stations.length - 1);
+		const capacities = [...layer.matchAll(/twin:sim:bufferCapacity = (\d+)/g)].map((x) => Number(x[1]));
+		expect(capacities).toEqual(sim.stations.slice(1).map((st) => st.buffer));
+	});
+
+	it('skips the simulation layer when the shift did not run', async () => {
+		const plan = await fixturePlan();
+		const { items } = await fixtureSheet();
+		const layout = buildLayout(plan, items);
+		const usd = exportFactoryUsd(layout, [{ name: 'current', machines: layout.machines }], { simulation: { ok: false, reason: 'No process rows.' } });
+		expect(usd.simulation).toBeNull();
+		expect(Object.keys(usd.files)).not.toContain('layers/simulation_shift.usda');
+		expect(usd.files['factory_twin.usda']).not.toContain('endTimeCode');
+	});
+
+	it('paints the same heat colours as the page and picks the dominant state', () => {
+		// hsl(215 65% 50%) idle blue, hsl(40 65% 50%) saturated amber, hsl(2 80% 52%) bottleneck red.
+		const near = (a, b) => a.every((x, i) => Math.abs(x - b[i]) < 0.005);
+		expect(near(heatColor(0, false), [0.175, 0.446, 0.825])).toBe(true);
+		expect(near(heatColor(1, false), [0.825, 0.608, 0.175])).toBe(true);
+		expect(near(heatColor(0.2, true), [0.904, 0.162, 0.136])).toBe(true);
+		expect(heatColor(-1, false)).toEqual(heatColor(0, false));
+		expect(dominantState({ busy: 0.5, blocked: 0.3, starved: 0.2 })).toBe('busy');
+		expect(dominantState({ busy: 0.1, blocked: 0.6, starved: 0.3 })).toBe('blocked');
+		expect(dominantState({ busy: 0.1, blocked: 0.2, starved: 0.7 })).toBe('starved');
 	});
 
 	const python = process.env.TWIN_USD_PYTHON || 'python3';
