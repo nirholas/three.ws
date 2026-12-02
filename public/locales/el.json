@@ -17269,7 +17269,7 @@
 		"all_news": "← Όλα τα νέα",
 		"an_agent_pays_for_a_tool_and": "Ένας agent πληρώνει ένα εργαλείο και αφήνει απόδειξη",
 		"animate_no_rig_allowlist_any_humanoid_skelet": "<strong>Animate:</strong> χωρίς allowlist rig. Οποιοδήποτε ανθρωποειδές σκελετός (Mixamo, VRM, Daz, Unreal, Blender και άλλα) αντιστοιχίζεται σε ένα κανονικό σκελετό, οπότε 2.800+ κοινές <a href=\"https://three.ws/animations\">animations</a> δουλεύουν σε όλες.",
-		"anthropic_mcp_registry_listing_post": "",
+		"anthropic_mcp_registry_listing_post": "<strong>Κατάλογος του MCPΡεστίρ]] </strong> του Anthropic. <a href=\"/blog/three-ws-on-anthropic-mcp-registry\">Δημοσίευση</a>",
 		"aws_partner_with_an_aws_marketplace_listing": "<strong>AWS</strong> Partner με listing στο AWS Marketplace. <a href=\"/blog/three-ws-aws-partner\">Partner network</a>, <a href=\"/blog/three-ws-on-aws-marketplace\">Marketplace</a>",
 		"community": "Κοινότητα",
 		"community_showcase": "Showcase της κοινότητας",

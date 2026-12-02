@@ -17283,7 +17283,7 @@
 		"event_souvenirs_wearables_that_exist_only_fo": "<strong>Event souvenirs:</strong> wearables, რომლებიც არსებობს მხოლოდ მათთვის, ვინც იქ იყო.",
 		"everyone_got_the_souvenir_including_the_earl": "<strong>ყველას მიიღო souvenir, early arrivals-ები ჩათვლით.</strong> The Orbit Crown, ოქროს წრე სამი პერლით, გავიდა მთელ მსოფლიოში საათის განმავლობაში, მათ შორის ადამიანებს, ვინც უკვე დასულ იყო პლაზაზე, როდესაც საათი შემღერა რვა. ის არასდროს იქნება გაცემული ხელახლა.",
 		"everything_three_ws_is": "ყველაფერი three.ws არის",
-		"for_ibm_builders_runs_watsonx_ai_on": "",
+		"for_ibm_builders_runs_watsonx_ai_on": "<strong>IBM შემქმნელებისთვის:</strong> <a href=\"https://www.npmjs.com/package/@three-ws/ibm-watsonx-mcp\" rel=\"noopener\"><code>@three-ws/ibm-watsonx-mcp</code></a> მუშაობს watsonx.ai თქვენს საკუთარ IBM Cloud ანგარიშზე, <a href=\"https://www.npmjs.com/package/@three-ws/ibm-x402-mcp\" rel=\"noopener\"><code>@three-ws/ibm-x402-mcp</code></a> გთავაზობთ IBM Granite ინსტრუმენტებს გადახდის-ფასის-მიხედვით ბილინგით (live demo: <a href=\"https://three.ws/ibm/x402-demo\">three.ws/ibm/x402-demo</a>), ხოლო <a href=\"https://three.ws/connect\">three.ws/connect</a>-ში IBM Bob-ის ტაბი ავტომატურად წერს MCP ჩანაწერს.",
 		"forge_into_the_world_with_in_chat": "Forge მსოფლიოში <code>/forge</code>-ით ჩატში",
 		"google_cloud_for_web3_startups_the_platform": "<strong>Google Cloud</strong> for Web3 Startups: პლატფორმა და მისი GPU fleet გაშვებულია Google Cloud-ზე. <a href=\"/blog/three-ws-google-cloud-partnership\">Post</a>",
 		"group_photo_at_the_totem_then_fireworks": "ჯგუფური ფოტო ტოტემთან, შემდეგ ფეიერვერკები",
