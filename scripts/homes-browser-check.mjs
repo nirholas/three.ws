@@ -17,7 +17,16 @@ page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
 page.on('requestfailed', (r) => problems.push(`requestfailed: ${r.url()}`));
 
 const t0 = Date.now();
-await page.goto(`${base}/homes/${slug}`, { waitUntil: 'domcontentloaded' });
+// A dev server restarts whenever an api/ file changes under it; keep dialling until it is back.
+for (let attempt = 0; ; attempt++) {
+	try {
+		await page.goto(`${base}/homes/${slug}`, { waitUntil: 'domcontentloaded', timeout: 240000 });
+		break;
+	} catch (err) {
+		if (attempt >= 20 || !/ERR_CONNECTION_REFUSED/.test(String(err))) throw err;
+		await new Promise((r) => setTimeout(r, 3000));
+	}
+}
 await page.waitForSelector('#hm-loading.is-done', { timeout: 120000 }).catch(async (err) => {
 	console.log('load stalled; problems so far:', problems);
 	console.log('status text:', await page.evaluate(() => document.getElementById('hm-loading')?.innerText));

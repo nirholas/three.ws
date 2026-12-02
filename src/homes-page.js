@@ -28,7 +28,7 @@ const el = {
 	emptyTitle: $('hm-empty-title'), emptyText: $('hm-empty-text'),
 	builder: $('hm-builder'), title: $('hm-title'), facts: $('hm-facts'), total: $('hm-total'),
 	lines: $('hm-lines'), linesToggle: $('hm-lines-toggle'), notes: $('hm-notes'), groups: $('hm-groups'),
-	call: $('hm-call'), reserve: $('hm-reserve'), share: $('hm-share'), pdf: $('hm-pdf'), ar: $('hm-ar'),
+	call: $('hm-call'), reserve: $('hm-reserve'), share: $('hm-share'), pdf: $('hm-pdf'), ar: $('hm-ar'), usd: $('hm-usd'),
 	askToggle: $('hm-ask-toggle'), ask: $('hm-ask'), q: $('hm-q'), answer: $('hm-answer'), status: $('hm-status'),
 	dialog: $('hm-dialog'), lead: $('hm-lead'), leadErr: $('hm-lead-err'), leadSend: $('hm-lead-send'),
 	leadCancel: $('hm-lead-cancel'), leadTitle: $('hm-dialog-title'), leadSub: $('hm-dialog-sub'), lotField: $('hm-lot-field'),
@@ -544,6 +544,26 @@ async function downloadSummary() {
 	}
 }
 
+async function downloadUsd() {
+	el.usd.disabled = true;
+	try {
+		const { exportHomeUsd } = await import('./homes/usd.js');
+		const text = exportHomeUsd({ options: state.home.options, plan: state.plan, rooms: state.rooms, selection: state.selection, name: state.home.name });
+		const a = document.createElement('a');
+		a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+		a.download = `${state.home.slug}.usda`;
+		document.body.append(a);
+		a.click();
+		a.remove();
+		setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+		setStatus('USD stage downloaded. Open it in the /usd viewer to switch the options.', 'ok');
+	} catch (err) {
+		setStatus(`The USD stage could not be built: ${err?.message || err}`, 'error');
+	} finally {
+		el.usd.disabled = false;
+	}
+}
+
 let modelViewerReady = null;
 function loadModelViewer() {
 	modelViewerReady ||= new Promise((resolve, reject) => {
@@ -679,6 +699,7 @@ el.linesToggle.addEventListener('click', () => {
 el.share.addEventListener('click', copyLink);
 el.pdf.addEventListener('click', downloadSummary);
 el.ar.addEventListener('click', viewInAr);
+el.usd.addEventListener('click', downloadUsd);
 el.call.addEventListener('click', () => openLead('call'));
 el.reserve.addEventListener('click', () => openLead('reserve'));
 el.askToggle.addEventListener('click', () => {

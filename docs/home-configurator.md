@@ -59,7 +59,13 @@ npm run homes -- show larkspur --prod-env
 
 Quote and lead calls are rate limited per IP.
 
+## OpenUSD export
+
+"Download USD" on the buyer page writes a `.usda` stage from `src/homes/usd.js`: wall pieces cut around every door and window, a floor mesh per room, and one variant set per option group (a multi-choice group becomes one on/off set per option). The stage opens in the `/usd` viewer, which loads it through `src/usd/usd-loader.js`, and switching a variant there changes the house. A ceiling height variant rebuilds the wall pieces over each opening at that height; a floor or wall material variant sets the display colour of the surfaces it targets. Each variant carries `home:priceCents`, and the root carries `home:totalCents` and the options version. Facade, roof and furniture-only options carry their effect as `home:*` custom data, since the stage models the shell and floors only. Everything a variant must change is authored only inside variants, because a plain opinion in the layer is stronger than every variant and would pin the value.
+
+Proof: `tests/homes-usd.test.js`, plus an OpenUSD run in which the exported stage opened, listed every group as a variant set, and moved the tallest wall top from 2.75 m to 2.45 m and 3.05 m as the ceiling variant switched.
+
 ## Tests and proof
 
-- `tests/homes-rules.test.js`, `tests/homes-layout.test.js`, `tests/homes-api.test.js`
+- `tests/homes-rules.test.js`, `tests/homes-layout.test.js`, `tests/homes-api.test.js`, `tests/homes-usd.test.js`
 - Browser proof: `node scripts/homes-browser-check.mjs [baseUrl] [--phone]` drives the real page, switches options, blocked picks, modes and walking, and reports console problems, option switch time and horizontal overflow.

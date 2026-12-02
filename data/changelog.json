@@ -192,6 +192,13 @@
 			"link": "/homes"
 		},
 		{
+			"date": "2026-12-02",
+			"title": "Take your configured home into any OpenUSD viewer",
+			"summary": "The home configurator now has a Download USD button. It writes your house as an OpenUSD stage with real door and window openings and a floor per room, plus a switchable choice for every option group (flooring, ceiling height, cabinets and the rest), each carrying its price. Open it in the /usd viewer and flip the ceiling from 8 ft to 10 ft or the flooring from oak to walnut, and the house changes.",
+			"tags": ["feature"],
+			"link": "/homes"
+		},
+		{
 			"date": "2026-12-01",
 			"title": "Pages with a 3D agent load much faster, and stay fast on repeat visits",
 			"summary": "The home page and every other page that shows a live 3D agent used to wait on one 4.8 MB script before the agent could appear, and browsers were only allowed to keep it for an hour. Those pages now load a split build: what they need to start is 1.8 MB (488 KB compressed, down from 1.35 MB), and the WebGPU renderer, path tracer, ambient occlusion, material variants, text overlays and wallet code load only when something uses them. The files are content-addressed, so a returning visitor reuses them for up to a year instead of downloading them again. Third-party embeds keep the single-file /agent-3d/latest/ script.",
