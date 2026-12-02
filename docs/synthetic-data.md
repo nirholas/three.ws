@@ -107,13 +107,20 @@ On 2026-12-02 a 500-image recipe (crate, barrel, toolbox, jerrycan, warehouse sc
 - FiftyOne `Dataset.from_dir` with `COCODetectionDataset` loads 500 samples with a `detections` and a `segmentations` field, 1,470 labels in each, with the same per-class counts. Pass the dataset root as `data_path` because `file_name` already carries the `images/` prefix.
 - 20 sampled masks decoded from the COCO RLE match the instance pass pixel for pixel: mean IoU 1.0000, 0 mismatches, and every bbox and area equals the mask's.
 
-## Photoreal pass status
+## Photoreal pass
 
-`workers/synthetic-data/photoreal.py` is written to render a depth control video, send it to the Cosmos worker's `/infer` (mode depth, 480p, 33 frames), and accept the output only if a SAM 2 re-segmentation of the result still overlaps the render's instance masks at IoU 0.85 or better. The labels always come from the render. The gate and the control-video build are covered by tests; the Cosmos call itself has not been run end to end, for this reason:
+`workers/synthetic-data/photoreal.py` renders a depth control video, sends it to the Cosmos worker's `/infer` (mode depth, 480p, 33 frames), and accepts the output only if a SAM 2 re-segmentation of the result still overlaps the render's instance masks at IoU 0.85 or better. The labels always come from the render.
 
-- The hosted `model-cosmos` Cloud Run service in `aerial-vehicle-466722-p5` (europe-west4) currently serves the main web app image, not the Cosmos worker. Its latest revision `model-cosmos-00002-59w` (image `model-cosmos/server`, 2026-11-19) logs `three-ws listening on :8080`, and `/health` and `/infer` both return 404 with the web app's headers. The Cosmos worker image was never deployed to that service name.
-- Fixing it means building `workers/model-cosmos` onto a GPU Cloud Run service (RTX class, min instances 0) and pulling the Cosmos-Transfer weights on first start. That is a change to an existing service, which this work order may not make, so the owner or orchestrator has to run the worker deploy. Once the service answers `/health`, one command proves the lane: set `COSMOS_URL`, `COSMOS_KEY` (secret `cosmos-worker-key`) and `SAM2_CHECKPOINT`, then run `python workers/synthetic-data/tools/run_photoreal_proof.py <dataset dir> 3` against a rendered dataset.
-- Until then the paid photoreal option stays priced at +$100 per 1,000 images but a job that asks for it fails at the photoreal stage with the HTTP error from the Cosmos call instead of returning unverified images.
+Each image gets its own prompt, built from its labels: every labelled object is named in the colour it was rendered in ("a photorealistic photograph of a red jerrycan and a red barrel, true-to-life materials and colours, ..."). Depth fixes the shapes but not what they are. With one generic prompt, the first live run turned a red oil barrel into a wooden drum in one frame and a ceramic cup in another; both passed the silhouette gate while their labels still said barrel. The report records the prompt and the IoU for every image, transferred or dropped.
+
+Live proof on 2026-12-02, three frames of the 500-image warehouse set on the `model-cosmos` worker (RTX PRO 6000, europe-west4, min instances 0):
+
+- Generic prompt (worker already warm): 2 of 3 transferred (IoU 0.9348 and 0.9037) and 1 dropped at 0.8349. The objects changed identity.
+- Per-object prompts, started from a cold worker: 3 of 3 transferred (IoU 0.9498, 0.9164 and 0.9137) in 22 minutes, including the model load. Barrels stay red barrels and jerrycans stay red jerrycans, now on a photographic concrete floor. Unlabelled distractors can change look, but they carry no labels.
+
+A cold start loads the 35 GB checkpoint over the gcsfuse weights mount in about 18.5 minutes (1109.8 s measured). A job that arrives meanwhile waits up to `LOAD_WAIT_SECS` (default 2400 s) and fails at once with `model_unavailable` if the load gives up. Plan for that first wait when a job asks for photoreal after the worker has scaled to zero.
+
+To rerun the proof, set `COSMOS_URL`, `COSMOS_KEY` (secret `cosmos-worker-key`) and `SAM2_CHECKPOINT`, then run `python workers/synthetic-data/tools/run_photoreal_proof.py <dataset dir> 3` on a rendered dataset that holds `depth/`, `instance/`, `images/` and `annotations/coco.json`.
 
 ### One-epoch detector check
 
