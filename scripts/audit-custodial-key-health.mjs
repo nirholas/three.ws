@@ -30,7 +30,8 @@
 //   node scripts/audit-custodial-key-health.mjs --keys-only      # key separation check, no database
 //
 // Env (read from .env / .env.local, or the process env):
-//   DATABASE_URL, WALLET_ENCRYPTION_KEY, JWT_SECRET, SOLANA_RPC_URL
+//   DATABASE_URL, WALLET_ENCRYPTION_KEY, JWT_SECRET, SOLANA_RPC_URL, and WALLET_KMS_KEY
+//   once wallets are sealed under Cloud KMS (KMS_GCLOUD_ACCOUNT picks the gcloud login)
 //
 // Exits 3 without touching the database when no decryption key is configured:
 // a keyless run can only report 100% undecryptable, which says nothing about
@@ -98,6 +99,12 @@ if (KEYS_ONLY) {
 	else console.log(SEPARATION_LINE.trimStart());
 	process.exit(separation.status === 'shared' ? 4 : separation.status === 'unknown' ? 3 : 0);
 }
+// Wallets sealed under Cloud KMS open through the operator's gcloud login: this
+// machine's own identity has no rights on the production key. Without
+// WALLET_KMS_KEY in the shell, a KMS-sealed row aborts the run rather than
+// reading as stranded.
+const { kmsConfigured, useGcloudKmsToken } = await import('./lib/operator-kms-token.mjs');
+if (kmsConfigured()) await useGcloudKmsToken();
 const { gatherCustodialKeyHealth } = await import('../api/_lib/custodial-key-health.js');
 
 // A shell with NO decryption key configured cannot tell "sealed under a retired

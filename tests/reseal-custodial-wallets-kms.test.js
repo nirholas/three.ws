@@ -119,6 +119,45 @@ describe('reseal into Cloud KMS', () => {
 		expect((await pg.query('SELECT count(*)::int AS n FROM custodial_reseal_backup')).rows[0].n).toBe(4);
 	});
 
+	// A backup row holding the old v2 ciphertext in plain sight would leave every
+	// wallet open to a database dump plus the env key, the exact pair KMS closes.
+	it('keeps the backed-up ciphertexts sealed under KMS, so a dump plus the env key opens nothing', async () => {
+		await mod.resealAll({ db: pgDb(pg), oldKeys: oldKeys(), newKmsKey: KMS_KEY, apply: true, targets: ringTarget() });
+		const backups = (await pg.query('SELECT old_ciphertext, new_ciphertext FROM custodial_reseal_backup')).rows;
+		expect(backups).toHaveLength(4);
+		for (const b of backups) {
+			expect(b.old_ciphertext.startsWith(mod.BACKUP_SEAL_PREFIX)).toBe(true);
+			for (const v of [b.old_ciphertext, b.new_ciphertext, b.old_ciphertext.slice(mod.BACKUP_SEAL_PREFIX.length)]) {
+				expect(await box.openWithKeys(v, oldKeys())).toBeNull();
+			}
+		}
+	});
+
+	it('--seal-backups lifts backup rows written by earlier env-key re-seals, and rollback still restores them', async () => {
+		await mod.ensureBackupTable(pgDb(pg));
+		const [first] = await ringRows();
+		const legacyNew = await box.sealWithKey(b64(ring.find((k) => k.publicKey.toBase58() === first.pubkey)), NEW_ENV_KEY);
+		await pg.query('UPDATE x402_ring_pool SET encrypted_secret = $1 WHERE pubkey = $2', [legacyNew, first.pubkey]);
+		await pg.query('INSERT INTO custodial_reseal_backup (target, row_id, old_ciphertext, new_ciphertext) VALUES ($1, $2, $3, $4)', [
+			'x402_ring_pool.encrypted_secret', first.pubkey, first.encrypted_secret, legacyNew,
+		]);
+
+		const dry = await mod.sealBackups({ db: pgDb(pg), keyName: KMS_KEY, apply: false });
+		expect(dry).toMatchObject({ rows: 1, to_seal: 1, sealed: 0 });
+		expect((await pg.query('SELECT old_ciphertext FROM custodial_reseal_backup')).rows[0].old_ciphertext).toBe(first.encrypted_secret);
+
+		const done = await mod.sealBackups({ db: pgDb(pg), keyName: KMS_KEY, apply: true });
+		expect(done).toMatchObject({ rows: 1, to_seal: 1, sealed: 1 });
+		const [b] = (await pg.query('SELECT old_ciphertext, new_ciphertext FROM custodial_reseal_backup')).rows;
+		expect(await box.openWithKeys(b.old_ciphertext, [OLD_KEY, NEW_ENV_KEY])).toBeNull();
+		expect(await box.openWithKeys(b.new_ciphertext, [OLD_KEY, NEW_ENV_KEY])).toBeNull();
+		expect(await mod.sealBackups({ db: pgDb(pg), keyName: KMS_KEY, apply: true })).toMatchObject({ rows: 1, to_seal: 0, sealed: 0 });
+
+		const rolled = await mod.rollbackReseal({ db: pgDb(pg), targets: ringTarget() });
+		expect(rolled.restored).toBe(1);
+		expect((await ringRows()).find((r) => r.pubkey === first.pubkey).encrypted_secret).toBe(first.encrypted_secret);
+	});
+
 	it('a second run finds everything current and writes nothing', async () => {
 		await mod.resealAll({ db: pgDb(pg), oldKeys: oldKeys(), newKmsKey: KMS_KEY, apply: true, targets: ringTarget() });
 		const again = await mod.resealAll({ db: pgDb(pg), oldKeys: oldKeys(), newKmsKey: KMS_KEY, apply: true, targets: ringTarget() });

@@ -79,6 +79,38 @@ for member in $OPERATORS; do
 		--role roles/cloudkms.cryptoKeyEncrypterDecrypter >/dev/null
 done
 
+# KMS writes only admin-activity logs by default. The decrypt and encrypt calls
+# themselves are data-access events, off unless enabled: without this, "every
+# unwrap is recorded" is not true. The policy carries its etag, so a concurrent
+# IAM edit makes set-iam-policy fail instead of being overwritten.
+echo "Data-access audit logs for Cloud KMS in $PROJECT_ID"
+policy="$(mktemp)"
+trap 'rm -f "$policy"' EXIT
+"${G[@]}" projects get-iam-policy "$PROJECT_ID" --format=json >"$policy"
+if node -e '
+	const p = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+	const kms = (p.auditConfigs || []).find((c) => c.service === "cloudkms.googleapis.com");
+	const have = new Set((kms?.auditLogConfigs || []).map((c) => c.logType));
+	process.exit(have.has("DATA_READ") && have.has("DATA_WRITE") ? 0 : 1);
+' "$policy"; then
+	echo "  already enabled"
+else
+	node -e '
+		const fs = require("fs");
+		const p = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+		p.auditConfigs = p.auditConfigs || [];
+		let kms = p.auditConfigs.find((c) => c.service === "cloudkms.googleapis.com");
+		if (!kms) p.auditConfigs.push((kms = { service: "cloudkms.googleapis.com", auditLogConfigs: [] }));
+		kms.auditLogConfigs = kms.auditLogConfigs || [];
+		for (const logType of ["DATA_READ", "DATA_WRITE"]) {
+			if (!kms.auditLogConfigs.some((c) => c.logType === logType)) kms.auditLogConfigs.push({ logType });
+		}
+		fs.writeFileSync(process.argv[1], JSON.stringify(p));
+	' "$policy"
+	"${G[@]}" projects set-iam-policy "$PROJECT_ID" "$policy" >/dev/null
+	echo "  enabled DATA_READ and DATA_WRITE"
+fi
+
 cat <<EOF
 
 Key ready:

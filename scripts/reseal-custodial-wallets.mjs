@@ -24,7 +24,9 @@
 //   4. derives the public address from the secret and asserts it equals the
 //      address stored beside it,
 //   5. writes the new ciphertext and a backup row (old and new ciphertext) in ONE
-//      atomic statement batch, guarded by compare-and-swap on the old value.
+//      atomic statement batch, guarded by compare-and-swap on the old value. In
+//      KMS mode the old ciphertext is itself sealed under the KMS key in that
+//      backup row, so the backup table never reopens what the re-seal closed.
 // A row that cannot be opened is reported and never touched. A derivation
 // mismatch aborts that table's run before anything in the batch is written.
 // Rows already opening under the new key are skipped, which is what makes an
@@ -43,14 +45,19 @@
 //   RESEAL_NEW_KEY=... node scripts/reseal-custodial-wallets.mjs --apply
 //   RESEAL_NEW_KMS_KEY=projects/.../cryptoKeys/secret-box node scripts/reseal-custodial-wallets.mjs [--apply]
 //   node scripts/reseal-custodial-wallets.mjs --rollback --apply    # restore the backed-up ciphertexts
+//   RESEAL_NEW_KMS_KEY=... node scripts/reseal-custodial-wallets.mjs --seal-backups [--apply]
+//                                                                   # seal older backup rows under KMS
 //
-// Flags: --apply, --json, --rollback, --hold-mismatched (skip, do not abort on, rows whose secret
+// Rolling back KMS-sealed backups needs WALLET_KMS_KEY (or WALLET_KMS_KEY_PREVIOUS)
+// naming the key they were sealed under.
+//
+// Flags: --apply, --json, --rollback, --seal-backups, --hold-mismatched (skip, do not abort on, rows whose secret
 //        derives a different address than the stored one), --batch-size=N (default 100), --only=<target id>
 // Env:   DATABASE_URL, WALLET_ENCRYPTION_KEY, WALLET_ENCRYPTION_KEY_PREVIOUS,
 //        JWT_SECRET, RESEAL_NEW_KEY, RESEAL_OLD_KEYS (extra candidates, comma
 //        separated), and RESEAL_NEW_KMS_KEY: a Cloud KMS key resource name the
 //        operator's gcloud login holds encrypt+decrypt on. RESEAL_GCLOUD_ACCOUNT
-//        picks that login.
+//        (or KMS_GCLOUD_ACCOUNT) picks that login.
 // Exit:  0 ok (undecryptable rows are reported, not failures), 1 mismatch or failed
 //        post-check, 2 bad invocation, 3 no old key configured.
 
@@ -59,6 +66,28 @@ import { resolve } from 'node:path';
 import { openWithKeys, sealWithKey, sealWithKmsKey, openWithKmsKey, isKmsSecret, decryptSecret, isSecretBoxKmsError } from '../api/_lib/secret-box.js';
 
 export const BACKUP_TABLE = 'custodial_reseal_backup';
+// A backup value sealed under Cloud KMS: this prefix + a secret-box KMS envelope
+// whose plaintext is the original stored ciphertext. A re-seal into KMS writes
+// its backups this way, and --seal-backups lifts older rows, so the backup table
+// never leaves a database dump plus the env key able to open a wallet.
+export const BACKUP_SEAL_PREFIX = 'kmsbak1:';
+
+const isSealedBackup = (v) => typeof v === 'string' && v.startsWith(BACKUP_SEAL_PREFIX);
+
+// A backup value is safe at rest when it is sealed for the backup, or is itself a
+// KMS envelope (the new side of a KMS re-seal, or the old side of a KMS-to-KMS move).
+const backupSafeAtRest = (v) => isSealedBackup(v) || isKmsSecret(v);
+
+async function sealBackupValue(value, sealer) {
+	if (!sealer || sealer.kind !== 'kms' || backupSafeAtRest(value)) return value;
+	return BACKUP_SEAL_PREFIX + (await sealer.seal(value));
+}
+
+/** The stored ciphertext a backup value holds. Opening a sealed one needs WALLET_KMS_KEY (or _PREVIOUS) naming its key. */
+export async function unsealBackupValue(value) {
+	if (!isSealedBackup(value)) return value;
+	return decryptSecret(value.slice(BACKUP_SEAL_PREFIX.length));
+}
 
 // Every column that stores secret-box ciphertext. `address` is the stored public
 // address the decrypted secret must derive; `verify` says how to derive it.
@@ -163,7 +192,7 @@ async function columnExists(db, t) {
 	return rows.length > 0;
 }
 
-async function ensureBackupTable(db) {
+export async function ensureBackupTable(db) {
 	await db.query(`
 		CREATE TABLE IF NOT EXISTS ${BACKUP_TABLE} (
 			id bigserial PRIMARY KEY,
@@ -275,7 +304,7 @@ async function resealTarget({ db, t, oldKeys, sealer, apply, batchSize, holdMism
 		for (const { row, fresh } of writes) {
 			statements.push([
 				`INSERT INTO ${BACKUP_TABLE} (target, row_id, old_ciphertext, new_ciphertext) VALUES ($1, $2, $3, $4)`,
-				[t.id, row.row_id, row.secret, fresh],
+				[t.id, row.row_id, await sealBackupValue(row.secret, sealer), fresh],
 			]);
 			statements.push(updateStatement(t, row.row_id, row.secret, fresh));
 		}
@@ -354,10 +383,10 @@ export async function rollbackReseal({ db, targets = TARGETS, apply = true }) {
 			[t.id],
 		);
 		for (const b of backups) {
-			const [stmt, params] = updateStatement(t, b.row_id, b.new_ciphertext, b.old_ciphertext).slice(0, 2);
+			const resealed = await unsealBackupValue(b.new_ciphertext);
 			const probe = await db.query(
 				`SELECT 1 FROM ${ident(t.table)} WHERE ${ident(t.pk)}::text = $1 AND (${secretExpr(t)}) = $2`,
-				[b.row_id, b.new_ciphertext],
+				[b.row_id, resealed],
 			);
 			if (probe.length === 0) {
 				skipped++;
@@ -365,11 +394,57 @@ export async function rollbackReseal({ db, targets = TARGETS, apply = true }) {
 			}
 			pending++;
 			if (!apply) continue;
+			const [stmt, params] = updateStatement(t, b.row_id, resealed, await unsealBackupValue(b.old_ciphertext));
 			await db.batch([[stmt, params], [`UPDATE ${BACKUP_TABLE} SET rolled_back_at = now() WHERE id = $1`, [b.id]]]);
 			restored++;
 		}
 	}
 	return { restored, skipped, pending };
+}
+
+/**
+ * Seal every backup value still stored as an env-key ciphertext under `keyName`.
+ * Backups written by env-key re-seals hold both sides as v2/v1 values; after the
+ * move to KMS those would still open with the env key. Compare-and-swap per row,
+ * so a concurrent rollback is never overwritten. Rollback reads both forms.
+ */
+export async function sealBackups({ db, keyName, apply = false }) {
+	const sealer = kmsSealer(keyName);
+	const [{ present }] = await db.query('SELECT to_regclass($1) IS NOT NULL AS present', [BACKUP_TABLE]);
+	if (!present) return { rows: 0, to_seal: 0, sealed: 0, changed_underneath: 0 };
+	let rows = 0;
+	let toSeal = 0;
+	let sealed = 0;
+	let changed = 0;
+	let cursor = 0;
+	for (;;) {
+		const page = await db.query(
+			`SELECT id, old_ciphertext, new_ciphertext FROM ${BACKUP_TABLE} WHERE id > $1 ORDER BY id LIMIT 200`,
+			[cursor],
+		);
+		if (page.length === 0) break;
+		cursor = Number(page[page.length - 1].id);
+		for (const b of page) {
+			rows++;
+			if (backupSafeAtRest(b.old_ciphertext) && backupSafeAtRest(b.new_ciphertext)) continue;
+			toSeal++;
+			if (!apply) continue;
+			const oldSealed = await sealBackupValue(b.old_ciphertext, sealer);
+			const newSealed = await sealBackupValue(b.new_ciphertext, sealer);
+			for (const [orig, next] of [[b.old_ciphertext, oldSealed], [b.new_ciphertext, newSealed]]) {
+				if ((await unsealBackupValue(next)) !== orig) {
+					throw new Error(`sealed backup ${b.id} did not round-trip under ${keyName}`);
+				}
+			}
+			const updated = await db.query(
+				`UPDATE ${BACKUP_TABLE} SET old_ciphertext = $1, new_ciphertext = $2 WHERE id = $3 AND old_ciphertext = $4 AND new_ciphertext = $5 RETURNING id`,
+				[oldSealed, newSealed, b.id, b.old_ciphertext, b.new_ciphertext],
+			);
+			if (updated.length) sealed++;
+			else changed++;
+		}
+	}
+	return { rows, to_seal: toSeal, sealed, changed_underneath: changed };
 }
 
 export function renderReport(report) {
@@ -463,20 +538,11 @@ async function main() {
 		// Existing KMS envelopes (written by the live service) open through
 		// secret-box's allowlist, which reads WALLET_KMS_KEY from the environment.
 		if (!process.env.WALLET_KMS_KEY) process.env.WALLET_KMS_KEY = newKmsKey;
-		// KMS calls go out as the operator's gcloud login, refreshed every 30 min.
-		const { execFileSync } = await import('node:child_process');
-		const { useOperatorKmsToken } = await import('../api/_lib/secret-box.js');
-		let token = null;
-		let mintedAt = 0;
-		useOperatorKmsToken(() => {
-			if (!token || Date.now() - mintedAt > 30 * 60 * 1000) {
-				const account = process.env.RESEAL_GCLOUD_ACCOUNT ? ['--account', process.env.RESEAL_GCLOUD_ACCOUNT] : [];
-				token = execFileSync('gcloud', ['auth', 'print-access-token', ...account], { encoding: 'utf8' }).trim();
-				mintedAt = Date.now();
-			}
-			return token;
-		});
 	}
+	// KMS calls (sealing into KMS, opening rows already under it, unwrapping
+	// sealed backups on rollback) go out as the operator's gcloud login.
+	const { kmsConfigured, useGcloudKmsToken } = await import('./lib/operator-kms-token.mjs');
+	if (kmsConfigured()) await useGcloudKmsToken();
 	if (newKey) {
 		try {
 			assertNewKey(newKey, oldKeys);
@@ -487,6 +553,15 @@ async function main() {
 	}
 
 	const db = await productionDb(process.env.DATABASE_URL);
+	if (has('--seal-backups')) {
+		if (!newKmsKey) {
+			console.error('--seal-backups needs RESEAL_NEW_KMS_KEY: the key to seal the backup table under.');
+			process.exit(2);
+		}
+		const result = await sealBackups({ db, keyName: newKmsKey, apply });
+		console.log(JSON.stringify({ mode: apply ? 'apply' : 'dry-run', ...result }));
+		return;
+	}
 	if (has('--rollback')) {
 		const result = await rollbackReseal({ db, targets, apply });
 		console.log(JSON.stringify({ mode: apply ? 'apply' : 'dry-run', ...result }));
