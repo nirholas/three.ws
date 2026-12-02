@@ -9,7 +9,7 @@ This is the reference for the wallet itself: how it's created, how its key is he
 The wallet is created automatically when an agent is created — there is no separate "enable wallet" step and no seed phrase for the owner to write down. Each agent gets:
 
 - a **Solana keypair** (mainnet and devnet share one address)
-- an **EVM keypair**: one address that serves every EVM chain three.ws supports (Base, Robinhood Chain, BNB Chain, Elysium) and the chains where the agent registers its ERC-8004 identity. See [The EVM leg wallet](#the-evm-leg-wallet)
+- an **EVM keypair**: one address that serves every EVM chain three.ws supports (Base, Robinhood Chain, BNB Chain) and the chains where the agent registers its ERC-8004 identity. See [The EVM leg wallet](#the-evm-leg-wallet)
 - a spot on the platform's custody ledger, which records every outbound movement
 
 Nothing is shared between agents. Two agents owned by the same person hold two independent wallets.
@@ -108,11 +108,12 @@ Solana is the agent's home wallet. Next to it, every agent holds one custodial E
 - **Base** (8453): ETH for gas, USDC.
 - **Robinhood Chain** (4663): ETH for gas, USDC when configured.
 - **BNB Chain** (56, slug `bsc`): BNB for gas, USDC.
-- **Elysium** (99901): HYPE for gas, bridged USDC and WHYPE. Elysium is Kinetiq's Arbitrum Orbit L2 that settles to HyperEVM. Its chain facts and RPC order live in [api/_lib/elysium.js](../api/_lib/elysium.js): `RPC_URL_99901` first, then Alchemy (`ELYSIUM_ALCHEMY_KEY` or `ALCHEMY_API_KEY`), then the public `rpc.elysium.kinetiq.xyz`. Explorer pages are at `elysium.kinetiq.xyz/address/...` and `/tx/...`. It is not viem's bundled "elysium" chain (1339, a different network).
+
+Elysium is deliberately not on this list. three.ws deploys agents to Elysium but never holds funds there, so the EVM address shows no Elysium balance and cannot send on Elysium.
 
 The address is created with the agent. An agent made before the EVM leg existed gets one the first time its owner opens the EVM chains tab, asks for a quote, or reads balances over MCP. A visitor never triggers that.
 
-**Balances.** `GET /api/agents/:id/evm-wallet/balances[?chain=elysium]` is public, because the address and its balances are public on chain. Each chain returns the gas coin, USDC and the chain's listed tokens with live USD values and an explorer link. If a chain cannot be read right now, it comes back with an `error` and null amounts, never a false zero.
+**Balances.** `GET /api/agents/:id/evm-wallet/balances[?chain=base]` is public, because the address and its balances are public on chain. Each chain returns the gas coin, USDC and the chain's listed tokens with live USD values and an explorer link. If a chain cannot be read right now, it comes back with an `error` and null amounts, never a false zero.
 
 **Transfers.** An owner can send from the EVM address to a 0x address that is ACTIVE on the agent's [destination Allowlist](destination-whitelist.md). Allowlist entries take the same email or password step-up as Solana ones. Two calls make up a transfer:
 
@@ -136,7 +137,7 @@ Transfers are checked the same way as EVM launches: the freeze switch, the Allow
 
 `evm_transfer` needs the `quote_id` that `evm_transfer_quote` returned, the same agent, chain, asset, recipient and amount, `confirm_transfer: true` after the owner said yes, and an `idempotency_key`. See [the MCP reference](mcp.md#evm_wallet_balances-evm_transfer_quote-evm_transfer).
 
-Swapping or trading tokens on Elysium is not offered yet: three.ws has not verified a DEX router on that chain. Holding, receiving and sending HYPE, USDC and WHYPE work today. Code: [api/_lib/evm-leg/wallet.js](../api/_lib/evm-leg/wallet.js), with the route in [api/agents/evm-wallet/[action].js](../api/agents/evm-wallet/%5Baction%5D.js).
+Code: [api/_lib/evm-leg/wallet.js](../api/_lib/evm-leg/wallet.js), with the route in [api/agents/evm-wallet/[action].js](../api/agents/evm-wallet/%5Baction%5D.js).
 
 ## Custody modes
 

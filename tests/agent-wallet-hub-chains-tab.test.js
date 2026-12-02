@@ -41,7 +41,7 @@ const BALANCES = {
 	data: {
 		agent_id: 'agent-1',
 		address: ADDRESS,
-		chains: [chain('base', 'Base', 8453, 'ETH', ['USDC']), chain('elysium', 'Elysium', 99901, 'HYPE', ['USDC', 'WHYPE'])],
+		chains: [chain('base', 'Base', 8453, 'ETH', ['USDC']), chain('bsc', 'BNB Chain', 56, 'BNB', ['USDC', 'WBNB'])],
 	},
 };
 
@@ -110,10 +110,10 @@ describe('EVM chains tab', () => {
 		const asset = $(panel, '#awh-ch-asset');
 		asset.value = 'USDC';
 		const sel = $(panel, '#awh-ch-chain');
-		sel.value = 'elysium';
+		sel.value = 'bsc';
 		sel.dispatchEvent(new Event('change', { bubbles: true }));
-		expect($(panel, '#awh-ch-chain').value).toBe('elysium');
+		expect($(panel, '#awh-ch-chain').value).toBe('bsc');
 		expect($(panel, '#awh-ch-asset').value).toBe('native');
-		expect([...$(panel, '#awh-ch-asset').options].map((o) => o.value)).toEqual(['native', 'USDC', 'WHYPE']);
+		expect([...$(panel, '#awh-ch-asset').options].map((o) => o.value)).toEqual(['native', 'USDC', 'WBNB']);
 	});
 });

@@ -150,8 +150,8 @@
 		},
 		{
 			"date": "2026-12-02",
-			"title": "Agents hold, send and track funds on Elysium and every EVM chain",
-			"summary": "Every agent's EVM address now works on Elysium, the HYPE-gas chain that settles to HyperEVM, next to Base, Robinhood Chain and BNB Chain. A new EVM chains tab in the Agent Wallet shows live balances on each chain with explorer links. The owner can send ETH, BNB, HYPE, USDC or WHYPE to an address on the agent's Allowlist: review a quote with gas, ceilings and anything blocking the send, then confirm. Retries never send twice. The same balances, quotes and confirmed transfers are available to AI clients as MCP tools. Solana stays the agent's home wallet.",
+			"title": "See and send what an agent holds on Base, Robinhood Chain and BNB Chain",
+			"summary": "A new EVM chains tab in the Agent Wallet shows what an agent's EVM address holds on Base, Robinhood Chain and BNB Chain, live, with explorer links. The owner can send ETH, BNB or USDC to an address on the agent's Allowlist: review a quote with gas, ceilings and anything blocking the send, then confirm. Retries never send twice. The same balances, quotes and confirmed transfers are available to AI clients as MCP tools. Solana stays the agent's home wallet.",
 			"tags": [
 				"feature"
 			],

@@ -523,7 +523,7 @@ Manage the [destination whitelist](./destination-whitelist.md) of an agent you o
 
 ### `evm_wallet_balances`, `evm_transfer_quote`, `evm_transfer`
 
-The agent's custodial EVM wallet on Base, Robinhood Chain, BNB Chain (`bsc`) and Elysium. `evm_wallet_balances` (read) returns what the one EVM address holds on each chain: the gas coin, USDC and listed tokens, with USD values and explorer links. A chain that cannot be read comes back with an error and null amounts, never a false zero. For your own agent it creates the address on first read. `evm_transfer_quote` (write, signs nothing) prices a send of `asset` (`native`, `USDC` or a listed token such as WHYPE) to `to`, which must be on the agent's [destination whitelist](./destination-whitelist.md). The quote gives the amount, its USD value, max gas, the per-chain ceilings and any blockers. `evm_transfer` (financial) sends it. It needs:
+The agent's custodial EVM wallet on Base, Robinhood Chain, and BNB Chain (`bsc`). `evm_wallet_balances` (read) returns what the one EVM address holds on each chain: the gas coin, USDC and listed tokens, with USD values and explorer links. A chain that cannot be read comes back with an error and null amounts, never a false zero. For your own agent it creates the address on first read. `evm_transfer_quote` (write, signs nothing) prices a send of `asset` (`native`, `USDC` or a listed token) to `to`, which must be on the agent's [destination whitelist](./destination-whitelist.md). The quote gives the amount, its USD value, max gas, the per-chain ceilings and any blockers. `evm_transfer` (financial) sends it. It needs:
 
 - the `quote_id` from the quote
 - the same `agent_id`, `chain`, `asset`, `to` and `amount`

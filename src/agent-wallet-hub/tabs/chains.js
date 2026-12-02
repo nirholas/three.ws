@@ -3,7 +3,7 @@
  *
  * Solana is the agent's home wallet (Balance tab). Next to it every agent also
  * holds ONE custodial EVM address that works on each chain of the EVM leg:
- * Base, Robinhood Chain, BNB Chain and Elysium. This tab shows what that
+ * Base, Robinhood Chain and BNB Chain. This tab shows what that
  * address holds on each chain, live, and lets the owner send from it to an
  * address on the agent's Allowlist.
  *
@@ -221,7 +221,7 @@ registerWalletTab({
 						<h2 class="awh-ch-h" id="awh-ch-bal-h" style="margin:0">Balances${total != null ? ` <small class="awh-ch-id">${esc(formatUsd(total))} total</small>` : ''}</h2>
 						<button class="awh-btn" type="button" data-act="refresh" ${state.refreshing ? 'disabled' : ''}>${state.refreshing ? '<span class="awh-spin" aria-hidden="true"></span>Refreshing' : 'Refresh'}</button>
 					</div>
-					${empty ? `<p class="awh-note">Nothing here yet. ${ctx.isOwner ? 'Fund this address on the chain you want the agent to act on: ETH on Base or Robinhood Chain, BNB on BNB Chain, HYPE on Elysium. Each chain pays gas in its own coin.' : 'The owner has not funded this address on any EVM chain.'}</p>` : ''}
+					${empty ? `<p class="awh-note">Nothing here yet. ${ctx.isOwner ? 'Fund this address on the chain you want the agent to act on: ETH on Base or Robinhood Chain, BNB on BNB Chain. Each chain pays gas in its own coin.' : 'The owner has not funded this address on any EVM chain.'}</p>` : ''}
 					<div class="awh-ch-grid" style="margin-top:var(--space-3,12px)">${chains.map(cardHtml).join('')}</div>
 				</section>`;
 		}
@@ -305,7 +305,7 @@ registerWalletTab({
 			const focusId = active?.id;
 			const caret = active && typeof active.selectionStart === 'number' ? [active.selectionStart, active.selectionEnd] : null;
 			panel.innerHTML = `<div class="awh-ch">
-				<p class="awh-ch-intro">This agent's home wallet is on Solana (Balance tab). It also holds one EVM address that works on Base, Robinhood Chain, BNB Chain and Elysium, so it can launch, trade and pay where those chains are the venue.</p>
+				<p class="awh-ch-intro">This agent's home wallet is on Solana (Balance tab). It also holds one EVM address that works on Base, Robinhood Chain and BNB Chain, so it can launch, trade and pay where those chains are the venue.</p>
 				${balancesHtml()}
 				${transferHtml()}
 			</div>`;

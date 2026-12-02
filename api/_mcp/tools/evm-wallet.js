@@ -1,5 +1,5 @@
 // EVM-leg wallet MCP tools: what an agent's custodial EVM address holds on each
-// EVM chain (Base, Robinhood Chain, BNB Chain, Elysium), and a guarded transfer
+// EVM chain (Base, Robinhood Chain, BNB Chain), and a guarded transfer
 // out to an address on the agent's destination allowlist.
 //
 // Every tool calls the same library as the REST API (api/agents/evm-wallet/
@@ -22,7 +22,7 @@ const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: fal
 const MONEY = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true };
 
 const AGENT_ID = { type: 'string', format: 'uuid', description: 'Agent UUID (from list_my_agents).' };
-const CHAIN = { type: 'string', enum: EVM_LEG_SLUGS, description: 'Which EVM chain: base, robinhood, bsc (BNB Chain) or elysium.' };
+const CHAIN = { type: 'string', enum: EVM_LEG_SLUGS, description: 'Which EVM chain: base, robinhood or bsc (BNB Chain).' };
 
 // The transfer arguments, shared by the quote and the transfer so the policy
 // layer can bind every one of them between the two calls.
@@ -34,7 +34,7 @@ const TRANSFER_PROPS = {
 		minLength: 1,
 		maxLength: 64,
 		default: 'native',
-		description: "What to send: 'native' (the chain's gas coin: ETH, BNB or HYPE), 'USDC', or a token symbol or 0x address the chain lists (WHYPE on Elysium).",
+		description: "What to send: 'native' (the chain's gas coin: ETH or BNB), 'USDC', or a token symbol or 0x address the chain lists.",
 	},
 	to: { type: 'string', pattern: '^0x[0-9a-fA-F]{40}$', description: "Recipient. Must be ACTIVE on the agent's destination whitelist (get_whitelist)." },
 	amount: { type: 'string', minLength: 1, maxLength: 64, description: 'Decimal amount like "0.25", or "max" for the whole balance (gas is held back on native sends).' },
@@ -83,7 +83,7 @@ export const toolDefs = [
 		scope: 'wallet:read',
 		annotations: READ,
 		description:
-			"What an agent's custodial EVM address holds on each EVM chain three.ws supports (Base, Robinhood Chain, BNB Chain, Elysium): the gas coin, USDC and listed tokens, each with a live USD value, plus explorer links. One address serves every EVM chain. A chain that cannot be read right now comes back with an error and null amounts, never a false zero. The agent's Solana wallet is separate; read it with the Solana tools. Use this before evm_transfer_quote, or to tell the owner where to fund the agent on a given chain.",
+			"What an agent's custodial EVM address holds on each EVM chain three.ws supports (Base, Robinhood Chain, BNB Chain): the gas coin, USDC and listed tokens, each with a live USD value, plus explorer links. One address serves every EVM chain. A chain that cannot be read right now comes back with an error and null amounts, never a false zero. The agent's Solana wallet is separate; read it with the Solana tools. Use this before evm_transfer_quote, or to tell the owner where to fund the agent on a given chain.",
 		inputSchema: {
 			type: 'object',
 			properties: { agent_id: AGENT_ID, chain: { ...CHAIN, description: 'Read one chain only. Omit for all of them.' } },

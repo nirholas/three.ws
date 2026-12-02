@@ -3,7 +3,7 @@
 // itself: the column is generated from `network` (migration
 // 20260925210000_custody_chain.sql), and any network that is not a Solana
 // cluster, Base or Robinhood maps to itself. These tests pin that a chain added
-// to the leg later (Elysium) is metered on its own, without a migration, and
+// to the leg later (BNB Chain) is metered on its own, without a migration, and
 // that Solana writers stay on 'solana'.
 //
 // Runs the real ledger writer and the real ceiling reader on an in-process
@@ -48,15 +48,15 @@ describe('custody ledger chain column', () => {
 			userId,
 			eventType: 'spend',
 			category: 'transfer',
-			chain: 'elysium',
-			network: 'elysium',
-			asset: 'HYPE',
+			chain: 'bsc',
+			network: 'bsc',
+			asset: 'BNB',
 			amountRaw: '1000000000000000000',
 			usd: 12.5,
 			status: 'ok',
 		});
 		const [row] = await holder.db.sql`SELECT chain, network FROM agent_custody_events WHERE id = ${id}`;
-		expect(row).toEqual({ chain: 'elysium', network: 'elysium' });
+		expect(row).toEqual({ chain: 'bsc', network: 'bsc' });
 	});
 
 	it('counts an EVM spend against that chain\'s daily total, and only that chain\'s', async () => {
@@ -72,7 +72,7 @@ describe('custody ledger chain column', () => {
 			status: 'confirmed',
 		});
 		expect(await evmGuards.getDailyEvmSpendUsd(agentId, 'robinhood')).toBe(7);
-		expect(await evmGuards.getDailyEvmSpendUsd(agentId, 'elysium')).toBe(12.5);
+		expect(await evmGuards.getDailyEvmSpendUsd(agentId, 'bsc')).toBe(12.5);
 		expect(await evmGuards.getDailyEvmSpendUsd(agentId, 'base')).toBe(0);
 	});
 

@@ -2,7 +2,7 @@
 // guarded transfers out to an allowlisted address.
 //
 // One custodial EVM address (agent_identities.wallet_address) holds funds on
-// Base, Robinhood Chain, BNB Chain and Elysium; this module reads what it holds
+// Base, Robinhood Chain and BNB Chain; this module reads what it holds
 // on each and moves the chain's gas coin, its USDC, or one of the chain's
 // listed tokens (api/_lib/evm-leg/chains.js `tokens`) to an address the owner
 // allowlisted. Solana stays the home leg and is untouched here.

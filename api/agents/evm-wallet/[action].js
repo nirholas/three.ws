@@ -1,9 +1,9 @@
 /**
- * The agent's EVM wallet across the EVM leg (Base, Robinhood Chain, BNB Chain,
- * Elysium): balances, and guarded transfers to an allowlisted address.
+ * The agent's EVM wallet across the EVM leg (Base, Robinhood Chain, BNB Chain):
+ * balances, and guarded transfers to an allowlisted address.
  *
  * Routes (via vercel.json rewrites):
- *   GET  /api/agents/:id/evm-wallet/balances[?chain=elysium]
+ *   GET  /api/agents/:id/evm-wallet/balances[?chain=base]
  *        what the agent's EVM address holds on each chain; public, because the
  *        address and its balances are public on chain
  *   POST /api/agents/:id/evm-wallet/quote      price a transfer; signs nothing

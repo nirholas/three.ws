@@ -7,7 +7,7 @@ Before real funds move, three.ws checks the wallets involved against the digital
 Both ends of the move, in these places:
 
 - Solana withdrawals and sends ([api/agents/solana-wallet.js](../api/agents/solana-wallet.js)): the agent wallet and the destination.
-- EVM transfers on Base, Robinhood Chain, BNB Chain and Elysium ([api/agents/evm-wallet/[action].js](../api/agents/evm-wallet/[action].js)): the agent wallet and the recipient.
+- EVM transfers on Base, Robinhood Chain and BNB Chain ([api/agents/evm-wallet/[action].js](../api/agents/evm-wallet/[action].js)): the agent wallet and the recipient.
 - Vault deposits ([api/vaults/deposit.js](../api/vaults/deposit.js)): the funding wallet and the vault address.
 - Human-task escrow and payouts ([api/_lib/human-tasks/service.js](../api/_lib/human-tasks/service.js)): the posting agent's wallet when escrow is funded, and the worker's payout wallet when a task is accepted.
 - x402 payments to external services ([api/x402-pay.js](../api/x402-pay.js)): the seller's `payTo` and the paying wallet, before any challenge is shown or anything is signed.
