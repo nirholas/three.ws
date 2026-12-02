@@ -325,10 +325,15 @@ export class SceneSync {
 		if (data.geometry) {
 			const g = this.editor.geometries[data.geometry];
 			const gs = this.m.geometries.get(data.geometry);
+			// A geometry the editor already holds is swapped in below; the loader only needs an entry to resolve the reference.
 			if (!g && gs) wrapper.geometries = [JSON.parse(gs)];
+			else if (g) wrapper.geometries = [{ uuid: g.uuid, type: 'BufferGeometry', data: { attributes: {} } }];
 		}
 		for (const mu of arr(data.material)) {
-			if (this.editor.materials[mu]) continue;
+			if (this.editor.materials[mu]) {
+				mats.push({ uuid: mu, type: 'MeshBasicMaterial' });
+				continue;
+			}
 			const ms = this.m.materials.get(mu);
 			if (ms) mats.push(JSON.parse(ms));
 		}

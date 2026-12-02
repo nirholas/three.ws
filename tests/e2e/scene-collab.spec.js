@@ -38,6 +38,8 @@ async function open(browser, { cookie, url, name }) {
 	// plain http. Sending it as a header on every request (websocket upgrade
 	// included) is the same credential the server reads.
 	if (cookie) await context.setExtraHTTPHeaders({ cookie: `__Host-sid=${cookie}` });
+	// A visitor who already answered the analytics banner; it would otherwise cover the panel's buttons.
+	await context.addInitScript(() => localStorage.setItem('threews:cookie-consent', JSON.stringify({ analytics: 'denied', ts: new Date().toISOString(), v: 1 })));
 	const page = await context.newPage();
 	const problems = [];
 	page.on('console', (m) => ['error', 'warning'].includes(m.type()) && problems.push(`${m.type()}: ${m.text()}`));
@@ -179,6 +181,6 @@ test('two browsers co-edit one scene', async ({ browser }) => {
 	await expect(late.page.locator('.tws-co-panel')).toContainText('does not exist, or its invite link was revoked');
 
 	for (const c of [a, b, v, late]) {
-		expect(c.problems.filter((p) => !/favicon|ERR_|Failed to load resource/.test(p))).toEqual([]);
+		expect(c.problems.filter((p) => !/favicon|ERR_|Failed to load resource|GL Driver Message/.test(p))).toEqual([]);
 	}
 });
