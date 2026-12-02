@@ -42,7 +42,7 @@ function errInfo(err) {
 
 function freshState() {
 	return {
-		protocol:     { status: 'loading', token: null, protocol: null, buyback: null, source: null, updatedAt: null, error: null },
+		protocol:     { status: 'loading', token: null, protocol: null, source: null, updatedAt: null, error: null },
 		activity:     { status: 'loading', events: [], error: null },
 		burns:        { status: 'loading', burns: [], total_burned: null, burn_per_deploy: null, error: null },
 		// position is `idle` until a wallet is known. Statuses:
@@ -108,7 +108,6 @@ export function createThreeTokenData(opts = {}) {
 				status: 'ok',
 				token: data?.token ?? null,
 				protocol: data?.protocol ?? null,
-				buyback: data?.buyback ?? null,
 				source: data?.token?.source ?? null,
 				updatedAt: Date.now(),
 				error: null,

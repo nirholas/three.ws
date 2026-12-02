@@ -4,13 +4,11 @@ import {
 	validateAddress,
 	validateReceivers,
 	classifyAccount,
-	describeConflicts,
 	buildApplyCommand,
 	parseArgs,
 } from '../scripts/lib/token-preflight.mjs';
 
 const A = Keypair.generate().publicKey.toBase58();
-const B = Keypair.generate().publicKey.toBase58();
 const [pda] = PublicKey.findProgramAddressSync([Buffer.from('x')], new PublicKey('11111111111111111111111111111111'));
 
 describe('validateAddress', () => {
@@ -27,16 +25,16 @@ describe('validateAddress', () => {
 });
 
 describe('validateReceivers', () => {
-	it('requires distinct receivers', () => {
+	it('passes a valid treasury', () => {
+		expect(validateReceivers({ treasury: A }).ok).toBe(true);
+	});
+	it('prefixes treasury errors', () => {
+		expect(validateReceivers({ treasury: '' }).errors[0]).toMatch(/^treasury:/);
+	});
+	it('checks no rewards wallet, since nothing is paid to holders', () => {
 		const v = validateReceivers({ treasury: A, rewards: A });
-		expect(v.ok).toBe(false);
-		expect(v.errors.join(' ')).toMatch(/same wallet/);
-	});
-	it('passes a distinct valid pair', () => {
-		expect(validateReceivers({ treasury: A, rewards: B }).ok).toBe(true);
-	});
-	it('prefixes per-role errors', () => {
-		expect(validateReceivers({ treasury: '', rewards: B }).errors[0]).toMatch(/^treasury:/);
+		expect(v.ok).toBe(true);
+		expect(v).not.toHaveProperty('rewards');
 	});
 });
 
@@ -52,24 +50,16 @@ describe('classifyAccount', () => {
 	});
 });
 
-describe('describeConflicts', () => {
-	it('is blocking for an armed lane and a warning otherwise', () => {
-		const out = describeConflicts(A, [
-			{ lane: 'buyback', signer: A, armed: true },
-			{ lane: 'microbuy', signer: A, armed: false },
-		]);
-		expect(out.map((c) => c.severity)).toEqual(['blocking', 'warning']);
-	});
-});
-
 describe('buildApplyCommand and parseArgs', () => {
 	it('uses --update-env-vars, never --set-env-vars', () => {
-		const cmd = buildApplyCommand({ treasury: A, rewards: B });
+		const cmd = buildApplyCommand({ treasury: A });
 		expect(cmd).toContain('--update-env-vars');
 		expect(cmd).not.toContain('--set-env-vars');
-		expect(cmd).toContain(`THREE_TREASURY_WALLET=${A},THREE_REWARDS_WALLET=${B}`);
+		expect(cmd).toContain(`THREE_TREASURY_WALLET=${A}`);
+		expect(cmd).not.toContain('THREE_REWARDS_WALLET');
 	});
 	it('parses both flag forms', () => {
-		expect(parseArgs(['--treasury', A, `--rewards=${B}`])).toMatchObject({ treasury: A, rewards: B });
+		expect(parseArgs(['--treasury', A])).toMatchObject({ treasury: A });
+		expect(parseArgs([`--treasury=${A}`])).toMatchObject({ treasury: A });
 	});
 });

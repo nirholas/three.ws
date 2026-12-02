@@ -1784,7 +1784,6 @@ async function prepGaslessLaunch(res, { user, body, creator, signer, mint, mintK
 		platform_recipient: built.platform_recipient,
 		creator_share_bps: built.creator_share_bps,
 		platform_share_bps: built.platform_share_bps,
-		buyback_share_of_platform_bps: econ.buyback.share_of_platform_revenue_bps,
 		explanation: describeFeeSplit(econ, { gasless: true }),
 	};
 	await sql`

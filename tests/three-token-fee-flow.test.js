@@ -37,7 +37,6 @@ const { publicWalletBalances } = await import('../api/_lib/token/wallet-balances
 const {
 	renderPolicies,
 	renderWallets,
-	renderBuybackSummary,
 	orderedPolicies,
 	policyLabel,
 	dollarsOfHundred,
@@ -70,7 +69,7 @@ describe('fee flow breakdown', () => {
 				...cfg.split_policies,
 				holder_quest_reward: [
 					{ role: 'treasury', bps: 6250 },
-					{ role: 'rewards', bps: 3750 },
+					{ role: 'seller', bps: 3750 },
 				],
 			},
 		};
@@ -106,7 +105,7 @@ describe('fee flow breakdown', () => {
 			expect(feeFlow).not.toMatch(new RegExp(`(?<![\\w.])${b}(?![\\w.])`));
 			// Neither file states a split as a typed percentage or dollar figure.
 			for (const src of [feeFlow, page]) {
-				expect(src).not.toMatch(new RegExp(`(?<![\\w.$:(])${pct}%`)); // CSS lengths such as radius:50% are not splits
+				expect(src).not.toMatch(new RegExp(`(?<![\\w.$:(])(?<!% )${pct}%`)); // CSS lengths such as radius:50% or background-size:200% 100% are not splits
 				expect(src).not.toMatch(new RegExp(`\\$${pct}\\.00`));
 			}
 		}
@@ -116,7 +115,7 @@ describe('fee flow breakdown', () => {
 describe('fee flow wallets', () => {
 	const saved = {};
 	beforeEach(() => {
-		for (const k of ['THREE_TREASURY_WALLET', 'THREE_REWARDS_WALLET']) saved[k] = process.env[k];
+		for (const k of ['THREE_TREASURY_WALLET']) saved[k] = process.env[k];
 		rpcState.fail = false;
 		rpcState.balances = {};
 	});
@@ -127,22 +126,25 @@ describe('fee flow wallets', () => {
 		}
 	});
 
-	it('lists unset wallets as not yet published instead of hiding them', async () => {
+	it('lists an unset treasury as not yet published instead of hiding it', async () => {
 		delete process.env.THREE_TREASURY_WALLET;
-		delete process.env.THREE_REWARDS_WALLET;
 		const snap = await publicWalletBalances();
-		expect(snap.wallets.map((w) => [w.role, w.configured, w.balances])).toEqual([
-			['treasury', false, null],
-			['rewards', false, null],
-		]);
+		expect(snap.wallets.map((w) => [w.role, w.configured, w.balances])).toEqual([['treasury', false, null]]);
 		const html = renderWallets(snap);
-		expect(html.match(/Not yet published/g)).toHaveLength(2);
+		expect(html.match(/Not yet published/g)).toHaveLength(1);
+	});
+
+	it('shows no rewards or reserve wallet, since nothing is paid to holders', async () => {
+		process.env.THREE_TREASURY_WALLET = SYNTHETIC_WALLET;
+		process.env.THREE_REWARDS_WALLET = new PublicKey(new Uint8Array(32).fill(9)).toBase58();
+		const snap = await publicWalletBalances();
+		expect(snap.wallets.map((w) => w.role)).toEqual(['treasury']);
+		delete process.env.THREE_REWARDS_WALLET;
 	});
 
 	it('reads real balances for a configured wallet and a real zero for an empty one', async () => {
 		const treasury = SYNTHETIC_WALLET;
 		process.env.THREE_TREASURY_WALLET = treasury;
-		delete process.env.THREE_REWARDS_WALLET;
 		rpcState.balances[`${treasury}:${TOKEN_MINT}`] = { amount: '1234500000', decimals: 6 };
 		const snap = await publicWalletBalances();
 		const t = snap.wallets.find((w) => w.role === 'treasury');
@@ -162,11 +164,5 @@ describe('fee flow wallets', () => {
 		const t = snap.wallets.find((w) => w.role === 'treasury');
 		expect(t.balances.three).toMatchObject({ ok: false, amount: null });
 		expect(renderWallets(snap)).toContain('Balance unavailable');
-	});
-
-	it('summarizes the buyback history the page already loads', () => {
-		expect(renderBuybackSummary(null)).toBe('');
-		expect(renderBuybackSummary({ runs: 0 })).toContain('No treasury buyback has run yet');
-		expect(renderBuybackSummary({ runs: 3, three_bought: 2500000 })).toContain('3 buybacks so far, 2.50M $THREE');
 	});
 });

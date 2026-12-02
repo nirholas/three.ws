@@ -79,11 +79,8 @@ const TARGETS = [
 	// correct owner of this engine.
 	{ label: 'pumpfun-monitor', path: '/api/cron/pumpfun-monitor', method: 'GET' },
 	{ label: 'pumpfun-graduations', path: '/api/cron/pumpfun-graduations-sync', method: 'GET' },
-	{ label: 'coin-cycle', path: '/api/cron/run-coin-cycle', method: 'GET' },
-	{ label: 'coin-payouts', path: '/api/cron/run-coin-payouts', method: 'GET' },
 	// ── Autonomous / copy / strategy trading ───────────────────────────────
 	{ label: 'copy-fanout', path: '/api/cron/copy-fanout', method: 'GET' },
-	{ label: 'mirror-fanout', path: '/api/cron/mirror-fanout', method: 'GET' },
 	{ label: 'signal-fanout', path: '/api/cron/signal-fanout', method: 'GET' },
 	{ label: 'strategy-fanout', path: '/api/cron/strategy-fanout', method: 'GET' },
 	{ label: 'dca', path: '/api/cron/run-dca', method: 'GET' },
@@ -93,9 +90,8 @@ const TARGETS = [
 	{ label: 'process-subscriptions', path: '/api/cron/process-subscriptions', method: 'GET' },
 	{ label: 'settle-royalties', path: '/api/cron/settle-royalties', method: 'GET' },
 	{ label: 'cosmetic-splits', path: '/api/cron/cosmetic-splits-sweep', method: 'GET' },
-	// ── $THREE buyback (revenue → buy → treasury) ──────────────────────────
+	// ── Agent-coin buybacks (a creator's own claimed fees → their coin) ────
 	{ label: 'buyback', path: '/api/cron/run-buyback', method: 'GET' },
-	{ label: 'three-buyback', path: '/api/cron/run-three-buyback', method: 'GET' },
 	// ── Funding root, treasury autopilot & reconciliation ──────────────────
 	{ label: 'treasury-topup', path: '/api/cron/treasury-topup', method: 'GET' },
 	{ label: 'economy-rebalance', path: '/api/cron/economy-rebalance', method: 'GET' },

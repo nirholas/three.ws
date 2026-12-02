@@ -1,8 +1,8 @@
 // A signer whose secret resolves to the economy master's own wallet must never
 // become a refill target.
 //
-// Production hit this for three days in July 2026: THREE_BUYBACK_SECRET_KEY_B64
-// held the master's keypair, so every 30-minute sweep listed "three-buyback" as
+// Production hit this for three days in July 2026: a retired engine's secret
+// held the master's keypair, so every 30-minute sweep listed that engine as
 // an underfunded engine, filterToRegistry refused the master-to-itself transfer,
 // and the paired alerts ("could not refill 3 engine(s)" / "blocked an
 // off-registry target (is_master)") re-fired ~10k times each while the count of
@@ -23,12 +23,12 @@ const { MASTER, ENGINE } = vi.hoisted(() => ({
 vi.mock('../api/_lib/solana-signers.js', () => ({
 	SOLANA_SIGNERS: [
 		{ name: 'economy-master', env: 'ECONOMY_MASTER_SECRET_BASE58', isMaster: true, minSol: 0.05, network: 'mainnet' },
-		{ name: 'three-buyback', env: 'THREE_BUYBACK_SECRET_KEY_B64', minSol: 0.05, network: 'mainnet' },
+		{ name: 'club-treasury', env: 'CLUB_SOLANA_TREASURY_SECRET_KEY_B64', minSol: 0.05, network: 'mainnet' },
 		{ name: 'pump-cron-relayer', env: 'PUMP_RELAYER_SECRET', minSol: 0.05, network: 'mainnet' },
 	],
 	resolveSignerPubkey: vi.fn(async (spec) => {
-		// The alias under test: three-buyback's secret decodes to the MASTER wallet.
-		if (spec.name === 'three-buyback') return { configured: true, pubkey: MASTER };
+		// The alias under test: club-treasury's secret decodes to the MASTER wallet.
+		if (spec.name === 'club-treasury') return { configured: true, pubkey: MASTER };
 		if (spec.name === 'pump-cron-relayer') return { configured: true, pubkey: ENGINE };
 		return { configured: true, pubkey: MASTER };
 	}),
@@ -106,7 +106,7 @@ describe('treasury-topup master aliasing', () => {
 		expect(body.dry_run).toBe(true);
 
 		// The alias is surfaced, not treated as a dry engine.
-		expect(body.master_aliased).toEqual(['three-buyback']);
+		expect(body.master_aliased).toEqual(['club-treasury']);
 		expect(body.targets.map((t) => t.name)).toEqual(['pump-cron-relayer']);
 		expect(body.targets.some((t) => t.pubkey === MASTER)).toBe(false);
 	});

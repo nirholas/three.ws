@@ -5,18 +5,21 @@
 //   2. crank    : distribute each registered coin's accrued creator fees into the
 //                 bridge wallet, recording what landed per coin.
 //   3. convert  : advance one batch claimed -> swapped (SOL to USDC on Jupiter)
-//                 -> bought ($THREE with the buyback share) -> swept (the $THREE
-//                 to the treasury) -> credited (USDC credited to each handle).
+//                 -> swept (the platform's USDC share to the treasury)
+//                 -> credited (USDC credited to each handle). A batch left in
+//                 `bought` by a $THREE buy sent before buybacks closed has that
+//                 $THREE swept to the treasury and then continues.
 //   4. payout   : send USDC to every linked recipient past the auto-payout floor.
 //
 // Every broadcast is persisted first (see chain.js), so each step is resumable
-// and nothing is ever sent twice. $THREE bought here goes to the treasury; the
-// platform never burns supply (api/_lib/token/config.js economy policy).
+// and nothing is ever sent twice. The platform never buys $THREE with the bridge's
+// revenue (buybacks are a closed product, api/_lib/closed-products.js) and never
+// burns supply (api/_lib/token/config.js economy policy).
 
 import { sql } from '../db.js';
 import { logger } from '../usage.js';
 import { jupiterQuote, jupiterSwapTx } from '../token/jupiter.js';
-import { treasuryWallet } from '../token/config.js';
+import { treasuryWallet, treasuryWalletOrNull } from '../token/config.js';
 import { TOKEN_DECIMALS } from '../token/config.js';
 import {
 	NATIVE_SOL_MINT,
@@ -273,21 +276,23 @@ async function swapSolToUsdc(signer, batch) {
 	return swapSolToUsdc(signer, fresh);
 }
 
-async function buyThree(signer, batch) {
+/**
+ * Route the platform's share of a swapped batch. It stays USDC and goes to the
+ * treasury; nothing is bought. The share column keeps its historical name
+ * (`buyback_usdc_atomics`) so batches from before the closure read the same.
+ */
+async function routePlatformShare(signer, batch) {
 	// Fix the split the first time this stage runs, from the batch's own rows.
 	if (big(batch.recipient_usdc_atomics) === 0n && big(batch.buyback_usdc_atomics) === 0n) {
 		const coins = await batchCoins(batch.id, big(batch.usdc_from_sol_atomics), big(batch.sol_net_lamports));
-		const { recipientTotal, buybackTotal } = computeBatchCredits({ coins, usdcFromSol: big(batch.usdc_from_sol_atomics), recipientBps: recipientBps() });
+		const { recipientTotal, platformTotal } = computeBatchCredits({ coins, usdcFromSol: big(batch.usdc_from_sol_atomics), recipientBps: recipientBps() });
 		[batch] = await sql`
-			update fee_bridge_batches set recipient_usdc_atomics = ${recipientTotal.toString()}, buyback_usdc_atomics = ${buybackTotal.toString()}, updated_at = now()
+			update fee_bridge_batches set recipient_usdc_atomics = ${recipientTotal.toString()}, buyback_usdc_atomics = ${platformTotal.toString()}, updated_at = now()
 			where id = ${batch.id} returning *
 		`;
 	}
-	const spend = big(batch.buyback_usdc_atomics);
-	if (spend === 0n) {
-		const [b] = await sql`update fee_bridge_batches set stage = 'swept', updated_at = now() where id = ${batch.id} and stage = 'swapped' returning *`;
-		return b;
-	}
+	// A $THREE buy broadcast before buybacks closed is resolved, never re-sent. If
+	// it landed, its $THREE is swept to the treasury by the `bought` step.
 	if (batch.buy_sig) {
 		const outcome = await resolveTracked(batch.buy_sig, batch.buy_blockhash);
 		if (outcome === 'pending') return null;
@@ -300,16 +305,40 @@ async function buyThree(signer, batch) {
 			`;
 			return b;
 		}
-		await sql`update fee_bridge_batches set buy_sig = null, buy_blockhash = null, error = ${`buyback ${outcome}, retrying`}, updated_at = now() where id = ${batch.id}`;
+		await sql`update fee_bridge_batches set buy_sig = null, buy_blockhash = null, error = ${`legacy buy ${outcome}; routing the share as USDC`}, updated_at = now() where id = ${batch.id}`;
 		return null;
 	}
-	const quote = await jupiterQuote({ inputMint: USDC_MINT, outputMint: THREE_MINT, amount: spend, slippageBps: slippageBps() });
-	const b64 = await jupiterSwapTx({ quote, userPublicKey: signer.publicKey.toBase58() });
-	const { tx, signature, blockhash } = signPrebuilt(signer, b64);
-	await sql`update fee_bridge_batches set buy_sig = ${signature}, buy_blockhash = ${blockhash}, updated_at = now() where id = ${batch.id}`;
+	const share = big(batch.buyback_usdc_atomics);
+	const treasury = treasuryWalletOrNull();
+	// No share, or no treasury to send it to: the share stays in the bridge wallet
+	// as the platform's USDC, recorded on the batch, and the recipients are credited.
+	if (share === 0n || !treasury || treasury === signer.publicKey.toBase58()) {
+		const [b] = await sql`update fee_bridge_batches set stage = 'swept', updated_at = now() where id = ${batch.id} and stage = 'swapped' returning *`;
+		return b;
+	}
+	if (batch.sweep_sig) {
+		const outcome = await resolveTracked(batch.sweep_sig, batch.sweep_blockhash);
+		if (outcome === 'pending') return null;
+		if (outcome === 'landed') {
+			const [b] = await sql`update fee_bridge_batches set stage = 'swept', updated_at = now() where id = ${batch.id} and stage = 'swapped' returning *`;
+			return b;
+		}
+		await sql`update fee_bridge_batches set sweep_sig = null, sweep_blockhash = null, error = ${`platform share ${outcome}, retrying`}, updated_at = now() where id = ${batch.id}`;
+		return null;
+	}
+	const ixs = await splTransferInstructions({
+		from: signer.publicKey,
+		to: treasury,
+		mint: USDC_MINT,
+		decimals: USDC_DECIMALS,
+		amount: share,
+		memo: `three.ws fee bridge platform share to treasury (batch ${batch.id})`,
+	});
+	const { tx, signature, blockhash } = await buildSigned(signer, ixs);
+	await sql`update fee_bridge_batches set sweep_sig = ${signature}, sweep_blockhash = ${blockhash}, updated_at = now() where id = ${batch.id}`;
 	await broadcast(tx, signature);
 	const [fresh] = await sql`select * from fee_bridge_batches where id = ${batch.id}`;
-	return buyThree(signer, fresh);
+	return routePlatformShare(signer, fresh);
 }
 
 async function sweepThree(signer, batch) {
@@ -335,7 +364,7 @@ async function sweepThree(signer, batch) {
 		mint: THREE_MINT,
 		decimals: TOKEN_DECIMALS,
 		amount,
-		memo: `three.ws fee bridge buyback to treasury (batch ${batch.id})`,
+		memo: `three.ws fee bridge legacy $THREE to treasury (batch ${batch.id})`,
 	});
 	const { tx, signature, blockhash } = await buildSigned(signer, ixs);
 	await sql`update fee_bridge_batches set sweep_sig = ${signature}, sweep_blockhash = ${blockhash}, updated_at = now() where id = ${batch.id}`;
@@ -374,7 +403,7 @@ async function convert(signer, { dryRun, deadline }) {
 		return { outcome: 'would_resume', batch_id: batch.id, stage: batch.stage };
 	}
 
-	const steps = { claimed: swapSolToUsdc, swapped: buyThree, bought: sweepThree, swept: (_s, b) => creditBatch(b) };
+	const steps = { claimed: swapSolToUsdc, swapped: routePlatformShare, bought: sweepThree, swept: (_s, b) => creditBatch(b) };
 	while (batch && batch.stage !== 'credited' && Date.now() < deadline) {
 		const step = steps[batch.stage];
 		try {

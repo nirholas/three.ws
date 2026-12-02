@@ -3638,12 +3638,6 @@
 			"by": "agent",
 			"note": "Founding roundup dated 2026-08-25 that records a moment."
 		},
-		"docs/three-microbuy.md": {
-			"commit": "4cf6b20f3",
-			"kind": "verified",
-			"by": "agent",
-			"note": "Added the rewards_wallet_is_signer refusal on plan, execute and sweep for both lanes plus the token:preflight script; env defaults, caps and ring-catalog autobuy:false re-checked."
-		},
 		"docs/three-thesis.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",

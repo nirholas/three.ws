@@ -1629,9 +1629,9 @@ WARNING  [model-triposg] Container terminated on signal 11.
 - **What it means:** read the body
   (`curl -s https://three.ws/api/health`) to see which probe is `down`. If it
   is `wallet` with `three_token_rail` down, that is
-  `THREE_TREASURY_WALLET`/`THREE_REWARDS_WALLET` staying unset by design (row
-  23: a wallet-naming decision only the owner can make, because the rewards
-  candidate wallet is also the buyback signer). If it is `rpc`, that is the
+  `THREE_TREASURY_WALLET` or `THREE_QUOTE_SECRET` unset on the service (row
+  23). Holder rewards and buybacks are closed products, so no rewards wallet
+  is needed. If it is `rpc`, that is the
   paid Solana RPC lane exhaustion (row 24, see "Every paid Solana RPC lane
   exhausted at once" above).
 - **Resolve:** nothing to fix in code unless a probe other than

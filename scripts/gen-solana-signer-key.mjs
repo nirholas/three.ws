@@ -3,7 +3,7 @@
 // format the server-side signers expect (api/_lib/solana-signers.js →
 // decodeSecretKey: base64 of the 64 raw secret-key bytes). Use it for any of
 // the platform's *_SECRET_KEY_B64 vars — PUMP_CRON_RELAYER, COIN_TREASURY,
-// THREE_BUYBACK, CLUB_SOLANA_TREASURY, PUMP_X402_LAUNCHER.
+// CLUB_SOLANA_TREASURY, PUMP_X402_LAUNCHER.
 //
 // Dependency-free (node:crypto only), so it runs without installing
 // @solana/web3.js. The output is byte-for-byte compatible with

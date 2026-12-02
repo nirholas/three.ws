@@ -11,7 +11,7 @@
 //
 // The charge → settle handshake reuses api/_lib/pricing/charge-three.js, which
 // wraps the token rail (quote → on-chain verify → settle). No action burns; every
-// spend routes to treasury + the holder-rewards pool per its split policy.
+// spend routes to the treasury (and, on a sale, the seller) per its split policy.
 //
 // Lever-1 surfaces (Forge standard/high, voice clone, MCP-3D tools, Granite,
 // selfie→avatar) are all catalog actions, so they charge through this one path.
@@ -37,7 +37,7 @@ import {
 import { accessFromTierLevel, listGatedFeatures } from '../_lib/three-access.js';
 import { isCompedUser, COMP_TIER } from '../_lib/comp-access.js';
 import { verifySiwsSignature } from '../_lib/siws.js';
-import { creatorEarnings, economyStats, listRewardsDistributions } from '../_lib/token/index.js';
+import { creatorEarnings, economyStats } from '../_lib/token/index.js';
 import { priceName, isValidLabel, RARITY_TIERS } from '../_lib/pricing/name-rarity.js';
 import { quoteTokenForUsd } from '../_lib/token/price.js';
 import { publicConfig, TOKEN_MINT, ATOMICS_PER_TOKEN } from '../_lib/token/config.js';
@@ -363,9 +363,8 @@ async function handleNameQuote(req, res) {
 
 // ── GET /api/three/stats ───────────────────────────────────────────────────────
 // Public, VERIFIABLE economy dashboard data. Beyond settled volume + the per-role
-// flow, it surfaces the LIVE on-chain balances of the treasury and rewards wallets
-// with Solscan links, plus the real reflected-to-holders history. "Don't trust,
-// verify" — every headline number traces to an address anyone can inspect.
+// flow, it surfaces the LIVE on-chain balance of the treasury wallet with a
+// Solscan link, so every headline number traces to an address anyone can inspect.
 
 // Ten years of ledger. Beyond this a Postgres interval overflows, so a caller
 // asking for "everything" is clamped here instead of being handed a 5xx.
@@ -393,25 +392,13 @@ async function handleStats(req, res) {
 	}
 	const cfg = publicConfig();
 
-	// Fan out the independent reads concurrently: ledger aggregates, live wallet
-	// balances, and the distribution history. Each degrades independently.
-	const [stats, treasuryAtomics, rewardsAtomics, distributions] = await Promise.all([
-		economyStats({ sinceDays }),
-		liveWalletAtomics(cfg.treasury),
-		liveWalletAtomics(cfg.rewards_wallet),
-		listRewardsDistributions({ limit: 10 }).catch(() => ({
-			total_reflected_atomics: '0',
-			run_count: 0,
-			items: [],
-		})),
-	]);
+	// Ledger aggregates and the live treasury balance are independent reads.
+	const [stats, treasuryAtomics] = await Promise.all([economyStats({ sinceDays }), liveWalletAtomics(cfg.treasury)]);
 
 	return json(res, 200, {
 		...stats,
 		token: { mint: cfg.mint, symbol: cfg.symbol, decimals: cfg.decimals },
-		// Verifiable on-chain state: live balances + the addresses + explorer links.
-		// This is the answer to a competitor's "trust us, we burned some" — here are
-		// the wallets; check them yourself.
+		// Verifiable on-chain state: the live balance, the address and an explorer link.
 		onchain: {
 			treasury: {
 				address: cfg.treasury,
@@ -419,20 +406,7 @@ async function handleStats(req, res) {
 				balance_atomics: treasuryAtomics.toString(),
 				explorer: solscan(cfg.treasury),
 			},
-			rewards_pool: {
-				address: cfg.rewards_wallet,
-				configured: cfg.rewards_configured,
-				balance_atomics: rewardsAtomics.toString(),
-				explorer: solscan(cfg.rewards_wallet),
-			},
 			mint_explorer: solscan(cfg.mint),
-		},
-		// Real reflections, not a burn counter: cumulative $THREE returned to holders
-		// across completed distribution runs, with recent run history.
-		reflected: {
-			total_atomics: distributions.total_reflected_atomics,
-			run_count: distributions.run_count,
-			recent: distributions.items,
 		},
 		// The platform never burns supply. Stated plainly in the public data.
 		burns: false,

@@ -1,34 +1,27 @@
 // Launch economics: the one setting every launch surface reads.
 //
-// A creator deciding how to launch needs three numbers, and they must be the
+// A creator deciding how to launch needs two numbers, and they must be the
 // numbers the platform actually enforces, not copy that drifted from them:
 //
 //   1. The creator's share of the coin's creator fees.
 //   2. The platform's share (non-zero only on a gasless launch, where the
 //      platform paid the rent and recovers it from the fees it co-owns on-chain).
-//   3. How much of the platform's revenue is routed to the $THREE buyback.
 //
-// All three live in the `launch_economics` row of app_settings, merged over the
+// Both live in the `launch_economics` row of app_settings, merged over the
 // defaults below. The launch studio, the launch detail page, the CLI table, the
 // MCP tools, the gasless builder (which writes the split into the coin's
 // on-chain fee-sharing config) and the fee claimer all call getLaunchEconomics(),
-// so changing the row changes every surface at once. The buyback share is the
-// published $THREE commitment (THREE_BUYBACK_COMMIT_BPS), read from the same
-// helper the buyback engine uses.
+// so changing the row changes every surface at once. The platform's share is
+// treasury revenue: none of it buys $THREE (buybacks are a closed product, see
+// api/_lib/closed-products.js).
 //
 // Operators change the row with SQL; the next read (60s cache) picks it up:
 //   INSERT INTO app_settings (key, value) VALUES ('launch_economics', '{"gasless_platform_share_bps": 1500}')
 //   ON CONFLICT (key) DO UPDATE SET value = app_settings.value || excluded.value, updated_at = now();
 
 import { sql } from './db.js';
-import { commitBpsFromEnv } from './token/buyback-math.js';
 
 export const LAUNCH_ECONOMICS_KEY = 'launch_economics';
-
-/** The public page that lists every confirmed $THREE buyback with its signature. */
-export const BUYBACK_LEDGER_PATH = '/three-token#tk-bb-proof';
-/** The JSON behind that ledger. */
-export const BUYBACK_LEDGER_API = '/api/three-token/stats';
 
 export const LAUNCH_ECONOMICS_DEFAULTS = Object.freeze({
 	// Platform share of a gasless coin's creator fees, in bps. The creator keeps
@@ -59,9 +52,8 @@ function intIn(raw, fallback, min, max) {
  * Merge a stored row over the defaults and clamp every field to a safe range.
  * Pure, so tests pin the clamping without a database.
  * @param {object|null} stored
- * @param {Record<string,string|undefined>} [vars]
  */
-export function normalizeLaunchEconomics(stored, vars = process.env) {
+export function normalizeLaunchEconomics(stored) {
 	const d = LAUNCH_ECONOMICS_DEFAULTS;
 	const s = stored && typeof stored === 'object' ? stored : {};
 	const platformShare = intIn(
@@ -70,7 +62,6 @@ export function normalizeLaunchEconomics(stored, vars = process.env) {
 		MIN_PLATFORM_SHARE_BPS,
 		MAX_PLATFORM_SHARE_BPS,
 	);
-	const buybackBps = commitBpsFromEnv(vars);
 	return {
 		gasless: {
 			enabled: s.gasless_enabled === undefined ? d.gasless_enabled : s.gasless_enabled === true,
@@ -88,14 +79,6 @@ export function normalizeLaunchEconomics(stored, vars = process.env) {
 		},
 		// A standard (self-funded) launch: the creator keeps every creator fee.
 		standard: { creator_share_bps: 10_000, platform_share_bps: 0 },
-		buyback: {
-			// Share of platform revenue committed to buying $THREE.
-			share_of_platform_revenue_bps: buybackBps,
-			// What that means for one gasless coin's creator fees.
-			share_of_gasless_creator_fees_bps: Math.round((platformShare * buybackBps) / 10_000),
-			ledger_path: BUYBACK_LEDGER_PATH,
-			ledger_api: BUYBACK_LEDGER_API,
-		},
 	};
 }
 
@@ -132,7 +115,6 @@ export function describeFeeSplit(econ, { gasless }) {
 	if (!gasless) return 'You keep 100% of the creator fees. You pay the launch rent and network fee yourself.';
 	return (
 		`three.ws pays the launch rent and network fee. In return the coin's creator fees are split on-chain: ` +
-		`${pct(econ.gasless.creator_share_bps)} to you, ${pct(econ.gasless.platform_share_bps)} to three.ws, ` +
-		`and ${pct(econ.buyback.share_of_platform_revenue_bps)} of the three.ws share buys $THREE.`
+		`${pct(econ.gasless.creator_share_bps)} to you and ${pct(econ.gasless.platform_share_bps)} to three.ws.`
 	);
 }

@@ -122,7 +122,7 @@ function pctColor(n) {
 				return;
 			}
 
-			const stats = { token: snap.protocol.token, protocol: snap.protocol.protocol, buyback: snap.protocol.buyback };
+			const stats = { token: snap.protocol.token, protocol: snap.protocol.protocol };
 
 			// pump.fun verification badge beside the page title. Same live flag and
 			// same badge the public /three-token page renders.
@@ -141,7 +141,6 @@ function pctColor(n) {
 			host.appendChild(renderSpendAllowance());
 			host.appendChild(renderUtilityPillars(stats));
 			host.appendChild(renderLiveConverter(tokenConfig));
-			host.appendChild(renderBuyback(stats));
 			host.appendChild(renderActivityFeed(activity));
 			host.appendChild(renderTokenInfo());
 
@@ -532,12 +531,12 @@ function renderUtilityPillars(stats) {
 			color: '#4ade80',
 		},
 		{
-			icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>`,
-			title: 'Treasury acquisitions',
-			desc: `The treasury may use part of platform revenue to acquire $THREE for platform use. This is discretionary, can change or stop at any time, and is not a promise of price support.`,
-			metric: fmtCompact(stats?.buyback?.three_bought || 0),
-			metricLabel: '$THREE bought back',
-			color: '#f97316',
+			icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+			title: 'Hold to access',
+			desc: 'Holding $THREE can unlock fee discounts and higher quotas on the platform. Tiers can change at any time.',
+			metric: fmtCompact(t.holders || 0),
+			metricLabel: 'holders',
+			color: '#60a5fa',
 		},
 	];
 
@@ -734,46 +733,6 @@ function renderLiveConverter(tokenConfig) {
 			obs.disconnect();
 		}
 	}).observe(document.body, { childList: true, subtree: true });
-
-	return section;
-}
-
-// ── Buyback section ───────────────────────────────────────────────────────────
-
-// The platform never burns $THREE. What it commits to is buying $THREE with a
-// fixed share of revenue, so this panel reports that ledger exactly as
-// /api/three-token/stats returns it, including when the engine is switched off.
-function renderBuyback(stats) {
-	const bb = stats?.buyback || {};
-	const enabled = bb.enabled === true;
-	const lastRun = bb.last_run?.created_at || bb.last_run?.at || null;
-
-	const section = document.createElement('div');
-	section.className = 'dn-panel';
-	section.style.cssText = 'position:relative;overflow:hidden;';
-
-	const cell = (label, value, sub) => `
-		<div style="padding:16px;background:rgba(255,255,255,0.02);border:1px solid var(--nxt-stroke);border-radius:var(--nxt-radius-sm)">
-			<div style="font-size:11.5px;color:var(--nxt-ink-dim);margin-bottom:4px">${label}</div>
-			<div style="font-size:22px;font-weight:700;font-family:${MONO}">${value}</div>
-			<div style="font-size:11.5px;color:var(--nxt-ink-fade);margin-top:2px">${sub}</div>
-		</div>`;
-
-	section.innerHTML = `
-		<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:4px;margin-bottom:20px">
-			<div>
-				<h2 style="font-size:18px;font-weight:700;margin:0 0 4px">Treasury acquisitions</h2>
-				<p style="font-size:13px;color:var(--nxt-ink-dim);margin:0">The treasury may use part of platform revenue to acquire $THREE for platform use. This ledger reports what it has done. It is discretionary and not a promise of price support.</p>
-			</div>
-			<span style="font-size:11.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--nxt-stroke);color:${enabled ? 'var(--nxt-success)' : 'var(--nxt-ink-dim)'}">${enabled ? 'Engine on' : 'Engine off'}</span>
-		</div>
-		<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px">
-			${cell('Committed', fmtUsd(bb.committed_usd || 0), `of ${fmtUsd(bb.revenue_usd || 0)} revenue`)}
-			${cell('Deployed', fmtUsd(bb.deployed_usd || 0), `${Number(bb.commitment_progress_pct || 0).toFixed(1)}% of commitment`)}
-			${cell('$THREE bought', fmtCompact(bb.three_bought || 0), `${fmtCompact(bb.runs || 0)} run${bb.runs === 1 ? '' : 's'}${lastRun ? `, last ${new Date(lastRun).toLocaleDateString()}` : ''}`)}
-		</div>
-		${enabled ? '' : '<div style="margin-top:16px;padding:12px 16px;border:1px solid var(--nxt-stroke);border-radius:8px;font-size:12.5px;color:var(--nxt-ink-dim);line-height:1.55">The buyback engine is not running yet, so nothing has been bought. These figures update from the live ledger the moment it starts.</div>'}
-	`;
 
 	return section;
 }

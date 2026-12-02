@@ -19,10 +19,7 @@ export {
 	listPayments,
 	creatorEarnings,
 	economyStats,
-	recordRewardsDistribution,
-	listRewardsDistributions,
 } from './payments.js';
-export { computeRewardsDistribution } from './rewards.js';
 export { allowanceEnabled, delegateAddress } from './allowance.js';
 export {
 	getAllowanceStatus,

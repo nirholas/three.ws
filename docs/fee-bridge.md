@@ -21,7 +21,7 @@ The Fee Bridge pays a pump.fun coin's creator fees to an **X account**, in **USD
 3. **Convert.** Once pending fees are worth at least `FEE_BRIDGE_MIN_BATCH_USD` ($5 by default), one batch runs:
    - The SOL is swapped to USDC on Jupiter. Fees from USDC-quoted coins are already USDC and skip this step.
    - Each coin is credited its pro-rata share of the USDC that actually arrived, after the gas the bridge spent landing that coin's distributions.
-   - **80%** of each coin's USDC is credited to its handle. **20%** buys $THREE on Jupiter, and that $THREE goes to the treasury. Nothing is burned: the platform never destroys supply (see [api/_lib/token/config.js](../api/_lib/token/config.js)).
+   - **80%** of each coin's USDC is credited to its handle. **20%** is the platform's fee and goes to the treasury as USDC. The bridge never buys $THREE (buybacks are a closed product, see [api/_lib/closed-products.js](../api/_lib/closed-products.js)), and nothing is burned. A batch caught mid-way by that change resolves any $THREE buy it had already sent, sweeps that $THREE to the treasury, and never sends a new one.
 4. **Claim.** The recipient signs in on three.ws, connects X (read-only), links a Solana wallet and withdraws. After a wallet is linked, balances of `FEE_BRIDGE_AUTO_PAYOUT_USD` ($5) or more are sent automatically on the next pass.
 
 A balance never expires. It stays in the bridge wallet as USDC until its owner claims it.
@@ -94,7 +94,7 @@ Withdrawal errors you can act on: `x_not_connected` (connect X first), `no_walle
 
 ## Safety model
 
-- **Exactly-once sending.** Every crank, swap, buyback, sweep and payout saves its signature and blockhash before it is broadcast. If a pass dies partway, the next pass checks the chain for that signature. A transaction that landed is recorded. One whose blockhash expired without landing is safely retried. Nothing is ever sent twice.
+- **Exactly-once sending.** Every crank, swap, treasury transfer and payout saves its signature and blockhash before it is broadcast. If a pass dies partway, the next pass checks the chain for that signature. A transaction that landed is recorded. One whose blockhash expired without landing is safely retried. Nothing is ever sent twice.
 - **No double spend.** A payout's balance check and its insert run as one statement, and a partial unique index allows only one pending payout per handle.
 - **Balances are derived, not stored.** Unpaid is always credits minus pending and confirmed payouts, so no running total can drift from the rows behind it.
 - **The bridge wallet is exempt from the economy sweeps.** Its signer is registered with `holdsUserFunds` in [api/_lib/solana-signers.js](../api/_lib/solana-signers.js), so neither the treasury sweep nor the idle-SOL reclaim can move recipients' money.
@@ -106,7 +106,7 @@ Withdrawal errors you can act on: `x_not_connected` (connect X first), `no_walle
 | --- | --- | --- |
 | `FEE_BRIDGE_ENABLED` | off | Master switch for cranks, conversion, auto payouts and withdrawals |
 | `FEE_BRIDGE_SECRET_KEY_B64` | none | The bridge wallet keypair. Any encoding `solana-signers.js` accepts |
-| `FEE_BRIDGE_RECIPIENT_BPS` | 8000 | Recipient share (5000 to 10000); the rest buys $THREE |
+| `FEE_BRIDGE_RECIPIENT_BPS` | 8000 | Recipient share (5000 to 10000); the rest is the platform's USDC fee |
 | `FEE_BRIDGE_AUTO_PAYOUT_USD` | 5 | Auto payout floor for linked recipients |
 | `FEE_BRIDGE_WITHDRAW_MIN_USD` | 1 | Smallest manual withdrawal |
 | `FEE_BRIDGE_MIN_BATCH_USD` | 5 | Pending value needed before a conversion runs |

@@ -850,8 +850,8 @@
 					"path": "hold-to-access"
 				},
 				{
-					"label": "$THREE micro-buy loop",
-					"path": "three-microbuy"
+					"label": "Closed products",
+					"path": "closed-products"
 				},
 				{
 					"label": "Token-gated 3D embeds",

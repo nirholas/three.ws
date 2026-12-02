@@ -117,21 +117,13 @@ export const SOLANA_SIGNERS = [
 		network: 'mainnet',
 	},
 	{
-		name: 'three-buyback',
-		env: 'THREE_BUYBACK_SECRET_KEY_B64',
-		minSol: 0.05,
-		holdsTokens: true,
-		purpose: 'holds platform USDC revenue; pays gas for the run-three-buyback cron (market-buy $THREE → treasury)',
-		network: 'mainnet',
-	},
-	{
 		name: 'fee-bridge',
 		env: 'FEE_BRIDGE_SECRET_KEY_B64',
 		minSol: 0.05,
 		holdsTokens: true,
 		holdsUserFunds: true,
 		purpose:
-			'Fee Bridge wallet: receives coin creator fees routed to X handles, cranks distribution, swaps SOL to USDC and buys $THREE for the treasury, and holds unpaid recipient USDC until it is withdrawn (fee-bridge cron)',
+			'Fee Bridge wallet: receives coin creator fees routed to X handles, cranks distribution, swaps SOL to USDC, sends the platform USDC share to the treasury, and holds unpaid recipient USDC until it is withdrawn (fee-bridge cron)',
 		network: 'mainnet',
 	},
 	{

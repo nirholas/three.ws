@@ -435,7 +435,7 @@ async function previewCreateListing(user, p) {
 	const n = await normalizeListingParams(user, p);
 	await listingBlockers(n.agent);
 	const bal = await liveBalances(n.agent.meta?.solana_address).catch(() => null);
-	const bps = await effectiveFeeBps('USDC');
+	const bps = await effectiveFeeBps();
 	const refPrice = n.askUsdc ?? n.minBid;
 	const fee = (refPrice * BigInt(bps)) / 10_000n;
 	const table = [
@@ -717,13 +717,13 @@ async function previewAccept(user, p) {
 	const { bid, listing } = await loadBidAndListing(p.bid_id);
 	if (listing.seller_user_id !== user.id) fail(403, 'forbidden', 'only the seller can accept a bid');
 	if (bid.status !== 'open') fail(409, 'bid_not_open', `this bid is ${bid.status}`);
-	const bps = await effectiveFeeBps(bid.currency);
+	const bps = await effectiveFeeBps();
 	const gross = BigInt(String(bid.amount_atomics));
 	const fee = (gross * BigInt(bps)) / 10_000n;
 	const table = [
 		{ label: 'Agent', value: `${listing.agent_name} (${listing.agent_id})` },
 		{ label: 'Winning bid', value: money(gross, bid.currency) },
-		{ label: 'Platform fee', value: `${money(fee, bid.currency)} (${bps / 100}%) to ${(await feeRecipient(bid.currency)) || 'none'}` },
+		{ label: 'Platform fee', value: `${money(fee, bid.currency)} (${bps / 100}%) to ${(await feeRecipient()) || 'none'}` },
 		{ label: 'You receive', value: `${money(gross - fee, bid.currency)} at ${listing.payout_address}` },
 		{ label: 'Paid from (escrow)', value: listing.escrow_address },
 		{ label: 'Chain', value: `Solana ${marketNetwork()}` },
@@ -738,7 +738,7 @@ async function previewAccept(user, p) {
 }
 
 async function settleAccepted({ listing, bid, actorId, bySystem }) {
-	const feeBps = await effectiveFeeBps(bid.currency);
+	const feeBps = await effectiveFeeBps();
 	const accepted = await store.acceptBidAtomically({ listingId: listing.id, bidId: bid.id, sellerId: bySystem ? null : actorId, feeBps });
 	if (!accepted) {
 		if (bySystem) {

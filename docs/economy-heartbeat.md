@@ -37,7 +37,7 @@ that makes the economy move:
 | Coin launches (pump.fun) | `launcher-tick`, `launcher-claimer`, `pumpfun-monitor`, `pumpfun-graduations-sync` | autonomous minting, fee claims, graduation sync |
 | Autonomous / copy / strategy trading | `copy-fanout`, `mirror-fanout`, `signal-fanout`, `strategy-fanout`, `run-dca` | copy trading, signal/strategy execution, DCA |
 | Tips, payouts, subscriptions, royalties | `club-payouts`, `run-subscriptions`, `process-subscriptions`, `settle-royalties`, `cosmetic-splits-sweep` | tipping payouts, subscription billing, royalty + cosmetic-split settlement |
-| $THREE buyback | `run-buyback`, `run-three-buyback`, `three-buy-loop` | revenue → buy → treasury (internally gated hourly/daily), plus the x402-settled micro-buy loop |
+| Creator coin buyback | `run-buyback` | a creator's own agent-coin buyback under their autopilot policy (the platform never buys $THREE: closed product) |
 | Funding, treasury & reconcile | `treasury-topup`, `economy-rebalance`, `treasury-autopilot`, `treasury-sweepback`, `economy-reconcile`, `reflect-sweep` | master-wallet funding root, economy rebalance, treasury autopilot, tamper reconciliation |
 | $THREE market | `three-market-refresh` | live coin market |
 

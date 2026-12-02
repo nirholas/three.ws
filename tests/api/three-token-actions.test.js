@@ -140,8 +140,7 @@ vi.mock('../../api/_lib/coin/three-holders.js', () => ({
 	threeHolderBalances: vi.fn(async () => new Map()),
 	threeHolderCount: vi.fn(async () => null),
 }));
-vi.mock('../../api/_lib/token/buyback.js', () => ({ buybackStats: vi.fn(async () => null) }));
-vi.mock('../../api/_lib/token/microbuy.js', () => ({ microbuyStats: vi.fn(async () => null) }));
+vi.mock('../../api/_lib/pump-verification.js', () => ({ fetchPumpVerification: vi.fn(async () => null) }));
 vi.mock('../../api/_lib/zauth.js', () => ({ instrument: () => {}, drain: async () => {} }));
 vi.mock('../../api/_lib/sentry.js', () => ({ captureException: () => {} }));
 
@@ -174,6 +173,31 @@ function routeSql(handlers) {
 		return Promise.resolve([]);
 	});
 }
+
+describe('GET /api/three-token/stats', () => {
+	beforeEach(() => { vi.clearAllMocks(); });
+
+	// $THREE buybacks are a closed product: the platform buying its own coin with
+	// revenue is price support. The stats payload carries no buyback or micro-buy
+	// summary and no published buyback commitment.
+	it('reports protocol totals with no buyback or micro-buy summary', async () => {
+		routeSql([
+			['FROM agent_identities', () => Promise.resolve([{ total: 4 }])],
+			['sum(gross_amount)', () => Promise.resolve([{ total_gross: 2_500_000, total_fee: 250_000 }])],
+			['count(*)::int AS total FROM agent_revenue_events', () => Promise.resolve([{ total: 7 }])],
+		]);
+		const res = makeRes();
+		await handler(makeReq('/api/three-token/stats'), res);
+
+		expect(res.statusCode).toBe(200);
+		const body = getJson(res);
+		expect(body.protocol.total_payments).toBe(7);
+		expect(body.protocol.total_revenue_usd).toBe(2.5);
+		expect(body.protocol).not.toHaveProperty('buyback');
+		expect(body.protocol).not.toHaveProperty('microbuy');
+		expect(JSON.stringify(body)).not.toMatch(/buyback|microbuy|commit_bps/);
+	});
+});
 
 describe('GET /api/three-token/burns', () => {
 	beforeEach(() => { vi.clearAllMocks(); });

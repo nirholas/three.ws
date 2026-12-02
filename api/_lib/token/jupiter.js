@@ -1,14 +1,14 @@
-// Shared Jupiter (lite-api) swap client for the $THREE token lanes.
+// Shared Jupiter (lite-api) swap client.
 //
-// The programmatic buyback (buyback.js) and the x402 micro-buy loop (microbuy.js)
-// both market-buy $THREE on Jupiter. This module is the ONE place that talks to
-// the Jupiter quote + swap API so the two lanes can never drift on endpoint, error
-// handling, or transaction-build options. It builds nothing on-chain and holds no
-// keys — callers own signing, broadcasting, and confirmation.
+// Every lane that swaps on Jupiter (the fee bridge's SOL to USDC conversion, the
+// economy rebalancers, user-signed swaps) goes through this ONE module so they can
+// never drift on endpoint, error handling, or transaction-build options. It builds
+// nothing on-chain and holds no keys: callers own signing, broadcasting, and
+// confirmation.
 //
-// BUY-ONLY by construction: nothing here sells $THREE. Every helper is a generic
-// (inputMint → outputMint) swap primitive; the $THREE lanes only ever call it with
-// outputMint = $THREE, and there is no sell path anywhere in the token/ tree.
+// Every helper is a generic (inputMint to outputMint) swap primitive. The platform
+// never buys or sells $THREE with it: buybacks are a closed product (see
+// api/_lib/closed-products.js).
 //
 // Beyond the swap lane, this module also wraps the rest of Jupiter's keyless
 // lite tier (read-only token intelligence, verified live 2026-08-06):

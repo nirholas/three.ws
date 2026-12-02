@@ -304,7 +304,7 @@
 			<div class="cell"><div class="label">Holders</div><div class="value" id="pl-holders">—</div></div>
 			<div class="cell"><div class="label">Liquidity</div><div class="value" id="pl-liq">—</div></div>
 			<div class="cell"><div class="label">Agents deployed</div><div class="value" id="pl-agents">—</div></div>
-			<div class="cell"><div class="label">$THREE bought back</div><div class="value" id="pl-bought">-</div></div>
+			<div class="cell"><div class="label">$THREE payments</div><div class="value" id="pl-payments">-</div></div>
 		</section>
 
 		<!-- Flow counters -->
@@ -711,8 +711,7 @@
 				setTextById('pl-holders', tk.holders != null ? fmtNum(tk.holders) : '—');
 				setTextById('pl-liq', fmtUsd(tk.liquidity));
 				setTextById('pl-agents', pr.total_agents != null ? fmtNum(pr.total_agents) : '—');
-				const bb = d.buyback || {};
-				setTextById('pl-bought', bb.three_bought != null ? fmtNum(bb.three_bought) : '-');
+				setTextById('pl-payments', pr.total_payments != null ? fmtNum(pr.total_payments) : '-');
 				// market cap gently scales the core
 				if (tk.market_cap) {
 					const mc = Math.min(1, Math.log10(Number(tk.market_cap) + 1) / Math.log10(50_000_000));

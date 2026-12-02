@@ -47,21 +47,14 @@ export function validateAddress(address) {
 }
 
 /**
- * Validate the treasury / rewards pair together.
- * @returns {{ ok: boolean, treasury: object, rewards: object, errors: string[] }}
+ * Validate the treasury receiver. It is the only platform receiver: holder
+ * rewards are a closed product, so there is no rewards wallet to check.
+ * @returns {{ ok: boolean, treasury: object, errors: string[] }}
  */
-export function validateReceivers({ treasury, rewards }) {
+export function validateReceivers({ treasury }) {
 	const t = validateAddress(treasury);
-	const r = validateAddress(rewards);
-	const errors = [];
-	if (!t.ok) errors.push(...t.errors.map((e) => `treasury: ${e}`));
-	if (!r.ok) errors.push(...r.errors.map((e) => `rewards: ${e}`));
-	if (t.pubkey && r.pubkey && t.pubkey === r.pubkey) {
-		errors.push(
-			'treasury and rewards are the same wallet: rewards-distribute reads the rewards wallet balance as the distributable pool, so it would plan to hand out the treasury',
-		);
-	}
-	return { ok: errors.length === 0, treasury: t, rewards: r, errors };
+	const errors = t.ok ? [] : t.errors.map((e) => `treasury: ${e}`);
+	return { ok: errors.length === 0, treasury: t, errors };
 }
 
 /**
@@ -84,38 +77,22 @@ export function classifyAccount(info) {
 	return { kind: 'system', ok: true, note: `ordinary system-owned wallet (${info.lamports} lamports)` };
 }
 
-/**
- * Compare each configured-lane signer against the candidate rewards wallet.
- * @param {string} rewards candidate rewards pubkey
- * @param {Array<{ lane: string, signer: string, armed: boolean }>} conflicts
- */
-export function describeConflicts(rewards, conflicts) {
-	return conflicts.map((c) => ({
-		lane: c.lane,
-		armed: c.armed,
-		severity: c.armed ? 'blocking' : 'warning',
-		message: `${rewards} is the ${c.lane} signer${c.armed ? ' and the lane is ARMED: it would sweep the whole rewards pool into the treasury' : ' (lane not armed yet): arming it would sweep the whole rewards pool into the treasury; give the lane its own wallet first'}`,
-	}));
-}
-
 /** The one reviewed config-only command. Always --update-env-vars, never --set-env-vars. */
-export function buildApplyCommand({ treasury, rewards }) {
+export function buildApplyCommand({ treasury }) {
 	return (
 		`gcloud run services update ${SERVICE} --region ${REGION} --project ${PROJECT} ` +
-		`--update-env-vars THREE_TREASURY_WALLET=${treasury},THREE_REWARDS_WALLET=${rewards}`
+		`--update-env-vars THREE_TREASURY_WALLET=${treasury}`
 	);
 }
 
-/** Parse `--treasury X --rewards Y` (also `--treasury=X`). */
+/** Parse `--treasury X` (also `--treasury=X`). */
 export function parseArgs(argv) {
-	const out = { treasury: '', rewards: '', help: false };
+	const out = { treasury: '', help: false };
 	for (let i = 0; i < argv.length; i++) {
 		const a = argv[i];
 		if (a === '--help' || a === '-h') out.help = true;
 		else if (a.startsWith('--treasury=')) out.treasury = a.slice(11);
-		else if (a.startsWith('--rewards=')) out.rewards = a.slice(10);
 		else if (a === '--treasury') out.treasury = argv[++i] || '';
-		else if (a === '--rewards') out.rewards = argv[++i] || '';
 	}
 	return out;
 }

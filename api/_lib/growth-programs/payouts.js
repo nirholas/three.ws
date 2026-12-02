@@ -15,7 +15,7 @@
 //      rail's fallback to the club treasury secret is NOT taken here: in
 //      production that secret is the economy master wallet.
 //   3. The recipient is a valid Solana address and not a platform wallet
-//      (treasury, rewards pool, or the payout key itself).
+//      (the treasury or the payout key itself).
 //   4. The payout fits under the program's rolling per-period USD cap, summed
 //      over every row already 'sending' or 'sent' in the period.
 //
@@ -137,7 +137,7 @@ async function defaultDeps() {
 		mint: tokenCfg.TOKEN_MINT,
 		decimals: tokenCfg.TOKEN_DECIMALS,
 		atomicsPerToken: tokenCfg.ATOMICS_PER_TOKEN,
-		platformWallets: [tokenCfg.treasuryWalletOrNull(), tokenCfg.rewardsWalletOrNull()].filter(Boolean),
+		platformWallets: [tokenCfg.treasuryWalletOrNull()].filter(Boolean),
 	};
 }
 

@@ -128,8 +128,8 @@ describe('token config', () => {
 		expect(c.decimals).toBe(6);
 		// Burn address is retained for the user-invoked burn primitive only.
 		expect(c.burn_address).toBe('1nc1nerator11111111111111111111111111111111');
-		// Rewards (reflections) pool is the deflation-free alternative to burning.
-		expect('rewards_wallet' in c).toBe(true);
+		// Nothing is paid to holders (holder_rewards is a closed product).
+		expect('rewards_wallet' in c).toBe(false);
 		expect(c.quote_ttl_seconds).toBeGreaterThan(0);
 		expect(c.split_policies.consumption).toBeDefined();
 		expect(c.split_policies.spin).toBeDefined();
@@ -169,30 +169,28 @@ describe('token config', () => {
 		if (priorWallet !== undefined) process.env.THREE_TREASURY_WALLET = priorWallet;
 	});
 
-	it('publicConfig never throws in production when treasury/rewards unset — read path stays 200', () => {
+	it('publicConfig never throws in production when the treasury is unset, so the read path stays 200', () => {
 		// Regression: the read-only config endpoint must not 500 just because a
-		// fund-routing env var is unset. The strict treasuryWallet()/rewardsWallet()
-		// guards belong on fund movement only; publicConfig uses the *OrNull lookups.
+		// fund-routing env var is unset. The strict treasuryWallet() guard belongs
+		// on fund movement only; publicConfig uses treasuryWalletOrNull().
 		const priorNode = process.env.NODE_ENV;
 		const priorTreasury = process.env.THREE_TREASURY_WALLET;
-		const priorRewards = process.env.THREE_REWARDS_WALLET;
 		process.env.NODE_ENV = 'production';
 		delete process.env.THREE_TREASURY_WALLET;
-		delete process.env.THREE_REWARDS_WALLET;
-		let c;
-		expect(() => {
-			c = publicConfig();
-		}).not.toThrow();
-		expect(c.treasury).toBeNull();
-		expect(c.treasury_configured).toBe(false);
-		expect(c.rewards_wallet).toBeNull();
-		expect(c.rewards_configured).toBe(false);
-		// Non-treasury fields still resolve so the client renders a useful state.
-		expect(c.mint).toBe(TOKEN_MINT);
-		expect(c.split_policies.consumption).toBeDefined();
-		process.env.NODE_ENV = priorNode;
-		if (priorTreasury !== undefined) process.env.THREE_TREASURY_WALLET = priorTreasury;
-		if (priorRewards !== undefined) process.env.THREE_REWARDS_WALLET = priorRewards;
+		try {
+			let c;
+			expect(() => {
+				c = publicConfig();
+			}).not.toThrow();
+			expect(c.treasury).toBeNull();
+			expect(c.treasury_configured).toBe(false);
+			// Non-treasury fields still resolve so the client renders a useful state.
+			expect(c.mint).toBe(TOKEN_MINT);
+			expect(c.split_policies.consumption).toBeDefined();
+		} finally {
+			process.env.NODE_ENV = priorNode;
+			if (priorTreasury !== undefined) process.env.THREE_TREASURY_WALLET = priorTreasury;
+		}
 	});
 });
 
@@ -209,37 +207,21 @@ describe('resolveSplitLegs', () => {
 		}
 	});
 
-	it('consumption policy yields treasury + rewards legs (no burn)', () => {
-		const legs = resolveSplitLegs('consumption');
-		expect(legs).toHaveLength(2);
-		expect(legs.find((l) => l.role === 'treasury').bps).toBe(7000);
-		expect(legs.find((l) => l.role === 'rewards').bps).toBe(3000);
-		expect(legs.find((l) => l.role === 'burn')).toBeUndefined();
+	it('consumption, spin and scarcity_mint route the whole payment to the treasury', () => {
+		for (const name of ['consumption', 'spin', 'scarcity_mint']) {
+			const legs = resolveSplitLegs(name);
+			expect(legs.map((l) => [l.role, l.bps]), name).toEqual([['treasury', 10_000]]);
+		}
 	});
 
-	it('spin policy routes the former burn half to rewards instead', () => {
-		const legs = resolveSplitLegs('spin');
-		expect(legs).toHaveLength(2);
-		expect(legs.find((l) => l.role === 'treasury').bps).toBe(5000);
-		expect(legs.find((l) => l.role === 'rewards').bps).toBe(5000);
-		expect(legs.find((l) => l.role === 'burn')).toBeUndefined();
-	});
-
-	it('marketplace_sale yields seller + treasury + rewards legs', () => {
+	it('marketplace_sale yields seller + treasury legs only', () => {
 		const seller = 'So11111111111111111111111111111111111111112';
 		const legs = resolveSplitLegs('marketplace_sale', { sellerWallet: seller });
-		expect(legs).toHaveLength(3);
-		expect(legs.find((l) => l.role === 'seller').bps).toBe(9000);
-		expect(legs.find((l) => l.role === 'treasury').bps).toBe(500);
-		expect(legs.find((l) => l.role === 'rewards').bps).toBe(500);
+		expect(legs.map((l) => [l.role, l.bps])).toEqual([
+			['seller', 9000],
+			['treasury', 1000],
+		]);
 		expect(legs.find((l) => l.role === 'seller').address).toBe(seller);
-	});
-
-	it('scarcity_mint yields treasury + rewards legs (no seller, no burn)', () => {
-		const legs = resolveSplitLegs('scarcity_mint');
-		expect(legs.find((l) => l.role === 'treasury').bps).toBe(8000);
-		expect(legs.find((l) => l.role === 'rewards').bps).toBe(2000);
-		expect(legs.find((l) => l.role === 'seller')).toBeUndefined();
 	});
 
 	it('marketplace_sale throws when sellerWallet is missing', () => {
@@ -252,38 +234,28 @@ describe('resolveSplitLegs', () => {
 });
 
 describe('applySplit', () => {
-	it('spin: 50/50 split with no remainder', () => {
-		const legs = resolveSplitLegs('spin');
-		const result = applySplit(2_000_000n, legs);
-		expect(result[0].atomics).toBe(1_000_000n);
-		expect(result[1].atomics).toBe(1_000_000n);
+	it('spin: the treasury receives the whole total', () => {
+		const result = applySplit(2_000_001n, resolveSplitLegs('spin'));
+		expect(result).toHaveLength(1);
+		expect(result[0].atomics).toBe(2_000_001n);
 	});
 
-	it('spin: odd total — remainder goes to the highest-bps leg (treasury=rewards tie)', () => {
-		const legs = resolveSplitLegs('spin');
-		const result = applySplit(1_000_001n, legs);
-		const total = result.reduce((s, l) => s + l.atomics, 0n);
-		expect(total).toBe(1_000_001n);
-		// Both legs are 50/50; either may absorb the 1-atom remainder — just verify sum
-	});
-
-	it('marketplace_sale: 90/5/5 split is exact on 1_000_000', () => {
+	it('marketplace_sale: 90/10 split is exact on 1_000_000', () => {
 		const legs = resolveSplitLegs('marketplace_sale', {
 			sellerWallet: 'So11111111111111111111111111111111111111112',
 		});
 		const result = applySplit(1_000_000n, legs);
 		expect(result.find((l) => l.role === 'seller').atomics).toBe(900_000n);
-		expect(result.find((l) => l.role === 'treasury').atomics).toBe(50_000n);
-		expect(result.find((l) => l.role === 'rewards').atomics).toBe(50_000n);
+		expect(result.find((l) => l.role === 'treasury').atomics).toBe(100_000n);
 	});
 
-	it('marketplace_sale: 95/5 split on odd total sums exactly', () => {
+	it('marketplace_sale: odd total sums exactly, remainder to the seller', () => {
 		const legs = resolveSplitLegs('marketplace_sale', {
 			sellerWallet: 'So11111111111111111111111111111111111111112',
 		});
 		const result = applySplit(1_000_007n, legs);
-		const total = result.reduce((s, l) => s + l.atomics, 0n);
-		expect(total).toBe(1_000_007n);
+		expect(result.reduce((s, l) => s + l.atomics, 0n)).toBe(1_000_007n);
+		expect(result.find((l) => l.role === 'treasury').atomics).toBe(100_000n);
 	});
 
 	it('handles string and number totals', () => {
@@ -481,7 +453,7 @@ describe('issueQuote + verifyQuote', () => {
 		expect(v.nonce).toBe(quote.nonce);
 		expect(v.purpose).toBe('spin');
 		expect(v.total).toBe(quote.total);
-		expect(v.legs).toHaveLength(2);
+		expect(v.legs.map((l) => l.role)).toEqual(['treasury']);
 	});
 
 	it('quote legs atomics sum equals total', async () => {
@@ -536,10 +508,9 @@ describe('issueQuote + verifyQuote', () => {
 		});
 		const sellerLeg = quote.legs.find((l) => l.role === 'seller');
 		const treasuryLeg = quote.legs.find((l) => l.role === 'treasury');
-		const rewardsLeg = quote.legs.find((l) => l.role === 'rewards');
 		expect(sellerLeg).toBeDefined();
 		expect(treasuryLeg).toBeDefined();
-		expect(rewardsLeg).toBeDefined();
+		expect(quote.legs.map((l) => l.role).sort()).toEqual(['seller', 'treasury']);
 		expect(sellerLeg.address).toBe(seller);
 		// seller gets 90%
 		const sellerAtomics = BigInt(sellerLeg.atomics);
@@ -567,17 +538,15 @@ describe('issueQuote + verifyQuote', () => {
 		// Regression (2026-09-20): production had NONE of the three $THREE
 		// fund-routing vars set, so /api/token/quote answered 503 forever and the
 		// next var in line would have answered a sanitized "internal error" 500
-		// instead. All three now fail the same honest, coded way.
+		// instead. Each now fails the same honest, coded way.
 		const prior = {
 			node: process.env.NODE_ENV,
 			secret: process.env.THREE_QUOTE_SECRET,
 			treasury: process.env.THREE_TREASURY_WALLET,
-			rewards: process.env.THREE_REWARDS_WALLET,
 		};
 		process.env.NODE_ENV = 'production';
 		delete process.env.THREE_QUOTE_SECRET;
 		process.env.THREE_TREASURY_WALLET = 'THREEsynthetic1111111111111111111111Treasury';
-		process.env.THREE_REWARDS_WALLET = 'THREEsynthetic11111111111111111111111Rewards';
 		fetchResponses.push({ body: { [TOKEN_MINT]: { usdPrice: 0.001 } } });
 		await expect(
 			issueQuote({ purpose: 'spin', usd: 0.5, splitPolicy: 'spin' }),
@@ -586,15 +555,13 @@ describe('issueQuote + verifyQuote', () => {
 		if (prior.secret !== undefined) process.env.THREE_QUOTE_SECRET = prior.secret;
 		if (prior.treasury !== undefined) process.env.THREE_TREASURY_WALLET = prior.treasury;
 		else delete process.env.THREE_TREASURY_WALLET;
-		if (prior.rewards !== undefined) process.env.THREE_REWARDS_WALLET = prior.rewards;
-		else delete process.env.THREE_REWARDS_WALLET;
 	});
 });
 
 // ── On-chain verification ─────────────────────────────────────────────────────
 
 describe('verifyOnChain', () => {
-	const REWARDS = 'RewardsXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX';
+	const SELLER = 'SellerXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX';
 	const TREASURY = 'TreasuryXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX';
 	const MEMO_PROGRAM = 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr';
 	const NONCE = 'test-nonce-abc123';
@@ -610,7 +577,7 @@ describe('verifyOnChain', () => {
 			total: '2000',
 			legs: legs ?? [
 				{ role: 'treasury', address: TREASURY, bps: 5000, atomics: '1000' },
-				{ role: 'rewards', address: REWARDS, bps: 5000, atomics: '1000' },
+				{ role: 'seller', address: SELLER, bps: 5000, atomics: '1000' },
 			],
 		};
 	}
@@ -654,7 +621,7 @@ describe('verifyOnChain', () => {
 	});
 
 	it('rejects when a split leg receives less than required', async () => {
-		// Only treasury gets credited; rewards receives nothing → delta 0 < 1000 required
+		// Only treasury gets credited; the seller receives nothing → delta 0 < 1000 required
 		_mockTxResponse = makeTx({
 			postBalances: [
 				{
@@ -681,7 +648,7 @@ describe('verifyOnChain', () => {
 				},
 				{
 					mint: TOKEN_MINT,
-					owner: REWARDS,
+					owner: SELLER,
 					accountIndex: 1,
 					uiTokenAmount: { amount: '1000' },
 				},
@@ -707,7 +674,7 @@ describe('verifyOnChain', () => {
 				},
 				{
 					mint: TOKEN_MINT,
-					owner: REWARDS,
+					owner: SELLER,
 					accountIndex: 1,
 					uiTokenAmount: { amount: '2000' },
 				},

@@ -7,7 +7,7 @@ import {
 	netOfGas,
 	parseXHandle,
 	payoutDecision,
-	splitRecipientBuyback,
+	splitRecipientPlatform,
 	tokenDelta,
 } from '../api/_lib/fee-bridge/math.js';
 
@@ -29,21 +29,21 @@ describe('parseXHandle', () => {
 	});
 });
 
-describe('splitRecipientBuyback', () => {
+describe('splitRecipientPlatform', () => {
 	it('splits 80/20 exactly on round amounts', () => {
-		expect(splitRecipientBuyback(10_000_000n, 8000)).toEqual({ recipient: 8_000_000n, buyback: 2_000_000n });
+		expect(splitRecipientPlatform(10_000_000n, 8000)).toEqual({ recipient: 8_000_000n, platform: 2_000_000n });
 	});
 
-	it('floors the recipient so rounding dust goes to the buyback, never over-crediting', () => {
-		const { recipient, buyback } = splitRecipientBuyback(7n, 8000);
+	it('floors the recipient so rounding dust goes to the platform, never over-crediting', () => {
+		const { recipient, platform } = splitRecipientPlatform(7n, 8000);
 		expect(recipient).toBe(5n);
-		expect(buyback).toBe(2n);
-		expect(recipient + buyback).toBe(7n);
+		expect(platform).toBe(2n);
+		expect(recipient + platform).toBe(7n);
 	});
 
 	it('clamps bps and ignores negative totals', () => {
-		expect(splitRecipientBuyback(100n, 12_000)).toEqual({ recipient: 100n, buyback: 0n });
-		expect(splitRecipientBuyback(-5n, 8000)).toEqual({ recipient: 0n, buyback: 0n });
+		expect(splitRecipientPlatform(100n, 12_000)).toEqual({ recipient: 100n, platform: 0n });
+		expect(splitRecipientPlatform(-5n, 8000)).toEqual({ recipient: 0n, platform: 0n });
 	});
 });
 
@@ -81,7 +81,7 @@ describe('allocateProRata', () => {
 
 describe('computeBatchCredits', () => {
 	it('shares swapped USDC by net SOL, adds USDC inflows at face value, and splits each coin', () => {
-		const { credits, recipientTotal, buybackTotal, usdcTotal } = computeBatchCredits({
+		const { credits, recipientTotal, platformTotal, usdcTotal } = computeBatchCredits({
 			coins: [
 				{ mint: 'MintA', handle_lc: 'alice', sol_net: 3_000_000_000n, usdc_in: 0n },
 				{ mint: 'MintB', handle_lc: 'bob', sol_net: 1_000_000_000n, usdc_in: 0n },
@@ -95,12 +95,12 @@ describe('computeBatchCredits', () => {
 		expect(by.MintB).toBe(120_000_000n);
 		expect(by.MintC).toBe(8_000_000n);
 		expect(usdcTotal).toBe(610_000_000n);
-		expect(recipientTotal + buybackTotal).toBe(610_000_000n);
-		expect(buybackTotal).toBe(122_000_000n);
+		expect(recipientTotal + platformTotal).toBe(610_000_000n);
+		expect(platformTotal).toBe(122_000_000n);
 	});
 
 	it('never credits more than the batch produced', () => {
-		const { recipientTotal, buybackTotal } = computeBatchCredits({
+		const { recipientTotal, platformTotal } = computeBatchCredits({
 			coins: [
 				{ mint: 'A', handle_lc: 'a', sol_net: 1n, usdc_in: 0n },
 				{ mint: 'B', handle_lc: 'b', sol_net: 1n, usdc_in: 0n },
@@ -109,7 +109,7 @@ describe('computeBatchCredits', () => {
 			usdcFromSol: 1_000_001n,
 			recipientBps: 8000,
 		});
-		expect(recipientTotal + buybackTotal).toBe(1_000_001n);
+		expect(recipientTotal + platformTotal).toBe(1_000_001n);
 		expect(recipientTotal).toBeLessThanOrEqual(800_001n);
 	});
 });

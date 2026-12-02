@@ -58,7 +58,7 @@ export default wrapCron(async (req, res) => {
 	const targets = [];
 	const errors = [];
 	// A non-master signer whose SECRET resolves to the master's own wallet (env
-	// aliasing, e.g. THREE_BUYBACK_SECRET_KEY_B64 set to the master key). Its
+	// aliasing, e.g. a signer's SECRET_KEY_B64 set to the master key). Its
 	// balance IS the master's balance, so it can never be a refill target, before
 	// this check, every sweep listed it as underfunded, filterToRegistry rejected
 	// the master-to-itself transfer, and the pair of alerts re-fired forever

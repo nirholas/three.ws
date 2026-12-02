@@ -24,18 +24,18 @@ export function parseXHandle(input) {
 }
 
 /**
- * Split a USDC amount into the recipient share and the $THREE buyback share.
- * The recipient share is floored, so rounding dust always lands in the buyback
+ * Split a USDC amount into the recipient share and the platform's share.
+ * The recipient share is floored, so rounding dust always lands in the platform
  * and the recipient is never credited more than the batch actually produced.
  * @param {bigint} usdcAtomics
  * @param {number|bigint} recipientBps
- * @returns {{ recipient: bigint, buyback: bigint }}
+ * @returns {{ recipient: bigint, platform: bigint }}
  */
-export function splitRecipientBuyback(usdcAtomics, recipientBps) {
+export function splitRecipientPlatform(usdcAtomics, recipientBps) {
 	const total = usdcAtomics > 0n ? usdcAtomics : 0n;
 	const bps = clampBps(BigInt(recipientBps));
 	const recipient = (total * bps) / BPS;
-	return { recipient, buyback: total - recipient };
+	return { recipient, platform: total - recipient };
 }
 
 /**
@@ -83,13 +83,13 @@ export function allocateProRata(total, parts) {
 /**
  * Per-coin USDC credit for a batch. SOL inflows share the USDC the SOL swap produced
  * pro rata to their net lamports; USDC inflows count at face value. Each coin's
- * total is then split recipient/buyback.
+ * total is then split recipient/platform.
  *
  * @param {object} args
  * @param {Array<{ mint: string, handle_lc: string, sol_net: bigint, usdc_in: bigint }>} args.coins
  * @param {bigint} args.usdcFromSol     USDC atomics the SOL swap actually delivered
  * @param {number|bigint} args.recipientBps
- * @returns {{ credits: Array<{ mint: string, handle_lc: string, usdc_atomics: bigint }>, recipientTotal: bigint, buybackTotal: bigint, usdcTotal: bigint }}
+ * @returns {{ credits: Array<{ mint: string, handle_lc: string, usdc_atomics: bigint }>, recipientTotal: bigint, platformTotal: bigint, usdcTotal: bigint }}
  */
 export function computeBatchCredits({ coins, usdcFromSol, recipientBps }) {
 	const fromSol = allocateProRata(
@@ -98,15 +98,15 @@ export function computeBatchCredits({ coins, usdcFromSol, recipientBps }) {
 	);
 	const credits = [];
 	let recipientTotal = 0n;
-	let buybackTotal = 0n;
+	let platformTotal = 0n;
 	for (const c of coins) {
 		const usdc = (fromSol.get(c.mint) ?? 0n) + (c.usdc_in > 0n ? c.usdc_in : 0n);
-		const { recipient, buyback } = splitRecipientBuyback(usdc, recipientBps);
+		const { recipient, platform } = splitRecipientPlatform(usdc, recipientBps);
 		recipientTotal += recipient;
-		buybackTotal += buyback;
+		platformTotal += platform;
 		if (recipient > 0n) credits.push({ mint: c.mint, handle_lc: c.handle_lc, usdc_atomics: recipient });
 	}
-	return { credits, recipientTotal, buybackTotal, usdcTotal: recipientTotal + buybackTotal };
+	return { credits, recipientTotal, platformTotal, usdcTotal: recipientTotal + platformTotal };
 }
 
 /**

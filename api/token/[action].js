@@ -57,7 +57,7 @@ const SOLANA_ADDRESS = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/, 'invali
 // Two families, because they recover differently:
 //   - transient: the price feed or RPC dropped out. A retry in a few seconds can
 //     succeed, so the answer carries a retry-after back-off.
-//   - not configured: a fund-routing variable (treasury, holder rewards, quote
+//   - not configured: a fund-routing variable (the treasury wallet or the quote
 //     signing secret) is unset on this deployment. No retry can succeed until an
 //     operator sets it, so there is no retry hint and the copy says so plainly.
 const NOT_CONFIGURED_DETAIL = 'Paying in $THREE is not switched on yet, so nothing was charged.';
@@ -65,10 +65,9 @@ const QUOTE_UNAVAILABLE_DETAIL = {
 	price_unavailable: 'Live $THREE price is briefly unavailable. Try again in a moment.',
 	rpc_unavailable: 'Solana RPC is briefly unavailable, so a live quote cannot be priced. Try again shortly.',
 	treasury_unavailable: NOT_CONFIGURED_DETAIL,
-	rewards_unavailable: NOT_CONFIGURED_DETAIL,
 	quote_signing_unavailable: NOT_CONFIGURED_DETAIL,
 };
-const QUOTE_NOT_CONFIGURED = new Set(['treasury_unavailable', 'rewards_unavailable', 'quote_signing_unavailable']);
+const QUOTE_NOT_CONFIGURED = new Set(['treasury_unavailable', 'quote_signing_unavailable']);
 
 // ── GET /api/token/config ────────────────────────────────────────────────────
 

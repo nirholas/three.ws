@@ -1,6 +1,5 @@
-// POST /api/token/quote answers 503 treasury_unavailable / rewards_unavailable
-// when production has no THREE_TREASURY_WALLET / THREE_REWARDS_WALLET set (the
-// production state on 2026-11-04), and quote_signing_unavailable when
+// POST /api/token/quote answers 503 treasury_unavailable when production has no
+// THREE_TREASURY_WALLET set (the production state on 2026-11-04), and quote_signing_unavailable when
 // THREE_QUOTE_SECRET is unset. Each is a deploy-time configuration gap, not
 // an outage: retrying in 15 seconds can never succeed. The route used to call it
 // "briefly unavailable. Try again shortly." with a retry-after header, so the
@@ -28,7 +27,7 @@ vi.mock('../api/_lib/rate-limit.js', async (orig) => {
 });
 
 // The live price read is the network boundary; everything after it (split
-// resolution, the treasury/rewards guards, the HTTP mapping) runs for real.
+// resolution, the treasury guard, the HTTP mapping) runs for real.
 vi.mock('../api/_lib/token/price.js', async (orig) => ({
 	...(await orig()),
 	quoteTokenForUsd: async (usd) => {
@@ -42,7 +41,6 @@ const { default: handler } = await import('../api/token/[action].js');
 const saved = {
 	NODE_ENV: process.env.NODE_ENV,
 	THREE_TREASURY_WALLET: process.env.THREE_TREASURY_WALLET,
-	THREE_REWARDS_WALLET: process.env.THREE_REWARDS_WALLET,
 	THREE_QUOTE_SECRET: process.env.THREE_QUOTE_SECRET,
 };
 
@@ -89,7 +87,6 @@ describe('POST /api/token/quote when the $THREE rail is not configured', () => {
 		price.fail = null;
 		process.env.NODE_ENV = 'production';
 		process.env.THREE_TREASURY_WALLET = 'THREEsynthetic1111111111111111111111111111';
-		process.env.THREE_REWARDS_WALLET = 'THREEsynthetic2222222222222222222222222222';
 		process.env.THREE_QUOTE_SECRET = 'quote-secret-for-tests-only-0123456789abcdef';
 	});
 
@@ -103,15 +100,6 @@ describe('POST /api/token/quote when the $THREE rail is not configured', () => {
 		expect(body.error_description).not.toMatch(/briefly|try again/i);
 		expect(headers['retry-after']).toBeUndefined();
 		expect(body.retry_after).toBeUndefined();
-	});
-
-	it('says the same when only the holder-rewards wallet is unset', async () => {
-		delete process.env.THREE_REWARDS_WALLET;
-		const { status, headers, body } = await quote();
-		expect(status).toBe(503);
-		expect(body.error).toBe('rewards_unavailable');
-		expect(body.error_description).toMatch(/not switched on yet/i);
-		expect(headers['retry-after']).toBeUndefined();
 	});
 
 	it('says the same when the quote signing secret is unset', async () => {
@@ -132,9 +120,10 @@ describe('POST /api/token/quote when the $THREE rail is not configured', () => {
 		expect(body.retry_after).toBe(15);
 	});
 
-	it('issues a quote once both wallets are configured', async () => {
+	it('issues a treasury-only quote once the treasury is configured, with no rewards wallet needed', async () => {
+		delete process.env.THREE_REWARDS_WALLET;
 		const { status, body } = await quote();
 		expect(status).toBe(201);
-		expect(body.legs.map((l) => l.role)).toEqual(['treasury', 'rewards']);
+		expect(body.legs.map((l) => l.role)).toEqual(['treasury']);
 	});
 });

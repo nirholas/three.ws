@@ -5,14 +5,14 @@
  * GET /api/three-token/burns: platform burn ledger (always empty: no platform burns)
  * GET /api/three-token/activity       — protocol activity feed
  * GET /api/three-token/leaderboard    — ranked $THREE holders (public, paginated)
- * GET /api/three-token/wallets: treasury + reserve wallet addresses and live balances (public)
+ * GET /api/three-token/wallets: treasury wallet address and live balances (public)
  *
  * Market data (price, market cap, supply, holders) comes from the shared market
  * module — Birdeye → DexScreener → GeckoTerminal failover with a stale cache —
  * so a Birdeye 429 transparently falls over to the keyless sources instead of
  * blanking the price panel. Protocol data (agents, revenue) is derived from the
- * application database. The platform never burns $THREE (api/_lib/token/config.js);
- * its supply commitment is the revenue buyback reported under `buyback`.
+ * application database. The platform never burns $THREE and never buys it
+ * (api/_lib/token/config.js, api/_lib/closed-products.js).
  */
 
 import { sql } from '../_lib/db.js';
@@ -20,8 +20,6 @@ import { cors, error, json, method, wrap } from '../_lib/http.js';
 import { TOKEN_MINT as THREE_MINT } from '../_lib/token/config.js';
 import { fetchTokenMarketData } from '../_lib/market/token-market.js';
 import { threeHolderBalances, threeHolderCount } from '../_lib/coin/three-holders.js';
-import { buybackStats } from '../_lib/token/buyback.js';
-import { microbuyStats } from '../_lib/token/microbuy.js';
 import { fetchPumpVerification } from '../_lib/pump-verification.js';
 import { publicWalletBalances } from '../_lib/token/wallet-balances.js';
 
@@ -88,15 +86,9 @@ export default wrap(async (req, res) => {
 	const action = parts[2];
 
 	if (action === 'stats') {
-		const [market, platform, buyback, microbuy, holderCount, verification] = await Promise.all([
+		const [market, platform, holderCount, verification] = await Promise.all([
 			fetchTokenMarketData(THREE_MINT).catch(() => null),
 			fetchPlatformMetrics(),
-			// Programmatic buyback summary (revenue → $THREE bought into treasury).
-			// Resilient: returns zeros before the first run / migration.
-			buybackStats().catch(() => null),
-			// High-frequency micro-buy summary (continuous small buys → treasury).
-			// Same resilience contract; null before the first buy / migration.
-			microbuyStats().catch(() => null),
 			// Holder count from our own snapshot — the keyless market sources
 			// (DexScreener / GeckoTerminal) don't return holders, so without this the
 			// panel shows "—" whenever Birdeye is rate-limited. Cheap meta read only.
@@ -134,31 +126,6 @@ export default wrap(async (req, res) => {
 					total_revenue_usd: platform.total_revenue_gross / 1_000_000,
 					total_payments: platform.total_payments,
 				},
-				// Treasury purchases of $THREE: discretionary, no burn.
-				// Commitment fields mirror buybackStats() so the page renders the
-				// published promise even on a transient stats failure.
-				buyback: buyback ?? {
-					enabled: false,
-					commit_bps: 5000,
-					commit_pct: 50,
-					committed_usd: 0,
-					commitment_progress_pct: 0,
-					revenue_usd: 0,
-					deployed_usd: 0,
-					deployed_pct: 0,
-					three_bought: 0,
-					runs: 0,
-					recent_runs: [],
-					last_run: null,
-				},
-				// Optional treasury micro-purchases (disabled unless THREE_BUY_LOOP_ENABLED=1).
-				// Sibling of buyback; same resilient default before the first buy.
-				microbuy: microbuy ?? {
-					enabled: false,
-					buy_usd: 0.01,
-					lifetime: { buys: 0, confirmed: 0, pending: 0, usdc_deployed: 0, three_bought: 0 },
-					today: { buys: 0, usdc_deployed: 0, cap_usd: 50, cap_used_pct: 0 },
-				},
 			},
 			// Edge-cache the public stats at the CDN so most page loads never reach
 			// the lambda (or Birdeye). 20s freshness is invisible for a token price;
@@ -168,8 +135,8 @@ export default wrap(async (req, res) => {
 	}
 
 	if (action === 'wallets') {
-		// The two public receivers of every $THREE split, with what each holds right
-		// now. Unset wallets come back `configured: false` (never hidden), and a
+		// The public receiver of every platform $THREE cut, with what it holds right
+		// now. An unset wallet comes back `configured: false` (never hidden), and a
 		// balance the RPC chain could not read comes back `ok: false` (never zero).
 		const snapshot = await publicWalletBalances();
 		return json(res, 200, snapshot, { 'cache-control': 'public, s-maxage=30, stale-while-revalidate=60' });
@@ -179,7 +146,7 @@ export default wrap(async (req, res) => {
 		// The platform never burns $THREE, so there is no burn ledger to report.
 		// This endpoint once derived "burns" from the agent count with no on-chain
 		// transaction behind them; it now answers with the policy and an empty
-		// ledger, and points callers at the buyback figures that are real.
+		// ledger.
 		return json(
 			res,
 			200,
@@ -188,7 +155,6 @@ export default wrap(async (req, res) => {
 				burns: [],
 				total_burned: 0,
 				burn_per_deploy: 0,
-				see: '/api/three-token/stats#buyback',
 			},
 			{ 'cache-control': 'public, s-maxage=3600' },
 		);

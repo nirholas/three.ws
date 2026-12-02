@@ -80,7 +80,7 @@ async function rpc(fn, tries = 5) {
 // GET /api/cron/relayer-balance-check, which prints name -> pubkey for the live
 // service; refresh this map from there if a role is re-keyed.
 const REGISTRY = {
-	WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW: 'economy-master + three-buyback + club-treasury + platform-treasury + marketplace-payer',
+	WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW: 'economy-master + club-treasury + platform-treasury + marketplace-payer',
 	wwwqvAbN4RjaRvfGsorxMuauq7SWVcV13Aa7GaqHGUn: 'pump-cron-relayer + sns-parent-owner + coin-treasury + circulation-treasury',
 	wwwwwDxFWRn7grgr3Esrsg5C6NvDoDHSA4gaCffccrU: 'pump-x402-launcher',
 	X4o2UuVNMxnrgkzVy97kPF5gmS6CLRCVJGB48VastML: 'coin-launcher-master + x402-ring-payer',

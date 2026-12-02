@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 //
 // The Forge pay sheet (src/forge-pay.js and its Studio copy) treated
-// treasury_unavailable / rewards_unavailable, the production state on
-// 2026-11-04 where THREE_TREASURY_WALLET and THREE_REWARDS_WALLET are unset, as
+// treasury_unavailable, the production state on 2026-11-04 where
+// THREE_TREASURY_WALLET is unset, as
 // "Payments briefly unavailable ... Try again in a moment" with a retry button.
-// No retry can succeed until an operator sets the wallets, so holders were sent
+// No retry can succeed until an operator sets the wallet, so holders were sent
 // round a loop that could not end. The sheet now reads /api/token/config first
 // and, when a wallet the consumption split pays is unset, says the rail is not
 // switched on yet before any risk prompt or Pay button; a not-configured answer
@@ -37,15 +37,11 @@ vi.mock('../src/shared/risk-ack.js', () => ({
 
 vi.mock('../src/shared/native-handoff.js', () => ({ leaveAppForPayment: () => false }));
 
-const CONSUMPTION = [
-	{ role: 'treasury', bps: 7000 },
-	{ role: 'rewards', bps: 3000 },
-];
+const CONSUMPTION = [{ role: 'treasury', bps: 10_000 }];
 
-function config({ treasury = true, rewards = true } = {}) {
+function config({ treasury = true } = {}) {
 	return {
 		treasury_configured: treasury,
-		rewards_configured: rewards,
 		split_policies: { consumption: CONSUMPTION },
 	};
 }
@@ -100,13 +96,11 @@ describe.each([
 		expect(tokenPay.payCalls).toBe(0);
 	});
 
-	it('says the same when only the holder-rewards wallet is unset', async () => {
-		tokenPay.config = config({ rewards: false });
+	it('offers Pay when the treasury is configured, with no rewards wallet in the config', async () => {
+		tokenPay.config = config();
 		const { payForConsumption } = await load();
 		payForConsumption({ usd: 0.5 });
-		await until(sheet);
-		expect(errTitle()).toBe('Not switched on yet');
-		expect(payButton()).toBeNull();
+		expect((await until(payButton)).textContent).toBe('Pay $0.50');
 	});
 
 	it('renders the not-configured state with no retry when the quote answers treasury_unavailable', async () => {

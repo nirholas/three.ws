@@ -107,7 +107,7 @@ export async function publicStats() {
 			(select count(distinct handle_lc)::int from fee_bridge_coins) as handles,
 			(select coalesce(sum(usdc_atomics), 0)::text from fee_bridge_credits) as credited,
 			(select coalesce(sum(usdc_atomics), 0)::text from fee_bridge_payouts where status = 'confirmed') as paid,
-			(select coalesce(sum(buyback_usdc_atomics), 0)::text from fee_bridge_batches where stage = 'credited') as buyback_usdc,
+			(select coalesce(sum(buyback_usdc_atomics), 0)::text from fee_bridge_batches where stage = 'credited') as platform_usdc,
 			(select coalesce(sum(three_bought_atomics), 0)::text from fee_bridge_batches where stage = 'credited') as three_bought,
 			(select count(*)::int from fee_bridge_payouts where status = 'confirmed') as payouts
 	`;
@@ -120,8 +120,9 @@ export async function publicStats() {
 		credited_usdc_atomics: credited.toString(),
 		paid_usdc_atomics: paid.toString(),
 		unpaid_usdc_atomics: (credited - paid).toString(),
-		buyback_usdc_atomics: big(row?.buyback_usdc).toString(),
-		three_bought_atomics: big(row?.three_bought).toString(),
+		platform_usdc_atomics: big(row?.platform_usdc).toString(),
+		// $THREE bought by batches converted before buybacks closed; never grows now.
+		legacy_three_bought_atomics: big(row?.three_bought).toString(),
 	};
 }
 

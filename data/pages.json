@@ -7155,6 +7155,14 @@
 					"changefreq": "monthly"
 				},
 				{
+					"path": "/docs/closed-products",
+					"title": "Docs · Closed products",
+					"description": "The money features three.ws no longer offers for US legal reasons, how every entry is refused with HTTP 451 product_closed while every exit stays open, the custody cutoff for new accounts, and how to close another product.",
+					"priority": 0.6,
+					"changefreq": "monthly",
+					"added": "2026-12-02"
+				},
+				{
 					"path": "/docs/hold-to-access",
 					"title": "Docs · Hold-to-access",
 					"description": "three.ws unlocks premium capability by holding $THREE rather than spending it. A wallet's live value resolves to a membership tier, and tiers unlock fee discounts and higher limits. How tiers are computed and refreshed.",
@@ -7266,13 +7274,6 @@
 					"priority": 0.6,
 					"changefreq": "monthly",
 					"added": "2026-11-21"
-				},
-				{
-					"path": "/docs/three-microbuy",
-					"title": "Docs · The $THREE micro-buy loop",
-					"description": "Many tiny, real on-chain buys of $THREE per minute, each triggered by and paid through a settled pay-per-call payment. It exists to put continuous, verifiable buy pressure behind the platform's own token.",
-					"priority": 0.6,
-					"changefreq": "monthly"
 				},
 				{
 					"path": "/docs/supabase",

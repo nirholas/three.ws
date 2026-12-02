@@ -6,7 +6,7 @@
 import { SOLANA_SIGNERS, loadSignerKeypair, resolveSignerPubkey } from '../solana-signers.js';
 import { SOLANA_USDC_MINT } from '../../payments/_config.js';
 import { TOKEN_MINT } from '../token/config.js';
-import { usdToUsdcAtomics } from '../token/buyback-math.js';
+import { usdToUsdcAtomics } from '../subscription-pricing.js';
 
 export const NATIVE_SOL_MINT = 'So11111111111111111111111111111111111111112';
 export const USDC_MINT = SOLANA_USDC_MINT;
@@ -23,7 +23,7 @@ export function isEnabled() {
 	return /^(1|true|yes|on)$/i.test(String(process.env.FEE_BRIDGE_ENABLED || ''));
 }
 
-/** Share of every converted dollar credited to the handle (the rest buys $THREE). */
+/** Share of every converted dollar credited to the handle (the rest is the platform's fee, kept as USDC). */
 export function recipientBps() {
 	return Math.round(num('FEE_BRIDGE_RECIPIENT_BPS', 8000, { min: 5000, max: 10_000 }));
 }
@@ -98,11 +98,10 @@ export function publicConfig(address) {
 		enabled: isEnabled() && !!address,
 		bridge_wallet: address,
 		recipient_bps: bps,
-		buyback_bps: 10_000 - bps,
+		platform_fee_bps: 10_000 - bps,
 		auto_payout_usd: Number(autoPayoutAtomics()) / 1e6,
 		withdraw_min_usd: Number(withdrawMinAtomics()) / 1e6,
 		payout_asset: { symbol: 'USDC', chain: 'solana', mint: USDC_MINT },
-		buyback_asset: { symbol: '$THREE', chain: 'solana', mint: THREE_MINT },
 		supported_quotes: ['SOL', 'USDC'],
 	};
 }

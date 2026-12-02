@@ -44,8 +44,6 @@ const ENV_KEYS = [
 	'THREE_QUOTE_SECRET',
 	'THREE_BUYBACK_ENABLED',
 	'THREE_BUYBACK_SECRET_KEY_B64',
-	'THREE_MICROBUY_ENABLED',
-	'THREE_MICROBUY_SECRET_KEY_B64',
 	'NODE_ENV',
 	'UPSTASH_CACHE_REST_URL',
 	'UPSTASH_CACHE_REST_TOKEN',
@@ -127,78 +125,47 @@ describe('gatherSubsystemHealth', () => {
 	});
 
 	it('flags the $THREE rail as DOWN in production when its receivers are unset', async () => {
-		// The exact production state on 2026-09-20: none of the three vars set, so
-		// every $THREE-priced purchase answered 503 while every reachability probe
-		// stayed green. This check is the signature that condition never had.
+		// The exact production state on 2026-09-20: the receivers unset, so every
+		// $THREE-priced purchase answered 503 while every reachability probe stayed
+		// green. This check is the signature that condition never had.
 		process.env.NODE_ENV = 'production';
 		const health = await gatherSubsystemHealth({ probeDb: false });
 		const rail = sub(health, 'three_token_rail');
 		expect(rail.status).toBe('down');
-		expect(rail.missing).toEqual([
-			'THREE_TREASURY_WALLET',
-			'THREE_REWARDS_WALLET',
-			'THREE_QUOTE_SECRET',
-		]);
+		expect(rail.missing).toEqual(['THREE_TREASURY_WALLET', 'THREE_QUOTE_SECRET']);
 		expect(health.degraded).toContain('three_token_rail');
 	});
 
 	it('names only the $THREE vars that are actually missing', async () => {
 		process.env.NODE_ENV = 'production';
 		process.env.THREE_TREASURY_WALLET = 'THREEsynthetic1111111111111111111111Treasury';
-		process.env.THREE_QUOTE_SECRET = 'test-quote-signing-key';
 		const health = await gatherSubsystemHealth({ probeDb: false });
 		const rail = sub(health, 'three_token_rail');
 		expect(rail.status).toBe('down');
-		expect(rail.missing).toEqual(['THREE_REWARDS_WALLET']);
+		expect(rail.missing).toEqual(['THREE_QUOTE_SECRET']);
 	});
 
-	it('reports the $THREE rail as OK once all three are configured', async () => {
+	it('reports the $THREE rail as OK once the treasury and quote key are configured', async () => {
+		// Holder rewards are a closed product, so no rewards wallet is required.
 		process.env.NODE_ENV = 'production';
 		process.env.THREE_TREASURY_WALLET = 'THREEsynthetic1111111111111111111111Treasury';
-		process.env.THREE_REWARDS_WALLET = 'THREEsynthetic11111111111111111111111Rewards';
 		process.env.THREE_QUOTE_SECRET = 'test-quote-signing-key';
-		const health = await gatherSubsystemHealth({ probeDb: false });
-		expect(sub(health, 'three_token_rail').status).toBe('ok');
-	});
-
-	it('flags the $THREE rail as DOWN when the rewards wallet is an armed buyback signer', async () => {
-		const signer = Keypair.generate();
-		process.env.NODE_ENV = 'production';
-		process.env.THREE_TREASURY_WALLET = 'THREEsynthetic1111111111111111111111Treasury';
-		process.env.THREE_REWARDS_WALLET = signer.publicKey.toBase58();
-		process.env.THREE_QUOTE_SECRET = 'test-quote-signing-key';
-		process.env.THREE_BUYBACK_ENABLED = '1';
-		process.env.THREE_BUYBACK_SECRET_KEY_B64 = Buffer.from(signer.secretKey).toString('base64');
-		const health = await gatherSubsystemHealth({ probeDb: false });
-		const rail = sub(health, 'three_token_rail');
-		expect(rail.status).toBe('down');
-		expect(rail.conflict).toBe('rewards_wallet_is_signer');
-		expect(rail.lanes).toEqual(['buyback']);
-		expect(health.degraded).toContain('three_token_rail');
-	});
-
-	it('flags the micro-buy lane when it falls back to a buyback key equal to the rewards wallet', async () => {
-		const signer = Keypair.generate();
-		process.env.NODE_ENV = 'production';
-		process.env.THREE_TREASURY_WALLET = 'THREEsynthetic1111111111111111111111Treasury';
-		process.env.THREE_REWARDS_WALLET = signer.publicKey.toBase58();
-		process.env.THREE_QUOTE_SECRET = 'test-quote-signing-key';
-		process.env.THREE_MICROBUY_ENABLED = 'true';
-		process.env.THREE_BUYBACK_SECRET_KEY_B64 = Buffer.from(signer.secretKey).toString('base64');
 		const rail = sub(await gatherSubsystemHealth({ probeDb: false }), 'three_token_rail');
-		expect(rail.conflict).toBe('rewards_wallet_is_signer');
-		expect(rail.lanes).toEqual(['microbuy']);
+		expect(rail.status).toBe('ok');
+		expect(rail.conflict).toBeUndefined();
 	});
 
-	it('stays OK when the rewards wallet matches a signer whose lane is not enabled', async () => {
+	it('ignores a leftover rewards wallet and buyback key, since both lanes are closed', async () => {
 		const signer = Keypair.generate();
 		process.env.NODE_ENV = 'production';
 		process.env.THREE_TREASURY_WALLET = 'THREEsynthetic1111111111111111111111Treasury';
-		process.env.THREE_REWARDS_WALLET = signer.publicKey.toBase58();
 		process.env.THREE_QUOTE_SECRET = 'test-quote-signing-key';
+		process.env.THREE_REWARDS_WALLET = signer.publicKey.toBase58();
+		process.env.THREE_BUYBACK_ENABLED = '1';
 		process.env.THREE_BUYBACK_SECRET_KEY_B64 = Buffer.from(signer.secretKey).toString('base64');
 		const rail = sub(await gatherSubsystemHealth({ probeDb: false }), 'three_token_rail');
 		expect(rail.status).toBe('ok');
+		expect(rail.missing).toBeUndefined();
 		expect(rail.conflict).toBeUndefined();
 	});
 

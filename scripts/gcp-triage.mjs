@@ -516,7 +516,7 @@ const KNOWN_HTTP_SIGNATURES = [
 		id: 'wallet-rollup-503',
 		test: (g) => g.service === 'three-ws-api' && g.status === 503 && g.path === '/api/health',
 		class: 'owner',
-		action: `/api/health rolls up database, rpc, worker and wallet probes and answers 503 on the worst one (api/_lib/health-probes.js). Read the body (curl -s https://three.ws/api/health) to see which probe is "down": if it is "wallet" with three_token_rail down, that is THREE_TREASURY_WALLET/THREE_REWARDS_WALLET staying unset by design (production-100-OWNER-ACTIONS.md row 23, a wallet-naming decision only the owner can make: the rewards candidate is also the buyback signer). If it is "rpc", that is the paid Solana RPC lane exhaustion (row 24). Nothing to fix in code unless a probe other than wallet/rpc is the one reporting down. ${RUNBOOK} §wallet-rollup.`,
+		action: `/api/health rolls up database, rpc, worker and wallet probes and answers 503 on the worst one (api/_lib/health-probes.js). Read the body (curl -s https://three.ws/api/health) to see which probe is "down": if it is "wallet" with three_token_rail down, that is THREE_TREASURY_WALLET or THREE_QUOTE_SECRET unset on the service (production-100-OWNER-ACTIONS.md row 23). Holder rewards and buybacks are closed products, so no rewards wallet is needed. If it is "rpc", that is the paid Solana RPC lane exhaustion (row 24). Nothing to fix in code unless a probe other than wallet/rpc is the one reporting down. ${RUNBOOK} §wallet-rollup.`,
 	},
 	{
 		id: 'three-ws-ai-providers-unavailable-5xx',

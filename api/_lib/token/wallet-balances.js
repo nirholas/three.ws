@@ -1,10 +1,10 @@
-// Live balances of the two public $THREE fund-routing wallets.
+// Live balance of the public $THREE treasury wallet.
 //
-// The treasury (funds buybacks) and the holder-rewards pool receive a share of
-// every $THREE split (SPLIT_POLICIES in ./config.js). Publishing their addresses
-// is only half of "people trust what they can check": this module reads what
-// each one actually holds, $THREE and USDC, straight from Solana so /three-token
-// can show it next to the address.
+// The treasury receives the platform's share of every $THREE split
+// (SPLIT_POLICIES in ./config.js). Publishing its address is only half of
+// "people trust what they can check": this module reads what it actually holds,
+// $THREE and USDC, straight from Solana so /three-token can show it next to the
+// address.
 //
 // Honesty contract: a balance is either a real RPC read or explicitly
 // unavailable. An empty token-account list is a real zero (the wallet has never
@@ -16,7 +16,7 @@ import { PublicKey } from '@solana/web3.js';
 import { rpcFallbackFromEnv } from '../solana/rpc-fallback.js';
 import { cacheGet, cacheSet } from '../cache.js';
 import { SOLANA_USDC_MINT } from '../../payments/_config.js';
-import { TOKEN_MINT, treasuryWalletOrNull, rewardsWalletOrNull } from './config.js';
+import { TOKEN_MINT, treasuryWalletOrNull } from './config.js';
 
 const CACHE_KEY = 'three-token:public-wallet-balances:v1';
 const CACHE_TTL_S = 60;
@@ -67,8 +67,8 @@ async function readWallet(rpc, address) {
 }
 
 /**
- * Public, read-only snapshot of the treasury and rewards wallets.
- * Unconfigured wallets are listed with `configured: false` so the page can say
+ * Public, read-only snapshot of the treasury wallet.
+ * An unconfigured wallet is listed with `configured: false` so the page can say
  * "not yet published" instead of hiding the row.
  * @returns {Promise<{ as_of: string, wallets: Array<{ role: string, address: string|null, configured: boolean, balances: object|null }> }>}
  */
@@ -76,10 +76,7 @@ export async function publicWalletBalances() {
 	const cached = await cacheGet(CACHE_KEY);
 	if (cached) return cached;
 
-	const targets = [
-		{ role: 'treasury', address: treasuryWalletOrNull() },
-		{ role: 'rewards', address: rewardsWalletOrNull() },
-	];
+	const targets = [{ role: 'treasury', address: treasuryWalletOrNull() }];
 	const needsRpc = targets.some((t) => t.address);
 	const rpc = needsRpc ? rpcFallbackFromEnv({ network: 'mainnet', commitment: 'confirmed' }) : null;
 

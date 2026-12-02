@@ -18,7 +18,6 @@ import { Readable } from 'node:stream';
 const getSessionUser = vi.fn();
 const economyStats = vi.fn();
 const creatorEarnings = vi.fn();
-const listRewardsDistributions = vi.fn();
 const getBalances = vi.fn();
 
 vi.mock('../../api/_lib/auth.js', async (orig) => ({
@@ -29,7 +28,6 @@ vi.mock('../../api/_lib/token/index.js', async (orig) => ({
 	...(await orig()),
 	economyStats: (...a) => economyStats(...a),
 	creatorEarnings: (...a) => creatorEarnings(...a),
-	listRewardsDistributions: (...a) => listRewardsDistributions(...a),
 }));
 vi.mock('../../api/_lib/balances.js', async (orig) => ({
 	...(await orig()),
@@ -84,11 +82,6 @@ beforeEach(() => {
 		by_purpose: [],
 		mint: null,
 		decimals: null,
-	});
-	listRewardsDistributions.mockResolvedValue({
-		total_reflected_atomics: '0',
-		run_count: 0,
-		items: [],
 	});
 	creatorEarnings.mockResolvedValue({
 		total_atomics: '0',

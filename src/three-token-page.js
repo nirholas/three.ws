@@ -143,9 +143,9 @@ function injectStyles() {
 	.tk-grid { display:grid; grid-template-columns:1.1fr 0.9fr; gap:18px; }
 	@media (max-width:820px){ .tk-grid { grid-template-columns:1fr; } }
 	/* Grid/flex children default to min-width:auto, so a wide monospace row
-	   (a trade line, a buyback receipt) grows its track past the viewport and
+	   (a trade line, a Social Boost receipt) grows its track past the viewport and
 	   clips off-screen at 320px. Let every track shrink to its box instead. */
-	.tk-grid > *, .tk-card, .tk-trade, .tk-trade > *, .tk-bb-run, .tk-bb-run > *, .tk-bb-head > * { min-width:0; }
+	.tk-grid > *, .tk-card, .tk-trade, .tk-trade > *, .tk-bb-run, .tk-bb-run > * { min-width:0; }
 	.tk-card { background:var(--tk-surface); border:1px solid var(--tk-border); border-radius:14px; padding:18px; }
 	.tk-card h2 { font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:var(--tk-dim); margin:0 0 12px; }
 	.tk-buy { display:flex; gap:10px; margin-top:16px; flex-wrap:wrap; }
@@ -182,16 +182,6 @@ function injectStyles() {
 	.tk-bb-commit b { font-size:30px; line-height:1; font-weight:800; font-family:ui-monospace,Menlo,monospace; background:linear-gradient(90deg,#4ade80,#22d3ee); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
 	.tk-bb-commit em { font-style:normal; color:var(--tk-text-2); font-size:14px; font-weight:600; }
 	.tk-bb-lead { color:var(--tk-muted); font-size:13px; margin:0 0 14px; line-height:1.55; }
-	.tk-bb-empty { color:var(--tk-text-2); font-size:14px; line-height:1.6; }
-	.tk-bb-empty strong { color:var(--tk-text); }
-	.tk-bb-empty span { display:block; color:var(--tk-dim); font-size:13px; margin-top:6px; }
-	.tk-bb-head { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:14px; }
-	.tk-bb-k { font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--tk-dim); margin-bottom:4px; }
-	.tk-bb-v { font-size:19px; font-weight:700; font-family:ui-monospace,Menlo,monospace; }
-	.tk-bb-bar { height:8px; border-radius:6px; background:var(--tk-border); overflow:hidden; }
-	.tk-bb-bar span { display:block; height:100%; background:linear-gradient(90deg,#4ade80,#22d3ee); border-radius:6px; transition:width .6s ease; }
-	.tk-bb-foot { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:10px; font-size:12.5px; color:var(--tk-dim); }
-	.tk-bb-foot a { color:var(--tk-link); text-decoration:none; } .tk-bb-foot a:hover { text-decoration:underline; }
 	.tk-bb-runs-h { font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--tk-dim); margin:18px 0 8px; }
 	.tk-bb-runs { display:flex; flex-direction:column; gap:3px; }
 	.tk-bb-run { display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; padding:8px 10px; border-radius:8px; font-size:12.5px; background:var(--tk-inset); border:1px solid var(--tk-inset-border); }
@@ -222,8 +212,7 @@ function injectStyles() {
 	:root[data-theme="light"] .tk-trade.buy { background:rgba(22,163,74,0.08); }
 	:root[data-theme="light"] .tk-trade.sell { background:rgba(220,38,38,0.07); }
 	:root[data-theme="light"] .tk-bb-commit b { background:linear-gradient(90deg,#15803d,#0e7490); -webkit-background-clip:text; background-clip:text; }
-	@media (max-width:560px){ .tk-bb-head { grid-template-columns:repeat(2,1fr); gap:8px; } }
-	@media (prefers-reduced-motion: reduce){ html { scroll-behavior:auto; } .tk-trade.in { animation:none; } .tk-skel { animation:none; } .tk-bb-bar span { transition:none; } .tk-why-card { transition:none; } .tk-chart-skel, .tk-chart-frame { transition:none; } }
+	@media (prefers-reduced-motion: reduce){ html { scroll-behavior:auto; } .tk-trade.in { animation:none; } .tk-skel { animation:none; } .tk-why-card { transition:none; } .tk-chart-skel, .tk-chart-frame { transition:none; } }
 	`;
 	const el = document.createElement('style');
 	el.textContent = css + FEE_FLOW_CSS + DD_PANEL_CSS;
@@ -249,11 +238,11 @@ function renderHeaderStats(token) {
 }
 
 // ── what $THREE does ──────────────────────────
-// Each line maps to a live mechanism in the codebase (treasury purchases,
-// hold-to-access tiers, deploy/spend sinks).
+// Each line maps to a live mechanism in the codebase (hold-to-access tiers,
+// deploy/spend sinks). The platform never buys $THREE: buybacks are a closed
+// product (api/_lib/closed-products.js).
 function renderWhyHold() {
 	const pillars = [
-		{ ico: '🔄', t: 'Treasury purchases', d: 'The treasury may use part of platform revenue to acquire $THREE for platform use. This is discretionary, can change or stop at any time, and is not a promise of price support.', link: { href: '#tk-bb-proof', label: 'See the record ↓' } },
 		{ ico: '🎟️', t: 'Hold to access', d: 'Holding $THREE can unlock fee discounts and higher quotas on the platform. Tiers can change at any time.', link: { href: '/dashboard/three-token', label: 'View tiers →' } },
 		{ ico: '⚙️', t: 'Powers the economy', d: '$THREE is spent to deploy agents, forge avatars, and trade the marketplace, a way to pay for features.' },
 	];
@@ -267,71 +256,6 @@ function renderWhyHold() {
 			</div>`,
 		)
 		.join('')}</div>`;
-}
-
-// ── programmatic buybacks (revenue → $THREE → treasury) ──────────────────────
-const fmtRunDate = (at) => (at ? new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '');
-
-// The verifiable receipt list: each confirmed buy, clickable to its Solscan tx.
-// A record of treasury purchases.
-function renderBuybackRuns(runs) {
-	if (!Array.isArray(runs) || !runs.length) return '';
-	const rows = runs
-		.filter((r) => r && r.signature)
-		.map((r) => {
-			const amt = `${fmtUsd(r.usdc)} → <b>${fmtNum(r.three)}</b> $THREE`;
-			return `<div class="tk-bb-run">
-				<span class="tk-bb-run-date">${esc(fmtRunDate(r.at))}</span>
-				<span class="tk-bb-run-amt">${amt}</span>
-				<a href="https://solscan.io/tx/${esc(r.signature)}" target="_blank" rel="noopener" title="Verify on Solscan">Verify ↗</a>
-			</div>`;
-		})
-		.join('');
-	if (!rows) return '';
-	return `<div class="tk-bb-runs-h">Treasury purchases, recorded on-chain</div><div class="tk-bb-runs">${rows}</div>`;
-}
-
-function renderBuyback(bb) {
-	if (!bb) {
-		return errorStateHTML({
-			title: 'Buyback data is unavailable',
-			body: 'The protocol stats feed didn’t respond. Every purchase is on-chain, so you can verify the treasury directly while this reconnects.',
-			actions: [
-				{ label: 'Retry', id: 'bb-retry', primary: true },
-				{ label: 'Verify on Solscan', id: 'bb-solscan' },
-			],
-		});
-	}
-	const revenue = fmtUsd(bb.revenue_usd);
-	const lead = `The treasury may use part of platform revenue to acquire $THREE for platform use. This is discretionary, can change or stop at any time, and is not a promise of price support. Any purchase is recorded on-chain below.`;
-
-	if (!bb.runs) {
-		return `
-			<p class="tk-bb-lead">${lead}</p>
-			<div class="tk-bb-empty">
-				<strong>${revenue}</strong> in platform revenue earned so far · <strong>${fmtUsd(bb.committed_usd)}</strong> set aside for treasury purchases.
-				<span>Buys begin as the treasury deploys revenue on-chain — each one appears here with its Solscan receipt.</span>
-			</div>`;
-	}
-
-	// Progress = share of the COMMITMENT already deployed on-chain (keeping the
-	// promise), distinct from the raw deployed/revenue ratio.
-	const pct = Math.max(0, Math.min(100, Number(bb.commitment_progress_pct) || 0));
-	return `
-		<p class="tk-bb-lead">${lead}</p>
-		<div class="tk-bb-head">
-			<div><div class="tk-bb-k">Revenue earned</div><div class="tk-bb-v">${revenue}</div></div>
-			<div><div class="tk-bb-k">Set aside</div><div class="tk-bb-v">${fmtUsd(bb.committed_usd)}</div></div>
-			<div><div class="tk-bb-k">Deployed on-chain</div><div class="tk-bb-v">${fmtUsd(bb.deployed_usd)}</div></div>
-			<div><div class="tk-bb-k">$THREE bought back</div><div class="tk-bb-v">${fmtNum(bb.three_bought)}</div></div>
-		</div>
-		<div class="tk-bb-bar" role="progressbar" aria-valuenow="${pct.toFixed(0)}" aria-valuemin="0" aria-valuemax="100" aria-label="Share of the amount set aside that has been used">
-			<span style="width:${pct}%"></span>
-		</div>
-		<div class="tk-bb-foot">
-			<span>${pct.toFixed(1)}% of the amount set aside has been used · ${fmtNum(bb.runs)} purchase${bb.runs === 1 ? '' : 's'}</span>
-		</div>
-		${renderBuybackRuns(bb.recent_runs)}`;
 }
 
 // ── live trade tape (DEX swap poll) ──────────────────────────────────────────
@@ -592,10 +516,6 @@ function boot() {
 			<h2>Who holds it</h2>
 			<div data-dd></div>
 		</section>
-		<div class="tk-card tk-bb" id="tk-bb-proof">
-			<h2>Treasury purchases</h2>
-			<div data-buyback><div class="tk-skel" style="height:96px"></div></div>
-		</div>
 		<div class="tk-card tk-bb" id="tk-social-boost">
 			<h2>Community buybacks · DEXTools Social Boost</h2>
 			${renderSocialBoost()}
@@ -671,31 +591,8 @@ function boot() {
 	// Live trade tape.
 	startTradeTape(wrap.querySelector('[data-tape]'), wrap.querySelector('[data-tape-status]'));
 
-	// Programmatic buyback panel + live commitment % in the "why hold" pillars —
-	// both from one protocol stats fetch.
-	// Where every $100 goes: live split policies + the two public wallets. The
-	// buyback summary under the wallets reuses the stats fetch below.
-	const feeFlow = mountFeeFlow(wrap.querySelector('[data-fee-flow]'), { copyText });
-
-	const bbEl = wrap.querySelector('[data-buyback]');
-	const whyEl = wrap.querySelector('[data-why]');
-	const loadBuyback = () => {
-		bbEl.innerHTML = '<div class="tk-skel" style="height:96px"></div>';
-		return fetch('/api/three-token/stats', { headers: { accept: 'application/json' } })
-			.then((r) => (r.ok ? r.json() : Promise.reject(new Error(`stats ${r.status}`))))
-			.then((d) => {
-				bbEl.innerHTML = renderBuyback(d.buyback);
-				feeFlow.setBuyback(d.buyback);
-				whyEl.innerHTML = renderWhyHold();
-			})
-			.catch(() => { bbEl.innerHTML = renderBuyback(null); });
-	};
-	bbEl.addEventListener('click', (e) => {
-		const act = e.target.closest('[data-sk-action]')?.dataset.skAction;
-		if (act === 'bb-retry') loadBuyback();
-		else if (act === 'bb-solscan') window.open(`https://solscan.io/token/${THREE_MINT}`, '_blank', 'noopener');
-	});
-	loadBuyback();
+	// Where every $100 goes: live split policies + the treasury wallet.
+	mountFeeFlow(wrap.querySelector('[data-fee-flow]'), { copyText });
 
 	// Header stats recover through the same store the header reads from.
 	statsEl.addEventListener('click', (e) => {

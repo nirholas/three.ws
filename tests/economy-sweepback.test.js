@@ -116,8 +116,10 @@ test('minSweepSol override tightens the dust guard', () => {
 });
 
 test('registry: token-holding wallets are flagged so excess mode spares their tokens', () => {
+	// three-buyback is gone: $THREE buybacks are a closed product.
+	assert.ok(!SOLANA_SIGNERS.some((s) => s.name === 'three-buyback'));
 	const flagged = SOLANA_SIGNERS.filter((s) => s.holdsTokens).map((s) => s.name);
-	for (const name of ['three-buyback', 'club-treasury', 'platform-treasury', 'coin-treasury']) {
+	for (const name of ['club-treasury', 'platform-treasury', 'coin-treasury']) {
 		assert.ok(flagged.includes(name), `${name} must keep its operational token float`);
 	}
 });

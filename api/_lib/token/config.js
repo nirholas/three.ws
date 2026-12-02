@@ -1,15 +1,16 @@
 // $THREE on-chain token layer — shared config + split policy.
 //
-// Centralizes the mint, decimals, treasury wallet, and rewards (reflections)
-// wallet so no literal addresses are scattered across the paid-action endpoints.
+// Centralizes the mint, decimals and treasury wallet so no literal addresses are
+// scattered across the paid-action endpoints.
 // Mirrors the HOLDER_PASS_SECRET boot guard: a value that, if wrong/unset, would
 // route real funds to the wrong place fails loudly in production rather than
 // silently mis-paying.
 //
-// ECONOMY POLICY — NO PLATFORM BURNS. Every $THREE the platform charges routes to
-// the treasury, a holder-rewards (reflections) pool, and — on a sale — the
-// seller/creator. Supply is never destroyed; the treasury funds buybacks instead,
-// without deflation. The `burn` role and burn address
+// ECONOMY POLICY. Every $THREE the platform charges routes to the treasury and,
+// on a sale, the seller/creator. Nothing is paid to holders and the platform
+// never buys its own coin (holder rewards and buybacks are closed products, see
+// api/_lib/closed-products.js), and supply is never destroyed by the platform.
+// The `burn` role and burn address
 // remain ONLY for the user-invoked burn primitive (three_burn in three-token-mcp,
 // where a holder may choose to burn their own bag). No platform split policy below
 // includes a burn leg.
@@ -74,59 +75,6 @@ export function treasuryWalletOrNull() {
 	return env.THREE_TREASURY_WALLET || null;
 }
 
-let _rewardsWarned = false;
-/**
- * Rewards (reflections) wallet that receives the `rewards` share of every split.
- * This is the pool distributed back to $THREE holders pro-rata (Lever: treasury
- * loop). Same fail-closed contract as the treasury: production MUST set
- * THREE_REWARDS_WALLET or fund-routing refuses; dev falls back to the burn sink so
- * the split still has a valid destination and no real wallet is silently credited.
- */
-export function rewardsWallet() {
-	const w = env.THREE_REWARDS_WALLET;
-	if (w) return w;
-	if (process.env.NODE_ENV === 'production') {
-		const e = new Error(
-			'[token] THREE_REWARDS_WALLET is required in production — refusing to route holder-rewards funds to an unset address.',
-		);
-		e.status = 503;
-		e.code = 'rewards_unavailable';
-		throw e;
-	}
-	if (!_rewardsWarned) {
-		_rewardsWarned = true;
-		console.warn(
-			'[token] THREE_REWARDS_WALLET is not set — falling back to the burn sink for dev. ' +
-				'Set THREE_REWARDS_WALLET in production or the holder-rewards share is burned.',
-		);
-	}
-	return burnAddress();
-}
-
-/** Non-throwing rewards lookup for READ paths (public config, status). */
-export function rewardsWalletOrNull() {
-	return env.THREE_REWARDS_WALLET || null;
-}
-
-/**
- * Refuse any lane whose signer is the holder-rewards wallet. The buyback and
- * micro-buy lanes sweep every $THREE their signer holds into the treasury, so a
- * signer that equals the rewards wallet would drain the whole rewards pool. Call
- * this before any RPC spend or sweep instruction is built.
- * @param {string} signerPubkey base58 public key of the lane's signer
- */
-export function assertRewardsNotSwept(signerPubkey) {
-	const rewards = rewardsWalletOrNull();
-	if (rewards && signerPubkey && rewards === String(signerPubkey)) {
-		throw Object.assign(
-			new Error(
-				'[token] THREE_REWARDS_WALLET is the buyback/micro-buy signer: the treasury sweep would move the entire holder-rewards pool. Give the lane its own signer wallet.',
-			),
-			{ code: 'rewards_wallet_is_signer', status: 503 },
-		);
-	}
-}
-
 /**
  * The burn sink (Solana incinerator, unspendable ATA). Retained ONLY for the
  * user-invoked burn primitive (three_burn) and as the dev fallback for unset
@@ -141,38 +89,26 @@ export function burnAddress() {
 //
 // Each policy is an ordered list of legs { role, bps }. bps across legs must
 // sum to 10_000. Roles resolve to addresses:
-//   'treasury' → THREE_TREASURY_WALLET (the platform cut, funds buybacks)
-//   'rewards'  → THREE_REWARDS_WALLET  (the holder reflections pool)
+//   'treasury' → THREE_TREASURY_WALLET (the platform cut)
 //   'seller'   → a per-call address (a marketplace listing's / creator's payout)
-// No platform policy routes to 'burn' — supply is never destroyed (see top note).
+// No platform policy routes to 'burn' and none pays holders (see top note).
 // Every paid surface reuses the same verified-payment path by naming a policy
 // here; the split ratio is a parameter, not a fork of logic.
 export const SPLIT_POLICIES = Object.freeze({
 	// Pay-per-use compute (Forge paid tiers, voice clone, MCP-3D, Granite,
-	// selfie→avatar). 70% funds the platform/buybacks, 30% reflects to holders.
-	consumption: [
-		{ role: 'treasury', bps: 7000 },
-		{ role: 'rewards', bps: 3000 },
-	],
-	// Paid game spins (in-app wheel / actions). Former burn half now reflects to
-	// holders instead of being destroyed.
-	spin: [
-		{ role: 'treasury', bps: 5000 },
-		{ role: 'rewards', bps: 5000 },
-	],
+	// selfie→avatar). The whole payment is the platform's revenue.
+	consumption: [{ role: 'treasury', bps: 10_000 }],
+	// Paid game spins (in-app wheel / actions).
+	spin: [{ role: 'treasury', bps: 10_000 }],
 	// Token-priced marketplace sales (skills, animations, avatars, assets,
-	// collectible resales). Seller/creator keeps 90%, 5% treasury, 5% rewards.
+	// collectible resales). Seller/creator keeps 90%, the platform takes 10%.
 	marketplace_sale: [
 		{ role: 'seller', bps: 9000 },
-		{ role: 'treasury', bps: 500 },
-		{ role: 'rewards', bps: 500 },
+		{ role: 'treasury', bps: 1000 },
 	],
 	// Scarcity drops + rare-name auctions + pay-to-mint. No seller leg (the
-	// platform mints the scarce good); 80% treasury, 20% reflects to holders.
-	scarcity_mint: [
-		{ role: 'treasury', bps: 8000 },
-		{ role: 'rewards', bps: 2000 },
-	],
+	// platform mints the scarce good), so the whole payment is treasury revenue.
+	scarcity_mint: [{ role: 'treasury', bps: 10_000 }],
 });
 
 // Creator-fee claim policy. NOT an on-chain payment split (so it is deliberately
@@ -193,7 +129,6 @@ export const CREATOR_FEE_BUYBACK_BPS = CREATOR_FEE_CLAIM_POLICY.find((l) => l.ro
 
 function resolveRole(role, { sellerWallet } = {}) {
 	if (role === 'treasury') return treasuryWallet();
-	if (role === 'rewards') return rewardsWallet();
 	if (role === 'seller') {
 		if (!sellerWallet) throw badRequest('sellerWallet is required for this split policy');
 		return sellerWallet;
@@ -257,20 +192,15 @@ export function creditBonusBps() {
 
 /** Public, non-secret config for clients to display and build transactions. */
 export function publicConfig() {
-	// Read path: surface treasury/rewards as null when unset rather than throwing.
-	// The strict treasuryWallet()/rewardsWallet() guards stay on fund-routing only.
+	// Read path: surface the treasury as null when unset rather than throwing.
+	// The strict treasuryWallet() guard stays on fund-routing only.
 	const treasury = treasuryWalletOrNull();
-	const rewards = rewardsWalletOrNull();
 	return {
 		mint: TOKEN_MINT,
 		symbol: TOKEN_SYMBOL,
 		decimals: TOKEN_DECIMALS,
 		treasury,
 		treasury_configured: treasury != null,
-		// Holder reflections pool — receives the `rewards` leg of every split and is
-		// distributed back to holders pro-rata by the rewards cron.
-		rewards_wallet: rewards,
-		rewards_configured: rewards != null,
 		// Retained for the user-invoked burn primitive only; no platform split burns.
 		burn_address: burnAddress(),
 		quote_ttl_seconds: env.THREE_QUOTE_TTL_S,

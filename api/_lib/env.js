@@ -1757,14 +1757,6 @@ export const env = {
 	get THREE_TREASURY_WALLET() {
 		return opt('THREE_TREASURY_WALLET');
 	},
-	// Holder-rewards (reflections) wallet that receives the `rewards` share of every
-	// split. The rewards cron (api/cron/rewards-distribute.js) drains this pool back
-	// to holders pro-rata. REQUIRED in production — token/config.js fails closed
-	// (mirrors THREE_TREASURY_WALLET) rather than silently routing rewards to a
-	// placeholder. This is the platform's deflation-free alternative to burning.
-	get THREE_REWARDS_WALLET() {
-		return opt('THREE_REWARDS_WALLET');
-	},
 	// Solana prize wallet for the Social Trading Arena (api/tournaments/*). Holds the
 	// $THREE used to pay tournament winners; the settlement module pays each winning
 	// entry a real on-chain SPL transfer from this wallet. Never logged, never

@@ -352,7 +352,7 @@ WEB3_STORAGE_TOKEN=xxxxx
 ```
 
 #### Solana signer keys (`*_SECRET_KEY_B64`)
-**Optional.** Server-side Solana keypairs the cron jobs and on-chain flows sign with, for example `PUMP_CRON_RELAYER_SECRET_KEY_B64` (pays tx fees for the Pump.fun buyback cron), `COIN_TREASURY_SECRET_KEY_B64`, `THREE_BUYBACK_SECRET_KEY_B64`, `CLUB_SOLANA_TREASURY_SECRET_KEY_B64`, and `PUMP_X402_LAUNCHER_SECRET_KEY_B64`. The roster keeps growing (launch sponsorship, fee bridging, and more each added their own signer): read the `SOLANA_SIGNERS` array in [`api/_lib/solana-signers.js`](../api/_lib/solana-signers.js) for the current full list and each one's purpose rather than trusting an enumeration quoted in prose. Each is the **base64 encoding of the 64 raw secret-key bytes**, the format `decodeSecretKey` expects.
+**Optional.** Server-side Solana keypairs the cron jobs and on-chain flows sign with, for example `PUMP_CRON_RELAYER_SECRET_KEY_B64` (pays tx fees for the Pump.fun buyback cron), `COIN_TREASURY_SECRET_KEY_B64`, `CLUB_SOLANA_TREASURY_SECRET_KEY_B64`, and `PUMP_X402_LAUNCHER_SECRET_KEY_B64`. The roster keeps growing (launch sponsorship, fee bridging, and more each added their own signer): read the `SOLANA_SIGNERS` array in [`api/_lib/solana-signers.js`](../api/_lib/solana-signers.js) for the current full list and each one's purpose rather than trusting an enumeration quoted in prose. Each is the **base64 encoding of the 64 raw secret-key bytes**, the format `decodeSecretKey` expects.
 
 ```
 PUMP_CRON_RELAYER_SECRET_KEY_B64=<base64 of 64-byte keypair>

@@ -31,7 +31,6 @@ function statsOk() {
 	return {
 		token: { mint: THREE_MINT, symbol: '$THREE', price_usd: 2, supply: 1000, decimals: 6, source: 'birdeye' },
 		protocol: { total_agents: 5 },
-		buyback: { enabled: false, commit_pct: 50, three_bought: 0, runs: 0 },
 	};
 }
 
@@ -63,7 +62,7 @@ describe('createThreeTokenData — protocol/activity/burns', () => {
 		expect(s.activity.events).toHaveLength(1);
 		expect(s.burns.status).toBe('ok');
 		expect(s.burns.total_burned).toBe(0);
-		expect(s.protocol.buyback.commit_pct).toBe(50);
+		expect(s.protocol).not.toHaveProperty('buyback');
 		store.destroy();
 	});
 

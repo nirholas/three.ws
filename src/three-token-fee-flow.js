@@ -7,10 +7,11 @@
 // shows up on the page with no change to this file (an unknown key gets a
 // readable label derived from its name).
 //
-// Under the breakdown, "where the money is": the treasury and reserve
-// wallets with copy buttons, Solscan links and their live $THREE and USDC
-// balances (GET /api/three-token/wallets, real RPC reads), plus a summary of
-// the buyback history the page already loads for its buyback panel.
+// Under the breakdown, "where the money is": the treasury wallet with a copy
+// button, a Solscan link and its live $THREE and USDC balances
+// (GET /api/three-token/wallets, real RPC reads). The platform never buys
+// $THREE and pays nothing to holders (both are closed products, see
+// api/_lib/closed-products.js), so there is no buyback or rewards line here.
 
 import { errorStateHTML } from './shared/state-kit.js';
 
@@ -38,8 +39,7 @@ export const POLICY_COPY = {
 
 export const ROLE_COPY = {
 	seller: { label: 'Seller or creator', note: 'keeps the sale' },
-	treasury: { label: 'Treasury', note: 'may fund discretionary $THREE purchases' },
-	rewards: { label: 'Platform reserve', note: 'retained by the platform' },
+	treasury: { label: 'Treasury', note: 'platform revenue' },
 };
 
 // Display order: the policies people meet most first. Anything not listed
@@ -136,11 +136,7 @@ export function renderPolicies(config) {
 const WALLET_COPY = {
 	treasury: {
 		label: 'Treasury',
-		note: 'Receives the treasury share of every split and may fund discretionary $THREE purchases.',
-	},
-	rewards: {
-		label: 'Platform reserve wallet',
-		note: 'Receives the reserve share of each split and is retained by the platform. It is not paid to holders.',
+		note: 'Receives the platform share of every split. It is platform revenue: it is not used to buy $THREE and is not paid to holders.',
 	},
 };
 
@@ -205,23 +201,12 @@ export function renderWallets(snapshot) {
 	return `<ul class="tk-ff-wallets">${wallets.map(renderWallet).join('')}</ul>${stamp ? `<p class="tk-ff-src">${esc(stamp)}</p>` : ''}`;
 }
 
-/** One-line summary of the buyback history the page already fetched. */
-export function renderBuybackSummary(bb) {
-	if (!bb) return '';
-	const runs = Number(bb.runs) || 0;
-	if (!runs) {
-		return `<p class="tk-ff-bb">No treasury buyback has run yet. Each one will appear in <a href="#tk-bb-proof">Programmatic buybacks</a> with its Solscan receipt.</p>`;
-	}
-	const bought = fmtTokenAmount(bb.three_bought);
-	return `<p class="tk-ff-bb">${runs.toLocaleString('en-US')} buyback${runs === 1 ? '' : 's'} so far, ${esc(bought)} $THREE bought into the treasury. <a href="#tk-bb-proof">See every receipt</a></p>`;
-}
-
 // ── styles (theme tokens come from the page's --tk-* variables) ──────────────
 export const FEE_FLOW_CSS = `
 	.tk-ff { margin-top:18px; }
 	.tk-ff-lead { color:var(--tk-muted); font-size:13.5px; line-height:1.6; margin:0 0 16px; max-width:720px; }
-	.tk-ff-lead a, .tk-ff-src a, .tk-ff-bb a { color:var(--tk-link); text-decoration:none; }
-	.tk-ff-lead a:hover, .tk-ff-src a:hover, .tk-ff-bb a:hover { text-decoration:underline; }
+	.tk-ff-lead a, .tk-ff-src a { color:var(--tk-link); text-decoration:none; }
+	.tk-ff-lead a:hover, .tk-ff-src a:hover { text-decoration:underline; }
 	.tk-ff-list, .tk-ff-legend, .tk-ff-wallets { list-style:none; margin:0; padding:0; }
 	.tk-ff-list { display:grid; gap:14px; }
 	.tk-ff-row { padding:14px; border-radius:12px; background:var(--tk-inset); border:1px solid var(--tk-border); transition:border-color .15s; }
@@ -235,7 +220,6 @@ export const FEE_FLOW_CSS = `
 	.tk-ff-seg-t { font-size:12px; font-weight:700; font-family:ui-monospace,Menlo,monospace; color:#07130c; white-space:nowrap; overflow:hidden; text-overflow:clip; padding:0 6px; }
 	.tk-ff-r-seller { background:#a78bfa; }
 	.tk-ff-r-treasury { background:#4ade80; }
-	.tk-ff-r-rewards { background:#22d3ee; }
 	.tk-ff-r-other { background:#fbbf24; }
 	.tk-ff-legend { display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:10px; }
 	.tk-ff-leg { display:flex; align-items:baseline; gap:7px; font-size:13px; color:var(--tk-text-2); min-width:0; }
@@ -260,7 +244,7 @@ export const FEE_FLOW_CSS = `
 	.tk-ff-bal-k { font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--tk-dim); }
 	.tk-ff-bal-v { font-size:18px; font-weight:700; font-family:ui-monospace,Menlo,monospace; color:var(--tk-text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 	.tk-ff-bal-v.tk-ff-muted { font-size:13px; font-weight:600; color:var(--tk-muted); font-family:inherit; }
-	.tk-ff-src, .tk-ff-bb { font-size:12.5px; color:var(--tk-dim); margin:12px 0 0; line-height:1.55; }
+	.tk-ff-src { font-size:12.5px; color:var(--tk-dim); margin:12px 0 0; line-height:1.55; }
 	.tk-ff-skel-row { height:98px; margin-bottom:14px; }
 	@media (max-width:560px){ .tk-ff-bar { height:26px; } .tk-ff-seg-t { font-size:11px; padding:0 3px; } }
 	@media (prefers-reduced-motion: reduce){ .tk-ff-row, .tk-ff-seg, .tk-ff-btn { transition:none; } }
@@ -273,20 +257,17 @@ const SKELETON_ROWS = (n) => Array.from({ length: n }, () => '<div class="tk-ske
  * independently so one failing never blanks the other.
  * @param {HTMLElement} host
  * @param {{ copyText: (text: string) => Promise<boolean> }} deps
- * @returns {{ setBuyback: (bb: object|null) => void }}
  */
 export function mountFeeFlow(host, { copyText }) {
 	host.innerHTML = `
 		<h2>Where every $100 goes</h2>
-		<p class="tk-ff-lead">Every payment made in $THREE is split on-chain by a published policy, each share paid straight to its wallet. These splits are read live from <a href="/api/token/config" target="_blank" rel="noopener">the public token config</a>, the same one the payment code enforces. The platform never burns $THREE: every share goes to a seller, the treasury, or the platform reserve, and nothing is destroyed. <a href="/docs/three-thesis">How $THREE is used</a></p>
+		<p class="tk-ff-lead">Every payment made in $THREE is split on-chain by a published policy, each share paid straight to its wallet. These splits are read live from <a href="/api/token/config" target="_blank" rel="noopener">the public token config</a>, the same one the payment code enforces. The platform never burns $THREE: every share goes to a seller or the treasury, and nothing is destroyed. The platform does not buy $THREE with its revenue and pays nothing to holders. <a href="/docs/three-thesis">How $THREE is used</a></p>
 		<div data-ff-policies aria-live="polite" aria-busy="true">${SKELETON_ROWS(3)}</div>
 		<h3 class="tk-ff-sub">Where the money is</h3>
-		<div data-ff-wallets aria-live="polite" aria-busy="true">${SKELETON_ROWS(1)}</div>
-		<div data-ff-bb></div>`;
+		<div data-ff-wallets aria-live="polite" aria-busy="true">${SKELETON_ROWS(1)}</div>`;
 
 	const policiesEl = host.querySelector('[data-ff-policies]');
 	const walletsEl = host.querySelector('[data-ff-wallets]');
-	const bbEl = host.querySelector('[data-ff-bb]');
 
 	const loadJson = (url) =>
 		fetch(url, { headers: { accept: 'application/json' } }).then((r) =>
@@ -342,8 +323,4 @@ export function mountFeeFlow(host, { copyText }) {
 
 	loadPolicies();
 	loadWallets();
-
-	return {
-		setBuyback(bb) { bbEl.innerHTML = renderBuybackSummary(bb); },
-	};
 }

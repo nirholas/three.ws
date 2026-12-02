@@ -32,82 +32,63 @@ address (the `X402_PAY_TO_*` getters in [env.js](../api/_lib/env.js)).
 Every $THREE-priced purchase (Forge paid tiers, paid spins, token-priced
 marketplace sales, scarcity mints, copy-trading performance fees) is split by a
 named policy in [token/config.js](../api/_lib/token/config.js) and paid straight
-to these two wallets by the buyer's own transaction. Both are **required in
-production and fail closed**: unset, `/api/token/quote` answers `503
-treasury_unavailable` (or `rewards_unavailable`) and no purchase can be priced
+to the seller (on a marketplace sale) and the treasury by the buyer's own
+transaction. The treasury and the quote key are **required in production and
+fail closed**: unset, `/api/token/quote` answers `503
+treasury_unavailable` and no purchase can be priced
 at all. The refusal says "Paying in $THREE is not switched on yet, so nothing
 was charged." with no retry hint, and the Forge pay sheet reads
-`treasury_configured` / `rewards_configured` from `/api/token/config` to show
+`treasury_configured` from `/api/token/config` to show
 that state before a buyer reaches the wallet (see
 [x402.md](x402.md#three-is-a-token-2022-mint-never-pass-a-default-token-program)).
 
 | Env var | Role | Production state (2026-10-25) |
 | ------- | ---- | ----------------------------- |
-| `THREE_TREASURY_WALLET` | Platform cut of every split; the pot the buyback lane buys into | **Unset, awaiting the owner's address.** Candidate: `wwwwwDxFWRn7grgr3Esrsg5C6NvDoDHSA4gaCffccrU` (the x402 receiver) |
-| `THREE_REWARDS_WALLET` | Holder reflections pool, planned pro-rata by the `rewards-distribute` cron | **Unset, awaiting the owner's address.** Candidate: `WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW` (the economy master), with the conflict below |
+| `THREE_TREASURY_WALLET` | Platform share of every split | **Unset, awaiting the owner's address.** Candidate: `wwwwwDxFWRn7grgr3Esrsg5C6NvDoDHSA4gaCffccrU` (the x402 receiver) |
 | `THREE_QUOTE_SECRET` | HMAC key that seals a quote's amount, split and destinations | **Set.** Secret Manager `three-quote-secret` (48 random bytes, base64url), `three-ws@` has `secretAccessor`, wired as a secret reference since revision `three-ws-api-00466-85g` |
 
-Neither wallet has ever been set on any `three-ws-api` revision (all 465 through
-2026-09-30 were checked, and the live service env was re-read on 2026-10-25 with
-the same result), so there is no prior value to restore. Both candidates
-are ordinary system-owned mainnet accounts that can hold $THREE: the x402
-receiver already holds a $THREE token account, the economy master has none yet
-and the buyer's transaction creates it (`src/token-pay.js` adds an idempotent
-ATA create for every leg). They are written here as candidates, not values,
-because the wallets decide where every buyer's $THREE lands and the owner has
-not named them. Setting them is one config-only command once the
-owner confirms:
+There is no rewards wallet. Holder rewards and $THREE buybacks are closed
+products ([closed-products.js](../api/_lib/closed-products.js)): paying holders
+a share of platform revenue makes the coin look like an investment contract,
+and the platform buying its own coin with revenue is price support. The
+platform share of every split is platform revenue and goes to the treasury
+only; it is never used to buy $THREE and never paid to holders. A leftover
+`THREE_REWARDS_WALLET`, `THREE_BUYBACK_*` or `THREE_MICROBUY_*` value on the
+service is ignored.
+
+The treasury has never been set on any `three-ws-api` revision (all 465
+through 2026-09-30 were checked, and the live service env was re-read on
+2026-10-25 with the same result), so there is no prior value to restore. The
+candidate is an ordinary system-owned mainnet account that already holds a
+$THREE token account; the buyer's transaction creates one if needed
+(`src/token-pay.js` adds an idempotent ATA create for every leg). It is
+written here as a candidate, not a value, because it decides where every
+buyer's $THREE lands and the owner has not named it. Setting it is one
+config-only command once the owner confirms:
 
     gcloud run services update three-ws-api --region us-central1 --project aerial-vehicle-466722-p5 \
-      --update-env-vars THREE_TREASURY_WALLET=<treasury>,THREE_REWARDS_WALLET=<rewards>
+      --update-env-vars THREE_TREASURY_WALLET=<treasury>
 
-Setting them arms no transfer on its own. `rewards-distribute` only plans (it
-never sends), and the buyback, micro-buy and fee-bridge lanes that sweep $THREE
-into the treasury stay off until `THREE_BUYBACK_ENABLED`,
-`THREE_MICROBUY_ENABLED` or `FEE_BRIDGE_ENABLED` is set, none of which is.
+Setting it arms no transfer on its own: it only names where buyers' payments
+land. Readiness is reported live by the `three_token_rail` subsystem in
+`/api/healthz`.
 
-**The rewards candidate conflicts with the buyback signer.**
-`THREE_BUYBACK_SECRET_KEY_B64` resolves to the economy master too, and the
-micro-buy lane falls back to that key when `THREE_MICROBUY_SECRET_KEY_B64` is
-unset. Both lanes "self-heal" by sweeping the signer's entire $THREE balance to
-the treasury (`sweepStrandedThree`, `sweepMicrobuyThree`). With the rewards pool
-on the economy master, arming either lane would move the whole holder-rewards
-pool into the treasury. Before arming either lane, give the rewards pool its
-own keypair (and point `REWARDS_DISTRIBUTOR_SECRET` at it), or give the buyback
-and micro-buy lanes keys of their own.
-
-The rewards pool **must** be the wallet `REWARDS_DISTRIBUTOR_SECRET` resolves to,
-or the pool accrues into an address the distribution cron cannot sign for. The
-two receivers must also stay **distinct**: `rewards-distribute` reads the rewards
-wallet's whole $THREE balance as the distributable pool, so pointing it at the
-treasury would plan to hand out the treasury itself. Readiness is reported live
-by the `three_token_rail` subsystem in `/api/healthz`.
-
-No platform split routes to the burn sink. Supply is never destroyed; the
-treasury funds buybacks instead ([token/config.js](../api/_lib/token/config.js)).
+No platform split routes to the burn sink. Supply is never destroyed
+([token/config.js](../api/_lib/token/config.js)).
 
 #### Receiver rollout
 
 1. Preflight (read-only, signs and sends nothing):
 
-       npm run token:preflight -- --treasury <treasury> --rewards <rewards>
+       npm run token:preflight -- --treasury <treasury>
 
-   It validates both addresses, reads mainnet to confirm each is an ordinary
-   system-owned wallet and shows any existing $THREE token account, flags a
-   rewards/signer conflict against the loaded buyback and micro-buy signers, and
-   prints the exact `--update-env-vars` command (never `--set-env-vars`, which
+   It validates the address, reads mainnet to confirm it is an ordinary
+   system-owned wallet and shows any existing $THREE token account, and prints
+   the exact `--update-env-vars` command (never `--set-env-vars`, which
    replaces the whole env set). Exit code 0 means safe to apply.
-2. Apply the printed command once the owner has confirmed both addresses.
+2. Apply the printed command once the owner has confirmed the address.
 3. Verify: `/api/healthz` reports `three_token_rail` `ok`, and a signed-in
-   `POST /api/token/quote` returns a quote carrying both destinations.
-4. Buyback decision: separate the buyback signer from the rewards wallet before
-   arming either lane. This is now enforced in code. `planBuyback`,
-   `executeBuyback`, `sweepStrandedThree`, `planMicrobuy`, `executeMicrobuy` and
-   `sweepMicrobuyThree` refuse with `rewards_wallet_is_signer` (before any RPC
-   spend) when the signer equals `THREE_REWARDS_WALLET`
-   ([assertRewardsNotSwept](../api/_lib/token/config.js)), and the
-   `three_token_rail` health check reports `down` with
-   `conflict: rewards_wallet_is_signer` when an armed lane has that signer.
+   `POST /api/token/quote` returns a quote whose platform leg is the treasury.
 
 ### Payout treasuries (outbound - pay third parties out-of-band)
 | Env var (secret) | Pays | Network |
@@ -158,8 +139,8 @@ encodings, minimum balances, guards, funding tool - in the
 | coin launch dev buy (`/launch`) | the bonding curve | **1%** of the dev buy | fee transfer inside the launch tx; no dev buy, no fee |
 | `pump-launch` | `X402_PAY_TO_SOLANA/BASE` | 100% of $5 | pump.fun creator rewards accrue on-chain to nominated wallet |
 | `ring-settle` (internal) | `X402_PAY_TO_SOLANA` | 100% | recirculates (dogfood volume) |
-| $THREE purchase (Forge High, spin, scarcity mint) | `THREE_TREASURY_WALLET` + `THREE_REWARDS_WALLET` | 50-80% treasury (consumption 70%, spin 50%, scarcity mint 80%) | remainder reflects to holders; no seller leg |
-| $THREE marketplace sale | seller + the two receivers above | 5% treasury | seller keeps 90%, 5% reflects to holders |
+| $THREE purchase (Forge High, spin, scarcity mint) | `THREE_TREASURY_WALLET` | 100% treasury | no seller leg, nothing paid to holders |
+| $THREE marketplace sale | seller + the treasury | 10% treasury | seller keeps 90% |
 | claimed pump.fun creator fee (launcher claimer) | agent wallet, then creator payout | 50% buyback earmark | 50% to the creator's payout wallet; not an on-chain payment split (`CREATOR_FEE_CLAIM_POLICY`) |
 | vanity bounty | worker | escrow-based | from `VANITY_BOUNTY_PAYOUT_KEY` (→ club treasury fallback) |
 
@@ -240,7 +221,7 @@ recurring payout crons that forward the flows above:
 | `treasury-topup` | SOL refill → every low engine signer | `ECONOMY_MASTER_SECRET_BASE58` (funding root) |
 | `club-payouts` | tip sweeps → dancers | `CLUB_SOLANA_TREASURY_*` / `CLUB_EVM_TREASURY_*` |
 | `cosmetic-splits-sweep` | creator USDC payouts | `COSMETIC_SPLIT_TREASURY_*` |
-| `run-buyback` / `run-three-buyback` | coin/$THREE buybacks | `PUMP_CRON_RELAYER_*` / `THREE_BUYBACK_*` |
+| `run-buyback` | a creator's own agent-coin buyback | `PUMP_CRON_RELAYER_*` |
 | `run-distribute-payments` | coin creator/holder payouts | `PUMP_CRON_RELAYER_*` |
 | `process-withdrawals` | user withdrawals | `PLATFORM_TREASURY_KEYPAIR` + `EVM_TREASURY_PRIVATE_KEY` |
 | `x402-autonomous-loop` / `x402-seed-cron` | x402 self-spend (closed loop) | `X402_SEED_SOLANA_SECRET_BASE58` |

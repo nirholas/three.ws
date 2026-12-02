@@ -17,7 +17,6 @@ import { sql } from '../db.js';
 import { insertNotification } from '../notify.js';
 import { logAudit } from '../audit.js';
 import { getFeeBps } from '../fee.js';
-import { loadBuybackSigner } from '../token/buyback.js';
 import { treasuryWalletOrNull } from '../token/config.js';
 import { marketplaceFeeRecipient } from '../marketplace-platform-fee.js';
 import { SOLANA_USDC_MINT } from '../../payments/_config.js';
@@ -79,28 +78,23 @@ export function saleFeeBps() {
 }
 
 /**
- * Where the sale fee goes: USDC to the $THREE buyback wallet, whose balance the
- * run-three-buyback cron turns into market buys routed to the treasury; $THREE
- * straight to the treasury. Falls back to the marketplace fee wallet. Null means
- * no fee can be routed, and the sale then charges none.
+ * Where the sale fee goes: the treasury, in whichever currency the sale settled.
+ * The platform never converts a fee into $THREE (buybacks are a closed product,
+ * see api/_lib/closed-products.js). Falls back to the marketplace fee wallet.
+ * Null means no fee can be routed, and the sale then charges none.
  */
-export async function feeRecipient(currency) {
-	if (currency === 'THREE') {
-		const treasury = treasuryWalletOrNull();
-		if (treasury) return treasury;
-	} else {
-		const signer = await loadBuybackSigner().catch(() => null);
-		if (signer) return signer.publicKey.toBase58();
-	}
+export async function feeRecipient() {
+	const treasury = treasuryWalletOrNull();
+	if (treasury) return treasury;
 	const fallback = await marketplaceFeeRecipient();
 	return fallback ? fallback.toBase58() : null;
 }
 
 /** Fee rate to lock in at accept time: zero when nothing could receive it. */
-export async function effectiveFeeBps(currency) {
+export async function effectiveFeeBps() {
 	const bps = saleFeeBps();
 	if (bps === 0) return 0;
-	return (await feeRecipient(currency)) ? bps : 0;
+	return (await feeRecipient()) ? bps : 0;
 }
 
 // ── Store (swappable for tests) ──────────────────────────────────────────────
@@ -226,7 +220,7 @@ export const defaultSteps = {
 
 	async pay_fee({ transfer, listing }) {
 		if (BigInt(String(transfer.fee_atomics)) <= 0n) return;
-		const to = await feeRecipient(transfer.currency);
+		const to = await feeRecipient();
 		if (!to) throw Object.assign(new Error('no fee wallet is configured'), { code: 'fee_wallet_unavailable' });
 		const legId = `fee:${transfer.id}`;
 		const { signature } = await escrowPay({ transfer, listing, legId, column: 'fee', to, atomics: transfer.fee_atomics });

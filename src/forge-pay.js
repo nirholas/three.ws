@@ -61,7 +61,7 @@ const PHASE_COPY = {
 	settling: 'Verifying your payment…',
 };
 
-const NOT_CONFIGURED_CODES = new Set(['treasury_unavailable', 'rewards_unavailable', 'quote_signing_unavailable']);
+const NOT_CONFIGURED_CODES = new Set(['treasury_unavailable', 'quote_signing_unavailable']);
 
 function notConfiguredState() {
 	return {
@@ -80,7 +80,7 @@ function notConfiguredState() {
 async function consumptionRailReady() {
 	try {
 		const cfg = await fetchTokenConfig();
-		const configured = { treasury: cfg?.treasury_configured, rewards: cfg?.rewards_configured };
+		const configured = { treasury: cfg?.treasury_configured };
 		const roles = (cfg?.split_policies?.consumption || []).map((leg) => leg.role);
 		return { ready: roles.every((role) => configured[role] !== false), recipients: paymentRecipients(cfg) };
 	} catch {
@@ -146,7 +146,7 @@ function classifyError(err) {
 			cta: { label: 'Try again', retry: true },
 		};
 	}
-	// A fund-routing variable (treasury, holder rewards, quote signing secret) is
+	// A fund-routing variable (the treasury wallet or the quote signing secret) is
 	// unset on this deployment. No retry can succeed until an operator sets it,
 	// so the state says so and offers none.
 	if (NOT_CONFIGURED_CODES.has(code) || err?.configured === false) return notConfiguredState();

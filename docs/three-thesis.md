@@ -29,10 +29,9 @@ Each item names the mechanism and where it lives in the repository.
 
 ## How revenue and the treasury are handled
 
-- The platform splits each payment made in $THREE on-chain by a published policy, read live from `/api/token/config`. The shares go to the seller or creator, the treasury, and a platform reserve wallet. **No share is routed to holders as a reward, yield, dividend or revenue share.**
-- **Treasury purchases.** The treasury may use part of platform revenue to acquire $THREE for platform use ([api/_lib/token/buyback.js](../api/_lib/token/buyback.js)). This is discretionary, can change or stop at any time, and is not a promise of price support. Every purchase is recorded on-chain and listed on the token page.
+- The platform splits each payment made in $THREE on-chain by a published policy, read live from `/api/token/config`. The shares go to the seller (on a marketplace sale) and the treasury. **No share is routed to holders as a reward, yield, dividend or revenue share.**
+- **No buybacks.** The platform does not use its revenue to buy $THREE, at any size or frequency. Buybacks are a closed product ([api/_lib/closed-products.js](../api/_lib/closed-products.js)): a platform buying its own coin is price support, and nothing here promises or engineers a price.
 - **No platform burns.** The platform does not destroy $THREE. A user or an agent can choose to burn tokens they own with the `three_burn` tool in `packages/three-token-mcp`.
-- **A disabled micro-acquisition tool** exists in the code ([docs/three-microbuy.md](three-microbuy.md)). It is off by default and requires counsel review before it can be enabled.
 
 ## Risks
 
