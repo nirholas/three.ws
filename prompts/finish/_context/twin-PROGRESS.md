@@ -64,7 +64,7 @@ Fixed live /extract 422 (PDAL writers.ply precision on binary), redeployed worke
 Commits: 40beeec6f (API, MCP), e0582e116 (catalogs), b2bc68987 (/synthetic page), 5e5879df1 (docs, pages, changelog, STRUCTURE).
 Verified: synthetic-api (17) and synthetic-preview-math (6) tests pass; page loaded in headless browser with real /api/catalog calls, instance and depth passes screenshotted; 402 challenge from the API for 1000 images.
 Remaining:
-- Worker not deployed (owner gate): `gcloud builds submit --config workers/synthetic-data/cloudbuild.yaml`, then `--update-env-vars GCP_SYNTHETIC_DATA_URL=...` (and GCP_RECONSTRUCTION_KEY if absent) on three-ws-api.
+- Worker is live (synthetic-data-service, min 0, GCP_SYNTHETIC_DATA_URL set on three-ws-api rev 00569). A 4-image job ran live: 8 annotations, dataset.zip with annotations/coco.json in GCS, 46 s. Redeploys must submit from a staged git archive of the worker dir.
 - 500-image local render (docker synthetic-data:dev, out in the session scratch) was at 3 of ~11 shards; then verify fiftyone Dataset.from_dir, pycocotools, 20 mask spot-checks, one-epoch detector.
 - Auto-label lane (SAM 2 + CVAT) and photoreal pass proof not built.
 - Depth pass shows a visible ground edge in the preview (cosmetic); semantic and normals tabs not screenshotted.
@@ -76,3 +76,4 @@ Remaining:
 - Order 203 closed: usdchecker (UsdValidation via usd-core, scripts/twin-usd-check.py) on the fixture export reports 0 errors, 0 warnings, variant set current/optimized, 150 prims. The cuOpt GPU lane stays an optional scale lane (not a DoD line); OR-Tools serves halls up to 200 machines and 600 slots.
 
 - 2026-12-02 (205, later): KHR_materials_variants GLB export for AR added with 3 tests (src/homes/khr-export.js, wired into View in AR); armchair generated through the free Forge lane so two-bed-apartment has 12 of 12 roles; homes suite 55 tests green. PDF-to-house timing NOT measured: scripts/homes-pdf-timing.mjs drops a real PDF on /floor-plan-to-3d, but the host ran at load 50 to 76 and the dev server dropped requests (ERR_NETWORK_CHANGED). Rerun on a quiet host: start API on 8091 and Vite on 3199, then node scripts/homes-pdf-timing.mjs <dir>. Phone dollhouse/walk fps also unmeasured; real-phone fps is an owner check.
+- Auto-label lane written (workers/synthetic-data/autolabel.py, tools/autolabel.py, test_autolabel.py; COCO plus CVAT mask XML); not yet run against real SAM 2 weights or committed.

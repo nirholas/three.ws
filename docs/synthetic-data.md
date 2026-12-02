@@ -88,3 +88,7 @@ A recipe of 24 images or fewer starts at once and answers `202 { job, poll }`. A
 ## Operations
 
 The API reaches the worker through `GCP_SYNTHETIC_DATA_URL` and `GCP_RECONSTRUCTION_KEY`. Without them the free tier answers `503 not_configured` with that message and the paid route still returns its 402 quote. Deploy the worker with `gcloud builds submit --config workers/synthetic-data/cloudbuild.yaml` (min instances 0).
+
+## Live worker check
+
+On 2026-12-02 a 4-image recipe (crate, barrel, toolbox, jerrycan from the catalog, warehouse scene, seed 11) ran end to end on the deployed worker: queued, fetched, rendered and uploaded in 46 s, job `a1c9e9a7b23f27b60a6a72c36397a4acde5aa086`. The result was 4 images and 8 annotations, and `dataset.zip` (39 files, 378 KB) opened with `annotations/coco.json`, `manifest.json` and `report.json` in the public bucket under `synthetic/<job>/`. The key was read from Secret Manager into an environment variable for the call and never written to disk.
