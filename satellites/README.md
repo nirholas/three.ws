@@ -11,6 +11,7 @@ main repository.
 | [`oracle-desk`](./oracle-desk) | Autonomous pump.fun trading desk on the three.ws Oracle: six desks, a head that fires losing strategy seats, paper by default | `nirholas/oracle-desk` |
 | [`vision-assistant`](./vision-assistant) | Voice and vision assistant for three.ws agents: share a camera, tab or screen and talk about it over the three.ws speech, chat, vision and voice APIs (Apache-2.0, derived from Convai's web assistant) | `nirholas/threews-vision-assistant` |
 | [`threews-cli`](./threews-cli) | Go command line for the three.ws API: agents, runs, automations, skills, webhooks and every operation in the pinned OpenAPI contract, with a spend gate | `nirholas/threews-cli` |
+| [`agent-evals`](./agent-evals) | Eval toolkit for three.ws agents: scenarios as JSON or CSV, a headless runner over the live chat, speech recognition and speech synthesis APIs, latency percentiles against SLAs, failure classes, an LLM judge, a CLI and a local web UI (Apache-2.0, derived from Convai Evals) | `nirholas/threews-agent-evals` |
 
 Build every publishable tree with:
 

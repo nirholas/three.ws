@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-02",
+			"title": "Test your agent's speed and behavior with Agent Evals",
+			"summary": "Agent Evals is a new open source toolkit that runs scripted conversations against a live three.ws agent and reports what happened. Write scenarios as JSON or CSV, run them from the command line or a local web page, and get time to first chunk and total time percentiles for typed and spoken turns, a named reason for every failure, checks on the words and actions of each reply, and an optional grade from an agent acting as judge. It is derived under Apache-2.0 from Convai Evals and ships as a satellite repository.",
+			"tags": [
+				"sdk",
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-02",
 			"title": "threews: a command line for the three.ws API",
 			"summary": "A Go CLI that creates and runs agents, sends messages, schedules automations and calls any of the 224 documented operations from a terminal or script. It signs in with an API key, checks its commands against a pinned copy of the OpenAPI contract, and never pays or spends on-chain without an explicit --yes after printing the request.",
 			"tags": [

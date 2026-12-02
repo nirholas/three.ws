@@ -18,6 +18,7 @@ Those notices live alongside the code they cover:
   satellites/vision-assistant/NOTICE  derived from Convai Vision Assistant
                                       for the web (Apache-2.0)
   satellites/threews-cli/NOTICE       derived from Convai CLI (Apache-2.0)
+  satellites/agent-evals/NOTICE       derived from Convai Evals (Apache-2.0)
 
 Modly (https://github.com/lightningpixel/modly), MIT License,
 Copyright (c) 2026 Lightning Pixel. three.ws builds on it in these places,

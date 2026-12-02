@@ -913,6 +913,13 @@
 			"npm": null
 		},
 		{
+			"repo": "threews-agent-evals",
+			"path": "satellites/agent-evals",
+			"direction": "out",
+			"exporter": "growth-satellites",
+			"npm": null
+		},
+		{
 			"repo": "3d-avatar-companion",
 			"path": "walk-sdk",
 			"direction": "out",
