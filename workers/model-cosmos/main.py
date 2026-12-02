@@ -56,12 +56,21 @@ ORPHAN_AFTER_SECS = float(os.environ.get("ORPHAN_AFTER_SECS", "240"))
 JOB_TIMEOUT_SECS = float(os.environ.get("JOB_TIMEOUT_SECS", "1500"))
 MODEL_LOAD_ATTEMPTS = int(os.environ.get("MODEL_LOAD_ATTEMPTS", "3"))
 MODEL_LOAD_RETRY_BASE_S = float(os.environ.get("MODEL_LOAD_RETRY_BASE_S", "20"))
+# How long a job that arrives during a cold start waits for the model. The cold load over the
+# gcsfuse weights mount measured 1109.8 s on an RTX PRO 6000 (2026-12-02); the old fixed 900 s
+# failed the first job after every cold start, so the default leaves more than double that.
+DEFAULT_LOAD_WAIT_SECS = 2400.0
+
+
+def _load_wait_secs() -> float:
+    return float(os.environ.get("LOAD_WAIT_SECS", DEFAULT_LOAD_WAIT_SECS))
 
 TERMINAL = frozenset({"done", "failed"})
 
 _pipe = None
 _ready: Optional[asyncio.Event] = None
 _load_error: Optional[str] = None
+_load_failed: Optional[asyncio.Event] = None
 _load_attempts = 0
 _load_seconds: Optional[float] = None
 _gpu_name: Optional[str] = None
@@ -246,6 +255,7 @@ async def _load_bg() -> None:
         except Exception as exc:  # noqa: BLE001 - surfaced through /health
             if attempt >= MODEL_LOAD_ATTEMPTS:
                 _load_error = safe_error(exc, context="model load")
+                _load_failed.set()
                 return
             delay = MODEL_LOAD_RETRY_BASE_S * (2 ** (attempt - 1))
             log.warning("model load attempt %d failed (%s); retrying in %.0fs", attempt, exc, delay)
@@ -254,12 +264,13 @@ async def _load_bg() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global _bucket, _ready, _gpu_lock
+    global _bucket, _ready, _load_failed, _gpu_lock
     if TASK_BUCKET:
         from google.cloud import storage
 
         _bucket = storage.Client().bucket(TASK_BUCKET)
     _ready = asyncio.Event()
+    _load_failed = asyncio.Event()
     _gpu_lock = asyncio.Lock()
     asyncio.create_task(_load_bg())
     yield
@@ -355,13 +366,36 @@ async def _heartbeat(task_id: str) -> None:
             log.warning("[%s] heartbeat failed: %s", task_id, exc)
 
 
+class ModelLoadTimeout(Exception):
+    pass
+
+
+class ModelUnavailable(Exception):
+    pass
+
+
+async def _wait_for_model() -> None:
+    """Wait until the model is loaded, or fail as soon as the load gives up."""
+    ready = asyncio.ensure_future(_ready.wait())
+    failed = asyncio.ensure_future(_load_failed.wait())
+    try:
+        await asyncio.wait_for(asyncio.wait({ready, failed}, return_when=asyncio.FIRST_COMPLETED), timeout=_load_wait_secs())
+    except asyncio.TimeoutError as exc:
+        raise ModelLoadTimeout from exc
+    finally:
+        ready.cancel()
+        failed.cancel()
+    if not _ready.is_set():
+        raise ModelUnavailable(_load_error or "model load failed")
+
+
 async def _run(task_id: str, req: GenerationRequest) -> None:
     beat = asyncio.create_task(_heartbeat(task_id))
     timings: dict = {}
     try:
         if not _ready.is_set():
             await _update(task_id, status="queued", detail="model loading")
-            await asyncio.wait_for(_ready.wait(), timeout=900)
+            await _wait_for_model()
         async with _gpu_lock:
             _queue.remove(task_id)
             started = time.monotonic()
@@ -427,6 +461,22 @@ async def _run(task_id: str, req: GenerationRequest) -> None:
                 live=False,
             )
             log.info("[%s] done mode=%s %s", task_id, req.mode, timings)
+    except ModelLoadTimeout:
+        await _update(
+            task_id,
+            status="failed",
+            error_code="model_load_timeout",
+            error="the model was still loading after a cold start; try again in a few minutes",
+            live=False,
+        )
+    except ModelUnavailable as exc:
+        await _update(
+            task_id,
+            status="failed",
+            error_code="model_unavailable",
+            error=f"the model could not be loaded: {exc}",
+            live=False,
+        )
     except asyncio.TimeoutError:
         await _update(
             task_id,
