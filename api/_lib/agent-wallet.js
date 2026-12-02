@@ -28,6 +28,7 @@ import { encryptSecret, decryptSecret, isEncryptedSecret } from './secret-box.js
 // importing it costs nothing, and concurrent first-time dynamic imports of the
 // same module could resolve to different instances under a test module registry.
 import { sql } from './db.js';
+import { sealOptsFor } from './agent-key-seal.js';
 import { assertCustodyAllowedForAgent } from './custody-policy.js';
 
 const randomBytes = (n) => {
@@ -49,7 +50,10 @@ export { encryptSecret, decryptSecret, isEncryptedSecret };
  * Returns { address, encrypted_key } where encrypted_key is the AES-GCM
  * encrypted private key (base64). Store encrypted_key in agent meta.
  */
-export async function generateAgentWallet() {
+// `sealOpts` is passed through to encryptSecret: sealOptsFor(meta) from
+// ./agent-key-seal.js, so a new key for an agent whose owner sealed its wallet
+// under Cloud KMS is sealed the same way.
+export async function generateAgentWallet(sealOpts = {}) {
 	// Generate 32 random bytes for a private key
 	const pk = randomBytes(32);
 	const pkHex = '0x' + Array.from(pk, (b) => b.toString(16).padStart(2, '0')).join('');
@@ -58,7 +62,7 @@ export async function generateAgentWallet() {
 	const { computeAddress } = await import('ethers');
 	const address = computeAddress(pkHex);
 
-	const encrypted_key = await encrypt(pkHex);
+	const encrypted_key = await encrypt(pkHex, sealOpts);
 	return { address, encrypted_key };
 }
 
@@ -127,7 +131,7 @@ export async function getOrCreateAgentEvmWallet(agentId, { chainId = 8453 } = {}
 
 	// New accounts never get a platform-held key (api/_lib/custody-policy.js).
 	await assertCustodyAllowedForAgent(agentId);
-	const wallet = await generateAgentWallet();
+	const wallet = await generateAgentWallet(sealOptsFor(row.meta));
 	const meta = {
 		...(row.meta || {}),
 		encrypted_wallet_key: wallet.encrypted_key,
@@ -384,11 +388,11 @@ export async function triggerSkillPayment({ agentId, skillSlug, skillId }) {
  * Returns { address, encrypted_secret } where encrypted_secret is the base64
  * AES-GCM ciphertext of the 64-byte secret key (also base64-encoded inside).
  */
-export async function generateSolanaAgentWallet() {
+export async function generateSolanaAgentWallet(sealOpts = {}) {
 	const { Keypair } = await import('@solana/web3.js');
 	const kp = Keypair.generate();
 	const secretB64 = Buffer.from(kp.secretKey).toString('base64');
-	const encrypted_secret = await encrypt(secretB64);
+	const encrypted_secret = await encrypt(secretB64, sealOpts);
 	return { address: kp.publicKey.toBase58(), encrypted_secret };
 }
 
@@ -422,7 +426,7 @@ export async function getOrCreateAgentSolanaWallet(agentId) {
 
 	// New accounts never get a platform-held key (api/_lib/custody-policy.js).
 	await assertCustodyAllowedForAgent(agentId);
-	const sol = await generateSolanaAgentWallet();
+	const sol = await generateSolanaAgentWallet(sealOptsFor(meta));
 	meta = {
 		...meta,
 		solana_address: sol.address,
@@ -544,7 +548,7 @@ export async function ensureAgentWallet(agentId, userId = null, opts = {}) {
 
 	// New accounts never get a platform-held key (api/_lib/custody-policy.js).
 	await assertCustodyAllowedForAgent(agentId);
-	const sol = await generateSolanaAgentWallet();
+	const sol = await generateSolanaAgentWallet(sealOptsFor(meta));
 	const nextMeta = {
 		...meta,
 		solana_address: sol.address,

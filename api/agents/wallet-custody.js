@@ -21,6 +21,7 @@ import { requireCsrf } from '../_lib/csrf.js';
 import { recordCustodyEvent } from '../_lib/agent-trade-guards.js';
 import { logAudit } from '../_lib/audit.js';
 import { generateSolanaAgentWallet, recoverSolanaAgentKeypair } from '../_lib/agent-wallet.js';
+import { sealOptsFor } from '../_lib/agent-key-seal.js';
 import { solanaConnection } from '../_lib/solana/connection.js';
 import { cacheSet } from '../_lib/cache.js';
 import { CustodyHttpError, loadOwnedAgent, requirePrincipal } from '../_lib/custody/auth.js';
@@ -168,7 +169,7 @@ async function handleRotate(req, res, id) {
 		throw new CustodyHttpError(409, 'stale_preview', 'The wallet changed since the preview. Review the preview again before rotating.');
 	}
 
-	const fresh = await generateSolanaAgentWallet();
+	const fresh = await generateSolanaAgentWallet(sealOptsFor(meta));
 	const oldKp = await recoverSolanaAgentKeypair(meta.encrypted_solana_secret, {
 		agentId: id, userId: principal.userId, reason: 'rotate_after_export', custodyOverride: true,
 		meta: { from: meta.solana_address, to: fresh.address, network },

@@ -12,6 +12,7 @@ import { cors, json, method, error, readJson, rateLimited, serverError } from '.
 import { limits, clientIp } from '../_lib/rate-limit.js';
 import { requireCsrf } from '../_lib/csrf.js';
 import { generateSolanaAgentWallet, recoverSolanaAgentKeypair, encryptSecret } from '../_lib/agent-wallet.js';
+import { sealOptsFor } from '../_lib/agent-key-seal.js';
 import { solanaConnection, solanaPublicConnection, isUnrecoverableSecret } from '../_lib/agent-pumpfun.js';
 import { reverseLookupAddress } from '../../src/solana/sns.js';
 import { maybeWritePatronMemory } from '../_lib/patronage.js';
@@ -175,7 +176,9 @@ async function _reverseSnsCached(address) {
 // (dedicated WALLET_ENCRYPTION_KEY + random per-record salt) as freshly-generated
 // ones. Previously this path wrote a weaker v1 ciphertext (JWT_SECRET + constant
 // salt); recoverSolanaAgentKeypair still reads those legacy records.
-const _encryptSecret = (plaintext) => encryptSecret(plaintext);
+// `meta` is the agent's: a key replacing one the owner sealed under Cloud KMS is
+// sealed the same way (api/_lib/agent-key-seal.js).
+const _encryptSecret = (plaintext, meta) => encryptSecret(plaintext, sealOptsFor(meta));
 
 // A bearer needs wallet:write for any write here (import/wipe a key, withdraw,
 // policy edits). `spendCheck: false` defers that to a handler that first learns
@@ -487,7 +490,7 @@ async function handleWallet(req, res, id) {
 				if (!address.endsWith(body.vanity_suffix)) return error(res, 400, 'validation_error', 'vanity_suffix does not match the keypair address');
 			}
 			if (meta.solana_address) return error(res, 409, 'conflict', 'agent already has a Solana wallet — DELETE /api/agents/:id/solana first to replace');
-			const encrypted_secret = await _encryptSecret(Buffer.from(kp.secretKey).toString('base64'));
+			const encrypted_secret = await _encryptSecret(Buffer.from(kp.secretKey).toString('base64'), meta);
 			meta = {
 				...meta,
 				solana_address: address,
@@ -499,7 +502,7 @@ async function handleWallet(req, res, id) {
 			await sql`UPDATE agent_identities SET meta = ${JSON.stringify(meta)}::jsonb WHERE id = ${id}`;
 		} else if (!meta.solana_address) {
 			try {
-				const sol = await generateSolanaAgentWallet();
+				const sol = await generateSolanaAgentWallet(sealOptsFor(meta));
 				meta = { ...meta, solana_address: sol.address, encrypted_solana_secret: sol.encrypted_secret, solana_wallet_source: 'generated' };
 				await sql`UPDATE agent_identities SET meta = ${JSON.stringify(meta)}::jsonb WHERE id = ${id}`;
 			} catch (e) {
@@ -1705,7 +1708,7 @@ async function handleVanity(req, res, id) {
 
 	// Persist the new keypair as the agent's custodial wallet.
 	const walletSource = ground ? 'vanity_grind' : 'imported_vanity';
-	const encrypted_secret = await _encryptSecret(Buffer.from(newKp.secretKey).toString('base64'));
+	const encrypted_secret = await _encryptSecret(Buffer.from(newKp.secretKey).toString('base64'), meta);
 	const history = Array.isArray(meta.solana_wallet_history) ? meta.solana_wallet_history : [];
 	const nextMeta = {
 		...meta,

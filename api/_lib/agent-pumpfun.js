@@ -10,6 +10,7 @@ import {
 	generateSolanaAgentWallet,
 	recoverSolanaAgentKeypair,
 } from './agent-wallet.js';
+import { sealOptsFor } from './agent-key-seal.js';
 
 const RPC_PUBLIC = {
 	mainnet: 'https://api.mainnet-beta.solana.com',
@@ -75,7 +76,7 @@ export async function loadAgentForSigning(agentId, userId, audit = null) {
 	if (!meta.encrypted_solana_secret || !meta.solana_address) {
 		// New accounts never get a platform-held key (api/_lib/custody-policy.js).
 		if (!(await custodyAllowedForAgent(agentId))) return { error: custodyRefusal() };
-		const sol = await generateSolanaAgentWallet();
+		const sol = await generateSolanaAgentWallet(sealOptsFor(meta));
 		meta = {
 			...meta,
 			solana_address: sol.address,
@@ -137,7 +138,7 @@ export async function loadAgentForSigning(agentId, userId, audit = null) {
 			};
 		}
 		if (!(await custodyAllowedForAgent(agentId))) return { error: custodyRefusal() };
-		const sol = await generateSolanaAgentWallet();
+		const sol = await generateSolanaAgentWallet(sealOptsFor(meta));
 		meta = {
 			...meta,
 			solana_address: sol.address,

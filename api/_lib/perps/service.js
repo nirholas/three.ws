@@ -48,6 +48,7 @@ import { PerpsError, perpsError } from './errors.js';
 import { assertProductClosed, isProductClosedError } from '../closed-products.js';
 import { Wallet } from 'ethers';
 import { decryptSecret, encryptSecret } from '../secret-box.js';
+import { sealOptsFor } from '../agent-key-seal.js';
 import { postExchange } from './hyperliquid-signing.js';
 import { readWithFailover } from './venue-health.js';
 import { getPerpsLimits, setPerpsLimits, checkPerpsOrder, quoteMoved } from './limits.js';
@@ -477,7 +478,7 @@ export async function linkHyperliquid({ agentId, userId, account, req = null }) 
 	const apiWallet = Wallet.createRandom();
 	const record = {
 		account: String(account).toLowerCase(),
-		api_wallet: { address: apiWallet.address.toLowerCase(), encrypted: await encryptSecret(apiWallet.privateKey), created_at: new Date().toISOString() },
+		api_wallet: { address: apiWallet.address.toLowerCase(), encrypted: await encryptSecret(apiWallet.privateKey, sealOptsFor(agent.meta)), created_at: new Date().toISOString() },
 	};
 	await sql`
 		UPDATE agent_identities

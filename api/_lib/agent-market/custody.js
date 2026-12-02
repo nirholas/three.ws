@@ -17,6 +17,7 @@ import { PublicKey, SystemProgram } from '@solana/web3.js';
 import { TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from '@solana/spl-token';
 
 import { sql } from '../db.js';
+import { sealOptsFor } from '../agent-key-seal.js';
 import { custodyAllowedForUser } from '../custody-policy.js';
 import { invalidateApiKey } from '../api-key-cache.js';
 import {
@@ -85,7 +86,9 @@ export async function prepareNewKeys(transfer, agent) {
 	// and the buyer connects their own wallet. Nothing the seller holds is
 	// stranded, and the old key is never kept alive.
 	if (!(await custodyAllowedForUser(transfer.buyer_user_id))) return parkWalletlessRotation(transfer, agent);
-	const sol = await generateSolanaAgentWallet();
+	// The buyer inherits the agent's key protection: a sealed agent stays sealed.
+	const sealOpts = sealOptsFor(agent.meta);
+	const sol = await generateSolanaAgentWallet(sealOpts);
 	const pending = {
 		solana_address: sol.address,
 		encrypted_solana_secret: sol.encrypted_secret,
@@ -93,7 +96,7 @@ export async function prepareNewKeys(transfer, agent) {
 		generated_at: new Date().toISOString(),
 	};
 	if (agent.meta?.encrypted_wallet_key) {
-		const evm = await generateAgentWallet();
+		const evm = await generateAgentWallet(sealOpts);
 		pending.evm_address = evm.address;
 		pending.encrypted_evm_key = evm.encrypted_key;
 		pending.old_evm_address = agent.wallet_address || null;

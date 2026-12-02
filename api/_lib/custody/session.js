@@ -32,6 +32,7 @@ import bs58 from 'bs58';
 
 import { sql } from '../db.js';
 import { encryptSecret, decryptSecret } from '../secret-box.js';
+import { sealOptsForAgent } from '../agent-key-seal.js';
 import { solanaConnection } from '../solana/connection.js';
 import { pollConfirmation } from '../solana/confirm.js';
 import { recordCustodyEvent } from '../agent-trade-guards.js';
@@ -124,7 +125,7 @@ export async function beginSessionGrant({ agentId, userId, owner, body, connecti
 	const delegate = Keypair.generate();
 	const delegateAddress = delegate.publicKey.toBase58();
 	const built = await buildSessionGrantTransaction({ connection: conn, owner: ownerKey, delegate: delegateAddress, mint, capUi });
-	const secretEnc = await encryptSecret(Buffer.from(delegate.secretKey).toString('base64'));
+	const secretEnc = await encryptSecret(Buffer.from(delegate.secretKey).toString('base64'), await sealOptsForAgent(agentId));
 	const expiresAt = new Date(Date.now() + hours * 3600_000);
 
 	await sql`
