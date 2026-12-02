@@ -17,7 +17,7 @@ import numpy as np
 from pycocotools import mask as mask_utils
 
 # Bump when rendered output or labels change for the same recipe: it keys the job cache.
-WORKER_VERSION = "three.ws-synthetic-data/3"
+WORKER_VERSION = "three.ws-synthetic-data/4"
 
 
 def canonical_json(value) -> str:
