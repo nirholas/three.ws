@@ -4,10 +4,7 @@
 
 The Memetic Launcher is an autonomous pump.fun coin launcher you design and own. It watches live cultural narratives (Know Your Meme, Hacker News, Reddit, Wikipedia, X, the platform's own coin intel), picks one of **your** agents on a schedule, and coins what the culture is talking about — either as a recorded preview or as a real on-chain launch.
 
-There are two scopes of the launcher on the platform:
-
-- The **global launcher** — the platform's own rotation of house agents (admin-run, master-wallet-funded).
-- **Yours** — the per-user launcher this doc covers. Every signed-in user has one.
+Only **your** launcher runs: the per-user launcher this doc covers. Every signed-in user has one. The platform's own launcher (a `global` scope that minted coins from house agents on master-wallet SOL) is closed as part of the closed product `synthetic_activity` (see [closed products](./closed-products.md)): the engine refuses any scope that is not a user's, so the platform never mints coins on its own initiative.
 
 ## Preview vs Live
 
@@ -100,4 +97,4 @@ A POST with no body at all is valid and reads back as an empty patch, so
 
 - [/launches](https://three.ws/launches) — every coin launched through three.ws, including yours.
 - [docs/pump-launcher.md](./pump-launcher.md) — the x402 paid one-shot launcher (`/api/x402/pump-launch`), a different surface: one coin per paid call, platform-fronted.
-- `api/_lib/launcher-engine.js` — the shared engine both scopes run on (cron: `/api/cron/launcher-tick`).
+- `api/_lib/launcher-engine.js`: the engine every user launcher runs on (cron: `/api/cron/launcher-tick`).

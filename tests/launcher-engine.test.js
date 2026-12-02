@@ -64,7 +64,7 @@ import { pickSource } from '../api/_lib/launcher-sources.js';
 
 function makeConfig(over = {}) {
 	return {
-		id: 'cfg-global', scope: 'global', user_id: null,
+		id: 'cfg-user', scope: 'user', user_id: 'user-1',
 		enabled: true, dry_run: true, paused: false, pause_reason: null,
 		mode: 'random', sources: [], categories: [],
 		target_cadence_seconds: 60, max_per_hour: 30,
@@ -90,7 +90,7 @@ function makeUserConfig(over = {}) {
 	});
 }
 
-describe('runLauncherTick — disabled', () => {
+describe('runLauncherTick: disabled', () => {
 	it('is fully inert when no config is enabled (no scopes, no spend)', async () => {
 		H.configs = [];
 		const out = await runLauncherTick();
@@ -101,7 +101,7 @@ describe('runLauncherTick — disabled', () => {
 	});
 });
 
-describe('runLauncherTick — dry run', () => {
+describe('runLauncherTick: dry run', () => {
 	it('selects a coin + agent and records a dry_run without moving SOL', async () => {
 		H.configs = [makeConfig({ dry_run: true })];
 		const out = await runLauncherTick();
@@ -139,8 +139,8 @@ describe('runLauncherTick — dry run', () => {
 	});
 });
 
-describe('runLauncherTick — live', () => {
-	it('funds the agent and launches through the real signed path', async () => {
+describe('runLauncherTick: live', () => {
+	it('launches through the real signed path from the agent wallet, never funding it', async () => {
 		H.configs = [makeConfig({ dry_run: false })];
 
 		// build-metadata then launch-agent over the internal authenticated fetch.
@@ -158,7 +158,7 @@ describe('runLauncherTick — live', () => {
 
 		const out = await runLauncherTick();
 		const r = out.results[0];
-		expect(fundAgentForLaunch).toHaveBeenCalledTimes(1);
+		expect(fundAgentForLaunch).not.toHaveBeenCalled();
 		expect(r.mint).toBe('MINTxyz');
 		expect(r.symbol).toBe('TURBOTTR');
 		// metadata build + launch = two internal POSTs
@@ -252,16 +252,21 @@ describe('runLauncherTick — live', () => {
 		vi.unstubAllGlobals();
 	});
 
-	it('records a skip (no launch) when the master balance is too low', async () => {
-		H.configs = [makeConfig({ dry_run: false })];
-		H.masterSol = 0.001; // below per_launch + buffer
+	it('refuses a platform (global) scope without a pick, a transfer or a launch', async () => {
+		H.configs = [makeConfig({ id: 'cfg-global', scope: 'global', user_id: null, dry_run: false })];
+		const fetchMock = vi.fn();
+		vi.stubGlobal('fetch', fetchMock);
 		const out = await runLauncherTick();
-		expect(out.results[0].skipped).toMatch(/master low/);
+		expect(out.results[0].closed).toBe(true);
+		expect(out.results[0].skipped).toMatch(/synthetic_activity/);
+		expect(pickSource).not.toHaveBeenCalled();
 		expect(fundAgentForLaunch).not.toHaveBeenCalled();
+		expect(fetchMock).not.toHaveBeenCalled();
+		vi.unstubAllGlobals();
 	});
 });
 
-describe('runLauncherTick — live user scope (self-funded)', () => {
+describe('runLauncherTick: live user scope (self-funded)', () => {
 	function stubLaunchFetch(overrides = {}) {
 		const fetchMock = vi.fn(async (url) => {
 			const u = String(url);

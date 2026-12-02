@@ -1,7 +1,8 @@
 // api/_lib/x402/wallet-fee-governor.js
 //
 // Pure decision logic for the WALLET-level fee governor — the shared-wallet
-// counterpart of the ring tick's governedCalls() (ring-tick-plan.js).
+// counterpart of the ring tick's governedCalls(), which was deleted when the
+// self-paying ring closed (closed product `synthetic_activity`).
 //
 // Why this exists: governedCalls() throttles the ring tick, but the fee-paying
 // wallets are shared by roughly a dozen other paid pipelines (health, volume,

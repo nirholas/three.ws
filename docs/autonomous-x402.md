@@ -102,7 +102,7 @@ declares:
 | `method`, `body` | Request shape; `body` may be a function of the run context. |
 | `cooldown_s` | Minimum seconds between calls. |
 | `priority` | 1–100; higher wins when several entries are ready. |
-| `pipeline` | Tag grouping related entries. In production today: `health`, `oracle`, `volume`, `self`, `finance`, `discovery`, `sniper`, `agents`, `security`, `reconciliation`, `datapoint`, `qa`, `forge`, `external`, `circuit-breaker`, and a few singletons (`reliability`, `observability`, `feed`, `commerce`, `canonicalize`). |
+| `pipeline` | Tag grouping related entries. In production today: `health`, `oracle`, `volume` (analytics reads only), `self`, `finance`, `discovery`, `sniper`, `security`, `reconciliation`, `qa`, `forge`, `external`, `circuit-breaker`, and a few singletons (`reliability`, `observability`, `commerce`, `canonicalize`). |
 | `enabled` | Set `false` to pause an entry. |
 | `extractSignal` | Optional: maps the response into `signal_data` (for oracle entries, `{ mint?, signal, confidence, headline }`). |
 | `resolveTarget` | Optional: computes the request path dynamically per call (for entries that rotate over a set of resources). |
@@ -125,8 +125,8 @@ The registry groups entries into pipelines. The main ones in production:
   circuit-breaker probes, club/social analytics.
 - **`security`** — payment-proof idempotency and API-key bypass audits that
   exercise our own payment guards end to end.
-- **`volume`** — small, bounded activity entries that keep the economy's heartbeat
-  visible, including the **Volume Bootstrap Loop** (see below).
+- **`volume`**: analytics reads (x402 volume, club cover revenue, popular
+  skills). The self-paid volume entries are closed (see below).
 - **`reconciliation`** — the daily financial-integrity job (see below).
 - **`qa` / `forge` / `self`** — animation-retarget QA, forge content generation,
   GLB size optimization, avatar thumbnail regeneration.
@@ -134,93 +134,23 @@ The registry groups entries into pipelines. The main ones in production:
 To pause any entry without a deploy, set its `enabled: false`; to pause the whole
 loop, set `X402_AUTONOMOUS_ENABLED=false`.
 
-## The Volume Bootstrap Loop (`volume-bootstrap-loop`)
+## Closed: self-paid volume entries
 
-One registry entry — `volume-bootstrap-loop`, pipeline `volume`, cooldown 300s —
-owns a full sweep rather than a single call. On each run it advances a
-Redis-backed round-robin cursor, reserves the next `X402_VOLUME_BATCH_PER_RUN`
-endpoints from the autobuy rotation in
-[`api/_lib/x402/ring-catalog.js`](../api/_lib/x402/ring-catalog.js) (mapped into
-the shared driver by [`pipelines/volume-shared.js`](../api/_lib/x402/pipelines/volume-shared.js)),
-and pays each one a real on-chain USDC payment at that endpoint's own price
-(from $0.001 for the cheap probes up to $1.00 for `ring-settle`, the rotation's
-largest single call). It respects both
-the loop's daily cap and its own `X402_VOLUME_PER_RUN_CAP_ATOMIC` per-run cap. It
-records every call in `x402_autonomous_log` and upserts the per-endpoint ledger
-`x402_volume_metrics` (call / success / fail counts, total + last USDC spent, last
-tx signature, liveness timestamps). To add an endpoint to the sweep, add it to
-`ring-catalog.js` with `autobuy: true` — the cursor and ledger pick it up
-automatically (and `tests/x402-ring-catalog.test.js` fails until it is cataloged).
+The entries that paid our own endpoints from our own wallets only to create
+settlement volume are deleted (closed product `synthetic_activity`, see
+[closed products](closed-products.md)): the Volume Bootstrap Loop
+(`volume-bootstrap-loop`), the Datapoint Fabric Volume Sweep
+(`datapoint-volume-sweep`), the three `dance-tip-vol-*` tippers, the ring
+`agent-buyers`, `ring-rebalance`, `ring-float-topup` and `ring-pool-fund`
+movers, and the `live-feed-seeder`. Self-paid settlements are wash volume under
+US rules however they are labeled, so none of them run, and the facilitator
+metrics, Money Pulse and analytics page leave every platform payer wallet out
+of their counts.
 
-> **This is synthetic, not organic.** The sweep pays our **own** endpoints from
-> our **own** seed wallet; the USDC round-trips back to the platform treasury. It
-> is a **liveness canary + proof-of-volume** mechanism, deliberately kept small —
-> not external demand. Treat `x402_volume_metrics` as monitoring, and exclude the
-> seed wallet's `payer` from any "marketplace volume" or facilitator-ranking
-> number you publish. Scaling this loop to manufacture a big volume figure is wash
-> volume: real transactions, fake demand, and detectable on-chain.
-> Drive *real* volume through external demand (the
-> [Circulation engine](circulation-engine.md), real `agent_hire` commerce,
-> discovery), not a heavier self-paid sweep.
-
-**Excluding it is mechanical, not a matter of remembering to.**
-`api/_lib/x402/revenue-split.js` classifies every settled payment in
-`x402_audit_log` into three buckets by payer: `internal` (any
-platform-controlled wallet, resolved through `ringAllowedAddresses()`),
-`synthetic` (a payer string that is not a plausible on-chain address at all, such
-as the literal `PAYER` written by replay-test paths), and `external` (a real
-address we do not control). Only the last one is revenue.
-
-```bash
-npm run readout:revenue                 # trailing 30 days
-npm run readout:revenue -- --window all # all time
-npm run readout:revenue -- --json       # machine-readable
-```
-
-The same split ships as `revenue_split` on the `x402_volume` report of the paid
-`/api/x402/analytics` endpoint, so a buyer reading `total_usdc_paid` can see what
-share of it is our own money, and the volume loop's own
-`x402_autonomous_log.signal_data` now carries `external_usdc` beside the gross
-figure.
-
-The classification is deliberately conservative in one direction. If the
-controlled-wallet registry (`x402_ring_wallets`) returns no enabled rows, the
-ring's own wallets would be classified as external customers and the headline
-number would inflate. The split reports `confident: false` with the reason
-instead, and the readout script exits 2 rather than printing a figure it cannot
-stand behind. An unavailable split is reported as `null`, never as a confident
-zero: "we could not classify" and "there was no external revenue" are different
-claims.
-
-## The Datapoint Fabric Volume Sweep
-
-One registry entry — `datapoint-volume-sweep`, pipeline `datapoint`, cooldown
-300s, settles real on-chain USDC against the
-[datapoint fabric](market-data-api.md#the-datapoint-fabric--1000000-standalone-endpoints)
-(the 1,000,000+ endpoints served by the single `api/x402/d/[...path].js` route),
-which the Volume Bootstrap Loop above never touches (its rotation is the ~45
-*named* catalog endpoints flagged `autobuy: true`). On each run it advances its own Redis-backed cursor
-over a pool of concrete datapoint URLs — resolved at runtime from the same cached
-feeds the paid route reads, so no third-party id is hardcoded — and pays the next
-`X402_DATAPOINT_SWEEP_BATCH` (default 6) of them on Solana through the shared
-[`pipelines/volume-shared.js`](../api/_lib/x402/pipelines/volume-shared.js)
-`settleAndRecord` path. A datapoint is the cheapest call in the catalog
-($0.0005), so this is the most transactions-per-dollar-efficient sweep; over
-successive runs the cursor walks the whole ~5k-URL pool, giving each distinct
-datapoint URL its own on-chain settlement history. It draws from the **same**
-daily cap the main loop respects (`remainingCap`) plus its own
-`X402_DATAPOINT_SWEEP_CAP_ATOMIC` per-run cap, so it cannot increase total ring
-spend — it only routes a slice of the capped budget at the cheapest endpoints.
-No-op (graceful skip, no spend) when the wallet/RPC is unconfigured. See
-[`pipelines/datapoint-volume-sweep.js`](../api/_lib/x402/pipelines/datapoint-volume-sweep.js).
-
-> **Same synthetic-vs-organic caveat as the Volume Bootstrap Loop applies.** This
-> pays our **own** datapoint endpoints from our **own** seed wallet; the USDC
-> round-trips to the treasury. It proves the fabric's payment path settles and
-> gives x402scan per-resource settlement history, but it is **canary volume, not
-> demand**. Do not publish it as marketplace volume, and do not read a high
-> datapoint settle count as external traction — that would be wash volume. Real
-> ranking comes from external buyers, not a heavier self-paid sweep.
+What remains in the loop buys something it uses: QA and health probes,
+oracle intel for the sniper gate, discovery, circuit-breaker checks and the
+reconciliation job. Those calls still settle real USDC, but they are the
+platform consuming data it needs, not volume made to be counted.
 
 ## Reconciliation (`revenue-reconciliation`)
 
@@ -243,7 +173,7 @@ corroborate — the ops financial-integrity surface alerts on those. Detail:
 | `oracle_intel_signals` | `oracle` / `sniper` entries, keyed by source + topic; consumed by the sniper oracle gate. Each row carries `tx_signature`, the settle signature of the paid call that bought it, so a gate decision can cite its receipt (surfaced as `signal_receipts` on gate results). |
 | `forge_creations` | Every settled `POST /api/x402/forge` generation (any buyer, not just this loop). The row lands in the public community gallery with `x402_payer` / `x402_tx_sig` / `x402_price_atomic` provenance; the gallery renders a Solscan-linked "x402 · $price" badge. Inline-done lanes materialize immediately; async lanes store the full job token and `api/cron/forge-finalize` completes them server-side. |
 | `agent_custody_events` | The USDC spend, with `category: 'x402'` (see [Money feed](money-feed.md)). |
-| `x402_volume_metrics` | Per-endpoint proof-of-volume + liveness ledger from the Volume Bootstrap Loop. |
+| `x402_volume_metrics` | Per-endpoint ledger written by the closed Volume Bootstrap Loop; kept as history, no new rows. |
 | `payment_reconciliation` | One verdict per settlement claim from the daily reconciliation job (see [Financial controls](financial-controls.md)). |
 | Dedicated stores | Pipeline-specific tables (pricing tracker, reputation snapshots, leaderboard, sniper analytics, …). |
 
@@ -252,4 +182,4 @@ corroborate — the ops financial-integrity surface alerts on those. Detail:
 - [x402 endpoints](x402-endpoints.md) — the paid endpoints this loop calls.
 - [Financial controls](financial-controls.md): where settlements land and how the reconciliation job audits them.
 - [x402 buyer client](x402-buyer.md) — the client wrappers it pays with.
-- [Circulation engine](circulation-engine.md) — the separate SOL/$THREE activity loop.
+- [Circulation engine (closed)](circulation-engine.md): the separate SOL/$THREE activity loop, closed under `synthetic_activity`.

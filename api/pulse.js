@@ -157,10 +157,14 @@ async function handleFeed(req, res, { network, type, agentId, mint, cursor, sinc
 	// its own id (err toward privacy; its owner still has the full private custody
 	// trail elsewhere). The per-agent `pulse_opt_out` toggle additionally suppresses
 	// an agent from the GLOBAL discovery feed only — its own profile/HUD still shows
-	// its already-public on-chain history. Deleted agents are always out.
+	// its already-public on-chain history. Deleted agents are always out, and so
+	// are platform-operated agents (the closed circulation pool and x402 ring
+	// personas, closed product `synthetic_activity`): their activity is not demand.
 	const visGate = agentId
-		? sql`ai.deleted_at IS NULL AND ai.is_public = true`
-		: sql`ai.deleted_at IS NULL AND ai.is_public = true AND COALESCE((ai.meta->>'pulse_opt_out')::boolean, false) = false`;
+		? sql`ai.deleted_at IS NULL AND ai.is_public = true
+			AND COALESCE(ai.meta->>'circulation', '') <> 'true' AND ai.meta->>'ring_persona' IS NULL`
+		: sql`ai.deleted_at IS NULL AND ai.is_public = true AND COALESCE((ai.meta->>'pulse_opt_out')::boolean, false) = false
+			AND COALESCE(ai.meta->>'circulation', '') <> 'true' AND ai.meta->>'ring_persona' IS NULL`;
 
 	const agentFilterCe = agentId ? sql`AND ce.agent_id = ${agentId}` : sql``;
 	const agentFilterPam = agentId ? sql`AND pam.agent_id = ${agentId}` : sql``;
@@ -220,6 +224,11 @@ async function handleFeed(req, res, { network, type, agentId, mint, cursor, sinc
 			ce.event_type = 'tip'
 			OR (ce.event_type = 'spend' AND ce.category = ANY(${FEED_SPEND_CATEGORIES}))
 		  )
+		  AND NOT EXISTS (
+			SELECT 1 FROM agent_identities px
+			WHERE px.meta->>'solana_address' IN (ce.meta->>'from', ce.meta->>'to')
+			  AND (px.meta->>'circulation' = 'true' OR px.meta->>'ring_persona' IS NOT NULL)
+		  )
 		  ${agentFilterCe}
 
 		UNION ALL
@@ -257,9 +266,10 @@ async function handleFeed(req, res, { network, type, agentId, mint, cursor, sinc
 		-- Real marketplace purchases (skill / time-pass) confirmed on-chain and
 		-- settled in $THREE on Solana mainnet. Read straight from skill_purchases,
 		-- the same authoritative ledger the marketplace stats reconcile against, so a
-		-- confirmed sale becomes a 'purchase' beat the moment it lands, not only when
-		-- the synthetic circulation loop happens to be running. Free trials are
-		-- excluded (MARKET_PAID_KINDS): a beat means value actually changed hands.
+		-- confirmed sale becomes a 'purchase' beat the moment it lands. Free trials
+		-- are excluded (MARKET_PAID_KINDS): a beat means value actually changed
+		-- hands. Purchases by machine accounts (users.service_account) are excluded
+		-- too: a platform account buying from a platform agent is not a sale.
 		-- The earning SELLER agent fronts the row, mirroring the top-earners math.
 		-- These rows are always Solana mainnet, so the branch yields nothing on the
 		-- devnet feed.
@@ -293,6 +303,7 @@ async function handleFeed(req, res, { network, type, agentId, mint, cursor, sinc
 		  AND sp.kind = ANY(${MARKET_PAID_KINDS})
 		  AND sp.currency_mint = ${THREE_MINT}
 		  AND sp.chain = 'solana'
+		  AND NOT EXISTS (SELECT 1 FROM users su WHERE su.id = sp.user_id AND su.service_account)
 		  ${agentFilterSp}
 	`;
 
@@ -383,7 +394,16 @@ const shortAddr = (a) => (a && a.length > 12 ? `${a.slice(0, 4)}…${a.slice(-4)
 async function handleGraph(network, windowKey) {
 	const interval = GRAPH_WINDOWS[windowKey] || GRAPH_WINDOWS['30d'];
 	const pubAgent = sql`deleted_at IS NULL AND is_public = true
-		AND COALESCE((meta->>'pulse_opt_out')::boolean, false) = false`;
+		AND COALESCE((meta->>'pulse_opt_out')::boolean, false) = false
+		AND COALESCE(meta->>'circulation', '') <> 'true' AND meta->>'ring_persona' IS NULL`;
+	// A transfer whose counterparty wallet belongs to a platform-operated agent
+	// (closed product `synthetic_activity`) is platform money moving, not trade.
+	const notPlatformTo = sql`NOT EXISTS (
+		SELECT 1 FROM agent_identities px WHERE px.meta->>'solana_address' = ce.meta->>'to'
+		  AND (px.meta->>'circulation' = 'true' OR px.meta->>'ring_persona' IS NOT NULL))`;
+	const notPlatformFrom = sql`NOT EXISTS (
+		SELECT 1 FROM agent_identities px WHERE px.meta->>'solana_address' = ce.meta->>'from'
+		  AND (px.meta->>'circulation' = 'true' OR px.meta->>'ring_persona' IS NOT NULL))`;
 
 	// One directed-transfer CTE, then aggregate to edges. Counterparty resolution
 	// runs through a LATERAL with LIMIT 1 so two identities sharing a wallet can
@@ -406,6 +426,7 @@ async function handleGraph(network, windowKey) {
 			  ON payer.id = ce.agent_id
 			 AND payer.deleted_at IS NULL AND payer.is_public = true
 			 AND COALESCE((payer.meta->>'pulse_opt_out')::boolean, false) = false
+			 AND COALESCE(payer.meta->>'circulation', '') <> 'true' AND payer.meta->>'ring_persona' IS NULL
 			LEFT JOIN LATERAL (
 				SELECT ai.id::text AS id FROM agent_identities ai
 				WHERE ai.meta->>'solana_address' = ce.meta->>'to' AND ${pubAgent}
@@ -415,6 +436,7 @@ async function handleGraph(network, windowKey) {
 			  AND ce.event_type = 'spend' AND ce.category = 'x402'
 			  AND ce.status IN ('ok', 'confirmed')
 			  AND NULLIF(ce.meta->>'to', '') IS NOT NULL
+			  AND ${notPlatformTo}
 			  AND ce.created_at > now() - ${interval}::interval
 
 			UNION ALL
@@ -429,6 +451,7 @@ async function handleGraph(network, windowKey) {
 			  ON recv.id = ce.agent_id
 			 AND recv.deleted_at IS NULL AND recv.is_public = true
 			 AND COALESCE((recv.meta->>'pulse_opt_out')::boolean, false) = false
+			 AND COALESCE(recv.meta->>'circulation', '') <> 'true' AND recv.meta->>'ring_persona' IS NULL
 			LEFT JOIN LATERAL (
 				SELECT ai.id::text AS id FROM agent_identities ai
 				WHERE ai.meta->>'solana_address' = ce.meta->>'from' AND ${pubAgent}
@@ -438,6 +461,7 @@ async function handleGraph(network, windowKey) {
 			  AND ce.event_type = 'tip'
 			  AND ce.status IN ('ok', 'confirmed')
 			  AND NULLIF(ce.meta->>'from', '') IS NOT NULL
+			  AND ${notPlatformFrom}
 			  AND ce.created_at > now() - ${interval}::interval
 		)
 		SELECT
@@ -516,6 +540,7 @@ async function handleGraph(network, windowKey) {
 		  ON payer.id = ce.agent_id
 		 AND payer.deleted_at IS NULL AND payer.is_public = true
 		 AND COALESCE((payer.meta->>'pulse_opt_out')::boolean, false) = false
+		 AND COALESCE(payer.meta->>'circulation', '') <> 'true' AND payer.meta->>'ring_persona' IS NULL
 		WHERE ce.network = ${network}
 		  AND ce.event_type = 'spend' AND ce.category = 'x402'
 		  AND ce.status IN ('ok', 'confirmed')
@@ -575,7 +600,8 @@ async function handleStats(network) {
 	// Public-agent gate, reused across every aggregate below so each counter honours
 	// the same privacy contract as the live feed (no deleted, no private, no opt-out).
 	const pubAgent = sql`ai.deleted_at IS NULL AND ai.is_public = true
-		AND COALESCE((ai.meta->>'pulse_opt_out')::boolean, false) = false`;
+		AND COALESCE((ai.meta->>'pulse_opt_out')::boolean, false) = false
+		AND COALESCE(ai.meta->>'circulation', '') <> 'true' AND ai.meta->>'ring_persona' IS NULL`;
 
 	// 24h tip flow (count + SOL + USD where priced), platform-wide, public agents.
 	const [tip24] = await sql`
@@ -672,6 +698,7 @@ async function handleStats(network) {
 		FROM skill_purchases sp
 		JOIN agent_identities ai ON ai.id = sp.agent_id AND ${pubAgent}
 		WHERE sp.currency_mint = ${THREE_MINT} AND sp.chain = 'solana'
+		  AND NOT EXISTS (SELECT 1 FROM users su WHERE su.id = sp.user_id AND su.service_account)
 		  AND sp.created_at > now() - interval '24 hours'
 	`;
 
@@ -871,8 +898,13 @@ async function handleAgentSummary(network, agentId) {
 // ticket and the platform take-rate. All sourced from real, confirmed skill_purchases
 // rows (each backed by an on-chain $THREE transfer), gated to public seller agents.
 async function handleMarketplace(network) {
+	// Every query below joins skill_purchases sp, so the gate also drops purchases
+	// made by machine accounts (users.service_account): a platform account buying
+	// from a platform agent is not commerce (closed product `synthetic_activity`).
 	const pubAgent = sql`ai.deleted_at IS NULL AND ai.is_public = true
-		AND COALESCE((ai.meta->>'pulse_opt_out')::boolean, false) = false`;
+		AND COALESCE((ai.meta->>'pulse_opt_out')::boolean, false) = false
+		AND COALESCE(ai.meta->>'circulation', '') <> 'true' AND ai.meta->>'ring_persona' IS NULL
+		AND NOT EXISTS (SELECT 1 FROM users su WHERE su.id = sp.user_id AND su.service_account)`;
 	const feeBps = marketplaceFeeBps();
 
 	// One definition of "a real marketplace sale", shared by EVERY money and party
@@ -1048,7 +1080,8 @@ async function handleMarketplace(network) {
 // the honest story: profitability lives in positions that round-trip, not in volume.
 async function handleTrading(network) {
 	const pubAgent = sql`ai.deleted_at IS NULL AND ai.is_public = true
-		AND COALESCE((ai.meta->>'pulse_opt_out')::boolean, false) = false`;
+		AND COALESCE((ai.meta->>'pulse_opt_out')::boolean, false) = false
+		AND COALESCE(ai.meta->>'circulation', '') <> 'true' AND ai.meta->>'ring_persona' IS NULL`;
 
 	// One windowed aggregate over the custody ledger, reused for 24h + 7d. Buys carry
 	// SOL out in amount_lamports (asset='SOL'); sells carry only token base units, so

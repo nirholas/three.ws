@@ -19,9 +19,14 @@
 //     models the /api/home-stats one, marketplace sales the MARKET_PAID_KINDS
 //     gate /pulse uses, and hire volume is read through platformEconomyStats(),
 //     the helper behind /api/agent-economy/volume.
+//   - Activity the platform generated itself (closed product
+//     `synthetic_activity`) is never counted: platform-operated agents, coins
+//     those agents or the platform launcher minted, purchases by machine
+//     accounts, and x402 settlements paid by platform wallets.
 
 import { sql } from './db.js';
-import { settleDaily } from './x402/self-facilitator-totals.js';
+import { externalSettleDaily } from './x402/self-facilitator-totals.js';
+import { platformPayerWallets } from './x402/platform-payers.js';
 import { platformEconomyStats } from './agent-economy.js';
 import { MARKET_PAID_KINDS } from './marketplace-kinds.js';
 import { TOKEN_MINT, TOKEN_DECIMALS } from './token/config.js';
@@ -86,6 +91,7 @@ async function agentsSource(sinceDay) {
 				COUNT(*) FILTER (WHERE COALESCE(meta->>'solana_address', '') <> '' OR wallet_address IS NOT NULL)::bigint AS agents_with_wallet
 			FROM agent_identities
 			WHERE deleted_at IS NULL
+			  AND COALESCE(meta->>'circulation', '') <> 'true' AND meta->>'ring_persona' IS NULL
 		`,
 		sql`
 			SELECT
@@ -94,6 +100,7 @@ async function agentsSource(sinceDay) {
 				COUNT(*) FILTER (WHERE COALESCE(meta->>'solana_address', '') <> '' OR wallet_address IS NOT NULL)::bigint AS agents_with_wallet
 			FROM agent_identities
 			WHERE deleted_at IS NULL
+			  AND COALESCE(meta->>'circulation', '') <> 'true' AND meta->>'ring_persona' IS NULL
 			  AND (${bound}::timestamptz IS NULL OR created_at >= ${bound}::timestamptz)
 			GROUP BY 1
 		`,
@@ -107,7 +114,11 @@ async function agentsSource(sinceDay) {
 async function launchesSource(sinceDay) {
 	const rows = await sql`
 		WITH launches AS (
-			SELECT created_at FROM pump_agent_mints WHERE network = 'mainnet'
+			SELECT pam.created_at FROM pump_agent_mints pam
+			LEFT JOIN agent_identities ai ON ai.id = pam.agent_id
+			WHERE pam.network = 'mainnet'
+			  AND COALESCE(ai.meta->>'circulation', '') <> 'true' AND ai.meta->>'ring_persona' IS NULL
+			  AND NOT EXISTS (SELECT 1 FROM launcher_runs lr WHERE lr.mint = pam.mint AND lr.scope = 'global')
 			UNION ALL
 			SELECT created_at FROM fixed_supply_launches WHERE network = 'mainnet'
 		)
@@ -169,9 +180,10 @@ async function llmSource(sinceDay) {
 
 async function x402Source(sinceDay) {
 	// Grouped by day over the (action, ok, ts) index; the all-time totals are the
-	// sum of the days, so the table is scanned once.
-	// Live log plus the rollup of days already archived and pruned.
-	const rows = await settleDaily(sql, SOLANA_USDC_MINT);
+	// sum of the days, so the table is scanned once. Settlements paid by platform
+	// wallets are left out by payer. The rollup of pruned days carries no payer,
+	// so it cannot be split and is not read: the series covers the live window.
+	const rows = await externalSettleDaily(sql, SOLANA_USDC_MINT, await platformPayerWallets({ sql }));
 	const daily = rows.map((r) => ({
 		day: r.day,
 		x402_settlements: Number(r.settlements),
@@ -193,8 +205,9 @@ async function marketplaceSource(sinceDay) {
 			COUNT(*)::bigint AS sales,
 			COALESCE(SUM(amount) FILTER (WHERE currency_mint = ${TOKEN_MINT}), 0)::text AS three_atomic,
 			COALESCE(SUM(amount) FILTER (WHERE currency_mint = ${SOLANA_USDC_MINT}), 0)::text AS usdc_atomic
-		FROM skill_purchases
+		FROM skill_purchases sp
 		WHERE status = 'confirmed' AND kind = ANY(${MARKET_PAID_KINDS})
+		  AND NOT EXISTS (SELECT 1 FROM users su WHERE su.id = sp.user_id AND su.service_account)
 		GROUP BY 1
 	`;
 	const daily = rows.map((r) => ({
@@ -278,7 +291,7 @@ export const METRICS = Object.freeze([
 		source: 'agents',
 		label: 'Agents',
 		unit: 'count',
-		method: 'Every agent identity on three.ws that has not been deleted (table agent_identities, deleted_at is null), published or not. The daily series counts agents by the day they were created. Same rows /api/home-stats and /api/platform/stats count.',
+		method: 'Every agent identity on three.ws that has not been deleted (table agent_identities, deleted_at is null), published or not. Agents the platform operated itself (the closed circulation pool and x402 ring personas) are not counted. The daily series counts agents by the day they were created. Same rows /api/home-stats and /api/platform/stats count.',
 	},
 	{
 		key: 'agents_with_wallet',
@@ -292,7 +305,7 @@ export const METRICS = Object.freeze([
 		source: 'launches',
 		label: 'Coins launched',
 		unit: 'count',
-		method: 'Coins launched on Solana mainnet through three.ws: bonding-curve launches recorded in pump_agent_mints plus fixed-supply launches recorded in fixed_supply_launches. Devnet test launches are excluded. Counted by launch day.',
+		method: 'Coins launched on Solana mainnet through three.ws: bonding-curve launches recorded in pump_agent_mints plus fixed-supply launches recorded in fixed_supply_launches. Devnet test launches are excluded, and so are coins minted by platform-operated agents or by the closed platform-wide launcher. Counted by launch day.',
 	},
 	{
 		key: 'models_generated',
@@ -313,7 +326,7 @@ export const METRICS = Object.freeze([
 		source: 'x402',
 		label: 'x402 settlements',
 		unit: 'count',
-		method: 'Successful on-chain settlements by the three.ws self-hosted Solana x402 facilitator (x402_self_facilitator_log, action settle, ok). Failed and verify-only attempts are excluded. This includes the platform\'s own self-cycled agent ring, reported on its own at /api/x402-ring.',
+		method: 'Successful on-chain settlements by the three.ws self-hosted Solana x402 facilitator (x402_self_facilitator_log, action settle, ok), paid by wallets outside the platform. Failed and verify-only attempts are excluded, and so is every settlement paid by a platform wallet (the closed agent ring, its seed and fresh worker wallets, platform signers and platform-operated agents). Days already archived out of the live log cannot be split by payer, so they are not counted.',
 	},
 	{
 		key: 'x402_volume_usd',
@@ -327,7 +340,7 @@ export const METRICS = Object.freeze([
 		source: 'marketplace',
 		label: 'Marketplace sales',
 		unit: 'count',
-		method: 'Paid skill purchases on the marketplace (skill_purchases with status confirmed and kind purchase or time pass). Free trials, bundles and pending or expired checkouts are not sales and are excluded. Counted by confirmation day.',
+		method: 'Paid skill purchases on the marketplace (skill_purchases with status confirmed and kind purchase or time pass). Free trials, bundles and pending or expired checkouts are not sales and are excluded, and so are purchases made by platform machine accounts. Counted by confirmation day.',
 	},
 	{
 		key: 'marketplace_volume_three',

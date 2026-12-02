@@ -2,9 +2,10 @@
 //
 // Every verify/settle the facilitator handles is a row in
 // x402_self_facilitator_log. This rolls the live window up and splits it by
-// who paid: payers the platform controls (the closed-loop canary the ring
-// economy runs against itself) versus every other payer. The split is
-// published on purpose, so nobody reads canary volume as outside adoption.
+// who paid: payers the platform controls (its health canaries, plus the closed
+// ring and fresh worker wallets, see platform-payers.js) versus every other
+// payer. The split is published on purpose, so nobody reads the platform's own
+// payments as outside adoption.
 
 const WINDOW_DAYS = 7;
 

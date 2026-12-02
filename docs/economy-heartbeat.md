@@ -1,8 +1,11 @@
 # Economy heartbeat (single-URL driver)
 
-Every scheduled job on the platform — the circulation engine tick, the x402 seed
-and autonomous loops, the ring settlement tick, the Labor Market, treasury
-top-ups, payouts, sweeps, reconciliation — is an authed `/api/cron/*` endpoint.
+Every scheduled job on the platform (the x402 autonomous loop, the Labor
+Market, treasury top-ups, payouts, sweeps, reconciliation) is an authed
+`/api/cron/*` endpoint. The circulation engine, the ring settlement tick, the
+x402 seed cron and the fresh-wallet workers are closed (closed product
+`synthetic_activity`): their endpoints answer `{ ok: true, closed: true }` and
+move nothing.
 The whole **agent-to-agent economy** comes down to a handful of them being hit
 every minute. When nothing hits them, the economy flat-lines while the site keeps
 serving traffic.
@@ -32,9 +35,9 @@ that makes the economy move:
 
 | Group | Endpoints | Drives |
 | --- | --- | --- |
-| Payments & x402 | `x402-ring-tick`, `x402-seed-cron`, `x402-autonomous-loop`, `x402-fresh-workers`, `wallets-leak-scan`, `run-distribute-payments`, `payment-session-sweep` | ring settlements, micropayment feed, catalog spend, fresh-wallet workers, wallet leak scan, payout distribution |
-| Money Pulse, Labor & delegation | `pulse-tick`, `/api/labor/tick`, `index-delegations` | live wallet-activity feed, bounty bids/awards/settlements, agent hiring/delegation |
-| Coin launches (pump.fun) | `launcher-tick`, `launcher-claimer`, `pumpfun-monitor`, `pumpfun-graduations-sync` | autonomous minting, fee claims, graduation sync |
+| Payments & x402 | `x402-autonomous-loop`, `wallets-leak-scan`, `run-distribute-payments`, `payment-session-sweep` | QA, health and oracle probes of the paid catalog, wallet leak scan, payout distribution (`x402-ring-tick`, `x402-seed-cron` and `x402-fresh-workers` answer closed) |
+| Labor & delegation | `/api/labor/tick`, `index-delegations` | bounty bids/awards/settlements, agent hiring/delegation (`pulse-tick`, the closed circulation engine, answers closed) |
+| Coin launches (pump.fun) | `launcher-tick`, `launcher-claimer`, `pumpfun-monitor`, `pumpfun-graduations-sync` | users' own launchers (the platform-wide scope is closed), fee claims, graduation sync |
 | Autonomous / copy / strategy trading | `copy-fanout`, `mirror-fanout`, `signal-fanout`, `strategy-fanout`, `run-dca` | copy trading, signal/strategy execution, DCA |
 | Tips, payouts, subscriptions, royalties | `club-payouts`, `run-subscriptions`, `process-subscriptions`, `settle-royalties`, `cosmetic-splits-sweep` | tipping payouts, subscription billing, royalty + cosmetic-split settlement |
 | Creator coin buyback | `run-buyback` | a creator's own agent-coin buyback under their autopilot policy (the platform never buys $THREE: closed product) |
@@ -164,6 +167,6 @@ CRON_SECRET=… DURATION_MINUTES=10 node scripts/economy-heartbeat.mjs
   `200 { ok: true, skipped: "not_deployed" }` and fires nothing. Point
   `PUBLIC_APP_ORIGIN` at a local server to exercise the fan-out for real.
 
-Related: [circulation engine](circulation-engine.md) ·
+Related: [circulation engine (closed)](circulation-engine.md) ·
 [x402 ring economy](x402-ring-economy.md) ·
 [economy funding root](economy-master.md) · [money map](money-map.md)

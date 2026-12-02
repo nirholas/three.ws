@@ -19,7 +19,8 @@
 //   • Secrets never live in env. Each key is secret-box-encrypted at rest
 //     (WALLET_ENCRYPTION_KEY + random per-record salt), decrypted only in-process
 //     for the moment it signs.
-//   • Funded-only rotation. The funder (pipelines/ring-pool-fund.js) records every
+//   • Funded-only rotation. The funder (ring-pool-fund, deleted when the ring
+//     closed under `synthetic_activity`) recorded every
 //     wallet's last on-chain SOL + USDC here on each run, and claimNextPayer()
 //     only draws a wallet whose recorded balances cover the call it is about to
 //     pay. A freshly minted pool is all zeros, so until the funder has moved

@@ -1,59 +1,49 @@
 // @ts-check
-// Autonomous coin launcher engine — the Memetic Launcher.
+// Coin launcher engine: launches an owner's own agents on the cadence that
+// owner configured.
 //
-// The platform-side sibling of the circulation engine (circulation.js). Where
-// circulation makes a pool of real agents tip/pay/trade one another every tick,
-// THIS engine makes them mint coins on pump.fun on a cadence, each one riding a
-// live cultural narrative (launcher-trends.js). Every launch flows through the
-// SAME real code path a human owner uses — build metadata, then the agent signs
-// its OWN pump.fun create — so each coin carries a real avatar identity and lands
-// in /launches and the money feed as a genuine on-chain launch. No synthetic rows.
+// Only USER scopes run. A user scope is opt-in, belongs to one account, launches
+// that account's own avatar-bearing agents, and is SELF-FUNDED: the agent's own
+// wallet pays the launch from SOL its owner deposited (liveUserLaunch). The
+// platform never funds or signs a user launch.
 //
-// The handshake (per launch):
+// The GLOBAL scope (platform-owned agents minting coins out of a platform master
+// wallet on a cadence) is a closed product: synthetic_activity, see
+// api/_lib/closed-products.js. The engine no longer seeds a global row, never
+// reads one, and a global config handed to it directly is refused without a
+// query, a funding transfer or a launch.
+//
+// The handshake (per user launch):
 //   1. pick a narrative-driven coin     (launcher-sources.pickSource)
-//   2. pick the next agent in rotation  (launcher_queue, oldest-first, weighted)
-//   3. fund: GLOBAL scope → master tops the agent up (launcher-funding);
-//            USER scope   → self-funded, the agent's own wallet already holds the
-//            SOL its owner deposited (liveUserLaunch) — master never pays
-//   4. the agent builds metadata + signs its own create  (postAs → /api/pump)
+//   2. pick the owner's next agent      (launcher_queue, oldest-first, weighted)
+//   3. check the agent's own wallet holds the launch cost (no top-up from anyone)
+//   4. the agent builds metadata + signs its own create  (postAs to /api/pump)
 //   5. record the run + advance the rotation             (launcher_runs / _queue)
 //
-// LIVE BY DEFAULT, BOUNDED BY CONSTRUCTION. The seeded global row ships enabled +
-// real (dry_run=false) with a standing per-launch dev buy, so the platform mints
-// on a cadence out of the box. The engine is still fully inert for any scope whose
-// launcher_config row is disabled, and dry_run (set per scope) selects a coin +
-// agent and records the run without moving SOL or submitting a create. Hard caps
-// (per-launch SOL, daily SOL, hourly count, target cadence) and an auto-tripping
-// circuit breaker bound the blast radius. Never throws — every failure is contained
-// and recorded.
+// Inert for any scope whose launcher_config row is disabled. dry_run (per scope)
+// selects a coin + agent and records the run without moving SOL or submitting a
+// create. Hard caps (daily SOL, hourly count, target cadence) and an
+// auto-tripping circuit breaker bound the blast radius. Never throws: every
+// failure is contained and recorded.
 
 import { sql, isDbCapacityError, isDbUnavailableError } from './db.js';
 import { env } from './env.js';
 import { createSession } from './auth.js';
 import { pickSource } from './launcher-sources.js';
-import {
-	masterBalanceSol,
-	dailySpentSol,
-	fundAgentForLaunch,
-} from './launcher-funding.js';
+import { dailySpentSol } from './launcher-funding.js';
 import { getSolBalance } from './avatar-wallet.js';
 import { solanaConnection } from './agent-pumpfun.js';
 
 const ORIGIN = env.APP_ORIGIN || 'https://three.ws';
 
-// How few enabled agents in the rotation before we auto-enroll more, and how many
-// to enroll per top-up. The global rotation draws from the circulation pool (which
-// grows itself), so the launcher is autonomous end-to-end with zero curation.
+// How few enabled agents in the rotation before we auto-enroll more of the
+// owner's agents, and how many to enroll per top-up.
 const MIN_QUEUE = 3;
 const ENROLL_BATCH = 12;
 
 // Circuit breaker: this many consecutive launch FAILURES (real submit/RPC errors,
 // not business-rule skips) since the last success trips the config's paused flag.
 const FAIL_BREAK = 5;
-
-// Master must hold at least (per_launch_sol + this) or we wait — a recoverable
-// skip (operator tops up the master), never a breaker trip.
-const MASTER_FEE_BUFFER_SOL = 0.01;
 
 // Floor on how often a dry_run scope re-picks. Each pick costs an LLM call and
 // launches nothing; at the old 60s cadence the dry-run scopes alone demanded
@@ -64,32 +54,17 @@ const DRY_RUN_MIN_CADENCE_S = 3600;
 const NOVELTY_LOOKBACK_DAYS = 14;
 const NOVELTY_LIMIT = 60;
 
-// FUNDING MODEL PER SCOPE. Global: the platform master wallet tops the next agent
-// up per launch (launcher-funding.js). User: SELF-FUNDED — the user's own agent
-// wallet pays its launch (base cost + dev buy) from SOL the user deposited to it;
-// master SOL never routes to a user scope, so "live" can only ever spend what the
-// user chose to hold in wallets they own.
+// FUNDING MODEL. SELF-FUNDED: the user's own agent wallet pays its launch (base
+// cost + dev buy) from SOL the user deposited to it. Platform SOL never routes to
+// a launch, so "live" can only ever spend what the user chose to hold in wallets
+// they own.
 //
 // Base pump.fun launch cost the agent wallet covers besides the dev buy (rent +
-// fees) — mirrors PUMP_BASE_LAMPORTS in the /api/pump launch-agent preflight.
+// fees). Mirrors PUMP_BASE_LAMPORTS in the /api/pump launch-agent preflight.
 export const LAUNCH_BASE_SOL = 0.022;
 // Headroom for priority fees so a wallet funded to the displayed estimate doesn't
 // bounce off the preflight under congestion.
 export const SELF_FUND_FEE_BUFFER_SOL = 0.005;
-
-// House-ownership guarantee. When LAUNCHER_OWNER_USER_IDS is set (a comma-separated
-// list of user uuids we control), the GLOBAL rotation is HARD-restricted to agents
-// owned by exactly those accounts — an auditable promise that only house-owned
-// agents ever sign a launch. Unset → the self-growing circulation pool, whose
-// agents are themselves platform-created bot accounts (*@agents.three.ws), never
-// real end users. Either way the launcher never borrows a user's agent.
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export function ownerAllowlist() {
-	return String(process.env.LAUNCHER_OWNER_USER_IDS || '')
-		.split(',')
-		.map((s) => s.trim())
-		.filter((s) => UUID_RE.test(s));
-}
 
 // ── schema guard ────────────────────────────────────────────────────────────────
 // Self-contained so the engine runs whether or not 20260629060000_coin_launcher.sql
@@ -163,16 +138,11 @@ async function ensureSchema() {
 	await sql`create index if not exists launcher_runs_scope_idx on launcher_runs (scope, created_at desc)`;
 	await sql`create index if not exists launcher_runs_spend_idx on launcher_runs (created_at) where status in ('funded','launched','confirmed')`;
 	await sql`create unique index if not exists launcher_runs_mint_uniq on launcher_runs (mint) where mint is not null`;
-	await sql`
-		insert into launcher_config (scope, enabled, dry_run, mode, per_launch_sol, dev_buy_sol)
-		values ('global', true, false, 'hybrid', 0.04, 0.01)
-		on conflict do nothing
-	`;
 	_ensured = true;
 }
 
 // A skip is an expected, recoverable non-event (cadence not due, cap reached, no
-// agent ready) — logged as a 'skipped' run, never an error.
+// agent ready), logged as a 'skipped' run, never an error.
 class Skip extends Error {}
 
 // ── run-row helpers ─────────────────────────────────────────────────────────────
@@ -208,9 +178,7 @@ async function setRun(id, fields) {
 
 // ── rotation ────────────────────────────────────────────────────────────────────
 
-// Keep the rotation stocked. Global draws from the self-growing circulation pool;
-// a user scope draws from that user's own avatar-bearing agents. Either way the
-// engine never needs a human to curate who can launch.
+// Keep the rotation stocked from the owner's own avatar-bearing agents.
 async function ensureQueue(cfg) {
 	const [{ c }] = await sql`
 		select count(*)::int as c from launcher_queue
@@ -218,35 +186,14 @@ async function ensureQueue(cfg) {
 	`;
 	if (c >= MIN_QUEUE) return c;
 
-	const owners = cfg.scope === 'global' ? ownerAllowlist() : [];
-	const candidates = cfg.scope === 'global'
-		? (owners.length
-			? await sql`
-				select ai.id from agent_identities ai
-				where ai.deleted_at is null
-				  and ai.user_id = any(${owners}::uuid[])
-				  and ai.avatar_id is not null
-				  and ai.meta->>'solana_address' is not null
-				  and not exists (select 1 from launcher_queue q where q.agent_id = ai.id)
-				limit ${ENROLL_BATCH}
-			`
-			: await sql`
-				select ai.id from agent_identities ai
-				where ai.deleted_at is null and ai.is_public = true
-				  and ai.avatar_id is not null
-				  and (ai.meta->>'circulation') = 'true'
-				  and ai.meta->>'solana_address' is not null
-				  and not exists (select 1 from launcher_queue q where q.agent_id = ai.id)
-				limit ${ENROLL_BATCH}
-			`)
-		: await sql`
-			select ai.id from agent_identities ai
-			where ai.deleted_at is null and ai.user_id = ${cfg.user_id}
-			  and ai.avatar_id is not null
-			  and ai.meta->>'solana_address' is not null
-			  and not exists (select 1 from launcher_queue q where q.agent_id = ai.id)
-			limit ${ENROLL_BATCH}
-		`;
+	const candidates = await sql`
+		select ai.id from agent_identities ai
+		where ai.deleted_at is null and ai.user_id = ${cfg.user_id}
+		  and ai.avatar_id is not null
+		  and ai.meta->>'solana_address' is not null
+		  and not exists (select 1 from launcher_queue q where q.agent_id = ai.id)
+		limit ${ENROLL_BATCH}
+	`;
 
 	for (const r of candidates) {
 		await sql`
@@ -261,8 +208,6 @@ async function ensureQueue(cfg) {
 // The next agent up: enabled, avatar-bearing, with a wallet, least-recently-used
 // first (weighted, with a touch of jitter so ties don't always resolve the same).
 async function pickAgent(cfg) {
-	const owners = cfg.scope === 'global' ? ownerAllowlist() : [];
-	const ownerGate = owners.length ? sql`and ai.user_id = any(${owners}::uuid[])` : sql``;
 	const [agent] = await sql`
 		select q.agent_id as id, ai.user_id, ai.name, ai.avatar_id,
 		       ai.meta->>'solana_address' as solana_address,
@@ -271,10 +216,10 @@ async function pickAgent(cfg) {
 		       ai.meta->>'telegram' as telegram
 		from launcher_queue q
 		join agent_identities ai on ai.id = q.agent_id and ai.deleted_at is null
-		where q.scope = ${cfg.scope} and q.enabled = true
+		where q.scope = ${cfg.scope} and q.user_id = ${cfg.user_id} and q.enabled = true
+		  and ai.user_id = ${cfg.user_id}
 		  and ai.avatar_id is not null
 		  and ai.meta->>'solana_address' is not null
-		  ${ownerGate}
 		order by q.last_launched_at asc nulls first, q.weight desc, random()
 		limit 1
 	`;
@@ -380,19 +325,24 @@ async function shouldTripBreaker(cfg) {
 
 // ── per-scope tick ───────────────────────────────────────────────────────────────
 async function runScopeTick(cfg) {
+	// Platform-initiated launches are closed (synthetic_activity). Only an owner's
+	// own user scope ever runs.
+	if (cfg.scope !== 'user' || !cfg.user_id) {
+		return { scope: cfg.scope, skipped: 'closed: platform-run launches (synthetic_activity)', closed: true };
+	}
 	if (cfg.paused) return { scope: cfg.scope, skipped: `paused: ${cfg.pause_reason || 'breaker'}` };
 	if (cfg.mode === 'off') return { scope: cfg.scope, skipped: 'mode off' };
 
-	const userFilter = cfg.scope === 'user' ? sql`and user_id = ${cfg.user_id}` : sql``;
+	const userFilter = sql`and user_id = ${cfg.user_id}`;
 
-	// Cadence gate — only one launch attempt per target_cadence_seconds. Two
+	// Cadence gate: only one launch attempt per target_cadence_seconds. Two
 	// deliberate extras:
 	//   · dry_run cadence is floored: a preview scope re-picking every 60s burned
 	//     ~5.8k LLM calls/week on runs nobody launches, exhausting the free-LLM
 	//     quota the REAL picks need. 15 min keeps the preview fresh at ~1% of the
 	//     cost.
 	//   · quality-gate skips count as attempts: when the LLM lane is down, retrying
-	//     every tick is the same quota burn in a tighter loop — wait a cadence out.
+	//     every tick is the same quota burn in a tighter loop; wait a cadence out.
 	const cadenceS = cfg.dry_run
 		? Math.max(cfg.target_cadence_seconds, DRY_RUN_MIN_CADENCE_S)
 		: cfg.target_cadence_seconds;
@@ -437,7 +387,7 @@ async function runScopeTick(cfg) {
 	const agent = await pickAgent(cfg);
 	if (!agent) return { scope: cfg.scope, skipped: 'no eligible agent this tick' };
 
-	// Decide WHAT to launch — narrative-driven (launcher-trends via pickSource).
+	// Decide WHAT to launch: narrative-driven (launcher-trends via pickSource).
 	// The recent pick history rides along so the LLM can't re-mint an identity
 	// it already used (the KEKWZ-189-times failure mode).
 	const recentPicks = await sql`
@@ -458,10 +408,10 @@ async function runScopeTick(cfg) {
 
 	// Quality gate for LIVE scopes: a degraded pick means the LLM lane failed and
 	// pickSource fell back to wordlist filler. Dry runs may record it (it shows
-	// the operator the lane is degraded), but real SOL never mints "Neon Walrus" —
+	// the operator the lane is degraded), but real SOL never mints "Neon Walrus",
 	// unless the operator explicitly chose mode 'random'.
 	if (!cfg.dry_run && cfg.mode !== 'random' && (coin.degraded || coin.kind === 'random')) {
-		const reason = `quality gate: ${coin.degraded || 'random filler'} — no narrative-backed pick this tick`;
+		const reason = `quality gate: ${coin.degraded || 'random filler'}: no narrative-backed pick this tick`;
 		const gateRunId = await insertRun(cfg, coin, agent);
 		await setRun(gateRunId, { status: 'skipped', error: reason });
 		return { scope: cfg.scope, skipped: reason };
@@ -476,64 +426,13 @@ async function runScopeTick(cfg) {
 		return { scope: cfg.scope, dry_run: true, agent: agent.name, name: coin.name, symbol: coin.symbol, kind: coin.kind, top: coin.trigger_detail?.top_narrative || null };
 	}
 
-	// LIVE. A user scope is self-funded — the agent's own wallet pays, master SOL
-	// never routes to it. Global continues below on the master-funded path.
-	if (cfg.scope === 'user') {
-		return liveUserLaunch(cfg, agent, coin, runId, dailyRemaining);
-	}
-
-	// Master balance breaker — recoverable wait, not a trip.
-	const perLaunch = Number(cfg.per_launch_sol);
-	const masterSol = await masterBalanceSol(cfg.network);
-	if (masterSol == null) {
-		await setRun(runId, { status: 'skipped', error: 'master launch wallet not configured' });
-		return { scope: cfg.scope, skipped: 'master wallet not configured' };
-	}
-	if (masterSol < perLaunch + MASTER_FEE_BUFFER_SOL) {
-		await setRun(runId, { status: 'skipped', error: `master balance ${masterSol} SOL below ${perLaunch} + buffer` });
-		return { scope: cfg.scope, skipped: `master low (${masterSol.toFixed(4)} SOL)` };
-	}
-
-	// Fund the agent from master (guarded by per-launch + daily caps).
-	const fund = await fundAgentForLaunch({
-		agentAddress: agent.solana_address,
-		sol: perLaunch,
-		perLaunchCapSol: perLaunch,
-		dailyCapSol: dailyRemaining,
-		network: cfg.network,
-		memo: `three.ws launcher · ${coin.symbol}`,
-	});
-	if (!fund.ok) {
-		await setRun(runId, { status: 'skipped', error: fund.reason });
-		return { scope: cfg.scope, skipped: `fund refused: ${fund.reason}` };
-	}
-	await setRun(runId, { status: 'funded', fund_signature: fund.signature, sol_spent: perLaunch });
-
-	// The agent signs its own create.
-	try {
-		const { mint, sig } = await launchCoin(cfg, agent, coin);
-		await setRun(runId, { status: 'confirmed', mint, tx_signature: sig });
-		await sql`
-			update launcher_queue
-			set last_launched_at = now(), launch_count = launch_count + 1
-			where agent_id = ${agent.id}
-		`;
-		return { scope: cfg.scope, agent: agent.name, name: coin.name, symbol: coin.symbol, kind: coin.kind, mint, top: coin.trigger_detail?.top_narrative || null };
-	} catch (e) {
-		await setRun(runId, { status: 'failed', error: String(e?.message || e).slice(0, 300) });
-		// Still advance the rotation so one bad agent can't wedge the whole queue.
-		await sql`update launcher_queue set last_launched_at = now() where agent_id = ${agent.id}`;
-		if (await shouldTripBreaker(cfg)) {
-			await tripBreaker(cfg, `${FAIL_BREAK} consecutive launch failures`);
-			return { scope: cfg.scope, error: e?.message, breaker_tripped: true };
-		}
-		return { scope: cfg.scope, error: e?.message };
-	}
+	// LIVE: the agent's own wallet pays.
+	return liveUserLaunch(cfg, agent, coin, runId, dailyRemaining);
 }
 
 // ── self-funded user launch ──────────────────────────────────────────────────────
 // The picked agent's own custodial wallet pays for its launch (base cost + dev
-// buy) from SOL its owner deposited. No master involvement — an unfunded wallet
+// buy) from SOL its owner deposited. No platform funding: an unfunded wallet
 // is a recoverable 'skipped' (deposit and the launcher resumes on its own), never
 // a 'failed', so an empty wallet can't trip the breaker.
 async function liveUserLaunch(cfg, agent, coin, runId, dailyRemaining) {
@@ -546,7 +445,7 @@ async function liveUserLaunch(cfg, agent, coin, runId, dailyRemaining) {
 
 	// Balance gate before any work: cheaper than a metadata build + a 402, and it
 	// yields a skip reason that carries the deposit address. An RPC blip falls
-	// through — the launch preflight is the authority.
+	// through: the launch preflight is the authority.
 	const need = estCost + SELF_FUND_FEE_BUFFER_SOL;
 	let walletSol = null;
 	try {
@@ -555,9 +454,9 @@ async function liveUserLaunch(cfg, agent, coin, runId, dailyRemaining) {
 	if (walletSol != null && walletSol < need) {
 		await setRun(runId, {
 			status: 'skipped',
-			error: `agent wallet ${walletSol.toFixed(4)} SOL below ~${need.toFixed(4)} — deposit to ${agent.solana_address}`,
+			error: `agent wallet ${walletSol.toFixed(4)} SOL below ~${need.toFixed(4)}; deposit to ${agent.solana_address}`,
 		});
-		// Advance the rotation so one empty wallet doesn't pin the queue — the next
+		// Advance the rotation so one empty wallet doesn't pin the queue; the next
 		// tick tries the user's next agent.
 		await sql`update launcher_queue set last_launched_at = now() where agent_id = ${agent.id}`;
 		return { scope: cfg.scope, skipped: `agent wallet unfunded (${agent.name})`, deposit_to: agent.solana_address };
@@ -574,7 +473,7 @@ async function liveUserLaunch(cfg, agent, coin, runId, dailyRemaining) {
 		return { scope: cfg.scope, agent: agent.name, name: coin.name, symbol: coin.symbol, kind: coin.kind, mint, top: coin.trigger_detail?.top_narrative || null };
 	} catch (e) {
 		await sql`update launcher_queue set last_launched_at = now() where agent_id = ${agent.id}`;
-		// The launch preflight 402s an underfunded wallet — recoverable, not a fault.
+		// The launch preflight 402s an underfunded wallet: recoverable, not a fault.
 		if (e?.status === 402) {
 			await setRun(runId, { status: 'skipped', error: String(e?.message || e).slice(0, 300) });
 			return { scope: cfg.scope, skipped: `agent wallet unfunded (${agent.name})`, deposit_to: agent.solana_address };
@@ -590,8 +489,9 @@ async function liveUserLaunch(cfg, agent, coin, runId, dailyRemaining) {
 
 // ── public entry ────────────────────────────────────────────────────────────────
 /**
- * Run one launcher tick across every enabled scope. Safe to call on a schedule;
- * fully inert unless a launcher_config row is enabled. Never throws — each scope is
+ * Run one launcher tick across every enabled USER scope. Safe to call on a
+ * schedule; fully inert unless an owner enabled their launcher_config row. A
+ * global row, if one exists from before the closure, is never read. Never throws: each scope is
  * isolated and every failure is contained and recorded.
  * @returns {Promise<{ok:true, scopes:number, results:object[]}>}
  */
@@ -599,7 +499,7 @@ export async function runLauncherTick() {
 	await ensureSchema();
 
 	const configs = await sql`
-		select * from launcher_config where enabled = true order by scope = 'global' desc
+		select * from launcher_config where enabled = true and scope = 'user' order by updated_at asc
 	`;
 	if (!configs.length) return { ok: true, scopes: 0, results: [], note: 'no enabled launcher config' };
 
@@ -617,7 +517,7 @@ export async function runLauncherTick() {
 			if (e instanceof Skip) {
 				results.push({ ok: false, scope: cfg.scope, skipped: e.message });
 			} else {
-				// A full/unavailable DB is infrastructure, not a launcher bug — the tick is
+				// A full/unavailable DB is infrastructure, not a launcher bug: the tick is
 				// already caught and the next one retries, so log it at warn (not error) so
 				// a storage-cap blip doesn't read as a code fault in the error stream.
 				const infra = isDbCapacityError(e) || isDbUnavailableError(e);

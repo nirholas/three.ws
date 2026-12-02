@@ -54,15 +54,17 @@ export function countChains(chainRows, solanaRows) {
 
 async function queryStats() {
 	const [agents, views, chats, avatars, countries, widgets, chains, solana] = await Promise.all([
-		// Live agent identities: every non-deleted row, published or not. This is
-		// deliberately the same predicate /api/home-stats counts on the same
-		// table, because both figures render on the homepage; adding an
-		// is_published filter on one side alone would print two different agent
-		// counts on the same page.
+		// Live agent identities: every non-deleted row, published or not, minus
+		// platform-operated agents (the closed circulation pool and x402 ring
+		// personas, closed product `synthetic_activity`). This is deliberately the
+		// same predicate /api/home-stats counts on the same table, because both
+		// figures render on the homepage; a filter on one side alone would print
+		// two different agent counts on the same page.
 		sql`
 			select count(*)::int as n
 			from agent_identities
 			where deleted_at is null
+			  and coalesce(meta->>'circulation', '') <> 'true' and meta->>'ring_persona' is null
 		`,
 		// All-time widget view count
 		sql`

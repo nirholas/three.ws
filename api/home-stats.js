@@ -24,7 +24,12 @@ export default wrap(async (req, res) => {
 
 	try {
 		const [agentsRow, onchainRow, widgetsRow, chainsRow, attRow, forgeRow] = await Promise.all([
-			sql`SELECT COUNT(*)::int AS n FROM agent_identities WHERE deleted_at IS NULL`,
+			// Platform-operated agents (the closed circulation pool and x402 ring
+			// personas, closed product `synthetic_activity`) are not users' agents.
+			// Same predicate as /api/platform/stats so both homepage figures agree.
+			sql`SELECT COUNT(*)::int AS n FROM agent_identities
+				WHERE deleted_at IS NULL
+				  AND COALESCE(meta->>'circulation', '') <> 'true' AND meta->>'ring_persona' IS NULL`,
 			sql`SELECT COUNT(*)::int AS n FROM erc8004_agents_index WHERE active = true`,
 			sql`SELECT COUNT(*)::int AS n FROM widgets WHERE deleted_at IS NULL`,
 			sql`SELECT COUNT(DISTINCT chain_id)::int AS n FROM erc8004_agents_index WHERE active = true`,

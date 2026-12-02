@@ -49,7 +49,7 @@ import { claimSettleCredit } from '../_lib/x402/settle-credit.js';
 import { listDiscoveryResources } from '../_lib/x402/discovery-resources.js';
 import { facilitatorPackage } from '../_lib/x402/facilitator-package.js';
 import { facilitatorMetrics } from '../_lib/x402/facilitator-metrics.js';
-import { ringAllowedAddresses } from '../_lib/x402/ring-allowlist.js';
+import { platformPayerWallets } from '../_lib/x402/platform-payers.js';
 
 function actionFrom(req) {
 	const q = req.query?.action;
@@ -155,12 +155,13 @@ export default wrap(async (req, res) => {
 	}
 
 	// GET /metrics: public operating numbers for the last 7 days, split into the
-	// platform's own canary traffic and every other payer. Read-only, no secret.
+	// platform's own traffic (every platform payer, including the closed ring and
+	// fresh worker wallets) and every other payer. Read-only, no secret.
 	if (action === 'metrics') {
 		if (!method(req, res, ['GET'])) return;
 		const ipRl = await limits.x402FacilitatorIp(clientIp(req));
 		if (!ipRl.success) return rateLimited(res, ipRl);
-		const metrics = await facilitatorMetrics(sql, await ringAllowedAddresses({ sql }));
+		const metrics = await facilitatorMetrics(sql, await platformPayerWallets({ sql }));
 		res.setHeader('cache-control', 'public, max-age=60');
 		return json(res, 200, { package: facilitatorPackage(), ...metrics });
 	}

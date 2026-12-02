@@ -22,8 +22,18 @@ import {
 
 import { env } from '../../env.js';
 import { blockhashKey, getRecentBlockhashInfo, readAccountInfoOrNull } from '../../solana/read-guards.js';
-import { tokenAmountFromAccountData } from '../pipelines/ring-pool-fund.js';
 import { ATA_RENT_LAMPORTS, BASE_FEE_LAMPORTS, RENT_EXEMPT_FALLBACK_LAMPORTS, chunkForFunding, fundComputeUnits, sweepAmountLamports } from './plan.js';
+
+/**
+ * Decode the raw `amount` (u64 LE at offset 64) of an SPL token account. Returns
+ * 0n for a missing or truncated account, so a wallet with no ATA reads as empty.
+ * @param {Buffer | null | undefined} data
+ * @returns {bigint}
+ */
+export function tokenAmountFromAccountData(data) {
+	if (!data || data.length < 72) return 0n;
+	return data.readBigUInt64LE(64);
+}
 
 // Compute-unit ceiling for the sweep (one transfer, one close, one system
 // transfer); the funding tx's limit scales with its wallet count (fundComputeUnits).

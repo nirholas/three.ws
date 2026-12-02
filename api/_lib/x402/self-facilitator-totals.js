@@ -64,3 +64,29 @@ export async function settleDaily(sql, mint) {
 		ORDER BY 1
 	`;
 }
+
+/**
+ * Settled count and `mint` volume per UTC day from payers outside the platform:
+ * every settlement whose payer is in `payers` (the platform paying itself, see
+ * platform-payers.js) is left out. The rollup of pruned days has no payer
+ * column, so it cannot be split by payer and is not read: this series covers
+ * the live 60-day window only, and every published figure built on it says so.
+ *
+ * @param {Function} sql tagged-template query function
+ * @param {string} mint the mint whose atomic volume is summed
+ * @param {Iterable<string>} payers platform payer addresses to leave out
+ */
+export async function externalSettleDaily(sql, mint, payers) {
+	const excluded = [...new Set(payers || [])];
+	return sql`
+		SELECT to_char((l.ts AT TIME ZONE 'UTC')::date, 'YYYY-MM-DD') AS day,
+		       COUNT(*)::bigint AS settlements,
+		       COALESCE(SUM(l.amount_atomic) FILTER (WHERE l.mint = ${mint}), 0)::text AS usdc_atomic
+		FROM x402_self_facilitator_log l
+		LEFT JOIN unnest(${excluded}::text[]) p(addr) ON p.addr = l.payer
+		WHERE l.action = 'settle' AND l.ok = true
+		  AND p.addr IS NULL
+		GROUP BY 1
+		ORDER BY 1
+	`;
+}

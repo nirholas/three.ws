@@ -141,7 +141,6 @@ function contractFrom(headers, body) {
 
 async function loadCalls() {
 	const { getFullRegistry } = await import('../api/_lib/x402/autonomous-registry.js');
-	const { PERSONAS } = await import('../api/_lib/x402/agents/index.js');
 	const calls = new Map();
 	const add = (source, method, rawPath, body) => {
 		const url = new URL(rawPath, 'https://three.ws');
@@ -163,13 +162,6 @@ async function loadCalls() {
 		if (typeof e.run === 'function' || !e.path || e.url) continue;
 		add(`registry:${e.id}`, e.method || 'POST', e.path, typeof e.body === 'function' ? undefined : e.body);
 	}
-	for (const persona of PERSONAS) {
-		for (let seed = 0; seed < 64; seed++) {
-			for (const p of persona.plan({ origin: 'https://three.ws', seed, maxBuys: 4 })) {
-				add(`persona:${persona.id}:${p.slug}`, p.method || 'GET', p.url, p.body);
-			}
-		}
-	}
 	return [...calls.values()];
 }
 
@@ -178,7 +170,7 @@ beforeAll(async () => {
 	calls = await loadCalls();
 }, 60_000);
 
-describe('autonomous registry and ring agents: caller/endpoint contract', () => {
+describe('autonomous registry: caller/endpoint contract', () => {
 	it('collects a non-trivial set of calls to check', () => {
 		expect(calls.length).toBeGreaterThan(30);
 	});

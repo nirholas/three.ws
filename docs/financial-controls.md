@@ -151,7 +151,8 @@ empty default policy. Proven end to end against a real Postgres by
 **Kill switches** — per-agent wallet freeze (`spend_limits.frozen`, instant,
 auto-set by the anomaly engine), per-agent/strategy `kill_switch`, worker global
 kills (`SNIPER_/ORACLE_/MM_/ORDERS_GLOBAL_KILL` — **env flags, need a redeploy**),
-`CIRCULATION_ENABLED`, dead-man switch.
+dead-man switch. (`CIRCULATION_ENABLED` no longer does anything: the circulation
+engine is closed in code, see [circulation-engine.md](circulation-engine.md).)
 
 **Payout kill switch (runtime, no redeploy)**: the `payouts_paused` row in
 `app_flags` ([flags.js](../api/_lib/flags.js), env fallback `PAYOUTS_PAUSED`)

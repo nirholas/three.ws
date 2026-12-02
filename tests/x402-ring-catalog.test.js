@@ -1,6 +1,6 @@
 // Tests for the x402 ring catalog — the single source of truth for every paid
-// endpoint on three.ws (api/_lib/x402/ring-catalog.js) and the rotation the ring
-// drivers walk. Pure logic + a filesystem scan; no DB, no chain, no network.
+// endpoint on three.ws (api/_lib/x402/ring-catalog.js) and its rotation plan.
+// Pure logic + a filesystem scan; no DB, no chain, no network.
 //
 // What these lock down:
 //   • schema — every entry is structurally valid and its body()/query matches its
@@ -8,8 +8,7 @@
 //   • 100% coverage — every `paidEndpoint(` construction site in api/ is cataloged
 //     (a new paid endpoint fails this test until it is added).
 //   • stale paths — every path resolves to a real handler file under api/.
-//   • hourly coverage — the wired rotation touches every autobuy slug within a
-//     simulated default-cadence hour.
+//   • rotation plan: every autobuy slug appears exactly `weight` times.
 
 import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
@@ -20,7 +19,6 @@ import {
 	autobuyEntries,
 	rotationPlan,
 	bySlug,
-	AUTONOMOUS_TICKS_PER_HOUR,
 	RING_CANARY_MINT,
 	RING_CANARY_UUID,
 } from '../api/_lib/x402/ring-catalog.js';
@@ -103,18 +101,12 @@ describe('ring-catalog schema', () => {
 		expect(bySlug('does-not-exist')).toBeNull();
 	});
 
-	// SAFETY: the $THREE micro-buy endpoint spends real USDC on a live market buy
-	// every settled call. It must NEVER be swept by the generic ring rotation — only
-	// its dedicated driver (api/cron/three-buy-loop.js), which enforces the daily
-	// spend cap, may fire it. Flipping it to autobuy:true would unleash uncapped real
-	// buys through the ring; this pins the invariant.
-	it('three-buy is real-spend and excluded from the generic ring rotation', () => {
-		const entry = bySlug('three-buy');
-		expect(entry, 'three-buy is cataloged').toBeTruthy();
-		expect(entry.autobuy, 'three-buy must be autobuy:false').toBe(false);
-		expect(entry.weight, 'three-buy carries zero rotation weight').toBe(0);
-		expect(rotationPlan().some((e) => e.slug === 'three-buy')).toBe(false);
-		expect(autobuyEntries().some((e) => e.slug === 'three-buy')).toBe(false);
+	// $THREE buybacks are a closed product (api/_lib/closed-products.js): the
+	// platform buying its own coin is price support. The micro-buy endpoint is
+	// deleted, so no ring entry may route a payment into a $THREE buy.
+	it('catalogs no $THREE buy endpoint', () => {
+		expect(bySlug('three-buy')).toBeNull();
+		expect(RING_CATALOG.some((e) => /three-buy/.test(e.path || e.url || ''))).toBe(false);
 	});
 });
 
@@ -196,58 +188,6 @@ describe('rotation covers every autobuy endpoint within an hour', () => {
 		for (const e of autobuyEntries()) {
 			const n = plan.filter((p) => p.slug === e.slug).length;
 			expect(n, `${e.slug} appears weight times`).toBe(e.weight);
-		}
-	});
-
-	it('a simulated default-cadence hour selects every autobuy slug', () => {
-		const plan = rotationPlan();
-		// Match volume-shared.reserveWindow: a cursor advances by the batch each
-		// tick, indices taken modulo the rotation length. Default cadence:
-		// AUTONOMOUS_TICKS_PER_HOUR ticks × batch selections/tick. The fallback
-		// mirrors VOLUME_BATCH_PER_RUN's default in pipelines/volume-shared.js.
-		const BATCH = Number(process.env.X402_VOLUME_BATCH_PER_RUN || 6);
-		const callsPerHour = AUTONOMOUS_TICKS_PER_HOUR * BATCH;
-		expect(callsPerHour, 'calls/hour >= rotation length').toBeGreaterThanOrEqual(plan.length);
-
-		const seen = new Set();
-		let cursor = 0;
-		for (let tick = 0; tick < AUTONOMOUS_TICKS_PER_HOUR; tick++) {
-			for (let i = 0; i < BATCH; i++) {
-				seen.add(plan[cursor % plan.length].slug);
-				cursor++;
-			}
-		}
-		const missed = autobuyEntries().map((e) => e.slug).filter((s) => !seen.has(s));
-		expect(missed, `slugs never selected in an hour: ${missed.join(', ')}`).toEqual([]);
-	});
-});
-
-// ── the wired rotation (volume-shared) reflects the catalog ────────────────────
-
-describe('volume-shared rotation is catalog-derived', () => {
-	it('VOLUME_ENDPOINTS mirrors the autobuy rotation, GET query baked into path', async () => {
-		const { VOLUME_ENDPOINTS, RING_SETTLE_ENDPOINT, CHEAP_ENDPOINTS } = await import(
-			'../api/_lib/x402/pipelines/volume-shared.js'
-		);
-		const plan = rotationPlan();
-		expect(VOLUME_ENDPOINTS.length).toBe(plan.length);
-
-		// ring-settle is the settle carrier; everything else is "cheap".
-		expect(RING_SETTLE_ENDPOINT?.key).toBe('ring-settle');
-		expect(CHEAP_ENDPOINTS.some((e) => e.key === 'ring-settle')).toBe(false);
-
-		for (const ve of VOLUME_ENDPOINTS) {
-			const entry = bySlug(ve.key);
-			expect(entry, `${ve.key} maps to a catalog entry`).toBeTruthy();
-			expect(ve.method).toBe(entry.method);
-			// GET → query in path, null body; POST → object body, no query in path.
-			if (entry.method === 'GET') {
-				expect(ve.body).toBeNull();
-				if (entry.query) expect(ve.path.includes('?')).toBe(true);
-			} else {
-				expect(ve.body).toBeTypeOf('object');
-				expect(ve.path.includes('?')).toBe(false);
-			}
 		}
 	});
 });

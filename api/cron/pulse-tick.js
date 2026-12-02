@@ -1,9 +1,9 @@
 // @ts-check
-// GET/POST /api/cron/pulse-tick — drives one tick of the autonomous agent
-// activity engine (api/_lib/circulation.js). Fully inert unless CIRCULATION_ENABLED
-// is set and a treasury secret is configured; in that case it grows the operated
-// agent pool and has those agents transact with one another on-chain, so the live
-// money feed reflects real wallet activity.
+// GET/POST /api/cron/pulse-tick: the old trigger for the platform-run agent
+// activity engine. The engine is a closed product (synthetic_activity, see
+// api/_lib/closed-products.js), so every tick answers the closed body and does
+// no work. The handler stays only so an existing scheduler entry gets a clean
+// 200 instead of a 404 until the entry is removed.
 
 import { json, method, wrapCron } from '../_lib/http.js';
 import { runCirculationTick } from '../_lib/circulation.js';

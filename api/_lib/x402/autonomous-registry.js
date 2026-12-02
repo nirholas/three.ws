@@ -43,13 +43,7 @@ import { run as avatarSearchWarmup } from './pipelines/avatar-search-warmup.js';
 import { run as reputationRefresh } from './pipelines/reputation-refresh.js';
 import { run as tokenIntelPreSnipeGate } from './pipelines/token-intel-gate.js';
 import { run as sniperIntelEnrich } from './pipelines/sniper-intel-enrich.js';
-import { run as volumeBootstrapLoop } from './pipelines/volume-bootstrap-loop.js';
-import { run as datapointVolumeSweep } from './pipelines/datapoint-volume-sweep.js';
-import { run as ringRebalance, floatTopUp as ringFloatTopUp } from './pipelines/ring-rebalance.js';
-import { run as ringPoolFund } from './pipelines/ring-pool-fund.js';
-import { run as ringAgentBuyers } from './agents/index.js';
 import { run as feeAudit } from './pipelines/fee-audit.js';
-import { run as liveFeedSeeder } from './pipelines/live-feed-seeder.js';
 import { run as feeCalculationValidator } from './pipelines/fee-calculation-validator.js';
 import { run as crossChainCostComparison } from './pipelines/cross-chain-cost.js';
 import { run as charitySplitAudit } from './pipelines/charity-split-audit.js';
@@ -1146,44 +1140,6 @@ const SELF_ENDPOINTS = [
 		}),
 	},
 
-	// ── Volume / Activity Feed (keep the live feed alive) ─────────────────────
-	{
-		id: 'dance-tip-vol-1',
-		name: 'Dance Tip Volume: Dancer 1',
-		// dance-tip is a GET endpoint (query params, no body) — POSTing 405s.
-		path: '/api/x402/dance-tip?dancer=1&dance=hiphop',
-		method: 'GET',
-		body: null,
-		cooldown_s: 120,
-		priority: 70,
-		pipeline: 'volume',
-		enabled: true,
-		extractSignal: null,
-	},
-	{
-		id: 'dance-tip-vol-2',
-		name: 'Dance Tip Volume: Dancer 2',
-		path: '/api/x402/dance-tip?dancer=2&dance=rumba',
-		method: 'GET',
-		body: null,
-		cooldown_s: 120,
-		priority: 70,
-		pipeline: 'volume',
-		enabled: true,
-		extractSignal: null,
-	},
-	{
-		id: 'dance-tip-vol-3',
-		name: 'Dance Tip Volume: Thriller',
-		path: '/api/x402/dance-tip?dancer=3&dance=thriller',
-		method: 'GET',
-		body: null,
-		cooldown_s: 120,
-		priority: 65,
-		pipeline: 'volume',
-		enabled: true,
-		extractSignal: null,
-	},
 	{
 		id: 'cosmetic-purchase-test',
 		name: 'Cosmetic Purchase Health Check',
@@ -2691,160 +2647,6 @@ const SELF_ENDPOINTS = [
 		run: (ctx) => reputationRefresh(ctx),
 	},
 
-	// ── Volume Bootstrap Loop (USE-026) ────────────────────────────────────────
-	// The core growth/volume engine. Round-robins through the full catalog of
-	// paid, cheap self x402 endpoints (VOLUME_ENDPOINTS in
-	// pipelines/volume-bootstrap-loop.js), paying each a real on-chain USDC
-	// payment so the platform accrues genuine agent-to-agent transaction volume —
-	// the metric agentic.market ranks facilitators on — while continuously proving
-	// every paid endpoint is live. run() owns the full sweep, per-call recording
-	// and per-endpoint ledger upsert; the loop records one summary row. Budgeted
-	// by both the loop's daily cap and a self-imposed per-run cap. Cooldown 300s →
-	// a window every 5 min, full ~11-endpoint cycle ≈ 15 min. Value sink:
-	// x402_volume_metrics (per-endpoint call/success/spend ledger) — read by the
-	// growth + status surfaces for proof-of-volume and per-endpoint liveness.
-	{
-		id: 'volume-bootstrap-loop',
-		name: 'Volume Bootstrap Loop',
-		// path is informational — run() round-robins the VOLUME_ENDPOINTS catalog.
-		path: '/api/x402/*',
-		method: 'POST',
-		body: null,
-		cooldown_s: 300,
-		priority: 25,
-		pipeline: 'volume',
-		enabled: true,
-		run: (ctx) => volumeBootstrapLoop(ctx),
-	},
-
-	// ── Datapoint Fabric Volume Sweep ──────────────────────────────────────────
-	// Settles real on-chain USDC against the datapoint fabric (the 1M+ endpoints
-	// served by api/x402/d/[...path].js), which the main volume loop never touches.
-	// run() cursors a live-resolved pool of concrete datapoint URLs and pays the
-	// next window on Solana via the shared settleAndRecord path — the cheapest call
-	// in the catalog ($0.0005), so it is the most tx-per-dollar-efficient volume
-	// generator and gives x402scan per-resource settlement history for the fabric.
-	// Draws from the same daily cap as the main loop (can't blow spend); no-op when
-	// the wallet/RPC is unconfigured. Sweeps thousands of distinct URLs over time.
-	// See pipelines/datapoint-volume-sweep.js. Batch: X402_DATAPOINT_SWEEP_BATCH.
-	{
-		id: 'datapoint-volume-sweep',
-		name: 'Datapoint Fabric Volume Sweep',
-		path: '/api/x402/d/*',
-		method: 'GET',
-		body: null,
-		cooldown_s: 300,
-		priority: 25,
-		pipeline: 'datapoint',
-		enabled: true,
-		run: (ctx) => datapointVolumeSweep(ctx),
-	},
-
-	// ── Ring Rebalancer ────────────────────────────────────────────────────────
-	// Recirculates the closed-loop float: sweeps USDC from the treasury
-	// (X402_PAY_TO_SOLANA) back to the ring payer so the same money cycles
-	// indefinitely instead of the payer draining and the loop halting. Between
-	// platform-controlled wallets only; the sponsor pays the SOL fee so burn
-	// stays on one wallet. Recirculation, not spend — returns amountAtomic:0, so
-	// it never consumes the daily spend cap. No-op until X402_TREASURY_SECRET_BASE58
-	// is set. Value sink: x402_ring_ledger (kind='sweep'). See
-	// pipelines/ring-rebalance.js.
-	//
-	// Cooldown 60s (was 120s, before that 300s): with the settle carrier firing
-	// every minute at $10.00, a 2-minute sweep cadence let the payer drain to
-	// its floor between sweeps and degraded most settle ticks to cheap-only
-	// (observed 2026-07-25 at the 94-call/min scale). The sweep must match the
-	// settle cadence. Sweep threshold is env-tunable via
-	// X402_RING_MIN_SWEEP_ATOMIC.
-	{
-		id: 'ring-rebalance',
-		name: 'Ring Rebalancer',
-		path: '/api/x402/ring-settle',
-		method: 'POST',
-		body: null,
-		cooldown_s: 60,
-		priority: 20,
-		pipeline: 'volume',
-		enabled: true,
-		// Reserved-slot maintenance: recirculation must never compete with (and
-		// lose to) paid entries for tick slots; see the loop's selection step.
-		maintenance: true,
-		run: (ctx) => ringRebalance(ctx),
-	},
-
-	// ── Ring Agent Buyers (Task 09) ──────────────────────────────────────────────
-	// The roster of platform agents that make the ring an agent-to-agent economy
-	// rather than a cron paying itself. Each tick, the provisioned personas
-	// (endpoint-shopper, agora-citizen, curator — api/_lib/x402/agents/) shop the
-	// ring in character: intel + health, club cover + dance tips, marketplace +
-	// billboards. Every purchase pays with the AGENT's custodial keypair, is
-	// spend-limit-checked via enforceSpendLimit, custody-logged, and recorded to
-	// x402_autonomous_log WITH agent_id for attribution. Recirculation stays closed:
-	// the treasury is the seller and float-top-up recycles proceeds back to the
-	// agents. At low cadence (X402_RING_ONCHAIN_EVERY_N_TICKS) one roster agent also
-	// lands a real on-chain agent-invocation receipt (devnet), fee-paid by its own
-	// ring wallet. run() self-records granular per-purchase rows, so the loop adds no
-	// duplicate summary. No-op until a roster can be provisioned. Value sink:
-	// x402_autonomous_log (pipeline='ring-agents'/'ring-onchain') + agent_custody_events.
-	{
-		id: 'agent-buyers',
-		name: 'Ring Agent Buyers',
-		// path is informational — run() drives the persona roster across the catalog.
-		path: '/api/x402/*',
-		method: 'POST',
-		body: null,
-		cooldown_s: 60,
-		priority: 40,
-		pipeline: 'agents',
-		enabled: true,
-		run: (ctx) => ringAgentBuyers(ctx),
-	},
-
-	// ── Ring Agent Float Top-Up (Task 09) ────────────────────────────────────────
-	// Keeps each roster agent's USDC float inside a floor/target/ceiling band
-	// (X402_RING_AGENT_FLOAT_ATOMIC, default $2): tops up a hungry agent from the
-	// treasury, sweeps an overfull one back. Same closed loop as the payer
-	// rebalancer, applied to the agent wallets. Every counterparty is asserted
-	// against ringAllowedAddresses() before any move (fail-closed). Recorded to
-	// x402_ring_ledger (kind='fund'). Recirculation, not spend — returns
-	// amountAtomic:0. No-op until X402_TREASURY_SECRET_BASE58 is set. See
-	// pipelines/ring-rebalance.js floatTopUp().
-	{
-		id: 'ring-float-topup',
-		name: 'Ring Agent Float Top-Up',
-		path: '/api/x402/ring-settle',
-		method: 'POST',
-		body: null,
-		cooldown_s: 120,
-		priority: 22,
-		pipeline: 'agents',
-		enabled: true,
-		maintenance: true,
-		run: (ctx) => ringFloatTopUp(ctx),
-	},
-
-	// ── Ring Payer-Pool Funding ─────────────────────────────────────────────────
-	// Threshold top-up for the reused payer POOL (api/_lib/x402/pool.js): batched
-	// SOL from the sponsor/master and USDC from the treasury keep every rotating
-	// wallet above its floor, and overfull wallets are swept back to the treasury.
-	// No-op until X402_RING_POOL_ENABLED=true and the pool is provisioned. Balances
-	// are read in batches (getMultipleAccountsInfo) and top-ups batched into few
-	// transactions, so funding 500-1,000 wallets is a handful of tx per run.
-	// Recirculation, not spend — returns amountAtomic:0, never consumes the cap.
-	{
-		id: 'ring-pool-fund',
-		name: 'Ring Payer-Pool Funding',
-		path: '/api/x402/ring-settle',
-		method: 'POST',
-		body: null,
-		cooldown_s: 120,
-		priority: 22,
-		pipeline: 'agents',
-		enabled: true,
-		maintenance: true,
-		run: (ctx) => ringPoolFund(ctx),
-	},
-
 	// ── Fee Audit + ATA Rent Reclaim ─────────────────────────────────────────────
 	// Nightly enforcement of the ring's "lowest fees always" rule. Sums the real
 	// chain-read settlement fees for the day (x402_self_facilitator_log +
@@ -2871,36 +2673,6 @@ const SELF_ENDPOINTS = [
 		enabled: true,
 		run: (ctx) => feeAudit(ctx),
 		extractSignal: null,
-	},
-
-	// ── Live Payment Feed Seeder (USE-025) ─────────────────────────────────────
-	// Keeps the homepage "live payment feed" (the /pay page, the in-world
-	// jumbotron and the exchange NPCs — all polling GET /api/x402-pay?feed=1)
-	// populated with recent activity. The Redis ring that feed renders
-	// (x402:pay:feed) is written ONLY by real /api/x402-pay demo payments, so
-	// with no organic traffic it goes stale and a visitor sees a dead system.
-	// run() makes ONE real on-chain $0.001 USDC demo payment per tick through the
-	// platform-wallet demo flow (signed by X402_AGENT_SOLANA_SECRET_BASE58
-	// server-side), rotating across MCP tools (avatar search / model inspect /
-	// validate / optimize / capability discovery) so the feed shows variety, not
-	// one repeated call. The demo call pushes the receipt onto the Redis ring
-	// (the hot path) and run() mirrors it durably into x402_demo_feed. Cooldown
-	// 300s → one fresh feed entry every 5-min tick ≈ $0.29/day, bounded again by
-	// the loop's daily cap. Value sink: x402_demo_feed (durable activity history +
-	// Redis-eviction backstop). Downstream consumer: the homepage/jumbotron/NPC
-	// live feed via /api/x402-pay?feed=1.
-	{
-		id: 'live-feed-seeder',
-		name: 'Live Payment Feed Seeder',
-		// path is informational — run() rotates the demo-call set against /api/x402-pay.
-		path: '/api/x402-pay',
-		method: 'POST',
-		body: null,
-		cooldown_s: 300,
-		priority: 72,
-		pipeline: 'feed',
-		enabled: true,
-		run: (ctx) => liveFeedSeeder(ctx),
 	},
 
 	// ── Model Metadata Enrichment (USE-016) ────────────────────────────────────

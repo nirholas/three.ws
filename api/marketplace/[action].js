@@ -220,8 +220,8 @@ async function handleTheme(req, res) {
 			WITH pool AS (
 				SELECT a.id, a.name, a.description, a.category, a.tags, a.skills,
 				       a.views_count, a.forks_count,
-				       COALESCE((SELECT AVG(rating)::numeric(3,2) FROM agent_reviews r WHERE r.agent_id = a.id), 0) AS rating_avg,
-				       COALESCE((SELECT COUNT(*) FROM agent_reviews r WHERE r.agent_id = a.id), 0) AS rating_count,
+				       COALESCE((SELECT AVG(rating)::numeric(3,2) FROM agent_reviews r WHERE r.agent_id = a.id AND NOT EXISTS (SELECT 1 FROM users su WHERE su.id = r.user_id AND su.service_account)), 0) AS rating_avg,
+				       COALESCE((SELECT COUNT(*) FROM agent_reviews r WHERE r.agent_id = a.id AND NOT EXISTS (SELECT 1 FROM users su WHERE su.id = r.user_id AND su.service_account)), 0) AS rating_count,
 				       a.published_at, a.created_at,
 				       v.storage_key AS avatar_storage_key,
 				       v.thumbnail_key
@@ -492,12 +492,14 @@ async function handleList(req, res, url) {
 			         WHERE asp.agent_id = ai.id AND asp.is_active = true
 			       ) AS has_paid_skills,
 			       COALESCE((SELECT count(*)::int FROM skill_purchases sp
-			        WHERE sp.agent_id = ai.id AND sp.status = 'confirmed'), 0) AS buyers_total,
+			        WHERE sp.agent_id = ai.id AND sp.status = 'confirmed'
+			          AND NOT EXISTS (SELECT 1 FROM users su WHERE su.id = sp.user_id AND su.service_account)), 0) AS buyers_total,
 			       COALESCE((SELECT count(*)::int FROM skill_purchases sp
 			        WHERE sp.agent_id = ai.id AND sp.status = 'confirmed'
+			          AND NOT EXISTS (SELECT 1 FROM users su WHERE su.id = sp.user_id AND su.service_account)
 			          AND sp.created_at > now() - interval '24 hours'), 0) AS buyers_24h,
-			       COALESCE((SELECT AVG(rating)::numeric(3,2) FROM agent_reviews r WHERE r.agent_id = ai.id), 0) AS rating_avg,
-			       COALESCE((SELECT count(*)::int FROM agent_reviews r WHERE r.agent_id = ai.id), 0) AS rating_count,
+			       COALESCE((SELECT AVG(rating)::numeric(3,2) FROM agent_reviews r WHERE r.agent_id = ai.id AND NOT EXISTS (SELECT 1 FROM users su WHERE su.id = r.user_id AND su.service_account)), 0) AS rating_avg,
+			       COALESCE((SELECT count(*)::int FROM agent_reviews r WHERE r.agent_id = ai.id AND NOT EXISTS (SELECT 1 FROM users su WHERE su.id = r.user_id AND su.service_account)), 0) AS rating_count,
 			       ap.amount        AS asset_price_amount,
 			       ap.currency_mint AS asset_price_currency_mint,
 			       ap.chain         AS asset_price_chain,
@@ -567,9 +569,11 @@ async function handleList(req, res, url) {
 					         WHERE asp.agent_id = ai.id AND asp.is_active = true
 					       ) AS has_paid_skills,
 					       COALESCE((SELECT count(*)::int FROM skill_purchases sp
-					        WHERE sp.agent_id = ai.id AND sp.status = 'confirmed'), 0) AS buyers_total,
+					        WHERE sp.agent_id = ai.id AND sp.status = 'confirmed'
+					          AND NOT EXISTS (SELECT 1 FROM users su WHERE su.id = sp.user_id AND su.service_account)), 0) AS buyers_total,
 					       COALESCE((SELECT count(*)::int FROM skill_purchases sp
 					        WHERE sp.agent_id = ai.id AND sp.status = 'confirmed'
+					          AND NOT EXISTS (SELECT 1 FROM users su WHERE su.id = sp.user_id AND su.service_account)
 					          AND sp.created_at > now() - interval '24 hours'), 0) AS buyers_24h,
 					       0::numeric AS rating_avg,
 					       0::int AS rating_count,
@@ -704,12 +708,14 @@ async function handleDetail(req, res, id) {
 			       a.meta->>'solana_vanity_prefix' AS solana_vanity_prefix,
 			       a.meta->>'solana_vanity_suffix' AS solana_vanity_suffix,
 			       COALESCE((SELECT count(*)::int FROM skill_purchases sp
-			        WHERE sp.agent_id = a.id AND sp.status = 'confirmed'), 0) AS buyers_total,
+			        WHERE sp.agent_id = a.id AND sp.status = 'confirmed'
+			          AND NOT EXISTS (SELECT 1 FROM users su WHERE su.id = sp.user_id AND su.service_account)), 0) AS buyers_total,
 			       COALESCE((SELECT count(*)::int FROM skill_purchases sp
 			        WHERE sp.agent_id = a.id AND sp.status = 'confirmed'
+			          AND NOT EXISTS (SELECT 1 FROM users su WHERE su.id = sp.user_id AND su.service_account)
 			          AND sp.created_at > now() - interval '24 hours'), 0) AS buyers_24h,
-			       COALESCE((SELECT AVG(rating)::numeric(3,2) FROM agent_reviews r WHERE r.agent_id = a.id), 0) AS rating_avg,
-			       COALESCE((SELECT count(*)::int FROM agent_reviews r WHERE r.agent_id = a.id), 0) AS rating_count,
+			       COALESCE((SELECT AVG(rating)::numeric(3,2) FROM agent_reviews r WHERE r.agent_id = a.id AND NOT EXISTS (SELECT 1 FROM users su WHERE su.id = r.user_id AND su.service_account)), 0) AS rating_avg,
+			       COALESCE((SELECT count(*)::int FROM agent_reviews r WHERE r.agent_id = a.id AND NOT EXISTS (SELECT 1 FROM users su WHERE su.id = r.user_id AND su.service_account)), 0) AS rating_count,
 			       ap.amount        AS asset_price_amount,
 			       ap.currency_mint AS asset_price_currency_mint,
 			       ap.chain         AS asset_price_chain,
@@ -732,9 +738,11 @@ async function handleDetail(req, res, id) {
 				       a.meta->>'sol_mint_address' AS sol_mint_address,
 				       a.meta->>'pumpfun_network'  AS pumpfun_network,
 				       COALESCE((SELECT count(*)::int FROM skill_purchases sp
-				        WHERE sp.agent_id = a.id AND sp.status = 'confirmed'), 0) AS buyers_total,
+				        WHERE sp.agent_id = a.id AND sp.status = 'confirmed'
+				          AND NOT EXISTS (SELECT 1 FROM users su WHERE su.id = sp.user_id AND su.service_account)), 0) AS buyers_total,
 				       COALESCE((SELECT count(*)::int FROM skill_purchases sp
 				        WHERE sp.agent_id = a.id AND sp.status = 'confirmed'
+				          AND NOT EXISTS (SELECT 1 FROM users su WHERE su.id = sp.user_id AND su.service_account)
 				          AND sp.created_at > now() - interval '24 hours'), 0) AS buyers_24h,
 				       0::numeric AS rating_avg, 0::int AS rating_count,
 				       ap.amount        AS asset_price_amount,

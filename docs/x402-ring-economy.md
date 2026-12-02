@@ -1,5 +1,19 @@
 # Closed-loop x402 ring economy
 
+> **Closed.** The ring economy is closed under the closed product
+> `synthetic_activity` ([closed products](closed-products.md)). Platform wallets
+> paying platform endpoints is wash volume under US rules, labels or not, so the
+> `x402-ring-tick` and `x402-seed-cron` crons answer `{ ok: true, closed: true }`
+> and move nothing, the ring agents, rebalancer, pool funder and planner are
+> deleted, and every public metric (facilitator metrics, Money Pulse, the
+> analytics page) leaves all platform payer wallets out
+> (`api/_lib/x402/platform-payers.js`). Kept: the ring catalog and allowlist
+> modules (the facilitator still uses the allowlist to recognise platform
+> payers), the pool wallet records, and the settlement history already written.
+> Leftover USDC and SOL in ring and pool wallets is platform money, recoverable
+> with `scripts/x402-wallet-custody.mjs`. The rest of this page describes the
+> system as it ran, for the record.
+
 A self-contained agent-to-agent payment loop: **three.ws-controlled wallets pay
 three.ws's own x402 endpoints in real USDC, settled by three.ws's own
 facilitator.** No user funds, no external facilitator, no wallet outside the

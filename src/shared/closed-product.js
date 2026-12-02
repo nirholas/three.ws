@@ -53,6 +53,11 @@ export const CLOSED_COPY = Object.freeze({
 		description: 'Paid gacha pulls are closed.',
 		still_open: 'Cards you already pulled are yours. The buyback for cards you own still works.',
 	},
+	paid_spins: {
+		title: 'Paid wheel spins',
+		description: 'Paying $THREE for a spin of the plaza wheel is closed.',
+		still_open: 'The free spin every 12 hours still works, with the same published odds.',
+	},
 	event_market_stakes: {
 		title: 'Staked event markets',
 		description: 'Staking on event markets is closed.',
@@ -81,7 +86,12 @@ export const CLOSED_COPY = Object.freeze({
 	holder_rewards: {
 		title: 'Holder rewards and draws',
 		description: 'Paying coin holders a share of revenue, or a draw prize for holding, is closed.',
-		still_open: 'Nothing to withdraw: rewards were never distributed. Buyback and burn and buy and hold still work.',
+		still_open: 'Nothing to withdraw: rewards were never distributed.',
+	},
+	synthetic_activity: {
+		title: 'Platform-run synthetic activity',
+		description: 'Trades, reviews, payments and launches made by platform-owned agents and wallets are closed, and that activity is left out of every public figure.',
+		still_open: 'Nothing to withdraw: only platform wallets took part. Real agents, coin launches you start yourself and pay-per-call x402 keep working.',
 	},
 	perps_live: {
 		title: 'Live perpetual futures',

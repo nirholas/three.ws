@@ -1,5 +1,16 @@
 # Fresh-wallet workers: x402 volume from wallets that never existed before
 
+> **Closed.** The fresh-wallet workers are closed under the closed product
+> `synthetic_activity` ([closed products](closed-products.md)). Platform-funded
+> wallets buying from platform endpoints is self-dealing volume however fresh
+> the wallet, so `api/cron/x402-fresh-workers.js` answers
+> `{ ok: true, closed: true }`, the runner and per-call drivers are deleted, and
+> fresh-wallet payers are left out of every public metric. Rows already in
+> [/forged](https://three.ws/forged) and the data desk stay readable but get no
+> new purchases from this lane. Leftover funds in fresh wallets are recoverable
+> with `scripts/x402-wallet-custody.mjs`. The rest of this page describes the
+> system as it ran, for the record.
+
 The ring economy proves the x402 rail continuously, but it does so from a
 handful of long-lived wallets, and most of what it buys is a canary: a $1
 settlement that returns a receipt and nothing else. The fresh-wallet workers

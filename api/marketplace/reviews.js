@@ -82,8 +82,9 @@ async function handleList(req, res, agentId) {
 			SUM(CASE WHEN rating = 3 THEN 1 ELSE 0 END)::int AS r3,
 			SUM(CASE WHEN rating = 2 THEN 1 ELSE 0 END)::int AS r2,
 			SUM(CASE WHEN rating = 1 THEN 1 ELSE 0 END)::int AS r1
-		FROM agent_reviews
-		WHERE agent_id = ${agentId}
+		FROM agent_reviews r
+		WHERE r.agent_id = ${agentId}
+		  AND NOT EXISTS (SELECT 1 FROM users su WHERE su.id = r.user_id AND su.service_account)
 	`;
 
 	const rows = await sql`
@@ -92,6 +93,7 @@ async function handleList(req, res, agentId) {
 		FROM agent_reviews r
 		LEFT JOIN users u ON u.id = r.user_id
 		WHERE r.agent_id = ${agentId}
+		  AND NOT EXISTS (SELECT 1 FROM users su WHERE su.id = r.user_id AND su.service_account)
 		ORDER BY r.created_at DESC
 		LIMIT 50
 	`;
@@ -176,7 +178,8 @@ async function handleUpsert(req, res, agentId) {
 		SELECT
 			COALESCE(AVG(rating)::numeric(3,2), 0) AS rating_avg,
 			COUNT(*)::int                          AS rating_count
-		FROM agent_reviews WHERE agent_id = ${agentId}
+		FROM agent_reviews r WHERE r.agent_id = ${agentId}
+		  AND NOT EXISTS (SELECT 1 FROM users su WHERE su.id = r.user_id AND su.service_account)
 	`;
 
 	// Notify the owner of a genuinely NEW review (not an edit). On a fresh insert

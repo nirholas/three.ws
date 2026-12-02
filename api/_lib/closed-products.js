@@ -77,6 +77,13 @@ export const CLOSED_PRODUCTS = Object.freeze({
 		stillOpen: 'Cards you already pulled are yours. The buyback for cards you own still works.',
 		page: '/play',
 	},
+	paid_spins: {
+		key: 'paid_spins',
+		title: 'Paid wheel spins',
+		why: 'Paying for a spin of a prize wheel is a game of chance.',
+		stillOpen: 'The free spin every 12 hours still works, with the same published odds.',
+		page: '/play',
+	},
 	event_market_stakes: {
 		key: 'event_market_stakes',
 		title: 'Staked event markets',
@@ -138,6 +145,14 @@ export const CLOSED_PRODUCTS = Object.freeze({
 		title: 'Holder rewards and draws',
 		why: 'Paying coin holders a share of revenue, or a draw prize for holding, makes a coin look like an investment.',
 		stillOpen: 'Nothing to withdraw: rewards were never distributed.',
+		page: null,
+	},
+	synthetic_activity: {
+		key: 'synthetic_activity',
+		title: 'Platform-run synthetic activity',
+		why: 'Trades, reviews, payments and launches made by platform-owned agents and wallets inflate activity, volume and review figures that people read as real demand.',
+		stillOpen:
+			'Nothing to withdraw: only platform wallets took part. Real agents, coin launches you start yourself and pay-per-call x402 keep working.',
 		page: null,
 	},
 	platform_custody: {
