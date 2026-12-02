@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<script>/* three.ws theme boot, no-flash */(function(){try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+		<meta charset="utf-8" />
+		<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+		<title>Synthetic Data Studio: Labeled Vision Datasets from 3D · three.ws</title>
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="description" content="Describe a dataset as a recipe and get COCO, YOLO and KITTI with exact instance masks, depth, normals and 2D and 3D boxes, rendered from catalog and Forge models. Preview the randomization in your browser, then render up to 24 images free or pay per 1,000 in USDC on Solana." />
+		<meta name="theme-color" content="#000000" />
+		<link rel="canonical" href="https://three.ws/synthetic" />
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="three.ws" />
+		<meta property="og:title" content="Synthetic Data Studio: Labeled Vision Datasets from 3D · three.ws" />
+		<meta property="og:description" content="Recipes in, COCO, YOLO and KITTI out. Exact masks, depth and boxes from the rendered scene, never from an image model." />
+		<meta property="og:url" content="https://three.ws/synthetic" />
+		<meta property="og:image" content="https://three.ws/api/page-og?s=build&amp;t=Synthetic+Data+Studio&amp;d=Recipes+in%2C+COCO%2C+YOLO+and+KITTI+out.+Exact+masks%2C+depth+and+boxes+from+the+rendered+scene.&amp;p=%2Fsynthetic" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content="Synthetic Data Studio, three.ws" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:site" content="@trythreews" />
+		<meta name="twitter:title" content="Synthetic Data Studio: Labeled Vision Datasets from 3D · three.ws" />
+		<meta name="twitter:description" content="Recipes in, COCO, YOLO and KITTI out. Exact masks, depth and boxes from the rendered scene." />
+		<meta name="twitter:image" content="https://three.ws/api/page-og?s=build&amp;t=Synthetic+Data+Studio&amp;d=Recipes+in%2C+COCO%2C+YOLO+and+KITTI+out.+Exact+masks%2C+depth+and+boxes+from+the+rendered+scene.&amp;p=%2Fsynthetic" />
+		<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+		<link rel="icon" href="/favicon.ico" sizes="any" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="stylesheet" href="/style.css" />
+		<link rel="stylesheet" href="/nav.css" />
+		<link rel="stylesheet" href="/footer.css" />
+		<link rel="stylesheet" href="/fonts/fonts.css" />
+		<link rel="stylesheet" href="/src/synthetic/page.css" />
+		<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Synthetic Data Studio","url":"https://three.ws/synthetic","applicationCategory":"DeveloperApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"20","priceCurrency":"USD","description":"Per 1,000 rendered images. Up to 24 images free."},"description":"Labeled computer-vision datasets rendered from 3D models: COCO, YOLO and KITTI with exact masks, depth, normals and boxes.","publisher":{"@type":"Organization","name":"three.ws","url":"https://three.ws"}}]}</script>
+	</head>
+	<body>
+		<div class="sd-page">
+			<div id="nav-container"></div>
+			<script type="module" src="/nav.js"></script>
+			<main class="sd-main">
+				<section class="sd-stage" aria-label="Scene preview">
+					<div class="sd-passes" role="tablist" aria-label="Label pass">
+						<button type="button" role="tab" class="sd-pass" data-pass="rgb" aria-selected="true">RGB</button>
+						<button type="button" role="tab" class="sd-pass" data-pass="instance" aria-selected="false">Instance</button>
+						<button type="button" role="tab" class="sd-pass" data-pass="semantic" aria-selected="false">Semantic</button>
+						<button type="button" role="tab" class="sd-pass" data-pass="depth" aria-selected="false">Depth</button>
+						<button type="button" role="tab" class="sd-pass" data-pass="normals" aria-selected="false">Normals</button>
+					</div>
+					<div class="sd-frame" id="sd-frame">
+						<canvas id="sd-gl" aria-label="Rendered preview frame"></canvas>
+						<canvas id="sd-boxes" aria-hidden="true"></canvas>
+						<div class="sd-loading" id="sd-loading" role="status"><span class="sd-skel"></span><span id="sd-loading-text">Loading the models…</span></div>
+						<div class="sd-empty" id="sd-empty" hidden>
+							<strong>Add a class to preview the scene</strong>
+							<span>Search the catalog on the right or paste the https URL of a .glb.</span>
+						</div>
+					</div>
+					<div class="sd-seedbar">
+						<button type="button" class="sd-icon" id="sd-prev" aria-label="Previous seed">&#9664;</button>
+						<label class="sd-seed">Seed <input id="sd-seed" type="number" min="0" max="2147483647" step="1" value="0" inputmode="numeric" /></label>
+						<input type="range" id="sd-seed-range" min="0" max="999" step="1" value="0" aria-label="Scrub seeds 0 to 999" />
+						<button type="button" class="sd-icon" id="sd-next" aria-label="Next seed">&#9654;</button>
+						<button type="button" class="sd-btn" id="sd-shuffle">Shuffle</button>
+						<label class="sd-check"><input type="checkbox" id="sd-show-boxes" checked /> Boxes</label>
+					</div>
+					<p class="sd-legend" id="sd-legend"></p>
+					<div class="sd-labels" id="sd-labels" aria-live="polite"></div>
+				</section>
+
+				<aside class="sd-panel" aria-label="Dataset recipe">
+					<header class="sd-ph">
+						<p class="sd-kicker">Synthetic Data Studio</p>
+						<h1>Labeled datasets from 3D models</h1>
+						<p class="sd-lede">Every mask, depth value and box comes from the rendered scene, never from an image model. Output is COCO, YOLO and KITTI in one zip.</p>
+					</header>
+
+					<section class="sd-sec">
+						<h2>Classes</h2>
+						<ul class="sd-classes" id="sd-classes"></ul>
+						<div class="sd-search">
+							<label class="sd-lbl" for="sd-q">Add from the catalog</label>
+							<input id="sd-q" type="search" placeholder="crate, forklift, pallet, shelf" autocomplete="off" />
+							<ul class="sd-results" id="sd-results" role="listbox" aria-label="Catalog results"></ul>
+							<p class="sd-note" id="sd-results-note" role="status"></p>
+						</div>
+						<form class="sd-glb" id="sd-glb">
+							<label class="sd-lbl" for="sd-glb-url">Or a public .glb URL</label>
+							<div class="sd-row"><input id="sd-glb-url" type="url" placeholder="https://example.com/model.glb" autocomplete="off" /><button type="submit" class="sd-btn">Add</button></div>
+						</form>
+					</section>
+
+					<section class="sd-sec">
+						<h2>Scene</h2>
+						<div class="sd-grid">
+							<label>Scene<select id="sd-scene"></select></label>
+							<label>Resolution<select id="sd-res"><option value="640x480">640 x 480</option><option value="1280x720">1280 x 720</option><option value="1920x1080">1920 x 1080</option><option value="1024x1024">1024 x 1024</option></select></label>
+							<label>Objects min<input id="sd-obj-min" type="number" min="1" max="40" value="2" /></label>
+							<label>Objects max<input id="sd-obj-max" type="number" min="1" max="40" value="6" /></label>
+						</div>
+					</section>
+
+					<section class="sd-sec">
+						<h2>Randomization</h2>
+						<div class="sd-sliders">
+							<label>Scale jitter <output id="o-scale">10%</output><input id="sd-scale" type="range" min="0" max="80" value="10" /></label>
+							<label>Max tilt <output id="o-tilt">10&deg;</output><input id="sd-tilt" type="range" min="0" max="90" value="10" /></label>
+							<label>Hue shift <output id="o-hue">0&deg;</output><input id="sd-hue" type="range" min="0" max="180" value="0" /></label>
+							<label>Light variation <output id="o-light">60% to 160%</output><input id="sd-light" type="range" min="0" max="90" value="50" /></label>
+							<label>Camera distance <output id="o-dist">1 to 2.6 m</output><input id="sd-dist" type="range" min="0" max="100" value="25" /></label>
+						</div>
+					</section>
+
+					<section class="sd-sec">
+						<h2>Output</h2>
+						<div class="sd-grid">
+							<label>Images<input id="sd-images" type="number" min="1" max="20000" value="24" inputmode="numeric" /></label>
+							<label>Base seed<input id="sd-base-seed" type="number" min="0" max="2147483647" value="0" inputmode="numeric" /></label>
+						</div>
+						<label class="sd-check sd-check-block"><input type="checkbox" id="sd-photoreal" /> Photoreal transfer <span class="sd-hint">(adds $100 per 1,000 images, labels unchanged)</span></label>
+					</section>
+
+					<section class="sd-sec sd-quote" aria-live="polite">
+						<div class="sd-price"><span class="sd-lbl">Price</span><strong id="sd-total">-</strong></div>
+						<p class="sd-note" id="sd-quote-note"></p>
+						<ul class="sd-errors" id="sd-errors" role="alert"></ul>
+						<div class="sd-actions">
+							<button type="button" class="sd-btn sd-primary" id="sd-run" disabled>Render free preview</button>
+							<button type="button" class="sd-btn" id="sd-copy-yaml">Copy recipe (YAML)</button>
+							<button type="button" class="sd-btn" id="sd-copy-json">Copy recipe (JSON)</button>
+						</div>
+						<div class="sd-pay" id="sd-pay" hidden></div>
+						<div class="sd-job" id="sd-job" hidden></div>
+						<p class="sd-status" id="sd-status" role="status" aria-live="polite"></p>
+					</section>
+
+					<p class="sd-foot">The preview is drawn live in your browser from the same ranges the renderer uses. The renderer places objects with physics in Blender and writes the files. <a href="/docs/synthetic-data">Recipe reference and MCP call</a></p>
+				</aside>
+			</main>
+			<div id="footer-container"></div>
+			<script src="/footer.js" defer></script>
+		</div>
+		<script type="module" src="/src/synthetic/page.js"></script>
+	</body>
+</html>
