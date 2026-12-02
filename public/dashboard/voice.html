@@ -23,6 +23,14 @@
 		<script type="module">
 			import { mountAgentPicker } from '/src/dashboard/_agent-picker.js';
 			import { apiFetch } from '/src/api.js';
+			import {
+				VOICE_CONSENT_HEADER,
+				VOICE_CONSENT_MISSING,
+				consentFieldHtml,
+				injectConsentStyles,
+				readConsentChoice,
+			} from '/src/voice/voice-consent.js';
+			injectConsentStyles();
 
 			const statusEl = document.getElementById('status');
 			const contentEl = document.getElementById('content');
@@ -105,7 +113,7 @@
 				return { blob, durationSec };
 			}
 
-			async function uploadClone(agentId, blob, durationSec) {
+			async function uploadClone(agentId, blob, durationSec, consent) {
 				const r = await apiFetch(
 					`/api/agents/${encodeURIComponent(agentId)}/voice/clone?name=${encodeURIComponent(
 						(document.getElementById('voice-name').value || 'Agent Voice').slice(0, 100),
@@ -116,12 +124,14 @@
 						headers: {
 							'content-type': blob.type || 'audio/webm',
 							'x-recording-duration': String(durationSec),
+							[VOICE_CONSENT_HEADER]: consent,
 						},
 						body: blob,
 					},
 				);
 				if (!r.ok) {
 					const err = await r.json().catch(() => ({}));
+					if (err.error === 'voice_consent_required') throw new Error(VOICE_CONSENT_MISSING);
 					throw new Error(err.error_description || `HTTP ${r.status}`);
 				}
 				return r.json();
@@ -145,6 +155,7 @@
 							<div class="dash-muted" style="margin-bottom:4px">Voice name</div>
 							<input id="voice-name" class="dash-input" value="${escapeHtml(voice.voice_name || 'Agent Voice')}" maxlength="100" />
 						</label>
+						<div id="voice-consent">${consentFieldHtml({ name: 'voice-consent' })}</div>
 						<div class="dash-row" style="gap:12px;align-items:center">
 							<button class="dash-btn primary" id="rec-toggle">Start recording</button>
 							<span class="dash-mono" id="rec-timer">0s</span>
@@ -172,8 +183,14 @@
 
 				const toggleBtn = document.getElementById('rec-toggle');
 				const outEl = document.getElementById('rec-out');
+				const consentEl = document.getElementById('voice-consent');
 				toggleBtn.addEventListener('click', async () => {
 					if (!recorder) {
+						if (!readConsentChoice(consentEl)) {
+							showStatus(VOICE_CONSENT_MISSING, 'err');
+							consentEl.querySelector('input')?.focus();
+							return;
+						}
 						try {
 							await startRecord();
 							toggleBtn.textContent = 'Stop & upload';
@@ -190,7 +207,9 @@
 						const { blob, durationSec } = await stopRecord();
 						outEl.innerHTML = `<audio controls src="${URL.createObjectURL(blob)}" style="width:100%;margin-bottom:10px"></audio>`;
 						if (durationSec < 30) throw new Error(`Recording was ${durationSec}s — need ≥30s.`);
-						const { voice_id } = await uploadClone(agentId, blob, durationSec);
+						const consent = readConsentChoice(consentEl);
+						if (!consent) throw new Error(VOICE_CONSENT_MISSING);
+						const { voice_id } = await uploadClone(agentId, blob, durationSec, consent);
 						showStatus(`Voice cloned: ${voice_id}`, 'ok');
 						await refresh(agentId);
 					} catch (e) {

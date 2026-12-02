@@ -1,5 +1,12 @@
 import { getElevenKey, setElevenKey, clearElevenKey, withElevenKey, maskElevenKey } from './voice/eleven-key.js';
 import { mountVoiceBrowser, statusLine, readLaneError } from './voice/voice-browser.js';
+import {
+	VOICE_CONSENT_HEADER,
+	VOICE_CONSENT_MISSING,
+	consentFieldHtml,
+	injectConsentStyles,
+	readConsentChoice,
+} from './voice/voice-consent.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -360,6 +367,12 @@ async function cloneVoice() {
 		$('voiceName').focus();
 		return;
 	}
+	const consent = readConsentChoice($('voiceConsent'));
+	if (!consent) {
+		setStatus('err', VOICE_CONSENT_MISSING);
+		$('voiceConsent').querySelector('input')?.focus();
+		return;
+	}
 
 	setState('cloning');
 	setStatus('info', 'Uploading sample and cloning...');
@@ -378,7 +391,7 @@ async function cloneVoice() {
 		res = await fetch('/api/tts/eleven-clone', {
 			method: 'POST',
 			credentials: 'include',
-			headers: withElevenKey(),
+			headers: withElevenKey({ [VOICE_CONSENT_HEADER]: consent }),
 			body: fd,
 		});
 	} catch (err) {
@@ -395,7 +408,9 @@ async function cloneVoice() {
 	}
 
 	if (!res.ok) {
-		const msg = statusLine(body.message || body.error_description || body.error || `HTTP ${res.status}`);
+		const msg = body.error === 'voice_consent_required'
+			? VOICE_CONSENT_MISSING
+			: statusLine(body.message || body.error_description || body.error || `HTTP ${res.status}`);
 		setStatus('err', `Clone failed: ${msg}`);
 		setState('review');
 		return;
@@ -708,6 +723,8 @@ function deleteVoice(voiceId) {
 $('btnRecord').addEventListener('click', startRecording);
 $('btnStop').addEventListener('click', stopRecording);
 $('btnRerecord').addEventListener('click', resetRecording);
+injectConsentStyles();
+$('voiceConsent').innerHTML = consentFieldHtml({ name: 'voice-consent' });
 $('btnClone').addEventListener('click', cloneVoice);
 
 $('btnTryPlayground').addEventListener('click', () => {

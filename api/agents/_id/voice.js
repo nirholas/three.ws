@@ -3,7 +3,8 @@
 // GET    /api/agents/:id/voice        — current voice status (provider, id, model, settings)
 // PUT    /api/agents/:id/voice        — assign a library voice and/or tune the
 //                                       synthesis model + voice_settings
-// POST   /api/agents/:id/voice/clone  — clone voice from uploaded audio
+// POST   /api/agents/:id/voice/clone  clone voice from uploaded audio;
+//                                       needs x-voice-consent: own|permission
 // DELETE /api/agents/:id/voice        — remove cloned voice / clear selection
 //
 // Credentials. Every branch that touches ElevenLabs resolves its key through
@@ -21,6 +22,7 @@ import { randomUUID } from 'node:crypto';
 import { limits } from '../../_lib/rate-limit.js';
 import { requireCsrf } from '../../_lib/csrf.js';
 import { chargeCreditsForAction, refundCredits } from '../../_lib/credits.js';
+import { requireVoiceConsent } from '../../_lib/voice-consent.js';
 import {
 	listVoices,
 	createClonedVoice,
@@ -279,6 +281,10 @@ export const handleVoice = wrap(async (req, res, id, action) => {
 	if (req.method === 'POST' && action === 'clone') {
 		const { apiKey, source: boundSource } = await resolveBindingKey(auth.userId);
 		if (!apiKey) return noCredential(res, 'Voice cloning');
+
+		// The uploader must state the voice is theirs or that they hold the
+		// speaker's permission, before any rate-limit slot or credit is spent.
+		if (!requireVoiceConsent(req, res, { userId: auth.userId, resourceId: id, surface: 'agent-voice' })) return;
 
 		// Rate limit: 3 clones per user per day.
 		const rl = await limits.voiceClone(auth.userId);

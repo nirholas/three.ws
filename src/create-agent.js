@@ -1792,7 +1792,9 @@ function renderReview() {
 					? 'Built-in voice'
 					: voiceSetup?.ready
 						? 'Your voice (sample ready, clones on create)'
-						: '<span class="dim">Custom, no sample yet: starts on the built-in voice</span>',
+						: voiceSetup?.needsConsent
+							? '<span class="dim">Sample ready, but not cloned until you confirm whose voice it is on the Voice step</span>'
+							: '<span class="dim">Custom, no sample yet: starts on the built-in voice</span>',
 		},
 	];
 

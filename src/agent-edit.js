@@ -4,6 +4,13 @@ import { apiFetch } from './api.js';
 import { openAvatarPicker } from './avatar-gallery-picker.js';
 import { walletChipHTML, wireWalletChips } from './shared/agent-wallet-chip.js';
 import { log } from './shared/log.js';
+import {
+  VOICE_CONSENT_HEADER,
+  VOICE_CONSENT_MISSING,
+  consentFieldHtml,
+  injectConsentStyles,
+  readConsentChoice,
+} from './voice/voice-consent.js';
 import { isValidGlbMagic } from './shared/glb-magic.js';
 import { agentBus } from './agents/agent-bus.js';
 import { mountAutopilotMind } from './autopilot-mind.js';
@@ -1690,12 +1697,31 @@ $('voice-remove-btn').addEventListener('click', async () => {
   }
 });
 
-$('voice-clone-btn').addEventListener('click', () => $('voice-clone-file').click());
+injectConsentStyles();
+$('voice-clone-consent').innerHTML = consentFieldHtml({ name: 'voice-clone-consent' });
+
+$('voice-clone-btn').addEventListener('click', () => {
+  if (!readConsentChoice($('voice-clone-consent'))) {
+    const status = $('voice-status');
+    status.textContent = VOICE_CONSENT_MISSING;
+    status.className = 'form-status err';
+    $('voice-clone-consent').querySelector('input')?.focus();
+    return;
+  }
+  $('voice-clone-file').click();
+});
 
 $('voice-clone-file').addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
   const status = $('voice-status');
+  const consent = readConsentChoice($('voice-clone-consent'));
+  if (!consent) {
+    status.textContent = VOICE_CONSENT_MISSING;
+    status.className = 'form-status err';
+    e.target.value = '';
+    return;
+  }
   status.textContent = 'Uploading…';
   status.className = 'form-status';
   try {
@@ -1705,11 +1731,12 @@ $('voice-clone-file').addEventListener('change', async (e) => {
     const r = await apiFetch(`${API_BASE}/agents/${agentId}/voice/clone?${qs}`, {
       method: 'POST',
       credentials: 'include',
-      headers: { 'Content-Type': file.type || 'audio/mpeg' },
+      headers: { 'Content-Type': file.type || 'audio/mpeg', [VOICE_CONSENT_HEADER]: consent },
       body: audio,
     });
     if (!r.ok) {
       const j = await r.json().catch(() => ({}));
+      if (j.error === 'voice_consent_required') throw new Error(VOICE_CONSENT_MISSING);
       throw new Error(j.error_description || j.error || `HTTP ${r.status}`);
     }
     const j = await r.json();

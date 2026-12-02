@@ -37,8 +37,8 @@ The page ([`pages/voice.html`](../pages/voice.html)) loads [`src/voice-lab.js`](
 **Browsing and picking.** The grid loads `GET /api/tts/catalog`, which fetches every lane's catalog in parallel; a lane that is slow or down degrades to empty with a reason instead of blanking the grid. Search matches name, id, locale, and every label; the language filter is built from the locales actually present. "Preview" plays a shared voice's own sample clip when it has one (free, no synthesis) and otherwise renders one short line through `/api/tts/synthesize`. "Use this voice" pushes the pick into the playground.
 
 1. **Record.** `getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true, sampleRate: 48000 } })` opens the mic. A `MediaRecorder` (negotiating `audio/webm;codecs=opus` first, then webm, ogg, or mp4) captures in 250ms slices while a Web Audio `AnalyserNode` (`fftSize: 2048`) drives a live 64-bar waveform and an 8-bar level meter. Four reading scripts are offered so you have something natural to say. The recommended length is 25 seconds; the UI encourages stopping any time after 25s, auto-stops at 60s, and rejects anything under 3s.
-2. **Review.** You play the take back, name the voice (1 to 64 chars), and either re-record or clone.
-3. **Clone.** The recording is POSTed as `multipart/form-data` to `/api/tts/eleven-clone`. The shared library [`api/_lib/elevenlabs.js`](../api/_lib/elevenlabs.js) dynamically imports `@elevenlabs/elevenlabs-js`, constructs an `ElevenLabsClient`, and calls `client.voices.ivc.create({ name, description, files })` (ElevenLabs Instant Voice Cloning). The endpoint returns a `voice_id`.
+2. **Review.** You play the take back, name the voice (1 to 64 chars), say whose voice it is ("This is my own voice" or "I have the speaker's permission"), and either re-record or clone.
+3. **Clone.** The recording is POSTed as `multipart/form-data` to `/api/tts/eleven-clone`, with the consent statement in the `x-voice-consent` header (`own` or `permission`). Both clone endpoints refuse a request without it (`400 voice_consent_required`) and write the statement to the audit log with the account, IP and user agent ([`api/_lib/voice-consent.js`](../api/_lib/voice-consent.js)), because the Content Policy forbids cloning a voice without the speaker's permission. The shared library [`api/_lib/elevenlabs.js`](../api/_lib/elevenlabs.js) dynamically imports `@elevenlabs/elevenlabs-js`, constructs an `ElevenLabsClient`, and calls `client.voices.ivc.create({ name, description, files })` (ElevenLabs Instant Voice Cloning). The endpoint returns a `voice_id`.
 4. **Save.** The `voice_id` is written to a browser voice library (`localStorage` key `voicelab_voices_v1`, up to 20 voices). Each card offers "Play sample" and "Remove".
 5. **Play.** The playground takes any voice (cloned or picked from the browser), up to 1,000 characters of text, an optional model, an optional direction, and a speed, and POSTs them to `/api/tts/synthesize`. Options are keyed `<provider>:<voiceId>` so a cloned ElevenLabs voice, a free Edge voice, and a Gemini prebuilt can never collide. The model select and the direction field appear only for lanes that have them. Every clip is cached in R2 keyed on a hash of the full request (provider, voice, text, model, direction, speed, and settings), so an identical request is served from storage with no upstream call and no charge. The response header `x-tts-cache: hit|miss` tells you which path served you.
 
@@ -116,6 +116,7 @@ The free lanes need no auth at all. Everything else takes a session cookie or be
 # Clone a voice from a recorded sample (multipart).
 curl -X POST 'https://three.ws/api/tts/eleven-clone' \
   -H 'authorization: Bearer <TOKEN>' \
+  -H 'x-voice-consent: own' \
   -F 'name=My studio voice' \
   -F 'audio=@sample.webm;type=audio/webm'
 # -> 200 { "voice_id": "…", "name": "My studio voice", "status": "ready", "requires_verification": false }
@@ -136,7 +137,7 @@ curl -X PUT 'https://three.ws/api/agents/<AGENT_ID>/voice' \
 # -> { "voice_provider": "elevenlabs", "voice_id": "…", "voice_model": "eleven_turbo_v2_5", ... }
 ```
 
-The agent-voice handler ([`api/agents/_id/voice.js`](../api/agents/_id/voice.js), reached at `/api/agents/:id/voice`) also exposes `GET` (status), `POST /api/agents/:id/voice/clone` (clone directly from raw audio, with a 30-second minimum and a 3-clones-per-day limit), and `DELETE` (revert to the browser voice). Assigning or clearing a clone deletes the previous ElevenLabs clone to free quota.
+The agent-voice handler ([`api/agents/_id/voice.js`](../api/agents/_id/voice.js), reached at `/api/agents/:id/voice`) also exposes `GET` (status), `POST /api/agents/:id/voice/clone` (clone directly from raw audio, with a 30-second minimum, a 3-clones-per-day limit, and the same required `x-voice-consent` header), and `DELETE` (revert to the browser voice). Assigning or clearing a clone deletes the previous ElevenLabs clone to free quota.
 
 ## States and limits
 

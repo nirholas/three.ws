@@ -136,7 +136,7 @@ If you want your agent to speak in *your* voice instead of a built-in one, use t
 1. Open [/voice](/voice).
 2. Read one of the suggested scripts aloud (or speak naturally) while recording. **20-30 seconds** is the recommended length; recording auto-stops at 60 seconds, and anything under 3 seconds is rejected. A live waveform and level meter show your input as you go.
 3. Stop, then **review** the playback.
-4. Give the voice a **name** (1-64 characters) and click **Clone**. The page uploads the sample to `POST /api/tts/eleven-clone` ([`api/tts/eleven-clone.js`](../../api/tts/eleven-clone.js)) as `multipart/form-data`.
+4. Give the voice a **name** (1-64 characters), confirm whose voice it is (your own, or a speaker who gave you permission), and click **Clone**. The page uploads the sample to `POST /api/tts/eleven-clone` ([`api/tts/eleven-clone.js`](../../api/tts/eleven-clone.js)) as `multipart/form-data`, with your answer in the `x-voice-consent` header (`own` or `permission`). A clone without it is refused.
 5. On success you get a `voice_id`, and the voice is saved to your library (stored in `localStorage`, up to 20 voices).
 
 **Test it in the playground.** Pick the cloned voice, type a sample line, and click Speak. The playground calls `POST /api/tts/eleven` ([`api/tts/eleven.js`](../../api/tts/eleven.js)) with `{ voiceId, text }`, which proxies ElevenLabs and caches the clip for 30 days (the hint shows `cached` vs `generated`). Default model is `eleven_flash_v2_5`; requests are capped at 500 characters and metered to your credit balance ($0.30 per 1,000 characters on the platform key, or free of platform charges with your own ElevenLabs key in the `x-eleven-key` header; see the [Voice Lab billing section](../voice-lab.md)).

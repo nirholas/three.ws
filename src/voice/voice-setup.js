@@ -20,11 +20,22 @@
 //               /api/user/provider-keys, AES-256-GCM encrypted at rest) rather
 //               than a dead "not configured" message.
 //
+// Consent. Before a sample can be cloned the user states whose voice it is (their
+// own, or a speaker who gave permission). The choice travels as the
+// x-voice-consent header and the server refuses a clone without it.
+//
 // Every state here is designed: signed out, no key, recording, sample too short,
 // sample too large, wrong file type, upstream provider failure, and bound.
 
 import { apiFetch } from '../api.js';
 import { log } from '../shared/log.js';
+import {
+	VOICE_CONSENT_HEADER,
+	VOICE_CONSENT_MISSING,
+	consentFieldHtml,
+	injectConsentStyles,
+	readConsentChoice,
+} from './voice-consent.js';
 
 /** ElevenLabs Instant Voice Cloning needs a real sample, not a hello. */
 export const MIN_SAMPLE_SECONDS = 30;
@@ -47,7 +58,7 @@ export class VoiceSetup {
 	 * @param {string} [opts.agentId]    required for bind:'now'
 	 * @param {string} [opts.agentName]  names the cloned voice in ElevenLabs
 	 * @param {boolean} [opts.authed=true]  false renders the signed-out state
-	 * @param {(state: {hasSample:boolean, seconds:number, bound:boolean}) => void} [opts.onChange]
+	 * @param {(state: {hasSample:boolean, seconds:number, bound:boolean, consent:'own'|'permission'|null}) => void} [opts.onChange]
 	 */
 	constructor(host, { bind = 'now', agentId = '', agentName = 'Agent', authed = true, onChange } = {}) {
 		this.host = host;
@@ -60,6 +71,8 @@ export class VoiceSetup {
 		/** @type {{blob: Blob, seconds: number, mimeType: string}|null} */
 		this.sample = null;
 		this.boundVoiceId = null;
+		/** @type {'own'|'permission'|null} whose voice the user says the sample is */
+		this.consent = null;
 		/** @type {'owner'|'platform'|null} */
 		this.keySource = null;
 		this.keyProbed = false;
@@ -77,6 +90,7 @@ export class VoiceSetup {
 
 	async mount() {
 		injectStylesOnce();
+		injectConsentStyles();
 		this._el = document.createElement('div');
 		this._el.className = 'vs-root';
 		this.host.appendChild(this._el);
@@ -96,9 +110,14 @@ export class VoiceSetup {
 		this._el = null;
 	}
 
-	/** True once a usable sample is held (or a voice is already bound). */
+	/** True once a voice is bound, or a sample is held and its consent statement given. */
 	get ready() {
-		return !!this.boundVoiceId || !!this.sample;
+		return !!this.boundVoiceId || (!!this.sample && !!this.consent);
+	}
+
+	/** True when a sample is held but the user has not yet said whose voice it is. */
+	get needsConsent() {
+		return !this.boundVoiceId && !!this.sample && !this.consent;
 	}
 
 	/**
@@ -110,6 +129,7 @@ export class VoiceSetup {
 	 */
 	async bindTo(agentId) {
 		if (!this.sample) throw new Error('No voice sample was recorded.');
+		if (!this.consent) throw Object.assign(new Error(VOICE_CONSENT_MISSING), { code: 'voice_consent_required' });
 		this.agentId = agentId;
 		return this._clone(this.sample);
 	}
@@ -231,9 +251,10 @@ export class VoiceSetup {
 						<span class="vs-sample-meta">${formatSeconds(this.sample.seconds)} · ${formatBytes(this.sample.blob.size)}</span>
 					</div>
 					<audio class="vs-audio" controls src="${this._sampleUrl}"></audio>
+					${consentFieldHtml({ checked: this.consent })}
 					<div class="vs-controls">
 						<button type="button" class="vs-btn ghost" data-ref="reset">Discard and redo</button>
-						${this.bindMode === 'now' ? '<button type="button" class="vs-btn primary" data-ref="clone-now">Clone this voice</button>' : ''}
+						${this.bindMode === 'now' ? `<button type="button" class="vs-btn primary" data-ref="clone-now" ${this.consent ? '' : 'disabled'}>Clone this voice</button>` : ''}
 					</div>
 					${this.bindMode === 'later' ? '<p class="vs-hint">Your voice is cloned and bound the moment the agent is created.</p>' : ''}
 				</div>`;
@@ -297,8 +318,16 @@ export class VoiceSetup {
 			const file = /** @type {HTMLInputElement} */ (e.target).files?.[0];
 			if (file) this._acceptFile(file);
 		});
+		this._el?.querySelectorAll('input[data-voice-consent]').forEach((input) =>
+			input.addEventListener('change', () => {
+				this.consent = readConsentChoice(this._el);
+				ref('clone-now')?.toggleAttribute('disabled', !this.consent);
+				this._emit();
+			}),
+		);
 		ref('reset')?.addEventListener('click', () => {
 			this.sample = null;
+			this.consent = null;
 			this.boundVoiceId = null;
 			this._render();
 			this._emit();
@@ -318,6 +347,7 @@ export class VoiceSetup {
 			hasSample: !!this.sample,
 			seconds: this.sample?.seconds || 0,
 			bound: !!this.boundVoiceId,
+			consent: this.consent,
 		});
 	}
 
@@ -452,8 +482,8 @@ export class VoiceSetup {
 		this._status(
 			'ok',
 			this.bindMode === 'later'
-				? 'Sample captured. It gets cloned when you create the agent.'
-				: 'Sample captured. Clone it to bind the voice.',
+				? 'Sample captured. Say whose voice it is, and it gets cloned when you create the agent.'
+				: 'Sample captured. Say whose voice it is, then clone it to bind the voice.',
 		);
 		this._emit();
 	}
@@ -484,8 +514,9 @@ export class VoiceSetup {
 	 */
 	async _clone(sample) {
 		if (!this.agentId) throw new Error('No agent to bind this voice to.');
+		if (!this.consent) throw Object.assign(new Error(VOICE_CONSENT_MISSING), { code: 'voice_consent_required' });
 		const qs = new URLSearchParams({ name: `${this.agentName} voice` });
-		const headers = { 'content-type': sample.mimeType || 'audio/webm' };
+		const headers = { 'content-type': sample.mimeType || 'audio/webm', [VOICE_CONSENT_HEADER]: this.consent };
 		if (sample.seconds > 0) headers['x-recording-duration'] = String(Math.round(sample.seconds));
 
 		const res = await apiFetch(`/api/agents/${this.agentId}/voice/clone?${qs}`, {
@@ -504,6 +535,9 @@ export class VoiceSetup {
 /** Turn a clone failure into a message that names the actual next step. */
 function cloneError(status, data) {
 	const detail = data?.error_description || data?.message || '';
+	if (data?.error === 'voice_consent_required') {
+		return Object.assign(new Error(VOICE_CONSENT_MISSING), { code: 'voice_consent_required' });
+	}
 	if (status === 402) {
 		return Object.assign(
 			new Error('Not enough credits to clone a voice. Top up with $THREE at /credits, or save your own ElevenLabs key.'),

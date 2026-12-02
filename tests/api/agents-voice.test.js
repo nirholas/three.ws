@@ -13,6 +13,11 @@ import { Readable } from 'node:stream';
 vi.mock('../../api/_lib/zauth.js', () => ({ instrument: () => false, drain: async () => {} }));
 vi.mock('../../api/_lib/sentry.js', () => ({ captureException: () => {} }));
 vi.mock('../../api/_lib/csrf.js', () => ({ requireCsrf: vi.fn(async () => true) }));
+const auditRows = [];
+vi.mock('../../api/_lib/audit.js', () => ({
+	logAudit: (entry) => { auditRows.push(entry); },
+	logAuditNow: async (entry) => { auditRows.push(entry); return true; },
+}));
 
 // The stand-in for ELEVENLABS_API_KEY. Only its presence matters: no test
 // asserts on the value, and no request leaves the process.
@@ -186,7 +191,7 @@ function makeReq(method, bodyObj) {
 	return req;
 }
 
-function makeAudioReq(audioBytes, mimeType, durationSec) {
+function makeAudioReq(audioBytes, mimeType, durationSec, consent = 'own') {
 	const req = Readable.from([audioBytes]);
 	req.method = 'POST';
 	req.url = '/api/agents/agent-1/voice/clone';
@@ -195,6 +200,7 @@ function makeAudioReq(audioBytes, mimeType, durationSec) {
 		'content-length': String(audioBytes.length),
 		origin: 'https://three.ws',
 		...(durationSec != null ? { 'x-recording-duration': String(durationSec) } : {}),
+		...(consent ? { 'x-voice-consent': consent } : {}),
 	};
 	return req;
 }
@@ -203,7 +209,7 @@ async function invoke(method, body, opts = {}) {
 	const res = makeRes();
 	let req;
 	if (method === 'POST' && Buffer.isBuffer(body)) {
-		req = makeAudioReq(body, opts.contentType ?? 'audio/webm', opts.duration ?? null);
+		req = makeAudioReq(body, opts.contentType ?? 'audio/webm', opts.duration ?? null, 'consent' in opts ? opts.consent : 'own');
 	} else {
 		req = makeReq(method, body);
 	}
@@ -400,6 +406,25 @@ describe('PUT /api/agents/:id/voice', () => {
 // ── POST /clone ───────────────────────────────────────────────────────────────
 describe('POST /api/agents/:id/voice/clone', () => {
 	const VALID_AUDIO = Buffer.alloc(60_000);
+
+	it('refuses a clone without the uploader\'s consent statement and never reaches ElevenLabs', async () => {
+		auditRows.length = 0;
+		const { status, body } = await invoke('POST', VALID_AUDIO, { action: 'clone', consent: null });
+		expect(status).toBe(400);
+		expect(body.error).toBe('voice_consent_required');
+		expect(auditRows.filter((r) => r.action === 'voice-clone-consent')).toHaveLength(0);
+	});
+
+	it('records the consent statement against the agent when the clone goes ahead', async () => {
+		auditRows.length = 0;
+		const { status } = await invoke('POST', VALID_AUDIO, { action: 'clone', consent: 'permission' });
+		expect(status).toBe(201);
+		expect(auditRows.find((r) => r.action === 'voice-clone-consent')).toMatchObject({
+			userId: 'user-1',
+			resourceId: 'agent-1',
+			meta: { consent: 'permission', surface: 'agent-voice' },
+		});
+	});
 
 	it('returns 503 when ElevenLabs is not configured', async () => {
 		state.elevenConfigured = false;

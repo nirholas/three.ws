@@ -16,6 +16,10 @@
  *
  * Auth: same shape as /api/tts/eleven — a browser session OR a bearer token.
  *
+ * Consent: the request must carry `x-voice-consent: own` or
+ * `x-voice-consent: permission` (api/_lib/voice-consent.js); the attestation
+ * is written to the audit trail before the sample goes upstream.
+ *
  * Heads-up on quota: Instant Voice Cloning is a paid-tier ElevenLabs feature
  * (Starter+). The free tier returns 401 from voices.ivc.create with
  * `can_not_use_instant_voice_cloning`. We pass that error through as a 502
@@ -28,6 +32,7 @@ import { cors, method, wrap, error, json, rateLimited, readBody } from '../_lib/
 import { limits } from '../_lib/rate-limit.js';
 import { chargeCreditsForAction, refundCredits } from '../_lib/credits.js';
 import { createClonedVoice, resolveElevenKey } from '../_lib/elevenlabs.js';
+import { requireVoiceConsent } from '../_lib/voice-consent.js';
 
 export const config = {
 	api: { bodyParser: false },
@@ -58,6 +63,10 @@ export default wrap(async (req, res) => {
 			'not_configured',
 			'ElevenLabs is not configured on this server. Send your own key in the x-eleven-key header to use your account.',
 		);
+
+	// The uploader must state the voice is theirs or that they hold the
+	// speaker's permission, before any rate-limit slot or credit is spent.
+	if (!requireVoiceConsent(req, res, { userId, surface: byok ? 'tts-clone-byok' : 'tts-clone' })) return;
 
 	// Platform-key clones consume limited IVC slots on the shared account, so
 	// even paid clones hold to the same 3/day abuse cap the agent-voice clone

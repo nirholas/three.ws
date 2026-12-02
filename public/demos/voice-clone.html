@@ -75,6 +75,13 @@
 			}
 			section.synth { margin-top: 24px; opacity: 0.4; pointer-events: none; transition: opacity var(--duration-base); }
 			section.synth.ready { opacity: 1; pointer-events: auto; }
+			.voice-consent { border: 1px solid rgba(255,255,255,0.14); border-radius: 8px; padding: 8px 12px; margin: 10px 0; display: grid; gap: 6px; font-size: 13px; }
+			.voice-consent legend { padding: 0 4px; font-weight: 600; }
+			.voice-consent label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+			.voice-consent label:hover { text-decoration: underline; text-underline-offset: 3px; }
+			.voice-consent input:focus-visible { outline: 2px solid #7aa2ff; outline-offset: 2px; }
+			.voice-consent p { margin: 0; opacity: 0.7; font-size: 12px; }
+			.voice-consent a { color: inherit; }
 		</style>
 	</head>
 	<body>
@@ -111,6 +118,13 @@
 					<label data-i18n="demos_voice_clone.3_voice_label">3. Voice label</label>
 					<input type="text" id="voice-name" placeholder="e.g. Sample Voice Mar 17" maxlength="64" />
 					<input type="text" id="voice-desc" placeholder="Optional description" maxlength="500" />
+
+					<fieldset id="voice-consent" class="voice-consent">
+						<legend>4. Whose voice is this?</legend>
+						<label><input type="radio" name="voice-consent" value="own" /> This is my own voice.</label>
+						<label><input type="radio" name="voice-consent" value="permission" /> I have the speaker&rsquo;s permission to clone their voice.</label>
+						<p>Cloning anyone else&rsquo;s voice without permission is not allowed (<a href="/legal/content-policy" target="_blank" rel="noopener">Content Policy</a>). Your answer is recorded with the clone.</p>
+					</fieldset>
 
 					<button id="submit-clone" disabled data-i18n="demos_voice_clone.submit_to_clone">Submit to clone</button>
 				</div>
@@ -347,6 +361,13 @@
 					return;
 				}
 
+				const consent = document.querySelector('input[name="voice-consent"]:checked')?.value;
+				if (!consent) {
+					logLine('confirm whose voice this is (yours, or a speaker who gave permission) before cloning', 'err');
+					document.querySelector('input[name="voice-consent"]')?.focus();
+					return;
+				}
+
 				$('submit-clone').disabled = true;
 				const sizeKB = (recordedBlob.size / 1024).toFixed(1);
 				logLine(`uploading ${sizeKB}KB sample (name="${name}") to /api/tts/eleven-clone…`, 'info');
@@ -366,6 +387,7 @@
 					res = await fetch('/api/tts/eleven-clone', {
 						method: 'POST',
 						credentials: 'include',
+						headers: { 'x-voice-consent': consent },
 						body: fd,
 					});
 				} catch (err) {
