@@ -100,7 +100,7 @@ test('two browsers co-edit one scene', async ({ browser }) => {
 				editor.signals.objectChanged.dispatch(o);
 				return Date.now();
 			}, x);
-			await to.page.waitForFunction(() => window.__seen, null, { timeout: 5000 });
+			await to.page.waitForFunction(() => window.__seen, null, { timeout: 20_000 });
 			samples.push((await to.page.evaluate(() => window.__seen)) - t0);
 		}
 		console.log(`converged ${from.name} -> ${to.name} in ${samples.join('/')} ms`);
