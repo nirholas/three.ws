@@ -1,8 +1,8 @@
 // Policy for staked Event Markets: which tokens, how much, what the house keeps,
 // and who may stake. Every number here is a RECOMMENDATION pending the owner's
 // decision (docs/event-markets-staking.md, "Owner decisions"). Defaults err on
-// the side of small stakes and a closed door: staking is off until
-// EVENT_MARKETS_STAKING_ENABLED=1.
+// the side of small stakes. New staking is closed for good in code
+// (api/_lib/closed-products.js); these numbers only describe existing pools.
 
 import { env } from '../../env.js';
 import { blockedCountrySet } from '../../sanctioned-countries.js';
@@ -47,7 +47,8 @@ export function stakingConfig() {
 	const cluster = process.env.EVENT_MARKETS_STAKE_CLUSTER || 'devnet';
 	if (!CLUSTERS[cluster]) throw new Error(`EVENT_MARKETS_STAKE_CLUSTER must be one of ${Object.keys(CLUSTERS).join(', ')}`);
 	return {
-		enabled: process.env.EVENT_MARKETS_STAKING_ENABLED === '1',
+		// Closed in code (api/_lib/closed-products.js): no env flag reopens staking.
+		enabled: false,
 		cluster,
 		rpcUrl: process.env.EVENT_MARKETS_STAKE_RPC_URL
 			|| (cluster === 'mainnet' ? env.SOLANA_RPC_URL : cluster === 'devnet' ? env.SOLANA_RPC_URL_DEVNET : CLUSTERS.localnet.rpc),

@@ -1,15 +1,13 @@
 // Unit tests for the staking server modules and the stake panel's amount helpers.
 // The on-chain parity (preview equals the program to the base unit) is covered by
 // event-markets-staking.chain.test.js against a real validator.
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { Keypair, PublicKey } from '@solana/web3.js';
 import { createHash } from 'node:crypto';
 import { splitFee, payoutFor, previewStake, poolShares } from '../api/_lib/event-markets/staking/math.js';
-import { checkStakeLimits, StakeRefusal, formatAmount } from '../api/_lib/event-markets/staking/limits.js';
-import { evaluateGate } from '../api/_lib/event-markets/staking/gate.js';
+import { formatAmount } from '../api/_lib/event-markets/staking/limits.js';
 import { reconcilePool } from '../api/_lib/event-markets/staking/reconcile.js';
 import { parseProgramTx } from '../api/_lib/event-markets/staking/record.js';
-import { TOKENS } from '../api/_lib/event-markets/staking/config.js';
 import { toBaseUnits, fromBaseUnits } from '../src/event-markets/staking-panel.js';
 
 describe('parimutuel math', () => {
@@ -41,69 +39,11 @@ describe('parimutuel math', () => {
 	});
 });
 
-describe('stake limits', () => {
-	const pool = { tokenKey: 'usdc', decimals: 6, minStake: 1_000_000n, maxStake: 100_000_000n, maxPool: 500_000_000n, totalStaked: 0n };
-	const ok = { amount: 5_000_000n, position: 0n, accountDay: 0n };
-	const code = (fn) => { try { fn(); } catch (e) { return e instanceof StakeRefusal ? e.code : e; } return null; };
-	it('accepts a stake inside every cap', () => expect(code(() => checkStakeLimits(pool, ok))).toBeNull());
-	it('refuses zero, below minimum, over account, over pool and over daily', () => {
-		expect(code(() => checkStakeLimits(pool, { ...ok, amount: 0n }))).toBe('invalid_amount');
-		expect(code(() => checkStakeLimits(pool, { ...ok, amount: 999_999n }))).toBe('below_minimum');
-		expect(code(() => checkStakeLimits(pool, { ...ok, position: 98_000_000n }))).toBe('over_account_cap');
-		expect(code(() => checkStakeLimits({ ...pool, totalStaked: 498_000_000n }, ok))).toBe('over_pool_cap');
-		expect(code(() => checkStakeLimits(pool, { ...ok, accountDay: TOKENS.usdc.dailyCap }))).toBe('over_daily_cap');
-	});
+describe('amount formatting', () => {
 	it('formats base units without float error', () => {
 		expect(formatAmount(1_234_500n, 6)).toBe('1.2345');
 		expect(formatAmount(5n, 6)).toBe('0.000005');
 		expect(formatAmount(2_000_000n, 6)).toBe('2');
-	});
-});
-
-describe('region and age gate', () => {
-	const saved = { ...process.env };
-	afterEach(() => { process.env = { ...saved }; });
-	const req = (country) => ({ headers: country ? { 'x-client-geo-location': country } : {} });
-	const att = { min_age: 21, country: 'DE', terms_version: '2026-10-13' };
-	const on = () => { process.env.EVENT_MARKETS_STAKING_ENABLED = '1'; };
-
-	it('is closed while the flag is off, whatever else is true', () => {
-		delete process.env.EVENT_MARKETS_STAKING_ENABLED;
-		expect(evaluateGate({ req: req('DE'), attestation: att, stakesEnabled: true })).toMatchObject({ available: false, reason: 'disabled' });
-	});
-	it('the kill switch closes it', () => {
-		on();
-		expect(evaluateGate({ req: req('DE'), attestation: att, stakesEnabled: false })).toMatchObject({ available: false, reason: 'paused' });
-	});
-	it('never lets the region override reopen a comprehensively sanctioned country', () => {
-		on();
-		process.env.EVENT_MARKETS_STAKING_BLOCKED_COUNTRIES = 'US';
-		for (const c of ['CU', 'IR', 'KP', 'SY', 'RU', 'BY']) {
-			expect(evaluateGate({ req: req(c), attestation: { ...att, country: c }, stakesEnabled: true, agreementSigned: true }).reason, c).toBe('region_blocked');
-		}
-		expect(evaluateGate({ req: req('US'), attestation: { ...att, country: 'US' }, stakesEnabled: true, agreementSigned: true }).reason).toBe('region_blocked');
-	});
-	it('treats an unknown region as blocked and a blocked region as blocked', () => {
-		on();
-		expect(evaluateGate({ req: req(null), attestation: att, stakesEnabled: true }).reason).toBe('region_unknown');
-		expect(evaluateGate({ req: req('US'), attestation: att, stakesEnabled: true }).reason).toBe('region_blocked');
-	});
-	it('needs a current attestation from the same region', () => {
-		on();
-		expect(evaluateGate({ req: req('DE'), attestation: null, stakesEnabled: true })).toMatchObject({ reason: 'attestation_required', needs_attestation: true });
-		expect(evaluateGate({ req: req('DE'), attestation: { ...att, terms_version: 'old' }, stakesEnabled: true }).reason).toBe('attestation_required');
-		expect(evaluateGate({ req: req('DE'), attestation: { ...att, country: 'NL' }, stakesEnabled: true }).reason).toBe('attestation_region_changed');
-		expect(evaluateGate({ req: req('DE'), attestation: att, stakesEnabled: true, agreementSigned: true })).toMatchObject({ available: true, reason: null });
-	});
-	it('needs the signed Real-Funds Agreements (ToS, Risk Disclosure, Agent Wallet) before any stake', () => {
-		on();
-		const g = evaluateGate({ req: req('DE'), attestation: att, stakesEnabled: true, agreementSigned: false });
-		expect(g).toMatchObject({ available: false, reason: 'agreement_required', needs_agreement: true, needs_attestation: false });
-		expect(g.sign_path).toBe('/legal/agreements');
-		expect(evaluateGate({ req: req('DE'), attestation: att, stakesEnabled: true }).reason).toBe('agreement_required');
-		// Region and attestation refusals still come first, so the user fixes the cheaper thing first.
-		expect(evaluateGate({ req: req('US'), attestation: att, stakesEnabled: true, agreementSigned: false }).reason).toBe('region_blocked');
-		expect(evaluateGate({ req: req('DE'), attestation: null, stakesEnabled: true, agreementSigned: false }).reason).toBe('attestation_required');
 	});
 });
 

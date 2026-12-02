@@ -87,11 +87,3 @@ export async function getAttestation(accountId) {
 	const [row] = await sql`select min_age, country, terms_version, attested_at from event_market_stake_attestations where account_id = ${accountId}`;
 	return row || null;
 }
-
-export async function saveAttestation(accountId, { minAge, country, termsVersion }) {
-	await sql`
-		insert into event_market_stake_attestations (account_id, min_age, country, terms_version)
-		values (${accountId}, ${minAge}, ${country}, ${termsVersion})
-		on conflict (account_id) do update set min_age = excluded.min_age, country = excluded.country,
-			terms_version = excluded.terms_version, attested_at = now()`;
-}

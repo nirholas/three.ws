@@ -64,13 +64,6 @@ async function unsigned(feePayer, instructions) {
 	};
 }
 
-export async function buildStakeTx(pool, { wallet, outcome, amount }) {
-	const tokenProgram = await tokenProgramFor(pool.mint);
-	return unsigned(wallet, [build.stake(programId(), {
-		staker: wallet, poolId: poolIdBytes(pool.poolIdHex), mint: pool.mint, outcome, amount, tokenProgram,
-	})]);
-}
-
 /** Claim and refund create the owner's token account first when it is missing, so a payout can never fail on that. */
 export async function buildPayoutTx(pool, { wallet, kind }) {
 	const tokenProgram = await tokenProgramFor(pool.mint);
