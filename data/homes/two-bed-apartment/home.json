@@ -668,6 +668,12 @@
 			"source": "catalog"
 		},
 		{
+			"role": "bed",
+			"url": "https://three.ws/cdn/forge/anon/703c791e-470f-4384-b9e0-0c8fb6f2d34b.glb",
+			"title": "Forge: bed",
+			"source": "forge"
+		},
+		{
 			"role": "nightstand",
 			"url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/side_table_01.glb",
 			"title": "Side Table 01",
@@ -680,11 +686,35 @@
 			"source": "catalog"
 		},
 		{
+			"role": "refrigerator",
+			"url": "https://three.ws/cdn/forge/anon/15955007-f191-45e8-9069-fcdb22279f7c.glb",
+			"title": "Forge: refrigerator",
+			"source": "forge"
+		},
+		{
 			"role": "stove",
 			"url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/electric_stove.glb",
 			"title": "Electric Stove",
 			"source": "catalog"
+		},
+		{
+			"role": "toilet",
+			"url": "https://three.ws/cdn/forge/anon/768c129c-f5c5-4b81-b146-5d7c80bc3c24.glb",
+			"title": "Forge: toilet",
+			"source": "forge"
+		},
+		{
+			"role": "sink",
+			"url": "https://three.ws/cdn/forge/anon/b49d8046-2032-4e9c-8b3f-1d18d0af14bf.glb",
+			"title": "Forge: sink",
+			"source": "forge"
+		},
+		{
+			"role": "bathtub",
+			"url": "https://three.ws/cdn/forge/anon/12a7b069-5efa-4dcb-ae42-e65ddfa68995.glb",
+			"title": "Forge: bathtub",
+			"source": "forge"
 		}
 	],
-	"updated_at": "2026-12-01T23:56:26.207Z"
+	"updated_at": "2026-12-02T00:26:44.720Z"
 }

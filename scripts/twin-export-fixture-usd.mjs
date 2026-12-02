@@ -1,6 +1,7 @@
 // Builds the factory twin from the committed fixtures (a PPTX plan and an XLSX
 // machine list), optimises the layout and writes the USD export to a folder, so
-// the OpenUSD compliance checker can be run on the real output:
+// the OpenUSD compliance checker can be run on the real output. The simulated
+// shift is written too, as the animated layer layers/simulation_shift.usda:
 //
 //   node scripts/twin-export-fixture-usd.mjs <outDir>
 //   python -m pxr.UsdUtils.complianceChecker <outDir>/factory_twin.usda
@@ -17,6 +18,7 @@ import { extractPptxImages } from '../src/twin/office.js';
 import { optimizeLayout } from '../src/twin/optimize.js';
 import { buildLayout, planFromVectorized } from '../src/twin/pipeline.js';
 import { readSheets } from '../src/twin/sheet.js';
+import { simulateShift, stationsFromItems } from '../src/twin/simulate.js';
 import { exportFactoryUsd } from '../src/twin/usd.js';
 
 const out = process.argv[2];
@@ -40,13 +42,14 @@ export async function loadFixtureLayout() {
 	return { layout: buildLayout(plan, items), items };
 }
 
-const { layout } = await loadFixtureLayout();
+const { layout, items } = await loadFixtureLayout();
+const simulation = simulateShift(stationsFromItems(items));
 const result = await optimizeLayout(layout);
 const options = [{ name: 'current', machines: layout.machines }];
 if (result.ok && !result.unchanged) options.push({ name: 'optimized', machines: result.layout.machines });
-const usd = exportFactoryUsd(layout, options, { planFile: 'machine-shop-plan.pptx', sheetFile: 'machine-shop.xlsx' });
+const usd = exportFactoryUsd(layout, options, { planFile: 'machine-shop-plan.pptx', sheetFile: 'machine-shop.xlsx', simulation });
 for (const [file, text] of Object.entries(usd.files)) {
 	fs.mkdirSync(path.dirname(path.join(out, file)), { recursive: true });
 	fs.writeFileSync(path.join(out, file), text);
 }
-console.log(JSON.stringify({ root: usd.root, variants: usd.variants, files: Object.keys(usd.files), before: result.before, after: result.after, improvementPct: result.improvementPct }));
+console.log(JSON.stringify({ root: usd.root, variants: usd.variants, files: Object.keys(usd.files), simulation: usd.simulation, completed: simulation.completed, bottleneck: simulation.bottleneck, before: result.before, after: result.after, improvementPct: result.improvementPct }));

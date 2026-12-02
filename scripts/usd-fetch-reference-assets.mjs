@@ -1,7 +1,8 @@
 // Downloads the public reference USD assets the /usd viewer test opens (Apple Quick Look
 // sample USDZ files, NVIDIA SimReady Assets stages) into a cache directory and prints the
-// directory. SimReady stages are fetched without their 4K textures and MDL sources (about 80 MB
-// each): geometry, composition and units are what the viewer test asserts. The assets are not committed: they are fetched at test time from their publishers.
+// directory. SimReady stages are fetched whole, textures included, minus their authoring
+// source_assets folders. The assets are not committed: they are fetched at test time from their
+// publishers and cached.
 //   node scripts/usd-fetch-reference-assets.mjs [--dir=<cache dir>]
 import { mkdir, writeFile, stat } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
@@ -45,7 +46,7 @@ export async function fetchReferenceAssets(dir) {
 	for (const s of SIMREADY) {
 		const listing = JSON.parse((await get(`${HF}/api/datasets/${DATASET}/tree/main/${s.asset}/simready_usd?recursive=true`)).toString());
 		for (const f of listing) {
-			if (f.type !== 'file' || f.path.split('/').some((seg) => seg.startsWith('.')) || /\/(source_assets|Textures)\//.test(f.path)) continue;
+			if (f.type !== 'file' || f.path.split('/').some((seg) => seg.startsWith('.')) || /\/source_assets\//.test(f.path)) continue;
 			const rel = f.path.slice(`${s.asset}/simready_usd/`.length);
 			await cached(join(dir, s.id, 'simready_usd', rel), `${HF}/datasets/${DATASET}/resolve/main/${f.path}`);
 		}

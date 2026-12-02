@@ -64,7 +64,9 @@ def _scale_policy(cls, rigged: bool, opts: ExportOptions, record: dict):
         if rigged and RIGGED_NATIVE_RANGE[0] <= longest <= RIGGED_NATIVE_RANGE[1]:
             record.update(method="native", reason="rigged character already at a plausible human scale")
             return 1.0
-        if cls.size_m and not (cls.size_m / PLAUSIBLE_SIZE_FACTOR <= longest <= cls.size_m * PLAUSIBLE_SIZE_FACTOR):
+        low, high = cls.plausible_m or (
+            (cls.size_m / PLAUSIBLE_SIZE_FACTOR, cls.size_m * PLAUSIBLE_SIZE_FACTOR) if cls.size_m else (0, 0))
+        if cls.size_m and not (low <= longest <= high):
             record.update(method="category-typical-size", target_longest_m=cls.size_m,
                           reason=f"native longest side {round(longest, 3)} m is implausible for a {cls.label}")
             return cls.size_m / longest
@@ -89,6 +91,13 @@ def export_glb(glb: bytes, out_dir: str, opts: ExportOptions,
     conv = Converter(gltf, report)
     rigged = conv.is_rigged()
     cls_info = semantics.classify(opts.prompt, opts.category, rigged=rigged)
+    if opts.label:
+        # A caller label that names a known class ("building", "chair") is the
+        # most explicit signal there is, so its physics wins over the prompt's:
+        # a "building" is a static collider whatever the prompt said.
+        by_label = semantics.classify(opts.label, None, rigged=rigged)
+        if by_label.source == "prompt":
+            cls_info = semantics.Classification(by_label.cls, "label", by_label.matched)
     cls = cls_info.cls
     if opts.label:
         cls = semantics.ObjectClass(**{**cls.to_dict(), "label": opts.label.strip()[:64]})

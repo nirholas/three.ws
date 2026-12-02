@@ -106,6 +106,84 @@ def box_glb(size=1.0) -> bytes:
     return b.glb()
 
 
+def room_glb() -> bytes:
+    """A 4 m x 3 m room (0.2 m walls, 2.5 m high) with a 0.9 m doorway in the
+    front wall and its door leaf standing open into the room: the shape a
+    floor plan export produces. One mesh of separate boxes, Y up, meters."""
+    boxes = []  # (center x, y, z), (size x, y, z), yaw radians
+
+    def wall(x0, z0, x1, z1):
+        cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+        length = math.hypot(x1 - x0, z1 - z0)
+        boxes.append(((cx, 1.25, cz), (length + 0.2, 2.5, 0.2), math.atan2(z1 - z0, x1 - x0)))
+
+    wall(0, 0, 4, 0)          # back
+    wall(4, 0, 4, 3)          # right
+    wall(0, 3, 0, 0)          # left
+    wall(0, 3, 1.55, 3)       # front, left of the doorway
+    wall(2.45, 3, 4, 3)       # front, right of the doorway
+    yaw = math.radians(-70)   # leaf hinged at x=1.55 swung 70 degrees into the room
+    hx, hz = 1.55 + 0.1, 3.0
+    boxes.append(((hx + math.cos(yaw) * 0.45, 1.05, hz + math.sin(yaw) * 0.45), (0.9, 2.1, 0.04), yaw))
+    pos, idx = [], []
+    corners = [(sx, sy, sz) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
+    quads = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    for (cx, cy, cz), (lx, ly, lz), a in boxes:
+        base = len(pos)
+        c, s_ = math.cos(a), math.sin(a)
+        for sx, sy, sz in corners:
+            x, z = sx * lx / 2, sz * lz / 2
+            pos.append((cx + x * c - z * s_, cy + sy * ly / 2, cz + x * s_ + z * c))
+        for q in quads:
+            idx += [base + q[0], base + q[1], base + q[2], base + q[0], base + q[2], base + q[3]]
+    b = GlbBuilder()
+    prim = {"attributes": {"POSITION": b.accessor(np.array(pos, np.float32), "VEC3", minmax=True)},
+            "indices": b.accessor(np.array(idx, np.uint16), "SCALAR", 5123)}
+    b.doc["meshes"].append({"name": "Room", "primitives": [prim]})
+    b.doc["scenes"][0]["nodes"].append(b.node(name="Room", mesh=0))
+    return b.glb()
+
+
+def blocked_open_floor(usd_path: str, height: float = 0.5) -> tuple[float, int]:
+    """Fraction of open floor (more than 0.1 m from any visible surface) that
+    sits inside a collider at `height` above the floor, and the sample count."""
+    import trimesh
+    from pxr import Usd, UsdGeom, UsdPhysics
+
+    stage = Usd.Stage.Open(usd_path)
+    cache = UsdGeom.XformCache()
+    colliders, visual = [], []
+    for prim in stage.Traverse():
+        if not prim.IsA(UsdGeom.Mesh):
+            continue
+        mesh = UsdGeom.Mesh(prim)
+        pts = np.array(mesh.GetPointsAttr().Get(), dtype=float)
+        m = np.array(cache.GetLocalToWorldTransform(prim)).T
+        world = (np.c_[pts, np.ones(len(pts))] @ m.T)[:, :3]
+        counts = np.array(mesh.GetFaceVertexCountsAttr().Get())
+        flat = np.array(mesh.GetFaceVertexIndicesAttr().Get())
+        tris, at = [], 0
+        for n in counts:
+            tris += [(flat[at], flat[at + k], flat[at + k + 1]) for k in range(1, n - 1)]
+            at += n
+        tm = trimesh.Trimesh(world, np.array(tris), process=False)
+        if prim.HasAPI(UsdPhysics.CollisionAPI):
+            approx = UsdPhysics.MeshCollisionAPI(prim).GetApproximationAttr().Get()
+            colliders.append(trimesh.convex.convex_hull(world) if approx == UsdPhysics.Tokens.convexHull else tm)
+        elif UsdGeom.Imageable(prim).ComputePurpose() != UsdGeom.Tokens.guide:
+            visual.append(tm)
+    allv = trimesh.util.concatenate(visual)
+    lo, hi = allv.bounds
+    gx, gy = np.meshgrid(np.linspace(lo[0], hi[0], 80), np.linspace(lo[1], hi[1], 60))
+    pts = np.c_[gx.ravel(), gy.ravel(), np.full(gx.size, lo[2] + height)]
+    open_floor = np.abs(trimesh.proximity.ProximityQuery(allv).signed_distance(pts)) > 0.1
+    pts = pts[open_floor]
+    inside = np.zeros(len(pts), bool)
+    for c in colliders:
+        inside |= c.contains(pts)
+    return float(inside.mean()), len(pts)
+
+
 RINGS, SEG, HEIGHT, RADIUS = 9, 12, 1.6, 0.15
 
 
@@ -323,6 +401,41 @@ class ExportTests(unittest.TestCase):
         with self.assertRaises(InputFormatError) as ctx:
             load_glb(b.glb())
         self.assertIn("draco", str(ctx.exception).lower())
+
+    def test_label_naming_a_known_class_takes_its_physics(self):
+        # /floor-plan-to-3d sends label "building" and no prompt. A building is
+        # a static collider; it must not export as a dynamic body that falls.
+        from pxr import Usd, UsdPhysics
+
+        rep = export_glb(room_glb(), self.out("room-label"), ExportOptions(label="building", size_m=4.2, validate=False))
+        self.assertEqual(rep["semantics"]["label"], "building")
+        self.assertTrue(rep["semantics"]["static_body"])
+        self.assertEqual(rep["semantics"]["source"], "label")
+        self.assertIsNone(rep["physics"].get("mass_kg"))
+        stage = Usd.Stage.Open(self.out("room-label/asset.usd"))
+        self.assertFalse(stage.GetDefaultPrim().HasAPI(UsdPhysics.RigidBodyAPI))
+
+    def test_real_scale_building_keeps_its_size(self):
+        # A measured plan or a CAD export is already in meters. Buildings run
+        # from a 3 m shed to a tower, so a real-scale one is never squeezed to
+        # the class's typical 8 m; only generator output (a 1 to 2 unit box) is.
+        cases = [("room", room_glb(), 4.2), ("hall", box_glb(size=15.0), 15.0), ("tower", box_glb(size=120.0), 120.0)]
+        for name, glb, size in cases:
+            rep = export_glb(glb, self.out(f"building-{name}"), ExportOptions(label="building", validate=False))
+            self.assertEqual(rep["scale"]["method"], "native", f"the {size} m {name} was rescaled")
+            self.assertAlmostEqual(max(rep["stats"]["size_m"]), size, places=2)
+        rep = export_glb(box_glb(size=1.0), self.out("building-gen"), ExportOptions(prompt="a small house", validate=False))
+        self.assertEqual(rep["scale"]["method"], "category-typical-size")
+
+    def test_static_building_keeps_rooms_and_doorways_open(self):
+        # Convex hulls bridge door swings and seal doorways; a robot in Isaac
+        # Sim could not drive between rooms. Static colliders use the exact mesh.
+        rep = export_glb(room_glb(), self.out("room"), ExportOptions(prompt="a small house", size_m=4.2))
+        self.assert_validated(rep)
+        self.assertTrue(rep["semantics"]["static_body"])
+        blocked, samples = blocked_open_floor(self.out("room/asset.usd"))
+        self.assertGreater(samples, 1000)
+        self.assertEqual(blocked, 0.0, f"{blocked:.1%} of open floor is inside a collider")
 
 
 class SemanticsTests(unittest.TestCase):

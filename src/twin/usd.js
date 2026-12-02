@@ -6,12 +6,17 @@
 //   layers/plan_<file>.usda      walls and floors, from the plan file (PPTX, PDF, image)
 //   layers/machines_<file>.usda  machines, racks and inventory boxes, from the sheet
 //
-// The machines layer authors every machine where the sheet put it. The root
-// layer carries the variant set `layout` on /Factory/Machines: `current` leaves
-// that alone, `optimized` (and any further option) overrides the translate of
-// each machine that moved. Switching the variant in any USD viewer swaps the
-// whole layout. Y is up, units are metres, as in the glTF the rest of the site
-// uses.
+// Machine positions live in the variant set `layout` on /Factory/Machines,
+// never as plain opinions: a plain opinion anywhere in the layer stack is
+// stronger than every variant, so it would pin each machine and switching the
+// variant would move nothing. The machines layer holds the `current` variant
+// (where the sheet put each machine, selected by default, so the layer opens
+// on its own); the root layer adds `optimized` (and any further option) with
+// the position of every machine, and picks the selection. Switching the
+// variant in any USD viewer swaps the whole layout. Y is up, units are
+// metres, as in the glTF the rest of the site uses.
+//
+//   layers/simulation_shift.usda the simulated shift as animation (optional)
 
 import { extents } from './layout.js';
 
@@ -105,9 +110,10 @@ export function planLayer(geom, { wallHeight = 2.7, source = '' } = {}) {
 export function machinesLayer(machines, { source = '' } = {}) {
 	const out = [header(`Machines, racks and stock read from ${source || 'the machine list'} by three.ws.`)];
 	out.push('def Xform "Factory" (\n\tkind = "assembly"\n)\n{');
-	out.push('\tdef Xform "Machines" (\n\t\tkind = "group"\n\t)\n\t{');
+	out.push('\tdef Xform "Machines" (\n\t\tkind = "group"\n\t\tprepend variantSets = "layout"\n\t\tvariants = {\n\t\t\tstring layout = "current"\n\t\t}\n\t)\n\t{');
 	const taken = new Set();
 	const names = new Map();
+	const positions = [];
 	for (const m of machines) {
 		const name = primName(m.uid, taken);
 		names.set(m.uid, name);
@@ -121,7 +127,7 @@ export function machinesLayer(machines, { source = '' } = {}) {
 		if (m.step != null) out.push(`\t\t\tcustom int twin:processStep = ${Math.round(m.step)}`);
 		if (m.cycle != null) out.push(`\t\t\tcustom double twin:cycleSeconds = ${f(m.cycle)}`);
 		if (m.freq) out.push(`\t\t\tcustom double twin:visitsPerShift = ${f(m.freq)}`);
-		out.push(`\t\t\tdouble3 xformOp:translate = ${v3(m.x, 0, m.z)}`);
+		positions.push(`\t\t\t\tover ${q(name)}\n\t\t\t\t{\n\t\t\t\t\tdouble3 xformOp:translate = ${v3(m.x, 0, m.z)}\n\t\t\t\t}`);
 		out.push(`\t\t\tfloat xformOp:rotateY = ${f(ry)}`);
 		out.push('\t\t\tuniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]');
 		out.push(cube(3, 'body', { y: m.h / 2, sx: m.w, sy: m.h, sz: m.d }, m.rack ? COLORS.rack : COLORS.default));
@@ -132,43 +138,175 @@ export function machinesLayer(machines, { source = '' } = {}) {
 		}
 		out.push('\t\t}');
 	}
+	out.push('\t\tvariantSet "layout" = {\n\t\t\t"current" {');
+	out.push(...positions);
+	out.push('\t\t\t}\n\t\t}');
 	out.push('\t}\n}\n');
 	return { text: out.join('\n'), names };
+}
+
+// The simulated shift as animation. One time code is one minute of the shift
+// and the stage plays at 24 time codes per second, so an 8 hour shift runs in
+// 20 seconds in any USD viewer with a timeline.
+export const SIM_TIME_CODES_PER_SECOND = 24;
+const BUFFER_PART_HEIGHT = 0.12;
+const BUFFER_FOOTPRINT = 0.5;
+
+function hslToRgb(h, s, l) {
+	const k = (n) => (n + h / 30) % 12;
+	const a = s * Math.min(l, 1 - l);
+	const c = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+	return [c(0), c(8), c(4)];
+}
+
+/**
+ * The heat colour the /twin/new page paints a machine with: blue when idle to
+ * amber when saturated, red for the bottleneck. Returned as RGB in 0..1.
+ */
+export function heatColor(busy, bottleneck) {
+	if (bottleneck) return hslToRgb(2, 0.8, 0.52);
+	return hslToRgb(215 - 175 * Math.min(1, Math.max(0, busy)), 0.65, 0.5);
+}
+
+/** The state a machine spent most of a bucket in. */
+export function dominantState(s) {
+	if (s.busy >= s.blocked && s.busy >= s.starved) return 'busy';
+	return s.blocked >= s.starved ? 'blocked' : 'starved';
+}
+
+/** A timeSamples dictionary; `depth` is the indent of the attribute that owns it. */
+const samples = (pairs, fmt, depth) => {
+	const t = '\t'.repeat(depth);
+	return `{\n${pairs.map(([tc, v]) => `${t}\t${f(tc)}: ${fmt(v)},`).join('\n')}\n${t}}`;
+};
+
+/**
+ * The simulation layer: overs on the machines layer that animate each process
+ * machine's colour and state through the shift, a buffer stack per station
+ * that grows with the parts queued in front of it, and the line's running
+ * part count. Buffer stacks are children of the station's first machine, so
+ * they follow it when the layout variant moves it.
+ *
+ * @param {object} sim a simulateShift result (or the same shape from the SimPy worker)
+ * @param {object[]} machines the machines of the base layout
+ * @param {Map<string, string>} names machine uid to prim name, from machinesLayer
+ * @returns {{ text: string, endTimeCode: number, animated: number }}
+ */
+export function simulationLayer(sim, machines, names) {
+	const minute = (t) => t / 60;
+	const bucketMin = sim.bucketSeconds / 60;
+	const endTimeCode = minute(sim.shiftSeconds);
+	const out = [
+		header(
+			`Simulated ${f(sim.shiftSeconds / 3600)} h shift written by three.ws: one time code per minute, machine heat, buffer levels and parts completed.`,
+			`\tstartTimeCode = 0\n\tendTimeCode = ${f(endTimeCode)}\n\ttimeCodesPerSecond = ${SIM_TIME_CODES_PER_SECOND}\n\tframesPerSecond = ${SIM_TIME_CODES_PER_SECOND}\n`,
+		),
+	];
+	out.push('over "Factory"\n{');
+	out.push('\tdef Scope "Simulation"\n\t{');
+	const bottleneckName = sim.stations.find((s) => s.id === sim.bottleneck)?.name || sim.bottleneck;
+	out.push(`\t\tcustom string twin:sim:engine = ${q(sim.engine || 'local')}`);
+	out.push(`\t\tcustom double twin:sim:shiftSeconds = ${f(sim.shiftSeconds)}`);
+	out.push(`\t\tcustom double twin:sim:bucketSeconds = ${f(sim.bucketSeconds)}`);
+	out.push(`\t\tcustom string twin:sim:bottleneck = ${q(bottleneckName)}`);
+	out.push(`\t\tcustom int twin:sim:completedTotal = ${Math.round(sim.completed)}`);
+	out.push(`\t\tcustom double twin:sim:throughputPerHour = ${f(sim.throughputPerHour)}`);
+	out.push(`\t\tcustom double twin:sim:theoreticalPerHour = ${f(sim.theoreticalPerHour)}`);
+	const completed = [[0, 0], ...sim.timeline.map((b, i) => [Math.min(endTimeCode, (i + 1) * bucketMin), b.completed])];
+	out.push(`\t\tcustom int twin:sim:completed.timeSamples = ${samples(completed, (v) => String(Math.round(v)), 2)}`);
+	out.push('\t}');
+
+	out.push('\tover "Machines"\n\t{');
+	let animated = 0;
+	sim.stations.forEach((st, k) => {
+		const group = machines.filter((m) => m.id === st.id && names.has(m.uid));
+		if (!group.length) return;
+		const bottleneck = st.id === sim.bottleneck;
+		const heat = sim.timeline.map((b, i) => [i * bucketMin, b.stations[k]]);
+		heat.push([endTimeCode, sim.timeline.at(-1).stations[k]]);
+		group.forEach((m, gi) => {
+			animated++;
+			out.push(`\t\tover ${q(names.get(m.uid))}\n\t\t{`);
+			out.push(`\t\t\tcustom string twin:sim:station = ${q(st.name)}`);
+			out.push(`\t\t\tcustom bool twin:sim:bottleneck = ${bottleneck ? 'true' : 'false'}`);
+			out.push(`\t\t\tcustom double twin:sim:utilization = ${f(st.utilization)}`);
+			for (const key of ['busy', 'blocked', 'starved']) {
+				out.push(`\t\t\tcustom double twin:sim:${key}.timeSamples = ${samples(heat, (s) => f(s[key]), 3)}`);
+			}
+			out.push(`\t\t\tcustom token twin:sim:state.timeSamples = ${samples(heat, (s) => q(dominantState(s)), 3)}`);
+			out.push('\t\t\tover "body"\n\t\t\t{');
+			out.push(`\t\t\t\tcolor3f[] primvars:displayColor.timeSamples = ${samples(heat, (s) => `[${v3(...heatColor(s.busy, bottleneck))}]`, 4)}`);
+			out.push('\t\t\t}');
+			// The input buffer of a station sits in front of its first machine.
+			if (gi === 0 && k > 0 && st.buffer) {
+				const levels = [[0, 0], ...sim.timeline.map((b, i) => [Math.min(endTimeCode, (i + 1) * bucketMin), b.buffers?.[k] ?? 0])];
+				const height = (n) => Math.max(0.001, n * BUFFER_PART_HEIGHT);
+				const z = m.d / 2 + BUFFER_FOOTPRINT / 2 + 0.15;
+				const fullHeight = st.buffer * BUFFER_PART_HEIGHT;
+				out.push('\t\t\tdef Cube "SimBuffer"\n\t\t\t{');
+				out.push('\t\t\t\tdouble size = 1');
+				out.push('\t\t\t\tfloat3[] extent = [(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5)]');
+				out.push(`\t\t\t\tcolor3f[] primvars:displayColor = [${v3(...COLORS.box)}]`);
+				out.push(`\t\t\t\tcustom int twin:sim:bufferCapacity = ${Math.round(st.buffer)}`);
+				out.push(`\t\t\t\tcustom double twin:sim:fullHeight = ${f(fullHeight)}`);
+				out.push(`\t\t\t\tcustom int twin:sim:bufferLevel.timeSamples = ${samples(levels, (v) => String(Math.round(v)), 4)}`);
+				out.push(`\t\t\t\tdouble3 xformOp:translate.timeSamples = ${samples(levels, (v) => v3(0, height(v) / 2, z), 4)}`);
+				out.push(`\t\t\t\tfloat3 xformOp:scale.timeSamples = ${samples(levels, (v) => v3(BUFFER_FOOTPRINT, height(v), BUFFER_FOOTPRINT), 4)}`);
+				out.push('\t\t\t\tuniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]');
+				out.push('\t\t\t}');
+			}
+			out.push('\t\t}');
+		});
+	});
+	out.push('\t}\n}\n');
+	return { text: out.join('\n'), endTimeCode, animated };
 }
 
 /**
  * The whole export.
  * @param {{ machines: object[], geom: object }} base layout the layers describe (positions as the sheet had them)
  * @param {{ name: string, machines: object[] }[]} options layout options; the first is `current`
- * @param {{ planFile?: string, sheetFile?: string, wallHeight?: number, select?: string }} sources
- * @returns {{ files: Record<string, string>, root: string, variants: string[] }}
+ * @param {{ planFile?: string, sheetFile?: string, wallHeight?: number, select?: string, simulation?: object }} sources
+ *   simulation: a simulateShift result; when given, the shift is written as an animated layer
+ * @returns {{ files: Record<string, string>, root: string, variants: string[], simulation: null | { file: string, endTimeCode: number, animated: number } }}
  */
-export function exportFactoryUsd(base, options, { planFile = '', sheetFile = '', wallHeight = 2.7, select } = {}) {
+export function exportFactoryUsd(base, options, { planFile = '', sheetFile = '', wallHeight = 2.7, select, simulation } = {}) {
 	const planPath = `layers/plan_${slug(planFile || 'hall')}.usda`;
 	const sheetPath = `layers/machines_${slug(sheetFile || 'machines')}.usda`;
+	const simPath = 'layers/simulation_shift.usda';
 	const machines = machinesLayer(base.machines, { source: sheetFile });
+	const sim = simulation?.ok && simulation.timeline?.length ? simulationLayer(simulation, base.machines, machines.names) : null;
 	const variants = [];
 	const used = new Set();
 	for (const opt of options) {
 		let name = primName(opt.name || 'layout', used);
 		variants.push({ name, machines: opt.machines });
 	}
-	const baseAt = new Map(base.machines.map((m) => [m.uid, m]));
+	// `current` is authored by the machines layer. Every other option places
+	// every machine, since a variant only supplies positions while selected;
+	// a machine the option does not list keeps its sheet position.
 	const lines = [];
 	for (const v of variants) {
-		const moved = v.machines.filter((m) => {
-			const b = baseAt.get(m.uid);
-			return b && (Math.abs(b.x - m.x) > 1e-4 || Math.abs(b.z - m.z) > 1e-4);
-		});
 		lines.push(`\t\t\t\t${q(v.name)} {`);
-		for (const m of moved) lines.push(`\t\t\t\t\tover ${q(machines.names.get(m.uid))}\n\t\t\t\t\t{\n\t\t\t\t\t\tdouble3 xformOp:translate = ${v3(m.x, 0, m.z)}\n\t\t\t\t\t}`);
+		if (v.name !== 'current') {
+			const at = new Map(v.machines.map((m) => [m.uid, m]));
+			for (const b of base.machines) {
+				const m = at.get(b.uid) || b;
+				lines.push(`\t\t\t\t\tover ${q(machines.names.get(b.uid))}\n\t\t\t\t\t{\n\t\t\t\t\t\tdouble3 xformOp:translate = ${v3(m.x, 0, m.z)}\n\t\t\t\t\t}`);
+			}
+		}
 		lines.push('\t\t\t\t}');
 	}
 	const chosen = variants.some((v) => v.name === select) ? select : variants.at(-1)?.name || 'current';
 	const root = [
 		header(
-			'Factory twin built by three.ws from office files: one layer per source file, layout options as a variant set.',
-			`\tdefaultPrim = "Factory"\n\tsubLayers = [\n\t\t@./${sheetPath}@,\n\t\t@./${planPath}@\n\t]\n`,
+			sim
+				? 'Factory twin built by three.ws from office files: one layer per source file, layout options as a variant set, and the simulated shift as animation.'
+				: 'Factory twin built by three.ws from office files: one layer per source file, layout options as a variant set.',
+			(sim
+				? `\tstartTimeCode = 0\n\tendTimeCode = ${f(sim.endTimeCode)}\n\ttimeCodesPerSecond = ${SIM_TIME_CODES_PER_SECOND}\n\tframesPerSecond = ${SIM_TIME_CODES_PER_SECOND}\n`
+				: '') +
+				`\tdefaultPrim = "Factory"\n\tsubLayers = [\n${sim ? `\t\t@./${simPath}@,\n` : ''}\t\t@./${sheetPath}@,\n\t\t@./${planPath}@\n\t]\n`,
 		),
 		'over "Factory"\n{',
 		'\tover "Machines" (',
@@ -185,10 +323,12 @@ export function exportFactoryUsd(base, options, { planFile = '', sheetFile = '',
 	return {
 		root: 'factory_twin.usda',
 		variants: variants.map((v) => v.name),
+		simulation: sim ? { file: simPath, endTimeCode: sim.endTimeCode, animated: sim.animated } : null,
 		files: {
 			'factory_twin.usda': root,
 			[planPath]: planLayer(base.geom, { wallHeight, source: planFile }),
 			[sheetPath]: machines.text,
+			...(sim ? { [simPath]: sim.text } : {}),
 		},
 	};
 }

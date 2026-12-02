@@ -39,13 +39,17 @@ class ObjectClass:
     dynamic_friction: float = 0.5
     restitution: float = 0.1
     static_body: bool = False  # True: a collider with no rigid body (buildings, trees, terrain)
+    # Native longest sides in this range (meters) are kept as real scale. None
+    # means within PLAUSIBLE_SIZE_FACTOR of size_m. Classes whose real sizes
+    # span orders of magnitude (a shed to a tower) set it explicitly.
+    plausible_m: Optional[tuple] = None
 
     def to_dict(self) -> dict:
         return asdict(self)
 
 
-def _c(label, group, material, density, size_m, sf=0.6, df=0.5, rest=0.1, static=False):
-    return ObjectClass(label, group, material, float(density), size_m, sf, df, rest, static)
+def _c(label, group, material, density, size_m, sf=0.6, df=0.5, rest=0.1, static=False, plausible=None):
+    return ObjectClass(label, group, material, float(density), size_m, sf, df, rest, static, plausible)
 
 
 # keyword phrases -> class. Order inside one entry does not matter; matching is
@@ -143,7 +147,9 @@ _TABLE: list[tuple[tuple[str, ...], ObjectClass]] = [
      _c("person", "character", "organic", 985, 1.75, 0.8, 0.7, 0.05)),
     # architecture
     (("house", "building", "tower", "castle", "cabin", "shop", "temple", "church", "skyscraper"),
-     _c("building", "architecture", "masonry", 300, 8.0, 0.8, 0.7, 0.05, True)),
+     # Generators emit a 1 to 2 unit box, so anything from 3 m up is a real
+     # building in meters (a floor plan, a CAD export), kept as it is.
+     _c("building", "architecture", "masonry", 300, 8.0, 0.8, 0.7, 0.05, True, (3.0, 600.0))),
     (("terrain", "landscape", "island", "mountain", "diorama", "room", "scene"),
      _c("environment", "environment", "mixed", 1500, None, 0.8, 0.7, 0.05, True)),
 ]
@@ -178,7 +184,7 @@ _PATTERNS = _phrase_patterns()
 @dataclass(frozen=True)
 class Classification:
     cls: ObjectClass
-    source: str            # "prompt", "category" or "default"
+    source: str            # "label", "prompt", "category", "default" or "rig"
     matched: Optional[str]  # the phrase that decided it
 
     def to_dict(self) -> dict:

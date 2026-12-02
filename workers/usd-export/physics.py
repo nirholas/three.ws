@@ -1,9 +1,12 @@
 """Collision, rigid body and mass for an exported asset (UsdPhysics).
 
-Collision comes from CoACD (approximate convex decomposition, MIT licensed,
-https://github.com/SarahWeiii/CoACD): the visual mesh is split into a small set
-of convex hulls, each authored as a guide-purpose UsdGeom.Mesh with
-PhysicsCollisionAPI and PhysicsMeshCollisionAPI (approximation "convexHull").
+Collision for anything that moves comes from CoACD (approximate convex
+decomposition, MIT licensed, https://github.com/SarahWeiii/CoACD): the visual
+mesh is split into a small set of convex hulls, each authored as a
+guide-purpose UsdGeom.Mesh with PhysicsCollisionAPI and PhysicsMeshCollisionAPI
+(approximation "convexHull"). Static bodies (architecture, terrain, trees)
+collide on their exact triangle mesh instead (approximation "none"), so rooms
+and doorways stay open.
 Convex hulls are what every PhysX-class solver collides fastest and most
 robustly; a raw triangle mesh cannot be a dynamic collider at all.
 
@@ -38,6 +41,9 @@ COACD_PARAMS = {
 # CoACD time grows with triangle count; above this the mesh is decimated by
 # vertex clustering first. Collision needs shape, not texture-level detail.
 MAX_COACD_TRIANGLES = 60000
+# Static triangle-mesh colliders cook once and stay cheap at this size; only
+# far denser scans are clustered down first.
+MAX_STATIC_TRIANGLES = 400000
 
 
 @dataclass
@@ -154,10 +160,41 @@ def mass_properties(points: np.ndarray, tris: np.ndarray, hulls: list, density: 
     return MassProps(mass, vol, com, evals, Gf.Quatf(float(q[3]), float(q[0]), float(q[1]), float(q[2])), method)
 
 
+def _author_collider(stage: Usd.Stage, path: Sdf.Path, verts: np.ndarray, faces: np.ndarray,
+                     approximation: str, phys_mat: UsdShade.Material) -> None:
+    mesh = UsdGeom.Mesh.Define(stage, path)
+    mesh.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(np.ascontiguousarray(verts, dtype=np.float32)))
+    mesh.CreateFaceVertexCountsAttr(Vt.IntArray.FromNumpy(np.full(len(faces), 3, dtype=np.int32)))
+    mesh.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(faces.reshape(-1).astype(np.int32)))
+    mesh.CreateSubdivisionSchemeAttr(UsdGeom.Tokens.none)
+    mesh.CreatePurposeAttr(UsdGeom.Tokens.guide)
+    mesh.CreateExtentAttr(Vt.Vec3fArray([Gf.Vec3f(*verts.min(axis=0).tolist()), Gf.Vec3f(*verts.max(axis=0).tolist())]))
+    mesh.CreateNormalsAttr(Vt.Vec3fArray.FromNumpy(_face_normals_faceVarying(verts, faces)))
+    mesh.SetNormalsInterpolation(UsdGeom.Tokens.faceVarying)
+    prim = mesh.GetPrim()
+    UsdPhysics.CollisionAPI.Apply(prim)
+    UsdPhysics.MeshCollisionAPI.Apply(prim).CreateApproximationAttr(approximation)
+    UsdShade.MaterialBindingAPI.Apply(prim).Bind(phys_mat, UsdShade.Tokens.weakerThanDescendants, "physics")
+
+
+def static_collision(points: np.ndarray, tris: np.ndarray) -> tuple[np.ndarray, np.ndarray, dict]:
+    """The exact triangle mesh as a static collider, decimated only when huge.
+
+    A body that never moves needs no convex hulls: PhysX collides static
+    triangle meshes exactly (approximation "none"). Convex hulls of a building
+    bridge door swings and wall corners and seal doorways, so a robot could not
+    drive from room to room."""
+    info = {"method": "exact triangle mesh (static body)", "approximation": "none"}
+    if len(tris) > MAX_STATIC_TRIANGLES:
+        points, tris = _cluster_decimate(points, tris, MAX_STATIC_TRIANGLES)
+        info["decimated_to_triangles"] = int(len(tris))
+    info["triangles"] = int(len(tris))
+    return points, tris, info
+
+
 def author_physics(stage: Usd.Stage, root_path: Sdf.Path, points: np.ndarray, tris: np.ndarray,
                    cls, *, kinematic: bool) -> dict:
-    """Write collision hulls, physics material, rigid body and mass. Returns the metadata record."""
-    hulls, deco = decompose(points, tris)
+    """Write collision, physics material, and for moving bodies a rigid body and mass. Returns the metadata record."""
     col_path = root_path.AppendChild("Collisions")
     UsdGeom.Xform.Define(stage, col_path)
 
@@ -169,29 +206,17 @@ def author_physics(stage: Usd.Stage, root_path: Sdf.Path, points: np.ndarray, tr
     pm.CreateRestitutionAttr(float(cls.restitution))
     pm.CreateDensityAttr(float(cls.density))
 
-    for i, (hv, hf) in enumerate(hulls):
-        mesh = UsdGeom.Mesh.Define(stage, col_path.AppendChild(f"Hull_{i:02d}"))
-        mesh.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(np.ascontiguousarray(hv, dtype=np.float32)))
-        mesh.CreateFaceVertexCountsAttr(Vt.IntArray.FromNumpy(np.full(len(hf), 3, dtype=np.int32)))
-        mesh.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(hf.reshape(-1).astype(np.int32)))
-        mesh.CreateSubdivisionSchemeAttr(UsdGeom.Tokens.none)
-        mesh.CreatePurposeAttr(UsdGeom.Tokens.guide)
-        mesh.CreateExtentAttr(Vt.Vec3fArray([Gf.Vec3f(*hv.min(axis=0).tolist()), Gf.Vec3f(*hv.max(axis=0).tolist())]))
-        normals = _face_normals_faceVarying(hv, hf)
-        mesh.CreateNormalsAttr(Vt.Vec3fArray.FromNumpy(normals))
-        mesh.SetNormalsInterpolation(UsdGeom.Tokens.faceVarying)
-        prim = mesh.GetPrim()
-        UsdPhysics.CollisionAPI.Apply(prim)
-        UsdPhysics.MeshCollisionAPI.Apply(prim).CreateApproximationAttr(UsdPhysics.Tokens.convexHull)
-        UsdShade.MaterialBindingAPI.Apply(prim).Bind(
-            phys_mat, UsdShade.Tokens.weakerThanDescendants, "physics")
+    if cls.static_body:
+        sv, sf, deco = static_collision(points, tris)
+        _author_collider(stage, col_path.AppendChild("Mesh"), sv, sf, UsdPhysics.Tokens.none, phys_mat)
+    else:
+        hulls, deco = decompose(points, tris)
+        deco = {"method": "convex decomposition", **deco, "approximation": "convexHull"}
+        for i, (hv, hf) in enumerate(hulls):
+            _author_collider(stage, col_path.AppendChild(f"Hull_{i:02d}"), hv, hf, UsdPhysics.Tokens.convexHull, phys_mat)
 
     record = {
-        "collision": {
-            "method": "convex decomposition",
-            **deco,
-            "approximation": "convexHull",
-        },
+        "collision": deco,
         "material": cls.material,
         "density_kg_m3": cls.density,
         "static_friction": cls.static_friction,

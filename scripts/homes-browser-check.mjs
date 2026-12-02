@@ -28,6 +28,19 @@ console.log('loaded in ms', Date.now() - t0);
 const snap = async (name) => shots && (await page.screenshot({ path: `${shots}/${name}.png`, timeout: 180000 }));
 await snap('1-exterior');
 
+// The dev server may full-reload the page when another editor saves a source file. The selection lives in ?c=, so wait for the rebuilt home and retry.
+const ready = () => page.waitForSelector('#hm-loading.is-done', { timeout: 120000 });
+const click = async (selector, opts = {}) => {
+	for (let attempt = 0; ; attempt++) {
+		try {
+			await ready();
+			return await page.click(selector, { timeout: 30000, ...opts });
+		} catch (err) {
+			if (attempt >= 2) throw err;
+		}
+	}
+};
+
 const total = () => page.textContent('#hm-total');
 console.log('total at start', await total());
 
@@ -46,12 +59,16 @@ console.log('switch floor-walnut ms', await switchMs('floor-walnut'), 'total', a
 console.log('switch ceil-9ft ms', await switchMs('ceil-9ft'), 'total', await total());
 console.log('switch elev-craftsman ms', await switchMs('elev-craftsman'), 'total', await total());
 await snap('2-craftsman');
-await page.click('[data-option="ceil-10ft"]', { force: true });
-console.log('notes after blocked pick:', (await page.textContent('#hm-notes')).trim());
-await page.click('[data-mode="dollhouse"]');
+let notes = '';
+for (let attempt = 0; attempt < 3 && !notes.trim(); attempt++) {
+	await click('[data-option="ceil-10ft"]', { force: true });
+	notes = await page.textContent('#hm-notes', { timeout: 30000 }).catch(() => '');
+}
+console.log('notes after blocked pick:', notes.trim());
+await click('[data-mode="dollhouse"]');
 await page.waitForTimeout(600);
 await snap('3-dollhouse');
-await page.click('[data-mode="walk"]');
+await click('[data-mode="walk"]');
 await page.waitForTimeout(600);
 await snap('4-walk');
 for (let i = 0; i < 20; i++) {
