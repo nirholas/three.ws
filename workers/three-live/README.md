@@ -85,10 +85,13 @@ Point a local API at it with `GCP_THREE_LIVE_URL=http://localhost:8787` and
 
 ## Deploy
 
-Deploys need owner approval. One-time setup creates the run account (no roles)
-and the two secrets. Store each secret's value with Secret Manager. The API
-needs the same two values: `THREE_LIVE_WORKER_TOKEN` to call the worker, and
-`SCENE_FORGE_AI_KEY` to accept the worker's AI proxy calls.
+Deploys need owner approval. One-time setup creates the run account (no roles),
+the two secrets, and the image repository, and lets the build account deploy
+as the run account. The build account cannot create Artifact Registry
+repositories itself, so the repository is created here by an owner. Store each
+secret's value with Secret Manager. The API needs the same two values:
+`THREE_LIVE_WORKER_TOKEN` to call the worker, and `SCENE_FORGE_AI_KEY` to
+accept the worker's AI proxy calls, so the API's runtime account reads both.
 
 ```bash
 P=aerial-vehicle-466722-p5
@@ -96,10 +99,28 @@ gcloud iam service-accounts create three-live-sandbox --project $P \
   --display-name "three-live worker (no roles)"
 for S in three-live-worker-token three-live-ai-key; do
   openssl rand -hex 32 | gcloud secrets create $S --project $P --data-file=-
-  gcloud secrets add-iam-policy-binding $S --project $P \
-    --member serviceAccount:three-live-sandbox@$P.iam.gserviceaccount.com \
-    --role roles/secretmanager.secretAccessor
+  for M in three-live-sandbox three-ws; do
+    gcloud secrets add-iam-policy-binding $S --project $P \
+      --member serviceAccount:$M@$P.iam.gserviceaccount.com \
+      --role roles/secretmanager.secretAccessor
+  done
 done
+gcloud artifacts repositories create three-live --project $P \
+  --repository-format=docker --location=us-central1
+gcloud iam service-accounts add-iam-policy-binding \
+  three-live-sandbox@$P.iam.gserviceaccount.com --project $P \
+  --member serviceAccount:three-ws-build@$P.iam.gserviceaccount.com \
+  --role roles/iam.serviceAccountUser
+```
+
+Then point the API at the worker (config-only, keeps every other variable):
+
+```bash
+URL=$(gcloud run services describe three-live --project $P \
+  --region us-central1 --format='value(status.url)')
+gcloud run services update three-ws-api --project $P --region us-central1 \
+  --update-env-vars GCP_THREE_LIVE_URL=$URL \
+  --update-secrets THREE_LIVE_WORKER_TOKEN=three-live-worker-token:latest,SCENE_FORGE_AI_KEY=three-live-ai-key:latest
 ```
 
 Build, test and deploy in one command (min-instances 0):
