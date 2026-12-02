@@ -23,8 +23,8 @@
 // Both schemes are authenticated (AES-GCM), so a wrong key throws rather than
 // returning garbage plaintext. Nothing in this module logs secret material.
 
-import { encryptSecret, decryptSecret } from './secret-box.js';
-import { KMS_PREFIX, sealWithKms, openKmsEnvelope } from './kms-envelope.js';
+import { encryptSecret, decryptSecret, allowedKmsKeys } from './secret-box.js';
+import { KMS_PREFIX, sealWithKms, openKmsEnvelope, kmsEnvelopeKeyName } from './kms-envelope.js';
 
 // Scheme tags — persisted in vanity_inventory.secret_scheme and self-described in
 // the ciphertext prefix so open() can dispatch even if the column drifts.
@@ -89,12 +89,18 @@ export async function openSecret(ciphertext, scheme) {
 	if (typeof ciphertext !== 'string' || !ciphertext) {
 		throw new Error('openSecret: missing ciphertext (already destroyed?)');
 	}
-	const isKms = ciphertext.startsWith(KMS_PREFIX) || scheme === SCHEME_KMS_ENVELOPE;
-	if (isKms) {
-		if (!ciphertext.startsWith(KMS_PREFIX)) {
-			throw new Error('openSecret: scheme says KMS but ciphertext is not a KMS envelope');
-		}
-		return openKmsEnvelope(ciphertext, { keyName: kmsKeyName() });
+	if (scheme === SCHEME_KMS_ENVELOPE && !ciphertext.startsWith(KMS_PREFIX)) {
+		throw new Error('openSecret: scheme says KMS but ciphertext is not a KMS envelope');
 	}
+	// secret-box also writes KMS envelopes once WALLET_KMS_KEY is set, so the
+	// prefix alone no longer means "the vanity key". A row tagged with the vault's
+	// KMS scheme is the vault's; a row tagged secret-box goes to secret-box, which
+	// knows the wallet key and enforces its allowlist. Only a row whose scheme
+	// column was lost falls back to the key its envelope names.
+	let vaultKms = scheme === SCHEME_KMS_ENVELOPE;
+	if (!vaultKms && scheme !== SCHEME_SECRETBOX && ciphertext.startsWith(KMS_PREFIX)) {
+		vaultKms = !allowedKmsKeys().includes(kmsEnvelopeKeyName(ciphertext));
+	}
+	if (vaultKms) return openKmsEnvelope(ciphertext, { keyName: kmsKeyName() || null });
 	return decryptSecret(ciphertext);
 }

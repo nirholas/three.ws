@@ -182,6 +182,26 @@ describe('secret-box under Cloud KMS', () => {
 	});
 });
 
+// vanity_inventory rows tagged 'aes-256-gcm' are secret-box records. Once
+// secret-box writes KMS envelopes, such a row carries the kms1 prefix too, and the
+// vault must hand it to secret-box rather than force VANITY_KMS_KEY onto it.
+describe('vanity vault rows sealed by secret-box under WALLET_KMS_KEY', () => {
+	afterEach(() => {
+		delete process.env.VANITY_KMS_KEY;
+	});
+
+	it('opens a secret-box row with the wallet KMS key even when VANITY_KMS_KEY is set', async () => {
+		const { sealSecret, openSecret, SCHEME_SECRETBOX } = await import('../api/_lib/vanity-vault.js');
+		process.env.WALLET_KMS_KEY = KEY_A;
+		const { ciphertext, scheme } = await sealSecret('vanity-keypair-json');
+		expect(scheme).toBe(SCHEME_SECRETBOX);
+		process.env.VANITY_KMS_KEY = KEY_B;
+		expect(await openSecret(ciphertext, scheme)).toBe('vanity-keypair-json');
+		// A row whose scheme column was lost still dispatches on the key it names.
+		expect(await openSecret(ciphertext)).toBe('vanity-keypair-json');
+	});
+});
+
 describe('write-key binding moves from the env key to the KMS key', () => {
 	function fakeSettings() {
 		const rows = new Map();
