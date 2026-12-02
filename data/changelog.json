@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-02",
+			"title": "three.ws closed its riskier money products, and every way to take your money out stays open",
+			"summary": "To keep three.ws safe to use in the US, these no longer take new money: agent vaults, swarms, automatic copy trading and copy-trading performance fees, paid live signals, paid gacha pulls, paid wheel spins, staked event markets, the fee bridge, sealed wallet drops, funded human tasks, live perpetual futures, live prediction-market orders, holder rewards and draws, and trading or reviews by platform-owned agents (now also left out of every public figure). The coin demo that showed holder draws is gone. Accounts opened from 2 December 2026 connect their own wallet instead of getting one held by three.ws. Nothing you already hold is frozen: redeem, exit, withdraw, unfollow, cancel, claim and refund all still work, the free wheel spin and paper trading stay, and prepaid x402 withdrawals are now checked against the US sanctions list. A closed action shows what still works and links to the full list.",
+			"tags": [
+				"security"
+			],
+			"link": "/legal/closed-products"
+		},
+		{
+			"date": "2026-12-02",
 			"title": "Scene Forge: describe a scene or drop in a photo and get a live, interactive 3D scene",
 			"summary": "Scene Forge turns a sentence or a photo into a real interactive 3D scene with physics, tap and grab interactions and lighting. Google's open-source three-live compiler checks every scene before you see it, and any problems it finds go back to the model to fix. Each scene gets a page where you can refine it in words, edit it with AI or in code, simulate its physics, play it step by step and download GLB, USDZ, the script and a contact sheet. Share a link that carries the whole scene, view it in AR on iPhone and Android, or enter it in VR on a headset. Agents get the same tools over MCP.",
 			"tags": [

@@ -1,14 +1,34 @@
 {
-	"generated_at": "2026-12-02T05:04:16.807Z",
+	"generated_at": "2026-12-02T06:57:54.405Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4853,
+	"total": 4861,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-02",
+			"type": "launch",
+			"title": "Closed products",
+			"summary": "The money products three.ws no longer offers, why each closed, what still works, and where to take your money out.",
+			"link": "/legal/closed-products",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "launch",
+			"title": "Docs · Closed products",
+			"summary": "The money features three.ws no longer offers for US legal reasons, how every entry is refused with HTTP 451 product_closed while every exit stays open, the custody cutoff for new accounts, and how to close another product.",
+			"link": "/docs/closed-products",
+			"tags": [
+				"launch"
+			]
+		},
 		{
 			"date": "2026-12-02",
 			"type": "launch",
@@ -25,6 +45,16 @@
 			"title": "Docs · Sanctioned wallet address screening",
 			"summary": "How three.ws screens wallet addresses against the US Treasury OFAC sanctions list before real funds move: what is checked, the 451 refusal, the daily refresh and the snapshot fallback.",
 			"link": "/docs/sanctions-screening",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "launch",
+			"title": "Docs · Scene Forge (text and photo to interactive 3D scenes)",
+			"summary": "How a sentence or a photo becomes a compiled three-live scene: the write, compile, repair and polish loop, the scene page and player, sandboxing, the /api/scene-forge HTTP API, the twelve MCP tools, the AI proxy and how to run it all locally.",
+			"link": "/docs/scene-forge",
 			"tags": [
 				"launch"
 			]
@@ -85,6 +115,36 @@
 			"title": "OpenUSD viewer",
 			"summary": "Open any OpenUSD stage in the browser with the real OpenUSD engine: layer stack, references, payloads, variant switching, measuring, USDZ and GLB export and usdchecker validation.",
 			"link": "/usd",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "launch",
+			"title": "Scene Forge",
+			"summary": "Describe a scene or drop in a photo and get a live, interactive 3D scene that Google's three-live compiler has checked: physics, tap and grab interactions, GLB and USDZ exports, View in AR, AI and code editing, simulation and step-by-step play.",
+			"link": "/scene-forge",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "launch",
+			"title": "Scene Forge player",
+			"summary": "Play a Scene Forge scene full screen from a link that carries the whole scene, view it in AR on iPhone and Android, enter it in VR on a headset, or remix it.",
+			"link": "/scene-forge/play",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "launch",
+			"title": "Withdraw prepaid x402 balance",
+			"summary": "Prepaid x402 balances are closed. Sign with the wallet that funded yours and take back any unspent USDC, to that same wallet.",
+			"link": "/x402-prepaid",
 			"tags": [
 				"launch"
 			]
@@ -212,6 +272,16 @@
 		{
 			"date": "2026-12-02",
 			"type": "update",
+			"title": "Scene Forge: describe a scene or drop in a photo and get a live, interactive 3D scene",
+			"summary": "Scene Forge turns a sentence or a photo into a real interactive 3D scene with physics, tap and grab interactions and lighting. Google's open-source three-live compiler checks every scene before you see it, and any problems it finds go back to the model to fix. Each scene gets a page where you can refine it in words, edit it with AI or in code, simulate its physics, play it step by step and download GLB, USDZ, the script and a contact sheet. Share a link that carries the whole scene, view it in AR on iPhone and Android, or enter it in VR on a headset. Agents get the same tools over MCP.",
+			"link": "/scene-forge",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
 			"title": "Synthetic training data: YAML recipes, staged curricula, recolored materials and real clutter",
 			"summary": "Write a synthetic dataset recipe in YAML and get errors and typo warnings with line numbers. A curriculum renders it in stages that only ever widen: pose, camera and color first, then lighting and surface grime, then clutter. The renderer now gives every object its own randomized hue, saturation, brightness and grime, and can scatter real models from the asset catalog (wet-floor signs, barrels, propane tanks) as unlabeled clutter instead of plain boxes. Occlusion labels are fixed: objects away from the scene origin were measured against the wrong geometry. Ready-made curricula cover a warehouse pallet jack detector and an overhead conveyor inspection line, and one command writes worker-ready jobs with every catalog model resolved.",
 			"link": "/docs/synthetic-recipes",
@@ -237,6 +307,16 @@
 			"link": "/trust/subprocessors",
 			"tags": [
 				"docs"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
+			"title": "three.ws closed its riskier money products, and every way to take your money out stays open",
+			"summary": "To keep three.ws safe to use in the US, these no longer take new money: agent vaults, swarms, automatic copy trading and copy-trading performance fees, paid live signals, paid gacha pulls, paid wheel spins, staked event markets, the fee bridge, sealed wallet drops, funded human tasks, live perpetual futures, live prediction-market orders, holder rewards and draws, and trading or reviews by platform-owned agents (now also left out of every public figure). The coin demo that showed holder draws is gone. Accounts opened from 2 December 2026 connect their own wallet instead of getting one held by three.ws. Nothing you already hold is frozen: redeem, exit, withdraw, unfollow, cancel, claim and refund all still work, the free wheel spin and paper trading stay, and prepaid x402 withdrawals are now checked against the US sanctions list. A closed action shows what still works and links to the full list.",
+			"link": "/legal/closed-products",
+			"tags": [
+				"security"
 			]
 		},
 		{
@@ -1462,86 +1542,6 @@
 			"type": "update",
 			"title": "Stuck avatar jobs now close with a clear reason instead of retrying forever",
 			"summary": "About 17 avatar generations stayed in the rigging step for days: their un-rigged model had been saved to the backup bucket while the main bucket was rejecting writes, and the recovery read only looked at the main bucket's URL, so it failed with a 404 every five minutes. Recovery now also reads the backup copy, and a model that is genuinely gone is closed as failed with a message to generate again.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-25",
-			"type": "update",
-			"title": "The Arena no longer breaks when a network returns a page instead of data",
-			"summary": "If a proxy or captive portal answered the Arena's data request with a web page, the tournament spotlight threw an error. It now treats that like any other failed load and keeps the rest of the page working.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-25",
-			"type": "update",
-			"title": "The Hunyuan3D 2.1 GPU worker answers its health check during a cold start",
-			"summary": "While the worker was still loading its model, its health check crashed on a half-loaded library and answered with a server error, so probes could read a starting backend as a broken one. It now reports the GPU as unknown until loading finishes.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-25",
-			"type": "update",
-			"title": "The live pump.fun trade stream recovers from socket drops in a fraction of a second",
-			"summary": "The public Solana lane that feeds coin intel and the sniper's trade stream drops its socket every 10 to 30 seconds. The stream now resubscribes on the same lane within a few hundred milliseconds instead of a full second, so far fewer trades are missed, and a closed stream no longer keeps reconnecting to a lane in the background.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-25",
-			"type": "update",
-			"title": "The Oracle social feed skips suspended X accounts instead of failing on them every run",
-			"summary": "A suspended handle in the tracked list was read and logged as a failure on every run of the social ingest. A suspended, deactivated or unavailable account is now reported once and skipped for 24 hours, so the failure log only shows faults worth acting on.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-25",
-			"type": "update",
-			"title": "The terminal can walk, flock, shade, and splat",
-			"summary": "curl three.ws/tty/walk plays a person walking in profile. The same stream now has a flock of birds, a lit torus, a raymarched shader, a lathed solid, and a point garden whose banner states the real point count. A parade plays two walks in turn, meet draws both characters in one frame, and say puts your words above the walker. Glyph styles are half-block, braille, density, ASCII, a green matrix tint, and points.",
-			"link": "/tty",
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-11-25",
-			"type": "update",
-			"title": "The text and image to 3D page now says what it is: Forge, AI 3D Model Generator",
-			"summary": "The /forge page heading now reads Forge: AI 3D Model Generator instead of a bare Forge, and its browser, search and share titles and description lead with the same words. Someone searching for a free AI 3D model generator can now tell from the result that this is one. It is the same free text and photo to 3D studio, and on narrow screens the heading and tagline wrap cleanly instead of squeezing into a column.",
-			"link": "/forge",
-			"tags": [
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-11-25",
-			"type": "update",
-			"title": "The Trenches page keeps showing recent data when the market service is slow",
-			"summary": "When the live market service stalls, Trenches now shows the last real data it received, labelled with the time it was taken, and keeps refreshing in the background instead of going offline. It only shows the offline panel when no recent data exists at all.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-25",
-			"type": "update",
-			"title": "Token holder and due-diligence panels load while busy Solana nodes refuse",
-			"summary": "The top-holders list and the due-diligence report for a Solana token (including $THREE) answered \"holder data sources are temporarily unreachable\" whenever the first few public Solana nodes in our failover chain turned the request away, even though healthy nodes further down the chain could answer in a fraction of a second. A node that explicitly refuses a request now steps aside without using up the request's retry budget, so the healthy nodes get asked and the panels fill in.",
 			"link": null,
 			"tags": [
 				"fix"

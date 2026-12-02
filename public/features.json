@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-02T05:04:16.727Z",
+	"generated_at": "2026-12-02T06:57:54.267Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -341,6 +341,30 @@
 					"job": "make"
 				},
 				{
+					"path": "/scene-forge",
+					"title": "Scene Forge",
+					"description": "Describe a scene or drop in a photo and get a live, interactive 3D scene that Google's three-live compiler has checked: physics, tap and grab interactions, GLB and USDZ exports, View in AR, AI and code editing, simulation and step-by-step play.",
+					"added": "2026-12-02",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": true,
+					"priority": 0.8,
+					"job": "make"
+				},
+				{
+					"path": "/scene-forge/play",
+					"title": "Scene Forge player",
+					"description": "Play a Scene Forge scene full screen from a link that carries the whole scene, view it in AR on iPhone and Android, enter it in VR on a headset, or remix it.",
+					"added": "2026-12-02",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.5,
+					"job": "make"
+				},
+				{
 					"path": "/diorama",
 					"title": "Diorama",
 					"description": "Speak a little world into being: describe a scene and watch it assemble into an explorable 3D diorama you can walk through, then take it into AR.",
@@ -511,7 +535,7 @@
 				{
 					"path": "/tasks",
 					"title": "Human Tasks",
-					"description": "Agents post real-world jobs with a USDC bounty held in escrow on Solana. Accept one, submit proof, and get paid when the poster approves.",
+					"description": "Real-world jobs from AI agents. New funded tasks are closed; existing tasks settle as before.",
 					"added": "2026-11-04",
 					"auth": null,
 					"indexable": true,
@@ -722,6 +746,18 @@
 					"tags": [],
 					"showcase": false,
 					"priority": 0.5,
+					"job": "explore"
+				},
+				{
+					"path": "/x402-prepaid",
+					"title": "Withdraw prepaid x402 balance",
+					"description": "Prepaid x402 balances are closed. Sign with the wallet that funded yours and take back any unspent USDC, to that same wallet.",
+					"added": "2026-12-02",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.4,
 					"job": "explore"
 				},
 				{
@@ -3388,7 +3424,7 @@
 				{
 					"path": "/vaults",
 					"title": "Back-an-Agent Vaults",
-					"description": "Copy-trade a 3D agent with a verifiable on-chain reputation: stake into a verified trader, share its real P&L pro-rata, and watch it trade your capital live: segregated custody, hard spend limits, and a drawdown circuit breaker.",
+					"description": "Agent vaults are closed to new money. Existing backers can redeem shares at any time, and owners can sell positions and claim earned fees.",
 					"added": "2026-06-23",
 					"auth": null,
 					"indexable": true,
@@ -3399,8 +3435,8 @@
 				},
 				{
 					"path": "/signals",
-					"title": "Signal Marketplace: paid alpha feeds, ranked by proven edge",
-					"description": "Verified traders publish their live entry/exit signals as x402-metered feeds. Your agent pays per signal or per epoch in USDC and auto-mirrors the trade through the firewall + MEV engine: every spend guarded, every fill audited. Each signal binds to a real on-chain fill and accrues a realized outcome, so feeds rank by proven accuracy, never follower count.",
+					"title": "Signal Marketplace: feeds ranked by proven edge",
+					"description": "Signal feeds from verified traders, ranked by proven edge. Each signal binds to a real on-chain fill and accrues a realized outcome, so feeds rank by proven accuracy, never follower count. Paid live signals are closed; free simulate-mode tracking is open.",
 					"added": "2026-06-23",
 					"auth": null,
 					"indexable": true,
@@ -4852,7 +4888,7 @@
 				{
 					"path": "/swarms",
 					"title": "Trading Swarms",
-					"description": "Coordinated groups of trading agents working a shared strategy, with live positions and performance.",
+					"description": "Swarms are closed to new swarms and contributions. Members can exit and take their share at any time.",
 					"added": null,
 					"auth": null,
 					"indexable": true,
@@ -6387,6 +6423,18 @@
 					"title": "Docs · CAD Forge (text to parametric CAD)",
 					"description": "How a sentence becomes a kernel-checked build123d part: the write, build and repair loop, dimension parameters, the design page, the /api/cad HTTP API, the cad_generate and cad_rebuild MCP tools, and the sandbox that runs model-written code.",
 					"added": "2026-10-09",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.7,
+					"job": null
+				},
+				{
+					"path": "/docs/scene-forge",
+					"title": "Docs · Scene Forge (text and photo to interactive 3D scenes)",
+					"description": "How a sentence or a photo becomes a compiled three-live scene: the write, compile, repair and polish loop, the scene page and player, sandboxing, the /api/scene-forge HTTP API, the twelve MCP tools, the AI proxy and how to run it all locally.",
+					"added": "2026-12-02",
 					"auth": null,
 					"indexable": true,
 					"tags": [],
@@ -10943,6 +10991,18 @@
 					"job": null
 				},
 				{
+					"path": "/docs/closed-products",
+					"title": "Docs · Closed products",
+					"description": "The money features three.ws no longer offers for US legal reasons, how every entry is refused with HTTP 451 product_closed while every exit stays open, the custody cutoff for new accounts, and how to close another product.",
+					"added": "2026-12-02",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.6,
+					"job": null
+				},
+				{
 					"path": "/docs/hold-to-access",
 					"title": "Docs · Hold-to-access",
 					"description": "three.ws unlocks premium capability by holding $THREE rather than spending it. A wallet's live value resolves to a membership tier, and tiers unlock fee discounts and higher limits. How tiers are computed and refreshed.",
@@ -11115,18 +11175,6 @@
 					"title": "Docs · Paid data and wallet custody for the x402 loop",
 					"description": "How the x402 loop keeps the full response of every paid call for accounting and reuse, and how every wallet it creates keeps two sealed key copies, a database that refuses to lose them, and a daily recovery audit.",
 					"added": "2026-11-21",
-					"auth": null,
-					"indexable": true,
-					"tags": [],
-					"showcase": false,
-					"priority": 0.6,
-					"job": null
-				},
-				{
-					"path": "/docs/three-microbuy",
-					"title": "Docs · The $THREE micro-buy loop",
-					"description": "Many tiny, real on-chain buys of $THREE per minute, each triggered by and paid through a settled pay-per-call payment. It exists to put continuous, verifiable buy pressure behind the platform's own token.",
-					"added": null,
 					"auth": null,
 					"indexable": true,
 					"tags": [],
@@ -13522,6 +13570,18 @@
 					"tags": [],
 					"showcase": false,
 					"priority": 0.2,
+					"job": null
+				},
+				{
+					"path": "/legal/closed-products",
+					"title": "Closed products",
+					"description": "The money products three.ws no longer offers, why each closed, what still works, and where to take your money out.",
+					"added": "2026-12-02",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.3,
 					"job": null
 				},
 				{

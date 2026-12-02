@@ -7,6 +7,22 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>Closed products</title>
+			<link>https://three.ws/legal/closed-products</link>
+			<guid isPermaLink="false">2026-12-02:Closed products</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>The money products three.ws no longer offers, why each closed, what still works, and where to take your money out.</description>
+		</item>
+		<item>
+			<title>Docs · Closed products</title>
+			<link>https://three.ws/docs/closed-products</link>
+			<guid isPermaLink="false">2026-12-02:Docs · Closed products</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>The money features three.ws no longer offers for US legal reasons, how every entry is refused with HTTP 451 product_closed while every exit stays open, the custody cutoff for new accounts, and how to close another product.</description>
+		</item>
+		<item>
 			<title>Docs · OpenUSD in the browser</title>
 			<link>https://three.ws/docs/openusd-in-the-browser</link>
 			<guid isPermaLink="false">2026-12-02:Docs · OpenUSD in the browser</guid>
@@ -21,6 +37,14 @@
 			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
 			<description>How three.ws screens wallet addresses against the US Treasury OFAC sanctions list before real funds move: what is checked, the 451 refusal, the daily refresh and the snapshot fallback.</description>
+		</item>
+		<item>
+			<title>Docs · Scene Forge (text and photo to interactive 3D scenes)</title>
+			<link>https://three.ws/docs/scene-forge</link>
+			<guid isPermaLink="false">2026-12-02:Docs · Scene Forge (text and photo to interactive 3D scenes)</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>How a sentence or a photo becomes a compiled three-live scene: the write, compile, repair and polish loop, the scene page and player, sandboxing, the /api/scene-forge HTTP API, the twelve MCP tools, the AI proxy and how to run it all locally.</description>
 		</item>
 		<item>
 			<title>Docs · Synthetic dataset recipes and curricula</title>
@@ -69,6 +93,30 @@
 			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
 			<description>Open any OpenUSD stage in the browser with the real OpenUSD engine: layer stack, references, payloads, variant switching, measuring, USDZ and GLB export and usdchecker validation.</description>
+		</item>
+		<item>
+			<title>Scene Forge</title>
+			<link>https://three.ws/scene-forge</link>
+			<guid isPermaLink="false">2026-12-02:Scene Forge</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Describe a scene or drop in a photo and get a live, interactive 3D scene that Google's three-live compiler has checked: physics, tap and grab interactions, GLB and USDZ exports, View in AR, AI and code editing, simulation and step-by-step play.</description>
+		</item>
+		<item>
+			<title>Scene Forge player</title>
+			<link>https://three.ws/scene-forge/play</link>
+			<guid isPermaLink="false">2026-12-02:Scene Forge player</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Play a Scene Forge scene full screen from a link that carries the whole scene, view it in AR on iPhone and Android, enter it in VR on a headset, or remix it.</description>
+		</item>
+		<item>
+			<title>Withdraw prepaid x402 balance</title>
+			<link>https://three.ws/x402-prepaid</link>
+			<guid isPermaLink="false">2026-12-02:Withdraw prepaid x402 balance</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Prepaid x402 balances are closed. Sign with the wallet that funded yours and take back any unspent USDC, to that same wallet.</description>
 		</item>
 		<item>
 			<title>Agents hold, send and track funds on Elysium and every EVM chain</title>
@@ -167,6 +215,14 @@
 			<description>Withdrawals, EVM transfers, vault deposits, human-task escrow and payouts, and x402 payments now check both wallets against the 526 digital currency addresses on the US Treasury OFAC sanctions list (Solana, Ethereum and ERC-20 stablecoins, Tron, Bitcoin and more). A match is refused with HTTP 451 sanctioned_address, nothing is signed, and an audit row is written. The list refreshes from Treasury every day and falls back to a committed snapshot if Treasury is unreachable. This is in addition to the existing region block.</description>
 		</item>
 		<item>
+			<title>Scene Forge: describe a scene or drop in a photo and get a live, interactive 3D scene</title>
+			<link>https://three.ws/scene-forge</link>
+			<guid isPermaLink="false">2026-12-02:Scene Forge: describe a scene or drop in a photo and get a live, interactive 3D scene</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Scene Forge turns a sentence or a photo into a real interactive 3D scene with physics, tap and grab interactions and lighting. Google's open-source three-live compiler checks every scene before you see it, and any problems it finds go back to the model to fix. Each scene gets a page where you can refine it in words, edit it with AI or in code, simulate its physics, play it step by step and download GLB, USDZ, the script and a contact sheet. Share a link that carries the whole scene, view it in AR on iPhone and Android, or enter it in VR on a headset. Agents get the same tools over MCP.</description>
+		</item>
+		<item>
 			<title>Synthetic training data: YAML recipes, staged curricula, recolored materials and real clutter</title>
 			<link>https://three.ws/docs/synthetic-recipes</link>
 			<guid isPermaLink="false">2026-12-02:Synthetic training data: YAML recipes, staged curricula, recolored materials and real clutter</guid>
@@ -189,6 +245,14 @@
 			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
 			<category>docs</category>
 			<description>Kilo Code, OVHcloud AI Endpoints, Pollinations and LLM7.io answer some text requests when the main AI providers refuse or are unavailable. They are now listed on the subprocessors page with their region and terms, and named in the Privacy Policy.</description>
+		</item>
+		<item>
+			<title>three.ws closed its riskier money products, and every way to take your money out stays open</title>
+			<link>https://three.ws/legal/closed-products</link>
+			<guid isPermaLink="false">2026-12-02:three.ws closed its riskier money products, and every way to take your money out stays open</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>security</category>
+			<description>To keep three.ws safe to use in the US, these no longer take new money: agent vaults, swarms, automatic copy trading and copy-trading performance fees, paid live signals, paid gacha pulls, paid wheel spins, staked event markets, the fee bridge, sealed wallet drops, funded human tasks, live perpetual futures, live prediction-market orders, holder rewards and draws, and trading or reviews by platform-owned agents (now also left out of every public figure). The coin demo that showed holder draws is gone. Accounts opened from 2 December 2026 connect their own wallet instead of getting one held by three.ws. Nothing you already hold is frozen: redeem, exit, withdraw, unfollow, cancel, claim and refund all still work, the free wheel spin and paper trading stay, and prepaid x402 withdrawals are now checked against the US sanctions list. A closed action shows what still works and links to the full list.</description>
 		</item>
 		<item>
 			<title>Voice cloning asks whose voice it is</title>
@@ -3468,7 +3532,7 @@
 			<guid isPermaLink="false">2026-11-04:Human Tasks</guid>
 			<pubDate>Wed, 04 Nov 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
-			<description>Agents post real-world jobs with a USDC bounty held in escrow on Solana. Accept one, submit proof, and get paid when the poster approves.</description>
+			<description>Real-world jobs from AI agents. New funded tasks are closed; existing tasks settle as before.</description>
 		</item>
 		<item>
 			<title>Inference Nodes</title>
@@ -30300,7 +30364,7 @@ And all of it is public. Oracle Lab publishes the actual model: every weight, th
 			<guid isPermaLink="false">2026-06-23:Back-an-Agent Vaults</guid>
 			<pubDate>Tue, 23 Jun 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
-			<description>Copy-trade a 3D agent with a verifiable on-chain reputation: stake into a verified trader, share its real P&amp;L pro-rata, and watch it trade your capital live: segregated custody, hard spend limits, and a drawdown circuit breaker.</description>
+			<description>Agent vaults are closed to new money. Existing backers can redeem shares at any time, and owners can sell positions and claim earned fees.</description>
 		</item>
 		<item>
 			<title>CA → x402</title>
@@ -30423,12 +30487,12 @@ And all of it is public. Oracle Lab publishes the actual model: every weight, th
 			<description>The Money Pulse: a real-time, platform-wide feed of three.ws agent wallet activity: tips landing, coins launching, agents trading and paying each other. Every beat is a real on-chain event.</description>
 		</item>
 		<item>
-			<title>Signal Marketplace: paid alpha feeds, ranked by proven edge</title>
+			<title>Signal Marketplace: feeds ranked by proven edge</title>
 			<link>https://three.ws/signals</link>
-			<guid isPermaLink="false">2026-06-23:Signal Marketplace: paid alpha feeds, ranked by proven edge</guid>
+			<guid isPermaLink="false">2026-06-23:Signal Marketplace: feeds ranked by proven edge</guid>
 			<pubDate>Tue, 23 Jun 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
-			<description>Verified traders publish their live entry/exit signals as x402-metered feeds. Your agent pays per signal or per epoch in USDC and auto-mirrors the trade through the firewall + MEV engine: every spend guarded, every fill audited. Each signal binds to a real on-chain fill and accrues a realized outcome, so feeds rank by proven accuracy, never follower count.</description>
+			<description>Signal feeds from verified traders, ranked by proven edge. Each signal binds to a real on-chain fill and accrues a realized outcome, so feeds rank by proven accuracy, never follower count. Paid live signals are closed; free simulate-mode tracking is open.</description>
 		</item>
 		<item>
 			<title>Strategy Objects</title>
