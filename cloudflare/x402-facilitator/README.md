@@ -70,7 +70,9 @@ Plain Workers run many isolates in parallel, so all requests are forwarded to on
 | `src/stats.ts`, `src/app.ts` | The `/stats` index can take a `SettlementStore`, so a restart resumes the scan instead of rereading about 20M blocks |
 | `src/index.ts` | Removed (the Node `serve()` entry) |
 
-The verify and settle logic (`@x402/core`, `@x402/evm`, `@x402/extensions` 2.26.0), the Permit2 sponsoring code, the guards and the redaction of RPC URLs are unchanged. Dependency versions are pinned to upstream's lockfile.
+The verify and settle logic (`@x402/core`, `@x402/evm`, `@x402/extensions`), the Permit2 sponsoring code, the guards and the redaction of RPC URLs are unchanged. Dependency versions are pinned exactly, and some sit ahead of upstream's lockfile to clear security advisories: the `@x402/*` packages at 2.33.0, `zod` 4.6.7 (which `@x402/*` 2.33 requires), `hono` 4.13.23, `vitest` 4.1.12, and a `ws@^8` override to 8.23.1 because viem and miniflare pin 8.21.0 exactly.
+
+Under zod 4, `.default()` returns its value without parsing it, so the RPC URL defaults in `src/config.ts` use `.prefault()`, which still runs the comma-split transform on the default string.
 
 ## Configuration
 
