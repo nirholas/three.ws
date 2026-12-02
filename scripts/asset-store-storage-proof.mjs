@@ -8,6 +8,10 @@
 //
 //   S3_ENDPOINT=... S3_BUCKET=... S3_PUBLIC_DOMAIN=... S3_ACCESS_KEY_ID=... \
 //   S3_SECRET_ACCESS_KEY=... node scripts/asset-store-storage-proof.mjs
+//
+// With STORAGE_FALLBACK_BUCKET and GCP_SERVICE_ACCOUNT_JSON also set (production's
+// values), a rejected R2 credential makes presignUpload sign a GCS URL, exactly as
+// production does, and every helper below follows that path.
 import http from 'node:http';
 
 for (const k of ['S3_ENDPOINT', 'S3_BUCKET', 'S3_PUBLIC_DOMAIN', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY']) {
@@ -76,8 +80,9 @@ try {
 } finally {
 	result.cleanup = [];
 	for (const key of created) {
-		await r2.deleteObject(key).catch((e) => result.cleanup.push({ key, error: String(e.message) }));
-		result.cleanup.push({ key, still_there: Boolean(await r2.headObject(key).catch(() => null)) });
+		const deleteError = await r2.deleteObject(key).then(() => null, (e) => String(e.message));
+		const stillThere = Boolean(await r2.headObject(key).catch(() => null));
+		result.cleanup.push({ key, still_there: stillThere, ...(stillThere && deleteError ? { error: deleteError } : {}) });
 	}
 	server.close();
 	console.log(JSON.stringify(result, null, 2));
