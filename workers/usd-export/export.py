@@ -108,8 +108,11 @@ def export_glb(glb: bytes, out_dir: str, opts: ExportOptions,
     if os.path.exists(usda):
         os.remove(usda)
     root_name = semantics.asset_name(opts.prompt, cls.label)
+    fixed_parts = (None if opts.physics and cls.static_body else
+                   "physics is off" if not opts.physics else
+                   f"a {cls.label} is one moving rigid body; joints are articulated only on static assets such as buildings")
     result = build_stage(conv, root_name=root_name, scale_for=_scale_policy(cls, rigged, opts, scale_record),
-                         out_layer_path=usda)
+                         out_layer_path=usda, fixed_parts_reason=fixed_parts)
     stage = result.stage
     root = stage.GetPrimAtPath(result.root_path)
 
@@ -121,12 +124,15 @@ def export_glb(glb: bytes, out_dir: str, opts: ExportOptions,
     for instance, value in (("class", cls.label), ("category", cls.group)):
         labels = UsdSemantics.LabelsAPI.Apply(root, instance)
         labels.CreateLabelsAttr([value])
+    for part in result.parts:
+        UsdSemantics.LabelsAPI.Apply(stage.GetPrimAtPath(part.path), "class").CreateLabelsAttr([part.spec["label"]])
 
     phys_record = None
     if opts.physics:
         stage_cb("physics")
         phys_record = physics.author_physics(stage, result.root_path, result.collision_points,
-                                             result.collision_tris, cls, kinematic=result.rigged)
+                                             result.collision_tris, cls, kinematic=result.rigged,
+                                             parts=result.parts)
 
     for rel, data in result.textures.items():
         path = os.path.join(out_dir, rel)

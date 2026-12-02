@@ -17,6 +17,14 @@ the inertia tensor are computed from the same solid and diagonalised into
 `physics:diagonalInertia` + `physics:principalAxes`, so the solver never has
 to guess. Every number and the method behind it is written to
 `customData["threews:physics"]` on the root prim and to the layer metadata.
+
+Articulated parts (gltf_to_usd.ArticulatedPart: a door leaf on its hinge)
+are only authored inside a static asset. Each becomes its own rigid body
+with a convex hull collider and volume x density mass, tied to the asset (or
+its enclosing part) by a UsdPhysics joint with the file's limits, plus an
+angular drive with zero stiffness whose damping settles a swing in about
+PART_SETTLE_S, the way hinge friction does. The static collider never
+includes a part, so a door can swing through its doorway.
 """
 
 from __future__ import annotations
@@ -44,6 +52,9 @@ MAX_COACD_TRIANGLES = 60000
 # Static triangle-mesh colliders cook once and stay cheap at this size; only
 # far denser scans are clustered down first.
 MAX_STATIC_TRIANGLES = 400000
+# Time constant of the hinge damping on an articulated part: a pushed door
+# slows to about a third of its speed in this many seconds.
+PART_SETTLE_S = 1.5
 
 
 @dataclass
@@ -54,6 +65,7 @@ class MassProps:
     inertia_diag: np.ndarray
     principal_axes: Gf.Quatf
     method: str
+    inertia: np.ndarray            # (3,3) about the centre of mass, world axes
 
 
 def _cluster_decimate(points: np.ndarray, tris: np.ndarray, target: int) -> tuple[np.ndarray, np.ndarray]:
@@ -157,7 +169,7 @@ def mass_properties(points: np.ndarray, tris: np.ndarray, hulls: list, density: 
     q = matrix_to_quat(evecs)  # x, y, z, w
     floor = mass * 1e-6
     evals = np.maximum(evals, floor)
-    return MassProps(mass, vol, com, evals, Gf.Quatf(float(q[3]), float(q[0]), float(q[1]), float(q[2])), method)
+    return MassProps(mass, vol, com, evals, Gf.Quatf(float(q[3]), float(q[0]), float(q[1]), float(q[2])), method, inertia)
 
 
 def _author_collider(stage: Usd.Stage, path: Sdf.Path, verts: np.ndarray, faces: np.ndarray,
@@ -193,7 +205,7 @@ def static_collision(points: np.ndarray, tris: np.ndarray) -> tuple[np.ndarray, 
 
 
 def author_physics(stage: Usd.Stage, root_path: Sdf.Path, points: np.ndarray, tris: np.ndarray,
-                   cls, *, kinematic: bool) -> dict:
+                   cls, *, kinematic: bool, parts=()) -> dict:
     """Write collision, physics material, and for moving bodies a rigid body and mass. Returns the metadata record."""
     col_path = root_path.AppendChild("Collisions")
     UsdGeom.Xform.Define(stage, col_path)
@@ -226,6 +238,7 @@ def author_physics(stage: Usd.Stage, root_path: Sdf.Path, points: np.ndarray, tr
     root = stage.GetPrimAtPath(root_path)
     if cls.static_body:
         record["body"] = "static collider (no rigid body: architecture, terrain and trees do not move)"
+        record["articulated"] = [author_part(stage, root_path, part, phys_mat) for part in parts]
         return record
 
     props = mass_properties(points, tris, hulls, cls.density)
@@ -234,11 +247,7 @@ def author_physics(stage: Usd.Stage, root_path: Sdf.Path, points: np.ndarray, tr
     rb.CreateRigidBodyEnabledAttr(True)
     if kinematic:
         rb.CreateKinematicEnabledAttr(True)
-    mapi = UsdPhysics.MassAPI.Apply(root)
-    mapi.CreateMassAttr(float(props.mass))
-    mapi.CreateCenterOfMassAttr(Gf.Vec3f(*props.center.tolist()))
-    mapi.CreateDiagonalInertiaAttr(Gf.Vec3f(*props.inertia_diag.tolist()))
-    mapi.CreatePrincipalAxesAttr(props.principal_axes)
+    _apply_mass(root, props)
     record.update({
         "body": "kinematic rigid body (animated character drives it)" if kinematic else "dynamic rigid body",
         "mass_kg": round(props.mass, 4),
@@ -248,6 +257,81 @@ def author_physics(stage: Usd.Stage, root_path: Sdf.Path, points: np.ndarray, tr
         "diagonal_inertia_kg_m2": [float(f"{x:.6g}") for x in props.inertia_diag],
     })
     return record
+
+
+def _apply_mass(prim: Usd.Prim, props: MassProps) -> None:
+    mapi = UsdPhysics.MassAPI.Apply(prim)
+    mapi.CreateMassAttr(float(props.mass))
+    mapi.CreateCenterOfMassAttr(Gf.Vec3f(*props.center.tolist()))
+    mapi.CreateDiagonalInertiaAttr(Gf.Vec3f(*props.inertia_diag.tolist()))
+    mapi.CreatePrincipalAxesAttr(props.principal_axes)
+
+
+def _joint_axis(axis: np.ndarray) -> tuple[str, Gf.Quatf]:
+    """A joint axis token and the frame rotation that points it along `axis`."""
+    for token, unit in (("X", (1, 0, 0)), ("Y", (0, 1, 0)), ("Z", (0, 0, 1))):
+        if float(np.dot(axis, unit)) > 1 - 1e-9:
+            return token, Gf.Quatf(1, 0, 0, 0)
+    q = Gf.Rotation(Gf.Vec3d(1, 0, 0), Gf.Vec3d(*axis.tolist())).GetQuat()
+    return "X", Gf.Quatf(q)
+
+
+def author_part(stage: Usd.Stage, root_path: Sdf.Path, part, phys_mat: UsdShade.Material) -> dict:
+    """One articulated part: rigid body, convex hull collider, mass, joint and hinge damping."""
+    spec = part.spec
+    pts = np.concatenate(part.points)
+    offsets = np.cumsum([0] + [len(p) for p in part.points[:-1]])
+    tris = np.concatenate([t + o for t, o in zip(part.tris, offsets)])
+    hv, hf = _convex_hull(pts)
+    _author_collider(stage, part.path.AppendChild("Collision"), hv, hf, UsdPhysics.Tokens.convexHull, phys_mat)
+    props = mass_properties(pts, tris, [(hv, hf)], spec["density"])
+    prim = stage.GetPrimAtPath(part.path)
+    UsdPhysics.RigidBodyAPI.Apply(prim).CreateRigidBodyEnabledAttr(True)
+    _apply_mass(prim, props)
+
+    # Both bodies have identity transforms in the asset's frame, so the anchor
+    # is the same point in each; the limits are measured from this pose.
+    joint = UsdPhysics.RevoluteJoint.Define(stage, part.path.AppendChild("Joint"))
+    joint.CreateBody0Rel().SetTargets([part.parent or root_path])
+    joint.CreateBody1Rel().SetTargets([part.path])
+    token, rot = _joint_axis(part.axis)
+    joint.CreateAxisAttr(token)
+    anchor = Gf.Vec3f(*part.anchor.tolist())
+    joint.CreateLocalPos0Attr(anchor)
+    joint.CreateLocalPos1Attr(anchor)
+    joint.CreateLocalRot0Attr(rot)
+    joint.CreateLocalRot1Attr(rot)
+    joint.CreateLowerLimitAttr(float(spec["lower_deg"]))
+    joint.CreateUpperLimitAttr(float(spec["upper_deg"]))
+    joint.CreateCollisionEnabledAttr(False)
+
+    # Moment of inertia about the hinge line (parallel axis theorem), and the
+    # damping that settles a swing in PART_SETTLE_S. UsdPhysics angular drive
+    # gains are per degree.
+    a = part.axis
+    r = props.center - part.anchor
+    r_perp = r - np.dot(r, a) * a
+    i_axis = float(a @ props.inertia @ a + props.mass * np.dot(r_perp, r_perp))
+    damping_rad = i_axis / PART_SETTLE_S
+    drive = UsdPhysics.DriveAPI.Apply(joint.GetPrim(), "angular")
+    drive.CreateTypeAttr("force")
+    drive.CreateStiffnessAttr(0.0)
+    drive.CreateDampingAttr(float(damping_rad * np.pi / 180.0))
+    drive.CreateTargetVelocityAttr(0.0)
+    return {
+        "path": str(part.path),
+        "label": spec["label"],
+        "joint": spec["joint"],
+        "attached_to": str(part.parent or root_path),
+        "anchor_m": [round(float(x), 4) for x in part.anchor],
+        "axis": [round(float(x), 6) for x in part.axis],
+        "limits_deg": [float(spec["lower_deg"]), float(spec["upper_deg"])],
+        "mass_kg": round(props.mass, 4),
+        "density_kg_m3": spec["density"],
+        "inertia_about_axis_kg_m2": float(f"{i_axis:.6g}"),
+        "damping_nm_s_per_rad": float(f"{damping_rad:.6g}"),
+        "collision": "convex hull",
+    }
 
 
 def _face_normals_faceVarying(v: np.ndarray, f: np.ndarray) -> np.ndarray:

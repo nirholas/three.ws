@@ -144,6 +144,36 @@ def room_glb() -> bytes:
     return b.glb()
 
 
+def hinged_room_glb(joint: str = "revolute") -> bytes:
+    """room_glb's walls with the door leaf on its own hinge node, the way
+    /floor-plan-to-3d exports it: the hinge node sits just inside the doorway
+    at x=1.575, swung 70 degrees open into the room, and carries the
+    `threews_physics` extras that make the exporter articulate it."""
+    full = load_glb(room_glb())
+    walls = np.array(full.accessor(full.doc["meshes"][0]["primitives"][0]["attributes"]["POSITION"]))[:40]
+    widx = np.array(full.accessor(full.doc["meshes"][0]["primitives"][0]["indices"]))[:, 0][:180]
+    leaf_w, leaf_h, leaf_t = 0.85, 2.07, 0.04
+    corners = np.array([(sx * leaf_w / 2, sy * leaf_h / 2, sz * leaf_t / 2)
+                        for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)], np.float32)
+    quads = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    lidx = [i for q in quads for i in (q[0], q[1], q[2], q[0], q[2], q[3])]
+    b = GlbBuilder()
+    wall_prim = {"attributes": {"POSITION": b.accessor(walls.astype(np.float32), "VEC3", minmax=True)},
+                 "indices": b.accessor(widx.astype(np.uint16), "SCALAR", 5123)}
+    leaf_prim = {"attributes": {"POSITION": b.accessor(corners, "VEC3", minmax=True)},
+                 "indices": b.accessor(np.array(lidx, np.uint16), "SCALAR", 5123)}
+    b.doc["meshes"] += [{"name": "Walls", "primitives": [wall_prim]}, {"name": "Leaf", "primitives": [leaf_prim]}]
+    walls_node = b.node(name="Walls", mesh=0)
+    leaf_node = b.node(name="Door 1 leaf", mesh=1, translation=[leaf_w / 2, 0, 0])
+    half = math.radians(70) / 2
+    hinge = b.node(name="Door 1 hinge", children=[leaf_node], translation=[1.575, 0.01 + leaf_h / 2, 3.0],
+                   rotation=[0, math.sin(half), 0, math.cos(half)],
+                   extras={"threews_physics": {"joint": joint, "axis": [0, 1, 0], "lower_deg": -70,
+                                               "upper_deg": 20, "label": "door", "density": 500}})
+    b.doc["scenes"][0]["nodes"] += [walls_node, hinge]
+    return b.glb()
+
+
 def blocked_open_floor(usd_path: str, height: float = 0.5) -> tuple[float, int]:
     """Fraction of open floor (more than 0.1 m from any visible surface) that
     a collider blocks at `height` above the floor, and the sample count."""
@@ -439,6 +469,86 @@ class ExportTests(unittest.TestCase):
         blocked, samples = blocked_open_floor(self.out("room/asset.usd"))
         self.assertGreater(samples, 1000)
         self.assertEqual(blocked, 0.0, f"{blocked:.1%} of open floor is inside a collider")
+
+
+    def test_hinged_door_swings_on_a_revolute_joint(self):
+        # /floor-plan-to-3d marks each door leaf's hinge with threews_physics
+        # extras. In Isaac Sim the leaf must be its own rigid body on a hinge
+        # that closes it into the doorway and opens it to 90 degrees, while
+        # the walls stay one static collider that does not include the door.
+        from pxr import Gf, Usd, UsdGeom, UsdPhysics, UsdSemantics
+
+        rep = export_glb(hinged_room_glb(), self.out("hinged"), ExportOptions(label="building"))
+        self.assert_validated(rep)
+        self.assertEqual(rep["scale"]["method"], "native")
+        parts = rep["physics"]["articulated"]
+        self.assertEqual(len(parts), 1)
+        part = parts[0]
+        self.assertEqual((part["joint"], part["label"], part["limits_deg"]), ("revolute", "door", [-70.0, 20.0]))
+        self.assertAlmostEqual(part["mass_kg"], 0.85 * 2.07 * 0.04 * 500, delta=0.5)
+
+        stage = Usd.Stage.Open(self.out("hinged/asset.usd"))
+        root = stage.GetDefaultPrim()
+        self.assertFalse(root.HasAPI(UsdPhysics.RigidBodyAPI))
+        bodies = [p for p in stage.Traverse() if p.HasAPI(UsdPhysics.RigidBodyAPI)]
+        self.assertEqual([str(p.GetPath()) for p in bodies], [part["path"]])
+        door = bodies[0]
+        self.assertEqual(UsdSemantics.LabelsAPI(door, "class").GetLabelsAttr().Get(), ["door"])
+        self.assertAlmostEqual(UsdPhysics.MassAPI(door).GetMassAttr().Get(), part["mass_kg"], places=3)
+        hulls = [p for p in Usd.PrimRange(door) if p.HasAPI(UsdPhysics.CollisionAPI)]
+        self.assertEqual(len(hulls), 1)
+        self.assertEqual(UsdPhysics.MeshCollisionAPI(hulls[0]).GetApproximationAttr().Get(), "convexHull")
+
+        statics = [p for p in stage.Traverse() if p.HasAPI(UsdPhysics.CollisionAPI)
+                   and UsdPhysics.MeshCollisionAPI(p).GetApproximationAttr().Get() == "none"]
+        self.assertEqual(len(statics), 1)
+        self.assertEqual(len(UsdGeom.Mesh(statics[0]).GetFaceVertexCountsAttr().Get()), 60, "door is in the static collider")
+
+        joints = [UsdPhysics.RevoluteJoint(p) for p in stage.Traverse() if p.IsA(UsdPhysics.RevoluteJoint)]
+        self.assertEqual(len(joints), 1)
+        j = joints[0]
+        self.assertEqual(j.GetBody0Rel().GetTargets(), [root.GetPath()])
+        self.assertEqual(j.GetBody1Rel().GetTargets(), [door.GetPath()])
+        self.assertEqual((j.GetLowerLimitAttr().Get(), j.GetUpperLimitAttr().Get()), (-70.0, 20.0))
+        self.assertGreater(UsdPhysics.DriveAPI(j.GetPrim(), "angular").GetDampingAttr().Get(), 0)
+        axis_tok = j.GetAxisAttr().Get()
+        unit = Gf.Vec3d(*{"X": (1, 0, 0), "Y": (0, 1, 0), "Z": (0, 0, 1)}[axis_tok])
+        axis = np.array(Gf.Rotation(j.GetLocalRot1Attr().Get()).TransformDir(unit))
+        self.assertTrue(np.allclose(np.abs(axis), (0, 0, 1), atol=1e-5), f"hinge axis {axis} is not vertical")
+        self.assertTrue(np.allclose(j.GetLocalPos0Attr().Get(), j.GetLocalPos1Attr().Get(), atol=1e-6))
+
+        # Rotating the leaf to the lower limit closes it into the doorway: it
+        # lies along the wall (final X), level with the hinge.
+        anchor = np.array(j.GetLocalPos1Attr().Get(), dtype=float)
+        pts = []
+        cache = UsdGeom.XformCache()
+        for p in Usd.PrimRange(door):
+            if p.IsA(UsdGeom.Mesh) and UsdGeom.Imageable(p).ComputePurpose() != UsdGeom.Tokens.guide:
+                m = np.array(cache.GetLocalToWorldTransform(p)).T
+                v = np.array(UsdGeom.Mesh(p).GetPointsAttr().Get(), dtype=float)
+                pts.append((np.c_[v, np.ones(len(v))] @ m.T)[:, :3])
+        pts = np.concatenate(pts)
+        rot = np.array(Gf.Matrix3d(Gf.Rotation(Gf.Vec3d(*axis), -70.0)).GetTranspose())
+        closed = (pts - anchor) @ rot.T + anchor
+        self.assertLess(np.ptp(closed[:, 1]), 0.045, "closed leaf is not flat in the wall line")
+        self.assertAlmostEqual(float(closed[:, 1].mean()), float(anchor[1]), delta=0.005)
+        self.assertGreater(closed[:, 0].min(), anchor[0] - 0.03)
+        self.assertAlmostEqual(float(np.ptp(closed[:, 0])), 0.85, delta=0.03)
+
+        blocked, _ = blocked_open_floor(self.out("hinged/asset.usd"))
+        self.assertEqual(blocked, 0.0)
+
+    def test_hinge_extras_on_a_moving_object_are_left_as_geometry(self):
+        # A rigid body cannot carry a jointed part in this exporter; a chair
+        # with hinge extras exports as one body and says why.
+        rep = export_glb(hinged_room_glb(), self.out("hinged-chair"), ExportOptions(label="chair", size_m=1.0, validate=False))
+        self.assertEqual(rep["physics"].get("articulated", []), [])
+        self.assertTrue(any("hinge" in w for w in rep["warnings"]), rep["warnings"])
+
+    def test_unknown_joint_type_is_left_as_geometry(self):
+        rep = export_glb(hinged_room_glb(joint="ball"), self.out("hinged-ball"), ExportOptions(label="building", validate=False))
+        self.assertEqual(rep["physics"].get("articulated", []), [])
+        self.assertTrue(any("ball" in w for w in rep["warnings"]), rep["warnings"])
 
 
 class SemanticsTests(unittest.TestCase):

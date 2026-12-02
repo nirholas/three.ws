@@ -12,6 +12,19 @@ downstream user never fights an inherited rotation). Skinned geometry keeps
 its bind-space points and carries the same K through the skeleton's bind and
 rest transforms, so the rest pose lands exactly where the static bake would.
 
+Articulated parts: a node whose glTF `extras.threews_physics` names a joint
+(the hinge /floor-plan-to-3d puts above each door leaf) becomes a part. Its
+meshes are written under /<root>/Parts/<name> instead of /<root>/Geometry,
+still baked to final space, and left out of the static collision mesh, so
+physics.py can make the part its own rigid body on that joint. Contract:
+
+    {"threews_physics": {"joint": "revolute", "axis": [0, 1, 0],
+                         "lower_deg": -70, "upper_deg": 20,
+                         "label": "door", "density": 500}}
+
+`axis` is in the node's local frame, the limits are degrees from the pose the
+file is in, and the node's origin is the joint anchor.
+
 Matrices in this module are numpy column-vector (M @ v). Gf matrices are
 row-vector, hence `_gf()` transposes on the way out.
 """
@@ -98,6 +111,38 @@ class Primitive:
     weights: Optional[np.ndarray] = None  # (V, k)
     targets: list = field(default_factory=list)  # [(name, dpos (V,3), dnrm (V,3)|None)]
     mesh_index: int = -1
+    part: Optional[int] = None    # node index of the articulated part holding it
+
+
+JOINT_TYPES = ("revolute",)
+
+
+def joint_spec(raw) -> tuple[Optional[dict], Optional[str]]:
+    """Validate a node's `threews_physics` extras. Returns (spec, None) or (None, reason)."""
+    if not isinstance(raw, dict) or "joint" not in raw:
+        return None, None
+    kind = str(raw.get("joint"))[:32]
+    if kind not in JOINT_TYPES:
+        return None, f"joint type '{kind}' is not supported (supported: {', '.join(JOINT_TYPES)})"
+    try:
+        axis = np.array(raw.get("axis", [0, 1, 0]), dtype=np.float64).reshape(3)
+        lower, upper = float(raw.get("lower_deg", -180)), float(raw.get("upper_deg", 180))
+        density = float(raw.get("density", DEFAULT_PART_DENSITY))
+    except (TypeError, ValueError):
+        return None, "joint axis, limits or density are not numbers"
+    if not np.all(np.isfinite(axis)) or np.linalg.norm(axis) < 1e-9:
+        return None, "joint axis is zero"
+    if not (np.isfinite(lower) and np.isfinite(upper) and -360 <= lower < upper <= 360):
+        return None, f"joint limits {lower}..{upper} degrees are not an increasing range within -360..360"
+    if not (np.isfinite(density) and 10 <= density <= 25000):
+        return None, f"density {density} kg/m^3 is outside 10..25000"
+    label = re.sub(r"[^\w -]", "", str(raw.get("label") or "part"))[:64].strip() or "part"
+    return {"joint": kind, "axis": axis / np.linalg.norm(axis), "lower_deg": lower, "upper_deg": upper,
+            "label": label, "density": density}, None
+
+
+# Articulated parts without a density are taken to be wood.
+DEFAULT_PART_DENSITY = 600.0
 
 
 @dataclass
@@ -141,6 +186,24 @@ class Converter:
         self.names = _Names()
         self.world = gltf.world_matrices()
         self.parents = gltf.parents()
+        self.joints: dict[int, dict] = {}
+        for ni in self.world:
+            node = self.doc["nodes"][ni]
+            spec, reason = joint_spec((node.get("extras") or {}).get("threews_physics"))
+            label = node.get("name") or f"node {ni}"
+            if reason:
+                report.warnings.append(f"{label}: {reason}; exported as fixed geometry")
+            elif spec:
+                self.joints[ni] = spec
+
+    def part_of(self, node_index: int) -> Optional[int]:
+        """The nearest node at or above `node_index` that carries a joint."""
+        at: Optional[int] = node_index
+        while at is not None:
+            if at in self.joints:
+                return at
+            at = self.parents.get(at)
+        return None
 
     # ------------------------------------------------------------ geometry
     def mesh_nodes(self) -> list[int]:
@@ -233,7 +296,7 @@ class Converter:
                     points=pos, normals=nrm, indices=tris, uvs=uvs,
                     colors=colors, opacity=opacity, skin=skin if joints is not None else None,
                     joints=joints, weights=weights, targets=targets if skin is not None else [],
-                    mesh_index=node["mesh"],
+                    mesh_index=node["mesh"], part=self.part_of(ni) if joints is None else None,
                 ))
         if not prims:
             raise InputFormatError("GLB has no triangle geometry to export")
@@ -294,6 +357,18 @@ class StageResult:
     animated: bool
     bounds: tuple                  # (min, max) final space
     textures: dict                 # relative path -> bytes
+    parts: list = field(default_factory=list)  # [ArticulatedPart], parents before children
+
+
+@dataclass
+class ArticulatedPart:
+    path: Sdf.Path
+    parent: Optional[Sdf.Path]     # enclosing part, or None for the asset root
+    spec: dict
+    anchor: np.ndarray             # joint origin, final space
+    axis: np.ndarray               # unit joint axis, final space
+    points: list = field(default_factory=list)   # final-space (V,3) per mesh
+    tris: list = field(default_factory=list)
 
 
 def placement(world_points: np.ndarray, scale: float) -> np.ndarray:
@@ -514,10 +589,23 @@ def _vt3(a: np.ndarray, kind=Vt.Vec3fArray):
     return kind.FromNumpy(np.ascontiguousarray(a, dtype=np.float32))
 
 
-def build_stage(conv: Converter, *, root_name: str, scale_for, out_layer_path: str) -> StageResult:
-    """Author the full visual stage. `scale_for(bounds_size_m)` returns the uniform scale."""
+def build_stage(conv: Converter, *, root_name: str, scale_for, out_layer_path: str,
+                fixed_parts_reason: Optional[str] = None) -> StageResult:
+    """Author the full visual stage. `scale_for(bounds_size_m)` returns the uniform scale.
+
+    When `fixed_parts_reason` is given (the asset is itself one moving body, or
+    physics is off), jointed parts stay ordinary geometry and a warning gives
+    that reason."""
     prims = conv.collect_primitives()
     rigged = any(p.skin is not None for p in prims)
+    jointed = sorted({p.part for p in prims if p.part is not None})
+    if rigged and conv.joints:
+        fixed_parts_reason = "joints are articulated only in unrigged files"
+    if jointed and fixed_parts_reason:
+        conv.report.warnings.append(f"{len(jointed)} hinge/joint part(s) exported as fixed geometry: {fixed_parts_reason}")
+        for p in prims:
+            p.part = None
+        jointed = []
     world_pts = conv.rest_world_points(prims)
     zup = _apply(C_YUP_TO_ZUP, world_pts)
     native_size = zup.max(axis=0) - zup.min(axis=0)
@@ -545,10 +633,36 @@ def build_stage(conv: Converter, *, root_name: str, scale_for, out_layer_path: s
                 skeletons[si] = sk
     unique_skeletons = list({id(v): v for v in skeletons.values()}.values())
 
+    parts: dict[int, ArticulatedPart] = {}
+    if jointed:
+        parts_path = root_path.AppendChild("Parts")
+        UsdGeom.Xform.Define(stage, parts_path)
+
+        def part_for(ni: int) -> ArticulatedPart:
+            if ni in parts:
+                return parts[ni]
+            up = conv.part_of(conv.parents[ni]) if ni in conv.parents else None
+            parent = part_for(up) if up is not None else None
+            node = conv.doc["nodes"][ni]
+            raw = re.sub(r"\s*hinge$", "", node.get("name") or "", flags=re.I) or conv.joints[ni]["label"]
+            path = parts_path.AppendChild(names.make(str(parts_path), raw, "Part"))
+            UsdGeom.Xform.Define(stage, path)
+            m = k @ conv.world[ni]
+            axis = m[:3, :3] @ conv.joints[ni]["axis"]
+            parts[ni] = ArticulatedPart(path, parent.path if parent else None, conv.joints[ni],
+                                        m[:3, 3].copy(), axis / np.linalg.norm(axis))
+            return parts[ni]
+
+        for ni in jointed:
+            part_for(ni)
+
     all_pts, all_tris, offset = [], [], 0
+    bound_pts = []
     for p in prims:
-        mname = names.make(str(geom_path), p.name, "Mesh")
-        mesh = UsdGeom.Mesh.Define(stage, geom_path.AppendChild(mname))
+        part = parts.get(p.part) if p.part is not None else None
+        parent_path = part.path if part else geom_path
+        mname = names.make(str(parent_path), p.name, "Mesh")
+        mesh = UsdGeom.Mesh.Define(stage, parent_path.AppendChild(mname))
         # Static points are already world space; skinned points are carried
         # from bind space to the rest pose by bind_to_world, and the skin's
         # geomBindTransform undoes that exactly before skinning.
@@ -585,6 +699,11 @@ def build_stage(conv: Converter, *, root_name: str, scale_for, out_layer_path: s
         UsdShade.MaterialBindingAPI.Apply(mesh.GetPrim()).Bind(material)
         if p.skin is not None:
             _bind_skin(stage, mesh, p, skeletons[p.skin], k, to_final)
+        bound_pts.append(posed)
+        if part:
+            part.points.append(pts)
+            part.tris.append(tris)
+            continue
         all_pts.append(posed)
         all_tris.append(tris + offset)
         offset += len(pts)
@@ -592,8 +711,11 @@ def build_stage(conv: Converter, *, root_name: str, scale_for, out_layer_path: s
     if unique_skeletons:
         _finish_animations(conv, stage, root_path, unique_skeletons, k, names)
 
+    if not all_pts:
+        raise InputFormatError("every mesh is on a joint, so nothing is left to hinge the parts to")
     allp = np.concatenate(all_pts)
-    bounds = (allp.min(axis=0), allp.max(axis=0))
+    bp = np.concatenate(bound_pts)
+    bounds = (bp.min(axis=0), bp.max(axis=0))
     UsdGeom.ModelAPI(root).SetExtentsHint(Vt.Vec3fArray([Gf.Vec3f(*bounds[0].tolist()), Gf.Vec3f(*bounds[1].tolist())]))
     animated = any(sk.get("animated") for sk in unique_skeletons)
     conv.report.stats.update({
@@ -610,8 +732,10 @@ def build_stage(conv: Converter, *, root_name: str, scale_for, out_layer_path: s
         "native_size_m": [round(float(x), 4) for x in native_size],
         "scale": scale,
         "size_m": [round(float(x), 4) for x in (bounds[1] - bounds[0])],
+        "articulated_parts": len(parts),
     })
-    return StageResult(stage, root_path, prims, allp, np.concatenate(all_tris), rigged, animated, bounds, mats.textures)
+    return StageResult(stage, root_path, prims, allp, np.concatenate(all_tris), rigged, animated, bounds,
+                       mats.textures, list(parts.values()))
 
 
 def _material_dict(conv: Converter, mi: Optional[int]) -> dict:

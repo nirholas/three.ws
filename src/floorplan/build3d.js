@@ -14,6 +14,13 @@ import * as THREE from 'three';
 import { DOOR_HEIGHT_M, SILL_HEIGHT_M, effectiveScale, openingsOnWall, wallBounds } from './plan.js';
 import { wallLength } from './vectorize.js';
 
+// Door leaves: 4 cm thick, drawn open at 70 degrees, hinged this far inside
+// the opening so the leaf clears the jamb at every angle (half the leaf plus
+// 5 mm).
+const DOOR_LEAF_M = 0.04;
+const DOOR_OPEN_DEG = 70;
+const DOOR_HINGE_INSET_M = DOOR_LEAF_M / 2 + 0.005;
+
 const FLOOR_FINISH = {
 	living: { pattern: 'planks', base: '#b98a5e', line: '#8a6440', size: 1.6 },
 	bedroom: { pattern: 'planks', base: '#c49a6c', line: '#94704a', size: 1.6 },
@@ -222,17 +229,35 @@ export function buildPlan3D(plan, rooms, { wallHeight = plan.wallHeight } = {}) 
 					r: w.t / ppm / 2,
 				});
 			} else {
-				// An open door leaf, hinged at the opening's start, swung 70 degrees.
+				// An open door leaf, hinged just inside the opening's start and
+				// swung 70 degrees. The hinge sits half a leaf plus 5 mm into the
+				// opening and the leaf clears the floor by 1 cm, so in a physics
+				// simulation the leaf never starts inside the jamb or the floor.
 				const width = (c.e - c.s) / ppm;
-				const leafT = 0.04;
-				const leaf = new THREE.Mesh(new THREE.BoxGeometry(width, doorH - 0.02, leafT), mat.door);
+				const leafW = Math.max(width - 2 * DOOR_HINGE_INSET_M, 0.1);
+				const leafH = doorH - 0.03;
+				const leaf = new THREE.Mesh(new THREE.BoxGeometry(leafW, leafH, DOOR_LEAF_M), mat.door);
 				leaf.name = `${label} leaf`;
-				leaf.position.set(width / 2, 0, 0);
+				leaf.position.set(leafW / 2, 0, 0);
 				leaf.castShadow = true;
 				const hinge = new THREE.Group();
 				hinge.name = `${label} hinge`;
-				hinge.position.set(X(w.x1 + ux * c.s), (doorH - 0.02) / 2, Z(w.y1 + uy * c.s));
-				hinge.rotation.y = -Math.atan2(uy, ux) + (70 * Math.PI) / 180;
+				const at = c.s + DOOR_HINGE_INSET_M * ppm;
+				hinge.position.set(X(w.x1 + ux * at), 0.01 + leafH / 2, Z(w.y1 + uy * at));
+				hinge.rotation.y = -Math.atan2(uy, ux) + (DOOR_OPEN_DEG * Math.PI) / 180;
+				// Read by the OpenUSD exporter (workers/usd-export): the leaf becomes
+				// its own rigid body on a revolute joint about the hinge's local Y,
+				// free from closed (-70 deg from here) to 90 deg open.
+				hinge.userData = {
+					threews_physics: {
+						joint: 'revolute',
+						axis: [0, 1, 0],
+						lower_deg: -DOOR_OPEN_DEG,
+						upper_deg: 90 - DOOR_OPEN_DEG,
+						label: 'door',
+						density: 500,
+					},
+				};
 				hinge.add(leaf);
 				openingsGroup.add(hinge);
 			}
