@@ -150,7 +150,7 @@ describe('normalizeSubscriptionInput', () => {
 		expect(r.ok).toBe(true);
 		expect(r.value.fixed_sol).toBe(0.3);
 		expect(r.value.max_open_copies).toBe(5);
-		expect(r.value.perf_fee_bps).toBe(1000);
+		expect(r.value.perf_fee_bps).toBe(0);
 	});
 	it('rejects a non-positive cap / budget', () => {
 		expect(normalizeSubscriptionInput({ per_trade_cap_sol: 0, daily_budget_sol: 1, fixed_sol: 1 }).ok).toBe(false);
@@ -165,7 +165,11 @@ describe('normalizeSubscriptionInput', () => {
 		expect(normalizeSubscriptionInput({ sizing_rule: 'multiplier', multiplier: 0, per_trade_cap_sol: 1, daily_budget_sol: 1 }).ok).toBe(false);
 		expect(normalizeSubscriptionInput({ sizing_rule: 'pct_balance', pct_balance: 150, per_trade_cap_sol: 1, daily_budget_sol: 1 }).ok).toBe(false);
 	});
-	it('clamps perf fee to the allowed band', () => {
-		expect(normalizeSubscriptionInput({ perf_fee_bps: 5000, per_trade_cap_sol: 1, daily_budget_sol: 1, fixed_sol: 1 }).ok).toBe(false);
+	it('stores no performance fee whatever the caller sends (copy_fees is closed)', () => {
+		for (const perf_fee_bps of [1000, 3000, 5000, -1, '250']) {
+			const r = normalizeSubscriptionInput({ perf_fee_bps, per_trade_cap_sol: 1, daily_budget_sol: 1, fixed_sol: 1 });
+			expect(r.ok).toBe(true);
+			expect(r.value.perf_fee_bps).toBe(0);
+		}
 	});
 });

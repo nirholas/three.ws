@@ -65,6 +65,12 @@ describe('fact sheet', () => {
 		expect(facts).toContain('542 closed trades, 94 wins, 448 losses');
 		expect(facts).toContain('ghost_result: 1 fake SOL over 30d became 0.0807 SOL (-91.9% realized)');
 	});
+
+	it('tells the model copying carries no performance fee (copy_fees is closed)', () => {
+		const facts = coach.buildCoachFacts({ step: 'starter_copy' });
+		expect(facts).toMatch(/fees: none/);
+		expect(facts).not.toMatch(/performance fee applies/);
+	});
 });
 
 describe('reply validation', () => {
@@ -96,6 +102,12 @@ describe('guide', () => {
 		expect(coach.guideAnswer('can I lose money?')).toContain(`${STARTER_CAPS.per_trade_cap_sol} SOL per trade`);
 		expect(coach.guideAnswer('guarantee?')).toMatch(/no guarantees/i);
 		expect(coach.guideAnswer('what now', { step: 'ghost_copy' })).toMatch(/fake money/);
+	});
+
+	it('answers a fee question with no fee', () => {
+		const a = coach.guideAnswer('what are the fees?');
+		expect(a).toMatch(/no fee/i);
+		expect(a).not.toMatch(/performance fee on profit/);
 	});
 });
 

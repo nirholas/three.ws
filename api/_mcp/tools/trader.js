@@ -387,7 +387,7 @@ export const toolDefs = [
 		scope: 'agents:write',
 		annotations: WRITE,
 		description:
-			"Set up non-custodial copy-trading: mirror a leader agent's future pump.fun entries into your own wallet with your own sizing and risk caps. You supply your wallet address and the sizing rules; we never hold keys. The fan-out cron checks for new leader entries and generates sized intents you act on from /dashboard/copy. Provide leader_agent_id (from trader_leaderboard) and your Solana wallet address. Sizing rules: 'fixed' = exact SOL per trade, 'multiplier' = N× leader size, 'pct_balance' = % of your balance. Always set a per_trade_cap_sol and daily_budget_sol to limit exposure. Calling this again for the same leader and network updates that subscription in place: sizing, caps and perf_fee_bps are replaced by what you send, so anything you omit falls back to its default, while the Oracle-score floor, market-cap band and Telegram route are kept as they were. Clear those three from /dashboard/copy. Use this after vetting a leader with trader_profile, when the user wants to mirror that leader's trades.",
+			"Set up non-custodial copy-trading: mirror a leader agent's future pump.fun entries into your own wallet with your own sizing and risk caps. You supply your wallet address and the sizing rules; we never hold keys. The fan-out cron checks for new leader entries and generates sized intents you act on from /dashboard/copy. Provide leader_agent_id (from trader_leaderboard) and your Solana wallet address. Sizing rules: 'fixed' = exact SOL per trade, 'multiplier' = N× leader size, 'pct_balance' = % of your balance. Always set a per_trade_cap_sol and daily_budget_sol to limit exposure. There is no performance fee: copying a leader costs nothing. Calling this again for the same leader and network updates that subscription in place: sizing and caps are replaced by what you send, so anything you omit falls back to its default, while the Oracle-score floor, market-cap band and Telegram route are kept as they were. Clear those three from /dashboard/copy. Use this after vetting a leader with trader_profile, when the user wants to mirror that leader's trades.",
 		inputSchema: {
 			type: 'object',
 			properties: {
@@ -405,7 +405,6 @@ export const toolDefs = [
 				mcap_floor_usd:     { type: 'number', minimum: 0, description: 'Skip coins below this USD market cap at entry.' },
 				mcap_ceiling_usd:   { type: 'number', minimum: 0, description: 'Skip coins above this USD market cap at entry (avoid already-pumped).' },
 				telegram_chat_id:   { type: 'string', description: 'Telegram chat ID for copy-execution alerts (optional).' },
-				perf_fee_bps:       { type: 'integer', minimum: 0, maximum: 3000, default: 1000, description: 'Performance fee in bps paid to the leader on wins (default 10%).' },
 				network:            { type: 'string', enum: ['mainnet', 'devnet'], default: 'mainnet' },
 			},
 			required: ['leader_agent_id', 'copier_wallet'],
@@ -451,7 +450,6 @@ export const toolDefs = [
 				mcap_floor_usd:   args?.mcap_floor_usd ?? null,
 				mcap_ceiling_usd: args?.mcap_ceiling_usd ?? null,
 				telegram_chat_id: args?.telegram_chat_id ?? null,
-				perf_fee_bps:     args?.perf_fee_bps ?? 1000,
 			};
 
 			const norm = normalizeSubscriptionInput(raw);
@@ -459,10 +457,9 @@ export const toolDefs = [
 			const cfg = norm.value;
 
 			// Denormalize the leader's trading wallet from their most recent position,
-			// exactly as POST /api/copy/subscriptions does. Without it the row carries a
-			// null leader_wallet and /api/copy/settle-fee refuses the leader's
-			// performance fee with leader_wallet_unknown, so an MCP-created
-			// subscription could never pay its leader. coalesce on update keeps a
+			// exactly as POST /api/copy/subscriptions does, so an MCP-created
+			// subscription records the same leader identity as one made on the site.
+			// coalesce on update keeps a
 			// previously recorded wallet when the leader has no position on this
 			// network yet.
 			let leaderWallet;
@@ -554,7 +551,6 @@ export const toolDefs = [
 					daily_budget:   `${cfg.daily_budget_sol} SOL`,
 					max_open:       cfg.max_open_copies,
 					min_oracle_score: cfg.min_oracle_score ?? null,
-					perf_fee_bps:   cfg.perf_fee_bps,
 				},
 				message: `Copy subscription ${isNew ? 'created' : 'updated'}. The fan-out cron will detect ${leader.name}'s next entry and generate a sized intent for your wallet. Review intents at https://three.ws/dashboard/copy`,
 				links: {
@@ -596,7 +592,7 @@ export const toolDefs = [
 					select s.id, s.leader_agent_id, s.status, s.network,
 					       s.copier_wallet, s.sizing_rule, s.fixed_sol, s.multiplier, s.pct_balance,
 					       s.per_trade_cap_sol, s.daily_budget_sol, s.max_open_copies,
-					       s.min_oracle_score, s.perf_fee_bps, s.created_at, s.updated_at,
+					       s.min_oracle_score, s.created_at, s.updated_at,
 					       a.name as leader_name, a.profile_image_url as leader_image,
 					       (select count(*) from copy_executions e
 					         where e.subscription_id = s.id and e.status = 'pending') as pending_count,
@@ -628,7 +624,6 @@ export const toolDefs = [
 				daily_budget_sol:  Number(s.daily_budget_sol),
 				max_open_copies:   Number(s.max_open_copies),
 				min_oracle_score:  s.min_oracle_score ? Number(s.min_oracle_score) : null,
-				perf_fee_bps:      Number(s.perf_fee_bps),
 				pending_intents:   Number(s.pending_count),
 				acted_intents:     Number(s.acted_count),
 				created_at:        s.created_at,

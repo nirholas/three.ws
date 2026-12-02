@@ -10,8 +10,8 @@
  * own wallet and their sizing/guard rules — never keys, never custody.
  *
  * Two anti-gaming gates run before a follow is accepted (api/_lib/copy-eligibility.js):
- * a copier may not follow an agent they own (a self-copy pays a performance fee
- * to itself and inflates the leader's public copier count and earnings), and a
+ * a copier may not follow an agent they own (a self-copy inflates the leader's
+ * public copier count and copier-profit figure), and a
  * leader must have cleared the copyable bar on real closed round-trips before
  * anyone can attach money to it.
  */

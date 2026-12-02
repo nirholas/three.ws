@@ -1,8 +1,10 @@
 /**
- * accruedLeaderEarnings: the public "this trader has earned X for being copied"
- * figure. It backs a cached public endpoint, so it reads every copier in ONE
- * grouped query and applies the high-water-mark math per row. These pin the math
- * over that shape and the degrade-to-zeros path for a DB that has not migrated.
+ * leaderCopyStats: the public "this trader's copiers made X" figure. It backs a
+ * cached public endpoint, so it reads every copier in ONE grouped query. Copy
+ * performance fees are a closed product (api/_lib/closed-products.js,
+ * copy_fees), so the figure carries no fee at all: only how many people copy the
+ * leader and the realized profit their copies made. These pin that shape and
+ * the degrade-to-zeros path for a DB that has not migrated.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -18,7 +20,7 @@ vi.mock('../api/_lib/db.js', () => ({
 	},
 }));
 
-const { accruedLeaderEarnings } = await import('../api/_lib/copy-earnings.js');
+const { leaderCopyStats } = await import('../api/_lib/copy-earnings.js');
 
 beforeEach(() => {
 	queries.length = 0;
@@ -26,46 +28,31 @@ beforeEach(() => {
 	rows = [];
 });
 
-describe('accruedLeaderEarnings', () => {
-	it('reads every copier in a single query', async () => {
+describe('leaderCopyStats', () => {
+	it('reads every copier in a single query and reports no fee', async () => {
 		rows = [
-			{ id: 's1', high_water_mark_sol: 0, perf_fee_bps: 1000, profit_sol: '0.025' },
-			{ id: 's2', high_water_mark_sol: 0, perf_fee_bps: 1000, profit_sol: '1' },
-			{ id: 's3', high_water_mark_sol: 0, perf_fee_bps: 1000, profit_sol: '0' },
+			{ id: 's1', profit_sol: '0.025' },
+			{ id: 's2', profit_sol: '1' },
+			{ id: 's3', profit_sol: '0' },
 		];
-		const r = await accruedLeaderEarnings('leader-1', 'mainnet');
+		const r = await leaderCopyStats('leader-1', 'mainnet');
 		expect(queries).toHaveLength(1);
-		expect(r).toEqual({ copiers: 3, accrued_fee_sol: 0.1025, copier_profit_sol: 1.025 });
+		expect(queries[0].text).not.toMatch(/perf_fee_bps|high_water_mark/);
+		expect(r).toEqual({ copiers: 3, copier_profit_sol: 1.025 });
 	});
 
-	it('bills only profit above each copier\'s own high-water mark', async () => {
+	it('never lets a losing copier reduce the profit other copiers made', async () => {
 		rows = [
-			{ id: 's1', high_water_mark_sol: 10, perf_fee_bps: 1000, profit_sol: '15' }, // 5 new
-			{ id: 's2', high_water_mark_sol: 10, perf_fee_bps: 1000, profit_sol: '8' },  // drawdown
+			{ id: 's1', profit_sol: '-4' },
+			{ id: 's2', profit_sol: '2.5' },
 		];
-		const r = await accruedLeaderEarnings('leader-1', 'mainnet');
-		expect(r.accrued_fee_sol).toBeCloseTo(0.5, 6);
-		expect(r.copier_profit_sol).toBeCloseTo(23, 6);
-	});
-
-	it('never counts a losing copier against the leader\'s accrued fee', async () => {
-		rows = [{ id: 's1', high_water_mark_sol: 0, perf_fee_bps: 1000, profit_sol: '-4' }];
-		const r = await accruedLeaderEarnings('leader-1', 'mainnet');
-		expect(r).toEqual({ copiers: 1, accrued_fee_sol: 0, copier_profit_sol: 0 });
-	});
-
-	it('honors each subscription\'s own fee rate and defaults a missing one to 10%', async () => {
-		rows = [
-			{ id: 's1', high_water_mark_sol: 0, perf_fee_bps: 2000, profit_sol: '10' },
-			{ id: 's2', high_water_mark_sol: 0, perf_fee_bps: null, profit_sol: '10' },
-		];
-		const r = await accruedLeaderEarnings('leader-1', 'mainnet');
-		expect(r.accrued_fee_sol).toBeCloseTo(3, 6); // 2 + 1
+		const r = await leaderCopyStats('leader-1', 'mainnet');
+		expect(r).toEqual({ copiers: 2, copier_profit_sol: 2.5 });
 	});
 
 	it('degrades to zeros when the copy tables are unreadable', async () => {
 		dbError = new Error('relation "copy_subscriptions" does not exist');
-		const r = await accruedLeaderEarnings('leader-1', 'mainnet');
-		expect(r).toEqual({ copiers: 0, accrued_fee_sol: 0, copier_profit_sol: 0 });
+		const r = await leaderCopyStats('leader-1', 'mainnet');
+		expect(r).toEqual({ copiers: 0, copier_profit_sol: 0 });
 	});
 });

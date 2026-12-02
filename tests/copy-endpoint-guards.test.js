@@ -3,11 +3,9 @@
  *
  * Three behaviors that are cheap to get wrong and expensive to ship wrong:
  *
- *  1. settle-fee must only ratchet a subscription's high-water mark from a quote
- *     that was actually issued FOR that subscription's performance fee. The
- *     generic quote surfaces let a caller pick ref_id, so an unbound settle lets
- *     a copier pay cents on an unrelated purpose and erase every fee they owe
- *     their leader.
+ *  1. settle-fee is closed (api/_lib/closed-products.js, copy_fees): a share of
+ *     a copier's profit is paid trading advice, so neither a charge nor a settle
+ *     may reach a quote, a payment or the high-water mark.
  *  2. subscriptions must treat { id, status } as a status change even when the
  *     cookie client also carries its CSRF token in the body.
  *  3. smart-wallets must not resolve ?sort= against Object.prototype.
@@ -100,58 +98,24 @@ beforeEach(() => {
 	verifyAndSettlePayment.mockClear();
 });
 
-describe('POST /api/copy/settle-fee settle phase: quote binding', () => {
-	it('settles and ratchets the HWM for a quote bound to the caller\'s subscription', async () => {
+describe('POST /api/copy/settle-fee: performance fees are a closed product', () => {
+	it.each([
+		['charge by subscription', { subscription_id: SUB }],
+		['charge by leader', { leader_agent_id: SUB, network: 'mainnet' }],
+		['settle', { quoteToken: 'q', tx_signature: 'sig' }],
+	])('refuses a %s with 451 before any quote, settlement or HWM write', async (_label, body) => {
 		verifyQuote.mockReturnValue(copyQuote());
 		const r = res();
-		await settleFee(post('/api/copy/settle-fee', { quoteToken: 'q', tx_signature: 'sig' }), r);
-		expect(r._json.status).toBe(200);
-		expect(r._json.body).toMatchObject({ paid: true, payment_id: 'pay-7', subscription_id: SUB, high_water_mark_sol: 0.5 });
-		expect(verifyAndSettlePayment).toHaveBeenCalledTimes(1);
-		const ratchet = sqlCalls.find((c) => c.text.includes('high_water_mark_sol = greatest'));
-		expect(ratchet).toBeTruthy();
-		expect(ratchet.values).toEqual([0.5, SUB, 'copier-1']);
-	});
-
-	it('refuses a quote minted for another purpose, before any settlement', async () => {
-		verifyQuote.mockReturnValue(copyQuote({ purpose: 'spin', refType: 'spin' }));
-		const r = res();
-		await settleFee(post('/api/copy/settle-fee', { quoteToken: 'q', tx_signature: 'sig' }), r);
-		expect(r._json.status).toBe(400);
-		expect(r._json.body.error).toBe('wrong_quote');
-		expect(verifyAndSettlePayment).not.toHaveBeenCalled();
-		expect(sqlCalls.some((c) => c.text.includes('high_water_mark_sol = greatest'))).toBe(false);
-	});
-
-	it('refuses a copy-fee quote whose refId is not a subscription reference', async () => {
-		verifyQuote.mockReturnValue(copyQuote({ refId: 'not-a-ref' }));
-		const r = res();
-		await settleFee(post('/api/copy/settle-fee', { quoteToken: 'q', tx_signature: 'sig' }), r);
-		expect(r._json.status).toBe(400);
-		expect(r._json.body.error).toBe('wrong_quote');
-		expect(verifyAndSettlePayment).not.toHaveBeenCalled();
-	});
-
-	it('refuses a copy-fee quote bound to someone else\'s subscription', async () => {
-		verifyQuote.mockReturnValue(copyQuote({ refId: '22222222-2222-4222-8222-222222222222|9' }));
-		ownedSubscription = [];
-		const r = res();
-		await settleFee(post('/api/copy/settle-fee', { quoteToken: 'q', tx_signature: 'sig' }), r);
-		expect(r._json.status).toBe(404);
-		expect(verifyAndSettlePayment).not.toHaveBeenCalled();
-	});
-
-	it('surfaces a tampered quote token as an invalid-quote error', async () => {
-		verifyQuote.mockImplementation(() => {
-			const e = new Error('quote signature invalid');
-			e.status = 422; e.code = 'invalid_quote';
-			throw e;
+		await settleFee(post('/api/copy/settle-fee', body), r);
+		expect(r._json.status).toBe(451);
+		expect(r._json.body).toMatchObject({
+			error: 'product_closed',
+			product: 'copy_fees',
+			info_path: '/legal/closed-products',
 		});
-		const r = res();
-		await settleFee(post('/api/copy/settle-fee', { quoteToken: 'q', tx_signature: 'sig' }), r);
-		expect(r._json.status).toBe(422);
-		expect(r._json.body.error).toBe('invalid_quote');
+		expect(verifyQuote).not.toHaveBeenCalled();
 		expect(verifyAndSettlePayment).not.toHaveBeenCalled();
+		expect(sqlCalls).toHaveLength(0);
 	});
 });
 

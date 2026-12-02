@@ -70,7 +70,6 @@ export function normalizeSubscriptionInput(raw = {}) {
 	const minOrder = n(raw.min_order_sol);
 	const daily = n(raw.daily_budget_sol);
 	const maxOpen = Math.floor(n(raw.max_open_copies));
-	const perfBps = Math.floor(n(raw.perf_fee_bps ?? 1000));
 
 	if (cap <= 0) return { ok: false, error: 'per_trade_cap_sol must be greater than 0' };
 	if (minOrder < 0) return { ok: false, error: 'min_order_sol cannot be negative' };
@@ -79,7 +78,6 @@ export function normalizeSubscriptionInput(raw = {}) {
 	if (sizing === 'fixed' && fixed <= 0) return { ok: false, error: 'fixed_sol must be greater than 0' };
 	if (sizing === 'multiplier' && mult <= 0) return { ok: false, error: 'multiplier must be greater than 0' };
 	if (sizing === 'pct_balance' && !(pct > 0 && pct <= 100)) return { ok: false, error: 'pct_balance must be between 0 and 100' };
-	if (perfBps < 0 || perfBps > 3000) return { ok: false, error: 'perf_fee_bps must be between 0 and 3000' };
 
 	const mcapFloor = raw.mcap_floor_usd == null || raw.mcap_floor_usd === '' ? null : n(raw.mcap_floor_usd);
 	const mcapCeil = raw.mcap_ceiling_usd == null || raw.mcap_ceiling_usd === '' ? null : n(raw.mcap_ceiling_usd);
@@ -134,7 +132,9 @@ export function normalizeSubscriptionInput(raw = {}) {
 		require_safety_pass: raw.require_safety_pass === true,
 		min_oracle_score: minOracleScore,
 		max_drawdown_pct: maxDrawdownPct,
-		perf_fee_bps: perfBps,
+		// Copy performance fees are a closed product (closed-products.js,
+		// copy_fees): whatever a caller sends, no subscription carries a fee.
+		perf_fee_bps: 0,
 		telegram_chat_id: telegramChatId,
 		spend_cap_sol: spendCap,
 	};

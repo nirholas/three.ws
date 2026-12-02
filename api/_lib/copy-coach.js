@@ -167,7 +167,7 @@ export function buildCoachFacts({ step, win = null, leader = null, ghost = null,
 	lines.push(`starter_caps: at most ${caps.per_trade_cap_sol} SOL per copied trade, at most ${caps.daily_budget_sol} SOL per day, at most ${caps.max_open_copies} open copies, and the copy pauses itself if the leader draws down more than ${caps.max_drawdown_pct}%`);
 	lines.push('custody: non-custodial. Every copied entry arrives as an intent the user signs from their own wallet; three.ws never holds their keys and never trades for them in this flow.');
 	lines.push('ghost_copy: fake money replayed over a leader\'s real closed trades. No wallet, no signature, nothing at risk.');
-	lines.push('fees: a performance fee applies only to profit on copied trades, never to losses.');
+	lines.push('fees: none. Copying a leader costs nothing; three.ws takes no share of the copier\'s profit. The only cost is the ordinary Solana network fee on each trade the user signs.');
 	if (win) {
 		lines.push(`verified_win: ${win.agent_name} made ${win.pnl_pct}% (${win.pnl_sol} SOL) on ${win.symbol ? `$${win.symbol}` : 'one coin'}, with signed buy and sell transactions on Solana.`);
 		const r = win.record;
@@ -215,7 +215,7 @@ export function guideAnswer(message, { step = 'see_a_win', caps = STARTER_CAPS }
 		case 'custody':
 			return 'Your keys stay with you. A copy here is a notice that the leader traded; nothing moves until you sign the trade from your own wallet, and you can pause or stop the copy at any time.';
 		case 'fees':
-			return 'Ghost copying is free. A real copy carries a performance fee on profit only, never on losses, and the confirmation card shows it before you agree to anything.';
+			return 'There is no fee for copying. Ghost copying is free, and a real copy takes no share of your profit either; the only cost is the ordinary Solana network fee on each trade you sign from your own wallet.';
 		case 'ghost':
 			return 'A ghost copy replays a leader\'s real closed trades with fake money. It costs nothing and needs no wallet, so it is the right place to learn how a leader behaves in a bad week.';
 		case 'caps':

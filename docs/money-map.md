@@ -160,7 +160,6 @@ encodings, minimum balances, guards, funding tool - in the
 | `ring-settle` (internal) | `X402_PAY_TO_SOLANA` | 100% | recirculates (dogfood volume) |
 | $THREE purchase (Forge High, spin, scarcity mint) | `THREE_TREASURY_WALLET` + `THREE_REWARDS_WALLET` | 50-80% treasury (consumption 70%, spin 50%, scarcity mint 80%) | remainder reflects to holders; no seller leg |
 | $THREE marketplace sale | seller + the two receivers above | 5% treasury | seller keeps 90%, 5% reflects to holders |
-| copy-trading performance fee | leader + the two receivers above | 15% treasury | leader keeps 80% of the fee, 5% reflects to holders (`copy_performance_fee` policy) |
 | claimed pump.fun creator fee (launcher claimer) | agent wallet, then creator payout | 50% buyback earmark | 50% to the creator's payout wallet; not an on-chain payment split (`CREATOR_FEE_CLAIM_POLICY`) |
 | vanity bounty | worker | escrow-based | from `VANITY_BOUNTY_PAYOUT_KEY` (→ club treasury fallback) |
 

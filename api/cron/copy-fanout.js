@@ -182,8 +182,8 @@ function breakerMessage({ leaderName, drawdownPct, limitPct }) {
  * Active subscriptions for a batch of leaders, grouped by leader, with the two
  * money-protecting guards already applied.
  *
- * Self-copy rows are dropped (a copier who owns the leader would pay a
- * performance fee to themselves and inflate that leader's public copier count),
+ * Self-copy rows are dropped (a copier who owns the leader would inflate that
+ * leader's public copier count and copier-profit figure),
  * and any subscription whose copier-set drawdown limit the leader has breached is
  * flipped to 'paused' here, with the reason and timestamp recorded, before it can
  * size a single order.

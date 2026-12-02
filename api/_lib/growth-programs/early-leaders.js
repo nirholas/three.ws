@@ -16,7 +16,7 @@
 //               maxDrawdownPct, and the copyable bar in copy-eligibility.js
 //   followers   at least minFollowers distinct copiers (never the leader's own
 //               account) with closed copies, whose net copy profit is >= 0,
-//               measured the way copy-earnings.js bills performance fees
+//               measured the way copy-earnings.js reports copy profit
 //   one slot    per owner account, never a platform or service account, only
 //               public agents with a Solana wallet to pay
 //

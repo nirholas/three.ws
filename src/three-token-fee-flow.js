@@ -34,11 +34,6 @@ export const POLICY_COPY = {
 		label: 'Spins',
 		detail: 'Paid spins of the in-app wheel',
 	},
-	copy_performance_fee: {
-		label: 'Copy-trading performance fees',
-		detail: 'Charged only on a copier\'s realized profit',
-		roles: { seller: 'Trader you copy' },
-	},
 };
 
 export const ROLE_COPY = {
@@ -49,12 +44,12 @@ export const ROLE_COPY = {
 
 // Display order: the policies people meet most first. Anything not listed
 // (a newly added policy) follows in the order the API returns it.
-const POLICY_ORDER = ['consumption', 'marketplace_sale', 'scarcity_mint', 'spin', 'copy_performance_fee'];
+const POLICY_ORDER = ['consumption', 'marketplace_sale', 'scarcity_mint', 'spin'];
 
 const esc = (s) =>
 	String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-/** "copy_performance_fee" becomes "Copy performance fee". */
+/** "marketplace_sale" becomes "Marketplace sale". */
 export function humanizeKey(key) {
 	const s = String(key || '').replace(/[_-]+/g, ' ').trim();
 	return s ? s[0].toUpperCase() + s.slice(1) : 'Other';

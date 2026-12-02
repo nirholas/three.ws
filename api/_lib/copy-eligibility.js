@@ -6,9 +6,9 @@
  * before money is committed and all of them derived from real, closed, on-chain
  * round-trips (agent_sniper_positions), never from a self-reported number:
  *
- *   1. SELF-COPY (wash trading). A user subscribing to an agent they own pays a
- *      performance fee to themselves, inflates that leader's public copier count,
- *      and inflates the "earned X for being copied" social-proof figure. Blocked
+ *   1. SELF-COPY (wash trading). A user subscribing to an agent they own inflates
+ *      that leader's public copier count and the copier-profit social-proof
+ *      figure. Blocked
  *      at subscribe time and skipped again in the fanout, so a row that predates
  *      this rule cannot keep firing.
  *   2. SYBIL BAR on copyable status. A brand-new agent with no history could be

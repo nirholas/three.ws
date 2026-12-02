@@ -137,6 +137,10 @@ describe('token config', () => {
 		expect(c.split_policies.scarcity_mint).toBeDefined();
 	});
 
+	it('carries no copy-trading performance fee (copy_fees is a closed product)', () => {
+		expect(Object.keys(SPLIT_POLICIES)).not.toContain('copy_performance_fee');
+	});
+
 	it('no platform split policy routes to a burn leg', () => {
 		for (const [name, legs] of Object.entries(SPLIT_POLICIES)) {
 			expect(legs.some((l) => l.role === 'burn'), `${name} must not burn`).toBe(false);

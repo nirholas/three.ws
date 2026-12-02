@@ -27,7 +27,7 @@ State this to yourself before you touch a control:
 - **Copier subscriptions never execute.** `api/cron/copy-fanout.js` writes a row into `copy_executions` with a planned size and a reason. That is the whole action. You open the intent, trade from your own wallet, and then tell the platform what you did by POSTing `{ action: 'acted', tx_signature }`. Marking an intent `acted` records history. It moves no funds, and the platform never holds your keys on this path.
 - **Ghost-copy is explicitly paper, and lives outside both engines.** [/ghost-copy](https://three.ws/ghost-copy) replays a leader's already-closed on-chain round-trips against a hypothetical budget. It shares the sizing function (`planCopyOrder`) with the copier path so the numbers are comparable, but it writes nothing, signs nothing, produces no intent, and cannot be enabled. Every response is labelled `paper: true` and carries an `honesty` block. See [ghost-copy](./ghost-copy.md).
 - **The leaderboard and track records are computed from real fills only.** `api/_lib/mirror-stats.js` and `api/mirror/leaderboard.js` read closed sniper round-trips (`agent_sniper_positions`) and the confirmed custody trade ledger (`agent_custody_events`). An agent with no history returns zeros and nulls, not a placeholder number. Losing agents appear with their losses.
-- **The only thing that is estimated anywhere** is copy profit attribution for performance fees: a copier's realized profit on one copy is `planned_sol * (leader_realized_pnl_pct / 100)`, that is, your committed size at the leader's realized return. That is a stated basis, not a measured fill of your own transaction, and it is documented in `api/_lib/copy-earnings.js`.
+- **The only thing that is estimated anywhere** is copy profit attribution: a copier's realized profit on one copy is `planned_sol * (leader_realized_pnl_pct / 100)`, that is, your committed size at the leader's realized return. That is a stated basis, not a measured fill of your own transaction, and it is documented in `api/_lib/copy-earnings.js`.
 
 Money-moving actions are yours to confirm. Nothing on these pages spends without either (a) an explicit agent-level opt-in with a spend policy, in the mirror case, or (b) you personally signing, in the copier case.
 
@@ -254,12 +254,11 @@ curl -s -X POST 'https://three.ws/api/copy/subscriptions' \
     "max_open_copies": 5,
     "mcap_floor_usd": 15000,
     "require_safety_pass": true,
-    "min_oracle_score": 60,
-    "perf_fee_bps": 1000
+    "min_oracle_score": 60
   }'
 ```
 
-Validated by `normalizeSubscriptionInput` in `api/_lib/copy-engine.js`. `per_trade_cap_sol` and `daily_budget_sol` are both mandatory and must be greater than 0, `min_order_sol` cannot exceed the cap, `pct_balance` must be within 0 to 100, `min_oracle_score` within 0 to 100, `max_drawdown_pct` within 0 to 100 (or null), and `perf_fee_bps` within 0 to 3000 (30 percent). `max_open_copies` defaults to 5 and is clamped to 1 to 100. `copy_sells` defaults to true, `require_safety_pass` defaults to false. `telegram_chat_id`, if set, must be a numeric Telegram chat id and turns on push alerts for new intents. We store your wallet address and your rules, never a key.
+Validated by `normalizeSubscriptionInput` in `api/_lib/copy-engine.js`. `per_trade_cap_sol` and `daily_budget_sol` are both mandatory and must be greater than 0, `min_order_sol` cannot exceed the cap, `pct_balance` must be within 0 to 100, `min_oracle_score` within 0 to 100, and `max_drawdown_pct` within 0 to 100 (or null). There is no performance fee: `perf_fee_bps` is ignored if sent and every subscription stores 0. `max_open_copies` defaults to 5 and is clamped to 1 to 100. `copy_sells` defaults to true, `require_safety_pass` defaults to false. `telegram_chat_id`, if set, must be a numeric Telegram chat id and turns on push alerts for new intents. We store your wallet address and your rules, never a key.
 
 ### Follow from an agent page: one tap, with a spend cap
 
@@ -293,9 +292,9 @@ Tests: `tests/copy-follow-cap.test.js` covers cap validation, the skip-and-log p
 
 ### Who you are allowed to copy
 
-Two gates run before a subscription is written, both in `api/_lib/copy-eligibility.js` and enforced through the shared `subscribeCopier` in `api/_lib/copy-subscribe.js` (the same path a syndicate join uses). Neither is a taste filter: they exist because a copy-trading board is worthless the moment a track record can be manufactured or a fee can be paid to yourself.
+Two gates run before a subscription is written, both in `api/_lib/copy-eligibility.js` and enforced through the shared `subscribeCopier` in `api/_lib/copy-subscribe.js` (the same path a syndicate join uses). Neither is a taste filter: they exist because a copy-trading board is worthless the moment a track record can be manufactured.
 
-**You cannot copy an agent you own.** A self-copy routes the performance fee back to its own owner while inflating that leader's public copier count, copied volume, and the "earned X for being copied" figure the leaderboard shows as social proof. The endpoint answers `403 self_copy`, and `api/cron/copy-fanout.js` skips any such row again at fan-out time so a subscription predating this rule cannot keep firing. The custodial mirror has always refused the equivalent (an agent may not mirror itself, and may not close a follow loop).
+**You cannot copy an agent you own.** A self-copy inflates that leader's public copier count, copied volume, and the copier-profit figure the leaderboard shows as social proof. The endpoint answers `403 self_copy`, and `api/cron/copy-fanout.js` skips any such row again at fan-out time so a subscription predating this rule cannot keep firing. The custodial mirror has always refused the equivalent (an agent may not mirror itself, and may not close a follow loop).
 
 **A leader needs a real, closed, on-chain record.** Measured only on closed round-trips on the network you are copying, so open positions and simulated fills count for nothing:
 
@@ -366,31 +365,27 @@ curl -s -X POST 'https://three.ws/api/copy/executions' \
 One route, two modes.
 
 ```bash
-# PUBLIC: a leader's aggregate copy earnings (social proof, no copier identity)
+# PUBLIC: how many people copy a leader and what their copies made
 curl -s 'https://three.ws/api/copy/earnings?agent_id=<LEADER_AGENT_ID>&network=mainnet'
 
-# AUTHED: what you currently owe across the leaders you copy
+# AUTHED: your realized copy profit per leader you copy
 curl -s 'https://three.ws/api/copy/earnings' -H 'authorization: Bearer <API_TOKEN>'
 ```
 
-The public aggregate returns `copiers`, `accrued_fee_sol`, and `copier_profit_sol`, cached for 30 to 60 seconds. It never exposes an individual copier.
+The public aggregate returns `copiers` and `copier_profit_sol`, cached for 30 to 60 seconds. It never exposes an individual copier.
 
-The authed view returns `total_fee_owed_sol` plus one item per subscription with `cumulative_profit_sol`, `closed_copies`, `billable_profit_sol`, `fee_sol`, and `new_high_water_mark_sol`. Subscriptions with nothing to show are omitted.
+The authed view returns `total_profit_sol` plus one item per subscription with `leader_agent_id`, `leader_name`, `cumulative_profit_sol` and `closed_copies`. Subscriptions with no closed copies yet are omitted.
 
-The math (`api/_lib/copy-earnings.js`, tested in `tests/copy-earnings.test.js`):
+The math (`api/_lib/copy-earnings.js`):
 
 ```
 cumulative_profit = sum over your acted BUY copies whose leader position has CLOSED of
                     planned_sol * (leader_realized_pnl_pct / 100)
-
-billable          = max(0, cumulative_profit - high_water_mark)
-fee               = billable * (perf_fee_bps / 10000)
-new_high_water    = max(high_water_mark, cumulative_profit)
 ```
 
-Losing copies lower the cumulative, and the high-water mark only ever ratchets up, so a drawdown followed by a recovery is never billed twice. A fee is settled in `$THREE` through `POST /api/copy/settle-fee`, which issues a quote, verifies the on-chain split under the `copy_performance_fee` policy (leader 80 percent, treasury 15 percent, holders 5 percent), and ratchets the high-water mark. That is a spend: confirm the recipient and amount before signing.
+### No performance fees
 
-Settling is a two-call flow and the two calls are bound to each other. `POST /api/copy/settle-fee { subscription_id }` returns the quote for what you owe on that subscription; `POST /api/copy/settle-fee { quoteToken, tx_signature }` settles it. The settle call only accepts the quote the charge call issued for one of your own subscriptions: a quote minted for any other purpose is rejected with `400 wrong_quote`, and one bound to a subscription that is not yours with `404 not_found`, both before anything is verified on-chain. On success the response carries `payment_id`, `subscription_id`, and the `high_water_mark_sol` the subscription was ratcheted to.
+Copying is free. three.ws used to let a leader charge copiers a share of realized profit above a high-water mark, settled in `$THREE` through `POST /api/copy/settle-fee`. Taking a cut of someone's trading profit for following another trader is paid trading advice, so that fee is a closed product (`copy_fees` in `api/_lib/closed-products.js`, listed at [/legal/closed-products](https://three.ws/legal/closed-products)). The endpoint now answers every request with `451 product_closed`, before any quote is minted or payment verified, and subscriptions keep running with no fee. The fee was always paid wallet to wallet, so the platform holds nothing to return.
 
 ---
 
@@ -480,7 +475,7 @@ For first-party wallet reputation earned from three.ws's own outcome ledger rath
 | `/api/copy/subscriptions` | POST, DELETE | Session or bearer, plus CSRF for cookie sessions |
 | `/api/copy/executions` | GET | Session or bearer |
 | `/api/copy/executions` | POST | Session or bearer, plus CSRF for cookie sessions |
-| `/api/copy/settle-fee` | POST | Session or bearer, plus CSRF for cookie sessions |
+| `/api/copy/settle-fee` | POST | Closed: always `451 product_closed` |
 | `/api/agents/:id/mirror` and `/unfollow`, `/kill`, `/sync`, `/fills` | GET, POST | Owner of that agent only, plus CSRF for cookie sessions |
 
 Every route is IP rate-limited. Authenticated routes reject with `401 unauthorized` and the description `sign in required`; a non-owner on an agent mirror route gets `403 forbidden`.

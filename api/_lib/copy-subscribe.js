@@ -48,9 +48,8 @@ export async function subscribeCopier({ userId, body }) {
 	`;
 	if (!leader || leader.is_public === false) return fail(404, 'leader_not_found', 'No such public trader.');
 
-	// Wash-trade guard: copying your own agent routes the performance fee back to
-	// you while inflating that leader's copier count, copied volume, and the public
-	// "earned X for being copied" figure. Refused outright: there is no legitimate
+	// Wash-trade guard: copying your own agent inflates that leader's copier
+	// count, copied volume, and the public copier-profit figure. Refused outright: there is no legitimate
 	// version of it, since the owner already controls the agent's own trading.
 	if (leader.user_id === userId) {
 		return fail(403, 'self_copy', 'You cannot copy an agent you own; you already control its trading.');

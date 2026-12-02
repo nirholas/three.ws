@@ -11,7 +11,7 @@
 //     (api/_lib/copy-subscribe.js), the exact gates /api/copy/subscriptions
 //     runs: self-copy refusal, the copyable bar, the member's OWN sizing, per-
 //     trade cap, daily budget and drawdown breaker. The fanout cron, the intents
-//     on /dashboard/copy and the HWM performance fee work unchanged.
+//     on /dashboard/copy work unchanged. There is no performance fee.
 //   - No funds are pooled and nothing is custodied. Every member keeps their own
 //     wallet and caps. Leaving stops only the subscriptions the join created; a
 //     subscription the member already had before joining is left exactly as it was.

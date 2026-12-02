@@ -11,8 +11,8 @@
  *   - copy_subscribe read `cfg.telegramChatId` from a normalizer that returns
  *     `telegram_chat_id`, so the alert chat was dropped on create and WIPED on
  *     update.
- *   - copy_subscribe never denormalized leader_wallet, so /api/copy/settle-fee
- *     could never pay the leader's performance fee on an MCP-created row.
+ *   - copy_subscribe never denormalized leader_wallet, so an MCP-created row
+ *     recorded less about its leader than one made on the site.
  *   - every query was wrapped in `.catch(() => [])`, so a DB outage answered
  *     "leader not found" / "no subscriptions" instead of saying it was down.
  */
@@ -551,14 +551,14 @@ describe('copy_status', () => {
 				id: 'sub-1', leader_agent_id: LEADER_ID, status: 'active', network: 'mainnet',
 				copier_wallet: COPIER_WALLET, sizing_rule: 'fixed', fixed_sol: '0.02', multiplier: null,
 				pct_balance: null, per_trade_cap_sol: '0.05', daily_budget_sol: '0.5', max_open_copies: 5,
-				min_oracle_score: 70, perf_fee_bps: 1000, created_at: 'now', updated_at: 'now',
+				min_oracle_score: 70, created_at: 'now', updated_at: 'now',
 				leader_name: 'Sniper One', leader_image: null, pending_count: 2, acted_count: 7,
 			},
 			{
 				id: 'sub-2', leader_agent_id: LEADER_ID, status: 'paused', network: 'mainnet',
 				copier_wallet: COPIER_WALLET, sizing_rule: 'multiplier', fixed_sol: null, multiplier: '0.5',
 				pct_balance: null, per_trade_cap_sol: '0.1', daily_budget_sol: '1', max_open_copies: 3,
-				min_oracle_score: null, perf_fee_bps: 500, created_at: 'now', updated_at: 'now',
+				min_oracle_score: null, created_at: 'now', updated_at: 'now',
 				leader_name: 'Sniper Two', leader_image: null, pending_count: 0, acted_count: 1,
 			},
 		]);
