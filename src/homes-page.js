@@ -589,10 +589,17 @@ async function viewInAr() {
 		const buf = await new GLTFExporter().parseAsync(three.world, { binary: true });
 		setViewMode(state.shell, wasWalk);
 		const glb = new Blob([buf], { type: 'model/gltf-binary' });
+		let shown = glb;
+		try {
+			const { addVariantsToGlb } = await import('./homes/khr-export.js');
+			shown = new Blob([await addVariantsToGlb(buf, state.home.options, state.selection)], { type: 'model/gltf-binary' });
+		} catch {
+			shown = glb;
+		}
 		const [{ glbBlobToUsdzBlob }] = await Promise.all([import('./usdz-pipeline.js'), loadModelViewer()]);
 		const usdz = /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? await glbBlobToUsdzBlob(glb) : null;
 		const mv = document.createElement('model-viewer');
-		mv.setAttribute('src', URL.createObjectURL(glb));
+		mv.setAttribute('src', URL.createObjectURL(shown));
 		if (usdz) mv.setAttribute('ios-src', URL.createObjectURL(usdz));
 		mv.setAttribute('ar', '');
 		mv.setAttribute('ar-modes', 'webxr quick-look');

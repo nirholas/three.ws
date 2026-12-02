@@ -59,6 +59,10 @@ npm run homes -- show larkspur --prod-env
 
 Quote and lead calls are rate limited per IP.
 
+## AR variants (glTF)
+
+"View in AR" exports the house as a GLB and adds `KHR_materials_variants` (`src/homes/khr-export.js`, test `tests/homes-khr-export.test.js`): every single-select material group (flooring, cabinets, counters, fixtures) becomes a set of variants on the surfaces it targets, and the buyer selection is the default material. Viewers that support the extension can switch finishes without a rebuild; iOS Quick Look uses the USDZ built from the plain house.
+
 ## OpenUSD export
 
 "Download USD" on the buyer page writes a `.usda` stage from `src/homes/usd.js`: wall pieces cut around every door and window, a floor mesh per room, and one variant set per option group (a multi-choice group becomes one on/off set per option). The stage opens in the `/usd` viewer, which loads it through `src/usd/usd-loader.js`, and switching a variant there changes the house. A ceiling height variant rebuilds the wall pieces over each opening at that height; a floor or wall material variant sets the display colour of the surfaces it targets. Each variant carries `home:priceCents`, and the root carries `home:totalCents` and the options version. Facade, roof and furniture-only options carry their effect as `home:*` custom data, since the stage models the shell and floors only. Everything a variant must change is authored only inside variants, because a plain opinion in the layer is stronger than every variant and would pin the value.
