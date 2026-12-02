@@ -144,7 +144,7 @@ the client's polls keep the instance alive through the load. Set
 
 ```bash
 cd workers/model-cosmos
-python -m pytest -q test_generation_config.py test_control.py test_upsampler.py test_app_contract.py
+python -m pytest -q test_generation_config.py test_control.py test_upsampler.py test_app_contract.py test_requirements_lock.py
 ```
 
 `test_app_contract.py` boots the FastAPI app against a missing checkpoint to
