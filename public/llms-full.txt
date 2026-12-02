@@ -5306,6 +5306,12 @@ URL: https://three.ws/docs/openusd-export
 
 Export a Forge model or any public GLB as validated OpenUSD for NVIDIA Omniverse and Isaac Sim: convex collision hulls, a rigid body with mass from volume times density, semantic labels and skeletons, from the Forge menu, the API or the MCP tool.
 
+### Docs · Synthetic dataset recipes and curricula
+
+URL: https://three.ws/docs/synthetic-recipes
+
+Write synthetic computer-vision dataset recipes in YAML with line-numbered errors, render them as staged curricula that widen pose, color, lighting, textures and clutter, and emit worker-ready COCO, YOLO and KITTI jobs from the CLI.
+
 ### OpenUSD viewer
 
 URL: https://three.ws/usd
