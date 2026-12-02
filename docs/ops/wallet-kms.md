@@ -93,7 +93,22 @@ The order matters. Code older than this change cannot read `kms1:` rows, and a w
        export JWT_SECRET="$(node scripts/read-service-env.mjs '^JWT_SECRET$' --raw)"
        export RESEAL_GCLOUD_ACCOUNT=nich@three.ws
        RESEAL_NEW_KMS_KEY=$K node scripts/reseal-custodial-wallets.mjs            # dry run
-       RESEAL_NEW_KMS_KEY=$K node scripts/reseal-custodial-wallets.mjs --apply    # owner-gated
+       RESEAL_NEW_KMS_KEY=$K node scripts/reseal-custodial-wallets.mjs --apply --hold-mismatched   # owner-gated
+
+   The dry run against production on 2026-12-02 counted 16,477 sealed values:
+   - **16,385 resealable:**
+     - 12,208 x402 fresh wallets
+     - 2,000 ring wallets
+     - 1,462 agent Solana secrets
+     - 694 agent wallet keys
+     - 14 master wallet keys
+     - 7 home connection tokens
+   - **84 undecryptable** by every key production holds. They are reported and never touched:
+     - 45 agent secrets
+     - 35 home connection tokens
+     - 2 home satellites
+     - 2 vanity rows
+   - **8 address mismatches.** These are the stranded wallets in [stranded-wallets.md](stranded-wallets.md), which is why the apply carries `--hold-mismatched`: without it the agent wallet table aborts instead of skipping them.
 
    For each row, the tool:
    - decrypts it with the old keys
