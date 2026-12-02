@@ -1322,7 +1322,19 @@
 			"added": {
 				"mcp-3d": [
 					"inspect_openusd",
-					"product_shot"
+					"product_shot",
+					"scene_forge_compile",
+					"scene_forge_generate",
+					"three_live_bake_textures",
+					"three_live_convert",
+					"three_live_from_image",
+					"three_live_gym_close",
+					"three_live_gym_reset",
+					"three_live_gym_step",
+					"three_live_link",
+					"three_live_render",
+					"three_live_sim",
+					"three_live_validate"
 				],
 				"mcp": [
 					"evm_transfer",
@@ -1338,9 +1350,9 @@
 			},
 			"removed": {},
 			"counts": {
-				"added": 11,
+				"added": 23,
 				"removed": 0,
-				"total": 820
+				"total": 832
 			}
 		}
 	]

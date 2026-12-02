@@ -206,10 +206,10 @@ deployments tune them to real unit economics. Detail, surfaces and disclosure:
     `inspect_model`/`validate_model` $0.01, `render_avatar` $0.005,
     `search_public_avatars`/`solana_agent_reputation` $0.001.
   - 3D Studio MCP ([api/mcp-3d.js](../api/mcp-3d.js), pricing `api/_mcp3d/pricing.js`):
-    17 priced tools: `text_to_3d`/`image_to_3d` tiered (draft/standard/high),
-    `auto_rig_model`/`capture_scene`/`retexture_model`/`retexture_region`/`anchor_provenance`/`cad_generate` $0.05,
+    26 priced tools: `text_to_3d`/`image_to_3d` tiered (draft/standard/high), `product_shot` $0.08,
+    `auto_rig_model`/`capture_scene`/`retexture_model`/`retexture_region`/`anchor_provenance`/`cad_generate`/`scene_forge_generate`/`three_live_from_image`/`three_live_bake_textures` $0.05,
     `stylize_model`/`remesh_model`/`segment_model` $0.02,
-    `remove_background`/`pose_model`/`apply_animation`/`direct_prompt`/`generate_material`/`cad_rebuild` $0.01.
+    `remove_background`/`pose_model`/`apply_animation`/`direct_prompt`/`generate_material`/`cad_rebuild`/`scene_forge_compile`/`three_live_render`/`three_live_convert`/`three_live_sim`/`three_live_gym_reset` $0.01.
 - **OKX.AI ASP #2632 "three.ws 3D Studio"** - the same 3D pipeline listed on OKX.AI
   (ERC-8004 / XLayer) as an Agent Service Provider, endpoint `https://three.ws/api/mcp-3d`,
   serviceType `A2MCP`. The 7 registered services (fees $0.01-$0.15 USDC): Text &

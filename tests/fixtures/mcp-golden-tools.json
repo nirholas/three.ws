@@ -1807,6 +1807,154 @@
 			"schemaHash": "046b33e27fe6"
 		}
 	],
+	"api/_mcp3d/tools/scene-forge.js": [
+		{
+			"name": "scene_forge_compile",
+			"title": "Compile and save a three-live scene script",
+			"descHead": "dynamic",
+			"descHash": "dynamic",
+			"annotations": {
+				"readOnlyHint": false,
+				"destructiveHint": false,
+				"idempotentHint": false,
+				"openWorldHint": false
+			},
+			"schemaHash": "eed7b15fe012"
+		},
+		{
+			"name": "scene_forge_generate",
+			"title": "Generate an interactive 3D scene (three-live: GLB, USDZ, play link)",
+			"descHead": "dynamic",
+			"descHash": "dynamic",
+			"annotations": {
+				"readOnlyHint": false,
+				"destructiveHint": false,
+				"idempotentHint": false,
+				"openWorldHint": true
+			},
+			"schemaHash": "6253a172a14c"
+		},
+		{
+			"name": "three_live_bake_textures",
+			"title": "Bake AI Textures into a Texture Pack",
+			"descHead": "dynamic",
+			"descHash": "dynamic",
+			"annotations": {
+				"readOnlyHint": false,
+				"destructiveHint": false,
+				"idempotentHint": false,
+				"openWorldHint": true
+			},
+			"schemaHash": "28cb586d70ee"
+		},
+		{
+			"name": "three_live_convert",
+			"title": "Compile Three.js to GLB or USDZ",
+			"descHead": "dynamic",
+			"descHash": "dynamic",
+			"annotations": {
+				"readOnlyHint": false,
+				"destructiveHint": false,
+				"idempotentHint": true,
+				"openWorldHint": false
+			},
+			"schemaHash": "c596557bb195"
+		},
+		{
+			"name": "three_live_from_image",
+			"title": "Reconstruct Three.js Scene from Image",
+			"descHead": "dynamic",
+			"descHash": "dynamic",
+			"annotations": {
+				"readOnlyHint": true,
+				"destructiveHint": false,
+				"idempotentHint": false,
+				"openWorldHint": true
+			},
+			"schemaHash": "d2bae536810c"
+		},
+		{
+			"name": "three_live_gym_close",
+			"title": "Close Agent Gym Episode",
+			"descHead": "End a gym episode and free its session. Episodes idle for a day are also",
+			"descHash": "a1d2d59f8e15",
+			"annotations": {
+				"readOnlyHint": false,
+				"destructiveHint": true,
+				"idempotentHint": true,
+				"openWorldHint": false
+			},
+			"schemaHash": "e6f446d7a33e"
+		},
+		{
+			"name": "three_live_gym_reset",
+			"title": "Start Agent Gym Episode",
+			"descHead": "dynamic",
+			"descHash": "dynamic",
+			"annotations": {
+				"readOnlyHint": false,
+				"destructiveHint": false,
+				"idempotentHint": false,
+				"openWorldHint": false
+			},
+			"schemaHash": "d589fc0f6547"
+		},
+		{
+			"name": "three_live_gym_step",
+			"title": "Step Agent Gym Episode",
+			"descHead": "dynamic",
+			"descHash": "dynamic",
+			"annotations": {
+				"readOnlyHint": false,
+				"destructiveHint": false,
+				"idempotentHint": false,
+				"openWorldHint": false
+			},
+			"schemaHash": "352b474f63b8"
+		},
+		{
+			"name": "three_live_link",
+			"title": "Share Three.js Scene as a Playground Link",
+			"descHead": "dynamic",
+			"descHash": "dynamic",
+			"annotations": "ref:READ_ONLY",
+			"schemaHash": "e94a8a4137a8"
+		},
+		{
+			"name": "three_live_render",
+			"title": "Render Headless 3D Contact Sheet",
+			"descHead": "dynamic",
+			"descHash": "dynamic",
+			"annotations": {
+				"readOnlyHint": true,
+				"destructiveHint": false,
+				"idempotentHint": true,
+				"openWorldHint": false
+			},
+			"schemaHash": "6e9835504e8c"
+		},
+		{
+			"name": "three_live_sim",
+			"title": "Run 60 Hz Spatial & Physics Simulation",
+			"descHead": "dynamic",
+			"descHash": "dynamic",
+			"annotations": {
+				"readOnlyHint": true,
+				"destructiveHint": false,
+				"idempotentHint": true,
+				"openWorldHint": false
+			},
+			"schemaHash": "ac44b7c04cc7"
+		},
+		{
+			"name": "three_live_validate",
+			"title": "Validate Three.js Scene & Spatial Layout",
+			"descHead": "dynamic",
+			"descHash": "dynamic",
+			"annotations": "ref:READ_ONLY",
+			"schemaHash": "04021dc21d07"
+		}
+	],
 	"api/_mcp3d/tools/sim-readiness.js": [
 		{
 			"name": "grade_sim_readiness",

@@ -89,6 +89,38 @@ export const TOOL_PRICING = Object.freeze({
 		amount_usdc: 0.01,
 		description: 'Per call: rebuild a CAD part at new dimensions on the OpenCascade kernel',
 	},
+	scene_forge_generate: {
+		amount_usdc: 0.05,
+		description: 'Per call: sentence → compiled interactive three-live scene (GLB, USDZ, play link)',
+	},
+	scene_forge_compile: {
+		amount_usdc: 0.01,
+		description: 'Per call: compile and save a three-live scene script with GLB and USDZ exports',
+	},
+	three_live_render: {
+		amount_usdc: 0.01,
+		description: 'Per call: headless render of a scene (contact sheet, view, turntable or reference overlay)',
+	},
+	three_live_convert: {
+		amount_usdc: 0.01,
+		description: 'Per call: compile a scene script to a GLB or USDZ file',
+	},
+	three_live_sim: {
+		amount_usdc: 0.01,
+		description: 'Per call: deterministic 60 Hz physics and behaviour simulation of a scene',
+	},
+	three_live_gym_reset: {
+		amount_usdc: 0.01,
+		description: 'Per episode: start a closed-loop gym episode (steps and close are free)',
+	},
+	three_live_from_image: {
+		amount_usdc: 0.05,
+		description: 'Per call: reconstruct a scene script from a photo with a vision model and compiler repair',
+	},
+	three_live_bake_textures: {
+		amount_usdc: 0.05,
+		description: 'Per call: generate the AI textures a scene asks for into a texture pack',
+	},
 	product_shot: {
 		amount_usdc: 0.08,
 		description: 'Per call: a generated scene around a hero 3D product with the product pixels locked and a signed content credential',
@@ -150,6 +182,13 @@ export const FREE_TOOLS = Object.freeze(
 		'animation_signature',
 		'find_similar_animations',
 		'text_to_animation',
+		// The three-live linter and share link are the edit loop's inner step: an
+		// agent calls validate after every change, so charging for it would tax
+		// iteration. Gym steps and close are covered by the paid gym_reset.
+		'three_live_validate',
+		'three_live_link',
+		'three_live_gym_step',
+		'three_live_gym_close',
 	]),
 );
 

@@ -101,6 +101,28 @@ export async function uploadSceneFiles(prefix, build, code) {
 	return urls;
 }
 
+const TOOL_FILE_NAME = /^[\w.-]{1,80}$/;
+
+/**
+ * Upload the files a compiler tool wrote (three_live_convert's .glb or .usdz,
+ * three_live_bake_textures' texture pack) under scene-forge/tools/<uuid>/.
+ * Returns [{ name, mime, bytes, url }]; files with unusable names are skipped.
+ */
+export async function uploadToolFiles(files) {
+	if (!Array.isArray(files) || !files.length) return [];
+	if (!objectStorageConfigured()) throw new Error('object storage is not configured');
+	const prefix = `scene-forge/tools/${randomUUID()}`;
+	const usable = files.filter((f) => f && TOOL_FILE_NAME.test(String(f.name || '')) && typeof f.base64 === 'string' && f.base64);
+	return Promise.all(
+		usable.map(async (f) => {
+			const body = Buffer.from(f.base64, 'base64');
+			const key = `${prefix}/${f.name}`;
+			await putObject({ key, body, contentType: f.mime || 'application/octet-stream', metadata: { source: 'scene-forge-tool' } });
+			return { name: f.name, mime: f.mime || 'application/octet-stream', bytes: body.length, url: cdnUrl(key) };
+		}),
+	);
+}
+
 export function newSceneId() {
 	return randomUUID();
 }

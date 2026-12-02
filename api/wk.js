@@ -1566,6 +1566,35 @@ const MCP_TOOL_OUTPUT_SUMMARIES = Object.freeze({
 		files: { step: 'https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/cad/0b4b6e61-42aa-424d-8aef-2bddbd9b7abb/v/1mf1luf/part.step', stl: 'https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/cad/0b4b6e61-42aa-424d-8aef-2bddbd9b7abb/v/1mf1luf/part.stl', glb: 'https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/cad/0b4b6e61-42aa-424d-8aef-2bddbd9b7abb/v/1mf1luf/part.glb' },
 		cached: false,
 	},
+	// Scene Forge (api/_mcp3d/tools/scene-forge.js). Values come from real runs
+	// against workers/three-live (three-live-cli 1.5.1) on 2026-12-02.
+	scene_forge_generate: {
+		id: 'd233f621-1942-469d-99ad-4dcb1ce18666',
+		title: 'Wooden desk with lamp and mug',
+		url: 'https://three.ws/scene-forge/d233f621-1942-469d-99ad-4dcb1ce18666',
+		parentId: null,
+		files: { glb: 'https://three.ws/cdn/scene-forge/d233f621-1942-469d-99ad-4dcb1ce18666/scene.glb', usdz: 'https://three.ws/cdn/scene-forge/d233f621-1942-469d-99ad-4dcb1ce18666/scene.usdz', hero: 'https://three.ws/cdn/scene-forge/d233f621-1942-469d-99ad-4dcb1ce18666/hero.png' },
+		stats: { meshCount: 22 },
+		attempts: 2,
+	},
+	scene_forge_compile: {
+		id: '0929ab91-cc3f-4eb7-a061-8d987f878fec',
+		title: 'Hand-written scene',
+		url: 'https://three.ws/scene-forge/0929ab91-cc3f-4eb7-a061-8d987f878fec',
+		playUrl: 'https://three.ws/scene-forge/play#s=z:jVHJbsIwEP2VKKdYcq0kLC1YXCqh9sKl7S1ClZMMixQ81DYigPj3TgyU0FMu0czLvE0uUFsX7BHLiYZ98PX-MZ2KGdjVp1O6VKacKQdmraroVGCFZhzXw7yv0gU3uFuuNFg7jsXwzGThlRxu_wlF9_UV6zfADThziFIei_iFJyJlvLFnkqhCqw1MQqfyCmgNPbZFu3Zr1OIwicXzQNoCNAhVlhH9ZXKBJrp4ZzU_zgNcBFn2FIsRp89gzrPW6OE72kxzdrqwK1h2S-5zN0l8g1t6ol_T0xT69S-4BRfVdN0jzpG1CtAVk-eLf451V_8-aaWNfY_xrq-W99JhAg-vRhKkqKrrmpwZk5TiVkMVPzsw34SEHn6oQ2zyHyWUol2I7pj8BQ',
+		files: { glb: 'https://three.ws/cdn/scene-forge/0929ab91-cc3f-4eb7-a061-8d987f878fec/scene.glb', usdz: 'https://three.ws/cdn/scene-forge/0929ab91-cc3f-4eb7-a061-8d987f878fec/scene.usdz' },
+		stats: { meshCount: 6, nodeCount: 6, vertexCount: 144, materialCount: 2, lightCount: 0, worldBounds: { size: [2, 1.04, 1.2] } },
+		diagnostics: [{ code: 'TL601', severity: 'warning', node: 'tabletop', message: "Mesh 'tabletop' has low luminance contrast (1.89:1 < 3.0:1 WCAG AA non-text minimum) against the dark viewport background." }],
+	},
+	three_live_render: { valid: true, mimeType: 'image/png', width: 768, height: 768, frames: 1, byteLength: 2360312, summary: { meshCount: 3 }, diagnostics: [{ code: 'TL307', severity: 'info', message: 'Scene lowest point is at y = -0.100m (buried 0.100m below the y = 0.0m floor plane).' }] },
+	three_live_convert: { valid: true, format: 'glb', byteLength: 37788, url: 'https://three.ws/cdn/scene-forge/tools/be6812f7-c931-441b-a3c2-d4c4d69fcc7d/scene.glb', files: [{ name: 'scene.glb', mime: 'model/gltf-binary', bytes: 37788, url: 'https://three.ws/cdn/scene-forge/tools/be6812f7-c931-441b-a3c2-d4c4d69fcc7d/scene.glb' }] },
+	three_live_sim: { durationSec: 2, ticksSimulated: 120, score: 0, scenarioState: 'running', completedObjectives: [], triggeredEvents: ['xrTrait:grab:ball'], bodies: [{ name: 'ball', initialTranslation: [-1.25, 0.95, 0], finalTranslation: [-1.25, 0.61792845, 0], grounded: true }] },
+	three_live_gym_reset: {
+		sessionId: '01ebd66a-f56e-4e37-949f-91f464f20aee',
+		observation: { step: 0, tick: 0, timeSec: 0, reward: 0, score: 0, done: false, scenarioState: 'running', bodies: [{ name: 'lacquer_box', position: [0.2, 0.915, 0], rotation: [0, 0, 0, 1], grounded: false, visible: true }] },
+	},
+	three_live_from_image: { applied: true, turns: 1, visualTurnsUsed: 0, meshCount: 6, meshNames: ['Floor', 'Table', 'Ramp', 'Ball', 'Cup', 'Cup_Body', 'Cup_Rim', 'AmbientLight', 'DirectionalLight'], code: '// Scene: Tabletop with Ramp, Ball, and Cup\n// Units: meters, +Y up, floor at y = 0', warnings: [] },
+	three_live_bake_textures: { generated: [{ key: '8c4e43bdffdd5722', meshes: ['ball'], prompt: 'blue marbled glass', size: 256 }], reused: [], failed: [], texturePackUrl: 'https://three.ws/cdn/scene-forge/tools/891deef5-9d9c-46ff-96e5-bb7d5c02e8e7/scene.textures.json' },
 	search_public_avatars: {
 		count: 2,
 		avatars: [

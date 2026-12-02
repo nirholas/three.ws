@@ -38,6 +38,12 @@ analyze:  inspect_model · optimize_model        preview:  preview_3d
 | `generation_status(job_id)`                                               | Poll any job. When done, returns the GLB URL **and** an inline `<model-viewer>` artifact. Provider-aware: routes geometry/self-host jobs to the right upstream. |
 | `cad_generate(prompt, parent_id?, values?)`                               | Description → **parametric CAD**: a build123d program the OpenCascade kernel has accepted, saved with STEP, STL, GLB (true scale) and an SVG drawing, plus a `/cad/:id` page with dimension sliders. Synchronous, usually 20-90 s. For brackets, enclosures, gears and other functional parts. See [CAD Forge](./cad-forge.md). |
 | `cad_rebuild(id, values)`                                                 | Rebuild a CAD Forge design at new parameter values (e.g. `{"WIDTH": 120}`) on the kernel, no model involved. Exact and cached per value set. |
+| `scene_forge_generate(prompt, parent_id?)` | Sentence → **interactive three-live scene**: a model writes a Three.js scene script, Google's three-live compiler checks layout, framing, grounding, collisions, lighting and XR accessibility (TL100-TL606), diagnostics go back for repair, and the scene is saved with GLB, USDZ, a contact sheet, the script, a `/scene-forge/:id` page and a play link with View in AR. 30-120 s. See [Scene Forge](./scene-forge.md). |
+| `scene_forge_compile(code, parent_id?, prompt?)` | Compile and save a scene script you wrote or edited, no model involved. A rejected script returns `ok:false` with line-level diagnostics. |
+| `three_live_validate`, `three_live_render`, `three_live_convert`, `three_live_sim`, `three_live_link` | Google's three-live tools with their own names and result shapes, run in our sandboxed worker: lint a script, render a contact sheet / view / turntable / reference overlay, export GLB or USDZ (returned as a URL), simulate 60 Hz physics and behaviour graphs with timed actions, or make a stateless play link and QR code. Scripts arrive as `code`, texture packs as `texturePack` or `texturePackUrl`. |
+| `three_live_gym_reset`, `three_live_gym_step`, `three_live_gym_close` | Closed-loop gym episodes on a scene (or a saved `sceneId`): observation, reward, events and done per step, deterministic at 60 Hz, sessions kept in the database so they survive between calls. |
+| `three_live_from_image(image, prompt?, maxRepairs?, visualTurns?)` | Reconstruct a scene script from a photo, sketch or mockup with a vision model, compiler repair and up to 3 visual critique passes. |
+| `three_live_bake_textures(code, only?, force?)` | Generate the AI textures a script asks for (`userData.xr.material.prompt`) into a stored texture pack; returns `texturePackUrl` for the other tools. |
 
 ### Rig, animate & pose
 
@@ -227,10 +233,13 @@ For tool calls there are two lanes:
 | `auto_rig_model`, `retexture_model`, `retexture_region` | $0.05                       |
 | `stylize_model`, `remesh_model`, `segment_model`         | $0.02                       |
 | `capture_scene`, `anchor_provenance`                    | $0.05                                     |
+| `product_shot`                                          | $0.08                                     |
 | `cad_generate`                                          | $0.05                                     |
 | `cad_rebuild`                                           | $0.01                                     |
+| `scene_forge_generate`, `three_live_from_image`, `three_live_bake_textures` | $0.05 |
+| `scene_forge_compile`, `three_live_render`, `three_live_convert`, `three_live_sim`, `three_live_gym_reset` | $0.01 |
 | `remove_background`, `pose_model`, `apply_animation`, `direct_prompt`, `generate_material` | $0.01 |
-| `generation_status`, `preview_3d`, `list_animations`, `animation_signature`, `find_similar_animations`, `text_to_animation`, `inspect_model`, `optimize_model`, `save_avatar`, `export_ar`, `verify_provenance`, `grade_sim_readiness`, `export_openusd`, `inspect_openusd`, `x402_preflight`, the persona tools (including `persona_payment_preview`), `read_resource`, `validate_spatial_response`, `getting_started` | free |
+| `generation_status`, `preview_3d`, `list_animations`, `animation_signature`, `find_similar_animations`, `text_to_animation`, `inspect_model`, `optimize_model`, `save_avatar`, `export_ar`, `verify_provenance`, `grade_sim_readiness`, `export_openusd`, `inspect_openusd`, `x402_preflight`, the persona tools (including `persona_payment_preview`), `read_resource`, `validate_spatial_response`, `getting_started`, `three_live_validate`, `three_live_link`, `three_live_gym_step`, `three_live_gym_close` | free |
 
 Payment settles only after the work succeeds — a wholesale failure costs
 nothing, and the same signed payment cannot be replayed.
