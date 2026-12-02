@@ -21,11 +21,17 @@ const CACHE = process.env.USD_REFERENCE_CACHE || join(tmpdir(), 'threews-usd-ref
 // Chromium's own performance note from the software GL used in CI, not from our code.
 const BENIGN = [/GL Driver Message \(OpenGL, Performance/, /GPU stall due to ReadPixels/];
 
-function watch(page) {
+// A dropped folder has no server behind it: the engine asks the network for sibling textures and
+// external material files it cannot read from the stage, and the browser logs each as a 404. The
+// stage still opens. Folder cases pass { missingSiblings: true } to tolerate exactly that message.
+const MISSING_SIBLING = /Failed to load resource: the server responded with a status of 404/;
+
+function watch(page, { missingSiblings = false } = {}) {
 	const problems = [];
 	page.on('console', (m) => {
 		if (!['error', 'warning'].includes(m.type())) return;
 		if (BENIGN.some((re) => re.test(m.text()))) return;
+		if (missingSiblings && MISSING_SIBLING.test(m.text())) return;
 		problems.push(`${m.type()}: ${m.text()}`);
 	});
 	page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
@@ -106,7 +112,7 @@ test.describe('/usd opens real USD with the right scale and up axis', () => {
 
 		for (const s of SIMREADY) {
 			test(`NVIDIA SimReady ${s.id} (multi-file stage with payloads and variants)`, async ({ page }) => {
-				const problems = watch(page);
+				const problems = watch(page, { missingSiblings: true });
 				const got = await openAndCheck(page, problems, s.id, { dir: join(CACHE, s.id) });
 				expect(got.variantSets.length).toBeGreaterThan(0);
 				const arcs = await page.evaluate(() => window.__usd.doc.summary.arcs.length);
@@ -202,9 +208,13 @@ print(json.dumps(r))
 
 	test('measuring reports real-world meters and feet', async ({ page }) => {
 		const problems = watch(page);
+		// Tall enough that the whole viewport is on screen: a mouse click outside the window hits nothing.
+		await page.setViewportSize({ width: 1280, height: 1200 });
 		await page.goto('/usd');
 		await page.setInputFiles('#usd-file', join(FIXTURES, 'worker', 'hat-beanie.usdz'));
 		await opened(page);
+		const reject = page.getByRole('button', { name: 'Reject' });
+		if (await reject.isVisible().catch(() => false)) await reject.click();
 		await page.click('#usd-measure');
 		const box = await page.locator('#usd-view canvas').boundingBox();
 		await page.mouse.click(box.x + box.width * 0.45, box.y + box.height * 0.5);
@@ -224,7 +234,8 @@ print(json.dumps(r))
 });
 
 test.describe('the WebAssembly engine is isolated to /usd', () => {
-	const WASM = /openusd|\.wasm(\?|$)/i;
+	// The engine's own files, not every module with "openusd" in its name (the Forge export row is one).
+	const WASM = /openusd[_-]pxr|openusd-wasm|\.wasm(\?|$)/i;
 
 	for (const path of ['/', '/scene', '/forge']) {
 		test(`${path} downloads no OpenUSD runtime`, async ({ page }) => {
