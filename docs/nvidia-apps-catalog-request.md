@@ -501,7 +501,9 @@ they ask:
   and the password, then open https://three.ws/forge.
 
 An earlier attempt the same day left an unused free account, `nvidia-reviewer`, whose
-password was never recorded. Do not hand that one out.
+password was never recorded. It was soft-deleted on 2026-12-02 the same way
+`DELETE /api/auth/me` does it (sessions and credentials revoked, audit row written), so
+the purge cron removes it after the 30-day window. Only `nvidia-catalog-review` is live.
 
 The same day, every public page that still promised generation "with no account" (press,
 press kit, OpenAI page, Workbench, AR Forge, watch page, privacy policy section 10a, the
