@@ -19,7 +19,7 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 
 import { sql } from '../db.js';
-import { decryptSecret, encryptSecret } from '../secret-box.js';
+import { decryptSecret, encryptSecret, isSecretBoxKmsError } from '../secret-box.js';
 
 /** How long a pairing code is good for. Long enough to paste, short enough to leak safely. */
 export const CODE_TTL_MINUTES = 15;
@@ -139,7 +139,10 @@ export async function authenticateSatellite(satelliteId, secret) {
 	let stored;
 	try {
 		stored = await decryptSecret(row.viewer_secret_enc);
-	} catch {
+	} catch (err) {
+		// A Cloud KMS outage leaves the secret intact: answering "not paired"
+		// would be a lie, so let wrap() answer 503 and the satellite retry.
+		if (isSecretBoxKmsError(err)) throw err;
 		return null;
 	}
 	// Constant time. The secret is a bearer credential for a microphone in a
@@ -176,7 +179,8 @@ export async function getSatelliteForOwner(id, userId) {
 	let secret = null;
 	try {
 		secret = await decryptSecret(viewer_secret_enc);
-	} catch {
+	} catch (err) {
+		if (isSecretBoxKmsError(err)) throw err;
 		secret = null;
 	}
 	return { satellite: safe, secret };

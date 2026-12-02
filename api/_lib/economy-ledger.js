@@ -439,6 +439,8 @@ const MAX_READ_ERROR_ROWS = 20;
  *   `inflow_failed`      an attempt that did not land. `reason` names which
  *                        stage failed (`rpc_error:` could not read the balance,
  *                        `secret_undecryptable:` a KEY problem no funding fixes,
+ *                        `secret_kms_unavailable:` Cloud KMS did not answer and
+ *                        the sealed secret opens on a later tick,
  *                        anything else: the broadcast).
  *   `agent_reclaim`      the summary, ALWAYS written, even on a no-op run, so
  *                        "the loop ran and found nothing" and "the loop never

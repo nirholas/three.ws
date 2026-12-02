@@ -94,6 +94,35 @@ describe('secret classification', () => {
 		expect(rows[0].decryptable).toBeUndefined();
 	});
 
+	// A refused key name is configuration, not an outage: one stray row naming a
+	// key this process does not hold must not take the whole fleet audit down.
+	it('counts a row whose KMS key this process may not use, and keeps auditing the rest', async () => {
+		const refused = Object.assign(new Error('[secret-box] this record names a Cloud KMS key that is neither WALLET_KMS_KEY nor listed in WALLET_KMS_KEY_PREVIOUS'), {
+			name: 'SecretBoxKmsError',
+			code: 'secret_box_kms_key_not_allowed',
+			retryable: false,
+		});
+		const rows = await classifyCustodialSecrets([{ secret: 'foreign' }, { secret: 'fine' }], async (s) => {
+			if (s === 'foreign') throw refused;
+			return 'plaintext';
+		});
+		expect(rows[0]).toMatchObject({ decryptable: false, reason: 'secret_box_kms_key_not_allowed' });
+		expect(rows[1].decryptable).toBe(true);
+	});
+
+	// A shell with no KMS key at all cannot open any KMS row. Counting them would
+	// print a fleet-wide stranded total for a machine that was never given the key.
+	it('aborts when this process has no KMS key configured at all', async () => {
+		const unconfigured = Object.assign(new Error('[secret-box] this record is sealed under Cloud KMS but this process has no WALLET_KMS_KEY configured'), {
+			name: 'SecretBoxKmsError',
+			code: 'secret_box_kms_not_configured',
+			retryable: false,
+		});
+		await expect(classifyCustodialSecrets([{ secret: 'kms-sealed' }], async () => {
+			throw unconfigured;
+		})).rejects.toMatchObject({ code: 'secret_box_kms_not_configured' });
+	});
+
 	it('treats an empty plaintext as undecryptable rather than a healthy wallet', async () => {
 		const rows = await classifyCustodialSecrets([{ secret: 'empty' }], async () => '');
 		expect(rows[0].decryptable).toBe(false);

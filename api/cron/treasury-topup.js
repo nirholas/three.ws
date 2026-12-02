@@ -274,7 +274,10 @@ export default wrapCron(async (req, res) => {
 		// `stage` field instead dropped legacy failure objects (which carry none)
 		// into neither bucket, and the alert then claimed "0 failed send(s)" while
 		// quoting a send error as its own sample.
-		const sendFailures = failedSends.filter((f) => !undecryptable.includes(f));
+		// A Cloud KMS outage on a sealed secret is neither: the stored secret is
+		// intact and the wallet opens again once KMS answers.
+		const kmsWaiting = failedSends.filter((f) => String(f?.reason || '').startsWith('secret_kms_unavailable'));
+		const sendFailures = failedSends.filter((f) => !undecryptable.includes(f) && !kmsWaiting.includes(f));
 		if (blocked) {
 			const strandedSol = undecryptable.reduce((s, f) => s + (Number(f?.sol) || 0), 0);
 			await sendOpsAlert(
@@ -282,6 +285,7 @@ export default wrapCron(async (req, res) => {
 				`Deficit ${totalDeficitSol.toFixed(4)} SOL, reclaimed only ${reclaimedTotal} SOL. ` +
 					`${readErrors.length} balance read error(s), ${sendFailures.length} failed send(s), ` +
 					`${undecryptable.length} undecryptable wallet secret(s)` +
+					`${kmsWaiting.length ? `, ${kmsWaiting.length} wallet secret(s) waiting on Cloud KMS` : ''}` +
 					`${legErrors.length ? `, ${legErrors.length} leg error(s)` : ''}. First: ${String(sample).slice(0, 180)}. ` +
 					'An `rpc_error` here means the Solana RPC tier is exhausted, NOT that the wallets are dry: ' +
 					'idle SOL may still be sitting in agent wallets that could not be read. Check ' +
@@ -291,6 +295,10 @@ export default wrapCron(async (req, res) => {
 							`(${undecryptable.map((f) => f.name).slice(0, 4).join(', ')}). That is a KEY problem, not an RPC or ` +
 							'funding one: verify WALLET_ENCRYPTION_KEY matches the key those wallets were encrypted with. ' +
 							'Reclaim will keep skipping them until it does, so exclude that SOL from any runway estimate.'
+						: '') +
+					(kmsWaiting.length
+						? ' The KMS-sealed secrets are intact and open again once Cloud KMS answers: check the KMS status page, ' +
+							'that the service account still holds cryptoKeyEncrypterDecrypter on WALLET_KMS_KEY, and that the key version is enabled.'
 						: ''),
 				{ signature: 'economy-selfheal-blocked', severity: 'warn' },
 			);

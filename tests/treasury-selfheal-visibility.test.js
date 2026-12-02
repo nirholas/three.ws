@@ -149,6 +149,26 @@ describe('treasury-topup surfaces a self-heal that could not run', () => {
 		expect(call[1]).toMatch(/blockhash not found/);
 	});
 
+	// A KMS outage on a wallet secret is neither a send failure nor a lost key:
+	// the wallet opens again once KMS answers. Counting it as a failed send sent
+	// the reader to the RPC tier; it needs its own count and its own remedy.
+	it('counts a Cloud KMS outage apart from failed sends and lost keys', async () => {
+		legs.agent = {
+			reclaimedSol: 0, moves: [], skipped: [], failed: [
+				{ name: 'Atlas #22', sol: 0.068, stage: 'recover', reason: 'secret_kms_unavailable: [secret-box] Cloud KMS open unavailable: KMS answered HTTP 403.' },
+			],
+			readErrors: [],
+		};
+		await runTick();
+		const call = alertFor('BLOCKED');
+		expect(call).toBeTruthy();
+		expect(call[1]).toMatch(/0 failed send\(s\)/);
+		expect(call[1]).toMatch(/0 undecryptable wallet secret\(s\)/);
+		expect(call[1]).toMatch(/1 wallet secret\(s\) waiting on Cloud KMS/);
+		expect(call[1]).toMatch(/WALLET_KMS_KEY/);
+		expect(call[1]).not.toMatch(/stranded/);
+	});
+
 	it('reports NOTHING TO RECLAIM, the only case that needs owner funding', async () => {
 		legs.engine = {
 			reclaimedSol: 0, moves: [], failed: [], readErrors: [],

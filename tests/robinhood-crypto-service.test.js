@@ -168,6 +168,15 @@ describe('reads', () => {
 		await expect(svc.holdings({ userId: USER })).rejects.toMatchObject({ code: 'credentials_unreadable', status: 424 });
 	});
 
+	// A KMS outage leaves the stored key intact, and re-pasting would need KMS to
+	// seal it too, so the owner is told to retry rather than to paste it again.
+	it('reports a Cloud KMS failure as temporary instead of asking for the key again', async () => {
+		await connect();
+		const envelope = 'kms1:' + Buffer.from(JSON.stringify({ v: 1, k: 'projects/p/locations/l/keyRings/r/cryptoKeys/k', dek: 'AA==', iv: 'AA==', ct: 'AA==' })).toString('base64');
+		await dbState.pg.query('update robinhood_crypto_connections set api_key_enc = $1', [envelope]);
+		await expect(svc.holdings({ userId: USER })).rejects.toMatchObject({ code: 'credentials_temporarily_unavailable', status: 503 });
+	});
+
 	it('refuses a symbol that is not a crypto pair before any request', async () => {
 		await connect();
 		await expect(svc.quote({ userId: USER, symbols: ['THREE'] })).rejects.toMatchObject({ code: 'bad_request' });

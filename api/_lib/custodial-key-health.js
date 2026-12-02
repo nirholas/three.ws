@@ -85,7 +85,7 @@ export async function readCustodialWalletRows({ platformOnly = false } = {}) {
  * Test every stored secret against the live key candidates. Decrypt IS the test:
  * AES-GCM authenticates, so a wrong key throws rather than returning wrong
  * plaintext, and the recovered material is never used beyond checking it exists.
- * A Cloud KMS failure is rethrown: it says nothing about the wallet.
+ * A Cloud KMS outage is rethrown: it says nothing about the wallet.
  *
  * @param {Array<{secret:string}>} rows mutated in place with `decryptable` + `reason`
  * @param {(secret:string)=>Promise<string|Uint8Array|null>} [decrypt] injectable for tests
@@ -100,9 +100,13 @@ export async function classifyCustodialSecrets(rows, decrypt = decryptSecret) {
 		} catch (e) {
 			// KMS down or refusing this identity: the wallet is intact and the audit
 			// cannot measure anything, so stop rather than report it stranded.
-			if (isSecretBoxKmsError(e)) throw e;
+			// The same goes for a process holding no KMS key at all.
+			if (isSecretBoxKmsError(e) && e.code !== 'secret_box_kms_key_not_allowed') throw e;
+			// A refused key name is per row (a key this process was not given), so
+			// it is counted under its own reason and the rest of the fleet is audited.
 			w.decryptable = false;
-			w.reason = e?.name === 'OperationError' ? 'wrong_key' : e?.message || 'decrypt_failed';
+			w.reason = isSecretBoxKmsError(e) ? e.code
+				: e?.name === 'OperationError' ? 'wrong_key' : e?.message || 'decrypt_failed';
 		}
 	}
 	return rows;

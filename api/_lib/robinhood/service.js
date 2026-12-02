@@ -18,7 +18,7 @@
 import { randomUUID } from 'node:crypto';
 import { sql } from '../db.js';
 import { runLocked } from '../locked-sql.js';
-import { decryptSecret, encryptSecret } from '../secret-box.js';
+import { decryptSecret, encryptSecret, isSecretBoxKmsError } from '../secret-box.js';
 import { RobinhoodApiError, createCryptoClient, isCryptoSymbol, privateKeyFromBase64, publicKeyBase64 } from './crypto-client.js';
 import { RISK_ACK_REQUIRED_ERROR } from '../../../public/risk-ack.js';
 import { agreementRequirement, hasCurrentAgreement, isSanctionedRequest } from '../real-funds-agreement.js';
@@ -151,7 +151,12 @@ async function clientFor(row) {
 	let privateKey;
 	try {
 		[apiKey, privateKey] = await Promise.all([decryptSecret(row.api_key_enc), decryptSecret(row.private_key_enc)]);
-	} catch {
+	} catch (err) {
+		// Cloud KMS unreachable: the saved key is intact and opens on retry, and
+		// pasting it again would need KMS to seal it, so say "retry" instead.
+		if (isSecretBoxKmsError(err)) {
+			throw new ConnectorError(503, 'credentials_temporarily_unavailable', 'Your saved Robinhood key is safe but cannot be opened right now. Try again in a minute.');
+		}
 		// A rotated vault key or a damaged row: the owner can fix it by pasting
 		// the key again, so say that instead of failing with a 500.
 		throw new ConnectorError(424, 'credentials_unreadable', 'Your saved Robinhood key can no longer be read. Paste it again on three.ws/settings/robinhood.', { settings_url: 'https://three.ws/settings/robinhood' });
