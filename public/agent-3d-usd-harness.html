@@ -1,0 +1,16 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>agent-3d USD source test harness</title>
+<!--
+	Playwright-only fixture for tests/e2e/agent-3d-usd.spec.js. Imports /src/element.js directly so
+	the spec exercises today's source. Not linked from any nav.
+-->
+<style>html,body{margin:0;height:100%}agent-3d{display:block;width:480px;height:480px}</style>
+</head>
+<body>
+<agent-3d id="a3d" eager src="/usd-samples/beanie.usdz"></agent-3d>
+<script type="module" src="/src/element.js"></script>
+</body>
+</html>

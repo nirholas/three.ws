@@ -2099,7 +2099,15 @@ class Agent3DElement extends HTMLElement {
 				this._bodyUrl = loadedCandidate;
 				// Fire-and-forget: variant parsing and AR/USDZ generation are
 				// progressive enhancements that must never hold up agent:ready.
-				this._wirePostLoadMedia(loadedCandidate, loadedGltf, this._bootToken);
+				// A USD body has no glTF variants to parse and is already the file
+				// Quick Look opens, so it only registers itself as the AR target.
+				if (/\.(usd|usda|usdc|usdz)(\?|$)/i.test(loadedCandidate)) {
+					if (this.hasAttribute('ar') && /\.usdz(\?|$)/i.test(loadedCandidate)) {
+						viewer.setARTarget(null, loadedCandidate, {
+							modes: (this.getAttribute('ar-modes') || 'quick-look').trim().split(/\s+/).filter(Boolean),
+						});
+					}
+				} else this._wirePostLoadMedia(loadedCandidate, loadedGltf, this._bootToken);
 			}
 			this._scene = new SceneController(viewer);
 			// Initial playback. Chat avatars idle-loop (then walk on stream); bare
@@ -2594,13 +2602,13 @@ class Agent3DElement extends HTMLElement {
 			// Plain .glb / .gltf URLs are bare bodies, not manifests — treat
 			// them as if `body=` had been set so users don't need to know the
 			// distinction.
-			if (/\.(glb|gltf)(\?|$)/i.test(src)) {
+			if (/\.(glb|gltf|usd|usda|usdc|usdz)(\?|$)/i.test(src)) {
 				const instructionsAttr = this.getAttribute('instructions');
 				return {
 					spec: 'agent-manifest/0.1',
 					_baseURI: '',
 					name: this.getAttribute('name') || 'Agent',
-					body: { uri: src, format: 'gltf-binary' },
+					body: { uri: src, format: /\.(usd|usda|usdc|usdz)(\?|$)/i.test(src) ? 'usd' : 'gltf-binary' },
 					brain: this._brainConfig(instructionsAttr),
 					voice: { tts: { provider: 'browser' }, stt: { provider: 'browser' } },
 					skills: [],

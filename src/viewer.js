@@ -1544,6 +1544,8 @@ export class Viewer {
 		// report which avatar produced a broken retarget (passed to attach below).
 		this._sourceUrl = url;
 
+		if (/\.(usd|usda|usdc|usdz)(?:[?#]|$)/i.test(url)) return this._loadUsd(url, onProgress);
+
 		// Load.
 		return new Promise((resolve, reject) => {
 			// Intercept and override relative URLs.
@@ -1629,6 +1631,25 @@ export class Viewer {
 				);
 			}, reject);
 		});
+	}
+
+	/**
+	 * Load a .usd/.usda/.usdc/.usdz source with the shared OpenUSD loader (code-split: nothing
+	 * downloads unless a USD source is opened). Embeds are not cross-origin isolated, so this is
+	 * the basic reader there; at /usd the same call runs the full engine. Resolves with a
+	 * glTF-shaped result so callers that only need `scene` and `animations` work unchanged.
+	 */
+	async _loadUsd(url, onProgress) {
+		const { openUsd } = await import('./usd/usd-loader.js');
+		const doc = await openUsd(url, {
+			onStage: (stage) => {
+				if (typeof onProgress === 'function' && stage === 'download') onProgress({ loaded: 0, total: 0 });
+			},
+		});
+		this.usdDoc = doc;
+		const clips = doc.animations || [];
+		this.setContent(doc.scene, clips);
+		return { scene: doc.scene, scenes: [doc.scene], animations: clips, parser: null, asset: { generator: 'OpenUSD' }, userData: { usd: doc.summary } };
 	}
 
 	/**
