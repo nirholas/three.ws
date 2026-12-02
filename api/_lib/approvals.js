@@ -69,6 +69,9 @@ export const VENUES = Object.freeze({
 	// new payout address is how a stolen key would drain future earnings, so
 	// it is never auto-approved and the address takes effect after a cooldown.
 	payout_wallet: { label: 'Payout wallet changes', auto: false },
+	// A setpoint change on live plant equipment through a twin (api/_lib/twin/writes.js).
+	// It moves no funds but can move a valve, so it is answered by hand every time.
+	twin_write: { label: 'Plant setpoint changes', auto: false },
 	// A pump.fun launch paid from the agent wallet through a funded launch
 	// intent (api/_lib/pump-funded-launch.js). It signs the create transaction
 	// and cannot be undone, so the owner answers every one.
@@ -399,6 +402,8 @@ const EXECUTORS = {
 	agent_trade: async () => (await import('../agents/agent-trade.js')).executeApprovedAgentTrade,
 	// A reviewed X post the owner released (api/_lib/x-content/owner-approval.js).
 	x_post: async () => (await import('./x-content/owner-approval.js')).executeApprovedXPost,
+	// A setpoint change on a live plant tag (api/_lib/twin/writes.js).
+	twin_write: async () => (await import('./twin/writes.js')).executeApprovedTwinWrite,
 	// A test approval (api/_lib/teams-approvals.js sendTestApproval): approving it
 	// proves the channel end to end and does nothing else.
 	approval_test: async () => async () => ({ status: 'ok', note: 'Test approval: nothing ran.' }),

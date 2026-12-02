@@ -20,6 +20,7 @@ import { toolDefs as garmentDefs } from './tools/garments.js';
 import { toolDefs as signDefs } from './tools/sign.js';
 import { toolDefs as feedbackDefs } from './tools/feedback.js';
 import { toolDefs as homeDefs } from './tools/home.js';
+import { toolDefs as twinDefs } from './tools/twin.js';
 import { toolDefs as libraryDefs } from './tools/library.js';
 import { toolDefs as cardDefs } from './tools/cards.js';
 import { toolDefs as pairedDefs } from './tools/paired.js';
@@ -59,6 +60,7 @@ const baseDefs = [
 	...garmentDefs,
 	...feedbackDefs,
 	...homeDefs,
+	...twinDefs,
 	...resourceDefs,
 	...cardDefs,
 	...pairedDefs,
