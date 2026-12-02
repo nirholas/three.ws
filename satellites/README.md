@@ -10,6 +10,7 @@ main repository.
 | [`glb-quality-gate`](./glb-quality-gate) | GitHub Action that reviews changed GLB files in pull requests | `nirholas/glb-quality-gate` |
 | [`oracle-desk`](./oracle-desk) | Autonomous pump.fun trading desk on the three.ws Oracle: six desks, a head that fires losing strategy seats, paper by default | `nirholas/oracle-desk` |
 | [`vision-assistant`](./vision-assistant) | Voice and vision assistant for three.ws agents: share a camera, tab or screen and talk about it over the three.ws speech, chat, vision and voice APIs (Apache-2.0, derived from Convai's web assistant) | `nirholas/threews-vision-assistant` |
+| [`threews-cli`](./threews-cli) | Go command line for the three.ws API: agents, runs, automations, skills, webhooks and every operation in the pinned OpenAPI contract, with a spend gate | `nirholas/threews-cli` |
 
 Build every publishable tree with:
 

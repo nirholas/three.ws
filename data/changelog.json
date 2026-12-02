@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-02",
+			"title": "threews: a command line for the three.ws API",
+			"summary": "A Go CLI that creates and runs agents, sends messages, schedules automations and calls any of the 224 documented operations from a terminal or script. It signs in with an API key, checks its commands against a pinned copy of the OpenAPI contract, and never pays or spends on-chain without an explicit --yes after printing the request.",
+			"tags": [
+				"feature",
+				"sdk"
+			]
+		},
+		{
+			"date": "2026-12-02",
 			"title": "Deploy 3D agents to Elysium from your own wallet",
 			"summary": "Elysium, Kinetiq's chain with HYPE as gas, is now a deploy target for three.ws agents. Pick Elysium in the register flow and your agent gets an ERC-8004 identity there, minted to your own wallet, with you paying the HYPE gas. three.ws never holds funds on Elysium. The standard ERC-8004 registry cannot be created on Elysium, so it runs a locked copy of the same contracts: no owner, no upgrade path and no way to receive funds, at addresses fixed in advance. Registering opens the moment those contracts are on chain. Until then the register button says so and sends nothing, so nobody pays gas for a mint that would do nothing. Every other chain gets the same check before a register or update is sent.",
 			"tags": [

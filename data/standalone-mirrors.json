@@ -906,6 +906,13 @@
 			"npm": null
 		},
 		{
+			"repo": "threews-cli",
+			"path": "satellites/threews-cli",
+			"direction": "out",
+			"exporter": "growth-satellites",
+			"npm": null
+		},
+		{
 			"repo": "3d-avatar-companion",
 			"path": "walk-sdk",
 			"direction": "out",
