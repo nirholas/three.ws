@@ -48,74 +48,13 @@ import {
 	splBalance,
 	splTransferInstructions,
 } from './chain.js';
-import { computeBatchCredits, lamportDelta, netOfGas, parseXHandle, payoutDecision, tokenDelta } from './math.js';
+import { computeBatchCredits, lamportDelta, netOfGas, payoutDecision, tokenDelta } from './math.js';
 import { handleBalance, handlesAtOrAbove, resolveClaimant, solanaWallets } from './ledger.js';
 
 const log = logger('fee-bridge');
 const USDC_DECIMALS = 6;
 const big = (v) => BigInt(v ?? 0);
 const fail = (status, code, message) => Object.assign(new Error(message), { status, code });
-
-// ── registration ────────────────────────────────────────────────────────────
-
-/**
- * Register a coin whose creator fees already route 100% to the bridge. The route is
- * read from chain, never trusted from the caller, and the caller must control the
- * coin: either it launched it through a three.ws agent, or the fee-sharing admin
- * wallet is one of its linked wallets.
- *
- * @param {{ userId: string, mint: string, handle: string }} args
- */
-export async function registerCoin({ userId, mint, handle }) {
-	const bridge = await bridgeAddress();
-	if (!bridge) throw fail(503, 'fee_bridge_unconfigured', 'The Fee Bridge is not configured on this deployment.');
-	const clean = parseXHandle(handle);
-	if (!clean) throw fail(400, 'invalid_handle', 'Enter a valid X handle (letters, digits, underscore; up to 15 characters).');
-
-	const state = await readSharingState(mint);
-	if (!state.exists) throw fail(404, 'coin_not_found', 'No pump.fun coin exists at that mint.');
-	if (!state.supportedQuote) throw fail(422, 'unsupported_quote', 'The Fee Bridge supports coins quoted in SOL or USDC.');
-	if (!routesOnlyTo(state, bridge)) {
-		throw fail(
-			409,
-			'not_routed',
-			`This coin's creator fees do not route 100% to the Fee Bridge wallet (${bridge}) yet. Save that split on chain first.`,
-		);
-	}
-
-	const [launched] = await sql`
-		select agent_id from pump_agent_mints
-		where mint = ${mint} and network = 'mainnet' and user_id = ${userId}
-		limit 1
-	`;
-	const [adminLinked] = state.admin
-		? await sql`select 1 as ok from user_wallets where user_id = ${userId} and address = ${state.admin} limit 1`
-		: [];
-	if (!launched && !adminLinked) {
-		throw fail(403, 'not_coin_owner', 'Only the account that launched this coin, or that holds its fee-sharing admin wallet, can register it.');
-	}
-
-	const [existing] = await sql`select handle, handle_lc from fee_bridge_coins where mint = ${mint}`;
-	if (existing && existing.handle_lc !== clean.toLowerCase()) {
-		throw fail(409, 'handle_locked', `This coin already pays @${existing.handle}. A coin's recipient cannot be changed once fees are credited to it.`);
-	}
-
-	const [row] = await sql`
-		insert into fee_bridge_coins (mint, handle, handle_lc, quote_mint, registered_by, agent_id, admin_wallet, status)
-		values (${mint}, ${clean}, ${clean.toLowerCase()}, ${state.quoteMint}, ${userId}, ${launched?.agent_id ?? null}, ${state.admin}, 'active')
-		on conflict (mint) do update set status = 'active', admin_wallet = excluded.admin_wallet, updated_at = now()
-		returning mint, handle, quote_mint, created_at, (xmax = 0) as inserted
-	`;
-	log.info('coin registered', { mint, handle: clean, inserted: row.inserted });
-	return {
-		mint: row.mint,
-		handle: row.handle,
-		quote: row.quote_mint === NATIVE_SOL_MINT ? 'SOL' : 'USDC',
-		registered_at: row.created_at,
-		created: !!row.inserted,
-		admin_revoked: state.adminRevoked,
-	};
-}
 
 // ── settle ──────────────────────────────────────────────────────────────────
 

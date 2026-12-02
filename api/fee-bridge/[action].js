@@ -7,20 +7,21 @@
 //   GET  coin?mint=              one coin's registration + on-chain routing (public)
 //   GET  recipient?handle=       a handle's credited / paid / unpaid USDC (public)
 //   GET  me                      the signed-in user's handle, balance, wallets, payouts
-//   POST register {mint, handle} register a coin already routing 100% to the bridge
-//   POST withdraw {wallet?}      pay the signed-in user's unpaid balance
+//   POST register                CLOSED: 451 product_closed
+//   POST withdraw {wallet?}      pay the signed-in user's unpaid balance (open even when the bridge is paused)
 
 import { z } from 'zod';
 
 import { sql } from '../_lib/db.js';
 import { getSessionUser } from '../_lib/auth.js';
+import { refuseClosedProduct } from '../_lib/closed-products.js';
 import { cors, error, json, method, rateLimited, readJson, wrap } from '../_lib/http.js';
 import { limits, clientIp } from '../_lib/rate-limit.js';
 import { parse } from '../_lib/validate.js';
 import { bridgeAddress, loadBridgeSigner, publicConfig, isEnabled } from '../_lib/fee-bridge/config.js';
 import { readSharingState, routesOnlyTo } from '../_lib/fee-bridge/chain.js';
 import { parseXHandle } from '../_lib/fee-bridge/math.js';
-import { payClaimant, registerCoin } from '../_lib/fee-bridge/engine.js';
+import { payClaimant } from '../_lib/fee-bridge/engine.js';
 import {
 	handleBalance,
 	listCoins,
@@ -34,10 +35,6 @@ import {
 const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const PUBLIC_CACHE = { 'cache-control': 'public, max-age=15, s-maxage=30' };
 
-const registerSchema = z.object({
-	mint: z.string().regex(MINT_RE, 'invalid mint'),
-	handle: z.string().trim().min(1).max(60),
-});
 const withdrawSchema = z.object({
 	wallet: z.string().regex(MINT_RE, 'invalid wallet').optional(),
 });
@@ -151,18 +148,11 @@ async function handleMe(req, res) {
 	}, { 'cache-control': 'private, no-store' });
 }
 
+// Holding fees for an X account until it claims them is holding money for
+// someone else, so registering a coin is closed (api/_lib/closed-products.js).
+// Fees already credited can still be withdrawn below.
 async function handleRegister(req, res) {
-	const user = await getSessionUser(req);
-	if (!user) return error(res, 401, 'unauthorized', 'sign in required');
-	const rl = await limits.authIp(clientIp(req));
-	if (!rl.success) return rateLimited(res, rl);
-	const body = parse(registerSchema, await readJson(req));
-	try {
-		const out = await registerCoin({ userId: user.id, mint: body.mint, handle: body.handle });
-		return json(res, out.created ? 201 : 200, out);
-	} catch (e) {
-		return sendTyped(res, e);
-	}
+	return refuseClosedProduct(res, 'fee_bridge');
 }
 
 async function handleWithdraw(req, res) {
@@ -171,7 +161,6 @@ async function handleWithdraw(req, res) {
 	const rl = await limits.authIp(clientIp(req));
 	if (!rl.success) return rateLimited(res, rl);
 	const body = parse(withdrawSchema, await readJson(req));
-	if (!isEnabled()) return error(res, 503, 'fee_bridge_paused', 'Payouts are paused right now. Your balance is safe; try again later.');
 	const claimant = await resolveClaimant({ userId: user.id });
 	if (!claimant) {
 		return error(res, 409, 'x_not_connected', 'Connect the X account your fees are addressed to before withdrawing.');
