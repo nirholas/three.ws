@@ -12,7 +12,8 @@ import { cors, json, method, error, readJson, rateLimited, serverError } from '.
 import { limits, clientIp } from '../_lib/rate-limit.js';
 import { requireCsrf } from '../_lib/csrf.js';
 import { generateSolanaAgentWallet, recoverSolanaAgentKeypair, encryptSecret } from '../_lib/agent-wallet.js';
-import { sealOptsFor } from '../_lib/agent-key-seal.js';
+import { sealOptsFor, getAgentKeyProtection, sealAgentKeys, KeySealError } from '../_lib/agent-key-seal.js';
+import { SecretBoxKmsError } from '../_lib/secret-box.js';
 import { solanaConnection, solanaPublicConnection, isUnrecoverableSecret } from '../_lib/agent-pumpfun.js';
 import { reverseLookupAddress } from '../../src/solana/sns.js';
 import { maybeWritePatronMemory } from '../_lib/patronage.js';
@@ -2296,6 +2297,52 @@ async function handlePulseVisibility(req, res, id) {
 	return json(res, 200, { data: { opt_out: optOut, is_public: isPublic, in_public_pulse: isPublic && !optOut } });
 }
 
+// ── key protection ──────────────────────────────────────────────────────────
+// GET  /api/agents/:id/solana/key-protection  where each signing key is held
+// POST /api/agents/:id/solana/key-protection  seal every signing key under the HSM
+// Owner-only. Sealing is the per-agent opt-in to Cloud KMS while the service as
+// a whole still writes with the env key (WALLET_KMS_WRITES=opt-in). It is
+// one-way from the product: there is no route that unseals a key.
+async function handleKeyProtection(req, res, id) {
+	if (cors(req, res, { methods: 'GET,POST,OPTIONS', credentials: true })) return;
+	if (!method(req, res, ['GET', 'POST'])) return;
+
+	const owned = await loadOwnedWallet(req, res, id);
+	if (owned.error) return;
+	const { auth } = owned;
+
+	const rl = await limits.walletRead(auth.userId);
+	if (!rl.success) return rateLimited(res, rl);
+
+	if (req.method === 'GET') {
+		return json(res, 200, { data: await getAgentKeyProtection(id) });
+	}
+
+	if (!(await requireCsrf(req, res, auth.userId))) return;
+	try {
+		const result = await sealAgentKeys(id);
+		if (result.sealed.length > 0) {
+			logAudit({ userId: auth.userId, action: 'custody.keys_sealed', resourceId: id, meta: { sealed: result.sealed, already: result.already }, req });
+		}
+		return json(res, 200, { data: result });
+	} catch (err) {
+		if (err instanceof KeySealError) {
+			if (err.status >= 500 || err.code === 'key_address_mismatch') {
+				console.error('[key-protection] seal refused', { agentId: id, code: err.code, message: err.message });
+			}
+			return error(res, err.status, err.code, err.message);
+		}
+		if (err instanceof SecretBoxKmsError) {
+			console.error('[key-protection] KMS error while sealing', { agentId: id, code: err.code, kmsStatus: err.kmsStatus, message: err.message });
+			return error(res, 503, err.retryable ? 'key_service_unavailable' : 'key_sealing_unavailable',
+				err.retryable
+					? 'The hardware key service did not answer, so nothing was changed. Try again in a minute.'
+					: 'Hardware key sealing is not configured correctly on this service, so nothing was changed.');
+		}
+		return serverError(res, 500, 'key_seal_failed', err);
+	}
+}
+
 // ── money streams ───────────────────────────────────────────────────────────────
 // A Money Stream is pay-per-second income: a visitor authorizes a rate + a signed
 // max-total ceiling, then their browser micro-settles the accrued amount on a fixed
@@ -2772,6 +2819,7 @@ export default async function handler(req, res, id, action) {
 	if (action === 'royalty') return handleRoyalty(req, res, id);
 	if (action === 'stream') return handleStream(req, res, id);
 	if (action === 'pulse-visibility') return handlePulseVisibility(req, res, id);
+	if (action === 'key-protection') return handleKeyProtection(req, res, id);
 	if (action === 'patronage') {
 		const mod = await import('./patronage.js');
 		return mod.default(req, res, id);
