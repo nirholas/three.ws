@@ -107,10 +107,11 @@ create table if not exists workspace_asset_refs (
 	scene_label      text not null default '',
 	object_key       text not null,
 	policy           text not null check (policy in ('pinned', 'latest')),
-	pinned_version   integer not null check (pinned_version >= 1),
+	pinned_version   integer check (pinned_version >= 1),
 	applied_version  integer not null check (applied_version >= 1),
 	registered_by    uuid references users(id) on delete set null,
 	updated_at       timestamptz not null default now(),
+	check (policy = 'latest' or pinned_version is not null),
 	unique (surface, scene_key, object_key)
 );
 create index if not exists workspace_asset_refs_asset_idx on workspace_asset_refs (asset_id);

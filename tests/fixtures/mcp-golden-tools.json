@@ -778,7 +778,7 @@
 			"name": "evm_wallet_balances",
 			"title": "Read an agent's EVM wallet balances",
 			"descHead": "What an agent's custodial EVM address holds on each EVM chain three.ws s",
-			"descHash": "4a35bff6345c",
+			"descHash": "c23866960663",
 			"annotations": "ref:READ",
 			"schemaHash": "d31b8b33f4ff"
 		}
@@ -2167,6 +2167,32 @@
 				"openWorldHint": true
 			},
 			"schemaHash": "bc3296d23db1"
+		}
+	],
+	"api/_mcp3d/tools/workspace-assets.js": [
+		{
+			"name": "get_workspace_asset",
+			"title": "Fetch an asset from a team library",
+			"descHead": "dynamic",
+			"descHash": "dynamic",
+			"annotations": "ref:READ_ONLY",
+			"schemaHash": "409b5aca346d"
+		},
+		{
+			"name": "list_workspaces",
+			"title": "List the asset workspaces you belong to",
+			"descHead": "List the team asset workspaces the signed-in account belongs to, with th",
+			"descHash": "069af9495795",
+			"annotations": "ref:READ_ONLY",
+			"schemaHash": "28c612632bce"
+		},
+		{
+			"name": "search_workspace_assets",
+			"title": "Search a team asset library",
+			"descHead": "dynamic",
+			"descHash": "dynamic",
+			"annotations": "ref:READ_ONLY",
+			"schemaHash": "2b3a0b0d6da0"
 		}
 	],
 	"api/_mcpagent/tools.js": [

@@ -1322,10 +1322,13 @@
 			"added": {
 				"mcp-3d": [
 					"generate_synthetic_dataset",
+					"get_workspace_asset",
 					"inspect_openusd",
+					"list_workspaces",
 					"product_shot",
 					"scene_forge_compile",
 					"scene_forge_generate",
+					"search_workspace_assets",
 					"three_live_bake_textures",
 					"three_live_convert",
 					"three_live_from_image",
@@ -1351,9 +1354,9 @@
 			},
 			"removed": {},
 			"counts": {
-				"added": 24,
+				"added": 27,
 				"removed": 0,
-				"total": 833
+				"total": 836
 			}
 		}
 	]

@@ -208,13 +208,11 @@ export async function createAsset({ workspaceId, userId, meta, source, fields = 
 }
 
 /** Bytes of a published version, for the USD export. Prefers our own storage. */
-export async function readVersionBytes(workspaceId, assetId, version, deps = defaultDeps) {
+export async function readVersionBytes(assetId, version, deps = defaultDeps) {
 	const row = await store.getVersion(assetId, version);
 	if (!row) throw new StoreError(404, 'version_not_found', `Version ${version} does not exist.`);
-	const full = (await import('../db.js')).sql;
-	const keyRow = (await full`select storage_key from workspace_asset_versions where asset_id = ${assetId} and version = ${version}`)[0];
 	let bytes;
-	if (keyRow?.storage_key && deps.storageConfigured()) bytes = new Uint8Array(await deps.getObjectBuffer(keyRow.storage_key));
+	if (row.storage_key && deps.storageConfigured()) bytes = new Uint8Array(await deps.getObjectBuffer(row.storage_key));
 	else bytes = await deps.fetchGlb(row.glb_url);
 	if (sha256Hex(bytes) !== row.sha256) {
 		throw new StoreError(409, 'content_changed', `The stored file for version ${version} no longer matches its recorded hash. Publish it again as a new version.`);

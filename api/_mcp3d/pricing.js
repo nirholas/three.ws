@@ -167,6 +167,10 @@ export const FREE_TOOLS = Object.freeze(
 		// paid render is settled over x402 on POST /api/synthetic, where the price
 		// scales with the image count, so the tool never starts an unpaid job.
 		'generate_synthetic_dataset',
+		// Workspace reads: membership is the authorization, there is nothing to charge for.
+		'list_workspaces',
+		'search_workspace_assets',
+		'get_workspace_asset',
 		'inspect_openusd',
 		// Free on purpose and permanently. An assurance check that costs money is one
 		// nobody calls, and one nobody calls prevents nothing.

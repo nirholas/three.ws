@@ -2578,6 +2578,13 @@ export const limits = {
 	// repeats of the same model are cache hits on the worker but still count.
 	usdExportIp: (ip) =>
 		getLimiter('usd:export:ip', { limit: 20, window: '1 h', local: true }).limit(ip),
+	// Team asset store (api/_lib/asset-store/routes.js). Publishing downloads and
+	// parses a GLB, and a scene export converts every asset in it to USD, so both
+	// are bounded per account on top of the general v1 bucket.
+	workspacePublish: (userId) =>
+		getLimiter('workspace:publish', { limit: 60, window: '1 h', local: true }).limit(userId),
+	workspaceExport: (userId) =>
+		getLimiter('workspace:export', { limit: 20, window: '1 h', local: true }).limit(userId),
 	// Synthetic Data Studio free preview tier (api/synthetic.js): a real Blender
 	// render of at most 24 images on the platform's worker, so it is bounded per IP.
 	syntheticPreviewIp: (ip) =>
