@@ -1,6 +1,6 @@
 # twin 03: Live industrial twin, MQTT and OPC UA tags bound to 3D geometry with guarded writes
 
-**Status (2026-12-01):** not started. Source: [docs/research/openusd-twin-startups-2026-12.md](../../docs/research/openusd-twin-startups-2026-12.md).
+**Status (2026-12-02):** done except the OPC UA dial-out relay (task 3) and applying the migration to production (owner). Commits 45ca1217f, cb4adf397, 4d335749a, 01ea6e441 (page, swept in by order 203), 5047f0fa3. Source: [docs/research/openusd-twin-startups-2026-12.md](../../docs/research/openusd-twin-startups-2026-12.md).
 
 How to run: paste this file's repo path into a fresh Claude Code chat in this repository and say "run this work order". Runnable now, no gate.
 

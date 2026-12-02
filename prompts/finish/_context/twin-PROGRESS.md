@@ -15,3 +15,12 @@ Remaining:
 - Optimizer worker deploy (owner): `gcloud builds submit --config workers/twin-optimizer/cloudbuild.yaml`, then set `GCP_TWIN_OPTIMIZER_URL` on the API with `--update-env-vars`.
 - Room names through `/api/floorplan?action=analyze` are not requested; the simulation runs in the browser only.
 - Order 201 loader integration: the USD export is hand-written .usda, openable in the /usd viewer; no loader code is used by the twin page.
+
+## 2026-12-02 order 202 live industrial twin (agent run)
+
+Commits: cb4adf397 (deps), 45ca1217f (bridge, MQTT, Sparkplug B, OPC UA, Home Assistant adapters, shared bindings), 4d335749a (store, migration, pooled runtime, guarded writes, REST, MCP tools), 01ea6e441 (page, committed by order 203's sweep), 5047f0fa3 (page fixes, docs, changelog).
+Verified: tests/twin-industrial.test.js and tests/twin-server.test.js against real Mosquitto, a node-opcua server, PGlite with the production schema and the real approvals library; scripts/twin-browser-check.mjs on desktop and phone (no console problems, live values change, setpoint answers approval_required, about 0.7 to 1.1 s from save to first live readout).
+Remaining:
+- OPC UA dial-out relay for plants that cannot accept inbound connections: not written (agent: next twin run).
+- Migration 20261201130000_twin_industrial.sql: apply to production with `npm run db:status` then `npm run db:migrate` (owner gate).
+- Home Assistant twin adapter wraps the home bridge unchanged; the home test suite was not re-run for latency after the change.
