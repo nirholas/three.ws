@@ -2334,8 +2334,11 @@ async function handleKeyProtection(req, res, id) {
 		}
 		if (err instanceof SecretBoxKmsError) {
 			console.error('[key-protection] KMS error while sealing', { agentId: id, code: err.code, kmsStatus: err.kmsStatus, message: err.message });
-			return error(res, 503, err.retryable ? 'key_service_unavailable' : 'key_sealing_unavailable',
-				err.retryable
+			// A 4xx from KMS other than a 429 quota hit (grant removed, wrong key name)
+			// will not clear by waiting.
+			const transient = err.retryable && !(err.kmsStatus >= 400 && err.kmsStatus < 500 && err.kmsStatus !== 429);
+			return error(res, 503, transient ? 'key_service_unavailable' : 'key_sealing_unavailable',
+				transient
 					? 'The hardware key service did not answer, so nothing was changed. Try again in a minute.'
 					: 'Hardware key sealing is not configured correctly on this service, so nothing was changed.');
 		}

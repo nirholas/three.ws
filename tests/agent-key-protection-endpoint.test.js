@@ -46,7 +46,7 @@ vi.mock('../api/_lib/rate-limit.js', async (importOriginal) => {
 });
 vi.mock('../api/_lib/audit.js', () => ({ logAudit: (entry) => holder.audits.push(entry) }));
 
-const kms = { down: false };
+const kms = { down: false, status: 503 };
 const masters = new Map();
 async function masterFor(name) {
 	if (!masters.has(name)) {
@@ -58,13 +58,13 @@ async function masterFor(name) {
 vi.mock('../api/_lib/kms-envelope.js', async (importOriginal) => ({
 	...(await importOriginal()),
 	kmsWrap: async (dek, keyName) => {
-		if (kms.down) throw new Error('KMS encrypt failed (503): unavailable');
+		if (kms.down) throw new Error(`KMS encrypt failed (${kms.status}): unavailable`);
 		const iv = webcrypto.getRandomValues(new Uint8Array(12));
 		const ct = new Uint8Array(await webcrypto.subtle.encrypt({ name: 'AES-GCM', iv }, await masterFor(keyName), dek));
 		return Buffer.concat([iv, ct]).toString('base64');
 	},
 	kmsUnwrap: async (wrapped, keyName) => {
-		if (kms.down) throw new Error('KMS decrypt failed (503): unavailable');
+		if (kms.down) throw new Error(`KMS decrypt failed (${kms.status}): unavailable`);
 		const raw = Buffer.from(wrapped, 'base64');
 		return new Uint8Array(await webcrypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.subarray(0, 12) }, await masterFor(keyName), raw.subarray(12)));
 	},
@@ -115,6 +115,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
 	kms.down = false;
+	kms.status = 503;
 	holder.session = { id: 'user-1' };
 	holder.csrf = true;
 	holder.audits = [];
@@ -194,6 +195,18 @@ describe('POST /api/agents/:id/solana/key-protection', () => {
 		expect(body.error).toBe('key_service_unavailable');
 		expect(await meta()).toEqual(before);
 		expect(holder.audits).toEqual([]);
+	});
+
+	// A 403 or 404 from KMS is a missing grant or a wrong key name: waiting a
+	// minute will not fix it, so the owner is not told to retry.
+	it('answers a KMS permission fault as a configuration problem, not an outage', async () => {
+		kms.down = true;
+		kms.status = 403;
+		const before = await meta();
+		const { status, body } = await call('POST');
+		expect(status).toBe(503);
+		expect(body.error).toBe('key_sealing_unavailable');
+		expect(await meta()).toEqual(before);
 	});
 
 	it('says sealing is unavailable on a service with no WALLET_KMS_KEY', async () => {
