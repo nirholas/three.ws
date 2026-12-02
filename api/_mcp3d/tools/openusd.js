@@ -2,8 +2,9 @@
 // for NVIDIA Omniverse and Isaac Sim (MCP tool).
 //
 // Same code path as POST/GET /api/forge/export-usd (api/_lib/usd-export.js):
-// CoACD collision hulls, a rigid body with mass from volume times a category
-// density, semantic labels, UsdSkel for rigged avatars, and both validators
+// CoACD collision hulls and a rigid body with mass from volume times a category
+// density (a static collider on the exact mesh for buildings, trees and
+// terrain), semantic labels, UsdSkel for rigged avatars, and both validators
 // (usdchecker and the NVIDIA asset validator) on every file. Exports take 10
 // to 60 s, so the tool waits up to `wait_seconds` for the result and otherwise
 // returns the running job; calling it again with `job` picks up where it left
@@ -47,7 +48,13 @@ function findings(validation, key) {
 function doneText(job) {
 	const s = job.summary || {};
 	const size = Array.isArray(s.size_m) ? `${s.size_m.map((v) => Number(v).toFixed(3)).join(' x ')} m` : null;
-	const body = s.rigged ? `${s.joints} joints (kinematic)` : s.hulls ? `${s.hulls} convex collision hulls` : null;
+	const body = s.rigged
+		? `${s.joints} joints (kinematic)`
+		: s.static_body
+			? 'static collider on the exact mesh (no rigid body)'
+			: s.hulls
+				? `${s.hulls} convex collision hulls`
+				: null;
 	const facts = [
 		s.label && `class "${s.label}"`,
 		size,
@@ -178,7 +185,8 @@ export const toolDefs = [
 			'synthetic-data generation) rather than only render on the web. ' +
 			'Convert a Forge model (creation_id) or any public GLB (glb_url) into a validated OpenUSD package ' +
 			'for NVIDIA Omniverse and Isaac Sim, with physics already set up: convex collision hulls (CoACD), a rigid ' +
-			'body whose mass is hull volume times a density for the object class, a friction and restitution material, ' +
+			'body whose mass is hull volume times a density for the object class (buildings, trees and terrain get a ' +
+			'static collider on the exact mesh instead, so doorways stay open), a friction and restitution material, ' +
 			'semantic class labels for synthetic-data annotators, and UsdSkel skeletons and animations for rigged ' +
 			'avatars. Z-up, meters, standing on the ground at the origin. Every file passes OpenUSD usdchecker and the ' +
 			'NVIDIA asset validator before it is returned. Returns .usdz, .usd (zipped with textures), .usda and a ' +

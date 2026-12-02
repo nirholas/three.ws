@@ -119,7 +119,7 @@ describe('POST starts an export', () => {
 		});
 		expect(job).toMatchObject({ job: TASK, status: 'queued', progress: 0, poll: `/api/forge/export-usd?job=${TASK}` });
 		expect(job.stages.map((s) => s.id)).toEqual(STAGES);
-		expect(job.stages[2].label).toBe('Building collision hulls and mass');
+		expect(job.stages[2].label).toBe('Authoring collision and mass');
 	});
 
 	it('passes validated overrides and lets the caller prompt win', async () => {

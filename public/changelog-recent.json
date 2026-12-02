@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-02T00:46:20.253Z",
+	"generated_at": "2026-12-02T01:09:01.403Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4840,
+	"total": 4841,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -77,6 +77,16 @@
 			"link": "/docs/scene-studio-co-editing",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
+			"title": "Floor plans and buildings drop into Isaac Sim with open doorways",
+			"summary": "OpenUSD exports of buildings, trees and terrain are now static colliders on their exact mesh instead of falling rigid bodies wrapped in convex hulls. A floor plan from Floor Plan to 3D stays put when the simulation starts, and a robot or character can walk through every doorway: on the sample apartment the old hulls blocked 15% of the open floor, now none. A label such as \"building\" now sets the physics too, and real-scale buildings keep their measured size.",
+			"link": "/docs/openusd-export",
+			"tags": [
+				"fix"
 			]
 		},
 		{
@@ -1539,17 +1549,6 @@
 			"tags": [
 				"feature",
 				"infra"
-			]
-		},
-		{
-			"date": "2026-11-21",
-			"type": "update",
-			"title": "A page and tutorial for turning 360 footage into 3D",
-			"summary": "The new /insta360 page explains how to turn a 360 walkaround into a Gaussian splat you can download as PLY or SPZ, step inside one 360 photo, or capture motion from a 360 clip, with a shooting guide and links to each tool. It works with Insta360 X3, X4, X5 and X6 files, and any 360 camera. A step-by-step tutorial covers each route and every error code.",
-			"link": "/insta360",
-			"tags": [
-				"docs",
-				"feature"
 			]
 		}
 	]

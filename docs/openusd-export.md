@@ -4,7 +4,9 @@ Every Forge model can be downloaded as a validated OpenUSD package for NVIDIA
 Omniverse and Isaac Sim, with the physics already set up: convex collision
 hulls, a rigid body with a real mass, a friction material, semantic class
 labels, and UsdSkel skeletons for rigged avatars. Drop the `.usdz` into a scene
-and it falls, collides and labels itself in synthetic-data output.
+and it falls, collides and labels itself in synthetic-data output. Buildings,
+trees and terrain are the exception: they export as static colliders on their
+exact mesh, so they stay put and their doorways stay open.
 
 Three ways in, one code path behind them:
 
@@ -74,7 +76,10 @@ the prompt (73 classes in
 [`semantics.py`](../workers/usd-export/semantics.py), each with a label, a
 group, a material, a density, a typical size and friction values) and then:
 
-- keeps the native size when it is plausible for the class (`native`),
+- keeps the native size when it is plausible for the class (`native`): within
+  1.5x of the typical size, or for buildings anything from 3 m to 600 m, since
+  a measured plan or a CAD export is already in meters and generator output
+  never is,
 - otherwise rescales the longest side to the class's typical size
   (`category-typical-size`),
 - or uses the caller's `size_m` when given (`caller-size`).
@@ -85,7 +90,9 @@ OpenUSD `UsdSemantics` labels schema (instances `class` and `category`), which
 synthetic-data annotators read as the object's semantic label. Prompts the
 pipeline writes itself (`image-to-3d`, `auto-rig`) carry no object word and get
 the generic `object` class; pass `label` (and optionally `density_kg_m3`) to
-fix the class.
+fix the class. A `label` that names a known class (`building`, `chair`, ...)
+also takes that class's physics, size range and static flag, whatever the
+prompt said; `classified_by` in the summary reads `label`.
 
 ## Physics: how collision and mass are built
 
@@ -101,6 +108,17 @@ fix the class.
    `physics:diagonalInertia` and `physics:principalAxes`.
 3. **Material**: a `PhysicsMaterialAPI` with the class's friction and
    restitution, bound to every hull.
+
+**Static bodies** (the `building`, `tree` and `environment` classes) skip steps
+1 and 2. Convex hulls are a dynamic-body tool: a hull wrapping an L-shaped wall
+or an open door also fills the floor beside it, and on the sample apartment
+from [Floor Plan to 3D](./floor-plan-to-3d.md) the 22 CoACD hulls blocked 14.6%
+of the open floor, doorways included. A static body instead gets one collider
+on the exact triangle mesh (`convexHull` is replaced by approximation `none`,
+which PhysX supports for static actors), decimated only above 400,000
+triangles, with the same physics material and no `RigidBodyAPI` or mass. The
+same apartment then blocks 0% of its open floor. `report.json` records
+`collision.method` as `exact triangle mesh (static body)`.
 
 The method string (for example `volume x density; volume from sum of convex
 hull volumes (visual mesh is not watertight)`) is written into the root prim's
@@ -234,7 +252,7 @@ share the 3D status limit. Errors use the platform shape `{ error, message }`:
 | 502 | `worker_unavailable` | the exporter is not answering; retry in a minute |
 | 503 | `not_configured` | the API service is missing `GCP_USD_EXPORT_URL` or `GCP_RECONSTRUCTION_KEY` |
 
-`summary` carries `label`, `size_m`, `mass_kg`, `hulls`, `rigged`, `joints`,
+`summary` carries `label`, `size_m`, `mass_kg`, `hulls`, `static_body`, `rigged`, `joints`,
 `scale_method` and the per-file validator counts.
 
 ## MCP tool: `export_openusd`

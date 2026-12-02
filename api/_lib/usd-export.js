@@ -26,7 +26,7 @@ export const USD_STAGE_LABELS = {
 	queued: 'Queued',
 	fetching: 'Downloading the model',
 	converting: 'Converting to OpenUSD',
-	physics: 'Building collision hulls and mass',
+	physics: 'Authoring collision and mass',
 	packaging: 'Packaging USD, USDA and USDZ',
 	validating: 'Running usdchecker and the NVIDIA asset validator',
 	uploading: 'Publishing the files',

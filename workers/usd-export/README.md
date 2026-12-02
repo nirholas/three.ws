@@ -17,7 +17,10 @@ NVIDIA Omniverse and Isaac Sim with physics already set up:
   (`MeshCollisionAPI` approximation `convexHull`), a `RigidBodyAPI` on the root,
   a `PhysicsMaterialAPI` (friction, restitution) and a `MassAPI` whose mass is
   hull volume times a density chosen from the prompt's object class. The method
-  is written into the asset metadata and `report.json`.
+  is written into the asset metadata and `report.json`. Buildings, trees and
+  terrain are static: one collider on the exact triangle mesh (approximation
+  `none`), no rigid body and no mass, so walls do not fall and doorways stay
+  open (convex hulls would fill them).
 - **Semantics**: a class label (`chair`, `vehicle`, `robot`, ...) from the
   prompt and its group, applied with the OpenUSD `UsdSemantics` labels schema
   (instances `class` and `category`) so synthetic-data annotators pick it up.
@@ -89,7 +92,7 @@ browser.
 ## Test
 
 ```
-python test_export.py                       # 12 tests, both validators, about 20 s
+python test_export.py                       # 16 tests, both validators, about 20 s
 python test_preview.py                      # preview renderer, needs matplotlib
 USD_EXPORT_KEY=... python bench.py --worker https://usd-export-service-lp642k3kpa-uc.a.run.app \
   --json ../../docs/openusd-export/bench-results.json

@@ -60,7 +60,7 @@ function startWorker() {
 				if (req.method === 'GET' && req.url === `/tasks/${TASK}`) {
 					worker.polls += 1;
 					if (worker.polls < worker.doneAfter) return send(200, record('running', STAGES[worker.polls - 1]));
-					return send(200, DONE);
+					return send(200, worker.done || DONE);
 				}
 				send(404, { detail: 'task not found' });
 			});
@@ -91,6 +91,7 @@ beforeEach(() => {
 	worker.polls = 0;
 	worker.doneAfter = 3;
 	worker.down = false;
+	worker.done = null;
 });
 
 describe('export_openusd tool definition', () => {
@@ -123,6 +124,19 @@ describe('export_openusd handler', () => {
 		expect(text).toContain(DONE.files.usdz);
 		expect(text).toContain(DONE.files.report);
 		expect(out.structuredContent).toMatchObject({ job: TASK, status: 'done', progress: 1 });
+	});
+
+	it('describes a building as a static collider, with no mass or hull count', async () => {
+		worker.done = {
+			...DONE,
+			summary: { ...DONE.summary, label: 'building', mass_kg: null, hulls: null, static_body: true },
+		};
+		const out = await handler({ glb_url: 'https://three.ws/cdn/floorplans/abc/plan.glb' });
+		const text = out.content[0].text;
+		expect(text).toContain('class "building"');
+		expect(text).toContain('static collider on the exact mesh (no rigid body)');
+		expect(text).not.toContain(' kg');
+		expect(text).not.toContain('collision hulls');
 	});
 
 	it('returns the running job when the wait runs out, then finishes when polled by job', async () => {

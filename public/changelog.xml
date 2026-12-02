@@ -63,6 +63,14 @@
 			<description>Open the Collab tab, start co-editing and send an editor or viewer link. Everyone sees edits within a fraction of a second, with names, selection outlines and live 3D pointers. Pin comments to objects with threads, mentions and resolve, undo only your own changes, and watch the Scene Agent appear as a named collaborator. Offline edits merge when you reconnect, and viewer links can never change the scene.</description>
 		</item>
 		<item>
+			<title>Floor plans and buildings drop into Isaac Sim with open doorways</title>
+			<link>https://three.ws/docs/openusd-export</link>
+			<guid isPermaLink="false">2026-12-02:Floor plans and buildings drop into Isaac Sim with open doorways</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>OpenUSD exports of buildings, trees and terrain are now static colliders on their exact mesh instead of falling rigid bodies wrapped in convex hulls. A floor plan from Floor Plan to 3D stays put when the simulation starts, and a robot or character can walk through every doorway: on the sample apartment the old hulls blocked 15% of the open floor, now none. A label such as &quot;building&quot; now sets the physics too, and real-scale buildings keep their measured size.</description>
+		</item>
+		<item>
 			<title>Home configurator: walk a furnished house and see your price</title>
 			<link>https://three.ws/homes</link>
 			<guid isPermaLink="false">2026-12-02:Home configurator: walk a furnished house and see your price</guid>

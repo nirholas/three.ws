@@ -1,8 +1,9 @@
 // "OpenUSD (simulation-ready)": export a stored Forge creation as a validated
 // OpenUSD package for NVIDIA Omniverse and Isaac Sim (POST/GET
 // /api/forge/export-usd, run by workers/usd-export). The package carries
-// CoACD collision hulls, a rigid body with mass from volume times a category
-// density, semantic labels and, for rigged avatars, UsdSkel skeletons and
+// CoACD collision hulls and a rigid body with mass from volume times a category
+// density (buildings, trees and terrain get a static collider on the exact mesh
+// instead), semantic labels and, for rigged avatars, UsdSkel skeletons and
 // animations. Every file passes OpenUSD's usdchecker and the NVIDIA asset
 // validator before it is offered.
 //
@@ -225,7 +226,13 @@ export function mountOpenUsdMenuItem(menu, { isLocalEdit = () => false } = {}) {
 			s.label,
 			fmtSize(s.size_m),
 			fmtMass(s.mass_kg),
-			s.rigged ? `${s.joints} joints, kinematic` : s.hulls ? `${s.hulls} collision hulls` : null,
+			s.rigged
+				? `${s.joints} joints, kinematic`
+				: s.static_body
+					? 'static collider on the exact mesh'
+					: s.hulls
+						? `${s.hulls} collision hulls`
+						: null,
 			`${countFindings(s.validation, 'errors')} validator errors, ${countFindings(s.validation, 'warnings')} warnings`,
 		].filter(Boolean);
 		const p = document.createElement('p');

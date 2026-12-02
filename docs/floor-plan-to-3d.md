@@ -112,7 +112,10 @@ sign-in.
 OpenUSD exporter (`POST /api/forge/export-usd`, see
 [OpenUSD export](./openusd-export.md)) with the building's size, and offers the
 USDZ, a USD package (.zip), the USDA text and the validation report, ready for
-Omniverse and Isaac Sim.
+Omniverse and Isaac Sim. The building is labelled `building`, which makes it a
+static collider on its exact walls: it stays put when the simulation starts,
+and a robot or a walking character can pass through every doorway (convex
+collision hulls would have filled them).
 
 ## API
 

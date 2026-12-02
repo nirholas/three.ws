@@ -2101,7 +2101,7 @@ async function exportOpenUsd() {
 		);
 		if (!job) return;
 		bar.style.width = '100%';
-		el.usdStatus.textContent = 'Ready. Collision, mass and semantic labels are included for Isaac Sim and Omniverse.';
+		el.usdStatus.textContent = 'Ready. A static collider on the exact walls, so doorways stay open, plus semantic labels for Isaac Sim and Omniverse.';
 		for (const [key, label] of USD_FILES) {
 			const url = job.files?.[key];
 			if (!url) continue;

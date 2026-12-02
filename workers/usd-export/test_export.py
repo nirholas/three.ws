@@ -146,7 +146,7 @@ def room_glb() -> bytes:
 
 def blocked_open_floor(usd_path: str, height: float = 0.5) -> tuple[float, int]:
     """Fraction of open floor (more than 0.1 m from any visible surface) that
-    sits inside a collider at `height` above the floor, and the sample count."""
+    a collider blocks at `height` above the floor, and the sample count."""
     import trimesh
     from pxr import Usd, UsdGeom, UsdPhysics
 
@@ -169,7 +169,8 @@ def blocked_open_floor(usd_path: str, height: float = 0.5) -> tuple[float, int]:
         tm = trimesh.Trimesh(world, np.array(tris), process=False)
         if prim.HasAPI(UsdPhysics.CollisionAPI):
             approx = UsdPhysics.MeshCollisionAPI(prim).GetApproximationAttr().Get()
-            colliders.append(trimesh.convex.convex_hull(world) if approx == UsdPhysics.Tokens.convexHull else tm)
+            colliders.append((approx == UsdPhysics.Tokens.convexHull, trimesh.convex.convex_hull(world)
+                              if approx == UsdPhysics.Tokens.convexHull else tm))
         elif UsdGeom.Imageable(prim).ComputePurpose() != UsdGeom.Tokens.guide:
             visual.append(tm)
     allv = trimesh.util.concatenate(visual)
@@ -179,8 +180,10 @@ def blocked_open_floor(usd_path: str, height: float = 0.5) -> tuple[float, int]:
     open_floor = np.abs(trimesh.proximity.ProximityQuery(allv).signed_distance(pts)) > 0.1
     pts = pts[open_floor]
     inside = np.zeros(len(pts), bool)
-    for c in colliders:
-        inside |= c.contains(pts)
+    for solid, c in colliders:
+        # A convex hull is a solid. An exact triangle mesh is only a surface to
+        # PhysX, so a point is blocked by it when it is within the clearance.
+        inside |= c.contains(pts) if solid else trimesh.proximity.ProximityQuery(c).signed_distance(pts) ** 2 < 0.01
     return float(inside.mean()), len(pts)
 
 
