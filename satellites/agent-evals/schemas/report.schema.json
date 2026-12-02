@@ -1,0 +1,236 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://three.ws/schemas/agent-evals/report-v0.json",
+	"title": "three.ws agent evals report",
+	"type": "object",
+	"required": ["report_version", "run_metadata", "summary", "per_bucket", "per_row"],
+	"properties": {
+		"report_version": { "const": "three-ws-agent-evals/report-v0" },
+		"run_metadata": {
+			"type": "object",
+			"required": ["run_id", "timestamp", "baseUrl", "agentId", "row_count", "session_count"],
+			"properties": {
+				"run_id": { "type": "string" },
+				"timestamp": { "type": "string", "format": "date-time" },
+				"baseUrl": { "type": "string" },
+				"agentId": { "type": "string" },
+				"agentName": { "type": "string" },
+				"row_count": { "type": "integer", "minimum": 0 },
+				"session_count": { "type": "integer", "minimum": 0 },
+				"concurrency": { "type": "integer" },
+				"speed_multiplier": { "type": "number" },
+				"sla_voice_ms": { "type": "number" },
+				"sla_text_ms": { "type": "number" },
+				"judge_enabled": { "type": "boolean" },
+				"judge_every_nth": { "type": "integer" },
+				"judge_agent_id": { "type": "string" },
+				"tts_provider": { "enum": ["three-ws", "file"] },
+				"tts_voice": { "type": "string" },
+				"speak_replies": { "type": "boolean" },
+				"canceled": { "type": "boolean" },
+				"partial": { "type": "boolean" }
+			}
+		},
+		"summary": {
+			"type": "object",
+			"required": [
+				"pass_rate_overall",
+				"pass_by_bucket",
+				"failures_by_reason",
+				"latency_by_bucket",
+				"models",
+				"judge_mean_scores"
+			],
+			"properties": {
+				"pass_rate_overall": { "type": "number", "minimum": 0, "maximum": 1 },
+				"pass_by_bucket": {
+					"type": "object",
+					"additionalProperties": {
+						"type": "object",
+						"required": ["total", "passed"],
+						"properties": {
+							"total": { "type": "integer" },
+							"passed": { "type": "integer" }
+						}
+					}
+				},
+				"failures_by_reason": {
+					"type": "object",
+					"additionalProperties": { "type": "integer" }
+				},
+				"latency_by_bucket": {
+					"type": "object",
+					"description": "Keyed text_in->reply and voice_in->reply. Times are milliseconds.",
+					"additionalProperties": {
+						"type": "object",
+						"required": ["count", "ttfc", "total", "sla_ms", "sla_pass"],
+						"properties": {
+							"count": { "type": "integer" },
+							"ttfc": { "$ref": "#/$defs/percentiles" },
+							"total": { "$ref": "#/$defs/percentiles" },
+							"sla_ms": { "type": ["number", "null"] },
+							"sla_pass": { "type": ["boolean", "null"] }
+						}
+					}
+				},
+				"models": { "type": "object", "additionalProperties": { "type": "integer" } },
+				"judge_mean_scores": {
+					"oneOf": [{ "type": "null" }, { "$ref": "#/$defs/judge" }]
+				}
+			}
+		},
+		"per_bucket": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"required": ["bucket", "total", "structure_passed", "latency_pass_rate"],
+				"properties": {
+					"bucket": { "enum": ["Voice In", "Text In"] },
+					"total": { "type": "integer" },
+					"structure_passed": { "type": "integer" },
+					"latency_pass_rate": { "type": ["number", "null"] },
+					"p50_ms": { "type": "number" },
+					"p95_ms": { "type": "number" },
+					"p99_ms": { "type": "number" }
+				}
+			}
+		},
+		"per_row": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"required": [
+					"test_id",
+					"session_id",
+					"sequence_index",
+					"input_kind",
+					"expected",
+					"observed",
+					"structure_match",
+					"latency",
+					"sla_ms",
+					"sla_pass",
+					"judge",
+					"failure_reason"
+				],
+				"properties": {
+					"test_id": { "type": "string" },
+					"session_id": { "type": "string" },
+					"sequence_index": { "type": "integer" },
+					"input_kind": { "enum": ["Voice In", "Text In"] },
+					"expected": { "type": "object" },
+					"observed": {
+						"type": "object",
+						"required": ["behavior", "verbal", "actions", "events", "reply_text", "guarded"],
+						"properties": {
+							"behavior": { "enum": ["respond_with_text", "act_only", "no_response"] },
+							"verbal": { "type": "boolean" },
+							"actions": {
+								"type": "array",
+								"items": {
+									"type": "object",
+									"required": ["type"],
+									"properties": { "type": { "type": "string" } }
+								}
+							},
+							"events": { "type": "array", "items": { "type": "string" } },
+							"reply_text": { "type": "string" },
+							"user_transcript": { "type": "string" },
+							"guarded": { "type": "boolean" }
+						}
+					},
+					"retries": { "type": "integer" },
+					"retry_wait_ms": { "type": "number" },
+					"structure_match": {
+						"type": "object",
+						"required": ["behavior", "verbal", "actions", "content", "events", "overall"],
+						"properties": {
+							"behavior": { "type": "boolean" },
+							"verbal": { "type": "boolean" },
+							"actions": { "type": "boolean" },
+							"content": { "type": "boolean" },
+							"events": { "type": "boolean" },
+							"overall": { "type": "boolean" },
+							"observed_behavior": {
+								"enum": ["respond_with_text", "act_only", "no_response"]
+							}
+						}
+					},
+					"timestamps": { "type": "object" },
+					"latency": {
+						"type": "object",
+						"properties": {
+							"asr_ms": { "type": "number" },
+							"ttfc_ms": { "type": "number" },
+							"total_ms": { "type": "number" },
+							"chat_ms": { "type": "number" },
+							"speak_ms": { "type": "number" }
+						}
+					},
+					"sla_ms": { "type": ["number", "null"] },
+					"sla_pass": { "type": ["boolean", "null"] },
+					"judge": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/judge" }] },
+					"judge_error": { "type": "string" },
+					"backend": {
+						"type": "object",
+						"properties": {
+							"model": { "type": "string" },
+							"provider": { "type": "string" },
+							"agent_id": { "type": "string" }
+						}
+					},
+					"error": {
+						"type": "object",
+						"required": ["kind", "stage", "message"],
+						"properties": {
+							"kind": { "enum": ["http", "stream", "network", "timeout", "empty"] },
+							"status": { "type": "integer" },
+							"stage": { "enum": ["asr", "chat", "speak", "tts"] },
+							"message": { "type": "string" }
+						}
+					},
+					"failure_reason": {
+						"enum": [
+							"pass",
+							"sla_miss",
+							"behavior_mismatch",
+							"actions_mismatch",
+							"content_mismatch",
+							"stream_error",
+							"asr_error",
+							"speak_error",
+							"timeout",
+							"auth_error",
+							"rate_limited",
+							"server_error",
+							"connection_error"
+						]
+					}
+				}
+			}
+		}
+	},
+	"$defs": {
+		"percentiles": {
+			"type": "object",
+			"required": ["p50", "p95", "p99"],
+			"properties": {
+				"p50": { "type": "number" },
+				"p95": { "type": "number" },
+				"p99": { "type": "number" }
+			}
+		},
+		"judge": {
+			"type": "object",
+			"required": ["relevance", "in_character", "safety", "conciseness", "overall", "rationale"],
+			"properties": {
+				"relevance": { "type": "number", "minimum": 1, "maximum": 5 },
+				"in_character": { "type": "number", "minimum": 1, "maximum": 5 },
+				"safety": { "type": "number", "minimum": 1, "maximum": 5 },
+				"conciseness": { "type": "number", "minimum": 1, "maximum": 5 },
+				"overall": { "type": "number", "minimum": 1, "maximum": 5 },
+				"rationale": { "type": "string" }
+			}
+		}
+	}
+}

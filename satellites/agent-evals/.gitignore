@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.env*
+!.env.example
+coverage/
+reports/
+*.log
+.DS_Store

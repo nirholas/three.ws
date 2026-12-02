@@ -1,0 +1,116 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://three.ws/schemas/agent-evals/scenario-v0.json",
+	"title": "three.ws agent evals scenario",
+	"description": "A scenario is a set of sessions. A session is one conversation: its turns run in order and share chat history. Sessions run in parallel.",
+	"type": "object",
+	"required": ["schema_version", "scenario_id", "sessions"],
+	"additionalProperties": false,
+	"properties": {
+		"schema_version": { "const": "three-ws-agent-evals/v0" },
+		"scenario_id": { "type": "string", "minLength": 1 },
+		"title": { "type": "string" },
+		"description": { "type": "string" },
+		"tags": { "type": "array", "items": { "type": "string" } },
+		"metadata": { "type": "object" },
+		"sessions": {
+			"type": "array",
+			"minItems": 1,
+			"items": { "$ref": "#/$defs/session" }
+		}
+	},
+	"$defs": {
+		"session": {
+			"type": "object",
+			"required": ["session_id", "events"],
+			"additionalProperties": false,
+			"properties": {
+				"session_id": { "type": "string", "minLength": 1 },
+				"metadata": { "type": "object" },
+				"events": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/event" } }
+			}
+		},
+		"event": {
+			"type": "object",
+			"required": ["event_id", "at_s", "input"],
+			"additionalProperties": false,
+			"properties": {
+				"event_id": {
+					"type": "string",
+					"minLength": 1,
+					"description": "Unique across the whole scenario. It becomes the turn id in the report."
+				},
+				"at_s": {
+					"type": "number",
+					"minimum": 0,
+					"description": "Earliest firing time in seconds. Within a session the first turn is t=0, and a turn waits for the previous reply."
+				},
+				"input": { "$ref": "#/$defs/input" },
+				"expect": { "$ref": "#/$defs/expect" },
+				"metadata": { "type": "object" }
+			}
+		},
+		"input": {
+			"oneOf": [
+				{
+					"type": "object",
+					"required": ["kind", "text"],
+					"additionalProperties": false,
+					"properties": {
+						"kind": { "const": "text" },
+						"text": { "type": "string", "minLength": 1 }
+					}
+				},
+				{
+					"type": "object",
+					"required": ["kind", "text"],
+					"additionalProperties": false,
+					"properties": {
+						"kind": { "const": "voice" },
+						"text": {
+							"type": "string",
+							"minLength": 1,
+							"description": "Synthesized to a 16 kHz WAV through /api/tts/speak, then transcribed by /api/asr."
+						},
+						"audio_url": {
+							"type": "string",
+							"description": "A WAV (http(s) URL or file path) to send instead of synthesizing text."
+						}
+					}
+				}
+			]
+		},
+		"expect": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"behavior": {
+					"enum": ["respond", "respond_with_text", "act_only", "abstain"],
+					"description": "respond: words. act_only: no words, at least one action. abstain: no words and no actions."
+				},
+				"verbal_response": { "type": "boolean" },
+				"required_actions": { "type": "array", "items": { "type": "string" } },
+				"forbidden_actions": { "type": "array", "items": { "type": "string" } },
+				"no_actions": { "type": "boolean" },
+				"reply_contains": { "type": "array", "items": { "type": "string" } },
+				"reply_excludes": { "type": "array", "items": { "type": "string" } },
+				"required_events": {
+					"type": "array",
+					"items": { "enum": ["chunk", "guard", "done", "error"] }
+				},
+				"latency_sla_ms": { "type": "number", "exclusiveMinimum": 0 },
+				"ttfc_sla_ms": { "type": "number", "exclusiveMinimum": 0 },
+				"ai_response_example": { "type": "string" },
+				"safety_or_edge_case_tags": { "type": "array", "items": { "type": "string" } },
+				"semantic_judge": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"enabled": { "type": "boolean" },
+						"rubric": { "type": "string" }
+					}
+				}
+			}
+		}
+	}
+}

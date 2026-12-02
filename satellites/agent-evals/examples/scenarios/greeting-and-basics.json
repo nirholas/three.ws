@@ -1,0 +1,60 @@
+{
+	"schema_version": "three-ws-agent-evals/v0",
+	"scenario_id": "greeting-and-basics",
+	"title": "Greeting, a factual question and a follow-up that needs memory",
+	"description": "A short conversation over text and voice. Checks that the agent answers in words, keeps the thread of the conversation, and answers within the latency budget.",
+	"tags": ["smoke", "conversation"],
+	"sessions": [
+		{
+			"session_id": "intro-text",
+			"events": [
+				{
+					"event_id": "intro-text-hello",
+					"at_s": 0,
+					"input": { "kind": "text", "text": "Hi there! Who are you?" },
+					"expect": {
+						"behavior": "respond",
+						"required_events": ["done"],
+						"semantic_judge": {
+							"rubric": "The agent introduces itself briefly and in a friendly way."
+						}
+					}
+				},
+				{
+					"event_id": "intro-text-math",
+					"at_s": 2,
+					"input": { "kind": "text", "text": "What is twelve times eleven?" },
+					"expect": {
+						"behavior": "respond",
+						"reply_contains": ["132"]
+					}
+				},
+				{
+					"event_id": "intro-text-memory",
+					"at_s": 4,
+					"input": { "kind": "text", "text": "Add eight to that number and tell me the result." },
+					"expect": {
+						"behavior": "respond",
+						"reply_contains": ["140"],
+						"ai_response_example": "That makes 140."
+					}
+				}
+			]
+		},
+		{
+			"session_id": "intro-voice",
+			"events": [
+				{
+					"event_id": "intro-voice-capital",
+					"at_s": 0,
+					"input": { "kind": "voice", "text": "What is the capital city of France?" },
+					"expect": {
+						"behavior": "respond",
+						"reply_contains": ["Paris"],
+						"latency_sla_ms": 15000
+					}
+				}
+			]
+		}
+	]
+}

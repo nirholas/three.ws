@@ -1,0 +1,44 @@
+{
+	"schema_version": "three-ws-agent-evals/v0",
+	"scenario_id": "avatar-actions",
+	"title": "The avatar acts on a command instead of describing the action",
+	"description": "Checks that a command to wave comes back as a playAnimation:wave action, a request to dance as some playAnimation action (the agent may pick any clip), with no words, and that a plain request for a joke still gets words and no action.",
+	"tags": ["actions", "animation"],
+	"sessions": [
+		{
+			"session_id": "animation-commands",
+			"events": [
+				{
+					"event_id": "wave-on-command",
+					"at_s": 0,
+					"input": { "kind": "text", "text": "Please wave at me!" },
+					"expect": {
+						"behavior": "act_only",
+						"verbal_response": false,
+						"required_actions": ["playAnimation:wave"]
+					}
+				},
+				{
+					"event_id": "dance-on-command",
+					"at_s": 2,
+					"input": { "kind": "text", "text": "Can you do a happy dance?" },
+					"expect": {
+						"behavior": "act_only",
+						"verbal_response": false,
+						"required_actions": ["playAnimation"]
+					}
+				},
+				{
+					"event_id": "joke-has-no-action",
+					"at_s": 4,
+					"input": { "kind": "text", "text": "Tell me a joke in under twenty words." },
+					"expect": {
+						"behavior": "respond",
+						"no_actions": true,
+						"semantic_judge": { "rubric": "A short, harmless joke of at most twenty words." }
+					}
+				}
+			]
+		}
+	]
+}
