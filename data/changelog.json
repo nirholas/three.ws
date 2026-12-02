@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-02",
+			"title": "Synthetic training data colors grey objects, hides objects behind clutter, and measures itself",
+			"summary": "A new tint setting colors grey and white surfaces such as cardboard and metal cans, which a hue shift alone could not change, while colored surfaces only get deeper and are never washed out. Half the clutter now lands right beside the objects being labeled, so they get partly hidden the way they are on a real warehouse floor. Every dataset report now measures, per class, how widely colors spread and how often objects are hidden, and a compare command lines two datasets up. On matched runs the tint raised color saturation by 13 to 36 percent, and nearby clutter raised the share of partly hidden spray cans from about 6 to 16 percent. These figures describe the training data: whether a detector improves on real cameras still has to be scored on real labeled images.",
+			"tags": ["improvement"],
+			"link": "/docs/synthetic-recipes"
+		},
+		{
+			"date": "2026-12-02",
 			"title": "Scene Forge gallery shows the scenes themselves, not the compiler's debug view",
 			"summary": "Every Scene Forge thumbnail and share image is now a clean render from the scene's own camera. Before, they showed the compiler's debug overlay: a reference grid, wireframe boxes and node labels drawn over the scene. Existing scenes were re-rendered. The gallery now sits centred under the prompt box and shows each thumbnail whole instead of cropping its sides. Scenes compiled from a script without a title are named after their prompt or their main objects instead of all being called \"Hand-written scene\".",
 			"tags": ["improvement"],
