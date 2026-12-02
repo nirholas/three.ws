@@ -730,27 +730,63 @@ function formatSpan(ms) {
 	return `${Math.round(ms / 1000)}s`;
 }
 
-export async function readLogs(opts, run = runCommand) {
-	const query = 'resource.type="cloud_run_revision" severity>=WARNING';
-	// Keep this asynchronous. The deep sweep deliberately runs its HTTP/TLS
-	// probes alongside the log read; spawnSync blocked Node's event loop for
-	// 40+ seconds and made healthy 10-15 second probes time out in a batch.
-	const res = await run(['gcloud',
-		'logging', 'read', query,
-		`--project=${opts.project}`,
-		`--freshness=${opts.since}`,
-		`--limit=${opts.limit}`,
-		'--format=json',
-	], { timeoutMs: 180000 });
-	if (res.code === 0) return { entries: JSON.parse(res.stdout || '[]'), finding: null };
+const LOGGING_ENTRIES_URL = 'https://logging.googleapis.com/v2/entries:list';
+const LOG_PAGE_SIZE = 1000;
+
+// Reads straight from the Logging REST API with a gcloud-minted token.
+// `gcloud logging read` formats about 35 entries a second, so the deep sweep's
+// 10000-entry read could never finish inside a sane cap (2026-12-02: 3000
+// entries took 82 s through gcloud and 4.6 s through entries:list). Fully
+// asynchronous, so the deep probes keep running alongside it.
+export async function readLogs(opts, run = runCommand, fetchImpl = fetch, now = Date.now()) {
+	const windowMs = Number(opts.since.slice(0, -1)) * SINCE_UNIT_MS[opts.since.slice(-1)];
+	const filter = `resource.type="cloud_run_revision" severity>=WARNING timestamp>="${new Date(now - windowMs).toISOString()}"`;
+	let why = null;
+	const tok = await run(['gcloud', 'auth', 'print-access-token'], { timeoutMs: 60000 });
+	const token = tok.code === 0 ? (tok.stdout || '').trim() : '';
+	if (!token) {
+		why = (tok.stderr || '').trim() || (tok.timedOut ? 'timed out minting an access token' : 'gcloud returned no access token');
+	} else {
+		const entries = [];
+		let pageToken = '';
+		try {
+			while (entries.length < opts.limit) {
+				const body = {
+					resourceNames: [`projects/${opts.project}`],
+					filter,
+					orderBy: 'timestamp desc',
+					pageSize: Math.min(LOG_PAGE_SIZE, opts.limit - entries.length),
+				};
+				if (pageToken) body.pageToken = pageToken;
+				const resp = await fetchImpl(LOGGING_ENTRIES_URL, {
+					method: 'POST',
+					headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+					body: JSON.stringify(body),
+					signal: AbortSignal.timeout(60000),
+				});
+				const data = await resp.json().catch(() => ({}));
+				if (!resp.ok) {
+					why = `Logging API ${resp.status}: ${data?.error?.message || 'no error body'}`;
+					break;
+				}
+				const page = Array.isArray(data.entries) ? data.entries : [];
+				entries.push(...page.slice(0, opts.limit - entries.length));
+				pageToken = data.nextPageToken || '';
+				if (!pageToken) break;
+			}
+		} catch (err) {
+			why = `Logging API request failed: ${err?.name === 'TimeoutError' ? 'timed out' : err?.message || err}`;
+		}
+		if (!why) return { entries, finding: null };
+	}
 	// A failed read is a blind spot, not a reason to abandon the sweep: the
 	// healthz roll-up and the deep probes still report, and this finding makes
 	// the missing log coverage impossible to mistake for "quiet".
-	const why = (res.stderr || '').trim() || (res.timedOut ? 'timed out' : 'unknown error');
-	let action = `gcloud logging read failed, so this run saw NO Cloud Run logs. Re-run once gcloud works: gcloud auth list && gcloud logging read 'severity>=WARNING' --project=${opts.project} --freshness=1h --limit=1.`;
-	if (/ENOENT/.test(why)) action = 'gcloud is not installed at any known path (see scripts/lib/gcloud-path.mjs). Install the Cloud SDK, then re-run the sweep.';
+	let action = `The Cloud Run log read failed, so this run saw NO Cloud Run logs. Re-run once gcloud works: gcloud auth list && gcloud logging read 'severity>=WARNING' --project=${opts.project} --freshness=1h --limit=1.`;
+	if (/Logging API 403/.test(why)) action = `The signed-in gcloud account cannot read logs in ${opts.project}. Run the sweep as an account with roles/logging.viewer there, e.g. CLOUDSDK_CORE_ACCOUNT=<owner account> npm run triage:gcp.`;
+	else if (/ENOENT/.test(why)) action = 'gcloud is not installed at any known path (see scripts/lib/gcloud-path.mjs). Install the Cloud SDK, then re-run the sweep.';
 	else if (/Could not create directory|configuration directory may not be writable|Permission denied/i.test(why)) action = 'gcloud cannot write its config directory, so it has no credentials here. Point it at a writable one (export CLOUDSDK_CONFIG=$HOME/.gcloud-config) and authenticate (gcloud auth login, or rely on the VM service account), then re-run the sweep.';
-	else if (/reauth|invalid_grant|credential/i.test(why)) action = 'gcloud auth has lapsed; only the owner can re-run `gcloud auth login` here. Re-run the sweep afterwards.';
+	else if (/reauth|invalid_grant|credential|Logging API 401/i.test(why)) action = 'gcloud auth has lapsed; only the owner can re-run `gcloud auth login` here (or set CLOUDSDK_CORE_ACCOUNT to an account that is signed in). Re-run the sweep afterwards.';
 	return {
 		entries: [],
 		finding: {

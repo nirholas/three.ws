@@ -390,10 +390,64 @@ describe('gcp-triage readLogs', () => {
 		expect(res.finding?.action).toMatch(/CLOUDSDK_CONFIG|gcloud auth/);
 	});
 
-	it('returns parsed entries on success', async () => {
-		const run = async () => ({ code: 0, stdout: '[{"timestamp":"t"}]', stderr: '', timedOut: false });
-		const res = await readLogs({ project: 'p', since: '1h', limit: 10 }, run);
-		expect(res.entries).toEqual([{ timestamp: 't' }]);
+	// `gcloud logging read` formats about 35 entries a second, so the deep
+	// sweep's 10000-entry read could never finish inside its 180 s cap and every
+	// deep run on a busy day reported "timed out" with no logs at all (seen
+	// 2026-12-02: 3000 entries took 82 s through gcloud, 4.6 s through the REST
+	// API). The read goes straight to entries:list with a gcloud access token.
+	it('pages through the Logging REST API up to the limit instead of gcloud logging read', async () => {
+		const calls = [];
+		const run = async (argv) => {
+			calls.push(argv.join(' '));
+			return { code: 0, stdout: 'tok-123\n', stderr: '', timedOut: false };
+		};
+		const bodies = [];
+		const pages = [
+			{ entries: [{ timestamp: 'a' }, { timestamp: 'b' }], nextPageToken: 'n1' },
+			{ entries: [{ timestamp: 'c' }, { timestamp: 'd' }], nextPageToken: 'n2' },
+		];
+		const fetchImpl = async (url, init) => {
+			expect(url).toBe('https://logging.googleapis.com/v2/entries:list');
+			expect(init.headers.authorization).toBe('Bearer tok-123');
+			bodies.push(JSON.parse(init.body));
+			return { ok: true, status: 200, json: async () => pages[bodies.length - 1] };
+		};
+		const now = Date.parse('2026-12-02T12:00:00Z');
+		const res = await readLogs({ project: 'p', since: '1h', limit: 3 }, run, fetchImpl, now);
+		expect(calls).toEqual(['gcloud auth print-access-token']);
 		expect(res.finding).toBeNull();
+		expect(res.entries.map((e) => e.timestamp)).toEqual(['a', 'b', 'c']);
+		expect(bodies[0].resourceNames).toEqual(['projects/p']);
+		expect(bodies[0].orderBy).toBe('timestamp desc');
+		expect(bodies[0].filter).toContain('resource.type="cloud_run_revision"');
+		expect(bodies[0].filter).toContain('severity>=WARNING');
+		expect(bodies[0].filter).toContain('timestamp>="2026-12-02T11:00:00.000Z"');
+		expect(bodies[0].pageSize).toBe(3);
+		expect(bodies[1].pageToken).toBe('n1');
+		expect(bodies[1].pageSize).toBe(1);
+	});
+
+	it('stops when the API has no further page', async () => {
+		const run = async () => ({ code: 0, stdout: 'tok', stderr: '', timedOut: false });
+		let n = 0;
+		const fetchImpl = async () => { n++; return { ok: true, status: 200, json: async () => ({ entries: [{ timestamp: 't' }] }) }; };
+		const res = await readLogs({ project: 'p', since: '1h', limit: 10 }, run, fetchImpl);
+		expect(n).toBe(1);
+		expect(res.entries).toEqual([{ timestamp: 't' }]);
+	});
+
+	it('turns a Logging API refusal into an investigate finding', async () => {
+		const run = async () => ({ code: 0, stdout: 'tok', stderr: '', timedOut: false });
+		const fetchImpl = async () => ({ ok: false, status: 403, json: async () => ({ error: { message: 'Permission denied on resource project p.' } }) });
+		const res = await readLogs({ project: 'p', since: '1h', limit: 10 }, run, fetchImpl);
+		expect(res.entries).toEqual([]);
+		expect(res.finding?.signature).toBe('log-sweep-unavailable');
+		expect(res.finding?.sample).toMatch(/403.*Permission denied/);
+	});
+
+	it('keeps the auth guidance when the access token cannot be minted', async () => {
+		const run = async () => ({ code: 1, stdout: '', stderr: 'ERROR: Reauthentication failed. cannot prompt during non-interactive execution.', timedOut: false });
+		const res = await readLogs({ project: 'p', since: '1h', limit: 10 }, run, async () => { throw new Error('must not fetch'); });
+		expect(res.finding?.action).toMatch(/gcloud auth login/);
 	});
 });
