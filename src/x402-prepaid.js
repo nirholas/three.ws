@@ -37,7 +37,7 @@ function el(tag, props = {}, ...children) {
 function show(...nodes) {
 	loading.hidden = true;
 	body.hidden = false;
-	body.replaceChildren(...nodes);
+	body.replaceChildren(...nodes.filter((n) => n != null));
 	card.setAttribute('aria-busy', 'false');
 }
 
@@ -145,6 +145,14 @@ async function load(provider, address) {
 	);
 }
 
+// Plain-language answers for the deposit refusals prepaid-chain.js can give.
+const DEPOSIT_ERRORS = {
+	tx_not_found: 'That transaction was not found on Solana. Copy the full signature of your transfer, wait until it confirms, and try again.',
+	tx_failed: 'That transaction failed on-chain, so no USDC arrived. Send the transfer again and paste the new signature.',
+	no_deposit_found: 'That transaction did not send USDC to the deposit wallet. Check the recipient and token, then paste the signature of the right transfer.',
+	bad_request: 'That does not look like a Solana transaction signature. Copy the full signature from your wallet or an explorer.',
+};
+
 let depositInfo = null;
 
 async function depositWallet() {
@@ -231,7 +239,7 @@ async function creditDeposit({ provider, address, signature, status, submit }) {
 	submit.textContent = 'Credit deposit';
 	const d = r.data;
 	if (r.res.status === 202) return say('xp-msg-warn', `${d.message} Press Credit deposit again in a few seconds.`);
-	if (!r.res.ok) return say('xp-msg-err', d.error_description || 'That transfer could not be credited. Check the signature and try again.', 'alert');
+	if (!r.res.ok) return say('xp-msg-err', DEPOSIT_ERRORS[d.error] || d.error_description || 'That transfer could not be credited. Check the signature and try again.', 'alert');
 	if (d.payer !== address) {
 		return say('xp-msg-warn', `That transfer was sent from ${d.payer}, so its ${usd(d.deposited_atomics)} USDC belongs to that wallet, not the one connected here. Connect ${d.payer} to see it.`);
 	}
