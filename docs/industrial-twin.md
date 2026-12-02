@@ -37,7 +37,7 @@ Cloud Run has several instances and no session affinity, so a held bridge is a c
 
 - `npx vitest run tests/twin-industrial.test.js tests/twin-server.test.js tests/twin-relay.test.js`: real Mosquitto in Docker, a real node-opcua server, the production schema on PGlite and the real approvals library.
 - `HOME_LIVE=1 HOME_ALLOW_LOCAL_INSTANCE=1 npx vitest run tests/twin-homeassistant-live.test.js tests/home-runtime-live.test.js`: a real Home Assistant container. The adapter carries a real service call to a good twin sample (median 127 ms, worst 167 ms of six, including the REST round trip) and the home bridge's own view stays correct.
-- `node scripts/twin-browser-check.mjs [--phone]`: the real page in headless Chromium against the real handlers, a real broker and a plant simulator ([scripts/twin-dev-server.mjs](../scripts/twin-dev-server.mjs)). It binds the tank level in the editor, watches live values change, proposes a setpoint and reads the hover card.
+- `node scripts/twin-browser-check.mjs [--phone]`: the real page in headless Chromium against the real handlers, a real broker and a plant simulator ([scripts/twin-dev-server.mjs](../scripts/twin-dev-server.mjs)). It binds the tank level in the editor, watches live values change, proposes a setpoint and reads the hover card. It also measures publish to colour: it pauses the simulator, publishes a known level from the harness at a recorded time, and times when the bound mesh's material colour changes in the page (`window.__twinScene` probe), over 12 alternating samples. Measured 2026-12-02 with host load 55 to 70: median 20 ms, worst 43 ms (budget 250 ms; the check fails above it). Publish to painted frame is also reported, but headless Chromium rasterizes in software, so under that load a frame took 120 ms to 2.3 s or did not land within 3 s; the data path is not what bounds it.
 
 ## Plants behind a firewall: the dial-out relay
 
@@ -49,8 +49,8 @@ A plant network that cannot accept inbound connections runs one small agent, [sc
 
 three.ws opens a loopback listener per connected twin and the OPC UA adapter dials that. Bytes are carried as opaque TCP frames ([relay-protocol.js](../api/_lib/twin/relay-protocol.js)), so a Sign or SignAndEncrypt secure channel stays end to end between three.ws and the plant server. The agent, not three.ws, chooses what is dialled, so a stolen token cannot be used to scan the plant network, and the SSRF guard is not relaxed for anything else. Writes still go through the approvals inbox exactly as for a direct twin.
 
-One limit to know: the relay session lives on the server instance that accepted the agent's WebSocket. On Cloud Run an API request for that twin can land on another instance, which then answers "relay is not connected here". Session affinity on the API service removes that; it is an owner setting and is not changed by this feature.
+The relay session lives on the server instance that accepted the agent's WebSocket, so the API service runs with session affinity on (enabled in production, revision 00566 onward).
 
 ## Not built yet
 
-- The migration `20261201130000_twin_industrial.sql` is written and verified on the isolated database but has not been applied to production. The owner applies it.
+Nothing from the original order. The migration `20261201130000_twin_industrial.sql` is applied in production.

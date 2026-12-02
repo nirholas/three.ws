@@ -118,6 +118,7 @@ let root = null;
 const raycaster = new Raycaster();
 const pointer = new Vector2();
 let dirty = true;
+let renders = 0;
 
 function initScene() {
 	const canvas = $('tw-canvas');
@@ -163,6 +164,7 @@ function frame(now) {
 	if (!dirty) return;
 	dirty = false;
 	renderer.render(scene, camera);
+	renders++;
 	placeLabels();
 }
 
@@ -231,6 +233,17 @@ function prepareNodes() {
 	}
 	applyAll();
 }
+
+// Read-only probe for anyone measuring the page (scripts/twin-browser-check.mjs):
+// the current colour of a bound node and how many frames have been painted.
+window.__twinScene = {
+	renders: () => renders,
+	color: (target) => {
+		const node = target ? state.nodes.get(target) : state.nodes.values().next().value;
+		const m = node?.materials?.find((x) => x.color);
+		return m ? m.color.getHexString() : null;
+	},
+};
 
 const AXIS = { x: new Vector3(1, 0, 0), y: new Vector3(0, 1, 0), z: new Vector3(0, 0, 1) };
 const ALARM_COLOR = { amber: 0xffb020, red: 0xff4d4d };

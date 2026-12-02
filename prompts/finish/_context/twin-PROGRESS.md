@@ -77,3 +77,5 @@ Remaining:
 
 - 2026-12-02 (205, later): KHR_materials_variants GLB export for AR added with 3 tests (src/homes/khr-export.js, wired into View in AR); armchair generated through the free Forge lane so two-bed-apartment has 12 of 12 roles; homes suite 55 tests green. PDF-to-house timing NOT measured: scripts/homes-pdf-timing.mjs drops a real PDF on /floor-plan-to-3d, but the host ran at load 50 to 76 and the dev server dropped requests (ERR_NETWORK_CHANGED). Rerun on a quiet host: start API on 8091 and Vite on 3199, then node scripts/homes-pdf-timing.mjs <dir>. Phone dollhouse/walk fps also unmeasured; real-phone fps is an owner check.
 - Auto-label lane written (workers/synthetic-data/autolabel.py, tools/autolabel.py, test_autolabel.py; COCO plus CVAT mask XML); not yet run against real SAM 2 weights or committed.
+
+- 2026-12-02 (202, closed): publish to colour measured in a real browser by scripts/twin-browser-check.mjs: 12 samples, median 20 ms, worst 43 ms against the 250 ms budget (host load 55 to 70). Painted-frame time is software-rasterizer bound under that load and is reported separately. Every DoD line is verified; the order file is removed.

@@ -89,7 +89,9 @@ const glb = plantGlb();
 // Plant simulator.
 const sim = mqtt.connect(`mqtt://127.0.0.1:${broker.port}`);
 let tick = 0;
+let simRunning = true;
 const simTimer = setInterval(() => {
+	if (!simRunning) return;
 	tick++;
 	const level = 50 + 45 * Math.sin(tick / 12);
 	sim.publish('plant/tank/state', JSON.stringify({ level: Number(level.toFixed(2)), temp: 60 + (tick % 20) }));
@@ -113,6 +115,11 @@ const server = http.createServer((req, res) => {
 	const url = new URL(req.url, 'http://x');
 	req.query = Object.fromEntries(url.searchParams);
 	const p = url.pathname;
+	if (p === '/api/twin-dev/sim') {
+		simRunning = url.searchParams.get('run') !== '0';
+		res.writeHead(200, { 'content-type': 'application/json' });
+		return res.end(JSON.stringify({ running: simRunning }));
+	}
 	if (p === '/api/twin-dev/plant.glb') {
 		res.writeHead(200, { 'content-type': 'model/gltf-binary', 'content-length': glb.length });
 		return res.end(glb);
@@ -137,7 +144,7 @@ const server = http.createServer((req, res) => {
 	});
 });
 server.listen(port, '127.0.0.1', () => {
-	console.log(JSON.stringify({ port: server.address().port, twinId: twin.id, cookie }));
+	console.log(JSON.stringify({ port: server.address().port, twinId: twin.id, cookie, brokerPort: broker.port }));
 });
 const stop = async () => {
 	clearInterval(simTimer);
