@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-02",
+			"title": "Sanctioned wallet addresses are now blocked before money moves",
+			"summary": "Withdrawals, EVM transfers, vault deposits, human-task escrow and payouts, and x402 payments now check both wallets against the 526 digital currency addresses on the US Treasury OFAC sanctions list (Solana, Ethereum and ERC-20 stablecoins, Tron, Bitcoin and more). A match is refused with HTTP 451 sanctioned_address, nothing is signed, and an audit row is written. The list refreshes from Treasury every day and falls back to a committed snapshot if Treasury is unreachable. This is in addition to the existing region block.",
+			"tags": [
+				"feature"
+			],
+			"link": "/docs/sanctions-screening"
+		},
+		{
+			"date": "2026-12-02",
 			"title": "Buying a pass again adds 30 days instead of resetting the clock",
 			"summary": "Paid plans are one-time 30-day passes, and /pricing now says so plainly: no monthly or yearly toggle, prices shown per 30 days, and a FAQ that explains renewals. Buying the same plan again while it is still active now adds 30 days to the time you have left. Before, a second purchase reset the pass to 30 days from that moment and silently threw away the unused days. Switching to a different plan starts a fresh 30 days, and two confirmations of the same payment can never grant time twice.",
 			"tags": [

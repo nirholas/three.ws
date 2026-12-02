@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-02T05:03:48.888Z",
+	"generated_at": "2026-12-02T05:04:16.763Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -12,6 +12,16 @@
 			"title": "Docs · OpenUSD in the browser",
 			"summary": "Open, inspect, edit and re-export OpenUSD stages at /usd: layer stack, variants, measuring, USDZ and GLB export, usdchecker validation and the inspect_openusd MCP tool.",
 			"link": "/docs/openusd-in-the-browser",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "launch",
+			"title": "Docs · Sanctioned wallet address screening",
+			"summary": "How three.ws screens wallet addresses against the US Treasury OFAC sanctions list before real funds move: what is checked, the 451 refusal, the daily refresh and the snapshot fallback.",
+			"link": "/docs/sanctions-screening",
 			"tags": [
 				"launch"
 			]
@@ -182,6 +192,16 @@
 			"title": "Open and edit OpenUSD stages in the browser",
 			"summary": "The new /usd viewer opens USD, USDA, USDC, USDZ and multi-file folders with the real OpenUSD engine. It reads scale and up axis correctly, lists layers, references and payloads, switches variants live, measures in meters and feet, exports USDZ, USDA or GLB, and validates the result with usdchecker. The inspect_openusd MCP tool reads any public stage for agents.",
 			"link": "/usd",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
+			"title": "Sanctioned wallet addresses are now blocked before money moves",
+			"summary": "Withdrawals, EVM transfers, vault deposits, human-task escrow and payouts, and x402 payments now check both wallets against the 526 digital currency addresses on the US Treasury OFAC sanctions list (Solana, Ethereum and ERC-20 stablecoins, Tron, Bitcoin and more). A match is refused with HTTP 451 sanctioned_address, nothing is signed, and an audit row is written. The list refreshes from Treasury every day and falls back to a committed snapshot if Treasury is unreachable. This is in addition to the existing region block.",
+			"link": "/docs/sanctions-screening",
 			"tags": [
 				"feature"
 			]

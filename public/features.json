@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-02T05:03:48.839Z",
+	"generated_at": "2026-12-02T05:04:16.727Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -10544,6 +10544,18 @@
 					"tags": [],
 					"showcase": false,
 					"priority": 0.6,
+					"job": null
+				},
+				{
+					"path": "/docs/sanctions-screening",
+					"title": "Docs · Sanctioned wallet address screening",
+					"description": "How three.ws screens wallet addresses against the US Treasury OFAC sanctions list before real funds move: what is checked, the 451 refusal, the daily refresh and the snapshot fallback.",
+					"added": "2026-12-02",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.5,
 					"job": null
 				},
 				{

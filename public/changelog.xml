@@ -15,6 +15,14 @@
 			<description>Open, inspect, edit and re-export OpenUSD stages at /usd: layer stack, variants, measuring, USDZ and GLB export, usdchecker validation and the inspect_openusd MCP tool.</description>
 		</item>
 		<item>
+			<title>Docs · Sanctioned wallet address screening</title>
+			<link>https://three.ws/docs/sanctions-screening</link>
+			<guid isPermaLink="false">2026-12-02:Docs · Sanctioned wallet address screening</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>How three.ws screens wallet addresses against the US Treasury OFAC sanctions list before real funds move: what is checked, the 451 refusal, the daily refresh and the snapshot fallback.</description>
+		</item>
+		<item>
 			<title>Docs · Synthetic dataset recipes and curricula</title>
 			<link>https://three.ws/docs/synthetic-recipes</link>
 			<guid isPermaLink="false">2026-12-02:Docs · Synthetic dataset recipes and curricula</guid>
@@ -149,6 +157,14 @@
 			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
 			<category>feature</category>
 			<description>The new /usd viewer opens USD, USDA, USDC, USDZ and multi-file folders with the real OpenUSD engine. It reads scale and up axis correctly, lists layers, references and payloads, switches variants live, measures in meters and feet, exports USDZ, USDA or GLB, and validates the result with usdchecker. The inspect_openusd MCP tool reads any public stage for agents.</description>
+		</item>
+		<item>
+			<title>Sanctioned wallet addresses are now blocked before money moves</title>
+			<link>https://three.ws/docs/sanctions-screening</link>
+			<guid isPermaLink="false">2026-12-02:Sanctioned wallet addresses are now blocked before money moves</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Withdrawals, EVM transfers, vault deposits, human-task escrow and payouts, and x402 payments now check both wallets against the 526 digital currency addresses on the US Treasury OFAC sanctions list (Solana, Ethereum and ERC-20 stablecoins, Tron, Bitcoin and more). A match is refused with HTTP 451 sanctioned_address, nothing is signed, and an audit row is written. The list refreshes from Treasury every day and falls back to a committed snapshot if Treasury is unreachable. This is in addition to the existing region block.</description>
 		</item>
 		<item>
 			<title>Synthetic training data: YAML recipes, staged curricula, recolored materials and real clutter</title>

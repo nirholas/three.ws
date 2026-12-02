@@ -5312,6 +5312,12 @@ URL: https://three.ws/docs/synthetic-recipes
 
 Write synthetic computer-vision dataset recipes in YAML with line-numbered errors, render them as staged curricula that widen pose, color, lighting, textures and clutter, and emit worker-ready COCO, YOLO and KITTI jobs from the CLI.
 
+### Docs · Sanctioned wallet address screening
+
+URL: https://three.ws/docs/sanctions-screening
+
+How three.ws screens wallet addresses against the US Treasury OFAC sanctions list before real funds move: what is checked, the 451 refusal, the daily refresh and the snapshot fallback.
+
 ### OpenUSD viewer
 
 URL: https://three.ws/usd
