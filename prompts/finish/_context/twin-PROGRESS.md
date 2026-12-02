@@ -58,3 +58,13 @@ Remaining:
 
 ## 2026-12-02 order 204 follow-up
 Fixed live /extract 422 (PDAL writers.ply precision on binary), redeployed worker image fix1 (revision 00002, min 0). Live extract on HL2 bedRoom2: x span 3.529 m vs 3.54 m reference; IFC4 from that response has 8 walls, 1 space, 0 IfcOpenShell issues. Remaining: 30 fps laptop measurement (owner).
+
+## 2026-12-02 order 200 synthetic data studio (agent run)
+
+Commits: 40beeec6f (API, MCP), e0582e116 (catalogs), b2bc68987 (/synthetic page), 5e5879df1 (docs, pages, changelog, STRUCTURE).
+Verified: synthetic-api (17) and synthetic-preview-math (6) tests pass; page loaded in headless browser with real /api/catalog calls, instance and depth passes screenshotted; 402 challenge from the API for 1000 images.
+Remaining:
+- Worker not deployed (owner gate): `gcloud builds submit --config workers/synthetic-data/cloudbuild.yaml`, then `--update-env-vars GCP_SYNTHETIC_DATA_URL=...` (and GCP_RECONSTRUCTION_KEY if absent) on three-ws-api.
+- 500-image local render (docker synthetic-data:dev, out in the session scratch) was at 3 of ~11 shards; then verify fiftyone Dataset.from_dir, pycocotools, 20 mask spot-checks, one-epoch detector.
+- Auto-label lane (SAM 2 + CVAT) and photoreal pass proof not built.
+- Depth pass shows a visible ground edge in the preview (cosmetic); semantic and normals tabs not screenshotted.
