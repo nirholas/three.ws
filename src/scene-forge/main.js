@@ -6,6 +6,7 @@
 // closed-loop gym episode, GLB/USDZ downloads, a QR play link and WebXR.
 
 import { compileScript, fetchGallery, fetchScene, gymClose, gymReset, gymStep, runTool, SceneApiError, streamScene } from './api.js';
+import { gymActions, gymPlan, rankedNodes } from './gym-plan.js';
 import { createLiveElement, loadThreeLive, nextLoad, runScript } from './live.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -35,6 +36,11 @@ function el(tag, props = {}, children = []) {
 	}
 	for (const c of [].concat(children)) if (c != null && c !== false) node.append(c);
 	return node;
+}
+
+/** replaceChildren that skips null/false, which replaceChildren would print as text. */
+function fill(node, ...children) {
+	node.replaceChildren(...children.filter((c) => c != null && c !== false));
 }
 
 function toast(message) {
@@ -577,22 +583,30 @@ function renderNodes(nodes) {
 	);
 }
 
-/** Nodes worth targeting first: those with behaviors, then the rest. */
-function rankedNodes(nodes) {
-	const score = (n) => (n.traits?.length || 0) + (n.events?.length || 0);
-	return [...nodes].filter((n) => n.name).sort((a, b) => score(b) - score(a));
-}
+const GYM_TARGET_LABEL = { walk: 'Character', tap: 'Object to tap', watch: 'Body to watch' };
+
+/** The gym panel's current plan for the open scene (see gym-plan.js). */
+let gymMode = null;
 
 function fillTargets(nodes) {
-	const ranked = rankedNodes(nodes);
-	const opts = () => ranked.map((n) => el('option', { value: n.name, text: pretty(n.name) }));
-	$('sfSimTarget').replaceChildren(...opts());
-	const chars = ranked.filter((n) => n.traits?.includes('character'));
-	const gymNodes = chars.length ? chars : ranked.filter((n) => n.traits?.some((t) => t === 'physics' || t === 'rigidBody'));
-	$('sfGymTarget').replaceChildren(...gymNodes.map((n) => el('option', { value: n.name, text: pretty(n.name) })));
-	$('sfGymTarget').dataset.mode = chars.length ? 'moveCharacter' : 'push';
-	$('sfGymStart').disabled = !gymNodes.length;
-	if (!gymNodes.length) showInline($('sfGymError'), 'This scene has no character or physics body to drive. Ask for one with "Refine".', 'error');
+	const ranked = rankedNodes(nodes || []);
+	const option = (name) => el('option', { value: name, text: pretty(name) });
+	$('sfSimTarget').replaceChildren(...ranked.map((n) => option(n.name)));
+
+	const plan = gymPlan(nodes);
+	gymMode = plan.mode;
+	// In watch mode there is nothing to act on, so the select picks which body
+	// to follow: physics bodies first, then any named node.
+	const bodies = ranked.filter((n) => n.traits?.some((t) => t === 'physics' || t === 'rigidBody'));
+	const shown = plan.mode === 'watch' ? (bodies.length ? bodies : ranked).map((n) => n.name) : plan.targets;
+	$('sfGymTarget').replaceChildren(...shown.map(option));
+	$('sfGymTargetLabel').textContent = GYM_TARGET_LABEL[plan.mode] || 'Target';
+	$('sfGymPad').hidden = plan.mode !== 'walk';
+	$('sfGymTap').hidden = plan.mode !== 'tap';
+	if (plan.mode === 'tap') $('sfGymTap').textContent = `Tap ${pretty(plan.targets[0])}`;
+	$('sfGymStart').disabled = plan.mode === null;
+	if (plan.mode === null) showInline($('sfGymError'), 'This scene has no named object to step or observe. Ask for one with "Refine".', 'error');
+	else showInline($('sfGymError'), '');
 }
 
 function pickSimTarget(type) {
@@ -935,7 +949,7 @@ function wireSim() {
 			if (out.isError || !r) return showInline($('sfSimError'), out.error || 'The simulator could not run this script.', 'error');
 			const moved = movedBodies(r.bodies);
 			const result = $('sfSimResult');
-			result.replaceChildren(
+			fill(result,
 				kv([
 					['Simulated', `${fmt(r.durationSec, 1)} s`],
 					['Ticks', r.ticksSimulated],
@@ -963,8 +977,10 @@ function wireSim() {
 
 function setPad(enabled) {
 	for (const b of $('sfGymPad').querySelectorAll('button')) b.disabled = !enabled;
+	$('sfGymTap').disabled = !enabled;
+	$('sfGymWait').disabled = !enabled;
 	$('sfGymStop').hidden = !enabled;
-	$('sfGymTarget').disabled = enabled;
+	$('sfGymTarget').disabled = enabled && gymMode === 'walk';
 }
 
 function resetGym() {
@@ -978,7 +994,7 @@ function renderGym(out, prevPos) {
 	const o = out.observation || {};
 	const target = $('sfGymTarget').value;
 	const body = o.bodies?.find((b) => b.name === target);
-	$('sfGymResult').replaceChildren(
+	fill($('sfGymResult'),
 		kv([
 			['Step', o.step ?? out.steps ?? 0],
 			['Time', `${fmt(o.timeSec ?? 0, 2)} s`],
@@ -1017,17 +1033,14 @@ function wireGym() {
 		}
 	});
 
-	$('sfGymPad').addEventListener('click', async (e) => {
-		const btn = e.target.closest('button[data-dir]');
+	/** One gym step: the actions for this press, then half a second of physics. */
+	async function step(btn, actions) {
 		const v = view;
-		if (!btn || !v?.gym || v.gym.busy) return;
-		const direction = btn.dataset.dir.split(',').map(Number);
-		const target = $('sfGymTarget').value;
-		const type = $('sfGymTarget').dataset.mode || 'moveCharacter';
+		if (!v?.gym || v.gym.busy) return;
 		v.gym.busy = true;
 		btn.classList.add('is-busy');
 		try {
-			const out = await gymStep({ sessionId: v.gym.sessionId, actions: [type === 'push' ? { type, target, direction, amount: 4 } : { type, target, direction }], ticks: 30 });
+			const out = await gymStep({ sessionId: v.gym.sessionId, actions, ticks: 30 });
 			if (v.dead || !v.gym) return;
 			v.gym.pos = renderGym(out, v.gym.pos);
 		} catch (err) {
@@ -1041,6 +1054,24 @@ function wireGym() {
 			if (v.gym) v.gym.busy = false;
 			btn.classList.remove('is-busy');
 		}
+	}
+
+	$('sfGymPad').addEventListener('click', (e) => {
+		const btn = e.target.closest('button[data-dir]');
+		if (!btn || gymMode !== 'walk') return;
+		const direction = btn.dataset.dir.split(',').map(Number);
+		step(btn, gymActions('walk', { target: $('sfGymTarget').value, direction }));
+	});
+
+	$('sfGymTap').addEventListener('click', (e) => {
+		if (gymMode !== 'tap') return;
+		step(e.currentTarget, gymActions('tap', { target: $('sfGymTarget').value }));
+	});
+
+	$('sfGymWait').addEventListener('click', (e) => step(e.currentTarget, gymActions('wait')));
+
+	$('sfGymTarget').addEventListener('change', () => {
+		if (gymMode === 'tap') $('sfGymTap').textContent = `Tap ${pretty($('sfGymTarget').value)}`;
 	});
 
 	$('sfGymStop').addEventListener('click', async () => {

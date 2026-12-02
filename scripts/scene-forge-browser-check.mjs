@@ -92,7 +92,11 @@ async function step(name, fn) {
 	try {
 		pass(name, (await fn()) ?? true);
 	} catch (err) {
-		fail(name, String(err?.message || err).split('\n')[0]);
+		// Keep Playwright's call log: the first entry names the selector, the last
+		// says why it never became actionable.
+		const lines = String(err?.message || err).split('\n');
+		const log = lines.filter((l) => /^\s+- /.test(l)).map((l) => l.trim().replace(/^- /, ''));
+		fail(name, log.length ? `${lines[0]} (${[...new Set([log[0], log.at(-1)])].join('; ')})` : lines[0]);
 	}
 }
 
@@ -193,8 +197,15 @@ if (await fetch(`${BASE}/scene-forge`).then((r) => r.ok && r.text().then((t) => 
 
 		await page.click('#sfGymStart');
 		await page.waitForSelector('#sfGymResult:not([hidden])', { timeout: 90_000 });
-		await page.click('#sfGymPad .sf-pad__right');
+		// The panel offers what the scene supports: the walk pad for a character,
+		// Tap for an object with onSelect, and Advance for every scene.
+		const act = (await page.$('#sfGymPad:not([hidden]) .sf-pad__right')) ? '#sfGymPad .sf-pad__right' : (await page.$('#sfGymTap:not([hidden])')) ? '#sfGymTap' : '#sfGymWait';
+		info.gymAction = act;
+		await page.click(act);
 		await page.waitForFunction(() => /step\s*1/i.test(document.getElementById('sfGymResult').textContent), null, { timeout: 60_000 });
+		await page.waitForSelector('#sfGymWait:not(.is-busy)');
+		await page.click('#sfGymWait');
+		await page.waitForFunction(() => /step\s*2/i.test(document.getElementById('sfGymResult').textContent), null, { timeout: 60_000 });
 		info.gym = (await page.textContent('#sfGymResult .sf-kv'))?.replace(/\s+/g, ' ').trim();
 		await page.click('#sfGymStop');
 

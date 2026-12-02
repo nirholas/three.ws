@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-02",
+			"title": "Scene Forge's gym works on every scene, not only scenes with a character",
+			"summary": "The gym panel on a Scene Forge scene now offers what that scene can actually do. A scene with a character keeps the walking pad, a scene with something you can tap gets a Tap button, and every scene gets Advance 0.5 s to watch the physics run. Before, a scene without a character tried to push an object, which the gym does not support, so every step failed. The walking companion no longer sits on top of the gym's Start button, and the result panels no longer print the word \"null\". Agents using the gym over MCP now see exactly which actions it accepts.",
+			"tags": [
+				"fix"
+			],
+			"link": "/scene-forge"
+		},
+		{
+			"date": "2026-12-02",
 			"title": "Prepaid x402 balances and the platform's x402 traffic are back",
 			"summary": "x402 stays fully open. You can again deposit USDC on Solana at /x402-prepaid and pay for x402 calls by signing in with your wallet instead of signing every payment, and withdraw whatever you do not spend at any time, to the wallet that funded it. Deposits from wallets on the US Treasury sanctions list are not credited. The platform's own x402 traffic that keeps paid endpoints exercised is running again, and it is still left out of every public volume and demand figure, so the numbers you see come only from outside buyers.",
 			"tags": [

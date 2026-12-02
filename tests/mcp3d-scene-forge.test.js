@@ -246,6 +246,15 @@ describe('Scene Forge MCP tools: gym episodes', () => {
 		expect(h.stepGym).not.toHaveBeenCalled();
 	});
 
+	it('gym_step only offers the action types the three-live gym accepts', () => {
+		// The gym rejects push and impulse ("Unknown action type 'push'"); the
+		// schema used to share the simulator's list and invite them.
+		const step = toolDefs.find((t) => t.name === 'three_live_gym_step');
+		const type = step.inputSchema.properties.actions.items.properties.type;
+		expect(type.enum).toEqual(['select', 'explode', 'sendEvent', 'damage', 'heal', 'moveCharacter']);
+		expect(type.description).not.toMatch(/\bpush\b|\bimpulse\b/);
+	});
+
 	it('gym_reset returns the session, the observation and the frame as an image block', async () => {
 		h.startGym.mockResolvedValue({ sessionId: SCENE.id, observation: { t: 0, score: 0 }, frame: { base64: 'iVBOR', mime: 'image/png' } });
 		const res = await call('three_live_gym_reset', { code: CODE, includeFrame: true });

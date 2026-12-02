@@ -1242,6 +1242,17 @@
 	gap: 8px;
 }
 
+.sf-gym__acts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.sf-gym__acts .sf-btn.is-busy {
+	opacity: 0.7;
+	cursor: progress;
+}
+
 /* ── toast ───────────────────────────────────────────────────────────────── */
 
 .sf-toast {

@@ -32,7 +32,7 @@ The page streams each stage as it happens, including how many diagnostics a repa
 - **Code.** The full script in an editor (Tab indents, Ctrl+Enter runs, Ctrl+S saves). **Run** reloads the live view, **Validate** runs the compiler and refreshes the diagnostics, metrics and node list, and **Save as version** compiles and saves it as a child scene. **Revert** restores the saved script.
 - **Diagnostics, metrics and nodes.** The compiler's TL findings sorted by severity, the mesh, vertex, material and light counts, and every named node with its XR traits and interactivity events.
 - **Simulate.** Runs the physics for up to 60 seconds with an optional action (tap, push, impulse, move character) on a node you pick. You get the score, objectives, events, how far each body moved and a filmstrip.
-- **Play (gym).** Starts a closed-loop episode on the scene and steps it with the direction pad, 30 ticks (half a second) per press, rendering each observation. A character node is driven with `moveCharacter`; scenes without one push a physics body.
+- **Play (gym).** Starts a closed-loop episode on the scene and steps it 30 ticks (half a second) per press, rendering each observation. The panel offers what the scene supports ([src/scene-forge/gym-plan.js](../src/scene-forge/gym-plan.js)): a character is walked with the direction pad (`moveCharacter`), a node with an `onSelect` behavior gets a Tap button (`select`), and Advance 0.5 s steps any scene with no action so its physics can be watched. The gym accepts only `select`, `explode`, `sendEvent`, `damage`, `heal` and `moveCharacter`; `push` and `impulse` are simulator actions.
 
 The home page has the prompt form, the photo intake (file picker, drag and drop, or paste; PNG, JPEG or WebP up to 12 MB), example prompts and a searchable gallery of recent scenes.
 
@@ -58,7 +58,7 @@ All writes are `POST /api/scene-forge` with a JSON body and an `action`.
 - `compile`: `{ code, parentId?, prompt? }` compiles and saves a hand-written script with no model. Answers `{ ok: true, scene }`, or `{ ok: false, stage, validation, error }` with the diagnostics when the compiler rejects it.
 - `tool`: `{ name, arguments }` runs one read-only compiler tool on a script: `three_live_validate`, `three_live_render`, `three_live_sim` or `three_live_link`.
 - `gym_reset`: `{ sceneId | code, includeFrame? }` starts an episode and answers `{ sessionId, observation, frame }`.
-- `gym_step`: `{ sessionId, actions, ticks?, includeFrame? }` advances it and answers `{ observation, frame, steps }`.
+- `gym_step`: `{ sessionId, actions, ticks?, includeFrame? }` advances it and answers `{ observation, frame, steps }`. `actions` may be empty to let physics run.
 - `gym_close`: `{ sessionId }` ends it.
 
 With `stream: true`, `generate` and `from_image` answer `text/event-stream`: `stage` events (`writing`, `building`, `repairing`, `polishing`, `built`, `saving`), then one `done` with `{ scene, attempts }` or one `error` with `{ status, error, message }`.
@@ -164,7 +164,7 @@ The real pages against the real handlers and the real compiler, with no cloud re
 
    It covers the player (play link, saved scene, empty and damaged links) and the editor (home and gallery, the live scene with kits and AI editing, validate, simulate, a gym episode, save as version, QR, the play link and the not-found page). With `--generate` it also runs a real streamed generation from the home form. It prints a JSON report and exits 1 on any console error, CSP violation or failed check. It needs at least one saved scene, so generate or compile one first.
 
-Tests: [tests/scene-forge.test.js](../tests/scene-forge.test.js) (prompt helpers, the forge loop, service input checks, gym observations and the AI proxy), [tests/mcp3d-scene-forge.test.js](../tests/mcp3d-scene-forge.test.js) (MCP tools), and the worker's own suite against the real binary (`workers/three-live/test`).
+Tests: [tests/scene-forge.test.js](../tests/scene-forge.test.js) (prompt helpers, the forge loop, service input checks, gym observations and the AI proxy), [tests/mcp3d-scene-forge.test.js](../tests/mcp3d-scene-forge.test.js) (MCP tools), [tests/scene-forge-gym-plan.test.js](../tests/scene-forge-gym-plan.test.js) (which gym actions the panel sends), and the worker's own suite against the real binary (`workers/three-live/test`).
 
 ## Credits
 

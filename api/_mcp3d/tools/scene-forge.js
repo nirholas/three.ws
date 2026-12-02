@@ -193,13 +193,37 @@ const VIEW = { type: 'string', enum: ['camera', 'front', 'top', 'right', 'iso'] 
 const ACTION = {
 	type: 'object',
 	properties: {
-		type: { type: 'string', description: 'select, squeeze, hover, moveCharacter, push, impulse, setScore and the other three-live action types.' },
+		type: { type: 'string', description: 'select, squeeze, hover, moveCharacter, push, impulse, setScore and the other three-live simulator action types.' },
 		target: { type: 'string', description: 'Node name the action applies to.' },
 		at: { type: 'number', minimum: 0, description: 'Seconds after the start of the run (sim) or step (gym).' },
 		duration: { type: 'number', minimum: 0 },
 		direction: { type: 'array', items: { type: 'number' } },
 		amount: { type: 'number' },
 		jump: { type: 'boolean' },
+	},
+	required: ['type'],
+};
+// three-live's gym accepts a smaller action set than its simulator: push,
+// impulse, squeeze, hover and setScore are simulator-only, and the gym answers
+// them with "Unknown action type" (compiler/src/gym.rs ACTION_TYPES).
+const GYM_ACTION = {
+	type: 'object',
+	properties: {
+		type: {
+			type: 'string',
+			enum: ['select', 'explode', 'sendEvent', 'damage', 'heal', 'moveCharacter'],
+			description:
+				'select taps `target` (fires its onSelect behaviors); explode sets the explode factor; sendEvent fires `eventId`; ' +
+				'damage and heal change `target` health by `amount`; moveCharacter walks the character along `direction`, optionally with `jump`.',
+		},
+		target: { type: 'string', description: 'Node name the action applies to.' },
+		at: { type: 'number', minimum: 0, description: 'Seconds into this step before the action fires.' },
+		duration: { type: 'number', minimum: 0, description: 'Seconds a moveCharacter keeps walking (default: the rest of the step).' },
+		direction: VEC3,
+		jump: { type: 'boolean' },
+		factor: { type: 'number', minimum: 0, maximum: 2, description: 'Explode factor, 0 to 1 (up to 2 overdrives it).' },
+		eventId: { type: 'string', maxLength: 200, description: 'Custom event id for sendEvent.' },
+		amount: { type: 'number', description: 'Health delta for damage or heal.' },
 	},
 	required: ['type'],
 };
@@ -497,7 +521,7 @@ export const toolDefs = [
 			required: ['sessionId'],
 			properties: {
 				sessionId: SESSION_ID,
-				actions: { type: 'array', items: ACTION, maxItems: 64, description: 'Actions this step, e.g. [{"type":"moveCharacter","direction":[1,0,0],"jump":true}].' },
+				actions: { type: 'array', items: GYM_ACTION, maxItems: 64, description: 'Actions this step, e.g. [{"type":"moveCharacter","direction":[1,0,0],"jump":true}] or [{"type":"select","target":"Lamp"}]. Empty to just let physics run.' },
 				ticks: { type: 'integer', minimum: 1, maximum: 600, default: 30, description: '60 Hz ticks to advance (default 30 = 0.5 s).' },
 				...GYM_FRAME,
 			},

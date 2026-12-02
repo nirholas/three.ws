@@ -236,7 +236,11 @@
 									<button type="button" class="sf-pad__down" data-dir="0,0,1" aria-label="Walk back" disabled>&#8595;</button>
 									<button type="button" class="sf-pad__right" data-dir="1,0,0" aria-label="Walk right" disabled>&#8594;</button>
 								</div>
-								<label class="sf-field"><span>Character</span><select id="sfGymTarget"></select></label>
+								<div class="sf-gym__acts">
+									<button id="sfGymTap" type="button" class="sf-btn sf-btn--small" data-act="tap" hidden disabled>Tap</button>
+									<button id="sfGymWait" type="button" class="sf-btn sf-btn--small sf-btn--ghost" data-act="wait" title="Step the physics half a second with no input" disabled>Advance 0.5 s</button>
+								</div>
+								<label class="sf-field"><span id="sfGymTargetLabel">Character</span><select id="sfGymTarget"></select></label>
 							</div>
 							<div>
 								<button id="sfGymStart" type="button" class="sf-btn"><span class="sf-btn__label">Start episode</span><span class="sf-btn__spinner" aria-hidden="true"></span></button>
