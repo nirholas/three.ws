@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+	<title>Scene Forge player · three.ws</title>
+	<meta name="description" content="Play a three-live 3D scene in the browser, on any phone or desktop, with View in AR. The scene travels in the link itself; nothing is stored." />
+	<meta name="robots" content="noindex" />
+	<meta property="og:type" content="website" />
+	<meta property="og:title" content="A 3D scene, live in your browser" />
+	<meta property="og:description" content="Made with Scene Forge on three.ws. Opens on any device, with View in AR on phones." />
+	<meta property="og:site_name" content="three.ws" />
+	<meta property="og:image" content="https://three.ws/api/page-og?s=main&amp;t=Scene+Forge&amp;d=An+interactive+3D+scene%2C+live+in+your+browser&amp;p=%2Fscene-forge%2Fplay" />
+	<meta name="twitter:card" content="summary_large_image" />
+	<link rel="icon" href="/favicon.ico" sizes="any" />
+	<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+	<link rel="stylesheet" href="/src/scene-forge/scene-forge.css" />
+</head>
+<body class="sf-play-body">
+	<main class="sf-play">
+		<div id="sfPlayStage" class="sf-play__stage" aria-label="Interactive 3D scene. Drag to orbit, scroll or pinch to zoom."></div>
+
+		<div id="sfPlayLoading" class="sf-play__state" role="status">
+			<span class="sf-spinner" aria-hidden="true"></span>
+			<p>Starting the scene</p>
+		</div>
+
+		<div id="sfPlayError" class="sf-play__state sf-play__state--error" role="alert" hidden>
+			<h1 id="sfPlayErrorTitle">This link has no scene in it</h1>
+			<p id="sfPlayErrorText">Play links carry the whole scene after the <code>#</code>. Ask for the full link, or make a scene of your own.</p>
+			<a class="sf-btn sf-btn--primary" href="/scene-forge">Open Scene Forge</a>
+		</div>
+
+		<header class="sf-play__bar">
+			<a class="sf-play__brand" href="/scene-forge" title="Scene Forge on three.ws">
+				<span class="sf-mark" aria-hidden="true"></span>Scene Forge
+			</a>
+			<div class="sf-play__actions">
+				<button id="sfPlayXr" type="button" class="sf-btn" hidden>Enter VR</button>
+				<button id="sfPlayRemix" type="button" class="sf-btn sf-btn--primary" hidden>Remix in Scene Forge</button>
+			</div>
+		</header>
+		<p id="sfPlayHint" class="sf-play__hint" hidden>Drag to orbit · scroll to zoom · tap glowing objects</p>
+		<div id="sfToast" class="sf-toast" role="status" aria-live="polite" hidden></div>
+	</main>
+	<script type="module" src="/src/scene-forge/play.js"></script>
+</body>
+</html>

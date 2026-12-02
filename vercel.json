@@ -220,6 +220,13 @@
 			"continue": true
 		},
 		{
+			"src": "/three/live/three-live-sandbox\\.html",
+			"headers": {
+				"content-security-policy": "default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:; frame-ancestors 'self'; report-uri /api/client-errors"
+			},
+			"continue": true
+		},
+		{
 			"src": "/usd/?$",
 			"headers": {
 				"content-security-policy": "base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://esm.sh https://ajax.googleapis.com https://s3.tradingview.com https://platform.twitter.com https://three.ws; worker-src 'self' blob:; frame-ancestors 'self'; report-uri /api/client-errors",

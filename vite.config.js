@@ -709,6 +709,14 @@ const appConfig = {
 					return `/api/discover-detail?kind=solana&asset=${solana[1]}`;
 				},
 			},
+			// Stored objects (Scene Forge exports, previews) are served at
+			// /cdn/<key>, which vercel.json rewrites to /api/cdn-object on the
+			// server. Vite dev never applies that rewrite, so forward it too.
+			'/cdn/': {
+				target: DEV_API_PROXY,
+				changeOrigin: true,
+				secure: true,
+			},
 			'/api': {
 				target: DEV_API_PROXY,
 				changeOrigin: true,
@@ -1110,6 +1118,8 @@ const appConfig = {
 				symphony: resolve(__dirname, 'pages/symphony.html'),
 				diorama: resolve(__dirname, 'pages/diorama.html'),
 				cad: resolve(__dirname, 'pages/cad.html'),
+				'scene-forge': resolve(__dirname, 'pages/scene-forge.html'),
+				'scene-forge-play': resolve(__dirname, 'pages/scene-forge-play.html'),
 				anatomy: resolve(__dirname, 'pages/anatomy.html'),
 				modly: resolve(__dirname, 'pages/modly.html'),
 				'forge-desktop': resolve(__dirname, 'pages/forge-desktop.html'),
@@ -2166,6 +2176,10 @@ const appConfig = {
 					'/diorama/': resolve(root, 'pages/diorama.html'),
 					'/cad': resolve(root, 'pages/cad.html'),
 					'/cad/': resolve(root, 'pages/cad.html'),
+					'/scene-forge': resolve(root, 'pages/scene-forge.html'),
+					'/scene-forge/': resolve(root, 'pages/scene-forge.html'),
+					'/scene-forge/play': resolve(root, 'pages/scene-forge-play.html'),
+					'/scene-forge/play/': resolve(root, 'pages/scene-forge-play.html'),
 					'/anatomy': resolve(root, 'pages/anatomy.html'),
 					'/anatomy/': resolve(root, 'pages/anatomy.html'),
 					'/modly': resolve(root, 'pages/modly.html'),
@@ -3061,6 +3075,12 @@ const appConfig = {
 						/^\/cad\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\/?$/.test(path)
 					)
 						filePath = resolve(root, 'pages/cad.html');
+					// /scene-forge/:id  → one Scene Forge scene (scene_forge_scenes uuid)
+					else if (
+						!filePath &&
+						/^\/scene-forge\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\/?$/.test(path)
+					)
+						filePath = resolve(root, 'pages/scene-forge.html');
 					// /m/:id  → model detail page (forge_creations uuid)
 					else if (
 						!filePath &&

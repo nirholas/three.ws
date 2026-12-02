@@ -117,8 +117,11 @@ export function headerProblems(declared, served) {
 // token in their script-src. Everything else must use 'wasm-unsafe-eval' (which
 // WebAssembly decoders need) or neither. Scene Studio (pages/scene.html) runs user-authored
 // scripts through acorn and `new Function`, so it is the one reviewable
-// exception (audit finding H12).
-export const UNSAFE_EVAL_ALLOWED_SRCS = ['/scene/?$'];
+// exception (audit finding H12). The three-live sandbox document is the second:
+// Scene Forge runs untrusted scene scripts there through eval inside a blob
+// worker, in an opaque-origin iframe whose policy has default-src 'none', no
+// network and no 'self', so the eval cannot reach the site or its cookies.
+export const UNSAFE_EVAL_ALLOWED_SRCS = ['/scene/?$', '/three/live/three-live-sandbox\\.html'];
 
 /**
  * Every vercel.json route whose CSP script-src contains the bare 'unsafe-eval'

@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<script>/* three.ws theme boot: no-flash */(function(){try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+	<title>Scene Forge · Describe a scene, play it live · three.ws</title>
+	<meta name="description" content="Describe an interactive 3D scene or drop in a photo and get a live, playable three-live scene: physics, characters and objectives, checked by a headless compiler, exported to GLB and USDZ, shareable as one link with View in AR." />
+	<link rel="canonical" href="https://three.ws/scene-forge" />
+	<meta property="og:type" content="website" />
+	<meta property="og:title" content="Scene Forge · three.ws" />
+	<meta property="og:description" content="One sentence becomes a playable 3D scene: physics, characters, goals, GLB and USDZ, and a link that opens on any phone with View in AR." />
+	<meta property="og:url" content="https://three.ws/scene-forge" />
+	<meta property="og:image" content="https://three.ws/api/page-og?s=main&amp;t=Scene+Forge&amp;d=Describe+an+interactive+3D+scene+and+play+it+live%3A+physics%2C+characters%2C+objectives%2C+GLB+and+USDZ%2C+one+shareable+link&amp;p=%2Fscene-forge" />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:title" content="Scene Forge · three.ws" />
+	<meta name="twitter:description" content="One sentence becomes a playable 3D scene: physics, characters, goals, GLB and USDZ, and a link that opens on any phone with View in AR." />
+	<meta name="twitter:image" content="https://three.ws/api/page-og?s=main&amp;t=Scene+Forge&amp;d=Describe+an+interactive+3D+scene+and+play+it+live%3A+physics%2C+characters%2C+objectives%2C+GLB+and+USDZ%2C+one+shareable+link&amp;p=%2Fscene-forge" />
+	<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+	<meta property="og:site_name" content="three.ws" />
+	<meta property="og:locale" content="en_US" />
+	<meta property="og:image:alt" content="Scene Forge, three.ws" />
+	<meta name="twitter:site" content="@trythreews" />
+	<link rel="icon" href="/favicon.ico" sizes="any" />
+	<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+	<link rel="manifest" href="/manifest.webmanifest" />
+	<link rel="stylesheet" href="/style.css" />
+	<link rel="stylesheet" href="/nav.css" />
+	<link rel="stylesheet" href="/mobile.css" />
+	<link rel="stylesheet" href="/src/scene-forge/scene-forge.css" />
+	<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Scene Forge","applicationCategory":"DesignApplication","operatingSystem":"Any","description":"Describe an interactive 3D scene or drop in a photo and get a live three-live scene with physics, characters and objectives, exported to GLB and USDZ.","url":"https://three.ws/scene-forge","isPartOf":{"@type":"WebSite","name":"three.ws","url":"https://three.ws"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}]}</script>
+</head>
+<body class="sf-body">
+	<header class="site-header"><div id="nav-container"></div></header>
+	<script src="/nav.js"></script>
+
+	<main class="sf">
+		<!-- ── /scene-forge: create + gallery ─────────────────────────────── -->
+		<section id="sfHome" aria-labelledby="sfHeroTitle">
+			<div class="sf-hero">
+				<p class="sf-eyebrow"><span class="sf-mark" aria-hidden="true"></span>Scene Forge</p>
+				<h1 id="sfHeroTitle">Describe a scene. Play it live.</h1>
+				<p class="sf-lede">Not a static mesh: a living <a href="https://github.com/google/three-live" rel="noopener" target="_blank">three-live</a> scene with physics, characters, triggers and goals, checked by a headless compiler before you see it, exported to GLB and USDZ, and shared as one link that opens on any phone with View in AR.</p>
+
+				<div id="sfRemix" class="sf-notice sf-remix" hidden>
+					<p><strong>Remixing <span id="sfRemixTitle">a shared scene</span>.</strong> Save your own copy to edit its script, refine it with a sentence, simulate it and export it.</p>
+					<div class="sf-actions">
+						<button id="sfRemixSave" type="button" class="sf-btn sf-btn--primary"><span class="sf-btn__label">Save a copy and edit</span><span class="sf-btn__spinner" aria-hidden="true"></span></button>
+						<button id="sfRemixDismiss" type="button" class="sf-btn sf-btn--ghost">Dismiss</button>
+					</div>
+					<p id="sfRemixError" class="sf-inline-error" role="alert" hidden></p>
+				</div>
+
+				<form id="sfForm" class="sf-form" autocomplete="off">
+					<label for="sfPrompt" class="sf-sr">Describe the scene</label>
+					<textarea id="sfPrompt" rows="3" maxlength="1200" placeholder="A walkable courtyard with a runner, a ball to push into a goal, and a crate that changes color when tapped"></textarea>
+					<div class="sf-form__foot">
+						<div class="sf-form__left">
+							<input id="sfPhotoInput" type="file" accept="image/png,image/jpeg,image/webp" class="sf-sr" tabindex="-1" />
+							<button id="sfPhotoBtn" type="button" class="sf-btn sf-btn--ghost sf-btn--small" title="Rebuild a photo as a 3D scene">Use a photo</button>
+							<span id="sfPhoto" class="sf-photo"><img id="sfPhotoImg" alt="" /><span id="sfPhotoName"></span><button id="sfPhotoClear" type="button" class="sf-link" aria-label="Remove the photo">Remove</button></span>
+							<span class="sf-hint">Name the objects and what they do. <kbd>Ctrl</kbd> <kbd>Enter</kbd> to forge.</span>
+						</div>
+						<button id="sfSubmit" type="submit" class="sf-btn sf-btn--primary">
+							<span class="sf-btn__label">Forge scene</span>
+							<span class="sf-btn__spinner" aria-hidden="true"></span>
+						</button>
+					</div>
+				</form>
+				<p id="sfOffline" class="sf-notice" hidden>Scene Forge cannot build new scenes on this deployment right now. Saved scenes below still open, play, simulate and download.</p>
+				<p id="sfFormError" class="sf-inline-error" role="alert" hidden></p>
+				<div id="sfExamples" class="sf-chips" aria-label="Example scenes"></div>
+				<div id="sfProgress" class="sf-progress-host" hidden></div>
+
+				<ul class="sf-proof" aria-label="What you get">
+					<li><strong>Compiler-checked</strong><span>Every script runs in a sandbox and passes the three-live compiler. Its diagnostics go back to the writer until the scene builds clean.</span></li>
+					<li><strong>Actually interactive</strong><span>Rigid bodies, characters, hit zones and objectives, tested by a 60 Hz simulator and a gym you can drive from here.</span></li>
+					<li><strong>Everywhere</strong><span>GLB for the web and Android, USDZ for iPhone and Vision Pro, a play link with a QR code, and WebXR for headsets.</span></li>
+				</ul>
+			</div>
+
+			<section aria-labelledby="sfGalleryTitle">
+				<div class="sf-gallery__head">
+					<h2 id="sfGalleryTitle">Recently forged</h2>
+					<div class="sf-gallery__tools">
+						<label for="sfSearch" class="sf-sr">Search scenes</label>
+						<input id="sfSearch" class="sf-search" type="search" placeholder="Search scenes" maxlength="120" />
+						<a class="sf-link" href="/docs/scene-forge">How it works</a>
+					</div>
+				</div>
+				<div id="sfGallery" class="sf-grid" aria-live="polite"></div>
+				<div id="sfGalleryStatus" class="sf-empty" hidden></div>
+			</section>
+		</section>
+
+		<!-- ── /scene-forge/:id: one scene ────────────────────────────────── -->
+		<section id="sfScene" hidden aria-labelledby="sfTitle">
+			<div id="sfSceneError" class="sf-empty sf-empty--page" hidden></div>
+			<div id="sfSceneBody" class="sf-scene__body">
+				<div class="sf-stage">
+					<div class="sf-tools" role="toolbar" aria-label="View">
+						<div class="sf-seg">
+							<button id="sfModeLive" type="button" aria-pressed="true">Live</button>
+							<button id="sfModeSheet" type="button" aria-pressed="false">Contact sheet</button>
+						</div>
+						<span class="sf-tools__spacer"></span>
+						<button id="sfRestart" type="button" class="sf-btn sf-btn--ghost sf-btn--small" title="Run the scene again from the start">Restart</button>
+						<a id="sfOpenPlayer" class="sf-btn sf-btn--ghost sf-btn--small" href="/scene-forge/play" target="_blank" rel="noopener">Full screen</a>
+					</div>
+					<div id="sfViewport" class="sf-viewport" aria-label="Interactive 3D scene. Drag to orbit, scroll or pinch to zoom, tap objects to use them."></div>
+					<div id="sfSheet" class="sf-sheet" hidden><img id="sfSheetImg" alt="Contact sheet: camera, front, top and isometric views of the scene" /></div>
+					<p id="sfViewportError" class="sf-viewport__error" role="alert" hidden></p>
+					<span id="sfViewLoading" class="sf-badge" role="status">Starting the scene</span>
+					<span id="sfEditing" class="sf-badge" role="status" hidden>Editing the scene</span>
+				</div>
+
+				<aside class="sf-panel">
+					<header class="sf-panel__head">
+						<a class="sf-back" href="/scene-forge">Scene Forge</a>
+						<h1 id="sfTitle" class="sf-title"></h1>
+						<p id="sfSummary" class="sf-summary"></p>
+						<blockquote id="sfAskedWrap" class="sf-asked"><span>Asked for</span> <q id="sfAsked"></q></blockquote>
+						<div id="sfMeta" class="sf-meta"></div>
+						<p id="sfLineage" class="sf-lineage" hidden></p>
+					</header>
+
+					<section class="sf-section" aria-labelledby="sfFilesTitle">
+						<h2 id="sfFilesTitle">Share and export</h2>
+						<div id="sfDownloads" class="sf-downloads"></div>
+						<div class="sf-actions">
+							<button id="sfCopyLink" type="button" class="sf-btn sf-btn--primary">Copy play link</button>
+							<button id="sfShowQr" type="button" class="sf-btn" aria-expanded="false" aria-controls="sfShare">QR code</button>
+							<button id="sfXr" type="button" class="sf-btn" hidden>Open in VR</button>
+						</div>
+						<div id="sfShare" class="sf-share" hidden>
+							<canvas id="sfQr" width="112" height="112" aria-label="QR code for the play link"></canvas>
+							<div>
+								<p id="sfShareNote">Point a phone camera here to open the scene, with View in AR.</p>
+								<a id="sfPlayLink" class="sf-link" href="/scene-forge/play" target="_blank" rel="noopener">Open the play link</a>
+							</div>
+						</div>
+					</section>
+
+					<section class="sf-section" aria-labelledby="sfRefineTitle">
+						<h2 id="sfRefineTitle">Refine with a sentence</h2>
+						<p class="sf-note">Rewrites and recompiles the script on the server, then saves it as a new version linked to this one.</p>
+						<form id="sfRefine" class="sf-row">
+							<label for="sfRefineInput" class="sf-sr">Describe a change</label>
+							<input id="sfRefineInput" type="text" maxlength="600" placeholder="Add two more balls and make the goal pad spin" />
+							<button id="sfRefineSubmit" type="submit" class="sf-btn sf-btn--primary"><span class="sf-btn__label">Refine</span><span class="sf-btn__spinner" aria-hidden="true"></span></button>
+						</form>
+						<div id="sfRefineProgress" class="sf-progress-host" hidden></div>
+					</section>
+
+					<section class="sf-section" aria-labelledby="sfAiTitle">
+						<div class="sf-section__head">
+							<h2 id="sfAiTitle">Quick edit in the viewport</h2>
+							<button id="sfAiUndo" type="button" class="sf-link" disabled>Undo</button>
+						</div>
+						<p class="sf-note">three-live's own editor patches the running scene in place and repairs it if the sandbox rejects the change. Save a version to keep it.</p>
+						<form id="sfAiEdit" class="sf-row">
+							<label for="sfAiInput" class="sf-sr">Describe a quick edit</label>
+							<input id="sfAiInput" type="text" maxlength="600" placeholder="Make the crate red and twice as big" />
+							<button id="sfAiSubmit" type="submit" class="sf-btn"><span class="sf-btn__label">Apply</span><span class="sf-btn__spinner" aria-hidden="true"></span></button>
+						</form>
+						<p id="sfAiStatus" class="sf-inline-ok" role="status" hidden></p>
+					</section>
+
+					<section class="sf-section" aria-labelledby="sfCodeTitle">
+						<div class="sf-section__head">
+							<h2 id="sfCodeTitle">Script <span id="sfDirty" class="sf-dirty" hidden>edited</span></h2>
+							<button id="sfCopyCode" type="button" class="sf-link">Copy</button>
+						</div>
+						<p class="sf-note">Plain Three.js with the <code>THREE</code>, <code>scene</code> and <code>camera</code> globals. Behavior lives in <code>userData.xr</code> and <code>userData.interactivity</code>.</p>
+						<label for="sfCode" class="sf-sr">Scene script</label>
+						<textarea id="sfCode" class="sf-code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+						<div class="sf-code-actions">
+							<button id="sfRun" type="button" class="sf-btn" title="Run the edited script in the viewport">Run</button>
+							<button id="sfValidate" type="button" class="sf-btn"><span class="sf-btn__label">Validate</span><span class="sf-btn__spinner" aria-hidden="true"></span></button>
+							<button id="sfSave" type="button" class="sf-btn sf-btn--primary" disabled><span class="sf-btn__label">Save as new version</span><span class="sf-btn__spinner" aria-hidden="true"></span></button>
+							<button id="sfRevert" type="button" class="sf-btn sf-btn--ghost" hidden>Revert</button>
+						</div>
+						<p id="sfCodeStatus" class="sf-inline-ok" role="status" hidden></p>
+					</section>
+
+					<section class="sf-section" aria-labelledby="sfMeasureTitle">
+						<h2 id="sfMeasureTitle">Scene</h2>
+						<dl id="sfMetrics" class="sf-metrics"></dl>
+					</section>
+
+					<section class="sf-section" aria-labelledby="sfDiagTitle">
+						<h2 id="sfDiagTitle">Compiler diagnostics</h2>
+						<ul id="sfDiags" class="sf-diags"></ul>
+					</section>
+
+					<section class="sf-section" aria-labelledby="sfNodesTitle">
+						<h2 id="sfNodesTitle">Nodes and behaviors</h2>
+						<ul id="sfNodes" class="sf-nodes"></ul>
+					</section>
+
+					<section class="sf-section" aria-labelledby="sfSimTitle">
+						<h2 id="sfSimTitle">Simulate</h2>
+						<p class="sf-note">Runs the scene at 60 Hz on the server: physics, behavior graphs, zones and objectives, with an optional action at a set time.</p>
+						<div class="sf-fields">
+							<label class="sf-field"><span>Action</span>
+								<select id="sfSimType">
+									<option value="">None, just let it run</option>
+									<option value="select">Tap (select)</option>
+									<option value="push">Push</option>
+									<option value="impulse">Impulse</option>
+									<option value="moveCharacter">Walk a character</option>
+								</select>
+							</label>
+							<label class="sf-field"><span>Target</span><select id="sfSimTarget"></select></label>
+							<label class="sf-field"><span>Seconds</span><input id="sfSimDuration" type="number" min="0.5" max="20" step="0.5" value="3" /></label>
+						</div>
+						<button id="sfSimRun" type="button" class="sf-btn"><span class="sf-btn__label">Run simulation</span><span class="sf-btn__spinner" aria-hidden="true"></span></button>
+						<p id="sfSimError" class="sf-inline-error" role="alert" hidden></p>
+						<div id="sfSimResult" class="sf-result" hidden></div>
+					</section>
+
+					<section class="sf-section" aria-labelledby="sfGymTitle">
+						<div class="sf-section__head">
+							<h2 id="sfGymTitle">Gym</h2>
+							<button id="sfGymStop" type="button" class="sf-link" hidden>End episode</button>
+						</div>
+						<p class="sf-note">A closed-loop episode on the server, the same one agents train against: step the scene with actions and read back every body, the reward and a rendered frame.</p>
+						<div class="sf-gym">
+							<div class="sf-gym__side">
+								<div id="sfGymPad" class="sf-pad" role="group" aria-label="Walk the character">
+									<button type="button" class="sf-pad__up" data-dir="0,0,-1" aria-label="Walk forward" disabled>&#8593;</button>
+									<button type="button" class="sf-pad__left" data-dir="-1,0,0" aria-label="Walk left" disabled>&#8592;</button>
+									<button type="button" class="sf-pad__down" data-dir="0,0,1" aria-label="Walk back" disabled>&#8595;</button>
+									<button type="button" class="sf-pad__right" data-dir="1,0,0" aria-label="Walk right" disabled>&#8594;</button>
+								</div>
+								<label class="sf-field"><span>Character</span><select id="sfGymTarget"></select></label>
+							</div>
+							<div>
+								<button id="sfGymStart" type="button" class="sf-btn"><span class="sf-btn__label">Start episode</span><span class="sf-btn__spinner" aria-hidden="true"></span></button>
+								<p id="sfGymError" class="sf-inline-error" role="alert" hidden></p>
+							</div>
+						</div>
+						<div id="sfGymResult" class="sf-result" hidden></div>
+					</section>
+				</aside>
+			</div>
+		</section>
+		<div id="sfToast" class="sf-toast" role="status" aria-live="polite" hidden></div>
+	</main>
+
+	<script type="module" src="/src/scene-forge/main.js"></script>
+</body>
+</html>
