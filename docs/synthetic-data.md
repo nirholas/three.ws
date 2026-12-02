@@ -98,3 +98,19 @@ On 2026-12-02 a 4-image recipe (crate, barrel, toolbox, jerrycan from the catalo
 For photographs with no labels, `workers/synthetic-data/tools/run_autolabel.py` runs SAM 2 (Apache-2.0) and writes `coco.json`, a CVAT for images 1.1 `annotations.xml` (zipped for import) and a report. Give it boxes per image (from a detector, for example one trained on a synthetic set) or pass `--everything` to propose every object for a reviewer to classify. Masks with a predicted IoU under 0.88 carry a `review` attribute so the CVAT task opens with the doubtful ones flagged. It needs `SAM2_CHECKPOINT` (a SAM 2.1 `.pt`); `SAM2_DEVICE` defaults to cpu.
 
 Check on 2026-12-02 with the tiny checkpoint on CPU: boxes taken from 8 rendered frames, 18 masks, mean IoU 0.957 (lowest 0.877) against the render's exact instance masks, none flagged. The `--everything` mode is written but has not been run yet. The worker's own `packaging.py` shadows the PyPI `packaging` package that SAM 2 imports, so the tool appends the worker directory to `sys.path` instead of prepending it.
+
+## 500-image run and dataset checks
+
+On 2026-12-02 a 500-image recipe (crate, barrel, toolbox, jerrycan, warehouse scene, 320x240) rendered locally in the worker container in 7,123 s, with 60 rejected views. It holds 1,470 annotations: crate 345, barrel 409, toolbox 400, jerrycan 316.
+
+- pycocotools loads `annotations/coco.json`: 500 images, 1,470 annotations, 4 categories.
+- FiftyOne `Dataset.from_dir` with `COCODetectionDataset` loads 500 samples with a `detections` and a `segmentations` field, 1,470 labels in each, with the same per-class counts. Pass the dataset root as `data_path` because `file_name` already carries the `images/` prefix.
+- 20 sampled masks decoded from the COCO RLE match the instance pass pixel for pixel: mean IoU 1.0000, 0 mismatches, and every bbox and area equals the mask's.
+
+## Photoreal pass status
+
+`workers/synthetic-data/photoreal.py` is written to render a depth control video, send it to the Cosmos worker's `/infer` (mode depth, 480p, 33 frames), and accept the output only if a SAM 2 re-segmentation of the result still overlaps the render's instance masks at IoU 0.85 or better. The labels always come from the render. The gate and the control-video build are covered by tests; the Cosmos call itself has not been run end to end, for this reason:
+
+- The hosted `model-cosmos` Cloud Run service in `aerial-vehicle-466722-p5` (europe-west4) currently serves the main web app image, not the Cosmos worker. Its latest revision `model-cosmos-00002-59w` (image `model-cosmos/server`, 2026-11-19) logs `three-ws listening on :8080`, and `/health` and `/infer` both return 404 with the web app's headers. The Cosmos worker image was never deployed to that service name.
+- Fixing it means building `workers/model-cosmos` onto a GPU Cloud Run service (RTX class, min instances 0) and pulling the Cosmos-Transfer weights on first start. That is a change to an existing service, which this work order may not make, so the owner or orchestrator has to run the worker deploy. Once the service answers `/health`, one command proves the lane: set `COSMOS_URL`, `COSMOS_KEY` (secret `cosmos-worker-key`) and `SAM2_CHECKPOINT`, then run `python workers/synthetic-data/tools/run_photoreal_proof.py <dataset dir> 3` against a rendered dataset.
+- Until then the paid photoreal option stays priced at +$100 per 1,000 images but a job that asks for it fails at the photoreal stage with the HTTP error from the Cosmos call instead of returning unverified images.
