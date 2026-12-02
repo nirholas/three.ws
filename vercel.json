@@ -1522,6 +1522,18 @@
 			"dest": "/cad.html"
 		},
 		{
+			"src": "/scene-forge/?",
+			"dest": "/scene-forge.html"
+		},
+		{
+			"src": "/scene-forge/play/?",
+			"dest": "/scene-forge-play.html"
+		},
+		{
+			"src": "/scene-forge/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/?",
+			"dest": "/scene-forge.html"
+		},
+		{
 			"src": "/anatomy/?",
 			"dest": "/anatomy.html"
 		},
@@ -4081,6 +4093,14 @@
 		{
 			"src": "/api/multichain-launch/([^/]+)",
 			"dest": "/api/multichain-launch/[action]?action=$1"
+		},
+		{
+			"src": "/api/scene-forge/ai/chat/completions",
+			"dest": "/api/scene-forge/ai/[op]?op=chat"
+		},
+		{
+			"src": "/api/scene-forge/ai/images/generations",
+			"dest": "/api/scene-forge/ai/[op]?op=images"
 		},
 		{
 			"src": "/api/launches/([^/]+)",

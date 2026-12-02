@@ -1358,6 +1358,35 @@ export const limits = {
 		}).limit('global'),
 	cadRebuildIp: (ip) =>
 		getLimiter('cad:rebuild:ip', { limit: 90, window: '10 m', critical: true }).limit(ip),
+	// Scene Forge (api/scene-forge): the same shape as CAD Forge. A scene is up
+	// to four LLM completions and as many sandboxed compiles on workers/three-live.
+	// Hand-edited compiles skip the model and cost one build. Tool calls (the ten
+	// three_live_* MCP tools, the page's sim and gym play) are one CLI run each.
+	// AI chat is the OpenAI-compatible proxy the <three-live> element's AI edit
+	// and the worker's from_image use; images is its texture-bake twin, the
+	// costliest per call, so it gets the tightest bucket.
+	sceneForgeIp: (ip) =>
+		getLimiter('scene:forge:ip', { limit: 12, window: '10 m', critical: true }).limit(ip),
+	sceneForgeGlobal: () =>
+		getLimiter('scene:forge:global', {
+			limit: Math.max(60, Number(process.env.SCENE_FORGE_GLOBAL_HOURLY) || 400),
+			window: '1 h',
+			critical: true,
+		}).limit('global'),
+	sceneCompileIp: (ip) =>
+		getLimiter('scene:compile:ip', { limit: 60, window: '10 m', critical: true }).limit(ip),
+	sceneToolIp: (ip) =>
+		getLimiter('scene:tool:ip', { limit: 120, window: '10 m', critical: true }).limit(ip),
+	sceneAiChatIp: (ip) =>
+		getLimiter('scene:ai:chat:ip', { limit: 30, window: '10 m', critical: true }).limit(ip),
+	sceneAiImageIp: (ip) =>
+		getLimiter('scene:ai:image:ip', { limit: 24, window: '1 h', critical: true }).limit(ip),
+	sceneAiGlobal: () =>
+		getLimiter('scene:ai:global', {
+			limit: Math.max(60, Number(process.env.SCENE_FORGE_AI_GLOBAL_HOURLY) || 600),
+			window: '1 h',
+			critical: true,
+		}).limit('global'),
 	// Anatomy (api/anatomy): one generation streams up to two long Claude
 	// completions (write plus one repair), so it is capped per IP with a global
 	// hourly breaker, critical so a Redis outage fails closed. Publishing a spec

@@ -677,6 +677,7 @@ export async function describeImage({
 	track = null,
 	accept = null,
 	lead = null,
+	extraImages = null,
 }) {
 	const chain = leadWith(visionChain(), lead);
 	if (!chain.length) throw new VisionUnavailableError();
@@ -711,9 +712,14 @@ export async function describeImage({
 		}
 	}
 
+	// `extraImages` ([{ imageBase64, mimeType }]) follow the primary image in the
+	// same user turn, for callers that compare frames (a reference photo against
+	// a render of the scene rebuilt from it). Every lane is OpenAI-compatible, so
+	// a multi-image turn needs no per-provider shape.
 	const parts = [
 		{ type: 'text', text: prompt },
 		imagePart({ imageUrl, imageBase64, mimeType }),
+		...(Array.isArray(extraImages) ? extraImages.map((img) => imagePart({ imageBase64: img.imageBase64, mimeType: img.mimeType })) : []),
 	];
 
 	// Put the lanes a recent request found throttled or key-dead at the BACK

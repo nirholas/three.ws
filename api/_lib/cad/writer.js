@@ -42,7 +42,7 @@ function isRetryable(status, body) {
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
-async function callRung(rung, { system, user, deadline, fetchImpl }) {
+async function callRung(rung, { system, user, deadline, fetchImpl, maxTokens }) {
 	for (let attempt = 1; attempt <= 2; attempt++) {
 		const budget = Math.min(rung.timeoutMs, deadline - Date.now());
 		if (budget < 5_000) return { error: 'budget exhausted' };
@@ -54,7 +54,7 @@ async function callRung(rung, { system, user, deadline, fetchImpl }) {
 				headers: { authorization: `Bearer ${rung.key}`, 'content-type': 'application/json' },
 				body: JSON.stringify({
 					model: rung.model,
-					max_tokens: MAX_TOKENS,
+					max_tokens: maxTokens,
 					temperature: 0.2,
 					messages: [
 						{ role: 'system', content: system },
@@ -90,11 +90,13 @@ async function callRung(rung, { system, user, deadline, fetchImpl }) {
 /**
  * Write (or rewrite) a program. Returns { text, provider, model }. Throws the
  * general chain's error only when every rung, the general chain included, fails.
+ * Scene Forge reuses this ladder for three-live scene scripts with its own
+ * `tool` (spend-ledger attribution) and a larger `maxTokens`.
  */
-export async function writeCad({ system, user, deadline = Date.now() + 180_000, track = {}, fetchImpl = fetch, env = process.env }) {
+export async function writeCad({ system, user, deadline = Date.now() + 180_000, track = {}, fetchImpl = fetch, env = process.env, tool = 'cad-forge', maxTokens = MAX_TOKENS }) {
 	const failures = [];
 	for (const rung of writerRungs(env)) {
-		const out = await callRung(rung, { system, user, deadline, fetchImpl });
+		const out = await callRung(rung, { system, user, deadline, fetchImpl, maxTokens });
 		if (out.text) {
 			recordEvent({
 				kind: 'llm',
@@ -105,20 +107,20 @@ export async function writeCad({ system, user, deadline = Date.now() + 180_000, 
 				costMicroUsd: 0,
 				latencyMs: out.latencyMs,
 				userId: track.userId ?? null,
-				tool: 'cad-forge',
+				tool,
 			});
 			return { text: out.text, provider: rung.name, model: rung.model };
 		}
 		failures.push(`${rung.model}: ${out.error}`);
 	}
-	if (failures.length) console.warn('[cad-writer] ladder exhausted, using the general chain:', failures.join(' | '));
+	if (failures.length) console.warn(`[${tool}-writer] ladder exhausted, using the general chain:`, failures.join(' | '));
 	const remaining = deadline - Date.now();
 	const completion = await llmComplete({
 		system,
 		user,
-		maxTokens: MAX_TOKENS,
+		maxTokens,
 		timeoutMs: Math.max(20_000, remaining),
-		track: { tool: 'cad-forge', ...track },
+		track: { tool, ...track },
 	});
 	return { text: completion?.text || '', provider: completion?.provider || null, model: completion?.model || null };
 }
