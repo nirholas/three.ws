@@ -33,7 +33,11 @@ function loadModel(url) {
 			url,
 			gltfLoader()
 				.loadAsync(url)
-				.then((g) => g.scene),
+				.then((g) => g.scene)
+				.catch((err) => {
+					cache.delete(url);
+					throw err;
+				}),
 		);
 	}
 	return cache.get(url);
@@ -129,6 +133,8 @@ function counterRun(item) {
  */
 export async function furnishHouse({ plan, rooms, built, furniture }) {
 	const byRole = new Map((furniture || []).map((f) => [f.role, f]));
+	// Start every model download at once; the placement loop below then finds them in the cache instead of fetching one by one.
+	for (const entry of byRole.values()) loadModel(entry.url).catch(() => {});
 	const group = new THREE.Group();
 	group.name = 'Furniture';
 	const skipped = [];

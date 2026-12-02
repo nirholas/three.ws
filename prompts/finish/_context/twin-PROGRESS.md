@@ -44,3 +44,14 @@ Remaining:
 
 ## 2026-12-02 order 204 (reality capture)
 Commits: 7ea20911f (worker, viewer libs, API), 10b789315 (page), 8183e49af (cloudbuild), c21408add (benchmark, docs), cf6d724e5 (docs, pages.json). Worker deployed min 0, live ingest of Autzen COPC: 10,438,887 pts in 164 s, public CORS+Range ok. Open: 30 fps measurement on real GPU; owner sets GCP_POINTCLOUD_INGEST_URL on API.
+
+## 2026-12-02 order 205 home configurator (agent run)
+
+Commits: fe51a0cfb (options and rules module), 6b9661f79 (API, ERP CSV, furnish roles, CLI), cac0563d0 (house shell, layout, furnishing, PDF summary, PDF plan input), 47578999c (buyer page /homes/:plan), 979633846 (browser check), c60178229 (OpenUSD export with a variant set per option group, swept into a sibling commit), c11f638f7 (Download USD button, doc, changelog, browser check retries).
+Verified: rules, layout, API and USD unit tests passed this session before node_modules became unreadable; the exported stage opened in real OpenUSD (usd-core) with every group as a variant set and the ceiling variant moved the wall top 2.75 to 2.45 to 3.05 m. Desktop browser check on 960x600: no console problems, no horizontal overflow, option switch handler 41 to 223 ms, blocked pick explains "Requires reinforced upper framing."; phone viewport load, exterior and craftsman screenshots checked, handler 96 to 194 ms. Software GL gives 15.5 fps, which says nothing about a phone GPU.
+Remaining:
+- Phone dollhouse, walk and fps run: the host was at load 40 to 90 from other agents' render jobs, so the page never finished loading in time. Re-run `node scripts/homes-browser-check.mjs http://127.0.0.1:3000 --phone` on a quiet machine, and measure on a real phone (owner device).
+- PDF plan to house under 60 s: not timed with a real PDF (any agent, same quiet host).
+- KHR_materials_variants export for AR/GLB: not written; the USD export carries the variants instead.
+- `src/homes/furnish.js` now starts all model downloads at once (committed, not browser-verified; vitest could not run after node_modules became unreadable).
+- `data/homes/two-bed-apartment/home.json` still has 6 of 12 furniture roles; re-run `node scripts/homes.mjs furnish two-bed-apartment --local --forge` when Forge is free.
