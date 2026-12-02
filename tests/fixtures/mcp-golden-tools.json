@@ -1522,6 +1522,61 @@
 			"schemaHash": "4dc84b2cce04"
 		}
 	],
+	"api/_mcp/tools/twin.js": [
+		{
+			"name": "twin_explain_alarm",
+			"title": "Explain an alarm",
+			"descHead": "Explain why a binding is (or is not) in alarm: the live value, which thr",
+			"descHash": "ac23768481f2",
+			"annotations": "ref:READ",
+			"schemaHash": "26d37e614c76"
+		},
+		{
+			"name": "twin_list",
+			"title": "List industrial twins",
+			"descHead": "List the live twins on this account: id, label, source kind (mqtt, opcua",
+			"descHash": "471d66f41b25",
+			"annotations": "ref:READ",
+			"schemaHash": "b3761fba59a0"
+		},
+		{
+			"name": "twin_list_tags",
+			"title": "List a twin's tags",
+			"descHead": "Browse what a twin's source offers: MQTT topics and JSON paths seen rece",
+			"descHash": "62148b4821c7",
+			"annotations": "ref:READ",
+			"schemaHash": "14006f54d629"
+		},
+		{
+			"name": "twin_propose_setpoint",
+			"title": "Propose a setpoint change",
+			"descHead": "Propose writing a value to a tag. This NEVER writes: it places a request",
+			"descHash": "b42181f5d5f9",
+			"annotations": {
+				"readOnlyHint": false,
+				"destructiveHint": false,
+				"idempotentHint": false,
+				"openWorldHint": true
+			},
+			"schemaHash": "11a18dc03b79"
+		},
+		{
+			"name": "twin_read_values",
+			"title": "Read current tag values",
+			"descHead": "Read the current value, quality (good, stale, disconnected, bad) and ala",
+			"descHash": "319963e3ab28",
+			"annotations": "ref:READ",
+			"schemaHash": "28bdddad988e"
+		},
+		{
+			"name": "twin_tag_history",
+			"title": "Read a tag's history",
+			"descHead": "Downsampled history for one tag (average, min, max per interval). Defaul",
+			"descHash": "d7e4ddd85a63",
+			"annotations": "ref:READ",
+			"schemaHash": "aece30722ba6"
+		}
+	],
 	"api/_mcp/tools/whitelist.js": [
 		{
 			"name": "add_to_whitelist",
@@ -1604,6 +1659,19 @@
 				"openWorldHint": true
 			},
 			"schemaHash": "ee0ade26bb46"
+		},
+		{
+			"name": "inspect_openusd",
+			"title": "Inspect an OpenUSD stage",
+			"descHead": "dynamic",
+			"descHash": "dynamic",
+			"annotations": {
+				"readOnlyHint": true,
+				"destructiveHint": false,
+				"idempotentHint": true,
+				"openWorldHint": true
+			},
+			"schemaHash": "c25021599dbb"
 		}
 	],
 	"api/_mcp3d/tools/persona-identity.js": [

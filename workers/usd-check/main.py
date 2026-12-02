@@ -9,6 +9,7 @@ API contract:
     Authorization: Bearer <API_KEY>
     -> 200 { passed, openusd, usdchecker: {errors, warnings, ...}, asset_validator: {...} }
     -> 400 { error } when the bytes are not a stage OpenUSD can open
+  POST /inspect         same body and auth; -> 200 { openusd, stage, counts, bounds, layers, variant_sets, arcs }
   GET  /health -> { ok, service, openusd }
 
 Environment variables:
@@ -60,16 +61,26 @@ def _scrub(value, tmp: str):
     return value
 
 
-def _check(data: bytes, ext: str) -> dict:
-    from validate import validate_file
-
+def _with_stage(data: bytes, ext: str, work) -> dict:
     tmp = tempfile.mkdtemp(prefix="usd-check-")
     try:
         path = Path(tmp) / f"stage{ext}"
         path.write_bytes(data)
-        return _scrub(validate_file(str(path)), tmp)
+        return _scrub(work(str(path)), tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _check(data: bytes, ext: str) -> dict:
+    from validate import validate_file
+
+    return _with_stage(data, ext, validate_file)
+
+
+def _inspect(data: bytes, ext: str) -> dict:
+    from inspect_stage import inspect_stage
+
+    return _with_stage(data, ext, inspect_stage)
 
 
 @app.get("/health")
@@ -79,8 +90,7 @@ def health() -> dict:
     return {"ok": True, "service": "usd-check", "openusd": ".".join(str(x) for x in Usd.GetVersion())}
 
 
-@app.post("/validate")
-async def validate(request: Request, authorization: str | None = Header(default=None)) -> dict:
+async def _stage_request(request: Request, authorization: str | None, work) -> dict:
     try:
         require_api_key(authorization, API_KEY)
     except PermissionError as e:
@@ -95,6 +105,16 @@ async def validate(request: Request, authorization: str | None = Header(default=
         raise HTTPException(413, "stage is larger than 64 MB")
     ext = _extension(data, request.headers.get("content-type", ""))
     try:
-        return await run_in_threadpool(_check, data, ext)
+        return await run_in_threadpool(work, data, ext)
     except Exception as e:
-        raise HTTPException(400, "OpenUSD could not open this stage: " + safe_error(e, context="validate"))
+        raise HTTPException(400, "OpenUSD could not open this stage: " + safe_error(e, context="stage"))
+
+
+@app.post("/validate")
+async def validate(request: Request, authorization: str | None = Header(default=None)) -> dict:
+    return await _stage_request(request, authorization, _check)
+
+
+@app.post("/inspect")
+async def inspect(request: Request, authorization: str | None = Header(default=None)) -> dict:
+    return await _stage_request(request, authorization, _inspect)

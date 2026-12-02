@@ -1316,6 +1316,29 @@
 				"removed": 0,
 				"total": 809
 			}
+		},
+		{
+			"date": "2026-12-02",
+			"added": {
+				"mcp-3d": [
+					"inspect_openusd",
+					"product_shot"
+				],
+				"mcp": [
+					"twin_explain_alarm",
+					"twin_list",
+					"twin_list_tags",
+					"twin_propose_setpoint",
+					"twin_read_values",
+					"twin_tag_history"
+				]
+			},
+			"removed": {},
+			"counts": {
+				"added": 8,
+				"removed": 0,
+				"total": 817
+			}
 		}
 	]
 }

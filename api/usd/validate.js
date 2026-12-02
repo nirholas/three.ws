@@ -14,25 +14,18 @@
 
 import { cors, error, json, method, rateLimited, readBody, wrap } from '../_lib/http.js';
 import { clientIp, limits } from '../_lib/rate-limit.js';
+import { callUsdWorker, NOT_CONFIGURED, UsdCheckError, usdCheckConfig } from '../_lib/usd-check.js';
 
 const MAX_BYTES = 30 * 1024 * 1024;
-const WORKER_TIMEOUT_MS = 90_000;
 
-export function usdCheckConfig() {
-	return {
-		base: (process.env.GCP_USD_CHECK_URL || '').replace(/\/$/, ''),
-		key: process.env.GCP_RECONSTRUCTION_KEY || '',
-	};
-}
+export { usdCheckConfig };
 
 export function createValidateHandler({ config = usdCheckConfig, fetchImpl = fetch } = {}) {
 	return wrap(async (req, res) => {
 		if (cors(req, res, { origins: '*', methods: 'POST,OPTIONS', payments: false })) return;
 		if (!method(req, res, ['POST'])) return;
 		const cfg = config();
-		if (!cfg.base || !cfg.key) {
-			return error(res, 503, 'not_configured', 'USD validation is not configured. Set GCP_USD_CHECK_URL and GCP_RECONSTRUCTION_KEY on the API service.');
-		}
+		if (!cfg.base || !cfg.key) return error(res, 503, 'not_configured', NOT_CONFIGURED);
 		const rate = await limits.usdExportIp(`check:${clientIp(req)}`);
 		if (!rate.success) return rateLimited(res, rate, 'too many USD validations');
 
@@ -45,25 +38,13 @@ export function createValidateHandler({ config = usdCheckConfig, fetchImpl = fet
 		}
 		if (!body.length) return error(res, 400, 'empty_body', 'Send the USD or USDZ file as the request body.');
 
-		let upstream;
 		try {
-			upstream = await fetchImpl(`${cfg.base}/validate`, {
-				method: 'POST',
-				headers: { authorization: `Bearer ${cfg.key}`, 'content-type': req.headers['content-type'] || 'application/octet-stream' },
-				body,
-				signal: AbortSignal.timeout(WORKER_TIMEOUT_MS),
-			});
-		} catch {
-			return error(res, 502, 'validator_unreachable', 'The USD validator did not answer in time. Try again in a minute.');
+			const report = await callUsdWorker('validate', body, req.headers['content-type'], { config, fetchImpl });
+			return json(res, 200, report, { 'cache-control': 'no-store' });
+		} catch (err) {
+			if (err instanceof UsdCheckError) return error(res, err.status, err.code, err.message);
+			throw err;
 		}
-		const payload = await upstream.json().catch(() => null);
-		if (upstream.status === 400) {
-			return error(res, 422, 'invalid_stage', payload?.detail || 'OpenUSD could not open this stage.');
-		}
-		if (!upstream.ok || !payload) {
-			return error(res, 502, 'validator_failed', 'The USD validator failed. Try again in a minute.');
-		}
-		return json(res, 200, payload, { 'cache-control': 'no-store' });
 	});
 }
 

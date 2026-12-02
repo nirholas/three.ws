@@ -132,6 +132,24 @@ class CheckTest(unittest.TestCase):
         self.assertFalse(body["passed"])
         self.assertTrue(body["usdchecker"]["errors"], "the out-of-range face index must be an error")
 
+    def test_inspect_reports_units_axis_variants_arcs_and_size(self):
+        r = self.client.post("/inspect", content=GOOD, headers={**self.auth, "content-type": "model/vnd.usda"})
+        self.assertEqual(r.status_code, 200, r.text)
+        body = r.json()
+        self.assertEqual(body["stage"]["up_axis"], "Z")
+        self.assertAlmostEqual(body["stage"]["meters_per_unit"], 0.01)
+        self.assertEqual(body["stage"]["default_prim"], "/World")
+        self.assertEqual([(v["prim"], v["set"], v["selection"]) for v in body["variant_sets"]], [("/World", "size", "big")])
+        self.assertEqual(sorted(v["variants"] for v in body["variant_sets"])[0], ["big", "small"])
+        self.assertEqual([(a["prim"], a["kind"], a["target"]) for a in body["arcs"]], [("/World/Part", "reference", "/Library/Block")])
+        # The big variant: a 20 unit cube at 0.01 m per unit is 0.2 m.
+        self.assertEqual(body["bounds"]["size_m"], [0.2, 0.2, 0.2])
+        self.assertNotIn("/tmp/", r.text)
+
+    def test_inspect_requires_the_key(self):
+        r = self.client.post("/inspect", content=GOOD, headers={"content-type": "model/vnd.usda"})
+        self.assertEqual(r.status_code, 401)
+
     def test_garbage_is_a_400_with_a_reason(self):
         r = self.post(b"this is not usd at all")
         self.assertEqual(r.status_code, 400)

@@ -162,6 +162,12 @@ export const POLICY = {
 		get_whitelist: r('wallet'),
 		add_to_whitelist: w('wallet'),
 		remove_from_whitelist: w('wallet'),
+		// EVM-leg wallet (api/_mcp/tools/evm-wallet.js). A transfer only reaches an
+		// ACTIVE whitelisted address, under the per-chain ceilings, and needs the
+		// quote's id plus every argument the quote priced.
+		evm_wallet_balances: r('wallet'),
+		evm_transfer_quote: w('wallet'),
+		evm_transfer: f('wallet', 'confirm_transfer', 'evm_transfer_quote', ['agent_id', 'chain', 'asset', 'to', 'amount']),
 		// Agent cards (api/_mcp/tools/cards.js). The service verifies its own
 		// quote and reveal ids, so the policy enforces enablement and the flag.
 		agent_card_search_merchants: r('cards'),
@@ -516,6 +522,7 @@ export const POLICY = {
 		anchor_provenance: w('assets'),
 		grade_sim_readiness: r('assets'),
 		export_openusd: w('assets'),
+		inspect_openusd: r('assets'),
 		product_shot: w('assets'),
 		validate_spatial_response: r('utility'),
 		create_agent_persona: w('agents'),

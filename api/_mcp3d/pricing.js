@@ -131,6 +131,7 @@ export const FREE_TOOLS = Object.freeze(
 		// The OpenUSD export runs on the platform's own CPU worker and is free on
 		// the web route; the MCP tool matches it, rate limited per caller.
 		'export_openusd',
+		'inspect_openusd',
 		// Free on purpose and permanently. An assurance check that costs money is one
 		// nobody calls, and one nobody calls prevents nothing.
 		'x402_preflight',

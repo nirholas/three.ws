@@ -9,7 +9,7 @@ COPY requirements.txt /app/requirements.txt
 RUN pip install -r /app/requirements.txt
 
 WORKDIR /app
-COPY worker_security.py validate.py main.py /app/
+COPY worker_security.py validate.py inspect_stage.py main.py /app/
 
 # Build-time gate: a good layered stage passes, a defective one is reported, a
 # USDZ package is read, garbage is refused. A regression fails the image.

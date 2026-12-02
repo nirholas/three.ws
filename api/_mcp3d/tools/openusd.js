@@ -14,6 +14,8 @@
 // caller like the web route.
 
 import { clientIp, limits } from '../../_lib/rate-limit.js';
+import { fetchModel, FetchModelError } from '../../_lib/fetch-model.js';
+import { callUsdWorker, UsdCheckError, usdCheckConfig } from '../../_lib/usd-check.js';
 import {
 	loadCreationForUsd,
 	pollUsdExport,
@@ -123,6 +125,49 @@ export function createExportOpenUsdHandler({
 	};
 }
 
+const INSPECT_MAX_BYTES = 30 * 1024 * 1024;
+
+function inspectText(r) {
+	const st = r.stage || {};
+	const size = r.bounds?.size_m ? `${r.bounds.size_m.map((v) => Number(v).toFixed(3)).join(' x ')} m` : 'no geometry bounds';
+	const arcs = r.arcs || [];
+	const sets = r.variant_sets || [];
+	return [
+		`OpenUSD ${r.openusd} stage: ${st.up_axis}-up, ${st.meters_per_unit} m per unit, default prim ${st.default_prim || 'none'}, ${size}.`,
+		`${r.counts.prims} prims (${r.counts.meshes} meshes, ${r.counts.materials} materials, ${r.counts.skeletons} skeletons) across ${r.layers.length} layers.`,
+		sets.length ? `Variant sets: ${sets.map((v) => `${v.prim} ${v.set} = ${v.selection} (${v.variants.join(', ')})`).join('; ')}.` : 'No variant sets.',
+		arcs.length ? `Composition: ${arcs.map((a) => `${a.prim} ${a.kind}s ${a.asset}${a.target && a.target !== '<none>' ? ` ${a.target}` : ''}`).join('; ')}.` : 'No references or payloads.',
+		`Open it in the viewer with variants, measuring and validation: https://three.ws/usd?model=${encodeURIComponent(r.source_url || '')}`,
+	].join('\n');
+}
+
+export function createInspectOpenUsdHandler({ config = usdCheckConfig, fetchImpl = fetch, fetchStage = fetchModel } = {}) {
+	return async function handler(args = {}, _auth, req) {
+		try {
+			if (typeof args.url !== 'string' || !/^https:\/\//i.test(args.url)) {
+				return toolError('url must be a public https URL of a .usd, .usda, .usdc or .usdz file.', 'invalid_url');
+			}
+			if (req) {
+				const rate = await limits.usdExportIp(`inspect:${clientIp(req)}`);
+				if (!rate.success) return toolError('Too many OpenUSD inspections from this caller this hour. Try again later.', 'rate_limited');
+			}
+			let file;
+			try {
+				file = await fetchStage(args.url, { maxBytes: INSPECT_MAX_BYTES });
+			} catch (err) {
+				if (err instanceof FetchModelError) return toolError(`Could not fetch the stage: ${err.message}`, err.code);
+				throw err;
+			}
+			const report = await callUsdWorker('inspect', Buffer.from(file.bytes), file.contentType, { config, fetchImpl });
+			const result = { ...report, source_url: args.url };
+			return { content: [{ type: 'text', text: inspectText(result) }], structuredContent: result };
+		} catch (err) {
+			if (err instanceof UsdCheckError) return toolError(err.message, err.code);
+			throw err;
+		}
+	};
+}
+
 export const toolDefs = [
 	{
 		name: 'export_openusd',
@@ -155,6 +200,27 @@ export const toolDefs = [
 			},
 		},
 		handler: createExportOpenUsdHandler(),
+	},
+	{
+		name: 'inspect_openusd',
+		title: 'Inspect an OpenUSD stage',
+		annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+		description:
+			'Use this to find out what a USD file is before using it. Give the https URL of a .usd, .usda, .usdc or .usdz ' +
+			'file and get its up axis, meters per unit, default prim, real-world size in meters, prim counts (meshes, ' +
+			'materials, skeletons), the layers it uses, every variant set with its current selection and options, and every ' +
+			'reference and payload arc. Computed by the reference OpenUSD library, so the numbers match what Omniverse, ' +
+			'Isaac Sim and usdview see. Read-only; the file is read in memory and not kept. Free, rate limited per caller. ' +
+			'To see and edit the stage, open https://three.ws/usd?model=<url>. Docs: https://three.ws/docs/openusd-in-the-browser',
+		inputSchema: {
+			type: 'object',
+			additionalProperties: false,
+			required: ['url'],
+			properties: {
+				url: { type: 'string', format: 'uri', description: 'Public https URL of a .usd, .usda, .usdc or .usdz file, up to 30 MB.' },
+			},
+		},
+		handler: createInspectOpenUsdHandler(),
 	},
 ];
 

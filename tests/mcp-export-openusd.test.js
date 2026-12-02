@@ -165,3 +165,66 @@ describe('export_openusd handler', () => {
 		expect(out.content[0].text).toMatch(/Try again in a minute/);
 	});
 });
+
+// inspect_openusd: the real handler against a loopback usd-check worker. Only the
+// stage fetch (the SSRF-guarded public fetch) is injected.
+describe('inspect_openusd', () => {
+	it('fetches the stage, asks the worker to inspect it and returns text plus structured facts', async () => {
+		const { createServer: serve } = await import('node:http');
+		const { createInspectOpenUsdHandler: make } = await import('../api/_mcp3d/tools/openusd.js');
+		const seen = [];
+		const w = serve((req, res) => {
+			const chunks = [];
+			req.on('data', (c) => chunks.push(c));
+			req.on('end', () => {
+				seen.push({ url: req.url, auth: req.headers.authorization, bytes: Buffer.concat(chunks).toString() });
+				res.writeHead(200, { 'content-type': 'application/json' });
+				res.end(
+					JSON.stringify({
+						openusd: '26.8',
+						stage: { up_axis: 'Z', meters_per_unit: 0.01, default_prim: '/World' },
+						counts: { prims: 4, meshes: 1, materials: 0, skeletons: 0 },
+						bounds: { size_m: [0.2, 0.2, 0.2] },
+						layers: ['stage.usda'],
+						variant_sets: [{ prim: '/World', set: 'size', selection: 'big', variants: ['big', 'small'] }],
+						arcs: [{ prim: '/World/Part', kind: 'reference', asset: 'stage.usda', target: '/Library/Block' }],
+					}),
+				);
+			});
+		});
+		await new Promise((r) => w.listen(0, '127.0.0.1', r));
+		try {
+			const handler = make({
+				config: () => ({ base: `http://127.0.0.1:${w.address().port}`, key: KEY }),
+				fetchStage: async (url, opts) => {
+					expect(opts.maxBytes).toBe(30 * 1024 * 1024);
+					return { bytes: new TextEncoder().encode('#usda 1.0\n'), url, contentType: 'model/vnd.usda', filename: 'x.usda' };
+				},
+			});
+			const out = await handler({ url: 'https://example.com/stage.usda' });
+			expect(seen).toEqual([{ url: '/inspect', auth: `Bearer ${KEY}`, bytes: '#usda 1.0\n' }]);
+			expect(out.isError).toBeUndefined();
+			expect(out.content[0].text).toMatch(/Z-up, 0\.01 m per unit/);
+			expect(out.content[0].text).toMatch(/size = big \(big, small\)/);
+			expect(out.content[0].text).toMatch(/references stage\.usda \/Library\/Block/);
+			expect(out.structuredContent.stage.up_axis).toBe('Z');
+			expect(out.structuredContent.source_url).toBe('https://example.com/stage.usda');
+		} finally {
+			await new Promise((r) => w.close(r));
+		}
+	});
+
+	it('refuses a non-https url and reports a missing worker configuration', async () => {
+		const { createInspectOpenUsdHandler: make } = await import('../api/_mcp3d/tools/openusd.js');
+		const bad = await make()({ url: 'http://example.com/a.usd' });
+		expect(bad.isError).toBe(true);
+		expect(bad.structuredContent.code).toBe('invalid_url');
+		const handler = make({
+			config: () => ({ base: '', key: '' }),
+			fetchStage: async (url) => ({ bytes: new Uint8Array([1]), url, contentType: 'x', filename: 'a' }),
+		});
+		const out = await handler({ url: 'https://example.com/a.usd' });
+		expect(out.isError).toBe(true);
+		expect(out.structuredContent.code).toBe('not_configured');
+	});
+});
