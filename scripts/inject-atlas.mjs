@@ -24,8 +24,9 @@
 //                    interleaved with Vite's own tags and renders as visible
 //                    text inside the nav.
 
-import { readdirSync, statSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { join, basename } from 'node:path';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { listDistHtml } from './lib/verbatim-dist.mjs';
+import { basename } from 'node:path';
 import { isLensEntry } from './lib/lens-surfaces.mjs';
 
 const EXCLUDED = new Set([
@@ -57,16 +58,6 @@ export function injectInto(html) {
 	return html + ATLAS_TAG;
 }
 
-function walk(dir, out = []) {
-	for (const name of readdirSync(dir)) {
-		const p = join(dir, name);
-		const st = statSync(p);
-		if (st.isDirectory()) walk(p, out);
-		else if (name.endsWith('.html')) out.push(p);
-	}
-	return out;
-}
-
 function main() {
 	const distDir = process.argv[2] || 'dist';
 	if (!existsSync(distDir)) {
@@ -78,7 +69,7 @@ function main() {
 	let already = 0;
 	let skipped = 0;
 
-	for (const file of walk(distDir)) {
+	for (const file of listDistHtml(distDir)) {
 		if (!shouldInject(file)) {
 			skipped++;
 			continue;

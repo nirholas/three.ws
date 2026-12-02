@@ -17,8 +17,8 @@
 // no-op. Embed surfaces are intentionally skipped (they must never run the tour
 // inside a third-party iframe).
 
-import { readdirSync, statSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { listDistHtml } from './lib/verbatim-dist.mjs';
 
 // Must never run the tour — loaded in third-party iframes.
 const EMBED_ENTRIES = new Set([
@@ -46,21 +46,11 @@ if (!existsSync(distDir)) {
 	process.exit(2);
 }
 
-function walk(dir, out = []) {
-	for (const name of readdirSync(dir)) {
-		const p = join(dir, name);
-		const st = statSync(p);
-		if (st.isDirectory()) walk(p, out);
-		else if (name.endsWith('.html')) out.push(p);
-	}
-	return out;
-}
-
 let injected = 0;
 let already = 0;
 let skipped = 0;
 
-for (const file of walk(distDir)) {
+for (const file of listDistHtml(distDir)) {
 	const base = file.split('/').pop();
 	if (EMBED_ENTRIES.has(base)) {
 		skipped++;

@@ -22,6 +22,7 @@ import { rewriteCopiedSrc } from './scripts/vite/src-public-imports.mjs';
 import { vendorChunkFor } from './scripts/vite/vendor-chunks.mjs';
 import { staleChunkReloadSnippet } from './scripts/vite/stale-chunk-reload.mjs';
 import { isLensEntry } from './scripts/lib/lens-surfaces.mjs';
+import { VERBATIM_DIST_DIRS } from './scripts/lib/verbatim-dist.mjs';
 import { isPrivateDoc } from './scripts/lib/private-docs.mjs';
 import { createCreationHeadRenderer, creationIdFromPath, apiCreationLoader } from './server/creation-head.mjs';
 import { createAnatomyHeadRenderer, anatomyIdFromPath, apiDesignLoader } from './server/anatomy-head.mjs';
@@ -110,8 +111,9 @@ const MOBILE_ERGONOMICS_EXCLUDED = new Set([
 	'footer.html',
 ]);
 
-// Directories under dist/ that are copied VERBATIM from pages/ and must not be
-// rewritten by the post-build sweep below. dist/ibm/ holds the publish-once
+// Directories under dist/ that every post-build sweep leaves byte for byte
+// (VERBATIM_DIST_DIRS, scripts/lib/verbatim-dist.mjs). dist/three/ is vendored
+// third-party code, including the three-live sandbox page. dist/ibm/ holds the publish-once
 // partner artifacts: they are uploaded to a host we do not control, so a
 // root-relative URL in them resolves against the PUBLISHER'S domain, not ours.
 // build-ibm-shell.mjs refuses to bake one for exactly that reason, and the
@@ -121,7 +123,6 @@ const MOBILE_ERGONOMICS_EXCLUDED = new Set([
 // `script-src 'self' three.ws`, and their whole contract is to stay
 // byte-for-byte identical wherever they are served, which is why the copy
 // plugin skips Rollup and the transformIndexHtml chain to begin with.
-const VERBATIM_DIST_DIRS = new Set(['ibm']);
 
 // Without viewport-fit=cover every env(safe-area-inset-*) resolves to 0, so
 // the safe-area padding in mobile.css is dead code on an iPhone.
@@ -1664,6 +1665,7 @@ const appConfig = {
 						for (const entry of readdirSync(dir)) {
 							const full = join(dir, entry);
 							if (statSync(full).isDirectory()) {
+								if (dir === outDir && VERBATIM_DIST_DIRS.has(entry)) continue;
 								walk(full);
 								continue;
 							}
@@ -3906,8 +3908,9 @@ const appConfig = {
 								} catch {
 									continue;
 								}
-								if (stat.isDirectory()) walk(full);
-								else if (entry.endsWith('.html')) {
+								if (stat.isDirectory()) {
+									if (!(dir === distDir && VERBATIM_DIST_DIRS.has(entry))) walk(full);
+								} else if (entry.endsWith('.html')) {
 									const html = readFileSync(full, 'utf8');
 									let next = html.replace(LEGACY, '');
 									if (!next.includes(MARKER)) {
