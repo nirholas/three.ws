@@ -1,0 +1,78 @@
+#usda 1.0
+(
+	doc = "Factory twin built by three.ws from office files: one layer per source file, layout options as a variant set, and the simulated shift as animation."
+	metersPerUnit = 1
+	upAxis = "Y"
+	startTimeCode = 0
+	endTimeCode = 480
+	timeCodesPerSecond = 24
+	framesPerSecond = 24
+	defaultPrim = "Factory"
+	subLayers = [
+		@./layers/simulation_shift.usda@,
+		@./layers/machines_machine_shop.usda@,
+		@./layers/plan_machine_shop_plan.usda@
+	]
+)
+
+over "Factory"
+{
+	over "Machines" (
+		prepend variantSets = "layout"
+		variants = {
+			string layout = "optimized"
+		}
+	)
+	{
+		variantSet "layout" = {
+				"current" {
+				}
+				"optimized" {
+					over "M01"
+					{
+						double3 xformOp:translate = (7.4875, 0, 2.65)
+					}
+					over "M02"
+					{
+						double3 xformOp:translate = (7.4875, 0, -1.15)
+					}
+					over "M03_1"
+					{
+						double3 xformOp:translate = (7.4875, 0, -4.95)
+					}
+					over "M03_2"
+					{
+						double3 xformOp:translate = (3.6875, 0, -1.15)
+					}
+					over "M04"
+					{
+						double3 xformOp:translate = (3.6875, 0, -4.95)
+					}
+					over "M05"
+					{
+						double3 xformOp:translate = (-0.1125, 0, -4.95)
+					}
+					over "M06"
+					{
+						double3 xformOp:translate = (-0.1125, 0, -1.15)
+					}
+					over "M07"
+					{
+						double3 xformOp:translate = (-3.9125, 0, -1.15)
+					}
+					over "M08"
+					{
+						double3 xformOp:translate = (-3.9125, 0, 2.65)
+					}
+					over "M09"
+					{
+						double3 xformOp:translate = (-0.1125, 0, 2.65)
+					}
+					over "M10"
+					{
+						double3 xformOp:translate = (3.6875, 0, 2.65)
+					}
+				}
+		}
+	}
+}

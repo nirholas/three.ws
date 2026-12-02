@@ -149,6 +149,27 @@ test.describe('/usd variants, measuring, export', () => {
 		expect(problems).toEqual([]);
 	});
 
+	test('the factory twin export (layers, layout variants, simulated shift) opens upright and in meters', async ({ page }) => {
+		const problems = watch(page);
+		await page.goto('/usd');
+		await page.waitForSelector('#usd-empty:not([hidden])');
+		await page.setInputFiles('#usd-dir', join(FIXTURES, 'twin-factory'));
+		await opened(page);
+		const got = await page.evaluate(() => {
+			const d = window.__usd.doc;
+			return { mode: d.mode, up: d.summary.stage.upAxis, mpu: d.summary.stage.metersPerUnit, size: d.summary.bounds.size, end: d.summary.stage.endTimeCode, layers: d.summary.counts.layers, sets: d.summary.variantSets.map((v) => v.variants) };
+		});
+		expect(got.mode).toBe('wasm');
+		expect(got.up).toBe('Y');
+		expect(got.mpu).toBe(1);
+		expect(got.size[0], 'floor width in meters').toBeGreaterThan(20);
+		expect(got.size[1], 'height in meters').toBeLessThan(6);
+		expect(got.end, 'the simulated shift is animation').toBeGreaterThan(0);
+		expect(got.layers).toBeGreaterThanOrEqual(4);
+		expect(got.sets.flat()).toEqual(expect.arrayContaining(['current', 'optimized']));
+		expect(problems.filter((p) => !/ERR_NETWORK_CHANGED/.test(p))).toEqual([]);
+	});
+
 	test('the round-tripped file passes usdchecker with 0 errors', async () => {
 		const file = join(tmpdir(), 'threews-usd-roundtrip.usdz');
 		test.skip(!existsSync(file), 'the round-trip test did not produce a file');

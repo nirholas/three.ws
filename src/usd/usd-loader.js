@@ -569,6 +569,38 @@ async function openWithRuntime(bytes, opts, stageEvent) {
 	let current = [...(variantSelections || [])];
 	let parsed = null;
 
+	/**
+	 * The engine reports material mapping limits through console.warn and its own diagnostics
+	 * ("Warning: in ...") through stderr, which reaches console.error. They describe the file,
+	 * not a fault in the viewer, so they are collected as notes the page can show.
+	 */
+	async function collectingNotes(work) {
+		const originalWarn = console.warn;
+		const originalError = console.error;
+		const collected = [];
+		const note = (text) => {
+			const clean = text.replace(/\s+/g, ' ').trim();
+			if (!collected.includes(clean)) collected.push(clean);
+		};
+		console.warn = (...args) => {
+			const text = args.map(String).join(' ');
+			if (text.startsWith('[USD material]')) note(text.replace(/^\[USD material\]\s*/, ''));
+			else originalWarn.apply(console, args);
+		};
+		console.error = (...args) => {
+			const text = args.map(String).join(' ');
+			const m = /^Warning: in (\S+) at line \d+ of \S+ -- (.*)$/s.exec(text);
+			if (m) note(`${m[1]}: ${m[2]}`);
+			else originalError.apply(console, args);
+		};
+		try {
+			return { result: await work(), notes: collected };
+		} finally {
+			console.warn = originalWarn;
+			console.error = originalError;
+		}
+	}
+
 	async function parse(selections) {
 		stageEvent('parse');
 		return loader.parseAsync(bytes.slice(0), {
@@ -579,6 +611,15 @@ async function openWithRuntime(bytes, opts, stageEvent) {
 			variantSelections: selections,
 			castShadows: false,
 		});
+	}
+
+	async function open(selections) {
+		const { result, notes } = await collectingNotes(async () => {
+			const model = await parse(selections);
+			return { model, built: summarize(model) };
+		});
+		result.built.summary.notes = [...notes, ...dropEmptyTextures(result.model.scene)];
+		return result;
 	}
 
 	function summarize(model) {
@@ -597,8 +638,9 @@ async function openWithRuntime(bytes, opts, stageEvent) {
 	}
 
 	stageEvent('build');
-	parsed = await parse(current);
-	let built = summarize(parsed);
+	const first = await open(current);
+	parsed = first.model;
+	let built = first.built;
 
 	const doc = {
 		mode: 'wasm',
@@ -630,11 +672,11 @@ async function openWithRuntime(bytes, opts, stageEvent) {
 		async setVariant(primPath, setName, selection) {
 			const next = current.filter((s) => !(s.primPath === primPath && s.setName === setName));
 			next.push({ primPath, setName, selection });
-			const nextParsed = await parse(next);
+			const next2 = await open(next);
 			const old = parsed;
-			parsed = nextParsed;
+			parsed = next2.model;
 			current = next;
-			built = summarize(parsed);
+			built = next2.built;
 			old.dispose();
 			return built.wrapped;
 		},
@@ -665,6 +707,32 @@ async function openWithRuntime(bytes, opts, stageEvent) {
 		},
 	};
 	return doc;
+}
+
+const TEXTURE_SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'bumpMap', 'displacementMap', 'specularMap'];
+
+/**
+ * A material can reference a texture whose image the stage does not carry. Left in place it makes
+ * the renderer warn on every frame, so the slot is cleared and the gap is reported as a note.
+ */
+function dropEmptyTextures(scene) {
+	const notes = [];
+	const seen = new Set();
+	scene.traverse((o) => {
+		const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+		for (const m of mats) {
+			if (seen.has(m)) continue;
+			seen.add(m);
+			for (const slot of TEXTURE_SLOTS) {
+				if (m[slot] && m[slot].image === null) {
+					m[slot] = null;
+					m.needsUpdate = true;
+					notes.push(`Material ${m.name || '(unnamed)'} references a ${slot} texture the file does not contain, so it is shown without it.`);
+				}
+			}
+		}
+	});
+	return notes;
 }
 
 function buildUsdz(pxr, model, originalBytes, name, extension) {

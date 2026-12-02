@@ -278,7 +278,8 @@ function renderStagePanel() {
 			['Rigid bodies', c.rigidBodies ?? 0], ['Colliders', c.colliders ?? 0], ['Joints', c.joints ?? 0],
 			['Skeletons', c.skeletons ?? 0], ['Animations', c.animations ?? 0],
 		]) +
-		(types ? `<h4>Prim types</h4><p>${types}</p>` : '');
+		(types ? `<h4>Prim types</h4><p>${types}</p>` : '') +
+		(s.notes?.length ? `<h4>Notes from the engine</h4>${s.notes.map((n) => `<div class="usd-arc">${esc(n)}</div>`).join('')}` : '');
 }
 
 function renderTreePanel() {

@@ -1,0 +1,87 @@
+#usda 1.0
+(
+	doc = "Walls and floors read from machine-shop-plan.pptx by three.ws."
+	metersPerUnit = 1
+	upAxis = "Y"
+)
+
+def Xform "Factory"
+{
+	def Xform "Building" (
+		kind = "component"
+	)
+	{
+		def Cube "wall_1"
+		{
+			double size = 1
+			float3[] extent = [(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5)]
+			color3f[] primvars:displayColor = [(0.78, 0.78, 0.8)]
+			double3 xformOp:translate = (0, 1.35, -7)
+			float3 xformOp:scale = (24, 2.7, 0.225)
+			uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+		}
+		def Cube "wall_2"
+		{
+			double size = 1
+			float3[] extent = [(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5)]
+			color3f[] primvars:displayColor = [(0.78, 0.78, 0.8)]
+			double3 xformOp:translate = (-0.0001, 1.35, 7)
+			float3 xformOp:scale = (23.9998, 2.7, 0.225)
+			uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+		}
+		def Cube "wall_3"
+		{
+			double size = 1
+			float3[] extent = [(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5)]
+			color3f[] primvars:displayColor = [(0.78, 0.78, 0.8)]
+			double3 xformOp:translate = (11.9998, 1.35, 0)
+			float xformOp:rotateY = -90
+			float3 xformOp:scale = (14, 2.7, 0.225)
+			uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:scale"]
+		}
+		def Cube "wall_4"
+		{
+			double size = 1
+			float3[] extent = [(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5)]
+			color3f[] primvars:displayColor = [(0.78, 0.78, 0.8)]
+			double3 xformOp:translate = (-6, 1.35, 0)
+			float xformOp:rotateY = -90
+			float3 xformOp:scale = (14, 2.7, 0.225)
+			uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:scale"]
+		}
+		def Cube "wall_5"
+		{
+			double size = 1
+			float3[] extent = [(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5)]
+			color3f[] primvars:displayColor = [(0.78, 0.78, 0.8)]
+			double3 xformOp:translate = (-12, 1.35, 0)
+			float xformOp:rotateY = -90
+			float3 xformOp:scale = (14, 2.7, 0.225)
+			uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:scale"]
+		}
+		def Mesh "floor_Room_1"
+		{
+			int[] faceVertexCounts = [4]
+			int[] faceVertexIndices = [0, 1, 2, 3]
+			point3f[] points = [(-5.8125, 0.001, -6.85), (-5.8125, 0.001, 6.875), (11.85, 0.001, 6.875), (11.85, 0.001, -6.85)]
+			float3[] extent = [(-5.8125, 0.001, -6.85), (11.85, 0.001, 6.875)]
+			normal3f[] normals = [(0, 1, 0)] (
+				interpolation = "constant"
+			)
+			color3f[] primvars:displayColor = [(0.55, 0.57, 0.6)]
+			custom string twin:room = "Room 1"
+		}
+		def Mesh "floor_Room_2"
+		{
+			int[] faceVertexCounts = [4]
+			int[] faceVertexIndices = [0, 1, 2, 3]
+			point3f[] points = [(-11.8125, 0.001, -6.85), (-11.8125, 0.001, 6.875), (-6.15, 0.001, 6.875), (-6.15, 0.001, -6.85)]
+			float3[] extent = [(-11.8125, 0.001, -6.85), (-6.15, 0.001, 6.875)]
+			normal3f[] normals = [(0, 1, 0)] (
+				interpolation = "constant"
+			)
+			color3f[] primvars:displayColor = [(0.55, 0.57, 0.6)]
+			custom string twin:room = "Room 2"
+		}
+	}
+}
