@@ -30,6 +30,26 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY requirements.txt /app/requirements.txt
 RUN pip install -r /app/requirements.txt
 
+# Photoreal gate: SAM 2 (Apache-2.0) re-segments every Cosmos output on CPU and the image is
+# kept only if its masks still match the render. CPU torch wheels keep the image free of CUDA;
+# sam2 builds against that torch (no isolation) and skips its optional CUDA extension. The
+# tiny checkpoint is pinned by sha256, the same file the live proof ran on 2026-12-02.
+ARG TORCH_VERSION=2.15.0+cpu
+ARG TORCHVISION_VERSION=0.29.2+cpu
+ARG SAM2_CKPT_URL=https://dl.fbaipublicfiles.com/segment_anything_2/092824/sam2.1_hiera_tiny.pt
+ARG SAM2_CKPT_SHA256=7402e0d864fa82708a20fbd15bc84245c2f26dff0eb43a4b5b93452deb34be69
+RUN pip install --index-url https://download.pytorch.org/whl/cpu \
+        torch==${TORCH_VERSION} torchvision==${TORCHVISION_VERSION} \
+    && pip install hydra-core==1.3.8 iopath==0.1.10 tqdm setuptools wheel \
+    && SAM2_BUILD_CUDA=0 pip install --no-build-isolation --no-deps sam2==1.1.0 \
+    && mkdir -p /opt/sam2 \
+    && python -c "import urllib.request,sys; urllib.request.urlretrieve(sys.argv[1], '/opt/sam2/sam2.1_hiera_tiny.pt')" "${SAM2_CKPT_URL}" \
+    && echo "${SAM2_CKPT_SHA256}  /opt/sam2/sam2.1_hiera_tiny.pt" | sha256sum -c -
+ENV SAM2_CHECKPOINT=/opt/sam2/sam2.1_hiera_tiny.pt
+# Build gate: the predictor loads the checkpoint and segments an image, so a broken SAM 2
+# install fails the build instead of the first paid photoreal job.
+RUN python -c "import numpy as np, torch; from sam2.build_sam import build_sam2; from sam2.sam2_image_predictor import SAM2ImagePredictor; p = SAM2ImagePredictor(build_sam2('configs/sam2.1/sam2.1_hiera_t.yaml', '/opt/sam2/sam2.1_hiera_tiny.pt', device='cpu')); img = np.zeros((64, 64, 3), np.uint8); img[16:48, 16:48] = 200; p.set_image(img); m, s, _ = p.predict(box=np.array([16, 16, 48, 48]), multimask_output=False); assert m.shape[-2:] == (64, 64), m.shape; print('sam2 ok', float(s[0]))"
+
 ARG KUBRIC_COMMIT=61f2422c84bab75006df33c6989e0b483db3ccfe
 RUN git clone https://github.com/google-research/kubric.git /opt/kubric \
     && git -C /opt/kubric checkout ${KUBRIC_COMMIT} \

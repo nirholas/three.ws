@@ -54,6 +54,6 @@ The Dockerfile runs both suites, so a regression fails the image:
 - `GCS_BUCKET` (required): output bucket.
 - `MAX_CONCURRENT`: parallel jobs per instance (default 1; Cycles uses every core).
 - `SAMPLES`: Cycles samples per pixel (default 24, denoised).
-- `COSMOS_URL`, `COSMOS_KEY`, `SAM2_CHECKPOINT`: the optional photoreal transfer pass ([photoreal.py](photoreal.py)); without them `photoreal` jobs get a 503.
+- `COSMOS_URL`, `COSMOS_KEY`, `SAM2_CHECKPOINT`: the photoreal transfer pass ([photoreal.py](photoreal.py)); without them `photoreal` jobs get a 503. The image bakes SAM 2 (CPU torch) and the sha256-pinned `sam2.1_hiera_tiny.pt` checkpoint and sets `SAM2_CHECKPOINT`; a build gate loads the predictor and segments a test image. [cloudbuild.yaml](cloudbuild.yaml) sets `COSMOS_URL` (substitution `_COSMOS_URL`, the `model-cosmos` worker) and `COSMOS_KEY` from the `cosmos-worker-key` secret.
 
 Deploy: [cloudbuild.yaml](cloudbuild.yaml) builds, pushes and deploys `synthetic-data-service` to Cloud Run at min 0 instances.

@@ -13,6 +13,9 @@ substitutions:
   # for minutes, so a cold start is a small share.
   _MIN_INSTANCES: "0"
   _MAX_INSTANCES: "3"
+  # Photoreal pass: the model-cosmos worker (europe-west4). Its bearer key comes from the
+  # cosmos-worker-key secret; SAM2_CHECKPOINT is baked into the image.
+  _COSMOS_URL: https://model-cosmos-lp642k3kpa-ez.a.run.app
 
 steps:
   - id: build
@@ -58,8 +61,8 @@ steps:
       - --allow-unauthenticated
       # This step owns the whole env set of this service only (never
       # three-ws-api, which must only ever get --update-env-vars).
-      - --set-env-vars=GCS_BUCKET=${_GCS_BUCKET},MAX_CONCURRENT=1
-      - --set-secrets=API_KEY=avatar-reconstruction-key:latest
+      - --set-env-vars=GCS_BUCKET=${_GCS_BUCKET},MAX_CONCURRENT=1,COSMOS_URL=${_COSMOS_URL}
+      - --set-secrets=API_KEY=avatar-reconstruction-key:latest,COSMOS_KEY=cosmos-worker-key:latest
 
 images:
   - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:$SHORT_SHA

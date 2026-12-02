@@ -120,6 +120,8 @@ Live proof on 2026-12-02, three frames of the 500-image warehouse set on the `mo
 
 A cold start loads the 35 GB checkpoint over the gcsfuse weights mount in about 18.5 minutes (1109.8 s measured). A job that arrives meanwhile waits up to `LOAD_WAIT_SECS` (default 2400 s) and fails at once with `model_unavailable` if the load gives up. Plan for that first wait when a job asks for photoreal after the worker has scaled to zero.
 
+The production worker carries the whole pass: the image bakes SAM 2 with the pinned tiny checkpoint, and the deploy sets `COSMOS_URL` and `COSMOS_KEY`, so a recipe with `photoreal: true` runs it end to end (photoreal is always a paid render).
+
 To rerun the proof, set `COSMOS_URL`, `COSMOS_KEY` (secret `cosmos-worker-key`) and `SAM2_CHECKPOINT`, then run `python workers/synthetic-data/tools/run_photoreal_proof.py <dataset dir> 3` on a rendered dataset that holds `depth/`, `instance/`, `images/` and `annotations/coco.json`.
 
 ### One-epoch detector check
