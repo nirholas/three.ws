@@ -17,7 +17,10 @@ Every POST needs `Authorization: Bearer $THREE_LIVE_WORKER_TOKEN`.
 - `POST /build` with `{ code, width?, height?, heroWidth?, heroHeight? }`. Validates
   the script first. When it is valid, one CLI session produces:
   - the quad contact sheet (front, top, right and iso, with grid and annotations)
-  - a hero frame at the camera view
+  - a hero frame at the camera view: a clean render with grid and annotations
+    off (the MCP render tool defaults both on), rendered 24 px taller and
+    cropped so the CLI's fixed "CAMERA" viewport label is gone (`cropPngTop` in
+    `png.js`). It is the gallery thumbnail and the share image.
   - GLB and USDZ exports
   - a play link (`/scene-forge/play#s=z:...`)
   

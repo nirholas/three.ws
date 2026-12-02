@@ -27,7 +27,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { isolate, withLimits, SANDBOX_UID } from '../../api/_lib/sandbox/exec-core.js';
-import { compactPng } from './png.js';
+import { compactPng, cropPngTop } from './png.js';
 
 export const TOOL_NAMES = Object.freeze([
 	'three_live_validate',
@@ -51,6 +51,9 @@ const FORBIDDEN_ARGS = ['inputPath', 'outputPath', 'texturePackPath', 'aiEndpoin
 export const MAX_SCRIPT_BYTES = 1024 * 1024;
 const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
 const MAX_DIM = 2048;
+// three-live-cli stamps its viewport label in a fixed 44x13 px box at (8, 8)
+// on every single-view render, whatever the output size.
+const HERO_LABEL_ROWS = 24;
 const DATA_IMAGE = /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=\s]+$/;
 
 export class WorkerInputError extends Error {
@@ -289,6 +292,18 @@ export function createRunner({ bin, isolation, ai = {}, playBase, jobsDir = tmpd
 	}
 
 	/**
+	 * The hero frame is the gallery thumbnail and the share image, so it is a
+	 * beauty render: grid and annotations off (the MCP render tool defaults both
+	 * on), rendered HERO_LABEL_ROWS taller and cropped back to size so the CLI's
+	 * "CAMERA" viewport label is gone.
+	 */
+	function cleanHero(image) {
+		if (!image) return null;
+		const buf = cropPngTop(Buffer.from(image.base64, 'base64'), HERO_LABEL_ROWS);
+		return { ...image, base64: buf.toString('base64'), bytes: buf.length };
+	}
+
+	/**
 	 * The full build Scene Forge needs for one script: diagnostics, a quad
 	 * contact sheet, a hero frame, GLB, USDZ and a share link, in one session.
 	 */
@@ -307,7 +322,7 @@ export function createRunner({ bin, isolation, ai = {}, playBase, jobsDir = tmpd
 			const usdzPath = path.join(dir, 'scene.usdz');
 			const calls = [
 				{ name: 'three_live_render', arguments: { code, view: 'quad', grid: true, annotations: true, width: clampInt(width, 256, MAX_DIM), height: clampInt(height, 256, MAX_DIM), ...tp } },
-				{ name: 'three_live_render', arguments: { code, view: 'camera', width: clampInt(heroWidth, 256, MAX_DIM), height: clampInt(heroHeight, 256, MAX_DIM), ...tp } },
+				{ name: 'three_live_render', arguments: { code, view: 'camera', grid: false, annotations: false, width: clampInt(heroWidth, 256, MAX_DIM), height: clampInt(heroHeight, 256, MAX_DIM - HERO_LABEL_ROWS) + HERO_LABEL_ROWS, ...tp } },
 				{ name: 'three_live_convert', arguments: { code, format: 'glb', outputPath: glbPath, ...tp } },
 				{ name: 'three_live_convert', arguments: { code, format: 'usdz', outputPath: usdzPath, ...tp } },
 				...(playBase ? [{ name: 'three_live_link', arguments: { code, base: playBase } }] : []),
@@ -322,7 +337,7 @@ export function createRunner({ bin, isolation, ai = {}, playBase, jobsDir = tmpd
 				validation: report,
 				render: sheetR.json,
 				sheet: sheetR.images[0] || null,
-				hero: heroR.images[0] || null,
+				hero: cleanHero(heroR.images[0]),
 				glb,
 				usdz,
 				glbReport: glbR.json,

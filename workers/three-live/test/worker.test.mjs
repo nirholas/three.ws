@@ -16,12 +16,12 @@
 
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { inflateSync } from 'node:zlib';
+import { crc32, deflateSync, inflateSync } from 'node:zlib';
 import test from 'node:test';
 
 import { detectIsolation } from '../../../api/_lib/sandbox/exec-core.js';
 import { createRunner, sanitizeArgs, WorkerInputError } from '../cli.js';
-import { compactPng } from '../png.js';
+import { compactPng, cropPngTop, decodePng, encodePng } from '../png.js';
 
 const BIN = process.env.THREE_LIVE_CLI_BIN || '/usr/local/bin/three-live-cli';
 const iso = detectIsolation();
@@ -57,6 +57,63 @@ test('sanitizeArgs drops path and host arguments and refuses unknown tools', () 
 	assert.throws(() => sanitizeArgs('three_live_validate', { code: 'x'.repeat(1024 * 1024 + 1) }), /1 MiB/);
 });
 
+// Filter one scanline the way an encoder would, so decodePng is checked
+// against all five PNG filter types and not only what encodePng writes.
+function filterRow(type, row, prev, bpp) {
+	const out = Buffer.alloc(row.length);
+	for (let i = 0; i < row.length; i++) {
+		const a = i >= bpp ? row[i - bpp] : 0;
+		const b = prev[i];
+		const c = i >= bpp ? prev[i - bpp] : 0;
+		const p = a + b - c;
+		const pr = Math.abs(p - a) <= Math.abs(p - b) && Math.abs(p - a) <= Math.abs(p - c) ? a : Math.abs(p - b) <= Math.abs(p - c) ? b : c;
+		const pred = [0, a, b, (a + b) >> 1, pr][type];
+		out[i] = (row[i] - pred) & 0xff;
+	}
+	return out;
+}
+
+function pngChunk(type, data) {
+	const len = Buffer.alloc(4);
+	len.writeUInt32BE(data.length);
+	const body = Buffer.concat([Buffer.from(type, 'latin1'), data]);
+	const crc = Buffer.alloc(4);
+	crc.writeUInt32BE(crc32(body) >>> 0);
+	return Buffer.concat([len, body, crc]);
+}
+
+test('decodePng reads every filter type and cropPngTop drops exactly the top rows', () => {
+	const width = 7;
+	const bpp = 4;
+	const rows = Array.from({ length: 10 }, (_, y) => Buffer.from(Array.from({ length: width * bpp }, (_, i) => (y * 37 + i * 11 + ((i * y) % 5) * 29) & 0xff)));
+	const raw = [];
+	let prev = Buffer.alloc(width * bpp);
+	rows.forEach((row, y) => {
+		const type = y % 5;
+		raw.push(Buffer.from([type]), filterRow(type, row, prev, bpp));
+		prev = row;
+	});
+	const ihdr = Buffer.alloc(13);
+	ihdr.writeUInt32BE(width, 0);
+	ihdr.writeUInt32BE(rows.length, 4);
+	ihdr[8] = 8;
+	ihdr[9] = 6;
+	const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), pngChunk('IHDR', ihdr), pngChunk('IDAT', deflateSync(Buffer.concat(raw))), pngChunk('IEND', Buffer.alloc(0))]);
+
+	const img = decodePng(png);
+	assert.equal(img.width, width);
+	assert.equal(img.height, 10);
+	assert.deepEqual(img.rows, rows);
+	assert.deepEqual(decodePng(encodePng(img)).rows, rows, 'encodePng round-trips');
+
+	const cropped = decodePng(cropPngTop(png, 3));
+	assert.equal(cropped.height, 7);
+	assert.deepEqual(cropped.rows, rows.slice(3));
+
+	assert.equal(cropPngTop(png, 10), png, 'never crops an image away entirely');
+	assert.equal(cropPngTop(Buffer.from('not a png'), 3).toString(), 'not a png');
+});
+
 test('compactPng shrinks a stored-block PNG without changing its pixels', { skip }, async () => {
 	const r = await runner.tool('three_live_render', { code: GEAR_SCENE, view: 'camera', width: 256, height: 256 });
 	assert.equal(r.isError, false, r.error || '');
@@ -64,6 +121,57 @@ test('compactPng shrinks a stored-block PNG without changing its pixels', { skip
 	assert.ok(png.length < 256 * 256 * 4, `expected a compressed PNG, got ${png.length} bytes`);
 	assert.equal(compactPng(png).length, png.length, 'compacting twice changes nothing');
 	assert.ok(inflateSync(png.subarray(png.indexOf('IDAT') + 4, png.lastIndexOf('IEND') - 8)).length > 0);
+});
+
+// A scene with no blue in it, so any cyan pixel in a render is the CLI's
+// annotation overlay (AABB wireframes and name callouts), never the scene.
+const WARM_SCENE = `
+const floor = new THREE.Mesh(new THREE.BoxGeometry(4, 0.1, 4), new THREE.MeshStandardMaterial({ color: 0x78716c }));
+floor.name = 'floor'; floor.position.y = -0.05; scene.add(floor);
+const crate = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), new THREE.MeshStandardMaterial({ color: 0xf97316 }));
+crate.name = 'crate'; crate.position.y = 0.3; scene.add(crate);
+const key = new THREE.DirectionalLight(0xffffff, 2); key.position.set(2, 4, 3); scene.add(key);
+scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+`;
+
+const annotationPixels = (img) => {
+	let n = 0;
+	for (const r of img.rows) for (let x = 0; x < img.width; x++) {
+		const o = x * img.bpp;
+		if (r[o + 2] > 200 && r[o + 1] > 150 && r[o] < 120) n++;
+	}
+	return n;
+};
+
+// The CLI stamps its viewport label in a fixed 44x13 px box at (8, 8). Any
+// pixel there that differs from the sky at the centre of its row is the label.
+const labelPixels = (img) => {
+	let n = 0;
+	for (let y = 0; y < 24; y++) {
+		const r = img.rows[y];
+		const bg = Math.floor(img.width / 2) * img.bpp;
+		for (let x = 0; x < 64; x++) {
+			let d = 0;
+			for (let k = 0; k < 3; k++) d = Math.max(d, Math.abs(r[x * img.bpp + k] - r[bg + k]));
+			if (d > 12) n++;
+		}
+	}
+	return n;
+};
+
+test('the hero frame is a clean render: no grid, no annotations, no viewport label', { skip, timeout: 120_000 }, async () => {
+	const debug = await runner.tool('three_live_render', { code: WARM_SCENE, view: 'camera', grid: true, annotations: true, width: 600, height: 315 });
+	const debugImg = decodePng(Buffer.from(debug.images[0].base64, 'base64'));
+	assert.ok(annotationPixels(debugImg) > 100, 'the detector sees the annotation overlay on a debug render');
+	assert.ok(labelPixels(debugImg) > 20, 'the detector sees the viewport label on a raw render');
+
+	const b = await runner.build({ code: WARM_SCENE, width: 512, height: 512, heroWidth: 600, heroHeight: 315 });
+	assert.equal(b.ok, true, b.error || '');
+	const hero = decodePng(Buffer.from(b.hero.base64, 'base64'));
+	assert.equal(hero.width, 600);
+	assert.equal(hero.height, 315);
+	assert.equal(annotationPixels(hero), 0, 'hero carries the annotation overlay');
+	assert.equal(labelPixels(hero), 0, 'hero carries the viewport label');
 });
 
 test('build returns diagnostics, a contact sheet, a hero frame, GLB, USDZ and a play link', { skip, timeout: 120_000 }, async () => {
