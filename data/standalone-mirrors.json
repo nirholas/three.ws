@@ -899,6 +899,13 @@
 			"npm": null
 		},
 		{
+			"repo": "threews-vision-assistant",
+			"path": "satellites/vision-assistant",
+			"direction": "out",
+			"exporter": "growth-satellites",
+			"npm": null
+		},
+		{
 			"repo": "3d-avatar-companion",
 			"path": "walk-sdk",
 			"direction": "out",

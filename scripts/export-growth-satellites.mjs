@@ -63,9 +63,11 @@ function copyProject(target) {
 		recursive: true,
 		filter: (path) => !['node_modules', '.git'].includes(path.split('/').at(-1)) && !operatorState.has(path),
 	});
+	// A satellite with its own LICENSE or NOTICE (one derived from a third party's project) keeps
+	// it: Apache-2.0 requires a redistribution to carry the original attribution.
 	for (const legal of ['LICENSE', 'NOTICE']) {
 		const sourceFile = join(REPO, legal);
-		if (existsSync(sourceFile)) cpSync(sourceFile, join(destination, legal));
+		if (existsSync(sourceFile) && !existsSync(join(source, legal))) cpSync(sourceFile, join(destination, legal));
 	}
 	const packageJson = JSON.parse(readFileSync(join(destination, 'package.json'), 'utf8'));
 	if (!packageJson.license) throw new Error(`${target.name} package.json has no license`);
@@ -105,8 +107,14 @@ function assertBundleMatchesSource(target, destination) {
 
 function verifyProject(target, destination) {
 	if (OFFLINE) return;
-	run('npm', ['ci', '--ignore-scripts'], destination);
-	run('npm', ['test'], destination);
+	// A satellite locked with pnpm installs and tests with the pnpm version its package.json pins.
+	if (existsSync(join(destination, 'pnpm-lock.yaml'))) {
+		run('corepack', ['pnpm', 'install', '--frozen-lockfile', '--ignore-scripts'], destination);
+		run('corepack', ['pnpm', 'test'], destination);
+	} else {
+		run('npm', ['ci', '--ignore-scripts'], destination);
+		run('npm', ['test'], destination);
+	}
 	if (target.build) {
 		run('npm', ['run', 'build'], destination);
 		if (!existsSync(join(destination, 'dist', 'index.js'))) {

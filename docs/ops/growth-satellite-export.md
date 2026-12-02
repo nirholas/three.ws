@@ -1,6 +1,6 @@
 # Growth satellite export and publication
 
-The agent starter, GLB Quality Gate, and Oracle Desk are intentionally small public front doors. Their
+The agent starter, GLB Quality Gate, Oracle Desk, and Vision Assistant are intentionally small public front doors. Their
 canonical source stays in this monorepo under [`satellites/`](../../satellites), and a one-way
 export creates standalone Git histories ready for their own repositories.
 
@@ -13,8 +13,10 @@ npm run export:growth-satellites
 The exporter:
 
 1. replaces only `dist/growth-satellites/`;
-2. copies each curated source plus the root Apache-2.0 license and notice;
-3. installs locked dependencies;
+2. copies each curated source plus the root Apache-2.0 license and notice, except that a satellite
+   carrying its own `LICENSE` or `NOTICE` (a derived work such as vision-assistant) keeps it, so the
+   upstream attribution Apache-2.0 requires is never overwritten;
+3. installs locked dependencies (`corepack pnpm` for a satellite with `pnpm-lock.yaml`, otherwise `npm ci`);
 4. runs each satellite's real tests;
 5. builds the committed JavaScript Action bundle;
 6. creates a clean, single-commit `main` history for each repository;
@@ -26,7 +28,7 @@ For a structural export without network-dependent installs:
 npm run export:growth-satellites -- --offline
 ```
 
-Build only one tree with `--target agent-starter`, `--target glb-quality-gate`, or `--target oracle-desk`. A custom
+Build only one tree with `--target agent-starter`, `--target glb-quality-gate`, `--target oracle-desk`, or `--target vision-assistant`. A custom
 `--out` is allowed only beneath this repository's `dist/` directory.
 
 ## Publish
@@ -36,6 +38,7 @@ The destination repositories are (the exporter reads them from `data/standalone-
 - `https://github.com/nirholas/threews-agent-starter`
 - `https://github.com/nirholas/glb-quality-gate`
 - `https://github.com/nirholas/oracle-desk`
+- `https://github.com/nirholas/threews-vision-assistant`
 
 Create each as a public, empty repository. The exporter prints the exact `remote add` and
 `push` commands for the generated tree. Never pull, fetch, or merge a satellite into the
@@ -64,6 +67,14 @@ After publishing Oracle Desk:
 2. confirm the exported tree holds no `data/` directory or `.env` (the exporter drops a satellite's
    top-level operator state, but check the manifest's file count against the source);
 3. add the repository topics `solana`, `trading-desk`, `autonomous-agents`, and `three-ws`.
+
+After publishing Vision Assistant:
+
+1. clone the published repository fresh, run `corepack pnpm install --frozen-lockfile`, put a three.ws
+   API key in `.env.local`, run `pnpm dev`, and hold one typed and one spoken conversation with a
+   shared picture;
+2. confirm `NOTICE` still credits Convai Technologies Inc. and lists the three.ws changes;
+3. add the repository topics `voice-assistant`, `computer-vision`, `ai-agents`, and `three-ws`.
 
 ## Update the monorepo after publication
 

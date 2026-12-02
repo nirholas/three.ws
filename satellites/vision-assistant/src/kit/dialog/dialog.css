@@ -1,0 +1,66 @@
+/* The scrim: the modal dialog's backdrop, over the whole page. */
+.threews-dialog::backdrop {
+  background: var(--threews-scrim);
+}
+
+.threews-dialog[open] {
+  display: flex;
+}
+
+.threews-dialog {
+  display: none;
+  inset: 0;
+  margin: auto;
+  border: 0;
+  color: var(--threews-text-primary);
+  font: inherit;
+  flex-direction: column;
+  gap: var(--threews-space-16);
+  box-sizing: border-box;
+  width: 400px;
+  max-width: calc(100% - 2 * var(--threews-space-16));
+  padding: var(--threews-space-24);
+  border-radius: var(--threews-radius-l);
+  background: var(--threews-surface-sheet);
+  box-shadow:
+    inset 0 0 0 1px var(--threews-edge),
+    0 24px 64px var(--threews-shadow-soft);
+}
+
+.threews-dialog__words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--threews-space-8);
+}
+
+.threews-dialog__title {
+  margin: 0;
+  color: var(--threews-text-primary);
+  font-size: var(--threews-size-heading);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.threews-dialog__body {
+  margin: 0;
+  color: var(--threews-text-secondary);
+  font-size: var(--threews-size-body);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* Each sentence on its own line, so the dialog keeps one height whatever its words. */
+.threews-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--threews-space-8);
+  /* 16 of the gap and 8 more: actions stand 24 under what is above them. */
+  margin-top: var(--threews-space-8);
+}
+
+/* Forced colors drop the shadow that draws the edge: a border stands in for it. */
+@media (forced-colors: active) {
+  .threews-dialog {
+    border: 1px solid CanvasText;
+  }
+}

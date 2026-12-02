@@ -1,0 +1,320 @@
+/* The Island stands 16 in from its place's sides: in a narrow column it takes the column less 32. */
+.threews-island {
+  --threews-island-band: calc(40px * (1 + (var(--threews-text-scale) - 1) * 2 / 3));
+
+  --threews-island-grow: calc((var(--threews-text-scale) - 1) * 20px / 3);
+  display: flex;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--threews-island-band);
+  padding: 0 var(--threews-space-16);
+}
+
+.threews-island__surface {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--threews-edge-island);
+  border-radius: calc(var(--threews-island-band) / 2);
+  background: var(--threews-surface-island);
+
+  box-shadow: 0 12px 32px var(--threews-shadow-soft);
+  color: var(--threews-text-primary);
+}
+
+.threews-island__content {
+  animation: threews-island-in var(--threews-motion-fast) var(--threews-motion-ease);
+}
+
+.threews-island__surface[hidden] {
+  display: none;
+}
+
+.threews-island__surface[data-form^='banner'] {
+  border-radius: var(--threews-radius-l);
+}
+
+/* A toast on two lines keeps radius 20 at every text size (N-FIT step 3). */
+.threews-island__surface:has(.threews-island__toast--two-lines) {
+  border-radius: 20px;
+}
+
+@keyframes threews-island-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.threews-island--over-lighter .threews-island__surface {
+  border-color: var(--threews-edge-key);
+}
+
+.threews-island--over-picture .threews-island__surface {
+  box-shadow: none;
+}
+
+/* ---- Toast, Undo toast, persistent problem ------------------------------------------------------ */
+
+.threews-island__toast {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  max-width: min(458px, 100%);
+  min-height: calc(var(--threews-island-band) - 2px);
+  padding: 0 calc(5px + var(--threews-island-grow)) 0 calc(15px + var(--threews-island-grow));
+  font-size: var(--threews-size-control);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.threews-island__toast[data-fit='no-close'],
+.threews-island__toast[data-fit='brief'],
+.threews-island__toast[data-fit='two-lines'] {
+  padding-right: calc(15px + var(--threews-island-grow));
+}
+
+.threews-island__toast--action[data-fit] {
+  padding-right: calc(5px + var(--threews-island-grow));
+}
+
+.threews-island__toast--loader {
+  padding-left: 9px;
+}
+
+.threews-island__toast--warn {
+  padding-left: 13px;
+}
+
+.threews-island__toast--loader > .threews-lens {
+  margin-right: 10px;
+}
+
+.threews-island__mark {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--threews-text-primary);
+}
+
+.threews-island__mark--warn {
+  background: var(--threews-warn);
+}
+
+.threews-island__icon {
+  flex: none;
+  margin-right: 8px;
+}
+
+.threews-island__line {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.threews-island__detail {
+  flex: none;
+  white-space: pre;
+  color: var(--threews-text-secondary);
+  font-weight: 400;
+}
+
+.threews-island__toast.threews-island__toast--two-lines {
+  align-items: flex-start;
+  padding: 10px 15px;
+  white-space: normal;
+}
+
+.threews-island__toast--two-lines > .threews-island__line {
+  display: block;
+  line-height: 1.4;
+  text-wrap: pretty;
+  hyphens: auto;
+}
+
+.threews-island__toast--two-lines > .threews-island__mark {
+  margin-top: calc((1.4em - 6px) / 2);
+  margin-right: 10px;
+}
+
+.threews-island__toast--two-lines > .threews-island__icon {
+  margin-top: calc((1.4em - 16px) / 2);
+  margin-right: 10px;
+}
+
+.threews-island__toast--two-lines > .threews-island__action {
+  align-self: center;
+}
+
+.threews-island__action.threews-button {
+  --threews-control-gain: calc(20 / 28);
+  margin-left: 12px;
+  padding: 0 calc(12px + var(--threews-island-grow));
+}
+
+.threews-island__action svg {
+  width: 14px;
+  height: 14px;
+}
+
+.threews-island__toast--loader > .threews-island__action {
+  margin-left: 14px;
+}
+
+/* A toast's close: always shown, pointer only (Esc is its key), 8 after the words, 10 after an
+   action (12 in the loader form), 6 from the edge; glyph 12 in text.secondary, text.primary while
+   the Island is under the pointer. */
+.threews-island__close {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--threews-text-secondary);
+  cursor: pointer;
+}
+
+/* Every control here takes a press over 44 . */
+.threews-island__close::before,
+.threews-island__dot::before {
+  position: absolute;
+  inset: min(0px, calc((100% - var(--threews-target)) / 2));
+  content: '';
+}
+
+.threews-island__surface:hover .threews-island__close,
+.threews-island__close:hover {
+  color: var(--threews-text-primary);
+}
+
+.threews-island__close--toast {
+  margin-left: 8px;
+}
+
+.threews-island__action + .threews-island__close--toast {
+  margin-left: 10px;
+}
+
+.threews-island__toast--loader > .threews-island__action + .threews-island__close--toast {
+  margin-left: 12px;
+}
+
+/* ---- The dot: 40, the notification's glyph, a badge until resolved ------------------------------ */
+
+.threews-island__dot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--threews-island-band) - 2px);
+  height: calc(var(--threews-island-band) - 2px);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--threews-text-primary);
+  cursor: pointer;
+}
+
+.threews-island__badge {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--threews-surface-island);
+  border-radius: var(--threews-radius-badge);
+  background: var(--threews-text-primary);
+}
+
+.threews-island__badge--second {
+  right: 12px;
+}
+
+.threews-island__badge--warn {
+  background: var(--threews-warn);
+}
+
+.threews-island__banner {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 458px;
+  max-width: 100%;
+  padding: 15px 17px;
+}
+
+.threews-island__banner-text {
+  margin-bottom: 12px;
+}
+
+.threews-island__banner-text::after {
+  display: block;
+  clear: both;
+  content: '';
+}
+
+.threews-island__float {
+  float: right;
+  width: 24px;
+  height: 18px;
+}
+
+.threews-island__title,
+.threews-island__body {
+  display: block;
+  text-wrap: pretty;
+  hyphens: auto;
+}
+
+.threews-island__title {
+  font-size: var(--threews-size-body);
+  font-weight: 600;
+}
+
+.threews-island__body {
+  margin-top: 4px;
+  color: var(--threews-text-secondary);
+  font-size: var(--threews-size-control);
+  line-height: 1.4;
+}
+
+.threews-island__banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.threews-island__banner-actions > .threews-button {
+  --threews-control-gain: 0;
+  padding: 0 14px;
+}
+
+.threews-island__banner-actions--two > .threews-button {
+  flex: 1 1 calc(50% - 4px);
+  min-width: max-content;
+}
+
+.threews-island__banner > .threews-island__close {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+}
+
+/* Its ring stands on the tool's own edge, inside the 24 corner. */
+.threews-island__banner > .threews-island__close:focus-visible {
+  outline-offset: 0;
+}
+
+/* Reduce motion keeps the fade, which is all the Island does: no morph, no slide. */

@@ -1,0 +1,430 @@
+.threews-button {
+  --threews-control-height: 32px;
+  --threews-control-gain: 1;
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: calc(
+    var(--threews-control-height) *
+      (1 + (var(--threews-text-scale) - 1) * var(--threews-control-gain))
+  );
+  margin: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--threews-radius-s);
+  background-color: transparent;
+  color: var(--threews-text-primary);
+  font: inherit;
+  font-size: var(--threews-size-control);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition-property: background-color, box-shadow, scale;
+  transition-duration: var(--threews-motion-fast);
+  transition-timing-function: var(--threews-motion-ease);
+}
+
+/* Every control takes a press over 44 where the room allows : an invisible pad
+   that reaches past each side by half of what the button lacks. */
+.threews-button::before {
+  position: absolute;
+  inset: min(0px, calc((100% - var(--threews-target)) / 2));
+  content: '';
+}
+
+.threews-button.threews-disabled::before {
+  content: none;
+}
+
+.threews-button__content {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.threews-button__icon {
+  flex: none;
+}
+
+/* Primary: accent.user. Hover is the fill at 90 % as a color, since an opacity would fade the label. */
+.threews-button--primary {
+  background-color: var(--threews-accent-user);
+  color: var(--threews-accent-user-text);
+}
+
+.threews-button--primary:hover,
+.threews-button--primary.threews-state-hover {
+  background-color: var(--threews-accent-user-hover);
+}
+
+.threews-button--primary:active,
+.threews-button--primary.threews-state-pressed {
+  background-color: var(--threews-accent-user-pressed);
+  scale: 0.98;
+}
+
+/* Secondary: fill.emphasis and a 1 px edge.button just inside its outline. */
+.threews-button--secondary {
+  background-color: var(--threews-fill-emphasis);
+  box-shadow: inset 0 0 0 1px var(--threews-edge-button);
+}
+
+/* Hover adds fill.hover on top of whatever fill the control has. */
+.threews-button--secondary:hover,
+.threews-button--text:hover,
+.threews-button--secondary.threews-state-hover,
+.threews-button--text.threews-state-hover {
+  background-image: linear-gradient(var(--threews-fill-hover), var(--threews-fill-hover));
+}
+
+.threews-button--secondary:active,
+.threews-button--text:active,
+.threews-button--secondary.threews-state-pressed,
+.threews-button--text.threews-state-pressed {
+  background-color: var(--threews-fill-pressed);
+  background-image: none;
+  scale: 0.98;
+}
+
+.threews-button--text {
+  padding: 0 10px;
+}
+
+.threews-button--danger {
+  color: var(--threews-danger-text);
+}
+
+.threews-button--small {
+  --threews-control-height: 28px;
+  --threews-control-gain: 0.67;
+  padding: 0 12px;
+}
+
+.threews-button--medium {
+  --threews-control-height: 36px;
+}
+
+.threews-button--large {
+  --threews-control-height: 40px;
+  padding: 0 18px;
+}
+
+/* Size L : 48 high, always a capsule, label 16 / 600. */
+.threews-button--extra-large {
+  --threews-control-height: 48px;
+  padding: 0 28px;
+  font-size: max(11px, calc(16px * var(--threews-text-scale)));
+}
+
+.threews-button--capsule {
+  border-radius: var(--threews-radius-capsule);
+}
+
+/* Capsule tools: no fill until hover, the glyph in text.secondary. */
+.threews-button--tool {
+  color: var(--threews-text-secondary);
+}
+
+.threews-button--tool:hover,
+.threews-button--tool.threews-state-hover {
+  color: var(--threews-text-primary);
+}
+
+/* Working: the words keep their room, so nothing moves, and stay the button's name for a screen reader
+   (an opacity, not visibility, which would take the name away); the spinner takes their place. */
+.threews-button--loading {
+  cursor: default;
+}
+
+.threews-button--loading > .threews-button__content {
+  opacity: 0;
+}
+
+.threews-button__spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+.threews-button--loading:hover,
+.threews-button--loading:active {
+  background-image: none;
+  scale: 1;
+}
+
+.threews-button--primary.threews-button--loading:hover,
+.threews-button--primary.threews-button--loading:active {
+  background-color: var(--threews-accent-user);
+}
+
+.threews-button--secondary.threews-button--loading:active {
+  background-color: var(--threews-fill-emphasis);
+}
+
+.threews-button--text.threews-button--loading:active {
+  background-color: transparent;
+}
+
+.threews-button.threews-disabled {
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+  color: var(--threews-text-disabled);
+  scale: 1;
+  cursor: default;
+}
+
+.threews-button--primary.threews-disabled,
+.threews-button--secondary.threews-disabled {
+  box-shadow: inset 0 0 0 1px var(--threews-edge-disabled);
+}
+
+/* threews-state-hover, -pressed and -focus draw a state without the pointer or the keyboard: for the
+   gallery, captures and tests. */
+.threews-theme .threews-state-focus {
+  outline: var(--threews-focus-width) solid var(--threews-focus-ring);
+  outline-offset: var(--threews-focus-gap);
+}
+
+/* ---- Icon buttons: a square or a circle of the button's height, never grown by text size ---------- */
+
+.threews-icon-button {
+  --threews-control-gain: 0;
+  width: var(--threews-control-height);
+  padding: 0;
+}
+
+.threews-icon-button--small {
+  --threews-control-height: 28px;
+}
+
+.threews-icon-button--large {
+  --threews-control-height: 40px;
+}
+
+.threews-icon-button--round {
+  border-radius: var(--threews-radius-capsule);
+}
+
+.threews-icon-button.threews-button--secondary[aria-pressed='true'],
+.threews-icon-button.threews-button--text[aria-pressed='true'] {
+  background-color: var(--threews-fill-selected);
+}
+
+.threews-button--tool[aria-pressed='true'] {
+  color: var(--threews-text-primary);
+}
+
+.threews-button--tool[aria-expanded='true'] {
+  background-color: var(--threews-fill-selected);
+  color: var(--threews-text-primary);
+}
+
+.threews-icon-button.threews-disabled[aria-pressed='true'] {
+  background-color: var(--threews-fill-selected-disabled);
+}
+
+.threews-high-contrast .threews-icon-button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--threews-edge-strong);
+}
+
+/* Forced colors (Windows contrast themes) drop fills and inset edges: a button keeps a border in
+   the system's colors, and a disabled one is GrayText. */
+@media (forced-colors: active) {
+  .threews-button {
+    border: 1px solid ButtonText;
+  }
+
+  .threews-button.threews-disabled {
+    border-color: GrayText;
+    color: GrayText;
+  }
+
+  /* The first choice of a row keeps its weight: a fill alone would read as its neighbour. */
+  .threews-button--primary {
+    border-width: 2px;
+  }
+
+  /* Pressed, or with its panel open: the system highlight, drawn as is (no plate behind its glyph). */
+  .threews-icon-button[aria-pressed='true']:not(.threews-disabled),
+  .threews-button--tool[aria-expanded='true'] {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+
+  /* An icon that sets its own color keeps it here (an svg preserves its color): it takes its text's.
+     Gray icons became #7B7C7D on black and all but white on white. */
+  svg[class] {
+    color: inherit;
+  }
+
+  .threews-key-cap {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* ---- Key caps: one key as a cap; in a button it takes the button's size and kind ----------------- */
+
+.threews-key-cap {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: calc(20px * var(--threews-text-scale));
+  min-width: calc(20px * var(--threews-text-scale));
+  padding: 0 6px;
+  border-radius: var(--threews-radius-xs);
+  background-color: var(--threews-fill-emphasis);
+  color: var(--threews-text-primary);
+  font: inherit;
+  font-size: var(--threews-size-micro);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* In a button: 8 after the words, and the button ends as far after the cap as the cap stands from
+   its top . */
+.threews-button > .threews-button__content > .threews-key-cap {
+  margin-left: 2px;
+}
+
+.threews-button--with-key-cap {
+  padding-right: 6px;
+}
+
+.threews-button--medium.threews-button--with-key-cap,
+.threews-button--large.threews-button--with-key-cap {
+  padding-right: 8px;
+}
+
+.threews-button--large .threews-key-cap {
+  height: calc(24px * var(--threews-text-scale));
+  min-width: calc(24px * var(--threews-text-scale));
+}
+
+.threews-button--small .threews-key-cap {
+  height: calc(16px * var(--threews-text-scale));
+  min-width: calc(16px * var(--threews-text-scale));
+  font-size: max(10px, calc(10px * var(--threews-text-scale)));
+}
+
+.threews-button--small .threews-key-cap--single {
+  padding: 0;
+}
+
+/* On accent.user the cap is the button's ink at the key cap's share. */
+.threews-button--primary .threews-key-cap {
+  background-color: var(--threews-accent-user-key);
+  color: var(--threews-accent-user-text);
+}
+
+/* On a filled button: an edge, not a fill, so the cap keeps its shape at any fill of the button. */
+.threews-button--secondary .threews-key-cap {
+  padding: 0 5px;
+  border: 1px solid var(--threews-edge-key);
+  background-color: transparent;
+}
+
+/* A dimmed button's cap is dimmed with it: no fill, no edge, text.disabled. */
+.threews-button.threews-disabled .threews-key-cap {
+  padding: 0 6px;
+  border: 0;
+  background-color: transparent;
+  color: var(--threews-text-disabled);
+}
+
+/* ---- Spinner: a 90° arc over a 25 % ring, one turn per 0.9 s; held as a 60 % ring under Reduce Motion */
+
+.threews-spinner {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.threews-spinner__ring {
+  opacity: 0.25;
+}
+
+.threews-spinner__arc {
+  stroke-linecap: round;
+  transform-origin: 8px 8px;
+  transform: rotate(-90deg);
+  animation: threews-spin 0.9s linear infinite;
+}
+
+@keyframes threews-spin {
+  to {
+    transform: rotate(270deg);
+  }
+}
+
+.threews-reduce-motion .threews-spinner__ring {
+  opacity: 0.6;
+}
+
+.threews-reduce-motion .threews-spinner__arc {
+  display: none;
+}
+
+.threews-tooltip-anchor {
+  display: inline-flex;
+}
+
+.threews-tooltip {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  max-width: 280px;
+  height: calc(24px * var(--threews-text-scale));
+  padding: 0 8px;
+  border: 1px solid var(--threews-edge-strong);
+  border-radius: var(--threews-radius-xs);
+
+  background:
+    linear-gradient(var(--threews-surface-menu), var(--threews-surface-menu)),
+    var(--threews-surface-ground);
+  color: var(--threews-text-primary);
+  font-size: var(--threews-size-meta);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.threews-tooltip__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* text.secondary: tertiary on surface.menu is 4.3:1, under the 4.5 small text needs. */
+.threews-tooltip__shortcut {
+  flex-shrink: 0;
+  margin-left: 8px;
+  color: var(--threews-text-secondary);
+}
+
+/* The full text of a cut label wraps, and ends after three lines. */
+.threews-tooltip--text {
+  height: auto;
+  min-height: calc(24px * var(--threews-text-scale));
+  padding: 3px 8px;
+  white-space: normal;
+}
+
+.threews-tooltip--text > .threews-tooltip__name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}

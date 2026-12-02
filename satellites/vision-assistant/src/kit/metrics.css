@@ -1,0 +1,143 @@
+.threews-theme {
+  --threews-text-scale: 1;
+
+  /* Spacing scale */
+  --threews-space-4: 4px;
+  --threews-space-8: 8px;
+  --threews-space-12: 12px;
+  --threews-space-16: 16px;
+  --threews-space-20: 20px;
+  --threews-space-24: 24px;
+  --threews-space-32: 32px;
+  --threews-space-48: 48px;
+
+  /* Every control has a 44 target where the room allows; the floor is 24 (0.51.0). */
+  --threews-target: 44px;
+  --threews-target-floor: 24px;
+
+  /* Focus ring: 2 px, 2 px outside the control, concentric (radius = control radius + 4). */
+  --threews-focus-width: 2px;
+  --threews-focus-gap: 2px;
+
+  /* Type sizes at the user's text size */
+  --threews-size-display: max(11px, calc(44px * var(--threews-text-scale)));
+  --threews-size-title: max(11px, calc(28px * var(--threews-text-scale)));
+  --threews-size-caption: max(11px, calc(22px * var(--threews-text-scale)));
+  --threews-size-heading: max(11px, calc(17px * var(--threews-text-scale)));
+  --threews-size-body: max(11px, calc(15px * var(--threews-text-scale)));
+  --threews-size-row: max(11px, calc(14px * var(--threews-text-scale)));
+  --threews-size-control: max(11px, calc(13px * var(--threews-text-scale)));
+  --threews-size-meta: max(11px, calc(12px * var(--threews-text-scale)));
+  --threews-size-micro: max(11px, calc(11px * var(--threews-text-scale)));
+
+  font-family: var(--threews-font-ui);
+  font-size: var(--threews-size-body);
+  color: var(--threews-text-primary);
+  background-color: var(--threews-surface-ground);
+  /* The 17, 22 and 28 cuts are fixed per role, not picked from the size, so text size never changes a cut. */
+  font-optical-sizing: none;
+}
+
+.threews-theme.threews-high-contrast {
+  --threews-focus-width: 3px;
+}
+
+.threews-text--display {
+  font-size: var(--threews-size-display);
+  font-weight: 600;
+  line-height: calc(52 / 44);
+  letter-spacing: -0.5px;
+  font-variation-settings: 'opsz' 28;
+}
+
+.threews-text--title {
+  font-size: var(--threews-size-title);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variation-settings: 'opsz' 28;
+}
+
+.threews-text--caption {
+  font-size: var(--threews-size-caption);
+  font-weight: 600;
+  font-variation-settings: 'opsz' 22;
+}
+
+.threews-text--caption-question {
+  font-size: var(--threews-size-heading);
+  font-weight: 600;
+  color: var(--threews-text-secondary);
+  font-variation-settings: 'opsz' 17;
+}
+
+.threews-text--heading {
+  font-size: var(--threews-size-heading);
+  font-weight: 600;
+  font-variation-settings: 'opsz' 17;
+}
+
+.threews-text--body {
+  font-size: var(--threews-size-body);
+  font-weight: 400;
+}
+
+.threews-text--row {
+  font-size: var(--threews-size-row);
+  font-weight: 400;
+}
+
+.threews-text--control {
+  font-size: var(--threews-size-control);
+  font-weight: 600;
+}
+
+.threews-text--meta {
+  font-size: var(--threews-size-meta);
+  font-weight: 400;
+  color: var(--threews-text-secondary);
+}
+
+.threews-text--micro {
+  font-size: var(--threews-size-micro);
+  font-weight: 600;
+}
+
+.threews-tone--primary {
+  color: var(--threews-text-primary);
+}
+
+.threews-tone--secondary {
+  color: var(--threews-text-secondary);
+}
+
+.threews-tone--tertiary {
+  color: var(--threews-text-tertiary);
+}
+
+.threews-tone--character {
+  color: var(--threews-ai-text);
+}
+
+.threews-tone--danger {
+  color: var(--threews-danger-text);
+}
+
+.threews-tone--warn {
+  color: var(--threews-warn-text);
+}
+
+/* Read by screen readers, not drawn. */
+.threews-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Keyboard focus on any focusable kit part. */
+.threews-theme :focus-visible {
+  outline: var(--threews-focus-width) solid var(--threews-focus-ring);
+  outline-offset: var(--threews-focus-gap);
+}

@@ -1,0 +1,31 @@
+three.ws Vision Assistant
+Copyright 2026 nirholas and the three.ws contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product is derived from Convai Vision Assistant for the web
+(https://github.com/Conv-AI/convai-vision-assistant-web), Copyright 2026 Convai Technologies Inc.,
+licensed under the Apache License, Version 2.0. The original NOTICE read:
+
+    Convai Vision Assistant for the web
+    Copyright 2026 Convai Technologies Inc.
+
+    This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Changes made by three.ws (2026-12-02):
+
+  - Replaced the Convai Web SDK and its LiveKit WebRTC transport with a turn-based transport that
+    talks to the three.ws API (speech recognition, agent chat, vision and speech synthesis) through
+    the app server (src/session/, server/).
+  - Replaced Convai connection tokens with session tokens the app server signs itself; the relay
+    forwards each call to three.ws with the server's API key, which never reaches the browser.
+  - Characters are three.ws agents, loaded from the account behind the API key or from the public
+    three.ws agent directory.
+  - Rebranded the interface, logo, colours, copy, documentation and screenshots to three.ws, and
+    removed Convai's names, marks, sample characters and screenshots.
+
+This product includes the Inter typeface (src/kit/fonts/Inter-Variable.woff2), converted to WOFF2
+from Inter 4.001, and the subsets cut from it by scripts/subset-inter.py
+(src/kit/fonts/Inter-Variable-*.woff2), which are the files the app loads. Copyright 2016 The Inter
+Project Authors (https://github.com/rsms/inter). Licensed under the SIL Open Font License,
+Version 1.1 (see src/kit/fonts/OFL.txt).
