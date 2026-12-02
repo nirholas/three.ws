@@ -138,7 +138,7 @@ encodings, minimum balances, guards, funding tool - in the
 | pump trade | counterparty | **1%** | fee transfer appended to the trader's own tx (SOL, or USDC on a USDC-paired coin) |
 | coin launch dev buy (`/launch`) | the bonding curve | **1%** of the dev buy | fee transfer inside the launch tx; no dev buy, no fee |
 | `pump-launch` | `X402_PAY_TO_SOLANA/BASE` | 100% of $5 | pump.fun creator rewards accrue on-chain to nominated wallet |
-| `ring-settle` (internal, closed) | `X402_PAY_TO_SOLANA` | 100% | no longer paid: the self-paying ring is closed (`synthetic_activity`) |
+| `ring-settle` (internal) | `X402_PAY_TO_SOLANA` | 100% | recirculates (platform's own volume, left out of public figures) |
 | $THREE purchase (Forge High, spin, scarcity mint) | `THREE_TREASURY_WALLET` | 100% treasury | no seller leg, nothing paid to holders |
 | $THREE marketplace sale | seller + the treasury | 10% treasury | seller keeps 90% |
 | claimed pump.fun creator fee (launcher claimer) | agent wallet, then creator payout | 50% buyback earmark | 50% to the creator's payout wallet; not an on-chain payment split (`CREATOR_FEE_CLAIM_POLICY`) |
@@ -224,7 +224,7 @@ recurring payout crons that forward the flows above:
 | `run-buyback` | a creator's own agent-coin buyback | `PUMP_CRON_RELAYER_*` |
 | `run-distribute-payments` | coin creator/holder payouts | `PUMP_CRON_RELAYER_*` |
 | `process-withdrawals` | user withdrawals | `PLATFORM_TREASURY_KEYPAIR` + `EVM_TREASURY_PRIVATE_KEY` |
-| `x402-autonomous-loop` | x402 QA, health and oracle calls the platform uses (`x402-seed-cron` is closed) | `X402_SEED_SOLANA_SECRET_BASE58` |
+| `x402-autonomous-loop` / `x402-seed-cron` | x402 self-spend (closed loop) | `X402_SEED_SOLANA_SECRET_BASE58` |
 
 ---
 
@@ -254,7 +254,7 @@ session's approval threshold parks for owner approval instead of settling (see
 
 - [Financial controls & audit register](financial-controls.md) - every ledger's integrity, reconciliation, retention, monitoring, and the ranked gap list.
 - [x402 endpoints](x402-endpoints.md) - the paid endpoint catalog and price overrides.
-- [x402 ring economy (closed)](x402-ring-economy.md) - the internal recirculation loop, closed under `synthetic_activity`.
+- [x402 ring economy](x402-ring-economy.md) - the internal recirculation loop.
 - [Pump platform fee](pump-platform-fee.md) - the pump trade fee detail.
 - [Coin-launch wallets](ux-flows/08-coin-launch-wallets.md) - launch-time wallet flow.
 - [Creator revenue splits](../api/_lib/cosmetics-economy.js) - `recordSaleAndSplit`: the cosmetic split math and its real USDC payout.

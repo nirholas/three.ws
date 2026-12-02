@@ -90,8 +90,8 @@ export const CLOSED_COPY = Object.freeze({
 	},
 	synthetic_activity: {
 		title: 'Platform-run synthetic activity',
-		description: 'Trades, reviews, payments and launches made by platform-owned agents and wallets are closed, and that activity is left out of every public figure.',
-		still_open: 'Nothing to withdraw: only platform wallets took part. Real agents, coin launches you start yourself and pay-per-call x402 keep working.',
+		description: 'Trades, reviews and launches made by platform-owned agents and wallets are closed, and that activity is left out of every public figure.',
+		still_open: 'Nothing to withdraw: only platform wallets took part. Real agents, coin launches you start yourself and every x402 rail keep working, and the platform’s own x402 traffic is left out of every public figure.',
 	},
 	perps_live: {
 		title: 'Live perpetual futures',

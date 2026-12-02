@@ -44,9 +44,9 @@ export function prepaidRequirement(requirements) {
 }
 
 /**
- * The `prepaid` extension declared on the 402 body. The product is closed to new
- * deposits, so it names where an existing balance can be read and withdrawn and
- * what a debit costs.
+ * The `prepaid` extension declared on the 402 body, so a buyer's client can
+ * discover where to deposit, where to read and withdraw a balance, and what a
+ * debit costs.
  * @param {{ requirement: Record<string, any>, origin: string }} args
  */
 export function declarePrepaidExtension({ requirement, origin }) {
@@ -57,7 +57,7 @@ export function declarePrepaidExtension({ requirement, origin }) {
 				network: requirement.network,
 				asset: requirement.asset,
 				amount: String(requirement.amount),
-				closed: true,
+				depositUrl: `${origin}/api/x402-prepaid/deposit`,
 				balanceUrl: `${origin}/api/x402-prepaid/balance`,
 				withdrawUrl: `${origin}/api/x402-prepaid/withdraw`,
 				auth: 'sign-in-with-x',

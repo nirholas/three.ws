@@ -11,7 +11,7 @@
 // so "1000" = $0.001). Networks default to Solana first then Base, which is
 // the order the 402 challenge lists them in; pass `networks` only to narrow
 // that set (e.g. `['solana']`) or to force a different order. The bazaar discovery
-// extension is required — agentic.market's catalog rejects entries without
+// extension is required, agentic.market's catalog rejects entries without
 // it. See api/_lib/x402-spec.js for the v2 wire-format details.
 //
 // SIWX opt-in (Sign-In-With-X, CAIP-122). Add `siwx: { statement, ttlSeconds?,
@@ -24,7 +24,7 @@
 // already in siwx_payments. Fresh settlements record a grant automatically.
 //
 // Per-asset payouts. Pass `payTo: { base?, solana?, bsc? }` to override the
-// shared env.X402_PAY_TO_* receivers — used by /api/x402/asset-download so
+// shared env.X402_PAY_TO_* receivers, used by /api/x402/asset-download so
 // each creator can collect USDC to their own wallet without forking the
 // helper. Missing keys fall back to env (so a single override doesn't
 // disable the other networks).
@@ -207,7 +207,7 @@ function buildAccept(network, priceAtomics, resourceUrl, payToOverride, selfPayO
 			network: NETWORK_BASE_MAINNET,
 			payTo: payToOverride?.base || env.X402_PAY_TO_BASE,
 			asset: env.X402_ASSET_ADDRESS_BASE,
-			// EIP-712 domain name must match the on-chain USDC contract — Base
+			// EIP-712 domain name must match the on-chain USDC contract, Base
 			// USDC's domain is "USD Coin" (not "USDC"), or signatures fail.
 			extra: { name: 'USD Coin', version: '2', decimals: 6 },
 		};
@@ -231,7 +231,7 @@ function buildAccept(network, priceAtomics, resourceUrl, payToOverride, selfPayO
 	}
 	if (network === NETWORK_BSC_MAINNET) {
 		const contract = payToOverride?.bsc || env.X402_PAY_TO_BSC;
-		// Contract-mediated "direct" scheme — the client calls
+		// Contract-mediated "direct" scheme, the client calls
 		// ThreeWSPayments.pay(bytes32) from their own wallet (see x402-bsc-direct.js).
 		return {
 			...common,
@@ -264,10 +264,10 @@ export function buildRequirements({ priceAtomics, networks, resourceUrl, payToOv
 		// Advertise a network only when EVERY field its accept needs is present.
 		// One half-configured chain must never take down the others: the endpoint
 		// offers whatever networks are fully wired and silently drops the rest,
-		// 402-failing only when NONE are payable. The asset is checked here too —
+		// 402-failing only when NONE are payable. The asset is checked here too.
 		// without it the accept would be advertised and then rejected by the
 		// facilitator at settle, which is the same broken experience as a 500.
-		// Base also needs a WORKING facilitator to settle against — CDP creds or the
+		// Base also needs a WORKING facilitator to settle against, CDP creds or the
 		// X402_ADVERTISE_BASE opt-in. A bare facilitator URL is not enough: the prod
 		// host was decommissioned and 404s every /verify, so advertising Base would
 		// hand buyers an accept that always fails at settle (a 502, not a clean 402).
@@ -307,8 +307,8 @@ export function buildRequirements({ priceAtomics, networks, resourceUrl, payToOv
 		const accept = buildAccept(net, priceAtomics, resourceUrl, payToOverride, solanaSelfPayOnly);
 		out.push(accept);
 		// $THREE alongside USDC on Solana (opt-in via X402_ACCEPT_THREE_SOLANA).
-		// Pushed right after the USDC Solana accept — and after the network guard
-		// above already confirmed solTo + fee payer + USDC mint — so holders can
+		// Pushed right after the USDC Solana accept, and after the network guard
+		// above already confirmed solTo + fee payer + USDC mint, so holders can
 		// pay this endpoint in the platform token; the modal shows a token chooser.
 		// USDC stays first, so first-accept clients keep settling USDC.
 		// `acceptThree: false` opts a route out. The $THREE amount is a FIXED
@@ -338,15 +338,15 @@ export function buildRequirements({ priceAtomics, networks, resourceUrl, payToOv
 		// entry stays first so the browser modal (which only signs
 		// transferWithAuthorization) keeps selecting it. send402/build402Body
 		// auto-declares the eip2612GasSponsoring extension when this sibling
-		// is present — no per-endpoint opt-in needed.
+		// is present, no per-endpoint opt-in needed.
 		const sibling = permit2VariantOf(accept);
 		if (sibling) out.push(sibling);
 	}
 	if (!out.length) {
 		// Distinguish a TEMPORARY settlement gap from a genuine misconfiguration.
 		// If Solana was requested and is otherwise fully configured (pay-to + mint +
-		// sponsor pubkey) but dropped ONLY because solanaSettleable() is false — the
-		// self-facilitator's co-signing secret isn't loaded yet — this is a transient,
+		// sponsor pubkey) but dropped ONLY because solanaSettleable() is false, the
+		// self-facilitator's co-signing secret isn't loaded yet, this is a transient,
 		// operator-fixable state, not "nothing is wired". Surface a retryable 503 with
 		// an actionable message instead of a 500 that reads as a permanent config
 		// error, and never after taking a payment. Self-heals when the secret is set.
@@ -358,7 +358,7 @@ export function buildRequirements({ priceAtomics, networks, resourceUrl, payToOv
 		if (solanaConfigured && !solanaSettleable()) {
 			throw new X402Error(
 				'settlement_unavailable',
-				'paidEndpoint: Solana settlement is temporarily unavailable — the self-facilitator co-signing key (X402_FEE_PAYER_SECRET_BASE58) is not configured. Retry once it is set.',
+				'paidEndpoint: Solana settlement is temporarily unavailable, the self-facilitator co-signing key (X402_FEE_PAYER_SECRET_BASE58) is not configured. Retry once it is set.',
 				503,
 			);
 		}
@@ -388,7 +388,7 @@ export function buildRequirements({ priceAtomics, networks, resourceUrl, payToOv
 // Error with .status + .code maps to a clean error response. Throwing an
 // X402Error with status=402 re-emits the 402 challenge (e.g. wrong network).
 //
-// `spec.accessControl` (optional) — async (req, routeConfig) => result hook
+// `spec.accessControl` (optional), async (req, routeConfig) => result hook
 // matching the v2 SDK onProtectedRequest contract. Built via
 // installAccessControl() from api/_lib/x402/access-control.js. Returns:
 //   • { grantAccess: true, reason, callerId, headers? } → bypass payment,
@@ -398,7 +398,7 @@ export function buildRequirements({ priceAtomics, networks, resourceUrl, payToOv
 //     given status (default 403) and message.
 //   • null / undefined → continue to the normal 402 flow.
 //
-// `spec.requiredScope` (optional) — OAuth scope the route declares for
+// `spec.requiredScope` (optional), OAuth scope the route declares for
 // bypass-via-Bearer. Passed to the hook in routeConfig.requiredScope.
 // The `upto` accept for a route: Solana USDC to the route's payee, amount = cap.
 async function buildUptoOffer({ upto, resourceUrl, payTo }) {
@@ -429,8 +429,8 @@ export function paidEndpoint(spec) {
 		mimeType = 'application/json',
 		// Response shape. Default (false) is deliver-then-settle: the handler
 		// RETURNS a value and the wrapper settles, then serialises + flushes it.
-		// A handler on a default route that ends its own response is a bug — the
-		// good would ship before settlement — and is rejected loudly below.
+		// A handler on a default route that ends its own response is a bug, the
+		// good would ship before settlement, and is rejected loudly below.
 		// Set `streaming: true` for routes that must write their own body
 		// (binary download, res.pipe, SSE): the wrapper then settles BEFORE
 		// invoking the handler (settle-then-stream) and emits the
@@ -440,7 +440,7 @@ export function paidEndpoint(spec) {
 		bazaar,
 		handler,
 		// ERC-8021 builder-code attribution. Optional per-route service codes
-		// — e.g. a multi-service route declares ["pose-studio", "openai-proxy"]
+		//, e.g. a multi-service route declares ["pose-studio", "openai-proxy"]
 		// so the on-chain CBOR suffix records every internal service that
 		// participated. The app code (`a`) is pulled from env so every route
 		// attributes to the same X402_BUILDER_CODE_APP. When env is unset, no
@@ -454,7 +454,7 @@ export function paidEndpoint(spec) {
 		// submissions, fact-check writes, on-chain mints). `ttlSeconds`
 		// overrides the env default (X402_IDEMPOTENCY_TTL_SECONDS).
 		paymentIdentifier = {},
-		// Optional per-route payout overrides — { base?, solana?, bsc? }. When
+		// Optional per-route payout overrides, { base?, solana?, bsc? }. When
 		// set, replaces env.X402_PAY_TO_* on a network-by-network basis.
 		// Missing keys fall back to env so a single override doesn't disable
 		// the other networks.
@@ -519,7 +519,7 @@ export function paidEndpoint(spec) {
 		// entry per declared method, mapping authRequirements → acceptIndexes.
 		// A valid `Authorization: Bearer …` or `SIGN-IN-WITH-X: …` header
 		// short-circuits the payment dance with no facilitator settle and no
-		// X-PAYMENT-RESPONSE — the handler runs with `auth = { method, ... }`
+		// X-PAYMENT-RESPONSE, the handler runs with `auth = { method, ... }`
 		// in place of `requirement`/`payer`.
 		//
 		// Shape:
@@ -591,7 +591,7 @@ export function paidEndpoint(spec) {
 		if (cors(req, res, { methods: allowMethods, origins: '*' })) return;
 		const isHead = req.method === 'HEAD' && httpMethod === 'GET';
 		// Discovery probes (x402scan, 402index, agent crawlers) hit paid routes
-		// with whatever method they like and expect the 402 challenge — the
+		// with whatever method they like and expect the 402 challenge, the
 		// x402 discovery spec treats runtime 402 behavior as the source of
 		// truth, and a 405 reads as "not an x402 endpoint". A request on the
 		// wrong method that carries NO payment or auth credentials can only
@@ -619,12 +619,12 @@ export function paidEndpoint(spec) {
 		}
 
 		const ip = clientIp(req);
-		// Abuse guard, tier 1 — anonymous-flood protection on the discovery/probe
+		// Abuse guard, tier 1, anonymous-flood protection on the discovery/probe
 		// path. Authenticated and subscription callers (Bearer / SIWX / API key)
 		// have their own access-control gating downstream, so they bypass this
 		// per-IP cap; only unauthenticated traffic is bounded here. Non-critical:
 		// a Redis outage must never block price discovery or a legitimate paid
-		// retry — the fail-closed facilitator guard (tier 2) runs further down.
+		// retry, the fail-closed facilitator guard (tier 2) runs further down.
 		const isAuthenticatedCaller =
 			!!req.headers?.authorization ||
 			!!req.headers?.['sign-in-with-x'] ||
@@ -632,7 +632,7 @@ export function paidEndpoint(spec) {
 		if (!isAuthenticatedCaller) {
 			const probe = await limits.x402ProbeIp(ip);
 			if (!probe.success) {
-				return rateLimited(res, probe, 'too many requests — slow down and retry shortly');
+				return rateLimited(res, probe, 'too many requests, slow down and retry shortly');
 			}
 		}
 
@@ -700,7 +700,7 @@ export function paidEndpoint(spec) {
 		// auth method and build the auth-hints extension. The free entries
 		// reuse the Base USDC asset block so schema-checking clients accept
 		// them; amount="0" entries can only be redeemed by presenting the
-		// matching auth header, never via X-PAYMENT — verifyPayment enforces
+		// matching auth header, never via X-PAYMENT, verifyPayment enforces
 		// this structurally (it excludes amount-0 / extra.authRequired entries
 		// from requirement matching), so the guarantee does not depend on
 		// these entries being appended after the payable ones. The auth-hints
@@ -762,9 +762,9 @@ export function paidEndpoint(spec) {
 
 		// SIWX extension advertised on every 402 when the endpoint opts in.
 		// `requirements[].network` lists every CAIP-2 chain we'll accept a
-		// signature for — the upstream helper turns it into supportedChains
+		// signature for, the upstream helper turns it into supportedChains
 		// and enriches the info block (domain/uri/nonce/issuedAt) per request.
-		// Wrapped in try-catch: a failure here must never surface as 500 — the
+		// Wrapped in try-catch: a failure here must never surface as 500, the
 		// 402 challenge is still valid without the SIWX extension.
 		let siwxExtensions = null;
 		const prepaidReq = prepaidMode ? prepaidRequirement(requirements) : null;
@@ -795,7 +795,7 @@ export function paidEndpoint(spec) {
 
 		// USE-17: sign one offer per accepts[] entry (when issuer is
 		// configured AND the route hasn't opted out). Failing here returns
-		// null — we never want a missing signing key to break the 402 dance,
+		// null, we never want a missing signing key to break the 402 dance,
 		// since the protocol stays valid without the extension.
 		if (offerReceipt !== false) {
 			try {
@@ -823,7 +823,7 @@ export function paidEndpoint(spec) {
 		};
 
 		// Credential-less request on the wrong method (see the 405 gate above):
-		// answer with the challenge and stop — there is nothing to redeem, so
+		// answer with the challenge and stop, there is nothing to redeem, so
 		// none of the bypass/SIWX/settlement paths below apply.
 		if (challengeOnly) {
 			res.setHeader('allow', allowMethods);
@@ -1011,7 +1011,7 @@ export function paidEndpoint(spec) {
 				if (outcome === 'served') return;
 				prepaidError =
 					outcome === 'insufficient'
-						? 'prepaid balance too low for this call; pay per call (prepaid deposits are closed, withdraw any balance at /x402-prepaid)'
+						? 'prepaid balance too low for this call; deposit more at /x402-prepaid or pay per call'
 						: 'prepaid balances are temporarily unavailable; pay per call';
 			}
 		}
@@ -1019,7 +1019,7 @@ export function paidEndpoint(spec) {
 		// SIWX short-circuit. A returning wallet sends `SIGN-IN-WITH-X: <base64>`
 		// instead of paying; we verify the CAIP-122 signature and skip the
 		// facilitator round-trip entirely. Only runs when the endpoint opted
-		// in and no X-PAYMENT was sent — paid requests still take precedence.
+		// in and no X-PAYMENT was sent, paid requests still take precedence.
 		if (siwx && !paymentHeader) {
 			const auth = await authenticateSiwx({ req, resourceUrl });
 			if (auth?.ok) {
@@ -1071,21 +1071,21 @@ export function paidEndpoint(spec) {
 			return await send402(res, prepaidError ? { ...challenge, error: prepaidError } : challenge);
 		}
 
-		// Abuse guard, tier 2 — only requests carrying an X-PAYMENT header reach the
+		// Abuse guard, tier 2, only requests carrying an X-PAYMENT header reach the
 		// facilitator /verify round-trip below, so this is where a junk-payment flood
 		// would amplify one cheap inbound request into one outbound facilitator call
 		// at our expense. Cap per-IP and globally; both CRITICAL (fail closed in
-		// prod) — during a Redis outage, rejecting a payment retry (the buyer keeps
+		// prod), during a Redis outage, rejecting a payment retry (the buyer keeps
 		// their funds and retries) beats letting the amplification run unbounded. The
 		// global ceiling is a runaway/DDoS circuit breaker, tunable via
 		// X402_VERIFY_GLOBAL_PER_HOUR as legitimate volume grows.
 		const verifyIpLimit = await limits.x402VerifyIp(ip);
 		if (!verifyIpLimit.success) {
-			return rateLimited(res, verifyIpLimit, 'too many payment attempts — retry shortly');
+			return rateLimited(res, verifyIpLimit, 'too many payment attempts, retry shortly');
 		}
 		const verifyGlobalLimit = await limits.x402VerifyGlobal();
 		if (!verifyGlobalLimit.success) {
-			return rateLimited(res, verifyGlobalLimit, 'payment system at capacity — retry shortly');
+			return rateLimited(res, verifyGlobalLimit, 'payment system at capacity, retry shortly');
 		}
 
 		// USE-15: required-mode rejects the call before we burn an RPC round-trip.
@@ -1174,7 +1174,7 @@ export function paidEndpoint(spec) {
 			}
 		}
 
-		// Durable replay guard — the leg the cache above cannot cover. Cache
+		// Durable replay guard, the leg the cache above cannot cover. Cache
 		// entries expire with pidTtlSeconds; a captured X-PAYMENT header replayed
 		// after that expiry misses the cache entirely and re-enters the handler,
 		// re-running its side effects and re-delivering the paid good. (The MONEY
@@ -1183,7 +1183,7 @@ export function paidEndpoint(spec) {
 		// settles.) One indexed lookup here, BEFORE verify and before the handler,
 		// keeps a replay away from the side effects; the atomic claim that closes
 		// the concurrent-race window runs at the end of settlement below. Fails
-		// OPEN on a DB outage — see api/_lib/x402/spent-payments.js for why this
+		// OPEN on a DB outage, see api/_lib/x402/spent-payments.js for why this
 		// control's failure policy is the inverse of settle-credit's.
 		//
 		// A proof that settled but whose work then failed is NOT a replay: the
@@ -1289,7 +1289,7 @@ export function paidEndpoint(spec) {
 			// upstream verify faults (502) both count, because an attacker chooses the
 			// shape of the garbage they send; exempting either would reopen the vector.
 			await limits.x402VerifyPenalty(ip);
-			// Verify is a payment outcome too — record it so the invalid/rejected-
+			// Verify is a payment outcome too, record it so the invalid/rejected-
 			// payment rate is visible alongside settlements. A 402 here is a rejected
 			// proof (insufficient/invalid), distinct from an upstream verify fault.
 			// The Axiom metric is fire-and-forget and unconfigured in most deploys,
@@ -1532,7 +1532,7 @@ export function paidEndpoint(spec) {
 					// Facilitators may omit payer/network from the settle response (backward-
 					// compat). Fall back to verified context so the receipt is still issued.
 					// BSC `direct` flows have verified.payer = null (contract event, no signed
-					// payload) — buildReceiptExtension returns null in that case gracefully.
+					// payload), buildReceiptExtension returns null in that case gracefully.
 					const receiptSettled = {
 						...settled,
 						payer: settled.payer || verified.payer || null,
@@ -1562,7 +1562,7 @@ export function paidEndpoint(spec) {
 						});
 					}
 				} catch (err) {
-					// A receipt sign failure must not break the 200 — the payment settled
+					// A receipt sign failure must not break the 200, the payment settled
 					// and the work ran. Log and continue with an unsigned response.
 					console.error('x402_receipt_sign_failed', err);
 				}
@@ -1652,7 +1652,7 @@ export function paidEndpoint(spec) {
 			writePaidFailure(res, { status, code, err, record, state });
 		}
 
-		// Success telemetry for a settled payment — logged once the good has been
+		// Success telemetry for a settled payment, logged once the good has been
 		// delivered (after res.end in the buffered path, after the handler streamed
 		// in the streaming path).
 		//
@@ -1679,7 +1679,7 @@ export function paidEndpoint(spec) {
 				ipAddress: clientIp(req),
 				userAgent: req.headers?.['user-agent']?.slice(0, 512) || null,
 			});
-			// Axiom payment metric — success rate + per-network latency the audit DB
+			// Axiom payment metric, success rate + per-network latency the audit DB
 			// can't aggregate live. Fire-and-forget no-op until AXIOM_* is set; carries
 			// only on-chain identifiers (route, network, tx signature), never PII.
 			recordPaymentMetric({
@@ -1712,7 +1712,7 @@ export function paidEndpoint(spec) {
 
 		// STREAMING routes deliver the good by flushing their own body (binary
 		// download, res.pipe, SSE). Settle FIRST and emit the payment-response
-		// header up-front — headers must precede the streamed body — so the
+		// header up-front, headers must precede the streamed body, so the
 		// buyer is charged before a single byte of the good ships. A streamed
 		// body isn't buffered, so no idempotency cache entry is stored; the
 		// reservation is released once the handler finishes.
@@ -1755,7 +1755,7 @@ export function paidEndpoint(spec) {
 			if (ownsReservation) await releaseSlot({ route, paymentId });
 			// A streaming handler that returned a value instead of flushing gets
 			// the same buffered emission as the default path (content-type from the
-			// route mime), so streaming is a superset — not a different contract.
+			// route mime), so streaming is a superset, not a different contract.
 			if (!res.writableEnded) {
 				res.setHeader('content-type', `${mimeType}; charset=utf-8`);
 				res.end(typeof result === 'string' ? result : JSON.stringify(result));
@@ -1796,7 +1796,7 @@ export function paidEndpoint(spec) {
 		// Deliver-then-settle: the handler MUST return a value and leave the
 		// response unflushed so settlement runs below before the body ships. A
 		// handler that ended its own response has delivered the good WITHOUT
-		// settling — the buyer would get it for free. Fail loudly: release the
+		// settling, the buyer would get it for free. Fail loudly: release the
 		// slot, record the leak, and throw so wrap() alerts. A route that needs
 		// to write its own body must set `streaming: true` (settle-then-stream)
 		// so payment is captured before delivery.
@@ -1826,7 +1826,7 @@ export function paidEndpoint(spec) {
 				reason: 'unsettled_flush',
 			});
 			throw new Error(
-				`paidEndpoint(${route}): handler flushed its response before settlement — set streaming:true for routes that write their own body`,
+				`paidEndpoint(${route}): handler flushed its response before settlement, set streaming:true for routes that write their own body`,
 			);
 		}
 

@@ -1,8 +1,7 @@
 // api/_lib/x402/wallet-fee-governor.js
 //
-// Pure decision logic for the WALLET-level fee governor — the shared-wallet
-// counterpart of the ring tick's governedCalls(), which was deleted when the
-// self-paying ring closed (closed product `synthetic_activity`).
+// Pure decision logic for the WALLET-level fee governor, the shared-wallet
+// counterpart of the ring tick's governedCalls() (ring-tick-plan.js).
 //
 // Why this exists: governedCalls() throttles the ring tick, but the fee-paying
 // wallets are shared by roughly a dozen other paid pipelines (health, volume,
@@ -10,11 +9,11 @@
 // Measured 2026-07-27: in one 20-minute window the ring tick was throttled to
 // 2 paid calls while co-tenant pipelines completed ~200 through the same
 // wallet. A governor that throttles one tenant while others drain the same
-// runway protects nothing under real scarcity — it just decides WHICH pipeline
+// runway protects nothing under real scarcity, it just decides WHICH pipeline
 // gets starved.
 //
 // This module meters the WALLET instead: every settle that a given wallet pays
-// the SOL fee for — regardless of which pipeline initiated it — draws from one
+// the SOL fee for, regardless of which pipeline initiated it, draws from one
 // daily fee budget derived from that wallet's live spendable SOL. Enforcement
 // happens at the one choke point every platform payment passes through, the
 // self-hosted facilitator's settle path (self-facilitator.js `feeMeter` hook,
@@ -23,7 +22,7 @@
 // the transaction's real fee payer (decoded.feePayer), so sponsor-mode settles
 // debit the sponsor's budget and self-pay settles debit the payer's.
 //
-// No network, no DB — every function is deterministic given its inputs
+// No network, no DB, every function is deterministic given its inputs
 // (tests/x402-wallet-fee-governor.test.js). The I/O (spent-today ledger read,
 // controlled-wallet scoping, caching) lives in wallet-fee-meter.js.
 
@@ -120,7 +119,7 @@ export function pacedFeeBudgetLamports({
 
 // ── Admission decision ──────────────────────────────────────────────────────────
 // Admit the next settle only if its estimated fee still fits in today's budget.
-// An unknown spend (ledger unreadable) fails OPEN — the SOL floor in the settle
+// An unknown spend (ledger unreadable) fails OPEN, the SOL floor in the settle
 // path remains the hard protection; the meter is pacing, not the last line of
 // defense. Pure: same inputs → same verdict.
 export function assessWalletFeeBudget({ spentTodayLamports, budgetLamports, nextFeeLamports = 0 }) {

@@ -1,4 +1,4 @@
-// x402 ring payer-wallet POOL — a reused set of custodial payer wallets the ring
+// x402 ring payer-wallet POOL, a reused set of custodial payer wallets the ring
 // tick rotates through so the closed-loop economy presents many distinct,
 // attributed payers instead of one seed wallet, at NO extra per-settle cost.
 //
@@ -13,14 +13,13 @@
 //     set), the on-chain leak scanner (classifies them INTERNAL), and the
 //     facilitator allowlist all pick them up with no extra wiring.
 //   • Sweepback-safe by construction. Pool wallets are NOT in solana-signers.js, so
-//     the excess-mode treasury-sweepback never enumerates them — the exact bug that
+//     the excess-mode treasury-sweepback never enumerates them, the exact bug that
 //     was closing the treasury's USDC ATA and churning ~2.04M lamports of rent per
 //     settle cannot recur across 1,000 pool wallets.
 //   • Secrets never live in env. Each key is secret-box-encrypted at rest
 //     (WALLET_ENCRYPTION_KEY + random per-record salt), decrypted only in-process
 //     for the moment it signs.
-//   • Funded-only rotation. The funder (ring-pool-fund, deleted when the ring
-//     closed under `synthetic_activity`) recorded every
+//   • Funded-only rotation. The funder (pipelines/ring-pool-fund.js) records every
 //     wallet's last on-chain SOL + USDC here on each run, and claimNextPayer()
 //     only draws a wallet whose recorded balances cover the call it is about to
 //     pay. A freshly minted pool is all zeros, so until the funder has moved
@@ -71,7 +70,7 @@ export function ringPoolTargetSize() {
 }
 
 /**
- * Hard cap on how many wallets a single generate call will mint — a runaway-loop
+ * Hard cap on how many wallets a single generate call will mint, a runaway-loop
  * backstop far above any real target. Env-tunable for an unusually large pool.
  */
 export function ringPoolMaxGenerate() {
@@ -219,7 +218,7 @@ export async function generatePoolWallets({ count, sql = defaultSql } = {}) {
 
 /**
  * Grow the pool up to `target` (default X402_RING_POOL_SIZE), minting only the
- * shortfall. Safe to call every provisioning run — it never shrinks or re-keys.
+ * shortfall. Safe to call every provisioning run, it never shrinks or re-keys.
  */
 export async function growPoolToTarget({ target, sql = defaultSql } = {}) {
 	const want = Number.isFinite(target) && target > 0 ? Math.floor(target) : ringPoolTargetSize();

@@ -59,6 +59,6 @@ and agent activation still use it.
 ## Related
 
 - [Closed products](closed-products.md): the closure rule and the full list.
-- [x402 ring economy](x402-ring-economy.md): the self-paying x402 loop, closed
-  under the same key.
+- [x402 ring economy](x402-ring-economy.md): the self-paying x402 loop. It is
+  not closed; its payer wallets are left out of every public figure.
 - [Pump launcher](pump-launcher.md): only user-scoped launches run.

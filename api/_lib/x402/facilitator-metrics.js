@@ -2,8 +2,8 @@
 //
 // Every verify/settle the facilitator handles is a row in
 // x402_self_facilitator_log. This rolls the live window up and splits it by
-// who paid: payers the platform controls (its health canaries, plus the closed
-// ring and fresh worker wallets, see platform-payers.js) versus every other
+// who paid: payers the platform controls (its health canaries, the ring and the
+// fresh worker wallets, see platform-payers.js) versus every other
 // payer. The split is published on purpose, so nobody reads the platform's own
 // payments as outside adoption.
 

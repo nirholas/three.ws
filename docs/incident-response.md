@@ -38,7 +38,7 @@ Tools that exist today, fastest first:
 - **Freeze custodial wallets.** The per-agent freeze stops every autonomous spending path at the same server-side gate as spend limits, and never blocks an owner's own withdrawal ([docs/custody.md](custody.md)).
 - **Revoke sessions and tokens.** Sessions and OAuth refresh tokens are stored as hashes and can be revoked server-side. Revoking a rotated refresh token revokes its whole chain ([docs/security.md](security.md)).
 - **Roll back.** Every deploy is an immutable Cloud Run revision. Route traffic back to the last good revision with `gcloud run services update-traffic`.
-- **Disable a feature.** Most risky subsystems have an env kill switch (for example `X402_AUTONOMOUS_ENABLED`, `DB_ARCHIVE_ENABLED`), changed with `--update-env-vars`.
+- **Disable a feature.** Most risky subsystems have an env kill switch (for example `X402_RING_TICK_ENABLED`, `X402_AUTONOMOUS_ENABLED`, `DB_ARCHIVE_ENABLED`), changed with `--update-env-vars`.
 
 ## 4. Communication
 

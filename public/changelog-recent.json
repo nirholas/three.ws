@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-02T06:57:54.405Z",
+	"generated_at": "2026-12-02T07:30:31.555Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4861,
+	"total": 4864,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -122,6 +122,36 @@
 		{
 			"date": "2026-12-02",
 			"type": "launch",
+			"title": "Prepaid x402 balance",
+			"summary": "Deposit USDC on Solana once and pay for x402 calls from a prepaid balance. Withdraw any unspent USDC to the wallet that funded it, anytime.",
+			"link": "/x402-prepaid",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "launch",
+			"title": "Product Shots",
+			"summary": "Place your 3D product in any generated scene and keep the product itself pixel-exact. The real render is composited back through a mask and checked, with a signed content credential on every paid image. Batch a CSV of prompts and copy lines.",
+			"link": "/product-shots",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "launch",
+			"title": "Reality Capture",
+			"summary": "Open a point cloud of any size in your browser, measure it, cut it with a section box, then turn a scanned room into a floor plan with walls and export GLB, OpenUSD or IFC. COPC streaming, no install.",
+			"link": "/reality-capture",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "launch",
 			"title": "Scene Forge",
 			"summary": "Describe a scene or drop in a photo and get a live, interactive 3D scene that Google's three-live compiler has checked: physics, tap and grab interactions, GLB and USDZ exports, View in AR, AI and code editing, simulation and step-by-step play.",
 			"link": "/scene-forge",
@@ -135,16 +165,6 @@
 			"title": "Scene Forge player",
 			"summary": "Play a Scene Forge scene full screen from a link that carries the whole scene, view it in AR on iPhone and Android, enter it in VR on a headset, or remix it.",
 			"link": "/scene-forge/play",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "launch",
-			"title": "Withdraw prepaid x402 balance",
-			"summary": "Prepaid x402 balances are closed. Sign with the wallet that funded yours and take back any unspent USDC, to that same wallet.",
-			"link": "/x402-prepaid",
 			"tags": [
 				"launch"
 			]
@@ -257,6 +277,16 @@
 			"link": "/usd",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
+			"title": "Prepaid x402 balances and the platform's x402 traffic are back",
+			"summary": "x402 stays fully open. You can again deposit USDC on Solana at /x402-prepaid and pay for x402 calls by signing in with your wallet instead of signing every payment, and withdraw whatever you do not spend at any time, to the wallet that funded it. Deposits from wallets on the US Treasury sanctions list are not credited. The platform's own x402 traffic that keeps paid endpoints exercised is running again, and it is still left out of every public volume and demand figure, so the numbers you see come only from outside buyers.",
+			"link": "/x402-prepaid",
+			"tags": [
+				"improvement"
 			]
 		},
 		{
@@ -1512,36 +1542,6 @@
 			"type": "update",
 			"title": "Solana name lookups work again",
 			"summary": "Looking up a .sol name had stopped working everywhere on the platform after a name-service library upgrade. Paying a .sol name, the /api/sns resolver, agent name tools, showing a wallet's primary .sol name, claiming a <label>.threews.sol subdomain, and checking or registering an agent's .sol domain all work again. When the Solana name service cannot be reached, you now get a clear retry message instead of a false \"name not found\" or \"domain available\".",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-25",
-			"type": "update",
-			"title": "Solana reads back off when every RPC lane is rate limited",
-			"summary": "With Helius at its monthly cap and the free lanes answering 429, each page read re-asked the same exhausted lanes and logged a failure on every request. After one read exhausts the chain on rate limits, other reads now wait a few seconds and are served from the last good answer, so pages keep their data and the providers get room to recover. When every lane is resting, reads now try the one closest to recovering first instead of a paid lane that is out of quota for hours.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-25",
-			"type": "update",
-			"title": "Stopped code runs say they were stopped",
-			"summary": "Running code in a sandbox run that you (or the safety guard) had already stopped could answer \"backend unavailable\" when the machine that run was tied to was offline, which read like a temporary outage worth retrying. A stopped run now always answers that it was stopped and why, and the safety guard checks a run before anything else.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-25",
-			"type": "update",
-			"title": "Stuck avatar jobs now close with a clear reason instead of retrying forever",
-			"summary": "About 17 avatar generations stayed in the rigging step for days: their un-rigged model had been saved to the backup bucket while the main bucket was rejecting writes, and the recovery read only looked at the main bucket's URL, so it failed with a 404 every five minutes. Recovery now also reads the backup copy, and a model that is genuinely gone is closed as failed with a message to generate again.",
 			"link": null,
 			"tags": [
 				"fix"

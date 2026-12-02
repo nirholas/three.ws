@@ -12,7 +12,7 @@
 // OFF BY DEFAULT. Requires X402_SELF_FACILITATOR_ENABLED=true plus the sponsor
 // secret X402_FEE_PAYER_SECRET_BASE58. Only settles payments whose payTo is in
 // the platform allowlist (X402_PAY_TO_SOLANA + X402_SELF_FACILITATOR_PAYTO_ALLOWLIST)
-// and whose transaction is a single clean USDC transfer — see self-facilitator.js
+// and whose transaction is a single clean USDC transfer, see self-facilitator.js
 // validateRingTransaction() for the anti-drain gate.
 //
 // Wire format matches the x402 v2 facilitator contract consumed by
@@ -60,9 +60,9 @@ function actionFrom(req) {
 }
 
 // Settlement audit. A DB hiccup must never fail a settle the buyer already
-// funded — the ledger backfill (x402_ring_ledger) is the economic source of
+// funded, the ledger backfill (x402_ring_ledger) is the economic source of
 // truth; this table is the per-op facilitator trail. Returns the write promise
-// (never rejects — a DB error resolves after being logged) so the caller can
+// (never rejects, a DB error resolves after being logged) so the caller can
 // AWAIT it before responding: on Vercel the function is frozen the instant the
 // response is sent, so a truly fire-and-forget INSERT is dropped before it
 // flushes (observed: every external /verify + /settle left this table empty
@@ -100,11 +100,11 @@ export default wrap(async (req, res) => {
 
 	const action = actionFrom(req);
 
-	// GET /api/x402-facilitator (root) — self-describing discovery document. The
+	// GET /api/x402-facilitator (root), self-describing discovery document. The
 	// bare path used to 404 (the route table only matched /:action), which reads as
 	// "broken" when someone opens the facilitator URL in a browser. This index names
 	// the service, its endpoints, the networks/schemes it settles, and the public
-	// receiver — no secret, no payment. It is descriptive only; verify/settle stay POST.
+	// receiver, no secret, no payment. It is descriptive only; verify/settle stay POST.
 	if (action === 'index' || action === '' || action === 'x402-facilitator') {
 		if (!method(req, res, ['GET'])) return;
 		const base = '/api/x402-facilitator';
@@ -137,7 +137,7 @@ export default wrap(async (req, res) => {
 		});
 	}
 
-	// GET /discovery/resources — the facilitator-standard catalog list that
+	// GET /discovery/resources, the facilitator-standard catalog list that
 	// x402scan's crawler (useFacilitator().list()) pages through when this
 	// facilitator's registry entry carries a discoveryConfig. Serves the same
 	// canonical catalog as /.well-known/x402.json, projected to the legacy v1
@@ -155,7 +155,7 @@ export default wrap(async (req, res) => {
 	}
 
 	// GET /metrics: public operating numbers for the last 7 days, split into the
-	// platform's own traffic (every platform payer, including the closed ring and
+	// platform's own traffic (every platform payer, including the ring and the
 	// fresh worker wallets) and every other payer. Read-only, no secret.
 	if (action === 'metrics') {
 		if (!method(req, res, ['GET'])) return;
@@ -189,7 +189,7 @@ export default wrap(async (req, res) => {
 	}
 
 	// Flood guard on the money-moving path. /supported (public probe) and the
-	// disabled-503 above are exempt — only real verify/settle work reaches here,
+	// disabled-503 above are exempt, only real verify/settle work reaches here,
 	// and each settle burns sponsor SOL, so cap per-IP and globally. Both CRITICAL
 	// (fail closed): a throttled settle just leaves the buyer to retry.
 	const ip = clientIp(req);
@@ -232,7 +232,7 @@ export default wrap(async (req, res) => {
 			ok: result.isValid,
 			reason: result.invalidReason,
 		});
-		// 200 either way — callFacilitator inspects isValid; verifyPayment maps a
+		// 200 either way, callFacilitator inspects isValid; verifyPayment maps a
 		// false result to a clean 402 for the paying client.
 		return json(res, 200, result);
 	}

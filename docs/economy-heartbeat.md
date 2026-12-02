@@ -1,16 +1,15 @@
 # Economy heartbeat (single-URL driver)
 
-Every scheduled job on the platform (the x402 autonomous loop, the Labor
-Market, treasury top-ups, payouts, sweeps, reconciliation) is an authed
-`/api/cron/*` endpoint. The circulation engine, the ring settlement tick, the
-x402 seed cron and the fresh-wallet workers are closed (closed product
-`synthetic_activity`): their endpoints answer `{ ok: true, closed: true }` and
-move nothing.
+Every scheduled job on the platform (the x402 seed and autonomous loops, the
+ring settlement tick, the fresh-wallet workers, the Labor Market, treasury
+top-ups, payouts, sweeps, reconciliation) is an authed `/api/cron/*` endpoint.
+The circulation engine is closed (closed product `synthetic_activity`):
+`pulse-tick` answers `{ ok: true, closed: true }` and moves nothing.
 The whole **agent-to-agent economy** comes down to a handful of them being hit
 every minute. When nothing hits them, the economy flat-lines while the site keeps
 serving traffic.
 
-In production these endpoints are driven by **Google Cloud Scheduler** — one
+In production these endpoints are driven by **Google Cloud Scheduler**, one
 job per `vercel.json` cron entry (the `crons` array there is the count; 165 as of
 2026-11-06), each firing `GET /api/cron/<name>`
 with the `Authorization: Bearer $CRON_SECRET` header. (We do **not** use GitHub
@@ -18,7 +17,7 @@ Actions for any scheduling.)
 
 The economy is still fanned out through a **single dispatcher endpoint** rather
 than relying on every one of those jobs firing individually. That design
-predates the Cloud Run migration — on the old Vercel host the platform's cron
+predates the Cloud Run migration, on the old Vercel host the platform's cron
 count blew past Vercel's per-project scheduled-cron cap, so everything past the
 cap was silently never scheduled and the economy only moved when a deploy
 happened to nudge it. Collapsing the economy onto one endpoint made it drivable
@@ -29,13 +28,13 @@ minute.
 ## The fix: one endpoint, one external trigger
 
 `GET|POST /api/cron/economy-tick` ([api/cron/economy-tick.js](../api/cron/economy-tick.js))
-is a single dispatcher that fans out — concurrently, with the same
-`Authorization: Bearer $CRON_SECRET` header the scheduler sends — to every engine
+is a single dispatcher that fans out, concurrently, with the same
+`Authorization: Bearer $CRON_SECRET` header the scheduler sends, to every engine
 that makes the economy move:
 
 | Group | Endpoints | Drives |
 | --- | --- | --- |
-| Payments & x402 | `x402-autonomous-loop`, `wallets-leak-scan`, `run-distribute-payments`, `payment-session-sweep` | QA, health and oracle probes of the paid catalog, wallet leak scan, payout distribution (`x402-ring-tick`, `x402-seed-cron` and `x402-fresh-workers` answer closed) |
+| Payments & x402 | `x402-ring-tick`, `x402-seed-cron`, `x402-autonomous-loop`, `x402-fresh-workers`, `wallets-leak-scan`, `run-distribute-payments`, `payment-session-sweep` | ring settlements, micropayment feed, catalog spend, fresh-wallet workers, wallet leak scan, payout distribution |
 | Labor & delegation | `/api/labor/tick`, `index-delegations` | bounty bids/awards/settlements, agent hiring/delegation (`pulse-tick`, the closed circulation engine, answers closed) |
 | Coin launches (pump.fun) | `launcher-tick`, `launcher-claimer`, `pumpfun-monitor`, `pumpfun-graduations-sync` | users' own launchers (the platform-wide scope is closed), fee claims, graduation sync |
 | Autonomous / copy / strategy trading | `copy-fanout`, `mirror-fanout`, `signal-fanout`, `strategy-fanout`, `run-dca` | copy trading, signal/strategy execution, DCA |
@@ -56,8 +55,8 @@ inside its own 120s budget and runs on its own `*/2 * * * *` cron, so firing it
 from the dispatcher aborted it at the 60s call timeout every minute and pinned
 the heartbeat to `failed: 1`.
 
-Every target engine is internally idempotent — per-tick spend caps, per-endpoint
-cooldowns, and daily ceilings absorb over-calling — so it is safe to fire
+Every target engine is internally idempotent, per-tick spend caps, per-endpoint
+cooldowns, and daily ceilings absorb over-calling, so it is safe to fire
 `economy-tick` every minute (or more often) regardless of each engine's native
 cadence. The dispatcher never moves money itself; it only invokes the engines
 that do, over their existing authenticated path. It returns a per-engine summary
@@ -65,7 +64,7 @@ that do, over their existing authenticated path. It returns a per-engine summary
 fails (bad secret / origin down), so an external scheduler's own alerting catches
 a real economy-wide outage.
 
-## Driving it (pick one — none use GitHub)
+## Driving it (pick one, none use GitHub)
 
 The whole economy now needs exactly one thing: something hitting
 `https://three.ws/api/cron/economy-tick` every minute with the cron bearer.
@@ -76,7 +75,7 @@ The whole economy now needs exactly one thing: something hitting
 2. **Upstash QStash (you already run Upstash Redis).** Register a schedule that
    POSTs the same URL every minute with the bearer header. Reliable, retried,
    dashboard-visible.
-3. **Google Cloud Scheduler (production primary — no extra infra).** `economy-tick`
+3. **Google Cloud Scheduler (production primary, no extra infra).** `economy-tick`
    is the `* * * * *` entry in the `crons` array in `vercel.json`, and the
    migration provisioned one Cloud Scheduler job per cron entry, so it fires every
    minute in production. Because it fans out to every engine above, even if a
@@ -85,49 +84,49 @@ The whole economy now needs exactly one thing: something hitting
 4. **Always-on host.** `scripts/economy-heartbeat.mjs` still works as a
    long-running pinger on any small VM (Fly.io / Railway / a box):
    `CRON_SECRET=… node scripts/economy-heartbeat.mjs` reads `vercel.json` and
-   fires every due cron each minute — not just the economy ones.
+   fires every due cron each minute, not just the economy ones.
 
-## Watching it — the public heartbeat status
+## Watching it, the public heartbeat status
 
 Every tick parks its fan-out summary in the cache (`economy:last-tick`), and the
-public status feed exposes it — no auth needed:
+public status feed exposes it, no auth needed:
 
 ```bash
 curl -s https://three.ws/api/status | jq .economy
 ```
 
-- `tickedAt` / `stale` — when the last tick ran; `stale: true` (older than ~3
+- `tickedAt` / `stale`, when the last tick ran; `stale: true` (older than ~3
   minutes) means **the heartbeat itself is dead** (scheduler not firing), which
   used to be invisible from outside until the Money Pulse feed went quiet hours
   later.
-- `fired` / `failed` — how many engines responded OK vs errored on that tick.
-- `engines[]` — per-engine `label`, `ok`, `status`, and the engine's own
+- `fired` / `failed`, how many engines responded OK vs errored on that tick.
+- `engines[]`, per-engine `label`, `ok`, `status`, and the engine's own
   `reason` when it skipped (e.g. `settle_unaffordable`, `disabled`, a treasury
-  floor) — the cause, not just the symptom.
+  floor), the cause, not just the symptom.
 
 The same data renders as the **Agent economy heartbeat** section on
 [/status](https://three.ws/status).
 
-### The watchdog — you get paged, not surprised
+### The watchdog, you get paged, not surprised
 
 The uptime cron ([api/cron/uptime-check.js](../api/cron/uptime-check.js), every
 5 minutes) watches the economy as a system and escalates to the ops Telegram
-channel (`TELEGRAM_BOT_TOKEN` + `TELEGRAM_ALERTS_CHAT_ID` — alerts silently
+channel (`TELEGRAM_BOT_TOKEN` + `TELEGRAM_ALERTS_CHAT_ID`, alerts silently
 no-op if unset, so set them):
 
-- **Heartbeat dead** — no economy-tick for 10+ minutes (the scheduler itself is
+- **Heartbeat dead**: no economy-tick for 10+ minutes (the scheduler itself is
   broken; this was invisible for ~9 hours in the July 2026 stall).
-- **Engine problems** — any engine failing (404/5xx/timeout) or skipping on an
+- **Engine problems**: any engine failing (404/5xx/timeout) or skipping on an
   actionable reason (`disabled`, key parse failures, `db_at_storage_cap`,
   funding floors, `settle_unaffordable`, treasury-low, invalid config).
-- **Money-feed silence** — no on-chain agent activity on `/api/pulse` for 90+
+- **Money-feed silence**: no on-chain agent activity on `/api/pulse` for 90+
   minutes, the end-to-end signal that catches anything the per-engine checks
   miss.
-- **Sniper worker dead** — the Cloud Run worker's `bot_heartbeat` row stale for
+- **Sniper worker dead**: the Cloud Run worker's `bot_heartbeat` row stale for
   10+ minutes (worker crashed, crash-looping, or zombied on dead DB writes;
   oracle scoring and all sniping stop with it). Surfaced as the `sniper`
   subsystem in `/api/status` and paged through the subsystem digest. The July
-  2026 outage — heartbeat frozen 36 hours, `scored_24h` flat at 0, zero pages —
+  2026 outage, heartbeat frozen 36 hours, `scored_24h` flat at 0, zero pages.
   is exactly this. The worker also carries its own dead-man switch now: if its
   heartbeat writes fail continuously for 15 minutes
   (`SNIPER_HEARTBEAT_SELF_HEAL_MS`, 0 disables), it exits so Cloud Run restarts
@@ -136,8 +135,8 @@ no-op if unset, so set them):
 Escalation is streak-gated like the subsystem digest: page on first sight,
 re-page hourly while the problem persists (so a stall can't hide behind one
 deduped alert), and a single "RESOLVED" note when the economy is healthy again.
-The watchdog also parks 24 hours of samples in `economy:history` — surfaced as
-`economy.history` in `/api/status` — so you can see **when** a stall started,
+The watchdog also parks 24 hours of samples in `economy:history`, surfaced as
+`economy.history` in `/api/status`, so you can see **when** a stall started,
 not just that one exists.
 
 ## Manual / one-off

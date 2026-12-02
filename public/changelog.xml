@@ -95,6 +95,30 @@
 			<description>Open any OpenUSD stage in the browser with the real OpenUSD engine: layer stack, references, payloads, variant switching, measuring, USDZ and GLB export and usdchecker validation.</description>
 		</item>
 		<item>
+			<title>Prepaid x402 balance</title>
+			<link>https://three.ws/x402-prepaid</link>
+			<guid isPermaLink="false">2026-12-02:Prepaid x402 balance</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Deposit USDC on Solana once and pay for x402 calls from a prepaid balance. Withdraw any unspent USDC to the wallet that funded it, anytime.</description>
+		</item>
+		<item>
+			<title>Product Shots</title>
+			<link>https://three.ws/product-shots</link>
+			<guid isPermaLink="false">2026-12-02:Product Shots</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Place your 3D product in any generated scene and keep the product itself pixel-exact. The real render is composited back through a mask and checked, with a signed content credential on every paid image. Batch a CSV of prompts and copy lines.</description>
+		</item>
+		<item>
+			<title>Reality Capture</title>
+			<link>https://three.ws/reality-capture</link>
+			<guid isPermaLink="false">2026-12-02:Reality Capture</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Open a point cloud of any size in your browser, measure it, cut it with a section box, then turn a scanned room into a floor plan with walls and export GLB, OpenUSD or IFC. COPC streaming, no install.</description>
+		</item>
+		<item>
 			<title>Scene Forge</title>
 			<link>https://three.ws/scene-forge</link>
 			<guid isPermaLink="false">2026-12-02:Scene Forge</guid>
@@ -109,14 +133,6 @@
 			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
 			<description>Play a Scene Forge scene full screen from a link that carries the whole scene, view it in AR on iPhone and Android, enter it in VR on a headset, or remix it.</description>
-		</item>
-		<item>
-			<title>Withdraw prepaid x402 balance</title>
-			<link>https://three.ws/x402-prepaid</link>
-			<guid isPermaLink="false">2026-12-02:Withdraw prepaid x402 balance</guid>
-			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
-			<category>launch</category>
-			<description>Prepaid x402 balances are closed. Sign with the wallet that funded yours and take back any unspent USDC, to that same wallet.</description>
 		</item>
 		<item>
 			<title>Agents hold, send and track funds on Elysium and every EVM chain</title>
@@ -205,6 +221,14 @@
 			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
 			<category>feature</category>
 			<description>The new /usd viewer opens USD, USDA, USDC, USDZ and multi-file folders with the real OpenUSD engine. It reads scale and up axis correctly, lists layers, references and payloads, switches variants live, measures in meters and feet, exports USDZ, USDA or GLB, and validates the result with usdchecker. The inspect_openusd MCP tool reads any public stage for agents.</description>
+		</item>
+		<item>
+			<title>Prepaid x402 balances and the platform's x402 traffic are back</title>
+			<link>https://three.ws/x402-prepaid</link>
+			<guid isPermaLink="false">2026-12-02:Prepaid x402 balances and the platform's x402 traffic are back</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>x402 stays fully open. You can again deposit USDC on Solana at /x402-prepaid and pay for x402 calls by signing in with your wallet instead of signing every payment, and withdraw whatever you do not spend at any time, to the wallet that funded it. Deposits from wallets on the US Treasury sanctions list are not credited. The platform's own x402 traffic that keeps paid endpoints exercised is running again, and it is still left out of every public volume and demand figure, so the numbers you see come only from outside buyers.</description>
 		</item>
 		<item>
 			<title>Sanctioned wallet addresses are now blocked before money moves</title>

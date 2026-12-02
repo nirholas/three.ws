@@ -584,8 +584,8 @@
 				},
 				{
 					"path": "/x402-prepaid",
-					"title": "Withdraw prepaid x402 balance",
-					"description": "Prepaid x402 balances are closed. Sign with the wallet that funded yours and take back any unspent USDC, to that same wallet.",
+					"title": "Prepaid x402 balance",
+					"description": "Deposit USDC on Solana once and pay for x402 calls from a prepaid balance. Withdraw any unspent USDC to the wallet that funded it, anytime.",
 					"priority": 0.4,
 					"changefreq": "monthly",
 					"added": "2026-12-02"

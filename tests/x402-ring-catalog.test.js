@@ -1,14 +1,15 @@
-// Tests for the x402 ring catalog — the single source of truth for every paid
-// endpoint on three.ws (api/_lib/x402/ring-catalog.js) and its rotation plan.
-// Pure logic + a filesystem scan; no DB, no chain, no network.
+// Tests for the x402 ring catalog, the single source of truth for every paid
+// endpoint on three.ws (api/_lib/x402/ring-catalog.js) and the rotation the ring
+// drivers walk. Pure logic + a filesystem scan; no DB, no chain, no network.
 //
 // What these lock down:
-//   • schema — every entry is structurally valid and its body()/query matches its
+//   • schema, every entry is structurally valid and its body()/query matches its
 //     method, so a rotation call never spends money on a malformed request.
-//   • 100% coverage — every `paidEndpoint(` construction site in api/ is cataloged
+//   • 100% coverage, every `paidEndpoint(` construction site in api/ is cataloged
 //     (a new paid endpoint fails this test until it is added).
-//   • stale paths — every path resolves to a real handler file under api/.
-//   • rotation plan: every autobuy slug appears exactly `weight` times.
+//   • stale paths, every path resolves to a real handler file under api/.
+//   • hourly coverage, the wired rotation touches every autobuy slug within a
+//     simulated default-cadence hour.
 
 import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
@@ -19,6 +20,7 @@ import {
 	autobuyEntries,
 	rotationPlan,
 	bySlug,
+	AUTONOMOUS_TICKS_PER_HOUR,
 	RING_CANARY_MINT,
 	RING_CANARY_UUID,
 } from '../api/_lib/x402/ring-catalog.js';
@@ -89,7 +91,7 @@ describe('ring-catalog schema', () => {
 	});
 
 	it('canary identifiers are well-formed and inert', () => {
-		// A valid base58 pump-style mint (32–44 chars, no 0/O/I/l) that maps to no
+		// A valid base58 pump-style mint (32-44 chars, no 0/O/I/l) that maps to no
 		// real coin-world, so a looped billboard buy writes an inert placement.
 		expect(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(RING_CANARY_MINT)).toBe(true);
 		// A well-formed v4 UUID that resolves to no registered agent.
@@ -114,7 +116,7 @@ describe('ring-catalog schema', () => {
 
 // Walk api/ and return every .js file that constructs a paidEndpoint, as a set of
 // repo-relative paths. A construction site is `= paidEndpoint(`, `default
-// paidEndpoint(`, or `return paidEndpoint(` — the helper's own definition file is
+// paidEndpoint(`, or `return paidEndpoint(`, the helper's own definition file is
 // excluded.
 function paidEndpointSites() {
 	const root = process.cwd();
@@ -141,9 +143,9 @@ function paidEndpointSites() {
 
 // Construction sites that are intentionally NOT ring-catalog entries.
 //   api/_lib/aggregator.js builds the dynamic /api/v1/x/<provider>/<endpoint>
-//   API-aggregator proxy family per descriptor — a separate product surface, not
+//   API-aggregator proxy family per descriptor, a separate product surface, not
 //   a fixed ring endpoint.
-//   api/x402/d/[...path].js is the datapoint fabric — 400k+ dynamic
+//   api/x402/d/[...path].js is the datapoint fabric, 400k+ dynamic
 //   (family, id, metric) endpoints from one route; ids are runtime values, so
 //   no fixed catalog path can resolve to it. Its payment rail is the same
 //   paidEndpoint wrapper the rotated market-data family already settles hourly.
@@ -188,6 +190,58 @@ describe('rotation covers every autobuy endpoint within an hour', () => {
 		for (const e of autobuyEntries()) {
 			const n = plan.filter((p) => p.slug === e.slug).length;
 			expect(n, `${e.slug} appears weight times`).toBe(e.weight);
+		}
+	});
+
+	it('a simulated default-cadence hour selects every autobuy slug', () => {
+		const plan = rotationPlan();
+		// Match volume-shared.reserveWindow: a cursor advances by the batch each
+		// tick, indices taken modulo the rotation length. Default cadence:
+		// AUTONOMOUS_TICKS_PER_HOUR ticks × batch selections/tick. The fallback
+		// mirrors VOLUME_BATCH_PER_RUN's default in pipelines/volume-shared.js.
+		const BATCH = Number(process.env.X402_VOLUME_BATCH_PER_RUN || 6);
+		const callsPerHour = AUTONOMOUS_TICKS_PER_HOUR * BATCH;
+		expect(callsPerHour, 'calls/hour >= rotation length').toBeGreaterThanOrEqual(plan.length);
+
+		const seen = new Set();
+		let cursor = 0;
+		for (let tick = 0; tick < AUTONOMOUS_TICKS_PER_HOUR; tick++) {
+			for (let i = 0; i < BATCH; i++) {
+				seen.add(plan[cursor % plan.length].slug);
+				cursor++;
+			}
+		}
+		const missed = autobuyEntries().map((e) => e.slug).filter((s) => !seen.has(s));
+		expect(missed, `slugs never selected in an hour: ${missed.join(', ')}`).toEqual([]);
+	});
+});
+
+// ── the wired rotation (volume-shared) reflects the catalog ────────────────────
+
+describe('volume-shared rotation is catalog-derived', () => {
+	it('VOLUME_ENDPOINTS mirrors the autobuy rotation, GET query baked into path', async () => {
+		const { VOLUME_ENDPOINTS, RING_SETTLE_ENDPOINT, CHEAP_ENDPOINTS } = await import(
+			'../api/_lib/x402/pipelines/volume-shared.js'
+		);
+		const plan = rotationPlan();
+		expect(VOLUME_ENDPOINTS.length).toBe(plan.length);
+
+		// ring-settle is the settle carrier; everything else is "cheap".
+		expect(RING_SETTLE_ENDPOINT?.key).toBe('ring-settle');
+		expect(CHEAP_ENDPOINTS.some((e) => e.key === 'ring-settle')).toBe(false);
+
+		for (const ve of VOLUME_ENDPOINTS) {
+			const entry = bySlug(ve.key);
+			expect(entry, `${ve.key} maps to a catalog entry`).toBeTruthy();
+			expect(ve.method).toBe(entry.method);
+			// GET → query in path, null body; POST → object body, no query in path.
+			if (entry.method === 'GET') {
+				expect(ve.body).toBeNull();
+				if (entry.query) expect(ve.path.includes('?')).toBe(true);
+			} else {
+				expect(ve.body).toBeTypeOf('object');
+				expect(ve.path.includes('?')).toBe(false);
+			}
 		}
 	});
 });

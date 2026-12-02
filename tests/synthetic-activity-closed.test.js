@@ -7,14 +7,15 @@
 //     pool of platform-owned bot agents tip, pay, trade $THREE, launch coins, buy
 //     each other's skills and leave each other five-star reviews;
 //   - the launcher's GLOBAL scope had those platform agents mint pump.fun coins on
-//     a cadence from platform money;
-//   - the x402 ring paid the platform's own paid endpoints from platform wallets
-//     (ring tick, seed cron, fresh single-use wallets, the volume, datapoint and
-//     live-feed pipelines and the agent-buyer roster) so directories and the live
-//     feed would count the volume as usage.
+//     a cadence from platform money.
 //
 // The engines are removed as code, not parked behind a flag, and every public
 // figure leaves out the rows they already wrote.
+//
+// The x402 ring (ring tick, seed cron, fresh single-use wallets and the volume,
+// datapoint and live-feed pipelines) is outside the closure and keeps running.
+// Its payer wallets are left out of every published x402 figure, so the
+// platform paying its own endpoints is never counted as outside usage.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -219,33 +220,27 @@ describe('platform-initiated coin launches are closed', () => {
 	});
 });
 
-describe('the x402 self-paying volume loop is closed', () => {
+// The x402 ring is not part of the closure (owner decision 2026-12-02): it stays
+// running, and the public-figures section below is what keeps its payments from
+// being read as outside demand.
+describe('the x402 ring keeps running outside the closure', () => {
 	it.each(['x402-ring-tick', 'x402-seed-cron', 'x402-fresh-workers'])(
-		'%s answers closed without paying',
-		async (path) => {
-			const r = await callCron(path);
-			expect(r.status).toBe(200);
-			expect(r.body).toEqual(CLOSED);
-			expect(H.queries).toEqual([]);
+		'%s is the real driver, not the closed body',
+		(path) => {
+			const src = read(`api/cron/${path}.js`);
+			expect(src).not.toMatch(/closed: true/);
+			expect(src).not.toMatch(/synthetic_activity/);
 		},
 	);
 
-	it('the autonomous registry runs no volume, feed-seeding or ring-recirculation entry', () => {
+	it('the autonomous registry still schedules the ring pipelines', () => {
 		const src = read('api/_lib/x402/autonomous-registry.js');
-		for (const id of [
-			'volume-bootstrap-loop',
-			'datapoint-volume-sweep',
-			'live-feed-seeder',
-			'ring-rebalance',
-			'agent-buyers',
-			'ring-float-topup',
-			'ring-pool-fund',
-		]) {
-			expect(src, id).not.toMatch(new RegExp(`id: '${id}'`));
+		for (const id of ['volume-bootstrap-loop', 'datapoint-volume-sweep', 'live-feed-seeder', 'ring-rebalance', 'ring-pool-fund']) {
+			expect(src, id).toMatch(new RegExp(`id: '${id}'`));
 		}
 	});
 
-	it('the volume drivers are deleted, not parked', () => {
+	it('the ring drivers are present', () => {
 		for (const f of [
 			'api/_lib/x402/pipelines/volume-bootstrap-loop.js',
 			'api/_lib/x402/pipelines/datapoint-volume-sweep.js',
@@ -253,8 +248,15 @@ describe('the x402 self-paying volume loop is closed', () => {
 			'api/_lib/x402/fresh-workers/run.js',
 			'api/_lib/x402/ring-tick-exec.js',
 		]) {
-			expect(existsSync(resolve(root, f)), f).toBe(false);
+			expect(existsSync(resolve(root, f)), f).toBe(true);
 		}
+	});
+
+	it('the synthetic_activity notice does not claim the x402 ring is closed', async () => {
+		const { CLOSED_PRODUCTS } = await import('../api/_lib/closed-products.js');
+		const p = CLOSED_PRODUCTS.synthetic_activity;
+		expect(p.why).not.toMatch(/payment/i);
+		expect(p.stillOpen).toMatch(/x402/);
 	});
 });
 

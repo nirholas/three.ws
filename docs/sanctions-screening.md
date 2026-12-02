@@ -11,6 +11,7 @@ Both ends of the move, in these places:
 - Vault deposits ([api/vaults/deposit.js](../api/vaults/deposit.js)): the funding wallet and the vault address.
 - Human-task escrow and payouts ([api/_lib/human-tasks/service.js](../api/_lib/human-tasks/service.js)): the posting agent's wallet when escrow is funded, and the worker's payout wallet when a task is accepted.
 - x402 payments to external services ([api/x402-pay.js](../api/x402-pay.js)): the seller's `payTo` and the paying wallet, before any challenge is shown or anything is signed.
+- Prepaid x402 deposits ([api/x402-prepaid/deposit.js](../api/x402-prepaid/deposit.js)): the wallet that sent the transfer, before anything is credited, so a sanctioned sender gets no balance and the funds stay held.
 - Prepaid x402 withdrawals ([api/_lib/x402/prepaid-withdraw.js](../api/_lib/x402/prepaid-withdraw.js)): the funding wallet the balance returns to, before the balance is claimed, so a refused withdrawal leaves the balance held exactly as it was.
 
 The single choke point is `requireRealFundsAgreement(req, res, { userId, network, context, addresses })`. Pass `addresses` and the same call that checks the signed agreements and the region also screens them. Code with no HTTP response (services) uses `assertNotSanctioned()` or `screenForMoneyMove()` from [api/_lib/sanctions-screen.js](../api/_lib/sanctions-screen.js). Devnet moves no real value and is exempt, as it is for the agreements.

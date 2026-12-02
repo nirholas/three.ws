@@ -1,7 +1,8 @@
-// x402 prepaid is a closed product: no new money in, every buyer can take the
-// unspent balance back, only to the wallet that funded it. Runs the real
-// migrations on PGlite with the production schema; only the on-chain send is
-// stubbed, at the chain module boundary, and every call to it is asserted.
+// x402 prepaid balances: a finalized USDC deposit credits the wallet that sent
+// it (never a sanctioned one), and every buyer can take the unspent balance
+// back, only to the wallet that funded it. Runs the real migrations on PGlite
+// with the production schema; only the chain reads and the on-chain send are
+// stubbed, at the chain module boundary, and every call to the send is asserted.
 
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ed25519 } from '@noble/curves/ed25519.js';
@@ -9,7 +10,15 @@ import bs58 from 'bs58';
 import { createFullSchemaDb } from './_helpers/pglite-full-schema.js';
 import { createPgliteSql } from './_helpers/pglite-sql.js';
 
-const holder = vi.hoisted(() => ({ db: null, sends: [], sendImpl: null, live: true, alerts: [] }));
+const holder = vi.hoisted(() => ({
+	db: null,
+	sends: [],
+	sendImpl: null,
+	live: true,
+	alerts: [],
+	deposits: new Map(),
+	depositWallet: null,
+}));
 
 vi.mock('../api/_lib/db.js', async (importActual) => {
 	const actual = await importActual();
@@ -21,6 +30,12 @@ vi.mock('../api/_lib/x402/prepaid-chain.js', () => ({
 	PREPAID_ASSET: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
 	USDC_MINT_SOLANA: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
 	loadSettler: async () => (holder.live ? { publicKey: 'settler' } : null),
+	prepaidDepositWallet: async () => holder.depositWallet,
+	verifyPrepaidDeposit: async (signature) => {
+		const d = holder.deposits.get(signature);
+		if (!d) throw Object.assign(new Error('not a deposit into the prepaid wallet'), { status: 400, code: 'not_a_deposit' });
+		return d;
+	},
 	sendWithdrawal: async (args) => {
 		holder.sends.push(args);
 		return holder.sendImpl(args);
@@ -158,25 +173,84 @@ beforeEach(async () => {
 	await holder.db.sql`delete from x402_prepaid_accounts`;
 });
 
-describe('deposits are closed', () => {
-	it('refuses a deposit with 451 product_closed and records nothing', async () => {
-		const res = fakeRes();
-		await depositHandler(fakeReq('POST', '/api/x402-prepaid/deposit', { tx_signature: 'x'.repeat(88) }), res);
-		expect(res.statusCode).toBe(451);
-		const body = JSON.parse(res.body);
-		expect(body.error).toBe('product_closed');
-		expect(body.product).toBe('x402_prepaid');
-		expect(body.info_path).toBe('/legal/closed-products');
-		const [{ n }] = await holder.db.sql`select count(*)::int as n from x402_prepaid_entries`;
-		const [{ m }] = await holder.db.sql`select count(*)::int as m from x402_prepaid_accounts`;
-		expect(n).toBe(0);
-		expect(m).toBe(0);
-	});
+async function deposit(signature) {
+	const res = fakeRes();
+	await depositHandler(fakeReq('POST', '/api/x402-prepaid/deposit', { tx_signature: signature }), res);
+	return { status: res.statusCode, body: JSON.parse(res.body || '{}') };
+}
 
-	it('refuses the deposit-wallet lookup too', async () => {
+describe('depositing', () => {
+	it('the GET names the deposit wallet, network and asset', async () => {
+		holder.depositWallet = 'DepositWa11et1111111111111111111111111111111';
 		const res = fakeRes();
 		await depositHandler(fakeReq('GET', '/api/x402-prepaid/deposit'), res);
-		expect(res.statusCode).toBe(451);
+		expect(res.statusCode).toBe(200);
+		expect(JSON.parse(res.body)).toEqual({
+			deposit_wallet: holder.depositWallet,
+			network: PREPAID_NETWORK,
+			asset: PREPAID_ASSET,
+			decimals: 6,
+		});
+	});
+
+	it('answers 503 on the GET when no deposit wallet is configured', async () => {
+		holder.depositWallet = null;
+		const res = fakeRes();
+		await depositHandler(fakeReq('GET', '/api/x402-prepaid/deposit'), res);
+		expect(res.statusCode).toBe(503);
+		expect(JSON.parse(res.body).error).toBe('deposit_unavailable');
+	});
+
+	it('credits a finalized deposit to the wallet that sent it, exactly once', async () => {
+		const w = newWallet();
+		const sig = `dep-sig-${Math.random()}`;
+		holder.deposits.set(sig, { payer: w.address, amountAtomics: 3_500_000n });
+		const first = await deposit(sig);
+		expect(first.status).toBe(200);
+		expect(first.body).toMatchObject({
+			ok: true,
+			credited: true,
+			payer: w.address,
+			deposited_atomics: '3500000',
+			balance_atomics: '3500000',
+		});
+		const again = await deposit(sig);
+		expect(again.status).toBe(200);
+		expect(again.body.credited).toBe(false);
+		expect(await balanceOf(w.address)).toBe(3_500_000n);
+	});
+
+	it('answers 202 and credits nothing while the transfer is still finalizing', async () => {
+		const sig = `dep-pending-${Math.random()}`;
+		holder.deposits.set(sig, { pending: true });
+		const out = await deposit(sig);
+		expect(out.status).toBe(202);
+		expect(out.body).toMatchObject({ ok: false, pending: true, status: 'awaiting_finalization' });
+		const [{ n }] = await holder.db.sql`select count(*)::int as n from x402_prepaid_entries`;
+		expect(n).toBe(0);
+	});
+
+	it('refuses a request with no transaction signature', async () => {
+		const out = await deposit('');
+		expect(out.status).toBe(400);
+	});
+
+	// OFAC forbids providing services to a wallet on the Treasury SDN list. The
+	// transfer already happened on-chain, so the funds stay held and uncredited.
+	// Uses a real SOL address from the committed SDN snapshot.
+	it('refuses to credit a deposit sent from a sanctioned wallet', async () => {
+		process.env.OFAC_RUNTIME_REFRESH = '0';
+		const { readFileSync } = await import('node:fs');
+		const sdn = JSON.parse(readFileSync(new URL('../data/ofac-crypto-addresses.json', import.meta.url), 'utf8'));
+		const sanctioned = sdn.addresses.find((a) => a.currency === 'SOL').address;
+		const sig = `dep-sdn-${Math.random()}`;
+		holder.deposits.set(sig, { payer: sanctioned, amountAtomics: 9_000_000n });
+		const out = await deposit(sig);
+		expect(out.status).toBe(451);
+		expect(out.body.error).toBe('sanctioned_address');
+		expect(await balanceOf(sanctioned)).toBe(0n);
+		const [{ n }] = await holder.db.sql`select count(*)::int as n from x402_prepaid_entries`;
+		expect(n).toBe(0);
 	});
 });
 

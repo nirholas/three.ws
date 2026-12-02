@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-02T06:57:54.267Z",
+	"generated_at": "2026-12-02T07:30:31.426Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -363,6 +363,30 @@
 					"showcase": false,
 					"priority": 0.5,
 					"job": "make"
+				},
+				{
+					"path": "/reality-capture",
+					"title": "Reality Capture",
+					"description": "Open a point cloud of any size in your browser, measure it, cut it with a section box, then turn a scanned room into a floor plan with walls and export GLB, OpenUSD or IFC. COPC streaming, no install.",
+					"added": "2026-12-02",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.7,
+					"job": "explore"
+				},
+				{
+					"path": "/product-shots",
+					"title": "Product Shots",
+					"description": "Place your 3D product in any generated scene and keep the product itself pixel-exact. The real render is composited back through a mask and checked, with a signed content credential on every paid image. Batch a CSV of prompts and copy lines.",
+					"added": "2026-12-02",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.7,
+					"job": "explore"
 				},
 				{
 					"path": "/diorama",
@@ -750,8 +774,8 @@
 				},
 				{
 					"path": "/x402-prepaid",
-					"title": "Withdraw prepaid x402 balance",
-					"description": "Prepaid x402 balances are closed. Sign with the wallet that funded yours and take back any unspent USDC, to that same wallet.",
+					"title": "Prepaid x402 balance",
+					"description": "Deposit USDC on Solana once and pay for x402 calls from a prepaid balance. Withdraw any unspent USDC to the wallet that funded it, anytime.",
 					"added": "2026-12-02",
 					"auth": null,
 					"indexable": true,

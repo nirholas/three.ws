@@ -47,7 +47,6 @@ closed product back on.
 | `gacha` | Paid gacha pulls | Owned cards and the card buyback |
 | `paid_spins` | Paid wheel spins | The free spin every 12 hours, same published odds |
 | `event_market_stakes` | Staked event markets | Free picks; claim or refund existing stakes |
-| `x402_prepaid` | Prepaid x402 balances | Withdraw unspent balance; pay-per-call from your own wallet |
 | `fee_bridge` | Fee bridge | Withdraw any balance already held |
 | `sealed_drops` | Sealed wallet drops | Claim, reveal and reclaim existing drops |
 | `human_task_escrow` | Funded human tasks | Approve, cancel or refund tasks already posted |
@@ -55,8 +54,18 @@ closed product back on.
 | `predictions_live` | Live prediction-market orders | Read markets; sell or redeem existing positions |
 | `three_buyback` | $THREE buybacks | Nothing to withdraw: only platform funds were used |
 | `holder_rewards` | Holder rewards and draws | Nothing to withdraw: nothing was distributed |
-| `synthetic_activity` | Platform-run synthetic activity | Real agents, your own launches, pay-per-call x402 |
+| `synthetic_activity` | Platform-run synthetic activity | Real agents, your own launches, every x402 rail |
 | `platform_custody` | Platform-held wallets for new accounts | Accounts opened before 2 December 2026 keep their wallets; withdrawals never blocked |
+
+### x402 is not closed
+
+No x402 rail is on the list: pay-per-call, prepaid balances, the facilitator and
+the platform's own ring, seed and fresh-worker traffic all keep running. The ring
+is the platform paying its own endpoints, so every ring, fresh-worker and
+persona wallet is left out of every published x402 figure
+([api/_lib/x402/platform-payers.js](../api/_lib/x402/platform-payers.js)), and
+`/api/x402-facilitator/metrics` reports that traffic separately from outside
+payers.
 
 ### $THREE after the closures
 

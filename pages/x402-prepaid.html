@@ -5,13 +5,13 @@
 		<script>/* three.ws theme boot, no-flash; runtime in /theme-switcher.js */(function(){try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<title>Withdraw prepaid x402 balance · three.ws</title>
-		<meta name="description" content="Prepaid x402 balances are closed. Sign with the wallet that funded yours and take back any unspent USDC, to that same wallet." />
+		<title>Prepaid x402 balance · three.ws</title>
+		<meta name="description" content="Deposit USDC on Solana once and pay for x402 calls from a prepaid balance. Withdraw any unspent USDC to the wallet that funded it, anytime." />
 		<meta property="og:type" content="website" />
 		<meta property="og:site_name" content="three.ws" />
 		<meta property="og:url" content="https://three.ws/x402-prepaid" />
-		<meta property="og:title" content="Withdraw prepaid x402 balance · three.ws" />
-		<meta property="og:description" content="Prepaid x402 balances are closed. Take back any unspent USDC to the wallet that funded it." />
+		<meta property="og:title" content="Prepaid x402 balance · three.ws" />
+		<meta property="og:description" content="Deposit USDC on Solana once, pay for x402 calls from the balance, and withdraw what you do not spend." />
 		<meta name="theme-color" content="#0a0a0a" />
 		<meta name="robots" content="index, follow" />
 		<link rel="canonical" href="https://three.ws/x402-prepaid" />
@@ -28,14 +28,9 @@
 
 		<main class="xp-shell" aria-labelledby="xp-title">
 			<p class="xp-kicker">x402 · Solana · USDC</p>
-			<h1 id="xp-title" class="xp-title">Withdraw your prepaid balance</h1>
+			<h1 id="xp-title" class="xp-title">Your prepaid x402 balance</h1>
 
-			<div class="xp-closed" role="status">
-				<p class="xp-closed-title">Prepaid x402 balances are closed</p>
-				<p>Holding a prepaid balance and paying other sellers from it is holding money for someone else, so three.ws no longer takes deposits.</p>
-				<p><strong>What still works:</strong> take back any unspent balance below, and pay per call from your own wallet.
-				<a href="/legal/closed-products">Why it closed and what still works</a></p>
-			</div>
+			<p class="xp-lede">Deposit USDC once and pay for x402 calls by signing in with your wallet, instead of signing a payment for every call. Whatever you do not spend can be withdrawn anytime, to the wallet that funded it.</p>
 
 			<section class="xp-card" aria-live="polite" aria-busy="true" id="xp-card">
 				<div class="xp-skeleton" id="xp-loading" aria-label="Loading">
@@ -46,7 +41,7 @@
 				<div id="xp-body" hidden></div>
 			</section>
 
-			<p class="xp-fine">Your balance is returned only to the wallet that funded it. The signature moves nothing by itself: it proves the wallet is yours, and the amount and destination are shown to you before you confirm.</p>
+			<p class="xp-fine">A balance belongs to the wallet that sent the deposit and is returned only to that wallet. Deposits from wallets on the US Treasury sanctions list are not credited. The signature moves nothing by itself: it proves the wallet is yours, and the amount and destination are shown to you before you confirm.</p>
 		</main>
 
 		<script type="module" src="/src/x402-prepaid.js"></script>

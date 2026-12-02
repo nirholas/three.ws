@@ -91,13 +91,6 @@ export const CLOSED_PRODUCTS = Object.freeze({
 		stillOpen: 'Event Market picks stay free to play. Any existing stake can still be claimed or refunded.',
 		page: '/event-markets',
 	},
-	x402_prepaid: {
-		key: 'x402_prepaid',
-		title: 'Prepaid x402 balances',
-		why: 'Holding a prepaid balance and paying other sellers from it is holding money for someone else.',
-		stillOpen: 'Withdraw any unspent prepaid balance back to your wallet. Pay-per-call from your own wallet still works.',
-		page: null,
-	},
 	fee_bridge: {
 		key: 'fee_bridge',
 		title: 'Fee bridge',
@@ -150,9 +143,9 @@ export const CLOSED_PRODUCTS = Object.freeze({
 	synthetic_activity: {
 		key: 'synthetic_activity',
 		title: 'Platform-run synthetic activity',
-		why: 'Trades, reviews, payments and launches made by platform-owned agents and wallets inflate activity, volume and review figures that people read as real demand.',
+		why: 'Trades, reviews and launches made by platform-owned agents and wallets inflate activity, volume and review figures that people read as real demand.',
 		stillOpen:
-			'Nothing to withdraw: only platform wallets took part. Real agents, coin launches you start yourself and pay-per-call x402 keep working.',
+			'Nothing to withdraw: only platform wallets took part. Real agents, coin launches you start yourself and every x402 rail keep working, and the platform’s own x402 traffic is left out of every public figure.',
 		page: null,
 	},
 	platform_custody: {

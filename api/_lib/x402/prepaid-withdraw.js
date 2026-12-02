@@ -1,7 +1,7 @@
 // api/_lib/x402/prepaid-withdraw.js
 //
-// The way OUT of the closed x402 prepaid product (api/_lib/closed-products.js,
-// key x402_prepaid): a buyer takes back the whole unspent balance.
+// The way out of an x402 prepaid balance: a buyer takes back the whole unspent
+// balance, at any time.
 //
 // Who may withdraw. Balances are keyed by the Solana wallet that funded them
 // (prepaid-chain.js#verifyPrepaidDeposit names the signing sender). Withdrawing

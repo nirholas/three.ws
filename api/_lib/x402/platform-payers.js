@@ -1,12 +1,13 @@
 // @ts-check
 // Every wallet whose x402 payments were the platform paying itself.
 //
-// The x402 ring, its seed cron, the fresh single-use worker wallets and the
-// circulation and ring-persona agents all paid three.ws's own paid endpoints
-// from platform money. Those engines are closed (closed product
-// `synthetic_activity`, api/_lib/closed-products.js), but the settlements they
-// wrote are still in x402_self_facilitator_log. Public figures subtract them by
-// payer, so a published settlement count or volume only counts outside payers.
+// The x402 ring, its seed cron and the fresh single-use worker wallets pay
+// three.ws's own paid endpoints from platform money, and the circulation and
+// ring-persona agents did too before the circulation engine closed (closed
+// product `synthetic_activity`, api/_lib/closed-products.js). Their settlements
+// sit in x402_self_facilitator_log beside real ones. Public figures subtract
+// them by payer, so a published settlement count or volume only counts outside
+// payers.
 //
 // The set is the union of:
 //   - ringAllowedAddresses(): ring role wallets, the enabled x402_ring_wallets

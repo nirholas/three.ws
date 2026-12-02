@@ -5,22 +5,19 @@ import { RING_CATALOG } from '../api/_lib/x402/ring-catalog.js';
 import { CIRCUIT_BREAKER_PROBE } from '../api/_lib/x402/pipelines/circuit-breaker.js';
 import { FEE_VALIDATOR_PROBE } from '../api/_lib/x402/pipelines/fee-calculation-validator.js';
 
-// Registry entries must match the HTTP shape of the endpoint they buy from. The
-// July 2026 405 wave (registry entries POSTing a JSON body at the GET-only
-// /api/x402/dance-tip) is why this guard exists.
+// Regression guard for the July 2026 405 wave: the three "Dance Tip Volume"
+// entries POSTed a JSON body at /api/x402/dance-tip, a GET-only endpoint that
+// reads query params, so every call bounced with http_405 (2,700+ failures in
+// 48h) while looking like real volume attempts. Registry entries must match the
+// HTTP shape of the endpoint they buy from.
 
 describe('autonomous registry HTTP shape', () => {
 	const registry = getSelfRegistry();
 
-	// Entries with their own run() own the call sequence (their registry path is
-	// informational); the run()-style test below covers those.
-	it('every plain registry call to dance-tip is a GET with query params in the path', () => {
-		const plain = registry.filter(
-			(x) =>
-				typeof x.run !== 'function' &&
-				String(x.path || '').startsWith('/api/x402/dance-tip'),
-		);
-		for (const e of plain) {
+	it('dance-tip volume entries are GET with query params in the path', () => {
+		const tips = registry.filter((e) => e.id?.startsWith('dance-tip-vol'));
+		expect(tips.length).toBeGreaterThanOrEqual(3);
+		for (const e of tips) {
 			expect(e.method).toBe('GET');
 			expect(e.body ?? null).toBeNull();
 			expect(e.path).toMatch(/^\/api\/x402\/dance-tip\?dancer=\d&dance=\w+$/);

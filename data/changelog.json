@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-02",
+			"title": "Prepaid x402 balances and the platform's x402 traffic are back",
+			"summary": "x402 stays fully open. You can again deposit USDC on Solana at /x402-prepaid and pay for x402 calls by signing in with your wallet instead of signing every payment, and withdraw whatever you do not spend at any time, to the wallet that funded it. Deposits from wallets on the US Treasury sanctions list are not credited. The platform's own x402 traffic that keeps paid endpoints exercised is running again, and it is still left out of every public volume and demand figure, so the numbers you see come only from outside buyers.",
+			"tags": [
+				"improvement"
+			],
+			"link": "/x402-prepaid"
+		},
+		{
+			"date": "2026-12-02",
 			"title": "three.ws closed its riskier money products, and every way to take your money out stays open",
 			"summary": "To keep three.ws safe to use in the US, these no longer take new money: agent vaults, swarms, automatic copy trading and copy-trading performance fees, paid live signals, paid gacha pulls, paid wheel spins, staked event markets, the fee bridge, sealed wallet drops, funded human tasks, live perpetual futures, live prediction-market orders, holder rewards and draws, and trading or reviews by platform-owned agents (now also left out of every public figure). The coin demo that showed holder draws is gone. Accounts opened from 2 December 2026 connect their own wallet instead of getting one held by three.ws. Nothing you already hold is frozen: redeem, exit, withdraw, unfollow, cancel, claim and refund all still work, the free wheel spin and paper trading stay, and prepaid x402 withdrawals are now checked against the US sanctions list. A closed action shows what still works and links to the full list.",
 			"tags": [

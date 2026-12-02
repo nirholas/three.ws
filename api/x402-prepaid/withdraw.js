@@ -6,8 +6,8 @@
 //        Withdraw the whole balance of the wallet that signed the challenge, to
 //        that same wallet. The destination is never a request field.
 //
-// Product x402_prepaid is closed to new money (api/_lib/closed-products.js); this
-// is the way out and stays open. Design and invariants: prepaid-withdraw.js.
+// A buyer can take back an unspent balance at any time. Design and invariants:
+// prepaid-withdraw.js.
 // Nothing is sent unless X402_PREPAID_SETTLE_LIVE=1 and the settler wallet is
 // loadable, the same switch the seller settlement uses; until then the balance is
 // untouched and the answer is 503 withdrawals_not_live.

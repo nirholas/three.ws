@@ -1,16 +1,5 @@
 # x402 prepaid balances and batch settlement
 
-> **CLOSED to new money (2026-12-02).** Holding a prepaid balance and paying
-> sellers from it is holding money for someone else, so `x402_prepaid` is a closed
-> product (`api/_lib/closed-products.js`, public list at `/legal/closed-products`).
-> `GET` and `POST /api/x402-prepaid/deposit` answer **451 `product_closed`** and
-> record nothing. Existing balances can still be spent on prepaid calls until they
-> are gone, and sellers keep being paid what they earned (settle and reconcile
-> crons unchanged). Every buyer can take the unspent balance back, see
-> [Withdrawing](#withdrawing-the-way-out). Pay-per-call from your own wallet is
-> unaffected. The sections below describe the rail as built; step 1 no longer
-> accepts deposits.
-
 Small x402 calls (a cent or less) used to starve the settle floor: every call
 was its own on-chain transfer, and the network fee per transfer rivals the
 price. The prepaid rail fixes that. A buyer deposits once, each request debits a
@@ -19,10 +8,13 @@ Solana transaction. Solana and USDC only.
 
 ## Flow
 
-1. **Deposit (closed, answers 451).** `GET /api/x402-prepaid/deposit` returns the deposit wallet. The
-   buyer sends USDC there, then `POST /api/x402-prepaid/deposit {"tx_signature"}`.
-   The server reads the finalized transaction, requires exactly one signing
-   sender, and credits that sender. Crediting is idempotent on the signature.
+1. **Deposit.** `GET /api/x402-prepaid/deposit` returns the deposit wallet. The
+   buyer sends USDC there, then `POST /api/x402-prepaid/deposit {"tx_signature"}`
+   (or pastes the signature on `/x402-prepaid`). The server reads the finalized
+   transaction, requires exactly one signing sender, screens that sender against
+   the OFAC list, and credits it. Crediting is idempotent on the signature; a
+   transfer still finalizing answers 202. A sanctioned sender gets 451
+   `sanctioned_address` and no credit: the funds stay held in the deposit wallet.
 2. **Spend.** A route declared with `paidEndpoint({ mode: 'prepaid', ... })`
    still answers 402 as before (per-call payment keeps working). A buyer with a
    balance instead sends a `SIGN-IN-WITH-X` header and no `X-PAYMENT`. The price
@@ -37,10 +29,10 @@ Solana transaction. Solana and USDC only.
 5. **Reconcile.** `x402-prepaid-reconcile` (03:17 UTC) checks the books and
    alerts through `sendOpsAlert` on any problem.
 
-## Withdrawing (the way out)
+## Withdrawing
 
 Page: `/x402-prepaid` (connect the funding wallet, review amount and destination,
-confirm, sign). API: `/api/x402-prepaid/withdraw`.
+confirm, sign). A buyer can withdraw the unspent balance at any time. API: `/api/x402-prepaid/withdraw`.
 
 - `GET ?payer=<address>` returns the balance, the last withdrawals, whether
   withdrawals are live, and a fresh **challenge** message (SIWS format, nonce
@@ -64,9 +56,9 @@ confirm, sign). API: `/api/x402-prepaid/withdraw`.
   Reconcile counts non-failed withdrawals, keeps in-flight ones in `held`, and
   flags ones stuck pending or unconfirmed.
 
-Withdrawals are not screened against the sanctions list yet: the payout goes only
-to the wallet that already deposited, and the screening module is not part of
-this change.
+Withdrawals are screened against the OFAC list before the balance is claimed: a
+sanctioned funding wallet gets 451 `sanctioned_address`, nothing is sent, and the
+balance stays held. See [sanctions screening](../sanctions-screening.md).
 
 ## Why the balance is never wrong
 
@@ -117,4 +109,4 @@ settler, review the plan the cron logs, then set `X402_PREPAID_SETTLE_LIVE=1` wi
 failed | unconfirmed`), `x402_prepaid_withdrawals` (one row per buyer withdrawal:
 `pending | sent | failed | unconfirmed`).
 
-Tests: `tests/x402-prepaid-ledger.test.js` and `tests/x402-prepaid-closed-withdraw.test.js` run the real migrations on PGlite.
+Tests: `tests/x402-prepaid-ledger.test.js` and `tests/x402-prepaid-deposit-withdraw.test.js` run the real migrations on PGlite.

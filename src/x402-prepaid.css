@@ -1,4 +1,4 @@
-/* /x402-prepaid: closed notice and the withdraw flow. Token-driven. */
+/* /x402-prepaid: balance, deposit and withdraw flow. Token-driven. */
 
 body {
 	margin: 0;
@@ -33,23 +33,12 @@ body {
 	line-height: 1.15;
 }
 
-.xp-closed {
-	padding: var(--space-md);
-	border: 1px solid var(--stroke-strong);
-	border-left: 3px solid var(--warn, #fbbf24);
-	border-radius: var(--radius-md);
-	background: var(--surface-1);
+.xp-lede {
+	margin: 0;
 	font-size: var(--text-ui);
 	line-height: 1.55;
+	color: var(--ink-dim);
 }
-.xp-closed p {
-	margin: 0 0 var(--space-xs);
-}
-.xp-closed-title {
-	font-weight: 600;
-	color: var(--ink-bright, var(--ink));
-}
-.xp-closed a,
 .xp-card a {
 	color: var(--ink-bright, var(--ink));
 	text-underline-offset: 2px;
@@ -176,6 +165,48 @@ body {
 }
 .xp-msg-warn {
 	border-color: var(--warn, #fbbf24);
+}
+
+.xp-deposit {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-sm);
+	padding-top: var(--space-md);
+	border-top: 1px solid var(--stroke-strong);
+}
+.xp-subtitle {
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: var(--text-lg, 1.15rem);
+}
+.xp-form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+}
+.xp-form-row {
+	display: flex;
+	gap: var(--space-sm);
+	flex-wrap: wrap;
+}
+.xp-input {
+	flex: 1 1 260px;
+	min-height: 40px;
+	padding: 0 var(--space-sm);
+	border: 1px solid var(--stroke-strong);
+	border-radius: var(--radius-md);
+	background: var(--bg-0, transparent);
+	color: var(--ink);
+	font-family: var(--font-mono);
+	font-size: var(--text-md);
+	transition: border-color 0.15s;
+}
+.xp-input:hover {
+	border-color: var(--ink-dim);
+}
+.xp-input:focus-visible {
+	outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, #8ab4ff);
+	outline-offset: var(--focus-ring-offset, 2px);
 }
 
 .xp-recent {
