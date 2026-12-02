@@ -23,6 +23,7 @@
 .tws-co-primary { background: #1c6fd1; border-color: #4dabf7; }
 .tws-co-primary:hover:not(:disabled) { background: #2a82ea; }
 .tws-co-danger { color: #ffb3b3; border-color: rgba(255,107,107,0.4); }
+.tws-co-danger:hover:not(:disabled) { background: rgba(255,107,107,0.16); border-color: rgba(255,107,107,0.7); color: #ffd0d0; }
 .tws-co-check { display: inline-flex; align-items: center; gap: 4px; color: #9a9aa8; cursor: pointer; }
 .tws-co-chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: rgba(255,255,255,0.1); white-space: nowrap; }
 .tws-co-chip.is-live { background: rgba(56,217,169,0.18); color: #63e6be; }
@@ -59,6 +60,7 @@
 .tws-co-cursor span { position: absolute; left: 12px; top: 14px; padding: 1px 6px; border-radius: 4px; color: #0a0a0f; font: 600 11px/1.4 system-ui, sans-serif; white-space: nowrap; }
 .tws-co-pin { position: absolute; left: 0; top: 0; width: 24px; height: 24px; margin: -24px 0 0 -12px; border-radius: 50% 50% 50% 0; transform-origin: bottom left; pointer-events: auto; cursor: pointer; border: 2px solid #0a0a0f; color: #0a0a0f; font: 700 11px/1 system-ui, sans-serif; display: flex; align-items: center; justify-content: center; }
 .tws-co-pin:hover { filter: brightness(1.15); }
+.tws-co-pin:active { filter: brightness(0.9); }
 .tws-co-pin:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .tws-co-pin.is-resolved { opacity: 0.45; }
 .tws-co-placing { cursor: crosshair; }
