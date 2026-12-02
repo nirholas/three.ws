@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-02T15:20:24.344Z",
+	"generated_at": "2026-12-02T17:21:45.064Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -6596,6 +6596,18 @@
 					"tags": [],
 					"showcase": false,
 					"priority": 0.7,
+					"job": null
+				},
+				{
+					"path": "/docs/scene-studio-co-editing",
+					"title": "Docs · Scene Studio co-editing",
+					"description": "Edit one Scene Studio scene with other people live: invite links with viewer or editor roles, presence, pinned comments, per-user undo and the shared Yjs document schema.",
+					"added": "2026-12-02",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.6,
 					"job": null
 				},
 				{

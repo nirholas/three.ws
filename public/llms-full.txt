@@ -3338,6 +3338,12 @@ URL: https://three.ws/docs/scene-studio
 
 The in-browser three.js editor: import GLBs, arrange with transform gizmos, edit materials and lights, script, and export complete glTF scenes.
 
+### Docs · Scene Studio co-editing
+
+URL: https://three.ws/docs/scene-studio-co-editing
+
+Edit one Scene Studio scene with other people live: invite links with viewer or editor roles, presence, pinned comments, per-user undo and the shared Yjs document schema.
+
 ### Docs · Scene Composer
 
 URL: https://three.ws/docs/compose

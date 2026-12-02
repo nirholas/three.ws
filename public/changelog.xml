@@ -255,6 +255,14 @@
 			<description>Export a floor plan from Floor Plan to 3D as OpenUSD and every door is now its own rigid body on a revolute hinge. It closes flush into its doorway, opens to 90 degrees, and hinge damping brings a swinging door to rest, while the walls stay one static collider so doorways stay open for robots. Each door is kept from colliding with its own frame, which otherwise made doors jitter and fly between their stops. In NVIDIA's open-source Newton physics engine, all six doors of the sample apartment closed and opened to their exact stops with under 0.1 mm of hinge drift. Forge, the export_openusd MCP tool and the floor plan page now say how many hinged doors an export has.</description>
 		</item>
 		<item>
+			<title>Floor Plan to 3D furnishes every room and reads PDF plans again</title>
+			<link>https://three.ws/floor-plan-to-3d</link>
+			<guid isPermaLink="false">2026-12-02:Floor Plan to 3D furnishes every room and reads PDF plans again</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Drop a floor plan on /floor-plan-to-3d and the 3D house now comes furnished: bedrooms get a bed, nightstand and wardrobe, kitchens a refrigerator, stove and a cabinet run sized to the wall, baths a toilet, sink and tub, and living rooms a sofa, coffee table and armchair, all real 3D models laid out clear of the doors. The layout follows every edit, the furniture is solid when you walk through, and a Furniture button hides it. PDF plans work again: a PDF dropped on the page failed with &quot;That PDF could not be read&quot; and now goes from drop to a furnished house in about 25 seconds.</description>
+		</item>
+		<item>
 			<title>Floor plans and buildings drop into Isaac Sim with open doorways</title>
 			<link>https://three.ws/docs/openusd-export</link>
 			<guid isPermaLink="false">2026-12-02:Floor plans and buildings drop into Isaac Sim with open doorways</guid>
@@ -373,6 +381,14 @@
 			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
 			<category>fix</category>
 			<description>The gym panel on a Scene Forge scene now offers what that scene can actually do. A scene with a character keeps the walking pad, a scene with something you can tap gets a Tap button, and every scene gets Advance 0.5 s to watch the physics run. Before, a scene without a character tried to push an object, which the gym does not support, so every step failed. The walking companion no longer sits on top of the gym's Start button, and the result panels no longer print the word &quot;null&quot;. Agents using the gym over MCP now see exactly which actions it accepts.</description>
+		</item>
+		<item>
+			<title>Seal your agent's wallet keys behind a hardware key</title>
+			<link>https://three.ws/agents</link>
+			<guid isPermaLink="false">2026-12-02:Seal your agent's wallet keys behind a hardware key</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>security</category>
+			<description>A new Key protection tab in the agent wallet shows where each key your agent signs with is held, and lets you move its Solana, EVM, Hyperliquid and session keys behind a Google Cloud hardware security module. Each key is checked against its address before it is sealed and nothing changes unless all of them pass. Once sealed, a leaked database or server environment cannot open the keys, every signature is an access-checked call in the audit log, and any new key the agent gets later, such as a vanity address or a session key, is sealed the same way. The tab states the tradeoff before you confirm: a sealed agent cannot sign while the hardware key service is unreachable. Agents you do not seal keep working exactly as before.</description>
 		</item>
 		<item>
 			<title>See and send what an agent holds on Base, Robinhood Chain and BNB Chain</title>

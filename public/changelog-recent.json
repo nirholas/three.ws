@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-02T15:20:24.882Z",
+	"generated_at": "2026-12-02T17:21:45.192Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4884,
+	"total": 4890,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -85,6 +85,16 @@
 			"title": "Docs · Scene Forge (text and photo to interactive 3D scenes)",
 			"summary": "How a sentence or a photo becomes a compiled three-live scene: the write, compile, repair and polish loop, the scene page and player, sandboxing, the /api/scene-forge HTTP API, the twelve MCP tools, the AI proxy and how to run it all locally.",
 			"link": "/docs/scene-forge",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "launch",
+			"title": "Docs · Scene Studio co-editing",
+			"summary": "Edit one Scene Studio scene with other people live: invite links with viewer or editor roles, presence, pinned comments, per-user undo and the shared Yjs document schema.",
+			"link": "/docs/scene-studio-co-editing",
 			"tags": [
 				"launch"
 			]
@@ -243,7 +253,7 @@
 			"date": "2026-12-02",
 			"type": "update",
 			"title": "Agent wallet keys can now be sealed by a hardware security module",
-			"summary": "Every custodial wallet key the platform holds can now be encrypted under a Google Cloud HSM key instead of a key kept in the server environment. Each secret gets its own data key, and only Cloud KMS can unwrap it, so a leaked database backup, a leaked env file or both together open nothing, every unwrap is an access-checked call in the audit log, and access can be revoked in one step. A KMS outage is reported as a retryable error and never mistaken for a lost key, so no wallet is ever abandoned because Google was briefly unreachable. Existing keys move over with a re-seal that checks each one still derives its stored address before writing, keeps a backup of every old value, and can be rolled back. The per-agent spend limits (1 SOL per transaction and 5 SOL per day by default) still cap what any single compromised signing request can move.",
+			"summary": "Every custodial wallet key the platform holds can now be encrypted under a Google Cloud HSM key instead of a key kept in the server environment. Each secret gets its own data key, and only Cloud KMS can unwrap it, so a leaked database backup, a leaked env file or both together open nothing, every unwrap is an access-checked call in the audit log, and access can be revoked in one step. A KMS outage is reported as a retryable error and never mistaken for a lost key, so no wallet is ever abandoned because Google was briefly unreachable. During an outage, Robinhood and home satellite connections answer \"try again in a minute\" instead of asking you to reconnect. Existing keys move over with a re-seal that checks each one still derives its stored address before writing, keeps a KMS-sealed backup of every old value, and can be rolled back. The per-agent spend limits (1 SOL per transaction and 5 SOL per day by default) still cap what a hijacked agent or session can move.",
 			"link": null,
 			"tags": [
 				"security"
@@ -312,6 +322,17 @@
 		{
 			"date": "2026-12-02",
 			"type": "update",
+			"title": "Floor Plan to 3D furnishes every room and reads PDF plans again",
+			"summary": "Drop a floor plan on /floor-plan-to-3d and the 3D house now comes furnished: bedrooms get a bed, nightstand and wardrobe, kitchens a refrigerator, stove and a cabinet run sized to the wall, baths a toilet, sink and tub, and living rooms a sofa, coffee table and armchair, all real 3D models laid out clear of the doors. The layout follows every edit, the furniture is solid when you walk through, and a Furniture button hides it. PDF plans work again: a PDF dropped on the page failed with \"That PDF could not be read\" and now goes from drop to a furnished house in about 25 seconds.",
+			"link": "/floor-plan-to-3d",
+			"tags": [
+				"feature",
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
 			"title": "Floor plans and buildings drop into Isaac Sim with open doorways",
 			"summary": "OpenUSD exports of buildings, trees and terrain are now static colliders on their exact mesh instead of falling rigid bodies wrapped in convex hulls. A floor plan from Floor Plan to 3D stays put when the simulation starts, and a robot or character can walk through every doorway: on the sample apartment the old hulls blocked 15% of the open floor, now none. A label such as \"building\" now sets the physics too, and real-scale buildings keep their measured size.",
 			"link": "/docs/openusd-export",
@@ -327,6 +348,16 @@
 			"link": "/open-source",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
+			"title": "Forge Reel: a Spec sheet shot with the model's real numbers",
+			"summary": "Reel on /forge has a new Spec sheet shot. It opens on the wireframe, sweeps the textured surface in with a scan line, and overlays the file's measured face and vertex counts, texture resolution and PBR maps, the image the model was rebuilt from, and a strip of its actual texture channels. Every number is read from the GLB, never typed in. The same shot renders frame by frame to a smooth 1080p MP4 from the command line for posts.",
+			"link": "/forge",
+			"tags": [
+				"feature"
 			]
 		},
 		{
@@ -452,6 +483,17 @@
 		{
 			"date": "2026-12-02",
 			"type": "update",
+			"title": "Seal your agent's wallet keys behind a hardware key",
+			"summary": "A new Key protection tab in the agent wallet shows where each key your agent signs with is held, and lets you move its Solana, EVM, Hyperliquid and session keys behind a Google Cloud hardware security module. Each key is checked against its address before it is sealed and nothing changes unless all of them pass. Once sealed, a leaked database or server environment cannot open the keys, every signature is an access-checked call in the audit log, and any new key the agent gets later, such as a vanity address or a session key, is sealed the same way. The tab states the tradeoff before you confirm: a sealed agent cannot sign while the hardware key service is unreachable. Agents you do not seal keep working exactly as before.",
+			"link": "/agents",
+			"tags": [
+				"security",
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
 			"title": "See and send what an agent holds on Base, Robinhood Chain and BNB Chain",
 			"summary": "A new EVM chains tab in the Agent Wallet shows what an agent's EVM address holds on Base, Robinhood Chain and BNB Chain, live, with explorer links. The owner can send ETH, BNB or USDC to an address on the agent's Allowlist: review a quote with gas, ceilings and anything blocking the send, then confirm. Retries never send twice. The same balances, quotes and confirmed transfers are available to AI clients as MCP tools. Solana stays the agent's home wallet.",
 			"link": "/docs/agent-wallets#the-evm-leg-wallet",
@@ -522,6 +564,17 @@
 		{
 			"date": "2026-12-02",
 			"type": "update",
+			"title": "Test your agent's speed and behavior with Agent Evals",
+			"summary": "Agent Evals is a new open source toolkit that runs scripted conversations against a live three.ws agent and reports what happened. Write scenarios as JSON or CSV, run them from the command line or a local web page, and get time to first chunk and total time percentiles for typed and spoken turns, a named reason for every failure, checks on the words and actions of each reply, and an optional grade from an agent acting as judge. It is derived under Apache-2.0 from Convai Evals and ships as a satellite repository.",
+			"link": null,
+			"tags": [
+				"sdk",
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
 			"title": "The subprocessor list now includes the fallback AI providers",
 			"summary": "Kilo Code, OVHcloud AI Endpoints, Pollinations and LLM7.io answer some text requests when the main AI providers refuse or are unavailable. They are now listed on the subprocessors page with their region and terms, and named in the Privacy Policy.",
 			"link": "/trust/subprocessors",
@@ -537,6 +590,17 @@
 			"link": "/legal/closed-products",
 			"tags": [
 				"security"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
+			"title": "threews: a command line for the three.ws API",
+			"summary": "A Go CLI that creates and runs agents, sends messages, schedules automations and calls any of the 224 documented operations from a terminal or script. It signs in with an API key, checks its commands against a pinned copy of the OpenAPI contract, and never pays or spends on-chain without an explicit --yes after printing the request.",
+			"link": null,
+			"tags": [
+				"feature",
+				"sdk"
 			]
 		},
 		{
@@ -1483,66 +1547,6 @@
 			"type": "update",
 			"title": "Agents with a private body load cleanly for visitors",
 			"summary": "When a public agent wears a 3D body its owner keeps private, its profile, classic view and walking preview now show the default body straight away instead of first requesting the private model and failing. The agent's AR page explains that the body is private and links back to the agent rather than reporting a load error, and the save-avatar card no longer fetches the same avatar twice.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-25",
-			"type": "update",
-			"title": "An avatar whose model file was deleted now reports not found instead of a server error",
-			"summary": "When the main storage credential is rejected and neither the backup bucket nor the public storage domain has an avatar's model, the model endpoint now answers 404 not found. It used to answer 502, which told viewers and embeds to keep retrying a file that no longer exists.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-25",
-			"type": "update",
-			"title": "Avatar thumbnails render again while the storage signing key is refused",
-			"summary": "The thumbnail backfill read each model through a signed storage link, and while that signing key was refused every render failed and the avatar was retired after three tries. Models are now read through the storage fallback chain, so thumbnails keep filling in, and avatars retired by that outage are put back in the queue automatically.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-25",
-			"type": "update",
-			"title": "Avatars created during the storage outage load again",
-			"summary": "While our primary object store refuses its credential, new avatar models are saved to a Google Cloud backup bucket. The avatar model endpoint that the widget, /walk and every embed read never looked there, so those avatars failed to load and showed the robot placeholder instead. It now reads the backup bucket, and pinning such an avatar to IPFS works too.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-25",
-			"type": "update",
-			"title": "Busy coin charts stay up when the main price source is rate limited",
-			"summary": "When many visitors open the same coin's chart at once during a market data slowdown, the backup price oracle is now asked once and the answer is shared, instead of every visitor asking separately and some of them getting an error.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-25",
-			"type": "update",
-			"title": "Chat stops wasting turns on free models that no longer exist",
-			"summary": "OpenRouter quietly retired eight free model routes, including the Nemotron 3 Super option in the agent, avatar, editor and chat model pickers. Picking it now runs Nemotron 3.5 Super, agents that saved a retired model keep answering on its closest live successor, and the fallback chain and image understanding no longer spend a request on a dead route before reaching one that answers. The nightly free-model audit now watches every route the chain actually calls, so the next retirement is caught the day it happens.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-25",
-			"type": "update",
-			"title": "Coin cards no longer give up on a live bonding curve when Solana RPC is busy",
-			"summary": "When every Solana RPC provider was rate limited, the bonding curve read reported live coins as having no curve at all, and the coin cards on /launches stopped refreshing. A busy or unreachable RPC is now treated as a temporary outage: the read tries the next provider, serves the last good figures when it has them, and only a curve that truly does not exist is reported as missing.",
 			"link": null,
 			"tags": [
 				"fix"
