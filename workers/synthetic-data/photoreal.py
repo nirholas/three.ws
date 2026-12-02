@@ -38,6 +38,10 @@ COSMOS_RESOLUTION = "480"
 COSMOS_GEOMETRY = (480, 832)  # height, width of the worker's 480p 16:9 output
 CONTROL_FRAMES = 33
 DEFAULT_IOU = 0.85
+# Cosmos draws its output about 6 px above the depth control at 480 rows, the same in every
+# scene and every frame of a clip. align_frame searches translations up to this far (at the
+# 480-row Cosmos scale) to register the frame back onto the render before the gate scores it.
+MAX_SHIFT_PX = 12
 POLL_SECONDS = 15
 JOB_TIMEOUT_SECONDS = 40 * 60
 PROMPT = "a photorealistic photograph of the scene, natural materials, realistic lighting, sharp focus"
@@ -221,20 +225,62 @@ class Sam2Aligner:
         return out
 
 
-def transfer_image(client, aligner, image_index: int, depth_mm: np.ndarray, instance_map: np.ndarray, seed: int, threshold: float, prompt: str = PROMPT):
-    """Photoreal frame at the render's geometry plus its alignment score."""
+def _shift(arr: np.ndarray, dy: int, dx: int, edge: bool) -> np.ndarray:
+    """arr moved dy rows down and dx columns right; vacated pixels repeat the border (edge) or are zero."""
+    m = max(abs(dy), abs(dx))
+    if m == 0:
+        return arr
+    pad = ((m, m), (m, m)) + ((0, 0),) * (arr.ndim - 2)
+    padded = np.pad(arr, pad, mode="edge" if edge else "constant")
+    h, w = arr.shape[:2]
+    return padded[m - dy : m - dy + h, m - dx : m - dx + w]
+
+
+def label_boxes(instance_map: np.ndarray) -> list[list[int]]:
+    boxes = []
+    for inst in np.unique(instance_map[instance_map > 0]):
+        x, y, bw, bh = labels.mask_bbox(instance_map == inst)
+        boxes.append([x, y, x + bw, y + bh])
+    return boxes
+
+
+def align_frame(frame: np.ndarray, instance_map: np.ndarray, aligner, max_shift: int | None = None) -> tuple[np.ndarray, float, tuple[int, int]]:
+    """Register a photoreal frame onto the render it was conditioned on, then score it.
+
+    Finds the translation (at most max_shift px, by default MAX_SHIFT_PX at the Cosmos scale)
+    that best lines the segmented output up with the render's silhouette, moves the frame by it
+    and segments the moved frame again. Only a translation is corrected, so a frame whose shapes
+    changed still scores low. Returns (registered frame, IoU, (dy, dx))."""
+    h, w = instance_map.shape
+    silhouette = instance_map > 0
+    boxes = label_boxes(instance_map)
+    if max_shift is None:
+        content_h = letterbox_box(h, w, *COSMOS_GEOMETRY)[2]
+        max_shift = max(2, round(MAX_SHIFT_PX * h / content_h))
+    seg = aligner.union_mask(frame, boxes)
+    best = (labels.mask_iou(silhouette, seg), 0, 0, 0)
+    for dy in range(-max_shift, max_shift + 1):
+        for dx in range(-max_shift, max_shift + 1):
+            if dy == 0 and dx == 0:
+                continue
+            score = labels.mask_iou(silhouette, _shift(seg, dy, dx, edge=False))
+            if score > best[0] or (score == best[0] and abs(dy) + abs(dx) < best[3]):
+                best = (score, dy, dx, abs(dy) + abs(dx))
+    _, dy, dx, _ = best
+    if dy == 0 and dx == 0:
+        return frame, float(labels.mask_iou(silhouette, seg)), (0, 0)
+    registered = _shift(frame, dy, dx, edge=True)
+    return registered, float(labels.mask_iou(silhouette, aligner.union_mask(registered, boxes))), (dy, dx)
+
+
+def transfer_image(client, aligner, depth_mm: np.ndarray, instance_map: np.ndarray, seed: int, threshold: float, prompt: str = PROMPT):
+    """Photoreal frame registered onto the render: (frame, IoU, passes the gate, (dy, dx))."""
     h, w = depth_mm.shape
     ch, cw = COSMOS_GEOMETRY
     control = np.repeat(to_canvas(depth_control_image(depth_mm), ch, cw)[..., None], 3, axis=2)
     clip = run_cosmos(client, encode_control_video(control), seed, prompt)
-    frame = from_canvas(middle_frame(clip), h, w)
-    silhouette = instance_map > 0
-    boxes = []
-    for inst in np.unique(instance_map[silhouette]):
-        x, y, bw, bh = labels.mask_bbox(instance_map == inst)
-        boxes.append([x, y, x + bw, y + bh])
-    kept_idx, scores = labels.alignment_filter([(image_index, silhouette, aligner.union_mask(frame, boxes))], threshold)
-    return frame, scores[image_index], bool(kept_idx)
+    frame, score, shift = align_frame(from_canvas(middle_frame(clip), h, w), instance_map, aligner)
+    return frame, score, score >= threshold, shift
 
 
 def run_pass(root: Path, indices: list[int], seed: int, name_of, objects: dict[int, dict[int, str]] | None = None) -> dict:
@@ -255,11 +301,11 @@ def run_pass(root: Path, indices: list[int], seed: int, name_of, objects: dict[i
             instance = np.asarray(Image.open(root / "instance" / f"{name}.png"))
             rgb = np.asarray(Image.open(root / "images" / f"{name}.png").convert("RGB"))
             prompt = scene_prompt(rgb, instance, objects.get(i, {}))
-            frame, score, ok = transfer_image(client, aligner, i, depth, instance, seed + i, threshold, prompt)
-            entry = {"image_id": i, "iou": round(score, 4), "prompt": prompt}
+            frame, score, ok, shift = transfer_image(client, aligner, depth, instance, seed + i, threshold, prompt)
+            entry = {"image_id": i, "iou": round(score, 4), "shift_px": list(shift), "prompt": prompt}
             if ok:
                 Image.fromarray(frame).save(out_dir / f"{name}.jpg", quality=95)
                 kept.append(entry)
             else:
                 dropped.append(entry)
-    return {"requested": True, "model": "Cosmos 3 Nano depth transfer", "alignment": "SAM 2 mask IoU vs conditioning silhouette", "iou_threshold": threshold, "transferred_images": kept, "dropped_images": dropped}
+    return {"requested": True, "model": "Cosmos 3 Nano depth transfer", "alignment": f"SAM 2 mask IoU vs conditioning silhouette, after registering the frame by a translation of at most {MAX_SHIFT_PX} px at 480 rows", "iou_threshold": threshold, "transferred_images": kept, "dropped_images": dropped}

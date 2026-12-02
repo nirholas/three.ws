@@ -171,17 +171,6 @@ def mask_iou(a: np.ndarray, b: np.ndarray) -> float:
     return float(np.logical_and(a, b).sum() / union)
 
 
-def alignment_filter(pairs: list[tuple[int, np.ndarray, np.ndarray]], threshold: float) -> tuple[list[int], dict[int, float]]:
-    """Keep photoreal frames whose silhouette still matches the render.
-
-    pairs: (image_index, conditioning_silhouette, segmented_output_mask).
-    Returns the kept image indices and the IoU per index (the report records both).
-    """
-    scores = {idx: mask_iou(cond, out) for idx, cond, out in pairs}
-    kept = [idx for idx, score in scores.items() if score >= threshold]
-    return kept, scores
-
-
 def class_histogram(records_by_image: Iterable[list[dict]], names: dict[int, str]) -> dict[str, int]:
     hist = {name: 0 for name in names.values()}
     for records in records_by_image:

@@ -118,6 +118,11 @@ Live proof on 2026-12-02, three frames of the 500-image warehouse set on the `mo
 - Generic prompt (worker already warm): 2 of 3 transferred (IoU 0.9348 and 0.9037) and 1 dropped at 0.8349. The objects changed identity.
 - Per-object prompts, started from a cold worker: 3 of 3 transferred (IoU 0.9498, 0.9164 and 0.9137) in 22 minutes, including the model load. Barrels stay red barrels and jerrycans stay red jerrycans, now on a photographic concrete floor. Unlabelled distractors can change look, but they carry no labels.
 
+First production job on 2026-12-02 (2 images of red lattice crates, photoreal on, worker cold): finished in 1294 s, and the gate dropped both frames at IoU 0.60 and 0.80. Two causes, both fixed:
+
+- One crate was named brown: its shaded inside pulled the mean colour under the brown cutoff, and Cosmos painted it as a brown wooden crate. Colours now come from the lit half of each object's pixels.
+- Cosmos draws its output about 6 px (at 480 rows) above the depth control, the same offset in every scene and in every frame of the clip (frames 0 to 32 measured on one clip; the earlier barrel frames show the same 2 to 3 px at 240 rows). The gate now registers each frame onto the render first: it searches translations up to 12 px at the Cosmos scale, moves the frame, segments it again and scores that. The report records `shift_px` per image. Only a translation is corrected, so a frame whose shapes changed still fails: the frame where Cosmos drew the crates without a floor stays dropped at 0.69, while the other passes at 0.90 and the barrel frames rise from 0.91-0.95 to 0.96-0.97.
+
 A cold start loads the 35 GB checkpoint over the gcsfuse weights mount in about 18.5 minutes (1109.8 s measured). A job that arrives meanwhile waits up to `LOAD_WAIT_SECS` (default 2400 s) and fails at once with `model_unavailable` if the load gives up. Plan for that first wait when a job asks for photoreal after the worker has scaled to zero.
 
 The production worker carries the whole pass: the image bakes SAM 2 with the pinned tiny checkpoint, and the deploy sets `COSMOS_URL` and `COSMOS_KEY`, so a recipe with `photoreal: true` runs it end to end (photoreal is always a paid render).

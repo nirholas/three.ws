@@ -258,16 +258,6 @@ class AlignmentFilter(unittest.TestCase):
         self.assertAlmostEqual(labels.mask_iou(a, b), 50 / 150)
         self.assertEqual(labels.mask_iou(np.zeros((4, 4), bool), np.zeros((4, 4), bool)), 0.0)
 
-    def test_filter_keeps_only_aligned_frames(self):
-        cond = np.zeros((40, 40), bool)
-        cond[10:30, 10:30] = True
-        good = np.roll(cond, 1, axis=1)  # one pixel drift
-        bad = np.roll(cond, 15, axis=0)  # object moved away
-        kept, scores = labels.alignment_filter([(0, cond, good), (1, cond, bad), (2, cond, cond)], 0.85)
-        self.assertEqual(sorted(kept), [0, 2])
-        self.assertGreater(scores[0], 0.85)
-        self.assertLess(scores[1], 0.2)
-
 
 class PhotorealGeometry(unittest.TestCase):
     def test_letterbox_roundtrip_keeps_silhouette(self):
@@ -294,6 +284,52 @@ class PhotorealGeometry(unittest.TestCase):
         out = photoreal.middle_frame(mp4)
         self.assertEqual(out.shape, frame.shape)
         self.assertGreater(labels.mask_iou(frame[..., 0] > 100, out[..., 0] > 100), 0.9)
+
+
+class PhotorealRegistration(unittest.TestCase):
+    """Cosmos draws its output about 6 px (at 480 rows) above the depth it was given, in every
+    scene and every frame of the clip (measured 2026-12-02 on the first production job). Scored
+    as is, correct crates fell to IoU 0.80 and were dropped. The frame is registered back onto
+    the render by a small translation before the gate scores it."""
+
+    class Threshold:
+        """Stands in for SAM 2: the object is wherever the frame is bright."""
+
+        def union_mask(self, frame, boxes):
+            return frame[..., 0] > 128
+
+    def scene(self):
+        inst = np.zeros((480, 640), np.uint8)
+        inst[200:300, 250:330] = 1
+        inst[320:380, 400:470] = 2
+        return inst
+
+    def drawn(self, inst, dy, dx):
+        frame = np.full(inst.shape + (3,), 40, np.uint8)
+        ys, xs = np.nonzero(inst)
+        frame[ys + dy, xs + dx] = 220
+        return frame
+
+    def test_a_constant_model_offset_is_registered_away(self):
+        inst = self.scene()
+        frame, score, shift = photoreal.align_frame(self.drawn(inst, -6, -1), inst, self.Threshold())
+        self.assertEqual(shift, (6, 1))
+        self.assertGreater(score, 0.99)
+        self.assertTrue(((frame[..., 0] > 128) == (inst > 0)).all())
+
+    def test_registration_cannot_rescue_a_frame_that_moved_too_far(self):
+        inst = self.scene()
+        _, score, shift = photoreal.align_frame(self.drawn(inst, -40, 0), inst, self.Threshold())
+        self.assertLessEqual(abs(shift[0]), photoreal.MAX_SHIFT_PX)
+        self.assertLess(score, photoreal.DEFAULT_IOU)
+
+    def test_an_aligned_frame_is_left_alone(self):
+        inst = self.scene()
+        frame = self.drawn(inst, 0, 0)
+        out, score, shift = photoreal.align_frame(frame, inst, self.Threshold())
+        self.assertEqual(shift, (0, 0))
+        self.assertEqual(score, 1.0)
+        self.assertTrue((out == frame).all())
 
 
 class PhotorealPrompt(unittest.TestCase):
