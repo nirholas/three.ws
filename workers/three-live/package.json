@@ -1,0 +1,13 @@
+{
+	"name": "three-ws-three-live-worker",
+	"private": true,
+	"type": "module",
+	"description": "Compiles, renders, simulates and exports three-live scene scripts for Scene Forge with Google's three-live-cli, isolated per run.",
+	"scripts": {
+		"start": "node server.mjs",
+		"test": "node --test 'test/*.test.mjs'"
+	},
+	"engines": {
+		"node": ">=22.2"
+	}
+}

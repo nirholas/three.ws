@@ -1,0 +1,107 @@
+# Scene Forge worker: Google's three-live-cli (Apache-2.0) behind a bearer-token
+# HTTP API. Submit from the repository root: the image copies
+# api/_lib/sandbox/exec-core.js, so the build context is the whole repository.
+#
+#   gcloud builds submit --config workers/three-live/cloudbuild.yaml \
+#     --region us-central1 --project aerial-vehicle-466722-p5 \
+#     --substitutions=SHORT_SHA=manual$(date +%s) .
+#
+# One-time setup (run account, secrets) is in workers/three-live/README.md.
+# Builds run as the pinned three-ws-build service account: the project's
+# default compute service account was deleted.
+serviceAccount: projects/aerial-vehicle-466722-p5/serviceAccounts/three-ws-build@aerial-vehicle-466722-p5.iam.gserviceaccount.com
+
+substitutions:
+  _REGION: us-central1
+  # Holds no IAM roles: this service runs scene scripts a model or a stranger
+  # wrote, so a sandbox escape must find nothing to use. Its only grants are
+  # read access to its own two secrets.
+  _RUN_SA: three-live-sandbox@aerial-vehicle-466722-p5.iam.gserviceaccount.com
+  _SERVICE: three-live
+  _REPO: three-live
+  _TOKEN_SECRET: three-live-worker-token
+  _AI_KEY_SECRET: three-live-ai-key
+  # The only network the worker reaches: the three.ws AI proxy, used by
+  # three_live_from_image and three_live_bake_textures. Every other tool runs
+  # in a network namespace with no interfaces.
+  _AI_BASE: https://three.ws/api/scene-forge/ai
+  _PLAY_BASE: https://three.ws/scene-forge/play
+  # Scale to zero: the owner's spend rule. A cold start is the Node server plus
+  # one --help probe of a static binary, about a second.
+  _MIN_INSTANCES: "0"
+  _MAX_INSTANCES: "4"
+
+steps:
+  - id: repo
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -c
+      - >-
+        gcloud artifacts repositories describe ${_REPO} --location=${_REGION} >/dev/null 2>&1 ||
+        gcloud artifacts repositories create ${_REPO} --repository-format=docker --location=${_REGION}
+
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - --file=workers/three-live/Dockerfile
+      - --tag=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:$SHORT_SHA
+      - --tag=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:latest
+      - .
+
+  # The real-binary suite (compiles, renders, GLB and USDZ exports, a gym
+  # episode, and escape attempts against the sandbox) runs against the image
+  # just built, as root with the namespace privileges Cloud Run gen2 grants.
+  # `docker build` cannot unshare, so this is a run step. A failure stops the
+  # deploy before anything is pushed.
+  - id: test
+    name: gcr.io/cloud-builders/docker
+    args:
+      - run
+      - --rm
+      - --privileged
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:$SHORT_SHA
+      - node
+      - --test
+      - workers/three-live/test/*.test.mjs
+
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args: [push, --all-tags, "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server"]
+
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:$SHORT_SHA
+      - --region=${_REGION}
+      - --platform=managed
+      - --service-account=${_RUN_SA}
+      # gen2 runs a full Linux kernel: unshare, setpriv and prlimit behave
+      # exactly as the test step exercised them.
+      - --execution-environment=gen2
+      - --port=8080
+      - --cpu=4
+      - --memory=6Gi
+      # Matches MAX_CONCURRENT: each CLI run is capped at 1.5 GB by prlimit.
+      - --concurrency=3
+      - --min-instances=${_MIN_INSTANCES}
+      - --max-instances=${_MAX_INSTANCES}
+      - --timeout=300
+      # Bearer-token auth in the server, like cad-forge: the API holds the
+      # shared secret and is the only caller.
+      - --allow-unauthenticated
+      - --set-env-vars=MAX_CONCURRENT=3,MAX_QUEUE=6,JOB_TIMEOUT_S=90,AI_JOB_TIMEOUT_S=280,SCENE_FORGE_PLAY_BASE=${_PLAY_BASE},THREE_LIVE_AI_ENDPOINT=${_AI_BASE}/chat/completions,THREE_LIVE_AI_IMAGE_ENDPOINT=${_AI_BASE}/images/generations
+      - --set-secrets=THREE_LIVE_WORKER_TOKEN=${_TOKEN_SECRET}:latest,THREE_LIVE_AI_KEY=${_AI_KEY_SECRET}:latest
+
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:$SHORT_SHA
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:latest
+
+options:
+  machineType: E2_HIGHCPU_8
+  logging: CLOUD_LOGGING_ONLY

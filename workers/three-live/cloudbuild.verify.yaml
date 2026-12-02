@@ -1,0 +1,24 @@
+# Build-and-test verification for the three-live worker image. Builds the same
+# Dockerfile cloudbuild.yaml builds and runs the same real-binary suite, then
+# stops: nothing is pushed to Artifact Registry and no service changes, so it
+# needs no deploy approval. Submit from the repository root:
+#
+#   gcloud builds submit --config workers/three-live/cloudbuild.verify.yaml \
+#     --region us-central1 --project aerial-vehicle-466722-p5 .
+
+serviceAccount: projects/aerial-vehicle-466722-p5/serviceAccounts/three-ws-build@aerial-vehicle-466722-p5.iam.gserviceaccount.com
+
+steps:
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    args: [build, --file=workers/three-live/Dockerfile, --tag=three-live:verify, .]
+    timeout: 1200s
+
+  - id: test
+    name: gcr.io/cloud-builders/docker
+    args: [run, --rm, --privileged, three-live:verify, node, --test, "workers/three-live/test/*.test.mjs"]
+    timeout: 900s
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: E2_HIGHCPU_8

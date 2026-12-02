@@ -7,7 +7,7 @@
 // /public/three/ — but they MUST be present in the deployed dist/ for
 // /club to render (it loads a Draco-compressed venue GLB at runtime).
 
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dracoEsmSource } from './lib/draco-esm.mjs';
@@ -90,4 +90,35 @@ if (existsSync(basisSrc)) {
 	console.log(`[copy-three-decoders] basis/ → ${basisOut.replace(repo + '/', '')}`);
 } else {
 	console.warn(`[copy-three-decoders] ${basisSrc} not found`);
+}
+
+// Google's three-live and xr-live browser bundles (Apache-2.0) for Scene Forge
+// (/scene-forge). The <three-live> element runs every scene script in a Web
+// Worker (or an opaque-origin iframe) that loads the engine by URL, and it
+// resolves the domain kits and three-live-sandbox.html next to that URL, so the
+// self-contained IIFE builds (*.min.js) are served from one same-origin
+// directory: /three/live/ for three-live, /three/live/xr/ for xr-live. Each
+// directory carries the package LICENSE so the served copy keeps its notice.
+// xr-live pins three-live 1.3.0, which predates the domain kits, so Scene Forge
+// hands <xr-live> the compiled GLB (kit geometry already baked in) rather than
+// the script.
+const liveBundles = [
+	{ pkg: 'three-live', dest: join(out, 'live') },
+	{ pkg: 'xr-live', dest: join(out, 'live/xr') },
+];
+for (const { pkg, dest } of liveBundles) {
+	const pkgDir = join(repo, 'node_modules', pkg);
+	const dist = join(pkgDir, 'dist');
+	if (!existsSync(dist)) {
+		console.warn(`[copy-three-decoders] ${dist} not found`);
+		continue;
+	}
+	rmDir(dest);
+	mkdirSync(dest, { recursive: true });
+	const files = readdirSync(dist).filter((f) => f.endsWith('.min.js') || f === 'three-live-sandbox.html');
+	for (const f of files) cpSync(join(dist, f), join(dest, f));
+	cpSync(join(pkgDir, 'LICENSE'), join(dest, 'LICENSE'));
+	const version = JSON.parse(readFileSync(join(pkgDir, 'package.json'), 'utf8')).version;
+	writeFileSync(join(dest, 'VERSION'), `${pkg} ${version}\n`);
+	console.log(`[copy-three-decoders] ${pkg} ${version}: ${files.length} bundles → ${dest.replace(repo + '/', '')}`);
 }
