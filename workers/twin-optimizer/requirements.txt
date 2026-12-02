@@ -1,0 +1,10 @@
+# OR-Tools (Apache-2.0) CP-SAT places machines; SimPy (MIT) simulates the shift.
+ortools==9.15.6755
+simpy==4.1.2
+fastapi==0.115.5
+uvicorn[standard]==0.32.1
+# worker_security.py (vendored byte-identical across workers) imports httpx.
+httpx==0.28.1
+# OR-Tools imports numpy and pandas at load time.
+numpy==2.2.6
+pandas==2.2.3
