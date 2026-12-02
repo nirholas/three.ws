@@ -2554,6 +2554,9 @@ export const limits = {
 		getLimiter('floorplan:analyze:ip', { limit: 40, window: '1 h', local: true }).limit(ip),
 	floorplanSave: (key) =>
 		getLimiter('floorplan:save', { limit: 60, window: '1 h', local: true }).limit(key),
+	// Factory twin: layout optimisation and shift simulation on the OR-Tools / SimPy worker (CPU seconds per call).
+	twinFactoryIp: (ip) =>
+		getLimiter('twin-factory:ip', { limit: 60, window: '1 h', local: true }).limit(ip),
 	// Home configurator (api/homes.js). Quote and plan reads are cheap pure
 	// computation; leads reach a builder's own endpoint and the plan agent calls a
 	// language model, so those two are held tighter. Ingest is the builder's ERP.
