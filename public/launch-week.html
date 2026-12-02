@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title data-i18n="launch_week.meta_title">three.ws — Launch Week Case Study (Apr 29 – May 9, 2026)</title>
 <link href="https://fonts.bunny.net/css?family=dm-sans:300,400,500,600,700|instrument-serif:400,400i|jetbrains-mono:400,500,600,700" rel="stylesheet">
-<script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>
 <style>
   :root {
     --bg: #0a0a0b;
@@ -1089,6 +1088,25 @@
     margin: 0 !important;
   }
 
+  .x-embed-consent {
+    max-width: 580px; margin: 0 auto 1.25rem; padding: 0.85rem 1rem;
+    border: 1px solid rgba(255,255,255,0.12); border-radius: 12px;
+    display: flex; gap: 1rem; align-items: center; justify-content: space-between;
+    font-size: 0.85rem; color: rgba(255,255,255,0.75);
+  }
+  .x-embed-consent p { margin: 0; }
+  .x-embed-consent button {
+    flex: none; padding: 0.5rem 0.9rem; border-radius: 999px; cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.25); background: transparent; color: #fff; font: inherit;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .x-embed-consent button:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.45); }
+  .x-embed-consent button:active { background: rgba(255,255,255,0.14); }
+  .x-embed-consent button:focus-visible { outline: 2px solid #7aa2ff; outline-offset: 2px; }
+  .x-embed-consent button:disabled { opacity: 0.6; cursor: progress; }
+  html[data-theme="light"] .x-embed-consent { border-color: rgba(0,0,0,0.12); color: rgba(0,0,0,0.7); }
+  html[data-theme="light"] .x-embed-consent button { color: #111; border-color: rgba(0,0,0,0.25); }
+  @media (max-width: 560px) { .x-embed-consent { flex-direction: column; align-items: stretch; } }
   .tweet-card {
     background: var(--bg-elevated);
     border: 1px solid var(--border);
@@ -1264,6 +1282,10 @@
 <div class="container" style="margin-top: -3rem; margin-bottom: 4rem;">
   <div style="text-align:center; margin-bottom: 1.5rem;">
     <div class="section-number" style="display:inline-block;">THE POST THAT STARTED IT ALL</div>
+  </div>
+  <div class="x-embed-consent" id="x-embed-consent">
+    <p>The posts on this page are shown as links. Loading the full posts contacts X (Twitter), which can set its own cookies.</p>
+    <button type="button" id="x-embed-load">Load posts from X</button>
   </div>
   <div class="tweet-card" style="max-width: 580px; margin: 0 auto;">
     <blockquote class="twitter-tweet" data-theme="dark" data-conversation="none" data-i18n-html="launch_week.three_ws_launch_apr_29_2026">
@@ -2699,15 +2721,26 @@
     item.insertBefore(wrap, metrics);
   });
 
-  // ── Re-render newly added blockquotes via widgets.js ──
-  if (window.twttr && window.twttr.widgets && window.twttr.widgets.load) {
-    window.twttr.widgets.load(document.body);
-  } else {
-    // widgets.js may not be loaded yet — listen for it
-    window.addEventListener('load', () => {
+  // ── X embeds load only when the visitor asks: widgets.js contacts X and can
+  //    set X's cookies, so nothing is fetched from X until the button is pressed.
+  const consentBar = document.getElementById('x-embed-consent');
+  const loadBtn = document.getElementById('x-embed-load');
+  loadBtn?.addEventListener('click', () => {
+    loadBtn.disabled = true;
+    loadBtn.textContent = 'Loading posts…';
+    const s = document.createElement('script');
+    s.src = 'https://platform.twitter.com/widgets.js';
+    s.async = true;
+    s.onload = () => {
       if (window.twttr && window.twttr.widgets) window.twttr.widgets.load(document.body);
-    });
-  }
+      consentBar?.remove();
+    };
+    s.onerror = () => {
+      loadBtn.disabled = false;
+      loadBtn.textContent = 'Could not reach X. Try again';
+    };
+    document.head.appendChild(s);
+  });
   document.querySelectorAll('blockquote.twitter-tweet').forEach((bq) => {
     const id = idFrom(bq.querySelector('a'));
     const t = id && tweets[id];

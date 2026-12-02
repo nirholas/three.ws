@@ -202,7 +202,7 @@ export class Validator {
 		tab.document.body.innerHTML = `
 			<!DOCTYPE html>
 			<title>glTF 2.0 validation report</title>
-			<link href="https://fonts.googleapis.com/css?family=Raleway:300,400" rel="stylesheet">
+			<link rel="stylesheet" href="${location.protocol}//${location.host}/fonts/fonts.css">
 			<link rel="stylesheet" href="${location.protocol}//${location.host}/style.css">
 			<style>
 				body { overflow-y: auto; }

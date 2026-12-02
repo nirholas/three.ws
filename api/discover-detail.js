@@ -266,12 +266,10 @@ function sendShell(res, origin, item, canonicalUrl, ogImageUrl) {
 
 	<link rel="canonical" href="${esc(canonical)}" />
 	<link rel="shortcut icon" href="/favicon.ico" />
-	<link rel="preconnect" href="https://fonts.googleapis.com" />
-	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 	<link rel="stylesheet" href="/style.css" />
 	<link rel="stylesheet" href="/nav.css" />
 	<link rel="stylesheet" href="/discover/detail.css" />
-	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+	<link rel="stylesheet" href="/fonts/fonts.css" />
 	${item ? `<script>window.__DETAIL_ITEM__ = ${JSON.stringify(item).replace(/</g, '\\u003c')};</script>` : ''}
 </head>
 <body class="features-page detail-page">
