@@ -21,7 +21,7 @@ import { judgeLaunch, llmVerdictGate } from './llm-judge.js';
 import { isPaidIntel, startPaidIntelWatch } from './paid-intel.js';
 import { runPositionSweep } from './positions.js';
 import { runMoonbagSweep } from './moonbag-manager.js';
-import { runSwarmConsensus, runSwarmSettlement } from './swarm.js';
+import { runSwarmSettlement } from './swarm.js';
 import { startFirstClaimWatch } from './first-claim-watch.js';
 import { startOracleCrossingWatch } from './oracle-crossing.js';
 import { startPrelaunchRadar } from './prelaunch-radar.js';
@@ -454,16 +454,14 @@ async function main() {
 		}
 	}, cfg.moonbagSweepMs);
 
-	// Trading-swarm consensus + settlement — overlap-guarded so a slow pass can't
-	// stack. Consensus pools members' live positions into a reputation-weighted vote
-	// and fires firewall-gated treasury buys; settlement distributes realized profit
-	// pro-rata. Both reuse the same guards/execution as solo snipes.
+	// Trading-swarm settlement, overlap-guarded so a slow pass can't stack. Swarms
+	// are closed to new money and no longer buy; this pays members out pro-rata as
+	// the positions their treasuries already hold are exited by the sweep.
 	let swarmBusy = false;
 	const swarmTimer = setInterval(async () => {
 		if (swarmBusy || draining || cfg.globalKill) return;
 		swarmBusy = true;
 		try {
-			await runSwarmConsensus(cfg, { throttle });
 			await runSwarmSettlement(cfg);
 		} catch (err) {
 			log.error('swarm loop failed', { err: err?.message });

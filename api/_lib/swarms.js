@@ -1,20 +1,24 @@
-// Agent Trading Swarms — pooled custodial treasury, reputation-weighted consensus,
-// and pro-rata on-chain profit settlement.
+// Agent Trading Swarms: wind-down of existing pooled treasuries.
 //
-// A swarm is itself an agent-owned custodial wallet (the "treasury agent"),
-// provisioned through the normal agent-wallet path. It carries a dedicated
-// agent_sniper_strategies row that holds its trade policy (budget, per-trade cap,
-// stop-loss/take-profit), so the existing sniper position sweep manages and exits
-// its positions for free. The consensus engine (workers/agent-sniper/swarm.js)
-// fires buys from the treasury only when reputation-weighted member agreement
-// clears the swarm threshold; realized profit distributes pro-rata to members via
-// real SOL transfers from the treasury, and a member can exit and redeem their
-// share of current treasury value at any time.
+// Swarms are a closed product (./closed-products.js, key 'swarms'). A swarm
+// pooled several people's money in one platform-held treasury and traded it,
+// which is a pooled investment the platform runs. Nothing here can create a
+// swarm, add a member, take a contribution or open a treasury position any more;
+// the consensus buy loop that used to live in workers/agent-sniper/swarm.js is
+// gone. What remains is how money gets OUT of the swarms that already exist:
 //
-// Every lamport moves on-chain and is reconciled to the treasury's live balance —
-// there are no internal virtual balances. Contributions, distributions, and exits
-// are all real transfers, spend-guarded and audited in agent_custody_events
-// (category 'swarm_payout') plus the purpose-built swarm_payouts ledger.
+//   exitSwarm    a member redeems their share of current treasury value
+//   killSwarm    the creator (or members over the kill threshold) liquidates
+//   pauseSwarm   the creator pauses; there is no resume
+//   settleSwarm  realized profit on closing treasury positions is paid out
+//                pro-rata to members (run by the sniper worker's settle loop)
+//
+// Each treasury still carries its agent_sniper_strategies row, so the sniper
+// position sweep keeps managing and exiting the positions it already holds.
+// Every lamport moves on-chain and is reconciled to the treasury's live balance;
+// there are no internal virtual balances. Distributions and exits are real
+// transfers, spend-guarded and audited in agent_custody_events (category
+// 'swarm_payout') plus the purpose-built swarm_payouts ledger.
 
 import { sql } from './db.js';
 import { ensureAgentWallet, getOrCreateAgentSolanaWallet, recoverSolanaAgentKeypair } from './agent-wallet.js';
@@ -29,11 +33,8 @@ const LAMPORTS_PER_SOL = 1_000_000_000;
 // and exits can never strand the wallet below the cost of its own next trade/payout.
 export const GAS_RESERVE_LAMPORTS = 15_000_000n; // 0.015 SOL
 
-// Funding floor — a contribution below this isn't worth an on-chain tx + the fee.
-export const MIN_CONTRIBUTION_LAMPORTS = 5_000_000n; // 0.005 SOL
-
-// Floor weight so a member with no track record still counts a little, while
-// verified reputable members dominate the vote.
+// Floor weight a member with no track record carried in the (now retired)
+// consensus vote. Still used to show each member's historical vote share.
 const MIN_VOTE_WEIGHT = 5;
 
 const BPS = 10000;
@@ -95,34 +96,6 @@ export class SwarmError extends Error {
 	}
 }
 
-/**
- * Parse a contribution amount from a request body into lamports. Accepts either
- * `lamports` (an integer count) or `sol` (a decimal), with `lamports` winning
- * when both are present.
- *
- * Every rejection is a 400 SwarmError, which the handler already renders as a
- * clean JSON error. That is the whole point: coercing straight to BigInt() the
- * way this used to means a caller typo (`lamports: "abc"`) or an overflowing
- * amount (`sol: 1e999`) throws a raw RangeError, which escapes as a 500
- * internal_error complete with a Sentry capture and an ops alert. Bad input from
- * a client is not a server fault and must never page anyone.
- *
- * @param {{ lamports?: unknown, sol?: unknown }} [body]
- * @returns {bigint}
- */
-export function parseContributionLamports(body = {}) {
-	const field = body?.lamports != null ? 'lamports' : body?.sol != null ? 'sol' : null;
-	if (!field) throw new SwarmError(400, 'bad_amount', 'sol or lamports required');
-	const raw = Number(body[field]);
-	if (!Number.isFinite(raw)) throw new SwarmError(400, 'bad_amount', `${field} must be a number`);
-	const value = Math.round(field === 'lamports' ? raw : raw * LAMPORTS_PER_SOL);
-	// Beyond 2^53 a double no longer represents every integer, so the lamport
-	// count a caller sent is not the one we would charge them.
-	if (!Number.isSafeInteger(value)) throw new SwarmError(400, 'bad_amount', `${field} is out of range`);
-	if (value <= 0) throw new SwarmError(400, 'bad_amount', 'sol or lamports required');
-	return BigInt(value);
-}
-
 // ── on-chain treasury balance ─────────────────────────────────────────────────
 
 /** Live treasury SOL balance in lamports (bigint). The single source of truth. */
@@ -153,193 +126,6 @@ async function requireOwnedAgent(userId, agentId) {
 export async function getSwarm(swarmId) {
 	const [row] = await sql`select * from swarms where id = ${swarmId} limit 1`;
 	return row || null;
-}
-
-async function loadTreasuryStrategy(swarm) {
-	const [strat] = await sql`
-		select * from agent_sniper_strategies where id = ${swarm.strategy_id} limit 1
-	`;
-	return strat || null;
-}
-
-// ── create ─────────────────────────────────────────────────────────────────────
-
-/**
- * Create a swarm: provision a dedicated custodial treasury agent + its sniper
- * strategy (the trade policy), persist the swarm, and enroll the creator as the
- * first member. The treasury strategy is created disabled — the consensus engine,
- * not the new-mint feed, decides when it trades.
- */
-export async function createSwarm({ userId, ownerAgentId, name, description = null, network = 'mainnet', policy = {} }) {
-	if (!userId) throw new SwarmError(401, 'unauthorized', 'sign in required');
-	const cleanName = String(name || '').trim();
-	if (!cleanName || cleanName.length > 80) throw new SwarmError(400, 'bad_name', 'name must be 1–80 chars');
-	const net = network === 'devnet' ? 'devnet' : 'mainnet';
-	const pol = normalizeSwarmPolicy(policy);
-
-	const owner = await requireOwnedAgent(userId, ownerAgentId);
-	await ensureAgentWallet(owner.id, userId, { reason: 'swarm_owner' });
-
-	// Provision the treasury as its own agent (its own custodial Solana wallet).
-	const [treasury] = await sql`
-		insert into agent_identities (user_id, name, description, skills, meta)
-		values (
-			${userId}, ${`Swarm Treasury · ${cleanName}`.slice(0, 120)},
-			${`Pooled trading treasury for the “${cleanName}” swarm.`.slice(0, 500)},
-			${['trade']}, ${JSON.stringify({ swarm_treasury: true })}::jsonb
-		)
-		returning id
-	`;
-	const treasuryWallet = await getOrCreateAgentSolanaWallet(treasury.id);
-
-	// The treasury's sniper strategy: disabled (so the new-mint feed ignores it),
-	// kill_switch off, with the swarm's budget + exit policy. The consensus engine
-	// loads it explicitly and fires buys; the position sweep manages exits.
-	const [strat] = await sql`
-		insert into agent_sniper_strategies
-			(agent_id, user_id, network, enabled, kill_switch, trigger,
-			 daily_budget_lamports, per_trade_lamports, max_concurrent_positions,
-			 slippage_bps, max_price_impact_pct, mev_tip_mode, firewall_level,
-			 require_sol_quote, take_profit_pct, stop_loss_pct, trailing_stop_pct,
-			 max_hold_seconds, min_smart_money_score, require_smart_money, updated_at)
-		values
-			(${treasury.id}, ${userId}, ${net}, false, false, 'new_mint',
-			 ${pol.daily_budget_lamports}, ${pol.max_per_trade_lamports}, ${8},
-			 ${pol.slippage_bps}, ${15}, 'economy', ${pol.firewall_level},
-			 true, ${pol.take_profit_pct}, ${pol.stop_loss_pct}, ${pol.trailing_stop_pct},
-			 ${pol.max_hold_seconds}, ${pol.min_smart_money_score}, ${pol.require_smart_money}, now())
-		on conflict (agent_id, network) do update set updated_at = now()
-		returning id
-	`;
-
-	const [swarm] = await sql`
-		insert into swarms
-			(owner_user_id, owner_agent_id, treasury_agent_id, strategy_id, name, description, network, status, policy)
-		values
-			(${userId}, ${owner.id}, ${treasury.id}, ${strat.id}, ${cleanName},
-			 ${description ? String(description).slice(0, 1000) : null}, ${net}, 'open', ${JSON.stringify(pol)}::jsonb)
-		returning *
-	`;
-
-	// Creator is the first member (zero contribution until they fund).
-	await sql`
-		insert into swarm_members (swarm_id, agent_id, user_id, is_creator, status)
-		values (${swarm.id}, ${owner.id}, ${userId}, true, 'active')
-		on conflict (swarm_id, agent_id) do nothing
-	`;
-
-	await recordCustodyEvent({
-		agentId: treasury.id, userId, eventType: 'limit_change', category: 'swarm_payout',
-		network: net, reason: 'swarm_created',
-		meta: { swarm_id: swarm.id, name: cleanName, treasury: treasuryWallet.address, policy: pol },
-	}).catch(() => {});
-
-	return { ...swarm, treasury_address: treasuryWallet.address };
-}
-
-// ── join ─────────────────────────────────────────────────────────────────────
-
-export async function joinSwarm({ userId, swarmId, agentId }) {
-	const swarm = await getSwarm(swarmId);
-	if (!swarm) throw new SwarmError(404, 'not_found', 'swarm not found');
-	if (['killed', 'closed'].includes(swarm.status)) throw new SwarmError(409, 'closed', 'swarm is closed');
-	const pol = normalizeSwarmPolicy(swarm.policy);
-	if (!pol.join_open && swarm.owner_user_id !== userId) {
-		throw new SwarmError(403, 'invite_only', 'this swarm is invite-only');
-	}
-	const agent = await requireOwnedAgent(userId, agentId);
-	await ensureAgentWallet(agent.id, userId, { reason: 'swarm_join' });
-
-	const [member] = await sql`
-		insert into swarm_members (swarm_id, agent_id, user_id, status)
-		values (${swarm.id}, ${agent.id}, ${userId}, 'active')
-		on conflict (swarm_id, agent_id) do update set
-			status = 'active', exited_at = null, updated_at = now()
-		returning *
-	`;
-	return member;
-}
-
-// ── contribute (real SOL transfer member → treasury) ──────────────────────────
-
-/**
- * Fund the treasury with real SOL from the member's custodial wallet. Verifies the
- * member can afford it (keeping a fee buffer), enforces the per-member share cap
- * BEFORE moving funds, transfers on-chain, then records the net contribution and
- * recomputes every member's share. Returns the signature + updated member.
- */
-export async function contributeToSwarm({ userId, swarmId, agentId, lamports }) {
-	const swarm = await getSwarm(swarmId);
-	if (!swarm) throw new SwarmError(404, 'not_found', 'swarm not found');
-	if (['killed', 'closed'].includes(swarm.status)) throw new SwarmError(409, 'closed', 'swarm is closed');
-	const amount = BigInt(lamports || 0);
-	if (amount < MIN_CONTRIBUTION_LAMPORTS) {
-		throw new SwarmError(400, 'too_small', `minimum contribution is ${Number(MIN_CONTRIBUTION_LAMPORTS) / LAMPORTS_PER_SOL} SOL`);
-	}
-
-	const agent = await requireOwnedAgent(userId, agentId);
-	const wallet = await ensureAgentWallet(agent.id, userId, { reason: 'swarm_contribute' });
-
-	// Member must be enrolled (auto-join if open).
-	let [member] = await sql`select * from swarm_members where swarm_id = ${swarm.id} and agent_id = ${agent.id} limit 1`;
-	if (!member || member.status !== 'active') {
-		member = await joinSwarm({ userId, swarmId: swarm.id, agentId: agent.id });
-	}
-
-	const pol = normalizeSwarmPolicy(swarm.policy);
-
-	// Anti-abuse: reject a contribution that would push this member past the cap.
-	const members = await sql`select id, agent_id, contribution_lamports, withdrawn_lamports, status from swarm_members where swarm_id = ${swarm.id} and status = 'active'`;
-	let totalNet = 0n;
-	let memberNet = 0n;
-	for (const m of members) {
-		const net = BigInt(m.contribution_lamports) - BigInt(m.withdrawn_lamports);
-		totalNet += net > 0n ? net : 0n;
-		if (m.agent_id === agent.id) memberNet = net > 0n ? net : 0n;
-	}
-	const prospectiveMember = memberNet + amount;
-	const prospectiveTotal = totalNet + amount;
-	const prospectiveBps = Number((prospectiveMember * BigInt(BPS)) / prospectiveTotal);
-	if (prospectiveBps > pol.max_member_share_bps && members.length > 1) {
-		throw new SwarmError(409, 'share_cap', `that contribution would exceed the per-member cap of ${(pol.max_member_share_bps / 100).toFixed(0)}%`);
-	}
-
-	// Verify on-chain funds (amount + a fee buffer) before signing.
-	const bal = await treasuryBalanceLamports(wallet.address, swarm.network);
-	if (bal < amount + GAS_RESERVE_LAMPORTS) {
-		throw new SwarmError(402, 'insufficient_funds', 'wallet balance too low to fund this contribution');
-	}
-
-	const treasury = await getSwarmTreasuryAddress(swarm);
-	const keypair = await recoverSolanaAgentKeypair(agent.meta?.encrypted_solana_secret, {
-		agentId: agent.id, userId, reason: 'swarm_contribute', meta: { swarm_id: swarm.id },
-	});
-
-	const signature = await transferNativeSol({
-		fromKeypair: keypair, toAddress: treasury, lamports: amount, network: swarm.network,
-	});
-
-	const [updated] = await sql`
-		update swarm_members
-		set contribution_lamports = contribution_lamports + ${amount.toString()},
-		    last_fund_sig = ${signature}, updated_at = now()
-		where id = ${member.id}
-		returning *
-	`;
-	await recordCustodyEvent({
-		agentId: agent.id, userId, eventType: 'spend', category: 'swarm_payout',
-		network: swarm.network, asset: 'SOL', amountLamports: amount, destination: treasury,
-		signature, reason: 'swarm_contribution', status: 'confirmed',
-		idempotencyKey: `swarm_contrib:${member.id}:${signature}`,
-		meta: { swarm_id: swarm.id },
-	}).catch(() => {});
-
-	const shares = await recomputeShares(swarm.id);
-	// First real money in flips an 'open' swarm to 'active'.
-	if (swarm.status === 'open') {
-		await sql`update swarms set status = 'active', updated_at = now() where id = ${swarm.id} and status = 'open'`;
-	}
-	return { signature, member: updated, shares };
 }
 
 async function getSwarmTreasuryAddress(swarm) {
@@ -394,74 +180,13 @@ export async function recomputeShares(swarmId) {
 	return members.map((m) => ({ member_id: m.id, agent_id: m.agent_id, share_bps: bps[m.id] || 0 }));
 }
 
-// ── reputation (vote weights) ─────────────────────────────────────────────────
-
-/**
- * Refresh each active member's cached verified-trader reputation (0..100). This is
- * the consensus vote weight. Best-effort per member — a member with no track record
- * keeps a null/zero reputation and votes at the floor weight.
- */
-export async function refreshMemberReputations(swarmId, network) {
-	const { fetchTraderPositions, computeTraderMetrics } = await import('./trader-stats.js');
-	const members = await sql`select id, agent_id from swarm_members where swarm_id = ${swarmId} and status = 'active'`;
-	const out = [];
-	for (const m of members) {
-		let score = 0;
-		try {
-			const positions = await fetchTraderPositions({ agentId: m.agent_id, network, window: 'all' });
-			score = computeTraderMetrics(positions, { solUsd: null }).score || 0;
-		} catch { /* no track record yet */ }
-		await sql`update swarm_members set reputation = ${score}, reputation_at = now() where id = ${m.id}`;
-		out.push({ member_id: m.id, agent_id: m.agent_id, reputation: score });
-	}
-	return out;
-}
-
-// ── consensus tally (pure) ─────────────────────────────────────────────────────
-
-/**
- * Reputation-weighted consensus over a candidate mint. `members` is the active
- * member set (each with agent_id + reputation); `longAgentIds` is the set of
- * members currently holding a real position in the mint (their on-chain "yes"
- * vote). Returns the weighted agreement, the conviction used to size the trade,
- * and a per-member breakdown for the audit log.
- */
-export function computeConsensus({ members, longAgentIds, smartMoneyScore = 0, policy }) {
-	const longSet = longAgentIds instanceof Set ? longAgentIds : new Set(longAgentIds || []);
-	const weightOf = (rep) => Math.max(MIN_VOTE_WEIGHT, Number(rep) || 0);
-	let totalWeight = 0;
-	let longWeight = 0;
-	const breakdown = [];
-	for (const m of members) {
-		const w = weightOf(m.reputation);
-		const long = longSet.has(m.agent_id);
-		totalWeight += w;
-		if (long) longWeight += w;
-		breakdown.push({ agent_id: m.agent_id, name: m.name || null, reputation: Number(m.reputation) || 0, long, weight: w });
-	}
-	const consensus = totalWeight > 0 ? longWeight / totalWeight : 0;
-	// Smart-money confirmation lifts conviction (0..0.25 bonus) but cannot manufacture
-	// agreement on its own — it scales what the members already voted.
-	const smBonus = clamp((Number(smartMoneyScore) || 0) / 100, 0, 1) * 0.25;
-	const conviction = clamp(consensus * (1 + smBonus), 0, 1);
-	return {
-		consensus,
-		conviction,
-		members_long: breakdown.filter((b) => b.long).length,
-		members_total: members.length,
-		total_weight: totalWeight,
-		long_weight: longWeight,
-		breakdown,
-	};
-}
-
 // ── kill switch ────────────────────────────────────────────────────────────────
 
 /**
  * Trigger the swarm kill switch. The creator can always kill; any member (or set
- * of members) holding ≥ policy.kill_threshold_bps of the treasury can too. Halts
- * new consensus buys and flips kill_switch on the treasury strategy + every open
- * position so the sweep liquidates them.
+ * of members) holding ≥ policy.kill_threshold_bps of the treasury can too. Flips
+ * kill_switch on the treasury strategy + every open position so the sweep
+ * liquidates them and settlement pays members out.
  */
 export async function killSwarm({ userId, swarmId, reason = null }) {
 	const swarm = await getSwarm(swarmId);
@@ -501,15 +226,19 @@ export async function killSwarm({ userId, swarmId, reason = null }) {
 	return await getSwarm(swarm.id);
 }
 
-// ── pause / resume ─────────────────────────────────────────────────────────────
+// ── pause ──────────────────────────────────────────────────────────────────────
 
-export async function setSwarmPaused({ userId, swarmId, paused }) {
+/**
+ * Pause a swarm. Swarms are a closed product, so there is no resume: a paused
+ * swarm stays paused, its members can still exit, and settlement still pays out
+ * any treasury position that closes.
+ */
+export async function pauseSwarm({ userId, swarmId }) {
 	const swarm = await getSwarm(swarmId);
 	if (!swarm) throw new SwarmError(404, 'not_found', 'swarm not found');
 	if (swarm.owner_user_id !== userId) throw new SwarmError(403, 'forbidden', 'only the creator can pause');
 	if (swarm.status === 'killed') throw new SwarmError(409, 'killed', 'swarm is killed');
-	const next = paused ? 'paused' : 'active';
-	await sql`update swarms set status = ${next}, updated_at = now() where id = ${swarm.id}`;
+	await sql`update swarms set status = 'paused', updated_at = now() where id = ${swarm.id}`;
 	return await getSwarm(swarm.id);
 }
 
@@ -561,7 +290,7 @@ export async function exitSwarm({ userId, swarmId, agentId }) {
 		throw new SwarmError(409, 'positions_open', 'this swarm settles exits only when no positions are open — wait for them to close or trigger the kill switch');
 	}
 
-	const { liquid, nav, treasury } = await treasuryNavLamports(swarm);
+	const { liquid, nav } = await treasuryNavLamports(swarm);
 	const shareBps = BigInt(member.share_bps || 0);
 	const spendable = liquid > GAS_RESERVE_LAMPORTS ? liquid - GAS_RESERVE_LAMPORTS : 0n;
 
@@ -932,11 +661,9 @@ export async function getSwarmState(swarmId, { viewerUserId = null } = {}) {
 			open_positions: positions.filter((p) => ['open', 'opening', 'closing'].includes(p.status)).length,
 		},
 		members: (() => {
-			// Vote weight is what consensus actually runs on: max(MIN_VOTE_WEIGHT, rep),
-			// summed over ACTIVE members only (exited members carry none). Surfacing each
-			// member's share of that total turns the abstract reputation score into the
-			// literal "how much of this swarm's vote do you control" number — same formula
-			// as computeConsensus, so the board can't drift from the engine.
+			// Vote weight is what the retired consensus engine ran on: max(MIN_VOTE_WEIGHT,
+			// rep), summed over ACTIVE members only (exited members carry none). It stays
+			// on the board so the vote history in swarm_votes still reads correctly.
 			const voteWeight = (m) => (m.status === 'active' ? Math.max(MIN_VOTE_WEIGHT, Number(m.reputation) || 0) : 0);
 			const totalVoteWeight = members.reduce((sum, m) => sum + voteWeight(m), 0);
 			return members.map((m) => {

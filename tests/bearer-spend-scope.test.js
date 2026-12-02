@@ -138,10 +138,11 @@ describe('every bearer-accepting spend route calls the gate', () => {
 		});
 	}
 
+	// Vault open (POST /api/vaults) and deposit are refused as a closed product
+	// before any auth, so only the exits that move money remain here.
 	it('labor, Agora and vault money writes ask authWrite for the spend gate', () => {
 		for (const rel of ['api/labor/post.js', 'api/labor/award.js', 'api/labor/policy.js', 'api/agora/act.js',
-			'api/vaults/deposit.js', 'api/vaults/redeem.js', 'api/vaults/trade.js', 'api/vaults/claim-fees.js',
-			'api/vaults/index.js']) {
+			'api/vaults/redeem.js', 'api/vaults/trade.js', 'api/vaults/claim-fees.js']) {
 			const src = readFileSync(path.join(ROOT, rel), 'utf8');
 			expect(src, rel).toMatch(/authWrite\(req, res, \{ spend: true \}\)/);
 		}

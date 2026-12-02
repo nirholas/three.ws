@@ -38,6 +38,7 @@ const EXEMPT = {
 	'api/labor/bid.js': 'bids move no money',
 	'api/labor/tick.js': 'cron-only (requireCron)',
 	'api/swarms/[id].js': 'read-only state and stream',
+	'api/vaults/[id].js': 'pause, close and terms change vault status only and move no funds; resume is refused because vaults are a closed product. The vault-wallet.js import is computeVaultNav, a read',
 	'api/trading/scan.js': 'read-only candidate preview; never loads a key',
 	'api/user/wallet/history.js': 'read-only history',
 	'api/_mcpagent/dispatch.js': 'only imports perps/service.js to compute hiddenTools (read-only); wires the catalog, never recovers a key or moves funds itself',

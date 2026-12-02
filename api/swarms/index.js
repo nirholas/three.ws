@@ -2,18 +2,25 @@
 //
 // GET  /api/swarms?network=&status=&limit=&offset=    public directory (aggregate track record)
 // GET  /api/swarms?mine=1                              swarms the caller owns or is a member of
-// POST /api/swarms { action, ... }                     create | join | contribute | exit | kill | pause | resume
+// POST /api/swarms { action, ... }                     exit | kill | pause
 //
-// Every mutation that moves SOL (contribute, exit) executes a real on-chain
-// transfer inside the lib, spend-guarded and audited. The treasury balance always
-// ties to chain — there are no virtual balances here.
+// Swarms are a closed product (../_lib/closed-products.js): a swarm pools
+// several people's money in a platform-held treasury and trades it, which is a
+// pooled investment the platform runs. create, join, contribute and resume are
+// refused with 451 product_closed before anything is read or charged. The exits
+// stay open: a member exits and redeems their share, the creator pauses, and a
+// kill liquidates the treasury so the settlement loop can pay members out.
 //
-// Because those mutations move real funds from a custodial wallet, every POST
+// exit executes a real on-chain transfer inside the lib, spend-guarded and
+// audited. The treasury balance always ties to chain; there are no virtual
+// balances here.
+//
+// Because exit moves real funds from a custodial wallet, every POST
 // carries the same two guards the rest of the platform's money writes do
 // (security review L3): a CSRF token when the caller is a cookie session, so a
 // third-party page can never spend on a signed-in visitor's behalf, and a
 // per-user write budget so a hijacked session or runaway client can't fire an
-// unbounded stream of contributes. Bearer/API-key callers are CSRF-exempt by
+// unbounded stream of exits. Bearer/API-key callers are CSRF-exempt by
 // construction (the token is the intent) and still metered.
 
 import { cors, method, json, error, wrap, readJson, rateLimited } from '../_lib/http.js';
@@ -23,17 +30,18 @@ import { assertBearerMaySpend } from '../_lib/spend-scope.js';
 import { requireCsrf } from '../_lib/csrf.js';
 import { requireRealFundsAgreement } from '../_lib/real-funds-agreement.js';
 import { limits } from '../_lib/rate-limit.js';
-import {
-	createSwarm, joinSwarm, contributeToSwarm, exitSwarm, killSwarm,
-	setSwarmPaused, listSwarms, listSwarmsForUser, parseContributionLamports, SwarmError, getSwarm,
-} from '../_lib/swarms.js';
+import { refuseClosedProduct } from '../_lib/closed-products.js';
+import { exitSwarm, killSwarm, pauseSwarm, listSwarms, listSwarmsForUser, SwarmError, getSwarm } from '../_lib/swarms.js';
 
-// Actions that move treasury funds or turn autonomous treasury trading on. kill,
-// pause and join move nothing, so they stay open without a signed agreement.
-const REAL_FUNDS_ACTIONS = new Set(['create', 'contribute', 'exit', 'resume']);
+// The entries into the pooled product. Refused right after the body is read, so
+// a closed product never costs the caller a CSRF token or a rate-limit slot.
+const CLOSED_ACTIONS = new Set(['create', 'join', 'contribute', 'resume']);
 
-async function swarmNetworkFor(body, action) {
-	if (action === 'create') return body.network === 'devnet' ? 'devnet' : 'mainnet';
+// exit moves treasury funds. kill and pause move nothing, so they stay open
+// without a signed agreement.
+const REAL_FUNDS_ACTIONS = new Set(['exit']);
+
+async function swarmNetworkFor(body) {
 	if (!isUuid(body.swarm_id)) return undefined;
 	const swarm = await getSwarm(body.swarm_id);
 	return swarm?.network;
@@ -81,10 +89,11 @@ export default wrap(async (req, res) => {
 	// a money action without burning the single-use token.
 	const body = await readJson(req);
 	const action = String(body?.action || '');
+	if (CLOSED_ACTIONS.has(action)) return refuseClosedProduct(res, 'swarms');
 	if (REAL_FUNDS_ACTIONS.has(action)) {
-		// A bearer moving swarm SOL (contribute, exit, trade) needs wallet:write.
+		// A bearer moving swarm SOL out of the treasury needs wallet:write.
 		if (auth.source !== 'session') assertBearerMaySpend({ scope: auth.scope }, req);
-		const network = await swarmNetworkFor(body, action);
+		const network = await swarmNetworkFor(body);
 		if (!(await requireRealFundsAgreement(req, res, { userId: auth.userId, network, context: `swarm-${action}` }))) return;
 	}
 	if (!(await requireCsrf(req, res, auth.userId))) return;
@@ -93,28 +102,6 @@ export default wrap(async (req, res) => {
 
 	try {
 		switch (action) {
-			case 'create': {
-				if (!isUuid(body.owner_agent_id)) return error(res, 400, 'bad_agent', 'owner_agent_id required');
-				const swarm = await createSwarm({
-					userId: auth.userId, ownerAgentId: body.owner_agent_id,
-					name: body.name, description: body.description || null,
-					network: body.network === 'devnet' ? 'devnet' : 'mainnet', policy: body.policy || {},
-				});
-				return json(res, 201, { data: { swarm } });
-			}
-			case 'join': {
-				if (!isUuid(body.swarm_id)) return error(res, 400, 'bad_swarm', 'swarm_id required');
-				if (!isUuid(body.agent_id)) return error(res, 400, 'bad_agent', 'agent_id required');
-				const member = await joinSwarm({ userId: auth.userId, swarmId: body.swarm_id, agentId: body.agent_id });
-				return json(res, 200, { data: { member } });
-			}
-			case 'contribute': {
-				if (!isUuid(body.swarm_id)) return error(res, 400, 'bad_swarm', 'swarm_id required');
-				if (!isUuid(body.agent_id)) return error(res, 400, 'bad_agent', 'agent_id required');
-				const lamports = parseContributionLamports(body);
-				const result = await contributeToSwarm({ userId: auth.userId, swarmId: body.swarm_id, agentId: body.agent_id, lamports });
-				return json(res, 200, { data: result });
-			}
 			case 'exit': {
 				if (!isUuid(body.swarm_id)) return error(res, 400, 'bad_swarm', 'swarm_id required');
 				if (!isUuid(body.agent_id)) return error(res, 400, 'bad_agent', 'agent_id required');
@@ -126,10 +113,9 @@ export default wrap(async (req, res) => {
 				const swarm = await killSwarm({ userId: auth.userId, swarmId: body.swarm_id, reason: body.reason || null });
 				return json(res, 200, { data: { swarm } });
 			}
-			case 'pause':
-			case 'resume': {
+			case 'pause': {
 				if (!isUuid(body.swarm_id)) return error(res, 400, 'bad_swarm', 'swarm_id required');
-				const swarm = await setSwarmPaused({ userId: auth.userId, swarmId: body.swarm_id, paused: action === 'pause' });
+				const swarm = await pauseSwarm({ userId: auth.userId, swarmId: body.swarm_id });
 				return json(res, 200, { data: { swarm } });
 			}
 			default:
