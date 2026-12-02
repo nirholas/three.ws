@@ -7,12 +7,36 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>Docs · OpenUSD in the browser</title>
+			<link>https://three.ws/docs/openusd-in-the-browser</link>
+			<guid isPermaLink="false">2026-12-02:Docs · OpenUSD in the browser</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Open, inspect, edit and re-export OpenUSD stages at /usd: layer stack, variants, measuring, USDZ and GLB export, usdchecker validation and the inspect_openusd MCP tool.</description>
+		</item>
+		<item>
+			<title>Factory Twin From Office Files: Column Mapper, Re-import, Optimizer and USD Export</title>
+			<link>https://three.ws/docs/factory-twin-from-files</link>
+			<guid isPermaLink="false">2026-12-02:Factory Twin From Office Files: Column Mapper, Re-import, Optimizer and USD Export</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>How /twin/new turns a PowerPoint, PDF or image plan and an Excel or CSV machine list into a placed factory twin, with live re-import, layout optimization, shift simulation and OpenUSD export.</description>
+		</item>
+		<item>
 			<title>Home Configurator: Walk the House, Pick Options, See the Price</title>
 			<link>https://three.ws/homes</link>
 			<guid isPermaLink="false">2026-12-02:Home Configurator: Walk the House, Pick Options, See the Price</guid>
 			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
 			<description>Open a builder's floor plan as a furnished 3D house. Walk every room, switch finishes, ceiling height, roof and facade, watch the price and rules update, view it in AR and send the configuration to the builder.</description>
+		</item>
+		<item>
+			<title>Live Industrial Twin: MQTT and OPC UA Tags Bound to 3D Geometry</title>
+			<link>https://three.ws/docs/industrial-twin</link>
+			<guid isPermaLink="false">2026-12-02:Live Industrial Twin: MQTT and OPC UA Tags Bound to 3D Geometry</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>How /twin/:id binds MQTT, Sparkplug B and OPC UA tags to meshes with colour, motion, readouts and alarm outlines, keeps history, imports asset shells, and sends setpoint changes through an approvals inbox instead of writing to the plant.</description>
 		</item>
 		<item>
 			<title>Office Files to Factory Twin: Spreadsheet, Slides and PDF to 3D</title>
@@ -23,6 +47,22 @@
 			<description>Drop the hall plan as PowerPoint, PDF or an image and the machine list as Excel or CSV. Get a placed 3D factory twin, an optimized layout with a before and after travel metric, a simulated shift with bottleneck heat, and an OpenUSD or GLB export.</description>
 		</item>
 		<item>
+			<title>OpenUSD viewer</title>
+			<link>https://three.ws/usd</link>
+			<guid isPermaLink="false">2026-12-02:OpenUSD viewer</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Open any OpenUSD stage in the browser with the real OpenUSD engine: layer stack, references, payloads, variant switching, measuring, USDZ and GLB export and usdchecker validation.</description>
+		</item>
+		<item>
+			<title>Co-edit a scene live in Scene Studio</title>
+			<link>https://three.ws/docs/scene-studio-co-editing</link>
+			<guid isPermaLink="false">2026-12-02:Co-edit a scene live in Scene Studio</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Open the Collab tab, start co-editing and send an editor or viewer link. Everyone sees edits within a fraction of a second, with names, selection outlines and live 3D pointers. Pin comments to objects with threads, mentions and resolve, undo only your own changes, and watch the Scene Agent appear as a named collaborator. Offline edits merge when you reconnect, and viewer links can never change the scene.</description>
+		</item>
+		<item>
 			<title>Home configurator: walk a furnished house and see your price</title>
 			<link>https://three.ws/homes</link>
 			<guid isPermaLink="false">2026-12-02:Home configurator: walk a furnished house and see your price</guid>
@@ -31,12 +71,28 @@
 			<description>Open a builder's floor plan at /homes/two-bed-apartment as a furnished 3D house. Walk every room, switch finishes, ceiling height, roof and facade, and watch the price update. Options that conflict are blocked with the reason, you can copy a link to your exact configuration, download an itemized PDF, view the house in AR, ask questions answered from the builder's own options, and send the configuration to the builder. The floor plan page now also reads PDF plans.</description>
 		</item>
 		<item>
+			<title>Live industrial twin: MQTT and OPC UA tags drive a 3D scene, and setpoints wait for approval</title>
+			<link>https://three.ws/docs/industrial-twin</link>
+			<guid isPermaLink="false">2026-12-02:Live industrial twin: MQTT and OPC UA tags drive a 3D scene, and setpoints wait for approval</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Connect an MQTT broker (JSON or Sparkplug B), an OPC UA server or Home Assistant, open /twin/&lt;id&gt;, click a part of your glTF or OpenUSD model and bind a tag to it: colour ramp, rotation, translation, readout and amber or red alarm outlines. Stale and lost tags are ghosted instead of clearing the scene, hovering or tapping a part shows a last-hour sparkline, history exports as CSV, and an asset shell import names the tags. Your agent can list tags, read values and history, explain an alarm and propose a setpoint. A setpoint is never written automatically: it lands in your approvals inbox and runs only after you approve it.</description>
+		</item>
+		<item>
 			<title>Office files to factory twin: PowerPoint plan plus Excel list becomes a placed 3D factory</title>
 			<link>https://three.ws/twin/new</link>
 			<guid isPermaLink="false">2026-12-02:Office files to factory twin: PowerPoint plan plus Excel list becomes a placed 3D factory</guid>
 			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
 			<category>feature</category>
 			<description>Drop a hall plan (PowerPoint, PDF or image) and a machine list (Excel or CSV) on /twin/new. The walls are traced in your browser, the columns are mapped once and remembered, and every machine lands on the plan with racks filled with inventory boxes. Upload a changed sheet and accept or skip each change. Optimize the layout with a before and after travel metric, simulate an 8 hour shift with bottleneck heat and a timeline scrubber, and export OpenUSD (one layer per source file, a variant set per layout) or GLB.</description>
+		</item>
+		<item>
+			<title>Open and edit OpenUSD stages in the browser</title>
+			<link>https://three.ws/usd</link>
+			<guid isPermaLink="false">2026-12-02:Open and edit OpenUSD stages in the browser</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>The new /usd viewer opens USD, USDA, USDC, USDZ and multi-file folders with the real OpenUSD engine. It reads scale and up axis correctly, lists layers, references and payloads, switches variants live, measures in meters and feet, exports USDZ, USDA or GLB, and validates the result with usdchecker. The inspect_openusd MCP tool reads any public stage for agents.</description>
 		</item>
 		<item>
 			<title>Docs · Use it anywhere: one Forge model, every destination</title>
@@ -53,6 +109,14 @@
 			<pubDate>Tue, 01 Dec 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
 			<description>Drop a floor plan image or sketch and get walls, doors, windows and named rooms in 3D. Fix it in a 2D editor, set the scale, walk through it, and download a GLB or an OpenUSD package for Omniverse and Isaac Sim.</description>
+		</item>
+		<item>
+			<title>Pages with a 3D agent load much faster, and stay fast on repeat visits</title>
+			<link>https://three.ws/classic</link>
+			<guid isPermaLink="false">2026-12-01:Pages with a 3D agent load much faster, and stay fast on repeat visits</guid>
+			<pubDate>Tue, 01 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>The home page and every other page that shows a live 3D agent used to wait on one 4.8 MB script before the agent could appear, and browsers were only allowed to keep it for an hour. Those pages now load a split build: what they need to start is 1.8 MB (488 KB compressed, down from 1.35 MB), and the WebGPU renderer, path tracer, ambient occlusion, material variants, text overlays and wallet code load only when something uses them. The files are content-addressed, so a returning visitor reuses them for up to a year instead of downloading them again. Third-party embeds keep the single-file /agent-3d/latest/ script.</description>
 		</item>
 		<item>
 			<title>Use your 3D models anywhere: websites, social, phones, slides and games</title>

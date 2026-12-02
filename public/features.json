@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-02T00:24:08.076Z",
+	"generated_at": "2026-12-02T00:46:19.787Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -1582,6 +1582,30 @@
 					"showcase": false,
 					"priority": 0.7,
 					"job": "make"
+				},
+				{
+					"path": "/docs/factory-twin-from-files",
+					"title": "Factory Twin From Office Files: Column Mapper, Re-import, Optimizer and USD Export",
+					"description": "How /twin/new turns a PowerPoint, PDF or image plan and an Excel or CSV machine list into a placed factory twin, with live re-import, layout optimization, shift simulation and OpenUSD export.",
+					"added": "2026-12-02",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.5,
+					"job": "dev"
+				},
+				{
+					"path": "/docs/industrial-twin",
+					"title": "Live Industrial Twin: MQTT and OPC UA Tags Bound to 3D Geometry",
+					"description": "How /twin/:id binds MQTT, Sparkplug B and OPC UA tags to meshes with colour, motion, readouts and alarm outlines, keeps history, imports asset shells, and sends setpoint changes through an approvals inbox instead of writing to the plant.",
+					"added": "2026-12-02",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.5,
+					"job": "dev"
 				},
 				{
 					"path": "/twin/new",
@@ -10503,6 +10527,30 @@
 					"title": "Docs · OpenUSD export (simulation-ready)",
 					"description": "Export a Forge model or any public GLB as validated OpenUSD for NVIDIA Omniverse and Isaac Sim: convex collision hulls, a rigid body with mass from volume times density, semantic labels and skeletons, from the Forge menu, the API or the MCP tool.",
 					"added": "2026-11-16",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.6,
+					"job": null
+				},
+				{
+					"path": "/usd",
+					"title": "OpenUSD viewer",
+					"description": "Open any OpenUSD stage in the browser with the real OpenUSD engine: layer stack, references, payloads, variant switching, measuring, USDZ and GLB export and usdchecker validation.",
+					"added": "2026-12-02",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.7,
+					"job": null
+				},
+				{
+					"path": "/docs/openusd-in-the-browser",
+					"title": "Docs · OpenUSD in the browser",
+					"description": "Open, inspect, edit and re-export OpenUSD stages at /usd: layer stack, variants, measuring, USDZ and GLB export, usdchecker validation and the inspect_openusd MCP tool.",
+					"added": "2026-12-02",
 					"auth": null,
 					"indexable": true,
 					"tags": [],

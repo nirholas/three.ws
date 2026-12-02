@@ -154,6 +154,10 @@
 					"path": "openusd-export"
 				},
 				{
+					"label": "OpenUSD in the browser",
+					"path": "openusd-in-the-browser"
+				},
+				{
 					"label": "Omniverse Kit extension",
 					"path": "omniverse-extension"
 				},

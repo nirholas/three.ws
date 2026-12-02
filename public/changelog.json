@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-02T00:24:08.191Z",
+	"generated_at": "2026-12-02T00:46:20.094Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -9,9 +9,39 @@
 		{
 			"date": "2026-12-02",
 			"type": "launch",
+			"title": "Docs · OpenUSD in the browser",
+			"summary": "Open, inspect, edit and re-export OpenUSD stages at /usd: layer stack, variants, measuring, USDZ and GLB export, usdchecker validation and the inspect_openusd MCP tool.",
+			"link": "/docs/openusd-in-the-browser",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "launch",
+			"title": "Factory Twin From Office Files: Column Mapper, Re-import, Optimizer and USD Export",
+			"summary": "How /twin/new turns a PowerPoint, PDF or image plan and an Excel or CSV machine list into a placed factory twin, with live re-import, layout optimization, shift simulation and OpenUSD export.",
+			"link": "/docs/factory-twin-from-files",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "launch",
 			"title": "Home Configurator: Walk the House, Pick Options, See the Price",
 			"summary": "Open a builder's floor plan as a furnished 3D house. Walk every room, switch finishes, ceiling height, roof and facade, watch the price and rules update, view it in AR and send the configuration to the builder.",
 			"link": "/homes",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "launch",
+			"title": "Live Industrial Twin: MQTT and OPC UA Tags Bound to 3D Geometry",
+			"summary": "How /twin/:id binds MQTT, Sparkplug B and OPC UA tags to meshes with colour, motion, readouts and alarm outlines, keeps history, imports asset shells, and sends setpoint changes through an approvals inbox instead of writing to the plant.",
+			"link": "/docs/industrial-twin",
 			"tags": [
 				"launch"
 			]
@@ -28,6 +58,26 @@
 		},
 		{
 			"date": "2026-12-02",
+			"type": "launch",
+			"title": "OpenUSD viewer",
+			"summary": "Open any OpenUSD stage in the browser with the real OpenUSD engine: layer stack, references, payloads, variant switching, measuring, USDZ and GLB export and usdchecker validation.",
+			"link": "/usd",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
+			"title": "Co-edit a scene live in Scene Studio",
+			"summary": "Open the Collab tab, start co-editing and send an editor or viewer link. Everyone sees edits within a fraction of a second, with names, selection outlines and live 3D pointers. Pin comments to objects with threads, mentions and resolve, undo only your own changes, and watch the Scene Agent appear as a named collaborator. Offline edits merge when you reconnect, and viewer links can never change the scene.",
+			"link": "/docs/scene-studio-co-editing",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-02",
 			"type": "update",
 			"title": "Home configurator: walk a furnished house and see your price",
 			"summary": "Open a builder's floor plan at /homes/two-bed-apartment as a furnished 3D house. Walk every room, switch finishes, ceiling height, roof and facade, and watch the price update. Options that conflict are blocked with the reason, you can copy a link to your exact configuration, download an itemized PDF, view the house in AR, ask questions answered from the builder's own options, and send the configuration to the builder. The floor plan page now also reads PDF plans.",
@@ -39,9 +89,29 @@
 		{
 			"date": "2026-12-02",
 			"type": "update",
+			"title": "Live industrial twin: MQTT and OPC UA tags drive a 3D scene, and setpoints wait for approval",
+			"summary": "Connect an MQTT broker (JSON or Sparkplug B), an OPC UA server or Home Assistant, open /twin/<id>, click a part of your glTF or OpenUSD model and bind a tag to it: colour ramp, rotation, translation, readout and amber or red alarm outlines. Stale and lost tags are ghosted instead of clearing the scene, hovering or tapping a part shows a last-hour sparkline, history exports as CSV, and an asset shell import names the tags. Your agent can list tags, read values and history, explain an alarm and propose a setpoint. A setpoint is never written automatically: it lands in your approvals inbox and runs only after you approve it.",
+			"link": "/docs/industrial-twin",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
 			"title": "Office files to factory twin: PowerPoint plan plus Excel list becomes a placed 3D factory",
 			"summary": "Drop a hall plan (PowerPoint, PDF or image) and a machine list (Excel or CSV) on /twin/new. The walls are traced in your browser, the columns are mapped once and remembered, and every machine lands on the plan with racks filled with inventory boxes. Upload a changed sheet and accept or skip each change. Optimize the layout with a before and after travel metric, simulate an 8 hour shift with bottleneck heat and a timeline scrubber, and export OpenUSD (one layer per source file, a variant set per layout) or GLB.",
 			"link": "/twin/new",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
+			"title": "Open and edit OpenUSD stages in the browser",
+			"summary": "The new /usd viewer opens USD, USDA, USDC, USDZ and multi-file folders with the real OpenUSD engine. It reads scale and up axis correctly, lists layers, references and payloads, switches variants live, measures in meters and feet, exports USDZ, USDA or GLB, and validates the result with usdchecker. The inspect_openusd MCP tool reads any public stage for agents.",
+			"link": "/usd",
 			"tags": [
 				"feature"
 			]
@@ -64,6 +134,16 @@
 			"link": "/floor-plan-to-3d",
 			"tags": [
 				"launch"
+			]
+		},
+		{
+			"date": "2026-12-01",
+			"type": "update",
+			"title": "Pages with a 3D agent load much faster, and stay fast on repeat visits",
+			"summary": "The home page and every other page that shows a live 3D agent used to wait on one 4.8 MB script before the agent could appear, and browsers were only allowed to keep it for an hour. Those pages now load a split build: what they need to start is 1.8 MB (488 KB compressed, down from 1.35 MB), and the WebGPU renderer, path tracer, ambient occlusion, material variants, text overlays and wallet code load only when something uses them. The files are content-addressed, so a returning visitor reuses them for up to a year instead of downloading them again. Third-party embeds keep the single-file /agent-3d/latest/ script.",
+			"link": "/classic",
+			"tags": [
+				"improvement"
 			]
 		},
 		{

@@ -3,6 +3,22 @@
 	"entries": [
 		{
 			"date": "2026-12-02",
+			"title": "Co-edit a scene live in Scene Studio",
+			"summary": "Open the Collab tab, start co-editing and send an editor or viewer link. Everyone sees edits within a fraction of a second, with names, selection outlines and live 3D pointers. Pin comments to objects with threads, mentions and resolve, undo only your own changes, and watch the Scene Agent appear as a named collaborator. Offline edits merge when you reconnect, and viewer links can never change the scene.",
+			"tags": [
+				"feature"
+			],
+			"link": "/docs/scene-studio-co-editing"
+		},
+		{
+			"date": "2026-12-02",
+			"title": "Open and edit OpenUSD stages in the browser",
+			"summary": "The new /usd viewer opens USD, USDA, USDC, USDZ and multi-file folders with the real OpenUSD engine. It reads scale and up axis correctly, lists layers, references and payloads, switches variants live, measures in meters and feet, exports USDZ, USDA or GLB, and validates the result with usdchecker. The inspect_openusd MCP tool reads any public stage for agents.",
+			"tags": ["feature"],
+			"link": "/usd"
+		},
+		{
+			"date": "2026-12-02",
 			"title": "Live industrial twin: MQTT and OPC UA tags drive a 3D scene, and setpoints wait for approval",
 			"summary": "Connect an MQTT broker (JSON or Sparkplug B), an OPC UA server or Home Assistant, open /twin/<id>, click a part of your glTF or OpenUSD model and bind a tag to it: colour ramp, rotation, translation, readout and amber or red alarm outlines. Stale and lost tags are ghosted instead of clearing the scene, hovering or tapping a part shows a last-hour sparkline, history exports as CSV, and an asset shell import names the tags. Your agent can list tags, read values and history, explain an alarm and propose a setpoint. A setpoint is never written automatically: it lands in your approvals inbox and runs only after you approve it.",
 			"tags": ["feature"],

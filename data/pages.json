@@ -6899,6 +6899,22 @@
 					"changefreq": "monthly"
 				},
 				{
+					"path": "/usd",
+					"title": "OpenUSD viewer",
+					"description": "Open any OpenUSD stage in the browser with the real OpenUSD engine: layer stack, references, payloads, variant switching, measuring, USDZ and GLB export and usdchecker validation.",
+					"added": "2026-12-02",
+					"priority": 0.7,
+					"changefreq": "monthly"
+				},
+				{
+					"path": "/docs/openusd-in-the-browser",
+					"title": "Docs · OpenUSD in the browser",
+					"description": "Open, inspect, edit and re-export OpenUSD stages at /usd: layer stack, variants, measuring, USDZ and GLB export, usdchecker validation and the inspect_openusd MCP tool.",
+					"added": "2026-12-02",
+					"priority": 0.6,
+					"changefreq": "monthly"
+				},
+				{
 					"path": "/docs/omniverse-extension",
 					"title": "Docs · Omniverse Kit extension",
 					"description": "The threews.forge Kit extension: generate a textured model from a prompt or image and reference it into the open USD stage upright and to scale, or import a saved model from your three.ws library. Install, API key handling, import details and the measured GPU test run.",
