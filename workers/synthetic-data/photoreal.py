@@ -20,6 +20,7 @@ Configuration (all required; the stage reports itself unavailable otherwise):
 
 from __future__ import annotations
 
+import colorsys
 import io
 import os
 import time
@@ -127,6 +128,20 @@ def colour_name(hsv: list[float]) -> str:
     return name
 
 
+def lit_hsv(rgb: np.ndarray, mask: np.ndarray) -> list[float] | None:
+    """Hue, saturation and value (0..1) of the lit side of an instance: the mean of its brighter
+    half of pixels. Shadowed faces and the inside of an open object pull a plain mean towards
+    black, which turned a red crate brown in one frame and left its twin red in the next."""
+    if not mask.any():
+        return None
+    px = np.asarray(rgb, dtype=np.float64)[mask] / 255.0
+    # By rank, not by a median threshold: a flat-shaded object has many pixels at one value,
+    # and ">= median" would then select all of them.
+    lit = px[np.argsort(px.max(axis=1))[len(px) // 2:]]
+    r, g, b = lit.mean(axis=0).tolist()
+    return [round(c, 4) for c in colorsys.rgb_to_hsv(r, g, b)]
+
+
 def objects_by_image(coco: dict) -> dict[int, dict[int, str]]:
     """{image id: {instance id: class name}} from a COCO document carrying instance ids."""
     names = {c["id"]: c["name"] for c in coco.get("categories", [])}
@@ -147,7 +162,7 @@ def scene_prompt(rgb: np.ndarray, instance_map: np.ndarray, objects: dict[int, s
     model reinterpret a barrel as a vase while the labels still say barrel."""
     counts: dict[str, int] = {}
     for inst, cls in sorted(objects.items()):
-        hsv = labels.visible_hsv(rgb, instance_map == inst)
+        hsv = lit_hsv(rgb, instance_map == inst)
         if hsv is None:
             continue
         phrase = f"{colour_name(hsv)} {cls.replace('_', ' ').replace('-', ' ').strip()}"

@@ -335,6 +335,15 @@ class PhotorealPrompt(unittest.TestCase):
         prompt = photoreal.scene_prompt(rgb, inst, {1: "barrel", 2: "barrel"})
         self.assertIn("two red barrels", prompt)
 
+    def test_shading_does_not_turn_a_red_object_brown(self):
+        # Seen live on 2026-12-02: two identical red lattice crates were named "a brown crate and
+        # a red crate", because the shaded inside of one pulled its mean value under the brown
+        # cutoff. The colour comes from the lit side of the object.
+        rgb, inst = self.scene()
+        rgb[5:30, 5:12] = (158, 99, 104)  # lit red plastic, value 0.62
+        rgb[5:30, 12:20] = (90, 55, 58)  # the same plastic in shadow, value 0.35
+        self.assertIn("a red barrel", photoreal.scene_prompt(rgb, inst, {1: "barrel"}))
+
     def test_no_labels_falls_back_to_the_generic_prompt(self):
         rgb, inst = self.scene()
         self.assertEqual(photoreal.scene_prompt(rgb, inst, {}), photoreal.PROMPT)
