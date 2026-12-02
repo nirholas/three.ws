@@ -11,6 +11,7 @@
 // the room-name reading. A saved plan stores geometry and the GLB, not the image.
 
 import * as THREE from 'three';
+import { isPdf, pdfToImage } from './floorplan/pdf-raster.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
@@ -424,6 +425,16 @@ function backToStart() {
 	setWorkspaceVisible(false);
 	showOverlay('empty');
 	if (location.search) history.replaceState(null, '', location.pathname);
+}
+
+/** Images go straight to the vectorizer; a PDF is rasterized (page 1) first. */
+async function processPlanFile(f) {
+	if (!isPdf(f)) return processImage(f, fileBaseName(f));
+	try {
+		processImage(await pdfToImage(f), fileBaseName(f));
+	} catch (err) {
+		failWith(`That PDF could not be read (${err?.message || err}). Export the plan page as an image and drop that instead.`);
+	}
 }
 
 function fileBaseName(file) {
@@ -2207,7 +2218,7 @@ function bindUi() {
 	el.file.addEventListener('change', () => {
 		const f = el.file.files?.[0];
 		el.file.value = '';
-		if (f) processImage(f, fileBaseName(f));
+		if (f) processPlanFile(f);
 	});
 	el.sample.addEventListener('click', async () => {
 		try {
@@ -2242,7 +2253,7 @@ function bindUi() {
 		el.stage.classList.remove('is-drag');
 		el.drop.classList.remove('is-drag');
 		const f = e.dataTransfer?.files?.[0];
-		if (f) processImage(f, fileBaseName(f));
+		if (f) processPlanFile(f);
 	});
 	document.addEventListener('paste', (e) => {
 		if (e.target.closest?.('input, textarea, [contenteditable]')) return;

@@ -1,0 +1,70 @@
+// Drives the real /homes/:plan page in headless Chromium: loads it, switches
+// options, walks inside, and reports console errors, frame rate and option
+// switch time. Usage: node scripts/homes-browser-check.mjs [baseUrl] [--phone]
+import { chromium } from 'playwright';
+
+const base = process.argv.find((a) => a.startsWith('http')) || 'http://127.0.0.1:3000';
+const phone = process.argv.includes('--phone');
+const slug = process.env.HOME_SLUG || 'two-bed-apartment';
+const shots = process.env.SHOTS_DIR;
+
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const ctx = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true } : { viewport: { width: 1440, height: 900 } });
+const page = await ctx.newPage();
+const problems = [];
+page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) problems.push(`${m.type()}: ${m.text()}`); });
+page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
+page.on('requestfailed', (r) => problems.push(`requestfailed: ${r.url()}`));
+
+const t0 = Date.now();
+await page.goto(`${base}/homes/${slug}`, { waitUntil: 'domcontentloaded' });
+await page.waitForSelector('#hm-loading.is-done', { timeout: 120000 }).catch(async (err) => {
+	console.log('load stalled; problems so far:', problems);
+	console.log('status text:', await page.evaluate(() => document.getElementById('hm-loading')?.innerText));
+	if (shots) await page.screenshot({ path: `${shots}/stalled.png` });
+	throw err;
+});
+console.log('loaded in ms', Date.now() - t0);
+const snap = async (name) => shots && (await page.screenshot({ path: `${shots}/${name}.png`, timeout: 180000 }));
+await snap('1-exterior');
+
+const total = () => page.textContent('#hm-total');
+console.log('total at start', await total());
+
+const switchMs = async (option) => {
+	const before = await total();
+	const t = Date.now();
+	await page.click(`[data-option="${option}"]`);
+	await page.waitForFunction((b) => document.getElementById('hm-total').textContent !== b || true, before);
+	await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+	return Date.now() - t;
+};
+console.log('switch floor-walnut ms', await switchMs('floor-walnut'), 'total', await total());
+console.log('switch ceil-9ft ms', await switchMs('ceil-9ft'), 'total', await total());
+console.log('switch elev-craftsman ms', await switchMs('elev-craftsman'), 'total', await total());
+await snap('2-craftsman');
+await page.click('[data-option="ceil-10ft"]');
+console.log('notes after blocked pick:', (await page.textContent('#hm-notes')).trim());
+await page.click('[data-mode="dollhouse"]');
+await page.waitForTimeout(600);
+await snap('3-dollhouse');
+await page.click('[data-mode="walk"]');
+await page.waitForTimeout(600);
+await snap('4-walk');
+for (let i = 0; i < 20; i++) {
+	await page.evaluate(() => document.querySelector('[data-move="f"]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+	await page.waitForTimeout(100);
+}
+await page.evaluate(() => document.querySelector('[data-move="f"]').dispatchEvent(new PointerEvent('pointerup', { bubbles: true })));
+await snap('5-walk-after');
+
+const fps = await page.evaluate(() => new Promise((resolve) => {
+	let n = 0;
+	const start = performance.now();
+	const loop = () => { n++; if (performance.now() - start < 2000) requestAnimationFrame(loop); else resolve(n / 2); };
+	requestAnimationFrame(loop);
+}));
+console.log('rAF rate (swiftshader, software GL) fps', fps);
+console.log('overflow-x', await page.evaluate(() => document.documentElement.scrollWidth > innerWidth));
+console.log('console problems:', problems.length ? problems : 'none');
+await browser.close();

@@ -1392,6 +1392,7 @@ const appConfig = {
 				'motion-swap': resolve(__dirname, 'pages/motion-swap.html'),
 				'video-to-motion': resolve(__dirname, 'pages/video-to-motion.html'),
 				'floor-plan-to-3d': resolve(__dirname, 'pages/floor-plan-to-3d.html'),
+				'homes': resolve(__dirname, 'pages/homes.html'),
 				usd: resolve(__dirname, 'pages/usd.html'),
 				club: resolve(__dirname, 'pages/club.html'),
 				theater: resolve(__dirname, 'pages/theater.html'),
@@ -2731,6 +2732,10 @@ const appConfig = {
 					// /forge-off/<event-slug>  → the same themed-event landing page
 					if (!filePath && /^\/forge-off\/[a-z0-9][a-z0-9-]{1,63}\/?$/.test(path)) {
 						filePath = resolve(root, 'pages/forge-off.html');
+					}
+					// /homes and /homes/<plan>  → the home configurator
+					if (!filePath && /^\/homes(?:\/[a-z0-9][a-z0-9-]{0,63})?\/?$/i.test(path)) {
+						filePath = resolve(root, 'pages/homes.html');
 					}
 					// /blog/<slug>  → resolves to blog/<slug>.html on disk
 					if (!filePath && /^\/blog\/[a-z0-9-]+\/?$/.test(path)) {
