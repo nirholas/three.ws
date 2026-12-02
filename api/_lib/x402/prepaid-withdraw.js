@@ -20,6 +20,11 @@
 // replayed. A payout that definitively failed restores the balance in one
 // statement; one that may have landed is parked for an operator and never
 // blindly retried (re-sending could pay twice).
+//
+// Sanctions. An exit is still a money move, and OFAC forbids paying a wallet on
+// the Treasury SDN list. The destination is screened before the balance is
+// claimed, so a sanctioned wallet is refused (451 sanctioned_address) and its
+// balance stays held exactly as it was: blocked, never paid and never taken.
 
 import { randomUUID } from 'node:crypto';
 import { sql } from '../db.js';
@@ -27,6 +32,7 @@ import { env } from '../env.js';
 import { constantTimeEquals, hmacSha256, randomToken } from '../crypto.js';
 import { parseSiwsMessage, verifySiwsSignature } from '../siws.js';
 import { isDefinitiveFailure } from './prepaid-settle.js';
+import { sanctionedError, screenForMoneyMove } from '../sanctions-screen.js';
 import { PREPAID_ASSET, PREPAID_NETWORK } from './prepaid-constants.js';
 
 export const WITHDRAW_CHALLENGE_TTL_MS = 5 * 60 * 1000;
@@ -210,6 +216,8 @@ async function parkWithdrawal(id, message) {
  *   { status: 'unconfirmed', id: string, amountAtomics: bigint, error: string }>}
  */
 export async function withdrawPrepaid({ payer, nonce, send, onUnconfirmed }) {
+	const hits = await screenForMoneyMove([payer], { context: 'x402-prepaid-withdraw' });
+	if (hits.length) throw sanctionedError();
 	let claimed;
 	try {
 		claimed = await claimWithdrawal({ payer, nonce });

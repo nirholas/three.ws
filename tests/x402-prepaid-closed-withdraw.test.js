@@ -371,6 +371,27 @@ describe('withdrawing', () => {
 	});
 });
 
+// An exit is still a money move: OFAC forbids paying a sanctioned wallet, so a
+// withdrawal to an address on the Treasury SDN list is refused and the balance
+// stays exactly where it is (blocked, not paid and not taken). Uses a real SOL
+// address from the committed SDN snapshot (data/ofac-crypto-addresses.json).
+describe('a withdrawal to a sanctioned wallet', () => {
+	it('is refused with 451 sanctioned_address, sends nothing and leaves the balance untouched', async () => {
+		process.env.OFAC_RUNTIME_REFRESH = '0';
+		const { readFileSync } = await import('node:fs');
+		const sdn = JSON.parse(readFileSync(new URL('../data/ofac-crypto-addresses.json', import.meta.url), 'utf8'));
+		const sanctioned = sdn.addresses.find((a) => a.currency === 'SOL').address;
+		await fund(sanctioned, 4_000_000n);
+		const nonce = `sdn-${Math.random()}`;
+		await expect(withdraw.withdrawPrepaid({ payer: sanctioned, nonce, send: async () => 'sig-should-not-send' }))
+			.rejects.toMatchObject({ status: 451, code: 'sanctioned_address' });
+		expect(holder.sends).toHaveLength(0);
+		expect(await balanceOf(sanctioned)).toBe(4_000_000n);
+		const [{ n }] = await holder.db.sql`select count(*)::int as n from x402_prepaid_withdrawals`;
+		expect(n).toBe(0);
+	});
+});
+
 describe('reconciliation still balances after a withdrawal', () => {
 	it('counts withdrawn money so the ledger has no drift', async () => {
 		const w = newWallet();
