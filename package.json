@@ -716,6 +716,7 @@
 		"vet:mcp-catalog": "node scripts/vet-mcp-integrations.mjs",
 		"forge:pay-to-keep": "node scripts/forge-pay-to-keep.mjs",
 		"forge:takedown": "node scripts/forge-takedown.mjs",
+		"scene-forge:rehero": "node scripts/scene-forge-rehero.mjs",
 		"forge:removals": "node scripts/forge-removals.mjs",
 		"homes": "node scripts/homes.mjs",
 		"forge:safety": "node scripts/forge-safety.mjs",
