@@ -229,7 +229,7 @@ function renderMembership(el, m, user) {
 	if (m.member) return renderMember(el, m);
 	if (m.owns_leader) {
 		el.innerHTML = `
-			<p class="sy-muted" style="margin:0 0 12px;line-height:1.55">You run one of the leaders this syndicate follows, so you cannot copy it: that would pay a performance fee to yourself. Your part is the trading. Share this page with the people who follow you.</p>
+			<p class="sy-muted" style="margin:0 0 12px;line-height:1.55">You run one of the leaders this syndicate follows, so you cannot copy it. Your part is the trading. Share this page with the people who follow you.</p>
 			<div class="sy-actions"><button type="button" class="sy-btn primary" id="syShare2">Share with followers</button></div>`;
 		el.querySelector('#syShare2').addEventListener('click', share);
 		return;

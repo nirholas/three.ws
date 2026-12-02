@@ -10,6 +10,7 @@
 
 import './agent-predictions.css';
 import { consumeCsrfToken } from './api.js';
+import { mountClosedNotice } from './shared/closed-product.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const root = document.getElementById('apd-root');
@@ -129,9 +130,9 @@ function strategyHtml(st) {
 	const live = st.mode === 'live';
 	return `<div class="apd-card"><h3>Strategy mode</h3>
 		<div class="apd-big"><span class="apd-pill ${live ? 'is-live' : 'is-shadow'}">${live ? 'Live' : 'Shadow'}</span></div>
-		<p class="apd-note">${live ? 'Live: decisions are recorded and each one is previewed for you to confirm. Nothing is sent without your confirmation.' : 'Shadow: decisions are recorded at the live price. No order is built and no funds can move.'}</p>
+		<p class="apd-note">${live ? 'Live: live prediction-market orders are closed. Switch back to shadow to keep recording decisions without orders.' : 'Shadow: decisions are recorded at the live price. No order is built and no funds can move.'}</p>
 		<dl class="apd-kv"><dt>Max stake per decision</dt><dd>${usd(st.max_stake_usd)}</dd><dt>Minimum stated edge</dt><dd>${pct(st.min_edge_pct, 1)}</dd></dl>
-		<p><button class="apd-btn${live ? '' : ' is-primary'}" id="apd-mode" data-to="${live ? 'shadow' : 'live'}">${live ? 'Switch back to shadow' : 'Enable live decisions'}</button></p>
+		${live ? `<p><button class="apd-btn" id="apd-mode" data-to="shadow">Switch back to shadow</button></p>` : '<div id="apd-closed"></div>'}
 		<p class="apd-note" id="apd-mode-msg" role="status"></p></div>`;
 }
 
@@ -142,6 +143,8 @@ async function loadAgentSection(agentId, host) {
 		const [strategy, shadow] = await Promise.all([api(`${base}/strategy`), api(`${base}/shadow`)]);
 		host.innerHTML = `<div class="apd-grid">${strategyHtml(strategy)}${modeCard('Shadow results', shadow.summary.shadow)}${modeCard('Live results', shadow.summary.live)}</div>
 			<h2 style="margin-top:var(--space-lg)">Decisions</h2>${ledgerHtml(shadow.entries)}`;
+		const closedHost = host.querySelector('#apd-closed');
+		if (closedHost) mountClosedNotice(closedHost, 'predictions_live');
 		const btn = host.querySelector('#apd-mode');
 		btn?.addEventListener('click', async () => {
 			const to = btn.dataset.to;

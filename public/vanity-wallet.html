@@ -5,7 +5,7 @@
 	<meta charset="utf-8">
 	<title data-i18n="vanity_wallet.meta_title">Solana vanity wallet generator · three.ws</title>
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<meta name="description" content="Grind a custom Solana address by prefix or suffix, entirely in your browser across your CPU cores. Send it as a sealed gift link only the recipient can open." data-i18n-attr="content:vanity_wallet.meta_description">
+	<meta name="description" content="Grind a custom Solana address by prefix or suffix, entirely in your browser across your CPU cores." data-i18n-attr="content:vanity_wallet.meta_description">
 	<link rel="icon" href="/favicon.ico">
 	<link rel="stylesheet" href="/footer.css">
 	<link rel="stylesheet" href="/nav.css">
@@ -253,16 +253,16 @@
 	<meta property="og:type" content="website">
 	<meta property="og:site_name" content="three.ws">
 	<meta property="og:title" content="Solana Vanity Wallet · three.ws" data-i18n-attr="content:vanity_wallet.meta_og_title">
-	<meta property="og:description" content="Grind a Solana address with a custom prefix or suffix, entirely in your browser. Send it as a sealed gift only the recipient can open." data-i18n-attr="content:vanity_wallet.meta_og_description">
+	<meta property="og:description" content="Grind a Solana address with a custom prefix or suffix, entirely in your browser."  data-i18n-attr="content:vanity_wallet.meta_og_description">
 	<meta property="og:url" content="https://three.ws/vanity-wallet">
 	<meta property="og:image" content="https://three.ws/api/page-og?s=crypto&amp;t=Solana+Vanity+Wallet&amp;d=Grind+a+Solana+address+with+a+custom+prefix%3A+entirely+in+your+browser%2C+across+your+CPU+cores.+Also+send+sealed+wallet+gifts%3A+fund+a+fresh+%28optionally&amp;p=%2Fvanity-wallet">
 	<meta property="og:image:width" content="1200">
 	<meta property="og:image:height" content="630">
 	<meta name="twitter:card" content="summary_large_image">
 	<meta name="twitter:title" content="Solana Vanity Wallet · three.ws" data-i18n-attr="content:vanity_wallet.meta_twitter_title">
-	<meta name="twitter:description" content="Grind a Solana address with a custom prefix or suffix, entirely in your browser. Send it as a sealed gift only the recipient can open." data-i18n-attr="content:vanity_wallet.meta_twitter_description">
+	<meta name="twitter:description" content="Grind a Solana address with a custom prefix or suffix, entirely in your browser."  data-i18n-attr="content:vanity_wallet.meta_twitter_description">
 	<meta name="twitter:image" content="https://three.ws/api/page-og?s=crypto&amp;t=Solana+Vanity+Wallet&amp;d=Grind+a+Solana+address+with+a+custom+prefix%3A+entirely+in+your+browser%2C+across+your+CPU+cores.+Also+send+sealed+wallet+gifts%3A+fund+a+fresh+%28optionally&amp;p=%2Fvanity-wallet">
-	<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Solana Vanity Wallet","description":"Grind a Solana address with a custom prefix or suffix, entirely in your browser. Send it as a sealed gift only the recipient can open.","url":"https://three.ws/vanity-wallet","isPartOf":{"@type":"WebSite","name":"three.ws","url":"https://three.ws"}}</script>
+	<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Solana Vanity Wallet","description":"Grind a Solana address with a custom prefix or suffix, entirely in your browser.","url":"https://three.ws/vanity-wallet","isPartOf":{"@type":"WebSite","name":"three.ws","url":"https://three.ws"}}</script>
 
 	<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 	<meta property="og:locale" content="en_US">
@@ -377,97 +377,8 @@
 		</div>
 
 		<div class="section-divider" id="drop-create">
-			<h2 data-i18n="vanity_wallet.send_a_sealed_gift">🎁 Send a sealed gift</h2>
-			<p class="lede" data-i18n="vanity_wallet.fund_a_fresh_wallet_optionally_vanity_ground">
-				Fund a fresh wallet — optionally vanity-ground with the pattern above — and wrap it in an end-to-end sealed link.
-				Only the recipient can ever open it; three.ws never sees the key.
-			</p>
-			<div class="card">
-				<div class="gift-row">
-					<div>
-						<label class="fl" for="dc-asset" data-i18n="vanity_wallet.asset">Asset</label>
-						<select class="t" id="dc-asset">
-							<option value="SOL" data-i18n="vanity_wallet.sol">SOL</option>
-							<option value="USDC" data-i18n="vanity_wallet.usdc">USDC</option>
-							<option value="THREE" data-i18n="vanity_wallet.three">$THREE</option>
-						</select>
-					</div>
-					<div>
-						<label class="fl" for="dc-amount" data-i18n="vanity_wallet.amount">Amount</label>
-						<input class="t" id="dc-amount" type="text" inputmode="decimal" placeholder="e.g. 0.1" autocomplete="off" />
-					</div>
-				</div>
-
-				<span class="fl" id="dc-pattern-label" data-i18n="vanity_wallet.vanity_pattern_optional">Vanity pattern (optional)</span>
-				<p class="note" style="font-size:.78rem;color:#666;margin:0 0 .4rem" data-i18n="vanity_wallet.reuses_the_prefix_suffix_above_leave_blank">Reuses the prefix/suffix above — leave blank to skip grinding and fund instantly.</p>
-				<div class="gift-row" role="group" aria-labelledby="dc-pattern-label">
-					<div>
-						<input class="t mono" id="dc-prefix" type="text" maxlength="6" placeholder="Starts with" aria-label="Gift wallet starts with" autocomplete="off" spellcheck="false" />
-					</div>
-					<div>
-						<input class="t mono" id="dc-suffix" type="text" maxlength="6" placeholder="Ends with" aria-label="Gift wallet ends with" autocomplete="off" spellcheck="false" />
-					</div>
-				</div>
-
-				<label class="fl" for="dc-format" data-i18n="vanity_wallet.key_export_format">Key export format</label>
-				<select class="t" id="dc-format">
-					<option value="mnemonic" data-i18n="vanity_wallet.seed_phrase_mnemonic">Seed phrase (mnemonic)</option>
-					<option value="base58" data-i18n="vanity_wallet.secret_key_base58">Secret key (Base58)</option>
-				</select>
-
-				<span class="fl" id="dc-seal-label" data-i18n="vanity_wallet.how_should_this_be_sealed">How should this be sealed?</span>
-				<div role="radiogroup" aria-labelledby="dc-seal-label">
-				<label class="chk"><input type="radio" name="dc-seal" value="claim-time" checked /><span data-i18n-html="vanity_wallet.bearer_link_anyone_with_the_full_link"><strong>Bearer link</strong> — anyone with the full link can claim it once. Simplest to share.</span></label>
-				<label class="chk"><input type="radio" name="dc-seal" value="direct" /><span data-i18n-html="vanity_wallet.sealed_to_a_key_only_the_holder"><strong>Sealed to a key</strong> — only the holder of a specific X25519 private key can open it, even with the link.</span></label>
-				</div>
-				<p class="note" id="dc-bearer-note" style="font-size:.78rem;color:#666;margin:.5rem 0 0" data-i18n="vanity_wallet.the_claim_link_itself_carries_the_key">The claim link itself carries the key — send it privately, the same way you'd send cash.</p>
-
-				<div id="dc-direct-wrap" style="display:none">
-					<label class="fl" for="dc-recipient" data-i18n="vanity_wallet.recipient_s_x25519_public_key">Recipient's X25519 public key</label>
-					<input class="t mono" id="dc-recipient" type="text" placeholder="Paste a public key, or generate a fresh pair" autocomplete="off" />
-					<div class="actions" style="margin-top:.5rem"><button class="ghost small" id="dc-genkey" type="button" data-i18n="vanity_wallet.generate_a_key_pair_for_them">Generate a key pair for them</button></div>
-					<div id="dc-genkey-note" class="keynote" style="display:none"></div>
-				</div>
-
-				<label class="fl" for="dc-message" data-i18n="vanity_wallet.message_optional">Message (optional)</label>
-				<textarea class="t" id="dc-message" maxlength="200" placeholder="Happy birthday!"></textarea>
-
-				<div class="gift-row">
-					<div>
-						<label class="fl" for="dc-theme" data-i18n="vanity_wallet.theme">Theme</label>
-						<select class="t" id="dc-theme">
-							<option value="default" data-i18n="vanity_wallet.default">🎁 Default</option>
-							<option value="birthday" data-i18n="vanity_wallet.birthday">🎂 Birthday</option>
-							<option value="congrats" data-i18n="vanity_wallet.congrats">🎉 Congrats</option>
-							<option value="thanks" data-i18n="vanity_wallet.thanks">🙏 Thanks</option>
-							<option value="welcome" data-i18n="vanity_wallet.welcome">👋 Welcome</option>
-							<option value="tip" data-i18n="vanity_wallet.tip">⚡ Tip</option>
-						</select>
-					</div>
-					<div>
-						<label class="fl" for="dc-sender" data-i18n="vanity_wallet.your_name_optional">Your name (optional)</label>
-						<input class="t" id="dc-sender" type="text" maxlength="40" placeholder="Shown to the recipient" autocomplete="off" />
-					</div>
-				</div>
-
-				<div class="gift-row">
-					<div>
-						<label class="fl" for="dc-expiry" data-i18n="vanity_wallet.expires_in_hours">Expires in (hours)</label>
-						<input class="t" id="dc-expiry" type="number" min="1" max="2160" value="168" />
-					</div>
-					<div>
-						<label class="fl" for="dc-reclaim" data-i18n="vanity_wallet.reclaim_address_optional">Reclaim address (optional)</label>
-						<input class="t mono" id="dc-reclaim" type="text" placeholder="Defaults to your connected wallet" autocomplete="off" />
-					</div>
-				</div>
-
-				<div class="actions">
-					<button class="primary" id="dc-submit" type="button" data-i18n="vanity_wallet.create_sealed_gift">Create sealed gift</button>
-				</div>
-				<p class="note" id="dc-hint" style="font-size:.8rem;color:#666;margin-top:.6rem" data-i18n="vanity_wallet.loading_pricing">Loading pricing…</p>
-				<div class="errbox" id="dc-err"></div>
-				<div id="dc-result" hidden></div>
-			</div>
+			<h2>Sealed wallet drops</h2>
+			<p class="lede">Creating sealed wallet drops is closed. Existing drops can still be claimed, revealed and reclaimed. <a href="/legal/closed-products">Why it closed and what still works</a>.</p>
 		</div>
 
 		<div class="section-divider" id="drop-mine">

@@ -74,9 +74,9 @@ export const SURFACES = [
 		href: '/autopilot',
 	},
 	{
-		kicker: 'Back',
+		kicker: 'Redeem',
 		title: 'Agent Vaults',
-		body: 'Stake behind an agent you believe in and share what its strategy earns.',
+		body: 'Closed to new money. Redeem a position you hold or review a vault’s audit trail.',
 		href: '/vaults',
 	},
 	{

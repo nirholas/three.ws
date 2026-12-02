@@ -6,13 +6,11 @@
 //
 //   1. Pick a machine (live price, odds, value ranges, stock, recent pulls,
 //      and the actual cards still inside).
-//   2. Pull: our server asks Collector Crypt for a pack, decodes the payment
-//      transaction it built and checks it is exactly "this wallet pays the
-//      machine price in USDC to the gacha treasury" before it reaches here.
-//   3. Confirm: the player sees the decoded amount, token, chain and recipient,
-//      then approves in their own wallet. Nothing is signed without that.
-//   4. Relay, wait for the payment to land, open the pack, reveal the card.
-//   5. Optional instant buyback within 72 h, same verify-then-sign path.
+//   2. Paid pulls are closed (api/_lib/closed-products.js, key `gacha`): the
+//      machine shows the closed notice where the pull button was.
+//   3. A pack that was already paid, remembered in localStorage, still resumes:
+//      wait for the payment to land, open the pack, reveal the card.
+//   4. Optional instant buyback within 72 h, same verify-then-sign path.
 //
 // "My cards" lists every Collector Crypt card the connected wallet holds (read
 // on-chain by GET /api/gacha/cards), opens any of them in the 3D inspector and
@@ -31,6 +29,7 @@ import {
 import { createCardStage } from './gacha-reveal3d.js';
 import { el } from './gacha-dom.js';
 import { netErrorMessage } from './net-error.js';
+import { mountClosedNotice } from '../shared/closed-product.js';
 
 const COLLECTOR_CRYPT_MARKET_URL = 'https://collectorcrypt.com/marketplace';
 const WALLET_INSTALL = [
@@ -201,13 +200,10 @@ class GachaUI {
 		this.onClose = onClose;
 		this.net = gachaNet();
 		this.machines = null;
-		this.usdcMint = null;
 		this.category = 'all';
 		this.machine = null;
-		this.turbo = false;
 		this.wallet = null;
 		this.address = null;
-		this.balance = null;
 		this.pull = null; // the in-flight pull { memo, payment, machine, signature, stage }
 		this.result = null;
 		this.inFlight = false;
@@ -428,7 +424,6 @@ class GachaUI {
 		try {
 			const data = await gachaApi('machines', { signal: this._ac.signal });
 			this.machines = data.machines || [];
-			this.usdcMint = data.usdcMint || null;
 		} catch (err) {
 			// The player may have opened My cards while the list loaded; leave that view alone.
 			if (this._ac.signal.aborted || this.view !== 'loading') return;
@@ -469,8 +464,8 @@ class GachaUI {
 		const featured = pickFeatured(list);
 		const grid = el('div', { class: 'ga-grid' }, shown.map((m) => this._machineTile(m, m.code === featured?.code)));
 		const foot = el('p', { class: 'ga-foot' }, [
-			'Pulls are paid in USDC on Solana and the card is sent straight to your wallet. ',
-			el('a', { href: 'https://docs.collectorcrypt.com/gacha', target: '_blank', rel: 'noopener' }, 'How Collector Crypt gacha works'),
+			'Paid pulls are closed. You can browse the machines, and cards you own keep their buyback. ',
+			el('a', { href: '/legal/closed-products' }, 'What is closed and why'),
 		]);
 		this._setView('machines', [chips, grid, foot]);
 	}
@@ -503,7 +498,6 @@ class GachaUI {
 
 	_renderDetail(m) {
 		this.machine = m;
-		this.turbo = this.turbo && m.turboMode;
 		const art = m.art || m.thumbnail;
 
 		const oddsRows = TIERS.map((tr) => {
@@ -549,58 +543,27 @@ class GachaUI {
 		this._setView('detail', [el('div', { class: 'ga-detail' }, [left, this._pullPanel(m)])], { back: 'machines' });
 		this._startWinners();
 		this._loadPool('epic', true);
-		this._refreshWallet(false);
 	}
 
 	_pullPanel(m) {
-		this.walletLine = el('div', { class: 'ga-wallet' });
-		this.pullBtn = el('button', { class: 'ga-btn ga-primary ga-pull', type: 'button', onclick: () => this._startPull() });
-		this.pullNote = el('p', { class: 'ga-note', role: 'status' });
-		const turbo = m.turboMode ? el('label', { class: 'ga-toggle' }, [
-			el('input', { type: 'checkbox', checked: this.turbo || null, onchange: (e) => { this.turbo = e.target.checked; this._syncPull(); } }),
-			el('span', { class: 'ga-toggle-ui', 'aria-hidden': 'true' }),
-			el('span', {}, [el('strong', {}, 'Turbo mode'), el('span', { class: 'ga-dim ga-block' }, `Commons are sold back instantly at ${m.instantBuyback || 85}% and paid to you in USDC.`)]),
-		]) : null;
-		const facts = el('ul', { class: 'ga-facts' }, [
-			el('li', {}, `Paid in USDC on Solana${this.net === 'devnet' ? ' devnet' : ''}. The next step shows who pays the network fee: Collector Crypt, or your wallet if it holds SOL.`),
-			el('li', {}, 'The card NFT is sent straight to your wallet. The physical slab stays insured in the vault and can be redeemed.'),
-			m.instantBuyback ? el('li', {}, `Instant buyback at ${m.instantBuyback}% of the card's insured value for 72 hours.`) : null,
-			el('li', {}, 'Every pull is provably fair: each reveal links its on-chain randomness proof.'),
-		]);
+		// Paid pulls are a closed product: the machine stays browsable, the pull
+		// control is replaced by the closed notice. Cards already owned keep
+		// their buyback in My cards.
 		const panel = el('aside', { class: 'ga-panel' }, [
-			el('div', { class: 'ga-panel-price' }, [el('span', { class: 'ga-big' }, usd(m.price)), el('span', { class: 'ga-dim' }, 'USDC per pull')]),
-			this.walletLine,
-			turbo,
-			this.pullBtn,
-			this.pullNote,
-			facts,
+			el('div', { class: 'ga-closed' }),
+			el('ul', { class: 'ga-facts' }, [
+				el('li', {}, 'Cards you already pulled are yours, in My cards.'),
+				m.instantBuyback ? el('li', {}, `Instant buyback at ${m.instantBuyback}% of the card's insured value stays open for cards you own.`) : null,
+			]),
 		]);
-		this._syncPull();
+		mountClosedNotice(panel.querySelector('.ga-closed'), 'gacha');
 		return panel;
-	}
-
-	_syncPull() {
-		const m = this.machine;
-		if (!m || !this.pullBtn) return;
-		const short = this.balance != null && this.balance < m.price;
-		this.pullBtn.disabled = !m.available || this.inFlight;
-		this.pullBtn.textContent = !m.available ? 'Out of cards' : this.address ? `Pull for ${usd(m.price)}` : 'Connect wallet to pull';
-		this.pullNote.textContent = short ? `Your wallet holds ${usd(this.balance)} USDC. You need ${usd(m.price)} for a pull.` : '';
-		this.pullNote.classList.toggle('is-warn', short);
-		this.walletLine.replaceChildren(...(this.address ? [
-			el('span', { class: 'ga-dot ga-dot-on', 'aria-hidden': 'true' }),
-			el('span', {}, shortAddr(this.address)),
-			el('span', { class: 'ga-dim' }, this.balance == null ? 'checking USDC…' : `${usd(this.balance)} USDC`),
-		] : [
-			el('span', { class: 'ga-dot', 'aria-hidden': 'true' }),
-			el('span', { class: 'ga-dim' }, detectSolanaWallet() ? 'Wallet not connected' : 'No Solana wallet detected. Install Phantom, Solflare or Backpack to pull.'),
-		]));
 	}
 
 	async _refreshWallet(connect) {
 		const wallet = detectSolanaWallet();
 		this.wallet = wallet;
-		if (!wallet) { this.address = null; this._syncPull(); return null; }
+		if (!wallet) { this.address = null; return null; }
 		let address = wallet.publicKey?.toString?.() || null;
 		if (!address && connect) {
 			await wallet.connect();
@@ -609,30 +572,8 @@ class GachaUI {
 			// Already-trusted sites reconnect silently; never pop a prompt here.
 			try { await wallet.connect({ onlyIfTrusted: true }); address = wallet.publicKey?.toString?.() || null; } catch { /* not trusted yet */ }
 		}
-		const changed = address !== this.address;
 		this.address = address;
-		if (changed) this.balance = null;
-		this._syncPull();
-		if (address) this._loadBalance(address);
 		return address;
-	}
-
-	async _loadBalance(owner) {
-		if (!this.usdcMint) return;
-		try {
-			const res = await fetch(SOLANA_RPC[this.net], {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getTokenAccountsByOwner', params: [owner, { mint: this.usdcMint }, { encoding: 'jsonParsed', commitment: 'confirmed' }] }),
-				signal: this._ac.signal,
-			});
-			const body = await res.json();
-			if (!Array.isArray(body?.result?.value)) return;
-			const total = body.result.value.reduce((s, a) => s + (Number(a.account?.data?.parsed?.info?.tokenAmount?.uiAmount) || 0), 0);
-			if (owner === this.address) { this.balance = total; this._syncPull(); }
-		} catch {
-			// Balance is a convenience; the wallet and the network still enforce it.
-		}
 	}
 
 	_startWinners() {
@@ -724,122 +665,11 @@ class GachaUI {
 
 	// ── pull ───────────────────────────────────────────────────────────────
 
-	async _startPull() {
-		const m = this.machine;
-		if (!m || this.inFlight) return;
-		if (!detectSolanaWallet()) {
-			this.pullNote.textContent = 'No Solana wallet found. Install Phantom, Solflare or Backpack, then reload.';
-			this.pullNote.classList.add('is-warn');
-			return;
-		}
-		this.pullBtn.disabled = true;
-		this.pullBtn.textContent = 'Connecting wallet…';
-		let player;
-		try {
-			player = await this._refreshWallet(true);
-		} catch (err) {
-			this._syncPull();
-			this.pullNote.textContent = walletError(err);
-			this.pullNote.classList.add('is-warn');
-			return;
-		}
-		if (!player) { this._syncPull(); return; }
-		this.pullBtn.textContent = 'Preparing your pack…';
-		let prep;
-		try {
-			prep = await gachaApi('pull', { body: { player, code: m.code, turbo: this.turbo }, signal: this._ac.signal });
-		} catch (err) {
-			this._syncPull();
-			this.pullNote.textContent = gachaFailLine(err, 'Could not prepare your pack. Try again.');
-			this.pullNote.classList.add('is-warn');
-			if (err.code === 'machine_empty' || err.code === 'machine_closed') this._refreshMachineList();
-			return;
-		}
-		this._renderConfirm(prep, player);
-	}
-
 	async _refreshMachineList() {
 		try {
 			const data = await gachaApi('machines', { signal: this._ac.signal });
 			this.machines = data.machines || [];
 		} catch { /* the list stays as it was */ }
-	}
-
-	_renderConfirm(prep, player) {
-		const m = this.machine;
-		const p = prep.payment;
-		const netLabel = this.net === 'devnet' ? 'Solana devnet' : 'Solana';
-		const acct = (a) => el('a', { href: this.net === 'devnet' ? `https://explorer.solana.com/address/${a}?cluster=devnet` : `https://solscan.io/account/${a}`, target: '_blank', rel: 'noopener', class: 'ga-mono' }, shortAddr(a));
-		const rows = [
-			['Machine', m.name],
-			['You pay', el('strong', { class: 'ga-pay' }, `${p.amountUsdc} USDC`)],
-			['Token', ['USDC ', acct(p.mint)]],
-			['Chain', netLabel],
-			['Recipient', ['Collector Crypt gacha treasury ', acct(p.destination)]],
-			['From', acct(player)],
-			['Network fee', networkFeeLabel(p)],
-			prep.turbo ? ['Turbo', 'On: a common is sold back to you in USDC'] : null,
-		].filter(Boolean);
-		const table = el('table', { class: 'ga-table ga-confirm-table' }, el('tbody', {}, rows.map(([k, v]) => el('tr', {}, [el('th', { scope: 'row' }, k), el('td', {}, v)]))));
-		this.confirmBtn = el('button', { class: 'ga-btn ga-primary', type: 'button', onclick: () => this._signAndSend(prep, player) }, 'Approve in wallet');
-		this.confirmNote = el('p', { class: 'ga-note', role: 'status' });
-		this._setView('confirm', el('div', { class: 'ga-sheet' }, [
-			el('h3', { class: 'ga-h3' }, 'Confirm your pull'),
-			el('p', { class: 'ga-dim' }, 'We decoded the transaction Collector Crypt built and checked it pays exactly this, nothing else. Your wallet will show the same.'),
-			table,
-			el('div', { class: 'ga-actions' }, [
-				el('button', { class: 'ga-btn', type: 'button', onclick: () => this._renderDetail(m) }, 'Cancel'),
-				this.confirmBtn,
-			]),
-			this.confirmNote,
-			el('p', { class: 'ga-dim ga-small' }, 'Unpaid packs expire after 2 hours. Nothing is charged until you approve.'),
-		]), { back: 'detail' });
-	}
-
-	async _signAndSend(prep, player) {
-		if (this.inFlight) return;
-		this.confirmBtn.disabled = true;
-		this.confirmBtn.textContent = 'Waiting for your wallet…';
-		this.confirmNote.textContent = '';
-		const wallet = detectSolanaWallet();
-		let signedB64;
-		try {
-			const { tx, versioned } = await decodeTx(prep.transaction);
-			const signed = await wallet.signTransaction(tx);
-			signedB64 = serializeSigned(signed, versioned);
-		} catch (err) {
-			this.confirmBtn.disabled = false;
-			this.confirmBtn.textContent = 'Approve in wallet';
-			this.confirmNote.textContent = walletError(err);
-			this.confirmNote.classList.add('is-warn');
-			return;
-		}
-
-		this.inFlight = true;
-		this.pull = { memo: prep.memo, machine: this.machine, player, payment: prep.payment, signature: null };
-		writePending({ memo: prep.memo, net: this.net, code: this.machine.code, name: this.machine.name, player, at: Date.now() });
-		this._renderProgress('send');
-		try {
-			const sub = await gachaApi('submit', { body: { player, signedTransaction: signedB64 }, signal: this._ac.signal });
-			this.pull.signature = sub.signature;
-			const pend = readPending();
-			if (pend?.memo === prep.memo) writePending({ ...pend, signature: sub.signature });
-		} catch (err) {
-			this.inFlight = false;
-			if (submitMayHaveSent(err)) {
-				// Keep the saved pack: the payment may be on its way, and the status
-				// check by memo finds it whether or not we ever saw a signature.
-				this._renderPullError(`${gachaFailLine(err, 'The payment could not be confirmed.')} Your payment may still have gone out, so your pack is saved. Check it before pulling again.`, {
-					retry: () => this._awaitPack(prep.memo, null), retryLabel: 'Check my pack',
-				});
-				return;
-			}
-			writePending(null);
-			this._renderPullError(gachaFailLine(err, 'Could not send your payment. Try again.'), { retry: () => this._renderDetail(this.machine), retryLabel: 'Back to the machine' });
-			return;
-		}
-		this.station?.playCrank?.();
-		this._awaitPack(prep.memo, this.pull.signature);
 	}
 
 	_renderProgress(stage) {

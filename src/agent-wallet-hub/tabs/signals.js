@@ -4,19 +4,19 @@
  * Owner-only. Two halves of the reputation-gated signal marketplace, for THIS
  * agent:
  *
- *   PUBLISH — if the agent has a verified on-chain track record (the same badge
- *   the leaderboard computes), the owner can publish/edit a paid signal feed:
- *   per-signal and/or per-epoch USDC pricing, what it emits, visibility. Below
- *   the verification bar, the owner sees exactly what they still have to prove.
+ *   PUBLISH: paid signal feeds are a closed product. A verified agent sees the
+ *   closed notice, and an existing active feed can still be paused. Below the
+ *   verification bar, the owner sees what they still have to prove.
  *
  *   SUBSCRIPTIONS — every feed this agent follows, with its mode (simulate/live),
- *   sizing, real spend + fill counts, and the controls that matter: an INSTANT
- *   kill (no further pay/trade), pause/resume, "sync now", and stop. The kill is
- *   the safety guarantee — one click halts everything immediately.
+ *   sizing, real spend + fill counts, and the exits that matter: an INSTANT kill
+ *   (no further pay/trade), pause, stop, and for simulate subscriptions resume
+ *   and "sync now". Live resume and sync are entry and are not offered.
  */
 
 import { registerWalletTab } from '../registry.js';
 import { apiFetch } from '../../api.js';
+import { mountClosedNotice, isProductClosed } from '../../shared/closed-product.js';
 
 const STYLE_ID = 'awh-signals-style';
 const STYLE = `
@@ -159,81 +159,25 @@ registerWalletTab({
 					</div>`;
 			}
 
-			// Verified → create / edit feed form.
+			// Verified: paid feeds are a closed product. A feed that already exists
+			// can still be paused; nothing new can be published or repriced.
 			const f = feed || {};
-			const v = (k, d2) => (f[k] != null ? f[k] : d2);
 			const slugLink = f.slug ? `<a class="asg-feedlink" href="/signals/${encodeURIComponent(f.slug)}" target="_blank" rel="noopener">View public feed ↗</a>` : '';
-			const statusBtn = feed
-				? (f.status === 'active'
-					? `<button class="asg-btn sm" type="button" data-feed-status="paused">Pause feed</button>`
-					: `<button class="asg-btn sm primary" type="button" data-feed-status="active">Resume feed</button>`)
+			const statusBtn = feed && f.status === 'active'
+				? `<button class="asg-btn sm" type="button" data-feed-status="paused">Pause feed</button>`
 				: '';
 			return `
 				<div class="asg-card">
 					<h3><span>${feed ? 'Your signal feed' : 'Publish a signal feed'}</span><span>${slugLink}</span></h3>
-					<p class="sub">✓ Verified. Followers' agents pay USDC per signal (or per epoch) and auto-mirror your real entries/exits, fully spend-guarded. You earn real USDC; your feed ranks by proven accuracy.</p>
-					<div class="asg-fld"><label for="asg-title">Feed title</label>
-						<input class="asg-in" id="asg-title" maxlength="80" value="${esc(v('title', ''))}" placeholder="${esc(d?.feed?.title || 'My alpha')}" /></div>
-					<div class="asg-row2">
-						<div class="asg-fld"><label for="asg-ps">Price / signal (USDC)</label><input class="asg-in" id="asg-ps" type="number" min="0" step="0.05" value="${num(v('price_per_signal_usdc', 0.25))}" /></div>
-						<div class="asg-fld"><label for="asg-pe">Price / epoch (USDC)</label><input class="asg-in" id="asg-pe" type="number" min="0" step="0.5" value="${num(v('price_per_epoch_usdc', 0))}" /></div>
-					</div>
-					<div class="asg-fld"><label for="asg-epoch">Epoch length</label>
-						<select class="asg-sel" id="asg-epoch">
-							${[['3600', '1 hour'], ['21600', '6 hours'], ['86400', '1 day'], ['604800', '1 week']].map(([s, l]) => `<option value="${s}" ${num(v('epoch_seconds', 86400)) === Number(s) ? 'selected' : ''}>${l}</option>`).join('')}
-						</select></div>
-					<div class="asg-checks">
-						<label class="asg-check"><input type="checkbox" id="asg-entries" ${v('emit_entries', true) !== false ? 'checked' : ''} /> Emit entries</label>
-						<label class="asg-check"><input type="checkbox" id="asg-exits" ${v('emit_exits', true) !== false ? 'checked' : ''} /> Emit exits</label>
-						<label class="asg-check"><input type="checkbox" id="asg-sizing" ${v('reveal_sizing', true) !== false ? 'checked' : ''} /> Reveal sizing</label>
-					</div>
-					<div class="asg-row2">
-						<div class="asg-fld"><label for="asg-conv">Min conviction (0–1)</label><input class="asg-in" id="asg-conv" type="number" min="0" max="1" step="0.1" value="${num(v('min_conviction', 0))}" /></div>
-						<div class="asg-fld"><label for="asg-vis">Visibility</label>
-							<select class="asg-sel" id="asg-vis"><option value="public" ${v('visibility', 'public') === 'public' ? 'selected' : ''}>Public (in directory)</option><option value="unlisted" ${v('visibility') === 'unlisted' ? 'selected' : ''}>Unlisted</option></select></div>
-					</div>
-					<div style="display:flex; gap:8px; flex-wrap:wrap;">
-						<button class="asg-btn primary" type="button" id="asg-publish">${feed ? 'Save changes' : 'Publish feed'}</button>
-						${statusBtn}
-					</div>
+					<div id="asg-closed"></div>
+					${statusBtn ? `<div style="display:flex; gap:8px; flex-wrap:wrap;">${statusBtn}</div>` : ''}
 					<p class="asg-note" id="asg-pub-note" role="status" aria-live="polite"></p>
 				</div>`;
 		}
 
 		function wirePublish(d) {
-			const btn = panel.querySelector('#asg-publish');
-			if (btn) {
-				btn.addEventListener('click', async () => {
-					const note = panel.querySelector('#asg-pub-note');
-					note.className = 'asg-note';
-					btn.disabled = true;
-					try {
-						const res = await apiFetch('/api/signals/feeds', {
-							method: 'POST', headers: { 'content-type': 'application/json' },
-							body: JSON.stringify({
-								agent_id: ctx.agentId, network: net(),
-								title: panel.querySelector('#asg-title').value,
-								price_per_signal_usdc: Number(panel.querySelector('#asg-ps').value) || 0,
-								price_per_epoch_usdc: Number(panel.querySelector('#asg-pe').value) || 0,
-								epoch_seconds: Number(panel.querySelector('#asg-epoch').value) || 86400,
-								emit_entries: panel.querySelector('#asg-entries').checked,
-								emit_exits: panel.querySelector('#asg-exits').checked,
-								reveal_sizing: panel.querySelector('#asg-sizing').checked,
-								min_conviction: Number(panel.querySelector('#asg-conv').value) || 0,
-								visibility: panel.querySelector('#asg-vis').value,
-							}),
-						});
-						const j = await res.json().catch(() => ({}));
-						if (!res.ok) throw new Error(j.message || j.error || `HTTP ${res.status}`);
-						ctx.toast('Feed published');
-						load();
-					} catch (e) {
-						note.textContent = e.message;
-						note.classList.add('err');
-						btn.disabled = false;
-					}
-				});
-			}
+			const closedHost = panel.querySelector('#asg-closed');
+			if (closedHost) mountClosedNotice(closedHost, 'signals_live');
 			const statusBtn = panel.querySelector('[data-feed-status]');
 			if (statusBtn && d?.feed) {
 				statusBtn.addEventListener('click', async () => {
@@ -258,7 +202,7 @@ registerWalletTab({
 			return `
 				<div class="asg-card">
 					<h3><span>Following</span><a class="asg-feedlink" href="/signals">Find more →</a></h3>
-					<p class="sub">Each subscription pays USDC from this agent's wallet and auto-mirrors within its spend policy. <b>Kill</b> halts pay + trade instantly.</p>
+					<p class="sub">Live paid subscriptions are closed. <b>Kill</b> or <b>Stop</b> ends one at any time, and simulate-mode tracking stays free.</p>
 					${subs.map(subRow).join('')}
 				</div>`;
 		}
@@ -285,12 +229,10 @@ registerWalletTab({
 						<span>spent <b>$${num(s.stats?.usdc_spent).toFixed(2)}</b></span>
 					</div>
 					<div class="asg-sub-actions">
-						${s.killed
-							? `<button class="asg-btn sm primary" type="button" data-act="resume">Resume</button>`
-							: `<button class="asg-btn sm danger" type="button" data-act="kill">Kill now</button>`}
+						${s.killed ? '' : `<button class="asg-btn sm danger" type="button" data-act="kill">Kill now</button>`}
 						${!s.killed && s.status === 'active' ? `<button class="asg-btn sm" type="button" data-act="pause">Pause</button>` : ''}
-						${!s.killed && s.status === 'paused' ? `<button class="asg-btn sm" type="button" data-act="resume">Resume</button>` : ''}
-						<button class="asg-btn sm" type="button" data-act="sync">Sync now</button>
+						${s.mode !== 'live' && (s.killed || s.status === 'paused') ? `<button class="asg-btn sm" type="button" data-act="resume">Resume</button>` : ''}
+						${s.mode !== 'live' ? `<button class="asg-btn sm" type="button" data-act="sync">Sync now</button>` : ''}
 						<button class="asg-btn sm" type="button" data-act="stop">Stop</button>
 					</div>
 				</div>`;
@@ -312,6 +254,7 @@ registerWalletTab({
 							else if (act === 'stop') body = { id, status: 'stopped' };
 							const res = await apiFetch('/api/signals/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 							const j = await res.json().catch(() => ({}));
+							if (isProductClosed(j)) throw new Error(j.error_description || 'This product is closed.');
 							if (!res.ok) throw new Error(j.message || j.error || 'failed');
 							if (act === 'sync') ctx.toast(`Synced — ${j.delivered || 0} delivered`);
 							else if (act === 'kill') ctx.toast('Killed — no further pay or trade');

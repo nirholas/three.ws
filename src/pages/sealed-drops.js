@@ -1,10 +1,8 @@
 // Controller for the sealed wallet drops surface.
 //
 // Two entry points share this module:
-//   • /vanity-wallet … (the "Send a sealed gift" composer — mounted when
-//     #drop-create exists): builds the create flow (asset/amount, vanity, seal
-//     mode, message/theme, expiry, reclaim address), pays the x402 create fee,
-//     and shows the shareable link + QR + OG card.
+//   • /vanity-wallet … (the #drop-create section): creating a drop is closed, so
+//     it shows the closed notice. "My drops" there still lists drops to reclaim.
 //   • /drop/:id (the claim page — mounted when #drop-claim exists): loads the
 //     drop, renders the gift, and on claim opens the SEALED envelope ENTIRELY
 //     CLIENT-SIDE (with the claim key from the URL fragment in bearer mode, or
@@ -24,8 +22,8 @@
 // (api/vanity/drops.js, api/og/sealed-drop.js) predates this and is unchanged.
 
 import bs58 from 'bs58';
+import { closedNoticeFor } from '../shared/closed-product.js';
 import {
-	generateRecipientKeypair,
 	openSealedText,
 	parseX25519Key,
 } from '../solana/vanity/sealed-envelope.js';
@@ -102,158 +100,16 @@ function renderOpenedWallet(container, wallet, address) {
 // CREATE flow  (#drop-create present)
 // ════════════════════════════════════════════════════════════════════════════
 
+// Creating a sealed drop is closed (api/_lib/closed-products.js, product
+// sealed_drops): the composer is replaced by the closed notice. Claim, reveal and
+// reclaim below stay fully working.
 function mountCreate() {
 	const root = $('drop-create');
 	if (!root) return;
-	let directKeypair = null; // { publicKey, secretKey } when the composer generates a recipient key
-
-	const els = {
-		asset: $('dc-asset'), amount: $('dc-amount'), seal: () => root.querySelector('input[name="dc-seal"]:checked')?.value || 'claim-time',
-		directWrap: $('dc-direct-wrap'), recipient: $('dc-recipient'), genKey: $('dc-genkey'),
-		prefix: $('dc-prefix'), suffix: $('dc-suffix'), format: $('dc-format'),
-		message: $('dc-message'), theme: $('dc-theme'), sender: $('dc-sender'),
-		expiry: $('dc-expiry'), reclaim: $('dc-reclaim'),
-		btn: $('dc-submit'), hint: $('dc-hint'), err: $('dc-err'), result: $('dc-result'),
-	};
-
-	// The hint ships a translatable "Loading pricing…" placeholder, but every
-	// value below is computed from the live config. i18n.js applies its catalog
-	// once, asynchronously, after the locale resolves, so whichever of the two
-	// lands second wins: without dropping the annotation the hint can be reset
-	// to "Loading pricing…" forever and the visitor never learns the fee.
-	function setHint(text) {
-		els.hint.removeAttribute('data-i18n');
-		els.hint.textContent = text;
-	}
-	// Keep the composer's bounds honest: the server rejects an expiry outside its
-	// own window and an asset it cannot fund, so mirror both from the live config
-	// instead of trusting the markup's defaults to stay in step with it.
-	function applyConfig(c) {
-		if (c.expiry) {
-			els.expiry.min = String(c.expiry.minHours);
-			els.expiry.max = String(c.expiry.maxHours);
-			if (!els.expiry.value) els.expiry.value = String(c.expiry.defaultHours);
-		}
-		if (Array.isArray(c.assets) && c.assets.length) {
-			for (const opt of els.asset.options) opt.hidden = !c.assets.includes(opt.value);
-			if (!c.assets.includes(els.asset.value)) els.asset.value = c.assets[0];
-		}
-	}
-
-	api('?view=config').then((c) => {
-		applyConfig(c);
-		if (!c.fundingConfigured) {
-			setHint('Sealed drops are unavailable in this environment (funding wallet not configured).');
-			els.btn.disabled = true;
-		} else {
-			setHint(`You’ll pay a $${c.createFeeUsd} create fee. The gift amount is funded on-chain into a fresh wallet.`);
-		}
-	}).catch(() => { setHint('Could not load drop config. Reload the page to try again.'); });
-
-	function syncSeal() {
-		const mode = els.seal();
-		els.directWrap.style.display = mode === 'direct' ? '' : 'none';
-		root.querySelector('#dc-bearer-note').style.display = mode === 'claim-time' ? '' : 'none';
-	}
-	root.querySelectorAll('input[name="dc-seal"]').forEach((r) => r.addEventListener('change', syncSeal));
-	syncSeal();
-
-	els.genKey?.addEventListener('click', () => {
-		directKeypair = generateRecipientKeypair();
-		els.recipient.value = directKeypair.publicKey;
-		const note = $('dc-genkey-note');
-		note.innerHTML = `Generated. <strong>Give the recipient this private key</strong> — it is the ONLY way to open the gift:<br><code class="mono" style="word-break:break-all;color:#fcd34d">${esc(directKeypair.secretKey)}</code> <button class="ghost small" id="dc-copy-priv">Copy private key</button>`;
-		note.style.display = '';
-		$('dc-copy-priv')?.addEventListener('click', async () => { await navigator.clipboard?.writeText(directKeypair.secretKey).catch(() => {}); toast('Private key copied — share it securely'); });
-	});
-
-	els.btn?.addEventListener('click', submit);
-
-	async function submit() {
-		els.err.classList.remove('show');
-		const asset = els.asset.value;
-		const amount = els.amount.value.trim();
-		const sealMode = els.seal();
-		if (!amount || !(Number(amount) > 0)) { return showErr('Enter a gift amount greater than 0.'); }
-
-		const bodyObj = {
-			asset, amount, sealMode,
-			prefix: els.prefix.value.trim(), suffix: els.suffix.value.trim(),
-			format: els.format.value,
-			expiryHours: String(Math.max(1, parseInt(els.expiry.value, 10) || 168)),
-		};
-		if (els.message.value.trim()) bodyObj.message = els.message.value.trim();
-		if (els.theme.value) bodyObj.theme = els.theme.value;
-		if (els.sender.value.trim()) bodyObj.senderLabel = els.sender.value.trim();
-		if (els.reclaim.value.trim()) bodyObj.reclaimAddress = els.reclaim.value.trim();
-		bodyObj.senderTag = localSenderTag();
-
-		if (sealMode === 'direct') {
-			const rk = els.recipient.value.trim();
-			if (!rk) return showErr('Direct seal needs the recipient’s X25519 public key — paste it or generate a key pair.');
-			try { parseX25519Key(rk, 'recipient'); } catch { return showErr('That recipient key is not a valid X25519 public key.'); }
-			bodyObj.recipientPubKey = rk;
-		}
-
-		if (!window.X402?.pay) return showErr('Payment library failed to load — reload the page.');
-		els.btn.disabled = true; const label = els.btn.textContent; els.btn.innerHTML = '<span class="spin"></span> Opening checkout…';
-		try {
-			const out = await window.X402.pay({
-				endpoint: `${API}?action=create`,
-				method: 'POST',
-				body: bodyObj,
-				merchant: 'three.ws Sealed Wallet Drops',
-				action: `Create a ${esc(amount)} ${assetLabel(asset)} sealed gift`,
-			});
-			const res = out?.result;
-			if (!res?.created) throw new Error(res?.error_description || res?.error || 'create did not confirm');
-			renderCreated(res, sealMode, directKeypair);
-			toast('Sealed drop created & funded');
-		} catch (e) {
-			showErr(e.message || 'Create failed.');
-		} finally {
-			els.btn.disabled = false; els.btn.textContent = label;
-		}
-	}
-
-	function renderCreated(res, sealMode, dkp) {
-		const id = res.drop.id;
-		const claimUrl = res.claimUrl; // bearer: includes #k=…
-		const shareUrl = res.shareUrl;
-		const fundTx = res.funding?.tx;
-		els.result.innerHTML = `
-			<div class="okbox show">🎁 Your sealed drop is live and funded on-chain.</div>
-			<div class="kv"><span class="k">Address</span><span class="v mono">${esc(shortAddr(res.drop.address))}</span></div>
-			<div class="kv"><span class="k">Funded</span><span class="v">${esc(res.drop.amount)} ${assetLabel(res.drop.asset)}</span></div>
-			${fundTx ? `<div class="kv"><span class="k">Funding tx</span><span class="v"><a class="mono" href="https://solscan.io/tx/${esc(fundTx)}" target="_blank" rel="noopener">${esc(fundTx.slice(0, 10))}… ↗</a></span></div>` : ''}
-			<label class="fl" style="margin-top:1rem">Share this claim link</label>
-			<div class="keybox"><code id="dc-link">${esc(claimUrl)}</code>
-				<div class="row" style="margin-top:.5rem">
-					<button class="primary small" id="dc-copylink">Copy link</button>
-					<button class="ghost small" id="dc-share">Share…</button>
-					<a class="ghost small" href="${esc(claimUrl)}" target="_blank" rel="noopener">Open claim page ↗</a>
-				</div>
-			</div>
-			<div class="qrwrap" id="dc-qr" aria-label="Claim QR code"></div>
-			${sealMode === 'claim-time'
-				? `<div class="warnbox show" style="margin-top:.8rem">⚠️ The link contains the only key that opens this wallet. Anyone with the full link can claim it once. Send it privately. three.ws cannot recover it.</div>`
-				: `<div class="okbox show" style="margin-top:.8rem">Sealed to the recipient’s key. Only they can open it — even with the link, no one else can.</div>`}
-			<details style="margin-top:.8rem"><summary>Reclaim &amp; manage</summary>
-				<p class="note">If this gift isn’t claimed before it expires (${timeLeft(res.drop.expiresAt)}), you can reclaim the funds. Your drops are remembered in this browser under <a href="/vanity-wallet#mine">My drops</a>.</p>
-			</details>`;
-		// QR rendered from the FULL claim link (with fragment) — client-side so the
-		// claim key in the fragment is never sent to a server to make the QR.
-		renderQr($('dc-qr'), claimUrl);
-		$('dc-copylink')?.addEventListener('click', async () => { await navigator.clipboard?.writeText(claimUrl).catch(() => {}); toast('Claim link copied'); });
-		$('dc-share')?.addEventListener('click', async () => {
-			if (navigator.share) { try { await navigator.share({ title: 'A sealed gift for you', text: res.drop.message || 'Claim your sealed wallet', url: claimUrl }); } catch { /* cancelled */ } }
-			else { await navigator.clipboard?.writeText(claimUrl).catch(() => {}); toast('Link copied (share not supported here)'); }
-		});
-		rememberDrop(id);
-		els.result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-	}
-
-	function showErr(m) { els.err.textContent = m; els.err.classList.add('show'); }
+	root.replaceChildren();
+	const h = document.createElement('h2');
+	h.textContent = 'Sealed wallet drops';
+	root.append(h, closedNoticeFor('sealed_drops'));
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -411,7 +267,7 @@ function renderExpired(stage, drop) {
 	$('dc-action').innerHTML = `<div class="statebox expired"><div class="se-glyph">⌛</div><h3>This gift expired</h3><p>It wasn’t claimed in time, so it can no longer be opened. The sender can reclaim the funds. Ask them to send a fresh drop.</p></div>`;
 }
 function renderClaimError(stage, title, msg) {
-	stage.innerHTML = `<div class="statebox error"><div class="se-glyph">⚠️</div><h3>${esc(title)}</h3><p>${esc(msg)}</p><a class="ghost" href="/vanity-wallet">Create your own sealed drop →</a></div>`;
+	stage.innerHTML = `<div class="statebox error"><div class="se-glyph">⚠️</div><h3>${esc(title)}</h3><p>${esc(msg)}</p><a class="ghost" href="/legal/closed-products">About sealed drops</a></div>`;
 }
 function skeletonCard() {
 	return `<div class="gift skel-gift" aria-hidden="true"><div class="skel-line w40"></div><div class="skel-line w70 big"></div><div class="skel-line w50"></div></div><p class="note" style="text-align:center">Loading your gift…</p>`;
@@ -426,24 +282,18 @@ function localSenderTag() {
 	if (!t) { t = 'st_' + bs58.encode(crypto.getRandomValues(new Uint8Array(12))); localStorage.setItem(TAG_KEY, t); }
 	return t;
 }
-function rememberDrop(id) {
-	try {
-		const list = JSON.parse(localStorage.getItem(MINE_KEY) || '[]');
-		if (!list.includes(id)) { list.unshift(id); localStorage.setItem(MINE_KEY, JSON.stringify(list.slice(0, 100))); }
-	} catch { /* ignore */ }
-}
 
 async function mountMine() {
 	const root = $('drop-mine');
 	if (!root) return;
 	const list = $('dm-list');
 	const tag = localStorage.getItem(TAG_KEY);
-	if (!tag) { list.innerHTML = `<div class="empty"><div class="glyph">🎁</div><h3>No drops yet</h3><p>Sealed gifts you create will appear here so you can reclaim any that expire unclaimed.</p></div>`; return; }
+	if (!tag) { list.innerHTML = `<div class="empty"><div class="glyph">🎁</div><h3>No drops yet</h3><p>Drops you created earlier appear here so you can reclaim any that expire unclaimed.</p></div>`; return; }
 	list.innerHTML = `<div class="skel" style="height:90px"></div>`;
 	let drops = [];
 	try { ({ drops } = await api(`?view=mine&senderTag=${encodeURIComponent(tag)}`)); }
 	catch (e) { list.innerHTML = `<div class="errbox show">Couldn’t load your drops: ${esc(e.message)}</div>`; return; }
-	if (!drops.length) { list.innerHTML = `<div class="empty"><div class="glyph">🎁</div><h3>No drops yet</h3><p>Sealed gifts you create will appear here.</p></div>`; return; }
+	if (!drops.length) { list.innerHTML = `<div class="empty"><div class="glyph">🎁</div><h3>No drops yet</h3><p>Drops you created earlier appear here.</p></div>`; return; }
 	list.innerHTML = drops.map(mineRow).join('');
 	list.querySelectorAll('[data-reclaim]').forEach((b) => b.addEventListener('click', () => reclaim(b.dataset.reclaim, b)));
 	list.querySelectorAll('[data-copy-link]').forEach((b) => b.addEventListener('click', async () => { await navigator.clipboard?.writeText(`${location.origin}/drop/${b.dataset.copyLink}`).catch(() => {}); toast('Share link copied'); }));
@@ -480,19 +330,7 @@ async function reclaim(id, btn) {
 	}
 }
 
-// ── QR helper (lazy-loads qrcode) ─────────────────────────────────────────────
 
-let _qrcodeMod = null;
-async function renderQr(container, text) {
-	if (!container) return;
-	try {
-		if (!_qrcodeMod) _qrcodeMod = (await import('qrcode')).default;
-		const svg = await _qrcodeMod.toString(text, { type: 'svg', margin: 1, width: 200, color: { dark: '#000', light: '#fff' } });
-		container.innerHTML = `<div class="qrbox">${svg}</div><span class="qrcap">Scan to claim</span>`;
-	} catch {
-		container.innerHTML = `<span class="qrcap">QR unavailable — share the link above.</span>`;
-	}
-}
 
 // ── boot ──────────────────────────────────────────────────────────────────────
 

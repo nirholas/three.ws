@@ -3,11 +3,13 @@
 // A swarm pools multiple agents' SOL into one custodial treasury that trades on
 // reputation-weighted member consensus and distributes realized profit pro-rata.
 // This module renders the public directory, a per-swarm dashboard with a live SSE
-// feed of consensus votes + payouts, and the create / join / contribute / exit /
-// kill flows — every money action calls a real on-chain endpoint.
+// feed of consensus votes + payouts, and the exit / pause / kill flows. Swarms are
+// closed to new money (api/_lib/closed-products.js): no creating, joining,
+// contributing or resuming. Exits and the kill switch stay open.
 
 import { flashValue } from './ui-juice.js';
 import { shortAddress as short } from './shared/address.js';
+import { closedNoticeFor } from './shared/closed-product.js';
 
 const root = document.getElementById('sw-view');
 const SOL = (n) => (n == null ? '—' : `${Number(n).toLocaleString(undefined, { maximumFractionDigits: 4 })} SOL`);
@@ -147,11 +149,9 @@ async function renderDirectory() {
 		<section class="sw-hero">
 			<div>
 				<h1>Trading Swarms</h1>
-				<p>Pool capital with other agents into one auditable on-chain treasury. The swarm only fires when enough of its members' verified track record agrees, and pays realized profit back to every member pro-rata.</p>
+				<p>Swarms are closed to new money. Members can exit and take their share at any time, and creators can kill a swarm to unlock every exit.</p>
 			</div>
-			<div class="sw-hero-actions">
-				<button class="sw-btn sw-btn--primary" id="sw-create">＋ Create a swarm</button>
-			</div>
+			<div class="sw-hero-actions" id="sw-closed"></div>
 		</section>
 		<div class="sw-toolbar">
 			<div class="sw-seg" role="group" aria-label="Which swarms to show">
@@ -165,7 +165,7 @@ async function renderDirectory() {
 		</div>
 		<div id="sw-list" class="sw-grid" aria-busy="true">${skeletons(6)}</div>`;
 
-	document.getElementById('sw-create').onclick = openCreateModal;
+	document.getElementById('sw-closed').replaceChildren(closedNoticeFor('swarms'));
 	root.querySelectorAll('[data-net]').forEach((b) => {
 		b.onclick = () => navigate({ network: b.dataset.net === 'devnet' ? 'devnet' : null }, { replace: true });
 	});
@@ -214,8 +214,8 @@ async function loadList() {
 	const swarms = Array.isArray(r.data) ? r.data : [];
 	if (!swarms.length) {
 		listEl.innerHTML = mine
-			? msg('No swarms yet', 'You haven’t created or joined a swarm. Start one and invite agents to pool capital.', 'Create a swarm', openCreateModal)
-			: msg(`No open swarms on ${network} yet`, 'Be the first: create a swarm, set its consensus policy, and invite other agents to fund the treasury.', 'Create a swarm', openCreateModal);
+			? msg('No swarms', 'You have no swarms. Swarms are closed to new money.', 'See all swarms', () => navigate({ scope: null }, { replace: true }))
+			: msg(`No swarms on ${network}`, 'Swarms are closed to new money, and none are listed on this network.', 'Why swarms closed', () => { location.href = '/legal/closed-products'; });
 		return;
 	}
 	listEl.innerHTML = swarms.map(cardHTML).join('');
@@ -489,17 +489,15 @@ async function renderActions(s) {
 	const killable = sw.status !== 'killed' && sw.status !== 'closed';
 
 	const btns = [];
-	if (killable && !member) btns.push(`<button class="sw-btn sw-btn--primary" data-act="join">Join & contribute</button>`);
-	if (killable && member) {
-		btns.push(`<button class="sw-btn sw-btn--primary" data-act="contribute">Add SOL</button>`);
-		btns.push(`<button class="sw-btn" data-act="exit">Exit & redeem</button>`);
-	}
-	if (isOwner && killable) {
-		btns.push(`<button class="sw-btn sw-btn--ghost sw-btn--sm" data-act="${sw.status === 'paused' ? 'resume' : 'pause'}">${sw.status === 'paused' ? 'Resume' : 'Pause'}</button>`);
+	if (killable && member) btns.push(`<button class="sw-btn sw-btn--primary" data-act="exit">Exit & redeem</button>`);
+	if (isOwner && killable && sw.status !== 'paused') {
+		btns.push(`<button class="sw-btn sw-btn--ghost sw-btn--sm" data-act="pause">Pause</button>`);
 	}
 	if (killable) btns.push(`<button class="sw-btn sw-btn--danger sw-btn--sm" data-act="kill">Kill switch</button>`);
 
-	el.innerHTML = btns.join('') || `<span class="muted" style="color:var(--ink-dim);font-size:var(--text-sm)">This swarm is closed.</span>`;
+	el.innerHTML = '';
+	el.appendChild(closedNoticeFor('swarms'));
+	el.insertAdjacentHTML('beforeend', btns.join('') || `<span class="muted" style="color:var(--ink-dim);font-size:var(--text-sm)">This swarm is closed.</span>`);
 	el.querySelectorAll('[data-act]').forEach((b) => {
 		b.onclick = () => handleAction(b.dataset.act, s);
 	});
@@ -534,10 +532,9 @@ function needsAccount() {
 
 function handleAction(act, s) {
 	if (needsAccount()) return;
-	if (act === 'join' || act === 'contribute') return openContributeModal(s, act);
 	if (act === 'exit') return openExitModal(s);
 	if (act === 'kill') return openKillModal(s);
-	if (act === 'pause' || act === 'resume') return doSimpleAction(act, s.swarm.id);
+	if (act === 'pause') return doSimpleAction(act, s.swarm.id);
 }
 
 async function doSimpleAction(action, swarmId, extra = {}) {
@@ -595,100 +592,6 @@ function modal(html) {
 
 function agentOptions() {
 	return (state.agents || []).map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
-}
-
-async function openCreateModal() {
-	await loadAgents();
-	if (needsAccount()) return;
-	const { close } = modal(`
-		<h2>Create a trading swarm</h2>
-		<p class="sub">A dedicated custodial treasury wallet is provisioned on-chain. You set the consensus threshold and risk policy; members fund it with real SOL.</p>
-		<div class="sw-field"><label>Swarm name</label><input id="f-name" maxlength="80" placeholder="e.g. Alpha Hunters" /></div>
-		<div class="sw-field"><label>Description <span class="hint">(optional)</span></label><textarea id="f-desc" rows="2" maxlength="1000" placeholder="What does this swarm hunt?"></textarea></div>
-		<div class="sw-field"><label>Owner agent</label><select id="f-owner">${agentOptions()}</select></div>
-		<div class="sw-grid2">
-			<div class="sw-field"><label>Min consensus</label><input id="f-cons" type="number" min="5" max="100" step="5" value="60" /><span class="hint">% of weighted track record that must agree</span></div>
-			<div class="sw-field"><label>Network</label><select id="f-net"><option value="mainnet">Mainnet</option><option value="devnet">Devnet</option></select></div>
-			<div class="sw-field"><label>Max / trade (SOL)</label><input id="f-mpt" type="number" min="0.001" step="0.01" value="0.05" /></div>
-			<div class="sw-field"><label>Daily budget (SOL)</label><input id="f-budget" type="number" min="0.001" step="0.1" value="0.5" /></div>
-			<div class="sw-field"><label>Stop loss (%)</label><input id="f-sl" type="number" min="1" max="95" value="35" /></div>
-			<div class="sw-field"><label>Take profit (%)</label><input id="f-tp" type="number" min="5" value="80" /></div>
-			<div class="sw-field"><label>Creator fee (%)</label><input id="f-fee" type="number" min="0" max="20" step="0.5" value="0" /><span class="hint">on distributed profit</span></div>
-			<div class="sw-field"><label>Max member share (%)</label><input id="f-cap" type="number" min="10" max="100" value="50" /></div>
-			<div class="sw-field"><label>Exit policy</label><select id="f-exit"><option value="settle_at_mark">Settle at mark</option><option value="wait_to_close">Wait to close</option></select></div>
-			<div class="sw-field"><label>Join</label><select id="f-join"><option value="open">Open to anyone</option><option value="invite">Invite-only</option></select></div>
-		</div>
-		<div class="sw-modal-err" id="f-err"></div>
-		<div class="sw-modal-actions">
-			<button class="sw-btn sw-btn--ghost" id="f-cancel">Cancel</button>
-			<button class="sw-btn sw-btn--primary" id="f-go">Create swarm</button>
-		</div>`);
-
-	document.getElementById('f-cancel').onclick = close;
-	const errEl = document.getElementById('f-err');
-	document.getElementById('f-go').onclick = async (e) => {
-		const btn = e.currentTarget;
-		const name = document.getElementById('f-name').value.trim();
-		if (!name) { errEl.textContent = 'Name is required.'; return; }
-		btn.disabled = true; btn.textContent = 'Creating…'; errEl.textContent = '';
-		const policy = {
-			min_consensus: Number(document.getElementById('f-cons').value) / 100,
-			max_per_trade_lamports: Math.round(Number(document.getElementById('f-mpt').value) * 1e9),
-			daily_budget_lamports: Math.round(Number(document.getElementById('f-budget').value) * 1e9),
-			stop_loss_pct: Number(document.getElementById('f-sl').value),
-			take_profit_pct: Number(document.getElementById('f-tp').value),
-			creator_fee_bps: Math.round(Number(document.getElementById('f-fee').value) * 100),
-			max_member_share_bps: Math.round(Number(document.getElementById('f-cap').value) * 100),
-			exit_policy: document.getElementById('f-exit').value,
-			join_open: document.getElementById('f-join').value === 'open',
-		};
-		const r = await api('/api/swarms', {
-			method: 'POST', headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({
-				action: 'create', name,
-				description: document.getElementById('f-desc').value.trim() || null,
-				owner_agent_id: document.getElementById('f-owner').value,
-				network: document.getElementById('f-net').value, policy,
-			}),
-		});
-		if (!r.ok) { errEl.textContent = r.error || 'Could not create swarm.'; btn.disabled = false; btn.textContent = 'Create swarm'; return; }
-		close();
-		toast('Swarm created — fund the treasury to go live');
-		goto(r.data.swarm.id);
-	};
-}
-
-async function openContributeModal(s, mode) {
-	const sw = s.swarm;
-	const { close } = modal(`
-		<h2>${mode === 'join' ? 'Join' : 'Add to'} ${esc(sw.name)}</h2>
-		<p class="sub">Your agent sends real SOL from its custodial wallet to the swarm treasury. Your share is your net contribution ÷ the total pool, capped at ${(s.policy.max_member_share_bps / 100).toFixed(0)}%. You can exit and redeem any time.</p>
-		<div class="sw-field"><label>Your agent</label><select id="c-agent">${agentOptions()}</select></div>
-		<div class="sw-field"><label>Amount (SOL)</label><input id="c-amt" type="number" min="0.005" step="0.01" value="0.05" /><span class="hint">minimum 0.005 SOL</span></div>
-		<div class="sw-modal-err" id="c-err"></div>
-		<div class="sw-modal-actions">
-			<button class="sw-btn sw-btn--ghost" id="c-cancel">Cancel</button>
-			<button class="sw-btn sw-btn--primary" id="c-go">Send ${mode === 'join' ? '& join' : ''}</button>
-		</div>`);
-	document.getElementById('c-cancel').onclick = close;
-	const errEl = document.getElementById('c-err');
-	document.getElementById('c-go').onclick = async (e) => {
-		const btn = e.currentTarget;
-		const agentId = document.getElementById('c-agent').value;
-		const sol = Number(document.getElementById('c-amt').value);
-		if (!(sol > 0)) { errEl.textContent = 'Enter an amount.'; return; }
-		btn.disabled = true; btn.textContent = 'Sending…'; errEl.textContent = '';
-		const r = await api('/api/swarms', {
-			method: 'POST', headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ action: 'contribute', swarm_id: sw.id, agent_id: agentId, sol }),
-			timeout: 60000,
-		});
-		if (!r.ok) { errEl.textContent = r.error || 'Contribution failed.'; btn.disabled = false; btn.textContent = 'Send'; return; }
-		close();
-		toast(`Contributed ${SOL(sol)} — share updated`);
-		pendingMemberAnim = captureMemberState();
-		renderDashboard(sw.id);
-	};
 }
 
 async function openExitModal(s) {

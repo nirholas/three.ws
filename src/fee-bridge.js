@@ -1,18 +1,19 @@
 /**
- * /fee-bridge: a coin's creator fees, paid to an X account in USDC.
+ * /fee-bridge: closed to new coins (api/_lib/closed-products.js, key
+ * `fee_bridge`). Fees already routed to an X handle are still withdrawable.
  *
  * Data flow (all real, see api/fee-bridge/[action].js):
  *   GET  /api/fee-bridge/stats            totals, config, latest payouts
  *   GET  /api/fee-bridge/coins            coins routing fees to the bridge
  *   GET  /api/fee-bridge/me               the signed-in user's handle, balance, wallets
  *   GET  /api/fee-bridge/recipient?handle any handle's public balance
- *   POST /api/fee-bridge/register         register a routed coin to a handle
  *   POST /api/fee-bridge/withdraw         pay the signed-in user's balance
  *   POST /api/auth/wallets/nonce-solana + link-solana   link a payout wallet (SIWS)
  *   GET  /api/auth/x/connect?scope=read&return_to=/fee-bridge   prove the handle
  */
 
 import { shortAddress as shortAddr } from './shared/address.js';
+import { mountClosedNotice } from './shared/closed-product.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -76,21 +77,6 @@ function setStat(id, text) {
 
 function renderConfig(config) {
 	state.config = config;
-	const addr = $('fb-bridge-addr');
-	const copy = $('fb-copy-addr');
-	if (config.bridge_wallet) {
-		addr.textContent = config.bridge_wallet;
-		copy.disabled = false;
-	} else {
-		addr.textContent = 'Bridge wallet not configured on this deployment';
-	}
-	const a = config.recipient_bps / 100;
-	const b = config.buyback_bps / 100;
-	$('fb-split-a').style.setProperty('--w', `${a}%`);
-	$('fb-split-b').style.setProperty('--w', `${b}%`);
-	$('fb-split-a-l').textContent = `${a}%`;
-	$('fb-split-b-l').textContent = `${b}%`;
-
 	const banner = $('fb-banner');
 	if (!config.enabled && !banner.dataset.status) {
 		banner.dataset.status = 'shown';
@@ -149,11 +135,10 @@ async function loadPublic() {
 		setStat('fb-stat-paid', usd(stats.totals.paid_usdc_atomics));
 		setStat('fb-stat-unpaid', usd(stats.totals.unpaid_usdc_atomics));
 		setStat('fb-stat-coins', String(stats.totals.coins));
-		setStat('fb-stat-buyback', usd(stats.totals.buyback_usdc_atomics));
 		renderPayouts(stats.recent_payouts);
-		renderCoinRows($('fb-coins'), coins.coins, 'No coins route fees here yet. <a href="#route">Be the first</a>.');
+		renderCoinRows($('fb-coins'), coins.coins, 'No coins route fees here.');
 	} catch (e) {
-		for (const id of ['fb-stat-paid', 'fb-stat-unpaid', 'fb-stat-coins', 'fb-stat-buyback']) setStat(id, '-');
+		for (const id of ['fb-stat-paid', 'fb-stat-unpaid', 'fb-stat-coins']) setStat(id, '-');
 		const msg = `<li class="fb-error">Could not load the ledger (${esc(e.message)}). <button class="fb-link" data-retry>Retry</button></li>`;
 		$('fb-payouts').innerHTML = msg;
 		$('fb-coins').innerHTML = msg;
@@ -233,7 +218,7 @@ function renderMe(me) {
 		: unpaid === 0n
 			? me.coins.length
 				? 'Nothing to withdraw yet. Fees convert to USDC once a coin has earned at least a few dollars.'
-				: 'No coin pays this handle yet. Share the bridge with a creator, or route one of your own coins below.'
+				: 'No coin pays this handle yet. Share the bridge with a creator, or ask the creator to check back.'
 			: unpaid < minWithdraw
 				? `Withdrawals start at ${usd(minWithdraw)}.`
 				: `Balances over ${usd(BigInt(Math.round(cfg.auto_payout_usd * 1e6)))} are sent to your primary wallet automatically.`;
@@ -377,42 +362,6 @@ async function lookup(ev) {
 	}
 }
 
-// ── Register ────────────────────────────────────────────────────────────────
-
-async function register(ev) {
-	ev.preventDefault();
-	const out = $('fb-reg-out');
-	const submit = $('fb-reg-submit');
-	const mint = $('fb-reg-mint').value.trim();
-	const handle = parseHandle($('fb-reg-handle').value);
-	if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)) {
-		out.innerHTML = `<div class="fb-error">That is not a Solana mint address.</div>`;
-		$('fb-reg-mint').focus();
-		return;
-	}
-	if (!handle) {
-		out.innerHTML = `<div class="fb-error">Enter the X handle this coin should pay.</div>`;
-		$('fb-reg-handle').focus();
-		return;
-	}
-	submit.disabled = true;
-	submit.textContent = 'Checking the chain…';
-	out.innerHTML = '';
-	try {
-		const r = await api('/api/fee-bridge/register', { method: 'POST', body: { mint, handle } });
-		out.innerHTML = `<div class="fb-ok">${r.created ? 'Registered.' : 'Already registered.'} Fees from this coin now pay <b>@${esc(r.handle)}</b> in USDC. <a href="/launches/${esc(r.mint)}">Open the coin</a></div>`;
-		loadPublic();
-	} catch (e) {
-		out.innerHTML =
-			e.status === 401
-				? `<div class="fb-error">Sign in with the account that launched this coin, or that holds its creator wallet. <a href="/login?next=${encodeURIComponent('/fee-bridge#route')}">Sign in</a></div>`
-				: `<div class="fb-error">${esc(e.message)}</div>`;
-	} finally {
-		submit.disabled = false;
-		submit.textContent = 'Register coin';
-	}
-}
-
 // ── Boot ────────────────────────────────────────────────────────────────────
 
 function showConnectOutcome() {
@@ -436,19 +385,8 @@ function showConnectOutcome() {
 	$('claim')?.scrollIntoView({ block: 'start' });
 }
 
+mountClosedNotice($('fb-closed'), 'fee_bridge');
 $('fb-lookup-form').addEventListener('submit', lookup);
-$('fb-register').addEventListener('submit', register);
-$('fb-copy-addr').addEventListener('click', async (ev) => {
-	const btn = ev.currentTarget;
-	try {
-		await navigator.clipboard.writeText(state.config?.bridge_wallet || '');
-		btn.textContent = 'Copied';
-	} catch {
-		btn.textContent = 'Select and copy';
-	}
-	setTimeout(() => (btn.textContent = 'Copy'), 1600);
-});
-
 const presetHandle = new URLSearchParams(location.search).get('handle');
 if (presetHandle && parseHandle(presetHandle)) {
 	$('fb-lookup-input').value = parseHandle(presetHandle);

@@ -443,7 +443,6 @@ function confirmCard({ leader, cfg, ghost }) {
 			<dt>Open copies at once</dt><dd>${esc(cfg.open)}</dd>
 			<dt>Auto-pause</dt><dd>if ${esc(leader.name)} draws down more than ${esc(cfg.dd)}%</dd>
 			<dt>Coins copied</dt><dd>only ones that pass the safety check</dd>
-			<dt>Performance fee</dt><dd>10% of realized profit above your high-water mark, paid in $THREE <small>nothing on losses</small></dd>
 			<dt>What happens now</dt><dd>Nothing is spent. When ${esc(leader.name)} buys, a copy appears in your copy dashboard, and nothing trades until you sign it in your wallet.</dd>
 		</dl>
 		<p class="cc-verdict cc-verdict-${ghostLost ? 'bad' : 'ok'}">${esc(ghostLine)}</p>
@@ -563,7 +562,7 @@ function mountConfirm(stage, leader, cfg) {
 			max_drawdown_pct: cfg.dd,
 			require_safety_pass: true,
 			copy_sells: true,
-			perf_fee_bps: 1000,
+			perf_fee_bps: 0,
 		};
 		try {
 			const r = await apiFetch('/api/copy/subscriptions', { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' }, allowAnonymous: true });

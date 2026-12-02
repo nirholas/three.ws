@@ -17,6 +17,7 @@ import './agent-perps.css';
 import { consumeCsrfToken } from './api.js';
 import { shortAddress as shortAddr } from './shared/address.js';
 import { mountRiskNoteOnMain } from './shared/risk-note-mount.js';
+import { mountClosedNotice } from './shared/closed-product.js';
 
 mountRiskNoteOnMain('trading');
 
@@ -245,7 +246,7 @@ function renderShell() {
 			<div class="apx-row">
 				<div class="apx-seg" role="radiogroup" aria-label="Trading mode">
 					<button type="button" role="radio" data-mode="paper" aria-checked="${state.mode === 'paper'}">Paper</button>
-					<button type="button" role="radio" data-mode="live" aria-checked="${state.mode === 'live'}" ${liveOn ? '' : 'disabled title="Live trading is off for this agent. Turn it on under Limits and alerts."'}>Live</button>
+					<button type="button" role="radio" data-mode="live" aria-checked="${state.mode === 'live'}" ${liveOn ? '' : 'disabled title="Live perpetual futures are closed. Paper trading is open."'}>Live</button>
 				</div>
 				<a class="apx-btn apx-btn--ghost" href="/agents/${encodeURIComponent(a.id)}/wallet">Wallet</a>
 				<a class="apx-btn apx-btn--ghost" href="/docs/perps">Docs</a>
@@ -357,9 +358,9 @@ function renderBanners() {
 	if (!el) return;
 	const parts = [];
 	if (state.mode === 'paper') {
-		parts.push(`<div class="apx-banner apx-banner--info" role="note"><p><strong>Paper mode.</strong> Orders fill at live venue prices on a simulated balance. No funds move. ${state.limits?.live_enabled ? '' : 'Turn live trading on under Limits and alerts when you are ready.'}</p></div>`);
+		parts.push(`<div class="apx-banner apx-banner--info" role="note"><p><strong>Paper mode.</strong> Orders fill at live venue prices on a simulated balance. No funds move. Live perpetual futures are closed.</p></div>`);
 	} else {
-		parts.push(`<div class="apx-banner apx-banner--live" role="note"><p><strong>Live mode.</strong> Orders sign from this agent's wallet ${state.account?.wallet?.address ? `<span class="apx-mono">${esc(shortAddr(state.account.wallet.address))}</span>` : ''} and use real USDC on Solana.</p></div>`);
+		parts.push(`<div class="apx-banner apx-banner--live" role="note"><p><strong>Live mode.</strong> Live perpetual futures are closed: you can close positions, set take-profit and stop-loss, and withdraw collateral from this agent's wallet ${state.account?.wallet?.address ? `<span class="apx-mono">${esc(shortAddr(state.account.wallet.address))}</span>` : ''}. New live orders and deposits are not offered.</p></div>`);
 	}
 	const halted = state.frame?.halted ?? state.limits?.halted;
 	if (halted) {
@@ -781,12 +782,15 @@ function renderTicket() {
 		return;
 	}
 	const t = state.ticket;
+	const live = state.mode === 'live';
+	if (live && t.type !== 'take_profit' && t.type !== 'stop_loss') t.type = 'take_profit';
 	const trigger = t.type === 'take_profit' || t.type === 'stop_loss';
 	const market = state.markets.find((m) => m.symbol === state.symbol);
 	const cap = Math.min(state.limits?.max_leverage || 1, market?.max_leverage || 1);
 	if (!t.leverage || Number(t.leverage) > cap) t.leverage = String(Math.min(cap, 2));
 	const position = framePositions().find((p) => p.symbol === state.symbol);
 	el.innerHTML = `
+		${live ? '<div id="apx-closed-live"></div>' : ''}
 		<form class="apx-form" id="apx-ticket-form" novalidate>
 			<div class="apx-field">
 				<label for="apx-t-symbol">Market</label>
@@ -798,6 +802,7 @@ function renderTicket() {
 				<span class="apx-label" id="apx-t-type-l">Order type</span>
 				<div class="apx-chips" role="radiogroup" aria-labelledby="apx-t-type-l">
 					${Object.entries(TYPE_LABEL)
+						.filter(([k]) => !live || k === 'take_profit' || k === 'stop_loss')
 						.map(([k, l]) => `<button type="button" class="apx-chip" role="radio" data-type="${k}" aria-checked="${t.type === k}">${l}</button>`)
 						.join('')}
 				</div>
@@ -855,6 +860,8 @@ function renderTicket() {
 			<div class="apx-row"><button type="submit" class="apx-btn apx-btn--primary" ${trigger && !position ? 'disabled' : ''}>Preview order</button></div>
 			<p class="apx-hint">The preview shows the exact entry, size, margin, leverage, fees and liquidation price. Nothing runs until you confirm it.</p>
 		</form>`;
+	const closedLive = el.querySelector('#apx-closed-live');
+	if (closedLive) mountClosedNotice(closedLive, 'perps_live');
 	bindTicket();
 }
 
@@ -940,13 +947,13 @@ function renderCollateral() {
 		<p class="apx-dim-text">${
 			state.mode === 'paper'
 				? 'Paper collateral is a simulated balance. Deposits and withdrawals here move no funds.'
-				: `Moves USDC between this agent's wallet${w?.usdc != null ? ` (${usd(w.usdc)} USDC, ${num(w.sol, 4)} SOL)` : ''} and its trader account on Solana.`
+				: `Withdraw USDC from this agent's trader account back to its wallet${w?.usdc != null ? ` (${usd(w.usdc)} USDC, ${num(w.sol, 4)} SOL)` : ''} on Solana. Live deposits are closed.`
 		}</p>
-		<form class="apx-inline-form" id="apx-dep-form" novalidate>
+		${state.mode === 'live' ? '' : `<form class="apx-inline-form" id="apx-dep-form" novalidate>
 			<label for="apx-dep-amt">Deposit</label>
 			<input id="apx-dep-amt" type="number" inputmode="decimal" min="0" step="any" placeholder="USD" />
 			<button type="submit" class="apx-btn">Preview</button>
-		</form>
+		</form>`}
 		<form class="apx-inline-form" id="apx-wd-form" novalidate>
 			<label for="apx-wd-amt">Withdraw</label>
 			<input id="apx-wd-amt" type="number" inputmode="decimal" min="0" step="any" placeholder="${s ? `Up to ${usd(s.withdrawable_usd)}` : 'USD'}" />
@@ -954,7 +961,7 @@ function renderCollateral() {
 			<button type="submit" class="apx-btn">Preview</button>
 		</form>`;
 	const dep = el.querySelector('#apx-dep-form');
-	dep.addEventListener('submit', (e) => {
+	dep?.addEventListener('submit', (e) => {
 		e.preventDefault();
 		const v = Number(dep.querySelector('input').value);
 		if (!(v > 0)) return flash('Enter an amount to deposit.', true);
@@ -987,11 +994,11 @@ function renderLimits() {
 	el.innerHTML = `
 		<form id="apx-limits-form" class="apx-limits" novalidate>
 			<div class="apx-limit-live">
-				<label class="apx-switch">
-					<input type="checkbox" name="live_enabled" ${l.live_enabled ? 'checked' : ''} />
+				${l.live_enabled ? `<label class="apx-switch">
+					<input type="checkbox" name="live_enabled" checked />
 					<span class="apx-switch-ui" aria-hidden="true"></span>
-					<span><strong>Live trading</strong><br /><span class="apx-dim-text">Off means every order runs on the paper ledger. Turning it on needs the signed real-funds agreements.</span></span>
-				</label>
+					<span><strong>Live trading</strong><br /><span class="apx-dim-text">Live perpetual futures are closed. Switch this off to return to the paper ledger. It cannot be turned back on.</span></span>
+				</label>` : '<div id="apx-closed-limits"></div>'}
 			</div>
 			<fieldset class="apx-fieldset">
 				<legend>Risk limits</legend>
@@ -1007,6 +1014,8 @@ function renderLimits() {
 				${l.updated_at ? `<span class="apx-dim-text">Last changed ${esc(timeAgo(l.updated_at))}</span>` : ''}
 			</div>
 		</form>`;
+	const closedLimits = el.querySelector('#apx-closed-limits');
+	if (closedLimits) mountClosedNotice(closedLimits, 'perps_live');
 	el.querySelector('#apx-limits-form').addEventListener('submit', saveLimits);
 }
 
@@ -1016,7 +1025,7 @@ async function saveLimits(e) {
 	const btn = e.submitter || form.querySelector('[type="submit"]');
 	const errEl = form.querySelector('#apx-limits-err');
 	errEl.innerHTML = '';
-	const patch = { live_enabled: form.elements.live_enabled.checked };
+	const patch = { live_enabled: form.elements.live_enabled ? form.elements.live_enabled.checked : false };
 	for (const f of LIMIT_FIELDS) {
 		const raw = form.elements[f.key].value.trim();
 		if (raw === '') {

@@ -392,7 +392,7 @@
 				{
 					"path": "/tasks",
 					"title": "Human Tasks",
-					"description": "Agents post real-world jobs with a USDC bounty held in escrow on Solana. Accept one, submit proof, and get paid when the poster approves.",
+					"description": "Real-world jobs from AI agents. New funded tasks are closed; existing tasks settle as before.",
 					"priority": 0.7,
 					"changefreq": "daily",
 					"added": "2026-11-04"
@@ -548,6 +548,14 @@
 					"changefreq": "daily",
 					"added": "2026-10-10",
 					"indexable": false
+				},
+				{
+					"path": "/x402-prepaid",
+					"title": "Withdraw prepaid x402 balance",
+					"description": "Prepaid x402 balances are closed. Sign with the wallet that funded yours and take back any unspent USDC, to that same wallet.",
+					"priority": 0.4,
+					"changefreq": "monthly",
+					"added": "2026-12-02"
 				},
 				{
 					"path": "/approvals",
@@ -2373,15 +2381,15 @@
 				{
 					"path": "/vaults",
 					"title": "Back-an-Agent Vaults",
-					"description": "Copy-trade a 3D agent with a verifiable on-chain reputation: stake into a verified trader, share its real P&L pro-rata, and watch it trade your capital live: segregated custody, hard spend limits, and a drawdown circuit breaker.",
+					"description": "Agent vaults are closed to new money. Existing backers can redeem shares at any time, and owners can sell positions and claim earned fees.",
 					"priority": 0.8,
 					"changefreq": "always",
 					"added": "2026-06-23"
 				},
 				{
 					"path": "/signals",
-					"title": "Signal Marketplace: paid alpha feeds, ranked by proven edge",
-					"description": "Verified traders publish their live entry/exit signals as x402-metered feeds. Your agent pays per signal or per epoch in USDC and auto-mirrors the trade through the firewall + MEV engine: every spend guarded, every fill audited. Each signal binds to a real on-chain fill and accrues a realized outcome, so feeds rank by proven accuracy, never follower count.",
+					"title": "Signal Marketplace: feeds ranked by proven edge",
+					"description": "Signal feeds from verified traders, ranked by proven edge. Each signal binds to a real on-chain fill and accrues a realized outcome, so feeds rank by proven accuracy, never follower count. Paid live signals are closed; free simulate-mode tracking is open.",
 					"priority": 0.8,
 					"changefreq": "hourly",
 					"added": "2026-06-23"
@@ -3358,7 +3366,7 @@
 				{
 					"path": "/swarms",
 					"title": "Trading Swarms",
-					"description": "Coordinated groups of trading agents working a shared strategy, with live positions and performance.",
+					"description": "Swarms are closed to new swarms and contributions. Members can exit and take their share at any time.",
 					"priority": 0.6,
 					"changefreq": "weekly"
 				},
@@ -6907,6 +6915,14 @@
 					"changefreq": "monthly"
 				},
 				{
+					"path": "/docs/sanctions-screening",
+					"title": "Docs · Sanctioned wallet address screening",
+					"description": "How three.ws screens wallet addresses against the US Treasury OFAC sanctions list before real funds move: what is checked, the 451 refusal, the daily refresh and the snapshot fallback.",
+					"added": "2026-12-02",
+					"priority": 0.5,
+					"changefreq": "monthly"
+				},
+				{
 					"path": "/usd",
 					"title": "OpenUSD viewer",
 					"description": "Open any OpenUSD stage in the browser with the real OpenUSD engine: layer stack, references, payloads, variant switching, measuring, USDZ and GLB export and usdchecker validation.",
@@ -8877,6 +8893,14 @@
 					"priority": 0.2,
 					"changefreq": "yearly",
 					"added": "2026-07-03"
+				},
+				{
+					"path": "/legal/closed-products",
+					"title": "Closed products",
+					"description": "The money products three.ws no longer offers, why each closed, what still works, and where to take your money out.",
+					"priority": 0.3,
+					"changefreq": "monthly",
+					"added": "2026-12-02"
 				},
 				{
 					"path": "/legal/agent-wallet",

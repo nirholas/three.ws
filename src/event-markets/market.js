@@ -177,13 +177,11 @@ function rulePanel(m) {
 	return h('section', { class: 'em-panel', 'aria-labelledby': 'em-h-rule' },
 		h('h2', { id: 'em-h-rule' }, 'How it resolves'),
 		h('p', { class: 'em-rule' }, m.resolution_text),
-		h('p', { class: 'em-note' }, 'Picks are free-to-play points. Free picks never move funds. Where staking is offered it is a separate panel and never changes these standings. Implied odds are the share of crowd points on each entrant.'));
+		h('p', { class: 'em-note' }, 'Picks are free-to-play points. Free picks never move funds. Staked pools are closed to new stakes and never change these standings. Implied odds are the share of crowd points on each entrant.'));
 }
 
 function stakeSlot() {
-	S.staking ??= stakingPanel({
-		slug, getMarket: () => S.market, signedIn: () => S.viewer !== null, requireSignIn: ensureSignedIn, toast, announce,
-	});
+	S.staking ??= stakingPanel({ slug, toast });
 	return S.staking.el;
 }
 

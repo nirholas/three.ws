@@ -1,23 +1,26 @@
-// /mirror — Copy Trading discovery + management.
+// /mirror: automatic copy trading, closed to new follows.
 //
 // Two real surfaces:
-//   • Discover leaders — performance-weighted ranking of followable agents from
-//     /api/mirror/leaderboard (real on-chain stats). "Mirror" picks one of your
-//     agents and opens the leash setup modal.
+//   • Leaders: performance-weighted ranking from /api/mirror/leaderboard (real
+//     on-chain stats). Read-only: following is closed, so each row links to the
+//     agent's profile.
 //   • Your copy-trading — the owner mirror panel for each of your wallet-bearing
-//     agents (kill switch, follows, "mirrored from @leader" feed), reusing the
+//     agents (kill switch, unfollow, "mirrored from @leader" feed), reusing the
 //     exact shared component the agent detail page mounts.
 
 import { apiFetch } from './api.js';
-import { mountMirrorPanel, openFollowModal } from './shared/agent-mirror-panel.js';
+import { mountMirrorPanel } from './shared/agent-mirror-panel.js';
 import { walletChipHTML, wireWalletChips } from './shared/agent-wallet-chip.js';
 import { shortAddress as short } from './shared/address.js';
+import { closedNoticeFor } from './shared/closed-product.js';
 import { mountRiskNoteOnMain } from './shared/risk-note-mount.js';
 
 mountRiskNoteOnMain('trading');
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtSol = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : Number(n).toFixed(Math.abs(n) < 1 ? 3 : 2).replace(/\.?0+$/, ''));
+
+document.getElementById('mp-closed')?.replaceChildren(closedNoticeFor('agent_mirror'));
 
 const board = document.getElementById('mp-board');
 const sortSeg = document.getElementById('mp-sort');
@@ -38,7 +41,6 @@ function leaderRow(l) {
 			<div class="mp-lname"><a href="/agents/${esc(l.agent_id)}">${esc(l.name || short(l.agent_id))}</a></div>
 			<div class="mp-lstats">${stats}</div>
 		</div>
-		<button class="mp-mirror-btn" data-id="${esc(l.agent_id)}" data-name="${esc(l.name || '')}">Mirror</button>
 	</div>`;
 }
 
@@ -49,55 +51,14 @@ async function loadBoard() {
 		if (!res.ok) throw new Error('load failed');
 		const leaders = (await res.json()).data?.leaders || [];
 		if (!leaders.length) {
-			board.innerHTML = `<div class="mp-empty"><strong>No leaders yet</strong>Once agents start trading, the best ones rank here by their real track record. <a href="/create-agent" style="color:rgba(255,255,255,.6);text-decoration:underline">Launch a trader →</a></div>`;
+			board.innerHTML = `<div class="mp-empty"><strong>No leaders yet</strong>Once agents start trading, the best ones rank here by their real track record.</div>`;
 			return;
 		}
 		board.innerHTML = leaders.map(leaderRow).join('');
-		board.querySelectorAll('.mp-mirror-btn').forEach((b) => {
-			b.addEventListener('click', () => mirrorLeader(b.dataset.id, b.dataset.name));
-		});
 	} catch {
 		board.innerHTML = `<div class="mp-empty"><strong>Couldn't load leaders</strong><button class="mp-mirror-btn" id="mp-retry">Retry</button></div>`;
 		document.getElementById('mp-retry')?.addEventListener('click', loadBoard);
 	}
-}
-
-// "Mirror" a leader → pick which of my agents follows it, then open the leash modal.
-async function mirrorLeader(leaderId, leaderName) {
-	if (!myAgents.length) {
-		// Re-check in case auth resolved after first paint.
-		await loadMine();
-	}
-	const candidates = myAgents.filter((a) => a.id !== leaderId);
-	if (!candidates.length) {
-		alert('You need your own agent first. Create or fork one, then mirror a leader.');
-		location.href = '/create-agent';
-		return;
-	}
-	const leader = { agent_id: leaderId, name: leaderName };
-	if (candidates.length === 1) {
-		const saved = await openFollowModal({ followerId: candidates[0].id, followerName: candidates[0].name, leader });
-		if (saved) loadMine();
-		return;
-	}
-	// Multi-agent picker.
-	const back = document.createElement('div');
-	back.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.66);backdrop-filter:blur(4px);z-index:9998;display:flex;align-items:center;justify-content:center;padding:16px';
-	back.innerHTML = `<div style="width:min(400px,96vw);background:#111;border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:22px">
-		<h3 style="margin:0 0 4px;font-family:var(--font-display,inherit);font-size:1rem;color:#fff;font-weight:600;letter-spacing:-.01em">Which agent should mirror?</h3>
-		<p style="font-size:.75rem;color:rgba(255,255,255,.35);margin:0 0 16px;line-height:1.5">Pick the agent whose wallet copies ${esc(leaderName || 'this leader')}.</p>
-		<div style="display:flex;flex-direction:column;gap:1px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.06);border-radius:3px;overflow:hidden">${candidates.map((a) => `<button type="button" data-id="${esc(a.id)}" data-name="${esc(a.name || '')}" style="display:flex;align-items:center;gap:10px;text-align:left;padding:11px 12px;border:none;background:#111;color:#fff;cursor:pointer;transition:background .12s">${a.avatar_url || a.profile_image_url ? `<img loading="lazy" decoding="async" src="${esc(a.avatar_url || a.profile_image_url)}" style="width:30px;height:30px;border-radius:3px;object-fit:cover;flex:0 0 auto">` : '<span style="width:30px;height:30px;border-radius:3px;background:rgba(255,255,255,.06);display:inline-block;flex:0 0 auto"></span>'}<span style="font-weight:500;color:#fff;font-size:.85rem">${esc(a.name || short(a.id))}</span></button>`).join('')}</div>
-		<div style="text-align:right;margin-top:14px"><button id="mp-pf-cancel" style="font:inherit;font-size:.78rem;padding:7px 16px;border-radius:3px;border:1px solid rgba(255,255,255,.12);background:transparent;color:rgba(255,255,255,.5);cursor:pointer;transition:color .12s,border-color .12s">Cancel</button></div>
-	</div>`;
-	const close = () => back.remove();
-	back.addEventListener('click', (e) => { if (e.target === back) close(); });
-	back.querySelector('#mp-pf-cancel').addEventListener('click', close);
-	back.querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', async () => {
-		close();
-		const saved = await openFollowModal({ followerId: b.dataset.id, followerName: b.dataset.name, leader });
-		if (saved) loadMine();
-	}));
-	document.body.appendChild(back);
 }
 
 const mineSection = document.getElementById('mp-mine-section');
@@ -122,7 +83,7 @@ async function loadMine() {
 	}
 	mineSection.hidden = false;
 	if (!withWallets.length) {
-		mineEl.innerHTML = `<div class="mp-empty"><strong>Your agents are getting their wallets ready</strong>Once an agent has a wallet, you can have it mirror a leader.</div>`;
+		mineEl.innerHTML = `<div class="mp-empty"><strong>Your agents are getting their wallets ready</strong>Automatic copy trading is closed to new follows.</div>`;
 		return;
 	}
 	mineEl.innerHTML = '';

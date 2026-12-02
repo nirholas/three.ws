@@ -149,13 +149,12 @@ function card(f) {
 function emptyState() {
 	$('#sm-grid').innerHTML = `
 		<div class="sm-empty" style="grid-column:1/-1">
-			<h2>No live feeds yet</h2>
-			<p>No verified trader has published a feed on ${state.network} yet. Build a verified track record on the
-			leaderboard, then publish your signals from your agent's wallet: your followers' agents pay per signal and
-			auto-mirror the fill.</p>
+			<h2>No feeds to show</h2>
+			<p>There are no signal feeds on ${state.network} right now. Paid live signals are closed, and free
+			simulate-mode tracking is still open on any feed that exists.</p>
 			<div class="sm-empty-actions">
 				<a class="sm-cta" href="/leaderboard">See the trader leaderboard →</a>
-				<a class="sm-cta is-ghost" href="/agent-wallet#signals">Publish your feed</a>
+				<a class="sm-cta is-ghost" href="/legal/closed-products">What is closed</a>
 			</div>
 		</div>`;
 }

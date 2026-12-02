@@ -204,7 +204,7 @@ export function mountFollowButton({ host, agent, getAvatar = () => null }) {
 		dialog.append(
 			head(`You own ${leaderName}`),
 			h('div', { class: 'af-body' }, [
-				h('p', { class: 'af-note', text: 'Following your own agent would pay its performance fee back to you and inflate its copier count, so it is not allowed. Share this page instead so others can follow it.' }),
+				h('p', { class: 'af-note', text: 'Following your own agent would inflate its copier count, so it is not allowed. Share this page instead so others can follow it.' }),
 				followList(),
 				h('div', { class: 'af-actions' }, [
 					h('button', { type: 'button', class: 'af-secondary', autofocus: true, onclick: () => dialog.close() }, 'Close'),

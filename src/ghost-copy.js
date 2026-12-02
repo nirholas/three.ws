@@ -9,8 +9,7 @@
 // that already happened. The one live action is Fork (src/fork-trade.js) on a
 // position the leader is STILL holding. That opens the real pump.fun trade
 // panel at your ghost size, and your own wallet signs it. Everything else is a
-// link out to the leader's verified record or the guardrailed copy surface at
-// /vaults.
+// link out to the leader's verified record or back to the leaderboard.
 
 import { initFork, forkButton } from './fork-trade.js';
 import { apiFetch, noteSession } from './api.js';
@@ -243,7 +242,7 @@ function renderResult(data) {
 				${tile('Skipped', String(s.skipped_count), s.skipped_count ? 'flat' : '', `of ${s.leader_trades} leader trades`)}
 			</dl>
 			<div class="gc-actions">
-				<a class="gc-btn primary" href="/vaults">Go live with a real budget</a>
+				<a class="gc-btn primary" href="/leaderboard">Compare another trader</a>
 				<a class="gc-btn" href="${esc(data.leader.profile_url)}">Verify this record on-chain</a>
 				<button type="button" class="gc-btn" id="gcShare">Share this result</button>
 			</div>

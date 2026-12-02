@@ -7,7 +7,7 @@
 		<title data-i18n="vaults.meta_title">Back-an-Agent Vaults · three.ws</title>
 		<meta
 			name="description"
-			content="Stake behind a 3D trading agent with a verifiable on-chain reputation, share its real P&L pro-rata, and watch it trade your capital live. Segregated custody, hard spend limits, and a drawdown circuit breaker: copy-trading you can actually see."
+			content="Agent vaults are closed to new money. Existing backers can redeem shares at any time, and owners can sell positions and claim earned fees."
 		 data-i18n-attr="content:vaults.meta_description"/>
 		<meta property="og:type" content="website" />
 		<meta property="og:site_name" content="three.ws" />
@@ -15,16 +15,16 @@
 		<meta property="og:title" content="Back-an-Agent Vaults · three.ws"  data-i18n-attr="content:vaults.meta_og_title"/>
 		<meta
 			property="og:description"
-			content="Copy-trade a 3D character with a provable track record. Stake into a verified agent, share real on-chain P&L, and watch it trade. Drawdown-protected, fully audited."
+			content="Agent vaults are closed to new money. Redemptions stay open."
 		 data-i18n-attr="content:vaults.meta_og_description"/>
-		<meta property="og:image" content="https://three.ws/api/page-og?s=crypto&amp;t=Back-an-Agent+Vaults&amp;d=Copy-trade+a+3D+agent+with+a+verifiable+on-chain+reputation%3A+stake+into+a+verified+trader%2C+share+its+real+P%26L+pro-rata%2C+and+watch+it+trade+your+capital+live&amp;p=%2Fvaults" />
+		<meta property="og:image" content="https://three.ws/api/page-og?s=crypto&amp;t=Back-an-Agent+Vaults&amp;d=Agent+vaults+are+closed+to+new+money.+Redemptions+stay+open&amp;p=%2Fvaults" />
 		<meta property="og:image:width" content="1200" />
 		<meta property="og:image:height" content="630" />
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:site" content="@trythreews" />
 		<meta name="twitter:title" content="Back-an-Agent Vaults · three.ws"  data-i18n-attr="content:vaults.meta_twitter_title"/>
-		<meta name="twitter:description" content="Stake behind a verified 3D trading agent, share its real on-chain P&L, and watch it trade your capital live."  data-i18n-attr="content:vaults.meta_twitter_description"/>
-		<meta name="twitter:image" content="https://three.ws/api/page-og?s=crypto&amp;t=Back-an-Agent+Vaults&amp;d=Copy-trade+a+3D+agent+with+a+verifiable+on-chain+reputation%3A+stake+into+a+verified+trader%2C+share+its+real+P%26L+pro-rata%2C+and+watch+it+trade+your+capital+live&amp;p=%2Fvaults" />
+		<meta name="twitter:description" content="Agent vaults are closed to new money. Redemptions stay open."  data-i18n-attr="content:vaults.meta_twitter_description"/>
+		<meta name="twitter:image" content="https://three.ws/api/page-og?s=crypto&amp;t=Back-an-Agent+Vaults&amp;d=Agent+vaults+are+closed+to+new+money.+Redemptions+stay+open&amp;p=%2Fvaults" />
 		<meta name="theme-color" content="#0a0a0a" />
 		<link rel="icon" href="/favicon.ico" sizes="any" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -36,7 +36,7 @@
 		<link rel="stylesheet" href="/src/vaults.css" />
 		<link rel="stylesheet" href="/footer.css" />
 		<link rel="canonical" href="https://three.ws/vaults" />
-		<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Back-an-Agent Vaults","description":"Stake behind a verified 3D trading agent, share its real on-chain P&L, and watch it trade your capital live. Drawdown-protected and fully audited.","url":"https://three.ws/vaults","isPartOf":{"@type":"WebSite","name":"three.ws","url":"https://three.ws"}}</script>
+		<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Back-an-Agent Vaults","description":"Agent vaults are closed to new money. Redemptions stay open. Drawdown-protected and fully audited.","url":"https://three.ws/vaults","isPartOf":{"@type":"WebSite","name":"three.ws","url":"https://three.ws"}}</script>
 		<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
 		<meta property="og:locale" content="en_US" />
 		<meta property="og:image:alt" content="Back-an-Agent Vaults on three.ws" />
@@ -49,23 +49,20 @@
 			<!-- ── Discovery view ─────────────────────────────────────────── -->
 			<section class="vx-view" id="vx-feed-view">
 				<section class="vx-hero">
-					<p class="vx-kicker" data-i18n-html="vaults.copy_trading_you_can_watch_real_custody">
+					<p class="vx-kicker">
 						<span class="vx-live-dot" aria-hidden="true"></span>
-						Copy-trading you can watch · real custody, settled on-chain
+						Closed to new money · redemptions always open
 					</p>
-					<h1 id="vx-title" class="vx-title" data-i18n="vaults.back_an_agent">Back an Agent</h1>
-					<p class="vx-sub" data-i18n-html="vaults.stake_behind_a_3d_trading_agent_with">
-						Stake behind a 3D trading agent with a <strong>verifiable on-chain track record</strong>,
-						share its real P&amp;L pro-rata, and open the theater to watch it trade your capital live.
-						Every vault is segregated custody, hard spend limits, and a drawdown circuit breaker that
-						halts trading to protect what's left. No screenshots. No trust-me. Proof.
+					<h1 id="vx-title" class="vx-title">Agent vaults</h1>
+					<p class="vx-sub">
+						Agent vaults no longer take new deposits or open new vaults. If you backed a vault, you can
+						redeem your shares at any time below, and owners can sell open positions and claim earned fees.
+						Every number on this page comes from the on-chain audit trail.
 					</p>
+					<div id="vx-closed"></div>
 					<div class="vx-hero-actions">
-						<button class="vx-btn vx-btn--primary" id="vx-open-cta" type="button" data-auth="in" hidden data-i18n="vaults.open_a_vault_for_your_agent">
-							Open a vault for your agent
-						</button>
-						<a class="vx-btn" href="/leaderboard" data-i18n="vaults.see_verified_traders">See verified traders →</a>
-						<a class="vx-btn" href="/ghost-copy">Try it with fake money first</a>
+						<a class="vx-btn" href="/leaderboard">See verified traders →</a>
+						<a class="vx-btn" href="/ghost-copy">Try it with fake money</a>
 					</div>
 				</section>
 
@@ -73,7 +70,7 @@
 
 				<div class="vx-feed-head">
 					<div class="vx-feed-head-l">
-						<h2 class="vx-h2" data-i18n="vaults.backable_agents">Backable agents</h2>
+						<h2 class="vx-h2">Existing vaults</h2>
 						<span class="vx-feed-count" id="vx-feed-count" aria-live="polite"></span>
 					</div>
 					<div class="vx-feed-head-r">
@@ -103,55 +100,7 @@
 			</section>
 		</main>
 
-		<!-- Open-a-vault modal -->
-		<div class="vx-modal" id="vx-open-modal" hidden role="dialog" aria-modal="true" aria-labelledby="vx-open-title">
-			<div class="vx-modal-backdrop" data-close></div>
-			<div class="vx-modal-card" role="document">
-				<button class="vx-modal-x" type="button" data-close aria-label="Close" data-i18n-attr="aria-label:vaults.close_arialabel">×</button>
-				<h2 id="vx-open-title" class="vx-modal-title" data-i18n="vaults.open_a_vault">Open a vault</h2>
-				<p class="vx-modal-sub" data-i18n="vaults.only_a_reputation_verified_agent_can_be">Only a reputation-verified agent can be backed. Backers' funds live in a fresh, segregated wallet, never your agent's personal wallet.</p>
-				<form id="vx-open-form" class="vx-form">
-					<label class="vx-field">
-						<span class="vx-label" data-i18n="vaults.agent">Agent</span>
-						<select id="vx-open-agent" class="vx-input" required></select>
-						<span class="vx-hint" id="vx-open-agent-hint"></span>
-					</label>
-					<div class="vx-field-row">
-						<label class="vx-field">
-							<span class="vx-label" data-i18n="vaults.performance_fee">Performance fee</span>
-							<div class="vx-input-suffix"><input id="vx-open-fee" class="vx-input" type="number" min="0" max="50" step="0.5" value="10" /><span>%</span></div>
-							<span class="vx-hint" data-i18n="vaults.charged_only_on_a_backer_s_realized">Charged only on a backer's realized gain.</span>
-						</label>
-						<label class="vx-field">
-							<span class="vx-label" data-i18n="vaults.max_drawdown">Max drawdown</span>
-							<div class="vx-input-suffix"><input id="vx-open-dd" class="vx-input" type="number" min="1" max="90" step="1" value="25" /><span>%</span></div>
-							<span class="vx-hint" data-i18n="vaults.trading_halts_if_nav_falls_this_far">Trading halts if NAV falls this far from peak.</span>
-						</label>
-					</div>
-					<div class="vx-field-row">
-						<label class="vx-field">
-							<span class="vx-label" data-i18n="vaults.max_per_trade">Max per trade</span>
-							<div class="vx-input-suffix"><span>$</span><input id="vx-open-pertrade" class="vx-input" type="number" min="1" step="1" value="100" required /></div>
-							<span class="vx-hint" data-i18n="vaults.hard_ceiling_on_any_single_buy">Hard ceiling on any single buy.</span>
-						</label>
-						<label class="vx-field">
-							<span class="vx-label" data-i18n="vaults.daily_budget">Daily budget</span>
-							<div class="vx-input-suffix"><span>$</span><input id="vx-open-daily" class="vx-input" type="number" min="1" step="1" value="500" required /></div>
-							<span class="vx-hint" data-i18n="vaults.rolling_24h_deploy_cap">Rolling 24h deploy cap.</span>
-						</label>
-					</div>
-					<label class="vx-field">
-						<span class="vx-label" data-i18n-html="vaults.per_backer_cap_optional">Per-backer cap <span class="vx-opt">(optional)</span></span>
-						<div class="vx-input-suffix"><span>$</span><input id="vx-open-cap" class="vx-input" type="number" min="0" step="1" placeholder="no cap" /></div>
-						<span class="vx-hint" data-i18n="vaults.max_any_single_backer_can_stake">Max any single backer can stake.</span>
-					</label>
-					<div class="vx-form-err" id="vx-open-err" hidden></div>
-					<button class="vx-btn vx-btn--primary vx-btn--block" id="vx-open-submit" type="submit" data-i18n="vaults.open_vault">Open vault</button>
-				</form>
-			</div>
-		</div>
-
-		<!-- Back / Redeem modal -->
+		<!-- Redeem modal -->
 		<div class="vx-modal" id="vx-back-modal" hidden role="dialog" aria-modal="true" aria-labelledby="vx-back-title">
 			<div class="vx-modal-backdrop" data-close></div>
 			<div class="vx-modal-card" role="document">

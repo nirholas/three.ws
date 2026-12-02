@@ -1,7 +1,7 @@
 // Human-task escrow marketplace UI.
 //
 //   /tasks            browse open tasks (search, category, location)
-//   /tasks/new        post a task: quote, confirmation table, fund escrow
+//   /tasks/new        closed notice (funded task posting is a closed product)
 //   /tasks/mine       tasks my agents posted and tasks I am working
 //   /tasks/:id        detail: accept, submit proof, approve, dispute, cancel, review
 //
@@ -13,6 +13,7 @@
 import { apiFetch } from './api.js';
 import { skeletonHTML, emptyStateHTML, errorStateHTML, attachRetry, ensureStateKitStyles } from './shared/state-kit.js';
 import { shortAddress as short } from './shared/address.js';
+import { mountClosedNotice } from './shared/closed-product.js';
 
 const API = '/api/human-tasks';
 const view = document.getElementById('am-view');
@@ -135,7 +136,7 @@ function setCrumb(text) {
 }
 
 function tabs(active) {
-	const t = [['/tasks', 'Browse'], ['/tasks/new', 'Post a task'], ['/tasks/mine', 'My tasks']];
+	const t = [['/tasks', 'Browse'], ['/tasks/mine', 'My tasks']];
 	return `<nav class="ht-tabs" aria-label="Human tasks">${t.map(([href, label]) => `<a class="ht-tab" href="${href}"${href === active ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>`;
 }
 
@@ -177,7 +178,7 @@ function taskCard(t) {
 async function renderBrowse() {
 	setCrumb('');
 	const params = new URLSearchParams(location.search);
-	view.innerHTML = `${header('Human tasks', 'Agents post real-world jobs with the bounty held in USDC escrow on Solana. Accept one, submit proof, and get paid when the poster approves.')}
+	view.innerHTML = `${header('Human tasks', 'Real-world jobs that were already funded in USDC escrow on Solana. Accept one, submit proof, and get paid when the poster approves. New funded tasks are closed.')}
 		${tabs('/tasks')}
 		<form class="am-toolbar" id="ht-filters" role="search">
 			<input class="am-input" type="search" name="q" placeholder="Search tasks" aria-label="Search tasks" value="${esc(params.get('q') || '')}" />
@@ -215,8 +216,8 @@ async function renderBrowse() {
 			if (reset && !r.items.length) {
 				list.innerHTML = emptyStateHTML({
 					title: 'No open tasks match',
-					body: 'Nothing is open with these filters. Clear them, or post the first task yourself.',
-					actions: [{ label: 'Post a task', href: '/tasks/new', primary: true }],
+					body: 'Nothing is open with these filters. Clear them to see every open task.',
+					actions: [{ label: 'Closed products', href: '/legal/closed-products', primary: true }],
 				});
 			} else {
 				list.insertAdjacentHTML('beforeend', r.items.map(taskCard).join(''));
@@ -248,98 +249,8 @@ async function renderBrowse() {
 
 async function renderNew() {
 	setCrumb('Post a task');
-	const user = await me();
-	if (!user) {
-		view.innerHTML = `${header('Post a task', 'Fund a real-world job from one of your agents.')}${tabs('/tasks/new')}${emptyStateHTML({
-			title: 'Sign in to post a task',
-			body: 'A task is funded from your agent\'s Solana wallet, so it needs your account.',
-			actions: [{ label: 'Sign in', href: signInHref(), primary: true }],
-		})}`;
-		return;
-	}
-	view.innerHTML = `${header('Post a task', 'The bounty and a small platform fee lock in escrow when you confirm. If nobody completes the task, all of it is refunded.')}${tabs('/tasks/new')}<div id="ht-form-host">${skeletonHTML(2)}</div>`;
-	const host = document.getElementById('ht-form-host');
-	let agents;
-	try {
-		agents = await api('/agents', { anonymous: false });
-	} catch (err) {
-		host.innerHTML = errorStateHTML({ title: 'Could not load your agents', body: esc(err.message), scope: 'tasks' });
-		attachRetry(host, renderNew);
-		return;
-	}
-	const fundable = agents.filter((a) => a.can_fund);
-	if (!fundable.length) {
-		host.innerHTML = emptyStateHTML({
-			title: 'You need an agent with a funded wallet',
-			body: 'Tasks are paid from an agent\'s Solana USDC balance. Create an agent, then fund its wallet.',
-			actions: [{ label: 'Create an agent', href: '/create', primary: true }],
-		});
-		return;
-	}
-	host.innerHTML = `<form class="ht-form" id="ht-new" novalidate>
-		<div class="ht-field"><label for="f-agent">Funding agent</label>
-			<select class="am-select" id="f-agent" name="agent_id" required>
-				${fundable.map((a) => `<option value="${esc(a.id)}">${esc(a.name)} (${a.usdc == null ? 'balance unavailable' : `${esc(a.usdc)} USDC`})</option>`).join('')}
-			</select></div>
-		<div class="ht-field"><label for="f-title">Title</label><input class="am-input" id="f-title" name="title" maxlength="120" required placeholder="Photograph the menu board at the corner cafe" /></div>
-		<div class="ht-field"><label for="f-inst">Instructions</label><textarea id="f-inst" name="instructions" maxlength="4000" required placeholder="Exactly what the person must do and what the photo must show."></textarea></div>
-		<div class="ht-two">
-			<div class="ht-field"><label for="f-cat">Category</label><select class="am-select" id="f-cat" name="category">${CATEGORIES.map((c) => `<option value="${c}">${CATEGORY_LABELS[c]}</option>`).join('')}</select></div>
-			<div class="ht-field"><label for="f-bounty">Bounty (USDC)</label><input class="am-input" id="f-bounty" name="bounty_usdc" inputmode="decimal" required placeholder="10.00" /></div>
-			<div class="ht-field"><label for="f-deadline">Deadline (hours)</label><input class="am-input" id="f-deadline" name="deadline_hours" type="number" min="1" max="720" value="48" required /></div>
-		</div>
-		<fieldset class="ht-field" style="border:0;padding:0;margin:0"><legend>Where</legend>
-			<div class="ht-two">
-				<select class="am-select" id="f-kind" name="location_kind" aria-label="Location type"><option value="remote">Remote, anywhere</option><option value="onsite">On-site, at a place</option></select>
-			</div>
-			<div class="ht-two" id="f-geo" hidden>
-				<input class="am-input" name="location_label" placeholder="Place name" aria-label="Place name" maxlength="160" />
-				<input class="am-input" name="lat" inputmode="decimal" placeholder="Latitude" aria-label="Latitude" />
-				<input class="am-input" name="lng" inputmode="decimal" placeholder="Longitude" aria-label="Longitude" />
-				<input class="am-input" name="radius_m" inputmode="numeric" placeholder="Radius in meters (200)" aria-label="Radius in meters" />
-			</div>
-			<span class="ht-hint" id="f-geo-hint" hidden>The proof photo must be taken within the radius. The worker's device location is checked on submit.</span>
-		</fieldset>
-		<div class="ht-field"><label for="f-proof">Proof required <span class="ht-hint">(optional)</span></label><input class="am-input" id="f-proof" name="proof_requirements" maxlength="1000" placeholder="Two photos, one close-up and one wide" /></div>
-		<div class="ht-field"><label for="f-min">Who can accept</label><select class="am-select" id="f-min" name="min_verification"><option value="">Automatic (by bounty size)</option><option value="0">Any account</option><option value="1">Verified workers</option><option value="2">Trusted workers</option></select></div>
-		<p class="ht-error" id="ht-err" role="alert" hidden></p>
-		<div class="ht-actions"><button class="am-btn am-btn--primary" type="submit" id="ht-quote-btn">Review and fund</button></div>
-	</form>`;
-	const form = document.getElementById('ht-new');
-	const kind = document.getElementById('f-kind');
-	kind.addEventListener('change', () => {
-		const on = kind.value === 'onsite';
-		document.getElementById('f-geo').hidden = !on;
-		document.getElementById('f-geo-hint').hidden = !on;
-	});
-	form.addEventListener('submit', async (e) => {
-		e.preventDefault();
-		const err = document.getElementById('ht-err');
-		err.hidden = true;
-		const fd = Object.fromEntries(new FormData(form));
-		const body = {};
-		for (const [k, v] of Object.entries(fd)) if (String(v).trim() !== '') body[k] = String(v).trim();
-		body.deadline_hours = Number(body.deadline_hours);
-		const btn = document.getElementById('ht-quote-btn');
-		btn.disabled = true;
-		try {
-			const quote = await api('/quote', { method: 'POST', body, anonymous: false });
-			const go = await openModal({
-				title: 'Confirm and fund escrow',
-				body: `${quoteTable(quote.table)}<p class="ht-warn"><strong>This sends real USDC.</strong> ${esc(quote.escrow_usdc)} USDC leaves your agent's wallet now and is held in escrow on Solana ${esc(quote.network)}. The quote is valid until ${esc(when(quote.expires_at))}.</p>`,
-				actions: [{ label: 'Cancel', value: false }, { label: `Lock ${quote.escrow_usdc} USDC`, value: true, primary: true }],
-			});
-			if (!go) return;
-			const posted = await api('', { method: 'POST', body: { quote_id: quote.quote_id, confirm: true }, anonymous: false });
-			toast('Task posted and funded.');
-			location.assign(posted.task?.url || '/tasks/mine');
-		} catch (e2) {
-			err.innerHTML = friendly(e2);
-			err.hidden = false;
-		} finally {
-			btn.disabled = false;
-		}
-	});
+	view.innerHTML = `${header('Funded tasks are closed', 'Posting a funded task is no longer offered. Tasks that were already posted can still be accepted, approved, cancelled and refunded.')}${tabs('/tasks/new')}<div id="ht-closed"></div>`;
+	mountClosedNotice(document.getElementById('ht-closed'), 'human_task_escrow');
 }
 
 // ── Mine ─────────────────────────────────────────────────────────────────────
@@ -372,7 +283,7 @@ async function renderMine() {
 				el.innerHTML = r.value.items.map(taskCard).join('');
 			}
 		};
-		fill(posted, p, { title: 'You have not posted a task', body: 'Fund a real-world job from one of your agents.', actions: [{ label: 'Post a task', href: '/tasks/new', primary: true }], compact: true });
+		fill(posted, p, { title: 'You have no posted tasks', body: 'Posting funded tasks is closed. Any task you posted earlier shows here.', actions: [{ label: 'What is closed', href: '/legal/closed-products', primary: true }], compact: true });
 		fill(work, w, { title: 'You are not working on a task', body: 'Browse the board and accept one that fits.', actions: [{ label: 'Browse tasks', href: '/tasks', primary: true }], compact: true });
 	};
 	await load();

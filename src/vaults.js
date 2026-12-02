@@ -1,6 +1,6 @@
-// Back-an-Agent Vaults client.
-// Discovery feed → vault detail (live NAV, P&L, positions, backers, audit ledger)
-// → back / redeem / (owner) trade-the-pool, pause, set terms, claim fees.
+// Agent Vaults client. Vaults are closed to new money (api/_lib/closed-products.js):
+// no opening, no deposits, no buying. Discovery feed → vault detail (live NAV, P&L,
+// positions, backers, audit ledger) → redeem / (owner) sell positions, pause, claim fees.
 // Every number here traces to a real /api/vaults endpoint; nothing is faked.
 
 import { apiFetch, noteSession } from './api.js';
@@ -8,6 +8,7 @@ import { updateValue, flipReorder } from './ui-juice.js';
 import { shortAddress as shortMint, addressHtml } from './shared/address.js';
 import { trapFocus, focusablesIn } from './shared/focus-trap.js';
 import { mountRiskNoteOnMain } from './shared/risk-note-mount.js';
+import { mountClosedNotice, closedNoticeFor, noticeFromResponse } from './shared/closed-product.js';
 
 mountRiskNoteOnMain('trading');
 
@@ -285,11 +286,10 @@ function renderFeed() {
 	if (!state.feed.length) {
 		$('#vx-feed-count').textContent = '';
 		grid.innerHTML = `<div class="vx-empty">
-			<p class="vx-empty-t">No open vaults yet</p>
-			<p class="vx-empty-d">Be the first. If your agent has a verified trading track record, open a vault and let backers stake behind it.</p>
-			${state.me ? '<button class="vx-btn vx-btn--primary" id="vx-empty-open" type="button">Open a vault</button>' : '<a class="vx-btn vx-btn--primary" href="/leaderboard">Find a trader to verify</a>'}
+			<p class="vx-empty-t">No vaults to show</p>
+			<p class="vx-empty-d">Vaults are closed to new money, and there are no existing vaults. See how traders are doing on the leaderboard.</p>
+			<a class="vx-btn vx-btn--primary" href="/leaderboard">See verified traders</a>
 		</div>`;
-		$('#vx-empty-open')?.addEventListener('click', openVaultModal);
 		return;
 	}
 	$('#vx-feed-count').textContent = `${state.feed.length} ${state.feed.length === 1 ? 'vault' : 'vaults'}`;
@@ -309,7 +309,7 @@ function renderMine() {
 	const grid = $('#vx-grid');
 	if (!state.feed.length) {
 		$('#vx-feed-count').textContent = '';
-		grid.innerHTML = `<div class="vx-empty"><p class="vx-empty-t">You haven't backed any agent</p><p class="vx-empty-d">Browse open vaults and stake behind a verified trader.</p><button class="vx-btn vx-btn--primary" id="vx-go-all" type="button">Browse vaults</button></div>`;
+		grid.innerHTML = `<div class="vx-empty"><p class="vx-empty-t">You have no vault positions</p><p class="vx-empty-d">Vaults are closed to new money. Positions you held can be redeemed here at any time.</p><button class="vx-btn vx-btn--primary" id="vx-go-all" type="button">Browse vaults</button></div>`;
 		$('#vx-go-all')?.addEventListener('click', () => setTab('all'));
 		return;
 	}
@@ -526,7 +526,6 @@ function renderDetail(v, ledger) {
 				</div>
 			</div>
 			<div class="vx-d-cta">
-				${closed ? '' : `<button class="vx-btn vx-btn--primary" id="vx-back-btn" type="button">Back this agent</button>`}
 			</div>
 		</div>
 
@@ -570,7 +569,7 @@ function renderDetail(v, ledger) {
 			</aside>
 		</div>`;
 
-	$('#vx-back-btn')?.addEventListener('click', () => backModal(v));
+	$('.vx-d-cta')?.replaceChildren(closedNoticeFor('vaults'));
 	$('#vx-redeem-btn')?.addEventListener('click', () => redeemModal(v));
 	wireOwner(v);
 }
@@ -600,14 +599,13 @@ function ownerPanel(v) {
 			${BigInt(accrued) > 0n ? '<button class="vx-btn vx-btn--ghost" data-owner="claim" type="button">Claim fees</button>' : ''}
 		</div>
 		<form class="vx-trade-form" id="vx-trade-form">
-			<h4 class="vx-trade-h">Deploy the pool</h4>
+			<h4 class="vx-trade-h">Sell open positions</h4>
 			<div class="vx-trade-grid">
 				<select class="vx-input" id="vx-trade-side">
-					<option value="buy">Buy (USDC → token)</option>
 					<option value="sell">Sell (token → USDC)</option>
 				</select>
 				<input class="vx-input vx-mono" id="vx-trade-mint" placeholder="token mint address" />
-				<input class="vx-input" id="vx-trade-amount" placeholder="USDC (buy) / amount or max (sell)" />
+				<input class="vx-input" id="vx-trade-amount" placeholder="amount or max" />
 				<button class="vx-btn vx-btn--primary" id="vx-trade-go" type="submit" ${v.status !== 'open' ? 'disabled' : ''}>Trade</button>
 			</div>
 			<p class="vx-fineprint">Hard limits: ≤ ${usd(t.max_per_trade_atomics)}/trade, ≤ ${usd(t.daily_budget_atomics)}/day. A ${pctBps(t.max_drawdown_bps)} drawdown auto-halts the vault.</p>
@@ -630,21 +628,19 @@ function wireOwner(v) {
 
 	$('#vx-trade-form')?.addEventListener('submit', async (ev) => {
 		ev.preventDefault();
-		const side = $('#vx-trade-side').value;
 		const mint = $('#vx-trade-mint').value.trim();
 		const amountRaw = $('#vx-trade-amount').value.trim();
 		if (!mint) return toast('Enter a token mint', 'err');
 		const go = $('#vx-trade-go');
 		go.disabled = true; go.textContent = 'Trading…';
-		const body = { vaultId: v.id, side, mint, slippageBps: 100 };
-		if (side === 'buy') { const n = Number(amountRaw); if (!(n > 0)) { go.disabled = false; go.textContent = 'Trade'; return toast('Enter a USDC amount', 'err'); } body.usdc = n; }
-		else body.amount = amountRaw || 'max';
+		const body = { vaultId: v.id, side: 'sell', mint, slippageBps: 100, amount: amountRaw || 'max' };
 		try {
 			const res = await apiFetch('/api/vaults/trade', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+			if (await noticeFromResponse($('#vx-trade-form'), res)) return;
 			const j = await res.json();
 			if (!res.ok) throw new Error(j.error_description || 'trade blocked');
 			if (j.data?.halted) toast('Trade filled, drawdown breaker tripped, vault halted to protect capital.', 'warn');
-			else toast(`Trade filled (${side}). NAV ${usd(j.data.nav_atomics)}`, 'ok');
+			else toast(`Sold. NAV ${usd(j.data.nav_atomics)}`, 'ok');
 			await refreshDetail(v.id);
 		} catch (e) { toast(e.message, 'err'); }
 		finally { go.disabled = false; go.textContent = 'Trade'; }
@@ -664,7 +660,7 @@ async function claimFees(v) {
 	} catch (e) { toast(e.message, 'err'); }
 }
 
-// ── back (deposit) + redeem modals ──────────────────────────────────────────────
+// ── redeem modal ──────────────────────────────────────────────
 const modalTraps = new Map();
 
 // A dialog that never takes focus leaves a keyboard user stranded behind the
@@ -693,62 +689,7 @@ function modal(id, show) {
 }
 
 function closeModals() {
-	modal('#vx-open-modal', false);
 	modal('#vx-back-modal', false);
-}
-
-function backModal(v) {
-	if (!state.me) { window.location.href = '/login?next=' + encodeURIComponent(`/vaults?v=${v.id}`); return; }
-	const fundable = state.agents.filter((a) => a.walletReady);
-	const t = v.terms;
-	const body = $('#vx-back-modal-body');
-	if (!fundable.length) {
-		body.innerHTML = `<h2 id="vx-back-title" class="vx-modal-title">Fund a wallet first</h2><p class="vx-modal-sub">Backing draws USDC from one of your agents' wallets. None of your agents has a funded Solana wallet yet.</p><a class="vx-btn vx-btn--primary vx-btn--block" href="/dashboard">Set up a wallet</a>`;
-		modal('#vx-back-modal', true);
-		return;
-	}
-	const capNote = t.per_backer_cap_atomics ? `Per-backer cap: ${usd(t.per_backer_cap_atomics)}.` : '';
-	body.innerHTML = `
-		<h2 id="vx-back-title" class="vx-modal-title">Back ${esc(v.agent?.name || 'this agent')}</h2>
-		<p class="vx-modal-sub">You'll receive shares priced at the live NAV (${priceE6(v.nav.share_price_e6)}/share). P&amp;L is shared pro-rata; the owner earns ${pctBps(t.performance_fee_bps)} on your gains only.</p>
-		<form id="vx-deposit-form" class="vx-form">
-			<label class="vx-field">
-				<span class="vx-label">Fund from</span>
-				<select class="vx-input" id="vx-dep-agent">${fundable.map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}</select>
-			</label>
-			<label class="vx-field">
-				<span class="vx-label">Amount (USDC)</span>
-				<div class="vx-input-suffix"><span>$</span><input class="vx-input" id="vx-dep-amount" type="number" min="1" step="0.01" placeholder="100.00" required /></div>
-				<span class="vx-hint">${esc(capNote)} Real on-chain transfer, spend-limit checked.</span>
-			</label>
-			<div class="vx-risk">Backing deploys your own funds into a limit-bound, auditable strategy. You can lose principal. Redemptions pay at real NAV and may queue if capital is in open positions.</div>
-			<div class="vx-form-err" id="vx-dep-err" hidden></div>
-			<button class="vx-btn vx-btn--primary vx-btn--block" id="vx-dep-submit" type="submit">Confirm deposit</button>
-		</form>`;
-	modal('#vx-back-modal', true);
-	$('#vx-deposit-form').addEventListener('submit', async (ev) => {
-		ev.preventDefault();
-		const backerAgentId = $('#vx-dep-agent').value;
-		const amt = Number($('#vx-dep-amount').value);
-		const errEl = $('#vx-dep-err');
-		errEl.hidden = true;
-		if (!(amt > 0)) { errEl.textContent = 'Enter a positive amount'; errEl.hidden = false; return; }
-		const sub = $('#vx-dep-submit');
-		sub.disabled = true; sub.textContent = 'Depositing…';
-		try {
-			const res = await apiFetch('/api/vaults/deposit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ vaultId: v.id, backerAgentId, usdc: amt }) });
-			const j = await res.json();
-			if (!res.ok) throw new Error(j.error_description || 'deposit failed');
-			// Round to whole atomics: `10.005 * 1_000_000` lands on 10004999.999999998
-			// in binary floating point and BigInt() throws on that. The throw landed in
-			// the catch below, so a deposit that had already settled on-chain was
-			// reported back to the backer as a failure.
-			toast(`Deposited ${usd(Math.round(amt * ATOMICS))} for ${shares(j.data.shares_minted)} shares`, 'ok');
-			modal('#vx-back-modal', false);
-			await refreshDetail(v.id);
-		} catch (e) { errEl.textContent = e.message; errEl.hidden = false; }
-		finally { sub.disabled = false; sub.textContent = 'Confirm deposit'; }
-	});
 }
 
 function redeemModal(v) {
@@ -788,51 +729,6 @@ function redeemModal(v) {
 	});
 }
 
-// ── open a vault ────────────────────────────────────────────────────────────────
-function openVaultModal() {
-	if (!state.me) { window.location.href = '/login?next=' + encodeURIComponent('/vaults'); return; }
-	const sel = $('#vx-open-agent');
-	const submit = $('#vx-open-submit');
-	const hint = $('#vx-open-agent-hint');
-	if (!state.agents.length) {
-		// No agents means nothing to open a vault behind. Say so and hand the visitor
-		// the next step instead of letting them submit a form that can only 400.
-		hint.innerHTML = 'You have no agents yet. <a class="vx-link" href="/create">Create one</a> and build a track record first.';
-		sel.innerHTML = '<option value="">No agents yet</option>';
-		sel.disabled = true;
-		submit.disabled = true;
-	} else {
-		sel.disabled = false;
-		submit.disabled = false;
-		sel.innerHTML = state.agents.map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
-		hint.textContent = 'Only an agent with a verified on-chain track record can open a vault.';
-	}
-	modal('#vx-open-modal', true);
-}
-
-async function submitOpen(ev) {
-	ev.preventDefault();
-	const err = $('#vx-open-err'); err.hidden = true;
-	const body = {
-		agentId: $('#vx-open-agent').value,
-		performanceFeeBps: Math.round(Number($('#vx-open-fee').value) * 100),
-		maxDrawdownBps: Math.round(Number($('#vx-open-dd').value) * 100),
-		maxPerTradeUsdc: Number($('#vx-open-pertrade').value),
-		dailyBudgetUsdc: Number($('#vx-open-daily').value),
-		perBackerCapUsdc: $('#vx-open-cap').value ? Number($('#vx-open-cap').value) : null,
-	};
-	const sub = $('#vx-open-submit'); sub.disabled = true; sub.textContent = 'Opening…';
-	try {
-		const res = await apiFetch('/api/vaults', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-		const j = await res.json();
-		if (!res.ok) throw new Error(j.error_description || 'could not open vault');
-		toast('Vault opened, share it so backers can stake.', 'ok');
-		modal('#vx-open-modal', false);
-		await openDetail(j.data.vault.id);
-	} catch (e) { err.textContent = e.message; err.hidden = false; }
-	finally { sub.disabled = false; sub.textContent = 'Open vault'; }
-}
-
 // ── navigation ───────────────────────────────────────────────────────────────
 function setTab(tab) {
 	state.tab = tab;
@@ -855,10 +751,10 @@ function backToFeed({ push = true } = {}) {
 function stopPoll() { if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; } }
 
 function wireGlobal() {
-	$('#vx-open-cta')?.addEventListener('click', openVaultModal);
+	const closedHost = $('#vx-closed');
+	if (closedHost) mountClosedNotice(closedHost, 'vaults');
 	$('#vx-sort')?.addEventListener('change', (e) => { state.sort = e.target.value; if (state.feed.length) renderFeed(); });
 	$('#vx-back')?.addEventListener('click', backToFeed);
-	$('#vx-open-form')?.addEventListener('submit', submitOpen);
 	$$('.vx-tab').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
 	$$('.vx-modal [data-close]').forEach((el) => el.addEventListener('click', closeModals));
 	window.addEventListener('popstate', () => {

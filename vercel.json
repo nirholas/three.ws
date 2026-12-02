@@ -1622,6 +1622,10 @@
 			"dest": "/spend.html"
 		},
 		{
+			"src": "/x402-prepaid/?",
+			"dest": "/x402-prepaid.html"
+		},
+		{
 			"src": "/approvals/?",
 			"dest": "/approvals.html"
 		},
@@ -7213,6 +7217,10 @@
 		{
 			"src": "/legal/risk/?",
 			"dest": "/legal/risk.html"
+		},
+		{
+			"src": "/legal/closed-products/?",
+			"dest": "/legal/closed-products.html"
 		},
 		{
 			"src": "/legal/agent-wallet/?",

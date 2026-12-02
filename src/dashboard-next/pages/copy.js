@@ -12,7 +12,6 @@ import { requireUser, get, post, del, esc, relTime } from '../api.js';
 import { errorStateHTML, ensureStateKitStyles, attachRetry } from '../../shared/state-kit.js';
 import { mountAlphaDripPanel, formatDelay } from '../../alpha-drip-panel.js';
 import { shortAddress as shortAddr } from '../../shared/address.js';
-import { splPaymentInstructions } from '../../shared/spl-token-program.js';
 
 const SKIP_LABEL = {
 	below_mcap_floor: 'Below your market-cap floor',
@@ -261,32 +260,6 @@ function subRow(s) {
 	</div>`;
 }
 
-function earningsSection(earnings) {
-	const items = (earnings && earnings.items) || [];
-	const owing = items.filter((i) => i.fee_sol > 0);
-	if (!owing.length) return '';
-	const total = Number(earnings.total_fee_owed_sol) || 0;
-	const rows = owing.map((i) => `
-		<div class="cp-item" data-earn-sub="${esc(i.subscription_id)}">
-			<img loading="lazy" decoding="async" class="cp-av" src="${esc(i.leader_image || '/favicon.ico')}" alt="" data-fallback="invisible" />
-			<div class="cp-mid">
-				<div class="cp-title">${esc(i.leader_name || 'trader')}</div>
-				<div class="cp-sub">${fmtSol(i.cumulative_profit_sol)} profit copied · ${(i.perf_fee_bps / 100).toFixed(0)}% fee</div>
-			</div>
-			<div class="cp-side">
-				<span class="cp-amt">${fmtSol(i.fee_sol)}</span>
-				<button class="cp-btn primary" data-settle="${esc(i.subscription_id)}" data-fee-usd="${esc(String(i.fee_usd || ''))}" aria-label="Settle performance fee">Settle in $THREE</button>
-			</div>
-		</div>`).join('');
-	return `
-		<section class="cp-sec" id="cp-earn">
-			<div class="cp-sec-h"><h2>Performance fees owed</h2><span class="cp-count">${fmtSol(total)}</span></div>
-			<p class="cp-note">Charged only on gains above your all-time peak. 80% goes to the trader, 15% to treasury, 5% to $THREE holders. Settlement ratchets your high-water mark so the same profit is never billed twice.</p>
-			<div id="cp-earn-rows">${rows}</div>
-			<div id="cp-earn-status" style="display:none;font-size:12px;color:var(--nxt-ink-dim);padding:10px 0"></div>
-		</section>`;
-}
-
 function historyStats(hist) {
 	if (!hist.length) return '';
 	const acted = hist.filter((e) => e.status === 'acted');
@@ -408,13 +381,12 @@ async function loadDiscover(host, copiedIds) {
 }
 
 async function loadAndRender(host) {
-	let subs, pending, history, earnings;
+	let subs, pending, history;
 	try {
-		[subs, pending, history, earnings] = await Promise.all([
+		[subs, pending, history] = await Promise.all([
 			get('/api/copy/subscriptions').then((r) => r.subscriptions || []),
 			get('/api/copy/executions?status=pending').then((r) => r.executions || []),
 			get('/api/copy/executions?status=all&limit=40').then((r) => r.executions || []),
-			get('/api/copy/earnings').then((r) => r).catch(() => ({ items: [], total_fee_owed_sol: 0 })),
 		]);
 	} catch {
 		ensureStateKitStyles();
@@ -441,8 +413,6 @@ async function loadAndRender(host) {
 				<p class="cp-note">Copy as a team in a <a href="/syndicates" style="color:var(--nxt-accent)">syndicate</a>, and clear today's <a href="/quests" style="color:var(--nxt-accent)">trading quests</a> for XP.</p>
 				<div id="cp-subs">${subs.filter((s) => s.status !== 'stopped').length ? subs.filter((s) => s.status !== 'stopped').map(subRow).join('') : `<div class="cp-empty">You're not copying anyone yet. <a href="/leaderboard" style="color:var(--nxt-accent)">Find a trader →</a></div>`}</div>
 			</section>
-
-			${earningsSection(earnings)}
 
 			<section class="cp-sec" id="cp-drip" hidden>
 				<div class="cp-sec-h"><h2>Your signal release</h2></div>
@@ -524,81 +494,6 @@ async function loadAndRender(host) {
 			}
 		}
 	});
-
-	// Performance fee settlement
-	host.querySelector('#cp-earn')?.addEventListener('click', async (e) => {
-		const btn = e.target.closest('[data-settle]');
-		if (!btn) return;
-		const subId = btn.dataset.settle;
-		const statusEl = host.querySelector('#cp-earn-status');
-		const setStatus = (msg) => { statusEl.style.display = msg ? 'block' : 'none'; statusEl.textContent = msg; };
-		btn.disabled = true;
-		try {
-			await payWithCopyFee(subId, setStatus);
-			setStatus('Fee settled. Reloading…');
-			setTimeout(() => loadAndRender(host), 1200);
-		} catch (err) {
-			setStatus(`Payment failed: ${err.message || 'unknown error'}. Try again.`);
-			btn.disabled = false;
-		}
-	});
-}
-
-const MEMO_PROGRAM_ID = 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr';
-
-async function payWithCopyFee(subscriptionId, onStatus = () => {}) {
-	// 1. Request the charge quote from the server
-	onStatus('Getting quote…');
-	const charge = await post('/api/copy/settle-fee', { subscription_id: subscriptionId });
-	if (charge.nothing_to_settle) throw new Error('Nothing to settle right now.');
-	if (!charge.quote || !charge.legs || !charge.memo) throw new Error('Invalid quote received.');
-
-	// 2. Load Solana SDK lazily
-	onStatus('Preparing transaction…');
-	const [{ Connection, PublicKey, Transaction, TransactionInstruction }, spl] = await Promise.all([
-		import('@solana/web3.js'),
-		import('@solana/spl-token'),
-	]);
-
-	const wallet = window.solana;
-	if (!wallet) throw Object.assign(new Error('No wallet found. Install Phantom.'), { code: 'no_wallet' });
-	if (!wallet.isConnected) await wallet.connect();
-	const payer = wallet.publicKey;
-	if (!payer) throw new Error('Wallet has no public key.');
-
-	const rpc = window.__solanaRpc || `${location.origin}/api/solana-rpc`;
-	const connection = new Connection(rpc, 'confirmed');
-
-	// 3. Build the fee legs + memo transaction. $THREE is a Token-2022 mint, so
-	// every leg is a TransferChecked on the mint's own program.
-	const { instructions } = await splPaymentInstructions({
-		connection,
-		spl,
-		mint: new PublicKey(charge.mint),
-		payer,
-		legs: charge.legs.map((leg) => ({ owner: new PublicKey(leg.address), atomics: leg.atomics })),
-	});
-	const tx = new Transaction().add(...instructions);
-	tx.add(new TransactionInstruction({
-		keys: [],
-		programId: new PublicKey(MEMO_PROGRAM_ID),
-		data: new TextEncoder().encode(charge.memo),
-	}));
-	const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
-	tx.feePayer = payer;
-	tx.recentBlockhash = blockhash;
-
-	// 4. Sign and send
-	onStatus('Waiting for wallet signature…');
-	const signature = await wallet.sendTransaction(tx, connection);
-	onStatus('Confirming on-chain…');
-	await connection.confirmTransaction({ signature, blockhash, lastValidBlockHeight }, 'confirmed');
-
-	// 5. Settle — server verifies and ratchets the HWM
-	onStatus('Recording settlement…');
-	const settled = await post('/api/copy/settle-fee', { quoteToken: charge.quote, tx_signature: signature });
-	if (!settled.ok) throw new Error(settled.error_description || 'Settlement failed on server.');
-	return settled;
 }
 
 // ── Smart Money directory ─────────────────────────────────────────────────────

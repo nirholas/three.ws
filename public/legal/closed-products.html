@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<script>/* three.ws theme boot, no-flash; runtime in /theme-switcher.js */(function(){try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width,initial-scale=1" />
+	<title>Closed products · three.ws</title>
+	<link rel="icon" href="/favicon.ico" />
+	<link rel="stylesheet" href="/tokens.css" />
+	<link rel="stylesheet" href="/nav.css" />
+	<link rel="stylesheet" href="/footer.css" />
+	<style>
+		* { box-sizing: border-box; }
+		body { font: 16px/1.7 -apple-system, system-ui, 'Segoe UI', sans-serif; background: var(--bg-0); color: var(--ink); margin: 0; }
+		.wrap { max-width: 720px; margin: 0 auto; padding: 48px 24px 80px; }
+		main.wrap:focus { outline: none; }
+		h1 { font-size: 32px; color: var(--ink-bright); margin: 0 0 6px; letter-spacing: -.02em; }
+		.meta { color: var(--ink-faint); font-size: 14px; margin: 0 0 32px; }
+		p, li { color: var(--ink); font-size: 15px; }
+		a { color: var(--ink-bright); }
+		a:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring-color); outline-offset: var(--focus-ring-offset); border-radius: 3px; }
+		hr { border: none; border-top: 1px solid var(--stroke); margin: 48px 0; }
+		.foot { color: var(--ink-faint); font-size: 13px; }
+		.callout { border: 1px solid var(--stroke-strong); background: var(--surface-1); border-radius: 10px; padding: 14px 18px; margin: 0 0 28px; }
+		.callout p { margin: 0; }
+
+		.products { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+		.product { border: 1px solid var(--stroke); background: var(--surface-1); border-radius: 10px; padding: 16px 18px; }
+		.product h2 { font-size: 17px; color: var(--ink-bright); margin: 0 0 10px; }
+		.product dl { margin: 0; display: grid; gap: 8px; }
+		.product dt { color: var(--ink-faint); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+		.product dd { margin: 0; font-size: 15px; }
+		.product .go { display: inline-block; margin-top: 12px; font-size: 14px; }
+
+		.skeleton { height: 128px; border-radius: 10px; background: linear-gradient(90deg, var(--surface-1), var(--surface-2), var(--surface-1)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+		@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+		.err { border: 1px solid var(--stroke-strong); background: var(--surface-1); border-radius: 10px; padding: 18px; }
+		.err p { margin: 0 0 12px; }
+		.err button { font: inherit; font-size: 14px; color: var(--ink-bright); background: var(--surface-2); border: 1px solid var(--stroke-strong); border-radius: 8px; padding: 8px 16px; cursor: pointer; }
+		.err button:hover { background: var(--surface-3); }
+		.err button:active { transform: translateY(1px); }
+		.err button:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring-color); outline-offset: var(--focus-ring-offset); }
+		@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+		@media (max-width: 520px) { .wrap { padding: 32px 18px 64px; } h1 { font-size: 26px; } }
+	</style>
+	<meta name="description" content="The money products three.ws no longer offers, why each one closed, what still works, and where to take your money out.">
+	<link rel="canonical" href="https://three.ws/legal/closed-products">
+	<meta property="og:type" content="website">
+	<meta property="og:site_name" content="three.ws">
+	<meta property="og:title" content="Closed products · three.ws">
+	<meta property="og:description" content="The money products three.ws no longer offers, and how to take your money out of any of them.">
+	<meta property="og:url" content="https://three.ws/legal/closed-products">
+	<meta name="twitter:card" content="summary">
+	<meta name="twitter:site" content="@trythreews">
+	<meta name="robots" content="index, follow">
+</head>
+<body>
+	<header><div id="nav-container"></div></header>
+	<script src="/nav.js"></script>
+<main id="main-content" class="wrap" tabindex="-1">
+	<h1>Closed products</h1>
+	<p class="meta" id="closed-meta">These money features no longer take new money.</p>
+
+	<div class="callout">
+		<p><strong>Your money is never trapped.</strong> Closing a product stops new money going in. Every way to take money out stays open: redeem, withdraw, exit, claim, refund and cancel all keep working.</p>
+	</div>
+
+	<div id="closed-list" aria-live="polite" aria-busy="true">
+		<div class="skeleton" role="presentation"></div>
+	</div>
+
+	<hr />
+	<p class="foot">three.ws · <a href="/legal">Legal</a> · <a href="/legal/risk">Risk Disclosure</a> · <a href="/legal/tos">Terms of Service</a> · Questions: <a href="mailto:legal@three.ws">legal@three.ws</a></p>
+</main>
+	<div id="footer-container"></div>
+	<script src="/footer.js"></script>
+	<script src="/legal/closed-products.js" defer></script>
+</body>
+</html>

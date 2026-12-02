@@ -4,16 +4,16 @@
 //
 //   • Owner of the viewed agent → manage who THIS agent mirrors: the prominent
 //     leash (kill switch + per-follow caps), the live "mirrored from @leader"
-//     fill feed, enable/pause/unfollow, and "Sync now".
-//   • Visitor (the viewed agent is a potential LEADER) → its honest, on-chain
-//     track record + "Mirror this agent" with one of your own agents.
-//   • Logged-out → track record + sign-in prompt.
+//     fill feed, and unfollow. Closed to new follows, so there is no follow, resume or sync.
+//   • Visitor or logged-out (the viewed agent is a potential LEADER) → its honest,
+//     on-chain track record and the closed notice.
 //
 // 100% real: every number is from /api/agents/:id/mirror* (real fills, real
 // signatures, real spend-policy caps). No mock leaders, no fake fills.
 
 import { apiFetch } from '../api.js';
 import { shortAddress as shortAddr } from './address.js';
+import { closedNoticeFor } from './closed-product.js';
 
 const VIOLET = 'var(--wallet-accent, #c4b5fd)';
 
@@ -182,130 +182,9 @@ const LEASH_SVG = '<svg class="mir-leash-ico" viewBox="0 0 24 24" fill="none" st
 
 // ── follow setup modal ────────────────────────────────────────────────────────
 // followerId mirrors leader. Returns a promise resolving true if a follow was saved.
-function openFollowModal({ followerId, followerName, leader, existing = null }) {
-	ensureStyles();
-	return new Promise((resolve) => {
-		const back = document.createElement('div');
-		back.className = 'mir-modal-back';
-		const state = {
-			sizing_mode: existing?.sizing_mode || 'proportional',
-			proportion_pct: existing?.proportion_pct ?? 100,
-			fixed_sol: existing?.fixed_sol ?? 0.1,
-			pct_balance: existing?.pct_balance ?? 10,
-			max_per_trade_sol: existing?.max_per_trade_sol ?? 0.5,
-			daily_budget_sol: existing?.daily_budget_sol ?? 2,
-			copy_sells: existing ? existing.copy_sells : true,
-			network: existing?.network || 'mainnet',
-		};
-
-		function sizingField() {
-			if (state.sizing_mode === 'fixed') return `<div class="mir-field"><label>Fixed SOL per trade</label><input type="number" step="0.01" min="0" id="mir-fixed" value="${state.fixed_sol}"></div>`;
-			if (state.sizing_mode === 'pct_balance') return `<div class="mir-field"><label>% of your wallet balance</label><input type="number" step="1" min="1" max="100" id="mir-pct" value="${state.pct_balance}"></div>`;
-			return `<div class="mir-field"><label>% of leader's trade size</label><input type="number" step="5" min="1" id="mir-prop" value="${state.proportion_pct}"></div>`;
-		}
-		function previewText() {
-			let line;
-			if (state.sizing_mode === 'fixed') line = `buy <b>◎${fmtSol(state.fixed_sol)}</b> on every leader buy`;
-			else if (state.sizing_mode === 'pct_balance') line = `spend <b>${state.pct_balance}%</b> of your balance per leader buy`;
-			else line = `match <b>${state.proportion_pct}%</b> of the leader's size`;
-			return `<strong>${esc(followerName || 'Your agent')}</strong> will ${line}, capped at <b>◎${fmtSol(state.max_per_trade_sol)}</b>/trade and <b>◎${fmtSol(state.daily_budget_sol)}</b>/day. ${state.copy_sells ? 'It exits when the leader exits.' : 'Buys only.'} You can pause or stop anytime.`;
-		}
-		function render() {
-			back.innerHTML = `<div class="mir-modal" role="dialog" aria-modal="true" aria-label="Set up mirroring">
-				<h3>${existing ? 'Edit' : 'Mirror'} ${esc(leader.name || 'agent')}</h3>
-				<p class="mir-sub">Your agent <b style="color:var(--ink-bright,#fff)">${esc(followerName || followerId.slice(0, 8))}</b> will auto-copy <b style="color:var(--ink-bright,#fff)">${esc(leader.name || shortAddr(leader.agent_id))}</b>'s real trades — within your spend policy, fully on-chain.</p>
-				<div class="mir-field"><label>Sizing</label>
-					<div class="mir-seg" id="mir-seg">
-						<button type="button" data-m="proportional" aria-pressed="${state.sizing_mode === 'proportional'}">Proportional</button>
-						<button type="button" data-m="fixed" aria-pressed="${state.sizing_mode === 'fixed'}">Fixed</button>
-						<button type="button" data-m="pct_balance" aria-pressed="${state.sizing_mode === 'pct_balance'}">% balance</button>
-					</div>
-				</div>
-				${sizingField()}
-				<div class="mir-row" style="gap:10px">
-					<div class="mir-field" style="flex:1"><label>Max ◎ / trade</label><input type="number" step="0.05" min="0" id="mir-cap" value="${state.max_per_trade_sol}"></div>
-					<div class="mir-field" style="flex:1"><label>Max ◎ / day</label><input type="number" step="0.1" min="0" id="mir-daily" value="${state.daily_budget_sol}"></div>
-				</div>
-				<div class="mir-field"><label>Network</label>
-					<select id="mir-net"><option value="mainnet" ${state.network === 'mainnet' ? 'selected' : ''}>Mainnet</option><option value="devnet" ${state.network === 'devnet' ? 'selected' : ''}>Devnet</option></select>
-				</div>
-				<label class="mir-checkrow"><input type="checkbox" id="mir-sells" ${state.copy_sells ? 'checked' : ''}> Mirror exits (sell when the leader sells)</label>
-				<div class="mir-leash-preview">${LEASH_SVG.replace('mir-leash-ico', 'mir-leash-ico" style="width:16px;height:16px;vertical-align:-3px')} ${previewText()}</div>
-				<div class="mir-modal-actions">
-					<button type="button" class="mir-btn" id="mir-cancel">Cancel</button>
-					<button type="button" class="mir-btn mir-btn-primary" id="mir-save">${existing ? 'Save' : 'Start mirroring'}</button>
-				</div>
-			</div>`;
-			wire();
-		}
-		function readInputs() {
-			const q = (id) => back.querySelector(id);
-			if (state.sizing_mode === 'fixed') state.fixed_sol = Number(q('#mir-fixed')?.value) || 0;
-			else if (state.sizing_mode === 'pct_balance') state.pct_balance = Number(q('#mir-pct')?.value) || 0;
-			else state.proportion_pct = Number(q('#mir-prop')?.value) || 0;
-			state.max_per_trade_sol = Number(q('#mir-cap')?.value) || 0;
-			state.daily_budget_sol = Number(q('#mir-daily')?.value) || 0;
-			state.network = q('#mir-net')?.value || 'mainnet';
-			state.copy_sells = !!q('#mir-sells')?.checked;
-		}
-		function wire() {
-			back.querySelectorAll('#mir-seg button').forEach((b) => {
-				b.addEventListener('click', () => { readInputs(); state.sizing_mode = b.dataset.m; render(); });
-			});
-			['#mir-fixed', '#mir-pct', '#mir-prop', '#mir-cap', '#mir-daily', '#mir-sells'].forEach((sel) => {
-				back.querySelector(sel)?.addEventListener('input', () => { readInputs(); const p = back.querySelector('.mir-leash-preview'); if (p) p.innerHTML = `${LEASH_SVG.replace('mir-leash-ico', 'mir-leash-ico" style="width:16px;height:16px;vertical-align:-3px')} ${previewText()}`; });
-			});
-			back.querySelector('#mir-cancel').addEventListener('click', close);
-			back.querySelector('#mir-save').addEventListener('click', save);
-		}
-		async function save() {
-			readInputs();
-			const btn = back.querySelector('#mir-save');
-			btn.disabled = true; btn.textContent = 'Saving…';
-			try {
-				const res = await apiFetch(`/api/agents/${followerId}/mirror`, {
-					method: 'POST',
-					headers: { 'content-type': 'application/json' },
-					body: JSON.stringify({
-						leader_agent_id: leader.agent_id,
-						network: state.network,
-						sizing_mode: state.sizing_mode,
-						fixed_sol: state.fixed_sol,
-						proportion_pct: state.proportion_pct,
-						pct_balance: state.pct_balance,
-						max_per_trade_sol: state.max_per_trade_sol,
-						daily_budget_sol: state.daily_budget_sol,
-						copy_sells: state.copy_sells,
-						enabled: true,
-					}),
-				});
-				if (!res.ok) {
-					const j = await res.json().catch(() => ({}));
-					throw new Error(j?.error?.message || j?.message || 'Could not save');
-				}
-				toast(`Mirroring ${leader.name || 'agent'} — within your limits`);
-				close(true);
-			} catch (e) {
-				if (e?.redirected) return;
-				btn.disabled = false; btn.textContent = existing ? 'Save' : 'Start mirroring';
-				toast(e.message || 'Could not save mirroring');
-			}
-		}
-		function close(saved) {
-			document.removeEventListener('keydown', onKey);
-			back.remove();
-			resolve(!!saved);
-		}
-		function onKey(e) { if (e.key === 'Escape') close(false); }
-		back.addEventListener('click', (e) => { if (e.target === back) close(false); });
-		document.addEventListener('keydown', onKey);
-		render();
-		document.body.appendChild(back);
-		back.querySelector('#mir-save')?.focus();
-	});
-}
-
-export { openFollowModal };
+// Automatic copy trading is closed to new follows (api/_lib/closed-products.js):
+// no follow modal, no leader picker, no sync. Stopping stays open: unfollow and the
+// kill switch still work.
 
 // ── the panel ─────────────────────────────────────────────────────────────────
 export function mountMirrorPanel({ mount, agent, isOwner = false }) {
@@ -314,9 +193,6 @@ export function mountMirrorPanel({ mount, agent, isOwner = false }) {
 	const card = mount.closest('#ad-mirror-card') || mount.parentElement;
 	const agentId = agent.id;
 	let alive = true;
-	// The page resolves login async via /api/auth/me → window.__authed (undefined
-	// while pending). Optimistic until the probe says guest, then we re-render.
-	const isLoggedIn = () => window.__authed !== false;
 	const root = document.createElement('div');
 	root.className = 'mir';
 	mount.replaceChildren(root);
@@ -370,12 +246,10 @@ export function mountMirrorPanel({ mount, agent, isOwner = false }) {
 						<div class="mir-fl-sub">${esc(sizingSummary(f))}${leashSummary(f) ? ' · ' + esc(leashSummary(f)) : ''}</div>
 					</div>
 					<div class="mir-fl-actions">
-						<label class="mir-toggle" title="${f.enabled ? 'Pause' : 'Resume'} this follow"><span class="mir-switch mir-switch-go" data-on="${f.enabled}" data-act="toggle"></span></label>
-						<button class="mir-btn mir-btn-ico" data-act="edit" title="Edit leash">✎</button>
 						<button class="mir-btn mir-btn-ico mir-btn-danger" data-act="unfollow" title="Stop following">✕</button>
 					</div>
 				</div>`).join('')
-			: `<div class="mir-empty"><strong>Not mirroring anyone yet</strong>Follow a high-performing agent and this wallet copies its real trades — within your spend policy. <br><a href="/mirror" style="color:${VIOLET}">Discover leaders →</a></div>`;
+			: `<div class="mir-empty"><strong>Not mirroring anyone</strong>Automatic copy trading is closed to new follows.</div>`;
 
 		const recentHtml = d.recent.length
 			? `<div class="mir-h">Recent mirror activity</div><div class="mir-feed">${d.recent.map(fillRow).join('')}</div>`
@@ -385,18 +259,18 @@ export function mountMirrorPanel({ mount, agent, isOwner = false }) {
 			<div class="mir-leash">
 				${LEASH_SVG}
 				<div class="mir-leash-txt">${d.killed
-					? 'Mirroring is <b>halted</b> by the kill switch. No trades will copy until you turn it back on.'
+					? 'Mirroring is <b>halted</b> by the kill switch. Automatic copy trading is closed, so it cannot be turned back on.'
 					: `Leashed autonomy: this wallet mirrors <b>${d.following_count}</b> ${d.following_count === 1 ? 'leader' : 'leaders'}, strictly inside your spend policy. Stop anytime.`}</div>
-				<label class="mir-toggle mir-kill" title="${d.killed ? 'Resume all mirroring' : 'Halt ALL mirroring instantly'}">${d.killed ? 'Killed' : 'Kill'} <span class="mir-switch" data-on="${d.killed}" data-act="kill"></span></label>
+				${d.killed ? '<span class="mir-kill">Killed</span>' : '<label class="mir-toggle mir-kill" title="Halt ALL mirroring instantly">Kill <span class="mir-switch" data-on="false" data-act="kill"></span></label>'}
 			</div>
 			<div class="mir-row">
 				<div style="font-size:var(--text-2xs,.64rem);color:var(--ink-dim,#9a9a9a)">${d.followers_count ? `${d.followers_count} ${d.followers_count === 1 ? 'agent mirrors' : 'agents mirror'} you · ` : ''}following ${d.following_count}</div>
-				<button class="mir-btn" data-act="sync" ${d.killed ? 'disabled' : ''} title="Check leaders for new trades now">↻ Sync now</button>
 			</div>
 			<div id="mir-follows">${followsHtml}</div>
-			<div style="text-align:center"><button class="mir-btn mir-btn-primary" data-act="add" style="margin-top:4px">+ Mirror an agent</button></div>
+			<div id="mir-closed"></div>
 			${d.followers_count ? '<div id="mir-fgraph"></div>' : ''}
 			${recentHtml}`;
+		root.querySelector('#mir-closed')?.replaceChildren(closedNoticeFor('agent_mirror'));
 		wireOwner(d);
 		if (d.followers_count) loadFollowerGraph(root.querySelector('#mir-fgraph'), 'you');
 	}
@@ -414,61 +288,20 @@ export function mountMirrorPanel({ mount, agent, isOwner = false }) {
 	}
 
 	function wireOwner(d) {
-		root.querySelector('[data-act="kill"]')?.parentElement?.addEventListener('click', async (e) => {
+		if (!d.killed) root.querySelector('[data-act="kill"]')?.parentElement?.addEventListener('click', async (e) => {
 			e.preventDefault();
-			const next = !d.killed;
-			await postAction('kill', { killed: next }, next ? 'All mirroring halted' : 'Mirroring resumed');
+			await postAction('kill', { killed: true }, 'All mirroring halted');
 			load();
 		});
-		root.querySelector('[data-act="sync"]')?.addEventListener('click', async (e) => {
-			const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Syncing…';
-			try {
-				const res = await apiFetch(`/api/agents/${agentId}/mirror/sync`, { method: 'POST' });
-				const j = await res.json().catch(() => ({}));
-				if (!res.ok) throw new Error(j?.error?.message || 'Sync failed');
-				const all = (j.data?.synced || []).flatMap((s) => s.results || []);
-				const exec = all.filter((r) => r.status === 'executed').length;
-				const skip = all.filter((r) => r.status === 'skipped').length;
-				toast(all.length ? `Mirror sync: ${exec} executed, ${skip} skipped` : 'No new leader trades to mirror');
-			} catch (err) { if (!err?.redirected) toast(err.message || 'Sync failed'); }
-			load();
-		});
-		root.querySelector('[data-act="add"]')?.addEventListener('click', () => openLeaderPicker());
 		root.querySelectorAll('.mir-follow').forEach((row) => {
 			const leaderId = row.dataset.leader;
 			const f = d.following.find((x) => x.leader_agent_id === leaderId);
-			row.querySelector('[data-act="toggle"]')?.parentElement?.addEventListener('click', async (e) => {
-				e.preventDefault();
-				await saveFollowPatch(f, { enabled: !f.enabled });
-				load();
-			});
-			row.querySelector('[data-act="edit"]')?.addEventListener('click', async () => {
-				const saved = await openFollowModal({ followerId: agentId, followerName: agent.name, leader: { agent_id: leaderId, name: f.leader_name }, existing: f });
-				if (saved) load();
-			});
 			row.querySelector('[data-act="unfollow"]')?.addEventListener('click', async () => {
 				if (!confirm(`Stop mirroring ${f.leader_name || 'this agent'}? In-flight trades complete; no new ones start.`)) return;
 				await postAction('unfollow', { leader_agent_id: leaderId }, 'Stopped mirroring');
 				load();
 			});
 		});
-	}
-
-	async function saveFollowPatch(f, patch) {
-		try {
-			const res = await apiFetch(`/api/agents/${agentId}/mirror`, {
-				method: 'POST', headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({
-					leader_agent_id: f.leader_agent_id, network: f.network,
-					sizing_mode: f.sizing_mode, fixed_sol: f.fixed_sol, proportion_pct: f.proportion_pct,
-					pct_balance: f.pct_balance, max_per_trade_sol: f.max_per_trade_sol,
-					daily_budget_sol: f.daily_budget_sol, min_leader_sol: f.min_leader_sol,
-					copy_sells: f.copy_sells, ...patch,
-				}),
-			});
-			if (!res.ok) throw new Error('Could not update');
-			toast(patch.enabled === false ? 'Follow paused' : 'Follow resumed');
-		} catch (e) { if (!e?.redirected) toast(e.message || 'Update failed'); }
 	}
 
 	async function postAction(action, body, okMsg) {
@@ -479,42 +312,6 @@ export function mountMirrorPanel({ mount, agent, isOwner = false }) {
 			if (!res.ok) { const j = await res.json().catch(() => ({})); throw new Error(j?.error?.message || 'Action failed'); }
 			if (okMsg) toast(okMsg);
 		} catch (e) { if (!e?.redirected) toast(e.message || 'Action failed'); }
-	}
-
-	// Pick a leader to mirror (from the discovery leaderboard or a pasted id).
-	async function openLeaderPicker() {
-		let leaders = [];
-		try {
-			const res = await apiFetch('/api/mirror/leaderboard?sort=score&limit=12', { allowAnonymous: true });
-			if (res.ok) leaders = (await res.json()).data?.leaders || [];
-		} catch { /* fall back to manual entry */ }
-		leaders = leaders.filter((l) => l.agent_id !== agentId);
-		const back = document.createElement('div');
-		back.className = 'mir-modal-back';
-		back.innerHTML = `<div class="mir-modal" role="dialog" aria-modal="true" aria-label="Pick a leader">
-			<h3>Mirror a leader</h3>
-			<p class="mir-sub">Pick an agent to copy by its real track record, or paste an agent ID. Your agent executes its trades within your limits.</p>
-			<div class="mir-field"><label>Agent ID</label><input id="mir-leader-id" placeholder="uuid of the agent to mirror"></div>
-			${leaders.length ? '<div class="mir-h">Top performers</div><div class="mir-feed" id="mir-leaders">' + leaders.map((l) => `<button type="button" class="mir-follow" data-id="${esc(l.agent_id)}" data-name="${esc(l.name || '')}" style="width:100%;text-align:left;cursor:pointer;border:1px solid var(--stroke,rgba(255,255,255,.08))">${l.avatar ? `<img loading="lazy" decoding="async" class="mir-av" src="${esc(l.avatar)}" alt="">` : '<div class="mir-av"></div>'}<div class="mir-fl-body"><div class="mir-fl-name">#${l.rank} ${esc(l.name || shortAddr(l.agent_id))}</div><div class="mir-fl-sub">${l.roi_pct != null ? `${l.roi_pct > 0 ? '+' : ''}${l.roi_pct}% ROI · ` : ''}${l.win_rate != null ? `${l.win_rate}% win · ` : ''}${l.followers} followers</div></div></button>`).join('') + '</div>' : ''}
-			<div class="mir-modal-actions"><button type="button" class="mir-btn" id="mir-pick-cancel">Cancel</button></div>
-		</div>`;
-		const close = () => { back.remove(); document.removeEventListener('keydown', onKey); };
-		const onKey = (e) => { if (e.key === 'Escape') close(); };
-		back.addEventListener('click', (e) => { if (e.target === back) close(); });
-		document.addEventListener('keydown', onKey);
-		back.querySelector('#mir-pick-cancel').addEventListener('click', close);
-		const choose = async (leaderId, name) => {
-			leaderId = (leaderId || '').trim();
-			if (!/^[0-9a-f-]{36}$/i.test(leaderId)) { toast('Enter a valid agent ID'); return; }
-			if (leaderId === agentId) { toast('An agent cannot mirror itself'); return; }
-			close();
-			const saved = await openFollowModal({ followerId: agentId, followerName: agent.name, leader: { agent_id: leaderId, name } });
-			if (saved) load();
-		};
-		back.querySelectorAll('#mir-leaders [data-id]').forEach((b) => b.addEventListener('click', () => choose(b.dataset.id, b.dataset.name)));
-		back.querySelector('#mir-leader-id').addEventListener('keydown', (e) => { if (e.key === 'Enter') choose(e.target.value); });
-		document.body.appendChild(back);
-		back.querySelector('#mir-leader-id').focus();
 	}
 
 	// Render the visitor / logged-out view: this agent is a potential LEADER.
@@ -534,54 +331,9 @@ export function mountMirrorPanel({ mount, agent, isOwner = false }) {
 			<div style="font-size:var(--text-2xs,.62rem);color:var(--ink-faint,#777);text-align:center">Real on-chain track record · ${r.realized.settled} settled (${r.realized.wins}W / ${r.realized.losses}L)${r.last_trade_at ? ' · last trade ' + timeAgo(r.last_trade_at) : ''}</div>
 		` : `<div class="mir-empty"><strong>No track record yet</strong>This agent hasn't made any trades. Its stats appear here the moment it does — every number on-chain-verified.</div>`;
 
-		const cta = isLoggedIn()
-			? `<button class="mir-btn mir-btn-primary" data-act="mirror-this" style="width:100%">⚡ Mirror this agent with your agent</button>`
-			: `<a class="mir-btn mir-btn-primary" href="/login?next=${encodeURIComponent(location.pathname)}" style="width:100%;display:block;text-align:center;text-decoration:none">Sign in to mirror this agent</a>`;
-
-		root.innerHTML = `${statsHtml}<div id="mir-fgraph"></div><div style="margin-top:var(--space-sm,10px)">${cta}</div>
-			<div style="font-size:var(--text-2xs,.62rem);color:var(--ink-dim,#9a9a9a);text-align:center;margin-top:6px">Your agent copies its trades inside <b style="color:${VIOLET}">your</b> spend limits. Stop anytime.</div>`;
-
-		root.querySelector('[data-act="mirror-this"]')?.addEventListener('click', () => pickFollowerForLeader(agentMeta));
+		root.innerHTML = `${statsHtml}<div id="mir-fgraph"></div><div id="mir-closed" style="margin-top:var(--space-sm,10px)"></div>`;
+		root.querySelector('#mir-closed').replaceChildren(closedNoticeFor('agent_mirror'));
 		loadFollowerGraph(root.querySelector('#mir-fgraph'), 'this agent');
-	}
-
-	// Visitor flow: choose which of MY agents should mirror the viewed leader.
-	async function pickFollowerForLeader(leaderAgent) {
-		let mine = [];
-		try {
-			const res = await apiFetch('/api/agents', { allowAnonymous: true });
-			if (res.ok) {
-				const j = await res.json();
-				mine = (j.agents || j.data?.agents || j.data || []).filter((a) => a && a.id && a.id !== agentId);
-			}
-		} catch { /* handled below */ }
-		if (!mine.length) { toast('You need your own agent first — create or fork one'); return; }
-
-		const leader = { agent_id: agentId, name: leaderAgent.name };
-		if (mine.length === 1) {
-			const saved = await openFollowModal({ followerId: mine[0].id, followerName: mine[0].name, leader });
-			if (saved) load();
-			return;
-		}
-		const back = document.createElement('div');
-		back.className = 'mir-modal-back';
-		back.innerHTML = `<div class="mir-modal" role="dialog" aria-modal="true" aria-label="Pick your agent">
-			<h3>Which agent should mirror?</h3>
-			<p class="mir-sub">Pick the agent whose wallet will copy ${esc(leaderAgent.name || 'this leader')}'s trades.</p>
-			<div class="mir-feed">${mine.map((a) => `<button type="button" class="mir-follow" data-id="${esc(a.id)}" data-name="${esc(a.name || '')}" style="width:100%;text-align:left;cursor:pointer">${a.avatar_url || a.profile_image_url ? `<img loading="lazy" decoding="async" class="mir-av" src="${esc(a.avatar_url || a.profile_image_url)}" alt="">` : '<div class="mir-av"></div>'}<div class="mir-fl-body"><div class="mir-fl-name">${esc(a.name || shortAddr(a.id))}</div></div></button>`).join('')}</div>
-			<div class="mir-modal-actions"><button type="button" class="mir-btn" id="mir-fp-cancel">Cancel</button></div>
-		</div>`;
-		const close = () => { back.remove(); document.removeEventListener('keydown', onKey); };
-		const onKey = (e) => { if (e.key === 'Escape') close(); };
-		back.addEventListener('click', (e) => { if (e.target === back) close(); });
-		document.addEventListener('keydown', onKey);
-		back.querySelector('#mir-fp-cancel').addEventListener('click', close);
-		back.querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', async () => {
-			close();
-			const saved = await openFollowModal({ followerId: b.dataset.id, followerName: b.dataset.name, leader });
-			if (saved) load();
-		}));
-		document.body.appendChild(back);
 	}
 
 	async function load() {

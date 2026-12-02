@@ -263,7 +263,7 @@ export class GachaStation {
 		ctx.fillText(name.length > 22 ? `${name.slice(0, 21)}…` : name, 18, h * 0.34);
 		ctx.font = '600 13px system-ui, sans-serif';
 		ctx.fillStyle = '#4a4d55';
-		const sub = card ? [card.year, card.set].filter(Boolean).join(' ').slice(0, 30) : 'Pull to reveal';
+		const sub = card ? [card.year, card.set].filter(Boolean).join(' ').slice(0, 30) : 'Paid pulls closed';
 		ctx.fillText(sub, 18, h * 0.72);
 		if (card?.grader || card?.grade) {
 			const gradeNum = String(card.grade || '').match(/\d+(\.\d+)?/)?.[0] || '';
@@ -603,8 +603,8 @@ export class GachaStation {
 	}
 
 	_buildPrompt() {
-		this.btn = el('button', { class: 'ps-action ga-action', type: 'button', hidden: true, 'aria-label': 'Open the card gacha machine (E)', onclick: () => this.interact() });
-		this.btn.append(el('span', { text: 'Pull a card' }), el('kbd', { class: 'ga-key', text: 'E' }));
+		this.btn = el('button', { class: 'ps-action ga-action', type: 'button', hidden: true, 'aria-label': 'Open the card machine and your cards (E)', onclick: () => this.interact() });
+		this.btn.append(el('span', { text: 'Open the card machine' }), el('kbd', { class: 'ga-key', text: 'E' }));
 		document.body.appendChild(this.btn);
 	}
 

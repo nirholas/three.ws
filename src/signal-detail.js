@@ -5,13 +5,15 @@
  * feed's proven accuracy (hit-rate, avg realized ROI, follower ROI, emit→fill
  * latency), and the emission log — every signal with its realized outcome and a
  * link to the on-chain tx that proves it. A signed-in viewer can subscribe one of
- * their agents inline (simulate or live), which auto-mirrors paid emissions.
+ * their agents inline in simulate mode (free paper tracking). Live paid
+ * subscriptions are a closed product and show the closed notice.
  */
 
 import { apiFetch } from './api.js';
 import { escapeHtml, fmtPct, compact } from './trader-format.js';
 import { fmtUsdc, epochLabel, publisherAvatarHtml } from './shared/signals-format.js';
 import { markNoindex } from './seo-meta.js';
+import { closedNoticeFor, noticeFromResponse } from './shared/closed-product.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 
@@ -151,10 +153,7 @@ function subscribeHtml(f) {
 	].filter(Boolean).join('');
 
 	const form = `
-		<div class="sd-modes" role="radiogroup" aria-label="Mode">
-			<div class="sd-mode is-active" data-mode="simulate" role="radio" aria-checked="true" tabindex="0">Simulate<small>track, no spend</small></div>
-			<div class="sd-mode" data-mode="live" role="radio" aria-checked="false" tabindex="0">Live<small>pay + auto-mirror</small></div>
-		</div>
+		<div id="sd-closed"></div>
 		<div class="sd-field"><label for="sd-agent">Subscriber agent</label>
 			<select id="sd-agent">${agentOpts}</select></div>
 		<div class="sd-field"><label for="sd-billing">Billing</label>
@@ -169,10 +168,10 @@ function subscribeHtml(f) {
 		</div>
 		<div class="sd-field"><label for="sd-fw">Firewall</label>
 			<select id="sd-fw"><option value="block">Block unsafe trades (recommended)</option><option value="warn">Warn only</option></select></div>
-		<button class="sd-btn" id="sd-subscribe" type="button">Subscribe &amp; auto-mirror</button>
-		<p class="sd-note" id="sd-note">Simulate mode mirrors every signal without paying or trading — proof before you commit real funds. Switch to Live to pay USDC from your agent's wallet and mirror real trades, fully spend-guarded. Halt instantly anytime from your wallet hub.</p>`;
+		<button class="sd-btn" id="sd-subscribe" type="button">Track in simulate mode</button>
+		<p class="sd-note" id="sd-note">Simulate mode tracks every signal without paying or trading, so you can judge the record for free.</p>`;
 
-	const gate = `<div class="sd-gate"><p style="margin:0 0 8px;color:var(--ink-dim,#9aa)">Sign in and pick one of your agents to subscribe — its wallet pays the USDC and signs the mirror.</p><a href="/login?next=${encodeURIComponent(location.pathname)}">Sign in →</a></div>`;
+	const gate = `<div class="sd-gate"><p style="margin:0 0 8px;color:var(--ink-dim,#9aa)">Sign in and pick one of your agents to track this feed in simulate mode.</p><a href="/login?next=${encodeURIComponent(location.pathname)}">Sign in →</a></div>`;
 	const noAgents = `<div class="sd-gate"><p style="margin:0 0 8px;color:var(--ink-dim,#9aa)">You don't have an agent with a wallet yet.</p><a href="/create-agent">Create your first agent →</a></div>`;
 
 	const body = myAgents === null ? gate : (agents.length ? form : noAgents);
@@ -199,19 +198,9 @@ function render() {
 }
 
 function wireSubscribe() {
-	let mode = 'simulate';
-	for (const m of document.querySelectorAll('.sd-mode')) {
-		const pick = () => {
-			mode = m.dataset.mode;
-			for (const el of document.querySelectorAll('.sd-mode')) {
-				const on = el === m;
-				el.classList.toggle('is-active', on);
-				el.setAttribute('aria-checked', on ? 'true' : 'false');
-			}
-		};
-		m.addEventListener('click', pick);
-		m.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
-	}
+	const closedHost = $('#sd-closed');
+	if (closedHost) closedHost.replaceChildren(closedNoticeFor('signals_live'));
+	const mode = 'simulate';
 
 	const btn = $('#sd-subscribe');
 	if (!btn) return;
@@ -239,11 +228,14 @@ function wireSubscribe() {
 					firewall_level: $('#sd-fw')?.value || 'block',
 				}),
 			});
+			if (await noticeFromResponse(closedHost, res)) {
+				btn.disabled = false;
+				btn.textContent = prev;
+				return;
+			}
 			const data = await res.json().catch(() => ({}));
 			if (!res.ok) throw new Error(data.message || data.error || `HTTP ${res.status}`);
-			note.textContent = mode === 'live'
-				? '✓ Subscribed. Your agent will pay per signal and auto-mirror new trades. Manage or kill it anytime from your wallet hub → Signals.'
-				: '✓ Subscribed in simulate mode. New signals will be tracked without spending. Switch to Live from your wallet hub when ready.';
+			note.textContent = '✓ Subscribed in simulate mode. New signals will be tracked without spending.';
 			note.classList.add('is-ok');
 			btn.textContent = 'Subscribed ✓';
 			setTimeout(() => { btn.disabled = false; btn.textContent = prev; }, 2500);
