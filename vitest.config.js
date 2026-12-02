@@ -86,6 +86,9 @@ export default defineConfig({
 	},
 	test: {
 		environment: 'node',
+		// Route tests must not download the OFAC list from Treasury; the committed
+		// snapshot screens them. tests/sanctions-screen.test.js turns the refresh back on.
+		env: { OFAC_RUNTIME_REFRESH: '0' },
 		// Runs before the test module is imported, which is the only moment early
 		// enough to decide the home lane's local-instance seam: the SSRF guard
 		// reads it once at its own import and never again, on purpose. Inert

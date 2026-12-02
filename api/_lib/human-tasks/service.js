@@ -19,6 +19,7 @@ import { randomUUID } from 'node:crypto';
 import { sql } from '../db.js';
 import { logAudit } from '../audit.js';
 import { insertNotification } from '../notify.js';
+import { screenForMoneyMove, SANCTIONED_ADDRESS_MESSAGE } from '../sanctions-screen.js';
 import { currentSignatureFor, agreementRequirement } from '../real-funds-agreement.js';
 import { transferUsdcGuarded } from '../agent-usdc-transfer.js';
 import { resolveMarketplacePayer } from '../solana/gasless-tx.js';
@@ -65,6 +66,12 @@ function requireUser(user) {
 
 function requireConfirm(confirm, what) {
 	if (confirm !== true) fail(400, 'confirmation_required', `${what} moves real funds; pass confirm: true after showing the user the quote or preview.`);
+}
+
+/** Refuses (451) when any wallet in a task's money flow is on the OFAC SDN list. */
+async function requireUnsanctioned(userId, addresses, context) {
+	const hits = await screenForMoneyMove(addresses, { userId, context });
+	if (hits.length) fail(451, 'sanctioned_address', SANCTIONED_ADDRESS_MESSAGE);
 }
 
 async function requireAgreement(userId) {
@@ -328,6 +335,7 @@ export async function postTask(user, { quote_id: quoteId, confirm = false } = {}
 	if (!claimed) fail(409, 'quote_stale', 'That quote is missing, already used, or older than ten minutes. Request a fresh quote.');
 
 	const agent = await loadOwnedAgent(claimed.agent_id, user.id);
+	await requireUnsanctioned(user.id, [agent.meta?.solana_address], 'human-task-escrow');
 	const params = claimed.params;
 	const id = randomUUID();
 	const escrowAddress = escrowAddressFor(id);
@@ -590,6 +598,7 @@ export async function claimTask(user, taskId, { payout_address: payoutRaw = null
 	if (!standing.wallets.some((w) => w.address === payout)) {
 		fail(400, 'payout_not_linked', 'Payouts go only to a Solana wallet linked to your account.');
 	}
+	await requireUnsanctioned(user.id, [payout], 'human-task-payout');
 	const claimId = randomUUID();
 	try {
 		await sql`

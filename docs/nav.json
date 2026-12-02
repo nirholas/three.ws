@@ -166,6 +166,10 @@
 					"path": "synthetic-recipes"
 				},
 				{
+					"label": "Sanctioned wallet address screening",
+					"path": "sanctions-screening"
+				},
+				{
 					"label": "Pocket Console",
 					"path": "pocket"
 				},

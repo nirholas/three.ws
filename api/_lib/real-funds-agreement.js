@@ -34,6 +34,7 @@ import {
 	RISK_ACK_VERSION,
 	normalizeSignatureName,
 } from '../../public/risk-ack.js';
+import { SANCTIONED_ADDRESS_MESSAGE, screenForMoneyMove } from './sanctions-screen.js';
 import { SANCTIONED_COUNTRIES, blockedCountrySet } from './sanctioned-countries.js';
 
 /**
@@ -319,12 +320,17 @@ export function agreementRequirement() {
  * too. A database failure fails CLOSED with 503: real funds never move on an
  * unverified agreement.
  *
+ * Pass `addresses` (destination, acting wallet, anything money flows to or from)
+ * to also screen them against the OFAC SDN digital-currency list: a hit is
+ * refused with 451 sanctioned_address and an audit_log row. Blank entries are
+ * skipped, so callers can pass optional fields straight through.
+ *
  * @param {import('http').IncomingMessage} req
  * @param {import('http').ServerResponse} res
- * @param {{ userId: string|null|undefined, network?: string|null, context?: string }} opts
+ * @param {{ userId: string|null|undefined, network?: string|null, context?: string, addresses?: unknown[] }} opts
  * @returns {Promise<boolean>}
  */
-export async function requireRealFundsAgreement(req, res, { userId, network = null, context = 'real-funds' } = {}) {
+export async function requireRealFundsAgreement(req, res, { userId, network = null, context = 'real-funds', addresses = [] } = {}) {
 	if (String(network || '').toLowerCase() === 'devnet') return true;
 	if (isSanctionedRequest(req)) {
 		error(
@@ -339,6 +345,13 @@ export async function requireRealFundsAgreement(req, res, { userId, network = nu
 	if (!userId) {
 		error(res, 401, 'unauthorized', 'sign in to use real-funds features');
 		return false;
+	}
+	if (addresses.length) {
+		const hits = await screenForMoneyMove(addresses, { userId, context, req });
+		if (hits.length) {
+			error(res, 451, 'sanctioned_address', SANCTIONED_ADDRESS_MESSAGE, { context });
+			return false;
+		}
 	}
 	if (_cachedSigned(userId)) return true;
 	let signature;

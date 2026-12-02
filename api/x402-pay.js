@@ -51,6 +51,7 @@ import { getSessionUser, authenticateBearer, extractBearer } from './_lib/auth.j
 import { assertBearerMaySpend } from './_lib/spend-scope.js';
 import { recoverSolanaAgentKeypair } from './_lib/agent-wallet.js';
 import { requireRealFundsAgreement } from './_lib/real-funds-agreement.js';
+import { assertNotSanctioned } from './_lib/sanctions-screen.js';
 import { SpendLimitError, reserveSpendUsd, updateCustodyEvent, releaseSpendReservation } from './_lib/agent-trade-guards.js';
 import { validatePublicUrl, resolvePublicHost, pinnedAgent, pinnedFetch, disposeAgent, SsrfError } from './_lib/ssrf.js';
 import { BUILDER_CODE } from './_lib/x402-builder-code.js';
@@ -585,6 +586,9 @@ async function runExternalFlow({ url, method, body, emit, buyer, spendGuard, ser
 			{ status: 422, code: 'missing_fee_payer' },
 		);
 	}
+	// The seller's payTo and the paying wallet are screened against the OFAC SDN
+	// list before any challenge is shown or anything is signed (451 sanctioned_address).
+	await assertNotSanctioned([accept.payTo, buyer.publicKey.toBase58()], { userId: spendGuard?.userId ?? null, context: 'x402-pay' });
 	const resource = resourceSummary(probe, url);
 	const spendUsd = Number(accept.amount) / 1e6;
 	const t0 = Date.now();
@@ -902,7 +906,7 @@ function payErrorEnvelope(err) {
 		error_description = 'Payment could not be completed and no funds were transferred from the agent wallet. Please try again.';
 	} else if (code === 'facilitator_bad_response' || code === 'settle_uncertain') {
 		error_description = 'Payment status could not be confirmed. Check the payment activity before retrying to avoid paying twice.';
-	} else if (code === 'no_solana_accept' || code === 'missing_fee_payer' || code === 'endpoint_unreachable' || code === 'invalid_challenge' || code === 'blocked_url') {
+	} else if (code === 'no_solana_accept' || code === 'missing_fee_payer' || code === 'endpoint_unreachable' || code === 'invalid_challenge' || code === 'blocked_url' || code === 'sanctioned_address') {
 		error_description = 'No payment was attempted, so no funds were transferred from the agent wallet.';
 	} else if (code === 'invalid_payment' || code === 'payment_required' || code === 'builder_code_tampered') {
 		error_description = 'The payment was rejected before settlement; no funds were transferred.';
