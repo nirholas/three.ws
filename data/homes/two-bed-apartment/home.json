@@ -662,6 +662,12 @@
 			"source": "catalog"
 		},
 		{
+			"role": "armchair",
+			"url": "https://three.ws/cdn/forge/anon/7ebb3c3d-fff3-462b-94b1-2107e3f6dbe8.glb",
+			"title": "Forge: armchair",
+			"source": "forge"
+		},
+		{
 			"role": "dining-table",
 			"url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/dining_table.glb",
 			"title": "Dining Table",
@@ -716,5 +722,5 @@
 			"source": "forge"
 		}
 	],
-	"updated_at": "2026-12-02T00:26:44.720Z"
+	"updated_at": "2026-12-02T13:51:01.949Z"
 }
