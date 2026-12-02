@@ -1,8 +1,9 @@
 /**
  * $THREE token payment — client helper (Task 18).
  *
- * Drives the server-authoritative quote → sign → settle flow that Task 19
- * (paid spins) and Task 20 (token-priced listings) reuse:
+ * Drives the server-authoritative quote → sign → settle flow that boutique
+ * unlocks and Task 20 (token-priced listings) reuse (paid spins, Task 19, are
+ * closed and refused at quote time):
  *
  *   1. POST /api/token/quote  → a signed quote with concrete split legs
  *   2. Build ONE transaction: an idempotent ATA-create + SPL transfer per leg

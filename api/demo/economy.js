@@ -118,7 +118,7 @@ export default wrap(async (req, res) => {
 	// Meter BOTH branches before either runs. Status is not free: it fans out to two
 	// Solana RPC balance reads plus a SOL price lookup on every call, so leaving it
 	// unmetered let any anonymous caller amplify traffic onto our RPC quota. Same
-	// 60/min/IP budget as /api/demo/coin/*.
+	// 60/min/IP budget as the other public demo reads.
 	const rl = await limits.publicIp(clientIp(req));
 	if (!rl.success) return rateLimited(res, rl);
 

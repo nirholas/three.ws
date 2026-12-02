@@ -1732,8 +1732,8 @@ export const env = {
 	},
 
 	// ── $THREE on-chain token layer (api/_lib/token/*) ────────────────────────
-	// Shared primitives for premium token-priced actions (paid spins, token
-	// marketplace sales). Centralized here so no mint/treasury/burn literals are
+	// Shared primitives for premium token-priced actions (boutique unlocks, token
+	// marketplace sales; paid spins are closed). Centralized here so no mint/treasury/burn literals are
 	// scattered across endpoints. The platform $THREE mint is the same constant
 	// used by api/rider/* and api/three-token; override for devnet/test mints.
 	get THREE_TOKEN_MINT() {
