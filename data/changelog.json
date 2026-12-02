@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-02",
+			"title": "Product Shots: generated scenes around your product, and the product is never redrawn",
+			"summary": "Drop a GLB at /product-shots, pick a layout and a size, describe the scene and get a still where the real render of your product is pasted back through its mask, bit for bit. SSIM inside the mask is measured on the finished image and anything below 0.98 is refused and never charged. Upload a CSV of prompts, aspect ratios and copy lines for a whole batch. A free watermarked preview is on the page, full size images cost $0.08 USDC over x402 and carry a signed content credential naming your source asset that anyone can verify, and the product_shot MCP tool does the same for agents.",
+			"tags": ["feature"],
+			"link": "/docs/product-shots"
+		},
+		{
+			"date": "2026-12-02",
 			"title": "Open a lidar scan of any size, pull out its floor plan and export IFC",
 			"summary": "A new Reality Capture page streams point clouds in the browser from a COPC file, so a 364 million point stadium opens as fast as a room because only the pieces in view are fetched. You can colour by photo colour, intensity, classification or height, shade depth edges, cut the cloud with a section box and measure distances by clicking points. For a scanned room, one button finds the floor, ceiling and walls, traces them into a floor plan in metres and draws the walls on the scan; on real apartment scans the wall to wall distances land within 1 to 4 cm of the dataset's reference model. The result exports as a GLB with the scan as a reference layer, as OpenUSD, or as an IFC that opens in IfcOpenShell, and an existing IFC can be loaded beside the scan and saved back. LAS, LAZ and E57 files are converted by a new scale-to-zero worker.",
 			"tags": ["feature"],

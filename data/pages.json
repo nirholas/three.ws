@@ -8383,6 +8383,14 @@
 					"priority": 0.5,
 					"changefreq": "daily",
 					"added": "2026-11-04"
+				},
+				{
+					"path": "/docs/product-shots",
+					"title": "Docs · Product Shots",
+					"description": "How Product Shots paints a scene around a 3D product without redrawing it: the three passes, SDXL with depth and canny ControlNets, the hero lock and its SSIM check, batch CSV, x402 pricing, content credentials and the MCP tool.",
+					"added": "2026-12-02",
+					"priority": 0.6,
+					"changefreq": "monthly"
 				}
 			]
 		},

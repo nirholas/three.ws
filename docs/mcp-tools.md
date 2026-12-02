@@ -297,6 +297,7 @@ and direction tools are flat per call.
 | `image_to_3d` | tiered (draft/standard/high) | Image(s) → textured GLB. |
 | `auto_rig_model` | $0.05 | Add an animation-ready skeleton to a GLB. |
 | `capture_scene` | $0.05 | Video → 3D scene reconstruction (coloured point cloud). |
+| `product_shot` | $0.08 | Place a product in a generated scene with its pixels locked to the real render (see [Product Shots](product-shots.md)). |
 | `retexture_model` | $0.05 | Repaint a full mesh from a text prompt. |
 | `retexture_region` | $0.05 | Magic-brush retexture of a masked region. |
 | `stylize_model` | $0.02 | Voxel / brick / voronoi / lowpoly restyle. |
