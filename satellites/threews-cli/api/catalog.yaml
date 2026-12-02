@@ -1,0 +1,241 @@
+# Curated commands. Every operation in openapi.json is also reachable with
+# `threews api call <operationId>`; this file only names the common ones.
+version: 1
+commands:
+  - operation_id: agentsList
+    group: agents
+    command: list
+    arguments: []
+  - operation_id: agentsCreate
+    group: agents
+    command: create
+    arguments: []
+  - operation_id: agentsImport
+    group: agents
+    command: import
+    arguments: []
+  - operation_id: agentsGet
+    group: agents
+    command: get
+    arguments: [id]
+  - operation_id: agentsUpdate
+    group: agents
+    command: update
+    arguments: [id]
+  - operation_id: agentsDelete
+    group: agents
+    command: delete
+    arguments: [id]
+  - operation_id: agentsExport
+    group: agents
+    command: export
+    arguments: [id]
+  - operation_id: agentsStart
+    group: agents
+    command: start
+    arguments: [id]
+  - operation_id: agentsStop
+    group: agents
+    command: stop
+    arguments: [id]
+  - operation_id: v1AgentsWalletGet
+    group: agents
+    command: wallet
+    arguments: [id]
+  - operation_id: v1AgentsWalletHistory
+    group: agents
+    command: wallet-history
+    arguments: [id]
+  - operation_id: agentsMessagesSend
+    group: messages
+    command: send
+    arguments: [id]
+  - operation_id: agentsMessagesList
+    group: messages
+    command: list
+    arguments: [id]
+  - operation_id: runsCreate
+    group: runs
+    command: create
+    arguments: [id]
+  - operation_id: runsList
+    group: runs
+    command: list
+    arguments: [id]
+  - operation_id: runsGet
+    group: runs
+    command: get
+    arguments: [id]
+  - operation_id: runsCancel
+    group: runs
+    command: cancel
+    arguments: [id]
+  - operation_id: runsSteps
+    group: runs
+    command: steps
+    arguments: [id]
+  - operation_id: runsEvents
+    group: runs
+    command: events
+    arguments: [id]
+  - operation_id: automationsList
+    group: automations
+    command: list
+    arguments: []
+  - operation_id: automationsCreate
+    group: automations
+    command: create
+    arguments: []
+  - operation_id: automationsGet
+    group: automations
+    command: get
+    arguments: [id]
+  - operation_id: automationsUpdate
+    group: automations
+    command: update
+    arguments: [id]
+  - operation_id: automationsDelete
+    group: automations
+    command: delete
+    arguments: [id]
+  - operation_id: automationsTrigger
+    group: automations
+    command: trigger
+    arguments: [id]
+  - operation_id: v1SkillsList
+    group: skills
+    command: list
+    arguments: []
+  - operation_id: v1SkillsCommunityList
+    group: skills
+    command: community
+    arguments: []
+  - operation_id: v1SkillsCommunityGet
+    group: skills
+    command: community-get
+    arguments: [slug]
+  - operation_id: webhooksEvents
+    group: webhooks
+    command: events
+    arguments: []
+  - operation_id: webhooksList
+    group: webhooks
+    command: list
+    arguments: []
+  - operation_id: webhooksCreate
+    group: webhooks
+    command: create
+    arguments: []
+  - operation_id: webhooksGet
+    group: webhooks
+    command: get
+    arguments: [id]
+  - operation_id: webhooksUpdate
+    group: webhooks
+    command: update
+    arguments: [id]
+  - operation_id: webhooksDelete
+    group: webhooks
+    command: delete
+    arguments: [id]
+  - operation_id: webhooksRotate
+    group: webhooks
+    command: rotate-secret
+    arguments: [id]
+  - operation_id: webhooksTest
+    group: webhooks
+    command: test
+    arguments: [id]
+  - operation_id: webhooksDeliveriesList
+    group: webhooks
+    command: deliveries
+    arguments: [id]
+  - operation_id: meGet
+    group: me
+    command: get
+    arguments: []
+  - operation_id: meStatus
+    group: me
+    command: status
+    arguments: []
+  - operation_id: v1MeUsage
+    group: me
+    command: usage
+    arguments: []
+  - operation_id: v1MeBudget
+    group: me
+    command: budget
+    arguments: []
+  - operation_id: v1MeTransactions
+    group: me
+    command: transactions
+    arguments: []
+  - operation_id: v1IntelPrice
+    group: intel
+    command: price
+    arguments: []
+  - operation_id: v1IntelTopMovers
+    group: intel
+    command: top-movers
+    arguments: []
+  - operation_id: v1IntelIndicators
+    group: intel
+    command: indicators
+    arguments: []
+  - operation_id: v1IntelSignals
+    group: intel
+    command: signals
+    arguments: []
+  - operation_id: v1IntelAnomalies
+    group: intel
+    command: anomalies
+    arguments: []
+  - operation_id: v1IntelMacro
+    group: intel
+    command: macro
+    arguments: []
+  - operation_id: strategiesList
+    group: strategies
+    command: list
+    arguments: []
+  - operation_id: strategiesGet
+    group: strategies
+    command: get
+    arguments: [id]
+  - operation_id: list_avatars
+    group: avatars
+    command: list
+    arguments: []
+  - operation_id: browse_public_avatars
+    group: avatars
+    command: public
+    arguments: []
+  - operation_id: create_avatar
+    group: avatars
+    command: create
+    arguments: []
+  - operation_id: healthz
+    group: health
+    command: check
+    arguments: []
+risk:
+  # Operations that launch coins, send funds, sign, swap, bridge or mint. The CLI
+  # never signs or pays by itself; these (and every x402 paid operation, which
+  # is detected from x-payment-info) still need an explicit --yes and print what
+  # they do before any request leaves the machine.
+  onchain:
+    x402_pump_launch: launches a coin on pump.fun
+    x402_cross_chain: moves funds across chains
+    x402_pay_by_name: sends a payment to a named recipient
+    x402_spend_session: opens a spend session on a wallet
+    x402_dance_tip: sends a tip
+    x402_print_order: places a paid print order
+    x402_cosmetic_purchase: buys a cosmetic
+  # Names that look like a spend but are not one.
+  reviewed_safe:
+    - operation_id: agentsMessagesSend
+      reason: sends a chat message to an agent, no funds move
+    - operation_id: capture_upload_sign
+      reason: signs an upload URL for a capture file, not a transaction
+    - operation_id: v1IntelSignals
+      reason: reads market signals
