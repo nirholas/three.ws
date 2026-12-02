@@ -1,6 +1,6 @@
 // /api/vaults/:id
 //   GET   /api/vaults/:id   live vault detail (NAV, terms, positions, backers, reputation)
-//   PATCH /api/vaults/:id   owner-only: pause / resume / update terms / close
+//   PATCH /api/vaults/:id   owner-only: pause / update terms / close (resume answers 451: vaults are closed)
 //
 // The GET is role-aware: anyone can see the public picture (the agent, its verified
 // reputation, live NAV + P&L, terms, backer roster); the signed-in caller also sees
@@ -8,6 +8,7 @@
 // roster detail. NAV is re-derived from chain on every read, never a stale cache.
 
 import { cors, json, method, error, readJson, wrap } from '../_lib/http.js';
+import { refuseClosedProduct } from '../_lib/closed-products.js';
 import { authWrite, resolveUserId, loadAgent, traderBadge } from '../_lib/vault-auth.js';
 import { assertBearerMaySpend } from '../_lib/spend-scope.js';
 import {
@@ -20,7 +21,6 @@ import {
 	TERM_BOUNDS, clampTermBps, backerHostileTermChanges,
 } from '../_lib/vault-accounting.js';
 import { isUuid } from '../_lib/validate.js';
-import { requireRealFundsAgreement } from '../_lib/real-funds-agreement.js';
 
 function idFromReq(req) {
 	const fromQuery = req.query?.id;
@@ -126,13 +126,8 @@ async function handlePatch(req, res, id) {
 		await recordVaultEvent({ vaultId: vault.id, type: 'pause', userId: who.userId, reason: 'owner paused trading' });
 		return json(res, 200, { data: { vault: next } }, { 'cache-control': 'no-store' });
 	}
-	if (action === 'resume') {
-		if (vault.status === 'closed') return error(res, 409, 'closed', 'vault is closed');
-		if (!(await requireRealFundsAgreement(req, res, { userId: who.userId, network: vault.network, context: 'vault-resume' }))) return;
-		const next = await setVaultStatus(vault.id, 'open', { haltReason: null });
-		await recordVaultEvent({ vaultId: vault.id, type: 'resume', userId: who.userId, reason: 'owner resumed trading' });
-		return json(res, 200, { data: { vault: next } }, { 'cache-control': 'no-store' });
-	}
+	// Resuming would put pooled money back to work; vaults are closed to that.
+	if (action === 'resume') return refuseClosedProduct(res, 'vaults');
 	if (action === 'close') {
 		const next = await setVaultStatus(vault.id, 'closing', { haltReason: 'owner_close' });
 		await recordVaultEvent({ vaultId: vault.id, type: 'close', userId: who.userId, reason: 'owner closing vault; backers may redeem' });

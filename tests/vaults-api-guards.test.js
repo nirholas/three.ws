@@ -141,19 +141,6 @@ beforeEach(() => {
 });
 
 describe('malformed ids never reach a uuid column', () => {
-	it('POST /api/vaults/deposit rejects a non-uuid vaultId and backerAgentId with 400', async () => {
-		const a = await call(depositHandler, mkReq({ url: '/api/vaults/deposit', body: { vaultId: 'not-a-uuid', backerAgentId: AGENT, usdc: 1 } }));
-		expect(a.res.statusCode).toBe(400);
-		expect(a.out.error).toBe('validation_error');
-
-		const b = await call(depositHandler, mkReq({ url: '/api/vaults/deposit', body: { vaultId: VAULT, backerAgentId: 'nope', usdc: 1 } }));
-		expect(b.res.statusCode).toBe(400);
-		expect(b.out.error).toBe('validation_error');
-
-		expect(getVaultMock).not.toHaveBeenCalled();
-		expect(depositToVaultMock).not.toHaveBeenCalled();
-	});
-
 	it('POST /api/vaults/redeem rejects a non-uuid vaultId with 400', async () => {
 		const { res, out } = await call(redeemHandler, mkReq({ url: '/api/vaults/redeem', body: { vaultId: 'not-a-uuid' } }));
 		expect(res.statusCode).toBe(400);
@@ -162,10 +149,10 @@ describe('malformed ids never reach a uuid column', () => {
 	});
 
 	it('POST /api/vaults/trade rejects a non-uuid vaultId and a non-address mint with 400', async () => {
-		const a = await call(tradeHandler, mkReq({ url: '/api/vaults/trade', body: { vaultId: 'not-a-uuid', side: 'buy', mint: MINT, usdc: 1 } }));
+		const a = await call(tradeHandler, mkReq({ url: '/api/vaults/trade', body: { vaultId: 'not-a-uuid', side: 'sell', mint: MINT } }));
 		expect(a.res.statusCode).toBe(400);
 
-		const b = await call(tradeHandler, mkReq({ url: '/api/vaults/trade', body: { vaultId: VAULT, side: 'buy', mint: 'x', usdc: 1 } }));
+		const b = await call(tradeHandler, mkReq({ url: '/api/vaults/trade', body: { vaultId: VAULT, side: 'sell', mint: 'x' } }));
 		expect(b.res.statusCode).toBe(400);
 		expect(b.out.error_description).toMatch(/mint/);
 		expect(vaultTradeMock).not.toHaveBeenCalled();
@@ -178,12 +165,54 @@ describe('malformed ids never reach a uuid column', () => {
 		expect(b.res.statusCode).toBe(400);
 		expect(claimVaultFeesMock).not.toHaveBeenCalled();
 	});
+});
 
-	it('POST /api/vaults rejects a non-uuid agentId instead of leaking the Postgres 22P02 code', async () => {
-		const { res, out } = await call(vaultsHandler, mkReq({ body: { agentId: 'nope', maxPerTradeUsdc: 1, dailyBudgetUsdc: 2 } }));
-		expect(res.statusCode).toBe(400);
-		expect(out.error).toBe('validation_error');
+// Vaults are a closed product (api/_lib/closed-products.js): pooling many
+// people's money behind one trader is an investment fund. Every way in answers
+// 451 product_closed before anything is read or moved; every way out (redeem,
+// claim earned fees, the owner selling positions back to cash, pause, close)
+// still works.
+describe('vaults are closed to new money', () => {
+	const expectClosed = ({ res, out }) => {
+		expect(res.statusCode).toBe(451);
+		expect(out.error).toBe('product_closed');
+		expect(out.product).toBe('vaults');
+		expect(out.info_path).toBe('/legal/closed-products');
+	};
+
+	it('refuses opening a vault before validating or loading anything', async () => {
+		expectClosed(await call(vaultsHandler, mkReq({ body: { agentId: AGENT, maxPerTradeUsdc: 1, dailyBudgetUsdc: 2 } })));
+		expectClosed(await call(vaultsHandler, mkReq({ body: { agentId: 'nope' } })));
 		expect(loadOwnedAgentMock).not.toHaveBeenCalled();
+	});
+
+	it('refuses every deposit, well-formed or not, and never reaches settlement', async () => {
+		expectClosed(await call(depositHandler, mkReq({ url: '/api/vaults/deposit', body: { vaultId: VAULT, backerAgentId: AGENT, usdc: 5 } })));
+		expectClosed(await call(depositHandler, mkReq({ url: '/api/vaults/deposit', body: { vaultId: 'not-a-uuid' } })));
+		expect(getVaultMock).not.toHaveBeenCalled();
+		expect(depositToVaultMock).not.toHaveBeenCalled();
+	});
+
+	it('refuses a buy with pooled money but lets the owner sell positions back to cash', async () => {
+		expectClosed(await call(tradeHandler, mkReq({ url: '/api/vaults/trade', body: { vaultId: VAULT, side: 'buy', mint: MINT, usdc: 1 } })));
+		expect(vaultTradeMock).not.toHaveBeenCalled();
+
+		const sell = await call(tradeHandler, mkReq({ url: '/api/vaults/trade', body: { vaultId: VAULT, side: 'sell', mint: MINT } }));
+		expect(sell.res.statusCode).toBe(200);
+		expect(vaultTradeMock).toHaveBeenLastCalledWith(expect.objectContaining({ side: 'sell', amountRaw: 'max' }));
+	});
+
+	it('refuses resuming trading, while pause and close still work', async () => {
+		const patch = (action) => mkReq({ method: 'PATCH', url: `/api/vaults/${VAULT}`, body: { action } });
+		expectClosed(await call(vaultDetailHandler, patch('resume')));
+		expect((await call(vaultDetailHandler, patch('pause'))).res.statusCode).toBe(200);
+		expect((await call(vaultDetailHandler, patch('close'))).res.statusCode).toBe(200);
+	});
+
+	it('still lets a backer redeem', async () => {
+		const { res } = await call(redeemHandler, mkReq({ url: '/api/vaults/redeem', body: { vaultId: VAULT } }));
+		expect(res.statusCode).toBe(200);
+		expect(redeemFromVaultMock).toHaveBeenCalled();
 	});
 });
 

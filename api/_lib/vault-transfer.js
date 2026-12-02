@@ -1,13 +1,8 @@
 // @ts-check
-// Back-an-Agent Vaults — real deposit / redeem / fee-claim money movement.
+// Back-an-Agent Vaults: real redeem / fee-claim money movement.
 //
-// Deposits reuse the platform's proven, guarded agent→agent USDC settlement
-// (transferUsdcGuarded): a backer funds the vault FROM one of their own agents'
-// custodial wallets, so the deposit is spend-limited, kill-switch-aware, idempotent
-// and audited on the backer's side exactly like every other outbound payment. The
-// shares are minted only AFTER the transfer settles on-chain, priced against the
-// NAV measured immediately before the deposit landed — so a backer never gets
-// shares for funds that didn't arrive, and an existing holder is never diluted.
+// Vaults are a closed product (./closed-products.js), so nothing here takes money
+// in. What remains is every way out.
 //
 // Redemptions pay out from the vault's dedicated wallet at real NAV, charging the
 // owner's performance fee only on the backer's realized gain. When the vault can't
@@ -22,7 +17,6 @@ import {
 } from '@solana/spl-token';
 import { solanaConnection } from './agent-pumpfun.js';
 import { submitProtected } from './execution-engine.js';
-import { transferUsdcGuarded } from './agent-usdc-transfer.js';
 import { logAudit } from './audit.js';
 import { explorerTxUrl } from './avatar-wallet.js';
 import {
@@ -32,18 +26,10 @@ import {
 } from './vault-store.js';
 import { recoverVaultKeypair, computeVaultNav, readVaultUsdcAtomics } from './vault-wallet.js';
 import { USDC_MINT_BY_NETWORK, USDC_DECIMALS } from './vault-jupiter.js';
-import {
-	toBig, sharesForDeposit, settleRedemption, sharesRedeemableNow,
-	depositExceedsCap, sharePriceE6, nextPeak,
-} from './vault-accounting.js';
+import { toBig, settleRedemption, sharesRedeemableNow, sharePriceE6 } from './vault-accounting.js';
 
 function netOf(network) {
 	return network === 'devnet' ? 'devnet' : 'mainnet';
-}
-
-/** Float USDC for the guarded transfer API (which meters in USD = USDC). */
-function atomicsToUsdcFloat(atomics) {
-	return Number(toBig(atomics)) / 10 ** USDC_DECIMALS;
 }
 
 /**
@@ -74,106 +60,6 @@ async function payoutUsdc({ vault, toAddress, atomics, userId, reason }) {
 		opts: { tipMode: 'off', confirmTimeoutMs: 45_000 },
 	});
 	return { signature: result.signature };
-}
-
-/**
- * Deposit `usdcAtomics` from the backer's chosen agent wallet into the vault and
- * mint shares. `backerAgent` is the owned agent row (with meta) funding it.
- *
- * @returns {Promise<object>} result envelope
- */
-export async function depositToVault({ vault, backerAgent, userId, usdcAtomics, minSharesOut, idempotencyKey }) {
-	const network = netOf(vault.network);
-	const amount = toBig(usdcAtomics);
-	if (amount <= 0n) return { status: 'failed', code: 'zero_amount', message: 'deposit must be positive' };
-	if (vault.status !== 'open') return { status: 'blocked', code: 'vault_not_open', message: `vault is ${vault.status} and not accepting deposits` };
-
-	// Per-backer cap (against the backer's lifetime contribution so far).
-	const existing = await getBacker(vault.id, userId);
-	const contributed = existing ? toBig(existing.deposited_atomics) : 0n;
-	if (depositExceedsCap(contributed, amount, vault.per_backer_cap_atomics)) {
-		return { status: 'blocked', code: 'backer_cap', message: 'this deposit would exceed the per-backer cap for this vault', detail: { cap_atomics: String(vault.per_backer_cap_atomics), contributed_atomics: String(contributed) } };
-	}
-
-	// Quote BEFORE any funds move. The vault NAV includes the live USDC balance of
-	// a public address, so an outside donation can inflate it until a deposit
-	// floors to zero shares. Refuse a deposit that would mint nothing, or fewer
-	// shares than the caller's min_shares_out.
-	const minOut = minSharesOut == null ? 1n : toBig(minSharesOut);
-	const floorShares = minOut > 1n ? minOut : 1n;
-	const quoteNav = await computeVaultNav(vault, await getOpenPositions(vault.id));
-	const quoted = sharesForDeposit(amount, quoteNav.navAtomics, vault.total_shares);
-	if (quoted <= 0n) return { status: 'blocked', code: 'zero_shares', message: 'this deposit is too small to mint any shares at the current vault price' };
-	if (quoted < floorShares) return { status: 'blocked', code: 'min_shares_out', message: 'this deposit would mint fewer shares than your minimum', detail: { quoted_shares: String(quoted), min_shares_out: String(floorShares) } };
-
-	// Real, guarded USDC transfer from the backer's agent wallet → vault wallet.
-	const transfer = await transferUsdcGuarded({
-		fromAgentId: backerAgent.id, fromUserId: userId, fromMeta: backerAgent.meta || {},
-		toAddress: vault.vault_address, usdc: atomicsToUsdcFloat(amount),
-		network, category: 'vault_back', idempotencyKey, destinationTrust: 'system',
-		rowMeta: { vault_id: vault.id, agent_id: vault.agent_id },
-	});
-	if (transfer.status === 'blocked') return { status: 'blocked', code: transfer.code, message: transfer.message || 'deposit blocked by the funding wallet spend policy' };
-	if (transfer.status === 'failed') return { status: 'failed', code: transfer.code, message: 'the deposit transfer did not settle — no shares were minted' };
-	const signature = transfer.signature;
-
-	// Mint shares exactly once for this on-chain settlement (idempotent on signature).
-	// Price against the NAV measured BEFORE this deposit: current NAV minus the
-	// amount that just landed in the wallet.
-	const positions = await getOpenPositions(vault.id);
-	const nav = await computeVaultNav(vault, positions);
-	const navBefore = nav.navAtomics > amount ? nav.navAtomics - amount : 0n;
-	const minted = sharesForDeposit(amount, navBefore, vault.total_shares);
-	if (minted < floorShares) {
-		// NAV moved between the quote and the mint: hand the funds back rather than keep them for no shares.
-		const secretVault = await getVaultWithSecret(vault.id);
-		let refund = null;
-		try {
-			refund = await payoutUsdc({ vault: secretVault, toAddress: backerAgent.meta.solana_address, atomics: amount, userId, reason: 'deposit_refund' });
-		} catch (e) {
-			logAudit({ userId, action: 'vault.deposit_refund_failed', resourceId: vault.id, meta: { usdc_atomics: String(amount), signature, error: String(e?.message || e) } });
-		}
-		return {
-			status: 'failed', code: 'min_shares_out', signature,
-			message: refund ? 'the vault price moved and the deposit would have minted too few shares; it was refunded' : 'the vault price moved and the deposit would have minted too few shares; the refund needs manual settlement',
-			detail: { refund_signature: refund?.signature || null },
-		};
-	}
-
-	const eventId = await recordVaultEvent({
-		vaultId: vault.id, type: 'deposit', userId, backerAgentId: backerAgent.id,
-		sharesDelta: String(minted), atomicsDelta: String(amount),
-		navAtomics: String(nav.navAtomics), sharePriceE6: String(sharePriceE6(navBefore, vault.total_shares)),
-		signature, status: 'ok', reason: 'deposit', idempotencyKey: `deposit:${signature}`,
-		meta: { nav_before_atomics: String(navBefore), minted_shares: String(minted) },
-	});
-	if (eventId == null) {
-		// A replay of an already-credited deposit — return the existing position, no double-mint.
-		const pos = await getBacker(vault.id, userId);
-		return { status: 'replayed', signature, shares: pos ? String(pos.shares) : '0' };
-	}
-
-	await applyBackerDelta({
-		vaultId: vault.id, userId, backerAgentId: backerAgent.id,
-		sharesDelta: minted, basisDelta: amount, depositedDelta: amount,
-	});
-	// Ratchet the share-price peak (a deposit mints at the current price, so this
-	// is a no-op on price — it just seeds the peak on the very first deposit).
-	const priceAfter = sharePriceE6(nav.navAtomics, toBig(vault.total_shares) + minted);
-	const updated = await applyVaultShareDelta(vault.id, minted, nextPeak(vault.peak_share_price_e6, priceAfter));
-
-	logAudit({ userId, action: 'vault.deposit', resourceId: vault.id, meta: { agent_id: vault.agent_id, usdc_atomics: String(amount), shares: String(minted), signature } });
-
-	const pos = await getBacker(vault.id, userId);
-	return {
-		status: 'ok', signature, explorer: explorerTxUrl(signature, network),
-		shares_minted: String(minted),
-		share_price_e6: String(sharePriceE6(navBefore, vault.total_shares)),
-		nav_atomics: String(nav.navAtomics),
-		total_shares: updated ? String(updated.total_shares) : String(toBig(vault.total_shares) + minted),
-		position: pos ? { shares: String(pos.shares), cost_basis_atomics: String(pos.cost_basis_atomics) } : null,
-		repriced: !nav.priced,
-	};
 }
 
 /**
