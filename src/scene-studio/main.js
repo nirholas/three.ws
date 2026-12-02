@@ -41,6 +41,7 @@ import { mountEmptyState } from './empty-state.js';
 import { createAgentPanel } from './agent-tab.js';
 import { mountCollab } from './collab/collab.js';
 import { createTslEditorPanel } from './tsl-editor.js';
+import { createAssetsPanel } from './assets-tab.js';
 import { enhanceAnimationA11y, enhanceToolbarA11y } from './toolbar-a11y.js';
 import { toast, toastError } from '../shared/toast.js';
 import { sanitizeRemoteScene } from './remote-scene.js';
@@ -80,6 +81,7 @@ sidebar.addTab('agent', 'Agent', createAgentPanel(editor));
 sidebar.addTab('nodes', 'Nodes', createTslEditorPanel(editor));
 const collab = mountCollab(editor, container);
 sidebar.addTab('collab', 'Collab', collab.panel);
+sidebar.addTab('assets', 'Assets', createAssetsPanel(editor).panel);
 sidebar.select('scene'); // addTab() auto-selects the tab it just added; keep Scene the default
 
 const menubar = new Menubar(editor);
@@ -210,6 +212,14 @@ async function importModelFromQuery() {
 	if (!/^https:\/\//.test(modelUrl) && !modelUrl.startsWith('/')) return;
 
 	window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+
+	const pathName = modelUrl.split('?')[0];
+	if (/\.(usd|usda|usdc|usdz)$/i.test(pathName)) {
+		const { importUsdWithFeedback } = await import('./usd-import.js');
+		const label = (params.get('name') || '').replace(/\s+/g, ' ').trim().slice(0, 64) || undefined;
+		await importUsdWithFeedback(editor, modelUrl, { label });
+		return;
+	}
 
 	try {
 		const res = await fetch(modelUrl);

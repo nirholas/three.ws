@@ -15,6 +15,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const FIXTURES = join(HERE, '..', 'fixtures', 'usd');
 const REFERENCE = JSON.parse(readFileSync(join(FIXTURES, 'reference-bounds.json'), 'utf8'));
 const WORKER_OUTPUTS = ['glasses-round', 'hat-baseball', 'hat-beanie', 'hat-cowboy', 'laurel-meetup'];
+// Set USD_E2E_SLOW=4 on a busy machine: every wait below scales with it.
+const SLOW = Number(process.env.USD_E2E_SLOW || 1);
 const CACHE = process.env.USD_REFERENCE_CACHE || join(tmpdir(), 'threews-usd-reference-assets');
 // Chromium's own performance note from the software GL used in CI, not from our code.
 const BENIGN = [/GL Driver Message \(OpenGL, Performance/, /GPU stall due to ReadPixels/];
@@ -31,7 +33,7 @@ function watch(page) {
 }
 
 async function opened(page) {
-	await page.waitForSelector('#usd-side:not([hidden]), #usd-failed:not([hidden])', { timeout: 150_000 });
+	await page.waitForSelector('#usd-side:not([hidden]), #usd-failed:not([hidden])', { timeout: 150_000 * SLOW });
 	if (await page.$('#usd-failed:not([hidden])')) throw new Error(`viewer refused the file: ${await page.textContent('#usd-fail-reason')}`);
 }
 
@@ -71,7 +73,7 @@ async function openAndCheck(page, problems, id, how) {
 }
 
 test.describe('/usd opens real USD with the right scale and up axis', () => {
-	test.describe.configure({ timeout: 240_000 });
+	test.describe.configure({ timeout: 240_000 * SLOW });
 
 	for (const id of WORKER_OUTPUTS) {
 		test(`usd-export worker output ${id}`, async ({ page }) => {
@@ -82,7 +84,7 @@ test.describe('/usd opens real USD with the right scale and up axis', () => {
 
 	test.describe('published reference assets', () => {
 		test.beforeAll(async () => {
-			test.setTimeout(600_000);
+			test.setTimeout(600_000 * SLOW);
 			await fetchReferenceAssets(CACHE);
 		});
 
@@ -106,7 +108,7 @@ test.describe('/usd opens real USD with the right scale and up axis', () => {
 });
 
 test.describe('/usd variants, measuring, export', () => {
-	test.describe.configure({ timeout: 240_000 });
+	test.describe.configure({ timeout: 240_000 * SLOW });
 
 	test('switching a variant changes the scene and the round trip keeps it', async ({ page }, info) => {
 		const problems = watch(page);
@@ -205,7 +207,7 @@ print(json.dumps(r))
 	test('a stage that cannot open shows a designed error with a way back', async ({ page }) => {
 		await page.goto('/usd');
 		await page.setInputFiles('#usd-file', { name: 'broken.usda', mimeType: 'text/plain', buffer: Buffer.from('this is not usd') });
-		await page.waitForSelector('#usd-failed:not([hidden])', { timeout: 120_000 });
+		await page.waitForSelector('#usd-failed:not([hidden])', { timeout: 120_000 * SLOW });
 		await expect(page.locator('#usd-fail-reason')).not.toBeEmpty();
 		await page.click('#usd-retry');
 		await expect(page.locator('#usd-empty')).toBeVisible();

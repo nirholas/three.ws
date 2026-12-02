@@ -762,13 +762,9 @@ function Loader( editor ) {
 
 					const contents = event.target.result;
 
-					const { USDLoader } = await import( 'three/addons/loaders/USDLoader.js' );
+					const { importUsdWithFeedback } = await import( '../../usd-import.js' );
 
-					const loader = new USDLoader( manager );
-					const group = loader.parse( contents );
-					group.name = filename;
-
-					editor.execute( new AddObjectCommand( editor, group ) );
+					await importUsdWithFeedback( editor, new Blob( [ contents ] ), { name: file.name, label: filename } );
 
 				}, false );
 				reader.readAsArrayBuffer( file );
