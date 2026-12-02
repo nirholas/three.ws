@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-02",
+			"title": "Floor plan doors swing on real hinges in Isaac Sim and Newton",
+			"summary": "Export a floor plan from Floor Plan to 3D as OpenUSD and every door is now its own rigid body on a revolute hinge. It closes flush into its doorway, opens to 90 degrees, and hinge damping brings a swinging door to rest, while the walls stay one static collider so doorways stay open for robots. Each door is kept from colliding with its own frame, which otherwise made doors jitter and fly between their stops. In NVIDIA's open-source Newton physics engine, all six doors of the sample apartment closed and opened to their exact stops with under 0.1 mm of hinge drift. Forge, the export_openusd MCP tool and the floor plan page now say how many hinged doors an export has.",
+			"tags": [
+				"feature"
+			],
+			"link": "/docs/openusd-export"
+		},
+		{
+			"date": "2026-12-02",
 			"title": "Synthetic training data colors grey objects, hides objects behind clutter, and measures itself",
 			"summary": "A new tint setting colors grey and white surfaces such as cardboard and metal cans, which a hue shift alone could not change, while colored surfaces only get deeper and are never washed out. Half the clutter now lands right beside the objects being labeled, so they get partly hidden the way they are on a real warehouse floor. Every dataset report now measures, per class, how widely colors spread and how often objects are hidden, and a compare command lines two datasets up. On matched runs the tint raised color saturation by 13 to 36 percent, and nearby clutter raised the share of partly hidden spray cans from about 6 to 16 percent. These figures describe the training data: whether a detector improves on real cameras still has to be scored on real labeled images.",
 			"tags": ["improvement"],

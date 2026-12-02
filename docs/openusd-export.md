@@ -6,7 +6,10 @@ hulls, a rigid body with a real mass, a friction material, semantic class
 labels, and UsdSkel skeletons for rigged avatars. Drop the `.usdz` into a scene
 and it falls, collides and labels itself in synthetic-data output. Buildings,
 trees and terrain are the exception: they export as static colliders on their
-exact mesh, so they stay put and their doorways stay open.
+exact mesh, so they stay put and their doorways stay open. Doors marked as
+hinged in the GLB (every door from [Floor Plan to 3D](./floor-plan-to-3d.md)
+is) become their own rigid bodies on revolute joints, so a robot can push them
+open.
 
 Three ways in, one code path behind them:
 
@@ -120,6 +123,53 @@ triangles, with the same physics material and no `RigidBodyAPI` or mass. The
 same apartment then blocks 0% of its open floor. `report.json` records
 `collision.method` as `exact triangle mesh (static body)`.
 
+### Hinged parts (doors)
+
+Inside a static asset, any glTF node whose `extras` carry a `threews_physics`
+joint becomes an articulated part. /floor-plan-to-3d writes one on every door
+leaf's hinge node (three.js `userData` is exported as glTF `extras`):
+
+```json
+{ "threews_physics": { "joint": "revolute", "axis": [0, 1, 0],
+                       "lower_deg": -70, "upper_deg": 20,
+                       "label": "door", "density": 500 } }
+```
+
+`axis` is in the node's own frame, the node's origin is the hinge, and the
+limits are degrees from the pose the file is in (the floor plan draws doors
+70 degrees open, so -70 is closed and +20 is fully open). For each part the
+exporter writes:
+
+```
+/<AssetName>/Parts/<Door_1>  Xform, PhysicsRigidBodyAPI, PhysicsMassAPI,
+                             PhysicsFilteredPairsAPI -> /Collisions/Mesh,
+                             SemanticsLabelsAPI:class = "door"
+  /<leaf mesh>               the visual mesh, moved out of /Geometry
+  /Collision                 convex hull of the leaf (approximation convexHull)
+  /Joint                     PhysicsRevoluteJoint, body0 = the asset root
+                             (or an enclosing part), body1 = the part, limits
+                             from the file, collision between the two off,
+                             PhysicsDriveAPI:angular with stiffness 0 and the
+                             damping that settles a swing in about 1.5 s
+```
+
+The leaf is left out of the static collider, so the closed door is the only
+thing in its doorway. A part hinged on the building is also filtered against
+the building's static collider (`physics:filteredPairs`): a leaf hangs in its
+frame with millimetres to spare, closer than any solver's contact offset, and
+both PhysX and Newton apply a joint's `collisionEnabled = false` only between
+two bodies, never against static geometry. Without the filter the leaf rubs on
+its jambs every frame and gets flung between its stops (the hinge test below
+measured 169 rad/s spikes and 2.8 cm of hinge drift before the fix). The
+joint limits already keep the leaf inside the opening, and every other body
+(a robot, a dropped box) still collides with it. Mass is the leaf's volume times `density` (600 kg/m3
+when omitted). The floor plan hinges each leaf 2.5 cm inside the opening and
+1 cm above the floor, so it clears the jambs and the floor at every angle.
+Only `revolute` is supported; any other joint type, a part on a moving asset
+(a chair, say) or a rigged file leaves the part as fixed geometry and says so
+in `warnings`. `report.json` lists every part under `physics.articulated`
+with its anchor, axis, limits, mass, inertia about the hinge and damping.
+
 The method string (for example `volume x density; volume from sum of convex
 hull volumes (visual mesh is not watertight)`) is written into the root prim's
 `customData` and into `report.json`, so anyone reading the asset can see where
@@ -191,6 +241,34 @@ result in [`openusd-export/drop-test.json`](openusd-export/drop-test.json)):
 Newton is used here for this test only. Omniverse and Isaac Sim themselves
 were not run in this check; the files pass the validator Omniverse ships.
 
+### Door hinge test
+
+[`workers/usd-export/hinge_test.py`](../workers/usd-export/hinge_test.py)
+loads an exported building into Newton and, for every part listed under
+`physics.articulated`, pushes the leaf closed with 25 N m about the hinge for
+2 s, pushes it open for 2 s, kicks it toward closed for 0.25 s and lets it
+coast for 2 s (60 fps, 10 XPBD substeps). Mass, joint frame, limits and
+damping all come from the file; nothing is re-specified. `--trace out.jsonl`
+writes the angle, speed, hinge drift and contact count of every frame.
+
+Run on the sample apartment from /floor-plan-to-3d (the GLB downloaded in the
+browser, exported with `--label building`) in **Newton 1.8.0** (Warp 1.20.0,
+XPBD, CPU); result in
+[`openusd-export/hinge-test.json`](openusd-export/hinge-test.json):
+
+| Check | Result (all six doors) |
+|---|---|
+| Bodies and joints imported | 6 rigid bodies, 6 revolute joints, 1 static collider |
+| Mass read back from the USD | identical to the authored mass (33.12 kg, and 35.19 kg for the wider door) |
+| Pushed closed | stops at -70.0 degrees, flush in the doorway, never past it |
+| Pushed open | stops at +20.0 degrees (90 degrees from the wall), never past it |
+| Hinge drift | at most 0.06 mm |
+| Kicked toward closed from fully open, then released | damping brings it to rest at +4.1 to +6.7 degrees, 13 to 16 degrees from where it started and far from the closed stop (angular speed under 0.0013 rad/s) |
+| Verdict | passed |
+
+Newton reads the same UsdPhysics schemas Isaac Sim's PhysX does, but this is a
+Newton run, not an Isaac Sim one.
+
 ## Previews
 
 Rendered from the exported files with
@@ -252,8 +330,9 @@ share the 3D status limit. Errors use the platform shape `{ error, message }`:
 | 502 | `worker_unavailable` | the exporter is not answering; retry in a minute |
 | 503 | `not_configured` | the API service is missing `GCP_USD_EXPORT_URL` or `GCP_RECONSTRUCTION_KEY` |
 
-`summary` carries `label`, `size_m`, `mass_kg`, `hulls`, `static_body`, `rigged`, `joints`,
-`scale_method` and the per-file validator counts.
+`summary` carries `label`, `size_m`, `mass_kg`, `hulls`, `static_body`, `articulated` (the
+number of hinged parts), `articulated_labels`, `rigged`, `joints`, `scale_method` and the
+per-file validator counts.
 
 ## MCP tool: `export_openusd`
 
@@ -295,8 +374,10 @@ as tool errors with the API's codes.
 - **Generic class for pipeline prompts.** Models made from an image or by
   auto-rig have no object word in their prompt and fall back to the `object`
   class (density 700 kg/m3). Pass `label` for a better size and mass.
-- **Single rigid body.** Articulated objects (doors, wheels, drawers) export
-  as one body; there are no physics joints between parts.
+- **Joints only on static assets.** Hinged parts are articulated inside
+  buildings, terrain and trees, where the rest of the asset stays put. A moving
+  object (a cabinet with a door, a car with wheels) still exports as one rigid
+  body, and only `revolute` joints are read.
 - **Draco GLBs are refused** with a message; meshopt is supported.
 
 ## Running it
@@ -307,5 +388,6 @@ as tool errors with the API's codes.
 | Preview renderer test (needs matplotlib) | `cd workers/usd-export && python test_preview.py` |
 | API and MCP tests | `npx vitest run tests/forge-export-usd.test.js tests/mcp-export-openusd.test.js` |
 | Benchmark real creations | `USD_EXPORT_KEY=... python workers/usd-export/bench.py --worker <url> --json docs/openusd-export/bench-results.json` |
-| Drop test | `pip install newton warp-lang && python workers/usd-export/drop_test.py out/asset.usd` |
+| Drop test | `pip install 'newton[importers]' && python workers/usd-export/drop_test.py out/asset.usd` |
+| Door hinge test | `pip install 'newton[importers]' && python workers/usd-export/hinge_test.py out/asset.usd` |
 | Deploy the worker | see [`workers/usd-export/README.md`](../workers/usd-export/README.md#deploy) |

@@ -1,0 +1,162 @@
+{
+  "engine": "Newton 1.8.0 (Warp 1.20.0, XPBD, CPU)",
+  "asset": "Sample apartment from /floor-plan-to-3d (sample-apartment.glb, downloaded in the browser), exported with export.py --label building",
+  "torque_n_m": 25.0,
+  "seconds_per_phase": 2.0,
+  "bodies": 6,
+  "joints": 6,
+  "static_shapes": 1,
+  "parts": [
+    {
+      "part": "/Building/Parts/Door_2_1",
+      "label": "door",
+      "limits_deg": [
+        -70.0,
+        20.0
+      ],
+      "authored_mass_kg": 33.1172,
+      "imported_mass_kg": 33.1172,
+      "closed_angle_deg": -70.0,
+      "min_angle_deg": -70.0,
+      "open_angle_deg": 20.0,
+      "max_angle_deg": 20.0,
+      "hinge_drift_m": 4e-05,
+      "rest_angle_after_kick_deg": 4.07,
+      "settled_max_angular_speed_last_0_5s": 0.00069,
+      "checks": {
+        "mass_imported": true,
+        "closes_to_lower_limit": true,
+        "opens_to_upper_limit": true,
+        "hinge_holds": true,
+        "damping_settles": true
+      },
+      "passed": true
+    },
+    {
+      "part": "/Building/Parts/Door_2_2",
+      "label": "door",
+      "limits_deg": [
+        -70.0,
+        20.0
+      ],
+      "authored_mass_kg": 33.1172,
+      "imported_mass_kg": 33.1172,
+      "closed_angle_deg": -70.0,
+      "min_angle_deg": -70.0,
+      "open_angle_deg": 20.0,
+      "max_angle_deg": 20.0,
+      "hinge_drift_m": 6e-05,
+      "rest_angle_after_kick_deg": 4.07,
+      "settled_max_angular_speed_last_0_5s": 0.00062,
+      "checks": {
+        "mass_imported": true,
+        "closes_to_lower_limit": true,
+        "opens_to_upper_limit": true,
+        "hinge_holds": true,
+        "damping_settles": true
+      },
+      "passed": true
+    },
+    {
+      "part": "/Building/Parts/Door_3_1",
+      "label": "door",
+      "limits_deg": [
+        -70.0,
+        20.0
+      ],
+      "authored_mass_kg": 35.19,
+      "imported_mass_kg": 35.19,
+      "closed_angle_deg": -70.0,
+      "min_angle_deg": -70.0,
+      "open_angle_deg": 20.0,
+      "max_angle_deg": 20.0,
+      "hinge_drift_m": 2e-05,
+      "rest_angle_after_kick_deg": 6.71,
+      "settled_max_angular_speed_last_0_5s": 0.00125,
+      "checks": {
+        "mass_imported": true,
+        "closes_to_lower_limit": true,
+        "opens_to_upper_limit": true,
+        "hinge_holds": true,
+        "damping_settles": true
+      },
+      "passed": true
+    },
+    {
+      "part": "/Building/Parts/Door_4_1",
+      "label": "door",
+      "limits_deg": [
+        -70.0,
+        20.0
+      ],
+      "authored_mass_kg": 33.1172,
+      "imported_mass_kg": 33.1172,
+      "closed_angle_deg": -70.0,
+      "min_angle_deg": -70.0,
+      "open_angle_deg": 20.0,
+      "max_angle_deg": 20.0,
+      "hinge_drift_m": 6e-05,
+      "rest_angle_after_kick_deg": 4.07,
+      "settled_max_angular_speed_last_0_5s": 0.00051,
+      "checks": {
+        "mass_imported": true,
+        "closes_to_lower_limit": true,
+        "opens_to_upper_limit": true,
+        "hinge_holds": true,
+        "damping_settles": true
+      },
+      "passed": true
+    },
+    {
+      "part": "/Building/Parts/Door_6_1",
+      "label": "door",
+      "limits_deg": [
+        -70.0,
+        20.0
+      ],
+      "authored_mass_kg": 33.1172,
+      "imported_mass_kg": 33.1172,
+      "closed_angle_deg": -70.0,
+      "min_angle_deg": -70.0,
+      "open_angle_deg": 20.0,
+      "max_angle_deg": 20.0,
+      "hinge_drift_m": 6e-05,
+      "rest_angle_after_kick_deg": 4.07,
+      "settled_max_angular_speed_last_0_5s": 0.00049,
+      "checks": {
+        "mass_imported": true,
+        "closes_to_lower_limit": true,
+        "opens_to_upper_limit": true,
+        "hinge_holds": true,
+        "damping_settles": true
+      },
+      "passed": true
+    },
+    {
+      "part": "/Building/Parts/Door_8_1",
+      "label": "door",
+      "limits_deg": [
+        -70.0,
+        20.0
+      ],
+      "authored_mass_kg": 33.1172,
+      "imported_mass_kg": 33.1172,
+      "closed_angle_deg": -70.0,
+      "min_angle_deg": -70.0,
+      "open_angle_deg": 20.0,
+      "max_angle_deg": 20.0,
+      "hinge_drift_m": 4e-05,
+      "rest_angle_after_kick_deg": 4.07,
+      "settled_max_angular_speed_last_0_5s": 0.00059,
+      "checks": {
+        "mass_imported": true,
+        "closes_to_lower_limit": true,
+        "opens_to_upper_limit": true,
+        "hinge_holds": true,
+        "damping_settles": true
+      },
+      "passed": true
+    }
+  ],
+  "passed": true
+}

@@ -28,6 +28,7 @@ identical.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import math
 import sys
@@ -190,7 +191,9 @@ def main(argv=None):
     ap.add_argument("--seconds", type=float, default=2.0, help="length of the close, open and coast phases")
     ap.add_argument("--trace", help="write one JSON line per frame and part (angle, speed, drift, contacts)")
     args = ap.parse_args(argv)
-    res = run(args.usd, args.torque, args.seconds, trace=args.trace)
+    # Warp prints its init banner and kernel loads to stdout; keep stdout pure JSON.
+    with contextlib.redirect_stdout(sys.stderr):
+        res = run(args.usd, args.torque, args.seconds, trace=args.trace)
     print(json.dumps(res, indent=2))
     return 0 if res["passed"] else 1
 
