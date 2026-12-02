@@ -75,6 +75,14 @@ describe('region and age gate', () => {
 		on();
 		expect(evaluateGate({ req: req('DE'), attestation: att, stakesEnabled: false })).toMatchObject({ available: false, reason: 'paused' });
 	});
+	it('never lets the region override reopen a comprehensively sanctioned country', () => {
+		on();
+		process.env.EVENT_MARKETS_STAKING_BLOCKED_COUNTRIES = 'US';
+		for (const c of ['CU', 'IR', 'KP', 'SY', 'RU', 'BY']) {
+			expect(evaluateGate({ req: req(c), attestation: { ...att, country: c }, stakesEnabled: true, agreementSigned: true }).reason, c).toBe('region_blocked');
+		}
+		expect(evaluateGate({ req: req('US'), attestation: { ...att, country: 'US' }, stakesEnabled: true, agreementSigned: true }).reason).toBe('region_blocked');
+	});
 	it('treats an unknown region as blocked and a blocked region as blocked', () => {
 		on();
 		expect(evaluateGate({ req: req(null), attestation: att, stakesEnabled: true }).reason).toBe('region_unknown');
@@ -85,7 +93,17 @@ describe('region and age gate', () => {
 		expect(evaluateGate({ req: req('DE'), attestation: null, stakesEnabled: true })).toMatchObject({ reason: 'attestation_required', needs_attestation: true });
 		expect(evaluateGate({ req: req('DE'), attestation: { ...att, terms_version: 'old' }, stakesEnabled: true }).reason).toBe('attestation_required');
 		expect(evaluateGate({ req: req('DE'), attestation: { ...att, country: 'NL' }, stakesEnabled: true }).reason).toBe('attestation_region_changed');
-		expect(evaluateGate({ req: req('DE'), attestation: att, stakesEnabled: true })).toMatchObject({ available: true, reason: null });
+		expect(evaluateGate({ req: req('DE'), attestation: att, stakesEnabled: true, agreementSigned: true })).toMatchObject({ available: true, reason: null });
+	});
+	it('needs the signed Real-Funds Agreements (ToS, Risk Disclosure, Agent Wallet) before any stake', () => {
+		on();
+		const g = evaluateGate({ req: req('DE'), attestation: att, stakesEnabled: true, agreementSigned: false });
+		expect(g).toMatchObject({ available: false, reason: 'agreement_required', needs_agreement: true, needs_attestation: false });
+		expect(g.sign_path).toBe('/legal/agreements');
+		expect(evaluateGate({ req: req('DE'), attestation: att, stakesEnabled: true }).reason).toBe('agreement_required');
+		// Region and attestation refusals still come first, so the user fixes the cheaper thing first.
+		expect(evaluateGate({ req: req('US'), attestation: att, stakesEnabled: true, agreementSigned: false }).reason).toBe('region_blocked');
+		expect(evaluateGate({ req: req('DE'), attestation: null, stakesEnabled: true, agreementSigned: false }).reason).toBe('attestation_required');
 	});
 });
 

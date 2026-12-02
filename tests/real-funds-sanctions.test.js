@@ -69,11 +69,13 @@ describe('sanctions screening', () => {
 		expect(await requireRealFundsAgreement(reqFrom('KP'), res, { userId: 'u1', network: 'devnet' })).toBe(true);
 	});
 
-	it('honors the env override', async () => {
+	it('lets the env override add countries but never drop a sanctioned one', async () => {
 		process.env.REAL_FUNDS_BLOCKED_COUNTRIES = 'FR';
 		try {
 			expect(isSanctionedRequest(reqFrom('FR'))).toBe(true);
-			expect(isSanctionedRequest(reqFrom('CU'))).toBe(false);
+			// A mistaken override must not silently reopen a comprehensively sanctioned jurisdiction.
+			for (const c of SANCTIONED_COUNTRIES) expect(isSanctionedRequest(reqFrom(c)), c).toBe(true);
+			expect(isSanctionedRequest(reqFrom('DE'))).toBe(false);
 		} finally {
 			delete process.env.REAL_FUNDS_BLOCKED_COUNTRIES;
 		}

@@ -10,6 +10,7 @@ import { TOKENS, TERMS_VERSION, stakingConfig } from './config.js';
 import { buildPayoutTx, buildStakeTx, readPool, readPosition } from './chain.js';
 import { accountExposure, getAttestation, getPoolByMarket, getSettings, saveAttestation } from './store.js';
 import { clientCountry } from '../../client-geo.js';
+import { hasCurrentAgreement } from '../../real-funds-agreement.js';
 
 const str = (v) => (v == null ? null : v.toString());
 
@@ -33,11 +34,13 @@ function parseAmount(raw) {
 }
 
 async function gateFor(req, principal) {
-	const [attestation, settings] = await Promise.all([
+	const [attestation, settings, agreementSigned] = await Promise.all([
 		principal?.userId ? getAttestation(principal.userId) : null,
 		getSettings(),
+		// A database failure reads as unsigned: the stake is refused, never let through.
+		principal?.userId ? hasCurrentAgreement(principal.userId).catch(() => false) : false,
 	]);
-	const gate = evaluateGate({ req, attestation, stakesEnabled: settings.stakesEnabled });
+	const gate = evaluateGate({ req, attestation, stakesEnabled: settings.stakesEnabled, agreementSigned });
 	return { ...gate, message: gate.reason ? GATE_MESSAGES[gate.reason] : null, signed_in: Boolean(principal?.userId) };
 }
 

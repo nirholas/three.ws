@@ -34,22 +34,23 @@ import {
 	RISK_ACK_VERSION,
 	normalizeSignatureName,
 } from '../../public/risk-ack.js';
+import { SANCTIONED_COUNTRIES, blockedCountrySet } from './sanctioned-countries.js';
 
 /**
  * Comprehensively sanctioned jurisdictions, refused with HTTP 451 before any
- * real-funds action. Override with REAL_FUNDS_BLOCKED_COUNTRIES (comma-separated
- * ISO 3166-1 alpha-2 codes). Unknown country never blocks.
+ * real-funds action. REAL_FUNDS_BLOCKED_COUNTRIES (comma-separated ISO 3166-1
+ * alpha-2 codes) ADDS countries to this set; it can never remove one, so a
+ * mistaken override cannot reopen a sanctioned jurisdiction. Unknown country
+ * never blocks.
  */
-export const SANCTIONED_COUNTRIES = Object.freeze(new Set(['CU', 'IR', 'KP', 'SY', 'RU', 'BY']));
+export { SANCTIONED_COUNTRIES };
 
 // Sanctioned regions of Ukraine (Crimea incl. Sevastopol, Donetsk, Luhansk). The
 // edge geo header carries "UA,<region>,<city>", so these match on the region name.
 const SANCTIONED_UA_REGIONS = /\b(crimea|sevastopol|donetsk|luhansk|lugansk)\b/i;
 
 function blockedCountries() {
-	const raw = process.env.REAL_FUNDS_BLOCKED_COUNTRIES;
-	if (raw === undefined || raw === '') return SANCTIONED_COUNTRIES;
-	return new Set(raw.split(',').map((c) => c.trim().toUpperCase()).filter(Boolean));
+	return blockedCountrySet(process.env.REAL_FUNDS_BLOCKED_COUNTRIES);
 }
 
 /** True when the edge geo header places the request in a sanctioned jurisdiction. Pure. */

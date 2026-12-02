@@ -5,6 +5,7 @@
 // EVENT_MARKETS_STAKING_ENABLED=1.
 
 import { env } from '../../env.js';
+import { blockedCountrySet } from '../../sanctioned-countries.js';
 
 export const CLUSTERS = {
 	localnet: { rpc: 'http://127.0.0.1:8899' },
@@ -40,6 +41,8 @@ export const VOID_AFTER_LOCK_SECONDS = 7 * 24 * 3600;
 
 export const TERMS_VERSION = '2026-10-13';
 
+const DEFAULT_STAKING_BLOCKED = ['US', 'GB', 'FR', 'AU', 'SG', 'CN', 'KP', 'IR', 'CU', 'SY', 'RU', 'BY', 'MM', 'SD', 'SS'];
+
 export function stakingConfig() {
 	const cluster = process.env.EVENT_MARKETS_STAKE_CLUSTER || 'devnet';
 	if (!CLUSTERS[cluster]) throw new Error(`EVENT_MARKETS_STAKE_CLUSTER must be one of ${Object.keys(CLUSTERS).join(', ')}`);
@@ -49,8 +52,9 @@ export function stakingConfig() {
 		rpcUrl: process.env.EVENT_MARKETS_STAKE_RPC_URL
 			|| (cluster === 'mainnet' ? env.SOLANA_RPC_URL : cluster === 'devnet' ? env.SOLANA_RPC_URL_DEVNET : CLUSTERS.localnet.rpc),
 		minAge: Number(process.env.EVENT_MARKETS_STAKING_MIN_AGE || 21),
-		blockedCountries: new Set((process.env.EVENT_MARKETS_STAKING_BLOCKED_COUNTRIES || 'US,GB,FR,AU,SG,CN,KP,IR,CU,SY,RU,BY,MM,SD,SS')
-			.split(',').map((c) => c.trim().toUpperCase()).filter(Boolean)),
+		// The override replaces the default list but is always unioned with the
+		// comprehensively sanctioned set, which it can never remove.
+		blockedCountries: blockedCountrySet(process.env.EVENT_MARKETS_STAKING_BLOCKED_COUNTRIES, DEFAULT_STAKING_BLOCKED),
 	};
 }
 

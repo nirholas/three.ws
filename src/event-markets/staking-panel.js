@@ -8,6 +8,7 @@
 // free-to-play leaderboard. Guide: docs/event-markets-staking.md.
 
 import { api, h, pct, when } from './common.js';
+import { ensureRiskAck } from '../shared/risk-ack.js';
 
 const PROVIDERS = [
 	{ name: 'Phantom', detect: () => window.phantom?.solana || (window.solana?.isPhantom && window.solana) },
@@ -72,6 +73,18 @@ export function stakingPanel({ slug, getMarket, signedIn, requireSignIn, toast, 
 		await load();
 	});
 
+	// Staking needs the same signed Real-Funds Agreements as every real-funds action.
+	// The shared dialog signs in place, then the gate is re-read from the server.
+	const signAgreements = () => guard(async () => {
+		if (!signedIn() && !(await requireSignIn())) return;
+		if (!(await ensureRiskAck({ context: 'event-market-stake' }))) {
+			S.note = 'Staking stays locked until the agreements are signed. Free picks are unaffected.';
+			return;
+		}
+		S.note = '';
+		await load();
+	});
+
 	const quote = () => guard(async () => {
 		if (!signedIn() && !(await requireSignIn())) return;
 		if (!S.wallet) await connect();
@@ -130,6 +143,12 @@ export function stakingPanel({ slug, getMarket, signedIn, requireSignIn, toast, 
 				h('button', { class: 'em-btn primary', type: 'button', disabled: S.busy, onclick: () => payout(pos.claimable ? 'claim' : 'refund') }, pos.claimable ? 'Claim winnings' : 'Claim refund'));
 		} else if (v.status !== 'open') {
 			kids.push(h('p', { class: 'em-note' }, v.status === 'resolved' ? 'This staked market is resolved. Winners claim from their own wallet.' : 'This staked market is closed.'));
+		} else if (v.gate.needs_agreement) {
+			kids.push(
+				h('p', { class: 'em-note' }, v.gate.message),
+				h('div', { class: 'row' },
+					h('button', { class: 'em-btn primary', type: 'button', disabled: S.busy, onclick: signAgreements }, 'Review and sign'),
+					h('a', { class: 'em-btn', href: v.gate.sign_path || '/legal/agreements' }, 'Read the agreements')));
 		} else if (!v.gate.available && !v.gate.needs_attestation) {
 			kids.push(h('p', { class: 'em-note' }, v.gate.message));
 		} else if (v.gate.needs_attestation) {
