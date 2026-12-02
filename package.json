@@ -617,6 +617,7 @@
 		"forge:error-codes": "node scripts/forge-error-codes.mjs",
 		"forge:lanes": "node scripts/forge-protected-lanes.mjs",
 		"forge:funnel": "node scripts/forge-funnel-report.mjs",
+		"usage:report": "node scripts/usage-report.mjs",
 		"forge:walkthrough": "node scripts/forge-live-walkthrough.mjs",
 		"forge:tripo": "node scripts/tripo-lane-report.mjs",
 		"trellis2:benchmark": "node scripts/trellis2-benchmark.mjs",
