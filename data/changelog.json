@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-02",
+			"title": "Open a lidar scan of any size, pull out its floor plan and export IFC",
+			"summary": "A new Reality Capture page streams point clouds in the browser from a COPC file, so a 364 million point stadium opens as fast as a room because only the pieces in view are fetched. You can colour by photo colour, intensity, classification or height, shade depth edges, cut the cloud with a section box and measure distances by clicking points. For a scanned room, one button finds the floor, ceiling and walls, traces them into a floor plan in metres and draws the walls on the scan; on real apartment scans the wall to wall distances land within 1 to 4 cm of the dataset's reference model. The result exports as a GLB with the scan as a reference layer, as OpenUSD, or as an IFC that opens in IfcOpenShell, and an existing IFC can be loaded beside the scan and saved back. LAS, LAZ and E57 files are converted by a new scale-to-zero worker.",
+			"tags": ["feature"],
+			"link": "/reality-capture"
+		},
+		{
+			"date": "2026-12-02",
 			"title": "Pages now say plainly that making a 3D model needs a free account",
 			"summary": "Making a model on three.ws has needed a free account for a while, but some pages still promised generation with no account or no signup. The press page and press kit, the OpenAI partner page, Workbench, AR Forge, the job watch page and the free NVIDIA tutorial now say it is free on a three.ws account. The OpenAI page lists how the 3D Studio connector signs in (OAuth from the connector, or an API key). The privacy policy section on the ChatGPT 3D Actions endpoint now says it needs an account and that models it makes are filed under that account. A test keeps these pages from promising anonymous generation again.",
 			"tags": [

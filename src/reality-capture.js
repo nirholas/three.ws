@@ -17,7 +17,7 @@ import { exportUsd } from './forge-openusd.js';
 
 const $ = (id) => document.getElementById(id);
 const el = Object.fromEntries(
-	['view', 'hud', 'fps', 'pts', 'total', 'viewbar', 'fit', 'top', 'another', 'empty-back', 'source-line', 'empty', 'samples', 'pick', 'file', 'url-form', 'url', 'loading', 'loading-title', 'loading-detail', 'bar', 'bar-fill', 'error', 'error-text', 'error-back', 'modes', 'size', 'budget', 'edl', 'box', 'box-sliders', 'measure', 'measure-clear', 'measure-hint', 'measures', 'plan-note', 'extract', 'show-plan', 'facts', 'plan', 'ifc-pick', 'ifc-align', 'ifc-save', 'ifc-ctl', 'ifc-opacity', 'ifc-dx', 'ifc-dy', 'ifc-dz', 'ifc-rot', 'ifc-file', 'ref-cloud', 'glb', 'ifc-out', 'usd', 'usd-box', 'usd-bar', 'usd-status', 'usd-files', 'status'].map((k) => [k, $(k.startsWith('rc-') ? k : `rc-${k}`)]),
+	['view', 'hud', 'fps', 'pts', 'total', 'viewbar', 'fit', 'top', 'another', 'bench', 'empty-back', 'source-line', 'empty', 'samples', 'pick', 'file', 'url-form', 'url', 'loading', 'loading-title', 'loading-detail', 'bar', 'bar-fill', 'error', 'error-text', 'error-back', 'modes', 'size', 'budget', 'edl', 'box', 'box-sliders', 'measure', 'measure-clear', 'measure-hint', 'measures', 'plan-note', 'extract', 'show-plan', 'facts', 'plan', 'ifc-pick', 'ifc-align', 'ifc-save', 'ifc-ctl', 'ifc-opacity', 'ifc-dx', 'ifc-dy', 'ifc-dz', 'ifc-rot', 'ifc-file', 'ref-cloud', 'glb', 'ifc-out', 'usd', 'usd-box', 'usd-bar', 'usd-status', 'usd-files', 'status'].map((k) => [k, $(k.startsWith('rc-') ? k : `rc-${k}`)]),
 );
 
 const SAMPLES = [
@@ -300,6 +300,19 @@ function bindControls() {
 	el.edl.addEventListener('change', () => state.viewer?.setEdl(el.edl.checked));
 	el.fit.addEventListener('click', () => state.viewer?.frameAll());
 	el.top.addEventListener('click', () => state.viewer?.planView());
+	el.bench.addEventListener('click', async () => {
+		if (!state.viewer?.info) return;
+		el.bench.disabled = true;
+		el.bench.textContent = 'Measuring…';
+		setStatus('Orbiting the cloud for 8 seconds to measure the frame rate on this device.', 'info');
+		try {
+			const r = await state.viewer.benchmark(8);
+			setStatus(`Benchmark: <strong>${r.fps.toFixed(0)} fps</strong> average, median frame ${r.p50Ms.toFixed(1)} ms, 95th percentile ${r.p95Ms.toFixed(1)} ms, with ${fmtCount(r.points)} points drawn (budget ${fmtCount(r.budget)}).`, r.fps >= 30 ? 'success' : 'info');
+		} finally {
+			el.bench.disabled = false;
+			el.bench.textContent = 'Benchmark';
+		}
+	});
 	el.another.addEventListener('click', () => {
 		el['empty-back'].hidden = false;
 		showOverlay('empty');
