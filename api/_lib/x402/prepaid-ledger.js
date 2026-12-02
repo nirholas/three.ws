@@ -214,7 +214,7 @@ export async function getBalance({ payer, network, asset }) {
  * the stored balances and batches, so a code path that edited one without the
  * other shows up as a non-zero delta.
  *
- *   balanceDelta = deposits - (reserved + committed debits) - sum(balances)
+ *   balanceDelta = deposits - (reserved + committed debits) - withdrawals(not failed) - sum(balances)
  *   batchDelta   = committed debits with a batch - non-failed batch totals
  *   settleDelta  = confirmed batch totals - committed debits in confirmed batches
  *
@@ -223,7 +223,7 @@ export async function getBalance({ payer, network, asset }) {
  * (deposits - settled by construction, so balanceDelta covers it).
  *
  * @returns {Promise<{
- *   depositsAtomics: bigint, debitsAtomics: bigint, refundedAtomics: bigint,
+ *   depositsAtomics: bigint, debitsAtomics: bigint, refundedAtomics: bigint, withdrawnAtomics: bigint,
  *   settledAtomics: bigint, balancesAtomics: bigint, heldAtomics: bigint,
  *   balanceDelta: bigint, batchDelta: bigint, settleDelta: bigint,
  *   delta: bigint, driftedAccounts: Array<{payer:string,network:string,asset:string,expected:bigint,actual:bigint}>,
@@ -235,6 +235,8 @@ export async function reconcile({ stuckBatchMinutes = 30 } = {}) {
 			coalesce((select sum(amount_atomic) from x402_prepaid_entries where kind = 'deposit'), 0)::text as deposits,
 			coalesce((select sum(amount_atomic) from x402_prepaid_entries where kind = 'debit' and state in ('reserved', 'committed')), 0)::text as debits,
 			coalesce((select sum(amount_atomic) from x402_prepaid_entries where kind = 'debit' and state = 'refunded'), 0)::text as refunded,
+			coalesce((select sum(amount_atomic) from x402_prepaid_withdrawals where status <> 'failed'), 0)::text as withdrawn,
+			coalesce((select sum(amount_atomic) from x402_prepaid_withdrawals where status in ('pending', 'unconfirmed')), 0)::text as withdrawing,
 			coalesce((select sum(balance_atomic) from x402_prepaid_accounts), 0)::text as balances,
 			coalesce((select sum(amount_atomic) from x402_prepaid_entries where kind = 'debit' and state = 'committed' and batch_id is not null), 0)::text as batched,
 			coalesce((select sum(total_atomic) from x402_prepaid_batches where status <> 'failed'), 0)::text as batch_totals,
@@ -244,26 +246,33 @@ export async function reconcile({ stuckBatchMinutes = 30 } = {}) {
 			(select count(*) from x402_prepaid_entries where state = 'reserved'
 			   and created_at < now() - make_interval(secs => ${PREPAID_RESERVATION_TTL_SECONDS}::double precision))::int as stale,
 			(select count(*) from x402_prepaid_batches where status in ('pending', 'unconfirmed')
+			   and created_at < now() - make_interval(secs => ${Number(stuckBatchMinutes) * 60}::double precision))::int
+			+ (select count(*) from x402_prepaid_withdrawals where status in ('pending', 'unconfirmed')
 			   and created_at < now() - make_interval(secs => ${Number(stuckBatchMinutes) * 60}::double precision))::int as stuck
 	`;
 	const drifted = await sql`
 		select a.payer, a.network, a.asset,
-		       (coalesce(d.dep, 0) - coalesce(x.deb, 0))::text as expected,
+		       (coalesce(d.dep, 0) - coalesce(x.deb, 0) - coalesce(w.wd, 0))::text as expected,
 		       a.balance_atomic::text as actual
 		from x402_prepaid_accounts a
 		left join (select payer, network, asset, sum(amount_atomic) dep from x402_prepaid_entries
 		           where kind = 'deposit' group by 1, 2, 3) d using (payer, network, asset)
 		left join (select payer, network, asset, sum(amount_atomic) deb from x402_prepaid_entries
 		           where kind = 'debit' and state in ('reserved', 'committed') group by 1, 2, 3) x using (payer, network, asset)
-		where a.balance_atomic <> coalesce(d.dep, 0) - coalesce(x.deb, 0)
+		left join (select payer, network, asset, sum(amount_atomic) wd from x402_prepaid_withdrawals
+		           where status <> 'failed' group by 1, 2, 3) w using (payer, network, asset)
+		where a.balance_atomic <> coalesce(d.dep, 0) - coalesce(x.deb, 0) - coalesce(w.wd, 0)
 		limit 20
 	`;
 	const deposits = big(t.deposits);
 	const debits = big(t.debits);
 	const balances = big(t.balances);
 	const settled = big(t.settled);
-	const held = balances + (debits - settled);
-	const balanceDelta = deposits - debits - balances;
+	const withdrawn = big(t.withdrawn);
+	// A withdrawal still in flight (or parked) may not have reached the buyer, so
+	// it stays owed until it is confirmed sent.
+	const held = balances + (debits - settled) + big(t.withdrawing);
+	const balanceDelta = deposits - debits - withdrawn - balances;
 	const batchDelta = big(t.batched) - big(t.batch_totals);
 	const settleDelta = settled - big(t.settled_entries);
 	const abs = (n) => (n < 0n ? -n : n);
@@ -272,6 +281,7 @@ export async function reconcile({ stuckBatchMinutes = 30 } = {}) {
 		depositsAtomics: deposits,
 		debitsAtomics: debits,
 		refundedAtomics: big(t.refunded),
+		withdrawnAtomics: withdrawn,
 		settledAtomics: settled,
 		balancesAtomics: balances,
 		heldAtomics: held,

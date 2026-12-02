@@ -1011,7 +1011,7 @@ export function paidEndpoint(spec) {
 				if (outcome === 'served') return;
 				prepaidError =
 					outcome === 'insufficient'
-						? 'prepaid balance too low for this call; deposit more or pay per call'
+						? 'prepaid balance too low for this call; pay per call (prepaid deposits are closed, withdraw any balance at /x402-prepaid)'
 						: 'prepaid balances are temporarily unavailable; pay per call';
 			}
 		}

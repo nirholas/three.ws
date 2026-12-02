@@ -7,6 +7,7 @@
 //     wallet and name who sent it. The credited account belongs to that sender.
 //   · sendBatchTransfers   - ONE transaction paying every batch's seller, with a
 //     memo naming the batch ids.
+//   · sendWithdrawal       - return a buyer's unspent balance to the wallet that funded it.
 //
 // Solana only; USDC only. An EVM leg would be added alongside, never instead.
 
@@ -163,6 +164,56 @@ export async function sendBatchTransfers(batches) {
 				programId: MEMO_PROGRAM_ID,
 				keys: [],
 				data: Buffer.from(`three.ws x402 prepaid settle ${batches.map((b) => b.id).join(',')}`),
+			}),
+		);
+		built = instructions;
+	} catch (err) {
+		throw preSend(err);
+	}
+	const { signature } = await submitProtected({
+		network: 'mainnet',
+		connection,
+		payer: settler,
+		instructions: built,
+	});
+	return signature;
+}
+
+/**
+ * Return one buyer's unspent balance to the wallet that funded it. One USDC
+ * transfer from the settler wallet (the one that pays sellers) with a memo naming
+ * the withdrawal id, so a transaction that landed but was never recorded can be
+ * found on-chain. Throws `code: 'PRE_SEND'` for anything that fails before a
+ * transaction could have been broadcast.
+ *
+ * @param {{ id: string, destination: string, amountAtomics: bigint }} args
+ * @returns {Promise<string>} the confirmed transaction signature
+ */
+export async function sendWithdrawal({ id, destination, amountAtomics }) {
+	const preSend = (err) => Object.assign(err, { code: err.code || 'PRE_SEND' });
+	let settler;
+	let built;
+	const connection = solanaConnection({ network: 'mainnet', commitment: 'confirmed', fresh: true });
+	try {
+		settler = await loadSettler();
+		if (!settler) throw new Error('X402_PREPAID_SETTLER_SECRET_BASE58 is not configured');
+		const mint = new PublicKey(USDC_MINT_SOLANA);
+		const owner = new PublicKey(destination);
+		const programId = await tokenProgramIdForMint(connection, mint);
+		const sourceAta = await getAssociatedTokenAddress(mint, settler.publicKey, false, programId);
+		const dest = await getAssociatedTokenAddress(mint, owner, true, programId);
+		const instructions = [];
+		if (!(await ataExists(connection, dest))) {
+			instructions.push(
+				createAssociatedTokenAccountIdempotentInstruction(settler.publicKey, dest, owner, mint, programId),
+			);
+		}
+		instructions.push(
+			createTransferCheckedInstruction(sourceAta, mint, dest, settler.publicKey, amountAtomics, USDC_DECIMALS, [], programId),
+			new TransactionInstruction({
+				programId: MEMO_PROGRAM_ID,
+				keys: [],
+				data: Buffer.from(`three.ws x402 prepaid withdraw ${id}`),
 			}),
 		);
 		built = instructions;

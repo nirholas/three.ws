@@ -5,8 +5,9 @@ configuration: [docs/ops/x402-prepaid.md](../../docs/ops/x402-prepaid.md).
 
 | Route | Method | Purpose |
 | --- | --- | --- |
-| `/api/x402-prepaid/deposit` | GET | The deposit wallet, network and asset. |
-| `/api/x402-prepaid/deposit` | POST `{ tx_signature }` | Verify a finalized USDC deposit and credit its sender. Idempotent; `202` while the transaction is not yet finalized. |
+| `/api/x402-prepaid/deposit` | GET, POST | CLOSED: always `451 product_closed`, records nothing. |
+| `/api/x402-prepaid/withdraw` | GET `?payer=` | Balance, recent withdrawals, and a challenge message to sign. |
+| `/api/x402-prepaid/withdraw` | POST `{ message, signature }` | Withdraw the whole balance to the signing wallet only. Replay-safe and race-safe. |
 | `/api/x402-prepaid/balance` | GET `?payer=` | A payer's balance. |
 
 Ledger, batcher and route hook live in [api/_lib/x402/](../_lib/x402) (`prepaid-*.js`).

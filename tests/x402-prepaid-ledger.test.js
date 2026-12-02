@@ -28,6 +28,11 @@ const MIGRATION = new URL(
 	import.meta.url,
 );
 
+const WITHDRAWALS_MIGRATION = new URL(
+	'../api/_lib/migrations/20261202120000_x402_prepaid_withdrawals.sql',
+	import.meta.url,
+);
+
 const PAYER = 'THREEsynthPayer1111111111111111111111111111';
 const PAYEE_A = 'THREEsynthPayeeA111111111111111111111111111';
 const PAYEE_B = 'THREEsynthPayeeB111111111111111111111111111';
@@ -43,6 +48,7 @@ async function debit(amount, payee = PAYEE_A, ref = `req-${Math.random()}`) {
 beforeEach(async () => {
 	dbState.pg = new PGlite();
 	await dbState.pg.exec(readFileSync(MIGRATION, 'utf8'));
+	await dbState.pg.exec(readFileSync(WITHDRAWALS_MIGRATION, 'utf8'));
 });
 
 describe('deposits', () => {

@@ -1,0 +1,231 @@
+/* /x402-prepaid: closed notice and the withdraw flow. Token-driven. */
+
+body {
+	margin: 0;
+	background: var(--bg-0);
+	color: var(--ink);
+	font-family: var(--font-body);
+	overflow-x: hidden;
+}
+
+.xp-shell {
+	max-width: 640px;
+	margin: 0 auto;
+	padding: calc(var(--nav-h, 64px) + var(--space-lg)) var(--space-md) var(--space-xl);
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-md);
+}
+
+.xp-kicker {
+	margin: 0;
+	font-family: var(--font-mono);
+	font-size: var(--text-sm);
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--ink-dim);
+}
+
+.xp-title {
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: var(--text-xl);
+	line-height: 1.15;
+}
+
+.xp-closed {
+	padding: var(--space-md);
+	border: 1px solid var(--stroke-strong);
+	border-left: 3px solid var(--warn, #fbbf24);
+	border-radius: var(--radius-md);
+	background: var(--surface-1);
+	font-size: var(--text-ui);
+	line-height: 1.55;
+}
+.xp-closed p {
+	margin: 0 0 var(--space-xs);
+}
+.xp-closed-title {
+	font-weight: 600;
+	color: var(--ink-bright, var(--ink));
+}
+.xp-closed a,
+.xp-card a {
+	color: var(--ink-bright, var(--ink));
+	text-underline-offset: 2px;
+	border-radius: 3px;
+}
+
+.xp-card {
+	padding: var(--space-lg) var(--space-md);
+	border: 1px solid var(--stroke-strong);
+	border-radius: var(--radius-lg);
+	background: var(--surface-1);
+	min-height: 168px;
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-md);
+}
+
+.xp-label {
+	margin: 0;
+	font-size: var(--text-sm);
+	color: var(--ink-dim);
+}
+.xp-amount {
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: var(--text-2xl);
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+}
+.xp-amount small {
+	font-size: var(--text-base);
+	color: var(--ink-dim);
+	margin-left: var(--space-xs);
+}
+.xp-addr {
+	margin: 0;
+	font-family: var(--font-mono);
+	font-size: var(--text-md);
+	word-break: break-all;
+	color: var(--ink);
+}
+.xp-note {
+	margin: 0;
+	font-size: var(--text-ui);
+	line-height: 1.55;
+	color: var(--ink-dim);
+}
+.xp-note strong {
+	color: var(--ink);
+}
+
+.xp-preview {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-sm);
+	padding: var(--space-md);
+	border: 1px dashed var(--stroke-strong);
+	border-radius: var(--radius-md);
+}
+
+.xp-actions {
+	display: flex;
+	gap: var(--space-sm);
+	flex-wrap: wrap;
+}
+
+.xp-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 40px;
+	padding: 0 var(--space-md);
+	border: 1px solid var(--stroke-strong);
+	border-radius: var(--radius-md);
+	background: var(--surface-1);
+	color: var(--ink);
+	font: inherit;
+	font-size: var(--text-ui);
+	font-weight: 500;
+	cursor: pointer;
+	text-decoration: none;
+	transition: border-color 0.15s, background 0.15s, transform 0.08s, opacity 0.15s;
+}
+.xp-btn:hover {
+	border-color: var(--ink-dim);
+	background: var(--accent-soft);
+}
+.xp-btn:active {
+	transform: translateY(1px);
+}
+.xp-btn:focus-visible {
+	outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, #8ab4ff);
+	outline-offset: var(--focus-ring-offset, 2px);
+}
+.xp-btn:disabled {
+	opacity: 0.45;
+	cursor: default;
+	transform: none;
+}
+.xp-btn-primary {
+	background: var(--accent);
+	border-color: var(--accent);
+	color: var(--bg-0);
+	font-weight: 600;
+}
+.xp-btn-primary:hover {
+	background: var(--accent);
+	opacity: 0.9;
+}
+
+.xp-msg {
+	margin: 0;
+	padding: var(--space-sm) var(--space-md);
+	border-radius: var(--radius-md);
+	border: 1px solid var(--stroke-strong);
+	font-size: var(--text-ui);
+	line-height: 1.5;
+}
+.xp-msg-err {
+	border-color: var(--red, #f87171);
+}
+.xp-msg-ok {
+	border-color: var(--green, #4ade80);
+}
+.xp-msg-warn {
+	border-color: var(--warn, #fbbf24);
+}
+
+.xp-recent {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: var(--text-md);
+	color: var(--ink-dim);
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+}
+
+.xp-fine {
+	margin: 0;
+	font-size: var(--text-sm);
+	line-height: 1.55;
+	color: var(--ink-dim);
+}
+
+.xp-skeleton {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-sm);
+}
+.xp-sk {
+	display: block;
+	border-radius: var(--radius-sm);
+	background: linear-gradient(90deg, var(--stroke) 25%, var(--stroke-strong) 50%, var(--stroke) 75%);
+	background-size: 200% 100%;
+	animation: xp-shimmer 1.3s linear infinite;
+}
+.xp-sk-line {
+	height: 14px;
+	width: 55%;
+}
+.xp-sk-big {
+	height: 44px;
+	width: 70%;
+}
+@keyframes xp-shimmer {
+	to {
+		background-position: -200% 0;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.xp-sk {
+		animation: none;
+	}
+	.xp-btn {
+		transition: none;
+	}
+}

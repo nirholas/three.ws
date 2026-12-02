@@ -1162,6 +1162,7 @@ const appConfig = {
 				syndicate: resolve(__dirname, 'pages/syndicate.html'),
 				quests: resolve(__dirname, 'pages/quests.html'),
 				approvals: resolve(__dirname, 'pages/approvals.html'),
+				'x402-prepaid': resolve(__dirname, 'pages/x402-prepaid.html'),
 				commerce: resolve(__dirname, 'pages/commerce.html'),
 				earnings: resolve(__dirname, 'pages/earnings.html'),
 				'agent-earnings': resolve(__dirname, 'pages/agent-earnings.html'),

@@ -30,6 +30,7 @@ async function useDevDatabase() {
 	const { PGlite } = await import('@electric-sql/pglite');
 	const pg = new PGlite();
 	await pg.exec(readFileSync(new URL('api/_lib/migrations/20261023160000_x402_prepaid_ledger.sql', root), 'utf8'));
+	await pg.exec(readFileSync(new URL('api/_lib/migrations/20261202120000_x402_prepaid_withdrawals.sql', root), 'utf8'));
 	globalThis.__prepaidDevPg = pg;
 	const shim = `
 		export const sql = async (strings, ...values) => {

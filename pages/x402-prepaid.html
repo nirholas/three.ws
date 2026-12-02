@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<style>/* three.ws hidden-guard: make the `hidden` attribute authoritative; see scripts/lib/hidden-guard.mjs */[hidden]{display:none!important}</style>
+		<script>/* three.ws theme boot, no-flash; runtime in /theme-switcher.js */(function(){try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Withdraw prepaid x402 balance · three.ws</title>
+		<meta name="description" content="Prepaid x402 balances are closed. Sign with the wallet that funded yours and take back any unspent USDC, to that same wallet." />
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="three.ws" />
+		<meta property="og:url" content="https://three.ws/x402-prepaid" />
+		<meta property="og:title" content="Withdraw prepaid x402 balance · three.ws" />
+		<meta property="og:description" content="Prepaid x402 balances are closed. Take back any unspent USDC to the wallet that funded it." />
+		<meta name="theme-color" content="#0a0a0a" />
+		<meta name="robots" content="index, follow" />
+		<link rel="canonical" href="https://three.ws/x402-prepaid" />
+		<link rel="icon" href="/favicon.ico" sizes="any" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="stylesheet" href="/fonts/fonts.css" />
+		<link rel="stylesheet" href="/nav.css" />
+		<link rel="stylesheet" href="/src/x402-prepaid.css" />
+		<link rel="stylesheet" href="/footer.css" />
+	</head>
+	<body>
+		<header><div id="nav-container"></div></header>
+		<script src="/nav.js"></script>
+
+		<main class="xp-shell" aria-labelledby="xp-title">
+			<p class="xp-kicker">x402 · Solana · USDC</p>
+			<h1 id="xp-title" class="xp-title">Withdraw your prepaid balance</h1>
+
+			<div class="xp-closed" role="status">
+				<p class="xp-closed-title">Prepaid x402 balances are closed</p>
+				<p>Holding a prepaid balance and paying other sellers from it is holding money for someone else, so three.ws no longer takes deposits.</p>
+				<p><strong>What still works:</strong> take back any unspent balance below, and pay per call from your own wallet.
+				<a href="/legal/closed-products">Why it closed and what still works</a></p>
+			</div>
+
+			<section class="xp-card" aria-live="polite" aria-busy="true" id="xp-card">
+				<div class="xp-skeleton" id="xp-loading" aria-label="Loading">
+					<span class="xp-sk xp-sk-line"></span>
+					<span class="xp-sk xp-sk-big"></span>
+					<span class="xp-sk xp-sk-line"></span>
+				</div>
+				<div id="xp-body" hidden></div>
+			</section>
+
+			<p class="xp-fine">Your balance is returned only to the wallet that funded it. The signature moves nothing by itself: it proves the wallet is yours, and the amount and destination are shown to you before you confirm.</p>
+		</main>
+
+		<script type="module" src="/src/x402-prepaid.js"></script>
+		<script src="/brand.js" defer></script>
+		<div id="footer-container"></div>
+		<script src="/footer.js"></script>
+	</body>
+</html>
