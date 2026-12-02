@@ -1,6 +1,6 @@
 # twin 02: OpenUSD in the browser, open any .usd, .usda, .usdc or .usdz and round-trip it
 
-**Status (2026-12-01):** not started. Source: [docs/research/openusd-twin-startups-2026-12.md](../../docs/research/openusd-twin-startups-2026-12.md).
+**Status (2026-12-02):** done (see twin-PROGRESS.md). Source: [docs/research/openusd-twin-startups-2026-12.md](../../docs/research/openusd-twin-startups-2026-12.md).
 
 How to run: paste this file's repo path into a fresh Claude Code chat in this repository and say "run this work order". Runnable now, no gate.
 

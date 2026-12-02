@@ -35,3 +35,9 @@ Deploy: `gcloud builds submit --config workers/usd-check/cloudbuild.yaml .` (ser
 ## Licenses
 
 The OpenUSD engine is distributed under the Tomorrow Open Source Technology License 1.0 (TOST-1.0), and the three.js loader wrapper under MIT. Both notices ship with the package.
+
+## Known limits
+
+- A dropped folder has no server behind it. The engine requests sibling textures and external material files over the network, so they come back 404 and the stage opens without them (geometry, layers, payloads and variants are all intact). Pack the folder into a `.usdz`, or open it from a hosted `?model=<url>`, to get its textures.
+- Skinned assets are shown in the pose their skeleton gives at time zero. The unit scale is folded into the skeleton's bind data so a rigged asset opens at its real size.
+
