@@ -75,10 +75,14 @@ beforeEach(async () => {
 	kmsCalls.unwrap = 0;
 	kmsCalls.tokens = [];
 	kmsDown = false;
+	// The suites below pin the full switchover. The default, opt-in, has its own
+	// suite at the end that clears this.
+	process.env.WALLET_KMS_WRITES = 'all';
 	(await load()).resetSecretBoxKmsCache();
 });
 
 afterEach(() => {
+	delete process.env.WALLET_KMS_WRITES;
 	delete process.env.WALLET_KMS_KEY;
 	delete process.env.WALLET_KMS_KEY_PREVIOUS;
 	delete process.env.WALLET_ENCRYPTION_KEY;
@@ -331,5 +335,60 @@ describe('secret-box KMS edge cases found in the audit', () => {
 		const out = await Promise.all(Array.from({ length: 8 }, () => decryptSecret(sealed)));
 		expect(out.every((v) => v === 'agent-secret')).toBe(true);
 		expect(kmsCalls.unwrap).toBe(1);
+	});
+});
+
+// The default once WALLET_KMS_KEY is set: every service can open KMS envelopes,
+// but new secrets stay on the env key unless the caller asks for KMS (an owner
+// who sealed their agent's wallet). Only WALLET_KMS_WRITES=all switches every
+// write over.
+describe('opt-in KMS writes (WALLET_KMS_WRITES unset)', () => {
+	beforeEach(() => {
+		delete process.env.WALLET_KMS_WRITES;
+		process.env.WALLET_ENCRYPTION_KEY = DEDICATED;
+	});
+
+	it('keeps writing env-key records while still opening KMS envelopes', async () => {
+		const { encryptSecret, decryptSecret, sealWithKmsKey, walletKmsWriteMode } = await load();
+		process.env.WALLET_KMS_KEY = KEY_A;
+		expect(walletKmsWriteMode()).toBe('opt-in');
+		const plain = await encryptSecret('not-opted-in');
+		expect(plain.startsWith('v2:')).toBe(true);
+		expect(kmsCalls.wrap).toBe(0);
+		const sealed = await sealWithKmsKey('opted-in', KEY_A);
+		expect(await decryptSecret(sealed)).toBe('opted-in');
+		expect(await decryptSecret(plain)).toBe('not-opted-in');
+	});
+
+	it('seals under KMS when the caller asks for it', async () => {
+		const { encryptSecret, decryptSecret, isKmsSecret } = await load();
+		process.env.WALLET_KMS_KEY = KEY_A;
+		const ct = await encryptSecret('owner-chose-hsm', { seal: 'kms' });
+		expect(isKmsSecret(ct)).toBe(true);
+		expect(await decryptSecret(ct)).toBe('owner-chose-hsm');
+	});
+
+	// Silently writing an env-key record after the owner asked for the HSM would
+	// tell them their key is protected when it is not.
+	it('refuses a KMS request on a service with no WALLET_KMS_KEY instead of downgrading', async () => {
+		const { encryptSecret } = await load();
+		await expect(encryptSecret('owner-chose-hsm', { seal: 'kms' })).rejects.toMatchObject({
+			name: 'SecretBoxKmsError', code: 'secret_box_kms_not_configured', retryable: false,
+		});
+	});
+
+	it('WALLET_KMS_WRITES=all seals every new write', async () => {
+		const { encryptSecret, isKmsSecret, walletKmsWriteMode } = await load();
+		process.env.WALLET_KMS_KEY = KEY_A;
+		process.env.WALLET_KMS_WRITES = 'all';
+		expect(walletKmsWriteMode()).toBe('all');
+		expect(isKmsSecret(await encryptSecret('everyone'))).toBe(true);
+	});
+
+	it('rejects an unknown WALLET_KMS_WRITES value instead of guessing', async () => {
+		const { encryptSecret } = await load();
+		process.env.WALLET_KMS_KEY = KEY_A;
+		process.env.WALLET_KMS_WRITES = 'yes';
+		await expect(encryptSecret('x')).rejects.toMatchObject({ code: 'secret_box_kms_misconfigured' });
 	});
 });

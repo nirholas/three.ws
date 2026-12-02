@@ -20,8 +20,11 @@
 // NOT tolerant: it always uses the current dedicated key (fail-closed in prod), so
 // rotation upgrades records as they are rewritten and never depends on JWT_SECRET.
 //
-// Cloud KMS (kms1): when WALLET_KMS_KEY names a Cloud KMS crypto key, new writes
-// are KMS envelopes instead of v2 records. Each secret gets its own random data
+// Cloud KMS (kms1): when WALLET_KMS_KEY names a Cloud KMS crypto key, the service
+// opens KMS envelopes, and the writes WALLET_KMS_WRITES selects are KMS envelopes
+// instead of v2 records: by default ("opt-in") only those a caller asks for with
+// encryptSecret(plaintext, { seal: 'kms' }), such as an agent wallet whose owner
+// chose the HSM; with "all", every new write. Each secret gets its own random data
 // key, and that data key is wrapped by KMS, which never lets the key itself out.
 // Opening a record then needs a live KMS call that IAM grants per service account
 // and Cloud Audit Logs record, so a database dump plus every env var on the
@@ -267,6 +270,19 @@ export function walletKmsKey() {
 }
 
 /**
+ * Which new writes WALLET_KMS_KEY seals: 'opt-in' (the default, only writes that
+ * ask for KMS) or 'all'. An unknown value is a configuration fault, never a guess
+ * in either direction.
+ * @returns {'opt-in' | 'all'}
+ */
+export function walletKmsWriteMode() {
+	const raw = String(env.WALLET_KMS_WRITES ?? '').trim().toLowerCase();
+	if (raw === '' || raw === 'opt-in') return 'opt-in';
+	if (raw === 'all') return 'all';
+	throw new SecretBoxKmsError('WALLET_KMS_WRITES must be "opt-in" or "all"', { code: 'secret_box_kms_misconfigured' });
+}
+
+/**
  * Every KMS key a stored envelope may name: the current one, then retired ones
  * from WALLET_KMS_KEY_PREVIOUS. An envelope names its own key, so without this
  * list a row rewritten by anyone with database access could point the service at
@@ -487,16 +503,39 @@ export async function sealWithKey(plaintext, secret) {
 	return V2_PREFIX + Buffer.from(buf).toString('base64');
 }
 
-export async function encryptSecret(plaintext) {
+/**
+ * Seal a custodial secret for storage.
+ *
+ * @param {string} plaintext
+ * @param {{ seal?: 'kms' }} [opts] `seal: 'kms'` asks for a KMS envelope whatever
+ *   WALLET_KMS_WRITES says, and throws a permanent SecretBoxKmsError
+ *   (secret_box_kms_not_configured) on a service without WALLET_KMS_KEY rather
+ *   than writing a weaker record the caller did not ask for.
+ */
+export async function encryptSecret(plaintext, opts = {}) {
 	const kmsKey = walletKmsKey();
-	if (kmsKey) {
-		// The first KMS write moves the database's write binding from the env key
-		// to this KMS key, so a process still writing env-key records afterwards is
-		// refused instead of minting secrets production would never have sealed.
+	const askedForKms = opts?.seal === 'kms';
+	if (askedForKms && !kmsKey) {
+		throw new SecretBoxKmsError('a KMS seal was requested but this process has no WALLET_KMS_KEY configured', {
+			code: 'secret_box_kms_not_configured',
+		});
+	}
+	const mode = kmsKey ? walletKmsWriteMode() : 'opt-in';
+	if (kmsKey && mode === 'all') {
+		// The first full-switchover write moves the database's write binding from
+		// the env key to this KMS key, so a process still writing env-key records
+		// afterwards is refused instead of minting secrets production would never
+		// have sealed.
 		let envKey = null;
 		try { envKey = walletMasterSecret(); } catch { envKey = null; }
 		const retired = [envKey, ...retiredSecrets(), ...kmsKeyList(env.WALLET_KMS_KEY_PREVIOUS).map(kmsWriteMarker)].filter(Boolean);
 		await guardWriteKey(kmsWriteMarker(kmsKey), retired);
+		return sealSecretWithKms(plaintext, kmsKey);
+	}
+	if (askedForKms) {
+		// Opt-in: the binding stays on the env key. Checking it here still proves
+		// this process is the one bound to this database before it writes.
+		await guardWriteKey(walletMasterSecret(), [...retiredSecrets(), ...kmsKeyList(env.WALLET_KMS_KEY_PREVIOUS).map(kmsWriteMarker)]);
 		return sealSecretWithKms(plaintext, kmsKey);
 	}
 	const secret = walletMasterSecret();
