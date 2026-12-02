@@ -330,7 +330,8 @@ function drawFrame() {
 		return { group: g, model, o };
 	});
 
-	t.ground.scale.set(look.size, look.size, 1);
+	const groundSize = Math.max(look.size, (layout.camera.distance * 6 + 20) * 2.5);
+	t.ground.scale.set(groundSize, groundSize, 1);
 	t.ground.material.color.set(look.ground);
 	const [lr, lg, lb] = kelvinToRgb(layout.light.kelvin);
 	t.sun.color.setRGB(lr, lg, lb);
@@ -702,7 +703,8 @@ async function api(body) {
 function fail(r, body) {
 	if (r.status === 429) return 'You have used the free previews for this hour. Try again later, or render a paid job.';
 	if (r.status === 503) return body?.error_description || 'The renderer is not online yet. The recipe is valid and priced, so you can copy it and render it once the renderer is up.';
-	return body?.error_description || body?.error || `The request failed (${r.status}).`;
+	if (r.status === 404) return 'The dataset API is not reachable from this address. Open three.ws/synthetic to price and render recipes.';
+	return body?.error_description || `The request failed (${r.status}). Try again in a minute.`;
 }
 
 async function showChallenge() {
