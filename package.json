@@ -837,7 +837,7 @@
 		"@upstash/ratelimit": "2.0.8",
 		"@upstash/redis": "^1.40.0",
 		"@wallet-standard/app": "^1.1.1",
-		"@walletconnect/ethereum-provider": "^2.24.0",
+		"@walletconnect/ethereum-provider": "^2.26.1",
 		"@x402/axios": "^2.32.0",
 		"@x402/core": "^2.32.0",
 		"@x402/evm": "^2.31.0",
