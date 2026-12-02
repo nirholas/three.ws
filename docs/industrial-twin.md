@@ -36,6 +36,7 @@ Cloud Run has several instances and no session affinity, so a held bridge is a c
 ## Verify it
 
 - `npx vitest run tests/twin-industrial.test.js tests/twin-server.test.js tests/twin-relay.test.js`: real Mosquitto in Docker, a real node-opcua server, the production schema on PGlite and the real approvals library.
+- `HOME_LIVE=1 HOME_ALLOW_LOCAL_INSTANCE=1 npx vitest run tests/twin-homeassistant-live.test.js tests/home-runtime-live.test.js`: a real Home Assistant container. The adapter carries a real service call to a good twin sample (median 127 ms, worst 167 ms of six, including the REST round trip) and the home bridge's own view stays correct.
 - `node scripts/twin-browser-check.mjs [--phone]`: the real page in headless Chromium against the real handlers, a real broker and a plant simulator ([scripts/twin-dev-server.mjs](../scripts/twin-dev-server.mjs)). It binds the tank level in the editor, watches live values change, proposes a setpoint and reads the hover card.
 
 ## Plants behind a firewall: the dial-out relay

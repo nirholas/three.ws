@@ -25,6 +25,15 @@ Remaining:
 - Migration 20261201130000_twin_industrial.sql: apply to production with `npm run db:status` then `npm run db:migrate` (owner gate).
 - Home Assistant twin adapter wraps the home bridge unchanged; the home test suite was not re-run for latency after the change.
 
+## 2026-12-02 order 202 follow-up: dial-out relay and home regression (agent run)
+
+Commits: 376165c62 (relay protocol, platform registry and WebSocket upgrade, token route, guard relay branch, plant agent, tests, docs; swept in by a sibling commit), plus the commit carrying tests/twin-homeassistant-live.test.js and the reconnect-test fix.
+Verified: tests/twin-relay.test.js 5/5 with a real node-opcua server whose twin endpoint host does not resolve, reached only through the real agent's outbound WebSocket (browse, live values rising, an approved write landing on the plant, wrong token refused with 401, token rotation drops the session). Home regression: 37 home files pass (769 tests, live ones skipped by default); HOME_LIVE=1 tests/home-runtime-live.test.js 5/5 against a real Home Assistant container; new tests/twin-homeassistant-live.test.js 3/3 on the same container, service call to twin sample median 127 ms, worst 167 ms of six (includes the REST round trip). The home browser lane (npm run test:home:e2e, scripts/measure-home-scene.mjs) needs .env.local and a database this machine does not hold, so it was not re-run; the HA adapter only reads the bridge's public surface and no home file changed.
+Fixed: the Mosquitto reconnect test lost a non-retained publish when run beside two other suites; it now republishes until the restored subscription delivers.
+Remaining:
+- Migration 20261201130000_twin_industrial.sql: apply with `npm run db:status` then `npm run db:migrate` (owner).
+- Relay sessions live on one Cloud Run instance; session affinity on three-ws-api (owner config) removes the cross-instance miss. Documented in docs/industrial-twin.md.
+
 ## 2026-12-02 synthetic data for industrial robots: randomization, clutter, DES export, YAML workflows (agent run)
 
 Commits: fe81cba60 (simulated shift wired into the factory OpenUSD export, layout-variant fix), 3d121bd66 (usd.js simulation layer, swept in by a sibling commit), 45748486b (YAML recipes, staged curricula, CLI that emits worker jobs), a09e3d2b9 (occlusion rays cast in each object's local frame; WORKER_VERSION 2), 997c0d337 (hue, saturation, brightness and texture_noise jitter per instance; distractor_assets of real catalog models; warehouse curriculum widened color, textures and clutter), 325a762da, 82cd1efac, 8b7973d56 (changelog, feeds, docs nav, page index).

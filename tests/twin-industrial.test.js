@@ -124,8 +124,15 @@ describe.skipIf(!hasDocker)('twin bridge on a real Mosquitto broker', () => {
 
 		await until(() => bridge.state === 'connected', { timeoutMs: 15_000, label: 'reconnect' });
 		await until(() => publisher.connected, { timeoutMs: 15_000, label: 'publisher reconnect' });
-		await publish('recon/v', '8');
-		await until(() => bridge.sampleOf('recon/v')?.value === 8 && bridge.sampleOf('recon/v').quality === 'good', { label: 'value after reconnect' });
+		// The bridge is "connected" a moment before its subscription is restored, and a
+		// non-retained message in that gap is correctly lost. Republish until it lands.
+		await until(
+			() => {
+				void publish('recon/v', '8');
+				return bridge.sampleOf('recon/v')?.value === 8 && bridge.sampleOf('recon/v').quality === 'good';
+			},
+			{ timeoutMs: 15_000, label: 'value after reconnect' },
+		);
 		await bridge.close();
 	}, 40_000);
 
