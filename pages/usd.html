@@ -114,7 +114,9 @@
 								</div>
 							</form>
 							<div class="usd-samples" id="usd-samples" aria-label="Sample files"></div>
-							<input id="usd-file" type="file" accept=".usd,.usda,.usdc,.usdz" multiple hidden />
+							<button class="usd-btn" type="button" id="usd-pick-dir">Open a whole folder (a multi-file stage)</button>
+								<input id="usd-file" type="file" accept=".usd,.usda,.usdc,.usdz" multiple hidden />
+								<input id="usd-dir" type="file" webkitdirectory hidden />
 						</div>
 
 						<div class="usd-overlay" id="usd-loading" hidden aria-busy="true">

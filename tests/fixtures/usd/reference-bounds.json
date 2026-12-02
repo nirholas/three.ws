@@ -1,0 +1,175 @@
+{
+  "apple-baseball": {
+    "metersPerUnit": 1.0,
+    "sizeMeters": [
+      0.07457482069730759,
+      0.07305830717086792,
+      0.07246791571378708
+    ],
+    "upAxis": "Y",
+    "variants": {}
+  },
+  "apple-baseball-glove": {
+    "metersPerUnit": 1.0,
+    "sizeMeters": [
+      0.1769809126853943,
+      0.2072087848209776,
+      0.1715906858444214
+    ],
+    "upAxis": "Y",
+    "variants": {
+      "/glove_baseball:Material": [
+        "New",
+        "Worn"
+      ]
+    }
+  },
+  "apple-biplane": {
+    "metersPerUnit": 0.01,
+    "sizeMeters": [
+      0.2545748233795166,
+      0.3342220687866211,
+      0.37125110626220703
+    ],
+    "upAxis": "Y",
+    "variants": {}
+  },
+  "glasses-round": {
+    "metersPerUnit": 1.0,
+    "sizeMeters": [
+      0.15399999916553497,
+      0.009999999776482582,
+      0.07800000160932541
+    ],
+    "upAxis": "Z",
+    "variants": {}
+  },
+  "hat-baseball": {
+    "metersPerUnit": 1.0,
+    "sizeMeters": [
+      0.3400000035762787,
+      0.2770000100135803,
+      0.11500000208616257
+    ],
+    "upAxis": "Z",
+    "variants": {}
+  },
+  "hat-beanie": {
+    "metersPerUnit": 1.0,
+    "sizeMeters": [
+      0.25,
+      0.25,
+      0.13499999046325684
+    ],
+    "upAxis": "Z",
+    "variants": {}
+  },
+  "hat-cowboy": {
+    "metersPerUnit": 1.0,
+    "sizeMeters": [
+      0.30000001192092896,
+      0.30000001192092896,
+      0.1237500011920929
+    ],
+    "upAxis": "Z",
+    "variants": {}
+  },
+  "laurel-meetup": {
+    "metersPerUnit": 1.0,
+    "sizeMeters": [
+      0.3104689121246338,
+      0.31111663579940796,
+      0.05616481602191925
+    ],
+    "upAxis": "Z",
+    "variants": {}
+  },
+  "layered-stage": {
+    "metersPerUnit": 0.01,
+    "sizeMeters": [
+      0.4,
+      0.4,
+      0.474
+    ],
+    "upAxis": "Z",
+    "variants": {
+      "/World/Stool:color": [
+        "blue",
+        "red"
+      ],
+      "/World/Stool:height": [
+        "short",
+        "tall"
+      ]
+    }
+  },
+  "simready-eyeglasses": {
+    "metersPerUnit": 1.0,
+    "sizeMeters": [
+      0.14458004385068107,
+      0.1743206977770294,
+      0.05692390352487564
+    ],
+    "upAxis": "Z",
+    "variants": {
+      "/RootNode:MuJoCo": [
+        "Disabled",
+        "Enabled"
+      ],
+      "/RootNode:Newton": [
+        "Disabled",
+        "Enabled"
+      ],
+      "/RootNode:PhysX": [
+        "Disabled",
+        "Enabled"
+      ]
+    }
+  },
+  "simready-iv-pole": {
+    "metersPerUnit": 1.0,
+    "sizeMeters": [
+      0.7220520973309357,
+      0.5709106028079987,
+      1.7993753883040826
+    ],
+    "upAxis": "Z",
+    "variants": {
+      "/RootNode:MuJoCo": [
+        "Disabled",
+        "Enabled"
+      ],
+      "/RootNode:Newton": [
+        "Disabled",
+        "Enabled"
+      ],
+      "/RootNode:PhysX": [
+        "Disabled",
+        "Enabled"
+      ]
+    }
+  },
+  "simready-tv": {
+    "metersPerUnit": 1.0,
+    "sizeMeters": [
+      0.10618497803807259,
+      1.2720174193382263,
+      0.7548796534538269
+    ],
+    "upAxis": "Z",
+    "variants": {
+      "/RootNode:MuJoCo": [
+        "Disabled",
+        "Enabled"
+      ],
+      "/RootNode:Newton": [
+        "Disabled",
+        "Enabled"
+      ],
+      "/RootNode:PhysX": [
+        "Disabled",
+        "Enabled"
+      ]
+    }
+  }
+}

@@ -16,7 +16,6 @@ const page = await ctx.newPage();
 page.on('console', (m) => ['error', 'warning'].includes(m.type()) && console.log(`console.${m.type()}: ${m.text()}`));
 page.on('response', (r) => r.status() >= 400 && console.log('HTTP', r.status(), r.url()));
 page.on('pageerror', (e) => console.log(`pageerror: ${e.message}`));
-page.on('worker', (w) => console.log('worker', w.url()));
 page.on('requestfailed', (r) => console.log('REQFAIL', r.url(), r.failure()?.errorText));
 await page.goto(`${base}/usd?model=${encodeURIComponent(base + file)}`, { waitUntil: 'domcontentloaded' });
 console.log('isolated:', await page.evaluate(() => crossOriginIsolated));

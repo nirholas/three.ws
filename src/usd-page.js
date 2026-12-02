@@ -30,7 +30,7 @@ const $ = (id) => document.getElementById(id);
 const el = {
 	stage: $('usd-stage'), toolbar: $('usd-toolbar'), view: $('usd-view'), side: $('usd-side'),
 	empty: $('usd-empty'), loading: $('usd-loading'), failed: $('usd-failed'), failReason: $('usd-fail-reason'),
-	drop: $('usd-drop'), file: $('usd-file'), urlForm: $('usd-url-form'), url: $('usd-url'), samples: $('usd-samples'),
+	drop: $('usd-drop'), file: $('usd-file'), dir: $('usd-dir'), pickDir: $('usd-pick-dir'), urlForm: $('usd-url-form'), url: $('usd-url'), samples: $('usd-samples'),
 	steps: $('usd-steps'), loadingTitle: $('usd-loading-title'), status: $('usd-status'), readout: $('usd-readout'),
 	measure: $('usd-measure'), wire: $('usd-wire'), fit: $('usd-fit'), play: $('usd-play'),
 	glb: $('usd-glb'), usda: $('usd-usda'), usdz: $('usd-usdz'), open: $('usd-open'), retry: $('usd-retry'),
@@ -432,7 +432,7 @@ let lastCheck = null;
 function renderCheckPanel(state) {
 	const p = el.panels.check;
 	if (state.kind === 'idle') {
-		p.innerHTML = `<p>Check the current stage, including your variant choices, with the OpenUSD validator (the rules behind <code>usdchecker</code>) and NVIDIA's asset validator. The edited file is sent to three.ws for the check and not kept.</p><button class="usd-btn usd-btn--primary" type="button" id="usd-run-check">Validate this stage</button>${lastCheck ? '' : ''}`;
+		p.innerHTML = `<p>Check the current stage, including your variant choices, with the OpenUSD validator (the rules behind <code>usdchecker</code>) and NVIDIA's asset validator. The edited file is sent to three.ws for the check and not kept.</p><button class="usd-btn usd-btn--primary" type="button" id="usd-run-check">Validate this stage</button>`;
 		$('usd-run-check').addEventListener('click', runValidation);
 		return;
 	}
@@ -619,18 +619,55 @@ function describeError(err) {
 	return `${msg} If the file is large or uses a feature OpenUSD in the browser lacks, try the .usdz export from your tool.`;
 }
 
-async function openFiles(fileList) {
-	const files = [...fileList];
-	if (!files.length) return;
-	const root = files.find((f) => isUsdName(f.name) && /\.usdz$/i.test(f.name)) || files.find((f) => isUsdName(f.name));
+/** Files from an input or a drop as { file, path } where path keeps any folder structure. */
+async function readEntries(entry, prefix = '') {
+	if (entry.isFile) {
+		const file = await new Promise((resolve, reject) => entry.file(resolve, reject));
+		return [{ file, path: `${prefix}${entry.name}` }];
+	}
+	const reader = entry.createReader();
+	const children = [];
+	for (;;) {
+		const batch = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+		if (!batch.length) break;
+		children.push(...batch);
+	}
+	const nested = await Promise.all(children.map((c) => readEntries(c, `${prefix}${entry.name}/`)));
+	return nested.flat();
+}
+
+async function collectDropped(dataTransfer) {
+	const items = [...(dataTransfer.items || [])].map((i) => (i.webkitGetAsEntry ? i.webkitGetAsEntry() : null)).filter(Boolean);
+	if (!items.length) return [...dataTransfer.files].map((file) => ({ file, path: file.name }));
+	const lists = await Promise.all(items.map((entry) => readEntries(entry)));
+	return lists.flat();
+}
+
+function fromInput(fileList) {
+	return [...fileList].map((file) => ({ file, path: file.webkitRelativePath || file.name }));
+}
+
+const isHidden = (path) => path.split('/').some((seg) => seg.startsWith('.'));
+
+async function openFiles(entries) {
+	const list = entries.filter((e) => !isHidden(e.path));
+	if (!list.length) return;
+	const usd = list.filter((e) => isUsdName(e.file.name));
+	// The root is the top-level package or, in a folder, the USD file nearest the top.
+	usd.sort((a, z) => a.path.split('/').length - z.path.split('/').length || Number(/\.usdz$/i.test(z.file.name)) - Number(/\.usdz$/i.test(a.file.name)) || a.path.localeCompare(z.path));
+	const root = usd[0];
 	if (!root) {
-		el.failReason.textContent = `${files[0].name} is not a USD file. Open a .usd, .usda, .usdc or .usdz file.`;
+		el.failReason.textContent = `${list[0].file.name} is not a USD file. Open a .usd, .usda, .usdc or .usdz file.`;
 		show('failed');
 		return;
 	}
+	const dir = root.path.includes('/') ? root.path.slice(0, root.path.lastIndexOf('/') + 1) : '';
 	const siblings = {};
-	for (const f of files) if (f !== root) siblings[f.name] = await f.arrayBuffer();
-	await openSource(root, { name: root.name, files: Object.keys(siblings).length ? siblings : undefined });
+	for (const e of list) {
+		if (e === root || !e.path.startsWith(dir)) continue;
+		siblings[e.path.slice(dir.length)] = await e.file.arrayBuffer();
+	}
+	await openSource(root.file, { name: root.file.name, files: Object.keys(siblings).length ? siblings : undefined });
 }
 
 function download(blob, filename) {
@@ -673,7 +710,7 @@ function wire() {
 		}
 	});
 	el.file.addEventListener('change', () => {
-		openFiles(el.file.files);
+		openFiles(fromInput(el.file.files));
 		el.file.value = '';
 	});
 	for (const t of ['dragenter', 'dragover']) {
@@ -688,7 +725,12 @@ function wire() {
 			el.drop.classList.remove('is-over');
 		});
 	}
-	el.stage.addEventListener('drop', (e) => openFiles(e.dataTransfer.files));
+	el.stage.addEventListener('drop', async (e) => openFiles(await collectDropped(e.dataTransfer)));
+	el.dir.addEventListener('change', () => {
+		openFiles(fromInput(el.dir.files));
+		el.dir.value = '';
+	});
+	el.pickDir.addEventListener('click', () => el.dir.click());
 	el.urlForm.addEventListener('submit', (e) => {
 		e.preventDefault();
 		const value = el.url.value.trim();

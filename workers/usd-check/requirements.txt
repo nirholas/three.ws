@@ -1,0 +1,9 @@
+fastapi==0.115.5
+uvicorn[standard]==0.32.1
+httpx==0.27.2
+numpy==1.26.4
+# OpenUSD (Pixar, TOST-1.0). Ships the UsdValidation framework and every validator
+# plugin the usdchecker CLI runs.
+usd-core==26.8
+# NVIDIA Asset Validator (Apache-2.0).
+omniverse-asset-validator==1.18.0
