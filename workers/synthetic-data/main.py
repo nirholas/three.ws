@@ -275,6 +275,7 @@ def _run_job(key: str, req: JobRequest, record: dict) -> None:
             "images": report["counts"]["images"],
             "annotations": report["counts"]["annotations"],
             "class_histogram": report["class_histogram"],
+            "diversity": report["diversity"],
             "recipe_hash": rhash,
             "zip_bytes": zip_path.stat().st_size,
             "seconds": int(time.time() - record["created_at"]),

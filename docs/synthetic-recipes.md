@@ -43,9 +43,9 @@ formats: [coco, yolo]
 
 A detector trained on one wide distribution from the start learns slowly and fails in ways that are hard to diagnose. The standard sim-to-real loop trains in stages instead. Each stage keeps everything the previous stage randomized and opens up one more axis:
 
-1. **Pose, camera and color**: object yaw, tilt and scale, camera field of view, distance and elevation, object hue, saturation and brightness. Light, texture and clutter stay fixed.
+1. **Pose, camera and color**: object yaw, tilt and scale, camera field of view, distance and elevation, object hue, saturation, brightness and tint. Light, texture and clutter stay fixed.
 2. **Lighting and textures**: light intensity, color temperature, environment lighting (HDRI), surface grime (`texture_noise`).
-3. **Clutter**: distractor objects (real models such as wet-floor signs and barrels), occlusion, more objects per frame, sensor noise.
+3. **Clutter**: distractor objects (real models such as wet-floor signs and barrels, half of them dropped right beside a labeled object), occlusion, more objects per frame, sensor noise.
 
 A curriculum spec names a `base` (a recipe without `randomize`), a `start` randomize block, and `stages`, each of which overlays a `widen` block on everything before it:
 
@@ -93,6 +93,7 @@ node scripts/synthetic-recipe.mjs check recipe.yaml --assets
 node scripts/synthetic-recipe.mjs to-yaml recipe.json > recipe.yaml
 node scripts/synthetic-recipe.mjs curriculum conveyor_inspection --images 500 --shards 2 --out ./conveyor --assets
 node scripts/synthetic-recipe.mjs curriculum my-curriculum.yaml --out ./run
+node scripts/synthetic-recipe.mjs compare ./before/report.json ./after/report.json
 ```
 
 `curriculum --out` writes `stage-N.yaml` (the stage as editable YAML) and `stage-N.recipe.json` (or one `stage-N.shard-K.recipe.json` per shard). `--assets` resolves every catalog class and distractor model against the live catalog (`GET /api/catalog?id=object:<id>`) and writes `assets.json`. Those two files are exactly the inputs of the worker's `POST /jobs` and of its local runner:
@@ -113,6 +114,7 @@ randomize:
   saturation: [0.6, 1.3]      # 1 keeps the original
   brightness: [0.7, 1.3]      # 1 keeps the original
   texture_noise: [0, 0.6]     # grime blotches and roughness change; 0 is off
+  tint: [0, 0.8]              # blend in a random color; colors grey and white surfaces
 distractors: [0, 16]          # under randomize; how many per layout
 distractor_assets:            # top level; up to 16
   - name: wet_floor_sign
@@ -122,8 +124,25 @@ distractor_assets:            # top level; up to 16
 ```
 
 - **Material jitter** gives each labeled object and each distractor model its own recolored materials, sampled per instance. It works on textured and plain materials and on models without UVs. Defaults are the identity, so a recipe without these keys renders as it always did. In a curriculum they widen like any other range.
-- **Distractor models** replace the procedural cubes and spheres when listed: `randomize.distractors` still sets the count, each draw picks one listed model, and it is placed upright at real size, unlabeled, and counted as an occluder. A name must differ from every class name because both key the worker's asset map. `--assets` resolves them with the classes.
+- **Tint** exists because a hue shift cannot color a grey or white surface: a cardboard box or a metal can barely changes under `hue_shift_deg`. `tint` gives a grey surface the hue and saturation of a random color and keeps its own lightness, so labels, print and wear stay readable. A surface that already has a color is tinted in its own hue, so the tint only deepens it (a blend toward the opposite hue would wash it out to grey); the hue shift then turns either one to any color.
+- **Distractor models** replace the procedural cubes and spheres when listed: `randomize.distractors` still sets the count, each draw picks one listed model, and it is placed upright at real size, unlabeled, and counted as an occluder. Half of all distractors (models or procedural) land on a ring right beside a random labeled object, so some camera angles see the object partly hidden; the rest scatter over the layout. `max_occlusion` still rejects views that hide an object too much. A name must differ from every class name because both key the worker's asset map. `--assets` resolves them with the classes.
 
 How the worker renders them: [workers/synthetic-data/README.md](../workers/synthetic-data/README.md).
 
-Tests: [tests/synthetic-recipe-yaml.test.js](../tests/synthetic-recipe-yaml.test.js) (YAML lane, round trip, curricula, sharding) and [tests/synthetic-recipe.test.js](../tests/synthetic-recipe.test.js) (the schema, and its parity with the worker's Python mirror).
+## Measuring a dataset
+
+A preview grid shows that colors changed; it does not show by how much, or whether clutter ever hides anything. Every finished dataset's `report.json` carries a `diversity` section, per class:
+
+- `hue_spread_deg`: circular spread of the objects' visible hue, weighted by saturation (hue means nothing on grey), 180 for hues spread evenly around the wheel.
+- `mean_saturation`, `saturation_sd`, `brightness_sd`: how colorful the objects are and how much that varies.
+- `occluded_share` and `mean_occlusion`: the share of instances hidden past 5%, and the average hidden fraction, from the occlusion ray grid.
+
+Compare two datasets, for example two curriculum stages or a recipe before and after a change:
+
+```bash
+node scripts/synthetic-recipe.mjs compare stage-1/report.json stage-3/report.json
+```
+
+Classes with fewer than 30 labeled instances are flagged: at that size the spread figures move a lot from seed to seed. For a fair comparison keep the seed and change one material range in a recipe that already randomizes materials: every material value is then drawn whether its range is zero or not, so both recipes get the same layouts and cameras and only the appearance differs. Changing the classes, counts or clutter reshuffles the layouts, so judge those changes over more images. These numbers measure the training data, not the detector. Whether a model trained on it does better on real cameras is only answered by scoring it on real labeled images.
+
+Tests: [tests/synthetic-recipe-yaml.test.js](../tests/synthetic-recipe-yaml.test.js) (YAML lane, round trip, curricula, sharding), [tests/synthetic-recipe.test.js](../tests/synthetic-recipe.test.js) (the schema, and its parity with the worker's Python mirror) and [tests/synthetic-diversity.test.js](../tests/synthetic-diversity.test.js) (report comparison).

@@ -168,7 +168,8 @@ describe('buildCurriculum', () => {
 
 	it('randomizes color in stage 1 and texture in stage 2, and carries the catalog distractors throughout', () => {
 		const [pose, light, clutter] = buildCurriculum(presetSpec('warehouse_pallet_jack')).curriculum.stages;
-		expect(pose.widened).toEqual(expect.arrayContaining(['randomize.hue_shift_deg', 'randomize.saturation', 'randomize.brightness']));
+		expect(pose.widened).toEqual(expect.arrayContaining(['randomize.hue_shift_deg', 'randomize.saturation', 'randomize.brightness', 'randomize.tint']));
+		expect(pose.recipe.randomize.tint).toEqual([0, 0.8]);
 		expect(pose.recipe.randomize.texture_noise).toEqual([0, 0]);
 		expect(light.widened).toContain('randomize.texture_noise');
 		expect(light.recipe.randomize.hue_shift_deg).toEqual([-180, 180]);

@@ -7,15 +7,17 @@ the render passes (instance ids, depth, camera), never from a model.
 
 from __future__ import annotations
 
+import colorsys
 import hashlib
 import json
+import math
 from typing import Iterable
 
 import numpy as np
 from pycocotools import mask as mask_utils
 
 # Bump when rendered output or labels change for the same recipe: it keys the job cache.
-WORKER_VERSION = "three.ws-synthetic-data/2"
+WORKER_VERSION = "three.ws-synthetic-data/3"
 
 
 def canonical_json(value) -> str:
@@ -198,3 +200,55 @@ def image_label_stats(records: list[dict]) -> dict:
         "min_area": min(areas),
         "max_area": max(areas),
     }
+
+
+# An instance counts as occluded once clutter or another object hides 5% of it.
+OCCLUDED_AT = 0.05
+
+
+def visible_hsv(rgb: np.ndarray, mask: np.ndarray) -> list[float] | None:
+    """Hue, saturation and value (0..1) of the mean colour of an instance's visible pixels."""
+    if not mask.any():
+        return None
+    r, g, b = (np.asarray(rgb, dtype=np.float64)[mask].mean(axis=0) / 255.0).tolist()
+    return [round(c, 4) for c in colorsys.rgb_to_hsv(r, g, b)]
+
+
+def appearance_diversity(per_image: list[dict], annotations: list[dict], names: dict[int, str]) -> dict:
+    """Per class: how much the rendered instances vary in colour, and how often they are occluded.
+
+    hue_spread_deg is the circular standard deviation of hue, weighted by
+    saturation because hue means nothing on a grey surface; 180 stands for hues
+    spread evenly round the wheel. Colours come from each image's `colors`
+    (instance id to visible HSV), occlusion from the annotations.
+    """
+    colours = {p["image_id"]: p.get("colors") or {} for p in per_image}
+    rows: dict[int, list[tuple[float, float, float, float]]] = {cid: [] for cid in names}
+    for a in annotations:
+        hsv = colours.get(a["image_id"], {}).get(str(a["instance"]))
+        if hsv is None or a["category_id"] not in rows:
+            continue
+        rows[a["category_id"]].append((hsv[0], hsv[1], hsv[2], float(a.get("occlusion", 0.0))))
+    out = {}
+    for cid, name in names.items():
+        r = np.array(rows[cid], dtype=np.float64).reshape(-1, 4)
+        if not len(r):
+            out[name] = {"instances": 0}
+            continue
+        weight = r[:, 1]
+        angle = r[:, 0] * 2 * math.pi
+        if weight.sum() > 1e-9:
+            resultant = math.hypot(float((weight * np.cos(angle)).sum()), float((weight * np.sin(angle)).sum())) / float(weight.sum())
+            spread = 180.0 if resultant < 1e-6 else min(180.0, math.degrees(math.sqrt(-2.0 * math.log(min(resultant, 1.0)))))
+        else:
+            spread = 0.0
+        out[name] = {
+            "instances": int(len(r)),
+            "hue_spread_deg": round(spread, 2),
+            "mean_saturation": round(float(r[:, 1].mean()), 4),
+            "saturation_sd": round(float(r[:, 1].std()), 4),
+            "brightness_sd": round(float(r[:, 2].std()), 4),
+            "occluded_share": round(float((r[:, 3] > OCCLUDED_AT).mean()), 4),
+            "mean_occlusion": round(float(r[:, 3].mean()), 4),
+        }
+    return out

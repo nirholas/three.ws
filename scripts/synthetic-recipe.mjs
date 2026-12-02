@@ -17,6 +17,9 @@
  *       distractor model to its GLB
  *       URL: the two inputs of workers/synthetic-data/tools/local_run.py and of the
  *       worker's POST /jobs.
+ *   node scripts/synthetic-recipe.mjs compare <before/report.json> <after/report.json>
+ *       Line up the diversity sections of two finished datasets: per class, hue,
+ *       saturation and brightness spread and how often clutter occludes objects.
  *
  * Exit code 1 when anything fails validation.
  */
@@ -25,6 +28,7 @@ import { extname, join, resolve } from 'node:path';
 
 import { quoteRecipe, validateRecipe } from '../src/synthetic/recipe.js';
 import { parseRecipeYaml, recipeToYaml } from '../src/synthetic/recipe-yaml.js';
+import { compareDiversity, formatComparison } from '../src/synthetic/diversity.js';
 import { buildCurriculum, expandStage, FOCUS, parseCurriculumYaml, presetSpec, PRESETS } from '../src/synthetic/curriculum.js';
 
 const CATALOG_API = (process.env.THREE_WS_ORIGIN || 'https://three.ws').replace(/\/+$/, '') + '/api/catalog';
@@ -203,17 +207,33 @@ function cmdPresets() {
 	return 0;
 }
 
+function cmdCompare(before, after) {
+	if (!before || !after) return usage();
+	const parse = (path) => {
+		try {
+			return JSON.parse(readText(path));
+		} catch (err) {
+			console.error(`${path} is not JSON: ${err.message}`);
+			process.exit(1);
+		}
+	};
+	const result = compareDiversity(parse(before), parse(after));
+	for (const line of formatComparison(result)) (result.ok ? console.log : console.error)(line);
+	return result.ok ? 0 : 1;
+}
+
 function usage() {
-	console.error('Usage: node scripts/synthetic-recipe.mjs presets | check <file> [--assets] | to-yaml <file.json> | curriculum <preset|file.yaml> [--images N] [--seed N] [--shards N] [--out DIR] [--assets]');
+	console.error('Usage: node scripts/synthetic-recipe.mjs presets | check <file> [--assets] | to-yaml <file.json> | curriculum <preset|file.yaml> [--images N] [--seed N] [--shards N] [--out DIR] [--assets] | compare <before/report.json> <after/report.json>');
 	return 1;
 }
 
 const { positional, flags } = parseArgs(process.argv.slice(2));
-const [cmd, arg] = positional;
+const [cmd, arg, arg2] = positional;
 const commands = {
 	presets: () => cmdPresets(),
 	check: () => cmdCheck(arg, flags),
 	'to-yaml': () => cmdToYaml(arg),
 	curriculum: () => cmdCurriculum(arg, flags),
+	compare: () => cmdCompare(arg, arg2),
 };
 process.exitCode = await (commands[cmd] || usage)();

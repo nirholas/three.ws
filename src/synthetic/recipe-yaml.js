@@ -24,7 +24,7 @@ export const RECIPE_KEYS = Object.freeze({
 	distractor: ['name', 'source'],
 	source: ['type', 'id', 'prompt', 'url'],
 	scene: ['type'],
-	randomize: ['yaw_deg', 'tilt_deg', 'scale', 'light_intensity', 'color_temp_k', 'hdri', 'distractors', 'max_occlusion', 'fov_deg', 'distance', 'elevation_deg', 'hue_shift_deg', 'saturation', 'brightness', 'texture_noise'],
+	randomize: ['yaw_deg', 'tilt_deg', 'scale', 'light_intensity', 'color_temp_k', 'hdri', 'distractors', 'max_occlusion', 'fov_deg', 'distance', 'elevation_deg', 'hue_shift_deg', 'saturation', 'brightness', 'texture_noise', 'tint'],
 	sensor: ['channels', 'noise_sigma'],
 });
 

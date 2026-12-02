@@ -118,6 +118,7 @@ def build_report(recipe: dict, merged: dict, recipe_hash: str, extra: dict) -> d
             "rejected_views": merged["rejected"],
         },
         "class_histogram": labels.class_histogram(by_image.values(), names),
+        "diversity": labels.appearance_diversity(per_image, merged["annotations"], names),
         "label_source": "render passes and scene graph only (no model-derived labels)",
         "per_image": per_image,
         **extra,

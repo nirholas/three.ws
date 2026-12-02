@@ -66,7 +66,7 @@ def main() -> None:
     (root / "report.json").write_text(json.dumps(report))
     shutil.copy(grid, work / "preview_grid.jpg")
     packaging.zip_dataset(root, work / "dataset.zip")
-    print(json.dumps({"images": report["counts"], "histogram": report["class_histogram"], "seconds": int(time.time() - t0)}))
+    print(json.dumps({"images": report["counts"], "histogram": report["class_histogram"], "diversity": report["diversity"], "seconds": int(time.time() - t0)}))
 
 
 if __name__ == "__main__":

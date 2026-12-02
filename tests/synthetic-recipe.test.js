@@ -82,12 +82,13 @@ describe('validateRecipe', () => {
 		expect(off.saturation).toEqual([1, 1]);
 		expect(off.brightness).toEqual([1, 1]);
 		expect(off.texture_noise).toEqual([0, 0]);
-		const on = validateRecipe({ ...base(), randomize: { hue_shift_deg: [-90, 90], saturation: [0.5, 1.5], brightness: 0.8, texture_noise: [0, 0.5] } });
+		expect(off.tint).toEqual([0, 0]);
+		const on = validateRecipe({ ...base(), randomize: { hue_shift_deg: [-90, 90], saturation: [0.5, 1.5], brightness: 0.8, texture_noise: [0, 0.5], tint: [0, 0.7] } });
 		expect(on.ok).toBe(true);
 		expect(on.recipe.randomize.brightness).toEqual([0.8, 0.8]);
-		const bad = validateRecipe({ ...base(), randomize: { hue_shift_deg: [-200, 0], saturation: [0, 3], brightness: [0, 1], texture_noise: [0, 2] } });
+		const bad = validateRecipe({ ...base(), randomize: { hue_shift_deg: [-200, 0], saturation: [0, 3], brightness: [0, 1], texture_noise: [0, 2], tint: [-0.1, 0.5] } });
 		expect(bad.ok).toBe(false);
-		for (const k of ['hue_shift_deg', 'saturation', 'brightness', 'texture_noise']) expect(bad.errors.join(' ')).toContain(`randomize.${k}`);
+		for (const k of ['hue_shift_deg', 'saturation', 'brightness', 'texture_noise', 'tint']) expect(bad.errors.join(' ')).toContain(`randomize.${k}`);
 	});
 
 	it('accepts distractor assets with names apart from the classes', () => {
@@ -181,6 +182,7 @@ describe('worker mirror', () => {
 		saturation: 'saturation',
 		brightness: 'brightness',
 		textureNoise: 'texture_noise',
+		tint: 'tint',
 		maxDistractorAssets: 'max_distractor_assets',
 		photorealMaxImages: 'photoreal_max_images',
 	};

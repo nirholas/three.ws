@@ -38,6 +38,7 @@ const RANGE_KEYS = [
 	'saturation',
 	'brightness',
 	'texture_noise',
+	'tint',
 ];
 
 function isObj(v) {
@@ -294,6 +295,7 @@ const WAREHOUSE = Object.freeze({
 				hue_shift_deg: [-180, 180],
 				saturation: [0.6, 1.3],
 				brightness: [0.7, 1.3],
+				tint: [0, 0.8],
 			},
 		},
 		{
@@ -349,7 +351,7 @@ const CONVEYOR = Object.freeze({
 		{
 			name: 'Lighting and label variation',
 			focus: 'lighting',
-			widen: { light_intensity: [0.5, 2.5], color_temp_k: [4000, 6500], saturation: [0.8, 1.2], brightness: [0.8, 1.2] },
+			widen: { light_intensity: [0.5, 2.5], color_temp_k: [4000, 6500], saturation: [0.8, 1.2], brightness: [0.8, 1.2], tint: [0, 0.4] },
 		},
 		{
 			name: 'Clutter and occlusion',

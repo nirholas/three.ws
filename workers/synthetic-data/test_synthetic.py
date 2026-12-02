@@ -61,6 +61,7 @@ class MaterialsAndDistractorAssets(unittest.TestCase):
         r = check_recipe(copy.deepcopy(RECIPE))
         self.assertEqual(r["randomize"]["hue_shift_deg"], [0, 0])
         self.assertEqual(r["randomize"]["saturation"], [1, 1])
+        self.assertEqual(r["randomize"]["tint"], [0, 0])
         self.assertEqual(r["distractor_assets"], [])
         self.assertFalse(material_jitter_on(r["randomize"]))
 
@@ -69,7 +70,10 @@ class MaterialsAndDistractorAssets(unittest.TestCase):
         r["randomize"]["hue_shift_deg"] = [-90, 90]
         r["randomize"]["texture_noise"] = [0, 0.5]
         self.assertTrue(material_jitter_on(check_recipe(r)["randomize"]))
-        for key, bad in (("hue_shift_deg", [-200, 0]), ("saturation", [0, 3]), ("brightness", [0.1, 1]), ("texture_noise", [0, 1.5])):
+        only_tint = copy.deepcopy(RECIPE)
+        only_tint["randomize"]["tint"] = [0, 0.6]
+        self.assertTrue(material_jitter_on(check_recipe(only_tint)["randomize"]))
+        for key, bad in (("hue_shift_deg", [-200, 0]), ("saturation", [0, 3]), ("brightness", [0.1, 1]), ("texture_noise", [0, 1.5]), ("tint", [0, 1.2])):
             r = copy.deepcopy(RECIPE)
             r["randomize"][key] = bad
             with self.assertRaisesRegex(RecipeError, key):
@@ -192,6 +196,56 @@ class Coco(unittest.TestCase):
         stats = labels.image_label_stats(self.records)
         self.assertEqual((stats["instances"], stats["min_area"], stats["max_area"]), (2, 200, 400))
         self.assertEqual(labels.image_label_stats([])["instances"], 0)
+
+
+class AppearanceDiversity(unittest.TestCase):
+    """The report measures how much the rendered objects actually vary."""
+
+    @staticmethod
+    def frame(colour):
+        rgb = np.zeros((20, 20, 3), dtype=np.uint8)
+        rgb[5:15, 5:15] = colour
+        mask = np.zeros((20, 20), dtype=bool)
+        mask[5:15, 5:15] = True
+        return rgb, mask
+
+    def test_visible_colour_is_the_mean_of_the_masked_pixels(self):
+        h, s, v = labels.visible_hsv(*self.frame((255, 0, 0)))
+        self.assertAlmostEqual(h, 0.0)
+        self.assertAlmostEqual(s, 1.0)
+        self.assertAlmostEqual(v, 1.0)
+        self.assertIsNone(labels.visible_hsv(np.zeros((4, 4, 3)), np.zeros((4, 4), dtype=bool)))
+
+    @staticmethod
+    def dataset(colours, occlusions=None):
+        per_image, annotations = [], []
+        for i, hsv in enumerate(colours):
+            per_image.append({"image_id": i, "colors": {"1": hsv}})
+            annotations.append({"image_id": i, "instance": 1, "category_id": 1, "occlusion": (occlusions or [0.0] * len(colours))[i]})
+        return per_image, annotations
+
+    def test_one_colour_has_no_spread_and_opposite_colours_do(self):
+        same = labels.appearance_diversity(*self.dataset([[0.1, 0.8, 0.6]] * 4), {1: "box"})["box"]
+        self.assertEqual(same["instances"], 4)
+        self.assertAlmostEqual(same["hue_spread_deg"], 0.0, places=3)
+        self.assertAlmostEqual(same["saturation_sd"], 0.0)
+        wheel = labels.appearance_diversity(*self.dataset([[k / 6, 0.9, 0.6] for k in range(6)]), {1: "box"})["box"]
+        self.assertEqual(wheel["hue_spread_deg"], 180.0)
+
+    def test_grey_instances_do_not_count_towards_hue(self):
+        # Hue is meaningless at zero saturation: one red box among grey ones has no hue spread.
+        out = labels.appearance_diversity(*self.dataset([[0.0, 0.9, 0.5], [0.4, 0.0, 0.5], [0.8, 0.0, 0.5]]), {1: "box"})["box"]
+        self.assertAlmostEqual(out["hue_spread_deg"], 0.0, places=3)
+        self.assertAlmostEqual(out["mean_saturation"], 0.3, places=4)
+
+    def test_occluded_share_counts_instances_hidden_past_five_percent(self):
+        out = labels.appearance_diversity(*self.dataset([[0.1, 0.5, 0.5]] * 4, [0.0, 0.03, 0.2, 0.6]), {1: "box"})["box"]
+        self.assertEqual(out["occluded_share"], 0.5)
+        self.assertAlmostEqual(out["mean_occlusion"], 0.2075, places=4)
+
+    def test_classes_without_annotations_report_zero_instances(self):
+        out = labels.appearance_diversity([], [], {1: "box", 2: "can"})
+        self.assertEqual(out["can"]["instances"], 0)
 
 
 class AlignmentFilter(unittest.TestCase):

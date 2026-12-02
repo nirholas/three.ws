@@ -21,6 +21,7 @@ spec.json: { recipe, assets: {class: prepared asset}, shard: {index, start, coun
 
 from __future__ import annotations
 
+import colorsys
 import json
 import math
 import shutil
@@ -46,6 +47,13 @@ SENSOR_WIDTH_MM = 36.0
 SETTLE_FRAMES = 36
 MIN_VISIBLE_PIXELS = 64
 RAY_GRID = (120, 90)
+# Share of distractors dropped right beside a labeled object rather than anywhere
+# in the layout, so clutter actually stands between some cameras and the objects.
+NEAR_SHARE = 0.5
+# Centre distance of a near distractor: from NEAR_RING[0] times the two footprint
+# radii (bounding boxes overstate round shapes; the overlap check still rejects
+# real contact) out to both radii plus NEAR_RING[1] metres.
+NEAR_RING = (0.7, 0.3)
 CAMERA_TRIES = 40
 SCENE_SPREAD = {"tabletop": 0.55, "warehouse": 2.0, "studio": 0.8, "aerial": 3.0}
 SCENE_FLOOR = {
@@ -102,6 +110,47 @@ def _socket(sockets, name: str, kind: str):
     return next(s for s in sockets if s.name == name and s.type == kind)
 
 
+# Below this mean saturation a surface counts as grey: its hue is noise, so a tint gets a random one.
+TINT_OWN_HUE_SAT = 0.08
+
+
+def _srgb_to_linear(c: np.ndarray) -> np.ndarray:
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def surface_mean_rgb(base_in) -> tuple[float, float, float] | None:
+    """Mean linear RGB feeding a Base Color input: its constant, or the first image texture upstream."""
+    if not base_in.is_linked:
+        return tuple(float(c) for c in base_in.default_value[:3])
+    stack, seen = [base_in.links[0].from_node], set()
+    while stack:
+        node = stack.pop()
+        if node.name in seen:
+            continue
+        seen.add(node.name)
+        if node.type == "TEX_IMAGE" and node.image is not None and len(node.image.pixels) > 0:
+            img = node.image
+            px = np.empty(len(img.pixels), dtype=np.float32)
+            img.pixels.foreach_get(px)
+            px = px.reshape(-1, img.channels)
+            mean = px[:: max(1, len(px) // 65536), :3].mean(axis=0).astype(np.float64)
+            if img.colorspace_settings.name == "sRGB":
+                mean = _srgb_to_linear(mean)
+            return tuple(float(c) for c in mean)
+        for inp in node.inputs:
+            stack.extend(link.from_node for link in inp.links)
+    return None
+
+
+def tint_colour(mean_rgb, random_hue: float, random_sat: float) -> tuple[float, float, float]:
+    """The tint for one surface: its own mean hue when it has one, the random hue when it is grey."""
+    if mean_rgb is not None:
+        h, s, _ = colorsys.rgb_to_hsv(*mean_rgb)
+        if s >= TINT_OWN_HUE_SAT:
+            return colorsys.hsv_to_rgb(h, max(random_sat, s), 1.0)
+    return colorsys.hsv_to_rgb(random_hue, random_sat, 1.0)
+
+
 def jitter_materials(bobj, rand: dict, rng: np.random.RandomState) -> dict:
     """Recolour one imported model: its own material copies, shifted and grimed.
 
@@ -111,11 +160,22 @@ def jitter_materials(bobj, rand: dict, rng: np.random.RandomState) -> dict:
     noise texture in object space multiplies dark blotches into the colour and
     nudges the roughness, so plain-coloured surfaces stop being flat. Works with
     or without UVs and whether the base colour is a texture or a constant.
+
+    Hue rotation cannot colour a grey or white surface, so `tint` first blends
+    the surface toward a saturated colour with a Color-mode mix (hue and
+    saturation from the tint, lightness from the surface, so texture detail
+    survives), and the hue rotation then turns the result. The mix is a straight
+    RGB blend, so a tint hue opposite the surface's own would cancel it toward
+    grey: a coloured surface is tinted in its own mean hue and only gains
+    saturation, and a grey one (no hue to keep) takes a random hue.
     """
     hue = uniform(rng, rand["hue_shift_deg"])
     sat = uniform(rng, rand["saturation"])
     val = uniform(rng, rand["brightness"])
     grime = uniform(rng, rand["texture_noise"])
+    tint = uniform(rng, rand["tint"])
+    tint_hue = float(rng.uniform(0.0, 1.0))
+    tint_sat = float(rng.uniform(0.6, 1.0))
     noise_scale = float(rng.uniform(4.0, 40.0))
     rough_shift = float(rng.uniform(-0.3, 0.3)) * grime
     copies = {}
@@ -135,13 +195,22 @@ def jitter_materials(bobj, rand: dict, rng: np.random.RandomState) -> dict:
             hsv.inputs["Hue"].default_value = 0.5 + hue / 360.0
             hsv.inputs["Saturation"].default_value = sat
             hsv.inputs["Value"].default_value = val
+            surface = hsv.inputs["Color"]
+            if tint > 0:
+                tmix = tree.nodes.new("ShaderNodeMix")
+                tmix.data_type = "RGBA"
+                tmix.blend_type = "COLOR"
+                _socket(tmix.inputs, "Factor", "VALUE").default_value = tint
+                _socket(tmix.inputs, "B", "RGBA").default_value = (*tint_colour(surface_mean_rgb(base_in), tint_hue, tint_sat), 1.0)
+                tree.links.new(_socket(tmix.outputs, "Result", "RGBA"), hsv.inputs["Color"])
+                surface = _socket(tmix.inputs, "A", "RGBA")
             if base_in.is_linked:
                 link = base_in.links[0]
                 source = link.from_socket
                 tree.links.remove(link)
-                tree.links.new(source, hsv.inputs["Color"])
+                tree.links.new(source, surface)
             else:
-                hsv.inputs["Color"].default_value = tuple(base_in.default_value)
+                surface.default_value = tuple(base_in.default_value)
             colour = hsv.outputs["Color"]
             if grime > 0:
                 coord = tree.nodes.new("ShaderNodeTexCoord")
@@ -166,7 +235,7 @@ def jitter_materials(bobj, rand: dict, rng: np.random.RandomState) -> dict:
                 if not rough_in.is_linked:
                     rough_in.default_value = float(np.clip(rough_in.default_value + rough_shift, 0.05, 1.0))
             tree.links.new(colour, base_in)
-    return {"hue_shift_deg": round(hue, 2), "saturation": round(sat, 3), "brightness": round(val, 3), "texture_noise": round(grime, 3)}
+    return {"hue_shift_deg": round(hue, 2), "saturation": round(sat, 3), "brightness": round(val, 3), "texture_noise": round(grime, 3), "tint": round(tint, 3)}
 
 
 def add_model(scene, renderer, a: dict, asset_id: str, name: str, s: float, segmentation_id: int):
@@ -238,6 +307,44 @@ def place(obj, simulator, rng, spread: float, drop: float, trials: int) -> None:
         except RuntimeError:
             continue
     raise RuntimeError(f"no free spot for {obj.name} after widening the layout area eight times")
+
+
+def footprint_radius(obj) -> float:
+    """Half the larger horizontal side of an object's world bounding box."""
+    lo, hi = np.array(obj.aabbox[0]), np.array(obj.aabbox[1])
+    return 0.5 * float(max(hi[0] - lo[0], hi[1] - lo[1]))
+
+
+def place_near(obj, anchor, simulator, rng, drop: float, trials: int = 60) -> bool:
+    """Drop obj on a ring around anchor; False when every spot on it is taken."""
+    reach = footprint_radius(anchor)
+    centre = 0.5 * (np.array(anchor.aabbox[0]) + np.array(anchor.aabbox[1]))
+
+    def ring(o, r):
+        o.position = (0, 0, 0)
+        lo, hi = np.array(o.aabbox[0]), np.array(o.aabbox[1])
+        own = 0.5 * float(max(hi[0] - lo[0], hi[1] - lo[1]))
+        dist = r.uniform(NEAR_RING[0] * (reach + own), reach + own + NEAR_RING[1])
+        angle = r.uniform(0.0, 2.0 * math.pi)
+        mid = 0.5 * (lo + hi)
+        z_lo = 0.02 - lo[2]
+        z = r.uniform(z_lo, max(z_lo, 0.02 + drop - hi[2]))
+        o.position = (centre[0] + dist * math.cos(angle) - mid[0], centre[1] + dist * math.sin(angle) - mid[1], z)
+
+    try:
+        kb.randomness.resample_while(obj, [ring], simulator.check_overlap, max_trials=trials, rng=rng)
+        return True
+    except RuntimeError:
+        return False
+
+
+def place_clutter(obj, labeled: list, simulator, rng, spread: float, drop: float) -> None:
+    """NEAR_SHARE of clutter goes beside a random labeled object, the rest anywhere in the layout."""
+    if labeled and rng.rand() < NEAR_SHARE:
+        anchor = labeled[int(rng.randint(len(labeled)))]["obj"]
+        if place_near(obj, anchor, simulator, rng, drop):
+            return
+    place(obj, simulator, rng, spread, drop, 100)
 
 
 def build_layout(recipe: dict, assets: dict, rng: np.random.RandomState, scratch: Path):
@@ -314,7 +421,7 @@ def build_layout(recipe: dict, assets: dict, rng: np.random.RandomState, scratch
             if jitter:
                 jitter_materials(dobj, rand, rng)
             d.quaternion = tuple(Quaternion(axis=[0, 0, 1], angle=float(rng.uniform(0, 2 * math.pi))).elements)
-            place(d, simulator, rng, d_spread, height + 0.25, 100)
+            place_clutter(d, labeled, simulator, rng, d_spread, height + 0.25)
     else:
         for k in range(n_distractors):
             size = float(rng.uniform(0.04, 0.18)) * max(1.0, spread / 1.5)
@@ -325,7 +432,7 @@ def build_layout(recipe: dict, assets: dict, rng: np.random.RandomState, scratch
             else:
                 d = kb.Sphere(name=f"clutter_{k}", scale=(size, size, size), segmentation_id=0, material=mat, friction=0.8)
             scene += d
-            place(d, simulator, rng, spread, 2 * size + 0.25, 100)
+            place_clutter(d, labeled, simulator, rng, spread, 2 * size + 0.25)
 
     simulator.run(frame_start=0, frame_end=SETTLE_FRAMES)
     for item in labeled:
@@ -595,6 +702,7 @@ def run(spec: dict) -> None:
                 per_image.append({
                     "image_id": image_id, "layout": layout_no, "camera": {"fov_deg": round(fov, 2), "distance": round(dist, 3), "elevation_deg": round(math.degrees(elev), 2)},
                     "lighting": lighting, **labels.image_label_stats(records),
+                    "colors": {str(r["instance"]): labels.visible_hsv(frame["rgba"][..., :3], instance_map == r["instance"]) for r in records},
                     **({"materials": {it["instance"]: it["material"] for it in labeled}} if labeled[0]["material"] else {}),
                 })
                 produced += 1

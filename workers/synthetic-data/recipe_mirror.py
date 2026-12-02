@@ -34,6 +34,7 @@ LIMITS = {
     "saturation": (0, 2),
     "brightness": (0.2, 2),
     "texture_noise": (0, 1),
+    "tint": (0, 1),
     "max_distractor_assets": 16,
     "photoreal_max_images": 2000,
 }
@@ -45,6 +46,7 @@ MATERIAL_DEFAULTS = {
     "saturation": [1, 1],
     "brightness": [1, 1],
     "texture_noise": [0, 0],
+    "tint": [0, 0],
 }
 NAME_RE = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
 
@@ -133,6 +135,7 @@ def check_recipe(recipe: dict) -> dict:
         ("saturation", LIMITS["saturation"]),
         ("brightness", LIMITS["brightness"]),
         ("texture_noise", LIMITS["texture_noise"]),
+        ("tint", LIMITS["tint"]),
     ):
         _check_range(rand, key, bounds)
     occ = rand.get("max_occlusion")

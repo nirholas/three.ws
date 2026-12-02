@@ -33,6 +33,7 @@ export const LIMITS = Object.freeze({
 	saturation: [0, 2],
 	brightness: [0.2, 2],
 	textureNoise: [0, 1],
+	tint: [0, 1],
 	maxDistractorAssets: 16,
 	photorealMaxImages: 2000,
 });
@@ -59,6 +60,7 @@ export const DEFAULTS = Object.freeze({
 		saturation: [1, 1],
 		brightness: [1, 1],
 		texture_noise: [0, 0],
+		tint: [0, 0],
 	},
 	distractor_assets: [],
 	sensor: { channels: ['rgb', 'depth', 'normals', 'instance', 'semantic'], noise_sigma: 0 },
@@ -210,6 +212,7 @@ export function validateRecipe(input, opts = {}) {
 			saturation: range(rIn.saturation, LIMITS.saturation, 'randomize.saturation', errors, d.saturation),
 			brightness: range(rIn.brightness, LIMITS.brightness, 'randomize.brightness', errors, d.brightness),
 			texture_noise: range(rIn.texture_noise, LIMITS.textureNoise, 'randomize.texture_noise', errors, d.texture_noise),
+			tint: range(rIn.tint, LIMITS.tint, 'randomize.tint', errors, d.tint),
 		};
 		if (rIn.hdri !== undefined) {
 			if (typeof rIn.hdri !== 'boolean') errors.push('randomize.hdri must be true or false.');
