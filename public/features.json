@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-02T07:30:31.426Z",
+	"generated_at": "2026-12-02T10:43:11.020Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -8245,7 +8245,7 @@
 				{
 					"path": "/tutorials/nvidia-3d-free",
 					"title": "Tutorial · Generate 3D Models Free, Powered by NVIDIA",
-					"description": "The free text-to-3D lane, end to end: what NVIDIA NIM and Microsoft TRELLIS actually do with your prompt, when the free lane kicks in, how to write a prompt that reconstructs well, and how to download the finished GLB. No account, no key, no cost.",
+					"description": "The free text-to-3D lane, end to end: what NVIDIA NIM and Microsoft TRELLIS actually do with your prompt, when the free lane kicks in, how to write a prompt that reconstructs well, and how to download the finished GLB. Free on a three.ws account.",
 					"added": null,
 					"auth": null,
 					"indexable": true,

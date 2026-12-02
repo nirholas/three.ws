@@ -4164,7 +4164,7 @@ Use the Forge as a plain HTTP API: submit prompts, poll jobs, download GLBs, bat
 
 URL: https://three.ws/tutorials/nvidia-3d-free
 
-The free text-to-3D lane, end to end: what NVIDIA NIM and Microsoft TRELLIS actually do with your prompt, when the free lane kicks in, how to write a prompt that reconstructs well, and how to download the finished GLB. No account, no key, no cost.
+The free text-to-3D lane, end to end: what NVIDIA NIM and Microsoft TRELLIS actually do with your prompt, when the free lane kicks in, how to write a prompt that reconstructs well, and how to download the finished GLB. Free on a three.ws account.
 
 ### Tutorial · Run Microsoft TRELLIS on Your Own NVIDIA NIM
 

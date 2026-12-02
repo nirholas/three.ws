@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-02T07:30:31.555Z",
+	"generated_at": "2026-12-02T10:43:11.103Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4864,
+	"total": 4866,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -282,6 +282,16 @@
 		{
 			"date": "2026-12-02",
 			"type": "update",
+			"title": "Pages now say plainly that making a 3D model needs a free account",
+			"summary": "Making a model on three.ws has needed a free account for a while, but some pages still promised generation with no account or no signup. The press page and press kit, the OpenAI partner page, Workbench, AR Forge, the job watch page and the free NVIDIA tutorial now say it is free on a three.ws account. The OpenAI page lists how the 3D Studio connector signs in (OAuth from the connector, or an API key). The privacy policy section on the ChatGPT 3D Actions endpoint now says it needs an account and that models it makes are filed under that account. A test keeps these pages from promising anonymous generation again.",
+			"link": "/press",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
 			"title": "Prepaid x402 balances and the platform's x402 traffic are back",
 			"summary": "x402 stays fully open. You can again deposit USDC on Solana at /x402-prepaid and pay for x402 calls by signing in with your wallet instead of signing every payment, and withdraw whatever you do not spend at any time, to the wallet that funded it. Deposits from wallets on the US Treasury sanctions list are not credited. The platform's own x402 traffic that keeps paid endpoints exercised is running again, and it is still left out of every public volume and demand figure, so the numbers you see come only from outside buyers.",
 			"link": "/x402-prepaid",
@@ -307,6 +317,16 @@
 			"link": "/scene-forge",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-02",
+			"type": "update",
+			"title": "Scene Forge's gym works on every scene, not only scenes with a character",
+			"summary": "The gym panel on a Scene Forge scene now offers what that scene can actually do. A scene with a character keeps the walking pad, a scene with something you can tap gets a Tap button, and every scene gets Advance 0.5 s to watch the physics run. Before, a scene without a character tried to push an object, which the gym does not support, so every step failed. The walking companion no longer sits on top of the gym's Start button, and the result panels no longer print the word \"null\". Agents using the gym over MCP now see exactly which actions it accepts.",
+			"link": "/scene-forge",
+			"tags": [
+				"fix"
 			]
 		},
 		{
@@ -1522,26 +1542,6 @@
 			"type": "update",
 			"title": "Scene Studio loads saved scenes reliably and explains when 3D cannot start",
 			"summary": "Opening /scene could stop partway through loading when a saved scene asked for its lighting environment before the 3D renderer had finished starting, so models passed in the link and handoff animations never arrived. The environment now waits for the renderer. If WebGPU cannot start, the studio switches to WebGL on its own, and if this browser cannot run 3D at all, the viewport says so and explains how to turn it on instead of staying blank.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-25",
-			"type": "update",
-			"title": "Solana API endpoints answer a clear 400 for a mistyped address",
-			"summary": "The Solana endpoints on /api/v1/x (largest holders, token supply, balance, account, token holdings, transaction) now check that an address or signature is valid base58 before asking an RPC node. A typo used to wait about seven seconds and come back as a 502 internal error. Now it answers immediately with a 400 that names the bad parameter.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-25",
-			"type": "update",
-			"title": "Solana name lookups work again",
-			"summary": "Looking up a .sol name had stopped working everywhere on the platform after a name-service library upgrade. Paying a .sol name, the /api/sns resolver, agent name tools, showing a wallet's primary .sol name, claiming a <label>.threews.sol subdomain, and checking or registering an agent's .sol domain all work again. When the Solana name service cannot be reached, you now get a clear retry message instead of a false \"name not found\" or \"domain available\".",
 			"link": null,
 			"tags": [
 				"fix"

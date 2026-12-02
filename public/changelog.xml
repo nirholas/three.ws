@@ -223,6 +223,14 @@
 			<description>The new /usd viewer opens USD, USDA, USDC, USDZ and multi-file folders with the real OpenUSD engine. It reads scale and up axis correctly, lists layers, references and payloads, switches variants live, measures in meters and feet, exports USDZ, USDA or GLB, and validates the result with usdchecker. The inspect_openusd MCP tool reads any public stage for agents.</description>
 		</item>
 		<item>
+			<title>Pages now say plainly that making a 3D model needs a free account</title>
+			<link>https://three.ws/press</link>
+			<guid isPermaLink="false">2026-12-02:Pages now say plainly that making a 3D model needs a free account</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Making a model on three.ws has needed a free account for a while, but some pages still promised generation with no account or no signup. The press page and press kit, the OpenAI partner page, Workbench, AR Forge, the job watch page and the free NVIDIA tutorial now say it is free on a three.ws account. The OpenAI page lists how the 3D Studio connector signs in (OAuth from the connector, or an API key). The privacy policy section on the ChatGPT 3D Actions endpoint now says it needs an account and that models it makes are filed under that account. A test keeps these pages from promising anonymous generation again.</description>
+		</item>
+		<item>
 			<title>Prepaid x402 balances and the platform's x402 traffic are back</title>
 			<link>https://three.ws/x402-prepaid</link>
 			<guid isPermaLink="false">2026-12-02:Prepaid x402 balances and the platform's x402 traffic are back</guid>
@@ -245,6 +253,14 @@
 			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
 			<category>feature</category>
 			<description>Scene Forge turns a sentence or a photo into a real interactive 3D scene with physics, tap and grab interactions and lighting. Google's open-source three-live compiler checks every scene before you see it, and any problems it finds go back to the model to fix. Each scene gets a page where you can refine it in words, edit it with AI or in code, simulate its physics, play it step by step and download GLB, USDZ, the script and a contact sheet. Share a link that carries the whole scene, view it in AR on iPhone and Android, or enter it in VR on a headset. Agents get the same tools over MCP.</description>
+		</item>
+		<item>
+			<title>Scene Forge's gym works on every scene, not only scenes with a character</title>
+			<link>https://three.ws/scene-forge</link>
+			<guid isPermaLink="false">2026-12-02:Scene Forge's gym works on every scene, not only scenes with a character</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>The gym panel on a Scene Forge scene now offers what that scene can actually do. A scene with a character keeps the walking pad, a scene with something you can tap gets a Tap button, and every scene gets Advance 0.5 s to watch the physics run. Before, a scene without a character tried to push an object, which the gym does not support, so every step failed. The walking companion no longer sits on top of the gym's Start button, and the result panels no longer print the word &quot;null&quot;. Agents using the gym over MCP now see exactly which actions it accepts.</description>
 		</item>
 		<item>
 			<title>Synthetic training data: YAML recipes, staged curricula, recolored materials and real clutter</title>

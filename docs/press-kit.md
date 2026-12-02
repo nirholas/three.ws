@@ -89,23 +89,23 @@ Approved descriptions at four lengths. Copy them verbatim; they are written to b
 
 **Short, about 50 words**
 
-> three.ws is an open-source platform for 3D AI agents. It turns a text prompt into a rigged, animation-ready 3D character, gives that character an on-chain identity and a payment rail, and embeds it into any website or assistant with a single tag. The free 3D generation lane requires no account, no API key, and no payment.
+> three.ws is an open-source platform for 3D AI agents. It turns a text prompt into a rigged, animation-ready 3D character, gives that character an on-chain identity and a payment rail, and embeds it into any website or assistant with a single tag. The free 3D generation lane costs nothing on a free three.ws account.
 
 **Long, about 100 words**
 
-> three.ws is an open-source platform for 3D AI agents. It turns a text prompt into a rigged, animation-ready 3D character, gives that character an on-chain identity and a payment rail, and embeds it into any website or assistant with a single tag. The free 3D generation lane requires no account, no API key, and no payment. Assistants reach the same tools over MCP: three.ws is an OpenAI Select Partner, and its 3D Studio connector gives ChatGPT eleven keyless tools that generate, rig, animate, inspect, and place models in AR, rendered inline in the conversation. The viewer, the runtime, and the embeddable web component are open source.
+> three.ws is an open-source platform for 3D AI agents. It turns a text prompt into a rigged, animation-ready 3D character, gives that character an on-chain identity and a payment rail, and embeds it into any website or assistant with a single tag. The free 3D generation lane costs nothing on a free three.ws account. Assistants reach the same tools over MCP: three.ws is an OpenAI Select Partner, and its 3D Studio connector gives ChatGPT tools that generate, rig, animate, inspect, and place models in AR, rendered inline in the conversation and free on a three.ws account. The viewer, the runtime, and the embeddable web component are open source.
 
 **Full bio, about 330 words**
 
 > **The 3D agent layer of the internet.**
 >
-> three.ws is an open-source platform that gives AI a body. It turns a text prompt, a few photos, or a sketch into a textured, rigged, animation-ready 3D character; gives that character a mind, a voice, an on-chain identity, and a payment rail; and embeds the result into any website, app, or AI assistant with a single tag. The free 3D generation lane requires no account, no API key, and no payment.
+> three.ws is an open-source platform that gives AI a body. It turns a text prompt, a few photos, or a sketch into a textured, rigged, animation-ready 3D character; gives that character a mind, a voice, an on-chain identity, and a payment rail; and embeds the result into any website, app, or AI assistant with a single tag. The free 3D generation lane costs nothing on a free three.ws account.
 >
 > Every avatar is a full agent, not a static model. The runtime wraps the character around an LLM brain that listens, speaks with real-time lip-sync, gestures, remembers, and expresses emotion through the model's face and posture, live in the browser with nothing to install. Any humanoid rig works: the animation system retargets a shared motion library onto whatever skeleton a model arrives with.
 >
 > Agents on three.ws are economic actors. Each one can hold an on-chain identity on Solana, the platform's home chain, carry a wallet and a human-readable name, and pay or get paid by other agents per API call over x402, the HTTP 402 payment standard. The platform coin, $THREE, lives on Solana.
 >
-> Distribution is the point. A finished agent ships as the `<agent-3d>` web component that drops into any page, and every generation and animation tool is reachable by AI assistants over MCP. three.ws is an OpenAI Select Partner, and its 3D Studio connector gives ChatGPT eleven keyless tools that generate, rig, animate, inspect, and place 3D models in AR, rendered inline in the conversation. It is a Microsoft partner listed on Microsoft Marketplace, and a member of NVIDIA Inception.
+> Distribution is the point. A finished agent ships as the `<agent-3d>` web component that drops into any page, and every generation and animation tool is reachable by AI assistants over MCP. three.ws is an OpenAI Select Partner, and its 3D Studio connector gives ChatGPT tools that generate, rig, animate, inspect, and place 3D models in AR, rendered inline in the conversation and free on a three.ws account. It is a Microsoft partner listed on Microsoft Marketplace, and a member of NVIDIA Inception.
 >
 > The viewer, the agent runtime, and the web component are open source at github.com/nirholas/three.ws, and every release ships to the public changelog at three.ws/changelog. The goal is simple: as the internet gains an agent-native, three-dimensional layer, three.ws is the infrastructure it runs on.
 
@@ -118,10 +118,10 @@ Checkable claims only. Anything not listed here or on the page, ask before print
 | | |
 |---|---|
 | **What it is** | A platform for creating, animating, and monetising 3D AI agents. |
-| **Free lane** | Text to 3D generation with no account, no API key, and no payment. |
+| **Free lane** | Text to 3D generation at no cost on a free three.ws account. |
 | **Home chain** | Solana. Agent identity, payments, and the platform coin all live there. |
 | **Agent payments** | x402, the HTTP 402 payment standard, so one agent can pay another per call. |
-| **Assistant surface** | MCP servers, plus a keyless 3D Studio connector and Actions for ChatGPT. |
+| **Assistant surface** | MCP servers, plus a free 3D Studio connector and Actions for ChatGPT, used with a three.ws account. |
 | **Open standards** | Spatial MCP, the CC0 response shape for 3D tool results, so any client can render them. |
 | **Open source** | The viewer, the runtime, and the `<agent-3d>` web component, at `github.com/nirholas/three.ws`. |
 | **Programmes** | OpenAI Select Partner in the OpenAI Partner Network. Microsoft partner, live on Microsoft Marketplace. Member of NVIDIA Inception. Full list at `three.ws/partners`. |
@@ -138,7 +138,7 @@ three.ws is an OpenAI Select Partner. The two graphics on `/press` are both 3200
 | File | What it is |
 |---|---|
 | [`social-card-announcement.png`](../public/partners/openai/social-card-announcement.png) | The announcement card. Carries the partner badge exactly as OpenAI supplied it, plus the independence line. |
-| [`social-card-studio.png`](../public/partners/openai/social-card-studio.png) | The product card: the keyless tools the 3D Studio connector adds to ChatGPT. No badge, so nothing here reads as an endorsement. |
+| [`social-card-studio.png`](../public/partners/openai/social-card-studio.png) | The product card: the tools the 3D Studio connector adds to ChatGPT. No badge, so nothing here reads as an endorsement. |
 
 **The independence line, as the page states it.** The OpenAI Partner Network badge inside the announcement card is OpenAI's asset, reproduced unaltered. three.ws is an independent member of the network at the Select tier: not an OpenAI product, and not endorsed by OpenAI beyond the partner designation shown. OpenAI, ChatGPT, and the OpenAI Partner Network badge are trademarks of OpenAI.
 
