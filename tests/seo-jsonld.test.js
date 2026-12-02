@@ -1,8 +1,9 @@
 // Structured data per page type, the schema.org graph Bing and Copilot read to
 // decide what a three.ws URL is (docs/ops/bing-and-indexnow.md):
 //
-//   home        Organization with sameAs: the Microsoft Marketplace listing
-//               plus the official profiles (pages/desktop.html)
+//   home        Organization with sameAs: every live official profile flagged
+//               same_as in data/listings.json, written into ORG_PAGES by
+//               npm run listings:build (pages/desktop.html, home, enterprise, press)
 //   any page    BreadcrumbList below the root (server/seo-head.mjs appends one
 //               to a page that owns its meta and lacks one)
 //   product     WebApplication on the build and labs tool pages
@@ -23,6 +24,7 @@ vi.mock('../api/_lib/db.js', () => ({ sql: (...args) => sqlMock(...args) }));
 import { rewriteHead, isProductPage } from '../server/seo-head.mjs';
 import { rewriteCreationHead } from '../server/creation-head.mjs';
 import { jsonLdNodes, jsonLdTypes, pathTrail, breadcrumbListNode, faqVisibility } from '../api/_lib/structured-data.js';
+import { load as loadListings, sameAsList, applySameAs, ORG_PAGES, ORG_ID } from '../scripts/listings.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
@@ -47,17 +49,41 @@ function crumbs(html) {
 }
 
 describe('home: Organization', () => {
-	for (const file of ['pages/desktop.html', 'pages/home.html']) {
-		it(`${file} names the Marketplace listing and the official profiles in sameAs`, () => {
-			const [org] = jsonLdNodes(read(file), 'Organization').filter((n) => n['@id'] === 'https://three.ws/#organization');
+	const listings = loadListings();
+	const expected = sameAsList(listings);
+
+	it('derives sameAs only from live listings flagged same_as', () => {
+		const live = new Set(listings.entries.filter((e) => e.status === 'live').flatMap((e) => [e.url, e.same_as]));
+		expect(expected.length).toBeGreaterThanOrEqual(15);
+		for (const url of expected) {
+			expect(url).toMatch(/^https:\/\//);
+			expect(live.has(url)).toBe(true);
+		}
+		expect(new Set(expected).size).toBe(expected.length);
+	});
+
+	for (const file of ORG_PAGES) {
+		it(`${file} carries the generated sameAs (npm run listings:build after editing data/listings.json)`, () => {
+			const [org] = jsonLdNodes(read(file), 'Organization').filter((n) => n['@id'] === ORG_ID);
 			expect(org).toBeTruthy();
 			expect(org.url).toBe('https://three.ws');
+			expect(org.sameAs).toEqual(expected);
 			expect(org.sameAs).toContain(MARKETPLACE);
 			expect(org.sameAs).toContain('https://x.com/trythreews');
 			expect(org.sameAs).toContain('https://github.com/nirholas/three.ws');
-			expect(new Set(org.sameAs).size).toBe(org.sameAs.length);
 		});
 	}
+
+	it('applySameAs rewrites only the Organization sameAs and refuses a page without the node', () => {
+		const src = read('pages/enterprise.html');
+		const out = applySameAs(src, ['https://example.org/profile'], 'pages/enterprise.html');
+		const [before] = jsonLdNodes(src, 'Organization');
+		const [after] = jsonLdNodes(out, 'Organization');
+		expect(after.sameAs).toEqual(['https://example.org/profile']);
+		expect({ ...after, sameAs: null }).toEqual({ ...before, sameAs: null });
+		expect(out.slice(out.indexOf('</head>'))).toBe(src.slice(src.indexOf('</head>')));
+		expect(() => applySameAs(ownedShell('/x'), expected, 'x.html')).toThrow(/no JSON-LD Organization node/);
+	});
 });
 
 describe('BreadcrumbList on pages that own their meta', () => {

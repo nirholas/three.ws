@@ -74,12 +74,20 @@ The manual script fetches each catalog page from production first and holds back
 
 | Page type | JSON-LD |
 |---|---|
-| Home | `Organization` with `sameAs` (the Microsoft Marketplace listing and the official social profiles), `WebSite` |
+| Home | `Organization` with `sameAs` (every verified official profile, see below), `WebSite` |
 | Product and feature pages | `SoftwareApplication` / `WebApplication`, `BreadcrumbList`; `FAQPage` only where the page shows that FAQ |
 | Creations (`/m/:id`) | `3DModel` with the GLB as `encoding`, creator, `BreadcrumbList` |
 | Avatars (`/avatars/:id`) | `3DModel`, `BreadcrumbList` |
 | Agents (`/agents/:id`) | `SoftwareApplication` with the 3D body as `encoding`, `BreadcrumbList` |
 | Profiles (`/u/:username`) | `ProfilePage` with a `Person` as `mainEntity`, `BreadcrumbList` |
+
+### Organization sameAs
+
+The `sameAs` array on the `Organization` node (`@id` `https://three.ws/#organization`) is what Google and Bing use to tie our profiles to one knowledge-graph entity. It is generated, never hand-edited:
+
+- Source: entries in [data/listings.json](../../data/listings.json) with `same_as: true` (or `same_as: "<url>"` when the URL to publish differs from `url`). Only entries whose `status` is `live` are published, so a listing that `npm run listings:verify` drops leaves the schema on the next build.
+- `npm run listings:build` writes the array into every page in `ORG_PAGES` in [scripts/listings.mjs](../../scripts/listings.mjs) (home, desktop, enterprise, press); `npm run listings:check` fails when a page is stale, and `tests/seo-jsonld.test.js` pins each page to the generated list.
+- To add a profile (a new social account, a Wikidata item, a Crunchbase or Product Hunt page once claimed): add or update its entry, fetch it and set `status: "live"` only after the page renders three.ws, flag it `same_as`, then run `npm run listings:build`.
 
 Crawler pages for agents, avatars and profiles are routed by user agent in `vercel.json` to `api/*-detail-og.js` and rendered by [api/_lib/crawler-page.js](../../api/_lib/crawler-page.js). Head titles carry the owner (and, for default-named widgets, the creation date) so that thousands of same-named entities do not share one title.
 

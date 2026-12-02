@@ -47,7 +47,8 @@
 			"url": "https://marketplace.microsoft.com/en-us/partners/d11c4453-6e12-499d-8dfe-48fcbaa22e2f/overview",
 			"evidence": "Owner-confirmed publisher profile, announced with the Microsoft partnership (CoinMarketCap coverage 2026-10). The marketplace answers automated fetches with HTTP 403, so this entry is re-checked by hand in a browser",
 			"checked": "2026-10-30",
-			"manual": true
+			"manual": true,
+			"same_as": true
 		},
 		{
 			"id": "coinmarketcap-microsoft-partnership",
@@ -173,7 +174,8 @@
 			"status": "live",
 			"url": "https://registry.modelcontextprotocol.io/v0/servers?search=three.ws",
 			"evidence": "72 servers published under io.github.nirholas/*, including io.github.nirholas/three.ws",
-			"checked": "2026-10-11"
+			"checked": "2026-12-02",
+			"same_as": "https://registry.modelcontextprotocol.io/?q=threews"
 		},
 		{
 			"id": "pulsemcp",
@@ -192,7 +194,8 @@
 			"url": "https://glama.ai/mcp/connectors/io.github.nirholas/three.ws",
 			"evidence": "Connectors ingested; main connector unclaimed and showing a failing health check (no OAuth test credentials)",
 			"next": "Claim the connector and supply test credentials via /.well-known/glama.json",
-			"checked": "2026-10-11"
+			"checked": "2026-12-02",
+			"same_as": true
 		},
 		{
 			"id": "lobehub-mcp",
@@ -249,7 +252,8 @@
 			"url": "https://hackernoon.com/u/three-ws",
 			"evidence": "Author page live; no stories published yet (2026-09-16)",
 			"next": "Submit queued drafts for editorial review",
-			"checked": "2026-10-11"
+			"checked": "2026-12-02",
+			"same_as": true
 		},
 		{
 			"id": "huggingface",
@@ -258,7 +262,8 @@
 			"status": "live",
 			"url": "https://huggingface.co/three-ws",
 			"evidence": "Avatar Viewer Space, avatars model repo, two articles",
-			"checked": "2026-10-11"
+			"checked": "2026-12-02",
+			"same_as": true
 		},
 		{
 			"id": "pumpfun-coin",
@@ -341,7 +346,8 @@
 			"url": "https://mcpmarket.com/server/three-ws",
 			"evidence": "Indexed from the public GitHub repo: three-ws server page plus separate Avatar, Vision, Activity and Copy Trading server pages; unclaimed",
 			"next": "Claim the listing (sign in with GitHub as the nirholas/three.ws owner) to edit copy and categories",
-			"checked": "2026-11-28"
+			"checked": "2026-12-02",
+			"same_as": true
 		},
 		{
 			"id": "aibase-mcp",
@@ -405,7 +411,9 @@
 			"status": "live",
 			"url": "https://www.coingecko.com/en/coins/three-ws",
 			"evidence": "Coin page three.ws (THREE) links three.ws, github.com/nirholas/three.ws, x.com/trythreews",
-			"checked": "2026-10-11"
+			"checked": "2026-12-02",
+			"same_as": true,
+			"verify_url": "https://api.coingecko.com/api/v3/coins/three-ws?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false"
 		},
 		{
 			"id": "geckoterminal",
@@ -564,10 +572,13 @@
 			"id": "npm-three-ws-scope",
 			"name": "npm @three-ws scope",
 			"category": "dev-registry",
-			"status": "unverified",
+			"status": "live",
 			"url": "https://www.npmjs.com/org/three-ws",
-			"evidence": "npm org page 403; package names referenced by MCP registry (@three-ws/agent-sniper, metaplex-agent-mcp)",
-			"checked": "2026-10-11"
+			"evidence": "Registry API returns @three-ws/sdk maintained by the three-ws npm account; the npmjs.com org page answers automated fetches with HTTP 403, so verify reads the registry API",
+			"checked": "2026-12-02",
+			"verify_url": "https://registry.npmjs.org/@three-ws/sdk",
+			"match": "\"name\":\"@three-ws/sdk\"",
+			"same_as": true
 		},
 		{
 			"id": "nirholas-awesome-3d-agents",
@@ -691,10 +702,12 @@
 			"id": "x-trythreews",
 			"name": "X @trythreews",
 			"category": "social",
-			"status": "unverified",
+			"status": "live",
 			"url": "https://x.com/trythreews",
-			"evidence": "Fetch 402; CoinGecko and search confirm handle",
-			"checked": "2026-10-11"
+			"evidence": "Profile renders three.ws (@trythreews); verified through the official oEmbed endpoint because x.com answers some automated fetches with HTTP 402",
+			"checked": "2026-12-02",
+			"verify_url": "https://publish.twitter.com/oembed?url=https://twitter.com/trythreews",
+			"same_as": true
 		},
 		{
 			"id": "gh-punkpeye-awesome-mcp-servers",
@@ -1218,6 +1231,109 @@
 			"evidence": "Forge 3D Models extension (Blocks SDK) turns record prompts into GLB models; 39 tests, npm audit clean, real-browser run against production saved a model; listing copy, icons, screenshots, reviewer script and example base in integrations/airtable/SUBMITTING.md",
 			"next": "Owner deploys the /api/forge CORS change for *.airtableblocks.com, builds the example base in a paid-plan workspace, then runs block submit per integrations/airtable/SUBMITTING.md",
 			"checked": "2026-11-28"
+		},
+		{
+			"id": "github-repo",
+			"name": "GitHub nirholas/three.ws",
+			"category": "dev-registry",
+			"status": "live",
+			"url": "https://github.com/nirholas/three.ws",
+			"evidence": "Public source repository for the platform",
+			"checked": "2026-12-02",
+			"same_as": true
+		},
+		{
+			"id": "npm-three-ws-package",
+			"name": "npm three.ws package",
+			"category": "dev-registry",
+			"status": "live",
+			"url": "https://www.npmjs.com/package/three.ws",
+			"verify_url": "https://registry.npmjs.org/three.ws",
+			"match": "\"name\":\"three\\.ws\"",
+			"evidence": "Registry API returns the three.ws package by nirholas; the npmjs.com page answers automated fetches with HTTP 403",
+			"checked": "2026-12-02",
+			"same_as": true
+		},
+		{
+			"id": "vscode-marketplace-publisher",
+			"name": "Visual Studio Marketplace publisher threews",
+			"category": "dev-registry",
+			"status": "live",
+			"url": "https://marketplace.visualstudio.com/publishers/threews",
+			"evidence": "Publisher page renders three.ws and the vscode-x402 extension",
+			"checked": "2026-12-02",
+			"same_as": true
+		},
+		{
+			"id": "open-vsx-namespace",
+			"name": "Open VSX namespace threews",
+			"category": "dev-registry",
+			"status": "live",
+			"url": "https://open-vsx.org/namespace/threews",
+			"verify_url": "https://open-vsx.org/api/threews",
+			"evidence": "Namespace API lists the threews extensions; the namespace page renders client side",
+			"checked": "2026-12-02",
+			"same_as": true
+		},
+		{
+			"id": "alibaba-cloud-store",
+			"name": "Alibaba Cloud Marketplace storefront",
+			"category": "cloud",
+			"status": "live",
+			"url": "https://marketplace.alibabacloud.com/store/3247293.html",
+			"evidence": "Storefront titled three.ws - Alibaba Cloud",
+			"checked": "2026-12-02",
+			"same_as": true
+		},
+		{
+			"id": "telegram-channel",
+			"name": "Telegram @three_ws",
+			"category": "social",
+			"status": "live",
+			"url": "https://t.me/three_ws",
+			"evidence": "Telegram: View @three_ws",
+			"checked": "2026-12-02",
+			"same_as": true
+		},
+		{
+			"id": "telegram-community",
+			"name": "Telegram @three_ws_community",
+			"category": "social",
+			"status": "unverified",
+			"url": "https://t.me/three_ws_community",
+			"evidence": "t.me shows only the generic Contact @three_ws_community page with no group title, member count or description, so a public group could not be confirmed",
+			"checked": "2026-12-02"
+		},
+		{
+			"id": "aws-builder-center",
+			"name": "AWS Builder Center @threews",
+			"category": "social",
+			"status": "live",
+			"url": "https://builder.aws.com/community/@threews",
+			"evidence": "Profile titled three.ws - The platform for 3D AI agents on-chain",
+			"checked": "2026-12-02",
+			"same_as": true
+		},
+		{
+			"id": "ibm-community-user-group",
+			"name": "IBM Community: Three.ws User Group",
+			"category": "social",
+			"status": "live",
+			"url": "https://community.ibm.com/community/user/usergroup?CommunityKey=e71510cc-d953-408f-9a1c-019f5c0a7016",
+			"evidence": "User group home renders Three.ws",
+			"checked": "2026-12-02",
+			"same_as": true
+		},
+		{
+			"id": "coinmarketcap-profile",
+			"name": "CoinMarketCap community profile three_ws",
+			"category": "crypto",
+			"status": "live",
+			"url": "https://coinmarketcap.com/community/profile/three_ws/",
+			"evidence": "Announced as the official CMC community page in the @trythreews post https://x.com/trythreews/status/2055967730495586477 (2026-05-17). The profile renders client side and echoes any handle, so it is re-checked by hand in a browser",
+			"checked": "2026-12-02",
+			"same_as": true,
+			"manual": true
 		}
 	]
 }

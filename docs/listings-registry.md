@@ -4,7 +4,7 @@
 
 Every place three.ws is listed, submitted to, or known to be absent from. This is the master index; the prose record with announcements and context is [listings.md](./listings.md), and the action list for stuck items is [partners/opportunities.md](./partners/opportunities.md).
 
-**131 tracked surfaces.** 50 live, 17 pr open, 2 submitted, pending, 11 ready to submit, 13 not listed, 22 declined or closed, 16 unverified.
+**141 tracked surfaces.** 61 live, 17 pr open, 2 submitted, pending, 11 ready to submit, 13 not listed, 22 declined or closed, 15 unverified.
 
 Maintain it:
 
@@ -20,12 +20,12 @@ A `live` entry is only ever set after the page was fetched and rendered three.ws
 | Surface | Status | Evidence | Next | Checked |
 |---|---|---|---|---|
 | [Claude Marketplaces (crossaitools)](https://claudemarketplaces.com/mcp/io.github.nirholas/three.ws) | Live | Page describes three.ws avatar platform and GLB MCP server |  | 2026-10-11 |
-| [Glama](https://glama.ai/mcp/connectors/io.github.nirholas/three.ws) | Live | Connectors ingested; main connector unclaimed and showing a failing health check (no OAuth test credentials) | Claim the connector and supply test credentials via /.well-known/glama.json | 2026-10-11 |
+| [Glama](https://glama.ai/mcp/connectors/io.github.nirholas/three.ws) | Live | Connectors ingested; main connector unclaimed and showing a failing health check (no OAuth test credentials) | Claim the connector and supply test credentials via /.well-known/glama.json | 2026-12-02 |
 | [LobeHub MCP marketplace](https://lobehub.com/mcp/nirholas-three-ws-portal) | Live | Indexed from GitHub (@three-ws/portal, @three-ws/avatar-mcp) |  | 2026-10-11 |
-| [MCP Market](https://mcpmarket.com/server/three-ws) | Live | Indexed from the public GitHub repo: three-ws server page plus separate Avatar, Vision, Activity and Copy Trading server pages; unclaimed | Claim the listing (sign in with GitHub as the nirholas/three.ws owner) to edit copy and categories | 2026-11-28 |
-| [Official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=three.ws) | Live | 72 servers published under io.github.nirholas/*, including io.github.nirholas/three.ws |  | 2026-10-11 |
+| [MCP Market](https://mcpmarket.com/server/three-ws) | Live | Indexed from the public GitHub repo: three-ws server page plus separate Avatar, Vision, Activity and Copy Trading server pages; unclaimed | Claim the listing (sign in with GitHub as the nirholas/three.ws owner) to edit copy and categories | 2026-12-02 |
+| [Official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=three.ws) | Live | 72 servers published under io.github.nirholas/*, including io.github.nirholas/three.ws |  | 2026-12-02 |
 | [PulseMCP](https://www.pulsemcp.com/servers/nirholas-three-ws) | Live | Ingested from the official registry |  | 2026-09-16 |
-| [AIBase MCP](https://mcp.aibase.com/submit) | Ready to submit | Free remote-only submit form (Google sign-in). /api/mcp-studio answers initialize and tools/list anonymously (<!-- mcp-count:mcp-studio.tools -->21<!-- /mcp-count --> tools), so it passes a crawler check; listing kit in docs/aibase-mcp-listing.md | Owner signs in with Google and submits the form values in docs/aibase-mcp-listing.md | 2026-11-28 |
+| [AIBase MCP](https://mcp.aibase.com/submit) | Ready to submit | Free remote-only submit form (Google sign-in). /api/mcp-studio answers initialize and tools/list anonymously (21 tools), so it passes a crawler check; listing kit in docs/aibase-mcp-listing.md | Owner signs in with Google and submits the form values in docs/aibase-mcp-listing.md | 2026-11-28 |
 | Docker MCP Catalog (Docker Hub and Docker Desktop MCP Toolkit) | Ready to submit | Remote entry for https://three.ws/mcp passes Docker's own validator (docker/mcp-registry cmd/validate); PR not yet opened | Deploy the api/_mcp/auth.js scope challenge, then run integrations/docker-mcp-catalog/submit.sh (SUBMITTING.md) | 2026-11-28 |
 | LobeHub chat plugin index | Not listed | /.well-known/lobehub-plugin.json exists but the plugin is not in the index |  | 2026-09-16 |
 | mcp.so | Not listed | Search returns no results for three.ws on 2026-09-16 | Submit at mcp.so | 2026-09-16 |
@@ -107,7 +107,8 @@ A `live` entry is only ever set after the page was fetched and rendered three.ws
 
 | Surface | Status | Evidence | Next | Checked |
 |---|---|---|---|---|
-| [CoinGecko](https://www.coingecko.com/en/coins/three-ws) | Live | Coin page three.ws (THREE) links three.ws, github.com/nirholas/three.ws, x.com/trythreews |  | 2026-10-11 |
+| [CoinGecko](https://www.coingecko.com/en/coins/three-ws) | Live | Coin page three.ws (THREE) links three.ws, github.com/nirholas/three.ws, x.com/trythreews |  | 2026-12-02 |
+| [CoinMarketCap community profile three_ws](https://coinmarketcap.com/community/profile/three_ws/) | Live | Announced as the official CMC community page in the @trythreews post https://x.com/trythreews/status/2055967730495586477 (2026-05-17). The profile renders client side and echoes any handle, so it is re-checked by hand in a browser |  | 2026-12-02 |
 | [DexScreener](https://dexscreener.com/solana/5byl7mzolabynwmpzkpkjf4mgkz7febzranos19pre2z) | Live | API shows three.ws (three) with 18 pairs, PumpSwap ~$159k liquidity |  | 2026-10-11 |
 | [DEXTools three / SOL pair](https://www.dextools.io/app/solana/pair-explorer/CnK82s8exdsK9nwqQ55kd9wcxoA22NwTchZJCBdu8LDa) | Live | Pair page live; three Social Boost wins (2026-06-04, 06-06, 06-08) |  | 2026-09-18 |
 | [GeckoTerminal](https://www.geckoterminal.com/solana/tokens/FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump) | Live | API returned token three.ws / three with price and FDV |  | 2026-10-11 |
@@ -144,17 +145,22 @@ A `live` entry is only ever set after the page was fetched and rendered three.ws
 
 | Surface | Status | Evidence | Next | Checked |
 |---|---|---|---|---|
-| [Hugging Face org](https://huggingface.co/three-ws) | Live | Avatar Viewer Space, avatars model repo, two articles |  | 2026-10-11 |
+| [GitHub nirholas/three.ws](https://github.com/nirholas/three.ws) | Live | Public source repository for the platform |  | 2026-12-02 |
+| [Hugging Face org](https://huggingface.co/three-ws) | Live | Avatar Viewer Space, avatars model repo, two articles |  | 2026-12-02 |
+| [npm @three-ws scope](https://www.npmjs.com/org/three-ws) | Live | Registry API returns @three-ws/sdk maintained by the three-ws npm account; the npmjs.com org page answers automated fetches with HTTP 403, so verify reads the registry API |  | 2026-12-02 |
+| [npm three.ws package](https://www.npmjs.com/package/three.ws) | Live | Registry API returns the three.ws package by nirholas; the npmjs.com page answers automated fetches with HTTP 403 |  | 2026-12-02 |
+| [Open VSX namespace threews](https://open-vsx.org/namespace/threews) | Live | Namespace API lists the threews extensions; the namespace page renders client side |  | 2026-12-02 |
+| [Visual Studio Marketplace publisher threews](https://marketplace.visualstudio.com/publishers/threews) | Live | Publisher page renders three.ws and the vscode-x402 extension |  | 2026-12-02 |
 | RapidAPI Hub | Ready to submit | Two OpenAPI 3.0.3 import files (3D API in Artificial Intelligence/Machine Learning, Crypto Data API in Finance) generated from the live catalogs with Hub listing fields; both pass swagger-parser validation and every prefilled keyless GET answers 2xx on production; clientIp() honours a verified X-RapidAPI-Proxy-Secret so Hub consumers get their own rate-limit buckets. Kit in distributions/rapidapi/README.md | Owner creates both Studio projects from distributions/rapidapi/, sets RAPIDAPI_PROXY_SECRET on three-ws-api, switches both listings public, then marks this entry live with the listing URLs | 2026-11-28 |
 | Docker Hub | Not listed | Searched, nothing found |  | 2026-10-11 |
 | PyPI | Not listed | Searched, nothing found |  | 2026-10-11 |
-| [npm @three-ws scope](https://www.npmjs.com/org/three-ws) | Unverified | npm org page 403; package names referenced by MCP registry (@three-ws/agent-sniper, metaplex-agent-mcp) |  | 2026-10-11 |
 
 ## Cloud marketplaces
 
 | Surface | Status | Evidence | Next | Checked |
 |---|---|---|---|---|
 | [Alibaba Cloud International Marketplace](https://marketplace.alibabacloud.com/products/56724001/sgcmfw00036800.html) | Live | Product listing and storefront render three.ws |  | 2026-09-16 |
+| [Alibaba Cloud Marketplace storefront](https://marketplace.alibabacloud.com/store/3247293.html) | Live | Storefront titled three.ws - Alibaba Cloud |  | 2026-12-02 |
 | [Microsoft Marketplace](https://marketplace.microsoft.com/en-us/partners/d11c4453-6e12-499d-8dfe-48fcbaa22e2f/overview) | Live | Owner-confirmed publisher profile, announced with the Microsoft partnership (CoinMarketCap coverage 2026-10). The marketplace answers automated fetches with HTTP 403, so this entry is re-checked by hand in a browser |  | 2026-10-30 |
 | [AWS Marketplace](https://aws.amazon.com/marketplace) | Ready to submit | SaaS integration built and conformant; product not yet created in the Management Portal, public search returns no three.ws product | Create the product in the AWS Marketplace Management Portal (docs/aws-marketplace-listing-kit.md) | 2026-09-16 |
 | Google Cloud Marketplace | Not listed | Open to partnership; no listing exists | Start the Partner Advantage application | 2026-09-16 |
@@ -184,7 +190,7 @@ A `live` entry is only ever set after the page was fetched and rendered three.ws
 | [Audible podcast three.ws](https://www.audible.co.uk/podcast/threews/B0GZX1SFZM) | Live | Podcast page about three.ws |  | 2026-10-11 |
 | [CoinMarketCap: three.ws and Microsoft Announce Partnership](https://coinmarketcap.com/community/articles/6ae3dfb3543b1b2fccd5fcf1/) | Live | Community article page renders the three.ws and Microsoft partnership headline |  | 2026-10-30 |
 | [CoinMarketCap: three.ws Live on Microsoft Marketplace](https://coinmarketcap.com/community/articles/6ae275a5e7c4846f5d1cca15/) | Live | Community article page renders the Microsoft Marketplace launch headline and three.ws section outline |  | 2026-10-30 |
-| [HackerNoon](https://hackernoon.com/u/three-ws) | Live | Author page live; no stories published yet (2026-09-16) | Submit queued drafts for editorial review | 2026-10-11 |
+| [HackerNoon](https://hackernoon.com/u/three-ws) | Live | Author page live; no stories published yet (2026-09-16) | Submit queued drafts for editorial review | 2026-12-02 |
 | [HackerNoon Proof of Usefulness](https://hackernoon.com/threews-earns-a-781-proof-of-usefulness-score-by-building-embeddable-3d-ai-agents) | Live | Profile of three.ws, score 781 |  | 2026-10-11 |
 | [HTX news](https://www.htx.com/news/after-being-noticed-by-ibm-the-token-of-threews-surged-50-ti-kKbmBNdm/) | Live | Article on three.ws token after IBM |  | 2026-10-11 |
 | [IBM Community blog](https://community.ibm.com/community/user/blogs/nich8/2026/06/08/3d-ai-web3-just-converge-threews-shipped-the-whole) | Live | Blog covering the three.ws stack |  | 2026-10-11 |
@@ -198,7 +204,11 @@ A `live` entry is only ever set after the page was fetched and rendered three.ws
 
 | Surface | Status | Evidence | Next | Checked |
 |---|---|---|---|---|
-| [X @trythreews](https://x.com/trythreews) | Unverified | Fetch 402; CoinGecko and search confirm handle |  | 2026-10-11 |
+| [AWS Builder Center @threews](https://builder.aws.com/community/@threews) | Live | Profile titled three.ws - The platform for 3D AI agents on-chain |  | 2026-12-02 |
+| [IBM Community: Three.ws User Group](https://community.ibm.com/community/user/usergroup?CommunityKey=e71510cc-d953-408f-9a1c-019f5c0a7016) | Live | User group home renders Three.ws |  | 2026-12-02 |
+| [Telegram @three_ws](https://t.me/three_ws) | Live | Telegram: View @three_ws |  | 2026-12-02 |
+| [X @trythreews](https://x.com/trythreews) | Live | Profile renders three.ws (@trythreews); verified through the official oEmbed endpoint because x.com answers some automated fetches with HTTP 402 |  | 2026-12-02 |
+| [Telegram @three_ws_community](https://t.me/three_ws_community) | Unverified | t.me shows only the generic Contact @three_ws_community page with no group title, member count or description, so a public group could not be confirmed |  | 2026-12-02 |
 
 ## Agent registries and identity
 

@@ -287,6 +287,14 @@
 			<description>Reel on /forge has a new Spec sheet shot. It opens on the wireframe, sweeps the textured surface in with a scan line, and overlays the file's measured face and vertex counts, texture resolution and PBR maps, the image the model was rebuilt from, and a strip of its actual texture channels. Every number is read from the GLB, never typed in. The same shot renders frame by frame to a smooth 1080p MP4 from the command line for posts.</description>
 		</item>
 		<item>
+			<title>Furnished houses load in half the time on phones</title>
+			<link>https://three.ws/floor-plan-to-3d</link>
+			<guid isPermaLink="false">2026-12-02:Furnished houses load in half the time on phones</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>Every furniture model in a furnished house is now brought down to a phone-sized budget before the house uses it: at most 25,000 triangles and 1024 px textures, with no visible change to the piece. The sample home's furniture went from 55 MB to 11 MB, so the home configurator loads in about 12 s instead of 25 s on a phone, and Floor Plan to 3D finishes furnishing a plan about 2 s after the 3D view appears instead of nearly 7 s.</description>
+		</item>
+		<item>
 			<title>Home configurator: walk a furnished house and see your price</title>
 			<link>https://three.ws/homes</link>
 			<guid isPermaLink="false">2026-12-02:Home configurator: walk a furnished house and see your price</guid>
@@ -389,6 +397,14 @@
 			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
 			<category>security</category>
 			<description>A new Key protection tab in the agent wallet shows where each key your agent signs with is held, and lets you move its Solana, EVM, Hyperliquid and session keys behind a Google Cloud hardware security module. Each key is checked against its address before it is sealed and nothing changes unless all of them pass. Once sealed, a leaked database or server environment cannot open the keys, every signature is an access-checked call in the audit log, and any new key the agent gets later, such as a vanity address or a session key, is sealed the same way. The tab states the tradeoff before you confirm: a sealed agent cannot sign while the hardware key service is unreachable. Agents you do not seal keep working exactly as before.</description>
+		</item>
+		<item>
+			<title>Search engines now see 18 verified three.ws profiles as one entity</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-02:Search engines now see 18 verified three.ws profiles as one entity</guid>
+			<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>The Organization structured data on the home, enterprise and press pages now lists every verified official three.ws profile (X, Telegram, GitHub, Hugging Face, npm, VS Code Marketplace, Open VSX, AWS Builder Center, the IBM Community user group, Microsoft and Alibaba Cloud Marketplace, MCP directories, HackerNoon, CoinGecko and CoinMarketCap), up from 9 on the home page and 2 on the press page. Google and Bing use this list to connect those profiles to three.ws in their knowledge graph. It is generated from the listings registry, so a profile that stops resolving drops out automatically.</description>
 		</item>
 		<item>
 			<title>See and send what an agent holds on Base, Robinhood Chain and BNB Chain</title>

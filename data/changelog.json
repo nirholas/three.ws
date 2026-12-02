@@ -3,6 +3,14 @@
 	"entries": [
 		{
 			"date": "2026-12-02",
+			"title": "Search engines now see 18 verified three.ws profiles as one entity",
+			"summary": "The Organization structured data on the home, enterprise and press pages now lists every verified official three.ws profile (X, Telegram, GitHub, Hugging Face, npm, VS Code Marketplace, Open VSX, AWS Builder Center, the IBM Community user group, Microsoft and Alibaba Cloud Marketplace, MCP directories, HackerNoon, CoinGecko and CoinMarketCap), up from 9 on the home page and 2 on the press page. Google and Bing use this list to connect those profiles to three.ws in their knowledge graph. It is generated from the listings registry, so a profile that stops resolving drops out automatically.",
+			"tags": [
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-02",
 			"title": "Furnished houses load in half the time on phones",
 			"summary": "Every furniture model in a furnished house is now brought down to a phone-sized budget before the house uses it: at most 25,000 triangles and 1024 px textures, with no visible change to the piece. The sample home's furniture went from 55 MB to 11 MB, so the home configurator loads in about 12 s instead of 25 s on a phone, and Floor Plan to 3D finishes furnishing a plan about 2 s after the 3D view appears instead of nearly 7 s.",
 			"tags": ["improvement"],
