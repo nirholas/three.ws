@@ -11,7 +11,10 @@
 		"deploy": "wrangler deploy"
 	},
 	"devDependencies": {
-		"vitest": "^3.2.7",
+		"vitest": "^4.1.12",
 		"wrangler": "^4.168.0"
+	},
+	"overrides": {
+		"ws@^8": "^8.23.1"
 	}
 }
