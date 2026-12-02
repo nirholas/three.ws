@@ -1,0 +1,70 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 0.01
+    upAxis = "Z"
+    doc = "Stool with a color and a size variant set. Z-up, centimeters: the viewer shows it 40 cm wide."
+)
+
+class Xform "Library"
+{
+    def Xform "Stool"
+    {
+        def Cube "Seat"
+        {
+            double size = 40
+            double3 xformOp:translate = (0, 0, 45)
+            double3 xformOp:scale = (1, 1, 0.12)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            color3f[] primvars:displayColor = [(0.8, 0.8, 0.8)]
+        }
+        def Cube "Leg"
+        {
+            double size = 40
+            double3 xformOp:translate = (0, 0, 20)
+            double3 xformOp:scale = (0.15, 0.15, 1.0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            color3f[] primvars:displayColor = [(0.3, 0.3, 0.3)]
+        }
+    }
+}
+
+def Xform "World" (
+    kind = "assembly"
+)
+{
+    def Xform "Stool" (
+        prepend references = </Library/Stool>
+        variants = {
+            string color = "red"
+            string height = "tall"
+        }
+        prepend variantSets = ["color", "height"]
+    )
+    {
+        variantSet "color" = {
+            "red" {
+                over "Seat"
+                {
+                    color3f[] primvars:displayColor = [(0.85, 0.15, 0.12)]
+                }
+            }
+            "blue" {
+                over "Seat"
+                {
+                    color3f[] primvars:displayColor = [(0.12, 0.3, 0.85)]
+                }
+            }
+        }
+        variantSet "height" = {
+            "tall" {
+                double3 xformOp:scale = (1, 1, 1)
+                uniform token[] xformOpOrder = ["xformOp:scale"]
+            }
+            "short" {
+                double3 xformOp:scale = (1, 1, 0.5)
+                uniform token[] xformOpOrder = ["xformOp:scale"]
+            }
+        }
+    }
+}

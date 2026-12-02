@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<script>/* three.ws theme boot, no-flash */(function(){try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+		<meta charset="utf-8" />
+		<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+		<title>OpenUSD Viewer: Open, Inspect and Edit USD Files in Your Browser · three.ws</title>
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="description" content="Open any .usd, .usda, .usdc or .usdz file in a browser tab. See the layer stack, references, payloads and variant sets, switch variants, measure, check the file with the OpenUSD validator and convert to GLB. Free, no install, nothing uploaded." />
+		<meta name="theme-color" content="#000000" />
+		<link rel="canonical" href="https://three.ws/usd" />
+
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="three.ws" />
+		<meta property="og:title" content="OpenUSD Viewer: Open, Inspect and Edit USD Files in Your Browser · three.ws" />
+		<meta property="og:description" content="Open any USD file in a browser tab. Layers, references, variants, measuring, validation and GLB conversion. Nothing is uploaded." />
+		<meta property="og:url" content="https://three.ws/usd" />
+		<meta property="og:image" content="https://three.ws/api/page-og?s=build&amp;t=OpenUSD+Viewer&amp;d=Open+any+USD+file+in+a+browser+tab.+Layers%2C+references%2C+variants%2C+measuring%2C+validation+and+GLB+conversion.&amp;p=%2Fusd" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content="OpenUSD Viewer, three.ws" />
+		<meta property="og:locale" content="en_US" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:site" content="@trythreews" />
+		<meta name="twitter:title" content="OpenUSD Viewer: Open, Inspect and Edit USD Files in Your Browser · three.ws" />
+		<meta name="twitter:description" content="Open any USD file in a browser tab. Layers, references, variants, measuring, validation and GLB conversion." />
+		<meta name="twitter:image" content="https://three.ws/api/page-og?s=build&amp;t=OpenUSD+Viewer&amp;d=Open+any+USD+file+in+a+browser+tab.+Layers%2C+references%2C+variants%2C+measuring%2C+validation+and+GLB+conversion.&amp;p=%2Fusd" />
+		<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+
+		<link rel="icon" href="/favicon.ico" sizes="any" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="stylesheet" href="/style.css" />
+		<link rel="stylesheet" href="/nav.css" />
+		<link rel="stylesheet" href="/footer.css" />
+		<link rel="stylesheet" href="/fonts/fonts.css" />
+		<link rel="stylesheet" href="/src/usd-page.css" />
+		<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"OpenUSD Viewer","url":"https://three.ws/usd","applicationCategory":"DesignApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Open any .usd, .usda, .usdc or .usdz file in a browser tab. Inspect layers, references and variants, measure, validate and convert to GLB.","publisher":{"@type":"Organization","name":"three.ws","url":"https://three.ws"}}]}</script>
+	</head>
+	<body>
+		<div class="usd-page">
+			<div id="nav-container"></div>
+			<script type="module" src="/nav.js"></script>
+			<main class="usd-wrap">
+				<header class="usd-head">
+					<span class="usd-chip"><span class="usd-chip-dot"></span> OpenUSD, running in your browser</span>
+					<h1>Open any USD file. No workstation needed.</h1>
+					<p>
+						Drop a <code>.usd</code>, <code>.usda</code>, <code>.usdc</code> or <code>.usdz</code> file. The real OpenUSD engine runs
+						in this tab (WebAssembly), so you see the layer stack, references, payloads and variant sets, switch variants, measure,
+						check the file with the OpenUSD validator and convert it to GLB. Your file stays on your device unless you ask for a
+						validation run.
+					</p>
+				</header>
+
+				<section class="usd-stage" id="usd-stage" aria-label="USD workspace">
+					<div class="usd-toolbar" id="usd-toolbar" role="toolbar" aria-label="Viewer tools" hidden>
+						<div class="usd-tools">
+							<button class="usd-tool" type="button" id="usd-measure" aria-pressed="false" title="Measure between two points (M)">
+								<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2"/></svg><span>Measure</span><kbd>M</kbd>
+							</button>
+							<button class="usd-tool" type="button" id="usd-wire" aria-pressed="false" title="Wireframe (W)">
+								<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5v8l-9 5-9-5V8zM12 3v18M3 8l9 5 9-5"/></svg><span>Wireframe</span><kbd>W</kbd>
+							</button>
+							<button class="usd-tool" type="button" id="usd-fit" title="Fit to view (F)">
+								<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Fit</span><kbd>F</kbd>
+							</button>
+							<button class="usd-tool" type="button" id="usd-play" hidden title="Play or pause the animation (Space)">
+								<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l12 8-12 8z"/></svg><span>Play</span>
+							</button>
+						</div>
+						<div class="usd-tools">
+							<button class="usd-btn usd-btn--primary" type="button" id="usd-glb" title="Convert the current scene to a GLB">Download GLB</button>
+							<button class="usd-btn" type="button" id="usd-usda" title="The edited root layer as text: variant selections, references and payloads stay authored">Download USDA</button>
+							<button class="usd-btn" type="button" id="usd-usdz" title="The edited stage packaged as a single .usdz">Download USDZ</button>
+							<button class="usd-btn" type="button" id="usd-open" title="Open another file">Open another</button>
+						</div>
+					</div>
+
+					<div class="usd-body" id="usd-body">
+						<div class="usd-view" id="usd-view" aria-label="3D view">
+							<div class="usd-measure-readout" id="usd-readout" hidden role="status"></div>
+						</div>
+						<aside class="usd-side" id="usd-side" hidden>
+							<div class="usd-tabs" role="tablist" aria-label="Inspector">
+								<button class="usd-tab" role="tab" type="button" data-tab="stage" aria-selected="true" id="tab-stage" aria-controls="panel-stage">Stage</button>
+								<button class="usd-tab" role="tab" type="button" data-tab="tree" aria-selected="false" id="tab-tree" aria-controls="panel-tree" tabindex="-1">Layers</button>
+								<button class="usd-tab" role="tab" type="button" data-tab="variants" aria-selected="false" id="tab-variants" aria-controls="panel-variants" tabindex="-1">Variants</button>
+								<button class="usd-tab" role="tab" type="button" data-tab="prim" aria-selected="false" id="tab-prim" aria-controls="panel-prim" tabindex="-1">Prim</button>
+								<button class="usd-tab" role="tab" type="button" data-tab="check" aria-selected="false" id="tab-check" aria-controls="panel-check" tabindex="-1">Validate</button>
+							</div>
+							<div class="usd-panel" role="tabpanel" id="panel-stage" aria-labelledby="tab-stage"></div>
+							<div class="usd-panel" role="tabpanel" id="panel-tree" aria-labelledby="tab-tree" hidden></div>
+							<div class="usd-panel" role="tabpanel" id="panel-variants" aria-labelledby="tab-variants" hidden></div>
+							<div class="usd-panel" role="tabpanel" id="panel-prim" aria-labelledby="tab-prim" hidden></div>
+							<div class="usd-panel" role="tabpanel" id="panel-check" aria-labelledby="tab-check" hidden></div>
+						</aside>
+
+						<div class="usd-overlay" id="usd-empty">
+							<div class="usd-dropzone" id="usd-drop" role="button" tabindex="0" aria-label="Open a USD file">
+								<div class="usd-glyph" aria-hidden="true">
+									<svg viewBox="0 0 48 48"><path d="M24 5l16 9v20l-16 9-16-9V14zM24 5v38M8 14l16 9 16-9"/></svg>
+								</div>
+								<h3>Drop a USD file</h3>
+								<p>.usd, .usda, .usdc or .usdz, up to 512 MB. A multi-file stage (sublayers, textures) can be dropped together, or packed as a .usdz.</p>
+								<span class="usd-btn usd-btn--primary">Choose files</span>
+							</div>
+							<form class="usd-url" id="usd-url-form">
+								<label for="usd-url">Or open a link</label>
+								<div class="usd-url-row">
+									<input id="usd-url" type="url" inputmode="url" placeholder="https://example.com/asset.usdz" autocomplete="off" />
+									<button class="usd-btn" type="submit">Open</button>
+								</div>
+							</form>
+							<div class="usd-samples" id="usd-samples" aria-label="Sample files"></div>
+							<input id="usd-file" type="file" accept=".usd,.usda,.usdc,.usdz" multiple hidden />
+						</div>
+
+						<div class="usd-overlay" id="usd-loading" hidden aria-busy="true">
+							<div class="usd-skel" aria-hidden="true"><i></i><i></i><i></i></div>
+							<h3 id="usd-loading-title">Opening</h3>
+							<ol class="usd-steps" id="usd-steps">
+								<li data-step="download">Reading the file</li>
+								<li data-step="runtime">Starting the OpenUSD engine (first time only, about 12 MB)</li>
+								<li data-step="parse">Composing the stage</li>
+								<li data-step="build">Building the 3D view</li>
+							</ol>
+						</div>
+
+						<div class="usd-overlay" id="usd-failed" hidden>
+							<h3>That did not open</h3>
+							<p id="usd-fail-reason">Something went wrong reading that file.</p>
+							<button class="usd-btn usd-btn--primary" type="button" id="usd-retry">Try another file</button>
+						</div>
+					</div>
+				</section>
+
+				<p class="usd-status" id="usd-status" role="status" hidden></p>
+
+				<nav class="usd-related" aria-label="Related tools">
+					<a href="/scene">Edit it in Scene Studio →</a>
+					<a href="/forge">Generate a model in Forge →</a>
+					<a href="/docs/openusd-in-the-browser">How the USD viewer works →</a>
+				</nav>
+			</main>
+			<div id="footer-container"></div>
+			<script src="/footer.js" defer></script>
+		</div>
+		<script type="module" src="/src/usd-page.js"></script>
+	</body>
+</html>

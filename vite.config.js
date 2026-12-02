@@ -825,7 +825,16 @@ const appConfig = {
 			// whichever viewer just asked for an HDRI.
 			'three/addons/loaders/HDRLoader.js',
 		],
-		exclude: ['@three-ws/agent-payments'],
+		// The OpenUSD WebAssembly packages locate their .wasm and worker script
+		// with new URL(..., import.meta.url); pre-bundling would move the JS away
+		// from those files.
+		exclude: [
+			'@three-ws/agent-payments',
+			'@openusd-wasm/core',
+			'@openusd-wasm/pxr',
+			'@openusd-wasm/three-loader',
+			'@openusd-wasm/utils',
+		],
 	},
 	// Web Workers go through their OWN rollup pass, so build.rollupOptions below
 	// does not reach them: without this the grinder workers shipped unguarded
@@ -1383,6 +1392,7 @@ const appConfig = {
 				'motion-swap': resolve(__dirname, 'pages/motion-swap.html'),
 				'video-to-motion': resolve(__dirname, 'pages/video-to-motion.html'),
 				'floor-plan-to-3d': resolve(__dirname, 'pages/floor-plan-to-3d.html'),
+				usd: resolve(__dirname, 'pages/usd.html'),
 				club: resolve(__dirname, 'pages/club.html'),
 				theater: resolve(__dirname, 'pages/theater.html'),
 				stage: resolve(__dirname, 'pages/stage.html'),
@@ -2451,6 +2461,8 @@ const appConfig = {
 					'/floor-plan-to-3d/': resolve(root, 'pages/floor-plan-to-3d.html'),
 					'/brain': resolve(root, 'pages/brain.html'),
 					'/brain/': resolve(root, 'pages/brain.html'),
+					'/usd/': resolve(root, 'pages/usd.html'),
+					'/usd': resolve(root, 'pages/usd.html'),
 					'/lipsync': resolve(root, 'public/demos/lipsync-tts.html'),
 					'/lipsync/': resolve(root, 'public/demos/lipsync-tts.html'),
 					'/lipsync/mic': resolve(root, 'public/demos/lipsync-mic.html'),

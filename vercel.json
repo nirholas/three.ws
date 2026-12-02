@@ -220,6 +220,24 @@
 			"continue": true
 		},
 		{
+			"src": "/usd/?$",
+			"headers": {
+				"content-security-policy": "base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://esm.sh https://ajax.googleapis.com https://s3.tradingview.com https://platform.twitter.com https://three.ws; worker-src 'self' blob:; frame-ancestors 'self'; report-uri /api/client-errors",
+				"cross-origin-opener-policy": "same-origin",
+				"cross-origin-embedder-policy": "require-corp",
+				"cross-origin-resource-policy": "same-origin"
+			},
+			"continue": true
+		},
+		{
+			"src": "/(?:node_modules/@openusd-wasm/.*|assets/openusd_pxr_wasm[^/]*\\.js)$",
+			"headers": {
+				"content-security-policy": "base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://esm.sh https://ajax.googleapis.com https://s3.tradingview.com https://platform.twitter.com https://three.ws; worker-src 'self' blob:; frame-ancestors 'self'; report-uri /api/client-errors",
+				"cross-origin-embedder-policy": "require-corp"
+			},
+			"continue": true
+		},
+		{
 			"src": "/irl/?$",
 			"headers": {
 				"permissions-policy": "accelerometer=(self), autoplay=(self), camera=(self), display-capture=(), encrypted-media=(self), geolocation=(self), gyroscope=(self), magnetometer=(self), microphone=(), midi=(), payment=(self), serial=(), usb=(), xr-spatial-tracking=(self)"
@@ -3523,6 +3541,14 @@
 		{
 			"src": "/video-to-motion/",
 			"dest": "/video-to-motion.html"
+		},
+		{
+			"src": "/usd/",
+			"dest": "/usd.html"
+		},
+		{
+			"src": "/usd",
+			"dest": "/usd.html"
 		},
 		{
 			"src": "/floor-plan-to-3d",

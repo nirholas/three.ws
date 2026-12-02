@@ -66,6 +66,9 @@ function loadRuntime() {
 				import('@openusd-wasm/three-loader'),
 				import('@openusd-wasm/pxr'),
 			]);
+			// The pxr package falls back to new Function() to import its core module, which
+			// the site's CSP forbids. It honors this hook instead.
+			globalThis.__openUsdWasmImport = (url) => import(/* @vite-ignore */ url);
 			const pxr = await new pxrMod.PXR().load();
 			return { ...loaderMod, pxr };
 		})().catch((err) => {
@@ -448,8 +451,8 @@ function buildSummary({ data, layers, texts, scene, bytes, name, extension }) {
 			animations: data.animations.length,
 			variantSets: data.variants.length,
 			layers: layers.length,
-			references: arcs.filter((a) => a.kind === 'reference').length,
-			payloads: arcs.filter((a) => a.kind === 'payload').length,
+			references: arcs.filter((a) => a.kind.startsWith('reference')).length,
+			payloads: arcs.filter((a) => a.kind.startsWith('payload')).length,
 		},
 		primTypes: countBy(prims, 'typeName'),
 		layers: layers.map((l) => ({ name: l.name, identifier: l.identifier, isRoot: l.isRoot })),

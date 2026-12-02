@@ -83,12 +83,24 @@ export function frameOptionsMiddleware() {
 	};
 }
 
+/**
+ * Cross-origin isolation headers. Only the routes that run the OpenUSD
+ * WebAssembly runtime (threads need SharedArrayBuffer) send them, so they are
+ * not part of SECURITY_HEADERS (which must hold on every response). The dev
+ * server forwards them from the route table so /usd behaves as in production.
+ */
+export const ISOLATION_HEADERS = [
+	'cross-origin-opener-policy',
+	'cross-origin-embedder-policy',
+	'cross-origin-resource-policy',
+];
+
 /** The security subset of a route header bag, keyed lowercase. */
 export function pickSecurityHeaders(bag) {
 	const out = {};
 	for (const [k, v] of Object.entries(bag || {})) {
 		const key = k.toLowerCase();
-		if (SECURITY_HEADERS.includes(key)) out[key] = v;
+		if (SECURITY_HEADERS.includes(key) || ISOLATION_HEADERS.includes(key)) out[key] = v;
 	}
 	return out;
 }
