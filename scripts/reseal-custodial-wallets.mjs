@@ -1,6 +1,12 @@
 #!/usr/bin/env node
 // Re-seal every secret-box ciphertext in the database under a new, dedicated
-// WALLET_ENCRYPTION_KEY, with verification before and after every write.
+// WALLET_ENCRYPTION_KEY or under a Cloud KMS key (RESEAL_NEW_KMS_KEY), with
+// verification before and after every write.
+//
+// KMS mode lifts every record into a Cloud KMS envelope, after which a database
+// dump plus every env var on the service opens nothing (docs/ops/wallet-kms.md).
+// Every service that reads these columns must already run code that opens kms1
+// envelopes, hold decrypt on the key, and carry WALLET_KMS_KEY before --apply.
 //
 // Why this exists: production's WALLET_ENCRYPTION_KEY and JWT_SECRET currently
 // hold the same value (see scripts/audit-custodial-key-health.mjs), so a leaked
@@ -13,7 +19,7 @@
 // What it does, per sealed column:
 //   1. reads each row, decrypts with the OLD key set (the env's current key,
 //      WALLET_ENCRYPTION_KEY_PREVIOUS, JWT_SECRET, plus RESEAL_OLD_KEYS),
-//   2. re-encrypts the plaintext under RESEAL_NEW_KEY,
+//   2. re-encrypts the plaintext under RESEAL_NEW_KEY (or RESEAL_NEW_KMS_KEY),
 //   3. opens the new ciphertext with the new key ALONE and compares the plaintext,
 //   4. derives the public address from the secret and asserts it equals the
 //      address stored beside it,
@@ -35,18 +41,22 @@
 //   node scripts/reseal-custodial-wallets.mjs                       # dry run
 //   RESEAL_NEW_KEY=... node scripts/reseal-custodial-wallets.mjs    # dry run incl. what would change
 //   RESEAL_NEW_KEY=... node scripts/reseal-custodial-wallets.mjs --apply
+//   RESEAL_NEW_KMS_KEY=projects/.../cryptoKeys/secret-box node scripts/reseal-custodial-wallets.mjs [--apply]
 //   node scripts/reseal-custodial-wallets.mjs --rollback --apply    # restore the backed-up ciphertexts
 //
 // Flags: --apply, --json, --rollback, --hold-mismatched (skip, do not abort on, rows whose secret
 //        derives a different address than the stored one), --batch-size=N (default 100), --only=<target id>
 // Env:   DATABASE_URL, WALLET_ENCRYPTION_KEY, WALLET_ENCRYPTION_KEY_PREVIOUS,
-//        JWT_SECRET, RESEAL_NEW_KEY, RESEAL_OLD_KEYS (extra candidates, comma separated)
+//        JWT_SECRET, RESEAL_NEW_KEY, RESEAL_OLD_KEYS (extra candidates, comma
+//        separated), and RESEAL_NEW_KMS_KEY: a Cloud KMS key resource name the
+//        operator's gcloud login holds encrypt+decrypt on. RESEAL_GCLOUD_ACCOUNT
+//        picks that login.
 // Exit:  0 ok (undecryptable rows are reported, not failures), 1 mismatch or failed
 //        post-check, 2 bad invocation, 3 no old key configured.
 
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
-import { openWithKeys, sealWithKey } from '../api/_lib/secret-box.js';
+import { openWithKeys, sealWithKey, sealWithKmsKey, openWithKmsKey, isKmsSecret, decryptSecret, isSecretBoxKmsError } from '../api/_lib/secret-box.js';
 
 export const BACKUP_TABLE = 'custodial_reseal_backup';
 
@@ -72,6 +82,44 @@ export const TARGETS = [
 	{ id: 'home_connections.access_token_enc', table: 'home_connections', pk: 'id', column: 'access_token_enc', verify: 'none' },
 	{ id: 'vanity_inventory.secret_ciphertext', table: 'vanity_inventory', pk: 'id', column: 'secret_ciphertext', verify: 'none', where: "secret_scheme = 'aes-256-gcm'" },
 ];
+
+const KMS_KEY_NAME = /^projects\/[^/]+\/locations\/[^/]+\/keyRings\/[^/]+\/cryptoKeys\/[^/]+$/;
+
+/**
+ * What a run seals into: a new env key or a Cloud KMS key. `open` answers "does
+ * the target alone open this?" (null when not), `seal` writes under the target.
+ */
+export function envKeySealer(newKey) {
+	return {
+		kind: 'env',
+		open: async (ct) => (await openWithKeys(ct, [newKey]))?.plaintext ?? null,
+		seal: (plaintext) => sealWithKey(plaintext, newKey),
+	};
+}
+
+export function kmsSealer(keyName) {
+	if (!KMS_KEY_NAME.test(String(keyName || ''))) {
+		throw new Error('RESEAL_NEW_KMS_KEY must be a full Cloud KMS crypto key resource name (projects/P/locations/L/keyRings/R/cryptoKeys/K)');
+	}
+	return {
+		kind: 'kms',
+		open: (ct) => openWithKmsKey(ct, keyName),
+		seal: (plaintext) => sealWithKmsKey(plaintext, keyName),
+	};
+}
+
+// Open an existing value with what it is sealed under: the old env key set for
+// v2/v1 records, secret-box's KMS allowlist for KMS envelopes. A KMS failure
+// aborts the run (rethrown): it says nothing about the record.
+async function openExisting(ct, oldKeys) {
+	if (!isKmsSecret(ct)) return (await openWithKeys(ct, oldKeys))?.plaintext ?? null;
+	try {
+		return await decryptSecret(ct);
+	} catch (err) {
+		if (isSecretBoxKmsError(err) && err.code !== 'secret_box_kms_key_not_allowed') throw err;
+		return null;
+	}
+}
 
 const ident = (name) => {
 	if (!/^[a-z_][a-z0-9_]*$/.test(name)) throw new Error(`unsafe identifier in target: ${name}`);
@@ -161,9 +209,9 @@ async function* pages(db, t, batchSize) {
 	}
 }
 
-async function resealTarget({ db, t, oldKeys, newKey, apply, batchSize, holdMismatched }) {
+async function resealTarget({ db, t, oldKeys, sealer, apply, batchSize, holdMismatched }) {
 	const out = {
-		id: t.id, status: 'ok', rows: 0, current: 0, resealable: 0, undecryptable: 0, mismatch: 0, unverified: 0, written: 0,
+		id: t.id, status: 'ok', rows: 0, current: 0, resealable: 0, undecryptable: 0, mismatch: 0, unverified: 0, written: 0, kms_held: 0,
 		undecryptable_ids: [], mismatch_ids: [], aborted: false, postcheck_failed: 0,
 	};
 	const [{ present }] = await db.query('SELECT to_regclass($1) IS NOT NULL AS present', [t.table]);
@@ -175,11 +223,17 @@ async function resealTarget({ db, t, oldKeys, newKey, apply, batchSize, holdMism
 		let batchMismatch = false;
 		for (const row of batch) {
 			out.rows++;
-			if (newKey && (await openWithKeys(row.secret, [newKey]))) {
+			if (sealer && (await sealer.open(row.secret)) != null) {
 				out.current++;
 				continue;
 			}
-			const opened = await openWithKeys(row.secret, oldKeys);
+			// An env-key rotation never downgrades a KMS envelope back to an env key.
+			if (isKmsSecret(row.secret) && sealer?.kind !== 'kms') {
+				out.kms_held++;
+				continue;
+			}
+			const plaintext = await openExisting(row.secret, oldKeys);
+			const opened = plaintext == null ? null : { plaintext };
 			if (!opened) {
 				out.undecryptable++;
 				out.undecryptable_ids.push(row.row_id);
@@ -202,10 +256,10 @@ async function resealTarget({ db, t, oldKeys, newKey, apply, batchSize, holdMism
 				}
 			}
 			out.resealable++;
-			if (!newKey || !apply) continue;
-			const fresh = await sealWithKey(opened.plaintext, newKey);
-			const back = await openWithKeys(fresh, [newKey]);
-			if (!back || back.plaintext !== opened.plaintext) {
+			if (!sealer || !apply) continue;
+			const fresh = await sealer.seal(opened.plaintext);
+			const back = await sealer.open(fresh);
+			if (back !== opened.plaintext) {
 				throw new Error(`re-encrypted value for ${t.id} row ${row.row_id} did not round-trip under the new key`);
 			}
 			writes.push({ row, fresh });
@@ -240,11 +294,11 @@ async function resealTarget({ db, t, oldKeys, newKey, apply, batchSize, holdMism
 		for (const { row, fresh } of writes) {
 			const now = byId.get(row.row_id);
 			if (!now || now.secret !== fresh) continue; // changed underneath us (CAS missed): left for the next run
-			const opened = await openWithKeys(now.secret, [newKey]);
-			let good = Boolean(opened);
+			const reopened = await sealer.open(now.secret);
+			let good = reopened != null;
 			if (good && t.verify !== 'none' && now.address) {
 				try {
-					good = sameAddress(t.verify, await deriveAddress(t.verify, opened.plaintext), now.address);
+					good = sameAddress(t.verify, await deriveAddress(t.verify, reopened), now.address);
 				} catch {
 					good = false;
 				}
@@ -262,17 +316,20 @@ async function resealTarget({ db, t, oldKeys, newKey, apply, batchSize, holdMism
  * @param {object} p
  * @param {{ query: Function, batch: Function }} p.db
  * @param {string[]} p.oldKeys candidate secrets that may open existing values
- * @param {string|null} p.newKey
+ * @param {string|null} [p.newKey] new env key, or
+ * @param {string|null} [p.newKmsKey] Cloud KMS key to lift every record into
  */
-export async function resealAll({ db, oldKeys, newKey = null, apply = false, batchSize = 100, targets = TARGETS, holdMismatched = false }) {
+export async function resealAll({ db, oldKeys, newKey = null, newKmsKey = null, apply = false, batchSize = 100, targets = TARGETS, holdMismatched = false }) {
+	if (newKey && newKmsKey) throw new Error('set RESEAL_NEW_KEY or RESEAL_NEW_KMS_KEY, not both');
+	const sealer = newKmsKey ? kmsSealer(newKmsKey) : newKey ? envKeySealer(newKey) : null;
 	if (apply) {
-		if (!newKey) throw new Error('--apply needs RESEAL_NEW_KEY');
-		assertNewKey(newKey, oldKeys);
+		if (!sealer) throw new Error('--apply needs RESEAL_NEW_KEY or RESEAL_NEW_KMS_KEY');
+		if (newKey) assertNewKey(newKey, oldKeys);
 		await ensureBackupTable(db);
 	}
 	const results = [];
 	for (const t of targets) {
-		const r = await resealTarget({ db, t, oldKeys, newKey, apply, batchSize, holdMismatched });
+		const r = await resealTarget({ db, t, oldKeys, sealer, apply, batchSize, holdMismatched });
 		results.push(r);
 		if (r.aborted) break;
 	}
@@ -281,7 +338,7 @@ export async function resealAll({ db, oldKeys, newKey = null, apply = false, bat
 	// (they stay sealed under the old key, which _PREVIOUS keeps readable).
 	const mismatched = results.reduce((n, r) => n + r.mismatch, 0);
 	const ok = results.every((r) => r.postcheck_failed === 0 && r.status !== 'aborted_on_mismatch' && r.status !== 'postcheck_failed') && (!apply || holdMismatched || mismatched === 0);
-	return { checked_at: new Date().toISOString(), mode: apply ? 'apply' : 'dry-run', new_key_supplied: Boolean(newKey), hold_mismatched: holdMismatched, ok, targets: results };
+	return { checked_at: new Date().toISOString(), mode: apply ? 'apply' : 'dry-run', new_key_supplied: Boolean(sealer), target_kind: sealer?.kind || null, hold_mismatched: holdMismatched, ok, targets: results };
 }
 
 /** Restore the pre-reseal ciphertext wherever the row still holds the resealed one. */
@@ -317,7 +374,7 @@ export async function rollbackReseal({ db, targets = TARGETS, apply = true }) {
 
 export function renderReport(report) {
 	const lines = [`custodial reseal  ${report.mode}  (${report.checked_at})`];
-	lines.push(`  new key supplied    ${report.new_key_supplied ? 'yes' : 'no (counts only reflect the old key set)'}`);
+	lines.push(`  new key supplied    ${report.new_key_supplied ? (report.target_kind === 'kms' ? 'yes (Cloud KMS)' : 'yes (env key)') : 'no (counts only reflect the old key set)'}`);
 	lines.push('');
 	const pad = (v, n) => String(v).padStart(n);
 	lines.push(`  ${'target'.padEnd(54)} ${pad('rows', 6)} ${pad('current', 8)} ${pad('reseal', 7)} ${pad('stuck', 6)} ${pad('mism', 5)} ${pad('written', 8)}`);
@@ -328,6 +385,8 @@ export function renderReport(report) {
 		}
 		lines.push(`  ${t.id.padEnd(54)} ${pad(t.rows, 6)} ${pad(t.current, 8)} ${pad(t.resealable, 7)} ${pad(t.undecryptable, 6)} ${pad(t.mismatch, 5)} ${pad(t.written, 8)}${t.status === 'ok' ? '' : '  ' + t.status}`);
 	}
+	const held = report.targets.reduce((n, t) => n + (t.kms_held || 0), 0);
+	if (held) lines.push('', `  already in Cloud KMS, left as they are (an env-key run never downgrades them): ${held}`);
 	const stuck = report.targets.flatMap((t) => t.undecryptable_ids.map((id) => `${t.id} ${id}`));
 	if (stuck.length) {
 		lines.push('', `  undecryptable (left untouched, sealed under a key production never held): ${stuck.length}`);
@@ -389,6 +448,35 @@ async function main() {
 		process.exit(3);
 	}
 	const newKey = process.env.RESEAL_NEW_KEY || null;
+	const newKmsKey = process.env.RESEAL_NEW_KMS_KEY || null;
+	if (newKey && newKmsKey) {
+		console.error('Set RESEAL_NEW_KEY or RESEAL_NEW_KMS_KEY, not both.');
+		process.exit(2);
+	}
+	if (newKmsKey) {
+		try {
+			kmsSealer(newKmsKey);
+		} catch (err) {
+			console.error(err.message);
+			process.exit(2);
+		}
+		// Existing KMS envelopes (written by the live service) open through
+		// secret-box's allowlist, which reads WALLET_KMS_KEY from the environment.
+		if (!process.env.WALLET_KMS_KEY) process.env.WALLET_KMS_KEY = newKmsKey;
+		// KMS calls go out as the operator's gcloud login, refreshed every 30 min.
+		const { execFileSync } = await import('node:child_process');
+		const { useOperatorKmsToken } = await import('../api/_lib/secret-box.js');
+		let token = null;
+		let mintedAt = 0;
+		useOperatorKmsToken(() => {
+			if (!token || Date.now() - mintedAt > 30 * 60 * 1000) {
+				const account = process.env.RESEAL_GCLOUD_ACCOUNT ? ['--account', process.env.RESEAL_GCLOUD_ACCOUNT] : [];
+				token = execFileSync('gcloud', ['auth', 'print-access-token', ...account], { encoding: 'utf8' }).trim();
+				mintedAt = Date.now();
+			}
+			return token;
+		});
+	}
 	if (newKey) {
 		try {
 			assertNewKey(newKey, oldKeys);
@@ -404,7 +492,7 @@ async function main() {
 		console.log(JSON.stringify({ mode: apply ? 'apply' : 'dry-run', ...result }));
 		return;
 	}
-	const report = await resealAll({ db, oldKeys, newKey, apply, batchSize, targets, holdMismatched: has('--hold-mismatched') });
+	const report = await resealAll({ db, oldKeys, newKey, newKmsKey, apply, batchSize, targets, holdMismatched: has('--hold-mismatched') });
 	console.log(asJson ? JSON.stringify(report, null, 2) : renderReport(report));
 	process.exit(report.ok ? 0 : 1);
 }

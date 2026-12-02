@@ -300,10 +300,24 @@ async function kmsModule() {
 	return import('./kms-envelope.js');
 }
 
+// Operator CLIs call KMS as the operator's own gcloud login: a workstation's
+// metadata identity has no rights on the production key. The server never sets
+// this and mints its own token per call.
+let _operatorToken = null;
+
+/** Route this process's KMS calls through `provider()` (returns an OAuth access token). */
+export function useOperatorKmsToken(provider) {
+	_operatorToken = typeof provider === 'function' ? provider : null;
+}
+
+async function kmsOpts() {
+	return _operatorToken ? { token: await _operatorToken() } : {};
+}
+
 async function sealSecretWithKms(plaintext, keyName) {
 	const kms = await kmsModule();
 	try {
-		return await kms.sealWithKms(plaintext, keyName, { wrap: kms.kmsWrap });
+		return await kms.sealWithKms(plaintext, keyName, { wrap: async (dek, name) => kms.kmsWrap(dek, name, await kmsOpts()) });
 	} catch (err) {
 		throw kmsFailure('seal', err);
 	}
@@ -331,7 +345,7 @@ async function openSecretWithKms(ciphertext) {
 		if (hit && hit.expires > Date.now()) return hit.dek.slice();
 		let dek;
 		try {
-			dek = await kms.kmsUnwrap(wrapped, name);
+			dek = await kms.kmsUnwrap(wrapped, name, await kmsOpts());
 		} catch (err) {
 			throw kmsFailure('open', err);
 		}
@@ -364,7 +378,7 @@ export async function openWithKmsKey(ciphertext, keyName) {
 	const kms = await kmsModule();
 	if (kms.kmsEnvelopeKeyName(ciphertext) !== keyName) return null;
 	try {
-		return await kms.openKmsEnvelope(ciphertext, { keyName, unwrap: kms.kmsUnwrap });
+		return await kms.openKmsEnvelope(ciphertext, { keyName, unwrap: async (w, name) => kms.kmsUnwrap(w, name, await kmsOpts()) });
 	} catch (err) {
 		if (err?.name === 'OperationError') return null;
 		throw kmsFailure('open', err);

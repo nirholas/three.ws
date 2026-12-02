@@ -1,0 +1,139 @@
+# Custodial wallet keys under Cloud KMS
+
+Every custodial secret the platform holds goes through one primitive,
+[api/_lib/secret-box.js](../../api/_lib/secret-box.js). Examples: agent wallets on every chain, master wallets, x402 ring and fresh wallets, vaults, IRL drops, signers, launch intents, MCP connection credentials, and home satellites.
+
+With only `WALLET_ENCRYPTION_KEY`, whoever holds that env var and a copy of the database can decrypt every wallet offline, forever. Setting `WALLET_KMS_KEY` changes that. Every secret written from then on is sealed under a Cloud KMS key that never leaves Google's HSMs. The re-seal tool lifts the existing rows the same way.
+
+## What it protects against, and what it does not
+
+**Closed:**
+- A leaked database dump, backup or replica. It holds only envelopes.
+- A leaked env file, Cloud Run env export or `.env.local`. `WALLET_ENCRYPTION_KEY` opens nothing sealed under KMS.
+- Both leaked together. Neither half can unwrap a data key; only an authenticated KMS call can.
+- A row rewritten by someone with database write access to name a key they control. An envelope opens only when it names `WALLET_KMS_KEY` or a key listed in `WALLET_KMS_KEY_PREVIOUS`.
+- Silent bulk theft. Every unwrap is an IAM-checked call recorded in Cloud Audit Logs, and access ends the moment a binding is removed.
+
+**Not closed, and what limits it:**
+- **A compromised running service** can still ask KMS to unwrap, because it is the identity KMS trusts. What bounds that is the per-agent spend policy ([api/_lib/agent-spend-policy.js](../../api/_lib/agent-spend-policy.js)): at most 1 SOL per transaction and 5 SOL per day by default, reserved under a row lock. It also needs to be noticed, which the KMS audit log makes possible.
+- **A GCP principal with decrypt rights on the key** (project owners included) can unwrap. Keep the key's IAM list to the identities below.
+- **Rows not yet re-sealed** still open with the env key until the re-seal tool has run with `--apply`.
+- **Account takeover and phishing** of a user's own login are a separate problem. KMS protects keys at rest, not sessions.
+
+`WALLET_ENCRYPTION_KEY` stays in the service env after the switch. It still opens rows written before the re-seal, and other secrets derive from it when their own variable is unset (`WALLET_CAPABILITY_SECRET`, `PERSONA_WALLET_SECRET`, `AGENT_MARKET_ESCROW_SECRET`), so treat it as sensitive.
+
+## The key
+
+    WALLET_KMS_KEY=projects/three-ws/locations/us-central1/keyRings/wallet-custody/cryptoKeys/secret-box
+
+- HSM protection level. Symmetric encryption, automatic rotation every 90 days.
+- Destroy hold of 120 days, the maximum. A scheduled destroy of a version can be cancelled for four months before any wallet sealed under it is lost.
+- Lives in project `three-ws`, not `aerial-vehicle-466722-p5`. The old project's billing account refuses Vertex calls (seen 2026-11-28), and production must not depend on that account for wallet access. KMS IAM is cross-project, so services in the old project use the key directly.
+
+`roles/cloudkms.cryptoKeyEncrypterDecrypter` is granted to exactly these identities:
+
+- `three-ws@aerial-vehicle-466722-p5.iam.gserviceaccount.com`: the production API `three-ws-api`.
+- `agent-sniper-sa@aerial-vehicle-466722-p5.iam.gserviceaccount.com`: the sniper worker, which signs with agent wallets.
+- `three-ws@three-ws.iam.gserviceaccount.com`: the API in the new project.
+- `user:nich@three.ws`: the operator running the re-seal CLI.
+
+[scripts/gcp/wallet-kms-setup.sh](../../scripts/gcp/wallet-kms-setup.sh) creates the keyring, the key and these bindings. It is idempotent; re-run it with the new service account added whenever another service starts reading wallet secrets.
+
+Two Cloud Run jobs also carry `WALLET_ENCRYPTION_KEY` and need nothing:
+- `vanity-grinder` seals inventory under its own vanity KMS key ([api/_lib/vanity-vault.js](../../api/_lib/vanity-vault.js)).
+- `three-ws-x-partners` inherited the variable with a copied env and never opens a wallet secret.
+
+## How it works
+
+`encryptSecret` writes `kms1:` + base64 JSON `{v, k, dek, iv, ct}`:
+- A fresh random 256-bit data key encrypts the secret with AES-256-GCM.
+- Cloud KMS wraps that data key.
+- `k` names the KMS key.
+
+The envelope format is the one [api/_lib/kms-envelope.js](../../api/_lib/kms-envelope.js) already uses for the x402 wallet backups and the vanity vault.
+
+`decryptSecret` reads either format. `kms1:` rows go to KMS. `v2:` and legacy rows go to the env key, so nothing written earlier breaks.
+
+**Failure behavior:**
+- A write with `WALLET_KMS_KEY` set fails closed when KMS is unreachable. It never falls back to the env key.
+- A read during a KMS outage throws `SecretBoxKmsError` with `retryable: true` and the HTTP status. The message says the stored secret is intact.
+- That error is excluded from every path that treats an undecryptable secret as lost:
+  - the re-key self-heal in `agent-pumpfun.js`
+  - the custody audit in `custodial-key-health.js`, which aborts the run instead of counting rows
+  - the treasury sweep-back, which reports `secret_kms_unavailable`, not `secret_undecryptable`
+
+  An outage therefore never makes the platform abandon a wallet.
+- Unwrapped data keys are cached in memory for 10 minutes (1024 entries), so a signing burst costs one KMS call per wallet, and hot wallets keep signing through a short KMS blip.
+
+**The write-key binding moves with it.** The database records which key it was written under (`app_settings.secret_box_write_key`). The first KMS write moves that binding from the env key to the KMS key. From then on, a process still configured with only the env key is refused with `secret_box_key_mismatch` instead of writing weaker records. This is why every writer needs `WALLET_KMS_KEY` before the API gets it.
+
+## Rollout
+
+The order matters. Code older than this change cannot read `kms1:` rows, and a writer without `WALLET_KMS_KEY` is refused once the binding has moved.
+
+1. **Key and IAM** (done 2026-12-02): `scripts/gcp/wallet-kms-setup.sh` with the identities above.
+
+2. **Deploy the code everywhere that reads these columns.** Each deploy is owner-gated.
+
+       CLOUDSDK_CORE_ACCOUNT=nich@sperax.io npm run deploy:gcp:full   # three-ws-api, rebuilds the shared image
+       npm run deploy:sniper                                          # agent-sniper
+
+3. **Give every reader the key, the API last.** Config-only updates are pre-approved. `--update-env-vars` keeps the rest of the env.
+
+       K=projects/three-ws/locations/us-central1/keyRings/wallet-custody/cryptoKeys/secret-box
+       gcloud run services update agent-sniper --region us-central1 --project aerial-vehicle-466722-p5 --account nich@sperax.io --update-env-vars WALLET_KMS_KEY=$K
+       gcloud run services update three-ws-api --region us-central1 --project aerial-vehicle-466722-p5 --account nich@sperax.io --update-env-vars WALLET_KMS_KEY=$K
+
+4. **Prove new writes land under KMS.** Create an agent wallet, then check its row starts with `kms1:`. Also, the health canary in `api/_lib/health-probes.js` seals and opens through the same path on every probe.
+
+5. **Re-seal the existing rows.** Run a dry run first; it is read-only and prints only table names and counts.
+
+       export DATABASE_URL="$(node scripts/read-service-env.mjs '^DATABASE_URL$' --raw)"
+       export WALLET_ENCRYPTION_KEY="$(node scripts/read-service-env.mjs '^WALLET_ENCRYPTION_KEY$' --raw)"
+       export JWT_SECRET="$(node scripts/read-service-env.mjs '^JWT_SECRET$' --raw)"
+       export RESEAL_GCLOUD_ACCOUNT=nich@three.ws
+       RESEAL_NEW_KMS_KEY=$K node scripts/reseal-custodial-wallets.mjs            # dry run
+       RESEAL_NEW_KMS_KEY=$K node scripts/reseal-custodial-wallets.mjs --apply    # owner-gated
+
+   For each row, the tool:
+   - decrypts it with the old keys
+   - seals it under KMS
+   - opens the new envelope under the KMS key alone
+   - checks that the secret still derives the address stored beside it
+   - writes the new ciphertext and a backup row in one compare-and-swap batch
+
+   A rerun skips rows already under the key, so an interrupted run resumes. A KMS outage aborts the run without touching the rows it had not reached.
+
+6. **Confirm** with a second dry run: every target should report `current` equal to its row count, with zero `resealable`.
+
+## Rollback
+
+- **Before the re-seal.** Move the key to the previous list so rows already written under it keep opening, then stop sealing under it. The binding accepts the env key back because the KMS key is now retired.
+
+      gcloud run services update three-ws-api --region us-central1 --project aerial-vehicle-466722-p5 --account nich@sperax.io \
+        --update-env-vars WALLET_KMS_KEY_PREVIOUS=$K --remove-env-vars WALLET_KMS_KEY
+
+  Do the same on `agent-sniper`.
+
+- **After the re-seal.** Run `node scripts/reseal-custodial-wallets.mjs --rollback --apply`. It restores the backed-up ciphertexts, but only where a row still holds the value the re-seal wrote. Rows written after the re-seal stay under KMS, so keep `WALLET_KMS_KEY_PREVIOUS=$K` set.
+
+- **Never** remove the key from both variables, or disable or destroy a key version, while any row names it. Every wallet sealed under it would stop opening.
+
+## Rotating
+
+- **Automatic version rotation needs nothing.** KMS keeps old versions for decrypt, and envelopes name the key, not the version.
+- **Moving to a different key** (another project or location) uses the same mechanism as the rollback:
+  1. Set `WALLET_KMS_KEY=<new>` and `WALLET_KMS_KEY_PREVIOUS=<old>` on every reader.
+  2. Run the re-seal with `RESEAL_NEW_KMS_KEY=<new>`.
+  3. Drop the old key from `WALLET_KMS_KEY_PREVIOUS` only after a dry run shows nothing left under it.
+
+## Cost
+
+- One HSM key version is $1 a month. Rotation adds a version every 90 days, so roughly $4 a month after a year.
+- Operations cost $0.03 per 10,000. The data-key cache keeps that to about one call per wallet per 10 minutes of activity.
+
+## Tests
+
+- [tests/secret-box-kms.test.js](../../tests/secret-box-kms.test.js): seal and open, the key allowlist, outage classification, fail-closed writes, the data-key cache, the vanity vault dispatch, and the write-key binding moving and rolling back.
+- [tests/reseal-custodial-wallets-kms.test.js](../../tests/reseal-custodial-wallets-kms.test.js): the re-seal into KMS against PGlite.
+- [tests/agent-wallet-rekey-guard.test.js](../../tests/agent-wallet-rekey-guard.test.js) and [tests/custodial-key-health.test.js](../../tests/custodial-key-health.test.js): an outage is never read as a lost key.

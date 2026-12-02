@@ -3,6 +3,12 @@
 	"entries": [
 		{
 			"date": "2026-12-02",
+			"title": "Agent wallet keys can now be sealed by a hardware security module",
+			"summary": "Every custodial wallet key the platform holds can now be encrypted under a Google Cloud HSM key instead of a key kept in the server environment. Each secret gets its own data key, and only Cloud KMS can unwrap it, so a leaked database backup, a leaked env file or both together open nothing, every unwrap is an access-checked call in the audit log, and access can be revoked in one step. A KMS outage is reported as a retryable error and never mistaken for a lost key, so no wallet is ever abandoned because Google was briefly unreachable. Existing keys move over with a re-seal that checks each one still derives its stored address before writing, keeps a backup of every old value, and can be rolled back. The per-agent spend limits (1 SOL per transaction and 5 SOL per day by default) still cap what any single compromised signing request can move.",
+			"tags": ["security"]
+		},
+		{
+			"date": "2026-12-02",
 			"title": "Synthetic Data Studio: labeled computer-vision datasets from your 3D models",
 			"summary": "Pick objects from the catalog, a Forge model or any public GLB, set the scene and the randomization, and get COCO, YOLO and KITTI with exact instance and semantic masks, depth, normals and 2D and 3D boxes. The new /synthetic page previews the real label passes in your browser before you spend anything, and every mask, box and occlusion figure is read from the rendered scene, never from an image model. Up to 24 images is free. Larger sets cost $20 per 1,000 images (photoreal transfer adds $100 per 1,000), settled over x402 on Solana. AI clients get the same through the generate_synthetic_dataset MCP tool.",
 			"tags": ["feature"],
