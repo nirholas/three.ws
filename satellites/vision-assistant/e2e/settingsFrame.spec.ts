@@ -57,10 +57,10 @@ test.describe('Settings at the reference viewport’ size', () => {
     // Shortcuts fits the web's rows: neither fade, once the switch has settled (fades ease).
     await expect.poll(() => fade('bottom')).toBe('0');
 
-    // The licenses run past the window.
-    await section(page, 'About').click();
-    await settings(page).getByRole('button', { name: 'Open-source licenses' }).click();
-    await expect(settings(page).getByRole('button', { name: /^react MIT/ })).toBeVisible();
+    // Talking runs past the window. The licenses list once did, before the port to three.ws left
+    // the build with only React's packages and the font; it fits now.
+    await section(page, 'Talking').click();
+    await expect(title(page)).toHaveText('Talking');
     await expect.poll(() => fade('bottom')).toBe('1');
     expect(await fade('top')).toBe('0');
     expect(await line()).toBe('rgba(0, 0, 0, 0)');
