@@ -795,6 +795,7 @@
 		"@node-saml/node-saml": "^5.2.0",
 		"@octokit/rest": "^22.0.1",
 		"@okxweb3/app-x402-core": "^0.2.2",
+		"@openusd-wasm/three-loader": "0.0.17",
 		"@pixiv/three-vrm": "^3.6.0",
 		"@pixiv/three-vrm-animation": "^3.6.0",
 		"@privy-io/js-sdk-core": "^0.79.5",
