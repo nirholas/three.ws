@@ -47,7 +47,7 @@ async function build(twin) {
 		return { adapter: new HomeAssistantAdapter(lease.bridge), release: lease.release };
 	}
 	const secret = await getDecryptedSecret(twin.id, twin.user_id);
-	const cfg = await dialConfig(twin.kind, twin.config || {}, secret);
+	const cfg = await dialConfig(twin.kind, twin.config || {}, secret, { twinId: twin.id });
 	return { adapter: twin.kind === 'mqtt' ? new MqttAdapter(cfg) : new OpcUaAdapter(cfg), release: null };
 }
 
@@ -171,14 +171,14 @@ export function stats() {
  * so a twin that never worked is never stored. Resolves to the adapter kind's
  * health detail; rejects with a TwinError.
  */
-export async function probe({ kind, config, secret, userId }) {
+export async function probe({ kind, config, secret, userId, twinId }) {
 	if (kind === 'homeassistant') {
 		const homeId = config?.homeId;
 		const conn = homeId ? await getConnection(homeId, userId) : null;
 		if (!conn) throw new TwinError(TWIN_ERR.BAD_CONFIG, 'That home is not connected to your account.');
 		return { detail: `Home "${conn.label}"` };
 	}
-	const cfg = await dialConfig(kind, config || {}, secret || {});
+	const cfg = await dialConfig(kind, config || {}, secret || {}, { twinId });
 	const adapter = kind === 'mqtt' ? new MqttAdapter(cfg) : new OpcUaAdapter(cfg);
 	try {
 		await adapter.connect();

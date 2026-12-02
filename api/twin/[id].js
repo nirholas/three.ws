@@ -11,6 +11,7 @@ import { requireCsrf } from '../_lib/csrf.js';
 import { cors, error, json, method, rateLimited, readJson, wrap } from '../_lib/http.js';
 import { limits } from '../_lib/rate-limit.js';
 import { resolveTwinAccess } from '../_lib/twin/http.js';
+import { dropRelay } from '../_lib/twin/relay.js';
 import { closeTwin } from '../_lib/twin/runtime.js';
 import { publicTwin, revokeTwin, setBindings, updateTwin } from '../_lib/twin/store.js';
 
@@ -43,6 +44,7 @@ export default wrap(async (req, res) => {
 
 	if (req.method === 'DELETE') {
 		await closeTwin(twin.id);
+		dropRelay(twin.id);
 		await revokeTwin(twin.id, caller.userId);
 		logAudit({ userId: caller.userId, action: 'twin_revoked', resourceId: twin.id, meta: { kind: twin.kind } });
 		return json(res, 200, { ok: true });

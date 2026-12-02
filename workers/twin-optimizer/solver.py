@@ -181,6 +181,7 @@ def simulate(stations: list[dict[str, Any]], shift_seconds: float = 8 * 3600, bu
             "name": s.get("name", s["id"]),
             "servers": srv,
             "cycle": float(s["cycle"]),
+            "buffer": caps[k],
             "capacityPerHour": 3600.0 * srv / float(s["cycle"]),
             "utilization": util,
             "blocked": blk,

@@ -54,6 +54,8 @@ import { setBounded, touchBounded } from './bounded-cache.mjs';
 import { runWithRequestContext } from '../api/_lib/request-context.js';
 import { tracingMiddleware, flushSpans } from '../api/_lib/tracing.js';
 import { attachSceneCollab, flushSceneCollab } from '../api/_lib/scene-collab-server.js';
+import { attachTwinRelay } from '../api/_lib/twin/relay.js';
+import { relayTokenHashOf } from '../api/_lib/twin/store.js';
 import { rpcCallerTag } from './rpc-caller-tag.mjs';
 import { acquisitionMiddleware } from '../api/_lib/acquisition.js';
 import { assertEmulatorModeAllowed } from '../api/_lib/microsoft-marketplace-emulator.js';
@@ -818,6 +820,7 @@ server.on('error', (err) => {
 // (Cloud Run enforces the real request deadline).
 // Scene Studio co-editing websocket (api/_lib/scene-collab-server.js).
 attachSceneCollab(server);
+attachTwinRelay(server, relayTokenHashOf);
 server.requestTimeout = 0;
 server.headersTimeout = 65_000;
 server.keepAliveTimeout = 620_000;

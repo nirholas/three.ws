@@ -140,6 +140,7 @@ export function simulateShift(stations, { shiftSeconds = SHIFT_SECONDS, bucketSe
 			name: s.name,
 			servers: servers(s),
 			cycle: s.cycle,
+			buffer: s.buffer,
 			capacityPerHour: capacityPerHour(s),
 			utilization: time[k].busy / denom,
 			blocked: time[k].blocked / denom,

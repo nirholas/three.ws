@@ -49,6 +49,10 @@ export function splitSecret(input) {
 export function publicTwin(row) {
 	if (!row) return null;
 	const { secret_enc: _drop, ...rest } = row;
+	if (rest.config && 'relayTokenHash' in rest.config) {
+		const { relayTokenHash: _hash, ...config } = rest.config;
+		rest.config = { ...config, relayTokenSet: true };
+	}
 	return { ...rest, has_secret: Boolean(row.secret_fingerprint), secret_fingerprint: undefined };
 }
 
@@ -117,6 +121,22 @@ export async function recordStatus(id, status, detail = null) {
 			updated_at = now()
 		where id = ${id} and revoked_at is null
 	`;
+}
+
+/** Store the sha256 of a freshly minted relay token. Replaces any earlier token. */
+export async function setRelayTokenHash(id, userId, hash) {
+	const rows = await sql`
+		update twin_connections set config = jsonb_set(config, '{relayTokenHash}', to_jsonb(${hash}::text)), updated_at = now()
+		where id = ${id} and user_id = ${userId} and revoked_at is null and config->>'relay' = 'true' returning id
+	`;
+	return Boolean(rows[0]);
+}
+
+/** The stored relay token hash of a live twin, for the agent's upgrade request. No owner check: the token is the credential. */
+export async function relayTokenHashOf(id) {
+	if (!id || !/^[0-9a-f-]{36}$/i.test(String(id))) return null;
+	const rows = await sql`select config->>'relayTokenHash' as h from twin_connections where id = ${id} and revoked_at is null limit 1`;
+	return rows[0]?.h || null;
 }
 
 /** Soft delete; the ciphertext is scrubbed so a revoked row keeps no credential. */

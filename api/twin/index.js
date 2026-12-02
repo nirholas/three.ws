@@ -43,8 +43,13 @@ export default wrap(async (req, res) => {
 	if (!TWIN_KINDS.includes(body.kind)) return error(res, 400, 'invalid_request', `kind must be one of ${TWIN_KINDS.join(', ')}.`);
 	const { config, secret } = splitSecret(body.connection);
 
+	const relayed = config.relay === true;
+	if (relayed && body.kind !== 'opcua') return error(res, 400, 'invalid_request', 'The dial-out relay carries OPC UA twins. An MQTT broker should be reachable on a public address.');
+	delete config.relayTokenHash;
 	try {
-		const { detail } = await probe({ kind: body.kind, config, secret, userId: caller.userId });
+		const { detail } = relayed
+			? { detail: 'Waiting for the plant relay agent. Create its token, then start it on the plant network.' }
+			: await probe({ kind: body.kind, config, secret, userId: caller.userId });
 		const twin = await createTwin({
 			userId: caller.userId,
 			label: body.label,
@@ -52,7 +57,7 @@ export default wrap(async (req, res) => {
 			config,
 			secret,
 			scene: body.scene && typeof body.scene === 'object' ? body.scene : {},
-			status: TWIN_STATUS.CONNECTED,
+			status: relayed ? TWIN_STATUS.PENDING : TWIN_STATUS.CONNECTED,
 			statusDetail: detail,
 		});
 		logAudit({ userId: caller.userId, action: 'twin_connected', resourceId: twin.id, meta: { kind: twin.kind } });

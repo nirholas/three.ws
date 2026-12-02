@@ -17,6 +17,7 @@
 
 import { isPrivateAddress, resolvePublicHost, SsrfError } from '../ssrf.js';
 import { TWIN_ERR, TwinError } from './adapter.js';
+import { relayEndpoint } from './relay.js';
 
 const ALLOW_LOCAL = !process.env.K_SERVICE && process.env.NODE_ENV !== 'production' && process.env.TWIN_ALLOW_LOCAL === '1';
 
@@ -63,8 +64,9 @@ function checkPort(port, fallback) {
  * @param {'mqtt'|'opcua'} kind
  * @param {object} config non-secret fields
  * @param {object} secret decrypted secret fields (password, key, cert, ca)
+ * @param {{ twinId?: string }} [ctx] a relayed twin dials its live relay session on loopback, never the network
  */
-export async function dialConfig(kind, config, secret = {}) {
+export async function dialConfig(kind, config, secret = {}, ctx = {}) {
 	if (kind === 'mqtt') {
 		const protocol = config.protocol || 'mqtts';
 		if (!MQTT_PROTOCOLS.has(protocol)) throw new TwinError(TWIN_ERR.BAD_CONFIG, 'protocol must be mqtt, mqtts, ws or wss.');
@@ -96,8 +98,17 @@ export async function dialConfig(kind, config, secret = {}) {
 			throw new TwinError(TWIN_ERR.BAD_CONFIG, 'endpointUrl must look like opc.tcp://host:4840/path.');
 		}
 		if (url.protocol !== 'opc.tcp:') throw new TwinError(TWIN_ERR.BAD_CONFIG, 'endpointUrl must start with opc.tcp://.');
-		const address = await pin(url.hostname.replace(/^\[|\]$/g, ''));
-		const port = checkPort(url.port, 4840);
+		let address;
+		let port;
+		if (config.relay === true) {
+			if (!ctx.twinId) throw new TwinError(TWIN_ERR.BAD_CONFIG, 'A relayed twin must be saved before it can connect.');
+			const ep = relayEndpoint(ctx.twinId);
+			address = ep.host;
+			port = ep.port;
+		} else {
+			address = await pin(url.hostname.replace(/^\[|\]$/g, ''));
+			port = checkPort(url.port, 4840);
+		}
 		const host = address.includes(':') ? `[${address}]` : address;
 		return {
 			endpointUrl: `opc.tcp://${host}:${port}${url.pathname === '/' ? '' : url.pathname}`,

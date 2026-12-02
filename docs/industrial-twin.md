@@ -30,14 +30,26 @@ Cloud Run has several instances and no session affinity, so a held bridge is a c
 - `GET/POST /api/twin`, `GET/PATCH/DELETE /api/twin/:id` (PATCH takes `bindings`, `label`, `scene`).
 - `GET /api/twin/:id/stream` (SSE: `snapshot`, `sample`, `status`, `heartbeat`).
 - `GET /api/twin/:id/browse`, `GET /api/twin/:id/history`, `POST /api/twin/:id/write`, `POST /api/twin/:id/aas`.
+- `GET/POST /api/twin/:id/relay` (relayed OPC UA twins: relay status, and mint the plant agent token, shown once), and the agent socket `GET /api/twin-relay/:id` (WebSocket upgrade, `Authorization: Bearer <token>`).
 - MCP tools: `twin_list`, `twin_list_tags`, `twin_read_values`, `twin_tag_history`, `twin_explain_alarm`, `twin_propose_setpoint`. `twin_explain_alarm` states the threshold crossed, how far over, when, and the recent trend from live value plus history; it does not guess a cause the data cannot show.
 
 ## Verify it
 
-- `npx vitest run tests/twin-industrial.test.js tests/twin-server.test.js`: real Mosquitto in Docker, a real node-opcua server, the production schema on PGlite and the real approvals library.
+- `npx vitest run tests/twin-industrial.test.js tests/twin-server.test.js tests/twin-relay.test.js`: real Mosquitto in Docker, a real node-opcua server, the production schema on PGlite and the real approvals library.
 - `node scripts/twin-browser-check.mjs [--phone]`: the real page in headless Chromium against the real handlers, a real broker and a plant simulator ([scripts/twin-dev-server.mjs](../scripts/twin-dev-server.mjs)). It binds the tank level in the editor, watches live values change, proposes a setpoint and reads the hover card.
+
+## Plants behind a firewall: the dial-out relay
+
+A plant network that cannot accept inbound connections runs one small agent, [scripts/twin-relay-agent.mjs](../scripts/twin-relay-agent.mjs), on a machine that can reach the OPC UA server. The agent only dials out: one WebSocket to three.ws and TCP to the single `--target host:port` you give it.
+
+1. Create an OPC UA twin with `relay: true` in its connection settings. No address is probed and the endpoint host is never resolved by three.ws.
+2. `POST /api/twin/:id/relay` returns the token once (only its sha256 is stored) and the exact command. Minting again rotates the token and disconnects the old agent.
+3. Run `node scripts/twin-relay-agent.mjs --url wss://three.ws/api/twin-relay/<id> --token twr_... --target 192.168.10.20:4840` on the plant network. It reconnects with backoff.
+
+three.ws opens a loopback listener per connected twin and the OPC UA adapter dials that. Bytes are carried as opaque TCP frames ([relay-protocol.js](../api/_lib/twin/relay-protocol.js)), so a Sign or SignAndEncrypt secure channel stays end to end between three.ws and the plant server. The agent, not three.ws, chooses what is dialled, so a stolen token cannot be used to scan the plant network, and the SSRF guard is not relaxed for anything else. Writes still go through the approvals inbox exactly as for a direct twin.
+
+One limit to know: the relay session lives on the server instance that accepted the agent's WebSocket. On Cloud Run an API request for that twin can land on another instance, which then answers "relay is not connected here". Session affinity on the API service removes that; it is an owner setting and is not changed by this feature.
 
 ## Not built yet
 
-- The OPC UA dial-out relay for plants that cannot accept inbound connections. The adapter connects out to the endpoint; a plant-side agent that dials in is not written.
-- The migration `20261201130000_twin_industrial.sql` is written and verified on the isolated database but has not been applied to production.
+- The migration `20261201130000_twin_industrial.sql` is written and verified on the isolated database but has not been applied to production. The owner applies it.

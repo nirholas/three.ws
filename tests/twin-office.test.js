@@ -275,6 +275,14 @@ describe('USD export', () => {
 			const report = JSON.parse(out.trim().split('\n').pop());
 			expect(report.errors).toBe(0);
 			expect(report.variants).toEqual(['current', 'optimized']);
+			// Switching the variant must move the machines the optimizer moved.
+			expect(report.variantMoves).toBeGreaterThan(0);
+			// The simulated shift plays back: stage time range, animated machines, buffer stacks.
+			expect(report.simulation.endTimeCode).toBe(480);
+			expect(report.simulation.timeCodesPerSecond).toBe(24);
+			expect(report.simulation.animatedBodies).toBeGreaterThan(0);
+			expect(report.simulation.bufferStacks).toBeGreaterThan(0);
+			expect(report.simulation.completedAtEnd).toBeGreaterThan(0);
 		} finally {
 			fs.rmSync(dir, { recursive: true, force: true });
 		}
