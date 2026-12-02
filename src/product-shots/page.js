@@ -6,6 +6,7 @@
 
 import { ASPECTS, LAYOUTS, renderPasses, blobToBase64 } from './passes.js';
 import { parseBatchCsv, SAMPLE_CSV } from './batch-csv.js';
+import { describeAccepts } from './pay-text.js';
 
 const SAMPLE_GLB = '/vehicles/trench-car.glb';
 const MAX_GLB_BYTES = 60 * 1024 * 1024;
@@ -241,13 +242,9 @@ async function runFull() {
 
 function showPayment(res, data) {
 	const accepts = Array.isArray(data?.accepts) ? data.accepts : [];
-	const parts = accepts.map((a) => {
-		const atomics = a.amount ?? a.maxAmountRequired;
-		const usd = atomics ? (Number(atomics) / 1e6).toFixed(2) : '0.08';
-		return `${usd} USDC on ${a.network}`;
-	});
+	const priced = describeAccepts(accepts);
 	$('ps-pay-text').textContent =
-		(parts.length ? `This render costs ${parts.join(' or ')}. ` : 'This render is paid per image in USDC. ') +
+		(priced ? `This render costs ${priced}. ` : 'This render is paid per image in USDC. ') +
 		'Pay with any x402 client (the request is a standard x402 call), or use the product_shot tool from the three.ws MCP server. Nothing is charged for a render that fails the fidelity check.';
 	setHidden('ps-pay', false);
 }
