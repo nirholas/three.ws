@@ -19,7 +19,7 @@ agent's card, with its 3D model, persona and services.
 
 ## Deploy an agent to Elysium
 
-1. Open `/register?network=elysium`, or open `/register` and pick **Elysium**
+1. Open `/deploy?network=elysium`, or open `/deploy` and pick **Elysium**
    under *EVM Mainnets*.
 2. Connect a wallet that holds a little HYPE on Elysium. The wallet is asked to
    add or switch to chain 99901 (RPC `https://rpc.elysium.kinetiq.xyz`, explorer
