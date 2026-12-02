@@ -11,7 +11,7 @@ import { WalkRoom } from '../multiplayer/src/rooms/WalkRoom.js';
 import { newProfile, INV_SIZE, MAX_STACK, HOTBAR_SIZE, LEVEL_CAP } from '../multiplayer/src/economy.js';
 import { VENDOR_STALLS, WHEEL } from '../multiplayer/src/world-features.js';
 import {
-	WHEEL_SEGMENTS, SPIN_COST_USD, MIN_AVG_LEVEL, FREE_SPIN_COOLDOWN_MS, handleSpinInfo,
+	WHEEL_SEGMENTS, MIN_AVG_LEVEL, FREE_SPIN_COOLDOWN_MS, handleSpinInfo,
 } from '../multiplayer/src/spin-wheel.js';
 import { boutiquePrice } from '../multiplayer/src/shop.js';
 
@@ -121,9 +121,10 @@ describe('wheel: published odds equal the table the wheel UI receives', () => {
 		handleSpinInfo(room, client);
 		const info = sent.find((m) => m.type === 'spinInfo').msg;
 		expect(info.segments).toEqual(WHEEL_SEGMENTS);
-		expect(info.costUsd).toBe(econ.wheel.paidSpinUsd);
+		expect(info.paidClosed).toBe(true);
+		expect(econ.wheel.paidSpins.closed).toBe(true);
+		expect(info.product).toBe(econ.wheel.paidSpins.product);
 		expect(info.minLevel).toBe(econ.wheel.minAvgLevel);
-		expect(econ.wheel.paidSpinUsd).toBe(SPIN_COST_USD);
 		expect(econ.wheel.minAvgLevel).toBe(MIN_AVG_LEVEL);
 	});
 

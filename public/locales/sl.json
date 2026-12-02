@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "Ekonomija v igri · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "Nič spodaj ni prepisano ročno. Stran bere iste tabele, s katerimi avtoritativni strežnik iger ceni trgovine, tako da je številka tukaj številka, ki vam bo zaračunana.",
 		"read_the_reference_doc": "Preberite referenčni dokument",
-		"the_catalogs_gates_and_odds_on_this": "Katalogi, vrata in kvote na tej strani so dostavljeni preko <code>/api/play/economy</code>, ki jih uvaža iz lastnih modulov igre namesto da bi jih ponavljal, tako da ta referenca ne more odstopati od tega, kar strežnik zaračuna. Denar je vir v igri in nikoli ne zapusti sveta; le odblokiranja butične trgovine in plačani vrtljaji se dotikajo verige, in oboje je preverjeno na verigi preden je karkoli dodeljeno. Ločena USDC kozmetična železnica za samostojnega ustvarjalca likov je dokumentirana pod <a href=\"/fits\">Prilagajanja</a>.",
 		"the_open_world_runs_a_real_economy": "Odprti svet vodi pravo ekonomijo: denarnica, ki jo lahko izgubite, banka, ki jo ščiti, trgovina, ki ceni vsako trgovino na strežniku, butična trgovina, ki se poravna na Solana, in kolo z objavljenimi kvotami. Do sedaj ste se morali približati vsakemu NPC-ju, da bi izvedeli karkoli o tem. To je vse na enem mestu.",
 		"the_play_world_economy": "Ekonomija sveta /play",
 		"tutorial_earn_and_spend": "Vodnik: zaslužite in porabite"

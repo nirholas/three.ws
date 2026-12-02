@@ -1,9 +1,9 @@
 // Wheel of Fortune server logic (W09/Task 19) — "Fortune's Folly" in the Mainland
-// plaza. Free spin every 12h per account, or pay $3 in $THREE (settled through
-// game-token.js's split-payment primitives — the exact pattern the $THREE
-// boutique already uses in production: server builds the tx, the wallet signs
-// it, the server re-verifies the confirmed transaction on RPC before granting
-// anything). The client (src/game/spin-wheel-ui.js) never rolls or decides a
+// plaza. One free spin every 12h per account. Paid spins are closed: paying for
+// a random prize is a game of chance (docs/closed-products.md, product
+// `paid_spins`), so spinPaidPrep refuses every request. spinPaidSettle stays so a
+// spin quote signed just before the closure still rolls the prize it paid for
+// (game-token.js re-verifies the confirmed transaction on RPC first). The client (src/game/spin-wheel-ui.js) never rolls or decides a
 // prize — it renders the wheel and animates to whatever index the server sends.
 //
 // The 20 wedges the client draws are all the SAME angular size (see
@@ -14,16 +14,15 @@
 // by changing the prize amounts instead.
 
 import { addItem, hasRoomFor } from './economy.js';
-import { nearestWheel, wheelInRange } from './world-features.js';
-import {
-	buildSpinPayment, verifySpinPayment, isWalletAddress, tokenConfigured, TOKEN_DECIMALS, TOKEN_SYMBOL,
-} from './game-token.js';
+import { wheelInRange } from './world-features.js';
+import { verifySpinPayment } from './game-token.js';
 import { consumeSettlement } from './settlement-guard.js';
 
 export const FREE_SPIN_COOLDOWN_MS = 12 * 60 * 60 * 1000;
-export const SPIN_COST_USD = 3;
-// Average of the 5 tracked skills must clear this before ANY spin (free or
-// paid) is offered — a light anti-bot/anti-farm gate tied to actually having
+// The closed-product key the client resolves to its notice copy
+// (src/shared/closed-product.js CLOSED_COPY.paid_spins).
+export const PAID_SPINS_PRODUCT = 'paid_spins';
+// Average of the 5 tracked skills must clear this before a spin is offered: a light anti-bot/anti-farm gate tied to actually having
 // played, not a hard grind (everyone starts at level 1, so this asks for a
 // little real progress, not a lot).
 export const MIN_AVG_LEVEL = 3;
@@ -66,8 +65,7 @@ function avgLevel(profile) {
 const PRIZE_ITEMS = [...new Set(WHEEL_SEGMENTS.filter((s) => s.kind === 'item').map((s) => s.item))];
 
 // Is there room for at least one of EVERY possible item-type prize this wheel
-// can award? Checked before a spin is even offered (free) or paid for (paid) -
-// never after rolling - so a completed spin can never have nowhere to put its
+// can award? Checked before a free spin is offered, never after rolling - so a completed spin can never have nowhere to put its
 // prize. It has to be EVERY prize, not any: a pack whose only free space is a
 // half-full wood stack has room for wood and nowhere to put stone, and the roll
 // that follows is uniform over both. Gold prizes never need this (gold is a
@@ -84,8 +82,8 @@ function pickSegment() {
 // Grant a rolled segment's prize to the profile. Room was already guaranteed by
 // hasRoomForEveryPrize() before the roll, so addItem's leftover is expected to
 // be 0 - but a defensive fallback still refunds any leftover as its rough gold
-// value rather than silently discarding a prize a player (possibly a PAYING
-// player) already won. The refund is REPORTED back in the result so the client
+// value rather than silently discarding a prize a player already won (or, for a
+// spin settled from a pre-closure quote, already paid for). The refund is REPORTED back in the result so the client
 // can say what happened; a prize that quietly turned into a few cash reads as a
 // broken wheel.
 const ITEM_GOLD_VALUE = { wood: 1, stone: 1, coal: 2 };
@@ -116,9 +114,9 @@ function infoPayload(room, client, profile) {
 		minLevel: MIN_AVG_LEVEL,
 		eligible,
 		atWheel,
-		paidAvailable: tokenConfigured(),
-		symbol: TOKEN_SYMBOL,
-		costUsd: SPIN_COST_USD,
+		paidAvailable: false,
+		paidClosed: true,
+		product: PAID_SPINS_PRODUCT,
 	};
 }
 
@@ -157,40 +155,12 @@ export function handleSpinFree(room, client) {
 	room._persistEcon(client.sessionId);
 }
 
-export async function handleSpinPaidPrep(room, client, payload) {
-	const player = room.state.players.get(client.sessionId);
-	const profile = room.econ.get(client.sessionId);
-	if (!player || !profile) return;
+// Paid spins are closed. Refused before any gate so nobody is told to level up,
+// walk to the wheel or connect a wallet in order to buy one, and nothing is
+// priced, built or charged.
+export async function handleSpinPaidPrep(room, client) {
 	if (!room._actionOk(client.sessionId, 'spinPaidPrep')) return;
-
-	if (!wheelInRange(player.x, player.z)) { client.send('spinDenied', { reason: 'not_at_wheel' }); return; }
-	const lvl = avgLevel(profile);
-	if (lvl < MIN_AVG_LEVEL) { client.send('spinDenied', { reason: 'level', avgLevel: lvl, minLevel: MIN_AVG_LEVEL }); return; }
-	if (!hasRoomForEveryPrize(profile)) { client.send('spinDenied', { reason: 'pack_full' }); return; }
-	if (!tokenConfigured()) { client.send('spinDenied', { reason: 'token_unavailable' }); return; }
-
-	// Same "whoever's wallet fronts it, the unlock lands on this session" model
-	// the boutique quote already uses — the wallet rides the request payload,
-	// not client.userData, so a spectator can never be charged for someone else.
-	const wallet = typeof payload?.wallet === 'string' ? payload.wallet.trim() : '';
-	if (!isWalletAddress(wallet)) { client.send('spinDenied', { reason: 'no_wallet' }); return; }
-
-	let built;
-	try {
-		// forAccount seals the quote to this session's profile so a leaked
-		// { quote, txSig } pair can't be redeemed onto a different account.
-		built = await buildSpinPayment({ buyerWallet: wallet, usd: SPIN_COST_USD, forAccount: profile.playerId });
-	} catch (err) {
-		console.warn('[walk_world] spin prep failed:', err?.message);
-	}
-	if (!built) { client.send('spinDenied', { reason: 'price_unavailable' }); return; }
-	client.send('spinPrep', {
-		tx: built.txBase64,
-		tokenAmount: built.quote.total,
-		symbol: TOKEN_SYMBOL,
-		costUsd: SPIN_COST_USD,
-		quote: built.quoteToken,
-	});
+	client.send('spinDenied', { reason: 'product_closed', product: PAID_SPINS_PRODUCT });
 }
 
 export async function handleSpinPaidSettle(room, client, payload) {
@@ -217,9 +187,9 @@ export async function handleSpinPaidSettle(room, client, payload) {
 	const fresh = await consumeSettlement({ nonce: result.nonce, txSig, purpose: 'spin' });
 	if (!fresh) { client.send('spinDenied', { reason: 'already_settled' }); return; }
 
-	// The prep-time precheck guaranteed pack space for every item prize, but real
-	// time passed while the player was in their wallet approving the transfer, so
-	// the pack can have filled since. The payment has ALREADY settled by now, so a
+	// The pre-closure prep checked pack space for every item prize, but real time
+	// passed while the player was in their wallet approving the transfer, so the
+	// pack can have filled since. The payment has ALREADY settled by now, so a
 	// denial here would be theft: roll and grant regardless, and let grantSegment's
 	// gold-value fallback catch anything that no longer fits. `refunded` rides back
 	// on the result so the client states plainly what became of the prize instead of
@@ -237,6 +207,6 @@ export async function handleSpinPaidSettle(room, client, payload) {
 export function registerSpinHandlers(room) {
 	room.onMessage('spinInfo', (client) => handleSpinInfo(room, client));
 	room.onMessage('spinFree', (client) => handleSpinFree(room, client));
-	room.onMessage('spinPaidPrep', (client, payload) => handleSpinPaidPrep(room, client, payload));
+	room.onMessage('spinPaidPrep', (client) => handleSpinPaidPrep(room, client));
 	room.onMessage('spinPaidSettle', (client, payload) => handleSpinPaidSettle(room, client, payload));
 }

@@ -10,7 +10,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 vi.mock('../multiplayer/src/game-token.js', () => ({
-	buildSpinPayment: vi.fn(),
 	verifySpinPayment: vi.fn(),
 	isWalletAddress: (s) => typeof s === 'string' && s.length >= 32 && s.length <= 44,
 	tokenConfigured: vi.fn(() => true),
@@ -20,7 +19,7 @@ vi.mock('../multiplayer/src/game-token.js', () => ({
 
 const gameToken = await import('../multiplayer/src/game-token.js');
 const {
-	WHEEL_SEGMENTS, FREE_SPIN_COOLDOWN_MS, MIN_AVG_LEVEL, SPIN_COST_USD,
+	WHEEL_SEGMENTS, FREE_SPIN_COOLDOWN_MS, MIN_AVG_LEVEL, PAID_SPINS_PRODUCT,
 	handleSpinInfo, handleSpinFree, handleSpinPaidPrep, handleSpinPaidSettle, registerSpinHandlers,
 } = await import('../multiplayer/src/spin-wheel.js');
 const { newProfile, serializeProfile, restoreProfile } = await import('../multiplayer/src/economy.js');
@@ -79,7 +78,6 @@ describe('handleSpinInfo', () => {
 		expect(info.eligible).toBe(true);
 		expect(info.segments.length).toBe(20);
 		expect(info.minLevel).toBe(MIN_AVG_LEVEL);
-		expect(info.costUsd).toBe(SPIN_COST_USD);
 	});
 	it('reports not eligible and not at the wheel away from it, below level', () => {
 		const { room, client, sent } = makeRoom({ profile: newProfile('acct-2'), x: 0, z: 0 });
@@ -206,52 +204,36 @@ describe('roll fairness — many spins land roughly uniformly across all 20 indi
 	});
 });
 
-describe('handleSpinPaidPrep', () => {
-	it('denies not_at_wheel / level / pack_full before ever touching payment', async () => {
-		const away = makeRoom({ x: 0, z: 0 });
-		await handleSpinPaidPrep(away.room, away.client, { wallet: '1'.repeat(32) });
-		expect(away.sent[0].msg.reason).toBe('not_at_wheel');
-		expect(gameToken.buildSpinPayment).not.toHaveBeenCalled();
+describe('paid spins are a listed closed product', () => {
+	it('the key the game refuses with is on the server list and the client copy', async () => {
+		const { CLOSED_PRODUCTS, closedProductDetail } = await import('../api/_lib/closed-products.js');
+		const { CLOSED_COPY } = await import('../src/shared/closed-product.js');
+		expect(PAID_SPINS_PRODUCT).toBe('paid_spins');
+		expect(CLOSED_PRODUCTS[PAID_SPINS_PRODUCT]?.page).toBe('/play');
+		expect(CLOSED_COPY[PAID_SPINS_PRODUCT]?.title).toBe(CLOSED_PRODUCTS[PAID_SPINS_PRODUCT].title);
+		expect(closedProductDetail(PAID_SPINS_PRODUCT).still_open).toMatch(/free spin/i);
+	});
+});
 
-		const underLevel = makeRoom({ profile: newProfile('acct-4') });
-		await handleSpinPaidPrep(underLevel.room, underLevel.client, { wallet: '1'.repeat(32) });
-		expect(underLevel.sent[0].msg.reason).toBe('level');
-		expect(gameToken.buildSpinPayment).not.toHaveBeenCalled();
-	});
-	it('denies no_wallet when the payload carries no valid Solana address', async () => {
-		const { room, client, sent } = makeRoom();
-		await handleSpinPaidPrep(room, client, {});
-		expect(sent[0]).toEqual({ type: 'spinDenied', msg: { reason: 'no_wallet' } });
-		expect(gameToken.buildSpinPayment).not.toHaveBeenCalled();
-	});
-	it('denies token_unavailable when the platform has no treasury configured', async () => {
-		gameToken.tokenConfigured.mockReturnValueOnce(false);
-		const { room, client, sent } = makeRoom();
-		await handleSpinPaidPrep(room, client, { wallet: '1'.repeat(32) });
-		expect(sent[0]).toEqual({ type: 'spinDenied', msg: { reason: 'token_unavailable' } });
-	});
-	it('denies price_unavailable when buildSpinPayment cannot price the spin', async () => {
-		gameToken.buildSpinPayment.mockResolvedValueOnce(null);
-		const { room, client, sent } = makeRoom();
-		await handleSpinPaidPrep(room, client, { wallet: '1'.repeat(32) });
-		expect(sent[0]).toEqual({ type: 'spinDenied', msg: { reason: 'price_unavailable' } });
-	});
-	it('sends the built quote/tx untouched to the client on success', async () => {
-		gameToken.buildSpinPayment.mockResolvedValueOnce({
-			txBase64: 'BASE64TX', quoteToken: 'QUOTE.SIG', quote: { total: '3000000' },
-		});
-		const wallet = '1'.repeat(32);
+describe('handleSpinPaidPrep: paid spins are closed (a paid random prize is a game of chance)', () => {
+	const wallet = '1'.repeat(32);
+	it('refuses every paid spin with product_closed, even for an eligible player at the wheel', async () => {
 		const { room, client, sent } = makeRoom();
 		await handleSpinPaidPrep(room, client, { wallet });
-		// forAccount seals the quote to the requesting session's profile so a
-		// leaked settled quote can't be redeemed onto another account.
-		expect(gameToken.buildSpinPayment).toHaveBeenCalledWith({
-			buyerWallet: wallet, usd: SPIN_COST_USD, forAccount: room.econ.get('s1').playerId,
-		});
-		expect(sent[0]).toEqual({
-			type: 'spinPrep',
-			msg: { tx: 'BASE64TX', tokenAmount: '3000000', symbol: '$THREE', costUsd: SPIN_COST_USD, quote: 'QUOTE.SIG' },
-		});
+		expect(sent).toEqual([{ type: 'spinDenied', msg: { reason: 'product_closed', product: 'paid_spins' } }]);
+		expect(room._persistEcon).not.toHaveBeenCalled();
+	});
+	it('refuses before any gate, so nobody is told to level up or move closer to buy one', async () => {
+		const away = makeRoom({ profile: newProfile('acct-4'), x: 0, z: 0 });
+		await handleSpinPaidPrep(away.room, away.client, {});
+		expect(away.sent[0].msg).toEqual({ reason: 'product_closed', product: 'paid_spins' });
+	});
+	it('reports paid spins as closed in spinInfo, with no price', () => {
+		const { room, client, sent } = makeRoom();
+		handleSpinInfo(room, client);
+		expect(sent[0].msg.paidAvailable).toBe(false);
+		expect(sent[0].msg.paidClosed).toBe(true);
+		expect(sent[0].msg).not.toHaveProperty('costUsd');
 	});
 });
 

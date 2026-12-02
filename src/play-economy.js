@@ -3,7 +3,7 @@
  *
  * The /play open world has a real economy (a cash purse, a general store, a
  * bank that protects your money through death, a $THREE cosmetics boutique and
- * a wheel), but until now the only way to learn any of its numbers was to walk
+ * a free wheel), but until now the only way to learn any of its numbers was to walk
  * up to the NPC and read the modal. This page publishes the whole thing.
  *
  *   GET /api/play/economy  every catalog, gate and constant, read server-side
@@ -15,6 +15,8 @@
  * config, so it is either present or the request failed, and a failed request
  * gets a real error state with a retry rather than a blank page.
  */
+
+import { closedNoticeFor } from './shared/closed-product.js';
 
 const ENDPOINT = '/api/play/economy';
 
@@ -196,40 +198,6 @@ function renderBank(data) {
 }
 
 /**
- * A proportional split bar whose labels live in a legend underneath rather than
- * inside the segments. Text inside a segment has to fit that segment, which it
- * cannot at 320px, and clipping "50% holder rewards" down to "50% holder re..."
- * loses the one thing the bar exists to say. A legend also stays readable if the
- * split is ever re-weighted to something lopsided, where the smaller segment
- * would be far too narrow to hold any text at all.
- */
-function splitBar(parts, label) {
-	return el('figure', { class: 'pe-splitfig' }, [
-		el(
-			'div',
-			{ class: 'pe-splitbar', role: 'img', 'aria-label': label },
-			parts.map((p) =>
-				el('div', {
-					class: `pe-splitbar-seg pe-splitbar-${p.tone}`,
-					style: `--w:${p.pct}%`,
-				}),
-			),
-		),
-		el(
-			'figcaption',
-			{ class: 'pe-splitlegend' },
-			parts.map((p) =>
-				el('span', { class: `pe-splitkey pe-splitkey-${p.tone}` }, [
-					el('span', { class: 'pe-splitdot', 'aria-hidden': 'true' }),
-					el('strong', { class: 'pe-splitpct', text: `${fmtPct(p.pct)}%` }),
-					el('span', { class: 'pe-splitname', text: p.label }),
-				]),
-			),
-		),
-	]);
-}
-
-/**
  * The visual for one boutique listing. Dyes and auras are a flat colour and get
  * the swatch circle; hats and eyewear are modelled items and ship a rendered
  * thumbnail, which the API already serves. Without this the two thumbnail
@@ -259,7 +227,7 @@ function fitSwatch(c) {
 }
 
 function renderBoutique(data) {
-	const { listings, currency, rewardsBps, treasuryBps } = data.boutique;
+	const { listings, currency, treasuryBps } = data.boutique;
 	const sorted = [...listings].sort((a, b) => {
 		const ra = RARITY_ORDER.indexOf(a.rarity);
 		const rb = RARITY_ORDER.indexOf(b.rarity);
@@ -288,16 +256,6 @@ function renderBoutique(data) {
 		),
 	);
 
-	const rewardsPct = rewardsBps / 100;
-	const treasuryPct = treasuryBps / 100;
-	const split = splitBar(
-		[
-			{ tone: 'rewards', pct: rewardsPct, label: 'holder rewards' },
-			{ tone: 'treasury', pct: treasuryPct, label: 'treasury' },
-		],
-		`Every paid ${currency} sale splits ${fmtPct(rewardsPct)} percent to holder rewards and ${fmtPct(treasuryPct)} percent to the treasury`,
-	);
-
 	return el('div', {}, [
 		cards,
 		el('div', { class: 'pe-panel pe-flow' }, [
@@ -309,15 +267,17 @@ function renderBoutique(data) {
 				]),
 				el('li', {}, [
 					el('strong', { text: 'Sign. ' }),
-					'You sign one split transaction from your connected Solana wallet.',
+					'You sign one transaction from your connected Solana wallet.',
 				]),
 				el('li', {}, [
 					el('strong', { text: 'Verify. ' }),
 					'The server re-fetches the confirmed transaction from RPC and checks destination and amount before granting anything. A settled quote cannot be replayed.',
 				]),
 			]),
-			el('p', { class: 'pe-note', text: `Every paid ${currency} sale splits like this:` }),
-			split,
+			el('p', {
+				class: 'pe-note',
+				text: `${fmtPct(treasuryBps / 100)}% of every paid ${currency} sale goes to the three.ws treasury as platform revenue. None of it is paid to ${currency} holders, and none of it is used to buy ${currency}.`,
+			}),
 		]),
 	]);
 }
@@ -328,7 +288,7 @@ function renderWheel(data) {
 
 	const gates = el('div', { class: 'pe-stats' }, [
 		stat(`${w.freeSpinCooldownHours}h`, 'Free spin cooldown', 'Persisted, survives a disconnect'),
-		stat(`$${w.paidSpinUsd}`, 'Paid spin', `Charged in ${data.boutique.currency}`),
+		stat('Free', 'Every spin', 'Paid spins are closed'),
 		stat(`Lv ${w.minAvgLevel}`, 'Average level gate', 'A light anti-farm floor'),
 		stat(String(w.wedges), 'Wedges', 'All equal odds by design'),
 	]);
@@ -346,11 +306,12 @@ function renderWheel(data) {
 
 	return el('div', {}, [
 		gates,
+		closedNoticeFor(w.paidSpins?.product || 'paid_spins'),
 		el('div', { class: 'pe-panel' }, [
 			el('h3', { class: 'pe-h3', text: 'Every outcome, and how often it lands' }),
 			el('p', {
 				class: 'pe-note',
-				text: 'Identical wedges are grouped here, with their odds summed. The wheel checks there is pack room for any possible item prize before a spin is offered or paid for, so a win can never be lost to a full inventory.',
+				text: 'Identical wedges are grouped here, with their odds summed. The wheel checks there is pack room for any possible item prize before a spin is offered, so a win can never be lost to a full inventory.',
 			}),
 			table(['Prize', 'Wedges', 'Chance'], rows, {
 				label: 'Wheel of Fortune paytable',

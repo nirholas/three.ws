@@ -127,3 +127,29 @@ describe('POST /api/token/quote when the $THREE rail is not configured', () => {
 		expect(body.legs.map((l) => l.role)).toEqual(['treasury']);
 	});
 });
+
+// Paid wheel spins are closed (paid_spins, docs/closed-products.md). The generic
+// quote route used to accept purpose "spin", which priced a paid spin through a
+// side door; it now refuses it like every other closed entry, and the split
+// config no longer publishes a spin policy.
+describe('POST /api/token/quote with purpose spin', () => {
+	beforeEach(() => {
+		price.fail = null;
+		process.env.NODE_ENV = 'production';
+		process.env.THREE_TREASURY_WALLET = 'THREEsynthetic1111111111111111111111111111';
+		process.env.THREE_QUOTE_SECRET = 'quote-secret-for-tests-only-0123456789abcdef';
+	});
+
+	it('refuses with 451 product_closed and issues nothing', async () => {
+		const { status, body } = await quote({ purpose: 'spin', usd: 3 });
+		expect(status).toBe(451);
+		expect(body.error).toBe('product_closed');
+		expect(body.product).toBe('paid_spins');
+		expect(body.quote).toBeUndefined();
+	});
+
+	it('the public split config has no spin policy', async () => {
+		const { publicConfig } = await import('../api/_lib/token/config.js');
+		expect(publicConfig().split_policies.spin).toBeUndefined();
+	});
+});

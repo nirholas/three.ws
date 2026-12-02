@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "Ekonomi dalam game · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "Tidak ada yang di bawah ini ditranskripsi dengan tangan. Halaman ini membaca tabel yang sama yang digunakan server game yang berwenang untuk harga perdagangan, jadi angka di sini adalah angka yang akan Anda bayar.",
 		"read_the_reference_doc": "Baca dokumen referensi",
-		"the_catalogs_gates_and_odds_on_this": "Katalog, gerbang, dan peluang di halaman ini disajikan oleh <code>/api/play/economy</code>, yang mengimpornya dari modul game itu sendiri daripada menyatakannya kembali, jadi referensi ini tidak dapat menyimpang dari apa yang dikenakan server. Uang tunai adalah sumber daya game dan tidak pernah meninggalkan dunia; hanya pembukaan butik dan putaran berbayar yang menyentuh rantai, dan keduanya diverifikasi di rantai sebelum apa pun diberikan. Jalur USDC kosmetik terpisah untuk pembuat karakter mandiri didokumentasikan di bawah <a href=\"/fits\">Fits</a>.",
 		"the_open_world_runs_a_real_economy": "Dunia terbuka menjalankan ekonomi nyata: dompet yang bisa Anda hilangkan, bank yang melindunginya, toko yang menetapkan harga setiap perdagangan di sisi server, butik kosmetik yang menyelesaikan di Solana, dan roda dengan peluang yang dipublikasikan. Sampai sekarang Anda harus mendekati setiap NPC untuk mempelajari hal ini. Ini adalah keseluruhan, dalam satu tempat.",
 		"the_play_world_economy": "Ekonomi dunia /play",
 		"tutorial_earn_and_spend": "Tutorial: dapatkan dan belanjakan"

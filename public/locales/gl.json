@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "A economía dentro do xogo · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "Nada abaixo está transcrito a man. A páxina le as mesmas táboas coas que o servidor do xogo prezos as transaccións, así que un número aquí é o número que se che cobrará.",
 		"read_the_reference_doc": "Ler o documento de referencia",
-		"the_catalogs_gates_and_odds_on_this": "Os catálogos, portas e probabilidades nesta páxina son servidos por <code>/api/play/economy</code>, que os importa dos propios módulos do xogo en lugar de repetilos, así que esta referencia non pode desviarse do que cobra o servidor. O diñeiro é un recurso do xogo e nunca sae do mundo; só as desbloqueos da boutique e as tiradas pagadas tocan a cadea, e ambos son verificados na cadea antes de que se conceda nada. O USDC ferreiro separado para o creador de personaxes autónomo está documentado baixo <a href=\"/fits\">Ajustes</a>.",
 		"the_open_world_runs_a_real_economy": "O mundo aberto xestiona unha economía real: un peto que podes perder, un banco que o protexe, unha tenda que pon prezo a cada transacción do lado do servidor, unha boutique de cosméticos que se asenta en Solana, e unha roda con probabilidades publicadas. Até agora tiñas que achegarte a cada NPC para aprender algo diso. Isto é todo, nun só lugar.",
 		"the_play_world_economy": "A economía do mundo /play",
 		"tutorial_earn_and_spend": "Tutorial: gañar e gastar"

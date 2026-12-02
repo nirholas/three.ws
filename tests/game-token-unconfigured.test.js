@@ -1,6 +1,6 @@
 // A production game server with no $THREE treasury configured must degrade to
 // "paid features unavailable", never throw. tokenConfigured() is the predicate
-// every gate asks (spin wheel info, paid spin, market listings, quotes); when it
+// every gate asks (spin wheel info, boutique, market listings, quotes); when it
 // threw instead of answering, one player opening the spin wheel raised an
 // uncaught exception that took the single production instance down for every
 // connected player (Cloud Run log 2026-11-04T06:28:13Z, "Container called exit(1)").
@@ -46,7 +46,7 @@ describe('a production server without a treasury wallet', () => {
 		expect(sent[0].msg.paidAvailable).toBe(false);
 	});
 
-	it('refuses a paid spin with the reason the UI has copy for', async () => {
+	it('refuses a paid spin as closed, the reason the UI has copy for', async () => {
 		const { handleSpinPaidPrep, MIN_AVG_LEVEL } = await import('../multiplayer/src/spin-wheel.js');
 		const { newProfile } = await import('../multiplayer/src/economy.js');
 		const { WHEEL } = await import('../multiplayer/src/world-features.js');
@@ -62,6 +62,6 @@ describe('a production server without a treasury wallet', () => {
 		};
 		const client = { sessionId: 's1', send: (type, msg) => sent.push({ type, msg }) };
 		await handleSpinPaidPrep(room, client, {});
-		expect(sent.find((m) => m.type === 'spinDenied')?.msg.reason).toBe('token_unavailable');
+		expect(sent.find((m) => m.type === 'spinDenied')?.msg.reason).toBe('product_closed');
 	});
 });

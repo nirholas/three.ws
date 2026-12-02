@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "Žaidimo ekonomika · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "Nieko žemiau nėra perrašyta ranka. Puslapis skaito tas pačias lenteles, su kuriomis autoritetingas žaidimo serveris kainuoja prekybą, todėl skaičius čia yra skaičius, kurį jums bus taikomas.",
 		"read_the_reference_doc": "Skaitykite nuorodų dokumentą",
-		"the_catalogs_gates_and_odds_on_this": "Katalogai, vartai ir galimybės šiame puslapyje yra pateikiami per <code>/api/play/economy</code>, kuris importuoja juos iš žaidimo modulių, o ne juos pakartoja, todėl ši nuoroda negali nukrypti nuo to, ką serveris taiko. Pinigai yra žaidimo išteklius ir niekada neišeina iš pasaulio; tik boutique atrakciniai ir mokami sukimai liečia grandinę, ir abu yra patvirtinti grandinėje prieš ką nors suteikiant. Atskira USDC kosmetikos juosta nepriklausomam personažo kūrėjui yra dokumentuota po <a href=\"/fits\">Fits</a>.",
 		"the_open_world_runs_a_real_economy": "Atviras pasaulis veikia tikrą ekonomiką: piniginė, kurią galite prarasti, bankas, kuris ją saugo, parduotuvė, kuri kainuoja kiekvieną prekybą serverio pusėje, kosmetikos boutique, kuri atsiskaito Solana, ir ratas su paskelbtomis galimybėmis. Iki šiol turėjote prieiti prie kiekvieno NPC, kad sužinotumėte bet ką. Tai viskas, vienoje vietoje.",
 		"the_play_world_economy": "/play pasaulio ekonomika",
 		"tutorial_earn_and_spend": "Pamoka: uždirbkite ir išleiskite"

@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "게임 내 경제 · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "아래의 내용은 수작업으로 기록되지 않았습니다. 이 페이지는 권위 있는 게임 서버가 거래 가격을 책정하는 동일한 테이블을 읽기 때문에 여기의 숫자는 당신이 청구될 숫자입니다.",
 		"read_the_reference_doc": "참조 문서 읽기",
-		"the_catalogs_gates_and_odds_on_this": "이 페이지의 카탈로그, 게이트 및 확률은 <code>/api/play/economy</code>에 의해 제공되며, 이는 게임의 자체 모듈에서 가져온 것이므로 이 참조는 서버가 청구하는 것과 일치합니다. 현금은 게임 자원이며 세상을 떠나지 않습니다; 오직 부티크 잠금 해제와 유료 스핀만 체인에 영향을 미치며, 두 가지 모두가 부여되기 전에 온체인에서 검증됩니다. 독립형 캐릭터 생성기를 위한 별도의 USDC 화장품 레일은 <a href=\"/fits\">핏</a> 아래에 문서화되어 있습니다.",
 		"the_open_world_runs_a_real_economy": "오픈 월드는 실제 경제를 운영합니다: 잃을 수 있는 지갑, 그것을 보호하는 은행, 모든 거래를 서버 측에서 가격 책정하는 상점, Solana에 정산되는 화장품 부티크, 그리고 발표된 확률이 있는 휠. 지금까지는 각 NPC에게 다가가야만 이 모든 것을 배울 수 있었습니다. 이제 모든 것이 한 곳에 모였습니다.",
 		"the_play_world_economy": "/play 세계 경제",
 		"tutorial_earn_and_spend": "튜토리얼: 벌고 쓰기"

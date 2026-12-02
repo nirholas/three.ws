@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "Den in-game økonomi · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "Intet nedenfor er transkriberet i hånden. Siden læser de samme tabeller, som den autoritative spilleserver priser handler med, så et tal her er det tal, du vil blive opkrævet.",
 		"read_the_reference_doc": "Læs reference-dokumentet",
-		"the_catalogs_gates_and_odds_on_this": "Katalogerne, porte og odds på denne side leveres af <code>/api/play/economy</code>, som importerer dem fra spillets egne moduler i stedet for at gentage dem, så denne reference kan ikke afvige fra, hvad serveren opkræver. Kontanter er en spilressource og forlader aldrig verden; kun butikslåse og betalte spins berører kæden, og begge verificeres on-chain, før noget gives. Den separate USDC kosmetikbane til den selvstændige karaktercreator er dokumenteret under <a href=\"/fits\">Fits</a>.",
 		"the_open_world_runs_a_real_economy": "Den åbne verden kører en reel økonomi: en pung, du kan miste, en bank der beskytter den, en butik der prissætter hver handel server-side, en kosmetikbutik der afregner på Solana, og et hjul med offentliggjorte odds. Indtil nu skulle du gå hen til hver NPC for at lære noget af det. Dette er det hele, ét sted.",
 		"the_play_world_economy": "/play verdensøkonomi",
 		"tutorial_earn_and_spend": "Tutorial: tjen og brug"

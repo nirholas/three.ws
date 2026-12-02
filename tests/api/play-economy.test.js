@@ -16,7 +16,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('../../multiplayer/src/game-token.js', () => ({
-	buildSpinPayment: vi.fn(),
 	verifySpinPayment: vi.fn(),
 	isWalletAddress: () => true,
 	tokenConfigured: vi.fn(() => true),
@@ -32,7 +31,7 @@ vi.mock('../../api/_lib/rate-limit.js', () => ({
 
 const handler = (await import('../../api/play/economy.js')).default;
 const { SELL_PRICES, BUY_CATALOG, boutiqueListings } = await import('../../multiplayer/src/shop.js');
-const { WHEEL_SEGMENTS, FREE_SPIN_COOLDOWN_MS, SPIN_COST_USD, MIN_AVG_LEVEL } = await import(
+const { WHEEL_SEGMENTS, FREE_SPIN_COOLDOWN_MS, MIN_AVG_LEVEL } = await import(
 	'../../multiplayer/src/spin-wheel.js'
 );
 const { SKILLS, LEVEL_CAP, INV_SIZE, HOTBAR_SIZE } = await import('../../multiplayer/src/economy.js');
@@ -165,9 +164,10 @@ describe('boutique', () => {
 		}
 	});
 
-	it('splits the take in basis points that total exactly one whole', async () => {
+	it('sends the whole sale to the treasury, with no holder-rewards share', async () => {
 		const { boutique } = (await call()).parsed;
-		expect(boutique.rewardsBps + boutique.treasuryBps).toBe(10000);
+		expect(boutique.treasuryBps).toBe(10000);
+		expect(boutique).not.toHaveProperty('rewardsBps');
 	});
 });
 
@@ -176,7 +176,8 @@ describe('wheel paytable', () => {
 		const { wheel } = (await call()).parsed;
 		expect(wheel.wedges).toBe(WHEEL_SEGMENTS.length);
 		expect(wheel.freeSpinCooldownMs).toBe(FREE_SPIN_COOLDOWN_MS);
-		expect(wheel.paidSpinUsd).toBe(SPIN_COST_USD);
+		expect(wheel).not.toHaveProperty('paidSpinUsd');
+		expect(wheel.paidSpins).toEqual({ closed: true, product: 'paid_spins', infoPath: '/legal/closed-products' });
 		expect(wheel.minAvgLevel).toBe(MIN_AVG_LEVEL);
 		expect(wheel.freeSpinCooldownHours).toBe(Math.round(FREE_SPIN_COOLDOWN_MS / 3_600_000));
 	});

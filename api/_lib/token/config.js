@@ -98,8 +98,6 @@ export const SPLIT_POLICIES = Object.freeze({
 	// Pay-per-use compute (Forge paid tiers, voice clone, MCP-3D, Granite,
 	// selfie→avatar). The whole payment is the platform's revenue.
 	consumption: [{ role: 'treasury', bps: 10_000 }],
-	// Paid game spins (in-app wheel / actions).
-	spin: [{ role: 'treasury', bps: 10_000 }],
 	// Token-priced marketplace sales (skills, animations, avatars, assets,
 	// collectible resales). Seller/creator keeps 90%, the platform takes 10%.
 	marketplace_sale: [

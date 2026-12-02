@@ -45,6 +45,7 @@ closed product back on.
 | `signals_live` | Paid live signals | Cancel; free paper-mode tracking |
 | `copy_fees` | Copy-trading performance fees | Copy subscriptions continue with no fee |
 | `gacha` | Paid gacha pulls | Owned cards and the card buyback |
+| `paid_spins` | Paid wheel spins | The free spin every 12 hours, same published odds |
 | `event_market_stakes` | Staked event markets | Free picks; claim or refund existing stakes |
 | `x402_prepaid` | Prepaid x402 balances | Withdraw unspent balance; pay-per-call from your own wallet |
 | `fee_bridge` | Fee bridge | Withdraw any balance already held |
@@ -61,9 +62,11 @@ closed product back on.
 
 The platform share of every $THREE split goes to the treasury and is platform
 revenue. It is never used to buy $THREE and never paid to holders.
-`/api/token/config` publishes the split policies: consumption, paid spins and
-scarcity mints pay the treasury 100%, and a marketplace sale pays the seller
-90% and the treasury 10%. The Fee Bridge sends its platform share to the
+`/api/token/config` publishes the split policies: consumption and scarcity
+mints pay the treasury 100%, and a marketplace sale pays the seller 90% and the
+treasury 10%. There is no spin policy, and `/api/token/quote` answers a
+`purpose: "spin"` request with 451 `product_closed` (`paid_spins`). The $THREE
+boutique in /play sends its whole platform share to the treasury. The Fee Bridge sends its platform share to the
 treasury as USDC instead of swapping it into $THREE. A creator can still run a
 buyback of their own agent coin with their own funds; that is the creator's
 decision about their coin, not platform price support.

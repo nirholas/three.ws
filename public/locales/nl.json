@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "De in-game economie · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "Niets hieronder is met de hand getranscribeerd. De pagina leest dezelfde tabellen waarmee de autoritatieve game server prijzen verhandelt, dus een nummer hier is het nummer dat je in rekening wordt gebracht.",
 		"read_the_reference_doc": "Lees het referentiedocument",
-		"the_catalogs_gates_and_odds_on_this": "De catalogi, gates en kansen op deze pagina worden geleverd door <code>/api/play/economy</code>, die ze importeert uit de eigen modules van de game in plaats van ze opnieuw te formuleren, zodat deze referentie niet kan afwijken van wat de server in rekening brengt. Cash is een gamebron en verlaat de wereld nooit; alleen boutique ontgrendelingen en betaalde spins raken de keten, en beide worden on-chain geverifieerd voordat iets wordt verleend. De aparte USDC cosmetics rail voor de standalone character creator is gedocumenteerd onder <a href=\"/fits\">Fits</a>.",
 		"the_open_world_runs_a_real_economy": "De open wereld draait een echte economie: een portemonnee die je kunt verliezen, een bank die deze beschermt, een winkel die elke transactie server-side prijst, een cosmetics boutique die zich vestigt op Solana, en een wiel met gepubliceerde kansen. Tot nu toe moest je naar elke NPC lopen om er iets van te leren. Dit is het geheel, op één plek.",
 		"the_play_world_economy": "De /play wereldeconomie",
 		"tutorial_earn_and_spend": "Tutorial: verdien en besteed"

@@ -194,8 +194,8 @@ export async function settlePayment({
 }
 
 /**
- * Full verified-payment path reused by Task 19 (paid spins) and Task 20
- * (token-priced listings). Validates the quote, rejects replays, verifies the
+ * Full verified-payment path reused by pay-per-use compute and token-priced
+ * listings. Validates the quote, rejects replays, verifies the
  * transaction on-chain, records the settlement.
  * @returns {Promise<{ ok: true, payment_id: string, quote: object, confirmation: object }>}
  */

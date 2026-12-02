@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "Oyun içi iqtisadiyyat · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "Aşağıda heç nə əl ilə transkrip edilməmişdir. Səhifə, səlahiyyətli oyun serverinin ticarət qiymətləri ilə oxuduğu eyni cədvəlləri oxuyur, buna görə burada olan bir rəqəm, sizə yüklənəcək rəqəmdir.",
 		"read_the_reference_doc": "Referans sənədini oxuyun",
-		"the_catalogs_gates_and_odds_on_this": "Bu səhifədəki kataloqlar, qapılar və şanslar <code>/api/play/economy</code> tərəfindən təqdim edilir, bu da onları oyunun öz modullarından idxal edir, buna görə bu referans serverin tələb etdiyi qiymətlərdən uzaqlaşa bilməz. Pul oyun resursudur və heç vaxt dünyadan çıxmır; yalnız butik açılışları və ödənişli fırlanmalar zənciri toxunur və hər ikisi də hər şey verilmədən əvvəl zəncir üzərində təsdiqlənir. Müstəqil xarakter yaradıcı üçün ayrı USDC kosmetik dəmir yolu <a href=\"/fits\">Fits</a> altında sənədləşdirilib.",
 		"the_open_world_runs_a_real_economy": "Açıq dünya real bir iqtisadiyyat aparır: itirə biləcəyiniz bir pul kisəsi, onu qoruyan bir bank, hər ticarəti server tərəfində qiymətləndirən bir mağaza, Solana-də yerləşən bir kosmetik butiki və dərc edilmiş şanslarla bir çarx. İndiyə qədər hər NPC-yə yaxınlaşaraq bunların heç birini öyrənməli idiniz. Bu, hər şeyin bir yerdədir.",
 		"the_play_world_economy": "/play dünya iqtisadiyyatı",
 		"tutorial_earn_and_spend": "Təlim: qazanın və xərcləyin"

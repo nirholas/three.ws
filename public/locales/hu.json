@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "A játékbeli gazdaság · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "A lentiek közül semmi sem lett kézzel átkonvertálva. Az oldal ugyanazokat a táblázatokat olvassa, amelyeket az illetékes játék szerver áraz a kereskedésekhez, így egy szám itt az az összeg, amit felszámolnak neked.",
 		"read_the_reference_doc": "Olvasd el a referencia dokumentumot",
-		"the_catalogs_gates_and_odds_on_this": "A katalógusok, kapuk és esélyek ezen az oldalon a <code>/api/play/economy</code> által szolgáltatva vannak, amely a játék saját moduljaiból importálja őket, nem pedig újra megfogalmazza, így ez a referencia nem térhet el attól, amit a szerver felszámol. A készpénz játékbeli erőforrás, és soha nem hagyja el a világot; csak a butik feloldások és a fizetett pörgetések érintik a láncot, és mindkettő hitelesítve van a láncon, mielőtt bármi is megvalósulna. A különálló USDC kozmetikai sín a független karakterkészítő számára a <a href=\"/fits\">Illeszkedések</a> alatt van dokumentálva.",
 		"the_open_world_runs_a_real_economy": "A nyílt világ valós gazdaságot működtet: egy pénztárca, amit elveszíthetsz, egy bank, ami védi azt, egy bolt, ami minden kereskedést szerveroldalon áraz, egy kozmetikai butik, ami Solana-n rendeződik, és egy kerék, amely közzétett esélyekkel rendelkezik. Eddig minden NPC-hez oda kellett menned, hogy megtudd mindezt. Ez az egész, egy helyen.",
 		"the_play_world_economy": "A /play világ gazdasága",
 		"tutorial_earn_and_spend": "Útmutató: keress és költs"

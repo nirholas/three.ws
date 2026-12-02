@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "Oyun içi ekonomi · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "Aşağıda hiçbir şey elle transkribe edilmemiştir. Sayfa, yetkili oyun sunucusunun ticaret fiyatlandırdığı aynı tablolardan okuduğu için buradaki bir sayı, sizden alınacak olan sayıdır.",
 		"read_the_reference_doc": "Referans belgesini okuyun",
-		"the_catalogs_gates_and_odds_on_this": "Bu sayfadaki kataloglar, kapılar ve oranlar <code>/api/play/economy</code> tarafından sağlanmaktadır; bu, bunları yeniden ifade etmek yerine oyunun kendi modüllerinden içe aktardığı anlamına gelir, bu nedenle bu referans sunucunun talep ettiği fiyatlardan sapamaz. Nakit bir oyun kaynağıdır ve dünyadan asla çıkmaz; yalnızca butik açılışları ve ücretli döndürmeler zinciri etkiler ve her ikisi de herhangi bir şey verilmeden önce zincir üzerinde doğrulanır. Bağımsız karakter oluşturucu için ayrı USDC kozmetik rayı <a href=\"/fits\">Uygunluklar</a> altında belgelenmiştir.",
 		"the_open_world_runs_a_real_economy": "Açık dünya gerçek bir ekonomi yürütüyor: kaybedebileceğiniz bir cüzdan, onu koruyan bir banka, her ticareti sunucu tarafında fiyatlandıran bir mağaza, Solana üzerinde sonuçlanan bir kozmetik butiği ve yayımlanmış oranlarla bir tekerlek. Şimdiye kadar, herhangi bir bilgiyi öğrenmek için her NPC'nin yanına gitmek zorundaydınız. Bu, her şeyin tek bir yerde toplandığı yer.",
 		"the_play_world_economy": "/play dünya ekonomisi",
 		"tutorial_earn_and_spend": "Eğitim: kazan ve harca"

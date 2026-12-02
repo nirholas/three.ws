@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "游戏内经济 · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "下面的内容没有手动转录。该页面读取与权威游戏服务器用于交易定价的相同表格，因此这里的数字就是您将被收取的数字。",
 		"read_the_reference_doc": "阅读参考文档",
-		"the_catalogs_gates_and_odds_on_this": "此页面上的目录、门和赔率由 <code>/api/play/economy</code> 提供，它从游戏自己的模块导入，而不是重新陈述，因此此参考不能偏离服务器的收费。现金是游戏资源，永远不会离开世界；只有精品店解锁和付费旋转会触及链，并且在任何东西被授予之前，二者都在链上进行验证。独立角色创建器的单独 USDC 化妆品轨道在 <a href=\"/fits\">适配</a> 下有文档记录。",
 		"the_open_world_runs_a_real_economy": "开放世界运行着一个真实的经济：一个您可能会失去的钱包，一个保护它的银行，一个在服务器端为每笔交易定价的商店，一个在 Solana 上结算的化妆品精品店，以及一个具有公布赔率的轮盘。直到现在，您必须走到每个 NPC 面前才能了解其中的任何内容。这是所有内容，集中在一个地方。",
 		"the_play_world_economy": "/play 世界经济",
 		"tutorial_earn_and_spend": "教程：赚取和消费"

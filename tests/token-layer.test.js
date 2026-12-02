@@ -132,7 +132,8 @@ describe('token config', () => {
 		expect('rewards_wallet' in c).toBe(false);
 		expect(c.quote_ttl_seconds).toBeGreaterThan(0);
 		expect(c.split_policies.consumption).toBeDefined();
-		expect(c.split_policies.spin).toBeDefined();
+		// Paid wheel spins are closed (paid_spins), so no spin policy is published.
+		expect(c.split_policies.spin).toBeUndefined();
 		expect(c.split_policies.marketplace_sale).toBeDefined();
 		expect(c.split_policies.scarcity_mint).toBeDefined();
 	});
@@ -207,8 +208,8 @@ describe('resolveSplitLegs', () => {
 		}
 	});
 
-	it('consumption, spin and scarcity_mint route the whole payment to the treasury', () => {
-		for (const name of ['consumption', 'spin', 'scarcity_mint']) {
+	it('consumption and scarcity_mint route the whole payment to the treasury', () => {
+		for (const name of ['consumption', 'scarcity_mint']) {
 			const legs = resolveSplitLegs(name);
 			expect(legs.map((l) => [l.role, l.bps]), name).toEqual([['treasury', 10_000]]);
 		}
@@ -234,8 +235,8 @@ describe('resolveSplitLegs', () => {
 });
 
 describe('applySplit', () => {
-	it('spin: the treasury receives the whole total', () => {
-		const result = applySplit(2_000_001n, resolveSplitLegs('spin'));
+	it('consumption: the treasury receives the whole total', () => {
+		const result = applySplit(2_000_001n, resolveSplitLegs('consumption'));
 		expect(result).toHaveLength(1);
 		expect(result[0].atomics).toBe(2_000_001n);
 	});
@@ -259,14 +260,14 @@ describe('applySplit', () => {
 	});
 
 	it('handles string and number totals', () => {
-		const legs = resolveSplitLegs('spin');
+		const legs = resolveSplitLegs('consumption');
 		const r1 = applySplit('2000000', legs);
 		const r2 = applySplit(2000000, legs);
 		expect(r1[0].atomics).toBe(r2[0].atomics);
 	});
 
 	it('zero total produces zero atomics on all legs', () => {
-		const legs = resolveSplitLegs('spin');
+		const legs = resolveSplitLegs('consumption');
 		const result = applySplit(0n, legs);
 		expect(result.every((l) => l.atomics === 0n)).toBe(true);
 	});
@@ -436,11 +437,11 @@ describe('issueQuote + verifyQuote', () => {
 	async function makeQuote(overrides = {}) {
 		fetchResponses.push({ body: { [TOKEN_MINT]: { usdPrice: 0.001 } } });
 		return issueQuote({
-			purpose: 'spin',
+			purpose: 'consumption',
 			usd: 0.5,
-			splitPolicy: 'spin',
-			refType: 'spin',
-			refId: 'test-spin-42',
+			splitPolicy: 'consumption',
+			refType: 'forge',
+			refId: 'test-forge-42',
 			...overrides,
 		});
 	}
@@ -451,7 +452,7 @@ describe('issueQuote + verifyQuote', () => {
 		expect(token).toContain('.');
 		const v = verifyQuote(token);
 		expect(v.nonce).toBe(quote.nonce);
-		expect(v.purpose).toBe('spin');
+		expect(v.purpose).toBe('consumption');
 		expect(v.total).toBe(quote.total);
 		expect(v.legs.map((l) => l.role)).toEqual(['treasury']);
 	});
@@ -491,7 +492,7 @@ describe('issueQuote + verifyQuote', () => {
 		const priorTtl = process.env.THREE_QUOTE_TTL_S;
 		process.env.THREE_QUOTE_TTL_S = '-1';
 		fetchResponses.push({ body: { [TOKEN_MINT]: { usdPrice: 0.001 } } });
-		const { token } = await issueQuote({ purpose: 'spin', usd: 0.5, splitPolicy: 'spin' });
+		const { token } = await issueQuote({ purpose: 'consumption', usd: 0.5, splitPolicy: 'consumption' });
 		expect(() => verifyQuote(token)).toThrow(/expired/);
 		if (priorTtl !== undefined) process.env.THREE_QUOTE_TTL_S = priorTtl;
 		else delete process.env.THREE_QUOTE_TTL_S;
@@ -528,8 +529,8 @@ describe('issueQuote + verifyQuote', () => {
 		};
 		// Both calls hit cache — no fetch needed.
 		cacheGet.mockResolvedValue(cached);
-		const { quote: q1 } = await issueQuote({ purpose: 'spin', usd: 0.5, splitPolicy: 'spin' });
-		const { quote: q2 } = await issueQuote({ purpose: 'spin', usd: 0.5, splitPolicy: 'spin' });
+		const { quote: q1 } = await issueQuote({ purpose: 'consumption', usd: 0.5, splitPolicy: 'consumption' });
+		const { quote: q2 } = await issueQuote({ purpose: 'consumption', usd: 0.5, splitPolicy: 'consumption' });
 		expect(q1.nonce).not.toBe(q2.nonce);
 		cacheGet.mockResolvedValue(null);
 	});
@@ -549,7 +550,7 @@ describe('issueQuote + verifyQuote', () => {
 		process.env.THREE_TREASURY_WALLET = 'THREEsynthetic1111111111111111111111Treasury';
 		fetchResponses.push({ body: { [TOKEN_MINT]: { usdPrice: 0.001 } } });
 		await expect(
-			issueQuote({ purpose: 'spin', usd: 0.5, splitPolicy: 'spin' }),
+			issueQuote({ purpose: 'consumption', usd: 0.5, splitPolicy: 'consumption' }),
 		).rejects.toMatchObject({ status: 503, code: 'quote_signing_unavailable' });
 		process.env.NODE_ENV = prior.node;
 		if (prior.secret !== undefined) process.env.THREE_QUOTE_SECRET = prior.secret;

@@ -77,12 +77,12 @@ function quoteError(message, status = 422, code = 'invalid_quote') {
 /**
  * Price a USD amount, split it, and return a signed quote.
  * @param {{
- *   purpose: string,        // 'spin' | 'marketplace_sale' | ...
+ *   purpose: string,        // 'consumption' | 'marketplace_sale' | ...
  *   usd: number,            // USD amount to charge
  *   splitPolicy: string,    // a key of SPLIT_POLICIES
  *   sellerWallet?: string,  // required when the policy has a 'seller' leg
  *   network?: 'mainnet'|'devnet',
- *   refType?: string|null,  // links the payment to a spin / listing for audit
+ *   refType?: string|null,  // links the payment to a job / listing for audit
  *   refId?: string|null,
  * }} params
  */

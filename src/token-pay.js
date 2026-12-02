@@ -15,10 +15,10 @@
  *
  *   import { payWithToken } from './token-pay.js';
  *   const result = await payWithToken({
- *     purpose: 'spin', usd: 0.50, refType: 'spin', refId,
+ *     purpose: 'consumption', usd: 0.50, refType: 'forge', refId,
  *     onStatus: (s) => spinner.set(s),
  *   });
- *   if (result.ok) grantSpin();
+ *   if (result.ok) startJob();
  */
 
 import { ensureRiskAck } from './shared/risk-ack.js';
@@ -85,7 +85,7 @@ export async function fetchTokenPrice(usd) {
 /**
  * Run the full quote → sign → settle flow.
  * @param {{
- *   purpose: 'spin'|'marketplace_sale',
+ *   purpose: 'consumption'|'marketplace_sale'|'scarcity_mint',
  *   usd: number,
  *   sellerWallet?: string,
  *   refType?: string,

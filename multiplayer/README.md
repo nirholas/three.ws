@@ -72,7 +72,6 @@ Everything is optional except `HOLDER_PASS_SECRET` in production, which the proc
 | `GAME_TOKEN_MINT` | the `$THREE` mint | Mint that prices in-world premium purchases |
 | `GAME_TOKEN_DECIMALS` | `6` | Decimals for that mint |
 | `GAME_TOKEN_TREASURY` (or `PAYMENT_RECIPIENT_SOLANA`) | unset | Treasury wallet; without it token-priced listings stay disabled rather than silently taking payment |
-| `GAME_TOKEN_REWARDS` (or `THREE_REWARDS_WALLET`) | falls back to the treasury | Holder-rewards half of a split payment |
 | `GAME_TOKEN_VERIFY_COMMITMENT` | `confirmed` | Set to `finalized` to wait for finality before granting a purchase |
 | `SOLANA_RPC_URL` | public mainnet RPC | RPC the settlement verifier reads |
 | `BIRDEYE_API_KEY` | unset | Price feed for the USD holder floor |

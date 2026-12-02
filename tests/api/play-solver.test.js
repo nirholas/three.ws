@@ -13,7 +13,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('../../multiplayer/src/game-token.js', () => ({
-	buildSpinPayment: vi.fn(),
 	verifySpinPayment: vi.fn(),
 	isWalletAddress: () => true,
 	tokenConfigured: vi.fn(() => true),

@@ -29,8 +29,8 @@ address (the `X402_PAY_TO_*` getters in [env.js](../api/_lib/env.js)).
 | `X402_ASSET_MINT_SOLANA` | USDC mint accepted | `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v` (default constant) |
 
 ### $THREE split receivers (inbound $THREE)
-Every $THREE-priced purchase (Forge paid tiers, paid spins, token-priced
-marketplace sales, scarcity mints, copy-trading performance fees) is split by a
+Every $THREE-priced purchase on the API (Forge paid tiers, token-priced
+marketplace sales, scarcity mints) is split by a
 named policy in [token/config.js](../api/_lib/token/config.js) and paid straight
 to the seller (on a marketplace sale) and the treasury by the buyer's own
 transaction. The treasury and the quote key are **required in production and

@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "Ekonomika ve hře · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "Nic níže není přepsáno ručně. Stránka čte stejné tabulky, se kterými autoritativní server hry oceňuje obchody, takže číslo zde je číslo, které vám bude účtováno.",
 		"read_the_reference_doc": "Přečtěte si referenční dokument",
-		"the_catalogs_gates_and_odds_on_this": "Katalogy, brány a šance na této stránce jsou poskytovány <code>/api/play/economy</code>, které je importují z vlastních modulů hry místo jejich opakování, takže tato reference se nemůže odchýlit od toho, co server účtuje. Hotovost je herní zdroj a nikdy neopouští svět; pouze odemykání butiku a placené otočky se dotýkají řetězce, a obě jsou ověřeny na řetězci před tím, než je něco uděleno. Samostatná USDC kosmetická dráha pro samostatného tvůrce postav je zdokumentována pod <a href=\"/fits\">Fits</a>.",
 		"the_open_world_runs_a_real_economy": "Otevřený svět provozuje skutečnou ekonomiku: peněženku, kterou můžete ztratit, banku, která ji chrání, obchod, který oceňuje každý obchod na serveru, kosmetický butik, který se usazuje na Solana, a kolo s publikovanými šancemi. Až dosud jste museli přistoupit k každému NPC, abyste se to dozvěděli. Toto je celé, na jednom místě.",
 		"the_play_world_economy": "Ekonomika světa /play",
 		"tutorial_earn_and_spend": "Tutoriál: vydělat a utratit"

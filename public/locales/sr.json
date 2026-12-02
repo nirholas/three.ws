@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "Ekonomija u igri · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "Ništa ispod nije prepisano ručno. Stranica čita iste tabele koje autoritativni server igre koristi za trgovinu, tako da je broj ovde broj koji će vam biti naplaćen.",
 		"read_the_reference_doc": "Pročitajte referentni dokument",
-		"the_catalogs_gates_and_odds_on_this": "Katalozi, kapije i šanse na ovoj stranici su pruženi od strane <code>/api/play/economy</code>, koji ih uvozi iz vlastitih modula igre umesto da ih ponovo iznosi, tako da se ova referenca ne može odvojiti od onoga što server naplaćuje. Gotovina je resurs u igri i nikada ne napušta svet; samo otključavanja butika i plaćeni spinovi dodiruju lanac, a oba su verifikovana na lancu pre nego što se bilo šta dodeli. Odvojena USDC kozmetička pruga za samostalnog kreatora likova je dokumentovana pod <a href=\"/fits\">Fits</a>.",
 		"the_open_world_runs_a_real_economy": "Otvoreni svet vodi pravu ekonomiju: novčanik koji možete izgubiti, banka koja ga štiti, prodavnica koja postavlja cenu svake trgovine na serveru, kozmetički butik koji se obračunava na Solana, i točak sa objavljenim šansama. Do sada ste morali da priđete svakom NPC-u da biste saznali bilo šta od toga. Ovo je sve na jednom mestu.",
 		"the_play_world_economy": "Ekonomija sveta /play",
 		"tutorial_earn_and_spend": "Tutorijal: zarađivanje i trošenje"

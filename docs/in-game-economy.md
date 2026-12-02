@@ -146,8 +146,11 @@ A landmark in the plaza. Walk up and press <kbd>E</kbd>.
 
 - **One free spin every 12 hours.** The cooldown is persisted on your profile, so
   it survives a disconnect. You cannot reset it by rejoining.
-- **Or pay $3 worth of `$THREE`** for a spin, split 50/50 to holder rewards and
-  treasury, verified on-chain before any prize is granted.
+- **Paid spins are closed.** Paying for a spin of a prize wheel is a game of
+  chance, so the wheel no longer sells spins (`paid_spins` in
+  [closed-products.md](closed-products.md)). The modal shows the closed notice
+  where the paid button was, and the world server refuses a paid request from an
+  older client with `product_closed`.
 - **Gated at average skill level 3.** A light anti-farm floor, not a grind. You
   start at level 1, so this asks for a little real play.
 
@@ -155,14 +158,13 @@ The wheel has 20 wedges and **all of them are equal odds by design**. That is no
 an implementation detail to be tuned away: the client renders a fixed-angle wheel,
 so the visual and the probability must stay identical or the wheel would lie.
 
-Before a spin is offered or paid for, the server checks there is inventory room
+Before a spin is offered, the server checks there is inventory room
 for **every** item prize the wheel can award, not just one of them: the roll is
 uniform across wood, stone and coal, so room for only one of the three would
 still leave two thirds of the wheel with nowhere to land. A win can never be lost
-to a full pack, and you can never pay for a spin whose prize would be discarded.
+to a full pack.
 
-If a pack somehow fills between paying and rolling (you have a wallet open for a
-while), the prize is never voided. It converts to its cash value and the result
+If a pack somehow fills between the check and the roll, the prize is never voided. It converts to its cash value and the result
 says so in as many words, because a prize that quietly became four cash reads as
 a broken wheel.
 

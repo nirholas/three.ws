@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "O'yin ichidagi iqtisodiyot · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "Pastdagi hech narsa qo'l bilan yozilmagan. Sahifa muallifiyatga ega o'yin serveri savdolarni narxlaydigan bir xil jadvallardan o'qiydi, shuning uchun bu yerda raqam sizdan olinadigan raqamdir.",
 		"read_the_reference_doc": "Ma'lumotnoma hujjatini o'qish",
-		"the_catalogs_gates_and_odds_on_this": "Ushbu sahifadagi kataloglar, eshiklar va imkoniyatlar <code>/api/play/economy</code> orqali taqdim etiladi, bu esa ularni o'yin o'z modullaridan import qiladi, shuning uchun bu ma'lumotnoma serverning narxlari bilan farq qilmaydi. Naqd pul o'yin resursi bo'lib, hech qachon dunyoni tark etmaydi; faqat butiklar ochiladi va pullik aylanishlar zanjirga ta'sir qiladi, va ikkalasi ham hech narsa berilishidan oldin zanjirda tasdiqlanadi. Alohida USDC kosmetik yo'l mustaqil xarakter yaratuvchisi uchun <a href=\"/fits\">Fits</a> ostida hujjatlashtirilgan.",
 		"the_open_world_runs_a_real_economy": "Ochiq dunyo haqiqiy iqtisodiyotni boshqaradi: yo'qotishingiz mumkin bo'lgan hamyon, uni himoya qiluvchi bank, har bir savdoni server tomondan narxlovchi do'kon, Solanada joylashgan kosmetik butik va e'lon qilingan imkoniyatlar bilan g'ildirak. Hozirgacha siz har bir NPC ga yaqinlashib, bularning barchasini bilishingiz kerak edi. Bu hammasi, bitta joyda.",
 		"the_play_world_economy": "/play dunyo iqtisodiyoti",
 		"tutorial_earn_and_spend": "Dars: topish va sarflash"

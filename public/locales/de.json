@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "Die In-Game-Wirtschaft · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "Nichts unten ist von Hand transkribiert. Die Seite liest dieselben Tabellen, mit denen der autoritative Spieleserver Handelspreise festlegt, sodass eine Zahl hier die Zahl ist, die dir berechnet wird.",
 		"read_the_reference_doc": "Lies das Referenzdokument",
-		"the_catalogs_gates_and_odds_on_this": "Die Kataloge, Tore und Quoten auf dieser Seite werden von <code>/api/play/economy</code> bereitgestellt, die sie aus den eigenen Modulen des Spiels importiert, anstatt sie neu zu formulieren, sodass dieses Referenzdokument nicht von dem abweichen kann, was der Server berechnet. Bargeld ist eine Spielressource und verlässt die Welt niemals; nur Boutique-Freischaltungen und bezahlte Spins berühren die Blockchain, und beide werden vor der Gewährung on-chain verifiziert. Die separate USDC Kosmetikschiene für den eigenständigen Charakter-Editor ist unter <a href=\"/fits\">Fits</a> dokumentiert.",
 		"the_open_world_runs_a_real_economy": "Die offene Welt betreibt eine echte Wirtschaft: eine Geldbörse, die du verlieren kannst, eine Bank, die sie schützt, ein Laden, der jeden Handel serverseitig bepreist, eine Kosmetik-Boutique, die auf Solana abgerechnet wird, und ein Rad mit veröffentlichten Quoten. Bis jetzt musstest du zu jedem NPC gehen, um etwas darüber zu erfahren. Das ist das Ganze, an einem Ort.",
 		"the_play_world_economy": "Die /play-Weltwirtschaft",
 		"tutorial_earn_and_spend": "Tutorial: verdienen und ausgeben"

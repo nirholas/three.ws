@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "Economia din joc · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "Nimic de mai jos nu este transcris de mână. Pagina citește aceleași tabele cu care serverul de joc prețuiește tranzacțiile, așa că un număr aici este numărul pe care îl vei plăti.",
 		"read_the_reference_doc": "Citește documentul de referință",
-		"the_catalogs_gates_and_odds_on_this": "Catalogele, porțile și șansele de pe această pagină sunt furnizate de <code>/api/play/economy</code>, care le importă din modulele proprii ale jocului în loc să le repete, astfel încât această referință nu poate devia de la ceea ce serverul taxează. Banii sunt o resursă de joc și nu părăsesc niciodată lumea; doar deblocările boutique și rotirile plătite ating lanțul, iar ambele sunt verificate pe lanț înainte ca ceva să fie acordat. Calea separată USDC pentru cosmetice pentru creatorul de personaje standalone este documentată sub <a href=\"/fits\">Fits</a>.",
 		"the_open_world_runs_a_real_economy": "Lumea deschisă funcționează cu o economie reală: o pungă pe care o poți pierde, o bancă care o protejează, un magazin care prețuiește fiecare tranzacție pe server, un boutique de cosmetice care se stabilește pe Solana, și o roată cu șanse publicate. Până acum, trebuia să te apropii de fiecare NPC pentru a învăța ceva din toate acestea. Acesta este totul, într-un singur loc.",
 		"the_play_world_economy": "Economia lumii /play",
 		"tutorial_earn_and_spend": "Tutorial: câștigă și cheltuiește"

@@ -21,18 +21,18 @@ import { SLOT_LABELS } from '../../multiplayer/src/cosmetics-catalog.js';
 import {
 	WHEEL_SEGMENTS,
 	FREE_SPIN_COOLDOWN_MS,
-	SPIN_COST_USD,
 	MIN_AVG_LEVEL,
+	PAID_SPINS_PRODUCT,
 } from '../../multiplayer/src/spin-wheel.js';
 import { SKILLS, LEVEL_CAP, INV_SIZE, HOTBAR_SIZE, MAX_STACK } from '../../multiplayer/src/economy.js';
 import { COUNTER_REACH } from '../../multiplayer/src/world-features.js';
 import { TOKEN_SYMBOL } from '../../multiplayer/src/game-token.js';
+import { CLOSED_PRODUCTS_INFO_PATH } from '../_lib/closed-products.js';
 
-// The boutique and paid spins split their $THREE 50/50 between the holder-rewards
-// sink and the treasury. Mirrors the `rewardsBps = 5000` default that
-// splitTreasuryRewards() applies in game-token.js; surfaced here so the reference
-// page can state the split without re-deriving it.
-const REWARDS_BPS = 5000;
+// A boutique purchase pays the treasury in full: holder rewards are closed, so
+// game-token.js's buildTokenPurchase has no rewards leg (the boutique never passes
+// a coin creator). Paid wheel spins are closed outright.
+const BOUTIQUE_TREASURY_BPS = 10000;
 
 // Collapse the 20 equal-odds wedges into one row per distinct prize, so the page can
 // show real cumulative odds ("4 wedges of 5% = 20%") instead of twenty near-identical
@@ -138,8 +138,7 @@ export default wrap(async (req, res) => {
 		boutique: {
 			currency: TOKEN_SYMBOL,
 			settlement: 'solana',
-			rewardsBps: REWARDS_BPS,
-			treasuryBps: 10000 - REWARDS_BPS,
+			treasuryBps: BOUTIQUE_TREASURY_BPS,
 			listings: boutiqueListings().map((c) => ({
 				...c,
 				slotLabel: SLOT_LABELS[c.slot] || c.slot,
@@ -149,15 +148,14 @@ export default wrap(async (req, res) => {
 		wheel: {
 			freeSpinCooldownMs: FREE_SPIN_COOLDOWN_MS,
 			freeSpinCooldownHours: Math.round(FREE_SPIN_COOLDOWN_MS / 3_600_000),
-			paidSpinUsd: SPIN_COST_USD,
+			// Paying for a random prize is a game of chance, so the wheel is free only.
+			paidSpins: { closed: true, product: PAID_SPINS_PRODUCT, infoPath: CLOSED_PRODUCTS_INFO_PATH },
 			minAvgLevel: MIN_AVG_LEVEL,
 			wedges: WHEEL_SEGMENTS.length,
 			// The roll is uniform across every item prize, so the pack has to have
-			// room for all of them before a spin is offered or sold. Stated here
+			// room for all of them before a spin is offered. Stated here
 			// because it is the reason a spin can be refused with a full pack.
 			requiresRoomForEveryItemPrize: true,
-			rewardsBps: REWARDS_BPS,
-			treasuryBps: 10000 - REWARDS_BPS,
 			paytable,
 		},
 

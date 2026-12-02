@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "Pelin sisäinen talous · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "Mikään alla ei ole käsin transkriboitu. Sivusto lukee samoja taulukoita, joita auktoritatiivinen pelipalvelin käyttää kauppojen hinnoittelussa, joten numero täällä on se, mitä sinulta veloitetaan.",
 		"read_the_reference_doc": "Lue viiteasiakirja",
-		"the_catalogs_gates_and_odds_on_this": "Tämän sivun luettelot, portit ja todennäköisyydet tarjoavat <code>/api/play/economy</code>, joka tuo ne pelin omista moduuleista sen sijaan, että toistaisi niitä, joten tämä viite ei voi poiketa siitä, mitä palvelin veloittaa. Raha on pelin resurssi eikä koskaan poistu maailmasta; vain boutique-avaukset ja maksulliset pyöräytykset koskettavat ketjua, ja molemmat vahvistetaan ketjussa ennen kuin mitään myönnetään. Erillinen USDC kosmetiikkaraide itsenäiselle hahmonluojalle on dokumentoitu <a href=\"/fits\">Sovitukset</a>.",
 		"the_open_world_runs_a_real_economy": "Avoin maailma pyörittää todellista taloutta: kukkaro, jonka voit hävitä, pankki, joka suojaa sitä, kauppa, joka hinnoittelee jokaisen kaupan palvelinpuolella, kosmetiikkabutiikki, joka asettaa Solana:lle, ja pyörä julkaistuine todennäköisyyksineen. Aikaisemmin sinun piti kävellä jokaisen NPC:n luo oppiaksesi siitä. Tämä on koko juttu, yhdessä paikassa.",
 		"the_play_world_economy": "/play-maailman talous",
 		"tutorial_earn_and_spend": "Opas: ansaitse ja käytä"

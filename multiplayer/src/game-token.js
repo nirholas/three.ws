@@ -1,19 +1,18 @@
 // Game-token economy — the on-chain primitives the in-game marketplace (Task 20)
-// and any future paid action (Task 19 spins) settle through. This is the Task 18
-// layer: token config, a live USD→token quote with a short validity window, the
-// split transaction the buyer signs, and on-chain verification of that payment
-// before any in-game value is released.
+// and the $THREE boutique settle through. This is the Task 18
+// layer: token config, a sealed quote with a short validity window, the split
+// transaction the buyer signs, and on-chain verification of that payment before
+// any in-game value is released.
 //
-// The token is $THREE (the platform token). A USD-priced sale quotes to a $THREE
-// amount at the live market price; the buyer's wallet sends ONE transaction that
-// splits the $THREE between the seller's wallet and the treasury per the
-// configured ratio (95/5 for marketplace sales). The server NEVER trusts a
+// The token is $THREE (the platform token). The buyer's wallet sends ONE
+// transaction that splits a fixed $THREE amount between its destinations (the
+// seller or coin creator, and the treasury). The server NEVER trusts a
 // client "paid" claim — it re-fetches the confirmed transaction from Solana RPC
 // and checks both legs landed at the right destinations for the right amounts.
 //
 // Quotes are sealed into an HMAC-SHA256 token (identical construction to
 // holder-pass.js) so a client can't move the price, swap the recipient, or
-// replay an old quote after the market moves.
+// replay an old quote.
 
 import crypto from 'node:crypto';
 import { Connection, PublicKey, Transaction, TransactionInstruction } from '@solana/web3.js';
@@ -26,18 +25,10 @@ export const TOKEN_MINT = process.env.GAME_TOKEN_MINT || 'FeMbDoX7R1Psc4GEcvJdsb
 export const TOKEN_DECIMALS = Number(process.env.GAME_TOKEN_DECIMALS || 6);
 export const TOKEN_SYMBOL = '$THREE';
 
-// The holder-rewards (reflections) sink for paid-spin and boutique splits. The
-// platform NEVER burns supply — the share that historically went to the
-// incinerator now routes to the rewards pool, which is distributed back to
-// holders pro-rata. Defaults to the configured rewards wallet, falling back to
-// the treasury so the split always has a real, spendable destination (never the
-// incinerator). Mirrors api/_lib/token/config.js's rewards wallet.
-export const REWARDS_SINK =
-	process.env.GAME_TOKEN_REWARDS ||
-	process.env.THREE_REWARDS_WALLET ||
-	process.env.GAME_TOKEN_TREASURY ||
-	process.env.PAYMENT_RECIPIENT_SOLANA ||
-	'';
+// No holder-rewards leg: holder rewards are closed (docs/closed-products.md), so
+// the platform share of every split is treasury revenue and is never paid to
+// holders. Paid wheel spins are closed too (a paid random prize is a game of
+// chance); only the settle side of a spin quote issued before the closure stays.
 
 const SOLANA_RPC = process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com';
 // Commitment level settlement verification reads at. 'confirmed' answers in a
@@ -47,12 +38,10 @@ const SOLANA_RPC = process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solan
 // by the memo + durable nonce guard. Operators who prefer certainty over
 // latency can set GAME_TOKEN_VERIFY_COMMITMENT=finalized.
 const VERIFY_COMMITMENT = process.env.GAME_TOKEN_VERIFY_COMMITMENT === 'finalized' ? 'finalized' : 'confirmed';
-const BIRDEYE_BASE = 'https://public-api.birdeye.so';
 // SPL memo program — a memo carrying the quote nonce binds the on-chain tx to
 // one specific quote so an unrelated transfer of the right size can't settle it.
 const MEMO_PROGRAM_ID = new PublicKey('MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr');
-const QUOTE_TTL_SECONDS = 90; // long enough to approve in a wallet, short enough that a price can't be exploited
-const PRICE_CACHE_MS = 30_000;
+const QUOTE_TTL_SECONDS = 90; // long enough to approve in a wallet, short enough that a stale quote can't be replayed
 const DEV_SECRET = 'three-ws-game-token-dev-secret';
 
 let _treasuryWarned = false;
@@ -74,7 +63,7 @@ export function treasuryWallet() {
 
 // The configured treasury address, or '' when none is set. Never throws: this is
 // what the "is the paid path available?" gates read, so a missing treasury
-// degrades paid spins and token listings to unavailable instead of crashing the
+// degrades the boutique and token listings to unavailable instead of crashing the
 // room handler that asked.
 function configuredTreasury() {
 	return process.env.GAME_TOKEN_TREASURY || process.env.PAYMENT_RECIPIENT_SOLANA || '';
@@ -85,7 +74,7 @@ export function tokenConfigured() {
 	if (configuredTreasury()) return true;
 	if (!_unconfiguredWarned) {
 		_unconfiguredWarned = true;
-		console.warn('[game-token] no GAME_TOKEN_TREASURY/PAYMENT_RECIPIENT_SOLANA set: paid spins and token-priced listings are disabled until one is configured.');
+		console.warn('[game-token] no GAME_TOKEN_TREASURY/PAYMENT_RECIPIENT_SOLANA set: the $THREE boutique and token-priced listings are disabled until one is configured.');
 	}
 	return false;
 }
@@ -110,65 +99,6 @@ function secret() {
 		console.warn('[game-token] no GAME_TOKEN_SECRET/HOLDER_PASS_SECRET set — using the insecure dev secret. Set one in production or token quotes can be forged.');
 	}
 	return DEV_SECRET;
-}
-
-// --- live price ------------------------------------------------------------
-
-let _priceCache = { value: 0, at: 0 };
-
-// Jupiter Lite is the primary feed — no API key, knows pump.fun bonding curves,
-// and is the same source api/_lib/token/price.js + balances.js use. Returns null
-// if unavailable so the caller can fall back.
-async function jupiterPriceUsd() {
-	const resp = await fetch(`https://lite-api.jup.ag/price/v3?ids=${TOKEN_MINT}`);
-	if (!resp.ok) throw new Error(`jupiter ${resp.status}`);
-	const body = await resp.json();
-	const price = Number(body?.[TOKEN_MINT]?.usdPrice ?? body?.[TOKEN_MINT]?.price);
-	return Number.isFinite(price) && price > 0 ? price : null;
-}
-
-// Birdeye is the keyed fallback (the source api/three-token uses).
-async function birdeyePriceUsd() {
-	const apiKey = process.env.BIRDEYE_API_KEY;
-	if (!apiKey) return null;
-	const resp = await fetch(`${BIRDEYE_BASE}/defi/price?address=${TOKEN_MINT}`, {
-		headers: { 'X-API-KEY': apiKey, accept: 'application/json' },
-	});
-	if (!resp.ok) throw new Error(`birdeye ${resp.status}`);
-	const body = await resp.json();
-	const price = Number(body?.data?.value);
-	return Number.isFinite(price) && price > 0 ? price : null;
-}
-
-// Live $THREE price in USD. Tries Jupiter first, then Birdeye. Cached briefly so
-// a burst of quote requests is one upstream call. Returns 0 when no feed yields
-// a usable number — callers treat 0 as "can't quote" and refuse the paid action
-// rather than guessing a price.
-export async function fetchTokenPriceUsd() {
-	const now = Date.now();
-	if (_priceCache.value > 0 && now - _priceCache.at < PRICE_CACHE_MS) return _priceCache.value;
-	for (const [name, fn] of [['jupiter', jupiterPriceUsd], ['birdeye', birdeyePriceUsd]]) {
-		try {
-			const price = await fn();
-			if (price > 0) {
-				_priceCache = { value: price, at: now };
-				return price;
-			}
-		} catch (err) {
-			console.warn(`[game-token] ${name} price fetch failed:`, err?.message);
-		}
-	}
-	return _priceCache.value || 0;
-}
-
-// Raw token base units for a USD amount at the live price. Returns null if the
-// price feed is unavailable (so the caller can refuse the quote rather than guess).
-export async function quoteTokenForUsd(usd) {
-	const price = await fetchTokenPriceUsd();
-	if (!(price > 0)) return null;
-	const tokens = usd / price;
-	const raw = BigInt(Math.round(tokens * 10 ** TOKEN_DECIMALS));
-	return { price, tokens, raw };
 }
 
 // --- signed quote ----------------------------------------------------------
@@ -266,7 +196,7 @@ export async function verifySplitPayment({ txSig, sellerWallet, sellerRaw, treas
 	let tx;
 	try {
 		tx = await conn.getParsedTransaction(txSig, { commitment: VERIFY_COMMITMENT, maxSupportedTransactionVersion: 0 });
-	} catch (err) {
+	} catch {
 		return { ok: false, reason: 'rpc_error' };
 	}
 	if (!tx) return { ok: false, reason: 'not_found' };
@@ -298,7 +228,8 @@ export async function verifySplitPayment({ txSig, sellerWallet, sellerRaw, treas
 }
 
 // Check each payment leg against the token-account delta. When several legs
-// pay the same token account (REWARDS_SINK falls back to the treasury), that
+// pay the same token account (a creator who is also the treasury, or a quote
+// from before the closures whose rewards leg was the treasury), that
 // account must have gained the SUM of those legs; checking each leg against the
 // shared delta independently would let one half-price transfer satisfy both.
 // `legs` is ordered; the first underfunded leg's reason is returned.
@@ -320,117 +251,37 @@ function accountKeyAt(tx, index) {
 	return typeof k === 'string' ? k : k.pubkey?.toBase58?.() || String(k.pubkey || '');
 }
 
-// --- paid wheel spins (Task 19) ---------------------------------------------
+// --- creator / treasury split --------------------------------------------
 //
-// A spin costs $3 in $THREE, split 50% to holder rewards / 50% to treasury (no
-// supply is burned). The flow mirrors marketplace settlement but with two fixed
-// destinations (rewards + treasury) and a memo binding the tx to the quote it settles:
-//   buildSpinPayment() → client signs+broadcasts → verifySpinPayment().
-// Replay protection (a settled signature/nonce can't roll a second prize) is the
-// caller's responsibility — the caller tracks consumed nonces per process and
-// the short quote TTL bounds the window.
-
-// Split a total into rewards + treasury legs by basis points. Treasury absorbs the
-// rounding remainder so the two legs always sum to exactly the total. `rewardsBps`
-// is the share that reflects to holders (was the burn share — no supply is destroyed).
-export function splitTreasuryRewards(rawTotal, rewardsBps = 5000) {
-	const total = BigInt(rawTotal);
-	const rewards = (total * BigInt(rewardsBps)) / 10000n;
-	const treasury = total - rewards;
-	return { rewards, treasury };
-}
-
-// Three-leg split for a coin-tied sale (R25): the creator share comes off the top
-// (by `creatorBps`), then the remainder splits treasury/rewards by `rewardsBps`. The
-// creator leg is taken FIRST so the platform's treasury/rewards split is computed on
-// what's left — i.e. a 50% creator share over a 50/50 treasury/rewards remainder
-// pays the creator 50%, treasuries 25%, reflects 25% to holders. Treasury absorbs
-// every rounding remainder so the three legs always sum to exactly the total.
-// `creatorBps` is clamped to [0,10000]; 0 (or a falsy creator wallet upstream)
-// degenerates to the plain treasury/rewards split with a zero creator leg.
-export function splitCreatorTreasuryRewards(rawTotal, creatorBps = 0, rewardsBps = 5000) {
+// A coin-tied sale (R25) takes the creator share off the top (by `creatorBps`)
+// and the treasury receives the rest, absorbing every rounding remainder so the
+// legs always sum to exactly the total. There is no holder-rewards leg: holder
+// rewards are closed, so the platform share is treasury revenue. `creatorBps`
+// is clamped to [0,10000]; 0 (or a falsy creator wallet upstream) sends the
+// whole amount to the treasury.
+export function splitCreatorTreasury(rawTotal, creatorBps = 0) {
 	const total = BigInt(rawTotal);
 	const cbps = BigInt(Math.max(0, Math.min(10000, Number(creatorBps) | 0)));
 	const creator = (total * cbps) / 10000n;
-	const remainder = total - creator;
-	const rewards = (remainder * BigInt(rewardsBps)) / 10000n;
-	const treasury = remainder - rewards;
-	return { creator, rewards, treasury };
+	return { creator, treasury: total - creator };
 }
 
 function memoInstruction(nonce) {
 	return new TransactionInstruction({ keys: [], programId: MEMO_PROGRAM_ID, data: Buffer.from(nonce, 'utf8') });
 }
 
-/**
- * Price a paid spin and build the unsigned split transaction the player signs.
- * Returns null when the live price feed is unavailable (the caller must refuse
- * the spin rather than charge a guessed amount) or when no treasury is set.
- * @param {{ buyerWallet: string, usd: number }} params
- * @returns {Promise<null | { quoteToken: string, txBase64: string, quote: object }>}
- */
-export async function buildSpinPayment({ buyerWallet, usd, forAccount = '' }) {
-	if (!tokenConfigured()) return null;
-	const priced = await quoteTokenForUsd(usd);
-	if (!priced || !(priced.raw > 0n)) return null;
-	const { rewards: rewardsRaw, treasury: treasuryRaw } = splitTreasuryRewards(priced.raw, 5000);
-	const treasuryAddr = treasuryWallet();
-	const rewardsAddr = REWARDS_SINK || treasuryAddr;
-	const nonce = crypto.randomBytes(16).toString('hex');
-
-	const conn = new Connection(SOLANA_RPC, 'confirmed');
-	const mint = new PublicKey(TOKEN_MINT);
-	const buyer = new PublicKey(buyerWallet);
-	const rewards = new PublicKey(rewardsAddr);
-	const treasury = new PublicKey(treasuryAddr);
-
-	const buyerATA = await getAssociatedTokenAddress(mint, buyer);
-	const rewardsATA = await getAssociatedTokenAddress(mint, rewards);
-	const treasuryATA = await getAssociatedTokenAddress(mint, treasury);
-
-	const tx = new Transaction();
-	const [rewardsAcct, treasuryAcct] = await Promise.all([
-		conn.getAccountInfo(rewardsATA),
-		conn.getAccountInfo(treasuryATA),
-	]);
-	if (!rewardsAcct) tx.add(createAssociatedTokenAccountInstruction(buyer, rewardsATA, rewards, mint));
-	if (!treasuryAcct) tx.add(createAssociatedTokenAccountInstruction(buyer, treasuryATA, treasury, mint));
-	tx.add(createTransferInstruction(buyerATA, rewardsATA, buyer, rewardsRaw));
-	tx.add(createTransferInstruction(buyerATA, treasuryATA, buyer, treasuryRaw));
-	tx.add(memoInstruction(nonce));
-
-	const { blockhash } = await conn.getLatestBlockhash('confirmed');
-	tx.feePayer = buyer;
-	tx.recentBlockhash = blockhash;
-	const txBase64 = tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString('base64');
-
-	const quotePayload = {
-		purpose: 'spin',
-		mint: TOKEN_MINT,
-		decimals: TOKEN_DECIMALS,
-		symbol: TOKEN_SYMBOL,
-		buyer: buyerWallet,
-		usd,
-		priceUsd: priced.price,
-		total: priced.raw.toString(),
-		tokens: priced.tokens,
-		rewardsAddr,
-		rewardsRaw: rewardsRaw.toString(),
-		treasuryAddr,
-		treasuryRaw: treasuryRaw.toString(),
-		// Session binding: the quote can only settle onto the profile that asked
-		// for it (see verifySpinPayment). Empty when the caller has no stable id.
-		...(forAccount ? { forAccount } : {}),
-		nonce,
-	};
-	const quoteToken = signQuote(quotePayload);
-	return { quoteToken, txBase64, quote: { ...quotePayload, ttlSeconds: QUOTE_TTL_SECONDS } };
-}
+// --- settling a paid spin quote issued before the closure -------------------
+//
+// Paid wheel spins are closed (docs/closed-products.md): the room refuses every
+// new paid spin and no spin quote is built any more. A player who signed a spin
+// quote in the 90 seconds before the closure deployed may still broadcast it, so
+// verification stays and one payment still rolls exactly one prize. Replay
+// protection is the caller's (settlement-guard.js).
 
 /**
  * Verify a settled paid spin on-chain: the quote is untampered + unexpired, the
- * tx carries the quote's memo nonce, the buyer matches, and both the rewards and
- * treasury legs received at least their share. Pre/post token-balance deltas
+ * tx carries the quote's memo nonce, the buyer matches, and every leg the quote
+ * sealed (treasury, and the rewards leg such quotes carried) received its share. Pre/post token-balance deltas
  * make this robust to how the wallet assembled the transfers.
  * @param {{ quoteToken: string, txSig: string, buyerWallet?: string }} params
  * @returns {Promise<{ ok: boolean, reason?: string, nonce?: string, quote?: object }>}
@@ -463,17 +314,19 @@ export async function verifySpinPayment({ quoteToken, txSig, buyerWallet, forAcc
 	if (!memo || memo !== q.nonce) return { ok: false, reason: 'memo_mismatch' };
 
 	const mint = TOKEN_MINT;
-	const rewardsATA = (await getAssociatedTokenAddress(new PublicKey(mint), new PublicKey(q.rewardsAddr))).toBase58();
 	const treasuryATA = (await getAssociatedTokenAddress(new PublicKey(mint), new PublicKey(q.treasuryAddr))).toBase58();
 	const delta = (ownerATA) => {
 		const pre = (tx.meta?.preTokenBalances || []).find((b) => b.mint === mint && accountKeyAt(tx, b.accountIndex) === ownerATA);
 		const post = (tx.meta?.postTokenBalances || []).find((b) => b.mint === mint && accountKeyAt(tx, b.accountIndex) === ownerATA);
 		return BigInt(post?.uiTokenAmount?.amount || '0') - BigInt(pre?.uiTokenAmount?.amount || '0');
 	};
-	const legs = [
-		{ ata: rewardsATA, raw: BigInt(q.rewardsRaw), reason: 'rewards_underpaid' },
-		{ ata: treasuryATA, raw: BigInt(q.treasuryRaw), reason: 'treasury_underpaid' },
-	];
+	const legs = [{ ata: treasuryATA, raw: BigInt(q.treasuryRaw), reason: 'treasury_underpaid' }];
+	// A quote built before holder rewards and paid spins closed carries a rewards
+	// leg the buyer already signed; it settles against exactly what it sealed.
+	if (q.rewardsAddr && BigInt(q.rewardsRaw || '0') > 0n) {
+		const rewardsATA = (await getAssociatedTokenAddress(new PublicKey(mint), new PublicKey(q.rewardsAddr))).toBase58();
+		legs.push({ ata: rewardsATA, raw: BigInt(q.rewardsRaw), reason: 'rewards_underpaid' });
+	}
 	if (q.creatorAddr && BigInt(q.creatorRaw || '0') > 0n) {
 		const creatorATA = (await getAssociatedTokenAddress(new PublicKey(mint), new PublicKey(q.creatorAddr))).toBase58();
 		legs.push({ ata: creatorATA, raw: BigInt(q.creatorRaw), reason: 'creator_underpaid' });
@@ -485,18 +338,18 @@ export async function verifySpinPayment({ quoteToken, txSig, buyerWallet, forAcc
 
 // --- generic fixed-amount purchases (W04 $THREE boutique) -------------------
 //
-// The boutique — and any future fixed-price $THREE sink — settles through this pair,
-// the spin flow's sibling generalised over an arbitrary token amount and `purpose`.
-// The player signs ONE transaction that splits a FIXED $THREE amount between the holder
-// rewards pool and the treasury, carrying a memo nonce that binds the on-chain tx to this
-// exact quote. The server prices the charge (never the client), then re-fetches the
-// confirmed tx from RPC and checks both legs landed before releasing the unlock.
+// The boutique, and any future fixed-price $THREE sink, settles through this pair,
+// generalised over an arbitrary token amount and `purpose`. The player signs ONE
+// transaction that pays a FIXED $THREE amount to the treasury (less any coin-creator
+// share), carrying a memo nonce that binds the on-chain tx to this exact quote. The
+// server prices the charge (never the client), then re-fetches the confirmed tx
+// from RPC and checks every leg landed before releasing the unlock.
 // Replay protection is the caller's responsibility (track consumed nonces) AND, for
 // idempotent grants like a cosmetic unlock, a double-settle can never double-deliver.
 
 /**
  * Build the unsigned $THREE purchase the buyer signs. `amountRaw` is the total in
- * base units (string|bigint), split treasury/rewards by `rewardsBps` (default 50/50).
+ * base units (string|bigint), paid to the treasury.
  * `extra` is sealed into the quote verbatim (e.g. the boutique listing id) so settle
  * can act on it without trusting the client. Returns null when no treasury is
  * configured, the buyer isn't a real wallet, or the amount is non-positive.
@@ -505,13 +358,13 @@ export async function verifySpinPayment({ quoteToken, txSig, buyerWallet, forAcc
  * of the SAME signed transaction to a coin creator's wallet. The creator leg is a
  * real third SPL transfer the buyer signs — no platform float, no second payout —
  * so the split is enforced on-chain atomically. The creator share comes off the
- * top; the remainder splits treasury/rewards by `rewardsBps` as before. A
- * falsy/invalid creator wallet or a zero `bps` degenerates to the plain two-leg split.
+ * top; the treasury receives the rest. A falsy/invalid creator wallet or a zero
+ * `bps` sends the whole amount to the treasury.
  *
- * @param {{ buyerWallet: string, amountRaw: string|bigint, purpose: string, rewardsBps?: number, creator?: { wallet?: string, bps?: number }, extra?: object }} params
+ * @param {{ buyerWallet: string, amountRaw: string|bigint, purpose: string, creator?: { wallet?: string, bps?: number }, extra?: object }} params
  * @returns {Promise<null | { quoteToken: string, txBase64: string, quote: object }>}
  */
-export async function buildTokenPurchase({ buyerWallet, amountRaw, purpose, rewardsBps = 5000, creator = null, extra = {} }) {
+export async function buildTokenPurchase({ buyerWallet, amountRaw, purpose, creator = null, extra = {} }) {
 	if (!tokenConfigured()) return null;
 	if (!isWalletAddress(buyerWallet)) return null;
 	let total;
@@ -520,7 +373,7 @@ export async function buildTokenPurchase({ buyerWallet, amountRaw, purpose, rewa
 
 	// A creator leg only applies when both a valid wallet and a positive share are
 	// supplied (and the creator isn't the buyer — a no-op self-transfer). Otherwise
-	// fall back to the plain treasury/rewards split, the creator leg zeroed.
+	// the treasury takes the whole amount.
 	const creatorBpsIn = Math.max(0, Math.min(10000, Number(creator?.bps) | 0));
 	const creatorWallet = creator?.wallet;
 	const creatorActive = creatorBpsIn > 0
@@ -528,37 +381,31 @@ export async function buildTokenPurchase({ buyerWallet, amountRaw, purpose, rewa
 		&& creatorWallet !== buyerWallet;
 	const effectiveCreatorBps = creatorActive ? creatorBpsIn : 0;
 
-	const { creator: creatorRaw, rewards: rewardsRaw, treasury: treasuryRaw } =
-		splitCreatorTreasuryRewards(total, effectiveCreatorBps, rewardsBps);
+	const { creator: creatorRaw, treasury: treasuryRaw } = splitCreatorTreasury(total, effectiveCreatorBps);
 	const treasuryAddr = treasuryWallet();
-	const rewardsAddr = REWARDS_SINK || treasuryAddr;
 	const nonce = crypto.randomBytes(16).toString('hex');
 
 	const conn = new Connection(SOLANA_RPC, 'confirmed');
 	const mint = new PublicKey(TOKEN_MINT);
 	const buyer = new PublicKey(buyerWallet);
-	const rewards = new PublicKey(rewardsAddr);
 	const treasury = new PublicKey(treasuryAddr);
 
 	const buyerATA = await getAssociatedTokenAddress(mint, buyer);
-	const rewardsATA = await getAssociatedTokenAddress(mint, rewards);
 	const treasuryATA = await getAssociatedTokenAddress(mint, treasury);
 	const creatorATA = creatorActive
 		? await getAssociatedTokenAddress(mint, new PublicKey(creatorWallet))
 		: null;
 
 	const tx = new Transaction();
-	const accountChecks = [conn.getAccountInfo(rewardsATA), conn.getAccountInfo(treasuryATA)];
+	const accountChecks = [conn.getAccountInfo(treasuryATA)];
 	if (creatorActive) accountChecks.push(conn.getAccountInfo(creatorATA));
-	const [rewardsAcct, treasuryAcct, creatorAcct] = await Promise.all(accountChecks);
-	if (!rewardsAcct) tx.add(createAssociatedTokenAccountInstruction(buyer, rewardsATA, rewards, mint));
+	const [treasuryAcct, creatorAcct] = await Promise.all(accountChecks);
 	if (!treasuryAcct) tx.add(createAssociatedTokenAccountInstruction(buyer, treasuryATA, treasury, mint));
 	if (creatorActive && !creatorAcct) {
 		tx.add(createAssociatedTokenAccountInstruction(buyer, creatorATA, new PublicKey(creatorWallet), mint));
 	}
 	// Order legs largest-intent first for readability; amounts are what matter.
 	if (creatorActive && creatorRaw > 0n) tx.add(createTransferInstruction(buyerATA, creatorATA, buyer, creatorRaw));
-	if (rewardsRaw > 0n) tx.add(createTransferInstruction(buyerATA, rewardsATA, buyer, rewardsRaw));
 	if (treasuryRaw > 0n) tx.add(createTransferInstruction(buyerATA, treasuryATA, buyer, treasuryRaw));
 	tx.add(memoInstruction(nonce));
 
@@ -581,13 +428,11 @@ export async function buildTokenPurchase({ buyerWallet, amountRaw, purpose, rewa
 		buyer: buyerWallet,
 		total: total.toString(),
 		tokens: Number(total) / 10 ** TOKEN_DECIMALS,
-		rewardsAddr,
-		rewardsRaw: rewardsRaw.toString(),
 		treasuryAddr,
 		treasuryRaw: treasuryRaw.toString(),
 		// Creator leg (R25). Sealed into the quote so settle verifies the on-chain
 		// creator transfer landed before crediting earnings — the client can't forge
-		// or omit it. Absent keys mean "no creator leg" (plain two-way split).
+		// or omit it. Absent keys mean "no creator leg" (the treasury takes it all).
 		...(creatorActive ? { creatorAddr: creatorWallet, creatorRaw: creatorRaw.toString(), creatorBps: effectiveCreatorBps } : {}),
 		nonce,
 	};
@@ -598,7 +443,7 @@ export async function buildTokenPurchase({ buyerWallet, amountRaw, purpose, rewa
 /**
  * Verify a settled $THREE purchase on-chain: the quote is untampered, unexpired, and
  * matches the expected purpose + buyer; the tx carries the quote's memo nonce; and the
- * rewards + treasury legs each received at least their share. Pre/post token-balance
+ * treasury and creator legs each received at least their share. Pre/post token-balance
  * deltas make this robust to however the wallet assembled the transfers.
  * @param {{ quoteToken: string, txSig: string, buyerWallet?: string, purpose?: string }} params
  * @returns {Promise<{ ok: boolean, reason?: string, nonce?: string, quote?: object }>}
@@ -630,17 +475,19 @@ export async function verifyTokenPurchase({ quoteToken, txSig, buyerWallet, purp
 	if (!memo || memo !== q.nonce) return { ok: false, reason: 'memo_mismatch' };
 
 	const mint = TOKEN_MINT;
-	const rewardsATA = (await getAssociatedTokenAddress(new PublicKey(mint), new PublicKey(q.rewardsAddr))).toBase58();
 	const treasuryATA = (await getAssociatedTokenAddress(new PublicKey(mint), new PublicKey(q.treasuryAddr))).toBase58();
 	const delta = (ownerATA) => {
 		const pre = (tx.meta?.preTokenBalances || []).find((b) => b.mint === mint && accountKeyAt(tx, b.accountIndex) === ownerATA);
 		const post = (tx.meta?.postTokenBalances || []).find((b) => b.mint === mint && accountKeyAt(tx, b.accountIndex) === ownerATA);
 		return BigInt(post?.uiTokenAmount?.amount || '0') - BigInt(pre?.uiTokenAmount?.amount || '0');
 	};
-	const legs = [
-		{ ata: rewardsATA, raw: BigInt(q.rewardsRaw), reason: 'rewards_underpaid' },
-		{ ata: treasuryATA, raw: BigInt(q.treasuryRaw), reason: 'treasury_underpaid' },
-	];
+	const legs = [{ ata: treasuryATA, raw: BigInt(q.treasuryRaw), reason: 'treasury_underpaid' }];
+	// A quote built before holder rewards and paid spins closed carries a rewards
+	// leg the buyer already signed; it settles against exactly what it sealed.
+	if (q.rewardsAddr && BigInt(q.rewardsRaw || '0') > 0n) {
+		const rewardsATA = (await getAssociatedTokenAddress(new PublicKey(mint), new PublicKey(q.rewardsAddr))).toBase58();
+		legs.push({ ata: rewardsATA, raw: BigInt(q.rewardsRaw), reason: 'rewards_underpaid' });
+	}
 	if (q.creatorAddr && BigInt(q.creatorRaw || '0') > 0n) {
 		const creatorATA = (await getAssociatedTokenAddress(new PublicKey(mint), new PublicKey(q.creatorAddr))).toBase58();
 		legs.push({ ata: creatorATA, raw: BigInt(q.creatorRaw), reason: 'creator_underpaid' });

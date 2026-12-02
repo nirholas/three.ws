@@ -5,37 +5,21 @@
 // is lazy-imported on first interaction). The SERVER owns every outcome: this
 // module renders the 20-segment wheel, requests a spin, and animates the wheel
 // to land on exactly the segment the server rolled, it never decides a prize.
-// Two ways to spin:
-//   • Free, one per account every 12h, with a live countdown.
-//   • Paid, $3 in $THREE, split 50% to the holder-rewards pool / 50% to the
-//     treasury (see multiplayer/src/game-token.js, the platform never burns
-//     supply; the share that historically went to the incinerator now
-//     reflects back to holders instead). The server builds the split
-//     transaction, the player's wallet signs + broadcasts it, and the server
-//     verifies it on-chain before rolling. The paid spin never touches the
-//     free-spin timer.
 //
-// Loaded as its own lazy chunk (dynamic import on first wheel interaction) so the
-// Solana signing path never weighs down the main /play bundle.
+// Spins are free: one per account every 12h, with a live countdown. Paid spins
+// are closed (paid_spins in api/_lib/closed-products.js, docs/closed-products.md):
+// paying for a spin of a prize wheel is a game of chance. The modal shows the
+// closed notice where the paid button used to be, and the world server refuses
+// any paid request from an older client with reason product_closed.
+//
+// Loaded as its own lazy chunk (dynamic import on first wheel interaction) so it
+// never weighs down the main /play bundle.
 
 import './spin-wheel.css';
-import { detectSolanaWallet, SOLANA_RPC, solanaTxExplorerUrl } from '../erc8004/solana-deploy.js';
 import { openModal, prefersReducedMotion } from './a11y.js';
 import { t } from './i18n-play.js';
-import { netErrorMessage } from './net-error.js';
+import { closedNoticeFor } from '../shared/closed-product.js';
 
-const NETWORK = 'mainnet';
-// How long a sent settle may go unanswered before it is resent. The server roll
-// is fast; silence this long means the answer went to a dropped session.
-const SETTLE_ANSWER_MS = 25_000;
-const SPIN_DECIMALS = 6; // $THREE uses 6 decimals (same as pump.fun mints)
-
-// Convert an atomics string to a human-readable token amount, e.g. "12345678" → "12.35".
-function fmtAtomics(atomics) {
-	const n = Number(BigInt(atomics || '0')) / 10 ** SPIN_DECIMALS;
-	if (!Number.isFinite(n) || n <= 0) return null;
-	return n.toLocaleString(undefined, { maximumFractionDigits: 2 });
-}
 const SEG_COLORS = {
 	gold: { fill: '#f5c542', edge: '#caa033', text: '#3a2c00' },
 	wood: { fill: '#8a5a32', edge: '#6e4626', text: '#fbe9d4' },
@@ -78,19 +62,16 @@ class SpinWheel {
 		this.onClose = onClose;
 		this.segments = null;
 		this.info = null;
-		this.phase = 'loading'; // loading | ready | spinning | paying | result | error
+		this.phase = 'loading'; // loading | ready | spinning | result | error
 		this.busy = false;
 		this.rotation = 0; // current wheel rotation (radians)
 		this._raf = null;
 		this._countdownTimer = null;
-		this._prep = null; // the live paid-spin prep ({tx, quote, ...})
-		this._settleAttempts = 0;
 
 		this._build();
 		// The UI owns its own server subscriptions so the scene just opens/closes it.
 		this._offs = [
 			net.on('spinInfo', (m) => this._onInfo(m)),
-			net.on('spinPrep', (m) => this._onPrep(m)),
 			net.on('spinResult', (m) => this._onResult(m)),
 			net.on('spinDenied', (m) => this._onDenied(m)),
 		];
@@ -140,11 +121,11 @@ class SpinWheel {
 		this.freeSub = el('div', { class: 'kg-spin-sub' });
 		const freeBlock = el('div', { class: 'kg-spin-action' }, [this.freeBtn, this.freeSub]);
 
-		this.paidBtn = el('button', { class: 'kg-spin-btn kg-spin-paid', type: 'button', 'data-i18n': 'play.wheel_paid', onclick: () => this._paid() }, 'Paid spin');
-		this.paidSub = el('div', { class: 'kg-spin-sub' });
-		const paidBlock = el('div', { class: 'kg-spin-action' }, [this.paidBtn, this.paidSub]);
+		// Paid spins are closed for everyone, so the notice shows on open instead of
+		// a button that the server would only refuse.
+		const closedBlock = el('div', { class: 'kg-spin-action kg-spin-closed' }, [closedNoticeFor('paid_spins')]);
 
-		this.actions = el('div', { class: 'kg-spin-actions' }, [freeBlock, paidBlock]);
+		this.actions = el('div', { class: 'kg-spin-actions' }, [freeBlock, closedBlock]);
 
 		this.status = el('div', { class: 'kg-spin-status' });
 		this.gate = el('div', { class: 'kg-spin-gate', hidden: true });
@@ -185,116 +166,20 @@ class SpinWheel {
 		this._startCountdown();
 	}
 
-	_onPrep(m) {
-		if (this.phase !== 'paying') return; // a stale prep from a cancelled flow
-		this._prep = m;
-		// Update the paid subline with the live quoted token amount so the player
-		// sees exactly what they'll sign before the wallet prompt appears.
-		const tkn = fmtAtomics(m.tokenAmount);
-		const sym = m.symbol || this.info?.symbol || '$THREE';
-		if (tkn && this.paidSub) this.paidSub.textContent = `${tkn} ${sym} · 50% to holder rewards, 50% treasury`;
-		this._runWalletPayment(m).catch((err) => this._payError(err));
-	}
-
 	_onResult(m) {
-		clearTimeout(this._settleWatch);
 		// Land the wheel on the server's chosen segment, then reveal the prize.
-		if (m.mode === 'free' && Number.isFinite(m.nextFreeSpinAt) && this.info) this.info.nextFreeSpinAt = m.nextFreeSpinAt;
-		// Headless (modal already closed mid-settle): skip the flourish and deliver
-		// the result straight to the background pill.
-		if (this._headless) { this._reveal(m); return; }
+		if (Number.isFinite(m.nextFreeSpinAt) && this.info) this.info.nextFreeSpinAt = m.nextFreeSpinAt;
 		this._animateTo(m.index, () => this._reveal(m));
 	}
 
 	_onDenied(m) {
-		clearTimeout(this._settleWatch);
-		// A resend that finds the payment already consumed means the first settle
-		// DID roll; only its answer was lost with the old socket. The prize is on the
-		// profile, so refresh it and say so, never "that payment was already used".
-		if (m?.mode === 'paid' && m.reason === 'already_settled' && this._settleResent && this._sig) {
-			this.busy = false;
-			this._stopSpin();
-			this.phase = 'ready';
-			this._prep = null;
-			this._paymentLive = false;
-			this.net.requestProfile?.();
-			const text = 'Your spin was rolled while you were reconnecting. The prize is already in your purse or pack.';
-			this._sig = null;
-			if (this._headless) { this._pill(text, 'ok'); this._pillDone(); return; }
-			this._status(text, 'ok');
-			this._sync();
-			return;
-		}
 		if (m && Number.isFinite(m.nextFreeSpinAt) && this.info) this.info.nextFreeSpinAt = m.nextFreeSpinAt;
 		if (m && Number.isFinite(m.avgLevel) && this.info) { this.info.avgLevel = m.avgLevel; this.info.eligible = m.avgLevel >= m.minLevel; }
-		// A paid spin whose payment isn't visible to the server yet: it landed
-		// on-chain (we waited for confirmation) but the RPC's parsed view can lag a
-		// beat. Retry the settle a few times before giving up so a confirmed payment
-		// is never lost to a timing race. The signature is consumed only on success.
-		if (m?.mode === 'paid' && m.reason === 'not_found' && this._prep && this._sig && (this._settleAttempts || 0) < 5) {
-			// The payment is confirmed on our end but the server's RPC node hasn't
-			// indexed it yet. Retry; the signature is already reserved so no double-roll
-			// is possible regardless of how many times this fires.
-			this._status(`Payment confirmed, waiting for server to see it… (attempt ${this._settleAttempts}/5)`, '');
-			setTimeout(() => { if (!this._closed && this.phase === 'spinning') this._settle(); }, 2500);
-			return;
-		}
 		this.busy = false;
 		this._stopSpin();
 		this.phase = 'ready';
-		// A paid denial AFTER the payment broadcast must never read as "pay again":
-		// real $THREE already moved on-chain. Keep the signature and its Solscan
-		// receipt on screen and say plainly that no spin was consumed. The server
-		// re-accepts the exact same txSig+quote for the life of the quote
-		// (handleSpinPaidSettle reserves the nonce only on a successful roll), so
-		// for a not_found that outlived the automatic retries the honest recovery
-		// is re-settling the SAME payment, never signing a new one.
-		const paidSig = m?.mode === 'paid' && m?.reason !== 'already_settled' ? this._sig : null;
-		if (paidSig) {
-			// Headless pills are terminal (the modal is gone), so the retry button is
-			// only offered while the modal is up with a live quote.
-			const canResettle = !this._headless && !!this._prep && m.reason === 'not_found';
-			const receipt = el('a', { href: solanaTxExplorerUrl(NETWORK, paidSig), target: '_blank', rel: 'noopener', text: 'view on Solscan ↗' });
-			this._statusNode(canResettle
-				? el('span', {}, [
-					'The server can’t see your confirmed payment yet. It went through on-chain (',
-					receipt,
-					') and no spin was consumed. ',
-					el('button', { class: 'kg-spin-retry', type: 'button', onclick: () => this._resettle() }, 'Retry settle'),
-					' re-checks that same payment; it never charges you again.',
-				])
-				: el('span', {}, [
-					`${this._denyText(m)} Your payment went through on-chain (`,
-					receipt,
-					') but no spin was consumed. Do not pay again; keep that transaction as your receipt.',
-				]), 'err');
-			if (this._headless) { this._pillDone(); return; }
-			if (!canResettle) { this._prep = null; this._sig = null; this._paymentLive = false; }
-			this._sync();
-			return;
-		}
-		this._prep = null;
-		this._sig = null;
-		this._paymentLive = false;
 		this._status(this._denyText(m), 'err');
-		if (this._headless) { this._pillDone(); return; }
 		this._sync();
-	}
-
-	// Re-submit the SAME txSig+quote after the automatic not_found retries ran
-	// out: no wallet prompt, no new payment. The server accepts the pair until
-	// the quote expires and consumes the nonce only when a roll is granted.
-	_resettle() {
-		if (this._closed || this.busy || !this._prep || !this._sig) return;
-		this._settleAttempts = 0;
-		this._silentResends = 0;
-		this._settleResent = true;
-		this.busy = true;
-		this.phase = 'spinning';
-		this._startSpin();
-		this._status('Verifying payment & rolling…', '');
-		this._sync();
-		this._settle();
 	}
 
 	_denyText(m) {
@@ -312,20 +197,9 @@ class SpinWheel {
 			case 'pack_full': return 'Your pack is too full for a prize. Sell or bank some of it at the general store, then spin.';
 			case 'no_wheel': return 'There is no wheel in this realm.';
 			case 'cooldown': return 'Your free spin isn’t ready yet.';
-			// The world server has no treasury wallet configured. No retry can
-			// succeed until an operator sets one, so say so and point at the free spin.
-			case 'token_unavailable':
-			case 'treasury_unavailable':
-			case 'rewards_unavailable': return 'Paid spins are not switched on yet. Your free spin still works.';
-			case 'no_wallet': return 'Connect a Solana wallet to buy a spin.';
-			case 'price_unavailable': return 'Live token price unavailable, try again in a moment.';
-			case 'service_unavailable': return 'Paid spins are briefly unavailable, try again in a moment.';
-			case 'build_failed': return 'Could not prepare the payment. Try again.';
-			case 'no_signature': return 'No transaction signature received.';
-			case 'already_settled': return 'That payment was already used for a spin.';
-			case 'not_found': return 'Payment not confirmed on-chain yet, give it a moment and try again.';
-			case 'underpaid': return 'The payment amount didn’t match the quote. No spin was taken.';
-			case 'quote_expired': return 'Your quote expired before the payment confirmed. Try again.';
+			// An older client asked for a paid spin. Paid spins are closed for good,
+			// so there is nothing to retry: point at the free spin, which still works.
+			case 'product_closed': return 'Paid spins are closed. Your free spin every 12 hours still works.';
 			default: return 'The spin couldn’t be completed.';
 		}
 	}
@@ -352,163 +226,10 @@ class SpinWheel {
 		this._startSpin();
 	}
 
-	async _paid() {
-		if (this.busy || !this._levelOk() || !this.info?.paidAvailable) return;
-		const wallet = detectSolanaWallet();
-		if (!wallet) { this._status('No Solana wallet found. Install Phantom (or Backpack/Solflare) to buy a spin.', 'err'); return; }
-		this.busy = true;
-		this.phase = 'paying';
-		this._prep = null;
-		this._settleAttempts = 0;
-		this.resultLine.textContent = '';
-		this._status('Connecting your wallet…', '');
-		this._sync();
-		// Same connect + address-extraction step boutique-purchase.js uses, the
-		// server prices the quote for a specific buyer, so it needs the address
-		// before it can build anything.
-		let address = wallet.publicKey?.toString?.();
-		if (!address) {
-			try { await wallet.connect(); } catch (err) { this._payError(err); return; }
-			address = wallet.publicKey?.toString?.();
-		}
-		if (!address) { this._status('Could not read your wallet address.', 'err'); this.busy = false; this.phase = 'ready'; this._sync(); return; }
-		if (!this.net.spinPaidPrep(address)) {
-			this.busy = false;
-			this.phase = 'ready';
-			this._status('Reconnecting to the world. Nothing was charged, try again in a moment.', 'err');
-			this._sync();
-			return;
-		}
-		this._status('Preparing your payment…', '');
-	}
-
-	async _runWalletPayment(prep) {
-		const wallet = detectSolanaWallet();
-		if (!wallet) throw Object.assign(new Error('No Solana wallet found.'), { friendly: true });
-		const tkn = fmtAtomics(prep.tokenAmount);
-		const sym = prep.symbol || '$THREE';
-		const label = tkn ? `${tkn} ${sym} (~$${prep.costUsd ?? 3})` : `$${prep.costUsd ?? 3} in ${sym}`;
-		this._status(`Approve ${label} in your wallet…`, '');
-		const { Transaction, Connection } = await import('@solana/web3.js');
-		const bytes = Uint8Array.from(atob(prep.tx), (c) => c.charCodeAt(0));
-		const tx = Transaction.from(bytes);
-		const signed = await wallet.signTransaction(tx);
-
-		this._status('Submitting payment on-chain…', '');
-		const conn = new Connection(SOLANA_RPC[NETWORK], 'confirmed');
-		const sig = await conn.sendRawTransaction(signed.serialize(), { skipPreflight: false, maxRetries: 3 });
-		this._sig = sig;
-		this._settleResent = false;
-		this._silentResends = 0;
-		// Past this point real money has moved. If the player now closes the modal
-		// (e.g. dismissing the wallet overlay with Escape), the spin must NOT be
-		// abandoned: keep the server subscriptions alive and deliver the outcome in
-		// a background pill. See close().
-		this._paymentLive = true;
-
-		const url = solanaTxExplorerUrl(NETWORK, sig);
-		this._statusNode(el('span', {}, ['Confirming payment, ', el('a', { href: url, target: '_blank', rel: 'noopener', text: 'view ↗' }), '…']), 'ok');
-		await this._confirm(conn, sig);
-
-		// Hand the signature to the server: it verifies the burn + treasury legs
-		// on-chain before rolling. Start the wheel spinning for feedback.
-		this.phase = 'spinning';
-		this._startSpin();
-		this._status('Verifying payment & rolling…', '');
-		this._settle();
-	}
-
-	// Ask the server to verify the broadcast payment and roll. Kept as its own step
-	// so a transient "not confirmed yet" can retry without re-signing. Past this
-	// point real $THREE has moved, so a socket that is down, or an answer that went
-	// to a session the reconnect replaced, must never strand the player: the server
-	// accepts the same quote + signature until the quote expires, so resend.
-	_settle() {
-		this._settleAttempts = (this._settleAttempts || 0) + 1;
-		clearTimeout(this._settleWatch);
-		if (this.net.spinPaidSettle(this._prep.quote, this._sig)) {
-			this._settleWatch = setTimeout(() => this._onSettleSilence(), SETTLE_ANSWER_MS);
-			return;
-		}
-		this._settleResent = true;
-		this._awaitReconnect();
-	}
-
-	_receiptLink(text = 'view on Solscan ↗') {
-		return el('a', { href: solanaTxExplorerUrl(NETWORK, this._sig), target: '_blank', rel: 'noopener', text });
-	}
-
-	_awaitReconnect() {
-		const msg = 'Payment confirmed on-chain. Reconnecting to the world to roll your spin, nothing more will be charged…';
-		if (this._headless) this._pill(msg, '');
-		else this._statusNode(el('span', {}, ['Payment confirmed on-chain (', this._receiptLink('view ↗'), '). Reconnecting to the world to roll your spin, nothing more will be charged…']), '');
-		if (this._offReconnect) return;
-		this._offReconnect = this.net.on('status', (s) => {
-			const status = typeof s === 'string' ? s : s?.status;
-			if (status !== 'online' || this._closed || !this._prep || !this._sig) return;
-			this._offReconnect?.();
-			this._offReconnect = null;
-			this._settle();
-		});
-	}
-
-	// The settle went out but no spinResult/spinDenied came back: the answer went
-	// to a session that dropped. Resend a couple of times, then hand the player
-	// the receipt and a manual re-settle instead of an endless spinner.
-	_onSettleSilence() {
-		if (this._closed || this.phase !== 'spinning' || !this._prep || !this._sig) return;
-		this._silentResends = (this._silentResends || 0) + 1;
-		this._settleResent = true;
-		if (this._silentResends <= 2) { this._settle(); return; }
-		this.busy = false;
-		this._stopSpin();
-		this.phase = 'ready';
-		if (this._headless) { this._pill('Your payment went through but the world did not answer. Reopen the wheel to retry, you will not be charged again.', 'err'); this._pillDone(); return; }
-		this._statusNode(el('span', {}, [
-			'The world did not answer. Your payment went through (', this._receiptLink(), ') and no spin was consumed. ',
-			el('button', { class: 'kg-spin-retry', type: 'button', onclick: () => this._resettle() }, 'Retry settle'),
-			' re-checks that same payment; it never charges you again.',
-		]), 'err');
-		this._sync();
-	}
-
-	// Poll signature status over HTTP (no WS, the public RPC refuses subscriptions).
-	async _confirm(conn, sig, timeoutMs = 35_000) {
-		const start = Date.now();
-		while (Date.now() - start < timeoutMs) {
-			try {
-				const { value } = await conn.getSignatureStatuses([sig]);
-				const st = value?.[0];
-				if (st?.err) throw Object.assign(new Error('Payment failed on-chain.'), { friendly: true });
-				if (st?.confirmationStatus === 'confirmed' || st?.confirmationStatus === 'finalized') return;
-			} catch (e) {
-				if (e.friendly) throw e;
-			}
-			await new Promise((r) => setTimeout(r, 1500));
-		}
-		// Timed out waiting, let the server try anyway; it may already see it.
-	}
-
-	_payError(err) {
-		this.busy = false;
-		this._stopSpin();
-		this.phase = 'ready';
-		this._prep = null;
-		this._paymentLive = false;
-		const msg = err?.message || 'Payment failed.';
-		const friendly = /reject|denied|cancel|user/i.test(msg) ? 'Cancelled in wallet.' : netErrorMessage(err, 'Payment failed. Try again.');
-		this._status(friendly, 'err');
-		if (this._headless) { this._pillDone(); return; }
-		this._sync();
-	}
-
 	// --------------------------------------------------------------- result
 	_reveal(m) {
 		this.busy = false;
 		this.phase = 'result';
-		this._prep = null;
-		const sig = this._sig;
-		this._sig = null;
 		const seg = this.segments?.[m.index];
 		const label = m.label || seg?.label || 'a prize';
 		let line = `You won ${label}!`;
@@ -521,25 +242,8 @@ class SpinWheel {
 		}
 		this.resultLine.textContent = line;
 		this.resultLine.dataset.kind = seg ? kindOf(seg) : 'stone';
-		this._paymentLive = false;
-		// Modal was dismissed mid-settle: deliver the win (and the on-chain receipt)
-		// in the background pill, then finish teardown.
-		if (this._headless) {
-			const kids = [line + ' '];
-			if (m.mode === 'paid' && sig) {
-				kids.push(el('a', { href: solanaTxExplorerUrl(NETWORK, sig), target: '_blank', rel: 'noopener', text: 'view on Solscan ↗' }));
-			}
-			this._pill(el('span', {}, kids), 'ok');
-			this._pillDone();
-			return;
-		}
-		if (m.mode === 'paid' && sig) {
-			const url = solanaTxExplorerUrl(NETWORK, sig);
-			this._statusNode(el('span', {}, ['Paid spin settled on-chain. ', el('a', { href: url, target: '_blank', rel: 'noopener', text: 'view on Solscan ↗' })]), 'ok');
-		} else {
-			this._status(m.mode === 'paid' ? 'Paid spin settled on-chain.' : 'Free spin used.', 'ok');
-		}
-		if (m.mode === 'free') this._startCountdown();
+		this._status('Free spin used.', 'ok');
+		this._startCountdown();
 		this._sync();
 	}
 
@@ -693,7 +397,7 @@ class SpinWheel {
 		const now = (this.info.now ?? Date.now()) + drift;
 		const next = this.info.nextFreeSpinAt ?? 0;
 		const ready = now >= next;
-		if (this.busy || this.phase === 'spinning' || this.phase === 'paying') {
+		if (this.busy || this.phase === 'spinning') {
 			this.freeBtn.disabled = true;
 			return;
 		}
@@ -727,82 +431,30 @@ class SpinWheel {
 		} else {
 			this.gate.hidden = true;
 		}
-		// Paid button availability + label.
-		const paidOk = lvlOk && !!this.info?.paidAvailable;
-		this.paidBtn.disabled = this.busy || !paidOk;
-		const cost = this.info?.costUsd ?? 3;
-		const sym = this.info?.symbol || '$THREE';
-		this.paidBtn.textContent = `Paid spin · $${cost}`;
-		if (!this.info) this.paidSub.textContent = '';
-		else if (!lvlOk) this.paidSub.textContent = `Reach level ${min} to play`;
-		else if (!this.info.paidAvailable) this.paidSub.textContent = 'Connect a Solana wallet to buy spins';
-		else this.paidSub.textContent = `$${cost} in ${sym} · 50% to holder rewards, 50% treasury`;
 		this._syncFree();
 	}
 
-	// Track the busy flag for real and reflect it on both spin buttons, which
-	// disable through _sync. Optional text goes to the status line.
+	// Track the busy flag for real and reflect it on the spin button, which
+	// disables through _sync. Optional text goes to the status line.
 	_setBusy(on, text) {
 		this.busy = !!on;
 		if (text != null) this._status(text, '');
 		this._sync();
 	}
 	_status(text, kind) {
-		if (this._headless) { this._pill(text, kind); return; }
 		this.status.textContent = text || ''; this.status.dataset.kind = kind || '';
 	}
 	_statusNode(node, kind) {
-		if (this._headless) { this._pill(node, kind); return; }
 		this.status.replaceChildren(node); this.status.dataset.kind = kind || '';
-	}
-
-	// Background settle pill: the modal is gone but a paid spin is still resolving.
-	// Delivers the same status text/result to a small fixed pill so a confirmed
-	// payment is never silently lost when the player dismisses the modal.
-	_pill(content, kind) {
-		if (this._pillDismissed) return;
-		if (!this._pillEl) {
-			this._pillEl = el('div', { class: 'kg-spin-pill', role: 'status', 'aria-live': 'polite' });
-			document.body.appendChild(this._pillEl);
-		}
-		if (typeof content === 'string') this._pillEl.textContent = content;
-		else this._pillEl.replaceChildren(content);
-		this._pillEl.dataset.kind = kind || '';
-	}
-
-	// A settle that reached a terminal state while headless: leave the pill up
-	// briefly so the outcome is read, then remove it and finish teardown.
-	_pillDone() {
-		this._pillDismissed = true;
-		const elp = this._pillEl;
-		if (elp) setTimeout(() => elp.remove(), 6000);
-		this._teardown();
 	}
 
 	// ---------------------------------------------------------------- close
 	close() {
 		if (this._closed) return;
-		// Real money is mid-flight (payment broadcast, result not yet in). Detach the
-		// modal but keep the server subscriptions alive so the spin still settles;
-		// the outcome lands in a background pill via _headless routing.
-		if (this._paymentLive && (this.phase === 'paying' || this.phase === 'spinning')) {
-			this._headless = true;
-			this._stopSpin();
-			if (this._countdownTimer) { clearInterval(this._countdownTimer); this._countdownTimer = null; }
-			this._releaseModal?.();
-			this.overlay?.remove();
-			this.overlay = null;
-			if (_open === this) _open = null;
-			this._pill('Your paid spin is still settling…', '');
-			try { this.onClose?.(); } catch {}
-			return;
-		}
-		this._closed = true;
 		this._teardown();
 	}
 
-	// Release timers, subscriptions and DOM. Safe to call from either the normal
-	// close or the headless-settle completion.
+	// Release timers, subscriptions and DOM.
 	_teardown() {
 		this._closed = true;
 		this._stopSpin();
@@ -810,13 +462,10 @@ class SpinWheel {
 		if (this._loadTimer) { clearTimeout(this._loadTimer); this._loadTimer = null; }
 		for (const off of this._offs || []) { try { off(); } catch {} }
 		this._offs = [];
-		clearTimeout(this._settleWatch);
-		this._offReconnect?.();
-		this._offReconnect = null;
 		this._releaseModal?.();
 		this.overlay?.remove();
 		this.overlay = null;
 		if (_open === this) _open = null;
-		if (!this._headless) { try { this.onClose?.(); } catch {} }
+		try { this.onClose?.(); } catch {}
 	}
 }

@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "Ekonomia në lojë · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "Asgjë më poshtë nuk është transkriptuar me dorë. Faqja lexon të njëjtat tabela me të cilat serveri autoritar i lojës çmon tregtinë, kështu që një numër këtu është numri që do t'ju ngarkohet.",
 		"read_the_reference_doc": "Lexoni dokumentin referues",
-		"the_catalogs_gates_and_odds_on_this": "Katalogët, portat dhe shanset në këtë faqe shërbehen nga <code>/api/play/economy</code>, e cila i importon ato nga modulet e lojës në vend që t'i ripërsërisë, kështu që kjo referencë nuk mund të largohet nga ajo që ngarkon serveri. Para është një burim loje dhe kurrë nuk largohet nga bota; vetëm çunlock-et e butikut dhe rrotullimet e paguara prekin zinxhirin, dhe të dy verifikohen në zinxhir para se të jepet ndonjë gjë. Rruga e veçantë USDC e kozmetikës për krijuesin e karaktereve të pavarur është dokumentuar nën <a href=\"/fits\">Fits</a>.",
 		"the_open_world_runs_a_real_economy": "Bota e hapur drejton një ekonomi reale: një çantë që mund ta humbni, një bankë që e mbron atë, një dyqan që çmon çdo tregti nga ana e serverit, një butik kozmetik që vendos në Solana, dhe një rrotë me shanse të publikuara. Deri tani duhej të afroheshe te çdo NPC për të mësuar ndonjë prej saj. Kjo është e gjithë gjëja, në një vend.",
 		"the_play_world_economy": "Ekonomia e botës /play",
 		"tutorial_earn_and_spend": "Tutorial: fitoni dhe shpenzoni"

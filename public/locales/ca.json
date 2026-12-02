@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "L'economia dins del joc · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "Res a sota no està transcrit a mà. La pàgina llegeix les mateixes taules amb què el servidor autoritzat del joc preu les transaccions, així que un número aquí és el número que se't cobrarà.",
 		"read_the_reference_doc": "Llegeix el document de referència",
-		"the_catalogs_gates_and_odds_on_this": "Els catàlegs, portes i probabilitats d'aquesta pàgina són proporcionats per <code>/api/play/economy</code>, que els importa dels propis mòduls del joc en comptes de repetir-los, així que aquesta referència no pot desviar-se del que cobra el servidor. Els diners són un recurs del joc i mai abandonen el món; només els desbloqueigs de botiga i les girades de pagament toquen la cadena, i ambdós són verificats a la cadena abans que res sigui concedit. La USDC via de cosmètics separada per al creador de personatges autònom està documentada sota <a href=\"/fits\">Ajustos</a>.",
 		"the_open_world_runs_a_real_economy": "El món obert funciona amb una economia real: una bossa que pots perdre, un banc que la protegeix, una botiga que preu cada transacció del costat del servidor, una botiga de cosmètics que es resol a Solana, i una roda amb probabilitats publicades. Fins ara havies de caminar cap a cada NPC per aprendre'n alguna cosa. Això és tot, en un sol lloc.",
 		"the_play_world_economy": "L'economia del món /play",
 		"tutorial_earn_and_spend": "Tutorial: guanya i gasta"

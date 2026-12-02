@@ -104,7 +104,8 @@
 .kg-spin-gate-b { color: var(--cc-text); font-size: 12.5px; line-height: 1.5; }
 
 /* ── Spin actions ───────────────────────────────────────────────────────── */
-.kg-spin-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.kg-spin-actions { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 10px; }
+.kg-spin-closed .closed-product-notice { margin: 0; font-size: 12.5px; }
 .kg-spin-action { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .kg-spin-btn {
 	width: 100%; padding: 12px 8px;
@@ -118,14 +119,9 @@
 .kg-spin-btn:active:not(:disabled) { transform: translateY(1px); }
 .kg-spin-btn:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
 .kg-spin-btn:focus-visible { outline: 2px solid var(--focus-ring-color); outline-offset: 2px; }
-/* `.kg-spin-free` carries no rules on purpose: the free spin is the primary
+/* `.kg-spin-free` carries no rules on purpose: the free spin is the only spin
    action, so it takes `.kg-spin-btn` above unchanged. The class stays as a hook
-   for tests and future theming. Only the paid button overrides. */
-/* The paid spin is the secondary action: quieter than the free one. */
-.kg-spin-btn.kg-spin-paid {
-	background: var(--cc-bg2); color: var(--cc-text); border-color: var(--cc-edge); box-shadow: none;
-}
-.kg-spin-btn.kg-spin-paid:hover:not(:disabled) { border-color: var(--cc-edge-hi); box-shadow: none; }
+   for tests and future theming. */
 .kg-spin-sub {
 	color: var(--cc-dim); font-size: 11px; line-height: 1.4; text-align: center;
 	font-variant-numeric: tabular-nums; min-height: 15px;
@@ -157,31 +153,15 @@
 .kg-spin-paytable:hover { color: var(--cc-text); border-bottom-color: currentColor; }
 .kg-spin-paytable:focus-visible { outline: 2px solid var(--focus-ring-color); outline-offset: 3px; border-radius: 2px; }
 
-/* ── Background-settle pill ─────────────────────────────────────────────────
-   Shown after the player closes the modal while a paid spin is still settling:
-   the flow keeps running headless and this pill delivers the outcome. */
-.kg-spin-pill {
-	position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-	transform: translateX(-50%); z-index: 81;
-	max-width: min(420px, calc(100vw - 32px));
-	padding: 10px 16px; border-radius: 999px;
-	background: var(--cc-panel-solid, #0c0c0c); border: 1px solid rgba(255, 255, 255, 0.12);
-	box-shadow: 0 16px 50px rgba(0, 0, 0, 0.7);
-	color: #f5f5f6; font: 12.5px/1.4 ui-sans-serif, system-ui, sans-serif;
-	text-align: center; animation: kg-spin-fade 0.18s ease;
-}
-.kg-spin-pill[data-kind='err'] { color: #d88a8a; }
-
 /* ── Small screens ──────────────────────────────────────────────────────── */
 @media (max-width: 420px) {
 	.kg-spin-overlay { padding: 10px; align-items: flex-end; }
 	.kg-spin-card { max-height: calc(100dvh - 20px); padding: 14px 14px 16px; }
 	.kg-spin-wheelwrap { width: min(260px, 100%); }
-	.kg-spin-actions { grid-template-columns: 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.kg-spin-overlay, .kg-spin-card, .kg-spin-pill { animation: none; }
+	.kg-spin-overlay, .kg-spin-card { animation: none; }
 	.kg-spin-card.kg-spin-flash { animation: none; box-shadow: var(--cc-shadow), 0 0 0 2px var(--cc-edge-hi); }
 	.kg-spin-btn, .kg-spin-close { transition: none; }
 }

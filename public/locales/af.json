@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "Die in-spel ekonomie · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "Niks hieronder is met die hand getranskribeer nie. Die bladsy lees dieselfde tafels waarmee die gesaghebbende speletjienbediener handel prys, so 'n nommer hier is die nommer wat jy sal betaal.",
 		"read_the_reference_doc": "Lees die verwysingsdokument",
-		"the_catalogs_gates_and_odds_on_this": "Die katalogusse, hekke en kanse op hierdie bladsy word bedien deur <code>/api/play/economy</code>, wat hulle uit die speletjie se eie modules invoer eerder as om hulle te herhaal, so hierdie verwysing kan nie afwyk van wat die bediener vra nie. Kontant is 'n speletjie hulpbron en verlaat nooit die wêreld nie; slegs boetiek ontsluitings en betaalde draaie raak die ketting, en albei word op die ketting geverifieer voordat enigiets toegeken word. Die aparte USDC kosmetika spoor vir die onafhanklike karakter skepper is gedokumenteer onder <a href=\"/fits\">Pas</a>.",
 		"the_open_world_runs_a_real_economy": "Die oop wêreld bestuur 'n werklike ekonomie: 'n beursie wat jy kan verloor, 'n bank wat dit beskerm, 'n winkel wat elke handel bedienerkant prys, 'n kosmetika boetiek wat op Solana afhandel, en 'n wiel met gepubliseerde kanse. Tot nou toe moes jy na elke NPC toe gaan om enigiets daarvan te leer. Dit is die hele ding, op een plek.",
 		"the_play_world_economy": "Die /play wêreldekonomie",
 		"tutorial_earn_and_spend": "Tuisblad: verdien en spandeer"

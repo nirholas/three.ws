@@ -20,6 +20,7 @@ import { limits, clientIp } from '../_lib/rate-limit.js';
 import { parse } from '../_lib/validate.js';
 import { isRpcOutageError } from '../_lib/rpc-degrade.js';
 import { publicConfig, ATOMICS_PER_TOKEN } from '../_lib/token/config.js';
+import { refuseClosedProduct } from '../_lib/closed-products.js';
 import { getTokenPriceUsd, quoteTokenForUsd } from '../_lib/token/price.js';
 import {
 	issueQuote,
@@ -36,7 +37,6 @@ import {
 // policy and a sanity ceiling so this surface can't be used to mint an absurd
 // quote. Task 19/20 set their own refs when calling the library directly.
 const PURPOSES = {
-	spin: { policy: 'spin', maxUsd: 100, requiresSeller: false },
 	marketplace_sale: { policy: 'marketplace_sale', maxUsd: 1_000_000, requiresSeller: true },
 	// Pay-per-use compute (Forge paid tiers, voice clone, MCP-3D, Granite, selfie).
 	// Priced server-side from the pricing catalog; the ceiling guards the generic
@@ -122,7 +122,11 @@ async function handleQuote(req, res) {
 	const rl = await limits.tokenQuote(user.id);
 	if (!rl.success) return rateLimited(res, rl);
 
-	const body = parse(quoteSchema, await readJson(req));
+	const raw = await readJson(req);
+	// Paid wheel spins are closed (paid_spins). An older client asking for a spin
+	// quote gets the closed-product refusal, not a generic validation error.
+	if (raw?.purpose === 'spin') return refuseClosedProduct(res, 'paid_spins');
+	const body = parse(quoteSchema, raw);
 	const purpose = PURPOSES[body.purpose];
 	if (body.usd > purpose.maxUsd) {
 		return error(

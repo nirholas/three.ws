@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "L-ekonomija fil-logħba · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "Xejn hawn taħt ma ġie ttraskritt bil-hand. Il-paġna taqra l-istess tabelli li l-server awtoritattiv tal-logħba jpricing it-tranżazzjonijiet magħhom, għalhekk in-numru hawn huwa n-numru li se tiġi ċċarġjat.",
 		"read_the_reference_doc": "Aqra d-dokument ta' referenza",
-		"the_catalogs_gates_and_odds_on_this": "Il-katalgi, gates u odds f’din il-paġna jiġu minn <code>/api/play/economy</code>, li jimportahom mill-moduli tal-logħba stess minflok jerġa’ jiddikjara, għalhekk din ir-referenza ma tistax tiddrifta mill-prezzijiet tas-server. Il-flus huma riżorsa tal-logħba u qatt ma jitilqu mid-dinja; biss unlocks boutique u spins imħallsa jmissu l-katina, u t-tnejn jiġu vverifikati fuq il-katina qabel ma jingħata xejn. Ir-rail separat ta’ USDCkosmetiċi għall-karattru standalone huwa dokumentat taħt <a href=\"/fits\">Fits</a>.",
 		"the_open_world_runs_a_real_economy": "Id-dinja miftuħa tmexxi ekonomija reali: purse li tista' titlef, bank li jipproteġiha, ħanut li jpricing kull tranżazzjoni server-side, boutique kosmetika li tistabbilixxi fuq Solana, u wheel bil-probabbiltajiet ippubblikati. Sa issa kellek timxi lejn kull NPC biex titgħallem xi ħaġa minnu. Dan huwa kollox, f'post wieħed.",
 		"the_play_world_economy": "L-ekonomija tad-dinja /play",
 		"tutorial_earn_and_spend": "Tutorial: għ earn u spend"

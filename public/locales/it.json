@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "L'economia di gioco · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "Niente qui sotto è trascritto a mano. La pagina legge le stesse tabelle con cui il server di gioco prezza le transazioni, quindi un numero qui è il numero che ti verrà addebitato.",
 		"read_the_reference_doc": "Leggi il documento di riferimento",
-		"the_catalogs_gates_and_odds_on_this": "I cataloghi, portoni e probabilità su questa pagina sono forniti da <code>/api/play/economy</code>, che li importa dai moduli del gioco stesso piuttosto che ripeterli, quindi questo riferimento non può discostarsi da ciò che il server addebita. Il denaro è una risorsa di gioco e non lascia mai il mondo; solo gli sbloccaggi della boutique e le giocate a pagamento toccano la catena, e entrambi sono verificati on-chain prima che venga concesso qualcosa. La separata USDC linea cosmetica per il creatore di personaggi standalone è documentata sotto <a href=\"/fits\">Adattamenti</a>.",
 		"the_open_world_runs_a_real_economy": "Il mondo aperto gestisce un'economia reale: una borsa che puoi perdere, una banca che la protegge, un negozio che prezza ogni transazione lato server, una boutique cosmetica che si regola su Solana, e una ruota con probabilità pubblicate. Fino ad ora dovevi avvicinarti a ogni NPC per apprendere qualcosa. Questo è tutto, in un unico posto.",
 		"the_play_world_economy": "L'economia del mondo /play",
 		"tutorial_earn_and_spend": "Tutorial: guadagna e spendi"

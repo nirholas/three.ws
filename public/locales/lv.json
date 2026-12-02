@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "Spēles iekšējā ekonomika · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "Nekas zemāk nav pārrakstīts ar roku. Lapa lasa tās pašas tabulas, ar kurām autoritatīvais spēles serveris cenas tirdzniecību, tāpēc skaitlis šeit ir skaitlis, ko tev iekasēs.",
 		"read_the_reference_doc": "Lasiet atsauces dokumentu",
-		"the_catalogs_gates_and_odds_on_this": "Katalogi, vārti un izredzes šajā lapā tiek nodrošināti ar <code>/api/play/economy</code>, kas tos importē no spēles pašiem moduļiem, nevis atkārto tos, tāpēc šī atsauce nevar novirzīties no tā, ko serveris iekasē. Nauda ir spēles resurss un nekad neatstāj pasauli; tikai boutique atbloķēšana un maksas griezieni pieskaras ķēdei, un abi tiek pārbaudīti ķēdē pirms jebkā tiek piešķirts. Atsevišķā USDC kosmētikas sliede stāvokļa rakstītāja ir dokumentēta zem <a href=\"/fits\">Fits</a>.",
 		"the_open_world_runs_a_real_economy": "Atvērta pasaule darbojas ar reālu ekonomiku: maciņš, ko vari pazaudēt, banka, kas to aizsargā, veikals, kas nosaka katru tirdzniecību servera pusē, kosmētikas boutique, kas norēķinās uz Solana, un ritenis ar publicētām izredzēm. Līdz šim tev bija jāiet pie katra NPC, lai uzzinātu kaut ko no tā. Tas viss ir šeit, vienā vietā.",
 		"the_play_world_economy": "/play pasaules ekonomika",
 		"tutorial_earn_and_spend": "Mācību programma: pelni un tērē"

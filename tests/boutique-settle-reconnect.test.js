@@ -41,7 +41,7 @@ describe('CommunityNet send wrappers report delivery', () => {
 		const net = new CommunityNet({ name: 'tester' });
 		expect(net.boutiqueSettle('q', SIG)).toBe(false);
 		expect(net.sendChat('hello')).toBe(false);
-		expect(net.spinPaidSettle({}, SIG)).toBe(false);
+		expect(net.spinFree()).toBe(false);
 		expect(net.questAccept('q1')).toBe(false);
 	});
 

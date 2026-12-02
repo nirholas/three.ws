@@ -48,7 +48,6 @@ describe('raw error text is replaced by netErrorMessage', () => {
 		['boutique buy toast', 'src/game/play-systems.js', /toast\?\.\(err\?\.message \|\|/],
 		['avatar upload', 'src/game/avatar-switcher.js', /_setStatus\('error', err\?\.message/],
 		['play gate sign-in', 'src/game/play-gate.js', /error: err\?\.message \|\| 'Sign-in failed/],
-		['spin wheel payment', 'src/game/spin-wheel-ui.js', /'Cancelled in wallet\.' : msg;/],
 		['holder gate and prop upload', 'src/game/coincommunities.js', /(error: err\?\.message \|\||carryError = e\?\.message \|\||const message = err\?\.message \|\|)/],
 	]) {
 		it(name, () => {

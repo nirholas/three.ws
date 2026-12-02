@@ -1,10 +1,10 @@
-// $THREE on-chain token layer — public surface consumed by Task 19 (paid
-// spins) and Task 20 (token-priced listings) and the /api/token endpoint.
+// $THREE on-chain token layer: public surface consumed by pay-per-use compute,
+// token-priced listings, scarcity mints and the /api/token endpoint.
 //
 // Typical consumer flow:
 //   import { issueQuote, verifyAndSettlePayment } from '../_lib/token/index.js';
-//   const { token, quote } = await issueQuote({ purpose:'spin', usd: 0.50,
-//       splitPolicy:'spin', refType:'spin', refId });
+//   const { token, quote } = await issueQuote({ purpose:'consumption', usd: 0.50,
+//       splitPolicy:'consumption', refType:'forge', refId });
 //   // ...client signs+sends one tx, returns { quoteToken: token, txSignature }
 //   await verifyAndSettlePayment({ quoteToken: token, txSignature, userId });
 

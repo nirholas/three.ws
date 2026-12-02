@@ -31,10 +31,6 @@ export const POLICY_COPY = {
 		label: 'Scarcity mints',
 		detail: 'Limited drops, rare-name auctions and pay-to-mint',
 	},
-	spin: {
-		label: 'Spins',
-		detail: 'Paid spins of the in-app wheel',
-	},
 };
 
 export const ROLE_COPY = {
@@ -44,7 +40,7 @@ export const ROLE_COPY = {
 
 // Display order: the policies people meet most first. Anything not listed
 // (a newly added policy) follows in the order the API returns it.
-const POLICY_ORDER = ['consumption', 'marketplace_sale', 'scarcity_mint', 'spin'];
+const POLICY_ORDER = ['consumption', 'marketplace_sale', 'scarcity_mint'];
 
 const esc = (s) =>
 	String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

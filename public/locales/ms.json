@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "Ekonomi dalam permainan · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "Tiada apa di bawah ini ditranskripsi secara manual. Halaman ini membaca jadual yang sama yang digunakan oleh pelayan permainan yang berwibawa untuk harga perdagangan, jadi nombor di sini adalah nombor yang akan anda dikenakan.",
 		"read_the_reference_doc": "Baca dokumen rujukan",
-		"the_catalogs_gates_and_odds_on_this": "Katalog, pintu dan peluang di halaman ini disediakan oleh <code>/api/play/economy</code>, yang mengimportnya dari modul permainan itu sendiri dan bukannya menyatakannya semula, jadi rujukan ini tidak boleh menyimpang dari apa yang dikenakan oleh pelayan. Wang adalah sumber permainan dan tidak pernah meninggalkan dunia; hanya pembukaan butik dan putaran berbayar yang menyentuh rantai, dan kedua-duanya disahkan di rantai sebelum apa-apa diberikan. Rel USDC kosmetik yang berasingan untuk pencipta watak berdiri didokumenkan di bawah <a href=\"/fits\">Fits</a>.",
 		"the_open_world_runs_a_real_economy": "Dunia terbuka menjalankan ekonomi sebenar: dompet yang boleh anda hilang, bank yang melindunginya, kedai yang menetapkan harga setiap perdagangan di sisi pelayan, butik kosmetik yang menyelesaikan di Solana, dan roda dengan peluang yang diterbitkan. Sehingga kini anda perlu mendekati setiap NPC untuk mempelajari mana-mana daripadanya. Ini adalah keseluruhannya, di satu tempat.",
 		"the_play_world_economy": "Ekonomi dunia /play",
 		"tutorial_earn_and_spend": "Tutorial: hasil dan belanja"

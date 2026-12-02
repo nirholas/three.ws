@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "L'économie en jeu · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "Rien ci-dessous n'est transcrit à la main. La page lit les mêmes tables avec lesquelles le serveur de jeu autoritaire fixe les prix des échanges, donc un nombre ici est le nombre que vous serez facturé.",
 		"read_the_reference_doc": "Lisez le document de référence",
-		"the_catalogs_gates_and_odds_on_this": "Les catalogues, barrières et cotes sur cette page sont fournis par <code>/api/play/economy</code>, qui les importe des propres modules du jeu plutôt que de les reformuler, donc cette référence ne peut pas s'écarter de ce que le serveur facture. L'argent est une ressource de jeu et ne quitte jamais le monde ; seules les déblocages de boutique et les tours payants touchent la chaîne, et les deux sont vérifiés sur la chaîne avant que quoi que ce soit ne soit accordé. Le rail USDCcosmétiques séparé pour le créateur de personnage autonome est documenté sous <a href=\"/fits\">Fits</a>.",
 		"the_open_world_runs_a_real_economy": "Le monde ouvert fonctionne avec une économie réelle : un porte-monnaie que vous pouvez perdre, une banque qui le protège, un magasin qui fixe le prix de chaque échange côté serveur, une boutique de cosmétiques qui se règle sur Solana, et une roue avec des cotes publiées. Jusqu'à présent, vous deviez vous approcher de chaque PNJ pour apprendre quoi que ce soit. Voici l'ensemble, au même endroit.",
 		"the_play_world_economy": "L'économie du monde /play",
 		"tutorial_earn_and_spend": "Tutoriel : gagner et dépenser"

@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "Mängusisene majandus · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "Allpool ei ole midagi käsitsi transkribeeritud. Leht loeb samu tabeleid, millega autoriteetne mänguserver hindab tehinguid, seega number siin on number, mida sinult küsitakse.",
 		"read_the_reference_doc": "Loe viidatud dokumenti",
-		"the_catalogs_gates_and_odds_on_this": "Kataloogid, väravad ja võimalused sellel lehel on saadud <code>/api/play/economy</code>, mis impordib need mängu enda moodulitest, mitte ei kordas neid, seega see viide ei saa erineda sellest, mida server küsib. Raha on mängu ressurss ja ei lahku kunagi maailmast; ainult butiigi avamised ja tasulised keerutused puudutavad ahelat, ja mõlemad on enne midagi andmist ahelas kinnitatud. Eraldi USDC kosmeetika rööbastee iseseisva tegelaskuju looja jaoks on dokumenteeritud <a href=\"/fits\">Sobivused</a>.",
 		"the_open_world_runs_a_real_economy": "Avatud maailm toimib reaalse majanduse alusel: rahakott, mille võid kaotada, pank, mis seda kaitseb, pood, mis hindab iga tehingut serveripoolset, kosmeetika butiik, mis lahendab Solana alusel, ja ratas, millel on avaldatud võimalused. Kuni nüüd pidid sa iga NPC juurde minema, et sellest midagi teada saada. See on kogu asi, ühes kohas.",
 		"the_play_world_economy": "/play maailma majandus",
 		"tutorial_earn_and_spend": "Juhend: teenida ja kulutada"

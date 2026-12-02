@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "Gospodarka w grze · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "Nic poniżej nie jest przepisane ręcznie. Strona odczytuje te same tabele, z których autorytatywny serwer gry wycenia transakcje, więc liczba tutaj to liczba, którą zostaniesz obciążony.",
 		"read_the_reference_doc": "Przeczytaj dokument referencyjny",
-		"the_catalogs_gates_and_odds_on_this": "Katalogi, bramy i szanse na tej stronie są dostarczane przez <code>/api/play/economy</code>, które importuje je z własnych modułów gry, zamiast je powtarzać, więc ten przewodnik nie może odbiegać od tego, co serwer pobiera. Gotówka jest zasobem gry i nigdy nie opuszcza świata; tylko odblokowania w butiku i płatne obroty dotykają łańcucha, a oba są weryfikowane w łańcuchu przed przyznaniem czegokolwiek. Oddzielna USDC szyna kosmetyków dla samodzielnego kreatora postaci jest udokumentowana w <a href=\"/fits\">Dopasowania</a>.",
 		"the_open_world_runs_a_real_economy": "Otwarte świat prowadzi prawdziwą gospodarkę: portfel, który możesz stracić, bank, który go chroni, sklep, który wycenia każdą transakcję po stronie serwera, butik kosmetyczny, który rozlicza się na Solana, oraz koło z opublikowanymi szansami. Do tej pory musiałeś podchodzić do każdego NPC, aby się o tym dowiedzieć. To wszystko, w jednym miejscu.",
 		"the_play_world_economy": "Gospodarka świata /play",
 		"tutorial_earn_and_spend": "Samouczek: zarabiaj i wydawaj"

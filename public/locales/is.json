@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "Efnahagur í leiknum · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "Ekkert hér að neðan er afritað handvirkt. Síðan les sömu töflur sem valin leikjaserverinn verðleggur viðskipti með, svo tala hér er sú tala sem þú verður rukkaður um.",
 		"read_the_reference_doc": "Lesa skjal um tilvísun",
-		"the_catalogs_gates_and_odds_on_this": "Katalógarnir, hliðin og líkurnar á þessari síðu eru þjónustaðar af <code>/api/play/economy</code>, sem flytur þau inn frá eigin einingum leiksins frekar en að endurtaka þau, svo þessi tilvísun getur ekki flakkað frá því sem serverinn rukkar. Peningar eru auðlind í leiknum og fara aldrei úr heiminum; aðeins búðarlokun og greidd snúningur snerta keðjuna, og báðir eru staðfestir á keðjunni áður en neitt er veitt. Aðskilinn USDC snyrtivörur braut fyrir sjálfstæðan persónuskapar er skráð undir <a href=\"/fits\">Passar</a>.",
 		"the_open_world_runs_a_real_economy": "Opni heimurinn rekur raunverulegt efnahagskerfi: veski sem þú getur tapað, banki sem verndar það, verslun sem verðleggur hvert viðskipti á þjónustuhlið, snyrtivörubúð sem skilar á Solana, og hjól með birtum líkum. Hingað til hefurðu þurft að ganga að hverju NPC til að læra um það. Þetta er allt saman, á einum stað.",
 		"the_play_world_economy": "Efnahagur í /play heiminum",
 		"tutorial_earn_and_spend": "Kennsla: græða og eyða"

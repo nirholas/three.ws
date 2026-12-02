@@ -19970,7 +19970,6 @@
 		"meta_twitter_title": "Nền kinh tế trong trò chơi · three.ws",
 		"nothing_below_is_transcribed_by_hand_the": "Không có gì bên dưới được sao chép bằng tay. Trang này đọc cùng một bảng mà máy chủ trò chơi định giá giao dịch, vì vậy một số ở đây là số bạn sẽ bị tính phí.",
 		"read_the_reference_doc": "Đọc tài liệu tham khảo",
-		"the_catalogs_gates_and_odds_on_this": "Các danh mục, cổng và tỷ lệ trên trang này được phục vụ bởi <code>/api/play/economy</code>, mà nhập chúng từ các mô-đun của trò chơi thay vì lặp lại chúng, vì vậy tài liệu tham khảo này không thể lệch khỏi những gì máy chủ tính phí. Tiền mặt là một tài nguyên trong trò chơi và không bao giờ rời khỏi thế giới; chỉ có các mở khóa boutique và vòng quay trả phí chạm vào chuỗi, và cả hai đều được xác minh trên chuỗi trước khi bất cứ điều gì được cấp. Đường ray USDC mỹ phẩm riêng cho trình tạo nhân vật độc lập được tài liệu hóa dưới <a href=\"/fits\">Fits</a>.",
 		"the_open_world_runs_a_real_economy": "Thế giới mở vận hành một nền kinh tế thực: một ví bạn có thể mất, một ngân hàng bảo vệ nó, một cửa hàng định giá mọi giao dịch từ phía máy chủ, một boutique mỹ phẩm định cư trên Solana, và một bánh xe với tỷ lệ đã công bố. Cho đến bây giờ, bạn phải đến từng NPC để tìm hiểu bất kỳ điều gì. Đây là toàn bộ, trong một nơi.",
 		"the_play_world_economy": "Nền kinh tế thế giới /play",
 		"tutorial_earn_and_spend": "Hướng dẫn: kiếm và chi tiêu"

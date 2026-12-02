@@ -508,58 +508,6 @@
 	font-weight: var(--weight-semibold, 600);
 }
 
-.pe-splitfig {
-	margin: 0;
-}
-.pe-splitbar {
-	display: flex;
-	overflow: hidden;
-	height: 14px;
-	border-radius: var(--radius-pill, 999px);
-	border: 1px solid var(--stroke, rgba(255, 255, 255, 0.1));
-}
-.pe-splitbar-seg {
-	width: var(--w, 50%);
-}
-.pe-splitbar-rewards {
-	background: color-mix(in srgb, var(--pe-chain) 62%, transparent);
-}
-.pe-splitbar-treasury {
-	background: color-mix(in srgb, var(--pe-cash) 62%, transparent);
-}
-.pe-splitlegend {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 6px 20px;
-	margin-top: 10px;
-	font-size: var(--text-xs, 0.75rem);
-}
-.pe-splitkey {
-	display: inline-flex;
-	align-items: center;
-	gap: 7px;
-}
-.pe-splitdot {
-	flex: none;
-	width: 10px;
-	height: 10px;
-	border-radius: var(--radius-pill, 999px);
-}
-.pe-splitkey-rewards .pe-splitdot {
-	background: var(--pe-chain);
-}
-.pe-splitkey-treasury .pe-splitdot {
-	background: var(--pe-cash);
-}
-.pe-splitpct {
-	font-weight: var(--weight-semibold, 600);
-	font-variant-numeric: tabular-nums;
-	color: var(--ink-bright, #fff);
-}
-.pe-splitname {
-	color: var(--ink-dim, #9aa1ad);
-}
-
 /* --- stats + odds -------------------------------------------------------- */
 
 .pe-stats {

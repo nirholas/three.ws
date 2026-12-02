@@ -8,6 +8,8 @@ process.env.GAME_TOKEN_SECRET = 'test-secret-for-game-token-legs';
 import { Keypair } from '@solana/web3.js';
 const TREASURY_KEY = Keypair.generate().publicKey.toBase58();
 const OTHER_KEY = Keypair.generate().publicKey.toBase58();
+const BUYER_KEY = Keypair.generate().publicKey.toBase58();
+const BLOCKHASH = Keypair.generate().publicKey.toBase58();
 process.env.GAME_TOKEN_TREASURY = TREASURY_KEY;
 
 const state = { tx: null };
@@ -16,6 +18,12 @@ vi.mock('@solana/web3.js', async (orig) => {
 	class Connection {
 		async getParsedTransaction() {
 			return state.tx;
+		}
+		async getAccountInfo() {
+			return { lamports: 1 };
+		}
+		async getLatestBlockhash() {
+			return { blockhash: BLOCKHASH };
 		}
 	}
 	return { ...real, Connection };
@@ -120,5 +128,51 @@ describe('shared rewards/treasury token account', () => {
 		});
 		state.tx = await txPaying('n4', { [await ata(other)]: 500, [await ata(TREASURY)]: 500 });
 		expect((await gt.verifySpinPayment({ quoteToken, txSig: SIG })).ok).toBe(true);
+	});
+});
+
+// Holder rewards and paid spins are closed (docs/closed-products.md). A $THREE
+// purchase pays the treasury, plus the coin creator when there is one, and
+// nothing is routed to a holder-rewards wallet even when one is still set.
+describe('closed holder rewards and paid spins', () => {
+	beforeEach(() => {
+		state.tx = null;
+		process.env.THREE_REWARDS_WALLET = OTHER_KEY;
+		process.env.GAME_TOKEN_REWARDS = OTHER_KEY;
+	});
+
+	it('no longer builds a paid spin or exposes a rewards sink', () => {
+		expect(gt.buildSpinPayment).toBeUndefined();
+		expect(gt.REWARDS_SINK).toBeUndefined();
+		expect(gt.splitTreasuryRewards).toBeUndefined();
+	});
+
+	it('splits a sale between the creator and the treasury only', () => {
+		expect(gt.splitCreatorTreasury(1000n, 4000)).toEqual({ creator: 400n, treasury: 600n });
+		expect(gt.splitCreatorTreasury(1001n, 0)).toEqual({ creator: 0n, treasury: 1001n });
+	});
+
+	it('builds a boutique purchase that pays the whole amount to the treasury', async () => {
+		const built = await gt.buildTokenPurchase({ buyerWallet: BUYER_KEY, amountRaw: 1000n, purpose: 'boutique' });
+		expect(built.quote.treasuryRaw).toBe('1000');
+		expect(built.quote).not.toHaveProperty('rewardsAddr');
+		expect(built.quote).not.toHaveProperty('rewardsRaw');
+		const nonce = built.quote.nonce;
+		state.tx = await txPaying(nonce, { [await ata(TREASURY)]: 999 });
+		expect((await gt.verifyTokenPurchase({ quoteToken: built.quoteToken, txSig: SIG, purpose: 'boutique' })).ok).toBe(false);
+		state.tx = await txPaying(nonce, { [await ata(TREASURY)]: 1000 });
+		expect((await gt.verifyTokenPurchase({ quoteToken: built.quoteToken, txSig: SIG, purpose: 'boutique' })).ok).toBe(true);
+	});
+
+	it('pays a coin creator their share and the treasury the rest', async () => {
+		const built = await gt.buildTokenPurchase({
+			buyerWallet: BUYER_KEY,
+			amountRaw: 1000n,
+			purpose: 'boutique',
+			creator: { wallet: OTHER_KEY, bps: 2500 },
+		});
+		expect(built.quote).toMatchObject({ creatorAddr: OTHER_KEY, creatorRaw: '250', treasuryRaw: '750' });
+		state.tx = await txPaying(built.quote.nonce, { [await ata(OTHER_KEY)]: 250, [await ata(TREASURY)]: 750 });
+		expect((await gt.verifyTokenPurchase({ quoteToken: built.quoteToken, txSig: SIG, purpose: 'boutique' })).ok).toBe(true);
 	});
 });
