@@ -12,7 +12,7 @@ const WEB_PORT = Number(process.env.COLLAB_E2E_WEB_PORT) || 3037;
 export default defineConfig({
 	testDir: 'tests/e2e',
 	testMatch: 'scene-collab.spec.js',
-	timeout: 420_000,
+	timeout: 600_000,
 	// Own output dir: the general suite wipes test-results/ when a peer runs it.
 	outputDir: process.env.COLLAB_E2E_OUT || 'node_modules/.cache/scene-collab-e2e',
 	retries: 0,

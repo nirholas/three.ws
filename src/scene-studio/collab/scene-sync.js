@@ -479,7 +479,7 @@ export class SceneSync {
 			this.reorder();
 			if (sceneChanged) this.applySceneProps();
 			editor.signals.sceneGraphChanged.dispatch();
-			editor.signals.refreshSidebarObject3D.dispatch(editor.selected);
+			if (editor.selected) editor.signals.refreshSidebarObject3D.dispatch(editor.selected);
 		} finally {
 			this.applying = false;
 		}

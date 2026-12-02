@@ -39,6 +39,9 @@ src/scene-studio/
 │                    screenshot + undoable version per mutating prompt
 ├── tsl-editor.js    Nodes sidebar tab: dropdown-wired TSL material graph editor
 │                    for the selected object
+├── collab/          Real-time co-editing (shared Yjs document, presence, pinned
+│                    comments, per-user undo, invite links), see
+│                    ../../docs/scene-studio-co-editing.md
 ├── empty-state.js   First-run overlay over the empty grid, retires on first object
 ├── remote-scene.js  Strips scripts and history from a scene opened by #file= link
 ├── toolbar-a11y.js  Accessible names for the icon-only controls: the transform
@@ -163,3 +166,10 @@ behaves identically to a manual drag-and-drop import.
   [tests/scene-studio-actions.test.js](../../tests/scene-studio-actions.test.js).
 - The page entry in [data/pages.json](../../data/pages.json) (`path: "/scene"`)
   feeds the sitemap, `llms.txt`, and the changelog.
+
+## Co-editing
+
+The **Collab** tab turns the open scene into a shared room. The Yjs document
+schema lives in [collab/doc-schema.js](collab/doc-schema.js) and is described in
+[docs/scene-studio-co-editing.md](../../docs/scene-studio-co-editing.md). The
+live document is `editor.collab.doc` once joined.
