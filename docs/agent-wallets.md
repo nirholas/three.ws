@@ -24,6 +24,18 @@ This is the same secret box used for coin treasuries and the launcher, so every 
 
 **What this means honestly:** the platform can sign for the agent. That is the point — an autonomous agent that needs you to approve each transaction is not autonomous. What the platform gives you in exchange is that everything it *can* do is capped by policy you set, halted by a freeze you control, recorded in an audit trail, and provable on-chain. See [custody.md](custody.md).
 
+## New accounts do not get a platform-held wallet
+
+An account opened on or after 2 December 2026 never receives a key held by three.ws. The cutoff lives in `api/_lib/custody-policy.js` and is keyed on `users.created_at`; it fails closed, so an owner the platform cannot resolve counts as new.
+
+- Creating an agent still works. A new-account agent is created walletless (`wallet_address` is null and no encrypted key is stored), and the owner connects their own wallet and signs their own transactions. `getAgentSigner` defaults such an agent to `external` instead of `platform`.
+- Anything that would mint a key lazily (`ensureAgentWallet`, `getOrCreateAgentSolanaWallet`, `getOrCreateAgentEvmWallet`, `POST /api/agents/:id/wallet/provision`, importing a key, launching a coin from the platform signer) answers HTTP 451 with `{ "error": "product_closed", "product": "platform_custody" }` and an `info_path` of `/legal/closed-products`.
+- Switching a new-account agent to `platform` signing in `PUT /api/agents/:id/signer` is refused the same way.
+- Agents transferred through the marketplace to a new-account buyer change hands walletless. The old wallet is swept to the seller and the old keys are removed. A listing that includes the wallet balance cannot be bid on by a new-account buyer.
+- Accounts opened before the cutoff are unchanged, and withdrawals are never blocked for anyone.
+
+`tests/custody-mint-guard.test.js` scans `api/` and `workers/` and fails when a key generator is called without the policy check.
+
 ## Who can spend
 
 Five paths move funds out of an agent wallet, and **all five pass through one policy module** before anything is signed:

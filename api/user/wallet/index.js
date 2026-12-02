@@ -120,7 +120,9 @@ export default wrap(async (req, res) => {
 	`;
 
 	if (!row) {
-		return json(res, 200, { wallet: null });
+		// custody_available tells the page whether it may offer to create a
+		// platform-held wallet or must send the account to its own wallet instead.
+		return json(res, 200, { wallet: null, custody_available: await custodyAllowedForUser(session.id) });
 	}
 
 	// Read every leg in parallel; no single failure may block the others. The SOL

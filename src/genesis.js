@@ -362,7 +362,7 @@ async function beginGenesis() {
 			solana_address: wallet.solana_address,
 			wallet_address: wallet.wallet_address,
 		};
-		setStep('wallet', 'done', 'Wallet live.');
+		setStep('wallet', 'done', wallet.solana_address || wallet.wallet_address ? 'Wallet live.' : 'Ready. You connect your own wallet.');
 		if (state.abort.signal.aborted) return;
 
 		// 3) Persona + voice + name onto the agent.
@@ -544,6 +544,9 @@ async function provisionWallet(agentId, forkAgent) {
 		signal: state.abort.signal,
 	});
 	const data = await readJson(res);
+	// A new account owns its wallet (custody cutoff): the agent is created without
+	// a platform-held one and the owner connects theirs later.
+	if (res.status === 451 && data?.error === 'product_closed') return { solana_address: null, wallet_address: null };
 	if (!res.ok) throw new Error(apiError(data, 'Could not provision the wallet.'));
 	return { solana_address: data.solana_address, wallet_address: data.wallet_address };
 }
@@ -635,12 +638,12 @@ function shorten(addr) {
 	return shortAddress(addr, 6, 6, { empty: '\u2014' });
 }
 
-function walletRow(chainLabel, address) {
+function walletRow(chainLabel, address, emptyText = 'Provisioning…') {
 	const row = document.createElement('div');
 	row.className = 'gx-addr';
 	const left = document.createElement('div');
 	left.className = 'gx-addr-l';
-	left.innerHTML = `<div class="gx-addr-chain">${chainLabel}</div><code title="${address || ''}">${address ? shorten(address) : 'Provisioning…'}</code>`;
+	left.innerHTML = `<div class="gx-addr-chain">${chainLabel}</div><code title="${address || ''}">${address ? shorten(address) : emptyText}</code>`;
 	row.appendChild(left);
 	if (address) {
 		const copy = document.createElement('button');
@@ -679,8 +682,12 @@ function renderReveal(name) {
 
 	const wallets = $('#gx-wallets');
 	wallets.innerHTML = '';
-	wallets.appendChild(walletRow('Solana', agent.solana_address));
-	wallets.appendChild(walletRow('EVM · Base', agent.wallet_address));
+	// A new account owns its wallet (custody cutoff), so no platform-held address
+	// is coming: say that instead of showing a spinner label that never resolves.
+	const ownWallet = 'You connect your own wallet';
+	const walletless = !agent.solana_address && !agent.wallet_address;
+	wallets.appendChild(walletRow('Solana', agent.solana_address, walletless ? ownWallet : undefined));
+	wallets.appendChild(walletRow('EVM · Base', agent.wallet_address, walletless ? ownWallet : undefined));
 
 	$('#gx-cta-fund').href = `/agents/${agent.id}/wallet#deposit`;
 	$('#gx-cta-open').href = agent.home_url || `/agents/${agent.id}`;

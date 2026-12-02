@@ -20,6 +20,10 @@ Three things about that page are worth knowing before you use it:
 
 Page code: `pages/wallet.html`, `src/master-wallet.js` (controller), `src/wallet-api.js` (the client), `src/wallet-deposit.js` (the deposit sheet), `public/master-wallet.css`. Not to be confused with `src/wallet.js`, which connects an **external** wallet such as Phantom and has nothing to do with the custodial master wallet. Also distinct is `GET /api/me/wallet` (`api/me/wallet.js`), which reads live SOL and USDC balances of the primary Solana wallet you linked to your account. That wallet is yours and non-custodial, the platform never holds its key, and the route is read only: it accepts a session or a bearer token with `wallet:read` and is also exposed as the `get_private_wallet_balance` and `get_wallet_summaries` MCP tools. It has no send path and never touches the master wallet.
 
+## New accounts connect their own wallet
+
+A master wallet is platform-held, so only accounts opened before 2 December 2026 can have one. For a newer account `POST /api/user/wallet` answers HTTP 451 (`product_closed`, product `platform_custody`) and inserts nothing, and `GET /api/user/wallet` returns `{ "wallet": null, "custody_available": false }`. The `/wallet` page then shows "Connect your own wallet" with a link to `/legal/closed-products` instead of the create button. An existing master wallet keeps working and can always send.
+
 ## Master wallet vs agent wallet
 
 They are different wallets with different jobs, and mixing them up is the single most common mistake here.

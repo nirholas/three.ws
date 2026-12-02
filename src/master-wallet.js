@@ -38,15 +38,17 @@ import {
 import { openDepositSheet } from './wallet-deposit.js';
 import { ensureRiskAck } from './shared/risk-ack.js';
 import { shortAddress } from './shared/address.js';
+import { CLOSED_COPY, CLOSED_INFO_PATH } from './shared/closed-product.js';
 
 const root = document.getElementById('wlt-root');
 const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 
 /** Live page state. Re-rendered wholesale; small enough that diffing is noise. */
 const state = {
-	phase: 'loading', // loading | anon | empty | ready | error
+	phase: 'loading', // loading | anon | empty | selfcustody | ready | error
 	wallet: null,
 	error: null,
+	connected: null, // address of the wallet the visitor connected on this page
 	tab: 'send', // send | fund | history
 	history: { status: 'idle', items: [], error: null },
 	agents: { status: 'idle', items: [], error: null },
@@ -194,6 +196,33 @@ function anonState() {
 			<div class="wlt-hero-actions">
 				<a class="wlt-btn wlt-btn--primary wlt-btn--lg" href="/login?next=${next}">Sign in to continue</a>
 				<a class="wlt-btn wlt-btn--lg" href="/docs/user-wallet">How it works</a>
+			</div>
+		</section>`;
+}
+
+/**
+ * A new account (opened on or after the custody cutoff) never gets a wallet
+ * held by the platform. The way forward is its own wallet, so the page says
+ * that plainly and puts the connect button first.
+ */
+function selfCustodyState() {
+	const c = CLOSED_COPY.platform_custody;
+	const connected = state.connected;
+	return `
+		<section class="wlt-hero" data-closed-product="platform_custody">
+			<span class="wlt-eyebrow">Your wallet</span>
+			<h1 class="wlt-hero-title">Connect your own wallet</h1>
+			<p class="wlt-hero-sub">${esc(c.description)}</p>
+			<ul class="wlt-bullets">
+				<li><strong>You hold the keys.</strong> three.ws never sees them.</li>
+				<li><strong>You approve every transaction</strong> in your wallet before it is sent.</li>
+				<li>${esc(c.still_open)}</li>
+			</ul>
+			<div class="wlt-hero-actions">
+				<button class="wlt-btn wlt-btn--primary wlt-btn--lg" type="button" data-act="connect" ${state.busy ? 'disabled' : ''}>
+					${connected ? `Connected: ${esc(shortAddress(connected, 4, 4))}` : state.busy ? 'Connecting…' : 'Connect your wallet'}
+				</button>
+				<a class="wlt-btn wlt-btn--lg" href="${CLOSED_INFO_PATH}">Why it works this way</a>
 			</div>
 		</section>`;
 }
@@ -545,6 +574,7 @@ function render() {
 		loading: skeleton,
 		anon: anonState,
 		empty: emptyState,
+		selfcustody: selfCustodyState,
 		error: errorState,
 		ready: readyState,
 	};
@@ -568,7 +598,7 @@ async function loadWallet() {
 		return;
 	}
 	if (!res.data?.wallet) {
-		state.phase = 'empty';
+		state.phase = res.data?.custody_available === false ? 'selfcustody' : 'empty';
 		render();
 		return;
 	}
@@ -599,13 +629,26 @@ async function loadAgents() {
 
 // ── Actions ──────────────────────────────────────────────────────────────────
 
+async function onConnect() {
+	state.busy = true;
+	render();
+	try {
+		const { connectWallet, getConnectedWalletAddress } = await import('./wallet.js');
+		await connectWallet();
+		state.connected = getConnectedWalletAddress();
+	} finally {
+		state.busy = false;
+		render();
+	}
+}
+
 async function onCreate() {
 	state.busy = true;
 	render();
 	const res = await createWallet();
 	state.busy = false;
 	if (!res.ok) {
-		state.phase = 'error';
+		state.phase = res.status === 451 && res.code === 'product_closed' ? 'selfcustody' : 'error';
 		state.error = humanError(res);
 		render();
 		return;
@@ -810,6 +853,7 @@ root.addEventListener('click', (e) => {
 	if (!el) return;
 	const act = el.dataset.act;
 	if (act === 'create') return void onCreate();
+	if (act === 'connect') return void onConnect();
 	if (act === 'reload' || act === 'refresh') return void loadWallet();
 	if (act === 'deposit') return void onDeposit();
 	if (act === 'reload-history') return void loadHistory();

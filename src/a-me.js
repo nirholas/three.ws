@@ -16,6 +16,7 @@
 import { onchainBadgeHTML } from './shared/onchain-badge.js';
 import { walletChipHTML, wireWalletChips } from './shared/agent-wallet-chip.js';
 import { shortAddress } from './shared/address.js';
+import { renderClosedNotice } from './shared/closed-product.js';
 
 const MONO = `'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace`;
 
@@ -523,6 +524,20 @@ async function handleCreateWallet(btn) {
 			headers: token ? { 'x-csrf-token': token } : {},
 		});
 		const d = await r.json().catch(() => ({}));
+		if (r.status === 451 && d.error === 'product_closed') {
+			// New accounts own their wallet: replace the button with the closed
+			// notice, which carries the Connect your wallet path.
+			const notice = renderClosedNotice(d);
+			const connect = document.createElement('a');
+			connect.className = 'closed-product-notice__link';
+			connect.href = '/wallet';
+			connect.textContent = 'Connect your wallet';
+			connect.style.display = 'block';
+			connect.style.marginBottom = '6px';
+			notice.insertBefore(connect, notice.lastChild);
+			btn.replaceWith(notice);
+			return;
+		}
 		if (!r.ok) throw new Error(d.message || d.error || `provision failed (${r.status})`);
 		// Swap the CTA for the same owner-tier wallet chip the cards render, so a
 		// freshly-provisioned wallet looks identical to a pre-existing one.

@@ -9,6 +9,10 @@ The four guarantees, each with a verification path:
 3. **You can check it.** Every wallet's balance is committed into a Merkle attestation on a schedule, and you can re-verify your leaf in your own browser.
 4. **You can lose your keys, or die, without losing the wallet.** Social recovery and a dead-man's-switch inheritance flow transfer ownership, never the secret.
 
+## New accounts hold their own keys
+
+From 2 December 2026 an account never receives a platform-held key (`api/_lib/custody-policy.js`). Wallet provisioning, key import and platform signing for such an account answer HTTP 451 with code `product_closed`, and the owner connects their own wallet. Accounts opened earlier keep their wallets untouched, and every withdraw and export path stays open. See [agent wallets](agent-wallets.md#new-accounts-do-not-get-a-platform-held-wallet).
+
 ## Spend limits: caps enforced before signing
 
 Limits live per agent and are owner-configurable from the wallet hub (API: `GET/PUT /api/agents/:id/solana/limits`):

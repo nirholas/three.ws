@@ -73,6 +73,11 @@ export const CLOSED_COPY = Object.freeze({
 		description: 'Posting a funded human task is closed.',
 		still_open: 'Funded tasks already posted can be approved, cancelled or refunded as before.',
 	},
+	platform_custody: {
+		title: 'Platform-held wallets for new accounts',
+		description: 'Accounts opened on or after 2 December 2026 do not get a wallet held by three.ws. You connect your own wallet and sign your own transactions.',
+		still_open: 'Accounts created before 2 December 2026 keep their wallets, and withdrawals are never blocked.',
+	},
 	perps_live: {
 		title: 'Live perpetual futures',
 		description: 'Live perpetual futures are closed.',

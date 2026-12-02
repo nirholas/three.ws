@@ -501,7 +501,9 @@ registerWalletTab({
 			const dirty = on !== snap.service.active
 				|| String(d.price) !== String(snap.service.price_usd ?? '')
 				|| d.description !== (snap.service.description || '');
-			const fixWallet = !snap.pay_to?.solana
+			const fixWallet = !snap.pay_to?.solana && state.apiWalletClosed
+				? `<p class="awh-help" style="margin-top:8px">New accounts do not get a wallet held by three.ws, so this agent is paid to a wallet you own. <a href="/wallet">Connect your wallet</a> to continue, or read <a href="/legal/closed-products">why it works this way</a>.</p>`
+				: !snap.pay_to?.solana
 				? `<div class="awh-earn-save-row" style="margin-top:8px"><button class="awh-btn" type="button" data-act="api-provision" ${state.apiProvisioning ? 'disabled' : ''}>${state.apiProvisioning ? 'Creating wallet…' : 'Create its Solana wallet'}</button></div>`
 				: '';
 			const blockerHtml = blockers.length && !snap.service.active
@@ -660,6 +662,10 @@ registerWalletTab({
 			if (res.ok) {
 				toast('Solana wallet created');
 				await loadApi();
+			} else if (res.status === 451 && res.code === 'product_closed') {
+				state.apiWalletClosed = true;
+				toast(res.message);
+				renderApi();
 			} else {
 				toast(res.message || 'Could not create the wallet');
 				renderApi();
