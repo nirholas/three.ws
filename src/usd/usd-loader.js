@@ -58,9 +58,40 @@ export function usdRuntimeSupport() {
 
 let runtimePromise = null;
 
+// The engine reports material mapping limits through console.warn and its own diagnostics
+// ("Warning: in ...") through stderr, which reaches console.error. The runtime keeps the console
+// functions that exist when it starts, so the filter is installed once before it loads and routes
+// those lines to whichever open() call is collecting. They describe the file, not a fault in the
+// viewer, so they become notes the page can show.
+let engineSink = null;
+let consoleFiltered = false;
+
+function installEngineConsoleFilter() {
+	if (consoleFiltered) return;
+	consoleFiltered = true;
+	const note = (text) => {
+		const clean = text.replace(/\s+/g, ' ').trim();
+		if (!engineSink.includes(clean)) engineSink.push(clean);
+	};
+	const originalWarn = console.warn;
+	const originalError = console.error;
+	console.warn = (...args) => {
+		const text = args.map(String).join(' ');
+		if (engineSink && text.startsWith('[USD material]')) note(text.replace(/^\[USD material\]\s*/, ''));
+		else originalWarn.apply(console, args);
+	};
+	console.error = (...args) => {
+		const text = args.map(String).join(' ');
+		const m = engineSink && /^Warning: in (\S+) at line \d+ of \S+ -- (.*)$/s.exec(text);
+		if (m) note(`${m[1]}: ${m[2]}`);
+		else originalError.apply(console, args);
+	};
+}
+
 /** Load the OpenUSD runtime once and share it. Resolves to { USDLoader, pxr, ... }. */
 function loadRuntime() {
 	if (!runtimePromise) {
+		installEngineConsoleFilter();
 		runtimePromise = (async () => {
 			const [loaderMod, pxrMod] = await Promise.all([
 				import('@openusd-wasm/three-loader'),
@@ -489,11 +520,24 @@ async function fetchBytes(url, signal) {
 	return res.arrayBuffer();
 }
 
-function wrapInMeters(inner, metersPerUnit) {
+export function wrapInMeters(inner, metersPerUnit) {
 	const wrapper = new Group();
 	wrapper.name = 'usd-root';
 	wrapper.add(inner);
 	wrapper.scale.setScalar(metersPerUnit);
+	// A skinned mesh keeps the bind matrix it was given before the wrapper existed. Bone and mesh
+	// world matrices now both carry the unit scale, so fold the wrapper scale out of the bone inverses and rebind, or it applies twice.
+	wrapper.updateMatrixWorld(true);
+	const unscale = wrapper.matrixWorld.clone().invert();
+	const seen = new Set();
+	inner.traverse((o) => {
+		if (!o.isSkinnedMesh || !o.skeleton) return;
+		if (!seen.has(o.skeleton)) {
+			seen.add(o.skeleton);
+			for (const m of o.skeleton.boneInverses) m.multiply(unscale);
+		}
+		o.bind(o.skeleton, o.matrixWorld);
+	});
 	return wrapper;
 }
 
@@ -569,35 +613,13 @@ async function openWithRuntime(bytes, opts, stageEvent) {
 	let current = [...(variantSelections || [])];
 	let parsed = null;
 
-	/**
-	 * The engine reports material mapping limits through console.warn and its own diagnostics
-	 * ("Warning: in ...") through stderr, which reaches console.error. They describe the file,
-	 * not a fault in the viewer, so they are collected as notes the page can show.
-	 */
 	async function collectingNotes(work) {
-		const originalWarn = console.warn;
-		const originalError = console.error;
 		const collected = [];
-		const note = (text) => {
-			const clean = text.replace(/\s+/g, ' ').trim();
-			if (!collected.includes(clean)) collected.push(clean);
-		};
-		console.warn = (...args) => {
-			const text = args.map(String).join(' ');
-			if (text.startsWith('[USD material]')) note(text.replace(/^\[USD material\]\s*/, ''));
-			else originalWarn.apply(console, args);
-		};
-		console.error = (...args) => {
-			const text = args.map(String).join(' ');
-			const m = /^Warning: in (\S+) at line \d+ of \S+ -- (.*)$/s.exec(text);
-			if (m) note(`${m[1]}: ${m[2]}`);
-			else originalError.apply(console, args);
-		};
+		engineSink = collected;
 		try {
 			return { result: await work(), notes: collected };
 		} finally {
-			console.warn = originalWarn;
-			console.error = originalError;
+			engineSink = null;
 		}
 	}
 
@@ -709,7 +731,6 @@ async function openWithRuntime(bytes, opts, stageEvent) {
 	return doc;
 }
 
-const TEXTURE_SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'bumpMap', 'displacementMap', 'specularMap'];
 
 /**
  * A material can reference a texture whose image the stage does not carry. Left in place it makes
@@ -723,8 +744,8 @@ function dropEmptyTextures(scene) {
 		for (const m of mats) {
 			if (seen.has(m)) continue;
 			seen.add(m);
-			for (const slot of TEXTURE_SLOTS) {
-				if (m[slot] && m[slot].image === null) {
+			for (const slot of Object.keys(m)) {
+				if (m[slot] && m[slot].isTexture && !m[slot].image) {
 					m[slot] = null;
 					m.needsUpdate = true;
 					notes.push(`Material ${m.name || '(unnamed)'} references a ${slot} texture the file does not contain, so it is shown without it.`);

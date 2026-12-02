@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { scanLayerText, isUsdName, usdExtension, usdRuntimeSupport } from '../src/usd/usd-loader.js';
+import { Bone, BufferAttribute, BufferGeometry, Box3, Group, MeshBasicMaterial, Skeleton, SkinnedMesh, Vector3 } from 'three';
+import { scanLayerText, isUsdName, usdExtension, usdRuntimeSupport, wrapInMeters } from '../src/usd/usd-loader.js';
 
 const layered = readFileSync(new URL('./fixtures/usd/layered.usda', import.meta.url), 'utf8');
 
@@ -46,5 +47,27 @@ describe('scanLayerText', () => {
 
 	it('is not fooled by hash characters inside strings', () => {
 		expect(scan.header.doc).toContain('# not a comment');
+	});
+});
+
+describe('wrapInMeters on a skinned stage', () => {
+	it('scales a skinned mesh once, not twice (the bind matrix follows the wrapper)', () => {
+		const geometry = new BufferGeometry();
+		geometry.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 100, 0, 0, 0, 100, 0]), 3));
+		geometry.setAttribute('skinIndex', new BufferAttribute(new Uint16Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), 4));
+		geometry.setAttribute('skinWeight', new BufferAttribute(new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]), 4));
+		const bone = new Bone();
+		const mesh = new SkinnedMesh(geometry, new MeshBasicMaterial());
+		const inner = new Group();
+		inner.add(bone, mesh);
+		mesh.bind(new Skeleton([bone]));
+		mesh.bindMode = 'detached';
+		const wrapped = wrapInMeters(inner, 0.01);
+		wrapped.updateMatrixWorld(true);
+		mesh.skeleton.update();
+		const tip = new Vector3();
+		mesh.getVertexPosition(1, tip);
+		tip.applyMatrix4(mesh.matrixWorld);
+		expect(tip.x).toBeCloseTo(1, 4);
 	});
 });
