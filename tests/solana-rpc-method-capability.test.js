@@ -508,7 +508,7 @@ describe('throwDisposition: what a thrown attempt charges the lane', () => {
 	});
 });
 
-describe('solana-rpc proxy: getProgramAccounts must carry a memcmp bound', () => {
+describe('solana-rpc proxy: getProgramAccounts must carry a real bound', () => {
 	const gpa = (filters) => ({
 		jsonrpc: '2.0',
 		id: 1,
@@ -528,10 +528,13 @@ describe('solana-rpc proxy: getProgramAccounts must carry a memcmp bound', () =>
 		expect(rejectReason(gpa([null, 'x', {}]))).toBe('unbounded_scan');
 	});
 
-	it('accepts a memcmp-bounded scan, with or without a dataSize', () => {
+	// A memcmp alone is not a bound, so arbitrary-program scans are refused even
+	// with one; the only admitted shape is the pump dashboard probe, pinned in
+	// tests/solana-rpc-program-scan-guard.test.js.
+	it('refuses a memcmp scan of an arbitrary program, with or without a dataSize', () => {
 		const memcmp = { memcmp: { offset: 0, bytes: '11111111111111111111111111111111' } };
-		expect(rejectReason(gpa([memcmp]))).toBeNull();
-		expect(rejectReason(gpa([{ dataSize: 165 }, memcmp]))).toBeNull();
+		expect(rejectReason(gpa([memcmp]))).toBe('unbounded_scan');
+		expect(rejectReason(gpa([{ dataSize: 165 }, memcmp]))).toBe('unbounded_scan');
 	});
 
 	it('still refuses a bare scan', () => {

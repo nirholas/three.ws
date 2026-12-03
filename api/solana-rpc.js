@@ -23,6 +23,7 @@ import {
 	makeRotatingFetch,
 	classifyRpcBody,
 } from './_lib/solana/connection.js';
+import { PUMP_PROGRAM_ID } from './_lib/solana/programs.js';
 
 // Methods a browser Connection needs to read balances/accounts, build, simulate,
 // send, and confirm transactions. Deliberately excludes getProgramAccounts and
@@ -55,20 +56,35 @@ const ALLOWED_METHODS = new Set([
 	'getVersion',
 ]);
 
-// getProgramAccounts is an unbounded scan in the general case — the prime
-// vector for draining the keyed upstream — so it is NOT in ALLOWED_METHODS.
-// We permit it ONLY when the caller supplies a `filters` array containing at
-// least one memcmp (a dataSize filter alone still scans the whole program)
-// that bounds the result set (e.g. a memcmp on a specific mint, as the pump dashboard's bonding
-// curve probe does). A filtered, slice-limited query is cheap; a bare scan is
-// still refused.
+// getProgramAccounts is an unbounded scan in the general case (the prime
+// vector for draining the keyed upstream), so it is NOT in ALLOWED_METHODS.
+// A memcmp filter alone is no bound: `{ offset: 0, bytes: '1' }` matches every
+// account of a program. The proxy admits exactly the one shape a page sends:
+// the pump dashboard's bonding-curve probe (pages/pump-dashboard.html), which
+// scans the pump program for the curve whose mint (a 32-byte pubkey at offset
+// 30) matches, and reads back one byte. Anything else is refused; a server
+// feature that needs another scan calls solanaConnection() directly.
+const SCAN_PROGRAM = PUMP_PROGRAM_ID;
+const SCAN_MINT_OFFSET = 30;
+const SCAN_MAX_SLICE = 64;
+const SCAN_OPTION_KEYS = new Set(['filters', 'dataSlice', 'encoding', 'commitment']);
+const BASE58_PUBKEY = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
 function isBoundedProgramScan(entry) {
 	if (entry.method !== 'getProgramAccounts') return false;
-	const opts = Array.isArray(entry.params) ? entry.params[1] : null;
+	if (!Array.isArray(entry.params) || entry.params.length !== 2) return false;
+	const [program, opts] = entry.params;
+	if (program !== SCAN_PROGRAM || !opts || typeof opts !== 'object') return false;
+	if (!Object.keys(opts).every((k) => SCAN_OPTION_KEYS.has(k))) return false;
+	const { filters, dataSlice } = opts;
+	if (!Array.isArray(filters) || filters.length !== 1) return false;
+	const m = filters[0]?.memcmp;
+	if (!m || m.offset !== SCAN_MINT_OFFSET || typeof m.bytes !== 'string' || !BASE58_PUBKEY.test(m.bytes)) return false;
+	if (m.encoding != null && m.encoding !== 'base58') return false;
 	return !!(
-		opts &&
-		Array.isArray(opts.filters) &&
-		opts.filters.some((f) => f && typeof f === 'object' && f.memcmp && typeof f.memcmp === 'object')
+		dataSlice &&
+		Number.isInteger(dataSlice.offset) && dataSlice.offset >= 0 &&
+		Number.isInteger(dataSlice.length) && dataSlice.length > 0 && dataSlice.length <= SCAN_MAX_SLICE
 	);
 }
 
