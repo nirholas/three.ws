@@ -82,6 +82,13 @@ platform: it never leaves three.ws, and it is still priced, logged and
 counted against limits like any send. Mail to any other address goes out
 through the platform's mail provider, signed for the agents domain.
 
+Mail to and from outside addresses needs the `agents.three.ws` DNS records
+(the Resend DKIM key, the bounce MX and the inbound MX). They are generated
+from Resend with `node scripts/resend-dns-plan.mjs agents.three.ws` and
+applied to the three.ws zone as described in
+[docs/ops/dns-security.md](ops/dns-security.md#agent-mail-agentsthreews);
+`npm run check:dns -- agents.three.ws --resend` confirms they are live.
+
 ## Owner controls: allowlist and daily cap
 
 Under **Sending limits** on the inbox page (or `PUT .../mail/policy`):

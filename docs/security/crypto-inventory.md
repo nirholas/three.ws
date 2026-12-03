@@ -1,6 +1,6 @@
 # Cryptographic inventory and post-quantum position
 
-Last measured: 2026-12-03. Re-measure the edge with `npm run check:tls`.
+Last measured: 2026-12-03. Re-measure the edge with `npm run check:tls` and DNS with `npm run check:dns`.
 
 This is step 1 ("inventory where cryptography is currently used") of the NSA
 cybersecurity advisory *Immediate Actions to Push Toward Post-Quantum*
@@ -78,6 +78,16 @@ MD5 is used only for the `Content-MD5` upload checksum GCS and S3 require
 (`firehose-archive.js`, `db-archive.js`). SHA-1 is used only for cache keys,
 de-duplication and git blob ids. None of these protect anything.
 
+## 7. DNS and mail authentication
+
+| What | Algorithm or control | Status |
+|---|---|---|
+| DNSSEC for `three.ws` (Namecheap-signed, DS at `.ws`) | ECDSA P-256 with SHA-256 (algorithm 13), DS digest SHA-256 | Signed and validated (KSK tag 62777). A signature scheme, so not harvestable; the post-quantum move waits on DNSSEC algorithm standards and registry support. Moving DNS hosts must remove the DS first ([dns-security.md](../ops/dns-security.md#dnssec)). |
+| CAA | Allows `pki.goog`, `letsencrypt.org`, `ssl.com`, with iodef to security@three.ws | Plan committed in [dns-plans/three.ws.hardening.json](../ops/dns-plans/three.ws.hardening.json), not yet applied. Limits which CAs can issue for three.ws, so a mis-issued certificate cannot be used to read post-quantum TLS traffic. |
+| Team mail DKIM (Private Email, `default` selector) | RSA-2048 with SHA-256 | In place. |
+| App mail DKIM (Resend, `resend._domainkey`) | RSA-2048 with SHA-256 | Not yet published, so app mail is not DMARC-aligned; records come from `scripts/resend-dns-plan.mjs`. |
+| SPF and DMARC | Policy records, no cryptography | SPF and DMARC at `p=none` are in the same plan; DMARC enforcement is staged ([dns-security.md](../ops/dns-security.md#dmarc-stages)). |
+
 ## Detection
 
 - `npm run check:tls` probes the live edge and fails on any legacy protocol, any
@@ -85,3 +95,7 @@ de-duplication and git blob ids. None of these protect anything.
 - The deep production sweep (`npm run triage:gcp:deep`) runs the same probe on
   every pass, so a regression (a new proxy without the policy, a different
   terminator in front of a host) shows up as an `env-action` finding.
+- `npm run check:dns` reads DNSSEC, CAA and mail authentication from live DNS
+  through a validating resolver and fails on a broken DNSSEC chain, a CAA set
+  that would refuse a renewal, or an SPF or DMARC record receivers would
+  reject. It also runs as the `dns` probe in the deep sweep.

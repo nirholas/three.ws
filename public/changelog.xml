@@ -7,6 +7,14 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>Agents set to Encrypted IPFS memory load again</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-03:Agents set to Encrypted IPFS memory load again</guid>
+			<pubDate>Thu, 03 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>An agent whose owner chose Encrypted IPFS for its memory failed to start on three.ws. It now starts and keeps that conversation's memory in the browser, as it already did when embedded on other sites. We also removed an unused way of deriving the encryption key from a wallet signature: anyone who could later recover the wallet key from its public half could have used it to read the pinned memory. The rule for the replacement key is written into the code and the security inventory.</description>
+		</item>
+		<item>
 			<title>Blog posts, news and creation pages now credit the same verified three.ws entity</title>
 			<link>https://three.ws/changelog</link>
 			<guid isPermaLink="false">2026-12-03:Blog posts, news and creation pages now credit the same verified three.ws entity</guid>
@@ -21,6 +29,22 @@
 			<pubDate>Thu, 03 Dec 2026 12:00:00 GMT</pubDate>
 			<category>improvement</category>
 			<description>All 400 public pages now name the same three.ws website in their structured data, owned by the verified three.ws entity, so search engines read one site instead of hundreds of unlinked ones. A daily check also fetches each of the 18 official profiles listed for three.ws and alerts the team as soon as one disappears, so a deleted or taken-over account is removed from the site instead of staying listed as ours.</description>
+		</item>
+		<item>
+			<title>The hosted CLI installers now carry a post-quantum signature</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-03:The hosted CLI installers now carry a post-quantum signature</guid>
+			<pubDate>Thu, 03 Dec 2026 12:00:00 GMT</pubDate>
+			<category>security</category>
+			<description>Every installer script under three.ws/cli now ships two independent signatures: the existing Ed25519 one and a new ML-DSA-87 signature (FIPS 204, the post-quantum algorithm the NSA's CNSA 2.0 suite names for software signing). An install can still be checked even if Ed25519 is one day broken. The public key and the steps to verify with OpenSSL 3.5 or Node are in the CLI docs. The release check refuses to publish a script that is missing either signature.</description>
+		</item>
+		<item>
+			<title>three.ws now checks its own TLS and DNS security on every production sweep</title>
+			<link>https://three.ws/trust</link>
+			<guid isPermaLink="false">2026-12-03:three.ws now checks its own TLS and DNS security on every production sweep</guid>
+			<pubDate>Thu, 03 Dec 2026 12:00:00 GMT</pubDate>
+			<category>security</category>
+			<description>Connections to three.ws already use post-quantum key exchange (the hybrid X25519MLKEM768 group), which protects recorded traffic from being decrypted by a future quantum computer. Two new checks now measure the live site rather than its configuration. The TLS check fails if the edge accepts TLS 1.0, TLS 1.1 or the older CBC ciphers, or stops landing on the post-quantum group. The DNS check fails on a broken DNSSEC chain, on a certificate rule that would block a renewal, and on mail records that receiving servers would reject. Both run on every production health sweep. The policy that turns off legacy TLS, and the DNS records that limit which certificate authorities can issue for three.ws and stop others sending mail as @three.ws, are ready to apply in stages.</description>
 		</item>
 		<item>
 			<title>Closed products</title>

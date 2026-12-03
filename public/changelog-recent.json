@@ -1,14 +1,25 @@
 {
-	"generated_at": "2026-12-03T20:53:04.393Z",
+	"generated_at": "2026-12-03T21:10:30.473Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4894,
+	"total": 4897,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-03",
+			"type": "update",
+			"title": "Agents set to Encrypted IPFS memory load again",
+			"summary": "An agent whose owner chose Encrypted IPFS for its memory failed to start on three.ws. It now starts and keeps that conversation's memory in the browser, as it already did when embedded on other sites. We also removed an unused way of deriving the encryption key from a wallet signature: anyone who could later recover the wallet key from its public half could have used it to read the pinned memory. The rule for the replacement key is written into the code and the security inventory.",
+			"link": null,
+			"tags": [
+				"fix",
+				"security"
+			]
+		},
 		{
 			"date": "2026-12-03",
 			"type": "update",
@@ -27,6 +38,27 @@
 			"link": null,
 			"tags": [
 				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-03",
+			"type": "update",
+			"title": "The hosted CLI installers now carry a post-quantum signature",
+			"summary": "Every installer script under three.ws/cli now ships two independent signatures: the existing Ed25519 one and a new ML-DSA-87 signature (FIPS 204, the post-quantum algorithm the NSA's CNSA 2.0 suite names for software signing). An install can still be checked even if Ed25519 is one day broken. The public key and the steps to verify with OpenSSL 3.5 or Node are in the CLI docs. The release check refuses to publish a script that is missing either signature.",
+			"link": null,
+			"tags": [
+				"security"
+			]
+		},
+		{
+			"date": "2026-12-03",
+			"type": "update",
+			"title": "three.ws now checks its own TLS and DNS security on every production sweep",
+			"summary": "Connections to three.ws already use post-quantum key exchange (the hybrid X25519MLKEM768 group), which protects recorded traffic from being decrypted by a future quantum computer. Two new checks now measure the live site rather than its configuration. The TLS check fails if the edge accepts TLS 1.0, TLS 1.1 or the older CBC ciphers, or stops landing on the post-quantum group. The DNS check fails on a broken DNSSEC chain, on a certificate rule that would block a renewal, and on mail records that receiving servers would reject. Both run on every production health sweep. The policy that turns off legacy TLS, and the DNS records that limit which certificate authorities can issue for three.ws and stop others sending mail as @three.ws, are ready to apply in stages.",
+			"link": "/trust",
+			"tags": [
+				"security",
+				"infra"
 			]
 		},
 		{
@@ -1520,36 +1552,6 @@
 			"link": null,
 			"tags": [
 				"fix"
-			]
-		},
-		{
-			"date": "2026-11-26",
-			"type": "update",
-			"title": "Text to 3D keeps painting when an image provider is down",
-			"summary": "Typing a prompt into Forge first paints a reference image, and that step tries several image providers in turn. When the first one was out of credits or refusing requests, Forge could stop there and fail, even though the free provider at the end of the line was fine. Now a failing provider hands off at once, a provider out of credits or refusing access is set aside for five minutes so later requests skip it with no wait, a busy one is retried exactly when it says, and the free provider always keeps enough time to answer. When every provider is busy, Forge tells you the real cause and the shortest wait.",
-			"link": "/forge",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-25",
-			"type": "update",
-			"title": "A private agent's profile no longer shows an earnings error",
-			"summary": "The Earned card on a private agent's profile used to ask for earnings that only the owner may see, then show \"Couldn't load earnings\" with a Try again button that could never succeed. Visitors now simply do not see the card, the owner still sees their figures, and the retry is kept for real outages.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-25",
-			"type": "update",
-			"title": "A prompt, a photo, or a video frame becomes a model in the terminal",
-			"summary": "On /tty, describe an object, drop a photo, or pick a video and the page builds a real model, then draws it in the terminal panel. The same thing works from the shell: three-tty --prompt, three-tty photo.jpg, or three-tty --find, which uses the newest image in the folder. A video contributes one frame, reconstructed as an object. A full walkthrough cloud stays on /capture. Making a model needs a free three.ws account.",
-			"link": "/tty",
-			"tags": [
-				"feature"
 			]
 		}
 	]
