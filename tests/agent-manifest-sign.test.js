@@ -14,6 +14,8 @@ import {
 	envelopeBytes,
 	diffAgentManifest,
 } from '../api/_lib/agent-manifest-sign.js';
+import { pqSignerFromSeed } from '../api/_lib/pq-attester.js';
+import { toBase64url } from '../src/shared/pq-cosign.js';
 
 // A deterministic issuer so every signature in this file is reproducible.
 const SEED = new Uint8Array(32).fill(9);
@@ -208,5 +210,44 @@ describe('diffAgentManifest', () => {
 		const live = buildAgentManifest(fields({ traits: { warmth: 0.2, humour: 0.5 } }));
 		const { changed } = diffAgentManifest(pinned, live);
 		expect(changed).toEqual([{ field: 'brain.traits.humour', pinned: null, live: 0.5 }]);
+	});
+});
+
+describe('ML-DSA-87 co-signature (post-quantum)', () => {
+	const pq = pqSignerFromSeed(new Uint8Array(32).fill(21));
+	const keys = [{ alg: 'ML-DSA-87', kid: pq.kid, publicKey: toBase64url(pq.publicKey) }];
+	const cosigned = () =>
+		signAgentManifest(buildAgentManifest(fields()), SEED, { signedAt: '2026-08-11T12:00:00.000Z', pq });
+
+	it('co-signs the exact message the ed25519 signature covers and verifies under the pinned key', () => {
+		const env = cosigned();
+		expect(env.pq).toMatchObject({ v: 1, alg: 'ML-DSA-87', kid: pq.kid });
+		const verdict = verifyAgentManifest(env, { pq: { keys, require: true } });
+		expect(verdict).toMatchObject({ valid: true, reason: 'ok' });
+		expect(verdict.pq).toMatchObject({ present: true, verified: true, kid: pq.kid });
+	});
+
+	it('leaves the ed25519 statement untouched, so pre-co-signature verifiers still accept it', () => {
+		const plain = envelope();
+		const env = cosigned();
+		expect(env.digest).toBe(plain.digest);
+		expect(env.signature).toBe(plain.signature);
+	});
+
+	it('fails a forged envelope that carries a valid ed25519 signature but a stripped co-signature when required', () => {
+		const { pq: _drop, ...stripped } = cosigned();
+		expect(verifyAgentManifest(stripped, { pq: { keys, require: true } })).toMatchObject({ valid: false, reason: 'pq_required' });
+		expect(verifyAgentManifest(stripped, { pq: { keys } })).toMatchObject({ valid: true, pq: { present: false } });
+	});
+
+	it('fails a co-signature moved onto a different manifest even when its ed25519 signature is genuine', () => {
+		const a = cosigned();
+		const b = signAgentManifest(buildAgentManifest(fields({ name: 'Other' })), SEED, { signedAt: '2026-08-11T12:00:00.000Z' });
+		expect(verifyAgentManifest({ ...b, pq: a.pq }, { pq: { keys } })).toMatchObject({ valid: false, reason: 'pq_signature_invalid' });
+	});
+
+	it('fails a co-signature from a key that is not pinned', () => {
+		const env = cosigned();
+		expect(verifyAgentManifest(env, { pq: { keys: [] } })).toMatchObject({ valid: false, reason: 'pq_key_unknown' });
 	});
 });

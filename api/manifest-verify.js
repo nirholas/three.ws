@@ -23,6 +23,7 @@ import { sql } from './_lib/db.js';
 import { cors, json, method, wrap, error, rateLimited } from './_lib/http.js';
 import { limits, clientIp } from './_lib/rate-limit.js';
 import { verifyAgentManifest, diffAgentManifest } from './_lib/agent-manifest-sign.js';
+import { pqVerifyPolicy } from './_lib/pq-attester.js';
 import {
 	fetchEnvelopeFromIPFS,
 	findStoredManifest,
@@ -101,7 +102,7 @@ export default wrap(async (req, res) => {
 	}
 
 	const issuer = platformIssuer();
-	const verdict = verifyAgentManifest(envelope);
+	const verdict = verifyAgentManifest(envelope, { pq: pqVerifyPolicy() });
 
 	// A signature that verifies against an unknown key proves authorship by that
 	// key, not by three.ws. Report the distinction rather than blurring it: the
@@ -142,6 +143,7 @@ export default wrap(async (req, res) => {
 			verified: verdict.valid && issuerTrusted && matchesRecord !== false,
 			signature_valid: verdict.valid,
 			reason: verdict.reason,
+			pq: verdict.pq || null,
 			issuer: envelope.issuer || null,
 			issuer_trusted: issuerTrusted,
 			platform_issuer: issuer,

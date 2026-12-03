@@ -12,6 +12,7 @@
 
 import { sql } from './db.js';
 import { loadAttesterKeypair } from './attest-event.js';
+import { loadPqAttester } from './pq-attester.js';
 import { pinToIPFS, ipfsGatewayUrl, ipfsPinningConfigured, fetchFromGateways, IPFS_READ_GATEWAYS } from './ipfs-pin.js';
 import { publicUrl as r2PublicUrl, thumbnailUrl } from './r2.js';
 import {
@@ -176,7 +177,7 @@ export async function publishAgentManifest(agentId, { reason = 'persona_save', f
 		};
 	}
 
-	const envelope = signAgentManifest(built.manifest, keypair.secretKey);
+	const envelope = signAgentManifest(built.manifest, keypair.secretKey, { pq: loadPqAttester() });
 	const bytes = envelopeBytes(envelope);
 
 	let cid = null;

@@ -12,22 +12,32 @@
  *   node scripts/verify-agent-manifest.mjs --cid bafy... --issuer 6Yb...   # pin the signer
  *   node scripts/verify-agent-manifest.mjs --cid bafy... --json      # machine-readable
  *
+ *   node scripts/verify-agent-manifest.mjs --cid bafy... --require-pq   # demand the ML-DSA-87 co-signature
+ *
+ * Post-quantum: an envelope carrying a `pq` co-signature is checked against the
+ * ML-DSA-87 keys committed in data/pq-attest-keys.json (pinned from git, never
+ * fetched from three.ws). A present-but-invalid co-signature always fails;
+ * --require-pq also fails an envelope that has none.
+ *
  * Exit codes: 0 verified, 1 verification failed, 2 could not fetch or parse.
  *
  * Spec: specs/AGENT_MANIFEST.md (§ Signed envelope). Docs: docs/agent-manifest.md.
  */
 
 import { readFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { verifyAgentManifest, sha256Hex } from '../api/_lib/agent-manifest-sign.js';
 import { fetchFromGateways } from '../api/_lib/ipfs-pin.js';
 
 const TIMEOUT_MS = 15000;
+const PINNED_PQ_KEYS = JSON.parse(readFileSync(new URL('../data/pq-attest-keys.json', import.meta.url), 'utf8'));
 
 function parseArgs(argv) {
 	const out = { json: false };
 	for (let i = 0; i < argv.length; i++) {
 		const arg = argv[i];
 		if (arg === '--json') out.json = true;
+		else if (arg === '--require-pq') out.requirePq = true;
 		else if (arg === '--help' || arg === '-h') out.help = true;
 		else if (arg.startsWith('--')) out[arg.slice(2)] = argv[++i];
 	}
@@ -41,6 +51,7 @@ const USAGE = `Verify a signed three.ws agent manifest.
   --agent <uuid>     look up the agent's current CID, then verify it
   --issuer <base58>  require this exact signing identity
   --origin <url>     API origin for --agent (default https://three.ws)
+  --require-pq       fail unless the envelope carries a valid ML-DSA-87 co-signature
   --json             print the result as JSON
 `;
 
@@ -85,7 +96,10 @@ async function main() {
 		process.exit(2);
 	}
 
-	const verdict = verifyAgentManifest(envelope, args.issuer ? { issuer: args.issuer } : {});
+	const verdict = verifyAgentManifest(envelope, {
+		...(args.issuer ? { issuer: args.issuer } : {}),
+		pq: { keys: PINNED_PQ_KEYS, require: Boolean(args.requirePq) },
+	});
 	const instructions = envelope?.manifest?.brain?.instructions;
 	const promptHashOk =
 		instructions && typeof instructions.text === 'string'
@@ -104,6 +118,7 @@ async function main() {
 		promptSha256: instructions?.sha256 || null,
 		promptHashMatches: promptHashOk,
 		promptChars: typeof instructions?.text === 'string' ? instructions.text.length : null,
+		pq: verdict.pq || null,
 	};
 
 	if (args.json) {
@@ -116,6 +131,8 @@ async function main() {
 		console.log(`digest        ${result.digest || '(none)'}`);
 		console.log(`prompt        ${result.promptChars ?? 0} chars, sha256 ${result.promptSha256 || '(none)'}`);
 		console.log(`prompt hash   ${promptHashOk === null ? 'n/a' : promptHashOk ? 'matches' : 'MISMATCH'}`);
+		const pq = result.pq;
+		console.log(`post-quantum  ${!pq ? 'n/a' : pq.verified ? `ML-DSA-87 co-signature valid (${pq.kid})` : pq.present ? `INVALID (${pq.reason})` : 'no co-signature (ed25519 only)'}`);
 		console.log(`result        ${result.verified ? 'VERIFIED' : 'FAILED'} (${result.reason})`);
 		if (!args.issuer && result.verified) {
 			console.log('\nnote: the signature is valid for the issuer above. Pass --issuer to require a specific one.');

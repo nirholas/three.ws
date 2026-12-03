@@ -1342,6 +1342,22 @@ export const env = {
 	get INFERENCE_RECEIPT_SIGNING_KEY() {
 		return opt('INFERENCE_RECEIPT_SIGNING_KEY', opt('INFERENCE_SIGNING_KEY'));
 	},
+	// ── Post-quantum co-signing (api/_lib/pq-attester.js) ───────────────────
+	// 32-byte ML-DSA-87 seed, base64url. Independent of every ed25519 key on
+	// purpose: a seed derived from a classical key falls the day that key does.
+	// Unset = attestations ship ed25519-only (and say so in their verify
+	// output). Installed by `npm run pq:attest-key -- --install`.
+	get PQ_ATTEST_SEED() {
+		return opt('PQ_ATTEST_SEED');
+	},
+	// "1" = verifiers reject an attestation that carries no ML-DSA-87
+	// co-signature. Turn on once every live signer co-signs and stored
+	// envelopes are backfilled (npm run pq:backfill); until then a missing
+	// co-signature is reported, not rejected. A present-but-invalid
+	// co-signature is rejected regardless of this flag.
+	get PQ_COSIGN_REQUIRED() {
+		return opt('PQ_COSIGN_REQUIRED') === '1';
+	},
 	// ── AWS Marketplace ──────────────────────────────────────────────────────
 	// IAM credentials with marketplaceMetering:ResolveCustomer,
 	// marketplaceMetering:MeterUsage, and aws-marketplace:GetEntitlements.

@@ -15,6 +15,7 @@ import { cors, json, method, wrap, error, rateLimited } from '../../_lib/http.js
 import { limits, clientIp } from '../../_lib/rate-limit.js';
 import { publishAgentManifest, IPFS_GATEWAYS } from '../../_lib/agent-manifest-publish.js';
 import { verifyAgentManifest } from '../../_lib/agent-manifest-sign.js';
+import { pqVerifyPolicy } from '../../_lib/pq-attester.js';
 
 function gatewayUrls(cid) {
 	return cid ? IPFS_GATEWAYS.map((g) => `${g}${cid}`) : [];
@@ -119,7 +120,7 @@ export const handleSignedManifest = wrap(async (req, res, id, action) => {
 		);
 	}
 
-	const verdict = verifyAgentManifest(row.envelope);
+	const verdict = verifyAgentManifest(row.envelope, { pq: pqVerifyPolicy() });
 	return json(
 		res,
 		200,
@@ -134,6 +135,7 @@ export const handleSignedManifest = wrap(async (req, res, id, action) => {
 			signed_at: row.created_at,
 			verified: verdict.valid,
 			verify_reason: verdict.reason,
+			pq: verdict.pq || null,
 			gatewayUrls: gatewayUrls(row.cid),
 			verifyUrl: row.cid ? `/api/manifest-verify?cid=${encodeURIComponent(row.cid)}` : null,
 			envelope: row.envelope,

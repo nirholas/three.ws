@@ -20,6 +20,7 @@
 import { createHash } from 'node:crypto';
 import { ed25519 } from '@noble/curves/ed25519.js';
 import bs58 from 'bs58';
+import { evaluatePqCosign } from '../../src/shared/pq-cosign.js';
 
 /** Envelope wire version. Bump on any breaking change to the signed bytes. */
 export const AGENT_MANIFEST_ENVELOPE_VERSION = 'threews.agent.manifest.v1';
@@ -198,14 +199,15 @@ export function signingMessage(digest) {
  * @param {{signedAt?:string}} [opts]
  * @returns {object} the signed envelope
  */
-export function signAgentManifest(manifest, secretKey, { signedAt } = {}) {
+export function signAgentManifest(manifest, secretKey, { signedAt, pq } = {}) {
 	const seed = secretKey.slice(0, 32);
 	const issuer = bs58.encode(ed25519.getPublicKey(seed));
 	const at = signedAt || new Date().toISOString();
 	const digest = statementDigest({ manifest, issuer, signedAt: at });
-	const signature = bs58.encode(ed25519.sign(signingMessage(digest), seed));
+	const message = signingMessage(digest);
+	const signature = bs58.encode(ed25519.sign(message, seed));
 
-	return {
+	const envelope = {
 		spec: AGENT_MANIFEST_ENVELOPE_VERSION,
 		manifest,
 		issuer,
@@ -214,6 +216,11 @@ export function signAgentManifest(manifest, secretKey, { signedAt } = {}) {
 		algorithm: 'ed25519',
 		signature,
 	};
+	// ML-DSA-87 co-signature over the same bytes (src/shared/pq-cosign.js). Not
+	// part of the digest, so adding it never changes what the ed25519 signature
+	// attests to.
+	if (pq) envelope.pq = pq.cosign({ purpose: 'agent-manifest', issuer, message });
+	return envelope;
 }
 
 /** Canonical bytes of a whole envelope — exactly what gets pinned to IPFS. */
@@ -226,10 +233,12 @@ export function envelopeBytes(envelope) {
  * party runs on bytes fetched from an IPFS gateway.
  *
  * @param {object} envelope
- * @param {{issuer?:string}} [expect] optionally pin the accepted issuer pubkey
- * @returns {{valid:boolean, reason:string, digest:string|null, issuer:string|null}}
+ * @param {{issuer?:string, pq?:{keys?:unknown, require?:boolean}}} [expect]
+ *   `issuer` pins the accepted ed25519 issuer; `pq` is the ML-DSA-87
+ *   co-signature policy (trusted keys + whether a co-signature is required).
+ * @returns {{valid:boolean, reason:string, digest:string|null, issuer:string|null, pq?:object}}
  */
-export function verifyAgentManifest(envelope, { issuer: expectedIssuer } = {}) {
+export function verifyAgentManifest(envelope, { issuer: expectedIssuer, pq: pqPolicy } = {}) {
 	if (!envelope || typeof envelope !== 'object' || !envelope.manifest) {
 		return { valid: false, reason: 'not_an_envelope', digest: null, issuer: null };
 	}
@@ -272,11 +281,19 @@ export function verifyAgentManifest(envelope, { issuer: expectedIssuer } = {}) {
 		}
 	}
 
+	if (!ok) return { valid: false, reason: 'signature_invalid', digest, issuer: envelope.issuer };
+
+	const pq = evaluatePqCosign(
+		envelope.pq,
+		{ purpose: 'agent-manifest', issuer: envelope.issuer, message: signingMessage(digest) },
+		pqPolicy,
+	);
 	return {
-		valid: ok,
-		reason: ok ? 'ok' : 'signature_invalid',
+		valid: pq.ok,
+		reason: pq.ok ? 'ok' : pq.reason,
 		digest,
 		issuer: envelope.issuer,
+		pq,
 	};
 }
 
