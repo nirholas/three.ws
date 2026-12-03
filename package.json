@@ -40,7 +40,7 @@
 		"@sentry/node": {
 			"cookie": "^0.7.2"
 		},
-		"@faker-js/faker": "file:multiplayer/vendor/faker",
+		"@faker-js/faker": "$@faker-js/faker",
 		"protobufjs": "^7.6.5",
 		"proxy-addr": "^2.0.8",
 		"adm-zip@~0.4": "~0.6.1",
@@ -952,6 +952,7 @@
 	"devDependencies": {
 		"@axe-core/playwright": "^4.13.0",
 		"@electric-sql/pglite": "^0.5.17",
+		"@faker-js/faker": "file:multiplayer/vendor/faker",
 		"@fluidframework/azure-local-service": "^3.12.0",
 		"@joplin/turndown-plugin-gfm": "^1.0.71",
 		"@playwright/test": "^1.65.0",
