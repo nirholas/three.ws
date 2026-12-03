@@ -11,8 +11,15 @@
 // CORS policy. That is not our failure to hide: it is reported plainly, with the
 // header the seller would need to add, because a silent "unknown" would teach
 // people the format is unreliable when the format is fine.
+//
+// Post-quantum: an attestation may also carry an ML-DSA-87 co-signature
+// (`envelope.pq`). It is checked against the three.ws keys pinned in git
+// (data/pq-attest-keys.json), never against a key the seller hands over at
+// check time. A co-signature that does not verify under a pinned key fails the
+// whole check; one that is absent is reported as classical-only protection.
 
 import { verifyPreflight, normalizeOrigin } from '../packages/x402-preflight/src/verify.js';
+import pinnedPqKeys from '../data/pq-attest-keys.json';
 
 const PREFLIGHT_PATH = '/.well-known/x402-preflight';
 
@@ -46,6 +53,37 @@ const REASON_COPY = {
 	rail_unavailable: 'The payment rail itself is unavailable.',
 	unknown: 'The seller could not measure this rail, so it will not claim it works.',
 };
+
+// What a failed post-quantum check means, in the reader's terms.
+const PQ_FAIL_COPY = {
+	pq_key_unknown:
+		'It carries an ML-DSA-87 post-quantum co-signature under a key that is not in the three.ws key list pinned in git. A co-signature nobody can check is treated as a forgery attempt, not ignored.',
+	pq_signature_invalid:
+		'Its ML-DSA-87 post-quantum co-signature does not match the signed report. The ed25519 signature alone is not enough to trust a document whose second signature is broken.',
+	pq_malformed: 'Its post-quantum co-signature is malformed, so it cannot be checked. Treat this seller as unverified.',
+	pq_unsupported:
+		'Its post-quantum co-signature uses a version or algorithm this page does not support. Treat this seller as unverified.',
+	pq_required: 'It carries no post-quantum co-signature, and one is required.',
+};
+
+function renderPq(pq) {
+	const row = el('div', 'pf-cardhead');
+	if (pq?.verified) {
+		const v = el('span', 'pf-verified');
+		v.append(el('span', null, '✓'), el('span', null, 'post-quantum co-signature verified (ML-DSA-87)'));
+		row.append(v, el('span', 'pf-meta', pq.kid));
+		return row;
+	}
+	row.append(
+		el('span', 'pf-badge pf-maybe', 'not co-signed'),
+		el(
+			'span',
+			'pf-meta',
+			'No ML-DSA-87 post-quantum co-signature. This attestation rests on ed25519 alone, which a large quantum computer could forge.',
+		),
+	);
+	return row;
+}
 
 function describeSettle(s) {
 	if (!s || s.rate == null) return 'no settled payments measured in the window';
@@ -94,7 +132,7 @@ function renderReport(envelope, verification) {
 	const v = el('span', 'pf-verified');
 	v.append(el('span', null, '✓'), el('span', null, 'signature verified in your browser'));
 	head.append(v);
-	card.append(head);
+	card.append(head, renderPq(verification.pq));
 
 	const secondsLeft = Math.max(0, Math.round((Date.parse(report.expires_at) - Date.now()) / 1000));
 	card.append(
@@ -178,16 +216,20 @@ async function check(rawOrigin) {
 			return;
 		}
 
-		const verification = verifyPreflight(envelope, { subject: origin });
+		const verification = verifyPreflight(envelope, { subject: origin, pq: { keys: pinnedPqKeys } });
 		if (!verification.valid) {
+			const pqFailed = verification.pq?.checked && verification.pq.present && !verification.pq.verified;
 			out.replaceChildren(
 				renderError(
 					origin,
-					`The attestation did not verify: ${verification.reason}.`,
-					null,
+					pqFailed
+						? `The post-quantum co-signature did not verify: ${verification.reason}.`
+						: `The attestation did not verify: ${verification.reason}.`,
+					pqFailed && verification.pq.kid ? `co-signature key ${verification.pq.kid}` : null,
 					verification.reason === 'expired'
 						? 'The seller served an attestation that has already expired. Expiry is what stops a healthy report being replayed through an outage, so an expired one carries no assurance at all.'
-						: 'The document is signed, but the signature does not match its contents. Treat this seller as unverified.',
+						: PQ_FAIL_COPY[verification.reason] ||
+								'The document is signed, but the signature does not match its contents. Treat this seller as unverified.',
 				),
 			);
 			return;

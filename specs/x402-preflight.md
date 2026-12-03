@@ -80,9 +80,17 @@ nothing.
   "signedAt": "2026-08-28T03:14:15.926Z",
   "digest": "<sha256 hex>",
   "algorithm": "ed25519",
-  "signature": "<base58 ed25519 signature>"
+  "signature": "<base58 ed25519 signature>",
+  "pq": {
+    "v": 1,
+    "alg": "ML-DSA-87",
+    "kid": "mldsa87:<32 hex chars>",
+    "sig": "<base64url ML-DSA-87 signature>"
+  }
 }
 ```
+
+`pq` is optional (§3.3).
 
 ### 3.1 Canonicalization
 
@@ -111,6 +119,35 @@ some other statement signed by the same identity.
 
 `ed25519` is the only defined algorithm. A verifier MUST reject any other value
 rather than ignoring the field.
+
+### 3.3 Post-quantum co-signature (`pq`)
+
+ed25519 can be forged by anyone who solves the discrete log on Curve25519, by
+a quantum computer or by a classical advance of the kind the December 2026 NSA
+advisory (PP-26-4956) warns of. A forged "payable" attestation steers real
+payments, so an issuer MAY add an ML-DSA-87 (FIPS 204) co-signature over the
+same statement. The attestation then stays unforgeable while either scheme
+holds. The construction is `three.ws/pq-cosign/v1` with purpose
+`x402-preflight`:
+
+```
+message'  = utf8("three.ws/pq-cosign/v1\nx402-preflight\n" + issuer + "\n") || message
+pq.sig    = base64url(ml_dsa87_sign(message', pq_secret_key))
+pq.kid    = "mldsa87:" + first 32 hex chars of sha256(pq_public_key)
+```
+
+`message` is the exact byte string from §3.2 that the ed25519 signature covers,
+and `issuer` is the envelope's base58 `issuer`. So the co-signature cannot be
+moved onto another report, another issuer, or another attestation type. `pq` is
+not part of the digest, so adding it never changes the ed25519 signature.
+
+The envelope does not carry the ML-DSA-87 public key (2,592 bytes). A verifier
+resolves `kid` against a key list it pinned ahead of time; for three.ws that is
+`data/pq-attest-keys.json` in the repository, also served at
+`/.well-known/three-ws-pq-keys`. A `kid` alone is never trusted.
+
+Full construction, key handling and rotation:
+[docs/security/post-quantum.md](../docs/security/post-quantum.md).
 
 ## 4. The report
 
@@ -209,6 +246,19 @@ application code unless every one passes:
 8. `report.issued_at`, if present, is not in the future beyond that same skew.
 9. If the caller named an origin, `report.subject` matches it after
    normalization (scheme + host, case-insensitive, trailing slash ignored).
+10. If the verifier holds a post-quantum policy (pinned ML-DSA-87 keys, and
+    whether a co-signature is required): a `pq` that is present MUST verify
+    under a pinned key over the §3.3 message, or verification fails
+    (`pq_key_unknown`, `pq_signature_invalid`, `pq_malformed`,
+    `pq_unsupported`). A present but broken co-signature is never ignored. An
+    absent `pq` fails (`pq_required`) only when the policy requires one.
+    Requiring it is the only defence against a downgrade, since an attacker who
+    forges ed25519 simply omits the co-signature, so verifiers turn it on for an
+    issuer once that issuer co-signs everything it publishes.
+
+The reference SDK checks step 10 only when the caller passes a policy, and
+reports `pq: { checked: false, present }` when it did not, so "not checked" is
+never mistaken for "verified".
 
 ### 5.1 Expiry is part of verification, not a caller's responsibility
 

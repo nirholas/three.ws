@@ -108,7 +108,8 @@ on an edge runtime.
 import { verifyPreflight } from '@three-ws/x402-preflight/verify';
 
 verifyPreflight(envelope, { subject: 'https://three.ws', issuer: KNOWN_KEY });
-// { valid: true, reason: 'ok', issuer: '...', digest: '...', expired: false }
+// { valid: true, reason: 'ok', issuer: '...', digest: '...', expired: false,
+//   pq: { checked: false, present: true } }
 ```
 
 It checks all of this, so you cannot forget one:
@@ -123,6 +124,41 @@ It checks all of this, so you cannot forget one:
 
 It never throws. A hostile seller must not be able to crash a paying agent's
 loop, so every input returns a verdict.
+
+### Post-quantum co-signatures
+
+An attestation can also carry an ML-DSA-87 (FIPS 204) co-signature in
+`envelope.pq`, over the exact bytes the ed25519 signature covers. ed25519 alone
+can be forged by anyone who breaks Curve25519; with the co-signature, a forged
+"payable" needs both schemes broken. Pass the issuer's pinned key list to check
+it:
+
+```js
+import { preflight } from '@three-ws/x402-preflight';
+
+// Pin the key list from git (data/pq-attest-keys.json in the three.ws repo) or
+// from https://three.ws/.well-known/three-ws-pq-keys fetched once and stored.
+const { verification } = await preflight('https://three.ws', {
+  pq: { keys: pinnedKeys, require: true },
+});
+verification.pq; // { checked: true, present: true, verified: true, reason: 'ok', kid: 'mldsa87:...' }
+```
+
+`verifyPreflight(envelope, { pq })` takes the same option. The rules:
+
+- a co-signature that is present but does not verify under one of your keys
+  always fails (`pq_key_unknown`, `pq_signature_invalid`, `pq_malformed`,
+  `pq_unsupported`), even without `require`
+- an absent co-signature fails (`pq_required`) only with `require: true`, which
+  is the setting that stops a downgrade: someone who forges ed25519 simply
+  leaves the co-signature off
+- without the option nothing post-quantum is checked, and the result says so:
+  `pq: { checked: false, present: true|false }`
+
+A cached attestation is re-verified under each call's `issuer` and `pq`, so an
+entry cached by a caller that pinned nothing never satisfies one that pins.
+Construction and key rotation:
+[docs/security/post-quantum.md](https://github.com/nirholas/three.ws/blob/main/docs/security/post-quantum.md).
 
 ## The CLI
 
