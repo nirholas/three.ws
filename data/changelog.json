@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-03",
+			"title": "Security hardening for connectors, payouts and account integrations",
+			"summary": "A second set of security review fixes. Linking or unlinking Microsoft Teams and uninstalling the Linear agent now need you signed in on the site, so an API key or connector cannot do them. The Microsoft 365 Copilot connector now connects only to a tenant you have signed in to with a Microsoft work account: link one under Settings, Sign-in methods first. A bounty payout that landed on chain is always recorded as paid, even if a database write after the send fails, so a winner can never be paid twice. The MCP oracle_arm_watch tool now needs wallet write access, like the web endpoint. The Solana RPC proxy refuses unbounded program scans. Builder lead secrets on home pages are encrypted at rest, and clip voice errors no longer show raw provider details.",
+			"tags": [
+				"security",
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-03",
 			"title": "Security hardening across agent wallets, uploads, co-editing and human tasks",
 			"summary": "A security review closed eight gaps. Concurrent EVM transfers can no longer spend past an agent's daily USD ceiling together. Scene Forge image fetches now pin the address they checked, so a rebinding host cannot point them at internal services. Capture uploads count bytes still in flight toward your storage quota, bind each signed part to its size and expire abandoned uploads after a day. The free product_shot MCP tool now draws on the same generation allowance as the other studio tools. Revoking a co-editing invite now closes the live connections it let in, and a member can no longer forge or erase someone else's cursor. One account can no longer hold every live twin slot on a server. Human-task bounties claimed through an external worker network are now screened against the OFAC list, as first-party claims already were, and approval screens the payout address again.",
 			"tags": [
