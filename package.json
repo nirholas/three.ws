@@ -877,7 +877,7 @@
 		"ethers": "^6.16.0",
 		"exceljs": "^4.4.0",
 		"express": "^5.2.1",
-		"fast-check": "^4.8.0",
+		"fast-check": "^4.11.0",
 		"fast-xml-parser": "^5.11.2",
 		"fflate": "^0.8.3",
 		"fluid-framework": "^1.4.0",
