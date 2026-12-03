@@ -917,13 +917,22 @@ class Agent3DElement extends HTMLElement {
 		this.toggleAttribute('data-bare', !this._isChatMode());
 	}
 
-	// The memory mode for this boot. `remote` and `encrypted-ipfs` store through
-	// the owner's three.ws session; on another site that session cannot ride
-	// along, so they would read nothing and fail every write. Keep the
-	// conversation's memory in this browser instead, and say why once.
+	// The memory mode for this boot. `remote` stores through the owner's three.ws
+	// session; on another site that session cannot ride along, so it would read
+	// nothing and fail every write. `encrypted-ipfs` is decrypted with a key
+	// derived from the owner's wallet, which the element never holds and must not
+	// ask a visitor to produce, so Memory.load would reject it on any origin.
+	// Keep the conversation's memory in this browser instead, and say why once.
 	_memoryMode(manifest) {
 		const requested = this.getAttribute('memory') || manifest.memory?.mode || 'local';
-		if ((requested === 'remote' || requested === 'encrypted-ipfs') && !this._apiIsPageOrigin()) {
+		if (requested === 'encrypted-ipfs') {
+			log.warn(
+				'[agent-3d] memory="encrypted-ipfs" is readable only with the owner\'s wallet key; ' +
+					'using memory="local" for this embed.',
+			);
+			return 'local';
+		}
+		if (requested === 'remote' && !this._apiIsPageOrigin()) {
 			log.warn(
 				`[agent-3d] memory="${requested}" needs the owner's three.ws session, which is not ` +
 					'available on this site; using memory="local" for this embed.',

@@ -156,6 +156,19 @@ describe('<agent-3d> API origin on a third-party page', () => {
 		el.setAttribute('memory', 'remote');
 		expect(el._memoryMode({})).toBe('remote');
 	});
+
+	// Memory.load rejects encrypted-ipfs without a deriveKey, and the element has
+	// no owner wallet to derive one from (and must never ask a visitor to sign),
+	// so an agent whose owner picked "Encrypted IPFS" in the editor failed to boot
+	// on three.ws itself. The encrypted bundle is owner-only; a public embed keeps
+	// the conversation in this browser instead, the same as a third-party site.
+	it('boots an encrypted-ipfs agent with local memory, even on the page origin', () => {
+		const el = document.createElement('agent-3d');
+		el.setAttribute('api-base', location.origin);
+		expect(el._memoryMode({ memory: { mode: 'encrypted-ipfs' } })).toBe('local');
+		el.setAttribute('memory', 'encrypted-ipfs');
+		expect(el._memoryMode({})).toBe('local');
+	});
 });
 
 describe('<agent-3d> chat composer', () => {

@@ -5,11 +5,11 @@
 // explorer link, and export/import of a portable, signed `.brain` bundle.
 //
 // Everything here is wired to the real endpoints under /api/agents/:id/brain
-// (see api/agents/_id/brain.js). The encrypt-to-owner flow derives an AES-GCM
-// key from the owner's wallet signature (src/memory/crypto.js → the same
-// primitive the encrypted-ipfs memory mode uses) entirely client-side, pins the
-// ciphertext via /memory/pin, and records the CID — the platform never sees the
-// plaintext or the key.
+// (see api/agents/_id/brain.js). An encrypted copy is encrypted client-side
+// with AES-GCM (src/memory/crypto.js), pinned via /memory/pin, and its CID
+// recorded through /brain/storage, so the platform never sees the plaintext or
+// the key. The key must be random and wrapped for the owner, never derived from
+// a wallet signature (see the note at the top of src/memory/crypto.js).
 //
 // Mounted lazily by the agent editor's "Ownership" tab; emits on the shared
 // agent bus so the rest of the platform can react (e.g. a HUD chip on anchor).
