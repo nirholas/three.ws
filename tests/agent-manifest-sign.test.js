@@ -13,6 +13,7 @@ import {
 	manifestBodyDigest,
 	envelopeBytes,
 	diffAgentManifest,
+	cosignAgentManifestEnvelope,
 } from '../api/_lib/agent-manifest-sign.js';
 import { pqSignerFromSeed } from '../api/_lib/pq-attester.js';
 import { toBase64url } from '../src/shared/pq-cosign.js';
@@ -244,6 +245,26 @@ describe('ML-DSA-87 co-signature (post-quantum)', () => {
 		const a = cosigned();
 		const b = signAgentManifest(buildAgentManifest(fields({ name: 'Other' })), SEED, { signedAt: '2026-08-11T12:00:00.000Z' });
 		expect(verifyAgentManifest({ ...b, pq: a.pq }, { pq: { keys } })).toMatchObject({ valid: false, reason: 'pq_signature_invalid' });
+	});
+
+	it('backfills a co-signature onto a classical envelope without touching its digest or signature', () => {
+		const plain = envelope();
+		const cosignature = cosignAgentManifestEnvelope(plain, pq, { trustedIssuer: ISSUER });
+		expect(plain).not.toHaveProperty('pq');
+		const env = { ...plain, pq: cosignature };
+		expect(env.digest).toBe(plain.digest);
+		expect(verifyAgentManifest(env, { issuer: ISSUER, pq: { keys, require: true } })).toMatchObject({ valid: true, reason: 'ok' });
+	});
+
+	it('refuses to backfill a forged, foreign or already co-signed envelope', () => {
+		const plain = envelope();
+		const forged = { ...plain, manifest: { ...plain.manifest, name: 'Impostor' } };
+		expect(() => cosignAgentManifestEnvelope(forged, pq, { trustedIssuer: ISSUER })).toThrow(/does not verify \(digest_mismatch\)/);
+		const foreign = signAgentManifest(buildAgentManifest(fields()), OTHER_SEED, { signedAt: '2026-08-11T12:00:00.000Z' });
+		expect(() => cosignAgentManifestEnvelope(foreign, pq, { trustedIssuer: ISSUER })).toThrow(/not the platform issuer/);
+		const badSig = { ...plain, signature: foreign.signature };
+		expect(() => cosignAgentManifestEnvelope(badSig, pq, { trustedIssuer: ISSUER })).toThrow(/does not verify/);
+		expect(() => cosignAgentManifestEnvelope(cosigned(), pq, { trustedIssuer: ISSUER })).toThrow(/already co-signed/);
 	});
 
 	it('fails a co-signature from a key that is not pinned', () => {

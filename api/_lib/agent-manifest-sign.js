@@ -223,6 +223,25 @@ export function signAgentManifest(manifest, secretKey, { signedAt, pq } = {}) {
 	return envelope;
 }
 
+/**
+ * Add a post-quantum co-signature to an envelope signed before the platform had
+ * an ML-DSA-87 key (the `npm run pq:backfill` path). The digest, signedAt and
+ * ed25519 signature are untouched, so the result is the same statement with a
+ * second signature beside it. Refuses unless the envelope verifies in full
+ * under `trustedIssuer` (the platform attester), so a co-signature can never
+ * launder a forged or foreign document, and refuses one already co-signed.
+ * Returns the `pq` field.
+ */
+export function cosignAgentManifestEnvelope(envelope, pq, { trustedIssuer } = {}) {
+	if (!pq) throw new Error('cosignAgentManifestEnvelope: a post-quantum signer is required');
+	if (!trustedIssuer) throw new Error('cosignAgentManifestEnvelope: trustedIssuer is required');
+	if (envelope?.pq) throw new Error('already co-signed');
+	if (envelope?.issuer !== trustedIssuer) throw new Error(`issuer ${envelope?.issuer} is not the platform issuer`);
+	const verdict = verifyAgentManifest(envelope, { issuer: trustedIssuer, pq: { keys: [], require: false } });
+	if (!verdict.valid) throw new Error(`ed25519 signature does not verify (${verdict.reason})`);
+	return pq.cosign({ purpose: 'agent-manifest', issuer: envelope.issuer, message: signingMessage(verdict.digest) });
+}
+
 /** Canonical bytes of a whole envelope — exactly what gets pinned to IPFS. */
 export function envelopeBytes(envelope) {
 	return Buffer.from(JSON.stringify(envelope, null, 2), 'utf8');
