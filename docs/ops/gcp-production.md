@@ -28,7 +28,8 @@ Global External Application Load Balancer (EXTERNAL_MANAGED)
         → url-map "three-ws-http-redirect" (301 → https)
   :443 forwarding rule "three-ws-https" → target-https-proxy "three-ws-https-proxy"
         → ssl-certificate "three-ws-cert" (Google-managed, three.ws + www.three.ws,
-          auto-renews) → url-map "three-ws-lb"
+          auto-renews), ssl-policy "three-ws-tls" (RESTRICTED, TLS >= 1.2)
+        → url-map "three-ws-lb"
         → backend-service "three-ws-backend" (Cloud CDN ON, cache mode
           USE_ORIGIN_HEADERS)
         → serverless NEG "three-ws-api-neg" (us-central1)
@@ -866,6 +867,37 @@ proxy + Memorystore + connector. The `upstash-redis-rest-token` secret and the
   the `*.run.app` URL above and `dev.three.ws`, is touched. Do not add a second
   serving hostname without either widening the bucket policy to match or
   redirecting it here too.
+
+### TLS policy
+
+The HTTPS proxy carries SSL policy `three-ws-tls`: profile `RESTRICTED`,
+minimum TLS 1.2. On TLS 1.2 that leaves only ECDHE with AES-GCM or
+ChaCha20-Poly1305; TLS 1.3 is untouched, and Google Front End negotiates the
+hybrid post-quantum group `X25519MLKEM768` with every client that offers it
+(current Chrome, Edge, Firefox, Safari, and our own Node 24 / OpenSSL 3.5
+callers).
+
+- **Why it exists.** With no policy attached the LB serves Google's
+  `COMPATIBLE` default. On 2026-12-03 both the live LB (136.68.246.178) and the
+  `three-ws` project LB (136.82.11.20) still completed TLS 1.0 and 1.1
+  handshakes and TLS 1.2 with SHA-1 CBC suites. The NSA advisory *Immediate
+  Actions to Push Toward Post-Quantum* (Dec 2026, section 2) and RFC 8996 call
+  for removing them. The full inventory is
+  [docs/security/crypto-inventory.md](../security/crypto-inventory.md).
+- **Apply or re-apply** (idempotent; creates or updates the policy, attaches it,
+  then polls the edge until it passes):
+  `ACCOUNT=nich@sperax.io PROJECT_ID=aerial-vehicle-466722-p5 ./scripts/gcp/tls-policy.sh`
+  and `ACCOUNT=nich@three.ws PROJECT_ID=three-ws ./scripts/gcp/tls-policy.sh`.
+  Any new HTTPS proxy needs the same policy.
+- **Verify** from anywhere: `npm run check:tls` (apex and www), or
+  `npm run check:tls -- three.ws --connect <LB IP>` for an LB DNS does not point
+  at yet. It exits 1 on any legacy protocol, any CBC suite, or a TLS 1.3
+  handshake that does not land on `X25519MLKEM768`. The deep sweep
+  (`npm run triage:gcp:deep`) runs the same probe.
+- **Rollback:** `gcloud compute target-https-proxies update three-ws-https-proxy --clear-ssl-policy --global --project <P>`.
+- **Out of scope:** the `*.run.app` URL is terminated by Cloud Run's own
+  front end, which takes no SSL policy. It is a debugging path, not a
+  published origin.
 
 ### A truncated asset can sit in the CDN and hang every browser (2026-09-11)
 

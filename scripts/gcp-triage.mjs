@@ -26,7 +26,7 @@
 
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import tls from 'node:tls';
+import { evaluateTlsPosture, probeTlsPosture } from './lib/tls-posture.mjs';
 import { auditCapacity, recommend as recommendCapacity } from './gpu-capacity.mjs';
 
 import './lib/gcloud-path.mjs';
@@ -1095,40 +1095,31 @@ async function probeVersion() {
 	return { status: 'ok', note };
 }
 
-function certDaysLeft(host) {
-	return new Promise((resolve, reject) => {
-		const sock = tls.connect({ host, port: 443, servername: host, timeout: 10000 }, () => {
-			const cert = sock.getPeerCertificate();
-			sock.end();
-			if (!cert || !cert.valid_to) return reject(new Error('no certificate presented'));
-			resolve((new Date(cert.valid_to).getTime() - Date.now()) / 86400000);
-		});
-		sock.on('error', (err) => reject(err));
-		sock.on('timeout', () => { sock.destroy(); reject(new Error('TLS handshake timeout')); });
-	});
-}
-
 async function probeTls() {
+	// Posture, not just expiry: legacy protocols refused, AEAD-only TLS 1.2,
+	// hybrid post-quantum key exchange on TLS 1.3 (scripts/lib/tls-posture.mjs).
 	const findings = [];
 	const notes = [];
-	for (const host of ['three.ws']) {
-		try {
-			const days = Math.floor(await certDaysLeft(host));
-			notes.push(`${host} ${days}d`);
-			if (days < 21) {
-				findings.push(deepFinding('tls', 'env-action', `TLS certificate for ${host} expires in ${days} days`, {
-					sample: `${host}: ${days} days of validity left`,
-					action: 'Google-managed LB certs renew on their own roughly 30 days out; under 21 days means renewal is stuck (domain authorization or DNS). gcloud compute ssl-certificates list, then docs/ops/gcp-production.md.',
-				}));
-			}
-		} catch (err) {
+	for (const host of ['three.ws', 'www.three.ws']) {
+		const probe = await probeTlsPosture(host);
+		if (!probe.tls12.ok && !probe.tls13.ok) {
 			findings.push(deepFinding('tls', 'investigate', `TLS handshake to ${host} failed`, {
-				sample: err?.message || String(err),
-				action: `If curl -sI https://${host} also fails this is an LB/DNS problem for that hostname; follow docs/ops/gcp-production.md. If only the probe fails, re-run it standalone before acting.`,
+				sample: `TLS 1.2: ${probe.tls12.error}; TLS 1.3: ${probe.tls13.error}`,
+				action: `If curl -sI https://${host} also fails this is an LB/DNS problem for that hostname; follow docs/ops/gcp-production.md. If only the probe fails, re-run npm run check:tls before acting.`,
+			}));
+			continue;
+		}
+		const { findings: posture } = evaluateTlsPosture(probe);
+		const cert = posture.find((f) => f.level === 'info' && f.check === 'cert');
+		notes.push(`${host} ${probe.tls13.group || 'no-tls13'}${cert ? `, ${cert.message.replace(/^leaf /, '')}` : ''}`);
+		for (const f of posture.filter((x) => x.level !== 'info')) {
+			findings.push(deepFinding('tls', 'env-action', `${host}: ${f.message}`, {
+				sample: `npm run check:tls -- ${host}`,
+				action: f.action || 'Run npm run check:tls for the full handshake table, then docs/ops/gcp-production.md ("TLS policy").',
 			}));
 		}
 	}
-	return { status: findings.length ? 'findings' : 'ok', note: notes.join(', '), findings };
+	return { status: findings.length ? 'findings' : 'ok', note: notes.join('; '), findings };
 }
 
 async function probeFleet(opts) {
