@@ -1346,13 +1346,16 @@ export const env = {
 	// 32-byte ML-DSA-87 seed, base64url. Independent of every ed25519 key on
 	// purpose: a seed derived from a classical key falls the day that key does.
 	// Unset = attestations ship ed25519-only (and say so in their verify
-	// output). Installed by `npm run pq:attest-key -- --install`.
+	// output). Lives in Secret Manager (pq-attest-seed) and is mounted with
+	// `npm run pq:attest-key -- bind --apply`; `npm run pq:attest-key` shows the
+	// rollout step.
 	get PQ_ATTEST_SEED() {
 		return opt('PQ_ATTEST_SEED');
 	},
 	// "1" = verifiers reject an attestation that carries no ML-DSA-87
 	// co-signature. Turn on once every live signer co-signs and stored
-	// envelopes are backfilled (npm run pq:backfill); until then a missing
+	// envelopes are backfilled (npm run pq:backfill), via
+	// `npm run pq:attest-key -- require --apply`; until then a missing
 	// co-signature is reported, not rejected. A present-but-invalid
 	// co-signature is rejected regardless of this flag.
 	get PQ_COSIGN_REQUIRED() {
