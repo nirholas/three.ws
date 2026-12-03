@@ -24,6 +24,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { truncateChars } from '../api/_lib/safe-text.js';
+import { WEBSITE_ID } from '../api/_lib/structured-data.js';
 
 const ROOT = process.cwd();
 const ORIGIN = 'https://three.ws';
@@ -266,7 +267,7 @@ function buildTags(page, head, sectionId) {
 				name: page.title,
 				description: desc || undefined,
 				url,
-				isPartOf: { '@type': 'WebSite', name: 'three.ws', url: ORIGIN },
+				isPartOf: { '@type': 'WebSite', '@id': WEBSITE_ID, name: 'three.ws', url: ORIGIN },
 				primaryImageOfPage: ogImage,
 			},
 		];

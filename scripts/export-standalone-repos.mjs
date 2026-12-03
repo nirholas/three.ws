@@ -23,6 +23,7 @@ import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { marked } from 'marked';
 import sharp from 'sharp';
+import { WEBSITE_ID } from '../api/_lib/structured-data.js';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
@@ -247,7 +248,7 @@ function siteHtml(m, target, bodyHtml) {
 		license: `https://spdx.org/licenses/${m.pkg.license || 'Apache-2.0'}`,
 		version: m.pkg.version,
 		runtimePlatform: 'Node.js',
-		isPartOf: { '@type': 'WebSite', name: 'three.ws', url: config.site },
+		isPartOf: { '@type': 'WebSite', '@id': WEBSITE_ID, name: 'three.ws', url: config.site },
 	};
 	return `<!doctype html>
 <html lang="en">

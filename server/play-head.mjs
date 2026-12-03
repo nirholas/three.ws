@@ -24,6 +24,7 @@
 
 import { scriptJson } from '../api/_lib/safe-text.js';
 import { HOME_TOWN, isHomeTown } from '../src/game/home-town.js';
+import { WEBSITE_ID } from '../api/_lib/structured-data.js';
 
 const ORIGIN = 'https://three.ws';
 const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -160,7 +161,7 @@ export function rewritePlayHead(html, params, origin = ORIGIN) {
 					name: m.title,
 					description: m.description,
 					url: m.pageUrl,
-					isPartOf: { '@type': 'WebSite', name: 'three.ws', url: origin },
+					isPartOf: { '@type': 'WebSite', '@id': WEBSITE_ID, name: 'three.ws', url: origin },
 					primaryImageOfPage: m.image,
 				}],
 			})}</script>`,

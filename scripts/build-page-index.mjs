@@ -31,6 +31,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadExperiments } from './lib/experiments-index.mjs';
 import { validateChangelogEntries } from './lib/changelog-entries.mjs';
+import { WEBSITE_ID } from '../api/_lib/structured-data.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
@@ -464,7 +465,7 @@ ${items}
 				name: sitemapTitle,
 				description: sitemapDescription,
 				url: `${baseUrl}/sitemap`,
-				isPartOf: { '@type': 'WebSite', name: site.name, url: baseUrl },
+				isPartOf: { '@type': 'WebSite', '@id': WEBSITE_ID, name: site.name, url: baseUrl },
 				primaryImageOfPage: sitemapOgImage,
 			},
 		],

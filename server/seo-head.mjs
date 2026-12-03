@@ -31,6 +31,7 @@ import { fileURLToPath } from 'node:url';
 import { truncateChars } from '../api/_lib/safe-text.js';
 import {
 	ORGANIZATION_ID,
+	WEBSITE_ID,
 	SOFTWARE_APPLICATION_TYPES,
 	breadcrumbListNode,
 	jsonLdScript,
@@ -166,7 +167,7 @@ function productNode(page, url, sectionId) {
 		applicationCategory: sectionId === 'labs' ? 'MultimediaApplication' : 'DeveloperApplication',
 		operatingSystem: 'Any',
 		browserRequirements: 'Requires JavaScript',
-		isPartOf: { '@type': 'WebSite', name: 'three.ws', url: ORIGIN },
+		isPartOf: { '@type': 'WebSite', '@id': WEBSITE_ID, name: 'three.ws', url: ORIGIN },
 		publisher: { '@type': 'Organization', '@id': ORGANIZATION_ID, name: 'three.ws', url: ORIGIN },
 	};
 }
@@ -178,7 +179,7 @@ function buildJsonLd(page, url, ogImage, sectionId) {
 			name: page.title,
 			description: page.description || undefined,
 			url,
-			isPartOf: { '@type': 'WebSite', name: 'three.ws', url: ORIGIN },
+			isPartOf: { '@type': 'WebSite', '@id': WEBSITE_ID, name: 'three.ws', url: ORIGIN },
 			primaryImageOfPage: ogImage,
 		},
 	];

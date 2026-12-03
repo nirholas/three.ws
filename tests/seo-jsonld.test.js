@@ -23,7 +23,7 @@ vi.mock('../api/_lib/db.js', () => ({ sql: (...args) => sqlMock(...args) }));
 
 import { rewriteHead, isProductPage } from '../server/seo-head.mjs';
 import { rewriteCreationHead } from '../server/creation-head.mjs';
-import { jsonLdNodes, jsonLdTypes, pathTrail, breadcrumbListNode, faqVisibility } from '../api/_lib/structured-data.js';
+import { jsonLdNodes, jsonLdTypes, pathTrail, breadcrumbListNode, faqVisibility, WEBSITE_ID } from '../api/_lib/structured-data.js';
 import { load as loadListings, sameAsList, applySameAs, ORG_PAGES, ORG_ID } from '../scripts/listings.mjs';
 import { buildTags as buildBlogTags } from '../scripts/inject-blog-seo.mjs';
 import { jsonLdArticle } from '../scripts/build-news.mjs';
@@ -90,6 +90,64 @@ describe('home: Organization', () => {
 	});
 });
 
+// Every page's WebPage says it isPartOf the three.ws WebSite. Only the home
+// node (@id WEBSITE_ID) names the Organization as publisher, so a reference
+// without the @id is a separate, unpublished site.
+describe('every reference to the three.ws WebSite carries its @id', () => {
+	const unlinkedSites = (value) => {
+		const out = [];
+		const walk = (n) => {
+			if (Array.isArray(n)) return n.forEach(walk);
+			if (!n || typeof n !== 'object') return;
+			if (n['@type'] === 'WebSite' && /^https:\/\/three\.ws\/?$/.test(String(n.url || '')) && n['@id'] !== WEBSITE_ID) out.push(n);
+			Object.values(n).forEach(walk);
+		};
+		walk(value);
+		return out;
+	};
+
+	it('names the id the home WebSite node carries', () => {
+		const [site] = jsonLdNodes(read('pages/desktop.html'), 'WebSite');
+		expect(site['@id']).toBe(WEBSITE_ID);
+		expect(site.publisher['@id']).toBe(ORG_ID);
+	});
+
+	it('in every committed HTML page', () => {
+		const files = execFileSync('git', ['ls-files', '*.html'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter((f) => f && !f.startsWith('third_party/'));
+		const bad = files.filter((f) => {
+			for (const m of read(f).matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+				try {
+					if (unlinkedSites(JSON.parse(m[1])).length) return true;
+				} catch {
+					/* unparseable blocks are audit:seo's job */
+				}
+			}
+			return false;
+		});
+		expect(bad).toEqual([]);
+	});
+
+	it('in the head the server writes for a page served from a shared shell', () => {
+		const out = rewriteHead('/docs/swarms', read('docs/index.html'));
+		const pages = jsonLdNodes(out, 'WebPage').filter((n) => n.url === 'https://three.ws/docs/swarms');
+		expect(pages).toHaveLength(1);
+		expect(pages[0].isPartOf['@id']).toBe(WEBSITE_ID);
+	});
+
+	it('in every source literal that names the three.ws WebSite', () => {
+		const files = execFileSync('git', ['ls-files', 'api/*.js', 'server/*.mjs', 'scripts/*.mjs', 'src/*.js'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
+		const bad = [];
+		for (const f of files) {
+			const src = read(f);
+			if (!src.includes("'WebSite'")) continue;
+			for (const m of src.matchAll(/\{\s*'@type':\s*'WebSite',[^{}]*\}/g)) {
+				if (!/'@id':\s*WEBSITE_ID(?!\w)/.test(m[0])) bad.push(`${f}: ${m[0].replace(/\s+/g, ' ')}`);
+			}
+		}
+		expect(bad).toEqual([]);
+	});
+});
+
 // A three.ws Organization node without the @id is a second, profile-less
 // entity: crawlers only merge nodes that share the @id, so every publisher,
 // author and provider that names three.ws points at the home node.
@@ -147,6 +205,26 @@ describe('every three.ws Organization reference carries the entity @id', () => {
 
 	// The remaining emitters are request handlers behind a database; this pins
 	// their object literals so a new one cannot ship without the @id.
+	// A Person whose sameAs lists the company's own account tells crawlers the
+	// person and three.ws are one entity.
+	it('no Person in a committed page claims one of the Organization profiles', () => {
+		const orgProfiles = new Set(sameAsList(loadListings()));
+		const files = execFileSync('git', ['ls-files', '*.html'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
+		const bad = [];
+		for (const f of files) {
+			for (const d of ldBlocks(read(f))) {
+				const walk = (n) => {
+					if (Array.isArray(n)) return n.forEach(walk);
+					if (!n || typeof n !== 'object') return;
+					if (n['@type'] === 'Person') for (const u of [].concat(n.sameAs || [])) if (orgProfiles.has(u)) bad.push(`${f}: ${n.name} -> ${u}`);
+					Object.values(n).forEach(walk);
+				};
+				walk(d);
+			}
+		}
+		expect(bad).toEqual([]);
+	});
+
 	it('in every source literal that names three.ws as an Organization', () => {
 		const files = execFileSync('git', ['ls-files', 'api/*.js', 'server/*.mjs', 'scripts/*.mjs', 'src/*.js'], { cwd: ROOT, encoding: 'utf8' })
 			.split('\n')

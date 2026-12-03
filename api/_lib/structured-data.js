@@ -6,6 +6,9 @@
 /** The @id the home page's Organization node carries (pages/desktop.html). */
 export const ORGANIZATION_ID = 'https://three.ws/#organization';
 
+/** The @id of the home page's WebSite node, the one that names ORGANIZATION_ID as publisher. */
+export const WEBSITE_ID = 'https://three.ws/#website';
+
 /** Every schema.org type that is a SoftwareApplication or one of its subtypes. */
 export const SOFTWARE_APPLICATION_TYPES = Object.freeze([
 	'SoftwareApplication',
