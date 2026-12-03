@@ -20,7 +20,7 @@ import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { writeCad } from '../cad/writer.js';
 import { describeImage } from '../vision.js';
 import { isInlineImageRef } from '../image-persist.js';
-import { fetchSafePublicUrl } from '../ssrf-guard.js';
+import { fetchSafePublicUrlPinned } from '../ssrf-guard.js';
 import { getObjectBuffer, keyFromPublicUrl } from '../r2.js';
 import { textToImage } from '../../_mcp3d/text-to-image.js';
 import { SceneForgeError } from './worker.js';
@@ -117,7 +117,10 @@ export function flattenMessages(messages) {
 }
 
 /** Resolve one image reference to inline base64 the vision chain can send. */
-export async function inlineImage(ref, { fetchImpl = fetchSafePublicUrl } = {}) {
+// Fetched image bytes are forwarded to the vision and image models, so the
+// fetch pins the address it validated: an unpinned fetch resolves the name a
+// second time, and a rebinding DNS answer could point that connect inward.
+export async function inlineImage(ref, { fetchImpl = fetchSafePublicUrlPinned } = {}) {
 	const m = DATA_IMAGE.exec(ref);
 	if (m) {
 		const b64 = m[2].replace(/\s+/g, '');
@@ -127,7 +130,7 @@ export async function inlineImage(ref, { fetchImpl = fetchSafePublicUrl } = {}) 
 	if (!/^https:\/\//i.test(ref)) throw new SceneForgeError('invalid_request', 'Images must be data:image base64 URIs or https URLs.', 400);
 	let res;
 	try {
-		res = await fetchImpl(ref, {}, { maxBytes: 12 * 1024 * 1024, timeoutMs: 15_000 });
+		res = await fetchImpl(ref, { signal: AbortSignal.timeout(15_000) }, { maxBytes: 12 * 1024 * 1024 });
 	} catch (err) {
 		throw new SceneForgeError('invalid_request', `Could not fetch an image: ${String(err?.message || err).slice(0, 200)}`, 400);
 	}
@@ -197,7 +200,7 @@ export async function chatCompletion(body, { track = {}, writeImpl = writeCad, v
  * from the bucket: fetching our own URL back over the public internet is a
  * wasted round trip, and the guarded fetch refuses a local run's http origin.
  */
-export async function imageBytes(imageUrl, { fetchImpl = fetchSafePublicUrl, keyOf = keyFromPublicUrl, readStored = getObjectBuffer } = {}) {
+export async function imageBytes(imageUrl, { fetchImpl = fetchSafePublicUrlPinned, keyOf = keyFromPublicUrl, readStored = getObjectBuffer } = {}) {
 	if (isInlineImageRef(imageUrl)) {
 		const m = DATA_IMAGE.exec(imageUrl);
 		if (!m) throw new SceneForgeError('ai_unavailable', 'The image model returned an unreadable image.', 503);
@@ -205,7 +208,7 @@ export async function imageBytes(imageUrl, { fetchImpl = fetchSafePublicUrl, key
 	}
 	const key = keyOf(imageUrl);
 	if (key) return (await readStored(key)).toString('base64');
-	const res = await fetchImpl(imageUrl, {}, { maxBytes: 16 * 1024 * 1024, timeoutMs: 20_000 });
+	const res = await fetchImpl(imageUrl, { signal: AbortSignal.timeout(20_000) }, { maxBytes: 16 * 1024 * 1024 });
 	if (!res.ok) throw new SceneForgeError('ai_unavailable', `The generated image could not be read (HTTP ${res.status}).`, 503);
 	return Buffer.from(await res.arrayBuffer()).toString('base64');
 }
