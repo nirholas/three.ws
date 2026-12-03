@@ -66,7 +66,7 @@ GPU lanes warm for 15 hours a day. Those are the first things switched off.
 ## Step 1: the cron profile (code, done)
 
 `api/_lib/cron-profile.js` decides which of the 182 crons in `vercel.json` may
-run. The default profile is `essentials`: only the 23 crons below run, and every
+run. The default profile is `essentials`: only the 33 crons below run, and every
 other cron answers `200 {"skipped":"cron_profile"}` without its handler being
 loaded. It is enforced twice, so neither scheduler setup can bypass it:
 
@@ -86,12 +86,25 @@ The essential crons:
   `x402-prepaid-settle`, `x402-prepaid-reconcile`, `x402-audit-drain`,
   `payment-session-sweep`, `confirm-pending-purchases`,
   `expire-pending-purchases`, `process-withdrawals`
+- **Money held in escrow or already owed:** `marketplace-escrow-sweep`,
+  `labor-escrow-sweep`, `human-tasks-sweep`, `irl-drops-refund`,
+  `hire-blink-sweep`, `creator-payout-distribute`, `cosmetic-splits-sweep`,
+  `club-payouts`, `settle-royalties`, `process-subscriptions`. Switching these
+  off would strand user funds (refunds, escrow releases, creator shares), and
+  each costs a database query plus the occasional transaction.
 - **Avatars:** `reconstruct-sweep`
 - **API:** `webhook-deliveries`
 - **Hygiene, legal and safety:** `purge-deleted-accounts`,
   `cleanup-csrf-tokens`, `siwx-gc`, `db-retention`, `audit-log-cleanup`,
   `flush-usage-events`, `anon-upload-sweep`, `content-safety-sweep`,
   `uptime-check`
+
+Held off but worth a second look: `growth-payouts` (the $THREE payouts of
+the growth programs in `docs/growth-programs.md`; promised payouts wait while
+it is off), `run-distribute-payments`, and the user-configured automations
+(`agent-automations`, `wallet-intents`, `run-dca`), which stop silently for
+the users who set them up. `avatar-thumbnail-render` is off, so new avatars
+load in 3D but get no fresh preview image until it runs again.
 
 Notable crons now held off: `forge-seed-cron`, `forge-seed-vision-cron`,
 `avaturn-seed-cron` (headless Chromium in the API every minute), `gpu-keepwarm`,

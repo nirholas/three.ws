@@ -40,6 +40,21 @@ export const ESSENTIAL_CRONS = Object.freeze(
 		'confirm-pending-purchases',
 		'expire-pending-purchases',
 		'process-withdrawals',
+		// Money held in escrow or already owed to someone. These cost a
+		// database query and the occasional transaction, and switching them off
+		// strands user funds: refunds of rejected or expired marketplace bids,
+		// labor and human-task escrow, expired IRL drops, open hire checkouts,
+		// creator shares and royalties, and subscription billing.
+		'marketplace-escrow-sweep',
+		'labor-escrow-sweep',
+		'human-tasks-sweep',
+		'irl-drops-refund',
+		'hire-blink-sweep',
+		'creator-payout-distribute',
+		'cosmetic-splits-sweep',
+		'club-payouts',
+		'settle-royalties',
+		'process-subscriptions',
 		// Avatars: finalize or reap a reconstruct job whose worker never called
 		// back, so an avatar cannot sit in "rigging" forever.
 		'reconstruct-sweep',

@@ -35,6 +35,12 @@ describe('ESSENTIAL_CRONS', () => {
 		expect(missing).toEqual([]);
 	});
 
+	it('keeps every escrow refund and owed payout running', () => {
+		for (const id of ['marketplace-escrow-sweep', 'labor-escrow-sweep', 'human-tasks-sweep', 'irl-drops-refund', 'hire-blink-sweep', 'process-withdrawals', 'creator-payout-distribute', 'settle-royalties']) {
+			expect(isCronEnabled(id, {}), id).toBe(true);
+		}
+	});
+
 	it('keeps the seed generators, GPU keepwarm and the x402 seed ring off', () => {
 		for (const id of ['forge-seed-cron', 'forge-seed-vision-cron', 'avaturn-seed-cron', 'gpu-keepwarm', 'x402-seed-cron']) {
 			expect(isCronEnabled(id, {})).toBe(false);
