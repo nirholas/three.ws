@@ -40,19 +40,25 @@ export function parseHosts(xml) {
 
 const withDefaults = (r) => ({ mxPref: '10', ttl: '1800', ...r, ttl: String(r.ttl ?? '1800'), mxPref: String(r.mxPref ?? '10') });
 const sameRecord = (a, b) => a.name === b.name && a.type === b.type && a.address === b.address;
+const sameExact = (a, b) => sameRecord(a, b) && String(a.ttl) === String(b.ttl) && (a.type !== 'MX' || String(a.mxPref) === String(b.mxPref));
 
 export function planHosts(current, entry) {
 	const remove = entry.remove || [];
 	const add = (entry.add || []).map(withDefaults);
 	const selected = (h, sel) => h.name === sel.name && h.type === sel.type && (!sel.address || h.address === sel.address);
 
-	const kept = current.filter((h) => !remove.some((sel) => selected(h, sel)) && !add.some((a) => h.name === a.name && h.type === a.type));
+	// A live record identical to one the plan adds (TTL and MX preference
+	// included) stays as it is, so re-running a plan reports no change and makes
+	// no zone write. Every other record at an `add` name+type is replaced.
+	const kept = current.filter((h) => !remove.some((sel) => selected(h, sel))
+		&& !add.some((a) => h.name === a.name && h.type === a.type && !sameExact(h, a)));
+	const fresh = add.filter((a) => !kept.some((h) => sameExact(h, a)));
 	const appended = [];
 	for (const a of (entry.append || []).map(withDefaults)) {
-		if ([...kept, ...add, ...appended].some((h) => sameRecord(h, a))) continue;
+		if ([...kept, ...fresh, ...appended].some((h) => sameRecord(h, a))) continue;
 		appended.push(a);
 	}
-	const added = [...add, ...appended];
+	const added = [...fresh, ...appended];
 	const next = [...kept, ...added];
 	// RFC 1034 3.6.2: a CNAME owns its name outright. Namecheap accepts the
 	// combination and then serves one or the other, so refuse it here.

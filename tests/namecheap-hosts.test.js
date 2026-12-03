@@ -62,6 +62,25 @@ describe('planHosts', () => {
 		expect(dropped.map((h) => h.name)).toEqual(['send', 'note']);
 		expect(next.find((h) => h.name === 'send').address).toBe('v=spf1 include:amazonses.com -all');
 	});
+
+	it('treats an add that matches what is live as no change, so a re-run makes no zone write', () => {
+		const dmarc = { name: '_dmarc', type: 'TXT', address: 'v=DMARC1; p=none; rua=mailto:security@three.ws' };
+		const once = planHosts(current(), { add: [dmarc] });
+		const twice = planHosts(once.next, { add: [dmarc] });
+		expect(twice.dropped).toEqual([]);
+		expect(twice.added).toEqual([]);
+		expect(twice.next).toHaveLength(once.next.length);
+	});
+
+	it('still rewrites a live add record whose TTL or MX preference the plan changes', () => {
+		const mx = { name: 'send', type: 'MX', address: 'feedback-smtp.us-east-1.amazonses.com', mxPref: '10' };
+		const once = planHosts(current(), { add: [mx] });
+		const repref = planHosts(once.next, { add: [{ ...mx, mxPref: '20' }] });
+		expect(repref.dropped.map((h) => h.mxPref)).toEqual(['10']);
+		expect(repref.added.map((h) => h.mxPref)).toEqual(['20']);
+		const rettl = planHosts(once.next, { add: [{ ...mx, ttl: '300' }] });
+		expect(rettl.added.map((h) => h.ttl)).toEqual(['300']);
+	});
 });
 
 describe('setHostsParams', () => {
