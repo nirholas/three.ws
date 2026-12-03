@@ -9,8 +9,11 @@
 //        [--name "Larkspur"] [--builder "Acme Homes"] [--site https://...] [--lead-url https://...]
 //        [--lead-secret <s>] [--new-ingest-token] [--furniture furniture.json] [--local] [--prod-env]
 //       Validate and publish a home. Without --local it writes homes/<slug>/home.json to
-//       object storage (--prod-env reads the storage credentials from Cloud Run into this
-//       process only). --local writes data/homes/<slug>/home.json in the repo instead.
+//       object storage (--prod-env reads the storage credentials and the secret-box key
+//       from Cloud Run into this process only). --local writes data/homes/<slug>/home.json
+//       in the repo instead, and refuses lead settings: the repo is public.
+//       The lead URL and secret are stored sealed (builder.lead_sealed), never in the clear,
+//       because the storage bucket serves every key publicly.
 //       --new-ingest-token prints a fresh ERP ingest token once and stores only its hash.
 //   npm run homes -- ingest <slug> <export.csv> [--prod-env]
 //       Apply an ERP CSV export to a published home (same code as the webhook).
@@ -75,9 +78,23 @@ function loadStorageEnv(flags) {
 	if (flags['prod-env']) {
 		// STORAGE_FALLBACK_BUCKET lets a write land in the GCS fallback while the R2 credential
 		// is rejected, signed with this workstation's gcloud credentials.
-		const n = loadCloudRunEnv({ wanted: /^(S3_(ENDPOINT|BUCKET|PUBLIC_DOMAIN|ACCESS_KEY_ID|SECRET_ACCESS_KEY|REGION)|STORAGE_FALLBACK_BUCKET)$/, required: ['S3_ENDPOINT', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'] });
-		console.log(`homes: loaded ${n} storage settings from ${SERVICE} into this process only`);
+		// The secret-box settings seal and open builder.lead_sealed under the key production holds.
+		const n = loadCloudRunEnv({ wanted: /^(S3_(ENDPOINT|BUCKET|PUBLIC_DOMAIN|ACCESS_KEY_ID|SECRET_ACCESS_KEY|REGION)|STORAGE_FALLBACK_BUCKET|WALLET_ENCRYPTION_KEY(_PREVIOUS)?|WALLET_KMS_KEY(_PREVIOUS)?|WALLET_KMS_WRITES)$/, required: ['S3_ENDPOINT', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'] });
+		console.log(`homes: loaded ${n} storage and secret-box settings from ${SERVICE} into this process only`);
 	}
+}
+
+let leadKeyChecked = false;
+// Sealing under a key production does not hold would turn the builder's leads off
+// without a word, so a storage write that carries lead settings needs the real key.
+async function leadKeyReady() {
+	if (leadKeyChecked) return;
+	const { kmsConfigured, useGcloudKmsToken } = await import('./lib/operator-kms-token.mjs');
+	if (!process.env.WALLET_ENCRYPTION_KEY && !kmsConfigured()) {
+		fail('the lead URL and secret are stored sealed under the production secret-box key; pass --prod-env to load it');
+	}
+	if (kmsConfigured()) await useGcloudKmsToken();
+	leadKeyChecked = true;
 }
 
 async function trace(pos, flags) {
@@ -142,23 +159,35 @@ async function readHome(slug, flags) {
 		}
 	}
 	const r2 = await storage();
+	let raw;
 	try {
-		return JSON.parse((await r2.getObjectBuffer(`homes/${slug}/home.json`)).toString('utf8'));
+		raw = JSON.parse((await r2.getObjectBuffer(`homes/${slug}/home.json`)).toString('utf8'));
 	} catch (err) {
 		throw new Error(`no published home "${slug}" (${err?.name || err?.message})`);
 	}
+	if (!raw?.builder?.lead_sealed) return raw;
+	await leadKeyReady();
+	const { openHomeLead } = await import('../api/homes.js');
+	const opened = await openHomeLead(raw);
+	// Rewriting a record whose lead settings did not open would erase them.
+	if (!opened.builder.lead_url && !opened.builder.lead_secret) fail(`the sealed lead settings of "${slug}" do not open with this key`);
+	return opened;
 }
 
 async function writeHome(slug, record, flags) {
-	const { validateHome } = await import('../api/homes.js');
+	const { validateHome, storedHome } = await import('../api/homes.js');
 	const home = validateHome(record, slug);
-	const body = JSON.stringify(home, null, flags.local ? '\t' : 0);
+	const hasLead = Boolean(home.builder.lead_url || home.builder.lead_secret);
 	if (flags.local) {
+		if (hasLead) fail('--local writes the public repo sample; publish lead settings to object storage instead (drop --local)');
+		const body = JSON.stringify(home, null, '\t');
 		const path = resolve(ROOT, `data/homes/${slug}/home.json`);
 		mkdirSync(dirname(path), { recursive: true });
 		writeFileSync(path, `${body}\n`);
 		console.log(`wrote ${path}`);
 	} else {
+		if (hasLead) await leadKeyReady();
+		const body = JSON.stringify(await storedHome(home));
 		const r2 = await storage();
 		await r2.putObject({ key: `homes/${slug}/home.json`, body: Buffer.from(body), contentType: 'application/json', metadata: { source: 'homes-cli' } });
 		console.log(`published homes/${slug}/home.json`);

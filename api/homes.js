@@ -20,12 +20,20 @@
 // Builder-side management is the local CLI (scripts/homes.mjs); there is no
 // admin page and no admin endpoint. Published homes live in object storage at
 // homes/<slug>/home.json; the repo ships one real sample home under data/homes/.
+//
+// That bucket serves every key to anyone at its public domain, so the record
+// never holds the builder's lead endpoint or HMAC secret in the clear: both are
+// stored only inside builder.lead_sealed, one secret-box ciphertext
+// (api/_lib/secret-box.js). loadHome opens it into lead_url / lead_secret in
+// memory, and storedHome seals them again on every write. Records written before
+// sealing still load, and the next write seals them.
 
 import { createHash, createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { cors, json, error, method, wrap, readJson, readBody, rateLimited } from './_lib/http.js';
 import { limits, clientIp } from './_lib/rate-limit.js';
 import { putObject, getPublicObjectBuffer } from './_lib/r2.js';
+import { encryptSecret, decryptSecret, isEncryptedSecret } from './_lib/secret-box.js';
 import { fetchSafePublicUrlPinned } from './_lib/ssrf-guard.js';
 import { llmComplete, LlmUnavailableError } from './_lib/llm.js';
 import { validatePlan, PlanError, computeRooms, planStats } from '../src/floorplan/plan.js';
@@ -70,6 +78,9 @@ export function validateHome(input, slug) {
 			lead_url: /^https:\/\//.test(String(builder.lead_url || '')) ? String(builder.lead_url).slice(0, 500) : null,
 			lead_secret: builder.lead_secret ? String(builder.lead_secret).slice(0, 200) : null,
 			ingest_token_hash: /^[0-9a-f]{64}$/.test(String(builder.ingest_token_hash || '')) ? builder.ingest_token_hash : null,
+			...(isEncryptedSecret(builder.lead_sealed) && String(builder.lead_sealed).length <= 8192
+				? { lead_sealed: builder.lead_sealed }
+				: {}),
 		},
 		plan: validatePlan(input.plan),
 		options: validateOptions(input.options),
@@ -86,8 +97,36 @@ function cleanFurniture(f) {
 
 /** What a buyer is allowed to see: never the builder's lead endpoint, secret or token hash. */
 export function publicHome(home) {
-	const { lead_url, lead_secret, ingest_token_hash, ...builder } = home.builder;
+	const { lead_url, lead_secret, lead_sealed, ingest_token_hash, ...builder } = home.builder;
 	return { ...home, builder: { ...builder, leads: Boolean(lead_url) } };
+}
+
+/**
+ * Open builder.lead_sealed into lead_url / lead_secret. A record whose blob this
+ * process cannot open keeps the blob (so a later write does not erase the
+ * builder's settings) and simply has no lead endpoint until the right key is back.
+ */
+export async function openHomeLead(raw) {
+	const builder = raw?.builder;
+	if (!builder || typeof builder !== 'object' || !isEncryptedSecret(builder.lead_sealed)) return raw;
+	try {
+		const lead = JSON.parse(await decryptSecret(builder.lead_sealed));
+		return { ...raw, builder: { ...builder, lead_url: lead?.lead_url ?? null, lead_secret: lead?.lead_secret ?? null } };
+	} catch (err) {
+		console.error('[homes] could not open the sealed lead settings; leads stay off until the key is restored:', err?.code || err?.message);
+		return { ...raw, builder: { ...builder, lead_url: null, lead_secret: null } };
+	}
+}
+
+/** The record as it is written to storage: lead settings sealed, never in the clear. */
+export async function storedHome(home) {
+	const { lead_url, lead_secret, lead_sealed, ...builder } = home.builder;
+	if (lead_url || lead_secret) {
+		builder.lead_sealed = await encryptSecret(JSON.stringify({ lead_url: lead_url || null, lead_secret: lead_secret || null }));
+	} else if (lead_sealed) {
+		builder.lead_sealed = lead_sealed;
+	}
+	return { ...home, builder };
 }
 
 function isMissing(err) {
@@ -112,7 +151,7 @@ export async function loadHome(slug) {
 			return null;
 		}
 	}
-	return validateHome(raw, slug);
+	return validateHome(await openHomeLead(raw), slug);
 }
 
 function slugParam(url, body) {
@@ -293,7 +332,7 @@ async function ingest(req, res, url) {
 	const next = { ...home, options, updated_at: new Date().toISOString() };
 	await putObject({
 		key: KEY(slug),
-		body: Buffer.from(JSON.stringify(next)),
+		body: Buffer.from(JSON.stringify(await storedHome(next))),
 		contentType: 'application/json',
 		metadata: { source: 'homes-ingest' },
 	});
