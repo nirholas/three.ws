@@ -16,6 +16,7 @@ import { env } from '../_lib/env.js';
 import { sql } from '../_lib/db.js';
 import { authorizeOps } from '../_lib/ops-auth.js';
 import { respondMfaRequired } from '../_lib/admin-mfa.js';
+import { isCronEnabled } from '../_lib/cron-profile.js';
 
 const PROBE_TIMEOUT_MS = 8_000;
 const ORIGIN = env.APP_ORIGIN || 'https://three.ws';
@@ -239,6 +240,10 @@ export default wrap(async (req, res) => {
 			return {
 				id: cron.id,
 				label: cron.label,
+				// Held off by the cron profile (docs/ops/essentials-only.md): a
+				// switched-off cron is expected to go quiet, so it never counts
+				// as failing.
+				disabled: !isCronEnabled(cron.driven_by || cron.id),
 				// Both the schedule and the window it produced, so an operator
 				// reading a stale row can tell a stopped cron from a bad window.
 				schedule: cron.schedule,
@@ -294,7 +299,8 @@ export default wrap(async (req, res) => {
 	}
 
 	const allProbesOk = probeResults.every((r) => r.ok);
-	const allCronsOk = heartbeats.every((h) => !h.stale && h.ok !== false);
+	const liveCrons = heartbeats.filter((h) => !h.disabled);
+	const allCronsOk = liveCrons.every((h) => !h.stale && h.ok !== false);
 	// A missing breaker row (never run / table absent) is unknown, not failing —
 	// don't fail health on a feature that hasn't booted. Only a present-and-degraded
 	// breaker folds into the verdict.
@@ -319,7 +325,7 @@ export default wrap(async (req, res) => {
 	const overallOk = allProbesOk && allCronsOk && breakerOk && walletOk && idempotencyOk && attributionOk && apiKeyBypassOk && reservationLeaksOk;
 
 	const failingProbes = probeResults.filter((r) => !r.ok);
-	const failingCrons = heartbeats.filter((h) => h.stale || h.ok === false);
+	const failingCrons = liveCrons.filter((h) => h.stale || h.ok === false);
 
 	return json(res, overallOk ? 200 : 207, {
 		ok: overallOk,
@@ -327,7 +333,12 @@ export default wrap(async (req, res) => {
 		durationMs: Date.now() - t0,
 		summary: {
 			probes: { total: probeResults.length, ok: probeResults.filter((r) => r.ok).length, failing: failingProbes.length },
-			crons: { total: heartbeats.length, ok: heartbeats.filter((h) => !h.stale && h.ok !== false).length, failing: failingCrons.length },
+			crons: {
+				total: heartbeats.length,
+				ok: liveCrons.filter((h) => !h.stale && h.ok !== false).length,
+				failing: failingCrons.length,
+				disabled: heartbeats.length - liveCrons.length,
+			},
 		},
 		failing: {
 			probes: failingProbes,

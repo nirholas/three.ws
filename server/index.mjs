@@ -46,7 +46,8 @@ import { isPlayPath, rewritePlayHead } from './play-head.mjs';
 import { renderCrawlerBody } from './crawler-body.mjs';
 import { isMissingShellPage } from './shell-pages.mjs';
 import { hardenHeaderBag, hardenOnEnd } from './csp-hashes.mjs';
-import { cronEdgeAuth } from './cron-edge-auth.mjs';
+import { cronEdgeAuth, isCronPath } from './cron-edge-auth.mjs';
+import { cronProfileGate } from '../api/_lib/cron-profile.js';
 import { bodyParseErrorHandler } from './body-parse-errors.mjs';
 import { frameOptionsMiddleware } from './security-headers.mjs';
 import { mfaGateMiddleware } from './mfa-gate.mjs';
@@ -521,6 +522,10 @@ app.use(express.raw({ type: 'application/octet-stream', limit: BODY_LIMIT }));
 // CRON_OIDC_AUDIENCE + CRON_OIDC_SERVICE_ACCOUNT are set, a Cloud Scheduler
 // OIDC token. See server/cron-edge-auth.mjs.
 app.use(cronEdgeAuth());
+// Essentials-only cron profile (api/_lib/cron-profile.js): an authenticated hit
+// on a cron the profile holds off answers 200 skipped without loading the
+// handler. CRON_PROFILE=all restores every cron. docs/ops/essentials-only.md.
+app.use(cronProfileGate({ isCronPath }));
 
 app.use(async (req, res) => {
 	const url = new URL(req.url, 'http://internal');

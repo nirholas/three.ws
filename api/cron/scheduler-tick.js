@@ -10,6 +10,7 @@ import { json, method, wrapCron } from '../_lib/http.js';
 import { requireCron } from '../_lib/cron-auth.js';
 import { env } from '../_lib/env.js';
 import { tickMinute, dueCrons, runDue, childOrigin, CHILD_TIMEOUT_MS } from '../_lib/cron-tick.js';
+import { partitionCrons, readCronProfile } from '../_lib/cron-profile.js';
 
 // vercel.json only changes with a deploy, so read it once per container.
 let declared = null;
@@ -26,14 +27,26 @@ export default wrapCron(
 		if (!requireCron(req, res)) return;
 
 		const tick = tickMinute(req.headers['x-cloudscheduler-scheduletime']);
-		const { due, invalid } = dueCrons(declaredCrons(), tick);
+		const { due: dueAll, invalid } = dueCrons(declaredCrons(), tick);
+		// The cron profile (docs/ops/essentials-only.md) decides which due crons
+		// actually fire; held-off ones cost nothing, not even a loopback request.
+		const { enabled: due, disabled: held } = partitionCrons(dueAll);
+		const profile = readCronProfile().mode;
 		for (const bad of invalid) {
 			console.error(`[scheduler-tick] invalid schedule for ${bad.path} "${bad.schedule}": ${bad.error}`);
 		}
 
 		const dry = new URL(req.url || '/', 'http://localhost').searchParams.get('dry') === '1';
 		if (dry) {
-			return json(res, 200, { ok: true, dry: true, tick: tick.toISOString(), due: due.map((d) => d.path), invalid });
+			return json(res, 200, {
+				ok: true,
+				dry: true,
+				tick: tick.toISOString(),
+				profile,
+				due: due.map((d) => d.path),
+				held: held.map((d) => d.path),
+				invalid,
+			});
 		}
 
 		const t0 = Date.now();
@@ -54,7 +67,9 @@ export default wrapCron(
 		return json(res, 200, {
 			ok: true,
 			tick: tick.toISOString(),
+			profile,
 			fired: results.length,
+			held: held.length,
 			failed,
 			invalid,
 			ms: Date.now() - t0,

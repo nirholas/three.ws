@@ -5,6 +5,11 @@ project `aerial-vehicle-466722-p5` (the old project) to project `three-ws` (the
 new project), and leave everything else behind to be retired. This file is the
 single list of both. Update the Status column as each piece lands.
 
+**Superseded in part on 2026-12-03:** the owner cut production to the
+essentials (site, avatars, API, x402, Forge). Which services below still move,
+which move switched off, and which are dropped is decided in
+[essentials-only.md](essentials-only.md); where the two disagree, that file wins.
+
 Related: [gcp-project-migration.md](gcp-project-migration.md) (how the API itself
 moved, the load balancer, the cutover checklist),
 [forge-protected-lanes.md](forge-protected-lanes.md) (rules for `model-trellis`).
