@@ -55,6 +55,8 @@ export function handshake({ servername, connectTo, port = 443, timeoutMs = 10000
 					curve: cert.asn1Curve || cert.nistCurve || null,
 					validTo: cert.valid_to,
 					issuer: cert.issuer?.CN || cert.issuer?.O || null,
+					issuerOrg: cert.issuer?.O || null,
+					wildcard: String(cert.subjectaltname || '').includes('DNS:*.'),
 				} : null,
 			});
 			sock.end();
