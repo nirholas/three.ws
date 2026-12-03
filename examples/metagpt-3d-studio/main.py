@@ -568,6 +568,10 @@ def main(argv: list[str]) -> int:
     scratch = tempfile.mkdtemp(prefix="metagpt-3d-studio-")
     # MetaGPT writes logs/ and workspace/ under its project root: keep that out of the repo.
     os.environ["METAGPT_PROJECT_ROOT"] = scratch
+    # MetaGPT imports Baidu's qianfan SDK on every run, and qianfan caches through diskcache,
+    # which unpickles whatever sits in ~/.qianfan_cache (GHSA-w8v5-vhqr-4h9v, no patched
+    # release). This team only talks to xAI, so keep that cache shut.
+    os.environ["QIANFAN_DISABLE_CACHE"] = "True"
     # MetaGPT builds a default Config when it is imported and insists on an `llm` section.
     # Give it the endpoint and model only; the key is passed to the roles in memory.
     os.makedirs(os.path.join(scratch, "config"))

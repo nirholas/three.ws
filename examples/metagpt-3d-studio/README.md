@@ -67,6 +67,14 @@ team and completing an LLM round trip through MetaGPT's OpenAI provider.
 MetaGPT is installed from commit `11cdf466` of its `main` branch because the last
 PyPI release (0.8.1, April 2024) predates its current API.
 
+One advisory has no fixed release to override to: `diskcache` 5.6.3 unpickles
+whatever is in its cache directory (GHSA-w8v5-vhqr-4h9v). MetaGPT imports Baidu's
+`qianfan` SDK on every run, and `qianfan` needs `diskcache` at import time, so the
+package stays installed. Only qianfan's own chat client ever opens that cache
+(`~/.qianfan_cache`), this team never builds one, and `main.py` also sets
+`QIANFAN_DISABLE_CACHE=True` before MetaGPT loads, so the cache is never read.
+`tests/test_qianfan_cache.py` pins that.
+
 | Variable | Default | Purpose |
 |---|---|---|
 | `XAI_API_KEY` (or `GROK_API_KEY`) | none | Required for the team run. |
