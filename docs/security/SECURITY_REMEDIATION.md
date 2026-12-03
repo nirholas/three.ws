@@ -59,3 +59,22 @@ race, L7 paid-feed disclosure, L8 the copy-pasted cron gate). All eight are fixe
 that document carries the per-item remediation and the residuals worth knowing
 about. Nothing from either review is open now except the dependency work in C1's
 tracked set.
+
+## Re-verification against current code (2026-12-03)
+
+Every High and Critical item in SECURITY_AUDIT.md and review-2026-06-24.md, and the
+closure rows in audit-2026-10-25/CLOSURE.md, was spot-checked in the code rather than
+trusted from the status lines. The sink or guard named by each fix was found in place:
+SSRF guard on the on-chain manifest, forge-nim, pump-fun-mcp and tty fetches
+(`api/_lib/ssrf-guard.js`, pinned and per-hop), saved payout wallet on billing
+withdrawals, atomic OAuth code consumption, dedicated wallet key, vanity refund and
+reclaim addresses taken from the record and never the body, signature verification
+fail-closed on every inbound webhook (gateway, Linear, Rider, Replicate, Helius,
+GCP budget), parameterized SQL (the few interpolated identifiers are static
+constants or validated OData property names), pinned-algorithm session JWTs, and
+per-IP and per-account limiters on sign-in, sign-up, reset and verify. One defect was
+found and fixed in the account-link flow (see the closure record). Still open and not
+code: dependency advisories tracked under C1, Dockerfile digest pinning and the
+Dependabot docker ecosystem (openssf-scorecard.md), the post-quantum attestation
+rollout steps that need the `pq-attest-seed` bound and `PQ_COSIGN_REQUIRED=1` set
+(nsa-pqc-advisory-2026-12.md), and the A2A platform-payer design decision.
