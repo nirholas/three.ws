@@ -8440,6 +8440,10 @@
 			"schedule": "20 6 * * *"
 		},
 		{
+			"path": "/api/cron/same-as-health",
+			"schedule": "35 7 * * *"
+		},
+		{
 			"path": "/api/cron/garment-job-sweep",
 			"schedule": "*/10 * * * *"
 		},
