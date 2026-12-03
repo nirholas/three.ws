@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-03T22:51:32.920Z",
+	"generated_at": "2026-12-03T23:03:57.942Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -87,6 +87,16 @@
 			"link": null,
 			"tags": [
 				"security",
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-03",
+			"type": "update",
+			"title": "The avatar gallery shows avatars again",
+			"summary": "The public avatar gallery at /gallery had been loading an empty grid since November 28: the page script failed to start, so no avatars, search or filters appeared. It loads the full gallery again, and a new test stops the same kind of break from shipping.",
+			"link": "/gallery",
+			"tags": [
 				"fix"
 			]
 		},

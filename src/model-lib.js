@@ -1,7 +1,9 @@
 // Pure helpers for the model detail page (/m/:id). No DOM, no fetch: everything
 // here is unit-tested in tests/model-lib.test.js and imported by src/model-page.js.
 
-import { buildEmbedCredit } from '../api/_lib/embed.js';
+// From src/shared, not api/_lib: public/gallery/gallery.js loads this module
+// raw in the browser, where api/ is never served (tests/raw-public-module-graph).
+import { buildEmbedCredit } from './shared/embed-credit.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

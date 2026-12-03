@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-03T22:51:33.087Z",
+	"generated_at": "2026-12-03T23:03:57.997Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4903,
+	"total": 4904,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -90,6 +90,16 @@
 			"link": null,
 			"tags": [
 				"security",
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-03",
+			"type": "update",
+			"title": "The avatar gallery shows avatars again",
+			"summary": "The public avatar gallery at /gallery had been loading an empty grid since November 28: the page script failed to start, so no avatars, search or filters appeared. It loads the full gallery again, and a new test stops the same kind of break from shipping.",
+			"link": "/gallery",
+			"tags": [
 				"fix"
 			]
 		},
@@ -1540,16 +1550,6 @@
 			"type": "update",
 			"title": "Forge skips Google's image service instantly while it is refusing, and brings it back on its own",
 			"summary": "Forge paints a reference picture from your prompt before it builds the 3D model, and Google's image service goes first. When Google refuses for a reason that will not clear in seconds, such as a billing hold, Forge now notices after one try and moves straight to the next image service for every later request, with no wait. A busy service is tried again exactly when Google says, an outage is retried after a short pause, and a prompt Google declines for content reasons no longer sets the whole service aside. Once the pause is over a single request checks whether Google is back, and Forge returns to it without a restart. Forge also checks every picture before using it, so a blank or broken image is replaced instead of turning into a broken model.",
-			"link": "/forge",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-26",
-			"type": "update",
-			"title": "Forge tells you when it is busy, instead of saying you hit your limit",
-			"summary": "When the image step or a 3D engine was busy, Forge said \"Generation limit reached\" as if you had used up your account. It now says which wait it is: a busy engine counts down the real wait, keeps your prompt and settings, and tries again once by itself (you can cancel). Your own limit says when it resets, and the daily cap on paid engines points you to the free engines that stay open.",
 			"link": "/forge",
 			"tags": [
 				"fix"

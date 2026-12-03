@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-03",
+			"title": "The avatar gallery shows avatars again",
+			"summary": "The public avatar gallery at /gallery had been loading an empty grid since November 28: the page script failed to start, so no avatars, search or filters appeared. It loads the full gallery again, and a new test stops the same kind of break from shipping.",
+			"tags": [
+				"fix"
+			],
+			"link": "/gallery"
+		},
+		{
+			"date": "2026-12-03",
 			"title": "Footer cookie settings and $THREE copy button work again",
 			"summary": "The Cookie settings link and the $THREE address copy button in the site footer had stopped responding to clicks. Both work again. If a browser extension blocks the cookie settings, the footer now says so and confirms that analytics stay off, instead of doing nothing. The offline cache also no longer logs an uncaught error each time an extension blocks one of the site's scripts.",
 			"tags": [

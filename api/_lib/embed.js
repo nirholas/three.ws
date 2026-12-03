@@ -7,6 +7,13 @@
 // surfaces. Nothing here touches the database or the network — pure URL/string
 // assembly — so it's cheap to import from a serverless handler.
 
+import { buildEmbedCredit, escapeAttr } from '../../src/shared/embed-credit.js';
+
+// buildEmbedCredit lives in src/shared/embed-credit.js so raw browser modules
+// can load it without reaching api/ (which is never served). Re-exported here so
+// every server handler and bundled caller keeps importing it from this module.
+export { buildEmbedCredit };
+
 // Social-card dimensions every three.ws OG endpoint emits (agent/og, a-og,
 // forge-og). Exposed so oEmbed payloads can advertise a correct thumbnail size.
 export const EMBED_THUMB = { width: 1200, height: 630 };
@@ -18,14 +25,6 @@ export function clampEmbedDim(raw, fallback, min, max) {
 	const n = raw === null || raw === undefined || raw === '' ? NaN : parseInt(raw, 10);
 	if (!Number.isFinite(n) || n <= 0) return fallback;
 	return Math.max(min, Math.min(max, n));
-}
-
-function escapeAttr(s) {
-	return String(s)
-		.replace(/&/g, '&amp;')
-		.replace(/"/g, '&quot;')
-		.replace(/</g, '&lt;')
-		.replace(/>/g, '&gt;');
 }
 
 // The single canonical embed iframe used everywhere three.ws hands out a snippet:
@@ -44,26 +43,6 @@ export function buildEmbedIframe({ src, width, height, title, autorotate = true,
 		`allow="autoplay; fullscreen; xr-spatial-tracking" allowfullscreen ` +
 		`sandbox="allow-scripts allow-same-origin allow-popups"></iframe>`
 	);
-}
-
-// The visible credit line that follows every copy-paste snippet three.ws hands
-// out, the way CodePen, Sketchfab and Spotify embed codes carry a text link.
-// An iframe or a custom element gives the host page no link of its own, so
-// without this line an embed on a site with real traffic tells search engines
-// nothing about where the content came from. The anchor text is the brand and
-// the subject's own name (never keywords), the line sits in the host page's
-// normal flow, and the person pasting it can edit or drop it.
-//
-// Without a subject the line reads "<text> three.ws". With one, the subject name
-// comes first as its own link (to subjectHref, falling back to href), followed
-// by a comma, the text and the brand link.
-export function buildEmbedCredit({ href, text, subject = '', subjectHref = '' }) {
-	const brand = `<a href="${escapeAttr(href)}">three.ws</a>`;
-	const name = String(subject || '').trim();
-	const lead = name
-		? `<a href="${escapeAttr(subjectHref || href)}">${escapeAttr(name)}</a>, ${escapeAttr(text)}`
-		: escapeAttr(text);
-	return `<p style="margin:8px 0 0;font-size:13px;line-height:1.4">${lead} ${brand}</p>`;
 }
 
 // ── Canonical URL shapes per target ──────────────────────────────────────────
