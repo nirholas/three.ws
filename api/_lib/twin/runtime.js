@@ -27,8 +27,12 @@ const IDLE_MS = 5 * 60_000;
 const FLUSH_MS = 30_000;
 const PRUNE_EVERY_MS = 6 * 3_600_000;
 const MAX_POOLED = 40;
+// Bridges one owner may hold in this instance's pool. Without it one account
+// streaming 40 twins it owns (sources it points anywhere) leases the whole pool
+// and every other user here is refused until those streams close.
+const MAX_PER_OWNER = 8;
 
-/** @type {Map<string, {bridge: TwinBridge, refs: number, lastUsed: number, ready: Promise<void>, agg: Map<string, object>, flush: NodeJS.Timeout, release: (() => void)|null}>} */
+/** @type {Map<string, {owner: string, bridge: TwinBridge, refs: number, lastUsed: number, ready: Promise<void>, agg: Map<string, object>, flush: NodeJS.Timeout, release: (() => void)|null}>} */
 const pool = new Map();
 let lastPrune = 0;
 
@@ -58,6 +62,11 @@ async function flushEntry(twinId, entry) {
 	await flushSamples(twinId, rows).catch((err) => console.warn('[twin] history flush failed', err?.message));
 }
 
+/** The least recently used idle entry among `entries`, or undefined. */
+function oldestIdle(entries) {
+	return entries.filter(([, e]) => e.refs === 0).sort((a, b) => a[1].lastUsed - b[1].lastUsed)[0];
+}
+
 function sweep(now = Date.now()) {
 	for (const [id, entry] of pool) {
 		if (entry.refs === 0 && now - entry.lastUsed > IDLE_MS) void evict(id);
@@ -85,12 +94,23 @@ export async function acquire(twin) {
 	sweep();
 	let entry = pool.get(twin.id);
 	if (!entry) {
-		if (pool.size >= MAX_POOLED) {
-			const idle = [...pool.entries()].filter(([, e]) => e.refs === 0).sort((a, b) => a[1].lastUsed - b[1].lastUsed)[0];
-			if (!idle) throw new TwinError(TWIN_ERR.CONNECT_FAILED, 'This server is holding as many live twins as it can. Try again in a moment.');
-			await evict(idle[0]);
+		const owned = [...pool.entries()].filter(([, e]) => e.owner === twin.user_id);
+		if (owned.length >= MAX_PER_OWNER) {
+			const idle = oldestIdle(owned);
+			if (!idle) {
+				throw new TwinError(TWIN_ERR.CONNECT_FAILED, `You already have ${MAX_PER_OWNER} twins streaming live. Close one of them, then open this one.`);
+			}
+			// evict() leaves the pool synchronously; not awaiting it keeps the cap
+			// check and the insert below in one tick, so concurrent acquires cannot
+			// both pass the check.
+			void evict(idle[0]);
 		}
-		entry = { bridge: null, refs: 0, lastUsed: Date.now(), agg: new Map(), flush: null, release: null, ready: null };
+		if (pool.size >= MAX_POOLED) {
+			const idle = oldestIdle([...pool.entries()]);
+			if (!idle) throw new TwinError(TWIN_ERR.CONNECT_FAILED, 'This server is holding as many live twins as it can. Try again in a moment.');
+			void evict(idle[0]);
+		}
+		entry = { owner: twin.user_id, bridge: null, refs: 0, lastUsed: Date.now(), agg: new Map(), flush: null, release: null, ready: null };
 		const created = entry;
 		pool.set(twin.id, created);
 		created.ready = (async () => {
@@ -163,7 +183,7 @@ export async function closeAll() {
 }
 
 export function stats() {
-	return { pooled: pool.size, max: MAX_POOLED, refs: [...pool.values()].reduce((a, e) => a + e.refs, 0) };
+	return { pooled: pool.size, max: MAX_POOLED, maxPerOwner: MAX_PER_OWNER, refs: [...pool.values()].reduce((a, e) => a + e.refs, 0) };
 }
 
 /**
