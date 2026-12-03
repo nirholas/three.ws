@@ -762,6 +762,10 @@
 			"dest": "/api/x402/preflight"
 		},
 		{
+			"src": "/\\.well-known/three-ws-pq-keys(?:\\.json)?",
+			"dest": "/api/wk?name=three-ws-pq-keys"
+		},
+		{
 			"src": "/preflight/?$",
 			"dest": "/preflight.html"
 		},

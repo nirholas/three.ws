@@ -52,6 +52,7 @@ import { buildRequirements } from './_lib/x402-paid-endpoint.js';
 import { toBazaarDiscovery } from './_lib/service-catalog/index.js';
 import { authMethodsFor } from './_lib/x402/route-auth-hints.js';
 import { museChallenge } from './_lib/muse-challenge.js';
+import { publishedPqKeysDocument } from './_lib/pq-attester.js';
 
 // ── agent-attestation-schemas ─────────────────────────────────────────────────
 
@@ -2189,8 +2190,20 @@ function handleMuseChallenge(req, res) {
 	res.end(body);
 }
 
+// ── three-ws-pq-keys ──────────────────────────────────────────────────────────
+// The ML-DSA-87 public keys that co-sign platform attestations
+// (three.ws/pq-cosign/v1, docs/security/post-quantum.md). The committed copy in
+// data/pq-attest-keys.json is the pin of record; this document adds the
+// server's live key, so a verifier that sees a kid here but not in git knows
+// the key was installed before it was published.
+
+function handlePqKeys(req, res) {
+	return json(res, 200, publishedPqKeysDocument(), { 'cache-control': 'public, max-age=300' });
+}
+
 const DISPATCH = {
 	'agent-attestation-schemas': handleAttestationSchemas,
+	'three-ws-pq-keys': handlePqKeys,
 	'three-vanity': handleThreeVanity,
 	'chat-plugin': handleChatPlugin,
 	'sperax-plugin': handleSperaxPlugin,
@@ -2213,6 +2226,7 @@ const PUBLIC_DISCOVERY = new Set([
 	'agent-attestation-schemas',
 	'three-vanity',
 	'muse-challenge',
+	'three-ws-pq-keys',
 ]);
 
 export default wrap(async (req, res) => {
