@@ -1,0 +1,15 @@
+[
+	{
+		"domain": "three.ws",
+		"append": [
+			{ "name": "@", "type": "CAA", "address": "0 issue \"pki.goog\"" },
+			{ "name": "@", "type": "CAA", "address": "0 issue \"letsencrypt.org\"" },
+			{ "name": "@", "type": "CAA", "address": "0 issue \"ssl.com\"" },
+			{ "name": "@", "type": "CAA", "address": "0 iodef \"mailto:security@three.ws\"" },
+			{ "name": "@", "type": "TXT", "address": "v=spf1 include:spf.privateemail.com ~all" }
+		],
+		"add": [
+			{ "name": "_dmarc", "type": "TXT", "address": "v=DMARC1; p=none; rua=mailto:security@three.ws; adkim=r; aspf=r; fo=1" }
+		]
+	}
+]
