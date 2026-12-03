@@ -63,16 +63,18 @@ function cosignPayload(payload) {
 // attester key, and its ML-DSA-87 co-signature (`pq`) under the post-quantum
 // policy (the server's by default): a co-signature that is present but does
 // not verify fails, and so does a missing one when the policy requires it.
-// Returns true/false; never throws on a malformed input.
-export function verifyHireAttestation({ payload, signature, signedBy, pq }, { pq: pqPolicy } = {}) {
+// `trustedSigner` (base58) pins the platform key explicitly instead of loading
+// the secret half from ATTEST_AGENT_SECRET_KEY, for verifiers that hold only
+// the public key (the pq:backfill self-check). Returns true/false; never
+// throws on a malformed input.
+export function verifyHireAttestation({ payload, signature, signedBy, pq }, { pq: pqPolicy, trustedSigner } = {}) {
 	try {
-		const keypair = loadAttesterKeypair();
-		if (signedBy && signedBy !== keypair.publicKey.toBase58()) return false;
+		const platform = trustedSigner || loadAttesterKeypair().publicKey.toBase58();
+		if (signedBy && signedBy !== platform) return false;
 		const message = payloadBytes(payload);
-		const classicalOk = nacl.sign.detached.verify(message, Buffer.from(signature, 'base64'), keypair.publicKey.toBuffer());
+		const classicalOk = nacl.sign.detached.verify(message, Buffer.from(signature, 'base64'), bs58.decode(platform));
 		if (!classicalOk) return false;
-		const issuer = signedBy || keypair.publicKey.toBase58();
-		return evaluatePqCosign(pq, { purpose: HIRE_ATTESTATION_PQ_PURPOSE, issuer, message }, pqPolicy || pqVerifyPolicy()).ok;
+		return evaluatePqCosign(pq, { purpose: HIRE_ATTESTATION_PQ_PURPOSE, issuer: platform, message }, pqPolicy || pqVerifyPolicy()).ok;
 	} catch {
 		return false;
 	}

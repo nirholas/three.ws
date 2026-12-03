@@ -17,6 +17,7 @@ import { buildHireAttestationPayload, sortedStringify } from '../api/_lib/a2a-hi
 import { loadAttesterKeypair } from '../api/_lib/attest-event.js';
 import { pqSignerFromSeed } from '../api/_lib/pq-attester.js';
 import { toBase64url } from '../src/shared/pq-cosign.js';
+import bs58 from 'bs58';
 
 const kp = nacl.sign.keyPair();
 const TEST_SEED = JSON.stringify(Array.from(kp.secretKey));
@@ -130,13 +131,21 @@ describe('ML-DSA-87 co-signature (post-quantum)', () => {
 		expect(verifyHireAttestation({ ...classical, pq }, { pq: { keys, require: true } })).toBe(true);
 	});
 
+	it('verifies against an explicitly pinned public key without loading the secret key', () => {
+		const record = signedAttestation();
+		const platform = record.signedBy;
+		delete process.env.ATTEST_AGENT_SECRET_KEY;
+		expect(verifyHireAttestation(record, { trustedSigner: platform, pq: { keys, require: true } })).toBe(true);
+		expect(verifyHireAttestation(record, { trustedSigner: bs58.encode(nacl.sign.keyPair().publicKey), pq: { keys } })).toBe(false);
+		expect(verifyHireAttestation(record, { pq: { keys } })).toBe(false);
+	});
+
 	it('refuses to backfill a forged, foreign or already co-signed attestation', () => {
 		const { pq, ...classical } = signedAttestation();
 		const platform = classical.signedBy;
 		const forged = { ...classical, payload: { ...classical.payload, outcome: 'failed' } };
 		expect(() => cosignHireAttestation(forged, pqSigner, { trustedSigner: platform })).toThrow(/does not verify/);
 		const other = nacl.sign.keyPair();
-		const bs58 = require('bs58').default || require('bs58');
 		const otherKey = bs58.encode(other.publicKey);
 		const payload = { ...classical.payload, signed_by: otherKey };
 		const sig = Buffer.from(nacl.sign.detached(Buffer.from(sortedStringify(payload), 'utf8'), other.secretKey)).toString('base64');
