@@ -46,10 +46,23 @@ import {
 	issueInferenceReceipt,
 } from '../_lib/inference-settlement.js';
 import { recordInferenceJob } from '../_lib/inference-jobs.js';
+import { loadPqAttester } from '../_lib/pq-attester.js';
 import { priceFor } from '../_lib/x402-prices.js';
 import llmProxyListing from '../_lib/service-catalog/services/llm-proxy.js';
 
 const ROUTE = '/api/x402/llm-proxy';
+
+// The ML-DSA-87 co-signer for the response and the receipt, or null. A
+// malformed PQ_ATTEST_SEED must never fail a buyer's paid response: the job
+// still ships ed25519-signed, and the error is logged so the key gets fixed.
+function pqCosigner() {
+	try {
+		return loadPqAttester();
+	} catch (err) {
+		console.error(`[llm-proxy] post-quantum co-signing disabled: ${err.message}`);
+		return null;
+	}
+}
 
 // `upto` metering: 5 atomics per token (=$0.005 per 1k tokens), never less than
 // UPTO_MIN_CHARGE_ATOMICS, never more than the cap. The cap is 5x the flat
@@ -272,7 +285,7 @@ export default paidEndpoint({
 		});
 		let signed = null;
 		if (env.INFERENCE_SIGNING_KEY) {
-			signed = signJobResponse(job, env.INFERENCE_SIGNING_KEY);
+			signed = signJobResponse(job, env.INFERENCE_SIGNING_KEY, { pq: pqCosigner() });
 		}
 
 		return {
@@ -293,6 +306,7 @@ export default paidEndpoint({
 				? {
 						response_signature: signed.responseSignature,
 						response_signer: signed.responseSigner,
+						...(signed.responsePq ? { response_pq: signed.responsePq } : {}),
 					}
 				: {}),
 		};
@@ -313,6 +327,7 @@ export default paidEndpoint({
 			job,
 			responseSignature,
 			responseSigner,
+			responsePq: result.response_pq,
 			payment: {
 				network: settled.network || requirement?.network,
 				payer: payer || settled.payer,
@@ -322,6 +337,7 @@ export default paidEndpoint({
 				transaction: settled.transaction,
 			},
 			secret: env.INFERENCE_RECEIPT_SIGNING_KEY,
+			pq: pqCosigner(),
 		});
 
 		// Operator-side audit trail (fire-and-forget; a DB hiccup never 5xxs a

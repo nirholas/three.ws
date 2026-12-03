@@ -18,12 +18,13 @@
 //   content?: string,                 // re-bind the response hash
 //   onchain?: boolean                 // also confirm payment.transaction (default true)
 // }
-// Response 200: { ok, checks: [{ name, ok, detail? }], settlement?, signers }
+// Response 200: { ok, checks: [{ name, ok, detail? }], postQuantum, settlement?, signers }
 
 import { wrap, cors, method, json, error, readJson, rateLimited, setRateLimitHeaders } from '../_lib/http.js';
 import { clientIp, limits } from '../_lib/rate-limit.js';
 import { env } from '../_lib/env.js';
 import { verifyInferenceReceipt, signerPublicKey } from '../_lib/inference-settlement.js';
+import { pqVerifyPolicy, publishedPqKeysDocument } from '../_lib/pq-attester.js';
 import { NETWORK_SOLANA_DEVNET } from '../_lib/x402/solana-networks.js';
 
 // The platform's published inference signers, so a verifier can pin them
@@ -37,6 +38,9 @@ function publishedSigners() {
 	} catch {
 		/* a malformed key must never break verification of everyone else's receipts */
 	}
+	// The ML-DSA-87 keys receipt co-signatures verify under (full keys at
+	// /.well-known/three-ws-pq-keys and in data/pq-attest-keys.json).
+	out.postQuantum = publishedPqKeysDocument().keys.map((k) => k.kid);
 	return out;
 }
 
@@ -112,11 +116,13 @@ async function handle(req, res) {
 		prompt: body.prompt,
 		content: body.content,
 		trustedSigner: signers.receiptSigner,
+		pq: pqVerifyPolicy(),
 	});
 
 	const out = {
 		ok: verdict.ok,
 		checks: verdict.checks,
+		postQuantum: verdict.pq,
 		ts: new Date().toISOString(),
 		signers,
 	};

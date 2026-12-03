@@ -10,12 +10,18 @@
 //       [--prompt <text> | --prompt-file <path>]
 //       [--content <text> | --content-file <path>]
 //       [--signer <base58-pubkey>]     pin the receipt issuer
+//       [--require-pq]                 fail unless the receipt carries a valid
+//                                      ML-DSA-87 co-signature (downgrade defence)
 //       [--onchain]                    confirm payment.transaction on-chain
 //       [--rpc <url>]                  Solana RPC for --onchain (devnet default)
 //       [--json]                       machine-readable verdict
 //
 // Exit code 0 = every requested check passed; 1 = a check failed; 2 = usage
 // error. Spec: specs/inference-receipts.md.
+//
+// Post-quantum co-signatures verify under the keys pinned in git
+// (data/pq-attest-keys.json), never under keys a server reports at verify
+// time. A co-signature under any other key fails.
 
 import { readFile } from 'node:fs/promises';
 
@@ -24,18 +30,20 @@ import {
 	INFERENCE_RECEIPT_TYPE,
 } from '../api/_lib/inference-settlement.js';
 
+const PINNED_PQ_KEYS = JSON.parse(await readFile(new URL('../data/pq-attest-keys.json', import.meta.url), 'utf8'));
+
 function usage(exitCode) {
 	const msg = `usage: node scripts/inference-receipt-verify.mjs <receipt.json>
               [--prompt <text> | --prompt-file <path>]
               [--content <text> | --content-file <path>]
-              [--signer <base58-pubkey>] [--onchain] [--rpc <url>] [--json]`;
+              [--signer <base58-pubkey>] [--require-pq] [--onchain] [--rpc <url>] [--json]`;
 	if (exitCode === 0) console.log(msg);
 	else console.error(msg);
 	process.exit(exitCode);
 }
 
 function parseArgs(argv) {
-	const args = { onchain: false, json: false };
+	const args = { onchain: false, json: false, requirePq: false };
 	const rest = [...argv];
 	args.file = rest.shift();
 	while (rest.length) {
@@ -45,6 +53,7 @@ function parseArgs(argv) {
 		else if (flag === '--content') args.content = rest.shift();
 		else if (flag === '--content-file') args.contentFile = rest.shift();
 		else if (flag === '--signer') args.signer = rest.shift();
+		else if (flag === '--require-pq') args.requirePq = true;
 		else if (flag === '--onchain') args.onchain = true;
 		else if (flag === '--rpc') args.rpc = rest.shift();
 		else if (flag === '--json') args.json = true;
@@ -145,6 +154,7 @@ const verdict = verifyInferenceReceipt(receipt, {
 	prompt,
 	content,
 	trustedSigner: args.signer,
+	pq: { keys: PINNED_PQ_KEYS, require: args.requirePq },
 });
 
 let settlement = null;
@@ -153,13 +163,14 @@ if (args.onchain && receipt.payment?.transaction) {
 }
 
 if (args.json) {
-	console.log(JSON.stringify({ ok: verdict.ok && (!settlement || settlement.verified), checks: verdict.checks, settlement }, null, 2));
+	console.log(JSON.stringify({ ok: verdict.ok && (!settlement || settlement.verified), checks: verdict.checks, postQuantum: verdict.pq, settlement }, null, 2));
 } else {
 	console.log(`receipt:    ${receipt.job?.jobId} on ${receipt.payment?.network}`);
 	console.log(`issuer:     ${receipt.signer}`);
 	console.log(`node:       ${receipt.responseSigner}`);
 	console.log(`payment:    ${receipt.payment?.amountAtomics} atomics of ${receipt.payment?.asset}`);
 	console.log(`settlement: ${receipt.payment?.transaction}`);
+	console.log(`pq:         ${verdict.pq.present ? `${receipt.pq?.alg} ${verdict.pq.kid}` : 'none (ed25519 only)'}`);
 	for (const c of verdict.checks) {
 		console.log(`  ${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.detail ? `: ${c.detail}` : ''}`);
 	}

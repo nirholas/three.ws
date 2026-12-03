@@ -98,6 +98,7 @@ Issued after the x402 settlement lands, attached to the paid response body as
 	"job": { /* the metered job above, verbatim */ },
 	"responseSignature": "4xY…",   // ed25519 by responseSigner over the job core
 	"responseSigner": "NodePub…",  // base58 node key (INFERENCE_SIGNING_KEY)
+	"responsePq": { /* optional ML-DSA-87 co-signature of the job core, see below */ },
 	"payment": {
 		"network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1", // CAIP-2
 		"payer": "BuyerWallet…",
@@ -107,11 +108,13 @@ Issued after the x402 settlement lands, attached to the paid response body as
 		"transaction": "5KtR…"       // settlement tx signature / hash
 	},
 	"signer": "IssuerPub…",        // base58 receipt issuer (INFERENCE_RECEIPT_SIGNING_KEY)
-	"signature": "3wQm…"           // ed25519 by signer over everything above
+	"signature": "3wQm…",          // ed25519 by signer over everything above
+	"pq": { "v": 1, "alg": "ML-DSA-87", "kid": "mldsa87:…", "sig": "…" } // optional
 }
 ```
 
-The receipt signature covers the entire object except `signature` itself.
+The receipt signature covers the entire object except `signature` and `pq`.
+`responsePq` sits inside the covered core, so swapping it breaks the receipt.
 `payTo` is the wallet that received the settlement: for platform-run
 inference that is the platform receiver; for a third-party node operator it
 is the operator's own wallet, which is what makes the receipt a proof of
@@ -146,6 +149,39 @@ statement about where money moved; both verifiers did exactly that until the
 phase-4 proof run caught it. A network with no public endpoint (the local test
 lane, a private cluster) is reported by its id and needs an explicit `--rpc`
 rather than being silently looked up on mainnet.
+
+### Post-quantum co-signatures
+
+Both signatures are ed25519, which a large quantum computer (or a classical
+break of Curve25519 of the kind the December 2026 NSA advisory PP-26-4956
+warns about) could forge. Each one can therefore carry an ML-DSA-87 (FIPS 204)
+co-signature in the `three.ws/pq-cosign/v1` construction
+([`src/shared/pq-cosign.js`](../src/shared/pq-cosign.js),
+[docs/security/post-quantum.md](../docs/security/post-quantum.md)):
+
+- `responsePq`: purpose `inference-response`, issuer `responseSigner`, over the
+  exact bytes `responseSignature` covers (`TAG_RESPONSE || canonical(job)`).
+  The paid response body also carries it as `response_pq` beside
+  `response_signature`.
+- `pq`: purpose `inference-receipt`, issuer `signer`, over the exact bytes
+  `signature` covers (`TAG_RECEIPT || canonical(receipt without signature and pq)`).
+
+The co-signature names its key by `kid` only; verifiers resolve it against
+keys pinned in git (`data/pq-attest-keys.json`, also served at
+`/.well-known/three-ws-pq-keys`). Two extra checks report the result:
+
+| Check                   | Meaning                                                                       |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| `receipt_post_quantum`  | `pq` verifies under a pinned key. Reported when `pq` is present or required.  |
+| `response_post_quantum` | `responsePq` verifies under a pinned key. Reported only when present.         |
+
+A co-signature that is present but invalid, malformed or under an unpinned key
+always fails. An absent `pq` fails only when the verifier requires it: the
+server's `/api/x402/inference-verify` when `PQ_COSIGN_REQUIRED=1`, the CLI with
+`--require-pq`. Requiring it is the only defence against a downgrade, where an
+attacker who can forge ed25519 simply omits the co-signature. `responsePq` is
+never required, because `pq` already covers the job and the response
+signature, and a third-party node holds no platform key.
 
 A receipt is **verified** when every requested check passes. `prompt_binding`
 and `response_binding` are optional because a third party may hold only the
