@@ -5944,6 +5944,14 @@
 					"added": "2026-08-05"
 				},
 				{
+					"path": "/docs/free-llm-apis",
+					"title": "Docs · Free LLM APIs three.ws runs on",
+					"description": "Every free LLM API behind three.ws, keyless and free-with-signup, with base URLs, model ids, free limits, a copy-paste OpenAI-client example, and how to chain them so free tiers stay reliable.",
+					"priority": 0.6,
+					"changefreq": "monthly",
+					"added": "2026-12-03"
+				},
+				{
 					"path": "/docs/nvidia-inception/index.html",
 					"title": "Docs · NVIDIA Inception membership overview",
 					"description": "The three.ws membership overview deck: what the platform is, the production numbers behind it, the team, the NVIDIA surfaces already in use, and what the Inception program is being used for.",
