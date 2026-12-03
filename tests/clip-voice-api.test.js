@@ -195,4 +195,29 @@ describe('POST /api/clips/voice', () => {
 		expect(voice.status).toBe(429);
 		expect(voice.body).toMatchObject({ stage: 'voice', error: 'rate_limited' });
 	});
+
+	it('never echoes the upstream error text to the caller', async () => {
+		// The upstream message carries NVCF internals: gRPC codes, function ids,
+		// key state. The caller gets a fixed message for the code; the detail
+		// stays in the server log.
+		const leak = 'NVIDIA Magpie TTS failed (gRPC 16): Unauthenticated: key nvapi-SECRETPREFIX for function 0149dedb-2be8 rejected';
+		const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			ttsMock.mockRejectedValue(Object.assign(new Error(leak), { code: 'invalid_key' }));
+			const voice = await call({ body: { text: 'Hi.' } });
+			expect(voice.status).toBe(502);
+			expect(voice.body).toMatchObject({ stage: 'voice', error: 'invalid_key' });
+			expect(JSON.stringify(voice.body)).not.toMatch(/gRPC|nvapi|0149dedb|Unauthenticated/);
+
+			ttsMock.mockReset().mockResolvedValue({ audio: wav(2), contentType: 'audio/wav', sampleRateHz: 44100, voiceName: 'x' });
+			a2fMock.mockRejectedValue(Object.assign(new Error('NVIDIA Audio2Face-3D failed (gRPC 13): internal stack at nvcf-worker-7'), { code: 'provider_error' }));
+			const face = await call({ body: { text: 'Hi.' } });
+			expect(face.status).toBe(502);
+			expect(face.body).toMatchObject({ stage: 'face', error: 'provider_error' });
+			expect(JSON.stringify(face.body)).not.toMatch(/gRPC|nvcf-worker|stack/);
+			expect(errSpy).toHaveBeenCalled();
+		} finally {
+			errSpy.mockRestore();
+		}
+	});
 });

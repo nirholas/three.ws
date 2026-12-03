@@ -57,6 +57,24 @@ function quotaPayload(policy, rl) {
 	};
 }
 
+// What the caller is told when NVIDIA fails. The upstream message carries
+// NVCF internals (gRPC codes, function ids, key state), so it goes to the
+// server log and never into the response.
+const UPSTREAM_MESSAGES = {
+	rate_limited: 'the service is at capacity.',
+	invalid_argument: 'it rejected this line. Try rewording it or picking another voice.',
+	timeout: 'the service did not answer in time.',
+	not_configured: 'it is not configured on this server.',
+};
+
+function upstreamFailure(res, stage, e, quota) {
+	const code = e?.code || 'provider_error';
+	console.error(`[clips/voice] ${stage} failed (${code}):`, e?.message || e);
+	const service = stage === 'voice' ? 'NVIDIA Magpie could not voice the line' : 'NVIDIA Audio2Face-3D could not animate the line';
+	const detail = Object.hasOwn(UPSTREAM_MESSAGES, code) ? UPSTREAM_MESSAGES[code] : 'the service returned an error.';
+	return error(res, upstreamStatus(code), code, `${service}: ${detail}`, { stage, quota });
+}
+
 function upstreamStatus(code) {
 	if (code === 'rate_limited') return 429;
 	if (code === 'invalid_argument') return 400;
@@ -154,8 +172,7 @@ export default wrap(async function handler(req, res) {
 		try {
 			tts = await synthesizeNvidiaTts({ text, voice, language, format: 'wav', timeoutMs: TTS_TIMEOUT_MS });
 		} catch (e) {
-			const code = e?.code || 'provider_error';
-			return error(res, upstreamStatus(code), code, `NVIDIA Magpie could not voice the line: ${e?.message || 'unknown error'}`, { stage: 'voice', quota });
+			return upstreamFailure(res, 'voice', e, quota);
 		}
 		const parsed = parseWav(tts.audio);
 		const seconds = parsed ? pcmDurationSec(parsed.pcm.length, parsed.sampleRateHz, parsed.channels) : 0;
@@ -182,8 +199,7 @@ export default wrap(async function handler(req, res) {
 	try {
 		animation = await animateNvidiaA2F({ ...a2fInput, timeoutMs: A2F_TIMEOUT_MS });
 	} catch (e) {
-		const code = e?.code || 'provider_error';
-		return error(res, upstreamStatus(code), code, `NVIDIA Audio2Face-3D could not animate the line: ${e?.message || 'unknown error'}`, { stage: 'face', quota });
+		return upstreamFailure(res, 'face', e, quota);
 	}
 
 	return json(
