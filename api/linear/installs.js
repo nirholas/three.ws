@@ -4,6 +4,11 @@
 //   DELETE /api/linear/installs?org=<org id>    -> { ok, installs }     revoke at Linear and remove
 //
 // Rendered on /integrations/linear (src/integrations-linear.js).
+//
+// Removing an install revokes the agent's token at Linear, so DELETE needs the
+// signed-in browser session: a bearer token (an API key, a connector grant) may
+// read the list but never uninstall. requireCsrf lets bearer callers through,
+// so it cannot be the check.
 
 import { getRequestUser } from '../_lib/auth.js';
 import { cors, json, method, wrap, error, rateLimited } from '../_lib/http.js';
@@ -21,6 +26,7 @@ export default wrap(async (req, res) => {
 
 	if (req.method === 'GET') return json(res, 200, { installs: await listLinearInstalls(user.id) }, { 'cache-control': 'no-store' });
 
+	if (user.source === 'bearer') return error(res, 403, 'session_required', 'Removing a Linear workspace needs the signed-in three.ws session in your browser.');
 	if (!(await requireCsrf(req, res, user.id))) return;
 	const rl = await limits.linearInstallWrite(user.id);
 	if (!rl.success) return rateLimited(res, rl);
