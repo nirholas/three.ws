@@ -131,13 +131,25 @@ export function evaluateServerPq(pq, statement) {
 	return evaluatePqCosign(pq, statement, pqVerifyPolicy());
 }
 
-/** The public document served at /.well-known/three-ws-pq-keys. */
+/**
+ * The public document served at /.well-known/three-ws-pq-keys. The key this
+ * revision signs with carries `signing: true`, so an operator can confirm a
+ * rebind took effect from outside (`npm run pq:attest-key -- bind`). A
+ * malformed seed marks nothing and still serves the published list.
+ */
 export function publishedPqKeysDocument() {
+	let live = null;
+	try {
+		live = loadPqAttester();
+	} catch {
+		live = null;
+	}
 	const keys = trustedPqKeys().map((k) => ({
 		kid: k.kid,
 		alg: PQ_COSIGN_ALG,
 		status: k.status,
 		publicKey: toBase64url(k.publicKey),
+		...(live && k.kid === live.kid ? { signing: true } : {}),
 	}));
 	return {
 		scheme: 'three.ws/pq-cosign/v1',

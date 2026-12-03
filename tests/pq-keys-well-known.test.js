@@ -80,4 +80,30 @@ describe('/.well-known/three-ws-pq-keys document', () => {
 		const pq = signer.cosign(statement);
 		expect(evaluatePqCosign(pq, statement, { keys: doc, require: true })).toMatchObject({ ok: true, verified: true });
 	});
+
+	// `npm run pq:attest-key -- bind` polls this marker to prove the revision now
+	// serving has loaded the bound seed, so it must name exactly the key that
+	// signs and appear nowhere when nothing signs.
+	it('marks the key new co-signatures come from, and only that key', async () => {
+		const seed = new Uint8Array(32).fill(22);
+		process.env.PQ_ATTEST_SEED = toBase64url(seed);
+		const signer = pqSignerFromSeed(seed);
+		const { doc } = await fetchDoc();
+		expect(doc.keys.filter((k) => k.signing === true).map((k) => k.kid)).toEqual([signer.kid]);
+		expect(doc.keys.filter((k) => k.kid !== signer.kid).every((k) => !('signing' in k))).toBe(true);
+	});
+
+	it('marks no key as signing when no live key is configured', async () => {
+		delete process.env.PQ_ATTEST_SEED;
+		const { doc } = await fetchDoc();
+		expect(doc.keys.some((k) => 'signing' in k)).toBe(false);
+	});
+
+	it('still serves the published list when the configured seed is malformed', async () => {
+		process.env.PQ_ATTEST_SEED = 'not-a-seed';
+		const { res, doc } = await fetchDoc();
+		expect(res.statusCode).toBe(200);
+		expect(doc.keys.map((k) => k.kid)).toEqual(published.keys.map((k) => k.kid));
+		expect(doc.keys.some((k) => 'signing' in k)).toBe(false);
+	});
 });
