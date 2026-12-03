@@ -2,13 +2,15 @@
 // Namecheap DNS management with merge-then-set semantics.
 //
 // The Namecheap API's setHosts call REPLACES every host record on a domain,
-// so a naive update wipes MX/DKIM/verification records. This tool always
-// fetches current records, applies a delta, backs up the previous state,
-// and only then writes.
+// and its mail mode, so a naive update wipes MX/DKIM/verification records.
+// This tool always fetches current records, applies a delta, backs up the
+// previous state, writes, then reads the zone back to confirm what landed.
+// The merge rules live in scripts/lib/namecheap-hosts.mjs (tested in
+// tests/namecheap-hosts.test.js).
 //
-// Credentials: NAMECHEAP_API_USER + NAMECHEAP_API_KEY in .env (repo root).
-// The API is IP-whitelisted (Namecheap dashboard, Tools, API Access); calls
-// from a non-whitelisted egress IP fail with an auth error.
+// Credentials: NAMECHEAP_API_USER + NAMECHEAP_API_KEY in the environment or
+// .env (repo root). The API is IP-whitelisted (Namecheap dashboard, Tools,
+// API Access); calls from a non-whitelisted egress IP fail with an auth error.
 //
 // Usage:
 //   node scripts/namecheap-dns.mjs list
@@ -18,35 +20,48 @@
 // plan.json is an array of per-domain deltas:
 //   [{ "domain": "example.com",
 //      "remove": [{ "name": "@", "type": "A" }],
-//      "add":    [{ "name": "@", "type": "A", "address": "1.2.3.4", "ttl": "1800" }] }]
+//      "add":    [{ "name": "@", "type": "A", "address": "1.2.3.4", "ttl": "1800" }],
+//      "append": [{ "name": "@", "type": "TXT", "address": "v=spf1 ... ~all" }] }]
 // "remove" drops every current record matching name+type (address optional to
-// narrow). Records with the same name+type as an "add" entry are replaced.
-// Everything else on the domain is preserved verbatim.
+// narrow). "add" REPLACES every record with the same name+type. "append" adds a
+// record beside existing ones of the same name+type and skips it when an
+// identical record is already there, so re-running a plan is a no-op. Use
+// append for TXT and CAA at a shared name. Everything else on the domain,
+// including its EmailType (mail mode), is preserved verbatim.
 
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseHosts, planHosts, setHostsParams } from './lib/namecheap-hosts.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const env = readFileSync(join(root, '.env'), 'utf8');
-const envVar = (k) => (env.match(new RegExp(`^${k}=(.+)$`, 'm')) || [])[1]?.trim();
+const envFile = join(root, '.env');
+const env = existsSync(envFile) ? readFileSync(envFile, 'utf8') : '';
+const envVar = (k) => (env.match(new RegExp(`^${k}=(.+)$`, 'm')) || [])[1]?.trim().replace(/^(['"])(.*)\1$/, '$2');
 const API_USER = process.env.NAMECHEAP_API_USER || envVar('NAMECHEAP_API_USER');
 const API_KEY = process.env.NAMECHEAP_API_KEY || envVar('NAMECHEAP_API_KEY');
 if (!API_USER || !API_KEY) {
-  console.error('NAMECHEAP_API_USER / NAMECHEAP_API_KEY missing from .env');
+  console.error('NAMECHEAP_API_USER / NAMECHEAP_API_KEY missing from the environment and .env');
   process.exit(2);
 }
 
 const PACE_MS = 3300; // stay under the ~20 requests/minute API limit
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+let ip;
 async function clientIp() {
-  const res = await fetch('https://api.ipify.org', { signal: AbortSignal.timeout(10000) });
-  return (await res.text()).trim();
+  if (!ip) {
+    const res = await fetch('https://api.ipify.org', { signal: AbortSignal.timeout(10000) });
+    ip = (await res.text()).trim();
+  }
+  return ip;
 }
 
+// Every command goes as a POST form body: the API key never sits in a URL
+// (proxy and access logs keep URLs), and setHosts carries the whole zone,
+// which can exceed what a query string reliably holds.
 async function api(command, params = {}) {
-  const qs = new URLSearchParams({
+  const body = new URLSearchParams({
     ApiUser: API_USER,
     ApiKey: API_KEY,
     UserName: API_USER,
@@ -54,8 +69,10 @@ async function api(command, params = {}) {
     ClientIp: await clientIp(),
     ...params,
   });
-  const res = await fetch(`https://api.namecheap.com/xml.response?${qs}`, {
-    method: command.endsWith('.setHosts') ? 'POST' : 'GET',
+  const res = await fetch('https://api.namecheap.com/xml.response', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body,
     signal: AbortSignal.timeout(30000),
   });
   const xml = await res.text();
@@ -71,39 +88,13 @@ const splitDomain = (domain) => {
   return { SLD: sld, TLD: rest.join('.') };
 };
 
-function parseHosts(xml) {
-  return [...xml.matchAll(/<host [^>]*\/>/gi)].map((m) => {
-    const attr = (n) => (m[0].match(new RegExp(`${n}="([^"]*)"`, 'i')) || [])[1] ?? '';
-    return {
-      name: attr('Name'),
-      type: attr('Type'),
-      address: attr('Address'),
-      mxPref: attr('MXPref') || '10',
-      ttl: attr('TTL') || '1800',
-    };
-  });
-}
-
-async function getHosts(domain) {
-  const xml = await api('namecheap.domains.dns.getHosts', splitDomain(domain));
-  return parseHosts(xml);
-}
-
-async function setHosts(domain, hosts) {
-  const params = splitDomain(domain);
-  hosts.forEach((h, i) => {
-    const n = i + 1;
-    params[`HostName${n}`] = h.name;
-    params[`RecordType${n}`] = h.type;
-    params[`Address${n}`] = h.address;
-    params[`TTL${n}`] = h.ttl;
-    if (h.type === 'MX') params[`MXPref${n}`] = h.mxPref;
-    if (hosts.some((x) => x.type === 'MX')) params.EmailType = 'MX';
-  });
-  await api('namecheap.domains.dns.setHosts', params);
+async function getZone(domain) {
+  return parseHosts(await api('namecheap.domains.dns.getHosts', splitDomain(domain)));
 }
 
 const fmt = (h) => `${h.name.padEnd(24)} ${h.type.padEnd(8)} ${h.address}${h.type === 'MX' ? ` (mx ${h.mxPref})` : ''}`;
+const key = (h) => `${h.name}\u0000${h.type}\u0000${h.address}\u0000${h.type === 'MX' ? h.mxPref : ''}`;
+const sameSet = (a, b) => a.length === b.length && a.map(key).sort().join('\n') === b.map(key).sort().join('\n');
 
 const [cmd, arg, flag] = process.argv.slice(2);
 
@@ -113,32 +104,35 @@ if (cmd === 'list') {
     console.log(`${m[1].padEnd(30)} ${m[2] === 'true' ? 'namecheap-dns' : 'external-dns'}`);
   }
 } else if (cmd === 'get' && arg) {
-  (await getHosts(arg)).forEach((h) => console.log(fmt(h)));
+  const { hosts, emailType } = await getZone(arg);
+  console.log(`EmailType ${emailType || '(none)'}`);
+  hosts.forEach((h) => console.log(fmt(h)));
 } else if (cmd === 'apply' && arg) {
   const dryRun = flag === '--dry-run';
   const plan = JSON.parse(readFileSync(arg, 'utf8'));
   const backupDir = join(root, '.namecheap-backups');
   mkdirSync(backupDir, { recursive: true });
   for (const entry of plan) {
-    const current = await getHosts(entry.domain);
-    const matches = (h, sel) =>
-      h.name === sel.name && h.type === sel.type && (!sel.address || h.address === sel.address);
-    const kept = current.filter(
-      (h) =>
-        !(entry.remove || []).some((sel) => matches(h, sel)) &&
-        !(entry.add || []).some((a) => h.name === a.name && h.type === a.type)
-    );
-    const adds = (entry.add || []).map((a) => ({ mxPref: '10', ttl: '1800', ...a }));
-    const next = [...kept, ...adds];
-    const dropped = current.filter((h) => !kept.includes(h));
-    console.log(`\n${entry.domain} (${current.length} -> ${next.length} records)`);
+    const { hosts: current, emailType } = await getZone(entry.domain);
+    const { next, dropped, added } = planHosts(current, entry);
+    console.log(`\n${entry.domain} (${current.length} -> ${next.length} records, EmailType ${emailType || '(none)'})`);
     dropped.forEach((h) => console.log(`  - ${fmt(h)}`));
-    adds.forEach((h) => console.log(`  + ${fmt(h)}`));
+    added.forEach((h) => console.log(`  + ${fmt(h)}`));
+    if (!dropped.length && !added.length) {
+      console.log('  no change');
+      continue;
+    }
+    if (!next.length) throw new Error(`${entry.domain}: plan would leave the zone empty; refusing`);
     if (dryRun) continue;
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-    writeFileSync(join(backupDir, `${entry.domain}.${stamp}.json`), JSON.stringify(current, null, 2));
-    await setHosts(entry.domain, next);
-    console.log(`  applied (backup in .namecheap-backups/)`);
+    writeFileSync(join(backupDir, `${entry.domain}.${stamp}.json`), JSON.stringify({ emailType, hosts: current }, null, 2));
+    await api('namecheap.domains.dns.setHosts', setHostsParams(entry.domain, next, emailType));
+    await sleep(PACE_MS);
+    const after = await getZone(entry.domain);
+    if (!sameSet(after.hosts, next) || (emailType && after.emailType !== emailType)) {
+      throw new Error(`${entry.domain}: zone read back differs from the plan; previous state is in .namecheap-backups/${entry.domain}.${stamp}.json`);
+    }
+    console.log(`  applied and read back (backup in .namecheap-backups/)`);
     await sleep(PACE_MS);
   }
 } else {
