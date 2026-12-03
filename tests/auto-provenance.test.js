@@ -53,6 +53,42 @@ describe('autoProvenanceDisabled', () => {
 });
 
 describe('autoCredentialForBytes', () => {
+	it('co-signs with ML-DSA-87 when the platform post-quantum key is configured', async () => {
+		const { pqSignerFromSeed, _resetPqAttesterForTests } = await import('../api/_lib/pq-attester.js');
+		const { toBase64url } = await import('../src/shared/pq-cosign.js');
+		const seed = new Uint8Array(32).fill(5);
+		const signer = pqSignerFromSeed(seed);
+		process.env.PQ_ATTEST_SEED = toBase64url(seed);
+		_resetPqAttesterForTests();
+		try {
+			const envelope = await autoCredentialForBytes({ buffer: GLB, assetId: 'creation-pq' });
+			expect(envelope.pq).toMatchObject({ v: 1, alg: 'ML-DSA-87', kid: signer.kid });
+			const keys = [{ alg: 'ML-DSA-87', kid: signer.kid, publicKey: toBase64url(signer.publicKey) }];
+			const verdict = decideVerdict(sha256Hex(GLB), envelope, { pq: { keys, require: true } });
+			expect(verdict.status).toBe('verified');
+			const stored = JSON.parse(putObjectMock.mock.calls[0][0].body.toString('utf8'));
+			expect(stored.pq).toEqual(envelope.pq);
+		} finally {
+			delete process.env.PQ_ATTEST_SEED;
+			_resetPqAttesterForTests();
+		}
+	});
+
+	it('issues nothing when the post-quantum seed is set but malformed', async () => {
+		const { _resetPqAttesterForTests } = await import('../api/_lib/pq-attester.js');
+		process.env.PQ_ATTEST_SEED = 'not/base64url+';
+		_resetPqAttesterForTests();
+		const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			expect(await autoCredentialForBytes({ buffer: GLB, assetId: 'creation-bad-pq' })).toBeNull();
+			expect(putObjectMock).not.toHaveBeenCalled();
+		} finally {
+			errSpy.mockRestore();
+			delete process.env.PQ_ATTEST_SEED;
+			_resetPqAttesterForTests();
+		}
+	});
+
 	it('signs and stores a credential that verifies as genuine', async () => {
 		const envelope = await autoCredentialForBytes({
 			buffer: GLB,

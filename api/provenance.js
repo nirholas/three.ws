@@ -7,7 +7,10 @@
  * signature and any on-chain anchor, and returns:
  *
  *   { status: "verified" | "tampered" | "unknown", reason, badge, glbSha256,
- *     credential?, issuer?, anchor? }
+ *     credential?, issuer?, postQuantum?, anchor? }
+ *
+ * `postQuantum` is the ML-DSA-87 co-signature verdict (docs/security/post-quantum.md):
+ * { ok, present, verified, reason, kid }.
  *
  * No account, no payment, no coin surface — the same verdict the verify_provenance
  * MCP tool returns, over plain HTTP, so the viewer badge and any client can check

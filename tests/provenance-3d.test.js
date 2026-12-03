@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ed25519 } from '@noble/curves/ed25519.js';
 import bs58 from 'bs58';
 
@@ -16,6 +16,8 @@ import {
 	credentialCanonicalBytes,
 } from '../api/_lib/provenance-3d.js';
 import { gradeSimReadiness, signedGradeSubset, SIM_READINESS_VERSION } from '../api/_lib/sim-readiness.js';
+import { pqSignerFromSeed, _resetPqAttesterForTests } from '../api/_lib/pq-attester.js';
+import { toBase64url } from '../src/shared/pq-cosign.js';
 
 // A deterministic test issuer (32-byte seed) so signatures are reproducible.
 const SEED = new Uint8Array(32).fill(7);
@@ -33,9 +35,14 @@ function makeEnvelope(overrides = {}) {
 		provider: 'nvidia',
 		...overrides.credentialFields,
 	});
-	const { signature, issuer } = signCredential(credential, SEED);
-	return { credential, signature, issuer, ...overrides.envelope };
+	const { signature, issuer, pq } = signCredential(credential, SEED, { pq: overrides.pq });
+	return { credential, signature, issuer, ...(pq ? { pq } : {}), ...overrides.envelope };
 }
+
+// The platform's post-quantum co-signer, pinned the way a verifier pins it.
+const PQ_SEED = new Uint8Array(32).fill(11);
+const PQ = pqSignerFromSeed(PQ_SEED);
+const PQ_KEYS = [{ alg: 'ML-DSA-87', kid: PQ.kid, publicKey: toBase64url(PQ.publicKey), status: 'active' }];
 
 describe('sha256Hex', () => {
 	it('is deterministic and 64 hex chars', () => {
@@ -222,6 +229,53 @@ describe('the signed simulation-readiness grade', () => {
 	});
 });
 
+describe('ML-DSA-87 co-signature (post-quantum)', () => {
+	it('co-signs without changing the credential hash the chain anchor commits to', () => {
+		const plain = makeEnvelope();
+		const cosigned = makeEnvelope({ pq: PQ });
+		expect(credentialHash(cosigned.credential)).toBe(credentialHash(plain.credential));
+		expect(cosigned.signature).toBe(plain.signature);
+		expect(cosigned.pq).toMatchObject({ v: 1, alg: 'ML-DSA-87', kid: PQ.kid });
+	});
+
+	it('verifies a co-signed credential under the pinned key', () => {
+		const v = decideVerdict(GLB_HASH, makeEnvelope({ pq: PQ }), { pq: { keys: PQ_KEYS, require: true } });
+		expect(v.status).toBe('verified');
+		expect(v.pq).toMatchObject({ ok: true, verified: true, kid: PQ.kid });
+	});
+
+	it('a stripped co-signature fails only when the policy requires one', () => {
+		const env = makeEnvelope();
+		expect(decideVerdict(GLB_HASH, env, { pq: { keys: PQ_KEYS } }).status).toBe('verified');
+		const v = decideVerdict(GLB_HASH, env, { pq: { keys: PQ_KEYS, require: true } });
+		expect(v.status).toBe('tampered');
+		expect(v.pq.reason).toBe('pq_required');
+		expect(v.reason).toMatch(/post-quantum/);
+	});
+
+	it('a co-signature lifted onto another credential is tampered even without require', () => {
+		const a = makeEnvelope({ pq: PQ });
+		const b = makeEnvelope({ credentialFields: { prompt: 'a different robot' } });
+		const v = decideVerdict(GLB_HASH, { ...b, pq: a.pq }, { pq: { keys: PQ_KEYS } });
+		expect(v.status).toBe('tampered');
+		expect(v.pq.reason).toBe('pq_signature_invalid');
+	});
+
+	it('a co-signature from a key the verifier does not pin is tampered', () => {
+		const stranger = pqSignerFromSeed(new Uint8Array(32).fill(12));
+		const v = decideVerdict(GLB_HASH, makeEnvelope({ pq: stranger }), { pq: { keys: PQ_KEYS } });
+		expect(v.status).toBe('tampered');
+		expect(v.pq.reason).toBe('pq_key_unknown');
+	});
+
+	it('a co-signature never rescues a broken ed25519 signature', () => {
+		const env = makeEnvelope({ pq: PQ });
+		const v = decideVerdict(GLB_HASH, { ...env, signature: makeEnvelope({ credentialFields: { prompt: 'x' } }).signature }, { pq: { keys: PQ_KEYS } });
+		expect(v.status).toBe('tampered');
+		expect(v.reason).toMatch(/credential signature/);
+	});
+});
+
 describe('helpers', () => {
 	it('provenanceKey addresses by hash', () => {
 		expect(provenanceKey(GLB_HASH)).toBe(`provenance/${GLB_HASH}.json`);
@@ -294,5 +348,34 @@ describe('verify_provenance tool', () => {
 		const r = await tool.handler({ glb_url: 'https://three.ws/model.glb' });
 		const FORBIDDEN = /x402|payment|wallet|usdc|\$three|price|\bpaid\b|\btoken\b|\bcoin\b/i;
 		expect(FORBIDDEN.test(JSON.stringify(r))).toBe(false);
+	});
+	describe('with the platform post-quantum key configured', () => {
+		const saved = { seed: process.env.PQ_ATTEST_SEED, req: process.env.PQ_COSIGN_REQUIRED };
+		beforeEach(() => {
+			process.env.PQ_ATTEST_SEED = toBase64url(PQ_SEED);
+			_resetPqAttesterForTests();
+		});
+		afterEach(() => {
+			if (saved.seed === undefined) delete process.env.PQ_ATTEST_SEED;
+			else process.env.PQ_ATTEST_SEED = saved.seed;
+			if (saved.req === undefined) delete process.env.PQ_COSIGN_REQUIRED;
+			else process.env.PQ_COSIGN_REQUIRED = saved.req;
+			_resetPqAttesterForTests();
+		});
+
+		it('reports a verified co-signature under the server policy', async () => {
+			const tool = await loadToolWithMocks({ stored: makeEnvelope({ pq: PQ }) });
+			const r = await tool.handler({ glb_url: 'https://three.ws/model.glb' });
+			expect(r.structuredContent.status).toBe('verified');
+			expect(r.structuredContent.postQuantum).toMatchObject({ ok: true, verified: true, kid: PQ.kid });
+		});
+
+		it('marks a classical-only record tampered once co-signatures are required', async () => {
+			process.env.PQ_COSIGN_REQUIRED = '1';
+			const tool = await loadToolWithMocks({ stored: makeEnvelope() });
+			const r = await tool.handler({ glb_url: 'https://three.ws/model.glb' });
+			expect(r.structuredContent.status).toBe('tampered');
+			expect(r.structuredContent.postQuantum.reason).toBe('pq_required');
+		});
 	});
 });

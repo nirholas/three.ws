@@ -28,6 +28,7 @@ import {
 import { anchorCredentialHash, confirmAnchor } from '../../_lib/provenance-anchor.js';
 import { gradeSimReadiness, signedGradeSubset } from '../../_lib/sim-readiness.js';
 import { getGrade, putGrade } from '../../_lib/sim-readiness-store.js';
+import { loadPqAttester, pqVerifyPolicy } from '../../_lib/pq-attester.js';
 
 const MAX_GLB_BYTES = 64 * 1024 * 1024; // 64 MB — a generous ceiling for a single asset.
 
@@ -124,7 +125,7 @@ async function handleVerify(args) {
 	}
 
 	const envelope = await readEnvelope(glbSha256);
-	const verdict = decideVerdict(glbSha256, envelope);
+	const verdict = decideVerdict(glbSha256, envelope, { pq: pqVerifyPolicy() });
 
 	// Confirm the anchor on-chain when the record carries one (best-effort — a down
 	// RPC never turns a verified asset into an error).
@@ -151,6 +152,7 @@ async function handleVerify(args) {
 			credentialVersion: verdict.version || null,
 			credential: publicCredential(envelope?.credential),
 			issuer: envelope?.issuer || null,
+			postQuantum: verdict.pq || null,
 			anchor,
 		},
 	};
@@ -181,13 +183,22 @@ async function handleAnchor(args) {
 		lineage: Array.isArray(args.lineage) ? args.lineage : undefined,
 	});
 
+	// The post-quantum co-signer. A seed that is set but malformed is a
+	// misconfiguration, reported as such rather than signing classical-only.
+	let pqSigner;
+	try {
+		pqSigner = loadPqAttester();
+	} catch (err) {
+		return toolError(`The post-quantum co-signing key on this deployment is misconfigured (${err.message}).`, 'pq_key_invalid');
+	}
+
 	// Sign with the issuer key. Absent key → a clean, honest error (no fake credential).
 	let signed;
 	try {
 		const { decodeAttesterSecret } = await import('../../_lib/attest-event.js');
 		const secret = decodeAttesterSecret(process.env.ATTEST_AGENT_SECRET_KEY || '');
 		if (!secret) throw new Error('issuer key missing');
-		signed = signCredential(credential, secret);
+		signed = signCredential(credential, secret, { pq: pqSigner });
 	} catch {
 		return toolError('The provenance issuer key is not configured on this deployment, so this asset cannot be credentialed here.', 'issuer_key_missing');
 	}
@@ -209,6 +220,7 @@ async function handleAnchor(args) {
 		credential,
 		signature: signed.signature,
 		issuer: signed.issuer,
+		...(signed.pq ? { pq: signed.pq } : {}),
 		credentialHash: credHash,
 		anchor: { signature: anchorResult.signature, cluster: anchorResult.cluster },
 	};
@@ -234,6 +246,7 @@ async function handleAnchor(args) {
 			glbSha256,
 			credentialHash: credHash,
 			issuer: signed.issuer,
+			postQuantum: signed.pq ? { alg: signed.pq.alg, kid: signed.pq.kid } : null,
 			anchor: {
 				tx: anchorResult.signature,
 				cluster: anchorResult.cluster,

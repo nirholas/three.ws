@@ -30,6 +30,7 @@ import { headObject, putObject } from './r2.js';
 import { decodeAttesterSecret } from './attest-event.js';
 import { fetchSafePublicUrl } from './ssrf-guard.js';
 import { sha256Hex, buildCredential, signCredential, credentialHash, provenanceKey } from './provenance-3d.js';
+import { loadPqAttester } from './pq-attester.js';
 
 const MAX_GLB_BYTES = 64 * 1024 * 1024; // matches the MCP provenance tools' ceiling
 
@@ -87,8 +88,17 @@ export async function autoCredentialForBytes({
 		return null;
 	}
 
-	const { signature, issuer } = signCredential(credential, secret);
-	const envelope = { credential, signature, issuer, credentialHash: credentialHash(credential) };
+	let pqSigner;
+	try {
+		pqSigner = loadPqAttester();
+	} catch (err) {
+		// A post-quantum seed that is set but malformed: refuse to issue a
+		// classical-only credential that would silently miss its co-signature.
+		console.error('[auto-provenance] post-quantum co-signing key is misconfigured:', err?.message);
+		return null;
+	}
+	const { signature, issuer, pq } = signCredential(credential, secret, { pq: pqSigner });
+	const envelope = { credential, signature, issuer, ...(pq ? { pq } : {}), credentialHash: credentialHash(credential) };
 
 	try {
 		await putObject({

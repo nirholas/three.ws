@@ -15,6 +15,10 @@
 import { createHash } from 'node:crypto';
 import { ed25519 } from '@noble/curves/ed25519.js';
 import bs58 from 'bs58';
+import { evaluatePqCosign } from '../../src/shared/pq-cosign.js';
+
+// Purpose label the ML-DSA-87 co-signature binds to (src/shared/pq-cosign.js).
+export const PROVENANCE_PQ_PURPOSE = 'provenance-3d';
 
 // The version new credentials are stamped with. v2 adds one optional field,
 // `simReadiness` (specs/SIM_READINESS.md), to the v1 body and changes nothing
@@ -120,13 +124,21 @@ export function credentialHash(credential) {
 /**
  * Sign a credential body with an ed25519 secret key (a Solana Keypair's 64-byte
  * secretKey or a raw 32-byte seed). Returns the base58 signature + issuer pubkey.
+ *
+ * With `pq` (a co-signer from api/_lib/pq-attester.js) the result also carries
+ * an ML-DSA-87 co-signature over the same canonical bytes, bound to the issuer,
+ * so the credential stays unforgeable even if ed25519 is broken. The
+ * co-signature is not part of the credential body, so credentialHash (and the
+ * on-chain anchor that commits to it) is unchanged by it.
  */
-export function signCredential(credential, secretKey) {
-	const seed = secretKey.length >= 64 ? secretKey.slice(0, 32) : secretKey.slice(0, 32);
+export function signCredential(credential, secretKey, { pq } = {}) {
+	const seed = secretKey.slice(0, 32);
 	const msg = credentialCanonicalBytes(credential);
 	const sig = ed25519.sign(msg, seed);
-	const pub = ed25519.getPublicKey(seed);
-	return { signature: bs58.encode(sig), issuer: bs58.encode(pub) };
+	const issuer = bs58.encode(ed25519.getPublicKey(seed));
+	const out = { signature: bs58.encode(sig), issuer };
+	if (pq) out.pq = pq.cosign({ purpose: PROVENANCE_PQ_PURPOSE, issuer, message: msg });
+	return out;
 }
 
 /**
@@ -159,12 +171,18 @@ export function verifyCredentialSignature(credential, signatureBs58, issuerBs58)
  * reported as unknown rather than guessed at, because stating a verdict over a
  * schema you do not implement is how a verifier starts lying.
  *
+ * The ML-DSA-87 co-signature (`envelope.pq`) is checked after ed25519 under
+ * `pq`, the verification policy ({ keys, require }): a co-signature that is
+ * present but does not verify marks the record tampered, and so does a missing
+ * one when the policy requires it (the downgrade an ed25519 forger would try).
+ *
  * @param {string} glbSha256                 sha256 of the bytes actually served
- * @param {{ credential:object, signature:string, issuer:string }|null} envelope
+ * @param {{ credential:object, signature:string, issuer:string, pq?:object }|null} envelope
+ * @param {{ pq?: { keys?: unknown, require?: boolean } }} [options]
  * @returns {{ status:'verified'|'tampered'|'unknown', reason:string,
- *             version?:string, simReadiness?:object|null }}
+ *             version?:string, simReadiness?:object|null, pq?:object }}
  */
-export function decideVerdict(glbSha256, envelope) {
+export function decideVerdict(glbSha256, envelope, { pq: pqPolicy } = {}) {
 	if (!envelope || !envelope.credential) {
 		return { status: 'unknown', reason: 'no provenance credential is on record for this asset' };
 	}
@@ -180,13 +198,30 @@ export function decideVerdict(glbSha256, envelope) {
 	if (!verifyCredentialSignature(credential, signature, issuer)) {
 		return { status: 'tampered', reason: 'the credential signature does not verify, so the record was altered', version };
 	}
+	const pq = evaluatePqCosign(
+		envelope.pq,
+		{ purpose: PROVENANCE_PQ_PURPOSE, issuer, message: credentialCanonicalBytes(credential) },
+		pqPolicy,
+	);
+	if (!pq.ok) {
+		return {
+			status: 'tampered',
+			reason:
+				pq.reason === 'pq_required'
+					? 'the credential carries no post-quantum co-signature, which this verifier requires'
+					: `the post-quantum co-signature does not verify (${pq.reason}), so the record was altered`,
+			version,
+			pq,
+		};
+	}
 	if (credential.glbSha256 !== glbSha256) {
-		return { status: 'tampered', reason: 'the model bytes do not match the signed content hash, so the asset was modified', version };
+		return { status: 'tampered', reason: 'the model bytes do not match the signed content hash, so the asset was modified', version, pq };
 	}
 	return {
 		status: 'verified',
 		reason: 'the model matches its signed credential',
 		version,
+		pq,
 		// v1 predates the field entirely, so a v1 record never carries a grade no
 		// matter what a caller reads into it.
 		simReadiness: version === 'threews.provenance.3d.v1' ? null : (credential.simReadiness ?? null),
