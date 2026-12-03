@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-03",
+			"title": "Security hardening across agent wallets, uploads, co-editing and human tasks",
+			"summary": "A security review closed eight gaps. Concurrent EVM transfers can no longer spend past an agent's daily USD ceiling together. Scene Forge image fetches now pin the address they checked, so a rebinding host cannot point them at internal services. Capture uploads count bytes still in flight toward your storage quota, bind each signed part to its size and expire abandoned uploads after a day. The free product_shot MCP tool now draws on the same generation allowance as the other studio tools. Revoking a co-editing invite now closes the live connections it let in, and a member can no longer forge or erase someone else's cursor. One account can no longer hold every live twin slot on a server. Human-task bounties claimed through an external worker network are now screened against the OFAC list, as first-party claims already were, and approval screens the payout address again.",
+			"tags": [
+				"security",
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-03",
 			"title": "Linking a CLI, desktop app or phone now hands the device its credential",
 			"summary": "When you approved a link request, the device polling for it was handed an empty credential, because the claim query read the secret back from the row it had just cleared. The credential is now read before it is cleared, so the device receives it once. While the credential waits for the device to pick it up it is also sealed in the database instead of being stored as the live API key or session token.",
 			"tags": [
