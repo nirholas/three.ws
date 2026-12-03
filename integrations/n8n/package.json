@@ -14,6 +14,7 @@
     "three.ws"
   ],
   "license": "MIT",
+  "packageManager": "pnpm@10.17.1",
   "homepage": "https://three.ws",
   "author": {
     "name": "three.ws",

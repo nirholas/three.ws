@@ -60,11 +60,14 @@ const packages = {
 	},
 	n8n: () => {
 		const cwd = dir('n8n');
-		if (!existsSync(join(cwd, 'node_modules'))) return { skip: 'run npm install in integrations/n8n' };
-		// `npm run lint` is n8n-node lint in strict mode: the same rules n8n's
+		// The dev tree is pnpm (package.json pins it; corepack provides it): its overrides
+		// live in pnpm-workspace.yaml because strict mode rejects `overrides` in package.json.
+		if (!existsSync(join(cwd, 'node_modules'))) return { skip: 'run `corepack enable && pnpm install` in integrations/n8n' };
+		// `pnpm run lint` is n8n-node lint in strict mode: the same rules n8n's
 		// verification review applies, so a pass here is a pass there.
-		for (const [cmd, args] of [['npm', ['test']], ['npm', ['run', 'build']], ['npm', ['run', 'lint']]]) {
+		for (const [cmd, args] of [['pnpm', ['test']], ['pnpm', ['run', 'build']], ['pnpm', ['run', 'lint']]]) {
 			const r = run(cwd, cmd, args);
+			if (r.missing) return { skip: 'pnpm not on PATH (run `corepack enable`)' };
 			if (!r.ok) return { fail: `${cmd} ${args.join(' ')}\n${r.out.slice(-1500)}` };
 		}
 		return { ok: 'tests, build and strict n8n-node lint pass' };

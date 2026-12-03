@@ -4,15 +4,15 @@ A verified n8n node gets installed from the n8n editor (Cloud included) and a li
 
 ## Where it stands (0.3.0, 2026-11-28)
 
-- **Strict mode:** `package.json` sets `"n8n": { "strict": true }`, `eslint.config.mjs` is the unmodified n8n default, and there is no `overrides` field. `npm run lint` (n8n-node lint) reports no problems.
+- **Strict mode:** `package.json` sets `"n8n": { "strict": true }`, `eslint.config.mjs` is the unmodified n8n default, and there is no `overrides` field. `pnpm run lint` (n8n-node lint) reports no problems.
 - **REST only, no runtime dependencies.** The node no longer calls the MCP studio server, because n8n's verification lint (`no-mcp-protocol-client`) rejects MCP clients in community nodes. The only peer dependency is `n8n-workflow`.
-- **Tests:** `npm test` passes 38 tests against recorded production responses.
-- **Build:** `npm run build` succeeds, and the codex file `ThreeWs.node.json` ships in `dist`.
+- **Tests:** `pnpm test` passes 38 tests against recorded production responses.
+- **Build:** `pnpm run build` succeeds, and the codex file `ThreeWs.node.json` ships in `dist`.
 - **Scanner:** `npx @n8n/scan-community-package <unpacked tarball>` reports that the package passed the security checks that run before publishing. The npm provenance and attested-source checks can only run after publishing.
-- **Real n8n:** `npm run e2e` installed the packed tarball in self-hosted n8n 2.49.8 (`n8nio/n8n:2.49.8`) and ran the tour workflow against production with a real key. All six nodes succeeded: Asset > Get Many (2 lamps), Model > Inspect with side and top PNG renders, Asset > Get Embed Code, Model > Generate with Wait for Completion off, and Job > Get. A second run with a bad key failed the node with the sign-in message.
+- **Real n8n:** `pnpm run e2e` installed the packed tarball in self-hosted n8n 2.49.8 (`n8nio/n8n:2.49.8`) and ran the tour workflow against production with a real key. All six nodes succeeded: Asset > Get Many (2 lamps), Model > Inspect with side and top PNG renders, Asset > Get Embed Code, Model > Generate with Wait for Completion off, and Job > Get. A second run with a bad key failed the node with the sign-in message.
 - **Live through the built code:** Generate From Image (trellis_selfhost, about 9 minutes in a busy queue) and Rig (about 1 minute) both finished with GLBs. A draft text generation finished in about 15 minutes, so the timeout defaults are now 1200s for Generate and Generate From Image, and 1800s for Avatar.
 - **Not run:** the AI Agent tool path, because this machine has no LLM credential for n8n's chat model nodes. The node sets `usableAsTool: true`. The demo video below exercises it.
-- **npm audit:** n8n's own CLI (`@n8n/node-cli`, dev only) and the `n8n-workflow` peer pull in packages that npm audit and Dependabot flag: zod 3.25.76, qs 6.16.0, stream-json 1.9.1, uuid 10 (through langchain), and minimatch 10 and glob 11 (through typescript-eslint 8.70.0, rimraf 6.0.1, ts-morph and oclif). n8n pins every one of them exactly, up to `@n8n/node-cli` 1.5.2 and `@n8n/backend-network` 2.4.2 (checked 2026-12-03), so refreshing the lockfile changes nothing. None of it ships: the node imports only `n8n-workflow`, which the host n8n provides, and the published tarball holds only `dist`, the README, the license and `package.json`. Strict mode forbids `overrides`, so the dev tree stays as n8n ships it until n8n bumps its pins.
+- **Dependency audit:** n8n's own CLI (`@n8n/node-cli`, dev only) and the `n8n-workflow` peer pin, exactly, packages with published advisories: qs 6.16.0, stream-json 1.9.1, uuid 10 (through langchain), minimatch 10 and glob 11 (through typescript-eslint, rimraf, ts-morph and oclif), and zod 3.25.76. Strict mode rejects an `overrides` field in `package.json`, so the dev tree is installed with pnpm and the overrides live in `pnpm-workspace.yaml`, which lifts qs to 6.17.1, stream-json to 3.9.0, uuid to 11.1.1, minimatch to 11.0.10 and glob to 14.0.7. Lint, build, the tests and the scanner all pass on that tree (2026-12-03). `pnpm audit` then reports only zod 3.25.76: `n8n-workflow` is built against the zod 3 API and no patched 3.x exists, so it stays until n8n moves to zod 4. `.pnpmfile.cjs` drops `n8n-workflow`'s duplicate zod peer so pnpm gives it its own zod 3 instead of the CLI's zod 4, as npm did. None of this ships: the node imports only `n8n-workflow`, which the host n8n provides, and the published tarball holds only `dist`, the README, the license and `package.json`.
 
 ## 1. Publish to npm (owner decision)
 
@@ -44,10 +44,11 @@ jobs:
           node-version: 22
           registry-url: https://registry.npmjs.org
       - run: npm install -g npm@latest
-      - run: npm ci
-      - run: npm run lint
-      - run: npm test
-      - run: npm run build
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run lint
+      - run: pnpm test
+      - run: pnpm run build
       - run: npm publish --provenance --access public
 ```
 
@@ -74,4 +75,4 @@ Record in one uncut take on self-hosted n8n, after the package is on npm:
 4. Run Model > Generate with Wait for Completion on, and open the finished model in the viewer. Then run Model > Refine on its `glbUrl` with "make it metallic".
 5. Add an AI Agent node with any chat model, add three.ws as a tool (Asset > Get Many, Query defined by the model), and ask: "Find me a free 3D lamp and give me the embed code."
 
-To rehearse before publishing, `THREE_WS_API_KEY=... DOCKER="sudo docker" npm run e2e -- --ui` starts the same n8n release with the node preinstalled and the tour imported. Step 1 needs the real npm install.
+To rehearse before publishing, `THREE_WS_API_KEY=... DOCKER="sudo docker" pnpm run e2e -- --ui` starts the same n8n release with the node preinstalled and the tour imported. Step 1 needs the real npm install.

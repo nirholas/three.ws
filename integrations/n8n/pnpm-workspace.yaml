@@ -1,0 +1,15 @@
+# This package is its own pnpm workspace inside the three.ws monorepo.
+#
+# n8n's strict-mode lint rejects an `overrides` field in a community node's
+# package.json, so the overrides that lift @n8n/node-cli's dev-only tree past
+# its advisories live here instead. This file never ships: the published
+# tarball holds only dist, the README, the license and package.json.
+packages:
+  - .
+overrides:
+  minimatch@>=7 <11.0.8: ^11.0.10
+  qs@<6.16.1: ^6.16.1
+  uuid@<11.1.1: ^11.1.1
+  stream-json@<3.6.0: ^3.6.0
+  glob@>=9 <14.0.6: ^14.0.7
+onlyBuiltDependencies: []

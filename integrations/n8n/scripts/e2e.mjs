@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Runs this package inside a real self-hosted n8n (Docker) against three.ws.
 //
-//   THREE_WS_API_KEY=... npm run e2e          execute examples/three-ws-tour.workflow.json headless
-//   THREE_WS_API_KEY=... npm run e2e -- --ui  start n8n on http://localhost:5678 with the node
-//                                             installed and the tour imported (demo recording)
+//   THREE_WS_API_KEY=... pnpm run e2e          execute examples/three-ws-tour.workflow.json headless
+//   THREE_WS_API_KEY=... pnpm run e2e -- --ui  start n8n on http://localhost:5678 with the node
+//                                              installed and the tour imported (demo recording)
 //
 // The package is built and packed exactly as npm would publish it, then unpacked
 // where n8n keeps installed community nodes. Set DOCKER="sudo docker" when the
