@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-03T22:44:52.640Z",
+	"generated_at": "2026-12-03T22:51:33.087Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4902,
+	"total": 4903,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -48,6 +48,16 @@
 			"link": null,
 			"tags": [
 				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-03",
+			"type": "update",
+			"title": "Footer cookie settings and $THREE copy button work again",
+			"summary": "The Cookie settings link and the $THREE address copy button in the site footer had stopped responding to clicks. Both work again. If a browser extension blocks the cookie settings, the footer now says so and confirms that analytics stay off, instead of doing nothing. The offline cache also no longer logs an uncaught error each time an extension blocks one of the site's scripts.",
+			"link": null,
+			"tags": [
+				"fix"
 			]
 		},
 		{
@@ -1543,17 +1553,6 @@
 			"link": "/forge",
 			"tags": [
 				"fix"
-			]
-		},
-		{
-			"date": "2026-11-26",
-			"type": "update",
-			"title": "Forge text prompts get a working NVIDIA image rung again",
-			"summary": "The NVIDIA image step behind text-to-3D now uses FLUX.2 klein, which answers in about 6 seconds, instead of FLUX.1 models that hung on NVIDIA's gateway. It also gives up after 30 seconds so the next image provider keeps the rest of the request's time.",
-			"link": null,
-			"tags": [
-				"fix",
-				"improvement"
 			]
 		}
 	]

@@ -148,6 +148,7 @@
 			<a href="/legal/agent-wallet">Agent Wallet Agreement</a>
 			<a href="/legal/content-policy">Content Policy</a>
 			<button type="button" class="h-footer-cookie-btn" id="footer-cookie-settings">Cookie settings</button>
+			<span class="h-footer-cookie-note" id="footer-cookie-note" role="status" hidden></span>
 			<a href="/trust">Trust center</a>
 			<a href="/enterprise">Enterprise</a>
 			<a href="/accessibility">Accessibility</a>
@@ -162,36 +163,7 @@
 		.h-footer-cookie-btn:hover { color: #fff; }
 		.h-footer-cookie-btn:active { color: rgba(255, 255, 255, 0.85); }
 		.h-footer-cookie-btn:focus-visible { outline: 2px solid #9ec5ff; outline-offset: 2px; border-radius: 2px; }
+		.h-footer-cookie-note { color: rgba(255, 255, 255, 0.55); font-family: var(--font-body); font-size: var(--text-xs, 0.75rem); }
+		.h-footer-cookie-note[hidden] { display: none; }
 	</style>
-	<script>
-		(function () {
-			var cookieBtn = document.getElementById('footer-cookie-settings');
-			if (cookieBtn) {
-				cookieBtn.addEventListener('click', function () {
-					var open = function () { if (window.threewsConsent) window.threewsConsent.open(); };
-					if (window.threewsConsent) return open();
-					var s = document.createElement('script');
-					s.type = 'module';
-					s.src = '/cookie-consent.js';
-					s.addEventListener('load', open, { once: true });
-					document.head.appendChild(s);
-				});
-			}
-		})();
-		(function () {
-			var btn = document.getElementById('footer-ca-copy');
-			if (!btn) return;
-			btn.addEventListener('click', function () {
-				var orig = btn.textContent;
-				var flash = function (label) {
-					btn.textContent = label;
-					setTimeout(function () { btn.textContent = orig; }, 1500);
-				};
-				navigator.clipboard.writeText(btn.dataset.ca).then(
-					function () { flash('Copied!'); },
-					function () { flash('Copy failed, select it instead'); }
-				);
-			});
-		})();
-	</script>
 </footer>

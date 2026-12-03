@@ -21,6 +21,7 @@ import { cspEvalProbes } from './scripts/vite/csp-eval-probes.mjs';
 import { rewriteCopiedSrc } from './scripts/vite/src-public-imports.mjs';
 import { vendorChunkFor } from './scripts/vite/vendor-chunks.mjs';
 import { staleChunkReloadSnippet } from './scripts/vite/stale-chunk-reload.mjs';
+import { appShellAssetsRoute } from './scripts/vite/sw-app-shell-route.mjs';
 import { isLensEntry } from './scripts/lib/lens-surfaces.mjs';
 import { VERBATIM_DIST_DIRS } from './scripts/lib/verbatim-dist.mjs';
 import { isPrivateDoc } from './scripts/lib/private-docs.mjs';
@@ -4450,35 +4451,10 @@ const appConfig = {
 					// production on /pricing: 0, 4, then 10 warnings across three
 					// visits with the route, 0, 0, 0 without it.
 					// Stable-named same-origin scripts & styles served verbatim from
-					// public/ (/style.css, /marketplace.css, /nav.css, /mobile.css,
-					// /nav.js, /footer.js, ...). Unlike the hashed chunks above these
-					// keep ONE URL across deploys while their BYTES change — so
-					// StaleWhileRevalidate would hand a returning user last deploy's
-					// CSS against this deploy's freshly-served HTML. When a redesign
-					// renames classes or restructures the header/marketplace markup,
-					// the stale stylesheet no longer matches: the header collapses to
-					// overlapping text and the tab rail stacks vertically (the exact
-					// FOUC users hit "again" after every deploy). NetworkFirst pins
-					// the live deploy's CSS/JS to its HTML — always fetch fresh, fall
-					// back to cache only when offline. A short network timeout keeps
-					// repeat visits fast. /assets/ is excluded so hashed chunks stay
-					// unrouted (see above).
-					{
-						urlPattern: ({ url, request, sameOrigin }) =>
-							sameOrigin &&
-							!url.pathname.startsWith('/assets/') &&
-							(request.destination === 'script' || request.destination === 'style'),
-						handler: 'NetworkFirst',
-						options: {
-							cacheName: 'app-shell-assets',
-							networkTimeoutSeconds: 4,
-							expiration: {
-								maxEntries: 80,
-								maxAgeSeconds: 60 * 60 * 24 * 30,
-							},
-							cacheableResponse: { statuses: [200] },
-						},
-					},
+					// public/ (/style.css, /nav.js, /footer.js, ...): NetworkFirst, so
+					// a returning user never pairs last deploy's CSS with this deploy's
+					// HTML. Definition and rationale: scripts/vite/sw-app-shell-route.mjs.
+					appShellAssetsRoute,
 					{
 						urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
 						handler: 'CacheFirst',

@@ -39,6 +39,14 @@
 			<description>All 400 public pages now name the same three.ws website in their structured data, owned by the verified three.ws entity, so search engines read one site instead of hundreds of unlinked ones. A daily check also fetches each of the 18 official profiles listed for three.ws and alerts the team as soon as one disappears, so a deleted or taken-over account is removed from the site instead of staying listed as ours.</description>
 		</item>
 		<item>
+			<title>Footer cookie settings and $THREE copy button work again</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-03:Footer cookie settings and $THREE copy button work again</guid>
+			<pubDate>Thu, 03 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>The Cookie settings link and the $THREE address copy button in the site footer had stopped responding to clicks. Both work again. If a browser extension blocks the cookie settings, the footer now says so and confirms that analytics stay off, instead of doing nothing. The offline cache also no longer logs an uncaught error each time an extension blocks one of the site's scripts.</description>
+		</item>
+		<item>
 			<title>Linking a CLI, desktop app or phone now hands the device its credential</title>
 			<link>https://three.ws/changelog</link>
 			<guid isPermaLink="false">2026-12-03:Linking a CLI, desktop app or phone now hands the device its credential</guid>

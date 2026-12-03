@@ -115,6 +115,68 @@
 		});
 	}
 
+	// The footer's buttons are wired here, not by a <script> inside footer.html:
+	// the fragment arrives through innerHTML, and a browser never runs a script
+	// inserted that way.
+	const CONSENT_SRC = '/cookie-consent.js';
+
+	function wireCookieSettings(container) {
+		const btn = container.querySelector('#footer-cookie-settings');
+		const note = container.querySelector('#footer-cookie-note');
+		if (!btn) return;
+		const open = () => {
+			if (window.threewsConsent) window.threewsConsent.open();
+		};
+		btn.addEventListener('click', () => {
+			if (window.threewsConsent) return open();
+			// Always add a fresh tag, even though every page's <head> already
+			// appended one: that tag may have failed long ago, and its events are
+			// spent. Module scripts share one module map, so this never runs the
+			// file twice: it fires load with an in-flight fetch, or error at once
+			// when that fetch already failed.
+			const s = document.createElement('script');
+			s.type = 'module';
+			s.src = CONSENT_SRC;
+			s.addEventListener('load', open, { once: true });
+			// Cookie-banner filter lists in ad blockers match this file by name.
+			// Say what happened instead of leaving a dead button, and drop the
+			// failed tag so another click (after allowing the site) retries.
+			s.addEventListener(
+				'error',
+				() => {
+					s.remove();
+					if (!note) return;
+					note.hidden = false;
+					note.textContent = 'Cookie settings were blocked by a browser extension, so analytics stay off.';
+					btn.setAttribute('aria-describedby', note.id);
+				},
+				{ once: true },
+			);
+			document.head.appendChild(s);
+		});
+	}
+
+	function wireAddressCopy(container) {
+		const btn = container.querySelector('#footer-ca-copy');
+		if (!btn) return;
+		const orig = btn.textContent;
+		let restore = null;
+		const flash = (label) => {
+			btn.textContent = label;
+			clearTimeout(restore);
+			restore = setTimeout(() => {
+				btn.textContent = orig;
+			}, 1500);
+		};
+		btn.addEventListener('click', () => {
+			if (!navigator.clipboard) return flash('Copy failed, select it instead');
+			navigator.clipboard.writeText(btn.dataset.ca).then(
+				() => flash('Copied!'),
+				() => flash('Copy failed, select it instead'),
+			);
+		});
+	}
+
 	function init() {
 		const container = document.getElementById('footer-container');
 		if (!container) return;
@@ -122,6 +184,8 @@
 		Promise.all([fetch('/footer.html').then((r) => r.text()), ensureStylesheet('/footer.css')])
 			.then(([html]) => {
 				container.innerHTML = html;
+				wireCookieSettings(container);
+				wireAddressCopy(container);
 
 				const canvas = container.querySelector('#footer-bot-canvas');
 				if (canvas) {

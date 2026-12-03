@@ -10,6 +10,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { appShellAssetsRoute } from '../scripts/vite/sw-app-shell-route.mjs';
 
 const SW_SOURCE = readFileSync(resolve(process.cwd(), 'public/cache-cleanup-sw.js'), 'utf8');
 const VITE_CONFIG = readFileSync(resolve(process.cwd(), 'vite.config.js'), 'utf8');
@@ -51,7 +52,16 @@ describe('service worker build config', () => {
 
 	it('routes no runtime cache at hashed /assets/ chunks', () => {
 		expect(VITE_CONFIG).not.toContain("cacheName: 'app-assets'");
-		// The generic script/style rule must exclude /assets/ or it would catch them.
-		expect(VITE_CONFIG).toMatch(/!url\.pathname\.startsWith\('\/assets\/'\)\s*&&\s*\(request\.destination === 'script'/);
+		// The generic script/style rule (scripts/vite/sw-app-shell-route.mjs) is
+		// wired in, and must exclude /assets/ or it would catch them.
+		expect(VITE_CONFIG).toMatch(/runtimeCaching:\s*\[[\s\S]*\bappShellAssetsRoute,/);
+		const match = (path) =>
+			appShellAssetsRoute.urlPattern({
+				url: new URL(path, 'https://three.ws/'),
+				request: { destination: 'script' },
+				sameOrigin: true,
+			});
+		expect(match('/assets/stage-abc123.js')).toBe(false);
+		expect(match('/nav.js')).toBe(true);
 	});
 });
