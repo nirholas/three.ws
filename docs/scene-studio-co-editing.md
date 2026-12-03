@@ -80,5 +80,7 @@ The dev server never touches the production database. The migration is applied t
 ## Limits
 
 - 64 MB per websocket message.
+- One awareness client (cursor, name, selection) per connection, with a state of at most 16 KB. A connection cannot announce or erase another participant's presence.
+- Revoking a room's links closes the live connections they let in: at once on the instance that served the revoke, and within 15 seconds on any other instance.
 - Large pasted textures are inlined in the materials map, which makes a scene heavy to sync. Prefer URL-backed textures for big images.
 - Comment pins need a mesh to anchor to; empty space cannot be pinned.

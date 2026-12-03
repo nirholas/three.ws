@@ -13,6 +13,7 @@ import { cors, json, method, readJson, wrap, error } from '../_lib/http.js';
 import { parse } from '../_lib/validate.js';
 import { getSessionUser } from '../_lib/auth.js';
 import * as store from '../_lib/scene-collab-store.js';
+import { recheckSceneRoom } from '../_lib/scene-collab-server.js';
 
 const createSchema = z.object({ title: z.string().max(200).optional() });
 const linkSchema = z.object({ role: z.enum(['viewer', 'editor']) });
@@ -50,6 +51,8 @@ export default wrap(async (req, res) => {
 	}
 	if (action === 'revoke') {
 		await store.revokeLinks({ roomId: id });
+		// Close the revoked links' live connections on this instance now.
+		await recheckSceneRoom(id);
 		return json(res, 200, { revoked: true });
 	}
 	return error(res, 400, 'validation_error', 'action must be link or revoke');

@@ -26,6 +26,13 @@ const FLUSH_MS = 250;
 const POLL_MS = 1000;
 const COMPACT_AT = 200;
 const MAX_MESSAGE = 64 * 1024 * 1024;
+// One connection speaks for one awareness client, whose state (cursor, name,
+// selection) is a few hundred bytes. Larger states are dropped, never relayed.
+const MAX_AWARENESS_STATE = 16 * 1024;
+const MAX_CLIENT_IDS = 1;
+// How often a live connection's access is re-read, so a revoked invite (on any
+// instance) closes the connections it let in, not only future joins.
+const RECHECK_MS = Number(process.env.SCENE_COLLAB_RECHECK_MS) || 15_000;
 const INSTANCE = randomUUID();
 
 /** @type {Map<string, Promise<Room>>} */
@@ -37,7 +44,7 @@ class Room {
 		this.doc = new Y.Doc();
 		this.awareness = new awarenessProtocol.Awareness(this.doc);
 		this.awareness.setLocalState(null);
-		/** @type {Map<import('ws').WebSocket, {role: string, clientIds: Set<number>}>} */
+		/** @type {Map<import('ws').WebSocket, {role: string, clientIds: Set<number>, userId: string|null, token: string|null}>} */
 		this.conns = new Map();
 		this.pending = [];
 		this.lastId = 0;
@@ -163,8 +170,70 @@ function handleMessage(room, ws, conn, data) {
 		syncProtocol.readSyncMessage(dec, enc, room.doc, ws);
 		if (encoding.length(enc) > 1) ws.send(encoding.toUint8Array(enc));
 	} else if (type === MSG_AWARENESS) {
-		awarenessProtocol.applyAwarenessUpdate(room.awareness, decoding.readVarUint8Array(dec), ws);
+		const update = ownAwareness(room, conn, decoding.readVarUint8Array(dec));
+		if (update) awarenessProtocol.applyAwarenessUpdate(room.awareness, update, ws);
 	}
+}
+
+/**
+ * The entries of an awareness update this connection may make: states for the
+ * one client id it owns (the first it announced while no live connection held
+ * it), each under the size cap. Without this any member, a viewer included,
+ * could rewrite or erase every other participant's presence by sending their
+ * client id with a higher clock. Returns the re-encoded update, or null.
+ */
+function ownAwareness(room, conn, update) {
+	const dec = decoding.createDecoder(update);
+	const count = decoding.readVarUint(dec);
+	const kept = [];
+	for (let i = 0; i < count; i++) {
+		const clientID = decoding.readVarUint(dec);
+		const clock = decoding.readVarUint(dec);
+		const state = decoding.readVarString(dec);
+		if (state.length > MAX_AWARENESS_STATE) continue;
+		if (!conn.clientIds.has(clientID)) {
+			if (state === 'null' || conn.clientIds.size >= MAX_CLIENT_IDS || room.awareness.getStates().has(clientID)) continue;
+			conn.clientIds.add(clientID);
+		}
+		kept.push([clientID, clock, state]);
+	}
+	if (!kept.length) return null;
+	const enc = encoding.createEncoder();
+	encoding.writeVarUint(enc, kept.length);
+	for (const [clientID, clock, state] of kept) {
+		encoding.writeVarUint(enc, clientID);
+		encoding.writeVarUint(enc, clock);
+		encoding.writeVarString(enc, state);
+	}
+	return encoding.toUint8Array(enc);
+}
+
+/** Re-read one live connection's access: close it when gone, demote it when narrowed. */
+async function recheck(room, ws, conn) {
+	let access;
+	try {
+		access = await store.resolveAccess({ roomId: room.id, userId: conn.userId, token: conn.token });
+	} catch (err) {
+		// A database blip is not a revocation; the next tick reads it again.
+		logError(err);
+		return;
+	}
+	if (!room.conns.has(ws)) return;
+	if (!access) ws.close(4403, 'access revoked');
+	else conn.role = access.role;
+}
+
+/**
+ * Re-read access for every live connection to a room on this instance now
+ * (called after a revoke so it takes effect at once here; other instances
+ * catch up within RECHECK_MS).
+ */
+export async function recheckSceneRoom(roomId) {
+	const p = rooms.get(roomId);
+	if (!p) return;
+	const room = await p.catch(() => null);
+	if (!room) return;
+	await Promise.allSettled([...room.conns].map(([ws, conn]) => recheck(room, ws, conn)));
 }
 
 function reject(socket, status, reason) {
@@ -192,6 +261,8 @@ const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE });
 async function onUpgrade(req, socket, head) {
 	let access;
 	let room;
+	let userId = null;
+	let token = null;
 	try {
 		const url = new URL(req.url, 'http://x');
 		if (!originAllowed(req)) return reject(socket, 403, 'Forbidden');
@@ -199,19 +270,21 @@ async function onUpgrade(req, socket, head) {
 		const roomId = decodeURIComponent(url.pathname.slice(COLLAB_PATH.length + 1)) || url.searchParams.get('room') || '';
 		if (!store.isRoomId(roomId)) return reject(socket, 400, 'Bad Request');
 		const user = await getSessionUser(req, null).catch(() => null);
-		access = await store.resolveAccess({ roomId, userId: user?.id, token: url.searchParams.get('k') });
+		userId = user?.id || null;
+		token = url.searchParams.get('k');
+		access = await store.resolveAccess({ roomId, userId, token });
 		if (!access) return reject(socket, 403, 'Forbidden');
 		room = await openRoom(roomId);
 	} catch (err) {
 		logError(err);
 		return reject(socket, 503, 'Service Unavailable');
 	}
-	wss.handleUpgrade(req, socket, head, (ws) => attach(ws, room, access.role));
+	wss.handleUpgrade(req, socket, head, (ws) => attach(ws, room, { role: access.role, userId, token }));
 }
 
-function attach(ws, room, role) {
+function attach(ws, room, { role, userId, token }) {
 	ws.binaryType = 'arraybuffer';
-	const conn = { role, clientIds: new Set() };
+	const conn = { role, clientIds: new Set(), userId, token };
 	room.conns.set(ws, conn);
 
 	ws.send(encodeSync((enc) => syncProtocol.writeSyncStep1(enc, room.doc)));
@@ -231,6 +304,8 @@ function attach(ws, room, role) {
 		ws.ping();
 	}, 25_000);
 	ping.unref?.();
+	const access = setInterval(() => recheck(room, ws, conn), RECHECK_MS);
+	access.unref?.();
 
 	ws.on('message', (data) => {
 		try {
@@ -241,6 +316,7 @@ function attach(ws, room, role) {
 	});
 	ws.on('close', () => {
 		clearInterval(ping);
+		clearInterval(access);
 		room.conns.delete(ws);
 		awarenessProtocol.removeAwarenessStates(room.awareness, [...conn.clientIds], null);
 		if (room.conns.size === 0) {
