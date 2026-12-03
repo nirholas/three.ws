@@ -21,7 +21,10 @@ import {
 	decodeSigningSeed,
 	INFERENCE_RECEIPT_TYPE,
 	INFERENCE_RESPONSE_TYPE,
+	evaluateResponsePq,
 } from '../api/_lib/inference-settlement.js';
+import { pqSignerFromSeed } from '../api/_lib/pq-attester.js';
+import { PQ_COSIGN_ALG, toBase64url } from '../src/shared/pq-cosign.js';
 
 // Deterministic test keys (32-byte seeds). Never used anywhere near funds.
 const NODE_SEED = Uint8Array.from({ length: 32 }, (_, i) => i + 1);
@@ -303,6 +306,129 @@ function mockReqRes(headers = {}) {
 	};
 	return { req, res };
 }
+
+describe('post-quantum co-signatures (ML-DSA-87)', () => {
+	const attester = pqSignerFromSeed(new Uint8Array(32).fill(11));
+	const stranger = pqSignerFromSeed(new Uint8Array(32).fill(12));
+	const keys = [{ alg: PQ_COSIGN_ALG, kid: attester.kid, publicKey: toBase64url(attester.publicKey) }];
+
+	function pqReceipt() {
+		const job = meteredJob();
+		const sig = signJobResponse(job, NODE_KEY, { pq: attester });
+		const receipt = issueInferenceReceipt({
+			job,
+			responseSignature: sig.responseSignature,
+			responseSigner: sig.responseSigner,
+			responsePq: sig.responsePq,
+			payment: PAYMENT,
+			secret: ISSUER_KEY,
+			pq: attester,
+		});
+		return { job, sig, receipt };
+	}
+
+	it('co-signs the response and the receipt, and both verify under the pinned key', () => {
+		const { sig, receipt } = pqReceipt();
+		expect(sig.responsePq).toMatchObject({ v: 1, alg: 'ML-DSA-87', kid: attester.kid });
+		expect(receipt.responsePq).toEqual(sig.responsePq);
+		expect(receipt.pq).toMatchObject({ v: 1, alg: 'ML-DSA-87', kid: attester.kid });
+		const verdict = verifyInferenceReceipt(receipt, { content: '1, 2, 3.', pq: { keys, require: true } });
+		expect(verdict.ok).toBe(true);
+		expect(verdict.pq).toMatchObject({ ok: true, verified: true, kid: attester.kid });
+		expect(verdict.responsePq).toMatchObject({ ok: true, verified: true });
+		const names = verdict.checks.map((c) => c.name);
+		expect(names).toContain('receipt_post_quantum');
+		expect(names).toContain('response_post_quantum');
+	});
+
+	it('keeps the ed25519 receipt signature valid for a verifier that ignores pq', () => {
+		const { receipt } = pqReceipt();
+		const { pq: _pq, ...withoutPq } = receipt;
+		const verdict = verifyInferenceReceipt(withoutPq, { pq: { keys } });
+		expect(verdict.ok).toBe(true);
+		expect(verdict.checks.find((c) => c.name === 'receipt_signature').ok).toBe(true);
+		expect(verdict.checks.map((c) => c.name)).not.toContain('receipt_post_quantum');
+	});
+
+	it('emits byte-identical classical receipts when no co-signer is configured', () => {
+		const { receipt } = issuedReceipt();
+		expect(receipt).not.toHaveProperty('pq');
+		expect(receipt).not.toHaveProperty('responsePq');
+		const verdict = verifyInferenceReceipt(receipt);
+		expect(verdict.ok).toBe(true);
+		expect(verdict.checks.map((c) => c.name)).not.toContain('receipt_post_quantum');
+	});
+
+	it('fails a classical receipt when the verifier requires the co-signature (downgrade defence)', () => {
+		const { receipt } = issuedReceipt();
+		const verdict = verifyInferenceReceipt(receipt, { pq: { keys, require: true } });
+		expect(verdict.ok).toBe(false);
+		expect(verdict.reason).toBe('receipt_post_quantum');
+		expect(verdict.pq.reason).toBe('pq_required');
+	});
+
+	it('fails a receipt whose co-signature is stripped when required', () => {
+		const { receipt } = pqReceipt();
+		delete receipt.pq;
+		expect(verifyInferenceReceipt(receipt, { pq: { keys, require: true } }).ok).toBe(false);
+	});
+
+	it('fails a co-signature from a key that is not pinned, even when not required', () => {
+		const job = meteredJob();
+		const sig = signJobResponse(job, NODE_KEY);
+		const receipt = issueInferenceReceipt({ job, ...sig, payment: PAYMENT, secret: ISSUER_KEY, pq: stranger });
+		const verdict = verifyInferenceReceipt(receipt, { pq: { keys } });
+		expect(verdict.ok).toBe(false);
+		expect(verdict.pq.reason).toBe('pq_key_unknown');
+	});
+
+	it('fails a present co-signature when the verifier pins no keys at all', () => {
+		const { receipt } = pqReceipt();
+		const verdict = verifyInferenceReceipt(receipt);
+		expect(verdict.ok).toBe(false);
+		expect(verdict.pq.reason).toBe('pq_key_unknown');
+	});
+
+	it('rejects a receipt co-signature replayed onto a different receipt', () => {
+		const a = pqReceipt().receipt;
+		const job = meteredJob({ jobId: 'job-0002' });
+		const sig = signJobResponse(job, NODE_KEY, { pq: attester });
+		const b = issueInferenceReceipt({ job, ...sig, payment: PAYMENT, secret: ISSUER_KEY, pq: attester });
+		const forged = { ...b, pq: a.pq };
+		const verdict = verifyInferenceReceipt(forged, { pq: { keys } });
+		expect(verdict.ok).toBe(false);
+		expect(verdict.pq.reason).toBe('pq_signature_invalid');
+	});
+
+	it('rejects a response co-signature lifted onto another job', () => {
+		const a = pqReceipt();
+		const job = meteredJob({ content: 'a different answer' });
+		const sig = signJobResponse(job, NODE_KEY);
+		expect(evaluateResponsePq(job, sig.responseSigner, a.sig.responsePq, { keys }).reason).toBe('pq_signature_invalid');
+		expect(evaluateResponsePq(a.job, a.sig.responseSigner, a.sig.responsePq, { keys }).ok).toBe(true);
+	});
+
+	it('binds the response co-signature to the purpose, so a receipt co-signature cannot stand in', () => {
+		const { job, sig, receipt } = pqReceipt();
+		expect(evaluateResponsePq(job, sig.responseSigner, receipt.pq, { keys }).reason).toBe('pq_signature_invalid');
+	});
+
+	it('covers responsePq with the ed25519 receipt signature, so swapping it breaks the receipt', () => {
+		const { receipt } = pqReceipt();
+		const other = signJobResponse(meteredJob(), NODE_KEY, { pq: stranger }).responsePq;
+		const verdict = verifyInferenceReceipt({ ...receipt, responsePq: other }, { pq: { keys } });
+		expect(verdict.ok).toBe(false);
+		expect(verdict.checks.find((c) => c.name === 'receipt_signature').ok).toBe(false);
+	});
+
+	it('never throws on a garbage co-signature', () => {
+		const { receipt } = pqReceipt();
+		const verdict = verifyInferenceReceipt({ ...receipt, pq: { v: 1, alg: 'ML-DSA-87', kid: attester.kid, sig: '***' } }, { pq: { keys } });
+		expect(verdict.ok).toBe(false);
+		expect(verdict.pq.reason).toBe('pq_malformed');
+		expect(verifyInferenceReceipt({ ...receipt, pq: 'nonsense' }, { pq: { keys } }).ok).toBe(false);
+	});
+});
 
 describe('paidEndpoint metered hook', () => {
 	it('merges the metered hook result into the response body after settlement', async () => {

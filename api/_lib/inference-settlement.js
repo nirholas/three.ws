@@ -21,12 +21,24 @@
 //      X for exactly this job" and a buyer can prove "this payment bought
 //      exactly this answer".
 //
+// Post-quantum co-signatures (three.ws/pq-cosign/v1, src/shared/pq-cosign.js):
+// both layers can carry an ML-DSA-87 co-signature over the exact bytes the
+// ed25519 signature covers. The response co-signature travels as
+// `responsePq` inside the receipt core (so the issuer's signatures cover it);
+// the receipt co-signature travels as `pq` beside `signature`, and neither
+// signature covers it. A present co-signature must verify under a pinned key;
+// an absent one fails only when the caller requires it.
+//
 // Spec: specs/inference-receipts.md. Tests: tests/inference-settlement.test.js.
 
 import { ed25519 } from '@noble/curves/ed25519.js';
 import bs58 from 'bs58';
 
 import { sha256Hex } from './provenance-3d.js';
+import { evaluatePqCosign } from '../../src/shared/pq-cosign.js';
+
+export const INFERENCE_RESPONSE_PQ_PURPOSE = 'inference-response';
+export const INFERENCE_RECEIPT_PQ_PURPOSE = 'inference-receipt';
 
 export const INFERENCE_RESPONSE_TYPE = 'three-inference-response/v1';
 export const INFERENCE_RECEIPT_TYPE = 'three-inference-receipt/v1';
@@ -155,21 +167,46 @@ export function signerPublicKey(secret) {
 	return bs58.encode(ed25519.getPublicKey(decodeSigningSeed(secret)));
 }
 
+/** The exact bytes the node's response signature (and its co-signature) cover. */
+export function jobResponseMessage(job) {
+	return taggedBytes(TAG_RESPONSE, job);
+}
+
 /**
  * Sign the metered job core. This is the node's attestation: "this output,
  * these token counts, this prompt hash - I produced them for this job id."
- * Returns { responseSignature, responseSigner } (both base58).
+ * Returns { responseSignature, responseSigner } (both base58), plus
+ * `responsePq` when an ML-DSA-87 co-signer is passed as `opts.pq`.
  */
-export function signJobResponse(job, secret) {
+export function signJobResponse(job, secret, { pq } = {}) {
 	if (!job || job.type !== INFERENCE_RESPONSE_TYPE) {
 		throw new Error('signJobResponse: pass the metered job object from meterInferenceJob()');
 	}
 	const seed = decodeSigningSeed(secret);
-	const msg = taggedBytes(TAG_RESPONSE, job);
-	return {
+	const msg = jobResponseMessage(job);
+	const responseSigner = bs58.encode(ed25519.getPublicKey(seed));
+	const out = {
 		responseSignature: bs58.encode(ed25519.sign(msg, seed)),
-		responseSigner: bs58.encode(ed25519.getPublicKey(seed)),
+		responseSigner,
 	};
+	if (pq) out.responsePq = pq.cosign({ purpose: INFERENCE_RESPONSE_PQ_PURPOSE, issuer: responseSigner, message: msg });
+	return out;
+}
+
+/**
+ * Apply a post-quantum policy to a response co-signature. Pure; never throws.
+ * @returns {{ ok, present, verified, reason, kid }}
+ */
+export function evaluateResponsePq(job, responseSigner, responsePq, policy) {
+	try {
+		return evaluatePqCosign(
+			responsePq,
+			{ purpose: INFERENCE_RESPONSE_PQ_PURPOSE, issuer: responseSigner, message: jobResponseMessage(job) },
+			policy,
+		);
+	} catch {
+		return { ok: false, present: responsePq != null, verified: false, reason: 'pq_malformed', kid: null };
+	}
 }
 
 /** Verify a response signature against the metered job core. Pure + offline. */
@@ -193,9 +230,11 @@ export function verifyJobResponseSignature(job, responseSignature, responseSigne
  * @param {object} args.payment                { network, payer, payTo, amountAtomics, asset, transaction }
  * @param {string|Uint8Array} args.secret      issuer signing key
  * @param {string} [args.issuedAt]             ISO timestamp (default: now)
+ * @param {object} [args.responsePq]           the node's response co-signature, from signJobResponse()
+ * @param {object} [args.pq]                   ML-DSA-87 co-signer for the receipt (api/_lib/pq-attester.js)
  * @returns {object} the signed receipt
  */
-export function issueInferenceReceipt({ job, responseSignature, responseSigner, payment, secret, issuedAt }) {
+export function issueInferenceReceipt({ job, responseSignature, responseSigner, payment, secret, issuedAt, responsePq, pq }) {
 	if (!job || job.type !== INFERENCE_RESPONSE_TYPE) {
 		throw new Error('issueInferenceReceipt: pass the metered job object from meterInferenceJob()');
 	}
@@ -218,6 +257,7 @@ export function issueInferenceReceipt({ job, responseSignature, responseSigner, 
 		job,
 		responseSignature,
 		responseSigner,
+		...(responsePq ? { responsePq } : {}),
 		payment: {
 			network: payment.network,
 			payer: payment.payer,
@@ -229,8 +269,11 @@ export function issueInferenceReceipt({ job, responseSignature, responseSigner, 
 	};
 	const seed = decodeSigningSeed(secret);
 	const signer = bs58.encode(ed25519.getPublicKey(seed));
-	const signature = bs58.encode(ed25519.sign(taggedBytes(TAG_RECEIPT, { ...core, signer }), seed));
-	return { ...core, signer, signature };
+	const msg = taggedBytes(TAG_RECEIPT, { ...core, signer });
+	const signature = bs58.encode(ed25519.sign(msg, seed));
+	const receipt = { ...core, signer, signature };
+	if (pq) receipt.pq = pq.cosign({ purpose: INFERENCE_RECEIPT_PQ_PURPOSE, issuer: signer, message: msg });
+	return receipt;
 }
 
 /**
@@ -243,9 +286,12 @@ export function issueInferenceReceipt({ job, responseSignature, responseSigner, 
  * @param {string} [opts.prompt]         raw prompt; when given, re-binds promptSha256
  * @param {string} [opts.content]        raw completion; when given, re-binds responseSha256
  * @param {string} [opts.trustedSigner]  pin the receipt issuer to this base58 pubkey
- * @returns {{ ok: boolean, checks: Array<{ name: string, ok: boolean, detail?: string }>, reason?: string }}
+ * @param {{ keys?: unknown, require?: boolean }} [opts.pq] post-quantum policy: the
+ *        pinned ML-DSA-87 keys, and whether the receipt co-signature is required.
+ *        Omitted, any co-signature present fails as pq_key_unknown.
+ * @returns {{ ok: boolean, checks: Array<{ name: string, ok: boolean, detail?: string }>, reason?: string, pq: object, responsePq: object }}
  */
-export function verifyInferenceReceipt(receipt, { prompt, content, trustedSigner } = {}) {
+export function verifyInferenceReceipt(receipt, { prompt, content, trustedSigner, pq: pqPolicy } = {}) {
 	const checks = [];
 	const check = (name, ok, detail) => {
 		checks.push(detail ? { name, ok, detail } : { name, ok });
@@ -270,19 +316,33 @@ export function verifyInferenceReceipt(receipt, { prompt, content, trustedSigner
 
 	const { job, payment } = receipt;
 
-	// The receipt's own signature covers everything except `signature` itself.
+	// The receipt's own signature covers everything except `signature` and the
+	// post-quantum co-signature `pq` (which signs the same bytes).
 	let receiptSigOk = false;
+	let receiptMsg = null;
 	try {
-		const { signature, ...core } = receipt;
-		receiptSigOk = ed25519.verify(
-			bs58.decode(signature),
-			taggedBytes(TAG_RECEIPT, core),
-			bs58.decode(receipt.signer),
-		);
+		const { signature, pq: _pq, ...core } = receipt;
+		receiptMsg = taggedBytes(TAG_RECEIPT, core);
+		receiptSigOk = ed25519.verify(bs58.decode(signature), receiptMsg, bs58.decode(receipt.signer));
 	} catch {
 		receiptSigOk = false;
 	}
 	check('receipt_signature', receiptSigOk, receiptSigOk ? undefined : 'issuer signature does not verify over the receipt core');
+
+	let pqResult;
+	try {
+		pqResult = evaluatePqCosign(
+			receipt.pq,
+			{ purpose: INFERENCE_RECEIPT_PQ_PURPOSE, issuer: receipt.signer, message: receiptMsg ?? new Uint8Array() },
+			pqPolicy,
+		);
+	} catch {
+		pqResult = { ok: false, present: receipt.pq != null, verified: false, reason: 'pq_malformed', kid: null };
+	}
+	if (pqResult.present || !pqResult.ok) {
+		check('receipt_post_quantum', pqResult.ok,
+			pqResult.ok ? undefined : `ML-DSA-87 receipt co-signature: ${pqResult.reason}`);
+	}
 
 	if (trustedSigner) {
 		check('receipt_signer_trusted', receipt.signer === trustedSigner,
@@ -291,6 +351,19 @@ export function verifyInferenceReceipt(receipt, { prompt, content, trustedSigner
 
 	const responseSigOk = verifyJobResponseSignature(job, receipt.responseSignature, receipt.responseSigner);
 	check('response_signature', responseSigOk, responseSigOk ? undefined : 'node response signature does not verify over the metered job');
+
+	// The node's response co-signature is never required here: the receipt
+	// co-signature already covers the job and the response signature. A
+	// third-party node has no platform key, so it legitimately omits it. When
+	// present it must verify.
+	const responsePqResult = evaluateResponsePq(job, receipt.responseSigner, receipt.responsePq, {
+		keys: pqPolicy?.keys,
+		require: false,
+	});
+	if (responsePqResult.present) {
+		check('response_post_quantum', responsePqResult.ok,
+			responsePqResult.ok ? undefined : `ML-DSA-87 response co-signature: ${responsePqResult.reason}`);
+	}
 
 	if (prompt !== undefined) {
 		const want = hashPrompt(prompt);
@@ -319,5 +392,5 @@ export function verifyInferenceReceipt(receipt, { prompt, content, trustedSigner
 	check('payment_fields', paymentOk, paymentOk ? undefined : 'payment must carry network, payer, payTo, asset, transaction, amountAtomics');
 
 	const failed = checks.find((c) => !c.ok);
-	return { ok: !failed, checks, ...(failed ? { reason: failed.name } : {}) };
+	return { ok: !failed, checks, ...(failed ? { reason: failed.name } : {}), pq: pqResult, responsePq: responsePqResult };
 }
