@@ -158,6 +158,26 @@ export function verifyCredentialSignature(credential, signatureBs58, issuerBs58)
 }
 
 /**
+ * Add a post-quantum co-signature to an envelope issued before the platform
+ * had an ML-DSA-87 key (the `npm run pq:backfill` path). Refuses unless the
+ * envelope's ed25519 signature verifies and was made by `trustedIssuer`, so a
+ * co-signature can never launder a forged or corrupted envelope, and refuses an
+ * envelope that is already co-signed. Returns the `pq` field; never mutates.
+ * The anchored credentialHash covers the credential alone, so adding `pq`
+ * leaves the on-chain anchor valid.
+ */
+export function cosignCredentialEnvelope(envelope, pq, { trustedIssuer } = {}) {
+	if (!pq) throw new Error('cosignCredentialEnvelope: a post-quantum signer is required');
+	if (!trustedIssuer) throw new Error('cosignCredentialEnvelope: trustedIssuer is required');
+	if (envelope?.pq) throw new Error('already co-signed');
+	if (envelope?.issuer !== trustedIssuer) throw new Error(`issuer ${envelope?.issuer} is not the platform issuer`);
+	if (!verifyCredentialSignature(envelope.credential, envelope.signature, envelope.issuer)) {
+		throw new Error('ed25519 signature does not verify');
+	}
+	return pq.cosign({ purpose: PROVENANCE_PQ_PURPOSE, issuer: envelope.issuer, message: credentialCanonicalBytes(envelope.credential) });
+}
+
+/**
  * The core verify decision, given the GLB's actual sha256 and a stored, signed
  * credential envelope. Pure — the caller fetches bytes and the credential; this
  * decides the verdict.

@@ -277,6 +277,28 @@ export function issueInferenceReceipt({ job, responseSignature, responseSigner, 
 }
 
 /**
+ * Add a post-quantum co-signature to a receipt issued before the platform had
+ * an ML-DSA-87 key (the `npm run pq:backfill` path). Refuses unless the receipt
+ * verifies in full under `trustedSigner` (both ed25519 signatures, the token
+ * totals, the payment fields), so a co-signature can never launder a forged
+ * receipt, and refuses one already co-signed. Only the receipt-level `pq` can
+ * be added after the fact: `responsePq` sits inside the ed25519-covered core.
+ * Returns the `pq` field; never mutates the receipt.
+ */
+export function cosignInferenceReceipt(receipt, pq, { trustedSigner } = {}) {
+	if (!pq) throw new Error('cosignInferenceReceipt: a post-quantum signer is required');
+	if (!trustedSigner) throw new Error('cosignInferenceReceipt: trustedSigner is required');
+	if (receipt?.pq) throw new Error('already co-signed');
+	const v = verifyInferenceReceipt(receipt, {
+		trustedSigner,
+		pq: { keys: [{ alg: pq.alg, publicKey: pq.publicKey }] },
+	});
+	if (!v.ok) throw new Error(`receipt does not verify (${v.reason})`);
+	const { signature: _signature, ...core } = receipt;
+	return pq.cosign({ purpose: INFERENCE_RECEIPT_PQ_PURPOSE, issuer: receipt.signer, message: taggedBytes(TAG_RECEIPT, core) });
+}
+
+/**
  * Verify an inference receipt. Pure and offline; on-chain confirmation of the
  * settlement transaction is a separate, optional step (the HTTP verifier and
  * the CLI both layer it on top; this function is the cryptographic core).

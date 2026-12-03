@@ -10,6 +10,7 @@
 
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
+import bs58 from 'bs58';
 import { sql } from '../db.js';
 import { loadAttesterKeypair } from '../attest-event.js';
 import { classifyHireOutcome, buildHireAttestationPayload, sortedStringify } from '../a2a-hire-phases.js';
@@ -75,6 +76,31 @@ export function verifyHireAttestation({ payload, signature, signedBy, pq }, { pq
 	} catch {
 		return false;
 	}
+}
+
+// Add a post-quantum co-signature to an attestation stored before the platform
+// had an ML-DSA-87 key (the `npm run pq:backfill` path). Pure: the platform
+// key is passed in as `trustedSigner` rather than loaded, so the backfill can
+// run from an operator workstation holding only the public half. Refuses
+// unless signed_by is the platform key and the ed25519 signature verifies, so
+// a co-signature can never launder a forged row, and refuses a row already
+// co-signed. Returns the `pq` field.
+export function cosignHireAttestation({ payload, signature, signedBy, pq: existing }, pq, { trustedSigner } = {}) {
+	if (!pq) throw new Error('cosignHireAttestation: a post-quantum signer is required');
+	if (!trustedSigner) throw new Error('cosignHireAttestation: trustedSigner is required');
+	if (existing) throw new Error('already co-signed');
+	if (signedBy !== trustedSigner || payload?.signed_by !== trustedSigner) {
+		throw new Error(`signed_by ${signedBy} is not the platform attester`);
+	}
+	const message = payloadBytes(payload);
+	let ok = false;
+	try {
+		ok = nacl.sign.detached.verify(message, Buffer.from(signature, 'base64'), bs58.decode(signedBy));
+	} catch {
+		ok = false;
+	}
+	if (!ok) throw new Error('ed25519 signature does not verify');
+	return pq.cosign({ purpose: HIRE_ATTESTATION_PQ_PURPOSE, issuer: signedBy, message });
 }
 
 // Build the evidence facts for a hire from the real, already-settled row,

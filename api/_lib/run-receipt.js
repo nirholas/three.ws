@@ -615,6 +615,25 @@ export function signReceipt(receipt, secretKey, { pq } = {}) {
 }
 
 /**
+ * Add a post-quantum co-signature to a receipt sealed before the platform had
+ * an ML-DSA-87 key (the `npm run pq:backfill` path). Refuses unless the
+ * envelope verifies in full under `trustedSigner`, so a co-signature can never
+ * launder a forged or corrupted receipt, and refuses one already co-signed.
+ * Returns the `pq` field; never mutates the envelope.
+ */
+export function cosignReceiptEnvelope(envelope, pq, { trustedSigner } = {}) {
+	if (!pq) throw new Error('cosignReceiptEnvelope: a post-quantum signer is required');
+	if (!trustedSigner) throw new Error('cosignReceiptEnvelope: trustedSigner is required');
+	if (envelope?.pq) throw new Error('already co-signed');
+	const v = verifyReceipt(envelope, { trustedSigner });
+	if (!v.ok) {
+		throw new Error(`receipt does not verify (${v.checks.filter((c) => !c.ok).map((c) => c.name).join(', ')})`);
+	}
+	const msg = Buffer.concat([TAG, canonicalReceiptBytes(envelope.receipt)]);
+	return pq.cosign({ purpose: RUN_RECEIPT_PQ_PURPOSE, issuer: envelope.signer, message: msg });
+}
+
+/**
  * Verify an envelope offline. Pure. `trustedSigner` pins the issuer key; without
  * it the check proves only that the receipt is internally consistent and was
  * signed by the key it names.
