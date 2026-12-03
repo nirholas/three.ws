@@ -1,0 +1,64 @@
+// Turn the DNS records Resend asks for (GET /domains/:id) into plans for
+// scripts/namecheap-dns.mjs. Used by scripts/resend-dns-plan.mjs; tested in
+// tests/resend-dns.test.js.
+//
+// Two plans, applied separately:
+//   dkim: the DKIM key, the send-domain SPF and any CNAMEs. These only add
+//         names Resend owns, so they cannot disturb other mail. DKIM alone is
+//         what makes app mail DMARC-aligned.
+//   mx:   the bounce/complaint MX on the send subdomain. In Private Email mode
+//         (EmailType OX) Namecheap manages MX itself, so this plan switches to
+//         custom MX and carries the apex MX and DKIM key public DNS serves for
+//         Private Email today. Applied on its own, then verified.
+//
+// Records that do not belong in this zone are skipped with the reason: any
+// MX at the apex (Resend inbound "Receiving" mail would take the team's
+// inbound mail away from Private Email) and the tracking CNAME while open
+// and click tracking are off.
+
+const TTL = '1800'; // Namecheap "automatic"
+const unquote = (v) => String(v).replace(/^"([\s\S]*)"$/, '$1');
+
+/**
+ * @param {string} domain
+ * @param {object} detail Resend GET /domains/:id response
+ * @param {{ live: { mx: string[], mxPref?: Record<string, string>, txt: Record<string, string[]> } }} o public DNS for Private Email today (livePrivateEmail)
+ */
+export function resendPlans(domain, detail, { live }) {
+	if (String(detail.name).toLowerCase() !== domain) throw new Error(`Resend returned records for ${detail.name}, not ${domain}`);
+	const rel = (name) => {
+		const n = String(name || '@').toLowerCase().replace(/\.$/, '');
+		if (n === domain || n === '@' || n === '') return '@';
+		return n.endsWith(`.${domain}`) ? n.slice(0, -(domain.length + 1)) : n;
+	};
+	const tracking = Boolean(detail.open_tracking || detail.click_tracking);
+	const dkimAdds = [];
+	const mxAdds = [];
+	const skipped = [];
+	for (const r of detail.records || []) {
+		const name = rel(r.name);
+		const label = `${r.record} ${r.type} ${name}`;
+		if (r.type === 'MX' && name === '@') {
+			skipped.push(`${label}: an MX at the apex would take inbound mail away from the team mailboxes (Private Email); receive Resend mail on a subdomain instead`);
+		} else if (r.record === 'Tracking' && !tracking) {
+			skipped.push(`${label}: open and click tracking are off for this domain, so the tracking hostname is not needed`);
+		} else if (r.type === 'MX') {
+			mxAdds.push({ name, type: 'MX', address: String(r.value).replace(/\.$/, ''), mxPref: String(r.priority ?? 10), ttl: TTL });
+		} else if (r.type === 'TXT' || r.type === 'CNAME') {
+			if (name === '@') skipped.push(`${label}: apex ${r.type} records are managed in docs/ops/dns-security.md, not taken from Resend`);
+			else dkimAdds.push({ name, type: r.type, address: r.type === 'TXT' ? unquote(r.value) : String(r.value).replace(/\.$/, ''), ttl: TTL });
+		} else {
+			skipped.push(`${label}: record type not handled`);
+		}
+	}
+	const mx = mxAdds.length ? {
+		domain,
+		emailType: 'MX',
+		add: mxAdds,
+		append: [
+			...live.mx.map((address) => ({ name: '@', type: 'MX', address, mxPref: String(live.mxPref?.[address] ?? 10), ttl: TTL })),
+			...Object.entries(live.txt).flatMap(([name, values]) => values.map((address) => ({ name, type: 'TXT', address, ttl: TTL }))),
+		],
+	} : null;
+	return { dkim: dkimAdds.length ? { domain, add: dkimAdds } : null, mx, skipped };
+}

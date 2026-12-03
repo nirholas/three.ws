@@ -1,0 +1,66 @@
+// Turning Resend's domain records into Namecheap plans (scripts/lib/resend-dns.mjs).
+// The records come from Resend's API, so this is where a record meant for some
+// other setup (inbound mail at the apex, click tracking we do not use) is kept
+// out of our zone, and where the one change that touches team mail (an MX
+// record, which needs Private Email mode left behind) is split into its own,
+// separately applied plan.
+import { describe, expect, it } from 'vitest';
+import { resendPlans } from '../scripts/lib/resend-dns.mjs';
+
+// Shape of GET https://api.resend.com/domains/:id (resend.com/docs/api-reference/domains/get-domain).
+const detail = (records, extra = {}) => ({
+	object: 'domain', id: 'd_1', name: 'three.ws', status: 'partially_failed', region: 'us-east-1',
+	open_tracking: false, click_tracking: false, tracking_subdomain: 'links', records, ...extra,
+});
+const SPF_MX = { record: 'SPF', name: 'send', type: 'MX', ttl: 'Auto', status: 'failed', value: 'feedback-smtp.us-east-1.amazonses.com', priority: 10 };
+const SPF_TXT = { record: 'SPF', name: 'send', type: 'TXT', ttl: 'Auto', status: 'verified', value: '"v=spf1 include:amazonses.com ~all"' };
+const DKIM = { record: 'DKIM', name: 'resend._domainkey', type: 'TXT', ttl: 'Auto', status: 'failed', value: 'p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCB' };
+const TRACKING = { record: 'Tracking', name: 'links.three.ws', type: 'CNAME', ttl: 'Auto', status: 'not_started', value: 'links1.resend-dns.com' };
+const RECEIVING = { record: 'Receiving', name: '@', type: 'MX', ttl: 'Auto', status: 'not_started', value: 'inbound-smtp.us-east-1.amazonaws.com', priority: 10 };
+const live = { mx: ['mx1.privateemail.com', 'mx2.privateemail.com'], txt: { 'default._domainkey': ['v=DKIM1;k=rsa;p=MIIB'] } };
+
+describe('resendPlans', () => {
+	it('puts DKIM and the send-domain SPF in the safe plan, with Resend\'s quoting removed', () => {
+		const { dkim } = resendPlans('three.ws', detail([SPF_MX, SPF_TXT, DKIM]), { live });
+		expect(dkim).toEqual({
+			domain: 'three.ws',
+			add: [
+				{ name: 'send', type: 'TXT', address: 'v=spf1 include:amazonses.com ~all', ttl: '1800' },
+				{ name: 'resend._domainkey', type: 'TXT', address: 'p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCB', ttl: '1800' },
+			],
+		});
+	});
+
+	it('moves the bounce MX into its own plan that leaves Private Email mode carrying every live mail record', () => {
+		const { mx } = resendPlans('three.ws', detail([SPF_MX, SPF_TXT, DKIM]), { live });
+		expect(mx).toEqual({
+			domain: 'three.ws',
+			emailType: 'MX',
+			add: [{ name: 'send', type: 'MX', address: 'feedback-smtp.us-east-1.amazonses.com', mxPref: '10', ttl: '1800' }],
+			append: [
+				{ name: '@', type: 'MX', address: 'mx1.privateemail.com', mxPref: '10', ttl: '1800' },
+				{ name: '@', type: 'MX', address: 'mx2.privateemail.com', mxPref: '10', ttl: '1800' },
+				{ name: 'default._domainkey', type: 'TXT', address: 'v=DKIM1;k=rsa;p=MIIB', ttl: '1800' },
+			],
+		});
+	});
+
+	it('never lets an apex MX into a plan, and skips tracking while tracking is off', () => {
+		const { dkim, mx, skipped } = resendPlans('three.ws', detail([DKIM, TRACKING, RECEIVING]), { live });
+		expect(mx).toBe(null);
+		expect(dkim.add.map((r) => r.name)).toEqual(['resend._domainkey']);
+		expect(skipped).toEqual([
+			expect.stringMatching(/Tracking CNAME links: open and click tracking are off/),
+			expect.stringMatching(/Receiving MX @: an MX at the apex would take inbound mail away from the team mailboxes/),
+		]);
+	});
+
+	it('includes the tracking CNAME, by its relative name, once tracking is turned on', () => {
+		const { dkim } = resendPlans('three.ws', detail([DKIM, TRACKING], { click_tracking: true }), { live });
+		expect(dkim.add).toContainEqual({ name: 'links', type: 'CNAME', address: 'links1.resend-dns.com', ttl: '1800' });
+	});
+
+	it('refuses records for a different domain than the one asked for', () => {
+		expect(() => resendPlans('three.ws', detail([DKIM], { name: 'agents.three.ws' }), { live })).toThrow(/agents\.three\.ws/);
+	});
+});

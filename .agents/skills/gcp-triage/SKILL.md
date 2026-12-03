@@ -40,13 +40,14 @@ signature:
    repeats group into one finding.
 3. HTTP request logs: 5xx groups per route, 429s.
 
-`--deep` adds nine concurrent read-only probes, each wrapping an existing
+`--deep` adds ten concurrent read-only probes, each wrapping an existing
 standalone audit, normalized into the same findings stream:
 
 | probe | what it proves | wraps |
 |---|---|---|
 | `version` | `/api/version` answers; deployed commit is in local history; deploy lag counted | built-in |
-| `tls` | certs on three.ws + world.three.ws have >21 days left | built-in |
+| `tls` | three.ws + www refuse TLS 1.0/1.1 and CBC, negotiate X25519MLKEM768 on TLS 1.3, certs have >21 days left | `scripts/check-tls-posture.mjs` |
+| `dns` | DNSSEC validates and signatures are not near expiry; CAA keeps every renewing CA; one SPF, DMARC and DKIM sane | `scripts/check-dns-posture.mjs` |
 | `fleet` | every Cloud Run service's latest revision is Ready | `gcloud run services list` |
 | `pages` | every page advertised in `data/pages.json` serves on the live site | `scripts/check-pages.mjs --base` |
 | `cron-drift` | vercel.json crons match live Cloud Scheduler jobs | `scripts/check-cron-drift.mjs` |

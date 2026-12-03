@@ -73,6 +73,25 @@ export function dkimKeyBits(record) {
 	}
 }
 
+/**
+ * What public DNS serves for Private Email today: apex MX (with preferences)
+ * and its DKIM key. scripts/namecheap-dns.mjs refuses a mail-mode change that
+ * would drop any of it; scripts/resend-dns-plan.mjs carries it into the plan.
+ */
+export async function livePrivateEmail(domain, { resolver = '1.1.1.1', timeoutMs = 5000 } = {}) {
+	const [mx, dkim] = await Promise.all([
+		query(domain, 'MX', { server: resolver, timeoutMs }),
+		query(`default._domainkey.${domain}`, 'TXT', { server: resolver, timeoutMs }),
+	]);
+	const records = answersOf(mx, 'MX');
+	const dkimValues = answersOf(dkim, 'TXT').filter((t) => /(^|;)\s*(v=DKIM1|p=)/i.test(t));
+	return {
+		mx: records.map((r) => r.exchange.toLowerCase()),
+		mxPref: Object.fromEntries(records.map((r) => [r.exchange.toLowerCase(), String(r.preference)])),
+		txt: dkimValues.length ? { 'default._domainkey': dkimValues } : {},
+	};
+}
+
 async function effectiveCaa(host, ask) {
 	const labels = host.replace(/\.$/, '').split('.');
 	for (let i = 0; i < labels.length; i++) {
@@ -161,6 +180,8 @@ export function evaluateDnsPosture(p, { now = Date.now(), requiredIssuers = REQU
 		add('fail', 'dnssec', `DS at the parent (key tag ${dnssec.ds.map((x) => x.keyTag).join(', ')}) matches no key-signing DNSKEY in the zone`, rollback);
 	} else if (dnssec.ds.length && !dnssec.authenticated) {
 		add('fail', 'dnssec', `${d} has a DS but ${p.resolver} did not authenticate the answer (rcode ${dnssec.rcode})`, 'Confirm with `delv @1.1.1.1 ' + d + '`; a DS that does not validate is one step from a zone-wide outage.');
+	} else if (!dnssec.ds.length && dnssec.authenticated) {
+		add('info', 'dnssec', `${d} has no DS of its own and its answers are authenticated: it is validated as part of its parent zone`);
 	} else if (!dnssec.ds.length) {
 		add('warn', 'dnssec', `${d} is not DNSSEC-signed: resolvers cannot tell a forged answer from a real one`, 'Enable DNSSEC at the registrar; follow docs/ops/dns-security.md (DNSSEC) and re-run npm run check:dns.');
 	} else {
@@ -217,7 +238,7 @@ export function evaluateDnsPosture(p, { now = Date.now(), requiredIssuers = REQU
 	const enforcing = dmarcTags && ['quarantine', 'reject'].includes((dmarcTags.p || '').toLowerCase()) && dmarcTags.pct !== '0';
 
 	if (m.spf.length > 1) add('fail', 'spf', `${d} publishes ${m.spf.length} SPF records; receivers treat that as a permerror and SPF fails for every message`, 'Merge them into one v=spf1 record.');
-	else if (!m.spf.length) add('warn', 'spf', `${d} has no SPF record: receivers get no signal that mail claiming to be @${d} from elsewhere is forged`, `Append \`v=spf1${usesPrivateEmail ? ' include:spf.privateemail.com' : ''} ~all\` at @ (docs/ops/dns-security.md, SPF). Use append, not add, so the verification TXT records stay.`);
+	else if (!m.spf.length) add('warn', 'spf', `${d} has no SPF record: receivers get no signal that mail claiming to be @${d} from elsewhere is forged`, `Append \`v=spf1${usesPrivateEmail ? ' include:spf.privateemail.com' : ''} ~all\` as a TXT at ${d} (docs/ops/dns-security.md, SPF). Use append, not add, so other TXT records at that name stay.`);
 	else {
 		const terms = m.spf[0].split(/\s+/).slice(1);
 		const lookups = terms.filter((t) => SPF_LOOKUP_TERM.test(t)).length;

@@ -577,6 +577,7 @@
 		"check:model-viewer": "node scripts/check-model-viewer-version.mjs",
 		"check:secrets": "node scripts/check-secrets.mjs",
 		"check:tls": "node scripts/check-tls-posture.mjs",
+		"check:dns": "node scripts/check-dns-posture.mjs",
 		"check:gcloudignore": "node scripts/check-gcloudignore.mjs",
 		"check:worker-drift": "node scripts/check-worker-drift.mjs",
 		"check:api-imports": "node scripts/check-api-imports.mjs",

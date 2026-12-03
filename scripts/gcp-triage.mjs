@@ -14,7 +14,7 @@
  *   npm run triage:gcp:deep            # EVERYTHING: logs + version, TLS,
  *                                      # fleet, pages, crons, DB, wallets
  *
- * --deep layers nine read-only probes on top of the log sweep, each wrapping
+ * --deep layers ten read-only probes on top of the log sweep, each wrapping
  * an existing standalone audit, so one command answers "what's wrong with
  * three.ws?" across the whole surface instead of only what happened to log.
  * --skip <id,id> drops individual probes (ids in DEEP_PROBE_IDS below).
@@ -27,6 +27,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { evaluateTlsPosture, probeTlsPosture } from './lib/tls-posture.mjs';
+import { evaluateDnsPosture, probeDnsPosture } from './lib/dns-posture.mjs';
 import { auditCapacity, recommend as recommendCapacity } from './gpu-capacity.mjs';
 
 import './lib/gcloud-path.mjs';
@@ -636,7 +637,7 @@ const KNOWN_HTTP_SIGNATURES = [
 ];
 
 const DEEP_PROBE_IDS = [
-	'version', 'tls', 'fleet', 'pages', 'cron-drift', 'cron-liveness',
+	'version', 'tls', 'dns', 'fleet', 'pages', 'cron-drift', 'cron-liveness',
 	'db-migrations', 'service-wallets', 'custodial-keys',
 ];
 
@@ -1122,6 +1123,25 @@ async function probeTls() {
 	return { status: findings.length ? 'findings' : 'ok', note: notes.join('; '), findings };
 }
 
+async function probeDns() {
+	// DNSSEC chain and signature expiry, CAA against the CAs our certificates
+	// renew with, and SPF / DKIM / DMARC (scripts/lib/dns-posture.mjs). Failures
+	// are outages or imminent ones; DNSSEC warnings (signatures close to expiry,
+	// zone unsigned) are surfaced too. Other warnings are the hardening backlog
+	// in docs/ops/dns-security.md and only counted in the note.
+	const probe = await probeDnsPosture('three.ws', { hosts: ['three.ws', 'www.three.ws', 'privy.three.ws'], resend: true });
+	const { findings: posture } = evaluateDnsPosture(probe);
+	const raised = posture.filter((f) => f.level === 'fail' || (f.level === 'warn' && f.check === 'dnssec'));
+	const backlog = posture.filter((f) => f.level === 'warn' && !raised.includes(f));
+	const dnssec = posture.find((f) => f.check === 'dnssec');
+	const note = `${dnssec ? dnssec.message.split(';')[0] : 'dnssec unknown'}; ${backlog.length} hardening warning(s): ${[...new Set(backlog.map((f) => f.check))].join(', ') || 'none'} (npm run check:dns)`;
+	const findings = raised.map((f) => deepFinding('dns', 'env-action', `three.ws: ${f.message}`, {
+		sample: 'npm run check:dns',
+		action: f.action || 'Run npm run check:dns, then docs/ops/dns-security.md.',
+	}));
+	return { status: findings.length ? 'findings' : 'ok', note, findings };
+}
+
 async function probeFleet(opts) {
 	// Deep mode launches the Scheduler and logging audits at the same time. The
 	// Cloud SDK can serialize credential/config reads under that load, so give
@@ -1299,6 +1319,7 @@ async function probeCustodialKeys() {
 const DEEP_PROBES = {
 	version: probeVersion,
 	tls: probeTls,
+	dns: probeDns,
 	fleet: probeFleet,
 	pages: probePages,
 	'cron-drift': probeCronDrift,
