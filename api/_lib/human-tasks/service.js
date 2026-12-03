@@ -539,6 +539,8 @@ export async function approveTask(user, taskId, { confirm = false, preview_id: p
 	if (!previewId || previewId !== task.release_preview_id || !task.release_preview_expires_at || new Date(task.release_preview_expires_at) <= new Date()) {
 		fail(409, 'preview_stale', 'Show the payout preview first. That preview is missing, expired, or was for different terms.');
 	}
+	// The SDN list can gain the worker's address between claim and approval.
+	if (task.payout_address) await requireUnsanctioned(user.id, [task.payout_address], 'human-task-payout');
 	const row = await move(task.id, 'submitted', 'approved', { approved_at: new Date(), approved_by: user.id, release_preview_id: null, release_preview_expires_at: null });
 	if (!row) fail(409, 'invalid_transition', 'The task moved while you were approving it.');
 	await event(task.id, 'poster', user.id, 'approved', 'submitted', 'approved');
@@ -853,6 +855,8 @@ export async function handleExternalCallback(event_) {
 	if (event_.event === 'claim') {
 		const payout = String(event_.payout_address || '').trim();
 		if (!isSolanaAddress(payout)) fail(400, 'bad_address', 'payout_address must be a Solana wallet address.');
+		// Screened exactly like a first-party claim: approval pays this address.
+		await requireUnsanctioned(null, [payout], 'human-task-payout');
 		const claimId = randomUUID();
 		await sql`
 			INSERT INTO human_task_claims (id, task_id, worker_kind, external_provider, external_worker_ref, payout_address, verification_level)
