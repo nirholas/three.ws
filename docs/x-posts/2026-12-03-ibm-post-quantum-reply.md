@@ -12,6 +12,14 @@ Tag only company accounts (@IBM). Claim nothing IBM has not said about us.
 
 So Post A can go out now. Post B waits for the ship steps below.
 
+## Recommended reply once everything is live
+
+Reply directly under IBM's first post (that is where the views are), with no link card and the video from Post B 4/ attached if it is ready:
+
+> Agreed, and it applies to AI agents too. At three.ws every connection uses hybrid ML-KEM-768 key exchange, and every receipt, payment preflight and 3D provenance record our agents produce carries an ML-DSA-87 signature next to ed25519. Verify it: three.ws/docs/post-quantum
+
+"Every" is only true after the backfill and `require` steps below. Before that, use Post A.
+
 ## Post A: reply now (live claims only)
 
 Reply under IBM's first post. Text only, so it lands while the thread is active.
