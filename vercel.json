@@ -697,6 +697,23 @@
 			"dest": "/cli/signing-key.pem"
 		},
 		{
+			"src": "/cli/signing-key-mldsa87\\.pem",
+			"headers": {
+				"content-type": "text/plain; charset=utf-8",
+				"cache-control": "public, max-age=3600"
+			},
+			"dest": "/cli/signing-key-mldsa87.pem"
+		},
+		{
+			"src": "/cli/(install|claude)\\.sh\\.sig\\.mldsa87",
+			"headers": {
+				"content-type": "application/octet-stream",
+				"cache-control": "public, max-age=300",
+				"x-content-type-options": "nosniff"
+			},
+			"dest": "/cli/$1.sh.sig.mldsa87"
+		},
+		{
 			"src": "/changelog\\.json",
 			"headers": {
 				"content-type": "application/json; charset=utf-8",

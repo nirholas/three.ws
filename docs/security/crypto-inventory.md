@@ -68,7 +68,7 @@ ML-KEM-768 hybrid is the strongest group any public endpoint we depend on serves
 
 | What | Algorithm | Status |
 |---|---|---|
-| Hosted CLI scripts (`public/cli/*.sh`) | Detached Ed25519 signatures + SHA-256 checksums (`scripts/sign-cli-scripts.mjs`) | Signature; move to ML-DSA-87 or LMS (CNSA 2.0 for software signing) once `node:crypto` exposes them in our runtime. |
+| Hosted CLI scripts (`public/cli/*.sh`) | Two independent detached signatures, Ed25519 (`.sig`) and **ML-DSA-87** (`.sig.mldsa87`, FIPS 204), plus SHA-256 checksums (`scripts/sign-cli-scripts.mjs`) | CNSA 2.0 software-signing algorithm in place since 2026-12-03. `npm run check:cli-scripts` requires both signatures while `public/cli/signing-key-mldsa87.pem` is committed. Verified with Node and with the OpenSSL 3.5.10 CLI. The ML-DSA-87 private key belongs in Secret Manager as `THREE_WS_CLI_SIGNING_KEY_MLDSA87`, beside the Ed25519 one. |
 | Desktop app (`apps/desktop`) | Windows Authenticode, Apple notarization, electron-updater SHA-512 artifact hashes | Signature algorithms are set by the platform vendors. |
 | Third-party script pins | Subresource Integrity hashes (`npm run check:sri-pins`) | Hash-based, quantum-safe. |
 
