@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-03",
+			"title": "Linking a CLI, desktop app or phone now hands the device its credential",
+			"summary": "When you approved a link request, the device polling for it was handed an empty credential, because the claim query read the secret back from the row it had just cleared. The credential is now read before it is cleared, so the device receives it once. While the credential waits for the device to pick it up it is also sealed in the database instead of being stored as the live API key or session token.",
+			"tags": [
+				"fix",
+				"security"
+			]
+		},
+		{
+			"date": "2026-12-03",
 			"title": "three.ws attestations are getting a post-quantum co-signature",
 			"summary": "Run receipts, hire attestations, inference receipts, 3D provenance credentials, agent manifests and x402 preflights are signed with Ed25519. Each is gaining a second signature, ML-DSA-87 (FIPS 204, the post-quantum algorithm in the NSA's CNSA 2.0 suite), over the same bytes, so a record made now can still be told apart from a forgery after Ed25519 is broken. Every three.ws verifier already checks the second signature and rejects one that is present but invalid. The signing key is rolling out in stages: new records are co-signed once it is live, older records are then co-signed in place, and after that verifiers require the co-signature, which stops an attacker from simply leaving it off. The public keys are pinned in the open-source repository and served at /.well-known/three-ws-pq-keys. The construction, the verification rules and a short verify example are in the new docs page.",
 			"tags": [

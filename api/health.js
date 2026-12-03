@@ -6,6 +6,7 @@
 
 import { cors, json, method, wrap, rateLimited } from './_lib/http.js';
 import { limits, clientIp } from './_lib/rate-limit.js';
+import { redactPublicHealth } from './_lib/ops/public-redact.js';
 import { gatherHealth } from './_lib/health-probes.js';
 
 const CACHE_MS = 5_000;
@@ -19,6 +20,6 @@ export default wrap(async (req, res) => {
 	if (!rl.success) return rateLimited(res, rl);
 
 	if (!memo.value || Date.now() - memo.at > CACHE_MS) memo = { at: Date.now(), value: await gatherHealth() };
-	const body = memo.value;
+	const body = redactPublicHealth(memo.value);
 	return json(res, body.status === 'down' ? 503 : 200, body, { 'cache-control': 'no-store' });
 });

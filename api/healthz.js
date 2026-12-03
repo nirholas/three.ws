@@ -12,6 +12,7 @@ import { countRecentPayments } from './_lib/x402/audit-log.js';
 import { gatherSubsystemHealth } from './_lib/ops/subsystem-health.js';
 import { ttsConfigured, nvidiaAsrConfigured } from './_lib/ai-speech.js';
 import { alertChannels } from './_lib/alert-channels.js';
+import { redactPublicHealth } from './_lib/ops/public-redact.js';
 
 const STARTED_AT = Date.now();
 const VERSION = process.env.VERCEL_GIT_COMMIT_SHA || process.env.npm_package_version || 'dev';
@@ -330,7 +331,7 @@ export default wrap(async (req, res) => {
 		probeMonitor(),
 		probeSubsystems(),
 	]);
-	return json(res, 200, {
+	return json(res, 200, redactPublicHealth({
 		// Top-level liveness stays 'ok' (this function answering IS liveness); the
 		// `subsystems` block carries the real health verdict so a degraded
 		// dependency is visible without ever making the liveness probe flap.
@@ -378,5 +379,5 @@ export default wrap(async (req, res) => {
 				email_requires: ['OPS_ALERT_EMAILS', 'RESEND_API_KEY'],
 			};
 		})(),
-	}, { 'cache-control': 'public, max-age=2, s-maxage=2' });
+	}), { 'cache-control': 'public, max-age=2, s-maxage=2' });
 });

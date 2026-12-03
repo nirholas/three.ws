@@ -43,6 +43,9 @@
 		"@sentry/node": {
 			"cookie": "^0.7.2"
 		},
+		"postman-collection": {
+			"@faker-js/faker": "^10.5.0"
+		},
 		"protobufjs": "^7.6.5",
 		"proxy-addr": "^2.0.8",
 		"adm-zip@~0.4": "~0.6.1",
@@ -54,7 +57,7 @@
 		"yaml@^1": "^1.10.3",
 		"zod": "^4.6.7",
 		"uuid@^10": "^11.1.1",
-		"fast-xml-parser": "^5.11.2",
+		"fast-xml-parser": "^5.12.1",
 		"decode-uri-component": "^0.5.1",
 		"follow-redirects": "^1.16.2",
 		"node-forge": "^1.4.2",
@@ -882,7 +885,7 @@
 		"exceljs": "^4.4.0",
 		"express": "^5.2.1",
 		"fast-check": "^4.11.0",
-		"fast-xml-parser": "^5.11.2",
+		"fast-xml-parser": "^5.12.1",
 		"fflate": "^0.8.3",
 		"fluid-framework": "^1.4.0",
 		"gifenc": "^1.0.3",

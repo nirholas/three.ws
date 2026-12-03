@@ -19,6 +19,12 @@ What matters for us is the advisory's threat model:
   stay safe; Grover's algorithm halves their effective strength, which leaves
   128 bits.
 
+The model above assumes a quantum attacker. Some cryptographers read the
+advisory as pointing to a classical attack on 256-bit curves (P-256, X25519,
+Ed25519), which would make the signature rows near-term rather than planned.
+Sources, readings and the gap list under that stricter reading:
+[nsa-pqc-advisory-2026-12.md](nsa-pqc-advisory-2026-12.md).
+
 ## 1. Transport (TLS)
 
 | Surface | Key exchange | Ciphers | Status |
@@ -27,9 +33,26 @@ What matters for us is the advisory's threat model:
 | Outbound from Cloud Run (Neon, Upstash, R2, OpenAI, Anthropic, Solana RPC, every `fetch`) | Node 24 with OpenSSL 3.5.9 offers **X25519MLKEM768** first by default | Provider's choice | Post-quantum wherever the provider supports it (verified against OpenAI, Anthropic and our own edge). No code change needed; keep the `node:24-slim` base image current. |
 | Leaf certificate | RSA-2048, SHA-256, Google Trust Services (Google-managed) | - | A signature, so not harvestable. Google-managed certs do not let us pick the key type; the move to ML-DSA certificates comes with Google's CA. Watch, no action. |
 
+| Devbox editor: code-server behind Caddy on `code.<ip-dashes>.sslip.io` (VM `devbox`, project `three-ws`) | **X25519MLKEM768** on TLS 1.3 (Caddy 2.11.9, Go crypto/tls default) | TLS 1.3 AES-GCM / ChaCha20 | Was classical X25519 only until 2026-12-03: Ubuntu 24.04's `caddy` package is 2.6.2, which predates ML-KEM. Upgraded to the official Caddy apt repo (`/etc/apt/sources.list.d/caddy-stable.list`). This session carries the terminal, env files and keys, so it is the most harvest-worthy channel we own. |
+
 CNSA 2.0 names ML-KEM-1024 (`SecP384r1MLKEM1024`). Google Front End does not
 offer it yet (probe refused it on 2026-12-03, the same as `www.google.com`);
 ML-KEM-768 hybrid is the strongest group any public endpoint we depend on serves.
+
+Check the devbox editor's group from the VM (Node 24 reports the negotiated group):
+
+```sh
+node -e 'const t=require("tls"),h=require("fs").readFileSync("/etc/devbox-host","utf8").trim(),s=t.connect({host:h,port:443,servername:h},()=>{console.log(s.getEphemeralKeyInfo().name);s.end()})'
+```
+
+### SSH
+
+Production has no SSH surface: Cloud Run takes no shell logins. The devbox is
+the only SSH server we run.
+
+| Surface | Key exchange | Host / user keys | Status |
+|---|---|---|---|
+| Devbox `sshd` (OpenSSH 9.6p1, Ubuntu 24.04) | **sntrup761x25519-sha512** hybrid (Streamlined NTRU Prime + X25519), OpenSSH's default; classical curve25519 / ECDH / DH fallbacks still offered | Host key Ed25519; logins use the RSA key `gcloud compute ssh` generates | Post-quantum key exchange for every modern client (verified 2026-12-03 with `ssh -v localhost exit`). `mlkem768x25519-sha256` needs OpenSSH 9.9 and `ssh-mldsa44-ed25519` keys need 10.6; neither ships in an Ubuntu LTS yet. Classical fallbacks stay on so browser SSH and older clients can still reach the box; dropping them is a one-line `KexAlgorithms` change once every client is known to speak sntrup761. Signatures are not harvestable, so the Ed25519/RSA keys move to ML-DSA when the distro ships 10.6. |
 
 ## 2. Data at rest
 
