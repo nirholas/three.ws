@@ -18,7 +18,7 @@
     "@x402/extensions": "2.33.0",
     "@x402/hono": "2.33.0",
     "hono": "4.13.23",
-    "viem": "2.56.6",
+    "viem": "2.58.8",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -26,10 +26,10 @@
     "@x402/fetch": "2.33.0",
     "typescript": "5.9.3",
     "vitest": "4.1.12",
-    "wrangler": "4.160.1"
+    "wrangler": "4.171.0"
   },
   "overrides": {
-    "ws": "^8.23.0"
+    "ws": "^8.23.1"
   },
   "license": "Apache-2.0"
 }

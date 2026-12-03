@@ -4514,6 +4514,12 @@ URL: https://three.ws/docs/free-llm-providers
 
 The dozen-plus free AI providers behind every text completion on three.ws, tried in order before any paid key: Groq, Cerebras, OpenRouter, NVIDIA NIM, SambaNova, Mistral, Z.AI, Cloudflare Workers AI, OVH, Gemini, Pollinations, LLM7, and SiliconFlow, with each free tier's limits and the recipe for adding the next rung.
 
+### Docs · Free LLM APIs three.ws runs on
+
+URL: https://three.ws/docs/free-llm-apis
+
+Every free LLM API behind three.ws, keyless and free-with-signup, with base URLs, model ids, free limits, a copy-paste OpenAI-client example, and how to chain them so free tiers stay reliable.
+
 ### Docs · NVIDIA Inception membership overview
 
 URL: https://three.ws/docs/nvidia-inception/index.html

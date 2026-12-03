@@ -28,12 +28,12 @@ import { sql } from '../db.js';
 import { fetchUpstreamPublic } from '../upstream-fetch.js';
 import { fetchCoinPriceUsd } from '../market-fallbacks.js';
 import { assertPlatformSigningAllowed } from '../custody/signing.js';
-import { recordCustodyEvent, updateCustodyEvent } from '../agent-trade-guards.js';
+import { updateCustodyEvent } from '../agent-trade-guards.js';
 import { PairedMarketError } from '../paired-markets.js';
 import {
 	EVM_LEG_CHAINS, EvmLegError, evmLegPublicClient, evmLegWalletClient, explorerAddress, explorerTx, nativeCurrency, nativePriceId,
 } from './chains.js';
-import { checkEvmSpend, enforceEvmSpend, getDailyEvmSpendUsd, getEvmSpendLimits, normalizeEvmAddress } from './guards.js';
+import { checkEvmSpend, enforceEvmSpend, getDailyEvmSpendUsd, getEvmSpendLimits, normalizeEvmAddress, reserveEvmSpend } from './guards.js';
 import { GAS_HEADROOM_BPS, LIMITS, agentAccount, defaultLogo, httpsOrNull, loadOwnedAgent, round2, sanitizeName, sanitizeSymbol } from './paired-launch.js';
 import {
 	DEFAULT_FLAP_TAX_BPS, FLAP_CHAIN_SLUGS, FLAP_GRADUATION_LABEL, FLAP_TAX_OPTIONS_BPS, FLAP_TOTAL_SUPPLY_WHOLE, FLAP_VENUE, TAX_SUFFIX,
@@ -321,7 +321,7 @@ export async function launchVenueCustodial({ agentId, userId, input, subject = n
 	const quoted = await prepare({ venueId: input.venue, chainSlug: chain.slug, input, creator, subject, agent });
 	if (quoted.blockers.length) throw new EvmLegError('launch_blocked', quoted.blockers.join(' '), 409, { blockers: quoted.blockers });
 	const usd = spendUsd(quoted, price);
-	await enforceEvmSpend({ agentId, meta: agent.meta, chain: ledgerChain, usdValue: usd, category: 'launch' });
+	const { limits } = await enforceEvmSpend({ agentId, meta: agent.meta, chain: ledgerChain, usdValue: usd, category: 'launch' });
 	await stage('policy_checked', { detail: { spend_usd: usd } });
 
 	const p = quoted.venue.id === FLAP_VENUE ? await prepare({ venueId: input.venue, chainSlug: chain.slug, input, creator, subject, agent, final: true }) : quoted;
@@ -329,19 +329,19 @@ export async function launchVenueCustodial({ agentId, userId, input, subject = n
 	if (!p.data) throw new EvmLegError('launch_blocked', 'four.meme did not return a signed launch.', 409);
 
 	const symbol = nativeCurrency(chain).symbol;
-	const custodyId = await recordCustodyEvent({
+	// The check above is an early refusal; this reservation is the one that
+	// holds, because it re-checks the daily ceiling under a lock as it writes.
+	const custodyId = await reserveEvmSpend({
 		agentId,
 		userId,
-		eventType: 'spend',
+		chain: ledgerChain,
+		dailyUsd: limits.daily_usd,
+		usdValue: usd,
 		category: 'launch',
-		chain: chain.slug,
-		network: chain.slug,
 		asset: symbol,
 		amountRaw: p.value.toString(),
-		usd,
 		destination: p.to,
 		reason: `${p.venue.id}.launch`,
-		status: 'pending',
 		meta: { venue: p.venue.id, name: p.coin.name, symbol: p.coin.symbol, subject_id: subject?.id || null },
 	});
 	const context = {

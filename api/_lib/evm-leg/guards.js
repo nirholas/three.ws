@@ -16,6 +16,7 @@
 import { getAddress, isAddress } from 'viem';
 
 import { sql } from '../db.js';
+import { runLocked } from '../locked-sql.js';
 import { getSpendLimits } from '../agent-trade-guards.js';
 import { activeAddresses, evaluateDestination, replaceList } from '../destination-whitelist.js';
 import { EvmLegError } from './chains.js';
@@ -121,6 +122,58 @@ export async function enforceEvmSpend({ agentId, meta, chain, usdValue, destinat
 	if (blocked) throw new EvmLegError(blocked.code, blocked.message, blocked.code === 'wallet_frozen' ? 423 : 422, blocked.detail);
 	if (outbound) await enforceEntryCaps({ agentId, destination, category, usdValue });
 	return { limits, spentTodayUsd };
+}
+
+/**
+ * Reserve the pending custody row a spend counts under, with the daily ceiling
+ * checked inside the same statement and the statement serialized per agent and
+ * chain by an advisory lock (see locked-sql.js). `enforceEvmSpend` alone is a
+ * read: two concurrent spends both pass it on the same pre-spend total, so the
+ * row that makes the second one see the first must be written under the lock
+ * by the statement that checks the ceiling.
+ *
+ * Returns the row id. Returns null when `idempotencyKey` already names a row
+ * (the caller replays it). Throws `daily_limit` when the reservation would
+ * carry the trailing-24h total over `dailyUsd`.
+ * @param {{ agentId: string, userId: string|null, chain: { key: string, name: string }, dailyUsd: number|null, usdValue: number|null,
+ *   category: string, asset: string, amountRaw: string, destination: string|null, reason: string, idempotencyKey?: string|null, meta?: object }} o
+ */
+export async function reserveEvmSpend({ agentId, userId, chain, dailyUsd, usdValue, category, asset, amountRaw, destination, reason, idempotencyKey = null, meta = {} }) {
+	const daily = dailyUsd ?? null;
+	const usd = usdValue ?? null;
+	const rows = await runLocked([`evm-spend:${agentId}:${chain.key}`], sql`
+		WITH spent AS (
+			SELECT COALESCE(SUM(usd), 0)::float8 AS s
+			FROM agent_custody_events
+			WHERE agent_id = ${agentId}
+			  AND chain = ${chain.key}
+			  AND event_type = 'spend'
+			  AND status IN ('ok', 'pending', 'confirmed')
+			  AND usd IS NOT NULL
+			  AND created_at > now() - interval '24 hours'
+		)
+		INSERT INTO agent_custody_events
+			(agent_id, user_id, event_type, category, network, asset, amount_raw, usd, destination,
+			 reason, status, idempotency_key, meta)
+		SELECT ${agentId}, ${userId ?? null}, 'spend', ${category}, ${chain.key}, ${asset}, ${amountRaw},
+		       ${usd}::float8, ${destination ?? null}, ${reason}, 'pending', ${idempotencyKey}, ${JSON.stringify(meta)}::jsonb
+		FROM spent
+		WHERE ${daily}::float8 IS NULL OR ${usd}::float8 IS NULL OR spent.s + ${usd}::float8 <= ${daily}::float8 + 1e-9
+		ON CONFLICT (agent_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
+		RETURNING id
+	`);
+	if (rows.length) return rows[0].id;
+	if (idempotencyKey) {
+		const [prior] = await sql`SELECT id FROM agent_custody_events WHERE agent_id = ${agentId} AND idempotency_key = ${idempotencyKey} LIMIT 1`;
+		if (prior) return null;
+	}
+	const spentTodayUsd = await getDailyEvmSpendUsd(agentId, chain.key);
+	throw new EvmLegError(
+		'daily_limit',
+		`This spend would bring today's ${chain.name} total to $${(spentTodayUsd + usd).toFixed(2)}, over the $${daily} daily ceiling.`,
+		422,
+		{ usd, spent_today_usd: spentTodayUsd, daily_usd: daily },
+	);
 }
 
 async function enforceEntryCaps({ agentId, destination, category, usdValue }) {

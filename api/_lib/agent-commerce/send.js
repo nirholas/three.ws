@@ -160,7 +160,11 @@ export async function confirmSend({ agentId, previewId }) {
 	if (gate.route === 'listed') {
 		try {
 			const sent = await sendNow({ agent, payload: p, quoteId: quote.id });
-			await recordQuoteResult(quote.id, sent);
+			// The money moved. A failed bookkeeping write must not turn that into a
+			// thrown error a caller would retry or reopen on (double payout).
+			await recordQuoteResult(quote.id, sent).catch((err) => {
+				console.error(`[agent-commerce] send landed but the quote result was not recorded: quote=${quote.id} signature=${sent.signature}:`, err?.message || err);
+			});
 			return sent;
 		} catch (err) {
 			// The owner's policy wants to see this one: ask instead of failing.

@@ -9,7 +9,22 @@ process.env.S3_ENDPOINT = 'https://example.r2.cloudflarestorage.com';
 process.env.S3_ACCESS_KEY_ID = 'k';
 process.env.S3_SECRET_ACCESS_KEY = 's';
 
-const store = vi.hoisted(() => ({ uploads: new Map(), objects: new Map(), nextId: 1, finalSize: null }));
+const store = vi.hoisted(() => ({ uploads: new Map(), objects: new Map(), nextId: 1, finalSize: null, signed: [], creates: new Map(), createLimit: 1000 }));
+
+vi.mock('../api/_lib/rate-limit.js', async (importActual) => {
+	const actual = await importActual();
+	return {
+		...actual,
+		limits: {
+			...actual.limits,
+			captureUploadCreate: async (userId) => {
+				const n = (store.creates.get(userId) || 0) + 1;
+				store.creates.set(userId, n);
+				return { success: n <= store.createLimit, limit: store.createLimit, remaining: Math.max(0, store.createLimit - n), reset: Date.now() + 3_600_000 };
+			},
+		},
+	};
+});
 
 vi.mock('../api/_lib/r2.js', () => ({
 	r2: {
@@ -18,7 +33,7 @@ vi.mock('../api/_lib/r2.js', () => ({
 			switch (cmd.constructor.name) {
 				case 'CreateMultipartUploadCommand': {
 					const id = `up-${store.nextId++}`;
-					store.uploads.set(id, { key: i.Key, meta: i.Metadata, initiated: new Date(), parts: new Map() });
+					store.uploads.set(id, { key: i.Key, meta: i.Metadata, initiated: new Date(), parts: new Map(), partSize: 5 });
 					return { UploadId: id };
 				}
 				case 'ListMultipartUploadsCommand':
@@ -46,7 +61,7 @@ vi.mock('../api/_lib/r2.js', () => ({
 				case 'ListPartsCommand': {
 					const u = store.uploads.get(i.UploadId);
 					if (!u) throw Object.assign(new Error('x'), { name: 'NoSuchUpload' });
-					return { Parts: [{ PartNumber: 1, ETag: '"a"', Size: 5 }], IsTruncated: false };
+					return { Parts: [{ PartNumber: 1, ETag: '"a"', Size: u.partSize }], IsTruncated: false };
 				}
 				default:
 					throw new Error(`unexpected ${cmd.constructor.name}`);
@@ -63,7 +78,10 @@ vi.mock('../api/_lib/r2.js', () => ({
 }));
 
 vi.mock('@aws-sdk/s3-request-presigner', () => ({
-	getSignedUrl: vi.fn(async (_c, cmd, o) => `https://r2.example/${cmd.input.Key}?part=${cmd.input.PartNumber}&exp=${o.expiresIn}`),
+	getSignedUrl: vi.fn(async (_c, cmd, o) => {
+		store.signed.push({ part: cmd.input.PartNumber, length: cmd.input.ContentLength, signable: o.signableHeaders ? [...o.signableHeaders] : [] });
+		return `https://r2.example/${cmd.input.Key}?part=${cmd.input.PartNumber}&exp=${o.expiresIn}`;
+	}),
 }));
 
 const lib = await import('../api/_lib/capture-upload.js');
@@ -84,6 +102,9 @@ beforeEach(() => {
 	store.uploads.clear();
 	store.objects.clear();
 	store.finalSize = null;
+	store.signed.length = 0;
+	store.creates.clear();
+	store.createLimit = 1000;
 });
 
 describe('validateCreate matrix', () => {
@@ -137,13 +158,13 @@ describe('planParts', () => {
 describe('upload lifecycle', () => {
 	it('creates under the owner prefix with the size recorded', async () => {
 		const out = await lib.createUpload('user-1', ok);
-		expect(out.key).toMatch(/^captures\/raw\/user-1\/[0-9a-f-]{36}\/walk\.mp4$/);
+		expect(out.key).toMatch(new RegExp(`^captures/raw/user-1/[0-9a-f-]{36}/${10 * MiB}/walk\\.mp4$`));
 		expect(out).toMatchObject({ part_size: 8 * MiB, part_count: 2 });
 		expect(store.uploads.get(out.upload_id).meta.size_bytes).toBe(String(10 * MiB));
 	});
 
 	it('signs up to 100 parts with a one hour expiry', async () => {
-		const c = await lib.createUpload('user-1', ok);
+		const c = await lib.createUpload('user-1', { ...ok, size_bytes: GiB });
 		const { urls } = await lib.signParts('user-1', { ...c, part_numbers: [1, 2, 2] });
 		expect(Object.keys(urls)).toEqual(['1', '2']);
 		expect(urls['1']).toContain('exp=3600');
@@ -238,6 +259,46 @@ describe('limits', () => {
 		store.objects.set('captures/raw/user-1/00000000-0000-0000-0000-000000000000/old.mp4', { ContentLength: 30 * GiB, Metadata: {} });
 		expect(await code(lib.createUpload('user-1', { ...ok, size_bytes: 3 * GiB }))).toBe('daily_quota_exceeded');
 		expect((await lib.createUpload('user-1', { ...ok, size_bytes: 2 * GiB })).part_count).toBeGreaterThan(0);
+	});
+});
+
+describe('storage abuse', () => {
+	it('signs every part URL to its exact length, so a part cannot carry more than declared', async () => {
+		// 20 MiB in 8 MiB parts: two full parts and a 4 MiB tail. Without the
+		// signed content-length, each presigned PUT accepted up to 5 GiB, so an
+		// upload declared at 10 MiB could park 1000 x 5 GiB of parts in the bucket.
+		const c = await lib.createUpload('user-1', { ...ok, size_bytes: 20 * MiB });
+		await lib.signParts('user-1', { ...c, part_numbers: [1, 2, 3] });
+		expect(store.signed.map((x) => [x.part, x.length])).toEqual([[1, 8 * MiB], [2, 8 * MiB], [3, 4 * MiB]]);
+		for (const x of store.signed) expect(x.signable).toContain('content-length');
+		expect(await code(lib.signParts('user-1', { ...c, part_numbers: [4] }))).toBe('invalid_part_numbers');
+	});
+
+	it('counts bytes still being uploaded against the daily quota, not only finished objects', async () => {
+		store.objects.set('captures/raw/user-1/00000000-0000-0000-0000-000000000000/old.mp4', { ContentLength: 20 * GiB, Metadata: {} });
+		await lib.createUpload('user-1', { ...ok, size_bytes: 8 * GiB });
+		// 20 GiB finished + 8 GiB open + 8 GiB more is over 32 GiB.
+		expect(await code(lib.createUpload('user-1', { ...ok, size_bytes: 8 * GiB }))).toBe('daily_quota_exceeded');
+	});
+
+	it('aborts uploads abandoned for over a day instead of leaving their parts stored forever', async () => {
+		const old = new Date(Date.now() - 2 * 24 * 3600 * 1000);
+		for (let i = 0; i < 3; i++) {
+			const c = await lib.createUpload('user-1', ok);
+			store.uploads.get(c.upload_id).initiated = old;
+		}
+		await lib.createUpload('user-1', ok);
+		expect([...store.uploads.values()].filter((u) => u.initiated === old)).toHaveLength(0);
+		expect(store.uploads.size).toBe(1);
+	});
+
+	it('rate-limits starting uploads per account', async () => {
+		store.createLimit = 2;
+		await lib.createUpload('user-9', ok).then((c) => lib.abortUpload('user-9', c));
+		await lib.createUpload('user-9', ok).then((c) => lib.abortUpload('user-9', c));
+		const err = await lib.createUpload('user-9', ok).catch((e) => e);
+		expect(err.status).toBe(429);
+		expect(err.error).toBe('rate_limited');
 	});
 });
 

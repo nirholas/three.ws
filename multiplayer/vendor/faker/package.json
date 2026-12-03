@@ -1,0 +1,17 @@
+{
+  "name": "@faker-js/faker",
+  "version": "5.5.3",
+  "description": "@faker-js/faker 5.5.3 (English entry point only) with a fix for GHSA-qxc2-j82w-r537 (upstream has no patched 5.x release)",
+  "license": "MIT",
+  "type": "commonjs",
+  "main": "locale/en.js",
+  "exports": {
+    ".": "./locale/en.js",
+    "./locale/en": "./locale/en.js",
+    "./package.json": "./package.json"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/faker-js/faker.git"
+  }
+}

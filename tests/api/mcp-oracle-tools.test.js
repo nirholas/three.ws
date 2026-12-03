@@ -69,6 +69,7 @@ const AGENT_ID = '11111111-2222-4333-8444-555555555555';
 const MINT = 'FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump';
 const ANON = { userId: null, rateKey: 'oracle-test', scope: '', source: 'free' };
 const OWNER = { userId: 'user-1', rateKey: 'oracle-owner', scope: 'agents:read agents:write', source: 'oauth' };
+const SPENDER = { ...OWNER, scope: 'agents:read agents:write wallet:write' };
 
 const call = (name, args, auth = ANON) =>
 	toolDefs.find((t) => t.name === name).handler(args, auth, {});
@@ -193,7 +194,7 @@ describe('oracle_arm_watch', () => {
 			agent_id: AGENT_ID, mode: 'live', min_score: 900, min_tier: 'bogus',
 			categories: ['ai', 'not-a-category'], per_trade_sol: 99, max_daily_sol: 99,
 			max_open: 900, require_smart_money: true, size_scaling: false,
-		}, OWNER);
+		}, SPENDER);
 
 		expect(r.isError).toBeUndefined();
 		const [agentId, userId, network, cfg] = store.upsertWatch.mock.calls[0];
@@ -218,6 +219,46 @@ describe('oracle_arm_watch', () => {
 		expect(foreign.isError).toBe(true);
 		expect(foreign.content[0].text).toMatch(/does not belong to your account/);
 		expect(store.upsertWatch).not.toHaveBeenCalled();
+	});
+
+	// A live mainnet watch makes autonomous buys from the agent wallet, so it is a
+	// spend: the MCP tool must ask for what POST /api/oracle/watch already asks
+	// for (wallet:write, no connector key). Before the fix an agents:write token
+	// armed it live, and so did an update that raised the caps of a live watch.
+	describe('live arming is a spend', () => {
+		it('refuses a live arm from a token without wallet:write', async () => {
+			store.getWatch.mockResolvedValue(null);
+			const r = await call('oracle_arm_watch', { agent_id: AGENT_ID, mode: 'live' }, OWNER);
+			expect(r.isError).toBe(true);
+			expect(r.content[0].text).toMatch(/wallet:write/);
+			expect(store.upsertWatch).not.toHaveBeenCalled();
+		});
+
+		it('refuses raising the caps of an already-live watch without wallet:write', async () => {
+			store.getWatch.mockResolvedValue({ agent_id: AGENT_ID, armed: true, mode: 'live' });
+			const r = await call('oracle_arm_watch', { agent_id: AGENT_ID, mode: 'live', per_trade_sol: 1, max_daily_sol: 10 }, OWNER);
+			expect(r.isError).toBe(true);
+			expect(store.upsertWatch).not.toHaveBeenCalled();
+		});
+
+		it('refuses a connector key even with wallet:write', async () => {
+			store.getWatch.mockResolvedValue({ agent_id: AGENT_ID, armed: true, mode: 'live' });
+			await expect(
+				call('oracle_arm_watch', { agent_id: AGENT_ID, mode: 'live' }, { ...SPENDER, connector: true }),
+			).rejects.toMatchObject({ code: -32003 });
+			expect(store.upsertWatch).not.toHaveBeenCalled();
+		});
+
+		it('still lets agents:write simulate and disarm', async () => {
+			store.upsertWatch.mockResolvedValue(undefined);
+			store.getWatch.mockResolvedValue(null);
+			store.actionsSummary.mockResolvedValue(null);
+			const sim = await call('oracle_arm_watch', { agent_id: AGENT_ID, mode: 'simulate' }, OWNER);
+			expect(sim.isError).toBeUndefined();
+			const off = await call('oracle_arm_watch', { agent_id: AGENT_ID, armed: false, mode: 'live' }, OWNER);
+			expect(off.isError).toBeUndefined();
+			expect(store.upsertWatch).toHaveBeenCalledTimes(2);
+		});
 	});
 
 	it('rejects a malformed agent_id before the ownership query', async () => {

@@ -4,9 +4,15 @@
  *
  * Bytes go from the browser straight to R2 through presigned UploadPart URLs and
  * never touch Cloud Run. State lives in R2 itself, so there is no table and no
- * secret to sign: the object key embeds the owner (`captures/raw/<user>/<uuid>/
- * <file>`), an upload id only works with the key it was created for (R2 enforces
- * that), and the expected size rides in the multipart upload's own metadata.
+ * secret to sign: the object key embeds the owner and the declared size
+ * (`captures/raw/<user>/<uuid>/<size>/<file>`), an upload id only works with the
+ * key it was created for (R2 enforces that, so a caller cannot swap in a key that
+ * names a bigger size), and the size also rides in the upload's own metadata.
+ *
+ * Storage is bounded three ways: every presigned UploadPart URL signs the part's
+ * exact content-length (a PUT carrying more bytes fails R2's signature check),
+ * open uploads count against the daily byte quota as soon as they start, and an
+ * upload left unfinished for a day is aborted on its owner's next create.
  */
 
 import { randomUUID } from 'node:crypto';
@@ -25,6 +31,7 @@ import { env } from './env.js';
 import { r2, presignGet, listObjectsPage } from './r2.js';
 import { cors, json, method, readJson, wrap } from './http.js';
 import { requireCreator } from './creator-account.js';
+import { limits } from './rate-limit.js';
 
 export const MAX_CAPTURE_BYTES = 8 * 1024 ** 3;
 export const MIN_PART_BYTES = 8 * 1024 ** 2;
@@ -133,7 +140,7 @@ export function assertOwnsKey(userId, key) {
 		typeof key === 'string' &&
 		key.startsWith(userPrefix(userId)) &&
 		!key.includes('..') &&
-		/^captures\/raw\/[A-Za-z0-9_-]+\/[0-9a-f-]{36}\/[A-Za-z0-9._-]+$/.test(key);
+		/^captures\/raw\/[A-Za-z0-9_-]+\/[0-9a-f-]{36}\/(?:[1-9][0-9]{0,10}\/)?[A-Za-z0-9._-]+$/.test(key);
 	if (!ok) {
 		throw new CaptureUploadError(403, 'forbidden', 'That upload does not belong to your account.');
 	}
@@ -145,12 +152,45 @@ function assertUploadId(uploadId) {
 	}
 }
 
+/** The size a key declares (`.../<uuid>/<size>/<file>`), or null for a key minted before sizes were embedded. */
+export function declaredSize(key) {
+	const m = /\/[0-9a-f-]{36}\/([1-9][0-9]{0,10})\/[^/]+$/.exec(String(key || ''));
+	const n = m ? Number(m[1]) : NaN;
+	return Number.isSafeInteger(n) && n <= MAX_CAPTURE_BYTES ? n : null;
+}
+
+/**
+ * The owner's uploads still in progress. An upload started more than a day ago
+ * is abandoned (the client restarts a capture it cannot resume): it is aborted
+ * here so its parts stop occupying the bucket, and it is not counted.
+ */
 async function openUploads(userId) {
 	const out = await r2.send(
 		new ListMultipartUploadsCommand({ Bucket: env.S3_BUCKET, Prefix: userPrefix(userId) }),
 	);
 	const cutoff = Date.now() - DAY_MS;
-	return (out.Uploads || []).filter((u) => !u.Initiated || new Date(u.Initiated).getTime() > cutoff);
+	const isStale = (u) => u.Initiated && new Date(u.Initiated).getTime() <= cutoff;
+	const all = out.Uploads || [];
+	const stale = all.filter(isStale);
+	await Promise.allSettled(
+		stale.map((u) => r2.send(new AbortMultipartUploadCommand({ Bucket: env.S3_BUCKET, Key: u.Key, UploadId: u.UploadId }))),
+	);
+	return all.filter((u) => !isStale(u));
+}
+
+/** Bytes the open uploads will occupy: the declared size, or for an older key the parts already stored. */
+async function bytesInFlight(uploads) {
+	let total = 0;
+	for (const u of uploads) {
+		const size = declaredSize(u.Key);
+		if (size != null) {
+			total += size;
+			continue;
+		}
+		const listed = await listUploadedPartsRaw(u.Key, u.UploadId).catch(() => []);
+		for (const p of listed) total += Number(p.size) || 0;
+	}
+	return total;
 }
 
 async function bytesCompletedToday(userId) {
@@ -170,6 +210,11 @@ async function bytesCompletedToday(userId) {
 /** Start a multipart upload after checking the per-user open-upload and daily-byte limits. */
 export async function createUpload(userId, body) {
 	const v = validateCreate(body);
+	const rl = await limits.captureUploadCreate(userId);
+	if (!rl.success) {
+		const retryAfter = Math.max(1, Math.ceil(((rl.reset || Date.now()) - Date.now()) / 1000));
+		throw new CaptureUploadError(429, 'rate_limited', 'You have started too many capture uploads in the last hour. Try again later.', { retry_after: retryAfter });
+	}
 	const open = await openUploads(userId);
 	if (open.length >= MAX_OPEN_UPLOADS) {
 		throw new CaptureUploadError(
@@ -178,7 +223,7 @@ export async function createUpload(userId, body) {
 			`You already have ${MAX_OPEN_UPLOADS} uploads in progress. Finish or cancel one before starting another.`,
 		);
 	}
-	const used = await bytesCompletedToday(userId);
+	const used = (await bytesCompletedToday(userId)) + (await bytesInFlight(open));
 	if (used + v.size_bytes > DAILY_BYTE_QUOTA) {
 		throw new CaptureUploadError(
 			429,
@@ -186,7 +231,7 @@ export async function createUpload(userId, body) {
 			'You have reached the daily capture upload limit of 32 GiB. Try again tomorrow.',
 		);
 	}
-	const key = `${userPrefix(userId)}${randomUUID()}/${v.filename}`;
+	const key = `${userPrefix(userId)}${randomUUID()}/${v.size_bytes}/${v.filename}`;
 	const out = await r2.send(
 		new CreateMultipartUploadCommand({
 			Bucket: env.S3_BUCKET,
@@ -214,12 +259,21 @@ export async function signParts(userId, body) {
 	) {
 		throw new CaptureUploadError(400, 'invalid_part_numbers', `part_numbers must list 1 to ${MAX_SIGN_PARTS} whole numbers between 1 and ${MAX_PARTS}.`);
 	}
+	// Each URL signs its part's exact length, so R2 refuses a PUT that carries
+	// more than the plan allots. Keys minted before sizes were embedded have no
+	// plan to bind to; those uploads are reclaimed within a day of starting.
+	const size = declaredSize(body.key);
+	const plan = size != null ? planParts(size) : null;
+	if (plan && nums.some((n) => n > plan.part_count)) {
+		throw new CaptureUploadError(400, 'invalid_part_numbers', `This upload has ${plan.part_count} part${plan.part_count === 1 ? '' : 's'}.`);
+	}
 	const urls = {};
 	for (const n of new Set(nums)) {
+		const length = plan ? (n < plan.part_count ? plan.part_size : size - plan.part_size * (plan.part_count - 1)) : undefined;
 		urls[String(n)] = await getSignedUrl(
 			r2,
-			new UploadPartCommand({ Bucket: env.S3_BUCKET, Key: body.key, UploadId: body.upload_id, PartNumber: n }),
-			{ expiresIn: SIGN_EXPIRES_S },
+			new UploadPartCommand({ Bucket: env.S3_BUCKET, Key: body.key, UploadId: body.upload_id, PartNumber: n, ContentLength: length }),
+			plan ? { expiresIn: SIGN_EXPIRES_S, signableHeaders: new Set(['content-length']) } : { expiresIn: SIGN_EXPIRES_S },
 		);
 	}
 	return { urls };
@@ -277,19 +331,25 @@ export async function completeUpload(userId, body) {
 }
 
 /** Parts already stored for an upload (resume support). Extension of C4. */
+async function listUploadedPartsRaw(key, uploadId) {
+	const parts = [];
+	let marker;
+	do {
+		const out = await r2.send(
+			new ListPartsCommand({ Bucket: env.S3_BUCKET, Key: key, UploadId: uploadId, PartNumberMarker: marker, MaxParts: 1000 }),
+		);
+		for (const p of out.Parts || []) parts.push({ part_number: p.PartNumber, etag: p.ETag, size: p.Size });
+		marker = out.IsTruncated ? out.NextPartNumberMarker : undefined;
+	} while (marker);
+	return parts;
+}
+
 export async function listUploadedParts(userId, body) {
 	assertUploadId(body?.upload_id);
 	assertOwnsKey(userId, body?.key);
-	const parts = [];
-	let marker;
+	let parts;
 	try {
-		do {
-			const out = await r2.send(
-				new ListPartsCommand({ Bucket: env.S3_BUCKET, Key: body.key, UploadId: body.upload_id, PartNumberMarker: marker, MaxParts: 1000 }),
-			);
-			for (const p of out.Parts || []) parts.push({ part_number: p.PartNumber, etag: p.ETag, size: p.Size });
-			marker = out.IsTruncated ? out.NextPartNumberMarker : undefined;
-		} while (marker);
+		parts = await listUploadedPartsRaw(body.key, body.upload_id);
 	} catch (err) {
 		if ((err?.Code || err?.name) === 'NoSuchUpload') {
 			throw new CaptureUploadError(404, 'upload_not_found', 'This upload expired or was already finished. Start the upload again.');

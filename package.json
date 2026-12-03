@@ -25,9 +25,6 @@
 		"hardhat": {
 			"undici": "^6.29.0"
 		},
-		"@ethereum-attestation-service/eas-sdk": {
-			"undici": "^6.29.0"
-		},
 		"miniflare": {
 			"undici": "^7.30.0"
 		},
@@ -43,9 +40,7 @@
 		"@sentry/node": {
 			"cookie": "^0.7.2"
 		},
-		"postman-collection": {
-			"@faker-js/faker": "^10.5.0"
-		},
+		"@faker-js/faker": "file:multiplayer/vendor/faker",
 		"protobufjs": "^7.6.5",
 		"proxy-addr": "^2.0.8",
 		"adm-zip@~0.4": "~0.6.1",
@@ -769,7 +764,6 @@
 		"@discord/embedded-app-sdk": "^2.5.0",
 		"@elevenlabs/elevenlabs-js": "^2.78.0",
 		"@ellipsis-labs/rise": "^0.8.2",
-		"@ethereum-attestation-service/eas-sdk": "^2.10.0",
 		"@ffmpeg/ffmpeg": "^0.12.15",
 		"@ffmpeg/util": "^0.12.2",
 		"@fluidframework/azure-client": "^1.2.0",
@@ -900,7 +894,6 @@
 		"lib0": "^0.2.120",
 		"lightweight-charts": "^5.3.0",
 		"livekit-client": "^2.25.0",
-		"livepeer": "^3.5.0",
 		"lodash.set": "file:vendor/lodash.set",
 		"lru-cache": "^11.5.3",
 		"mammoth": "^1.12.0",

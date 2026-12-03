@@ -1,11 +1,21 @@
 {
-	"generated_at": "2026-12-03T21:31:18.383Z",
+	"generated_at": "2026-12-03T22:18:02.758Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
 	"entries": [
+		{
+			"date": "2026-12-03",
+			"type": "launch",
+			"title": "Docs · Free LLM APIs three.ws runs on",
+			"summary": "Every free LLM API behind three.ws, keyless and free-with-signup, with base URLs, model ids, free limits, a copy-paste OpenAI-client example, and how to chain them so free tiers stay reliable.",
+			"link": "/docs/free-llm-apis",
+			"tags": [
+				"launch"
+			]
+		},
 		{
 			"date": "2026-12-03",
 			"type": "update",
@@ -35,6 +45,17 @@
 			"link": null,
 			"tags": [
 				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-03",
+			"type": "update",
+			"title": "Linking a CLI, desktop app or phone now hands the device its credential",
+			"summary": "When you approved a link request, the device polling for it was handed an empty credential, because the claim query read the secret back from the row it had just cleared. The credential is now read before it is cleared, so the device receives it once. While the credential waits for the device to pick it up it is also sealed in the database instead of being stored as the live API key or session token.",
+			"link": null,
+			"tags": [
+				"fix",
+				"security"
 			]
 		},
 		{

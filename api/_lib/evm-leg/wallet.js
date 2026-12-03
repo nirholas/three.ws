@@ -39,7 +39,7 @@ import {
 	nativeCurrency,
 	nativePriceId,
 } from './chains.js';
-import { checkEvmSpend, enforceEvmSpend, getDailyEvmSpendUsd, getEvmSpendLimits, normalizeEvmAddress } from './guards.js';
+import { checkEvmSpend, enforceEvmSpend, getDailyEvmSpendUsd, getEvmSpendLimits, normalizeEvmAddress, reserveEvmSpend } from './guards.js';
 
 const READ_DEADLINE_MS = 10_000;
 const RECEIPT_TIMEOUT_MS = 60_000;
@@ -314,20 +314,23 @@ export async function quoteLegTransfer({ agentId, userId, input }) {
 	return p.quote;
 }
 
-async function claimSlot({ agentId, userId, p, idempotencyKey }) {
-	const meta = { chain_id: p.chain.chainId, asset_address: p.asset.address, gas_limit: p.gasLimit.toString() };
-	const [row] = await sql`
-		INSERT INTO agent_custody_events
-			(agent_id, user_id, event_type, category, network, asset, amount_raw, usd, destination,
-			 reason, status, idempotency_key, meta)
-		VALUES (
-			${agentId}, ${userId}, 'spend', 'transfer', ${p.chain.slug}, ${p.asset.symbol}, ${p.raw.toString()},
-			${p.usd ?? null}, ${p.to}, 'evm.transfer', 'pending', ${idempotencyKey}, ${JSON.stringify(meta)}::jsonb
-		)
-		ON CONFLICT (agent_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
-		RETURNING id
-	`;
-	return row?.id ?? null;
+// The pending row is reserved with the daily ceiling checked under a lock, so
+// two concurrent transfers cannot both spend the same headroom.
+async function claimSlot({ agentId, userId, p, idempotencyKey, dailyUsd }) {
+	return reserveEvmSpend({
+		agentId,
+		userId,
+		chain: { key: p.chain.slug, name: p.chain.name },
+		dailyUsd,
+		usdValue: p.usd ?? null,
+		category: 'transfer',
+		asset: p.asset.symbol,
+		amountRaw: p.raw.toString(),
+		destination: p.to,
+		reason: 'evm.transfer',
+		idempotencyKey,
+		meta: { chain_id: p.chain.chainId, asset_address: p.asset.address, gas_limit: p.gasLimit.toString() },
+	});
 }
 
 async function existingTransfer(agentId, idempotencyKey) {
@@ -389,9 +392,9 @@ export async function sendLegTransfer({ agentId, userId, input, idempotencyKey }
 	const p = await prepareTransfer(agent, input);
 	const unfunded = p.quote.blockers.filter((b) => !p.policyBlock || b !== p.policyBlock.message);
 	if (unfunded.length) throw new EvmLegError('transfer_blocked', unfunded.join(' '), 409, { blockers: unfunded });
-	await enforceEvmSpend({ agentId, meta: agent.meta, chain: { key: p.chain.slug, name: p.chain.name }, usdValue: p.usd, destination: p.to, category: 'transfer' });
+	const { limits } = await enforceEvmSpend({ agentId, meta: agent.meta, chain: { key: p.chain.slug, name: p.chain.name }, usdValue: p.usd, destination: p.to, category: 'transfer' });
 
-	const custodyId = await claimSlot({ agentId, userId, p, idempotencyKey });
+	const custodyId = await claimSlot({ agentId, userId, p, idempotencyKey, dailyUsd: limits.daily_usd });
 	if (!custodyId) return replayResult(await existingTransfer(agentId, idempotencyKey));
 
 	const fail = async (code, message, status, extra = {}) => {

@@ -7,6 +7,7 @@
 // carries a signed content credential naming the source asset.
 
 import { fullShot, parseShotRequest, ShotError } from '../../_lib/product-shot.js';
+import { limits } from '../../_lib/rate-limit.js';
 
 function toolError(message, code, extra = {}) {
 	return {
@@ -16,9 +17,23 @@ function toolError(message, code, extra = {}) {
 	};
 }
 
-export async function productShotHandler(args = {}) {
+// Every call runs the product-shot GPU worker, and OAuth callers run studio
+// tools operator-funded, so the call draws on the same per-principal and
+// platform-wide generation buckets as the REST preview and the studio's other
+// GPU tools before the worker is reached.
+async function rationed(limiter, key) {
+	const rl = await limiter(key);
+	if (rl.success) return;
+	const retryAfter = Math.max(1, Math.ceil(((rl.reset || Date.now()) - Date.now()) / 1000));
+	throw new ShotError(429, 'rate_limited', `Product shot rate limit reached. Retry in ${retryAfter} s.`, { retry_after: retryAfter });
+}
+
+export async function productShotHandler(args = {}, auth = {}) {
 	try {
-		const result = await fullShot(parseShotRequest(args, { tier: 'full' }));
+		const parsed = parseShotRequest(args, { tier: 'full' });
+		await rationed(limits.mcp3dGenerate, auth?.userId || auth?.rateKey || 'anon');
+		await rationed(() => limits.mcp3dGenerateGlobal(), 'global');
+		const result = await fullShot(parsed);
 		const { image, formats, ...meta } = result;
 		const verify = result.credential.issued ? ` Verify: ${result.credential.verify_url}` : '';
 		return {

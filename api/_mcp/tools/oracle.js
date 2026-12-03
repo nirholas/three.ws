@@ -26,6 +26,9 @@ import { limits } from '../../_lib/rate-limit.js';
 import { readFeed, scoreCoin, getWatch, upsertWatch, recentActions, actionsSummary } from '../../_lib/oracle/store.js';
 import { isUuid } from '../../_lib/validate.js';
 import { currentSignatureFor, agreementRequirement } from '../../_lib/real-funds-agreement.js';
+import { withImpliedScopes } from '../../_lib/key-scopes.js';
+import { SPEND_SCOPE } from '../../_lib/spend-scope.js';
+import { connectorSpendError } from '../policy.js';
 
 const NETWORKS = new Set(['mainnet', 'devnet']);
 const CATEGORIES = new Set([
@@ -287,6 +290,14 @@ export const toolDefs = [
 			};
 
 			if (cfg.armed && cfg.mode === 'live' && network !== 'devnet') {
+				// A live mainnet watch buys from the agent wallet on its own, so arming
+				// or retuning one is a spend: the same wallet:write gate, and the same
+				// connector refusal, as POST /api/oracle/watch. Simulate and disarm stay
+				// open to agents:write.
+				if (auth.connector) throw connectorSpendError('oracle_arm_watch');
+				if (!withImpliedScopes(auth.scope).includes(SPEND_SCOPE)) {
+					return mcpErr(`A live watch spends real SOL from the agent wallet, so this connection needs the ${SPEND_SCOPE} scope. Reconnect with wallet access, or arm it in simulate mode.`);
+				}
 				const current = await getWatch(agentId, network);
 				if (!(current?.armed === true && current?.mode === 'live')) {
 					const refusal = await liveArmAgreementError(auth.userId);

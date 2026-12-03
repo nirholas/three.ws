@@ -9,6 +9,12 @@
 //   PUT    /api/notifications/teams  { events: { forgeJobCompleted: false, ... } }
 //   DELETE /api/notifications/teams  unlink every Teams identity from this account
 //
+// Minting a link code and unlinking need the signed-in browser session. A
+// redeemed code binds a Teams identity to the account, and teams-approvals
+// treats that identity as the owner when it approves spend requests, so a
+// bearer token (an API key, a connector's OAuth grant) must not be able to mint
+// one or cut the owner's approval channel. Bearer callers keep read access.
+//
 // Delivery itself is the `teams` leg of the fan-out (api/_lib/notify.js ->
 // api/_lib/teams-activity.js).
 
@@ -64,7 +70,12 @@ export default wrap(async (req, res) => {
 	const rl = await limits.notifPrefsWrite(user.id);
 	if (!rl.success) return rateLimited(res, rl);
 
+	const bearer = user.source === 'bearer';
+	const sessionOnly = () =>
+		error(res, 403, 'session_required', 'Linking and unlinking Teams needs the signed-in three.ws session in your browser.');
+
 	if (req.method === 'DELETE') {
+		if (bearer) return sessionOnly();
 		await unlinkUser(user.id);
 		return json(res, 200, { ok: true, ...(await state(user.id)) });
 	}
@@ -83,6 +94,7 @@ export default wrap(async (req, res) => {
 
 	const { action } = parse(postBody, await readJson(req));
 	if (action === 'link-code') {
+		if (bearer) return sessionOnly();
 		const c = await createLinkCode(user.id);
 		return json(res, 200, { code: c.code, display: c.display, expires_in: c.expiresInSeconds }, { 'cache-control': 'no-store' });
 	}

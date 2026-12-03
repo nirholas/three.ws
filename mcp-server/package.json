@@ -55,10 +55,8 @@
 		"prepublishOnly": "node -e \"import('./src/index.js').catch(e => { if (!e.message.includes('facilitator')) throw e })\" 2>/dev/null; echo 'package check ok'"
 	},
 	"dependencies": {
-		"@bonfida/spl-name-service": "4.0.1",
 		"@coinbase/x402": "^2.1.0",
 		"@coral-xyz/anchor": "^0.32.1",
-		"@ethereum-attestation-service/eas-sdk": "2.10.0",
 		"@modelcontextprotocol/sdk": "^1.29.0",
 		"@solana/web3.js": "^1.98.4",
 		"@tetsuo-ai/protocol": "^0.6.0",
@@ -68,10 +66,8 @@
 		"@x402/extensions": "^2.31.0",
 		"@x402/mcp": "^2.32.0",
 		"@x402/svm": "^2.32.0",
-		"agent0-sdk": "^1.7.1",
 		"bs58": "^6.0.0",
 		"ethers": "^6.16.0",
-		"short-uuid": "6.0.3",
 		"zod": "^4.6.7",
 		"zod-to-json-schema": "3.25.2"
 	},

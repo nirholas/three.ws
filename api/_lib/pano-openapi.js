@@ -42,11 +42,11 @@ const str = (description, extra = {}) => ({ type: 'string', description, ...extr
 
 // Abridged forms of real values, so the examples stay readable.
 const EX_UPLOAD_ID = 'AFt6Ul407NMHKaQgRD_GdZ_OPqWBzK2s9adhs9BrGbcu9OH0amcAe8eqzEaE7h1t-GAKLML1IMoUmFKk';
-const EX_KEY = 'captures/raw/1bb8c43c-86fe-4517-b1b9-f608ac817868/671e84aa-4d56-4081-bbd9-e37a44f601a5/walk.mp4';
+const EX_KEY = 'captures/raw/1bb8c43c-86fe-4517-b1b9-f608ac817868/671e84aa-4d56-4081-bbd9-e37a44f601a5/26740278/walk.mp4';
 const EX_SIGNED = (key, part) =>
 	`https://storage.example/${key}?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Expires=3600&X-Amz-Signature=...` +
 	(part ? `&partNumber=${part}&uploadId=...&x-id=UploadPart` : '&x-id=GetObject');
-const EX_PHOTO_KEY = 'captures/raw/1bb8c43c-86fe-4517-b1b9-f608ac817868/e816cc07-c4d1-4440-8879-19e583247251/room.jpg';
+const EX_PHOTO_KEY = 'captures/raw/1bb8c43c-86fe-4517-b1b9-f608ac817868/e816cc07-c4d1-4440-8879-19e583247251/81134/room.jpg';
 
 // ── schemas ──────────────────────────────────────────────────────────────────
 
@@ -410,8 +410,9 @@ export function panoPaths() {
 			operationId: 'capture_upload_create',
 			summary: 'Start a resumable 360 upload',
 			description:
-				'Opens a multipart upload for one file up to 8 GiB. At most 3 uploads may be open per account and 32 GiB ' +
-				'may be started per day.',
+				'Opens a multipart upload for one file up to 8 GiB. At most 3 uploads may be open per account, 20 may be ' +
+				'started per hour, and 32 GiB may be started per day (bytes still uploading count). An upload left unfinished ' +
+				'for a day is aborted.',
 			request: 'CaptureUploadCreateRequest',
 			requestExample: {
 				video: ['A 360 video', { filename: 'walk.mp4', content_type: 'video/mp4', size_bytes: 26740278, kind: 'pano' }],
@@ -434,14 +435,17 @@ export function panoPaths() {
 					invalid_size: ['Over 8 GiB', { error: 'invalid_size', message: 'size_bytes must be a whole number between 1 byte and 8 GiB.' }],
 					malformed_json: ['Body is not JSON', ERR.badJson],
 				}),
-				429: errorResponse('too_many_open_uploads (3 already open) or daily_quota_exceeded (32 GiB started today).'),
+				429: errorResponse('too_many_open_uploads (3 already open), daily_quota_exceeded (32 GiB started today) or rate_limited (20 started this hour).'),
 			},
 		}),
 
 		'/api/capture-upload/sign': uploadStep({
 			operationId: 'capture_upload_sign',
 			summary: 'Sign PUT URLs for upload parts',
-			description: 'Returns a signed PUT URL per part, valid for 3600 seconds. Ask again for a part whose URL expired.',
+			description:
+				'Returns a signed PUT URL per part, valid for 3600 seconds. Each URL signs the part\'s exact Content-Length ' +
+				'(part_size, or the remainder for the last part), so a PUT of any other length is refused. Ask again for a ' +
+				'part whose URL expired.',
 			request: 'CaptureUploadSignRequest',
 			requestExample: { two_parts: ['Parts 1 and 2', { upload_id: EX_UPLOAD_ID, key: EX_KEY, part_numbers: [1, 2] }] },
 			ok: 'CaptureUploadSignResponse',
@@ -449,7 +453,7 @@ export function panoPaths() {
 				two_parts: ['Signed URLs (host and signature abridged)', { urls: { 1: EX_SIGNED(EX_KEY, 1), 2: EX_SIGNED(EX_KEY, 2) } }],
 			},
 			extra: {
-				400: errorResponse('invalid_upload_id or invalid_part_numbers (1 to 100 numbers between 1 and 10000).', {
+				400: errorResponse('invalid_upload_id or invalid_part_numbers (1 to 100 numbers between 1 and part_count).', {
 					malformed_json: ['Body is not JSON', ERR.badJson],
 				}),
 			},
