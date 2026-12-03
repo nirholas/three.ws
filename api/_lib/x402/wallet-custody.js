@@ -28,7 +28,8 @@
 import { Keypair } from '@solana/web3.js';
 
 import { encryptSecret, decryptSecret } from '../secret-box.js';
-import { sealWithKms, openKmsEnvelope, isKmsEnvelope, isKmsKeyName } from '../kms-envelope.js';
+import { sealWithKms, openKmsEnvelope, isKmsEnvelope, isKmsKeyName, kmsWrap, kmsUnwrap } from '../kms-envelope.js';
+import { getRuntimeAccessToken } from '../gcp-auth.js';
 import { sql as defaultSql } from '../db.js';
 
 export const CUSTODY_TABLES = Object.freeze(['x402_ring_pool', 'x402_fresh_wallets']);
@@ -45,11 +46,18 @@ function pubkeyOfSecretB64(secretB64) {
 	return Keypair.fromSecretKey(Uint8Array.from(raw)).publicKey.toBase58();
 }
 
+// The backup key grants encrypt/decrypt to the Cloud Run runtime service account
+// only, so the server calls KMS as that identity (metadata server). The default
+// token path would prefer GCP_SERVICE_ACCOUNT_JSON, an exported key for another
+// account that holds no binding on this key. The operator CLI passes its own
+// deps with the operator's gcloud token.
+const runtimeKms = async () => ({ token: await getRuntimeAccessToken() });
+
 const defaultDeps = () => ({
 	encrypt: encryptSecret,
 	decrypt: decryptSecret,
-	sealBackup: (plaintext, keyName) => sealWithKms(plaintext, keyName),
-	openBackup: (ciphertext) => openKmsEnvelope(ciphertext),
+	sealBackup: (plaintext, keyName) => sealWithKms(plaintext, keyName, { wrap: async (dek, name) => kmsWrap(dek, name, await runtimeKms()) }),
+	openBackup: (ciphertext) => openKmsEnvelope(ciphertext, { unwrap: async (wrapped, name) => kmsUnwrap(wrapped, name, await runtimeKms()) }),
 	backupKeyName: walletBackupKeyName(),
 });
 

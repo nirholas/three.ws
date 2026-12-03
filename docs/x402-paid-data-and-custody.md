@@ -95,7 +95,7 @@ The KMS key cannot be exported or changed by an env edit, so losing or rotating
 `projects/aerial-vehicle-466722-p5/locations/us-central1/keyRings/x402-wallet-custody/cryptoKeys/wallet-backup`:
 symmetric, rotated every 90 days (old versions keep decrypting), and a version
 destroy waits 120 days before it takes effect. The runtime service account
-`three-ws@` holds `roles/cloudkms.cryptoKeyEncrypterDecrypter` on it. Turn the
+`three-ws@` holds `roles/cloudkms.cryptoKeyEncrypterDecrypter` on it. The API calls KMS for the backup as that runtime identity (metadata server), never through `GCP_SERVICE_ACCOUNT_JSON`, which belongs to another account with no binding on this key (`tests/x402-wallet-backup-identity.test.js`). Turn the
 backup on with a config-only update:
 
 ```bash
