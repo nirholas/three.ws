@@ -53,7 +53,42 @@ export function planHosts(current, entry) {
 		appended.push(a);
 	}
 	const added = [...add, ...appended];
-	return { next: [...kept, ...added], dropped: current.filter((h) => !kept.includes(h)), added };
+	const next = [...kept, ...added];
+	// RFC 1034 3.6.2: a CNAME owns its name outright. Namecheap accepts the
+	// combination and then serves one or the other, so refuse it here.
+	for (const c of next.filter((h) => h.type === 'CNAME')) {
+		const others = next.filter((h) => h !== c && h.name === c.name);
+		if (others.length) throw new Error(`CNAME at ${c.name} would sit beside ${[...new Set(others.map((h) => h.type))].join(', ')} at the same name; a CNAME must be the only record at its name`);
+	}
+	return { next, dropped: current.filter((h) => !kept.includes(h)), added };
+}
+
+// Private Email mode (EmailType OX) has Namecheap serve the apex MX and the
+// default._domainkey DKIM key itself, outside the host list getHosts returns.
+// Leaving that mode drops whatever Namecheap was serving for it, so a switch is
+// only safe when the plan carries every record the live zone answers with now.
+// `live` is what public DNS serves today: { mx: [exchange], txt: { name: [values] } }.
+export function emailModeSwitchProblems({ currentType, nextType, next, added = [], live }) {
+	const problems = [];
+	const addsMx = added.some((h) => h.type === 'MX');
+	if (currentType === 'OX' && nextType === 'OX' && addsMx) {
+		problems.push('the zone is in Private Email mode (EmailType OX), which manages MX itself; set "emailType" in the plan entry to "MX" (custom MX, carrying the Private Email MX and DKIM records) or remove the MX records from the plan');
+	}
+	if (currentType === 'OX' && nextType !== 'OX') {
+		for (const mx of live.mx) {
+			if (!next.some((h) => h.name === '@' && h.type === 'MX' && h.address.replace(/\.$/, '').toLowerCase() === mx)) {
+				problems.push(`MX ${mx} at @ is served today by Private Email mode and is not in the plan; leaving the mode without it stops team mail`);
+			}
+		}
+		for (const [name, values] of Object.entries(live.txt)) {
+			for (const v of values) {
+				if (!next.some((h) => h.name === name && h.type === 'TXT' && h.address === v)) {
+					problems.push(`TXT at ${name} is served today by Private Email mode and is not in the plan; leaving the mode without it breaks DKIM for team mail`);
+				}
+			}
+		}
+	}
+	return problems;
 }
 
 export function setHostsParams(domain, hosts, emailType) {

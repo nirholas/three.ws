@@ -3,7 +3,7 @@
 // apply: a value that does not survive the round trip, a record a plan did not
 // mean to drop, or a lost mail setting is an outage, not a cosmetic bug.
 import { describe, expect, it } from 'vitest';
-import { parseHosts, planHosts, setHostsParams } from '../scripts/lib/namecheap-hosts.mjs';
+import { emailModeSwitchProblems, parseHosts, planHosts, setHostsParams } from '../scripts/lib/namecheap-hosts.mjs';
 
 // Shape of a namecheap.domains.dns.getHosts response for a domain on Private
 // Email, with values the way the API escapes them inside XML attributes.
@@ -79,3 +79,45 @@ describe('setHostsParams', () => {
 		expect(p.TLD).toBe('ws');
 	});
 });
+
+describe('planHosts guards', () => {
+	const current = () => parseHosts(XML).hosts;
+
+	it('refuses a CNAME that would share its name with any other record (RFC 1034)', () => {
+		expect(() => planHosts(current(), { add: [{ name: 'send', type: 'CNAME', address: 'send.forge.rmta.net' }] })).toThrow(/CNAME at send would sit beside TXT/);
+		expect(() => planHosts(current(), { add: [{ name: 'mail', type: 'CNAME', address: 'send.forge.rmta.net' }] })).not.toThrow();
+	});
+});
+
+describe('emailModeSwitchProblems', () => {
+	const PE_MX = [{ name: '@', type: 'MX', address: 'mx1.privateemail.com', mxPref: '10', ttl: '1800' }, { name: '@', type: 'MX', address: 'mx2.privateemail.com', mxPref: '10', ttl: '1800' }];
+	const PE_DKIM = { name: 'default._domainkey', type: 'TXT', address: 'v=DKIM1;k=rsa;p=MIIB', ttl: '1800' };
+	const live = { mx: ['mx1.privateemail.com', 'mx2.privateemail.com'], txt: { 'default._domainkey': ['v=DKIM1;k=rsa;p=MIIB'] } };
+	const sendMx = { name: 'send', type: 'MX', address: 'feedback-smtp.us-east-1.amazonses.com', mxPref: '10', ttl: '1800' };
+
+	it('allows an apply that keeps the current mode and adds no MX', () => {
+		expect(emailModeSwitchProblems({ currentType: 'OX', nextType: 'OX', next: current(), live })).toEqual([]);
+	});
+
+	it('demands an explicit decision before MX records go into a Private Email zone', () => {
+		expect(emailModeSwitchProblems({ currentType: 'OX', nextType: 'OX', next: [...current(), sendMx], added: [sendMx], live })[0]).toMatch(/set "emailType"/);
+		expect(emailModeSwitchProblems({ currentType: 'OX', nextType: 'OX', next: [...current(), ...PE_MX], added: [], live })).toEqual([]);
+	});
+
+	it('refuses to leave Private Email mode without the live MX and DKIM records in the plan', () => {
+		const problems = emailModeSwitchProblems({ currentType: 'OX', nextType: 'MX', next: [...current(), sendMx], live });
+		expect(problems).toEqual([
+			expect.stringMatching(/MX mx1\.privateemail\.com at @ is served today/),
+			expect.stringMatching(/MX mx2\.privateemail\.com at @ is served today/),
+			expect.stringMatching(/TXT at default\._domainkey is served today/),
+		]);
+	});
+
+	it('allows the switch once the plan carries everything Private Email serves today', () => {
+		expect(emailModeSwitchProblems({ currentType: 'OX', nextType: 'MX', next: [...current(), sendMx, ...PE_MX, PE_DKIM], live })).toEqual([]);
+	});
+});
+
+function current() {
+	return parseHosts(XML).hosts;
+}

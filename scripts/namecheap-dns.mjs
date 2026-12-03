@@ -28,11 +28,16 @@
 // identical record is already there, so re-running a plan is a no-op. Use
 // append for TXT and CAA at a shared name. Everything else on the domain,
 // including its EmailType (mail mode), is preserved verbatim.
+// "emailType" (optional) changes the mail mode, e.g. "MX" to leave Private
+// Email mode ("OX") for custom MX. Leaving OX, or adding MX records while in
+// it, is refused unless the plan carries every MX and DKIM record public DNS
+// serves for Private Email today (emailModeSwitchProblems).
 
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseHosts, planHosts, setHostsParams } from './lib/namecheap-hosts.mjs';
+import { emailModeSwitchProblems, parseHosts, planHosts, setHostsParams } from './lib/namecheap-hosts.mjs';
+import { livePrivateEmail } from './lib/dns-posture.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const envFile = join(root, '.env');
@@ -115,10 +120,15 @@ if (cmd === 'list') {
   for (const entry of plan) {
     const { hosts: current, emailType } = await getZone(entry.domain);
     const { next, dropped, added } = planHosts(current, entry);
-    console.log(`\n${entry.domain} (${current.length} -> ${next.length} records, EmailType ${emailType || '(none)'})`);
+    const nextType = entry.emailType || emailType;
+    console.log(`\n${entry.domain} (${current.length} -> ${next.length} records, EmailType ${emailType || '(none)'}${nextType !== emailType ? ` -> ${nextType}` : ''})`);
     dropped.forEach((h) => console.log(`  - ${fmt(h)}`));
     added.forEach((h) => console.log(`  + ${fmt(h)}`));
-    if (!dropped.length && !added.length) {
+    if (emailType === 'OX') {
+      const problems = emailModeSwitchProblems({ currentType: emailType, nextType, next, added, live: await livePrivateEmail(entry.domain) });
+      if (problems.length) throw new Error(`${entry.domain}: refusing the mail-mode change:\n  ${problems.join('\n  ')}`);
+    }
+    if (!dropped.length && !added.length && nextType === emailType) {
       console.log('  no change');
       continue;
     }
@@ -126,10 +136,10 @@ if (cmd === 'list') {
     if (dryRun) continue;
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
     writeFileSync(join(backupDir, `${entry.domain}.${stamp}.json`), JSON.stringify({ emailType, hosts: current }, null, 2));
-    await api('namecheap.domains.dns.setHosts', setHostsParams(entry.domain, next, emailType));
+    await api('namecheap.domains.dns.setHosts', setHostsParams(entry.domain, next, nextType));
     await sleep(PACE_MS);
     const after = await getZone(entry.domain);
-    if (!sameSet(after.hosts, next) || (emailType && after.emailType !== emailType)) {
+    if (!sameSet(after.hosts, next) || (nextType && after.emailType !== nextType)) {
       throw new Error(`${entry.domain}: zone read back differs from the plan; previous state is in .namecheap-backups/${entry.domain}.${stamp}.json`);
     }
     console.log(`  applied and read back (backup in .namecheap-backups/)`);
