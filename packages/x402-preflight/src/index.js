@@ -26,6 +26,7 @@ export {
 	normalizeOrigin,
 	PREFLIGHT_SPEC,
 	PREFLIGHT_ENVELOPE_VERSION,
+	PREFLIGHT_PQ_PURPOSE,
 	DEFAULT_CLOCK_SKEW_MS,
 } from './verify.js';
 
@@ -84,6 +85,11 @@ function cached(origin, now) {
  * @param {string} origin        seller origin, e.g. 'https://three.ws'
  * @param {object} [opts]
  * @param {string} [opts.issuer]      pin the signer's public key you trust
+ * @param {{ keys: unknown, require?: boolean }} [opts.pq]
+ *   post-quantum policy: the pinned ML-DSA-87 key list (for three.ws, the
+ *   /.well-known/three-ws-pq-keys document) and whether a co-signature is
+ *   mandatory. Omitted, the co-signature is not checked and
+ *   `verification.pq.checked` is false.
  * @param {number} [opts.timeoutMs]   default 5000
  * @param {boolean} [opts.cache]      default true
  * @param {typeof fetch} [opts.fetch] inject a fetch (tests, proxies, edge)
@@ -95,6 +101,7 @@ function cached(origin, now) {
 export async function preflight(origin, opts = {}) {
 	const {
 		issuer,
+		pq,
 		timeoutMs = 5000,
 		cache = true,
 		fetch: fetchImpl = globalThis.fetch,
@@ -111,7 +118,13 @@ export async function preflight(origin, opts = {}) {
 
 	if (cache) {
 		const hit = cached(base, now);
-		if (hit) return { envelope: hit, verification: { valid: true, reason: 'cached' }, report: hit.report };
+		// A cached envelope is re-verified under THIS call's pins: an entry cached by
+		// a caller that pinned nothing must not satisfy one that pins an issuer or
+		// requires the post-quantum co-signature.
+		if (hit) {
+			const verification = verifyPreflight(hit, { issuer, subject: base, now, pq });
+			if (verification.valid) return { envelope: hit, verification: { ...verification, cached: true }, report: hit.report };
+		}
 	}
 
 	// A hung seller must not hang the buyer. Every request is deadlined, and the
@@ -153,7 +166,7 @@ export async function preflight(origin, opts = {}) {
 		throw new PreflightError('preflight response was not JSON', { code: 'malformed', origin: base });
 	}
 
-	const verification = verifyPreflight(envelope, { issuer, subject: base, now });
+	const verification = verifyPreflight(envelope, { issuer, subject: base, now, pq });
 	if (!verification.valid) {
 		throw new PreflightError(`preflight attestation did not verify: ${verification.reason}`, {
 			code: 'verification_failed',

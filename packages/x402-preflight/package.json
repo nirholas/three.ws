@@ -35,6 +35,8 @@
     "preflight",
     "attestation",
     "ed25519",
+    "ml-dsa",
+    "post-quantum",
     "solana",
     "base",
     "usdc",
@@ -59,6 +61,7 @@
   "dependencies": {
     "@noble/curves": "^2.2.0",
     "@noble/hashes": "^2.4.0",
+    "@noble/post-quantum": "0.7.1",
     "bs58": "^6.0.0"
   },
   "publishConfig": {

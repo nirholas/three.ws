@@ -14,18 +14,25 @@
 //     edited after signing is caught even before the signature is examined
 //   * the attestation must not be expired, and must not be stamped in the future
 //   * the subject must be the origin you asked about, when you say which
+//   * when you pass a post-quantum policy, the ML-DSA-87 co-signature
+//     (`envelope.pq`, construction in ./pq-cosign.js) must verify under a key
+//     you pinned, and must be present if you require it
 //
 // Spec: https://three.ws/docs/x402-preflight
 
 import { ed25519 } from '@noble/curves/ed25519.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import bs58 from 'bs58';
+import { evaluatePqCosign } from './pq-cosign.js';
 
 /** Report profile this SDK understands. */
 export const PREFLIGHT_SPEC = 'x402-preflight/1';
 
 /** Envelope version, and the domain separator mixed into the signed bytes. */
 export const PREFLIGHT_ENVELOPE_VERSION = 'threews.x402.preflight.v1';
+
+/** Purpose label the ML-DSA-87 co-signature binds to (three.ws/pq-cosign/v1). */
+export const PREFLIGHT_PQ_PURPOSE = 'x402-preflight';
 
 /** Tolerated clock difference between the signer's machine and yours. */
 export const DEFAULT_CLOCK_SKEW_MS = 30_000;
@@ -88,15 +95,29 @@ export function normalizeOrigin(value) {
  * @param {string} [expect.subject]     pin the origin the report must speak for
  * @param {number} [expect.now]         injected clock, for tests
  * @param {number} [expect.clockSkewMs]
- * @returns {{ valid: boolean, reason: string, issuer: string|null, digest: string|null, expired: boolean }}
+ * @param {{ keys: unknown, require?: boolean }} [expect.pq]
+ *   post-quantum policy. `keys` is the pinned ML-DSA-87 key list (the
+ *   /.well-known/three-ws-pq-keys document, or its `keys` array). A co-signature
+ *   that is present but does not verify under one of them always fails; with
+ *   `require: true` an envelope without one fails too, which is the only
+ *   defence against an attacker who forges ed25519 and simply drops the
+ *   co-signature. Omit it and the co-signature is not checked at all: the result
+ *   says so with `pq.checked === false`.
+ * @returns {{ valid: boolean, reason: string, issuer: string|null, digest: string|null, expired: boolean,
+ *             pq: { checked: boolean, present: boolean, verified?: boolean, reason?: string, kid?: string|null } }}
  */
-export function verifyPreflight(envelope, { issuer: expectedIssuer, subject, now, clockSkewMs = DEFAULT_CLOCK_SKEW_MS } = {}) {
+export function verifyPreflight(
+	envelope,
+	{ issuer: expectedIssuer, subject, now, clockSkewMs = DEFAULT_CLOCK_SKEW_MS, pq: pqPolicy } = {},
+) {
+	let pq = { checked: false, present: Boolean(envelope?.pq) };
 	const fail = (reason, digest = null) => ({
 		valid: false,
 		reason,
 		issuer: envelope?.issuer || null,
 		digest,
 		expired: false,
+		pq,
 	});
 
 	if (!envelope || typeof envelope !== 'object' || !envelope.report) return fail('not_an_envelope');
@@ -124,6 +145,16 @@ export function verifyPreflight(envelope, { issuer: expectedIssuer, subject, now
 	}
 	if (!ok) return fail('bad_signature', digest);
 
+	if (pqPolicy) {
+		const r = evaluatePqCosign(
+			envelope.pq,
+			{ purpose: PREFLIGHT_PQ_PURPOSE, issuer: envelope.issuer, message: signingMessage(digest) },
+			{ keys: pqPolicy.keys ?? [], require: pqPolicy.require === true },
+		);
+		pq = { checked: true, present: r.present, verified: r.verified, reason: r.reason, kid: r.kid };
+		if (!r.ok) return fail(r.reason, digest);
+	}
+
 	const at = typeof now === 'number' ? now : Date.now();
 	const expiresAt = Date.parse(envelope.report.expires_at || '');
 	if (!Number.isFinite(expiresAt)) return fail('no_expiry', digest);
@@ -131,12 +162,12 @@ export function verifyPreflight(envelope, { issuer: expectedIssuer, subject, now
 	// cached healthy report through an outage is the exact replay this format
 	// exists to prevent, so expiry is checked here and not left to the caller.
 	if (at - clockSkewMs > expiresAt) {
-		return { valid: false, reason: 'expired', issuer: envelope.issuer, digest, expired: true };
+		return { valid: false, reason: 'expired', issuer: envelope.issuer, digest, expired: true, pq };
 	}
 	const issuedAt = Date.parse(envelope.report.issued_at || '');
 	if (Number.isFinite(issuedAt) && issuedAt - clockSkewMs > at) return fail('issued_in_future', digest);
 
-	return { valid: true, reason: 'ok', issuer: envelope.issuer, digest, expired: false };
+	return { valid: true, reason: 'ok', issuer: envelope.issuer, digest, expired: false, pq };
 }
 
 /**
