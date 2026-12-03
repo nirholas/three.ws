@@ -30,7 +30,7 @@
 // safety rules.
 
 import './lib/gcloud-path.mjs';
-import { loadCloudRunEnv } from './lib/cloud-run-env.mjs';
+import { PROJECT, loadCloudRunEnv } from './lib/cloud-run-env.mjs';
 import { committedKeysDocument, readSeedVersion, seedSecretVersions, PQ_SEED_ENV, PQ_SEED_SECRET } from './lib/pq-attest-secret.mjs';
 import { SURFACES, backfillPqCosignatures, outstanding } from './lib/pq-backfill.mjs';
 import { fromBase64url, normalizePqKeys } from '../src/shared/pq-cosign.js';
@@ -68,11 +68,25 @@ function parseArgs(argv) {
 const opts = parseArgs(process.argv.slice(2));
 const say = opts.json ? () => {} : (line) => console.log(line);
 
+function gcloudFailure(err) {
+	console.error(`pq:backfill: ${err.message}`);
+	if (/auth|credential|reauthenticat|login/i.test(err.message)) {
+		console.error(`  gcloud auth has lapsed or the active account cannot reach ${PROJECT}: run gcloud auth login as the project owner,`);
+		console.error('  or prefix the command with CLOUDSDK_CORE_ACCOUNT=<owner account> when that account is already signed in.');
+	}
+	process.exit(1);
+}
+
 if (opts.prodEnv) {
-	const n = loadCloudRunEnv({
-		wanted: /^(DATABASE_URL|ATTEST_AGENT_SECRET_KEY|INFERENCE_SIGNING_KEY|INFERENCE_RECEIPT_SIGNING_KEY|PQ_ATTEST_SEED|S3_[A-Z_]+|STORAGE_FALLBACK_[A-Z_]+|PINATA_JWT|WEB3_STORAGE_TOKEN)$/,
-		required: ['DATABASE_URL', 'ATTEST_AGENT_SECRET_KEY'],
-	});
+	let n = 0;
+	try {
+		n = loadCloudRunEnv({
+			wanted: /^(DATABASE_URL|ATTEST_AGENT_SECRET_KEY|INFERENCE_SIGNING_KEY|INFERENCE_RECEIPT_SIGNING_KEY|PQ_ATTEST_SEED|S3_[A-Z_]+|STORAGE_FALLBACK_[A-Z_]+|PINATA_JWT|WEB3_STORAGE_TOKEN)$/,
+			required: ['DATABASE_URL', 'ATTEST_AGENT_SECRET_KEY'],
+		});
+	} catch (err) {
+		gcloudFailure(err);
+	}
 	say(`environment: three-ws-api Cloud Run (${n} vars, in memory only)`);
 } else {
 	say('environment: this shell (pass --prod-env to act on production)');
@@ -86,12 +100,17 @@ if (process.env[PQ_SEED_ENV] && !opts.seedVersion) {
 	seedBytes = fromBase64url(String(process.env[PQ_SEED_ENV]).trim());
 } else {
 	if (!opts.prodEnv && !opts.seedVersion) usage(`${PQ_SEED_ENV} is not set; export it or pass --prod-env`);
-	const version = opts.seedVersion || seedSecretVersions()[0];
+	let version = opts.seedVersion;
+	try {
+		version ||= seedSecretVersions()[0];
+		if (version) seedBytes = readSeedVersion(version);
+	} catch (err) {
+		gcloudFailure(err);
+	}
 	if (!version) {
 		console.error(`pq:backfill: Secret Manager holds no enabled version of ${PQ_SEED_SECRET}. Run npm run pq:attest-key -- init --apply first.`);
 		process.exit(1);
 	}
-	seedBytes = readSeedVersion(version);
 	seedSource = `${PQ_SEED_SECRET} version ${version}`;
 }
 

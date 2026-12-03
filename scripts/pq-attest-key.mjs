@@ -68,7 +68,10 @@ function usage(msg) {
 
 function fail(msg) {
 	console.error(`pq:attest-key: ${msg}`);
-	if (/auth|credential|reauthenticat|login/i.test(msg)) console.error('  gcloud needs a fresh login: gcloud auth login');
+	if (/auth|credential|reauthenticat|login/i.test(msg)) {
+		console.error(`  gcloud auth has lapsed or the active account cannot reach ${PROJECT}: run gcloud auth login as the project owner,`);
+		console.error('  or prefix the command with CLOUDSDK_CORE_ACCOUNT=<owner account> when that account is already signed in.');
+	}
 	process.exit(1);
 }
 
