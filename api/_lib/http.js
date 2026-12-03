@@ -892,8 +892,11 @@ export function wrapCron(handler, { requireWriteCapacity = false, maxDurationMs 
 				await handler(req, res, ...rest);
 				// A handler that reports its own failure as a 5xx (instead of throwing)
 				// failed too; recording it as healthy hid a broken cron on the ops board.
+				// So did an auth or routing refusal (401/403/404: a rotated scheduler
+				// credential, a job name the dispatcher dropped): the job never ran.
+				// Other 4xx answers are deliberate skips and stay healthy.
 				if (timedOut) return;
-				const failed = res.statusCode >= 500;
+				const failed = res.statusCode >= 500 || [401, 403, 404].includes(res.statusCode);
 				writeHeartbeat(failed
 					? { ok: false, t: t0, ms: Date.now() - t0, err: `answered HTTP ${res.statusCode}` }
 					: { ok: true, t: t0, ms: Date.now() - t0 });

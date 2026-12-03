@@ -196,7 +196,7 @@ export const maxDuration = 300;
 export default wrapCron(
 	async (req, res) => {
 		const name = req.query?.name;
-		const handler = typeof name === 'string' ? HANDLERS[name] : null;
+		const handler = typeof name === 'string' && Object.hasOwn(HANDLERS, name) ? HANDLERS[name] : null;
 		if (!handler) return error(res, 404, 'not_found', 'unknown cron');
 		return handler(req, res);
 	},
