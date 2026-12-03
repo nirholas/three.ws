@@ -34,6 +34,10 @@ import { ed25519 } from '@noble/curves/ed25519.js';
 import bs58 from 'bs58';
 
 import { sha256Hex } from './provenance-3d.js';
+import { evaluatePqCosign } from '../../src/shared/pq-cosign.js';
+
+// Purpose label the ML-DSA-87 co-signature binds to (src/shared/pq-cosign.js).
+export const RUN_RECEIPT_PQ_PURPOSE = 'run-receipt';
 
 export const RUN_RECEIPT_TYPE = 'three-run-receipt/v1';
 const TAG = Buffer.from(`${RUN_RECEIPT_TYPE}\n`, 'utf8');
@@ -589,18 +593,25 @@ export function receiptHash(receipt) {
 
 /**
  * Sign a finished receipt with an ed25519 key (64-byte secret key or 32-byte
- * seed). Returns the envelope { receipt, sha256, signature, signer }.
+ * seed). Returns the envelope { receipt, sha256, signature, signer, pq? }.
+ *
+ * With `pq` (a co-signer from api/_lib/pq-attester.js) the envelope also
+ * carries an ML-DSA-87 co-signature over the same tagged bytes, bound to the
+ * signer, so the receipt stays unforgeable if ed25519 is broken.
  */
-export function signReceipt(receipt, secretKey) {
+export function signReceipt(receipt, secretKey, { pq } = {}) {
 	if (!secretKey || secretKey.length < 32) throw new Error('signReceipt: a 32-byte seed or 64-byte secret key is required');
 	const seed = secretKey.slice(0, 32);
 	const msg = Buffer.concat([TAG, canonicalReceiptBytes(receipt)]);
-	return {
+	const signer = bs58.encode(ed25519.getPublicKey(seed));
+	const envelope = {
 		receipt,
 		sha256: receiptHash(receipt),
 		signature: bs58.encode(ed25519.sign(msg, seed)),
-		signer: bs58.encode(ed25519.getPublicKey(seed)),
+		signer,
 	};
+	if (pq) envelope.pq = pq.cosign({ purpose: RUN_RECEIPT_PQ_PURPOSE, issuer: signer, message: msg });
+	return envelope;
 }
 
 /**
@@ -608,9 +619,14 @@ export function signReceipt(receipt, secretKey) {
  * it the check proves only that the receipt is internally consistent and was
  * signed by the key it names.
  *
- * @returns {{ ok: boolean, checks: Array<{ name: string, ok: boolean, detail?: string }> }}
+ * `pq` is the post-quantum policy ({ keys, require }). A `post-quantum` check is
+ * added whenever the envelope carries a co-signature or the policy requires one;
+ * a co-signature that is present but does not verify under a pinned key fails,
+ * and so does a missing one when required.
+ *
+ * @returns {{ ok: boolean, checks: Array<{ name: string, ok: boolean, detail?: string }>, pq?: object }}
  */
-export function verifyReceipt(envelope, { trustedSigner } = {}) {
+export function verifyReceipt(envelope, { trustedSigner, pq: pqPolicy } = {}) {
 	const checks = [];
 	const check = (name, ok, detail) => {
 		checks.push(detail ? { name, ok, detail } : { name, ok });
@@ -625,13 +641,26 @@ export function verifyReceipt(envelope, { trustedSigner } = {}) {
 		check('signature', false, 'the receipt is unsigned');
 		return { ok: false, checks };
 	}
+	const msg = Buffer.concat([TAG, canonicalReceiptBytes(r)]);
 	let sigOk = false;
 	try {
-		sigOk = ed25519.verify(bs58.decode(envelope.signature), Buffer.concat([TAG, canonicalReceiptBytes(r)]), bs58.decode(envelope.signer));
+		sigOk = ed25519.verify(bs58.decode(envelope.signature), msg, bs58.decode(envelope.signer));
 	} catch {
 		sigOk = false;
 	}
 	check('signature', sigOk, 'ed25519 signature over the tagged canonical bytes');
 	if (trustedSigner) check('signer', envelope.signer === trustedSigner, 'signed by the pinned three.ws key');
-	return { ok: checks.every((c) => c.ok), checks };
+	const pq = evaluatePqCosign(envelope.pq, { purpose: RUN_RECEIPT_PQ_PURPOSE, issuer: envelope.signer, message: msg }, pqPolicy);
+	if (pq.present || !pq.ok) {
+		check(
+			'post-quantum',
+			pq.ok,
+			pq.ok
+				? `ML-DSA-87 co-signature by ${pq.kid}`
+				: pq.reason === 'pq_required'
+					? 'no ML-DSA-87 co-signature, and this verifier requires one'
+					: `ML-DSA-87 co-signature does not verify (${pq.reason})`,
+		);
+	}
+	return { ok: checks.every((c) => c.ok), checks, pq };
 }

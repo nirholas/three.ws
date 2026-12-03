@@ -26,6 +26,8 @@ import {
 	verifyReceipt,
 	receiptHash,
 } from '../api/_lib/run-receipt.js';
+import { pqSignerFromSeed, _resetPqAttesterForTests } from '../api/_lib/pq-attester.js';
+import { toBase64url } from '../src/shared/pq-cosign.js';
 import { summarizeStats, inspectRiggedGlb, engineLabel, sealReceipt, resetSigningKeyCache } from '../api/_lib/run-receipt-store.js';
 import { attachReceipt } from '../api/_mcp-studio/receipts.js';
 import { dispatch as rawDispatch } from '../api/_mcp-studio/dispatch.js';
@@ -249,6 +251,50 @@ describe('run receipt core', () => {
 		const unsigned = { ...env, signature: null, signer: null };
 		expect(verifyReceipt(unsigned).ok).toBe(false);
 	});
+
+	describe('ML-DSA-87 co-signature (post-quantum)', () => {
+		const pqSigner = pqSignerFromSeed(new Uint8Array(32).fill(21));
+		const keys = [{ alg: 'ML-DSA-87', kid: pqSigner.kid, publicKey: toBase64url(pqSigner.publicKey) }];
+		const seed = new Uint8Array(32).fill(3);
+		const receipt = () => finishReceipt(startReceipt({ tool: 'mesh_forge', prompt: 'p', id: 'rr_81qbfUbiZNqSTD6rVmjCoA', now: 0 }), { now: 1 });
+
+		it('co-signs without touching the receipt hash or the ed25519 signature', () => {
+			const plain = signReceipt(receipt(), seed);
+			const env = signReceipt(receipt(), seed, { pq: pqSigner });
+			expect(env.sha256).toBe(plain.sha256);
+			expect(env.signature).toBe(plain.signature);
+			expect(env.pq).toMatchObject({ v: 1, alg: 'ML-DSA-87', kid: pqSigner.kid });
+			const v = verifyReceipt(env, { trustedSigner: env.signer, pq: { keys, require: true } });
+			expect(v.ok).toBe(true);
+			expect(v.checks.find((c) => c.name === 'post-quantum')).toMatchObject({ ok: true });
+		});
+
+		it('adds no post-quantum check to a classical receipt unless one is required', () => {
+			const env = signReceipt(receipt(), seed);
+			expect(verifyReceipt(env, { pq: { keys } }).checks.some((c) => c.name === 'post-quantum')).toBe(false);
+			const v = verifyReceipt(env, { pq: { keys, require: true } });
+			expect(v.ok).toBe(false);
+			expect(v.checks.find((c) => c.name === 'post-quantum').ok).toBe(false);
+			expect(v.pq.reason).toBe('pq_required');
+		});
+
+		it('fails a co-signature moved to another receipt, or under an unpinned key', () => {
+			const a = signReceipt(receipt(), seed, { pq: pqSigner });
+			const other = finishReceipt(startReceipt({ tool: 'forge_avatar', prompt: 'q' }), {});
+			const b = signReceipt(other, seed);
+			expect(verifyReceipt({ ...b, pq: a.pq }, { pq: { keys } }).pq.reason).toBe('pq_signature_invalid');
+			const stranger = signReceipt(receipt(), seed, { pq: pqSignerFromSeed(new Uint8Array(32).fill(22)) });
+			expect(verifyReceipt(stranger, { pq: { keys } }).ok).toBe(false);
+			expect(verifyReceipt(stranger, { pq: { keys } }).pq.reason).toBe('pq_key_unknown');
+		});
+
+		it('fails a co-signature re-bound to another signer', () => {
+			const env = signReceipt(receipt(), seed, { pq: pqSigner });
+			const otherSeed = new Uint8Array(32).fill(4);
+			const resigned = signReceipt(receipt(), otherSeed);
+			expect(verifyReceipt({ ...resigned, pq: env.pq }, { pq: { keys } }).pq.reason).toBe('pq_signature_invalid');
+		});
+	});
 });
 
 describe('run receipt store', () => {
@@ -267,6 +313,47 @@ describe('run receipt store', () => {
 		expect(env.signature).toBeNull();
 		expect(env.signer).toBeNull();
 		expect(env.sha256).toBe(receiptHash(r));
+	});
+
+	it('co-signs with the platform post-quantum key and verifies under the server policy', async () => {
+		const savedPq = process.env.PQ_ATTEST_SEED;
+		const pqSeed = new Uint8Array(32).fill(23);
+		process.env.ATTEST_AGENT_SECRET_KEY = JSON.stringify(Array(32).fill(9));
+		process.env.PQ_ATTEST_SEED = toBase64url(pqSeed);
+		resetSigningKeyCache();
+		_resetPqAttesterForTests();
+		try {
+			const { verifyStoredReceipt } = await import('../api/_lib/run-receipt-store.js');
+			const env = await sealReceipt(finishReceipt(startReceipt({ tool: 'mesh_forge', prompt: 'p' }), {}));
+			expect(env.pq.kid).toBe(pqSignerFromSeed(pqSeed).kid);
+			const v = await verifyStoredReceipt(env);
+			expect(v.ok).toBe(true);
+			expect(v.checks.map((c) => c.name)).toContain('post-quantum');
+		} finally {
+			if (savedPq === undefined) delete process.env.PQ_ATTEST_SEED;
+			else process.env.PQ_ATTEST_SEED = savedPq;
+			_resetPqAttesterForTests();
+		}
+	});
+
+	it('seals ed25519-only and says so when the post-quantum seed is malformed', async () => {
+		const savedPq = process.env.PQ_ATTEST_SEED;
+		process.env.ATTEST_AGENT_SECRET_KEY = JSON.stringify(Array(32).fill(9));
+		process.env.PQ_ATTEST_SEED = 'not/base64url+';
+		resetSigningKeyCache();
+		_resetPqAttesterForTests();
+		const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			const env = await sealReceipt(finishReceipt(startReceipt({ tool: 'mesh_forge', prompt: 'p' }), {}));
+			expect(env.signature).toBeTruthy();
+			expect(env.pq).toBeUndefined();
+			expect(errSpy).toHaveBeenCalledWith(expect.stringContaining('post-quantum'), expect.anything());
+		} finally {
+			errSpy.mockRestore();
+			if (savedPq === undefined) delete process.env.PQ_ATTEST_SEED;
+			else process.env.PQ_ATTEST_SEED = savedPq;
+			_resetPqAttesterForTests();
+		}
 	});
 
 	it('maps engine ids to their public label and hides unknown ones', () => {

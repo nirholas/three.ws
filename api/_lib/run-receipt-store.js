@@ -15,6 +15,7 @@ import { sql } from './db.js';
 import { BACKENDS } from './forge-tiers.js';
 import { analyzeGlb } from '../../src/rig-report.js';
 import { isReceiptId, signReceipt, receiptHash, verifyReceipt } from './run-receipt.js';
+import { loadPqAttester, pqVerifyPolicy } from './pq-attester.js';
 
 // A write gets this long before the tool answers without waiting for it. The
 // row still lands; the caller just does not sit behind a slow database.
@@ -59,8 +60,16 @@ export function resetSigningKeyCache() {
 export async function sealReceipt(receipt) {
 	const key = await signingKey();
 	if (key) {
+		// The ML-DSA-87 co-signer. A malformed seed is logged as an error and the
+		// receipt is sealed ed25519-only: a receipt never gates the run it records.
+		let pq = null;
 		try {
-			return signReceipt(receipt, key);
+			pq = loadPqAttester();
+		} catch (err) {
+			console.error('[run-receipt] post-quantum co-signing key is misconfigured, sealing ed25519-only:', err?.message || err);
+		}
+		try {
+			return signReceipt(receipt, key, { pq });
 		} catch (err) {
 			console.warn('[run-receipt] sign failed, sealing unsigned:', err?.message || err);
 		}
@@ -103,11 +112,12 @@ export function saveReceipt(envelope, { jobRef = null } = {}) {
 	const r = envelope?.receipt;
 	if (!r || !isReceiptId(r.id)) return Promise.resolve(false);
 	const write = sql`
-		insert into run_receipts (id, tool, outcome, job_ref, body, sha256, signature, signer)
+		insert into run_receipts (id, tool, outcome, job_ref, body, sha256, signature, signer, pq)
 		values (
 			${r.id}, ${r.tool}, ${r.outcome}, ${jobRef},
 			${JSON.stringify(r)}::jsonb, ${envelope.sha256},
-			${envelope.signature}, ${envelope.signer}
+			${envelope.signature}, ${envelope.signer},
+			${envelope.pq ? JSON.stringify(envelope.pq) : null}::jsonb
 		)
 		on conflict (id) do update set
 			outcome = excluded.outcome,
@@ -116,6 +126,7 @@ export function saveReceipt(envelope, { jobRef = null } = {}) {
 			sha256 = excluded.sha256,
 			signature = excluded.signature,
 			signer = excluded.signer,
+			pq = excluded.pq,
 			updated_at = now()
 	`;
 	return bounded(write, WRITE_WAIT_MS);
@@ -124,12 +135,13 @@ export function saveReceipt(envelope, { jobRef = null } = {}) {
 function rowToEnvelope(row) {
 	if (!row) return null;
 	const receipt = typeof row.body === 'string' ? JSON.parse(row.body) : row.body;
-	return { receipt, sha256: row.sha256, signature: row.signature || null, signer: row.signer || null };
+	const pq = typeof row.pq === 'string' ? JSON.parse(row.pq) : row.pq || null;
+	return { receipt, sha256: row.sha256, signature: row.signature || null, signer: row.signer || null, ...(pq ? { pq } : {}) };
 }
 
 export async function loadReceipt(id) {
 	if (!isReceiptId(id)) return null;
-	const [row] = await sql`select body, sha256, signature, signer from run_receipts where id = ${id} limit 1`;
+	const [row] = await sql`select body, sha256, signature, signer, pq from run_receipts where id = ${id} limit 1`;
 	return rowToEnvelope(row);
 }
 
@@ -142,7 +154,7 @@ export async function loadReceiptForJob(ref) {
 	if (!ref) return null;
 	try {
 		const [row] = await sql`
-			select body, sha256, signature, signer from run_receipts
+			select body, sha256, signature, signer, pq from run_receipts
 			where job_ref = ${ref}
 			order by created_at desc limit 1
 		`;
@@ -153,10 +165,13 @@ export async function loadReceiptForJob(ref) {
 	}
 }
 
-/** Re-check a stored envelope with the pure verifier, pinned to our live key when we have one. */
+/**
+ * Re-check a stored envelope with the pure verifier, pinned to our live key when
+ * we have one, and under the server's post-quantum policy.
+ */
 export async function verifyStoredReceipt(envelope) {
 	const trustedSigner = await receiptSignerPublicKey();
-	return verifyReceipt(envelope, trustedSigner ? { trustedSigner } : {});
+	return verifyReceipt(envelope, { ...(trustedSigner ? { trustedSigner } : {}), pq: pqVerifyPolicy() });
 }
 
 export const STATS_MIN_DAYS = 1;

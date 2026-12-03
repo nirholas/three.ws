@@ -284,7 +284,7 @@ function verificationPanel(data) {
 	const r = data.receipt;
 	const cmd = `node scripts/run-receipt-verify.mjs ${r.id}${data.signer ? ` --signer ${data.signer}` : ''}`;
 	const download = () => {
-		const blob = new Blob([JSON.stringify({ receipt: data.receipt, sha256: data.sha256, signature: data.signature, signer: data.signer }, null, 2)], { type: 'application/json' });
+		const blob = new Blob([JSON.stringify({ receipt: data.receipt, sha256: data.sha256, signature: data.signature, signer: data.signer, ...(data.pq ? { pq: data.pq } : {}) }, null, 2)], { type: 'application/json' });
 		const a = el('a', { href: URL.createObjectURL(blob), download: `${r.id}.json` });
 		document.body.append(a);
 		a.click();

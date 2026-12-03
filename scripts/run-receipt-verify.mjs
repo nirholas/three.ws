@@ -5,17 +5,23 @@
 //   node scripts/run-receipt-verify.mjs https://three.ws/runs/rr_…
 //   node scripts/run-receipt-verify.mjs ./receipt.json         a saved envelope, no network at all
 //   --signer <base58>   pin the issuer key (fails unless the receipt was signed by it)
+//   --require-pq        fail unless the receipt carries a valid ML-DSA-87 co-signature
 //   --base <origin>     fetch from another deployment (default https://three.ws)
 //   --json              print the verification result as JSON
 //
 // The check runs locally with the same pure verifier the server uses
 // (api/_lib/run-receipt.js verifyReceipt): sha256 of the canonical receipt, then
-// the ed25519 signature over the domain-tagged bytes. The server's own
+// the ed25519 signature over the domain-tagged bytes, then any ML-DSA-87
+// co-signature against the post-quantum keys pinned in git
+// (data/pq-attest-keys.json, docs/security/post-quantum.md). The server's own
 // `verification` field is ignored; the point is not to take its word for it.
 // Exit code 0 when every check passes, 1 otherwise.
 
 import { readFileSync, existsSync } from 'node:fs';
 import { verifyReceipt } from '../api/_lib/run-receipt.js';
+
+// The post-quantum keys pinned from git, never fetched from the server being checked.
+const PINNED_PQ_KEYS = JSON.parse(readFileSync(new URL('../data/pq-attest-keys.json', import.meta.url), 'utf8'));
 
 const argv = process.argv.slice(2);
 const flag = (name) => {
@@ -23,12 +29,13 @@ const flag = (name) => {
 	return i >= 0 ? argv.splice(i, 2)[1] : undefined;
 };
 const asJson = argv.includes('--json') ? (argv.splice(argv.indexOf('--json'), 1), true) : false;
+const requirePq = argv.includes('--require-pq') ? (argv.splice(argv.indexOf('--require-pq'), 1), true) : false;
 const signer = flag('--signer');
 const base = (flag('--base') || 'https://three.ws').replace(/\/$/, '');
 const target = argv[0];
 
 if (!target) {
-	console.error('usage: node scripts/run-receipt-verify.mjs <rr_id | receipt URL | envelope.json> [--signer <base58>] [--base <origin>] [--json]');
+	console.error('usage: node scripts/run-receipt-verify.mjs <rr_id | receipt URL | envelope.json> [--signer <base58>] [--require-pq] [--base <origin>] [--json]');
 	process.exit(2);
 }
 
@@ -46,8 +53,11 @@ const MARK = { met: 'MET      ', recovered: 'RECOVERED', missed: 'MISSED   ', sk
 
 try {
 	const envelope = await loadEnvelope(target);
-	const { receipt, sha256, signature, signer: signedBy } = envelope;
-	const result = verifyReceipt({ receipt, sha256, signature, signer: signedBy }, signer ? { trustedSigner: signer } : {});
+	const { receipt, sha256, signature, signer: signedBy, pq } = envelope;
+	const result = verifyReceipt(
+		{ receipt, sha256, signature, signer: signedBy, pq },
+		{ ...(signer ? { trustedSigner: signer } : {}), pq: { keys: PINNED_PQ_KEYS, require: requirePq } },
+	);
 	if (asJson) {
 		console.log(JSON.stringify({ id: receipt?.id, outcome: receipt?.outcome, signer: signedBy, ...result }, null, 2));
 	} else {

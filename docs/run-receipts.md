@@ -78,10 +78,13 @@ A real one, from a proof run on 2026-10-11 (stages trimmed to three of eight):
 It is stored inside a signed envelope:
 
 ```json
-{ "receipt": { … }, "sha256": "<hex of the canonical bytes>", "signature": "<base58 ed25519>", "signer": "<base58 public key>" }
+{ "receipt": { … }, "sha256": "<hex of the canonical bytes>", "signature": "<base58 ed25519>", "signer": "<base58 public key>",
+  "pq": { "v": 1, "alg": "ML-DSA-87", "kid": "mldsa87:<32 hex>", "sig": "<base64url>" } }
 ```
 
 The signature covers `three-run-receipt/v1` + `\n` + the canonical JSON of the receipt (keys sorted, no whitespace).
+
+`pq` is a post-quantum co-signature: ML-DSA-87 (FIPS 204) over the same tagged bytes, bound to purpose `run-receipt` and to `signer`, under the `three.ws/pq-cosign/v1` construction in [docs/security/post-quantum.md](security/post-quantum.md). It keeps a receipt unforgeable if ed25519 is ever broken. Receipts sealed before the platform key was configured carry no `pq` until `npm run pq:backfill` co-signs them.
 
 ## Verify one yourself
 
@@ -91,9 +94,10 @@ The server verifies every receipt it serves, but you do not have to trust it:
 node scripts/run-receipt-verify.mjs rr_81qbfUbiZNqSTD6rVmjCoA
 node scripts/run-receipt-verify.mjs https://three.ws/runs/rr_81qbfUbiZNqSTD6rVmjCoA --signer <pinned key>
 node scripts/run-receipt-verify.mjs ./downloaded-receipt.json --json
+node scripts/run-receipt-verify.mjs rr_81qbfUbiZNqSTD6rVmjCoA --require-pq
 ```
 
-The verifier fetches the envelope (or reads a downloaded file). It then recomputes the hash and checks the ed25519 signature locally, and optionally checks the signer against a key you pinned. It prints every stage and exits non-zero on any failed check. Changing one character of any stage breaks it.
+The verifier fetches the envelope (or reads a downloaded file). It then recomputes the hash and checks the ed25519 signature locally, and optionally checks the signer against a key you pinned. Any ML-DSA-87 co-signature is checked against the post-quantum keys pinned in git (`data/pq-attest-keys.json`); a co-signature that does not verify fails, and `--require-pq` also fails a receipt that has none. It prints every stage and exits non-zero on any failed check. Changing one character of any stage breaks it.
 
 The signing key is the platform attestation key (`ATTEST_AGENT_SECRET_KEY`). Its public half is returned as `signer` by `GET /api/runs?stats=1`. A deployment without the key still writes receipts, hashed but marked unsigned, and the page says so.
 
