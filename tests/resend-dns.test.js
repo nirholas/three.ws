@@ -70,6 +70,37 @@ describe('resendPlans', () => {
 		expect(dkim.add).toContainEqual({ name: 'links', type: 'CNAME', address: 'links1.resend-dns.com', ttl: '1800' });
 	});
 
+	it('writes a subdomain sender (agent mail on agents.three.ws) into the three.ws zone, whichever way Resend names its records', () => {
+		const sub = (records) => detail(records, { name: 'agents.three.ws' });
+		const zoneRelative = resendPlans('agents.three.ws', sub([
+			{ ...DKIM, name: 'resend._domainkey.agents' },
+			{ ...SPF_TXT, name: 'send.agents' },
+			{ ...SPF_MX, name: 'send.agents' },
+			{ ...RECEIVING, name: 'agents' },
+		]), { live, zone: 'three.ws' });
+		const domainRelative = resendPlans('agents.three.ws', sub([
+			{ ...DKIM, name: 'resend._domainkey' },
+			{ ...SPF_TXT, name: 'send' },
+			{ ...SPF_MX, name: 'send' },
+			{ ...RECEIVING, name: '@' },
+		]), { live, zone: 'three.ws' });
+		for (const { dkim, mx, skipped } of [zoneRelative, domainRelative]) {
+			expect(dkim.domain).toBe('three.ws');
+			expect(dkim.add.map((r) => `${r.type} ${r.name}`)).toEqual(['TXT resend._domainkey.agents', 'TXT send.agents']);
+			expect(mx.domain).toBe('three.ws');
+			expect(mx.add.map((r) => `${r.type} ${r.name} ${r.address}`)).toEqual([
+				'MX send.agents feedback-smtp.us-east-1.amazonses.com',
+				'MX agents inbound-smtp.us-east-1.amazonaws.com',
+			]);
+			expect(mx.append.filter((r) => r.type === 'MX').map((r) => r.name)).toEqual(['@', '@']);
+			expect(skipped).toEqual([]);
+		}
+	});
+
+	it('refuses a zone the sending domain is not inside', () => {
+		expect(() => resendPlans('agents.three.ws', detail([DKIM], { name: 'agents.three.ws' }), { live, zone: 'other.ws' })).toThrow(/not inside the other\.ws zone/);
+	});
+
 	it('refuses records for a different domain than the one asked for', () => {
 		expect(() => resendPlans('three.ws', detail([DKIM], { name: 'agents.three.ws' }), { live })).toThrow(/agents\.three\.ws/);
 	});

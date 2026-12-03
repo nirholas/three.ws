@@ -20,16 +20,26 @@ const TTL = '1800'; // Namecheap "automatic"
 const unquote = (v) => String(v).replace(/^"([\s\S]*)"$/, '$1');
 
 /**
- * @param {string} domain
+ * @param {string} domain the sending domain on Resend
  * @param {object} detail Resend GET /domains/:id response
- * @param {{ live: { mx: string[], mxPref?: Record<string, string>, txt: Record<string, string[]>, cname?: Record<string, string>, srv?: Record<string, object[]> } }} o public DNS for Private Email today (livePrivateEmail)
+ * @param {{ live: { mx: string[], mxPref?: Record<string, string>, txt: Record<string, string[]>, cname?: Record<string, string>, srv?: Record<string, object[]> }, zone?: string }} o
+ *   live: public DNS for Private Email in the zone today (livePrivateEmail); zone: the Namecheap domain holding the records (defaults to domain)
  */
-export function resendPlans(domain, detail, { live }) {
+export function resendPlans(domain, detail, { live, zone = domain }) {
 	if (String(detail.name).toLowerCase() !== domain) throw new Error(`Resend returned records for ${detail.name}, not ${domain}`);
+	if (domain !== zone && !domain.endsWith(`.${zone}`)) throw new Error(`${domain} is not inside the ${zone} zone`);
+	// Record names in the plan are relative to the Namecheap zone. For a
+	// subdomain sender (agents.three.ws in the three.ws zone) Resend may name a
+	// record relative to the zone (`send.agents`) or to the sending domain
+	// (`send`); both land on the same zone-relative name.
+	const sub = domain === zone ? '' : domain.slice(0, -(zone.length + 1));
 	const rel = (name) => {
 		const n = String(name || '@').toLowerCase().replace(/\.$/, '');
-		if (n === domain || n === '@' || n === '') return '@';
-		return n.endsWith(`.${domain}`) ? n.slice(0, -(domain.length + 1)) : n;
+		if (n === domain || n === '@' || n === '') return sub || '@';
+		if (n === zone) return '@';
+		if (n.endsWith(`.${zone}`)) return n.slice(0, -(zone.length + 1));
+		if (!sub || n === sub || n.endsWith(`.${sub}`)) return n;
+		return `${n}.${sub}`;
 	};
 	const tracking = Boolean(detail.open_tracking || detail.click_tracking);
 	const dkimAdds = [];
@@ -52,7 +62,7 @@ export function resendPlans(domain, detail, { live }) {
 		}
 	}
 	const mx = mxAdds.length ? {
-		domain,
+		domain: zone,
 		emailType: 'MX',
 		add: mxAdds,
 		append: [
@@ -71,5 +81,5 @@ export function resendPlans(domain, detail, { live }) {
 			for (const r of records) skipped.push(`SRV ${name} ${r.priority} ${r.weight} ${r.port} ${r.target}: served today for mail-client autodiscover; check \`node scripts/namecheap-dns.mjs get ${domain}\` lists it before applying the mx plan, or add it in the Namecheap dashboard first`);
 		}
 	}
-	return { dkim: dkimAdds.length ? { domain, add: dkimAdds } : null, mx, skipped };
+	return { dkim: dkimAdds.length ? { domain: zone, add: dkimAdds } : null, mx, skipped };
 }

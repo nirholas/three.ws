@@ -4,7 +4,11 @@
 // mail (api/_lib/email.js, from notifications@three.ws); without its DKIM key
 // in DNS that mail is not DMARC-aligned. Runbook: docs/ops/dns-security.md.
 //
-//   node scripts/resend-dns-plan.mjs [domain]        # default three.ws
+//   node scripts/resend-dns-plan.mjs [domain] [--zone <zone>]   # default three.ws
+//
+// A subdomain sender (agent mail on agents.three.ws, api/_lib/mail/config.js)
+// is written into its parent Namecheap zone: --zone defaults to the domain's
+// last two labels.
 //
 // Needs RESEND_API_KEY in the environment or .env (production holds it on the
 // three-ws-api Cloud Run service). Writes, under .namecheap-plans/ (ignored):
@@ -30,7 +34,11 @@ if (!KEY) {
 	process.exit(2);
 }
 
-const domain = (process.argv[2] || 'three.ws').toLowerCase();
+const args = process.argv.slice(2);
+const zoneAt = args.indexOf('--zone');
+const zoneArg = zoneAt >= 0 ? args.splice(zoneAt, 2)[1] : null;
+const domain = (args[0] || 'three.ws').toLowerCase();
+const zone = (zoneArg || domain.split('.').slice(-2).join('.')).toLowerCase();
 
 async function resend(path) {
 	const res = await fetch(`https://api.resend.com${path}`, {
@@ -53,7 +61,7 @@ const detail = await resend(`/domains/${found.id}`);
 console.log(`${domain}: Resend status ${detail.status}, region ${detail.region}, sending ${detail.capabilities?.sending ?? '?'}`);
 for (const r of detail.records || []) console.log(`  ${String(r.status).padEnd(18)} ${r.record.padEnd(9)} ${r.type.padEnd(6)} ${r.name}`);
 
-const { dkim, mx, skipped } = resendPlans(domain, detail, { live: await livePrivateEmail(domain) });
+const { dkim, mx, skipped } = resendPlans(domain, detail, { live: await livePrivateEmail(zone), zone });
 skipped.forEach((s) => console.log(`  skipped: ${s}`));
 
 const outDir = join(root, '.namecheap-plans');
