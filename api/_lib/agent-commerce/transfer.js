@@ -99,6 +99,31 @@ function buildInstructions({ from, to, spec, atomics, mintInfo, reference, memo 
 }
 
 /**
+ * Record the landed signature on the reservation. The money has already moved,
+ * so this never throws: a throw here would tell the caller the send failed, and
+ * a caller that retries or reopens on failure (a bounty payout, an agent
+ * retrying agent_send) would pay twice. One retry covers a transient database
+ * error; past that the reservation stays pending, still counting against the
+ * daily cap, and the signature is logged for reconciliation.
+ */
+async function finalizeReservation(reservationId, { signature, usd }) {
+	const patch = { status: 'confirmed', signature, usd: usd ?? undefined, meta: { settled_at: new Date().toISOString() } };
+	for (let attempt = 1; attempt <= 2; attempt++) {
+		try {
+			await updateCustodyEvent(reservationId, patch);
+			return;
+		} catch (err) {
+			if (attempt === 2) {
+				console.error(
+					`[agent-commerce] transfer landed but the custody row was not finalized: reservation=${reservationId} signature=${signature}:`,
+					err?.message || err,
+				);
+			}
+		}
+	}
+}
+
+/**
  * Send `atomics` of `asset` from the agent's wallet to `recipient`.
  *
  * @param {object} o
@@ -175,7 +200,7 @@ export async function agentTransfer({
 		throw new CommerceError('transfer_failed', `The transfer did not go through: ${(err?.message || 'unknown error').slice(0, 200)}`, 502);
 	}
 
-	await updateCustodyEvent(reservationId, { status: 'confirmed', signature, usd: usd ?? undefined, meta: { settled_at: new Date().toISOString() } });
+	await finalizeReservation(reservationId, { signature, usd });
 	return {
 		signature,
 		usd,

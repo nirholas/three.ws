@@ -385,7 +385,12 @@ export async function confirmBountyPayout({ userId, bountyId, submissionId, prev
 		throw err;
 	}
 	if (out.status === 'sent') {
-		await closeBounty({ bountyId, submissionId, signature: out.signature, rewardSol: bounty.reward_sol });
+		// The reward left the wallet. If closing fails the bounty stays
+		// 'resolving' (which already blocks a second payout) and the signature is
+		// logged; the payer still learns it was paid.
+		await closeBounty({ bountyId, submissionId, signature: out.signature, rewardSol: bounty.reward_sol }).catch((err) => {
+			console.error(`[coin-control] bounty ${bountyId} paid (${out.signature}) but could not be closed:`, err?.message || err);
+		});
 		return { status: 'paid', signature: out.signature, explorer_url: out.explorer_url };
 	}
 	await sql`update bounties set payout_approval_id = ${out.approval.id} where id = ${bountyId}`;
