@@ -89,6 +89,17 @@ The `sameAs` array on the `Organization` node (`@id` `https://three.ws/#organiza
 - `npm run listings:build` writes the array into every page in `ORG_PAGES` in [scripts/listings.mjs](../../scripts/listings.mjs) (home, desktop, enterprise, press); `npm run listings:check` fails when a page is stale, and `tests/seo-jsonld.test.js` pins each page to the generated list.
 - To add a profile (a new social account, a Wikidata item, a Crunchbase or Product Hunt page once claimed): add or update its entry, fetch it and set `status: "live"` only after the page renders three.ws, flag it `same_as`, then run `npm run listings:build`.
 - Every other node that names three.ws as an `Organization` (a blog or news `publisher` and `author`, the `provider` on agent, app and widget pages, the creation-page `publisher`) carries the same `@id`, imported as `ORGANIZATION_ID` from [api/_lib/structured-data.js](../../api/_lib/structured-data.js). Without it a crawler reads a second, profile-less three.ws entity. `tests/seo-jsonld.test.js` fails on any committed page or source literal that drops it.
+- Every `WebSite` node (the home node, and the `isPartOf` on every page) carries `@id` `https://three.ws/#website` (`WEBSITE_ID` in the same module), and the home node names the Organization as its `publisher`, so all pages roll up to one site owned by the one entity. The same test pins every committed page, the server heads and every source literal. A `Person` on a page never lists one of the Organization's profiles in its own `sameAs`.
+
+#### Daily profile health check
+
+A profile only leaves the `sameAs` when `npm run listings:verify` runs, so a deleted, renamed or hijacked account would otherwise keep being declared as three.ws on every page. [api/cron/same-as-health.js](../../api/cron/same-as-health.js) (`35 7 * * *` in `vercel.json` `crons`) fetches every published profile once a day with the same check the CLI uses ([api/_lib/listings-verify.js](../../api/_lib/listings-verify.js)):
+
+- **Gone** (404 or 410): an ops alert `Official profile gone: <name>`, once per profile.
+- **Inconclusive** (403, timeout, client-side rendering): counted per profile. It alerts after 3 consecutive days, then once a week while it lasts. A good fetch resets the count.
+- **Manual** entries (sites that block every bot) are never fetched; the cron's JSON lists them for a person to check.
+
+To act on an alert: open the profile in a browser. If it really is gone, run `npm run listings:verify -- --id <id> && npm run listings:build`, commit, and deploy so the profile leaves the schema. If it is fine and the site just blocks fetches, set `verify_url` to a page that renders server side or flag the entry `manual`. Tests: [tests/cron-same-as-health.test.js](../../tests/cron-same-as-health.test.js).
 
 Crawler pages for agents, avatars and profiles are routed by user agent in `vercel.json` to `api/*-detail-og.js` and rendered by [api/_lib/crawler-page.js](../../api/_lib/crawler-page.js). Head titles carry the owner (and, for default-named widgets, the creation date) so that thousands of same-named entities do not share one title.
 

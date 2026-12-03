@@ -7,6 +7,7 @@ Public history for [three.ws](https://three.ws), newest first. New pages come fr
 ## 2026-12-03
 
 - **Blog posts, news and creation pages now credit the same verified three.ws entity**: Every blog post, news article, 3D creation, agent, app and widget page that names three.ws as its publisher or provider now points at the one Organization that carries our 18 verified profiles. Before, each of those pages described a separate, unlinked three.ws, so search engines could not credit that content to the official entity. `[improvement]`
+- **Every three.ws page now rolls up to one site, and a lost official profile reaches us within a day**: All 400 public pages now name the same three.ws website in their structured data, owned by the verified three.ws entity, so search engines read one site instead of hundreds of unlinked ones. A daily check also fetches each of the 18 official profiles listed for three.ws and alerts the team as soon as one disappears, so a deleted or taken-over account is removed from the site instead of staying listed as ours. `[improvement]`
 
 ## 2026-12-02
 

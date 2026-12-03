@@ -8018,6 +8018,23 @@ node -e "const c=require('crypto'),f=require('fs');console.log(c.verify(null,f.r
 
 It prints `true` for an untouched script. The signing key's fingerprint (SHA-256 of its DER public key) is `662f5682e54fec906904b39937f8858a6c269b671fc335bff4b91c6a66a3f27d`, and the same key is committed in the repository at `public/cli/signing-key.pem`. Compare the two sources before trusting a key you downloaded from the same server as the script. The same steps work for `claude.sh`.
 
+#### Post-quantum signature (ML-DSA-87)
+
+Every script also carries a second, independent signature made with ML-DSA-87 (FIPS 204, the post-quantum signature in NSA's CNSA 2.0 suite), so the scripts stay verifiable even if ed25519 is ever broken. Check it with OpenSSL 3.5 or newer, or with Node.js 24.7 or newer:
+
+```bash
+curl -fsSLO https://three.ws/cli/install.sh.sig.mldsa87
+curl -fsSLO https://three.ws/cli/signing-key-mldsa87.pem
+
+# OpenSSL 3.5+
+openssl pkeyutl -verify -pubin -inkey signing-key-mldsa87.pem -rawin -in install.sh -sigfile install.sh.sig.mldsa87
+
+# or Node.js 24.7+
+node -e "const c=require('crypto'),f=require('fs');console.log(c.verify(null,f.readFileSync('install.sh'),c.createPublicKey(f.readFileSync('signing-key-mldsa87.pem')),f.readFileSync('install.sh.sig.mldsa87')))"
+```
+
+The ML-DSA-87 key's fingerprint is `f7ec5ff15804652e4f75dbeb59a3e3e08a90ff317cae44a6ccc13faa76c79434`, committed at `public/cli/signing-key-mldsa87.pem`. A script is trustworthy when both signatures verify against keys whose fingerprints match this page and the repository.
+
 Each script defines functions and calls `main` on its last line, so a download cut short runs nothing.
 
 ## Check your setup
