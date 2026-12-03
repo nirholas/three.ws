@@ -231,7 +231,8 @@ export function createOpsAlerter(deps = {}) {
 	const cache = deps.cache || defaultCache;
 	const persist = deps.persist || persistAlert;
 	const now = deps.now || Date.now;
-	const envOf = typeof deps.environment === 'function' ? deps.environment : () => deps.environment || process.env.VERCEL_ENV || 'development';
+	const envDep = deps.environment;
+	const envOf = typeof envDep === 'function' ? envDep : () => envDep || process.env.VERCEL_ENV || 'development';
 
 	async function cacheRead(key) {
 		try {

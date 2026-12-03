@@ -137,6 +137,8 @@ npm test            # vitest + playwright e2e
 npm run audit:docs  # documentation integrity: dead links, dead routes, dead scripts
 ```
 
+TypeScript runs side by side, as Microsoft documents for 7.0: `tsc` is TypeScript 7 (the `@typescript/native` alias of `typescript@7`), while the `typescript` package name is an alias of `@typescript/typescript6`, so tools that load the compiler API (typescript-eslint, the tsup `.d.ts` build, ts-jest) still get TypeScript 6. TypeScript 7 ships no stable compiler API, so keep both aliases until typescript-eslint supports 7.
+
 If unit tests fail on a fresh clone with module-resolution or missing-file
 errors, run `npm run setup` first.
 

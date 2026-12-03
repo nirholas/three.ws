@@ -180,7 +180,6 @@ function withTimeout(promise, ms) {
  * Read every cross-tenant signal in one round trip per table.
  *
  * @param {{ windowMinutes?: number }} [options]
- * @returns {Promise<object>}
  */
 export async function readHomeSignals({ windowMinutes = WINDOW_MINUTES } = {}) {
 	const window = `${Math.max(1, Math.round(windowMinutes))} minutes`;

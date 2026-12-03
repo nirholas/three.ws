@@ -110,6 +110,21 @@ const SNIPER_DOWN_MS = 10 * 60 * 1000;
 const OKX_BOT_FRESH_MS = 2 * 60 * 1000;
 const OKX_BOT_DOWN_MS = 10 * 60 * 1000;
 
+/**
+ * One row of the health board. Every check returns at least name, label and
+ * status; the rest depends on the check.
+ *
+ * @typedef {object} SubsystemCheck
+ * @property {string} name
+ * @property {string} label
+ * @property {string} status
+ * @property {string} [detail]
+ * @property {string} [hint]
+ * @property {boolean} [advisory] can degrade the roll-up but never take it down
+ * @property {Record<string, any>} [metrics]
+ * @property {Array<Record<string, any>>} [lanes]
+ */
+
 /** Statuses that pull the overall roll-up down, worst first. */
 const UNHEALTHY = ['down', 'degraded'];
 
@@ -357,6 +372,7 @@ const RPC_SPEND_HEALTH_TIMEOUT_MS = 1500;
  * reports lane state, with `spend: 'unavailable'` in its metrics.
  */
 async function checkRpcLanes() {
+	/** @type {SubsystemCheck} */
 	const state = checkRpcLaneState();
 	if (state.status === 'unknown') return state;
 	let summary = null;
@@ -481,6 +497,7 @@ export function classifySniperBeat(beat, now = Date.now()) {
 	}
 	const lastBeatMs = beat.last_beat_at ? new Date(beat.last_beat_at).getTime() : 0;
 	const ageMs = lastBeatMs ? now - lastBeatMs : Number.POSITIVE_INFINITY;
+	/** @type {Record<string, any>} */
 	const meta = beat.meta && typeof beat.meta === 'object' ? beat.meta : {};
 	if (ageMs > SNIPER_DOWN_MS) {
 		const ageNote = Number.isFinite(ageMs) ? `${Math.round(ageMs / 60_000)} min old` : 'never recorded';
@@ -565,6 +582,7 @@ export function classifyOkxChatBotBeat(beat, now = Date.now()) {
 	}
 	const lastBeatMs = beat.last_beat_at ? new Date(beat.last_beat_at).getTime() : 0;
 	const ageMs = lastBeatMs ? now - lastBeatMs : Number.POSITIVE_INFINITY;
+	/** @type {Record<string, any>} */
 	const meta = beat.meta && typeof beat.meta === 'object' ? beat.meta : {};
 	// Who is beating, reported on every branch that has a beat at all. Not
 	// decoration: scripts/lib/okx-bot-host-guard.mjs reads these two fields to
@@ -920,6 +938,7 @@ export async function gatherSubsystemHealth({ probeDb = true } = {}) {
 		// Advisory: the Agora citizens daemon (devnet toy economy). See checkAgoraEconomy.
 		probeDb ? checkAgoraEconomy() : Promise.resolve({ name: 'agora_economy', label: 'Agora economy (citizens daemon, devnet)', advisory: true, status: 'unknown', detail: 'probe skipped' }),
 	];
+	/** @type {SubsystemCheck[]} */
 	const subsystems = await Promise.all(checks);
 
 	const counts = subsystems.reduce((acc, s) => {

@@ -922,7 +922,7 @@ export function wrapCron(handler, { requireWriteCapacity = false, maxDurationMs 
 		})();
 
 		let timer;
-		const budget = new Promise((resolve) => {
+		const budget = /** @type {Promise<void>} */ (new Promise((resolve) => {
 			timer = setTimeout(() => {
 				timedOut = true;
 				if (!res.headersSent && !res.writableEnded) {
@@ -934,7 +934,7 @@ export function wrapCron(handler, { requireWriteCapacity = false, maxDurationMs 
 				resolve();
 			}, budgetMs);
 			if (typeof timer.unref === 'function') timer.unref();
-		});
+		}));
 
 		try {
 			await Promise.race([runHandler, budget]);

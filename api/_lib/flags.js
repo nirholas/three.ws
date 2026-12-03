@@ -114,7 +114,7 @@ export async function setFlag(key, { enabled, value = null, updatedBy = null }) 
 		returning key, enabled, value, updated_at
 	`;
 	_cache.delete(key);
-	return row;
+	return /** @type {{ key: string, enabled: boolean, value: unknown, updated_at: string }} */ (row);
 }
 
 /**

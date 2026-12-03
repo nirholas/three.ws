@@ -338,7 +338,7 @@ const MAX_PUBLIC_REDIRECTS = 5;
  *
  * @param {string} url
  * @param {RequestInit} [init]
- * @param {object} [opts] fetchUpstream options, plus `allowHttp`
+ * @param {UpstreamOptions & { allowHttp?: boolean }} [opts] fetchUpstream options, plus `allowHttp`
  * @returns {Promise<Response>}
  */
 export async function fetchUpstreamPublic(url, init = {}, opts = {}) {

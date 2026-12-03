@@ -64,7 +64,8 @@ const round9 = (n) => Number(Number(n).toFixed(9));
  * @returns {Promise<Array<{agent_id:string,name:string,created_at:string|Date,address:string,secret:string,owner:string}>>}
  */
 export async function readCustodialWalletRows({ platformOnly = false } = {}) {
-	const rows = await sql`
+	/** @type {Array<{agent_id:string,name:string,created_at:string|Date,address:string,secret:string,owner:string}>} */
+	const rows = /** @type {any} */ (await sql`
 		SELECT a.id                               AS agent_id,
 		       a.name                             AS name,
 		       a.created_at                       AS created_at,
@@ -77,7 +78,7 @@ export async function readCustodialWalletRows({ platformOnly = false } = {}) {
 		  AND a.meta->>'solana_address' IS NOT NULL
 		  AND a.meta->>'encrypted_solana_secret' IS NOT NULL
 		ORDER BY a.created_at ASC
-	`;
+	`);
 	return platformOnly ? rows.filter((r) => isPlatformOwnedAgent(r.owner)) : rows;
 }
 
@@ -87,7 +88,7 @@ export async function readCustodialWalletRows({ platformOnly = false } = {}) {
  * plaintext, and the recovered material is never used beyond checking it exists.
  * A Cloud KMS outage is rethrown: it says nothing about the wallet.
  *
- * @param {Array<{secret:string}>} rows mutated in place with `decryptable` + `reason`
+ * @param {Array<{secret:string, decryptable?:boolean, reason?:string|null}>} rows mutated in place with `decryptable` + `reason`
  * @param {(secret:string)=>Promise<string|Uint8Array|null>} [decrypt] injectable for tests
  * @returns {Promise<Array<any>>} the same rows
  */
@@ -317,8 +318,7 @@ export function resetStrandedCustodyCache() {
 /**
  * Reduce a full key-health report to the board panel. Pure.
  *
- * @param {object} report as returned by summarizeCustodialKeyHealth
- * @returns {object}
+ * @param {Record<string, any>|null|undefined} report as returned by summarizeCustodialKeyHealth; partial reports are tolerated
  */
 export function buildStrandedPanel(report) {
 	const counts = report?.counts || {};
