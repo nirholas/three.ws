@@ -18,8 +18,9 @@
 # changes reach every Google Front End in a few minutes).
 #
 # Usage:
-#   ACCOUNT=nich@sperax.io PROJECT_ID=aerial-vehicle-466722-p5 ./scripts/gcp/tls-policy.sh
 #   ACCOUNT=nich@three.ws  PROJECT_ID=three-ws                 ./scripts/gcp/tls-policy.sh
+#   ACCOUNT=nich@sperax.io PROJECT_ID=aerial-vehicle-466722-p5 ./scripts/gcp/tls-policy.sh
+# (the second only until three.ws's A records move to the three-ws project LB)
 #
 # Env:
 #   PROJECT_ID   default three-ws

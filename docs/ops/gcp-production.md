@@ -886,8 +886,11 @@ callers).
   [docs/security/crypto-inventory.md](../security/crypto-inventory.md).
 - **Apply or re-apply** (idempotent; creates or updates the policy, attaches it,
   then polls the edge until it passes):
-  `ACCOUNT=nich@sperax.io PROJECT_ID=aerial-vehicle-466722-p5 ./scripts/gcp/tls-policy.sh`
-  and `ACCOUNT=nich@three.ws PROJECT_ID=three-ws ./scripts/gcp/tls-policy.sh`.
+  `ACCOUNT=nich@three.ws PROJECT_ID=three-ws ./scripts/gcp/tls-policy.sh` for
+  the `three-ws` project LB, which serves three.ws after the project cutover.
+  Until the A records move ([gcp-project-migration.md](gcp-project-migration.md),
+  cutover step 5), the old project's LB still serves, so also run
+  `ACCOUNT=nich@sperax.io PROJECT_ID=aerial-vehicle-466722-p5 ./scripts/gcp/tls-policy.sh`.
   Any new HTTPS proxy needs the same policy.
 - **Verify** from anywhere: `npm run check:tls` (apex and www), or
   `npm run check:tls -- three.ws --connect <LB IP>` for an LB DNS does not point

@@ -136,18 +136,30 @@ because the new URL map has the old name.
 3. Check the new LB before switching:
    `curl --resolve three.ws:443:136.82.11.20 https://three.ws/api/healthz`
    and `curl --resolve three.ws:443:136.82.11.20 -I https://three.ws/releases/desktop/latest.yml`.
-4. Move the `@` and `www` A records at Namecheap from 136.68.246.178 to
-   136.82.11.20.
-5. Deploy current `main` first (step 6), because the tick endpoint ships with
+4. Attach the TLS policy to the new load balancer before it takes traffic:
+   `ACCOUNT=nich@three.ws PROJECT_ID=three-ws ./scripts/gcp/tls-policy.sh`,
+   then `npm run check:tls -- three.ws --connect 136.82.11.20` must pass (see
+   "TLS policy" in [gcp-production.md](gcp-production.md)).
+5. Move the `@` and `www` A records at Namecheap from 136.68.246.178 to
+   136.82.11.20 with the committed plan, which changes those two records and
+   nothing else (`tests/dns-cutover-plan.test.js`):
+   `node scripts/namecheap-dns.mjs apply docs/ops/dns-plans/three.ws.cutover.json --dry-run`,
+   then without `--dry-run`, then `npm run check:dns` and `npm run check:tls`.
+   Or edit the two A records by hand in the Namecheap dashboard (Advanced DNS).
+   Keep the `_acme-challenge` CNAMEs for good: the new certificate renews
+   through them. Never delete either `google-site-verification` TXT. DNS stays
+   at Namecheap, so DNSSEC and the CAA set are unaffected
+   ([dns-security.md](dns-security.md)).
+6. Deploy current `main` first (step 7), because the tick endpoint ships with
    it. Then create the single tick job in the new project and pause the old
    per-cron jobs in the same session:
    `GCP_PROJECT=three-ws GCP_SERVICE_URL=https://three-ws-api-360846920264.us-central1.run.app node scripts/create-gcp-scheduler.mjs --tick`
    then `node scripts/create-gcp-scheduler.mjs --pause` against the old project.
    One job instead of 180 saves about $18 a month (see "Crons" in
    [gcp-production.md](gcp-production.md)).
-6. Deploy current `main` to the new project (`GCP_BILLING_PROJECT` only takes
+7. Deploy current `main` to the new project (`GCP_BILLING_PROJECT` only takes
    effect with code from 2026-11-25 on; the running image predates it).
-7. Scale the old `three-ws-api` to min 0 once traffic has drained. Keep the old
+8. Scale the old `three-ws-api` to min 0 once traffic has drained. Keep the old
    LB until DNS TTLs have long expired, then ask the owner before deleting it.
 
 ## Everything else in the old project (inventory of 2026-11-26)

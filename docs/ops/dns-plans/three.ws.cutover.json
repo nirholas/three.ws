@@ -1,0 +1,9 @@
+[
+	{
+		"domain": "three.ws",
+		"add": [
+			{ "name": "@", "type": "A", "address": "136.82.11.20" },
+			{ "name": "www", "type": "A", "address": "136.82.11.20" }
+		]
+	}
+]

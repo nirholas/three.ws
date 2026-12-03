@@ -75,6 +75,15 @@ Do these in order, each as its own change, running `npm run check:dns` between s
 
 **Rollback.** Every apply writes the previous zone and mail mode to `.namecheap-backups/<domain>.<timestamp>.json` and prints the path. To restore it, turn the backup into a plan: `remove` what the change added, `add` what it dropped, and set `emailType` back to the backed-up value. Then apply that plan the same way. Mail-mode changes take effect within minutes. Record TTLs are 1800 seconds.
 
+## GCP project cutover
+
+Moving hosting from the old GCP project to `three-ws` changes two records: the `@` and `www` A records, from the old load balancer (136.68.246.178) to the new one (136.82.11.20). The committed plan `docs/ops/dns-plans/three.ws.cutover.json` makes exactly that change; `tests/dns-cutover-plan.test.js` pins that it drops nothing else and composes with the hardening plan in either order. The full cutover sequence is in [gcp-project-migration.md](gcp-project-migration.md).
+
+- DNS stays at Namecheap, so DNSSEC is untouched.
+- The new certificate (Certificate Manager `three-ws-cert`, DNS-authorized) renews through the `_acme-challenge` and `_acme-challenge.www` CNAMEs. Keep them for as long as that certificate exists. Google issues it from `pki.goog` or `letsencrypt.org`, both in the CAA set.
+- The `google-site-verification` TXTs stay. The hardening plan appends beside them.
+- `RESEND_API_KEY` is read from the `three-ws` project's `three-ws-api`, which reports Resend as configured.
+
 ## DNSSEC
 
 DNSSEC is already enabled at Namecheap (registrar and DNS host are the same, so Namecheap manages both the KSK and the DS at `.ws`). `check:dns`:

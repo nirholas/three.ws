@@ -29,7 +29,7 @@ const env = existsSync(envFile) ? readFileSync(envFile, 'utf8') : '';
 const KEY = process.env.RESEND_API_KEY || (env.match(/^RESEND_API_KEY=(.+)$/m) || [])[1]?.trim().replace(/^(['"])(.*)\1$/, '$2');
 if (!KEY) {
 	console.error('RESEND_API_KEY is not set. Read it from production without printing it:\n'
-		+ '  RESEND_API_KEY=$(gcloud run services describe three-ws-api --region us-central1 --project aerial-vehicle-466722-p5 --account nich@sperax.io --format=json | node -e "let s=\'\';process.stdin.on(\'data\',d=>s+=d).on(\'end\',()=>{const e=JSON.parse(s).spec.template.spec.containers[0].env||[];process.stdout.write((e.find(x=>x.name===\'RESEND_API_KEY\')||{}).value||\'\')})") node scripts/resend-dns-plan.mjs\n'
+		+ '  RESEND_API_KEY=$(gcloud run services describe three-ws-api --region us-central1 --project three-ws --account nich@three.ws --format=json | node -e "let s=\'\';process.stdin.on(\'data\',d=>s+=d).on(\'end\',()=>{const e=JSON.parse(s).spec.template.spec.containers[0].env||[];process.stdout.write((e.find(x=>x.name===\'RESEND_API_KEY\')||{}).value||\'\')})") node scripts/resend-dns-plan.mjs\n'
 		+ 'If the service reads it from Secret Manager instead, use gcloud secrets versions access latest --secret=<name>.');
 	process.exit(2);
 }
