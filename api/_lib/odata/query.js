@@ -212,7 +212,7 @@ export function parseFilter(src, props) {
 	}
 	function parseCall(nameTok) {
 		const name = nameTok.value;
-		const fn = FUNCTIONS[name];
+		const fn = Object.hasOwn(FUNCTIONS, name) ? FUNCTIONS[name] : null;
 		if (!fn) throw unsupported(`the function '${name}' is not supported by this feed`);
 		next();
 		const args = [];

@@ -125,6 +125,12 @@ describe('OData query parser', () => {
 		expectODataError(() => parseQueryOptions(new URLSearchParams('$format=xml'), PROPS), 501);
 	});
 
+	it('answers 501, not a 500, for a function name inherited from Object.prototype', () => {
+		expectODataError(() => parseFilter('constructor(Tool) eq 1', PROPS), 501);
+		expectODataError(() => parseFilter('toString(Tool) eq 1', PROPS), 501);
+		expectODataError(() => parseFilter('hasOwnProperty(Tool) eq true', PROPS), 501);
+	});
+
 	it('rejects unknown, duplicated and malformed system options with 400', () => {
 		expectODataError(() => parseQueryOptions(new URLSearchParams('$bogus=1'), PROPS), 400);
 		expectODataError(() => parseQueryOptions(new URLSearchParams('$top=1&$TOP=2'), PROPS), 400);
