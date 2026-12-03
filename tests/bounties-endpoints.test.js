@@ -297,20 +297,62 @@ describe('POST /api/bounties/:id/resolve', () => {
 		expect(res.json.error).toBe('already_closed');
 	});
 
-	it('writes the winner, the losers, and the closure in one transaction', async () => {
+	// A Coin Control bounty pays from the agent wallet through
+	// confirmBountyPayout, which claims the bounty as 'resolving' while the send
+	// or the owner's approval is in flight. Manual resolve used to check only for
+	// 'closed', so the poster could close a 'resolving' bounty on a different
+	// winner (who is marked accepted and never paid) while the approval still
+	// paid the first one, or close an agent bounty without paying at all.
+	it('409s a bounty whose payout is in flight', async () => {
+		session = USER;
+		queue.push([{ id: BID, user_id: USER.id, status: 'resolving', reward_sol: '0.01', agent_id: null }]);
+		const res = mockRes();
+		await resolve(resolveReq({ submission_id: SID }), res);
+		expect(res.statusCode).toBe(409);
+		expect(res.json.error).toBe('bounty_not_open');
+		expect(sqlCalls).toHaveLength(1);
+	});
+
+	it('409s an agent-funded bounty: its reward is paid from the agent wallet', async () => {
+		session = USER;
+		queue.push([{ id: BID, user_id: USER.id, status: 'open', reward_sol: '0.01', agent_id: 'agent-1' }]);
+		const res = mockRes();
+		await resolve(resolveReq({ submission_id: SID }), res);
+		expect(res.statusCode).toBe(409);
+		expect(res.json.error).toBe('agent_payout_required');
+		expect(sqlCalls).toHaveLength(1);
+	});
+
+	it('409s when the bounty stops being open between the read and the close', async () => {
+		session = USER;
+		queue.push([{ id: BID, user_id: USER.id, status: 'open', reward_sol: '0.01', agent_id: null }]);
+		queue.push([{ id: SID }]);
+		queue.push([]); // the conditional close matched no open bounty
+		const res = mockRes();
+		await resolve(resolveReq({ submission_id: SID }), res);
+		expect(res.statusCode).toBe(409);
+		expect(res.json.error).toBe('bounty_not_open');
+		const closeSql = sqlCalls[2][0].join('?');
+		expect(closeSql).toMatch(/status = 'open'/);
+		expect(closeSql).toMatch(/agent_id IS NULL/);
+	});
+
+	it('writes the winner, the losers, and the closure in one statement', async () => {
 		session = USER;
 		queue.push([{ id: BID, user_id: USER.id, status: 'open', reward_sol: '0.01' }]);
 		queue.push([{ id: SID }]);
-		queue.push([]);
 		queue.push([{ id: SID, status: 'accepted', tx_hash: 'sig' }]);
-		queue.push([]);
 		const res = mockRes();
 		await resolve(resolveReq({ submission_id: SID, tx_hash: ' sig ' }), res);
 		expect(res.statusCode).toBe(200);
 		expect(res.json.winner).toEqual({ id: SID, status: 'accepted', tx_hash: 'sig' });
 
-		const { sql } = await import('../api/_lib/db.js');
-		expect(sql.transaction).toHaveBeenCalledOnce();
-		expect(sql.transaction.mock.calls[0][0]).toHaveLength(3);
+		// One data-modifying statement: the close, the losers and the winner
+		// commit together or not at all, and only while the bounty is open.
+		expect(sqlCalls).toHaveLength(3);
+		const write = sqlCalls[2][0].join('?');
+		expect(write).toMatch(/UPDATE bounties SET status = 'closed'/);
+		expect(write).toMatch(/SET status = 'rejected'/);
+		expect(write).toMatch(/SET status = 'accepted'/);
 	});
 });
