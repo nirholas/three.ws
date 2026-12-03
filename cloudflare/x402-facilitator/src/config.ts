@@ -16,13 +16,13 @@ const envSchema = z.object({
   FACILITATOR_PRIVATE_KEY: z
     .string()
     .regex(/^0x[0-9a-fA-F]{64}$/, 'FACILITATOR_PRIVATE_KEY must be a 0x-prefixed 32-byte hex key'),
-  ARBITRUM_RPC_URL: rpcList.default('https://arb1.arbitrum.io/rpc'),
-  BASE_RPC_URL: rpcList.default('https://mainnet.base.org'),
+  ARBITRUM_RPC_URL: rpcList.prefault('https://arb1.arbitrum.io/rpc'),
+  BASE_RPC_URL: rpcList.prefault('https://mainnet.base.org'),
   ENABLE_ARBITRUM: flag,
   ENABLE_BASE: flag,
   // Testnets for local verification. Off unless set.
-  ARBITRUM_SEPOLIA_RPC_URL: rpcList.default('https://sepolia-rollup.arbitrum.io/rpc'),
-  BASE_SEPOLIA_RPC_URL: rpcList.default('https://sepolia.base.org'),
+  ARBITRUM_SEPOLIA_RPC_URL: rpcList.prefault('https://sepolia-rollup.arbitrum.io/rpc'),
+  BASE_SEPOLIA_RPC_URL: rpcList.prefault('https://sepolia.base.org'),
   ENABLE_ARBITRUM_SEPOLIA: flag,
   ENABLE_BASE_SEPOLIA: flag,
   // Safety latch for local runs: refuse to start when any mainnet is enabled.
