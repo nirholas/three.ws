@@ -26,6 +26,7 @@ import { mintApiKey, normalizeKeyScopes } from '../api-keys.js';
 import { createLink, revokeLink, GatewayError } from '../gateway/store.js';
 import { generatePairCode, normalizePairCode, formatPairCode } from '../gateway/codes.js';
 import { logAudit } from '../audit.js';
+import { encryptSecret, decryptSecret, V2_PREFIX, isKmsSecret } from '../secret-box.js';
 
 export const LINK_CODE_TTL_SEC = 10 * 60;
 export const DEVICE_KINDS = Object.freeze(['phone', 'desktop', 'cli', 'telegram']);
@@ -218,9 +219,13 @@ export async function decideLinkCode({ id, userId, decision, scopes = null, req 
 		on conflict (credential_kind, credential_id) do update set revoked_at = null, label = excluded.label, meta = excluded.meta, linked_at = now()
 		returning *
 	`;
+	// The credential waits in this row until the device polls, with no upper
+	// bound if it never does, so it is sealed rather than stored as the live
+	// bearer token.
+	const sealedSecret = issued.secret ? await encryptSecret(issued.secret) : null;
 	await sql`
 		update account_link_codes
-		set result_kind = ${issued.kind}, result_id = ${issued.id}, result_secret = ${issued.secret || null}, device_id = ${device.id}
+		set result_kind = ${issued.kind}, result_id = ${issued.id}, result_secret = ${sealedSecret}, device_id = ${device.id}
 		where id = ${claimed.id}
 	`;
 	logAudit({
@@ -317,19 +322,37 @@ export async function pollLinkCode({ id, claimSecret }) {
 		return { status: 'expired', device_kind: row.device_kind };
 	}
 	if (row.status !== 'confirmed') return { status: row.status, device_kind: row.device_kind };
+	// RETURNING reports the row after the update, so reading result_secret from
+	// it would always be the null this statement just wrote. The pre-update value
+	// comes from a locked read of the same row in the same statement.
 	const [done] = await sql`
-		update account_link_codes
+		with prior as (
+			select id, result_secret from account_link_codes
+			where id = ${row.id} and status = 'confirmed'
+			for update
+		)
+		update account_link_codes c
 		set status = 'consumed', consumed_at = now(), result_secret = null, claim_secret_hash = null
-		where id = ${row.id} and status = 'confirmed'
-		returning result_kind, result_id, result_secret, device_id
+		from prior
+		where c.id = prior.id and c.status = 'confirmed'
+		returning c.result_kind, c.result_id, prior.result_secret as result_secret, c.device_id
 	`;
 	if (!done) return { status: 'consumed', device_kind: row.device_kind };
+	const secret = await openResultSecret(done.result_secret);
 	return {
 		status: 'confirmed',
 		device_kind: row.device_kind,
-		credential: { kind: done.result_kind, id: done.result_id, secret: done.result_secret },
+		credential: { kind: done.result_kind, id: done.result_id, secret },
 		device_id: done.device_id,
 	};
+}
+
+// Rows confirmed before secrets were sealed hold the plaintext; only those
+// in-flight rows pass through unopened.
+async function openResultSecret(stored) {
+	if (!stored) return null;
+	if (isKmsSecret(stored) || String(stored).startsWith(V2_PREFIX)) return decryptSecret(stored);
+	return stored;
 }
 
 // ── devices ───────────────────────────────────────────────────────────────────
