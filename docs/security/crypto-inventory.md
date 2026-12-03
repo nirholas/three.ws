@@ -19,6 +19,12 @@ What matters for us is the advisory's threat model:
   stay safe; Grover's algorithm halves their effective strength, which leaves
   128 bits.
 
+The model above assumes a quantum attacker. Some cryptographers read the
+advisory as pointing to a classical attack on 256-bit curves (P-256, X25519,
+Ed25519), which would make the signature rows near-term rather than planned.
+Sources, readings and the gap list under that stricter reading:
+[nsa-pqc-advisory-2026-12.md](nsa-pqc-advisory-2026-12.md).
+
 ## 1. Transport (TLS)
 
 | Surface | Key exchange | Ciphers | Status |
