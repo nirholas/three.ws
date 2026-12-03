@@ -455,6 +455,9 @@ describe('POST /api/agents — CSRF gate on creation', () => {
 	it('proceeds when a valid CSRF token is presented', async () => {
 		authState.session = { id: 'user-7' };
 		const token = issueCsrfFor('user-7');
+		// Custody policy reads the account's age before the INSERT; an account
+		// opened before CUSTODY_CUTOFF keeps the platform-held wallet path.
+		sqlState.queue.push([{ created_at: '2024-01-01T00:00:00Z' }]);
 		sqlState.queue.push([
 			{
 				id: 'a1',
