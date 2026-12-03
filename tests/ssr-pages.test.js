@@ -122,3 +122,23 @@ describe('ssr-pages: failure modes never take the page down', () => {
 		expect(out).toBeNull();
 	});
 });
+
+describe('ssr-pages: item text is inserted literally', () => {
+	// String.prototype.replace reads $` $' $& in a string replacement as "the text
+	// before the marker", "after it" and "the marker". Item names come from
+	// published agents, so a name holding one of those spliced the page shell
+	// into the grid. The replacement is now a function, which inserts as-is.
+	it('does not expand $-patterns from an item name or description', () => {
+		const shell = '<head>HEAD</head><div class="explore-grid" data-role="grid"></div><footer>FOOT</footer>';
+		const rendered = renderDiscover({
+			items: [{ kind: 'solana', name: "Agent $` and $'", description: 'costs $& today', has3d: false }],
+			totals: {},
+		});
+		const out = PAGES[0].apply(shell, rendered);
+		// escapeHtml turns ' into &#39; and & into &amp;, which still start with "$&".
+		expect(out).toContain('Agent $` and $&#39;');
+		expect(out).toContain('costs $&amp; today');
+		expect(out.match(/HEAD/g)).toHaveLength(1);
+		expect(out.match(/FOOT/g)).toHaveLength(1);
+	});
+});

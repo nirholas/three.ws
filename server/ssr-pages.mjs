@@ -99,15 +99,17 @@ const PAGES = [
 		// server-rendered view and the hydrated view agree.
 		api: '/api/explore?limit=24',
 		build: renderDiscover,
-		// Each replacement's marker must be unique within the shell.
+		// Each replacement's marker must be unique within the shell. The replacements
+		// are functions so $` $' $& in published item text are inserted literally
+		// instead of being read as replace() patterns that splice in the shell.
 		apply(html, rendered) {
 			let out = html.replace(
 				'<div class="explore-grid" data-role="grid"></div>',
-				`<div class="explore-grid" data-role="grid">${rendered.grid}</div>`,
+				() => `<div class="explore-grid" data-role="grid">${rendered.grid}</div>`,
 			);
 			out = out.replace(
 				'<p class="explore-stats" data-role="stats" hidden></p>',
-				`<p class="explore-stats" data-role="stats">${rendered.stats}</p>`,
+				() => `<p class="explore-stats" data-role="stats">${rendered.stats}</p>`,
 			);
 			return out;
 		},
