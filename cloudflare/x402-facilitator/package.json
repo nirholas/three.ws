@@ -13,7 +13,7 @@
     "deploy:dry-run": "wrangler deploy --dry-run --outdir dist"
   },
   "dependencies": {
-    "@x402/core": "2.26.0",
+    "@x402/core": "2.33.0",
     "@x402/evm": "2.33.0",
     "@x402/extensions": "2.33.0",
     "@x402/hono": "2.33.0",
@@ -25,8 +25,11 @@
     "@types/node": "22.20.3",
     "@x402/fetch": "2.33.0",
     "typescript": "5.9.3",
-    "vitest": "3.2.7",
+    "vitest": "4.1.12",
     "wrangler": "4.160.1"
+  },
+  "overrides": {
+    "ws": "^8.23.0"
   },
   "license": "Apache-2.0"
 }
