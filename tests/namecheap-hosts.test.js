@@ -135,6 +135,23 @@ describe('emailModeSwitchProblems', () => {
 	it('allows the switch once the plan carries everything Private Email serves today', () => {
 		expect(emailModeSwitchProblems({ currentType: 'OX', nextType: 'MX', next: [...current(), sendMx, ...PE_MX, PE_DKIM], live })).toEqual([]);
 	});
+
+	it('refuses to leave Private Email mode while dropping the autodiscover records mail clients configure from', () => {
+		const withAuto = { ...live, cname: { autodiscover: 'privateemail.com', autoconfig: 'privateemail.com' }, srv: { '_autodiscover._tcp': [{ priority: 0, weight: 0, port: 443, target: 'autodiscover.privateemail.com' }] } };
+		const base = [...current(), sendMx, ...PE_MX, PE_DKIM];
+		expect(emailModeSwitchProblems({ currentType: 'OX', nextType: 'MX', next: base, live: withAuto })).toEqual([
+			expect.stringMatching(/CNAME at autodiscover \(privateemail\.com\) is served today/),
+			expect.stringMatching(/CNAME at autoconfig \(privateemail\.com\) is served today/),
+			expect.stringMatching(/SRV at _autodiscover\._tcp \(0 0 443 autodiscover\.privateemail\.com\) is served today/),
+		]);
+		const carried = [
+			...base,
+			{ name: 'autodiscover', type: 'CNAME', address: 'privateemail.com.', ttl: '1800' },
+			{ name: 'autoconfig', type: 'CNAME', address: 'privateemail.com', ttl: '1800' },
+			{ name: '_autodiscover._tcp', type: 'SRV', address: '0 0 443 autodiscover.privateemail.com.', ttl: '1800' },
+		];
+		expect(emailModeSwitchProblems({ currentType: 'OX', nextType: 'MX', next: carried, live: withAuto })).toEqual([]);
+	});
 });
 
 function current() {

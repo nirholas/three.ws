@@ -10,7 +10,7 @@ import dgram from 'node:dgram';
 import net from 'node:net';
 import crypto from 'node:crypto';
 
-export const TYPES = Object.freeze({ A: 1, NS: 2, CNAME: 5, SOA: 6, MX: 15, TXT: 16, AAAA: 28, OPT: 41, DS: 43, RRSIG: 46, NSEC: 47, DNSKEY: 48, NSEC3: 50, CAA: 257 });
+export const TYPES = Object.freeze({ A: 1, NS: 2, CNAME: 5, SOA: 6, MX: 15, TXT: 16, AAAA: 28, SRV: 33, OPT: 41, DS: 43, RRSIG: 46, NSEC: 47, DNSKEY: 48, NSEC3: 50, CAA: 257 });
 const TYPE_NAMES = Object.fromEntries(Object.entries(TYPES).map(([k, v]) => [v, k]));
 export const RCODES = Object.freeze({ 0: 'NOERROR', 1: 'FORMERR', 2: 'SERVFAIL', 3: 'NXDOMAIN', 4: 'NOTIMP', 5: 'REFUSED' });
 
@@ -79,6 +79,7 @@ function decodeRdata(type, buf, start, len) {
 		case TYPES.AAAA: return rd.toString('hex').match(/.{4}/g).join(':');
 		case TYPES.CNAME: case TYPES.NS: return readName(buf, start).name;
 		case TYPES.MX: return { preference: rd.readUInt16BE(0), exchange: readName(buf, start + 2).name };
+		case TYPES.SRV: return { priority: rd.readUInt16BE(0), weight: rd.readUInt16BE(2), port: rd.readUInt16BE(4), target: readName(buf, start + 6).name };
 		case TYPES.TXT: {
 			const strings = [];
 			for (let p = 0; p < rd.length; p += 1 + rd[p]) strings.push(rd.toString('utf8', p + 1, p + 1 + rd[p]));

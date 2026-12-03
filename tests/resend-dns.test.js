@@ -45,6 +45,16 @@ describe('resendPlans', () => {
 		});
 	});
 
+	it('carries the live autodiscover CNAMEs into the mode switch, and flags the SRV it cannot write blind', () => {
+		const withAuto = { ...live, cname: { autodiscover: 'privateemail.com', autoconfig: 'privateemail.com' }, srv: { '_autodiscover._tcp': [{ priority: 0, weight: 0, port: 443, target: 'autodiscover.privateemail.com' }] } };
+		const { mx, skipped } = resendPlans('three.ws', detail([SPF_MX, SPF_TXT, DKIM]), { live: withAuto });
+		expect(mx.append).toEqual(expect.arrayContaining([
+			{ name: 'autodiscover', type: 'CNAME', address: 'privateemail.com', ttl: '1800' },
+			{ name: 'autoconfig', type: 'CNAME', address: 'privateemail.com', ttl: '1800' },
+		]));
+		expect(skipped).toEqual([expect.stringMatching(/SRV _autodiscover\._tcp .*namecheap-dns\.mjs get three\.ws/)]);
+	});
+
 	it('never lets an apex MX into a plan, and skips tracking while tracking is off', () => {
 		const { dkim, mx, skipped } = resendPlans('three.ws', detail([DKIM, TRACKING, RECEIVING]), { live });
 		expect(mx).toBe(null);

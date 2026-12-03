@@ -74,21 +74,34 @@ export function dkimKeyBits(record) {
 }
 
 /**
- * What public DNS serves for Private Email today: apex MX (with preferences)
- * and its DKIM key. scripts/namecheap-dns.mjs refuses a mail-mode change that
- * would drop any of it; scripts/resend-dns-plan.mjs carries it into the plan.
+ * What public DNS serves for Private Email today: apex MX (with preferences),
+ * its DKIM key, and the autodiscover/autoconfig records mail clients configure
+ * from. scripts/namecheap-dns.mjs refuses a mail-mode change that would drop
+ * any of it; scripts/resend-dns-plan.mjs carries what it can into the plan.
  */
+export const PRIVATE_EMAIL_CNAMES = Object.freeze(['autodiscover', 'autoconfig']);
+export const PRIVATE_EMAIL_SRV = Object.freeze(['_autodiscover._tcp']);
+
 export async function livePrivateEmail(domain, { resolver = '1.1.1.1', timeoutMs = 5000 } = {}) {
-	const [mx, dkim] = await Promise.all([
-		query(domain, 'MX', { server: resolver, timeoutMs }),
-		query(`default._domainkey.${domain}`, 'TXT', { server: resolver, timeoutMs }),
+	const ask = (name, type) => query(name, type, { server: resolver, timeoutMs });
+	const [mx, dkim, cnames, srvs] = await Promise.all([
+		ask(domain, 'MX'),
+		ask(`default._domainkey.${domain}`, 'TXT'),
+		Promise.all(PRIVATE_EMAIL_CNAMES.map((n) => ask(`${n}.${domain}`, 'CNAME'))),
+		Promise.all(PRIVATE_EMAIL_SRV.map((n) => ask(`${n}.${domain}`, 'SRV'))),
 	]);
 	const records = answersOf(mx, 'MX');
 	const dkimValues = answersOf(dkim, 'TXT').filter((t) => /(^|;)\s*(v=DKIM1|p=)/i.test(t));
+	const cname = {};
+	PRIVATE_EMAIL_CNAMES.forEach((n, i) => { const [t] = answersOf(cnames[i], 'CNAME'); if (t) cname[n] = t.toLowerCase(); });
+	const srv = {};
+	PRIVATE_EMAIL_SRV.forEach((n, i) => { const r = answersOf(srvs[i], 'SRV'); if (r.length) srv[n] = r.map((x) => ({ ...x, target: x.target.toLowerCase() })); });
 	return {
 		mx: records.map((r) => r.exchange.toLowerCase()),
 		mxPref: Object.fromEntries(records.map((r) => [r.exchange.toLowerCase(), String(r.preference)])),
 		txt: dkimValues.length ? { 'default._domainkey': dkimValues } : {},
+		cname,
+		srv,
 	};
 }
 

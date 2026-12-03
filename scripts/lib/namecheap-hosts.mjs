@@ -69,11 +69,17 @@ export function planHosts(current, entry) {
 	return { next, dropped: current.filter((h) => !kept.includes(h)), added };
 }
 
-// Private Email mode (EmailType OX) has Namecheap serve the apex MX and the
-// default._domainkey DKIM key itself, outside the host list getHosts returns.
+// Private Email mode (EmailType OX) has Namecheap serve the apex MX, the
+// default._domainkey DKIM key and the mail-client autodiscover records itself,
+// outside the host list getHosts returns.
 // Leaving that mode drops whatever Namecheap was serving for it, so a switch is
 // only safe when the plan carries every record the live zone answers with now.
-// `live` is what public DNS serves today: { mx: [exchange], txt: { name: [values] } }.
+// `live` is what public DNS serves today:
+//   { mx: [exchange], txt: { name: [values] }, cname: { name: target }, srv: { name: [{ priority, weight, port, target }] } }.
+// Names are relative to the zone. The autodiscover CNAMEs and SRV are what mail
+// clients configure themselves from; Private Email mode publishes them too.
+const bare = (name) => String(name).trim().replace(/\.$/, '').toLowerCase();
+
 export function emailModeSwitchProblems({ currentType, nextType, next, added = [], live }) {
 	const problems = [];
 	const addsMx = added.some((h) => h.type === 'MX');
@@ -90,6 +96,18 @@ export function emailModeSwitchProblems({ currentType, nextType, next, added = [
 			for (const v of values) {
 				if (!next.some((h) => h.name === name && h.type === 'TXT' && h.address === v)) {
 					problems.push(`TXT at ${name} is served today by Private Email mode and is not in the plan; leaving the mode without it breaks DKIM for team mail`);
+				}
+			}
+		}
+		for (const [name, target] of Object.entries(live.cname || {})) {
+			if (!next.some((h) => h.name === name && h.type === 'CNAME' && bare(h.address) === bare(target))) {
+				problems.push(`CNAME at ${name} (${target}) is served today by Private Email mode and is not in the plan; leaving the mode without it breaks mail-client autoconfiguration`);
+			}
+		}
+		for (const [name, records] of Object.entries(live.srv || {})) {
+			for (const r of records) {
+				if (!next.some((h) => h.name === name && h.type === 'SRV' && bare(h.address).split(/\s+/).includes(bare(r.target)))) {
+					problems.push(`SRV at ${name} (${r.priority} ${r.weight} ${r.port} ${r.target}) is served today by Private Email mode and is not in the plan; leaving the mode without it breaks Outlook autodiscover`);
 				}
 			}
 		}

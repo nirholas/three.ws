@@ -22,7 +22,7 @@ const unquote = (v) => String(v).replace(/^"([\s\S]*)"$/, '$1');
 /**
  * @param {string} domain
  * @param {object} detail Resend GET /domains/:id response
- * @param {{ live: { mx: string[], mxPref?: Record<string, string>, txt: Record<string, string[]> } }} o public DNS for Private Email today (livePrivateEmail)
+ * @param {{ live: { mx: string[], mxPref?: Record<string, string>, txt: Record<string, string[]>, cname?: Record<string, string>, srv?: Record<string, object[]> } }} o public DNS for Private Email today (livePrivateEmail)
  */
 export function resendPlans(domain, detail, { live }) {
 	if (String(detail.name).toLowerCase() !== domain) throw new Error(`Resend returned records for ${detail.name}, not ${domain}`);
@@ -58,7 +58,18 @@ export function resendPlans(domain, detail, { live }) {
 		append: [
 			...live.mx.map((address) => ({ name: '@', type: 'MX', address, mxPref: String(live.mxPref?.[address] ?? 10), ttl: TTL })),
 			...Object.entries(live.txt).flatMap(([name, values]) => values.map((address) => ({ name, type: 'TXT', address, ttl: TTL }))),
+			...Object.entries(live.cname || {}).map(([name, address]) => ({ name, type: 'CNAME', address: address.replace(/\.$/, ''), ttl: TTL })),
 		],
 	} : null;
+	// The autodiscover SRV is not written here: Namecheap's host-record form for
+	// SRV is not one this tool has seen round-trip, so guessing it could publish
+	// a broken record. If the zone already holds it as a host record, the switch
+	// keeps it; if Private Email mode serves it, namecheap-dns.mjs refuses the
+	// switch until it is added by hand (docs/ops/dns-security.md, Resend).
+	if (mx) {
+		for (const [name, records] of Object.entries(live.srv || {})) {
+			for (const r of records) skipped.push(`SRV ${name} ${r.priority} ${r.weight} ${r.port} ${r.target}: served today for mail-client autodiscover; check \`node scripts/namecheap-dns.mjs get ${domain}\` lists it before applying the mx plan, or add it in the Namecheap dashboard first`);
+		}
+	}
 	return { dkim: dkimAdds.length ? { domain, add: dkimAdds } : null, mx, skipped };
 }

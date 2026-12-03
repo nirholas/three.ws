@@ -61,6 +61,12 @@ describe('decodeMessage', () => {
 		expect(msg.answers[1].data).toEqual({ flags: 128, critical: true, tag: 'issue', value: 'pki.goog' });
 	});
 
+	it('decodes SRV priority, weight, port and a compressed target', () => {
+		const srv = Buffer.concat([u16(0), u16(0), u16(443), Buffer.from([12]), Buffer.from('autodiscover'), PTR_QNAME]);
+		const msg = decodeMessage(response({ flags: 0x8180, qtype: 33, answers: [rr(33, srv)] }));
+		expect(msg.answers[0]).toMatchObject({ type: 'SRV', data: { priority: 0, weight: 0, port: 443, target: 'autodiscover.three.ws' } });
+	});
+
 	it('reports SERVFAIL and truncation, and refuses a record that runs past the message', () => {
 		expect(decodeMessage(response({ flags: 0x8382, qtype: 1, answers: [] }))).toMatchObject({ rcode: 'SERVFAIL', truncated: true });
 		const bad = response({ flags: 0x8180, qtype: 1, answers: [rr(1, Buffer.from([1, 2, 3, 4]))] });
