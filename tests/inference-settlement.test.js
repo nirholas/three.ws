@@ -22,6 +22,7 @@ import {
 	INFERENCE_RECEIPT_TYPE,
 	INFERENCE_RESPONSE_TYPE,
 	evaluateResponsePq,
+	cosignInferenceReceipt,
 } from '../api/_lib/inference-settlement.js';
 import { pqSignerFromSeed } from '../api/_lib/pq-attester.js';
 import { PQ_COSIGN_ALG, toBase64url } from '../src/shared/pq-cosign.js';
@@ -419,6 +420,21 @@ describe('post-quantum co-signatures (ML-DSA-87)', () => {
 		const verdict = verifyInferenceReceipt({ ...receipt, responsePq: other }, { pq: { keys } });
 		expect(verdict.ok).toBe(false);
 		expect(verdict.checks.find((c) => c.name === 'receipt_signature').ok).toBe(false);
+	});
+
+	it('backfills a receipt co-signature onto a classical receipt that then verifies under require', () => {
+		const { receipt } = issuedReceipt();
+		const pq = cosignInferenceReceipt(receipt, attester, { trustedSigner: receipt.signer });
+		expect(receipt).not.toHaveProperty('pq');
+		expect(verifyInferenceReceipt({ ...receipt, pq }, { pq: { keys, require: true } }).ok).toBe(true);
+	});
+
+	it('refuses to backfill a tampered, foreign-signed or already co-signed receipt', () => {
+		const { receipt } = issuedReceipt();
+		const tampered = { ...receipt, payment: { ...receipt.payment, amountAtomics: '1' } };
+		expect(() => cosignInferenceReceipt(tampered, attester, { trustedSigner: receipt.signer })).toThrow(/does not verify/);
+		expect(() => cosignInferenceReceipt(receipt, attester, { trustedSigner: signerPublicKey(NODE_KEY) })).toThrow(/does not verify/);
+		expect(() => cosignInferenceReceipt(pqReceipt().receipt, attester, { trustedSigner: receipt.signer })).toThrow(/already co-signed/);
 	});
 
 	it('never throws on a garbage co-signature', () => {

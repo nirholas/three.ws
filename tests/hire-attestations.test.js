@@ -12,7 +12,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const nacl = require('tweetnacl');
 
-import { verifyHireAttestation, weightedFulfillmentRate } from '../api/_lib/trust/hire-attestations.js';
+import { verifyHireAttestation, weightedFulfillmentRate, cosignHireAttestation } from '../api/_lib/trust/hire-attestations.js';
 import { buildHireAttestationPayload, sortedStringify } from '../api/_lib/a2a-hire-phases.js';
 import { loadAttesterKeypair } from '../api/_lib/attest-event.js';
 import { pqSignerFromSeed } from '../api/_lib/pq-attester.js';
@@ -122,6 +122,26 @@ describe('ML-DSA-87 co-signature (post-quantum)', () => {
 		expect(pq).toBeTruthy();
 		expect(verifyHireAttestation(classical, { pq: { keys } })).toBe(true);
 		expect(verifyHireAttestation(classical, { pq: { keys, require: true } })).toBe(false);
+	});
+
+	it('backfills a co-signature onto a stored attestation that then verifies under require', () => {
+		const { pq: _pq, ...classical } = signedAttestation();
+		const pq = cosignHireAttestation(classical, pqSigner, { trustedSigner: classical.signedBy });
+		expect(verifyHireAttestation({ ...classical, pq }, { pq: { keys, require: true } })).toBe(true);
+	});
+
+	it('refuses to backfill a forged, foreign or already co-signed attestation', () => {
+		const { pq, ...classical } = signedAttestation();
+		const platform = classical.signedBy;
+		const forged = { ...classical, payload: { ...classical.payload, outcome: 'failed' } };
+		expect(() => cosignHireAttestation(forged, pqSigner, { trustedSigner: platform })).toThrow(/does not verify/);
+		const other = nacl.sign.keyPair();
+		const bs58 = require('bs58').default || require('bs58');
+		const otherKey = bs58.encode(other.publicKey);
+		const payload = { ...classical.payload, signed_by: otherKey };
+		const sig = Buffer.from(nacl.sign.detached(Buffer.from(sortedStringify(payload), 'utf8'), other.secretKey)).toString('base64');
+		expect(() => cosignHireAttestation({ payload, signature: sig, signedBy: otherKey }, pqSigner, { trustedSigner: platform })).toThrow(/not the platform attester/);
+		expect(() => cosignHireAttestation({ ...classical, pq }, pqSigner, { trustedSigner: platform })).toThrow(/already co-signed/);
 	});
 
 	it('a co-signature moved onto another outcome, or by an unpinned key, fails', () => {

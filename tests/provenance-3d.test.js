@@ -14,6 +14,7 @@ import {
 	provenanceKey,
 	explorerTxUrl,
 	credentialCanonicalBytes,
+	cosignCredentialEnvelope,
 } from '../api/_lib/provenance-3d.js';
 import { gradeSimReadiness, signedGradeSubset, SIM_READINESS_VERSION } from '../api/_lib/sim-readiness.js';
 import { pqSignerFromSeed, _resetPqAttesterForTests } from '../api/_lib/pq-attester.js';
@@ -266,6 +267,22 @@ describe('ML-DSA-87 co-signature (post-quantum)', () => {
 		const v = decideVerdict(GLB_HASH, makeEnvelope({ pq: stranger }), { pq: { keys: PQ_KEYS } });
 		expect(v.status).toBe('tampered');
 		expect(v.pq.reason).toBe('pq_key_unknown');
+	});
+
+	it('backfills a co-signature onto an issued envelope that then verifies under require', () => {
+		const env = makeEnvelope();
+		const pq = cosignCredentialEnvelope(env, PQ, { trustedIssuer: PUB });
+		expect(env).not.toHaveProperty('pq');
+		expect(decideVerdict(GLB_HASH, { ...env, pq }, { pq: { keys: PQ_KEYS, require: true } }).status).toBe('verified');
+	});
+
+	it('refuses to backfill a forged, foreign or already co-signed envelope', () => {
+		const env = makeEnvelope();
+		const forged = { ...env, credential: { ...env.credential, prompt: 'swapped after signing' } };
+		expect(() => cosignCredentialEnvelope(forged, PQ, { trustedIssuer: PUB })).toThrow(/does not verify/);
+		expect(() => cosignCredentialEnvelope(env, PQ, { trustedIssuer: 'SomeoneElse1111111111111111111111111111111' })).toThrow(/not the platform issuer/);
+		expect(() => cosignCredentialEnvelope(makeEnvelope({ pq: PQ }), PQ, { trustedIssuer: PUB })).toThrow(/already co-signed/);
+		expect(() => cosignCredentialEnvelope(env, PQ, {})).toThrow(/trustedIssuer/);
 	});
 
 	it('a co-signature never rescues a broken ed25519 signature', () => {

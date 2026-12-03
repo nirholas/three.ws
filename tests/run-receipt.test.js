@@ -25,6 +25,7 @@ import {
 	signReceipt,
 	verifyReceipt,
 	receiptHash,
+	cosignReceiptEnvelope,
 } from '../api/_lib/run-receipt.js';
 import { pqSignerFromSeed, _resetPqAttesterForTests } from '../api/_lib/pq-attester.js';
 import { toBase64url } from '../src/shared/pq-cosign.js';
@@ -286,6 +287,23 @@ describe('run receipt core', () => {
 			const stranger = signReceipt(receipt(), seed, { pq: pqSignerFromSeed(new Uint8Array(32).fill(22)) });
 			expect(verifyReceipt(stranger, { pq: { keys } }).ok).toBe(false);
 			expect(verifyReceipt(stranger, { pq: { keys } }).pq.reason).toBe('pq_key_unknown');
+		});
+
+		it('backfills a co-signature onto a sealed receipt that then verifies under require', () => {
+			const env = signReceipt(receipt(), seed);
+			const pq = cosignReceiptEnvelope(env, pqSigner, { trustedSigner: env.signer });
+			expect(env).not.toHaveProperty('pq');
+			expect(verifyReceipt({ ...env, pq }, { trustedSigner: env.signer, pq: { keys, require: true } }).ok).toBe(true);
+		});
+
+		it('refuses to backfill a tampered, foreign-signed or already co-signed receipt', () => {
+			const env = signReceipt(receipt(), seed);
+			const tampered = { ...env, receipt: { ...env.receipt, outcome: 'delivered' } };
+			expect(() => cosignReceiptEnvelope(tampered, pqSigner, { trustedSigner: env.signer })).toThrow(/does not verify/);
+			const foreign = signReceipt(receipt(), new Uint8Array(32).fill(4));
+			expect(() => cosignReceiptEnvelope(foreign, pqSigner, { trustedSigner: env.signer })).toThrow(/does not verify/);
+			const cosigned = signReceipt(receipt(), seed, { pq: pqSigner });
+			expect(() => cosignReceiptEnvelope(cosigned, pqSigner, { trustedSigner: env.signer })).toThrow(/already co-signed/);
 		});
 
 		it('fails a co-signature re-bound to another signer', () => {
