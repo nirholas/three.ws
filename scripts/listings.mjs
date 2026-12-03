@@ -23,6 +23,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sameAsEntries, verifyListing } from '../api/_lib/listings-verify.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = join(ROOT, 'data/listings.json');
@@ -58,7 +59,6 @@ export const ORG_PAGES = ['pages/home.html', 'pages/desktop.html', 'pages/enterp
 export const ORG_ID = 'https://three.ws/#organization';
 /** sameAs order: identity profiles first, then code, marketplaces, directories, market data. */
 const SAME_AS_ORDER = ['social', 'dev-registry', 'cloud', 'ecosystem', 'program', 'mcp', 'ai-directory', 'x402', 'agent-registry', '3d', 'awesome-list', 'press', 'crypto'];
-const MATCH = /three\.ws|threews|three-ws|nirholas|FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump/i;
 
 export function load() {
 	return JSON.parse(readFileSync(DATA, 'utf8'));
@@ -90,8 +90,7 @@ export function validate(db) {
 /** The Organization sameAs array: every live entry flagged same_as, in SAME_AS_ORDER. */
 export function sameAsList(db) {
 	const rank = (c) => (SAME_AS_ORDER.indexOf(c) + 1 || SAME_AS_ORDER.length + 1);
-	const urls = db.entries
-		.filter((e) => e.same_as && e.status === 'live')
+	const urls = sameAsEntries(db)
 		.sort((a, b) => rank(a.category) - rank(b.category) || a.name.localeCompare(b.name))
 		.map((e) => (e.same_as === true ? e.url : e.same_as));
 	return [...new Set(urls)];
@@ -176,24 +175,6 @@ export function render(db) {
 	return out.join('\n');
 }
 
-async function verifyOne(e) {
-	try {
-		const res = await fetch(e.verify_url || e.url, {
-			redirect: 'follow',
-			signal: AbortSignal.timeout(20000),
-			headers: { 'user-agent': 'Mozilla/5.0 (compatible; three.ws-listings-check)' },
-		});
-		const body = await res.text();
-		if (res.status === 404 || res.status === 410) return { ok: false, note: `HTTP ${res.status}, the page is gone` };
-		if (res.status >= 400) return { ok: null, note: `HTTP ${res.status}` };
-		const re = e.match ? new RegExp(e.match, 'i') : MATCH;
-		// Many directories render client side, so a missing name in the raw HTML is not proof of removal.
-		return re.test(body) ? { ok: true } : { ok: null, note: 'name not in the server-rendered HTML, check by hand' };
-	} catch (err) {
-		return { ok: null, note: `fetch failed: ${err.message}` };
-	}
-}
-
 function writeOrgPages(db) {
 	for (const p of orgPages(db)) {
 		if (p.current === p.next) continue;
@@ -231,7 +212,7 @@ async function main() {
 		for (let i = 0; i < targets.length; i += 6) {
 			await Promise.all(
 				targets.slice(i, i + 6).map(async (e) => {
-					const r = await verifyOne(e);
+					const r = await verifyListing(e);
 					if (r.ok === true) {
 						e.checked = today;
 						console.log(`ok       ${e.id}`);
