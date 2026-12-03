@@ -5,8 +5,9 @@
 //   GET   /api/microsoft-365/connect/start     Sends a tenant admin to Microsoft's admin
 //         consent page for the multitenant three.ws app, with a signed state cookie.
 //   GET   /api/microsoft-365/connect/callback  Microsoft's redirect after consent. Checks
-//         the state, stores the tenant, creates the Graph connection and starts the
-//         schema operation, then lands on /settings/microsoft-365.
+//         the state, checks the account has a verified Microsoft identity in the
+//         consented tenant, stores the tenant, creates the Graph connection and starts
+//         the schema operation, then lands on /settings/microsoft-365.
 //   PATCH /api/microsoft-365/settings          { audience, group_id, include_private }
 //   POST  /api/microsoft-365/resync            Full re-sync now (bounded run; the cron
 //         finishes anything left).
@@ -25,7 +26,7 @@ import { signIdentityPayload, unsignIdentityPayload, readCookie, cookie, clearCo
 import {
 	ConnectorError, connectorAppConfig, adminConsentUrl, parseConsentCallback, connectorStatus,
 	saveConsent, provisionConnection, pollSchema, updateSettings, resetForFullSync, runSync,
-	disconnect, getConnection,
+	disconnect, getConnection, ownerIdentity, ownerObjectIdInTenant,
 } from '../_lib/m365-connector.js';
 
 const SETTINGS_PATH = '/settings/microsoft-365';
@@ -70,6 +71,13 @@ async function connectCallback(req, res) {
 	const user = await getSessionUser(req);
 	if (!user || user.id !== flow.u) return redirect(res, settingsUrl({ error: 'session_changed' }));
 	if (!result.ok) return redirect(res, settingsUrl({ error: result.code }));
+	// Microsoft does not sign this redirect: `tenant` is a bare query parameter,
+	// so a crafted callback could name another organization that already consented
+	// to the app and push this account's items into its Copilot. Bind only a tenant
+	// this account proved membership in through Microsoft sign-in, whose identity
+	// subject (`<tid>:<oid>`) comes from a verified id_token.
+	const owner = await ownerIdentity(user.id);
+	if (!ownerObjectIdInTenant(owner.subjects, result.tenantId)) return redirect(res, settingsUrl({ error: 'tenant_not_linked' }));
 
 	await saveConsent(user.id, result.tenantId);
 	const provisioned = await provisionConnection(user.id);

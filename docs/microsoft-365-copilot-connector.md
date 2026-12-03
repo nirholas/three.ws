@@ -16,7 +16,9 @@ The connector uses the Microsoft Graph connectors API (`/external/connections`).
 
 ### Connect
 
-1. Sign in to three.ws with the account whose content you want indexed and open **Settings > Microsoft 365**.
+1. Sign in to three.ws with the account whose content you want indexed, and link a Microsoft work account in the tenant you will connect (**Settings > Sign-in methods > Microsoft**). Then open **Settings > Microsoft 365**.
+
+   The link is required. Microsoft's admin consent redirect is not signed, so three.ws only binds a tenant that the account has proven membership in through a verified Microsoft sign-in. A consent that comes back for any other tenant is refused with "tenant not linked" and nothing is created.
 2. Click **Connect Microsoft 365**. Microsoft asks you, as an administrator of your tenant, to consent to two application permissions for the three.ws app:
    - `ExternalConnection.ReadWrite.OwnedBy`: create and manage the search connections this app owns.
    - `ExternalItem.ReadWrite.OwnedBy`: write items into those connections.
