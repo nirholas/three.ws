@@ -20,12 +20,16 @@
 		"@colyseus/redis-presence": "^0.16.0",
 		"@colyseus/schema": "3.0.76",
 		"@colyseus/ws-transport": "^0.16.5",
+		"@solana/spl-token": "^0.4.15",
+		"@solana/web3.js": "^1.99.0",
 		"@upstash/redis": "^1.40.0",
 		"bigint-buffer": "file:vendor/bigint-buffer",
 		"deepmerge": "file:vendor/deepmerge",
 		"elliptic": "file:vendor/elliptic",
 		"express": "^5.2.1",
-		"nanoid": "file:vendor/nanoid"
+		"nanoid": "file:vendor/nanoid",
+		"uuid": "^11.1.1",
+		"ws": "^8.23.1"
 	},
 	"overrides": {
 		"axios@^1": "^1.20.0",
