@@ -2,8 +2,15 @@
 
 Collected 2026-12-03. Every link below was opened on that date unless it is
 marked otherwise. The NSA site (`nsa.gov`, `media.defense.gov`) returns HTTP 403
-to automated fetches, so the NSA press release and advisory text were read from
-copies pasted into the session, and the advisory PDF link is recorded as given.
+to automated fetches, and `cnss.gov` needs a DoD root certificate that public
+trust stores do not carry. Documents on those sites were read from copies the
+owner supplied on 2026-12-03:
+
+- NSA press release, advisory PP-26-4956 (full text, including the header),
+  and the NSA PQC Resource Hub page: pasted text.
+- NSA CNSA 2.0 FAQ v2.2: PDF.
+- CNSS policies page: pasted text.
+- NIST IR 8547 (final): PDF, cross-checked against the NIST landing page.
 
 Companion documents in this repo:
 
@@ -40,12 +47,23 @@ backing the US guidance:
 https://www.anthropic.com/news/joint-statement-post-quantum-cryptography
 
 The NSA press release also points to its **Post-Quantum Cryptography Resource
-Hub** (https://www.nsa.gov/Cybersecurity/Post-Quantum-Cybersecurity-Resources/,
-not readable by automated fetch).
+Hub** (https://www.nsa.gov/Cybersecurity/Post-Quantum-Cybersecurity-Resources/).
+The hub restates that CNSA 2.0 is the NSS algorithm suite under CNSSP 15
+(released 2025-03-04), points to the CNSA 2.0 FAQ for timelines, and says NSA
+does not recommend quantum key distribution or other "quantum cryptography" for
+NSS. The hub itself states no dates; the 2027 and 2030 dates quoted in press
+coverage come from the FAQ (section 5).
 
 ## 2. The advisory's six actions (PP-26-4956)
 
-Ordered "to emphasize quick wins with the broadest reach first":
+Header as printed: "PP-26- 4956 | December 2026 Ver 1.0". The purpose line says
+NSA issues it as part of its "cybersecurity and super intelligence (SI)
+missions", the same "SI" wording as the press release. One citation is
+inconsistent: reference [3] is titled "Strategy for Migrating to Automated PQC
+Discovery and Inventory Tools", but its URL is the 2023 CISA/NSA/NIST
+"Quantum-Readiness" factsheet listed in section 5.
+
+The actions are ordered "to emphasize quick wins with the broadest reach first":
 
 1. **Inventory where cryptography is used.** TLS, IPsec, SSH, PKI, code
    signing, Wi-Fi, identity credentials. Record the algorithm per system and
@@ -141,16 +159,75 @@ US policy:
   FIPS) by 2030-12-31.
   https://www.whitehouse.gov/presidential-actions/2026/06/securing-the-nation-against-advanced-cryptographic-attacks/
 - **NIST IR 8547 (final, October 2026)**, "Transition to Post-Quantum
-  Cryptography Standards". NIST will "deprecate and ultimately remove
-  quantum-vulnerable algorithms from its standards by 2035, with high-risk
-  systems transitioning much earlier." Per-algorithm dates are in the PDF.
+  Cryptography Standards", approved 2026-10-21, doi 10.6028/NIST.IR.8547. NIST
+  will "deprecate and ultimately remove quantum-vulnerable algorithms from its
+  standards by 2035, with high-risk systems transitioning much earlier."
   https://csrc.nist.gov/pubs/ir/8547/final
+  - **Signatures:** ECDSA (112 bits of security or more), EdDSA (128 or more)
+    and RSA (112 or more) are deprecated after 2030 and disallowed after 2035.
+  - **Key establishment:** finite-field and elliptic-curve DH and MQV, and RSA
+    key transport, follow the same 2030 deprecation and 2035 disallowance. This
+    replaces the earlier SP 800-57 plan to disallow 112-bit public-key schemes
+    on 2031-01-01.
+  - **Symmetric and hashes:** 112-bit symmetric standards are disallowed in
+    2030, and SHA-1 is disallowed in FIPS modules after 2030.
+  - **Defaults:** ML-KEM-768 is the recommended general-purpose parameter set.
+    ML-DSA-87 is security category 5. HQC and FN-DSA (FALCON) FIPS are in
+    development.
+  - **Hybrids:** hybrid key establishment is FIPS-validatable when one
+    component is approved (SP 800-56C, SP 800-227). Dual signatures are
+    accommodated when one component is approved.
+  - **Related federal dates:** OMB M-26-15 (2026-06-24) sets the 2030 and 2031
+    high-value-asset deadlines. EO 14306 with M-26-15 requires TLS 1.3 support
+    by 2030-01-02. The next SP 800-52 revision will cover hybrid key exchange.
+    NIST's NCCoE runs a migration practice-guide project.
 - **CISA, NSA and NIST, "Quantum-Readiness: Migration to Post-Quantum
   Cryptography" (2023-08-21)**: roadmap, inventory, vendor engagement.
   https://www.cisa.gov/resources-tools/resources/quantum-readiness-migration-post-quantum-cryptography
-- **NSA CNSA 2.0 FAQ** (cited by the advisory):
+- **NSA, "The Commercial National Security Algorithm Suite 2.0 and Quantum
+  Computing FAQ", v2.2** (U/OO/6072712-26, PP-26-3194, October 2026), the FAQ
+  the advisory and the hub cite:
   https://media.defense.gov/2022/Sep/07/2003071836/-1/-1/0/CSI_CNSA_2.0__FAQ_v2.2.PDF
-  (not readable by automated fetch).
+  - **Timeline.** From 2027-01-01, CNSA 2.0 is required in all new NSS
+    acquisitions, and new deployments are expected to comply. During 2027 NIAP
+    stops accepting products that have not begun the transition, and no new NSS
+    product should ship a burned-in root of trust that is not
+    quantum-resistant. From late 2027 NIAP begins archiving partially
+    quantum-resistant and quantum-vulnerable certificates. By 2030-12-31,
+    equipment that cannot support CNSA 2.0 is phased out and encryption is
+    quantum-resistant by default. From 2031-12-31, CNSA 2.0 is mandated. The
+    overall goal is NSM-10's 2035 target. In October, two months before the
+    advisory, the FAQ said NSA did "not anticipate any changes" to these
+    timelines. Unlike earlier versions, v2.2 has no per-category table.
+  - **Signing.** For firmware and software signing, LMS with SHA-256/192 is
+    preferred; the multi-tree variants HSS and XMSS^MT are not allowed.
+    SLH-DSA is not approved for NSS. ML-DSA is approved for software signing
+    (for example distributed signing), while LMS and XMSS are urged now for
+    firmware.
+  - **ML-DSA details.** HashML-DSA is not allowed. Pre-hashing goes through
+    the "external mu" mode defined in the IETF "CNSA 2.0 Profile for
+    Certificates and CRLs" draft. FN-DSA will not be added, nor anything from
+    NIST's additional-signature on-ramp.
+  - **Hashes and KDFs.** SHA-3 is allowed only for internal hardware integrity.
+    SHA-256 and SHA-3 are not allowed as the PRF in DRBGs or key derivation
+    within CNSA 2.0 (SHA-384/512 are).
+  - **Hybrids and PKI.** Hybrid key establishment is not required, and only
+    NSA-identified hybrids count as compliant (the IKEv2 example combines CNSA
+    1.0 key establishment with ML-KEM-1024). For PKI, NSA wants a parallel PKI
+    rather than composite certificates.
+  - **Interim and legacy.** P-384 and RSA-3072 are the interim algorithms.
+    Smaller curves have been deprecated in NSS since 2016, and the 2025 CNSSP 15
+    revoked the remaining exemptions (eight years of waivers ended).
+  - **Out of scope.** Cryptocurrencies are not NSS, and their communities make
+    their own determinations. There is no generally approved solution yet for
+    blockchains or threshold signatures.
+  - Also cites NSPM-12 (2026-06-12). The FAQ refers to "NISTIR 8647", a typo
+    for NIST IR 8547.
+- **CNSS Policy 15**, "Use of Public Standards for Secure Information Sharing",
+  2025-03-04 (prior version 2016-10-20), which makes CNSA 2.0 binding for NSS;
+  and **CNSS Policy 11** (acquisition of IA products), also 2025-03-04. Both are
+  on https://www.cnss.gov/CNSS/issuances/Policies.cfm, which needs a DoD root
+  certificate to load.
 
 Algorithm standards (NIST):
 
@@ -168,9 +245,19 @@ Protocols (IETF):
   X25519MLKEM768 (0x11EC, recommended), SecP256r1MLKEM768 (0x11EB),
   SecP384r1MLKEM1024 (0x11ED, the CNSA 2.0 strength).
   https://datatracker.ietf.org/doc/rfc10024/
-- **draft-becker-cnsa2-tlsprofile**, CNSA 2.0 profile for TLS 1.3, as cited by
-  the advisory. The datatracker URL returned 404 on 2026-12-03 (renamed or
-  adopted); search the datatracker for "CNSA 2.0 TLS".
+- **draft-becker-cnsa2-tls-profile**, "Commercial National Security Algorithm
+  (CNSA) Suite 2.0 Profile for TLS 1.3", latest revision -06. The advisory
+  spells it "tlsprofile" without the hyphen, which is why its link 404s (and
+  why a datatracker search for "cnsa" can miss it). Individual submission with
+  no IETF standing. Requires ML-KEM-1024 for key establishment and ML-DSA-87
+  for signatures, with TLS 1.3 only; -06 adds a DTLS 1.3 section using
+  ML-KEM-1024 (codepoint 0x0202). Note this is pure ML-KEM-1024, not the
+  SecP384r1MLKEM1024 hybrid.
+  https://datatracker.ietf.org/doc/draft-becker-cnsa2-tls-profile/
+  Sibling profiles: SSH (https://datatracker.ietf.org/doc/draft-becker-cnsa2-ssh-profile/)
+  and IPsec (https://datatracker.ietf.org/doc/draft-guthrie-cnsa2-ipsec-profile/,
+  extra IKE_INTERMEDIATE exchange with ML-KEM-1024). The CNSA 1.0 profile for
+  TLS and DTLS is RFC 9151.
 
 Allied guidance:
 
@@ -205,6 +292,12 @@ Already in line:
 - Action 6 (detection): `check:tls` fails on legacy protocols, CBC suites, or a
   TLS 1.3 handshake that does not land on X25519MLKEM768; it runs in the deep
   production sweep.
+- NIST IR 8547 names ML-KEM-768 as the general-purpose default and makes
+  hybrids FIPS-validatable, which is exactly X25519MLKEM768. Its acceptance of
+  dual signatures with one approved component matches `pq-cosign` (Ed25519
+  plus ML-DSA-87). NSA's preference for a parallel PKI over composite
+  certificates is about X.509 hierarchies; `pq-cosign` is a detached
+  co-signature, not a composite certificate, so it does not conflict.
 
 Exposed if 256-bit curves fall classically (the stricter reading):
 
@@ -228,3 +321,15 @@ Exposed if 256-bit curves fall classically (the stricter reading):
 
 Not affected: AES-256-GCM data at rest, HMAC-SHA256 sessions and webhooks,
 bcrypt, SHA-256 and up.
+
+For reference only (three.ws is not an NSS): CNSA 2.0 itself would not accept
+HKDF-SHA256 or HMAC-SHA256 as a KDF or PRF (it wants SHA-384/512), would want
+ML-KEM-1024 rather than 768, and does not approve SLH-DSA. NIST accepts all of
+these through 2035. The FAQ's answer that cryptocurrencies are not NSS, and
+that blockchains and threshold signatures have no approved post-quantum
+solution yet, confirms the wallet-key exposure above can only be closed by the
+chains themselves.
+
+Still unresolved: Anthropic's own write-up of the 2026-11-30 lattice papers.
+Section 4 relies on the CIRG assessment, the linked GitHub formalization and
+secondary coverage.
