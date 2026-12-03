@@ -48,10 +48,17 @@ The credential is stored and transmitted inside a signed envelope:
   "credential":    { … the object above … },
   "signature":     "<base58 ed25519 signature over the canonical credential>",
   "issuer":        "<base58 ed25519 public key of the three.ws issuer>",
+  "pq": { "v": 1, "alg": "ML-DSA-87", "kid": "mldsa87:<32 hex>", "sig": "<base64url>" },  // post-quantum co-signature
   "credentialHash":"<sha256 hex of the canonical credential>",  // the anchored value
   "anchor": { "signature": "<solana tx sig>", "cluster": "devnet" }  // present once anchored
 }
 ```
+
+`pq` is an ML-DSA-87 (FIPS 204) co-signature over the same canonical credential
+bytes, bound to purpose `provenance-3d` and to `issuer`, under the
+`three.ws/pq-cosign/v1` construction (docs/security/post-quantum.md). It is not
+part of the credential body, so `credentialHash` and the on-chain anchor are
+unchanged by it, and credentials issued before it existed keep their hash.
 
 ### Canonicalization
 
@@ -91,8 +98,8 @@ Real hashing, real signature, real on-chain write. A missing issuer key or unfun
 1. Recompute the GLB content hash (or accept a known hash).
 2. Load the stored envelope for that hash.
 3. **Verdict** (`decideVerdict` in the pure core):
-   - `verified` — the signature verifies against the issuer **and** the served bytes match the signed `glbSha256`.
-   - `tampered` — a credential exists but the signature fails **or** the bytes don't match the signed hash.
+   - `verified`: the signature verifies against the issuer, the post-quantum co-signature (if present, or if the verifier requires one) verifies under a pinned three.ws key, **and** the served bytes match the signed `glbSha256`.
+   - `tampered`: a credential exists but the signature fails, the co-signature is present and fails (or is absent while required), **or** the bytes don't match the signed hash.
    - `unknown` — no credential is on record.
 4. If anchored, best-effort confirm the tx on-chain (a down RPC never turns `verified` into an error) and include the anchor + explorer link.
 
@@ -107,6 +114,8 @@ The three.ws viewer (`/viewer?src=…`) calls `GET /api/provenance` and shows a 
 - Changing **one byte** of the GLB changes `glbSha256` → `tampered`.
 - Changing **any credential field** after signing breaks the signature → `tampered`.
 - A credential signed by a key other than the advertised issuer → `tampered` (signature fails against the issuer).
+- A co-signature lifted from another credential, or made by an unpinned ML-DSA key → `tampered`.
+- A credential with its co-signature stripped → `tampered` once the verifier requires co-signatures (`PQ_COSIGN_REQUIRED=1`), which is the defence against an attacker who can forge ed25519.
 
 These are unit-tested in `tests/provenance-3d.test.js`.
 
