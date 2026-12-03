@@ -1488,6 +1488,11 @@ export const limits = {
 	genomeStudWrite: (userId) =>
 		getLimiter('genome:stud:write', { limit: 30, window: '1 m' }).limit(userId),
 	upload: (userId) => getLimiter('upload', { limit: 60, window: '1 h' }).limit(userId),
+	// Resumable 360 capture uploads (api/_lib/capture-upload.js). Each create
+	// opens an R2 multipart upload that can hold up to 8 GiB of parts, so starts
+	// are rationed per account on the shared counter: a person retrying a few
+	// captures fits easily, a script cycling create/abort to churn storage does not.
+	captureUploadCreate: (userId) => getLimiter('capture-upload:create', { limit: 20, window: '1 h' }).limit(userId),
 	// Auto-rig submission (api/_lib/auto-rig.js → maybeAutoRigAvatar). Every gate
 	// lands BEFORE a paid UniRig GPU rerig job is submitted to Replicate / the
 	// self-host backend, so these are the money path of the auto-rig program — all
