@@ -6,7 +6,7 @@
 //   - any tamper (payload, signature, or signer mismatch) fails closed
 //   - the recency-weighted fulfillment rate respects the minimum sample gate
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -15,6 +15,8 @@ const nacl = require('tweetnacl');
 import { verifyHireAttestation, weightedFulfillmentRate } from '../api/_lib/trust/hire-attestations.js';
 import { buildHireAttestationPayload, sortedStringify } from '../api/_lib/a2a-hire-phases.js';
 import { loadAttesterKeypair } from '../api/_lib/attest-event.js';
+import { pqSignerFromSeed } from '../api/_lib/pq-attester.js';
+import { toBase64url } from '../src/shared/pq-cosign.js';
 
 const kp = nacl.sign.keyPair();
 const TEST_SEED = JSON.stringify(Array.from(kp.secretKey));
@@ -91,6 +93,78 @@ describe('verifyHireAttestation', () => {
 	it('fails closed on malformed input instead of throwing', () => {
 		expect(verifyHireAttestation({ payload: null, signature: 'not-base64', signedBy: 'x' })).toBe(false);
 		expect(verifyHireAttestation({ payload: {}, signature: undefined, signedBy: undefined })).toBe(false);
+	});
+});
+
+describe('ML-DSA-87 co-signature (post-quantum)', () => {
+	const pqSigner = pqSignerFromSeed(new Uint8Array(32).fill(31));
+	const keys = [{ alg: 'ML-DSA-87', kid: pqSigner.kid, publicKey: toBase64url(pqSigner.publicKey) }];
+	function signedAttestation(fields = {}) {
+		const payload = buildHireAttestationPayload({
+			hireId: 'h1',
+			paymentSignature: 'PAYSIG',
+			outcome: 'delivered',
+			evidenceHash: 'abc123',
+			signedBy: loadAttesterKeypair().publicKey.toBase58(),
+			...fields,
+		});
+		const message = Buffer.from(sortedStringify(payload), 'utf8');
+		const pq = pqSigner.cosign({ purpose: 'hire-attestation', issuer: payload.signed_by, message });
+		return { payload, signature: signWithPlatformKey(payload), signedBy: payload.signed_by, pq };
+	}
+
+	it('verifies a co-signed attestation under the pinned key, even when required', () => {
+		expect(verifyHireAttestation(signedAttestation(), { pq: { keys, require: true } })).toBe(true);
+	});
+
+	it('a stripped co-signature fails only when the policy requires one', () => {
+		const { pq, ...classical } = signedAttestation();
+		expect(pq).toBeTruthy();
+		expect(verifyHireAttestation(classical, { pq: { keys } })).toBe(true);
+		expect(verifyHireAttestation(classical, { pq: { keys, require: true } })).toBe(false);
+	});
+
+	it('a co-signature moved onto another outcome, or by an unpinned key, fails', () => {
+		const delivered = signedAttestation();
+		const failed = signedAttestation({ outcome: 'failed' });
+		expect(verifyHireAttestation({ ...failed, pq: delivered.pq }, { pq: { keys } })).toBe(false);
+		const stranger = pqSignerFromSeed(new Uint8Array(32).fill(32));
+		expect(verifyHireAttestation(signedAttestation(), { pq: { keys: [{ alg: 'ML-DSA-87', kid: stranger.kid, publicKey: toBase64url(stranger.publicKey) }] } })).toBe(false);
+	});
+});
+
+describe('recordHireAttestation', () => {
+	const savedPq = process.env.PQ_ATTEST_SEED;
+	afterEach(() => {
+		if (savedPq === undefined) delete process.env.PQ_ATTEST_SEED;
+		else process.env.PQ_ATTEST_SEED = savedPq;
+		vi.doUnmock('../api/_lib/db.js');
+		vi.resetModules();
+	});
+
+	it('stores the ML-DSA-87 co-signature beside the ed25519 signature', async () => {
+		const pqSeed = new Uint8Array(32).fill(33);
+		process.env.PQ_ATTEST_SEED = toBase64url(pqSeed);
+		const calls = [];
+		vi.resetModules();
+		vi.doMock('../api/_lib/db.js', () => ({
+			sql: async (strings, ...values) => {
+				calls.push({ text: strings.join('?'), values });
+				return [{ id: 1, hire_id: values[0] }];
+			},
+		}));
+		const mod = await import('../api/_lib/trust/hire-attestations.js');
+		const pqMod = await import('../api/_lib/pq-attester.js');
+		await mod.recordHireAttestation({ id: '00000000-0000-4000-8000-000000000001', payment_signature: 'PAYSIG' }, { phase: 'recorded' });
+		expect(calls).toHaveLength(1);
+		expect(calls[0].text).toMatch(/payload, pq\)/);
+		const [, paySig, outcome, evidenceHash, signedBy, signature, payloadJson, pqJson] = calls[0].values;
+		const pq = JSON.parse(pqJson);
+		expect(pq.kid).toBe(pqSignerFromSeed(pqSeed).kid);
+		const payload = JSON.parse(payloadJson);
+		expect({ paySig, outcome, evidenceHash, signedBy }).toMatchObject({ paySig: 'PAYSIG', outcome: 'delivered', signedBy: payload.signed_by });
+		expect(mod.verifyHireAttestation({ payload, signature, signedBy, pq }, { pq: pqMod.pqVerifyPolicy() })).toBe(true);
+		expect(mod.verifyHireAttestation({ payload, signature, signedBy, pq }, { pq: { keys: pqMod.trustedPqKeys(), require: true } })).toBe(true);
 	});
 });
 

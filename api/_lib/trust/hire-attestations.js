@@ -13,6 +13,11 @@ import { createHash } from 'node:crypto';
 import { sql } from '../db.js';
 import { loadAttesterKeypair } from '../attest-event.js';
 import { classifyHireOutcome, buildHireAttestationPayload, sortedStringify } from '../a2a-hire-phases.js';
+import { loadPqAttester, pqVerifyPolicy } from '../pq-attester.js';
+import { evaluatePqCosign } from '../../../src/shared/pq-cosign.js';
+
+// Purpose label the ML-DSA-87 co-signature binds to (src/shared/pq-cosign.js).
+export const HIRE_ATTESTATION_PQ_PURPOSE = 'hire-attestation';
 
 const require = createRequire(import.meta.url);
 const nacl = require('tweetnacl');
@@ -23,27 +28,50 @@ function hireEvidenceHash(facts = {}) {
 	return createHash('sha256').update(sortedStringify(facts)).digest('hex');
 }
 
+// The exact bytes both signatures cover: the sorted-key JSON of the payload.
+function payloadBytes(payload) {
+	return Buffer.from(sortedStringify(payload), 'utf8');
+}
+
 // Sign a complete attestation payload (signed_by already filled in) with the
 // platform attester key. Returns the base64 signature.
 function signPayload(payload) {
 	const keypair = loadAttesterKeypair();
-	const message = Buffer.from(sortedStringify(payload), 'utf8');
-	const signature = nacl.sign.detached(message, keypair.secretKey);
+	const signature = nacl.sign.detached(payloadBytes(payload), keypair.secretKey);
 	return Buffer.from(signature).toString('base64');
 }
 
+// The ML-DSA-87 co-signature over the same bytes, bound to signed_by, or null
+// when no post-quantum key is configured. A malformed seed is logged as an
+// error and the attestation is stored ed25519-only: a settled hire happens
+// once, so losing its record is worse than a classical-only signature that
+// `npm run pq:backfill` can co-sign later.
+function cosignPayload(payload) {
+	let signer = null;
+	try {
+		signer = loadPqAttester();
+	} catch (err) {
+		console.error('[hire-attestations] post-quantum co-signing key is misconfigured, signing ed25519-only:', err?.message || err);
+		return null;
+	}
+	if (!signer) return null;
+	return signer.cosign({ purpose: HIRE_ATTESTATION_PQ_PURPOSE, issuer: payload.signed_by, message: payloadBytes(payload) });
+}
+
 // Verify a previously-signed attestation against the CURRENT platform
-// attester key. Returns true/false; never throws on a malformed input.
-export function verifyHireAttestation({ payload, signature, signedBy }) {
+// attester key, and its ML-DSA-87 co-signature (`pq`) under the post-quantum
+// policy (the server's by default): a co-signature that is present but does
+// not verify fails, and so does a missing one when the policy requires it.
+// Returns true/false; never throws on a malformed input.
+export function verifyHireAttestation({ payload, signature, signedBy, pq }, { pq: pqPolicy } = {}) {
 	try {
 		const keypair = loadAttesterKeypair();
 		if (signedBy && signedBy !== keypair.publicKey.toBase58()) return false;
-		const message = Buffer.from(sortedStringify(payload), 'utf8');
-		return nacl.sign.detached.verify(
-			message,
-			Buffer.from(signature, 'base64'),
-			keypair.publicKey.toBuffer(),
-		);
+		const message = payloadBytes(payload);
+		const classicalOk = nacl.sign.detached.verify(message, Buffer.from(signature, 'base64'), keypair.publicKey.toBuffer());
+		if (!classicalOk) return false;
+		const issuer = signedBy || keypair.publicKey.toBase58();
+		return evaluatePqCosign(pq, { purpose: HIRE_ATTESTATION_PQ_PURPOSE, issuer, message }, pqPolicy || pqVerifyPolicy()).ok;
 	} catch {
 		return false;
 	}
@@ -97,16 +125,18 @@ export async function recordHireAttestation(hireRow, { phase, err = null, paymen
 		signedBy: keypair.publicKey.toBase58(),
 	});
 	const signature = signPayload(payload);
+	const pq = cosignPayload(payload);
 	try {
 		const [row] = await sql`
 			INSERT INTO hire_attestations
-				(hire_id, payment_signature, outcome, evidence_hash, signed_by, signature, payload)
+				(hire_id, payment_signature, outcome, evidence_hash, signed_by, signature, payload, pq)
 			VALUES (
 				${hireRow.id}, ${payload.payment_signature}, ${outcome}, ${evidenceHash},
-				${payload.signed_by}, ${signature}, ${JSON.stringify(payload)}::jsonb
+				${payload.signed_by}, ${signature}, ${JSON.stringify(payload)}::jsonb,
+				${pq ? JSON.stringify(pq) : null}::jsonb
 			)
 			ON CONFLICT (hire_id) DO NOTHING
-			RETURNING id, hire_id, outcome, evidence_hash, signed_by, signature, created_at
+			RETURNING id, hire_id, outcome, evidence_hash, signed_by, signature, pq, created_at
 		`;
 		return row || null;
 	} catch (dbErr) {
