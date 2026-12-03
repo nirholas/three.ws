@@ -16,6 +16,7 @@ import { sql } from './_lib/db.js';
 import { thumbnailUrl } from './_lib/r2.js';
 import { env } from './_lib/env.js';
 import { cors, wrap } from './_lib/http.js';
+import { ORGANIZATION_ID } from './_lib/structured-data.js';
 
 export default wrap(async (req, res) => {
 	if (cors(req, res, { methods: 'GET,OPTIONS' })) return;
@@ -147,7 +148,7 @@ ${escJsonLd({
 	image: p.ogImage,
 	applicationCategory: 'AIApplication',
 	operatingSystem: 'Web',
-	provider: { '@type': 'Organization', name: 'three.ws', url: p.origin },
+	provider: { '@type': 'Organization', '@id': ORGANIZATION_ID, name: 'three.ws', url: p.origin },
 })}
 	</script>
 </body>

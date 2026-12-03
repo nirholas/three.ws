@@ -21,6 +21,7 @@ import { resolveStory, validStoryKey } from '../_lib/news-story.js';
 import { suppression, excerptParagraphs, excerptText } from '../_lib/news-rights.js';
 import { storyPath, tickerHref, TICKER_COIN_IDS } from '../../src/shared/news-links.js';
 import { truncateChars, stripLoneSurrogates, scriptJson } from '../_lib/safe-text.js';
+import { ORGANIZATION_ID } from '../_lib/structured-data.js';
 
 const ORIGIN = env.APP_ORIGIN || 'https://three.ws';
 const CACHE_TTL_MS = 10 * 60_000;
@@ -110,7 +111,7 @@ function jsonLd(a, canonicalAbs, ogImage) {
 				image: [a.image || ogImage],
 				inLanguage: a.lang === 'zh' ? 'zh' : 'en',
 				author: { '@type': 'Organization', name: a.source },
-				publisher: { '@type': 'Organization', name: 'three.ws', url: ORIGIN },
+				publisher: { '@type': 'Organization', '@id': ORGANIZATION_ID, name: 'three.ws', url: ORIGIN },
 				mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalAbs },
 				isBasedOn: a.link || undefined,
 				description: excerptText(a.description) || undefined,

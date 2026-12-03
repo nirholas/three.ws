@@ -16,6 +16,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { marked } from 'marked';
+import { ORGANIZATION_ID } from '../../api/_lib/structured-data.js';
 
 const OWNER_HANDLE = 'nirholas';
 const SITE = 'https://three.ws';
@@ -364,7 +365,7 @@ function siteIndex(pkg, slug, kind, readme, site) {
 		license: `https://spdx.org/licenses/${pkg.license || 'Apache-2.0'}.html`,
 		version: pkg.version,
 		url: site,
-		author: { '@type': 'Organization', name: 'three.ws', url: SITE },
+		author: { '@type': 'Organization', '@id': ORGANIZATION_ID, name: 'three.ws', url: SITE },
 		keywords: (pkg.keywords || []).join(', '),
 	};
 	return `<!doctype html>

@@ -15,6 +15,7 @@ import { env } from '../_lib/env.js';
 import { cors, wrap } from '../_lib/http.js';
 import { isDemoWidgetId, getDemoWidget } from './_demo-fixtures.js';
 import { readEmbedPolicy, originAllowed } from '../_lib/embed-policy.js';
+import { ORGANIZATION_ID } from '../_lib/structured-data.js';
 
 const TYPE_LABEL = {
 	turntable: 'Turntable Showcase',
@@ -242,7 +243,7 @@ ${escapeJsonLd({
 	url: pageUrl,
 	image: ogUrl,
 	identifier: widgetId,
-	provider: { '@type': 'Organization', name: 'three.ws', url: 'https://three.ws/' },
+	provider: { '@type': 'Organization', '@id': ORGANIZATION_ID, name: 'three.ws', url: 'https://three.ws/' },
 })}
 	</script>
 </body>

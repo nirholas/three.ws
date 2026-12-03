@@ -25,6 +25,10 @@ import { rewriteHead, isProductPage } from '../server/seo-head.mjs';
 import { rewriteCreationHead } from '../server/creation-head.mjs';
 import { jsonLdNodes, jsonLdTypes, pathTrail, breadcrumbListNode, faqVisibility } from '../api/_lib/structured-data.js';
 import { load as loadListings, sameAsList, applySameAs, ORG_PAGES, ORG_ID } from '../scripts/listings.mjs';
+import { buildTags as buildBlogTags } from '../scripts/inject-blog-seo.mjs';
+import { jsonLdArticle } from '../scripts/build-news.mjs';
+import { creationJsonLd } from '../api/_lib/creation-jsonld.js';
+import { execFileSync } from 'node:child_process';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
@@ -83,6 +87,79 @@ describe('home: Organization', () => {
 		expect({ ...after, sameAs: null }).toEqual({ ...before, sameAs: null });
 		expect(out.slice(out.indexOf('</head>'))).toBe(src.slice(src.indexOf('</head>')));
 		expect(() => applySameAs(ownedShell('/x'), expected, 'x.html')).toThrow(/no JSON-LD Organization node/);
+	});
+});
+
+// A three.ws Organization node without the @id is a second, profile-less
+// entity: crawlers only merge nodes that share the @id, so every publisher,
+// author and provider that names three.ws points at the home node.
+describe('every three.ws Organization reference carries the entity @id', () => {
+	const isThreeWs = (n) => n && n['@type'] === 'Organization' && /^three\.ws$/i.test(String(n.name || ''));
+	const unlinked = (value) => {
+		const out = [];
+		const walk = (n) => {
+			if (Array.isArray(n)) return n.forEach(walk);
+			if (!n || typeof n !== 'object') return;
+			if (isThreeWs(n) && n['@id'] !== ORG_ID) out.push(n);
+			Object.values(n).forEach(walk);
+		};
+		walk(value);
+		return out;
+	};
+	const ldBlocks = (html) =>
+		[...html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].flatMap((m) => {
+			try {
+				return [JSON.parse(m[1])];
+			} catch {
+				return [];
+			}
+		});
+
+	it('in every committed HTML page', () => {
+		const files = execFileSync('git', ['ls-files', '*.html'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
+		const bad = files.filter((f) => ldBlocks(read(f)).some((d) => unlinked(d).length));
+		expect(bad).toEqual([]);
+	});
+
+	it('in the JSON-LD the blog injector writes for a post without any', () => {
+		const html = buildBlogTags(
+			{ url: 'https://three.ws/blog/x', title: 'X', description: 'd', image: 'https://three.ws/og-image.png', datePublished: '2026-12-01' },
+			'<head></head>',
+		);
+		const [post] = ldBlocks(html);
+		expect(post.publisher['@id']).toBe(ORG_ID);
+		expect(post.author['@id']).toBe(ORG_ID);
+	});
+
+	it('in the news article JSON-LD build:news writes', () => {
+		const ld = JSON.parse(jsonLdArticle({ title: 'T', summary: 's', author: 'three.ws', permalink: 'https://three.ws/news/t', timestamp: new Date('2026-12-01T00:00:00Z') }));
+		expect(unlinked(ld)).toEqual([]);
+		expect(ld.publisher['@id']).toBe(ORG_ID);
+		expect(ld.author['@id']).toBe(ORG_ID);
+		const guest = JSON.parse(jsonLdArticle({ title: 'T', summary: 's', author: 'Guest Writer', permalink: 'https://three.ws/news/t', timestamp: new Date('2026-12-01T00:00:00Z') }));
+		expect(guest.author['@id']).toBeUndefined();
+	});
+
+	it('in the creation page publisher', () => {
+		const node = creationJsonLd({ origin: 'https://three.ws', pageUrl: 'https://three.ws/m/x', name: 'x' });
+		expect(node.publisher['@id']).toBe(ORG_ID);
+	});
+
+	// The remaining emitters are request handlers behind a database; this pins
+	// their object literals so a new one cannot ship without the @id.
+	it('in every source literal that names three.ws as an Organization', () => {
+		const files = execFileSync('git', ['ls-files', 'api/*.js', 'server/*.mjs', 'scripts/*.mjs', 'src/*.js'], { cwd: ROOT, encoding: 'utf8' })
+			.split('\n')
+			.filter((f) => f && !f.startsWith('tests/'));
+		const bad = [];
+		for (const f of files) {
+			const src = read(f);
+			if (!src.includes("'Organization'")) continue;
+			for (const m of src.matchAll(/\{\s*'@type':\s*'Organization',[^{}]*\}/g)) {
+				if (/name:\s*(?:'three\.ws'|SITE_NAME(?!\w))/.test(m[0]) && !/'@id':\s*ORGANIZATION_ID(?!\w)/.test(m[0])) bad.push(`${f}: ${m[0].replace(/\s+/g, ' ')}`);
+			}
+		}
+		expect(bad).toEqual([]);
 	});
 });
 

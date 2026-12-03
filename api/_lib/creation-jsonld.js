@@ -23,6 +23,8 @@
  * modules and vite.config.js alike.
  */
 
+import { ORGANIZATION_ID } from './structured-data.js';
+
 export const GLB_MEDIA_TYPE = 'model/gltf-binary';
 
 // The 1.91:1 frame every social card on the platform uses (og:image:width and
@@ -158,7 +160,7 @@ export function creationJsonLd({
 	if (Array.isArray(keywords) && keywords.length) node.keywords = keywords.join(', ');
 	node.license = creationLicenseUrl(origin);
 	node.isFamilyFriendly = true;
-	node.publisher = { '@type': 'Organization', name: 'three.ws', url: origin };
+	node.publisher = { '@type': 'Organization', '@id': ORGANIZATION_ID, name: 'three.ws', url: origin };
 	return { ...node, ...extra };
 }
 

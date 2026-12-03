@@ -11,6 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadCuratedItems, SITE_ORIGIN, NEWS_PATH_PREFIX } from '../api/_lib/rss-feed.js';
 import { scriptJson } from '../api/_lib/safe-text.js';
+import { ORGANIZATION_ID } from '../api/_lib/structured-data.js';
 
 const ROOT = path.resolve(fileURLToPath(import.meta.url), '..', '..');
 const OUT_DIR = path.join(ROOT, 'public', 'news');
@@ -207,9 +208,15 @@ function jsonLdArticle(item) {
 		datePublished: item.timestamp.toISOString(),
 		dateModified: item.timestamp.toISOString(),
 		mainEntityOfPage: { '@type': 'WebPage', '@id': item.permalink },
-		author: { '@type': 'Organization', name: item.author, url: SITE_ORIGIN },
+		author: {
+			'@type': 'Organization',
+			...(item.author === SITE_NAME ? { '@id': ORGANIZATION_ID } : {}),
+			name: item.author,
+			url: SITE_ORIGIN,
+		},
 		publisher: {
 			'@type': 'Organization',
+			'@id': ORGANIZATION_ID,
 			name: SITE_NAME,
 			url: SITE_ORIGIN,
 			logo: { '@type': 'ImageObject', url: `${SITE_ORIGIN}/3d.png` },
@@ -409,7 +416,7 @@ export async function writeAllPages(items, { outDir = OUT_DIR, routesFile = ROUT
 	return { written, routes: routes.length };
 }
 
-export { renderArticlePage, renderIndexPage };
+export { renderArticlePage, renderIndexPage, jsonLdArticle };
 
 async function main() {
 	const items = await loadCuratedItems();

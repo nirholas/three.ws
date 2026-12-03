@@ -4,6 +4,10 @@
 
 Public history for [three.ws](https://three.ws), newest first. New pages come from `added` dates in data/pages.json; everything else is curated in data/changelog.json. Also available as [JSON](https://three.ws/changelog.json) and [RSS](https://three.ws/changelog.xml), live at [three.ws/changelog](https://three.ws/changelog).
 
+## 2026-12-03
+
+- **Blog posts, news and creation pages now credit the same verified three.ws entity**: Every blog post, news article, 3D creation, agent, app and widget page that names three.ws as its publisher or provider now points at the one Organization that carries our 18 verified profiles. Before, each of those pages described a separate, unlinked three.ws, so search engines could not credit that content to the official entity. `[improvement]`
+
 ## 2026-12-02
 
 - **Closed products** (`/legal/closed-products`): The money products three.ws no longer offers, why each closed, what still works, and where to take your money out.

@@ -23,6 +23,7 @@
 
 import { readFile, writeFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
+import { ORGANIZATION_ID } from '../api/_lib/structured-data.js';
 
 const ROOT = process.cwd();
 const ORIGIN = 'https://three.ws';
@@ -123,7 +124,7 @@ const has = {
 	breadcrumb: (h) => /BreadcrumbList/.test(h),
 };
 
-function buildTags(post, head) {
+export function buildTags(post, head) {
 	const { url, title, description, keywords, image, datePublished } = post;
 	const lines = [];
 	const ind = '    '; // blog posts are 4-space indented
@@ -145,9 +146,10 @@ function buildTags(post, head) {
 			image,
 			datePublished: datePublished || undefined,
 			dateModified: datePublished || undefined,
-			author: { '@type': 'Organization', name: 'three.ws', url: ORIGIN },
+			author: { '@type': 'Organization', '@id': ORGANIZATION_ID, name: 'three.ws', url: ORIGIN },
 			publisher: {
 				'@type': 'Organization',
+				'@id': ORGANIZATION_ID,
 				name: 'three.ws',
 				url: ORIGIN,
 				logo: { '@type': 'ImageObject', url: DEFAULT_OG },
@@ -287,7 +289,10 @@ async function main() {
 	if (!WRITE) console.log('\n(dry-run — pass --write to apply)');
 }
 
-main().catch((e) => {
-	console.error(e);
-	process.exit(1);
-});
+// Run only as a script, so tests can import buildTags without touching /blog.
+if (import.meta.url === `file://${process.argv[1]}`) {
+	main().catch((e) => {
+		console.error(e);
+		process.exit(1);
+	});
+}

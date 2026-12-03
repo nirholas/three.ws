@@ -12,6 +12,7 @@
 import { env } from './_lib/env.js';
 import { cors, method, wrap } from './_lib/http.js';
 import { resolveOnChainAgent, shortenAddr, isTokenId, SERVER_CHAIN_META } from './_lib/onchain.js';
+import { ORGANIZATION_ID } from './_lib/structured-data.js';
 
 export default wrap(async (req, res) => {
 	if (cors(req, res, { methods: 'GET,OPTIONS' })) return;
@@ -190,7 +191,7 @@ ${escapeJsonLd({
 			applicationSubCategory: 'OnChainAgent',
 			operatingSystem: 'Web',
 			browserRequirements: 'Requires WebGL2',
-			provider: { '@type': 'Organization', name: 'three.ws', url: 'https://three.ws/' },
+			provider: { '@type': 'Organization', '@id': ORGANIZATION_ID, name: 'three.ws', url: 'https://three.ws/' },
 		},
 		{
 			'@type': 'BreadcrumbList',
