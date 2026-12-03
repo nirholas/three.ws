@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-03",
+			"title": "three.ws attestations are getting a post-quantum co-signature",
+			"summary": "Run receipts, hire attestations, inference receipts, 3D provenance credentials, agent manifests and x402 preflights are signed with Ed25519. Each is gaining a second signature, ML-DSA-87 (FIPS 204, the post-quantum algorithm in the NSA's CNSA 2.0 suite), over the same bytes, so a record made now can still be told apart from a forgery after Ed25519 is broken. Every three.ws verifier already checks the second signature and rejects one that is present but invalid. The signing key is rolling out in stages: new records are co-signed once it is live, older records are then co-signed in place, and after that verifiers require the co-signature, which stops an attacker from simply leaving it off. The public keys are pinned in the open-source repository and served at /.well-known/three-ws-pq-keys. The construction, the verification rules and a short verify example are in the new docs page.",
+			"tags": [
+				"security"
+			],
+			"link": "/docs/post-quantum"
+		},
+		{
+			"date": "2026-12-03",
 			"title": "three.ws now checks its own TLS and DNS security on every production sweep",
 			"summary": "Connections to three.ws already use post-quantum key exchange (the hybrid X25519MLKEM768 group), which protects recorded traffic from being decrypted by a future quantum computer. Two new checks now measure the live site rather than its configuration. The TLS check fails if the edge accepts TLS 1.0, TLS 1.1 or the older CBC ciphers, or stops landing on the post-quantum group. The DNS check fails on a broken DNSSEC chain, on a certificate rule that would block a renewal, and on mail records that receiving servers would reject. Both run on every production health sweep. The policy that turns off legacy TLS, and the DNS records that limit which certificate authorities can issue for three.ws and stop others sending mail as @three.ws, are ready to apply in stages.",
 			"tags": [

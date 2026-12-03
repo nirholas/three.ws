@@ -219,6 +219,10 @@ Post-registration takedowns operate at the gateway and discovery layer: the on-c
 
 ---
 
+## Post-quantum signatures
+
+Every attestation the platform signs with ed25519 (run receipts, hire attestations, inference receipts, 3D provenance credentials, agent manifests and x402 preflights) also carries an ML-DSA-87 (FIPS 204) co-signature over the same bytes. An attestation stays unforgeable as long as either signature scheme holds, so records made today stay distinguishable from forgeries even after ed25519 is broken. The public keys are committed to `data/pq-attest-keys.json` and served at `/.well-known/three-ws-pq-keys`. The construction, verification rules and a verify example are in [Post-quantum signatures](post-quantum.md).
+
 ## Dependency advisories (2026-10-12 audit)
 
 `npm audit fix` (no `--force`) was applied on 2026-10-12. It cleared the one critical advisory (`handlebars`, reachable only through dev and build tooling) and moved `npm audit --omit=dev` from 132 to 117 findings: 0 critical, 70 high, 22 moderate, 25 low. The remaining findings have no fix that stays inside the current semver ranges; `npm audit fix --force` would downgrade or replace direct dependencies (`@pump-fun/pump-sdk`, `@bonfida/spl-name-service`, `agent0-sdk`, `@solana/pay`) and is deliberately not run.

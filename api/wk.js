@@ -2192,7 +2192,7 @@ function handleMuseChallenge(req, res) {
 
 // ── three-ws-pq-keys ──────────────────────────────────────────────────────────
 // The ML-DSA-87 public keys that co-sign platform attestations
-// (three.ws/pq-cosign/v1, docs/security/post-quantum.md). The committed copy in
+// (three.ws/pq-cosign/v1, docs/post-quantum.md). The committed copy in
 // data/pq-attest-keys.json is the pin of record; this document adds the
 // server's live key, so a verifier that sees a kid here but not in git knows
 // the key was installed before it was published.

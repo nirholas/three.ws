@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Manage the ML-DSA-87 key that co-signs platform attestations
-// (three.ws/pq-cosign/v1, docs/security/post-quantum.md).
+// (three.ws/pq-cosign/v1, docs/post-quantum.md).
 //
 //   npm run pq:attest-key                       status and the one next step
 //   npm run pq:attest-key -- init [--apply]     first key: seed into Secret Manager, public key into data/pq-attest-keys.json

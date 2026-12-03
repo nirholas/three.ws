@@ -9,7 +9,7 @@
  *   { status: "verified" | "tampered" | "unknown", reason, badge, glbSha256,
  *     credential?, issuer?, postQuantum?, anchor? }
  *
- * `postQuantum` is the ML-DSA-87 co-signature verdict (docs/security/post-quantum.md):
+ * `postQuantum` is the ML-DSA-87 co-signature verdict (docs/post-quantum.md):
  * { ok, present, verified, reason, kid }.
  *
  * No account, no payment, no coin surface — the same verdict the verify_provenance

@@ -147,7 +147,7 @@ resolves `kid` against a key list it pinned ahead of time; for three.ws that is
 `/.well-known/three-ws-pq-keys`. A `kid` alone is never trusted.
 
 Full construction, key handling and rotation:
-[docs/security/post-quantum.md](../docs/security/post-quantum.md).
+[docs/post-quantum.md](../docs/post-quantum.md).
 
 ## 4. The report
 

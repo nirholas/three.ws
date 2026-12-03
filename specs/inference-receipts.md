@@ -157,7 +157,7 @@ break of Curve25519 of the kind the December 2026 NSA advisory PP-26-4956
 warns about) could forge. Each one can therefore carry an ML-DSA-87 (FIPS 204)
 co-signature in the `three.ws/pq-cosign/v1` construction
 ([`src/shared/pq-cosign.js`](../src/shared/pq-cosign.js),
-[docs/security/post-quantum.md](../docs/security/post-quantum.md)):
+[docs/post-quantum.md](../docs/post-quantum.md)):
 
 - `responsePq`: purpose `inference-response`, issuer `responseSigner`, over the
   exact bytes `responseSignature` covers (`TAG_RESPONSE || canonical(job)`).

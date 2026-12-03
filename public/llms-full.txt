@@ -4634,6 +4634,12 @@ URL: https://three.ws/docs/run-receipts
 
 Every 3D Studio generation writes a signed receipt: for each stage, what was expected, what was observed, the verdict, and the cause when it fell short.
 
+### Docs: Post-Quantum Signatures
+
+URL: https://three.ws/docs/post-quantum
+
+Every three.ws attestation carries an ML-DSA-87 (FIPS 204) co-signature beside its ed25519 signature: the exact construction, the published keys, the verification rules and a verify example.
+
 ### Docs: The Story So Far
 
 URL: https://three.ws/docs/timeline

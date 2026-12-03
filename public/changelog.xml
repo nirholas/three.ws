@@ -39,6 +39,14 @@
 			<description>Every installer script under three.ws/cli now ships two independent signatures: the existing Ed25519 one and a new ML-DSA-87 signature (FIPS 204, the post-quantum algorithm the NSA's CNSA 2.0 suite names for software signing). An install can still be checked even if Ed25519 is one day broken. The public key and the steps to verify with OpenSSL 3.5 or Node are in the CLI docs. The release check refuses to publish a script that is missing either signature.</description>
 		</item>
 		<item>
+			<title>three.ws attestations are getting a post-quantum co-signature</title>
+			<link>https://three.ws/docs/post-quantum</link>
+			<guid isPermaLink="false">2026-12-03:three.ws attestations are getting a post-quantum co-signature</guid>
+			<pubDate>Thu, 03 Dec 2026 12:00:00 GMT</pubDate>
+			<category>security</category>
+			<description>Run receipts, hire attestations, inference receipts, 3D provenance credentials, agent manifests and x402 preflights are signed with Ed25519. Each is gaining a second signature, ML-DSA-87 (FIPS 204, the post-quantum algorithm in the NSA's CNSA 2.0 suite), over the same bytes, so a record made now can still be told apart from a forgery after Ed25519 is broken. Every three.ws verifier already checks the second signature and rejects one that is present but invalid. The signing key is rolling out in stages: new records are co-signed once it is live, older records are then co-signed in place, and after that verifiers require the co-signature, which stops an attacker from simply leaving it off. The public keys are pinned in the open-source repository and served at /.well-known/three-ws-pq-keys. The construction, the verification rules and a short verify example are in the new docs page.</description>
+		</item>
+		<item>
 			<title>three.ws now checks its own TLS and DNS security on every production sweep</title>
 			<link>https://three.ws/trust</link>
 			<guid isPermaLink="false">2026-12-03:three.ws now checks its own TLS and DNS security on every production sweep</guid>

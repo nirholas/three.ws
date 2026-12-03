@@ -158,7 +158,7 @@ verification.pq; // { checked: true, present: true, verified: true, reason: 'ok'
 A cached attestation is re-verified under each call's `issuer` and `pq`, so an
 entry cached by a caller that pinned nothing never satisfies one that pins.
 Construction and key rotation:
-[docs/security/post-quantum.md](https://github.com/nirholas/three.ws/blob/main/docs/security/post-quantum.md).
+[docs/post-quantum.md](https://three.ws/docs/post-quantum).
 
 ## The CLI
 

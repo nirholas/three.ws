@@ -56,7 +56,7 @@ The credential is stored and transmitted inside a signed envelope:
 
 `pq` is an ML-DSA-87 (FIPS 204) co-signature over the same canonical credential
 bytes, bound to purpose `provenance-3d` and to `issuer`, under the
-`three.ws/pq-cosign/v1` construction (docs/security/post-quantum.md). It is not
+`three.ws/pq-cosign/v1` construction (docs/post-quantum.md). It is not
 part of the credential body, so `credentialHash` and the on-chain anchor are
 unchanged by it, and credentials issued before it existed keep their hash.
 

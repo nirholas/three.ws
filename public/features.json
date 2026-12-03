@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-03T21:10:30.163Z",
+	"generated_at": "2026-12-03T21:31:18.226Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -9182,6 +9182,18 @@
 					"path": "/docs/run-receipts",
 					"title": "Docs: Run Receipts",
 					"description": "Every 3D Studio generation writes a signed receipt: for each stage, what was expected, what was observed, the verdict, and the cause when it fell short.",
+					"added": null,
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.7,
+					"job": null
+				},
+				{
+					"path": "/docs/post-quantum",
+					"title": "Docs: Post-Quantum Signatures",
+					"description": "Every three.ws attestation carries an ML-DSA-87 (FIPS 204) co-signature beside its ed25519 signature: the exact construction, the published keys, the verification rules and a verify example.",
 					"added": null,
 					"auth": null,
 					"indexable": true,

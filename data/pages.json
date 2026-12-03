@@ -6090,6 +6090,13 @@
 					"changefreq": "monthly"
 				},
 				{
+					"path": "/docs/post-quantum",
+					"title": "Docs: Post-Quantum Signatures",
+					"description": "Every three.ws attestation carries an ML-DSA-87 (FIPS 204) co-signature beside its ed25519 signature: the exact construction, the published keys, the verification rules and a verify example.",
+					"priority": 0.7,
+					"changefreq": "monthly"
+				},
+				{
 					"path": "/docs/timeline",
 					"title": "Docs: The Story So Far",
 					"description": "/timeline tells three.ws's public history as a place you can explore rather than a page you scroll. Every milestone in the company's story (launches, partnerships, listings, press, and product ships) sits as a glowing marker along a curved path through a starfield.",

@@ -69,6 +69,7 @@ ML-KEM-768 hybrid is the strongest group any public endpoint we depend on serves
 | What | Algorithm | Status |
 |---|---|---|
 | Hosted CLI scripts (`public/cli/*.sh`) | Two independent detached signatures, Ed25519 (`.sig`) and **ML-DSA-87** (`.sig.mldsa87`, FIPS 204), plus SHA-256 checksums (`scripts/sign-cli-scripts.mjs`) | CNSA 2.0 software-signing algorithm in place since 2026-12-03. `npm run check:cli-scripts` requires both signatures while `public/cli/signing-key-mldsa87.pem` is committed. Verified with Node and with the OpenSSL 3.5.10 CLI. The ML-DSA-87 private key belongs in Secret Manager as `THREE_WS_CLI_SIGNING_KEY_MLDSA87`, beside the Ed25519 one. |
+| Platform attestations: run receipts, hire attestations, inference receipts, 3D provenance credentials, agent manifests, x402 preflights | Ed25519, plus an **ML-DSA-87** co-signature over the same bytes (`three.ws/pq-cosign/v1`: `src/shared/pq-cosign.js`, `api/_lib/pq-attester.js`) | Code in place since 2026-12-03. Signing starts when the seed in Secret Manager (`pq-attest-seed`) is bound; stored records are co-signed by `npm run pq:backfill`; then `PQ_COSIGN_REQUIRED=1` closes the downgrade. `npm run pq:attest-key -- status` prints the next step. Public keys pinned in `data/pq-attest-keys.json` and served at `/.well-known/three-ws-pq-keys`. Spec: [post-quantum.md](../post-quantum.md). |
 | Desktop app (`apps/desktop`) | Windows Authenticode, Apple notarization, electron-updater SHA-512 artifact hashes | Signature algorithms are set by the platform vendors. |
 | Third-party script pins | Subresource Integrity hashes (`npm run check:sri-pins`) | Hash-based, quantum-safe. |
 
@@ -99,3 +100,8 @@ de-duplication and git blob ids. None of these protect anything.
   through a validating resolver and fails on a broken DNSSEC chain, a CAA set
   that would refuse a renewal, or an SPF or DMARC record receivers would
   reject. It also runs as the `dns` probe in the deep sweep.
+- `npm run pq:attest-key -- status` compares the committed key list, Secret
+  Manager, the Cloud Run binding and the live `/.well-known/three-ws-pq-keys`
+  document, and names the next rollout step. `npm run pq:backfill -- --prod-env
+  --check` exits 1 while any stored attestation would fail with a co-signature
+  required.

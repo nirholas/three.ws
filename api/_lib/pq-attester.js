@@ -154,7 +154,7 @@ export function publishedPqKeysDocument() {
 	return {
 		scheme: 'three.ws/pq-cosign/v1',
 		alg: PQ_COSIGN_ALG,
-		spec: 'https://three.ws/docs/security/post-quantum',
+		spec: 'https://three.ws/docs/post-quantum',
 		required: env.PQ_COSIGN_REQUIRED,
 		keys,
 	};

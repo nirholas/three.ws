@@ -13,7 +13,7 @@
 // (api/_lib/run-receipt.js verifyReceipt): sha256 of the canonical receipt, then
 // the ed25519 signature over the domain-tagged bytes, then any ML-DSA-87
 // co-signature against the post-quantum keys pinned in git
-// (data/pq-attest-keys.json, docs/security/post-quantum.md). The server's own
+// (data/pq-attest-keys.json, docs/post-quantum.md). The server's own
 // `verification` field is ignored; the point is not to take its word for it.
 // Exit code 0 when every check passes, 1 otherwise.
 

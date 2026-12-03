@@ -1,4 +1,4 @@
--- Post-quantum co-signatures on stored attestations (docs/security/post-quantum.md).
+-- Post-quantum co-signatures on stored attestations (docs/post-quantum.md).
 -- Apply: npm run db:status, then node scripts/apply-migrations.mjs --apply --file 20261203120000_pq_cosignatures.sql
 -- Idempotent and additive: one nullable jsonb column per signed table, holding the
 -- ML-DSA-87 co-signature { v, alg, kid, sig } that sits beside the ed25519

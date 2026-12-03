@@ -975,6 +975,10 @@
 					"path": "security"
 				},
 				{
+					"label": "Post-quantum signatures",
+					"path": "post-quantum"
+				},
+				{
 					"label": "Configuration",
 					"path": "configuration"
 				},

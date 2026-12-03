@@ -84,7 +84,7 @@ It is stored inside a signed envelope:
 
 The signature covers `three-run-receipt/v1` + `\n` + the canonical JSON of the receipt (keys sorted, no whitespace).
 
-`pq` is a post-quantum co-signature: ML-DSA-87 (FIPS 204) over the same tagged bytes, bound to purpose `run-receipt` and to `signer`, under the `three.ws/pq-cosign/v1` construction in [docs/security/post-quantum.md](security/post-quantum.md). It keeps a receipt unforgeable if ed25519 is ever broken. Receipts sealed before the platform key was configured carry no `pq` until `npm run pq:backfill` co-signs them.
+`pq` is a post-quantum co-signature: ML-DSA-87 (FIPS 204) over the same tagged bytes, bound to purpose `run-receipt` and to `signer`, under the `three.ws/pq-cosign/v1` construction in [post-quantum signatures](post-quantum.md). It keeps a receipt unforgeable if ed25519 is ever broken. Receipts sealed before the platform key was configured carry no `pq` until `npm run pq:backfill` co-signs them.
 
 ## Verify one yourself
 
