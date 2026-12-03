@@ -19,6 +19,8 @@
 
 import { fetchSafePublicUrl } from '../../_lib/ssrf-guard.js';
 import { verifyPreflight, networkVerdict, normalizeOrigin } from '../../_lib/x402/preflight.js';
+import { pqVerifyPolicy } from '../../_lib/pq-attester.js';
+import { loadAttesterKeypair } from '../../_lib/attest-event.js';
 
 const PREFLIGHT_PATH = '/.well-known/x402-preflight';
 // An attestation is a small JSON document. Anything larger is not one, and
@@ -36,6 +38,33 @@ function toolError(message, code) {
 
 // Plain sentences for a model to relay to a person. The enum is for code; this
 // is what an agent should actually say out loud.
+const PQ_REASON_COPY = {
+	pq_required: 'It carries no post-quantum co-signature, and this server requires one from the three.ws attester.',
+	pq_key_unknown: 'Its post-quantum co-signature names a key that is not in the pinned three.ws key list.',
+	pq_signature_invalid: 'Its ML-DSA-87 post-quantum co-signature does not match the signed report.',
+	pq_malformed: 'Its post-quantum co-signature is malformed.',
+	pq_unsupported: 'Its post-quantum co-signature uses an unsupported version or algorithm.',
+};
+
+// The pinned ML-DSA-87 keys always apply: a co-signature that is present but does
+// not verify fails. Requiring one (PQ_COSIGN_REQUIRED) applies only to envelopes
+// that name this platform's own attester, because x402-preflight/1 is an open
+// format and other sellers have no three.ws co-signer; demanding one from them
+// would reject every third-party attestation.
+function platformIssuer() {
+	try {
+		return loadAttesterKeypair().publicKey.toBase58();
+	} catch {
+		return null;
+	}
+}
+
+function pqPolicyFor(issuer) {
+	const policy = pqVerifyPolicy();
+	const require = Boolean(policy.require) && typeof issuer === 'string' && issuer === platformIssuer();
+	return { keys: policy.keys, require };
+}
+
 const REASON_COPY = {
 	ok: 'settling normally',
 	sponsor_below_floor:
@@ -113,9 +142,11 @@ async function handlePreflight(args) {
 		return toolError(`${origin} returned something that is not a preflight attestation.`, 'malformed');
 	}
 
-	const verification = verifyPreflight(envelope, { subject: origin });
+	const verification = verifyPreflight(envelope, { subject: origin, pq: pqPolicyFor(envelope?.issuer) });
+	const postQuantum = verification.pq || null;
 	if (!verification.valid) {
 		const expired = verification.reason === 'expired';
+		const pqFailed = typeof verification.reason === 'string' && verification.reason.startsWith('pq_');
 		return {
 			content: [
 				{
@@ -125,11 +156,15 @@ async function handlePreflight(args) {
 						(expired
 							? 'It has already expired. Expiry is what stops a healthy report being replayed through an ' +
 								'outage, so an expired one carries no assurance at all.'
-							: 'The document is signed but the signature does not match its contents. Treat this seller as ' +
-								'unverified.'),
+							: pqFailed
+								? `${PQ_REASON_COPY[verification.reason] || 'Its post-quantum co-signature did not verify.'} ` +
+									'A broken or missing co-signature is treated as a forgery attempt, so treat this seller as ' +
+									'unverified.'
+								: 'The document is signed but the signature does not match its contents. Treat this seller as ' +
+									'unverified.'),
 				},
 			],
-			structuredContent: { origin, supported: true, verified: false, reason: verification.reason },
+			structuredContent: { origin, supported: true, verified: false, reason: verification.reason, postQuantum },
 		};
 	}
 
@@ -155,11 +190,13 @@ async function handlePreflight(args) {
 				expires_at: report.expires_at,
 				network,
 				...v,
+				postQuantum,
 			},
 		};
 	}
 
 	const lines = [`${origin} published a verified attestation, signed by ${envelope.issuer}.`];
+	if (postQuantum?.verified) lines.push(`It also carries a verified ML-DSA-87 post-quantum co-signature (${postQuantum.kid}).`);
 	for (const [id, n] of entries) {
 		const state = n.payable === true ? 'PAYABLE' : n.payable === false ? 'NOT PAYABLE' : 'UNKNOWN';
 		lines.push(`  ${id}: ${state}: ${REASON_COPY[n.reason] || n.reason}; ${describeSettle(n.settle)}.`);
@@ -179,6 +216,7 @@ async function handlePreflight(args) {
 			expires_at: report.expires_at,
 			payable_any: report.payable_any,
 			networks: report.networks,
+			postQuantum,
 		},
 	};
 }

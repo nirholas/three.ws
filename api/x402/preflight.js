@@ -26,6 +26,7 @@
 import { cors, json, method, wrap } from '../_lib/http.js';
 import { env } from '../_lib/env.js';
 import { loadAttesterKeypair } from '../_lib/attest-event.js';
+import { loadPqAttester } from '../_lib/pq-attester.js';
 import { gatherX402SettleHealth } from '../_lib/ops/x402-settle-health.js';
 import {
 	SPONSOR_SOL_FLOOR_LAMPORTS,
@@ -161,8 +162,18 @@ async function buildEnvelope({ ttl, endpointPath, origin }) {
 		endpoint: endpointPath ? { path: endpointPath } : undefined,
 	});
 
+	// The ML-DSA-87 co-signer. A seed that is set but malformed is a
+	// misconfiguration: refuse rather than hand out a classical-only attestation.
+	let pq;
+	try {
+		pq = loadPqAttester();
+	} catch (err) {
+		const e = new Error(`the post-quantum co-signing key is misconfigured: ${err?.message || err}`);
+		e.code = 'pq_key_invalid';
+		throw e;
+	}
 	const keypair = loadAttesterKeypair();
-	return signPreflight(report, keypair.secretKey);
+	return signPreflight(report, keypair.secretKey, { pq });
 }
 
 export default wrap(async function handler(req, res) {
@@ -199,6 +210,16 @@ export default wrap(async function handler(req, res) {
 		try {
 			envelope = await buildEnvelope({ ttl, endpointPath, origin });
 		} catch (err) {
+			if (err?.code === 'pq_key_invalid') {
+				return json(res, 500, {
+					error: 'preflight_pq_key_invalid',
+					error_description:
+						'This origin\'s post-quantum co-signing key is misconfigured, so it will not issue an ' +
+						'attestation that silently lacks its ML-DSA-87 co-signature.',
+					spec: PREFLIGHT_SPEC,
+					detail: err.message,
+				}, { 'cache-control': 'no-store' });
+			}
 			// The attester key is the one hard dependency. Without it the honest
 			// answer is that no assurance is available, NOT an unsigned report a
 			// client might mistake for one. 503 so a client backs off and retries.

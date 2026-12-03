@@ -72,6 +72,10 @@
 import { createHash } from 'node:crypto';
 import { ed25519 } from '@noble/curves/ed25519.js';
 import bs58 from 'bs58';
+import { evaluatePqCosign } from '../../../src/shared/pq-cosign.js';
+
+// Purpose label the ML-DSA-87 co-signature binds to (src/shared/pq-cosign.js).
+export const PREFLIGHT_PQ_PURPOSE = 'x402-preflight';
 
 /** Body profile emitted by this module. Bump on a breaking body change. */
 export const PREFLIGHT_SPEC = 'x402-preflight/1';
@@ -292,23 +296,29 @@ export function reportDigest({ report, issuer, signedAt }) {
  * secretKey, or a raw 32-byte seed). Pure crypto: no DB, no network.
  * @param {object} report from buildPreflightReport
  * @param {Uint8Array} secretKey
- * @param {{signedAt?: string}} [opts]
+ * With `pq` (a co-signer from api/_lib/pq-attester.js) the envelope also carries
+ * an ML-DSA-87 co-signature over the same signed bytes, bound to the issuer. It
+ * is not part of the digest, so the ed25519 signature is unchanged by it.
+ * @param {{signedAt?: string, pq?: object|null}} [opts]
  * @returns {object} the signed envelope
  */
-export function signPreflight(report, secretKey, { signedAt } = {}) {
+export function signPreflight(report, secretKey, { signedAt, pq } = {}) {
 	const seed = secretKey.slice(0, 32);
 	const issuer = bs58.encode(ed25519.getPublicKey(seed));
 	const at = signedAt || report.issued_at || new Date().toISOString();
 	const digest = reportDigest({ report, issuer, signedAt: at });
-	return {
+	const message = signingMessage(digest);
+	const envelope = {
 		spec: PREFLIGHT_ENVELOPE_VERSION,
 		report,
 		issuer,
 		signedAt: at,
 		digest,
 		algorithm: 'ed25519',
-		signature: bs58.encode(ed25519.sign(signingMessage(digest), seed)),
+		signature: bs58.encode(ed25519.sign(message, seed)),
 	};
+	if (pq) envelope.pq = pq.cosign({ purpose: PREFLIGHT_PQ_PURPOSE, issuer, message });
+	return envelope;
 }
 
 /**
@@ -321,11 +331,17 @@ export function signPreflight(report, secretKey, { signedAt } = {}) {
  * job would mean every consumer has to remember. `clockSkewMs` allows for honest
  * clock drift between two machines without opening a replay window.
  *
+ * The ML-DSA-87 co-signature (`envelope.pq`) is checked after ed25519 under
+ * `pq`, the post-quantum policy ({ keys, require }): present but not verifying
+ * under a pinned key fails, and so does absent when the policy requires it.
+ *
  * @param {object} envelope
- * @param {{issuer?: string, now?: number, clockSkewMs?: number, subject?: string}} [expect]
- * @returns {{ valid: boolean, reason: string, issuer: string|null, digest: string|null, expired: boolean }}
+ * @param {{issuer?: string, now?: number, clockSkewMs?: number, subject?: string,
+ *          pq?: { keys?: unknown, require?: boolean }}} [expect]
+ * @returns {{ valid: boolean, reason: string, issuer: string|null, digest: string|null,
+ *             expired: boolean, pq?: object }}
  */
-export function verifyPreflight(envelope, { issuer: expectedIssuer, now, clockSkewMs = 30_000, subject } = {}) {
+export function verifyPreflight(envelope, { issuer: expectedIssuer, now, clockSkewMs = 30_000, subject, pq: pqPolicy } = {}) {
 	const fail = (reason, extra = {}) => ({
 		valid: false,
 		reason,
@@ -366,20 +382,27 @@ export function verifyPreflight(envelope, { issuer: expectedIssuer, now, clockSk
 	}
 	if (!ok) return { ...fail('bad_signature'), digest };
 
+	const pq = evaluatePqCosign(
+		envelope.pq,
+		{ purpose: PREFLIGHT_PQ_PURPOSE, issuer: envelope.issuer, message: signingMessage(digest) },
+		pqPolicy,
+	);
+	if (!pq.ok) return { ...fail(pq.reason), digest, pq };
+
 	const at = typeof now === 'number' ? now : Date.now();
 	const expiresAt = Date.parse(envelope.report.expires_at || '');
-	if (!Number.isFinite(expiresAt)) return { ...fail('no_expiry'), digest };
+	if (!Number.isFinite(expiresAt)) return { ...fail('no_expiry'), digest, pq };
 	if (at - clockSkewMs > expiresAt) {
-		return { valid: false, reason: 'expired', issuer: envelope.issuer, digest, expired: true };
+		return { valid: false, reason: 'expired', issuer: envelope.issuer, digest, expired: true, pq };
 	}
 	// A report stamped in the future is either a broken clock or a forgery
 	// attempt to extend an assurance window. Neither is safe to act on.
 	const issuedAt = Date.parse(envelope.report.issued_at || '');
 	if (Number.isFinite(issuedAt) && issuedAt - clockSkewMs > at) {
-		return { ...fail('issued_in_future'), digest };
+		return { ...fail('issued_in_future'), digest, pq };
 	}
 
-	return { valid: true, reason: 'ok', issuer: envelope.issuer, digest, expired: false };
+	return { valid: true, reason: 'ok', issuer: envelope.issuer, digest, expired: false, pq };
 }
 
 /** Compare origins without being defeated by a trailing slash or a case change. */
