@@ -1,14 +1,24 @@
 {
-	"generated_at": "2026-12-03T21:31:18.658Z",
+	"generated_at": "2026-12-03T22:18:03.038Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4898,
+	"total": 4900,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-03",
+			"type": "launch",
+			"title": "Docs · Free LLM APIs three.ws runs on",
+			"summary": "Every free LLM API behind three.ws, keyless and free-with-signup, with base URLs, model ids, free limits, a copy-paste OpenAI-client example, and how to chain them so free tiers stay reliable.",
+			"link": "/docs/free-llm-apis",
+			"tags": [
+				"launch"
+			]
+		},
 		{
 			"date": "2026-12-03",
 			"type": "update",
@@ -38,6 +48,17 @@
 			"link": null,
 			"tags": [
 				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-03",
+			"type": "update",
+			"title": "Linking a CLI, desktop app or phone now hands the device its credential",
+			"summary": "When you approved a link request, the device polling for it was handed an empty credential, because the claim query read the secret back from the row it had just cleared. The credential is now read before it is cleared, so the device receives it once. While the credential waits for the device to pick it up it is also sealed in the database instead of being stored as the live API key or session token.",
+			"link": null,
+			"tags": [
+				"fix",
+				"security"
 			]
 		},
 		{
@@ -1532,26 +1553,6 @@
 			"tags": [
 				"fix",
 				"improvement"
-			]
-		},
-		{
-			"date": "2026-11-26",
-			"type": "update",
-			"title": "Oracle coin pages say plainly when a coin has no score",
-			"summary": "Opening the Oracle page for a coin the data brain never observed no longer polls five times for a score that cannot arrive or promises one \"within moments\". The page and the /oracle drawer now say the coin was not observed, the hero dial stops reading \"reading conviction\", and the browser console no longer logs a 404 per check. A real scoring outage still retries.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-26",
-			"type": "update",
-			"title": "Pocket stops asking for private avatar bodies",
-			"summary": "A public agent can wear an avatar its owner keeps private. The /pocket console still loaded those bodies by avatar id, so 13 of the 24 roster agents logged a 404 and showed the boot error path. Visitors now get the agent's default body for a private avatar, while the owner still sees their own.",
-			"link": null,
-			"tags": [
-				"fix"
 			]
 		}
 	]

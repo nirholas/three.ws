@@ -7,6 +7,14 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>Docs · Free LLM APIs three.ws runs on</title>
+			<link>https://three.ws/docs/free-llm-apis</link>
+			<guid isPermaLink="false">2026-12-03:Docs · Free LLM APIs three.ws runs on</guid>
+			<pubDate>Thu, 03 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Every free LLM API behind three.ws, keyless and free-with-signup, with base URLs, model ids, free limits, a copy-paste OpenAI-client example, and how to chain them so free tiers stay reliable.</description>
+		</item>
+		<item>
 			<title>Agents set to Encrypted IPFS memory load again</title>
 			<link>https://three.ws/changelog</link>
 			<guid isPermaLink="false">2026-12-03:Agents set to Encrypted IPFS memory load again</guid>
@@ -29,6 +37,14 @@
 			<pubDate>Thu, 03 Dec 2026 12:00:00 GMT</pubDate>
 			<category>improvement</category>
 			<description>All 400 public pages now name the same three.ws website in their structured data, owned by the verified three.ws entity, so search engines read one site instead of hundreds of unlinked ones. A daily check also fetches each of the 18 official profiles listed for three.ws and alerts the team as soon as one disappears, so a deleted or taken-over account is removed from the site instead of staying listed as ours.</description>
+		</item>
+		<item>
+			<title>Linking a CLI, desktop app or phone now hands the device its credential</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-03:Linking a CLI, desktop app or phone now hands the device its credential</guid>
+			<pubDate>Thu, 03 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>When you approved a link request, the device polling for it was handed an empty credential, because the claim query read the secret back from the row it had just cleared. The credential is now read before it is cleared, so the device receives it once. While the credential waits for the device to pick it up it is also sealed in the database instead of being stored as the live API key or session token.</description>
 		</item>
 		<item>
 			<title>The hosted CLI installers now carry a post-quantum signature</title>
