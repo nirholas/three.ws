@@ -34,6 +34,7 @@ import {
 } from '../src/solana/vanity/proof-of-grind.js';
 import { expectedAttempts, DIFFICULTY_MODEL } from '../src/solana/vanity/validation.js';
 import { pqSignerFromSeed } from '../api/_lib/pq-attester.js';
+import { verifyVanityReceipt as sdkVerify } from '../solana-agent-sdk/src/vanity/verify.ts';
 import { toBase64url, PQ_COSIGN_ALG, PQ_PURPOSES } from '../src/shared/pq-cosign.js';
 
 const SERVER_SEED = Uint8Array.from({ length: 32 }, (_, i) => i);
@@ -170,5 +171,29 @@ describe('proof-of-grind certificate co-signature', () => {
 		const r = verifyProofOfGrind(plain, { ...opts, pq: { keys: KEYS, require: true } });
 		expect(check(r, 'pqCosign').detail).toContain('downgrade');
 		expect(r.valid).toBe(false);
+	});
+});
+
+describe('@three-ws/solana-agent SDK parity', () => {
+	const cosigned = signReceipt({ core: receiptCore(), signingSeed: SIGNING_SEED, pq: PQ });
+	const plain = signReceipt({ core: receiptCore(), signingSeed: SIGNING_SEED });
+
+	it('verifies a server co-signature byte for byte', () => {
+		const r = sdkVerify(cosigned, { servicePublicKey: SERVICE_KEY, pq: { keys: KEYS } });
+		expect(check(r, 'pqCosign').pass).toBe(true);
+		expect(r.valid).toBe(true);
+	});
+
+	it('rejects an unknown key and a stripped co-signature when required', () => {
+		const forged = signReceipt({ core: receiptCore(), signingSeed: SIGNING_SEED, pq: STRANGER });
+		expect(sdkVerify(forged, { servicePublicKey: SERVICE_KEY, pq: { keys: KEYS } }).valid).toBe(false);
+		expect(sdkVerify(plain, { servicePublicKey: SERVICE_KEY, pq: { keys: KEYS, require: true } }).valid).toBe(false);
+		expect(sdkVerify(plain, { servicePublicKey: SERVICE_KEY, pq: { keys: KEYS } }).valid).toBe(true);
+	});
+
+	it('reports but does not count a co-signature it was given no keys for', () => {
+		const r = sdkVerify(cosigned, { servicePublicKey: SERVICE_KEY });
+		expect(check(r, 'pqCosign').pass).toBe(false);
+		expect(r.valid).toBe(true);
 	});
 });

@@ -17,6 +17,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { hmac } from "@noble/hashes/hmac.js";
 import { hkdf } from "@noble/hashes/hkdf.js";
 import { bytesToHex, hexToBytes, concatBytes } from "@noble/hashes/utils.js";
+import { evaluatePqCosign, type PqCosignature, type PqPolicy } from "./pq.js";
 import { InvalidInputError, RequestFailedError, SolanaAgentError } from "../errors.js";
 
 export const VANITY_PROTOCOL_VERSION = "three-vanity/v1";
@@ -70,6 +71,8 @@ export interface VanityReceipt {
   servicePublicKey: string;
   signature: string;
   signatureScheme?: string;
+  /** ML-DSA-87 co-signature over the same bytes (three.ws/pq-cosign/v1), once the service issues it. */
+  pq?: PqCosignature;
   ts?: string;
   [k: string]: unknown;
 }
@@ -92,7 +95,16 @@ export interface VerifyOptions {
   servicePublicKey?: string | Uint8Array;
   /** The 32-byte Ed25519 seed you recovered from the sealed envelope (optional). */
   openedSecretSeed?: Uint8Array | string;
+  /**
+   * Post-quantum policy: the published ML-DSA-87 keys and whether a co-signature
+   * is mandatory. Resolve it with `fetchPqPolicy()`. When given, the `pqCosign`
+   * check counts toward `valid`; without it a co-signature is reported, not verified.
+   */
+  pq?: PqPolicy;
 }
+
+/** pq-cosign purpose for verifiable-grind receipts. */
+export const RECEIPT_PQ_PURPOSE = "vanity-receipt";
 
 function asBytes(value: Uint8Array | string, label: string): Uint8Array {
   if (value instanceof Uint8Array) return value;
@@ -478,7 +490,32 @@ export function verifyVanityReceipt(
     );
   }
 
-  // 6. (Optional) the opened secret is the ground key.
+  // 6. Post-quantum co-signature (three.ws/pq-cosign/v1, ML-DSA-87). Reported
+  // only when there is one or a policy requires one.
+  if (receipt.pq != null || opts.pq?.require) {
+    const label = "ML-DSA-87 post-quantum co-signature is valid";
+    if (!opts.pq) {
+      add("pqCosign", label, false, `co-signed by ${receipt.pq?.kid ?? "an unnamed key"}; pass a pq policy from fetchPqPolicy() to verify it`);
+    } else {
+      const r = evaluatePqCosign(
+        receipt.pq,
+        { purpose: RECEIPT_PQ_PURPOSE, issuer: String(receipt.servicePublicKey || ""), message: canonicalReceiptBytes(receipt) },
+        opts.pq,
+      );
+      add(
+        "pqCosign",
+        label,
+        r.ok,
+        r.verified
+          ? `co-signed by ${r.kid}; holds even if Ed25519 is broken`
+          : r.reason === "pq_required"
+            ? "post-quantum co-signature required but missing (possible downgrade)"
+            : `post-quantum co-signature rejected: ${r.reason}`,
+      );
+    }
+  }
+
+  // 7. (Optional) the opened secret is the ground key.
   if (opts.openedSecretSeed) {
     try {
       let opened = asBytes(opts.openedSecretSeed, "openedSecretSeed");
@@ -499,7 +536,7 @@ export function verifyVanityReceipt(
     }
   }
 
-  const valid = checks.every((c) => c.pass);
+  const valid = checks.every((c) => c.pass || (c.id === "pqCosign" && !opts.pq));
   return { valid, checks, address: receipt.address || "" };
 }
 
@@ -516,4 +553,16 @@ export async function fetchServiceKey(
   const key = doc?.serviceKey?.publicKeyBase58;
   if (!key) throw new SolanaAgentError(`Well-known document at ${wellKnownUrl} is missing serviceKey.publicKeyBase58`);
   return key;
+}
+
+/**
+ * Fetch the post-quantum policy from /.well-known/three-vanity.json: the
+ * published ML-DSA-87 co-signing keys and whether a co-signature is required.
+ * Pass the result as `pq` to `verifyVanityReceipt`.
+ */
+export async function fetchPqPolicy(wellKnownUrl: string = THREE_VANITY_WELL_KNOWN): Promise<PqPolicy> {
+  const res = await fetch(wellKnownUrl, { headers: { accept: "application/json" } });
+  if (!res.ok) throw new RequestFailedError(wellKnownUrl, res.status, await res.text().catch(() => ""));
+  const doc = (await res.json()) as { pqCosign?: { keys?: PqPolicy["keys"]; required?: boolean } };
+  return { keys: Array.isArray(doc?.pqCosign?.keys) ? doc.pqCosign.keys : [], require: doc?.pqCosign?.required === true };
 }

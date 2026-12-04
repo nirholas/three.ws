@@ -45,6 +45,8 @@ All base64url values are unpadded (RFC 4648 section 5).
 | 3D provenance credential ([spec](https://github.com/nirholas/three.ws/blob/main/specs/PROVENANCE_3D.md)) | `provenance-3d` | envelope `issuer` | the canonical credential JSON | `pq` beside the credential |
 | Agent manifest | `agent-manifest` | envelope `issuer` | UTF-8 `"threews.agent.manifest.v1:" + digest` | envelope `pq` |
 | x402 preflight ([spec](https://github.com/nirholas/three.ws/blob/main/specs/x402-preflight.md)) | `x402-preflight` | envelope `issuer` | UTF-8 `"threews.x402.preflight.v1:" + digest` | envelope `pq` |
+| Vanity verifiable-grind receipt (`three-vanity/v1`) | `vanity-receipt` | receipt `servicePublicKey` | `"three-vanity/receipt/v1"` followed by the canonical signed core (`SIGNED_FIELDS` only) | `receipt.pq` |
+| Vanity proof-of-grind certificate (`three-pog/v1`) | `vanity-certificate` | certificate `servicePublicKey` | the certificate tag followed by the canonical signed core (`SIGNED_FIELDS` only) | `certificate.pq` |
 
 Canonical JSON in this table means object keys sorted recursively, no whitespace, as each surface's own spec defines it. The verifier for each surface rebuilds `message` exactly as it does for ed25519 and hands the same bytes to the co-signature check.
 
@@ -52,6 +54,7 @@ Notes on specific surfaces:
 
 - **Provenance credentials.** `credentialHash`, and the on-chain anchor that commits to it, cover the credential only. The co-signature sits beside the credential, so adding one never changes the hash or the anchor.
 - **Agent manifests and preflights.** `pq` is outside the `digest`, so adding it never changes what the ed25519 signature attests to.
+- **Vanity receipts and certificates.** `pq` is outside `SIGNED_FIELDS`, so verifiers that predate it still pass. `/.well-known/three-vanity.json` repeats the key list under `pqCosign`, and `/vanity/verify`, `scripts/verify-vanity-receipt.mjs` (`--pq-keys`, `--require-pq`) and `@three-ws/solana-agent` (`fetchPqPolicy()`) check it. Receipts and certificates live with the buyer, so the ones issued before the key was bound cannot be backfilled: requiring a co-signature (`PQ_COSIGN_REQUIRED=1`) makes the gallery and the verify page reject them.
 - **Inference responses.** `responsePq` is inside the receipt core the receipt-level signatures cover. It is checked when present and is never required, because the receipt-level `pq` already binds the response.
 
 ## Verification rules
@@ -183,6 +186,7 @@ Per surface:
 - **3D provenance credentials.** The stored envelope gains `pq`. `credentialHash` is byte-identical, so the on-chain anchor still matches.
 - **Agent manifests.** Only an agent's current manifest is co-signed. It is re-pinned to IPFS with the co-signature, which gives it a new CID (the digest, `signedAt` and ed25519 signature are unchanged), and the agent's `manifest_cid` moves to the new pin. Superseded manifests are not re-pinned: IPFS content is immutable and nothing points at them. Fetched by their old CID and verified with a co-signature required, they fail with `pq_required`.
 - **x402 preflights.** Short-lived and never stored, so there is nothing to backfill.
+- **Vanity receipts and certificates.** Held by the buyer, not by the platform, so they cannot be backfilled. Only grinds after the key is bound carry a co-signature.
 
 ## What this does not cover
 

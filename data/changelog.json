@@ -3,6 +3,20 @@
 	"entries": [
 		{
 			"date": "2026-12-04",
+			"title": "Seamless tileable textures from a prompt, with a measured seam check",
+			"summary": "The texture worker can now generate textures that repeat with no visible seam (floors, walls, ground, fabric, trim sheets) from a text prompt, through the new generate_tileable_texture tool on the 3D Studio MCP server. Every convolution in SDXL is switched to wrap-around padding for that one generation, so the result is periodic by construction, on both axes or on one. Each tile comes with a matching normal map, a 2x2 preview and the measured seam ratio, so you can see that it tiles rather than take it on trust.",
+			"tags": ["feature"],
+			"link": "/docs/mcp-3d-studio"
+		},
+		{
+			"date": "2026-12-04",
+			"title": "Vanity receipts and proof-of-grind certificates get a post-quantum co-signature",
+			"summary": "Every vanity grind attestation (the verifiable-grind receipt and the proof-of-grind certificate) can now carry an ML-DSA-87 co-signature over the same bytes as its Ed25519 signature, so a buyer's proof that a key was ground fresh stays unforgeable even if Ed25519 is broken. The /vanity/verify page, the open-source CLI and @three-ws/solana-agent check it against the keys published at /.well-known/three-vanity.json, and older receipts keep verifying unchanged.",
+			"tags": ["security", "feature", "sdk"],
+			"link": "/docs/post-quantum"
+		},
+		{
+			"date": "2026-12-04",
 			"title": "The three.ws Blender MCP keeps a live scene and works as blender-kiln's Blender",
 			"summary": "@three-ws/blender-mcp 0.6.0 adds a live session: one Blender scene that persists between calls, so an agent can build a model over many steps with no Blender window open. It uses the tool names blender-kiln calls, so kiln can run on it with no add-on: execute_blender_code changes the scene and leaves it untouched if the script fails, get_scene_info measures size, ground contact and topology, and look returns a tiled picture from any angle. search_assets and import_asset bring in CC0 models, PBR textures and HDRIs from the three.ws catalog and Poly Haven, and generate_3d puts a new Forge model straight into the scene.",
 			"tags": [
