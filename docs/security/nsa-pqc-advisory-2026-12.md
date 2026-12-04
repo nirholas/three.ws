@@ -265,7 +265,8 @@ Allied guidance:
   (ASD first published 2026-07-16; joint version November 2026). Vendor-neutral
   questions organised by ASD's LATICE phases.
   https://www.cyber.gov.au/business-government/secure-design/quantum/post-quantum-questions-to-ask-your-vendors
-  (full PDF: https://www.cyber.gov.au/sites/default/files/2026-11/Post-quantum%20questions%20to%20ask%20your%20vendors%20%28November-2026%29.pdf)
+  (full PDF: https://www.cyber.gov.au/sites/default/files/2026-11/Post-quantum%20questions%20to%20ask%20your%20vendors%20%28November-2026%29.pdf;
+  NSA's copy, dated 2026-11-04: https://media.defense.gov/2026/Nov/04/2004022835/-1/-1/0/POST_QUANTUM_QUESTIONS_TO_ASK_YOUR_VENDORS.PDF)
 - **UK NCSC, "NCSC advises urgent action on migration to post-quantum
   cryptography" (2026-12-02).** Backs the NSA advisory and keeps the UK
   timeline: highest-priority actions done "by 1st January 2031" (the wider NCSC
