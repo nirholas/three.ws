@@ -868,7 +868,7 @@
 		"compression": "^1.8.2",
 		"copc": "^0.0.9",
 		"cron-parser": "^5.10.6",
-		"d3-force-3d": "^3.0.6",
+		"d3-force-3d": "^3.0.8",
 		"dat.gui": "^0.7.9",
 		"delaunator": "^5.1.0",
 		"diff": "^9.0.0",
