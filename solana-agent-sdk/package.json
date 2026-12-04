@@ -54,6 +54,7 @@
     "@noble/ciphers": "^2.4.0",
     "@noble/curves": "^2.2.0",
     "@noble/hashes": "^2.4.0",
+    "@noble/post-quantum": "^0.7.1",
     "@solana/spl-token": "^0.4.9",
     "@solana/web3.js": "^1.98.0",
     "@tetsuo-ai/protocol": "^0.5.2",
