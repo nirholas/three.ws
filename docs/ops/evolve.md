@@ -2,7 +2,7 @@
 
 `scripts/evolve.mjs` is a long-running loop on the workspace machine that drives headless Claude Code (`claude -p`) through the work queue, refills that queue, and sweeps production, around the clock. It bills to whichever Claude subscription the machine is signed in to (`claude auth status`), so a Max plan that would otherwise sit idle does the work. Nothing it produces leaves the machine on its own: pushing and deploying stay one owner command.
 
-For the owner's other public repos, the sibling runner is [fleet evolve](fleet-evolve.md): the same guard rails, many repos in parallel, until a deadline.
+For the owner's other public repos, the sibling runner is [fleet evolve](fleet-evolve.md): the same guard rails, many repos in parallel, until a deadline. To clear the whole work-order queue quickly instead of one order at a time, use the [work-order runner](work-orders.md).
 
 Not to be confused with Autopilot, the product feature that trades for an agent (`api/autopilot/`, `packages/autopilot-mcp`). Evolve is internal tooling for developing the repository and ships nothing to users.
 
