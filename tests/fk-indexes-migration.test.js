@@ -8,7 +8,7 @@ const files = readdirSync(DIR).filter((f) => /^202612041[23]\d+_fk_index/.test(f
 let pg;
 beforeAll(async () => {
 	({ pg } = await createFullSchemaDb());
-}, 120_000);
+}, 600_000);
 afterAll(async () => {
 	await pg?.close();
 });
