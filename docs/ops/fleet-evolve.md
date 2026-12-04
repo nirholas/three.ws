@@ -37,7 +37,7 @@ Nothing leaves the machine.
 - **Writes to GitHub and registries are denied:** creating, merging, commenting on, closing or editing pull requests and issues, releases, repository settings, workflows, secrets, any `gh api` call with a method or field, and `npm`, `pnpm`, `yarn`, `twine`, `cargo` and `docker` publishing.
 - **Everything Evolve denies is denied here too:** deploys, migrations, transfers and every money-moving skill.
 - **The session is told** it is unattended, that every gated action is forbidden, and the house engineering rules (real implementations, test-first bug fixes, descriptive commits, no secrets).
-- **Disk:** no session starts while less than `FLEET_MIN_FREE_GB` (default 3) is free, and ignored files (`node_modules`, build output) are deleted from a clone when its session ends.
+- **Disk:** no session starts while less than `FLEET_MIN_FREE_GB` (default 3) is free, and `daemon.log` records both when that hold begins and when it lifts. When a session ends, the ignored files in its clone (`node_modules`, build output) and the session's own scratch directory under the system temp folder are deleted.
 
 ## Shipping what it built
 
@@ -52,6 +52,16 @@ The push is the owner's gate. It lands as a `fleet/work` branch on GitHub to mer
 ## Usage limits
 
 When the subscription hits its limit a session ends with a limit error. The runner records `limited`, does not count the pass, and starts nothing for `FLEET_LIMIT_BACKOFF_MIN` (default 15) minutes. Interactive sessions share the same plan: `npm run fleet:scale 0` holds new fleet sessions without stopping the running ones.
+
+## Draining and restarting
+
+The daemon loads its code and prompts once, at `fleet:start`, and `fleet:stop` ends every running session. To pick up a change to the script without losing work in progress:
+
+1. `npm run fleet:scale 0`. No new session starts; `daemon.log` records the change.
+2. Wait until `npm run fleet` shows nothing running.
+3. `npm run fleet:stop`, then `fleet:start` again with the hours that remain.
+
+Cloning never blocks the loop: a large repo is cloned in the background while the other sessions keep running, and its slot is reserved until the clone is ready. A repo whose clone fails `FLEET_MAX_FAILS` times is parked until the next start.
 
 ## Files
 

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { DENY_RULES } from '../scripts/evolve.mjs';
-import { BRANCH, FLEET_DENY, PASSES, passFor, pickNext, selectRepos, sessionPrompt } from '../scripts/fleet-evolve.mjs';
+import { BRANCH, FLEET_DENY, PASSES, passFor, pickNext, selectRepos, sessionPrompt, sessionScratch, wantedConcurrency } from '../scripts/fleet-evolve.mjs';
 import { MANIFEST_PATH } from '../scripts/install-third-party-skills.mjs';
 
 const repos = [
@@ -98,5 +98,40 @@ describe('fleet-evolve passes and guard rails', () => {
 
 	it('keeps work on a branch that is not a default branch', () => {
 		expect(BRANCH).toBe('fleet/work');
+	});
+});
+
+describe('fleet-evolve wantedConcurrency', () => {
+	it('holds new sessions at 0 instead of falling back to the start value', () => {
+		expect(wantedConcurrency({ concurrency: 0 }, 5)).toBe(0);
+	});
+
+	it('uses the control value when it is a whole number', () => {
+		expect(wantedConcurrency({ concurrency: 10 }, 5)).toBe(10);
+	});
+
+	it('falls back to the start value when the control file is missing or malformed', () => {
+		expect(wantedConcurrency(null, 5)).toBe(5);
+		expect(wantedConcurrency({}, 5)).toBe(5);
+		expect(wantedConcurrency({ concurrency: 'many' }, 5)).toBe(5);
+		expect(wantedConcurrency({ concurrency: -2 }, 5)).toBe(5);
+		expect(wantedConcurrency({ concurrency: 2.5 }, 5)).toBe(5);
+	});
+});
+
+describe('fleet-evolve sessionScratch', () => {
+	const opts = { tmp: '/tmp', uid: 1001 };
+
+	it('points at the one session directory Claude Code creates for a clone', () => {
+		expect(sessionScratch('/home/dev/.fleet-evolve/repos/some.repo', '19953631-33e7-4f24-aca6-1dfb1e46cd38', opts)).toBe(
+			'/tmp/claude-1001/-home-dev--fleet-evolve-repos-some-repo/19953631-33e7-4f24-aca6-1dfb1e46cd38',
+		);
+	});
+
+	it('returns nothing to delete when the session id is missing or could escape the directory', () => {
+		expect(sessionScratch('/home/dev/repo', null, opts)).toBeNull();
+		expect(sessionScratch('/home/dev/repo', '', opts)).toBeNull();
+		expect(sessionScratch('/home/dev/repo', '../other', opts)).toBeNull();
+		expect(sessionScratch('/home/dev/repo', 'a/b', opts)).toBeNull();
 	});
 });

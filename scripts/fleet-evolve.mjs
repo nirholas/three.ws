@@ -156,6 +156,27 @@ export function pickNext(repos, { done = {}, fails = {} }, running, maxFails = C
 	return best;
 }
 
+/**
+ * How many sessions the daemon should run right now. The control file wins
+ * when it holds a whole number, and 0 is a real answer: it holds new sessions
+ * while the running ones finish.
+ */
+export function wantedConcurrency(control, fallback) {
+	const n = control?.concurrency;
+	return Number.isInteger(n) && n >= 0 ? n : fallback;
+}
+
+/**
+ * Where Claude Code keeps one session's scratch files and background-task
+ * output: <tmp>/claude-<uid>/<working directory with every non-alphanumeric
+ * character turned into a dash>/<session id>. Builds that sessions run there
+ * reach a gigabyte or more, and nothing removes them when the session ends.
+ */
+export function sessionScratch(dir, sessionId, { tmp = os.tmpdir(), uid = process.getuid() } = {}) {
+	if (!sessionId || !/^[A-Za-z0-9-]+$/.test(sessionId)) return null;
+	return path.join(tmp, `claude-${uid}`, dir.replace(/[^A-Za-z0-9]/g, '-'), sessionId);
+}
+
 /** Filter and order the account's repo list into the fleet's work list. */
 export function selectRepos(all, { top, skip = [], only = [] }) {
 	const wanted = new Set(only.map((n) => n.toLowerCase()));
@@ -259,7 +280,21 @@ function listRepos({ top, only }) {
 }
 
 /** Clone on first use, then keep the work branch checked out and current. */
-function prepareRepo(repo) {
+/** Run a command without blocking the daemon loop. Resolves on exit 0, rejects otherwise. */
+function run(cmd, args) {
+	return new Promise((resolve, reject) => {
+		const child = spawn(cmd, args, { stdio: 'ignore' });
+		child.on('error', reject);
+		child.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`${cmd} ${args.join(' ')} exited with ${code}`))));
+	});
+}
+
+/**
+ * Clone the repo, or bring an existing clone up to date. The network steps are
+ * asynchronous on purpose: a large clone takes minutes on a loaded machine, and
+ * a blocked loop stops reading every running session's output.
+ */
+async function prepareRepo(repo) {
 	const dir = path.join(REPOS_DIR, repo.name);
 	const url = `https://github.com/${CONFIG.owner}/${repo.name}`;
 	const blockedPush = `fleet-push-blocked://${CONFIG.owner}/${repo.name}`;
@@ -269,14 +304,14 @@ function prepareRepo(repo) {
 		const partial = `${dir}.cloning`;
 		mkdirSync(REPOS_DIR, { recursive: true });
 		rmSync(partial, { recursive: true, force: true });
-		execFileSync('git', ['clone', '--filter=blob:none', '--quiet', url, partial], { stdio: 'ignore' });
+		await run('git', ['clone', '--filter=blob:none', '--quiet', url, partial]);
 		git(partial, ['remote', 'set-url', '--push', 'origin', blockedPush]);
 		git(partial, ['checkout', '-q', '-b', BRANCH]);
 		renameSync(partial, dir);
 		return dir;
 	}
 	git(dir, ['remote', 'set-url', '--push', 'origin', blockedPush]);
-	git(dir, ['fetch', '--quiet', 'origin'], { allowFail: true });
+	await run('git', ['-C', dir, 'fetch', '--quiet', 'origin']).catch(() => {});
 	if (git(dir, ['rev-parse', '--abbrev-ref', 'HEAD'], { allowFail: true }) !== BRANCH) {
 		git(dir, ['checkout', '-q', BRANCH], { allowFail: true }) ?? git(dir, ['checkout', '-q', '-b', BRANCH]);
 	}
@@ -418,12 +453,15 @@ async function loop({ hours, concurrency, top, only, withEvolve }) {
 
 	const running = new Map();
 	let limitedUntil = 0;
-	let lowDiskLogged = false;
+	let heldForDisk = false;
+	let lastWant = concurrency;
 
 	const finish = (repo, pass, dir, startedAt, before, { result, sessionId, logFile }) => {
 		const verdict = interpretResult(result);
 		const commits = Math.max(0, aheadCount(dir) - before);
 		git(dir, ['clean', '-fdXq'], { allowFail: true });
+		const scratch = sessionScratch(dir, sessionId);
+		if (scratch) rmSync(scratch, { recursive: true, force: true });
 		running.delete(repo.name);
 		delete state.running[repo.name];
 		if (verdict.limited) {
@@ -450,33 +488,48 @@ async function loop({ hours, concurrency, top, only, withEvolve }) {
 		log(`${repo.name} ${pass.key}: ${verdict.outcome}, ${commits} commit(s), ${record.minutes} min. ${verdict.summary}`);
 	};
 
+	const launch = async (repo, pass) => {
+		try {
+			const dir = await prepareRepo(repo);
+			if (Date.now() >= state.deadline) {
+				running.delete(repo.name);
+				return;
+			}
+			const before = aheadCount(dir);
+			const startedAt = Date.now();
+			const session = runSession({ repo, pass, dir });
+			running.set(repo.name, session.pid);
+			state.running[repo.name] = { pass: pass.key, pid: session.pid, startedAt };
+			saveState(state);
+			log(`${repo.name} ${pass.key}: started (pid ${session.pid})`);
+			session.done.then((r) => finish(repo, pass, dir, startedAt, before, r));
+		} catch (err) {
+			running.delete(repo.name);
+			state.fails[repo.name] = (state.fails[repo.name] || 0) + 1;
+			saveState(state);
+			log(`${repo.name}: could not prepare the clone: ${err.message.split('\n')[0]}`);
+		}
+	};
+
 	while (true) {
 		const now = Date.now();
 		const open = now < state.deadline;
 		if (!open && running.size === 0) break;
-		const want = Number(readJson(CONTROL_FILE, { concurrency }).concurrency) || concurrency;
+		const want = wantedConcurrency(readJson(CONTROL_FILE, null), concurrency);
+		if (want !== lastWant) log(want === 0 ? 'parallel sessions set to 0: holding new sessions while the running ones finish' : `parallel sessions set to ${want}`);
+		lastWant = want;
 		const lowDisk = freeGb() < CONFIG.minFreeGb;
-		if (lowDisk && !lowDiskLogged) log(`holding new sessions: under ${CONFIG.minFreeGb} GB free`);
-		lowDiskLogged = lowDisk;
+		if (lowDisk !== heldForDisk) {
+			log(lowDisk ? `holding new sessions: under ${CONFIG.minFreeGb} GB free` : `free disk is back above ${CONFIG.minFreeGb} GB: starting sessions again`);
+		}
+		heldForDisk = lowDisk;
 		if (open && now >= limitedUntil && running.size < want && !lowDisk) {
 			const repo = pickNext(repos, state, running);
 			if (repo) {
-				const pass = passFor(state.done[repo.name] || 0);
-				try {
-					const dir = prepareRepo(repo);
-					const before = aheadCount(dir);
-					const startedAt = Date.now();
-					const session = runSession({ repo, pass, dir });
-					running.set(repo.name, session.pid);
-					state.running[repo.name] = { pass: pass.key, pid: session.pid, startedAt };
-					saveState(state);
-					log(`${repo.name} ${pass.key}: started (pid ${session.pid})`);
-					session.done.then((r) => finish(repo, pass, dir, startedAt, before, r));
-				} catch (err) {
-					state.fails[repo.name] = (state.fails[repo.name] || 0) + 1;
-					saveState(state);
-					log(`${repo.name}: could not prepare the clone: ${err.message.split('\n')[0]}`);
-				}
+				// Reserve the slot before the clone is ready, so the next tick neither
+				// picks this repo again nor starts more sessions than asked for.
+				running.set(repo.name, 0);
+				launch(repo, passFor(state.done[repo.name] || 0));
 			}
 		}
 		await sleep(5000);
