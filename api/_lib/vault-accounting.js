@@ -104,7 +104,9 @@ export function parseAmountInput(value) {
 export function usdcToAtomics(usdc) {
 	const n = Number(usdc);
 	if (!Number.isFinite(n) || n <= 0) return 0n;
-	return BigInt(Math.floor(n * Number(USDC_ATOMICS)));
+	// Rounding to 15 significant digits drops binary-float noise: an exact amount of
+	// k atomics must not floor to k-1, while a true sub-atomic fraction still floors.
+	return BigInt(Math.floor(Number((n * Number(USDC_ATOMICS)).toPrecision(15))));
 }
 
 /** Atomics → float USDC (for display only — never feed back into accounting). */
