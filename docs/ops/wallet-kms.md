@@ -204,6 +204,11 @@ The order matters. Code older than this change cannot read `kms1:` rows, so no s
   1. Set `WALLET_KMS_KEY=<new>` and `WALLET_KMS_KEY_PREVIOUS=<old>` on every reader.
   2. Run the re-seal with `RESEAL_NEW_KMS_KEY=<new>`.
   3. Drop the old key from `WALLET_KMS_KEY_PREVIOUS` only after a dry run shows nothing left under it.
+- **Moving the x402 wallet backups and the vanity vault to a different key.** Both open each row by the key its envelope names, so readers need only decrypt on the new key; no env pair is involved. Grant the readers first, then:
+  1. x402 backups (`x402_ring_pool`, `x402_fresh_wallets`): set `X402_WALLET_BACKUP_KMS_KEY=<new>` on `three-ws-api`, then `npm run x402:wallet-custody -- --prod-env --rotate-backup` (dry run) and again with `--apply`. Each row is opened, proven to belong to its pubkey, re-sealed, reopened and proven again, then swapped with a compare-and-swap; the custody trigger archives the old copy in `x402_wallet_key_history`.
+  2. Vanity inventory (`vanity_inventory` rows on the KMS scheme): `npm run vanity:kms-rotate -- --prod-env --target <new>` (dry run), then add `--apply --archive <private file>`. The archive receives every old and new ciphertext before the first write; keep it private.
+  3. Point the vanity grinder's `VANITY_KMS_KEY` at the new key so new inventory lands there.
+  4. Keep the old key enabled. It still opens the archived copies.
 
 ## Cost
 
@@ -218,11 +223,12 @@ The order matters. Code older than this change cannot read `kms1:` rows, so no s
 - [tests/agent-key-protection-endpoint.test.js](../../tests/agent-key-protection-endpoint.test.js): the owner endpoint through the real dispatcher (ownership, CSRF, audit, outage and permission faults).
 - [tests/reseal-custodial-wallets-kms.test.js](../../tests/reseal-custodial-wallets-kms.test.js): the re-seal into KMS against PGlite.
 - [tests/agent-wallet-rekey-guard.test.js](../../tests/agent-wallet-rekey-guard.test.js), [tests/custodial-key-health.test.js](../../tests/custodial-key-health.test.js) and [tests/rekey-stale-launch-wallets.test.js](../../tests/rekey-stale-launch-wallets.test.js): an outage is never read as a lost key.
+- [tests/x402-wallet-custody.test.js](../../tests/x402-wallet-custody.test.js) `rotateBackupKey` and [tests/vanity-kms-rotation.test.js](../../tests/vanity-kms-rotation.test.js): moving backups and vault rows to a new key never writes a copy that opens to a different wallet or that cannot be reopened, archives the old copy first, and a rerun is a no-op.
 - [tests/robinhood-crypto-service.test.js](../../tests/robinhood-crypto-service.test.js), [tests/home-satellite-kms.test.js](../../tests/home-satellite-kms.test.js) and [tests/treasury-selfheal-visibility.test.js](../../tests/treasury-selfheal-visibility.test.js): an outage reaches users and operators as "retry", not as a lost credential or a failed send.
 
 ## Operator CLIs
 
-Every CLI that opens custodial secrets (`reseal-custodial-wallets.mjs`, `audit-custodial-key-health.mjs`, `rekey-stale-launch-wallets.mjs`) installs a gcloud access token for KMS when `WALLET_KMS_KEY` or `WALLET_KMS_KEY_PREVIOUS` is set ([scripts/lib/operator-kms-token.mjs](../../scripts/lib/operator-kms-token.mjs)). Set `KMS_GCLOUD_ACCOUNT=nich@three.ws` (the operator holding decrypt on the key); without the KMS variables a CLI cannot open `kms1:` rows, and the custody audit refuses to run rather than call every wallet lost.
+Every CLI that opens custodial secrets (`reseal-custodial-wallets.mjs`, `audit-custodial-key-health.mjs`, `rekey-stale-launch-wallets.mjs`) installs a gcloud access token for KMS when `WALLET_KMS_KEY` or `WALLET_KMS_KEY_PREVIOUS` is set ([scripts/lib/operator-kms-token.mjs](../../scripts/lib/operator-kms-token.mjs)). Set `KMS_GCLOUD_ACCOUNT=nich@three.ws` (the operator holding decrypt on the key); without the KMS variables a CLI cannot open `kms1:` rows, and the custody audit refuses to run rather than call every wallet lost. `vanity-kms-rotate.mjs` and `x402-wallet-custody.mjs --rotate-backup` call KMS as the operator's gcloud login and need no KMS variables.
 
 ## Known limits
 

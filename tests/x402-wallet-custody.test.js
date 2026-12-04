@@ -226,3 +226,96 @@ describe('walletBackupKeyName', () => {
 		expect(custody.walletBackupKeyName({})).toBeNull();
 	});
 });
+
+describe('rotateBackupKey', () => {
+	// Key-aware stand-in: each KMS key transforms the DEK differently, so an
+	// envelope only opens under the key that sealed it, as with real Cloud KMS.
+	const OLD = 'projects/old/locations/us-central1/keyRings/x402-wallet-custody/cryptoKeys/wallet-backup';
+	const NEW = 'projects/new/locations/us-central1/keyRings/x402-wallet-custody/cryptoKeys/wallet-backup';
+	const byteOf = (name) => (name === OLD ? 0x11 : name === NEW ? 0x22 : 0x33);
+	const kwrap = async (dek, name) => Buffer.from(dek).map((x) => x ^ byteOf(name)).toString('base64');
+	const kunwrap = async (b64, name) => new Uint8Array(Buffer.from(b64, 'base64').map((x) => x ^ byteOf(name)));
+	const keyed = (over = {}) => deps({
+		sealBackup: (p, k) => sealWithKms(p, k, { wrap: kwrap }),
+		openBackup: (c) => openKmsEnvelope(c, { unwrap: kunwrap }),
+		backupKeyName: NEW,
+		...over,
+	});
+	const sealedUnder = (kp, key) => sealWithKms(Buffer.from(kp.secretKey).toString('base64'), key, { wrap: kwrap });
+	const { kmsEnvelopeKeyName } = { kmsEnvelopeKeyName: (c) => JSON.parse(Buffer.from(c.slice(5), 'base64').toString()).k };
+
+	it('dry run reports what would move and writes nothing', async () => {
+		const a = Keypair.generate();
+		const old = await sealedUnder(a, OLD);
+		await insertFresh(a, { backup: old });
+		const r = await custody.rotateBackupKey({ sql, deps: keyed() });
+		expect(r.would_rotate).toBe(1);
+		expect(r.rotated).toEqual([]);
+		const [row] = await sql`SELECT backup_secret FROM x402_fresh_wallets`;
+		expect(row.backup_secret).toBe(old);
+	});
+
+	it('moves every backup onto the configured key, archives the old copy, and skips current ones', async () => {
+		const a = Keypair.generate();
+		const b = Keypair.generate();
+		const pool = Keypair.generate();
+		const oldA = await sealedUnder(a, OLD);
+		await insertFresh(a, { backup: oldA });
+		await insertFresh(b, { backup: await sealedUnder(b, NEW) });
+		const enc = await encryptSecret(Buffer.from(pool.secretKey).toString('base64'));
+		await sql`INSERT INTO x402_ring_pool (pubkey, encrypted_secret, backup_secret) VALUES (${pool.publicKey.toBase58()}, ${enc}, ${await sealedUnder(pool, OLD)})`;
+
+		const r = await custody.rotateBackupKey({ sql, deps: keyed(), apply: true });
+		expect(r.rotated.map((x) => x.pubkey).sort()).toEqual([a.publicKey.toBase58(), pool.publicKey.toBase58()].sort());
+		expect(r.current).toBe(1);
+		expect(r.failed).toEqual([]);
+
+		for (const [table, kp] of [['x402_fresh_wallets', a], ['x402_ring_pool', pool]]) {
+			const [row] = table === 'x402_ring_pool'
+				? await sql`SELECT backup_secret FROM x402_ring_pool WHERE pubkey = ${kp.publicKey.toBase58()}`
+				: await sql`SELECT backup_secret FROM x402_fresh_wallets WHERE pubkey = ${kp.publicKey.toBase58()}`;
+			expect(kmsEnvelopeKeyName(row.backup_secret)).toBe(NEW);
+			// The primary is gone: the rotated backup alone recovers the wallet.
+			const kp2 = await custody.recoverWalletKeypair({ pubkey: kp.publicKey.toBase58(), encrypted_secret: 'garbage', backup_secret: row.backup_secret }, keyed());
+			expect(kp2.publicKey.equals(kp.publicKey)).toBe(true);
+		}
+		const hist = await sql`SELECT pubkey, column_name, old_ciphertext FROM x402_wallet_key_history WHERE pubkey = ${a.publicKey.toBase58()}`;
+		expect(hist).toHaveLength(1);
+		expect(hist[0].column_name).toBe('backup_secret');
+		expect(hist[0].old_ciphertext).toBe(oldA);
+
+		const again = await custody.rotateBackupKey({ sql, deps: keyed(), apply: true });
+		expect(again.rotated).toEqual([]);
+		expect(again.current).toBe(3);
+	});
+
+	it('never writes a backup that does not open to the wallet', async () => {
+		const a = Keypair.generate();
+		const other = Keypair.generate();
+		// A backup that opens, but to a different wallet than the row names.
+		const wrong = await sealedUnder(other, OLD);
+		await insertFresh(a, { backup: wrong });
+		const r = await custody.rotateBackupKey({ sql, deps: keyed(), apply: true });
+		expect(r.rotated).toEqual([]);
+		expect(r.failed).toHaveLength(1);
+		expect(r.failed[0].pubkey).toBe(a.publicKey.toBase58());
+		const [row] = await sql`SELECT backup_secret FROM x402_fresh_wallets`;
+		expect(row.backup_secret).toBe(wrong);
+	});
+
+	it('leaves the row alone when the new copy cannot be proven', async () => {
+		const a = Keypair.generate();
+		const old = await sealedUnder(a, OLD);
+		await insertFresh(a, { backup: old });
+		const brokenSeal = (p) => sealWithKms(p, NEW, { wrap: async (dek) => Buffer.from(dek).map((x) => x ^ 0x77).toString('base64') });
+		const r = await custody.rotateBackupKey({ sql, deps: keyed({ sealBackup: brokenSeal }), apply: true });
+		expect(r.rotated).toEqual([]);
+		expect(r.failed).toHaveLength(1);
+		const [row] = await sql`SELECT backup_secret FROM x402_fresh_wallets`;
+		expect(row.backup_secret).toBe(old);
+	});
+
+	it('refuses to run with no backup key configured', async () => {
+		await expect(custody.rotateBackupKey({ sql, deps: keyed({ backupKeyName: null }) })).rejects.toThrow(/no backup key/);
+	});
+});

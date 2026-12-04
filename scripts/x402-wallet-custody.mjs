@@ -6,6 +6,9 @@
 //   npm run x402:wallet-custody -- --prod-env                    audit (read-only apart from custody_verified_at)
 //   npm run x402:wallet-custody -- --prod-env --backfill         also write the Cloud KMS backup copy where missing
 //   npm run x402:wallet-custody -- --prod-env --reseal-primary   re-seal primaries that no longer open, from the KMS backup
+//   npm run x402:wallet-custody -- --prod-env --rotate-backup    dry run: backups sealed under any key but the configured one
+//   npm run x402:wallet-custody -- --prod-env --rotate-backup --apply
+//                                                                move them onto X402_WALLET_BACKUP_KMS_KEY (old copies archived)
 //   ... --json                                                   machine-readable report
 //   ... --limit N                                                rows per table (default 5000)
 //
@@ -25,7 +28,7 @@ const opt = (name, dflt) => {
 };
 
 if (flag('--help') || flag('-h')) {
-	console.log('Usage: npm run x402:wallet-custody -- [--prod-env] [--backfill] [--reseal-primary] [--json] [--limit N]');
+	console.log('Usage: npm run x402:wallet-custody -- [--prod-env] [--backfill] [--reseal-primary] [--rotate-backup [--apply]] [--json] [--limit N]');
 	process.exit(0);
 }
 
@@ -80,6 +83,19 @@ const deps = {
 const limit = Math.max(1, Number(opt('--limit', 5000)) || 5000);
 await ensurePoolSchema(sql);
 await ensureFreshSchema(sql);
+
+if (flag('--rotate-backup')) {
+	const r = await custody.rotateBackupKey({ sql, deps, apply: flag('--apply') });
+	if (flag('--json')) console.log(JSON.stringify(r, null, 2));
+	else {
+		console.log(`target key: ${r.target}`);
+		for (const [from, n] of Object.entries(r.from)) console.log(`  under ${from}: ${n}`);
+		console.log(`checked ${r.checked}  already on target ${r.current}  ${flag('--apply') ? `rotated ${r.rotated.length}` : `would rotate ${r.would_rotate}`}  failed ${r.failed.length}`);
+		for (const f of r.failed) console.log(`  FAILED ${f.table}  ${f.pubkey}  ${f.error}`);
+		if (!flag('--apply') && r.would_rotate) console.log('\nDry run. Run again with --apply to rotate.');
+	}
+	process.exit(r.failed.length ? 2 : 0);
+}
 
 let resealed = null;
 if (flag('--reseal-primary')) resealed = await custody.resealPrimaryFromBackup({ sql, limit, deps });

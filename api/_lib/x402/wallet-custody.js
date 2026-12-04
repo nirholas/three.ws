@@ -28,7 +28,7 @@
 import { Keypair } from '@solana/web3.js';
 
 import { encryptSecret, decryptSecret } from '../secret-box.js';
-import { sealWithKms, openKmsEnvelope, isKmsEnvelope, isKmsKeyName, kmsWrap, kmsUnwrap } from '../kms-envelope.js';
+import { sealWithKms, openKmsEnvelope, isKmsEnvelope, isKmsKeyName, kmsWrap, kmsUnwrap, kmsEnvelopeKeyName } from '../kms-envelope.js';
 import { getRuntimeAccessToken } from '../gcp-auth.js';
 import { sql as defaultSql } from '../db.js';
 
@@ -246,6 +246,61 @@ export async function resealPrimaryFromBackup({ sql = defaultSql, tables = CUSTO
 				out.failed.push({ table, pubkey: v.pubkey, error: String(err?.message || err).slice(0, 200) });
 			}
 		}
+	}
+	return out;
+}
+
+/**
+ * Move every KMS backup copy sealed under any other key onto the configured
+ * backup key (X402_WALLET_BACKUP_KMS_KEY), for a key rotation or a move to a
+ * new project. Per row: open the old copy and prove it is this wallet's key,
+ * seal it under the new key, open that new copy and prove it again, then swap
+ * it in with a compare-and-swap on the old value. The guard trigger archives
+ * the replaced copy in x402_wallet_key_history, so a rotation loses nothing.
+ * Rows that fail any check are reported and left untouched. Rerunnable: rows
+ * already on the configured key are counted as current and skipped.
+ *
+ * Dry run unless `apply`. Results carry pubkeys only.
+ * @param {{ sql?: Function, tables?: string[], limit?: number, deps?: object, apply?: boolean, concurrency?: number }} opts
+ */
+export async function rotateBackupKey({
+	sql = defaultSql, tables = CUSTODY_TABLES, limit = 100_000, deps = defaultDeps(), apply = false, concurrency = 8,
+} = {}) {
+	const target = deps.backupKeyName;
+	if (!target) throw new Error('wallet custody: no backup key configured to rotate onto (set X402_WALLET_BACKUP_KMS_KEY)');
+	const out = { target, checked: 0, current: 0, would_rotate: 0, rotated: [], failed: [], from: {} };
+	for (const table of tables) {
+		if (!CUSTODY_TABLES.includes(table)) throw new Error(`wallet custody: unknown table ${table}`);
+		const rows = table === 'x402_ring_pool'
+			? await sql`SELECT pubkey, backup_secret FROM x402_ring_pool WHERE backup_secret IS NOT NULL ORDER BY pubkey LIMIT ${limit}`
+			: await sql`SELECT pubkey, backup_secret FROM x402_fresh_wallets WHERE backup_secret IS NOT NULL ORDER BY id LIMIT ${limit}`;
+		const rotateRow = async (row) => {
+			out.checked += 1;
+			const fail = (error) => out.failed.push({ table, pubkey: row.pubkey, error });
+			let from;
+			try { from = kmsEnvelopeKeyName(row.backup_secret); } catch { return fail('backup is not a KMS envelope'); }
+			if (from === target) { out.current += 1; return; }
+			out.from[from] = (out.from[from] || 0) + 1;
+			try {
+				const secretB64 = await deps.openBackup(row.backup_secret);
+				if (pubkeyOfSecretB64(secretB64) !== row.pubkey) return fail('old backup does not open to this wallet');
+				if (!apply) { out.would_rotate += 1; return; }
+				const sealed = await deps.sealBackup(secretB64, target);
+				if (kmsEnvelopeKeyName(sealed) !== target) return fail('new backup names the wrong key');
+				if (pubkeyOfSecretB64(await deps.openBackup(sealed)) !== row.pubkey) return fail('new backup does not reopen to this wallet');
+				const updated = table === 'x402_ring_pool'
+					? await sql`UPDATE x402_ring_pool SET backup_secret = ${sealed}
+					             WHERE pubkey = ${row.pubkey} AND backup_secret = ${row.backup_secret} RETURNING pubkey`
+					: await sql`UPDATE x402_fresh_wallets SET backup_secret = ${sealed}
+					             WHERE pubkey = ${row.pubkey} AND backup_secret = ${row.backup_secret} RETURNING pubkey`;
+				if (!updated.length) return fail('row changed during the rotation; run again');
+				out.rotated.push({ table, pubkey: row.pubkey });
+			} catch (err) {
+				fail(String(err?.message || err).slice(0, 200));
+			}
+		};
+		const step = Math.max(1, concurrency);
+		for (let i = 0; i < rows.length; i += step) await Promise.all(rows.slice(i, i + step).map(rotateRow));
 	}
 	return out;
 }
