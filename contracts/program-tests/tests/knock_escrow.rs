@@ -669,3 +669,77 @@ fn ke10_raising_the_fee_cannot_reprice_a_knock_already_in_escrow() {
     assert_eq!(h.knock_state(2).fee_bps, 1_000);
     assert_eq!(h.knock_state(2).amount, PRICE);
 }
+
+// ── KE-11: a stray deposit into the vault cannot strand a knock ─────────────
+//
+// Anyone can transfer tokens into a token account without the owner's say. The
+// SPL Token program refuses to close an account that still holds tokens, so a
+// vault that received even one stray unit used to make `answer`, `refuse` and
+// `reclaim` all fail, leaving the sender's payment locked forever.
+
+const STRAY: u64 = 7;
+
+fn donate_to_vault(h: &mut Harness, nonce: u64) {
+    let (_, vault) = h.knock_pda(nonce);
+    let authority = h.authority.insecure_clone();
+    let mint = h.mint;
+    mint_to(&mut h.svm, &authority, &authority, &mint, &vault, STRAY);
+    assert_eq!(token_balance(&h.svm, &vault), PRICE + STRAY);
+}
+
+#[test]
+fn ke11_a_stray_deposit_cannot_block_the_refund_crank() {
+    let mut h = Harness::new(FEE_BPS);
+    let (_, vault) = h.knock_pda(1);
+    let before = token_balance(&h.svm, &h.sender_tokens);
+    h.knock(1).unwrap();
+    donate_to_vault(&mut h, 1);
+    advance_clock(&mut h.svm, WINDOW + 1);
+
+    let stranger = h.stranger.insecure_clone();
+    h.reclaim_as(1, &stranger)
+        .expect("a donation must not make the refund impossible");
+
+    assert_eq!(
+        token_balance(&h.svm, &h.sender_tokens),
+        before + STRAY,
+        "the sender recovers the price plus the stray units"
+    );
+    assert!(h.svm.get_account(&vault).is_none_or(|a| a.data.is_empty()));
+    assert_eq!(h.knock_state(1).state, STATE_REFUNDED);
+}
+
+#[test]
+fn ke11_a_stray_deposit_cannot_block_a_refusal() {
+    let mut h = Harness::new(FEE_BPS);
+    let before = token_balance(&h.svm, &h.sender_tokens);
+    h.knock(1).unwrap();
+    donate_to_vault(&mut h, 1);
+
+    h.refuse(1)
+        .expect("a donation must not make a refusal impossible");
+
+    assert_eq!(token_balance(&h.svm, &h.sender_tokens), before + STRAY);
+    assert_eq!(h.knock_state(1).state, STATE_REFUSED);
+}
+
+#[test]
+fn ke11_a_stray_deposit_cannot_block_an_answer() {
+    let mut h = Harness::new(FEE_BPS);
+    let (_, vault) = h.knock_pda(1);
+    h.knock(1).unwrap();
+    donate_to_vault(&mut h, 1);
+
+    h.answer(1)
+        .expect("a donation must not make an answer impossible");
+
+    let fee = PRICE * FEE_BPS as u64 / 10_000;
+    assert_eq!(
+        token_balance(&h.svm, &h.treasury_tokens),
+        fee,
+        "the fee is computed on the price, never on the donation"
+    );
+    assert_eq!(token_balance(&h.svm, &h.owner_tokens), PRICE - fee + STRAY);
+    assert!(h.svm.get_account(&vault).is_none_or(|a| a.data.is_empty()));
+    assert_eq!(h.knock_state(1).state, STATE_ANSWERED);
+}

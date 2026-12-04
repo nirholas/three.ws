@@ -259,7 +259,15 @@ pub mod knock_escrow {
             .ok_or(KnockError::MathOverflow)?
             .checked_div(10_000)
             .ok_or(KnockError::MathOverflow)? as u64;
-        let payout = amount.checked_sub(fee).ok_or(KnockError::MathOverflow)?;
+        // Everything in the vault that is not the fee goes to the owner. A stray
+        // deposit made by a third party would otherwise leave the vault
+        // non-empty and make it impossible to close, blocking the answer.
+        let payout = ctx
+            .accounts
+            .vault
+            .amount
+            .checked_sub(fee)
+            .ok_or(KnockError::MathOverflow)?;
 
         let knock_key = ctx.accounts.knock.key();
         let vault_seeds: &[&[u8]] = &[VAULT_SEED, knock_key.as_ref(), &[knock.vault_bump]];
@@ -354,7 +362,6 @@ pub mod knock_escrow {
             &ctx.accounts.sender_tokens,
             &ctx.accounts.sender,
             ctx.accounts.knock.key(),
-            knock.amount,
             knock.vault_bump,
         )?;
 
@@ -403,7 +410,6 @@ pub mod knock_escrow {
             &ctx.accounts.sender_tokens,
             &ctx.accounts.sender,
             ctx.accounts.knock.key(),
-            knock.amount,
             knock.vault_bump,
         )?;
 
@@ -438,12 +444,15 @@ fn settle_refund<'info>(
     sender_tokens: &InterfaceAccount<'info, TokenAccount>,
     sender: &SystemAccount<'info>,
     knock_key: Pubkey,
-    amount: u64,
     vault_bump: u8,
 ) -> Result<()> {
     let vault_seeds: &[&[u8]] = &[VAULT_SEED, knock_key.as_ref(), &[vault_bump]];
     let signer: &[&[&[u8]]] = &[vault_seeds];
 
+    // Refund the vault's actual balance, not the recorded price. Anyone can
+    // transfer tokens into a vault, and a vault holding even one stray unit
+    // cannot be closed, which would strand the sender's money.
+    let amount = vault.amount;
     if amount > 0 {
         token_interface::transfer_checked(
             CpiContext::new_with_signer(
