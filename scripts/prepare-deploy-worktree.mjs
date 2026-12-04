@@ -77,8 +77,8 @@ const REF = (() => {
 	return raw;
 })();
 
-/** The project production serves from until the migration cuts over. */
-const LIVE_PROJECT = 'aerial-vehicle-466722-p5';
+/** The project production serves from (cut over from the old project on 2026-12-03). */
+const LIVE_PROJECT = 'three-ws';
 
 /**
  * The artifacts `build:gcp` needs that git does not carry. Order matters only

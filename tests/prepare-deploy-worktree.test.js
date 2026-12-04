@@ -294,15 +294,20 @@ describe('nextSteps', () => {
 		expect(out).not.toContain('gcloud builds submit');
 	});
 
+	it('treats three-ws as the live project, so its deploy is the full gated chain', () => {
+		const out = nextSteps('/srv/.deploy-wt', { GCP_PROJECT: 'three-ws' }).join('\n');
+		expect(out).toContain('cd /srv/.deploy-wt && npm run deploy:gcp:full');
+	});
+
 	it('submits only for a project that has not cut over, so crons never run twice', () => {
-		const out = nextSteps('/srv/.deploy-wt', { GCP_PROJECT: 'three-ws', GCP_BUILD_MACHINE_TYPE: 'e2-medium' }).join('\n');
-		expect(out).toContain('cd /srv/.deploy-wt && npm run build:gcp && GCP_PROJECT=three-ws GCP_BUILD_MACHINE_TYPE=e2-medium npm run deploy:gcp:submit');
+		const out = nextSteps('/srv/.deploy-wt', { GCP_PROJECT: 'three-ws-staging', GCP_BUILD_MACHINE_TYPE: 'e2-medium' }).join('\n');
+		expect(out).toContain('cd /srv/.deploy-wt && npm run build:gcp && GCP_PROJECT=three-ws-staging GCP_BUILD_MACHINE_TYPE=e2-medium npm run deploy:gcp:submit');
 		expect(out).not.toContain('deploy:gcp:full');
 		expect(out).not.toContain('gcloud builds submit');
 	});
 
 	it('carries a longer build timeout for a small build machine', () => {
-		const out = nextSteps('/srv/.deploy-wt', { GCP_PROJECT: 'three-ws', GCP_BUILD_MACHINE_TYPE: 'e2-medium', GCP_BUILD_TIMEOUT: '7200s' }).join('\n');
-		expect(out).toContain('GCP_PROJECT=three-ws GCP_BUILD_MACHINE_TYPE=e2-medium GCP_BUILD_TIMEOUT=7200s npm run deploy:gcp:submit');
+		const out = nextSteps('/srv/.deploy-wt', { GCP_PROJECT: 'three-ws-staging', GCP_BUILD_MACHINE_TYPE: 'e2-medium', GCP_BUILD_TIMEOUT: '7200s' }).join('\n');
+		expect(out).toContain('GCP_PROJECT=three-ws-staging GCP_BUILD_MACHINE_TYPE=e2-medium GCP_BUILD_TIMEOUT=7200s npm run deploy:gcp:submit');
 	});
 });

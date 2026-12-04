@@ -12,7 +12,7 @@
 #   npm run deploy:gcp
 #   # or directly:
 #   gcloud builds submit --config server/cloudbuild.yaml \
-#     --region us-central1 --project "${GCP_PROJECT:-aerial-vehicle-466722-p5}"
+#     --region us-central1 --project "${GCP_PROJECT:-three-ws}"
 #
 # Every project-specific value below (image path, runtime and build service
 # accounts) derives from $PROJECT_ID, so the same file deploys to whichever
@@ -99,8 +99,14 @@ steps:
               # 2026-09-03 (revision 00411) and the very next full deploy silently
               # put it back to 4Gi (00412), because this file said 4Gi.
               # Runbook: docs/ops/gcp-production.md, docs/ops/home-operations.md.
+              # The value is the _RUN_MEMORY substitution (default 6Gi): project
+              # three-ws caps Cloud Run memory at 40GiB per region, and a rollout
+              # holds the old and new revisions at once, so 8Gi x max 5 instances
+              # fails with "Quota exceeded for total allowable memory". 6Gi puts
+              # the same 3.94GiB peak at 66%. Raise it with GCP_RUN_MEMORY=8Gi
+              # once the regional cap is lifted.
               '--memory',
-              '8Gi',
+              '${_RUN_MEMORY}',
               '--cpu',
               '2',
               '--timeout',
@@ -127,6 +133,7 @@ steps:
           ]
 
 substitutions:
+    _RUN_MEMORY: 6Gi
     _IMAGE: us-central1-docker.pkg.dev/${PROJECT_ID}/cloud-run-source-deploy/three-ws-api:latest
 
 options:

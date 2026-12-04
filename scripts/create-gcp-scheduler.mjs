@@ -92,7 +92,7 @@ import { fileURLToPath } from 'node:url';
 const execFileP = promisify(execFile);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-const PROJECT = process.env.GCP_PROJECT || 'aerial-vehicle-466722-p5';
+const PROJECT = process.env.GCP_PROJECT || 'three-ws';
 const LOCATION = 'us-central1';
 const SERVICE_URL = process.env.GCP_SERVICE_URL || 'https://three-ws-api-lp642k3kpa-uc.a.run.app';
 const CONCURRENCY = 8;

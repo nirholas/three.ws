@@ -48,10 +48,15 @@ Cloud Scheduler: one job per vercel.json cron (that array is the count) → GET 
   `Authorization: Bearer $CRON_SECRET`
 ```
 
-- **GCP project:** `aerial-vehicle-466722-p5` (billing account "Sperax",
-  `01B467-A61905-9A97D2` — the $100k credits pool; owner-confirmed 2026-07-07).
+- **GCP project:** `three-ws` (production cut over from the original project on
+  2026-12-03). Every deploy script defaults to it; `GCP_PROJECT` overrides.
+- **Cloud Run memory:** 6Gi by default (`_RUN_MEMORY` in `server/cloudbuild.yaml`).
+  The project's regional Cloud Run memory cap is 40GiB, and a rollout holds the
+  old and new revisions at once, so 8Gi fails the deploy step with "Quota
+  exceeded for total allowable memory". Pass `GCP_RUN_MEMORY=8Gi` to
+  `deploy:gcp:submit` once the cap is raised.
 - **Region:** `us-central1` for everything (same as the model workers).
-- **Image:** `us-central1-docker.pkg.dev/aerial-vehicle-466722-p5/cloud-run-source-deploy/three-ws-api:latest`
+- **Image:** `us-central1-docker.pkg.dev/three-ws/cloud-run-source-deploy/three-ws-api:latest`
   Built from the repo-root [`Dockerfile`](../../Dockerfile). It runs as the
   unprivileged `node` user (not root) and prunes devDependencies after the SDK
   build (`npm prune --omit=dev`), so the runtime image carries only production
@@ -103,9 +108,9 @@ could not "move" it; Cloud Run connects to the same instance via `DATABASE_URL`.
 Every build and deploy MUST pin these explicitly or it fails with
 "service account does not exist":
 
-- **Build SA:** `three-ws-build@aerial-vehicle-466722-p5.iam.gserviceaccount.com`
+- **Build SA:** `three-ws-build@three-ws.iam.gserviceaccount.com`
   (pass via `--build-service-account` / `serviceAccount:` in cloudbuild.yaml)
-- **Runtime SA:** `three-ws@aerial-vehicle-466722-p5.iam.gserviceaccount.com`
+- **Runtime SA:** `three-ws@three-ws.iam.gserviceaccount.com`
   (pass via `--service-account` on every `gcloud run deploy`)
 
 Resolved (verified 2026-07-25): the build SA now holds `roles/run.admin` (plus
@@ -114,7 +119,7 @@ build+push+deploy pipeline end to end. Recent deploys (revisions 00272, 00276)
 were created by exactly this path, so no human-authed CLI finish is needed
 anymore. If a future submit fails at the deploy step with a permissions error,
 re-check this binding first: `gcloud projects get-iam-policy
-aerial-vehicle-466722-p5 --filter="bindings.members:three-ws-build@"`.
+three-ws --filter="bindings.members:three-ws-build@"`.
 
 ---
 
@@ -349,17 +354,17 @@ npm run check:api-imports   # imports every module under api/, fails on any that
 
 ```bash
 gcloud run deploy three-ws-api \
-  --image us-central1-docker.pkg.dev/aerial-vehicle-466722-p5/cloud-run-source-deploy/three-ws-api:latest \
-  --project aerial-vehicle-466722-p5 --region us-central1 \
+  --image us-central1-docker.pkg.dev/three-ws/cloud-run-source-deploy/three-ws-api:latest \
+  --project three-ws --region us-central1 \
   --allow-unauthenticated --memory 2Gi --cpu 2 --timeout 900 \
-  --service-account three-ws@aerial-vehicle-466722-p5.iam.gserviceaccount.com
+  --service-account three-ws@three-ws.iam.gserviceaccount.com
 ```
 
 **Rollback (instant):**
 ```bash
-gcloud run revisions list --service three-ws-api --region us-central1 --project aerial-vehicle-466722-p5
+gcloud run revisions list --service three-ws-api --region us-central1 --project three-ws
 gcloud run services update-traffic three-ws-api --region us-central1 \
-  --project aerial-vehicle-466722-p5 --to-revisions <good-revision>=100
+  --project three-ws --to-revisions <good-revision>=100
 ```
 
 **Logs:** use the reader CLI; it handles `jsonPayload` and request-log

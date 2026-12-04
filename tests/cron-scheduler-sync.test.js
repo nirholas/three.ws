@@ -280,7 +280,7 @@ describe('credentialFlags', () => {
 		// a drift between the two is a 401 on every cron.
 		// cloudbuild.yaml names the account through $PROJECT_ID so one file deploys
 		// to either project; resolve it to the project the scheduler targets.
-		const project = process.env.GCP_PROJECT || 'aerial-vehicle-466722-p5';
+		const project = process.env.GCP_PROJECT || 'three-ws';
 		const deployed = readFileSync('server/cloudbuild.yaml', 'utf8').replaceAll('$PROJECT_ID', project);
 		const email = credentialFlags(SECRET, { oidc: true })
 			.find((f) => f.startsWith('--oidc-service-account-email='))
