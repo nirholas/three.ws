@@ -12,11 +12,38 @@ import { z } from 'zod';
 import path from 'node:path';
 
 import { runJob } from '../lib/blender.js';
-import { downloadGlb, submitImageTo3d, submitTextTo3d, uploadReferenceImage, waitForGlb } from '../lib/forge.js';
+import { downloadGlb, finishGeneration, submitImageTo3d, submitTextTo3d, uploadReferenceImage } from '../lib/forge.js';
 import { resolveInput, resolveOutput } from '../lib/paths.js';
 import { FORGE_TIMEOUT_MS } from '../config.js';
 
-function slug(prompt) {
+/**
+ * Generate a model on the Forge pipeline and wait for its GLB.
+ * Shared by blender_forge_import and the session tool generate_3d.
+ */
+export async function generateModel(args) {
+	const prompt = String(args?.prompt ?? '').trim();
+	const shared = { tier: args?.tier || 'standard', backend: args?.backend, lane: args?.lane || 'image' };
+
+	let uploaded = null;
+	let imageUrl = String(args?.image_url ?? '').trim();
+	if (args?.image) {
+		uploaded = await uploadReferenceImage(await resolveInput(args.image, 'image'));
+		imageUrl = uploaded.url;
+	}
+	if (!imageUrl && prompt.length < 3) {
+		throw Object.assign(new Error('Give a prompt of at least 3 characters, an "image", or an "image_url".'), {
+			code: 'invalid_input',
+		});
+	}
+
+	const submitted = imageUrl
+		? await submitImageTo3d({ imageUrls: [imageUrl], prompt, ...shared })
+		: await submitTextTo3d({ prompt, aspect_ratio: args?.aspect_ratio || '1:1', ...shared });
+	const finished = await finishGeneration(submitted, { timeoutMs: FORGE_TIMEOUT_MS });
+	return { prompt, imageUrl, uploaded, submitted, finished };
+}
+
+export function slug(prompt) {
 	return (
 		prompt
 			.toLowerCase()
@@ -67,26 +94,7 @@ export const def = {
 		aspect_ratio: z.enum(['1:1', '4:3', '3:4', '16:9', '9:16']).optional().describe('Reference image aspect ratio. Default "1:1".'),
 	},
 	async handler(args) {
-		const prompt = String(args?.prompt ?? '').trim();
-		const shared = { tier: args?.tier || 'standard', backend: args?.backend, lane: args?.lane || 'image' };
-
-		let uploaded = null;
-		let imageUrl = String(args?.image_url ?? '').trim();
-		if (args?.image) {
-			uploaded = await uploadReferenceImage(await resolveInput(args.image, 'image'));
-			imageUrl = uploaded.url;
-		}
-		if (!imageUrl && prompt.length < 3) {
-			throw Object.assign(new Error('Give a prompt of at least 3 characters, an "image", or an "image_url".'), {
-				code: 'invalid_input',
-			});
-		}
-
-		const submitted = imageUrl
-			? await submitImageTo3d({ imageUrls: [imageUrl], prompt, ...shared })
-			: await submitTextTo3d({ prompt, aspect_ratio: args?.aspect_ratio || '1:1', ...shared });
-		const finished = await waitForGlb(submitted.job_id, { timeoutMs: FORGE_TIMEOUT_MS });
-
+		const { prompt, imageUrl, uploaded, submitted, finished } = await generateModel(args);
 		const output = await resolveOutput(args?.output, slug(prompt || 'reference-image'), '.glb');
 		const keepsOriginalBytes = output.toLowerCase().endsWith('.glb');
 		// When the caller asked for another format, the untouched GLB is kept
@@ -112,6 +120,7 @@ export const def = {
 			output_bytes: keepsOriginalBytes ? download.bytes : scene.output_bytes,
 			source_glb: keepsOriginalBytes ? null : download.path,
 			generation_ms: finished.elapsed_ms,
+			cached: finished.cached === true,
 			counts: scene.counts,
 			bounds: scene.bounds,
 			blender_version: scene.blender_version,

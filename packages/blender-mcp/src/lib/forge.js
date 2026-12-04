@@ -222,10 +222,25 @@ function submitted(result) {
 	if (result.error) {
 		throw Object.assign(new Error(result.message || result.error), { code: result.error });
 	}
+	// A prompt Forge has already made comes back finished in the submit
+	// response itself (status "done", a glb_url, job_id null): nothing to poll.
+	if (result.status === 'done' && result.glb_url) return result;
 	if (!result.job_id) {
 		throw Object.assign(new Error('Forge accepted the prompt but returned no job id.'), { code: 'no_job' });
 	}
 	return result;
+}
+
+/**
+ * The finished generation for a submission: the submit response itself when
+ * Forge answered from its cache, otherwise the polled job.
+ * @returns {Promise<{glb_url: string, backend?: string, elapsed_ms: number, polls: number, cached?: boolean}>}
+ */
+export async function finishGeneration(submission, { timeoutMs, onProgress } = {}) {
+	if (submission.status === 'done' && submission.glb_url) {
+		return { ...submission, elapsed_ms: 0, polls: 0 };
+	}
+	return waitForGlb(submission.job_id, { timeoutMs, onProgress });
 }
 
 /**
