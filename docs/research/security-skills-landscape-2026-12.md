@@ -328,7 +328,40 @@ Any orchestrator has to pin each scanner by digest or checksum.
     IR 8547.
   - Nothing maps a live-endpoint finding back to the config that controls it.
   - Nothing runs a closed loop of inventory, flag, fix and re-probe.
-  - Our search found no MCP server or agent skill for this.
+  - Our search on 2026-12-03 found no MCP server or agent skill for this.
+    That is now out of date (see the update below).
+- **Update 2026-12-04: post-quantum agent skills now exist.** All of these
+  were created on 2026-12-03, the day after the advisory. Stars were read
+  from the GitHub API on 2026-12-04, and none of the tools were run.
+  - Factory-AI/migrate-post-quantum (MIT, 14 stars). An agent-neutral skill
+    that audits and then remediates. It inventories classical public-key use
+    across code, infrastructure, vendors and dependencies, and produces
+    `findings.json`, a CycloneDX 1.6 CBOM, a coverage ledger and a
+    remediation plan. It then opens one pull request per work item and stays
+    with it until CI is green. A person merges each pull request and handles
+    key rotation and production changes. It uses one lead agent and six
+    helpers per codebase, and an audit takes about 35 minutes. This is the
+    closest to the find, fix and re-audit loop we proposed in section 6.
+    https://github.com/Factory-AI/migrate-post-quantum
+  - TANTIRA/pqc-anything (Apache-2.0, 4 stars, no release yet). A Rust CLI,
+    MCP server and skill that acts as a referee: it measures what an agent's
+    migration actually changed and answers allow, ask or deny. It has
+    `scan`, `probe`, `pcap`, `plan`, `check`, `fix` and `gate`.
+    https://github.com/TANTIRA/pqc-anything
+  - divergentlabsxyz/pqc-audit (MIT, 2 stars). A Claude Code plugin with
+    standard-library Python scanners for code, dependencies (8 ecosystems)
+    and keys. It also has a TLS probe built from handcrafted ClientHellos
+    that tests real X25519MLKEM768 negotiation, and an SSH KEXINIT probe.
+    https://github.com/divergentlabsxyz/pqc-audit
+  - dilukangelosl/post-quantum-ready-skill (MIT, 2 stars). A Claude Code
+    skill and a zero-dependency scanner that migrates RSA and ECC to ML-KEM
+    and ML-DSA. https://github.com/dilukangelosl/post-quantum-ready-skill
+  - zsoXi/pqc-agent-playbook and areai51/PQC-Migrator (0 stars each).
+  - What is still open: none of these has a published measured recall, none
+    grades against the NIST IR 8547 dates, and the arXiv study "Can Coding
+    Agents Migrate to Post-Quantum Cryptography?" (2512.12989) found agent
+    patches that pass local checks but fail interoperability. Independent
+    verification and proof remain the gap (section 4, items 7 and 8).
 
 ### 2.7 Solana program security
 
@@ -403,9 +436,11 @@ on proof that nothing exists.
    headers, CSP, DNS and DNSSEC posture with the code findings, or maps "the
    edge offers classical-only TLS" back to the setting that controls it.
 3. **Post-quantum readiness in a developer agent.** There is no mature
-   JS and Rust cryptography inventory, no CNSA 2.0 or IR 8547 grading, and no
-   fixers. Armis now emits a code CBOM, but as an enterprise platform feature,
-   not an open tool an agent can run.
+   JS and Rust cryptography inventory and no CNSA 2.0 or IR 8547 grading.
+   Armis now emits a code CBOM, but as an enterprise platform feature, not an
+   open tool an agent can run. Since 2026-12-03 several open agent skills do
+   try to fix (section 2.6 update), but all are days old with no measured
+   accuracy.
 4. **Solana programs in an agent loop.**
 5. **Vibe-coded app basics checked against the running app**: row-level
    security, keys in bundles, routes without auth. Today these are covered
