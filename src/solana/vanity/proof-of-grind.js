@@ -55,7 +55,7 @@ import {
 	DIFFICULTY_MODEL,
 	DIFFICULTY_MODEL_V1,
 } from './validation.js';
-import { addressMatchesPattern } from './verifiable-grind.js';
+import { addressMatchesPattern, checkPqCosign } from './verifiable-grind.js';
 import { computeRarity } from './rarity.js';
 
 export const POG_PROTOCOL = 'three-pog/v1';
@@ -290,20 +290,27 @@ function normalizeNonCustody(nc) {
  * @param {string} [p.keyId] - attestation key id stamped into the signed core.
  * @returns {object} the full certificate { ...core, signature, servicePublicKey, signatureScheme }.
  */
-export function signCertificate({ core, signingSeed, keyId }) {
+export function signCertificate({ core, signingSeed, keyId, pq = null }) {
 	const seed = asBytes(signingSeed, 'signingSeed');
 	if (seed.length !== 32) throw new Error('signingSeed must be 32 bytes');
 	const signedCore = keyId && !core.keyId ? { ...core, keyId } : core;
 	const msg = canonicalCertBytes(signedCore);
 	const signature = ed25519.sign(msg, seed);
-	const publicKey = ed25519.getPublicKey(seed);
-	return {
+	const servicePublicKey = bs58.encode(ed25519.getPublicKey(seed));
+	const cert = {
 		...signedCore,
 		signature: bytesToHex(signature),
-		servicePublicKey: bs58.encode(publicKey),
+		servicePublicKey,
 		signatureScheme: SIGNATURE_SCHEME,
 	};
+	// ML-DSA-87 co-signature over the same bytes (three.ws/pq-cosign/v1). `pq`
+	// lies outside SIGNED_FIELDS, so it never changes the Ed25519 message.
+	if (pq) cert.pq = pq.cosign({ purpose: CERT_PQ_PURPOSE, issuer: servicePublicKey, message: msg });
+	return cert;
 }
+
+/** pq-cosign purpose for proof-of-grind certificates. */
+export const CERT_PQ_PURPOSE = 'vanity-certificate';
 
 /**
  * Verify a certificate's attestation signature against a known public key.
@@ -421,6 +428,10 @@ function decodePoint(value, label) {
  *   freshness (the "freshly ground" claim has expired).
  * @param {number} [opts.now=Date.now()] - injected clock for deterministic tests.
  * @param {number} [opts.futureSkewMs=DEFAULT_FUTURE_SKEW_MS]
+ * @param {{keys?:unknown, require?:boolean}} [opts.pq] - post-quantum policy: the
+ *   published ML-DSA-87 keys (/.well-known/three-ws-pq-keys) and whether a
+ *   co-signature is mandatory. When supplied, the `pqCosign` check counts toward
+ *   `valid`; without it a co-signature is reported but not verified.
  * @param {Uint8Array} [opts.openedSecretSeed] - the 32-byte Ed25519 seed the buyer
  *   recovered from the sealed envelope (keypair/mnemonic). When present we confirm
  *   its public key equals the certificate address — you hold the very key attested.
@@ -611,7 +622,13 @@ export function verifyProofOfGrind(cert, opts = {}) {
 		add('serviceKeyPinned', 'Signed by a published three.ws attestation key', pin || opts.keyring ? pinned : false, pinDetail);
 	}
 
-	// 9. (Optional) the opened secret is THE attested key (keypair/mnemonic).
+	// 9. Post-quantum co-signature (three.ws/pq-cosign/v1, ML-DSA-87).
+	{
+		const r = checkPqCosign(cert, CERT_PQ_PURPOSE, canonicalCertBytes, opts.pq);
+		if (r) add('pqCosign', 'ML-DSA-87 post-quantum co-signature is valid', r.pass, r.detail);
+	}
+
+	// 10. (Optional) the opened secret is THE attested key (keypair/mnemonic).
 	if (opts.openedSecretSeed) {
 		let opened;
 		try {
@@ -639,7 +656,9 @@ export function verifyProofOfGrind(cert, opts = {}) {
 	// `serviceKeyPinned` only counts toward validity when a pin/keyring was given;
 	// without one we still surface every other check as a self-consistency pass.
 	const pinProvided = !!(opts.servicePublicKey || (Array.isArray(opts.keyring) && opts.keyring.length));
-	const required = checks.filter((c) => c.id !== 'serviceKeyPinned' || pinProvided);
+	const required = checks.filter(
+		(c) => (c.id !== 'serviceKeyPinned' || pinProvided) && (c.id !== 'pqCosign' || opts.pq),
+	);
 	const valid = required.every((c) => c.pass);
 	return { valid, checks, address: cert.address || '', certId: cert.certId || '' };
 }

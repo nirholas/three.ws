@@ -67,6 +67,7 @@ import {
 	SEALED_ENVELOPE_SCHEME,
 } from '../../src/solana/vanity/sealed-envelope.js';
 import { buildCertificateCore, signCertificate } from '../../src/solana/vanity/proof-of-grind.js';
+import { loadPqAttester } from '../_lib/pq-attester.js';
 import { getServiceIdentity } from '../_lib/vanity-service-key.js';
 import { registerCert } from '../_lib/vanity-cert-store.js';
 import {
@@ -80,6 +81,18 @@ import {
 import { openSecret } from '../_lib/vanity-vault.js';
 import { priceFor } from '../_lib/x402-prices.js';
 import bs58 from 'bs58';
+
+// The ML-DSA-87 co-signer (three.ws/pq-cosign/v1). Unset seed: classical-only,
+// as before rollout. A malformed seed is logged loudly rather than failing a
+// grind the buyer already paid for; the Ed25519 signature still ships.
+function pqCosigner() {
+	try {
+		return loadPqAttester();
+	} catch (err) {
+		console.error(`[vanity/cert] post-quantum co-signing disabled: ${err?.message || err}`);
+		return null;
+	}
+}
 
 const ROUTE = '/api/x402/vanity';
 const REQUIRED_SCOPE = 'x402:bypass';
@@ -501,7 +514,7 @@ async function attachCertificate(result, pattern) {
 			network: 'solana',
 			keyId: identity.keyId,
 		});
-		certificate = signCertificate({ core, signingSeed: identity.seed, keyId: identity.keyId });
+		certificate = signCertificate({ core, signingSeed: identity.seed, keyId: identity.keyId, pq: pqCosigner() });
 	} catch (err) {
 		console.error('[vanity/cert] failed to sign certificate; delivering without it', err?.message || err);
 		return result;

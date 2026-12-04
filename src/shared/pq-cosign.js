@@ -1,7 +1,8 @@
 // Post-quantum co-signatures for three.ws attestations.
 //
 // Every platform attestation (agent manifests, 3D provenance credentials, run
-// receipts, hire attestations, x402 preflights, inference receipts) is signed
+// receipts, hire attestations, x402 preflights, inference receipts, vanity
+// proof-of-grind certificates and verifiable-grind receipts) is signed
 // with an ed25519 key. That key is classical: an attacker who can solve the
 // discrete log on Curve25519, by a quantum computer or by a classical
 // advance of the kind the December 2026 NSA advisory (PP-26-4956) warns of, can
@@ -58,6 +59,8 @@ export const PQ_PURPOSES = Object.freeze([
 	'x402-preflight',
 	'inference-response',
 	'inference-receipt',
+	'vanity-certificate',
+	'vanity-receipt',
 ]);
 
 const enc = new TextEncoder();

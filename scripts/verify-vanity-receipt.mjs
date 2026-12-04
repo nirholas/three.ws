@@ -21,6 +21,10 @@
  *   --fetch-key             fetch + pin the live key from the well-known doc
  *   --x25519-secret <key>   your X25519 private key (Base58/hex) to open the seal
  *   --secret-seed <hexkey>  a 32/64-byte Ed25519 secret you already opened
+ *   --pq-keys <file>        ML-DSA-87 co-signing keys to verify the post-quantum
+ *                           co-signature against (default: data/pq-attest-keys.json;
+ *                           --fetch-key uses the live well-known list instead)
+ *   --require-pq            fail when the receipt carries no post-quantum co-signature
  *   --json                  emit the machine-readable audit as JSON
  *
  * Exit code 0 = all checks pass; 1 = any check failed or input error.
@@ -36,6 +40,7 @@ import { hkdf } from '@noble/hashes/hkdf.js';
 import { gcm } from '@noble/ciphers/aes.js';
 import { bytesToHex, hexToBytes, concatBytes } from '@noble/hashes/utils.js';
 import { difficultyModel, DIFFICULTY_MODEL_V1 } from '../src/solana/vanity/validation.js';
+import { checkPqCosign, canonicalReceiptBytes, RECEIPT_PQ_PURPOSE } from '../src/solana/vanity/verifiable-grind.js';
 
 const PROTOCOL_VERSION = 'three-vanity/v1';
 const WELL_KNOWN = 'https://three.ws/.well-known/three-vanity.json';
@@ -161,6 +166,10 @@ Options:
   --fetch-key             fetch and pin the live key from the well-known document
   --x25519-secret <key>   your X25519 private key (Base58/hex) to open the seal
   --secret-seed <hexkey>  a 32/64-byte Ed25519 secret you already opened
+  --pq-keys <file>        ML-DSA-87 co-signing keys for the post-quantum
+                          co-signature (default: data/pq-attest-keys.json;
+                          --fetch-key uses the live well-known list instead)
+  --require-pq            fail when the receipt has no post-quantum co-signature
   --json                  emit the machine-readable audit as JSON
   -h, --help              show this help
 
@@ -178,6 +187,8 @@ function parseArgs(args) {
 		else if (a === '--service-key') opts.serviceKey = args[++i];
 		else if (a === '--x25519-secret') opts.x25519Secret = args[++i];
 		else if (a === '--secret-seed') opts.secretSeed = args[++i];
+		else if (a === '--pq-keys') opts.pqKeys = args[++i];
+		else if (a === '--require-pq') opts.requirePq = true;
 		else if (!a.startsWith('--')) path = a;
 	}
 	return { path, opts };
@@ -189,7 +200,7 @@ async function readStdin() {
 	return data;
 }
 
-function runChecks(receipt, { servicePublicKey, openedSecretSeed }) {
+function runChecks(receipt, { servicePublicKey, openedSecretSeed, pq }) {
 	const checks = [];
 	const add = (id, label, pass, detail) => checks.push({ id, label, pass, detail });
 
@@ -240,6 +251,10 @@ function runChecks(receipt, { servicePublicKey, openedSecretSeed }) {
 		add('serviceKeyPinned', 'Signed by the pinned three.ws service key', pinned,
 			pinned ? 'receipt key matches the pinned key' : `receipt key ${receipt.servicePublicKey} ≠ pinned ${servicePublicKey}`);
 	}
+	{
+		const r = checkPqCosign(receipt, RECEIPT_PQ_PURPOSE, canonicalReceiptBytes, pq);
+		if (r) add('pqCosign', 'ML-DSA-87 post-quantum co-signature is valid', r.pass, r.detail);
+	}
 	if (openedSecretSeed) {
 		let opened = asBytes(openedSecretSeed, 'secret');
 		if (opened.length === 64) opened = opened.slice(0, 32);
@@ -286,11 +301,16 @@ async function main() {
 	// Resolve the service key to pin against.
 	let servicePublicKey = opts.serviceKey || receipt.servicePublicKey;
 	let pinSource = opts.serviceKey ? 'CLI --service-key' : "receipt's own key (unpinned — pass --service-key or --fetch-key to pin)";
+	// Post-quantum keys: the live list with --fetch-key, else a local file.
+	let pqKeys;
+	let pqRequired = !!opts.requirePq;
 	if (opts.fetchKey) {
 		try {
 			const res = await fetch(WELL_KNOWN, { headers: { accept: 'application/json' } });
 			const doc = await res.json();
 			servicePublicKey = doc.serviceKey.publicKeyBase58;
+			if (Array.isArray(doc.pqCosign?.keys)) pqKeys = doc.pqCosign.keys;
+			if (doc.pqCosign?.required === true) pqRequired = true;
 			pinSource = `${WELL_KNOWN}`;
 		} catch (e) {
 			console.error(`${RED}Could not fetch the live service key: ${e.message}${RESET}`);
@@ -311,7 +331,20 @@ async function main() {
 		}
 	}
 
-	const checks = runChecks(receipt, { servicePublicKey, openedSecretSeed });
+	if (!pqKeys) {
+		const file = opts.pqKeys || new URL('../data/pq-attest-keys.json', import.meta.url);
+		try {
+			pqKeys = JSON.parse(readFileSync(file, 'utf8')).keys || [];
+		} catch (e) {
+			if (opts.pqKeys) {
+				console.error(`${RED}Could not read the post-quantum key list ${opts.pqKeys}: ${e.message}${RESET}`);
+				exit(1);
+			}
+			pqKeys = [];
+		}
+	}
+
+	const checks = runChecks(receipt, { servicePublicKey, openedSecretSeed, pq: { keys: pqKeys, require: pqRequired } });
 	const valid = checks.every((c) => c.pass);
 
 	if (opts.json) {

@@ -2054,6 +2054,14 @@ function handleSperaxPlugin(req, res) {
 // never leaves the server — only the public key is published here.
 async function handleThreeVanity(req, res) {
 	let identity;
+	let pqKeys;
+	try {
+		const pqMod = await import('./_lib/pq-attester.js');
+		pqKeys = pqMod.publishedPqKeysDocument();
+	} catch (err) {
+		console.error('[wk/three-vanity] post-quantum key list unavailable', err?.message || err);
+		pqKeys = null;
+	}
 	try {
 		const mod = await import('./_lib/vanity-service-key.js');
 		identity = await mod.getServiceIdentity();
@@ -2100,6 +2108,19 @@ async function handleThreeVanity(req, res) {
 				sealedEnvelope: 'x25519-hkdf-sha256-aes256gcm/v1',
 				proofOfGrind: 'ed25519 over canonical(three-pog/cert/v1 ‖ sorted-json(core))',
 				splitKeyNonCustody: 'P1 + a2·B == address (recomputed from public points)',
+				pqCosign: 'ML-DSA-87 over the same canonical bytes (three.ws/pq-cosign/v1)',
+			},
+			// Post-quantum co-signature. Receipts and certificates carry a `pq`
+			// field (purposes vanity-receipt and vanity-certificate) once the
+			// ML-DSA-87 attester is live; verifiers check it against these keys so
+			// an attestation stays unforgeable even if Ed25519 is broken.
+			pqCosign: {
+				scheme: 'three.ws/pq-cosign/v1',
+				alg: 'ML-DSA-87',
+				purposes: ['vanity-receipt', 'vanity-certificate'],
+				keysUrl: `${origin}/.well-known/three-ws-pq-keys`,
+				required: !!pqKeys?.required,
+				keys: pqKeys?.keys || [],
 			},
 			endpoints: {
 				grind: `${origin}/api/x402/vanity`,

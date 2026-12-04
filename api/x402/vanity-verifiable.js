@@ -72,8 +72,21 @@ import {
 	signReceipt,
 } from '../../src/solana/vanity/verifiable-grind.js';
 import { getServiceIdentity } from '../_lib/vanity-service-key.js';
+import { loadPqAttester } from '../_lib/pq-attester.js';
 import bs58 from 'bs58';
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js';
+
+// The ML-DSA-87 co-signer (three.ws/pq-cosign/v1). Unset seed: classical-only,
+// as before rollout. A malformed seed is logged loudly rather than failing a
+// grind the buyer already paid for; the Ed25519 signature still ships.
+function pqCosigner() {
+	try {
+		return loadPqAttester();
+	} catch (err) {
+		console.error(`[vanity-verifiable] post-quantum co-signing disabled: ${err?.message || err}`);
+		return null;
+	}
+}
 
 const ROUTE = '/api/x402/vanity-verifiable';
 const REQUIRED_SCOPE = 'x402:bypass';
@@ -364,7 +377,7 @@ async function grindAndBuildReceipt({ prefix, suffix, ignoreCase, sealTo, client
 		ts: new Date().toISOString(),
 	};
 
-	const signed = signReceipt({ core, signingSeed: identity.seed });
+	const signed = signReceipt({ core, signingSeed: identity.seed, pq: pqCosigner() });
 
 	// Assemble the response: the signed receipt + delivery (sealed envelope or
 	// the plaintext key when unsealed) + navigation to the verifier.

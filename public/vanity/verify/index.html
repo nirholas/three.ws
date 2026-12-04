@@ -212,6 +212,10 @@
 		const pinLineEl = $('pin-line');
 
 		let pinnedKey = null;
+		// Published ML-DSA-87 co-signing keys (three.ws/pq-cosign/v1). Null until
+		// the well-known document loads; an empty list means none is published yet.
+		let pqKeys = null;
+		let pqRequired = false;
 
 		// The verifier and the envelope opener load on demand instead of as
 		// top-level imports. A static import that fails (module CDN blocked, a
@@ -252,6 +256,8 @@
 				if (!res.ok) throw new Error(res.status);
 				const doc = await res.json();
 				pinnedKey = doc?.serviceKey?.publicKeyBase58;
+				if (Array.isArray(doc?.pqCosign?.keys)) pqKeys = doc.pqCosign.keys;
+				pqRequired = doc?.pqCosign?.required === true;
 				if (pinnedKey) {
 					pinLineEl.classList.add('pinned');
 					pinLineEl.innerHTML = 'Pinned to the live three.ws service key <span class="key">' + pinnedKey.slice(0, 8) + '…' + pinnedKey.slice(-6) + '</span>';
@@ -360,7 +366,13 @@
 				// without an independent pin we can confirm the receipt is internally
 				// consistent and self-signed, but not that three.ws (vs an impostor)
 				// signed it — so we never show the full "provably fair" green banner.
-				const result = verifyVanityReceipt(receipt, { servicePublicKey: pinnedKey || receipt.servicePublicKey, openedSecretSeed });
+				// The post-quantum co-signature is verified against the published
+				// ML-DSA-87 keys whenever the well-known document loaded.
+				const result = verifyVanityReceipt(receipt, {
+					servicePublicKey: pinnedKey || receipt.servicePublicKey,
+					openedSecretSeed,
+					...(pqKeys ? { pq: { keys: pqKeys, require: pqRequired } } : {}),
+				});
 				renderResult(result, receipt, { pinned: !!pinnedKey });
 			} catch (e) {
 				$('results-card').style.display = 'none';

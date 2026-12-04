@@ -22,6 +22,7 @@
 import { wrap, cors, error, json, readJson, rateLimited } from '../_lib/http.js';
 import { limits, clientIp } from '../_lib/rate-limit.js';
 import { getServiceIdentity } from '../_lib/vanity-service-key.js';
+import { pqVerifyPolicy } from '../_lib/pq-attester.js';
 import { verifyVanityReceipt, PROTOCOL_VERSION } from '../../src/solana/vanity/verifiable-grind.js';
 import { computeRarity, appraiseAddress } from '../../src/solana/vanity/rarity.js';
 import {
@@ -164,7 +165,7 @@ async function handlePost(req, res) {
 	} catch {
 		return error(res, 503, 'service_unavailable', 'vanity service key unavailable — cannot verify receipt');
 	}
-	const verification = verifyVanityReceipt(receipt, { servicePublicKey: identity.publicKeyBase58 });
+	const verification = verifyVanityReceipt(receipt, { servicePublicKey: identity.publicKeyBase58, pq: pqVerifyPolicy() });
 	if (!verification.valid) {
 		const failed = verification.checks.filter((c) => !c.pass).map((c) => c.id);
 		return error(res, 422, 'receipt_unverified', `receipt failed verification (${failed.join(', ')}) — only provably-fair grinds can be published`, {

@@ -61,6 +61,7 @@
 import bs58 from 'bs58';
 import { ed25519 } from '@noble/curves/ed25519.js';
 import { sha256 } from '@noble/hashes/sha2.js';
+import { evaluatePqCosign } from '../../shared/pq-cosign.js';
 import { hmac } from '@noble/hashes/hmac.js';
 import { hkdf } from '@noble/hashes/hkdf.js';
 import { bytesToHex, hexToBytes, concatBytes } from '@noble/hashes/utils.js';
@@ -335,19 +336,27 @@ function stableStringify(value) {
  * @param {Uint8Array|string} p.signingSeed - 32-byte service Ed25519 secret seed.
  * @returns {object} receipt with `signature` (hex) + `servicePublicKey` (Base58).
  */
-export function signReceipt({ core, signingSeed }) {
+export function signReceipt({ core, signingSeed, pq = null }) {
 	const seed = asBytes(signingSeed, 'signingSeed');
 	if (seed.length !== SEED_BYTES) throw new Error('signingSeed must be 32 bytes');
 	const msg = canonicalReceiptBytes(core);
 	const signature = ed25519.sign(msg, seed);
-	const publicKey = ed25519.getPublicKey(seed);
-	return {
+	const servicePublicKey = bs58.encode(ed25519.getPublicKey(seed));
+	const receipt = {
 		...core,
 		signature: bytesToHex(signature),
-		servicePublicKey: bs58.encode(publicKey),
+		servicePublicKey,
 		signatureScheme: SIGNATURE_SCHEME,
 	};
+	// ML-DSA-87 co-signature over the same bytes (three.ws/pq-cosign/v1), so the
+	// receipt stays unforgeable if Ed25519 falls. `pq` lies outside SIGNED_FIELDS,
+	// so it never changes the Ed25519 message.
+	if (pq) receipt.pq = pq.cosign({ purpose: RECEIPT_PQ_PURPOSE, issuer: servicePublicKey, message: msg });
+	return receipt;
 }
+
+/** pq-cosign purpose for verifiable-grind receipts. */
+export const RECEIPT_PQ_PURPOSE = 'vanity-receipt';
 
 /**
  * Verify a receipt's service signature against a pinned/known public key.
@@ -392,6 +401,10 @@ export function verifyReceiptSignature(receipt, servicePublicKey) {
  *   omitted, the signature is checked against the receipt's own
  *   `servicePublicKey` and a separate `serviceKeyPinned` check reports that no
  *   pin was supplied (so an attacker self-signing is caught when a pin IS given).
+ * @param {{keys?:unknown, require?:boolean}} [opts.pq] - post-quantum policy: the
+ *   published ML-DSA-87 keys (/.well-known/three-ws-pq-keys) and whether a
+ *   co-signature is mandatory. When supplied, the `pqCosign` check counts toward
+ *   `valid`; without it a co-signature is reported but not verified.
  * @param {Uint8Array} [opts.openedSecretSeed] - the 32-byte Ed25519 seed the
  *   buyer recovered from the sealed envelope. When present, we confirm it equals
  *   the seed the protocol re-derives — i.e. the key you hold is THE ground key.
@@ -524,7 +537,13 @@ export function verifyVanityReceipt(receipt, opts = {}) {
 		);
 	}
 
-	// 6. (Optional) the opened secret is THE ground key.
+	// 6. Post-quantum co-signature (three.ws/pq-cosign/v1, ML-DSA-87).
+	{
+		const r = checkPqCosign(receipt, RECEIPT_PQ_PURPOSE, canonicalReceiptBytes, opts.pq);
+		if (r) add('pqCosign', 'ML-DSA-87 post-quantum co-signature is valid', r.pass, r.detail);
+	}
+
+	// 7. (Optional) the opened secret is THE ground key.
 	if (opts.openedSecretSeed) {
 		let opened;
 		try {
@@ -551,9 +570,48 @@ export function verifyVanityReceipt(receipt, opts = {}) {
 		}
 	}
 
-	const required = checks.filter((c) => c.id !== 'serviceKeyPinned' || opts.servicePublicKey);
+	const required = checks.filter(
+		(c) => (c.id !== 'serviceKeyPinned' || opts.servicePublicKey) && (c.id !== 'pqCosign' || opts.pq),
+	);
 	const valid = required.every((c) => c.pass);
 	return { valid, checks, address: receipt.address || '' };
+}
+
+/**
+ * Shared post-quantum check for receipts and certificates. Returns null when
+ * there is nothing to report (no co-signature, and none required). Without a policy
+ * (`opts.pq`) a present co-signature is reported but cannot be verified, and the
+ * caller leaves the check out of `valid`, exactly like an unpinned Ed25519 key.
+ * With a policy, a present-but-bad co-signature always fails, and an absent one
+ * fails only when the policy requires it (the downgrade defence).
+ *
+ * @param {object} envelope - receipt or certificate.
+ * @param {string} purpose
+ * @param {(core:object)=>Uint8Array} canonicalBytes
+ * @param {{keys?:unknown, require?:boolean}|undefined} policy
+ * @returns {{pass:boolean, detail:string}|null}
+ */
+export function checkPqCosign(envelope, purpose, canonicalBytes, policy) {
+	// Nothing to report: no co-signature and none required (every receipt
+	// issued before the rollout, and every receipt while no key is published).
+	if (envelope.pq == null && !policy?.require) return null;
+	if (!policy) {
+		return {
+			pass: false,
+			detail: `co-signed by ${envelope.pq.kid || 'an unnamed key'}; supply the published ML-DSA-87 keys (/.well-known/three-ws-pq-keys) to verify it`,
+		};
+	}
+	const r = evaluatePqCosign(
+		envelope.pq,
+		{ purpose, issuer: String(envelope.servicePublicKey || ''), message: canonicalBytes(envelope) },
+		policy,
+	);
+	const detail = r.verified
+		? `co-signed by ${r.kid}; holds even if Ed25519 is broken`
+		: r.reason === 'pq_required'
+				? 'post-quantum co-signature required but missing (possible downgrade)'
+				: `post-quantum co-signature rejected: ${r.reason}`;
+	return { pass: r.ok, detail };
 }
 
 function sameKey(a, b) {
