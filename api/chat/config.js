@@ -1,6 +1,7 @@
 import { sql } from '../_lib/db.js';
 import { env } from '../_lib/env.js';
-import { cors, json, method, wrap, error, readJson } from '../_lib/http.js';
+import { cors, json, method, wrap, error, readJson, rateLimited } from '../_lib/http.js';
+import { limits, clientIp } from '../_lib/rate-limit.js';
 import { constantTimeEquals } from '../_lib/crypto.js';
 import { isLiveFreeModel, pickDefaultFreeModel } from '../_lib/openrouter-free.js';
 import { z } from 'zod';
@@ -65,7 +66,11 @@ export default wrap(async (req, res) => {
 		return json(res, 200, { data: await withLiveDefaultModel(row ?? DEFAULTS) });
 	}
 
-	// POST — admin key required (DB row takes precedence over env var, enabling keyless redeploy)
+	// POST: admin key required (DB row takes precedence over env var, enabling keyless redeploy).
+	// The key is a single static secret, so guesses are budgeted per IP before it is compared.
+	const rl = await limits.authIp(clientIp(req));
+	if (!rl.success) return rateLimited(res, rl);
+
 	const [configRow] = await sql`SELECT admin_key, default_model FROM chat_brand_config WHERE key = 'global'`;
 	const adminKey = configRow?.admin_key || env.CHAT_ADMIN_KEY;
 	if (!adminKey) return error(res, 503, 'not_configured', 'Admin key is not configured');
