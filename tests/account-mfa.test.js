@@ -256,6 +256,36 @@ describe('recovery code storage', () => {
 	});
 });
 
+describe('recovery code storage atomicity', () => {
+	it('a failure mid-insert leaves the previous codes intact', async () => {
+		const { secret, token } = await enrol();
+		const before = await holder.db.sql`select code_hash from user_mfa_recovery_codes where user_id = ${userId} order by code_hash`;
+		expect(before).toHaveLength(10);
+		// Make Postgres reject the 10th stored code, as a dropped connection or a
+		// constraint would partway through regeneration.
+		await fullPg.exec(`
+			create or replace function pg_test_fail_tenth() returns trigger language plpgsql as $$
+			begin
+				if (select count(*) from user_mfa_recovery_codes where user_id = new.user_id) >= 9 then
+					raise exception 'injected failure';
+				end if;
+				return new;
+			end $$;
+			create trigger pg_test_fail_tenth before insert on user_mfa_recovery_codes
+				for each row execute function pg_test_fail_tenth();
+		`);
+		try {
+			await fullPg.exec(`delete from user_mfa_recovery_codes where false`);
+			const res = await call('recovery-codes', { token, body: { code: codeFor(secret) } });
+			expect(res.status).toBe(500);
+		} finally {
+			await fullPg.exec(`drop trigger pg_test_fail_tenth on user_mfa_recovery_codes; drop function pg_test_fail_tenth()`);
+		}
+		const after = await holder.db.sql`select code_hash from user_mfa_recovery_codes where user_id = ${userId} order by code_hash`;
+		expect(after).toEqual(before);
+	});
+});
+
 describe('team enforcement', () => {
 	async function privateTeamWithMember() {
 		const [team] = await holder.db.sql`
