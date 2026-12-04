@@ -3,6 +3,22 @@
 	"entries": [
 		{
 			"date": "2026-12-04",
+			"title": "A new homepage: every 3D model made on three.ws, image first",
+			"summary": "The three.ws homepage is now an archive of the work itself. Every public 3D model made in the Forge fills the page in a masonry feed that keeps loading as you scroll, newest first or most liked first, with chips for avatars, items, accessories, creatures, vehicles and scenes. Open any card to see the model in 3D, hover it to read the prompt, or press Make one like it to start the Forge with that prompt filled in. A prompt box at the top takes you straight to the Forge. The page is light and quiet by default and follows dark mode if you chose it. The web desktop moved to /desktop, and every old desktop link, including the installed app, still opens it.",
+			"tags": ["feature", "improvement"],
+			"link": "/"
+		},
+		{
+			"date": "2026-12-04",
+			"title": "The Hub: 3D, agents, trading, markets, DeFi and your wallet in one workspace",
+			"summary": "A new page at /hub puts every three.ws tool in one window. A rail down the left switches between nine domains (3D, Agents, Trade, Markets, DeFi, Wallet, Play, Explore and Build), each with its tools grouped by what you want to do. Click a tool and it opens in a tab beside the ones you already have open, without its own header and footer, so you can generate a model, check a market and talk to an agent without losing your place. One search covers every tool and page, the assistant docks next to your work and can open tools for you, and a prompt on the home view either asks the assistant or sends your text straight to Forge as a 3D prompt. Under the prompt, a wall of real models made on three.ws: open one in a tab, or press Use this prompt to start from its prompt. Pins, recents and open tabs are remembered, and any tab can be shared as a link. The Hub is linked from the site header and the desktop Start menu.",
+			"tags": [
+				"feature"
+			],
+			"link": "/hub"
+		},
+		{
+			"date": "2026-12-04",
 			"title": "Destructive actions ask with a real dialog, and irreversible ones need a press and hold",
 			"summary": "Deleting an agent, avatar, strategy or plan, revoking an API key, sending funds, sweeping a frozen wallet, replacing a wallet or voiding a market no longer goes through the browser's plain confirm box. Each one opens a styled dialog that says exactly what will happen, starts with focus on Cancel, and for anything that cannot be undone asks you to press and hold the button while a segmented bar fills. Let go early and nothing happens, so a stray click or a reflexive Enter can no longer destroy data. Keyboard users hold Space or Enter; screen reader and switch users activate the button twice instead. Over 60 actions across the dashboard, wallet hub, agent editor, labor market, crews and studios now use it.",
 			"tags": [

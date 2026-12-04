@@ -1,6 +1,6 @@
 # The Field
 
-`/?view=field` is the Field: one zoomable map of the whole platform, drawn from live data.
+`/desktop?view=field` is the Field: one zoomable map of the whole platform, drawn from live data.
 At the centre is the core, every public agent placed as a star on a golden-angle
 spiral (newest in the middle). Around it sit the districts, one per product
 surface. Wallet moves from Pulse fly across the map as comets and land in the
@@ -8,9 +8,10 @@ district they belong to. Nothing on the map is decorative: every number, face
 and trail comes from a real endpoint, and when a feed is down its district says
 so and offers a retry.
 
-The homepage `/` is the web desktop (see [desktop.md](desktop.md) and
-[desktop-widgets.md](desktop-widgets.md)); its 3D campus is at `/?world=1` and
-the previous homepage stays at `/classic`.
+The homepage `/` is the [model archive](front-page.md). The web desktop is at
+`/desktop` (see [desktop.md](desktop.md) and
+[desktop-widgets.md](desktop-widgets.md)); its 3D campus is at
+`/desktop?world=1` and the previous homepage stays at `/classic`.
 
 ## Moving around
 
@@ -56,14 +57,14 @@ name and description.
 
 Opening a district, agent or search result loads the real page in a full-screen
 surface over the map (a same-origin iframe named `tws-os:<id>`, which tells
-`public/nav.js` to drop the site header). The URL becomes `/?go=<path>`, so the
+`public/nav.js` to drop the site header). The URL becomes `/desktop?go=<path>`, so the
 surface survives a reload and can be shared; Back, the `Field` button and `Esc`
 inside the page all return to the map. "Open in new tab" leaves the Field.
 
 Deep links:
 
-- `/?app=<district id>` flies straight to a district and opens it.
-- `/?go=/some/path` opens any same-origin page in a surface. Cross-origin and
+- `/desktop?app=<district id>` flies straight to a district and opens it.
+- `/desktop?go=/some/path` opens any same-origin page in a surface. Cross-origin and
   protocol-relative values are ignored.
 
 ## Live updates

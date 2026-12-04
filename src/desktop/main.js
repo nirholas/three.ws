@@ -1,7 +1,7 @@
 // Desktop entry: boot, lock, then either walk in as an avatar or land on the
 // desktop. Every boot line settles on a real request; the lock screen waits
 // for the visitor's gesture (which is also what unlocks the chime); deep links
-// and `?view=desktop` skip the world so a shared `/?app=forge` still opens Forge.
+// and `?view=desktop` skip the world so a shared `/desktop?app=forge` still opens Forge.
 
 import './theme.css';
 import './desktop.css';

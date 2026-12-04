@@ -398,7 +398,7 @@ const PWA_MANIFEST = {
 	// A second launch (file, link, shortcut) reuses the open window instead
 	// of stacking new ones; navigate-existing re-delivers launch params.
 	launch_handler: { client_mode: ['navigate-existing', 'auto'] },
-	// Pin to the Edge sidebar. The panel opens start_url; pages/desktop.html
+	// Pin to the Edge sidebar. The panel opens start_url; pages/front.html
 	// forwards the "Edge Side Panel" client to the narrow /sidebar layout.
 	edge_side_panel: { preferred_width: 400 },
 	// Windows 11 widgets board. The host fetches the Adaptive Card
@@ -939,6 +939,7 @@ const appConfig = {
 				'app-next': resolve(__dirname, 'pages/app-next.html'),
 				home: resolve(__dirname, 'pages/home.html'),
 				desktop: resolve(__dirname, 'pages/desktop.html'),
+				front: resolve(__dirname, 'pages/front.html'),
 				'what-is': resolve(__dirname, 'pages/what-is.html'),
 				atlas: resolve(__dirname, 'pages/atlas.html'),
 				tour: resolve(__dirname, 'pages/tour.html'),
@@ -2546,7 +2547,9 @@ const appConfig = {
 					'/demos/agents/': resolve(root, 'public/demos/agents/index.html'),
 					'/demo/avatar-os': resolve(root, 'public/demo/avatar-os/index.html'),
 					'/demo/avatar-os/': resolve(root, 'public/demo/avatar-os/index.html'),
-					'/': resolve(root, 'pages/desktop.html'),
+					'/': resolve(root, 'pages/front.html'),
+					'/desktop': resolve(root, 'pages/desktop.html'),
+					'/desktop/': resolve(root, 'pages/desktop.html'),
 					'/classic': resolve(root, 'pages/home.html'),
 					'/classic/': resolve(root, 'pages/home.html'),
 					'/home': resolve(root, 'pages/home.html'),
@@ -3822,6 +3825,10 @@ const appConfig = {
 						'nav.html',
 						'footer.html',
 						'desktop.html',
+						// The Hub opens links in tabs inside itself. This script takes
+						// link clicks in the capture phase and would replace the whole
+						// workspace with the tool that was clicked.
+						'hub.html',
 					]);
 					const filename = (ctx.filename || ctx.path || '')
 						.replace(/\\/g, '/')

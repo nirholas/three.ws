@@ -78,7 +78,7 @@ export function greeting(hour, name, returning) {
 /**
  * Decide how the visitor enters. `world` means boot, lock, then walk to the
  * computer as an avatar; `desktop` means boot, lock, then the desktop at once.
- * Deep links and explicit view choices always win so a shared `/?app=forge`
+ * Deep links and explicit view choices always win so a shared `/desktop?app=forge`
  * link never strands someone in a 3D lobby.
  */
 export function entryMode({ search = '', hash = '', prefs = {}, webgl = true, deepLink = null, mobile = false } = {}) {

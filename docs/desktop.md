@@ -1,9 +1,12 @@
 # three.ws Desktop
 
-> `/` now opens the [Field](field.md), a live map of the platform. This
-> desktop and its campus are at `/?view=desktop` and `/?world=1`.
+> The homepage `/` is now the [model archive](front-page.md). This desktop
+> lives at `/desktop`, with its campus at `/desktop?world=1` and the
+> [Field](field.md) map at `/desktop?view=field`. Old desktop links on `/`
+> (`?view`, `?world`, `?go`, `?boot`, `?app`, `?source=pwa`, `#world`,
+> `#app=`) are forwarded here with their query and hash intact.
 
-`/?view=desktop` is a web desktop with a 3D campus in front of it. The page boots like a
+`/desktop` is a web desktop with a 3D campus in front of it. The page boots like a
 computer, locks with a greeting, and then the visitor walks to their desk as
 their avatar and sits down; the desktop opens on the monitor. Every window
 frames a real three.ws page, so nothing is mocked and every existing surface
@@ -157,7 +160,7 @@ storage: migration `api/_lib/migrations/20261015000000_world_gems.sql`.
 
 ## The Grid
 
-A second place to walk: a neon wireframe room where the platform's apps are things you walk up to, built in [src/desktop/grid/](../src/desktop/grid). Enter it from the campus HUD's Grid button, or open `/?world=grid`.
+A second place to walk: a neon wireframe room where the platform's apps are things you walk up to, built in [src/desktop/grid/](../src/desktop/grid). Enter it from the campus HUD's Grid button, or open `/desktop?world=grid`.
 
 - **Surfaces.** A live board on the back wall (new agents from `/api/agents/public`, launches from `/api/pump/launches`, wallet moves from `/api/pulse`, the `$THREE` quote from `/api/three-token/stats`, totals from `/api/stats`), a Directory wall listing every desktop app, a Pulse wall, and one standing kiosk per dock app. Nothing is hardcoded: a feed that has not landed draws a skeleton, a failed feed says so and retries every 30 seconds.
 - **Use.** WASD to walk, Shift to run, drag to look, `C` for the camera. Step up to a surface and press `E` (or tap it) to open that app on the desktop. The Campus and Desktop buttons leave the room.
@@ -221,11 +224,11 @@ A second place to walk: a neon wireframe room where the platform's apps are thin
 
 | What | How |
 | --- | --- |
-| Open an app on load | `/?app=forge` or `/#app=forge` (skips the campus, lands on the desktop) |
-| Walk in as your avatar | `/?world=1` or `/#world` (ignores the Arrival preference) |
-| Straight to the desktop this once | `/?world=0` |
-| Force the desktop | `/?view=desktop` (also remembers the classic-vs-desktop choice) |
-| Skip the boot screen | `/?boot=0` (tests and embeds) |
+| Open an app on load | `/desktop?app=forge` or `/desktop#app=forge` (skips the campus, lands on the desktop) |
+| Walk in as your avatar | `/desktop?world=1` or `/desktop#world` (ignores the Arrival preference) |
+| Straight to the desktop this once | `/desktop?world=0` |
+| Force the desktop | `/desktop?view=desktop` (also remembers the classic-vs-desktop choice) |
+| Skip the boot screen | `/desktop?boot=0` (tests and embeds) |
 | Where to start every time | Settings, Arrival, Start in (`startIn` in `tws:prefs`). Without WebGL the desktop opens directly and the World button is hidden. |
 | Classic site | `/classic`, or the taskbar button. Remembered in `tws:view` |
 | Session | Window layout is saved in `tws:desktop` and restored on reload |
@@ -246,8 +249,8 @@ until the two agree. A new skeleton or page needs no other wiring.
 ## Verify
 
 `npm run dev`, then `node scripts/desktop-world-smoke.mjs http://localhost:3000`
-drives the whole arrival in a real browser (it opens `/?world=1`, which asks
-for the campus whichever entry answers at `/`): it reads every boot line, the
+drives the whole arrival in a real browser (it opens `/?world=1`, which the
+homepage forwards to `/desktop?world=1`): it reads every boot line, the
 lock greeting and chips, walks in, lists the agents on the campus, walks up to
 one, waits for the greeter's hello, talks to the agent and prints its reply
 and the embed snippet, runs to the desk and sits down, checks the desktop,

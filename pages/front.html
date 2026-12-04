@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<style>/* three.ws hidden-guard: make the `hidden` attribute authoritative. See scripts/lib/hidden-guard.mjs */[hidden]{display:none!important}</style>
+	<script>/* Homepage theme boot, no-flash: the archive is a light, image-first page unless the visitor chose dark (or auto on a dark system). */(function(){try{var m=localStorage.getItem('twx_theme');var d=m==='dark'||(m==='auto'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
+	<script>/* Edge side panel: the pinned app opens start_url, so send it to the narrow /sidebar layout. Detection per learn.microsoft.com/microsoft-edge/progressive-web-apps/how-to/sidebar */(function(){try{var d=navigator.userAgentData;var b=d&&d.brands&&d.brands.some(function(x){return x.brand==='Edge Side Panel';});if(b||/Edge Side Panel/.test(navigator.userAgent)){location.replace('/sidebar');}}catch(e){}})();</script>
+	<script>/* desktop-forward: the web desktop moved from / to /desktop. Old desktop links (?view, ?world, ?go, ?boot, ?app, the PWA start_url ?source=pwa, #world, #app=) keep working. */(function(){try{var q=new URLSearchParams(location.search);var h=location.hash||'';if(q.has('view')||q.has('world')||q.has('go')||q.has('boot')||q.has('app')||q.get('source')==='pwa'||h==='#world'||h.indexOf('#app=')===0){location.replace('/desktop'+location.search+h);}}catch(e){}})();</script>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+	<title>three.ws: Type a sentence, get a 3D model</title>
+	<meta name="description" content="Every public 3D model made on three.ws, newest first. Describe anything and the Forge builds it as a textured GLB, free. Browse avatars, items, creatures, vehicles and scenes, then make one like it." />
+	<link rel="canonical" href="https://three.ws/" />
+	<link rel="alternate" type="text/plain" title="llms.txt" href="/llms.txt" />
+	<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+	<meta name="theme-color" content="#101010" media="(prefers-color-scheme: dark)" />
+	<meta property="og:type" content="website" />
+	<meta property="og:site_name" content="three.ws" />
+	<meta property="og:url" content="https://three.ws/" />
+	<meta property="og:title" content="three.ws: Type a sentence, get a 3D model" />
+	<meta property="og:description" content="Every public 3D model made on three.ws. Describe anything and the Forge builds it, free." />
+	<meta property="og:image" content="https://three.ws/api/page-og?s=main&amp;t=Home&amp;d=Every+public+3D+model+made+on+three.ws.+Describe+anything+and+the+Forge+builds+it.&amp;p=%2F" />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta property="og:image:alt" content="Home - three.ws" />
+	<meta property="og:locale" content="en_US" />
+	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:site" content="@trythreews" />
+	<meta name="twitter:title" content="three.ws: Type a sentence, get a 3D model" />
+	<meta name="twitter:description" content="Every public 3D model made on three.ws. Describe anything and the Forge builds it, free." />
+	<meta name="twitter:image" content="https://three.ws/api/page-og?s=main&amp;t=Home&amp;d=Every+public+3D+model+made+on+three.ws.+Describe+anything+and+the+Forge+builds+it.&amp;p=%2F" />
+	<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+	<link rel="icon" href="/favicon.ico" sizes="any" />
+	<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+	<link rel="manifest" href="/manifest.webmanifest" />
+	<link rel="stylesheet" href="/tokens.css" />
+	<link rel="stylesheet" href="/fonts/fonts.css" />
+	<link rel="stylesheet" href="/src/front/front.css" />
+	<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://three.ws/#organization","name":"three.ws","url":"https://three.ws","logo":"https://three.ws/og-image.png","description":"three.ws is the AI-agent layer for the open web: build, embed, monetize, and trade autonomous agents with real 3D avatars, on-chain identity (ERC-8004), pay-per-call (x402), and pump.fun token launches.","sameAs":["https://builder.aws.com/community/@threews","https://community.ibm.com/community/user/usergroup?CommunityKey=e71510cc-d953-408f-9a1c-019f5c0a7016","https://t.me/three_ws","https://x.com/trythreews","https://github.com/nirholas/three.ws","https://huggingface.co/three-ws","https://www.npmjs.com/org/three-ws","https://www.npmjs.com/package/three.ws","https://open-vsx.org/namespace/threews","https://marketplace.visualstudio.com/publishers/threews","https://marketplace.alibabacloud.com/store/3247293.html","https://marketplace.microsoft.com/en-us/partners/d11c4453-6e12-499d-8dfe-48fcbaa22e2f/overview","https://glama.ai/mcp/connectors/io.github.nirholas/three.ws","https://mcpmarket.com/server/three-ws","https://registry.modelcontextprotocol.io/?q=threews","https://hackernoon.com/u/three-ws","https://www.coingecko.com/en/coins/three-ws","https://coinmarketcap.com/community/profile/three_ws/"]},{"@type":"WebSite","@id":"https://three.ws/#website","name":"three.ws","url":"https://three.ws","description":"Give your AI a body.","publisher":{"@id":"https://three.ws/#organization"},"potentialAction":{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https://three.ws/discover?q={search_term_string}"},"query-input":"required name=search_term_string"}}]}</script>
+</head>
+<body>
+	<a class="fr-skip" href="#fr-feed">Skip to the models</a>
+
+	<header class="fr-header" id="fr-header">
+		<div class="fr-frame fr-bar">
+			<a class="fr-logo fr-ring" href="/" aria-label="three.ws home">
+				<img src="/favicon.svg" alt="" width="22" height="22" />
+				<span>three.ws</span>
+			</a>
+			<nav class="fr-nav" aria-label="Primary">
+				<a class="fr-ring" href="/" aria-current="page">Models</a>
+				<a class="fr-ring" href="/gallery">Avatars</a>
+				<a class="fr-ring" href="/discover">Agents</a>
+				<a class="fr-ring" href="/desktop">Desktop</a>
+			</nav>
+			<div class="fr-actions">
+				<a class="fr-link fr-ring" id="fr-account" href="/login">Sign in</a>
+				<a class="fr-btn" href="/create">Create</a>
+			</div>
+		</div>
+	</header>
+
+	<main id="fr-main">
+		<section class="fr-frame fr-intro" aria-labelledby="fr-h1">
+			<div>
+				<h1 class="fr-h1" id="fr-h1">Type a sentence. Get a 3D model.</h1>
+				<p class="fr-lede"><span class="fr-count" id="fr-count"></span> Everything below was made on three.ws from a few words. Open any one in 3D, or make one like it.</p>
+			</div>
+			<form class="fr-make" id="fr-make" action="/forge" method="get" role="search" aria-label="Make a 3D model">
+				<label class="fr-sr" for="fr-prompt">Describe a 3D model</label>
+				<input id="fr-prompt" name="prompt" type="text" maxlength="1000" autocomplete="off" enterkeyhint="go" placeholder="A brass owl with emerald eyes" />
+				<kbd class="fr-kbd" aria-hidden="true">/</kbd>
+				<button class="fr-btn" type="submit">Make it</button>
+			</form>
+		</section>
+
+		<div class="fr-frame fr-controls">
+			<nav class="fr-chips" id="fr-chips" aria-label="Categories">
+				<a class="fr-chip is-active" data-category="" href="/" aria-current="true">All</a>
+				<a class="fr-chip" data-category="avatar" href="/?category=avatar">Avatars</a>
+				<a class="fr-chip" data-category="item" href="/?category=item">Items</a>
+				<a class="fr-chip" data-category="accessory" href="/?category=accessory">Accessories</a>
+				<a class="fr-chip" data-category="creature" href="/?category=creature">Creatures</a>
+				<a class="fr-chip" data-category="vehicle" href="/?category=vehicle">Vehicles</a>
+				<a class="fr-chip" data-category="scene" href="/?category=scene">Scenes</a>
+			</nav>
+			<div class="fr-sort">
+				<label class="fr-sr" for="fr-sort">Sort</label>
+				<select class="fr-select" id="fr-sort">
+					<option value="fresh">Latest</option>
+					<option value="top">Most liked</option>
+				</select>
+				<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+			</div>
+		</div>
+
+		<div class="fr-frame">
+			<div class="fr-feed" id="fr-feed" role="region" aria-label="All models, latest first"></div>
+			<div class="fr-status" id="fr-status" role="status" aria-live="polite" hidden></div>
+			<div class="fr-sentinel" id="fr-sentinel" aria-hidden="true"></div>
+			<noscript><p class="fr-end">The model feed needs JavaScript. Every link below works without it.</p></noscript>
+		</div>
+	</main>
+
+	<footer class="fr-footer">
+		<div class="fr-frame fr-footer-grid">
+			<div class="fr-footer-about">
+				<h2>three.ws</h2>
+				<p>The 3D agent layer of the internet. Make a living 3D AI agent from a selfie, forge 3D models from a prompt, and embed your agent on any site.</p>
+			</div>
+			<div>
+				<h2>Make</h2>
+				<ul>
+					<li><a href="/create">Create</a></li>
+					<li><a href="/forge">Forge</a></li>
+					<li><a href="/agent-studio">Agent Studio</a></li>
+					<li><a href="/launcher">Launchpad</a></li>
+					<li><a href="/mine">My Creations</a></li>
+				</ul>
+			</div>
+			<div>
+				<h2>Explore</h2>
+				<ul>
+					<li><a href="/discover">Discover agents</a></li>
+					<li><a href="/gallery">Avatar gallery</a></li>
+					<li><a href="/marketplace">Marketplace</a></li>
+					<li><a href="/pulse">Pulse</a></li>
+					<li><a href="/trenches">Trenches</a></li>
+				</ul>
+			</div>
+			<div>
+				<h2>Use</h2>
+				<ul>
+					<li><a href="/chat">Chat</a></li>
+					<li><a href="/dashboard">Console</a></li>
+					<li><a href="/pocket">Pocket</a></li>
+					<li><a href="/tour">Tour</a></li>
+				</ul>
+			</div>
+			<div>
+				<h2>Other ways in</h2>
+				<ul>
+					<li><a href="/desktop">The web desktop</a></li>
+					<li><a href="/desktop?world=1">Walk in as your avatar</a></li>
+					<li><a href="/classic">Classic website</a></li>
+				</ul>
+			</div>
+		</div>
+	</footer>
+
+	<script type="module" src="/src/front/main.js"></script>
+</body>
+</html>

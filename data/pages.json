@@ -115,10 +115,18 @@
 				{
 					"path": "/",
 					"title": "Home",
-					"description": "The three.ws web desktop: a taskbar, Start menu and windows that open every part of the platform, from making a 3D agent to the marketplace.",
+					"description": "Every public 3D model made on three.ws in an image-first archive: browse by category, sort by latest or most liked, open any model in 3D, or type a sentence and the Forge makes one.",
 					"priority": 1,
-					"changefreq": "weekly",
+					"changefreq": "daily",
 					"added": "2026-04-16"
+				},
+				{
+					"path": "/desktop",
+					"title": "Desktop",
+					"description": "The three.ws web desktop: a taskbar, Start menu and windows that open every part of the platform, with a 3D campus to walk in as your avatar.",
+					"priority": 0.6,
+					"changefreq": "weekly",
+					"added": "2026-12-04"
 				},
 				{
 					"path": "/classic",
@@ -6918,6 +6926,14 @@
 					"description": "Load two or more characters at once, each with its own brain, memory, and persona, sharing one stage. How turn-taking works, how the scene is described to each brain, and what it costs to run.",
 					"priority": 0.6,
 					"changefreq": "monthly"
+				},
+				{
+					"path": "/docs/hub",
+					"title": "Docs · The Hub",
+					"description": "How the /hub workspace puts 3D, AI agents, trading, markets, DeFi and your wallet in one window: the domain rail, tabs that frame the real pages, search, the docked assistant, shareable tab links, and how a new page is placed in a domain.",
+					"priority": 0.6,
+					"changefreq": "monthly",
+					"added": "2026-12-04"
 				},
 				{
 					"path": "/docs/everything",

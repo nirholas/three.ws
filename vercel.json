@@ -7515,6 +7515,10 @@
 		},
 		{
 			"src": "/",
+			"dest": "/front.html"
+		},
+		{
+			"src": "/desktop/?",
 			"dest": "/desktop.html"
 		},
 		{

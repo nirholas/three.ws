@@ -371,9 +371,9 @@ export function createWM({ layer, getMetrics, renderNative, onChange, notify, ge
 			w.title = t;
 			w.bar.querySelector('.win-name').textContent = t;
 			w.el.setAttribute('aria-label', t);
-			// Links inside a window that point at the desktop root would nest the
-			// desktop inside itself; send those to the top frame.
-			if (loc.pathname === '/' && doc.getElementById('os')) {
+			// Links inside a window that point at the desktop (/desktop, or an old
+			// / desktop link) would nest the desktop inside itself; reload the app.
+			if (/^\/(desktop\/?)?$/.test(loc.pathname) && doc.getElementById('os')) {
 				w.frame.src = w.app.href;
 			}
 		} catch {

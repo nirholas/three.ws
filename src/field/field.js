@@ -95,10 +95,10 @@ export function mountField(root) {
 		<canvas class="fd-sky" aria-hidden="true"></canvas>
 		<div class="fd-world"><div class="fd-core-tag"></div></div>
 		<header class="fd-top">
-			<a class="fd-brand" href="/" aria-label="three.ws, back to the whole map"><b>three.ws</b><span class="fd-crumb" aria-live="polite">Field</span></a>
+			<a class="fd-brand" href="/desktop?view=field" aria-label="three.ws, back to the whole map"><b>three.ws</b><span class="fd-crumb" aria-live="polite">Field</span></a>
 			<nav class="fd-actions" aria-label="Other ways in">
-				<a class="fd-btn fd-ghost" href="/?world=1" title="Walk the 3D campus as your avatar">Walk in</a>
-				<a class="fd-btn fd-ghost fd-hide-sm" href="/" title="The windowed desktop">Desktop</a>
+				<a class="fd-btn fd-ghost" href="/desktop?world=1" title="Walk the 3D campus as your avatar">Walk in</a>
+				<a class="fd-btn fd-ghost fd-hide-sm" href="/desktop?view=desktop" title="The windowed desktop">Desktop</a>
 				<span class="fd-acct"></span>
 			</nav>
 		</header>
@@ -734,7 +734,7 @@ export function mountField(root) {
 		root.classList.add('is-inside');
 		requestAnimationFrame(() => surface.classList.add('is-open'));
 		crumb.textContent = title;
-		if (push) history.pushState({ fd: 'surface', href, title, id, hue }, '', `/?go=${encodeURIComponent(href)}`);
+		if (push) history.pushState({ fd: 'surface', href, title, id, hue }, '', `/desktop?go=${encodeURIComponent(href)}`);
 		surface.querySelector('.fd-back').focus({ preventScroll: true });
 	}
 
@@ -754,7 +754,7 @@ export function mountField(root) {
 				const title = (w.document.title || '').split(/\s[|:·-]\s|: /)[0].trim() || sTitle.textContent;
 				setSurfaceMeta(title, path, surface.style.getPropertyValue('--hue') || 262);
 				crumb.textContent = title;
-				if (history.state?.fd === 'surface') history.replaceState({ ...history.state, href: path, title }, '', `/?go=${encodeURIComponent(path)}`);
+				if (history.state?.fd === 'surface') history.replaceState({ ...history.state, href: path, title }, '', `/desktop?go=${encodeURIComponent(path)}`);
 			}
 			// Esc inside the page returns to the map, unless the page is using Esc itself.
 			w.addEventListener('keydown', (e) => {
@@ -1176,10 +1176,10 @@ export function mountField(root) {
 	// Arrival: start pulled back past the whole map and settle onto it, unless a link asked for a surface.
 	const link = deepLink(location.search, [CORE.id, ...districts.map((d) => d.id)]);
 	if (link?.type === 'district') {
-		history.replaceState(null, '', '/');
+		history.replaceState(null, '', '/desktop');
 		diveDistrict(link.id);
 	} else if (link?.type === 'page') {
-		history.replaceState(null, '', '/');
+		history.replaceState(null, '', '/desktop');
 		dive({ title: 'three.ws', href: link.href, hue: CORE.hue, id: 'page' });
 	} else if (!reduced) {
 		const home = homeCam();

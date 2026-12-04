@@ -145,7 +145,7 @@ function renderClaim() {
 		const profile = c.username ? link(`/u/${encodeURIComponent(c.username)}`, 'See your badge', 'hw-btn hw-btn--ghost') : '';
 		const wall = framed
 			? ''
-			: link('/?app=settings', 'Set the wallpaper', 'hw-btn hw-btn--ghost');
+			: link('/desktop?app=settings', 'Set the wallpaper', 'hw-btn hw-btn--ghost');
 		const syncing = c.wearablesSynced === false;
 		paint(
 			'claimed',
