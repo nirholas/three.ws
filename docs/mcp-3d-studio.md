@@ -19,7 +19,7 @@ The tools compose into one flow — each step's output feeds the next:
 direct_prompt ─▶ text_to_3d ─┐
                 image_to_3d ─┴▶ generation_status ─▶ auto_rig_model ─▶ apply_animation
                                                                    └─▶ pose_model
-mesh ops: remesh_model · stylize_model · segment_model · retexture_model · retexture_region · generate_material
+mesh ops: remesh_model · stylize_model · segment_model · retexture_model · retexture_region · generate_tileable_texture · generate_material
 analyze:  inspect_model · optimize_model        preview:  preview_3d
 ```
 
@@ -66,6 +66,7 @@ analyze:  inspect_model · optimize_model        preview:  preview_3d
 | `segment_model(mesh_url, method?, max_parts?, …)`                   | Split into named, separable parts (each a node) + a parts manifest. Reads GLB/GLTF/OBJ/STL/PLY/OFF/DAE; convert an FBX with `remesh_model` first. |
 | `retexture_model(mesh_url, prompt, num_views?, texture_size?)`      | Paint a fresh texture from a prompt (SDXL + ControlNet depth, multi-view back-projection).           |
 | `retexture_region(mesh_url, mask_url, prompt?, color?, …)`          | Magic-brush: repaint only a masked UV region, feathering the seam.                                   |
+| `generate_tileable_texture(prompt, size?, axes?, seed?, material_class?)` | A square texture that repeats with no visible seam (floor, wall, terrain, trim), with a matching normal map, a 2x2 preview and the measured seam ratio. SDXL runs with every convolution wrapped around the edges, so the tile is periodic by construction. Poll `generation_status`. |
 | `generate_material(description, name?)`                             | IBM Granite → a glTF 2.0 PBR material (base color, metallic, roughness, emissive).                   |
 | `remove_background(image_url, model?)` | Strip the background from a photo or illustration, returning a transparent PNG: a clean input for `image_to_3d`. |
 
@@ -232,6 +233,7 @@ For tool calls there are two lanes:
 | ------------------------------------------ | ----------------------------------------- |
 | `text_to_3d` / `image_to_3d`               | by tier — $0.05 draft / $0.15 standard / $0.50 high |
 | `auto_rig_model`, `retexture_model`, `retexture_region` | $0.05                       |
+| `generate_tileable_texture`                             | $0.03                       |
 | `stylize_model`, `remesh_model`, `segment_model`         | $0.02                       |
 | `capture_scene`, `anchor_provenance`                    | $0.05                                     |
 | `product_shot`                                          | $0.08                                     |
@@ -272,7 +274,7 @@ as a live orbitable artifact, then `auto_rig_model` → `apply_animation(animati
 | `REPLICATE_RECONSTRUCT_MODEL`                       | image→3D model.                                                                       | `firtoz/trellis`                 |
 | `REPLICATE_TXT2IMG_MODEL`                           | Replicate text→image model for `text_to_3d`, used only after the free lanes (`NVIDIA_API_KEY` for NIM FLUX, `GOOGLE_CLOUD_PROJECT` for Vertex Gemini Flash Image). | `black-forest-labs/flux-schnell` |
 | `REPLICATE_RERIG_MODEL`                             | Replicate auto-rig model, used when no GCP rig worker is configured. Without either, `auto_rig_model` reports "not configured". | unset |
-| `GCP_RECONSTRUCTION_KEY` + per-mode worker URLs     | Self-hosted GCP workers, preferred over Replicate for every mode whose URL is set: `GCP_RECONSTRUCTION_URL` (reconstruct), `GCP_UNIRIG_URL` (rig), `GCP_REMESH_URL`, `GCP_STYLIZE_URL`, `GCP_SEGMENT_URL`, `GCP_TEXTURE_URL` (retexture; required for `retexture_region`), `GCP_REMBG_URL`, `GCP_VIDEO2SCENE_URL` (`capture_scene`). | unset |
+| `GCP_RECONSTRUCTION_KEY` + per-mode worker URLs     | Self-hosted GCP workers, preferred over Replicate for every mode whose URL is set: `GCP_RECONSTRUCTION_URL` (reconstruct), `GCP_UNIRIG_URL` (rig), `GCP_REMESH_URL`, `GCP_STYLIZE_URL`, `GCP_SEGMENT_URL`, `GCP_TEXTURE_URL` (retexture; required for `retexture_region` and `generate_tileable_texture`), `GCP_REMBG_URL`, `GCP_VIDEO2SCENE_URL` (`capture_scene`). | unset |
 | `WATSONX_API_KEY` / `WATSONX_PROJECT_ID`            | Enable `direct_prompt` + `generate_material`.                                         | —                                |
 | `APP_ORIGIN`                                        | Origin used to load the animation manifest for `list_animations` / `apply_animation`. | request host                     |
 | `MCP_POSE_PREVIEW_BASE`                             | Base URL for `pose_model` preview links.                                              | `https://three.ws/pose`          |

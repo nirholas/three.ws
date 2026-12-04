@@ -752,16 +752,6 @@ def _run_region_texturing(
 
 # ── Seamless tile ─────────────────────────────────────────────────────────────────
 
-# What every tile prompt asks for on top of the caller's material: a flat,
-# evenly lit, straight-down surface. Shadows, perspective and a hero object are
-# the three things that make a texture visibly repeat even when its edges meet.
-TILE_PROMPT_SUFFIX = "seamless tileable texture, top-down orthographic view, flat even diffuse lighting, uniform detail across the whole frame"
-TILE_NEGATIVE_DEFAULT = (
-    "seam, border, frame, vignette, perspective, horizon, cast shadows, "
-    "single object, text, watermark, blurry, low quality"
-)
-
-
 def _generate_tile(prompt: str, negative_prompt: str, axes: str, seed: int, steps: int, guidance: float) -> Image.Image:
     generator = torch.Generator(device="cpu").manual_seed(seed)
     with _shared_unet_lock, tl.seamless_convs([_tile_pipe.unet, _tile_pipe.vae], axes=axes) as wrapped:
@@ -797,7 +787,7 @@ def _run_tile(
     """
     _load_tile_pipeline()
     pbr = _resolve_material_pbr(material_class)
-    full_prompt = ", ".join(part for part in (prompt, TILE_PROMPT_SUFFIX, pbr["prompt_suffix"]) if part)
+    full_prompt = ", ".join(part for part in (prompt, tl.TILE_PROMPT_SUFFIX, pbr["prompt_suffix"]) if part)
 
     image = _generate_tile(full_prompt, negative_prompt, axes, seed, steps, guidance)
     report = tl.seam_report(image, axes)
@@ -1061,7 +1051,7 @@ async def retexture_region(
 
 class TileRequest(BaseModel):
     prompt: str = Field(..., min_length=3, max_length=500, description="Material to tile, e.g. mossy cobblestone")
-    negative_prompt: str = Field(default=TILE_NEGATIVE_DEFAULT, max_length=500)
+    negative_prompt: str = Field(default=tl.TILE_NEGATIVE_DEFAULT, max_length=500)
     size: int = Field(default=1024)
     axes: str = Field(default="both", description="both|x|y: which directions repeat")
     seed: Optional[int] = Field(default=None, ge=0, le=2**32 - 1)

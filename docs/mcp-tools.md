@@ -300,6 +300,7 @@ and direction tools are flat per call.
 | `product_shot` | $0.08 | Place a product in a generated scene with its pixels locked to the real render (see [Product Shots](product-shots.md)). |
 | `retexture_model` | $0.05 | Repaint a full mesh from a text prompt. |
 | `retexture_region` | $0.05 | Magic-brush retexture of a masked region. |
+| `generate_tileable_texture` | $0.03 | Seamless tileable texture with a normal map and a measured seam check. |
 | `stylize_model` | $0.02 | Voxel / brick / voronoi / lowpoly restyle. |
 | `remesh_model` | $0.02 | Repair, simplify, or convert mesh format. |
 | `segment_model` | $0.02 | Split a mesh into named parts. |

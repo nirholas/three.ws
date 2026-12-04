@@ -44,6 +44,17 @@ TILE_INFER_SIZE = 1024
 # run in the README: wrap-padded SDXL output lands near 1.0, the same prompt
 # without wrapping lands well above 2.
 SEAM_RATIO_LIMIT = 1.6
+# What every tile prompt asks for on top of the caller's material: a flat,
+# evenly lit, straight-down surface. Shadows, perspective and a hero object are
+# the three things that make a texture visibly repeat even when its edges meet.
+TILE_PROMPT_SUFFIX = (
+    "seamless tileable texture, top-down orthographic view, flat even diffuse lighting, "
+    "uniform detail across the whole frame"
+)
+TILE_NEGATIVE_DEFAULT = (
+    "seam, border, frame, vignette, perspective, horizon, cast shadows, "
+    "single object, text, watermark, blurry, low quality"
+)
 
 
 def wrap_flags(axes: str) -> tuple[bool, bool]:
