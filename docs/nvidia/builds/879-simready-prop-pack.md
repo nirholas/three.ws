@@ -1,6 +1,6 @@
 # Design: an open pack of simulation-ready props made by Forge
 
-**Status:** planned, not built. Work order: [879](../../../prompts/finish/879-nvidia-29-open-simready-prop-dataset.md). Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
+**Status:** planned, not built. Work order: [879](../../../prompts/incomplete/879-nvidia-29-open-simready-prop-dataset.md). Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
 
 ## What it is
 

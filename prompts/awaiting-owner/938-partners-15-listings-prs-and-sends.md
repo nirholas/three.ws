@@ -25,7 +25,7 @@ Orders 085 to 095 each end with prepared submissions in `marketing/growth/submis
 ## Step 0: re-derive the current state
 
     ls marketing/growth/submissions/ marketing/growth/submissions/agent-registries/ 2>/dev/null
-    ls prompts/finish | grep -E "^0(8[4-9]|9[0-5])-partners" || echo "all runnable partners orders closed"
+    ls prompts/incomplete | grep -E "^0(8[4-9]|9[0-5])-partners" || echo "all runnable partners orders closed"
 
 For each submission file, re-check the intake route and any number it quotes on the day it is sent.
 

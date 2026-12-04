@@ -2,7 +2,7 @@
 
 **Status:** every buildable item of the original plan is shipped. Re-verified 2026-10-23
 against the tree. The full plan lives in git history and in
-[918-roadmap-pumpfun-trading-arena.md](../finish/918-roadmap-pumpfun-trading-arena.md).
+[918-roadmap-pumpfun-trading-arena.md](../incomplete/918-roadmap-pumpfun-trading-arena.md).
 
 ## Shipped, verified in the tree
 

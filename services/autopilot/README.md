@@ -12,7 +12,7 @@ It is designed to run as the `autopilot` user on a dedicated Compute Engine VM,
 `three-ws-autopilot`, in project `aerial-vehicle-466722-p5`.
 
 Not to be confused with evolve (`scripts/evolve.mjs`, [docs/ops/evolve.md](../../docs/ops/evolve.md)),
-the development loop that works the `prompts/finish/` queue on a developer
+the development loop that works the `prompts/incomplete/` queue on a developer
 machine and is denied every owner-gated action. This loop is the opposite
 shape: it only reacts to production findings, and the owner has approved it to
 ship its own fixes.

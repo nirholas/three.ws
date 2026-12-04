@@ -79,11 +79,11 @@ describe('orderLocation', () => {
 
 	it('reports where the order file is now', () => {
 		root = mkdtempSync(path.join(os.tmpdir(), 'work-orders-'));
-		for (const dir of ['finish', 'awaiting-owner', 'archive']) mkdirSync(path.join(root, 'prompts', dir), { recursive: true });
-		writeFileSync(path.join(root, 'prompts/finish/110-a.md'), '');
+		for (const dir of ['incomplete', 'awaiting-owner', 'archive']) mkdirSync(path.join(root, 'prompts', dir), { recursive: true });
+		writeFileSync(path.join(root, 'prompts/incomplete/110-a.md'), '');
 		writeFileSync(path.join(root, 'prompts/awaiting-owner/111-b.md'), '');
 		writeFileSync(path.join(root, 'prompts/archive/112-c.md'), '');
-		expect(orderLocation('110-a.md', root)).toBe('finish');
+		expect(orderLocation('110-a.md', root)).toBe('incomplete');
 		expect(orderLocation('111-b.md', root)).toBe('awaiting-owner');
 		expect(orderLocation('112-c.md', root)).toBe('archive');
 		expect(orderLocation('113-d.md', root)).toBe('missing');
@@ -93,7 +93,7 @@ describe('orderLocation', () => {
 describe('sessionPrompt', () => {
 	it('names the order, the attempt and all three ways an order ends', () => {
 		const prompt = sessionPrompt('110-forge-hardening-10-lane-failover-and-breakers.md', 2, 2);
-		expect(prompt).toContain('prompts/finish/110-forge-hardening-10-lane-failover-and-breakers.md');
+		expect(prompt).toContain('prompts/incomplete/110-forge-hardening-10-lane-failover-and-breakers.md');
 		expect(prompt).toContain('attempt 2 of 2');
 		expect(prompt).toContain('prompts/archive/');
 		expect(prompt).toContain('prompts/awaiting-owner/');

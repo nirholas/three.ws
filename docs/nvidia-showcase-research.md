@@ -4,7 +4,7 @@ Researched 2026-11-26. Every claim below was read on an NVIDIA page or repositor
 
 This is the companion to [nvidia-visibility-map.md](nvidia-visibility-map.md). That file lists every recognition surface and its gate. This one answers a different question: what are other companies actually doing with NVIDIA technology that NVIDIA chooses to show, and which of those things could three.ws build without touching what already works.
 
-The builds at the end are filed as independent work orders `871` to `879` in [prompts/finish/](../prompts/finish/).
+The builds at the end are filed as independent work orders `871` to `879` in [prompts/incomplete/](../prompts/incomplete/).
 
 ---
 
@@ -101,7 +101,7 @@ Published September 3, 2025 in the RTX AI Garage series ([post](https://blogs.nv
 - A Llama 3.1 8B NIM brainstorms up to 20 objects from one scene idea, NVIDIA SANA-Sprint draws previews, the Microsoft TRELLIS NIM turns each into 3D, and the result exports to Blender.
 - Requirements: an RTX GPU with 16 GB or more of VRAM, 48 GB of RAM, WSL, TensorRT and ComfyUI.
 - The numbers NVIDIA quotes: the TRELLIS NIM is "20% faster", about 6 seconds saved per object on an RTX 5090.
-- SANA is under NVIDIA's NSCL v2-custom license. Whether that permits commercial hosting was not verified. Order [870](../prompts/finish/870-nvidia-20-self-hosted-image-engine.md) must read it before choosing SANA.
+- SANA is under NVIDIA's NSCL v2-custom license. Whether that permits commercial hosting was not verified. Order [870](../prompts/incomplete/870-nvidia-20-self-hosted-image-engine.md) must read it before choosing SANA.
 
 Forge is this same pipeline (prompt, reference image, TRELLIS) served from our own NVIDIA GPUs to a browser. The piece we do not have is the first step: one scene idea becoming a matched set of objects.
 
@@ -131,15 +131,15 @@ Ranked by how much each one improves the product for users first, and how reshar
 
 | # | Build | Why it is worth doing | NVIDIA technology | Order |
 |---|---|---|---|---|
-| 1 | Our own Audio2Face-3D service from the open SDK | The hosted lane fails most probes, so talking avatars mostly fall back today. Fixes a broken feature. | Audio2Face-3D SDK, TensorRT, an NVIDIA GPU | [871](../prompts/finish/871-nvidia-21-self-hosted-audio2face-worker.md) |
-| 2 | A Kimodo motion engine beside the current one | A second, newer motion engine with a measured comparison; the owner decides which serves. | Kimodo | [872](../prompts/finish/872-nvidia-22-kimodo-motion-engine.md) |
-| 3 | One scene idea to a matched kit of props | The one step of NVIDIA's own 3D blueprint we lack, with no RTX PC needed. Raises what a single visit produces. | Nemotron on NIM, TRELLIS on our GPUs, OpenUSD | [873](../prompts/finish/873-nvidia-23-scene-kit-from-one-prompt.md) |
-| 4 | three.ws tools for NemoClaw agents under an OpenShell policy | Puts us inside the thing NVIDIA is promoting hardest, through the one community channel it named. | NemoClaw, OpenShell | [874](../prompts/finish/874-nvidia-24-nemoclaw-openshell-integration.md) |
-| 5 | Physics-checked simulation-ready assets from text | The Lightwheel story, on a pipeline we already have. | ovphysx, ovrtx, OpenUSD | [875](../prompts/finish/875-nvidia-25-physics-validated-simready.md) |
-| 6 | A 3D face for the Nemotron Voice Agent blueprint | NVIDIA's voice agent has no face, and no avatar blueprint exists. We already ship Pipecat and LiveKit plugins. | Nemotron Voice Agent blueprint, Riva | [876](../prompts/finish/876-nvidia-26-voice-agent-blueprint-face.md) |
-| 7 | A watch for NVIDIA contests and calls for submissions | Contests are the only surface with a guaranteed feature for winners, and we have missed two. | (none; an alert) | [877](../prompts/finish/877-nvidia-27-nvidia-contest-and-event-watch.md) |
-| 8 | An avatar that says one line in every supported language | NVIDIA's Content Localization blueprint fixes lip sync on translated video after the fact. A 3D face animated from the audio gets it right by construction. | Magpie multilingual speech, Audio2Face-3D | [878](../prompts/finish/878-nvidia-28-multilingual-talking-avatar.md) |
-| 9 | An open pack of simulation-ready props made by Forge | NVIDIA publishes its own SimReady library as an open dataset; robotics teams never have enough varied objects. | OpenUSD, TRELLIS on our GPUs | [879](../prompts/finish/879-nvidia-29-open-simready-prop-dataset.md) |
+| 1 | Our own Audio2Face-3D service from the open SDK | The hosted lane fails most probes, so talking avatars mostly fall back today. Fixes a broken feature. | Audio2Face-3D SDK, TensorRT, an NVIDIA GPU | [871](../prompts/incomplete/871-nvidia-21-self-hosted-audio2face-worker.md) |
+| 2 | A Kimodo motion engine beside the current one | A second, newer motion engine with a measured comparison; the owner decides which serves. | Kimodo | [872](../prompts/incomplete/872-nvidia-22-kimodo-motion-engine.md) |
+| 3 | One scene idea to a matched kit of props | The one step of NVIDIA's own 3D blueprint we lack, with no RTX PC needed. Raises what a single visit produces. | Nemotron on NIM, TRELLIS on our GPUs, OpenUSD | [873](../prompts/incomplete/873-nvidia-23-scene-kit-from-one-prompt.md) |
+| 4 | three.ws tools for NemoClaw agents under an OpenShell policy | Puts us inside the thing NVIDIA is promoting hardest, through the one community channel it named. | NemoClaw, OpenShell | [874](../prompts/incomplete/874-nvidia-24-nemoclaw-openshell-integration.md) |
+| 5 | Physics-checked simulation-ready assets from text | The Lightwheel story, on a pipeline we already have. | ovphysx, ovrtx, OpenUSD | [875](../prompts/incomplete/875-nvidia-25-physics-validated-simready.md) |
+| 6 | A 3D face for the Nemotron Voice Agent blueprint | NVIDIA's voice agent has no face, and no avatar blueprint exists. We already ship Pipecat and LiveKit plugins. | Nemotron Voice Agent blueprint, Riva | [876](../prompts/incomplete/876-nvidia-26-voice-agent-blueprint-face.md) |
+| 7 | A watch for NVIDIA contests and calls for submissions | Contests are the only surface with a guaranteed feature for winners, and we have missed two. | (none; an alert) | [877](../prompts/incomplete/877-nvidia-27-nvidia-contest-and-event-watch.md) |
+| 8 | An avatar that says one line in every supported language | NVIDIA's Content Localization blueprint fixes lip sync on translated video after the fact. A 3D face animated from the audio gets it right by construction. | Magpie multilingual speech, Audio2Face-3D | [878](../prompts/incomplete/878-nvidia-28-multilingual-talking-avatar.md) |
+| 9 | An open pack of simulation-ready props made by Forge | NVIDIA publishes its own SimReady library as an open dataset; robotics teams never have enough varied objects. | OpenUSD, TRELLIS on our GPUs | [879](../prompts/incomplete/879-nvidia-29-open-simready-prop-dataset.md) |
 
 The plan for these nine (what to run first, what collides, what waits on the owner, what each lets us say) and a design doc per build are in [nvidia/builds/](nvidia/builds/README.md).
 

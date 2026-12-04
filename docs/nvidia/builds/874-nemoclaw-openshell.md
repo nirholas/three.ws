@@ -1,6 +1,6 @@
 # Design: three.ws tools for NemoClaw agents under an OpenShell policy
 
-**Status:** planned, not built. Work order: [874](../../../prompts/finish/874-nvidia-24-nemoclaw-openshell-integration.md). Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
+**Status:** planned, not built. Work order: [874](../../../prompts/incomplete/874-nvidia-24-nemoclaw-openshell-integration.md). Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
 
 ## What it is
 

@@ -153,4 +153,5 @@ No order is archivable yet: each still needs its own live check or its owner ste
 
 - 124, 125, 126, 127, 184, 200 and 458 moved to [prompts/archive/](../../archive/README.md) with this audit.
 - 187, 204, 205, 451, 456, 702, 744, 942 and 977 (CODE-DONE/OWNER) moved to [prompts/awaiting-owner/](../../awaiting-owner/README.md). Their owner steps are listed under each order above.
-- 907 is also CODE-DONE/OWNER but stays in `finish/`: its filename names another crypto project, so moving it falls under the commit gate and waits for the owner's yes.
+- 907 (CODE-DONE/OWNER) followed to `awaiting-owner/` in the second pass; renaming a file adds no new coin reference.
+- The 105 PARTIAL and NOT-STARTED orders moved to [prompts/incomplete/](../../incomplete/README.md), which is now the agent queue. `scripts/work-orders.mjs` and `scripts/evolve.mjs` read it.

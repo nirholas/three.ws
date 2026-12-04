@@ -135,7 +135,7 @@ paths = [
   '''^docs/payment-sessions\.md$''',
   '''^docs/tutorials/character-library-to-embed\.md$''',
   '''^prompts/finish/734-plan-workers-fleet-status-and-ship-readiness\.md$''',
-  '''^prompts/finish/981-plan-nvidia-ngc-trellis-image-validation\.md$''',
+  '''^prompts/awaiting-owner/981-plan-nvidia-ngc-trellis-image-validation\.md$''',
   '''^public/docs/mcp\.md$''',
   '''^src/dashboard-next/pages/developers\.js$''',
   '''^tests/docs-live-core\.test\.js$''',

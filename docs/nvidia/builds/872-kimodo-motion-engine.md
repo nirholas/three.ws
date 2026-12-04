@@ -1,6 +1,6 @@
 # Design: a Kimodo motion engine beside the current one
 
-**Status:** planned, not built. Work order: [872](../../../prompts/finish/872-nvidia-22-kimodo-motion-engine.md). Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
+**Status:** planned, not built. Work order: [872](../../../prompts/incomplete/872-nvidia-22-kimodo-motion-engine.md). Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
 
 ## What it is
 

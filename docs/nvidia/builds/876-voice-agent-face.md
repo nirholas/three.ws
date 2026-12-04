@@ -1,6 +1,6 @@
 # Design: a 3D face for NVIDIA's Nemotron Voice Agent blueprint
 
-**Status:** planned, not built. Work order: [876](../../../prompts/finish/876-nvidia-26-voice-agent-blueprint-face.md). Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
+**Status:** planned, not built. Work order: [876](../../../prompts/incomplete/876-nvidia-26-voice-agent-blueprint-face.md). Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
 
 ## What it is
 

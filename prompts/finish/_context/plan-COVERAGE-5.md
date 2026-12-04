@@ -50,7 +50,7 @@ Rows `docs/x-posts/3d-ar-studio-launch.md` to `packages/clash-mcp/README.md` of 
 | `docs/x402-settlement-pending.md` | no-open-work | shipped pending-settlement behavior reference, no open items verified in code |
 | `docs/x402-solana-july-roundup-response.md` | not-a-plan | published social copy responding to a roundup post |
 | `docs/x402-studio.md` | no-open-work | shipped merchant console reference, no open items verified in code |
-| `docs/x402-upto.md` | order | [750](../750-plan-x402-batch-settlement-durable-vouchers.md). batch-settlement finding: no durable voucher store, worker or hooks exist |
+| `docs/x402-upto.md` | order | [750](../../incomplete/750-plan-x402-batch-settlement-durable-vouchers.md). batch-settlement finding: no durable voucher store, worker or hooks exist |
 | `docs/x402-vscode.md` | no-open-work | shipped VS Code extension reference, no open items verified in code |
 | `docs/x402.md` | order | [284](../284-plan-x402-skill-invoke-idempotent-replay.md). invoke Idempotency-Key documented as not enforced; consumed intent re-402s |
 | `docs/zauth/database.md` | not-a-plan | third-party provider reference docs |

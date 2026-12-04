@@ -1,6 +1,6 @@
 # Design: our own Audio2Face-3D face service
 
-**Status:** planned, not built. Work order: [871](../../../prompts/finish/871-nvidia-21-self-hosted-audio2face-worker.md). Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
+**Status:** planned, not built. Work order: [871](../../../prompts/incomplete/871-nvidia-21-self-hosted-audio2face-worker.md). Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
 
 ## What it is
 

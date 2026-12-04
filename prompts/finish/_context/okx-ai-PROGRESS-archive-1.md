@@ -221,7 +221,7 @@ beat that predates them).
 
 ### Also fixed
 
-`prompts/finish/907-backlog-08-okx-chat-bot-always-on.md` no longer opens with the
+`prompts/awaiting-owner/907-backlog-08-okx-chat-bot-always-on.md` no longer opens with the
 instruction that caused this. It now leads with "do NOT start a local daemon", carries the
 measured state, and its definition-of-done lines carry per-line verdicts instead of empty
 boxes. The peer session below left that file alone on the understanding that every order in

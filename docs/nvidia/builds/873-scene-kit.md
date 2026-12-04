@@ -1,6 +1,6 @@
 # Design: one scene idea becomes a matched kit of props
 
-**Status:** planned, not built. Work order: [873](../../../prompts/finish/873-nvidia-23-scene-kit-from-one-prompt.md). Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
+**Status:** planned, not built. Work order: [873](../../../prompts/incomplete/873-nvidia-23-scene-kit-from-one-prompt.md). Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
 
 ## What it is
 

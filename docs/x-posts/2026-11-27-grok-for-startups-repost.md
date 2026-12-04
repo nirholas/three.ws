@@ -6,7 +6,7 @@ House voice: one link per post, no hashtags, no emoji, no dashes. The account ha
 
 ## Status: final assembly runs last
 
-The thread text and cards are final except for the refreshed usage numbers in posts 3 and 10 and the article link in post 12. Order [452](../../prompts/finish/452-grok-fix-02-repost-thread-honest.md) refreshes the numbers, confirms every surface each post names is live and checks every link. Post order on the day: delete the 2026-11-25 thread, publish the companion article, paste its link into post 12, then post the thread.
+The thread text and cards are final except for the refreshed usage numbers in posts 3 and 10 and the article link in post 12. Order [452](../../prompts/incomplete/452-grok-fix-02-repost-thread-honest.md) refreshes the numbers, confirms every surface each post names is live and checks every link. Post order on the day: delete the 2026-11-25 thread, publish the companion article, paste its link into post 12, then post the thread.
 
 The `[NEW]` markers are notes for us, not post text. Strip them when pasting.
 

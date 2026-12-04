@@ -73,9 +73,9 @@ Rows `docs/agent-system.md` to `docs/ops/ibm-hosted-page-audit.md` of the per-fi
 | `docs/assistant-widget.md` | no-open-work | shipped reference doc |
 | `docs/atlas.md` | no-open-work | shipped reference doc |
 | `docs/atomic.md` | no-open-work | shipped reference doc |
-| `docs/audit/console-sweep-2026-09-04.md` | order | [275](../275-plan-site-console-resweep-and-fix.md). Stale sweep, superseded by a fresh quiet-box run. |
-| `docs/audit/console-sweep-2026-09-07.md` | order | [275](../275-plan-site-console-resweep-and-fix.md). Stale sweep, superseded by a fresh quiet-box run. |
-| `docs/audit/console-sweep-2026-09-09.md` | order | [275](../275-plan-site-console-resweep-and-fix.md). 31 failing routes mostly load flake; re-sweep needed. |
+| `docs/audit/console-sweep-2026-09-04.md` | order | [275](../../incomplete/275-plan-site-console-resweep-and-fix.md). Stale sweep, superseded by a fresh quiet-box run. |
+| `docs/audit/console-sweep-2026-09-07.md` | order | [275](../../incomplete/275-plan-site-console-resweep-and-fix.md). Stale sweep, superseded by a fresh quiet-box run. |
+| `docs/audit/console-sweep-2026-09-09.md` | order | [275](../../incomplete/275-plan-site-console-resweep-and-fix.md). 31 failing routes mostly load flake; re-sweep needed. |
 | `docs/audit/python-deps-2026-09-07.md` | order | [725](../725-plan-workers-python-osv-residual-bumps.md). Most items fixed; 84 advisories on 9 pins remain by live scan. |
 | `docs/authentication.md` | no-open-work | shipped reference doc |
 | `docs/autonomous-economy.md` | no-open-work | shipped reference doc |
@@ -309,7 +309,7 @@ Rows `docs/agent-system.md` to `docs/ops/ibm-hosted-page-audit.md` of the per-fi
 | `docs/huggingface-3d-ai-agent-platform.md` | not-a-plan | published article |
 | `docs/huggingface-agent-feedback-loop.md` | not-a-plan | published article |
 | `docs/huggingface.md` | no-open-work | integration reference |
-| `docs/i18n.md` | order | [262](../262-plan-i18n-restore-language-picker-manifest.md). manifest lists only English; 623 keys missing in all locales |
+| `docs/i18n.md` | order | [262](../../incomplete/262-plan-i18n-restore-language-picker-manifest.md). manifest lists only English; 623 keys missing in all locales |
 | `docs/ibm-community-any-skeleton-animation-post.md` | not-a-plan | published community post |
 | `docs/ibm-community-any-skeleton-animation-thread.md` | not-a-plan | social thread |
 | `docs/ibm-community-article.md` | not-a-plan | published article |

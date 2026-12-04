@@ -1,6 +1,6 @@
 # Design: physics-checked simulation-ready assets
 
-**Status:** planned, not built. Work order: [875](../../../prompts/finish/875-nvidia-25-physics-validated-simready.md). Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
+**Status:** planned, not built. Work order: [875](../../../prompts/incomplete/875-nvidia-25-physics-validated-simready.md). Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
 
 ## What it is
 

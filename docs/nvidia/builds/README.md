@@ -2,7 +2,7 @@
 
 Written 2026-11-26. This is the plan for the nine builds that came out of the
 [NVIDIA showcase research](../../nvidia-showcase-research.md). Each build has a
-design doc in this folder and a work order in `prompts/finish/` that one agent
+design doc in this folder and a work order in `prompts/incomplete/` that one agent
 runs from start to finish.
 
 Nothing on this page is shipped unless its status says so. A NVIDIA technology
@@ -21,15 +21,15 @@ is "under evaluation", here and in everything we send NVIDIA.
 
 | # | Build | Design | Order | New GPU service | The number it leaves behind | Status |
 |---|---|---|---|---|---|---|
-| 1 | Our own Audio2Face-3D face service | [871](871-self-hosted-audio2face.md) | [order](../../../prompts/finish/871-nvidia-21-self-hosted-audio2face-worker.md) | yes | share of talking-avatar requests that get real facial animation; cold and warm latency; match against the hosted lane | planned |
-| 2 | Kimodo motion engine beside the current one | [872](872-kimodo-motion-engine.md) | [order](../../../prompts/finish/872-nvidia-22-kimodo-motion-engine.md) | yes | success rate, latency and quality scores on the same 40 prompts through both engines | planned |
-| 3 | One scene idea becomes a matched kit of props | [873](873-scene-kit.md) | [order](../../../prompts/finish/873-nvidia-23-scene-kit-from-one-prompt.md) | no | time from one sentence to a finished kit; objects per kit that pass | planned |
-| 4 | three.ws tools for NemoClaw agents under an OpenShell policy | [874](874-nemoclaw-openshell.md) | [order](../../../prompts/finish/874-nvidia-24-nemoclaw-openshell-integration.md) | no | three recorded end-to-end runs; a policy proven to deny what it should | planned |
-| 5 | Physics-checked simulation-ready assets | [875](875-physics-checked-simready.md) | [order](../../../prompts/finish/875-nvidia-25-physics-validated-simready.md) | maybe | pass rate by object class over 200 real exports | planned |
-| 6 | A 3D face for NVIDIA's Nemotron Voice Agent blueprint | [876](876-voice-agent-face.md) | [order](../../../prompts/finish/876-nvidia-26-voice-agent-blueprint-face.md) | no | audio-to-mouth offset (median and 95th percentile); latency the face adds | planned |
-| 7 | A watch for NVIDIA contests, calls and events | [877](877-opportunity-watch.md) | [order](../../../prompts/finish/877-nvidia-27-nvidia-contest-and-event-watch.md) | no | opportunities caught with their deadlines; zero duplicate alerts | planned |
-| 8 | An avatar that says one line in every supported language | [878](878-multilingual-avatar.md) | [order](../../../prompts/finish/878-nvidia-28-multilingual-talking-avatar.md) | no | per language: time to first audio, time to first face frame, translation check score | planned |
-| 9 | An open pack of simulation-ready props made by Forge | [879](879-simready-prop-pack.md) | [order](../../../prompts/finish/879-nvidia-29-open-simready-prop-dataset.md) | no | validated assets in the pack; pass rate by class; time and GPU cost per asset | planned |
+| 1 | Our own Audio2Face-3D face service | [871](871-self-hosted-audio2face.md) | [order](../../../prompts/incomplete/871-nvidia-21-self-hosted-audio2face-worker.md) | yes | share of talking-avatar requests that get real facial animation; cold and warm latency; match against the hosted lane | planned |
+| 2 | Kimodo motion engine beside the current one | [872](872-kimodo-motion-engine.md) | [order](../../../prompts/incomplete/872-nvidia-22-kimodo-motion-engine.md) | yes | success rate, latency and quality scores on the same 40 prompts through both engines | planned |
+| 3 | One scene idea becomes a matched kit of props | [873](873-scene-kit.md) | [order](../../../prompts/incomplete/873-nvidia-23-scene-kit-from-one-prompt.md) | no | time from one sentence to a finished kit; objects per kit that pass | planned |
+| 4 | three.ws tools for NemoClaw agents under an OpenShell policy | [874](874-nemoclaw-openshell.md) | [order](../../../prompts/incomplete/874-nvidia-24-nemoclaw-openshell-integration.md) | no | three recorded end-to-end runs; a policy proven to deny what it should | planned |
+| 5 | Physics-checked simulation-ready assets | [875](875-physics-checked-simready.md) | [order](../../../prompts/incomplete/875-nvidia-25-physics-validated-simready.md) | maybe | pass rate by object class over 200 real exports | planned |
+| 6 | A 3D face for NVIDIA's Nemotron Voice Agent blueprint | [876](876-voice-agent-face.md) | [order](../../../prompts/incomplete/876-nvidia-26-voice-agent-blueprint-face.md) | no | audio-to-mouth offset (median and 95th percentile); latency the face adds | planned |
+| 7 | A watch for NVIDIA contests, calls and events | [877](877-opportunity-watch.md) | [order](../../../prompts/incomplete/877-nvidia-27-nvidia-contest-and-event-watch.md) | no | opportunities caught with their deadlines; zero duplicate alerts | planned |
+| 8 | An avatar that says one line in every supported language | [878](878-multilingual-avatar.md) | [order](../../../prompts/incomplete/878-nvidia-28-multilingual-talking-avatar.md) | no | per language: time to first audio, time to first face frame, translation check score | planned |
+| 9 | An open pack of simulation-ready props made by Forge | [879](879-simready-prop-pack.md) | [order](../../../prompts/incomplete/879-nvidia-29-open-simready-prop-dataset.md) | no | validated assets in the pack; pass rate by class; time and GPU cost per asset | planned |
 
 ## If you cannot run all nine at once
 

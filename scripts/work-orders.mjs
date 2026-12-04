@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// work-orders.mjs: run the open work-order queue (prompts/finish/) in parallel.
+// work-orders.mjs: run the open work-order queue (prompts/incomplete/) in parallel.
 //
 // evolve.mjs works that queue one order at a time, in its own worktree, and
 // leaves the 900 band alone. This runner is for clearing the queue: it starts
@@ -53,7 +53,7 @@ const CONFIG = {
 	staggerSec: Number(env('ORDERS_STAGGER_SEC', '45')),
 };
 
-const FINISH_DIR = path.join(ROOT, 'prompts/finish');
+const QUEUE_DIR = path.join(ROOT, 'prompts/incomplete');
 const STATE_DIR = path.join(
 	execFileSync('git', ['-C', ROOT, 'rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' }).trim(),
 	'work-orders',
@@ -105,7 +105,7 @@ export function pickOrders(files, { attempts = {}, running = new Set(), first = 
 
 /** Where an order file is now: still open, waiting on the owner, archived, or gone. */
 export function orderLocation(file, root = ROOT) {
-	for (const where of ['finish', 'awaiting-owner', 'archive']) {
+	for (const where of ['incomplete', 'awaiting-owner', 'archive']) {
 		if (existsSync(path.join(root, 'prompts', where, file))) return where;
 	}
 	return 'missing';
@@ -136,7 +136,7 @@ End your final message with exactly one line in this form:
 EVOLVE_RESULT: <done|partial|blocked> | <one sentence on what shipped or what remains>`;
 
 export function sessionPrompt(file, attempt = 1, maxAttempts = CONFIG.maxAttempts) {
-	return `Run the work order prompts/finish/${file}. Read it completely, then execute it to 100%: its operating clause, its step 0 re-derivation of the current state, every task, and every line of its definition of done. The order was written days ago, so trust what you measure now over what it says was true then.
+	return `Run the work order prompts/incomplete/${file}. Read it completely, then execute it to 100%: its operating clause, its step 0 re-derivation of the current state, every task, and every line of its definition of done. The order was written days ago, so trust what you measure now over what it says was true then.
 
 Do the work properly: real implementations against real APIs, bug fixes test-first, UI exercised in a real browser, docs and the changelog entry written. No shortcuts, no stubs, nothing left "for later".
 
@@ -183,8 +183,8 @@ function freeGb() {
 	return (s.bavail * s.bsize) / 1e9;
 }
 
-function finishFiles() {
-	return existsSync(FINISH_DIR) ? readdirSync(FINISH_DIR).filter((f) => f.endsWith('.md')) : [];
+function queueFiles() {
+	return existsSync(QUEUE_DIR) ? readdirSync(QUEUE_DIR).filter((f) => f.endsWith('.md')) : [];
 }
 
 function headCommit() {
@@ -278,7 +278,7 @@ async function loop({ concurrency, first, last, only, skip, hours }) {
 	};
 	saveState(state);
 	writeFileSync(CONTROL_FILE, JSON.stringify({ concurrency }));
-	const pick = (running) => pickOrders(finishFiles(), { attempts: state.attempts, running, first, last, only, skip, maxAttempts: CONFIG.maxAttempts });
+	const pick = (running) => pickOrders(queueFiles(), { attempts: state.attempts, running, first, last, only, skip, maxAttempts: CONFIG.maxAttempts });
 	log(`work orders started: ${pick(new Set()).length} runnable, ${concurrency} parallel, model ${CONFIG.model}${state.deadline ? `, until ${new Date(state.deadline).toISOString()}` : ', until the queue is empty'}`);
 
 	const running = new Map();
@@ -296,7 +296,7 @@ async function loop({ concurrency, first, last, only, skip, hours }) {
 		delete state.running[file];
 		if (verdict.limited) {
 			limitedUntil = Date.now() + CONFIG.limitBackoffMin * 60_000;
-		} else if (where === 'finish') {
+		} else if (where === 'incomplete') {
 			state.attempts[file] = attempt;
 		}
 		saveState(state);
@@ -396,7 +396,7 @@ function status() {
 		return;
 	}
 	const pid = daemonPid();
-	const files = finishFiles();
+	const files = queueFiles();
 	const runningNow = pid ? state.running || {} : {};
 	const runnable = pickOrders(files, { attempts: state.attempts, running: new Set(Object.keys(runningNow)), first: state.first, last: state.last, only: state.only, skip: state.skip, maxAttempts: CONFIG.maxAttempts });
 	const parked = files.filter((f) => (state.attempts?.[f] || 0) >= CONFIG.maxAttempts);
@@ -417,7 +417,7 @@ function status() {
 		for (const r of runs.slice(-15)) console.log(`  ${r.at.slice(11, 16)} ${r.order.slice(0, 3)} ${r.outcome} -> ${r.now}, ${r.minutes} min. ${r.summary}`);
 	}
 	if (parked.length) {
-		console.log('\nParked (still in prompts/finish/, read the "Runner status" paragraph in each):');
+		console.log('\nParked (still in prompts/incomplete/, read the "Runner status" paragraph in each):');
 		for (const f of parked) console.log(`  ${f}`);
 	}
 	if (existsSync(HELD_DIR) && readdirSync(HELD_DIR).length) console.log(`\nHeld for the coin commit gate: ${HELD_DIR}`);

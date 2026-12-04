@@ -136,7 +136,7 @@ Rows `packages/companion-sdk/README.md` to `robinhood/robinhood-chain-examples/e
 | `prompts/finish/_context/beat-00-CONTEXT.md` | shipped | beat lane done |
 | `prompts/finish/_context/beat-PROGRESS.md` | shipped | beat lane done |
 | `prompts/finish/_context/best3d-00-CONTEXT.md` | no-open-work | context only |
-| `prompts/finish/_context/best3d-PROGRESS.md` | order | [263](../../awaiting-owner/947-plan-ops-gpu-worker-images-redeploy-and-drift-check.md), [751](../751-plan-forge-quality-bench-fleet-ceilings-remeasure.md). remaining items are undeployed GPU lanes and stale quality numbers |
+| `prompts/finish/_context/best3d-PROGRESS.md` | order | [263](../../awaiting-owner/947-plan-ops-gpu-worker-images-redeploy-and-drift-check.md), [751](../../incomplete/751-plan-forge-quality-bench-fleet-ceilings-remeasure.md). remaining items are undeployed GPU lanes and stale quality numbers |
 | `prompts/finish/_context/elevate-00-CONTEXT.md` | no-open-work | context only |
 | `prompts/finish/_context/event-00-CONTEXT.md` | not-a-plan | event context |
 | `prompts/finish/_context/event-PROGRESS.md` | no-open-work | event copy, nothing agent-doable open |
@@ -160,19 +160,19 @@ Rows `packages/companion-sdk/README.md` to `robinhood/robinhood-chain-examples/e
 | `prompts/finish/_context/partners-PROGRESS.md` | covered-by-existing:085-partners-02-animation-library-license.md | open partner items have existing orders |
 | `prompts/finish/_context/production-100-00-INDEX.md` | order | [724](../../awaiting-owner/724-plan-play-multiplayer-redis-scale-out.md). multiplayer single-instance row |
 | `prompts/finish/_context/production-100-OWNER-ACTIONS.md` | order | [249](../249-plan-ops-db-storage-cap-archive-and-reclaim.md), [263](../../awaiting-owner/947-plan-ops-gpu-worker-images-redeploy-and-drift-check.md), [271](../../awaiting-owner/271-plan-ops-world-health-retired-state.md). rows 32, 31/38/46/67/69/71, 68; rest owner-only |
-| `prompts/finish/_context/production-100-PROGRESS.md` | order | [262](../262-plan-i18n-restore-language-picker-manifest.md). untranslated locale keys; rest shipped |
+| `prompts/finish/_context/production-100-PROGRESS.md` | order | [262](../../incomplete/262-plan-i18n-restore-language-picker-manifest.md). untranslated locale keys; rest shipped |
 | `prompts/finish/_context/quality-bar-_shared.md` | not-a-plan | shared rules |
-| `prompts/finish/_context/quality-bar-README.md` | order | [733](../733-plan-web-mobile-core-vitals-remeasure-and-fix.md). stale mobile baseline |
-| `prompts/finish/_context/roadmap-00-README.md` | order | [754](../754-plan-factcheck-benchmark-evidence-ranking-and-publish.md). fact-check benchmark rung |
+| `prompts/finish/_context/quality-bar-README.md` | order | [733](../../incomplete/733-plan-web-mobile-core-vitals-remeasure-and-fix.md). stale mobile baseline |
+| `prompts/finish/_context/roadmap-00-README.md` | order | [754](../../incomplete/754-plan-factcheck-benchmark-evidence-ranking-and-publish.md). fact-check benchmark rung |
 | `prompts/finish/_context/roadmap-REUSE-MAP.md` | not-a-plan | reuse map |
-| `prompts/finish/_context/swarm-100-README.md` | order | [275](../275-plan-site-console-resweep-and-fix.md). console sweep failures |
+| `prompts/finish/_context/swarm-100-README.md` | order | [275](../../incomplete/275-plan-site-console-resweep-and-fix.md). console sweep failures |
 | `prompts/finish/_context/x-grok-00-CONTEXT.md` | no-open-work | context only |
 | `prompts/finish/_context/x-grok-PROGRESS.md` | covered-by-existing:023-x-grok-01-connector-compat-probe.md | open items have existing x-grok orders |
 | `prompts/finish/023-x-grok-01-connector-compat-probe.md` | excluded | already a work order in the queue |
 | `prompts/finish/024-x-grok-02-cloud-agent-rate-limits.md` | excluded | already a work order in the queue |
 | `prompts/finish/941-x-grok-17-xai-remote-mcp-e2e.md` | excluded | already a work order in the queue |
 | `prompts/finish/942-best3d-01-trellis2-default-lane.md` | excluded | already a work order in the queue |
-| `prompts/finish/943-best3d-02-pixal3d-multiview.md` | excluded | already a work order in the queue |
+| `prompts/incomplete/943-best3d-02-pixal3d-multiview.md` | excluded | already a work order in the queue |
 | `prompts/awaiting-owner/944-best3d-03-rig-anything.md` | excluded | already a work order in the queue |
 | `prompts/awaiting-owner/945-best3d-04-editable-parts.md` | excluded | already a work order in the queue |
 | `prompts/finish/074-best3d-08-webgpu-tsl-path.md` | excluded | already a work order in the queue |
@@ -209,12 +209,12 @@ Rows `packages/companion-sdk/README.md` to `robinhood/robinhood-chain-examples/e
 | `prompts/archive/626-beat-26-metered-openai-compatible-router.md` | excluded | already a work order in the queue |
 | `prompts/finish/627-beat-27-launch-fee-and-holder-reward-features.md` | excluded | already a work order in the queue |
 | `prompts/awaiting-owner/902-backlog-01-x402-settle-runway.md` | excluded | already a work order in the queue |
-| `prompts/finish/907-backlog-08-okx-chat-bot-always-on.md` | excluded | already a work order in the queue |
+| `prompts/awaiting-owner/907-backlog-08-okx-chat-bot-always-on.md` | excluded | already a work order in the queue |
 | `prompts/awaiting-owner/911-okx-ai-08-forge-relisting.md` | excluded | already a work order in the queue |
 | `prompts/awaiting-owner/913-okx-ai-04-e2e-real-payment-test.md` | excluded | already a work order in the queue |
 | `prompts/awaiting-owner/914-okx-ai-07-final-audit-and-watch.md` | excluded | already a work order in the queue |
 | `prompts/awaiting-owner/917-roadmap-pumpfun-trading.md` | excluded | already a work order in the queue |
-| `prompts/finish/918-roadmap-pumpfun-trading-arena.md` | excluded | already a work order in the queue |
+| `prompts/incomplete/918-roadmap-pumpfun-trading-arena.md` | excluded | already a work order in the queue |
 | `prompts/awaiting-owner/919-parity-09-ship-and-publish.md` | excluded | already a work order in the queue |
 | `prompts/finish/920-parity-10-community-skill-registry.md` | excluded | already a work order in the queue |
 | `prompts/awaiting-owner/921-parity-11-directory-listings.md` | excluded | already a work order in the queue |
@@ -392,7 +392,7 @@ Rows `packages/companion-sdk/README.md` to `robinhood/robinhood-chain-examples/e
 | `robinhood/hood-tokenlist/README.md` | no-open-work | reference README for shipped package, no open-work markers |
 | `robinhood/hood-traders/README.md` | no-open-work | reference README for shipped package, no open-work markers |
 | `robinhood/hood402/facilitator/README.md` | no-open-work | reference README for shipped package, no open-work markers |
-| `robinhood/hood402/INTEGRATION.md` | order | [756](../756-plan-robinhood-hood402-x402-payment-rail.md). plan never executed; no hood402 usage in api/ |
+| `robinhood/hood402/INTEGRATION.md` | order | [756](../../incomplete/756-plan-robinhood-hood402-x402-payment-rail.md). plan never executed; no hood402 usage in api/ |
 | `robinhood/hood402/README.md` | no-open-work | reference README for shipped package, no open-work markers |
 | `robinhood/hoodkit/examples/react-demo/README.md` | no-open-work | reference README for shipped package, no open-work markers |
 | `robinhood/hoodkit/README.md` | no-open-work | reference README for shipped package, no open-work markers |

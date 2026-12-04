@@ -16,7 +16,7 @@ Rows `docs/ops/image-selfie-3d-review-2026-10-09.md` to `docs/x-partner-series.m
 | `docs/ops/payment-outcomes.md` | no-open-work | reference |
 | `docs/ops/play-store-developer-page.md` | owner-only | Play Console steps |
 | `docs/ops/production-log-triage.md` | no-open-work | runbook; used as context for rpc and alerts orders |
-| `docs/ops/production-sweep-2026-09-15.md` | order | [262](../262-plan-i18n-restore-language-picker-manifest.md). only surviving finding is the i18n backlog; rest re-measured and resolved |
+| `docs/ops/production-sweep-2026-09-15.md` | order | [262](../../incomplete/262-plan-i18n-restore-language-picker-manifest.md). only surviving finding is the i18n backlog; rest re-measured and resolved |
 | `docs/ops/pump-upstream-watch.md` | no-open-work | reference |
 | `docs/ops/README.md` | no-open-work | index |
 | `docs/ops/redis.md` | no-open-work | reference |
@@ -25,11 +25,11 @@ Rows `docs/ops/image-selfie-3d-review-2026-10-09.md` to `docs/x-partner-series.m
 | `docs/ops/search-indexing.md` | owner-only | Search Console and indexing submissions |
 | `docs/ops/security-exceptions.md` | no-open-work | reference |
 | `docs/ops/seo-keyword-plan.md` | not-a-plan | keyword strategy content |
-| `docs/ops/site-health-audit-2026-09-15.md` | order | [262](../262-plan-i18n-restore-language-picker-manifest.md). i18n lint backlog; other findings covered by site-console-resweep-and-fix |
+| `docs/ops/site-health-audit-2026-09-15.md` | order | [262](../../incomplete/262-plan-i18n-restore-language-picker-manifest.md). i18n lint backlog; other findings covered by site-console-resweep-and-fix |
 | `docs/ops/sniper-fleet-review-2026-10-01.md` | order | [980](../980-plan-sniper-moonbag-manager-and-latency-telemetry.md). plan items 9 and 11 unbuilt; 8 and 12 are on-chain owner actions |
 | `docs/ops/solana-rpc-lanes.md` | order | [268](../268-plan-solana-rpc-call-volume-budget-and-read-cache.md). live rpc_lanes degraded |
 | `docs/ops/stranded-wallets.md` | order | [972](../../awaiting-owner/972-plan-wallet-key-dedicated-reseal-rotation.md). shared key finding and rotation tooling |
-| `docs/ops/swarm-100-audit.md` | order | [262](../262-plan-i18n-restore-language-picker-manifest.md). only open finding is i18n coverage |
+| `docs/ops/swarm-100-audit.md` | order | [262](../../incomplete/262-plan-i18n-restore-language-picker-manifest.md). only open finding is i18n coverage |
 | `docs/ops/trading-bot-report.md` | no-open-work | report |
 | `docs/ops/wallet-key-migration.md` | order | [972](../../awaiting-owner/972-plan-wallet-key-dedicated-reseal-rotation.md). duplicate key values not fixed |
 | `docs/ops/wallet-rescue.md` | owner-only | moves real funds, owner action |
@@ -201,11 +201,11 @@ Rows `docs/ops/image-selfie-3d-review-2026-10-09.md` to `docs/x-partner-series.m
 | `docs/research/oss-landscape-2026-10-notes/agent-commerce.md` | no-open-work | research notes; actionable items captured in the oss-landscape orders |
 | `docs/research/oss-landscape-2026-10-notes/agent-frameworks.md` | no-open-work | research notes; actionable items captured in the oss-landscape orders |
 | `docs/research/oss-landscape-2026-10-notes/avatars-voice.md` | no-open-work | research notes; actionable items captured in the oss-landscape orders |
-| `docs/research/oss-landscape-2026-10-notes/chat-memory-evals.md` | order | [759](../759-plan-memory-temporal-facts-benchmark-scores.md). feeds temporal memory order |
+| `docs/research/oss-landscape-2026-10-notes/chat-memory-evals.md` | order | [759](../../incomplete/759-plan-memory-temporal-facts-benchmark-scores.md). feeds temporal memory order |
 | `docs/research/oss-landscape-2026-10-notes/coding-mcp-skills.md` | no-open-work | research notes; actionable items captured in the oss-landscape orders |
 | `docs/research/oss-landscape-2026-10-notes/irl-home-robotics.md` | no-open-work | research notes; actionable items captured in the oss-landscape orders |
 | `docs/research/oss-landscape-2026-10-notes/worlds-engines.md` | no-open-work | research notes; actionable items captured in the oss-landscape orders |
-| `docs/research/oss-landscape-2026-10.md` | order | [760](../760-plan-agent-ag-ui-event-stream.md), [773](../773-plan-identity-web-bot-auth-signed-requests.md), [759](../759-plan-memory-temporal-facts-benchmark-scores.md), [732](../732-plan-screen-autonomous-browser-agent-owner-lease.md), [766](../../awaiting-owner/766-plan-play-generative-npc-loop.md). gaps 5 8 10 12 14; others covered by existing orders |
+| `docs/research/oss-landscape-2026-10.md` | order | [760](../760-plan-agent-ag-ui-event-stream.md), [773](../773-plan-identity-web-bot-auth-signed-requests.md), [759](../../incomplete/759-plan-memory-temporal-facts-benchmark-scores.md), [732](../732-plan-screen-autonomous-browser-agent-owner-lease.md), [766](../../awaiting-owner/766-plan-play-generative-npc-loop.md). gaps 5 8 10 12 14; others covered by existing orders |
 | `docs/research/solana-robinhood-playbook-2026-10.md` | order | [975](../975-plan-robinhood-crypto-connector-spend-capped.md), [710](../710-plan-agent-follow-button-capped-copy-trading.md), 735 (shipped). items 4 7 8; others covered by 548 512 627 622 958 |
 | `docs/resilience.md` | no-open-work | shipped reference |
 | `docs/restyle.md` | no-open-work | shipped reference |
@@ -242,7 +242,7 @@ Rows `docs/ops/image-selfie-3d-review-2026-10-09.md` to `docs/x-partner-series.m
 | `docs/shopify-app.md` | covered-by-existing:production-100-OWNER-ACTIONS.md row 54 | app shipped (order 091 closed 2026-11-04); remaining is Partner account setup in owner actions |
 | `docs/short-form-venue-kit-2026-09.md` | not-a-plan | paste-ready posting copy, needs owner approval to post |
 | `docs/showcase.md` | no-open-work | shipped feature doc, referenced files exist, no open work |
-| `docs/sign-language.md` | order | [768](../768-plan-sign-asl-word-level-recognition.md). roadmap item 2 unbuilt; item 4 shipped (@three-ws/sign-language 0.1.1 on npm); items 1 and 3 need signers |
+| `docs/sign-language.md` | order | [768](../../incomplete/768-plan-sign-asl-word-level-recognition.md). roadmap item 2 unbuilt; item 4 shipped (@three-ws/sign-language 0.1.1 on npm); items 1 and 3 need signers |
 | `docs/signals.md` | no-open-work | shipped feature doc, referenced files exist, no open work |
 | `docs/signature-wall.md` | no-open-work | shipped feature doc, referenced files exist, no open work |
 | `docs/sim-readiness.md` | no-open-work | shipped feature doc, referenced files exist, no open work |
@@ -385,7 +385,7 @@ Rows `docs/ops/image-selfie-3d-review-2026-10-09.md` to `docs/x-partner-series.m
 | `docs/tutorials/write-a-guard.md` | excluded | end-user tutorial or example |
 | `docs/tutorials/x402-server-sdk.md` | excluded | end-user tutorial or example |
 | `docs/ui-juice.md` | no-open-work | shipped feature doc, referenced files exist, no open work |
-| `docs/ui-lint.md` | order | [789](../789-plan-tooling-ui-lint-policy-tuning.md). policy untuned to design tokens, only two pages triaged |
+| `docs/ui-lint.md` | order | [789](../../incomplete/789-plan-tooling-ui-lint-policy-tuning.md). policy untuned to design tokens, only two pages triaged |
 | `docs/uniswap-v4-hooks.md` | shipped | contracts/v4-hooks (AgentTierHook, SkinHook) built; ABI drift fixed in src/erc8004/abi.js; catalog in 549; deploys are on-chain gated |
 | `docs/upstream/home-assistant-js-websocket-resubscribe-rejection.md` | owner-only | upstream filing to the Home Assistant project is an external post by the owner |
 | `docs/user-wallet.md` | no-open-work | shipped feature doc, referenced files exist, no open work |

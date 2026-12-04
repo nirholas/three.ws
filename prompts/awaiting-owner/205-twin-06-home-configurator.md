@@ -58,5 +58,5 @@ The pre-construction vendor lets buyers configure and walk a home before it is b
 
 1. Verify every Definition of done line with the actual command output in front of you. Never claim a line you did not verify.
 2. Commit with explicit paths and a subject that describes the diff (`type(scope): what changed and why a reader cares`).
-3. If every line passes, delete this file in that commit (`git rm prompts/finish/205-twin-06-home-configurator.md`) and append a dated entry to [_context/twin-PROGRESS.md](_context/twin-PROGRESS.md) with the commit SHAs. If an owner action or outside party is the last step, finish everything else, leave this file, and log exactly what remains and who owns it.
+3. If every line passes, delete this file in that commit (`git rm prompts/awaiting-owner/205-twin-06-home-configurator.md`) and append a dated entry to [_context/twin-PROGRESS.md](_context/twin-PROGRESS.md) with the commit SHAs. If an owner action or outside party is the last step, finish everything else, leave this file, and log exactly what remains and who owns it.
 4. Final report: what step 0 measured; what changed (files and SHAs); evidence per Definition of done line; the single batched owner message if any; one-line judgment calls. No trailing questions.

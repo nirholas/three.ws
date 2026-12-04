@@ -26,7 +26,7 @@ Tripo reached out on 2026-10-09. The [brief](../../docs/partners/tripo.md) has t
 
     sed -n '/## Reply draft/,/## Related/p' docs/partners/tripo.md
     node scripts/read-service-env.mjs '^TRIPO' --names
-    ls prompts/finish | grep 084 || echo "084 done"
+    ls prompts/incomplete | grep 084 || echo "084 done"
 
 Re-read the Tripo-family job counts from `forge_creations` for the last 30 days and update the brief's table if they moved.
 

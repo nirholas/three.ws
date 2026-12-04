@@ -1,6 +1,6 @@
 # Design: an avatar that says one line in every supported language
 
-**Status:** planned, not built. Work order: [878](../../../prompts/finish/878-nvidia-28-multilingual-talking-avatar.md). Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
+**Status:** planned, not built. Work order: [878](../../../prompts/incomplete/878-nvidia-28-multilingual-talking-avatar.md). Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
 
 ## What it is
 

@@ -24,7 +24,7 @@ Each cycle picks one lane, runs one Claude Code session to completion, then rest
 |---|---|---|
 | `triage` | Production has not been swept for `EVOLVE_TRIAGE_EVERY_HOURS` (default 8) | Run the `gcp-triage` deep sweep, fix every code-side defect at the root with a test, record owner-only remainders. |
 | `scout` | The queue is empty, or thin (under `EVOLVE_QUEUE_FLOOR`, default 3) and the last scout is 6h old, or the last scout is `EVOLVE_SCOUT_EVERY_HOURS` (default 24) old | Measure the live platform (healthz, logs, tests, docs audit, live-page sweep), view it through one master from [prompts/masters/](../../prompts/masters/README.md) (rotating frontier, adversary, designer, operator, integrator), and write the top one to three findings as work orders numbered `400` to `499`. It does not build them. |
-| `queue` | Otherwise | Run the lowest-numbered runnable order in [prompts/finish/](../../prompts/finish/) to 100% and retire it, exactly as [prompts/README.md](../../prompts/README.md) describes. |
+| `queue` | Otherwise | Run the lowest-numbered runnable order in [prompts/incomplete/](../../prompts/incomplete/) to 100% and retire it, exactly as [prompts/README.md](../../prompts/README.md) describes. |
 
 An order is runnable when it is numbered below `900` (that band is owner-blocked by convention), has not used its `EVOLVE_MAX_ATTEMPTS` (default 2) tries, and has not been committed or edited in the owner's tree within the last 6 hours, which is how evolve avoids racing a session someone is running by hand. An order that runs out of attempts is listed as parked in `npm run evolve`.
 

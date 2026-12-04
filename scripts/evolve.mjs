@@ -4,7 +4,7 @@
 // A long-running loop that drives headless Claude Code (`claude -p`, billed to
 // the subscription this machine is signed in to) through three lanes:
 //
-//   queue    run the next runnable work order in prompts/finish/ to 100%
+//   queue    run the next runnable work order in prompts/incomplete/ to 100%
 //   scout    measure the platform and write new work orders, so the queue
 //            never runs dry (rotates through the masters in prompts/masters/)
 //   triage   sweep production health and fix the code-side defects it finds
@@ -281,15 +281,15 @@ export function chooseLane({ now, last = {}, runnable, config }) {
 
 /** Orders committed or edited in the owner's tree within BUSY_HOURS, so evolve leaves them alone. */
 function busyOrders() {
-	const recent = gitOut(['log', `--since=${BUSY_HOURS}.hours`, '--name-only', '--format=', 'main', '--', 'prompts/finish'], ROOT);
+	const recent = gitOut(['log', `--since=${BUSY_HOURS}.hours`, '--name-only', '--format=', 'main', '--', 'prompts/incomplete'], ROOT);
 	const names = [...recent.split('\n'), ...dirtyPaths(ROOT)]
-		.filter((p) => p.startsWith('prompts/finish/'))
+		.filter((p) => p.startsWith('prompts/incomplete/'))
 		.map((p) => path.basename(p));
 	return new Set(names);
 }
 
-function finishFiles() {
-	const dir = path.join(CONFIG.worktree, 'prompts/finish');
+function queueFiles() {
+	const dir = path.join(CONFIG.worktree, 'prompts/incomplete');
 	return existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.md')) : [];
 }
 
@@ -307,7 +307,7 @@ End your final message with exactly one line in this form:
 EVOLVE_RESULT: <done|partial|blocked> | <one sentence on what shipped or what remains>`;
 
 function queuePrompt(file) {
-	return `Run the work order prompts/finish/${file}. Read it completely, then execute it to 100%: its operating clause, step 0 re-derivation, every task, and every line of its definition of done.
+	return `Run the work order prompts/incomplete/${file}. Read it completely, then execute it to 100%: its operating clause, step 0 re-derivation, every task, and every line of its definition of done.
 
 When every line of the definition of done is verified, retire the order exactly as prompts/README.md describes: append to its campaign's PROGRESS log in prompts/finish/_context/, git mv the order file into prompts/archive/ (repointing any inbound links), and commit that as its own closing commit.
 
@@ -317,13 +317,13 @@ If a line genuinely needs an owner action, finish everything else, add the owner
 }
 
 function scoutPrompt(lens, number) {
-	return `Scout lane: keep the work queue in prompts/finish/ full of the highest-value work available, so evolve always has something worth doing.
+	return `Scout lane: keep the work queue in prompts/incomplete/ full of the highest-value work available, so evolve always has something worth doing.
 
-1. Read prompts/README.md (the work-order standard), prompts/RUN-ORDER.md, docs/ops/ISSUES.md, STRUCTURE.md, and every file name in prompts/finish/ so you never duplicate an open order.
+1. Read prompts/README.md (the work-order standard), prompts/RUN-ORDER.md, docs/ops/ISSUES.md, STRUCTURE.md, and every file name in prompts/incomplete/ so you never duplicate an open order.
 2. Measure, do not trust documents: \`curl -s https://three.ws/api/version\`, \`curl -s https://three.ws/api/healthz\`, \`git log --oneline -40\`, production error logs from the last 24h (the gcloud logging command in CLAUDE.md), \`npm run test:core\`, \`npm run audit:docs\`, and \`npm run audit:web\` (the unauthenticated live-page sweep). Run what is useful; a failing check is a finding, not a blocker.
 3. Read prompts/masters/${lens} and use its discipline as this run's lens for spotting what to build or fix.
 4. Rank everything you found with the RUN-ORDER rule: a live production defect outranks an unshipped fix, an unshipped fix outranks a new feature, and work that unblocks many orders outranks work that unblocks one. Prefer things that make three.ws better for its users, and keep Solana first.
-5. Write the top one to three as new work orders in prompts/finish/, each following the work-order standard to the letter (how-to-run line, binding clause, step 0 with exact commands, tasks with real paths, a mechanically checkable definition of done, a never-blocked table, a report format). Number them from ${number ?? 'the next free number'} upward within ${SCOUT_BAND[0]}-${SCOUT_BAND[1]}, named \`<number>-auto-<slug>.md\`. Every order you write must be runnable by an unattended agent: no step may require an owner action except the final ship. Each carries the measurements that justify it, with the date.
+5. Write the top one to three as new work orders in prompts/incomplete/, each following the work-order standard to the letter (how-to-run line, binding clause, step 0 with exact commands, tasks with real paths, a mechanically checkable definition of done, a never-blocked table, a report format). Number them from ${number ?? 'the next free number'} upward within ${SCOUT_BAND[0]}-${SCOUT_BAND[1]}, named \`<number>-auto-<slug>.md\`. Every order you write must be runnable by an unattended agent: no step may require an owner action except the final ship. Each carries the measurements that justify it, with the date.
 6. Commit the new orders (explicit paths) with a message naming what each one targets.
 
 Do not build the work yourself in this lane. Writing excellent, specific, verifiable orders is the whole job.`;
@@ -465,7 +465,7 @@ async function cycle({ forceLane, dryRun = false } = {}) {
 	const sync = syncWorktree();
 	if (sync === 'conflict') log('evolve branch conflicts with main; working on its current base until it is resolved');
 
-	const files = finishFiles();
+	const files = queueFiles();
 	const runnable = runnableOrders(files, state.attempts, CONFIG.maxAttempts, busyOrders());
 	const lane = forceLane || chooseLane({ now: Date.now(), last: state.last, runnable, config: CONFIG });
 
@@ -505,7 +505,7 @@ async function cycle({ forceLane, dryRun = false } = {}) {
 	} else {
 		fresh.last[lane] = Date.now();
 		if (lane === 'scout') fresh.scoutLens = (fresh.scoutLens || 0) + 1;
-		if (lane === 'queue' && existsSync(path.join(CONFIG.worktree, 'prompts/finish', target))) {
+		if (lane === 'queue' && existsSync(path.join(CONFIG.worktree, 'prompts/incomplete', target))) {
 			fresh.attempts[target] = (fresh.attempts[target] || 0) + 1;
 		}
 	}
@@ -608,7 +608,7 @@ function stopDaemon() {
 function status() {
 	const state = loadState();
 	const pid = daemonPid();
-	const files = existsSync(CONFIG.worktree) ? finishFiles() : readdirSync(path.join(ROOT, 'prompts/finish')).filter((f) => f.endsWith('.md'));
+	const files = existsSync(CONFIG.worktree) ? queueFiles() : readdirSync(path.join(ROOT, 'prompts/incomplete')).filter((f) => f.endsWith('.md'));
 	const busy = busyOrders();
 	const runnable = runnableOrders(files, state.attempts, CONFIG.maxAttempts, busy);
 	const parked = Object.entries(state.attempts).filter(([f, n]) => n >= CONFIG.maxAttempts && files.includes(f));

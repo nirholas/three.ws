@@ -39,7 +39,7 @@ On 2026-11-03 every tracked markdown file in this repository (2969 of them) was 
 | 259 | [Expose self-custody signing, session keys, key export and balance history as routes, tools and wallet UI](../../awaiting-owner/259-plan-wallet-self-custody-routes-export-history.md) | wallet | 84 |
 | 260 | [Close the 2026-10-25 security audit (32 unvalidated findings) and sweep the seven surfaces it never reached](../260-plan-security-close-oct25-audit-and-sweep-gaps.md) | security | 82 |
 | 261 | [Give the learning loop its owner surface: /settings/memory, memory and user-model routes, learned-skill review](../261-plan-agent-memory-settings-page-and-api.md) | agent | 78 |
-| 262 | [Restore the 85-language picker by closing the missing keys, draining the lint backlog and republishing the locale manifest](../262-plan-i18n-restore-language-picker-manifest.md) | i18n | 78 |
+| 262 | [Restore the 85-language picker by closing the missing keys, draining the lint backlog and republishing the locale manifest](../../incomplete/262-plan-i18n-restore-language-picker-manifest.md) | i18n | 78 |
 | 263 | [Redeploy the stale GPU worker images that carry already-shipped fixes, and add a drift check so a worker fix cannot sit unbuilt again](../../awaiting-owner/947-plan-ops-gpu-worker-images-redeploy-and-drift-check.md) | ops | 78 |
 | 264 | [Deleted accounts are permanently purged after 30 days, as the privacy policy promises](../264-plan-auth-purge-deleted-accounts-after-30-days.md) | auth | 74 |
 | 265 | [Proof of custody anchors on Solana again: 522 epochs, zero anchored, public integrity page down](../265-plan-custody-proof-anchor-restore.md) | custody | 74 |
@@ -52,7 +52,7 @@ On 2026-11-03 every tracked markdown file in this repository (2969 of them) was 
 | 272 | [Ship the three-ws-agent command, terminal UI, slash commands, subagents, local cron and gateway on top of the finished agent-cli runtime core](../272-plan-agent-cli-tui-slash-commands-and-entrypoints.md) | agent-cli | 66 |
 | 273 | [Forge image lanes drop the non-commercial RMBG-1.4 matte and move off the retired Gemini image model](../273-plan-forge-image-lane-licence-and-model-currency.md) | forge | 66 |
 | 274 | [Platform fee events table records every fee taken, reconcilable against revenue and chain](../274-plan-payments-platform-fee-events-ledger.md) | payments | 66 |
-| 275 | [Re-run the full console sweep on a quiet box, fix every real error, and gate the result with a baseline](../275-plan-site-console-resweep-and-fix.md) | site | 66 |
+| 275 | [Re-run the full console sweep on a quiet box, fix every real error, and gate the result with a baseline](../../incomplete/275-plan-site-console-resweep-and-fix.md) | site | 66 |
 | 276 | [Fix the agent launch funnel by auto-drafting a coin plan and instrumenting each step](../../awaiting-owner/949-plan-launch-funnel-default-coin-path.md) | launch | 64 |
 | 277 | [Fix the functional defects filming found on concierge, agent-identities, embed-doctor, tty, herald, stream, validation and labs](../277-plan-site-announced-surfaces-defect-sweep.md) | site | 64 |
 | 278 | [Make every @three-ws/agents SDK method hit a real mounted /api/v1 route, add the missing test suite, and leave the package one command from npm](../278-plan-agents-sdk-route-parity-and-release-readiness.md) | agents-sdk | 58 |
@@ -102,7 +102,7 @@ On 2026-11-03 every tracked markdown file in this repository (2969 of them) was 
 | 730 | [Dense per-subject face geometry by differentiable fit on the RTX PRO 6000](../730-plan-avatar-dense-identity-fit-rtx.md) | avatar | 52 |
 | 731 | [Turn a diorama sentence into a shareable microgame with win conditions, spawn rules and the walk controller](../../awaiting-owner/731-plan-diorama-text-to-microgame-win-rules.md) | diorama | 52 |
 | 732 | [Let an agent drive the screen browser autonomously with the owner lease as instant interrupt](../732-plan-screen-autonomous-browser-agent-owner-lease.md) | screen | 52 |
-| 733 | [Re-measure mobile performance on the worst pages and cut LCP, blocking time and layout shift to budget](../733-plan-web-mobile-core-vitals-remeasure-and-fix.md) | web | 52 |
+| 733 | [Re-measure mobile performance on the worst pages and cut LCP, blocking time and layout shift to budget](../../incomplete/733-plan-web-mobile-core-vitals-remeasure-and-fix.md) | web | 52 |
 | 734 | [One command reports which workers are live versus built-only, with verify builds and tests for each undeployed worker](../734-plan-workers-fleet-status-and-ship-readiness.md) | workers | 52 |
 | 735 | Add a hire-this-agent Solana Blink and cover all agent Blinks in actions.json discovery (shipped) | actions | 50 |
 | 736 | [Texture the unseen 60 percent of the head from identity-gated synthesised views](../../awaiting-owner/736-plan-avatar-unseen-head-texture-synthesis.md) | avatar | 50 |
@@ -118,13 +118,13 @@ On 2026-11-03 every tracked markdown file in this repository (2969 of them) was 
 | 747 | [Memory file layer gets real semantic recall instead of substring matching](../747-plan-memory-file-layer-semantic-recall.md) | memory | 44 |
 | 748 | [Run the catalog vision gate on its own cron so seeded models are judged on appearance, not just structure](../../awaiting-owner/748-plan-seed-vision-gate-own-cron.md) | forge | 44 |
 | 749 | Clear every X content queue validator error and refilm the stale approved posts, stopping before approve (shipped) | x-content | 44 |
-| 750 | [x402 batch-settlement on Solana with a Postgres voucher store and a scheduled redemption worker](../750-plan-x402-batch-settlement-durable-vouchers.md) | x402 | 44 |
-| 751 | [Re-measure Forge model quality and rig coverage on the live fleet and record the ceilings that gate backend choice](../751-plan-forge-quality-bench-fleet-ceilings-remeasure.md) | forge | 42 |
+| 750 | [x402 batch-settlement on Solana with a Postgres voucher store and a scheduled redemption worker](../../incomplete/750-plan-x402-batch-settlement-durable-vouchers.md) | x402 | 44 |
+| 751 | [Re-measure Forge model quality and rig coverage on the live fleet and record the ceilings that gate backend choice](../../incomplete/751-plan-forge-quality-bench-fleet-ceilings-remeasure.md) | forge | 42 |
 | 752 | [@three-ws/naming-mcp can be npm-published again, with a guard so no published package depends on a private one](../752-plan-mcp-naming-publish-without-private-dependency.md) | mcp | 42 |
 | 753 | [Add a "Holders only" control to Widget Studio so token-gated embeds can be created without the API](../753-plan-embed-widget-studio-holder-gate-control.md) | embed | 40 |
-| 754 | [Fact-checker benchmark ranks evidence by source quality, runs on its cron against live sources, and publishes a verifiable accuracy score](../754-plan-factcheck-benchmark-evidence-ranking-and-publish.md) | factcheck | 40 |
+| 754 | [Fact-checker benchmark ranks evidence by source quality, runs on its cron against live sources, and publishes a verifiable accuracy score](../../incomplete/754-plan-factcheck-benchmark-evidence-ranking-and-publish.md) | factcheck | 40 |
 | 755 | [Open inference network gets a paid buyer endpoint and a node earnings ledger](../../awaiting-owner/755-plan-inference-network-buyer-endpoint-and-earnings.md) | inference | 38 |
-| 756 | [Robinhood Chain USDG becomes an accepted x402 rail through hood402, behind an env flag](../756-plan-robinhood-hood402-x402-payment-rail.md) | robinhood | 30 |
+| 756 | [Robinhood Chain USDG becomes an accepted x402 rail through hood402, behind an env flag](../../incomplete/756-plan-robinhood-hood402-x402-payment-rail.md) | robinhood | 30 |
 
 ## P3. Polish, developer experience, exploratory
 
@@ -132,16 +132,16 @@ On 2026-11-03 every tracked markdown file in this repository (2969 of them) was 
 |---|---|---|---:|
 | 757 | [Replace nvdiffrast in Forge workers with a permissively licensed rasteriser behind one bake interface](../757-plan-forge-replace-nvdiffrast-bake-rasteriser.md) | forge | 40 |
 | 758 | [Money-rail kill switch and anomaly alerting from the financial controls register](../758-plan-payments-retention-kill-switch-and-alerting.md) | payments | 40 |
-| 759 | [Add temporal validity and provenance to agent memory and score it on LoCoMo and LongMemEval](../759-plan-memory-temporal-facts-benchmark-scores.md) | memory | 38 |
+| 759 | [Add temporal validity and provenance to agent memory and score it on LoCoMo and LongMemEval](../../incomplete/759-plan-memory-temporal-facts-benchmark-scores.md) | memory | 38 |
 | 760 | [Emit AG-UI protocol events from the agent run stream](../760-plan-agent-ag-ui-event-stream.md) | agent | 36 |
-| 761 | [Bake folds applied identity morphs into vertex positions so served avatars carry only expression targets](../761-plan-avatar-parametric-identity-morph-fold.md) | avatar | 36 |
+| 761 | [Bake folds applied identity morphs into vertex positions so served avatars carry only expression targets](../../incomplete/761-plan-avatar-parametric-identity-morph-fold.md) | avatar | 36 |
 | 762 | [Build the Zed, Raycast, Poe and Gradio MCP Space packages (and an n8n node) that the listing sweep says are accepted elsewhere](../../awaiting-owner/762-plan-growth-zed-raycast-gradio-poe-listing-packages.md) | growth | 36 |
 | 763 | [Record LLM judge cost per verdict and measure trailing-stop giveback in the sniper experiment](../763-plan-sniper-experiment-judge-cost-and-exit-giveback.md) | sniper | 35 |
 | 764 | [The Solana agent SDK throws its typed errors everywhere it should and every shipped action has tests](../../awaiting-owner/764-plan-solana-sdk-typed-errors-and-test-coverage.md) | solana | 35 |
 | 765 | [First-party campaign attribution so each marketing kit's results can be measured without a third-party tool](../../awaiting-owner/765-plan-growth-campaign-attribution-ledger.md) | growth | 34 |
 | 766 | [Give /play NPCs an observation, reflection and planning loop with real wallets](../../awaiting-owner/766-plan-play-generative-npc-loop.md) | play | 34 |
 | 767 | [Finished Coin Wars results echo into the world activity ticker and the chart-screen jumbotron](../../archive/767-plan-play-war-results-ticker-jumbotron.md) | play | 32 |
-| 768 | [Webcam ASL recognition understands 250 everyday signs, not only fingerspelling](../768-plan-sign-asl-word-level-recognition.md) | sign | 32 |
+| 768 | [Webcam ASL recognition understands 250 everyday signs, not only fingerspelling](../../incomplete/768-plan-sign-asl-word-level-recognition.md) | sign | 32 |
 | 769 | [Let embedders supply the skill-trust allowlist on the agent-3d element](../769-plan-agent-skill-trust-allowlist-attributes.md) | agent | 30 |
 | 770 | [Agora citizens work as cartographers again, with diorama compose running inside the job budget](../../awaiting-owner/770-plan-agora-cartographer-profession-reactivation.md) | agora | 30 |
 | 771 | [Forge-Off themed event boards with daily windows and a landing page](../771-plan-forge-off-themed-event-boards-landing.md) | forge | 30 |
@@ -162,7 +162,7 @@ On 2026-11-03 every tracked markdown file in this repository (2969 of them) was 
 | 786 | [three.ws Drive on Android Automotive OS as its own build flavor](../786-plan-drive-android-automotive-build-flavor.md) | drive | 22 |
 | 787 | [Multi-agent stage serialises speech so agents never talk over each other](../787-plan-stage-agent-speaking-queue.md) | stage | 22 |
 | 788 | [Re-verify and correct the measured claims inside the November partner kits before they are sent](../788-plan-growth-kits-stale-claims-refresh.md) | growth | 18 |
-| 789 | [Tune the lintapple UI policy to the real design tokens and lint the core pages in one command](../789-plan-tooling-ui-lint-policy-tuning.md) | tooling | 18 |
+| 789 | [Tune the lintapple UI policy to the real design tokens and lint the core pages in one command](../../incomplete/789-plan-tooling-ui-lint-policy-tuning.md) | tooling | 18 |
 | 790 | [Rewrite api/avatars/REGENERATE.md to describe the shipped regeneration pipeline, not a stub provider](../790-plan-docs-avatar-regenerate-api-reference-refresh.md) | docs | 12 |
 
 ## Gated. The last step needs an owner action or an outside party

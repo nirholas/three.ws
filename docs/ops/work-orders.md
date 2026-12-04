@@ -1,6 +1,6 @@
 # Work-order runner: clear the queue with several sessions at once
 
-`scripts/work-orders.mjs` runs the open work orders in [prompts/finish/](../../prompts/finish/) through unattended Claude Code sessions (`claude -p`), one session per order, several at a time. It is the fast way to drain the queue. [Evolve](evolve.md) works the same queue one order at a time around the clock; [fleet evolve](fleet-evolve.md) does the equivalent for the owner's other repositories.
+`scripts/work-orders.mjs` runs the open work orders in [prompts/incomplete/](../../prompts/incomplete/) through unattended Claude Code sessions (`claude -p`), one session per order, several at a time. It is the fast way to drain the queue. [Evolve](evolve.md) works the same queue one order at a time around the clock; [fleet evolve](fleet-evolve.md) does the equivalent for the owner's other repositories.
 
 ```bash
 npm run orders:start -- --concurrency 6 --first 184,182 --last 452
@@ -13,7 +13,7 @@ Set the model with `ORDERS_MODEL` (an alias or a full id) before `orders:start`.
 
 ## What it does
 
-1. Reads `prompts/finish/` on every tick, so an order that a session retires drops out and an order someone files while it runs is picked up.
+1. Reads `prompts/incomplete/` on every tick, so an order that a session retires drops out and an order someone files while it runs is picked up.
 2. Starts the next order whenever a slot is free: the `--first` numbers in the order given, then every other order by filename (the filename is the ranking, see [RUN-ORDER.md](../../prompts/RUN-ORDER.md)), then the `--last` numbers. `--only` limits the run to the numbers named and `--skip` leaves numbers out. Starts are spaced `ORDERS_STAGGER_SEC` apart so a burst of new sessions does not stall the machine.
 3. Each session is told to run its order to 100% as [prompts/README.md](../../prompts/README.md) describes and to end one of three ways:
    - every definition-of-done line verified: the order moves to `prompts/archive/` in its own closing commit
@@ -54,7 +54,7 @@ git push threews main       # owner gate 2
 npm run deploy:gcp:full     # the CLAUDE.md deploy runbook
 ```
 
-Orders in `prompts/awaiting-owner/` each name the owner's remaining step. Parked orders are still in `prompts/finish/`; their "Runner status" paragraph says what is left.
+Orders in `prompts/awaiting-owner/` each name the owner's remaining step. Parked orders are still in `prompts/incomplete/`; their "Runner status" paragraph says what is left.
 
 ## Usage limits
 

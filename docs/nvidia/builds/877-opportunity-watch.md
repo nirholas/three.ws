@@ -1,6 +1,6 @@
 # Design: a watch for NVIDIA contests, calls and events
 
-**Status:** planned, not built. Work order: [877](../../../prompts/finish/877-nvidia-27-nvidia-contest-and-event-watch.md). Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
+**Status:** planned, not built. Work order: [877](../../../prompts/incomplete/877-nvidia-27-nvidia-contest-and-event-watch.md). Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
 
 ## What it is
 
