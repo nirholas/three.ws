@@ -103,7 +103,7 @@
 }
 .hub-btn:hover {
 	background: var(--surface-3);
-	border-color: var(--hub-hue-line);
+	border-color: color-mix(in srgb, var(--ink-bright) 30%, transparent);
 }
 .hub-btn:active {
 	transform: scale(0.97);
@@ -124,7 +124,7 @@
 	font-weight: 600;
 }
 .hub-btn-primary:hover {
-	background: color-mix(in srgb, var(--ink-bright) 86%, var(--hub-hue));
+	background: color-mix(in srgb, var(--ink-bright) 84%, var(--bg-0));
 	border-color: transparent;
 }
 .hub-btn-primary:disabled:hover {
@@ -213,6 +213,7 @@
 }
 .hub-skel-list span,
 .hub-skel-cards span,
+.hub-skel-wall span,
 .hub-frame-bones span,
 .hub-assist-skel span {
 	display: block;
@@ -232,7 +233,7 @@
 	display: contents;
 }
 .hub-skel-cards span {
-	height: 228px;
+	height: 190px;
 	border-radius: var(--radius-lg);
 }
 .hub-skel-cards-sm span {
@@ -518,9 +519,9 @@
 	gap: 6px;
 	height: 32px;
 	padding: 0 12px;
-	border: 1px solid var(--hub-hue-line);
+	border: 1px solid var(--stroke-strong);
 	border-radius: var(--radius-pill);
-	background: var(--hub-hue-soft);
+	background: var(--surface-2);
 	color: var(--ink-bright);
 	font: inherit;
 	font-size: 13px;
@@ -531,10 +532,10 @@
 		transform var(--duration-instant);
 }
 .hub-assist-btn svg {
-	color: var(--hub-hue);
+	color: var(--ink-dim);
 }
 .hub-assist-btn:hover {
-	background: color-mix(in srgb, var(--hub-hue) 24%, transparent);
+	background: var(--surface-3);
 }
 .hub-assist-btn:active {
 	transform: scale(0.97);
@@ -881,50 +882,43 @@
 	gap: 8px;
 }
 
-/* ---------- home ---------- */
+/* ---------- home ----------
+ * Neutral ground, the prompt first, then real creations. The only colour on
+ * this view comes from the renders (docs/research/3d-product-design-notes-2026-12.md). */
 .hub-home {
 	position: absolute;
 	inset: 0;
-	padding: clamp(20px, 4vw, 44px) clamp(16px, 4vw, 40px) 48px;
+	padding: clamp(24px, 5cqi, 64px) clamp(16px, 4cqi, 40px) 56px;
 	overflow-y: auto;
-	background:
-		radial-gradient(ellipse 70% 320px at 50% -60px, color-mix(in srgb, var(--hub-hue) 16%, transparent), transparent),
-		var(--hub-panel);
+	background: var(--hub-panel);
+	container: hub-home / inline-size;
 	scrollbar-width: thin;
 	scrollbar-color: var(--stroke-strong) transparent;
 }
 .hub-home > * {
-	max-width: 1120px;
+	max-width: 1180px;
 	margin-right: auto;
 	margin-left: auto;
 }
 .hub-hero {
-	max-width: 760px;
-	padding: clamp(4px, 2vw, 24px) 0 clamp(24px, 4vw, 40px);
+	max-width: 780px;
+	padding: 0 0 clamp(28px, 5cqi, 52px);
 	text-align: center;
 }
-.hub-kicker {
-	margin: 0 0 10px;
-	color: var(--hub-hue);
-	font-size: 12px;
-	font-weight: 600;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
-}
 .hub-title {
-	margin: 0 0 22px;
+	margin: 0 0 clamp(18px, 3cqi, 30px);
 	color: var(--ink-bright);
 	font-family: var(--font-display);
-	font-size: clamp(1.5rem, 1rem + 2vw, 2.4rem);
+	font-size: clamp(1.875rem, 1.1rem + 3.2cqi, 3.25rem);
 	font-weight: 600;
-	letter-spacing: -0.02em;
-	line-height: 1.12;
+	letter-spacing: -0.03em;
+	line-height: 1.04;
 	text-wrap: balance;
 }
 .hub-prompt {
-	padding: 12px 12px 10px 16px;
+	padding: 16px 14px 12px 20px;
 	border: 1px solid var(--stroke-strong);
-	border-radius: 18px;
+	border-radius: 22px;
 	background: var(--hub-pop);
 	box-shadow: var(--shadow-2);
 	text-align: left;
@@ -933,22 +927,22 @@
 		box-shadow var(--duration-base);
 }
 .hub-prompt:focus-within {
-	border-color: var(--hub-hue-line);
+	border-color: color-mix(in srgb, var(--ink-bright) 45%, transparent);
 	box-shadow:
 		var(--shadow-2),
-		0 0 0 4px var(--hub-hue-soft);
+		0 0 0 4px color-mix(in srgb, var(--ink-bright) 8%, transparent);
 }
 .hub-prompt textarea {
 	display: block;
 	width: 100%;
-	min-height: 52px;
-	padding: 4px 0;
+	min-height: 56px;
+	padding: 2px 0;
 	border: 0;
 	outline: 0;
 	background: none;
 	color: var(--ink-bright);
 	font: inherit;
-	font-size: 15px;
+	font-size: 16px;
 	line-height: 1.5;
 	resize: none;
 }
@@ -961,7 +955,7 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px 12px;
-	margin-top: 6px;
+	margin-top: 8px;
 }
 .hub-prompt-hint {
 	margin: 0;
@@ -974,11 +968,199 @@
 	gap: 8px;
 	margin-left: auto;
 }
+.hub-prompt-actions .hub-btn {
+	height: 36px;
+	border-radius: var(--radius-pill);
+}
 
+.hub-section-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 14px;
+}
+.hub-h2 {
+	margin: 0 0 14px;
+	color: var(--ink-bright);
+	font-family: var(--font-display);
+	font-size: 18px;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+}
+.hub-section-head .hub-h2 {
+	margin: 0;
+}
+.hub-more {
+	margin: -4px -8px;
+	padding: 4px 8px;
+	border-radius: var(--radius-sm);
+	color: var(--ink-dim);
+	font-size: 13px;
+	font-weight: 500;
+	text-decoration: none;
+	transition:
+		color var(--duration-fast),
+		background var(--duration-fast);
+}
+.hub-more:hover {
+	background: var(--surface-2);
+	color: var(--ink-bright);
+}
+.hub-more:active {
+	background: var(--surface-3);
+}
+
+/* The wall: nine real creations, the first at double size once all nine are in. */
+.hub-wall {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 10px;
+}
+.hub-wall > .hub-error,
+.hub-wall > .hub-wall-empty {
+	grid-column: 1 / -1;
+}
+.hub-wall-empty {
+	display: grid;
+	justify-items: start;
+	gap: 12px;
+	max-width: 520px;
+}
+.hub-wall-empty p {
+	margin: 0;
+}
+.hub-skel-wall {
+	display: contents;
+}
+.hub-skel-wall span,
+.hub-tile {
+	aspect-ratio: 1;
+	border-radius: 20px;
+}
+.hub-skel-wall span:first-child,
+.hub-wall[data-count='9'] .hub-tile:first-child {
+	grid-column: span 2;
+	grid-row: span 2;
+}
+.hub-tile {
+	position: relative;
+	overflow: hidden;
+	background: var(--surface-2);
+	isolation: isolate;
+}
+.hub-tile-open {
+	display: block;
+	height: 100%;
+	border-radius: inherit;
+	color: var(--on-scrim-bright);
+	text-decoration: none;
+}
+.hub-tile-open:focus-visible {
+	outline-offset: -3px;
+}
+.hub-tile img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	transition: transform var(--duration-slow, 400ms) var(--ease-standard);
+}
+.hub-tile:hover img,
+.hub-tile:focus-within img {
+	transform: scale(1.035);
+}
+.hub-tile-title {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	display: -webkit-box;
+	overflow: hidden;
+	padding: 44px 14px 50px;
+	background: linear-gradient(to top, var(--scrim-strong), var(--scrim) 45%, transparent);
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 1.35;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	opacity: 0;
+	transition: opacity var(--duration-base);
+}
+.hub-tile-use {
+	position: absolute;
+	bottom: 12px;
+	left: 12px;
+	height: 30px;
+	padding: 0 12px;
+	border: 1px solid var(--on-scrim-stroke);
+	border-radius: var(--radius-pill);
+	background: var(--scrim);
+	color: var(--on-scrim-bright);
+	font: inherit;
+	font-size: 12px;
+	font-weight: 600;
+	cursor: pointer;
+	opacity: 0;
+	backdrop-filter: blur(8px);
+	transition:
+		opacity var(--duration-base),
+		background var(--duration-fast),
+		color var(--duration-fast);
+}
+.hub-tile:hover .hub-tile-title,
+.hub-tile:focus-within .hub-tile-title,
+.hub-tile:hover .hub-tile-use,
+.hub-tile:focus-within .hub-tile-use {
+	opacity: 1;
+}
+.hub-tile-use:hover {
+	background: var(--on-scrim-bright);
+	color: #000;
+}
+.hub-tile-use:active {
+	transform: scale(0.96);
+}
+.hub-tile-use:focus-visible {
+	outline-color: var(--on-scrim-bright);
+}
+.hub-wall[data-count='9'] .hub-tile:first-child .hub-tile-title {
+	padding: 64px 20px 58px;
+	font-size: 15px;
+}
+.hub-wall[data-count='9'] .hub-tile:first-child .hub-tile-use {
+	bottom: 18px;
+	left: 18px;
+}
+/* No hover on touch: the title and the action are always there. */
+@media (hover: none) {
+	.hub-tile-title,
+	.hub-tile-use {
+		opacity: 1;
+	}
+}
+@container hub-home (min-width: 620px) {
+	.hub-wall {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 12px;
+	}
+}
+@container hub-home (min-width: 980px) {
+	.hub-wall {
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+	}
+}
+
+/* The index: every domain as a short column of links. Structure, not decoration. */
+.hub-index,
+.hub-new {
+	margin-top: clamp(36px, 5cqi, 56px);
+}
 .hub-home-grid {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-	gap: 14px;
+	grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+	gap: 28px 32px;
 }
 .hub-home-grid > .hub-error,
 .hub-new-grid > .hub-error,
@@ -988,40 +1170,29 @@
 .hub-card {
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
-	padding: 16px 16px 12px;
-	border: 1px solid var(--stroke);
-	border-radius: var(--radius-lg);
-	background: var(--surface-1);
-	transition:
-		border-color var(--duration-base),
-		background var(--duration-base);
-}
-.hub-card:hover,
-.hub-card:focus-within {
-	border-color: var(--stroke-strong);
-	background: var(--surface-2);
+	gap: 8px;
+	padding-top: 14px;
+	border-top: 1px solid var(--stroke);
 }
 .hub-card header {
 	display: flex;
-	gap: 12px;
+	gap: 10px;
 }
 .hub-card-ico {
 	display: grid;
 	flex: none;
 	place-items: center;
-	width: 38px;
-	height: 38px;
-	border-radius: 11px;
-	background: var(--hub-hue-soft);
-	color: var(--hub-hue);
+	width: 22px;
+	height: 22px;
+	color: var(--ink-dim);
 }
-.hub-card h2 {
+.hub-card h3 {
 	margin: 0;
 	color: var(--ink-bright);
 	font-family: var(--font-display);
-	font-size: 16px;
+	font-size: 15px;
 	font-weight: 600;
+	line-height: 22px;
 }
 .hub-card header p {
 	margin: 2px 0 0;
@@ -1048,11 +1219,11 @@
 		color var(--duration-fast);
 }
 .hub-card li a:hover {
-	background: var(--surface-3);
+	background: var(--surface-2);
 	color: var(--ink-bright);
 }
 .hub-card li a:active {
-	background: var(--hub-hue-soft);
+	background: var(--surface-3);
 }
 .hub-card-all {
 	display: inline-flex;
@@ -1064,30 +1235,23 @@
 	border: 0;
 	border-radius: var(--radius-sm);
 	background: none;
-	color: var(--hub-hue);
+	color: var(--ink-dim);
 	font: inherit;
 	font-size: 12.5px;
 	font-weight: 600;
 	cursor: pointer;
-	transition: background var(--duration-fast);
+	transition:
+		background var(--duration-fast),
+		color var(--duration-fast);
 }
 .hub-card-all:hover {
-	background: var(--hub-hue-soft);
+	background: var(--surface-2);
+	color: var(--ink-bright);
 }
 .hub-card-all:active {
 	transform: translateX(1px);
 }
 
-.hub-new {
-	margin-top: 36px;
-}
-.hub-h2 {
-	margin: 0 0 12px;
-	color: var(--ink-bright);
-	font-family: var(--font-display);
-	font-size: 17px;
-	font-weight: 600;
-}
 .hub-new-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
@@ -1097,25 +1261,23 @@
 	display: flex;
 	flex-direction: column;
 	gap: 4px;
-	padding: 12px 14px;
+	padding: 14px 16px;
 	border: 1px solid var(--stroke);
-	border-radius: var(--radius-lg);
+	border-radius: 18px;
 	background: var(--surface-1);
 	color: var(--ink-dim);
 	font-size: 12.5px;
 	text-decoration: none;
 	transition:
 		border-color var(--duration-fast),
-		background var(--duration-fast),
-		transform var(--duration-fast);
+		background var(--duration-fast);
 }
 .hub-new-card:hover {
-	border-color: var(--hub-hue-line);
+	border-color: var(--stroke-strong);
 	background: var(--surface-2);
-	transform: translateY(-1px);
 }
 .hub-new-card:active {
-	transform: none;
+	background: var(--surface-3);
 }
 .hub-new-card b {
 	color: var(--ink-bright);
@@ -1130,7 +1292,7 @@
 	line-clamp: 2;
 }
 .hub-new-date {
-	color: var(--hub-hue);
+	color: var(--ink-dim);
 	font-size: 11px;
 	font-weight: 600;
 }
@@ -1409,13 +1571,16 @@
 @media (prefers-reduced-motion: reduce) {
 	.hub-skel-list span,
 	.hub-skel-cards span,
+	.hub-skel-wall span,
 	.hub-frame-bones span,
 	.hub-assist-skel span {
 		animation: none;
 	}
 	.hub-btn:active,
 	.hub-assist-btn:active,
-	.hub-new-card:hover {
+	.hub-tile-use:active,
+	.hub-tile:hover img,
+	.hub-tile:focus-within img {
 		transform: none;
 	}
 }

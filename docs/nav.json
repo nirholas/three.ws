@@ -683,6 +683,10 @@
 				{
 					"label": "Onboarding tiers (Simple / Everything)",
 					"path": "onboarding-tier"
+				},
+				{
+					"label": "The Hub (one workspace)",
+					"path": "hub"
 				}
 			]
 		},

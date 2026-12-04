@@ -1,4 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { NAV_GROUPS, NAV_LINKS } from '../public/nav-data.js';
 import { DOMAINS, FALLBACK, buildCatalog, classify, extraPages, groupsFor, pathOnly, searchCatalog } from '../src/hub/domains.js';
 import {
@@ -17,6 +20,7 @@ import {
 	updateTab,
 } from '../src/hub/tabs.js';
 import { assistantApps } from '../src/hub/assist.js';
+import { WALL_FETCH, WALL_SIZE, shorten, wallTiles } from '../src/hub/gallery.js';
 import { parseActions, systemPrompt } from '../src/desktop/assistant/logic.js';
 
 const catalog = buildCatalog(NAV_GROUPS);
@@ -248,5 +252,84 @@ describe('hub assistant bridge', () => {
 		const known = apps.map((a) => a.id);
 		const r = parseActions(`Start here. [[open:${known[0]}]] [[open:defi]] [[open:not-a-page]]`, known);
 		expect(r.actions).toEqual([known[0], 'defi']);
+	});
+});
+
+describe('hub page owns its own navigation', () => {
+	const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+	const read = (p) => readFileSync(resolve(root, p), 'utf8');
+
+	it('is excluded from the site-wide click interceptor, which would replace the Hub with the tool', () => {
+		// The view-transitions script takes every internal link click in the capture
+		// phase and navigates the document. In the Hub a link opens a tab instead.
+		const plugin = read('vite.config.js').split("name: 'view-transitions'")[1].split('if (EMBED_FILES.has(filename)) return [];')[0];
+		expect(plugin).toContain("'hub.html'");
+	});
+
+	it('turns off the site-wide palette so Ctrl+K belongs to the Hub search', () => {
+		expect(read('pages/hub.html')).toContain('<meta name="atlas" content="off" />');
+	});
+});
+
+describe('hub wall of real creations', () => {
+	const id = (n) => `089e45cd-e2fc-4d6a-91db-${String(n).padStart(12, '0')}`;
+	const creation = (n, over = {}) => ({
+		id: id(n),
+		prompt: 'a locksmith in a utility vest with many small pockets over a plain shirt',
+		preview_image_url: `https://three.ws/cdn/forge/b709e282b7d8/${id(n)}.jpg`,
+		...over,
+	});
+
+	it('turns the gallery feed into tiles that open the model page in a Hub tab', () => {
+		const tiles = wallTiles({ enabled: true, creations: [creation(1)] });
+		expect(tiles).toEqual([
+			{
+				id: id(1),
+				href: `/m/${id(1)}`,
+				img: `https://three.ws/cdn/forge/b709e282b7d8/${id(1)}.jpg`,
+				title: 'A locksmith in a utility vest with many small pockets over a plain shirt',
+				tab: 'A locksmith in a utility...',
+				prompt: 'a locksmith in a utility vest with many small pockets over a plain shirt',
+			},
+		]);
+		expect(isFramablePath(tiles[0].href)).toBe(true);
+	});
+
+	it('fills the wall and no more, skipping repeats', () => {
+		const creations = Array.from({ length: WALL_FETCH }, (_, i) => creation(i % 20));
+		const tiles = wallTiles({ creations });
+		expect(tiles).toHaveLength(WALL_SIZE);
+		expect(new Set(tiles.map((t) => t.id)).size).toBe(WALL_SIZE);
+	});
+
+	it('drops a creation whose id, preview or prompt cannot be shown safely', () => {
+		const bad = [
+			creation(1, { id: '../../login' }),
+			creation(2, { id: 'javascript:alert(1)' }),
+			creation(3, { preview_image_url: 'javascript:alert(1)' }),
+			creation(4, { preview_image_url: 'http://three.ws/a.jpg' }),
+			creation(5, { preview_image_url: '//elsewhere.example/a.jpg' }),
+			creation(6, { preview_image_url: 'https://three.ws/a.jpg" onerror="x' }),
+			creation(7, { preview_image_url: null }),
+			creation(8, { prompt: '   ' }),
+			null,
+			'nope',
+		];
+		expect(wallTiles({ creations: bad })).toEqual([]);
+		expect(wallTiles({ creations: [creation(9, { preview_image_url: '/cdn/forge/a.jpg' })] })).toHaveLength(1);
+	});
+
+	it('survives a feed that is off, empty or not the shape it expects', () => {
+		for (const payload of [null, undefined, {}, { enabled: false }, { creations: null }, { creations: 'x' }, []]) {
+			expect(wallTiles(payload)).toEqual([]);
+		}
+	});
+
+	it('shortens at a word boundary and leaves short text alone', () => {
+		expect(shorten('a brass key', 30)).toBe('a brass key');
+		expect(shorten('  a   brass\n key  ', 30)).toBe('a brass key');
+		const cut = shorten('a persian archer in a layered patterned tunic with a soft cap', 30);
+		expect(cut.length).toBeLessThanOrEqual(30);
+		expect(cut).toBe('a persian archer in a...');
 	});
 });

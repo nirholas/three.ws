@@ -26,6 +26,7 @@
 			content="3D, AI agents, trading, markets, DeFi and your wallet in one workspace. Open any tool in a tab and keep the assistant beside it."/>
 		<meta name="twitter:image" content="https://three.ws/api/page-og?s=main&amp;t=Hub&amp;d=3D%2C+AI+agents%2C+trading%2C+markets%2C+DeFi+and+your+wallet+in+one+workspace.&amp;p=%2Fhub" />
 		<meta name="theme-color" content="#0a0a0a" />
+		<meta name="atlas" content="off" />
 		<link rel="icon" href="/favicon.ico" sizes="any" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -90,7 +91,6 @@
 				<div class="hub-stage" id="hub-stage">
 					<section class="hub-home" id="hub-home" aria-labelledby="hub-home-title">
 						<div class="hub-hero">
-							<p class="hub-kicker">three.ws Hub</p>
 							<h1 class="hub-title" id="hub-home-title">3D, agents, markets and money. One workspace.</h1>
 							<form class="hub-prompt" id="hub-prompt">
 								<label class="hub-visually-hidden" for="hub-prompt-input">What do you want to do?</label>
@@ -105,9 +105,21 @@
 								</div>
 							</form>
 						</div>
-						<div class="hub-home-grid" id="hub-domain-cards" aria-busy="true">
-							<div class="hub-skel-cards" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
-						</div>
+						<section class="hub-made" id="hub-made" aria-labelledby="hub-made-title">
+							<div class="hub-section-head">
+								<h2 class="hub-h2" id="hub-made-title">Made on three.ws</h2>
+								<a class="hub-more" href="/forge" data-open data-title="Text to 3D">Make your own</a>
+							</div>
+							<div class="hub-wall" id="hub-wall" aria-busy="true">
+								<div class="hub-skel-wall" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+							</div>
+						</section>
+						<section class="hub-index" aria-labelledby="hub-index-title">
+							<h2 class="hub-h2" id="hub-index-title">Everything in the Hub</h2>
+							<div class="hub-home-grid" id="hub-domain-cards" aria-busy="true">
+								<div class="hub-skel-cards" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+							</div>
+						</section>
 						<section class="hub-new" aria-labelledby="hub-new-title">
 							<h2 class="hub-h2" id="hub-new-title">New on three.ws</h2>
 							<div class="hub-new-grid" id="hub-new" aria-busy="true">
