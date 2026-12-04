@@ -22,12 +22,16 @@ The list lives in [`scripts/third-party-skills.json`](../../scripts/third-party-
 - **MCP and UI** (Anthropic, Vercel): `mcp-builder`, `webapp-testing`, `frontend-design`, `web-design-guidelines`.
 - **Web quality** (Addy Osmani, Cloudflare): `accessibility`, `core-web-vitals`, `web-perf`.
 - **Postgres** (Supabase): `supabase-postgres-best-practices`. It applies to any Postgres, including our Neon database.
+- **Audit and review** (Cloudflare, DietrichGebert, Addy Osmani): `security-audit` (Cloudflare's evidence-first audit by attack class), `ponytail-audit` (a ranked whole-repo quality audit) and `code-review-and-quality`.
+- **Design and docs** (Paul Bakaus, Addy Osmani, blader): `impeccable` for frontend design craft and critique, `api-and-interface-design`, `documentation-and-adrs`, and `humanizer`, which strips machine-written tells from prose.
+- **Search and AI discovery** (Corey Haines, `coreyhaines31/marketingskills`): `seo-audit`, `ai-seo`, `schema`. These are the three most installed search skills on skills.sh. `ai-seo` is the agent-optimization one: how answer engines pick sources, which AI crawlers to let in, llms.txt, and whether an agent can read and use the site.
 
 The fleet maps them onto its passes in `PASSES` in `scripts/fleet-evolve.mjs`:
 - triage gets the debugging skills;
-- harden gets the security and Postgres skills;
-- innovate gets the MCP and UI skills;
-- polish gets the web-quality skills.
+- harden gets the security, audit, review and Postgres skills;
+- innovate gets the MCP, UI, `impeccable` and API-design skills;
+- polish gets the web-quality skills, `impeccable`, `documentation-and-adrs` and `humanizer`;
+- discover gets the search and AI-discovery skills.
 
 ## Selection rules
 
@@ -40,13 +44,39 @@ A skill is added only when all of these hold:
    - Matt Pocock's `grill-me`.
 
    The fleet's system prompt tells sessions to decide on their own wherever an installed skill suggests asking.
-3. **It earns its context.** Every installed skill adds its description to every session's prompt. Overlapping skills are not stacked: one Core Web Vitals skill, one Postgres skill, and Claude Code's built-in `security-review` instead of a second generic security reviewer.
+
+   Left out for a different reason: the `claude-seo` and `geo-seo-claude` packs. Their skills call Python scripts that live at the plugin root, outside the skill directory this installer copies, so a skill installed on its own would point at files that are not there.
+   Left out after the 2026-12-04 review of the most-starred skill repos, each for a reason that would hurt an unattended session:
+   - `gstack`: installs globally, registers hooks and sends telemetry;
+   - `claude-seo`: its skills need `CLAUDE_PLUGIN_ROOT`, which only a plugin install sets;
+   - `archify`: 25 MB, and its output is an HTML site rather than changes to the repo;
+   - the `karpathy-guidelines` skill: its core rule is "if uncertain, ask";
+   - `graphify` and `Understand-Anything`: they install packages and write analysis artifacts into the repo;
+   - `ui-ux-pro-max`, `hallmark`, `unslop` and `taste`: they overlap `impeccable`, and two `ui-ux-pro-max` skills stop on `AskUserQuestion`;
+   - `open-code-review`: an npm tool with a postinstall step, not a skill;
+   - collections and awesome-lists, which are indexes rather than skills, and skills for domains these repos do not have.
+3. **It earns its context.** Every installed skill adds its description to every session's prompt. Overlapping skills are not stacked: one Core Web Vitals skill, one Postgres skill, one SEO audit skill, and Claude Code's built-in `security-review` instead of a second generic security reviewer.
 4. **It is pinned to a commit.** The installer fetches by SHA, so an upstream push cannot change what our sessions load. To move a pin:
    - read the upstream diff between the old and new SHA;
    - rerun `skill-scanner` on the new version;
    - update the manifest and run the installer.
 
 The installer replaces or prunes only directories that carry its `.third-party.json` marker. A hand-written skill under `~/.claude/skills` is never overwritten. It skips eval suites, bundled pytest files and agent manifests for other runtimes. When a skill directory has no license of its own, it copies the upstream repo license into the skill as `LICENSE.upstream`. Trail of Bits skills are CC-BY-SA-4.0, so they are installed with attribution, never vendored into this repo.
+
+## Caveats recorded at vetting
+
+Reading a skill in full also turns up what a session must not copy from it. These are written into the pass brief that names the skill.
+
+- `seo-audit`, `ai-seo` and `schema` (read 2026-12-04, no scripts, no hidden instructions, no step that needs a human):
+  - their examples carry placeholder star ratings, review counts, prices, an expert quote and statistics. Copied onto a real project those would be invented claims;
+  - the sample robots.txt in `ai-seo` blocks the AI training crawlers. That is a publisher's opt-out, the opposite of what an open-source project wants;
+  - `ai-seo` suggests third-party scanners (`npx is-agentic`, a site-bundle generator) and a curl loop that sends a search crawler's user agent. Sessions are told not to run them;
+  - both name paid tools, two of them the author's own or a partner's, and say so in the text. Sessions are told not to recommend them;
+  - `ai-seo` still lists FAQPage markup as a lever while `schema` notes Google retired FAQ rich results on 2026-05-07. The brief allows FAQPage only for questions the page visibly shows.
+
+- `impeccable` (read 2026-12-04): its `scripts/impeccable` wrapper downloads the design engine binary from the project's own GitHub releases and checks it against the SHA-256 list shipped in the skill before running it. Nothing else leaves the machine.
+- `ponytail-audit` is report-only by design. The fleet system prompt already tells sessions to fix what a report-only skill finds, test-first.
+- `humanizer` lives at its repo root, so its manifest path is `.`. For a root skill the installer leaves out the repo's dot-directories and dotfiles (CI, issue templates, plugin manifests); its `package.json` has no scripts.
 
 ## Adding one
 

@@ -47,8 +47,8 @@ export function validateManifest(manifest) {
 		if (!REPO.test(s.repo ?? '')) throw new Error(`${where}: repo must be owner/name`);
 		if (!COMMIT.test(s.commit ?? '')) throw new Error(`${where}: commit must be a full 40-character SHA`);
 		const parts = String(s.path ?? '').split('/');
-		if (!s.path || parts.some((p) => p === '' || p === '.' || p === '..')) {
-			throw new Error(`${where}: path must be a plain relative directory`);
+		if (s.path !== '.' && (!s.path || parts.some((p) => p === '' || p === '.' || p === '..'))) {
+			throw new Error(`${where}: path must be a plain relative directory, or "." for a skill at the repo root`);
 		}
 		if (!s.license) throw new Error(`${where}: license is required`);
 	}
@@ -57,16 +57,20 @@ export function validateManifest(manifest) {
 
 /**
  * From a git tree listing, the files to install for one skill and the path
- * each lands at inside the skill directory.
+ * each lands at inside the skill directory. A skill at the repo root (path
+ * ".") leaves out dot-directories and dotfiles, which hold the repo's own
+ * CI, issue templates and plugin manifests rather than the skill.
  */
 export function selectFiles(tree, skillPath) {
-	const prefix = `${skillPath}/`;
+	const atRoot = skillPath === '.';
+	const prefix = atRoot ? '' : `${skillPath}/`;
 	const out = [];
 	for (const entry of tree) {
 		if (entry.type !== 'blob' || !entry.path.startsWith(prefix)) continue;
 		const rel = entry.path.slice(prefix.length);
 		const segments = rel.split('/');
 		if (segments.some((p) => p === '' || p === '.' || p === '..')) continue;
+		if (atRoot && segments.some((p) => p.startsWith('.'))) continue;
 		if (segments.slice(0, -1).some((d) => SKIPPED_DIRS.has(d))) continue;
 		if (SKIPPED_FILE.test(rel)) continue;
 		out.push({ src: entry.path, rel });
@@ -185,7 +189,7 @@ async function installAll(toInstall, dest) {
 		}
 		writeFileSync(
 			join(staging, MARKER),
-			`${JSON.stringify({ repo: s.repo, commit: s.commit, path: s.path, license: s.license, source: `https://github.com/${s.repo}/tree/${s.commit}/${s.path}`, files: jobs.length, installedBy: 'three.ws scripts/install-third-party-skills.mjs' }, null, '\t')}\n`,
+			`${JSON.stringify({ repo: s.repo, commit: s.commit, path: s.path, license: s.license, source: `https://github.com/${s.repo}/tree/${s.commit}${s.path === '.' ? '' : `/${s.path}`}`, files: jobs.length, installedBy: 'three.ws scripts/install-third-party-skills.mjs' }, null, '\t')}\n`,
 		);
 		const final = join(dest, s.name);
 		rmSync(final, { recursive: true, force: true });

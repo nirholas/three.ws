@@ -144,6 +144,86 @@
 			"path": "skills/supabase-postgres-best-practices",
 			"license": "MIT",
 			"use": "Postgres schema, index, migration and query rules (applies to any Postgres, including Neon)."
+		},
+		{
+			"name": "seo-audit",
+			"repo": "coreyhaines31/marketingskills",
+			"commit": "68882ca594fc09dccb6385118df4b06ded66a26e",
+			"path": "skills/seo-audit",
+			"license": "MIT",
+			"use": "Technical and on-page SEO audit: crawlability, indexation, canonicals, titles, headings, internal links."
+		},
+		{
+			"name": "ai-seo",
+			"repo": "coreyhaines31/marketingskills",
+			"commit": "68882ca594fc09dccb6385118df4b06ded66a26e",
+			"path": "skills/ai-seo",
+			"license": "MIT",
+			"use": "Get cited by AI answer engines and read by agents: extractable answers, AI crawler access, llms.txt, agent readiness."
+		},
+		{
+			"name": "schema",
+			"repo": "coreyhaines31/marketingskills",
+			"commit": "68882ca594fc09dccb6385118df4b06ded66a26e",
+			"path": "skills/schema",
+			"license": "MIT",
+			"use": "JSON-LD structured data that matches the visible page and Google's currently supported features."
+		},
+		{
+			"name": "security-audit",
+			"repo": "cloudflare/security-audit-skill",
+			"commit": "c1c8a8c1471069fb0e188eeaff69b8e8db6564a8",
+			"path": "skills/security-audit",
+			"license": "MIT",
+			"use": "Evidence-first security audit by attack class: reconnaissance, hunting, data isolation, client side, cloud, RPC and AI/LLM surfaces."
+		},
+		{
+			"name": "ponytail-audit",
+			"repo": "DietrichGebert/ponytail",
+			"commit": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
+			"path": "skills/ponytail-audit",
+			"license": "MIT",
+			"use": "Whole-repo quality audit, ranked: bugs, security holes, what breaks under load, untested risky code, slow paths, and what to delete, merge or split. Report-only; the fleet prompt has sessions fix what it finds test-first."
+		},
+		{
+			"name": "code-review-and-quality",
+			"repo": "addyosmani/agent-skills",
+			"commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+			"path": "skills/code-review-and-quality",
+			"license": "MIT",
+			"use": "Review a change for correctness, readability, security and performance with shared checklists, before it is committed."
+		},
+		{
+			"name": "api-and-interface-design",
+			"repo": "addyosmani/agent-skills",
+			"commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+			"path": "skills/api-and-interface-design",
+			"license": "MIT",
+			"use": "Design the public API, CLI or SDK surface a new feature adds: naming, errors, versioning, contracts."
+		},
+		{
+			"name": "documentation-and-adrs",
+			"repo": "addyosmani/agent-skills",
+			"commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+			"path": "skills/documentation-and-adrs",
+			"license": "MIT",
+			"use": "Write docs that match the code, and record architecture decisions as ADRs."
+		},
+		{
+			"name": "humanizer",
+			"repo": "blader/humanizer",
+			"commit": "a32f24407364c74c812b43c15926d638bee1e072",
+			"path": ".",
+			"license": "MIT",
+			"use": "Strip machine-written tells from READMEs and docs so they read as a person wrote them."
+		},
+		{
+			"name": "impeccable",
+			"repo": "pbakaus/impeccable",
+			"commit": "63469aab280ac4e0829ef97f85f7a224c85569ca",
+			"path": "plugin/skills/impeccable",
+			"license": "Apache-2.0",
+			"use": "Frontend design craft and critique: layout, typography, color, motion and an audit rubric for UI work."
 		}
 	]
 }

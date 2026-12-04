@@ -34,6 +34,13 @@ describe('third-party skills manifest', () => {
 		expect(() => validateManifest({ skills: [entry({ license: '' })] })).toThrow(/license/);
 		expect(() => validateManifest({ skills: [] })).toThrow(/non-empty/);
 	});
+
+	it('accepts "." for a skill at the repo root, and nothing else made of dots', () => {
+		expect(validateManifest({ skills: [entry({ path: '.' })] })[0].path).toBe('.');
+		for (const path of ['', './skills/x', 'skills/.', '..']) {
+			expect(() => validateManifest({ skills: [entry({ path })] }), path).toThrow(/plain relative/);
+		}
+	});
 });
 
 describe('selectFiles', () => {
@@ -61,6 +68,21 @@ describe('selectFiles', () => {
 
 	it('refuses a path with no SKILL.md, so a moved skill fails loudly instead of installing junk', () => {
 		expect(() => selectFiles(tree, 'plugins/x')).toThrow(/no SKILL.md/);
+	});
+
+	it('installs a repo-root skill without the repo\'s dot-directories, dotfiles or other-runtime manifests', () => {
+		const root = [
+			{ type: 'blob', path: 'SKILL.md' },
+			{ type: 'blob', path: 'LICENSE' },
+			{ type: 'blob', path: 'README.md' },
+			{ type: 'blob', path: 'scripts/check.py' },
+			{ type: 'blob', path: '.github/workflows/validate.yml' },
+			{ type: 'blob', path: '.claude-plugin/plugin.json' },
+			{ type: 'blob', path: '.gitignore' },
+			{ type: 'blob', path: 'agents/openai.yaml' },
+		];
+		expect(selectFiles(root, '.').map((f) => f.rel)).toEqual(['SKILL.md', 'LICENSE', 'README.md', 'scripts/check.py']);
+		expect(selectFiles(root, '.')[0]).toEqual({ src: 'SKILL.md', rel: 'SKILL.md' });
 	});
 
 	it('never emits a path that climbs out of the skill dir', () => {
