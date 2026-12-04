@@ -18,7 +18,8 @@ import './gcloud-path.mjs';
 
 export const DEFAULT_SERVICE = 'three-ws-api';
 export const DEFAULT_REGION = 'us-central1';
-export const DEFAULT_PROJECT = process.env.GCP_PROJECT || 'aerial-vehicle-466722-p5';
+// Production's three-ws-api runs in the three-ws project (moved 2026-12-04).
+export const DEFAULT_PROJECT = process.env.THREE_WS_API_PROJECT || process.env.GCP_PROJECT || 'three-ws';
 
 export function describeService({
 	service = DEFAULT_SERVICE,
