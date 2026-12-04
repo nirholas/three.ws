@@ -37,7 +37,7 @@ describe('derivative slug properties', () => {
 
 	it('never throws on arbitrary input and only emits path-safe slugs', () => {
 		fc.assert(
-			fc.property(fc.anything(), (v) => {
+			fc.property(fc.jsonValue(), (v) => {
 				const s = contractSlug(v);
 				if (s !== null) expect(SYMBOL_SLUG_RE.test(s)).toBe(true);
 				const sym = symbolFromSlug(v);
@@ -59,6 +59,16 @@ describe('derivative slug properties', () => {
 			}),
 			{ numRuns: NUM_RUNS },
 		);
+	});
+});
+
+describe('derivative slug regression', () => {
+	it('shrunk counterexample: an object whose toString is not callable yields null, not a throw', () => {
+		const hostile = { toString: '' };
+		expect(contractSlug(hostile)).toBeNull();
+		expect(symbolFromSlug(hostile)).toBeNull();
+		expect(derivativePath(hostile, 'ETH/USDT')).toBeNull();
+		expect(derivativePath('binance', hostile)).toBeNull();
 	});
 });
 

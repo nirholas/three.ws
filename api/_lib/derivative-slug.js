@@ -26,13 +26,23 @@ export const SYMBOL_RE = /^[A-Za-z0-9._:/-]{1,48}$/;
 // What a symbol looks like once the slash is folded into "~".
 export const SYMBOL_SLUG_RE = /^[A-Za-z0-9._:~-]{1,48}$/;
 
+// String() throws on an object whose toString is not callable; a hostile JSON
+// body can carry one, and these helpers promise null for unusable input.
+function text(v) {
+	try {
+		return String(v ?? '').trim();
+	} catch {
+		return '';
+	}
+}
+
 /**
  * Fold a venue symbol into a path-safe slug.
  * @param {string} symbol e.g. "ETH/USDT"
  * @returns {string|null} e.g. "ETH~USDT", or null when the symbol is unusable
  */
 export function contractSlug(symbol) {
-	const s = String(symbol ?? '').trim();
+	const s = text(symbol);
 	if (!s || !SYMBOL_RE.test(s) || s.includes('~')) return null;
 	return s.replace(/\//g, '~');
 }
@@ -43,7 +53,7 @@ export function contractSlug(symbol) {
  * @returns {string|null} e.g. "ETH/USDT", or null when the slug is unusable
  */
 export function symbolFromSlug(slug) {
-	let s = String(slug ?? '').trim();
+	let s = text(slug);
 	// Tolerate a still-encoded segment: some clients hand back "%7E" or "%2F".
 	if (s.includes('%')) {
 		try {
@@ -64,7 +74,7 @@ export function symbolFromSlug(slug) {
  * @returns {string|null} "/derivative/<venue>/<slug>", or null when unusable
  */
 export function derivativePath(venueId, symbol) {
-	const id = String(venueId ?? '').trim();
+	const id = text(venueId);
 	const slug = contractSlug(symbol);
 	if (!id || !VENUE_ID_RE.test(id) || !slug) return null;
 	return `/derivative/${id.toLowerCase()}/${slug}`;
