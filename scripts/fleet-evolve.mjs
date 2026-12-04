@@ -6,9 +6,9 @@
 // the same job for every other repo: it lists the account's public repos by
 // stars, keeps a dedicated clone of each of the top N, and drives headless
 // Claude Code sessions (`claude -p`) through them in parallel. Each repo gets
-// one pass at a time, rotating through four lenses (triage, harden, innovate,
-// polish), and a notes file outside the clone carries what one pass learned to
-// the next.
+// one pass at a time, rotating through five lenses (triage, harden, innovate,
+// polish, discover), and a notes file outside the clone carries what one pass
+// learned to the next.
 //
 // Nothing leaves the machine. Work is committed on the local branch
 // `fleet/work` of each clone; pushing is blocked three ways (the evolve deny
@@ -124,17 +124,22 @@ export const PASSES = [
 	{
 		key: 'harden',
 		brief: `Make what exists dependable. Run the build, the type check, the linter and the full test suite, and fix every failure at its root. Find the code paths users depend on that have no test and cover them with real tests (no mocks of the thing under test). Review the code for security defects (input handling, injection, path traversal, unsafe defaults, secrets in the tree, vulnerable dependencies with a fix available) and fix what you can prove with a test. Handle errors at the network and user-input boundaries so a failure tells the user what went wrong and what to do.`,
-		skills: ['find-bugs', 'differential-review', 'sharp-edges', 'supply-chain-risk-auditor', 'property-based-testing', 'solana-vulnerability-scanner', 'supabase-postgres-best-practices'],
+		skills: ['find-bugs', 'differential-review', 'sharp-edges', 'supply-chain-risk-auditor', 'property-based-testing', 'solana-vulnerability-scanner', 'supabase-postgres-best-practices', 'security-audit', 'ponytail-audit', 'code-review-and-quality'],
 	},
 	{
 		key: 'innovate',
 		brief: `Ship the one feature that would make this repository worth starring again. Study what the project does, who uses it (issues, forks, dependents, the README promise) and what the best comparable projects offer that this one lacks. Choose the single most valuable capability you can finish completely in this session, and build it end to end: real implementation against real APIs, tests, documentation, an example, and a changelog entry when the repository keeps one. Do not pick something an earlier pass already shipped (see the notes file).`,
-		skills: ['mcp-builder', 'frontend-design', 'test-driven-development', 'webapp-testing'],
+		skills: ['mcp-builder', 'frontend-design', 'impeccable', 'api-and-interface-design', 'test-driven-development', 'webapp-testing'],
 	},
 	{
 		key: 'polish',
 		brief: `Make the first five minutes excellent. Check every claim, command, flag, endpoint and example in the README and docs against the code and fix whichever side is wrong. Run every example. Improve the CLI help, error messages, package metadata (description, keywords, exports, types, engines) and the API surface a developer touches first. Remove dead code, stale files and misleading comments. Leave the repository in a state where a senior engineer reading it cold finds nothing sloppy.`,
-		skills: ['web-design-guidelines', 'accessibility', 'core-web-vitals', 'web-perf', 'webapp-testing', 'verification-before-completion'],
+		skills: ['web-design-guidelines', 'impeccable', 'accessibility', 'core-web-vitals', 'web-perf', 'documentation-and-adrs', 'humanizer', 'webapp-testing', 'verification-before-completion'],
+	},
+	{
+		key: 'discover',
+		brief: `Make the project easy to find and easy to use, for a person searching and for an AI agent choosing a tool. Work on what this repository ships, in two places. First, its website or docs site when the source is in the repository: a robots.txt with one wildcard group that lets search and AI crawlers in and names the sitemap, a sitemap that lists only canonical URLs that exist, a real 404 for unknown paths, one unique title and meta description per page, a self-referencing canonical, Open Graph and Twitter card tags, one H1 and ordered headings, alt text, internal links to every page that matters, the main content present in the HTML without JavaScript, JSON-LD that describes only what the page visibly says (SoftwareApplication or SoftwareSourceCode, Organization, WebSite, BreadcrumbList, and FAQPage only for questions the page shows), and llms.txt plus llms-full.txt served from the site root. Second, the README and the package metadata, which GitHub, npm, PyPI and AI assistants read before anything else: an opening paragraph that says in plain words what the project is, who it is for and what it does; install and quick start near the top; headings phrased the way people ask; an FAQ or comparison table only when every answer and every row is checked against the code; description, keywords, homepage, repository and bugs fields in the package manifest; llms.txt and AGENTS.md that match the code as it is today. Never invent a rating, review, testimonial, download count, benchmark or customer. Never stuff keywords, hide text, or generate thin pages in bulk. The skills' own examples carry placeholder ratings, prices, quotes, statistics and a robots.txt that shuts out AI training crawlers: copy none of them, and let every crawler in unless the repository already states a different policy. Do not run third-party scanners or generators against the site, do not send requests with a crawler's user agent, and do not recommend the paid tools the skills name. Prove the work: build the site, parse every JSON-LD block you touched, check that every sitemap URL and every link you added resolves, and read the rendered page. Write into the notes file what only the owner can do, with the exact command or URL: repository topics, description and homepage, Search Console, Bing Webmaster Tools and Brave submission, and directory listings.`,
+		skills: ['seo-audit', 'ai-seo', 'schema', 'verification-before-completion'],
 	},
 ];
 
@@ -143,14 +148,16 @@ export function passFor(doneCount) {
 }
 
 /**
- * The next repo to work: not running, not parked, fewest finished passes.
- * `repos` is in priority order (stars), which breaks ties.
+ * The next repo to work: not running, not parked, fewest finished passes, and
+ * under `rounds` passes when a round limit is set. `repos` is in priority
+ * order (stars), which breaks ties.
  */
-export function pickNext(repos, { done = {}, fails = {} }, running, maxFails = CONFIG.maxFails) {
+export function pickNext(repos, { done = {}, fails = {} }, running, maxFails = CONFIG.maxFails, rounds = Infinity) {
 	let best = null;
 	for (const repo of repos) {
 		if (running.has(repo.name)) continue;
 		if ((fails[repo.name] || 0) >= maxFails) continue;
+		if ((done[repo.name] || 0) >= rounds) continue;
 		if (!best || (done[repo.name] || 0) < (done[best.name] || 0)) best = repo;
 	}
 	return best;
@@ -267,13 +274,21 @@ function freeGb() {
 	return (s.bavail * s.bsize) / 1e9;
 }
 
-function listRepos({ top, only }) {
+/**
+ * The `gh repo list` arguments. Forks are left out unless asked for; archived
+ * repos always are, since GitHub refuses pushes to them.
+ */
+export function listArgs(owner, { forks = false } = {}) {
+	return [
+		'repo', 'list', owner, ...(forks ? [] : ['--source']), '--no-archived', '--visibility', 'public',
+		'--limit', '1000', '--json', 'name,stargazerCount,diskUsage,description',
+	];
+}
+
+function listRepos({ top, only, forks }) {
 	const out = execFileSync(
 		'gh',
-		[
-			'repo', 'list', CONFIG.owner, '--source', '--no-archived', '--visibility', 'public',
-			'--limit', '1000', '--json', 'name,stargazerCount,diskUsage,description',
-		],
+		listArgs(CONFIG.owner, { forks }),
 		{ encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
 	);
 	return selectRepos(JSON.parse(out), { top, skip: CONFIG.skip, only });
@@ -431,16 +446,17 @@ function ensureSkills() {
 	}
 }
 
-async function loop({ hours, concurrency, top, only, withEvolve }) {
+async function loop({ hours, concurrency, top, only, withEvolve, forks, rounds }) {
 	mkdirSync(CONFIG.home, { recursive: true });
 	writeFileSync(PID_FILE, String(process.pid));
 	ensureSkills();
-	const repos = listRepos({ top, only });
+	const repos = listRepos({ top, only, forks });
 	const prior = readJson(STATE_FILE, {});
 	const state = {
 		deadline: Date.now() + hours * 3_600_000,
 		model: CONFIG.model,
 		withEvolve,
+		rounds: Number.isFinite(rounds) ? rounds : null,
 		repos,
 		done: prior.done || {},
 		fails: {},
@@ -448,13 +464,14 @@ async function loop({ hours, concurrency, top, only, withEvolve }) {
 	};
 	saveState(state);
 	writeFileSync(CONTROL_FILE, JSON.stringify({ concurrency }));
-	log(`fleet started: ${repos.length} repos, ${concurrency} parallel, model ${CONFIG.model}, until ${new Date(state.deadline).toISOString()}`);
+	log(`fleet started: ${repos.length} repos${forks ? ' (forks included)' : ''}, ${concurrency} parallel, model ${CONFIG.model}, until ${new Date(state.deadline).toISOString()}${Number.isFinite(rounds) ? `, or until every repo has had ${rounds} passes` : ''}`);
 	if (withEvolve) evolveCommand('start', { EVOLVE_MODEL: CONFIG.model });
 
 	const running = new Map();
 	let limitedUntil = 0;
 	let heldForDisk = false;
 	let lastWant = concurrency;
+	let stoppedEarly = false;
 
 	const finish = (repo, pass, dir, startedAt, before, { result, sessionId, logFile }) => {
 		const verdict = interpretResult(result);
@@ -515,6 +532,10 @@ async function loop({ hours, concurrency, top, only, withEvolve }) {
 		const now = Date.now();
 		const open = now < state.deadline;
 		if (!open && running.size === 0) break;
+		if (running.size === 0 && !pickNext(repos, state, running, CONFIG.maxFails, rounds)) {
+			stoppedEarly = true;
+			break;
+		}
 		const want = wantedConcurrency(readJson(CONTROL_FILE, null), concurrency);
 		if (want !== lastWant) log(want === 0 ? 'parallel sessions set to 0: holding new sessions while the running ones finish' : `parallel sessions set to ${want}`);
 		lastWant = want;
@@ -524,7 +545,7 @@ async function loop({ hours, concurrency, top, only, withEvolve }) {
 		}
 		heldForDisk = lowDisk;
 		if (open && now >= limitedUntil && running.size < want && !lowDisk) {
-			const repo = pickNext(repos, state, running);
+			const repo = pickNext(repos, state, running, CONFIG.maxFails, rounds);
 			if (repo) {
 				// Reserve the slot before the clone is ready, so the next tick neither
 				// picks this repo again nor starts more sessions than asked for.
@@ -537,7 +558,7 @@ async function loop({ hours, concurrency, top, only, withEvolve }) {
 
 	if (withEvolve) evolveCommand('pause');
 	rmSync(PID_FILE, { force: true });
-	log('fleet finished: deadline reached and every session has ended');
+	log(stoppedEarly ? `fleet finished: every repo has had ${rounds} passes or is parked after repeated failures` : 'fleet finished: deadline reached and every session has ended');
 }
 
 // ---------------------------------------------------------------- commands
@@ -554,6 +575,7 @@ function daemonPid() {
 }
 
 function start(argv) {
+	parseArgs(argv);
 	if (daemonPid()) {
 		console.log(`fleet is already running (pid ${daemonPid()}). \`status\` to see it, \`stop\` to end it.`);
 		return;
@@ -587,6 +609,10 @@ function status() {
 	console.log(`Daemon: ${pid ? `running (pid ${pid})` : 'stopped'}`);
 	console.log(`Model: ${state.model}   Parallel: ${readJson(CONTROL_FILE, {}).concurrency ?? '?'}   Free disk: ${freeGb().toFixed(1)} GB`);
 	console.log(`Window: ${left ? `${(left / 3_600_000).toFixed(1)} h left, ends ${new Date(state.deadline).toISOString()}` : 'ended'}`);
+	if (state.rounds) {
+		const finished = state.repos.filter((r) => (state.done?.[r.name] || 0) >= state.rounds).length;
+		console.log(`Rounds: ${finished} of ${state.repos.length} repos have had all ${state.rounds} passes`);
+	}
 	console.log('');
 	const shippable = [];
 	for (const repo of state.repos) {
@@ -614,7 +640,15 @@ function status() {
 	}
 }
 
-function parseArgs(argv) {
+/** `--rounds N`: stop once every repo has had N passes. No flag means no limit. */
+export function parseRounds(value) {
+	if (value === null) return Infinity;
+	const n = Number(value);
+	if (!Number.isInteger(n) || n < 1) throw new Error(`--rounds needs a whole number of passes per repo, for example --rounds 5 (got ${value})`);
+	return n;
+}
+
+export function parseArgs(argv) {
 	const opt = (name, fallback) => {
 		const i = argv.indexOf(name);
 		return i === -1 ? fallback : argv[i + 1];
@@ -625,6 +659,8 @@ function parseArgs(argv) {
 		top: Number(opt('--top', '14')),
 		only: (opt('--repos', '') || '').split(',').filter(Boolean),
 		withEvolve: argv.includes('--with-evolve'),
+		forks: argv.includes('--forks'),
+		rounds: parseRounds(opt('--rounds', null)),
 	};
 }
 

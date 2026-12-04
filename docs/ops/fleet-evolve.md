@@ -13,7 +13,7 @@ Set the model with `FLEET_MODEL` (an alias or a full id) before `fleet:start`.
 
 ## What it does
 
-1. Lists the public, non-archived, non-fork repos of `FLEET_OWNER` (default `nirholas`) live from GitHub, drops empty ones and the skip list (`three.ws`, which Evolve owns, and `fresh-start`, a written record with no code to build), and keeps the `--top` most starred. `--repos a,b,c` names repos explicitly instead.
+1. Lists the public, non-archived, non-fork repos of `FLEET_OWNER` (default `nirholas`) live from GitHub, drops empty ones and the skip list (`three.ws`, which Evolve owns, and `fresh-start`, a written record with no code to build), and keeps the `--top` most starred. `--forks` includes forked repos too. `--repos a,b,c` names repos explicitly instead.
 2. Keeps a dedicated blobless clone of each under `~/.fleet-evolve/repos/<repo>` on the local branch `fleet/work`. Your own checkouts of those repos are never touched.
 3. Runs one session per repo at a time, up to `--concurrency` repos at once. Every repo gets one pass before any repo gets a second.
 4. Each pass looks through one lens, in this order, then starts over:
@@ -24,10 +24,23 @@ Set the model with `FLEET_MODEL` (an alias or a full id) before `fleet:start`.
 | `harden` | Fix the build, type check, lint and tests at the root, cover untested core paths, and fix security defects it can prove with a test. |
 | `innovate` | Ship the single most valuable missing feature end to end: implementation, tests, docs, example. |
 | `polish` | Check every README and docs claim against the code, run every example, and tidy the first five minutes of the developer experience. |
+| `discover` | Make the project findable by people and by AI agents: crawlable site, titles, canonicals, structured data, llms.txt, and a README and package metadata that answer first. Nothing invented, everything checked. |
 
-   Each pass also names the pinned third-party skills that fit its lens (`skills` in `PASSES`): debugging and test-first skills for triage, Trail of Bits and Sentry security skills for harden, `mcp-builder` and `frontend-design` for innovate, web-quality skills for polish. The loop installs or refreshes them before the first session. The list, the vetting rules and why some popular skills are left out are in [Third-party skills](third-party-skills.md).
+   Each pass also names the pinned third-party skills that fit its lens (`skills` in `PASSES`): debugging and test-first skills for triage, Trail of Bits and Sentry security skills for harden, `mcp-builder` and `frontend-design` for innovate, web-quality skills for polish, and the SEO and AI-search skills for discover. The loop installs or refreshes them before the first session. The list, the vetting rules and why some popular skills are left out are in [Third-party skills](third-party-skills.md).
 5. A notes file per repo, `~/.fleet-evolve/notes/<repo>.md`, carries what each pass shipped and left to the next pass. It also holds the replies the owner should post on issues and pull requests, since a session never posts.
-6. After the deadline no new session starts; running ones finish. With `--with-evolve` it also starts Evolve at the beginning (on the same model) and pauses it at the end, so nothing keeps drawing on the next usage window.
+6. After the deadline no new session starts; running ones finish. `--rounds N` also ends the run once every repo has had N passes (or is parked), so `--rounds` equal to the number of passes gives each repo every lens, and every skill, exactly once. With `--with-evolve` it also starts Evolve at the beginning (on the same model) and pauses it at the end, so nothing keeps drawing on the next usage window.
+
+## Two fleets at once
+
+A second fleet runs beside the first when it has its own `FLEET_HOME` and a `FLEET_SKIP` that names the first fleet's repos, so no clone is worked by two sessions. For example, every remaining public repo, forks included, once through every lens:
+
+```bash
+FLEET_HOME=~/.fleet-skills FLEET_SKIP=three.ws,fresh-start,<repos the first fleet works> \
+  node scripts/fleet-evolve.mjs start --top 1000 --forks --rounds 5 --concurrency 4 --hours 168
+FLEET_HOME=~/.fleet-skills node scripts/fleet-evolve.mjs status
+```
+
+Every command (`status`, `scale`, `stop`) needs the same `FLEET_HOME`. Both fleets share the free-disk guard, so keep their combined concurrency within what the machine and the plan can carry.
 
 ## Guard rails
 

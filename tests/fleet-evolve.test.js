@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { DENY_RULES } from '../scripts/evolve.mjs';
-import { BRANCH, FLEET_DENY, PASSES, passFor, pickNext, selectRepos, sessionPrompt, sessionScratch, wantedConcurrency } from '../scripts/fleet-evolve.mjs';
+import { BRANCH, FLEET_DENY, PASSES, listArgs, parseArgs, parseRounds, passFor, pickNext, selectRepos, sessionPrompt, sessionScratch, wantedConcurrency } from '../scripts/fleet-evolve.mjs';
 import { MANIFEST_PATH } from '../scripts/install-third-party-skills.mjs';
 
 const repos = [
@@ -56,13 +56,20 @@ describe('fleet-evolve pickNext', () => {
 		expect(pickNext(repos, { fails: { alpha: 3 } }, new Map(), 3).name).toBe('beta');
 		expect(pickNext(repos, { fails: { alpha: 2 } }, new Map(), 3).name).toBe('alpha');
 	});
+
+	it('stops offering a repo once it has had the round limit, and offers nothing when all have', () => {
+		expect(pickNext(repos, { done: { alpha: 2, beta: 1, gamma: 1 } }, new Map(), 3, 2).name).toBe('beta');
+		expect(pickNext(repos, { done: { alpha: 2, beta: 2, gamma: 1 } }, new Map(), 3, 2).name).toBe('gamma');
+		expect(pickNext(repos, { done: { alpha: 2, beta: 2, gamma: 2 } }, new Map(), 3, 2)).toBeNull();
+		expect(pickNext(repos, { done: { alpha: 2, beta: 2, gamma: 2 } }, new Map()).name).toBe('alpha');
+	});
 });
 
 describe('fleet-evolve passes and guard rails', () => {
 	it('cycles through every lens in order, then starts over', () => {
 		const keys = PASSES.map((p) => p.key);
-		expect(keys).toEqual(['triage', 'harden', 'innovate', 'polish']);
-		expect([0, 1, 2, 3, 4].map((n) => passFor(n).key)).toEqual([...keys, 'triage']);
+		expect(keys).toEqual(['triage', 'harden', 'innovate', 'polish', 'discover']);
+		expect([0, 1, 2, 3, 4, 5].map((n) => passFor(n).key)).toEqual([...keys, 'triage']);
 	});
 
 	it('names only skills the pinned manifest installs, and every manifest skill serves some pass', () => {
@@ -98,6 +105,25 @@ describe('fleet-evolve passes and guard rails', () => {
 
 	it('keeps work on a branch that is not a default branch', () => {
 		expect(BRANCH).toBe('fleet/work');
+	});
+});
+
+describe('fleet-evolve options', () => {
+	it('leaves forks out of the repo list unless --forks is passed, and archived repos out always', () => {
+		expect(listArgs('nirholas')).toContain('--source');
+		expect(listArgs('nirholas', { forks: true })).not.toContain('--source');
+		for (const forks of [false, true]) expect(listArgs('nirholas', { forks })).toContain('--no-archived');
+	});
+
+	it('reads --forks and --rounds, with no round limit by default', () => {
+		expect(parseArgs([])).toMatchObject({ forks: false, rounds: Infinity, top: 14 });
+		expect(parseArgs(['--forks', '--rounds', '5', '--top', '1000'])).toMatchObject({ forks: true, rounds: 5, top: 1000 });
+	});
+
+	it('rejects a round limit that is not a positive whole number before the daemon starts', () => {
+		for (const bad of ['0', '-1', '2.5', 'all', '']) expect(() => parseRounds(bad), bad).toThrow(/--rounds/);
+		expect(() => parseRounds(undefined), 'flag with no value').toThrow(/--rounds/);
+		expect(parseRounds(null)).toBe(Infinity);
 	});
 });
 
