@@ -110,23 +110,31 @@ export const FLEET_DENY = [
 	'Bash(docker push:*)',
 ];
 
-/** One lens per pass. A repo cycles through them in order, then starts over. */
+/**
+ * One lens per pass. A repo cycles through them in order, then starts over.
+ * `skills` names the pinned third-party skills (scripts/third-party-skills.json,
+ * installed at user level by `npm run skills:install`) that fit the lens.
+ */
 export const PASSES = [
 	{
 		key: 'triage',
 		brief: `Clear what users have already told us is wrong. Read every open issue and pull request with gh (read only). For each reported bug: write a test that reproduces it, confirm it fails for the reported reason, fix the root cause, confirm it passes. For each open pull request: check its claims against the code, and where the change is good, apply the equivalent change yourself with a test, crediting the author in the commit body. Then follow the README install and quick-start steps exactly as a new user would, in a clean directory, and fix every step that does not work as written. Write the replies the owner should post on each issue and pull request into the notes file; never post them yourself.`,
+		skills: ['systematic-debugging', 'test-driven-development', 'verification-before-completion'],
 	},
 	{
 		key: 'harden',
 		brief: `Make what exists dependable. Run the build, the type check, the linter and the full test suite, and fix every failure at its root. Find the code paths users depend on that have no test and cover them with real tests (no mocks of the thing under test). Review the code for security defects (input handling, injection, path traversal, unsafe defaults, secrets in the tree, vulnerable dependencies with a fix available) and fix what you can prove with a test. Handle errors at the network and user-input boundaries so a failure tells the user what went wrong and what to do.`,
+		skills: ['find-bugs', 'differential-review', 'sharp-edges', 'supply-chain-risk-auditor', 'property-based-testing', 'solana-vulnerability-scanner', 'supabase-postgres-best-practices'],
 	},
 	{
 		key: 'innovate',
 		brief: `Ship the one feature that would make this repository worth starring again. Study what the project does, who uses it (issues, forks, dependents, the README promise) and what the best comparable projects offer that this one lacks. Choose the single most valuable capability you can finish completely in this session, and build it end to end: real implementation against real APIs, tests, documentation, an example, and a changelog entry when the repository keeps one. Do not pick something an earlier pass already shipped (see the notes file).`,
+		skills: ['mcp-builder', 'frontend-design', 'test-driven-development', 'webapp-testing'],
 	},
 	{
 		key: 'polish',
 		brief: `Make the first five minutes excellent. Check every claim, command, flag, endpoint and example in the README and docs against the code and fix whichever side is wrong. Run every example. Improve the CLI help, error messages, package metadata (description, keywords, exports, types, engines) and the API surface a developer touches first. Remove dead code, stale files and misleading comments. Leave the repository in a state where a senior engineer reading it cold finds nothing sloppy.`,
+		skills: ['web-design-guidelines', 'accessibility', 'core-web-vitals', 'web-perf', 'webapp-testing', 'verification-before-completion'],
 	},
 ];
 
@@ -175,17 +183,21 @@ Engineering rules, all non-negotiable:
 - Do not commit secrets, logs, screenshots or scratch files.
 - $THREE is the only coin the owner promotes. Work with whatever chains and tokens this repository already covers, but do not add promotional copy or hardcoded real mint addresses for any other token.
 
+Skills: the third-party skills on this machine were written for interactive use. Where one says to ask the user, confirm with someone, or wait for approval, decide on the most reasonable reading yourself and continue. Where one says to report findings without changing code, fix every finding you can prove with a failing test, test-first, and write the rest into the notes file.
+
 The machine is short on disk. Check \`df -h ${CONFIG.home}\` before installing dependencies, prefer \`npm ci --prefer-offline\`, and do not pull container images or large model files. The runner deletes ignored files (node_modules, build output) after your session, so anything worth keeping must be committed or written to the notes file. Never use port 3000.
 
 End your final message with exactly one line in this form:
 EVOLVE_RESULT: <done|partial|blocked> | <one sentence on what shipped or what remains>`;
 
-function sessionPrompt(repo, pass) {
+export function sessionPrompt(repo, pass) {
 	return `Repository: ${CONFIG.owner}/${repo.name} (${repo.stars} stars). ${repo.description}
 
 This session's pass: ${pass.key}.
 
 ${pass.brief}
+
+Skills for this pass, installed on this machine: ${pass.skills.join(', ')}. Load each one with the Skill tool when it applies to this repository (skip the Solana scanner where there is no Solana program, the Postgres rules where there is no Postgres, the web skills where there is no web UI) and do what it says, within the rules above.
 
 Work until the pass is genuinely complete for this repository, not until the first improvement lands. Verify everything you change by running it.`;
 }
@@ -364,9 +376,30 @@ function evolveCommand(cmd, extraEnv = {}) {
 	}
 }
 
+/**
+ * Bring the pinned third-party skills the pass briefs name up to date. Already
+ * current skills are skipped, so this is a few GitHub reads on a normal start.
+ * A failure (offline, rate limited) is logged and the fleet runs with whatever
+ * is installed: a missing skill weakens a pass, it does not break it.
+ */
+function ensureSkills() {
+	try {
+		const out = execFileSync(process.execPath, [path.join(ROOT, 'scripts/install-third-party-skills.mjs')], {
+			cwd: ROOT,
+			encoding: 'utf8',
+			stdio: ['ignore', 'pipe', 'pipe'],
+			timeout: 300_000,
+		});
+		log(`skills: ${out.trim().split('\n').pop()}`);
+	} catch (err) {
+		log(`skills install failed, running with what is installed: ${(err.stderr || err.message).toString().trim().split('\n').pop()}`);
+	}
+}
+
 async function loop({ hours, concurrency, top, only, withEvolve }) {
 	mkdirSync(CONFIG.home, { recursive: true });
 	writeFileSync(PID_FILE, String(process.pid));
+	ensureSkills();
 	const repos = listRepos({ top, only });
 	const prior = readJson(STATE_FILE, {});
 	const state = {

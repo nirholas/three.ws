@@ -1,0 +1,149 @@
+{
+	"$comment": "Third-party Claude Code skills installed at user level (~/.claude/skills) so every session on this machine sees them: three.ws work, Evolve and every fleet-evolve session across the public repos. Each entry is pinned to a commit and was read in full before it was added. Install or update with `npm run skills:install`; `npm run skills:check` reports drift. See docs/ops/third-party-skills.md for the selection rules and why some popular skills are left out.",
+	"skills": [
+		{
+			"name": "systematic-debugging",
+			"repo": "obra/superpowers",
+			"commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+			"path": "skills/systematic-debugging",
+			"license": "MIT",
+			"use": "Root-cause a bug before touching code: reproduce, trace, one hypothesis at a time."
+		},
+		{
+			"name": "test-driven-development",
+			"repo": "obra/superpowers",
+			"commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+			"path": "skills/test-driven-development",
+			"license": "MIT",
+			"use": "Red, green, refactor with a failing test first. Matches the house test-first bug-fix rule."
+		},
+		{
+			"name": "verification-before-completion",
+			"repo": "obra/superpowers",
+			"commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+			"path": "skills/verification-before-completion",
+			"license": "MIT",
+			"use": "Run the proving command and read its output before claiming anything is done."
+		},
+		{
+			"name": "differential-review",
+			"repo": "trailofbits/skills",
+			"commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
+			"path": "plugins/differential-review/skills/differential-review",
+			"license": "CC-BY-SA-4.0",
+			"use": "Security review of a diff with blast radius and test coverage of what changed."
+		},
+		{
+			"name": "sharp-edges",
+			"repo": "trailofbits/skills",
+			"commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
+			"path": "plugins/sharp-edges/skills/sharp-edges",
+			"license": "CC-BY-SA-4.0",
+			"use": "Find footgun APIs, unsafe defaults and misuse-prone crypto and auth code."
+		},
+		{
+			"name": "supply-chain-risk-auditor",
+			"repo": "trailofbits/skills",
+			"commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
+			"path": "plugins/supply-chain-risk-auditor/skills/supply-chain-risk-auditor",
+			"license": "CC-BY-SA-4.0",
+			"use": "Audit the dependency tree: advisories, abandoned upstreams, install scripts, publisher concentration."
+		},
+		{
+			"name": "solana-vulnerability-scanner",
+			"repo": "trailofbits/skills",
+			"commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
+			"path": "plugins/building-secure-contracts/skills/solana-vulnerability-scanner",
+			"license": "CC-BY-SA-4.0",
+			"use": "Audit Solana and Anchor programs for arbitrary CPI, PDA validation, signer and owner checks."
+		},
+		{
+			"name": "property-based-testing",
+			"repo": "trailofbits/skills",
+			"commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
+			"path": "plugins/property-based-testing/skills/property-based-testing",
+			"license": "CC-BY-SA-4.0",
+			"use": "Property tests (fast-check, Hypothesis, proptest) for codecs, parsers and normalizers."
+		},
+		{
+			"name": "find-bugs",
+			"repo": "getsentry/skills",
+			"commit": "a582c51ee29d0f35e6ac321340796f77d43da733",
+			"path": "skills/find-bugs",
+			"license": "Apache-2.0",
+			"use": "Bug and security hunt over the current branch's changes."
+		},
+		{
+			"name": "skill-scanner",
+			"repo": "getsentry/skills",
+			"commit": "a582c51ee29d0f35e6ac321340796f77d43da733",
+			"path": "skills/skill-scanner",
+			"license": "Apache-2.0",
+			"use": "Scan a skill for prompt injection, dangerous code and excess permissions before installing it."
+		},
+		{
+			"name": "mcp-builder",
+			"repo": "anthropics/skills",
+			"commit": "6e83444ffacecd38b93d1be8381967de84a427f6",
+			"path": "skills/mcp-builder",
+			"license": "Apache-2.0",
+			"use": "Design and evaluate MCP servers and their tools."
+		},
+		{
+			"name": "webapp-testing",
+			"repo": "anthropics/skills",
+			"commit": "6e83444ffacecd38b93d1be8381967de84a427f6",
+			"path": "skills/webapp-testing",
+			"license": "Apache-2.0",
+			"use": "Drive a local web app with Playwright: screenshots, console logs, element discovery."
+		},
+		{
+			"name": "frontend-design",
+			"repo": "anthropics/skills",
+			"commit": "6e83444ffacecd38b93d1be8381967de84a427f6",
+			"path": "skills/frontend-design",
+			"license": "Apache-2.0",
+			"use": "Distinctive, non-templated visual design for new UI."
+		},
+		{
+			"name": "web-design-guidelines",
+			"repo": "vercel-labs/agent-skills",
+			"commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+			"path": "skills/web-design-guidelines",
+			"license": "MIT",
+			"use": "Review UI files against the Web Interface Guidelines (bundled, pinned snapshot)."
+		},
+		{
+			"name": "accessibility",
+			"repo": "addyosmani/web-quality-skills",
+			"commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+			"path": "skills/accessibility",
+			"license": "MIT",
+			"use": "WCAG 2.2 audit and fixes."
+		},
+		{
+			"name": "core-web-vitals",
+			"repo": "addyosmani/web-quality-skills",
+			"commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+			"path": "skills/core-web-vitals",
+			"license": "MIT",
+			"use": "LCP, INP and CLS fixes from field and lab evidence."
+		},
+		{
+			"name": "web-perf",
+			"repo": "cloudflare/skills",
+			"commit": "47dfc2ce969bf62acf8bc231198ade4bb02712e0",
+			"path": "skills/web-perf",
+			"license": "Apache-2.0",
+			"use": "Measure and fix page load performance."
+		},
+		{
+			"name": "supabase-postgres-best-practices",
+			"repo": "supabase/agent-skills",
+			"commit": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+			"path": "skills/supabase-postgres-best-practices",
+			"license": "MIT",
+			"use": "Postgres schema, index, migration and query rules (applies to any Postgres, including Neon)."
+		}
+	]
+}
