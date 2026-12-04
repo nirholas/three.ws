@@ -15,6 +15,22 @@
 			<description>blender_forge_import in @three-ws/blender-mcp failed with &quot;returned no job id&quot; whenever Forge answered a prompt from its cache. It now takes the finished model from that answer and imports it straight away.</description>
 		</item>
 		<item>
+			<title>Destructive actions ask with a real dialog, and irreversible ones need a press and hold</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-04:Destructive actions ask with a real dialog, and irreversible ones need a press and hold</guid>
+			<pubDate>Fri, 04 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>Deleting an agent, avatar, strategy or plan, revoking an API key, sending funds, sweeping a frozen wallet, replacing a wallet or voiding a market no longer goes through the browser's plain confirm box. Each one opens a styled dialog that says exactly what will happen, starts with focus on Cancel, and for anything that cannot be undone asks you to press and hold the button while a segmented bar fills. Let go early and nothing happens, so a stray click or a reflexive Enter can no longer destroy data. Keyboard users hold Space or Enter; screen reader and switch users activate the button twice instead. Over 60 actions across the dashboard, wallet hub, agent editor, labor market, crews and studios now use it.</description>
+		</item>
+		<item>
+			<title>Seamless tileable textures from a prompt, with a measured seam check</title>
+			<link>https://three.ws/docs/mcp-3d-studio</link>
+			<guid isPermaLink="false">2026-12-04:Seamless tileable textures from a prompt, with a measured seam check</guid>
+			<pubDate>Fri, 04 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>The texture worker can now generate textures that repeat with no visible seam (floors, walls, ground, fabric, trim sheets) from a text prompt, through the new generate_tileable_texture tool on the 3D Studio MCP server. Every convolution in SDXL is switched to wrap-around padding for that one generation, so the result is periodic by construction, on both axes or on one. Each tile comes with a matching normal map, a 2x2 preview and the measured seam ratio, so you can see that it tiles rather than take it on trust.</description>
+		</item>
+		<item>
 			<title>The three.ws Blender MCP keeps a live scene and works as blender-kiln's Blender</title>
 			<link>https://three.wshttps://github.com/nirholas/three.ws/tree/main/packages/blender-mcp#use-with-blender-kiln</link>
 			<guid isPermaLink="false">2026-12-04:The three.ws Blender MCP keeps a live scene and works as blender-kiln's Blender</guid>

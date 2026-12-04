@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-04T10:26:30.869Z",
+	"generated_at": "2026-12-04T10:39:03.181Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4907,
+	"total": 4909,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -18,6 +18,26 @@
 			"tags": [
 				"fix",
 				"sdk"
+			]
+		},
+		{
+			"date": "2026-12-04",
+			"type": "update",
+			"title": "Destructive actions ask with a real dialog, and irreversible ones need a press and hold",
+			"summary": "Deleting an agent, avatar, strategy or plan, revoking an API key, sending funds, sweeping a frozen wallet, replacing a wallet or voiding a market no longer goes through the browser's plain confirm box. Each one opens a styled dialog that says exactly what will happen, starts with focus on Cancel, and for anything that cannot be undone asks you to press and hold the button while a segmented bar fills. Let go early and nothing happens, so a stray click or a reflexive Enter can no longer destroy data. Keyboard users hold Space or Enter; screen reader and switch users activate the button twice instead. Over 60 actions across the dashboard, wallet hub, agent editor, labor market, crews and studios now use it.",
+			"link": null,
+			"tags": [
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-04",
+			"type": "update",
+			"title": "Seamless tileable textures from a prompt, with a measured seam check",
+			"summary": "The texture worker can now generate textures that repeat with no visible seam (floors, walls, ground, fabric, trim sheets) from a text prompt, through the new generate_tileable_texture tool on the 3D Studio MCP server. Every convolution in SDXL is switched to wrap-around padding for that one generation, so the result is periodic by construction, on both axes or on one. Each tile comes with a matching normal map, a 2x2 preview and the measured seam ratio, so you can see that it tiles rather than take it on trust.",
+			"link": "/docs/mcp-3d-studio",
+			"tags": [
+				"feature"
 			]
 		},
 		{
@@ -1532,28 +1552,6 @@
 			"summary": "The text and image to 3D generator is now called Forge across three.ws, and Forge by three.ws inside the tools it plugs into: the Blender add-on, the ComfyUI nodes, the Omniverse extension, the Unity, Godot and Unreal bridges, the Modly extension, the Semantic Kernel, n8n, Raycast and Poe integrations, and the Blender MCP server. Shared Forge model pages now end their titles with \"Forge · three.ws\", and Forge models carry \"Forge by three.ws\" as their generator credit in GLB and OpenUSD files. The desktop app keeps its installed name, three.ws Forge.",
 			"link": "/forge",
 			"tags": [
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-11-26",
-			"type": "update",
-			"title": "Forge keeps generating when every prompt-writing model is down, and says so plainly",
-			"summary": "Before Forge paints the picture your 3D model is built from, an assistant model rewrites your prompt with materials and lighting. When every one of those models was refusing, Forge used to wait on each of them in turn and then reported the step as if it had run. Now a model that refuses for billing or credit is set aside for half an hour, a busy one for exactly as long as it asks, and when none is available your own prompt goes forward in a fraction of a second. The progress list says whether your prompt was rewritten, used as written because the assistant was unavailable, or used as written because its rewrite was not usable. The Enhance button answers within seconds, leaves your text untouched when it cannot help, tells you so in one sentence, and never keeps spinning.",
-			"link": "/forge",
-			"tags": [
-				"fix",
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-11-26",
-			"type": "update",
-			"title": "Forge keeps going when a backup lane refuses the job",
-			"summary": "When a 3D generation fails mid-job and the next backup engine refuses the handover, Forge now tries the following engine instead of ending the job, and the health report shows for each engine whether it is in rotation, cooling or disabled.",
-			"link": null,
-			"tags": [
-				"fix",
 				"improvement"
 			]
 		}

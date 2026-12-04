@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-04T10:26:29.680Z",
+	"generated_at": "2026-12-04T10:39:01.513Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -15,6 +15,26 @@
 			"tags": [
 				"fix",
 				"sdk"
+			]
+		},
+		{
+			"date": "2026-12-04",
+			"type": "update",
+			"title": "Destructive actions ask with a real dialog, and irreversible ones need a press and hold",
+			"summary": "Deleting an agent, avatar, strategy or plan, revoking an API key, sending funds, sweeping a frozen wallet, replacing a wallet or voiding a market no longer goes through the browser's plain confirm box. Each one opens a styled dialog that says exactly what will happen, starts with focus on Cancel, and for anything that cannot be undone asks you to press and hold the button while a segmented bar fills. Let go early and nothing happens, so a stray click or a reflexive Enter can no longer destroy data. Keyboard users hold Space or Enter; screen reader and switch users activate the button twice instead. Over 60 actions across the dashboard, wallet hub, agent editor, labor market, crews and studios now use it.",
+			"link": null,
+			"tags": [
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-04",
+			"type": "update",
+			"title": "Seamless tileable textures from a prompt, with a measured seam check",
+			"summary": "The texture worker can now generate textures that repeat with no visible seam (floors, walls, ground, fabric, trim sheets) from a text prompt, through the new generate_tileable_texture tool on the 3D Studio MCP server. Every convolution in SDXL is switched to wrap-around padding for that one generation, so the result is periodic by construction, on both axes or on one. Each tile comes with a matching normal map, a 2x2 preview and the measured seam ratio, so you can see that it tiles rather than take it on trust.",
+			"link": "/docs/mcp-3d-studio",
+			"tags": [
+				"feature"
 			]
 		},
 		{
