@@ -24,15 +24,26 @@ import { fetchUpstream } from './upstream-fetch.js';
 
 const API = 'https://domains.googleapis.com/v1';
 
-export const GCP_PROJECT = process.env.GOOGLE_CLOUD_PROJECT || 'aerial-vehicle-466722-p5';
-
 // Domain work runs as its own service account, never as the identity the rest
 // of the API uses. That account can register domains (which bills the project)
 // and edit DNS and certificates, so it holds nothing else, and no key for it
 // exists: the API's own credential impersonates it through IAM Credentials
 // (roles/iam.serviceAccountTokenCreator on this account only).
-export const DOMAINS_SERVICE_ACCOUNT =
-	process.env.DOMAINS_SERVICE_ACCOUNT || `three-ws-domains@${GCP_PROJECT}.iam.gserviceaccount.com`;
+//
+// Registrations, DNS zones, certificates and that account live in the project
+// that registered them, which need not be the project the API runs in:
+// DOMAINS_GCP_PROJECT names it when the two differ.
+export function domainsIdentity(env = process.env) {
+	const project = env.DOMAINS_GCP_PROJECT || env.GOOGLE_CLOUD_PROJECT || 'aerial-vehicle-466722-p5';
+	return {
+		project,
+		serviceAccount: env.DOMAINS_SERVICE_ACCOUNT || `three-ws-domains@${project}.iam.gserviceaccount.com`,
+	};
+}
+
+const _identity = domainsIdentity();
+export const GCP_PROJECT = _identity.project;
+export const DOMAINS_SERVICE_ACCOUNT = _identity.serviceAccount;
 
 const _token = { value: null, expiresAt: 0 };
 
