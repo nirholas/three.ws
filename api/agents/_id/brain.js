@@ -28,6 +28,7 @@ import { requireCsrf } from '../../_lib/csrf.js';
 import { IPFS_GATEWAYS } from '../../_lib/ipfs-gateways.js';
 import { parse } from '../../_lib/validate.js';
 import { z } from 'zod';
+import { saveAgentMeta } from '../../_lib/agent-meta.js';
 
 import {
 	verifyMemorySignature,
@@ -528,7 +529,7 @@ async function importBundle(req, res, agent, userId) {
 		imported_count: imported,
 		strategy: body.strategy,
 	};
-	await sql`UPDATE agent_identities SET meta = ${JSON.stringify(meta)}::jsonb WHERE id = ${agent.id}`;
+	await saveAgentMeta(agent.id, agent.meta, meta);
 
 	return json(res, 200, {
 		ok: true,

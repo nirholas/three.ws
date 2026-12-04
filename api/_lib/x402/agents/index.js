@@ -53,6 +53,7 @@ import { maybeRecordOnchainReceipt } from './onchain.js';
 import { persona as endpointShopper } from './endpoint-shopper.js';
 import { persona as agoraCitizen } from './agora-citizen.js';
 import { persona as curator } from './curator.js';
+import { saveAgentMeta } from '../../agent-meta.js';
 
 const log = logger('x402-ring-agents');
 
@@ -179,7 +180,7 @@ export async function ensureRosterAgent(sql, persona) {
 	try {
 		const [fresh] = await sql`SELECT meta FROM agent_identities WHERE id = ${row.id} LIMIT 1`;
 		meta = withPersonaMeta(fresh?.meta || meta, persona);
-		await sql`UPDATE agent_identities SET meta = ${JSON.stringify(meta)}::jsonb WHERE id = ${row.id}`;
+		await saveAgentMeta(row.id, fresh?.meta, meta);
 	} catch (err) {
 		log.warn('roster_meta_update_failed', { persona: persona.id, message: err?.message });
 	}

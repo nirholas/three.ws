@@ -27,6 +27,7 @@ import { llmComplete, llmConfigured, LlmUnavailableError } from './llm.js';
 import { THREE_CA } from './three-gate.js';
 import { readTokenBalances, parseAmountTokens, resolveSellSize, formatRaw } from './token-position.js';
 import { recordCustodyEvent } from './agent-trade-guards.js';
+import { saveAgentMeta } from './agent-meta.js';
 
 // pump.fun mints (including $THREE) are 6-decimal SPL tokens.
 export const THREE_DECIMALS = 6;
@@ -166,7 +167,7 @@ export async function setAutopilotConfig(agentId, patch) {
 	});
 	next.updated_at = new Date().toISOString();
 	const nextMeta = { ...(row.meta || {}), autopilot: next };
-	await sql`UPDATE agent_identities SET meta = ${JSON.stringify(nextMeta)}::jsonb, updated_at = now() WHERE id = ${agentId}`;
+	await saveAgentMeta(agentId, row.meta, nextMeta, { touchUpdatedAt: true });
 	return next;
 }
 

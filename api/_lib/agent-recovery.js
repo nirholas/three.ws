@@ -28,6 +28,7 @@ import { sql } from './db.js';
 import { logAudit } from './audit.js';
 import { insertNotification } from './notify.js';
 import { recordCustodyEvent } from './agent-trade-guards.js';
+import { saveAgentMeta } from './agent-meta.js';
 
 // ── tunables ────────────────────────────────────────────────────────────────
 // A recovery's anti-takeover time-lock: even after enough guardians approve, the
@@ -281,7 +282,7 @@ export async function setGuardiansAndConfig({ agentId, ownerId, guardianIds, ben
 		updated_at: new Date().toISOString(),
 	};
 	const nextMeta = { ...(meta || {}), recovery: nextConfig };
-	await sql`UPDATE agent_identities SET meta = ${JSON.stringify(nextMeta)}::jsonb WHERE id = ${agentId}`;
+	await saveAgentMeta(agentId, meta, nextMeta);
 
 	await recordCustodyEvent({
 		agentId, userId: ownerId, eventType: 'guardian_change', reason: 'recovery_config_updated',
@@ -464,7 +465,7 @@ async function freezeForRequest(agentId, requestId, ownerId) {
 	const recovery = { ...getRecoveryConfig(meta), frozen_by_request: alreadyFrozen ? (meta.recovery?.frozen_by_request || null) : requestId };
 	meta.spend_limits = spend;
 	meta.recovery = recovery;
-	await sql`UPDATE agent_identities SET meta = ${JSON.stringify(meta)}::jsonb WHERE id = ${agentId}`;
+	await saveAgentMeta(agentId, row?.meta, meta);
 	await recordCustodyEvent({ agentId, userId: ownerId, eventType: 'limit_change', reason: 'recovery_freeze', meta: { request_id: requestId, auto: true } }).catch(() => {});
 }
 
@@ -478,7 +479,7 @@ async function unfreezeForRequest(agentId, requestId, actorId) {
 	spend.updated_at = new Date().toISOString();
 	meta.spend_limits = spend;
 	meta.recovery = { ...meta.recovery, frozen_by_request: null };
-	await sql`UPDATE agent_identities SET meta = ${JSON.stringify(meta)}::jsonb WHERE id = ${agentId}`;
+	await saveAgentMeta(agentId, row?.meta, meta);
 	await recordCustodyEvent({ agentId, userId: actorId ?? null, eventType: 'limit_change', reason: 'recovery_unfreeze', meta: { request_id: requestId, auto: true } }).catch(() => {});
 }
 
@@ -743,7 +744,7 @@ export async function ownerCheckIn({ agentId, ownerId, req = null }) {
 	cfg.dead_man.last_check_in = new Date().toISOString();
 	cfg.updated_at = new Date().toISOString();
 	meta.recovery = cfg;
-	await sql`UPDATE agent_identities SET meta = ${JSON.stringify(meta)}::jsonb, updated_at = now() WHERE id = ${agentId}`;
+	await saveAgentMeta(agentId, agent?.meta, meta, { touchUpdatedAt: true });
 
 	// Abort any active inheritance (recovery requests are NOT auto-cancelled by a
 	// check-in — those are explicit owner-driven flows; only the dead-man path is).
@@ -919,7 +920,7 @@ export async function runDeadManSweep({ now = Date.now() } = {}) {
 					const meta = { ...(agent.meta || {}) };
 					const baseCfg = getRecoveryConfig(meta);
 					meta.recovery = { ...baseCfg, dead_man: { ...baseCfg.dead_man, last_reminder_at: new Date(now).toISOString() } };
-					await sql`UPDATE agent_identities SET meta = ${JSON.stringify(meta)}::jsonb WHERE id = ${agent.id}`.catch(() => {});
+					await saveAgentMeta(agent.id, agent.meta, meta).catch(() => {});
 					summary.reminded++;
 				}
 			}

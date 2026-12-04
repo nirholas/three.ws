@@ -29,6 +29,7 @@ import { requireRealFundsAgreement } from '../_lib/real-funds-agreement.js';
 import { answerCustody, readCustodyBody } from '../_lib/custody/http.js';
 import { assertClientPublicKey, sealForClient, SEAL_VERSION } from '../_lib/custody/export-seal.js';
 import { completeReauth, consumeReauthGrant, startReauth } from '../_lib/custody/reauth.js';
+import { saveAgentMeta } from '../_lib/agent-meta.js';
 
 const RANGES = Object.freeze({ '24h': 24, '7d': 24 * 7, '30d': 24 * 30 });
 const SOL_FEE_RESERVE_LAMPORTS = 10_000n;
@@ -196,7 +197,7 @@ async function handleRotate(req, res, id) {
 	};
 	delete next.solana_vanity_prefix;
 	delete next.solana_vanity_suffix;
-	await sql`UPDATE agent_identities SET meta = ${JSON.stringify(next)}::jsonb WHERE id = ${id}`;
+	await saveAgentMeta(id, live, next);
 
 	await recordCustodyEvent({
 		agentId: id, userId: principal.userId, eventType: 'spend', category: 'key_rotation', network, asset: 'ALL', status: 'confirmed',

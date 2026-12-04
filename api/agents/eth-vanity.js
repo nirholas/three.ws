@@ -37,6 +37,7 @@ import { keccak_256 } from '@noble/hashes/sha3.js';
 import { fetchAnyJson } from '../_lib/upstream-fetch.js';
 import { evmRpcEndpoints } from '../_lib/evm/rpc.js';
 import { CHAIN_BY_ID } from '../_lib/erc8004-chains.js';
+import { saveAgentMeta } from '../_lib/agent-meta.js';
 
 const HEX_RE  = /^0x[0-9a-f]+$/i;
 const ADDR_RE = /^0x[0-9a-f]{40}$/i;
@@ -142,7 +143,7 @@ export default async function handler(req, res, id, action) {
 
 	if (req.method === 'DELETE') {
 		delete meta.eth_vanity;
-		await sql`UPDATE agent_identities SET meta = ${JSON.stringify(meta)}::jsonb WHERE id = ${id}`;
+		await saveAgentMeta(id, row.meta, meta);
 		return json(res, 200, { data: { ok: true } });
 	}
 
@@ -181,7 +182,7 @@ export default async function handler(req, res, id, action) {
 				// Back-compat: keep the legacy single-deploy field set to the latest verified.
 				deployed: verified ? entry : meta.eth_vanity.deployed || null,
 			};
-			await sql`UPDATE agent_identities SET meta = ${JSON.stringify(meta)}::jsonb WHERE id = ${id}`;
+			await saveAgentMeta(id, row.meta, meta);
 			return json(res, verified ? 200 : 202, {
 				data: { record: meta.eth_vanity, verified, reason },
 			});
@@ -240,7 +241,7 @@ export default async function handler(req, res, id, action) {
 			deployments: [],
 			deployed: null, // legacy
 		};
-		await sql`UPDATE agent_identities SET meta = ${JSON.stringify(meta)}::jsonb WHERE id = ${id}`;
+		await saveAgentMeta(id, row.meta, meta);
 		return json(res, 201, { data: meta.eth_vanity });
 	}
 

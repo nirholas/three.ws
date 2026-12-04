@@ -37,6 +37,7 @@ import {
 	getStorefrontOrigin,
 } from './_lib/threews-sns.js';
 import { createNamedSubdomain } from '../src/solana/sns-subdomain.js';
+import { saveAgentMeta } from './_lib/agent-meta.js';
 
 const ADDR_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
@@ -154,7 +155,7 @@ async function handleMint(req, res, auth) {
 		sns_domain: minted.fullName,
 		sns_owner_wallet: recipientWallet,
 	};
-	await sql`UPDATE agent_identities SET meta = ${JSON.stringify(nextMeta)}::jsonb WHERE id = ${agentId}`;
+	await saveAgentMeta(agentId, agent.meta, nextMeta);
 
 	return json(res, 201, {
 		data: {

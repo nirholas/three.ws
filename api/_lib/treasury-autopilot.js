@@ -41,6 +41,7 @@ import { llmComplete, llmConfigured } from './llm.js';
 import { logAudit } from './audit.js';
 import { fetchUpstream } from './upstream-fetch.js';
 import { withRetry } from './resilience.js';
+import { saveAgentMeta, patchAgentMeta } from './agent-meta.js';
 
 const WSOL_MINT = 'So11111111111111111111111111111111111111112';
 // Rent + network-fee headroom kept above any autopilot spend so a move can never
@@ -387,7 +388,7 @@ export async function setAutopilot(agentId, userId, patch, { req = null } = {}) 
 	}
 
 	const meta = { ...(row.meta || {}), autopilot: next };
-	await sql`UPDATE agent_identities SET meta = ${JSON.stringify(meta)}::jsonb WHERE id = ${agentId}`;
+	await saveAgentMeta(agentId, row.meta, meta);
 
 	await recordCustodyEvent({
 		agentId,
@@ -758,8 +759,7 @@ export async function runAutopilotCycle({ agentId, userId = null, network = 'mai
 			const settled = results.find((r) => r.kind === 'self_fund' && r.last_status === 'ok');
 			if (settled) fresh.compute_settled_at = now.toISOString();
 			fresh.updated_at = now.toISOString();
-			const m2 = { ...((await sql`SELECT meta FROM agent_identities WHERE id = ${agentId}`)[0]?.meta || {}), autopilot: fresh };
-			await sql`UPDATE agent_identities SET meta = ${JSON.stringify(m2)}::jsonb WHERE id = ${agentId}`;
+			await patchAgentMeta(agentId, { set: { autopilot: fresh } });
 		} catch (e) {
 			console.warn('[autopilot] status persist failed', e?.message);
 		}

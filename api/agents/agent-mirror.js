@@ -26,6 +26,7 @@ import { isUuid } from '../_lib/validate.js';
 import { logAudit } from '../_lib/audit.js';
 import { SKIP_LABELS } from '../_lib/mirror-engine.js';
 import { leaderTrackRecord } from '../_lib/mirror-stats.js';
+import { saveAgentMeta } from '../_lib/agent-meta.js';
 
 const NETWORKS = new Set(['mainnet', 'devnet']);
 const netOf = (v) => (NETWORKS.has(v) ? v : 'mainnet');
@@ -172,7 +173,7 @@ async function handleKill(req, res, id) {
 	const killed = body.killed === true;
 
 	const meta = { ...(owned.row.meta || {}), mirror_killed: killed };
-	await sql`UPDATE agent_identities SET meta = ${JSON.stringify(meta)}::jsonb WHERE id = ${id}`;
+	await saveAgentMeta(id, owned.row.meta, meta);
 	logAudit({ userId: owned.auth.userId, action: killed ? 'mirror.kill_on' : 'mirror.kill_off', resourceId: id, meta: {}, req });
 	return json(res, 200, { data: { killed } });
 }

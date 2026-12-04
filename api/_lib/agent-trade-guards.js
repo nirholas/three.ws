@@ -44,6 +44,7 @@ import { solanaConnection } from './agent-pumpfun.js';
 // api/_lib/wallet-anomaly.js. Only referenced inside function bodies, so the
 // mutual import with that module resolves fine at call time.
 import { guardOutboundAnomaly } from './anomaly-events.js';
+import { saveAgentMeta } from './agent-meta.js';
 // Natural-language spend policies: the LLM authors the rule document, this pure,
 // total evaluator enforces it. Layered ON TOP of the numeric caps below — never
 // weakening them. See api/_lib/spend-policy-rules.js.
@@ -279,7 +280,7 @@ export async function setSpendLimits(agentId, userId, patch, { req = null } = {}
 	next.updated_at = new Date().toISOString();
 
 	const meta = { ...(row.meta || {}), spend_limits: next };
-	await sql`UPDATE agent_identities SET meta = ${JSON.stringify(meta)}::jsonb WHERE id = ${agentId}`;
+	await saveAgentMeta(agentId, row.meta, meta);
 
 	await recordCustodyEvent({
 		agentId,
@@ -367,7 +368,7 @@ export async function setTradeLimits(agentId, userId, patch, { req = null } = {}
 	next.updated_at = new Date().toISOString();
 
 	const meta = { ...(row.meta || {}), trade_limits: next };
-	await sql`UPDATE agent_identities SET meta = ${JSON.stringify(meta)}::jsonb WHERE id = ${agentId}`;
+	await saveAgentMeta(agentId, row.meta, meta);
 
 	await recordCustodyEvent({
 		agentId,
@@ -1090,7 +1091,7 @@ export async function setPolicyRules(agentId, userId, rules, { english = null, r
 	const diff = diffPolicies(prev, next);
 
 	const meta = { ...(row.meta || {}), policy_rules: next };
-	await sql`UPDATE agent_identities SET meta = ${JSON.stringify(meta)}::jsonb WHERE id = ${agentId}`;
+	await saveAgentMeta(agentId, row.meta, meta);
 
 	await recordCustodyEvent({
 		agentId,
@@ -1245,7 +1246,7 @@ export async function setBurnerPolicy(agentId, userId, patch, { req = null } = {
 	next.updatedAt = new Date().toISOString();
 
 	const meta = { ...(row.meta || {}), burner_policy: next };
-	await sql`UPDATE agent_identities SET meta = ${JSON.stringify(meta)}::jsonb WHERE id = ${agentId}`;
+	await saveAgentMeta(agentId, row.meta, meta);
 
 	await recordCustodyEvent({
 		agentId, userId, eventType: 'limit_change', reason: 'burner_policy_updated', meta: { prev, next },

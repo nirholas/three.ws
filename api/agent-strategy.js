@@ -12,6 +12,7 @@ import { authenticateBearer, extractBearer, getSessionUser } from './_lib/auth.j
 import { cors, error, json, method, readJson, wrap, rateLimited } from './_lib/http.js';
 import { requireCsrf } from './_lib/csrf.js';
 import { clientIp, limits } from './_lib/rate-limit.js';
+import { patchAgentMeta } from './_lib/agent-meta.js';
 
 async function resolveAuth(req) {
 	const session = await getSessionUser(req);
@@ -64,11 +65,7 @@ export default wrap(async (req, res) => {
 		return error(res, 413, 'payload_too_large', 'strategy exceeds 64 KB limit');
 	}
 
-	const nextMeta = { ...(agent.meta || {}), strategy: body.strategy };
-	await sql`
-		UPDATE agent_identities SET meta = ${JSON.stringify(nextMeta)}::jsonb, updated_at = now()
-		WHERE id = ${agentId}
-	`;
+	await patchAgentMeta(agentId, { set: { strategy: body.strategy }, touchUpdatedAt: true });
 
 	return json(res, 200, { data: { ok: true, strategy: body.strategy } });
 });

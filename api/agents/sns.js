@@ -24,6 +24,7 @@
 //           Confirms on-chain owner = wallet_address, then sets meta.sns_domain
 //           (the user owns the domain; we only store the alias against the agent).
 
+import { saveAgentMeta } from '../_lib/agent-meta.js';
 import { getSessionUser, authenticateBearer, extractBearer } from '../_lib/auth.js';
 import { assertBearerMaySpend } from '../_lib/spend-scope.js';
 import { requireCsrf } from '../_lib/csrf.js';
@@ -173,7 +174,7 @@ async function handleRegisterAgent(req, res, id, auth) {
 		const { signature: sig } = await submitProtected({ network: 'mainnet', connection: conn, payer: keypair, instructions: ixs });
 
 		meta = { ...meta, sns_domain: domain };
-		await sql`UPDATE agent_identities SET meta = ${JSON.stringify(meta)}::jsonb WHERE id = ${id}`;
+		await saveAgentMeta(id, loaded.meta, meta);
 		return json(res, 201, {
 			data: { ok: true, address: meta.solana_address, sns_domain: domain, signature: sig, mode: 'agent' },
 		});
@@ -290,7 +291,7 @@ async function handleRegisterConfirm(req, res, id, auth) {
 	}
 
 	const meta = { ...(row.meta || {}), sns_domain: domain, sns_owner_wallet: walletAddress };
-	await sql`UPDATE agent_identities SET meta = ${JSON.stringify(meta)}::jsonb WHERE id = ${id}`;
+	await saveAgentMeta(id, row.meta, meta);
 	return json(res, 200, {
 		data: { ok: true, sns_domain: domain, owner: walletAddress, signature, mode: 'user' },
 	});
@@ -328,7 +329,7 @@ export default async function handler(req, res, id, action) {
 	if (req.method === 'DELETE') {
 		delete meta.sns_domain;
 		delete meta.sns_owner_wallet;
-		await sql`UPDATE agent_identities SET meta = ${JSON.stringify(meta)}::jsonb WHERE id = ${id}`;
+		await saveAgentMeta(id, row.meta, meta);
 		return json(res, 200, { data: { ok: true, address, sns_domain: null } });
 	}
 
@@ -368,7 +369,7 @@ export default async function handler(req, res, id, action) {
 		meta = { ...meta, sns_domain: domain };
 		if (ownerAddress !== address) meta.sns_owner_wallet = ownerAddress;
 		else delete meta.sns_owner_wallet;
-		await sql`UPDATE agent_identities SET meta = ${JSON.stringify(meta)}::jsonb WHERE id = ${id}`;
+		await saveAgentMeta(id, row.meta, meta);
 		return json(res, 200, { data: { ok: true, address, sns_domain: domain, owner: ownerAddress } });
 	}
 
