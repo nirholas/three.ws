@@ -61,11 +61,14 @@ export function normalizeRecoveryCode(code) {
 }
 
 async function storeRecoveryCodes(userId, codes) {
-	await sql`delete from user_mfa_recovery_codes where user_id = ${userId}`;
-	for (const code of codes) {
-		const hash = await sha256(normalizeRecoveryCode(code));
-		await sql`insert into user_mfa_recovery_codes (user_id, code_hash) values (${userId}, ${hash})`;
-	}
+	const hashes = await Promise.all(codes.map((code) => sha256(normalizeRecoveryCode(code))));
+	// One transaction, one batch insert: a failure mid-way can no longer leave the
+	// user with the old codes deleted and only some of the new ones stored.
+	await sql.transaction([
+		sql`delete from user_mfa_recovery_codes where user_id = ${userId}`,
+		sql`insert into user_mfa_recovery_codes (user_id, code_hash)
+		    select ${userId}, h from unnest(${hashes}::text[]) as h`,
+	]);
 }
 
 /** What the Security settings panel shows. */

@@ -19,7 +19,12 @@ const holder = vi.hoisted(() => ({ db: null }));
 
 vi.mock('../api/_lib/db.js', async (importActual) => {
 	const actual = await importActual();
-	return { ...actual, sql: (...args) => holder.db.sql(...args) };
+	return {
+		...actual,
+		sql: Object.assign((...args) => holder.db.sql(...args), {
+			transaction: (...args) => holder.db.sql.transaction(...args),
+		}),
+	};
 });
 vi.mock('../api/_lib/rate-limit.js', async (importActual) => {
 	const actual = await importActual();
@@ -230,6 +235,24 @@ describe('step-up, disable and recovery-code regeneration', () => {
 		expect((await call('disable', { token, body: { code: regen.json.recovery_codes[0] } })).status).toBe(200);
 		expect(await mfa.userHasMfa(userId)).toBe(false);
 		expect((await auth.createSession({ userId, userAgent: 'vitest', ip: null })).startsWith(mfa.PENDING_PREFIX)).toBe(false);
+	});
+});
+
+describe('recovery code storage', () => {
+	it('writes all ten codes in one insert statement, not one round trip per code', async () => {
+		const real = holder.db.sql;
+		const inserts = [];
+		holder.db = {
+			...holder.db,
+			sql: Object.assign((strings, ...v) => {
+				if (strings?.join?.('?').includes('insert into user_mfa_recovery_codes')) inserts.push(v);
+				return real(strings, ...v);
+			}, real),
+		};
+		await enrol();
+		expect(inserts).toHaveLength(1);
+		const rows = await real`select count(*)::int as n from user_mfa_recovery_codes where user_id = ${userId}`;
+		expect(rows[0].n).toBe(10);
 	});
 });
 
