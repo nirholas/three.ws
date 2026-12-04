@@ -28,7 +28,7 @@ function loadDotEnv(path = '.env') {
 }
 loadDotEnv();
 
-const DEFAULT_SERVER = 'https://three-ws-multiplayer-93741856042.us-central1.run.app';
+const DEFAULT_SERVER = 'https://three-ws-multiplayer-360846920264.us-central1.run.app';
 
 const args = process.argv.slice(2);
 const opts = { server: DEFAULT_SERVER, title: '', detail: '', coin: '', durationMs: 0 };

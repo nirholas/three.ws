@@ -31,7 +31,7 @@ function loadDotEnv(path = '.env') {
 }
 loadDotEnv();
 
-const DEFAULT_SERVER = 'https://three-ws-multiplayer-93741856042.us-central1.run.app';
+const DEFAULT_SERVER = 'https://three-ws-multiplayer-360846920264.us-central1.run.app';
 const ACTIONS = ['list', 'mute', 'unmute', 'kick', 'ban', 'unban'];
 
 const USAGE = `Usage: node scripts/moderate-play.mjs <${ACTIONS.join('|')}> [name] [--session id] [--account wallet] [--key playerKey] [--minutes n] [--reason text] [--coin mint] [--server url]`;

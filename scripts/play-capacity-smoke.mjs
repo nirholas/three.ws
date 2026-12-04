@@ -49,7 +49,7 @@ delete globalThis.WebSocket;
 const { Client } = await import('colyseus.js');
 
 const THREE_MINT = 'FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump';
-const DEFAULT_HOST = 'wss://three-ws-multiplayer-93741856042.us-central1.run.app';
+const DEFAULT_HOST = 'wss://three-ws-multiplayer-360846920264.us-central1.run.app';
 
 // Pass/fail bar for the run. These are event-day numbers, not aspirational ones:
 // a join that takes longer than 8 s is a player who has already reloaded, and a
