@@ -46,6 +46,8 @@ caller ──HTTPS──> Worker (stateless) ──> Durable Object "signer" (on
                                                 └──> Arbitrum / Base RPC (keyed, from secrets)
 ```
 
+**Edge headers.** Cloudflare sets none of the `X-Forwarded-*` headers, so any a caller sends are its own claims. The Worker (`fromCloudflareEdge` in `src/forwarded.ts`) replaces `X-Forwarded-For` with `CF-Connecting-IP` for the rate limiter, drops `X-Forwarded-Host`, and sets `X-Forwarded-Proto` from the URL it served. Without that, a caller could put any host into the `servers` URL of `/openapi.json`, which is served `Cache-Control: public`. Setting `PUBLIC_URL` pins that base URL outright.
+
 **Why a Durable Object.** The upstream service has to run as exactly one instance, which is why Cloud Run ran it with `--max-instances 1`:
 - viem's nonce manager hands out the signer's transaction nonces from memory. Two instances signing at once would reuse a nonce, and one settlement would fail or replace the other.
 - The per-payer lock that serializes sponsored Permit2 approvals only works inside one process.

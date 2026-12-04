@@ -17,6 +17,27 @@ export function withForwardedProto(req: Request): Request {
 }
 
 /**
+ * Prepare a request that arrived at the Cloudflare edge for the app, which was
+ * written for Cloud Run's proxy headers. Cloudflare sets none of the
+ * X-Forwarded-* headers itself, so any the client sent are its own claims:
+ * - X-Forwarded-For: the rate limiter keys on its last hop
+ *   (TRUSTED_PROXY_HOPS=1), so it is replaced with the address Cloudflare saw.
+ * - X-Forwarded-Host and X-Forwarded-Proto: without PUBLIC_URL, the demo page
+ *   and the publicly cached /openapi.json build their base URL from these. They
+ *   are dropped and set from the URL the edge served, so the Host Cloudflare
+ *   routed on is the only origin.
+ */
+export function fromCloudflareEdge(request: Request): Request {
+  const headers = new Headers(request.headers);
+  const clientIp = request.headers.get('cf-connecting-ip');
+  if (clientIp) headers.set('x-forwarded-for', clientIp);
+  else headers.delete('x-forwarded-for');
+  headers.delete('x-forwarded-host');
+  headers.set('x-forwarded-proto', new URL(request.url).protocol.replace(':', ''));
+  return new Request(request, { headers });
+}
+
+/**
  * The client address to rate-limit on. Each proxy in front of the app appends
  * the address it received the connection from to X-Forwarded-For, so only the
  * last `trustedHops` entries were written by infrastructure; anything before

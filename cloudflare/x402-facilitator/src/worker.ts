@@ -16,6 +16,7 @@ import type { Hono } from 'hono';
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
 import { createFacilitator } from './facilitator.js';
+import { fromCloudflareEdge } from './forwarded.js';
 import { createLogger } from './logger.js';
 import { errorText } from './redact.js';
 import type { Settlement, SettlementStore } from './stats.js';
@@ -117,14 +118,7 @@ export class Facilitator extends DurableObject<Env> {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    // The rate limiter keys on the last X-Forwarded-For hop (TRUSTED_PROXY_HOPS=1).
-    // Replace whatever the client sent with the address Cloudflare saw.
-    const headers = new Headers(request.headers);
-    const clientIp = request.headers.get('cf-connecting-ip');
-    if (clientIp) headers.set('x-forwarded-for', clientIp);
-    else headers.delete('x-forwarded-for');
-    const forwarded = new Request(request, { headers });
-
+    const forwarded = fromCloudflareEdge(request);
     const id = env.FACILITATOR.idFromName(SIGNER_OBJECT);
     const hint = env.DO_LOCATION_HINT as DurableObjectLocationHint | undefined;
     const stub = env.FACILITATOR.get(id, hint ? { locationHint: hint } : undefined);

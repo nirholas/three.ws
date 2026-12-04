@@ -82,6 +82,31 @@ describe('route', () => {
 		expect(c.calls).toEqual({ health: 0, snapshot: 0 });
 	});
 
+	it('answers a failed collector call with a JSON 503 and CORS, not the platform error page', async () => {
+		const down = {
+			health: async () => {
+				throw new Error('Durable Object reset because its code was updated.');
+			},
+			snapshot: async () => {
+				throw new Error('Durable Object reset because its code was updated.');
+			},
+		};
+		for (const path of ['/health', '/liquidations']) {
+			const res = await route(new Request(`${BASE}${path}`), down);
+			expect(res.status).toBe(503);
+			expect(res.headers.get('content-type')).toBe('application/json; charset=utf-8');
+			expect(res.headers.get('access-control-allow-origin')).toBe('*');
+			expect(res.headers.get('retry-after')).toBe('5');
+			// The internal reason goes to the Worker log, never to the caller.
+			expect(await res.json()).toEqual({ error: 'collector_unavailable' });
+		}
+	});
+
+	it('marks every JSON response nosniff', async () => {
+		const res = await route(new Request(`${BASE}/health`), collector());
+		expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+	});
+
 	it('is reachable the way api/coin/liquidations.js builds its upstream URL', async () => {
 		// The proxy does new URL('/liquidations', LIQUIDATION_COLLECTOR_URL).
 		const upstream = new URL('/liquidations', 'https://three-ws-liquidation-collector.acct.workers.dev').toString();
