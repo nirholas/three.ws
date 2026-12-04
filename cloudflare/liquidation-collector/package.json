@@ -13,5 +13,8 @@
 	"devDependencies": {
 		"vitest": "^5.1.2",
 		"wrangler": "^4.168.0"
+	},
+	"overrides": {
+		"ws": "^8.23.1"
 	}
 }
