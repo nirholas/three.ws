@@ -660,6 +660,11 @@ export async function createShell(root, opts = {}) {
 		store.set(KEY.view, 'classic');
 		location.assign('/classic');
 	}
+	// The Hub (/hub) is the tabbed workspace over the same tools; the desktop stays the default view.
+	function goHub() {
+		save();
+		location.assign('/hub');
+	}
 
 	// Signed-in account: the server session is the source of truth.
 	fetch('/api/auth/me', { credentials: 'include' })
@@ -787,6 +792,11 @@ export async function createShell(root, opts = {}) {
 		classic.title = 'Classic view';
 		classic.setAttribute('aria-label', 'Switch to the classic website');
 		classic.addEventListener('click', goClassic);
+		const hub = h('button', 'sm-pwr', icon('grid', 18));
+		hub.type = 'button';
+		hub.title = 'Hub';
+		hub.setAttribute('aria-label', 'Open the Hub: every tool in one tabbed workspace');
+		hub.addEventListener('click', goHub);
 		const pwr = h('button', 'sm-pwr sm-power', icon('power', 18));
 		pwr.type = 'button';
 		pwr.title = 'Power';
@@ -798,7 +808,7 @@ export async function createShell(root, opts = {}) {
 			chrome.powerMenu(r.right, r.top - 6, true);
 		});
 		const actions = h('div', 'sm-foot-actions');
-		actions.append(walk, classic, pwr);
+		actions.append(walk, hub, classic, pwr);
 		foot.append(folders, actions);
 		el.append(head, main, foot);
 

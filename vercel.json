@@ -1426,6 +1426,10 @@
 			"dest": "/everything.html"
 		},
 		{
+			"src": "/hub/?",
+			"dest": "/hub.html"
+		},
+		{
 			"src": "/economy-lab/?",
 			"dest": "/economy-lab.html"
 		},

@@ -517,7 +517,8 @@ function loadCatalog() {
 	paintCards();
 	catalogReady = import(/* @vite-ignore */ NAV_DATA)
 		.then((mod) => {
-			catalog = buildCatalog(mod.NAV_GROUPS);
+			// A menu entry for a shell (the desktop, the Hub itself) can never be a tab inside the Hub.
+			catalog = buildCatalog(mod.NAV_GROUPS).filter((it) => isFramablePath(it.href));
 			if (!catalog.length) throw new Error('empty menu');
 		})
 		.catch(() => {

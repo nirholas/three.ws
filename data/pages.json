@@ -42,6 +42,7 @@
 				"paths": [
 					"/",
 					"/what-is",
+					"/hub",
 					"/everything",
 					"/create",
 					"/forge",
@@ -746,6 +747,14 @@
 					"priority": 0.8,
 					"changefreq": "monthly",
 					"added": "2026-06-05"
+				},
+				{
+					"path": "/hub",
+					"title": "Hub",
+					"description": "One workspace for everything on three.ws: 3D generation, AI agents, launching and trading on Solana, markets, DeFi and your wallet. Open any tool in a tab, search every page, and keep the assistant docked beside your work.",
+					"priority": 0.9,
+					"changefreq": "weekly",
+					"added": "2026-12-04"
 				},
 				{
 					"path": "/everything",

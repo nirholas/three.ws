@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { NAV_GROUPS } from '../public/nav-data.js';
+import { NAV_GROUPS, NAV_LINKS } from '../public/nav-data.js';
 import { DOMAINS, FALLBACK, buildCatalog, classify, extraPages, groupsFor, pathOnly, searchCatalog } from '../src/hub/domains.js';
 import {
 	LIVE_FRAMES,
@@ -75,6 +75,13 @@ describe('hub domains against the real menu', () => {
 		expect(groups.map((g) => g.label)).toEqual(['Start', 'Generate and edit', 'Capture', 'Libraries']);
 		expect(groupsFor(catalog, 'explore').some((g) => g.label === FALLBACK.group)).toBe(false);
 		expect(groupsFor(catalog, 'nope')).toEqual([]);
+	});
+
+	it('is linked from the site header, and lists only tools it can frame', () => {
+		expect(NAV_LINKS.some((l) => l.href === '/hub'), 'the header must link to /hub').toBe(true);
+		const listed = catalog.filter((it) => isFramablePath(it.href));
+		expect(listed.some((it) => pathOnly(it.href) === '/hub' || pathOnly(it.href) === '/')).toBe(false);
+		for (const d of DOMAINS) expect(listed.some((it) => pathOnly(it.href) === d.start), d.id).toBe(true);
 	});
 
 	it('drops external links, duplicates and untitled items', () => {

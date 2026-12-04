@@ -962,6 +962,7 @@ export const NAV_GROUPS = [
 // Top-level links rendered after the dropdown groups (no submenu).
 export const NAV_LINKS = [
 	{ label: 'Text → 3D', href: '/forge', highlight: true },
+	{ label: 'Hub', href: '/hub' },
 	{ label: 'Everything', href: '/everything' },
 ];
 
