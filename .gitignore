@@ -771,3 +771,5 @@ docs/x-posts/2026-11-28-grok-startups-no-vc-x-post.md
 # MetaGPT writes a dated run log next to the example on every run
 examples/metagpt-3d-studio/logs/
 2026-12-02 04-11-48.mp4
+docs/ops/env-backup.md
+docs/ops/essentials-only.md
