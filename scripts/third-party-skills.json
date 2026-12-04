@@ -1,5 +1,5 @@
 {
-	"$comment": "Third-party Claude Code skills installed at user level (~/.claude/skills) so every session on this machine sees them: three.ws work, Evolve and every fleet-evolve session across the public repos. Each entry is pinned to a commit and was read in full before it was added. Install or update with `npm run skills:install`; `npm run skills:check` reports drift. See docs/ops/third-party-skills.md for the selection rules and why some popular skills are left out.",
+	"$comment": "Third-party Claude Code skills installed at user level (~/.claude/skills) so every session on this machine sees them: three.ws work, Evolve and every fleet-evolve session across the public repos. Each entry is pinned to a commit and was read in full before it was added. Install or update with `node scripts/install-third-party-skills.mjs`; `node scripts/install-third-party-skills.mjs --check` reports drift. See docs/ops/third-party-skills.md for the selection rules and why some popular skills are left out.",
 	"skills": [
 		{
 			"name": "systematic-debugging",

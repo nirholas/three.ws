@@ -25,6 +25,7 @@ Set the model with `FLEET_MODEL` (an alias or a full id) before `fleet:start`.
 | `innovate` | Ship the single most valuable missing feature end to end: implementation, tests, docs, example. |
 | `polish` | Check every README and docs claim against the code, run every example, and tidy the first five minutes of the developer experience. |
 
+   Each pass also names the pinned third-party skills that fit its lens (`skills` in `PASSES`): debugging and test-first skills for triage, Trail of Bits and Sentry security skills for harden, `mcp-builder` and `frontend-design` for innovate, web-quality skills for polish. The loop installs or refreshes them before the first session. The list, the vetting rules and why some popular skills are left out are in [Third-party skills](third-party-skills.md).
 5. A notes file per repo, `~/.fleet-evolve/notes/<repo>.md`, carries what each pass shipped and left to the next pass. It also holds the replies the owner should post on issues and pull requests, since a session never posts.
 6. After the deadline no new session starts; running ones finish. With `--with-evolve` it also starts Evolve at the beginning (on the same model) and pauses it at the end, so nothing keeps drawing on the next usage window.
 

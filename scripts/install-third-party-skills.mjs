@@ -4,8 +4,8 @@
 // session on this machine sees them: three.ws work, Evolve, and every
 // fleet-evolve session across the public repos.
 //
-//   npm run skills:install            install or update to the pinned commits
-//   npm run skills:check              exit 1 when an installed skill drifts
+//   node scripts/install-third-party-skills.mjs                  install or update to the pinned commits
+//   node scripts/install-third-party-skills.mjs --check          exit 1 when an installed skill drifts
 //   node scripts/install-third-party-skills.mjs --dest <dir> --dry-run
 //
 // Each skill is fetched at its exact commit (content-addressed, so a moved
@@ -208,7 +208,7 @@ async function main(argv) {
 	if (args.has('--check')) {
 		const drift = [...p.install.map((s) => `missing or outdated: ${s.name}`), ...p.prune.map((n) => `no longer in the manifest: ${n}`)];
 		if (drift.length) {
-			console.error(`${drift.join('\n')}\nRun: npm run skills:install`);
+			console.error(`${drift.join('\n')}\nRun: node scripts/install-third-party-skills.mjs`);
 			process.exit(1);
 		}
 		console.log(`${p.current.length} third-party skills installed at their pinned commits in ${dest}`);

@@ -113,7 +113,7 @@ export const FLEET_DENY = [
 /**
  * One lens per pass. A repo cycles through them in order, then starts over.
  * `skills` names the pinned third-party skills (scripts/third-party-skills.json,
- * installed at user level by `npm run skills:install`) that fit the lens.
+ * installed at user level by `node scripts/install-third-party-skills.mjs`) that fit the lens.
  */
 export const PASSES = [
 	{
