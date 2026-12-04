@@ -45,6 +45,10 @@ and `wallet-custody.js` fails closed when KMS refuses.
 - **Cloud Build machines:** `E2_HIGHCPU_32` (set in `server/cloudbuild.yaml`) and
   `E2_HIGHCPU_8` are refused. Set `GCP_BUILD_MACHINE_TYPE=e2-medium` and the
   submit passes `--machine-type`, which overrides the config.
+- **Build time on e2-medium:** the image build alone takes about 31 minutes and
+  the whole build about an hour, past the config's 2400s timeout (a 2026-12-04
+  build was killed with status 137 just before the push). Set
+  `GCP_BUILD_TIMEOUT=7200s` and the submit passes `--timeout`.
 - **No GPUs.**
 
 ## Deploying to `three-ws`
@@ -55,10 +59,10 @@ and `wallet-custody.js` fails closed when KMS refuses.
 ```bash
 # Before cutover: submit only. deploy:gcp also runs sync-crons, which would
 # create a second copy of every cron in the new project.
-GCP_PROJECT=three-ws GCP_BUILD_MACHINE_TYPE=e2-medium npm run deploy:gcp:submit
+GCP_PROJECT=three-ws GCP_BUILD_MACHINE_TYPE=e2-medium GCP_BUILD_TIMEOUT=7200s npm run deploy:gcp:submit
 ```
 
-After cutover, `GCP_PROJECT=three-ws GCP_BUILD_MACHINE_TYPE=e2-medium npm run deploy:gcp:full`
+After cutover, `GCP_PROJECT=three-ws GCP_BUILD_MACHINE_TYPE=e2-medium GCP_BUILD_TIMEOUT=7200s npm run deploy:gcp:full`
 is the normal path.
 
 ## Public access is blocked by an org policy

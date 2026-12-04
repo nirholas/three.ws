@@ -300,4 +300,9 @@ describe('nextSteps', () => {
 		expect(out).not.toContain('deploy:gcp:full');
 		expect(out).not.toContain('gcloud builds submit');
 	});
+
+	it('carries a longer build timeout for a small build machine', () => {
+		const out = nextSteps('/srv/.deploy-wt', { GCP_PROJECT: 'three-ws', GCP_BUILD_MACHINE_TYPE: 'e2-medium', GCP_BUILD_TIMEOUT: '7200s' }).join('\n');
+		expect(out).toContain('GCP_PROJECT=three-ws GCP_BUILD_MACHINE_TYPE=e2-medium GCP_BUILD_TIMEOUT=7200s npm run deploy:gcp:submit');
+	});
 });

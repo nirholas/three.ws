@@ -333,7 +333,13 @@ export function nextSteps(target, env = process.env) {
 	if (project === LIVE_PROJECT) {
 		return [`  cd ${target} && npm run deploy:gcp:full`, '  (build:gcp, every submit gate, the build, cron sync, CDN purge, then smoke:prod)'];
 	}
-	const vars = [`GCP_PROJECT=${project}`, env.GCP_BUILD_MACHINE_TYPE ? `GCP_BUILD_MACHINE_TYPE=${env.GCP_BUILD_MACHINE_TYPE}` : null].filter(Boolean).join(' ');
+	const vars = [
+		`GCP_PROJECT=${project}`,
+		env.GCP_BUILD_MACHINE_TYPE ? `GCP_BUILD_MACHINE_TYPE=${env.GCP_BUILD_MACHINE_TYPE}` : null,
+		env.GCP_BUILD_TIMEOUT ? `GCP_BUILD_TIMEOUT=${env.GCP_BUILD_TIMEOUT}` : null,
+	]
+		.filter(Boolean)
+		.join(' ');
 	return [
 		`  cd ${target} && npm run build:gcp && ${vars} npm run deploy:gcp:submit`,
 		`  (submit only: deploy:gcp would also sync every cron into ${project}, and crons move there only at cutover; see docs/ops/gcp-project-migration.md)`,
