@@ -22,7 +22,14 @@ vi.mock('../api/_lib/rate-limit.js', async (importActual) => {
 	return { ...actual, limits: { ...actual.limits, publicIp: async () => ({ success: true }) } };
 });
 
-process.env.DATABASE_URL ||= 'postgres://pglite.test/db';
+Object.assign(process.env, {
+	DATABASE_URL: process.env.DATABASE_URL || 'postgres://pglite.test/db',
+	S3_ENDPOINT: 'https://s3.example.com',
+	S3_BUCKET: 'test-bucket',
+	S3_PUBLIC_DOMAIN: 'https://cdn.example.com',
+	S3_ACCESS_KEY_ID: 'test-key',
+	S3_SECRET_ACCESS_KEY: 'test-secret',
+});
 
 const { listArchive, encodeArchiveCursor, decodeArchiveCursor } = await import('../api/_lib/forge-store.js');
 const { default: handler } = await import('../api/forge-gallery.js');
