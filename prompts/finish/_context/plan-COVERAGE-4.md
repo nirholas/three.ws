@@ -38,10 +38,10 @@ Rows `docs/ops/image-selfie-3d-review-2026-10-09.md` to `docs/x-partner-series.m
 | `docs/ops/x402-discovery-listings.md` | owner-only | directory submissions |
 | `docs/ops/x402-prepaid.md` | no-open-work | reference |
 | `docs/oracle-model.md` | no-open-work | shipped model reference |
-| `docs/oracle-trading-mcp-plan.md` | order | [702](../702-plan-mcp-oracle-and-agent-trader-servers.md). nothing built: no api/mcp-oracle.js, no packages/oracle-mcp or agent-trader-mcp, 404 live |
+| `docs/oracle-trading-mcp-plan.md` | order | [702](../../awaiting-owner/702-plan-mcp-oracle-and-agent-trader-servers.md). nothing built: no api/mcp-oracle.js, no packages/oracle-mcp or agent-trader-mcp, 404 live |
 | `docs/oracle.md` | no-open-work | shipped reference; MCP packaging gap is in the oracle-trading-mcp-plan order |
 | `docs/orphaned-avatar-campaign.md` | covered-by-existing:934-best3d-07-orphaned-avatar-campaign.md | draft campaign wording awaiting owner approval |
-| `docs/oss-adoption-2026-09.md` | order | [740](../740-plan-platform-opentelemetry-gcp-traces.md), [744](../744-plan-avatar-lhm-photoreal-selfie-lane.md), [782](../../awaiting-owner/782-plan-platform-dead-code-and-secret-history-scans.md). Tier 1 OTel, LHM and dead-code/secrets tooling unbuilt; Spark, BiRefNet, A2F, PartCrafter/HoloPart shipped or covered by 070/081; Tier 2 models not ordered (speculative) |
+| `docs/oss-adoption-2026-09.md` | order | [740](../740-plan-platform-opentelemetry-gcp-traces.md), [744](../../awaiting-owner/744-plan-avatar-lhm-photoreal-selfie-lane.md), [782](../../awaiting-owner/782-plan-platform-dead-code-and-secret-history-scans.md). Tier 1 OTel, LHM and dead-code/secrets tooling unbuilt; Spark, BiRefNet, A2F, PartCrafter/HoloPart shipped or covered by 070/081; Tier 2 models not ordered (speculative) |
 | `docs/overlay-audit.md` | no-open-work | shipped audit tool reference |
 | `docs/package-extraction.md` | owner-only | standalone-repo publishing needs owner gh/npm creds; vscode-x402 is already published on Marketplace and Open VSX |
 | `docs/page-performance.md` | no-open-work | rules reference |

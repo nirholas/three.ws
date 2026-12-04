@@ -11,6 +11,8 @@ the code rather than against its own status line. Keeping them out of `finish/` 
 the evolve loop ([../../docs/ops/evolve.md](../../docs/ops/evolve.md), which reads only
 `finish/`) stop spending sessions re-verifying finished work.
 
+The [2026-12-04 audit](../finish/_context/queue-audit-2026-12-04.md) moved in 187, 204, 205, 451, 456, 702, 744, 942 and 977, and found that the 2026-12-04 deploy put the code of 20 orders here live. Those 20 now need only their own live check (listed in that audit), which an agent can run.
+
 ## What each order still needs
 
 The audit's **CODE-DONE/OWNER** section lists every order here with its exact remaining step,

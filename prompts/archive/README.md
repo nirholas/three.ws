@@ -104,3 +104,15 @@ Orders below were archived on 2026-11-27 by the [queue audit](../finish/_context
 | 860 /cosmos on current Cosmos models | `a3772362a`, `b89e2e665`, `9273f68b9` | `tests/cosmos-world-lane.test.js`, `docs/cosmos.md` and the eval report (5 prompts, old vs new) present; the self-hosted Cosmos 3 Nano worker serves |
 | 864 OpenUSD simulation-ready export | `e070a1aaa`, `0a2c650d7`, `6e3610e21`, `b86290b61` | production `/api/forge/export-usd` routed; `/docs/openusd-export` 200; `workers/usd-export`, `tests/forge-export-usd.test.js` and `tests/mcp-export-openusd.test.js` present |
 | 869 Audio2Face emotion expression | `f4d0f44be`, `845780c47`, `5cd7e6324`, `a70849afb` | `tests/a2f-emotion.test.js` and `tests/a2f-emotion-request.test.js` with their fixture present; browser verify script and changelog present |
+
+Orders below were archived on 2026-12-04 by the [queue audit](../finish/_context/queue-audit-2026-12-04.md), which checked each definition of done against the committed code, the tests and production (`85093ca87`). Every commit listed is live in production.
+
+| Order | Shipped in | Verified 2026-12-04 |
+|---|---|---|
+| 124 Forge quality gate and retry | `bd7229f61`, `863171ef6` | `tests/api/forge-quality-stage-wiring.test.js` passes (22 of 22); `forge-quality-lanes.js` imported by `api/forge.js` and `api/gpt-forge.js`; changelog entry present |
+| 125 Forge cache correctness | `2983fc709` | `tests/forge-cache-correctness.test.js` passes (97 of 97); `forge-stampede.js`, `forge-cache-guard.js` wired; `docs/ops/forge-caches.md` and changelog present |
+| 126 Forge progress and wait experience | `c1192cdf7`, `56bf1084f`, `bcd0ba934`, `c2e997652` | `tests/forge-wait-clock.test.js` passes (10 of 10); changelog present. The running-to-queued flip it notes sits in the protected TRELLIS lane |
+| 127 Forge auth gating and sign-in | `ff669fc9b6` and the 2026-11-27 sign-in commits | `tests/forge-signed-out-flow.test.js` passes (25 of 25); `docs/forge.md` says a free account is needed; `src/home-forge.js` carries the `/login?next=` return path; changelog present |
+| 184 Forge undeployed fixes and deploy readiness | moot | Its premise (Forge fixes not live, `b41786cd6` undeployed) is gone: production serves `85093ca87`, which contains `b41786cd6` |
+| 200 Synthetic Data Studio | `483f343905`, `0424659760`, `609eadf8cb`, `3c2dec6560` | production `/synthetic` and `GET /api/synthetic` 200; `tests/synthetic-recipe.test.js` and `tests/synthetic-api.test.js` pass (51); `docs/synthetic-data.md` records the 500-image run and loader checks. The order's status line cites four shas that are not in history |
+| 458 Grok examples and Grok Build live | `70478517f`, `4b26c8976`, `6cdfb74c5` | `tests/grok-curl-errors.test.js` and `tests/grok-examples-smoke.test.js` pass; `grok-fix-PROGRESS.md` records all six examples passing live |

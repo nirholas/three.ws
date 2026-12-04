@@ -71,7 +71,7 @@ On 2026-11-03 every tracked markdown file in this repository (2969 of them) was 
 |---|---|---|---:|
 | 700 | [Extract the production Solana x402 facilitator into @three-ws/x402-server/facilitator with sponsor guards and an attack suite](../700-plan-x402-self-hostable-solana-facilitator.md) | x402 | 71 |
 | 701 | [Give agents sandboxed code execution: runner worker, execute_code and file tools, settings page](../../awaiting-owner/701-plan-agent-sandbox-code-execution-tools-runner.md) | agent | 70 |
-| 702 | [Oracle and the autonomous trading agents ship as two focused MCP servers in the official registry](../702-plan-mcp-oracle-and-agent-trader-servers.md) | mcp | 68 |
+| 702 | [Oracle and the autonomous trading agents ship as two focused MCP servers in the official registry](../../awaiting-owner/702-plan-mcp-oracle-and-agent-trader-servers.md) | mcp | 68 |
 | 703 | [Expose the tool gateway bundle: metered web, document, speech and gemini routes plus agent tools](../703-plan-mcp-tool-gateway-metered-routes-tools.md) | mcp | 66 |
 | 704 | [Mount the plaza stage in /play and write the show client so a crowd can attend a live hosted show in the world](../../awaiting-owner/704-plan-play-plaza-live-show-mount-and-client.md) | play | 66 |
 | 705 | [Ship agent evals: CLI, npm run evals, replay and trajectory export, Evaluate tab, gate wiring](../705-plan-agent-evals-cli-replay-evaluate-tab.md) | agent | 64 |
@@ -113,7 +113,7 @@ On 2026-11-03 every tracked markdown file in this repository (2969 of them) was 
 | 741 | [/play world moderation with host mute, kick, ban and player reports](../../awaiting-owner/741-plan-play-world-moderation-mute-kick-report.md) | play | 46 |
 | 742 | [The Agent Screen casting pool is deployed, wired to the API secret, and proven end to end](../../awaiting-owner/742-plan-agent-screen-pool-deploy-and-verify.md) | agent-screen | 45 |
 | 743 | [The GLB editor reaches 1.0: <agent-3d editor> works, every edit survives export, and hosts get DOM events](../743-plan-avatar-editor-attribute-and-export-fidelity.md) | avatar | 44 |
-| 744 | [One selfie to a photoreal animatable avatar through a new LHM GPU lane that renders as splats](../744-plan-avatar-lhm-photoreal-selfie-lane.md) | avatar | 44 |
+| 744 | [One selfie to a photoreal animatable avatar through a new LHM GPU lane that renders as splats](../../awaiting-owner/744-plan-avatar-lhm-photoreal-selfie-lane.md) | avatar | 44 |
 | 746 | [HQ gets data-driven protocol dashboards (Solana first), an oracle deviation monitor and a DeFi risk heatmap](../../awaiting-owner/746-plan-hq-protocol-dashboards-and-risk-heatmap.md) | hq | 44 |
 | 747 | [Memory file layer gets real semantic recall instead of substring matching](../747-plan-memory-file-layer-semantic-recall.md) | memory | 44 |
 | 748 | [Run the catalog vision gate on its own cron so seeded models are judged on appearance, not just structure](../../awaiting-owner/748-plan-seed-vision-gate-own-cron.md) | forge | 44 |
@@ -180,7 +180,7 @@ On 2026-11-03 every tracked markdown file in this repository (2969 of them) was 
 | 974 | [Ship the human-task marketplace: routes, pages, agent tools, devnet escrow settlement up to the mainnet gate](../../awaiting-owner/974-plan-human-tasks-escrow-marketplace-routes-pages.md) | tasks | 54 |
 | 975 | [Build the Robinhood Crypto trading connector with spend caps, simulation and owner-pasted keys](../975-plan-robinhood-crypto-connector-spend-capped.md) | robinhood | 52 |
 | 976 | [A new "paid-intel" sniper arm that buys its entry signals over x402 and logs the payment signature in every decision](../976-plan-x402-paid-intel-sniper-arm.md) | x402 | 52 |
-| 977 | [LongCat video avatar worker runs on an 80GB GPU host with staged weights, an idle-stop lifecycle and API wiring](../977-plan-avatar-longcat-gpu-host-bringup.md) | avatar | 40 |
+| 977 | [LongCat video avatar worker runs on an 80GB GPU host with staged weights, an idle-stop lifecycle and API wiring](../../awaiting-owner/977-plan-avatar-longcat-gpu-host-bringup.md) | avatar | 40 |
 | 978 | [3D Drops mint on Solana: one Metaplex Core collection per drop, each revealed item minted into it](../../awaiting-owner/978-plan-drops-onchain-core-collection-mint.md) | drops | 40 |
 | 979 | [The Seeker app 1.1.0 (Agent glance widget) is built, signed, verified and staged so the owner's only step is the portal upload](../../awaiting-owner/979-plan-mobile-seeker-v1-1-widget-release-prep.md) | mobile | 40 |
 | 980 | [Sniper manages retained moon bags and records latency and per-second price telemetry](../980-plan-sniper-moonbag-manager-and-latency-telemetry.md) | sniper | 38 |

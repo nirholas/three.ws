@@ -20,7 +20,7 @@ A Forge lane that is measurably working is never switched, reordered, re-tuned, 
 
 ## Run these first
 
-- [184](../184-forge-hardening-84-undeployed-fixes-and-deploy-readiness.md): Find out exactly which Forge fixes are not live yet, and make the deploy a single safe command for the owner.
+- [184](../../archive/184-forge-hardening-84-undeployed-fixes-and-deploy-readiness.md): Find out exactly which Forge fixes are not live yet, and make the deploy a single safe command for the owner.
 - [101](../../archive/101-forge-hardening-01-reference-step-stated-wait.md): Stop asking the image provider twice when it has just said how long to wait.
 - [102](../102-forge-hardening-02-throttle-honesty-on-page.md): Tell the user the truth when a provider is busy, instead of "Generation limit reached".
 - [103](../103-forge-hardening-03-image-ladder-outage-contract.md): Make the text-to-image ladder fail fast, fall through correctly and recover on its own.
@@ -76,7 +76,7 @@ Each agent stops at the CLAUDE.md gates and reports. These are yours:
 | [169](../../awaiting-owner/169-forge-hardening-69-content-safety-and-takedown.md) | safety: what Forge will make and how it is removed | Make sure Forge refuses what it must, and that removal requests actually remove | 0 |
 | [177](../../awaiting-owner/177-forge-hardening-77-nvidia-catalog-reply-readiness.md) | the reply to NVIDIA | Verify every claim behind the NVIDIA catalog listing, and draft the reply for the owner to send | 1 |
 | [182](../182-forge-hardening-82-background-jobs-must-not-starve-users.md) | operations: scheduled jobs that share Forge's capacity | Stop our own scheduled jobs from using the capacity real users are waiting for | 0 |
-| [184](../184-forge-hardening-84-undeployed-fixes-and-deploy-readiness.md) | operations: what is fixed in code but not live | Find out exactly which Forge fixes are not live yet, and make the deploy a single safe command for the owner | 0 |
+| [184](../../archive/184-forge-hardening-84-undeployed-fixes-and-deploy-readiness.md) | operations: what is fixed in code but not live | Find out exactly which Forge fixes are not live yet, and make the deploy a single safe command for the owner | 0 |
 
 ### P1: every feature works, with fallbacks and tests (56)
 
@@ -92,10 +92,10 @@ Each agent stops at the CLAUDE.md gates and reports. These are yours:
 | [121](../../awaiting-owner/121-forge-hardening-21-byok-geometry-lanes.md) | bring-your-own-key lanes | Make the bring-your-own-key lanes safe with users' keys and honest about failures | 0 |
 | [122](../../awaiting-owner/122-forge-hardening-22-multi-view-inputs.md) | multiple photos and generated views | Make multi-view generation help when it works and vanish when it does not | 1 |
 | [123](../123-forge-hardening-23-background-removal-photo-prep.md) | background removal and photo preparation | Make photo preparation dependable: background removal, cropping and review | 0 |
-| [124](../124-forge-hardening-24-quality-gate-and-retry.md) | quality gate and automatic retry | Make sure the quality gate can only improve results, never block or double-spend them | 0 |
-| [125](../125-forge-hardening-25-cache-correctness.md) | generation and catalog caches | Make caching correct: never a wrong model, never a failed one, never a removed one | 0 |
-| [126](../126-forge-hardening-26-progress-and-wait-experience.md) | waiting experience | Make the wait honest: real progress, real estimates, and no silence | 1 |
-| [127](../127-forge-hardening-27-auth-gating-and-sign-in.md) | sign-in flow around Forge | Make the sign-in wall lose no one: keep the prompt, explain why, and recover from expiry | 0 |
+| [124](../../archive/124-forge-hardening-24-quality-gate-and-retry.md) | quality gate and automatic retry | Make sure the quality gate can only improve results, never block or double-spend them | 0 |
+| [125](../../archive/125-forge-hardening-25-cache-correctness.md) | generation and catalog caches | Make caching correct: never a wrong model, never a failed one, never a removed one | 0 |
+| [126](../../archive/126-forge-hardening-26-progress-and-wait-experience.md) | waiting experience | Make the wait honest: real progress, real estimates, and no silence | 1 |
+| [127](../../archive/127-forge-hardening-27-auth-gating-and-sign-in.md) | sign-in flow around Forge | Make the sign-in wall lose no one: keep the prompt, explain why, and recover from expiry | 0 |
 | [128](../128-forge-hardening-28-generation-controls-honored.md) | generation options | Make every control on the page do what it says, or take it off the page | 1 |
 | [129](../129-forge-hardening-29-paid-tier-quote-and-keep.md) | pricing, quotes and pay-to-keep (no spending) | Audit the paid paths of Forge so nobody is ever charged for nothing | 0 |
 | [130](../130-forge-hardening-30-rig-tool.md) | tools: auto-rig | Make "Rig" turn any reasonable model into one that can move, or say clearly why it cannot | 0 |
@@ -154,7 +154,7 @@ Each agent stops at the CLAUDE.md gates and reports. These are yours:
 | [180](../180-forge-hardening-80-forge-off-events.md) | Forge Off competitions | Make Forge Off events run fairly from open to crowning | 0 |
 | [181](../181-forge-hardening-81-desktop-app-and-local-generation.md) | Forge desktop and local engines | Make the Forge desktop path honest about what it is and correct about how to install it | 0 |
 | [185](../185-forge-hardening-85-region-restricted-engines.md) | compliance: engines that may not serve some regions | Make region restrictions exact, tested and kindly worded | 0 |
-| [187](../187-forge-hardening-87-operator-reports.md) | operations: the reports operators rely on | Make the Forge operator reports run, agree with each other, and point at the real problem | 0 |
+| [187](../../awaiting-owner/187-forge-hardening-87-operator-reports.md) | operations: the reports operators rely on | Make the Forge operator reports run, agree with each other, and point at the real problem | 0 |
 
 ## Keeping this file true
 

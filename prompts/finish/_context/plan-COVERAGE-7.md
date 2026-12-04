@@ -142,7 +142,7 @@ Rows `robinhood/robinhood-chain-examples/examples/03-portfolio-valuation/README.
 | `src/scene-studio/vendor/README.md` | no-open-work | reference doc, no outstanding work found |
 | `src/solana/vanity/wasm/README.md` | no-open-work | reference doc, no outstanding work found |
 | `src/voice/README.md` | no-open-work | reference doc, no outstanding work found |
-| `STRUCTURE.md` | order | [283](../../awaiting-owner/283-plan-capture-video2scene-worker-live.md), [742](../../awaiting-owner/742-plan-agent-screen-pool-deploy-and-verify.md), [271](../../awaiting-owner/271-plan-ops-world-health-retired-state.md), [977](../977-plan-avatar-longcat-gpu-host-bringup.md). status rows show undeployed workers and retired world |
+| `STRUCTURE.md` | order | [283](../../awaiting-owner/283-plan-capture-video2scene-worker-live.md), [742](../../awaiting-owner/742-plan-agent-screen-pool-deploy-and-verify.md), [271](../../awaiting-owner/271-plan-ops-world-health-retired-state.md), [977](../../awaiting-owner/977-plan-avatar-longcat-gpu-host-bringup.md). status rows show undeployed workers and retired world |
 | `SUPPORT.md` | no-open-work | reference doc, verified against code, no outstanding items |
 | `tests/e2e/README.md` | no-open-work | reference doc, no outstanding work found |
 | `tests/fixtures/skill-import/hostile/SKILL.md` | not-a-plan | hostile test fixture, intentionally adversarial text |
