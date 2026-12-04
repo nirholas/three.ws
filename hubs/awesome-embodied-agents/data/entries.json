@@ -77,6 +77,17 @@
     "added": "2026-10-10"
   },
   {
+    "id": "talkalive",
+    "name": "TalkAlive",
+    "url": "https://github.com/dingguoliang8-eng/TalkAlive",
+    "repo": "https://github.com/dingguoliang8-eng/TalkAlive",
+    "category": "avatar-agents",
+    "chain": "none",
+    "description": "Apache-2.0 modular digital human runtime (MuseTalk 1.5/Wav2Lip/QuickTalk, 25fps WebRTC, ~3.4GB VRAM, 9-state emotion choreography, 60s zero-GPU quickstart).",
+    "status": "active",
+    "added": "2026-12-04"
+  },
+  {
     "id": "talkinghead",
     "name": "TalkingHead",
     "url": "https://github.com/met4citizen/TalkingHead",
