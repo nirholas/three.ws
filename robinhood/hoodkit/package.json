@@ -92,9 +92,10 @@
     "typescript": "^6.0.3",
     "viem": "^2.55.0",
     "vitest": "^5.0.5",
-    "ws": "^8.18.0"
+    "ws": "^8.23.1"
   },
   "overrides": {
-    "minimatch@>=7.0.0 <11.0.1": "$minimatch"
+    "minimatch@>=7.0.0 <11.0.1": "$minimatch",
+    "ws": "$ws"
   }
 }
