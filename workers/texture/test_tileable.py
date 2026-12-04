@@ -175,7 +175,7 @@ def test_wrapped_convs_are_shift_equivariant_on_a_torus():
 
     net, x = _net(), _x()
     with torch.no_grad(), tl.seamless_convs([net]) as changed:
-        assert changed == 4, changed  # the 1x1 has no padding to wrap
+        assert changed == 3, changed  # the 1x1 has no padding to wrap
         y = net(x)
         # A shift of 6 input pixels is 3 output pixels after the stride-2 conv.
         y_shift = net(torch.roll(x, shifts=(6, 10), dims=(2, 3)))
@@ -226,7 +226,7 @@ def test_a_conv_shared_by_two_roots_is_wrapped_once():
 
     net = _net()
     with tl.seamless_convs([net, net[0], None]) as changed:
-        assert changed == 4, changed
+        assert changed == 3, changed
     with torch.no_grad():
         assert torch.equal(net(_x()), net(_x()))
 

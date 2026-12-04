@@ -379,6 +379,31 @@ def _load_inpaint_pipeline() -> None:
         log.info("Inpaint pipeline loaded")
 
 
+def _load_tile_pipeline() -> None:
+    """Build the plain SDXL text-to-image pipeline /tile runs, at no VRAM cost.
+
+    `from_pipe` hands the /texture pipeline's own UNet, VAE, text encoders,
+    tokenizers and scheduler to a StableDiffusionXLPipeline (the ControlNet is
+    simply not passed), so no second copy of SDXL is loaded. Those modules keep
+    the accelerate offload hooks `_load_pipeline` installed, which is what moves
+    each one to the GPU when it runs, so the new pipeline must NOT call
+    enable_model_cpu_offload itself: that starts with remove_all_hooks() on the
+    shared modules and would leave /texture running a UNet stranded on the CPU.
+    """
+    global _tile_pipe
+    if _tile_pipe is not None:
+        return
+    with _tile_lock:
+        if _tile_pipe is not None:
+            return
+        if _pipe is None:
+            _load_pipeline()
+        from diffusers import StableDiffusionXLPipeline
+
+        _tile_pipe = StableDiffusionXLPipeline.from_pipe(_pipe)
+        log.info("Tile pipeline ready (shares the texture pipeline's UNet and VAE)")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global _bucket, _sem
