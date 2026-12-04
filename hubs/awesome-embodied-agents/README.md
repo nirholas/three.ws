@@ -14,7 +14,7 @@ Pull requests are the front door. Add one object to `data/entries.json`, run `no
 
 <!-- INDEX:START -->
 
-- [AI Avatars and Digital Human Frameworks](#ai-avatars-and-digital-human-frameworks) (9)
+- [AI Avatars and Digital Human Frameworks](#ai-avatars-and-digital-human-frameworks) (10)
 - [Digital Human Platforms and APIs](#digital-human-platforms-and-apis) (6)
 - [Realtime Voice and Video Agent Infrastructure](#realtime-voice-and-video-agent-infrastructure) (2)
 - [Web 3D Runtimes](#web-3d-runtimes) (5)
@@ -46,6 +46,7 @@ Open-source frameworks and apps that give an AI agent a face, a voice and a body
 | [Open-LLM-VTuber](https://github.com/Open-LLM-VTuber/Open-LLM-VTuber) | Talk to any LLM with hands-free voice, interruption and a Live2D avatar, running locally across platforms. | [repo](https://github.com/Open-LLM-VTuber/Open-LLM-VTuber) | active |
 | [OpenAvatarChat](https://github.com/HumanAIGC-Engineering/OpenAvatarChat) | Modular implementation of an interactive digital human conversation pipeline. | [repo](https://github.com/HumanAIGC-Engineering/OpenAvatarChat) | active |
 | [Project AIRI](https://github.com/moeru-ai/airi) | Self-hosted AI companion and VTuber project with web-based Live2D and VRM avatars and voice chat. | [repo](https://github.com/moeru-ai/airi) | active |
+| [TalkAlive](https://github.com/dingguoliang8-eng/TalkAlive) | Apache-2.0 modular digital human runtime (MuseTalk 1.5/Wav2Lip/QuickTalk, 25fps WebRTC, ~3.4GB VRAM, 9-state emotion choreography, 60s zero-GPU quickstart). | [repo](https://github.com/dingguoliang8-eng/TalkAlive) | active |
 | [TalkingHead](https://github.com/met4citizen/TalkingHead) | JavaScript class for real-time lip-sync talking avatars in the browser using three.js and full-body GLB avatars. | [repo](https://github.com/met4citizen/TalkingHead) | active |
 | [three.ws](https://three.ws) | Platform for creating embodied AI agents with 3D avatars, embeddable on any site with the agent-3d web component. |  | active |
 
