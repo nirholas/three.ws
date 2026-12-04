@@ -26,16 +26,17 @@ mm init [--wallet <mode>] [--mode <mode>] [--mnemonic <phrase>] [--password <pas
 ```bash
 mm init
 mm init --wallet server-wallet --mode beast
-export MM_MNEMONIC="word1 word2 ..."
+read -rs -p "Mnemonic: " MM_MNEMONIC && export MM_MNEMONIC
 mm init --wallet byok
 
-export MM_MNEMONIC="word1 word2 ..."
-export MM_PASSWORD="mypassword"
+read -rs -p "Mnemonic: " MM_MNEMONIC && export MM_MNEMONIC
+read -rs -p "Password: " MM_PASSWORD && export MM_PASSWORD
 mm init --wallet byok
 ```
 
 ### Note
 
+- The `read -rs` prompts keep the mnemonic and password out of shell history and the terminal. Do not paste real secrets into an `export` line, and never replace the prompts with a literal value.
 - In server-wallet mode, if the account already has a remote EVM wallet, `mm init` syncs it and loads the existing trading mode and policies instead of prompting for a new trading mode or creating a wallet.
 
 ## `init show` Command
