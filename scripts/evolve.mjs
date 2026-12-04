@@ -118,7 +118,7 @@ export const DENY_RULES = [
 
 // git reads GIT_CONFIG_* from the environment, so every git process the session
 // spawns rewrites push URLs to a scheme no remote helper exists for.
-const PUSH_BLOCK_ENV = (() => {
+export const PUSH_BLOCK_ENV = (() => {
 	const prefixes = ['https://', 'http://', 'git@', 'ssh://'];
 	const out = { GIT_CONFIG_COUNT: String(prefixes.length) };
 	prefixes.forEach((p, i) => {

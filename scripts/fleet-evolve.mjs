@@ -1,0 +1,574 @@
+#!/usr/bin/env node
+// fleet-evolve.mjs: spend an idle Claude subscription window improving the
+// owner's other public GitHub repos, several at a time, until a deadline.
+//
+// evolve.mjs works the three.ws queue one session at a time. This runner does
+// the same job for every other repo: it lists the account's public repos by
+// stars, keeps a dedicated clone of each of the top N, and drives headless
+// Claude Code sessions (`claude -p`) through them in parallel. Each repo gets
+// one pass at a time, rotating through four lenses (triage, harden, innovate,
+// polish), and a notes file outside the clone carries what one pass learned to
+// the next.
+//
+// Nothing leaves the machine. Work is committed on the local branch
+// `fleet/work` of each clone; pushing is blocked three ways (the evolve deny
+// rules, the evolve push-URL rewrite, and a dead push URL on the clone), and
+// every command that writes to GitHub or a package registry is denied.
+//
+//   node scripts/fleet-evolve.mjs start [--hours 8] [--concurrency 4] [--top 14]
+//                                       [--repos a,b,c] [--with-evolve]
+//   node scripts/fleet-evolve.mjs status    what ran, what is committed, how to ship it
+//   node scripts/fleet-evolve.mjs scale 6   change parallel sessions while it runs
+//   node scripts/fleet-evolve.mjs stop      stop the loop and every running session
+//
+// Docs: docs/ops/fleet-evolve.md
+
+import { execFileSync, spawn } from 'node:child_process';
+import {
+	appendFileSync,
+	closeSync,
+	existsSync,
+	mkdirSync,
+	openSync,
+	readFileSync,
+	renameSync,
+	rmSync,
+	statfsSync,
+	writeFileSync,
+} from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { DENY_RULES, PUSH_BLOCK_ENV, interpretResult } from './evolve.mjs';
+
+const SELF = fileURLToPath(import.meta.url);
+const ROOT = path.resolve(path.dirname(SELF), '..');
+const env = (name, fallback) => process.env[name] || fallback;
+
+const CONFIG = {
+	home: path.resolve(env('FLEET_HOME', path.join(os.homedir(), '.fleet-evolve'))),
+	owner: env('FLEET_OWNER', 'nirholas'),
+	model: env('FLEET_MODEL', 'opus'),
+	effort: env('FLEET_EFFORT', ''),
+	skip: env('FLEET_SKIP', 'three.ws,fresh-start').split(',').filter(Boolean),
+	minFreeGb: Number(env('FLEET_MIN_FREE_GB', '3')),
+	runTimeoutMin: Number(env('FLEET_RUN_TIMEOUT_MIN', '150')),
+	limitBackoffMin: Number(env('FLEET_LIMIT_BACKOFF_MIN', '15')),
+	maxFails: Number(env('FLEET_MAX_FAILS', '3')),
+};
+
+export const BRANCH = 'fleet/work';
+
+const REPOS_DIR = path.join(CONFIG.home, 'repos');
+const NOTES_DIR = path.join(CONFIG.home, 'notes');
+const LOG_DIR = path.join(CONFIG.home, 'logs');
+const STATE_FILE = path.join(CONFIG.home, 'state.json');
+const CONTROL_FILE = path.join(CONFIG.home, 'control.json');
+const RUNS_FILE = path.join(CONFIG.home, 'runs.jsonl');
+const PID_FILE = path.join(CONFIG.home, 'daemon.pid');
+const DAEMON_LOG = path.join(CONFIG.home, 'daemon.log');
+
+/** Writes to GitHub or a registry. Denied on top of the evolve rules. */
+export const FLEET_DENY = [
+	'Bash(gh pr create:*)',
+	'Bash(gh pr merge:*)',
+	'Bash(gh pr comment:*)',
+	'Bash(gh pr close:*)',
+	'Bash(gh pr review:*)',
+	'Bash(gh pr edit:*)',
+	'Bash(gh pr reopen:*)',
+	'Bash(gh issue create:*)',
+	'Bash(gh issue comment:*)',
+	'Bash(gh issue close:*)',
+	'Bash(gh issue edit:*)',
+	'Bash(gh issue reopen:*)',
+	'Bash(gh issue delete:*)',
+	'Bash(gh release:*)',
+	'Bash(gh repo edit:*)',
+	'Bash(gh repo delete:*)',
+	'Bash(gh repo create:*)',
+	'Bash(gh repo rename:*)',
+	'Bash(gh repo archive:*)',
+	'Bash(gh workflow:*)',
+	'Bash(gh secret:*)',
+	'Bash(gh variable:*)',
+	'Bash(gh gist:*)',
+	'Bash(gh api*-X*)',
+	'Bash(gh api*--method*)',
+	'Bash(gh api*-f *)',
+	'Bash(gh api*-F *)',
+	'Bash(gh api*--field*)',
+	'Bash(gh api*--raw-field*)',
+	'Bash(gh api*--input*)',
+	'Bash(npm publish:*)',
+	'Bash(pnpm publish:*)',
+	'Bash(yarn publish:*)',
+	'Bash(yarn npm publish:*)',
+	'Bash(twine upload:*)',
+	'Bash(cargo publish:*)',
+	'Bash(docker push:*)',
+];
+
+/** One lens per pass. A repo cycles through them in order, then starts over. */
+export const PASSES = [
+	{
+		key: 'triage',
+		brief: `Clear what users have already told us is wrong. Read every open issue and pull request with gh (read only). For each reported bug: write a test that reproduces it, confirm it fails for the reported reason, fix the root cause, confirm it passes. For each open pull request: check its claims against the code, and where the change is good, apply the equivalent change yourself with a test, crediting the author in the commit body. Then follow the README install and quick-start steps exactly as a new user would, in a clean directory, and fix every step that does not work as written. Write the replies the owner should post on each issue and pull request into the notes file; never post them yourself.`,
+	},
+	{
+		key: 'harden',
+		brief: `Make what exists dependable. Run the build, the type check, the linter and the full test suite, and fix every failure at its root. Find the code paths users depend on that have no test and cover them with real tests (no mocks of the thing under test). Review the code for security defects (input handling, injection, path traversal, unsafe defaults, secrets in the tree, vulnerable dependencies with a fix available) and fix what you can prove with a test. Handle errors at the network and user-input boundaries so a failure tells the user what went wrong and what to do.`,
+	},
+	{
+		key: 'innovate',
+		brief: `Ship the one feature that would make this repository worth starring again. Study what the project does, who uses it (issues, forks, dependents, the README promise) and what the best comparable projects offer that this one lacks. Choose the single most valuable capability you can finish completely in this session, and build it end to end: real implementation against real APIs, tests, documentation, an example, and a changelog entry when the repository keeps one. Do not pick something an earlier pass already shipped (see the notes file).`,
+	},
+	{
+		key: 'polish',
+		brief: `Make the first five minutes excellent. Check every claim, command, flag, endpoint and example in the README and docs against the code and fix whichever side is wrong. Run every example. Improve the CLI help, error messages, package metadata (description, keywords, exports, types, engines) and the API surface a developer touches first. Remove dead code, stale files and misleading comments. Leave the repository in a state where a senior engineer reading it cold finds nothing sloppy.`,
+	},
+];
+
+export function passFor(doneCount) {
+	return PASSES[doneCount % PASSES.length];
+}
+
+/**
+ * The next repo to work: not running, not parked, fewest finished passes.
+ * `repos` is in priority order (stars), which breaks ties.
+ */
+export function pickNext(repos, { done = {}, fails = {} }, running, maxFails = CONFIG.maxFails) {
+	let best = null;
+	for (const repo of repos) {
+		if (running.has(repo.name)) continue;
+		if ((fails[repo.name] || 0) >= maxFails) continue;
+		if (!best || (done[repo.name] || 0) < (done[best.name] || 0)) best = repo;
+	}
+	return best;
+}
+
+/** Filter and order the account's repo list into the fleet's work list. */
+export function selectRepos(all, { top, skip = [], only = [] }) {
+	const wanted = new Set(only.map((n) => n.toLowerCase()));
+	const skipped = new Set(skip.map((n) => n.toLowerCase()));
+	return all
+		.filter((r) => r.diskUsage > 0 && !skipped.has(r.name.toLowerCase()))
+		.filter((r) => wanted.size === 0 || wanted.has(r.name.toLowerCase()))
+		.sort((a, b) => b.stargazerCount - a.stargazerCount)
+		.slice(0, wanted.size ? wanted.size : top)
+		.map((r) => ({ name: r.name, stars: r.stargazerCount, description: r.description || '' }));
+}
+
+const UNATTENDED = (repo, dir, notes) => `You are the fleet evolve loop: an unattended Claude Code session started by scripts/fleet-evolve.mjs in the three.ws repository. No human is watching and nobody will ever answer a question, so never ask one and never stop to wait for approval. Finish the task.
+
+Where you are: a dedicated clone of github.com/${CONFIG.owner}/${repo.name} at ${dir}, on the local branch \`${BRANCH}\`. Work only inside this directory. Run \`git status\` first: an earlier session may have left uncommitted work, which you finish and commit or discard with a reason. The notes file ${notes} holds what earlier passes did and what they left; read it before you start and append a dated section before you finish (what you shipped, what remains, replies the owner should post, any owner-only action with its exact command).
+
+Nothing leaves this machine. Do not push, open or merge a pull request, comment on or close an issue, create a release, publish a package, push an image, deploy, edit repository settings, or post anywhere. gh is for reading only. Do not sign or send any transaction, spend funds, mint, or pay any endpoint. These are hard-denied and will fail; do not look for a way around a denial. Do not add or edit GitHub Actions workflows.
+
+Engineering rules, all non-negotiable:
+- Real implementations against real APIs. No mocks standing in for the feature, no fake or sample data, no placeholders, no TODO comments, no stub functions, no commented-out code.
+- A bug fix starts with a test that fails for the reported reason, then the fix, then the passing test, committed together.
+- Follow the repository's own CLAUDE.md, AGENTS.md and contributing guide when it has them, and its existing code style.
+- Commit each finished unit as you go. Stage explicit paths, never \`git add -A\`. Subject line: \`type(scope): what changed and why a reader would care\`, specific to the diff. Never \`wip\`, \`update\`, \`cleanup\` or similar.
+- Never write the em-dash or en-dash characters anywhere. Use a period, comma, colon or parentheses.
+- Do not commit secrets, logs, screenshots or scratch files.
+- $THREE is the only coin the owner promotes. Work with whatever chains and tokens this repository already covers, but do not add promotional copy or hardcoded real mint addresses for any other token.
+
+The machine is short on disk. Check \`df -h ${CONFIG.home}\` before installing dependencies, prefer \`npm ci --prefer-offline\`, and do not pull container images or large model files. The runner deletes ignored files (node_modules, build output) after your session, so anything worth keeping must be committed or written to the notes file. Never use port 3000.
+
+End your final message with exactly one line in this form:
+EVOLVE_RESULT: <done|partial|blocked> | <one sentence on what shipped or what remains>`;
+
+function sessionPrompt(repo, pass) {
+	return `Repository: ${CONFIG.owner}/${repo.name} (${repo.stars} stars). ${repo.description}
+
+This session's pass: ${pass.key}.
+
+${pass.brief}
+
+Work until the pass is genuinely complete for this repository, not until the first improvement lands. Verify everything you change by running it.`;
+}
+
+// ---------------------------------------------------------------- helpers
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function log(msg) {
+	mkdirSync(CONFIG.home, { recursive: true });
+	appendFileSync(DAEMON_LOG, `${new Date().toISOString()} ${msg}\n`);
+}
+
+function git(dir, args, { allowFail = false } = {}) {
+	try {
+		return execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+	} catch (err) {
+		if (allowFail) return null;
+		throw err;
+	}
+}
+
+function readJson(file, fallback) {
+	try {
+		return JSON.parse(readFileSync(file, 'utf8'));
+	} catch {
+		return fallback;
+	}
+}
+
+function saveState(state) {
+	writeFileSync(STATE_FILE, JSON.stringify(state, null, 2));
+}
+
+function readRuns(limit = 15) {
+	if (!existsSync(RUNS_FILE)) return [];
+	return readFileSync(RUNS_FILE, 'utf8')
+		.split('\n')
+		.filter(Boolean)
+		.slice(-limit)
+		.map((l) => JSON.parse(l));
+}
+
+function freeGb() {
+	const s = statfsSync(CONFIG.home);
+	return (s.bavail * s.bsize) / 1e9;
+}
+
+function listRepos({ top, only }) {
+	const out = execFileSync(
+		'gh',
+		[
+			'repo', 'list', CONFIG.owner, '--source', '--no-archived', '--visibility', 'public',
+			'--limit', '1000', '--json', 'name,stargazerCount,diskUsage,description',
+		],
+		{ encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+	);
+	return selectRepos(JSON.parse(out), { top, skip: CONFIG.skip, only });
+}
+
+/** Clone on first use, then keep the work branch checked out and current. */
+function prepareRepo(repo) {
+	const dir = path.join(REPOS_DIR, repo.name);
+	const url = `https://github.com/${CONFIG.owner}/${repo.name}`;
+	const blockedPush = `fleet-push-blocked://${CONFIG.owner}/${repo.name}`;
+	if (!existsSync(path.join(dir, '.git'))) {
+		// Clone beside the final path and rename, so a clone interrupted by a
+		// stop never looks like a finished one on the next start.
+		const partial = `${dir}.cloning`;
+		mkdirSync(REPOS_DIR, { recursive: true });
+		rmSync(partial, { recursive: true, force: true });
+		execFileSync('git', ['clone', '--filter=blob:none', '--quiet', url, partial], { stdio: 'ignore' });
+		git(partial, ['remote', 'set-url', '--push', 'origin', blockedPush]);
+		git(partial, ['checkout', '-q', '-b', BRANCH]);
+		renameSync(partial, dir);
+		return dir;
+	}
+	git(dir, ['remote', 'set-url', '--push', 'origin', blockedPush]);
+	git(dir, ['fetch', '--quiet', 'origin'], { allowFail: true });
+	if (git(dir, ['rev-parse', '--abbrev-ref', 'HEAD'], { allowFail: true }) !== BRANCH) {
+		git(dir, ['checkout', '-q', BRANCH], { allowFail: true }) ?? git(dir, ['checkout', '-q', '-b', BRANCH]);
+	}
+	if (git(dir, ['status', '--porcelain']) === '' && git(dir, ['rebase', '--quiet', 'origin/HEAD'], { allowFail: true }) === null) {
+		git(dir, ['rebase', '--abort'], { allowFail: true });
+	}
+	return dir;
+}
+
+function aheadCount(dir) {
+	const n = git(dir, ['rev-list', '--count', `origin/HEAD..${BRANCH}`], { allowFail: true });
+	return n === null ? 0 : Number(n);
+}
+
+function killGroup(pid) {
+	try {
+		process.kill(-pid, 'SIGTERM');
+	} catch {
+		// the group already exited
+	}
+}
+
+// ---------------------------------------------------------------- sessions
+
+function runSession({ repo, pass, dir }) {
+	mkdirSync(LOG_DIR, { recursive: true });
+	mkdirSync(NOTES_DIR, { recursive: true });
+	const notes = path.join(NOTES_DIR, `${repo.name}.md`);
+	if (!existsSync(notes)) writeFileSync(notes, `# ${CONFIG.owner}/${repo.name}: fleet notes\n`);
+	const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+	const logFile = path.join(LOG_DIR, `${stamp}-${repo.name}-${pass.key}.jsonl`);
+	const args = [
+		'-p', sessionPrompt(repo, pass),
+		'--model', CONFIG.model,
+		'--permission-mode', 'bypassPermissions',
+		'--append-system-prompt', UNATTENDED(repo, dir, notes),
+		'--add-dir', NOTES_DIR,
+		'--output-format', 'stream-json',
+		'--verbose',
+		'--name', `fleet ${repo.name} ${pass.key}`,
+		'--disallowedTools', ...DENY_RULES, ...FLEET_DENY,
+	];
+	if (CONFIG.effort) args.push('--effort', CONFIG.effort);
+
+	const fd = openSync(logFile, 'a');
+	const child = spawn('claude', args, {
+		cwd: dir,
+		env: { ...process.env, ...PUSH_BLOCK_ENV, EVOLVE: '1', FLEET: '1' },
+		stdio: ['ignore', 'pipe', fd],
+		detached: true,
+	});
+	const done = new Promise((resolve) => {
+		let buffer = '';
+		let result = null;
+		let sessionId = null;
+		child.stdout.on('data', (chunk) => {
+			appendFileSync(logFile, chunk);
+			buffer += chunk;
+			let nl;
+			while ((nl = buffer.indexOf('\n')) !== -1) {
+				const line = buffer.slice(0, nl);
+				buffer = buffer.slice(nl + 1);
+				try {
+					const ev = JSON.parse(line);
+					if (ev.session_id) sessionId = ev.session_id;
+					if (ev.type === 'result') result = ev;
+				} catch {
+					// a partial or non-JSON line; the raw bytes are already in the log
+				}
+			}
+		});
+		const timer = setTimeout(() => {
+			log(`${repo.name} ${pass.key} exceeded ${CONFIG.runTimeoutMin} min; stopping it`);
+			killGroup(child.pid);
+		}, CONFIG.runTimeoutMin * 60_000);
+		child.on('close', () => {
+			clearTimeout(timer);
+			closeSync(fd);
+			resolve({ result, sessionId, logFile });
+		});
+	});
+	return { pid: child.pid, done };
+}
+
+// ---------------------------------------------------------------- loop
+
+function evolveCommand(cmd, extraEnv = {}) {
+	try {
+		execFileSync(process.execPath, [path.join(ROOT, 'scripts/evolve.mjs'), cmd], {
+			cwd: ROOT,
+			env: { ...process.env, ...extraEnv },
+			stdio: 'ignore',
+		});
+		log(`evolve ${cmd}`);
+	} catch (err) {
+		log(`evolve ${cmd} failed: ${err.message.split('\n')[0]}`);
+	}
+}
+
+async function loop({ hours, concurrency, top, only, withEvolve }) {
+	mkdirSync(CONFIG.home, { recursive: true });
+	writeFileSync(PID_FILE, String(process.pid));
+	const repos = listRepos({ top, only });
+	const prior = readJson(STATE_FILE, {});
+	const state = {
+		deadline: Date.now() + hours * 3_600_000,
+		model: CONFIG.model,
+		withEvolve,
+		repos,
+		done: prior.done || {},
+		fails: {},
+		running: {},
+	};
+	saveState(state);
+	writeFileSync(CONTROL_FILE, JSON.stringify({ concurrency }));
+	log(`fleet started: ${repos.length} repos, ${concurrency} parallel, model ${CONFIG.model}, until ${new Date(state.deadline).toISOString()}`);
+	if (withEvolve) evolveCommand('start', { EVOLVE_MODEL: CONFIG.model });
+
+	const running = new Map();
+	let limitedUntil = 0;
+	let lowDiskLogged = false;
+
+	const finish = (repo, pass, dir, startedAt, before, { result, sessionId, logFile }) => {
+		const verdict = interpretResult(result);
+		const commits = Math.max(0, aheadCount(dir) - before);
+		git(dir, ['clean', '-fdXq'], { allowFail: true });
+		running.delete(repo.name);
+		delete state.running[repo.name];
+		if (verdict.limited) {
+			limitedUntil = Date.now() + CONFIG.limitBackoffMin * 60_000;
+		} else if (verdict.outcome === 'error' || verdict.outcome === 'crashed') {
+			state.fails[repo.name] = (state.fails[repo.name] || 0) + 1;
+		} else {
+			state.done[repo.name] = (state.done[repo.name] || 0) + 1;
+			state.fails[repo.name] = 0;
+		}
+		saveState(state);
+		const record = {
+			at: new Date().toISOString(),
+			repo: repo.name,
+			pass: pass.key,
+			outcome: verdict.outcome,
+			summary: verdict.summary,
+			minutes: Math.round((Date.now() - startedAt) / 60_000),
+			commits,
+			session: sessionId,
+			log: logFile,
+		};
+		appendFileSync(RUNS_FILE, `${JSON.stringify(record)}\n`);
+		log(`${repo.name} ${pass.key}: ${verdict.outcome}, ${commits} commit(s), ${record.minutes} min. ${verdict.summary}`);
+	};
+
+	while (true) {
+		const now = Date.now();
+		const open = now < state.deadline;
+		if (!open && running.size === 0) break;
+		const want = Number(readJson(CONTROL_FILE, { concurrency }).concurrency) || concurrency;
+		const lowDisk = freeGb() < CONFIG.minFreeGb;
+		if (lowDisk && !lowDiskLogged) log(`holding new sessions: under ${CONFIG.minFreeGb} GB free`);
+		lowDiskLogged = lowDisk;
+		if (open && now >= limitedUntil && running.size < want && !lowDisk) {
+			const repo = pickNext(repos, state, running);
+			if (repo) {
+				const pass = passFor(state.done[repo.name] || 0);
+				try {
+					const dir = prepareRepo(repo);
+					const before = aheadCount(dir);
+					const startedAt = Date.now();
+					const session = runSession({ repo, pass, dir });
+					running.set(repo.name, session.pid);
+					state.running[repo.name] = { pass: pass.key, pid: session.pid, startedAt };
+					saveState(state);
+					log(`${repo.name} ${pass.key}: started (pid ${session.pid})`);
+					session.done.then((r) => finish(repo, pass, dir, startedAt, before, r));
+				} catch (err) {
+					state.fails[repo.name] = (state.fails[repo.name] || 0) + 1;
+					saveState(state);
+					log(`${repo.name}: could not prepare the clone: ${err.message.split('\n')[0]}`);
+				}
+			}
+		}
+		await sleep(5000);
+	}
+
+	if (withEvolve) evolveCommand('pause');
+	rmSync(PID_FILE, { force: true });
+	log('fleet finished: deadline reached and every session has ended');
+}
+
+// ---------------------------------------------------------------- commands
+
+function daemonPid() {
+	const pid = Number(readJson(PID_FILE, 0));
+	if (!pid) return 0;
+	try {
+		process.kill(pid, 0);
+		return pid;
+	} catch {
+		return 0;
+	}
+}
+
+function start(argv) {
+	if (daemonPid()) {
+		console.log(`fleet is already running (pid ${daemonPid()}). \`status\` to see it, \`stop\` to end it.`);
+		return;
+	}
+	mkdirSync(CONFIG.home, { recursive: true });
+	const out = openSync(DAEMON_LOG, 'a');
+	const child = spawn(process.execPath, [SELF, 'run', ...argv], { cwd: ROOT, detached: true, stdio: ['ignore', out, out] });
+	child.unref();
+	writeFileSync(PID_FILE, String(child.pid));
+	console.log(`fleet started (pid ${child.pid}). Log: ${DAEMON_LOG}`);
+}
+
+function stop() {
+	const pid = daemonPid();
+	const state = readJson(STATE_FILE, {});
+	if (pid) process.kill(pid, 'SIGTERM');
+	for (const s of Object.values(state.running || {})) killGroup(s.pid);
+	rmSync(PID_FILE, { force: true });
+	if (state.withEvolve) evolveCommand('stop');
+	console.log(pid ? 'fleet stopped, running sessions ended. Committed work is kept on each fleet/work branch.' : 'fleet was not running.');
+}
+
+function status() {
+	const state = readJson(STATE_FILE, null);
+	if (!state) {
+		console.log('fleet has never run. Start it with: npm run fleet:start');
+		return;
+	}
+	const pid = daemonPid();
+	const left = Math.max(0, state.deadline - Date.now());
+	console.log(`Daemon: ${pid ? `running (pid ${pid})` : 'stopped'}`);
+	console.log(`Model: ${state.model}   Parallel: ${readJson(CONTROL_FILE, {}).concurrency ?? '?'}   Free disk: ${freeGb().toFixed(1)} GB`);
+	console.log(`Window: ${left ? `${(left / 3_600_000).toFixed(1)} h left, ends ${new Date(state.deadline).toISOString()}` : 'ended'}`);
+	console.log('');
+	const shippable = [];
+	for (const repo of state.repos) {
+		const dir = path.join(REPOS_DIR, repo.name);
+		const cloned = existsSync(path.join(dir, '.git'));
+		const ahead = cloned ? aheadCount(dir) : 0;
+		const dirty = cloned && git(dir, ['status', '--porcelain'], { allowFail: true }) ? ' +uncommitted' : '';
+		const live = state.running?.[repo.name];
+		const now = live && pid ? `running ${live.pass} (${Math.round((Date.now() - live.startedAt) / 60_000)} min)` : '';
+		const parked = (state.fails?.[repo.name] || 0) >= CONFIG.maxFails ? 'parked after repeated failures' : '';
+		console.log(
+			`${repo.name.padEnd(28)} passes ${String(state.done?.[repo.name] || 0).padStart(2)}   commits ${String(ahead).padStart(3)}${dirty}   ${now || parked}`,
+		);
+		if (ahead) shippable.push(repo.name);
+	}
+	const runs = readRuns();
+	if (runs.length) {
+		console.log('\nRecent sessions:');
+		for (const r of runs) console.log(`  ${r.at.slice(11, 16)} ${r.repo} ${r.pass}: ${r.outcome}, ${r.commits} commit(s), ${r.minutes} min. ${r.summary}`);
+	}
+	if (shippable.length) {
+		console.log(`\nReview a repo:  git -C ${REPOS_DIR}/<repo> log --stat origin/HEAD..${BRANCH}`);
+		console.log(`Notes per repo: ${NOTES_DIR}/<repo>.md`);
+		console.log(`Ship a repo (owner gate):  git -C ${REPOS_DIR}/<repo> push https://github.com/${CONFIG.owner}/<repo> ${BRANCH}`);
+	}
+}
+
+function parseArgs(argv) {
+	const opt = (name, fallback) => {
+		const i = argv.indexOf(name);
+		return i === -1 ? fallback : argv[i + 1];
+	};
+	return {
+		hours: Number(opt('--hours', '8')),
+		concurrency: Number(opt('--concurrency', '4')),
+		top: Number(opt('--top', '14')),
+		only: (opt('--repos', '') || '').split(',').filter(Boolean),
+		withEvolve: argv.includes('--with-evolve'),
+	};
+}
+
+async function main() {
+	const [cmd = 'status', ...rest] = process.argv.slice(2);
+	switch (cmd) {
+		case 'run':
+			return loop(parseArgs(rest));
+		case 'start':
+			return start(rest);
+		case 'stop':
+			return stop();
+		case 'status':
+			return status();
+		case 'scale': {
+			const n = Number(rest[0]);
+			if (!Number.isInteger(n) || n < 0) throw new Error('scale needs a whole number of parallel sessions, for example: scale 6');
+			writeFileSync(CONTROL_FILE, JSON.stringify({ concurrency: n }));
+			console.log(`fleet will run ${n} session(s) in parallel from the next tick. Running sessions are not interrupted.`);
+			return;
+		}
+		default:
+			console.error(`unknown command ${cmd}. Commands: start, stop, status, scale, run`);
+			process.exit(2);
+	}
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === SELF) {
+	main().catch((err) => {
+		console.error(err.stack || err.message);
+		process.exit(1);
+	});
+}
