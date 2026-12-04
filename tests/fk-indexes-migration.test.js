@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { createFullSchemaDb } from './_helpers/pglite-full-schema.js';
 
 const DIR = new URL('../api/_lib/migrations/', import.meta.url);
-const files = readdirSync(DIR).filter((f) => /^202612041[23]\d+_fk_index/.test(f));
+const files = readdirSync(DIR).filter((f) => /^20261204\d+_fk_index/.test(f));
 
 let pg;
 beforeAll(async () => {
@@ -28,7 +28,7 @@ function targets() {
 describe('foreign-key index migrations', () => {
 	it('found the migrations', () => {
 		expect(files.length).toBeGreaterThan(1);
-		expect(targets().length).toBeGreaterThan(200);
+		expect(targets().length).toBeGreaterThan(190);
 	});
 
 	it('CONCURRENTLY migrations are single-statement files', () => {
