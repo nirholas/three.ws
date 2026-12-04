@@ -12,6 +12,7 @@
 // stylize_model applies one-click geometric filters (voxel/brick/voronoi/lowpoly).
 // retexture_model paints a new texture onto a mesh from a text prompt.
 // retexture_region (magic brush) repaints only a masked UV region, preserving the rest.
+// generate_tileable_texture makes a seamless PBR tile (base colour + normal map) from a prompt.
 // pose_model maps a prompt to a deterministic pose-studio seed + joint rotations.
 // direct_prompt (IBM Granite) rewrites a rough idea into an optimized 3D spec.
 // generate_material (IBM Granite) emits a glTF PBR material from a description.
@@ -133,6 +134,24 @@ function regionProvider() {
 	throw rpcError(
 		-32000,
 		'Region retexture requires the GCP texture worker (set GCP_RECONSTRUCTION_KEY and GCP_TEXTURE_URL).',
+	);
+}
+
+// Seamless tiles likewise exist only on the GCP texture worker: no Replicate
+// model makes a periodic texture, and an ordinary image passed off as a tile
+// would show its seams the moment it repeats.
+function tileProvider() {
+	if (process.env?.GCP_RECONSTRUCTION_KEY) {
+		try {
+			const gcp = createGcpProvider();
+			if (gcp.supportsMode('tile')) return gcp;
+		} catch {
+			// fall through to the explicit error below
+		}
+	}
+	throw rpcError(
+		-32000,
+		'Seamless textures require the GCP texture worker (set GCP_RECONSTRUCTION_KEY and GCP_TEXTURE_URL).',
 	);
 }
 
@@ -947,7 +966,7 @@ export const toolDefs = [
 			openWorldHint: true,
 		},
 		description:
-			'Poll a text_to_3d or image_to_3d job by its job_id. While running it reports the status; when finished it returns the GLB download URL and an inline <model-viewer> artifact; display that text/html resource as an interactive 3D artifact. Call this after any studio tool returns a job_id (text_to_3d, image_to_3d, capture_scene, remesh_model, stylize_model, segment_model, retexture_model, retexture_region, auto_rig_model) and keep polling until it reports done or failed.',
+			'Poll a text_to_3d or image_to_3d job by its job_id. While running it reports the status; when finished it returns the GLB download URL and an inline <model-viewer> artifact; display that text/html resource as an interactive 3D artifact. Call this after any studio tool returns a job_id (text_to_3d, image_to_3d, capture_scene, remesh_model, stylize_model, segment_model, retexture_model, retexture_region, generate_tileable_texture, auto_rig_model) and keep polling until it reports done or failed.',
 		inputSchema: {
 			type: 'object',
 			properties: {
@@ -1011,6 +1030,46 @@ export const toolDefs = [
 						viewerArtifact({ glbUrl, name: '3D model' }),
 					],
 					structuredContent: { job_id: args.job_id, status: 'done', glb_url: glbUrl },
+				};
+			}
+
+			// Seamless tiles (generate_tileable_texture) finish as a set of PNG maps.
+			if (result.status === 'done' && result.resultTextureUrl) {
+				const seam = result.seam || null;
+				const repeats = result.axes && result.axes !== 'both' ? `repeats on ${result.axes} only` : 'repeats on both axes';
+				const shape = result.size ? ` (${result.size}x${result.size}, ${repeats})` : '';
+				const seamLine = seam
+					? `Seam check: ${seam.seamless ? 'seamless' : 'visible seam'} (edge-to-typical step ratio x ${seam.x}, y ${seam.y}; 1.0 is invisible, limit ${seam.limit}).\n`
+					: '';
+				return {
+					content: [
+						{
+							type: 'text',
+							text:
+								`Your seamless texture is ready${shape}.\n` +
+								`Base colour: ${result.resultTextureUrl}\n` +
+								(result.normalMapUrl ? `Normal map (glTF, +Y up): ${result.normalMapUrl}\n` : '') +
+								(result.previewUrl ? `2x2 preview: ${result.previewUrl}\n` : '') +
+								seamLine +
+								(Number.isFinite(result.roughness)
+									? `Suggested material factors: roughness ${result.roughness}, metallic ${result.metallic}.\n`
+									: '') +
+								'Set the texture sampler to repeat (wrapS/wrapT = RepeatWrapping in three.js, REPEAT in glTF).',
+						},
+					],
+					structuredContent: {
+						job_id: args.job_id,
+						status: 'done',
+						basecolor_url: result.resultTextureUrl,
+						normal_url: result.normalMapUrl || null,
+						preview_url: result.previewUrl || null,
+						seam,
+						size: result.size ?? null,
+						axes: result.axes || null,
+						seed: result.seed ?? null,
+						roughness: result.roughness ?? null,
+						metallic: result.metallic ?? null,
+					},
 				};
 			}
 
@@ -1782,6 +1841,93 @@ export const toolDefs = [
 					mask_url: args.mask_url,
 					prompt: args.prompt || null,
 					color: args.color || null,
+					eta_seconds: job.eta,
+				},
+			};
+		},
+	},
+	{
+		name: 'generate_tileable_texture',
+		title: 'Generate a seamless, tileable PBR texture from a text prompt',
+		annotations: GENERATIVE_ANNOTATIONS,
+		description:
+			'Make a square texture that repeats with no visible seam, for floors, walls, terrain, fabric and trim: ' +
+			'base colour PNG, a matching glTF normal map, and a 2x2 preview, plus a measured seam check. ' +
+			'SDXL paints on a torus (every convolution wraps around the edges), so the result is periodic by construction, ' +
+			'not blended afterwards. axes "x" or "y" makes a strip that repeats one way only. ' +
+			'Returns a job_id to poll with generation_status. Use this for a surface material that repeats across a large area; ' +
+			'to paint a specific model call retexture_model instead.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				prompt: {
+					type: 'string',
+					minLength: 3,
+					maxLength: 500,
+					description: 'The material, e.g. "mossy cobblestone path", "herringbone oak parquet", "rusted corrugated steel".',
+				},
+				negative_prompt: {
+					type: 'string',
+					maxLength: 500,
+					description: 'What to keep out. The worker already excludes seams, borders, perspective and cast shadows.',
+				},
+				size: {
+					type: 'integer',
+					enum: [512, 1024, 2048],
+					default: 1024,
+					description: 'Output pixels per side. Generated at 1024 and resampled without breaking the repeat.',
+				},
+				axes: {
+					type: 'string',
+					enum: ['both', 'x', 'y'],
+					default: 'both',
+					description: 'Which directions repeat: both for a floor or wall, x for a horizontal trim strip, y for a vertical one.',
+				},
+				seed: {
+					type: 'integer',
+					minimum: 0,
+					maximum: 4294967295,
+					description: 'Reproducible output; omit for a random seed (the result reports the seed it used).',
+				},
+				material_class: {
+					type: 'string',
+					enum: ['person', 'metal', 'wood', 'fabric', 'plastic', 'glass'],
+					description: 'Optional. Adds material-appropriate prompt cues and reports measured roughness/metallic factors to pair with the maps.',
+				},
+			},
+			required: ['prompt'],
+			additionalProperties: false,
+		},
+		async handler(args, auth) {
+			await enforce(limits.mcp3dGenerate, auth);
+			const provider = tileProvider();
+			const job = await provider.submit({
+				mode: 'tile',
+				params: {
+					prompt: args.prompt,
+					negative_prompt: args.negative_prompt || null,
+					size: args.size || 1024,
+					axes: args.axes || 'both',
+					seed: args.seed,
+					material_class: args.material_class || null,
+				},
+			});
+			const jobId = encodeJobToken({ provider: 'gcp', kind: 'tile', taskId: job.extJobId });
+			return {
+				content: [
+					{
+						type: 'text',
+						text:
+							`Seamless texture started for "${args.prompt}".\nJob ID: ${jobId}\n` +
+							pollHint(job.eta, 'Typically completes in under a minute once the worker is warm.'),
+					},
+				],
+				structuredContent: {
+					job_id: jobId,
+					status: 'queued',
+					prompt: args.prompt,
+					size: args.size || 1024,
+					axes: args.axes || 'both',
 					eta_seconds: job.eta,
 				},
 			};

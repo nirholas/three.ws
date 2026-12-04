@@ -1547,6 +1547,7 @@ const MCP_TOOL_OUTPUT_SUMMARIES = Object.freeze({
 	segment_model: { ok: true, parts: ['head', 'torso', 'legs'], glb_url: 'https://three.ws/cdn/segmented.glb' },
 	retexture_model: { ok: true, glb_url: 'https://three.ws/cdn/retextured.glb' },
 	retexture_region: { ok: true, glb_url: 'https://three.ws/cdn/retextured-region.glb', region: 'face' },
+	generate_tileable_texture: { job_id: 'f1.eyJ0IjoiZXhhbXBsZSJ9.sig', status: 'queued', prompt: 'mossy cobblestone path', size: 1024, axes: 'both', eta_seconds: 45 },
 	auto_rig_model: { ok: true, glb_url: 'https://three.ws/cdn/rigged.glb', bones: 52 },
 	pose_model: { ok: true, glb_url: 'https://three.ws/cdn/posed.glb', pose: 't-pose' },
 	direct_prompt: { job_id: 'f1.eyJkIjoiZXhhbXBsZSJ9.sig', status: 'queued', poll_url: '/api/forge?job=f1.eyJkIjoiZXhhbXBsZSJ9.sig' },

@@ -46,6 +46,9 @@
 //   stylize      → GCP_STYLIZE_URL          (workers/stylize)
 //   retex        → GCP_TEXTURE_URL          (workers/texture)
 //   retex_ultratex → GCP_TEXTURE_ULTRATEX_URL (workers/texture-ultratex, off by default)
+//   tile         → GCP_TEXTURE_URL          (workers/texture, POST /tile)
+//                  Seamless PBR tile from a prompt: base colour, normal map and
+//                  a 2x2 preview PNG plus a measured seam report. No mesh in.
 //   rembg        → GCP_REMBG_URL            (workers/rembg)
 //   segment      → GCP_SEGMENT_URL          (workers/segment)
 //   sketch       → GCP_TRIPOSG_URL          (workers/model-triposg, scribble mode)
@@ -129,7 +132,9 @@ function serviceUrlForMode(mode) {
 			return readEnv('GCP_STYLIZE_URL');
 		case 'retex':
 		case 'retex_region':
-			// Region (magic-brush) edits run on the same texture worker.
+		case 'tile':
+			// Region (magic-brush) edits and seamless tiles run on the same
+			// texture worker as the full retexture.
 			return readEnv('GCP_TEXTURE_URL');
 		case 'retex_ultratex':
 			return readEnv('GCP_TEXTURE_ULTRATEX_URL');
@@ -524,6 +529,26 @@ function buildWorkerRequest(request) {
 		};
 	}
 
+	if (mode === 'tile') {
+		// Seamless tile: a prompt in, PNG maps out. Optional fields are only
+		// sent when given so the worker's own defaults stay the single source.
+		const body = {
+			prompt: params?.prompt || '',
+			size: params?.size || 1024,
+			axes: params?.axes || 'both',
+		};
+		if (params?.negative_prompt) body.negative_prompt = params.negative_prompt;
+		if (params?.material_class) body.material_class = params.material_class;
+		if (Number.isFinite(Number(params?.seed))) body.seed = Math.floor(Number(params.seed));
+		if (Number.isFinite(Number(params?.steps))) body.steps = Math.round(Number(params.steps));
+		if (Number.isFinite(Number(params?.guidance_scale))) body.guidance_scale = Number(params.guidance_scale);
+		return {
+			path: '/tile',
+			resultKey: 'result_url',
+			body,
+		};
+	}
+
 	if (mode === 'rembg') {
 		return {
 			path: '/remove',
@@ -747,6 +772,8 @@ const MODE_ETA = {
 	retex: 180,
 	retex_ultratex: 240,
 	retex_region: 60,
+	// 30 SDXL steps at 1024 on the L4 plus the shared pipeline's warm-up.
+	tile: 45,
 	rembg: 5,
 	segment: 45,
 	sketch: 45,
@@ -945,6 +972,16 @@ export function createRegenProvider({ reconstructUrl } = {}) {
 					result.error = `${mode} finished but no result URL in response`;
 				} else if (mode === 'rembg') {
 					result.resultImageUrl = url;
+				} else if (mode === 'tile') {
+					// A texture set, not a mesh: base colour is the primary result.
+					result.resultTextureUrl = url;
+					if (data.normal_url) result.normalMapUrl = data.normal_url;
+					if (data.preview_url) result.previewUrl = data.preview_url;
+					if (data.seam && typeof data.seam === 'object') result.seam = data.seam;
+					for (const k of ['size', 'seed', 'roughness', 'metallic']) {
+						if (typeof data[k] === 'number' && Number.isFinite(data[k])) result[k] = data[k];
+					}
+					if (typeof data.axes === 'string') result.axes = data.axes;
 				} else if (mode === 'text2motion') {
 					// The result is a three.js AnimationClip JSON, not a mesh.
 					result.resultClipUrl = url;

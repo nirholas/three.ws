@@ -1,7 +1,7 @@
 """
 Text-guided texture generation service.
 
-Two capabilities share one model server:
+Three capabilities share one model server:
 
   • Full retexture (/texture) — takes an untextured (or poorly-textured) GLB and
     a text prompt, renders the mesh from N viewpoints, generates coherent texture
@@ -12,6 +12,13 @@ Two capabilities share one model server:
     pixel-for-pixel and feathering the seam so the edit is invisible. This is the
     surgical counterpart to the all-or-nothing /texture pass and is safe to run
     repeatedly (each pass operates on the latest texture).
+
+  • Seamless tile (/tile): a square PBR texture from a prompt that repeats with
+    no visible seam: base colour, a matching normal map, and a 2x2 preview. Runs
+    the same SDXL weights as /texture (shared, not reloaded) with every UNet and
+    VAE convolution padding by wrap-around for the length of the generation, so
+    the model paints on a torus and the image is periodic by construction
+    (tileable.py). Each result carries a measured seam report.
 
 Full-retexture pipeline:
   1. Load mesh (trimesh), ensure UV mapping exists (auto-unwrap if missing)
@@ -65,8 +72,21 @@ API contract:
     seed?: int
   } → 202 { task_id, status }
 
+  POST /tile {
+    prompt: str,        # material description, e.g. "mossy cobblestone"
+    negative_prompt?: str,
+    size?: int,         # 512|1024|2048 output (default 1024; always generated at 1024)
+    axes?: str,         # both, x or y: which directions repeat (default both)
+    seed?: int,         # >=0 reproducible output (default: random)
+    material_class?: str, # as /texture: measured roughness/metallic + prompt hint
+    steps?: int,        # 10 to 50 denoise steps (default 30)
+    guidance_scale?: float # 1 to 15 (default 7)
+  } → 202 { task_id, status }
+    done → { result_url (base colour PNG), normal_url, preview_url, seam,
+             size, axes, seed, roughness, metallic, bytes }
+
   GET /tasks/:id → { task_id, status, result_url?, error? }
-  GET /health    → { ok, gpu_available, model_loaded }
+  GET /health    → { ok, gpu_available, model_loaded, inpaint_loaded, tile_loaded }
 
 Environment variables:
   API_KEY              — bearer secret (required)
@@ -109,6 +129,7 @@ from pydantic import BaseModel, Field, field_validator
 
 import glb_region
 import texture_projection as tp
+import tileable as tl
 from gltf_meshopt import decode_if_meshopt
 from tracing import install_tracing
 from worker_security import (
@@ -231,6 +252,12 @@ INPAINT_INFER_SIZE = 1024
 _pipe = None
 _inpaint_pipe = None
 _inpaint_lock = threading.Lock()
+_tile_pipe = None
+_tile_lock = threading.Lock()
+# /tile borrows the /texture pipeline's UNet and VAE and rewires their convs for
+# the length of one generation. Both paths take this lock around a denoising
+# run, so a texture job can never run on wrapped convs when MAX_CONCURRENT > 1.
+_shared_unet_lock = threading.Lock()
 _bucket: Optional[storage.Bucket] = None
 _sem: Optional[asyncio.Semaphore] = None
 _tasks: dict[str, dict] = {}
@@ -434,7 +461,13 @@ def _generate_view_texture(
     seed: int,
 ) -> Image.Image:
     generator = torch.Generator(device="cuda").manual_seed(seed)
-    result = _pipe(
+    with _shared_unet_lock:
+        result = _run_view_pipe(depth_img, prompt, negative_prompt, size, generator)
+    return result.images[0]
+
+
+def _run_view_pipe(depth_img, prompt, negative_prompt, size, generator):
+    return _pipe(
         prompt=prompt,
         negative_prompt=negative_prompt,
         image=depth_img.resize((size, size)),
@@ -451,7 +484,6 @@ def _generate_view_texture(
         height=size,
         generator=generator,
     )
-    return result.images[0]
 
 
 # ── UV projection ────────────────────────────────────────────────────────────────
@@ -693,11 +725,119 @@ def _run_region_texturing(
     return out
 
 
+# ── Seamless tile ─────────────────────────────────────────────────────────────────
+
+# What every tile prompt asks for on top of the caller's material: a flat,
+# evenly lit, straight-down surface. Shadows, perspective and a hero object are
+# the three things that make a texture visibly repeat even when its edges meet.
+TILE_PROMPT_SUFFIX = "seamless tileable texture, top-down orthographic view, flat even diffuse lighting, uniform detail across the whole frame"
+TILE_NEGATIVE_DEFAULT = (
+    "seam, border, frame, vignette, perspective, horizon, cast shadows, "
+    "single object, text, watermark, blurry, low quality"
+)
+
+
+def _generate_tile(prompt: str, negative_prompt: str, axes: str, seed: int, steps: int, guidance: float) -> Image.Image:
+    generator = torch.Generator(device="cpu").manual_seed(seed)
+    with _shared_unet_lock, tl.seamless_convs([_tile_pipe.unet, _tile_pipe.vae], axes=axes) as wrapped:
+        log.info("Tile: %d convs wrapping on %s, seed %d", wrapped, axes, seed)
+        return _tile_pipe(
+            prompt=prompt,
+            negative_prompt=negative_prompt,
+            width=tl.TILE_INFER_SIZE,
+            height=tl.TILE_INFER_SIZE,
+            num_inference_steps=steps,
+            guidance_scale=guidance,
+            generator=generator,
+        ).images[0]
+
+
+def _run_tile(
+    prompt: str,
+    negative_prompt: str,
+    size: int,
+    axes: str,
+    seed: int,
+    material_class: Optional[str],
+    steps: int,
+    guidance: float,
+) -> dict:
+    """Generate one seamless tile and its finished maps.
+
+    Wrap padding makes the output periodic by construction, so the seam report
+    is a check, not a hope. If it still comes back over the limit (a model or
+    diffusers change that bypassed the wrapped convs would do it), one more
+    seed is drawn; the second result is returned with its honest report either
+    way, so the caller sees the number rather than a silent pass.
+    """
+    _load_tile_pipeline()
+    pbr = _resolve_material_pbr(material_class)
+    full_prompt = ", ".join(part for part in (prompt, TILE_PROMPT_SUFFIX, pbr["prompt_suffix"]) if part)
+
+    image = _generate_tile(full_prompt, negative_prompt, axes, seed, steps, guidance)
+    report = tl.seam_report(image, axes)
+    if not report["seamless"]:
+        log.warning("Tile seed %d measured %s; drawing one more seed", seed, report)
+        seed += 1
+        image = _generate_tile(full_prompt, negative_prompt, axes, seed, steps, guidance)
+        report = tl.seam_report(image, axes)
+
+    basecolor = tl.resize_periodic(image, size)
+    report = tl.seam_report(basecolor, axes)
+    files = {
+        "basecolor.png": tl.png_bytes(basecolor),
+        "normal.png": tl.png_bytes(tl.normal_map(basecolor)),
+        "preview.png": tl.png_bytes(tl.tiled_preview(basecolor, repeats=2, size=min(size, 1024))),
+    }
+    log.info("Tile done: %dpx, seam x=%.2f y=%.2f", size, report["x"], report["y"])
+    return {
+        "files": files,
+        "meta": {
+            "seam": report,
+            "size": size,
+            "axes": axes,
+            "seed": seed,
+            "roughness": pbr["roughness"],
+            "metallic": pbr["metallic"],
+        },
+    }
+
+
 # ── Task runner ───────────────────────────────────────────────────────────────────
 
-async def _run_task(task_id: str, runner: Callable[[], bytes], label: str) -> None:
-    """Shared async wrapper: run a blocking GLB-producing job on the executor,
-    upload the result to GCS, and record terminal status on the task."""
+def _publish_glb(task_id: str, glb_bytes: bytes) -> dict:
+    blob_name = f"textured/{task_id}.glb"
+    _bucket.blob(blob_name).upload_from_string(glb_bytes, content_type="model/gltf-binary")
+    return {
+        "result_url": f"https://storage.googleapis.com/{GCS_BUCKET}/{blob_name}",
+        "bytes": len(glb_bytes),
+    }
+
+
+def _publish_tile(task_id: str, tile: dict) -> dict:
+    urls = {}
+    for name, data in tile["files"].items():
+        blob_name = f"tiles/{task_id}/{name}"
+        _bucket.blob(blob_name).upload_from_string(data, content_type="image/png")
+        urls[name] = f"https://storage.googleapis.com/{GCS_BUCKET}/{blob_name}"
+    return {
+        "result_url": urls["basecolor.png"],
+        "normal_url": urls["normal.png"],
+        "preview_url": urls["preview.png"],
+        "bytes": sum(len(d) for d in tile["files"].values()),
+        **tile["meta"],
+    }
+
+
+async def _run_task(
+    task_id: str,
+    runner: Callable[[], object],
+    label: str,
+    publish: Callable[[str, object], dict] = _publish_glb,
+) -> None:
+    """Shared async wrapper: run a blocking job on the executor, upload what it
+    produced to GCS through `publish` (a GLB by default), and record terminal
+    status on the task with the fields `publish` returns."""
     async with _sem:
         _tasks[task_id]["status"] = "running"
         loop = asyncio.get_event_loop()
@@ -705,7 +845,7 @@ async def _run_task(task_id: str, runner: Callable[[], bytes], label: str) -> No
         try:
             job = asyncio.ensure_future(loop.run_in_executor(None, runner))
             try:
-                glb_bytes = await asyncio.wait_for(asyncio.shield(job), JOB_TIMEOUT_S)
+                output = await asyncio.wait_for(asyncio.shield(job), JOB_TIMEOUT_S)
             except asyncio.TimeoutError:
                 _tasks[task_id].update({
                     "status": "failed",
@@ -716,24 +856,15 @@ async def _run_task(task_id: str, runner: Callable[[], bytes], label: str) -> No
                 await asyncio.gather(job, return_exceptions=True)
                 return
 
-            blob_name = f"textured/{task_id}.glb"
-            blob = _bucket.blob(blob_name)
-            await loop.run_in_executor(
-                None,
-                lambda: blob.upload_from_string(
-                    glb_bytes, content_type="model/gltf-binary"
-                ),
-            )
-            result_url = f"https://storage.googleapis.com/{GCS_BUCKET}/{blob_name}"
+            fields = await loop.run_in_executor(None, lambda: publish(task_id, output))
 
             elapsed = time.time() - t0
             _tasks[task_id].update({
+                **fields,
                 "status": "done",
-                "result_url": result_url,
-                "bytes": len(glb_bytes),
                 "elapsed_ms": int(elapsed * 1000),
             })
-            log.info("[%s] %s done in %.1fs — %d bytes", task_id, label, elapsed, len(glb_bytes))
+            log.info("[%s] %s done in %.1fs, %d bytes", task_id, label, elapsed, fields["bytes"])
 
         except Exception as exc:
             _tasks[task_id].update({
@@ -903,6 +1034,66 @@ async def retexture_region(
     return {"task_id": task_id, "status": "queued"}
 
 
+class TileRequest(BaseModel):
+    prompt: str = Field(..., min_length=3, max_length=500, description="Material to tile, e.g. mossy cobblestone")
+    negative_prompt: str = Field(default=TILE_NEGATIVE_DEFAULT, max_length=500)
+    size: int = Field(default=1024)
+    axes: str = Field(default="both", description="both|x|y: which directions repeat")
+    seed: Optional[int] = Field(default=None, ge=0, le=2**32 - 1)
+    material_class: Optional[str] = Field(default=None)
+    steps: int = Field(default=30, ge=10, le=50)
+    guidance_scale: float = Field(default=7.0, ge=1.0, le=15.0)
+
+    @field_validator("size")
+    @classmethod
+    def validate_size(cls, v: int) -> int:
+        if v not in tl.TILE_SIZES:
+            raise ValueError(f"size must be one of {list(tl.TILE_SIZES)}")
+        return v
+
+    @field_validator("axes")
+    @classmethod
+    def validate_axes(cls, v: str) -> str:
+        if v not in tl.AXES:
+            raise ValueError(f"axes must be one of {list(tl.AXES)}")
+        return v
+
+    @field_validator("material_class")
+    @classmethod
+    def validate_material_class(cls, v: Optional[str]) -> Optional[str]:
+        if v is not None and v.strip().lower() not in MATERIAL_CLASS_PBR:
+            raise ValueError(f"material_class must be one of {sorted(MATERIAL_CLASS_PBR)}")
+        return v
+
+
+@app.post("/tile", status_code=202)
+async def tile_texture(
+    body: TileRequest,
+    background_tasks: BackgroundTasks,
+    authorization: str = Header(...),
+) -> dict:
+    _require_api_key(authorization)
+    task_id = str(uuid.uuid4())
+    seed = body.seed if body.seed is not None else int.from_bytes(os.urandom(4), "big")
+    _tasks[task_id] = {
+        "task_id": task_id,
+        "status": "queued",
+        "prompt": body.prompt,
+        "kind": "tile",
+    }
+    background_tasks.add_task(
+        _run_task,
+        task_id,
+        lambda: _run_tile(
+            body.prompt, body.negative_prompt, body.size, body.axes, seed,
+            body.material_class, body.steps, body.guidance_scale,
+        ),
+        "tile",
+        _publish_tile,
+    )
+    return {"task_id": task_id, "status": "queued"}
+
+
 @app.get("/tasks/{task_id}")
 async def get_task(task_id: str, authorization: str = Header(...)) -> dict:
     _require_api_key(authorization)
@@ -920,4 +1111,5 @@ async def health() -> dict:
         "gpu_available": torch.cuda.is_available(),
         "model_loaded": _pipe is not None,
         "inpaint_loaded": _inpaint_pipe is not None,
+        "tile_loaded": _tile_pipe is not None,
     }

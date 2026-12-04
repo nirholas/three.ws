@@ -1,7 +1,7 @@
 # texture — text-guided texturing & magic-brush region retexture
 
-Paints materials onto meshes. One GPU model server hosts two capabilities that
-together back the platform's post-generation texturing tools:
+Paints materials onto meshes and makes the materials themselves. One GPU model
+server hosts three capabilities that back the platform's texturing tools:
 
 - **Full retexture** (`/texture`) — takes an untextured (or poorly-textured) GLB
   plus a text prompt, renders the mesh from 4 or 8 canonical viewpoints, generates
@@ -16,6 +16,13 @@ together back the platform's post-generation texturing tools:
   is invisible. Runs real **SDXL inpainting** in UV space; safe to run repeatedly
   because each pass composites over the latest atlas through a feathered alpha, so
   there is no global quality drift.
+- **Seamless tile** (`/tile`): generates a texture that repeats with no visible
+  seam (floor, wall, ground, fabric, trim) plus a matching normal map and a 2x2
+  preview, from a prompt alone. Runs the same SDXL UNet and VAE with every
+  convolution switched to wrap-around padding for that one generation, so the
+  output is periodic by construction, then measures the seam and reports the
+  number. Our own implementation ([`tileable.py`](./tileable.py)); no code from
+  any GPL project.
 
 Geometry comes from the generation lanes ([model-triposg](../model-triposg/),
 [model-trellis](../model-trellis/), etc.); this worker is the *surface* stage that
@@ -135,10 +142,16 @@ pyrender so it runs anywhere, GPU or not:
 cd workers/texture
 python3 test_texture_projection.py   # camera, rasterizer, occlusion, blend
 python3 test_gltf_meshopt.py         # the meshopt decode every caller mesh passes through
+python3 test_glb_region.py           # magic-brush GLB surgery
+python3 test_tileable.py             # seamless tile: wrap padding, seam metric, normal map
 ```
 
-Both run as a Docker build gate, so a regression fails the image instead of
-reaching a user mid-retexture.
+All four run as a Docker build gate, so a regression fails the image instead
+of reaching a user. `test_tileable.py` skips its five torch checks when torch
+is missing; the image runs it with `--require-torch`, so there they are
+mandatory. Those checks pin the property `/tile` rests on: with every conv
+wrapped, shifting a network's input by k pixels shifts its output by exactly k
+pixels, borders included (and with stock zero padding it does not).
 
 ## API
 
@@ -232,6 +245,67 @@ re-checks every result (mesh, UVs, rig, atlas size, colour space) before the
 user is handed it. Tests: `python3 test_glb_region.py` (numpy and Pillow only;
 also a Docker build gate).
 
+### `POST /tile` → `202`
+
+```bash
+curl -X POST https://$SERVICE_URL/tile \
+  -H "Authorization: Bearer $API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"prompt": "mossy cobblestone path", "size": 1024, "axes": "both"}'
+# → { "task_id": "…", "status": "queued" }
+```
+
+| Field | Default | Notes |
+|---|---|---|
+| `prompt` | required | 3 to 500 chars. A tiling suffix (top-down, flat even light, uniform detail) is appended |
+| `negative_prompt` | seams, borders, perspective, cast shadows, single object | Up to 500 chars |
+| `size` | `1024` | `512`, `1024` or `2048` px, square |
+| `axes` | `both` | `both`, `x` (repeats left to right only, for a frieze or trim) or `y` |
+| `seed` | random | 0 to 2^32-1, reported back so a result can be reproduced |
+| `material_class` | none | Same classes as `/texture`; sets the reported roughness/metallic factors and a material prompt suffix |
+| `steps` | `30` | 10 to 50 |
+| `guidance_scale` | `7.0` | 1 to 15 |
+
+How it works:
+
+- Every padded `Conv2d` in the UNet and the VAE has its padding replaced, for
+  the length of one generation, with padding read from the opposite edge of its
+  own input (`circular` on the wrapped axes, zeros on the others). Attention is
+  already global, so no layer sees a border and the decoded image is periodic.
+  One-axis wrapping is why the conv forward is swapped rather than
+  `padding_mode` flipped. The stock forward comes back on exit, error or not,
+  and a lock keeps `/texture` off the shared UNet while a tile is generating.
+- Generation always runs at SDXL's native 1024 px. `512` and `2048` are a
+  periodic resample of that tile (wrap-padded before the Lanczos filter, then
+  cropped), so they tile as cleanly as the 1024 original; `2048` is an upscale,
+  not 2048 px of new detail.
+- The seam check divides the step across the wrap edge by the median step
+  between neighbouring columns (rows for `y`). About 1.0 means the edge looks
+  like any other column; over `1.6` the result is reported `seamless: false`.
+  One more seed is drawn when the first result fails, and the second is
+  returned with its own honest numbers.
+- `normal.png` is a height-from-luminance estimate (wrap-aware Sobel, glTF
+  convention: OpenGL, +Y up). It gives lit relief that follows the painted
+  detail and tiles exactly where the albedo does; it is not measured geometry.
+
+The finished task carries:
+
+```json
+{
+  "status": "done",
+  "result_url": "https://storage.googleapis.com/three-ws-avatar-reconstructions/tiles/…/basecolor.png",
+  "normal_url": "…/normal.png",
+  "preview_url": "…/preview.png",
+  "seam": { "x": 1.01, "y": 0.98, "limit": 1.6, "seamless": true },
+  "size": 1024, "axes": "both", "seed": 1234567,
+  "roughness": 0.85, "metallic": 0.0,
+  "bytes": 3104411
+}
+```
+
+In three.js, set `texture.wrapS = texture.wrapT = THREE.RepeatWrapping` and a
+`texture.repeat` to tile it; the base colour is sRGB, the normal map linear.
+
 ### `GET /tasks/{task_id}`
 
 ```json
@@ -245,12 +319,13 @@ also a Docker build gate).
 ```
 
 `status` is one of `queued`, `running`, `done`, `failed`. On failure the object
-carries a sanitized `error` string instead of `result_url`.
+carries a sanitized `error` string instead of `result_url`. A `/tile` task's
+fields are listed under `POST /tile` above.
 
 ### `GET /health`
 
 ```json
-{ "ok": true, "service": "texture", "gpu_available": true, "model_loaded": true, "inpaint_loaded": false }
+{ "ok": true, "service": "texture", "gpu_available": true, "model_loaded": true, "inpaint_loaded": false, "tile_loaded": false }
 ```
 
 ## Env
@@ -272,8 +347,9 @@ carries a sanitized `error` string instead of `result_url`.
 
 Routed through `api/_providers/gcp.js`, which reads **`GCP_TEXTURE_URL`** (the
 worker base URL) and **`GCP_RECONSTRUCTION_KEY`** (the shared bearer secret,
-Secret Manager `avatar-reconstruction-key`). Both the `retex` (full) and
-`retex_region` (magic brush) modes resolve to this one service:
+Secret Manager `avatar-reconstruction-key`). The `retex` (full), `retex_region`
+(magic brush) and `tile` (seamless texture) modes all resolve to this one
+service:
 
 - **MCP `retexture_model`** (`api/_mcp3d/tools/studio.js`) → mode `retex` →
   `POST /texture`.
@@ -285,8 +361,11 @@ Secret Manager `avatar-reconstruction-key`). Both the `retex` (full) and
   before polling, so a forged token can never steer the server's fetch. Submitting
   spends the `upload` quota; polling spends the shared status-poll quota, so a
   runaway poll loop cannot hammer the worker.
+- **MCP `generate_tileable_texture`** → mode `tile` → `POST /tile`. Polled
+  through `generation_status`, which returns the three map URLs, the seam
+  numbers and the material factors.
 
-If `GCP_TEXTURE_URL` (or the key) is unset, both callers fail closed with the
+If `GCP_TEXTURE_URL` (or the key) is unset, every caller fails closed with the
 message above: the lane drops out and nothing is faked. The gateway answers
 `501 region_retex_unconfigured` on **both** verbs in that case, including a poll
 carrying a job token issued while the lane was up, so an unconfigured deployment

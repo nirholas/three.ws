@@ -49,6 +49,10 @@ export const TOOL_PRICING = Object.freeze({
 		amount_usdc: 0.05,
 		description: 'Per call — magic-brush retexture of a masked region',
 	},
+	generate_tileable_texture: {
+		amount_usdc: 0.03,
+		description: 'Per call: seamless tileable texture with normal map and measured seam check',
+	},
 	stylize_model: {
 		amount_usdc: 0.02,
 		description: 'Per call — voxel / brick / voronoi / lowpoly restyle',

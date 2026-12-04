@@ -2027,10 +2027,18 @@
 			"schemaHash": "e146204d56d4"
 		},
 		{
+			"name": "generate_tileable_texture",
+			"title": "Generate a seamless, tileable PBR texture from a text prompt",
+			"descHead": "dynamic",
+			"descHash": "dynamic",
+			"annotations": "ref:GENERATIVE_ANNOTATIONS",
+			"schemaHash": "e66690b5233e"
+		},
+		{
 			"name": "generation_status",
 			"title": "Check a 3D generation job",
 			"descHead": "Poll a text_to_3d or image_to_3d job by its job_id. While running it rep",
-			"descHash": "944b73c61ad4",
+			"descHash": "b69b93b2c3d9",
 			"annotations": {
 				"readOnlyHint": true,
 				"destructiveHint": false,
