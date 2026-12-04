@@ -5,7 +5,9 @@ Cursor, Codex and Gemini CLI plugin surfaces, skills.sh, vendor sites and
 funding coverage. Stars, licenses, release dates and download counts were read
 from the GitHub, npm, crates.io, PyPI and Homebrew APIs that day. None of the
 tools below were run; capability claims are each project's own description
-unless marked otherwise. Pages that could not be read are listed at the end.
+unless marked otherwise. Pages that blocked automated fetch were read on
+2026-12-04 from copies the owner supplied; the few left unread are listed at
+the end.
 
 Companion documents: [../security/nsa-pqc-advisory-2026-12.md](../security/nsa-pqc-advisory-2026-12.md)
 (the post-quantum policy this would grade against) and
@@ -14,8 +16,9 @@ Companion documents: [../security/nsa-pqc-advisory-2026-12.md](../security/nsa-p
 ## 1. Bottom line
 
 - **Finding and fixing with an LLM is crowded.** Anthropic, OpenAI, Google and
-  GitHub all ship it, and Aikido, Socket and XBOW each raised at a valuation of
-  $1B or more in 2026. We will not win on raw detection quality.
+  GitHub all ship it, and Aikido (now valued at $4B), Socket and XBOW each
+  raised at a valuation of $1B or more in 2026. We will not win on raw
+  detection quality.
 - **No single open package does the whole job.** Nothing we found runs real
   scanners across code, dependencies, secrets, infrastructure, the live site,
   TLS and cryptography, verifies each finding, fixes it and re-tests it, behind
@@ -28,6 +31,10 @@ Companion documents: [../security/nsa-pqc-advisory-2026-12.md](../security/nsa-p
   (`check:tls`), a crypto inventory, a written CNSA 2.0 and NIST IR 8547 policy
   reading, six existing skill distribution channels, and an x402 payment rail on
   Solana for paid hosted verification.
+- **A government agency now asks for exactly this.** ENISA's September 2026
+  draft advisory on AI-assisted development recommends security skills for
+  coding agents and an evidence model (identify, specify, verify, record) that
+  a verify-and-re-test loop maps onto directly.
 - **Recommendation:** build an open, agent-native security skill that
   orchestrates the mature open-source scanners rather than replacing them, and
   differentiates on verification, fix-and-retest, live-site and post-quantum
@@ -89,13 +96,19 @@ platform account.
   server. Paid plans start at $25 per month; the agentic Evo features need
   Enterprise.
   https://docs.snyk.io/agent-security/agentic-security-with-snyk-studio/getting-started-with-snyk-studio
-- **Aikido**: raised $60M at a $1B valuation (January 2026). The free tier
-  includes 10 AI autofixes a month; paid plans cost $300 to $600 a month. It
-  offers Cursor and Gemini CLI integrations and an MCP server.
+- **Aikido**: valued at $1B in January 2026 and at $4B ten months later, with
+  $370M raised in total (its own pricing page banner).
+  - Free tier: 2 users, 10 repos, 1 domain, DAST included, 10 AI autofixes a
+    month, rescans every 3 days.
+  - Paid tiers are priced in credits: Basic $350 a month (25 credits), Pro
+    $700 (100), Advanced $1,050 (200), and Aikido Max with unlimited credits.
+  - It offers Cursor and Gemini CLI integrations and an MCP server; the
+    pricing page does not say which tiers include the MCP server.
   https://www.aikido.dev/pricing
 - **Socket**: raised $60M at a $1B valuation (May 2026). It scores
   dependencies for supply-chain risk. Its MCP server
-  (`@socketsecurity/mcp`) had 25.8k npm downloads in the last month.
+  (`@socketsecurity/mcp`) had 25.8k npm downloads in the last month. Socket
+  for GitLab is in beta as a self-hosted Docker service backed by Postgres.
   https://github.com/SocketDev/socket-mcp
 - **Others with agent hooks or MCP:**
   - Endor Labs AURI (plugin, MCP and CLI), Sonar (hosted MCP; AI CodeFix on
@@ -103,9 +116,15 @@ platform account.
     Datadog Code Security MCP, the GitGuardian MCP server, and the GitHub MCP
     server's code-scanning, Dependabot and secret-scanning toolsets.
   - Smaller AI-native players: ZeroPath, Corgea, Pixee, DryRun.
+- **XBOW** (autonomous offensive testing, not a scanner plugin): a $120M
+  Series C on 2026-03-18 at a valuation above $1B, led by DFJ Growth and
+  Northzone with Sequoia, Altimeter and others. Its founder created GitHub
+  Copilot and GitHub Advanced Security, and it reached the top of the
+  HackerOne leaderboard. It sells to enterprises; no self-serve price is
+  published.
+  https://www.businesswire.com/news/home/20260318258057/en/XBOW-Raises-$120M-to-Scale-its-Autonomous-Hacker
 - **Funding context**: Horizon3 raised $250M at a $2B valuation (August 2026).
-  XBOW raised $155M, valued at more than $1B. Dealroom counts $1.68B raised by
-  AI cybersecurity startups in 2026.
+  Dealroom counts $1.68B raised by AI cybersecurity startups in 2026.
   https://dealroom.co/charts/ai-cybersecurity-startups.html
 
 ### 2.3 Open skill packs and rule packs
@@ -128,6 +147,13 @@ These are mostly instructions only (prompt rules); few run anything.
   in client bundles, missing Supabase row-level security, unprotected server
   actions, IDOR, SSRF. Instructions only.
   https://github.com/BehiSecc/vibesec-skill
+- **ENISA agentic-skills**: the reference skills behind ENISA's advisory
+  (section 3), EUPL-1.2, 10 stars, created 2026-09-11, last push 2026-10-26.
+  Small, but it is the only skill pack published by a government agency, and
+  its worked example (secure dependency selection) shows the SKILL.md shape
+  ENISA expects. The EUPL is a copyleft license, unlike the advisory's
+  CC BY: check before reusing text.
+  https://github.com/enisaeu/agentic-skills
 - **Semgrep skills**: beta, instructions generated from Semgrep rules.
   https://github.com/semgrep/skills
 - **OpenAI's curated Codex skills** include `security-best-practices` and
@@ -181,7 +207,10 @@ Every tool here is maintained, and every one outputs SARIF or JSON.
   - Nuclei (MIT, 33.5k stars).
   - testssl.sh (GPL-2.0; its development branch knows the ML-KEM groups).
   - SSLyze (AGPL-3.0).
-  - Mozilla HTTP Observatory (MPL-2.0).
+  - Mozilla HTTP Observatory (MPL-2.0). It has a public, keyless API: a
+    `POST https://observatory-api.mdn.mozilla.net/api/v2/scan?host=<host>`
+    returned grade, score, tests passed and a details link when we called it
+    on 2026-12-04. It has run 47M scans of 6.9M sites since 2016.
   - Google CSP Evaluator.
 - **Aggregators**:
   - **AWS ASH v3.8.0** (Apache-2.0, 722 stars) is the most credible open
@@ -264,11 +293,23 @@ Any orchestrator has to pin each scanner by digest or checksum.
     algorithms and SSH `mlkem768x25519` and `sntrup761`. It has a CI exit-code
     gate.
   https://github.com/anvilsecure/pqcutils, https://github.com/Nextron-Labs/KEMtrail
+  - Cloudflare's checker documents the codepoints a probe should know:
+    X25519MLKEM768 is 0x11ec (the one to require), while the pre-standard
+    X25519Kyber768Draft00 (0x6399 and 0xfe31) and X25519Kyber512Draft00
+    (0xfe30) are obsolete. A server still offering only the draft codepoints
+    looks post-quantum but will stop interoperating.
+    https://pq.cloudflareresearch.com
 - **Reacting to the advisory**:
   - About nine CNSA-branded scanners appeared on GitHub on 2026-12-03 alone,
     all with 0 or 1 stars. Examples: cnsa-scan, cnsa2-pqc-scanner, pq-scan.
   - No major vendor announced anything in the 48 hours after the advisory.
 - **Commercial**:
+  - Armis (2026-12-03): its application security scan now emits a CBOM next
+    to the SBOM and AI-BOM, and an Early Access Crypto Inventory add-on
+    covers network traffic, certificates, TLS key share groups and JA3/JA4
+    fingerprints. So a commercial code CBOM exists; an open, developer-first
+    one still does not.
+    https://www.armis.com/blog/nsas-post-quantum-warning-how-to-find-prioritize-and-replace-vulnerable-cryptography/
   - SandboxAQ AQtive Guard: an AWS Marketplace listing at $250k; it has a
     DoD CIO contract.
   - Keyfactor AgileSec: $24,750 a month for the entry SaaS plan on AWS
@@ -294,6 +335,14 @@ Any orchestrator has to pin each scanner by digest or checksum.
 - **Tooling is fragmented**: a guided fuzzer for Rust programs, a few static
   analyzers with custom rules, and a teaching corpus of vulnerable and fixed
   program patterns.
+- **The Solana Foundation is organizing it** (2026-04-06): STRIDE, an
+  eight-pillar evaluation framework with public findings, 24/7 monitoring for
+  protocols above $10M TVL and formal verification above $100M; SIRN, an
+  incident response network; and a list of free tools (a static analyzer, a
+  template-based scanner, an attack simulator, monitoring and alerting), each
+  run by an outside security firm. All of it targets protocol teams and
+  auditors, not a developer's agent.
+  https://solana.com/news/solana-ecosystem-security
 - **Published AI-auditor benchmarks cover EVM chains only.** Anthropic's
   SCONE-bench and a 2026 re-evaluation of a public EVM benchmark found a
   detection ceiling near 47.5%.
@@ -324,9 +373,22 @@ Any orchestrator has to pin each scanner by digest or checksum.
 - **Market size**: published estimates for application security run from
   $13.6B to $20.8B in 2026. Nobody sizes AI code security separately.
   https://www.marketsandmarkets.com/Market-Reports/application-security-market-110170194.html
-- **Policy pull**: the NSA advisory's first action is a cryptography
-  inventory, EO 14412 requires a CBOM, and NIST IR 8547 deprecates RSA and
-  elliptic-curve cryptography after 2030.
+- **Policy pull**:
+  - The NSA advisory's first action is a cryptography inventory, EO 14412
+    requires a CBOM, and NIST IR 8547 deprecates RSA and elliptic-curve
+    cryptography after 2030. The NSA's "Post-quantum questions to ask your
+    vendors" (2026-11-04) means buyers will ask suppliers for that evidence.
+    https://media.defense.gov/2026/Nov/04/2004022835/-1/-1/0/POST_QUANTUM_QUESTIONS_TO_ASK_YOUR_VENDORS.PDF
+  - **ENISA Technical Advisory on AI-assisted software development** (draft
+    v0.4, September 2026, CC BY 4.0). It frames secure AI-assisted work as
+    four actions (identify, specify, verify, record) with six guiding
+    questions, uses STRIDE for adversarial threats, and lists "unsupported
+    security claims" as a governance risk. Annex A recommends security skills
+    in SKILL.md form, says skills are themselves security-relevant inputs to
+    be reviewed and pinned, and works through a secure dependency selection
+    skill. It builds on ENISA's package manager advisory (March 2026) and
+    Secure by Design playbook (July 2026).
+    https://www.enisa.europa.eu/sites/default/files/2026-09/ENISA%20Technical%20Advisory-AI-assisted-software-development-draft.pdf
 
 ## 4. Where the gaps are
 
@@ -342,7 +404,8 @@ on proof that nothing exists.
    edge offers classical-only TLS" back to the setting that controls it.
 3. **Post-quantum readiness in a developer agent.** There is no mature
    JS and Rust cryptography inventory, no CNSA 2.0 or IR 8547 grading, and no
-   fixers.
+   fixers. Armis now emits a code CBOM, but as an enterprise platform feature,
+   not an open tool an agent can run.
 4. **Solana programs in an agent loop.**
 5. **Vibe-coded app basics checked against the running app**: row-level
    security, keys in bundles, routes without auth. Today these are covered
@@ -353,6 +416,10 @@ on proof that nothing exists.
 7. **Proof.** No independent benchmark compares any of these tools. A public,
    reproducible benchmark on a corpus with known findings would itself be a
    differentiator.
+8. **Evidence a reviewer can check.** ENISA names unsupported security claims
+   as a risk and asks for a record of what was verified. Only Dvalin writes
+   anything like a per-fix record, and nothing maps findings to ENISA's four
+   actions.
 
 ## 5. What three.ws already has
 
@@ -401,8 +468,10 @@ fixes them and re-tests.
 - **Infrastructure**: Checkov and Hadolint, plus a digest-pinning check for
   Dockerfiles.
 - **Live site** (only against a domain the user proves they control):
-  - TLS via our `check:tls` logic, extended to every ML-KEM group and to SSH.
-  - Headers, CSP and cookies via HTTP Observatory and CSP Evaluator.
+  - TLS via our `check:tls` logic, extended to every ML-KEM group and to SSH,
+    and flagging the obsolete draft Kyber codepoints (0x6399, 0xfe31, 0xfe30)
+    as a failure rather than a pass.
+  - Headers, CSP and cookies via the HTTP Observatory API and CSP Evaluator.
   - DNS, DNSSEC, SPF and DMARC via our `check:dns`.
   - A ZAP baseline scan.
 - **Cryptography and post-quantum**:
@@ -428,6 +497,10 @@ fixes them and re-tests.
    test-first rule we follow internally).
 4. **Re-test**: rerun the scanner that found the issue, plus the live probe,
    and record a pass or fail per finding.
+5. **Record**: write one evidence record per finding (what was checked, by
+   which pinned tool version, the verdict, the fix and the re-test result),
+   tagged with ENISA's identify, specify, verify and record actions, so a
+   reviewer or buyer can audit the claim instead of trusting it.
 
 **Distribution and business:**
 
@@ -482,28 +555,18 @@ fixes them and re-tests.
 
 ## 8. Sources still to read
 
-These blocked automated fetch or would not render. Each line says what it
-would add.
+Supplied by the owner on 2026-12-04 and folded in above: the XBOW release, the
+Solana Foundation post, the Armis post, the ENISA advisory, Cloudflare's
+post-quantum checker, the HTTP Observatory and Aikido's pricing page. Left
+unread, none of which changes the recommendation:
 
-- https://www.businesswire.com/news/home/20260318258057/en/XBOW-Raises-$120M-to-Scale-its-Autonomous-Hacker
-  (403): XBOW's primary funding release, customers and pricing model.
-- https://www.gartner.com/en/documents/application-security-testing (403):
-  Gartner's market size and Magic Quadrant for application security testing.
-- https://solana.com/news/solana-ecosystem-security (429): the Solana
-  Foundation's list of ecosystem security tools and programs.
-- https://www.armis.com/blog/nsas-post-quantum-warning-how-to-find-prioritize-and-replace-vulnerable-cryptography/
-  (403): the scope of Armis's CBOM claim after the advisory.
-- https://www.enisa.europa.eu/sites/default/files/2026-09/ENISA%20Technical%20Advisory-AI-assisted-software-development-draft.pdf
-  (downloads, but its text uses encoded fonts our tools cannot extract): ENISA's
-  draft recommendations for AI-assisted development.
-- https://skills.sh/audits (JavaScript only): how many security skills
-  skills.sh has flagged.
-- https://pq.cloudflareresearch.com (JavaScript only): what Cloudflare's
-  post-quantum checker tests, and whether it has an API.
-- https://observatory.mozilla.org (JavaScript only): the HTTP Observatory
-  scoring API.
-- https://socket.dev/api-beta (403): Socket API terms and scan limits.
-- https://www.aikido.dev/pricing (truncated): which Aikido tiers include the
-  MCP server.
-- https://pypi.org/project/quantumshield-pqc/ (failed to load): the author,
-  repository and license of QuantumShield.
+- https://socket.dev/api-beta (403): Socket API terms and scan limits. Only
+  matters if we call Socket's API from the dependency layer; GuardDog covers
+  the same check without an account.
+- https://www.gartner.com/en/documents/application-security-testing
+  (paywalled): Gartner's market sizing. Section 3 already gives the published
+  range.
+- https://skills.sh/audits (JavaScript only): how many skills skills.sh has
+  flagged as malicious.
+- https://pypi.org/project/quantumshield-pqc/ (failed to load): one more
+  0-star post-quantum scanner, listed for completeness only.
