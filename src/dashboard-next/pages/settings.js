@@ -36,6 +36,7 @@
 //   PUT  /api/avatars/:id/storage-mode      switch which source is primary
 //   GET  /api/version                       running build (About panel)
 
+import { confirmAction } from '../../shared/confirm-action.js';
 import { mountShell } from '../shell.js';
 import { requireUser, get, post, put, del, patch, esc, relTime, ApiError } from '../api.js';
 import { emptyStateHTML, errorStateHTML, ensureStateKitStyles, attachRetry } from '../../shared/state-kit.js';
@@ -265,7 +266,7 @@ function renderSessions(resp, onRetry) {
 		listHost.querySelectorAll('[data-action="revoke-session"]').forEach((btn) => {
 			btn.addEventListener('click', async () => {
 				const id = btn.dataset.id;
-				if (!confirm('Revoke this session?')) return;
+				if (!(await confirmAction({ title: 'Revoke this session?', message: 'That device is signed out on its next request.', confirmLabel: 'Revoke session', tone: 'danger' }))) return;
 				btn.disabled = true;
 				btn.textContent = 'Revoking…';
 				try {
@@ -286,7 +287,7 @@ function renderSessions(resp, onRetry) {
 
 	const revokeAllBtn = panel.querySelector('[data-action="revoke-all"]');
 	revokeAllBtn?.addEventListener('click', async () => {
-		if (!confirm('Revoke all sessions except the current one?')) return;
+		if (!(await confirmAction({ title: 'Revoke all other sessions?', message: 'Every device except this one is signed out on its next request.', confirmLabel: 'Revoke all', tone: 'danger' }))) return;
 		revokeAllBtn.disabled = true;
 		revokeAllBtn.textContent = 'Revoking…';
 		try {
@@ -644,7 +645,7 @@ function renderConnectedApps(resp, onRetry) {
 		`).join('');
 		listHost.querySelectorAll('[data-action="revoke-grant"]').forEach((btn) => {
 			btn.addEventListener('click', async () => {
-				if (!confirm(`Revoke ${btn.dataset.name}? Its tokens stop working immediately and it will need you to sign in again.`)) return;
+				if (!(await confirmAction({ title: `Revoke ${btn.dataset.name}?`, message: 'Its tokens stop working immediately and it will need you to sign in again.', confirmLabel: 'Revoke access', tone: 'danger' }))) return;
 				btn.disabled = true;
 				btn.textContent = 'Revoking…';
 				try {

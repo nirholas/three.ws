@@ -15,6 +15,7 @@
 // confirmed from a signed-in browser session only.
 // API: api/_lib/coin-control/routes.js. Doc: docs/coin-control.md.
 
+import { confirmAction } from './shared/confirm-action.js';
 import './agent-commerce.css';
 import './earnings.css';
 import './coin-control.css';
@@ -401,7 +402,7 @@ async function ruleAction(card, act) {
 	const rule = state.data.rules.find((r) => r.id === id);
 	if (!rule || state.busy.has(id)) return;
 	if (act === 'edit') return openRuleForm(rule);
-	if (act === 'delete' && !window.confirm(`Delete "${rule.name}"? Its run history goes with it. Actions already on chain stay on the proof page.`)) return;
+	if (act === 'delete' && !(await confirmAction({ title: `Delete "${rule.name}"?`, message: 'Its run history goes with it. Actions already on chain stay on the proof page.', confirmLabel: 'Delete rule', tone: 'danger', hold: true }))) return;
 	state.busy.add(id);
 	card.querySelectorAll('button').forEach((b) => { b.disabled = true; });
 	try {

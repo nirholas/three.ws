@@ -12,6 +12,7 @@
 //   POST /api/sniper/strategy   → upsert/arm strategy
 //   GET  /api/sniper/stream     → SSE: position events
 
+import { confirmAction } from '../../shared/confirm-action.js';
 import { mountShell } from '../shell.js';
 import { requireUser, get, post, esc, relTime } from '../api.js';
 import { StudioAdapter } from '../studio-adapter.js';
@@ -1456,7 +1457,7 @@ async function sellNow(btn, root) {
 	const network = btn.dataset.net || 'mainnet';
 	const sym = btn.dataset.sym || 'this position';
 	if (!agentId || (!posId && !mint)) return;
-	if (!confirm(`Sell ${sym} now?\n\nThe agent will market-sell its full holding of this coin from its own wallet at the current price. This can't be undone.`)) return;
+	if (!(await confirmAction({ title: `Sell ${sym} now?`, message: "The agent will market-sell its full holding of this coin from its own wallet at the current price. This can't be undone.", confirmLabel: 'Sell now', tone: 'danger', hold: true }))) return;
 
 	btn.disabled = true;
 	const orig = btn.textContent;

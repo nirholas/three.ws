@@ -5,6 +5,8 @@
 // revoke. Talks to /api/user/x402-subscriptions. Self-contained: no dashboard
 // shell, matches the AWS onboarding aesthetic.
 
+import { confirmAction } from './shared/confirm-action.js';
+
 const ENDPOINT = '/api/user/x402-subscriptions';
 
 const el = (id) => document.getElementById(id);
@@ -244,7 +246,7 @@ async function rotate(id, btn) {
 
 async function revoke(id, btn) {
 	const card = document.querySelector(`[data-card="${CSS.escape(id)}"]`);
-	if (!window.confirm('Revoke this key permanently? Any integration using it will stop working immediately.')) return;
+	if (!(await confirmAction({ title: 'Revoke this key permanently?', message: 'Any integration using it will stop working immediately.', confirmLabel: 'Revoke key', tone: 'danger', hold: true }))) return;
 	setBusy(card, true);
 	let resp;
 	try {

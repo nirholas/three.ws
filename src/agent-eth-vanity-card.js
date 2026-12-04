@@ -21,6 +21,7 @@
  *  - server-side bytecode verification on the deployed callback
  */
 
+import { confirmAction } from './shared/confirm-action.js';
 import { keccak_256 } from '@noble/hashes/sha3.js';
 import { apiFetch } from './api.js';
 import { grindCreate2Vanity } from './eth/vanity/grinder.js';
@@ -350,14 +351,14 @@ export function mountAgentEthVanityCard({ panel, identity, onAssigned }) {
 			URL.revokeObjectURL(url);
 		});
 		root.querySelector('[data-act="replace"]').addEventListener('click', async () => {
-			if (!confirm('Replace the saved CREATE2 vanity record? The address above and any deploy history will no longer be associated with this agent.')) return;
+			if (!(await confirmAction({ title: 'Replace the saved vanity record?', message: 'The address above and any deploy history will no longer be associated with this agent.', confirmLabel: 'Replace record', tone: 'danger' }))) return;
 			try {
 				await apiFetch(`/api/agents/${encodeURIComponent(identity.id)}/eth-vanity`, { method: 'DELETE', credentials: 'include' });
 				state.record = null; state.mode = 'form'; state.err = null; state.deployStatusByChain = {}; render();
 			} catch (e) { state.err = e.message; render(); }
 		});
 		root.querySelector('[data-act="remove"]').addEventListener('click', async () => {
-			if (!confirm('Remove the saved CREATE2 vanity record?')) return;
+			if (!(await confirmAction({ title: 'Remove the saved vanity record?', message: 'The saved CREATE2 salt and address are deleted from this agent.', confirmLabel: 'Remove record', tone: 'danger' }))) return;
 			try {
 				await apiFetch(`/api/agents/${encodeURIComponent(identity.id)}/eth-vanity`, { method: 'DELETE', credentials: 'include' });
 				state.record = null; state.err = null; state.deployStatusByChain = {}; render();

@@ -2,6 +2,7 @@
 // calendar, context menu and the two native apps. Windows are owned by wm.js;
 // pure rules live in layout.js.
 
+import { confirmAction } from '../shared/confirm-action.js';
 import { ALL_APPS, APPS, CUSTOM_WALL, WALLPAPERS, appById } from './apps.js';
 import { icon } from './icons.js';
 import { createIconLayer } from './icon-layer.js';
@@ -1703,8 +1704,8 @@ export async function createShell(root, opts = {}) {
 					wm.closeAll();
 					toast('All windows closed.');
 				})),
-				setRow('Reset the desktop', 'Forget windows, icons, preferences and your profile. Cannot be undone.', btn('Reset everything', () => {
-					if (confirm('Reset the desktop? Your windows, icon layout, preferences and profile will be erased from this browser.')) resetEverything();
+				setRow('Reset the desktop', 'Forget windows, icons, preferences and your profile. Cannot be undone.', btn('Reset everything', async () => {
+					if (await confirmAction({ title: 'Reset the desktop?', message: 'Your windows, icon layout, preferences and profile will be erased from this browser.', confirmLabel: 'Reset everything', tone: 'danger', hold: true })) resetEverything();
 				}, 'os-btn danger')),
 			);
 		}

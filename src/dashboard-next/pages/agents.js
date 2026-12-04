@@ -12,6 +12,7 @@
 //   GET  /api/avatars             { avatars: [...] }
 //   GET  /api/agents/:id/reputation  { score, reviews_count, ... }
 
+import { confirmAction } from '../../shared/confirm-action.js';
 import { mountShell } from '../shell.js';
 import { requireUser, get, post, put, del, esc, relTime, ApiError } from '../api.js';
 import { openAvatarPicker } from '../../avatar-gallery-picker.js';
@@ -285,7 +286,7 @@ function renderAgents(host, agents, avatars, root) {
 			const id = btn.dataset.id;
 			const agent = agents.find((a) => a.id === id);
 			const name = agent?.name || agent?.display_name || 'this agent';
-			if (!confirm(`Delete agent "${name}"? This is permanent.`)) return;
+			if (!(await confirmAction({ title: `Delete agent "${name}"?`, message: 'This is permanent. Its page, embeds and chat stop working.', confirmLabel: 'Delete agent', tone: 'danger', hold: true }))) return;
 			btn.disabled = true;
 			btn.textContent = 'Deleting…';
 			try {

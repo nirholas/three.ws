@@ -8,6 +8,7 @@
 // reviewed; the server refuses it if anything changed since.
 // API: api/_lib/revenue-routes.js. Doc: docs/revenue-ledger.md.
 
+import { confirmAction } from './shared/confirm-action.js';
 import './agent-commerce.css';
 import './earnings.css';
 import { apiFetch } from './api.js';
@@ -382,7 +383,7 @@ async function ruleAction(card, act) {
 	const rule = state.rules.find((r) => r.id === id);
 	if (!rule || state.busy.has(id)) return;
 	if (act === 'edit') return openRuleForm(rule);
-	if (act === 'delete' && !confirm(`Delete "${rule.name}"? Its run history is deleted with it.`)) return;
+	if (act === 'delete' && !(await confirmAction({ title: `Delete "${rule.name}"?`, message: 'Its run history is deleted with it.', confirmLabel: 'Delete rule', tone: 'danger', hold: true }))) return;
 	state.busy.add(id);
 	// Only the buttons disabled here are re-enabled afterwards: a preview renders
 	// its confirm button disabled when a destination is unavailable, and that

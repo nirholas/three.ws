@@ -13,6 +13,7 @@
 //                    lands after a cooldown; the row shows which state it is
 //                    in. api/auth/external-wallet/[action].js.
 
+import { confirmAction } from '../../shared/confirm-action.js';
 import { get, post, esc, relTime } from '../api.js';
 import { errorStateHTML } from '../../shared/state-kit.js';
 import { toast } from '../../shared/toast.js';
@@ -228,7 +229,7 @@ async function decide(host, b) {
 }
 
 async function revoke(host, b) {
-	if (!confirm(`Revoke ${b.dataset.label}? It is signed out immediately and its key or session stops working.`)) return;
+	if (!(await confirmAction({ title: `Revoke ${b.dataset.label}?`, message: 'It is signed out immediately and its key or session stops working.', confirmLabel: 'Revoke', tone: 'danger' }))) return;
 	b.disabled = true;
 	b.textContent = 'Revoking…';
 	try {

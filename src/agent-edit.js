@@ -1,3 +1,4 @@
+import { confirmAction } from './shared/confirm-action.js';
 import { AvatarCreator } from './avatar-creator.js';
 import { saveRemoteGlbToAccount } from './account.js';
 import { apiFetch } from './api.js';
@@ -1405,7 +1406,7 @@ function openPlanEditor(plan) {
 };
 
 async function deletePlan(planId) {
-  if (!confirm('Deactivate this plan? It will be hidden from new subscribers; existing subscribers keep access until their period ends. You can reactivate it later.')) return;
+  if (!(await confirmAction({ title: 'Deactivate this plan?', message: 'It will be hidden from new subscribers; existing subscribers keep access until their period ends. You can reactivate it later.', confirmLabel: 'Deactivate plan' }))) return;
   try {
     const r = await apiFetch(`${API_BASE}/subscriptions/plans/${planId}`, { method: 'DELETE', credentials: 'include' });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -1677,7 +1678,7 @@ $('voice-preview-btn').addEventListener('click', () => {
 
 $('voice-remove-btn').addEventListener('click', async () => {
   const status = $('voice-status');
-  if (!confirm('Remove cloned voice? This frees the ElevenLabs quota slot.')) return;
+  if (!(await confirmAction({ title: 'Remove cloned voice?', message: 'This frees the ElevenLabs quota slot. You can clone a new voice afterwards.', confirmLabel: 'Remove voice', tone: 'danger' }))) return;
   status.textContent = 'Removing…';
   status.className = 'form-status';
   try {
@@ -2322,7 +2323,7 @@ $('send-confirm').addEventListener('click', async () => {
   // The route takes 'native' for SOL and a mint address for an SPL token; the
   // select's raw 'sol'/'usdc' values were rejected as an unknown asset.
   const asset = picked === 'sol' ? 'native' : USDC_MINT;
-  if (!confirm(`Send ${amount} ${picked.toUpperCase()} to ${recipient}?`)) return;
+  if (!(await confirmAction({ title: `Send ${amount} ${picked.toUpperCase()}?`, message: `To ${recipient}\n\nOn-chain transfers cannot be reversed. Check the address before you confirm.`, confirmLabel: 'Send', hold: true }))) return;
   status.textContent = 'Sending…';
   status.className = 'form-status';
   try {
@@ -2450,7 +2451,7 @@ $('x-connect-btn').addEventListener('click', () => {
 });
 
 $('x-disconnect-btn').addEventListener('click', async () => {
-  if (!confirm('Disconnect X account?')) return;
+  if (!(await confirmAction({ title: 'Disconnect X account?', message: 'The agent stops posting and replying on X until you connect it again.', confirmLabel: 'Disconnect', tone: 'danger' }))) return;
   try {
     const r = await apiFetch(`${API_BASE}/x/status`, { method: 'DELETE', credentials: 'include' });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -2604,7 +2605,7 @@ async function patchTrigger(id, body) {
 }
 
 async function deleteTrigger(id) {
-  if (!confirm('Delete this trigger?')) return;
+  if (!(await confirmAction({ title: 'Delete this trigger?', message: 'The agent stops reacting to it right away.', confirmLabel: 'Delete trigger', tone: 'danger', hold: true }))) return;
   await apiFetch(`${API_BASE}/x/triggers?id=${encodeURIComponent(id)}`, { method: 'DELETE', credentials: 'include' });
   await loadXTriggers();
 }
@@ -2976,7 +2977,7 @@ $('embed-policy-save').addEventListener('click', async () => {
 });
 
 $('embed-policy-clear').addEventListener('click', async () => {
-  if (!confirm('Clear embed policy (allow embedding everywhere)?')) return;
+  if (!(await confirmAction({ title: 'Clear the embed policy?', message: 'Any site will be able to embed this agent.', confirmLabel: 'Clear policy', tone: 'danger' }))) return;
   const status = $('embed-policy-status');
   status.textContent = 'Clearing…';
   status.className = 'form-status';
@@ -3079,7 +3080,7 @@ $('widget-new-btn').addEventListener('click', async () => {
 });
 
 async function deleteWidget(id) {
-  if (!confirm('Delete this widget?')) return;
+  if (!(await confirmAction({ title: 'Delete this widget?', message: 'Any page embedding it stops showing it. This cannot be undone.', confirmLabel: 'Delete widget', tone: 'danger', hold: true }))) return;
   try {
     const r = await apiFetch(`${API_BASE}/widgets/${id}`, { method: 'DELETE', credentials: 'include' });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);

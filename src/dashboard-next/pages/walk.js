@@ -16,6 +16,7 @@
 // exact `createWalkCompanion({...})` call for their own site, and drives the
 // live companion on this very page for an instant preview.
 
+import { confirmAction } from '../../shared/confirm-action.js';
 import { mountShell } from '../shell.js';
 import { requireUser, get, patch, esc, ApiError } from '../api.js';
 import {
@@ -402,8 +403,8 @@ function renderActions() {
 		}
 	});
 
-	panel.querySelector('[data-action="reset-all"]').addEventListener('click', () => {
-		if (!confirm('Reset all Walk Companion settings to their defaults?')) return;
+	panel.querySelector('[data-action="reset-all"]').addEventListener('click', async () => {
+		if (!(await confirmAction({ title: 'Reset Walk Companion settings?', message: 'Every setting goes back to its default.', confirmLabel: 'Reset settings', tone: 'danger' }))) return;
 		state = { ...DEFAULTS };
 		rerenderInputs();
 		refreshDerived();

@@ -9,6 +9,7 @@
 // Every number traces to a real fill (agent_strategy_positions). A strategy with no
 // closed trades is honestly "Unproven", never a fabricated backtest curve.
 
+import { confirmAction } from './shared/confirm-action.js';
 import { apiFetch, noteSession } from './api.js';
 import {
 	esc, shortAddr, fmtSol, timeAgo, toast, configSummary,
@@ -254,7 +255,7 @@ async function doPublish(s, btn) {
 }
 
 async function doDelete(s) {
-	if (!confirm(`Delete “${s.name}”? Equipped agents stop running it; open positions stay yours to manage. This can't be undone.`)) return;
+	if (!(await confirmAction({ title: `Delete “${s.name}”?`, message: "Equipped agents stop running it; open positions stay yours to manage. This can't be undone.", confirmLabel: 'Delete strategy', tone: 'danger', hold: true }))) return;
 	try {
 		const res = await apiFetch(`/api/strategies/${s.id}`, { method: 'DELETE' });
 		if (!res.ok) { const j = await res.json().catch(() => ({})); throw new Error(j?.error?.message || 'Delete failed'); }

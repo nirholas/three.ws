@@ -12,6 +12,7 @@
  *   GET  /api/auth/x/connect?scope=read&return_to=/fee-bridge   prove the handle
  */
 
+import { confirmAction } from './shared/confirm-action.js';
 import { shortAddress as shortAddr } from './shared/address.js';
 import { mountClosedNotice } from './shared/closed-product.js';
 
@@ -318,7 +319,7 @@ async function linkWallet(ev) {
 			await link(false);
 		} catch (e) {
 			if (e?.body?.takeover_available !== true) throw e;
-			if (!confirm('That wallet is linked to another three.ws account. Move it to this one?')) throw Object.assign(new Error('cancelled'), { code: 4001 });
+			if (!(await confirmAction({ title: 'Move this wallet to this account?', message: 'That wallet is linked to another three.ws account. Moving it unlinks it there.', confirmLabel: 'Move wallet' }))) throw Object.assign(new Error('cancelled'), { code: 4001 });
 			await link(true);
 		}
 		await loadMe();

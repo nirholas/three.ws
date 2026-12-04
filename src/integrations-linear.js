@@ -6,6 +6,7 @@
 // and, for a signed-in visitor, lists the workspaces they installed the agent
 // into with a Remove button for each.
 
+import { confirmAction } from './shared/confirm-action.js';
 import { apiFetch, noteSession } from './api.js';
 
 const STATUS_URL = '/api/linear/status';
@@ -223,7 +224,7 @@ function renderInstallsError(message) {
 }
 
 async function removeInstall(install, name, button) {
-	if (!window.confirm(`Remove three.ws from ${name}? The agent stops answering in that workspace at once.`)) return;
+	if (!(await confirmAction({ title: `Remove three.ws from ${name}?`, message: 'The agent stops answering in that workspace at once.', confirmLabel: 'Remove', tone: 'danger' }))) return;
 	button.disabled = true;
 	button.textContent = 'Removing…';
 	try {

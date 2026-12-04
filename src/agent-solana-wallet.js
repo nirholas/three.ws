@@ -15,6 +15,7 @@
  * Existing wallets are non-destructive: a "Replace" button calls DELETE first.
  */
 
+import { confirmAction } from './shared/confirm-action.js';
 import { grindVanity } from './solana/vanity/grinder.js';
 import { consumeCsrfToken } from './api.js';
 
@@ -666,7 +667,7 @@ export function mountAgentSolanaWalletCard({ panel, identity, onProvisioned }) {
 	}
 
 	async function onReplace() {
-		if (!confirm('Replace the existing Solana wallet? The old key will be discarded — funds will be lost if not transferred first.')) return;
+		if (!(await confirmAction({ title: 'Replace the existing Solana wallet?', message: 'The old key is discarded. Any funds still in it are lost unless you transfer them out first.', confirmLabel: 'Replace wallet', tone: 'danger', hold: true }))) return;
 		state.busy = true; state.err = null; render();
 		try {
 			await deleteAgentSolanaWallet(identity.id);

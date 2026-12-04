@@ -19,6 +19,7 @@
  * Everything is real: real LLM compile, real history, the real shared policy.
  */
 
+import { confirmAction } from '../../shared/confirm-action.js';
 import { registerWalletTab } from '../registry.js';
 import { formatUsd } from '../util.js';
 import { consumeCsrfToken } from '../../api.js';
@@ -366,7 +367,7 @@ registerWalletTab({
 			// Honest loosening guard: warn before removing protection the wallet has now.
 			const curRules = state.current?.policy?.rules || [];
 			if (protectiveCount(newRules) < protectiveCount(curRules)) {
-				if (!confirm('This policy removes some of the protections you have now. Save anyway?')) return;
+				if (!(await confirmAction({ title: 'Save a looser policy?', message: 'This policy removes some of the protections you have now.', confirmLabel: 'Save anyway', tone: 'danger' }))) return;
 			}
 			state.saving = true; render();
 			const res = await call(`${base('policy')}?network=${ctx.getNetwork()}`, {
@@ -383,7 +384,7 @@ registerWalletTab({
 		}
 
 		async function clearPolicy() {
-			if (!confirm('Remove all natural-language rules? Your numeric caps and freeze switch stay in place.')) return;
+			if (!(await confirmAction({ title: 'Remove all natural-language rules?', message: 'Your numeric caps and freeze switch stay in place.', confirmLabel: 'Remove rules', tone: 'danger' }))) return;
 			const res = await call(`${base('policy')}?network=${ctx.getNetwork()}`, { method: 'PUT', body: { rules: [], english: '' } });
 			if (destroyed) return;
 			if (!res.ok) { toast('Could not update policy'); return; }

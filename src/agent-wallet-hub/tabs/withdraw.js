@@ -18,6 +18,7 @@
  * withdrawals, the real shared spend policy. No mocks, no client signing.
  */
 
+import { confirmAction } from '../../shared/confirm-action.js';
 import { registerWalletTab } from '../registry.js';
 import { formatUsd, explorerTxUrl, unsignableWalletCopy } from '../util.js';
 import { consumeCsrfToken } from '../../api.js';
@@ -110,6 +111,19 @@ async function call(url, { method = 'GET', body = null } = {}) {
 	} catch (err) {
 		return { ok: false, status: 0, code: 'network_error', message: err?.message || 'network error' };
 	}
+}
+
+// A sweeper-drained destination is the one warning the owner may override, so
+// it asks for a deliberate hold rather than a single click.
+function confirmSweepRisk(note) {
+	return confirmAction({
+		title: 'This address looks drained by a sweeper bot',
+		message: `${note || 'Funds sent here are usually taken within seconds.'}\n\nOn-chain transfers cannot be reversed.`,
+		confirmLabel: 'Send anyway',
+		cancelLabel: "Don't send",
+		tone: 'danger',
+		hold: true,
+	});
 }
 
 function fmtAmount(n, max = 6) {
@@ -516,7 +530,7 @@ registerWalletTab({
 			if (ctx.getNetwork() !== 'devnet' && !(await ensureRiskAck({ context: 'withdraw' }))) return;
 			let sweepAck = opts.sweepAck === true;
 			if (!sweepAck && state.sweepRisk?.flagged) {
-				if (!confirm(`This address looks drained by a sweeper bot.\n\n${state.sweepRisk.note}\n\nSend anyway?`)) return;
+				if (!(await confirmSweepRisk(state.sweepRisk.note))) return;
 				sweepAck = true;
 			}
 			state.phase = 'sending';
@@ -540,7 +554,7 @@ registerWalletTab({
 			// its 403 means "ask the owner", not "refuse the withdrawal".
 			if (!sweepAck && res.code === 'destination_sweep_risk') {
 				const note = res.detail?.sweepRisk?.note || res.message;
-				if (confirm(`This address looks drained by a sweeper bot.\n\n${note}\n\nSend anyway?`)) {
+				if (await confirmSweepRisk(note)) {
 					return submitWithdraw({ sweepAck: true });
 				}
 			}
@@ -647,7 +661,7 @@ registerWalletTab({
 			const freezeBtn = panel.querySelector('#awh-freeze-btn');
 			freezeBtn?.addEventListener('click', async () => {
 				const currentlyFrozen = lim.frozen === true;
-				if (currentlyFrozen && !confirm('Resume autonomous spending? The agent will be able to trade, snipe and pay from this wallet again.')) return;
+				if (currentlyFrozen && !(await confirmAction({ title: 'Resume autonomous spending?', message: 'The agent will be able to trade, snipe and pay from this wallet again.', confirmLabel: 'Unfreeze wallet', tone: 'danger' }))) return;
 				freezeBtn.disabled = true;
 				freezeBtn.innerHTML = '<span class="awh-spin"></span>' + (currentlyFrozen ? 'Unfreezing…' : 'Freezing…');
 				const res = await call(`${base('limits')}?network=${ctx.getNetwork()}`, { method: 'PUT', body: { frozen: !currentlyFrozen } });

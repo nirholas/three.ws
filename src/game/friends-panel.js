@@ -8,6 +8,7 @@
 // signal and re-renders. Every state is designed: loading, signed-out, network
 // error, empty graph, empty thread.
 
+import { confirmAction } from '../shared/confirm-action.js';
 import { friendsClient } from '../friends.js';
 import panelCss from '../friends-panel.css?inline';
 import { netErrorMessage } from './net-error.js';
@@ -292,7 +293,7 @@ export class FriendsPanel {
 				el('button', {
 					class: 'kg-fr-icon kg-fr-icon--danger', type: 'button', title: 'Remove friend', 'aria-label': `Remove ${f.name}`,
 					disabled: this._busy.has(f.id),
-					onclick: () => { if (confirm(`Remove ${f.name} from your friends?`)) this._run(f.id, () => this.client.remove(f.id)); },
+					onclick: async () => { if (await confirmAction({ title: `Remove ${f.name} from your friends?`, message: 'You can send a new friend request later.', confirmLabel: 'Remove friend', tone: 'danger' })) this._run(f.id, () => this.client.remove(f.id)); },
 				}, '✕'),
 			]),
 		]);

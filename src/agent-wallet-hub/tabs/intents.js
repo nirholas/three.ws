@@ -17,6 +17,7 @@
  * never exposes or arms intents (the server 403s every non-owner).
  */
 
+import { confirmAction } from '../../shared/confirm-action.js';
 import { registerWalletTab } from '../registry.js';
 import { formatUsd, formatSol, explorerTxUrl } from '../util.js';
 import { consumeCsrfToken } from '../../api.js';
@@ -437,7 +438,7 @@ registerWalletTab({
 
 		async function onDelete(id) {
 			const it = state.intents.find((x) => x.id === id);
-			if (it && !window.confirm(`Delete “${it.title}”? This can’t be undone.`)) return;
+			if (it && !(await confirmAction({ title: `Delete “${it.title}”?`, message: 'This can’t be undone.', confirmLabel: 'Delete intent', tone: 'danger', hold: true }))) return;
 			const res = await call(`${base().split('?')[0]}/${id}?network=${ctx.getNetwork()}`, { method: 'DELETE' });
 			if (destroyed) return;
 			if (!res.ok) { ctx.toast(res.message || 'Delete failed'); return; }

@@ -3,6 +3,7 @@
 // Consolidates profile, linked wallets, SNS domains, delegation entry,
 // and the audit trail behind a single sidebar destination.
 
+import { confirmAction } from '../../shared/confirm-action.js';
 import { mountShell } from '../shell.js';
 import { requireUser, get, post, patch, del, esc, relTime, initialsOf } from '../api.js';
 import { skeletonHTML, errorStateHTML, ensureStateKitStyles } from '../../shared/state-kit.js';
@@ -346,7 +347,7 @@ function renderProviderKeys(host, keyStatus) {
 	host.querySelectorAll('[data-action="clear-key"]').forEach((btn) => {
 		btn.addEventListener('click', async () => {
 			const provider = btn.dataset.provider;
-			if (!confirm(`Remove your ${PROVIDER_META[provider]?.label} key?`)) return;
+			if (!(await confirmAction({ title: `Remove your ${PROVIDER_META[provider]?.label || 'provider'} key?`, message: 'Requests that used it fall back to the platform models.', confirmLabel: 'Remove key', tone: 'danger' }))) return;
 			btn.disabled = true;
 			btn.textContent = 'Removing…';
 			try {
@@ -599,7 +600,7 @@ async function startWalletLink(host, btn) {
 			// The address is already linked elsewhere; the signature just proved it is
 			// this user's, so offer the move rather than dead-ending on the error.
 			if (err?.body?.takeover_available !== true) throw err;
-			if (!confirm('That wallet is linked to another account. Move it to this one?')) return;
+			if (!(await confirmAction({ title: 'Move this wallet to this account?', message: 'That wallet is linked to another account. Moving it unlinks it there.', confirmLabel: 'Move wallet' }))) return;
 			address = await linkSolanaWallet(provider, { takeover: true });
 		}
 		toast(`Linked ${truncMid(address, 6, 4)}`);
@@ -678,7 +679,7 @@ function renderWallets(host, wallets) {
 	host.querySelectorAll('[data-action="unlink"]').forEach((btn) => {
 		btn.addEventListener('click', async () => {
 			const addr = btn.dataset.address;
-			if (!confirm(`Disconnect ${truncMid(addr, 6, 4)} from this account?`)) return;
+			if (!(await confirmAction({ title: `Disconnect ${truncMid(addr, 6, 4)}?`, message: 'The wallet is unlinked from this account. You can link it again by signing in with it.', confirmLabel: 'Disconnect wallet', tone: 'danger' }))) return;
 			btn.disabled = true;
 			btn.textContent = 'Disconnecting…';
 			try {

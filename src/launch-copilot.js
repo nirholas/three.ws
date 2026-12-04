@@ -10,6 +10,7 @@
 // All trades happen server-side through the audited firewall + spend-guard path;
 // this UI only edits the published policy and reads its honest action ledger.
 
+import { confirmAction } from './shared/confirm-action.js';
 import { apiFetch } from './api.js';
 import { enterRow, flashValue, rippleOnce, liveDot, setLiveDot } from './ui-juice.js';
 import './launch-copilot.css';
@@ -496,7 +497,7 @@ export function mountLaunchCopilot(host, opts = {}) {
 		}
 		row.appendChild(el('button', { class: 'lc-btn lc-btn--ghost', disabled: busy, onclick: () => { state.editing = true; render(); } }, 'Edit policy'));
 		if (p.status !== 'killed' && p.status !== 'graduated') {
-			row.appendChild(el('button', { class: 'lc-btn lc-btn--danger', disabled: busy, onclick: () => { if (confirm('Kill the market-maker now? It halts immediately. You can withdraw funds from the agent wallet.')) post('kill'); } }, 'Kill'));
+			row.appendChild(el('button', { class: 'lc-btn lc-btn--danger', disabled: busy, onclick: async () => { if (await confirmAction({ title: 'Kill the market-maker now?', message: 'It halts immediately. You can withdraw funds from the agent wallet.', confirmLabel: 'Kill market-maker', tone: 'danger', hold: true })) post('kill'); } }, 'Kill'));
 		}
 		row.appendChild(el('button', { class: 'lc-btn lc-btn--ghost', disabled: busy, onclick: () => post('withdraw') }, 'Withdraw funds'));
 		if (state.error) row.appendChild(el('span', { class: 'lc-inline-error', role: 'alert', text: state.error }));

@@ -13,6 +13,7 @@
  * who owns the agent.
  */
 
+import { confirmAction } from './shared/confirm-action.js';
 import { consumeCsrfToken, noteSession } from './api.js';
 
 const root = document.getElementById('guardian-root');
@@ -373,12 +374,13 @@ function wire() {
 			const act = btn.dataset.act;
 			const agent = btn.dataset.agent;
 			const rid = btn.dataset.rid;
-			let confirmMsg = null;
-			if (act === 'approve') confirmMsg = 'Approve this recovery? Only do this if you trust the person is the rightful owner.';
-			if (act === 'confirm') confirmMsg = 'Confirm this inheritance? Only do this if you truly believe the owner is gone.';
-			if (act === 'decline') confirmMsg = 'Decline this request?';
-			if (act === 'complete') confirmMsg = 'Complete the transfer now? Control of the agent and its wallet passes to the new owner.';
-			if (confirmMsg && !confirm(confirmMsg)) return;
+			const ask = {
+				approve: { title: 'Approve this recovery?', message: 'Only do this if you trust the person is the rightful owner.', confirmLabel: 'Approve recovery', tone: 'danger' },
+				confirm: { title: 'Confirm this inheritance?', message: 'Only do this if you truly believe the owner is gone.', confirmLabel: 'Confirm inheritance', tone: 'danger' },
+				decline: { title: 'Decline this request?', confirmLabel: 'Decline' },
+				complete: { title: 'Complete the transfer now?', message: 'Control of the agent and its wallet passes to the new owner.', confirmLabel: 'Complete transfer', tone: 'danger', hold: true },
+			}[act];
+			if (ask && !(await confirmAction(ask))) return;
 
 			busy = true;
 			// A guardian action is a real round trip (CSRF issue, then the write).

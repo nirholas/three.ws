@@ -12,6 +12,7 @@
  * ever renders real DB state. Guardians act from the standalone /guardian console.
  */
 
+import { confirmAction } from '../../shared/confirm-action.js';
 import { registerWalletTab } from '../registry.js';
 import { consumeCsrfToken } from '../../api.js';
 
@@ -352,9 +353,9 @@ registerWalletTab({
 			q('[data-add="guardian"]')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') q('[data-act="add-guardian"]')?.click(); });
 
 			panel.querySelectorAll('[data-act="remove-guardian"]').forEach((btn) => {
-				btn.addEventListener('click', () => {
+				btn.addEventListener('click', async () => {
 					const uid = btn.dataset.uid;
-					if (!confirm('Remove this guardian? They’ll no longer be able to help you recover this agent.')) return;
+					if (!(await confirmAction({ title: 'Remove this guardian?', message: 'They’ll no longer be able to help you recover this agent.', confirmLabel: 'Remove guardian', tone: 'danger' }))) return;
 					saveConfig({ guardians: guardianHandles().filter((u) => u !== uid), beneficiary: beneficiaryHandle() }, 'Guardian removed');
 				});
 			});
@@ -367,8 +368,8 @@ registerWalletTab({
 			});
 			q('[data-add="beneficiary"]')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') q('[data-act="set-beneficiary"]')?.click(); });
 
-			q('[data-act="remove-beneficiary"]')?.addEventListener('click', () => {
-				if (!confirm('Remove the beneficiary? This also turns off the dead-man’s switch.')) return;
+			q('[data-act="remove-beneficiary"]')?.addEventListener('click', async () => {
+				if (!(await confirmAction({ title: 'Remove the beneficiary?', message: 'This also turns off the dead-man’s switch.', confirmLabel: 'Remove beneficiary', tone: 'danger' }))) return;
 				saveConfig({ guardians: guardianHandles(), beneficiary: null, dead_man: { enabled: false } }, 'Beneficiary removed');
 			});
 
@@ -403,7 +404,8 @@ registerWalletTab({
 
 			q('[data-act="cancel-process"]')?.addEventListener('click', async (e) => {
 				const rid = e.currentTarget.dataset.rid;
-				if (!confirm('Cancel this process? Control stays with you and the wallet is unfrozen.')) return;
+				if (busy) return;
+				if (!(await confirmAction({ title: 'Cancel this recovery process?', message: 'Control stays with you and the wallet is unfrozen.', confirmLabel: 'Cancel process', cancelLabel: 'Keep it running' }))) return;
 				if (busy) return;
 				setBusy(true);
 				const res = await call(`/api/agents/${encodeURIComponent(agentId)}/recovery/requests/${encodeURIComponent(rid)}/cancel`, { method: 'POST', body: {} });

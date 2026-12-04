@@ -13,6 +13,7 @@
  * this is the owner's window into — and control over — that system.
  */
 
+import { confirmAction } from '../../shared/confirm-action.js';
 import { registerWalletTab } from '../registry.js';
 import { consumeCsrfToken } from '../../api.js';
 import { shortAddress } from '../util.js';
@@ -281,7 +282,8 @@ registerWalletTab({
 		async function sweep(eventId) {
 			const safe = state.config?.safe_address;
 			if (!safe) { toast('Set a safe address first'); return; }
-			if (!confirm(`Sweep all SOL to your safe address (${shortAddress(safe)})? This is an irreversible on-chain transfer. The wallet stays frozen afterward.`)) return;
+			if (busy) return;
+			if (!(await confirmAction({ title: `Sweep all SOL to ${shortAddress(safe)}?`, message: 'This is an irreversible on-chain transfer to your safe address. The wallet stays frozen afterward.', confirmLabel: 'Sweep to safe address', hold: true }))) return;
 			if (busy) return;
 			setBusy(true);
 			// A real, audited withdraw — allowed even while frozen (the safe direction).
@@ -307,8 +309,8 @@ registerWalletTab({
 			panel.querySelectorAll('[data-act="approve"]').forEach((b) => b.addEventListener('click', () => adjudicate('approve', b.dataset.id)));
 			panel.querySelectorAll('[data-act="deny"]').forEach((b) => b.addEventListener('click', () => adjudicate('deny', b.dataset.id)));
 			panel.querySelectorAll('[data-act="sweep"]').forEach((b) => b.addEventListener('click', () => sweep(b.dataset.id)));
-			panel.querySelector('[data-act="unfreeze"]')?.addEventListener('click', () => {
-				if (!confirm('Unfreeze the wallet? Autonomous spending resumes.')) return;
+			panel.querySelector('[data-act="unfreeze"]')?.addEventListener('click', async () => {
+				if (!(await confirmAction({ title: 'Unfreeze the wallet?', message: 'Autonomous spending resumes.', confirmLabel: 'Unfreeze wallet', tone: 'danger' }))) return;
 				adjudicate('unfreeze', null);
 			});
 			panel.querySelectorAll('[data-sens]').forEach((b) => b.addEventListener('click', () => {
@@ -322,8 +324,8 @@ registerWalletTab({
 				const v = (panel.querySelector('[data-field="safe"]')?.value || '').trim();
 				saveConfig({ safe_address: v || null }, v ? 'Safe address saved' : 'Safe address cleared');
 			});
-			panel.querySelector('[data-act="clear-learned"]')?.addEventListener('click', () => {
-				if (!confirm('Reset everything the guard has learned? It will score all addresses and amounts as new again.')) return;
+			panel.querySelector('[data-act="clear-learned"]')?.addEventListener('click', async () => {
+				if (!(await confirmAction({ title: 'Reset everything the guard has learned?', message: 'It will score all addresses and amounts as new again.', confirmLabel: 'Reset learning', tone: 'danger' }))) return;
 				saveConfig({ clear_learned: true }, 'Learned patterns reset');
 			});
 			panel.querySelector('[data-act="more"]')?.addEventListener('click', async () => {

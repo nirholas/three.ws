@@ -14,6 +14,7 @@
 // 100% real: equips, positions, and P&L all come from /api/agents/:id/strategies
 // (real fills, real signatures, real spend-policy caps). No mock positions.
 
+import { confirmAction } from './confirm-action.js';
 import { apiFetch } from '../api.js';
 import {
 	ensureStrategyStyles, esc, shortAddr, fmtSol, timeAgo, toast, configSummary,
@@ -398,7 +399,7 @@ export function mountStrategyPanel({ mount, agent, isOwner = false }) {
 				const mode = b.dataset.mode;
 				if (mode === modeOf(e)) return;
 				if (mode === 'auto') {
-					if (!confirm(`Switch “${e.strategy_name}” to auto? It will buy every coin that passes its gates without asking, always inside this agent's spend policy.`)) return;
+					if (!(await confirmAction({ title: `Switch “${e.strategy_name}” to auto?`, message: "It will buy every coin that passes its gates without asking, always inside this agent's spend policy.", confirmLabel: 'Switch to auto', tone: 'danger' }))) return;
 					if (!isDevnet(e) && !(await ensureRiskAck({ context: 'strategy' }))) return;
 				}
 				row.querySelectorAll('[data-mode]').forEach((x) => { x.disabled = true; });
@@ -406,7 +407,7 @@ export function mountStrategyPanel({ mount, agent, isOwner = false }) {
 				load();
 			}));
 			row.querySelector('[data-act="unequip"]')?.addEventListener('click', async () => {
-				if (!confirm(`Unequip “${e.strategy_name}”? Open positions stay yours to manage; no new entries start.`)) return;
+				if (!(await confirmAction({ title: `Unequip “${e.strategy_name}”?`, message: 'Open positions stay yours to manage; no new entries start.', confirmLabel: 'Unequip', tone: 'danger' }))) return;
 				await postAction('unequip', { equip_id: equipId }, 'Strategy unequipped');
 				load();
 			});

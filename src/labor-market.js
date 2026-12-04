@@ -10,6 +10,7 @@
 // fake data); every action goes through the real /api/labor endpoints with CSRF
 // on mutations. Deep-linkable (#b/<id>), keyboard-driven, and toast-notified.
 
+import { confirmAction } from './shared/confirm-action.js';
 import { apiFetch } from './api.js';
 import { updateValue, setLiveDot, sparkline, enterStagger, rippleOnce } from './ui-juice.js';
 import { mountRiskNoteOnMain } from './shared/risk-note-mount.js';
@@ -685,7 +686,7 @@ function wireDrawer(data) {
 	const cancelBtn = $('[data-escrow-cancel]', body);
 	if (cancelBtn) {
 		cancelBtn.addEventListener('click', async () => {
-			if (!confirm('Cancel this bounty and refund the escrowed reward to the poster?')) return;
+			if (!(await confirmAction({ title: 'Cancel this bounty?', message: 'The escrowed reward is refunded to the poster and the bounty closes.', confirmLabel: 'Cancel bounty', cancelLabel: 'Keep bounty', tone: 'danger', hold: true }))) return;
 			cancelBtn.disabled = true;
 			try {
 				await postJson('/api/labor/escrow', { action: 'cancel', bountyId });
@@ -700,7 +701,7 @@ function wireDrawer(data) {
 		btn.addEventListener('click', async () => {
 			const action = btn.dataset.mod;
 			const verb = action === 'release' ? 'release the reward to the worker' : 'refund the poster';
-			if (!confirm(`Moderator action: ${verb}?\n\nThis moves real $THREE from escrow and cannot be undone.`)) return;
+			if (!(await confirmAction({ title: `Moderator action: ${verb}?`, message: 'This moves real $THREE from escrow and cannot be undone.', confirmLabel: action === 'release' ? 'Release reward' : 'Refund poster', tone: 'danger', hold: true }))) return;
 			rippleOnce(btn);
 			$$('[data-mod]', body).forEach((b) => (b.disabled = true));
 			btn.textContent = action === 'release' ? 'Releasing…' : 'Refunding…';

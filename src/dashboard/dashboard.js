@@ -1,6 +1,7 @@
 // Dashboard single-file app. Uses native DOM — no framework.
 // Keeps bundle small and ensures anything rendering <model-viewer> works without bundler.
 
+import { confirmAction } from '../shared/confirm-action.js';
 import { apiFetch } from '/src/api.js';
 import { mountAgentSolanaWalletCard } from '/src/agent-solana-wallet.js';
 import { mountAgentVanityGrinderCard } from '/src/agent-vanity-grinder.js';
@@ -507,7 +508,7 @@ function agentMoreItems(a, el, onRemoved) {
 		label: 'Delete',
 		danger: true,
 		run: async () => {
-			if (!confirm(`Delete "${a.name}"? This cannot be undone.`)) return;
+			if (!(await confirmAction({ title: `Delete "${a.name}"?`, message: 'This cannot be undone. Its page, embeds and chat stop working.', confirmLabel: 'Delete agent', tone: 'danger', hold: true }))) return;
 			try {
 				await api.deleteAgent(a.id);
 				el.remove();
@@ -843,7 +844,7 @@ function avatarMoreItems(a, el) {
 		label: 'Delete',
 		danger: true,
 		run: async () => {
-			if (!confirm(`Delete "${a.name}"?`)) return;
+			if (!(await confirmAction({ title: `Delete "${a.name}"?`, message: 'The avatar and its model file are removed. This cannot be undone.', confirmLabel: 'Delete avatar', tone: 'danger', hold: true }))) return;
 			try {
 				await api.deleteAvatar(a.id);
 				el.remove();
@@ -1235,7 +1236,7 @@ async function loadXPanel({ host, meterEl, bodyEl, avatar }) {
 	});
 
 	disconnectBtn.addEventListener('click', async () => {
-		if (!confirm('Disconnect your X account from three.ws?')) return;
+		if (!(await confirmAction({ title: 'Disconnect your X account?', message: 'three.ws stops posting for you until you connect it again.', confirmLabel: 'Disconnect', tone: 'danger' }))) return;
 		try {
 			await apiFetch('/api/x/status', { method: 'DELETE', credentials: 'include' });
 			loadXPanel({ host, meterEl, bodyEl, avatar });
@@ -2211,7 +2212,7 @@ async function renderKeys(root) {
 				.join('');
 			klist.querySelectorAll('button[data-id]').forEach((b) =>
 				b.addEventListener('click', async () => {
-					if (!confirm('Revoke this key?')) return;
+					if (!(await confirmAction({ title: 'Revoke this key?', message: 'Anything using it stops working immediately. This cannot be undone.', confirmLabel: 'Revoke key', tone: 'danger', hold: true }))) return;
 					try {
 						await api.revokeKey(b.dataset.id);
 						refresh();
@@ -3440,7 +3441,7 @@ async function renderSubscriptions(root) {
 	// Wire delete plan buttons.
 	body.querySelectorAll('.sub-del-plan').forEach((btn) => {
 		btn.addEventListener('click', async () => {
-			if (!confirm('Remove this plan?')) return;
+			if (!(await confirmAction({ title: 'Remove this plan?', message: 'New subscribers can no longer pick it.', confirmLabel: 'Remove plan', tone: 'danger', hold: true }))) return;
 			btn.disabled = true;
 			let r = null;
 			try {
@@ -3460,7 +3461,7 @@ async function renderSubscriptions(root) {
 	// Wire cancel subscription buttons.
 	body.querySelectorAll('.sub-cancel').forEach((btn) => {
 		btn.addEventListener('click', async () => {
-			if (!confirm('Cancel this subscription?')) return;
+			if (!(await confirmAction({ title: 'Cancel this subscription?', message: 'It stops renewing. Access lasts until the end of the period already paid for.', confirmLabel: 'Cancel subscription', cancelLabel: 'Keep subscription', tone: 'danger' }))) return;
 			btn.disabled = true;
 			let r = null;
 			try {
@@ -4202,9 +4203,12 @@ function widgetCard(w, ctx) {
 		const next = toggleInput.checked;
 		if (
 			!next &&
-			!confirm(
-				'Making this widget private will break any existing embeds on other sites. Continue?',
-			)
+			!(await confirmAction({
+				title: 'Make this widget private?',
+				message: 'Any existing embeds on other sites will stop working.',
+				confirmLabel: 'Make private',
+				tone: 'danger',
+			}))
 		) {
 			toggleInput.checked = true;
 			return;
@@ -4233,7 +4237,7 @@ function widgetCard(w, ctx) {
 		}
 	});
 	card.querySelector('[data-delete]').addEventListener('click', async () => {
-		if (!confirm(`Delete "${w.name || 'this widget'}"? This cannot be undone.`)) return;
+		if (!(await confirmAction({ title: `Delete "${w.name || 'this widget'}"?`, message: 'Any page embedding it stops showing it. This cannot be undone.', confirmLabel: 'Delete widget', tone: 'danger', hold: true }))) return;
 		try {
 			await api.deleteWidget(w.id);
 			card.style.transition = 'opacity .2s';
@@ -4471,7 +4475,7 @@ async function openWidgetDrawer(w, ctx) {
 	}
 
 	drawer.querySelector('[data-drawer-delete]').addEventListener('click', async () => {
-		if (!confirm(`Delete "${w.name || 'this widget'}"? This cannot be undone.`)) return;
+		if (!(await confirmAction({ title: `Delete "${w.name || 'this widget'}"?`, message: 'Any page embedding it stops showing it. This cannot be undone.', confirmLabel: 'Delete widget', tone: 'danger', hold: true }))) return;
 		try {
 			await api.deleteWidget(w.id);
 			toast('Deleted');

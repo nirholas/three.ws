@@ -19,6 +19,7 @@
  *   - IdleAnimation for ambient breathing/blinking
  */
 
+import { confirmAction } from './shared/confirm-action.js';
 import { TalkScene } from './voice/talk-scene.js';
 import { AccessoryManager } from './agent-accessories.js';
 import { IdleAnimation } from './idle-animation.js';
@@ -466,9 +467,9 @@ function bindBaseSwitch(activeBase, isEdit) {
 		const selected = btn.dataset.base === activeBase.id;
 		btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
 		btn.classList.toggle('active', selected);
-		btn.addEventListener('click', () => {
+		btn.addEventListener('click', async () => {
 			if (btn.dataset.base === activeBase.id) return;
-			if (isDirtyNow() && !confirm('Switch base body? Unsaved changes will be lost.')) return;
+			if (isDirtyNow() && !(await confirmAction({ title: 'Switch base body?', message: 'Unsaved changes will be lost.', confirmLabel: 'Switch body', cancelLabel: 'Keep editing', tone: 'danger' }))) return;
 			const url = new URL(location.href);
 			url.searchParams.set('base', btn.dataset.base);
 			location.href = url.toString();

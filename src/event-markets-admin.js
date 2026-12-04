@@ -2,6 +2,8 @@
 // and manual open / void. A client of /api/ops/event-markets, never a gate in front of
 // it: the endpoint authorizes on the server (platform admin session).
 
+import { confirmAction } from './shared/confirm-action.js';
+
 const el = document.getElementById('em-content');
 const refreshBtn = document.getElementById('em-refresh');
 const stamp = document.getElementById('em-stamp');
@@ -139,7 +141,7 @@ async function load() {
 
 async function act(btn) {
 	const act = btn.dataset.act;
-	if (act === 'void' && !confirm('Void this market? Picks on it stop counting.')) return;
+	if (act === 'void' && !(await confirmAction({ title: 'Void this market?', message: 'Picks on it stop counting.', confirmLabel: 'Void market', tone: 'danger', hold: true }))) return;
 	btn.disabled = true;
 	try {
 		const payload = act === 'open'

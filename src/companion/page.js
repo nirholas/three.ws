@@ -12,6 +12,7 @@
 // providers, the test button really posts through the public bridge endpoint,
 // and the stage speaks with the same TTS lanes the rest of the platform uses.
 
+import { confirmAction } from '../shared/confirm-action.js';
 import { companionApi } from './api.js';
 import { renderSources, esc } from './sources.js';
 import { speak, stopSpeaking } from './speak.js';
@@ -477,7 +478,7 @@ async function handleSourceAction(action, id, button) {
 			return;
 		}
 		if (action === 'disconnect') {
-			if (!confirm('Disconnect this source? The stored credential is deleted.')) return;
+			if (!(await confirmAction({ title: 'Disconnect this source?', message: 'The stored credential is deleted. Reconnecting needs a fresh sign-in.', confirmLabel: 'Disconnect', tone: 'danger' }))) return;
 			await companionApi.disconnect(id);
 			toast('Disconnected.', { variant: 'info' });
 			await reloadSources();
@@ -539,7 +540,7 @@ async function sendBridgeTest(button) {
 }
 
 async function rotateToken(button) {
-	if (!confirm('Rotate the bridge token? Every device using the old one stops working until you update it.')) return;
+	if (!(await confirmAction({ title: 'Rotate the bridge token?', message: 'Every device using the old one stops working until you update it.', confirmLabel: 'Rotate token', tone: 'danger' }))) return;
 	button.disabled = true;
 	try {
 		const data = await companionApi.rotateToken();

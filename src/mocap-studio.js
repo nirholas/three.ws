@@ -9,6 +9,7 @@
 //   6. Save to /api/mocap/clips with metadata.
 //   7. List + replay anyone's public clips, plus your own private ones.
 
+import { confirmAction } from './shared/confirm-action.js';
 import { Viewer } from './viewer.js';
 import { FaceMocap } from './face-mocap.js';
 import { IdleAnimation } from './idle-animation.js';
@@ -457,7 +458,7 @@ async function playSavedClip(id) {
 }
 
 async function deleteSavedClip(id) {
-	if (!confirm('Delete this clip?')) return;
+	if (!(await confirmAction({ title: 'Delete this clip?', message: 'The saved motion is removed from your library. This cannot be undone.', confirmLabel: 'Delete clip', tone: 'danger', hold: true }))) return;
 	try {
 		const r = await apiFetch(`/api/mocap/clips/${encodeURIComponent(id)}`, {
 			method: 'DELETE',

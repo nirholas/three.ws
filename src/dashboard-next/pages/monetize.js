@@ -4,6 +4,7 @@
 // withdrawable balance, withdrawal interface, subscription plans, and token earnings.
 // All data from real /api/* endpoints.
 
+import { confirmAction } from '../../shared/confirm-action.js';
 import { mountShell } from '../shell.js';
 import { requireUser, get, post, put, del, esc, relTime, formatUsdc, ApiError } from '../api.js';
 import { errorStateHTML, ensureStateKitStyles } from '../../shared/state-kit.js';
@@ -1895,7 +1896,7 @@ function renderSubscriptionPlans({ creatorPlans, me }) {
 			btn.addEventListener('click', async () => {
 				const id = btn.dataset.id;
 				const plan = plans.find((p) => p.id === id);
-				if (!confirm(`Delete plan "${plan?.name || id}"?`)) return;
+				if (!(await confirmAction({ title: `Delete plan "${plan?.name || id}"?`, message: 'New buyers can no longer pick it. This cannot be undone.', confirmLabel: 'Delete plan', tone: 'danger', hold: true }))) return;
 				btn.disabled = true;
 				btn.textContent = 'Deleting...';
 				try {

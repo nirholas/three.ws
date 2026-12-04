@@ -9,6 +9,7 @@
  *   - 200 → show "regrind" affordance. Click confirms a destructive replace.
  */
 
+import { confirmAction } from './shared/confirm-action.js';
 import { openVanityModal } from './erc8004/vanity-modal.js';
 import {
 	fetchAgentSolanaWallet,
@@ -158,7 +159,7 @@ export function mountAgentVanityGrinderCard({ panel, identity, onProvisioned }) 
 		const preGround = typeof choice === 'object' ? choice.secretKey : null;
 
 		if (state.hasWallet) {
-			if (!confirm('Replace this agent’s wallet with a vanity address? Any SOL or tokens it currently holds are automatically moved to the new address first — funds are never lost.')) return;
+			if (!(await confirmAction({ title: 'Replace this agent’s wallet with a vanity address?', message: 'Any SOL or tokens it currently holds are moved to the new address first, so funds are never lost. The old address stops being this agent’s.', confirmLabel: 'Replace wallet', tone: 'danger', hold: true }))) return;
 		}
 
 		state.busy = true; state.err = null; state.progress = null; render();

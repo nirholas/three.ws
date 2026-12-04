@@ -11,6 +11,7 @@
 // 100% real: every number is from /api/agents/:id/mirror* (real fills, real
 // signatures, real spend-policy caps). No mock leaders, no fake fills.
 
+import { confirmAction } from './confirm-action.js';
 import { apiFetch } from '../api.js';
 import { shortAddress as shortAddr } from './address.js';
 import { closedNoticeFor } from './closed-product.js';
@@ -297,7 +298,7 @@ export function mountMirrorPanel({ mount, agent, isOwner = false }) {
 			const leaderId = row.dataset.leader;
 			const f = d.following.find((x) => x.leader_agent_id === leaderId);
 			row.querySelector('[data-act="unfollow"]')?.addEventListener('click', async () => {
-				if (!confirm(`Stop mirroring ${f.leader_name || 'this agent'}? In-flight trades complete; no new ones start.`)) return;
+				if (!(await confirmAction({ title: `Stop mirroring ${f.leader_name || 'this agent'}?`, message: 'In-flight trades complete; no new ones start.', confirmLabel: 'Stop mirroring', tone: 'danger' }))) return;
 				await postAction('unfollow', { leader_agent_id: leaderId }, 'Stopped mirroring');
 				load();
 			});

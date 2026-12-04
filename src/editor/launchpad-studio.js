@@ -15,6 +15,7 @@
 // Public API: import { mountLaunchpadStudio } from './launchpad-studio.js';
 //             mountLaunchpadStudio(rootEl, { slug, template, wallet, ... });
 
+import { confirmAction } from '../shared/confirm-action.js';
 import '../element.js'; // ensures <agent-3d> is registered
 import { log } from '../shared/log.js';
 import { shortAddress } from '../shared/address.js';
@@ -1059,7 +1060,7 @@ export function mountLaunchpadStudio(root, options = {}) {
 			return;
 		}
 		if (action === 'new-draft') {
-			if (!confirm('Discard current draft and start fresh?')) return;
+			if (!(await confirmAction({ title: 'Discard the current draft?', message: 'The saved draft in this browser is erased and the editor starts fresh.', confirmLabel: 'Discard draft', cancelLabel: 'Keep editing', tone: 'danger' }))) return;
 			localStorage.removeItem(DRAFT_KEY);
 			Object.assign(state, defaultStateFor(state.template));
 			dirty = false;

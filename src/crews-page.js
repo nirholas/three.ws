@@ -24,6 +24,7 @@
 // LIVE_FIGURE_BUDGET caps how many members render as a live <agent-3d>; the rest
 // render as their avatar still, which is the same figure, just not animated.
 
+import { confirmAction } from './shared/confirm-action.js';
 import { apiFetch, noteSession } from './api.js';
 import { crestHues, presenceLine, sanitizeTag, tagFromPath, validateTag } from './crews-shared.js';
 
@@ -590,7 +591,7 @@ async function leaveCrew() {
 		: crew.isOwner
 			? `Leave ${crew.name}? Ownership passes to the longest-standing member.`
 			: `Leave ${crew.name}?`;
-	if (!confirm(warning)) return;
+	if (!(await confirmAction({ title: lastOne ? `Disband ${crew.name}?` : `Leave ${crew.name}?`, message: lastOne ? warning.replace(/ Continue\?$/, '') : crew.isOwner ? 'Ownership passes to the longest-standing member.' : '', confirmLabel: lastOne ? 'Leave and disband' : 'Leave crew', tone: 'danger', hold: lastOne }))) return;
 	try {
 		const res = await apiFetch('/api/crews', {
 			method: 'POST',
@@ -607,7 +608,7 @@ async function leaveCrew() {
 }
 
 async function kickMember(userId, name) {
-	if (!confirm(`Remove ${name} from the crew?`)) return;
+	if (!(await confirmAction({ title: `Remove ${name} from the crew?`, message: 'They lose access to the crew right away and can rejoin only with a new invite.', confirmLabel: 'Remove member', tone: 'danger' }))) return;
 	try {
 		const res = await apiFetch('/api/crews', {
 			method: 'POST',

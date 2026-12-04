@@ -14,6 +14,7 @@
  * capability is a server-enforced policy grant, not a delegated signing key.
  */
 
+import { confirmAction } from '../../shared/confirm-action.js';
 import { registerWalletTab } from '../registry.js';
 import { consumeCsrfToken } from '../../api.js';
 
@@ -352,7 +353,8 @@ registerWalletTab({
 
 			panel.querySelectorAll('[data-act="revoke"]').forEach((btn) => {
 				btn.addEventListener('click', async () => {
-					if (!confirm('Revoke this key? It stops working on the very next spend — immediately and permanently.')) return;
+					if (busy) return;
+					if (!(await confirmAction({ title: 'Revoke this key?', message: 'It stops working on the very next spend, immediately and permanently.', confirmLabel: 'Revoke key', tone: 'danger', hold: true }))) return;
 					if (busy) return;
 					setBusy(true);
 					const res = await call(`/api/agents/${encodeURIComponent(agentId)}/capabilities/${encodeURIComponent(btn.dataset.id)}/revoke`, { method: 'POST', body: {} });
@@ -363,7 +365,8 @@ registerWalletTab({
 			});
 
 			q('[data-act="revoke-all"]')?.addEventListener('click', async () => {
-				if (!confirm('Revoke ALL live keys? Every skill and strategy loses its delegated budget immediately.')) return;
+				if (busy) return;
+				if (!(await confirmAction({ title: 'Revoke all live keys?', message: 'Every skill and strategy loses its delegated budget immediately.', confirmLabel: 'Revoke all keys', tone: 'danger', hold: true }))) return;
 				if (busy) return;
 				setBusy(true);
 				const res = await call(`/api/agents/${encodeURIComponent(agentId)}/capabilities/revoke-all`, { method: 'POST', body: {} });

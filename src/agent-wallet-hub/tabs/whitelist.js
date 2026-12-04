@@ -13,6 +13,7 @@
  *   - An address an agent proposed waits here for the owner to approve it.
  */
 
+import { confirmAction } from '../../shared/confirm-action.js';
 import { registerWalletTab } from '../registry.js';
 import { consumeCsrfToken } from '../../api.js';
 import { injectStyle as injectBaseStyle } from './withdraw.js';
@@ -226,8 +227,8 @@ registerWalletTab({
 				startStep({ kind: 'approve', body: { id: b.dataset.id } }, 'Approving this proposed address starts its cooldown.', 'approve', { id: b.dataset.id });
 			}));
 			panel.querySelectorAll('[data-act="cancel"]').forEach((b) => b.addEventListener('click', () => act('cancel', { id: b.dataset.id }, 'Cancelled')));
-			panel.querySelectorAll('[data-act="remove"]').forEach((b) => b.addEventListener('click', () => {
-				if (confirm('Remove this address? Funds can no longer be sent to it.')) act('remove', { id: b.dataset.id }, 'Removed');
+			panel.querySelectorAll('[data-act="remove"]').forEach((b) => b.addEventListener('click', async () => {
+				if (await confirmAction({ title: 'Remove this address?', message: 'Funds can no longer be sent to it.', confirmLabel: 'Remove address', tone: 'danger' })) act('remove', { id: b.dataset.id }, 'Removed');
 			}));
 			panel.querySelector('[data-act="save-settings"]')?.addEventListener('click', () => {
 				const cd = Number(panel.querySelector('#awh-wl-cd').value);
