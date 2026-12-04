@@ -427,8 +427,11 @@ pub struct CreatePool<'info> {
     )]
     pub pool: Account<'info, Pool>,
     pub mint: InterfaceAccount<'info, Mint>,
+    // `init_if_needed`: anyone can create this ATA before the pool exists, and a
+    // plain `init` would then fail for that pool_id forever. The address, owner
+    // and mint are all pinned by the constraints, so adopting it is safe.
     #[account(
-        init, payer = resolver,
+        init_if_needed, payer = resolver,
         associated_token::mint = mint,
         associated_token::authority = pool,
         associated_token::token_program = token_program
