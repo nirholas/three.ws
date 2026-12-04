@@ -23,8 +23,13 @@ import { getGcpAccessToken } from './gcp-auth.js';
 import { fetchUpstream } from './upstream-fetch.js';
 
 // KMS encrypt/decrypt are idempotent (same DEK in, same wrap out), so a
-// transient failure is retried behind one breaker for the KMS host.
-const KMS_FETCH_OPTS = { name: 'gcp-kms', timeoutMs: 10_000, attempts: 3, okWhen: () => true };
+// transient failure is retried behind one breaker for the KMS host. A transient
+// status (408, 425, 429, 5xx) must reach fetchUpstream as a failure or it is
+// never retried: Google's front end answers a small share of calls with a 502,
+// which a full custody audit hit a few times on every run. Any other
+// status is final and handed back for kmsCall to report.
+const isTransientStatus = (s) => s === 408 || s === 425 || s === 429 || s >= 500;
+const KMS_FETCH_OPTS = { name: 'gcp-kms', timeoutMs: 10_000, attempts: 4, okWhen: (res) => !isTransientStatus(res.status) };
 
 export const KMS_PREFIX = 'kms1:';
 
@@ -53,11 +58,19 @@ export function isKmsEnvelope(ciphertext) {
 async function kmsCall(keyName, op, payload, token = null) {
 	if (!isKmsKeyName(keyName)) throw new Error(`KMS ${op}: not a crypto-key resource name`);
 	if (!token) token = await getGcpAccessToken();
-	const res = await fetchUpstream(`https://cloudkms.googleapis.com/v1/${keyName}:${op}`, {
-		method: 'POST',
-		headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-		body: JSON.stringify(payload),
-	}, KMS_FETCH_OPTS);
+	let res;
+	try {
+		res = await fetchUpstream(`https://cloudkms.googleapis.com/v1/${keyName}:${op}`, {
+			method: 'POST',
+			headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+			body: JSON.stringify(payload),
+		}, KMS_FETCH_OPTS);
+	} catch (err) {
+		// Transient statuses exhausted their retries. Keep the one error shape
+		// callers read, so a status match works the same for every failure.
+		if (err?.status) throw new Error(`KMS ${op} failed (${err.status}): ${String(err.body ?? err.message).slice(0, 300)}`);
+		throw err;
+	}
 	if (!res.ok) {
 		const detail = await res.text().catch(() => res.status);
 		throw new Error(`KMS ${op} failed (${res.status}): ${String(detail).slice(0, 300)}`);
