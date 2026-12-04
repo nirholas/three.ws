@@ -115,8 +115,11 @@ function secondsUntilQuotaReset(now = new Date()) {
 	return Math.max(60, Math.ceil((next - now) / 1000));
 }
 
-const exhaustedKey = () => `domains:quota-exhausted:${quotaDay()}`;
-const usedKey = () => `domains:quota-used:${quotaDay()}`;
+// Cloud Domains meters the quota per project, so the counter and the flag are
+// keyed by the registrar project. When the registrar moves to a new project,
+// what the old one spent must not block the new one's fresh quota.
+const exhaustedKey = () => `domains:quota-exhausted:${GCP_PROJECT}:${quotaDay()}`;
+const usedKey = () => `domains:quota-used:${GCP_PROJECT}:${quotaDay()}`;
 
 /** How much of the daily Cloud Domains quota this deployment has used, as counted here. */
 export async function quotaStatus() {
