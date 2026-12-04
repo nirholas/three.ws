@@ -21,7 +21,7 @@
 //                       Cloud Run (K_SERVICE set), 0 elsewhere so a dev box and
 //                       the test suite never export.
 //   TRACE_PROJECT       Cloud project that owns the traces (default
-//                       GOOGLE_CLOUD_PROJECT, then aerial-vehicle-466722-p5).
+//                       GOOGLE_CLOUD_PROJECT, then three-ws).
 //   TRACE_ENDPOINT      OTLP traces URL (default the Google Telemetry API).
 // An inbound `traceparent` with the sampled flag set is always recorded, which is
 // how a worker-initiated or hand-forced trace (curl with `-01`) is captured.
@@ -29,7 +29,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomBytes } from 'node:crypto';
 
-const DEFAULT_PROJECT = 'aerial-vehicle-466722-p5';
+const DEFAULT_PROJECT = 'three-ws';
 const DEFAULT_ENDPOINT = 'https://telemetry.googleapis.com/v1/traces';
 const FLUSH_MS = 5_000;
 const MAX_BATCH = 100;

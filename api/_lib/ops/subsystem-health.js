@@ -760,7 +760,7 @@ function checkAlertsPush() {
 		status: 'degraded',
 		detail: `no push channel configured: alerts are recorded in ops_alerts but reach nobody until someone queries the table${dropped}`,
 		missing,
-		hint: `gcloud run services update three-ws-api --region us-central1 --project aerial-vehicle-466722-p5 --update-env-vars ${setVars} (or set TELEGRAM_BOT_TOKEN and TELEGRAM_ALERTS_CHAT_ID for a private ops chat), then run node scripts/alerts-self-test.mjs.`,
+		hint: `gcloud run services update three-ws-api --region us-central1 --project three-ws --update-env-vars ${setVars} (or set TELEGRAM_BOT_TOKEN and TELEGRAM_ALERTS_CHAT_ID for a private ops chat), then run node scripts/alerts-self-test.mjs.`,
 		metrics,
 	};
 }

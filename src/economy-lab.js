@@ -777,7 +777,7 @@ function renderApply() {
 
 	const cmd = [
 		'gcloud run services update three-ws-api \\',
-		'  --region us-central1 --project aerial-vehicle-466722-p5 \\',
+		'  --region us-central1 --project three-ws \\',
 		`  --update-env-vars ${changes.map((c) => `${c.env}=${c.to}`).join(',')}`,
 	].join('\n');
 

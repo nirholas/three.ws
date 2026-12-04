@@ -63,7 +63,7 @@ export const sandboxConfig = {
 		return e('SANDBOX_RUNNER_TOKEN');
 	},
 	get gcpProject() {
-		return e('SANDBOX_GCP_PROJECT') || e('GOOGLE_CLOUD_PROJECT') || e('GCP_PROJECT_ID') || 'aerial-vehicle-466722-p5';
+		return e('SANDBOX_GCP_PROJECT') || e('GOOGLE_CLOUD_PROJECT') || e('GCP_PROJECT_ID') || 'three-ws';
 	},
 	get bridgeOrigin() {
 		return (e('SANDBOX_BRIDGE_ORIGIN') || e('PUBLIC_APP_ORIGIN') || 'https://three.ws').replace(/\/+$/, '');
