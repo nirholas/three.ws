@@ -33,6 +33,16 @@
           ]
         },
         {
+          "name": "Modly",
+          "url": "https://github.com/lightningpixel/modly",
+          "description": "A desktop app that turns a photo or a prompt into a mesh with open models on your own GPU, with node workflows for chaining mesh tools.",
+          "tags": [
+            "oss",
+            "desktop",
+            "image-to-3d"
+          ]
+        },
+        {
           "name": "TripoSR",
           "url": "https://github.com/VAST-AI-Research/TripoSR",
           "description": "Single image to 3D in well under a second on one GPU. The reference point for fast feed-forward reconstruction.",
@@ -672,6 +682,16 @@
           ]
         },
         {
+          "name": "Dream Textures",
+          "url": "https://github.com/carson-katri/dream-textures",
+          "description": "Stable Diffusion inside Blender: prompt textures, seamless tiling, and project generated images onto a mesh from the viewport.",
+          "tags": [
+            "oss",
+            "python",
+            "desktop"
+          ]
+        },
+        {
           "name": "xatlas",
           "url": "https://github.com/jpcy/xatlas",
           "description": "Mesh parameterisation and UV atlas generation. A generated mesh with no UVs cannot be textured, and this is what fixes that.",
@@ -1068,6 +1088,17 @@
             "free",
             "desktop",
             "python"
+          ]
+        },
+        {
+          "name": "blender-kiln",
+          "url": "https://github.com/elithril/blender-kiln",
+          "description": "A Claude Code plugin that scripts clean, editable models in Blender through a Blender MCP server, then textures, optimizes, validates, and exports them.",
+          "tags": [
+            "oss",
+            "python",
+            "pipeline",
+            "tools"
           ]
         },
         {

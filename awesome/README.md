@@ -4,19 +4,19 @@
 
 A curated list of the models, engines, formats, and research that turn a language model into something you can see, animate, talk to, and put on a web page. Generation, rigging, motion, faces, voice, renderers, and the agent frameworks that drive them.
 
-152 entries across 15 sections. Browsable, searchable, and filterable at [three.ws/awesome](https://three.ws/awesome). Every link is fetched and verified before it ships.
+155 entries across 15 sections. Browsable, searchable, and filterable at [three.ws/awesome](https://three.ws/awesome). Every link is fetched and verified before it ships.
 
 ## Contents
 
-- [Text and image to 3D](#text-and-image-to-3d) (16)
+- [Text and image to 3D](#text-and-image-to-3d) (17)
 - [Photos and video to 3D](#photos-and-video-to-3d) (14)
 - [Avatars and characters](#avatars-and-characters) (13)
 - [Rigging and retargeting](#rigging-and-retargeting) (8)
 - [Motion and animation](#motion-and-animation) (10)
-- [Texturing and materials](#texturing-and-materials) (5)
+- [Texturing and materials](#texturing-and-materials) (6)
 - [Faces, lipsync, and voice](#faces-lipsync-and-voice) (15)
 - [Rendering on the web](#rendering-on-the-web) (12)
-- [Formats and asset pipeline](#formats-and-asset-pipeline) (12)
+- [Formats and asset pipeline](#formats-and-asset-pipeline) (13)
 - [AR and XR](#ar-and-xr) (6)
 - [Physics, networking, and shared worlds](#physics-networking-and-shared-worlds) (8)
 - [Agent frameworks and protocols](#agent-frameworks-and-protocols) (13)
@@ -30,6 +30,7 @@ Generate a mesh from a prompt or a single photo. This is the front door of the p
 
 - [TRELLIS](https://github.com/microsoft/TRELLIS) - Structured latent generation that emits meshes, radiance fields, and Gaussians from the same model. Currently the strongest open text and image to 3D quality.
 - [Hunyuan3D 2](https://github.com/Tencent-Hunyuan/Hunyuan3D-2) - Shape generation plus a separate texture synthesis stage, so the mesh and its material are not fighting for the same capacity. Ships usable PBR maps.
+- [Modly](https://github.com/lightningpixel/modly) - A desktop app that turns a photo or a prompt into a mesh with open models on your own GPU, with node workflows for chaining mesh tools.
 - [TripoSR](https://github.com/VAST-AI-Research/TripoSR) - Single image to 3D in well under a second on one GPU. The reference point for fast feed-forward reconstruction.
 - [InstantMesh](https://github.com/TencentARC/InstantMesh) - Multi-view diffusion into a large reconstruction model, tuned for clean topology rather than the blobby output that plagues earlier feed-forward work.
 - [Stable Fast 3D](https://github.com/Stability-AI/stable-fast-3d) - Image to UV-unwrapped, textured mesh in roughly half a second, with material parameter prediction built in.
@@ -117,6 +118,7 @@ Geometry is half the asset. These are the tools that decide whether it looks lik
 - [TEXTure](https://github.com/TEXTurePaper/TEXTurePaper) - Text-guided texturing of an existing mesh through iterative depth-conditioned diffusion. The paper that started this category.
 - [Text2Tex](https://github.com/daveredrum/Text2Tex) - Generates high-resolution textures for a mesh from a prompt, with a view-selection pass that reduces the seams these methods usually leave.
 - [Paint3D](https://github.com/OpenTexture/Paint3D) - Produces lighting-free texture maps, so the result can be relit properly instead of baking one scene's shadows into the albedo.
+- [Dream Textures](https://github.com/carson-katri/dream-textures) - Stable Diffusion inside Blender: prompt textures, seamless tiling, and project generated images onto a mesh from the viewport.
 - [xatlas](https://github.com/jpcy/xatlas) - Mesh parameterisation and UV atlas generation. A generated mesh with no UVs cannot be textured, and this is what fixes that.
 - [Material Maker](https://github.com/RodZill4/material-maker) - A free node-based procedural material authoring tool built on Godot, in the shape of Substance Designer.
 
@@ -169,6 +171,7 @@ Getting the asset small, valid, and loadable. Most 3D-on-the-web failures are pi
 - [glTF-Validator](https://github.com/KhronosGroup/glTF-Validator) - Tells you whether a file is actually valid before a user's browser does. Wire it into CI and stop guessing.
 - [glTF Sample Assets](https://github.com/KhronosGroup/glTF-Sample-Assets) - The official test models, including deliberately awkward ones. Your loader is not done until these render correctly.
 - [Blender](https://www.blender.org) - Free, scriptable in Python, and headless-capable, which makes it the workhorse of automated 3D pipelines as much as an authoring tool.
+- [blender-kiln](https://github.com/elithril/blender-kiln) - A Claude Code plugin that scripts clean, editable models in Blender through a Blender MCP server, then textures, optimizes, validates, and exports them.
 - [trimesh](https://github.com/mikedh/trimesh) - The Python library for loading, repairing, measuring, and booleaning meshes. Nearly every 3D backend service has this in it somewhere.
 - [Assimp](https://github.com/assimp/assimp) - Imports roughly fifty 3D formats into one data structure. The escape hatch when someone sends you a file nothing else opens.
 - [OpenUSD](https://github.com/PixarAnimationStudios/OpenUSD) - Pixar's scene description for large, layered, collaboratively edited worlds. Heavier than glTF, and the right answer above a certain scale.
