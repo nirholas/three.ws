@@ -11,6 +11,10 @@
  * x-forge-client header, newest first — the "Your creations" strip on /forge,
  * so generated meshes are reusable instead of lost the moment the tab closes.
  *
+ *   GET /api/forge-gallery?scope=archive&sort=fresh|top&category=avatar&cursor=…
+ *                                             → { creations, next_cursor, total }: the
+ *                                               homepage archive, paged by keyset cursor
+ *
  * scope=community reads the newest finished models across all clients (no
  * client header required, nothing identifying returned) — the public "Fresh
  * from the Forge" showcase. Community responses are CDN-cached briefly: the
@@ -23,7 +27,17 @@
 
 import { cors, json, method, wrap, rateLimited, varyOn } from './_lib/http.js';
 import { limits, clientIp } from './_lib/rate-limit.js';
-import { hashClient, listCreations, listShowcase, countShowcase, forgeStoreEnabled } from './_lib/forge-store.js';
+import {
+	hashClient,
+	listCreations,
+	listShowcase,
+	countShowcase,
+	listArchive,
+	validModelCategory,
+	decodeArchiveCursor,
+	ARCHIVE_PAGE_MAX,
+	forgeStoreEnabled,
+} from './_lib/forge-store.js';
 import { currentDayWindow, getEvent, isValidSlug } from './_lib/forge-off-events.js';
 import { loadWindow, publicEntry, rankBoard, votedBy } from './_lib/forge-off-standings.js';
 
@@ -46,6 +60,40 @@ export default wrap(async (req, res) => {
 
 	const url = new URL(req.url, 'http://localhost');
 	const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || 24, 1), 50);
+
+	if ((url.searchParams.get('scope') || '').trim() === 'archive') {
+		// The homepage archive: anonymous, image-first, infinitely paged. No
+		// voted state, so every response is one shared CDN copy per URL.
+		const sort = (url.searchParams.get('sort') || '').trim() === 'top' ? 'top' : 'fresh';
+		const categoryParam = (url.searchParams.get('category') || '').trim();
+		const category = categoryParam ? validModelCategory(categoryParam) : null;
+		if (categoryParam && !category) {
+			return json(res, 400, { error: 'invalid_category', message: 'category must be one of avatar, item, accessory, creature, vehicle, scene or other.' });
+		}
+		const cursor = (url.searchParams.get('cursor') || '').trim() || null;
+		if (cursor && !decodeArchiveCursor(sort, cursor)) {
+			return json(res, 400, { error: 'invalid_cursor', message: 'cursor is not one this feed issued for that sort. Start again without it.' });
+		}
+		const pageSize = Math.min(Math.max(Number(url.searchParams.get('limit')) || 24, 1), ARCHIVE_PAGE_MAX);
+		try {
+			const [page, total] = await Promise.all([
+				listArchive({ limit: pageSize, sort, category, cursor }),
+				cursor ? Promise.resolve(null) : countShowcase(),
+			]);
+			return json(
+				res,
+				200,
+				{ enabled: true, creations: page.items, next_cursor: page.nextCursor, sort, category, ...(total === null ? {} : { total }) },
+				{ 'cache-control': 'public, s-maxage=60, stale-while-revalidate=300' },
+			);
+		} catch (err) {
+			console.error('[forge-gallery] archive read failed:', err?.message);
+			return json(res, 503, {
+				error: 'archive_unavailable',
+				message: 'The archive could not be read just now. Try again in a minute.',
+			}, { 'cache-control': 'no-store', 'retry-after': '30' });
+		}
+	}
 
 	if ((url.searchParams.get('scope') || '').trim() === 'community') {
 		// Fresh (newest, visual-first) vs Top (Forge-Off board, most-voted). The

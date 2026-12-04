@@ -1930,6 +1930,113 @@ export async function listShowcase({ limit = 12, voterKey = null, sort = 'fresh'
 	}
 }
 
+// ── Homepage archive ─────────────────────────────────────────────────────────
+//
+// The image-first archive on the homepage: every public finished model that
+// has a preview picture, newest first or most-voted first, narrowable to one
+// category, paged forever with an opaque keyset cursor. Stricter than the
+// showcase bar: a row the content screen held or blocked never appears, since
+// this is the first thing a stranger sees. Cursor keys match the two partial
+// indexes (idx_forge_creations_done_recent, idx_forge_creations_board), with
+// the id as the tiebreaker so equal timestamps or vote counts never repeat or
+// drop a card across pages.
+
+export const ARCHIVE_PAGE_MAX = 48;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Encode the last card of a page as the cursor for the next one. */
+export function encodeArchiveCursor(sort, row) {
+	if (!row?.id || !row.created_at) return null;
+	const t = new Date(row.created_at).toISOString();
+	const parts = sort === 'top' ? [String(Number(row.vote_count) || 0), t, row.id] : [t, row.id];
+	return Buffer.from(parts.join('|'), 'utf8').toString('base64url');
+}
+
+/** Decode a cursor for `sort`; null for anything malformed or minted for the other sort. */
+export function decodeArchiveCursor(sort, cursor) {
+	if (typeof cursor !== 'string' || !cursor || cursor.length > 200) return null;
+	let parts;
+	try {
+		parts = Buffer.from(cursor, 'base64url').toString('utf8').split('|');
+	} catch {
+		return null;
+	}
+	const top = sort === 'top';
+	if (parts.length !== (top ? 3 : 2)) return null;
+	const [votesRaw, t, id] = top ? parts : [null, ...parts];
+	const at = new Date(t);
+	if (!/^\d{4}-\d{2}-\d{2}T/.test(t) || Number.isNaN(at.getTime()) || !UUID_RE.test(id)) return null;
+	if (!top) return { at: at.toISOString(), id };
+	if (!/^\d{1,9}$/.test(votesRaw)) return null;
+	return { votes: Number(votesRaw), at: at.toISOString(), id };
+}
+
+export async function listArchive({ limit = 24, sort = 'fresh', category = null, cursor = null } = {}) {
+	if (!forgeStoreEnabled()) return { items: [], nextCursor: null };
+	const capped = Math.min(Math.max(Number(limit) || 24, 1), ARCHIVE_PAGE_MAX);
+	const top = sort === 'top';
+	const cat = validModelCategory(category);
+	const after = decodeArchiveCursor(top ? 'top' : 'fresh', cursor);
+	const at = after?.at ?? null;
+	const afterId = after?.id ?? null;
+	const votes = after?.votes ?? null;
+	// One extra row says whether another page exists without a COUNT.
+	const take = capped + 1;
+	const rows = top
+		? await sql`
+			select fc.id, fc.prompt, fc.preview_image_url, fc.model_category, fc.created_at,
+				fc.vote_count, d.caption, u.username, u.display_name, u.avatar_url
+			from forge_creations fc
+			left join forge_creation_descriptions d on d.creation_id = fc.id and d.status = 'done'
+			left join users u on u.id = fc.user_id and u.deleted_at is null and u.username is not null
+			where fc.status = 'done' and fc.glb_url is not null and fc.preview_image_url is not null
+				and (fc.outcome is null or fc.outcome != 'rejected')
+				and (fc.visibility is null or fc.visibility = 'public')
+				and fc.safety_status is distinct from 'held'
+				and fc.safety_status is distinct from 'blocked'
+				and (${cat}::text is null or fc.model_category = ${cat}::text)
+				and (${at}::timestamptz is null
+					or fc.vote_count < ${votes}::int
+					or (fc.vote_count = ${votes}::int and fc.created_at < ${at}::timestamptz)
+					or (fc.vote_count = ${votes}::int and fc.created_at = ${at}::timestamptz and fc.id < ${afterId}::uuid))
+			order by fc.vote_count desc, fc.created_at desc, fc.id desc
+			limit ${take}
+		`
+		: await sql`
+			select fc.id, fc.prompt, fc.preview_image_url, fc.model_category, fc.created_at,
+				fc.vote_count, d.caption, u.username, u.display_name, u.avatar_url
+			from forge_creations fc
+			left join forge_creation_descriptions d on d.creation_id = fc.id and d.status = 'done'
+			left join users u on u.id = fc.user_id and u.deleted_at is null and u.username is not null
+			where fc.status = 'done' and fc.glb_url is not null and fc.preview_image_url is not null
+				and (fc.outcome is null or fc.outcome != 'rejected')
+				and (fc.visibility is null or fc.visibility = 'public')
+				and fc.safety_status is distinct from 'held'
+				and fc.safety_status is distinct from 'blocked'
+				and (${cat}::text is null or fc.model_category = ${cat}::text)
+				and (${at}::timestamptz is null
+					or fc.created_at < ${at}::timestamptz
+					or (fc.created_at = ${at}::timestamptz and fc.id < ${afterId}::uuid))
+			order by fc.created_at desc, fc.id desc
+			limit ${take}
+		`;
+	const page = rows.slice(0, capped);
+	const items = page.map((r) => ({
+		id: r.id,
+		prompt: r.prompt,
+		caption: r.caption || null,
+		preview_image_url: normalizeStoredUrl(r.preview_image_url),
+		model_category: r.model_category ?? 'other',
+		created_at: r.created_at,
+		vote_count: Number(r.vote_count) || 0,
+		creator: r.username
+			? { username: r.username, display_name: r.display_name || null, avatar_url: r.avatar_url || null }
+			: null,
+	}));
+	const nextCursor = rows.length > capped ? encodeArchiveCursor(top ? 'top' : 'fresh', page[page.length - 1]) : null;
+	return { items, nextCursor };
+}
+
 // Total finished community models with a stored GLB — the same public-artifact
 // bar the showcase feed uses (rejected rows excluded). Powers the live "N models
 // forged" social-proof count. Cheap COUNT(*), CDN-cached by its callers.
