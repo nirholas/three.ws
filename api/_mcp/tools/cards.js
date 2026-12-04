@@ -229,7 +229,7 @@ export const toolDefs = [
 				agent_id: AGENT_ID,
 				card_id: CARD_ID,
 				preview_id: { type: 'string', minLength: 16, maxLength: 128 },
-				confirm_reveal: { type: 'boolean' },
+				confirm_reveal: { type: 'boolean', description: 'Must be true, and only after the owner asked to see the code. The reveal is one-time.' },
 			},
 			required: ['agent_id', 'card_id', 'preview_id', 'confirm_reveal'],
 			additionalProperties: false,
@@ -247,7 +247,7 @@ export const toolDefs = [
 		description: 'Cancel a card. Unpaid quotes can always be cancelled; whether a paid card can be depends on the provider, and the error says so when it cannot. Requires confirm_cancel: true. Use this when the owner no longer wants a quoted or pending card.',
 		inputSchema: {
 			type: 'object',
-			properties: { agent_id: AGENT_ID, card_id: CARD_ID, confirm_cancel: { type: 'boolean' } },
+			properties: { agent_id: AGENT_ID, card_id: CARD_ID, confirm_cancel: { type: 'boolean', description: 'Must be true, and only after the owner agreed to cancel this card.' } },
 			required: ['agent_id', 'card_id', 'confirm_cancel'],
 			additionalProperties: false,
 		},
@@ -266,8 +266,8 @@ export const toolDefs = [
 			type: 'object',
 			properties: {
 				agent_id: AGENT_ID, card_id: CARD_ID,
-				amount: { type: 'number', exclusiveMinimum: 0 },
-				confirm_withdraw: { type: 'boolean' },
+				amount: { type: 'number', exclusiveMinimum: 0, description: 'USDC to move back to the agent wallet; at most the card balance from agent_card_balance.' },
+				confirm_withdraw: { type: 'boolean', description: 'Must be true, and only after the owner approved moving this amount.' },
 			},
 			required: ['agent_id', 'card_id', 'amount', 'confirm_withdraw'],
 			additionalProperties: false,

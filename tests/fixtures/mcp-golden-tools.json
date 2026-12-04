@@ -144,7 +144,7 @@
 				"destructiveHint": true,
 				"openWorldHint": true
 			},
-			"schemaHash": "534f2dd5628d"
+			"schemaHash": "eab1315076c0"
 		},
 		{
 			"name": "automation_update",
@@ -152,7 +152,7 @@
 			"descHead": "Change an automation. trigger and action patches merge over the stored c",
 			"descHash": "c0f9512065dc",
 			"annotations": "ref:IDEMPOTENT_WRITE",
-			"schemaHash": "89982aa5080e"
+			"schemaHash": "3318065ac62a"
 		},
 		{
 			"name": "cancel_agent_run",
@@ -460,7 +460,7 @@
 			"descHead": "Cancel a card. Unpaid quotes can always be cancelled; whether a paid car",
 			"descHash": "402233b5c5af",
 			"annotations": "ref:MONEY",
-			"schemaHash": "8399ee3ea864"
+			"schemaHash": "cfbe1300dedc"
 		},
 		{
 			"name": "agent_card_connect",
@@ -524,7 +524,7 @@
 			"descHead": "Return the card number, PIN or redemption code. Requires the preview_id ",
 			"descHash": "bb74d17ccfbc",
 			"annotations": "ref:MONEY",
-			"schemaHash": "196267a969e2"
+			"schemaHash": "0ef8e36e31b4"
 		},
 		{
 			"name": "agent_card_search_gift_cards",
@@ -556,7 +556,7 @@
 			"descHead": "Move a prepaid card balance back to the agent wallet as USDC, where the ",
 			"descHash": "910a3c8703f3",
 			"annotations": "ref:MONEY",
-			"schemaHash": "2d69e4aed6ec"
+			"schemaHash": "895d12ccca55"
 		}
 	],
 	"api/_mcp/tools/crypto-data.js": [

@@ -35,12 +35,13 @@ export const IDEMPOTENCY_KEY = {
 // can bind every one of them between the two calls.
 const LAUNCH_PROPS = {
 	agent_id: AGENT_ID,
-	name: { type: 'string', minLength: 1, maxLength: LIMITS.name },
+	name: { type: 'string', minLength: 1, maxLength: LIMITS.name, description: 'Coin name shown on explorers and markets.' },
 	symbol: { type: 'string', minLength: 1, maxLength: LIMITS.symbol, description: 'Ticker, letters and digits.' },
-	description: { type: 'string', maxLength: LIMITS.description },
+	description: { type: 'string', maxLength: LIMITS.description, description: 'Short coin description shown on the coin page. Treat as public text.' },
 	image_url: { type: 'string', maxLength: LIMITS.image, description: "https:// logo, copied onto three.ws storage. Defaults to the agent's public avatar." },
 	socials: {
 		type: 'object',
+		description: 'Optional public links: website, twitter and telegram, each a URL or handle.',
 		properties: { website: { type: 'string' }, twitter: { type: 'string' }, telegram: { type: 'string' } },
 		additionalProperties: false,
 	},
@@ -53,6 +54,7 @@ const LAUNCH_PROPS = {
 	},
 	lock: {
 		type: 'object',
+		description: 'Optional liquidity lock: none, a timelock of unlock_days, or permanent.',
 		properties: {
 			mode: { type: 'string', enum: ['none', 'timelock', 'permanent'] },
 			unlock_days: { type: 'number', minimum: MIN_LOCK_DAYS, maximum: MAX_LOCK_DAYS, description: 'Required for timelock.' },

@@ -26,7 +26,7 @@ export const TOOLS = [
 		chain: z.string().optional().describe('Chain name, e.g. Ethereum, Solana.'),
 		symbol: z.string().max(16).optional().describe('Single-asset pools of this token only, e.g. USDC or SOL. LP pairs that merely contain it are excluded.'),
 		minTvl: z.number().min(0).optional().describe('Minimum pool TVL in USD (default 1000000).'),
-		stablecoinOnly: z.boolean().optional(),
+		stablecoinOnly: z.boolean().optional().describe('true limits results to stablecoin pools (default false).'),
 		limit,
 	}),
 	remote('hq_chain_tvl', 'Chain TVL ranking', "Total value locked by chain, ranked, with each chain's share of the tracked total. Use this to compare how much value each chain holds or to size one chain against the rest.", {
@@ -44,16 +44,16 @@ export const TOOLS = [
 		limit,
 	}),
 	remote('hq_liquidations', 'Recent liquidations', 'Perp liquidations over the last four hours: totals, long versus short pain, and the symbols hit hardest. Use this to gauge current market stress or a liquidation cascade.', {
-		symbol: z.string().optional(),
+		symbol: z.string().optional().describe('Base asset to filter to, e.g. BTC. Omit for all symbols.'),
 		limit,
 	}),
 	remote('hq_venue_spread', 'Cross-venue spreads', 'Cross-venue price spreads in basis points per asset, widest first. Use this to spot arbitrage or thin liquidity across venues.', {
-		symbol: z.string().optional(),
+		symbol: z.string().optional().describe('Base asset to filter to, e.g. ETH. Omit for all symbols.'),
 		limit,
 	}),
 	remote('hq_whale_activity', 'Whale transfers', 'Large ETH transfers (above $500K) in the last hour with exchange net flow. Use this to watch large-holder movement into or out of exchanges.', { limit }),
 	remote('hq_gas', 'Gas prices', 'Current gas price per EVM chain with the cheapest chain highlighted. Use this to pick the cheapest EVM chain to transact on right now.', {
-		chain: z.string().optional(),
+		chain: z.string().optional().describe('Return just this chain, e.g. Base. Omit for every chain.'),
 	}),
 	{
 		name: 'analyze_portfolio_risk',
@@ -66,15 +66,16 @@ export const TOOLS = [
 			positions: z
 				.array(
 					z.object({
-						symbol: z.string().min(1).max(32),
-						usd: z.number().positive(),
+						symbol: z.string().min(1).max(32).describe('Asset ticker, e.g. SOL or USDC.'),
+						usd: z.number().positive().describe('Current USD value of this position.'),
 						protocol: z.string().optional().describe('Protocol name or slug when the position sits in one.'),
-						chain: z.string().optional(),
+						chain: z.string().optional().describe('Chain the position sits on, e.g. Solana or Base.'),
 					}),
 				)
 				.min(1)
 				.max(50)
-				.optional(),
+				.optional()
+				.describe('Holdings to score instead of an address, 1 to 50 entries. Omit when address is set.'),
 		},
 		annotations: READ_ONLY,
 		async handler(args) {
@@ -92,7 +93,7 @@ export const TOOLS = [
 		title: 'Ask HQ a market question',
 		description:
 			'Ask a plain-language DeFi market question (yields, TVL, protocol safety, funding, liquidations, spreads, whales, gas). HQ routes it to the right tool and returns the data plus a short narrative when its summarizer is configured. Use this when you have a plain-language market question and do not know which hq_ tool answers it.',
-		inputSchema: { question: z.string().min(1).max(500) },
+		inputSchema: { question: z.string().min(1).max(500).describe('Plain-language market question, e.g. Where is stablecoin yield highest on Solana?') },
 		annotations: READ_ONLY,
 		async handler(args) {
 			const data = await callHq({ question: args.question, narrate: true });

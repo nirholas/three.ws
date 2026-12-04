@@ -46,17 +46,19 @@ const LAUNCH_PROPS = {
 		maxItems: MAX_MARKETS,
 		description: 'Percent of supply per market, same order as markets, totalling 100. Omit for an even split.',
 	},
-	name: { type: 'string', minLength: 1, maxLength: LIMITS.name },
+	name: { type: 'string', minLength: 1, maxLength: LIMITS.name, description: 'Coin name shown on explorers and markets.' },
 	symbol: { type: 'string', minLength: 1, maxLength: LIMITS.symbol, description: 'Ticker, letters and digits.' },
-	description: { type: 'string', maxLength: LIMITS.description },
+	description: { type: 'string', maxLength: LIMITS.description, description: 'Short coin description shown on the coin page. Treat as public text.' },
 	image_url: { type: 'string', maxLength: LIMITS.image, description: "https:// logo, copied onto three.ws storage. Defaults to the agent's public avatar." },
 	socials: {
 		type: 'object',
+		description: 'Optional public links: website, twitter and telegram, each a URL or handle.',
 		properties: { website: { type: 'string' }, twitter: { type: 'string' }, telegram: { type: 'string' } },
 		additionalProperties: false,
 	},
 	dev_buy: {
 		type: 'object',
+		description: 'Optional opening buy by the creator, spent from the agent wallet in the launch transaction. Part of the quote the owner approves.',
 		properties: {
 			market: { type: 'string', description: 'Which of the markets the opening buy spends. Defaults to the first.' },
 			amount: { type: 'string', description: 'Amount of that asset, like "0.5". Settled atomically in the launch transaction.' },
