@@ -762,7 +762,7 @@
 		"@coral-xyz/anchor": "^0.32.1",
 		"@dimforge/rapier3d-compat": "^0.21.0",
 		"@discord/embedded-app-sdk": "^2.5.0",
-		"@elevenlabs/elevenlabs-js": "^2.78.0",
+		"@elevenlabs/elevenlabs-js": "^2.80.0",
 		"@ellipsis-labs/rise": "^0.8.2",
 		"@ffmpeg/ffmpeg": "^0.12.15",
 		"@ffmpeg/util": "^0.12.2",
