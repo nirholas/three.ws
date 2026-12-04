@@ -4,6 +4,11 @@
 
 Public history for [three.ws](https://three.ws), newest first. New pages come from `added` dates in data/pages.json; everything else is curated in data/changelog.json. Also available as [JSON](https://three.ws/changelog.json) and [RSS](https://three.ws/changelog.xml), live at [three.ws/changelog](https://three.ws/changelog).
 
+## 2026-12-04
+
+- **Blender MCP model generation works for prompts Forge has already made**: blender_forge_import in @three-ws/blender-mcp failed with "returned no job id" whenever Forge answered a prompt from its cache. It now takes the finished model from that answer and imports it straight away. `[fix, sdk]`
+- **The three.ws Blender MCP keeps a live scene and works as blender-kiln's Blender**: @three-ws/blender-mcp 0.6.0 adds a live session: one Blender scene that persists between calls, so an agent can build a model over many steps with no Blender window open. It uses the tool names blender-kiln calls, so kiln can run on it with no add-on: execute_blender_code changes the scene and leaves it untouched if the script fails, get_scene_info measures size, ground contact and topology, and look returns a tiled picture from any angle. search_assets and import_asset bring in CC0 models, PBR textures and HDRIs from the three.ws catalog and Poly Haven, and generate_3d puts a new Forge model straight into the scene. (`https://github.com/nirholas/three.ws/tree/main/packages/blender-mcp#use-with-blender-kiln`) `[feature, sdk]`
+
 ## 2026-12-03
 
 - **Docs · Free LLM APIs three.ws runs on** (`/docs/free-llm-apis`): Every free LLM API behind three.ws, keyless and free-with-signup, with base URLs, model ids, free limits, a copy-paste OpenAI-client example, and how to chain them so free tiers stay reliable.

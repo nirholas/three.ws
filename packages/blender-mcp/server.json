@@ -2,7 +2,7 @@
 	"$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
 	"name": "io.github.nirholas/blender-mcp",
 	"title": "three.ws Blender",
-	"description": "Drive a local Blender headlessly: inspect, convert, render and script 3D files.",
+	"description": "Drive a local Blender headlessly: inspect, convert, render, script, and build a live scene.",
 	"websiteUrl": "https://three.ws",
 	"icons": [
 		{
@@ -18,12 +18,12 @@
 		"source": "github",
 		"subfolder": "packages/blender-mcp"
 	},
-	"version": "0.5.0",
+	"version": "0.6.0",
 	"packages": [
 		{
 			"registryType": "npm",
 			"identifier": "@three-ws/blender-mcp",
-			"version": "0.5.0",
+			"version": "0.6.0",
 			"runtimeHint": "npx",
 			"transport": {
 				"type": "stdio"
@@ -49,8 +49,21 @@
 					"isRequired": false
 				},
 				{
+					"name": "BLENDER_MCP_SESSION",
+					"description": "The live session's .blend file, which persists the scene between calls. Downloaded assets are cached in an assets/ folder beside it. Defaults to session/scene.blend in the workdir.",
+					"format": "string",
+					"isRequired": false
+				},
+				{
+					"name": "POLYHAVEN_API",
+					"description": "Poly Haven API base used by search_assets and import_asset.",
+					"format": "string",
+					"isRequired": false,
+					"default": "https://api.polyhaven.com"
+				},
+				{
 					"name": "BLENDER_MCP_ALLOW_PYTHON",
-					"description": "Set to 0 to withdraw blender_run_python, which executes caller-supplied Python inside Blender, from the advertised tool list.",
+					"description": "Set to 0 to withdraw blender_run_python and execute_blender_code, which execute caller-supplied Python inside Blender, from the advertised tool list.",
 					"format": "string",
 					"isRequired": false,
 					"default": "1"

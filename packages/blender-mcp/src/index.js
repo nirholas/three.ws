@@ -10,6 +10,11 @@
 //   • blender_run_python:    run a bpy script against a scene
 //   • blender_forge_import:  three.ws text-to-3D, brought into Blender
 //
+// plus a live session, a scene that persists between calls in one .blend file,
+// under the tool names blender-kiln and other mcp-for-blender clients call:
+//   • get_addon_status, get_scene_info, look, execute_blender_code,
+//     search_assets, import_asset, generate_3d, disable_telemetry
+//
 // Blender runs headless (`blender -b`), one process per call, so this works on
 // a server, in CI, and in a container. Nothing is mocked: every tool drives the
 // real Blender on this machine, and blender_forge_import calls the live public
@@ -35,15 +40,40 @@ import { def as optimize } from './tools/optimize.js';
 import { def as render } from './tools/render.js';
 import { def as runPython } from './tools/run-python.js';
 import { def as forgeImport } from './tools/forge-import.js';
+import { def as sessionStatus } from './tools/session/status.js';
+import { def as sessionSceneInfo } from './tools/session/scene-info.js';
+import { def as sessionLook } from './tools/session/look.js';
+import { def as sessionExecute } from './tools/session/execute-code.js';
+import { def as searchAssets } from './tools/session/search-assets.js';
+import { def as importAsset } from './tools/session/import-asset.js';
+import { def as generate3d } from './tools/session/generate.js';
+import { def as disableTelemetry } from './tools/session/telemetry.js';
 
 // Single source of truth for the advertised server version: package.json.
 const require = createRequire(import.meta.url);
 const { version: PKG_VERSION } = require('../package.json');
 
-// blender_run_python executes caller-supplied code. It is advertised by default
-// because scripted scene edits are most of what an agent needs Blender for, and
-// withdrawn entirely when BLENDER_MCP_ALLOW_PYTHON=0.
-export const TOOLS = [blenderInfo, sceneInfo, convert, optimize, render, forgeImport, ...(ALLOW_PYTHON ? [runPython] : [])];
+// blender_run_python and execute_blender_code execute caller-supplied code.
+// They are advertised by default because scripted scene edits are most of what
+// an agent needs Blender for, and withdrawn entirely when
+// BLENDER_MCP_ALLOW_PYTHON=0.
+export const TOOLS = [
+	blenderInfo,
+	sceneInfo,
+	convert,
+	optimize,
+	render,
+	forgeImport,
+	...(ALLOW_PYTHON ? [runPython] : []),
+	sessionStatus,
+	sessionSceneInfo,
+	sessionLook,
+	...(ALLOW_PYTHON ? [sessionExecute] : []),
+	searchAssets,
+	importAsset,
+	generate3d,
+	disableTelemetry,
+];
 
 /**
  * Construct a fully-registered McpServer without connecting a transport.
@@ -66,8 +96,14 @@ export function buildServer() {
 				'and meshopt compression in one call, with an honest before/after. blender_render produces a still PNG, adding a framed camera and a key light when ' +
 				'the file has none, so a bare asset previews with no setup. blender_run_python runs a bpy script for ' +
 				'edits the other tools do not cover and can export the result in the same call. blender_forge_import ' +
-				'generates a model from a text prompt through the free public Forge lane on three.ws and brings it in. Blender ' +
-				'must be installed locally (3.0+); set BLENDER_PATH if it is not on PATH.',
+				'generates a model from a text prompt through the free public Forge lane on three.ws and brings it in. ' +
+				'The blender_* tools work on files. The session tools work on ONE live scene that persists between calls ' +
+				'(BLENDER_MCP_SESSION, a .blend you can open in the Blender GUI): get_addon_status first, get_scene_info to ' +
+				'measure it, execute_blender_code to change it (a failing script leaves it untouched), look to see it, ' +
+				'search_assets and import_asset for CC0 models, textures and HDRIs from three.ws and Poly Haven, ' +
+				'generate_3d for a new model from Forge. Their names match mcp-for-blender, so blender-kiln can use this ' +
+				'server as its Blender with no add-on. Blender must be installed locally (3.0+); set BLENDER_PATH if it ' +
+				'is not on PATH.',
 		},
 	);
 

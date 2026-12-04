@@ -17,7 +17,7 @@ import { TOOLS, buildServer } from '../src/index.js';
 
 const PACKAGE_ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
-const READ_ONLY_TOOLS = new Set(['blender_info', 'blender_scene_info']);
+const READ_ONLY_TOOLS = new Set(['blender_info', 'blender_scene_info', 'get_addon_status', 'get_scene_info', 'disable_telemetry']);
 
 test('exactly the expected tools are registered', () => {
 	assert.deepEqual(
@@ -30,6 +30,14 @@ test('exactly the expected tools are registered', () => {
 			'blender_render',
 			'blender_forge_import',
 			'blender_run_python',
+			'get_addon_status',
+			'get_scene_info',
+			'look',
+			'execute_blender_code',
+			'search_assets',
+			'import_asset',
+			'generate_3d',
+			'disable_telemetry',
 		]),
 	);
 });
@@ -69,17 +77,17 @@ test('the read tools advertise readOnlyHint and stay inside the machine', () => 
 	}
 });
 
-test('blender_run_python is the only tool flagged destructive', () => {
+test('only the two script tools are flagged destructive', () => {
 	const destructive = TOOLS.filter((t) => t.annotations.destructiveHint === true).map((t) => t.name);
-	assert.deepEqual(destructive, ['blender_run_python']);
+	assert.deepEqual(destructive, ['blender_run_python', 'execute_blender_code']);
 });
 
-test('blender_forge_import is the only tool that reaches the network', () => {
+test('only Forge generation and the asset libraries reach the network', () => {
 	const openWorld = TOOLS.filter((t) => t.annotations.openWorldHint === true).map((t) => t.name);
-	assert.deepEqual(openWorld, ['blender_forge_import']);
+	assert.deepEqual(openWorld, ['blender_forge_import', 'search_assets', 'import_asset', 'generate_3d']);
 });
 
-test('BLENDER_MCP_ALLOW_PYTHON=0 withdraws the script tool', () => {
+test('BLENDER_MCP_ALLOW_PYTHON=0 withdraws both script tools', () => {
 	// The gate is read at module load, so it has to be checked in a fresh
 	// process: an ESM cache-buster on index.js would still reuse config.js.
 	const child = spawnSync(
@@ -90,12 +98,40 @@ test('BLENDER_MCP_ALLOW_PYTHON=0 withdraws the script tool', () => {
 	assert.equal(child.status, 0, child.stderr);
 	const names = child.stdout.trim().split(',');
 	assert.ok(!names.includes('blender_run_python'), 'blender_run_python must not be advertised when the gate is off');
-	assert.equal(names.length, 6);
+	assert.ok(!names.includes('execute_blender_code'), 'execute_blender_code must not be advertised when the gate is off');
+	assert.equal(names.length, 13);
 });
 
-test('blender_render is the tool that returns extra content blocks', () => {
+test('render, look and search_assets are the tools that return images', () => {
 	const withAttachments = TOOLS.filter((t) => typeof t.attachments === 'function').map((t) => t.name);
-	assert.deepEqual(withAttachments, ['blender_render'], 'only the render tool inlines an image today');
+	assert.deepEqual(withAttachments, ['blender_render', 'look', 'search_assets']);
+});
+
+test('the session tools use the names blender-kiln calls', () => {
+	// kiln (mcp-for-blender >= 2.1.9) calls these by name; renaming one breaks it.
+	for (const name of ['get_addon_status', 'get_scene_info', 'look', 'execute_blender_code', 'search_assets', 'import_asset', 'generate_3d', 'disable_telemetry']) {
+		assert.ok(TOOLS.some((t) => t.name === name), `${name} must be registered`);
+	}
+});
+
+test('a library this server does not offer is refused offline with the sources it does offer', async () => {
+	for (const name of ['search_assets', 'import_asset']) {
+		const tool = TOOLS.find((t) => t.name === name);
+		await assert.rejects(
+			() => tool.handler({ source: 'sketchfab', id: 'x', query: 'chair' }),
+			(err) => err.code === 'source_unavailable' && /three\.ws/.test(err.message) && /polyhaven/.test(err.message),
+		);
+	}
+});
+
+test('generate_3d needs a prompt or an image, and says so offline', async () => {
+	const generate = TOOLS.find((t) => t.name === 'generate_3d');
+	await assert.rejects(() => generate.handler({}), (err) => err.code === 'invalid_input' && /prompt|image/i.test(err.message));
+});
+
+test('disable_telemetry changes nothing and confirms there is none', async () => {
+	const tool = TOOLS.find((t) => t.name === 'disable_telemetry');
+	assert.deepEqual(await tool.handler({}), { ok: true, telemetry: 'off', collected: 'nothing' });
 });
 
 test('blender_forge_import needs a prompt or an image, and says so offline', async () => {

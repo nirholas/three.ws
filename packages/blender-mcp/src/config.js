@@ -41,6 +41,20 @@ export const JOB_TIMEOUT_MS = positiveNumber('BLENDER_MCP_TIMEOUT_MS', 300000);
 // path, and where per-job scratch directories are created.
 export const WORKDIR = path.resolve(env('BLENDER_MCP_WORKDIR', path.join(os.tmpdir(), 'three-ws-blender-mcp')));
 
+// The live scene the session tools (execute_blender_code, get_scene_info, look,
+// import_asset, generate_3d) share. Each call opens it and the calls that
+// change it save it back, so a scene built over many calls survives restarts
+// and can be opened in the Blender GUI at any time.
+export const SESSION_FILE = path.resolve(env('BLENDER_MCP_SESSION', path.join(WORKDIR, 'session', 'scene.blend')));
+
+// Downloaded library assets live beside the session, not in a job's scratch
+// directory, because the scene keeps referencing their texture files.
+export const ASSET_DIR = path.join(path.dirname(SESSION_FILE), 'assets');
+
+// Poly Haven's public API (CC0 models, textures, HDRIs). Its terms ask every
+// client to identify itself by name and to credit the source.
+export const POLYHAVEN_API = env('POLYHAVEN_API', 'https://api.polyhaven.com').replace(/\/+$/, '');
+
 // blender_run_python executes caller-supplied Python inside Blender with full
 // filesystem access. It is registered by default because scripted scene edits
 // are the point of driving Blender from an agent; set this to 0 in shared or

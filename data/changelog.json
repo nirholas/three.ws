@@ -2,6 +2,25 @@
 	"$comment": "Curated changelog entries for three.ws, the editorial layer of the public changelog. New PAGE launches are tracked automatically via the `added` field in data/pages.json; this file is for everything else holders care about: improvements, fixes, SDK releases, trading/payments capabilities, security work. scripts/build-page-index.mjs merges both sources into CHANGELOG.md, public/changelog.json, and public/changelog.xml. Newest first. Allowed tags: feature, improvement, fix, sdk, infra, docs, security, desktop (desktop entries become the desktop app's release notes). `link` is optional and must be a live three.ws path.",
 	"entries": [
 		{
+			"date": "2026-12-04",
+			"title": "The three.ws Blender MCP keeps a live scene and works as blender-kiln's Blender",
+			"summary": "@three-ws/blender-mcp 0.6.0 adds a live session: one Blender scene that persists between calls, so an agent can build a model over many steps with no Blender window open. It uses the tool names blender-kiln calls, so kiln can run on it with no add-on: execute_blender_code changes the scene and leaves it untouched if the script fails, get_scene_info measures size, ground contact and topology, and look returns a tiled picture from any angle. search_assets and import_asset bring in CC0 models, PBR textures and HDRIs from the three.ws catalog and Poly Haven, and generate_3d puts a new Forge model straight into the scene.",
+			"tags": [
+				"feature",
+				"sdk"
+			],
+			"link": "https://github.com/nirholas/three.ws/tree/main/packages/blender-mcp#use-with-blender-kiln"
+		},
+		{
+			"date": "2026-12-04",
+			"title": "Blender MCP model generation works for prompts Forge has already made",
+			"summary": "blender_forge_import in @three-ws/blender-mcp failed with \"returned no job id\" whenever Forge answered a prompt from its cache. It now takes the finished model from that answer and imports it straight away.",
+			"tags": [
+				"fix",
+				"sdk"
+			]
+		},
+		{
 			"date": "2026-12-03",
 			"title": "The avatar gallery shows avatars again",
 			"summary": "The public avatar gallery at /gallery had been loading an empty grid since November 28: the page script failed to start, so no avatars, search or filters appeared. It loads the full gallery again, and a new test stops the same kind of break from shipping.",

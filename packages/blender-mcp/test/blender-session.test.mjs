@@ -35,13 +35,19 @@ let workdir;
 let client;
 let fixture;
 
+// The SDK client gives up on a request after 60 s by default. A Cycles render
+// on a busy CPU can take longer, so allow what the server allows a Blender job
+// (BLENDER_MCP_TIMEOUT_MS, 300 s).
+const CALL_OPTIONS = { timeout: 300000 };
+const callRaw = (params) => client.callTool(params, undefined, CALL_OPTIONS);
+
 /** Parse the single text block an MCP tool result carries. */
 function payloadOf(result) {
 	return JSON.parse(result.content[0].text);
 }
 
 async function callTool(name, args) {
-	const result = await client.callTool({ name, arguments: args });
+	const result = await callRaw({ name, arguments: args });
 	return { isError: result.isError === true, payload: payloadOf(result) };
 }
 
@@ -95,6 +101,14 @@ test('the session advertises every tool with a schema', { skip: SKIP }, async ()
 		'blender_render',
 		'blender_run_python',
 		'blender_scene_info',
+		'disable_telemetry',
+		'execute_blender_code',
+		'generate_3d',
+		'get_addon_status',
+		'get_scene_info',
+		'import_asset',
+		'look',
+		'search_assets',
 	]);
 	for (const tool of tools) {
 		assert.equal(tool.inputSchema.type, 'object', `${tool.name} must publish an object schema`);
@@ -203,7 +217,7 @@ test('an unsupported output format fails with an actionable message', { skip: SK
 
 test('blender_render hands the image back inline so the caller can see it', { skip: SKIP }, async () => {
 	const output = path.join(workdir, 'inline.png');
-	const result = await client.callTool({
+	const result = await callRaw({
 		name: 'blender_render',
 		arguments: { input: fixture, output, samples: 4, resolution: [1024, 1024] },
 	});
@@ -220,7 +234,7 @@ test('blender_render hands the image back inline so the caller can see it', { sk
 });
 
 test('inline_image: false suppresses the image block', { skip: SKIP }, async () => {
-	const result = await client.callTool({
+	const result = await callRaw({
 		name: 'blender_render',
 		arguments: { input: fixture, output: path.join(workdir, 'no-inline.png'), samples: 4, resolution: [160, 160], inline_image: false },
 	});
@@ -352,7 +366,7 @@ test('blender_optimize honours compress: none', { skip: SKIP }, async () => {
 });
 
 test('blender_render returns one image per view from a single launch', { skip: SKIP }, async () => {
-	const result = await client.callTool({
+	const result = await callRaw({
 		name: 'blender_render',
 		arguments: { input: fixture, output: path.join(workdir, 'orbit.png'), samples: 4, resolution: [128, 128], views: 4 },
 	});

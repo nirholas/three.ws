@@ -15,7 +15,7 @@ startCommand:
       threeWsApiKey:
         type: string
         title: three.ws API key
-        description: Needed by blender_forge_import, because making a model on three.ws needs a free account. Create one at https://three.ws/dashboard/api-keys. The local Blender tools work without it.
+        description: Needed by blender_forge_import and generate_3d, because making a model on three.ws needs a free account. Create one at https://three.ws/dashboard/api-keys. The local Blender tools work without it.
     required: []
   commandFunction: |
     (config) => ({

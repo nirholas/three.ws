@@ -1,14 +1,36 @@
 {
-	"generated_at": "2026-12-03T23:03:57.997Z",
+	"generated_at": "2026-12-04T10:01:30.348Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4904,
+	"total": 4906,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-04",
+			"type": "update",
+			"title": "Blender MCP model generation works for prompts Forge has already made",
+			"summary": "blender_forge_import in @three-ws/blender-mcp failed with \"returned no job id\" whenever Forge answered a prompt from its cache. It now takes the finished model from that answer and imports it straight away.",
+			"link": null,
+			"tags": [
+				"fix",
+				"sdk"
+			]
+		},
+		{
+			"date": "2026-12-04",
+			"type": "update",
+			"title": "The three.ws Blender MCP keeps a live scene and works as blender-kiln's Blender",
+			"summary": "@three-ws/blender-mcp 0.6.0 adds a live session: one Blender scene that persists between calls, so an agent can build a model over many steps with no Blender window open. It uses the tool names blender-kiln calls, so kiln can run on it with no add-on: execute_blender_code changes the scene and leaves it untouched if the script fails, get_scene_info measures size, ground contact and topology, and look returns a tiled picture from any angle. search_assets and import_asset bring in CC0 models, PBR textures and HDRIs from the three.ws catalog and Poly Haven, and generate_3d puts a new Forge model straight into the scene.",
+			"link": "https://github.com/nirholas/three.ws/tree/main/packages/blender-mcp#use-with-blender-kiln",
+			"tags": [
+				"feature",
+				"sdk"
+			]
+		},
 		{
 			"date": "2026-12-03",
 			"type": "launch",
@@ -1532,27 +1554,6 @@
 			"tags": [
 				"improvement",
 				"infra"
-			]
-		},
-		{
-			"date": "2026-11-26",
-			"type": "update",
-			"title": "Forge seeds you can paste, check and reuse",
-			"summary": "The Forge page has a Seed field under Engine. Leave it empty for a new random model every time, or paste a seed to get the same model again; it remembers the seed after a reload and tells you right away if a value is not a whole number from 0 to 4294967295. After each run it shows the seed that run used, with a button to keep it. The API now refuses an out-of-range seed with that same message instead of quietly changing it, so two different seeds can no longer come back as the same model, and every engine now gets a seed it actually accepts.",
-			"link": "/forge",
-			"tags": [
-				"feature",
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-26",
-			"type": "update",
-			"title": "Forge skips Google's image service instantly while it is refusing, and brings it back on its own",
-			"summary": "Forge paints a reference picture from your prompt before it builds the 3D model, and Google's image service goes first. When Google refuses for a reason that will not clear in seconds, such as a billing hold, Forge now notices after one try and moves straight to the next image service for every later request, with no wait. A busy service is tried again exactly when Google says, an outage is retried after a short pause, and a prompt Google declines for content reasons no longer sets the whole service aside. Once the pause is over a single request checks whether Google is back, and Forge returns to it without a restart. Forge also checks every picture before using it, so a blank or broken image is replaced instead of turning into a broken model.",
-			"link": "/forge",
-			"tags": [
-				"fix"
 			]
 		}
 	]
