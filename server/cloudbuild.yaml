@@ -12,7 +12,12 @@
 #   npm run deploy:gcp
 #   # or directly:
 #   gcloud builds submit --config server/cloudbuild.yaml \
-#     --region us-central1 --project "${GCP_PROJECT:-three-ws}"
+#     --region global --project "${GCP_PROJECT:-three-ws}"
+#
+# The build runs in the global region: project three-ws (free trial) refuses
+# every machine above e2-medium in us-central1, us-east1 and us-south1, but
+# global runs the E2_HIGHCPU_32 set below (probed 2026-12-04). The deploy step
+# still targets Cloud Run in us-central1.
 #
 # Every project-specific value below (image path, runtime and build service
 # accounts) derives from $PROJECT_ID, so the same file deploys to whichever
