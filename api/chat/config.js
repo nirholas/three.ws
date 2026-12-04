@@ -2,7 +2,7 @@ import { sql } from '../_lib/db.js';
 import { env } from '../_lib/env.js';
 import { cors, json, method, wrap, error, readJson, rateLimited } from '../_lib/http.js';
 import { limits, clientIp } from '../_lib/rate-limit.js';
-import { constantTimeEquals } from '../_lib/crypto.js';
+import { verifyAdminKey, hashAdminKey } from '../_lib/admin-key-hash.js';
 import { isLiveFreeModel, pickDefaultFreeModel } from '../_lib/openrouter-free.js';
 import { z } from 'zod';
 
@@ -48,7 +48,13 @@ async function withLiveDefaultModel(config) {
 
 const bodySchema = z.object({
 	name: z.string().trim().min(1).max(100),
-	logo_url: z.string().url().max(500).nullable().optional(),
+	logo_url: z
+		.string()
+		.url()
+		.max(500)
+		.refine((u) => /^https:\/\//i.test(u), 'logo_url must be an https URL')
+		.nullable()
+		.optional(),
 	accent_color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#6366f1'),
 	tagline: z.string().trim().max(200).optional(),
 	default_model: z.string().trim().min(1).max(100).optional(),
@@ -76,8 +82,11 @@ export default wrap(async (req, res) => {
 	if (!adminKey) return error(res, 503, 'not_configured', 'Admin key is not configured');
 
 	const provided = (req.headers['x-admin-key'] || '').trim();
-	if (!provided || !constantTimeEquals(provided, adminKey))
-		return error(res, 403, 'forbidden', 'invalid admin key');
+	const verdict = verifyAdminKey(provided, adminKey);
+	if (!verdict.ok) return error(res, 403, 'forbidden', 'invalid admin key');
+	// A plaintext row from before hashing is upgraded on its first successful use.
+	// The env key is never written to the table.
+	const rehash = verdict.needsRehash && configRow?.admin_key ? hashAdminKey(provided) : null;
 
 	let body;
 	try {
@@ -124,6 +133,10 @@ export default wrap(async (req, res) => {
 			updated_at    = now()
 		RETURNING name, logo_url, accent_color, tagline, default_model, agent_id, system_prompt, updated_at
 	`;
+
+	if (rehash) {
+		await sql`UPDATE chat_brand_config SET admin_key = ${rehash} WHERE key = 'global' AND admin_key = ${provided}`;
+	}
 
 	return json(res, 200, { data: row });
 });
