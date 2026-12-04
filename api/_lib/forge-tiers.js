@@ -698,9 +698,16 @@ export function freeLaneCandidates(p, tierId, userImages, subjectClass = null, c
 	// fallthrough. A no-op on deployments without the worker URLs (those lanes are
 	// filtered by freeLaneUsable anyway) and off by default — unset the flag to
 	// restore today's tier-named ordering instantly.
-	const prioritized = selfHostPrimary()
+	const partitioned = selfHostPrimary()
 		? [...ordered.filter(isSelfHostBackend), ...ordered.filter((id) => !isSelfHostBackend(id))]
 		: ordered;
+	// FORGE_HOSTED_FIRST: the free hosted NVIDIA TRELLIS lane leads, so a text
+	// prompt costs no GPU time; our own workers stay behind it as fallthrough.
+	// The hosted lane is text-only and is filtered out below for photo
+	// submissions, which therefore keep the order above unchanged.
+	const prioritized = hostedFirst()
+		? ['nvidia', ...partitioned.filter((id) => id !== 'nvidia')]
+		: partitioned;
 	const seen = new Set();
 	const out = [];
 	for (const id of prioritized) {
@@ -843,6 +850,15 @@ export function preferFreeReconstruct() {
 // GCP credits it controls instead of the rate-limited hosted NVIDIA NIM allocation.
 // OFF by default (opt-in per the credit-window rollout) and reversible — unset
 // FORGE_SELFHOST_PRIMARY to fall straight back to today's ordering with no redeploy.
+// Hosted-first routing (cost cut, 2026-12-04): when ON, the free hosted NVIDIA
+// lane is tried before every GPU worker for text prompts. Off by default; unset
+// FORGE_HOSTED_FIRST to return to the order above with no redeploy.
+export function hostedFirst() {
+	const v = readEnv('FORGE_HOSTED_FIRST');
+	if (v == null || v === '') return false;
+	return /^(1|true|on|yes)$/i.test(String(v).trim());
+}
+
 export function selfHostPrimary() {
 	const v = readEnv('FORGE_SELFHOST_PRIMARY');
 	if (v == null || v === '') return false;
