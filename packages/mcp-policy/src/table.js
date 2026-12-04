@@ -510,6 +510,7 @@ export const POLICY = {
 		segment_model: w('assets'),
 		retexture_model: w('assets'),
 		retexture_region: w('assets'),
+		generate_tileable_texture: w('assets'),
 		auto_rig_model: w('assets'),
 		pose_model: r('assets'),
 		direct_prompt: w('assets'),

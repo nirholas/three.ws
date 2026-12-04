@@ -1358,6 +1358,30 @@
 				"removed": 0,
 				"total": 836
 			}
+		},
+		{
+			"date": "2026-12-04",
+			"added": {
+				"blender-mcp": [
+					"disable_telemetry",
+					"execute_blender_code",
+					"generate_3d",
+					"get_addon_status",
+					"get_scene_info",
+					"import_asset",
+					"look",
+					"search_assets"
+				],
+				"mcp-3d": [
+					"generate_tileable_texture"
+				]
+			},
+			"removed": {},
+			"counts": {
+				"added": 9,
+				"removed": 0,
+				"total": 845
+			}
 		}
 	]
 }
