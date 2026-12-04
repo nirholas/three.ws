@@ -1,7 +1,6 @@
-// api/_lib/cron-profile.js: the essentials-only cron switch (owner directive
-// 2026-12-03, docs/ops/essentials-only.md). Every essential id must name a cron
-// that really exists, the default must be essentials, CRON_PROFILE=all must
-// restore everything, and the server gate must hold off a disabled cron without
+// api/_lib/cron-profile.js: the essentials-only cron switch. Every essential
+// id must name a cron that really exists, the default must be essentials,
+// CRON_PROFILE=all must restore everything, and the server gate must hold off a disabled cron without
 // touching its handler while still passing the clock and the essentials.
 
 import { describe, it, expect } from 'vitest';

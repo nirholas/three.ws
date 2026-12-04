@@ -524,7 +524,7 @@ app.use(express.raw({ type: 'application/octet-stream', limit: BODY_LIMIT }));
 app.use(cronEdgeAuth());
 // Essentials-only cron profile (api/_lib/cron-profile.js): an authenticated hit
 // on a cron the profile holds off answers 200 skipped without loading the
-// handler. CRON_PROFILE=all restores every cron. docs/ops/essentials-only.md.
+// handler. CRON_PROFILE=all restores every cron.
 app.use(cronProfileGate({ isCronPath }));
 
 app.use(async (req, res) => {

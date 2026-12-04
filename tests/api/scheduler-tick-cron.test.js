@@ -24,7 +24,7 @@ const { isCronEnabled } = await import('../../api/_lib/cron-profile.js');
 const SCHEDULED = '2026-11-26T10:00:04Z';
 const { crons } = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8'));
 const allDue = dueCrons(crons, new Date('2026-11-26T10:00:00Z')).due.map((d) => d.path);
-// The default essentials profile (docs/ops/essentials-only.md) fires only the
+// The default essentials profile (api/_lib/cron-profile.js) fires only the
 // essential crons; the rest are held and reported, never requested.
 const expectedDue = allDue.filter((p) => isCronEnabled(p, {}));
 const expectedHeld = allDue.filter((p) => !isCronEnabled(p, {}));

@@ -1,8 +1,7 @@
-// Which scheduled jobs are allowed to run. Owner directive 2026-12-03: the
-// company has no revenue, so production runs only what keeps the essentials
-// working (the site, avatars, the API, x402 payments and Forge) and every other
-// cron is switched off until it earns its cost back. The plan, the per-service
-// cost findings and the restore steps are in docs/ops/essentials-only.md.
+// Which scheduled jobs are allowed to run. By default production runs only the
+// crons that keep the essentials working (the site, avatars, the API, x402
+// payments and Forge); every other cron is switched off until it is turned back
+// on with the env below.
 //
 // The switch is enforced in two places so neither cron transport can bypass it:
 //   1. server/index.mjs mounts cronProfileGate() right after the cron auth gate,

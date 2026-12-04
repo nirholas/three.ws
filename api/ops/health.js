@@ -240,7 +240,7 @@ export default wrap(async (req, res) => {
 			return {
 				id: cron.id,
 				label: cron.label,
-				// Held off by the cron profile (docs/ops/essentials-only.md): a
+				// Held off by the cron profile (api/_lib/cron-profile.js): a
 				// switched-off cron is expected to go quiet, so it never counts
 				// as failing.
 				disabled: !isCronEnabled(cron.driven_by || cron.id),

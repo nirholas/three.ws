@@ -28,7 +28,7 @@ export default wrapCron(
 
 		const tick = tickMinute(req.headers['x-cloudscheduler-scheduletime']);
 		const { due: dueAll, invalid } = dueCrons(declaredCrons(), tick);
-		// The cron profile (docs/ops/essentials-only.md) decides which due crons
+		// The cron profile (api/_lib/cron-profile.js) decides which due crons
 		// actually fire; held-off ones cost nothing, not even a loopback request.
 		const { enabled: due, disabled: held } = partitionCrons(dueAll);
 		const profile = readCronProfile().mode;
