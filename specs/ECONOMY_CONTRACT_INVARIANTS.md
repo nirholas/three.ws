@@ -235,6 +235,17 @@ documented in [`contracts/knock-escrow/README.md`](../contracts/knock-escrow/REA
 | KE-8 | `fee_bps` can never exceed `MAX_FEE_BPS` (1000, ten percent), enforced in both `initialize` and `set_config`, so an authority cannot set a fee that takes every future answer. |
 | KE-9 | Shutting a door stops new knocks but does not touch knocks already in flight: those are still owed an answer or a refund. Closing up shop is not an escape from either. |
 | KE-10 | A `KnockRecord` snapshots the fee in force when it was made, so raising the fee cannot reprice money that is already parked. The new fee applies only to knocks created after it lands. |
+| KE-11 | A third party depositing tokens into a knock's vault cannot stop it settling. Refund and refuse return the vault's whole balance to the sender, and an answer pays the owner everything above the fee, so a vault is always closable. |
+
+## event_markets_stake (`EM-*`)
+
+[`contracts/event-markets-stake/src/lib.rs`](../contracts/event-markets-stake/src/lib.rs).
+Parimutuel staking pools. Proved against the real compiled bytecode in
+[`contracts/program-tests/tests/event_markets_stake.rs`](../contracts/program-tests/tests/event_markets_stake.rs).
+
+| Id | Invariant |
+|---|---|
+| EM-1 | Nobody can block a pool id by creating its vault token account before the pool exists. A front-run vault is adopted by `create_pool`, and it is still owned by the pool and holds the pool's mint. |
 
 ---
 
