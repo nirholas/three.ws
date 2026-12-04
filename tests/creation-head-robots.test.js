@@ -15,7 +15,7 @@ const SHELL = `<!doctype html><html lang="en"><head>
 <title>3D Model · three.ws</title>
 <meta name="description" content="A 3D model on three.ws." />
 <link rel="canonical" href="https://three.ws/creations" />
-</head><body></body></html>`;
+</head><body><section id="mp-info" aria-label="Model information"></section></body></html>`;
 
 const base = {
 	id: 'aaaaaaaa-0000-4000-8000-000000000001',
@@ -51,5 +51,28 @@ describe('creation head robots', () => {
 		const html = rewriteCreationHead(shell, { ...base, visibility: 'unlisted' });
 		expect(html.match(/<meta name="robots"/g)).toHaveLength(1);
 		expect(robots(html)).toBe('noindex, follow');
+	});
+});
+
+describe('creation head title and heading', () => {
+	const long = 'a sea turtle gliding with flippers spread, textured shell with mossy green-brown scutes, calm expression, soft underwater rim light';
+	const title = (html) => /<title>([^<]*)<\/title>/.exec(html)?.[1] ?? '';
+
+	it('keeps the title under 70 characters for a long prompt', () => {
+		const html = rewriteCreationHead(SHELL, { ...base, prompt: long, visibility: 'public' });
+		expect(title(html).length).toBeLessThanOrEqual(70);
+		expect(title(html)).toMatch(/ · 3D Model · three\.ws$/);
+	});
+
+	it('leaves a short name whole in the title', () => {
+		const html = rewriteCreationHead(SHELL, { ...base, visibility: 'public' });
+		expect(title(html)).toBe('A brass astrolabe with engraved star charts · 3D Model · three.ws');
+	});
+
+	it('serves one H1 with the full name and the description before scripts run', () => {
+		const html = rewriteCreationHead(SHELL, { ...base, prompt: long, visibility: 'public' });
+		expect(html.match(/<h1\b/g)).toHaveLength(1);
+		expect(/<h1 class="mp-title">([^<]*)<\/h1>/.exec(html)[1]).toMatch(/^A sea turtle gliding with flippers spread/);
+		expect(html).toMatch(/<p class="mp-kicker">3D model on three\.ws/);
 	});
 });

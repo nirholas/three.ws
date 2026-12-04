@@ -62,6 +62,18 @@ function promptExcerpt(prompt, max = 160) {
 	return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:.]+$/, '')}…`;
 }
 
+// A <title> past ~60 characters is cut in results. The name (up to 90 chars)
+// keeps its full length in the H1 and JSON-LD; the title takes its opening on a
+// word boundary, leaving room for the " · 3D Model · three.ws" suffix.
+const TITLE_NAME_MAX = 44;
+function titleName(name) {
+	const n = String(name || '').trim();
+	if (n.length <= TITLE_NAME_MAX) return n;
+	const cut = truncateChars(n, TITLE_NAME_MAX);
+	const space = cut.lastIndexOf(' ');
+	return `${(space > TITLE_NAME_MAX * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:.]+$/, '')}…`;
+}
+
 /**
  * Everything the head needs, derived from one public creation record (the
  * shape both getPublicCreation and GET /api/forge-creation return).
@@ -114,7 +126,7 @@ export function creationMeta(creation, origin = ORIGIN) {
 		],
 		origin,
 	);
-	return { pageUrl, title: `${name} · 3D Model · three.ws`, name, description, imageAlt, image, imageIsPoster: Boolean(poster), jsonLd, breadcrumb };
+	return { pageUrl, title: `${titleName(name)} · 3D Model · three.ws`, name, description, imageAlt, image, imageIsPoster: Boolean(poster), jsonLd, breadcrumb };
 }
 
 // Replace a whole tag matched by `re`, or queue it for insertion before
@@ -185,7 +197,16 @@ export function rewriteCreationHead(html, creation, origin = ORIGIN) {
 	);
 	head = head.replace(/<\/head>/i, () => `\t${missing.join('\n\t')}\n</head>`);
 
-	return html.slice(0, headMatch.index) + head + html.slice(headMatch.index + headMatch[0].length);
+	let out = html.slice(0, headMatch.index) + head + html.slice(headMatch.index + headMatch[0].length);
+	// The info column is drawn by src/model-page.js, so the raw HTML had no
+	// heading and no prose for a crawler that does not run scripts (most AI
+	// fetchers). Seed it with the model's H1 and description; the page script
+	// replaces the section's contents on hydrate, so nothing renders twice.
+	out = out.replace(
+		/(<section\b[^>]*\bid=["']mp-info["'][^>]*>)(\s*)(<\/section>)/i,
+		(_m, open, _ws, close) => `${open}<h1 class="mp-title">${htmlEscape(m.name)}</h1><p class="mp-kicker">${d}</p>${close}`,
+	);
+	return out;
 }
 
 /**
