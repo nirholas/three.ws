@@ -60,6 +60,47 @@ and error/success variants. Messages are set via `textContent`, never HTML.
 **Why it exists.** 67 copies of a single-slot `function toast()`, most without
 an ARIA live region, each re-declaring the same inline `cssText`.
 
+### `src/shared/confirm-action.js`: confirm dialogs and hold-to-confirm
+
+```js
+import { confirmAction } from './shared/confirm-action.js';
+
+if (!(await confirmAction({
+	title: `Delete agent "${name}"?`,
+	message: 'This cannot be undone.',
+	confirmLabel: 'Delete agent',
+	tone: 'danger', // red confirm button, role="alertdialog", focus starts on Cancel
+	hold: true,     // irreversible: the confirm button must be pressed and held
+}))) return;
+```
+
+Resolves `true` only on a real confirmation; Escape, the close button, the
+backdrop and Cancel resolve `false`. Built on the `<dialog>` `Modal`
+(`src/shared/modal.js`), so it gets the native focus trap and returns focus to
+the trigger. Title and message go in via `textContent`; newlines in `message`
+are kept.
+
+With `hold: true` the confirm button shows a 12-segment bar that fills over
+`holdMs` (default 1200) while it is held with a pointer, Space or Enter, and
+drains if released early. A bare activation with no press (screen readers,
+switch access, voice control) arms the button and announces it; a second
+activation within 6 seconds confirms (WCAG 2.5.1). `attachHold(button, opts)`
+exposes the same behaviour for a button outside a dialog.
+
+When to use what:
+
+- `hold: true` for anything that cannot be undone: deleting an agent, avatar,
+  strategy or plan; revoking an API key; on-chain transfers and sweeps;
+  replacing a wallet; voiding a market.
+- `tone: 'danger'` without hold for reversible but disruptive actions:
+  disconnecting an integration, unlinking a wallet, unfreezing spending.
+- The default tone for a neutral "are you sure".
+
+**Why it exists.** Native `confirm()` can't be styled. It blocks the main
+thread, gets suppressed after repeated prompts, and treats "delete this agent"
+the same as any other prompt, so one reflexive Enter destroys data. Never add
+a new `window.confirm()` call; use this.
+
 ### `src/shared/fuzzy.js` — fuzzy search
 
 Backed by [`@leeoniya/ufuzzy`](https://www.npmjs.com/package/@leeoniya/ufuzzy)
