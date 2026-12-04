@@ -17,6 +17,11 @@ describe('assistant prompt', () => {
 		expect(p).toContain('app0: App 0');
 		expect(p).not.toContain('app199');
 	});
+	it('names the surface it is docked in, the desktop by default', () => {
+		expect(systemPrompt([])).toContain('built into the three.ws desktop in');
+		expect(systemPrompt([], { place: 'the three.ws Hub' })).toContain('built into the three.ws Hub in');
+		expect(systemPrompt([], { agent: { name: 'Nova' }, place: 'the three.ws Hub' })).toContain('inside the three.ws Hub.');
+	});
 	it('speaks as a chosen agent', () => {
 		const p = systemPrompt([], { agent: { name: 'Nova' } });
 		expect(p).toMatch(/^You are Nova/);

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en" data-discovery="off">
+	<head>
+		<script>/* three.ws theme boot, no-flash; runtime in /theme-switcher.js */(function(){try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+		<title>Hub · three.ws</title>
+		<meta
+			name="description"
+			content="One workspace for everything on three.ws: generate 3D models, build and chat with AI agents, launch and trade on Solana, track markets and DeFi, and manage your wallet, side by side in tabs with an assistant docked beside them."/>
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="three.ws" />
+		<meta property="og:url" content="https://three.ws/hub" />
+		<meta property="og:title" content="Hub · three.ws" />
+		<meta
+			property="og:description"
+			content="3D, AI agents, trading, markets, DeFi and your wallet in one workspace. Open any tool in a tab and keep the assistant beside it."/>
+		<meta property="og:image" content="https://three.ws/api/page-og?s=main&amp;t=Hub&amp;d=3D%2C+AI+agents%2C+trading%2C+markets%2C+DeFi+and+your+wallet+in+one+workspace.&amp;p=%2Fhub" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:site" content="@trythreews" />
+		<meta name="twitter:title" content="Hub · three.ws" />
+		<meta
+			name="twitter:description"
+			content="3D, AI agents, trading, markets, DeFi and your wallet in one workspace. Open any tool in a tab and keep the assistant beside it."/>
+		<meta name="twitter:image" content="https://three.ws/api/page-og?s=main&amp;t=Hub&amp;d=3D%2C+AI+agents%2C+trading%2C+markets%2C+DeFi+and+your+wallet+in+one+workspace.&amp;p=%2Fhub" />
+		<meta name="theme-color" content="#0a0a0a" />
+		<link rel="icon" href="/favicon.ico" sizes="any" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="stylesheet" href="/tokens.css" />
+		<link rel="stylesheet" href="/fonts/fonts.css" />
+		<link rel="stylesheet" href="/src/hub/hub.css" />
+		<link rel="canonical" href="https://three.ws/hub" />
+		<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"three.ws Hub","description":"One workspace for 3D, AI agents, trading, markets, DeFi and your wallet on three.ws.","url":"https://three.ws/hub","applicationCategory":"DesignApplication","operatingSystem":"Web","isPartOf":{"@type":"WebSite","@id":"https://three.ws/#website","name":"three.ws","url":"https://three.ws"}}</script>
+		<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+		<meta property="og:locale" content="en_US" />
+		<meta property="og:image:alt" content="Hub · three.ws" />
+	</head>
+	<body class="hub-body">
+		<a class="hub-skip" href="#hub-main">Skip to the workspace</a>
+		<div class="hub-app" id="hub" data-list="on" data-assist="off" data-sheet="off">
+			<nav class="hub-rail" aria-label="Domains">
+				<a class="hub-brand" href="/hub" aria-label="three.ws Hub home" data-hub-home>
+					<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3.5 8v8L12 21l8.5-5V8z"/><path d="M12 3v18M3.5 8 12 13l8.5-5"/></svg>
+				</a>
+				<ul class="hub-rail-list" id="hub-rail" role="list"></ul>
+				<a class="hub-rail-foot" href="/?view=desktop" title="Switch to the web desktop">
+					<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+					<span>Desktop</span>
+				</a>
+			</nav>
+
+			<header class="hub-top">
+				<button type="button" class="hub-icon-btn hub-list-toggle" id="hub-list-toggle" aria-controls="hub-list" aria-expanded="true" aria-label="Hide the tool list" title="Toggle the tool list"></button>
+				<div class="hub-search" role="search">
+					<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+					<input id="hub-q" type="search" role="combobox" aria-expanded="false" aria-controls="hub-results" aria-autocomplete="list" aria-label="Search every tool and page" placeholder="Search every tool, market and page" autocomplete="off" spellcheck="false" />
+					<kbd class="hub-kbd" id="hub-kbd" aria-hidden="true">Ctrl K</kbd>
+					<div class="hub-results" id="hub-results" role="listbox" aria-label="Search results" hidden></div>
+				</div>
+				<div class="hub-top-end">
+					<a class="hub-chip" id="hub-credits" href="/credits" data-open data-title="Credits" hidden></a>
+					<a class="hub-chip" href="/login?next=%2Fhub" data-auth="out">Sign in</a>
+					<a class="hub-chip hub-account" href="/dashboard" data-open data-title="Dashboard" data-auth="in" id="hub-account" hidden><span data-auth-name>Dashboard</span></a>
+					<button type="button" class="hub-assist-btn" id="hub-assist-btn" aria-controls="hub-assist" aria-expanded="false">
+						<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></svg>
+						<span>Assistant</span>
+					</button>
+				</div>
+			</header>
+
+			<aside class="hub-list" id="hub-list" aria-label="Tools in this domain">
+				<div class="hub-list-body" id="hub-list-body" aria-busy="true">
+					<div class="hub-skel-list" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+				</div>
+			</aside>
+
+			<main class="hub-main" id="hub-main" tabindex="-1">
+				<div class="hub-tabbar">
+					<div class="hub-tabs" id="hub-tabs" role="tablist" aria-label="Open tools"></div>
+					<div class="hub-tab-tools" id="hub-tab-tools" hidden>
+						<button type="button" class="hub-icon-btn" id="hub-reload" aria-label="Reload this tool" title="Reload"></button>
+						<button type="button" class="hub-icon-btn" id="hub-pin" aria-pressed="false" aria-label="Pin this tool" title="Pin"></button>
+						<a class="hub-icon-btn" id="hub-popout" target="_blank" rel="noopener" aria-label="Open this tool as a full page in a new tab" title="Open as a full page"></a>
+					</div>
+				</div>
+				<div class="hub-stage" id="hub-stage">
+					<section class="hub-home" id="hub-home" aria-labelledby="hub-home-title">
+						<div class="hub-hero">
+							<p class="hub-kicker">three.ws Hub</p>
+							<h1 class="hub-title" id="hub-home-title">3D, agents, markets and money. One workspace.</h1>
+							<form class="hub-prompt" id="hub-prompt">
+								<label class="hub-visually-hidden" for="hub-prompt-input">What do you want to do?</label>
+								<textarea id="hub-prompt-input" rows="2" maxlength="1000" placeholder="Describe a 3D model, ask a question, or say what you want to get done"></textarea>
+								<div class="hub-prompt-row">
+									<p class="hub-prompt-hint" id="hub-prompt-hint">Enter asks the assistant. Shift and Enter adds a line.</p>
+									<div class="hub-prompt-actions">
+										<button type="button" class="hub-btn" data-intent="find" disabled>Search tools</button>
+										<button type="button" class="hub-btn" data-intent="make" disabled>Make it in 3D</button>
+										<button type="submit" class="hub-btn hub-btn-primary" data-intent="ask" disabled>Ask the assistant</button>
+									</div>
+								</div>
+							</form>
+						</div>
+						<div class="hub-home-grid" id="hub-domain-cards" aria-busy="true">
+							<div class="hub-skel-cards" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+						</div>
+						<section class="hub-new" aria-labelledby="hub-new-title">
+							<h2 class="hub-h2" id="hub-new-title">New on three.ws</h2>
+							<div class="hub-new-grid" id="hub-new" aria-busy="true">
+								<div class="hub-skel-cards hub-skel-cards-sm" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+							</div>
+						</section>
+					</section>
+				</div>
+			</main>
+
+			<aside class="hub-assist" id="hub-assist" aria-label="Assistant" hidden></aside>
+			<button type="button" class="hub-scrim" id="hub-scrim" aria-label="Close the tool list" tabindex="-1" hidden></button>
+			<div class="hub-toast" id="hub-toast" role="status" aria-live="polite"></div>
+		</div>
+		<noscript>
+			<div class="hub-noscript">
+				<p>The Hub needs JavaScript to open tools in tabs. Every tool is also a page of its own:</p>
+				<p><a href="/everything">Browse everything by goal</a> · <a href="/sitemap">All pages</a> · <a href="/create">Create</a> · <a href="/chat">Chat</a> · <a href="/markets">Markets</a></p>
+			</div>
+		</noscript>
+		<script src="/nav-auth.js"></script>
+		<script type="module" src="/src/hub/main.js"></script>
+	</body>
+</html>

@@ -3,7 +3,9 @@
 // open any desktop app it suggests ([[open:app]] tags), and can hand the
 // conversation to any public three.ws agent so the visitor talks to that
 // agent's own brain. The shell calls toggleAssistant({ root, anchor, launchId, toast }).
-// See README.md.
+// A host other than the desktop (the Hub) may also pass `apps` (what the
+// assistant may open), `place` (what it is docked in), `onClose`, and can hand
+// it a prompt with askAssistant(ctx, text). See README.md.
 
 import './assistant.css';
 import { icon } from '../icons.js';
@@ -13,9 +15,7 @@ import { SUGGESTIONS, hidePartialTag, parseActions, renderMarkdown, systemPrompt
 
 const STORE = 'tws-assistant:v1';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const APPS = ALL_APPS.filter((a) => a.id && a.title && !a.hidden);
-const KNOWN = new Set(APPS.map((a) => a.id));
-const appTitle = (id) => APPS.find((a) => a.id === id)?.title || id;
+const DESKTOP_APPS = ALL_APPS.filter((a) => a.id && a.title && !a.hidden);
 
 function loadState() {
 	try {
@@ -35,7 +35,7 @@ function saveState(s) {
 }
 
 /** Stream one reply. `onText(textSoFar)` fires as chunks land. */
-async function streamChat({ message, history, agent, signal, onText }) {
+async function streamChat({ message, history, agent, apps, place, signal, onText }) {
 	const r = await fetch('/api/chat', {
 		method: 'POST',
 		credentials: 'same-origin',
@@ -45,8 +45,8 @@ async function streamChat({ message, history, agent, signal, onText }) {
 			message,
 			history: trimHistory(history),
 			...(agent ? { agentId: agent.id } : {}),
-			system_prompt: systemPrompt(APPS, { agent }),
-			context: { modelName: agent?.name || 'three.ws assistant', currentEnvironment: 'three.ws desktop' },
+			system_prompt: systemPrompt(apps, place ? { agent, place } : { agent }),
+			context: { modelName: agent?.name || 'three.ws assistant', currentEnvironment: place || 'three.ws desktop' },
 		}),
 	});
 	if (r.status === 429) throw new Error('Too many messages in a short time. Wait a minute, then try again.');
@@ -106,7 +106,16 @@ export function closeAssistant() {
 	panel?.close();
 }
 
+/** Open the assistant if it is closed, then send `text` as the visitor's message. */
+export function askAssistant(ctx, text) {
+	if (!panel) panel = open(ctx);
+	panel.ask(text);
+}
+
 function open(ctx) {
+	const APPS = Array.isArray(ctx.apps) ? ctx.apps.filter((a) => a.id && a.title) : DESKTOP_APPS;
+	const KNOWN = new Set(APPS.map((a) => a.id));
+	const appTitle = (id) => APPS.find((a) => a.id === id)?.title || id;
 	const state = loadState();
 	let busy = null;
 	const el = document.createElement('aside');
@@ -273,6 +282,8 @@ function open(ctx) {
 				message,
 				history,
 				agent: state.agent,
+				apps: APPS,
+				place: ctx.place,
 				signal: ctrl.signal,
 				onText: (t) => {
 					reply.content = t;
@@ -361,6 +372,7 @@ function open(ctx) {
 		ctx.anchor?.setAttribute?.('aria-expanded', 'false');
 		el.classList.remove('in');
 		setTimeout(() => el.remove(), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220);
+		ctx.onClose?.();
 	}
-	return { el, close };
+	return { el, close, ask };
 }
