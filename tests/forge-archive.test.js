@@ -134,6 +134,17 @@ describe('listArchive', () => {
 		expect(counts).toEqual([...counts].sort((a, b) => b - a));
 	});
 
+	it('shows the subject a person typed, without the framing the seed pipeline appends', async () => {
+		const { composeSeedPrompt } = await import('../api/_lib/seed-prompts.js');
+		const avatar = await seed({ prompt: composeSeedPrompt({ prompt: 'a locksmith in a utility vest', category: 'avatar' }) });
+		const prop = await seed({ prompt: composeSeedPrompt({ prompt: 'a brass rabbit paperweight', category: 'accessory' }) });
+		const typed = await seed({ prompt: 'a knight, full body visible from head to feet' });
+		const byId = Object.fromEntries((await listArchive({})).items.map((x) => [x.id, x.prompt]));
+		expect(byId[avatar]).toBe('a locksmith in a utility vest');
+		expect(byId[prop]).toBe('a brass rabbit paperweight');
+		expect(byId[typed]).toBe('a knight, full body visible from head to feet');
+	});
+
 	it('attaches the caption and a signed-in creator, and nothing for an anonymous one', async () => {
 		const uid = crypto.randomUUID();
 		await holder.db.sql`insert into users (id, username, display_name) values (${uid}, 'maker', 'The Maker')`;

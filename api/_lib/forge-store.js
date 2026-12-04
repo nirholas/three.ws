@@ -30,6 +30,7 @@ import { stripFloorSlab } from './glb-floor-slab.js';
 import { fitBbox } from './glb-bbox-fit.js';
 import { compressGlb, deliveryCompressionOptions } from './glb-compress.js';
 import { classifyModelCategory } from './forge-classify.js';
+import { stripSeedFraming } from './seed-prompts.js';
 import { cleanupGlb } from './glb-cleanup.js';
 import { derivePbrChannels } from './glb-pbr-derive.js';
 import { fetchUpstream, fetchUpstreamPublic } from './upstream-fetch.js';
@@ -2023,7 +2024,7 @@ export async function listArchive({ limit = 24, sort = 'fresh', category = null,
 	const page = rows.slice(0, capped);
 	const items = page.map((r) => ({
 		id: r.id,
-		prompt: r.prompt,
+		prompt: stripSeedFraming(r.prompt),
 		caption: r.caption || null,
 		preview_image_url: normalizeStoredUrl(r.preview_image_url),
 		model_category: r.model_category ?? 'other',

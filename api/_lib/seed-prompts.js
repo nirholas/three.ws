@@ -544,6 +544,19 @@ export function composeSeedPrompt(entry) {
 	return `${base}, ${framing}`;
 }
 
+// The subject alone, for display: composeSeedPrompt's framing is stored with
+// the generated model, but a visitor wants to read (and remix) what was asked
+// for, not the rigging directives. Only the exact suffixes are removed, so a
+// prompt someone typed that merely mentions "full body" is left untouched.
+const FRAMING_SUFFIXES = [`, ${AVATAR_FRAMING}`, `, ${ACCESSORY_FRAMING}`];
+export function stripSeedFraming(prompt) {
+	const text = String(prompt ?? '');
+	for (const suffix of FRAMING_SUFFIXES) {
+		if (text.endsWith(suffix) && text.length > suffix.length) return text.slice(0, -suffix.length).trim();
+	}
+	return text;
+}
+
 // Deterministic id for a prompt — the batch runner's checkpoint key and the
 // avatar slug seed. Stable across runs because it is derived from the prompt
 // text itself, so re-running a batch never re-generates a completed item.
