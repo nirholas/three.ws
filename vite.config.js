@@ -1319,6 +1319,7 @@ const appConfig = {
 				'avatar-sdk': resolve(__dirname, 'pages/avatar-sdk.html'),
 				'avatar-cli': resolve(__dirname, 'pages/avatar-cli.html'),
 				'rig-doctor': resolve(__dirname, 'pages/rig-doctor.html'),
+				faketoshi: resolve(__dirname, 'pages/faketoshi.html'),
 				crawl: resolve(__dirname, 'pages/crawl.html'),
 				brain: resolve(__dirname, 'pages/brain.html'),
 				'agent-studio': resolve(__dirname, 'pages/agent-studio.html'),

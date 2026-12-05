@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-04T10:39:00.789Z",
+	"generated_at": "2026-12-05T00:39:56.614Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -43,6 +43,7 @@
 				"paths": [
 					"/",
 					"/what-is",
+					"/hub",
 					"/everything",
 					"/create",
 					"/forge",
@@ -115,13 +116,25 @@
 				{
 					"path": "/",
 					"title": "Home",
-					"description": "The three.ws web desktop: a taskbar, Start menu and windows that open every part of the platform, from making a 3D agent to the marketplace.",
+					"description": "Every public 3D model made on three.ws in an image-first archive: browse by category, sort by latest or most liked, open any model in 3D, or type a sentence and the Forge makes one.",
 					"added": "2026-04-16",
 					"auth": null,
 					"indexable": true,
 					"tags": [],
 					"showcase": false,
 					"priority": 1,
+					"job": "explore"
+				},
+				{
+					"path": "/desktop",
+					"title": "Desktop",
+					"description": "The three.ws web desktop: a taskbar, Start menu and windows that open every part of the platform, with a 3D campus to walk in as your avatar.",
+					"added": "2026-12-04",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.6,
 					"job": "explore"
 				},
 				{
@@ -1010,6 +1023,18 @@
 					"tags": [],
 					"showcase": false,
 					"priority": 0.8,
+					"job": "explore"
+				},
+				{
+					"path": "/hub",
+					"title": "Hub",
+					"description": "One workspace for everything on three.ws: 3D generation, AI agents, launching and trading on Solana, markets, DeFi and your wallet. Open any tool in a tab, search every page, and keep the assistant docked beside your work.",
+					"added": "2026-12-04",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.9,
 					"job": "explore"
 				},
 				{
@@ -2848,6 +2873,18 @@
 					"tags": [],
 					"showcase": true,
 					"priority": 0.7,
+					"job": "worlds"
+				},
+				{
+					"path": "/faketoshi",
+					"title": "Faketoshi Lab",
+					"description": "Forge an ECDSA signature that verifies against Satoshi's genesis key without his private key, replay his real 2009 signature, trigger the legacy SIGHASH_SINGLE bug, and check any claimed signature proof yourself. Then watch the same trick fail against a Solana Ed25519 address. Runs in your browser.",
+					"added": "2026-12-05",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": true,
+					"priority": 0.6,
 					"job": "worlds"
 				}
 			]
@@ -10539,6 +10576,18 @@
 					"title": "Docs · Multi-agent scenes",
 					"description": "Load two or more characters at once, each with its own brain, memory, and persona, sharing one stage. How turn-taking works, how the scene is described to each brain, and what it costs to run.",
 					"added": null,
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.6,
+					"job": null
+				},
+				{
+					"path": "/docs/hub",
+					"title": "Docs · The Hub",
+					"description": "How the /hub workspace puts 3D, AI agents, trading, markets, DeFi and your wallet in one window: the domain rail, tabs that frame the real pages, search, the docked assistant, shareable tab links, and how a new page is placed in a domain.",
+					"added": "2026-12-04",
 					"auth": null,
 					"indexable": true,
 					"tags": [],

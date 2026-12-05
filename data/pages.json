@@ -2021,6 +2021,15 @@
 					"changefreq": "weekly",
 					"showcase": true,
 					"added": "2026-09-05"
+				},
+				{
+					"path": "/faketoshi",
+					"title": "Faketoshi Lab",
+					"description": "Forge an ECDSA signature that verifies against Satoshi's genesis key without his private key, replay his real 2009 signature, trigger the legacy SIGHASH_SINGLE bug, and check any claimed signature proof yourself. Then watch the same trick fail against a Solana Ed25519 address. Runs in your browser.",
+					"priority": 0.6,
+					"changefreq": "monthly",
+					"showcase": true,
+					"added": "2026-12-05"
 				}
 			]
 		},

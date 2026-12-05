@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<script>/* three.ws theme boot - no-flash; runtime in /theme-switcher.js */(function(){try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Faketoshi Lab &middot; Forge a Satoshi signature, then see why it proves nothing &middot; three.ws</title>
+		<meta
+			name="description"
+			content="Forge an ECDSA signature that verifies against Satoshi's genesis key in your browser, replay his real 2009 signature, trigger the SIGHASH_SINGLE bug, and check any claimed proof yourself. Then watch the same trick fail against a Solana Ed25519 key."
+		/>
+		<meta name="theme-color" content="#000000" />
+
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="three.ws" />
+		<meta property="og:title" content="Faketoshi Lab &middot; Forge a Satoshi signature" />
+		<meta property="og:description" content="A signature that verifies against Satoshi's key, made in one click without his private key. Learn the three ways fake proof gets made and check any claim yourself." />
+		<meta property="og:url" content="https://three.ws/faketoshi" />
+		<meta property="og:image" content="https://three.ws/api/page-og?s=build&amp;t=Faketoshi+Lab&amp;d=Forge+a+signature+that+verifies+against+Satoshi%27s+key%2C+then+see+exactly+why+it+proves+nothing.&amp;p=%2Ffaketoshi" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content="Faketoshi Lab &middot; three.ws" />
+		<meta name="twitter:description" content="Forge a signature that verifies against Satoshi's key, then see exactly why it proves nothing." />
+		<meta name="twitter:site" content="@trythreews" />
+		<meta name="twitter:image" content="https://three.ws/api/page-og?s=build&amp;t=Faketoshi+Lab&amp;d=Forge+a+signature+that+verifies+against+Satoshi%27s+key%2C+then+see+exactly+why+it+proves+nothing.&amp;p=%2Ffaketoshi" />
+		<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+		<meta property="og:locale" content="en_US" />
+		<meta property="og:image:alt" content="Faketoshi Lab - three.ws" />
+
+		<link rel="canonical" href="https://three.ws/faketoshi" />
+		<link rel="icon" href="/favicon.ico" sizes="any" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+		<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="stylesheet" href="/style.css" />
+		<link rel="stylesheet" href="/nav.css" />
+		<link rel="stylesheet" href="/footer.css" />
+		<link rel="stylesheet" href="/fonts/fonts.css" />
+		<link rel="stylesheet" href="/mobile.css" />
+		<link rel="stylesheet" href="/faketoshi.css" />
+		<script defer src="/footer-newsletter.js"></script>
+
+		<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Faketoshi Lab","description":"Interactive lab showing how ECDSA signatures can be forged against a known public key when only a hash is checked, how real signatures get replayed, how the legacy SIGHASH_SINGLE bug works, and why Ed25519 resists the same trick. Includes a claim checker.","url":"https://three.ws/faketoshi","applicationCategory":"EducationalApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isPartOf":{"@type":"WebSite","@id":"https://three.ws/#website","name":"three.ws","url":"https://three.ws"}}]}</script>
+	</head>
+	<body>
+		<header><div id="nav-container"></div></header>
+
+		<main class="ft">
+			<!-- The bench: the forgery runs on load, so the first screen is the result. -->
+			<section class="ft-hero" aria-labelledby="ft-title">
+				<div class="ft-wrap">
+					<p class="ft-kicker">Cryptography lab &middot; runs in your browser</p>
+					<h1 class="ft-title" id="ft-title">This signature verifies against Satoshi's key.<br /><span>Nobody used his private key to make it.</span></h1>
+					<p class="ft-lede">
+						If someone shows you a public key, a signature and a hash, and asks you to accept that as proof, this
+						page makes the same kind of proof for any key in one click. It shows what was forged, why the check
+						still passes, and what a real proof needs instead.
+					</p>
+
+					<div class="ft-controls" role="group" aria-label="Forgery settings">
+						<label class="ft-field">
+							<span class="ft-label">Public key</span>
+							<select id="ft-key" class="ft-input"></select>
+						</label>
+						<fieldset class="ft-seg" aria-label="Construction">
+							<legend class="ft-label">Construction</legend>
+							<label><input type="radio" name="ft-method" value="two-scalar" checked /><span>Two scalars</span></label>
+							<label><input type="radio" name="ft-method" value="one-scalar" /><span>One scalar</span></label>
+						</fieldset>
+						<button type="button" id="ft-forge" class="ft-btn ft-btn-primary">Forge another <kbd>F</kbd></button>
+					</div>
+					<label class="ft-field ft-custom" id="ft-custom-wrap" hidden>
+						<span class="ft-label">Your public key (hex), then Enter</span>
+						<input id="ft-custom" class="ft-input" type="text" spellcheck="false" autocomplete="off" placeholder="04... or 02... / 03..." />
+					</label>
+					<p class="ft-keynote" id="ft-keynote"></p>
+
+					<div class="ft-bench">
+						<article class="ft-exhibit" aria-labelledby="ft-exhibit-h">
+							<header class="ft-exhibit-head">
+								<h2 id="ft-exhibit-h">Exhibit A</h2>
+								<span class="ft-tag" id="ft-method-tag"></span>
+							</header>
+							<dl class="ft-vals" id="ft-vals" aria-live="polite">
+								<div><dt>Public key</dt><dd id="ft-v-pub"></dd></div>
+								<div><dt>r</dt><dd id="ft-v-r"></dd></div>
+								<div><dt>s</dt><dd id="ft-v-s"></dd></div>
+								<div><dt>Hash z</dt><dd id="ft-v-z"></dd></div>
+								<div><dt>DER</dt><dd id="ft-v-der"></dd></div>
+								<div><dt>Message</dt><dd class="ft-unknown">None. Nobody knows a message that hashes to z, the forger included.</dd></div>
+							</dl>
+							<div class="ft-copyrow">
+								<button type="button" class="ft-btn ft-btn-ghost" data-copy="sig">Copy r||s</button>
+								<button type="button" class="ft-btn ft-btn-ghost" data-copy="der">Copy DER</button>
+								<button type="button" class="ft-btn ft-btn-ghost" data-copy="z">Copy z</button>
+								<button type="button" class="ft-btn ft-btn-ghost" id="ft-to-inspector">Check it in the inspector</button>
+							</div>
+						</article>
+
+						<div class="ft-verdicts">
+							<article class="ft-verdict" data-state="warn" aria-labelledby="ft-va-h">
+								<p class="ft-stamp" aria-hidden="true">Valid</p>
+								<h3 id="ft-va-h">Verifier given only the hash</h3>
+								<p class="ft-verdict-sum">Checks <code>(r, s)</code> against <code>z</code>. Passes.</p>
+								<ul class="ft-math" id="ft-va-math"></ul>
+							</article>
+							<article class="ft-verdict" data-state="danger" aria-labelledby="ft-vb-h">
+								<p class="ft-stamp" aria-hidden="true">Rejected</p>
+								<h3 id="ft-vb-h">Verifier given a real message</h3>
+								<label class="ft-field ft-field-tight">
+									<span class="ft-label">Message the forger claims</span>
+									<input id="ft-claim" class="ft-input" type="text" value="I am Satoshi Nakamoto" spellcheck="false" />
+								</label>
+								<ul class="ft-math" id="ft-vb-math"></ul>
+							</article>
+						</div>
+					</div>
+					<p class="ft-proof-line" id="ft-proof-line"></p>
+				</div>
+			</section>
+
+			<!-- Step-by-step: the same numbers as the bench, explained. -->
+			<section class="ft-section" aria-labelledby="ft-how-h">
+				<div class="ft-wrap">
+					<h2 class="ft-h2" id="ft-how-h">How the forgery works</h2>
+					<p class="ft-p">
+						ECDSA verification takes a hash <code>z</code>, not a message. The verifier computes
+						<code>u1 = z/s</code> and <code>u2 = r/s</code>, then checks whether the x-coordinate of
+						<code>u1&middot;G + u2&middot;P</code> equals <code>r</code>. A forger who may choose <code>z</code> works
+						backwards from that equation. The values below are from Exhibit A.
+					</p>
+					<ol class="ft-steps" id="ft-steps"></ol>
+					<p class="ft-p ft-note">
+						The catch for the forger: <code>z</code> comes out of the arithmetic at the end. Hitting a chosen value,
+						such as the hash of a real sentence, or of a transaction, would mean finding a message whose SHA-256 is a
+						number the forger cannot choose. That is a preimage attack on SHA-256, and nobody can do it.
+					</p>
+				</div>
+			</section>
+
+			<!-- The three ways fake proof gets made. -->
+			<section class="ft-section ft-section-alt" aria-labelledby="ft-three-h">
+				<div class="ft-wrap">
+					<h2 class="ft-h2" id="ft-three-h">Three ways fake proof gets made</h2>
+					<p class="ft-p">Each one shows a signature that really does verify against the key it names, and proves nothing.</p>
+
+					<div class="ft-cases">
+						<article class="ft-case" aria-labelledby="ft-c1-h">
+							<p class="ft-case-n">1</p>
+							<h3 id="ft-c1-h">Forged over a bare hash</h3>
+							<p>Exhibit A above. It verifies, but there is no message behind <code>z</code>. Anyone can make one for any public key, in milliseconds.</p>
+							<p class="ft-case-tell"><strong>How to spot it:</strong> the claimant offers a hash instead of the message, or the "message" cannot be shown to hash to <code>z</code>.</p>
+						</article>
+
+						<article class="ft-case" aria-labelledby="ft-c2-h">
+							<p class="ft-case-n">2</p>
+							<h3 id="ft-c2-h">Replayed from the chain</h3>
+							<p>
+								Every coin Satoshi spent put a genuine signature on the public chain. The one below comes from
+								block 170: the payment of 10 BTC to Hal Finney on 12 January 2009. It is real, and it signs that
+								payment, not anything said today.
+							</p>
+							<dl class="ft-vals ft-vals-compact" id="ft-replay"></dl>
+							<div class="ft-copyrow">
+								<button type="button" class="ft-btn ft-btn-ghost" id="ft-replay-load">Check it in the inspector</button>
+							</div>
+							<p class="ft-case-tell"><strong>How to spot it:</strong> search the chain for the <code>r</code> value. The inspector below does this for you.</p>
+						</article>
+
+						<article class="ft-case" aria-labelledby="ft-c3-h">
+							<p class="ft-case-n">3</p>
+							<h3 id="ft-c3-h">The SIGHASH_SINGLE bug</h3>
+							<p>
+								Bitcoin's original signature hash had a quirk. With the <code>SIGHASH_SINGLE</code> flag on an input
+								that has no matching output, it skipped hashing and returned the number 1. A signature over that
+								constant fits every transaction that hits the same case. The demo below uses a throwaway key and
+								made-up coins. Nothing touches a real chain.
+							</p>
+							<button type="button" id="ft-single-run" class="ft-btn">Run with a new key</button>
+							<div class="ft-single" id="ft-single" aria-live="polite"></div>
+							<p class="ft-case-tell">
+								<strong>How to spot it:</strong> the digest is <code>0x01</code> followed by 31 zero bytes. Segwit inputs
+								(<a href="https://github.com/bitcoin/bips/blob/master/bip-0143.mediawiki" rel="noopener">BIP143</a>)
+								hash every case properly and cannot hit this.
+							</p>
+						</article>
+					</div>
+				</div>
+			</section>
+
+			<!-- Claim inspector: paste what someone posted, get the verdict. -->
+			<section class="ft-section" id="inspector" aria-labelledby="ft-insp-h">
+				<div class="ft-wrap">
+					<h2 class="ft-h2" id="ft-insp-h">Check a claim yourself</h2>
+					<p class="ft-p">
+						Paste the public key and signature you were shown. If you also have the message, choose the message
+						option. The inspector says which of the cases above it is, or confirms that it is a genuine signature
+						over that exact message.
+					</p>
+					<form class="ft-inspector" id="ft-inspector" novalidate>
+						<label class="ft-field">
+							<span class="ft-label">Public key (hex)</span>
+							<input id="ft-i-pub" class="ft-input" type="text" spellcheck="false" autocomplete="off" placeholder="04... or 02... / 03..." required />
+						</label>
+						<label class="ft-field">
+							<span class="ft-label">Signature</span>
+							<textarea id="ft-i-sig" class="ft-input" rows="3" spellcheck="false" placeholder="r||s as 128 hex characters, DER hex, or base64 from signmessage" required></textarea>
+						</label>
+						<fieldset class="ft-seg" aria-label="What else you were given">
+							<legend class="ft-label">You were also given</legend>
+							<label><input type="radio" name="ft-i-mode" value="message" checked /><span>A message</span></label>
+							<label><input type="radio" name="ft-i-mode" value="hash" /><span>Only a hash</span></label>
+						</fieldset>
+						<label class="ft-field" id="ft-i-msg-wrap">
+							<span class="ft-label">Message, exactly as signed</span>
+							<textarea id="ft-i-msg" class="ft-input" rows="2" spellcheck="false" placeholder="The full text, character for character"></textarea>
+						</label>
+						<label class="ft-field" id="ft-i-hash-wrap" hidden>
+							<span class="ft-label">Hash z (64 hex characters)</span>
+							<input id="ft-i-hash" class="ft-input" type="text" spellcheck="false" autocomplete="off" placeholder="0x..." />
+						</label>
+						<div class="ft-copyrow">
+							<button type="submit" class="ft-btn ft-btn-primary">Check</button>
+							<button type="button" class="ft-btn ft-btn-ghost" id="ft-i-clear">Clear</button>
+						</div>
+					</form>
+					<div class="ft-result" id="ft-result" role="status" aria-live="polite" data-state="idle">
+						<p class="ft-result-title">Nothing checked yet</p>
+						<p class="ft-result-body">Paste a claim above, or load Exhibit A or the block 170 signature with the buttons in the sections above.</p>
+					</div>
+				</div>
+			</section>
+
+			<!-- Solana: the same move against Ed25519. -->
+			<section class="ft-section ft-section-alt" aria-labelledby="ft-sol-h">
+				<div class="ft-wrap">
+					<h2 class="ft-h2" id="ft-sol-h">Why the trick fails on Solana</h2>
+					<p class="ft-p">
+						Solana addresses are Ed25519 public keys. An Ed25519 verifier never accepts a hash from outside. It
+						takes the message itself and computes <code>k = SHA-512(R || A || M)</code> from the signature's own
+						<code>R</code>. A forger can still pick <code>s</code> and <code>k</code> and set
+						<code>R = s&middot;B - k&middot;A</code>, but then the verifier hashes that <code>R</code> and gets a
+						different <code>k</code>. Choosing <code>R</code> first and hoping for the right <code>k</code> is a
+						guess against a 2<sup>252</sup> space.
+					</p>
+					<form class="ft-sol" id="ft-sol" novalidate>
+						<label class="ft-field">
+							<span class="ft-label">Solana address</span>
+							<input id="ft-s-addr" class="ft-input" type="text" spellcheck="false" autocomplete="off" required />
+						</label>
+						<label class="ft-field">
+							<span class="ft-label">Message to forge</span>
+							<input id="ft-s-msg" class="ft-input" type="text" spellcheck="false" value="I control this address" />
+						</label>
+						<div class="ft-copyrow">
+							<button type="submit" class="ft-btn ft-btn-primary">Try the forgery</button>
+						</div>
+					</form>
+					<div class="ft-result" id="ft-s-result" role="status" aria-live="polite" data-state="idle">
+						<p class="ft-result-title">Ready</p>
+						<p class="ft-result-body">The address starts on the $THREE mint. Any Solana address works.</p>
+					</div>
+				</div>
+			</section>
+
+			<!-- What real proof is. -->
+			<section class="ft-section" aria-labelledby="ft-real-h">
+				<div class="ft-wrap">
+					<h2 class="ft-h2" id="ft-real-h">What real proof looks like</h2>
+					<ul class="ft-real">
+						<li>
+							<h3>A message chosen by someone else</h3>
+							<p>
+								A challenger picks fresh text, for example today's date and a newspaper headline. The key holder signs it
+								with standard tooling (<code>signmessage</code> in Bitcoin Core) and publishes the full text and the
+								signature. Anyone checks it with <code>verifymessage</code>. Nothing is taken on trust, and no hash is
+								handed over in place of the message.
+							</p>
+						</li>
+						<li>
+							<h3>Coins that move</h3>
+							<p>
+								The block 1 coinbase has never been spent. Moving it in a transaction that also commits to a public
+								statement would be undeniable, because the network itself checks that signature against a hash it
+								computes.
+							</p>
+						</li>
+						<li>
+							<h3>Even then, only the key is proven</h3>
+							<p>A valid signature shows control of a private key today. It says nothing about who generated that key in 2009.</p>
+						</li>
+					</ul>
+				</div>
+			</section>
+
+			<section class="ft-section ft-credits" aria-labelledby="ft-cred-h">
+				<div class="ft-wrap">
+					<h2 class="ft-h3" id="ft-cred-h">Sources and credits</h2>
+					<ul>
+						<li><a href="https://github.com/albacorelabs/FakeToshi" rel="noopener">albacorelabs/FakeToshi</a>: the two-scalar forgery against the genesis key.</li>
+						<li><a href="https://gist.github.com/DavidBurkett/48e28469401526c25d715be3e29b6c14" rel="noopener">David Burkett's gist</a>: the same forgery verified with an unmodified library verifier.</li>
+						<li><a href="https://gist.github.com/AdamISZ/8dacbbab7525af07c0ca3f12e2262c72" rel="noopener">Adam Gibson's gist</a>: the one-scalar construction and DER output.</li>
+						<li><a href="https://blog.wizsec.jp/2023/07/ppap2.html" rel="noopener">WIZSEC</a>: how fake signature proofs have been presented in practice.</li>
+						<li><a href="https://github.com/bitcoin/bips/blob/master/bip-0143.mediawiki" rel="noopener">BIP143</a>: the segwit signature hash that retired the SIGHASH_SINGLE quirk.</li>
+					</ul>
+					<p class="ft-p ft-note">
+						Elliptic-curve math runs on <a href="https://github.com/paulmillr/noble-curves" rel="noopener">@noble/curves</a>,
+						and every verdict is checked by its verifier as well as by the step-by-step math shown here. Chain data is
+						embedded in the page from blocks 0, 1, 9 and 170. Nothing you type leaves your browser.
+						Source: <a href="https://github.com/nirholas/three.ws/tree/main/src/faketoshi" rel="noopener">src/faketoshi</a>.
+					</p>
+				</div>
+			</section>
+		</main>
+
+		<footer class="h-footer-horizon" role="contentinfo" aria-label="Site footer">
+			<div class="h-footer-glow-line" aria-hidden="true"></div>
+			<div class="h-footer-floor" aria-hidden="true"></div>
+			<div id="footer-content"></div>
+		</footer>
+
+		<script src="/nav.js" defer></script>
+		<script type="module" src="/src/faketoshi-page.js"></script>
+		<script src="/brand.js" defer></script>
+		<div id="footer-container"></div>
+		<script src="/footer.js"></script>
+		<script type="module" src="/i18n.js"></script>
+	</body>
+</html>
