@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-05",
+			"title": "The Telegram channel gets every commit and update again",
+			"summary": "Since 3 December the three.ws Telegram channel had stopped receiving new commits and changelog updates. The feed now runs on its own free host instead of our Google Cloud servers. Every commit to main gets its own message with its preview card, and every update is announced once the release that ships it is live. It picks up exactly where the channel stopped, so nothing is posted twice, and anything from the last three days that was missed goes out first.",
+			"tags": ["fix", "infra"],
+			"link": "https://t.me/three_ws"
+		},
+		{
+			"date": "2026-12-05",
 			"title": "Forge only spends your allowance on work it actually did",
 			"summary": "A generation, rig or editing tool call that Forge turned away or failed before doing any work no longer uses up your hourly or daily allowance. That covers a request our own checks refused, an image provider that declined, every engine being down, a busy provider and a full world. A job an engine accepted and then failed is handed back once, the first time you see it fail. Every limit message now says which limit it was, how many seconds to wait and, for the paid daily cap, the exact time it resets, with the standard RateLimit headers for apps. Limits follow your account, so a made-up client id or a forwarded address cannot open a fresh allowance, and the editing tools share one bucket per account. If our limit store goes down, Forge keeps working and the limits stay in place, counted on each server instead. The full list of limits is in the Forge docs.",
 			"tags": ["fix", "improvement"],

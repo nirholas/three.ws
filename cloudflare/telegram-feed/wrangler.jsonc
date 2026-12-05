@@ -1,0 +1,40 @@
+// three.ws Telegram feed: posts every commit on main and every deployed
+// changelog entry to the community channel, on Cloudflare's free Workers plan.
+// See README.md.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "three-ws-telegram-feed",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-20",
+  "workers_dev": true,
+  "send_metrics": false,
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "TELEGRAM_FEED",
+        "class_name": "TelegramFeed"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      // SQLite-backed, which is what the free plan offers.
+      "tag": "v1",
+      "new_sqlite_classes": ["TelegramFeed"]
+    }
+  ],
+  "triggers": {
+    "crons": ["*/5 * * * *"]
+  },
+  "vars": {
+    // The public channel. The bot must be an admin of it.
+    "TELEGRAM_CHAT_ID": "@three_ws",
+    // Deploy-gated: this file only changes when a deploy ships new entries.
+    "CHANGELOG_FEED_URL": "https://three.ws/changelog-recent.json"
+  },
+  // Secrets (wrangler secret put): TELEGRAM_BOT_TOKEN (required),
+  // GITHUB_TOKEN (optional, lifts GitHub's 60 requests/hour shared-IP limit).
+  "observability": {
+    "enabled": true
+  }
+}

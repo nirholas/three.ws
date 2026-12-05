@@ -13,8 +13,9 @@
 // even when GitHub is rate-limited, so every failure here resolves to null and
 // the caller posts the message it would have posted anyway.
 
-import { linkCommits, entryKey, fetchGitHubCommits } from '../../packages/shipfeed/src/index.js';
+import { fetchGitHubCommits } from '../../packages/shipfeed/src/index.js';
 import { fetchUpstream } from './upstream-fetch.js';
+import { provenanceFromCommits } from './changelog-telegram-core.js';
 
 const REPO = 'nirholas/three.ws';
 const COMMIT_LIMIT = 300;
@@ -64,33 +65,13 @@ export async function recentCommits(options = {}) {
  *   empty when commits are unavailable, so callers need no special case
  */
 export async function provenanceByEntry(entries, options = {}) {
-	const out = new Map();
-	if (!Array.isArray(entries) || entries.length === 0) return out;
+	if (!Array.isArray(entries) || entries.length === 0) return new Map();
 
 	// `commits` present but null means "the caller already tried and failed";
 	// absent means "read them yourself". Coalescing the two would send a test,
 	// or a caller handling its own outage, back out to the network.
 	const commits = 'commits' in options ? options.commits : await recentCommits();
-	if (!commits || commits.length === 0) return out;
-
-	const { byEntry } = linkCommits(entries, commits);
-	for (const entry of entries) {
-		const bucket = byEntry.get(entryKey(entry));
-		if (!bucket || bucket.commits.length === 0) continue;
-		const first = bucket.commits[0];
-		const last = bucket.commits[bucket.commits.length - 1];
-		const range = `${first.shortSha}..${last.shortSha}`;
-		out.set(entryKey(entry), {
-			count: bucket.commits.length,
-			range,
-			// A one-commit range has nothing to compare against, so link the commit.
-			compareUrl:
-				bucket.commits.length === 1
-					? `https://github.com/${REPO}/commit/${first.sha}`
-					: `https://github.com/${REPO}/compare/${first.sha}...${last.sha}`,
-		});
-	}
-	return out;
+	return provenanceFromCommits(entries, commits);
 }
 
 /** Reset the process cache. Tests use this; production never needs it. */

@@ -22,16 +22,19 @@
 // flood the channels with backlog.
 //
 // Message formats are kept byte-identical to the manual scripts.
+//
+// The Telegram lane's selection, format and run loop live in
+// changelog-telegram-core.js, which the free Cloudflare Worker in
+// cloudflare/telegram-feed/ drives too. Run one Telegram host at a time: while
+// the Worker is deployed, keep this cron out of CRON_EXTRA.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { sql } from './db.js';
 import { provenanceByEntry } from './ship-provenance.js';
+import { entryKey, pendingEntries, runChangelogTelegramLane, slugify } from './changelog-telegram-core.js';
 
 import { fetchUpstream } from './upstream-fetch.js';
-const CUTOFF_DAYS = 3;
-const TELEGRAM_LIMIT = 8; // per run; Bot API allows ~20 msg/min per chat
-const TELEGRAM_PACE_MS = 3500;
 const X_LIMIT = 3; // per run
 const X_PACE_MS = 10000;
 const X_DAILY_CAP = 15; // free tier caps user writes at ~17/24h, stay under
@@ -50,12 +53,10 @@ const ANCHOR_TEXT = [
 	'full log: https://three.ws/changelog',
 ].join('\n');
 
-export const entryKey = (e) => `${e.date}:${e.title}`;
-
-function slugify(title, date) {
-	const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
-	return date + '-' + slug;
-}
+// The Telegram lane's selection, format and loop live in
+// changelog-telegram-core.js, shared with the free Cloudflare Worker in
+// cloudflare/telegram-feed/. Re-exported here for the X lane and existing callers.
+export { entryKey, pendingEntries, formatTelegramMessage } from './changelog-telegram-core.js';
 
 export function loadFeed() {
 	return JSON.parse(readFileSync(join(process.cwd(), 'public', 'changelog.json'), 'utf8'));
@@ -111,74 +112,11 @@ export async function releaseLock() {
 	await setState(LOCK_KEY, { until: 0 });
 }
 
-// --- shared selection ------------------------------------------------------
-
-function cutoffDate() {
-	return new Date(Date.now() - CUTOFF_DAYS * 86400000).toISOString().slice(0, 10);
-}
-
-export function pendingEntries(feed, posted, limit, { newestWin = false, accept = () => true } = {}) {
-	const cutoff = cutoffDate();
-	// The posted-set is keyed by entryKey, so it can only suppress an entry that
-	// went out on an EARLIER tick. Two feed entries sharing one key are both
-	// unposted when the batch is built, and the send loop posts each of them:
-	// the community channel gets the identical announcement twice. That is not
-	// hypothetical, `data/changelog.json` has carried six such pairs, one of
-	// them added the day this guard was written. Collapse them here, keeping the
-	// first, so a duplicated feed entry costs a wasted line in the data file
-	// rather than a repeated message to every subscriber.
-	const seen = new Set();
-	const unposted = feed.entries
-		.filter((e) => !posted.has(entryKey(e)) && e.date >= cutoff && e.type !== 'launch' && accept(e))
-		.filter((e) => {
-			const key = entryKey(e);
-			if (seen.has(key)) return false;
-			seen.add(key);
-			return true;
-		})
-		.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-	// Both lanes pass newestWin, keeping the NEWEST entries when over the limit;
-	// without it the OLDEST win. Either way the batch posts in chronological order.
-	const pending = newestWin ? unposted.slice(-limit) : unposted.slice(0, limit);
-	return { pending, backlog: unposted.length };
-}
-
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // --- Telegram lane ----------------------------------------------------------
 
-const escapeHtml = (s) =>
-	String(s).replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]);
-
-/**
- * @param {object} e changelog entry
- * @param {{count: number, compareUrl: string}} [provenance] the commits behind
- *   this entry, from api/_lib/ship-provenance.js. Optional on purpose: an
- *   announcement must still go out when GitHub cannot be read, so the footer
- *   line simply does not appear rather than the message failing to send.
- */
-export function formatTelegramMessage(e, provenance = null) {
-	const detailUrl = `https://three.ws/changelog/${slugify(e.title, e.date)}`;
-	const label = e.type === 'launch' ? 'New on three.ws' : 'Update';
-	const hashtags = (e.type === 'launch' ? ['launch'] : e.tags).map((t) => `#${t}`).join(' ');
-	const shipped =
-		provenance && provenance.count > 0
-			? [
-					'',
-					`shipped in <a href="${provenance.compareUrl}">${provenance.count} commit${provenance.count === 1 ? '' : 's'}</a>`,
-				]
-			: [];
-	return [
-		`<b>${escapeHtml(label)}: ${escapeHtml(e.title)}</b>`,
-		'',
-		escapeHtml(e.summary),
-		...shipped,
-		'',
-		`<a href="${detailUrl}">${escapeHtml(detailUrl.replace('https://', ''))}</a> · ${escapeHtml(e.date)} · ${escapeHtml(hashtags)}`,
-	].join('\n');
-}
-
-async function sendTelegram(botToken, chatId, text) {
+async function sendTelegram(botToken, chatId, text, linkPreview) {
 	const res = await fetchUpstream(`https://api.telegram.org/bot${botToken}/sendMessage`, {
 		method: 'POST',
 		headers: { 'content-type': 'application/json' },
@@ -186,7 +124,7 @@ async function sendTelegram(botToken, chatId, text) {
 			chat_id: chatId,
 			text,
 			parse_mode: 'HTML',
-			link_preview_options: { is_disabled: false, prefer_small_media: true },
+			link_preview_options: linkPreview,
 		}),
 		signal: AbortSignal.timeout(TELEGRAM_TIMEOUT_MS),
 	}, { name: 'telegram', timeoutMs: 10_000, attempts: 2, okWhen: () => true });
@@ -200,36 +138,15 @@ export async function pushTelegramLane(feed) {
 	const botToken = process.env.TELEGRAM_BOT_TOKEN;
 	const chatId = process.env.TELEGRAM_CHANGELOG_CHAT_ID;
 	if (!botToken || !chatId) return { skipped: 'not_configured' };
-
-	let state = await getState('changelog_push_telegram');
-	if (!state) {
-		// First run: adopt the manual script's committed state so nothing
-		// already announced is announced twice.
-		state = { posted: loadRepoState('changelog-telegram-state.json')?.posted || [] };
-		await setState('changelog_push_telegram', state);
-	}
-	const posted = new Set(state.posted);
-	const { pending, backlog } = pendingEntries(feed, posted, TELEGRAM_LIMIT, { newestWin: true });
-	if (pending.length === 0) return { posted: 0, backlog };
-
-	// One GitHub read covers the whole batch, and an unreachable GitHub simply
-	// means no footer: the announcement itself never waits on it.
-	const provenance = await provenanceByEntry(pending).catch(() => new Map());
-
-	let sent = 0;
-	try {
-		for (const e of pending) {
-			await sendTelegram(botToken, chatId, formatTelegramMessage(e, provenance.get(entryKey(e))));
-			posted.add(entryKey(e));
-			sent++;
-			await setState('changelog_push_telegram', { posted: [...posted] });
-			await sleep(TELEGRAM_PACE_MS);
-		}
-	} catch (err) {
-		// State was persisted after every send, so the next tick resumes cleanly.
-		return { posted: sent, backlog, error: String(err?.message || err) };
-	}
-	return { posted: sent, backlog };
+	return runChangelogTelegramLane({
+		feed,
+		getState: () => getState('changelog_push_telegram'),
+		setState: (state) => setState('changelog_push_telegram', state),
+		// First run: adopt the manual script's committed state.
+		initialPosted: () => loadRepoState('changelog-telegram-state.json')?.posted || [],
+		provenance: (pending) => provenanceByEntry(pending),
+		send: (text, linkPreview) => sendTelegram(botToken, chatId, text, linkPreview),
+	});
 }
 
 // --- X lane ------------------------------------------------------------------

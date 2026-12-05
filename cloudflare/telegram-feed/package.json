@@ -1,0 +1,15 @@
+{
+	"name": "@three-ws/telegram-feed",
+	"version": "1.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Cloudflare Worker that posts three.ws commits and deployed changelog entries to the community Telegram channel, on the free Workers plan.",
+	"scripts": {
+		"dev": "wrangler dev --test-scheduled",
+		"seed": "node scripts/seed-from-channel.mjs",
+		"deploy": "wrangler deploy"
+	},
+	"devDependencies": {
+		"wrangler": "^4.168.0"
+	}
+}

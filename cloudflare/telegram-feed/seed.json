@@ -1,0 +1,35 @@
+{
+	"generatedAt": "2026-12-05T19:53:58.440Z",
+	"channel": "three_ws",
+	"commits": {
+		"lastSha": "8dbac9b236a56a456d193a91d62e344f5d039caf",
+		"lastDate": "2026-12-03T23:48:30Z"
+	},
+	"changelog": {
+		"posted": [
+			"2026-11-28:A busy 3D generator now says nothing started and when to try again",
+			"2026-11-28:Connect the 3D studio read-only, and the choice is enforced",
+			"2026-11-28:Docker Desktop's MCP Toolkit gets full access when you sign in to three.ws",
+			"2026-11-28:Embed codes credit the creator and three.ws with a link",
+			"2026-11-28:MCP servers answer a malformed request in a format MCP clients can read",
+			"2026-11-28:The Raycast extension searches 3D assets and your own models",
+			"2026-12-01:Pages with a 3D agent load much faster, and stay fast on repeat visits",
+			"2026-12-01:Use your 3D models anywhere: websites, social, phones, slides and games",
+			"2026-12-02:Co-edit a scene live in Scene Studio",
+			"2026-12-02:Event Markets stakes need the signed Real-Funds Agreements",
+			"2026-12-02:Fewer third parties see you on page load",
+			"2026-12-02:Floor plans and buildings drop into Isaac Sim with open doorways",
+			"2026-12-02:Font and asset licensing cleaned up",
+			"2026-12-02:Home configurator: walk a furnished house and see your price",
+			"2026-12-02:Live industrial twin: MQTT and OPC UA tags drive a 3D scene, and setpoints wait for approval",
+			"2026-12-02:Office files to factory twin: PowerPoint plan plus Excel list becomes a placed 3D factory",
+			"2026-12-02:Open and edit OpenUSD stages in the browser",
+			"2026-12-02:Prepaid x402 balances and the platform's x402 traffic are back",
+			"2026-12-02:Scene Forge's gym works on every scene, not only scenes with a character",
+			"2026-12-02:Scene Forge: describe a scene or drop in a photo and get a live, interactive 3D scene",
+			"2026-12-02:Synthetic training data: YAML recipes, staged curricula, recolored materials and real clutter",
+			"2026-12-02:The subprocessor list now includes the fallback AI providers",
+			"2026-12-02:Voice cloning asks whose voice it is"
+		]
+	}
+}
