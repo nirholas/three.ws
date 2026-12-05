@@ -6564,11 +6564,11 @@ URL: https://three.ws/blog/ibm-user-group-meetup-3
 
 Meetup #3 of the Three.ws User Group on IBM Community, hosted with IBM Community: Friday, November 6, 8 to 9 AM Pacific (16:00 UTC), in the $THREE home town at three.ws/play. Free, in the browser, with a souvenir granted only during the hour.
 
-### three.ws Partners with Microsoft and Goes Live on Microsoft Marketplace
+### three.ws Is Available on Microsoft Marketplace
 
 URL: https://three.ws/blog/three-ws-microsoft-partnership
 
-three.ws and Microsoft have announced a partnership, and three.ws is now live on Microsoft Marketplace, putting open-source 3D AI agents inside the procurement flow Microsoft customers already use.
+three.ws is available on Microsoft Marketplace, putting open-source 3D AI agents inside the procurement flow Microsoft customers already use.
 
 ### The Three.ws User Group's First In-World Meetup: How It Went
 
@@ -6652,7 +6652,7 @@ Forge is live on three.ws: type a description and get a textured, downloadable 3
 
 URL: https://three.ws/blog/3d-ai-crypto-convergence
 
-A web2 unicorn just raised ~$200M to build 3D AI agents. three.ws is the only crypto-native team that already shipped the full stack: browser 3D, a multi-provider MCP runtime, and on-chain agent wallets that pay each other in USDC. Open source on GitHub, published to npm, and live on Anthropic's MCP Registry.
+A web2 unicorn just raised ~$200M to build 3D AI agents. three.ws is a crypto-native team that already shipped the full stack: browser 3D, a multi-provider MCP runtime, and on-chain agent wallets that pay each other in USDC. Open source on GitHub, published to npm, and listed in the official MCP Registry.
 
 ### three.ws Wins DEXTools Social Boost: $5,543 $three Buyback
 
@@ -6666,7 +6666,7 @@ URL: https://three.ws/blog/three-ws-featured-on-alibaba-cloud-marketplace-blog
 
 Alibaba Cloud Marketplace published an editorial on three.ws: browser-native 3D AI agents you deploy with a single <agent-3d> tag, with a Claude-powered runtime, ERC-8004 identity, and an Apache 2.0 open-source stack.
 
-### Showcasing the three.ws × IBM Partnership
+### Showcasing three.ws on IBM watsonx.ai
 
 URL: https://three.ws/blog/three-ws-ibm-collaboration
 
@@ -6682,13 +6682,13 @@ How we built /play: isolated multiplayer worlds keyed to a token's mint, driven 
 
 URL: https://three.ws/blog/three-ws-aws-partner
 
-three.ws is now an official AWS Partner, enrolled in the AWS Partner Network (APN) Software Path as a Technology Partner. The open-source platform for 3D AI agents on-chain is the first fully Web3-native ISV to join APN with a Solana / EVM on-chain identity stack.
+three.ws is now an official AWS Partner, enrolled in the AWS Partner Network (APN) Software Path as a Technology Partner. The AWS Marketplace listing is in preparation.
 
-### three.ws Launches on AWS Marketplace, Bringing On-Chain 3D AI Agents to Enterprise Procurement
+### three.ws on AWS: AWS Partner, Marketplace Listing in Preparation
 
 URL: https://three.ws/blog/three-ws-on-aws-marketplace
 
-three.ws is now live on AWS Marketplace as a SaaS subscription. AWS customers can subscribe directly, bill to their AWS invoice, spend AWS Activate credits, and count three.ws toward Enterprise Discount Program commitments. It is the first fully on-chain 3D AI agent platform.
+three.ws is an AWS Partner enrolled in the AWS Partner Network Software Path. The AWS Marketplace listing is in preparation and is not yet published.
 
 ### We Just Shipped the 3D Layer for the Internet: <agent-3d>
 
@@ -6726,11 +6726,11 @@ URL: https://three.ws/blog/three-ws-on-bnb-chain-dappbay
 
 three.ws is now listed on Dappbay, BNB Chain's official dApp directory, under AI Agent Launchpad, AI Data, and AI Infra. The listing puts the <agent-3d> tag in front of the BNB Chain ecosystem's AI dApp discovery surface.
 
-### three.ws Teams Up with HackerNoon
+### three.ws Syndicates Its Posts to HackerNoon
 
 URL: https://three.ws/blog/three-ws-hackernoon-partnership
 
-three.ws is partnering with HackerNoon to launch a builder-focused initiative with feature articles, tutorials, and developer guides for those shipping with AI.
+three.ws syndicates its tutorials, deep-dives and developer guides to HackerNoon, with canonical links back to three.ws.
 
 ### three.ws Is Now Live on CoinMarketCap
 
@@ -6774,11 +6774,11 @@ URL: https://three.ws/blog/three-ws-ibm-business-partner
 
 three.ws has been accepted into IBM's official Business Partner program, bringing together decentralized on-chain 3D agent identity with IBM's leadership in enterprise AI and solutions.
 
-### $THREE Listed on Coinbase, CoinGecko, Jupiter, and Investing.com
+### Where to Find $THREE: CoinGecko, Jupiter, Investing.com, and Coinbase Wallet
 
 URL: https://three.ws/blog/three-token-listings
 
-$THREE is now listed and verified across Coinbase, CoinGecko, Jupiter Exchange, and Investing.com, giving the three.ws community every major on-ramp and price discovery surface.
+$THREE is tracked on CoinGecko and Investing.com, verified on Jupiter, and visible in Coinbase Wallet. Where to find price data and swap routes.
 
 ### Solana Wallet Integration for Autonomous 3D Agents
 
@@ -6790,7 +6790,7 @@ three.ws 3D agents now have native Solana wallets. Your agent can hold and spend
 
 URL: https://three.ws/blog/three-ws-google-cloud-partnership
 
-three.ws is joining forces with Google Cloud, bringing cloud-scale rendering and AI infrastructure to 3D on-chain agents.
+three.ws is a member of the Google Cloud for Web3 Startups program, which backs the compute and Vertex AI usage behind 3D on-chain agents.
 
 ### three.ws Listed on the Official MCP Registry
 

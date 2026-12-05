@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-05T00:39:56.614Z",
+	"generated_at": "2026-12-05T03:22:37.904Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -13040,8 +13040,8 @@
 				},
 				{
 					"path": "/blog/three-ws-microsoft-partnership",
-					"title": "three.ws Partners with Microsoft and Goes Live on Microsoft Marketplace",
-					"description": "three.ws and Microsoft have announced a partnership, and three.ws is now live on Microsoft Marketplace, putting open-source 3D AI agents inside the procurement flow Microsoft customers already use.",
+					"title": "three.ws Is Available on Microsoft Marketplace",
+					"description": "three.ws is available on Microsoft Marketplace, putting open-source 3D AI agents inside the procurement flow Microsoft customers already use.",
 					"added": "2026-10-30",
 					"auth": null,
 					"indexable": true,
@@ -13209,7 +13209,7 @@
 				{
 					"path": "/blog/3d-ai-crypto-convergence",
 					"title": "3D + AI + Web3 Just Converged: three.ws Shipped the Whole Stack",
-					"description": "A web2 unicorn just raised ~$200M to build 3D AI agents. three.ws is the only crypto-native team that already shipped the full stack: browser 3D, a multi-provider MCP runtime, and on-chain agent wallets that pay each other in USDC. Open source on GitHub, published to npm, and live on Anthropic's MCP Registry.",
+					"description": "A web2 unicorn just raised ~$200M to build 3D AI agents. three.ws is a crypto-native team that already shipped the full stack: browser 3D, a multi-provider MCP runtime, and on-chain agent wallets that pay each other in USDC. Open source on GitHub, published to npm, and listed in the official MCP Registry.",
 					"added": "2026-06-09",
 					"auth": null,
 					"indexable": true,
@@ -13244,7 +13244,7 @@
 				},
 				{
 					"path": "/blog/three-ws-ibm-collaboration",
-					"title": "Showcasing the three.ws × IBM Partnership",
+					"title": "Showcasing three.ws on IBM watsonx.ai",
 					"description": "three.ws and IBM showcased their partnership: embedding a persistent, on-chain 3D agent into any platform as easily as a YouTube video, with the agent brain running on IBM watsonx.ai and Granite.",
 					"added": null,
 					"auth": null,
@@ -13269,7 +13269,7 @@
 				{
 					"path": "/blog/three-ws-aws-partner",
 					"title": "three.ws Joins the AWS Partner Network",
-					"description": "three.ws is now an official AWS Partner, enrolled in the AWS Partner Network (APN) Software Path as a Technology Partner. The open-source platform for 3D AI agents on-chain is the first fully Web3-native ISV to join APN with a Solana / EVM on-chain identity stack.",
+					"description": "three.ws is now an official AWS Partner, enrolled in the AWS Partner Network (APN) Software Path as a Technology Partner. The AWS Marketplace listing is in preparation.",
 					"added": "2026-05-27",
 					"auth": null,
 					"indexable": true,
@@ -13280,8 +13280,8 @@
 				},
 				{
 					"path": "/blog/three-ws-on-aws-marketplace",
-					"title": "three.ws Launches on AWS Marketplace, Bringing On-Chain 3D AI Agents to Enterprise Procurement",
-					"description": "three.ws is now live on AWS Marketplace as a SaaS subscription. AWS customers can subscribe directly, bill to their AWS invoice, spend AWS Activate credits, and count three.ws toward Enterprise Discount Program commitments. It is the first fully on-chain 3D AI agent platform.",
+					"title": "three.ws on AWS: AWS Partner, Marketplace Listing in Preparation",
+					"description": "three.ws is an AWS Partner enrolled in the AWS Partner Network Software Path. The AWS Marketplace listing is in preparation and is not yet published.",
 					"added": "2026-05-27",
 					"auth": null,
 					"indexable": true,
@@ -13364,8 +13364,8 @@
 				},
 				{
 					"path": "/blog/three-ws-hackernoon-partnership",
-					"title": "three.ws Teams Up with HackerNoon",
-					"description": "three.ws is partnering with HackerNoon to launch a builder-focused initiative with feature articles, tutorials, and developer guides for those shipping with AI.",
+					"title": "three.ws Syndicates Its Posts to HackerNoon",
+					"description": "three.ws syndicates its tutorials, deep-dives and developer guides to HackerNoon, with canonical links back to three.ws.",
 					"added": "2026-05-25",
 					"auth": null,
 					"indexable": true,
@@ -13460,8 +13460,8 @@
 				},
 				{
 					"path": "/blog/three-token-listings",
-					"title": "$THREE Listed on Coinbase, CoinGecko, Jupiter, and Investing.com",
-					"description": "$THREE is now listed and verified across Coinbase, CoinGecko, Jupiter Exchange, and Investing.com, giving the three.ws community every major on-ramp and price discovery surface.",
+					"title": "Where to Find $THREE: CoinGecko, Jupiter, Investing.com, and Coinbase Wallet",
+					"description": "$THREE is tracked on CoinGecko and Investing.com, verified on Jupiter, and visible in Coinbase Wallet. Where to find price data and swap routes.",
 					"added": "2026-05-25",
 					"auth": null,
 					"indexable": true,
@@ -13485,7 +13485,7 @@
 				{
 					"path": "/blog/three-ws-google-cloud-partnership",
 					"title": "three.ws Joins Google Cloud for Web3 Startups",
-					"description": "three.ws is joining forces with Google Cloud, bringing cloud-scale rendering and AI infrastructure to 3D on-chain agents.",
+					"description": "three.ws is a member of the Google Cloud for Web3 Startups program, which backs the compute and Vertex AI usage behind 3D on-chain agents.",
 					"added": "2026-05-25",
 					"auth": null,
 					"indexable": true,

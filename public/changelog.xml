@@ -5615,12 +5615,12 @@
 			<description>Meetup #3 of the Three.ws User Group on IBM Community, hosted with IBM Community: Friday, November 6, 8 to 9 AM Pacific (16:00 UTC), in the $THREE home town at three.ws/play. Free, in the browser, with a souvenir granted only during the hour.</description>
 		</item>
 		<item>
-			<title>three.ws Partners with Microsoft and Goes Live on Microsoft Marketplace</title>
+			<title>three.ws Is Available on Microsoft Marketplace</title>
 			<link>https://three.ws/blog/three-ws-microsoft-partnership</link>
-			<guid isPermaLink="false">2026-10-30:three.ws Partners with Microsoft and Goes Live on Microsoft Marketplace</guid>
+			<guid isPermaLink="false">2026-10-30:three.ws Is Available on Microsoft Marketplace</guid>
 			<pubDate>Fri, 30 Oct 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
-			<description>three.ws and Microsoft have announced a partnership, and three.ws is now live on Microsoft Marketplace, putting open-source 3D AI agents inside the procurement flow Microsoft customers already use.</description>
+			<description>three.ws is available on Microsoft Marketplace, putting open-source 3D AI agents inside the procurement flow Microsoft customers already use.</description>
 		</item>
 		<item>
 			<title>Choose the classic site or continue from the first screen</title>
@@ -37364,7 +37364,7 @@ And all of it is public. Oracle Lab publishes the actual model: every weight, th
 			<guid isPermaLink="false">2026-06-09:3D + AI + Web3 Just Converged: three.ws Shipped the Whole Stack</guid>
 			<pubDate>Tue, 09 Jun 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
-			<description>A web2 unicorn just raised ~$200M to build 3D AI agents. three.ws is the only crypto-native team that already shipped the full stack: browser 3D, a multi-provider MCP runtime, and on-chain agent wallets that pay each other in USDC. Open source on GitHub, published to npm, and live on Anthropic's MCP Registry.</description>
+			<description>A web2 unicorn just raised ~$200M to build 3D AI agents. three.ws is a crypto-native team that already shipped the full stack: browser 3D, a multi-provider MCP runtime, and on-chain agent wallets that pay each other in USDC. Open source on GitHub, published to npm, and listed in the official MCP Registry.</description>
 		</item>
 		<item>
 			<title>Agent Lookup</title>
@@ -37908,15 +37908,15 @@ And all of it is public. Oracle Lab publishes the actual model: every weight, th
 			<guid isPermaLink="false">2026-05-27:three.ws Joins the AWS Partner Network</guid>
 			<pubDate>Wed, 27 May 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
-			<description>three.ws is now an official AWS Partner, enrolled in the AWS Partner Network (APN) Software Path as a Technology Partner. The open-source platform for 3D AI agents on-chain is the first fully Web3-native ISV to join APN with a Solana / EVM on-chain identity stack.</description>
+			<description>three.ws is now an official AWS Partner, enrolled in the AWS Partner Network (APN) Software Path as a Technology Partner. The AWS Marketplace listing is in preparation.</description>
 		</item>
 		<item>
-			<title>three.ws Launches on AWS Marketplace, Bringing On-Chain 3D AI Agents to Enterprise Procurement</title>
+			<title>three.ws on AWS: AWS Partner, Marketplace Listing in Preparation</title>
 			<link>https://three.ws/blog/three-ws-on-aws-marketplace</link>
-			<guid isPermaLink="false">2026-05-27:three.ws Launches on AWS Marketplace, Bringing On-Chain 3D AI Agents to Enterprise Procurement</guid>
+			<guid isPermaLink="false">2026-05-27:three.ws on AWS: AWS Partner, Marketplace Listing in Preparation</guid>
 			<pubDate>Wed, 27 May 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
-			<description>three.ws is now live on AWS Marketplace as a SaaS subscription. AWS customers can subscribe directly, bill to their AWS invoice, spend AWS Activate credits, and count three.ws toward Enterprise Discount Program commitments. It is the first fully on-chain 3D AI agent platform.</description>
+			<description>three.ws is an AWS Partner enrolled in the AWS Partner Network Software Path. The AWS Marketplace listing is in preparation and is not yet published.</description>
 		</item>
 		<item>
 			<title>Unstoppable Agent</title>
@@ -37957,14 +37957,6 @@ And all of it is public. Oracle Lab publishes the actual model: every weight, th
 			<pubDate>Tue, 26 May 2026 12:00:00 GMT</pubDate>
 			<category>feature</category>
 			<description>Subscribe through AWS Marketplace and automatically receive x402 API keys, with subscription status enforced across the platform.</description>
-		</item>
-		<item>
-			<title>$THREE Listed on Coinbase, CoinGecko, Jupiter, and Investing.com</title>
-			<link>https://three.ws/blog/three-token-listings</link>
-			<guid isPermaLink="false">2026-05-25:$THREE Listed on Coinbase, CoinGecko, Jupiter, and Investing.com</guid>
-			<pubDate>Mon, 25 May 2026 12:00:00 GMT</pubDate>
-			<category>launch</category>
-			<description>$THREE is now listed and verified across Coinbase, CoinGecko, Jupiter Exchange, and Investing.com, giving the three.ws community every major on-ramp and price discovery surface.</description>
 		</item>
 		<item>
 			<title>2,500 New 3D Animations Coming to three.ws</title>
@@ -38108,7 +38100,7 @@ And all of it is public. Oracle Lab publishes the actual model: every weight, th
 			<guid isPermaLink="false">2026-05-25:three.ws Joins Google Cloud for Web3 Startups</guid>
 			<pubDate>Mon, 25 May 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
-			<description>three.ws is joining forces with Google Cloud, bringing cloud-scale rendering and AI infrastructure to 3D on-chain agents.</description>
+			<description>three.ws is a member of the Google Cloud for Web3 Startups program, which backs the compute and Vertex AI usage behind 3D on-chain agents.</description>
 		</item>
 		<item>
 			<title>three.ws Listed on Coinbase x402 Bazaar and agentic.market</title>
@@ -38135,12 +38127,12 @@ And all of it is public. Oracle Lab publishes the actual model: every weight, th
 			<description>three.ws is now integrated with SperaxOS, fully wired into the production DeFi stack. Agents get a 3D body, memory, voice, and an on-chain identity, and they react to DeFi events in real time.</description>
 		</item>
 		<item>
-			<title>three.ws Teams Up with HackerNoon</title>
+			<title>three.ws Syndicates Its Posts to HackerNoon</title>
 			<link>https://three.ws/blog/three-ws-hackernoon-partnership</link>
-			<guid isPermaLink="false">2026-05-25:three.ws Teams Up with HackerNoon</guid>
+			<guid isPermaLink="false">2026-05-25:three.ws Syndicates Its Posts to HackerNoon</guid>
 			<pubDate>Mon, 25 May 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
-			<description>three.ws is partnering with HackerNoon to launch a builder-focused initiative with feature articles, tutorials, and developer guides for those shipping with AI.</description>
+			<description>three.ws syndicates its tutorials, deep-dives and developer guides to HackerNoon, with canonical links back to three.ws.</description>
 		</item>
 		<item>
 			<title>We Just Shipped the 3D Layer for the Internet: &lt;agent-3d&gt;</title>
@@ -38149,6 +38141,14 @@ And all of it is public. Oracle Lab publishes the actual model: every weight, th
 			<pubDate>Mon, 25 May 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
 			<description>Drop one &lt;agent-3d&gt; web component on your site and give any page an AI with LLM brain, memory, emotions, DOM awareness, password field privacy, and an on-chain identity that lives forever.</description>
+		</item>
+		<item>
+			<title>Where to Find $THREE: CoinGecko, Jupiter, Investing.com, and Coinbase Wallet</title>
+			<link>https://three.ws/blog/three-token-listings</link>
+			<guid isPermaLink="false">2026-05-25:Where to Find $THREE: CoinGecko, Jupiter, Investing.com, and Coinbase Wallet</guid>
+			<pubDate>Mon, 25 May 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>$THREE is tracked on CoinGecko and Investing.com, verified on Jupiter, and visible in Coinbase Wallet. Where to find price data and swap routes.</description>
 		</item>
 		<item>
 			<title>x402 Bazaar</title>
