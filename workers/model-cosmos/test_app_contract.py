@@ -19,7 +19,10 @@ AUTH = {"Authorization": "Bearer test-key"}
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(main, "LOCAL_TASK_DIR", tmp_path)
     with TestClient(main.app) as c:
-        deadline = time.time() + 10
+        # The load thread imports torch and the diffusers Cosmos3 pipeline before it can find the
+        # checkpoint missing; a cold import of both runs past 10s on a loaded machine. The loop
+        # returns as soon as the load fails, so the ceiling only matters when imports are slow.
+        deadline = time.time() + 60
         while main._load_error is None and time.time() < deadline:
             time.sleep(0.05)
         yield c

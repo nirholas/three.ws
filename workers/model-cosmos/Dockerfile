@@ -1,7 +1,7 @@
 # model-cosmos: NVIDIA Cosmos3-Nano world generation for Cloud Run RTX PRO 6000
-# (Blackwell, sm_120). torch cu128 wheels carry the CUDA runtime, so the base
-# image only needs the driver-facing CUDA 12.8 layer that Cloud Run maps in.
-FROM nvidia/cuda:12.8.1-base-ubuntu24.04
+# (Blackwell, sm_120). torch cu129 wheels carry the CUDA runtime, so the base
+# image only needs the driver-facing CUDA 12.9 layer that Cloud Run maps in.
+FROM nvidia/cuda:12.9.1-base-ubuntu24.04
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
@@ -20,7 +20,7 @@ COPY --from=ghcr.io/astral-sh/uv:0.13.7 /uv /usr/local/bin/uv
 WORKDIR /app
 COPY requirements.txt .
 RUN uv venv /opt/venv --python 3.12 --managed-python \
- && VIRTUAL_ENV=/opt/venv uv pip install --no-cache -r requirements.txt --torch-backend cu128
+ && VIRTUAL_ENV=/opt/venv uv pip install --no-cache -r requirements.txt --torch-backend cu129
 ENV PATH=/opt/venv/bin:$PATH
 
 COPY worker_security.py generation_config.py upsampler.py control.py main.py ./

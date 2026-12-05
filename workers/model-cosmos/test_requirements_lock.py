@@ -31,12 +31,38 @@ def test_torch_and_torchvision_are_pinned_to_the_dockerfile_cuda_backend():
         assert pins[name].endswith("+" + backend), f"{name}=={pins[name]} is not a +{backend} build"
 
 
+def _version(pin: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in re.match(r"\d+(?:\.\d+)*", pin).group(0).split("."))
+
+
 def test_setuptools_stays_inside_the_range_the_pinned_torch_accepts():
-    # torch 2.11+cu128 declares setuptools<82; a bump past it makes the lock unsatisfiable.
+    # torch 2.11 declared setuptools<82, so a setuptools bump alone made the lock unsatisfiable.
+    # torch 2.13 declares setuptools>=77.0.3 with no upper bound.
     pins = _pins()
+    setuptools = _version(pins["setuptools"])
     if pins["torch"].startswith("2.11."):
-        major = int(pins["setuptools"].split(".")[0])
-        assert major < 82, f"setuptools=={pins['setuptools']} is outside torch {pins['torch']}'s setuptools<82"
+        assert setuptools < (82,), f"setuptools=={pins['setuptools']} is outside torch {pins['torch']}'s setuptools<82"
+    else:
+        assert setuptools >= (77, 0, 3), f"setuptools=={pins['setuptools']} is below torch {pins['torch']}'s setuptools>=77.0.3"
+
+
+# Patched floors for the advisories that hit this lock. Lowering a pin below one of these
+# reopens a known vulnerability in the image.
+PATCHED_FLOORS = {
+    "torch": (2, 13, 0),  # GHSA-rrmf-rvhw-rf47: torch.jit.script memory corruption, <= 2.12.1
+    "setuptools": (84, 1, 0),  # GHSA-h35f-9h28-mq5c (< 83.0.0) and GHSA-xmj3-9gf7-h52w (< 84.1.0)
+    "filelock": (4, 3, 0),  # the filelock lock-handling advisories, < 4.3.0
+}
+
+
+def test_pins_are_at_or_above_the_patched_releases():
+    pins = _pins()
+    below = {
+        name: pins[name]
+        for name, floor in PATCHED_FLOORS.items()
+        if _version(pins[name]) < floor
+    }
+    assert below == {}, f"pinned below the patched release: {below}"
 
 
 def test_cuda_runtime_libraries_match_the_backend_major_version():
