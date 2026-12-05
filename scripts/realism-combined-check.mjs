@@ -66,6 +66,16 @@ async function run(browser, avatar, renderer, variant) {
 	const query = `bench&realism=${encodeURIComponent(variant)}${renderer === 'webgpu' ? '&renderer=webgpu' : ''}`;
 	await page.goto(`${base}/app?${query}#model=${model}`, { waitUntil: 'domcontentloaded', timeout });
 	await page.waitForFunction(() => window.__viewerBench?.loaded, null, { timeout });
+	// `loaded` flips when the proxy mesh is on stage; a splat avatar's Spark body
+	// mounts after it (cold import plus splat decode), so wait for the mount too.
+	await page.waitForFunction(
+		() => {
+			const v = window.VIEWER?.app?.viewer;
+			return !v?.content?.userData?.splatAvatar || !!v._splatAvatar;
+		},
+		null,
+		{ timeout },
+	);
 	// The eye twin on WebGPU swaps in after its own dynamic import; settle first.
 	await page.waitForTimeout(4000);
 	await page.evaluate(() => window.__viewerBench.freeze());
@@ -90,6 +100,8 @@ async function run(browser, avatar, renderer, variant) {
 		});
 		return {
 			backend: v.backend,
+			splatAvatar: v.content.userData?.splatAvatar === true,
+			splatMounted: !!v._splatAvatar,
 			realism: { ...v._realism },
 			sssPass: v._cinematic?.sssEnabled === true,
 			materials,
@@ -129,6 +141,14 @@ async function run(browser, avatar, renderer, variant) {
 const OWNERS = { skin: ['skinDetail'], eye: ['eyes'], hair: ['hair'] };
 function mismatches(r) {
 	const out = [];
+	// The realism registry skips splat avatars whole: their body is Spark splats
+	// and the proxy mesh only casts shadows and takes picks. Any feature on the
+	// proxy is a leak, and a body that never mounted is a failed load.
+	if (r.splatAvatar) {
+		if (!r.splatMounted) out.push('splat body never mounted (proxy mesh on screen)');
+		for (const m of r.materials) if (m.applied.length) out.push(`${m.mesh}: ${m.applied.join('+')} applied to a splat proxy`);
+		return out;
+	}
 	for (const m of r.materials) {
 		const keys = OWNERS[m.cls] || [];
 		const anyOn = keys.some((k) => r.realism[k]);
