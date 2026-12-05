@@ -99,6 +99,64 @@ async function meanPixelDiff(a, b) {
 	return sum / ra.length;
 }
 
+// Share of the preview's pixels brighter than the dark stage, the grid and the
+// thin crop-box lines. Measured on this sample: 0.45% for the box alone, 2.03%
+// with the cropped person standing in it.
+async function brightShare(png) {
+	const { data, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+	let bright = 0;
+	for (let i = 0; i < data.length; i += 3) if (Math.max(data[i], data[i + 1], data[i + 2]) > 90) bright++;
+	return bright / (info.width * info.height);
+}
+
+// Logs the page's own rig progress line (step, views done, time so far) every
+// 20 seconds while `work` runs, so a slow software-GL rig can be told apart
+// from a stuck one.
+async function withRigProgress(page, work) {
+	let last = '';
+	const timer = setInterval(async () => {
+		const text = await page.evaluate(() => {
+			const busy = document.getElementById('sa-busy');
+			if (!busy || busy.hidden) return '';
+			return `${document.getElementById('sa-busy-title').textContent}: ${document.getElementById('sa-busy-detail').textContent}`;
+		}).catch(() => '');
+		if (text && text !== last) {
+			last = text;
+			log(`rig progress: ${text}`);
+		}
+	}, 20_000);
+	try {
+		return await work;
+	} finally {
+		clearInterval(timer);
+	}
+}
+
+const SCAN_VISIBLE_SHARE = 0.01;
+const SCAN_VISIBLE_TIMEOUT = 90_000;
+
+// The orient and crop previews must show the scan once it has been drawn,
+// without the visitor having to drag first. Polls until the splats are on
+// screen or the deadline passes.
+async function expectScanVisible(page, step) {
+	const canvas = page.locator('#sa-canvas');
+	const deadline = Date.now() + SCAN_VISIBLE_TIMEOUT;
+	let share = 0;
+	while (Date.now() < deadline) {
+		// A clipped page screenshot, because an element screenshot first waits
+		// for two identical animation frames, which a starved software-GL page
+		// may not produce for minutes.
+		const clip = await canvas.boundingBox();
+		share = await brightShare(await page.screenshot({ clip, timeout: SHOT_TIMEOUT, animations: 'disabled' }));
+		if (share > SCAN_VISIBLE_SHARE) {
+			log(`${step} preview shows the scan: ${(share * 100).toFixed(2)}% of its pixels lit`);
+			return;
+		}
+		await page.waitForTimeout(1000);
+	}
+	fail(`the ${step} preview never showed the scan (${(share * 100).toFixed(2)}% of its pixels lit after ${SCAN_VISIBLE_TIMEOUT / 1000}s)`);
+}
+
 // ---------------------------------------------------------------------------
 // Local API
 
@@ -220,7 +278,10 @@ async function openCreator(page) {
 	for (const sel of OVERLAY_CLOSERS) {
 		await page.addLocatorHandler(page.locator(sel), (button) => button.click(), { noWaitAfter: true });
 	}
-	await page.locator(OVERLAY_CLOSERS[0]).waitFor({ state: 'visible', timeout: 8_000 }).catch(() => {});
+	// The consent banner opens, and takes focus, the moment its module boots,
+	// which on a loaded machine can be long after the page looks ready. Wait
+	// for the boot so the banner cannot open mid-journey and catch a keypress.
+	await page.waitForFunction(() => 'threewsConsent' in window, null, { timeout: 120_000 });
 	await dismissOverlays(page);
 }
 
@@ -277,27 +338,28 @@ async function happyPath(browser, api, report) {
 	await shot(page, report, '01-empty');
 
 	// Keyboard only from here to the saved avatar: the drop zone opens the picker on Enter.
-	await page.locator('#sa-empty').focus();
-	const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.keyboard.press('Enter')]);
+	const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#sa-empty').press('Enter')]);
 	await chooser.setFiles(join(SCANS, 'sample4.ply'));
 	await page.locator('#sa-busy').waitFor({ state: 'visible', timeout: 30_000 });
 	await shot(page, report, '02-reading');
 
 	await page.locator('#sa-card-orient').waitFor({ state: 'visible', timeout: RIG_TIMEOUT });
 	await page.locator('#sa-busy').waitFor({ state: 'hidden', timeout: 60_000 });
+	await expectScanVisible(page, 'orient');
 	await page.locator('#sa-to-crop').focus();
 	await shot(page, report, '03-orient-focus');
 	await page.keyboard.press('Enter');
 
 	await page.locator('#sa-card-crop').waitFor({ state: 'visible', timeout: 30_000 });
+	await expectScanVisible(page, 'crop');
 	await shot(page, report, '04-crop');
 	await page.locator('#sa-rig').focus();
 	await page.keyboard.press('Space');
 
-	await page.locator('#sa-rig-steps li[data-step="detect"].is-active').waitFor({ state: 'attached', timeout: RIG_TIMEOUT });
+	await withRigProgress(page, page.locator('#sa-rig-steps li[data-step="render"].is-done').waitFor({ state: 'attached', timeout: RIG_TIMEOUT }));
 	await shot(page, report, '05-rigging');
 
-	await page.locator('#sa-card-save').waitFor({ state: 'visible', timeout: RIG_TIMEOUT });
+	await withRigProgress(page, page.locator('#sa-card-save').waitFor({ state: 'visible', timeout: RIG_TIMEOUT }));
 	await page.waitForFunction(() => {
 		const el = document.getElementById('sa-result');
 		return el && !el.hidden && el.getAttribute('src');
