@@ -8,12 +8,15 @@
 // Usage: node scripts/realism-bench.mjs [--base http://localhost:4888]
 //        [--model /avatars/default.glb] [--frames 40] [--variants off,sss]
 //        [--shots docs/realism/img] [--json out.json] [--adapter swiftshader|hardware]
-//        [--size 960x640] [--cam face|body] [--light key|back] [--name skin]
+//        [--size 960x640] [--crop x,y,w,h] [--light key|back] [--name skin]
+//        --crop takes fractions of the frame (0 to 1) and saves that region only;
+//        render at a larger --size for a sharp close-up of the face.
 //
 // A variant is the value of ?realism=. Headless software adapters measure code
 // paths, not GPU hardware: label the numbers with the adapter line this prints.
 
 import { writeFileSync, mkdirSync } from 'node:fs';
+import { PNG } from 'pngjs';
 import { launchBenchBrowser, probeAdapters } from './lib/bench-browser.mjs';
 
 const args = process.argv.slice(2);
@@ -29,7 +32,7 @@ const shotsDir = opt('shots', '');
 const jsonOut = opt('json', '');
 const adapter = opt('adapter', 'swiftshader');
 const [W, H] = opt('size', '960x640').split('x').map(Number);
-const cam = opt('cam', 'face');
+const crop = opt('crop', '').split(',').map(Number);
 const light = opt('light', 'key');
 
 const IGNORED = [
@@ -56,36 +59,8 @@ async function run(browser, variant) {
 	await page.waitForTimeout(3500);
 	await page.evaluate(() => window.__viewerBench.freeze());
 	await page.evaluate(
-		([camMode, lightMode]) => {
+		([lightMode]) => {
 			const v = window.VIEWER.app.viewer;
-			if (camMode === 'face') {
-				// Frame the head mesh's bounding box: bone world positions are not
-				// reliable across rigs (scaled armatures), mesh bounds are.
-				let headMesh = null;
-				v.content.traverse((o) => {
-					if (!headMesh && o.isMesh && /head/i.test(o.name) && !/hair|teeth|eye|beard/i.test(o.name)) headMesh = o;
-				});
-				headMesh.skeleton?.update();
-				headMesh.computeBoundingBox?.();
-				const bb = headMesh.boundingBox ?? (headMesh.geometry.computeBoundingBox(), headMesh.geometry.boundingBox);
-				const corners = [];
-				for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) {
-					corners.push(headMesh.localToWorld(headMesh.position.clone().set(x, y, z)));
-				}
-				const t = corners[0].clone().set(0, 0, 0);
-				let size = 0;
-				const lo = corners[0].clone();
-				const hi = corners[0].clone();
-				for (const c of corners) { lo.min(c); hi.max(c); }
-				t.addVectors(lo, hi).multiplyScalar(0.5);
-				size = Math.max(hi.y - lo.y, hi.x - lo.x);
-				v.activeCamera.position.set(t.x, t.y, t.z + size * 2.6);
-				// Zoom, not dolly: keeps the head's perspective while filling the frame.
-				v.activeCamera.zoom = 3.4;
-				v.activeCamera.updateProjectionMatrix();
-				v.controls.target.copy(t);
-				v.controls.update();
-			}
 			if (lightMode === 'back') {
 				for (const l of v.lights) {
 					if (l.name === 'main_light' || l.name === 'fill_light') l.intensity = 0.05;
@@ -98,7 +73,7 @@ async function run(browser, variant) {
 			}
 			v.activeCamera.updateMatrixWorld(true);
 		},
-		[cam, light],
+		[light],
 	);
 	const sss = await page.evaluate(() => window.VIEWER.app.viewer._cinematic?.sssEnabled === true);
 	const postMs = await page.evaluate((n) => window.__viewerBench.postMs(n), frames);
@@ -122,7 +97,15 @@ async function run(browser, variant) {
 			return v.renderer.domElement.toDataURL('image/png');
 		});
 		const file = `${shotsDir}/${opt('name', 'skin')}-${variant.replace(/[^a-z0-9]+/gi, '_')}.png`;
-		writeFileSync(file, Buffer.from(dataUrl.split(',')[1], 'base64'));
+		let png = Buffer.from(dataUrl.split(',')[1], 'base64');
+		if (crop.length === 4 && crop.every(Number.isFinite)) {
+			const src = PNG.sync.read(png);
+			const [fx, fy, fw, fh] = crop;
+			const out = new PNG({ width: Math.round(fw * src.width), height: Math.round(fh * src.height) });
+			PNG.bitblt(src, out, Math.round(fx * src.width), Math.round(fy * src.height), out.width, out.height, 0, 0);
+			png = PNG.sync.write(out);
+		}
+		writeFileSync(file, png);
 	}
 	await ctx.close();
 	return { variant, sssPass: sss, postMs, errors, ...info };
