@@ -226,16 +226,6 @@
 			"checked": "2026-09-16"
 		},
 		{
-			"id": "mcp-so",
-			"name": "mcp.so",
-			"category": "mcp",
-			"status": "not_listed",
-			"url": null,
-			"evidence": "Search returns no results for three.ws on 2026-09-16",
-			"next": "Submit at mcp.so",
-			"checked": "2026-09-16"
-		},
-		{
 			"id": "ibm-community",
 			"name": "IBM Community blog",
 			"category": "press",
@@ -316,8 +306,9 @@
 			"category": "mcp",
 			"status": "not_listed",
 			"url": "https://mcp.so/search?q=three.ws",
-			"evidence": "Search returned 0 results",
-			"checked": "2026-10-11"
+			"evidence": "Site search for three.ws shows \"No servers match\"",
+			"checked": "2026-12-05",
+			"next": "Submit https://three.ws/api/mcp-studio (remote, no auth) and npx -y @three-ws/mcp-server; form values in docs/aibase-mcp-listing.md"
 		},
 		{
 			"id": "lobehub-mcp-2",
@@ -530,7 +521,8 @@
 			"status": "not_listed",
 			"url": null,
 			"evidence": "Searched, no listing found",
-			"checked": "2026-10-11"
+			"checked": "2026-10-11",
+			"next": "Create the account first (it must be 7 days old to add software), then list three.ws from the shared profile in marketing/review-sites/README.md"
 		},
 		{
 			"id": "toolify",
@@ -548,7 +540,8 @@
 			"status": "not_listed",
 			"url": null,
 			"evidence": "Searched, no listing found",
-			"checked": "2026-10-11"
+			"checked": "2026-10-11",
+			"next": "Submit free at saashub.com/services/submit from the shared profile in marketing/review-sites/README.md, then verify ownership"
 		},
 		{
 			"id": "crunchbase",
@@ -1334,6 +1327,56 @@
 			"checked": "2026-12-02",
 			"same_as": true,
 			"manual": true
+		},
+		{
+			"id": "g2",
+			"name": "G2 (also Capterra, GetApp, Software Advice)",
+			"category": "ai-directory",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "No profile submitted (marketing/review-sites/README.md, 2026-11-28). G2 now runs all four marketplaces, so one profile covers them; copy, logos and six screenshots are ready in that kit",
+			"next": "Owner creates the profile at sell.g2.com/create-a-profile with a @three.ws email",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "sourceforge",
+			"name": "SourceForge business software directory",
+			"category": "ai-directory",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "No page submitted (marketing/review-sites/README.md, 2026-11-28); copy and screenshots ready in that kit",
+			"next": "Owner submits at sourceforge.net/software/vendors/new early, the review queue has run past four weeks",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "futuretools",
+			"name": "Future Tools",
+			"category": "ai-directory",
+			"status": "not_listed",
+			"url": "https://www.futuretools.io/?search=three.ws",
+			"evidence": "Server-rendered site search for three.ws contains no three.ws tool",
+			"next": "Submit Forge through the free form; waitlist tools are rejected, Forge has none",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "startupstash",
+			"name": "Startup Stash",
+			"category": "ai-directory",
+			"status": "not_listed",
+			"url": "https://startupstash.com/?s=three.ws",
+			"evidence": "Site search for three.ws: \"No matches\"",
+			"next": "Optional, see marketing/growth/directory-list-triage-2026-12-05.md (Tier 2)",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "wellfound",
+			"name": "Wellfound company profile",
+			"category": "social",
+			"status": "not_listed",
+			"url": null,
+			"evidence": "wellfound.com/company/three-ws returns 404",
+			"next": "Create the company profile when three.ws hires",
+			"checked": "2026-12-05"
 		}
 	]
 }

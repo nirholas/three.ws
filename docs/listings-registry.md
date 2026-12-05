@@ -4,7 +4,7 @@
 
 Every place three.ws is listed, submitted to, or known to be absent from. This is the master index; the prose record with announcements and context is [listings.md](./listings.md), and the action list for stuck items is [partners/opportunities.md](./partners/opportunities.md).
 
-**141 tracked surfaces.** 61 live, 17 pr open, 2 submitted, pending, 11 ready to submit, 13 not listed, 22 declined or closed, 15 unverified.
+**145 tracked surfaces.** 61 live, 17 pr open, 2 submitted, pending, 13 ready to submit, 15 not listed, 22 declined or closed, 15 unverified.
 
 Maintain it:
 
@@ -25,11 +25,10 @@ A `live` entry is only ever set after the page was fetched and rendered three.ws
 | [MCP Market](https://mcpmarket.com/server/three-ws) | Live | Indexed from the public GitHub repo: three-ws server page plus separate Avatar, Vision, Activity and Copy Trading server pages; unclaimed | Claim the listing (sign in with GitHub as the nirholas/three.ws owner) to edit copy and categories | 2026-12-02 |
 | [Official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=three.ws) | Live | 72 servers published under io.github.nirholas/*, including io.github.nirholas/three.ws |  | 2026-12-02 |
 | [PulseMCP](https://www.pulsemcp.com/servers/nirholas-three-ws) | Live | Ingested from the official registry |  | 2026-09-16 |
-| [AIBase MCP](https://mcp.aibase.com/submit) | Ready to submit | Free remote-only submit form (Google sign-in). /api/mcp-studio answers initialize and tools/list anonymously (<!-- mcp-count:mcp-studio.tools -->21<!-- /mcp-count --> tools), so it passes a crawler check; listing kit in docs/aibase-mcp-listing.md | Owner signs in with Google and submits the form values in docs/aibase-mcp-listing.md | 2026-11-28 |
+| [AIBase MCP](https://mcp.aibase.com/submit) | Ready to submit | Free remote-only submit form (Google sign-in). /api/mcp-studio answers initialize and tools/list anonymously (21 tools), so it passes a crawler check; listing kit in docs/aibase-mcp-listing.md | Owner signs in with Google and submits the form values in docs/aibase-mcp-listing.md | 2026-11-28 |
 | Docker MCP Catalog (Docker Hub and Docker Desktop MCP Toolkit) | Ready to submit | Remote entry for https://three.ws/mcp passes Docker's own validator (docker/mcp-registry cmd/validate); PR not yet opened | Deploy the api/_mcp/auth.js scope challenge, then run integrations/docker-mcp-catalog/submit.sh (SUBMITTING.md) | 2026-11-28 |
 | LobeHub chat plugin index | Not listed | /.well-known/lobehub-plugin.json exists but the plugin is not in the index |  | 2026-09-16 |
-| mcp.so | Not listed | Search returns no results for three.ws on 2026-09-16 | Submit at mcp.so | 2026-09-16 |
-| [mcp.so](https://mcp.so/search?q=three.ws) | Not listed | Search returned 0 results |  | 2026-10-11 |
+| [mcp.so](https://mcp.so/search?q=three.ws) | Not listed | Site search for three.ws shows "No servers match" | Submit https://three.ws/api/mcp-studio (remote, no auth) and npx -y @three-ws/mcp-server; form values in docs/aibase-mcp-listing.md | 2026-12-05 |
 | Smithery | Not listed | No three.ws server in Smithery search on 2026-09-16 | Publish via Smithery CLI | 2026-09-16 |
 | [Smithery](https://smithery.ai/search?q=three.ws) | Not listed | Search for three.ws returned no nirholas/three.ws listing (only unrelated ThreeJS Weaver) |  | 2026-10-11 |
 | [Drio MCP index (threews-avatar)](https://www.getdrio.com/mcp/io-github-nirholas-threews-avatar/md) | Unverified | Surfaced in search but fetch returned HTTP 503 |  | 2026-10-11 |
@@ -129,13 +128,17 @@ A `live` entry is only ever set after the page was fetched and rendered three.ws
 | [Trendshift](https://trendshift.io/repositories/38279) | Live | Profile for nirholas/three.ws |  | 2026-10-11 |
 | [OpenAI Cookbook](https://github.com/openai/openai-cookbook/pull/2874) | PR open | PR #2874 open since 2026-07-21, unmerged, review required | Revival steps in docs/openai-listing-channels.md | 2026-09-16 |
 | [NVIDIA Accelerated Apps Catalog](https://marketplace.nvidia.com/en-us/enterprise/applications/) | Submitted, pending | Requested 2026-09-04; NVIDIA replied 2026-09-14; portal record saved 2026-10-25; NVIDIA App Publishing reviewing it and asked for the exact product name on 2026-11-25; not yet in the public catalog | Deploy, rename the portal record to Forge: AI 3D Model Generator, then send the reply in docs/nvidia-apps-catalog-request.md | 2026-11-25 |
+| G2 (also Capterra, GetApp, Software Advice) | Ready to submit | No profile submitted (marketing/review-sites/README.md, 2026-11-28). G2 now runs all four marketplaces, so one profile covers them; copy, logos and six screenshots are ready in that kit | Owner creates the profile at sell.g2.com/create-a-profile with a @three.ws email | 2026-12-05 |
 | Meta Muse Connector Platform | Ready to submit | Studio MCP server meets the gates: OAuth 2.1 with PKCE, 3600s access tokens, enforced read-only grant, no money-movement tools, /.well-known/muse-challenge/ served from env | Owner submits as Existing MCP at platform.muse.ai using docs/muse-connector.md, then sets MUSE_CHALLENGE_TOKEN on three-ws-api | 2026-11-28 |
 | [NVIDIA NGC Catalog](https://catalog.ngc.nvidia.com/) | Ready to submit | EULA prerequisite closed; one build and the partner legal agreement remain | See docs/nvidia-ngc-listing.md | 2026-09-16 |
 | OpenAI Plugin Directory (ChatGPT + Codex) | Ready to submit | Public OAuth 2.1 MCP server meets the gate; submission not yet made | Submit via the kit in docs/openai-listing-channels.md | 2026-09-16 |
 | OpenAI Showcase Gallery | Ready to submit | Open web form, no repo gate; not yet submitted | Submit the form (docs/openai-listing-channels.md) | 2026-09-16 |
-| AlternativeTo | Not listed | Searched, no listing found |  | 2026-10-11 |
+| SourceForge business software directory | Ready to submit | No page submitted (marketing/review-sites/README.md, 2026-11-28); copy and screenshots ready in that kit | Owner submits at sourceforge.net/software/vendors/new early, the review queue has run past four weeks | 2026-12-05 |
+| AlternativeTo | Not listed | Searched, no listing found | Create the account first (it must be 7 days old to add software), then list three.ws from the shared profile in marketing/review-sites/README.md | 2026-10-11 |
+| [Future Tools](https://www.futuretools.io/?search=three.ws) | Not listed | Server-rendered site search for three.ws contains no three.ws tool | Submit Forge through the free form; waitlist tools are rejected, Forge has none | 2026-12-05 |
 | Futurepedia | Not listed | Searched, no listing found |  | 2026-10-11 |
-| SaaSHub | Not listed | Searched, no listing found |  | 2026-10-11 |
+| SaaSHub | Not listed | Searched, no listing found | Submit free at saashub.com/services/submit from the shared profile in marketing/review-sites/README.md, then verify ownership | 2026-10-11 |
+| [Startup Stash](https://startupstash.com/?s=three.ws) | Not listed | Site search for three.ws: "No matches" | Optional, see marketing/growth/directory-list-triage-2026-12-05.md (Tier 2) | 2026-12-05 |
 | There's An AI For That | Not listed | Searched, no listing found |  | 2026-10-11 |
 | Toolify | Not listed | Searched, no listing found |  | 2026-10-11 |
 | [Crunchbase](https://www.crunchbase.com/organization/three-ws) | Unverified | Fetch 403 |  | 2026-10-11 |
@@ -208,6 +211,7 @@ A `live` entry is only ever set after the page was fetched and rendered three.ws
 | [IBM Community: Three.ws User Group](https://community.ibm.com/community/user/usergroup?CommunityKey=e71510cc-d953-408f-9a1c-019f5c0a7016) | Live | User group home renders Three.ws |  | 2026-12-02 |
 | [Telegram @three_ws](https://t.me/three_ws) | Live | Telegram: View @three_ws |  | 2026-12-02 |
 | [X @trythreews](https://x.com/trythreews) | Live | Profile renders three.ws (@trythreews); verified through the official oEmbed endpoint because x.com answers some automated fetches with HTTP 402 |  | 2026-12-02 |
+| Wellfound company profile | Not listed | wellfound.com/company/three-ws returns 404 | Create the company profile when three.ws hires | 2026-12-05 |
 | [Telegram @three_ws_community](https://t.me/three_ws_community) | Unverified | t.me shows only the generic Contact @three_ws_community page with no group title, member count or description, so a public group could not be confirmed |  | 2026-12-02 |
 
 ## Agent registries and identity

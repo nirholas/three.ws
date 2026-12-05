@@ -34,6 +34,9 @@ This directory is the operational layer above the repo's deeper source material:
 - [Wide sweep of 2026-09-18](./sweep-2026-09-18.md): every launch platform, directory,
   newsletter, app store, event, standards body, and crypto-ecosystem route found that day,
   with evidence and the dropped lists.
+- [Directory list triage of 2026-12-05](./directory-list-triage-2026-12-05.md): the viral
+  "50 free backlinks" list sorted into the sites to submit (with the kit for each), the ones
+  for later, and the pay-to-play launch boards to skip.
 - [Opportunity tracker](./opportunities.csv): the machine-readable pipeline. This is where
   a status or next action changes first.
 - [Measurement](./measurement.md): the UTM convention, campaign scorecard, and weekly review.
