@@ -3332,6 +3332,18 @@ URL: https://three.ws/docs/splat
 
 Render photoreal Gaussian-splat and radiance-field avatars in the browser: supported formats (.ply, .splat, .ksplat), client-side decoding, and the engines whose output it displays.
 
+### Docs · Splat avatars (animated splat bodies)
+
+URL: https://three.ws/docs/splat-avatars
+
+Animated, skinned Gaussian-splat avatars: the THREEWS_splat_avatar GLB format, .gvrm conversion, GPU dual-quaternion skinning on Spark, the idle, walk and wave clips, low-power splat budget, measurements and tests.
+
+### Docs · Splat Avatar creator (scan to animated avatar)
+
+URL: https://three.ws/docs/splat-avatar-creator
+
+Turn a Gaussian-splat body scan (.ply, .spz, .splat, .sog) into a rigged, animated avatar: orientation, crop, pose detection from twelve views, skeleton fit, the quality report, consent, the splat_avatar save API and size limits, and the reasons a scan is refused.
+
 ### Docs · Scene Capture (video to point cloud)
 
 URL: https://three.ws/docs/capture

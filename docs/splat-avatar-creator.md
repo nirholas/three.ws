@@ -21,6 +21,8 @@ The page has five steps. Each one has its own designed state, and every failure 
 
 Signed-out visitors can run the whole flow. Saving asks them to sign in first, and the page says so before they start.
 
+The orient and crop preview draws only while something changes (a drag, a zoom, a rebuilt crop, a resize) and for a moment after it settles, so Spark's last background sort reaches the screen. Then it stops drawing until the next change ([draw-scheduler.js](../src/splat-avatar/draw-scheduler.js)). A still preview costs no GPU time while the person reads the controls. The site's corner walk companion sits this page out.
+
 ## How the rig works
 
 All coordinates are in the canonical scan frame: +Y up, facing +Z, floor at y = 0, metres.
@@ -84,7 +86,7 @@ The other rejections come before the fit. Each has a title, the measured facts a
 - `tests/splat-scan-pipeline.test.js` checks triangulation, the pose check, orientation, floor removal and the body fit against real data:
   - **Committed fixtures** in [tests/fixtures/splat-scan/](../tests/fixtures/splat-scan/). These are what the browser stages measured: per-view MediaPipe landmarks with each view's exact camera, the triangulated landmarks, the final matrix and the outcome.
   - **The MIT sample scan**, fetched into the gitignored `.cache/splat-scans/` by `node scripts/fetch-splat-scans.mjs`. The scan-level tests skip, and say so, when it is missing.
-  - **The sample scans are scans of real people.** They are never committed and never uploaded.
+  - **The sample scans are scans of real people.** They are never committed. The browser run below stores the rigged sample only to delete it before it exits.
 - `tests/api/splat-avatar-api.test.js` exercises the real avatar handlers against the production schema in PGlite. Only storage, vision and alerts are stubbed, because those are network boundaries. It covers:
   - create, list, attach to an agent, thumbnail
   - the moderation outcomes
@@ -93,6 +95,13 @@ The other rejections come before the fit. Each has a title, the measured facts a
   - stripping of server-owned metadata
   - cross-user isolation
   - delete removing the objects
+- `scripts/splat-avatar-e2e.mjs` drives the page in headless Chromium on port 4898, from upload to a saved, animated, agent-attached avatar, then deletes it. It runs the real `server/index.mjs` in-process on a throwaway Postgres with the production schema, the production storage credential and the real content screen, with Vite proxying `/api` to it. It also covers:
+  - the file errors (too large, not a scan)
+  - phone width (no sideways scroll)
+  - keyboard-only operation of the whole save path
+  - the three rejection scans
+
+  The animation check compares two frames of the wave clip. Screenshots and a JSON report of every API call go to the gitignored `.cache/splat-avatar-e2e/`. Its header lists the storage variables to load first.
 - `scripts/capture-splat-scan-fixture.mjs <scan> <name>` re-records a fixture by running the real pipeline in headless Chromium against a dev server.
 - `scripts/build-splat-scan-variants.mjs` derives the rejection scans from the real capture:
   - `sample4-bystander`: the subject removed. A second man stands half hidden behind a record shelf, which gives `partial_body`.

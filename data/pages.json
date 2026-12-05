@@ -4549,6 +4549,14 @@
 					"added": "2026-12-05"
 				},
 				{
+					"path": "/docs/splat-avatar-creator",
+					"title": "Docs · Splat Avatar creator (scan to animated avatar)",
+					"description": "Turn a Gaussian-splat body scan (.ply, .spz, .splat, .sog) into a rigged, animated avatar: orientation, crop, pose detection from twelve views, skeleton fit, the quality report, consent, the splat_avatar save API and size limits, and the reasons a scan is refused.",
+					"priority": 0.6,
+					"changefreq": "monthly",
+					"added": "2026-12-05"
+				},
+				{
 					"path": "/docs/capture",
 					"title": "Docs · Scene Capture (video to point cloud)",
 					"description": "Turn a phone video of any space into an explorable coloured 3D point cloud with feed-forward reconstruction, tunable sampling parameters, and live WebGL rendering.",

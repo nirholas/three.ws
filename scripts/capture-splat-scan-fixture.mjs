@@ -34,7 +34,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const FIXTURE_DIR = join(ROOT, 'tests', 'fixtures', 'splat-scan');
 
 // Software GL in headless Chrome; loopback fetches from the page to the scan server are allowed.
-const CHROME_ARGS = [
+export const CHROME_ARGS = [
 	'--use-gl=angle',
 	'--use-angle=swiftshader',
 	'--enable-unsafe-swiftshader',
