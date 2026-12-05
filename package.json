@@ -324,6 +324,8 @@
 		"winget:manifests": "node distributions/winget/scripts/generate-manifests.mjs",
 		"winget:verify": "node scripts/verify-winget-on-gce.mjs",
 		"audit:docs": "node scripts/audit-docs.mjs",
+		"aeo:collect": "node scripts/aeo-collect.mjs",
+		"aeo:analyze": "node scripts/aeo-analyze.mjs",
 		"sync:xai-docs": "node scripts/sync-xai-docs.mjs",
 		"audit:platform-fees": "node scripts/reconcile-platform-fees.mjs",
 		"package:engine-stores": "node scripts/package-engine-bridges.mjs",
