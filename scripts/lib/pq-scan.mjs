@@ -126,6 +126,11 @@ export const RULES = [
 	{ id: 'chain.evm', cls: 'chain', re: /from\s+['"](ethers|viem|web3)['"]|require\(\s*['"](ethers|viem|web3)['"]\s*\)|\bethers\.Wallet\b|privateKeyToAccount\s*\(/, note: 'EVM secp256k1 keys: post-quantum only through a protocol change' },
 ];
 
+// A deliberate, documented exception: `pq-allow: <reason>` on the line. The
+// check-rules diff guard honours the same marker. Allowed hits are still
+// reported, but they do not count toward a repo's verdict.
+export const PQ_ALLOW = /pq-allow:\s*\S/;
+
 // Each rule is matched line by line, so drop the g and m flags once and reuse
 // the compiled pattern; the check-rules diff guard calls scanText per added line.
 const LINE_RE = new WeakMap();
@@ -157,7 +162,7 @@ export function scanText(relPath, text) {
 			const m = line.match(re);
 			if (!m) continue;
 			if (rule.check && !rule.check(m, line)) continue;
-			hits.push({ rule: rule.id, cls: rule.cls, line: i + 1, text: line.trim().slice(0, 200), note: rule.note });
+			hits.push({ rule: rule.id, cls: rule.cls, line: i + 1, text: line.trim().slice(0, 200), note: rule.note, allowed: PQ_ALLOW.test(line) });
 		}
 	}
 	return hits;
@@ -227,10 +232,11 @@ export function scanRepo(root) {
  * establishment, a TLS setting or runtime that blocks ML-KEM, or sub-256-bit
  * symmetric crypto; 'plan' when it only issues classical signatures;
  * 'chain-only' when its only exposure is wallet keys; 'none' otherwise.
+ * Hits marked pq-allow are counted under 'allowed' and never set the action.
  */
 export function summarize(hits) {
 	const by = {};
-	for (const h of hits) (by[h.cls] ||= []).push(h);
+	for (const h of hits) (by[h.allowed ? 'allowed' : h.cls] ||= []).push(h);
 	const counts = Object.fromEntries(Object.entries(by).map(([k, v]) => [k, v.length]));
 	let action = 'none';
 	if (by.kex || by.tls || by.runtime || by.sym) action = 'fix';

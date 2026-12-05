@@ -729,6 +729,7 @@
 		"forge:takedown": "node scripts/forge-takedown.mjs",
 		"pq:attest-key": "node scripts/pq-attest-key.mjs",
 		"pq:backfill": "node scripts/pq-backfill.mjs",
+		"pq:scan": "node scripts/pq-scan.mjs .",
 		"scene-forge:rehero": "node scripts/scene-forge-rehero.mjs",
 		"forge:removals": "node scripts/forge-removals.mjs",
 		"homes": "node scripts/homes.mjs",

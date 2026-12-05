@@ -50,7 +50,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { scanText as pqScanText } from './lib/pq-scan.mjs';
+import { PQ_ALLOW, scanText as pqScanText } from './lib/pq-scan.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
@@ -261,7 +261,6 @@ const PQ_GUARD_RULES = new Set([
 // Tests hold the patterns as fixtures, the scanner defines them, and the TLS
 // posture probe deliberately offers legacy versions to prove the edge refuses.
 const PQ_EXEMPT = [/(^|\/)tests?\//, /\.test\.[cm]?[jt]sx?$/, /\.spec\.[cm]?[jt]sx?$/, /^scripts\/lib\/pq-scan\.mjs$/, /^scripts\/lib\/tls-posture\.mjs$/];
-const PQ_ALLOW = /pq-allow:\s*\S/;
 const pqDowngrades = (file, content, prevAdded) => {
 	if (PQ_EXEMPT.some((re) => re.test(file))) return [];
 	if (PQ_ALLOW.test(content) || (prevAdded !== null && PQ_ALLOW.test(prevAdded))) return [];

@@ -125,6 +125,20 @@ describe('sym, sig and chain rules', () => {
 	});
 });
 
+describe('pq-allow', () => {
+	it('marks a documented exception as allowed and keeps it out of the verdict', () => {
+		const hits = scanText('seal.js', 'const s = x25519.getSharedSecret(a, b); // pq-allow: seals an on-chain wallet key\n');
+		expect(hits.map((h) => [h.rule, h.allowed])).toEqual([['kex.shared-secret', true]]);
+		expect(summarize(hits).action).toBe('none');
+		expect(summarize(hits).counts).toEqual({ allowed: 1 });
+	});
+	it('needs a reason after the marker', () => {
+		const hits = scanText('seal.js', 'const s = x25519.getSharedSecret(a, b); // pq-allow:\n');
+		expect(hits[0].allowed).toBe(false);
+		expect(summarize(hits).action).toBe('fix');
+	});
+});
+
 describe('summarize', () => {
 	it('ranks fix over plan over chain-only', () => {
 		expect(summarize([{ cls: 'chain' }, { cls: 'sig' }]).action).toBe('plan');
