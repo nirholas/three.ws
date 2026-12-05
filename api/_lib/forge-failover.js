@@ -104,11 +104,22 @@ function positiveIntEnv(name) {
 	return Number.isFinite(n) && n > 0 ? Math.floor(n) : null;
 }
 
-/** The handover budget that applies to `backend`: { limit, windowS }. */
+// The protected self-host TRELLIS lane (docs/ops/forge-protected-lanes.md) is the
+// large working lane, not a small fallback, and how much it takes in is not
+// changed here: it is unbudgeted unless its own FORGE_HANDOVER_LIMIT_ is set.
+const HANDOVER_UNBUDGETED = new Set(['trellis_selfhost']);
+
+/**
+ * The handover budget that applies to `backend`: { limit, windowS }. A null
+ * limit means the lane takes every handover.
+ */
 export function handoverBudget(backend) {
 	const own = backend ? positiveIntEnv(`FORGE_HANDOVER_LIMIT_${String(backend).toUpperCase()}`) : null;
+	const shared = HANDOVER_UNBUDGETED.has(backend)
+		? null
+		: (positiveIntEnv('FORGE_HANDOVER_LANE_LIMIT') ?? HANDOVER_LANE_LIMIT_DEFAULT);
 	return {
-		limit: own ?? positiveIntEnv('FORGE_HANDOVER_LANE_LIMIT') ?? HANDOVER_LANE_LIMIT_DEFAULT,
+		limit: own ?? shared,
 		windowS: positiveIntEnv('FORGE_HANDOVER_WINDOW_S') ?? HANDOVER_WINDOW_S_DEFAULT,
 	};
 }
@@ -119,7 +130,9 @@ export function handoverBudget(backend) {
  * cannot be read admits the handover (fail open), as every limiter here does.
  */
 export async function handoverAdmitted(backend) {
-	const ok = await providerSubmitAllowed(`handover:${backend}`, handoverBudget(backend)).catch(() => true);
+	const budget = handoverBudget(backend);
+	if (budget.limit == null) return true;
+	const ok = await providerSubmitAllowed(`handover:${backend}`, budget).catch(() => true);
 	if (!ok) {
 		console.warn(`[forge] handover budget for ${backend} spent this window; skipping it for this job`);
 		await recordHandover('budget_skipped', { to: backend });
