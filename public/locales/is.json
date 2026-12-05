@@ -22773,7 +22773,6 @@
 		"d_herald": "Sendu skilaboð persónulega: 3D persóna gengur inn á síðuna þína og segir notandanum hvað gerðist. Opin SDK, ein lína af kóða, aðgengilegt varafall, og CLI sem tilkynnir þegar byggingin þín klárast.",
 		"d_hero_demo": "Kvikmyndalegt 3D hetjusvið fyrir three.ws agentana: lýst avatar í miðju djúprýmdar yfir samhliða glóandi hringi, fljótandi stjörnuheim, og mjúkur blómstrandi, með bendil parallax og lifandi avatar skiptara. Hreyfingaröryggt.",
 		"d_holo": "Lifandi holografísk folíusticker sýnd í vafranum þínum: hallaðu því með bendlinum, afhjúpaðu horn, skiptu um folíur, skera út eigin texta, og hlaða niður ramma sem PNG. Algjörlega ferlisskipt, engin eign.",
-		"d_home": "Vefskjáborð three.ws: verkefnistika, Upphafsvalmynd og gluggar sem opna allar hluta plattformunnar, frá smíð 3D umboðsmanns til markaðseturs.",
 		"d_hydrate": "Taktu núverandi on-chain agent (ERC-8004 / Solana) og tengdu 3D líkama, röddu, og hæfileika.",
 		"d_ibm_hello": "IBM × three.ws samstarfssíðan: hvernig three.ws's agenti auðkenni, x402 greiðsluleiðir, og MCP þjónar tengjast IBM watsonx og IBM x402 vistkerfinu. Sjálfstæð sýning sem er lifandi breytanleg eftir birtingu.",
 		"d_ibm_x402_demo": "Sjálfstæð x402 örgreiðslusýning: greiða $0.001 USDC úr eigin veski: MetaMask á Base eða Phantom á Solana: til að kalla raunverulegt three.ws gagna API. Fylgstu með lifandi HTTP 402 áskorun, undirritaðu gaslausa heimild, og sjáðu on-chain uppgjör kvittun. Engin bakenda, engin reikningur; byggt sem opin andlit IBM × three.ws samstarfsins.",

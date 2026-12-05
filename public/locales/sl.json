@@ -22773,7 +22773,6 @@
 		"d_herald": "Dostavi sporočilo osebno: 3D lik stopi na tvojo stran in pove uporabniku, kaj se je zgodilo. Odprti SDK, ena vrstica kode, dostopna rezervna možnost in CLI, ki napove, ko se tvoja gradnja konča.",
 		"d_hero_demo": "Kinematografska 3D hero scena za three.ws agente: osvetljen avatar v središču globokega prostora nad koncentričnimi svetlečimi krogi, plavajoče zvezdno polje in mehak cvet, z parallaxom kazalca in živo preklapljanjem avatarjev. Varno za gibanje.",
 		"d_holo": "Živ holografski folijski nalepka, prikazana v tvojem brskalniku: nagni jo s kazalcem, oluži kot, preklopi folije, izreži svoj tekst in prenesi okvir kot PNG. Popolnoma proceduralno, brez sredstev.",
-		"d_home": "three.ws spletni namizje: orodna vrstica, Start meni in okna, ki odpirajo vsak del platforme, od ustvarjanja 3D agenta do tržišča.",
 		"d_hydrate": "Vzemi obstoječega on-chain agenta (ERC-8004 / Solana) in mu pripni 3D telo, glas in veščine.",
 		"d_ibm_hello": "Stran partnerstva IBM × three.ws: kako se identiteta agenta three.ws, x402 plačilne poti in MCP strežniki integrirajo z IBM watsonx in ekosistemom IBM x402. Samostojna predstavitev, ki ostane živo urejena po objavi.",
 		"d_ibm_x402_demo": "Samostojna x402 mikroplačilna predstavitev: plačaj $0.001 USDC iz svoje lastne denarnice: MetaMask na Base ali Phantom na Solana: za klic pravega three.ws podatkovnega API. Poglej živi HTTP 402 izziv, podpiši avtentikacijo brez plina in poglej potrdilo o poravnavi na verigi. Brez backend-a, brez računa; zgrajeno kot javna podoba partnerstva IBM × three.ws.",
