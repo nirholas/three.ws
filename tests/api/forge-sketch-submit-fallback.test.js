@@ -34,10 +34,14 @@ vi.mock('../../api/_lib/forge-store.js', () => ({
 }));
 
 const markLaneUnhealthy = vi.fn(async () => {});
-vi.mock('../../api/_lib/forge-lane-health.js', () => ({
+// The real module supplies the helpers the handlers read (isFrontEndRefusal,
+// laneCooling); only the snapshot and the cooling writes are stubbed.
+vi.mock('../../api/_lib/forge-lane-health.js', async (importActual) => ({
+	...(await importActual()),
 	laneHealthSnapshot: vi.fn(async () => ({ statusMap: {}, byId: {} })),
 	markLaneUnhealthy: (...a) => markLaneUnhealthy(...a),
-	laneCooldownKey: (id) => `forge-lane:${id}`,
+	coolLaneAfterSubmitFailure: async (id) => markLaneUnhealthy(id),
+	laneCooling: async () => false,
 }));
 
 vi.mock('../../api/_lib/forge-image-validate.js', () => ({

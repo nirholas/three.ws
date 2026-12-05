@@ -52,11 +52,18 @@ vi.mock('../../api/_lib/forge-store.js', () => ({
 	runWithCreationContext: (_facts, fn) => fn(),
 }));
 
-vi.mock('../../api/_lib/forge-lane-health.js', () => ({
-	laneHealthSnapshot: vi.fn(async () => ({ statusMap: {}, byId: {} })),
-	markLaneUnhealthy: vi.fn(async () => {}),
-	laneCooldownKey: (id) => `forge-lane:${id}`,
-}));
+vi.mock('../../api/_lib/forge-lane-health.js', () => {
+	const markLaneUnhealthy = vi.fn(async () => {});
+	return {
+		laneHealthSnapshot: vi.fn(async () => ({ statusMap: {}, byId: {} })),
+		markLaneUnhealthy,
+		// The handlers cool a lane that refuses a submit through coolLaneAfterSubmitFailure,
+		// and the failover path asks laneCooling before it spends a request on a lane.
+		coolLaneAfterSubmitFailure: vi.fn(async (id) => markLaneUnhealthy(id)),
+		laneCooling: vi.fn(async () => false),
+		laneCooldownKey: (id) => `forge-lane:${id}`,
+	};
+});
 
 vi.mock('../../api/_lib/forge-image-validate.js', () => ({
 	validateForgeImage: vi.fn(async () => ({ ok: true })),

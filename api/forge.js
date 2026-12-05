@@ -2945,7 +2945,13 @@ async function startJobWithBody(req, res, body, line) {
 					asked,
 				});
 				// Nothing took it: one specific, counted answer naming every lane asked.
-				if (!rescued) throw allLanesFailedError(submitErr, [...fallbackAttempted, ...asked]);
+				// When no lane besides the one that refused was ever asked, its own
+				// error is the specific answer (a throttled lane stays a 429).
+				if (!rescued) {
+					const lanesTried = [...new Set([...fallbackAttempted, ...asked])];
+					if (lanesTried.length > 1) throw allLanesFailedError(submitErr, lanesTried);
+					throw submitErr;
+				}
 				console.warn(`[forge] ${mode3d} served by last-resort lane ${rescued.backend}`);
 				backendId = rescued.backend;
 				job = { extJobId: rescued.extJobId };
