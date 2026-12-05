@@ -4,6 +4,10 @@
 // Regression (2026-12-02): on /scene-forge/<id> at 1440x900 the corner mascot's
 // canvas sat on top of the gym panel's "Start episode" button and swallowed the
 // click, so the gym could not be started without scrolling it out from under.
+// Regression (2026-12-05): on /splat-avatar the mascot ran a second WebGL
+// context beside the creator's Spark preview and the rigged result (both the
+// user's own body), and in software GL its frames held the compositor long
+// enough that a single page screenshot took 44 seconds.
 import { describe, expect, it } from 'vitest';
 import { COMPANION_EXCLUDED_ROUTES } from '../src/walk-companion-routes.js';
 
@@ -18,6 +22,11 @@ describe('walk companion excluded routes', () => {
 		expect(excluded('/scene-forge')).toBe(true);
 		expect(excluded('/scene-forge/0b6f3c52-1f0e-4f39-9a51-2f7e0c9d8a11')).toBe(true);
 		expect(excluded('/scene-forge/play')).toBe(true);
+	});
+
+	it('sits out the Splat Avatar creator, a live 3D stage of the user\'s own scan', () => {
+		expect(excluded('/splat-avatar')).toBe(true);
+		expect(excluded('/splat-avatars')).toBe(false);
 	});
 
 	it('still runs on ordinary pages', () => {

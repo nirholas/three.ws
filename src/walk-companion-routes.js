@@ -18,7 +18,11 @@
 // /scene-forge is a live 3D stage beside a long control panel (simulator,
 // gym, downloads); the mascot covered the gym's Start button at 1440x900 and
 // swallowed the click, and the full-bleed player has no corner to spare.
+// /splat-avatar is a live 3D stage of the user's own scan and, once rigged,
+// of their own animated body, so the mascot would be a second avatar beside
+// it; it also ran a second WebGL context next to the Spark preview and the
+// rig, which costs graphics memory on phones the creator already needs.
 
 import { DEFAULT_EXCLUDED_PREFIXES } from '../walk-sdk/src/config.js';
 
-export const COMPANION_EXCLUDED_ROUTES = [...DEFAULT_EXCLUDED_PREFIXES, '/concierge', '/agent-studio', '/timeline', '/crawl', '/scene-forge'];
+export const COMPANION_EXCLUDED_ROUTES = [...DEFAULT_EXCLUDED_PREFIXES, '/concierge', '/agent-studio', '/timeline', '/crawl', '/scene-forge', '/splat-avatar'];
