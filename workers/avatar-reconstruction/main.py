@@ -42,6 +42,7 @@ from pydantic import BaseModel, Field
 import dense_fit
 import face_pipeline
 import recon_templates
+from job_doc import job_fields
 from worker_security import require_api_key, safe_error
 
 logging.basicConfig(
@@ -110,7 +111,7 @@ def _require_api_key(authorization: str) -> None:
 
 def _set_job(job_id: str, data: dict) -> None:
     _db.collection("avatar_reconstruction_jobs").document(job_id).set(
-        {**data, "updated_at": datetime.now(timezone.utc)},
+        job_fields(data, datetime.now(timezone.utc)),
         merge=True,
     )
 

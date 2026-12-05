@@ -58,6 +58,7 @@ RUN mkdir -p /app/models \
 WORKDIR /app
 COPY worker_security.py /app/worker_security.py
 COPY main.py          /app/main.py
+COPY job_doc.py       /app/job_doc.py
 COPY face_pipeline.py /app/face_pipeline.py
 COPY dense_fit.py /app/dense_fit.py
 COPY mhr_shape.py /app/mhr_shape.py

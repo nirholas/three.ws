@@ -347,9 +347,14 @@ deletes its own terminal reconstruction jobs and strips their base64 photos afte
 30 days (`api/cron/db-retention.js`, see `api/avatars/REGENERATE.md`), but this
 repository has no retention for the Firestore job documents. Retention for them
 is a Firestore TTL policy on
-`updated_at`, which the owner enables with
-`gcloud firestore fields ttls update updated_at --collection-group=avatar_reconstruction_jobs --enable-ttl --project <project>`
-so the vectors expire with the photos' own window.
+`expires_at`, which every write sets to 30 days after the write (`job_doc.py`,
+`test_job_doc.py`), so the vectors expire with the photos' own window. The owner
+enables it once:
+`gcloud firestore fields ttls update expires_at --collection-group=avatar_reconstruction_jobs --enable-ttl --project three-ws`.
+Never put the policy on `updated_at`: TTL deletes a document once the field is in
+the past, which would delete every job, running ones included, within a day.
+Documents written before `expires_at` existed carry no such field and are not
+touched by the policy.
 
 Tests: `python -m pytest -q test_shape_fit.py`. Fixtures are labelled synthetic
 (the SAM weights are gated, so no live reply is recorded yet); the shape model
