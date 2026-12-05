@@ -79,7 +79,9 @@ async function run(browser, variant) {
 				for (const c of corners) { lo.min(c); hi.max(c); }
 				t.addVectors(lo, hi).multiplyScalar(0.5);
 				size = Math.max(hi.y - lo.y, hi.x - lo.x);
-				v.activeCamera.position.set(t.x, t.y, t.z + size * 0.85);
+				v.activeCamera.position.set(t.x, t.y, t.z + size * 2.6);
+				// Zoom, not dolly: keeps the head's perspective while filling the frame.
+				v.activeCamera.zoom = 3.4;
 				v.activeCamera.updateProjectionMatrix();
 				v.controls.target.copy(t);
 				v.controls.update();
