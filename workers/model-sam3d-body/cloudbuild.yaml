@@ -1,0 +1,92 @@
+# Build + deploy the SAM 3D Body worker (photo in, MHR body parameters + GLB out).
+# Manual submit (SHORT_SHA is only auto-set by triggers):
+#   gcloud builds submit --config workers/model-sam3d-body/cloudbuild.yaml \
+#     --substitutions=SHORT_SHA=manual$(date +%s) .
+#
+# Prerequisites, owner-run once:
+#   1. Accept the SAM License for the Hugging Face account that owns HF_TOKEN:
+#      https://huggingface.co/facebook/sam-3d-body-dinov3 (manual approval)
+#   2. HF_TOKEN=... npm run stage:sam3d-body -- --accept-sam-license
+#   3. GPU quota for the class named in _GPU_TYPE.
+serviceAccount: projects/aerial-vehicle-466722-p5/serviceAccounts/three-ws-build@aerial-vehicle-466722-p5.iam.gserviceaccount.com
+
+substitutions:
+  _REGION: us-central1
+  _RUN_SA: avatar-reconstruction-sa@aerial-vehicle-466722-p5.iam.gserviceaccount.com
+  _SERVICE: model-sam3d-body
+  _REPO: model-sam3d-body
+  _GCS_BUCKET: three-ws-avatar-reconstructions
+  _WEIGHTS_BUCKET: three-ws-model-weights
+  # The 840M DINOv3 variant plus ViTDet-H and MoGe-2 fit a 24 GB L4 at batch 1,
+  # but the RTX Pro 6000 matches the sibling workers and leaves headroom for
+  # several people per image. Override _GPU_TYPE, _CPU and _MEMORY together
+  # (L4: nvidia-l4, 8, 32Gi).
+  _GPU_TYPE: nvidia-rtx-pro-6000
+  _CPU: "20"
+  _MEMORY: 80Gi
+  _VARIANT: dinov3
+  # Scale-to-zero by default: a warm GPU floor is a spend decision for the owner.
+  _MIN_INSTANCES: "0"
+  _MAX_INSTANCES: "1"
+
+steps:
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    dir: workers/model-sam3d-body
+    args:
+      - build
+      - --tag
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:$SHORT_SHA
+      - --tag
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:latest
+      - --cache-from
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:latest
+      - .
+
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - --all-tags
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server
+
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:$SHORT_SHA
+      - --region=${_REGION}
+      - --service-account=${_RUN_SA}
+      - --platform=managed
+      - --port=8080
+      - --gpu=1
+      - --gpu-type=${_GPU_TYPE}
+      - --no-gpu-zonal-redundancy
+      - --no-cpu-throttling
+      - --cpu=${_CPU}
+      - --memory=${_MEMORY}
+      - --min-instances=${_MIN_INSTANCES}
+      - --max-instances=${_MAX_INSTANCES}
+      - --concurrency=1
+      - --timeout=300
+      - --startup-probe=tcpSocket.port=8080,initialDelaySeconds=0,periodSeconds=30,timeoutSeconds=30,failureThreshold=20
+      - --cpu-boost
+      - --allow-unauthenticated
+      - --add-volume=name=weights,type=cloud-storage,bucket=${_WEIGHTS_BUCKET}
+      - --add-volume-mount=volume=weights,mount-path=/weights
+      - --update-env-vars=GCS_BUCKET=${_GCS_BUCKET},WEIGHTS_ROOT=/weights/sam3d-body,SAM3D_BODY_VARIANT=${_VARIANT}
+      - --set-secrets=API_KEY=avatar-reconstruction-key:latest
+      - --liveness-probe=httpGet.path=/healthz,initialDelaySeconds=60,periodSeconds=60,timeoutSeconds=10,failureThreshold=3
+
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:$SHORT_SHA
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:latest
+
+options:
+  machineType: E2_HIGHCPU_32
+  logging: CLOUD_LOGGING_ONLY
+
+timeout: 3600s
