@@ -1,5 +1,8 @@
 # Give avatar eyes real depth: iris parallax under the cornea, limbal ring and wet occlusion
 
+Status (2026-12-05): shipped on WebGL2 in a2d237ee39 (default template verified in a real browser at three angles, 30 tests green, docs/realism/eyes.md). Remaining: render the WebGPU TSL twin live (SwiftShader lost its device under load; run `node scripts/realism-eyes-shots.mjs --backend webgpu --variants off,eyes`), capture parametric and MHR close-ups (`--model /avatars/parametric-base.glb`; the shots page lost `window.VIEWER` on that model), and record the hardware bench delta with `node scripts/realism-bench.mjs --adapter hardware --variants off,eyes --frames 40`.
+
+
 ## How to run
 
 Paste this whole file into a fresh Claude Code chat opened at `/home/user/three.ws`. It is self-contained: it needs no other chat and no input from the owner until the final report. If it names a prerequisite order that has not landed yet, this same session does that order first (its file says how), so nothing ever waits on another session. Read `prompts/finish/_context/realism-00-CONTEXT.md` (the campaign facts, licence table, shared realism option, hot files and deploy policy) before Step 0.
