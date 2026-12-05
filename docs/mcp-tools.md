@@ -303,6 +303,7 @@ and direction tools are flat per call.
 | `generate_tileable_texture` | $0.03 | Seamless tileable texture with a normal map and a measured seam check. |
 | `stylize_model` | $0.02 | Voxel / brick / voronoi / lowpoly restyle. |
 | `remesh_model` | $0.02 | Repair, simplify, or convert mesh format. |
+| `prepare_color_print` | $0.01 | Split a colored model into 2-8 filaments (or your loaded spools) as a painted 3MF, with OrcaSlicer and Bambu Studio links and the slot palette (see [Multi-color prints](forge.md#multi-color-prints-ams-mmu-tool-changers)). |
 | `segment_model` | $0.02 | Split a mesh into named parts. |
 | `remove_background` | $0.01 | Cut a subject from a reference photo. |
 | `pose_model` | $0.01 | Pose a rigged model from a text prompt. |

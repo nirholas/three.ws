@@ -3,6 +3,24 @@
 	"entries": [
 		{
 			"date": "2026-12-05",
+			"title": "Print any model in up to 8 colors on an AMS or MMU printer",
+			"summary": "The 3D print panel on a model page now has a Colors picker. Pick 2 to 8 filaments and the model's own colors are split into that many, or enter the colors of the spools you actually have loaded and every surface snaps to the nearest one. You see each slot's color and how much of the model it covers before you send. Open in OrcaSlicer or Bambu Studio then hands the slicer a painted 3MF with the filaments already assigned, so it slices straight into color changes. Agents get the same file in one call from the new prepare_color_print tool on the 3D Studio MCP server.",
+			"tags": [
+				"feature"
+			],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-05",
+			"title": "Prepared print files keep the model's colors",
+			"summary": "Preparing a model for a print order repaired it and then wrote the 3MF and preview GLB without any color, so a full-color sandstone print came out as a gray file. The repaired model now takes its colors from the original surface, read straight from the texture where there is one, and the preview shows the same colors that will be printed.",
+			"tags": [
+				"fix"
+			],
+			"link": "/materialize"
+		},
+		{
+			"date": "2026-12-05",
 			"title": "Avatars get realistic skin, eyes and hair together, with one switch",
 			"summary": "Every avatar now gets the full realism set at once: skin that glows softly where light passes under it, pore detail up close, eyes with depth under a clear cornea, and hair with two strand highlights. All four were checked running together on each avatar body with the default renderer, and the WebGPU renderer carries the same four. Dark hair now stays dark under the new shine instead of turning silver. One switch controls it all: realism=off brings back the classic look, a list such as realism=sss,eyes keeps only those, and low-power devices skip the skin glow to keep their frame rate.",
 			"tags": [

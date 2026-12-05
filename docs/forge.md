@@ -560,6 +560,44 @@ from the format menu and import it into the slicer by hand.
 curl -sLo model.stl https://three.ws/api/slicer/<id>/120mm/model.stl
 ```
 
+### Multi-color prints (AMS, MMU, tool changers)
+
+The **3D print** panel on a model page has a **Colors** picker:
+
+- **Single color** sends a plain STL or 3MF, as above.
+- **N filaments (auto colors)** (2 to 8) clusters the model's own material and
+  texture colors into that many filaments.
+- **Match my spools** takes the hex colors of the spools actually loaded, in
+  slot order, and snaps every surface to the nearest one. Unused spools stay in
+  the file so slot numbers match the printer.
+
+The panel shows each slot's color and its share of the surface before you
+send, and says so when the model has fewer distinct colors than you asked for.
+The OrcaSlicer and Bambu Studio buttons then send a 3MF in which every triangle
+is painted with its filament (the `paint_color` attribute both slicers use for
+their own color painting), so the slicer opens it with the filaments assigned
+and slices it straight into tool changes. Checked end to end with the
+OrcaSlicer 2.5.3 command line: a three-color model sliced into three tools and
+37 filament changes.
+
+The split runs on the server in about two seconds: texture colors are sampled
+per triangle, binned in CIELAB, clustered with k-means, smoothed, and specks
+smaller than 2 mm² are merged into their neighbours so the printer does not
+swap filament for a single dot. Close colors cost purge: a dark model split
+four ways can mean hundreds of filament changes, so pick fewer filaments or
+spools that actually contrast.
+
+```bash
+# 4 auto filaments at 80 mm, and the same model snapped onto two loaded spools.
+curl -sLo robot-4color.3mf https://three.ws/api/slicer/<id>/80mm/4color/model.3mf
+curl -sLo robot-spools.3mf https://three.ws/api/slicer/<id>/1b2a6b-c0392b/model.3mf
+```
+
+Agents get the same file from the `prepare_color_print` MCP tool on
+`/api/mcp-3d` (see [mcp-tools.md](mcp-tools.md#paid-3d-studio--apimcp-3d)):
+a creation id or any public GLB in, the 3MF URL, OrcaSlicer and Bambu Studio
+links and the slot palette out.
+
 ## Get it printed: live prices from Craftcloud
 
 The format menu's **🖨 Get it printed** row, and the **Get it printed** action

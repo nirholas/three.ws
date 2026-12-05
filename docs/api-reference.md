@@ -2689,11 +2689,14 @@ GET /api/slicer/<uuid>/model.stl          → binary STL, auto-sized
 GET /api/slicer/<uuid>/model.3mf          → 3MF package with colour
 GET /api/slicer/<uuid>/<N>mm/model.stl    → longest edge exactly N mm (5 to 500)
 GET /api/slicer/<uuid>/<N>mm/model.3mf
+GET /api/slicer/<uuid>/[<N>mm/]<K>color/model.3mf        → K filaments, auto colors (K = 2 to 8)
+GET /api/slicer/<uuid>/[<N>mm/]<hex>-<hex>[-…]/model.3mf → snapped to 2 to 8 spool colors, in slot order
 If-None-Match: "<etag>"                    # optional: 304 when unchanged
 → 200 content-type: model/stl | model/3mf
       content-disposition: attachment; filename="<prompt-slug>[-Nmm].stl"
       x-slicer-size-mm: 77.6 x 20.1 x 100.0
       x-slicer-scale: real | auto | requested
+      x-slicer-filaments: <HEX>:<share>,<HEX>:<share>,…   # multi-color only: slot order, share 0-1
       etag: "slc-<hash>"
 ```
 
@@ -2722,9 +2725,20 @@ too_large` / `too_complex` (over the size or triangle cap), `422
 invalid_model` / `no_geometry`, `502 fetch_failed` (the stored GLB could not
 be read), `429` with `retry-after`.
 
+A filament segment (3MF only) returns a multi-color print file: the model's
+colors are split into K filaments, or snapped onto the given spool colors, and
+every triangle carries a `paint_color` filament code inside a
+`<basematerials>` palette, which OrcaSlicer and Bambu Studio slice into tool
+changes. `x-slicer-filaments` lists each slot's hex color and its share of the
+surface; a model with fewer distinct colors than K uses fewer slots, while a
+spool list keeps every slot. The filename gains `-<K>color`. Extra errors:
+`400 validation_error` (a filament segment on an STL, or a malformed count or
+palette) and `422 no_color` (the model carries no color to split).
+
 ```bash
 curl -sLo helmet.stl https://three.ws/api/slicer/<uuid>/model.stl
 curl -sLo helmet-80mm.3mf https://three.ws/api/slicer/<uuid>/80mm/model.3mf
+curl -sI https://three.ws/api/slicer/<uuid>/80mm/4color/model.3mf | grep -i x-slicer-filaments
 ```
 
 ### Agent-forged gallery feed — `GET /api/forged`
