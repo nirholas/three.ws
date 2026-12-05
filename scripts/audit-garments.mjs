@@ -107,13 +107,11 @@ async function fetchBytes(url) {
 // Distance stats from each skinned garment vertex to the nearest body vertex,
 // sampled across the walk gait. Brute-force nearest with a stride cap keeps
 // the audit under a second per garment without changing the verdict.
-function gaitStats(root, body, garmentMesh, clip) {
+function gaitStats(root, bodies, garmentMesh, clip) {
 	const mixer = new AnimationMixer(root);
 	mixer.clipAction(clip).play();
 	const gPos = garmentMesh.geometry.attributes.position;
-	const bPos = body.geometry.attributes.position;
 	const gStride = Math.max(1, Math.floor(gPos.count / 800));
-	const bStride = Math.max(1, Math.floor(bPos.count / 2500));
 	const gv = new Vector3();
 	const bv = new Vector3();
 	const bodyPts = [];
@@ -122,12 +120,16 @@ function gaitStats(root, body, garmentMesh, clip) {
 	for (const t of GAIT_SAMPLES) {
 		mixer.setTime(t * clip.duration);
 		root.updateMatrixWorld(true);
-		body.skeleton.update();
 		garmentMesh.skeleton.update();
 
 		bodyPts.length = 0;
-		for (let i = 0; i < bPos.count; i += bStride) {
-			bodyPts.push(body.applyBoneTransform(i, bv.fromBufferAttribute(bPos, i)).clone());
+		for (const body of bodies) {
+			const bPos = body.geometry.attributes.position;
+			const bStride = Math.max(1, Math.floor(bPos.count / 2500));
+			body.skeleton.update();
+			for (let i = 0; i < bPos.count; i += bStride) {
+				bodyPts.push(body.applyBoneTransform(i, bv.fromBufferAttribute(bPos, i)).clone());
+			}
 		}
 		for (let i = 0; i < gPos.count; i += gStride) {
 			garmentMesh.applyBoneTransform(i, gv.fromBufferAttribute(gPos, i));
@@ -194,15 +196,17 @@ for (const m of garments) {
 			rigCoverage.push(`${other.name.replace('.glb', '')}=${alt.res.coverage.toFixed(2)}`);
 		}
 
-		let body = null;
+		// Every skinned mesh of the avatar is "the body": a template that splits
+		// the head from the torso (parametric, mhr) would otherwise measure hair and
+		// glasses against a headless body.
+		const bodies = [];
 		root.traverse((o) => {
-			if (o.isSkinnedMesh && !o.userData.garmentSlot
-				&& (!body || o.geometry.attributes.position.count > body.geometry.attributes.position.count)) body = o;
+			if (o.isSkinnedMesh && !o.userData.garmentSlot) bodies.push(o);
 		});
 		const { clip: rClip } = retargetClipToObject(walkClip, root);
 		if (!rClip) throw new Error('walk clip failed to retarget onto the audit avatar');
 
-		const stats = gaitStats(root, body, res.meshes[0], rClip);
+		const stats = gaitStats(root, bodies, res.meshes[0], rClip);
 		const ceiling = P95_CEILING[m.slot] ?? 0.2;
 		const flag = stats.p95 > ceiling ? '  << WARN p95 over slot ceiling' : '';
 		if (flag) warns.push(label);

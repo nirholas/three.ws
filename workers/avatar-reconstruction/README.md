@@ -73,6 +73,7 @@ no other module hardcodes a template's internals.
 |---|---|---|---|
 | `wolf3d` (default) | `templates/default.glb`, the Wolf3D avatar: `Wolf3D_Head` with 52 ARKit + 15 visemes, outfit and hair | `face_uv_map.json` | One body for every value |
 | `parametric` | `templates/parametric.glb`, the owned CC0 parametric body (Anny / MakeHuman) with a split `Head` mesh carrying the 52 ARKit shapes transferred from ICT-FaceKit (MIT) and 15 visemes composed from them | `face_uv_map.parametric.json` | `male` / `female` / `neutral` bake slider presets (gender, muscle, weight, height, hips), with the skeleton re-solved and the feet kept on the floor |
+| `mhr` (built, not yet selectable) | `templates/mhr.glb`, built from Meta's MHR (Apache-2.0): 52 canonical bones with fingers, split `Head` with 52 ARKit + 15 visemes (ICT-FaceKit transfer), generated eyes, teeth, tongue and mouth, and a 45-component identity sidecar `templates/mhr_shape.npz` applied by `mhr_shape.py` without the 696 MB model | UV map follows with the worker registration | `male` / `female` / `neutral` presets as MHR identity vectors with re-solved joints. Not registered in `recon_templates.py` yet. Source, rebuild, LOD table, corrective decision and proof: [docs/realism/mhr-template.md](../../docs/realism/mhr-template.md); attribution in `templates/mhr.NOTICE` |
 
 The parametric template describes itself: its root `extras.reconstruction`
 holds the head mesh name, materials, the five facial anchors `precompute_uv.py`

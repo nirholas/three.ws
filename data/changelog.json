@@ -3,10 +3,23 @@
 	"entries": [
 		{
 			"date": "2026-12-05",
+			"title": "Turn a full-body scan into your own animated avatar",
+			"summary": "The new Splat Avatar creator takes a Gaussian-splat scan from a phone app such as Polycam, Scaniverse or Luma and turns it into a photoreal avatar that idles, walks, waves and dances. Drop the file in. The page stands the scan upright, crops away the floor and the room, and fits a skeleton to your body from twelve rendered views. Then it shows how well the fit went before you save. The scan is processed in your browser, and only the finished avatar is uploaded. Saving asks you to confirm the scan is of you or of an adult who agreed to it. The avatar shows up in your creations and attaches to an agent like any other. Deleting it deletes the scan. A scan that cannot rig is refused with the reason and how to fix it: sitting, arms down, someone half out of view, or no person at all.",
+			"tags": ["feature"],
+			"link": "/splat-avatar"
+		},
+		{
+			"date": "2026-12-05",
 			"title": "Photoreal splat avatars now walk, wave and talk",
 			"summary": "Gaussian-splat avatars, the photoreal bodies made from scans, are no longer frozen statues. Load one in the viewer or put it in an agent-3d tag and it plays the same idle, walk and wave animations as any other avatar, and moves through its talk state while it speaks. Each splat follows the skeleton on the graphics card, so a 300,000-splat body costs about 0.2 ms of animation work per frame. Phones and small tablets get a lighter 150,000-splat version that keeps the most visible detail. Avatars made with the open gaussian-vrm tool (.gvrm files) load too: the viewer converts them in the background. If your device cannot draw splats, the avatar still appears as a plain body instead of a blank space.",
 			"tags": ["feature"],
 			"link": "/docs/splat-avatars"
+		},
+		{
+			"date": "2026-12-05",
+			"title": "A production-grade MHR body template for photo avatars",
+			"summary": "The avatar reconstruction worker now has a ready-built template based on Meta's Momentum Human Rig (Apache-2.0): the standard 52-bone skeleton with articulated fingers, a separate head with all 52 ARKit expressions and 15 visemes, eyes, teeth and tongue, and male and female body presets. Its 45 body, head and hand shape controls can be applied without the 700 MB model file, matching Meta's own result to within 0.01 mm. Walk, wave and idle clips drive it, and the catalog's hair and outfits attach to it. It is built and tested but not switched on in the worker yet.",
+			"tags": ["feature"]
 		},
 		{
 			"date": "2026-12-05",

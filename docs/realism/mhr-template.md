@@ -1,0 +1,104 @@
+# MHR avatar template
+
+`workers/avatar-reconstruction/templates/mhr.glb` is a rigged avatar template built from Meta's Momentum Human Rig (MHR, Apache-2.0). It drops into the reconstruction pipeline the way `parametric.glb` does: canonical `mixamorig:` skeleton, a separate `Head` mesh with the 52 ARKit shapes and 15 visemes, and a self-describing root `extras.reconstruction`. It is NOT registered in the worker yet (that is order 894); this page covers the template, its build and its evidence.
+
+## What ships
+
+- `templates/mhr.glb` (about 5.8 MB, 22,574 vertices, 52 bones). Parts: `Body` (13,919 verts), `Head` (5,579 verts, 69 morph targets: 52 ARKit, 15 visemes, `bodyMasculine`, `bodyFeminine` on Body), `Eyes` (1,344), `Teeth` (896), `Tongue` (360), `Mouth` (476).
+- Materials: `MHR_Skin` (shared by Body and Head, neutral albedo for the worker to paint), `MHR_Eye`, `MHR_Teeth`, `MHR_Tongue`, `MHR_Mouth`. All five resolve to a realism class in `src/shared/avatar-material-realism.js` (skin, eye, teeth, teeth, teeth).
+- `templates/mhr_shape.npz` (2 MB): the 45 identity shape directions, so a worker applies a shape vector without the 696 MB `mhr_model.pt`. Loader: `workers/avatar-reconstruction/mhr_shape.py`.
+- `templates/mhr.NOTICE` and `templates/mhr.LICENSE.txt`: the Apache-2.0 attribution and the licence text from the release archive. The licence register is [licences.md](licences.md).
+
+## Source and licence
+
+- MHR release v1.2.2, `assets.zip`, 198,943,157 bytes, sha256 `e4f4f205cd87c0fa106577ba1de4fc763e4eb197c924461d2ef7e6944e9d6b94` (pinned in `scripts/fetch-mhr-assets.mjs`, which refuses an archive that does not match).
+- The fetch script extracts only the members the build reads, into the gitignored `.cache/mhr/` (override with `MHR_CACHE`). Downloaded archives are untrusted: extraction goes into a fresh directory and nothing from it is executed.
+- The MHR to SMPL converter in the `mhr` package is never called and nothing from the SMPL family is in the template.
+- Expression shapes come from ICT-FaceKit (MIT), the same source as the parametric template.
+
+## Rebuild
+
+```bash
+node scripts/fetch-mhr-assets.mjs
+MHR_CACHE=.cache/mhr .cache/mhr/venv/bin/python -s scripts/build-mhr-template-data.py --cache .cache/mhr
+node scripts/build-mhr-template.mjs
+```
+
+The GLB build is deterministic: two builds from the same data hash identically (`test_build_is_deterministic` also checks that the committed GLB is not stale). The Python environment is CPU only (torch, pymomentum, `mhr`), pinned in `fetch-mhr-assets.mjs`.
+
+## Web LOD choice
+
+Measured with `scripts/measure-mhr-lods.py`. Every LOD has UVs and the same 127 joints.
+
+- LOD0: 73,639 verts, 147,274 tris. Too heavy for the web.
+- LOD1: 18,439 verts, 36,874 tris. Chosen: keeps nasolabial fold, lids and ears, and the whole body sits at 22.6k verts with the generated eyes and mouth parts.
+- LOD2: 10,661 verts. Below the 15k to 30k whole-body target, with roughly 58% of LOD1's vertices for the face.
+- LOD3 to LOD6: 4,899, 2,461, 971, 595 verts. Far below the budget; a recognisable face needs more.
+
+MHR ships UVs on every LOD, so xatlas was not needed. The head gets the same UV layout as the body; the worker paints into it.
+
+## Skeleton
+
+MHR's 127 joints are folded onto the canonical 52 `mixamorig:` bones. Twist, metacarpal and helper joints merge into the canonical ancestor the clips drive, and the skin weights are folded with them. `scripts/measure-mhr-pose-correctives.py` measures the fold against MHR's full 127-joint skinning on nine poses. It is lossless where no folded joint moves (walk, sit, elbow, arm raises, hips: 0.0 mm). It is lossy only for twist joints: forearm roll 30 mm max (0.9 mm mean), spine bend 35 mm max (0.6 mm mean, flexible spine joints), wave 6.4 mm max.
+
+The rest pose has joints placed by translation only (identity rotations), as `src/glb-canonicalize.js` and `glb_ops.bake_body_type` expect. No new bone names were needed.
+
+## Eyes, teeth, tongue, mouth
+
+MHR's web mesh has no eyeballs, teeth, tongue or open mouth (the lips are a sealed slit). `scripts/build-mhr-template-data.py` generates them, fitted to the skin around the lids and lips, and binds them to an anchor kernel (K=8 nearest skin vertices) so they follow face shape changes from the identity vector. ICT's eyeLook shapes only deform lids, so the eyeball look shapes are synthesized as real eyeball rotations.
+
+## Expression choice
+
+Default path used: ICT-FaceKit transfer, with the registration and transfer code of `scripts/build-ict-expression-targets.py` adapted to MHR topology (lip classes derived from the jaw skin weights). MHR's own 72 expression parameters were not used, so no per-shape fit table is needed. The 15 visemes are composed with `OCULUS_TO_ARKIT`, never invented. At weight 1 the largest single-vertex displacement is 40.1 mm for `viseme_aa` and 42.2 mm for `jawOpen`.
+
+## Shape space and the 0.5 mm gate
+
+MHR's identity model is linear (response error 0.002 mm), so `mhr_shape.npz` stores the mean LOD1 mesh and 45 int16 directions with one scale each (0.005 mm resolution). Components 0 to 19 are body, 20 to 39 head, 40 to 44 hands. Skeleton does not depend on identity.
+
+`test_sidecar_matches_the_mhr_forward_pass_under_half_a_millimetre` compares the sidecar against `mhr`'s own forward pass for four identity draws (two Gaussian draws at 1.5 and 2.5 sigma, plus PC1 at +3 and PC0 at -3). Measured max vertex errors: 0.0056, 0.0045, 0.0014 and 0.0029 mm. The gate is 0.5 mm.
+
+## Body-type presets
+
+`male`, `female` and `neutral` are stored where `glb_ops.bake_body_type` reads them. PC0 is body mass and PC1 is the sex axis (negative masculine), read off renders at +-3 sigma. Male is PC1 = -1.2, PC0 = -0.3, 1.756 m. Female is PC1 = +1.2, PC0 = -0.6, 1.629 m. Both bake as the `bodyMasculine` and `bodyFeminine` morphs plus re-solved joints and a floor offset, so the feet stay on y = 0.
+
+## Pose correctives: measured, not shipped
+
+MHR applies learned pose correctives on top of linear blend skinning. glTF has no pose-space deformers, so the question is whether the missing correctives are visible. `scripts/measure-mhr-pose-correctives.py` compares MHR with correctives on and off at nine poses (the table is millimetres, per vertex over LOD1):
+
+- walk-like: max 22.9, 99th percentile 15.5, mean 1.8
+- wave: max 29.5, p99 19.8, mean 1.0
+- sit: max 52.1, p99 35.2, mean 2.4
+- elbow 90: max 18.4, p99 11.1, mean 0.7
+- arm raise: max 27.0, p99 19.1, mean 1.2
+- arm forward: max 34.3, p99 16.4, mean 1.1
+- forearm roll: max 6.3, mean 0.2
+- hip flex: max 43.0, p99 27.0, mean 1.9
+- spine bend: max 17.9, mean 1.1
+
+Verdict: locally visible in the joint creases (shoulder, hip, knee flexion) at the extremes, with a mean under 2.5 mm over the body. They are not shipped as morph targets with a runtime driver. The corrective model is driven by MHR's own 204 pose parameters; the canonical clips drive 52 retargeted bones, and there is no defined mapping from those rotations back to MHR's parameters, so a driver would be an invented approximation. The viewer proof below shows walk, wave and idle without visible candy-wrapper twisting or collapsing joints at web LOD. If a later order wants them, the measurement script is the baseline to beat.
+
+## Viewer and animation proof
+
+`scripts/mhr-template-proof.mjs` loads the template in the real `/avatar-embed` page (dev port 4893), plays canonical clips through `animation-manager.js`, and reads the skeleton back from the live scene. Results, saved in [img/mhr-proof.json](img/mhr-proof.json), with the maximum rotation from bind pose in degrees:
+
+- idle: arms 25, legs 29, fingers 32
+- walk: arms 27, legs 54, fingers 50
+- wave: arms 57, legs 59, fingers 58
+- visemes (largest single-vertex reach read from the loaded Head geometry): `viseme_aa` 40.1 mm, `viseme_O` 23.9 mm, `viseme_PP` 31.6 mm, `viseme_FF` 2.7 mm
+- page console errors: 0
+
+Finger joints move in every clip, so the hands are driven. Screenshots: [idle](img/mhr-idle.png), [walk](img/mhr-walk.png), [wave](img/mhr-wave.png), [face neutral](img/mhr-face-neutral.png), [face viseme_aa](img/mhr-face-viseme-aa.png). The proof also reads each viseme target's vertex reach from the loaded geometry and exits nonzero when a clip leaves the body still or the page logs an error.
+
+## Wardrobe
+
+The proof script attaches the first catalog hair (`short-wavy-brown-hair-hairstyle-510390`) and the first outfit top (`a-white-oxford-cotton-dress-cf4ea6`) to the template through the real `attachGarment` path. Both bind with coverage 1.00 and no rejection reason ([render](img/mhr-wardrobe.png)). The audit `scripts/audit-garments.mjs --avatars <mhr.glb>,public/avatars/parametric-base.glb` runs the same bind for every catalog garment and compares gait against the parametric base; its first rows (dress, jeans, biker jacket) bind at 1.00 on both rigs with gait mean 3.4 to 4.2 cm. It measures gait against every non-garment skinned mesh, so head slots (hair, glasses) are checked against the Head mesh as well as the Body.
+
+## Parameter table
+
+- 0 to 19: body identity (PC0 mass, PC1 sex axis, then proportions)
+- 20 to 39: head identity
+- 40 to 44: hand identity
+- range: model units, 1 = one standard deviation, tested to +-3
+- stored in `extras.reconstruction.mhr` as group ranges, with the sidecar name
+
+Rebuilding and re-measuring uses only scripts in `scripts/` (`fetch-mhr-assets.mjs`, `build-mhr-template-data.py`, `build-mhr-template.mjs`, `measure-mhr-lods.py`, `measure-mhr-pose-correctives.py`, `mhr-template-proof.mjs`) and tests in `workers/avatar-reconstruction/test_mhr_template.py` and `tests/mhr-template.test.js`.

@@ -3,41 +3,61 @@
   "base": "http://localhost:4893",
   "clips": {
     "idle": {
-      "spineDeg": 9.2,
-      "armDeg": 24.2,
-      "fingersDeg": 32.2,
-      "legDeg": 26.4,
-      "betweenFramesDeg": 32.2
+      "spineDeg": 9.6,
+      "armDeg": 24.6,
+      "fingersDeg": 34.6,
+      "legDeg": 25.4,
+      "betweenFramesDeg": 4.5
     },
     "walk": {
-      "spineDeg": 6.8,
-      "armDeg": 27.2,
-      "fingersDeg": 49.7,
-      "legDeg": 68.6,
-      "betweenFramesDeg": 68.6
+      "spineDeg": 6.7,
+      "armDeg": 24.6,
+      "fingersDeg": 49.6,
+      "legDeg": 39.6,
+      "betweenFramesDeg": 16.7
     },
     "wave": {
       "spineDeg": 15.5,
       "armDeg": 57.4,
       "fingersDeg": 57.8,
       "legDeg": 58.6,
-      "betweenFramesDeg": 58.6
+      "betweenFramesDeg": 1.8
     }
   },
   "visemes": {
     "viseme_aa": {
-      "maxVertexMoveMm": 73.6
+      "maxVertexMoveMm": 40.1,
+      "relative": true
     },
     "viseme_O": {
-      "maxVertexMoveMm": 45.2
+      "maxVertexMoveMm": 23.9,
+      "relative": true
     },
     "viseme_FF": {
-      "maxVertexMoveMm": 49.8
+      "maxVertexMoveMm": 2.7,
+      "relative": true
     },
     "viseme_PP": {
-      "maxVertexMoveMm": 260.3
+      "maxVertexMoveMm": 31.6,
+      "relative": true
     }
   },
   "errors": [],
-  "bones": 52
+  "bones": 52,
+  "wardrobe": [
+    {
+      "slot": "hair",
+      "id": "short-wavy-brown-hair-hairstyle-510390",
+      "ok": true,
+      "coverage": 1,
+      "reason": null
+    },
+    {
+      "slot": "top",
+      "id": "a-white-oxford-cotton-dress-cf4ea6",
+      "ok": true,
+      "coverage": 1,
+      "reason": null
+    }
+  ]
 }

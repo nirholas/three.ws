@@ -6,7 +6,8 @@
  * canonical clip library), then for each clip reads back, from the live scene
  * graph, how far the skeleton actually moved from its bind pose (spine, arms,
  * every finger joint, jaw) and screenshots the frame. A face frame per viseme
- * proves the Head mesh's morph targets deform the face.
+ * proves the Head mesh's morph targets move vertices (read from the loaded geometry,
+ * so the running clip's skinning cannot contaminate the number).
  *
  * Usage:
  *   npx vite --port 4893 --strictPort
@@ -31,6 +32,8 @@ const OUT = path.resolve(args.out || 'docs/realism/img');
 const NAME = args.name || 'mhr';
 const CLIPS = (args.clips || 'idle,walk,wave').split(',');
 const VISEMES = ['viseme_aa', 'viseme_O', 'viseme_FF', 'viseme_PP'];
+// The head of the standing template in the 900x1200 frame the default camera gives.
+const FACE_CLIP = { x: 370, y: 95, width: 200, height: 170 };
 const TIMEOUT = 240_000;
 const NOISE = [/\[vite\] failed to connect/i, /WebSocket (connection|closed)/i];
 
@@ -53,13 +56,12 @@ window.__head = () => {
 	for (const s of window.__scenes) { let hit = null; s.traverse((n) => { if (n.isMesh && n.name === 'Head' && n.morphTargetInfluences) hit = n; }); if (hit) return hit; }
 	return null;
 };
-window.__headVerts = () => {
+window.__morphReach = (name) => {
 	const h = window.__head();
-	if (!h) return null;
-	const out = new Float32Array(h.geometry.attributes.position.count * 3);
-	const v = new h.position.constructor();
-	for (let i = 0; i < h.geometry.attributes.position.count; i++) { h.getVertexPosition(i, v); out.set([v.x, v.y, v.z], i * 3); }
-	return Array.from(out);
+	const attr = h.geometry.morphAttributes.position[h.morphTargetDictionary[name]];
+	let max = 0;
+	for (let i = 0; i < attr.count; i++) max = Math.max(max, Math.hypot(attr.getX(i), attr.getY(i), attr.getZ(i)));
+	return { max, relative: h.geometry.morphTargetsRelative };
 };
 window.__setMorph = (name, w) => {
 	const h = window.__head();
@@ -73,8 +75,8 @@ function angle(a, b) {
 	return (2 * Math.acos(Math.min(1, d)) * 180) / Math.PI;
 }
 
-async function openPage(browser, clip, width, height) {
-	const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+async function openPage(browser, clip, width, height, scale = 1) {
+	const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale });
 	await page.addInitScript(HOOK);
 	const errors = [];
 	const note = (t) => { if (!NOISE.some((re) => re.test(t))) errors.push(t); };
@@ -102,7 +104,15 @@ async function main() {
 
 	for (const clip of CLIPS) {
 		const { page, errors } = await openPage(browser, clip, 600, 900);
-		await page.waitForTimeout(4000);
+		// Poll until the clip is actually driving the rig: a cold clip fetch and
+		// retarget can take longer than any fixed delay on a loaded machine.
+		await page
+			.waitForFunction((bindPose) => {
+				const now = window.__pose();
+				return Object.keys(now).some((k) => now[k].some((v, i) => Math.abs(v - bindPose[k][i]) > 0.02));
+			}, bind, { timeout: TIMEOUT, polling: 500 })
+			.catch(() => {});
+		await page.waitForTimeout(1000);
 		const a = await page.evaluate(() => window.__pose());
 		await page.waitForTimeout(1500);
 		const b = await page.evaluate(() => window.__pose());
@@ -122,20 +132,50 @@ async function main() {
 		console.log(`${clip.padEnd(6)} ${JSON.stringify(motion)}`);
 	}
 
-	const face = await openPage(browser, null, 900, 1200);
-	await face.page.waitForTimeout(1500);
-	const neutral = await face.page.evaluate(() => { window.__setMorph(null, 0); return window.__headVerts(); });
-	for (const v of VISEMES) {
-		const verts = await face.page.evaluate((n) => { window.__setMorph(n, 1); return window.__headVerts(); }, v);
-		let max = 0;
-		for (let i = 0; i < verts.length; i += 3) max = Math.max(max, Math.hypot(verts[i] - neutral[i], verts[i + 1] - neutral[i + 1], verts[i + 2] - neutral[i + 2]));
-		report.visemes[v] = { maxVertexMoveMm: +(max * 1000).toFixed(1) };
-		if (max * 1000 < 1) failed = true;
+	// Wardrobe: bind one catalog hair and one outfit through the real runtime
+	// attach path (src/avatar-garment.js) and screenshot the dressed template.
+	const dress = await openPage(browser, 'idle', 600, 900);
+	await dress.page.waitForTimeout(3000);
+	report.wardrobe = await dress.page.evaluate(async () => {
+		const catalogUrl = (await import('/src/garment-catalog.js')).GARMENT_CATALOG_URL;
+		const catalog = await (await fetch(catalogUrl)).json();
+		const { attachGarment } = await import('/src/avatar-garment.js');
+		const { GLTFLoader } = await import('/node_modules/three/examples/jsm/loaders/GLTFLoader.js');
+		const { MeshoptDecoder } = await import('/node_modules/three/examples/jsm/libs/meshopt_decoder.module.js');
+		const scene = window.__scenes.find((sc) => { let hit = false; sc.traverse((n) => { if (n.isSkinnedMesh && n.name === 'Body') hit = true; }); return hit; });
+		const results = [];
+		for (const slot of ['hair', 'top']) {
+			const manifest = catalog.find((m) => m.slot === slot);
+			const loader = new GLTFLoader();
+			loader.setMeshoptDecoder(MeshoptDecoder);
+			const gltf = await loader.loadAsync(manifest.model.uri);
+			const res = attachGarment(scene, gltf.scene, { slot });
+			results.push({ slot, id: manifest.id, ok: res.ok, coverage: res.coverage, reason: res.reason || null });
+		}
+		return results;
+	});
+	if (!dress.page.isClosed()) {
+		await dress.page.waitForTimeout(2000);
+		await dress.page.screenshot({ path: path.join(OUT, `${NAME}-wardrobe.png`), timeout: 180_000 });
 	}
-	await face.page.screenshot({ path: path.join(OUT, `${NAME}-face-neutral.png`), timeout: 180_000, timeout: 180_000 });
+	if (report.wardrobe.some((w) => !w.ok || w.coverage < 0.9)) failed = true;
+	report.errors.push(...dress.errors);
+	await dress.page.close();
+	console.log('wardrobe', JSON.stringify(report.wardrobe));
+
+	const face = await openPage(browser, null, 900, 1200, 3);
+	await face.page.waitForTimeout(1500);
+	await face.page.waitForTimeout(2000);
+	await face.page.evaluate(() => window.__setMorph(null, 0));
+	for (const v of VISEMES) {
+		const reach = await face.page.evaluate((n) => window.__morphReach(n), v);
+		report.visemes[v] = { maxVertexMoveMm: +(reach.max * 1000).toFixed(1), relative: reach.relative };
+		if (reach.max * 1000 < 1 || !reach.relative) failed = true;
+	}
+	await face.page.screenshot({ path: path.join(OUT, `${NAME}-face-neutral.png`), clip: FACE_CLIP, timeout: 300_000 });
 	await face.page.evaluate(() => window.__setMorph('viseme_aa', 1));
 	await face.page.waitForTimeout(500);
-	await face.page.screenshot({ path: path.join(OUT, `${NAME}-face-viseme-aa.png`), timeout: 180_000, timeout: 180_000 });
+	await face.page.screenshot({ path: path.join(OUT, `${NAME}-face-viseme-aa.png`), clip: FACE_CLIP, timeout: 300_000 });
 	report.errors.push(...face.errors);
 	await face.page.close();
 	await browser.close();
