@@ -73,6 +73,7 @@ import {
 	DEFAULT_CINEMATIC_PRESET,
 } from './viewer/cinematic.js';
 import { log } from './shared/log.js';
+import { hasSplatAvatarExtension, isGvrmUrl } from './splat-avatar/detect.js';
 import { handleContextLoss } from './render/context-loss.js';
 import {
 	BACKEND_WEBGL,
@@ -1583,6 +1584,7 @@ export class Viewer {
 		this._sourceUrl = url;
 
 		if (/\.(usd|usda|usdc|usdz)(?:[?#]|$)/i.test(url)) return this._loadUsd(url, onProgress);
+		if (isGvrmUrl(url)) return this._loadGvrm(url, rootPath, assetMap, onProgress);
 
 		// Load.
 		return new Promise((resolve, reject) => {
@@ -1644,6 +1646,11 @@ export class Viewer {
 							);
 						}
 
+						// Splat avatars keep their proxy mesh for shadows and picking;
+						// the flag tells the realism passes to leave it alone.
+						const splatAvatar = hasSplatAvatarExtension(gltf.parser?.json);
+						if (splatAvatar) scene.userData.splatAvatar = true;
+
 						this.setContent(scene, clips);
 
 						blobURLs.forEach(URL.revokeObjectURL);
@@ -1651,7 +1658,8 @@ export class Viewer {
 						// See: https://github.com/google/draco/issues/349
 						// DRACOLoader.releaseDecoderModule();
 
-						resolve(gltf);
+						if (splatAvatar) this._mountSplatAvatar(gltf).then(() => resolve(gltf));
+						else resolve(gltf);
 					},
 					// XHR progress events while the GLB streams down. The `total`
 					// field is only populated when the server sends a
@@ -1669,6 +1677,40 @@ export class Viewer {
 				);
 			}, reject);
 		});
+	}
+
+	/**
+	 * Load a .gvrm splat avatar: convert it to a THREEWS_splat_avatar GLB in a
+	 * worker (src/splat-avatar/gvrm.js), then load that like any other GLB.
+	 */
+	async _loadGvrm(url, rootPath, assetMap, onProgress) {
+		const { gvrmToGlbUrl } = await import('./splat-avatar/viewer-glue.js');
+		const converted = await gvrmToGlbUrl(url);
+		try {
+			const gltf = await this.load(converted.url, rootPath, assetMap, onProgress);
+			gltf.userData = { ...gltf.userData, gvrm: converted.report };
+			return gltf;
+		} finally {
+			this._sourceUrl = url;
+			converted.revoke();
+		}
+	}
+
+	/**
+	 * Mount the Spark splat body of a loaded splat-avatar GLB. A failure leaves
+	 * the proxy mesh on screen (so the avatar still shows and animates) and is
+	 * logged, never thrown: the load itself succeeded.
+	 */
+	async _mountSplatAvatar(gltf) {
+		const content = this.content;
+		try {
+			const { mountSplatAvatar } = await import('./splat-avatar/viewer-glue.js');
+			const mounted = await mountSplatAvatar(this, gltf);
+			if (this._disposed || this.content !== content) mounted.dispose();
+			else this._splatAvatar = mounted;
+		} catch (err) {
+			log.warn('[viewer] splat avatar body unavailable, showing its proxy mesh', err);
+		}
 	}
 
 	/**
@@ -2934,6 +2976,9 @@ export class Viewer {
 	clear() {
 		if (!this.content) return;
 
+		this._splatAvatar?.dispose();
+		this._splatAvatar = null;
+
 		// Detach external animation manager
 		this.animationManager.detach();
 		if (this._animPanelEl) {
@@ -2981,6 +3026,9 @@ export class Viewer {
 	dispose() {
 		if (this._disposed) return;
 		this._disposed = true;
+
+		this._splatAvatar?.dispose();
+		this._splatAvatar = null;
 
 		// Stop watching the control panel before its DOM goes away.
 		this._guiObserver?.disconnect();

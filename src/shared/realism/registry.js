@@ -43,7 +43,8 @@ export function listRealismFeatures() {
  * @returns {number} how many (material, feature) applications ran
  */
 export function applyRealismFeatures(root, options, ctx = {}) {
-	if (!root || typeof root.traverse !== 'function') return 0;
+	// Splat avatars (userData.splatAvatar) render through Spark: skip every pass.
+	if (!root || typeof root.traverse !== 'function' || root.userData?.splatAvatar) return 0;
 	const backend = ctx.backend || 'webgl';
 	let applied = 0;
 	root.traverse((node) => {

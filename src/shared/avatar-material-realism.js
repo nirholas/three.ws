@@ -146,7 +146,7 @@ const APPLIERS = { skin: applySkin, eye: applyEye, hair: applyHair, teeth: apply
  */
 export function applyAvatarMaterialRealism(root, { sss = false } = {}) {
 	const counts = { skin: 0, eye: 0, hair: 0, teeth: 0 };
-	if (!root || typeof root.traverse !== 'function') return counts;
+	if (!root || typeof root.traverse !== 'function' || root.userData?.splatAvatar) return counts;
 
 	root.traverse((node) => {
 		if (!node.isMesh || !node.material) return;
@@ -175,6 +175,9 @@ export function applyAvatarMaterialRealism(root, { sss = false } = {}) {
  */
 export function looksLikeAvatarMesh(root) {
 	if (!root || typeof root.traverse !== 'function') return false;
+	// Splat avatars draw their body as Gaussian splats; the mesh under them is
+	// an invisible proxy, so mesh realism has nothing to improve.
+	if (root.userData?.splatAvatar) return false;
 	let found = false;
 	root.traverse((node) => {
 		if (found || !node.isMesh) return;

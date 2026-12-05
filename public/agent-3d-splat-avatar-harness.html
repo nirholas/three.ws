@@ -1,0 +1,22 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>agent-3d splat avatar test harness</title>
+<!--
+	Playwright-only fixture for tests/e2e/splat-avatar.spec.js. Imports /src/element.js directly so
+	the spec exercises today's source. ?src= names the avatar (a .gvrm or a THREEWS_splat_avatar GLB);
+	the samples live in the gitignored .cache/splat-avatars/ (npm run fetch:splat-avatars).
+	Not linked from any nav.
+-->
+<style>html,body{margin:0;height:100%;background:#202124}agent-3d{display:block;width:640px;height:640px}</style>
+</head>
+<body>
+<agent-3d id="a3d" eager></agent-3d>
+<script type="module">
+	const src = new URLSearchParams(location.search).get('src');
+	if (src) document.getElementById('a3d').setAttribute('src', src);
+</script>
+<script type="module" src="/src/element.js"></script>
+</body>
+</html>

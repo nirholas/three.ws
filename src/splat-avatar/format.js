@@ -29,8 +29,9 @@
 
 import { Gunzip } from 'fflate';
 import { canonicalizeGLBBones } from '../glb-canonicalize.js';
+import { SPLAT_AVATAR_EXTENSION, hasSplatAvatarExtension } from './detect.js';
 
-export const SPLAT_AVATAR_EXTENSION = 'THREEWS_splat_avatar';
+export { SPLAT_AVATAR_EXTENSION, hasSplatAvatarExtension };
 export const SPLAT_AVATAR_VERSION = 1;
 export const SPLAT_MIME_SPZ = 'application/x-spz';
 export const SPLAT_MIME_PLY = 'application/x-ply';
@@ -114,11 +115,6 @@ export function isSplatAvatarGlb(buffer) {
 	} catch {
 		return false;
 	}
-}
-
-/** True when a parsed glTF JSON object (for example GLTFLoader's parser.json) carries the extension. */
-export function hasSplatAvatarExtension(json) {
-	return !!json?.extensions?.[SPLAT_AVATAR_EXTENSION];
 }
 
 /**
