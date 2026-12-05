@@ -1,26 +1,38 @@
 #!/usr/bin/env node
-// build-splat-scan-variants: derive the two rejection scans the /splat-avatar
-// tests need from the real MIT sample scan, so every scan used in testing is
-// real captured data with a known licence (scripts/fetch-splat-scans.mjs).
+// build-splat-scan-variants: derive the rejection scans the /splat-avatar tests
+// need from the real MIT sample scan, so every scan used in testing is real
+// captured data with a known licence (scripts/fetch-splat-scans.mjs).
 //
-//   sample4-empty.ply    the same capture with every splat of the person
-//                        removed: the room with nobody in it. The creator must
-//                        reject it as "not a person".
-//   sample4-sitting.ply  the person re-posed into a seated position (hips and
-//                        knees bent 90 degrees, feet on the floor) through the
-//                        skeleton and per-splat binding the rig itself fits to
-//                        this scan. Positions and orientations of the splats are
-//                        moved; their view-dependent colour (SH) is left as
-//                        captured. The creator must reject it as "not standing".
+//   sample4-bystander.ply  the capture with every splat of the scanned person
+//                          removed. A second man stands behind a record shelf
+//                          in the same room, half hidden by it, so the creator
+//                          must reject this scan as "part of the body is
+//                          missing" (his right leg is behind the shelf).
+//   sample4-empty.ply      the bystander scan with the bystander cut out too,
+//                          using the landmarks the creator triangulated for
+//                          him (tests/fixtures/splat-scan/sample4-bystander.json):
+//                          a record shelf, a speaker and a screen with nobody
+//                          there. The creator must reject it as "not a person".
+//   sample4-sitting.ply    the person re-posed into a seated position (hips and
+//                          knees bent 90 degrees, feet on the floor) through the
+//                          skeleton and per-splat binding the rig itself fits to
+//                          this scan. Positions and orientations of the splats
+//                          are moved; their view-dependent colour (SH) is left
+//                          as captured. The creator must reject it as "not
+//                          standing".
 //
-// Inputs: .cache/splat-scans/sample4.ply and the landmark fixture
-// tests/fixtures/splat-scan/sample4.json recorded from it by
+// Inputs: .cache/splat-scans/sample4.ply and the landmark fixtures
+// tests/fixtures/splat-scan/sample4.json and sample4-bystander.json recorded by
 // scripts/capture-splat-scan-fixture.mjs. Outputs go to the gitignored
 // .cache/splat-scans/ beside the source scan and are never committed.
 //
 // Usage: node scripts/build-splat-scan-variants.mjs
+// On a fresh checkout without sample4-bystander.json, run it once, capture the
+// bystander scan (node scripts/capture-splat-scan-fixture.mjs
+// .cache/splat-scans/sample4-bystander.ply), then run it again for the empty scan.
 
 import { readFile, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readPlyCenters, rewritePly } from '../src/splat-avatar/scan/ply.js';
@@ -29,11 +41,13 @@ import { computeKeepMask, defaultCropBox, keptCanonicalCenters } from '../src/sp
 import { parseTemplate } from '../src/splat-avatar/scan/template.js';
 import { fitBody } from '../src/splat-avatar/scan/fit-body.js';
 import { CORE_LANDMARKS } from '../src/splat-avatar/scan/landmarks.js';
-import { axisAngle, mat3Mul, mat3MulVec, normalize, sub } from '../src/splat-avatar/scan/geometry.js';
+import { triangulateLandmarks } from '../src/splat-avatar/scan/triangulate.js';
+import { applyMat4, axisAngle, mat3Mul, mat3MulVec, normalize, sub } from '../src/splat-avatar/scan/geometry.js';
 import { SCAN_CACHE_DIR, scanPath } from './fetch-splat-scans.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const FIXTURE = join(ROOT, 'tests', 'fixtures', 'splat-scan', 'sample4.json');
+const BYSTANDER_FIXTURE = join(ROOT, 'tests', 'fixtures', 'splat-scan', 'sample4-bystander.json');
 const TEMPLATE = join(ROOT, 'public', 'avatars', 'parametric-base.glb');
 const METRIC_RANGE = [1.2, 2.3];
 
@@ -111,6 +125,46 @@ function seatedTransforms(tpl, restMatrices, landmarks) {
 	return T.map((t) => compose(drop, t));
 }
 
+/** Distance from point p to the segment a-b. */
+function segmentDistance(p, a, b) {
+	const ab = sub(b, a), ap = sub(p, a);
+	const len2 = ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2];
+	const t = len2 ? Math.max(0, Math.min(1, (ap[0] * ab[0] + ap[1] * ab[1] + ap[2] * ab[2]) / len2)) : 0;
+	return Math.hypot(ap[0] - t * ab[0], ap[1] - t * ab[1], ap[2] - t * ab[2]);
+}
+
+/**
+ * Capsules (segment a-b, radius in metres) that enclose a standing person, from
+ * triangulated landmarks in the canonical frame. A leg whose knee or ankle was
+ * hidden is covered by a column from the hip down to the floor.
+ */
+function bodyCapsules(P) {
+	const mid = (a, b) => a.map((v, i) => (v + b[i]) / 2);
+	const floorUnder = (p) => [p[0], 0, p[2]];
+	const hipMid = mid(P.left_hip, P.right_hip);
+	const shoulderMid = mid(P.left_shoulder, P.right_shoulder);
+	const head = [P.nose, P.left_ear, P.right_ear].reduce((s, p) => s.map((v, i) => v + p[i] / 3), [0, 0, 0]);
+	const caps = [
+		[head, head, 0.19],
+		[P.left_shoulder, P.right_shoulder, 0.15],
+		[shoulderMid, hipMid, 0.27],
+		[hipMid, floorUnder(hipMid), 0.2],
+	];
+	for (const side of ['left', 'right']) {
+		const at = (k) => P[`${side}_${k}`];
+		caps.push([at('shoulder'), at('hip'), 0.2]);
+		const arm = ['shoulder', 'elbow', 'wrist', 'index'].map(at).filter(Boolean);
+		for (let i = 1; i < arm.length; i++) caps.push([arm[i - 1], arm[i], i === 1 ? 0.13 : 0.11]);
+		if (at('knee') && at('ankle')) {
+			caps.push([at('hip'), at('knee'), 0.16], [at('knee'), at('ankle'), 0.14]);
+			if (at('heel') && at('foot_index')) caps.push([at('heel'), at('foot_index'), 0.12]);
+		} else {
+			caps.push([at('hip'), floorUnder(at('hip')), 0.18]);
+		}
+	}
+	return caps;
+}
+
 async function main() {
 	const fixture = JSON.parse(await readFile(FIXTURE, 'utf8'));
 	if (!fixture.outcome?.ok) throw new Error(`${FIXTURE} records a rejected rig; capture sample4 again first`);
@@ -133,12 +187,34 @@ async function main() {
 	});
 	console.log(`[variants] person: ${crop.kept} of ${scan.count} splats`);
 
-	// 1. The empty room.
-	const empty = rewritePly(bytes, { keep: (i) => !crop.keep[i] });
-	await writeFile(join(SCAN_CACHE_DIR, 'sample4-empty.ply'), empty);
-	console.log(`[variants] wrote sample4-empty.ply (${scan.count - crop.kept} splats)`);
+	// 1. The room without the scanned person, where the bystander remains.
+	const bystander = rewritePly(bytes, { keep: (i) => !crop.keep[i] });
+	await writeFile(join(SCAN_CACHE_DIR, 'sample4-bystander.ply'), bystander);
+	console.log(`[variants] wrote sample4-bystander.ply (${scan.count - crop.kept} splats)`);
 
-	// 2. The seated person, through the rig's own skeleton and binding.
+	// 2. The room with nobody: the bystander cut out with capsules around the
+	// landmarks the creator triangulated for him, in the frame his views were
+	// rendered in (the automatic orientation of the bystander scan).
+	if (existsSync(BYSTANDER_FIXTURE)) {
+		const seen = JSON.parse(await readFile(BYSTANDER_FIXTURE, 'utf8'));
+		if (!seen.detections) throw new Error(`${BYSTANDER_FIXTURE} holds no detections; capture sample4-bystander.ply again`);
+		const room = readPlyCenters(bystander);
+		const roomFrame = estimateOrientation(room);
+		const tri = triangulateLandmarks(seen.detections.map((d) => ({ camera: d.camera, landmarks: d.landmarks })));
+		const caps = bodyCapsules(tri.points);
+		const inBody = new Uint8Array(room.count);
+		let cut = 0;
+		for (let i = 0; i < room.count; i++) {
+			const c = applyMat4(roomFrame.matrix, [room.positions[i * 3], room.positions[i * 3 + 1], room.positions[i * 3 + 2]]);
+			if (caps.some(([a, b, r]) => segmentDistance(c, a, b) < r)) { inBody[i] = 1; cut++; }
+		}
+		await writeFile(join(SCAN_CACHE_DIR, 'sample4-empty.ply'), rewritePly(bystander, { keep: (i) => !inBody[i] }));
+		console.log(`[variants] wrote sample4-empty.ply (bystander's ${cut} splats cut, ${room.count - cut} left)`);
+	} else {
+		console.log(`[variants] skipped sample4-empty.ply: capture ${BYSTANDER_FIXTURE} from sample4-bystander.ply first`);
+	}
+
+	// 3. The seated person, through the rig's own skeleton and binding.
 	const tpl = parseTemplate(new Uint8Array(await readFile(TEMPLATE)));
 	const centers = keptCanonicalCenters(scan.positions, crop.keep, fixture.matrix);
 	const height = Math.max(crop.bounds.max[1], H * 0.5);

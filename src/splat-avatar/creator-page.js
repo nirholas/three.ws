@@ -813,7 +813,7 @@ function showDone(created, { thumbOk }) {
 	const asked = el.visibility.value;
 	const notes = {
 		clear: asked === 'private' ? 'Saved privately. Only you can see it.' : `Saved and ${avatar.visibility === 'public' ? 'listed in the public gallery' : 'shareable by link'}.`,
-		undecided: 'Saved privately. The content screen could not decide yet; it retries automatically, and you can share the avatar once it passes.',
+		undecided: 'Saved privately. The content screen could not decide yet; it checks the avatar again when you share it, and sharing opens once it passes.',
 		blocked: 'Saved privately. The content screen flagged the rendered views, so this avatar cannot be shared. Delete it from My creations if it was a mistake.',
 	};
 	el.doneNote.className = `sa-notice ${verdict === 'clear' ? 'is-ok' : verdict === 'blocked' ? 'is-error' : 'is-warn'}`;

@@ -55,7 +55,16 @@ function serveFile(path) {
 }
 
 /** Run prepareScan + rigScan on one scan file in the browser. */
-export async function captureScan(scanFile, { origin = 'http://localhost:4898', log = console.log } = {}) {
+export const INERT_VITE_CLIENT = [
+	'const hot = { data: {}, accept() {}, acceptExports() {}, dispose() {}, prune() {}, invalidate() {}, decline() {}, on() {}, off() {}, send() {} };',
+	'export const createHotContext = () => hot;',
+	'export const updateStyle = (id, css) => { const s = document.createElement("style"); s.dataset.viteId = id; s.textContent = css; document.head.append(s); };',
+	'export const removeStyle = (id) => document.querySelector(`style[data-vite-id="${id}"]`)?.remove();',
+	'export const injectQuery = (url) => url;',
+	'export class ErrorOverlay extends HTMLElement {}',
+].join('\n');
+
+async function captureScan(scanFile, { origin = 'http://localhost:4898', log = console.log } = {}) {
 	const server = await serveFile(scanFile);
 	const scanUrl = `http://127.0.0.1:${server.address().port}/${basename(scanFile)}`;
 	const browser = await chromium.launch({ args: CHROME_ARGS });
@@ -63,6 +72,10 @@ export async function captureScan(scanFile, { origin = 'http://localhost:4898', 
 		const page = await browser.newPage();
 		page.on('pageerror', (e) => log(`[page error] ${e.message}`));
 		// A bare page on the dev origin, so the module graph resolves through Vite.
+		// Vite's HMR client is replaced by an inert one: a capture takes minutes,
+		// and any file saved meanwhile (in a shared worktree, often by someone
+		// else) would otherwise reload the page and throw the run away.
+		await page.route('**/@vite/client', (r) => r.fulfill({ body: INERT_VITE_CLIENT, contentType: 'text/javascript' }));
 		await page.route('**/__splat-scan-capture.html', (r) => r.fulfill({ body: '<!doctype html><html><body></body></html>', contentType: 'text/html' }));
 		await page.goto(`${origin}/__splat-scan-capture.html`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
 		await page.exposeFunction('__captureLog', (line) => log(line));

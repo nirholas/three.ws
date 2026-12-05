@@ -31,7 +31,8 @@ import { MAX_SCAN_BYTES, MAX_SUBJECT_SPLATS, MIN_SUBJECT_SPLATS, ScanError } fro
 /** Heights outside this range (canonical units) mean the scan is not metric; it is scaled to NORMAL_HEIGHT. */
 const METRIC_RANGE = [1.0, 2.4];
 const NORMAL_HEIGHT = 1.7;
-const MIN_POSE_VIEWS = 3;
+/** Fewest rendered views that must show a person before the scan counts as one. */
+export const MIN_POSE_VIEWS = 3;
 
 /** Acceptance thresholds for the fit; a scan failing any of them is rejected as bad_fit. */
 export const FIT_LIMITS = Object.freeze({

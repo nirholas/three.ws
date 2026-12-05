@@ -823,6 +823,47 @@ curl -s "https://three.ws/api/pano-capture?mine=1" -H "Authorization: Bearer $TH
 
 Captures also appear on [/mine](https://three.ws/mine) next to the account's other creations. The full schemas are in `/openapi.json` under the "360 capture: scenes" tag, and `three-ws capture 360 <file>` drives the job from a terminal.
 
+## Splat Avatar API (scan to avatar)
+
+A splat avatar is a rigged Gaussian-splat avatar made from a full-body scan on [/splat-avatar](https://three.ws/splat-avatar). The scan is decoded, rigged and bound in the browser ([docs/splat-avatar-creator.md](splat-avatar-creator.md)), and the result is one GLB carrying the `THREEWS_splat_avatar` extension (version 1: the splat payload, a skeleton, and per-splat joints and weights). It is stored as an ordinary avatar, so it uses the same upload, list, thumbnail, agent attach and delete calls as any GLB. What changes is the create call: it must carry the likeness consent and the rendered views for the content screen. There is no new column. The content type lives in `source_meta.kind = "splat_avatar"`, and `GET /api/avatars/mine` lists it beside the account's other avatars.
+
+| Call | Body | Response |
+| --- | --- | --- |
+| `POST /api/avatars/presign` | `{ size_bytes, content_type: "model/gltf-binary" }` | `{ storage_key, upload_url, method: "PUT", headers, expires_in }`. PUT the GLB bytes to `upload_url`. |
+| `POST /api/avatars` | `{ name, visibility, size_bytes, content_type, storage_key, source: "upload", tags?, splat_avatar: { consent: { subject, version, accepted: true }, views: [dataUrl, ...], quality? } }` | `201 { avatar, moderation: { verdict } }` |
+| `POST /api/avatars/thumbnail` | `{ avatar_id, png_base64 }` | The stored thumbnail, as for any avatar ([docs/avatar-thumbnails.md](avatar-thumbnails.md)). |
+| `PUT /api/agents/:id` | `{ avatar_id }` | Attaches the avatar to one of the caller's agents. A new avatar also gets an agent of its own automatically, as every avatar does. |
+| `PATCH /api/avatars/:id` | `{ visibility: "unlisted" \| "public" }` | Shares it, only after a clean content screen (below). |
+| `DELETE /api/avatars/:id` | | Deletes the avatar, its scan object and its thumbnail object. |
+
+- **Auth.** A session cookie or a bearer key with the `avatars:write` scope. The `storage_key` must sit under the caller's own prefix (`400 invalid_storage_key` otherwise). Another account's avatar answers `404`, exactly as an id that does not exist.
+- **Consent.** `subject` is `self` (the scan is of me) or `consented_other` (another adult who gave permission). `version` is the current `LIKENESS_CONSENT_VERSION` from [src/splat-avatar/consent.js](../src/splat-avatar/consent.js) (`2026-12-05`). The server records the subject, the version, the time and a SHA-256 of the exact consent text in `source_meta.likeness_consent`.
+- **Views.** One to four `data:image/png` or `data:image/jpeg` URLs, at most 160 KB each: renders of the scan from around the body (the creator sends four, at 0, 90, 180 and 270 degrees). They are screened with the platform image rubric and not stored.
+- **Visibility.** The requested visibility stands only when the verdict is `clear`. On `undecided` or `blocked` the avatar is saved `private`. Sharing an `undecided` avatar later re-screens it from its stored thumbnail first, and opens once that passes; a `blocked` one stays private (`403 splat_avatar_unscreened`). A screen that flags minors alerts the operator, and that one object is kept for review even after the owner deletes the avatar.
+- **Size.** The stored GLB may be at most 160 MB (`SPLAT_AVATAR_MAX_BYTES`) and hold at most 1,500,000 splats. The byte cap is checked against the stored object's real size before any of it is read. The payload must be `application/x-spz` or `application/x-ply`.
+- **Server-owned metadata.** `kind`, `splat_avatar` and `likeness_consent` inside a client's `source_meta` are discarded; only the server writes them. A GLB that carries the extension but arrives without `splat_avatar` is refused with `400 splat_avatar_consent_required`, so a scan cannot skip the consent and the screen through the plain upload path.
+
+Error codes: `consent_required`, `consent_subject`, `views_required`, `invalid_view`, `splat_avatar_consent_required`, `invalid_storage_key`, `upload_missing`, `size_mismatch` (400); `splat_avatar_unscreened` (403, on share); `consent_outdated` (409, the page that sent it is older than the current consent text, so reload it); `payload_too_large`, `too_many_splats`, `view_too_large` (413); `invalid_glb` (415); `not_splat_avatar`, `splat_avatar_version`, `splat_payload_type`, `splat_count`, `splat_payload_range`, `splat_avatar_skin`, `splat_binding` (422, the file is not a valid version-1 splat avatar).
+
+```bash
+# 1. Ask for an upload URL and PUT the GLB the creator wrote.
+curl -s -X POST https://three.ws/api/avatars/presign \
+  -H "Authorization: Bearer $THREE_WS_API_KEY" -H 'content-type: application/json' \
+  -d '{"size_bytes":4812345,"content_type":"model/gltf-binary"}'
+# {"storage_key":"u/<user>/draft-k3p9xa/mi2b4c.glb","upload_url":"https://...","method":"PUT",...}
+curl -s -X PUT "$UPLOAD_URL" -H 'content-type: model/gltf-binary' --data-binary @scan-avatar.glb
+
+# 2. Register it with the consent and the rendered views.
+curl -s -X POST https://three.ws/api/avatars \
+  -H "Authorization: Bearer $THREE_WS_API_KEY" -H 'content-type: application/json' \
+  -d @create.json
+# create.json: {"name":"Me, scanned","visibility":"unlisted","size_bytes":4812345,
+#   "content_type":"model/gltf-binary","storage_key":"u/<user>/draft-k3p9xa/mi2b4c.glb","source":"upload",
+#   "splat_avatar":{"consent":{"subject":"self","version":"2026-12-05","accepted":true},
+#   "views":["data:image/jpeg;base64,...","data:image/jpeg;base64,..."]}}
+# {"avatar":{"id":"...","visibility":"unlisted",...},"moderation":{"verdict":"clear"}}
+```
+
 ## 360 Photo to 3D Scene API
 
 `/api/pano-scene` turns one 360 photo into a textured shell in real metres, the API behind the [/pano-scene](https://three.ws/pano-scene) page. A stitched equirectangular JPEG or PNG goes straight to depth estimation; a raw Insta360 `.insp` is stitched first by the pano2splat worker. Starting and polling a job need an account (`Authorization: Bearer sk_live_...` or a session cookie); signed-out calls get `401 sign_in_required`. Errors are `{ error, message }`, where `message` is written for visitors and `hint` (on `503 unconfigured` only) is for the operator.
