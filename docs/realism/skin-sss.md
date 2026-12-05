@@ -56,6 +56,8 @@ Measured 2026-12-05 on a shared devbox at load average 28 to 36, with Chromium o
 
 - Shader compile and run: no console errors, `sssPass=true` for `sss`, `false` for `off`.
 - Geometries: 14 in both variants. Textures: 54 off, 57 on (the mask target, its depth texture and one scratch blur target).
+- Five avatar swaps (`viewer.load` of the same GLB, `renderer.info.memory`): geometries 14 to 14 and programs 37 to 37 with SSS on. Textures rose by 50 (67 to 117) with SSS on and by the same 50 (64 to 114) with `realism=off`, so that growth is the viewer's existing texture handling on reload and the SSS pass adds none. Worth its own follow-up.
+- Pixel diff, `off` against `sss`, face crop, key light: 53k of 143k pixels change, mean 1.1 of 255, concentrated on skin and strongest at the eyelid edges. The silhouette against the background shows no ring.
 - Frame time: the budget is 8% or less on a real GPU. That number has not been measured. Run `--adapter hardware` on a machine with a GPU and record it here. Owner: whoever next has GPU access.
 
 Cost model, for reasoning until then: the mask is one extra draw of the skin meshes (a fraction of the scene), and the blur is two full screen passes of 7 taps. Work scales with resolution, which is why low-power devices skip it.
@@ -69,4 +71,4 @@ Cost model, for reasoning until then: the mask is one extra draw of the skin mes
 
 ## Screenshots
 
-`docs/realism/img/skin-sss-off.png` against `skin-sss-sss.png` (key light), and `skin-sss-backlit-off.png` against `skin-sss-backlit-sss.png` (back light, thin-feature translucency). Same camera and frame, `realism=off` against default. Captured on SwiftShader.
+`docs/realism/img/skin-sss-off.png` against `skin-sss-sss.png` (key light), and `skin-sss-backlit-off.png` against `skin-sss-backlit-sss.png` (back light). With the studio's image-based light the backlit ear term is subtle in this crop. Same camera and frame, `realism=off` against default. Captured on SwiftShader.

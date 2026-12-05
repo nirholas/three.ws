@@ -804,6 +804,12 @@ URL: https://three.ws/splat
 
 Render Gaussian-splat and radiance-field avatars in the browser: the photoreal output of engines like GaussianAvatars and HumanGaussian. Load a .ply / .splat / .ksplat by URL or upload; decoding runs entirely client-side.
 
+### Scan to Avatar: Rig a Gaussian-Splat Scan
+
+URL: https://three.ws/splat-avatar
+
+Upload a full-body Gaussian-splat scan (.ply, .spz, .splat or .sog) and turn it into a rigged, animated avatar. Orientation, crop, pose detection, skeleton fit and binding all run in the browser.
+
 ### Scene Capture: Video to 3D Point Cloud
 
 URL: https://three.ws/capture

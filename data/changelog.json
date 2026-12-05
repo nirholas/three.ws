@@ -3,6 +3,12 @@
 	"entries": [
 		{
 			"date": "2026-12-05",
+			"title": "Avatar skin now glows like skin instead of plastic",
+			"summary": "Avatars rendered by the main viewer and the agent-3d embed now get screen-space subsurface scattering on their skin. Light bleeds a little way under the surface, softening shadow edges on the face and neck and warming them toward red, while highlights stay sharp and hair, eyes and the background are left alone. It runs on the default WebGL2 renderer and is skipped on low-power devices. Turn it off with realism=off on the page or on the agent-3d tag, or choose features with a list such as realism=\"sss,eyes\". The same release adds the shared plumbing the next realism features plug into.",
+			"tags": ["feature", "improvement"]
+		},
+		{
+			"date": "2026-12-05",
 			"title": "The Telegram channel gets every commit and update again",
 			"summary": "Since 3 December the three.ws Telegram channel had stopped receiving new commits and changelog updates. The feed now runs on its own free host instead of our Google Cloud servers. Every commit to main gets its own message with its preview card, and every update is announced once the release that ships it is live. It picks up exactly where the channel stopped, so nothing is posted twice, and anything from the last three days that was missed goes out first.",
 			"tags": ["fix", "infra"],

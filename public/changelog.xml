@@ -47,12 +47,28 @@
 			<description>How the /archive page works: the masonry feed of every public Forge model, category chips and sort as real links, keyset paging, the content screen, and the forwards that keep old homepage links working.</description>
 		</item>
 		<item>
+			<title>Scan to Avatar: Rig a Gaussian-Splat Scan</title>
+			<link>https://three.ws/splat-avatar</link>
+			<guid isPermaLink="false">2026-12-05:Scan to Avatar: Rig a Gaussian-Splat Scan</guid>
+			<pubDate>Sat, 05 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Upload a full-body Gaussian-splat scan (.ply, .spz, .splat or .sog) and turn it into a rigged, animated avatar. Orientation, crop, pose detection, skeleton fit and binding all run in the browser.</description>
+		</item>
+		<item>
 			<title>Avatar engines catalog now lists MHR, SAM 3D Body and gaussian-vrm with verified licences</title>
 			<link>https://three.ws/avatar-engines</link>
 			<guid isPermaLink="false">2026-12-05:Avatar engines catalog now lists MHR, SAM 3D Body and gaussian-vrm with verified licences</guid>
 			<pubDate>Sat, 05 Dec 2026 12:00:00 GMT</pubDate>
 			<category>docs</category>
 			<description>The Avatar Engines Atlas gains four entries: Meta's MHR body model (Apache-2.0), SAM 3D Body (SAM License), gaussian-vrm (MIT code, bundled assets excluded) and Anny, the body behind our opt-in parametric template. Each licence was read from the upstream file and is recorded in a new licence register, which also lists the banned non-commercial models (FLAME, SMPL family, MANO, STAR). MHR, SAM 3D Body and gaussian-vrm are marked as under evaluation, because none is wired into a three.ws product yet. An October research note that said MHR was under the SAM License was corrected.</description>
+		</item>
+		<item>
+			<title>Avatar skin now glows like skin instead of plastic</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-05:Avatar skin now glows like skin instead of plastic</guid>
+			<pubDate>Sat, 05 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Avatars rendered by the main viewer and the agent-3d embed now get screen-space subsurface scattering on their skin. Light bleeds a little way under the surface, softening shadow edges on the face and neck and warming them toward red, while highlights stay sharp and hair, eyes and the background are left alone. It runs on the default WebGL2 renderer and is skipped on low-power devices. Turn it off with realism=off on the page or on the agent-3d tag, or choose features with a list such as realism=&quot;sss,eyes&quot;. The same release adds the shared plumbing the next realism features plug into.</description>
 		</item>
 		<item>
 			<title>Backtest Battle: a public 24-hour paper test for pump.fun strategies, and one-tap Clone the champ</title>
@@ -93,6 +109,14 @@
 			<pubDate>Sat, 05 Dec 2026 12:00:00 GMT</pubDate>
 			<category>fix</category>
 			<description>Attaching a reference photo while a text-only engine was selected could move you onto an engine that needs your own API key, even with a free engine ready. The Forge now moves you to the standard photo engine or a free one, and only picks a bring-your-own-key engine when nothing else is available. Engines whose servers this site cannot reach now show as unavailable with the reason, instead of looking ready and then failing. Free photo engines also work again for visitors whose country was not being detected.</description>
+		</item>
+		<item>
+			<title>The Telegram channel gets every commit and update again</title>
+			<link>https://three.wshttps://t.me/three_ws</link>
+			<guid isPermaLink="false">2026-12-05:The Telegram channel gets every commit and update again</guid>
+			<pubDate>Sat, 05 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Since 3 December the three.ws Telegram channel had stopped receiving new commits and changelog updates. The feed now runs on its own free host instead of our Google Cloud servers. Every commit to main gets its own message with its preview card, and every update is announced once the release that ships it is live. It picks up exactly where the channel stopped, so nothing is posted twice, and anything from the last three days that was missed goes out first.</description>
 		</item>
 		<item>
 			<title>The three.ws landing page is the homepage again, and the model archive moves to /archive</title>

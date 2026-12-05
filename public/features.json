@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-05T19:54:48.685Z",
+	"generated_at": "2026-12-05T20:11:39.836Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -1613,6 +1613,18 @@
 					"title": "Splat Viewer: Photoreal Gaussian Avatars",
 					"description": "Render Gaussian-splat and radiance-field avatars in the browser: the photoreal output of engines like GaussianAvatars and HumanGaussian. Load a .ply / .splat / .ksplat by URL or upload; decoding runs entirely client-side.",
 					"added": "2026-06-26",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.7,
+					"job": "make"
+				},
+				{
+					"path": "/splat-avatar",
+					"title": "Scan to Avatar: Rig a Gaussian-Splat Scan",
+					"description": "Upload a full-body Gaussian-splat scan (.ply, .spz, .splat or .sog) and turn it into a rigged, animated avatar. Orientation, crop, pose detection, skeleton fit and binding all run in the browser.",
+					"added": "2026-12-05",
 					"auth": null,
 					"indexable": true,
 					"tags": [],

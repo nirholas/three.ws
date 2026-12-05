@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-05T19:54:48.771Z",
+	"generated_at": "2026-12-05T20:11:39.917Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -58,12 +58,33 @@
 		},
 		{
 			"date": "2026-12-05",
+			"type": "launch",
+			"title": "Scan to Avatar: Rig a Gaussian-Splat Scan",
+			"summary": "Upload a full-body Gaussian-splat scan (.ply, .spz, .splat or .sog) and turn it into a rigged, animated avatar. Orientation, crop, pose detection, skeleton fit and binding all run in the browser.",
+			"link": "/splat-avatar",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-05",
 			"type": "update",
 			"title": "Avatar engines catalog now lists MHR, SAM 3D Body and gaussian-vrm with verified licences",
 			"summary": "The Avatar Engines Atlas gains four entries: Meta's MHR body model (Apache-2.0), SAM 3D Body (SAM License), gaussian-vrm (MIT code, bundled assets excluded) and Anny, the body behind our opt-in parametric template. Each licence was read from the upstream file and is recorded in a new licence register, which also lists the banned non-commercial models (FLAME, SMPL family, MANO, STAR). MHR, SAM 3D Body and gaussian-vrm are marked as under evaluation, because none is wired into a three.ws product yet. An October research note that said MHR was under the SAM License was corrected.",
 			"link": "/avatar-engines",
 			"tags": [
 				"docs",
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-05",
+			"type": "update",
+			"title": "Avatar skin now glows like skin instead of plastic",
+			"summary": "Avatars rendered by the main viewer and the agent-3d embed now get screen-space subsurface scattering on their skin. Light bleeds a little way under the surface, softening shadow edges on the face and neck and warming them toward red, while highlights stay sharp and hair, eyes and the background are left alone. It runs on the default WebGL2 renderer and is skipped on low-power devices. Turn it off with realism=off on the page or on the agent-3d tag, or choose features with a list such as realism=\"sss,eyes\". The same release adds the shared plumbing the next realism features plug into.",
+			"link": null,
+			"tags": [
+				"feature",
 				"improvement"
 			]
 		},
@@ -117,6 +138,17 @@
 			"link": "/forge",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-05",
+			"type": "update",
+			"title": "The Telegram channel gets every commit and update again",
+			"summary": "Since 3 December the three.ws Telegram channel had stopped receiving new commits and changelog updates. The feed now runs on its own free host instead of our Google Cloud servers. Every commit to main gets its own message with its preview card, and every update is announced once the release that ships it is live. It picks up exactly where the channel stopped, so nothing is posted twice, and anything from the last three days that was missed goes out first.",
+			"link": "https://t.me/three_ws",
+			"tags": [
+				"fix",
+				"infra"
 			]
 		},
 		{

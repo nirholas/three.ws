@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-05T19:54:48.896Z",
+	"generated_at": "2026-12-05T20:11:40.035Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4926,
+	"total": 4929,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -61,12 +61,33 @@
 		},
 		{
 			"date": "2026-12-05",
+			"type": "launch",
+			"title": "Scan to Avatar: Rig a Gaussian-Splat Scan",
+			"summary": "Upload a full-body Gaussian-splat scan (.ply, .spz, .splat or .sog) and turn it into a rigged, animated avatar. Orientation, crop, pose detection, skeleton fit and binding all run in the browser.",
+			"link": "/splat-avatar",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-05",
 			"type": "update",
 			"title": "Avatar engines catalog now lists MHR, SAM 3D Body and gaussian-vrm with verified licences",
 			"summary": "The Avatar Engines Atlas gains four entries: Meta's MHR body model (Apache-2.0), SAM 3D Body (SAM License), gaussian-vrm (MIT code, bundled assets excluded) and Anny, the body behind our opt-in parametric template. Each licence was read from the upstream file and is recorded in a new licence register, which also lists the banned non-commercial models (FLAME, SMPL family, MANO, STAR). MHR, SAM 3D Body and gaussian-vrm are marked as under evaluation, because none is wired into a three.ws product yet. An October research note that said MHR was under the SAM License was corrected.",
 			"link": "/avatar-engines",
 			"tags": [
 				"docs",
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-05",
+			"type": "update",
+			"title": "Avatar skin now glows like skin instead of plastic",
+			"summary": "Avatars rendered by the main viewer and the agent-3d embed now get screen-space subsurface scattering on their skin. Light bleeds a little way under the surface, softening shadow edges on the face and neck and warming them toward red, while highlights stay sharp and hair, eyes and the background are left alone. It runs on the default WebGL2 renderer and is skipped on low-power devices. Turn it off with realism=off on the page or on the agent-3d tag, or choose features with a list such as realism=\"sss,eyes\". The same release adds the shared plumbing the next realism features plug into.",
+			"link": null,
+			"tags": [
+				"feature",
 				"improvement"
 			]
 		},
@@ -120,6 +141,17 @@
 			"link": "/forge",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-05",
+			"type": "update",
+			"title": "The Telegram channel gets every commit and update again",
+			"summary": "Since 3 December the three.ws Telegram channel had stopped receiving new commits and changelog updates. The feed now runs on its own free host instead of our Google Cloud servers. Every commit to main gets its own message with its preview card, and every update is announced once the release that ships it is live. It picks up exactly where the channel stopped, so nothing is posted twice, and anything from the last three days that was missed goes out first.",
+			"link": "https://t.me/three_ws",
+			"tags": [
+				"fix",
+				"infra"
 			]
 		},
 		{
@@ -1511,39 +1543,6 @@
 			"tags": [
 				"fix",
 				"security"
-			]
-		},
-		{
-			"date": "2026-11-27",
-			"type": "update",
-			"title": "Forge photo sets: extra views never delay or break a model, and the page says which photos were used",
-			"summary": "Generating extra side and back views is now optional and time-limited: if it fails, is throttled or takes too long, your model carries on from the image you gave. Generated views are checked before they are used, and a photo in a set that is plainly a different object, or empty, is left out and named. Engines that read a single photo now get your front view and the page tells you, instead of implying every photo counted. You can reorder photos with Alt and the arrow keys and remove one with Delete, and an upload that is refused says which photo it was.",
-			"link": null,
-			"tags": [
-				"improvement",
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-27",
-			"type": "update",
-			"title": "Forge reports agree with each other and lead with what to fix",
-			"summary": "The Forge error report, the funnel report and the internal funnel board now count a generation the same way and print that definition at the top, so they give the same success rate for the same week. Each opens with the top three problems and how they moved against the week before, says plainly that requests refused before a job started are not in its numbers, and hides links, emails and addresses unless asked. The error report answers in about a second instead of two minutes, a missing or unreachable database prints what to do instead of a stack trace or a page of zeros, and an admin who has not finished two-step verification is sent to verify instead of told to sign in.",
-			"link": null,
-			"tags": [
-				"infra",
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-27",
-			"type": "update",
-			"title": "Forge stops waiting on a dead NVIDIA image model",
-			"summary": "When you describe an object, Forge first paints a reference picture. NVIDIA's free FLUX.1 image model had stopped answering, so that step could sit for a full minute before Forge moved on. Forge now uses NVIDIA's FLUX.2 klein model, gives it 30 seconds at most, and tries it less and less often while it keeps failing, so a bad stretch on NVIDIA's side no longer slows every build. The image health check now says when NVIDIA stops serving the model instead of reporting it healthy, the /nvidia status page probes this step every hour, and /nim-forge says plainly when no self-hosted TRELLIS NIM is connected instead of inviting an upload that could only fail.",
-			"link": "/nvidia",
-			"tags": [
-				"fix",
-				"improvement"
 			]
 		}
 	]
