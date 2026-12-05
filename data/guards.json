@@ -1800,7 +1800,7 @@
 			"script": "scripts/check-rules.mjs",
 			"npm": "check:rules",
 			"title": "Hard rules, diff scoped",
-			"protects": "The CLAUDE.md hard rules on the lines you actually changed.",
+			"protects": "The CLAUDE.md hard rules on the lines you actually changed, plus any added line that weakens post-quantum protection (legacy TLS, classical-only key exchange, a runtime without ML-KEM, AES-128 or broken ciphers) unless it carries a pq-allow reason.",
 			"why": "A repo-wide sweep is impossible because thousands of tracked files predate the rules. Reading added lines only stops the bleeding without rewriting history: your change is held to the bar, the legacy around it is left alone. It also synthesizes hunks for untracked files, which a bare git diff cannot see.",
 			"stages": [
 				"pre-push"

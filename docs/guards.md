@@ -102,7 +102,7 @@ Run `npm run audit:guards` to print the current count and per-stage breakdown. T
 | CLAUDE.md truth check | `npm run check:claude` | Every script, path, count, and runbook step named in CLAUDE.md matches the repo. |
 | Vendored worker modules | `npm run check:vendored` | Every copy of a shared worker module (`worker_security.py`, `oin.py`, `oin_upload.py`, `gltf_meshopt.py` and its test) is byte-identical across all workers. |
 | No unbounded outbound call | `npm run check:fetch-timeouts` | Every fetch to a third-party host carries a deadline, so one stalled upstream cannot hold a request until the platform kills it. |
-| Hard rules, diff scoped | `npm run check:rules` | The CLAUDE.md hard rules on the lines you changed. |
+| Hard rules, diff scoped | `npm run check:rules` | The CLAUDE.md hard rules on the lines you changed, and the post-quantum downgrade rule: an added line that turns on legacy TLS, pins key exchange to classical groups, moves a container to a runtime without ML-KEM, picks AES-128 or a broken cipher, or performs classical key establishment fails unless it carries `pq-allow: <reason>` ([crypto inventory](security/crypto-inventory.md#detection)). |
 | The guard registry | `npm run audit:guards` | Every guard is registered and every stage claim is true. |
 | Skills seed drift | `npm run check:skills-seed` | `data/skills/seed.json` still matches the SKILL.md files it is generated from, so a skill cannot read one way on disk and another in the marketplace. |
 | Agent Skills pack manifest | `npm run check:skills-pack` | `.agents/skills/SKILLS.md` and `skills-pack.json` still describe the skill folders on disk, and every category they count has a description. |
