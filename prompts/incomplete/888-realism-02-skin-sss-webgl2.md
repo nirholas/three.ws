@@ -1,5 +1,8 @@
 # Give avatar skin true screen-space subsurface scattering on the default WebGL2 path
 
+**Status (2026-12-05):** Built, tested and documented; two Definition of done lines remain open. Shipped: SSS pass, skin mask, translucency patch, `realism` option and attribute, chainable material hooks, shared registry (commits 27b56c10a6, 486cdcd462, 31ae27bcde), 53 passing unit tests, before/after screenshots in `docs/realism/img/`, docs in `docs/realism/skin-sss.md`. Open: (1) the 8% frame-time budget is unmeasured because this devbox has no GPU and SwiftShader at load average 30 swung from +45% to -39% on identical code; rerun `node scripts/realism-bench.mjs --adapter hardware --variants off,sss --frames 40` on a GPU machine and record it in the doc. (2) Five avatar swaps add 50 textures with SSS on and the same 50 with `realism=off`, so the pass adds no leak but the viewer's own reload path does; worth its own order. Owner: whoever next has GPU access.
+
+
 ## How to run
 
 Paste this whole file into a fresh Claude Code chat opened at `/home/user/three.ws`. It is self-contained: it needs no other chat and no input from the owner until the final report. If it names a prerequisite order that has not landed yet, this same session does that order first (its file says how), so nothing ever waits on another session. Read `prompts/finish/_context/realism-00-CONTEXT.md` (the campaign facts, licence table, shared realism option, hot files and deploy policy) before Step 0.
