@@ -20,12 +20,13 @@ import { Color, MeshPhysicalMaterial, Texture } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { applyAvatarMaterialRealism, classifyAvatarNode, looksLikeAvatarMesh } from '../src/shared/avatar-material-realism.js';
-import { applyRealismFeatures, listRealismFeatures } from '../src/shared/realism/features.js';
+import { applyRealismFeatures, listRealismFeatures, registerRealismFeature } from '../src/shared/realism/features.js';
 import { resolveRealismOptions, REALISM_KEYS } from '../src/shared/realism/options.js';
 import { listMaterialPatches } from '../src/shared/realism/material-hooks.js';
 import { applySkinDetailNodes } from '../src/shared/realism/skin-detail-tsl.js';
 import { copyToNodeMaterial } from '../src/shared/realism/node-material-copy.js';
 import { MeshPhysicalNodeMaterial } from 'three/webgpu';
+import { skinSssTslFeature, skinSssSource } from '../src/shared/realism/skin-sss-tsl.js';
 import * as tsl from 'three/tsl';
 
 // `classes` is the set of realism classes each file really contains, read from
@@ -212,12 +213,13 @@ describe('realism stack on WebGPU, re-synced on every switch change', () => {
 	let root;
 
 	beforeAll(async () => {
+		registerRealismFeature(skinSssTslFeature);
 		root = await loadAvatar('public/avatars/default.glb');
 	}, 60000);
 
 	function syncWebGPU(resolved) {
-		applyAvatarMaterialRealism(root, { sss: false });
-		applyRealismFeatures(root, { ...resolved, sss: false }, { backend: 'webgpu', nodeLib, msaa: 4 });
+		applyAvatarMaterialRealism(root, { sss: resolved.sss });
+		applyRealismFeatures(root, resolved, { backend: 'webgpu', nodeLib, msaa: 4 });
 	}
 
 	it('swaps exactly the switched-on slots and keeps each swapped slot as the feature built it', async () => {
@@ -234,7 +236,11 @@ describe('realism stack on WebGPU, re-synced on every switch change', () => {
 			});
 			for (const { node, material, cls } of materialsByClass(root)) {
 				const where = `${label(resolved)}: ${node.name}`;
-				if (cls === 'skin') expect(!!material.userData?.skinDetailNode, where).toBe(resolved.skinDetail);
+				if (cls === 'skin') {
+					expect(!!material.userData?.skinDetailNode, where).toBe(resolved.skinDetail);
+					expect(!!skinSssSource(material), where).toBe(resolved.sss);
+					if (resolved.sss) expect(material.sheen, where).toBeCloseTo(0.08);
+				}
 				if (cls !== 'hair') continue;
 				expect(!!material.userData?.hairShadingNode, where).toBe(resolved.hair);
 				if (!resolved.hair) continue;

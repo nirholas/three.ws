@@ -84,3 +84,13 @@ Code: `src/shared/realism/skin-sss-tsl.js`, wired in `src/viewer/cinematic-tsl.j
 - Loading. `skin-sss-tsl.js` imports `three/webgpu`, so `cinematic-tsl.js` registers the feature when it loads, which only happens on the WebGPU path. The WebGL bundle never pulls it in.
 
 Tests: `tests/realism-skin-sss-tsl.test.js` (material carry-over, registry wiring, idempotence, restore, interop with the skin-detail node material, `realism off`).
+
+### WebGPU verification and what is still owed
+
+Measured 2026-12-05 on the shared devbox (load average 30 to 39, disk 99% full) with headless Chromium on SwiftShader WebGPU.
+
+- Live path proven in an earlier clean run: with `realism=sss` the viewer reported graph key `0010s`, `sssEnabled` true, the skin slots (`Wolf3D_Head`, `Wolf3D_Body`) as `MeshSSSNodeMaterial`, and the graph compiled and rendered with no console error. With `realism=off` no material is swapped and the key has no `s`.
+- Targeted tests: 15 in `tests/realism-skin-sss-tsl.test.js`, and the 24 in `tests/realism-integration.test.js`, whose WebGPU walk now registers this feature and asserts that the skin swap tracks the `sss` key through every switch combination, with skin-detail stacked on it and a clean `console.warn`.
+- Not measured: a WebGPU pixel comparison of `off` against `sss`, and frame time. Headless SwiftShader WebGPU on this machine loses the device on most launches (`createBuffer ... too large for the implementation`, `mapAsync ... Instance reference no longer exists`), including with `realism=off`, so frame readback of the full chain could not be completed. Frame time on SwiftShader is noise regardless. The 8% budget is therefore unproven.
+- Owed, owner is whoever next has a GPU: `node scripts/realism-bench.mjs --adapter hardware --variants off,sss --frames 40` for WebGL2, plus `scripts/viewer-renderer-bench.mjs` on a hardware WebGPU adapter for the TSL chain, and a side by side screenshot of the two backends under `docs/realism/img/`.
+

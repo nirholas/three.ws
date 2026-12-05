@@ -2,10 +2,7 @@
 // Loads /app?bench&renderer=webgpu with a ?realism= value, prints the backend,
 // console errors and the result of an optional in-page expression.
 // Usage: node scripts/realism-probe-webgpu.mjs [--base http://localhost:4889] [--realism sss] [--eval "expr"] [--trace substring-of-a-warning]
-//        [--capture prefix [--size 960x640]]  full cinematic frames (sss then off) via bench-hook captureFrame
 //        [--backend webgl]  load the same page on WebGL2 instead
-import { writeFileSync } from 'node:fs';
-import { PNG } from 'pngjs';
 import { launchBenchBrowser } from './lib/bench-browser.mjs';
 
 const args = process.argv.slice(2);
@@ -23,22 +20,4 @@ await page.waitForFunction(() => window.__viewerBench?.loaded, null, { timeout: 
 await page.waitForTimeout(3000);
 console.log('backend', await page.evaluate(() => window.__viewerBench.backend));
 if (expr) console.log(JSON.stringify(await page.evaluate(`(async()=>{${expr}})()`), null, 1));
-// --capture <prefix> writes <prefix>-sss.png then switches the realism option at
-// runtime and writes <prefix>-off.png, so both come from one device session.
-const shot = opt('capture', '');
-if (shot) {
-	const [w, h] = opt('size', '960x640').split('x').map(Number);
-	await page.setViewportSize({ width: w, height: h });
-	await page.waitForTimeout(1500);
-	await page.evaluate(() => window.__viewerBench.freeze());
-	for (const variant of ['sss', 'off']) {
-		await page.evaluate((v) => window.VIEWER.app.viewer.setRealism(v), variant);
-		await page.waitForTimeout(1000);
-		const px = await page.evaluate(([w, h]) => window.__viewerBench.captureFrame(w, h), [w, h]);
-		const png = new PNG({ width: w, height: h });
-		png.data = Buffer.from(px);
-		writeFileSync(`${shot}-${variant}.png`, PNG.sync.write(png));
-		console.log('captured', `${shot}-${variant}.png`, 'sssEnabled', await page.evaluate(() => window.VIEWER.app.viewer._cinematic?.sssEnabled));
-	}
-}
 await browser.close();

@@ -1,5 +1,7 @@
 # Bring skin subsurface scattering to the WebGPU (TSL) renderer at parity with WebGL2
 
+Status 2026-12-05: implemented and committed (material path, depth-aware blur in `CinematicPipelineTSL`, `sss` wiring, tests, docs, changelog, STRUCTURE row). NOT closed: the WebGPU `off` against `sss` parity screenshot and the 8% GPU frame-time budget are unmeasured, because headless SwiftShader WebGPU on this devbox loses the device on most launches. Remaining, owner is whoever next has a GPU: capture the two-backend screenshot into `docs/realism/img/` and run the hardware benches named in `docs/realism/skin-sss.md` (section 'WebGPU verification and what is still owed').
+
 ## How to run
 
 Paste this whole file into a fresh Claude Code chat opened at `/home/user/three.ws`. It is self-contained: it needs no other chat and no input from the owner until the final report. If it names a prerequisite order that has not landed yet, this same session does that order first (its file says how), so nothing ever waits on another session. Read `prompts/finish/_context/realism-00-CONTEXT.md` (the campaign facts, licence table, shared realism option, hot files and deploy policy) before Step 0.
