@@ -13,7 +13,7 @@
 // decoder); meshes, names, materials and the BIN chunk are the real file,
 // meshopt-decoded with the decoder the viewer itself uses.
 
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -22,6 +22,9 @@ import { applyAvatarMaterialRealism, classifyAvatarNode, looksLikeAvatarMesh } f
 import { applyRealismFeatures, listRealismFeatures } from '../src/shared/realism/features.js';
 import { resolveRealismOptions, REALISM_KEYS } from '../src/shared/realism/options.js';
 import { listMaterialPatches } from '../src/shared/realism/material-hooks.js';
+import { applySkinDetailNodes } from '../src/shared/realism/skin-detail-tsl.js';
+import { MeshPhysicalNodeMaterial } from 'three/webgpu';
+import * as tsl from 'three/tsl';
 
 // `classes` is the set of realism classes each file really contains, read from
 // its mesh and material names: a template whose eyes or hair silently fall
@@ -193,6 +196,51 @@ describe.each(AVATARS)('realism stack on the $name avatar', ({ path, classes: ex
 			material.onBeforeCompile(shader, {});
 			expect(shader.fragmentShader + shader.vertexShader, `${cls}: ${ids.join('+')}`).not.toBe(before);
 		}
+	});
+});
+
+// The WebGPU backend swaps a slot for a node material instead of patching it,
+// and the viewer re-runs both passes on every realism change (the <agent-3d>
+// realism attribute, Viewer.setRealism). Each re-sync must leave the swapped
+// slot exactly as the feature built it.
+describe('realism stack on WebGPU, re-synced on every switch change', () => {
+	const nodeLib = { tsl, MeshPhysicalNodeMaterial };
+	nodeLib.applySkinDetail = (material, mesh, ctx) => applySkinDetailNodes(material, mesh, ctx, nodeLib);
+	const hasFeature = (id) => listRealismFeatures().some((f) => f.id === id && f.backends.includes('webgpu'));
+	let root;
+
+	beforeAll(async () => {
+		root = await loadAvatar('public/avatars/default.glb');
+	}, 60000);
+
+	function syncWebGPU(resolved) {
+		applyAvatarMaterialRealism(root, { sss: false });
+		applyRealismFeatures(root, { ...resolved, sss: false }, { backend: 'webgpu', nodeLib, msaa: 4 });
+	}
+
+	it('swaps exactly the switched-on slots and keeps each swapped slot as the feature built it', async () => {
+		expect(hasFeature('skin-detail') && hasFeature('hair-shading') && hasFeature('eye-shading')).toBe(true);
+		const built = new Map(); // hair node material -> the values the hair feature set on it
+		for (const combo of [...grayCombos(), {}]) {
+			const resolved = resolveRealismOptions(Object.keys(combo).length ? combo : 'off');
+			syncWebGPU(resolved);
+			await vi.waitFor(() => {
+				for (const { material, cls } of materialsByClass(root)) {
+					if (cls === 'eye') expect(!!material.userData?.eyeShadingTSL).toBe(resolved.eyes);
+				}
+			});
+			for (const { node, material, cls } of materialsByClass(root)) {
+				const where = `${label(resolved)}: ${node.name}`;
+				if (cls === 'skin') expect(!!material.userData?.skinDetailNode, where).toBe(resolved.skinDetail);
+				if (cls !== 'hair') continue;
+				expect(!!material.userData?.hairShadingNode, where).toBe(resolved.hair);
+				if (!resolved.hair) continue;
+				const look = { sheen: material.sheen, sheenRoughness: material.sheenRoughness, side: material.side };
+				if (!built.has(material)) built.set(material, look);
+				expect(look, where).toEqual(built.get(material));
+			}
+		}
+		expect(built.size).toBeGreaterThan(0);
 	});
 });
 

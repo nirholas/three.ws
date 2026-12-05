@@ -56,6 +56,12 @@ function setSlot(mesh, index, material) {
 	else mesh.material = material;
 }
 
+/** The secondary-lobe strength and spread this feature owns on its node material. */
+function setHairSheen(node) {
+	node.sheen = 1;
+	node.sheenRoughness = SHEEN_ROUGHNESS;
+}
+
 /** A mesh can take the node renderer's tangent frame only with an index, normals and UVs. */
 function canDeriveTangents(geometry) {
 	return !!(geometry?.index && geometry.attributes?.normal && geometry.attributes?.uv);
@@ -71,7 +77,13 @@ export function applyHairShadingTSL(material, mesh, ctx = {}) {
 	const tsl = ctx.nodeLib?.tsl;
 	const Node = ctx.nodeLib?.MeshPhysicalNodeMaterial;
 	if (!tsl || !Node || !material || !mesh) return null;
-	if (material.userData?.hairShadingNode) return material;
+	if (material.userData?.hairShadingNode) {
+		// Already swapped: the viewer re-runs the base material pass on every
+		// realism change, and that pass writes its own sheen onto this slot.
+		// The registry always runs after it, so restore the lobe this feature owns.
+		setHairSheen(material);
+		return material;
+	}
 	if (!(material.isMeshPhysicalMaterial || material.isMeshStandardMaterial)) return null;
 	if (EYE_PART_RE.test(`${mesh.name} ${material.name}`)) return null;
 
@@ -98,8 +110,7 @@ export function applyHairShadingTSL(material, mesh, ctx = {}) {
 
 	// Secondary lobe colour: live albedo scaled to its brightest channel.
 	const peak = max(max(materialColor.r, materialColor.g), max(materialColor.b, float(0.04)));
-	node.sheen = 1;
-	node.sheenRoughness = SHEEN_ROUGHNESS;
+	setHairSheen(node);
 	node.sheenNode = vec3(materialColor).div(peak);
 
 	if (anisotropic) {
