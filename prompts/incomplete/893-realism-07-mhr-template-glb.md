@@ -1,5 +1,8 @@
 # Build an MHR avatar template GLB with our skeleton names, ARKit-52, visemes and self-describing reconstruction metadata
 
+Status 2026-12-05: shipped and proven (commits aab40ba8a4, 1c61ca7f3e, 618c11cc61). Remaining before this order can be deleted: (1) no talk clip drives the visemes live, the proof reads each viseme's vertex reach from geometry and renders viseme_aa, so a lip-sync clip run belongs to order 894 or the talk-clip owner; (2) the pose-corrective driver is not shipped by documented decision (docs/realism/mhr-template.md); (3) a byte-identical rebuild from a clean MHR cache is untested, determinism of the build is covered by test_mhr_template.py. Registration in the worker is order 894.
+
+
 ## How to run
 
 Paste this whole file into a fresh Claude Code chat opened at `/home/user/three.ws`. It is self-contained: it needs no other chat and no input from the owner until the final report. If it names a prerequisite order that has not landed yet, this same session does that order first (its file says how), so nothing ever waits on another session. Read `prompts/finish/_context/realism-00-CONTEXT.md` (the campaign facts, licence table, shared realism option, hot files and deploy policy) before Step 0.
