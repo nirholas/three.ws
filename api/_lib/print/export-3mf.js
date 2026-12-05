@@ -23,6 +23,19 @@
 //
 // The 3MF spec puts the build volume in the positive octant, so the mesh is
 // translated to sit at the origin corner before it is written.
+//
+// Filament mode (opts.filaments) is the other color model: a consumer FDM
+// printer with an AMS, MMU or tool changer holds a few spools, not a texture.
+// filaments.js assigns every triangle to one spool; this writer records that
+// twice. Once as core-spec <basematerials> with a per-triangle index, which
+// any 3MF reader can show, and once as the per-triangle `paint_color`
+// attribute, which is what the slicers read to decide which filament prints
+// each face. The encoding is the slicers' TriangleSelector serialization for
+// an unsplit triangle, verified against their source: OrcaSlicer reads
+// `paint_color` on every triangle regardless of which app wrote the file
+// (bbs_3mf.cpp, _handle_start_triangle), Bambu Studio is the same code, and
+// PrusaSlicer 2.9 falls back to `paint_color` when its own
+// `slic3rpe:mmu_segmentation` is absent (src/libslic3r/Format/3mf.cpp).
 
 import { Buffer } from 'node:buffer';
 import { zipSync, strToU8 } from 'fflate';
@@ -43,6 +56,14 @@ const RELS_CONTENT_TYPE = 'application/vnd.openxmlformats-package.relationships+
 // clearer than a counter for a package that always holds exactly one object.
 const COLOR_GROUP_ID = 1;
 const OBJECT_ID = 2;
+
+// TriangleSelector leaf codes for filament 1..16, copied from OrcaSlicer's
+// CONST_FILAMENTS table (src/libslic3r/Model.cpp). A leaf writes two bits of
+// "no split" then the state: states 1-2 fit in the nibble ("4", "8"), state 3
+// and up is the escape "C" plus a nibble of (state - 3), hex digits reversed.
+export const PAINT_COLOR_CODES = Object.freeze([
+	'4', '8', '0C', '1C', '2C', '3C', '4C', '5C', '6C', '7C', '8C', '9C', 'AC', 'BC', 'CC', 'DC',
+]);
 
 // Coordinates are written at micron resolution. Finer is noise no printer can
 // hit, and it keeps the XML (the dominant cost of a 3MF) roughly a third
@@ -104,7 +125,7 @@ export function buildColorGroup(colors, vertexCount) {
 	return { palette, indexOf };
 }
 
-function buildModelXml({ positions, indices, colorGroup, scale, metadata }) {
+function buildModelXml({ positions, indices, colorGroup, filaments, scale, metadata }) {
 	const vertexCount = positions.length / 3;
 	// The positive-octant shift the spec asks for.
 	let minX = Infinity;
@@ -126,14 +147,20 @@ function buildModelXml({ positions, indices, colorGroup, scale, metadata }) {
 		parts.push(`<metadata name="${xmlEscape(name)}">${xmlEscape(value)}</metadata>`);
 	}
 	parts.push('<resources>');
-	if (colorGroup) {
+	if (filaments) {
+		parts.push(`<basematerials id="${COLOR_GROUP_ID}">`);
+		filaments.palette.forEach((hex, i) => {
+			parts.push(`<base name="Filament ${i + 1}" displaycolor="#${hex}FF"/>`);
+		});
+		parts.push('</basematerials>');
+	} else if (colorGroup) {
 		parts.push(`<m:colorgroup id="${COLOR_GROUP_ID}">`);
 		for (const hex of colorGroup.palette) parts.push(`<m:color color="#${hex}FF"/>`);
 		parts.push('</m:colorgroup>');
 	}
 	// pid/pindex give the object a default color, so a reader that ignores the
 	// per-triangle indices still shows something rather than untextured grey.
-	const objectAttrs = colorGroup
+	const objectAttrs = colorGroup || filaments
 		? `id="${OBJECT_ID}" type="model" pid="${COLOR_GROUP_ID}" pindex="0"`
 		: `id="${OBJECT_ID}" type="model"`;
 	parts.push(`<object ${objectAttrs}><mesh><vertices>`);
@@ -148,7 +175,10 @@ function buildModelXml({ positions, indices, colorGroup, scale, metadata }) {
 		const a = indices[t];
 		const b = indices[t + 1];
 		const c = indices[t + 2];
-		if (colorGroup) {
+		if (filaments) {
+			const slot = filaments.triangle[t / 3];
+			parts.push(`<triangle v1="${a}" v2="${b}" v3="${c}" p1="${slot}" paint_color="${PAINT_COLOR_CODES[slot]}"/>`);
+		} else if (colorGroup) {
 			parts.push(
 				`<triangle v1="${a}" v2="${b}" v3="${c}" p1="${colorGroup.indexOf[a]}" p2="${colorGroup.indexOf[b]}" p3="${colorGroup.indexOf[c]}"/>`,
 			);
@@ -176,6 +206,25 @@ const RELS_XML =
 	`<Relationship Id="rel0" Target="/${MODEL_PART}" Type="${MODEL_RELATIONSHIP}"/>` +
 	'</Relationships>';
 
+function checkFilaments(filaments, triangleCount) {
+	const { palette, triangle } = filaments;
+	if (!Array.isArray(palette) || palette.length < 1 || palette.length > PAINT_COLOR_CODES.length) {
+		throw new ThreeMfExportError('bad_filaments', `a filament palette holds 1 to ${PAINT_COLOR_CODES.length} colors`);
+	}
+	if (!palette.every((hex) => /^[0-9A-Fa-f]{6}$/.test(hex))) {
+		throw new ThreeMfExportError('bad_filaments', 'filament colors are RRGGBB hex');
+	}
+	if (!triangle || triangle.length !== triangleCount) {
+		throw new ThreeMfExportError('bad_filaments', 'there must be one filament slot per triangle');
+	}
+	for (let t = 0; t < triangle.length; t += 1) {
+		if (triangle[t] >= palette.length) {
+			throw new ThreeMfExportError('bad_filaments', 'a triangle names a filament slot the palette does not have');
+		}
+	}
+	return { palette: palette.map((hex) => hex.toUpperCase()), triangle };
+}
+
 /**
  * Write a 3MF package.
  *
@@ -183,7 +232,10 @@ const RELS_XML =
  *   Indexed triangles in glTF meters; `colors` is per-vertex RGB bytes as
  *   mesh-io.js samples them.
  * @param {{scale?: number, color?: boolean, title?: string, designer?: string,
- *   description?: string, license?: string}} [opts]
+ *   description?: string, license?: string,
+ *   filaments?: {palette: string[], triangle: Uint8Array}}} [opts]
+ *   `filaments` replaces the per-vertex colorgroup with one filament slot per
+ *   triangle (0-based into `palette`, hex RRGGBB), as filaments.js produces.
  * @returns {Buffer} the .3mf bytes
  */
 export function export3mf(mesh, opts = {}) {
@@ -202,11 +254,13 @@ export function export3mf(mesh, opts = {}) {
 		}
 	}
 
-	const colorGroup = opts.color === false ? null : buildColorGroup(mesh.colors, vertexCount);
+	const filaments = opts.filaments ? checkFilaments(opts.filaments, indices.length / 3) : null;
+	const colorGroup = filaments || opts.color === false ? null : buildColorGroup(mesh.colors, vertexCount);
 	const modelXml = buildModelXml({
 		positions,
 		indices,
 		colorGroup,
+		filaments,
 		scale: opts.scale ?? MM_PER_METER,
 		metadata: {
 			Application: 'three.ws Materialize',

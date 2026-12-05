@@ -19,6 +19,8 @@ import { placeOnBed, resolvePrintSize } from '../api/_lib/print/slicer.js';
 import { loadMesh } from '../api/_lib/print/mesh-io.js';
 import { readStlHeader } from '../api/_lib/print/export-stl.js';
 import { createSlicerModelHandler } from '../api/slicer/model.js';
+import { PAINT_COLOR_CODES } from '../api/_lib/print/export-3mf.js';
+import { robotGlb } from './helpers/color-print-glb.js';
 
 const ID = '5b1e8c21-6516-4741-ab2b-1efc838c0cdc';
 
@@ -198,5 +200,83 @@ describe('GET /api/slicer/:id/model.stl', () => {
 		expect(rewrite(`/api/slicer/${ID}/model.stl`)).toBe(`/api/slicer/model?id=${ID}&format=stl`);
 		expect(rewrite(`/api/slicer/${ID}/120mm/model.3mf`)).toBe(`/api/slicer/model?id=${ID}&size=120&format=3mf`);
 		expect(rewrite(`/api/slicer/${ID}/model.obj`)).toBeNull();
+		expect(rewrite(`/api/slicer/${ID}/4color/model.3mf`)).toBe(
+			`/api/slicer/model?id=${ID}&filaments=4color&format=3mf`,
+		);
+		expect(rewrite(`/api/slicer/${ID}/80mm/1b2a6b-c0392b-f5f5f5/model.3mf`)).toBe(
+			`/api/slicer/model?id=${ID}&size=80&filaments=1b2a6b-c0392b-f5f5f5&format=3mf`,
+		);
+		// A filament split is 3MF only, and 1 or 9 spools is not a split.
+		expect(rewrite(`/api/slicer/${ID}/4color/model.stl`)).toBeNull();
+		expect(rewrite(`/api/slicer/${ID}/1color/model.3mf`)).toBeNull();
+		expect(rewrite(`/api/slicer/${ID}/9color/model.3mf`)).toBeNull();
+	});
+});
+
+describe('GET /api/slicer/:id/:filaments/model.3mf (multi-color)', () => {
+	let server;
+	let base;
+	let loads = 0;
+
+	beforeAll(async () => {
+		const glb = await robotGlb();
+		const handler = createSlicerModelHandler({
+			loadSource: async (id, opts) => {
+				if (id !== ID) return null;
+				loads += 1;
+				return { mesh: await loadMesh(glb, opts), title: 'Retro robot' };
+			},
+		});
+		server = createServer((req, res) => handler(req, res));
+		await new Promise((r) => server.listen(0, '127.0.0.1', r));
+		base = `http://127.0.0.1:${server.address().port}`;
+	});
+
+	afterAll(() => new Promise((r) => server.close(r)));
+
+	it('serves a painted 3MF and lists the spools in slot order', async () => {
+		const res = await fetch(`${base}/api/slicer/model?id=${ID}&format=3mf&size=80&filaments=3color`);
+		expect(res.status).toBe(200);
+		expect(res.headers.get('content-type')).toBe('model/3mf');
+		expect(res.headers.get('content-disposition')).toBe('attachment; filename="retro-robot-80mm-3color.3mf"');
+		expect(res.headers.get('access-control-expose-headers')).toMatch(/x-slicer-filaments/);
+		const slots = res.headers.get('x-slicer-filaments').split(',').map((s) => s.split(':'));
+		expect(slots).toHaveLength(3);
+		expect(slots.map(([, share]) => Math.round(Number(share) * 100))).toEqual([78, 20, 2]);
+		const xml = strFromU8(unzipSync(new Uint8Array(await res.arrayBuffer()))['3D/3dmodel.model']);
+		expect((xml.match(/<base /g) || []).length).toBe(3);
+		const codes = new Set([...xml.matchAll(/paint_color="([0-9A-F]+)"/g)].map((m) => m[1]));
+		expect(codes).toEqual(new Set(PAINT_COLOR_CODES.slice(0, 3)));
+	});
+
+	it('honours the spools you own, in your order, and caches per palette', async () => {
+		const url = `${base}/api/slicer/model?id=${ID}&format=3mf&filaments=f5f5f5-1b2a6b-c0392b`;
+		const first = await fetch(url);
+		expect(first.status).toBe(200);
+		expect(first.headers.get('x-slicer-filaments').split(',').map((s) => s.split(':')[0])).toEqual([
+			'F5F5F5',
+			'1B2A6B',
+			'C0392B',
+		]);
+		await first.arrayBuffer();
+		const before = loads;
+		const again = await fetch(url, { headers: { 'if-none-match': first.headers.get('etag') } });
+		expect(again.status).toBe(304);
+		expect(loads).toBe(before);
+		// The single-color 3MF of the same creation is a different file, not the cached split.
+		const mono = await fetch(`${base}/api/slicer/model?id=${ID}&format=3mf`);
+		expect(mono.headers.get('x-slicer-filaments')).toBeNull();
+		await mono.arrayBuffer();
+	});
+
+	it('rejects a bad filament request with a reason', async () => {
+		for (const bad of ['1', '9color', 'navy-red', '1b2a6b-1b2a6b']) {
+			const res = await fetch(`${base}/api/slicer/model?id=${ID}&format=3mf&filaments=${bad}`);
+			expect(res.status, bad).toBe(400);
+			expect((await res.json()).error).toBe('validation_error');
+		}
+		const stl = await fetch(`${base}/api/slicer/model?id=${ID}&format=stl&filaments=4`);
+		expect(stl.status).toBe(400);
+		expect((await stl.json()).error_description).toMatch(/only available as a 3mf/);
 	});
 });

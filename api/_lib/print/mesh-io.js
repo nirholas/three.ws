@@ -132,7 +132,7 @@ async function decodeTexture(texture, cache) {
 // Nearest-neighbour sample. Bilinear would buy nothing here: the consumer is a
 // printer nozzle averaging over a voxel far larger than a texel, and nearest
 // keeps the sample exactly reproducible for the determinism contract.
-function sampleTexel(img, u, v) {
+export function sampleTexel(img, u, v) {
 	const x = Math.min(img.width - 1, Math.floor(wrap01(u) * img.width));
 	// glTF UV origin is top-left, image row 0 is top, so no V flip is needed.
 	const y = Math.min(img.height - 1, Math.floor(wrap01(v) * img.height));

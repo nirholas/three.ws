@@ -1,5 +1,8 @@
 // GET /api/slicer/:id/model.stl, /api/slicer/:id/model.3mf
 // GET /api/slicer/:id/:size mm/model.stl (for example /api/slicer/<id>/80mm/model.stl)
+// GET /api/slicer/:id/[:size mm/]:filaments/model.3mf, where :filaments is a
+// filament count such as 4color, or the hex colors of the spools you own joined
+// by dashes, such as 1b2a6b-c0392b-f5f5f5.
 //
 // A stored creation, converted on the fly into a file a 3D-printing slicer can
 // open. This is the URL behind the "Open in OrcaSlicer" and "Open in Bambu
@@ -18,6 +21,13 @@
 // are immutable per (id, format, size), so they carry a long CDN lifetime and a
 // strong ETag, and a small in-process cache keeps a slicer's retry from
 // converting the model twice.
+//
+// The filament form is the multi-color handoff for AMS / MMU printers: the
+// model's texture is quantized into 2 to 8 filament regions
+// (api/_lib/print/filaments.js) and written as a painted 3MF, so OrcaSlicer and
+// Bambu Studio open it with every triangle already assigned to a spool and
+// slice it into real tool changes. `x-slicer-filaments` lists the slots in
+// order as HEX:share, so a page can show which spool goes where.
 
 import { createHash } from 'node:crypto';
 
@@ -29,6 +39,7 @@ import { loadMeshFromUrl, MeshIoError } from '../_lib/print/mesh-io.js';
 import { exportStl } from '../_lib/print/export-stl.js';
 import { export3mf } from '../_lib/print/export-3mf.js';
 import { placeOnBed, SIZE_LIMITS_MM } from '../_lib/print/slicer.js';
+import { buildFilament3mf, filamentSegment, FilamentSpecError, parseFilamentSpec } from '../_lib/print/filaments.js';
 
 export const FORMATS = Object.freeze({
 	stl: { contentType: 'model/stl' },
@@ -51,6 +62,7 @@ const MESH_ERROR_STATUS = {
 	too_complex: 413,
 	invalid_url: 422,
 	fetch_failed: 502,
+	no_color: 422,
 };
 
 function slug(text) {
@@ -64,10 +76,10 @@ function slug(text) {
 }
 
 /** The production source: a finished public creation's GLB, through the SSRF-safe fetcher. */
-export async function loadCreationMesh(id, { color }) {
+export async function loadCreationMesh(id, { color, surface = false }) {
 	const creation = await getPublicCreation({ id });
 	if (!creation?.glb_url) return null;
-	const mesh = await loadMeshFromUrl(creation.glb_url, { maxTriangles: MAX_SLICER_TRIANGLES, color });
+	const mesh = await loadMeshFromUrl(creation.glb_url, { maxTriangles: MAX_SLICER_TRIANGLES, color, surface });
 	return { mesh, title: creation.prompt };
 }
 
@@ -75,11 +87,16 @@ function readParams(req) {
 	const url = new URL(req.url, 'http://localhost');
 	const q = req.query || {};
 	const pick = (k) => String(q[k] ?? url.searchParams.get(k) ?? '').trim();
-	return { id: pick('id').toLowerCase(), format: pick('format').toLowerCase(), size: pick('size') };
+	return {
+		id: pick('id').toLowerCase(),
+		format: pick('format').toLowerCase(),
+		size: pick('size'),
+		filaments: pick('filaments'),
+	};
 }
 
 /**
- * Build the handler. `loadSource(id, { color })` resolves to `{ mesh, title }`
+ * Build the handler. `loadSource(id, { color, surface })` resolves to `{ mesh, title }`
  * (mesh as api/_lib/print/mesh-io.js returns it) or null when the creation is
  * not public. Production uses loadCreationMesh; the test suite hands in a GLB it
  * builds itself, because the production fetcher refuses loopback hosts.
@@ -96,6 +113,22 @@ export function createSlicerModelHandler({ loadSource = loadCreationMesh } = {})
 			cache.delete(oldest);
 			cachedBytes -= value.body.length;
 		}
+	}
+
+	async function convertFilaments(id, sizeMm, spec) {
+		const source = await loadSource(id, { color: true, surface: true });
+		if (!source) return null;
+		const built = buildFilament3mf(source.mesh, { spec, sizeMm, title: String(source.title || '').slice(0, 200) });
+		const digest = createHash('sha256').update(built.body).digest('hex').slice(0, 32);
+		return {
+			body: built.body,
+			etag: `"slc-${digest}"`,
+			filename: `${slug(source.title)}${sizeMm ? `-${sizeMm}mm` : ''}-${built.split.filaments.length}color.3mf`,
+			triangles: built.triangles,
+			sizeLabel: built.sizeMm.map((n) => n.toFixed(1)).join(' x '),
+			mode: built.sizeMode,
+			filaments: built.split.filaments.map((f) => `${f.hex}:${f.share}`).join(','),
+		};
 	}
 
 	async function convert(id, format, sizeMm) {
@@ -123,7 +156,7 @@ export function createSlicerModelHandler({ loadSource = loadCreationMesh } = {})
 		if (cors(req, res, { origins: '*', methods: 'GET,HEAD,OPTIONS', payments: false })) return;
 		if (!method(req, res, ['GET'])) return; // HEAD is folded into GET and its body stripped
 
-		const { id, format, size } = readParams(req);
+		const { id, format, size, filaments } = readParams(req);
 		if (!isUuid(id)) return error(res, 400, 'validation_error', 'id must be a creation id (a UUID).');
 		if (!FORMATS[format]) return error(res, 400, 'validation_error', 'format must be stl or 3mf.');
 		let sizeMm = null;
@@ -139,15 +172,28 @@ export function createSlicerModelHandler({ loadSource = loadCreationMesh } = {})
 			}
 		}
 
-		const key = `${id}:${format}:${sizeMm ?? 'auto'}`;
+		let spec = null;
+		if (filaments) {
+			if (format !== '3mf') {
+				return error(res, 400, 'validation_error', 'a filament split is only available as a 3mf file.');
+			}
+			try {
+				spec = parseFilamentSpec(filaments);
+			} catch (err) {
+				if (err instanceof FilamentSpecError) return error(res, 400, 'validation_error', err.message);
+				throw err;
+			}
+		}
+
+		const key = `${id}:${format}:${sizeMm ?? 'auto'}:${spec ? filamentSegment(spec) : 'mono'}`;
 		let entry = cache.get(key);
 		if (!entry) {
 			const rate = await limits.slicerFileIp(clientIp(req));
 			if (!rate.success) return rateLimited(res, rate, 'too many slicer file conversions');
 			try {
-				entry = await convert(id, format, sizeMm);
+				entry = spec ? await convertFilaments(id, sizeMm, spec) : await convert(id, format, sizeMm);
 			} catch (err) {
-				if (err instanceof MeshIoError) {
+				if (err instanceof MeshIoError || err instanceof FilamentSpecError) {
 					return error(res, MESH_ERROR_STATUS[err.code] ?? 422, err.code, err.message, err.extra || {});
 				}
 				throw err;
@@ -162,7 +208,11 @@ export function createSlicerModelHandler({ loadSource = loadCreationMesh } = {})
 		res.setHeader('etag', entry.etag);
 		res.setHeader('x-slicer-size-mm', entry.sizeLabel);
 		res.setHeader('x-slicer-scale', entry.mode);
-		res.setHeader('access-control-expose-headers', 'etag, x-slicer-size-mm, x-slicer-scale, content-disposition');
+		if (entry.filaments) res.setHeader('x-slicer-filaments', entry.filaments);
+		res.setHeader(
+			'access-control-expose-headers',
+			'etag, x-slicer-size-mm, x-slicer-scale, x-slicer-filaments, content-disposition',
+		);
 		const inm = req.headers['if-none-match'];
 		if (inm && inm.split(',').some((tag) => tag.trim() === entry.etag)) {
 			res.statusCode = 304;
