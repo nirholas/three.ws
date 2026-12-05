@@ -21,6 +21,7 @@ Spark (`@sparkjsdev/spark`, MIT) is the only splat renderer used here.
 The `/splat-avatar` creator turns an uploaded full-body splat scan into a splat avatar in the browser and saves it through the normal avatar upload path. It writes the same version 1 format through `format.js` and `binding.js`. See [docs/splat-avatar-creator.md](../../docs/splat-avatar-creator.md).
 
 - `creator-page.js`: the page (upload, orient, crop, rig, save).
+- `draw-scheduler.js`: when the creator's scan preview draws (while it changes, a few trailing frames, then idle).
 - `rig-from-scan.js`: `prepareScan`, `setOrientation`, `cropScan`, `rigScan`.
 - `scan/`: the scan pipeline stages (cameras, pose detection, triangulation, skeleton and proxy fit).
 - `consent.js`: the likeness consent text and version the creator shows and the avatars API checks.

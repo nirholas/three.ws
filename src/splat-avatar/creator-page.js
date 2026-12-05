@@ -12,6 +12,7 @@ import { AxesHelper, Box3, Box3Helper, Color, GridHelper, PerspectiveCamera, Sce
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { PREPARE_STEPS, RIG_STEPS, canonicalMatrix, cropScan, prepareScan, rigScan, setOrientation } from './rig-from-scan.js';
 import { filterPackedSplats } from './scan/spark-scan.js';
+import { createDrawScheduler } from './draw-scheduler.js';
 import { MAX_SCAN_BYTES, ScanError, describeScanError } from './scan/scan-errors.js';
 import { LIKENESS_CONSENT_SUBJECTS, LIKENESS_CONSENT_TEXT, LIKENESS_CONSENT_VERSION } from './consent.js';
 import { apiFetch } from '../api.js';
@@ -277,9 +278,15 @@ const preview = {
 	boxHelper: null,
 	grid: null,
 	frame: 0,
+	draws: null,
 	paused: false,
 	rebuildTimer: 0,
 };
+
+/** Something in the preview changed: draw until it settles (see draw-scheduler.js). */
+function previewChanged() {
+	preview.draws?.invalidate(performance.now());
+}
 
 function ensurePreview(SPARK) {
 	if (preview.renderer) return;
@@ -292,6 +299,7 @@ function ensurePreview(SPARK) {
 	const camera = new PerspectiveCamera(40, 1, 0.01, 200);
 	const controls = new OrbitControls(camera, renderer.domElement);
 	controls.enableDamping = true;
+	controls.addEventListener('change', previewChanged);
 	const spark = new SPARK.SparkRenderer({ renderer });
 	scene.add(spark);
 	const grid = new GridHelper(4, 16, 0x3a3f4b, 0x22262e);
@@ -299,7 +307,7 @@ function ensurePreview(SPARK) {
 	const axes = new AxesHelper(0.25);
 	axes.position.set(0, 0.001, 0);
 	scene.add(axes);
-	Object.assign(preview, { renderer, scene, camera, controls, spark, grid });
+	Object.assign(preview, { renderer, scene, camera, controls, spark, grid, draws: createDrawScheduler() });
 	resizePreview();
 	window.addEventListener('resize', resizePreview);
 	renderer.domElement.addEventListener('webglcontextlost', (e) => {
@@ -307,11 +315,11 @@ function ensurePreview(SPARK) {
 		disposePreview();
 		showError(new ScanError('webgl_unavailable', 'The browser reclaimed the preview\'s graphics context. Close other 3D tabs and retry.'));
 	}, { once: true });
-	const tick = () => {
+	const tick = (now) => {
 		preview.frame = requestAnimationFrame(tick);
 		if (preview.paused) return;
 		controls.update();
-		renderer.render(scene, camera);
+		if (preview.draws.shouldDraw(now)) renderer.render(scene, camera);
 	};
 	preview.frame = requestAnimationFrame(tick);
 }
@@ -323,6 +331,7 @@ function resizePreview() {
 	preview.renderer.setSize(w, h);
 	preview.camera.aspect = w / h;
 	preview.camera.updateProjectionMatrix();
+	previewChanged();
 }
 
 /** Replace the previewed splats with the current crop of the scan. */
@@ -337,6 +346,7 @@ function rebuildPreview() {
 	mesh.matrix.fromArray(canonicalMatrix(state));
 	mesh.matrixWorldNeedsUpdate = true;
 	preview.scene.add(mesh);
+	mesh.initialized?.then(previewChanged);
 	const oldMesh = preview.mesh;
 	const oldPacked = preview.packed;
 	preview.mesh = mesh;
@@ -374,6 +384,7 @@ function updateBoxHelper() {
 		preview.grid.userData.size = size;
 		preview.scene.add(preview.grid);
 	}
+	previewChanged();
 }
 
 function frameView(view = 'front') {
@@ -389,6 +400,7 @@ function frameView(view = 'front') {
 	preview.camera.far = h * 40;
 	preview.camera.updateProjectionMatrix();
 	preview.controls.update();
+	previewChanged();
 	el.hudLabel.textContent = view === 'side' ? 'Side view: the person should stand upright on the grid' : 'Front view: the person should face you, standing on the grid';
 }
 
@@ -417,7 +429,7 @@ function disposePreview() {
 		renderer.dispose?.();
 	} catch { /* context already lost */ }
 	el.canvas.replaceChildren();
-	Object.assign(preview, { renderer: null, scene: null, camera: null, controls: null, spark: null, mesh: null, packed: null, boxHelper: null, grid: null, frame: 0, paused: false });
+	Object.assign(preview, { renderer: null, scene: null, camera: null, controls: null, spark: null, mesh: null, packed: null, boxHelper: null, grid: null, frame: 0, draws: null, paused: false });
 }
 
 // ---------------------------------------------------------------------------
@@ -600,6 +612,7 @@ async function runRig() {
 	} catch (err) {
 		failActiveStep();
 		preview.paused = false;
+		previewChanged();
 		// The rig may have re-cropped with the body seeds; show the crop it ended on.
 		if (app.state) {
 			rebuildPreview();
