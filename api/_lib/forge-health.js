@@ -26,7 +26,8 @@ import { isWorldRetired, WORLD_RETIRED_DETAIL } from './world-retirement.js';
 import { getRedisBurn } from './redis-usage.js';
 import { probeLlmHealth } from './llm-health.js';
 import { readGenerationMetrics, readSubmitOutcomes } from './forge-events.js';
-import { providersInCooldown } from './provider-health.js';
+import { providersInCooldown, providerCooldownEntry } from './provider-health.js';
+import { handoverBudget, handoverCounts } from './forge-failover.js';
 import { hfLaneCooling, laneCooldownKey, laneUnreachable, noteFrontEndRefusal } from './forge-lane-health.js';
 
 const PROBE_TIMEOUT_MS = 4_000;
@@ -515,6 +516,15 @@ export async function probeForgeHealth({ force = false } = {}) {
 	// cooldown flags the failover path writes. Read-only annotation.
 	const platformIds = entries.filter((e) => !BACKENDS[e.id]?.byok).map((e) => e.id);
 	const laneCooling = await providersInCooldown(platformIds.map(laneCooldownKey)).catch(() => new Map());
+	// For a cooling lane: why it was cooled ('health' for a 5xx, timeout or
+	// refusal, 'auth' for a rejected key) and when it rejoins rotation.
+	const coolingEntries = new Map(
+		await Promise.all(
+			platformIds
+				.filter((id) => laneCooling.has(laneCooldownKey(id)))
+				.map(async (id) => [id, await providerCooldownEntry(laneCooldownKey(id))]),
+		),
+	);
 	const backends = Object.fromEntries(
 		entries.map((e) => {
 			if (BACKENDS[e.id]?.byok) return [e.id, { ...e, rotation: 'byok', rotation_reason: 'Runs only on the user\'s own key, never in automatic rotation.' }];
@@ -522,7 +532,17 @@ export async function probeForgeHealth({ force = false } = {}) {
 				return [e.id, { ...e, rotation: 'disabled', rotation_reason: 'Required environment is not set on this deployment, so the lane is skipped without a network call.' }];
 			}
 			if (laneCooling.has(laneCooldownKey(e.id))) {
-				return [e.id, { ...e, rotation: 'cooling', rotation_reason: 'Skipped after a recent failure; it is retried when the cooldown window ends.' }];
+				const entry = coolingEntries.get(e.id);
+				return [
+					e.id,
+					{
+						...e,
+						rotation: 'cooling',
+						rotation_reason: 'Skipped after a recent failure; it is retried when the cooldown window ends.',
+						cooling_reason: entry?.reason || laneCooling.get(laneCooldownKey(e.id)),
+						...(entry ? { cooling_until: new Date(entry.until).toISOString() } : {}),
+					},
+				];
 			}
 			return [e.id, { ...e, rotation: 'in_rotation', rotation_reason: 'Configured and not cooling.' }];
 		}),
@@ -546,10 +566,21 @@ export async function probeForgeHealth({ force = false } = {}) {
 		);
 	const overall = statuses.includes('down') || statuses.includes('degraded') ? 'degraded' : 'ok';
 
+	// How many mid-job handovers each platform lane may take per window, and how
+	// many it took (this hour and the previous one; counts are null without
+	// Redis). A lane past its budget is skipped for handovers so one bad hour on
+	// the main lane cannot flood a small fallback. Read-only.
+	const handover = {
+		window_s: handoverBudget(platformIds[0]).windowS,
+		budget: Object.fromEntries(platformIds.map((id) => [id, { limit: handoverBudget(id).limit }])),
+		counts: await handoverCounts().catch(() => null),
+	};
+
 	const payload = {
 		status: overall,
 		generated_at: new Date().toISOString(),
 		backends,
+		handover,
 		editing,
 		limiter,
 		llm,

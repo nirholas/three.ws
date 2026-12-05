@@ -3902,7 +3902,7 @@ async function pollJob(req, res, jobId) {
 				? ownKeyFailure.error
 				: sketchFallback && inputUnusable
 					? SKETCH_UNREADABLE_MESSAGE
-					: exhausted
+					: exhausted && asked.length
 						? ALL_LANES_FAILED_POLL_MESSAGE
 						: result.publicError || sanitizeJobError(result.error) || '3D generation hit a snag, please try again.',
 			...(ownKeyFailure ? { error_code: ownKeyFailure.error_code } : {}),

@@ -56,6 +56,27 @@ describe('forge health: lane rotation state', () => {
 		expect(health.backends.hunyuan3d.rotation_reason).toMatch(/recent failure/i);
 	});
 
+	it('says why a lane is cooling and when it comes back', async () => {
+		process.env.GCP_HUNYUAN3D_URL = 'https://hunyuan3d.example.run.app';
+		process.env.GCP_RECONSTRUCTION_KEY = 'k';
+		const before = Date.now();
+		await markLaneUnhealthy('hunyuan3d');
+		const health = await probeForgeHealth({ force: true });
+		const lane = health.backends.hunyuan3d;
+		expect(lane.rotation).toBe('cooling');
+		expect(lane.cooling_reason).toBe('health');
+		expect(Date.parse(lane.cooling_until)).toBeGreaterThan(before);
+		expect(health.backends.triposg.cooling_until).toBeUndefined();
+	});
+
+	it('publishes each platform lane\'s handover budget, with the protected TRELLIS lane unbudgeted', async () => {
+		const health = await probeForgeHealth({ force: true });
+		expect(health.handover.window_s).toBe(600);
+		expect(health.handover.budget.hunyuan3d).toEqual({ limit: 10 });
+		expect(health.handover.budget.trellis_selfhost).toEqual({ limit: null });
+		expect(health.handover.budget.meshy).toBeUndefined();
+	});
+
 	it('never marks a BYOK lane as part of platform rotation', async () => {
 		const health = await probeForgeHealth({ force: true });
 		expect(health.backends.meshy.rotation).toBe('byok');
