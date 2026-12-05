@@ -59,15 +59,29 @@ async function run(browser, variant) {
 		([camMode, lightMode]) => {
 			const v = window.VIEWER.app.viewer;
 			if (camMode === 'face') {
-				let head = null;
+				// Frame the head mesh's bounding box: bone world positions are not
+				// reliable across rigs (scaled armatures), mesh bounds are.
+				let headMesh = null;
 				v.content.traverse((o) => {
-					if (!head && o.isBone && /^(mixamorig:?)?head$/i.test(o.name)) head = o;
+					if (!headMesh && o.isMesh && /head/i.test(o.name) && !/hair|teeth|eye|beard/i.test(o.name)) headMesh = o;
 				});
-				const t = head.getWorldPosition(head.position.clone().set(0, 0, 0));
-				t.y += 0.07;
-				v.controls.target.copy(t);
-				v.activeCamera.position.set(t.x, t.y, t.z + 0.75);
+				headMesh.skeleton?.update();
+				headMesh.computeBoundingBox?.();
+				const bb = headMesh.boundingBox ?? (headMesh.geometry.computeBoundingBox(), headMesh.geometry.boundingBox);
+				const corners = [];
+				for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) {
+					corners.push(headMesh.localToWorld(headMesh.position.clone().set(x, y, z)));
+				}
+				const t = corners[0].clone().set(0, 0, 0);
+				let size = 0;
+				const lo = corners[0].clone();
+				const hi = corners[0].clone();
+				for (const c of corners) { lo.min(c); hi.max(c); }
+				t.addVectors(lo, hi).multiplyScalar(0.5);
+				size = Math.max(hi.y - lo.y, hi.x - lo.x);
+				v.activeCamera.position.set(t.x, t.y, t.z + size * 0.85);
 				v.activeCamera.updateProjectionMatrix();
+				v.controls.target.copy(t);
 				v.controls.update();
 			}
 			if (lightMode === 'back') {
