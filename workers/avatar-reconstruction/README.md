@@ -45,6 +45,10 @@ generate an arbitrary mesh). Three stages, all commercial-clean:
    neck as well, lifting photographic coverage to roughly 37% (the figure the
    live service logs per job).
 
+On the MHR template only, an optional **shape fit** phase runs before stage 2 and
+starts the morph from the person's own head and body shape (see
+[Identity shape fit](#identity-shape-fit-mhr-template-only)).
+
 `precompute_uv.py` builds `face_uv_map.json` at image-build time: the canonical
 face model, the landmark→head-vertex correspondence, and the skin UV mapping.
 
@@ -73,7 +77,7 @@ no other module hardcodes a template's internals.
 |---|---|---|---|
 | `wolf3d` (default) | `templates/default.glb`, the Wolf3D avatar: `Wolf3D_Head` with 52 ARKit + 15 visemes, outfit and hair | `face_uv_map.json` | One body for every value |
 | `parametric` | `templates/parametric.glb`, the owned CC0 parametric body (Anny / MakeHuman) with a split `Head` mesh carrying the 52 ARKit shapes transferred from ICT-FaceKit (MIT) and 15 visemes composed from them | `face_uv_map.parametric.json` | `male` / `female` / `neutral` bake slider presets (gender, muscle, weight, height, hips), with the skeleton re-solved and the feet kept on the floor |
-| `mhr` (staging only) | `templates/mhr.glb`, built from Meta's MHR (Apache-2.0): 52 canonical bones with fingers, split `Head` with 52 ARKit + 15 visemes (ICT-FaceKit transfer), generated eyes, teeth, tongue and mouth. The 45-component identity sidecar `templates/mhr_shape.npz` (applied by `mhr_shape.py` without the 696 MB model) stays out of the image until a shape-fit order needs it | `face_uv_map.mhr.json` (precomputed against its head; the image build regenerates it) | `male` / `female` / `neutral` presets as MHR identity vectors with re-solved joints. Selectable with `RECON_TEMPLATE=mhr`; production stays on `wolf3d`. Source, rebuild, LOD table, corrective decision, proof and the reconstruction results: [docs/realism/mhr-template.md](../../docs/realism/mhr-template.md); attribution in `templates/mhr.NOTICE` |
+| `mhr` (staging only) | `templates/mhr.glb`, built from Meta's MHR (Apache-2.0): 52 canonical bones with fingers, split `Head` with 52 ARKit + 15 visemes (ICT-FaceKit transfer), generated eyes, teeth, tongue and mouth. The 45-component identity sidecar `templates/mhr_shape.npz` (applied by `mhr_shape.py` without the 696 MB model) ships in the image for the shape fit phase (see [Identity shape fit](#identity-shape-fit-mhr-template-only)) | `face_uv_map.mhr.json` (precomputed against its head; the image build regenerates it) | `male` / `female` / `neutral` presets as MHR identity vectors with re-solved joints. Selectable with `RECON_TEMPLATE=mhr`; production stays on `wolf3d`. Source, rebuild, LOD table, corrective decision, proof and the reconstruction results: [docs/realism/mhr-template.md](../../docs/realism/mhr-template.md); attribution in `templates/mhr.NOTICE` |
 
 The parametric template describes itself: its root `extras.reconstruction`
 holds the head mesh name, materials, the five facial anchors `precompute_uv.py`
@@ -93,16 +97,16 @@ so none can ship broken. `test_mhr_reconstruction.py` pins the `mhr` registry en
 its UV map and morph, and runs a whole job on a real photo (needs the MediaPipe
 models; `python -m pytest -q test_mhr_reconstruction.py`).
 
-**Staging the MHR template.** The staging build deploys a no-traffic revision on its
-own tag, so production traffic and env are untouched:
+**Staging the MHR template.** Staging is its own unwired service,
+`avatar-reconstruction-staging` (project `three-ws`, us-east1, min 0, max 1,
+`RECON_TEMPLATE=mhr`), URL https://avatar-reconstruction-staging-360846920264.us-east1.run.app. The build never deploys and never touches
+production. Build from committed code and deploy the printed image with the exact
+commands in the header of `cloudbuild.staging.yaml` (a `git archive HEAD` build
+context, then `gcloud run deploy avatar-reconstruction-staging`, both with
+`--account nich@three.ws`). Then score it:
 
 ```bash
-gcloud builds submit workers/avatar-reconstruction \
-  --config workers/avatar-reconstruction/cloudbuild.staging.yaml \
-  --substitutions=_RECON_TEMPLATE=mhr,_TAG=mhr \
-  --project aerial-vehicle-466722-p5
-# then score it (shape ISE against the worker, same refs as the other templates):
-python -m eval.run_eval --photos eval/refs --url https://mhr---<service-host> --out eval/reports/staging-mhr.json
+python -m eval.run_eval --photos eval/refs --url https://avatar-reconstruction-staging-360846920264.us-east1.run.app --out eval/reports/staging-mhr.json
 ```
 
 **Why `wolf3d` is still the default.** On the 40-face reference set the
@@ -134,6 +138,10 @@ gcloud run services update avatar-reconstruction --region us-central1 --update-e
 | `RECON_VIEW_BUDGET_S` | no (45) | Hard wall-clock cap for the whole batch of view requests. |
 | `RECON_VIEW_REQUEST_TIMEOUT_S` / `RECON_VIEW_MAX` / `RECON_VIEW_LOCATION` | no (30 / 5 / `us-central1`) | Per-request timeout, views per job, Vertex region. |
 | `FACE_LANDMARKER_MODEL` / `FACE_DETECTOR_MODEL` | no (`/app/models/face_landmarker.task` / `/app/models/blaze_face_full_range.tflite`) | MediaPipe task model paths. The Dockerfile bakes both in from pinned, sha256-checked URLs; a missing file fails the boot, not a job. Set these only to run the pipeline outside the image. |
+
+| `SAM3D_BODY_URL` | no (unset) | Base URL of the SAM 3D Body worker (`workers/model-sam3d-body`). Setting it turns on the identity shape fit; it only runs with `RECON_TEMPLATE=mhr`. Add it with `--update-env-vars`, never `--set-env-vars`. |
+| `SAM3D_BODY_API_KEY` | no (`API_KEY`) | Bearer key for that worker. Falls back to the shared `API_KEY`, which is the same `avatar-reconstruction-key` secret the SAM worker uses. |
+| `SAM3D_BODY_TIMEOUT_S` / `SAM3D_BODY_RETRIES` / `SAM3D_BODY_DEADLINE_S` / `SAM3D_BODY_CONCURRENCY` | no (60 / 1 / 150 / 3) | Per-request timeout, extra attempts on a transient failure, wall-clock budget for the whole phase, photos in flight at once. Provisional until the first live run: the job's `shape_fit.latency_ms` is what to tune them from. |
 
 `GOOGLE_CLOUD_PROJECT` (or `GCP_PROJECT`) is read only when `RECON_VIEW_SYNTHESIS` is on.
 
@@ -290,6 +298,62 @@ Unauthenticated, and what the Cloud Run startup probe hits.
 
 `pipeline` is `face_texture_transfer_v2` when the geometry morph is live and
 `face_texture_transfer_v1` when it is off or its map is missing.
+
+## Identity shape fit (MHR template only)
+
+`shape_fit.py` applies the person's own head and body shape before the landmark
+morph, so the fine steps start from their skull instead of a mean head. Phase
+order: load template, **shape fit**, landmark morph, dense fit, texture. It runs
+only when `RECON_TEMPLATE=mhr` and `SAM3D_BODY_URL` is set; every other template
+is untouched.
+
+1. Each photo goes to the SAM 3D Body worker (`POST /v1/body`, `include_mesh`
+   false), which returns the 45 MHR identity parameters (components 0-19 body,
+   20-39 head, 40-44 hands). The subject is the person with the largest box.
+2. Head components are aggregated over all photos, weighted by detection
+   confidence times face frontality (cosine of the MediaPipe yaw; 0.25 when no
+   face is found), with per-component median-absolute-deviation outliers dropped.
+3. Body and hand components come only from photos showing a whole, uncropped
+   standing body (detection score at least 0.8, box at least 60% of the frame
+   height, aspect at least 1.5, not touching the top or bottom edge). With none,
+   the `body_type` preset stays: a body is never invented from a headshot.
+4. Each component is clamped to +-3 standard deviations (or the template's
+   `reconstruction.mhr.identityRange`). Vertices move by the difference between
+   the shaped and the mean MHR mesh (`mhr_shape.py`, no 696 MB model), the feet
+   go back on the floor, and the skeleton is re-solved by the same
+   `glb_ops.write_joint_world_positions` the body-type bake uses (each joint moves
+   by the skin-weighted mean displacement of its vertices). Vertex count and
+   order, skin weights and all 52 ARKit and 15 viseme targets are unchanged.
+
+MHR's identity space keeps stature fixed, so the fit changes proportions, not
+height. Head components also move the neck vertices of `Body`, which keeps the
+neck seam welded.
+
+**Never fails a job.** A timeout, no person, a 503 `model_unavailable` (weights
+not loaded), an unset URL or any internal error returns the template shape and
+a `shape_fit` object in the job record: `{"applied": false, "skipped": "<why>",
+"latency_ms": n}`. On success it carries `applied`, `confidence`, `head_photos`,
+`body_photos`, `body_applied`, `rejected_outlier_cells`, `clamped`,
+`max_displacement_mm`, `max_joint_shift_mm`, `floor_lift_mm`, `parameters`, per
+photo statuses and `latency_ms`. A 503 `model_unavailable` is not retried
+(otherwise every job would wait out the Retry-After); `out_of_memory`, 429, 502,
+504, timeouts and transport errors retry once.
+
+**Privacy.** The parameters are biometric data derived from the user's photos.
+They are written only to the job document in the worker's Firestore collection
+(`avatar_reconstruction_jobs`) and never to logs or any other store; log lines
+carry counts, codes and latencies, never the vectors (a test pins this). The site
+deletes its own terminal reconstruction jobs and strips their base64 photos after
+30 days (`api/cron/db-retention.js`, see `api/avatars/REGENERATE.md`), but this
+repository has no retention for the Firestore job documents. Retention for them
+is a Firestore TTL policy on
+`updated_at`, which the owner enables with
+`gcloud firestore fields ttls update updated_at --collection-group=avatar_reconstruction_jobs --enable-ttl --project <project>`
+so the vectors expire with the photos' own window.
+
+Tests: `python -m pytest -q test_shape_fit.py`. Fixtures are labelled synthetic
+(the SAM weights are gated, so no live reply is recorded yet); the shape model
+they run through is MHR's own forward pass.
 
 ## Dense head fit (default off, `DENSE_FIT=1`)
 

@@ -143,16 +143,28 @@ The body also renders pale next to a brown face on this photo (see the speaking 
 
 ### Staging
 
-Run by whoever holds gcloud access (this session had none):
+Staging is the unwired service `avatar-reconstruction-staging` (project `three-ws`, us-east1, min 0, max 1, `RECON_TEMPLATE=mhr`), URL https://avatar-reconstruction-staging-360846920264.us-east1.run.app. Production (`avatar-reconstruction`) is not touched. Build from committed code and deploy with the steps in the header of `workers/avatar-reconstruction/cloudbuild.staging.yaml` (`git archive HEAD` build context, then `gcloud run deploy avatar-reconstruction-staging`, `--account nich@three.ws`). Score it:
 
 ```
-gcloud builds submit workers/avatar-reconstruction --config workers/avatar-reconstruction/cloudbuild.staging.yaml --substitutions=_RECON_TEMPLATE=mhr,_TAG=mhr --project aerial-vehicle-466722-p5
+python -m eval.run_eval --photos eval/refs --url https://avatar-reconstruction-staging-360846920264.us-east1.run.app --out eval/reports/staging-mhr.json
 ```
 
-It deploys a no-traffic tagged revision with `RECON_TEMPLATE=mhr`; production traffic and env are untouched. Then, against the tagged revision URL:
+The image copies `mhr.glb`, the UV map and the `mhr_shape.npz` sidecar (the shape fit below uses it) and excludes `mhr_model.pt` (`.dockerignore`).
+
+### Identity shape fit (order 896)
+
+`workers/avatar-reconstruction/shape_fit.py` applies SAM 3D Body's predicted MHR identity parameters to this template before the landmark morph: shape fit, landmark morph, dense fit, texture. Design, the full-body gate, clamping, the joint re-solve, the `shape_fit` job field and the privacy rules are in the worker README ([Identity shape fit](../../workers/avatar-reconstruction/README.md#identity-shape-fit-mhr-template-only)).
+
+Measured here, on CPU, with the real MHR shape model and real MediaPipe on the benchmark photo:
+
+- 55 pytest cases in `test_shape_fit.py` (52 without the MediaPipe models on disk): aggregation and outlier rejection, the full-body gate, the client retry policy at the HTTP boundary, clamping, vertex count and order, skin weights and all 69 morph targets unchanged, inverse bind matrices equal to the node chain after a body fit, each joint equal to an independent skin-weighted mean displacement, and the None fallback on every failure path. Three whole-job tests run `face_pipeline.process` on the benchmark photo with the SAM worker unset, answering 503 `model_unavailable`, and answering a fit.
+- A job with the worker unavailable still succeeds on the template shape and records `shape_fit.skipped`.
+
+Not measured, and why: the likeness table (wolf3d, mhr without shape fit, mhr with shape fit) needs the SAM 3D Body worker live. Its weights are gated under the SAM License (manual Hugging Face approval) and this session had no gcloud login. Once the worker is deployed (`workers/model-sam3d-body/README.md`):
 
 ```
-python -m eval.run_eval --photos eval/refs --url https://mhr---<service-host> --out eval/reports/staging-mhr.json
+gcloud run services update avatar-reconstruction-staging --region us-east1 --project three-ws --account nich@three.ws --update-env-vars SAM3D_BODY_URL=<sam3d-body url>
+python -m eval.run_eval --photos eval/refs --url https://avatar-reconstruction-staging-360846920264.us-east1.run.app --out eval/reports/staging-mhr-shapefit.json
 ```
 
-The image copies `mhr.glb` and the UV map and excludes `mhr_model.pt` and the `mhr_shape.npz` sidecar (`.dockerignore`).
+Run it once with `SAM3D_BODY_URL` unset on the same service for the "mhr without shape fit" row (and `RECON_TEMPLATE=wolf3d` for the wolf3d row, via a config-only `--update-env-vars`). Record the three means here and the first `shape_fit.latency_ms` values; then tune `SAM3D_BODY_TIMEOUT_S`, `SAM3D_BODY_RETRIES` and `SAM3D_BODY_DEADLINE_S` from them.
