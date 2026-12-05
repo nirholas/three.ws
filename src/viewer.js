@@ -63,6 +63,8 @@ import { installVrmPlugin, prepareVrmModel } from './game/vrm-loader.js';
 import { installNodeVisibility } from './viewer/node-visibility.js';
 import './game/vrm-boot.js'; // side effect: registers the real @pixiv/three-vrm plugin
 import { applyAvatarMaterialRealism, looksLikeAvatarMesh } from './shared/avatar-material-realism.js';
+import { resolveRealismOptions } from './shared/realism/options.js';
+import { applyRealismFeatures } from './shared/realism/features.js';
 import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
 import {
 	CinematicPipeline,
@@ -405,6 +407,13 @@ export class Viewer {
 		// coarse pointer, so desktop (mouse/trackpad) never matches — default
 		// desktop behavior is unchanged.
 		this._lowPower = viewerLooksLowPower();
+		// Render-realism switches: the `realism` option, else the page's ?realism=
+		// query. See src/shared/realism/options.js.
+		this._realism = resolveRealismOptions(
+			options.realism ??
+				(typeof location !== 'undefined' ? new URLSearchParams(location.search).get('realism') : null),
+			{ lowPower: this._lowPower },
+		);
 		// The backend actually in use ('webgl' or 'webgpu'). Viewer.create() hands
 		// over a renderer it already initialised; a plain `new Viewer()` is the
 		// classic WebGL2 renderer, unchanged.
@@ -676,6 +685,33 @@ export class Viewer {
 			bone.getWorldPosition(target);
 			this._tweenCamera(this.defaultCamera.position, target, 600);
 		}
+	}
+
+	/**
+	 * (Re)apply the realism materials and pipeline features to `root` for the
+	 * current `_realism` options. Skin drops its sheen stand-in only while the
+	 * pipeline really runs the scattering pass (WebGL2), so a backend without it
+	 * keeps today's look.
+	 */
+	_syncRealism(root = this.content) {
+		const avatar = !!root && looksLikeAvatarMesh(root);
+		const sss = this._cinematic?.sssEnabled === true;
+		if (avatar) {
+			applyAvatarMaterialRealism(root, { sss });
+			applyRealismFeatures(root, { ...this._realism, sss }, { backend: this.backend });
+		}
+		this._cinematic?.setRealismContent?.(avatar ? root : null);
+	}
+
+	/**
+	 * Change the realism switches at runtime (`false`, `"off"`, `"sss,eyes"`, an
+	 * object; see resolveRealismOptions). Re-applies to the model on stage.
+	 */
+	setRealism(input) {
+		this._realism = resolveRealismOptions(input, { lowPower: this._lowPower });
+		this._cinematic?.setRealism?.(this._realism);
+		this._syncRealism();
+		this.invalidate();
 	}
 
 	invalidate() {
@@ -1004,9 +1040,11 @@ export class Viewer {
 			height,
 			preset: this.state.cinematicPreset,
 			lowPower: this._lowPower,
+			realism: this._realism,
 			onUpdate: () => this.invalidate(),
 		});
 		if (contentSize) this._cinematic.setContentSize(contentSize);
+		this._cinematic.setRealismContent?.(this.content && looksLikeAvatarMesh(this.content) ? this.content : null);
 		this._composer = this._cinematic.composer;
 	}
 
@@ -1745,9 +1783,7 @@ export class Viewer {
 
 		// Skin/eye/hair realism pass — name-matched, so props and non-humanoid
 		// meshes are never touched. See src/shared/avatar-material-realism.js.
-		if (looksLikeAvatarMesh(object)) {
-			applyAvatarMaterialRealism(object);
-		}
+		this._syncRealism(object);
 
 		// The node renderer draws every built-in material itself but not a
 		// hand-written GLSL ShaderMaterial (three-vrm's MToon); swap those for

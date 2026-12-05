@@ -749,6 +749,7 @@ class Agent3DElement extends HTMLElement {
 			'name-plate',
 			'tracked-mint',
 			'avatar-chat',
+			'realism',
 			'editor',
 			'avatar-walk',
 			'chat',
@@ -1041,6 +1042,7 @@ class Agent3DElement extends HTMLElement {
 		if (['mode', 'position', 'width', 'height', 'responsive'].includes(name))
 			this._applyLayout();
 		if (name === 'background') this._applyBackground();
+		if (name === 'realism') this._viewer?.setRealism(newVal);
 		if (name === 'name-plate') this._applyNamePlate();
 		if (name === 'poster' && this._posterEl) {
 			this._posterEl.style.backgroundImage = newVal ? `url(${newVal})` : '';
@@ -1968,6 +1970,8 @@ class Agent3DElement extends HTMLElement {
 				kiosk: !this._isChatMode(),
 				framing: this.getAttribute('framing') === 'portrait' ? 'portrait' : 'full',
 				rendererPreference: pagePreference(this),
+				// `realism="off"` or `realism="sss,eyes"`: see src/shared/realism/options.js.
+				realism: this.getAttribute('realism'),
 				// Canvas text alternative: the embedder's `alt` wins, otherwise the
 				// agent's own name and first sentence of its description.
 				alt: describe3dCanvas({ alt: this.getAttribute('alt'), name: manifest.name, description: manifest.description }),

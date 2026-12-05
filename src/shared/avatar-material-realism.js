@@ -30,17 +30,17 @@ import { MeshPhysicalMaterial } from 'three';
 // other — mesh names glue words together with no separator before a L/R
 // suffix ("EyeLeft", "HairBack"), so the trailing boundary can't require a
 // hard separator the way the leading one can.
-const SKIN_NAME_RE = /(^|[_\s-])(skin|body|face|head|torso|arm|leg|hand|feet|foot)(?=[_\s-]|$)/i;
-const WOLF3D_SKIN_RE = /wolf3d_skin|wolf3d_body|wolf3d_head/i;
-const EYE_NAME_RE = /(^|[_\s-])(eye|cornea|iris|sclera)(left|right)?(?=[_\s-]|$)/i;
-const HAIR_NAME_RE = /(^|[_\s-])(hair|eyebrow|eyelash|beard|fur)(left|right|back|front)?(?=[_\s-]|$)/i;
-const TEETH_NAME_RE = /(^|[_\s-])(teeth|tongue|mouth)(?=[_\s-]|$)/i;
+export const SKIN_NAME_RE = /(^|[_\s-])(skin|body|face|head|torso|arm|leg|hand|feet|foot)(?=[_\s-]|$)/i;
+export const WOLF3D_SKIN_RE = /wolf3d_skin|wolf3d_body|wolf3d_head/i;
+export const EYE_NAME_RE = /(^|[_\s-])(eye|cornea|iris|sclera)(left|right)?(?=[_\s-]|$)/i;
+export const HAIR_NAME_RE = /(^|[_\s-])(hair|eyebrow|eyelash|beard|fur)(left|right|back|front)?(?=[_\s-]|$)/i;
+export const TEETH_NAME_RE = /(^|[_\s-])(teeth|tongue|mouth)(?=[_\s-]|$)/i;
 
 function nameOf(node) {
 	return `${node?.name || ''} ${node?.material?.name || ''}`;
 }
 
-function classify(node) {
+export function classify(node) {
 	const n = nameOf(node);
 	if (WOLF3D_SKIN_RE.test(n) || SKIN_NAME_RE.test(n)) return 'skin';
 	if (EYE_NAME_RE.test(n)) return 'eye';
@@ -72,13 +72,15 @@ function upgradeToPhysical(material) {
 	return physical;
 }
 
-function applySkin(material) {
+function applySkin(material, { sss = false } = {}) {
 	const m = upgradeToPhysical(material);
 	m.roughness = Math.min(0.6, Math.max(0.45, m.roughness || 0.5));
 	m.metalness = 0;
 	// Warm sheen approximates the soft subsurface falloff of skin without a
 	// true SSS term — sheenColor picks up the skin's own hue automatically.
-	m.sheen = 0.35;
+	// With real screen-space scattering active (src/shared/realism/skin-sss.js)
+	// the sheen stand-in would double the warm rim, so it drops to a trace.
+	m.sheen = sss ? 0.08 : 0.35;
 	m.sheenColor = new Color(0xffe0c2).multiply(m.color || new Color(0xffffff));
 	m.sheenRoughness = 0.6;
 	// Human skin's specular reflectance (F0) is ~0.028, well below the
@@ -126,6 +128,9 @@ function applyTeeth(material) {
 	return m;
 }
 
+/** Classify a mesh or a `{ name, material }` pair: 'skin' | 'eye' | 'hair' | 'teeth' | null. */
+export { classify as classifyAvatarNode };
+
 const APPLIERS = { skin: applySkin, eye: applyEye, hair: applyHair, teeth: applyTeeth };
 
 /**
@@ -135,9 +140,11 @@ const APPLIERS = { skin: applySkin, eye: applyEye, hair: applyHair, teeth: apply
  * callers (and tests) can assert coverage on a given rig.
  *
  * @param {import('three').Object3D} root
+ * @param {{ sss?: boolean }} [opts] sss: real subsurface scattering is active, so skin
+ *   drops the sheen stand-in (omitted or false keeps today's exact values)
  * @returns {{skin:number, eye:number, hair:number, teeth:number}}
  */
-export function applyAvatarMaterialRealism(root) {
+export function applyAvatarMaterialRealism(root, { sss = false } = {}) {
 	const counts = { skin: 0, eye: 0, hair: 0, teeth: 0 };
 	if (!root || typeof root.traverse !== 'function') return counts;
 
@@ -150,7 +157,7 @@ export function applyAvatarMaterialRealism(root) {
 		const upgraded = mats.map((mat) => {
 			if (!mat || !('roughness' in mat)) return mat; // skip Basic/line/sprite materials
 			counts[cls]++;
-			return applier(mat);
+			return applier(mat, { sss });
 		});
 		node.material = Array.isArray(node.material) ? upgraded : upgraded[0];
 	});

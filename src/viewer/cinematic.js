@@ -4,7 +4,7 @@
  * Wraps a single EffectComposer and owns the full post chain so the core
  * Viewer stays readable. The chain, in render order:
  *
- *   RenderPass → N8AO → DoF → Bloom → Grade
+ *   RenderPass → N8AO → Skin SSS → DoF → Bloom → Grade
  *
  * Ambient occlusion is N8AO (the same denoised AO the /play world uses). It
  * reconstructs normals from depth itself, so it needs no NormalPass, and it is
@@ -38,6 +38,9 @@ import {
 	BlendFunction,
 } from 'postprocessing';
 
+import { SkinSSSPass } from '../shared/realism/skin-sss.js';
+import { tagSkinMeshes } from '../shared/realism/skin-mask.js';
+
 import {
 	CINEMATIC_DEFAULTS,
 	CINEMATIC_PRESETS,
@@ -62,7 +65,7 @@ export class CinematicPipeline {
 		renderer,
 		scene,
 		camera,
-		{ width, height, preset = DEFAULT_CINEMATIC_PRESET, lowPower = false, onUpdate = null } = {},
+		{ width, height, preset = DEFAULT_CINEMATIC_PRESET, lowPower = false, onUpdate = null, realism = null } = {},
 	) {
 		this.renderer = renderer;
 		this.lowPower = lowPower;
@@ -73,6 +76,10 @@ export class CinematicPipeline {
 		this.contentSize = 2;
 		this._ao = null;
 		this._aoLoad = null;
+		// Screen-space skin scattering (src/shared/realism/skin-sss.js). Built only
+		// while the resolved realism options ask for it; see setRealism().
+		this._sss = null;
+		this._hasSkin = false;
 		this._disposed = false;
 		this.scene = scene;
 		this.camera = camera;
@@ -91,6 +98,8 @@ export class CinematicPipeline {
 
 		this._renderPass = new RenderPass(scene, camera);
 		this.composer.addPass(this._renderPass);
+
+		this.setRealism(realism);
 
 		this._dofEffect = new DepthOfFieldEffect(camera, {
 			focusDistance: 0,
@@ -139,6 +148,45 @@ export class CinematicPipeline {
 		this.applyPreset(this.preset);
 	}
 
+	/** True while the skin scattering pass is part of the chain. */
+	get sssEnabled() {
+		return this._sss !== null;
+	}
+
+	/**
+	 * Turn the pipeline-side realism features on or off from the resolved
+	 * options (`resolveRealismOptions`). Safe to call at any time: the SSS pass
+	 * and its GPU targets are created on demand and freed when switched off.
+	 */
+	setRealism(realism) {
+		const wantSss = !!realism?.sss;
+		if (wantSss && !this._sss) {
+			this._sss = new SkinSSSPass(this.scene, this.camera);
+			this._sss.setContentSize(this.contentSize);
+			this._sss.enabled = this._hasSkin;
+			// Right after the lit frame and its AO, ahead of DoF and bloom.
+			const anchor = this._ao ?? this._renderPass;
+			const at = this.composer.passes ? this.composer.passes.indexOf(anchor) + 1 : undefined;
+			this.composer.addPass(this._sss, at || undefined);
+		} else if (!wantSss && this._sss) {
+			this.composer.removePass?.(this._sss);
+			this._sss.dispose();
+			this._sss = null;
+		} else {
+			return;
+		}
+		this.onUpdate?.();
+	}
+
+	/**
+	 * Tell the pipeline which model is on stage so the scattering pass knows
+	 * whether there is skin to scatter. Pass null when the stage is cleared.
+	 */
+	setRealismContent(root) {
+		this._hasSkin = root ? tagSkinMeshes(root).meshes.length > 0 : false;
+		if (this._sss) this._sss.enabled = this._hasSkin;
+	}
+
 	/** Apply a named preset: reset to defaults, layer the preset's overrides, push. */
 	applyPreset(name) {
 		const overrides = CINEMATIC_PRESETS[name];
@@ -184,6 +232,7 @@ export class CinematicPipeline {
 	setContentSize(size) {
 		if (!(size > 0) || !isFinite(size)) return;
 		this.contentSize = size;
+		this._sss?.setContentSize(size);
 		this._syncAo();
 	}
 
@@ -250,6 +299,7 @@ export class CinematicPipeline {
 		this.camera = camera;
 		this._renderPass.mainCamera = camera;
 		if (this._ao) this._ao.camera = camera;
+		this._sss?.setCamera(camera);
 		this._dofPass.mainCamera = camera;
 		this._bloomPass.mainCamera = camera;
 		this._finalPass.mainCamera = camera;
@@ -266,6 +316,7 @@ export class CinematicPipeline {
 
 	dispose() {
 		this._disposed = true;
+		this._sss = null; // the composer disposes every pass it still holds
 		this.composer.dispose();
 	}
 }
