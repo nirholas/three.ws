@@ -3,6 +3,18 @@
 	"entries": [
 		{
 			"date": "2026-12-05",
+			"title": "Avatar hair gets a real shine and cleaner edges",
+			"summary": "With realism on, card hair now shows two highlights like real hair: a bright one near the root and a tinted one towards the tips, stretched along the strands and recoloured when you change the hair colour in the wardrobe. Overlapping hair cards no longer pop or need sorting on devices with antialiasing, and devices without it keep the old cut-out edges. It works on both renderers, though the WebGPU renderer shows a simpler highlight. realism=off leaves hair exactly as before.",
+			"tags": ["feature", "improvement"]
+		},
+		{
+			"date": "2026-12-05",
+			"title": "Avatar skin shows pores up close",
+			"summary": "With the skin detail switch on (realism=skinDetail), the skin of an avatar gets fine pore texture and tiny creases when the camera comes close. Pores catch the light and hold a little less shine, so faces look less like plastic. It works on both the default renderer and the WebGPU renderer, scales with the real size of the face so it looks the same on any avatar, and fades out by itself at a distance. It stays off unless you ask for it, and avatars without a skin material render exactly as before.",
+			"tags": ["feature", "improvement"]
+		},
+		{
+			"date": "2026-12-05",
 			"title": "Avatar skin glows on the WebGPU renderer too",
 			"summary": "The soft, warm skin look that avatars got on the default renderer now also works on the newer WebGPU renderer. Light bleeds a little way under the skin of the face, neck and hands, shadow edges soften and warm toward red, and thin parts such as ears glow when backlit, while highlights stay sharp and hair, eyes and the background are left alone. It follows the same switches as before: realism=off turns it off, and low-power devices skip it. Skin on avatars without any skin material renders exactly as it did.",
 			"tags": ["feature", "improvement"]
