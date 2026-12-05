@@ -55,7 +55,10 @@
 
 			// Load a GLB by (same-origin) URL, wait for it to render, frame it, and
 			// return a PNG data URL. Called by the playwright driver via evaluate().
-			window.__renderGlb = async (url) => {
+			// keepCamera: the caller already set camera-orbit and wants exactly that
+			// view (a poster matching a live viewer, or a front/side/back set), so the
+			// shape-based framing below must not replace it.
+			window.__renderGlb = async (url, { keepCamera = false } = {}) => {
 				return new Promise((resolve, reject) => {
 					const to = setTimeout(() => reject(new Error('load timeout')), 45000);
 					const onError = (e) => { clearTimeout(to); reject(new Error('model-viewer error: ' + (e?.detail?.type || 'unknown'))); };
@@ -68,7 +71,7 @@
 							// side-on view works for a chair and fails for anything flat or
 							// long: a wrench or a sword lying on the ground was shot edge-on
 							// and came out as a sliver a few pixels wide.
-							mv.cameraOrbit = orbitFor(mv.getDimensions());
+							if (!keepCamera) mv.cameraOrbit = orbitFor(mv.getDimensions());
 							mv.jumpCameraToGoal();
 							// Let a couple of frames settle so lighting/framing is stable.
 							await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));

@@ -116,7 +116,10 @@ try {
 		const mv = document.getElementById('mv');
 		for (const [k, v] of Object.entries(attrs)) if (v) mv.setAttribute(k, String(v));
 	}, look);
-	const dataUrl = await page.evaluate((u) => window.__renderGlb(u).catch((e) => { throw new Error(String(e && e.message || e)); }), `${origin}/model/${glbName}`);
+	const dataUrl = await page.evaluate(
+		({ u, keepCamera }) => window.__renderGlb(u, { keepCamera }).catch((e) => { throw new Error(String(e && e.message || e)); }),
+		{ u: `${origin}/model/${glbName}`, keepCamera: Boolean(flags.orbit) },
+	);
 	const png = Buffer.from(String(dataUrl).split(',')[1], 'base64');
 	const sharp = (await import('sharp')).default;
 	const img = sharp(png).resize({ width: size, height: size, fit: 'inside', withoutEnlargement: true });
