@@ -14,6 +14,7 @@ import { describe, it, expect } from 'vitest';
 import { kidsOf, upsertKey, fetchLiveKeys, serviceBinding, nextStep, PQ_SEED_SECRET } from '../scripts/lib/pq-attest-secret.mjs';
 import { pqSignerFromSeed } from '../api/_lib/pq-attester.js';
 import { toBase64url } from '../src/shared/pq-cosign.js';
+import { PROJECT } from '../scripts/lib/cloud-run-env.mjs';
 
 const A = pqSignerFromSeed(new Uint8Array(32).fill(51));
 const B = pqSignerFromSeed(new Uint8Array(32).fill(52));
@@ -155,7 +156,7 @@ describe('nextStep', () => {
 		expect(step({ ...rotated, live: { kids: [A.kid, B.kid], signing: A.kid, required: true } })).toBe('bind');
 		const done = nextStep({ ...base, ...rotated, live: { kids: [A.kid, B.kid], signing: B.kid, required: true }, bound: { version: 2, plaintext: false } });
 		expect(done.step).toBe('disable-old-seeds');
-		expect(done.command).toBe(`gcloud secrets versions disable 1 --secret=${PQ_SEED_SECRET} --project=aerial-vehicle-466722-p5`);
+		expect(done.command).toBe(`gcloud secrets versions disable 1 --secret=${PQ_SEED_SECRET} --project=${PROJECT}`);
 	});
 
 	it('a plain-text seed on the service comes before everything else', () => {
