@@ -13,6 +13,8 @@ import {
 	SLICERS,
 	buildSlicerLink,
 	creationIdFromGlbUrl,
+	filamentPathSegment,
+	parseFilamentHeader,
 	slicerModelUrl,
 } from '../src/slicer-handoff.js';
 import { placeOnBed, resolvePrintSize } from '../api/_lib/print/slicer.js';
@@ -25,6 +27,36 @@ import { robotGlb } from './helpers/color-print-glb.js';
 const ID = '5b1e8c21-6516-4741-ab2b-1efc838c0cdc';
 
 describe('slicer link builder', () => {
+	it('puts a filament split in the path, never the query, so the deep link still works', () => {
+		expect(slicerModelUrl('https://three.ws', ID, { format: '3mf', filaments: 4 })).toBe(
+			`https://three.ws/api/slicer/${ID}/4color/model.3mf`,
+		);
+		const spools = slicerModelUrl('https://three.ws', ID, {
+			format: '3mf',
+			sizeMm: 80,
+			filaments: ['#1B2A6B', 'c0392b', '#f5f5f5'],
+		});
+		expect(spools).toBe(`https://three.ws/api/slicer/${ID}/80mm/1b2a6b-c0392b-f5f5f5/model.3mf`);
+		expect(buildSlicerLink('orca', spools)).toBe(`orcaslicer://open?file=${encodeURIComponent(spools)}`);
+		expect(slicerModelUrl('https://three.ws', ID, { format: '3mf', filaments: 1 })).toBe(
+			`https://three.ws/api/slicer/${ID}/model.3mf`,
+		);
+		expect(() => slicerModelUrl('https://three.ws', ID, { format: 'stl', filaments: 4 })).toThrow(/3mf/);
+		for (const bad of [9, 0, ['#ffffff'], ['#ffffff', '#FFFFFF'], ['red', 'blue']]) {
+			expect(() => filamentPathSegment(bad), JSON.stringify(bad)).toThrow(TypeError);
+		}
+	});
+
+	it('reads the slot list the server sends with a painted 3MF', () => {
+		expect(parseFilamentHeader('1C2C6C:0.7759,bc3424:0.1997,F4F4F4:0')).toEqual([
+			{ slot: 1, hex: '1C2C6C', share: 0.7759 },
+			{ slot: 2, hex: 'BC3424', share: 0.1997 },
+			{ slot: 3, hex: 'F4F4F4', share: 0 },
+		]);
+		expect(parseFilamentHeader(null)).toEqual([]);
+		expect(parseFilamentHeader('nothex:1')).toEqual([]);
+	});
+
 	it('builds a path-only model URL that ends in model.<ext>', () => {
 		expect(slicerModelUrl('https://three.ws/', ID)).toBe(`https://three.ws/api/slicer/${ID}/model.stl`);
 		expect(slicerModelUrl('https://three.ws', ID.toUpperCase(), { format: '3mf', sizeMm: 80 })).toBe(

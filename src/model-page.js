@@ -316,7 +316,7 @@ function renderInfo() {
 				<div class="mp-tool-body" id="mp-mesh-host"></div>
 			</details>
 			<details class="mp-tool" id="mp-print-tools">
-				<summary>3D print <span>open in OrcaSlicer or Bambu Studio, or download STL</span></summary>
+				<summary>3D print <span>open in OrcaSlicer or Bambu Studio in up to 8 colors, or download STL</span></summary>
 				<div class="mp-tool-body" id="mp-slicer-host"></div>
 			</details>
 			<details class="mp-tool" id="mp-craftcloud-tools">
