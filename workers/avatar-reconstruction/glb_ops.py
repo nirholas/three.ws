@@ -378,11 +378,16 @@ def _prim_geometry(glb, blob, prim) -> tuple[np.ndarray, np.ndarray]:
 # recessed mouth. The eyes are left alone: their iris texture is aligned to the
 # template's eye anchors. Wolf3D has no `skinMeshes` and is untouched.
 HEAD_FOLLOWER_MESHES = ("Teeth", "Tongue", "Mouth")
-FOLLOWER_NEIGHBOURS = 4
+FOLLOWER_NEIGHBOURS = 48
 
 
 def _carry_followers_with_head(glb, blob: bytearray, old: np.ndarray, new: np.ndarray) -> None:
-    """Move each follower mesh by the inverse-distance blend of its nearest head vertices' displacement."""
+    """
+    Translate each follower mesh rigidly by the mean displacement of the head
+    vertices nearest its centroid. A rigid move keeps the mouth's shape intact:
+    sampling per vertex would tear it, because the lips themselves move in
+    different directions under the morph.
+    """
     from scipy.spatial import cKDTree
 
     delta = new.astype(np.float64) - old.astype(np.float64)
@@ -393,10 +398,8 @@ def _carry_followers_with_head(glb, blob: bytearray, old: np.ndarray, new: np.nd
             continue
         acc = glb.accessors[prim.attributes.POSITION]
         pos = _read_accessor(glb, blob, prim.attributes.POSITION).astype(np.float64)
-        dist, idx = tree.query(pos, k=FOLLOWER_NEIGHBOURS)
-        w = 1.0 / np.maximum(dist, 1e-6)
-        w /= w.sum(axis=1, keepdims=True)
-        moved = (pos + (delta[idx] * w[..., None]).sum(axis=1)).astype(np.float32)
+        _, idx = tree.query(pos.mean(axis=0), k=FOLLOWER_NEIGHBOURS)
+        moved = (pos + delta[idx].mean(axis=0)).astype(np.float32)
         _write_accessor(glb, blob, prim.attributes.POSITION, moved)
         acc.min = moved.min(axis=0).tolist()
         acc.max = moved.max(axis=0).tolist()
