@@ -16,7 +16,8 @@
 //
 //   • THE FREE TIER KEEPS GROWING. SambaNova, Mistral (Experiment tier),
 //     Z.AI GLM Flash, Cloudflare Workers AI, and SiliconFlow are optional
-//     keyed rungs (each skipped when its env var is unset). NVIDIA NIM runs
+//     keyed rungs (each skipped when its env var is unset). Cloudflare bills
+//     overage past its daily neuron allowance, so it follows the keyless rungs. NVIDIA NIM runs
 //     three Nemotron models (Super, Ultra, Lightning) on one key, each its
 //     own NIM function, so one model's throttle or retirement is not the
 //     lane's. Every new
@@ -207,7 +208,7 @@ const MISTRAL_MODEL = 'mistral-small-latest';
 // endpoint at api.z.ai. Strong coding/chat quality for a free lane.
 const ZAI_MODEL = 'glm-4.7-flash';
 // Cloudflare Workers AI: 10,000 free neurons/day on the account-scoped
-// OpenAI-compatible endpoint. Needs BOTH CLOUDFLARE_ACCOUNT_ID and
+// OpenAI-compatible endpoint, billed overage past that (Workers Paid). Needs BOTH CLOUDFLARE_ACCOUNT_ID and
 // CLOUDFLARE_AI_API_TOKEN (the URL embeds the account id). The fp8-fast
 // build keeps this rung in the 70B class.
 const CLOUDFLARE_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
@@ -921,16 +922,6 @@ export function providerChain({ anthropicKey, anthropicModel, grokKey = null, gr
 			model: ZAI_MODEL,
 		}));
 	}
-	// Cloudflare Workers AI free tier: 70B-class Llama at the edge, gated on
-	// both halves of the credential because the URL embeds the account id.
-	if (env.CLOUDFLARE_ACCOUNT_ID && env.CLOUDFLARE_AI_API_TOKEN) {
-		chain.push(openaiCompatProvider({
-			name: 'cloudflare',
-			key: env.CLOUDFLARE_AI_API_TOKEN,
-			url: `https://api.cloudflare.com/client/v4/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions`,
-			model: CLOUDFLARE_MODEL,
-		}));
-	}
 	// Hugging Face Inference Providers, one rung per token. A free account's
 	// monthly credit is small (a dozen short calls drained a fresh one), so
 	// these sit behind the lanes with daily quotas; an exhausted token answers
@@ -957,7 +948,7 @@ export function providerChain({ anthropicKey, anthropicModel, grokKey = null, gr
 		}));
 	});
 	// OVH AI Endpoints anonymous tier — no key required, always available.
-	// Last of the 70B-class free rungs because its per-model anonymous quota
+	// Last of the keyless 70B-class rungs because its per-model anonymous quota
 	// (2 req/min/IP) is the tightest in the chain; everything with a real key
 	// gets tried first.
 	chain.push(openaiCompatProvider({
@@ -965,6 +956,20 @@ export function providerChain({ anthropicKey, anthropicModel, grokKey = null, gr
 		url: 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions',
 		model: OVH_MODEL,
 	}));
+	// Cloudflare Workers AI: 70B-class Llama at the edge, gated on both halves
+	// of the credential because the URL embeds the account id. The account is on
+	// Workers Paid, so past 10,000 neurons a day every call is billed overage
+	// shared with the vision lane. It therefore rides behind every keyless
+	// 70B-class rung (Kilo, OVH) and is the last of the class, ahead of only the
+	// GCP-credit anchor and the small-model step-down.
+	if (env.CLOUDFLARE_ACCOUNT_ID && env.CLOUDFLARE_AI_API_TOKEN) {
+		chain.push(openaiCompatProvider({
+			name: 'cloudflare',
+			key: env.CLOUDFLARE_AI_API_TOKEN,
+			url: `https://api.cloudflare.com/client/v4/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions`,
+			model: CLOUDFLARE_MODEL,
+		}));
+	}
 	// Gemini Flash-Lite, twice: the AI Studio free tier when a key is
 	// configured, then the Vertex lane on the GCP service account (billed to
 	// platform credits — effectively free while the credit grant runs, and the
