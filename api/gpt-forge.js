@@ -132,6 +132,7 @@ import {
 	createCreation,
 	materializeCreation,
 	markFailed,
+	markSupersededBy,
 	findByJob,
 	ownerClientKey,
 } from './_lib/forge-store.js';
@@ -214,6 +215,13 @@ import {
 	submitFailoverJob,
 	MAX_FAILOVER_HOPS,
 	submitLastResortLane,
+	stalledHandover,
+	recordHandover,
+	ALL_LANES_FAILED,
+	ALL_LANES_FAILED_POLL_MESSAGE,
+	submitLaneUsable,
+	allLanesFailedError,
+	allLanesFailedAnswer,
 } from './_lib/forge-failover.js';
 import {
 	laneAllowedInTerritory,
@@ -222,7 +230,6 @@ import {
 	regionRestrictedMessage,
 } from './_lib/forge-territory.js';
 import { decideSelfhostMissing } from './_lib/forge-selfhost-recovery.js';
-import { decideStalledPoll } from './_lib/forge-job-deadline.js';
 import { directPrompt } from './_mcp-studio/gpt-forge-client.js';
 import { meshDirectorFor, meshSubjectClass, resolveLogoPrompt } from './_lib/forge-director-prompts.js';
 import { markSubmitStage, noteSubmitError } from './_lib/forge-events.js';
@@ -1092,6 +1099,10 @@ async function startJobUnguarded(req, res) {
 	// failed (draft already tries nvidia first; standard/high reach it only as a
 	// last-resort fallback when Replicate is down).
 	let nvidiaTried = false;
+	// Lanes a submit-time handover already asked (and that refused), so the
+	// fallback chain below never asks one twice for the same request. Null until
+	// a handover happens: an explicitly chosen lane that fails keeps its own error.
+	let handoverAttempted = null;
 	// Set once the free NVIDIA NIM TRELLIS lane is known-degraded this request
 	// (skipped on cooldown, or attempted and failed). The text→3D FLUX synthesis
 	// below then skips the sibling NIM image lane too, so a degraded NVCF gateway
@@ -2229,6 +2240,7 @@ async function startJobUnguarded(req, res) {
 					// the next lane reconstructs from exactly the same input.
 					if (!isUpstreamUnavailable(err)) throw err;
 					await coolLaneAfterSubmitFailure(backendId, err);
+					handoverAttempted = [...(handoverAttempted || []), backendId];
 					console.warn(
 						`[forge] self-host ${backendId} lane unavailable (${err?.providerStatus || err?.code}); failing over to the next image lane`,
 					);
@@ -2301,11 +2313,9 @@ async function startJobUnguarded(req, res) {
 			// HuggingFace Spaces lane and only then the paid Replicate account. Falls
 			// through (no return) into the lane blocks below; provenance reports the
 			// lane that actually runs, so the failover is never silent.
-			if (
-				process.env.GCP_HUNYUAN3D_URL &&
-				process.env.GCP_RECONSTRUCTION_KEY &&
-				laneAllowedInTerritory('hunyuan3d', country)
-			) {
+			// A Hunyuan3D lane that is unconfigured, cooled by another request or over
+			// its handover budget costs no request: submitLaneUsable decides offline.
+			if (await submitLaneUsable('hunyuan3d', { attempted: handoverAttempted || [], country })) {
 				backendId = 'hunyuan3d';
 				provider = createGcpProvider();
 			} else {
@@ -2341,6 +2351,7 @@ async function startJobUnguarded(req, res) {
 			// auto-routed request lands here while our own GPU worker is healthy.
 			const nextLane = laneAfterHfFailure({ explicit: backendExplicit, userImages: isImageMode, country });
 			if (nextLane === 'hunyuan3d') {
+				handoverAttempted = ['huggingface'];
 				console.warn('[forge] free HuggingFace lane could not serve this request; failing over to self-hosted Hunyuan3D');
 				backendId = 'hunyuan3d';
 				provider = createGcpProvider();
@@ -2455,22 +2466,26 @@ async function startJobUnguarded(req, res) {
 			// Scoped to the default trellis backend only: an explicitly chosen
 			// Hunyuan3D / BYOK backend that fails surfaces its own error. Provenance
 			// always reports the lane that actually ran so any downgrade is visible.
+			// A lane reached by a handover (the self-host lanes or the free HF lane
+			// refused first) continues down the same chain: the user did not pick it,
+			// and a later lane can still serve the photo.
 			const upstreamGone =
-				backendId === 'trellis' &&
+				(backendId === 'trellis' || handoverAttempted) &&
 				isUpstreamUnavailable(submitErr) &&
 				(isImageMode || referenceImageUrl != null);
 			if (!upstreamGone) throw submitErr;
+			if (handoverAttempted && backendId === 'hunyuan3d') await coolLaneAfterSubmitFailure('hunyuan3d', submitErr);
 
 			const mode3d = isImageMode ? 'image→3D' : 'text→3D (via synthesized image)';
 			// Lanes this fallback already spent a submit on, so the last rung skips them.
-			const fallbackAttempted = ['trellis'];
+			const fallbackAttempted = handoverAttempted ? [...new Set([...handoverAttempted, backendId])] : ['trellis'];
 
 			// Fallback #1: self-hosted TRELLIS Cloud Run worker (workers/model-trellis),
 			// when wired and not cooled. FREE_FALLBACK_FOR_PATH prefers it first among
 			// the free image lanes, so this paid-lane failover walks the same order:
 			// our own GPU (zero vendor cost) before any external free allocation. It
 			// reconstructs single-hop from the referenceImageUrl we already hold.
-			if (backendIsConfigured('trellis_selfhost')) {
+			if (!fallbackAttempted.includes('trellis_selfhost') && backendIsConfigured('trellis_selfhost')) {
 				let selfHostUsable = true;
 				try {
 					const snap = await laneHealthSnapshot(['trellis_selfhost']);
@@ -2508,9 +2523,9 @@ async function startJobUnguarded(req, res) {
 				}
 			}
 
-			// Fallback #2: self-hosted Hunyuan3D Cloud Run worker, when wired.
-			const hunyuanUrl = process.env.GCP_HUNYUAN3D_URL;
-			if (!job && hunyuanUrl && process.env.GCP_RECONSTRUCTION_KEY && laneAllowedInTerritory('hunyuan3d', country)) {
+			// Fallback #2: self-hosted Hunyuan3D Cloud Run worker, when wired, not
+			// already asked, not cooled and inside its handover budget.
+			if (!job && (await submitLaneUsable('hunyuan3d', { attempted: fallbackAttempted, country }))) {
 				console.warn(
 					`[forge] platform TRELLIS lane unavailable (${submitErr?.providerStatus || submitErr?.code}); degrading ${mode3d} to self-hosted Hunyuan3D`,
 				);
@@ -2521,12 +2536,24 @@ async function startJobUnguarded(req, res) {
 				reconstructParams.tier = tier.id;
 				reconstructParams.path = path;
 				if (opts.textureSize) reconstructParams.texture_size = opts.textureSize;
-				job = await provider.submit({
-					mode: 'hunyuan',
-					sourceUrl: referenceImageUrl,
-					params: reconstructParams,
-				});
-			} else if (!job) {
+				try {
+					job = await provider.submit({
+						mode: 'hunyuan',
+						sourceUrl: referenceImageUrl,
+						params: reconstructParams,
+					});
+				} catch (hunyuanErr) {
+					// Same rule as the rungs above: a config/input fault surfaces as-is, an
+					// upstream blip cools the lane and the chain moves on.
+					if (!isUpstreamUnavailable(hunyuanErr)) throw hunyuanErr;
+					await coolLaneAfterSubmitFailure('hunyuan3d', hunyuanErr);
+					fallbackAttempted.push('hunyuan3d');
+					console.warn(
+						`[forge] self-host Hunyuan3D fallback unavailable (${hunyuanErr?.providerStatus || hunyuanErr?.code}); trying the next image lane`,
+					);
+				}
+			}
+			if (!job) {
 				// Fallback #3: free Hugging Face Spaces image→3D (gated on HF_TOKEN).
 				// It blocks and writes its own status:'done' response; if it does, the
 				// request is complete. Otherwise fall through to surface the real error.
@@ -2535,7 +2562,8 @@ async function startJobUnguarded(req, res) {
 					`[forge] platform TRELLIS lane unavailable (${submitErr?.providerStatus || submitErr?.code}); trying free HuggingFace ${mode3d} lane`,
 				);
 				if (
-					await runHfImageLane({
+					!fallbackAttempted.includes('huggingface') &&
+					(await runHfImageLane({
 						req,
 						res,
 						ip,
@@ -2549,7 +2577,7 @@ async function startJobUnguarded(req, res) {
 						textToImageModel,
 						opts,
 						cacheKey,
-					})
+					}))
 				) {
 					return;
 				}
@@ -2557,6 +2585,7 @@ async function startJobUnguarded(req, res) {
 				// Tencent lanes for a request with no geo header). Walk what is left,
 				// including a self-host lane only its health probe called down, before
 				// failing the request.
+				const asked = [];
 				const rescued = await submitLastResortLane({
 					attempted: fallbackAttempted,
 					country,
@@ -2564,8 +2593,10 @@ async function startJobUnguarded(req, res) {
 					prompt,
 					tierId: tier.id,
 					path,
+					asked,
 				});
-				if (!rescued) throw submitErr;
+				// Nothing took it: one specific, counted answer naming every lane asked.
+				if (!rescued) throw allLanesFailedError(submitErr, [...fallbackAttempted, ...asked]);
 				console.warn(`[forge] ${mode3d} served by last-resort lane ${rescued.backend}`);
 				backendId = rescued.backend;
 				job = { extJobId: rescued.extJobId };
@@ -2717,6 +2748,14 @@ async function startJobUnguarded(req, res) {
 			}
 		}
 
+		// Every lane that could take the job refused it (allLanesFailedError, thrown
+		// after the text NIM lane above had its chance): a 503 with a stated wait
+		// and the lanes tried, which the submit observer counts as all_lanes_failed.
+		if (err?.code === ALL_LANES_FAILED) {
+			const answer = await allLanesFailedAnswer(err, { country, hasImage: true });
+			res.setHeader('retry-after', String(answer.retryAfter));
+			return json(res, answer.status, answer.body);
+		}
 		// Upstream throttling is a transient 429, not a server fault, return it as
 		// such with a retry hint so the page can show a "busy, try again" state.
 		if (err?.code === 'rate_limited' || err?.providerStatus === 429) {
@@ -3068,19 +3107,6 @@ async function pollTicket(req, res, ticket) {
 	return json(res, 404, { error: 'unknown_job', message: 'That job id is not recognized (it may be mistyped or expired).' });
 }
 
-// A non-terminal upstream answer for a job the finalizer already failed, or one
-// past its allowance, ends the job here with a reason (see forge-job-deadline.js).
-// Returns true when it answered.
-async function answerStalledPoll(res, { pendingStatus, meta, upstreamId, clientKey, jobId, metaFields }) {
-	const stalled = decideStalledPoll({ pendingStatus, row: meta });
-	if (!stalled) return false;
-	if (stalled.markFailed) await markFailed({ replicateJobId: upstreamId, clientKey, error: stalled.storedError });
-	// A job that ran out of time did no work for the person: its charge goes back.
-	await refundFailedGeneration(jobId, stalled.storedError);
-	json(res, 200, { job_id: jobId, status: 'failed', error: stalled.error, ...metaFields });
-	return true;
-}
-
 async function pollJob(req, res, jobId) {
 	// A job handle is either a bare Replicate prediction id (legacy / image-
 	// TRELLIS path) or a forge token encoding the geometry/GCP provider + the
@@ -3230,13 +3256,20 @@ async function pollJob(req, res, jobId) {
 			result = await rep.status(liveHandle);
 		}
 	} catch {
-		// A transient poll error shouldn't fail the job: report running so the
-		// client's loop retries. Unless the job is already past its allowance: a
-		// worker that stopped answering must not keep a caller polling forever.
-		if (await answerStalledPoll(res, { pendingStatus: 'running', meta, upstreamId, clientKey, jobId, metaFields })) return;
-		return json(res, 200, { job_id: jobId, status: 'running', ...metaFields });
+		// A transient poll error shouldn't fail the job: it reads as still running,
+		// so the client's loop retries. Past the allowance the stall check below
+		// hands it on: a worker that stopped answering must not keep a caller
+		// polling forever, or end a job another lane could still serve.
+		result = { status: 'running' };
 	}
 
+	// A job the finalizer already failed, or one still pending past its allowance
+	// (forge-job-deadline.js), takes the failure path below like a failure its
+	// lane reported, so it moves to the next lane instead of ending there.
+	const stalled = stalledHandover({ pendingStatus: result.status || 'running', row: meta });
+	if (stalled) result = stalled;
+
+	let durable = null;
 	if (result.status === 'done' && result.resultGlbUrl) {
 		// The compression choice a caller requested at submit time (see
 		// _lib/forge-job-options.js): this poll is a LATER, separate invocation
@@ -3249,7 +3282,7 @@ async function pollJob(req, res, jobId) {
 		// provider url where the store is unavailable. Always scored for quality
 		// (glb-quality.js): free, deterministic, and the signal every lane's
 		// completion should carry regardless of which provider produced it.
-		const durable = await materializeCreation({
+		durable = await materializeCreation({
 			replicateJobId: upstreamId,
 			clientKey,
 			userId: await sessionUserIdFromReq(req),
@@ -3257,7 +3290,13 @@ async function pollJob(req, res, jobId) {
 			quality: true,
 			compress: boundOpts?.compression || null,
 			derivePbr: boundOpts?.derivePbr !== false,
+			rejectInvalidModel: true,
 		});
+		// A lane that said done but served something that is not a model has
+		// failed: the failure path below cools it and hands the job on.
+		if (durable?.invalidModel) result = { status: 'failed', error: durable.error };
+	}
+	if (result.status === 'done' && result.resultGlbUrl) {
 		// Post-generation vision-QA verdict for the async self-host lanes: the
 		// High/MAX realism path (self-host TRELLIS / Hunyuan3D) completes here.
 		// Tier-scoped (default High only) and fail-open, so draft/standard pay no
@@ -3322,7 +3361,8 @@ async function pollJob(req, res, jobId) {
 		// Persist the RAW provider error for operators, but never relay it: the
 		// adapter strings can name the vendor ("meshy task not found"), its billing
 		// state, a task id, an IP, or a leaked key. Mask to neutral copy on the wire.
-		await markFailed({ replicateJobId: upstreamId, clientKey, error: result.error });
+		// A row the finalizer already failed is not written a second time.
+		if (!result.alreadyFailed) await markFailed({ replicateJobId: upstreamId, clientKey, error: result.error });
 
 		// Cool the platform lane that actually failed so health-aware routing
 		// steers new submits away immediately: the poll-time twin of the
@@ -3332,7 +3372,9 @@ async function pollJob(req, res, jobId) {
 		// A worker that refuses the INPUT is healthy: the image was the problem, and
 		// cooling the lane would send the next user's good request elsewhere.
 		const inputUnusable = isUnusableInputError(result.error);
-		if (platformLaneFailed && !inputUnusable) await markLaneUnhealthy(failedBackend);
+		// One job that ran out of time is not evidence the lane is broken: a
+		// stalled job moves on without cooling the lane for everyone else.
+		if (platformLaneFailed && !inputUnusable && !result.stalled) await markLaneUnhealthy(failedBackend);
 
 		// Automatic redispatch (see _lib/forge-failover.js): recover the original
 		// inputs from the creation row and continue the SAME job on the next
@@ -3350,6 +3392,8 @@ async function pollJob(req, res, jobId) {
 			hop < MAX_FAILOVER_HOPS &&
 			meta?.preview_image_url &&
 			!(sketchFallback && inputUnusable);
+		// Every lane the redispatch asks, so an exhausted chain can name them.
+		const asked = [];
 		if (redispatchable) {
 			try {
 				const submitted = await submitNextRedispatchLane({
@@ -3359,6 +3403,7 @@ async function pollJob(req, res, jobId) {
 					prompt: meta.prompt,
 					tierId: meta.tier,
 					path: sketchFallback ? 'image' : meta.path,
+					asked,
 				});
 				if (submitted) {
 					const nextLane = submitted.backend;
@@ -3368,7 +3413,7 @@ async function pollJob(req, res, jobId) {
 					// and the success path materializes into the store as usual. The
 					// redispatch reconstructs from the primary stored view, so a
 					// multi-view original degrades visibly (views_used: 1), never silently.
-					await createCreation({
+					const successorId = await createCreation({
 						clientKey,
 						userId: await sessionUserIdFromReq(req),
 						ipHash: hashIp(clientIp(req)),
@@ -3393,6 +3438,13 @@ async function pollJob(req, res, jobId) {
 						attempted,
 					});
 					if (bound) {
+						// Link the failed attempt to the successor now that the chain is
+						// durable, so the outcome ledger records a recovery rather than a
+						// loss (the health sensor and npm run forge:errors both read it).
+						if (successorId) {
+							await markSupersededBy({ replicateJobId: upstreamId, clientKey, successorId });
+						}
+						await recordHandover('handed_over', { from: failedBackend, to: nextLane, lanesTried: attempted });
 						console.warn(
 							`[forge] job failed on ${failedBackend}; auto-failover #${hop + 1} → ${nextLane}`,
 						);
@@ -3415,6 +3467,13 @@ async function pollJob(req, res, jobId) {
 		// unless the person's own photo was the problem (forge-charge-ledger.js).
 		await refundFailedGeneration(jobId, result.error);
 
+		// The job could have moved on, but every lane that could take it failed,
+		// refused or is over its handover budget: one specific answer, counted,
+		// naming the lanes tried.
+		const exhausted = Boolean(redispatchable);
+		const lanesTried = [...new Set([...attempted, ...asked])];
+		if (exhausted) await recordHandover('exhausted', { from: failedBackend, lanesTried });
+
 		// Terminal: but never a bare dead end: name the configured lanes that can
 		// still serve a fresh retry of this request, so a client can offer a
 		// one-click engine switch instead of a bare error. Sketch keeps its single
@@ -3422,10 +3481,10 @@ async function pollJob(req, res, jobId) {
 		const suggestions =
 			meta?.path === 'sketch'
 				? []
-				: retryBackendSuggestions({ attempted, hasImage: Boolean(meta?.preview_image_url), country: requestTerritory(req) });
+				: retryBackendSuggestions({ attempted: lanesTried, hasImage: Boolean(meta?.preview_image_url), country: requestTerritory(req) });
 		// A job that ran on the caller's own provider account is explained in terms
 		// of that account, not the platform's generic "temporarily unavailable" copy.
-		const ownKeyFailure = byokPoll ? byokPollFailure(result, byokPoll.label, byokPoll.key) : null;
+		const ownKeyFailure = byokPoll && !result.stalled ? byokPollFailure(result, byokPoll.label, byokPoll.key) : null;
 		return json(res, 200, {
 			job_id: jobId,
 			status: 'failed',
@@ -3433,8 +3492,11 @@ async function pollJob(req, res, jobId) {
 				? ownKeyFailure.error
 				: sketchFallback && inputUnusable
 					? SKETCH_UNREADABLE_MESSAGE
-					: sanitizeJobError(result.error) || '3D generation hit a snag, please try again.',
+					: exhausted
+						? ALL_LANES_FAILED_POLL_MESSAGE
+						: result.publicError || sanitizeJobError(result.error) || '3D generation hit a snag, please try again.',
 			...(ownKeyFailure ? { error_code: ownKeyFailure.error_code } : {}),
+			...(exhausted ? { reason: ALL_LANES_FAILED, lanes_tried: lanesTried } : {}),
 			...metaFields,
 			...(suggestions.length ? { retryable: true, retry_backends: suggestions } : {}),
 		});
@@ -3456,7 +3518,6 @@ async function pollJob(req, res, jobId) {
 	// poll), and only while queued: a worker that answered "running" is up by
 	// definition, so the flag clears on a real signal rather than on a timer.
 	const pendingStatus = result.status || 'running';
-	if (await answerStalledPoll(res, { pendingStatus, meta, upstreamId, clientKey, jobId, metaFields })) return;
 	const cold = pendingStatus === 'queued' ? await laneColdStart(meta?.backend) : false;
 	return json(res, 200, {
 		job_id: jobId,

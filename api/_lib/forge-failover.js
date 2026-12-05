@@ -309,14 +309,16 @@ export async function pickRedispatchLane({ attempted = [], country = null } = {}
  * (pickRedispatchLane filters them first).
  *
  * Returns { backend, extJobId, handle, attempted } or null. `attempted` also
- * carries the lanes that refused, so the chain never re-asks them.
+ * carries the lanes that refused, so the chain never re-asks them. Every lane
+ * asked is appended to `asked`, so a null result can still name them.
  */
-export async function submitNextRedispatchLane({ attempted = [], country = null, imageUrl, prompt, tierId, path } = {}) {
+export async function submitNextRedispatchLane({ attempted = [], country = null, imageUrl, prompt, tierId, path, asked = [] } = {}) {
 	const tried = [...attempted];
 	for (let i = 0; i < MAX_LAST_RESORT_SUBMITS; i++) {
 		const backend = await pickRedispatchLane({ attempted: tried, country });
 		if (!backend) return null;
 		tried.push(backend);
+		asked.push(backend);
 		try {
 			const { extJobId, handle } = await submitFailoverJob({ backend, imageUrl, prompt, tierId, path });
 			// The serving lane joins `attempted` only if it fails later; refusers join now.
@@ -512,6 +514,11 @@ export async function submitLaneUsable(backendId, { attempted = [], country = nu
 }
 
 export const ALL_LANES_FAILED = 'all_lanes_failed';
+
+// What a polling client is told when its job failed on its lane and no other
+// lane would take the handover. Names no vendor, worker or raw error.
+export const ALL_LANES_FAILED_POLL_MESSAGE =
+	'Every 3D engine that could take this job failed or is busy right now. Start it again in a minute; your prompt and reference are kept.';
 
 /**
  * The error the submit chain throws once every lane it could reach refused.

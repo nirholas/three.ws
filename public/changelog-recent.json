@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-05T19:15:39.921Z",
+	"generated_at": "2026-12-05T19:29:53.463Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4923,
+	"total": 4924,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -78,6 +78,16 @@
 			"link": "/battle",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-05",
+			"type": "update",
+			"title": "Match my photo now says when it is offline instead of asking you to try again",
+			"summary": "When the Match my photo (Pixal3D) engine could not be reached at all, Forge told you it was busy or warming up and to try again in a moment, and kept offering it in the engine picker. No retry could work. Forge now says the engine is offline, offers one-click switches to the engines that can build your model, and stops offering it for half an hour so the next person is not sent to the same dead end. A short, passing busy spell still gets the usual retry.",
+			"link": "/forge",
+			"tags": [
+				"fix"
 			]
 		},
 		{
@@ -1534,17 +1544,6 @@
 			"tags": [
 				"improvement",
 				"fix"
-			]
-		},
-		{
-			"date": "2026-11-27",
-			"type": "update",
-			"title": "Forge's quality check can only improve your model now, and tells you when it stepped in",
-			"summary": "When a free Forge model looks broken or misses the prompt, Forge quietly makes it once more before showing it to you. That second try now follows strict rules. It happens at most once per model, never twice. It never counts against your generation limit, and Forge skips it when you are down to your last generation or when the service is busy. Forge compares both attempts and shows you the better one, instead of simply the newer one. If the checker itself is slow, down or gives a garbled answer, your model is delivered on time as it is. A small label next to the quality badge now says what happened, for example \"Regenerated once\" or \"Kept first of two\", and hovering or focusing it explains why.",
-			"link": "/forge",
-			"tags": [
-				"fix",
-				"improvement"
 			]
 		}
 	]
