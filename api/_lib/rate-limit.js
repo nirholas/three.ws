@@ -1627,6 +1627,11 @@ export const limits = {
 	// wall at once. Keyed on the user id: the abuse is one account flooding a room.
 	tradeRoomChat: (userId) =>
 		getLimiter('traderoom:chat', { limit: 4, window: '10 s' }).limit(userId),
+	// Backtest Battle submits and clones (api/battle/index.js, api/battle/clone.js).
+	// One entry per person per round, so a handful a minute covers editing and
+	// replacing it; more is a script hammering the validator.
+	strategyBattleSubmit: (userId) =>
+		getLimiter('battle:submit', { limit: 6, window: '1 m' }).limit(userId),
 	// Demo /api/x402-pay — agent wallet pays real USDC per call, so we keep the
 	// per-IP burst small (6/min ≈ $0.006/min) and rely on the agent wallet
 	// balance as the global ceiling.
