@@ -43,4 +43,6 @@ for (const dir of dirs) {
 	console.log(`${repo}: ${action} (${files} files) ${JSON.stringify(counts)}`);
 	for (const h of hits.filter((h) => h.cls !== 'chain')) console.log(`  ${h.cls.padEnd(7)} ${h.rule.padEnd(22)} ${h.file}:${h.line}  ${h.text}`);
 }
-process.exit(needsFix ? 1 : 0);
+// Set the code and let Node exit on its own: process.exit() would cut off a
+// --json report still draining into a pipe.
+process.exitCode = needsFix ? 1 : 0;

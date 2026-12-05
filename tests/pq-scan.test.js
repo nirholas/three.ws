@@ -174,4 +174,14 @@ describe('pq-scan CLI', () => {
 		expect(lines.map((l) => l.action)).toEqual(['fix', 'none']);
 	});
 
+	it('writes the whole --json report to a pipe before exiting', () => {
+		const big = join(root, 'big');
+		mkdirSync(big, { recursive: true });
+		writeFileSync(join(big, 'many.js'), Array.from({ length: 3000 }, (_, i) => `export const s${i} = (a, b) => a.getSharedSecret(b);`).join('\n') + '\n');
+		const r = cli('--json', big);
+		const report = JSON.parse(r.stdout.trim());
+		expect(r.stdout.length).toBeGreaterThan(65536);
+		expect(report.hits).toHaveLength(3000);
+		expect(r.status).toBe(1);
+	});
 });
