@@ -20,13 +20,25 @@ The full original text is in git history (`git log -- prompts/incomplete/918-roa
 2. Refill the sniper fleet's trading capital (a SOL spend). Last measured 2026-10-10: 6/11 armed
    wallets tradeable, 0.2827 SOL needed, funding master holds 0.0250 SOL. Row 19 of
    [production-100-OWNER-ACTIONS.md](../finish/_context/production-100-OWNER-ACTIONS.md).
+3. Owner cost choice (no SOL moves, but it adds Cloud Run work): production runs `CRON_PROFILE=essentials`, which excludes
+   `strategy-battle-tick` and `trader-hot-streak`. Until both are added to `CRON_EXTRA`
+   (`--update-env-vars`), battle rounds never trade and followers get no streak push in
+   production. Also confirm migration `20261114220000_strategy_battle.sql` is applied
+   (`npm run db:status` against production); until it is, `/api/battle` answers 503.
 
-## Unshipped product ideas from section 5 (build, no gate)
+## Section 5 ideas: all four shipped (2026-12-05)
 
-- Live spectator chat per agent during active trading.
-- "Clone the champ": one-tap fork of a top agent's strategy into paper mode.
-- "Backtest battle": 24h public paper forward-test ranking of submitted strategies.
-- Push of a hot-streak event to an agent's followers (the board badge is shipped).
+- Live spectator chat per agent, and the hot-streak push to an agent's followers:
+  `a92fc37f81` (trade-room chat, trader follows, hot-streak push).
+- The hot-streak push and the Backtest Battle tick are now scheduled in `vercel.json`
+  (`6bba671cb8`, pinned by `tests/cron-arena-schedules.test.js`).
+- "Backtest battle" and "Clone the champ": the API in `455c3c9da4`, the `/battle` page, the
+  clone buttons on `/trader/:id` and the Arena drawer, and the Strategy Lab handoff in
+  `21163ae0ec`. Doc: `docs/strategy-battle.md`. Verified with `tests/strategy-battle-clone.test.js`
+  (11 tests on the production schema) and `node scripts/battle-browser-check.mjs` (real server on
+  an isolated database, headless Chromium, zero console problems).
+
+Nothing buildable is left in this order. It stays open only for the owner lines above.
 
 ## Retire this prompt when it is done (required)
 
