@@ -224,7 +224,9 @@ function runFit({ landmarks, centers, height, onStep }) {
  * Rig the cropped scan.
  * @param {object} state from prepareScan (after any setOrientation / cropScan)
  * @param {{ onStep?: (step: string, info?: object) => void, detector?: object }} [opts]
- * @returns {Promise<{ glb: ArrayBuffer, thumbnail: string, moderationViews: string[], quality: object, splatCount: number, pose: string, height: number }>}
+ * @returns {Promise<{ glb: ArrayBuffer, thumbnail: string, moderationViews: string[], quality: object, splatCount: number, pose: string, height: number, landmarks: Record<string, number[]>, matrix: number[], detections: object[] }>}
+ *   matrix is the final payload-to-canonical matrix; detections are the per-view 2D pose landmarks with
+ *   their cameras, in the frame the views were rendered in (before the landmark refinement)
  */
 export async function rigScan(state, { onStep = () => {}, detector = null } = {}) {
 	const { SPARK, THREE, scan } = state;
@@ -269,7 +271,7 @@ export async function rigScan(state, { onStep = () => {}, detector = null } = {}
 	const moderationViews = [0, 2, 4, 6].map((k) => views[k]).filter(Boolean).map((v) => viewToDataUrl(v.canvas, { max: 384 }));
 	if (withPose.length < MIN_POSE_VIEWS) {
 		subjectPacked.dispose?.();
-		throw new ScanError('not_a_person', `A person was found in ${withPose.length} of ${detected.length} rendered views; at least ${MIN_POSE_VIEWS} are needed.`, { views: detected.length, withPose: withPose.length });
+		throw new ScanError('not_a_person', `A person was found in ${withPose.length} of ${detected.length} rendered views; at least ${MIN_POSE_VIEWS} are needed.`, { views: detected.length, withPose: withPose.length, detections: detectionsOf(detected) });
 	}
 	const crowded = detected.filter((v) => v.people > 1).length;
 	if (crowded > detected.length / 2) {
@@ -306,7 +308,7 @@ export async function rigScan(state, { onStep = () => {}, detector = null } = {}
 	const poseCheck = checkPose(landmarks);
 	if (!poseCheck.ok) {
 		subjectPacked.dispose?.();
-		throw new ScanError(poseCheck.code, poseCheck.detail, { metrics: poseCheck.metrics });
+		throw new ScanError(poseCheck.code, poseCheck.detail, { metrics: poseCheck.metrics, detections: detectionsOf(detected) });
 	}
 
 	const seeds = CORE_LANDMARKS.map((k) => landmarks[k]).filter(Boolean);
@@ -382,5 +384,12 @@ export async function rigScan(state, { onStep = () => {}, detector = null } = {}
 		pose: poseCheck.pose,
 		height,
 		landmarks,
+		matrix: newMatrix,
+		detections: detectionsOf(detected),
 	};
+}
+
+/** The per-view detections without their canvases: serialisable, for diagnostics and fixtures. */
+function detectionsOf(detected) {
+	return detected.map((v) => ({ camera: v.camera, landmarks: v.landmarks, people: v.people }));
 }

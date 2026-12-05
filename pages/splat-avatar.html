@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<script>/* three.ws theme boot, no-flash */(function(){try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+		<meta charset="utf-8" />
+		<title>Scan to Avatar: Rig a Gaussian-Splat Scan of Yourself · three.ws</title>
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="description" content="Upload a full-body Gaussian-splat scan (.ply, .spz, .splat or .sog) and turn it into a rigged, animated three.ws avatar. Orientation, crop, pose detection, skeleton fit and binding all run in your browser." />
+		<meta name="theme-color" content="#000000" />
+		<link rel="canonical" href="https://three.ws/splat-avatar" />
+		<meta name="robots" content="index, follow, max-image-preview:large" />
+
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="three.ws" />
+		<meta property="og:title" content="Scan to Avatar · three.ws" />
+		<meta property="og:description" content="Turn a full-body Gaussian-splat scan into a rigged, animated avatar, in the browser." />
+		<meta property="og:url" content="https://three.ws/splat-avatar" />
+		<meta property="og:image" content="https://three.ws/api/page-og?s=build&amp;t=Scan+to+Avatar&amp;d=Turn+a+full-body+Gaussian-splat+scan+into+a+rigged%2C+animated+avatar%2C+in+the+browser.&amp;p=%2Fsplat-avatar" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:site" content="@trythreews" />
+		<meta name="twitter:title" content="Scan to Avatar · three.ws" />
+		<meta name="twitter:description" content="Turn a full-body Gaussian-splat scan into a rigged, animated avatar, in the browser." />
+		<meta name="twitter:image" content="https://three.ws/api/page-og?s=build&amp;t=Scan+to+Avatar&amp;d=Turn+a+full-body+Gaussian-splat+scan+into+a+rigged%2C+animated+avatar%2C+in+the+browser.&amp;p=%2Fsplat-avatar" />
+
+		<link rel="icon" href="/favicon.ico" sizes="any" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="stylesheet" href="/style.css" />
+		<link rel="stylesheet" href="/nav.css" />
+		<link rel="stylesheet" href="/footer.css" />
+		<link rel="stylesheet" href="/fonts/fonts.css" />
+
+		<style>
+			.sa-page { min-height: 100vh; background: var(--bg, #050505); color: var(--text, #f6f6f6); font-family: var(--font-body, 'Inter', system-ui, sans-serif); -webkit-font-smoothing: antialiased; }
+			.sa-wrap { max-width: 1180px; margin: 0 auto; padding: 40px 24px 72px; }
+			.sa-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; background: rgba(124,93,243,0.12); border: 1px solid #3a2f63; border-radius: 20px; font-size: 11px; color: var(--accent-violet, #a78bfa); letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 16px; }
+			.sa-head h1 { font-family: var(--font-display, 'Space Grotesk', sans-serif); font-size: clamp(26px, 4.4vw, 40px); font-weight: 700; letter-spacing: -0.025em; margin: 0 0 12px; line-height: 1.07; }
+			.sa-head p { color: var(--text-2, #a8a8a8); font-size: 15px; line-height: 1.6; margin: 0; max-width: 680px; }
+			.sa-head a { color: var(--text, #f6f6f6); }
+
+			/* Step rail */
+			.sa-rail { list-style: none; display: flex; gap: 6px; padding: 0; margin: 26px 0 0; flex-wrap: wrap; counter-reset: sa; }
+			.sa-rail li { counter-increment: sa; display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 20px; font-size: 12.5px; color: var(--text-3, #8a8a8a); border: 1px solid var(--hairline, #1c1c1c); background: var(--surface-1, #111); }
+			.sa-rail li::before { content: counter(sa); width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; background: var(--surface-2, #181818); color: var(--text-3, #8a8a8a); }
+			.sa-rail li.is-current { color: var(--text, #f6f6f6); border-color: #3a2f63; }
+			.sa-rail li.is-current::before { background: var(--accent-violet, #a78bfa); color: #0b0718; }
+			.sa-rail li.is-done { color: var(--text-2, #cfcfcf); }
+			.sa-rail li.is-done::before { content: '\2713'; background: rgba(134,239,172,0.16); color: #86efac; }
+
+			.sa-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; margin-top: 18px; align-items: start; }
+
+			/* Stage */
+			.sa-stage { position: relative; width: 100%; aspect-ratio: 4 / 5; max-height: 78vh; min-height: 380px; background: radial-gradient(circle at 50% 35%, #15131f 0%, #0a0a0c 70%); border: 1px solid var(--hairline, #1c1c1c); border-radius: 16px; overflow: hidden; }
+			.sa-stage.is-dragover { border-color: var(--accent-violet, #a78bfa); }
+			.sa-canvas-host { position: absolute; inset: 0; }
+			.sa-canvas-host canvas { display: block; width: 100% !important; height: 100% !important; touch-action: none; }
+			.sa-canvas-host:focus-visible { outline: 2px solid var(--accent, #fff); outline-offset: -2px; }
+			.sa-result { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+			.sa-result[hidden] { display: none; }
+			.sa-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 28px; }
+			.sa-overlay[hidden] { display: none; }
+			.sa-overlay h3 { font-family: var(--font-display, 'Space Grotesk', sans-serif); font-size: 18px; margin: 0; }
+			.sa-overlay p { font-size: 13px; color: var(--text-3, #8a8a8a); margin: 0; max-width: 400px; line-height: 1.55; }
+			.sa-drop { cursor: pointer; transition: background 0.15s; }
+			.sa-drop:hover, .sa-stage.is-dragover .sa-drop { background: rgba(124,93,243,0.07); }
+			.sa-drop:focus-visible { outline: 2px solid var(--accent, #fff); outline-offset: -6px; border-radius: 14px; }
+			.sa-glyph { width: 58px; height: 58px; border-radius: 15px; display: grid; place-items: center; color: var(--accent-violet, #a78bfa); background: rgba(124,93,243,0.12); border: 1px solid #3a2f63; }
+			.sa-busy { background: rgba(5,5,8,0.72); backdrop-filter: blur(3px); }
+			.sa-bar { width: min(320px, 80%); height: 6px; border-radius: 6px; background: rgba(255,255,255,0.08); overflow: hidden; }
+			.sa-bar > i { display: block; height: 100%; width: 0; background: var(--accent-violet, #a78bfa); transition: width 0.2s ease-out; }
+			.sa-bar.is-indeterminate > i { width: 35%; animation: sa-slide 1.2s ease-in-out infinite; }
+			@keyframes sa-slide { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+			.sa-busy-detail { font-variant-numeric: tabular-nums; }
+			.sa-error-box { max-width: 440px; background: rgba(239,68,68,0.06); border: 1px solid #5b2a2a; border-radius: 14px; padding: 18px; text-align: left; }
+			.sa-error-box h3 { color: #fca5a5; font-size: 16px; margin: 0 0 8px; }
+			.sa-error-box p { color: var(--text-2, #cfcfcf); max-width: none; }
+			.sa-error-box .sa-fix { margin-top: 10px; color: var(--text, #f6f6f6); }
+			.sa-error-box .sa-fix strong { color: #86efac; font-weight: 600; }
+			.sa-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+			.sa-actions .sa-btn { width: auto; }
+			.sa-hud { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; pointer-events: none; }
+			.sa-hud[hidden] { display: none; }
+			.sa-hud-label { font-size: 11.5px; color: var(--text-2, #cfcfcf); background: rgba(0,0,0,0.55); border: 1px solid var(--hairline, #1c1c1c); padding: 5px 10px; border-radius: 8px; backdrop-filter: blur(6px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 65%; }
+			.sa-hud-btns { display: flex; gap: 6px; pointer-events: auto; }
+			.sa-icon-btn { min-width: 32px; height: 32px; padding: 0 8px; display: grid; place-items: center; background: rgba(0,0,0,0.55); border: 1px solid var(--hairline, #1c1c1c); border-radius: 8px; color: var(--text-2, #cfcfcf); cursor: pointer; font: 600 11.5px/1 inherit; font-family: inherit; backdrop-filter: blur(6px); transition: color 0.15s, border-color 0.15s; }
+			.sa-icon-btn:hover { color: #fff; border-color: var(--hairline-strong, #2a2a2a); }
+			.sa-icon-btn:active { color: var(--accent-violet, #a78bfa); }
+			.sa-icon-btn:focus-visible { outline: 2px solid var(--accent, #fff); outline-offset: 2px; }
+
+			/* Panel */
+			.sa-panel { display: flex; flex-direction: column; gap: 14px; }
+			.sa-card { background: var(--surface-1, #111); border: 1px solid var(--hairline, #1c1c1c); border-radius: 13px; padding: 16px; }
+			.sa-card[hidden] { display: none; }
+			.sa-card h2 { font-family: var(--font-display, 'Space Grotesk', sans-serif); font-size: 13.5px; font-weight: 700; margin: 0 0 12px; }
+			.sa-card p { font-size: 12.5px; color: var(--text-3, #8a8a8a); line-height: 1.55; margin: 0 0 10px; }
+			.sa-card p:last-child { margin-bottom: 0; }
+			.sa-tips { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+			.sa-tips li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; font-size: 12.5px; color: var(--text-2, #cfcfcf); line-height: 1.45; }
+			.sa-tips li span:first-child { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; background: rgba(124,93,243,0.12); color: var(--accent-violet, #a78bfa); font-size: 11px; font-weight: 700; }
+			.sa-tips small { display: block; color: var(--text-4, #6e6e6e); font-size: 11.5px; }
+			.sa-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; width: 100%; padding: 10px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; border: 1px solid var(--hairline-strong, #2a2a2a); background: transparent; color: var(--text, #f6f6f6); cursor: pointer; font-family: inherit; text-decoration: none; box-sizing: border-box; transition: background 0.15s, border-color 0.15s, opacity 0.15s; }
+			.sa-btn:hover { background: var(--surface-2, #181818); }
+			.sa-btn:active { border-color: var(--accent, #fff); }
+			.sa-btn:focus-visible { outline: 2px solid var(--accent, #fff); outline-offset: 2px; }
+			.sa-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+			.sa-btn--primary { background: var(--accent, #fff); color: #000; border-color: var(--accent, #fff); }
+			.sa-btn--primary:hover { background: #e3e3e3; }
+			.sa-btn--primary:active { background: #cfcfcf; }
+			.sa-btn-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+			.sa-btn-row .sa-btn { padding: 8px 4px; font-size: 12px; }
+			.sa-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+			.sa-field label, .sa-label { font-size: 12px; color: var(--text-2, #cfcfcf); display: flex; justify-content: space-between; gap: 8px; }
+			.sa-field output { color: var(--text-3, #8a8a8a); font-variant-numeric: tabular-nums; }
+			.sa-field input[type="range"] { width: 100%; accent-color: var(--accent-violet, #a78bfa); cursor: pointer; }
+			.sa-field input[type="range"]:focus-visible { outline: 2px solid var(--accent, #fff); outline-offset: 3px; border-radius: 4px; }
+			.sa-input { width: 100%; background: var(--surface-0, #0b0b0b); border: 1px solid var(--hairline, #1c1c1c); border-radius: 9px; color: var(--text, #f6f6f6); font-size: 13px; font-family: inherit; padding: 9px 11px; box-sizing: border-box; transition: border-color 0.15s; }
+			.sa-input:hover { border-color: var(--hairline-strong, #2a2a2a); }
+			.sa-input:focus-visible { outline: 2px solid var(--accent, #fff); outline-offset: 1px; }
+			.sa-check { display: grid; grid-template-columns: 18px 1fr; gap: 9px; align-items: start; font-size: 12.5px; color: var(--text-2, #cfcfcf); line-height: 1.5; cursor: pointer; margin-bottom: 10px; }
+			.sa-check input { width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--accent-violet, #a78bfa); cursor: pointer; }
+			.sa-check input:focus-visible { outline: 2px solid var(--accent, #fff); outline-offset: 2px; }
+			.sa-radios { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; border: 0; padding: 0; }
+			.sa-radios legend { font-size: 12px; color: var(--text-2, #cfcfcf); margin-bottom: 6px; padding: 0; }
+			.sa-radio { display: flex; gap: 9px; align-items: flex-start; padding: 9px 10px; border-radius: 9px; border: 1px solid var(--hairline, #1c1c1c); background: var(--surface-0, #0b0b0b); font-size: 12.5px; color: var(--text-2, #cfcfcf); line-height: 1.45; cursor: pointer; transition: border-color 0.15s; }
+			.sa-radio:hover { border-color: var(--hairline-strong, #2a2a2a); }
+			.sa-radio:has(input:checked) { border-color: #3a2f63; background: rgba(124,93,243,0.08); }
+			.sa-radio input { margin: 2px 0 0; accent-color: var(--accent-violet, #a78bfa); cursor: pointer; }
+			.sa-radio input:focus-visible { outline: 2px solid var(--accent, #fff); outline-offset: 2px; }
+			.sa-stats { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 12px; color: var(--text-3, #8a8a8a); margin: 0 0 12px; font-variant-numeric: tabular-nums; }
+			.sa-stats dd { margin: 0; color: var(--text-2, #cfcfcf); text-align: right; }
+			.sa-stats dt.is-key, .sa-stats dd.is-key { color: var(--text, #f6f6f6); font-weight: 600; }
+			.sa-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+			.sa-steps li { display: grid; grid-template-columns: 18px 1fr auto; gap: 9px; align-items: center; padding: 6px 4px; font-size: 12.5px; color: var(--text-4, #6e6e6e); }
+			.sa-steps li i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--hairline-strong, #2a2a2a); box-sizing: border-box; }
+			.sa-steps li.is-active { color: var(--text, #f6f6f6); }
+			.sa-steps li.is-active i { border-color: var(--accent-violet, #a78bfa); border-top-color: transparent; animation: sa-spin 0.8s linear infinite; }
+			.sa-steps li.is-done { color: var(--text-2, #cfcfcf); }
+			.sa-steps li.is-done i { border-color: #86efac; background: #86efac; }
+			.sa-steps li.is-failed { color: #fca5a5; }
+			.sa-steps li.is-failed i { border-color: #fca5a5; background: #fca5a5; }
+			.sa-steps li span:last-child { font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--text-3, #8a8a8a); }
+			@keyframes sa-spin { to { transform: rotate(360deg); } }
+			.sa-quality { display: flex; flex-direction: column; gap: 7px; margin-bottom: 12px; }
+			.sa-q { display: grid; grid-template-columns: 92px 1fr 36px; gap: 8px; align-items: center; font-size: 12px; color: var(--text-2, #cfcfcf); }
+			.sa-q b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+			.sa-q .sa-bar { width: 100%; height: 5px; }
+			.sa-q.is-low .sa-bar > i { background: #fbbf24; }
+			.sa-notice { font-size: 12.5px; line-height: 1.5; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--hairline, #1c1c1c); background: var(--surface-0, #0b0b0b); color: var(--text-2, #cfcfcf); margin: 0 0 12px; }
+			.sa-notice[hidden] { display: none; }
+			.sa-notice.is-warn { border-color: #5b4a1f; background: rgba(251,191,36,0.07); color: #fde68a; }
+			.sa-notice.is-ok { border-color: #1f4d33; background: rgba(134,239,172,0.06); color: #bbf7d0; }
+			.sa-notice.is-error { border-color: #5b2a2a; background: rgba(239,68,68,0.07); color: #fca5a5; }
+			.sa-notice a { color: inherit; font-weight: 600; }
+			.sa-links { display: flex; flex-direction: column; gap: 8px; }
+			.sa-skel { border-radius: 8px; background: linear-gradient(90deg, var(--surface-1, #111) 0%, var(--surface-2, #181818) 50%, var(--surface-1, #111) 100%); background-size: 200% 100%; animation: sa-shimmer 1.3s linear infinite; height: 12px; margin-bottom: 8px; }
+			@keyframes sa-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+			.sa-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+			code { font-size: 0.92em; }
+
+			@media (max-width: 900px) {
+				.sa-layout { grid-template-columns: minmax(0, 1fr); }
+				.sa-stage { aspect-ratio: 3 / 4; min-height: 340px; }
+			}
+			@media (max-width: 480px) {
+				.sa-wrap { padding: 28px 14px 56px; }
+				.sa-rail li { padding: 5px 9px 5px 5px; font-size: 11.5px; }
+				.sa-btn-row { grid-template-columns: repeat(2, 1fr); }
+			}
+			@media (prefers-reduced-motion: reduce) {
+				.sa-bar.is-indeterminate > i, .sa-steps li.is-active i, .sa-skel { animation: none; }
+			}
+		</style>
+		<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Scan to Avatar","url":"https://three.ws/splat-avatar","applicationCategory":"DesignApplication","operatingSystem":"Any (WebGL 2)","description":"Turn a full-body Gaussian-splat scan into a rigged, animated three.ws avatar in the browser.","isPartOf":{"@type":"WebSite","@id":"https://three.ws/#website","name":"three.ws","url":"https://three.ws"}}</script>
+	</head>
+	<body>
+		<div class="sa-page">
+			<div id="nav-container"></div>
+			<script type="module" src="/nav.js"></script>
+
+			<main class="sa-wrap">
+				<header class="sa-head">
+					<div class="sa-chip">Scan to avatar</div>
+					<h1>Turn a splat scan of you into an avatar that moves</h1>
+					<p>
+						Upload a full-body Gaussian-splat scan from your capture app. three.ws finds your pose,
+						fits a skeleton to your body and binds every splat to it, so the scan walks, waves and
+						talks like any avatar. The scan is processed in your browser; only the finished avatar is uploaded when you save it.
+						Just viewing a splat? Use the <a href="/splat">Splat Viewer</a>.
+					</p>
+				</header>
+
+				<ol class="sa-rail" id="sa-rail" aria-label="Progress">
+					<li data-stage="upload">Upload</li>
+					<li data-stage="orient">Orient</li>
+					<li data-stage="crop">Crop</li>
+					<li data-stage="rig">Rig</li>
+					<li data-stage="save">Save</li>
+				</ol>
+
+				<div class="sa-layout">
+					<section class="sa-stage" id="sa-stage" aria-label="Scan preview">
+						<div class="sa-canvas-host" id="sa-canvas" tabindex="-1" aria-label="Scan preview. Drag to orbit, scroll or pinch to zoom."></div>
+						<agent-3d class="sa-result" id="sa-result" hidden camera-controls auto-rotate="false" clip="Idle_Breath" kiosk></agent-3d>
+
+						<div class="sa-overlay sa-drop" id="sa-empty" role="button" tabindex="0" aria-describedby="sa-empty-help">
+							<div class="sa-glyph" aria-hidden="true">
+								<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="2.2"/><path d="M12 7v7m0 0l-3 7m3-7l3 7M5 9.5l7-1.5 7 1.5"/></svg>
+							</div>
+							<h3>Drop your full-body scan here</h3>
+							<p id="sa-empty-help">A <code>.ply</code>, <code>.spz</code>, <code>.splat</code> or <code>.sog</code> file of one person standing in an A or T pose, up to 600 MB. Or click to choose a file.</p>
+							<span class="sa-btn sa-btn--primary" style="width:auto" aria-hidden="true">Choose a scan</span>
+						</div>
+
+						<div class="sa-overlay sa-busy" id="sa-busy" hidden role="status" aria-live="polite">
+							<h3 id="sa-busy-title">Reading the scan</h3>
+							<div class="sa-bar" id="sa-busy-bar"><i></i></div>
+							<p class="sa-busy-detail" id="sa-busy-detail"></p>
+						</div>
+
+						<div class="sa-overlay" id="sa-error" hidden>
+							<div class="sa-error-box" role="alert">
+								<h3 id="sa-error-title">Something went wrong</h3>
+								<p id="sa-error-detail"></p>
+								<p class="sa-fix"><strong>How to fix it:</strong> <span id="sa-error-fix"></span></p>
+								<div class="sa-actions">
+									<button class="sa-btn sa-btn--primary" id="sa-error-retry" type="button">Adjust and retry</button>
+									<button class="sa-btn" id="sa-error-new" type="button">Choose another scan</button>
+								</div>
+							</div>
+						</div>
+
+						<div class="sa-hud" id="sa-hud" hidden>
+							<span class="sa-hud-label" id="sa-hud-label"></span>
+							<div class="sa-hud-btns">
+								<button class="sa-icon-btn" type="button" data-view="front" aria-label="Front view">Front</button>
+								<button class="sa-icon-btn" type="button" data-view="side" aria-label="Side view">Side</button>
+							</div>
+						</div>
+					</section>
+
+					<aside class="sa-panel">
+						<div class="sa-card" id="sa-card-guide">
+							<h2>Capture a scan that rigs well</h2>
+							<ul class="sa-tips">
+								<li><span>1</span><span>Stand in an A or T pose<small>Arms straight and about 30 to 90 degrees from your body, legs slightly apart. Not sitting, not crossed.</small></span></li>
+								<li><span>2</span><span>Keep your arms away from your body<small>A gap under each arm lets the skeleton separate the arm from the torso.</small></span></li>
+								<li><span>3</span><span>Use even, soft light<small>No hard shadows or bright windows behind you.</small></span></li>
+								<li><span>4</span><span>Get your whole body in<small>Head to feet, with nobody else in the capture area. Polycam, Scaniverse, Luma and Postshot exports all work.</small></span></li>
+							</ul>
+							<p class="sa-notice" id="sa-signin" hidden style="margin-top:12px"></p>
+						</div>
+
+						<div class="sa-card" id="sa-card-orient" hidden>
+							<h2>Orient</h2>
+							<p>The floor and facing direction are found automatically. If the preview is upside down or faces away, fix it here.</p>
+							<div class="sa-btn-row" role="group" aria-label="Turn the scan">
+								<button class="sa-btn" type="button" data-turn="-90">-90&deg;</button>
+								<button class="sa-btn" type="button" data-turn="-15">-15&deg;</button>
+								<button class="sa-btn" type="button" data-turn="15">+15&deg;</button>
+								<button class="sa-btn" type="button" data-turn="90">+90&deg;</button>
+							</div>
+							<div class="sa-field">
+								<label for="sa-turn">Facing <output id="sa-turn-out" for="sa-turn">0&deg;</output></label>
+								<input id="sa-turn" type="range" min="-180" max="180" step="5" value="0" />
+							</div>
+							<div class="sa-btn-row" style="grid-template-columns:1fr 1fr">
+								<button class="sa-btn" id="sa-flip" type="button" aria-pressed="false">Flip upside down</button>
+								<button class="sa-btn" id="sa-reset" type="button">Reset</button>
+							</div>
+							<dl class="sa-stats" id="sa-orient-stats"></dl>
+							<button class="sa-btn sa-btn--primary" id="sa-to-crop" type="button">Looks right, crop</button>
+						</div>
+
+						<div class="sa-card" id="sa-card-crop" hidden>
+							<h2>Crop</h2>
+							<p>Everything outside the box, the floor and loose floaters are removed. Keep the whole body inside.</p>
+							<div class="sa-field">
+								<label for="sa-width">Box width <output id="sa-width-out" for="sa-width"></output></label>
+								<input id="sa-width" type="range" min="0.3" max="2" step="0.02" />
+							</div>
+							<div class="sa-field">
+								<label for="sa-top">Box top <output id="sa-top-out" for="sa-top"></output></label>
+								<input id="sa-top" type="range" min="0.8" max="2.6" step="0.02" />
+							</div>
+							<label class="sa-check"><input id="sa-floor" type="checkbox" checked /><span>Remove the floor</span></label>
+							<dl class="sa-stats" id="sa-crop-stats"></dl>
+							<div class="sa-btn-row" style="grid-template-columns:1fr 2fr">
+								<button class="sa-btn" id="sa-back-orient" type="button">Back</button>
+								<button class="sa-btn sa-btn--primary" id="sa-rig" type="button">Rig this scan</button>
+							</div>
+						</div>
+
+						<div class="sa-card" id="sa-card-rig" hidden>
+							<h2 id="sa-rig-title">Rigging</h2>
+							<ol class="sa-steps" id="sa-rig-steps"></ol>
+						</div>
+
+						<div class="sa-card" id="sa-card-save" hidden>
+							<h2>Save your avatar</h2>
+							<div class="sa-quality" id="sa-quality" aria-label="Fit quality"></div>
+							<p class="sa-notice" id="sa-save-signin" hidden></p>
+							<div class="sa-field">
+								<label for="sa-name">Name</label>
+								<input class="sa-input" id="sa-name" type="text" maxlength="120" autocomplete="off" />
+							</div>
+							<fieldset class="sa-radios">
+								<legend>Who is in this scan?</legend>
+								<label class="sa-radio"><input type="radio" name="sa-subject" value="self" /><span id="sa-subject-self"></span></label>
+								<label class="sa-radio"><input type="radio" name="sa-subject" value="consented_other" /><span id="sa-subject-other"></span></label>
+							</fieldset>
+							<label class="sa-check"><input id="sa-consent" type="checkbox" /><span id="sa-consent-text"></span></label>
+							<div class="sa-field">
+								<label for="sa-visibility">Who can see it</label>
+								<select class="sa-input" id="sa-visibility">
+									<option value="private" selected>Only me</option>
+									<option value="unlisted">Anyone with the link</option>
+									<option value="public">Public gallery</option>
+								</select>
+							</div>
+							<p class="sa-notice" id="sa-save-status" hidden role="status" aria-live="polite"></p>
+							<div class="sa-bar" id="sa-save-bar" hidden style="width:100%;margin-bottom:12px"><i></i></div>
+							<button class="sa-btn sa-btn--primary" id="sa-save" type="button" disabled>Save avatar</button>
+							<p style="margin-top:10px">Shared avatars are checked by an automated content screen first. Deleting the avatar deletes the scan.</p>
+						</div>
+
+						<div class="sa-card" id="sa-card-done" hidden>
+							<h2>Your avatar is saved</h2>
+							<p class="sa-notice is-ok" id="sa-done-note"></p>
+							<div class="sa-links">
+								<a class="sa-btn sa-btn--primary" id="sa-open" href="/mine">Open your avatar</a>
+								<a class="sa-btn" href="/mine">See it in My creations</a>
+								<button class="sa-btn" id="sa-again" type="button">Make another</button>
+							</div>
+							<p style="margin-top:12px">Every saved avatar gets its own agent. Open it to chat, give it skills or embed it.</p>
+						</div>
+					</aside>
+				</div>
+				<input id="sa-file" type="file" accept=".ply,.spz,.splat,.sog" hidden />
+			</main>
+
+			<div id="footer-container"></div>
+			<script src="/footer.js" defer></script>
+		</div>
+
+		<script type="module" src="/src/splat-avatar/creator-page.js"></script>
+	</body>
+</html>

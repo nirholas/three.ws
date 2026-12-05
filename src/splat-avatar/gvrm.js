@@ -247,7 +247,8 @@ function worldMatrices(json, locals, parent) {
 
 /**
  * A copy of a VRM's glTF JSON with every VRM extension removed (root, nodes,
- * materials, extensionsUsed/Required). With halfTurn, the VRM 0 convention of
+ * materials, extensionsUsed/Required) and the template's materials replaced
+ * by one neutral proxy material. With halfTurn, the VRM 0 convention of
  * facing -Z is turned to the +Z every other avatar uses by rotating each scene
  * root node half a turn about Y, which leaves joint-local transforms and
  * inverse bind matrices untouched.
@@ -266,6 +267,18 @@ export function plainGltfFromVrm(json, halfTurn = false) {
 	for (const key of ['extensionsUsed', 'extensionsRequired']) {
 		if (!out[key]) continue;
 		out[key] = out[key].filter((k) => !isVrmKey(k));
+		if (!out[key].length) delete out[key];
+	}
+	// The template body is only a proxy (shadows, picking, and the fallback
+	// when splats cannot render): one neutral clay material, no template textures.
+	out.materials = [{ name: 'splat_avatar_proxy', pbrMetallicRoughness: { baseColorFactor: [0.62, 0.6, 0.58, 1], metallicFactor: 0, roughnessFactor: 0.85 } }];
+	for (const mesh of out.meshes || []) for (const prim of mesh.primitives) prim.material = 0;
+	delete out.textures;
+	delete out.images;
+	delete out.samplers;
+	for (const key of ['extensionsUsed', 'extensionsRequired']) {
+		if (!out[key]) continue;
+		out[key] = out[key].filter((k) => k !== 'KHR_texture_transform' && k !== 'KHR_materials_unlit');
 		if (!out[key].length) delete out[key];
 	}
 	if (halfTurn) {

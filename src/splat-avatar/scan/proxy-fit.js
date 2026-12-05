@@ -205,7 +205,8 @@ export class PointGrid {
  * @param {Float32Array} centers splat centres, canonical frame
  * @param {{ height: number, iterations?: number, smoothing?: number, maxOffset?: number }} opts
  * @returns {{ positions: Float32Array, coverage: number, meanAbsOffset: number, maxOffset: number }}
- *   coverage: fraction of vertices that found splats along their normal (the rest were smoothed in)
+ *   coverage: fraction of fitted vertices with a splat centre within 3% of the height, i.e. how much
+ *   of the template the scan actually has surface for (the rest was smoothed in from neighbours)
  */
 export function fitProxyToSplats(positions, index, centers, { height, iterations = 4, smoothing = 6, maxOffset = null, quantileOuter = 0.85 } = {}) {
 	const n = positions.length / 3;
@@ -217,7 +218,6 @@ export function fitProxyToSplats(positions, index, centers, { height, iterations
 	const total = new Float32Array(n);
 	const owner = new Int32Array(m);
 	const along = new Float32Array(m);
-	let found = 0;
 	for (let it = 0; it < iterations; it++) {
 		const normals = vertexNormals(cur, index);
 		// Each splat votes for its nearest proxy vertex with its offset along that vertex's normal.
@@ -237,7 +237,6 @@ export function fitProxyToSplats(positions, index, centers, { height, iterations
 		for (let k = 0; k < m; k++) if (owner[k] >= 0) votes[fill[owner[k]]++] = along[k];
 		const step = new Float32Array(n);
 		const has = new Uint8Array(n);
-		found = 0;
 		for (let i = 0; i < n; i++) {
 			const a = counts[i], b = counts[i + 1];
 			if (b - a < 3) continue;
@@ -245,7 +244,6 @@ export function fitProxyToSplats(positions, index, centers, { height, iterations
 			const sorted = votes.subarray(a, b).sort();
 			step[i] = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * quantileOuter))];
 			has[i] = 1;
-			found++;
 		}
 		// Smooth the step field: measured vertices hold half their value, others relax to neighbours.
 		let field = step;
@@ -269,5 +267,11 @@ export function fitProxyToSplats(positions, index, centers, { height, iterations
 	}
 	let sumAbs = 0, maxAbs = 0;
 	for (let i = 0; i < n; i++) { const a = Math.abs(total[i]); sumAbs += a; if (a > maxAbs) maxAbs = a; }
+	// Coverage is measured from the scan's side: a vertex counts when real splats sit near it. A
+	// vote count per vertex would undercount a dense template, where neighbours split the votes.
+	const near = height * 0.03;
+	const scan = new PointGrid(centers, height * 0.015);
+	let found = 0;
+	for (let i = 0; i < n; i++) if (scan.nearest(cur[i * 3], cur[i * 3 + 1], cur[i * 3 + 2], near) >= 0) found++;
 	return { positions: cur, coverage: found / n, meanAbsOffset: sumAbs / n, maxOffset: maxAbs };
 }

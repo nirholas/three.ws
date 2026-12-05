@@ -2615,13 +2615,13 @@ class Agent3DElement extends HTMLElement {
 			// Plain .glb / .gltf URLs are bare bodies, not manifests — treat
 			// them as if `body=` had been set so users don't need to know the
 			// distinction.
-			if (/\.(glb|gltf|usd|usda|usdc|usdz)(\?|$)/i.test(src)) {
+			if (/\.(glb|gltf|gvrm|usd|usda|usdc|usdz)(\?|$)/i.test(src)) {
 				const instructionsAttr = this.getAttribute('instructions');
 				return {
 					spec: 'agent-manifest/0.1',
 					_baseURI: '',
 					name: this.getAttribute('name') || 'Agent',
-					body: { uri: src, format: /\.(usd|usda|usdc|usdz)(\?|$)/i.test(src) ? 'usd' : 'gltf-binary' },
+					body: { uri: src, format: /\.(usd|usda|usdc|usdz)(\?|$)/i.test(src) ? 'usd' : /\.gvrm(\?|$)/i.test(src) ? 'gvrm' : 'gltf-binary' },
 					brain: this._brainConfig(instructionsAttr),
 					voice: { tts: { provider: 'browser' }, stt: { provider: 'browser' } },
 					skills: [],
