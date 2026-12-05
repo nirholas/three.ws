@@ -27,9 +27,34 @@ Low-power devices (the viewer's coarse-pointer, few-cores check) drop `sss`, the
 
 ## Cost
 
-Measured with `scripts/viewer-renderer-bench.mjs` (median of 20 frames, `/avatars/default.glb`, stack off and then on, each run twice).
+The budget is 15% of frame time on WebGL2 for the whole stack. It has to be judged on a real GPU, and that measurement is still owed. The only numbers so far come from SwiftShader (CPU raster) on a shared 8 vCPU devbox, load average 11 to 17, 2026-12-05. They are recorded so the method is reproducible. They cannot settle the budget.
 
-COST_TABLE
+Interleaved A/B, one page and one frozen pose, the stack switched with `setRealism` between samples, 5 rounds of 8 post-chain frames, `/avatars/default.glb`:
+
+```
+node scripts/realism-bench.mjs --variants off,on,sss,skinDetail,eyes,hair --interleave 5 --frames 8
+```
+
+| Variant | Median ms/frame | Samples (ms) | vs off |
+| --- | --- | --- | --- |
+| off | 1074.9 | 612.8, 1675.0, 1151.5, 735.2, 1074.9 | |
+| on (all four) | 1435.1 | 1054.8, 1995.4, 1297.1, 1901.5, 1435.1 | +33.5% |
+| sss | 1175.1 | 1228.0, 1142.0, 1172.8, 1175.1, 1946.6 | +9.3% |
+| skin-detail | 1133.4 | 670.2, 1082.5, 1715.8, 1133.4, 1688.1 | +5.4% |
+| eyes | 1907.2 | 641.2, 1907.2, 2001.1, 1691.2, 1947.6 | +77.4% |
+| hair | 1099.8 | 744.4, 1543.5, 722.7, 1099.8, 1558.4 | +2.3% |
+
+The `off` samples alone span 613 to 1675 ms, which is wider than every delta in the table, so none of these differences is significant. `eyes` shows it most clearly: its fastest sample (641 ms) is as fast as the fastest `off` sample. Two whole-page runs of `scripts/viewer-renderer-bench.mjs` (median of 20 frames) agree only in being noisy: off 2403.6 and 628.9 ms post, all on 1671.5 and 992.2 ms.
+
+WebGPU could not be measured here. SwiftShader's WebGPU device loses its instance (`mapAsync` and `createBuffer mappedAtCreation` failures) before the first frame, with realism off as well as on, so this is the CPU adapter, not the stack.
+
+The owed measurement, on any machine with a GPU, for both renderers:
+
+```
+node scripts/realism-bench.mjs --adapter hardware --variants off,on,sss,skinDetail,eyes,hair --interleave 5 --frames 40
+node scripts/viewer-renderer-bench.mjs --adapter hardware --realism off
+node scripts/viewer-renderer-bench.mjs --adapter hardware --realism on
+```
 
 ## Gallery
 
@@ -54,7 +79,14 @@ The MHR template in motion and with the reconstruction pipeline's output: [mhr-t
 
 ## Likeness
 
-LIKENESS
+Identity score error (ISE, lower is better) on six benchmark faces, from `python -m eval.run_eval --local` in `workers/avatar-reconstruction` on CPU with the real MediaPipe models (order 894, 2026-12-05):
+
+- wolf3d (production today): mean 0.1573, worst 0.1596
+- parametric: mean 0.1539, worst 0.1564
+- mhr: mean 0.1440, worst 0.1464
+- mhr with identity shape fit (order 896): not measured. It needs the SAM 3D Body worker live, which waits on the SAM License accept and an image build.
+
+**Production stays on `wolf3d`.** MHR is ahead by 0.013, which is small next to the 0.40 template floor, so it reads as "no worse", not "better". It also has two visible defects on the benchmark photo: the body renders paler than the face, and the single-view depth pulls the nose tip back about 50 mm. The numbers are local, not from the staging revision. Flip `RECON_TEMPLATE=mhr` only after the staging eval in [mhr-template.md](mhr-template.md#staging) and a fix for the pale body.
 
 ## Checks
 
