@@ -71,6 +71,14 @@
 			<description>Upload a full-body Gaussian-splat scan (.ply, .spz, .splat or .sog) and turn it into a rigged, animated avatar. Orientation, crop, pose detection, skeleton fit and binding all run in the browser.</description>
 		</item>
 		<item>
+			<title>A new avatar body for selfie avatars is ready to try on staging</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-05:A new avatar body for selfie avatars is ready to try on staging</guid>
+			<pubDate>Sat, 05 Dec 2026 12:00:00 GMT</pubDate>
+			<category>infra</category>
+			<description>The selfie avatar builder can now put your face on the new MHR body, which comes with the full set of facial expressions, lip-sync shapes and the standard skeleton, so animations, speech and outfits work on it. The teeth and mouth now move with the face when it is reshaped. It scores slightly better on face likeness than the current bodies in our six-face test. It is staged for review and is not live yet.</description>
+		</item>
+		<item>
 			<title>A production-grade MHR body template for photo avatars</title>
 			<link>https://three.ws/changelog</link>
 			<guid isPermaLink="false">2026-12-05:A production-grade MHR body template for photo avatars</guid>
@@ -95,12 +103,36 @@
 			<description>Avatar eyes now look like eyes instead of printed discs. The iris sits behind a clear cornea and shifts as the head turns, a soft dark ring marks its edge, the lids shade the eyeball and follow each blink, and a wet highlight catches light along the lower lid. Avatars without eye meshes are unchanged, and turning realism off restores the old look. The iris is found from the eye texture itself, with a measured fallback for the shipped templates.</description>
 		</item>
 		<item>
+			<title>Avatar hair gets a real shine and cleaner edges</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-05:Avatar hair gets a real shine and cleaner edges</guid>
+			<pubDate>Sat, 05 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>With realism on, card hair now shows two highlights like real hair: a bright one near the root and a tinted one towards the tips, stretched along the strands and recoloured when you change the hair colour in the wardrobe. Overlapping hair cards no longer pop or need sorting on devices with antialiasing, and devices without it keep the old cut-out edges. It works on both renderers, though the WebGPU renderer shows a simpler highlight. realism=off leaves hair exactly as before.</description>
+		</item>
+		<item>
+			<title>Avatar skin glows on the WebGPU renderer too</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-05:Avatar skin glows on the WebGPU renderer too</guid>
+			<pubDate>Sat, 05 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>The soft, warm skin look that avatars got on the default renderer now also works on the newer WebGPU renderer. Light bleeds a little way under the skin of the face, neck and hands, shadow edges soften and warm toward red, and thin parts such as ears glow when backlit, while highlights stay sharp and hair, eyes and the background are left alone. It follows the same switches as before: realism=off turns it off, and low-power devices skip it. Skin on avatars without any skin material renders exactly as it did.</description>
+		</item>
+		<item>
 			<title>Avatar skin now glows like skin instead of plastic</title>
 			<link>https://three.ws/changelog</link>
 			<guid isPermaLink="false">2026-12-05:Avatar skin now glows like skin instead of plastic</guid>
 			<pubDate>Sat, 05 Dec 2026 12:00:00 GMT</pubDate>
 			<category>feature</category>
 			<description>Avatars rendered by the main viewer and the agent-3d embed now get screen-space subsurface scattering on their skin. Light bleeds a little way under the surface, softening shadow edges on the face and neck and warming them toward red, while highlights stay sharp and hair, eyes and the background are left alone. It runs on the default WebGL2 renderer and is skipped on low-power devices. Turn it off with realism=off on the page or on the agent-3d tag, or choose features with a list such as realism=&quot;sss,eyes&quot;. The same release adds the shared plumbing the next realism features plug into.</description>
+		</item>
+		<item>
+			<title>Avatar skin shows pores up close</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-05:Avatar skin shows pores up close</guid>
+			<pubDate>Sat, 05 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>With the skin detail switch on (realism=skinDetail), the skin of an avatar gets fine pore texture and tiny creases when the camera comes close. Pores catch the light and hold a little less shine, so faces look less like plastic. It works on both the default renderer and the WebGPU renderer, scales with the real size of the face so it looks the same on any avatar, and fades out by itself at a distance. It stays off unless you ask for it, and avatars without a skin material render exactly as before.</description>
 		</item>
 		<item>
 			<title>Backtest Battle: a public 24-hour paper test for pump.fun strategies, and one-tap Clone the champ</title>

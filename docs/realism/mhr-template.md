@@ -102,3 +102,55 @@ The proof script attaches the first catalog hair (`short-wavy-brown-hair-hairsty
 - stored in `extras.reconstruction.mhr` as group ranges, with the sidecar name
 
 Rebuilding and re-measuring uses only scripts in `scripts/` (`fetch-mhr-assets.mjs`, `build-mhr-template-data.py`, `build-mhr-template.mjs`, `measure-mhr-lods.py`, `measure-mhr-pose-correctives.py`, `mhr-template-proof.mjs`) and tests in `workers/avatar-reconstruction/test_mhr_template.py` and `tests/mhr-template.test.js`.
+
+## Selfie reconstruction template (`RECON_TEMPLATE=mhr`)
+
+`workers/avatar-reconstruction` selects its template at boot from `RECON_TEMPLATE`. `mhr` is registered in [recon_templates.py](../../workers/avatar-reconstruction/recon_templates.py) beside `wolf3d` (the default) and `parametric`. An unknown value stops the worker at boot. Production stays on wolf3d: flipping the env var on the production service is the owner's call and has not been made.
+
+What the selection changes, and nothing else:
+
+- the base GLB is `templates/mhr.glb` (52 mixamorig bones, Head with 52 ARKit blendshapes and 15 visemes, `MHR_Skin` shared by Body and Head, no hair mesh);
+- the face identity morph, dense fit and texture transfer run on the MHR head using the precomputed [face_uv_map.mhr.json](../../workers/avatar-reconstruction/face_uv_map.mhr.json) (generated with `precompute_uv.py --template mhr`, anchors alignment from the five facial anchors in the GLB extras);
+- the iris is recoloured on the `MHR_Eye` texture, skin tint strength 0.85.
+
+The pipeline code needed no per-template branch: every parametric-template test passes unchanged against MHR. One real gap showed up and is fixed: Teeth, Tongue and Mouth are separate meshes, so when the identity morph moved the lips back they stayed put and the teeth stood proud of the face. `glb_ops.set_head_geometry` now carries those meshes with the head (inverse-distance blend of the four nearest head vertices' displacement) on templates that declare `skinMeshes`; Wolf3D is untouched and the eyes stay fixed because the iris texture is aligned to the template anchors.
+
+### Atlas note
+
+Body and Head share one 2048 atlas, so the head UV island occupies one quarter of it. The painted face therefore has about half the linear texel density of Wolf3D's dedicated head texture. Face-only atlas repacking would raise it but would change the template UVs the wardrobe and sidecar depend on, so it is not done here.
+
+### Identity score, six benchmark faces
+
+`python -m eval.run_eval --local --photos <6 faces>` on CPU with the real MediaPipe models (no rembg, original image used), ISE as in `eval/identity_eval.py`, lower is better:
+
+- mhr: mean 0.1440, worst 0.1464
+- parametric: mean 0.1539, worst 0.1564
+- wolf3d: mean 0.1573, worst 0.1596
+
+MHR scores best, so there is no regression to explain. The 0.014 gap to wolf3d is small next to the 0.40 template floor, so read it as "no worse", not "much better". The `scripts/likeness-eval.mjs` path goes through the production API and therefore only reaches the template production runs; to score MHR it needs a worker URL, so use `eval.run_eval --url` on the staging revision (below).
+
+### Known limitation
+
+The morph is driven by MediaPipe's single-view depth. Against the MHR template it pulls the nose tip back by about 50 mm and the mean of the front-of-face vertices by about 14 mm on the benchmark photo, while eyes and mouth corners move about 4 mm. The face reads slightly flat from the front. This is the depth scale of the morph, shared by all templates, and tuning it touches the working wolf3d lane's behaviour, so it is left for an owner-reviewed change.
+
+### Tests and proof
+
+- `python -m pytest -q workers/avatar-reconstruction/test_mhr_reconstruction.py` pins the registry entry, the boot gate (a typo raises), the rig, the UV map, the neck seam, the iris recolour, the mouth-interior follow and a whole `face_pipeline.process` job on the benchmark photo. The image build also runs `smoke_test.py` with `RECON_TEMPLATE=mhr` (8 assertions, passing locally).
+- Viewer proof of a real reconstruction: [idle](img/mhr-recon-idle.png), [walk](img/mhr-recon-walk.png), [wave](img/mhr-recon-wave.png), [wardrobe](img/mhr-recon-wardrobe.png), [face neutral](img/mhr-recon-face-neutral.png), [face viseme_aa](img/mhr-recon-face-viseme-aa.png), [speaking](img/mhr-recon-speaking.png), numbers in [mhr-recon-proof.json](img/mhr-recon-proof.json). The speaking frame is real lipsync: a spoken clip sent through `v1.avatar.speak` drives the `LipsyncDriver` and the jaw, smile and funnel morphs.
+- UV map check: [mhr-uvmap-debug.png](img/mhr-uvmap-debug.png).
+
+### Staging
+
+Run by whoever holds gcloud access (this session had none):
+
+```
+gcloud builds submit workers/avatar-reconstruction --config workers/avatar-reconstruction/cloudbuild.staging.yaml --substitutions=_RECON_TEMPLATE=mhr,_TAG=mhr --project aerial-vehicle-466722-p5
+```
+
+It deploys a no-traffic tagged revision with `RECON_TEMPLATE=mhr`; production traffic and env are untouched. Then, against the tagged revision URL:
+
+```
+python -m eval.run_eval --photos eval/refs --url https://mhr---<service-host> --out eval/reports/staging-mhr.json
+```
+
+The image copies `mhr.glb` and the UV map and excludes `mhr_model.pt` and the `mhr_shape.npz` sidecar (`.dockerignore`).

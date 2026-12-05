@@ -63,7 +63,7 @@ and rejected: non-commercial Adobe weights, splat output, not mesh.
 
 ### Templates
 
-Two templates ship, and `RECON_TEMPLATE` picks one per process
+Three templates ship, and `RECON_TEMPLATE` picks one per process
 ([`recon_templates.py`](recon_templates.py)). Every name the pipeline addresses
 a template by (head mesh, skin / hair / eye materials, UV map path, how the eye
 is recoloured, how hard the skin is graded) lives in one `TemplateSpec` there;
@@ -73,7 +73,7 @@ no other module hardcodes a template's internals.
 |---|---|---|---|
 | `wolf3d` (default) | `templates/default.glb`, the Wolf3D avatar: `Wolf3D_Head` with 52 ARKit + 15 visemes, outfit and hair | `face_uv_map.json` | One body for every value |
 | `parametric` | `templates/parametric.glb`, the owned CC0 parametric body (Anny / MakeHuman) with a split `Head` mesh carrying the 52 ARKit shapes transferred from ICT-FaceKit (MIT) and 15 visemes composed from them | `face_uv_map.parametric.json` | `male` / `female` / `neutral` bake slider presets (gender, muscle, weight, height, hips), with the skeleton re-solved and the feet kept on the floor |
-| `mhr` (built, not yet selectable) | `templates/mhr.glb`, built from Meta's MHR (Apache-2.0): 52 canonical bones with fingers, split `Head` with 52 ARKit + 15 visemes (ICT-FaceKit transfer), generated eyes, teeth, tongue and mouth, and a 45-component identity sidecar `templates/mhr_shape.npz` applied by `mhr_shape.py` without the 696 MB model | UV map follows with the worker registration | `male` / `female` / `neutral` presets as MHR identity vectors with re-solved joints. Not registered in `recon_templates.py` yet. Source, rebuild, LOD table, corrective decision and proof: [docs/realism/mhr-template.md](../../docs/realism/mhr-template.md); attribution in `templates/mhr.NOTICE` |
+| `mhr` (staging only) | `templates/mhr.glb`, built from Meta's MHR (Apache-2.0): 52 canonical bones with fingers, split `Head` with 52 ARKit + 15 visemes (ICT-FaceKit transfer), generated eyes, teeth, tongue and mouth. The 45-component identity sidecar `templates/mhr_shape.npz` (applied by `mhr_shape.py` without the 696 MB model) stays out of the image until a shape-fit order needs it | `face_uv_map.mhr.json` (precomputed against its head; the image build regenerates it) | `male` / `female` / `neutral` presets as MHR identity vectors with re-solved joints. Selectable with `RECON_TEMPLATE=mhr`; production stays on `wolf3d`. Source, rebuild, LOD table, corrective decision, proof and the reconstruction results: [docs/realism/mhr-template.md](../../docs/realism/mhr-template.md); attribution in `templates/mhr.NOTICE` |
 
 The parametric template describes itself: its root `extras.reconstruction`
 holds the head mesh name, materials, the five facial anchors `precompute_uv.py`
@@ -87,8 +87,23 @@ node scripts/build-reconstruction-template.mjs
 python workers/avatar-reconstruction/precompute_uv.py --template parametric
 ```
 
-The Docker build regenerates both UV maps, runs `test_parametric_template.py`,
-and smoke-tests both templates, so neither can ship broken.
+The Docker build regenerates all three UV maps, runs `test_parametric_template.py`,
+and smoke-tests every template (a real photograph through `face_pipeline.process`),
+so none can ship broken. `test_mhr_reconstruction.py` pins the `mhr` registry entry,
+its UV map and morph, and runs a whole job on a real photo (needs the MediaPipe
+models; `python -m pytest -q test_mhr_reconstruction.py`).
+
+**Staging the MHR template.** The staging build deploys a no-traffic revision on its
+own tag, so production traffic and env are untouched:
+
+```bash
+gcloud builds submit workers/avatar-reconstruction \
+  --config workers/avatar-reconstruction/cloudbuild.staging.yaml \
+  --substitutions=_RECON_TEMPLATE=mhr,_TAG=mhr \
+  --project aerial-vehicle-466722-p5
+# then score it (shape ISE against the worker, same refs as the other templates):
+python -m eval.run_eval --photos eval/refs --url https://mhr---<service-host> --out eval/reports/staging-mhr.json
+```
 
 **Why `wolf3d` is still the default.** On the 40-face reference set the
 parametric template scores a lower mean ISE than Wolf3D (numbers and per-region
@@ -113,7 +128,7 @@ gcloud run services update avatar-reconstruction --region us-central1 --update-e
 | `GEOMETRY_MORPH` | no (`1`) | `0` skips the identity morph (texture only). |
 | `MAX_MORPH_YAW_DEG` | no (35) | Above this head yaw the morph is skipped: a single view cannot constrain the occluded half of a turned face. |
 | `PROJECTIVE_TEXTURE` | no (`1`) | `0` falls back to warp-only skin. |
-| `RECON_TEMPLATE` | no (`wolf3d`) | `wolf3d` or `parametric`; see [Templates](#templates). An unknown value fails the job loudly rather than reconstructing onto the wrong body. |
+| `RECON_TEMPLATE` | no (`wolf3d`) | `wolf3d`, `parametric` or `mhr`; see [Templates](#templates). An unknown value fails the job loudly rather than reconstructing onto the wrong body. |
 | `RECON_VIEW_SYNTHESIS` | no (`0`) | `1` enables synthesised views for the scalp, far cheek, ears and neck (see below). Off until `eval.texture_eval` passes. |
 | `RECON_VIEW_MODEL` | no (`gemini-2.5-flash-image`) | Vertex image model. A 404 retries once on `RECON_VIEW_FALLBACK_MODEL` (`gemini-3.1-flash-image`). |
 | `RECON_VIEW_BUDGET_S` | no (45) | Hard wall-clock cap for the whole batch of view requests. |

@@ -3,6 +3,12 @@
 	"entries": [
 		{
 			"date": "2026-12-05",
+			"title": "A new avatar body for selfie avatars is ready to try on staging",
+			"summary": "The selfie avatar builder can now put your face on the new MHR body, which comes with the full set of facial expressions, lip-sync shapes and the standard skeleton, so animations, speech and outfits work on it. The teeth and mouth now move with the face when it is reshaped. It scores slightly better on face likeness than the current bodies in our six-face test. It is staged for review and is not live yet.",
+			"tags": ["infra", "improvement"]
+		},
+		{
+			"date": "2026-12-05",
 			"title": "Avatar hair gets a real shine and cleaner edges",
 			"summary": "With realism on, card hair now shows two highlights like real hair: a bright one near the root and a tinted one towards the tips, stretched along the strands and recoloured when you change the hair colour in the wardrobe. Overlapping hair cards no longer pop or need sorting on devices with antialiasing, and devices without it keep the old cut-out edges. It works on both renderers, though the WebGPU renderer shows a simpler highlight. realism=off leaves hair exactly as before.",
 			"tags": ["feature", "improvement"]

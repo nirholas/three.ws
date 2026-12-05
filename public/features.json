@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-05T20:11:39.836Z",
+	"generated_at": "2026-12-05T22:06:36.315Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -6585,6 +6585,30 @@
 					"tags": [],
 					"showcase": false,
 					"priority": 0.7,
+					"job": null
+				},
+				{
+					"path": "/docs/splat-avatars",
+					"title": "Docs · Splat avatars (animated splat bodies)",
+					"description": "Animated, skinned Gaussian-splat avatars: the THREEWS_splat_avatar GLB format, .gvrm conversion, GPU dual-quaternion skinning on Spark, the idle, walk and wave clips, low-power splat budget, measurements and tests.",
+					"added": "2026-12-05",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.7,
+					"job": null
+				},
+				{
+					"path": "/docs/splat-avatar-creator",
+					"title": "Docs · Splat Avatar creator (scan to animated avatar)",
+					"description": "Turn a Gaussian-splat body scan (.ply, .spz, .splat, .sog) into a rigged, animated avatar: orientation, crop, pose detection from twelve views, skeleton fit, the quality report, consent, the splat_avatar save API and size limits, and the reasons a scan is refused.",
+					"added": "2026-12-05",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.6,
 					"job": null
 				},
 				{

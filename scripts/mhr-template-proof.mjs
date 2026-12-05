@@ -13,11 +13,19 @@
  *   npx vite --port 4893 --strictPort
  *   node scripts/mhr-template-proof.mjs [--base=http://localhost:4893] [--out=docs/realism/img]
  *
+ * To prove a reconstruction OUTPUT instead of the bare template, pass the GLB
+ * file the worker produced (served to the page through a route, so it need not
+ * live in the repo) and a speech recording to drive the live lipsync path:
+ *   node scripts/mhr-template-proof.mjs --file=/abs/avatar.glb --speech=/abs/speech.wav --name=mhr-recon
+ * The speech step plays the recording through the page's real playAudio path
+ * (LipsyncDriver on the audio analyser into AvatarMouthTarget) and samples the
+ * Head's mouth morph weights every frame; it fails if the jaw never opens.
+ *
  * Exits nonzero when a clip leaves the hands or spine still, when a morph target
  * moves no vertex, or when the page logs an error.
  */
 import { chromium } from 'playwright';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const args = Object.fromEntries(
@@ -27,7 +35,8 @@ const args = Object.fromEntries(
 	}),
 );
 const BASE = args.base || 'http://localhost:4893';
-const MODEL = args.model || '/workers/avatar-reconstruction/templates/mhr.glb';
+const MODEL = args.file ? '/__proof/avatar.glb' : args.model || '/workers/avatar-reconstruction/templates/mhr.glb';
+const SPEECH_URL = '/__proof/speech.audio';
 const OUT = path.resolve(args.out || 'docs/realism/img');
 const NAME = args.name || 'mhr';
 const CLIPS = (args.clips || 'idle,walk,wave').split(',');
@@ -78,6 +87,15 @@ function angle(a, b) {
 async function openPage(browser, clip, width, height, scale = 1) {
 	const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale });
 	await page.addInitScript(HOOK);
+	if (args.file) {
+		const glb = await readFile(path.resolve(args.file));
+		await page.route('**/__proof/avatar.glb', (r) => r.fulfill({ body: glb, contentType: 'model/gltf-binary' }));
+	}
+	if (args.speech) {
+		const speech = await readFile(path.resolve(args.speech));
+		const contentType = /\.wav$/i.test(args.speech) ? 'audio/wav' : 'audio/ogg';
+		await page.route('**/__proof/speech.audio', (r) => r.fulfill({ body: speech, contentType }));
+	}
 	const errors = [];
 	const note = (t) => { if (!NOISE.some((re) => re.test(t))) errors.push(t); };
 	page.on('console', (m) => { if (m.type() === 'error') note(m.text()); });
@@ -91,7 +109,7 @@ async function openPage(browser, clip, width, height, scale = 1) {
 
 async function main() {
 	await mkdir(OUT, { recursive: true });
-	const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+	const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 	const report = { model: MODEL, base: BASE, clips: {}, visemes: {}, errors: [] };
 	let failed = false;
 
@@ -178,6 +196,36 @@ async function main() {
 	await face.page.screenshot({ path: path.join(OUT, `${NAME}-face-viseme-aa.png`), clip: FACE_CLIP, timeout: 300_000 });
 	report.errors.push(...face.errors);
 	await face.page.close();
+
+	if (args.speech) {
+		const talk = await openPage(browser, 'idle', 900, 1200, 2);
+		await talk.page.waitForTimeout(3000);
+		const samples = [];
+		await talk.page.exposeFunction('__proofSample', (frame) => samples.push(frame));
+		await talk.page.evaluate(() => {
+			const head = window.__head();
+			const names = ['jawOpen', 'mouthSmileLeft', 'mouthFunnel'].filter((n) => n in head.morphTargetDictionary);
+			const tick = () => {
+				window.__proofSample(Object.fromEntries(names.map((n) => [n, head.morphTargetInfluences[head.morphTargetDictionary[n]]])));
+				requestAnimationFrame(tick);
+			};
+			requestAnimationFrame(tick);
+			window.postMessage({ type: 'v1.avatar.speak', audioUrl: '/__proof/speech.audio' }, window.location.origin);
+		});
+		const spokeBy = Date.now() + 90_000;
+		while (Date.now() < spokeBy && !samples.some((f) => f.jawOpen > 0.15)) await talk.page.waitForTimeout(200);
+		await talk.page.screenshot({ path: path.join(OUT, `${NAME}-speaking.png`), clip: FACE_CLIP, timeout: 300_000 });
+		await talk.page.waitForTimeout(3500);
+		const stat = (n) => {
+			const v = samples.map((f) => f[n] ?? 0);
+			return { max: +Math.max(...v).toFixed(3), mean: +(v.reduce((a, b) => a + b, 0) / v.length).toFixed(3), framesOver0_1: v.filter((x) => x > 0.1).length };
+		};
+		report.lipsync = { frames: samples.length, jawOpen: stat('jawOpen'), mouthSmileLeft: stat('mouthSmileLeft'), mouthFunnel: stat('mouthFunnel') };
+		if (report.lipsync.jawOpen.max < 0.15 || report.lipsync.jawOpen.framesOver0_1 < 5) failed = true;
+		report.errors.push(...talk.errors);
+		await talk.page.close();
+		console.log('lipsync', JSON.stringify(report.lipsync));
+	}
 	await browser.close();
 
 	if (report.errors.length) failed = true;
