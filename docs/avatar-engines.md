@@ -8,14 +8,14 @@ This is a reference surface, not an endorsement and not a leaderboard. It exists
 
 ## What the atlas covers
 
-24 engines across 5 families. The source of truth is [`src/avatar-engines-data.js`](../src/avatar-engines-data.js); the page ([`src/avatar-engines.js`](../src/avatar-engines.js)) renders straight from it with no network call, so the page and the data can never disagree.
+28 engines across 5 families. The source of truth is [`src/avatar-engines-data.js`](../src/avatar-engines-data.js); the page ([`src/avatar-engines.js`](../src/avatar-engines.js)) renders straight from it with no network call, so the page and the data can never disagree.
 
 | Family | Entries | What it collects |
 | --- | --- | --- |
 | Photoreal head avatars | 5 | Gaussian-splat and neural-field heads reconstructed from video, the current state of the art for realistic faces |
-| Image to 3D human | 5 | One photo (or a few) into a posed, clothed, textured 3D human you can rig |
+| Image to 3D human | 7 | One photo (or a few) into a posed, clothed, textured 3D human you can rig |
 | Text / image to 3D avatar | 5 | Generative pipelines that author a whole avatar from a prompt, the lane Forge lives in |
-| Parametric body and face models | 4 | The statistical human models nearly every method above is built on, the foundation layer |
+| Parametric body and face models | 6 | The statistical human models nearly every method above is built on, the foundation layer |
 | Production and interop | 5 | Battle-tested avatar formats and platforms, the rigs three.ws already loads and animates |
 
 The counters in the page header are derived, not typed: total entries, family count, how many are live in three.ws, and how many permit commercial use.
@@ -62,7 +62,7 @@ Mesh and glTF output can be animated by the skinned-mesh pipeline. Gaussian and 
 
 Each entry also carries an `integrationNote`, one sentence naming the specific three.ws surface or bone-mapping involved, so `reference` never reads as a shrug.
 
-The current distribution is 3 `live`, 2 `interop`, 3 `splat`, and 16 `reference`. That last number is the point of the atlas: most of the highest-fidelity work in this field is research code under a non-commercial license, and three.ws deliberately does **not** wire any of it into the paid generation backend. Only commercial-use mesh engines deep-link into the live pipeline. Non-commercial research engines are surfaced with their repository and paper for self-hosted and academic use, and that is the whole extent of the relationship.
+The current distribution is 3 `live`, 3 `interop`, 3 `splat`, and 19 `reference`. Most of the highest-fidelity work in this field is research code under a non-commercial license, and three.ws deliberately does **not** wire any of it into the paid generation backend. Only commercial-use mesh engines deep-link into the live pipeline. Non-commercial research engines are surfaced with their repository and paper for self-hosted and academic use, and that is the whole extent of the relationship. Commercially clean engines that three.ws has not wired yet (MHR, SAM 3D Body, gaussian-vrm) also sit at `reference`, and their `integrationNote` says they are under evaluation until a product surface uses them.
 
 ## The registry
 
@@ -87,6 +87,8 @@ Every field below is reproduced from [`src/avatar-engines-data.js`](../src/avata
 | ICON | Xiu et al. · Max Planck | 2022 | mesh | Non-commercial research (Max Planck) | No | reference | GPU inference |
 | SiTH | Ho et al. · ETH Zürich | 2024 | mesh | Non-commercial research | No | reference | GPU inference (diffusion) |
 | PIFu | Saito et al. · USC / Meta | 2019 | mesh | Custom research (non-commercial) | No | reference | GPU inference |
+| SAM 3D Body | Meta AI | 2026 | parametric | SAM License (code and checkpoints): commercial use allowed worldwide, attribution required, gated on Hugging Face | Yes | reference | GPU inference (840M and 631M checkpoints) |
+| gaussian-vrm | naruya | 2025 | gaussian | MIT (source code only; the repo assets directory is research-only and not used) | Yes | reference | Client (WebGL) |
 
 ### Text / image to 3D avatar
 
@@ -106,6 +108,8 @@ Every field below is reproduced from [`src/avatar-engines-data.js`](../src/avata
 | SMPL | Loper et al. · Max Planck | 2015 | parametric | Non-commercial research (Max Planck) | No | reference | CPU/GPU (real-time) |
 | FLAME | Li et al. · Max Planck | 2017 | parametric | Non-commercial research (Max Planck) | No | reference | CPU/GPU (real-time) |
 | STAR | Osman et al. · Max Planck | 2020 | parametric | Non-commercial research (Max Planck) | No | reference | CPU/GPU (real-time) |
+| MHR (Momentum Human Rig) | Meta Reality Labs | 2025 | parametric | Apache-2.0 (model, weights and release assets) | Yes | reference | CPU/GPU (real-time) |
+| Anny | NAVER LABS Europe | 2025 | parametric | Apache-2.0 (code), CC0 (MakeHuman data); the SMPL-X topology download is non-commercial and not used | Yes | interop | CPU/GPU (real-time) |
 
 ### Production and interop
 
@@ -163,6 +167,7 @@ To add an engine, append an entry to `ENGINES` in [`src/avatar-engines-data.js`]
 
 ## Related
 
+- [Realism licence register](./realism/licences.md): the upstream licence file, verification date, attribution text and exclusions for MHR, SAM 3D Body, Anny, gaussian-vrm and the other realism dependencies, plus the banned list.
 - [Splat Viewer](./splat.md): where the Gaussian-splat output of the `splat` engines actually renders in the browser.
 - [Scene Capture](./capture.md): the three.ws side of reconstruction, turning real video into 3D, adjacent to the photoreal-head family here.
 - [Forge](./forge.md): the live commercial generation pipeline, which the one `live` text-to-avatar engine powers.

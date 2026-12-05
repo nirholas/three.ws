@@ -60,7 +60,7 @@ Orders 888 to 892 each add one feature behind the same switch. The first order t
 
 **Banned (non-commercial or registration-gated):** FLAME, BFM, SMPL, SMPL-X, SMPL-H, MANO, STAR, and any model whose weights carry those licences, which covers many face and body papers that build on them. If an upstream repo pulls one of these in, find the MHR path or the ICT-FaceKit path instead. Never vendor it. The MHR to SMPL converter in pip `mhr` must never be called, because its output is SMPL topology.
 
-**The October note is wrong.** `docs/research/oss-landscape-2026-10-notes/3d-generation.md` says SAM 3D Body emits MHR "which Meta distributes under the SAM License". MHR is Apache-2.0. Order 887 corrects it.
+**The October note was corrected 2026-12-05** (order 887): MHR is Apache-2.0 and only SAM 3D Body's own code and checkpoints are under the SAM License. The verified register is `docs/realism/licences.md`.
 
 ## The one owner action (batched to 899)
 

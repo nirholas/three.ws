@@ -34,7 +34,7 @@ There is no neutral, independent 2026 leaderboard that ranks every open model; t
 **Meta SAM 3D Objects and SAM 3D Body**
 - facebookresearch/sam-3d-objects: 7,496 stars (2026-10-09), SAM License (worldwide commercial, no MAU gate; Trade Control and attribution clauses). [Source](https://github.com/facebookresearch/sam-3d-objects/blob/HEAD/LICENSE)
 - SAM 3D Objects reconstructs shape, texture and scene layout from a single real-world photo and exports Gaussian splats; Meta reports a 5:1 human-preference win rate over prior methods; the SA-3DAO benchmark of 1,000 artist-made objects and a Hugging Face leaderboard were published June 2, 2026, and the encoder weights on June 1, 2026. [Source](https://github.com/facebookresearch/sam-3d-objects); [Source](https://huggingface.co/facebook/sam-3d-objects)
-- facebookresearch/sam-3d-body: 3,602 stars (2026-10-09), SAM License; outputs the Meta Human Rig (MHR) parametric body from a single image; CVPR 2026. [Source](https://github.com/facebookresearch/sam-3d-body)
+- facebookresearch/sam-3d-body: 3,602 stars (2026-10-09), SAM License for its code and checkpoints; outputs the Meta Human Rig (MHR) parametric body from a single image (MHR itself is Apache-2.0, see the correction below); CVPR 2026. [Source](https://github.com/facebookresearch/sam-3d-body)
 
 **Other MIT / Apache image-to-3D models**
 - VAST-AI-Research/TripoSG: 1,822 stars (2026-10-09), MIT (already used by three.ws). [Source](https://github.com/VAST-AI-Research/TripoSG/blob/HEAD/LICENSE)
@@ -121,7 +121,8 @@ Rigging: VAST's SkinTokens/TokenRig (MIT, Feb 2026) is the state of the art for 
 - OpenMotionLab/MotionGPT: 1,975 stars (2026-10-09), MIT. [Source](https://github.com/OpenMotionLab/MotionGPT)
 - NVlabs/GENMO (renamed GEM): 522 stars (2026-10-09), NVIDIA OneWay Noncommercial. [Source](https://github.com/NVlabs/GENMO/blob/HEAD/LICENSE)
 - zju3dv/GVHMR: 2,087 stars (2026-10-09), non-commercial research license. [Source](https://github.com/zju3dv/GVHMR/blob/HEAD/LICENSE)
-- facebookresearch/sam-3d-body emits the MHR (Meta Human Rig) parametric body, an alternative to SMPL that Meta distributes under the SAM License rather than MPI's registration terms. [Source](https://github.com/facebookresearch/sam-3d-body)
+- facebookresearch/sam-3d-body emits the MHR (Meta Human Rig, Momentum Human Rig) parametric body, an alternative to SMPL with no registration gate. The split is: the MHR model and its weights are Apache-2.0 (`facebookresearch/MHR`), while SAM 3D Body's own code and checkpoints are under the SAM License. [Source](https://github.com/facebookresearch/sam-3d-body)
+- Corrected 2026-12-05: the October text said MHR itself was distributed under the SAM License. It is not. The `LICENSE` of [facebookresearch/MHR](https://github.com/facebookresearch/MHR/blob/main/LICENSE) is Apache-2.0, and so is the `assets/LICENSE.txt` inside the v1.2.2 release `assets.zip` (198,943,157 bytes) that carries the weights. SAM 3D Body's [LICENSE](https://github.com/facebookresearch/sam-3d-body/blob/main/LICENSE) is the SAM License (Last Updated November 19, 2025). Verified per project in [docs/realism/licences.md](../../realism/licences.md).
 
 ### Inferences
 - SkinTokens is the right upgrade for the "rig anything" gap (quadrupeds, creatures, props with articulation) that Meshy and Tripo advertise and three.ws's humanoid-only Make-It-Animatable lane cannot serve; MIT, GLB in/out, 14 GB VRAM fits existing L4/A10-class workers. Verdict: adopt code and weights as a second rig lane behind a "humanoid vs non-humanoid" classifier, keep Make-It-Animatable for humanoids (it gives Mixamo bones + blendshapes, which SkinTokens does not).
@@ -193,7 +194,7 @@ The commercial leaders have converged on the same bundle: sub-15-second textured
 |---|---|---|---|---|---|---|
 | microsoft/TRELLIS.2 | 11,509 | MIT | MIT (HF) | Yes | 4B O-Voxel, PBR, 1536^3, 3-60 s H100 | Adopt code+weights |
 | facebookresearch/sam-3d-objects | 7,496 | SAM License | SAM License | Yes (Trade Control clauses) | Real-photo shape+texture+layout, splats, SA-3DAO | Adopt code+weights |
-| facebookresearch/sam-3d-body | 3,602 | SAM License | SAM License | Yes | MHR body from one image | Adopt for avatar reconstruction |
+| facebookresearch/sam-3d-body | 3,602 | SAM License | SAM License (the MHR body it outputs is Apache-2.0) | Yes | MHR body from one image | Adopt for avatar reconstruction |
 | TencentARC/Pixal3D | 2,435 | MIT | MIT | Yes | Pixel-aligned, SIGGRAPH 2026, fresh | Bake-off then adopt |
 | wgsxm/PartCrafter | 2,488 | MIT | MIT | Yes | Part-level meshes from one image | Adopt code+weights |
 | Tencent-Hunyuan/Hunyuan3D-2 / 2.1 | 15,037 / 4,147 | Tencent community | Tencent community | No (EU/UK/SK excluded, 1M MAU) | Best open PBR painter | Already covered; add geo-gate |

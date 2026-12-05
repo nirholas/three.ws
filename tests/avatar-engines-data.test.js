@@ -120,3 +120,31 @@ describe('avatar-engines dataset', () => {
 		}
 	});
 });
+
+describe('realism licence register entries', () => {
+	const REGISTER = 'https://github.com/nirholas/three.ws/blob/main/docs/realism/licences.md';
+	const byId = (id) => ENGINES.find((e) => e.id === id);
+
+	it('lists MHR, SAM 3D Body, gaussian-vrm and Anny, each linking the licence register', () => {
+		for (const id of ['mhr', 'sam-3d-body', 'gaussian-vrm', 'anny']) {
+			const e = byId(id);
+			expect(e, `${id} missing from the catalog`).toBeDefined();
+			expect(e.links.docs, `${id}: no link to the licence register`).toBe(REGISTER);
+			expect(e.commercial, `${id}: verified commercial-clean`).toBe(true);
+		}
+	});
+
+	it('states the verified licence split for MHR and SAM 3D Body', () => {
+		expect(byId('mhr').license).toMatch(/Apache-2\.0/);
+		expect(byId('mhr').license).not.toMatch(/SAM License/);
+		expect(byId('sam-3d-body').license).toMatch(/SAM License/);
+		expect(byId('gaussian-vrm').license).toMatch(/assets/i);
+	});
+
+	it('claims no live integration for engines that are not wired into a product surface', () => {
+		for (const id of ['mhr', 'sam-3d-body', 'gaussian-vrm']) {
+			expect(['live', 'forge'], `${id} claims an integration that is not on disk`).not.toContain(byId(id).integration);
+			expect(byId(id).integrationNote).toMatch(/under evaluation/i);
+		}
+	});
+});
