@@ -29,6 +29,10 @@ const ENV = {
 	GCP_RECONSTRUCTION_KEY: 'test-gcp-key',
 	NVIDIA_API_KEY: 'nvapi-test',
 	JWT_SECRET: 'test-jwt-secret-at-least-32-characters-long',
+	// Dozens of handovers run in one process here, faster than any real burst.
+	// The per-lane handover budget has its own tests (forge-failover-truth-table);
+	// this file is about the territory rule, so the budget never binds.
+	FORGE_HANDOVER_LANE_LIMIT: '100000',
 };
 const LANE_ENV = {
 	trellis2: ['MODEL_TRELLIS2_URL', 'https://trellis2.example.run.app'],
@@ -87,13 +91,21 @@ vi.mock('../../api/_lib/forge-store.js', () => ({
 	runWithCreationContext: (_facts, fn) => fn(),
 }));
 
-vi.mock('../../api/_lib/forge-lane-health.js', () => ({
+vi.mock('../../api/_lib/forge-lane-health.js', async () => {
+	const markLaneUnhealthy = vi.fn(async () => {});
+	return {
 	laneHealthSnapshot: vi.fn(async () => ({ statusMap: {}, byId: {} })),
-	markLaneUnhealthy: vi.fn(async () => {}),
+	markLaneUnhealthy,
+	// The handlers cool a refusing lane through this wrapper (it picks the pause
+	// length); it lands on markLaneUnhealthy exactly like the real one.
+	coolLaneAfterSubmitFailure: vi.fn(async (id) => markLaneUnhealthy(id)),
+	// No lane is cooled by another request in these tests.
+	laneCooling: vi.fn(async () => false),
 	hfLaneCooling: vi.fn(async () => false),
 	HF_LANE_COOLDOWN_SECONDS: 300,
 	laneCooldownKey: (id) => `forge-lane:${id}`,
-}));
+	};
+});
 
 vi.mock('../../api/_lib/forge-image-validate.js', () => ({
 	validateForgeImage: vi.fn(async () => ({ ok: true })),
