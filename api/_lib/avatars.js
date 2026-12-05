@@ -346,11 +346,16 @@ export async function deleteAvatar({ id, userId }) {
 	const rows = await sql`
 		update avatars set deleted_at = now()
 		where id = ${id} and owner_id = ${userId} and deleted_at is null
-		returning storage_key, thumbnail_key, visibility
+		returning storage_key, thumbnail_key, visibility, source_meta
 	`;
 	const row = rows[0];
 	if (!row) return false;
 	announceIndexNow('avatar', id, { indexable: false, wasPublic: row.visibility === 'public', reason: 'delete', source: 'avatar' });
+	// A scanned splat avatar that hit the minors screen is evidence: the row is
+	// soft-deleted for the owner but the objects are kept for the operator
+	// (same test as splatAvatarPreserved in splat-avatar-store.js, inlined so
+	// this widely imported module does not load the vision chain).
+	if (row.source_meta?.splat_avatar?.moderation?.csam === true) return true;
 	// Fire-and-forget object delete — DB row is source of truth.
 	queueMicrotask(async () => {
 		let keys;

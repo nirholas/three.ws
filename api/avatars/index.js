@@ -15,10 +15,20 @@ import { parse, createAvatarBody } from '../_lib/validate.js';
 import { recordEvent } from '../_lib/usage.js';
 import { markActivated } from '../_lib/activation.js';
 import { dispatchWebhooks } from '../_lib/webhook-dispatch.js';
+import { prepareSplatAvatarCreate, alertSplatAvatarBlocked, SplatAvatarError } from '../_lib/splat-avatar-store.js';
 import { z } from 'zod';
 
 const createWithStorage = createAvatarBody.extend({
 	storage_key: z.string().min(1).max(512),
+	// A rigged Gaussian-splat avatar from /splat-avatar: consent, the rendered
+	// views for the safety screen, and the fit's quality report.
+	splat_avatar: z
+		.object({
+			consent: z.object({ subject: z.string(), version: z.string(), accepted: z.boolean() }),
+			views: z.array(z.string().max(300_000)).min(1).max(4),
+			quality: z.record(z.any()).optional(),
+		})
+		.optional(),
 });
 
 export default wrap(async (req, res) => {
@@ -71,6 +81,27 @@ async function handleCreate(req, res) {
 	if (Number(head.ContentLength) !== body.size_bytes) {
 		return error(res, 400, 'size_mismatch', 'size_bytes does not match uploaded object');
 	}
+
+	// A scanned splat avatar: validate the stored file, record the likeness
+	// consent, and screen the renders before deciding how visible it may be.
+	let splat = null;
+	if (body.splat_avatar) {
+		try {
+			splat = await prepareSplatAvatarCreate({
+				storageKey: body.storage_key,
+				sizeBytes: body.size_bytes,
+				requestedVisibility: body.visibility,
+				splat: body.splat_avatar,
+			});
+		} catch (err) {
+			if (err instanceof SplatAvatarError) return error(res, err.status, err.code, err.message);
+			throw err;
+		}
+		body.source_meta = { ...(body.source_meta || {}), ...splat.sourceMeta };
+		body.visibility = splat.visibility;
+		body.tags = [...new Set([...(body.tags || []), 'splat-avatar'])].slice(0, 20);
+	}
+	delete body.splat_avatar;
 
 	// Attempt to read sha256 from R2 (only present if the browser upload included it).
 	// Use ChecksumMode: ENABLED for a lightweight HEAD — no body download.
@@ -128,6 +159,8 @@ async function handleCreate(req, res) {
 		input: body,
 		storageKey: body.storage_key,
 	});
+
+	if (splat) queueMicrotask(() => alertSplatAvatarBlocked({ avatarId: avatar.id, userId: auth.userId, moderation: splat.moderation }));
 
 	dispatchWebhooks({
 		userId: auth.userId,
@@ -193,7 +226,7 @@ async function handleCreate(req, res) {
 	// First win: a real avatar in hand. Activates the account once (and pays the
 	// two-sided referral reward if this user was referred). Fire-and-forget.
 	queueMicrotask(() => markActivated(auth.userId, { source: 'avatar_create', meta: { avatarId: avatar.id } }));
-	return json(res, 201, { avatar });
+	return json(res, 201, splat ? { avatar, moderation: { verdict: splat.moderation.verdict } } : { avatar });
 }
 
 async function resolveAuth(req, requiredScope) {

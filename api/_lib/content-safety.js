@@ -116,6 +116,35 @@ export async function screenImage(imageUrl, { timeoutMs = 25_000, describe = des
 }
 
 /**
+ * Screen one image held as bytes: a render made in the browser that has no
+ * public URL (the splat-avatar creator's views). Same rubric, same fail-closed
+ * shape as screenImage. Never throws.
+ * @param {string} imageBase64 raw base64, no data: prefix
+ * @param {string} [mimeType]
+ * @returns {Promise<{ checked: boolean, flagged: boolean, categories: string[], model?: string, error?: string }>}
+ */
+export async function screenImageData(imageBase64, mimeType = 'image/jpeg', { timeoutMs = 25_000, describe = describeImage, configured = visionConfigured } = {}) {
+	if (typeof imageBase64 !== 'string' || !imageBase64) return { checked: false, flagged: false, categories: [], error: 'no_image' };
+	if (!configured()) return { checked: false, flagged: false, categories: [], error: 'vision_unconfigured' };
+	try {
+		const out = await describe({
+			prompt: IMAGE_PROMPT,
+			imageBase64,
+			mimeType,
+			maxTokens: 160,
+			timeoutMs,
+			deadlineMs: timeoutMs + 5000,
+			accept: parseImageRubric,
+			track: { tool: 'api/_lib/content-safety' },
+		});
+		const categories = IMAGE_RUBRIC.filter((k) => out.accepted[k] === true);
+		return { checked: true, flagged: categories.length > 0, categories, model: out.model };
+	} catch (err) {
+		return { checked: false, flagged: false, categories: [], error: String(err?.message || err).slice(0, 200) };
+	}
+}
+
+/**
  * Screen the prompt text with NemoGuard. Never throws. Empty text is not a
  * signal: a model with no prompt is judged on its image alone.
  * @returns {Promise<{ checked: boolean, flagged: boolean, categories: string[], skipped?: boolean, error?: string, model?: string }>}

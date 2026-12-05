@@ -22,6 +22,7 @@ import { z } from 'zod';
 import { refuseIfRestricted } from '../_lib/vroid/license-gate.js';
 import { avatarVisibility, avatarAppearance, parse, isUuid } from '../_lib/validate.js';
 import { dispatchWebhooks } from '../_lib/webhook-dispatch.js';
+import { splatShareBlocked, rescreenSplatAvatar, alertSplatAvatarBlocked, splatModerationOf } from '../_lib/splat-avatar-store.js';
 
 const MODEL_CATEGORY_VALUES = ['avatar', 'accessory', 'item', 'scene', 'creature', 'vehicle', 'other'];
 
@@ -130,8 +131,29 @@ export default wrap(async (req, res) => {
 		// redistribution rights, and changing its look needs modification rights.
 		const sharing = patch.visibility === 'public' || patch.visibility === 'unlisted';
 		if (sharing || appearanceChanged) {
-			const sourceMeta = await ownedSourceMeta(id, auth.userId);
+			let sourceMeta = await ownedSourceMeta(id, auth.userId);
 			if (sharing && refuseIfRestricted(res, sourceMeta, 'export')) return;
+			// A scanned splat avatar is shared only after a clean safety screen.
+			// An undecided screen is retried once on its stored render first.
+			if (sharing && splatShareBlocked(sourceMeta)) {
+				const updated = await rescreenSplatAvatar({ sourceMeta, thumbnailKey: await ownedThumbnailKey(id, auth.userId) });
+				if (updated) {
+					await sql`update avatars set source_meta = ${JSON.stringify(updated)}::jsonb where id = ${id} and owner_id = ${auth.userId}`;
+					sourceMeta = updated;
+					queueMicrotask(() => alertSplatAvatarBlocked({ avatarId: id, userId: auth.userId, moderation: splatModerationOf(updated) }));
+				}
+				if (splatShareBlocked(sourceMeta)) {
+					const verdict = splatModerationOf(sourceMeta).verdict;
+					return error(
+						res,
+						403,
+						'splat_avatar_unscreened',
+						verdict === 'blocked'
+							? 'this scanned avatar did not pass the content screen, so it stays private'
+							: 'the content screen could not check this scanned avatar yet; it stays private until it can, so try sharing again in a few minutes',
+					);
+				}
+			}
 			if (appearanceChanged && refuseIfRestricted(res, sourceMeta, 'modify')) return;
 		}
 
@@ -214,6 +236,13 @@ export default wrap(async (req, res) => {
 
 const MAX_GLB_BYTES = 25 * 1024 * 1024;
 const VALID_GLB_TYPES = new Set(['model/gltf-binary', 'application/octet-stream']);
+
+async function ownedThumbnailKey(id, userId) {
+	const [row] = await sql`
+		select thumbnail_key from avatars where id = ${id} and owner_id = ${userId} and deleted_at is null limit 1
+	`;
+	return row?.thumbnail_key ?? null;
+}
 
 async function ownedSourceMeta(id, userId) {
 	const [row] = await sql`

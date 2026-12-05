@@ -30,6 +30,10 @@ const MESSAGES = {
 		title: 'No person found in this scan',
 		fix: 'Upload a scan of one standing person, whole body in frame, and make sure the crop box surrounds them.',
 	},
+	multiple_people: {
+		title: 'More than one person is in the scan',
+		fix: 'Tighten the crop box around one person, or rescan with only the subject in the capture area.',
+	},
 	partial_body: {
 		title: 'Part of the body is missing',
 		fix: 'Rescan with the whole body in frame, from the top of the head to the feet, and walk all the way around.',

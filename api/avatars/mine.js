@@ -32,6 +32,8 @@ export function slimAvatar(av, storageMode) {
 		thumb_url: `${env.APP_ORIGIN}/api/avatars/${av.id}/thumb`,
 		created_at: av.created_at,
 		size_bytes: av.size_bytes ?? null,
+		// 'splat_avatar' for a rigged Gaussian-splat scan, null for a mesh GLB.
+		kind: av.source_meta?.kind ?? null,
 		// Flattened storage state, so the dashboard settings page can render an
 		// R2-vs-IPFS row per avatar without a per-avatar /storage-mode request.
 		// The attestation block stays out: it is chain provenance, not storage,
