@@ -1,0 +1,273 @@
+// Hair shading (src/shared/realism/hair-shading.js and its TSL twin): the GLSL
+// patch, the registry wiring on shipped-style hair meshes, alpha-to-coverage per
+// MSAA setting, the wardrobe tint, and the WebGPU node material.
+import { describe, it, expect } from 'vitest';
+import {
+	Group,
+	Mesh,
+	BufferGeometry,
+	Float32BufferAttribute,
+	MeshPhysicalMaterial,
+	MeshStandardMaterial,
+	Texture,
+	Color,
+	ShaderChunk,
+} from 'three';
+import { MeshPhysicalNodeMaterial } from 'three/webgpu';
+import * as tsl from 'three/tsl';
+import { applyRealismFeatures, listRealismFeatures } from '../src/shared/realism/features.js';
+import {
+	hairShadingPatch,
+	hairShadingFeature,
+	secondaryTint,
+	HAIR_PATCH_ID,
+	PRIMARY_SHIFT,
+	SECONDARY_SHIFT,
+} from '../src/shared/realism/hair-shading.js';
+import { applyHairShadingTSL, removeHairShadingTSL, hairShadingSource } from '../src/shared/realism/hair-shading-tsl.js';
+import { STRAND_ATTRIBUTE } from '../src/shared/realism/hair-direction.js';
+import { listMaterialPatches, hasMaterialPatch } from '../src/shared/realism/material-hooks.js';
+import { applyAvatarMaterialRealism } from '../src/shared/avatar-material-realism.js';
+import { resolveRealismOptions } from '../src/shared/realism/options.js';
+
+function hairGeometry() {
+	const g = new BufferGeometry();
+	g.setAttribute('position', new Float32BufferAttribute([0, 1, 0, 0.2, 1, 0, 0, 0, 0, 0.2, 0, 0], 3));
+	g.setAttribute('normal', new Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
+	g.setAttribute('uv', new Float32BufferAttribute([0, 0, 1, 0, 0, 1, 1, 1], 2));
+	g.setIndex([0, 2, 1, 1, 2, 3]);
+	return g;
+}
+
+function hairMaterial({ cutout = true } = {}) {
+	const m = new MeshPhysicalMaterial({ name: 'Wolf3D_Hair', roughness: 0.4 });
+	m.color = new Color(0x3b2417);
+	if (cutout) {
+		m.map = new Texture();
+		m.alphaTest = 0.35;
+	}
+	return m;
+}
+
+function avatar(material = hairMaterial(), name = 'Wolf3D_Hair') {
+	const root = new Group();
+	const hair = new Mesh(hairGeometry(), material);
+	hair.name = name;
+	root.add(hair);
+	return { root, hair, material };
+}
+
+const vertexSource = '#include <beginnormal_vertex>\nvoid main() {\n#include <defaultnormal_vertex>\n}';
+const fragmentSource =
+	'uniform float x;\nvoid main() {\n#include <alphatest_fragment>\n#include <aomap_fragment>\n}';
+
+function compile(material) {
+	const shader = { vertexShader: vertexSource, fragmentShader: fragmentSource, uniforms: {} };
+	material.onBeforeCompile(shader, {});
+	return shader;
+}
+
+const on = (extra = {}) => ({ ...resolveRealismOptions(), ...extra });
+
+describe('hair shading patch', () => {
+	it('carries the strand tangent through skinning into the fragment shader', () => {
+		const shader = { vertexShader: vertexSource, fragmentShader: fragmentSource, uniforms: {} };
+		hairShadingPatch().apply(shader);
+		const { vertexShader } = shader;
+		expect(vertexShader).toContain(`attribute vec3 ${STRAND_ATTRIBUTE};`);
+		expect(vertexShader).toContain('skinMatrix * vec4( hairObjT, 0.0 )');
+		expect(vertexShader.indexOf('#include <defaultnormal_vertex>')).toBeLessThan(vertexShader.indexOf('vHairT ='));
+	});
+
+	it('adds two Kajiya-Kay lobes with the root and tip shifts, before the ambient occlusion chunk', () => {
+		const shader = { vertexShader: vertexSource, fragmentShader: fragmentSource, uniforms: {} };
+		hairShadingPatch().apply(shader);
+		const f = shader.fragmentShader;
+		expect(f).toContain('float hairKK(');
+		expect(f).toContain(PRIMARY_SHIFT.toFixed(4));
+		expect(f).toContain(SECONDARY_SHIFT.toFixed(4));
+		expect(PRIMARY_SHIFT).toBeLessThan(0); // towards the root
+		expect(SECONDARY_SHIFT).toBeGreaterThan(0); // towards the tip
+		expect(f).toContain('reflectedLight.directSpecular += hairSpec;');
+		expect(f).toContain('getIBLRadiance(hairV, n1');
+		expect(f).toContain('getIBLRadiance(hairV, n2');
+		expect(f.indexOf('reflectedLight.indirectSpecular')).toBeLessThan(f.lastIndexOf('#include <aomap_fragment>'));
+	});
+
+	it('tints the secondary lobe from the live albedo, not from a baked uniform', () => {
+		const shader = { vertexShader: vertexSource, fragmentShader: fragmentSource, uniforms: {} };
+		hairShadingPatch().apply(shader);
+		expect(shader.fragmentShader).toContain('vec3 hairTint = diffuseColor.rgb / max(');
+		expect(Object.keys(shader.uniforms)).toEqual([]);
+	});
+
+	it('uses hard-edged alpha test by default and swaps in coverage alpha only when asked', () => {
+		const plain = { vertexShader: vertexSource, fragmentShader: fragmentSource, uniforms: {} };
+		hairShadingPatch().apply(plain);
+		expect(plain.fragmentShader).toContain('#include <alphatest_fragment>');
+
+		const cov = { vertexShader: vertexSource, fragmentShader: fragmentSource, uniforms: {} };
+		hairShadingPatch({ alphaCoverage: true, cutoff: 0.5 }).apply(cov);
+		expect(cov.fragmentShader).not.toContain('#include <alphatest_fragment>');
+		expect(cov.fragmentShader).toContain('fwidth(diffuseColor.a)');
+		expect(cov.fragmentShader).toContain('- 0.5000) / hairAw');
+	});
+
+	it('changes the program cache key with the transparency mode', () => {
+		expect(hairShadingPatch().key).not.toBe(hairShadingPatch({ alphaCoverage: true }).key);
+		expect(hairShadingPatch({ alphaCoverage: true, cutoff: 0.3 }).key).not.toBe(
+			hairShadingPatch({ alphaCoverage: true, cutoff: 0.5 }).key,
+		);
+	});
+
+	it('only uses lighting symbols that three r187 ships', () => {
+		for (const fn of ['getDirectionalLightInfo', 'getPointLightInfo', 'getSpotLightInfo', 'getSunLightInfo']) {
+			expect(ShaderChunk.lights_pars_begin).toContain(fn);
+		}
+		expect(ShaderChunk.envmap_physical_pars_fragment).toContain('getIBLRadiance(');
+		expect(ShaderChunk.skinnormal_vertex).toContain('mat4 skinMatrix');
+	});
+});
+
+describe('hair shading feature', () => {
+	it('registers for the hair class on both backends under the hair key', () => {
+		const f = listRealismFeatures().find((x) => x.id === HAIR_PATCH_ID);
+		expect(f).toBeTruthy();
+		expect(f).toMatchObject({ key: 'hair', classes: ['hair'], backends: ['webgl', 'webgpu'] });
+	});
+
+	it('patches the hair material, writes the tangent attribute, and removes cleanly when switched off', () => {
+		const { root, hair, material } = avatar();
+		expect(applyRealismFeatures(root, on(), { backend: 'webgl', msaa: 4 })).toBeGreaterThan(0);
+		expect(hasMaterialPatch(material, HAIR_PATCH_ID)).toBe(true);
+		expect(hair.geometry.getAttribute(STRAND_ATTRIBUTE)).toBeTruthy();
+		expect(compile(material).fragmentShader).toContain('hairKK');
+
+		applyRealismFeatures(root, on({ hair: false }), { backend: 'webgl', msaa: 4 });
+		expect(listMaterialPatches(material)).not.toContain(HAIR_PATCH_ID);
+		expect(material.alphaToCoverage).toBe(false);
+		expect(material.alphaTest).toBe(0.35);
+	});
+
+	it('enables alpha-to-coverage with 4 MSAA samples and keeps the alpha test below that', () => {
+		const withMsaa = avatar();
+		applyRealismFeatures(withMsaa.root, on(), { backend: 'webgl', msaa: 4 });
+		expect(withMsaa.material.alphaToCoverage).toBe(true);
+		expect(compile(withMsaa.material).fragmentShader).toContain('fwidth(diffuseColor.a)');
+
+		const lowPower = avatar();
+		applyRealismFeatures(lowPower.root, on(), { backend: 'webgl', msaa: 2 });
+		expect(lowPower.material.alphaToCoverage).toBe(false);
+		expect(compile(lowPower.material).fragmentShader).toContain('#include <alphatest_fragment>');
+
+		const none = avatar();
+		applyRealismFeatures(none.root, on(), { backend: 'webgl' });
+		expect(none.material.alphaToCoverage).toBe(false);
+	});
+
+	it('drops back from coverage alpha when MSAA turns off, and keeps depth writes on', () => {
+		const { root, material } = avatar();
+		applyRealismFeatures(root, on(), { backend: 'webgl', msaa: 4 });
+		applyRealismFeatures(root, on(), { backend: 'webgl', msaa: 0 });
+		expect(material.alphaToCoverage).toBe(false);
+		expect(material.depthWrite).toBe(true);
+		expect(material.transparent).toBe(false);
+	});
+
+	it('leaves a material with no cutout texture alone for alpha, but still shades it', () => {
+		const { root, material } = avatar(hairMaterial({ cutout: false }));
+		applyRealismFeatures(root, on(), { backend: 'webgl', msaa: 4 });
+		expect(material.alphaToCoverage).toBe(false);
+		expect(hasMaterialPatch(material, HAIR_PATCH_ID)).toBe(true);
+	});
+
+	it('does not touch eyebrows or eyelashes', () => {
+		const brow = avatar(new MeshPhysicalMaterial({ name: 'Wolf3D_Hair' }), 'Eyebrow_Left');
+		applyRealismFeatures(brow.root, on(), { backend: 'webgl', msaa: 4 });
+		expect(hasMaterialPatch(brow.material, HAIR_PATCH_ID)).toBe(false);
+	});
+
+	it('is a no-op for realism off and stacks with the base hair pass', () => {
+		const { root } = avatar(new MeshStandardMaterial({ name: 'Wolf3D_Hair' }));
+		applyAvatarMaterialRealism(root);
+		const upgraded = root.children[0].material;
+		expect(upgraded.isMeshPhysicalMaterial).toBe(true);
+		applyRealismFeatures(root, resolveRealismOptions('off'), { backend: 'webgl', msaa: 4 });
+		expect(hasMaterialPatch(upgraded, HAIR_PATCH_ID)).toBe(false);
+		applyRealismFeatures(root, resolveRealismOptions('hair'), { backend: 'webgl', msaa: 4 });
+		expect(hasMaterialPatch(upgraded, HAIR_PATCH_ID)).toBe(true);
+	});
+});
+
+describe('wardrobe tint', () => {
+	it('recolours both lobes through the material colour with no recompile', () => {
+		const { root, material } = avatar();
+		applyRealismFeatures(root, on(), { backend: 'webgl', msaa: 4 });
+		const keyBefore = material.customProgramCacheKey();
+		// What the wardrobe does (src/agent-accessories.js _tintMaterial): set the colour.
+		material.color.set('#e2604a');
+		expect(material.customProgramCacheKey()).toBe(keyBefore);
+		const tint = secondaryTint(material.color);
+		expect(Math.max(tint.r, tint.g, tint.b)).toBeCloseTo(1, 6);
+		expect(tint.r).toBeGreaterThan(tint.b);
+		const blonde = secondaryTint(new Color('#d8b34a'));
+		expect(blonde.b).toBeLessThan(blonde.r);
+		expect(secondaryTint(new Color('#4a86d6')).b).toBe(1);
+	});
+
+	it('keeps the hue of near-black hair instead of dropping the lobe', () => {
+		const tint = secondaryTint(new Color('#0e0e0e'));
+		expect(tint.r).toBeGreaterThan(0);
+		const warm = secondaryTint(new Color('#1a0d08'));
+		expect(warm.r).toBeGreaterThan(warm.b);
+	});
+});
+
+describe('hair shading on WebGPU', () => {
+	const nodeLib = { tsl, MeshPhysicalNodeMaterial };
+
+	it('swaps a hair slot for a node material with anisotropy, a tinted sheen lobe and coverage alpha', () => {
+		const { root, hair, material } = avatar();
+		applyRealismFeatures(root, on(), { backend: 'webgpu', nodeLib, msaa: 4 });
+		const node = hair.material;
+		expect(node.isMeshPhysicalNodeMaterial).toBe(true);
+		expect(node).not.toBe(material);
+		expect(hairShadingSource(node)).toBe(material);
+		expect(node.sheenNode).toBeTruthy();
+		expect(node.anisotropy).toBeGreaterThan(0);
+		expect(node.anisotropyRotation).toBe(0);
+		expect(node.alphaToCoverage).toBe(true);
+		expect(node.color.getHex()).toBe(material.color.getHex());
+		expect(node.map).toBe(material.map);
+	});
+
+	it('keeps the alpha test below 4 samples', () => {
+		const { root, hair } = avatar();
+		applyRealismFeatures(root, on(), { backend: 'webgpu', nodeLib, msaa: 1 });
+		expect(hair.material.alphaToCoverage).toBe(false);
+	});
+
+	it('puts the original back, with the wardrobe tint, when switched off', () => {
+		const { root, hair, material } = avatar();
+		applyRealismFeatures(root, on(), { backend: 'webgpu', nodeLib, msaa: 4 });
+		const node = hair.material;
+		node.color.set('#9b5cc0');
+		applyRealismFeatures(root, on({ hair: false }), { backend: 'webgpu', nodeLib, msaa: 4 });
+		expect(hair.material).toBe(material);
+		expect(material.color.getHexString()).toBe(new Color('#9b5cc0').getHexString());
+	});
+
+	it('does nothing without the node library or on eyebrows', () => {
+		const { hair, material } = avatar();
+		expect(applyHairShadingTSL(material, hair, {})).toBeNull();
+		const brow = avatar(new MeshPhysicalMaterial({ name: 'Wolf3D_Hair' }), 'Eyebrow_Left');
+		expect(applyHairShadingTSL(brow.material, brow.hair, { nodeLib })).toBeNull();
+		expect(removeHairShadingTSL(material, hair)).toBe(false);
+	});
+
+	it('feature descriptor routes by backend', () => {
+		const { hair, material } = avatar();
+		hairShadingFeature.apply(material, hair, { backend: 'webgpu', nodeLib, msaa: 4 });
+		expect(hair.material.isMeshPhysicalNodeMaterial).toBe(true);
+	});
+});
