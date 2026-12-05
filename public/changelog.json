@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-05T20:11:39.917Z",
+	"generated_at": "2026-12-05T21:32:07.311Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -22,6 +22,26 @@
 			"title": "Docs · Backtest Battle and Clone the champ",
 			"summary": "The 24-hour public paper forward test for pump.fun strategies: round lifecycle, the public rules and ranking, how a trader agent's strategy is translated when you clone it and what is not carried over, the API, and how to run the tick.",
 			"link": "/docs/strategy-battle",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-05",
+			"type": "launch",
+			"title": "Docs · Splat Avatar creator (scan to animated avatar)",
+			"summary": "Turn a Gaussian-splat body scan (.ply, .spz, .splat, .sog) into a rigged, animated avatar: orientation, crop, pose detection from twelve views, skeleton fit, the quality report, consent, the splat_avatar save API and size limits, and the reasons a scan is refused.",
+			"link": "/docs/splat-avatar-creator",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-05",
+			"type": "launch",
+			"title": "Docs · Splat avatars (animated splat bodies)",
+			"summary": "Animated, skinned Gaussian-splat avatars: the THREEWS_splat_avatar GLB format, .gvrm conversion, GPU dual-quaternion skinning on Spark, the idle, walk and wave clips, low-power splat budget, measurements and tests.",
+			"link": "/docs/splat-avatars",
 			"tags": [
 				"launch"
 			]
@@ -69,11 +89,31 @@
 		{
 			"date": "2026-12-05",
 			"type": "update",
+			"title": "A production-grade MHR body template for photo avatars",
+			"summary": "The avatar reconstruction worker now has a ready-built template based on Meta's Momentum Human Rig (Apache-2.0): the standard 52-bone skeleton with articulated fingers, a separate head with all 52 ARKit expressions and 15 visemes, eyes, teeth and tongue, and male and female body presets. Its 45 body, head and hand shape controls can be applied without the 700 MB model file, matching Meta's own result to within 0.01 mm. Walk, wave and idle clips drive it, and the catalog's hair and outfits attach to it. It is built and tested but not switched on in the worker yet.",
+			"link": null,
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-05",
+			"type": "update",
 			"title": "Avatar engines catalog now lists MHR, SAM 3D Body and gaussian-vrm with verified licences",
 			"summary": "The Avatar Engines Atlas gains four entries: Meta's MHR body model (Apache-2.0), SAM 3D Body (SAM License), gaussian-vrm (MIT code, bundled assets excluded) and Anny, the body behind our opt-in parametric template. Each licence was read from the upstream file and is recorded in a new licence register, which also lists the banned non-commercial models (FLAME, SMPL family, MANO, STAR). MHR, SAM 3D Body and gaussian-vrm are marked as under evaluation, because none is wired into a three.ws product yet. An October research note that said MHR was under the SAM License was corrected.",
 			"link": "/avatar-engines",
 			"tags": [
 				"docs",
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-05",
+			"type": "update",
+			"title": "Avatar eyes get real depth",
+			"summary": "Avatar eyes now look like eyes instead of printed discs. The iris sits behind a clear cornea and shifts as the head turns, a soft dark ring marks its edge, the lids shade the eyeball and follow each blink, and a wet highlight catches light along the lower lid. Avatars without eye meshes are unchanged, and turning realism off restores the old look. The iris is found from the eye texture itself, with a measured fallback for the shipped templates.",
+			"link": "/docs/realism/eyes",
+			"tags": [
 				"improvement"
 			]
 		},
@@ -143,6 +183,16 @@
 		{
 			"date": "2026-12-05",
 			"type": "update",
+			"title": "Photoreal splat avatars now walk, wave and talk",
+			"summary": "Gaussian-splat avatars, the photoreal bodies made from scans, are no longer frozen statues. Load one in the viewer or put it in an agent-3d tag and it plays the same idle, walk and wave animations as any other avatar, and moves through its talk state while it speaks. Each splat follows the skeleton on the graphics card, so a 300,000-splat body costs about 0.2 ms of animation work per frame. Phones and small tablets get a lighter 150,000-splat version that keeps the most visible detail. Avatars made with the open gaussian-vrm tool (.gvrm files) load too: the viewer converts them in the background. If your device cannot draw splats, the avatar still appears as a plain body instead of a blank space.",
+			"link": "/docs/splat-avatars",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-05",
+			"type": "update",
 			"title": "The Telegram channel gets every commit and update again",
 			"summary": "Since 3 December the three.ws Telegram channel had stopped receiving new commits and changelog updates. The feed now runs on its own free host instead of our Google Cloud servers. Every commit to main gets its own message with its preview card, and every update is announced once the release that ships it is live. It picks up exactly where the channel stopped, so nothing is posted twice, and anything from the last three days that was missed goes out first.",
 			"link": "https://t.me/three_ws",
@@ -170,6 +220,16 @@
 			"tags": [
 				"security",
 				"infra"
+			]
+		},
+		{
+			"date": "2026-12-05",
+			"type": "update",
+			"title": "Turn a full-body scan into your own animated avatar",
+			"summary": "The new Splat Avatar creator takes a Gaussian-splat scan from a phone app such as Polycam, Scaniverse or Luma and turns it into a photoreal avatar that idles, walks, waves and dances. Drop the file in. The page stands the scan upright, crops away the floor and the room, and fits a skeleton to your body from twelve rendered views. Then it shows how well the fit went before you save. The scan is processed in your browser, and only the finished avatar is uploaded. Saving asks you to confirm the scan is of you or of an adult who agreed to it. The avatar shows up in your creations and attaches to an agent like any other. Deleting it deletes the scan. A scan that cannot rig is refused with the reason and how to fix it: sitting, arms down, someone half out of view, or no person at all.",
+			"link": "/splat-avatar",
+			"tags": [
+				"feature"
 			]
 		},
 		{
