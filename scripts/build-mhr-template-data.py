@@ -494,3 +494,348 @@ def compute_arkit(mhr, head_w, extras, build_dir: Path):
         "ict_shapes": stats,
     }
     return shapes, world, af, report
+
+
+# ---------------------------------------------------------------------------
+# Identity basis, presets, shape sidecar
+# ---------------------------------------------------------------------------
+
+# Adult stature the two presets are scaled to (m). The MHR identity space has no
+# sex or stature labels, so these are the usual adult means the order's presets
+# need (WHO / CDC adult averages, rounded), applied as one uniform scale.
+PRESET_STATURE = {"male": 1.756, "female": 1.629}
+# Identity components (in model units, 1 = one sigma) the presets set. PC0 is
+# body mass, PC1 is the sex axis (negative masculine, positive feminine); both
+# were read off renders at +-3 sigma, see docs/realism/mhr-template.md.
+PRESET_IDENTITY = {
+    "bodyMasculine": ("male", {1: -1.2, 0: -0.3}),
+    "bodyFeminine": ("female", {1: 1.2, 0: -0.6}),
+}
+ANCHOR_K = 8
+IDENTITY_GROUPS = (("body", 0, 20), ("head", 20, 40), ("hands", 40, 45))
+
+
+def load_forward(assets: Path):
+    import torch
+    from mhr.mhr import MHR
+
+    model = MHR.from_files(folder=assets, device=torch.device("cpu"), lod=LOD, wants_pose_correctives=False)
+    zero = torch.zeros(1, 204)
+
+    def verts(identity):
+        ident = torch.tensor(np.asarray(identity, dtype=np.float32)).reshape(1, 45)
+        out, _ = model(ident, zero, None, apply_correctives=False)
+        return out[0].detach().numpy().astype(np.float64)
+
+    return verts
+
+
+def identity_basis(forward):
+    """Mean vertices and the 45 identity directions. The shape model is linear in
+    the identity vector (verified to 0.002 mm on a random 1.5 sigma draw), so the
+    basis is the response to each unit vector."""
+    v0 = forward(np.zeros(45))
+    basis = np.zeros((45, len(v0), 3))
+    for k in range(45):
+        e = np.zeros(45)
+        e[k] = 1.0
+        basis[k] = forward(e) - v0
+    rng = np.random.default_rng(1)
+    probe = rng.normal(size=45) * 1.5
+    lin = v0 + np.tensordot(probe, basis, axes=1)
+    linearity_mm = float(np.abs(lin - forward(probe)).max() * 10)
+    if linearity_mm > 0.05:
+        raise RuntimeError(f"MHR identity response is not linear enough for a sidecar ({linearity_mm:.3f} mm)")
+    return v0, basis, linearity_mm
+
+
+def quantise_basis(basis):
+    scale = np.abs(basis).reshape(45, -1).max(1) / 32767.0
+    q = np.round(basis / scale[:, None, None]).astype(np.int16)
+    return q, scale.astype(np.float32)
+
+
+def anchor_kernel(points, skin_pos, skin_ids):
+    """For each generated-part vertex: the K nearest head-skin vertices and
+    inverse-square distance weights. A part follows the face by this kernel, the
+    same one the worker uses, so presets and identity changes agree."""
+    from scipy.spatial import cKDTree
+
+    d, i = cKDTree(skin_pos).query(points, k=ANCHOR_K)
+    w = 1.0 / np.maximum(d, 1e-3) ** 2
+    w /= w.sum(1, keepdims=True)
+    return skin_ids[i].astype(np.int32), w.astype(np.float32)
+
+
+# ICT-FaceKit ships its eyeLook shapes as lid deformation only (the eyeball
+# vertices do not move in any of its 52 shapes), so the gaze shapes rotate the
+# eyeballs here, about each eye centre. Degrees at weight 1; left is +X.
+EYE_LOOK_DEG = {"Up": 22.0, "Down": 25.0, "In": 25.0, "Out": 30.0}
+
+
+def eye_look_delta(shape_name, eye_cm, centres_cm, n_left):
+    """Eyeball rotation delta (cm) for an ARKit eyeLook shape, zeros for any other.
+    The gaze axis is +Z: pitch turns it about X, yaw about Y."""
+    for kind, deg in EYE_LOOK_DEG.items():
+        for side, eye in (("Left", "l"), ("Right", "r")):
+            if shape_name != f"eyeLook{kind}{side}":
+                continue
+            theta = np.radians(deg)
+            if kind == "Up":
+                ang, axis = -theta, 0
+            elif kind == "Down":
+                ang, axis = theta, 0
+            else:
+                toward_x = (kind == "Out") == (eye == "l")  # out on the left eye is +X, in on the right eye too
+                ang, axis = (theta if toward_x else -theta), 1
+            c, s = np.cos(ang), np.sin(ang)
+            rot = np.eye(3)
+            if axis == 0:
+                rot[1, 1], rot[1, 2], rot[2, 1], rot[2, 2] = c, -s, s, c
+            else:
+                rot[0, 0], rot[0, 2], rot[2, 0], rot[2, 2] = c, s, -s, c
+            out = np.zeros_like(eye_cm)
+            sel = slice(0, n_left) if eye == "l" else slice(n_left, len(eye_cm))
+            c0 = centres_cm[eye]
+            out[sel] = (eye_cm[sel] - c0) @ rot.T + c0 - eye_cm[sel]
+            return out
+    return np.zeros_like(eye_cm)
+
+
+def stature(V):
+    return float(V[:, 1].max() - V[:, 1].min())
+
+
+def pc_table(basis):
+    rows = []
+    for k in range(45):
+        mag = np.linalg.norm(basis[k], axis=1)
+        group = next(g for g, a, b in IDENTITY_GROUPS if a <= k < b)
+        rows.append({"index": k, "group": group, "rms_mm": round(float(np.sqrt((mag**2).mean()) * 10), 3),
+                     "max_mm": round(float(mag.max() * 10), 2)})
+    return rows
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--cache", required=True, help="the directory scripts/fetch-mhr-assets.mjs filled")
+    ap.add_argument("--out", help="build directory (default <cache>/build)")
+    args = ap.parse_args()
+    cache = Path(args.cache).resolve()
+    assets = cache / "src" / "assets"
+    build = Path(args.out).resolve() if args.out else cache / "build"
+    build.mkdir(parents=True, exist_ok=True)
+    TEMPLATES.mkdir(parents=True, exist_ok=True)
+
+    mhr = load_mhr(assets)
+    bones, parent_idx, bone_world, Wc, _ = canonical_rig(mhr)
+    joints4, weights4 = top4(Wc)
+    head_w = head_weight(mhr)
+    skin_parts, is_head = build_skin_parts(mhr, head_w, joints4, weights4)
+    extras = build_extras(mhr, head_w)
+    print(f"LOD{LOD}: {len(mhr['V'])} vertices, {len(mhr['F'])} triangles, {len(bones)} bones", flush=True)
+
+    shapes, world, af, arkit_report = compute_arkit(mhr, head_w, extras, build)
+    groups = world["groups"]
+    n_skin = len(mhr["V"])
+
+    floor_shift = float(-mhr["V"][:, 1].min())  # cm: feet on y = 0
+    shift = np.array([0.0, floor_shift, 0.0])
+    to_m = lambda p: (np.asarray(p) + shift) * 0.01  # noqa: E731
+
+    # --- generated parts, in MHR cm, with the morph-world index of each vertex
+    eye_pos = np.vstack([extras["eye_geom"][s][0] for s in ("l", "r")])
+    eye_unit = np.vstack([extras["eye_geom"][s][1] for s in ("l", "r")])
+    n_l = len(extras["eye_geom"]["l"][0])
+    eye_tris = np.vstack([extras["eye_geom"]["l"][2], extras["eye_geom"]["r"][2] + n_l])
+    up_pts, up_tris = extras["teeth_upper"]
+    lo_pts, lo_tris = extras["teeth_lower"]
+    teeth_pos = np.vstack([up_pts, lo_pts])
+    teeth_tris = np.vstack([up_tris, lo_tris + len(up_pts)])
+    tongue_pos, _, tongue_tris = extras["tongue"]
+    cav_pos, _, cav_tris = extras["cavity"]
+    lower_world = groups["helper-lower-teeth"]  # lower teeth first, then the cavity
+    gen = {
+        "Eyes": {"pos": eye_pos, "tris": eye_tris, "uv": eye_uv(eye_unit), "normals": eye_unit,
+                 "world": np.concatenate([groups["helper-l-eye"], groups["helper-r-eye"]])},
+        "Teeth": {"pos": teeth_pos, "tris": teeth_tris,
+                  "world": np.concatenate([groups["helper-upper-teeth"], lower_world[: len(lo_pts)]])},
+        "Tongue": {"pos": tongue_pos, "tris": tongue_tris, "world": groups["helper-tongue"]},
+        "Mouth": {"pos": cav_pos, "tris": cav_tris, "world": lower_world[len(lo_pts):]},
+    }
+    for g in gen.values():
+        if "normals" not in g:
+            g["normals"] = vertex_normals(g["pos"], g["tris"])
+
+    # The cavity's upper wall must stay still when the jaw drops: fade its
+    # expression deltas from 0 at the top to 1 at the bottom.
+    cav_y = cav_pos[:, 1]
+    ramp = (cav_y.max() - cav_y) / (cav_y.max() - cav_y.min())
+    cavity_follow = smoothstep((ramp - 0.2) / 0.6)
+
+    head_bone = bones.index("Head")
+    arrays = {}
+
+    def emit(key, arr):
+        arr = np.ascontiguousarray(arr)
+        (build / f"{key}.bin").write_bytes(arr.tobytes())
+        arrays[key] = {"file": f"{key}.bin", "dtype": str(arr.dtype), "shape": list(arr.shape)}
+        return key
+
+    # --- identity basis, kernels, presets
+    forward = load_forward(assets)
+    v0, basis, linearity_mm = identity_basis(forward)
+    if np.abs(v0 - mhr["V"]).max() > 1e-3:
+        raise RuntimeError("the forward pass rest mesh disagrees with the FBX mesh")
+    head_ids = np.flatnonzero(head_w >= HEAD_SPLIT_WEIGHT)
+    kernels = {}
+    for name, g in gen.items():
+        kernels[name] = anchor_kernel(g["pos"], v0[head_ids], head_ids)
+    q, q_scale = quantise_basis(basis)
+
+    def preset_positions(identity, scale):
+        """Rest positions (cm, floor-shifted) of every part for an identity vector and a uniform scale."""
+        skin = v0 + np.tensordot(identity, basis, axes=1)
+        out = {"skin": (skin + shift) * scale}
+        delta = skin - v0
+        for name, g in gen.items():
+            idx, w = kernels[name]
+            out[name] = (g["pos"] + (delta[idx] * w[:, :, None]).sum(1) + shift) * scale
+        return out
+
+    rest = {"skin": v0 + shift}
+    for name, g in gen.items():
+        rest[name] = g["pos"] + shift
+    presets = {"neutral": {"morphs": {}, "offsetY": 0.0, "joints": None}}
+    preset_deltas = {}
+    stature_report = {}
+    for morph, (kind, pcs) in PRESET_IDENTITY.items():
+        ident = np.zeros(45)
+        for k, v in pcs.items():
+            ident[k] = v
+        raw = preset_positions(ident, 1.0)["skin"]
+        scale = PRESET_STATURE[kind] / (stature(raw) * 0.01)
+        pos = preset_positions(ident, scale)
+        preset_deltas[morph] = {k: (pos[k] - rest[k]) * 0.01 for k in pos}
+        offset = (rest["skin"][:, 1].min() - pos["skin"][:, 1].min()) * 0.01
+        joints = (bone_world + shift) * scale * 0.01
+        joints[:, 1] += offset
+        presets[kind] = {"morphs": {morph: 1.0}, "offsetY": round(float(offset), 6),
+                         "joints": [[round(float(x), 6) for x in j] for j in joints]}
+        stature_report[kind] = {"identity": {str(k): v for k, v in pcs.items()}, "scale": round(float(scale), 5),
+                                "stature_m": round(stature(pos["skin"]) * 0.01, 4)}
+    neutral_joints = (bone_world + shift) * 0.01
+    presets["neutral"]["joints"] = [[round(float(x), 6) for x in j] for j in neutral_joints]
+
+    # --- the part table for the node builder
+    parts = {}
+    for name in ("Body", "Head"):
+        p = skin_parts[name]
+        entry = {
+            "positions": emit(f"{name}_pos", (to_m(v0[p["src"]])).astype(np.float32)),
+            "normals": emit(f"{name}_nrm", p["normals"].astype(np.float32)),
+            "uv": emit(f"{name}_uv", p["uv"].astype(np.float32)),
+            "joints": emit(f"{name}_joints", p["joints"].astype(np.uint8)),
+            "weights": emit(f"{name}_weights", p["weights"].astype(np.float32)),
+            "indices": emit(f"{name}_idx", p["tris"].astype(np.uint32).ravel()),
+            "morphs": {},
+            "material": "MHR_Skin",
+        }
+        parts[name] = entry
+    for name, g in gen.items():
+        n = len(g["pos"])
+        j = np.zeros((n, 4), dtype=np.uint8)
+        j[:, 0] = head_bone
+        w = np.zeros((n, 4), dtype=np.float32)
+        w[:, 0] = 1.0
+        entry = {
+            "positions": emit(f"{name}_pos", to_m(g["pos"]).astype(np.float32)),
+            "normals": emit(f"{name}_nrm", g["normals"].astype(np.float32)),
+            "joints": emit(f"{name}_joints", j),
+            "weights": emit(f"{name}_weights", w),
+            "indices": emit(f"{name}_idx", g["tris"].astype(np.uint32).ravel()),
+            "morphs": {},
+            "material": {"Eyes": "MHR_Eye", "Teeth": "MHR_Teeth", "Tongue": "MHR_Tongue", "Mouth": "MHR_Mouth"}[name],
+        }
+        if "uv" in g:
+            entry["uv"] = emit(f"{name}_uv", g["uv"].astype(np.float32))
+        parts[name] = entry
+
+    def sparse(part, morph, delta_m):
+        mag = np.linalg.norm(delta_m, axis=1)
+        keep = np.flatnonzero(mag > 1e-6)
+        if len(keep) == 0:
+            return
+        parts[part]["morphs"][morph] = {
+            "indices": emit(f"{part}_{morph}_i", keep.astype(np.uint32)),
+            "deltas": emit(f"{part}_{morph}_d", delta_m[keep].astype(np.float32)),
+        }
+
+    # ARKit shapes: world-index deltas (dm) to per-part deltas (m)
+    head_src = skin_parts["Head"]["src"]
+    for name, vertex_delta in shapes.items():
+        dense = np.zeros((len(world["pos"]), 3))
+        for v, d in vertex_delta.items():
+            dense[v] = d
+        dense *= 0.1
+        sparse("Head", name, dense[head_src])
+        for part, g in gen.items():
+            d = dense[g["world"]]
+            if part == "Mouth":
+                d = d * cavity_follow[:, None]
+            if part == "Eyes":
+                d = d + eye_look_delta(name, g["pos"], extras["eyes"]["centres"], n_l) * 0.01
+            sparse(part, name, d)
+    # Presets: dense over every part
+    for morph, deltas in preset_deltas.items():
+        sparse("Body", morph, deltas["skin"][skin_parts["Body"]["src"]])
+        sparse("Head", morph, deltas["skin"][head_src])
+        for part in gen:
+            sparse(part, morph, deltas[part])
+
+    # --- shape sidecar for the worker (no mhr_model.pt needed)
+    side = {
+        "mean_cm": v0.astype(np.float32), "basis_q": q, "basis_scale": q_scale,
+        "floor_shift_cm": np.float32(floor_shift),
+        "src_Body": skin_parts["Body"]["src"].astype(np.int32), "src_Head": head_src.astype(np.int32),
+    }
+    for name in gen:
+        side[f"anchor_idx_{name}"], side[f"anchor_w_{name}"] = kernels[name]
+        side[f"part_cm_{name}"] = gen[name]["pos"].astype(np.float32)
+    np.savez_compressed(TEMPLATES / "mhr_shape.npz", **side)
+
+    sph = extras["eyes"]
+    anchors = {
+        "noseTip": to_m(af["nose"] * 10),
+        "mouthCornerLeft": to_m(af["corner_l"] * 10),
+        "mouthCornerRight": to_m(af["corner_r"] * 10),
+        "eyeLeft": to_m(sph["centres"]["l"] + np.array([0, 0, sph["surface_radius"] * 0.85])),
+        "eyeRight": to_m(sph["centres"]["r"] + np.array([0, 0, sph["surface_radius"] * 0.85])),
+    }
+    manifest = {
+        "lod": LOD,
+        "bones": bones,
+        "bone_parents": parent_idx,
+        "bone_world_m": [[round(float(x), 6) for x in j] for j in neutral_joints],
+        "parts": parts,
+        "arrays": arrays,
+        "anchors": {k: [round(float(x), 6) for x in v] for k, v in anchors.items()},
+        "presets": presets,
+        "eye": {"radius_m": round(float(sph["radius"]) * 0.01, 6)},
+        "mhr": {
+            "sidecar": "mhr_shape.npz",
+            "units": "centimetres in the sidecar; the GLB is metres",
+            "identity_groups": {g: [a, b] for g, a, b in IDENTITY_GROUPS},
+            "vertex_count": int(n_skin),
+        },
+        "report": {"arkit": arkit_report, "linearity_mm": round(linearity_mm, 5), "pc_table": pc_table(basis),
+                   "stature": stature_report, "floor_shift_cm": round(floor_shift, 4),
+                   "basis_quantisation_max_mm": round(float(q_scale.max() * 0.5 * 10), 5)},
+    }
+    (build / "manifest.json").write_text(json.dumps(manifest, indent=1, sort_keys=True))
+    print(f"wrote {build / 'manifest.json'} and {TEMPLATES / 'mhr_shape.npz'} "
+          f"({(TEMPLATES / 'mhr_shape.npz').stat().st_size / 1e6:.2f} MB)", flush=True)
+
+
+if __name__ == "__main__":
+    main()
