@@ -74,11 +74,15 @@ COPY test_face_pipeline.py /app/test_face_pipeline.py
 COPY smoke_test.py    /app/smoke_test.py
 
 # ── Template GLBs ─────────────────────────────────────────────────────────────
-# Baked into the image so cold starts are instant. Both templates ship and
+# Baked into the image so cold starts are instant. Every template ships and
 # RECON_TEMPLATE picks one at runtime (recon_templates.py): default.glb is the
 # Wolf3D avatar, parametric.glb the owned CC0 parametric body whose body_type is
-# baked from sliders. Rebuild parametric.glb with
-# scripts/build-reconstruction-template.mjs, never by hand.
+# baked from sliders, mhr.glb Meta's MHR (Apache-2.0; mhr.NOTICE and
+# mhr.LICENSE.txt ride along). Rebuild parametric.glb with
+# scripts/build-reconstruction-template.mjs and mhr.glb with
+# scripts/build-mhr-template.mjs, never by hand. The 696 MB mhr_model.pt is not
+# here (the GLB carries everything the worker reads) and .dockerignore keeps the
+# identity-shape sidecar out until a shape-fit order needs it.
 RUN mkdir -p /app/templates
 COPY templates/ /app/templates/
 
@@ -88,7 +92,8 @@ COPY templates/ /app/templates/
 # serve. Requires network access during build (downloads the ~200 KB canonical
 # MediaPipe face OBJ from GitHub).
 RUN python /app/precompute_uv.py --template wolf3d \
- && python /app/precompute_uv.py --template parametric
+ && python /app/precompute_uv.py --template parametric \
+ && python /app/precompute_uv.py --template mhr
 
 # ── Build-time guards ─────────────────────────────────────────────────────────
 # The geometry morph must preserve the rig + 52 ARKit blendshapes and never blow
@@ -108,7 +113,8 @@ RUN python /app/test_face_pipeline.py
 # into the image, so the first request on a cold instance no longer waits on that
 # download.
 RUN python /app/smoke_test.py \
- && RECON_TEMPLATE=parametric python /app/smoke_test.py
+ && RECON_TEMPLATE=parametric python /app/smoke_test.py \
+ && RECON_TEMPLATE=mhr python /app/smoke_test.py
 
 EXPOSE 8080
 

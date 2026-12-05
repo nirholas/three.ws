@@ -8,9 +8,16 @@
 #     --config workers/avatar-reconstruction/cloudbuild.staging.yaml \
 #     --project aerial-vehicle-466722-p5
 #
-# The revision answers at https://staging---<service-host>; score it with
-#   python -m eval.run_eval --photos eval/refs --url https://staging---<service-host> \
+# The revision answers at https://<_TAG>---<service-host>; score it with
+#   python -m eval.run_eval --photos eval/refs --url https://<_TAG>---<service-host> \
 #     --out eval/reports/staging-parametric.json
+#
+# Staging the MHR template on its own tag, so another session's `staging` tag
+# keeps pointing at its revision (production traffic and env are untouched):
+#   gcloud builds submit workers/avatar-reconstruction \
+#     --config workers/avatar-reconstruction/cloudbuild.staging.yaml \
+#     --substitutions=_RECON_TEMPLATE=mhr,_TAG=mhr \
+#     --project aerial-vehicle-466722-p5
 #
 # To promote, deploy cloudbuild.yaml with --substitutions=_RECON_TEMPLATE=parametric
 # (the template is part of its --set-env-vars, so it survives later deploys).
@@ -21,6 +28,7 @@ substitutions:
   _REPO: avatar-reconstruction
   _GCS_BUCKET: three-ws-avatar-reconstructions
   _RECON_TEMPLATE: parametric
+  _TAG: staging
 
 steps:
   - id: build
@@ -58,7 +66,7 @@ steps:
       - --platform=managed
       - --port=8080
       - --no-traffic
-      - --tag=staging
+      - --tag=${_TAG}
       - --no-cpu-throttling
       - --cpu=8
       - --memory=16Gi

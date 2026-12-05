@@ -372,6 +372,36 @@ def _prim_geometry(glb, blob, prim) -> tuple[np.ndarray, np.ndarray]:
     return pos, faces
 
 
+# Meshes that sit inside the face and are not part of the skin surface. On a
+# template that declares `skinMeshes` (parametric, MHR) they ride the head
+# morph, so the teeth stay behind the lips instead of standing proud of a
+# recessed mouth. The eyes are left alone: their iris texture is aligned to the
+# template's eye anchors. Wolf3D has no `skinMeshes` and is untouched.
+HEAD_FOLLOWER_MESHES = ("Teeth", "Tongue", "Mouth")
+FOLLOWER_NEIGHBOURS = 4
+
+
+def _carry_followers_with_head(glb, blob: bytearray, old: np.ndarray, new: np.ndarray) -> None:
+    """Move each follower mesh by the inverse-distance blend of its nearest head vertices' displacement."""
+    from scipy.spatial import cKDTree
+
+    delta = new.astype(np.float64) - old.astype(np.float64)
+    tree = cKDTree(old)
+    for name in HEAD_FOLLOWER_MESHES:
+        prim = _mesh_prim(glb, name)
+        if prim is None:
+            continue
+        acc = glb.accessors[prim.attributes.POSITION]
+        pos = _read_accessor(glb, blob, prim.attributes.POSITION).astype(np.float64)
+        dist, idx = tree.query(pos, k=FOLLOWER_NEIGHBOURS)
+        w = 1.0 / np.maximum(dist, 1e-6)
+        w /= w.sum(axis=1, keepdims=True)
+        moved = (pos + (delta[idx] * w[..., None]).sum(axis=1)).astype(np.float32)
+        _write_accessor(glb, blob, prim.attributes.POSITION, moved)
+        acc.min = moved.min(axis=0).tolist()
+        acc.max = moved.max(axis=0).tolist()
+
+
 def set_head_geometry(
     glb: pygltflib.GLTF2,
     positions: np.ndarray,
@@ -407,8 +437,8 @@ def set_head_geometry(
     head_name = head_mesh_name(glb)
     others = [m for m in info.get("skinMeshes", []) if m != head_name]
     seam = None
+    old = _read_accessor(glb, blob, prim.attributes.POSITION).astype(np.float32)
     if others:
-        old = _read_accessor(glb, blob, prim.attributes.POSITION).astype(np.float32)
         other_keys = set()
         for name in others:
             other = _mesh_prim(glb, name)
@@ -423,6 +453,8 @@ def set_head_geometry(
     _write_accessor(glb, blob, prim.attributes.POSITION, pos)
     acc.min = pos.min(axis=0).tolist()
     acc.max = pos.max(axis=0).tolist()
+    if info.get("skinMeshes"):
+        _carry_followers_with_head(glb, blob, old, pos)
 
     if recompute_normals and prim.attributes.NORMAL is not None:
         if faces is None:

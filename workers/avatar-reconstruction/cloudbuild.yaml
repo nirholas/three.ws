@@ -8,7 +8,7 @@
 #   _GCS_BUCKET     — Cloud Storage bucket for output GLBs
 #   _MIN_INSTANCES  — minimum warm instances       (default: 1)
 #   _MAX_INSTANCES  — maximum instances            (default: 6)
-#   _RECON_TEMPLATE: reconstruction template, wolf3d or parametric (default: wolf3d)
+#   _RECON_TEMPLATE: reconstruction template, wolf3d, parametric or mhr (default: wolf3d)
 #
 # The template lives here, not in a one-off `gcloud run services update`:
 # --set-env-vars below replaces the service's whole env set on every deploy, so

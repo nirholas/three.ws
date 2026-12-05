@@ -5,7 +5,7 @@ Every name the pipeline addresses a template by (head mesh, skin / hair / eye
 materials, the UV map precomputed against its head) lives in one TemplateSpec
 here, so no other module hardcodes a template's internals.
 
-Two templates ship:
+Three templates ship:
 
   wolf3d      templates/default.glb, the original Wolf3D avatar. One body for
               every body_type. Default.
@@ -14,6 +14,13 @@ Two templates ship:
               from ICT-FaceKit (MIT), built by
               scripts/build-reconstruction-template.mjs. body_type male / female
               / neutral bakes slider presets stored in the GLB itself.
+
+  mhr         templates/mhr.glb, Meta's Momentum Human Rig (Apache-2.0) with the
+              52 ARKit shapes, 15 visemes and the canonical mixamorig: skeleton,
+              built by scripts/build-mhr-template.mjs (docs/realism/mhr-template.md).
+              Its 45-direction identity shape space ships beside it
+              (templates/mhr_shape.npz, mhr_shape.py) for photo-driven shape fits.
+              Staged only: production stays on wolf3d until the owner flips it.
 
 RECON_TEMPLATE selects one at call time (so tests and the eval can switch it).
 An unknown value is a deployment error and fails loudly instead of silently
@@ -85,7 +92,20 @@ PARAMETRIC = TemplateSpec(
     uv_alignment="anchors",
 )
 
-TEMPLATES = {spec.key: spec for spec in (WOLF3D, PARAMETRIC)}
+MHR = TemplateSpec(
+    key="mhr",
+    glb_path=TEMPLATES_DIR / "mhr.glb",
+    uv_map_path=HERE / "face_uv_map.mhr.json",
+    head_mesh="Head",
+    skin_material="MHR_Skin",
+    hair_material=None,
+    eye_material="MHR_Eye",
+    eye_mode="iris_texture",
+    skin_tint_strength=0.85,
+    uv_alignment="anchors",
+)
+
+TEMPLATES = {spec.key: spec for spec in (WOLF3D, PARAMETRIC, MHR)}
 DEFAULT_TEMPLATE = "wolf3d"
 
 
