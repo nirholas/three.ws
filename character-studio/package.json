@@ -107,7 +107,15 @@
     "bigint-buffer": "$bigint-buffer",
     "node-forge": "^1.4.4",
     "cross-spawn@^7": "^7.1.2",
-    "ws@^7": "^7.5.14"
+    "ws@^7": "^7.5.14",
+    "glob@^7": {
+      ".": "^14.0.7",
+      "minimatch": "^11.0.10"
+    },
+    "glob@^8": {
+      ".": "^14.0.7",
+      "minimatch": "^11.0.10"
+    }
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
