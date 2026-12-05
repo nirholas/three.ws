@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-05T19:29:53.463Z",
+	"generated_at": "2026-12-05T19:54:48.896Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4924,
+	"total": 4926,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -78,6 +78,28 @@
 			"link": "/battle",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-05",
+			"type": "update",
+			"title": "Forge keeps your model coming when an engine stalls, sends back a broken file, or is overloaded",
+			"summary": "When the engine building your 3D model stopped answering, ran far past its time, or handed back a file that was not a real model, Forge could stall or end the job even though another engine could have finished it. It now passes the job, with the same prompt and photo, to the next engine and keeps the same progress page, and a broken file is never saved as your model. Each engine is tried once per job, and a backup engine takes only a limited number of these handovers at a time so one bad hour on the main engine cannot swamp it. If every engine fails, Forge says so plainly, lists what it tried, and tells you when to try again. The public health report now shows why an engine is paused and when it comes back.",
+			"link": "/forge",
+			"tags": [
+				"fix",
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-05",
+			"type": "update",
+			"title": "Forge only spends your allowance on work it actually did",
+			"summary": "A generation, rig or editing tool call that Forge turned away or failed before doing any work no longer uses up your hourly or daily allowance. That covers a request our own checks refused, an image provider that declined, every engine being down, a busy provider and a full world. A job an engine accepted and then failed is handed back once, the first time you see it fail. Every limit message now says which limit it was, how many seconds to wait and, for the paid daily cap, the exact time it resets, with the standard RateLimit headers for apps. Limits follow your account, so a made-up client id or a forwarded address cannot open a fresh allowance, and the editing tools share one bucket per account. If our limit store goes down, Forge keeps working and the limits stay in place, counted on each server instead. The full list of limits is in the Forge docs.",
+			"link": "/forge",
+			"tags": [
+				"fix",
+				"improvement"
 			]
 		},
 		{
@@ -1522,28 +1544,6 @@
 			"tags": [
 				"fix",
 				"improvement"
-			]
-		},
-		{
-			"date": "2026-11-27",
-			"type": "update",
-			"title": "Forge takes iPhone photos, big photos and sideways photos, and tells you plainly when a file is not a photo",
-			"summary": "Photo to 3D on Forge and Forge Studio now reads each file by its contents instead of its name. iPhone HEIC photos, AVIF, GIF and SVG images are converted on your device, photos over 8 MB or wider than 8192 pixels are shrunk instead of refused, and a photo taken sideways is turned upright before it is sent. A PDF or web page renamed to .jpg, an empty file or a tiny icon is refused with a sentence saying what it is and which formats work. Picking a file, dropping it, pasting an image and pasting or dragging an image link all work the same way, and a link is fetched for you safely. If an upload drops, times out or your session expires, the photo stays on the tile and Retry sends it again. Photos that already worked are sent exactly as before.",
-			"link": "/forge",
-			"tags": [
-				"improvement",
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-27",
-			"type": "update",
-			"title": "Forge tells you why a Hunyuan engine is off, and keeps excluded regions off it for every route",
-			"summary": "The Hunyuan3D model licence excludes the EU, the UK and South Korea. Forge now shows a plain note under the engine picker saying which engines are off and why, worded differently when we could not confirm your location, so you are never told you are somewhere you may not be. Behind it, no route (default, fallback, a named engine, the paid API, the 3D Studio tools, photo avatars) can reach a Hunyuan lane for an excluded or unknown country, and you still get a model from another engine. A Hugging Face lane that has run out of free GPU time now rests for half an hour instead of failing every request.",
-			"link": "/forge",
-			"tags": [
-				"improvement",
-				"fix"
 			]
 		}
 	]

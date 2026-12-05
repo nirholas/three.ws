@@ -3,6 +3,20 @@
 	"entries": [
 		{
 			"date": "2026-12-05",
+			"title": "Forge only spends your allowance on work it actually did",
+			"summary": "A generation, rig or editing tool call that Forge turned away or failed before doing any work no longer uses up your hourly or daily allowance. That covers a request our own checks refused, an image provider that declined, every engine being down, a busy provider and a full world. A job an engine accepted and then failed is handed back once, the first time you see it fail. Every limit message now says which limit it was, how many seconds to wait and, for the paid daily cap, the exact time it resets, with the standard RateLimit headers for apps. Limits follow your account, so a made-up client id or a forwarded address cannot open a fresh allowance, and the editing tools share one bucket per account. If our limit store goes down, Forge keeps working and the limits stay in place, counted on each server instead. The full list of limits is in the Forge docs.",
+			"tags": ["fix", "improvement"],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-05",
+			"title": "Forge keeps your model coming when an engine stalls, sends back a broken file, or is overloaded",
+			"summary": "When the engine building your 3D model stopped answering, ran far past its time, or handed back a file that was not a real model, Forge could stall or end the job even though another engine could have finished it. It now passes the job, with the same prompt and photo, to the next engine and keeps the same progress page, and a broken file is never saved as your model. Each engine is tried once per job, and a backup engine takes only a limited number of these handovers at a time so one bad hour on the main engine cannot swamp it. If every engine fails, Forge says so plainly, lists what it tried, and tells you when to try again. The public health report now shows why an engine is paused and when it comes back.",
+			"tags": ["fix", "improvement"],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-05",
 			"title": "Match my photo now says when it is offline instead of asking you to try again",
 			"summary": "When the Match my photo (Pixal3D) engine could not be reached at all, Forge told you it was busy or warming up and to try again in a moment, and kept offering it in the engine picker. No retry could work. Forge now says the engine is offline, offers one-click switches to the engines that can build your model, and stops offering it for half an hour so the next person is not sent to the same dead end. A short, passing busy spell still gets the usual retry.",
 			"tags": ["fix"],

@@ -31,25 +31,26 @@ For `trellis_selfhost` this means, concretely:
 - Fixes in the steps before it (prompt direction, the reference image, uploads) and after it (the viewer, exports, the editing tools), as long as the request that reaches the lane is unchanged for inputs that worked before.
 - A real bug fix inside a protected lane **only** with a failing test that reproduces the bug, a diff limited to that bug, and the owner's explicit yes before it is committed. Report it; do not gate the rest of your work on it.
 
-## Measured state, 2026-11-26 20:41 UTC
+## Measured state, 2026-12-05 19:50 UTC
 
-Source: `/api/nvidia/stats` and `/api/forge?health=1` on production. Re-measure before relying on any line here.
+Source: `npm run forge:lanes` (reads `/api/nvidia/stats` on production). Re-measure before relying on any line here.
 
 Protected:
 
-- **`trellis_selfhost`** (Microsoft TRELLIS `trellis-image-large` on our own NVIDIA L4, us-central1): 911 done and 65 failed in 7 days, 93.3%. It carried 103 of the 143 jobs in the last 24 hours. Median about 150 seconds.
-- **The keyless text-to-image rung** in [api/_mcp3d/text-to-image.js](../../api/_mcp3d/text-to-image.js): on this date it was the only rung producing reference images for text prompts, because the rungs ahead of it were refused for billing or credits or were timing out. Protected in position.
+- **`trellis_selfhost`** (Microsoft TRELLIS `trellis-image-large` on our own NVIDIA L4, us-central1): 3229 done and 9 failed in 7 days, 99.7%. Protected by name as well as by measurement.
+- **`trellis_nvcf`** (TRELLIS hosted by NVIDIA): 348 done and 50 failed in 7 days, 87.4%. Newly protected by measurement on this date.
+- **`triposg`** (sketch to 3D, and the last photo failover rung): 22 done and 2 failed in 7 days, 91.7%. Newly protected by measurement on this date.
+- **The keyless text-to-image rung** in [api/_mcp3d/text-to-image.js](../../api/_mcp3d/text-to-image.js): protected in position (measured as the only producing rung on 2026-11-26).
 
 Not protected (broken or unproven; fix these):
 
-- `triposg` (sketch to 3D): 25 done and 35 failed in 7 days, 41.7%. Read this figure with care: the lane's backend column also counts photo jobs that landed on TripoSG as the last failover rung (path `image`). Over 30 days the sketch path itself finished 54 of 56 jobs (96.4%), and the two failures were orphaned tasks. The real weak points were unguarded input (blank, dot and full-frame drawings), a dead end when the engine was down, and a healthy lane being cooled for a drawing it could not read; all three are fixed (2026-11-27, see [forge-pipeline.md](../forge-pipeline.md), Sketch to 3D).
-- `pixal3d` ("Match my photo"): 2 done and 9 failed in 7 days, 18.2%, and the two successes took about 16 minutes each.
-- `trellis2` (the configured first choice): no jobs in 7 days, 2 done and 2 failed in 30 days. Not failing: `MODEL_TRELLIS2_URL` was never set on `three-ws-api`, so the lane is skipped (re-measured 2026-11-26, [trellis2-lane-decision.md](./trellis2-lane-decision.md)).
-- `trellis_nvcf` (TRELLIS hosted by NVIDIA): no jobs in 7 days, 60.7% over 30 days.
-- `hunyuan3d`: no jobs in 7 days, 8 done and 0 failed in 30 days. Too few to call working.
-- The text-to-image rungs ahead of the keyless one, and the prompt-direction LLM chain, were all down on this date.
+- `pixal3d` ("Match my photo"): no finished jobs in 7 days.
+- `trellis2`: no jobs in 7 days. `MODEL_TRELLIS2_URL` is not set on `three-ws-api`, so the lane is skipped without a network call ([trellis2-lane-decision.md](./trellis2-lane-decision.md)).
+- `hunyuan3d`: no jobs in 7 days. Too few to call working.
 
-The 93% covers only jobs that reached a lane. A text prompt that fails while its reference image is being made never creates a job, so it appears in no lane's failure count.
+History: on 2026-11-26 only `trellis_selfhost` (93.3%) and the keyless rung qualified; `triposg` read 41.7% because photo failover jobs that landed on it were counted with sketch jobs, and its input guards were fixed on 2026-11-27 (see [forge-pipeline.md](../forge-pipeline.md), Sketch to 3D).
+
+These percentages cover only jobs that reached a lane. A text prompt that fails while its reference image is being made never creates a job, so it appears in no lane's failure count.
 
 ## Re-measure
 
