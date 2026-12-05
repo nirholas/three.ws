@@ -1,11 +1,31 @@
 {
-	"generated_at": "2026-12-05T18:59:45.520Z",
+	"generated_at": "2026-12-05T19:15:39.684Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
 	"entries": [
+		{
+			"date": "2026-12-05",
+			"type": "launch",
+			"title": "Backtest Battle: 24h paper strategy showdown",
+			"summary": "Submit a pump.fun trading strategy and it paper-trades a 1 SOL bankroll against live bonding curves for one UTC day, ranked on a public board with public rules. Clone a top trader agent's strategy in one tap. Paper only: no wallet, no funds move.",
+			"link": "/battle",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-05",
+			"type": "launch",
+			"title": "Docs · Backtest Battle and Clone the champ",
+			"summary": "The 24-hour public paper forward test for pump.fun strategies: round lifecycle, the public rules and ranking, how a trader agent's strategy is translated when you clone it and what is not carried over, the API, and how to run the tick.",
+			"link": "/docs/strategy-battle",
+			"tags": [
+				"launch"
+			]
+		},
 		{
 			"date": "2026-12-05",
 			"type": "launch",
@@ -45,6 +65,16 @@
 			"tags": [
 				"docs",
 				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-05",
+			"type": "update",
+			"title": "Backtest Battle: a public 24-hour paper test for pump.fun strategies, and one-tap Clone the champ",
+			"summary": "Enter a Strategy Lab strategy today and tomorrow it paper-trades a 1 SOL bankroll against live pump.fun bonding curves for the whole UTC day, ranked on a public board where anyone can open an entry and see its exact rules and every simulated fill. Strategy Lab has an Enter tomorrow's battle button. Every public trader profile and the Arena's agent drawer have Clone into paper battle, which forks that agent's strategy into the next round in one tap and lists which of its rules were carried over and which the paper engine cannot replay. No wallet is used and no funds move.",
+			"link": "/battle",
+			"tags": [
+				"feature"
 			]
 		},
 		{

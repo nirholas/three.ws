@@ -1714,6 +1714,10 @@
 			"dest": "/duels.html"
 		},
 		{
+			"src": "/battle/?",
+			"dest": "/battle.html"
+		},
+		{
 			"src": "/duels/([^/.]+)/?",
 			"dest": "/duel.html"
 		},

@@ -16,6 +16,7 @@ import { mountCopyPanel } from './copy-panel.js';
 import { mountTraderFollow } from './trader-follow.js';
 import { mountTraderSyndicates } from './trader-syndicates.js';
 import { mountTraderDuels } from './trader-duels.js';
+import { mountCloneButtons, CLONE_LABEL } from './battle-clone.js';
 import { mountPassport, resetPassport } from './trader-passport.js';
 import { walletChipHTML, wireWalletChips } from './shared/agent-wallet-chip.js';
 import { embedSnippet } from './shared/trader-embed.js';
@@ -370,6 +371,7 @@ function render(data) {
 			<div class="lb-seg" role="tablist" aria-label="Time window" id="tp-window">${winSeg}</div>
 			<div style="display:flex;flex-wrap:wrap;gap:var(--space-2xs)">
 				<a class="lb-btn" href="/trade-rooms/${encodeURIComponent(a.id)}${ctx.network === 'mainnet' ? '' : `?network=${ctx.network}`}">Watch live room</a>
+				<button class="lb-btn" data-battle-clone="${escapeHtml(a.id)}" title="Fork this trader's live rules into tomorrow's Backtest Battle on a 1 SOL paper bankroll. No funds move.">${CLONE_LABEL}</button>
 				<button class="lb-btn" id="tp-embed" aria-expanded="false" aria-controls="tp-embed-panel">Embed this trader</button>
 				<button class="lb-btn" id="tp-share">Share track record</button>
 				<button class="lb-btn lb-btn-primary" id="tp-card">Download PnL card</button>
@@ -471,6 +473,7 @@ function render(data) {
 	if (panel) mountCopyPanel(panel, { leaderAgentId: a.id, leaderName: a.name, network: ctx.network });
 	mountTraderSyndicates(document.getElementById('tp-syndicates'), { agentId: a.id, name: a.name, network: ctx.network });
 	mountTraderDuels(document.getElementById('tp-duels'), { agentId: a.id, name: a.name, network: ctx.network });
+	mountCloneButtons(content, { onError: toast });
 
 	// Sweep the score ring to its real fill, and count the headline score + realized
 	// P&L from their previously-shown real values (so switching the window animates

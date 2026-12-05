@@ -7,6 +7,22 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>Backtest Battle: 24h paper strategy showdown</title>
+			<link>https://three.ws/battle</link>
+			<guid isPermaLink="false">2026-12-05:Backtest Battle: 24h paper strategy showdown</guid>
+			<pubDate>Sat, 05 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Submit a pump.fun trading strategy and it paper-trades a 1 SOL bankroll against live bonding curves for one UTC day, ranked on a public board with public rules. Clone a top trader agent's strategy in one tap. Paper only: no wallet, no funds move.</description>
+		</item>
+		<item>
+			<title>Docs · Backtest Battle and Clone the champ</title>
+			<link>https://three.ws/docs/strategy-battle</link>
+			<guid isPermaLink="false">2026-12-05:Docs · Backtest Battle and Clone the champ</guid>
+			<pubDate>Sat, 05 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>The 24-hour public paper forward test for pump.fun strategies: round lifecycle, the public rules and ranking, how a trader agent's strategy is translated when you clone it and what is not carried over, the API, and how to run the tick.</description>
+		</item>
+		<item>
 			<title>Faketoshi Lab</title>
 			<link>https://three.ws/faketoshi</link>
 			<guid isPermaLink="false">2026-12-05:Faketoshi Lab</guid>
@@ -37,6 +53,14 @@
 			<pubDate>Sat, 05 Dec 2026 12:00:00 GMT</pubDate>
 			<category>docs</category>
 			<description>The Avatar Engines Atlas gains four entries: Meta's MHR body model (Apache-2.0), SAM 3D Body (SAM License), gaussian-vrm (MIT code, bundled assets excluded) and Anny, the body behind our opt-in parametric template. Each licence was read from the upstream file and is recorded in a new licence register, which also lists the banned non-commercial models (FLAME, SMPL family, MANO, STAR). MHR, SAM 3D Body and gaussian-vrm are marked as under evaluation, because none is wired into a three.ws product yet. An October research note that said MHR was under the SAM License was corrected.</description>
+		</item>
+		<item>
+			<title>Backtest Battle: a public 24-hour paper test for pump.fun strategies, and one-tap Clone the champ</title>
+			<link>https://three.ws/battle</link>
+			<guid isPermaLink="false">2026-12-05:Backtest Battle: a public 24-hour paper test for pump.fun strategies, and one-tap Clone the champ</guid>
+			<pubDate>Sat, 05 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Enter a Strategy Lab strategy today and tomorrow it paper-trades a 1 SOL bankroll against live pump.fun bonding curves for the whole UTC day, ranked on a public board where anyone can open an entry and see its exact rules and every simulated fill. Strategy Lab has an Enter tomorrow's battle button. Every public trader profile and the Arena's agent drawer have Clone into paper battle, which forks that agent's strategy into the next round in one tap and lists which of its rules were carried over and which the paper engine cannot replay. No wallet is used and no funds move.</description>
 		</item>
 		<item>
 			<title>Photo to 3D lands on a free engine, and the Forge stops offering engines it cannot reach</title>

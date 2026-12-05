@@ -538,6 +538,10 @@
 					"path": "trading-arenas"
 				},
 				{
+					"label": "Backtest Battle & Clone the champ",
+					"path": "strategy-battle"
+				},
+				{
 					"label": "Solana trading tools (MCP + REST)",
 					"path": "trading-tools"
 				},

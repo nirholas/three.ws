@@ -1,0 +1,93 @@
+/* Backtest Battle (/battle). Layered on src/syndicates.css, which owns the
+   palette, buttons, panels, tiles, rows, skeletons and states for both themes. */
+
+.bb-paper {
+	display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;
+	font-size: 12.5px; font-weight: 700; color: var(--sy-accent-2);
+	background: color-mix(in srgb, var(--sy-accent-2) 11%, transparent);
+	border: 1px solid color-mix(in srgb, var(--sy-accent-2) 34%, transparent);
+	padding: 6px 12px; border-radius: 999px; margin: 0 0 18px;
+}
+
+.bb-layout { display: grid; gap: 22px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1040px) { .bb-layout { grid-template-columns: minmax(0, 1fr) 380px; } }
+.bb-main, .bb-side { min-width: 0; }
+@media (min-width: 1040px) { .bb-side { position: sticky; top: 84px; } }
+
+/* ── round summary ───────────────────────────────────────── */
+.bb-round-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.bb-round-title { margin: 0; font-size: 22px; font-weight: 900; letter-spacing: -.02em; }
+.bb-round-title .sy-faint { font-size: 14px; font-weight: 700; }
+
+/* ── picker ──────────────────────────────────────────────── */
+.bb-picker { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.bb-past { width: auto; min-width: 170px; padding: 8px 12px; min-height: 40px; font-size: 14px; cursor: pointer; }
+
+/* ── board ───────────────────────────────────────────────── */
+.bb-board-note { margin: 0 0 10px; }
+.bb-row.is-mine { border-left-color: var(--sy-green); background: color-mix(in srgb, var(--sy-green) 5%, var(--sy-panel)); }
+.bb-row .sy-row-name { font-size: 15.5px; }
+
+/* ── entry form ──────────────────────────────────────────── */
+.bb-spec {
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.5;
+	resize: vertical; min-height: 220px; tab-size: 2; white-space: pre;
+}
+.bb-adj { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--sy-dim); }
+.sy-btn[aria-busy='true'] { cursor: progress; opacity: .7; }
+
+/* ── my entries ──────────────────────────────────────────── */
+.bb-mine { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.bb-mine li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: var(--sy-panel-2); border: 1px solid var(--sy-line); border-radius: 12px; }
+.bb-mine a { display: grid; gap: 2px; min-width: 0; color: inherit; text-decoration: none; border-radius: 6px; }
+.bb-mine a b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bb-mine a span { font-size: 12px; }
+.bb-mine a:hover b { color: var(--sy-accent); }
+.bb-mine a:focus-visible { outline: 2px solid var(--sy-accent-2); outline-offset: 3px; }
+
+.bb-rules { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 13.5px; color: var(--sy-dim); line-height: 1.55; }
+
+/* ── focus: one entry or a clone preview ─────────────────── */
+.bb-focus { margin-bottom: 22px; animation: sy-in var(--sy-base) ease both; }
+.bb-back { margin: 0 0 12px; font-size: 13px; }
+.bb-back a, .bb-credit a, .bb-focus-head a { color: var(--sy-accent-2); text-decoration: none; border-radius: 4px; }
+.bb-back a:hover, .bb-credit a:hover, .bb-focus-head a:hover { text-decoration: underline; }
+.bb-back a:focus-visible, .bb-credit a:focus-visible, .bb-focus-head a:focus-visible { outline: 2px solid var(--sy-accent-2); outline-offset: 2px; }
+.bb-focus-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.bb-focus-head > div:nth-child(2) { flex: 1; min-width: 0; }
+.bb-focus-title { margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.bb-focus-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+.sy-ava.bb-ava-lg { width: 56px; height: 56px; font-size: 22px; }
+.bb-credit { margin: 14px 0 0; font-size: 14px; color: var(--sy-dim); line-height: 1.55; }
+.bb-xlate-box { margin-top: 14px; }
+.bb-h4 { margin: 16px 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--sy-faint); font-weight: 800; }
+.bb-xlate { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.bb-xlate li { display: grid; gap: 2px; padding: 9px 12px; border-radius: 10px; background: var(--sy-panel-2); border: 1px solid var(--sy-line); border-left: 3px solid var(--sy-green); }
+.bb-xlate.is-skipped li { border-left-color: var(--sy-faint); }
+.bb-xlate b { font-size: 13.5px; }
+.bb-xlate span { font-size: 12.5px; color: var(--sy-dim); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.bb-xlate.is-skipped span { font-family: inherit; }
+.bb-clone-form { display: grid; gap: 12px; margin-top: 16px; max-width: 520px; }
+
+.bb-strategy { margin-top: 16px; border: 1px solid var(--sy-line); border-radius: 12px; background: var(--sy-panel-2); }
+.bb-strategy summary { cursor: pointer; padding: 12px 14px; font-weight: 700; font-size: 14px; border-radius: 12px; }
+.bb-strategy summary:hover { color: var(--sy-accent); }
+.bb-strategy summary:focus-visible { outline: 2px solid var(--sy-accent-2); outline-offset: 2px; }
+.bb-strategy pre { margin: 0; padding: 0 14px 14px; overflow-x: auto; font-size: 12.5px; line-height: 1.5; }
+
+/* ── positions ───────────────────────────────────────────── */
+.bb-table-wrap { overflow-x: auto; border: 1px solid var(--sy-line); border-radius: 12px; }
+.bb-table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.bb-table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--sy-faint); font-weight: 800; padding: 10px 12px; background: var(--sy-panel-2); border-bottom: 1px solid var(--sy-line); white-space: nowrap; }
+.bb-table td { padding: 10px 12px; border-bottom: 1px solid var(--sy-line); white-space: nowrap; }
+.bb-table tbody tr:last-child td { border-bottom: 0; }
+.bb-table tbody tr:hover td { background: color-mix(in srgb, var(--sy-accent) 5%, transparent); }
+.bb-table .num { text-align: right; }
+.bb-table td small { color: var(--sy-faint); font-size: 11.5px; margin-left: 4px; }
+.bb-table a { color: inherit; font-weight: 700; text-decoration: none; border-radius: 4px; }
+.bb-table a:hover { color: var(--sy-accent); text-decoration: underline; }
+.bb-table a:focus-visible { outline: 2px solid var(--sy-accent-2); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+	.bb-focus { animation: none; }
+}

@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-05",
+			"title": "Backtest Battle: a public 24-hour paper test for pump.fun strategies, and one-tap Clone the champ",
+			"summary": "Enter a Strategy Lab strategy today and tomorrow it paper-trades a 1 SOL bankroll against live pump.fun bonding curves for the whole UTC day, ranked on a public board where anyone can open an entry and see its exact rules and every simulated fill. Strategy Lab has an Enter tomorrow's battle button. Every public trader profile and the Arena's agent drawer have Clone into paper battle, which forks that agent's strategy into the next round in one tap and lists which of its rules were carried over and which the paper engine cannot replay. No wallet is used and no funds move.",
+			"tags": ["feature"],
+			"link": "/battle"
+		},
+		{
+			"date": "2026-12-05",
 			"title": "The three.ws landing page is the homepage again, and the model archive moves to /archive",
 			"summary": "Going to three.ws now opens the landing page: what three.ws is, a live 3D agent, the Forge, the one-tag embed and a start on every flow. It was at /classic, and that address now redirects to the homepage. The archive of every public 3D model made in the Forge moves to /archive, with the same category chips, sorting and infinite scroll. Links shared while the archive was the homepage, such as three.ws/?category=avatar, open the archive, and old web desktop links and the installed app still open /desktop.",
 			"tags": ["improvement"],

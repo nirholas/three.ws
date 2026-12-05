@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<script>/* three.ws theme boot */(function(){try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+		<meta charset="utf-8" />
+		<script src="/referral-capture.js"></script>
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Backtest Battle: 24h paper strategy showdown · three.ws</title>
+		<meta name="description" content="Submit a pump.fun trading strategy and it paper-trades a 1 SOL bankroll against live bonding curves for one UTC day, ranked on a public board with public rules. Clone a top trader agent's strategy in one tap. Paper only: no wallet, no funds move." />
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="three.ws" />
+		<meta property="og:url" content="https://three.ws/battle" />
+		<meta property="og:title" content="Backtest Battle: 24h paper strategy showdown · three.ws" />
+		<meta property="og:description" content="Strategies paper-trade live pump.fun bonding curves for 24 hours on a public board. Clone a top trader in one tap. No funds move." />
+		<meta property="og:image" content="https://three.ws/api/page-og?s=crypto&amp;t=Backtest+Battle%3A+24h+paper+strategy+showdown&amp;d=Submit+a+pump.fun+strategy+and+it+paper-trades+a+1+SOL+bankroll+against+live+bonding+curves+for+one+UTC+day.+Public+board%2C+public+rules%2C+no+funds+move&amp;p=%2Fbattle" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content="Backtest Battle on three.ws" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:site" content="@trythreews" />
+		<meta name="twitter:title" content="Backtest Battle: 24h paper strategy showdown · three.ws" />
+		<meta name="twitter:description" content="Strategies paper-trade live pump.fun bonding curves for 24 hours on a public board. Clone a top trader in one tap. No funds move." />
+		<meta name="twitter:image" content="https://three.ws/api/page-og?s=crypto&amp;t=Backtest+Battle%3A+24h+paper+strategy+showdown&amp;d=Submit+a+pump.fun+strategy+and+it+paper-trades+a+1+SOL+bankroll+against+live+bonding+curves+for+one+UTC+day.+Public+board%2C+public+rules%2C+no+funds+move&amp;p=%2Fbattle" />
+		<meta name="theme-color" content="#0a0a0a" />
+		<link rel="canonical" href="https://three.ws/battle" />
+		<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+		<link rel="icon" href="/favicon.ico" sizes="any" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="stylesheet" href="/fonts/fonts.css" />
+		<link rel="stylesheet" href="/nav.css" />
+		<link rel="stylesheet" href="/src/syndicates.css" />
+		<link rel="stylesheet" href="/src/battle.css" />
+		<link rel="stylesheet" href="/footer.css" />
+		<script defer src="/footer-newsletter.js"></script>
+
+	<meta property="og:locale" content="en_US">
+	<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Backtest Battle: 24h paper strategy showdown","description":"Submit a pump.fun trading strategy and it paper-trades a 1 SOL bankroll against live bonding curves for one UTC day, ranked on a public board with public rules. Clone a top trader agent's strategy in one tap. Paper only: no wallet, no funds move.","url":"https://three.ws/battle","isPartOf":{"@type":"WebSite","@id":"https://three.ws/#website","name":"three.ws","url":"https://three.ws"},"primaryImageOfPage":"https://three.ws/api/page-og?s=crypto&t=Backtest+Battle%3A+24h+paper+strategy+showdown&d=Submit+a+pump.fun+strategy+and+it+paper-trades+a+1+SOL+bankroll+against+live+bonding+curves+for+one+UTC+day.+Public+board%2C+public+rules%2C+no+funds+move&p=%2Fbattle"}]}</script>
+</head>
+	<body>
+		<header><div id="nav-container"></div></header>
+		<script src="/nav.js"></script>
+
+		<main class="sy" aria-labelledby="bb-title">
+			<p class="sy-kicker">Backtest battle · 24h paper forward test</p>
+			<h1 id="bb-title" class="sy-title">Battle of the strategies</h1>
+			<p class="sy-sub">
+				Every UTC day is one round. Enter a Strategy Lab strategy today and tomorrow it trades a 1 SOL paper
+				bankroll against live pump.fun bonding curves, on the same public rules as everyone else. The board
+				ranks every entry by return, and every rule each entry played by is public.
+			</p>
+			<p class="bb-paper"><span aria-hidden="true">●</span> Paper only. No wallet, no signer, no funds move. Results are simulated fills on live prices.</p>
+
+			<div id="bbFocus" aria-live="polite"></div>
+
+			<div class="bb-layout">
+				<div class="bb-main">
+					<section class="sy-panel bb-round" id="bbRound" aria-live="polite">
+						<div class="sy-skel" style="height:86px" aria-hidden="true"></div>
+					</section>
+
+					<section aria-labelledby="bbBoardTitle" class="sy-section">
+						<div class="sy-toolbar">
+							<h2 id="bbBoardTitle" class="sy-h2" style="margin:0">Board</h2>
+							<div class="bb-picker">
+								<div class="sy-seg" id="bbTabs" role="group" aria-label="Round">
+									<button type="button" aria-pressed="true" data-round="live">Live today</button>
+									<button type="button" aria-pressed="false" data-round="next">Tomorrow</button>
+								</div>
+								<label class="sr-only" for="bbPast">Past rounds</label>
+								<select id="bbPast" class="sy-input bb-past" hidden>
+									<option value="">Past rounds</option>
+								</select>
+							</div>
+						</div>
+						<div id="bbBoard" aria-live="polite" aria-busy="true">
+							<ol class="sy-board" aria-hidden="true">
+								<li><div class="sy-skel" style="height:76px"></div></li>
+								<li><div class="sy-skel" style="height:76px"></div></li>
+								<li><div class="sy-skel" style="height:76px"></div></li>
+							</ol>
+						</div>
+					</section>
+				</div>
+
+				<aside class="bb-side">
+					<section class="sy-panel" id="bbEnter" aria-labelledby="bbEnterTitle">
+						<h2 id="bbEnterTitle" class="sy-h2">Enter tomorrow's round</h2>
+						<form id="bbForm" class="sy-form" novalidate>
+							<div class="sy-field">
+								<label class="sy-label" for="bbName">Entry name</label>
+								<input id="bbName" class="sy-input" maxlength="60" autocomplete="off" placeholder="Name your strategy" required />
+							</div>
+							<div class="sy-field">
+								<label class="sy-label" for="bbSpec">Strategy (Strategy Lab JSON)</label>
+								<textarea id="bbSpec" class="sy-input bb-spec" spellcheck="false" rows="14" aria-describedby="bbSpecHint"></textarea>
+								<p class="sy-hint" id="bbSpecHint">Build and backtest it in <a href="/strategy-lab">Strategy Lab</a>, then press "Enter tomorrow's battle" there, or paste the JSON here.</p>
+							</div>
+							<div id="bbFormMsg" aria-live="polite"></div>
+							<div class="sy-actions">
+								<button type="submit" class="sy-btn primary" id="bbSubmit">Enter the battle</button>
+							</div>
+						</form>
+					</section>
+
+					<section class="sy-panel sy-section" id="bbMine" aria-live="polite" hidden></section>
+
+					<section class="sy-panel sy-section" aria-labelledby="bbRulesTitle">
+						<h2 id="bbRulesTitle" class="sy-h2">The rules <small><a href="/docs/strategy-battle" class="sy-faint">full rules</a></small></h2>
+						<ol class="bb-rules" id="bbRules">
+							<li>One entry per person per round. Entries lock when the round starts at 00:00 UTC.</li>
+							<li>Every entry starts on the same paper bankroll and trades live pump.fun bonding curves.</li>
+							<li>Ranked by paper equity at the close of the UTC day. An entry that never traded ranks below every entry that did; ties go to the smaller max drawdown, then the earlier entry.</li>
+						</ol>
+					</section>
+				</aside>
+			</div>
+
+			<section class="sy-section" aria-label="Related">
+				<div class="sy-actions">
+					<a class="sy-btn" href="/strategy-lab">Strategy Lab</a>
+					<a class="sy-btn" href="/play/arena">The Arena</a>
+					<a class="sy-btn" href="/leaderboard">Trader leaderboard</a>
+					<a class="sy-btn" href="/duels">Trader duels</a>
+				</div>
+			</section>
+		</main>
+
+		<div id="syToast" class="sy-toast" role="status" aria-live="polite"></div>
+
+		<script type="module" src="/src/battle.js"></script>
+		<script src="/brand.js" defer></script>
+		<div id="footer-container"></div>
+		<script src="/footer.js"></script>
+		<!-- Runtime i18n: detects locale, swaps annotated copy, mounts <lang-switcher>. -->
+		<script type="module" src="/i18n.js"></script>
+	</body>
+</html>

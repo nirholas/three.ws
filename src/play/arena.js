@@ -16,6 +16,7 @@ import { fetchUnlocks } from '../shared/wallet-access.js';
 import { evaluateAccessKey, buildAccessContext } from '../shared/wallet-access-rules.js';
 import { mountRivalries } from './rivalries.js';
 import { shortAddress as shortWallet } from '../shared/address.js';
+import { mountCloneButtons, CLONE_LABEL } from '../battle-clone.js';
 
 const log = createLogger('arena');
 
@@ -559,6 +560,12 @@ async function openAgentDrawer(id) {
 		const r = await fetch(`/api/sniper/trader?agent_id=${encodeURIComponent(id)}&network=${NETWORK}&window=all`, { signal: drawerAbort.signal });
 		if (!r.ok) throw new Error(r.status === 404 ? "This trader isn't public yet." : `HTTP ${r.status}`);
 		renderAgentDrawer(await r.json(), id);
+		mountCloneButtons(body, {
+			onError: (msg) => {
+				const note = body.querySelector('.dw-clone-err');
+				if (note) { note.textContent = msg; note.hidden = false; }
+			},
+		});
 		enrichDrawerWithOracle(id);
 		enrichDrawerWithAccess(id);
 	} catch (e) {
@@ -729,8 +736,10 @@ function renderAgentDrawer(data, id) {
 		<div class="dw-trades">${trades}</div>
 		<div class="dw-cta">
 			<a class="btn primary" href="/trader/${encodeURIComponent(id)}" target="_blank" rel="noopener">Full proof &amp; copy ↗</a>
+			<button type="button" class="btn" data-battle-clone="${esc(id)}" title="Fork this trader's live rules into tomorrow's Backtest Battle on a 1 SOL paper bankroll. No funds move.">${CLONE_LABEL}</button>
 			${a.wallet ? `<a class="btn" href="https://solscan.io/account/${esc(a.wallet)}" target="_blank" rel="noopener">Wallet ↗</a>` : ''}
-		</div>`;
+		</div>
+		<p class="dw-clone-err" role="alert" hidden></p>`;
 }
 
 // Cumulative realized-P&L equity curve from the closed ledger (chronological).

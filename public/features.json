@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-05T18:59:45.419Z",
+	"generated_at": "2026-12-05T19:15:39.515Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -3541,6 +3541,18 @@
 					"showcase": false,
 					"priority": 0.7,
 					"job": "worlds"
+				},
+				{
+					"path": "/battle",
+					"title": "Backtest Battle: 24h paper strategy showdown",
+					"description": "Submit a pump.fun trading strategy and it paper-trades a 1 SOL bankroll against live bonding curves for one UTC day, ranked on a public board with public rules. Clone a top trader agent's strategy in one tap. Paper only: no wallet, no funds move.",
+					"added": "2026-12-05",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.7,
+					"job": "trade"
 				},
 				{
 					"path": "/arena",
@@ -8500,6 +8512,18 @@
 					"title": "Docs · Competitive & Pooled Trading",
 					"description": "Arena tournaments with on-chain $THREE payouts, the 3D Sniper Arena, the Live Trading Theater and its one-click mirror, backable Vaults, and consensus-driven Trading Swarms.",
 					"added": "2026-07-03",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.5,
+					"job": null
+				},
+				{
+					"path": "/docs/strategy-battle",
+					"title": "Docs · Backtest Battle and Clone the champ",
+					"description": "The 24-hour public paper forward test for pump.fun strategies: round lifecycle, the public rules and ranking, how a trader agent's strategy is translated when you clone it and what is not carried over, the API, and how to run the tick.",
+					"added": "2026-12-05",
 					"auth": null,
 					"indexable": true,
 					"tags": [],

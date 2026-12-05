@@ -1197,6 +1197,7 @@ const appConfig = {
 				open: resolve(__dirname, 'pages/open.html'),
 				spend: resolve(__dirname, 'pages/spend.html'),
 				duels: resolve(__dirname, 'pages/duels.html'),
+				battle: resolve(__dirname, 'pages/battle.html'),
 				duel: resolve(__dirname, 'pages/duel.html'),
 				fade: resolve(__dirname, 'pages/fade.html'),
 				wrapped: resolve(__dirname, 'pages/wrapped.html'),

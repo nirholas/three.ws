@@ -1,14 +1,34 @@
 {
-	"generated_at": "2026-12-05T18:59:45.623Z",
+	"generated_at": "2026-12-05T19:15:39.921Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4920,
+	"total": 4923,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-05",
+			"type": "launch",
+			"title": "Backtest Battle: 24h paper strategy showdown",
+			"summary": "Submit a pump.fun trading strategy and it paper-trades a 1 SOL bankroll against live bonding curves for one UTC day, ranked on a public board with public rules. Clone a top trader agent's strategy in one tap. Paper only: no wallet, no funds move.",
+			"link": "/battle",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-05",
+			"type": "launch",
+			"title": "Docs · Backtest Battle and Clone the champ",
+			"summary": "The 24-hour public paper forward test for pump.fun strategies: round lifecycle, the public rules and ranking, how a trader agent's strategy is translated when you clone it and what is not carried over, the API, and how to run the tick.",
+			"link": "/docs/strategy-battle",
+			"tags": [
+				"launch"
+			]
+		},
 		{
 			"date": "2026-12-05",
 			"type": "launch",
@@ -48,6 +68,16 @@
 			"tags": [
 				"docs",
 				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-05",
+			"type": "update",
+			"title": "Backtest Battle: a public 24-hour paper test for pump.fun strategies, and one-tap Clone the champ",
+			"summary": "Enter a Strategy Lab strategy today and tomorrow it paper-trades a 1 SOL bankroll against live pump.fun bonding curves for the whole UTC day, ranked on a public board where anyone can open an entry and see its exact rules and every simulated fill. Strategy Lab has an Enter tomorrow's battle button. Every public trader profile and the Arena's agent drawer have Clone into paper battle, which forks that agent's strategy into the next round in one tap and lists which of its rules were carried over and which the paper engine cannot replay. No wallet is used and no funds move.",
+			"link": "/battle",
+			"tags": [
+				"feature"
 			]
 		},
 		{
@@ -1515,37 +1545,6 @@
 			"tags": [
 				"fix",
 				"improvement"
-			]
-		},
-		{
-			"date": "2026-11-27",
-			"type": "update",
-			"title": "Grok can use three.ws tools through the xAI API again",
-			"summary": "One 360 capture tool described its inputs in a shape xAI refuses, so every Grok request that included three.ws failed before it started. The tool now uses a shape xAI accepts, the connector check on the status page fails if this ever comes back, and the live tool-call count on /grok no longer includes our own uptime checks.",
-			"link": "/grok",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-27",
-			"type": "update",
-			"title": "Grok measured against today's model on five three.ws tasks",
-			"summary": "We ran Grok 4.7 and Grok 4.3 on the same 250 inputs as the model three.ws uses today, across the five AI tasks people see most. Grok 4.3 passed more often on Forge prompt rewrites (100% against 48%), public X replies (96% against 80%) and agent specs (100% against 76%), and answered faster. Grok 4.7 scored as well but took about 40 seconds on the two longest tasks. Agent chat was a tie. Nothing in production changed: the page has the method, every number and the $3.48 the run cost.",
-			"link": "/docs/evals/grok-4-7-on-three-ws",
-			"tags": [
-				"docs"
-			]
-		},
-		{
-			"date": "2026-11-27",
-			"type": "update",
-			"title": "Optimize in Forge makes your model smaller without making it look worse",
-			"summary": "The Optimize panel under a finished model used to strip the texture and materials in its default Triangle mode, leaving a grey shape, and Quad retopo could make a light model bigger. Triangle now cuts triangles and right-sizes textures while keeping the UVs, materials, texture and any rig, so a 2.5 MB model came out at 0.74 MB and looked the same. A model that is already light is kept as it is, with a plain note saying why, and it does not count against your limit. The panel shows size, triangles, textures and rig before and after, lets you flip the viewer between the original and the optimized copy, and only switches your download when you press Use optimized (Back to original undoes it). The default download opens everywhere, and a smaller meshopt or Draco copy is offered beside it, labelled with what a viewer needs to open it. Oversized models, out-of-range targets and rigged models in Quad or Low-poly now get a clear message instead of a broken result. Forge Studio uses the same panel.",
-			"link": "/forge",
-			"tags": [
-				"improvement",
-				"fix"
 			]
 		}
 	]

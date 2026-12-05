@@ -304,6 +304,7 @@
 					<button id="format" class="mini" title="Pretty-print the JSON" data-i18n="strategy_lab.format" data-i18n-attr="title:strategy_lab.pretty_print_the_json_title">Format</button>
 					<button id="validate" data-i18n="strategy_lab.validate">Validate</button>
 					<button id="backtest" class="primary" data-i18n="strategy_lab.backtest">Backtest</button>
+					<button id="toBattle" title="Paper-trade this strategy for 24 hours against every other entry, on a public board">Enter tomorrow's battle</button>
 					<span style="flex:1"></span>
 					<label class="kv"><span class="lbl" data-i18n="strategy_lab.duration">Duration</span>
 						<select id="durSel">
@@ -777,6 +778,20 @@
 	}
 	agentSel.onchange = onAgentChange;
 	netSel.onchange = () => { if (agentSel.value) onAgentChange(); };
+
+	// ── Backtest Battle hand-off ────────────────────────────────────────────
+	// The spec rides to /battle in sessionStorage (a long JSON never goes in the
+	// URL); /battle names it, checks it against the battle rules and enters it.
+	$('toBattle').onclick = () => {
+		let s; try { s = getSpec(); } catch { return; }
+		try {
+			sessionStorage.setItem('three:battle-draft', JSON.stringify({ spec: s, from: 'strategy-lab' }));
+		} catch {
+			setStatus('Your browser blocked session storage, so the spec cannot be handed over. Copy the JSON and paste it on /battle instead.', 'warn');
+			return;
+		}
+		location.assign('/battle');
+	};
 
 	// ── Backtest ────────────────────────────────────────────────────────────
 	$('backtest').onclick = async () => {
