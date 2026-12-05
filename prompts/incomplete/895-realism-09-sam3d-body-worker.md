@@ -1,5 +1,8 @@
 # Build the SAM 3D Body GPU worker: one photo in, MHR shape and pose parameters plus a mesh out
 
+**Status (2026-12-05):** Built and tested without weights, not yet proven live. Worker, request/image-quality/MHR-output/storage modules, Dockerfile, entrypoint, cloudbuild.yaml, README with the full HTTP contract, `scripts/stage-sam3d-body.mjs` (real-file HF access check, 401/403 means licence not accepted), licence rows and STRUCTURE row are committed; `npm run check:vendored` is green, 59 worker pytest and 15 vitest tests pass. Remaining and owner-gated: (1) accept the SAM License at https://huggingface.co/facebook/sam-3d-body-dinov3, (2) `HF_TOKEN=... npm run stage:sam3d-body -- --accept-sam-license`, (3) `gcloud builds submit --config workers/model-sam3d-body/cloudbuild.yaml --substitutions=SHORT_SHA=manual$(date +%s) .` (gcloud login was unavailable this session), then run `/v1/body` on a real photo on the GPU to prove the model output and record timing.
+
+
 ## How to run
 
 Paste this whole file into a fresh Claude Code chat opened at `/home/user/three.ws`. It is self-contained: it needs no other chat and no input from the owner until the final report. If it names a prerequisite order that has not landed yet, this same session does that order first (its file says how), so nothing ever waits on another session. Read `prompts/finish/_context/realism-00-CONTEXT.md` (the campaign facts, licence table, shared realism option, hot files and deploy policy) before Step 0.
