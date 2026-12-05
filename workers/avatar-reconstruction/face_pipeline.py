@@ -25,6 +25,7 @@ import base64
 import io
 import json
 import logging
+import math
 import os
 import threading
 import time
@@ -44,6 +45,7 @@ import glb_ops
 import face_geometry
 import recon_templates
 import dense_fit
+import shape_fit
 import face_projection
 import view_synthesis
 import view_texture
@@ -464,6 +466,16 @@ def _detect_landmarks_array(img: Image.Image) -> Optional[np.ndarray]:
     return face_geometry.landmarks_to_array(lm, *img.size)
 
 
+def _frontality(img: Image.Image) -> Optional[float]:
+    """How frontal a photo's face is, 1 (straight on) to 0 (side on), or None when
+    no face or face map is available. Weights the shape fit's photos."""
+    fmap = _get_face_map()
+    detected = _detect_landmarks_array(img)
+    if fmap is None or detected is None or detected.shape[0] < fmap.canonical_norm.shape[0]:
+        return None
+    return max(0.0, math.cos(math.radians(face_geometry.estimate_yaw_deg(detected, fmap))))
+
+
 def _enrich_with_synthesized_views(job_id, t0, best_img, fg_img, fg_alpha, detected, lm_idx,
                                    positions, normals, uvs, faces, projected,
                                    pre_projection_skin, face_mask_uv, current_skin):
@@ -833,6 +845,7 @@ def process(
     job_id: str,
     image_sources: list[str],
     body_type: str = "neutral",
+    report: Optional[dict] = None,
 ) -> bytes:
     """
     Full selfie → rigged GLB pipeline.
@@ -841,6 +854,8 @@ def process(
         job_id:        Identifier used for logging.
         image_sources: List of image data URIs or HTTPS URLs (1–6 items).
         body_type:     'male' | 'female' | 'neutral'.
+        report:        optional dict the pipeline fills with what its optional
+                       phases did (today `shape_fit`), for the job record.
 
     Returns:
         GLB file bytes ready to upload to GCS.
@@ -888,6 +903,15 @@ def process(
 
     # 6. Load the template, shaped for body_type.
     glb = recon_templates.load(spec, body_type)
+
+    # 6b. Identity shape fit (MHR template only): the person's own head, and body
+    # when a photo shows it, before the landmark morph so the fine steps start
+    # from their skull. Never fails a job; the report says why when skipped.
+    if shape_fit.enabled(spec.key):
+        glb, shape_report = shape_fit.fit(
+            glb, images, template_key=spec.key, frontality=_frontality)
+        if report is not None:
+            report["shape_fit"] = shape_report
 
     # 7. Get existing skin texture and composite.
     skin_tex = glb_ops.get_material_texture(glb, spec.skin_material)

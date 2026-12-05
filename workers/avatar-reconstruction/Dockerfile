@@ -60,6 +60,8 @@ COPY worker_security.py /app/worker_security.py
 COPY main.py          /app/main.py
 COPY face_pipeline.py /app/face_pipeline.py
 COPY dense_fit.py /app/dense_fit.py
+COPY mhr_shape.py /app/mhr_shape.py
+COPY shape_fit.py /app/shape_fit.py
 COPY face_geometry.py /app/face_geometry.py
 COPY face_projection.py /app/face_projection.py
 COPY view_synthesis.py /app/view_synthesis.py
@@ -81,8 +83,9 @@ COPY smoke_test.py    /app/smoke_test.py
 # mhr.LICENSE.txt ride along). Rebuild parametric.glb with
 # scripts/build-reconstruction-template.mjs and mhr.glb with
 # scripts/build-mhr-template.mjs, never by hand. The 696 MB mhr_model.pt is not
-# here (the GLB carries everything the worker reads) and .dockerignore keeps the
-# identity-shape sidecar out until a shape-fit order needs it.
+# here (the GLB carries everything the worker reads). The 2 MB identity-shape
+# sidecar mhr_shape.npz ships: shape_fit.py applies SAM 3D Body's MHR identity
+# parameters through it.
 RUN mkdir -p /app/templates
 COPY templates/ /app/templates/
 

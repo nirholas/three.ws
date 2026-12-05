@@ -472,6 +472,60 @@ def set_head_geometry(
     glb.set_binary_blob(bytes(blob))
 
 
+def write_mesh_positions(glb: pygltflib.GLTF2, blob: bytearray, positions: dict[str, np.ndarray]) -> None:
+    """
+    Overwrite the base POSITION of the named meshes (one primitive each) and
+    re-shade them: the template's `skinMeshes` (one skin surface split across
+    meshes) are welded together so no crack opens at their seams, every other
+    mesh is shaded alone. Morph targets are deltas against the base and stay
+    attached, since vertex count and order never change. Shared by the body-type
+    bake and the identity shape fit.
+    """
+    info = template_info(glb)
+    baked: dict[str, tuple[object, np.ndarray, np.ndarray]] = {}
+    for name, pos in positions.items():
+        prim = _mesh_prim(glb, name)
+        acc = glb.accessors[prim.attributes.POSITION]
+        if pos.shape[0] != acc.count:
+            raise ValueError(f"{name}: {pos.shape[0]} positions for {acc.count} vertices")
+        pos32 = np.ascontiguousarray(pos, dtype=np.float32)
+        _write_accessor(glb, blob, prim.attributes.POSITION, pos32)
+        acc.min = pos32.min(axis=0).tolist()
+        acc.max = pos32.max(axis=0).tolist()
+        faces = _read_accessor(glb, blob, prim.indices).reshape(-1, 3).astype(np.int64)
+        baked[name] = (prim, pos32, faces)
+
+    skin_meshes = [m for m in info.get("skinMeshes", []) if m in baked]
+    welded = welded_vertex_normals([(baked[m][1], baked[m][2]) for m in skin_meshes])
+    for name, normals in zip(skin_meshes, welded):
+        prim = baked[name][0]
+        if prim.attributes.NORMAL is not None:
+            _write_accessor(glb, blob, prim.attributes.NORMAL, normals)
+    for name, (prim, pos32, faces) in baked.items():
+        if name not in skin_meshes and prim.attributes.NORMAL is not None:
+            _write_accessor(glb, blob, prim.attributes.NORMAL, welded_vertex_normals([(pos32, faces)])[0])
+
+
+def write_joint_world_positions(glb: pygltflib.GLTF2, blob: bytearray, world: dict[int, np.ndarray]) -> None:
+    """
+    Move the first skin's joints to `world` (node index -> world position in
+    metres): each node's local translation becomes its offset from its parent and
+    the inverse bind matrices are rewritten as pure translations. This is the one
+    joint solver the body-type bake and the identity shape fit share, so a
+    reshaped avatar keeps a skeleton that matches its skin.
+    """
+    skin = glb.skins[0]
+    parent_of = {c: i for i, node in enumerate(glb.nodes) for c in (node.children or [])}
+    for j in skin.joints:
+        parent = parent_of.get(j)
+        local = world[j] - world[parent] if parent in world else world[j]
+        glb.nodes[j].translation = [float(x) for x in local]
+    ibm = np.tile(np.eye(4, dtype=np.float32), (len(skin.joints), 1, 1))
+    for k, j in enumerate(skin.joints):
+        ibm[k, 3, :3] = -world[j]  # column-major: translation in the 4th column
+    _write_accessor(glb, blob, skin.inverseBindMatrices, ibm.reshape(len(skin.joints), 16))
+
+
 def bake_body_type(glb: pygltflib.GLTF2, body_type: str) -> bool:
     """
     Bake a body-type preset the template declares into its rest pose.
@@ -496,11 +550,11 @@ def bake_body_type(glb: pygltflib.GLTF2, body_type: str) -> bool:
     joint_names = info.get("skinJoints") or []
 
     blob = bytearray(glb.binary_blob())
-    baked: dict[str, tuple[object, np.ndarray, np.ndarray]] = {}
+    positions: dict[str, np.ndarray] = {}
     for mesh in glb.meshes:
         names = list((mesh.extras or {}).get("targetNames") or [])
         for prim in mesh.primitives:
-            pos, faces = _prim_geometry(glb, blob, prim)
+            pos, _ = _prim_geometry(glb, blob, prim)
             for name, w in weights.items():
                 if name in names and prim.targets and names.index(name) < len(prim.targets):
                     target = prim.targets[names.index(name)]
@@ -508,41 +562,18 @@ def bake_body_type(glb: pygltflib.GLTF2, body_type: str) -> bool:
                     if t_idx is not None:
                         pos += w * _read_accessor(glb, blob, t_idx).astype(np.float64)
             pos[:, 1] += offset_y
-            pos32 = pos.astype(np.float32)
-            _write_accessor(glb, blob, prim.attributes.POSITION, pos32)
-            acc = glb.accessors[prim.attributes.POSITION]
-            acc.min = pos32.min(axis=0).tolist()
-            acc.max = pos32.max(axis=0).tolist()
-            baked[mesh.name] = (prim, pos32, faces)
-
-    skin_meshes = [m for m in info.get("skinMeshes", []) if m in baked]
-    welded = welded_vertex_normals([(baked[m][1], baked[m][2]) for m in skin_meshes])
-    for name, normals in zip(skin_meshes, welded):
-        prim = baked[name][0]
-        if prim.attributes.NORMAL is not None:
-            _write_accessor(glb, blob, prim.attributes.NORMAL, normals)
-    for name, (prim, pos32, faces) in baked.items():
-        if name not in skin_meshes and prim.attributes.NORMAL is not None:
-            _write_accessor(glb, blob, prim.attributes.NORMAL, welded_vertex_normals([(pos32, faces)])[0])
+            positions[mesh.name] = pos
+    write_mesh_positions(glb, blob, positions)
 
     if glb.skins and joints_world:
-        skin = glb.skins[0]
         world_by_name = dict(zip(joint_names, joints_world))
-        parent_of = {c: i for i, node in enumerate(glb.nodes) for c in (node.children or [])}
         world = {}
-        for j in skin.joints:
+        for j in glb.skins[0].joints:
             w = world_by_name.get(glb.nodes[j].name)
             if w is None:
                 raise ValueError(f"body type {body_type!r} has no joint position for {glb.nodes[j].name}")
             world[j] = np.asarray(w, dtype=np.float64)
-        for j in skin.joints:
-            parent = parent_of.get(j)
-            local = world[j] - world[parent] if parent in world else world[j]
-            glb.nodes[j].translation = [float(x) for x in local]
-        ibm = np.tile(np.eye(4, dtype=np.float32), (len(skin.joints), 1, 1))
-        for k, j in enumerate(skin.joints):
-            ibm[k, 3, :3] = -world[j]  # column-major: translation in the 4th column
-        _write_accessor(glb, blob, skin.inverseBindMatrices, ibm.reshape(len(skin.joints), 16))
+        write_joint_world_positions(glb, blob, world)
 
     glb.set_binary_blob(bytes(blob))
     return True

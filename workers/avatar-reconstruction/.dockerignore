@@ -4,4 +4,3 @@ __pycache__
 .git
 .env
 face_uv_map.json
-templates/mhr_shape.npz

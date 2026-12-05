@@ -129,9 +129,10 @@ async def _process_job(job_id: str, image_sources: list[str], body_type: str) ->
         try:
             log.info("[%s] running pipeline", job_id)
 
+            report: dict = {}
             glb_bytes = await loop.run_in_executor(
                 None,
-                lambda: face_pipeline.process(job_id, image_sources, body_type),
+                lambda: face_pipeline.process(job_id, image_sources, body_type, report),
             )
 
             log.info("[%s] uploading %d bytes to GCS", job_id, len(glb_bytes))
@@ -143,7 +144,7 @@ async def _process_job(job_id: str, image_sources: list[str], body_type: str) ->
             )
             glb_url = f"https://storage.googleapis.com/{GCS_BUCKET}/{blob_name}"
 
-            _set_job(job_id, {"status": "done", "glb_url": glb_url})
+            _set_job(job_id, {"status": "done", "glb_url": glb_url, **report})
             log.info("[%s] done → %s", job_id, glb_url)
 
         except face_pipeline.InputError as exc:
