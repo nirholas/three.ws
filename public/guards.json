@@ -941,6 +941,27 @@
 			}
 		},
 		{
+			"id": "build-clawhub-skills",
+			"script": "scripts/build-clawhub-skills.mjs",
+			"npm": "check:clawhub-skills",
+			"title": "ClawHub skill copy drift",
+			"protects": "integrations/clawhub/three-ws/skills is exactly what scripts/build-clawhub-skills.mjs generates from public/skills/3d-studio, so the copy published to the ClawHub registry carries the current instructions and runtime requirements.",
+			"why": "The ClawHub copy is generated with its env and binary requirements derived from the skill text, so a hand edit or a skipped rebuild would publish instructions that disagree with the canonical pack, or declare requirements the instructions no longer use, which the registry security analysis flags. The check regenerates in memory and names every file that differs.",
+			"stages": [
+				"gate"
+			],
+			"needs": "none",
+			"proof": {
+				"summary": "A generated ClawHub skill file edited by hand, so it no longer matches the pack it was generated from.",
+				"violation": {
+					"append": {
+						"integrations/clawhub/three-ws/skills/generate-3d-model/SKILL.md": "\nHand-edited inside the guard sandbox, so the ClawHub copy no longer matches public/skills/3d-studio.\n"
+					}
+				},
+				"expect": "content differs"
+			}
+		},
+		{
 			"id": "build-skills-pack",
 			"script": "scripts/build-skills-pack.mjs",
 			"npm": "check:skills-pack",
