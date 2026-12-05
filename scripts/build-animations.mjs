@@ -23,6 +23,7 @@ import { dirname, resolve, basename } from 'node:path';
 import { Blob } from 'node:buffer';
 import { liftHipsUpright } from './upright-hips.mjs';
 import { recenterHips } from './recenter-hips.mjs';
+import { clipCountDisplay, patchClipCount } from './lib/clip-count.mjs';
 import { canonicalizeBoneName } from '../src/glb-canonicalize.js';
 
 // three's loaders + exporter touch a handful of DOM globals; stub them out for node.
@@ -533,28 +534,23 @@ async function main() {
 	console.log(`[animations] ${okCount} ok (${skipCount} cached), ${failCount} failed`);
 	if (okCount === 0) process.exit(1);
 
-	// Auto-patch home.html with the real clip count so copy is always accurate.
-	// Staging builds (bulk library) don't describe the curated set — skip.
-	if (!IS_CUSTOM_BUILD) patchHomeClipCount(manifest.length);
+	// Auto-patch the home and pricing pages with the real clip count so copy is
+	// always accurate. Staging builds (bulk library) don't describe the curated
+	// set, so they skip this.
+	if (!IS_CUSTOM_BUILD) patchClipCountPages(manifest.length);
 }
 
-function patchHomeClipCount(count) {
-	const homePath = resolve(ROOT, 'pages/home.html');
-	if (!existsSync(homePath)) return;
-	let html = readFileSync(homePath, 'utf8');
-
-	// Round down to nearest 10 for a "X+" style claim; minimum 89.
-	const display = `${Math.max(89, Math.floor(count / 10) * 10)}+`;
-
-	// Match "<digits>+ motion/animation clips" and the span-wrapped bento count.
-	const updated = html
-		.replace(/\d+\+ motion clips/g, `${display} motion clips`)
-		.replace(/\d+\+ animation clips/g, `${display} animation clips`)
-		.replace(/(<span id="bento-anim-count">)\d+\+(<\/span>)/, `$1${display}$2`);
-
-	if (updated !== html) {
-		writeFileSync(homePath, updated);
-		console.log(`[animations] patched home.html → "${display} motion clips"`);
+function patchClipCountPages(count) {
+	const display = clipCountDisplay(count);
+	for (const page of ['pages/home.html', 'pages/pricing.html']) {
+		const path = resolve(ROOT, page);
+		if (!existsSync(path)) continue;
+		const html = readFileSync(path, 'utf8');
+		const updated = patchClipCount(html, display);
+		if (updated !== html) {
+			writeFileSync(path, updated);
+			console.log(`[animations] patched ${page} → "${display} animation clips"`);
+		}
 	}
 }
 

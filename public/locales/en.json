@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "Your agent remembers every visitor across devices and sessions. Tie-in to your own data sources or use the built-in vector memory.",
 		"your_agents_don_t_just_talk_they": "Your agents don't just talk. <em>They trade.</em>",
 		"your_ai_deserves_a_body": "Your AI deserves<br>a <em>body.</em>",
-		"your_visitors_walk_together": "Your visitors walk<br><em>together.</em>"
+		"your_visitors_walk_together": "Your visitors walk<br><em>together.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Pay-per-call</span> <span class=\"stack-card-desc\">HTTP-native USDC micropayments. Bill per skill, message, or session. 2.5% platform fee.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>2.5% platform fee</strong>: you keep the rest of every payment",
+		"charge_per_chat_get_paid_in_usdc": "Charge per chat. Get paid in USDC.",
+		"charge_per_chat_paid_in_usdc": "Charge per chat.<br><em>Get paid in USDC.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "Gate skills behind <span data-term=\"pay-per-call\">pay-per-call (micropayments)</span> USDC payments. The platform fee is 2.5%, and you keep the rest. Watch earnings flow in real-time from your dashboard.",
+		"pay_per_call_open_http_protocol_fee": "Pay-per-call is an open HTTP payment protocol: your agent responds with a 402 status code and visitors pay in USDC before unlocking your skills. The platform fee is 2.5%, and you keep the rest."
 	},
 	"home_connect": {
 		"auth_failed_body": "Tokens are one per line and easy to truncate on copy. Create a fresh one under {{path}}, then paste the whole string.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "x402 paid skills",
 		"x402_paid_skills_0_platform_fee": "x402 paid skills (0% platform fee)",
 		"yes_the_x402_protocol_lets_you_charge": "Yes. The x402 protocol lets you charge per skill invocation (per chat turn, per generation, per API call) in USDC. During beta you keep 100% of revenue. After beta the platform fee is 2.9% on Pro and negotiable on Enterprise.",
-		"you_re_pro": "You’re Pro"
+		"you_re_pro": "You’re Pro",
+		"110_plus_custom": "110+ plus custom",
+		"default_rig_110_animation_clips": "Default rig + 110+ animation clips",
+		"everything_unlimited_agents_embeds_10_avatars": "Everything: unlimited agents and embeds, voice, animation, mocap, AR, x402 paid skills, the dashboard, and the API. The free plan stores up to 10 custom avatars. We're not metering chats, views or embeds during beta, because we want to see how people actually use the platform before drawing pricing lines.",
+		"unlimited_agents_10_custom_avatars": "Unlimited agents + 10 custom avatars",
+		"unlimited_agents_500_custom_avatars": "Unlimited agents + 500 custom avatars",
+		"x402_paid_skills_2_5_platform_fee": "x402 paid skills (2.5% platform fee)",
+		"yes_x402_charge_per_skill_2_5_fee": "Yes. The x402 protocol lets you charge per skill invocation (per chat turn, per generation, per API call) in USDC. The platform fee is 2.5% on paid skills and marketplace sales, and you keep the rest. Enterprise rates are negotiable."
 	},
 	"print_insert": {
 		"meta_description": "Operator tool: the print-ready certificate card that goes in the box with a three.ws physical print.",

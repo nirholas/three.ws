@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-05",
+			"title": "Pricing and home pages now state the real limits and fee",
+			"summary": "The free plan lists what the platform actually enforces: unlimited agents, 10 custom avatars and 110+ animation clips, with 500 custom avatars on Pro. The platform fee on paid skills and marketplace sales reads 2.5% everywhere, matching what the payment code charges, instead of the conflicting 0% and 2.9% the pages showed before. The fee on the pricing page now loads from the live pricing API, and a test now fails if any of these numbers drifts from the code that enforces it.",
+			"tags": [
+				"fix"
+			],
+			"link": "/pricing"
+		},
+		{
+			"date": "2026-12-05",
 			"title": "Print any model in up to 8 colors on an AMS or MMU printer",
 			"summary": "The 3D print panel on a model page now has a Colors picker. Pick 2 to 8 filaments and the model's own colors are split into that many, or enter the colors of the spools you actually have loaded and every surface snaps to the nearest one. You see each slot's color and how much of the model it covers before you send. Open in OrcaSlicer or Bambu Studio then hands the slicer a painted 3MF with the filaments already assigned, so it slices straight into color changes. Agents get the same file in one call from the new prepare_color_print tool on the 3D Studio MCP server.",
 			"tags": [

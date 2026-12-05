@@ -199,6 +199,14 @@
 			<description>Preparing a model for a print order repaired it and then wrote the 3MF and preview GLB without any color, so a full-color sandstone print came out as a gray file. The repaired model now takes its colors from the original surface, read straight from the texture where there is one, and the preview shows the same colors that will be printed.</description>
 		</item>
 		<item>
+			<title>Pricing and home pages now state the real limits and fee</title>
+			<link>https://three.ws/pricing</link>
+			<guid isPermaLink="false">2026-12-05:Pricing and home pages now state the real limits and fee</guid>
+			<pubDate>Sat, 05 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>The free plan lists what the platform actually enforces: unlimited agents, 10 custom avatars and 110+ animation clips, with 500 custom avatars on Pro. The platform fee on paid skills and marketplace sales reads 2.5% everywhere, matching what the payment code charges, instead of the conflicting 0% and 2.9% the pages showed before. The fee on the pricing page now loads from the live pricing API, and a test now fails if any of these numbers drifts from the code that enforces it.</description>
+		</item>
+		<item>
 			<title>Print any model in up to 8 colors on an AMS or MMU printer</title>
 			<link>https://three.ws/forge</link>
 			<guid isPermaLink="false">2026-12-05:Print any model in up to 8 colors on an AMS or MMU printer</guid>

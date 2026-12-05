@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-05T23:24:01.080Z",
+	"generated_at": "2026-12-05T23:48:43.010Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4942,
+	"total": 4943,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -254,6 +254,16 @@
 			"title": "Prepared print files keep the model's colors",
 			"summary": "Preparing a model for a print order repaired it and then wrote the 3MF and preview GLB without any color, so a full-color sandstone print came out as a gray file. The repaired model now takes its colors from the original surface, read straight from the texture where there is one, and the preview shows the same colors that will be printed.",
 			"link": "/materialize",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-05",
+			"type": "update",
+			"title": "Pricing and home pages now state the real limits and fee",
+			"summary": "The free plan lists what the platform actually enforces: unlimited agents, 10 custom avatars and 110+ animation clips, with 500 custom avatars on Pro. The platform fee on paid skills and marketplace sales reads 2.5% everywhere, matching what the payment code charges, instead of the conflicting 0% and 2.9% the pages showed before. The fee on the pricing page now loads from the live pricing API, and a test now fails if any of these numbers drifts from the code that enforces it.",
+			"link": "/pricing",
 			"tags": [
 				"fix"
 			]
@@ -1528,16 +1538,6 @@
 			"link": "/notion",
 			"tags": [
 				"feature"
-			]
-		},
-		{
-			"date": "2026-11-27",
-			"type": "launch",
-			"title": "Docs · 3D tools for Grok fleet apps",
-			"summary": "Connect the free three.ws 3D MCP server to five open-source apps that run fleets of coding agents: Orca, Happy, OpenMausBot, Suparagent and OpenHands. The file or setting each one reads, and how each was checked.",
-			"link": "/docs/grok-fleet-tools",
-			"tags": [
-				"launch"
 			]
 		}
 	]

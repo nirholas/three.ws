@@ -625,8 +625,8 @@
 						<div class="door-earn-lbl">example earnings · USDC</div>
 					</div>
 				</div>
-				<h3 data-i18n="home.charge_per_chat_keep_everything">Charge per chat. Keep everything.</h3>
-				<p data-i18n-html="home.gate_skills_behind_pay_per_call_micropayment">Gate skills behind <span data-term="pay-per-call">pay-per-call (micropayments)</span> USDC payments. Keep 100% during open beta. Watch earnings flow in real-time from your dashboard.</p>
+				<h3 data-i18n="home.charge_per_chat_get_paid_in_usdc">Charge per chat. Get paid in USDC.</h3>
+				<p data-i18n-html="home.gate_skills_pay_per_call_2_5_fee">Gate skills behind <span data-term="pay-per-call">pay-per-call (micropayments)</span> USDC payments. The platform fee is 2.5%, and you keep the rest. Watch earnings flow in real-time from your dashboard.</p>
 				<span class="door-cta" data-i18n="home.set_up_monetization">Set up monetization</span>
 			</a>
 		</div>
@@ -3080,16 +3080,16 @@ import { attendRotation } from '/src/shared/attended-rotation.js';
 		<div class="feat-split rev reveal">
 			<div class="feat-text">
 				<p class="feat-eyebrow" data-i18n="home.pay_per_call_micropayments_usdc_payments">Pay-per-call (micropayments) · USDC payments</p>
-				<h3 class="feat-h" data-i18n-html="home.charge_per_chat_keep_everything_2">Charge per chat.<br/><em>Keep everything.</em></h3>
-				<p class="feat-body" data-i18n="home.pay_per_call_is_an_open_http">
-					Pay-per-call is an open HTTP payment protocol — your agent responds with a 402 status code and visitors pay in USDC before unlocking your skills. No platform cut during open beta.
+				<h3 class="feat-h" data-i18n-html="home.charge_per_chat_paid_in_usdc">Charge per chat.<br/><em>Get paid in USDC.</em></h3>
+				<p class="feat-body" data-i18n="home.pay_per_call_open_http_protocol_fee">
+					Pay-per-call is an open HTTP payment protocol: your agent responds with a 402 status code and visitors pay in USDC before unlocking your skills. The platform fee is 2.5%, and you keep the rest.
 				</p>
 				<ul class="feat-list">
 					<li data-i18n-html="home.set_your_price_from_0_001_per"><strong>Set your price</strong> — from $0.001 per message to $100 per session</li>
 					<li data-i18n-html="home.gate_any_skill_wrap_any_mcp_tool"><strong>Gate any skill</strong> — wrap any MCP tool or agent response behind a paywall</li>
 					<li data-i18n-html="home.instant_settlement_usdc_hits_your_wallet_on"><strong>Instant settlement</strong> — USDC hits your wallet on Base or Solana, no escrow</li>
 					<li data-i18n-html="home.per_user_metering_built_in_rate_limits"><strong>Per-user metering</strong> — built-in rate limits and subscription tiers</li>
-					<li data-i18n-html="home.0_fee_during_beta_keep_100_of"><strong>0% fee during beta</strong> — keep 100% of revenue while the platform scales</li>
+					<li data-i18n-html="home.2_5_platform_fee_keep_the_rest"><strong>2.5% platform fee</strong>: you keep the rest of every payment</li>
 				</ul>
 				<div>
 					<a class="btn btn--sm" href="/dashboard/monetize" data-i18n-html="home.configure_monetization">Configure monetization <span class="arrow">→</span></a>
@@ -3138,7 +3138,7 @@ import { attendRotation } from '/src/shared/attended-rotation.js';
 							<div class="earn-row-amount">+$121.50</div>
 						</div>
 					</div>
-					<div style="font-family:var(--font-mono);font-size:11px;color:var(--text-3);text-align:center;letter-spacing:0.1em;">0% PLATFORM FEE DURING OPEN BETA</div>
+					<div style="font-family:var(--font-mono);font-size:11px;color:var(--text-3);text-align:center;letter-spacing:0.1em;">2.5% PLATFORM FEE · PAID IN USDC</div>
 				</div>
 			</div>
 		</div>
@@ -3397,10 +3397,10 @@ import { attendRotation } from '/src/shared/attended-rotation.js';
 					<span class="stack-card-desc">&lt;agent-3d&gt; web component. One tag. Any host. Lazy-loaded, isolated CSS, CDN-hosted globally.</span>
 					<span class="stack-card-arrow">↗</span>
 				</a>
-				<a href="/dashboard/monetize" class="stack-card" data-i18n-html="home.04_pay_per_call_http_native_usdc">
+				<a href="/dashboard/monetize" class="stack-card" data-i18n-html="home.04_pay_per_call_usdc_2_5_fee">
 					<span class="stack-card-num">04</span>
 					<span class="stack-card-title">Pay-per-call</span>
-					<span class="stack-card-desc">HTTP-native USDC micropayments. Bill per skill, message, or session. 0% platform fee during open beta.</span>
+					<span class="stack-card-desc">HTTP-native USDC micropayments. Bill per skill, message, or session. 2.5% platform fee.</span>
 					<span class="stack-card-arrow">↗</span>
 				</a>
 				<a href="/temporary" class="stack-card" data-i18n-html="home.05_walk_multiplayer_3d_worlds_crdt_synced">
