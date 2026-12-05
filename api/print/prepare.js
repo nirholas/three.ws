@@ -32,6 +32,7 @@ import { analyzeMesh } from '../_lib/print/analyze.js';
 import { repairMesh, hollowSolid, scaleMesh, solidToArrays } from '../_lib/print/repair.js';
 import { exportStl } from '../_lib/print/export-stl.js';
 import { export3mf } from '../_lib/print/export-3mf.js';
+import { transferColors } from '../_lib/print/color-transfer.js';
 import { findMaterial, loadCatalog } from '../_lib/print/quote.js';
 import { getPublicCreation } from '../_lib/forge-store.js';
 import { objectStorageConfigured, publicUrl, putObject } from '../_lib/r2.js';
@@ -47,13 +48,18 @@ const MESH_ERROR_STATUS = {
 
 const MM_PER_METER = 1000;
 
+function srgbToLinear(byte) {
+	const s = byte / 255;
+	return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+}
+
 /**
- * A minimal GLB carrying exactly the repaired geometry. Deliberately plain: no
- * materials, no textures, no node hierarchy, because its only job is to let the
- * viewer show the solid that will actually be printed. Colour lives in the 3MF,
- * which is the file a colour printer reads.
+ * A minimal GLB carrying exactly the repaired geometry and, when the source had
+ * color, the same per-vertex color the 3MF carries. Deliberately plain: no
+ * textures, no node hierarchy, because its only job is to let the viewer show
+ * the solid that will actually be printed, in the colors it will be printed in.
  */
-async function writeGlb({ positions, indices }) {
+async function writeGlb({ positions, indices, colors }) {
 	const doc = new Document();
 	const buffer = doc.createBuffer();
 	const vertices = new Float32Array(positions.length);
@@ -62,6 +68,12 @@ async function writeGlb({ positions, indices }) {
 	const position = doc.createAccessor().setType('VEC3').setArray(vertices).setBuffer(buffer);
 	const index = doc.createAccessor().setType('SCALAR').setArray(Uint32Array.from(indices)).setBuffer(buffer);
 	const primitive = doc.createPrimitive().setAttribute('POSITION', position).setIndices(index);
+	if (colors && colors.length === positions.length) {
+		// glTF vertex colors are linear; the print pipeline carries sRGB bytes.
+		const linear = new Float32Array(colors.length);
+		for (let i = 0; i < colors.length; i += 1) linear[i] = srgbToLinear(colors[i]);
+		primitive.setAttribute('COLOR_0', doc.createAccessor().setType('VEC3').setArray(linear).setBuffer(buffer));
+	}
 	const mesh = doc.createMesh('prepared').addPrimitive(primitive);
 	const node = doc.createNode('prepared').setMesh(mesh);
 	doc.createScene('prepared').addChild(node);
@@ -114,7 +126,9 @@ export default wrap(async (req, res) => {
 	let mesh;
 	let before;
 	try {
-		mesh = await loadMeshFromUrl(sourceUrl);
+		// surface: the base-color texture and UVs, so the color carried onto the
+		// repaired vertices is read from the texture rather than only its vertices.
+		mesh = await loadMeshFromUrl(sourceUrl, { surface: true });
 		before = await analyzeMesh(mesh, { sourceUrl });
 	} catch (err) {
 		if (err instanceof MeshIoError) {
@@ -151,7 +165,9 @@ export default wrap(async (req, res) => {
 		hollow = { hollowed: false, reason: material ? 'material-does-not-hollow' : 'no-material-chosen' };
 	}
 
-	const prepared = { positions, indices, colors: null };
+	// Repair re-emits every vertex, so the source color is carried across by
+	// geometry rather than by index (api/_lib/print/color-transfer.js).
+	const prepared = { positions, indices, colors: transferColors(mesh, positions, { scale }) };
 	const after = await analyzeMesh(prepared, { sourceUrl });
 
 	const stl = exportStl(prepared, { requireWatertight: true, openEdges: after.open_edges });
