@@ -27,6 +27,12 @@
 // placement G. So the converter writes inverse(G) * M * (v_posed + offset) as
 // the payload centre and records splatMatrix = inverse(M) * G.
 //
+// The output is a plain canonical glTF, not a VRM: every VRM extension is
+// dropped and the VRM 0 half-turn is baked into the scene's root nodes (with
+// the same turn applied to restMatrices and splatMatrix). A VRM runtime drives
+// its raw bones from a normalized humanoid every frame, which would overwrite
+// the canonical animation clips the viewer plays on the rig.
+//
 // The stored PLY centres still have to agree with that to within a few
 // centimetres (measured on the public samples: median 4.5 cm, mostly a constant
 // offset left by the capture tool). A file whose centres land further away was
@@ -34,7 +40,7 @@
 
 import { strFromU8, unzipSync } from 'fflate';
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
-import { readGlb, writeSplatAvatarGlb, SPLAT_MIME_PLY } from './format.js';
+import { readGlb, writeGlb, writeSplatAvatarGlb, SPLAT_MIME_PLY } from './format.js';
 import { quantizeTop4 } from './binding.js';
 
 export { isGvrmUrl } from './detect.js';
@@ -237,6 +243,49 @@ function worldMatrices(json, locals, parent) {
 	};
 	for (let i = 0; i < locals.length; i++) visit(i);
 	return world;
+}
+
+/**
+ * A copy of a VRM's glTF JSON with every VRM extension removed (root, nodes,
+ * materials, extensionsUsed/Required). With halfTurn, the VRM 0 convention of
+ * facing -Z is turned to the +Z every other avatar uses by rotating each scene
+ * root node half a turn about Y, which leaves joint-local transforms and
+ * inverse bind matrices untouched.
+ */
+export function plainGltfFromVrm(json, halfTurn = false) {
+	const out = structuredClone(json);
+	const isVrmKey = (k) => /^VRM/.test(k);
+	const strip = (obj) => {
+		if (!obj?.extensions) return;
+		for (const k of Object.keys(obj.extensions)) if (isVrmKey(k)) delete obj.extensions[k];
+		if (!Object.keys(obj.extensions).length) delete obj.extensions;
+	};
+	strip(out);
+	for (const node of out.nodes || []) strip(node);
+	for (const material of out.materials || []) strip(material);
+	for (const key of ['extensionsUsed', 'extensionsRequired']) {
+		if (!out[key]) continue;
+		out[key] = out[key].filter((k) => !isVrmKey(k));
+		if (!out[key].length) delete out[key];
+	}
+	if (halfTurn) {
+		const turn = new Matrix4().makeRotationY(Math.PI);
+		const m = new Matrix4();
+		const t = new Vector3();
+		const q = new Quaternion();
+		const sc = new Vector3();
+		for (const index of out.scenes?.[out.scene ?? 0]?.nodes || []) {
+			const node = out.nodes[index];
+			if (node.matrix) m.fromArray(node.matrix);
+			else m.compose(t.fromArray(node.translation || [0, 0, 0]), q.fromArray(node.rotation || [0, 0, 0, 1]), sc.fromArray(node.scale || [1, 1, 1]));
+			m.premultiply(turn).decompose(t, q, sc);
+			delete node.matrix;
+			node.translation = t.toArray();
+			node.rotation = q.toArray();
+			node.scale = sc.toArray();
+		}
+	}
+	return out;
 }
 
 /** Map VRM humanoid bone names (VRM 0.x array or VRM 1.0 object form) to node indices. */
@@ -459,13 +508,15 @@ export function convertGvrmToSplatAvatar(bytes, { source = null, removeFloaters 
 		quantizeTop4(map, joints, weights, k * 4);
 	}
 
+	const turn = isVrm0 ? new Matrix4().makeRotationY(Math.PI) : new Matrix4();
 	const skinJoints = json.skins[best.skinned.skinIndex].joints;
 	const restMatrices = new Float32Array(skinJoints.length * 16);
-	skinJoints.forEach((nodeIdx, k) => restMatrices.set(poseWorld[nodeIdx].elements, k * 16));
-	const splatMatrix = sceneM.clone().invert().multiply(G).elements;
+	const rest = new Matrix4();
+	skinJoints.forEach((nodeIdx, k) => restMatrices.set(rest.multiplyMatrices(turn, poseWorld[nodeIdx]).elements, k * 16));
+	const splatMatrix = turn.clone().multiply(sceneM.clone().invert()).multiply(G).elements;
 
 	const glb = writeSplatAvatarGlb({
-		glb: vrm,
+		glb: writeGlb(plainGltfFromVrm(json, isVrm0), bin),
 		splatBytes: filterPlyRows(ply, keep, header, best.placed),
 		splatMimeType: SPLAT_MIME_PLY,
 		joints,
