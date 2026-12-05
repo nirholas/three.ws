@@ -79,14 +79,22 @@ The MHR template in motion and with the reconstruction pipeline's output: [mhr-t
 
 ## Likeness
 
-Identity score error (ISE, lower is better) on six benchmark faces, from `python -m eval.run_eval --local` in `workers/avatar-reconstruction` on CPU with the real MediaPipe models (order 894, 2026-12-05):
+Identity score error (ISE, lower is better) on six benchmark faces, scored against the unwired staging service `avatar-reconstruction-staging` (one image, built from commit aea509cc45 by `workers/avatar-reconstruction/cloudbuild.staging.yaml`, build 28805d8f; the template switched between runs with a config-only `--update-env-vars RECON_TEMPLATE=...`), 2026-12-05:
 
-- wolf3d (production today): mean 0.1573, worst 0.1596
-- parametric: mean 0.1539, worst 0.1564
-- mhr: mean 0.1440, worst 0.1464
-- mhr with identity shape fit (order 896): not measured. It needs the SAM 3D Body worker live, which waits on the SAM License accept and an image build.
+```
+python -m eval.run_eval --photos eval/refs --url https://avatar-reconstruction-staging-360846920264.us-east1.run.app --out eval/reports/staging-<template>.json
+```
 
-**Production stays on `wolf3d`.** MHR is ahead by 0.013, which is small next to the 0.40 template floor, so it reads as "no worse", not "better". It also has two visible defects on the benchmark photo: the body renders paler than the face, and the single-view depth pulls the nose tip back about 50 mm. The numbers are local, not from the staging revision. Flip `RECON_TEMPLATE=mhr` only after the staging eval in [mhr-template.md](mhr-template.md#staging) and a fix for the pale body.
+| Template | Mean | Median | Worst | Template floor | Failed |
+| --- | --- | --- | --- | --- | --- |
+| wolf3d (production today) | 0.1573 | 0.1576 | 0.1596 | 0.3981 | 0 of 6 |
+| parametric | 0.1539 | 0.1546 | 0.1564 | 0.4232 | 0 of 6 |
+| mhr | 0.1440 | 0.1447 | 0.1464 | 0.4147 | 0 of 6 |
+| mhr with identity shape fit (order 896) | not measured | | | | |
+
+The staging numbers match the local CPU run of order 894 to four decimals, so the deployed image behaves like the code under test. The shape-fit row needs the SAM 3D Body worker live (SAM License accept and an image build, item 4 of the owner batch); the commands to fill it are in [mhr-template.md](mhr-template.md#identity-shape-fit-order-896).
+
+**Production stays on `wolf3d`.** MHR is ahead by 0.013 mean ISE, small next to the 0.40 template floor, so it reads as "no worse", not "better". It also has two visible defects on the benchmark photo: the body renders paler than the face, and single-view depth pulls the nose tip back about 50 mm. Flip `RECON_TEMPLATE=mhr` on `avatar-reconstruction` only after the pale body is fixed and the shape-fit row is measured; the switch is a config-only `--update-env-vars`, never `--set-env-vars`.
 
 ## Checks
 

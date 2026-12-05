@@ -149,6 +149,8 @@ Staging is the unwired service `avatar-reconstruction-staging` (project `three-w
 python -m eval.run_eval --photos eval/refs --url https://avatar-reconstruction-staging-360846920264.us-east1.run.app --out eval/reports/staging-mhr.json
 ```
 
+Measured on 2026-12-05 against that service (build 28805d8f from aea509cc45, one image, the template switched between runs with `--update-env-vars RECON_TEMPLATE=...`), six benchmark faces, 0 failures: mhr mean 0.1440 (worst 0.1464), parametric 0.1539 (0.1564), wolf3d 0.1573 (0.1596). They match the local run above to four decimals. Production stays on `wolf3d` until the pale body is fixed and the shape-fit row exists; the reasoning is in [README.md](README.md#likeness).
+
 The image copies `mhr.glb`, the UV map and the `mhr_shape.npz` sidecar (the shape fit below uses it) and excludes `mhr_model.pt` (`.dockerignore`).
 
 ### Identity shape fit (order 896)
