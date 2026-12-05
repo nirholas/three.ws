@@ -7,7 +7,7 @@
 # Build:  docker build -t hood-launcher .
 # Run:    docker run --env-file .env -p 8787:8787 -v hood-launcher-data:/app/.hood-launcher hood-launcher
 
-FROM node:20-slim AS build
+FROM node:24-slim AS build
 WORKDIR /app
 
 # solc's WASM binary + @openzeppelin/contracts source only need to compile once,
@@ -21,7 +21,7 @@ COPY src ./src
 COPY bin ./bin
 RUN npm run compile:contract && npm run build
 
-FROM node:20-slim AS runtime
+FROM node:24-slim AS runtime
 ENV NODE_ENV=production
 RUN useradd --create-home --uid 1001 hood
 WORKDIR /app

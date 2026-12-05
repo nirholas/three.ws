@@ -10,7 +10,7 @@
 # with --no-cpu-throttling and --min-instances=1 so it keeps listening between
 # health probes. See cloudbuild.yaml.
 
-FROM node:20-alpine
+FROM node:24-alpine
 
 WORKDIR /app
 

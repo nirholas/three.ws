@@ -1,4 +1,4 @@
-FROM node:20-alpine
+FROM node:24-alpine
 WORKDIR /app
 # Copy the lockfile too: `npm ci` installs the exact tree this service is tested
 # against, instead of silently resolving newer minors at image-build time.
