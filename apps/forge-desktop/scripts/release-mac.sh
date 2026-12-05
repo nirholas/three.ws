@@ -3,7 +3,7 @@
 # Forge ships under the same Apple Developer ID as three.ws Desktop, so it reads
 # the same desktop-* secrets.
 #
-# Runs on a Mac (Xcode command line tools, Node 20+, gcloud signed in to
+# Runs on a Mac (Xcode command line tools, Node 22.12+, gcloud signed in to
 # aerial-vehicle-466722-p5). Cloud Build has no macOS workers, and code
 # signing and notarization (notarytool) need Apple's toolchain.
 #
@@ -34,7 +34,8 @@ die() { printf '[release-mac] error: %s\n' "$*" >&2; exit 1; }
 
 [ "$(uname -s)" = "Darwin" ] || die "run this on macOS; Linux and Windows build on Cloud Build (apps/forge-desktop/cloudbuild.yaml)"
 command -v gcloud >/dev/null || die "gcloud is required (https://cloud.google.com/sdk/docs/install)"
-command -v node >/dev/null || die "Node 20+ is required"
+command -v node >/dev/null || die "Node 22.12+ is required"
+node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 12) ? 0 : 1)' || die "Node 22.12+ is required (found $(node -v)); @electron/asar 4 will not load on older Node"
 
 secret() { gcloud secrets versions access latest --secret="$1" --project="$PROJECT" 2>/dev/null; }
 

@@ -66,7 +66,7 @@ marks it `"signed": false`, and the download page shows the SmartScreen steps.
 
 ## Build macOS
 
-On a Mac with Xcode command line tools, Node 20+ and `gcloud` signed in to
+On a Mac with Xcode command line tools, Node 22.12+ and `gcloud` signed in to
 `aerial-vehicle-466722-p5`, after the Linux and Windows build so the manifest
 merges into theirs:
 

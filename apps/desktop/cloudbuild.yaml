@@ -43,7 +43,7 @@ steps:
         fi
 
   - id: install
-    name: electronuserland/builder:20-wine
+    name: electronuserland/builder:24-wine
     dir: apps/desktop
     entrypoint: bash
     args: ['-c', 'npm ci --no-audit --no-fund']
@@ -53,19 +53,19 @@ steps:
   # on-chain launch source the shipped app falls back to. A failing runtime
   # stops the release here, before anything is packaged.
   - id: smoke
-    name: electronuserland/builder:20-wine
+    name: electronuserland/builder:24-wine
     dir: apps/desktop
     entrypoint: bash
     args: ['-c', 'node scripts/smoke-runtime.mjs']
 
   - id: linux
-    name: electronuserland/builder:20-wine
+    name: electronuserland/builder:24-wine
     dir: apps/desktop
     entrypoint: bash
     args: ['-c', 'npx electron-builder --config electron-builder.config.cjs --linux --publish never']
 
   - id: windows
-    name: electronuserland/builder:20-wine
+    name: electronuserland/builder:24-wine
     dir: apps/desktop
     entrypoint: bash
     args:
@@ -81,7 +81,7 @@ steps:
         npx electron-builder --config electron-builder.config.cjs --win --publish never
 
   - id: manifest
-    name: electronuserland/builder:20-wine
+    name: electronuserland/builder:24-wine
     dir: apps/desktop
     entrypoint: bash
     args:

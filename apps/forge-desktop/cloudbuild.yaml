@@ -40,19 +40,19 @@ steps:
         fi
 
   - id: install
-    name: electronuserland/builder:20-wine
+    name: electronuserland/builder:24-wine
     dir: apps/forge-desktop
     entrypoint: bash
     args: ['-c', 'npm ci --no-audit --no-fund && node node_modules/electron/install.js']
 
   - id: build
-    name: electronuserland/builder:20-wine
+    name: electronuserland/builder:24-wine
     dir: apps/forge-desktop
     entrypoint: bash
     args: ['-c', 'npm run build']
 
   - id: linux
-    name: electronuserland/builder:20-wine
+    name: electronuserland/builder:24-wine
     dir: apps/forge-desktop
     entrypoint: bash
     args:
@@ -63,7 +63,7 @@ steps:
         npx electron-builder --config electron-builder.config.cjs --linux --publish never
 
   - id: windows
-    name: electronuserland/builder:20-wine
+    name: electronuserland/builder:24-wine
     dir: apps/forge-desktop
     entrypoint: bash
     args:
@@ -80,7 +80,7 @@ steps:
         npx electron-builder --config electron-builder.config.cjs --win --publish never
 
   - id: manifest
-    name: electronuserland/builder:20-wine
+    name: electronuserland/builder:24-wine
     dir: apps/forge-desktop
     entrypoint: bash
     args:
