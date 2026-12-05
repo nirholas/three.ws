@@ -1,5 +1,7 @@
 # Add pore-level micro-detail, cavity and specular occlusion to avatar skin
 
+Status (2026-12-05): feature `skinDetail` shipped (commits d7e35f80a3, 5b84dac4d8, 7e74f98370): procedural pore map, WebGL patch and WebGPU TSL twin, 20 tests, close-up evidence in `docs/realism/img/skin-detail-closeup-*.png`. NOT closed: the frame-time budget is unmeasured (headless SwiftShader only, noise), and the WebGPU render of the node graph was not exercised live (graph built in node tests only). Remaining, needs a GPU: `node scripts/realism-bench.mjs --adapter hardware --variants off,skinDetail --frames 40`, then `node scripts/skin-detail-shots.mjs --renderer webgpu`.
+
 ## How to run
 
 Paste this whole file into a fresh Claude Code chat opened at `/home/user/three.ws`. It is self-contained: it needs no other chat and no input from the owner until the final report. If it names a prerequisite order that has not landed yet, this same session does that order first (its file says how), so nothing ever waits on another session. Read `prompts/finish/_context/realism-00-CONTEXT.md` (the campaign facts, licence table, shared realism option, hot files and deploy policy) before Step 0.
