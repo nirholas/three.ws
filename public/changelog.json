@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-05T00:39:56.662Z",
+	"generated_at": "2026-12-05T01:34:31.195Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -14,6 +14,16 @@
 			"link": "/faketoshi",
 			"tags": [
 				"launch"
+			]
+		},
+		{
+			"date": "2026-12-05",
+			"type": "update",
+			"title": "Photo to 3D lands on a free engine, and the Forge stops offering engines it cannot reach",
+			"summary": "Attaching a reference photo while a text-only engine was selected could move you onto an engine that needs your own API key, even with a free engine ready. The Forge now moves you to the standard photo engine or a free one, and only picks a bring-your-own-key engine when nothing else is available. Engines whose servers this site cannot reach now show as unavailable with the reason, instead of looking ready and then failing. Free photo engines also work again for visitors whose country was not being detected.",
+			"link": "/forge",
+			"tags": [
+				"fix"
 			]
 		},
 		{

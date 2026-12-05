@@ -27,7 +27,7 @@ import { getRedisBurn } from './redis-usage.js';
 import { probeLlmHealth } from './llm-health.js';
 import { readGenerationMetrics, readSubmitOutcomes } from './forge-events.js';
 import { providersInCooldown } from './provider-health.js';
-import { hfLaneCooling, laneCooldownKey } from './forge-lane-health.js';
+import { hfLaneCooling, laneCooldownKey, laneUnreachable, noteFrontEndRefusal } from './forge-lane-health.js';
 
 const PROBE_TIMEOUT_MS = 4_000;
 const CACHE_TTL_MS = 60_000;
@@ -224,6 +224,11 @@ async function probeHuggingFace() {
 //   otherwise 2xx/3xx           → ok
 // A 4xx means the worker is routable but exposes no health contract; that is
 // still reachable, so it stays ok with the readiness caveat in the message.
+// The exception is Google's front-end 404 (an HTML page, not the worker's JSON):
+// the request never reached a container, so the lane is down and paused.
+const unreachableMessage = (label) =>
+	`This service cannot reach the ${label} worker: its URL answers with Google's front-end 404 (Cloud Run ingress is internal-only, or the service was removed).`;
+
 function gcpWorkerProbe(id, urlEnv, labelOverride = null) {
 	return async function probeGcpWorker() {
 		const label = labelOverride || BACKENDS[id]?.label || id;
@@ -231,6 +236,12 @@ function gcpWorkerProbe(id, urlEnv, labelOverride = null) {
 		const key = readEnv('GCP_RECONSTRUCTION_KEY');
 		if (!url || !key) {
 			return result(id, 'unconfigured', `The ${label} worker is not configured on this deployment.`);
+		}
+		// A worker a probe already found unreachable (Google's front end refused
+		// it) reads down, idle or not: zero instances there means nothing can
+		// start one, not that the next job will.
+		if (await laneUnreachable(id)) {
+			return result(id, 'down', unreachableMessage(label));
 		}
 		// A sleeping worker is not probed: the GET would wake it and bill up to
 		// 15 instance-minutes for nothing (see worker-warmth.js). A latched model
@@ -247,6 +258,9 @@ function gcpWorkerProbe(id, urlEnv, labelOverride = null) {
 		if (!res) return result(id, 'down', `The ${label} worker is unreachable.`, { latency_ms: latency });
 		if (res.status >= 500) {
 			return result(id, 'down', `The ${label} worker returned HTTP ${res.status}.`, { http_status: res.status, latency_ms: latency });
+		}
+		if (await noteFrontEndRefusal(id, res)) {
+			return result(id, 'down', unreachableMessage(label), { http_status: res.status, latency_ms: latency });
 		}
 		if (res.status >= 400) {
 			return result(id, 'ok', `The ${label} worker is reachable, but exposes no health contract.`, { http_status: res.status, latency_ms: latency });

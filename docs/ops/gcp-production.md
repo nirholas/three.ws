@@ -1086,44 +1086,52 @@ went null for every row (verified: 49/49 populated in May, 0/27 in August), and
 the `top_countries` panel on `/api/widgets/:id/stats` renders empty for every
 widget.
 
-The reader now prefers `x-client-geo-location`, then `x-client-region`. Populate
-one on the backend service to restore capture (owner-gated: this is a
-production LB change, not a Cloud Run config update):
+The reader prefers `x-client-geo-location`, then `x-client-region`. **The load
+balancer sets both** on the backend service (in place since 2026-12-05):
 
 ```bash
 gcloud compute backend-services update three-ws-backend --global \
-  --project aerial-vehicle-466722-p5 \
-  --custom-request-header='X-Client-Region:{client_region}'
+  --project three-ws \
+  --custom-request-header='X-Client-Region:{client_region}' \
+  --custom-request-header='X-Client-Geo-Location:{client_region},{client_city}'
 ```
 
-`{client_region}` is the GCLB variable for the ISO 3166-1 alpha-2 code of the
-client. Confirm with `gcloud compute backend-services describe three-ws-backend
---global --format='value(customRequestHeaders)'`, then check capture:
+`{client_region}` is the GCLB variable for the client's ISO 3166-1 alpha-2 code;
+`normalizeCountry` reads the first comma-separated value, so the city suffix on
+`X-Client-Geo-Location` is ignored for the country. Confirm with
+`gcloud compute backend-services describe three-ws-backend --global --project three-ws
+--format='value(customRequestHeaders)'`, then check capture:
 
 ```sql
 select count(*) filter (where country is not null), count(*)
 from widget_views where created_at > now() - interval '1 day';
 ```
 
-Until that header exists the code degrades to null rather than guessing, which
-is the intended behavior for analytics. It is **not** harmless for Forge: the
-territory rule (`api/_lib/forge-territory.js`) fails closed on an unknown
-country, so without this header every visitor worldwide is refused the
-Tencent-model lanes (`hunyuan3d`, `huggingface`, `modly_hunyuan`). The composer
-disables them via `GET /api/forge?territory` and hops a stale pick to an
-allowed engine, but they stay unusable for everyone until the header is set.
-Verify after the change: `curl https://three.ws/api/forge?territory=1` from a
-non-restricted country returns `"country_resolved":true`. The Forge gate trusts
-only these two load balancer headers (`x-client-geo-location`,
-`x-client-region`) and ignores `cf-ipcountry` and `x-vercel-ip-country`, which
-nothing on Cloud Run sets and any client can forge. The same must hold for the
-two it does trust: after setting the header, prove a client cannot override it
-with `curl -H 'X-Client-Region: US' https://three.ws/api/forge?territory=1` from
-an excluded country, which must still answer `"country_resolved":true` with the
-Tencent lanes restricted. If an inbound copy survives, the Forge gate would be
-forgeable and the header must be fixed before relying on it. For analytics
-alone `clientCountry` validates every value down to two ASCII letters, so the
-worst case there is a visitor mislabeling its own row.
+**Set both, never one.** A custom request header the load balancer sets
+replaces any copy the client sent; a header it does not set passes through
+untouched. With only `X-Client-Region` configured, a client could send its own
+`X-Client-Geo-Location: KR` (checked first) and steer the Forge territory gate.
+That was the state until 2026-12-05; setting both closed it. The proof, run
+after any change to these headers:
+
+```bash
+curl -s -H 'X-Client-Geo-Location: KR' https://three.ws/api/forge?territory=1
+curl -s -H 'X-Client-Region: KR' https://three.ws/api/forge?territory=1
+```
+
+From an allowed country both must answer `"country_resolved":true` with
+`"restricted_backends":[]` (the load balancer's value wins). Allow about three
+minutes for a header change to reach every edge.
+
+Without these headers the code degrades to null rather than guessing, which is
+fine for analytics and **not** harmless for Forge: the territory rule
+(`api/_lib/forge-territory.js`) fails closed on an unknown country, so every
+visitor worldwide is refused the Tencent-model lanes (`hunyuan3d`,
+`huggingface`, `modly_hunyuan`), and photo-to-3D loses its free lane. The Forge
+gate trusts only the two load balancer headers and ignores `cf-ipcountry` and
+`x-vercel-ip-country`, which nothing on Cloud Run sets and any client can forge.
+For analytics alone `clientCountry` validates every value down to two ASCII
+letters, so the worst case there is a visitor mislabeling its own row.
 
 ---
 

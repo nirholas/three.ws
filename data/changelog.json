@@ -2,6 +2,13 @@
 	"$comment": "Curated changelog entries for three.ws, the editorial layer of the public changelog. New PAGE launches are tracked automatically via the `added` field in data/pages.json; this file is for everything else holders care about: improvements, fixes, SDK releases, trading/payments capabilities, security work. scripts/build-page-index.mjs merges both sources into CHANGELOG.md, public/changelog.json, and public/changelog.xml. Newest first. Allowed tags: feature, improvement, fix, sdk, infra, docs, security, desktop (desktop entries become the desktop app's release notes). `link` is optional and must be a live three.ws path.",
 	"entries": [
 		{
+			"date": "2026-12-05",
+			"title": "Photo to 3D lands on a free engine, and the Forge stops offering engines it cannot reach",
+			"summary": "Attaching a reference photo while a text-only engine was selected could move you onto an engine that needs your own API key, even with a free engine ready. The Forge now moves you to the standard photo engine or a free one, and only picks a bring-your-own-key engine when nothing else is available. Engines whose servers this site cannot reach now show as unavailable with the reason, instead of looking ready and then failing. Free photo engines also work again for visitors whose country was not being detected.",
+			"tags": ["fix"],
+			"link": "/forge"
+		},
+		{
 			"date": "2026-12-04",
 			"title": "A new homepage: every 3D model made on three.ws, image first",
 			"summary": "The three.ws homepage is now an archive of the work itself. Every public 3D model made in the Forge fills the page in a masonry feed that keeps loading as you scroll, newest first or most liked first, with chips for avatars, items, accessories, creatures, vehicles and scenes. Open any card to see the model in 3D, hover it to read the prompt, or press Make one like it to start the Forge with that prompt filled in. A prompt box at the top takes you straight to the Forge. The page is light and quiet by default and follows dark mode if you chose it. The web desktop moved to /desktop, and every old desktop link, including the installed app, still opens it.",

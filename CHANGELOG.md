@@ -7,6 +7,7 @@ Public history for [three.ws](https://three.ws), newest first. New pages come fr
 ## 2026-12-05
 
 - **Faketoshi Lab** (`/faketoshi`): Forge an ECDSA signature that verifies against Satoshi's genesis key without his private key, replay his real 2009 signature, trigger the legacy SIGHASH_SINGLE bug, and check any claimed signature proof yourself. Then watch the same trick fail against a Solana Ed25519 address. Runs in your browser.
+- **Photo to 3D lands on a free engine, and the Forge stops offering engines it cannot reach**: Attaching a reference photo while a text-only engine was selected could move you onto an engine that needs your own API key, even with a free engine ready. The Forge now moves you to the standard photo engine or a free one, and only picks a bring-your-own-key engine when nothing else is available. Engines whose servers this site cannot reach now show as unavailable with the reason, instead of looking ready and then failing. Free photo engines also work again for visitors whose country was not being detected. (`/forge`) `[fix]`
 
 ## 2026-12-04
 

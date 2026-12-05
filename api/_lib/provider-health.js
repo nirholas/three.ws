@@ -78,6 +78,20 @@ export async function providerCooldownUntil(provider) {
 }
 
 /**
+ * The standing cooldown entry for `provider` ({ until, reason }), or null when
+ * it is not cooling. For read-only surfaces that word a paused lane by why it
+ * was paused. Never throws.
+ */
+export async function providerCooldownEntry(provider) {
+	try {
+		const hit = await cacheGet(`${COOLDOWN_PREFIX}${provider}`);
+		return Number.isFinite(hit?.until) ? { until: hit.until, reason: hit.reason || 'health' } : null;
+	} catch {
+		return null;
+	}
+}
+
+/**
  * Given a list of provider names, return a Map of those currently in a cooldown
  * window to the reason they were cooled ('auth' for a 401/403/402 key/billing
  * failure, 'health' for a 429/5xx/network blip). `Map.has(name)` answers "is it

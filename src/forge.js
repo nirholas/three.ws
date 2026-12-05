@@ -52,6 +52,7 @@ import { generateWithModly, defaultModlyParams } from './modly-local.js';
 import { createModlyPanel, hostedFallbackFor, promoteModlyGlb, saveModlyResultToLibrary } from './forge-modly.js';
 import { regionRestrictedError, fetchTerritory, applyRegionNote, regionButtonTitle } from './forge-region.js';
 import { engineFromQuery } from './forge-engine-link.js';
+import { pickFallbackEngine, engineChoicesFrom } from './forge-engine-fallback.js';
 import { byokUseNote, mountByokKeyField } from './shared/byok-key-ui.js';
 import { mountSeedField } from './forge-seed-field.js';
 import { PAGE_DEFAULT_ENGINE, controlStateFor, honoredRequest, madeWithSummary } from './forge-control-state.js';
@@ -965,6 +966,7 @@ function buildEngineButtons() {
 		btn.dataset.backend = b.id;
 		btn.dataset.byok = b.byok || '';
 		btn.dataset.housekey = String(Boolean(b.house_key_available));
+		btn.dataset.free = String(Boolean(b.free));
 		btn.dataset.poly = String(Boolean(b.poly_control));
 		// Text-only engines (the free NVIDIA TRELLIS preview) can't take photos;
 		// updateEngineAvailability() disables them while reference views are set.
@@ -1054,12 +1056,13 @@ function updateEngineAvailability() {
 	const defaultId =
 		catalog.default_backend_for_tier?.[selectedTier]?.[selectedEngine.path] ?? null;
 	if (bounceTo) {
-		// Forced move: the selected engine can't serve photos. Prefer the standing
-		// photo default, else the first enabled button.
-		const fallbackId = catalog.default_backend?.image || 'trellis';
-		const target =
-			els.engine.querySelector(`button[data-backend="${fallbackId}"]:not(:disabled)`) ||
-			els.engine.querySelector('button:not(:disabled)');
+		// Forced move: the selected engine can't serve this input. Prefer the
+		// standing photo default, then a free lane, and never a BYOK engine that
+		// would ask for the user's own key while a free one can run.
+		const fallbackId = pickFallbackEngine(engineChoicesFrom(els.engine.querySelectorAll('button')), {
+			preferId: catalog.default_backend?.image || null,
+		});
+		const target = fallbackId && els.engine.querySelector(`button[data-backend="${fallbackId}"]`);
 		if (target) selectEngine(target);
 	} else if (
 		!userPickedEngine &&

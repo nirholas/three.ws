@@ -28,7 +28,7 @@
 // behaviour.
 
 import { BACKENDS, isSelfHostBackend } from './forge-tiers.js';
-import { providersInCooldown, markProviderCooldown, providerCooldownUntil } from './provider-health.js';
+import { providersInCooldown, markProviderCooldown, providerCooldownUntil, providerCooldownEntry } from './provider-health.js';
 
 // Self-host worker URLs are env-gated; the URL env is the lane's first requiresEnv
 // entry, the bearer is the shared GCP_RECONSTRUCTION_KEY (second entry).
@@ -50,7 +50,7 @@ const LANE_COOLDOWN_SECONDS = 90;
 // A failure never shortens a pause that is already standing: a quota pause of
 // half an hour must not be cut to ninety seconds by the next ordinary failure
 // landing on the same lane.
-export async function markLaneUnhealthy(backendId, seconds = LANE_COOLDOWN_SECONDS) {
+export async function markLaneUnhealthy(backendId, seconds = LANE_COOLDOWN_SECONDS, reason = 'health') {
 	if (!backendId) return;
 	const key = laneCooldownKey(backendId);
 	// This instance's cached snapshot may still hold the `ok` it probed before the
@@ -59,7 +59,41 @@ export async function markLaneUnhealthy(backendId, seconds = LANE_COOLDOWN_SECON
 	forgetCachedLane(backendId);
 	const standing = await providerCooldownUntil(key);
 	if (standing && standing >= Date.now() + seconds * 1000) return;
-	await markProviderCooldown(key, seconds).catch(() => {});
+	await markProviderCooldown(key, seconds, reason).catch(() => {});
+}
+
+// A worker URL this service cannot reach at all. When a Cloud Run service will
+// not take a request (ingress set to internal only, or the service removed),
+// Google's front end answers with its own HTML 404 and the container never sees
+// it. A worker's own 404 is JSON, so the front end's page is the tell. Nothing
+// changes that until someone reconfigures the service, so one refused probe
+// pauses the lane for half an hour, and the health report reads the pause even
+// while the worker is idle (it never probes an idle worker, to avoid waking it).
+export const UNREACHABLE_COOLDOWN_SECONDS = 1800;
+export const UNREACHABLE_REASON = 'unreachable';
+
+/** True when a response is Google's front-end 404 rather than the worker's own. */
+export function isFrontEndRefusal(status, contentType, bodyText) {
+	return (
+		status === 404 &&
+		/text\/html/i.test(String(contentType || '')) &&
+		/was not found on this server/i.test(String(bodyText || ''))
+	);
+}
+
+/** Read a probe response and, when the front end refused it, pause the lane. */
+export async function noteFrontEndRefusal(backendId, res) {
+	if (res?.status !== 404) return false;
+	const text = await res.text().catch(() => '');
+	if (!isFrontEndRefusal(res.status, res.headers?.get?.('content-type'), text)) return false;
+	await markLaneUnhealthy(backendId, UNREACHABLE_COOLDOWN_SECONDS, UNREACHABLE_REASON);
+	return true;
+}
+
+/** True while a probe found `backendId` unreachable from this service. */
+export async function laneUnreachable(backendId) {
+	const entry = await providerCooldownEntry(laneCooldownKey(backendId));
+	return entry?.reason === UNREACHABLE_REASON;
 }
 
 // Drop one lane from the per-instance snapshot so the next read re-checks the
@@ -140,6 +174,7 @@ async function probeSelfHostLane(backendId) {
 	}
 	const latencyMs = Date.now() - started;
 	if (res.status >= 500) return { id: backendId, status: 'down', warm: false, latencyMs };
+	if (await noteFrontEndRefusal(backendId, res)) return { id: backendId, status: 'down', warm: false, latencyMs, unreachable: true };
 	const warm = latencyMs <= WARM_LATENCY_MS;
 	// A worker that publishes no health body is still routable: fail open on the
 	// old "reachable means ok" rule rather than dropping a working lane.
