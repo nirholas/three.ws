@@ -244,16 +244,21 @@ export class Viewer {
 		}
 		let nodeLib;
 		try {
-			const [webgpu, { CinematicPipelineTSL }, { convertForNodeRenderer }] = await Promise.all([
+			const [webgpu, tsl, { CinematicPipelineTSL }, { convertForNodeRenderer }, skinDetail] = await Promise.all([
 				import('three/webgpu'),
+				import('three/tsl'),
 				import('./viewer/cinematic-tsl.js'),
 				import('./render/webgpu-material-compat.js'),
+				import('./shared/realism/skin-detail-tsl.js'),
 			]);
 			nodeLib = {
 				PMREMGenerator: webgpu.PMREMGenerator,
 				CubeRenderTarget: webgpu.CubeRenderTarget,
 				CinematicPipeline: CinematicPipelineTSL,
 				convertMaterials: convertForNodeRenderer,
+				tsl,
+				MeshPhysicalNodeMaterial: webgpu.MeshPhysicalNodeMaterial,
+				applySkinDetail: (material, mesh, ctx) => skinDetail.applySkinDetailNodes(material, mesh, ctx, nodeLib),
 			};
 		} catch (err) {
 			// A stale chunk after a deploy or a blocked request: same picture on WebGL.
@@ -699,9 +704,26 @@ export class Viewer {
 		const sss = this._cinematic?.sssEnabled === true;
 		if (avatar) {
 			applyAvatarMaterialRealism(root, { sss });
-			applyRealismFeatures(root, { ...this._realism, sss }, { backend: this.backend });
+			applyRealismFeatures(
+				root,
+				{ ...this._realism, sss },
+				{ backend: this.backend, nodeLib: this._nodeLib, invalidate: () => this.invalidate(), msaa: this._msaaSamples() },
+			);
 		}
 		this._cinematic?.setRealismContent?.(avatar ? root : null);
+	}
+
+	/**
+	 * MSAA samples the main scene pass really renders with: the composer's
+	 * multisampling on WebGL2, 4 (1 on low power) on the WebGPU pipeline, the
+	 * canvas antialias flag when no pipeline exists. Hair uses alpha-to-coverage
+	 * only when this is 4 or more.
+	 */
+	_msaaSamples() {
+		if (this.backend === 'webgpu') return this._lowPower ? 1 : 4;
+		const composed = this._cinematic?.composer?.multisampling;
+		if (typeof composed === 'number') return composed;
+		return this.renderer?.getContext?.()?.getContextAttributes?.()?.antialias ? 4 : 0;
 	}
 
 	/**
