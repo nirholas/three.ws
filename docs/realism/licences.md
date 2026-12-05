@@ -24,6 +24,15 @@ The public catalog at [/avatar-engines](https://three.ws/avatar-engines) ([`src/
 - Attribution: "Built with SAM 3D Body (Meta, SAM License)." Ship a copy of the SAM License with any worker image or weights bundle that carries the checkpoints.
 - Excluded: nothing. This licence covers SAM 3D Body only. It does not cover MHR, which is Apache-2.0 (the October research note said otherwise and was corrected 2026-12-05).
 
+### ViTDet-H, detectron2, MoGe-2 and DINOv3 code (SAM 3D Body pipeline dependencies)
+
+- Upstream: detectron2 https://github.com/facebookresearch/detectron2 (ViTDet-H cascade Mask R-CNN person detector, `model_final_f05665.pkl` from the detectron2 model zoo), MoGe https://github.com/microsoft/MoGe (`Ruicheng/moge-2-vitl-normal`), DINOv3 code https://github.com/facebookresearch/dinov3.
+- Licence: detectron2 and the ViTDet weights Apache-2.0; MoGe-2 MIT; the DINOv3 repository code under the DINOv3 License (code only, no DINOv3 weights are loaded because the SAM 3D Body checkpoint carries its own backbone).
+- Read from: each repository `LICENSE` at the pinned commits (detectron2 `a1ce2f9`, MoGe `74fbce0`, dinov3 `6876159`). Verified 2026-12-05.
+- Used for: the person detector, camera field of view and backbone code inside `workers/model-sam3d-body` (order 895). All three are staged or baked into the image, so the container never reaches them at runtime.
+- Attribution: ship the detectron2 and MoGe licence texts beside the weights (the staging script copies them to `licenses/`).
+- Excluded: none of these pull in SMPL-family code.
+
 ### Anny
 
 - Upstream: https://github.com/naver/anny

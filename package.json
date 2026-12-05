@@ -749,6 +749,7 @@
 		"grok:examples-smoke": "node scripts/grok-examples-smoke.mjs",
 		"grok:craft-verify": "node scripts/grok-craft-verify.mjs",
 		"stage:sam3d-objects": "node scripts/stage-sam3d-objects.mjs",
+		"stage:sam3d-body": "node scripts/stage-sam3d-body.mjs",
 		"rescan:skills": "node --env-file=.env.local scripts/rescan-marketplace-skills.mjs"
 	},
 	"dependencies": {
