@@ -20,8 +20,9 @@ beforeEach(() => {
 	git('init', '-q');
 	git('config', 'user.email', 'test@example.invalid');
 	git('config', 'user.name', 'test');
-	mkdirSync(path.join(repo, 'scripts'));
+	mkdirSync(path.join(repo, 'scripts', 'lib'), { recursive: true });
 	copyFileSync(SCRIPT, path.join(repo, 'scripts', 'check-rules.mjs'));
+	copyFileSync(path.resolve(path.dirname(SCRIPT), 'lib', 'pq-scan.mjs'), path.join(repo, 'scripts', 'lib', 'pq-scan.mjs'));
 	writeFileSync(path.join(repo, 'clean.js'), 'export const a = 1;\n');
 	git('add', '.');
 	git('commit', '-q', '-m', 'test: seed repository');

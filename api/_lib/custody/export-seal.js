@@ -40,7 +40,7 @@ export function sealForClient(secret, clientPublicKeyB64, { agentId, address }) 
 			status: 400, code: 'invalid_parameter', expose: true,
 		});
 	}
-	const ecdh = createECDH('prime256v1');
+	const ecdh = createECDH('prime256v1'); // pq-allow: seals a wallet key already exposed on-chain (docs/security/crypto-inventory.md section 4)
 	ecdh.generateKeys();
 	let shared;
 	try {

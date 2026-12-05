@@ -164,7 +164,7 @@ export function wrapKey(contentKey, recipientPubKey) {
 	const recipientPub = normalizePublicKey(recipientPubKey);
 
 	const ephemeral = secp256k1.keygen();
-	const shared = secp256k1.getSharedSecret(ephemeral.secretKey, recipientPub, true);
+	const shared = secp256k1.getSharedSecret(ephemeral.secretKey, recipientPub, true); // pq-allow: access is bound to a chain-exposed buyer wallet key (docs/security/crypto-inventory.md section 4)
 	const sharedX = shared.subarray(1, 1 + ECDH_SECRET_LEN); // drop the 0x02/0x03 parity prefix
 	const wrapKeyBytes = deriveWrapKey(sharedX);
 
@@ -200,7 +200,7 @@ export function unwrapKey(wrapped, recipientPrivKey) {
 
 	let shared;
 	try {
-		shared = secp256k1.getSharedSecret(privKey, ephemeralPub, true);
+		shared = secp256k1.getSharedSecret(privKey, ephemeralPub, true); // pq-allow: access is bound to a chain-exposed buyer wallet key (docs/security/crypto-inventory.md section 4)
 	} catch (err) {
 		throw new VaultCryptoError('Invalid recipient private key or ephemeral public key', {
 			code: 'bad_ecdh_input',

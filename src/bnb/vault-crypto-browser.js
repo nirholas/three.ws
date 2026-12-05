@@ -82,7 +82,7 @@ export async function unwrapKey(wrapped, recipientPrivKeyHex) {
 
 	let shared;
 	try {
-		shared = secp256k1.getSharedSecret(privKey, ephemeralPub, true);
+		shared = secp256k1.getSharedSecret(privKey, ephemeralPub, true); // pq-allow: access is bound to a chain-exposed buyer wallet key (docs/security/crypto-inventory.md section 4)
 	} catch (err) {
 		throw new VaultCryptoBrowserError('invalid recipient private key or ephemeral public key', { code: 'bad_ecdh_input', cause: err });
 	}

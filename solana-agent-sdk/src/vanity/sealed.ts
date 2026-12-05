@@ -119,7 +119,7 @@ export function openSealed(
   }
   const secret = parseX25519Key(recipientSecretKey, "recipient secret key");
   const epk = parseX25519Key(envelope.epk, "ephemeral public key");
-  const shared = x25519.getSharedSecret(secret, epk);
+  const shared = x25519.getSharedSecret(secret, epk); // pq-allow: seals a wallet key already exposed on-chain (docs/security/crypto-inventory.md section 4)
   const recipientPub = x25519.getPublicKey(secret);
 
   const salt = new Uint8Array(epk.length + recipientPub.length);

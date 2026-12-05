@@ -213,7 +213,7 @@ function toBytes(plaintext) {
 export async function sealToRecipient(plaintext, recipientPublicKey) {
 	const recipientPub = parseX25519Key(recipientPublicKey, 'recipient public key');
 	const { secret: ephemeralSecret, publicKey: ephemeralPublic } = randomUnambiguousKeypair();
-	const shared = x25519.getSharedSecret(ephemeralSecret, recipientPub);
+	const shared = x25519.getSharedSecret(ephemeralSecret, recipientPub); // pq-allow: seals a wallet key already exposed on-chain (docs/security/crypto-inventory.md section 4)
 
 	const salt = new Uint8Array(ephemeralPublic.length + recipientPub.length);
 	salt.set(ephemeralPublic, 0);
@@ -256,7 +256,7 @@ export async function openSealed(envelope, recipientSecretKey) {
 	}
 	const secret = parseX25519Key(recipientSecretKey, 'recipient secret key');
 	const ephemeralPublic = parseX25519Key(envelope.epk, 'ephemeral public key');
-	const shared = x25519.getSharedSecret(secret, ephemeralPublic);
+	const shared = x25519.getSharedSecret(secret, ephemeralPublic); // pq-allow: seals a wallet key already exposed on-chain (docs/security/crypto-inventory.md section 4)
 	const recipientPub = x25519.getPublicKey(secret);
 
 	const salt = new Uint8Array(ephemeralPublic.length + recipientPub.length);

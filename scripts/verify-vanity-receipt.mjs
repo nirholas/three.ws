@@ -139,7 +139,7 @@ function fromB64url(str) {
 function openSealed(env, secretKey) {
 	const secret = asBytes(secretKey, 'x25519 secret');
 	const epk = bs58.decode(env.epk);
-	const shared = x25519.getSharedSecret(secret, epk);
+	const shared = x25519.getSharedSecret(secret, epk); // pq-allow: seals a wallet key already exposed on-chain (docs/security/crypto-inventory.md section 4)
 	const rpub = x25519.getPublicKey(secret);
 	const salt = new Uint8Array(epk.length + rpub.length);
 	salt.set(epk, 0); salt.set(rpub, epk.length);

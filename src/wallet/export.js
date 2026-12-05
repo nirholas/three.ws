@@ -47,7 +47,7 @@ export function passphraseProblem(passphrase) {
 /** Step 1: an ephemeral key pair. Send `publicKey` (base64) to the server. */
 export async function beginKeyExport() {
 	const { subtle } = webcrypto();
-	const pair = await subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
+	const pair = await subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']); // pq-allow: seals a wallet key already exposed on-chain (docs/security/crypto-inventory.md section 4)
 	const raw = await subtle.exportKey('raw', pair.publicKey);
 	return { privateKey: pair.privateKey, publicKey: toB64(raw) };
 }
@@ -59,8 +59,8 @@ export async function beginKeyExport() {
 export async function openSealedKey(sealed, privateKey, { agentId, address }) {
 	if (!sealed || sealed.v !== SEAL_VERSION) throw new Error('The server answered with an export format this page does not understand.');
 	const { subtle } = webcrypto();
-	const serverKey = await subtle.importKey('raw', fromB64(sealed.server_public_key), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
-	const shared = await subtle.deriveBits({ name: 'ECDH', public: serverKey }, privateKey, 256);
+	const serverKey = await subtle.importKey('raw', fromB64(sealed.server_public_key), { name: 'ECDH', namedCurve: 'P-256' }, false, []); // pq-allow: seals a wallet key already exposed on-chain (docs/security/crypto-inventory.md section 4)
+	const shared = await subtle.deriveBits({ name: 'ECDH', public: serverKey }, privateKey, 256); // pq-allow: seals a wallet key already exposed on-chain (docs/security/crypto-inventory.md section 4)
 	const hkdfKey = await subtle.importKey('raw', shared, 'HKDF', false, ['deriveKey']);
 	const aes = await subtle.deriveKey(
 		{ name: 'HKDF', hash: 'SHA-256', salt: fromB64(sealed.salt), info: enc.encode(`three.ws wallet export v${SEAL_VERSION}|${agentId}|${address}`) },

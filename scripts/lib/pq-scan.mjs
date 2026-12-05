@@ -126,6 +126,18 @@ export const RULES = [
 	{ id: 'chain.evm', cls: 'chain', re: /from\s+['"](ethers|viem|web3)['"]|require\(\s*['"](ethers|viem|web3)['"]\s*\)|\bethers\.Wallet\b|privateKeyToAccount\s*\(/, note: 'EVM secp256k1 keys: post-quantum only through a protocol change' },
 ];
 
+// Each rule is matched line by line, so drop the g and m flags once and reuse
+// the compiled pattern; the check-rules diff guard calls scanText per added line.
+const LINE_RE = new WeakMap();
+function lineRegex(rule) {
+	let re = LINE_RE.get(rule);
+	if (!re) {
+		re = new RegExp(rule.re.source, rule.re.flags.replace('g', '').replace('m', ''));
+		LINE_RE.set(rule, re);
+	}
+	return re;
+}
+
 /**
  * Scan one file's text. Pure.
  * @param {string} relPath path relative to the repo root (posix separators)
@@ -138,7 +150,7 @@ export function scanText(relPath, text) {
 	for (const rule of RULES) {
 		if (rule.files && !rule.files.test(relPath)) continue;
 		if (!rule.files && !CODE.test(relPath) && !CONFIG.test(relPath)) continue;
-		const re = new RegExp(rule.re.source, rule.re.flags.replace('g', '').replace('m', ''));
+		const re = lineRegex(rule);
 		for (let i = 0; i < lines.length; i++) {
 			const line = lines[i];
 			if (line.length > 2000) continue;

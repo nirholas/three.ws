@@ -35,11 +35,22 @@
 // subjects and sub-15-character subjects fail the push. Merge commits and the
 // deliberately-neutral revert messages CLAUDE.md mandates are exempt.
 //
+// Every mode also refuses added lines that weaken post-quantum protection
+// (the "pq-downgrade" rule): legacy TLS versions, key exchange pinned to
+// classical groups, a container or version pin moved to a runtime whose TLS
+// cannot negotiate ML-KEM, a sub-256-bit or broken cipher, or classical key
+// establishment performed in code. The patterns are pq-scan's
+// (scripts/lib/pq-scan.mjs). A deliberate exception, such as a seal around a
+// wallet key whose public half is already on-chain, carries a
+// `pq-allow: <reason>` comment on the same line or the added line above it,
+// and belongs in docs/security/crypto-inventory.md.
+//
 // Exit 1 on any violation, with file:line and the rule broken.
 
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { scanText as pqScanText } from './lib/pq-scan.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
@@ -221,6 +232,42 @@ const RULES = [
 	},
 ];
 
+// Post-quantum downgrade guard. Only the pq-scan rules that are code-level and
+// precise enough to block on: kex.ecies is left out because it matches prose
+// ("ECIES" in a doc comment), sym.weak-mac because HMAC-SHA1 is vendor-mandated
+// (Twilio, TOTP, OAuth 1.0a), runtime.debian-old because the distro's OpenSSL
+// rarely carries the service's own traffic, and sig/chain because classical
+// signatures are a planned migration, not a downgrade.
+const PQ_GUARD_RULES = new Set([
+	'tls.legacy-version',
+	'tls.curves-pinned',
+	'runtime.node-image',
+	'runtime.node-pin',
+	'runtime.go-version',
+	'sym.aes128',
+	'sym.broken-cipher',
+	'kex.nacl-box',
+	'kex.sealed-box',
+	'kex.sodium-box',
+	'kex.node-ecdh',
+	'kex.shared-secret',
+	'kex.webcrypto-ecdh',
+	'kex.rsa-encrypt',
+	'kex.py-ecdh',
+	'kex.go-ecdh',
+	'kex.rust-ecdh',
+	'kex.pgp',
+]);
+// Tests hold the patterns as fixtures, the scanner defines them, and the TLS
+// posture probe deliberately offers legacy versions to prove the edge refuses.
+const PQ_EXEMPT = [/(^|\/)tests?\//, /\.test\.[cm]?[jt]sx?$/, /\.spec\.[cm]?[jt]sx?$/, /^scripts\/lib\/pq-scan\.mjs$/, /^scripts\/lib\/tls-posture\.mjs$/];
+const PQ_ALLOW = /pq-allow:\s*\S/;
+const pqDowngrades = (file, content, prevAdded) => {
+	if (PQ_EXEMPT.some((re) => re.test(file))) return [];
+	if (PQ_ALLOW.test(content) || (prevAdded !== null && PQ_ALLOW.test(prevAdded))) return [];
+	return pqScanText(file, content).filter((h) => PQ_GUARD_RULES.has(h.rule));
+};
+
 // Commit-subject lint, --base mode only: the pre-push hook hands us exactly
 // the commits leaving the machine, so this is the one place a message rule can
 // be enforced without judging other agents' in-flight work. A commit message
@@ -386,16 +433,21 @@ const violations = [];
 let file = null;
 let lineNo = 0;
 let filesScanned = 0;
+// The previous added line in the same hunk, so a `pq-allow:` comment on its own
+// line covers the statement below it. Reset at every file and hunk boundary.
+let prevAdded = null;
 for (const raw of diff.split('\n')) {
 	if (raw.startsWith('+++ ')) {
 		const p = raw.slice(4).replace(/^b\//, '');
 		file = p === '/dev/null' ? null : p;
 		if (file && !skipped(file)) filesScanned += 1;
+		prevAdded = null;
 		continue;
 	}
 	if (raw.startsWith('@@')) {
 		const m = raw.match(/\+(\d+)/);
 		lineNo = m ? Number(m[1]) : 0;
+		prevAdded = null;
 		continue;
 	}
 	if (!raw.startsWith('+') || raw.startsWith('+++')) continue;
@@ -406,7 +458,17 @@ for (const raw of diff.split('\n')) {
 				violations.push({ file, line: lineNo, id: r.id, rule: r.rule, content: content.trim().slice(0, 100) });
 			}
 		}
+		for (const h of pqDowngrades(file, content, prevAdded)) {
+			violations.push({
+				file,
+				line: lineNo,
+				id: 'pq-downgrade',
+				rule: `weakens post-quantum protection (${h.rule}: ${h.note}). Fix it, or mark a deliberate exception with a \`pq-allow: <reason>\` comment and list it in docs/security/crypto-inventory.md`,
+				content: content.trim().slice(0, 100),
+			});
+		}
 	}
+	prevAdded = content;
 	lineNo += 1;
 }
 
