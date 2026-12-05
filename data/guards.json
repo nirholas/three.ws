@@ -1328,6 +1328,38 @@
 			}
 		},
 		{
+			"id": "check-tls-posture",
+			"script": "scripts/check-tls-posture.mjs",
+			"npm": "check:tls",
+			"title": "Edge TLS posture",
+			"protects": "The public edge (three.ws and www.three.ws) refuses TLS 1.0 and 1.1, offers only AEAD suites on TLS 1.2, and negotiates hybrid post-quantum key exchange (X25519MLKEM768) on TLS 1.3.",
+			"why": "Recorded traffic encrypted with a classical-only key exchange can be decrypted once a quantum computer exists, so the edge has to keep offering ML-KEM, and a load balancer policy change or a new frontend can quietly put back legacy protocols. The policy lives in GCP rather than in this tree, so only a handshake against the live hosts proves it.",
+			"stages": [
+				"manual"
+			],
+			"needs": "network",
+			"proof": {
+				"kind": "live",
+				"reason": "Opens real TLS handshakes to the live hosts at each protocol version and key-exchange group, so the answer is whatever the load balancer serves right now and there is nothing offline to mutate. The verdict rules it applies are covered by tests/tls-posture.test.js instead."
+			}
+		},
+		{
+			"id": "check-dns-posture",
+			"script": "scripts/check-dns-posture.mjs",
+			"npm": "check:dns",
+			"title": "DNS security posture",
+			"protects": "three.ws keeps a healthy DNSSEC chain with signatures that are not about to expire, a CAA set that still names the CAs its certificates actually renew with, and SPF, DKIM and DMARC for every domain that sends mail.",
+			"why": "A broken DNSSEC chain or an expired signature takes the whole domain offline for validating resolvers, a CAA set that drifts from the renewing CA silently blocks the next certificate, and missing mail authentication lets anyone send as three.ws. All of it lives at the registrar and DNS host, outside this tree, so only live queries see it.",
+			"stages": [
+				"manual"
+			],
+			"needs": "network",
+			"proof": {
+				"kind": "live",
+				"reason": "Queries live resolvers for DNSKEY, DS, RRSIG, CAA, SPF, DKIM and DMARC records, so the answer is whatever the zone publishes right now and there is nothing offline to mutate. The verdict rules are covered by tests/dns-posture.test.js instead."
+			}
+		},
+		{
 			"id": "audit-dead-code",
 			"script": "scripts/audit-dead-code.mjs",
 			"npm": "audit:dead-code",
@@ -2251,6 +2283,10 @@
 		{
 			"pattern": "scripts/check-integrations.mjs",
 			"reason": "Verifies the listing packages under integrations/ with each package's own toolchain, and exits 2 when a toolchain is not installed. That makes it a per-machine check run by hand before submitting a listing, not a repository guard stage."
+		},
+		{
+			"pattern": "scripts/check-backlinks.mjs",
+			"reason": "An SEO readout (npm run seo:backlinks) that sorts third-party pages linking to three.ws into followed, nofollow, unlinked and gone. It reports on other people's sites, so nothing in this repository can make it pass and it belongs with the growth work rather than in a guard stage."
 		}
 	]
 }
