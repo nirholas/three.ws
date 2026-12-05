@@ -285,14 +285,20 @@ Already in line:
   re-measured by `npm run check:tls` and `npm run check:dns`.
 - Action 2: the public edge negotiates **X25519MLKEM768** on TLS 1.3, and Node 24
   offers it first on every outbound call. A hybrid stays secure while ML-KEM
-  holds, whatever happens to X25519.
+  holds, whatever happens to X25519. Since 2026-12-05 the edge also refuses
+  TLS 1.0, 1.1 and CBC suites (SSL policy `three-ws-tls`), and every Node
+  container runs a version that negotiates ML-KEM. The GPU workers' Python
+  TLS is still classical; the inventory explains why it waits.
 - Action 4 (signing): hosted CLI scripts carry an **ML-DSA-87** signature, and
   every platform attestation gets an ML-DSA-87 co-signature
   (`three.ws/pq-cosign/v1`). Under the stricter reading this is what keeps
   today's receipts and credentials unforgeable once Ed25519 falls.
 - Action 6 (detection): `check:tls` fails on legacy protocols, CBC suites, or a
   TLS 1.3 handshake that does not land on X25519MLKEM768; it runs in the deep
-  production sweep.
+  production sweep. `check:rules` refuses any commit that weakens
+  post-quantum protection unless the line carries a documented `pq-allow`
+  reason, which is the commit-time version of the downgrade review the
+  advisory asks for. `npm run pq:scan` gives the whole-tree view.
 - NIST IR 8547 names ML-KEM-768 as the general-purpose default and makes
   hybrids FIPS-validatable, which is exactly X25519MLKEM768. Its acceptance of
   dual signatures with one approved component matches `pq-cosign` (Ed25519
@@ -303,8 +309,10 @@ Already in line:
 Exposed if 256-bit curves fall classically (the stricter reading):
 
 - **The attestation rollout is the urgent one.** Until the `pq-attest-seed` is
-  bound and `PQ_COSIGN_REQUIRED=1` is set, attestations are Ed25519-only.
-  `npm run pq:attest-key -- status` names the next step.
+  bound and `PQ_COSIGN_REQUIRED=1` is set, attestations are Ed25519-only. The
+  key exists and is pinned in the repository (2026-12-04); what remains is a
+  deploy, then bind, backfill and require. `npm run pq:attest-key -- status`
+  names the next step.
 - **Classical-only TLS fallback** (X25519, P-256) serves clients that do not
   speak ML-KEM. Those sessions would lose confidentiality. Not ours to drop
   without breaking old clients; Google Front End also does not yet offer
@@ -317,8 +325,10 @@ Exposed if 256-bit curves fall classically (the stricter reading):
   and registries.
 - **Solana and EVM wallet keys** (Ed25519, secp256k1) are chain-level and stay
   the largest exposure; only protocol changes fix them. The export seal and
-  vanity sealed envelope (P-256 and X25519) carry those same keys, so the
-  inventory's reasoning for not upgrading them still holds.
+  vanity sealed envelope and sealed drops (P-256 and X25519) carry those same
+  keys, so the inventory's reasoning for not upgrading them still holds. The
+  paid 3D vault wraps content keys to buyers' wallet keys and inherits the same
+  exposure for the models it protects.
 
 Not affected: AES-256-GCM data at rest, HMAC-SHA256 sessions and webhooks,
 bcrypt, SHA-256 and up.
