@@ -594,7 +594,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/aws/aws-sdk-js-v3",
 			"funding": null,
-			"version": "3.1165.0",
+			"version": "3.1179.0",
 			"powers": null
 		},
 		{
@@ -605,7 +605,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/aws/aws-sdk-js-v3",
 			"funding": null,
-			"version": "3.1175.0",
+			"version": "3.1181.0",
 			"powers": null
 		},
 		{
@@ -807,14 +807,14 @@
 			"powers": null
 		},
 		{
-			"id": "npm:@ethereum-attestation-service/eas-sdk",
+			"id": "npm:@faker-js/faker",
 			"kind": "npm",
-			"name": "@ethereum-attestation-service/eas-sdk",
+			"name": "@faker-js/faker",
 			"area": "infrastructure",
 			"license": "MIT",
-			"repo": "https://github.com/ethereum-attestation-service/eas-sdk",
+			"repo": "https://github.com/faker-js/faker",
 			"funding": null,
-			"version": "2.10.0",
+			"version": "5.5.3",
 			"powers": null
 		},
 		{
@@ -1078,7 +1078,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/neondatabase/serverless",
 			"funding": null,
-			"version": "1.2.1",
+			"version": "1.2.2",
 			"powers": null
 		},
 		{
@@ -1123,6 +1123,17 @@
 			"repo": "https://github.com/paulmillr/noble-hashes",
 			"funding": "https://paulmillr.com/funding/",
 			"version": "1.8.0",
+			"powers": null
+		},
+		{
+			"id": "npm:@noble/post-quantum",
+			"kind": "npm",
+			"name": "@noble/post-quantum",
+			"area": "infrastructure",
+			"license": "MIT",
+			"repo": "https://github.com/paulmillr/noble-post-quantum",
+			"funding": "https://paulmillr.com/funding/",
+			"version": "0.7.1",
 			"powers": null
 		},
 		{
@@ -1496,7 +1507,7 @@
 			"license": "SEE LICENSE IN LICENSE.md",
 			"repo": "https://github.com/WalletConnect/walletconnect-monorepo",
 			"funding": null,
-			"version": "2.26.0",
+			"version": "2.26.1",
 			"powers": null
 		},
 		{
@@ -1529,7 +1540,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/x402-foundation/x402",
 			"funding": null,
-			"version": "2.31.0",
+			"version": "2.32.0",
 			"powers": null
 		},
 		{
@@ -1562,7 +1573,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/x402-foundation/x402",
 			"funding": null,
-			"version": "2.30.0",
+			"version": "2.32.0",
 			"powers": null
 		},
 		{
@@ -1661,7 +1672,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/vercel/ai",
 			"funding": null,
-			"version": "7.0.179",
+			"version": "7.0.184",
 			"powers": "The Vercel AI SDK powering agent chat streaming and tool calls."
 		},
 		{
@@ -1958,7 +1969,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/dubzzz/fast-check",
 			"funding": "https://github.com/sponsors/dubzzz",
-			"version": "4.10.2",
+			"version": "4.11.0",
 			"powers": null
 		},
 		{
@@ -1969,7 +1980,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/NaturalIntelligence/fast-xml-parser",
 			"funding": "https://github.com/sponsors/NaturalIntelligence",
-			"version": "5.12.0",
+			"version": "5.12.1",
 			"powers": null
 		},
 		{
@@ -2160,17 +2171,6 @@
 			"powers": "Real-time audio/video for the LiveKit avatar presence lane."
 		},
 		{
-			"id": "npm:livepeer",
-			"kind": "npm",
-			"name": "livepeer",
-			"area": "infrastructure",
-			"license": "not declared upstream (no LICENSE file; verify before redistribution)",
-			"repo": "https://github.com/livepeer/livepeer-js",
-			"funding": null,
-			"version": "3.5.0",
-			"powers": null
-		},
-		{
 			"id": "npm:lodash.set",
 			"kind": "npm",
 			"name": "lodash.set",
@@ -2244,7 +2244,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/wevm/mppx",
 			"funding": null,
-			"version": "0.21.1",
+			"version": "0.22.1",
 			"powers": null
 		},
 		{
@@ -2277,7 +2277,7 @@
 			"license": "ISC",
 			"repo": "https://github.com/N8python/n8ao",
 			"funding": null,
-			"version": "2.0.2",
+			"version": "2.1.0",
 			"powers": null
 		},
 		{
@@ -2574,7 +2574,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/nodejs/undici",
 			"funding": null,
-			"version": "8.12.4",
+			"version": "8.14.0",
 			"powers": null
 		},
 		{
@@ -2662,7 +2662,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/vitest-dev/vitest",
 			"funding": "https://opencollective.com/vitest",
-			"version": "5.1.0",
+			"version": "5.1.2",
 			"powers": null
 		},
 		{
