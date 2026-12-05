@@ -58,13 +58,36 @@ describe('tls rules', () => {
 });
 
 describe('runtime rules', () => {
-	it('flags Node images and pins below 24 only', () => {
+	it('flags Node images and pins without OpenSSL 3.5', () => {
 		expect(rules('Dockerfile', 'FROM node:20-alpine')).toContain('runtime.node-image');
 		expect(rules('docker/api.Dockerfile', 'FROM --platform=linux/amd64 node:18 AS build')).toContain('runtime.node-image');
 		expect(rules('Dockerfile', 'FROM node:24-slim')).toEqual([]);
 		expect(rules('.nvmrc', 'v20.11.0')).toContain('runtime.node-pin');
 		expect(rules('.nvmrc', '24')).toEqual([]);
 		expect(rules('.tool-versions', 'nodejs 18.19.0')).toContain('runtime.node-pin');
+	});
+	// Measured 2026-12-05 with process.versions.openssl in the official images:
+	// 22.19.0 → 3.0.17, 22.20.0 → 3.5.2, 23.11.1 → 3.0.16, 24.4.1 → 3.0.16,
+	// 24.5.0 → 3.5.1. A floating 22 or 24 tag resolves to an OpenSSL 3.5 build.
+	it('accepts the Node lines that bundle OpenSSL 3.5 (22.20+, 24.5+, 25+)', () => {
+		expect(rules('Dockerfile', 'FROM node:22-slim')).toEqual([]);
+		expect(rules('Dockerfile', 'FROM node:22-bookworm-slim')).toEqual([]);
+		expect(rules('Dockerfile', 'FROM node:22.20.0-alpine')).toEqual([]);
+		expect(rules('Dockerfile', 'FROM node:24.5-slim')).toEqual([]);
+		expect(rules('Dockerfile', 'FROM node:25-alpine')).toEqual([]);
+		expect(rules('.nvmrc', '22')).toEqual([]);
+		expect(rules('.nvmrc', 'v22.21.1')).toEqual([]);
+	});
+	it('flags pinned Node releases that still bundle OpenSSL 3.0', () => {
+		expect(rules('Dockerfile', 'FROM node:22.19-slim')).toContain('runtime.node-image');
+		expect(rules('Dockerfile', 'FROM node:23-alpine')).toContain('runtime.node-image');
+		expect(rules('Dockerfile', 'FROM node:24.4.1-slim')).toContain('runtime.node-image');
+		expect(rules('.nvmrc', 'v22.12.0')).toContain('runtime.node-pin');
+		expect(rules('.tool-versions', 'nodejs 24.1.0')).toContain('runtime.node-pin');
+	});
+	it('does not judge a Node image by its distro: Node links its own OpenSSL', () => {
+		expect(rules('Dockerfile', 'FROM node:24-bookworm-slim')).toEqual([]);
+		expect(rules('Dockerfile', 'FROM node:22.20-bookworm')).toEqual([]);
 	});
 	it('flags Go below 1.24 and old Debian / Ubuntu bases', () => {
 		expect(rules('go.mod', 'go 1.21')).toContain('runtime.go-version');
