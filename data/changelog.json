@@ -3,6 +3,19 @@
 	"entries": [
 		{
 			"date": "2026-12-05",
+			"title": "Avatar skin glows on the WebGPU renderer too",
+			"summary": "The soft, warm skin look that avatars got on the default renderer now also works on the newer WebGPU renderer. Light bleeds a little way under the skin of the face, neck and hands, shadow edges soften and warm toward red, and thin parts such as ears glow when backlit, while highlights stay sharp and hair, eyes and the background are left alone. It follows the same switches as before: realism=off turns it off, and low-power devices skip it. Skin on avatars without any skin material renders exactly as it did.",
+			"tags": ["feature", "improvement"]
+		},
+		{
+			"date": "2026-12-05",
+			"title": "Avatar eyes get real depth",
+			"summary": "Avatar eyes now look like eyes instead of printed discs. The iris sits behind a clear cornea and shifts as the head turns, a soft dark ring marks its edge, the lids shade the eyeball and follow each blink, and a wet highlight catches light along the lower lid. Avatars without eye meshes are unchanged, and turning realism off restores the old look. The iris is found from the eye texture itself, with a measured fallback for the shipped templates.",
+			"tags": ["improvement"],
+			"link": "/docs/realism/eyes"
+		},
+		{
+			"date": "2026-12-05",
 			"title": "Turn a full-body scan into your own animated avatar",
 			"summary": "The new Splat Avatar creator takes a Gaussian-splat scan from a phone app such as Polycam, Scaniverse or Luma and turns it into a photoreal avatar that idles, walks, waves and dances. Drop the file in. The page stands the scan upright, crops away the floor and the room, and fits a skeleton to your body from twelve rendered views. Then it shows how well the fit went before you save. The scan is processed in your browser, and only the finished avatar is uploaded. Saving asks you to confirm the scan is of you or of an adult who agreed to it. The avatar shows up in your creations and attaches to an agent like any other. Deleting it deletes the scan. A scan that cannot rig is refused with the reason and how to fix it: sitting, arms down, someone half out of view, or no person at all.",
 			"tags": ["feature"],

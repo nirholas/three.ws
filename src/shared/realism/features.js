@@ -8,7 +8,9 @@
 
 import { registerRealismFeature, applyRealismFeatures, listRealismFeatures } from './registry.js';
 import { skinTranslucencyFeature } from './skin-sss.js';
+import { eyeShadingFeature } from './eye-shading.js';
 
 registerRealismFeature(skinTranslucencyFeature);
+registerRealismFeature(eyeShadingFeature);
 
 export { applyRealismFeatures, listRealismFeatures, registerRealismFeature };
