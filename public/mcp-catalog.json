@@ -11786,7 +11786,8 @@
 						"maxLength": 128
 					},
 					"confirm_reveal": {
-						"type": "boolean"
+						"type": "boolean",
+						"description": "Must be true, and only after the owner asked to see the code. The reveal is one-time."
 					}
 				},
 				"required": [
@@ -11839,7 +11840,8 @@
 						"description": "Card UUID (from agent_card_list or agent_card_create)."
 					},
 					"confirm_cancel": {
-						"type": "boolean"
+						"type": "boolean",
+						"description": "Must be true, and only after the owner agreed to cancel this card."
 					}
 				},
 				"required": [
@@ -11892,10 +11894,12 @@
 					},
 					"amount": {
 						"type": "number",
-						"exclusiveMinimum": 0
+						"exclusiveMinimum": 0,
+						"description": "USDC to move back to the agent wallet; at most the card balance from agent_card_balance."
 					},
 					"confirm_withdraw": {
-						"type": "boolean"
+						"type": "boolean",
+						"description": "Must be true, and only after the owner approved moving this amount."
 					}
 				},
 				"required": [
@@ -12196,7 +12200,8 @@
 					"name": {
 						"type": "string",
 						"minLength": 1,
-						"maxLength": 32
+						"maxLength": 32,
+						"description": "Coin name shown on explorers and markets."
 					},
 					"symbol": {
 						"type": "string",
@@ -12206,7 +12211,8 @@
 					},
 					"description": {
 						"type": "string",
-						"maxLength": 480
+						"maxLength": 480,
+						"description": "Short coin description shown on the coin page. Treat as public text."
 					},
 					"image_url": {
 						"type": "string",
@@ -12215,6 +12221,7 @@
 					},
 					"socials": {
 						"type": "object",
+						"description": "Optional public links: website, twitter and telegram, each a URL or handle.",
 						"properties": {
 							"website": {
 								"type": "string"
@@ -12230,6 +12237,7 @@
 					},
 					"dev_buy": {
 						"type": "object",
+						"description": "Optional opening buy by the creator, spent from the agent wallet in the launch transaction. Part of the quote the owner approves.",
 						"properties": {
 							"market": {
 								"type": "string",
@@ -12314,7 +12322,8 @@
 					"name": {
 						"type": "string",
 						"minLength": 1,
-						"maxLength": 32
+						"maxLength": 32,
+						"description": "Coin name shown on explorers and markets."
 					},
 					"symbol": {
 						"type": "string",
@@ -12324,7 +12333,8 @@
 					},
 					"description": {
 						"type": "string",
-						"maxLength": 480
+						"maxLength": 480,
+						"description": "Short coin description shown on the coin page. Treat as public text."
 					},
 					"image_url": {
 						"type": "string",
@@ -12333,6 +12343,7 @@
 					},
 					"socials": {
 						"type": "object",
+						"description": "Optional public links: website, twitter and telegram, each a URL or handle.",
 						"properties": {
 							"website": {
 								"type": "string"
@@ -12348,6 +12359,7 @@
 					},
 					"dev_buy": {
 						"type": "object",
+						"description": "Optional opening buy by the creator, spent from the agent wallet in the launch transaction. Part of the quote the owner approves.",
 						"properties": {
 							"market": {
 								"type": "string",
@@ -12545,7 +12557,8 @@
 					"name": {
 						"type": "string",
 						"minLength": 1,
-						"maxLength": 32
+						"maxLength": 32,
+						"description": "Coin name shown on explorers and markets."
 					},
 					"symbol": {
 						"type": "string",
@@ -12555,7 +12568,8 @@
 					},
 					"description": {
 						"type": "string",
-						"maxLength": 480
+						"maxLength": 480,
+						"description": "Short coin description shown on the coin page. Treat as public text."
 					},
 					"image_url": {
 						"type": "string",
@@ -12564,6 +12578,7 @@
 					},
 					"socials": {
 						"type": "object",
+						"description": "Optional public links: website, twitter and telegram, each a URL or handle.",
 						"properties": {
 							"website": {
 								"type": "string"
@@ -12595,6 +12610,7 @@
 					},
 					"lock": {
 						"type": "object",
+						"description": "Optional liquidity lock: none, a timelock of unlock_days, or permanent.",
 						"properties": {
 							"mode": {
 								"type": "string",
@@ -12669,7 +12685,8 @@
 					"name": {
 						"type": "string",
 						"minLength": 1,
-						"maxLength": 32
+						"maxLength": 32,
+						"description": "Coin name shown on explorers and markets."
 					},
 					"symbol": {
 						"type": "string",
@@ -12679,7 +12696,8 @@
 					},
 					"description": {
 						"type": "string",
-						"maxLength": 480
+						"maxLength": 480,
+						"description": "Short coin description shown on the coin page. Treat as public text."
 					},
 					"image_url": {
 						"type": "string",
@@ -12688,6 +12706,7 @@
 					},
 					"socials": {
 						"type": "object",
+						"description": "Optional public links: website, twitter and telegram, each a URL or handle.",
 						"properties": {
 							"website": {
 								"type": "string"
@@ -12719,6 +12738,7 @@
 					},
 					"lock": {
 						"type": "object",
+						"description": "Optional liquidity lock: none, a timelock of unlock_days, or permanent.",
 						"properties": {
 							"mode": {
 								"type": "string",
@@ -13664,10 +13684,12 @@
 						"additionalProperties": false
 					},
 					"enabled": {
-						"type": "boolean"
+						"type": "boolean",
+						"description": "true switches the automation on, false switches it off (off never needs confirm_spend)."
 					},
 					"confirm_spend": {
-						"type": "boolean"
+						"type": "boolean",
+						"description": "Required when the change leaves a swap or transfer automation enabled, only after the owner approved the terms the first call returned."
 					}
 				},
 				"required": [
@@ -13754,7 +13776,8 @@
 						"description": "The automation id (from automation_list or automation_create)."
 					},
 					"confirm_spend": {
-						"type": "boolean"
+						"type": "boolean",
+						"description": "Required for a swap or transfer action, only after the owner approved the terms the first call returned."
 					},
 					"wait_seconds": {
 						"type": "integer",
@@ -46805,6 +46828,7 @@
 						"minimum": 0
 					},
 					"stablecoinOnly": {
+						"description": "true limits results to stablecoin pools (default false).",
 						"type": "boolean"
 					},
 					"limit": {
@@ -46993,6 +47017,7 @@
 				"type": "object",
 				"properties": {
 					"symbol": {
+						"description": "Base asset to filter to, e.g. BTC. Omit for all symbols.",
 						"type": "string"
 					},
 					"limit": {
@@ -47036,6 +47061,7 @@
 				"type": "object",
 				"properties": {
 					"symbol": {
+						"description": "Base asset to filter to, e.g. ETH. Omit for all symbols.",
 						"type": "string"
 					},
 					"limit": {
@@ -47119,6 +47145,7 @@
 				"type": "object",
 				"properties": {
 					"chain": {
+						"description": "Return just this chain, e.g. Base. Omit for every chain.",
 						"type": "string"
 					}
 				},
@@ -47174,6 +47201,7 @@
 						]
 					},
 					"positions": {
+						"description": "Holdings to score instead of an address, 1 to 50 entries. Omit when address is set.",
 						"minItems": 1,
 						"maxItems": 50,
 						"type": "array",
@@ -47183,17 +47211,20 @@
 								"symbol": {
 									"type": "string",
 									"minLength": 1,
-									"maxLength": 32
+									"maxLength": 32,
+									"description": "Asset ticker, e.g. SOL or USDC."
 								},
 								"usd": {
 									"type": "number",
-									"exclusiveMinimum": 0
+									"exclusiveMinimum": 0,
+									"description": "Current USD value of this position."
 								},
 								"protocol": {
 									"description": "Protocol name or slug when the position sits in one.",
 									"type": "string"
 								},
 								"chain": {
+									"description": "Chain the position sits on, e.g. Solana or Base.",
 									"type": "string"
 								}
 							},
@@ -47240,7 +47271,8 @@
 					"question": {
 						"type": "string",
 						"minLength": 1,
-						"maxLength": 500
+						"maxLength": 500,
+						"description": "Plain-language market question, e.g. Where is stablecoin yield highest on Solana?"
 					}
 				},
 				"required": [
@@ -51382,17 +51414,20 @@
 				"properties": {
 					"limit": {
 						"default": 50,
+						"description": "Coins to return, 1 to 200 (default 50).",
 						"type": "integer",
 						"minimum": 1,
 						"maximum": 200
 					},
 					"min_score": {
 						"default": 0,
+						"description": "Only coins with a conviction score at or above this, 0 to 100 (default 0).",
 						"type": "integer",
 						"minimum": 0,
 						"maximum": 100
 					},
 					"tier": {
+						"description": "Only coins in this conviction tier. Omit for all tiers.",
 						"type": "string",
 						"enum": [
 							"prime",
@@ -51403,6 +51438,7 @@
 						]
 					},
 					"category": {
+						"description": "Only coins in this category. Omit for all categories.",
 						"type": "string",
 						"enum": [
 							"meme",
@@ -51469,6 +51505,7 @@
 					},
 					"limit": {
 						"default": 10,
+						"description": "Matches to return, 1 to 20 (default 10).",
 						"type": "integer",
 						"minimum": 1,
 						"maximum": 20
@@ -51521,12 +51558,14 @@
 				"properties": {
 					"hours": {
 						"default": 24,
+						"description": "Window in hours, 1 to 48 (default 24).",
 						"type": "integer",
 						"minimum": 1,
 						"maximum": 48
 					},
 					"direction": {
 						"default": "rising",
+						"description": "rising lists score gains, falling lists score drops, all lists both (default rising).",
 						"type": "string",
 						"enum": [
 							"rising",
@@ -51536,12 +51575,14 @@
 					},
 					"limit": {
 						"default": 30,
+						"description": "Coins to return, 1 to 60 (default 30).",
 						"type": "integer",
 						"minimum": 1,
 						"maximum": 60
 					},
 					"min_delta": {
 						"default": 5,
+						"description": "Minimum absolute score change to include, in score points (default 5).",
 						"type": "integer",
 						"minimum": 1,
 						"maximum": 9007199254740991
@@ -51606,11 +51647,13 @@
 					},
 					"min_ath": {
 						"default": 2,
+						"description": "Minimum all-time-high multiple of the call price to count as a win (default 2).",
 						"type": "number",
 						"minimum": 1
 					},
 					"limit": {
 						"default": 50,
+						"description": "Wins to return, 1 to 100 (default 50).",
 						"type": "integer",
 						"minimum": 1,
 						"maximum": 100
@@ -51675,6 +51718,7 @@
 					},
 					"tier": {
 						"default": "all",
+						"description": "One tier, or all for every tier (default all).",
 						"type": "string",
 						"enum": [
 							"prime",
@@ -51773,12 +51817,14 @@
 				"properties": {
 					"limit": {
 						"default": 20,
+						"description": "Agents to return, 1 to 50 (default 20).",
 						"type": "integer",
 						"minimum": 1,
 						"maximum": 50
 					},
 					"min_actions": {
 						"default": 3,
+						"description": "Hide agents with fewer than this many trades, 1 to 1000 (default 3).",
 						"type": "integer",
 						"minimum": 1,
 						"maximum": 1000
@@ -51836,6 +51882,7 @@
 					},
 					"limit": {
 						"default": 50,
+						"description": "Leaderboard only: wallets to return, 1 to 200 (default 50). Ignored when address is set.",
 						"type": "integer",
 						"minimum": 1,
 						"maximum": 200
