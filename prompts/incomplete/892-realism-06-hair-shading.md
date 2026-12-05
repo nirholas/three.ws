@@ -1,5 +1,8 @@
 # Give card hair anisotropic highlights and order-independent cutout transparency
 
+**Status (2026-12-05, b19b949c07):** shipped on WebGL2 with 37 tests and headless shots (hair pixels change, body diff 0.135/255, no console errors). Still open: the GPU frame-time bench (`node scripts/realism-bench.mjs --adapter hardware --variants off,hair --frames 40`, budget 2%), a live render of the WebGPU twin on a real adapter, and a check that `ctx.msaa` is current when the cinematic pipeline is built after the avatar loads.
+
+
 ## How to run
 
 Paste this whole file into a fresh Claude Code chat opened at `/home/user/three.ws`. It is self-contained: it needs no other chat and no input from the owner until the final report. If it names a prerequisite order that has not landed yet, this same session does that order first (its file says how), so nothing ever waits on another session. Read `prompts/finish/_context/realism-00-CONTEXT.md` (the campaign facts, licence table, shared realism option, hot files and deploy policy) before Step 0.
