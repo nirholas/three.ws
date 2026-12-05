@@ -113,7 +113,7 @@ What the selection changes, and nothing else:
 - the face identity morph, dense fit and texture transfer run on the MHR head using the precomputed [face_uv_map.mhr.json](../../workers/avatar-reconstruction/face_uv_map.mhr.json) (generated with `precompute_uv.py --template mhr`, anchors alignment from the five facial anchors in the GLB extras);
 - the iris is recoloured on the `MHR_Eye` texture, skin tint strength 0.85.
 
-The pipeline code needed no per-template branch: every parametric-template test passes unchanged against MHR. One real gap showed up and is fixed: Teeth, Tongue and Mouth are separate meshes, so when the identity morph moved the lips back they stayed put and the teeth stood proud of the face. `glb_ops.set_head_geometry` now carries those meshes with the head (inverse-distance blend of the four nearest head vertices' displacement) on templates that declare `skinMeshes`; Wolf3D is untouched and the eyes stay fixed because the iris texture is aligned to the template anchors.
+The pipeline code needed no per-template branch: every parametric-template test passes unchanged against MHR. One real gap showed up and is fixed: Teeth, Tongue and Mouth are separate meshes, so when the identity morph moved the lips back they stayed put and the teeth stood proud of the face. `glb_ops.set_head_geometry` now carries those meshes with the head (a rigid translation by the mean displacement of the 48 head vertices nearest each mesh's centroid, so the mouth keeps its shape while the lips move) on templates that declare `skinMeshes`; Wolf3D is untouched and the eyes stay fixed because the iris texture is aligned to the template anchors.
 
 ### Atlas note
 
@@ -133,10 +133,12 @@ MHR scores best, so there is no regression to explain. The 0.014 gap to wolf3d i
 
 The morph is driven by MediaPipe's single-view depth. Against the MHR template it pulls the nose tip back by about 50 mm and the mean of the front-of-face vertices by about 14 mm on the benchmark photo, while eyes and mouth corners move about 4 mm. The face reads slightly flat from the front. This is the depth scale of the morph, shared by all templates, and tuning it touches the working wolf3d lane's behaviour, so it is left for an owner-reviewed change.
 
+The body also renders pale next to a brown face on this photo (see the speaking frame), so the skin-tone tint does not reach the Body in the viewer. The cause is not yet traced; it is open work, and it needs its own failing test before a fix.
+
 ### Tests and proof
 
 - `python -m pytest -q workers/avatar-reconstruction/test_mhr_reconstruction.py` pins the registry entry, the boot gate (a typo raises), the rig, the UV map, the neck seam, the iris recolour, the mouth-interior follow and a whole `face_pipeline.process` job on the benchmark photo. The image build also runs `smoke_test.py` with `RECON_TEMPLATE=mhr` (8 assertions, passing locally).
-- Viewer proof of a real reconstruction: [idle](img/mhr-recon-idle.png), [walk](img/mhr-recon-walk.png), [wave](img/mhr-recon-wave.png), [wardrobe](img/mhr-recon-wardrobe.png), [face neutral](img/mhr-recon-face-neutral.png), [face viseme_aa](img/mhr-recon-face-viseme-aa.png), [speaking](img/mhr-recon-speaking.png), numbers in [mhr-recon-proof.json](img/mhr-recon-proof.json). The speaking frame is real lipsync: a spoken clip sent through `v1.avatar.speak` drives the `LipsyncDriver` and the jaw, smile and funnel morphs.
+- Viewer proof of a real reconstruction: [idle](img/mhr-recon-idle.png), [walk](img/mhr-recon-walk.png), [wave](img/mhr-recon-wave.png), [wardrobe](img/mhr-recon-wardrobe.png), [face neutral](img/mhr-recon-face-neutral.png), [face viseme_aa](img/mhr-recon-face-viseme-aa.png), [speaking](img/mhr-recon-speaking.png), numbers in [mhr-recon-proof.json](img/mhr-recon-proof.json). The speaking frame is real lipsync: a 12 second recording of spoken "hello" (Wikimedia Commons `En-us-hello.ogg`, looped, not committed) sent through `v1.avatar.speak` with `a2f=off` drives the amplitude `LipsyncDriver` and the jaw and funnel morphs on the reconstructed head. Measured on a software-rendered, heavily loaded page, so frames are sparse: jaw weight peaked at 0.12 to 0.33 across runs and the funnel weight at 0.70 to 1.00, and both returned to 0 when the clip ended. Clips: idle, walk and wave move arms, legs and fingers (arms 24 to 57 degrees); wardrobe hair and top bind at coverage 1.00; page console errors 0.
 - UV map check: [mhr-uvmap-debug.png](img/mhr-uvmap-debug.png).
 
 ### Staging

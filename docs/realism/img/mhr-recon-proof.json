@@ -1,0 +1,81 @@
+{
+  "model": "/__proof/avatar.glb",
+  "base": "http://localhost:4894",
+  "clips": {
+    "idle": {
+      "spineDeg": 8.9,
+      "armDeg": 24.1,
+      "fingersDeg": 36.4,
+      "legDeg": 25.8,
+      "betweenFramesDeg": 22.9
+    },
+    "walk": {
+      "spineDeg": 5.5,
+      "armDeg": 27.1,
+      "fingersDeg": 49.4,
+      "legDeg": 39.6,
+      "betweenFramesDeg": 15.2
+    },
+    "wave": {
+      "spineDeg": 15.5,
+      "armDeg": 57.4,
+      "fingersDeg": 57.8,
+      "legDeg": 58.6,
+      "betweenFramesDeg": 1.6
+    }
+  },
+  "visemes": {
+    "viseme_aa": {
+      "maxVertexMoveMm": 40.1,
+      "relative": true
+    },
+    "viseme_O": {
+      "maxVertexMoveMm": 23.9,
+      "relative": true
+    },
+    "viseme_FF": {
+      "maxVertexMoveMm": 2.7,
+      "relative": true
+    },
+    "viseme_PP": {
+      "maxVertexMoveMm": 31.6,
+      "relative": true
+    }
+  },
+  "errors": [],
+  "bones": 52,
+  "wardrobe": [
+    {
+      "slot": "hair",
+      "id": "short-wavy-brown-hair-hairstyle-510390",
+      "ok": true,
+      "coverage": 1,
+      "reason": null
+    },
+    {
+      "slot": "top",
+      "id": "a-white-oxford-cotton-dress-cf4ea6",
+      "ok": true,
+      "coverage": 1,
+      "reason": null
+    }
+  ],
+  "lipsync": {
+    "frames": 64,
+    "jawOpen": {
+      "max": 0.115,
+      "mean": 0.003,
+      "framesOver0_1": 2
+    },
+    "mouthSmileLeft": {
+      "max": 0,
+      "mean": 0,
+      "framesOver0_1": 0
+    },
+    "mouthFunnel": {
+      "max": 0.834,
+      "mean": 0.024,
+      "framesOver0_1": 2
+    }
+  }
+}

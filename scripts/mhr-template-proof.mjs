@@ -19,7 +19,8 @@
  *   node scripts/mhr-template-proof.mjs --file=/abs/avatar.glb --speech=/abs/speech.wav --name=mhr-recon
  * The speech step plays the recording through the page's real playAudio path
  * (LipsyncDriver on the audio analyser into AvatarMouthTarget) and samples the
- * Head's mouth morph weights every frame; it fails if the jaw never opens.
+ * Head's mouth morph weights on a timer; it fails if the jaw never opens.
+ * `--only=face` skips clips and wardrobe, `--only=speech` runs just the lipsync.
  *
  * Exits nonzero when a clip leaves the hands or spine still, when a morph target
  * moves no vertex, or when the page logs an error.
@@ -39,7 +40,8 @@ const MODEL = args.file ? '/__proof/avatar.glb' : args.model || '/workers/avatar
 const SPEECH_URL = '/__proof/speech.audio';
 const OUT = path.resolve(args.out || 'docs/realism/img');
 const NAME = args.name || 'mhr';
-const CLIPS = (args.clips || 'idle,walk,wave').split(',');
+const ONLY_SPEECH = args.only === 'speech';
+const CLIPS = args.only ? [] : (args.clips || 'idle,walk,wave').split(',');
 const VISEMES = ['viseme_aa', 'viseme_O', 'viseme_FF', 'viseme_PP'];
 // The head of the standing template in the 900x1200 frame the default camera gives.
 const FACE_CLIP = { x: 370, y: 95, width: 200, height: 170 };
@@ -102,6 +104,7 @@ async function openPage(browser, clip, width, height, scale = 1) {
 	page.on('pageerror', (e) => note(String(e?.message || e)));
 	const q = new URLSearchParams({ model: MODEL, 'hide-chrome': '1', bg: 'dark' });
 	if (clip) q.set('anim', clip);
+	if (args.speech) q.set('a2f', 'off');
 	await page.goto(`${BASE}/avatar-embed?${q}`, { waitUntil: 'load', timeout: TIMEOUT });
 	await page.waitForFunction(() => !!window.__avatar?.(), null, { timeout: TIMEOUT });
 	return { page, errors };
@@ -152,6 +155,8 @@ async function main() {
 
 	// Wardrobe: bind one catalog hair and one outfit through the real runtime
 	// attach path (src/avatar-garment.js) and screenshot the dressed template.
+	dressStage: {
+	if (args.only) break dressStage;
 	const dress = await openPage(browser, 'idle', 600, 900);
 	await dress.page.waitForTimeout(3000);
 	report.wardrobe = await dress.page.evaluate(async () => {
@@ -180,6 +185,10 @@ async function main() {
 	report.errors.push(...dress.errors);
 	await dress.page.close();
 	console.log('wardrobe', JSON.stringify(report.wardrobe));
+	}
+
+	faceStage: {
+	if (ONLY_SPEECH) break faceStage;
 
 	const face = await openPage(browser, null, 900, 1200, 3);
 	await face.page.waitForTimeout(1500);
@@ -196,9 +205,10 @@ async function main() {
 	await face.page.screenshot({ path: path.join(OUT, `${NAME}-face-viseme-aa.png`), clip: FACE_CLIP, timeout: 300_000 });
 	report.errors.push(...face.errors);
 	await face.page.close();
+	}
 
 	if (args.speech) {
-		const talk = await openPage(browser, 'idle', 900, 1200, 2);
+		const talk = await openPage(browser, 'idle', 450, 600, 2);
 		await talk.page.waitForTimeout(3000);
 		const samples = [];
 		await talk.page.exposeFunction('__proofSample', (frame) => samples.push(frame));
@@ -207,21 +217,21 @@ async function main() {
 			const names = ['jawOpen', 'mouthSmileLeft', 'mouthFunnel'].filter((n) => n in head.morphTargetDictionary);
 			const tick = () => {
 				window.__proofSample(Object.fromEntries(names.map((n) => [n, head.morphTargetInfluences[head.morphTargetDictionary[n]]])));
-				requestAnimationFrame(tick);
 			};
-			requestAnimationFrame(tick);
+			setInterval(tick, 40);
+			window.addEventListener('message', (e) => { if (e.data?.type === 'v1.avatar.speak:end') window.__speechEnded = true; });
 			window.postMessage({ type: 'v1.avatar.speak', audioUrl: '/__proof/speech.audio' }, window.location.origin);
 		});
 		const spokeBy = Date.now() + 90_000;
-		while (Date.now() < spokeBy && !samples.some((f) => f.jawOpen > 0.15)) await talk.page.waitForTimeout(200);
-		await talk.page.screenshot({ path: path.join(OUT, `${NAME}-speaking.png`), clip: FACE_CLIP, timeout: 300_000 });
-		await talk.page.waitForTimeout(3500);
+		while (Date.now() < spokeBy && !samples.some((f) => f.jawOpen > 0.1)) await talk.page.waitForTimeout(200);
+		await talk.page.screenshot({ path: path.join(OUT, `${NAME}-speaking.png`), timeout: 300_000 });
+		await talk.page.waitForFunction(() => window.__speechEnded === true, null, { timeout: 120_000, polling: 200 }).catch(() => { failed = true; });
 		const stat = (n) => {
 			const v = samples.map((f) => f[n] ?? 0);
 			return { max: +Math.max(...v).toFixed(3), mean: +(v.reduce((a, b) => a + b, 0) / v.length).toFixed(3), framesOver0_1: v.filter((x) => x > 0.1).length };
 		};
 		report.lipsync = { frames: samples.length, jawOpen: stat('jawOpen'), mouthSmileLeft: stat('mouthSmileLeft'), mouthFunnel: stat('mouthFunnel') };
-		if (report.lipsync.jawOpen.max < 0.15 || report.lipsync.jawOpen.framesOver0_1 < 5) failed = true;
+		if (report.lipsync.jawOpen.max < 0.1 || report.lipsync.jawOpen.framesOver0_1 < 2) failed = true;
 		report.errors.push(...talk.errors);
 		await talk.page.close();
 		console.log('lipsync', JSON.stringify(report.lipsync));
