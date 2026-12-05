@@ -22,6 +22,7 @@ import {
 	CAVITY_STRENGTH,
 	DETAIL_TEXELS,
 } from './skin-detail.js';
+import { copyToNodeMaterial } from './node-material-copy.js';
 
 function slotsOf(mesh) {
 	return Array.isArray(mesh.material) ? mesh.material : [mesh.material];
@@ -102,7 +103,7 @@ export function applySkinDetailNodes(material, mesh, ctx = {}, nodeLib = ctx.nod
 	const texNode = tsl.texture(mapUniform.value);
 
 	const node = new Node();
-	node.copy(material);
+	copyToNodeMaterial(node, material);
 	node.name = material.name;
 	node.userData = { ...material.userData, skinDetailNode: true };
 	const built = buildSkinDetailNodes(tsl, texNode, { mode, scale: detailScaleFor(m) });

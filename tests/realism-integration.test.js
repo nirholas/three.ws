@@ -16,6 +16,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { Color, MeshPhysicalMaterial, Texture } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { applyAvatarMaterialRealism, classifyAvatarNode, looksLikeAvatarMesh } from '../src/shared/avatar-material-realism.js';
@@ -23,6 +24,7 @@ import { applyRealismFeatures, listRealismFeatures } from '../src/shared/realism
 import { resolveRealismOptions, REALISM_KEYS } from '../src/shared/realism/options.js';
 import { listMaterialPatches } from '../src/shared/realism/material-hooks.js';
 import { applySkinDetailNodes } from '../src/shared/realism/skin-detail-tsl.js';
+import { copyToNodeMaterial } from '../src/shared/realism/node-material-copy.js';
 import { MeshPhysicalNodeMaterial } from 'three/webgpu';
 import * as tsl from 'three/tsl';
 
@@ -220,6 +222,7 @@ describe('realism stack on WebGPU, re-synced on every switch change', () => {
 
 	it('swaps exactly the switched-on slots and keeps each swapped slot as the feature built it', async () => {
 		expect(hasFeature('skin-detail') && hasFeature('hair-shading') && hasFeature('eye-shading')).toBe(true);
+		const warn = vi.spyOn(console, 'warn');
 		const built = new Map(); // hair node material -> the values the hair feature set on it
 		for (const combo of [...grayCombos(), {}]) {
 			const resolved = resolveRealismOptions(Object.keys(combo).length ? combo : 'off');
@@ -241,6 +244,40 @@ describe('realism stack on WebGPU, re-synced on every switch change', () => {
 			}
 		}
 		expect(built.size).toBeGreaterThan(0);
+		// No deprecation or fallback warning from any swap (the console must stay clean).
+		expect(warn.mock.calls.map((c) => c.join(' '))).toEqual([]);
+		warn.mockRestore();
+	});
+});
+
+describe('copyToNodeMaterial', () => {
+	it('carries what NodeMaterial.copy carries, iridescence range included, without the deprecation warning', () => {
+		const source = new MeshPhysicalMaterial({
+			name: 'Wolf3D_Skin',
+			color: new Color(0.8, 0.6, 0.5),
+			map: new Texture(),
+			roughness: 0.52,
+			sheen: 0.35,
+			sheenColor: new Color(1, 0.88, 0.76),
+			specularIntensity: 0.6,
+			iridescence: 0.2,
+			iridescenceThicknessMinimum: 120,
+			iridescenceThicknessMaximum: 380,
+			envMapIntensity: 0.7,
+		});
+		source.userData.tag = 'skin';
+		// three warns once per message, so the helper runs before the reference copy.
+		const warn = vi.spyOn(console, 'warn');
+		const copied = copyToNodeMaterial(new MeshPhysicalNodeMaterial(), source);
+		expect(warn).not.toHaveBeenCalled();
+		warn.mockRestore();
+		const reference = new MeshPhysicalNodeMaterial().copy(source);
+		for (const key of ['name', 'map', 'roughness', 'sheen', 'specularIntensity', 'iridescence', 'iridescenceThicknessMinimum', 'iridescenceThicknessMaximum', 'envMapIntensity']) {
+			expect(copied[key], key).toBe(reference[key]);
+		}
+		expect(copied.color.equals(source.color)).toBe(true);
+		expect(copied.sheenColor.equals(source.sheenColor)).toBe(true);
+		expect(copied.userData).toEqual({ tag: 'skin' });
 	});
 });
 
