@@ -2,9 +2,10 @@
 // which repositories a post-quantum pass has to change, so each rule's hits and
 // near-misses are pinned here, and scanRepo() is run end to end on a real
 // temporary checkout (including the vendored-directory skips).
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { scanRepo, scanText, summarize } from '../scripts/lib/pq-scan.mjs';
 
@@ -116,5 +117,27 @@ describe('scanRepo', () => {
 		const { hits } = scanRepo(root);
 		expect(hits.map((h) => `${h.file}:${h.rule}`).sort()).toEqual(['Dockerfile:runtime.node-image', 'src/seal.js:kex.nacl-box']);
 		expect(summarize(hits).action).toBe('fix');
+	});
+});
+
+describe('pq-scan CLI', () => {
+	const root = mkdtempSync(join(tmpdir(), 'pq-scan-cli-'));
+	afterAll(() => rmSync(root, { recursive: true, force: true }));
+	const cli = (...args) => spawnSync(process.execPath, [resolve('scripts/pq-scan.mjs'), ...args], { encoding: 'utf8' });
+
+	it('scans a single directory given as the first argument', () => {
+		writeFileSync(join(root, 'seal.js'), 'export const seal = (m, n, pk, sk) => nacl.box(m, n, pk, sk);\n');
+		const r = cli(root);
+		expect(r.stderr).not.toMatch(/usage/);
+		expect(r.stdout).toMatch(/: fix \(1 files\)/);
+		expect(r.status).toBe(1);
+	});
+
+	it('scans every directory given, in --json mode too', () => {
+		const clean = join(root, 'clean');
+		mkdirSync(clean, { recursive: true });
+		writeFileSync(join(clean, 'ok.js'), 'export const x = 1;\n');
+		const lines = cli('--json', root, clean).stdout.trim().split('\n').map((l) => JSON.parse(l));
+		expect(lines.map((l) => l.action)).toEqual(['fix', 'none']);
 	});
 });

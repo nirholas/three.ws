@@ -16,7 +16,7 @@ import { scanRepo, summarize } from './lib/pq-scan.mjs';
 const args = process.argv.slice(2);
 const json = args.includes('--json');
 const rootIdx = args.indexOf('--root');
-let dirs = args.filter((a, i) => !a.startsWith('--') && i !== rootIdx + 1);
+let dirs = args.filter((a, i) => !a.startsWith('--') && (rootIdx === -1 || i !== rootIdx + 1));
 if (rootIdx !== -1) {
 	const root = args[rootIdx + 1];
 	if (!root) {
