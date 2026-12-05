@@ -93,6 +93,10 @@ export const TOOL_PRICING = Object.freeze({
 		amount_usdc: 0.01,
 		description: 'Per call: rebuild a CAD part at new dimensions on the OpenCascade kernel',
 	},
+	prepare_color_print: {
+		amount_usdc: 0.01,
+		description: 'Per call: split a colored model into 2-8 filaments as a painted 3MF with slicer links',
+	},
 	scene_forge_generate: {
 		amount_usdc: 0.05,
 		description: 'Per call: sentence → compiled interactive three-live scene (GLB, USDZ, play link)',

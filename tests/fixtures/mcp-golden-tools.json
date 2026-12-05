@@ -1749,6 +1749,21 @@
 			"schemaHash": "e4c9a9154062"
 		}
 	],
+	"api/_mcp3d/tools/print.js": [
+		{
+			"name": "prepare_color_print",
+			"title": "Prepare a multi-color 3MF for an AMS / MMU printer",
+			"descHead": "dynamic",
+			"descHash": "dynamic",
+			"annotations": {
+				"readOnlyHint": false,
+				"destructiveHint": false,
+				"idempotentHint": true,
+				"openWorldHint": true
+			},
+			"schemaHash": "c9de1c3b51c5"
+		}
+	],
 	"api/_mcp3d/tools/product-shot.js": [
 		{
 			"name": "product_shot",
