@@ -73,7 +73,7 @@ with every rest set to identity. Spark's DQ path computes `inverse(restQuat) * q
 
 **Animation.** The clips play on the proxy's rig unchanged: idle, walk and wave are verified against the converted samples' node names, and the talk state plays the idle clip ([animation-state-machine.js](../src/animation-state-machine.js)).
 
-**Speech.** Neither the VRM 0 template inside the public `.gvrm` samples nor the Ready Player Me rig has a jaw bone, so those avatars speak through the talk state's body and head motion only; the splats have no separate mouth to open. When a rig does have a jaw bone (`Jaw`, `J_Bip_C_Jaw`, `mixamorigJaw`), the runtime opens it up to 0.32 rad from the strongest of the `jawOpen`, `viseme_aa`, `mouthOpen` or `aa` morph targets each frame, so lip sync drives it like any other avatar.
+**Speech.** Neither the VRM 0 template inside the public `.gvrm` samples nor the stock humanoid rig most three.ws avatars use has a jaw bone, so those avatars speak through the talk state's body and head motion only; the splats have no separate mouth to open. When a rig does have a jaw bone (`Jaw`, `J_Bip_C_Jaw`, `mixamorigJaw`), the runtime opens it up to 0.32 rad from the strongest of the `jawOpen`, `viseme_aa`, `mouthOpen` or `aa` morph targets each frame, so lip sync drives it like any other avatar.
 
 **Realism passes.** The skin, eye, hair and subsurface passes (orders 888 to 892) apply to meshes. The viewer marks a splat avatar's scene with `userData.splatAvatar`, and `looksLikeAvatarMesh`, `applyAvatarMaterialRealism` and `applyRealismFeatures` return early on it without errors.
 
