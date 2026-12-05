@@ -658,7 +658,7 @@ export async function createShell(root, opts = {}) {
 	function goClassic() {
 		save();
 		store.set(KEY.view, 'classic');
-		location.assign('/classic');
+		location.assign('/');
 	}
 	// The Hub (/hub) is the tabbed workspace over the same tools; the desktop stays the default view.
 	function goHub() {

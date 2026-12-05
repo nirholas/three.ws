@@ -107,7 +107,7 @@ describe('every reference to the three.ws WebSite carries its @id', () => {
 	};
 
 	it('names the id the home WebSite node carries', () => {
-		const [site] = jsonLdNodes(read('pages/front.html'), 'WebSite');
+		const [site] = jsonLdNodes(read('pages/home.html'), 'WebSite');
 		expect(site['@id']).toBe(WEBSITE_ID);
 		expect(site.publisher['@id']).toBe(ORG_ID);
 	});

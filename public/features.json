@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-05T05:16:11.437Z",
+	"generated_at": "2026-12-05T18:59:45.419Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -116,13 +116,25 @@
 				{
 					"path": "/",
 					"title": "Home",
-					"description": "Every public 3D model made on three.ws in an image-first archive: browse by category, sort by latest or most liked, open any model in 3D, or type a sentence and the Forge makes one.",
+					"description": "The three.ws front door: the pitch, live agent demos, and a start on every flow, from making a 3D agent to embedding it on any website.",
 					"added": "2026-04-16",
 					"auth": null,
 					"indexable": true,
 					"tags": [],
 					"showcase": false,
 					"priority": 1,
+					"job": "explore"
+				},
+				{
+					"path": "/archive",
+					"title": "Model archive",
+					"description": "Every public 3D model made on three.ws in an image-first archive: browse by category, sort by latest or most liked, open any model in 3D, or type a sentence and the Forge makes one.",
+					"added": "2026-12-05",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.8,
 					"job": "explore"
 				},
 				{
@@ -135,18 +147,6 @@
 					"tags": [],
 					"showcase": false,
 					"priority": 0.6,
-					"job": "explore"
-				},
-				{
-					"path": "/classic",
-					"title": "Classic Home",
-					"description": "The original three.ws landing page: the pitch, live agent demos and the front door to every flow, kept as the classic view of the desktop.",
-					"added": "2026-10-11",
-					"auth": null,
-					"indexable": true,
-					"tags": [],
-					"showcase": false,
-					"priority": 0.5,
 					"job": "explore"
 				},
 				{
@@ -7293,6 +7293,18 @@
 					"tags": [],
 					"showcase": false,
 					"priority": 0.5,
+					"job": null
+				},
+				{
+					"path": "/docs/front-page",
+					"title": "Model Archive",
+					"description": "How the /archive page works: the masonry feed of every public Forge model, category chips and sort as real links, keyset paging, the content screen, and the forwards that keep old homepage links working.",
+					"added": "2026-12-05",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.4,
 					"job": null
 				},
 				{

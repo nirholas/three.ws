@@ -1,4 +1,4 @@
-// The homepage archive (pages/front.html): every public model made on
+// The model archive (pages/front.html, served at /archive): every public model made on
 // three.ws, image first, in a masonry feed that pages forever from
 // /api/forge-gallery?scope=archive. Category chips and the sort are real links
 // (crawlable, shareable, back-button friendly) that the page upgrades to
@@ -8,7 +8,7 @@ import { resizedImageUrl } from '../shared/image-url.js';
 import {
 	CATEGORIES,
 	parseState,
-	stateToSearch,
+	archiveHref,
 	feedUrl,
 	columnCount,
 	placeCards,
@@ -315,7 +315,7 @@ function paintControls() {
 		a.classList.toggle('is-active', on);
 		if (on) a.setAttribute('aria-current', 'true');
 		else a.removeAttribute('aria-current');
-		a.href = `/${stateToSearch({ ...state, category: a.dataset.category })}`;
+		a.href = archiveHref({ ...state, category: a.dataset.category });
 	});
 	sortEl.value = state.sort;
 	const cat = CATEGORIES.find((c) => c.id === state.category);
@@ -325,7 +325,7 @@ function paintControls() {
 function go(next, { push = true } = {}) {
 	if (next.category === state.category && next.sort === state.sort) return;
 	state = next;
-	if (push) history.pushState(state, '', `/${stateToSearch(state)}${location.hash}`);
+	if (push) history.pushState(state, '', `${archiveHref(state)}${location.hash}`);
 	paintControls();
 	reset();
 }

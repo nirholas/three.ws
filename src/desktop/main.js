@@ -204,7 +204,7 @@ async function main() {
 		arriveAt = pick.at || null;
 		if (choice === 'classic') {
 			shell.store.set(shell.KEY.view, 'classic');
-			location.assign('/classic');
+			location.assign('/');
 			return;
 		}
 		if (shell.prefs.sound) playChime();
@@ -274,7 +274,7 @@ async function main() {
 	if (wanted || /[?&](world|boot)=/.test(location.search)) history.replaceState(null, '', location.pathname);
 
 	addEventListener('storage', (e) => {
-		if (e.key === shell.KEY.view && e.newValue === 'classic') location.assign('/classic');
+		if (e.key === shell.KEY.view && e.newValue === 'classic') location.assign('/');
 	});
 }
 
@@ -282,5 +282,5 @@ main().catch((err) => {
 	console.error('[desktop] boot failed', err);
 	document.querySelector('.os-boot')?.remove();
 	const root = document.getElementById('os');
-	if (root) root.innerHTML = '<p style="padding:24px;color:#fff;font:15px system-ui">The desktop could not start. <a style="color:#4cc2ff" href="/classic">Open the classic site</a>.</p>';
+	if (root) root.innerHTML = '<p style="padding:24px;color:#fff;font:15px system-ui">The desktop could not start. <a style="color:#4cc2ff" href="/">Open the homepage</a>.</p>';
 });

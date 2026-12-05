@@ -398,7 +398,7 @@ const PWA_MANIFEST = {
 	// A second launch (file, link, shortcut) reuses the open window instead
 	// of stacking new ones; navigate-existing re-delivers launch params.
 	launch_handler: { client_mode: ['navigate-existing', 'auto'] },
-	// Pin to the Edge sidebar. The panel opens start_url; pages/front.html
+	// Pin to the Edge sidebar. The panel opens start_url; pages/home.html
 	// forwards the "Edge Side Panel" client to the narrow /sidebar layout.
 	edge_side_panel: { preferred_width: 400 },
 	// Windows 11 widgets board. The host fetches the Adaptive Card
@@ -2548,11 +2548,11 @@ const appConfig = {
 					'/demos/agents/': resolve(root, 'public/demos/agents/index.html'),
 					'/demo/avatar-os': resolve(root, 'public/demo/avatar-os/index.html'),
 					'/demo/avatar-os/': resolve(root, 'public/demo/avatar-os/index.html'),
-					'/': resolve(root, 'pages/front.html'),
+					'/': resolve(root, 'pages/home.html'),
+					'/archive': resolve(root, 'pages/front.html'),
+					'/archive/': resolve(root, 'pages/front.html'),
 					'/desktop': resolve(root, 'pages/desktop.html'),
 					'/desktop/': resolve(root, 'pages/desktop.html'),
-					'/classic': resolve(root, 'pages/home.html'),
-					'/classic/': resolve(root, 'pages/home.html'),
 					'/home': resolve(root, 'pages/home.html'),
 					'/what-is': resolve(root, 'pages/what-is.html'),
 					'/what-is/': resolve(root, 'pages/what-is.html'),
@@ -2658,10 +2658,11 @@ const appConfig = {
 						res.setHeader('Location', path + '/' + (req.url.slice(path.length) || ''));
 						return res.end();
 					}
-					// Legacy homepage variants (home-v2/v3/v4, classic, next) were
-					// reconciled into the single canonical pages/home.html. One front
-					// door: 301 every old variant URL to /. Mirrors vercel.json.
-					if (/^\/home-(v2|v3|v4|classic|next)\/?$/.test(path)) {
+					// Legacy homepage variants (home-v2/v3/v4, classic, next, and the
+					// /classic address the homepage had while / was the model archive)
+					// were reconciled into the single canonical pages/home.html at /.
+					// One front door: 301 every old variant URL to /. Mirrors vercel.json.
+					if (/^\/(home-(v2|v3|v4|classic|next)|classic)\/?$/.test(path)) {
 						res.statusCode = 301;
 						res.setHeader('Location', '/');
 						return res.end();

@@ -16,7 +16,7 @@ test('the API playground tabs switch the pane they name', async ({ page }) => {
 			localStorage.setItem('tws:tier', 'full');
 		} catch {}
 	});
-	await page.goto('/classic', { waitUntil: 'load' });
+	await page.goto('/', { waitUntil: 'load' });
 
 	const playground = page.locator('#api-playground');
 	await expect(playground).toBeVisible({ timeout: 20000 });

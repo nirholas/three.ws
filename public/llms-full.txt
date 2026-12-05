@@ -30,6 +30,12 @@ Entry points into the product.
 
 URL: https://three.ws/
 
+The three.ws front door: the pitch, live agent demos, and a start on every flow, from making a 3D agent to embedding it on any website.
+
+### Model archive
+
+URL: https://three.ws/archive
+
 Every public 3D model made on three.ws in an image-first archive: browse by category, sort by latest or most liked, open any model in 3D, or type a sentence and the Forge makes one.
 
 ### Desktop
@@ -37,12 +43,6 @@ Every public 3D model made on three.ws in an image-first archive: browse by cate
 URL: https://three.ws/desktop
 
 The three.ws web desktop: a taskbar, Start menu and windows that open every part of the platform, with a 3D campus to walk in as your avatar.
-
-### Classic Home
-
-URL: https://three.ws/classic
-
-The original three.ws landing page: the pitch, live agent demos and the front door to every flow, kept as the classic view of the desktop.
 
 ### Discover
 
@@ -3685,6 +3685,12 @@ How the Trenches Pulse surface is wired: the vendored Pulse service, the allowli
 URL: https://three.ws/docs/desktop
 
 How the three.ws web desktop works: the CTRL Mica theme, taskbar and Start menu, snappable windows that frame real pages, deep links, saved layout, the classic view and how to add an app.
+
+### Model Archive
+
+URL: https://three.ws/docs/front-page
+
+How the /archive page works: the masonry feed of every public Forge model, category chips and sort as real links, keyset paging, the content screen, and the forwards that keep old homepage links working.
 
 ### The Field
 

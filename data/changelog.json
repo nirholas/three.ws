@@ -3,6 +3,20 @@
 	"entries": [
 		{
 			"date": "2026-12-05",
+			"title": "The three.ws landing page is the homepage again, and the model archive moves to /archive",
+			"summary": "Going to three.ws now opens the landing page: what three.ws is, a live 3D agent, the Forge, the one-tag embed and a start on every flow. It was at /classic, and that address now redirects to the homepage. The archive of every public 3D model made in the Forge moves to /archive, with the same category chips, sorting and infinite scroll. Links shared while the archive was the homepage, such as three.ws/?category=avatar, open the archive, and old web desktop links and the installed app still open /desktop.",
+			"tags": ["improvement"],
+			"link": "/"
+		},
+		{
+			"date": "2026-12-05",
+			"title": "Avatar engines catalog now lists MHR, SAM 3D Body and gaussian-vrm with verified licences",
+			"summary": "The Avatar Engines Atlas gains four entries: Meta's MHR body model (Apache-2.0), SAM 3D Body (SAM License), gaussian-vrm (MIT code, bundled assets excluded) and Anny, the body behind our opt-in parametric template. Each licence was read from the upstream file and is recorded in a new licence register, which also lists the banned non-commercial models (FLAME, SMPL family, MANO, STAR). MHR, SAM 3D Body and gaussian-vrm are marked as under evaluation, because none is wired into a three.ws product yet. An October research note that said MHR was under the SAM License was corrected.",
+			"tags": ["docs", "improvement"],
+			"link": "/avatar-engines"
+		},
+		{
+			"date": "2026-12-05",
 			"title": "three.ws stops accepting outdated TLS, and every code change is checked for post-quantum downgrades",
 			"summary": "The three.ws and www.three.ws edge now refuses TLS 1.0, TLS 1.1 and the older CBC cipher suites, following the NSA's December 2026 post-quantum advisory and RFC 8996. Modern browsers and apps are unaffected and keep the hybrid post-quantum key exchange (X25519MLKEM768) on TLS 1.3; only clients from before about 2014 are cut off. Four background services moved to a Node version that negotiates post-quantum key exchange on their outbound connections. Every commit to the open-source repository is now checked for changes that would weaken post-quantum protection, such as re-enabling old TLS, falling back to a runtime without ML-KEM, or adding classical-only key exchange, and is refused unless the exception is documented. The cryptography inventory records what is post-quantum today, what is not yet and why.",
 			"tags": ["security", "infra"],
@@ -20,7 +34,7 @@
 			"title": "A new homepage: every 3D model made on three.ws, image first",
 			"summary": "The three.ws homepage is now an archive of the work itself. Every public 3D model made in the Forge fills the page in a masonry feed that keeps loading as you scroll, newest first or most liked first, with chips for avatars, items, accessories, creatures, vehicles and scenes. Open any card to see the model in 3D, hover it to read the prompt, or press Make one like it to start the Forge with that prompt filled in. A prompt box at the top takes you straight to the Forge. The page is light and quiet by default and follows dark mode if you chose it. The web desktop moved to /desktop, and every old desktop link, including the installed app, still opens it.",
 			"tags": ["feature", "improvement"],
-			"link": "/"
+			"link": "/archive"
 		},
 		{
 			"date": "2026-12-04",

@@ -1,6 +1,6 @@
-# The homepage: the model archive
+# The model archive
 
-`/` is an image-first archive of every public 3D model made on three.ws. The
+`/archive` is an image-first archive of every public 3D model made on three.ws. The
 work is the page: a quiet header, one line of intro with a prompt box, a row of
 category chips, a sort control, and a masonry feed that keeps paging as you
 scroll. Each card opens the model at `/m/:id`; hovering shows the prompt, the
@@ -8,8 +8,9 @@ like count and a "Make one like it" button that opens the Forge with that
 prompt filled in. A creator's avatar, when the model has a signed-in maker,
 links to their profile at `/u/:username`.
 
-The web desktop that used to answer at `/` is at [`/desktop`](desktop.md), and
-the original landing page stays at `/classic`.
+Until 2026-12-05 the archive was the homepage at `/`. The landing page at
+`pages/home.html` (briefly at `/classic`, which now 301s to `/`) is the homepage
+again, and the web desktop is at [`/desktop`](desktop.md).
 
 ## What a visitor sees
 
@@ -20,7 +21,7 @@ the original landing page stays at `/classic`.
   prompt box that submits to `/forge?prompt=`. An empty submit nudges the box
   instead of navigating. Press `/` anywhere to focus it.
 - **Chips and sort.** All, Avatars, Items, Accessories, Creatures, Vehicles,
-  Scenes; Latest or Most liked. Both are real links (`/?category=avatar`,
+  Scenes; Latest or Most liked. Both are real links (`/archive?category=avatar`,
   `/?sort=top`), so they are crawlable and shareable, and the page upgrades
   them to in-place updates with history entries. Back and Forward work.
 - **Feed.** One column on phones, then 2, 3 and 4 as the feed widens (460, 760
@@ -60,18 +61,18 @@ rejected, and that the content screen did not hold or block. Responses are
 publicly cacheable for 60 seconds. A bad category or cursor answers 400; a
 database failure answers 503 with `retry-after: 30`.
 
-## Old desktop links
+## Old links
 
-The homepage forwards every desktop link to `/desktop`, keeping the query and
-hash: `?view=`, `?world=`, `?go=`, `?boot=`, `?app=`, the installed app's
-`?source=pwa` start URL, `#world` and `#app=`. The Edge side panel still goes
-to `/sidebar`. The saved classic-view preference applies on `/desktop`, not on
-the archive.
+Links shared while the archive lived at `/` keep working: the homepage forwards
+`/?category=` and `/?sort=` to `/archive` with the query and hash intact. It also
+forwards every old desktop link to `/desktop` (`?view=`, `?world=`, `?go=`,
+`?boot=`, `?app=`, the installed app's `?source=pwa` start URL, `#world` and
+`#app=`) and sends the Edge side panel to `/sidebar`. Those forwards live in the
+head of `pages/home.html` and are tested in `tests/homepage-route.test.js`.
 
 ## Code
 
-- [pages/front.html](../pages/front.html): the page, the theme boot and the
-  desktop forward.
+- [pages/front.html](../pages/front.html): the page and its theme boot.
 - [src/front/](../src/front/README.md): `logic.js` (pure URL state, masonry and
   card text, unit tested), `main.js` (feed, layout, controls), `front.css`.
 - [api/_lib/forge-store.js](../api/_lib/forge-store.js) `listArchive` and the

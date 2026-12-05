@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-05T05:16:11.472Z",
+	"generated_at": "2026-12-05T18:59:45.520Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -18,12 +18,53 @@
 		},
 		{
 			"date": "2026-12-05",
+			"type": "launch",
+			"title": "Model archive",
+			"summary": "Every public 3D model made on three.ws in an image-first archive: browse by category, sort by latest or most liked, open any model in 3D, or type a sentence and the Forge makes one.",
+			"link": "/archive",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-05",
+			"type": "launch",
+			"title": "Model Archive",
+			"summary": "How the /archive page works: the masonry feed of every public Forge model, category chips and sort as real links, keyset paging, the content screen, and the forwards that keep old homepage links working.",
+			"link": "/docs/front-page",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-05",
+			"type": "update",
+			"title": "Avatar engines catalog now lists MHR, SAM 3D Body and gaussian-vrm with verified licences",
+			"summary": "The Avatar Engines Atlas gains four entries: Meta's MHR body model (Apache-2.0), SAM 3D Body (SAM License), gaussian-vrm (MIT code, bundled assets excluded) and Anny, the body behind our opt-in parametric template. Each licence was read from the upstream file and is recorded in a new licence register, which also lists the banned non-commercial models (FLAME, SMPL family, MANO, STAR). MHR, SAM 3D Body and gaussian-vrm are marked as under evaluation, because none is wired into a three.ws product yet. An October research note that said MHR was under the SAM License was corrected.",
+			"link": "/avatar-engines",
+			"tags": [
+				"docs",
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-05",
 			"type": "update",
 			"title": "Photo to 3D lands on a free engine, and the Forge stops offering engines it cannot reach",
 			"summary": "Attaching a reference photo while a text-only engine was selected could move you onto an engine that needs your own API key, even with a free engine ready. The Forge now moves you to the standard photo engine or a free one, and only picks a bring-your-own-key engine when nothing else is available. Engines whose servers this site cannot reach now show as unavailable with the reason, instead of looking ready and then failing. Free photo engines also work again for visitors whose country was not being detected.",
 			"link": "/forge",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-05",
+			"type": "update",
+			"title": "The three.ws landing page is the homepage again, and the model archive moves to /archive",
+			"summary": "Going to three.ws now opens the landing page: what three.ws is, a live 3D agent, the Forge, the one-tag embed and a start on every flow. It was at /classic, and that address now redirects to the homepage. The archive of every public 3D model made in the Forge moves to /archive, with the same category chips, sorting and infinite scroll. Links shared while the archive was the homepage, such as three.ws/?category=avatar, open the archive, and old web desktop links and the installed app still open /desktop.",
+			"link": "/",
+			"tags": [
+				"improvement"
 			]
 		},
 		{
@@ -72,7 +113,7 @@
 			"type": "update",
 			"title": "A new homepage: every 3D model made on three.ws, image first",
 			"summary": "The three.ws homepage is now an archive of the work itself. Every public 3D model made in the Forge fills the page in a masonry feed that keeps loading as you scroll, newest first or most liked first, with chips for avatars, items, accessories, creatures, vehicles and scenes. Open any card to see the model in 3D, hover it to read the prompt, or press Make one like it to start the Forge with that prompt filled in. A prompt box at the top takes you straight to the Forge. The page is light and quiet by default and follows dark mode if you chose it. The web desktop moved to /desktop, and every old desktop link, including the installed app, still opens it.",
-			"link": "/",
+			"link": "/archive",
 			"tags": [
 				"feature",
 				"improvement"
@@ -9132,16 +9173,6 @@
 			"tags": [
 				"feature",
 				"infra"
-			]
-		},
-		{
-			"date": "2026-10-11",
-			"type": "launch",
-			"title": "Classic Home",
-			"summary": "The original three.ws landing page: the pitch, live agent demos and the front door to every flow, kept as the classic view of the desktop.",
-			"link": "/classic",
-			"tags": [
-				"launch"
 			]
 		},
 		{
@@ -51246,7 +51277,7 @@
 			"date": "2026-04-16",
 			"type": "launch",
 			"title": "Home",
-			"summary": "Every public 3D model made on three.ws in an image-first archive: browse by category, sort by latest or most liked, open any model in 3D, or type a sentence and the Forge makes one.",
+			"summary": "The three.ws front door: the pitch, live agent demos, and a start on every flow, from making a 3D agent to embedding it on any website.",
 			"link": "/",
 			"tags": [
 				"launch"

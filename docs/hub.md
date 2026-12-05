@@ -49,7 +49,7 @@ Under 900px the rail becomes a bar along the bottom, the tool list slides up as 
 
 ## Hub, desktop or classic site
 
-All three show the same tools. The [web desktop](desktop.md) frames tools in movable windows. The Hub is the tabbed workspace. The classic site at `/classic` is one page at a time. The Hub's rail has a Desktop link, the desktop's Start menu has a Hub button, and the site header links to the Hub from every page.
+All three show the same tools. The [web desktop](desktop.md) frames tools in movable windows. The Hub is the tabbed workspace. The homepage at `/` is one page at a time. The Hub's rail has a Desktop link, the desktop's Start menu has a Hub button, and the site header links to the Hub from every page.
 
 ## How it works
 

@@ -98,7 +98,7 @@ While the drop is live, three surfaces dress themselves for it.
   - A claim made in another tab reaches the desktop at once. A claim made
     in another browser is picked up by a once-a-day check, which keeps
     running until 2027-01-31.
-- **Classic homepage (`/classic`)**: a self-contained IIFE in
+- **Homepage (`/`)**: a self-contained IIFE in
   [public/seasonal.js](../public/seasonal.js) adds:
   - a ribbon and Creepster headings;
   - a bat and ember sky over the hero, which pauses when the hero is
@@ -160,7 +160,7 @@ windows hand over without a gap or an overlap.
   lock screen, and posts one "Autumn has arrived" notification that opens
   Settings. Harvest is also a regular wallpaper choice all year, so anyone can
   keep it.
-- **Classic homepage (`/classic`)**: the last IIFE in
+- **Homepage (`/`)**: the last IIFE in
   [public/seasonal.js](../public/seasonal.js) adds an amber ribbon, maple
   leaves falling over the hero, autumn prompt suggestions, and a "Leaf pile"
   chip that makes the avatar jump and throws a pile of leaves into the air.

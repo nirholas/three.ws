@@ -14,10 +14,10 @@ and once a visitor asks for it, it stays open on every page and every visit.
 
 **Nothing is removed. Only deferred.**
 
-Where the homepage half lives: since 2026-10-11 `/` serves the web desktop
-(`pages/desktop.html`) and the long-form homepage described below, with the start
-path and the advanced gate, is served at [/classic](https://three.ws/classic)
-from `pages/home.html`. The nav half applies on every page that mounts
+Where the homepage half lives: the long-form homepage described below, with the
+start path and the advanced gate, is served at [/](https://three.ws/) from
+`pages/home.html` (it sat at `/classic` from 2026-10-11 to 2026-12-05, and that
+address now 301s to `/`). The nav half applies on every page that mounts
 `public/nav.js`; pages framed inside the desktop hide that header because the
 desktop's taskbar is the navigation.
 
@@ -28,7 +28,7 @@ desktop's taskbar is the navigation.
 | Surface | Lite tier | Full tier |
 | --- | --- | --- |
 | Nav menus | Build, Discover, Learn (~30 links) | + Launch (~147 links in all) |
-| Homepage (`/classic`) | Hero, start path, Forge, embed demo, the three doors, community, pose, AR, showcase | + trading, capabilities grid, token economy, live economy, Oracle, pay-per-call, developer platform, the stack |
+| Homepage (`/`) | Hero, start path, Forge, embed demo, the three doors, community, pose, AR, showcase | + trading, capabilities grid, token economy, live economy, Oracle, pay-per-call, developer platform, the stack |
 | Mobile drawer | the same ~30 destinations in one flat list | all ~147 |
 
 Directly under the homepage hero sits the **start path**: three steps, each with an
@@ -53,7 +53,7 @@ Any of these flips the same preference, and every other surface follows immediat
 - **"Show the advanced platform"** on the homepage's advanced gate
 - Any **topic chip** on that gate (Autonomous trading, Token economy, Oracle
   scoring, …), which expands and jumps to that section
-- **Following a link into a gated section**: a shared `three.ws/classic#home-x402` URL
+- **Following a link into a gated section**: a shared `three.ws/#home-x402` URL
   reveals its section for that visit rather than landing on a page that appears
   to be missing content
 - Programmatically: `window.twsTier.set(false)` for full, `true` for lite,

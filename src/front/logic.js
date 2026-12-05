@@ -1,4 +1,4 @@
-// Pure logic for the homepage archive (pages/front.html): URL state, the
+// Pure logic for the model archive (pages/front.html, served at /archive): URL state, the
 // masonry column count and placement, and card text. No DOM, so every rule
 // here is unit tested in tests/front-page.test.js.
 
@@ -30,13 +30,21 @@ export function parseState(search) {
 	};
 }
 
-/** The query string for a state, omitting defaults so the plain homepage stays `/`. */
+/** Where the archive is served (vercel.json `/archive/?`). The homepage at `/` forwards old `/?category=` links here. */
+export const ARCHIVE_PATH = '/archive';
+
+/** The query string for a state, omitting defaults so the plain archive stays `/archive`. */
 export function stateToSearch({ category, sort }) {
 	const q = new URLSearchParams();
 	if (category && CATEGORY_IDS.has(category)) q.set('category', category);
 	if (sort === 'top') q.set('sort', 'top');
 	const s = q.toString();
 	return s ? `?${s}` : '';
+}
+
+/** The archive URL for a state. */
+export function archiveHref(state) {
+	return `${ARCHIVE_PATH}${stateToSearch(state)}`;
 }
 
 /** The feed request for a state and an optional cursor. */

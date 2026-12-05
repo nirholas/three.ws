@@ -1,6 +1,6 @@
-// The homepage archive: pages/front.html, src/front/logic.js and the inline
-// boot scripts. The scripts run in a vm against a fake location so the
-// redirects old desktop links depend on are proven, not just grepped for.
+// The model archive at /archive: pages/front.html, src/front/logic.js and the
+// inline theme boot, run in a vm. The forwards that send old /?category= and
+// desktop links on are on the homepage now: tests/homepage-route.test.js.
 
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -9,8 +9,10 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import {
 	CATEGORIES,
+	ARCHIVE_PATH,
 	parseState,
 	stateToSearch,
+	archiveHref,
 	feedUrl,
 	columnCount,
 	placeCards,
@@ -33,14 +35,6 @@ function inlineScript(marker) {
 	return m[1];
 }
 
-function runForward(url) {
-	const u = new URL(url, 'https://three.ws');
-	const replaced = [];
-	const location = { search: u.search, hash: u.hash, replace: (to) => replaced.push(to) };
-	vm.runInNewContext(inlineScript('desktop-forward'), { location, URLSearchParams });
-	return replaced[0] ?? null;
-}
-
 function runTheme(saved, prefersDark = false) {
 	const attrs = {};
 	const ctx = {
@@ -48,37 +42,11 @@ function runTheme(saved, prefersDark = false) {
 		document: { documentElement: { setAttribute: (k, v) => (attrs[k] = v) } },
 		window: { matchMedia: (q) => ({ matches: q.includes('dark') ? prefersDark : !prefersDark }) },
 	};
-	vm.runInNewContext(inlineScript('Homepage theme boot'), ctx);
+	vm.runInNewContext(inlineScript('Archive theme boot'), ctx);
 	return attrs['data-theme'];
 }
 
-describe('desktop-forward', () => {
-	it('sends every old desktop link to /desktop with its query and hash intact', () => {
-		expect(runForward('/?view=desktop')).toBe('/desktop?view=desktop');
-		expect(runForward('/?view=field')).toBe('/desktop?view=field');
-		expect(runForward('/?world=1')).toBe('/desktop?world=1');
-		expect(runForward('/?app=forge')).toBe('/desktop?app=forge');
-		expect(runForward('/?go=%2Fpulse')).toBe('/desktop?go=%2Fpulse');
-		expect(runForward('/?boot=0')).toBe('/desktop?boot=0');
-		expect(runForward('/#world')).toBe('/desktop#world');
-		expect(runForward('/#app=chat')).toBe('/desktop#app=chat');
-	});
-
-	it('forwards the installed app, whose manifest start_url is /?source=pwa', () => {
-		expect(runForward('/?source=pwa')).toBe('/desktop?source=pwa');
-		expect(read('vite.config.js')).toContain("start_url: '/?source=pwa'");
-	});
-
-	it('leaves the archive itself, its filters and other params alone', () => {
-		expect(runForward('/')).toBeNull();
-		expect(runForward('/?category=avatar&sort=top')).toBeNull();
-		expect(runForward('/?utm_source=x')).toBeNull();
-		expect(runForward('/?tour=start')).toBeNull();
-		expect(runForward('/#fr-feed')).toBeNull();
-	});
-});
-
-describe('homepage theme boot', () => {
+describe('archive theme boot', () => {
 	it('is light unless the visitor picked dark, or auto on a dark system', () => {
 		expect(runTheme(null)).toBe('light');
 		expect(runTheme('light')).toBe('light');
@@ -99,20 +67,30 @@ describe('front page markup', () => {
 
 	it('renders one crawlable chip per category, in order', () => {
 		const chips = [...html.matchAll(/data-category="([^"]*)" href="([^"]*)"/g)].map((m) => [m[1], m[2]]);
-		expect(chips).toEqual(CATEGORIES.map((c) => [c.id, `/${stateToSearch({ category: c.id, sort: 'fresh' })}`]));
+		expect(chips).toEqual(CATEGORIES.map((c) => [c.id, archiveHref({ category: c.id, sort: 'fresh' })]));
 	});
 
-	it('posts the prompt to the Forge and keeps the desktop and classic site reachable', () => {
+	it('posts the prompt to the Forge and keeps the homepage and desktop reachable', () => {
 		expect(html).toMatch(/<form[^>]*id="fr-make"[^>]*action="\/forge"[^>]*method="get"/);
 		expect(html).toContain('name="prompt"');
-		for (const href of ['/desktop', '/desktop?world=1', '/classic', '/create', '/forge', '/discover', '/gallery']) {
+		for (const href of ['/', '/desktop', '/desktop?world=1', '/create', '/forge', '/discover', '/gallery']) {
 			expect(html, href).toContain(`href="${href}"`);
 		}
 	});
 
-	it('is canonical at / and is the route / serves', () => {
-		expect(html).toContain('<link rel="canonical" href="https://three.ws/" />');
-		expect(vercel.routes.find((r) => r.src === '/').dest).toBe('/front.html');
+	it('is canonical at /archive and is the route /archive serves', () => {
+		expect(ARCHIVE_PATH).toBe('/archive');
+		expect(html).toContain('<link rel="canonical" href="https://three.ws/archive" />');
+		expect(html).toContain('<meta property="og:url" content="https://three.ws/archive" />');
+		expect(vercel.routes.find((r) => r.src === '/archive/?').dest).toBe('/front.html');
+	});
+
+	it('leaves the Organization and WebSite nodes to the homepage and points at them', () => {
+		const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+		expect(ld['@type']).toBe('CollectionPage');
+		expect(ld.url).toBe('https://three.ws/archive');
+		expect(ld.isPartOf['@id']).toBe('https://three.ws/#website');
+		expect(ld.publisher['@id']).toBe('https://three.ws/#organization');
 	});
 });
 
@@ -130,6 +108,11 @@ describe('URL state', () => {
 		for (const s of ['', '?category=item', '?sort=top', '?category=vehicle&sort=top']) {
 			expect(stateToSearch(parseState(s))).toBe(s);
 		}
+	});
+
+	it('builds archive links under /archive', () => {
+		expect(archiveHref({ category: '', sort: 'fresh' })).toBe('/archive');
+		expect(archiveHref({ category: 'scene', sort: 'top' })).toBe('/archive?category=scene&sort=top');
 	});
 
 	it('builds the archive request', () => {

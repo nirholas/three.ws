@@ -7519,6 +7519,10 @@
 		},
 		{
 			"src": "/",
+			"dest": "/home.html"
+		},
+		{
+			"src": "/archive/?",
 			"dest": "/front.html"
 		},
 		{
@@ -7527,7 +7531,10 @@
 		},
 		{
 			"src": "/classic/?",
-			"dest": "/home.html"
+			"status": 301,
+			"headers": {
+				"Location": "/"
+			}
 		},
 		{
 			"src": "/home-v2/?",

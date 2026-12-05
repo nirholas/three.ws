@@ -15,12 +15,44 @@
 			<description>Forge an ECDSA signature that verifies against Satoshi's genesis key without his private key, replay his real 2009 signature, trigger the legacy SIGHASH_SINGLE bug, and check any claimed signature proof yourself. Then watch the same trick fail against a Solana Ed25519 address. Runs in your browser.</description>
 		</item>
 		<item>
+			<title>Model archive</title>
+			<link>https://three.ws/archive</link>
+			<guid isPermaLink="false">2026-12-05:Model archive</guid>
+			<pubDate>Sat, 05 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Every public 3D model made on three.ws in an image-first archive: browse by category, sort by latest or most liked, open any model in 3D, or type a sentence and the Forge makes one.</description>
+		</item>
+		<item>
+			<title>Model Archive</title>
+			<link>https://three.ws/docs/front-page</link>
+			<guid isPermaLink="false">2026-12-05:Model Archive</guid>
+			<pubDate>Sat, 05 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>How the /archive page works: the masonry feed of every public Forge model, category chips and sort as real links, keyset paging, the content screen, and the forwards that keep old homepage links working.</description>
+		</item>
+		<item>
+			<title>Avatar engines catalog now lists MHR, SAM 3D Body and gaussian-vrm with verified licences</title>
+			<link>https://three.ws/avatar-engines</link>
+			<guid isPermaLink="false">2026-12-05:Avatar engines catalog now lists MHR, SAM 3D Body and gaussian-vrm with verified licences</guid>
+			<pubDate>Sat, 05 Dec 2026 12:00:00 GMT</pubDate>
+			<category>docs</category>
+			<description>The Avatar Engines Atlas gains four entries: Meta's MHR body model (Apache-2.0), SAM 3D Body (SAM License), gaussian-vrm (MIT code, bundled assets excluded) and Anny, the body behind our opt-in parametric template. Each licence was read from the upstream file and is recorded in a new licence register, which also lists the banned non-commercial models (FLAME, SMPL family, MANO, STAR). MHR, SAM 3D Body and gaussian-vrm are marked as under evaluation, because none is wired into a three.ws product yet. An October research note that said MHR was under the SAM License was corrected.</description>
+		</item>
+		<item>
 			<title>Photo to 3D lands on a free engine, and the Forge stops offering engines it cannot reach</title>
 			<link>https://three.ws/forge</link>
 			<guid isPermaLink="false">2026-12-05:Photo to 3D lands on a free engine, and the Forge stops offering engines it cannot reach</guid>
 			<pubDate>Sat, 05 Dec 2026 12:00:00 GMT</pubDate>
 			<category>fix</category>
 			<description>Attaching a reference photo while a text-only engine was selected could move you onto an engine that needs your own API key, even with a free engine ready. The Forge now moves you to the standard photo engine or a free one, and only picks a bring-your-own-key engine when nothing else is available. Engines whose servers this site cannot reach now show as unavailable with the reason, instead of looking ready and then failing. Free photo engines also work again for visitors whose country was not being detected.</description>
+		</item>
+		<item>
+			<title>The three.ws landing page is the homepage again, and the model archive moves to /archive</title>
+			<link>https://three.ws/</link>
+			<guid isPermaLink="false">2026-12-05:The three.ws landing page is the homepage again, and the model archive moves to /archive</guid>
+			<pubDate>Sat, 05 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>Going to three.ws now opens the landing page: what three.ws is, a live 3D agent, the Forge, the one-tag embed and a start on every flow. It was at /classic, and that address now redirects to the homepage. The archive of every public 3D model made in the Forge moves to /archive, with the same category chips, sorting and infinite scroll. Links shared while the archive was the homepage, such as three.ws/?category=avatar, open the archive, and old web desktop links and the installed app still open /desktop.</description>
 		</item>
 		<item>
 			<title>three.ws stops accepting outdated TLS, and every code change is checked for post-quantum downgrades</title>
@@ -56,7 +88,7 @@
 		</item>
 		<item>
 			<title>A new homepage: every 3D model made on three.ws, image first</title>
-			<link>https://three.ws/</link>
+			<link>https://three.ws/archive</link>
 			<guid isPermaLink="false">2026-12-04:A new homepage: every 3D model made on three.ws, image first</guid>
 			<pubDate>Fri, 04 Dec 2026 12:00:00 GMT</pubDate>
 			<category>feature</category>
@@ -7093,14 +7125,6 @@
 			<pubDate>Mon, 12 Oct 2026 12:00:00 GMT</pubDate>
 			<category>feature</category>
 			<description>The Tripo integration moved off the legacy v2 API onto v3 (openapi.tripo3d.com/v3): dedicated endpoints per capability, a unified input field, and a unified error envelope. Setting TRIPO_API_KEY turns Tripo from a bring-your-own-key engine into a High-tier house default billed to $THREE credits, with the BYOK path and the engine list unchanged when the variable is unset. A finished job can complete by poll or by Tripo's own signed webhook (api/forge/webhook/tripo.js), which verifies Tripo-Webhook-Signature and claims Tripo-Webhook-Delivery so a retried delivery cannot double-complete a job; polling stays the fallback. Every Tripo result, BYOK or house key, now names the exact model version it ran on in the submit, poll, and gallery responses and in the exported GLB's own metadata, and a new npm run forge:tripo reports the lane's own completion rate and median latency by day.</description>
-		</item>
-		<item>
-			<title>Classic Home</title>
-			<link>https://three.ws/classic</link>
-			<guid isPermaLink="false">2026-10-11:Classic Home</guid>
-			<pubDate>Sun, 11 Oct 2026 12:00:00 GMT</pubDate>
-			<category>launch</category>
-			<description>The original three.ws landing page: the pitch, live agent demos and the front door to every flow, kept as the classic view of the desktop.</description>
 		</item>
 		<item>
 			<title>Desktop Widgets and Assistant</title>
@@ -39268,7 +39292,7 @@ And all of it is public. Oracle Lab publishes the actual model: every weight, th
 			<guid isPermaLink="false">2026-04-16:Home</guid>
 			<pubDate>Thu, 16 Apr 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
-			<description>Every public 3D model made on three.ws in an image-first archive: browse by category, sort by latest or most liked, open any model in 3D, or type a sentence and the Forge makes one.</description>
+			<description>The three.ws front door: the pitch, live agent demos, and a start on every flow, from making a 3D agent to embedding it on any website.</description>
 		</item>
 		<item>
 			<title>Widget Studio is born</title>

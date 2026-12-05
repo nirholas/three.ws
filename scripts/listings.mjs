@@ -55,7 +55,7 @@ const CATEGORIES = {
 };
 const VERIFIABLE = new Set(['live']);
 /** Pages whose JSON-LD carries the three.ws Organization node (@id ORG_ID). */
-export const ORG_PAGES = ['pages/home.html', 'pages/front.html', 'pages/desktop.html', 'pages/enterprise.html', 'pages/press/index.html'];
+export const ORG_PAGES = ['pages/home.html', 'pages/desktop.html', 'pages/enterprise.html', 'pages/press/index.html'];
 export const ORG_ID = 'https://three.ws/#organization';
 /** sameAs order: identity profiles first, then code, marketplaces, directories, market data. */
 const SAME_AS_ORDER = ['social', 'dev-registry', 'cloud', 'ecosystem', 'program', 'mcp', 'ai-directory', 'x402', 'agent-registry', '3d', 'awesome-list', 'press', 'crypto'];

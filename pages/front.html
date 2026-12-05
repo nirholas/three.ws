@@ -3,32 +3,30 @@
 <head>
 	<script>/* three.ws theme boot: no-flash; runtime in /theme-switcher.js */(function(){try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
 	<style>/* three.ws hidden-guard: make the `hidden` attribute authoritative. See scripts/lib/hidden-guard.mjs */[hidden]{display:none!important}</style>
-	<script>/* Homepage theme boot, no-flash: the archive is a light, image-first page unless the visitor chose dark (or auto on a dark system). */(function(){try{var m=localStorage.getItem('twx_theme');var d=m==='dark'||(m==='auto'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
-	<script>/* Edge side panel: the pinned app opens start_url, so send it to the narrow /sidebar layout. Detection per learn.microsoft.com/microsoft-edge/progressive-web-apps/how-to/sidebar */(function(){try{var d=navigator.userAgentData;var b=d&&d.brands&&d.brands.some(function(x){return x.brand==='Edge Side Panel';});if(b||/Edge Side Panel/.test(navigator.userAgent)){location.replace('/sidebar');}}catch(e){}})();</script>
-	<script>/* desktop-forward: the web desktop moved from / to /desktop. Old desktop links (?view, ?world, ?go, ?boot, ?app, the PWA start_url ?source=pwa, #world, #app=) keep working. */(function(){try{var q=new URLSearchParams(location.search);var h=location.hash||'';if(q.has('view')||q.has('world')||q.has('go')||q.has('boot')||q.has('app')||q.get('source')==='pwa'||h==='#world'||h.indexOf('#app=')===0){location.replace('/desktop'+location.search+h);}}catch(e){}})();</script>
+	<script>/* Archive theme boot, no-flash: the archive is a light, image-first page unless the visitor chose dark (or auto on a dark system). */(function(){try{var m=localStorage.getItem('twx_theme');var d=m==='dark'||(m==='auto'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-	<title>three.ws: Type a sentence, get a 3D model</title>
+	<title>Model archive: every 3D model made on three.ws</title>
 	<meta name="description" content="Every public 3D model made on three.ws, newest first. Describe anything and the Forge builds it as a textured GLB, free. Browse avatars, items, creatures, vehicles and scenes, then make one like it." />
-	<link rel="canonical" href="https://three.ws/" />
+	<link rel="canonical" href="https://three.ws/archive" />
 	<link rel="alternate" type="text/plain" title="llms.txt" href="/llms.txt" />
 	<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
 	<meta name="theme-color" content="#101010" media="(prefers-color-scheme: dark)" />
 	<meta property="og:type" content="website" />
 	<meta property="og:site_name" content="three.ws" />
-	<meta property="og:url" content="https://three.ws/" />
-	<meta property="og:title" content="three.ws: Type a sentence, get a 3D model" />
+	<meta property="og:url" content="https://three.ws/archive" />
+	<meta property="og:title" content="Model archive: every 3D model made on three.ws" />
 	<meta property="og:description" content="Every public 3D model made on three.ws. Describe anything and the Forge builds it, free." />
-	<meta property="og:image" content="https://three.ws/api/page-og?s=main&amp;t=Home&amp;d=Every+public+3D+model+made+on+three.ws+in+an+image-first+archive%3A+browse+by+category%2C+sort+by+latest+or+most+liked%2C+open+any+model+in+3D%2C+or+type+a+sentence&amp;p=%2F" />
+	<meta property="og:image" content="https://three.ws/api/page-og?s=main&amp;t=Model+archive&amp;d=Every+public+3D+model+made+on+three.ws+in+an+image-first+archive%3A+browse+by+category%2C+sort+by+latest+or+most+liked%2C+open+any+model+in+3D%2C+or+type+a+sentence&amp;p=%2Farchive" />
 	<meta property="og:image:width" content="1200" />
 	<meta property="og:image:height" content="630" />
-	<meta property="og:image:alt" content="Home - three.ws" />
+	<meta property="og:image:alt" content="Model archive - three.ws" />
 	<meta property="og:locale" content="en_US" />
 	<meta name="twitter:card" content="summary_large_image" />
 	<meta name="twitter:site" content="@trythreews" />
-	<meta name="twitter:title" content="three.ws: Type a sentence, get a 3D model" />
+	<meta name="twitter:title" content="Model archive: every 3D model made on three.ws" />
 	<meta name="twitter:description" content="Every public 3D model made on three.ws. Describe anything and the Forge builds it, free." />
-	<meta name="twitter:image" content="https://three.ws/api/page-og?s=main&amp;t=Home&amp;d=Every+public+3D+model+made+on+three.ws+in+an+image-first+archive%3A+browse+by+category%2C+sort+by+latest+or+most+liked%2C+open+any+model+in+3D%2C+or+type+a+sentence&amp;p=%2F" />
+	<meta name="twitter:image" content="https://three.ws/api/page-og?s=main&amp;t=Model+archive&amp;d=Every+public+3D+model+made+on+three.ws+in+an+image-first+archive%3A+browse+by+category%2C+sort+by+latest+or+most+liked%2C+open+any+model+in+3D%2C+or+type+a+sentence&amp;p=%2Farchive" />
 	<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
 	<link rel="icon" href="/favicon.ico" sizes="any" />
 	<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -37,7 +35,7 @@
 	<link rel="stylesheet" href="/tokens.css" />
 	<link rel="stylesheet" href="/fonts/fonts.css" />
 	<link rel="stylesheet" href="/src/front/front.css" />
-	<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://three.ws/#organization","name":"three.ws","url":"https://three.ws","logo":"https://three.ws/og-image.png","description":"three.ws is the AI-agent layer for the open web: build, embed, monetize, and trade autonomous agents with real 3D avatars, on-chain identity (ERC-8004), pay-per-call (x402), and pump.fun token launches.","sameAs":["https://builder.aws.com/community/@threews","https://community.ibm.com/community/user/usergroup?CommunityKey=e71510cc-d953-408f-9a1c-019f5c0a7016","https://t.me/three_ws","https://x.com/trythreews","https://github.com/nirholas/three.ws","https://huggingface.co/three-ws","https://www.npmjs.com/org/three-ws","https://www.npmjs.com/package/three.ws","https://open-vsx.org/namespace/threews","https://marketplace.visualstudio.com/publishers/threews","https://marketplace.alibabacloud.com/store/3247293.html","https://marketplace.microsoft.com/en-us/partners/d11c4453-6e12-499d-8dfe-48fcbaa22e2f/overview","https://glama.ai/mcp/connectors/io.github.nirholas/three.ws","https://mcpmarket.com/server/three-ws","https://registry.modelcontextprotocol.io/?q=threews","https://hackernoon.com/u/three-ws","https://www.coingecko.com/en/coins/three-ws","https://coinmarketcap.com/community/profile/three_ws/"]},{"@type":"WebSite","@id":"https://three.ws/#website","name":"three.ws","url":"https://three.ws","description":"Give your AI a body.","publisher":{"@id":"https://three.ws/#organization"},"potentialAction":{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https://three.ws/discover?q={search_term_string}"},"query-input":"required name=search_term_string"}}]}</script>
+	<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","@id":"https://three.ws/archive#page","url":"https://three.ws/archive","name":"three.ws model archive","description":"Every public 3D model made on three.ws, newest first: avatars, items, accessories, creatures, vehicles and scenes, each one made from a sentence in the Forge.","isPartOf":{"@id":"https://three.ws/#website"},"publisher":{"@id":"https://three.ws/#organization"}}</script>
 </head>
 <body>
 	<a class="fr-skip" href="#fr-feed">Skip to the models</a>
@@ -49,7 +47,7 @@
 				<span>three.ws</span>
 			</a>
 			<nav class="fr-nav" aria-label="Primary">
-				<a class="fr-ring" href="/" aria-current="page">Models</a>
+				<a class="fr-ring" href="/archive" aria-current="page">Models</a>
 				<a class="fr-ring" href="/gallery">Avatars</a>
 				<a class="fr-ring" href="/discover">Agents</a>
 				<a class="fr-ring" href="/desktop">Desktop</a>
@@ -77,13 +75,13 @@
 
 		<div class="fr-frame fr-controls">
 			<nav class="fr-chips" id="fr-chips" aria-label="Categories">
-				<a class="fr-chip is-active" data-category="" href="/" aria-current="true">All</a>
-				<a class="fr-chip" data-category="avatar" href="/?category=avatar">Avatars</a>
-				<a class="fr-chip" data-category="item" href="/?category=item">Items</a>
-				<a class="fr-chip" data-category="accessory" href="/?category=accessory">Accessories</a>
-				<a class="fr-chip" data-category="creature" href="/?category=creature">Creatures</a>
-				<a class="fr-chip" data-category="vehicle" href="/?category=vehicle">Vehicles</a>
-				<a class="fr-chip" data-category="scene" href="/?category=scene">Scenes</a>
+				<a class="fr-chip is-active" data-category="" href="/archive" aria-current="true">All</a>
+				<a class="fr-chip" data-category="avatar" href="/archive?category=avatar">Avatars</a>
+				<a class="fr-chip" data-category="item" href="/archive?category=item">Items</a>
+				<a class="fr-chip" data-category="accessory" href="/archive?category=accessory">Accessories</a>
+				<a class="fr-chip" data-category="creature" href="/archive?category=creature">Creatures</a>
+				<a class="fr-chip" data-category="vehicle" href="/archive?category=vehicle">Vehicles</a>
+				<a class="fr-chip" data-category="scene" href="/archive?category=scene">Scenes</a>
 			</nav>
 			<div class="fr-sort">
 				<label class="fr-sr" for="fr-sort">Sort</label>
@@ -143,7 +141,7 @@
 				<ul>
 					<li><a href="/desktop">The web desktop</a></li>
 					<li><a href="/desktop?world=1">Walk in as your avatar</a></li>
-					<li><a href="/classic">Classic website</a></li>
+					<li><a href="/">Homepage</a></li>
 				</ul>
 			</div>
 		</div>

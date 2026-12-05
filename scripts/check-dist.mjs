@@ -182,11 +182,11 @@ for (const { rel, min } of distLibChecks) {
 const criticalStaticPages = ['/', '/desktop', '/dashboard', '/pump-dashboard', '/dashboard-next', '/create', '/discover', '/chat'];
 
 function resolvesToFile(pagePath) {
-	// vercel.json rewrites "/" -> "/front.html" (server/index.mjs's phase1Routes,
+	// vercel.json rewrites "/" -> "/home.html" (server/index.mjs's phase1Routes,
 	// exact literal src, no /? suffix) rather than serving dist/index.html.
 	const candidates =
 		pagePath === '/'
-			? ['front.html']
+			? ['home.html']
 			: [pagePath, `${pagePath}/index.html`, `${pagePath}.html`];
 	for (const rel of candidates) {
 		const abs = resolve(root, 'dist', rel.replace(/^\//, ''));

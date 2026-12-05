@@ -15,7 +15,7 @@ describe('desktop page', () => {
 	it('lists every windowed app as a crawlable link', () => {
 		// Seasonal apps (src/desktop/seasonal.js) exist for one weekend; a static link would outlive them.
 		for (const app of APPS.filter((a) => !a.seasonal)) expect(html, app.title).toContain(`href="${app.href}"`);
-		expect(html).toContain('href="/classic"');
+		expect(html).toContain('href="/archive"');
 		expect(html).toContain('href="/desktop?world=1"');
 		expect(html).toContain('href="/"');
 	});
@@ -27,7 +27,7 @@ describe('desktop page', () => {
 		NATIVE_APPS.forEach((a) => expect(a.native).toBe(true));
 	});
 
-	it('is canonical at /desktop now that / is the model archive', () => {
+	it('is canonical at /desktop, not /', () => {
 		expect(html).toContain('<link rel="canonical" href="https://three.ws/desktop" />');
 	});
 
@@ -39,12 +39,12 @@ describe('desktop page', () => {
 
 describe('desktop routing', () => {
 	const route = (src) => vercel.routes.find((r) => r.src === src);
-	it('serves the desktop at /desktop, the model archive at / and the previous homepage at /classic', () => {
-		expect(route('/').dest).toBe('/front.html');
+	it('serves the desktop at /desktop, the homepage at / and the model archive at /archive', () => {
+		expect(route('/').dest).toBe('/home.html');
 		expect(route('/desktop/?').dest).toBe('/desktop.html');
-		expect(route('/classic/?').dest).toBe('/home.html');
+		expect(route('/archive/?').dest).toBe('/front.html');
 	});
-	it('offers the way back from the classic page', () => {
+	it('offers the way back to the desktop from the homepage', () => {
 		expect(read('pages/home.html')).toContain('href="/desktop?view=desktop"');
 	});
 });

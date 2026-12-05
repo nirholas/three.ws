@@ -10,7 +10,7 @@
 computer, locks with a greeting, and then the visitor walks to their desk as
 their avatar and sits down; the desktop opens on the monitor. Every window
 frames a real three.ws page, so nothing is mocked and every existing surface
-works unchanged. The previous homepage is kept at `/classic`.
+works unchanged. The homepage at `/` is the landing page; the desktop's classic view sends visitors there.
 
 ## Arriving
 
@@ -230,7 +230,7 @@ A second place to walk: a neon wireframe room where the platform's apps are thin
 | Force the desktop | `/desktop?view=desktop` (also remembers the classic-vs-desktop choice) |
 | Skip the boot screen | `/desktop?boot=0` (tests and embeds) |
 | Where to start every time | Settings, Arrival, Start in (`startIn` in `tws:prefs`). Without WebGL the desktop opens directly and the World button is hidden. |
-| Classic site | `/classic`, or the taskbar button. Remembered in `tws:view` |
+| Classic site | `/`, or the taskbar button. Remembered in `tws:view`: with it set, `/desktop` sends the visitor to `/` |
 | Session | Window layout is saved in `tws:desktop` and restored on reload |
 
 ## How a framed page behaves

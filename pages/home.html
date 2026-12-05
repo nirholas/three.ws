@@ -2,10 +2,12 @@
 <html lang="en">
 <head>
 	<script>/* three.ws theme boot — no-flash; runtime in /theme-switcher.js */(function(){try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+	<script>/* Edge side panel: the pinned app opens start_url, so send it to the narrow /sidebar layout. Detection per learn.microsoft.com/microsoft-edge/progressive-web-apps/how-to/sidebar */(function(){try{var d=navigator.userAgentData;var b=d&&d.brands&&d.brands.some(function(x){return x.brand==='Edge Side Panel';});if(b||/Edge Side Panel/.test(navigator.userAgent)){location.replace('/sidebar');}}catch(e){}})();</script>
+	<script>/* Old-link forwards. The web desktop lived at / (?view, ?world, ?go, ?boot, ?app, the PWA start_url ?source=pwa, #world, #app=) and now lives at /desktop; the model archive lived at / (?category, ?sort) and now lives at /archive. */(function(){try{var q=new URLSearchParams(location.search);var h=location.hash||'';if(q.has('view')||q.has('world')||q.has('go')||q.has('boot')||q.has('app')||q.get('source')==='pwa'||h==='#world'||h.indexOf('#app=')===0){location.replace('/desktop'+location.search+h);}else if(q.has('category')||q.has('sort')){location.replace('/archive'+location.search+h);}}catch(e){}})();</script>
 	<script>/* Tier boot: no-flash progressive disclosure. New visitors get the lite tier — the core journey only, with advanced sections collapsed behind #advanced-gate and the deep nav menus hidden. One site-wide preference, shared with the nav (public/nav.js → applyTier). */(function(){var lite=true;try{lite=localStorage.getItem('tws:tier')!=='full';}catch(e){}if(lite)document.documentElement.classList.add('tws-lite');})();</script>
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width,initial-scale=1" />
-	<title data-i18n="home.meta_title">three.ws — The 3D Agent Layer of the Internet</title>
+	<title data-i18n="home.meta_title">three.ws: The 3D Agent Layer of the Internet</title>
 	<meta name="description" data-i18n-attr="content:home.meta_desc" content="Make a 3D AI agent from a selfie in 60 seconds. Drop one HTML tag to embed it on any website. Agents think on IBM watsonx.ai (Granite); optionally charge per chat with built-in micropayments." />
 	<link rel="canonical" href="https://three.ws/" />
 	<link rel="alternate" type="application/rss+xml" title="three.ws announcements" href="https://three.ws/rss/announcements.xml" />
@@ -17,7 +19,7 @@
 	<meta property="og:type" content="website" />
 	<meta property="og:site_name" content="three.ws" />
 	<meta property="og:url" content="https://three.ws/" />
-	<meta property="og:title" content="three.ws — The 3D Agent Layer of the Internet"  data-i18n-attr="content:home.meta_og_title"/>
+	<meta property="og:title" content="three.ws: The 3D Agent Layer of the Internet"  data-i18n-attr="content:home.meta_og_title"/>
 	<meta property="og:description" content="Make a living 3D AI agent from a selfie — embed it on any website in 60 seconds. Voice, memory, payments, and an IBM watsonx.ai (Granite) brain built in."  data-i18n-attr="content:home.meta_og_description"/>
 	<meta property="og:image" content="https://three.ws/api/page-og?s=main&amp;t=Classic+Home&amp;d=The+original+three.ws+landing+page%3A+the+pitch%2C+live+agent+demos+and+the+front+door+to+every+flow%2C+kept+as+the+classic+view+of+the+desktop.&amp;p=%2Fclassic" />
 	<meta property="og:image:width" content="1200" />
@@ -27,7 +29,7 @@
 	<meta name="twitter:card" content="summary_large_image" />
 	<meta name="twitter:site" content="@trythreews" />
 	<meta name="twitter:creator" content="@trythreews" />
-	<meta name="twitter:title" content="three.ws — The 3D Agent Layer of the Internet"  data-i18n-attr="content:home.meta_twitter_title"/>
+	<meta name="twitter:title" content="three.ws: The 3D Agent Layer of the Internet"  data-i18n-attr="content:home.meta_twitter_title"/>
 	<meta name="twitter:description" content="Make a living 3D AI agent from a selfie — embed it on any website in 60 seconds. Voice, memory, payments, and an IBM watsonx.ai (Granite) brain built in."  data-i18n-attr="content:home.meta_twitter_description"/>
 	<meta name="twitter:image" content="https://three.ws/api/page-og?s=main&amp;t=Classic+Home&amp;d=The+original+three.ws+landing+page%3A+the+pitch%2C+live+agent+demos+and+the+front+door+to+every+flow%2C+kept+as+the+classic+view+of+the+desktop.&amp;p=%2Fclassic" />
 	<meta name="twitter:image:alt" content="three.ws — living 3D AI agents you can embed anywhere" />

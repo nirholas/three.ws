@@ -54,7 +54,7 @@ const OUT = { width: 1920, height: 1080 };
  * prompt box beside a live 3D agent), followed by each working surface.
  */
 const SHOTS = [
-	{ id: 'home', url: '/classic', canvas: false, settle: 6000, caption: 'three.ws: open-source, browser-native 3D AI agents you can embed anywhere.' },
+	{ id: 'home', url: '/', canvas: false, settle: 6000, caption: 'three.ws: open-source, browser-native 3D AI agents you can embed anywhere.' },
 	{ id: 'forge', url: '/forge', canvas: false, settle: 6000, caption: 'Forge: type a prompt or drop an image and get a textured, downloadable 3D model (GLB).' },
 	{ id: 'avatar-studio', url: '/avatar-studio', canvas: true, settle: 12000, caption: 'Avatar Studio: design a rigged, animation-ready 3D avatar in the browser.' },
 	{ id: 'discover', url: '/discover', canvas: false, settle: 8000, scrollTo: 'main input[type="search"], main input', caption: 'Discover: search and load published 3D agents in the browser.' },

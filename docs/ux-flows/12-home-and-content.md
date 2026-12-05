@@ -1,6 +1,6 @@
 # Home & Content Pages
 
-This atlas covers the classic landing page (`/classic`, the original home) in full and every content / read-only
+This atlas covers the landing page (`/`, the home) in full and every content / read-only
 page on three.ws. The home page is highly interactive (live 3D agents, embedded
 Forge / pose / token widgets); the content pages are mostly read-only but several
 carry real interactive bits (docs search, glossary filter, changelog tag filter,
@@ -9,17 +9,17 @@ viewers), all confirmed against source.
 
 ---
 
-## Home (classic): `/classic`
+## Home: `/`
 
-Since 2026-10-11 `/` serves the web desktop (`pages/desktop.html`, route `"/" → "/desktop.html"` in `vercel.json`), not this page. This page is its classic view: `/classic` serves `pages/home.html`, a visitor who picked the classic site (`localStorage['tws:view'] = 'classic'`) is redirected from `/` to `/classic`, and the page's "Switch to the three.ws desktop" link (`#to-desktop`) goes to `/?view=desktop`, which re-selects the desktop. The desktop itself is outside this atlas.
+`/` serves this page (`pages/home.html`, route `"/" → "/home.html"` in `vercel.json`). From 2026-10-11 to 2026-12-05 it lived at `/classic`, which now 301s to `/`. The head forwards old links that pointed at `/` when it was the web desktop (`?view=`, `?world=`, `?app=`, `?source=pwa`, `#world`, `#app=` go to `/desktop`) or the model archive (`?category=`, `?sort=` go to `/archive`). A visitor who picked the classic site on the desktop (`localStorage['tws:view'] = 'classic'`) is sent from `/desktop` to `/`, and the page's "Switch to the three.ws desktop" link (`#to-desktop`) goes to `/desktop?view=desktop`, which re-selects the desktop. The desktop itself is outside this atlas.
 
 - **Source:**
-  - Markup + inline modules: `pages/home.html` (~3900 lines; CSS extracted to `/home.css`; served via `vercel.json` `"/classic/?" → "/home.html"`)
+  - Markup + inline modules: `pages/home.html` (~3900 lines; CSS extracted to `/home.css`; served via `vercel.json` `"/" → "/home.html"`)
   - Lazy-mounted widget modules: `src/home-forge.js` (+ `src/home-forge-controls.js`), `src/home-pose.js`, `src/home-live-token.js`, `src/home-bento.js`, `src/home-sniper.js`, `src/home-live-agents.js`, `src/economy-ticker.js`, `src/home-gifts.js` (seasonal gift claim card in `#home-gifts`, hidden unless a drop is live, upcoming or already claimed by this account)
   - Other lazy mounts referenced by inline scripts: `src/avatar-drop.js`, `src/walk-embed-preview.js`, `src/pump/homepage-launcher.js`, `src/api-playground.js`, `src/forge-embed-snippets.js`, `src/erc8004/qr.js`
   - Web component runtime: `<script type="module" src="https://three.ws/agent-3d/latest/agent-3d.js">` (near the top of `<head>`) + `/model-viewer-meshopt.js` (no `/embed.js` on this page)
   - Chrome: `/nav.js` + `/seasonal.js`; the footer is hardcoded inline in `home.html` (no `/footer.js` here)
-- **Entry point:** `/classic` (reached from the desktop's classic-view switch or a saved view preference). No auth. The hero `<agent-3d>` and the capability/press strips render immediately (the capability strip is decorative: `aria-hidden` and unreachable by keyboard); every widget below the fold is lazy-loaded on `IntersectionObserver` to keep the initial payload light. The hero avatar is not simply the first curated entry: `src/home-live-agents.js` reads each candidate's `size_bytes` from one `GET /api/avatars/featured` response and picks the richest model inside a 2.5 MB budget (the smallest when nothing fits), because the hero GLB is fetched, parsed and uploaded to the GPU while the page is still trying to become interactive.
+- **Entry point:** `/` (the site's front door; also reached from the desktop's classic-view switch or a saved view preference). No auth. The hero `<agent-3d>` and the capability/press strips render immediately (the capability strip is decorative: `aria-hidden` and unreachable by keyboard); every widget below the fold is lazy-loaded on `IntersectionObserver` to keep the initial payload light. The hero avatar is not simply the first curated entry: `src/home-live-agents.js` reads each candidate's `size_bytes` from one `GET /api/avatars/featured` response and picks the richest model inside a 2.5 MB budget (the smallest when nothing fits), because the hero GLB is fetched, parsed and uploaded to the GPU while the page is still trying to become interactive.
 - **Prerequisites / gates:** None. Fully public, no wallet/login. The mini-Forge uses an anonymous device `forge:cid` handle (localStorage); no sign-up required to generate a model. **Progressive disclosure:** first-time visitors get the "lite" page (`tws-lite` class unless `localStorage['tws:tier'] === 'full'`); eight advanced sections (plus the hero "Earn" bullet) are tagged `data-tier="advanced"` and hidden behind an "advanced platform" gate section (`#advanced-gate`) that links each of them (sniper, capabilities, token economy, live economy, oracle, x402, dev platform, stack).
 - **Steps (the landing flow is browse-and-branch, not linear; the "required" path is reach a CTA → click → leave to a product route):**
   1. Land on hero: headline "The 3D agent layer of the internet.", three hero bullets (the third, "Earn USDC per chat", is advanced-tier), a live `<agent-3d>` on stage, and the eyebrow link "New · Text → 3D is live…" → `/forge`.

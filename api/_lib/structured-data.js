@@ -3,7 +3,7 @@
 // (scripts/audit-seo.mjs), so every surface builds breadcrumbs and reads
 // existing JSON-LD the same way. Runbook: docs/ops/bing-and-indexnow.md.
 
-/** The @id the home page's Organization node carries (pages/front.html). */
+/** The @id the home page's Organization node carries (pages/home.html, served at /). */
 export const ORGANIZATION_ID = 'https://three.ws/#organization';
 
 /** The @id of the home page's WebSite node, the one that names ORGANIZATION_ID as publisher. */

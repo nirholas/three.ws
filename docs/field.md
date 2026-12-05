@@ -8,10 +8,10 @@ district they belong to. Nothing on the map is decorative: every number, face
 and trail comes from a real endpoint, and when a feed is down its district says
 so and offers a retry.
 
-The homepage `/` is the [model archive](front-page.md). The web desktop is at
-`/desktop` (see [desktop.md](desktop.md) and
+The homepage `/` is the landing page and the [model archive](front-page.md) is
+at `/archive`. The web desktop is at `/desktop` (see [desktop.md](desktop.md) and
 [desktop-widgets.md](desktop-widgets.md)); its 3D campus is at
-`/desktop?world=1` and the previous homepage stays at `/classic`.
+`/desktop?world=1`.
 
 ## Moving around
 

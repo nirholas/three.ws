@@ -1,4 +1,4 @@
-// Seasonal gifts on the classic homepage (/classic). Shows the claim card only
+// Seasonal gifts on the homepage (/). Shows the claim card only
 // while it is useful: a live or upcoming drop, or a drop this account already
 // claimed. Once a drop closes unclaimed the section stays hidden.
 import { mountGiftClaim } from './shared/gift-claim.js';

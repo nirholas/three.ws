@@ -127,7 +127,7 @@ export const OVERRIDES = {
 	'/hero-demo': 'explore',
 	'/constellation': 'explore',
 	'/': 'explore',
-	'/classic': 'explore',
+	'/archive': 'explore',
 	'/features': 'explore',
 	'/sitemap': 'explore',
 	'/search': 'explore',
