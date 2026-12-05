@@ -753,7 +753,7 @@ genuinely invested in the user's progress.
 
 ## Every runnable example in the repo
 
-The repo ships 64 examples: 12 web component demos, 22 end-to-end projects, and 30 package example sets. This table is generated from what is on disk, so it cannot list one that was deleted or miss one that was added. The machine-readable version is [data/examples.json](../data/examples.json).
+The repo ships 66 examples: 12 web component demos, 22 end-to-end projects, and 32 package example sets. This table is generated from what is on disk, so it cannot list one that was deleted or miss one that was added. The machine-readable version is [data/examples.json](../data/examples.json).
 
 ### Example projects
 
@@ -816,6 +816,8 @@ The repo ships 64 examples: 12 web component demos, 22 end-to-end projects, and 
 | [`integrations/livekit/livekit-plugins-threews/examples`](../integrations/livekit/livekit-plugins-threews/examples) | Agent Framework avatar plugin for three.ws 3D avatars. | `cd integrations/livekit/livekit-plugins-threews/examples && python3 avatar_agent.py` |
 | [`integrations/microsoft/semantic-kernel-python/examples`](../integrations/microsoft/semantic-kernel-python/examples) | A Semantic Kernel plugin for three.ws. | `cd integrations/microsoft/semantic-kernel-python/examples && python3 chat_agent.py` |
 | [`integrations/pipecat/pipecat-threews/examples`](../integrations/pipecat/pipecat-threews/examples) | A Pipecat frame processor that publishes three.ws 3D avatar motion data from any Pipecat pipeline. | `cd integrations/pipecat/pipecat-threews/examples && python3 avatar_bot.py` |
+| [`integrations/n8n/examples`](../integrations/n8n/examples) | An n8n community node for three.ws. It generates, refines, rigs and inspects 3D models and avatars, and searches thousands of ready-made CC0 3D assets. Each workflow item becomes a GLB link, a browser viewer link and, for inspection, rendered PNG views. | Reference files, nothing to execute |
+| [`integrations/supabase/example`](../integrations/supabase/example) | Insert a prompt into a Postgres table and get a textured 3D model (GLB) back in Supabase Storage, with progress over Realtime. The setup guide for Supabase users is docs/supabase.md, published at three.ws/docs/supabase. | `npm run dev, then open /integrations/supabase/example/index.html` |
 
 ### Web component demos
 
