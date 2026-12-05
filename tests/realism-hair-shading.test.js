@@ -12,6 +12,7 @@ import {
 	Texture,
 	Color,
 	ShaderChunk,
+	Vector3,
 } from 'three';
 import { MeshPhysicalNodeMaterial } from 'three/webgpu';
 import * as tsl from 'three/tsl';
@@ -23,6 +24,11 @@ import {
 	HAIR_PATCH_ID,
 	PRIMARY_SHIFT,
 	SECONDARY_SHIFT,
+	SECONDARY_TINT_KNEE,
+	STRAND_FREQ_ACROSS,
+	STRAND_FREQ_ALONG,
+	STRAND_MASK_FLOOR,
+	strandNoiseCoord,
 } from '../src/shared/realism/hair-shading.js';
 import { applyHairShadingTSL, removeHairShadingTSL, hairShadingSource } from '../src/shared/realism/hair-shading-tsl.js';
 import { STRAND_ATTRIBUTE } from '../src/shared/realism/hair-direction.js';
@@ -92,6 +98,32 @@ describe('hair shading patch', () => {
 		expect(f).toContain('getIBLRadiance(hairV, n1');
 		expect(f).toContain('getIBLRadiance(hairV, n2');
 		expect(f.indexOf('reflectedLight.indirectSpecular')).toBeLessThan(f.lastIndexOf('#include <aomap_fragment>'));
+	});
+
+	it('breaks the highlight into streaks along the strand, not round blotches', () => {
+		// Isotropic noise drove the shift jitter, so on a low-poly hair cap (one
+		// strand direction over a whole facet) the highlight broke into silver
+		// blotches. The noise coordinate is stretched along the strand.
+		const p = new Vector3(0.02, 1.6, 0.05);
+		const t = new Vector3(0, -1, 0.2).normalize();
+		const across = new Vector3().crossVectors(t, new Vector3(1, 0, 0)).normalize();
+		const base = strandNoiseCoord(p, t);
+		const stepAlong = strandNoiseCoord(p.clone().addScaledVector(t, 0.01), t).distanceTo(base);
+		const stepAcross = strandNoiseCoord(p.clone().addScaledVector(across, 0.01), t).distanceTo(base);
+		expect(stepAcross / stepAlong).toBeGreaterThan(20);
+		expect(stepAcross).toBeGreaterThan(1); // a new noise cell every few millimetres across
+		const shader = { vertexShader: vertexSource, fragmentShader: fragmentSource, uniforms: {} };
+		hairShadingPatch().apply(shader);
+		expect(shader.vertexShader).toContain('vHairObjT = strandTangent;');
+		expect(shader.fragmentShader).toContain("hairStrandCoord(vHairObj, normalize(vHairObjT))");
+		expect(shader.fragmentShader).toContain(STRAND_FREQ_ACROSS.toFixed(4));
+		expect(shader.fragmentShader).toContain(STRAND_FREQ_ALONG.toFixed(4));
+		// Strand-to-strand brightness, so the lobe reads as fibres even with no jitter.
+		expect(shader.fragmentShader).toContain('float hairMask = mix(');
+		// Under-sampled noise fades to its mean instead of sparkling.
+		expect(shader.fragmentShader).toContain('length(fwidth(hairSC))');
+		expect(STRAND_MASK_FLOOR).toBeGreaterThan(0);
+		expect(STRAND_MASK_FLOOR).toBeLessThan(1);
 	});
 
 	it('tints the secondary lobe from the live albedo, not from a baked uniform', () => {
@@ -221,6 +253,26 @@ describe('wardrobe tint', () => {
 		const warm = secondaryTint(new Color('#1a0d08'));
 		expect(warm.r).toBeGreaterThan(warm.b);
 	});
+
+	it('keeps the secondary lobe of dark hair dim, the way pigment absorbs it', () => {
+		// The secondary lobe is light that crossed the fibre twice, so a dark
+		// (pigment-heavy) fibre absorbs most of it. Normalising every albedo to a
+		// peak of 1 lit dark grey hair as brightly as blonde and turned it silver.
+		const peak = (c) => Math.max(c.r, c.g, c.b);
+		const blonde = peak(secondaryTint(new Color('#d8b34a')));
+		const darkGrey = peak(secondaryTint(new Color('#3a3a3a')));
+		const black = peak(secondaryTint(new Color('#0e0e0e')));
+		expect(blonde).toBeCloseTo(1, 6);
+		expect(darkGrey).toBeLessThan(0.15);
+		expect(black).toBeLessThan(darkGrey);
+		expect(black).toBeGreaterThan(0);
+	});
+
+	it('gives the shader and its JS mirror the same tint knee', () => {
+		const shader = { vertexShader: vertexSource, fragmentShader: fragmentSource, uniforms: {} };
+		hairShadingPatch().apply(shader);
+		expect(shader.fragmentShader).toContain(`max(max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), ${SECONDARY_TINT_KNEE.toFixed(4)})`);
+	});
 });
 
 describe('hair shading on WebGPU', () => {
@@ -239,6 +291,15 @@ describe('hair shading on WebGPU', () => {
 		expect(node.alphaToCoverage).toBe(true);
 		expect(node.color.getHex()).toBe(material.color.getHex());
 		expect(node.map).toBe(material.map);
+	});
+
+	it('tints the sheen lobe from the textured albedo, so a dark hair texture under a white factor stays dark', () => {
+		const { root, hair } = avatar();
+		applyRealismFeatures(root, on(), { backend: 'webgpu', nodeLib, msaa: 4 });
+		const reads = new Set();
+		hair.material.sheenNode.traverse((n) => reads.add(n));
+		expect(reads.has(tsl.diffuseColor)).toBe(true);
+		expect(reads.has(tsl.materialColor)).toBe(false);
 	});
 
 	it('keeps the alpha test below 4 samples', () => {

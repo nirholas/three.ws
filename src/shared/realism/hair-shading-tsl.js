@@ -13,8 +13,8 @@
  *    from the UVs (`computeTangents`), which needs an indexed mesh with normals
  *    and UVs; a mesh without them keeps isotropic sheen and logs one debug line.
  *  - Tinted second lobe: the node material's sheen lobe, coloured by the live
- *    material colour normalised to its brightest channel, so a wardrobe tint
- *    recolours it with no rebuild.
+ *    textured albedo with the same knee as the WebGL tint (dark hair keeps a
+ *    dim lobe), so a wardrobe tint recolours it with no rebuild.
  *  - Transparency: alpha-to-coverage when the pipeline samples 4 times, else the
  *    original alpha test.
  *
@@ -28,6 +28,8 @@
  */
 
 import { resolveStrandTangents } from './hair-direction.js';
+// Circular with hair-shading.js; the knee is only read when a material is built.
+import { SECONDARY_TINT_KNEE } from './hair-shading.js';
 
 export const HAIR_TSL_ID = 'hair-shading-tsl';
 const MIN_ALPHA_COVERAGE_SAMPLES = 4;
@@ -98,7 +100,7 @@ export function applyHairShadingTSL(material, mesh, ctx = {}) {
 	const anisotropic = !!direction && direction.axis !== 'gravity' && canDeriveTangents(mesh.geometry);
 	if (!anisotropic) log(`"${mesh.name || material.name}" has no UV tangent frame, sheen only on WebGPU`);
 
-	const { materialColor, max, vec3, float } = tsl;
+	const { diffuseColor, max, vec3, float } = tsl;
 	const node = new Node();
 	for (const key of CARRY) {
 		const value = material[key];
@@ -108,10 +110,12 @@ export function applyHairShadingTSL(material, mesh, ctx = {}) {
 	}
 	node.userData = { ...material.userData, hairShadingNode: true };
 
-	// Secondary lobe colour: live albedo scaled to its brightest channel.
-	const peak = max(max(materialColor.r, materialColor.g), max(materialColor.b, float(0.04)));
+	// Secondary lobe colour: the live textured albedo, scaled like the WebGL
+	// tint (secondaryTint), so dark hair keeps a dim lobe and light hair a full one.
+	const albedo = diffuseColor.rgb;
+	const peak = max(max(albedo.r, albedo.g), max(albedo.b, float(SECONDARY_TINT_KNEE)));
 	setHairSheen(node);
-	node.sheenNode = vec3(materialColor).div(peak);
+	node.sheenNode = vec3(albedo).div(peak);
 
 	if (anisotropic) {
 		node.anisotropy = ANISOTROPY;
