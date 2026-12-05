@@ -44,6 +44,7 @@ const CATEGORIES = {
 	'awesome-list': 'GitHub awesome-lists',
 	'crypto': 'Crypto and token',
 	'ai-directory': 'AI tool directories',
+	launch: 'Startup launch platforms',
 	'dev-registry': 'Developer registries and stores',
 	'cloud': 'Cloud marketplaces',
 	'program': 'Startup and credit programs',
@@ -58,7 +59,7 @@ const VERIFIABLE = new Set(['live']);
 export const ORG_PAGES = ['pages/home.html', 'pages/desktop.html', 'pages/enterprise.html', 'pages/press/index.html'];
 export const ORG_ID = 'https://three.ws/#organization';
 /** sameAs order: identity profiles first, then code, marketplaces, directories, market data. */
-const SAME_AS_ORDER = ['social', 'dev-registry', 'cloud', 'ecosystem', 'program', 'mcp', 'ai-directory', 'x402', 'agent-registry', '3d', 'awesome-list', 'press', 'crypto'];
+const SAME_AS_ORDER = ['social', 'dev-registry', 'cloud', 'ecosystem', 'program', 'mcp', 'ai-directory', 'launch', 'x402', 'agent-registry', '3d', 'awesome-list', 'press', 'crypto'];
 
 export function load() {
 	return JSON.parse(readFileSync(DATA, 'utf8'));

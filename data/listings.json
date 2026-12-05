@@ -503,7 +503,8 @@
 			"status": "not_listed",
 			"url": null,
 			"evidence": "Searched, no listing found",
-			"checked": "2026-10-11"
+			"checked": "2026-10-11",
+			"next": "Tier 1: submit at theresanaiforthat.com/submit with the copy in docs/launch-directories-kit.md (paid listing; owner decides the spend)"
 		},
 		{
 			"id": "futurepedia",
@@ -512,7 +513,8 @@
 			"status": "not_listed",
 			"url": null,
 			"evidence": "Searched, no listing found",
-			"checked": "2026-10-11"
+			"checked": "2026-12-05",
+			"next": "Tier 1: submit through the form linked from futurepedia.io with the copy in docs/launch-directories-kit.md"
 		},
 		{
 			"id": "alternativeto",
@@ -531,7 +533,8 @@
 			"status": "not_listed",
 			"url": null,
 			"evidence": "Searched, no listing found",
-			"checked": "2026-10-11"
+			"checked": "2026-10-11",
+			"next": "Tier 1: submit at toolify.ai/submit with the copy in docs/launch-directories-kit.md (paid listing; owner decides the spend)"
 		},
 		{
 			"id": "saashub",
@@ -559,7 +562,8 @@
 			"status": "unverified",
 			"url": "https://www.producthunt.com/products/three-ws",
 			"evidence": "Fetch 404 at guessed slug",
-			"checked": "2026-10-11"
+			"checked": "2026-10-11",
+			"next": "Tier 1: full launch Tuesday to Thursday at 00:01 PT with the draft in docs/short-form-venue-kit-2026-09.md section 2 and the plan in docs/launch-directories-kit.md"
 		},
 		{
 			"id": "npm-three-ws-scope",
@@ -1355,7 +1359,7 @@
 			"status": "not_listed",
 			"url": "https://www.futuretools.io/?search=three.ws",
 			"evidence": "Server-rendered site search for three.ws contains no three.ws tool",
-			"next": "Submit Forge through the free form; waitlist tools are rejected, Forge has none",
+			"next": "Tier 1: submit Forge free at futuretools.io/submit-a-tool with the copy in docs/launch-directories-kit.md; waitlist tools are rejected, Forge has none",
 			"checked": "2026-12-05"
 		},
 		{
@@ -1376,6 +1380,416 @@
 			"url": null,
 			"evidence": "wellfound.com/company/three-ws returns 404",
 			"next": "Create the company profile when three.ws hires",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "hacker-news-show-hn",
+			"name": "Hacker News (Show HN)",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Show HN draft written (docs/short-form-venue-kit-2026-09.md section 1); not yet posted",
+			"next": "Tier 1: submit at news.ycombinator.com/submit with the copy in docs/launch-directories-kit.md, then answer comments for six hours",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "indie-hackers",
+			"name": "Indie Hackers",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Site blocks automated fetches (bot check on 2026-12-05); search it by hand before submitting",
+			"next": "Tier 1: submit at indiehackers.com/products with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "peerlist-launchpad",
+			"name": "Peerlist Launchpad",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Site blocks automated fetches (bot check on 2026-12-05); search it by hand before submitting",
+			"next": "Tier 1: submit at peerlist.io/launchpad with the copy in docs/launch-directories-kit.md (needs a Peerlist profile first)",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "uneed",
+			"name": "Uneed",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; free waiting line, launch-day upvote score keeps the dofollow link",
+			"next": "Tier 1: submit at uneed.best/submit-a-tool with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "open-launch",
+			"name": "Open Launch",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its pricing page",
+			"next": "Tier 1: submit at open-launch.com/projects/submit with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "fazier",
+			"name": "Fazier",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page",
+			"next": "Tier 2: submit at fazier.com/submit with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "twelve-tools",
+			"name": "Twelve Tools",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its submit page",
+			"next": "Tier 2: submit at twelve.tools/submit with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "startup-fame",
+			"name": "Startup Fame",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Site blocks automated fetches (bot check on 2026-12-05); search it by hand before submitting",
+			"next": "Tier 2: submit at startupfa.me/submit with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "smol-launch",
+			"name": "Smol Launch",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page",
+			"next": "Tier 2: submit at smollaunch.com/submit with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "tiny-launch",
+			"name": "TinyLaunch",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page",
+			"next": "Tier 2: submit at tinylaunch.com/submit with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "peerpush",
+			"name": "PeerPush",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its pricing page",
+			"next": "Tier 2: submit at peerpush.com/submit with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "openhunts",
+			"name": "OpenHunts",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its pricing page",
+			"next": "Tier 2: submit at openhunts.com/projects/submit with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "startupbase",
+			"name": "StartupBase",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its launch page",
+			"next": "Tier 2: submit at startupbase.io/launch with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "launch-llama-tools",
+			"name": "Launch Llama Tools",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its submit page",
+			"next": "Tier 2: submit at tools.launchllama.co/submit with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "nick-launches",
+			"name": "Nick Launches",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page",
+			"next": "Tier 2: submit at nicklaunches.com/submit/ with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "turbo0",
+			"name": "Turbo0",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its pricing page",
+			"next": "Tier 2: submit at turbo0.com/submit with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "launchigniter",
+			"name": "LaunchIgniter",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its pricing page",
+			"next": "Tier 2: submit at launchigniter.com/submit with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "aura-plus-plus",
+			"name": "Aura++",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page",
+			"next": "Tier 2: submit at auraplusplus.com/projects/submit with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "tiny-startups",
+			"name": "Tiny Startups",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page",
+			"next": "Tier 2: submit at tinystartups.com/submit with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "foundrlist",
+			"name": "FoundrList",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page",
+			"next": "Tier 2: submit at foundrlist.com with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "scroll-launch",
+			"name": "ScrollLaunch",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its pricing page",
+			"next": "Tier 2: submit at scrolllaunch.com/dashboard/products/new with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "startup-fast",
+			"name": "Startup Fast",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its submit page",
+			"next": "Tier 2: submit at startupfa.st/submit with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "nxgn-tools",
+			"name": "NxGn Tools",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page",
+			"next": "Tier 2: submit at nxgntools.com/launching with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "versily",
+			"name": "Versily",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page",
+			"next": "Tier 2: submit at versily.com (sign up, then add a product) with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "pitchwall",
+			"name": "PitchWall",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page",
+			"next": "Tier 2: submit at pitchwall.co/submit with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "dang-ai",
+			"name": "Dang AI",
+			"category": "ai-directory",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its pricing page",
+			"next": "Tier 2: submit at dang.ai/submit with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "findly-tools",
+			"name": "Findly Tools",
+			"category": "ai-directory",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its pricing page",
+			"next": "Tier 2: submit at findly.tools/submit with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "tool-pilot",
+			"name": "ToolPilot",
+			"category": "ai-directory",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page",
+			"next": "Tier 2: submit at toolpilot.ai/pages/submit-your-ai-tool with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "toolfame",
+			"name": "ToolFame",
+			"category": "ai-directory",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its pricing page",
+			"next": "Tier 2: submit at toolfame.com/submit with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "show-me-best-ai",
+			"name": "ShowMeBest.ai",
+			"category": "ai-directory",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its submit page",
+			"next": "Tier 2: submit at showmebest.ai/submit with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "neeed-directory",
+			"name": "Neeed Directory",
+			"category": "ai-directory",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its pricing page",
+			"next": "Tier 2: submit at neeed.directory/submit with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "open-tools",
+			"name": "OpenTools",
+			"category": "ai-directory",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page",
+			"next": "Tier 2: submit at opentools.ai/friends/launch-tool with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "magicbox-tools",
+			"name": "MagicBox.tools",
+			"category": "ai-directory",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page",
+			"next": "Tier 2: submit at magicbox.tools/submit with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "uno-directory",
+			"name": "Uno Directory",
+			"category": "ai-directory",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page",
+			"next": "Tier 2: submit at uno.directory/submit with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "software-suggest",
+			"name": "SoftwareSuggest",
+			"category": "ai-directory",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page",
+			"next": "Tier 3: submit at softwaresuggest.com/vendors with the copy in docs/launch-directories-kit.md and the shared profile in marketing/review-sites/README.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "software-world",
+			"name": "SoftwareWorld",
+			"category": "ai-directory",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Site blocks automated fetches (bot check on 2026-12-05); search it by hand before submitting",
+			"next": "Tier 3: submit at softwareworld.co with the copy in docs/launch-directories-kit.md and the shared profile in marketing/review-sites/README.md",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "betalist",
+			"name": "BetaList",
+			"category": "launch",
+			"status": "not_listed",
+			"url": null,
+			"evidence": "Not a fit: it features pre-launch startups for early access, and three.ws is live",
+			"next": "Skip (see the skip list in docs/launch-directories-kit.md)",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "trustmrr",
+			"name": "TrustMRR",
+			"category": "launch",
+			"status": "not_listed",
+			"url": null,
+			"evidence": "Not a fit: a marketplace for buying and selling startups on verified revenue",
+			"next": "Skip (see the skip list in docs/launch-directories-kit.md)",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "sideprojectors",
+			"name": "SideProjectors",
+			"category": "launch",
+			"status": "not_listed",
+			"url": null,
+			"evidence": "Not a fit: a marketplace for selling side projects",
+			"next": "Skip (see the skip list in docs/launch-directories-kit.md)",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "startupblink",
+			"name": "StartupBlink",
+			"category": "ecosystem",
+			"status": "not_listed",
+			"url": null,
+			"evidence": "Not a fit: a startup-ecosystem ranking map, not a product discovery site",
+			"next": "Skip (see the skip list in docs/launch-directories-kit.md)",
+			"checked": "2026-12-05"
+		},
+		{
+			"id": "clutch",
+			"name": "Clutch",
+			"category": "ai-directory",
+			"status": "not_listed",
+			"url": null,
+			"evidence": "Not a fit: a directory of agencies and service providers, not software products",
+			"next": "Skip (see the skip list in docs/launch-directories-kit.md)",
 			"checked": "2026-12-05"
 		}
 	]

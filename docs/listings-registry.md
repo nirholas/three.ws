@@ -4,7 +4,7 @@
 
 Every place three.ws is listed, submitted to, or known to be absent from. This is the master index; the prose record with announcements and context is [listings.md](./listings.md), and the action list for stuck items is [partners/opportunities.md](./partners/opportunities.md).
 
-**145 tracked surfaces.** 61 live, 17 pr open, 2 submitted, pending, 13 ready to submit, 15 not listed, 22 declined or closed, 15 unverified.
+**186 tracked surfaces.** 61 live, 17 pr open, 2 submitted, pending, 49 ready to submit, 20 not listed, 22 declined or closed, 15 unverified.
 
 Maintain it:
 
@@ -128,21 +128,66 @@ A `live` entry is only ever set after the page was fetched and rendered three.ws
 | [Trendshift](https://trendshift.io/repositories/38279) | Live | Profile for nirholas/three.ws |  | 2026-10-11 |
 | [OpenAI Cookbook](https://github.com/openai/openai-cookbook/pull/2874) | PR open | PR #2874 open since 2026-07-21, unmerged, review required | Revival steps in docs/openai-listing-channels.md | 2026-09-16 |
 | [NVIDIA Accelerated Apps Catalog](https://marketplace.nvidia.com/en-us/enterprise/applications/) | Submitted, pending | Requested 2026-09-04; NVIDIA replied 2026-09-14; portal record saved 2026-10-25; NVIDIA App Publishing reviewing it and asked for the exact product name on 2026-11-25; not yet in the public catalog | Deploy, rename the portal record to Forge: AI 3D Model Generator, then send the reply in docs/nvidia-apps-catalog-request.md | 2026-11-25 |
+| Dang AI | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its pricing page | Tier 2: submit at dang.ai/submit with the copy in docs/launch-directories-kit.md | 2026-12-05 |
+| Findly Tools | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its pricing page | Tier 2: submit at findly.tools/submit with the copy in docs/launch-directories-kit.md | 2026-12-05 |
 | G2 (also Capterra, GetApp, Software Advice) | Ready to submit | No profile submitted (marketing/review-sites/README.md, 2026-11-28). G2 now runs all four marketplaces, so one profile covers them; copy, logos and six screenshots are ready in that kit | Owner creates the profile at sell.g2.com/create-a-profile with a @three.ws email | 2026-12-05 |
+| MagicBox.tools | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page | Tier 2: submit at magicbox.tools/submit with the copy in docs/launch-directories-kit.md | 2026-12-05 |
 | Meta Muse Connector Platform | Ready to submit | Studio MCP server meets the gates: OAuth 2.1 with PKCE, 3600s access tokens, enforced read-only grant, no money-movement tools, /.well-known/muse-challenge/ served from env | Owner submits as Existing MCP at platform.muse.ai using docs/muse-connector.md, then sets MUSE_CHALLENGE_TOKEN on three-ws-api | 2026-11-28 |
+| Neeed Directory | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its pricing page | Tier 2: submit at neeed.directory/submit with the copy in docs/launch-directories-kit.md | 2026-12-05 |
 | [NVIDIA NGC Catalog](https://catalog.ngc.nvidia.com/) | Ready to submit | EULA prerequisite closed; one build and the partner legal agreement remain | See docs/nvidia-ngc-listing.md | 2026-09-16 |
 | OpenAI Plugin Directory (ChatGPT + Codex) | Ready to submit | Public OAuth 2.1 MCP server meets the gate; submission not yet made | Submit via the kit in docs/openai-listing-channels.md | 2026-09-16 |
 | OpenAI Showcase Gallery | Ready to submit | Open web form, no repo gate; not yet submitted | Submit the form (docs/openai-listing-channels.md) | 2026-09-16 |
+| OpenTools | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page | Tier 2: submit at opentools.ai/friends/launch-tool with the copy in docs/launch-directories-kit.md | 2026-12-05 |
+| ShowMeBest.ai | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its submit page | Tier 2: submit at showmebest.ai/submit with the copy in docs/launch-directories-kit.md | 2026-12-05 |
+| SoftwareSuggest | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page | Tier 3: submit at softwaresuggest.com/vendors with the copy in docs/launch-directories-kit.md and the shared profile in marketing/review-sites/README.md | 2026-12-05 |
+| SoftwareWorld | Ready to submit | Site blocks automated fetches (bot check on 2026-12-05); search it by hand before submitting | Tier 3: submit at softwareworld.co with the copy in docs/launch-directories-kit.md and the shared profile in marketing/review-sites/README.md | 2026-12-05 |
 | SourceForge business software directory | Ready to submit | No page submitted (marketing/review-sites/README.md, 2026-11-28); copy and screenshots ready in that kit | Owner submits at sourceforge.net/software/vendors/new early, the review queue has run past four weeks | 2026-12-05 |
+| ToolFame | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its pricing page | Tier 2: submit at toolfame.com/submit with the copy in docs/launch-directories-kit.md | 2026-12-05 |
+| ToolPilot | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page | Tier 2: submit at toolpilot.ai/pages/submit-your-ai-tool with the copy in docs/launch-directories-kit.md | 2026-12-05 |
+| Uno Directory | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page | Tier 2: submit at uno.directory/submit with the copy in docs/launch-directories-kit.md | 2026-12-05 |
 | AlternativeTo | Not listed | Searched, no listing found | Create the account first (it must be 7 days old to add software), then list three.ws from the shared profile in marketing/review-sites/README.md | 2026-10-11 |
-| [Future Tools](https://www.futuretools.io/?search=three.ws) | Not listed | Server-rendered site search for three.ws contains no three.ws tool | Submit Forge through the free form; waitlist tools are rejected, Forge has none | 2026-12-05 |
-| Futurepedia | Not listed | Searched, no listing found |  | 2026-10-11 |
+| Clutch | Not listed | Not a fit: a directory of agencies and service providers, not software products | Skip (see the skip list in docs/launch-directories-kit.md) | 2026-12-05 |
+| [Future Tools](https://www.futuretools.io/?search=three.ws) | Not listed | Server-rendered site search for three.ws contains no three.ws tool | Tier 1: submit Forge free at futuretools.io/submit-a-tool with the copy in docs/launch-directories-kit.md; waitlist tools are rejected, Forge has none | 2026-12-05 |
+| Futurepedia | Not listed | Searched, no listing found | Tier 1: submit through the form linked from futurepedia.io with the copy in docs/launch-directories-kit.md | 2026-12-05 |
 | SaaSHub | Not listed | Searched, no listing found | Submit free at saashub.com/services/submit from the shared profile in marketing/review-sites/README.md, then verify ownership | 2026-10-11 |
 | [Startup Stash](https://startupstash.com/?s=three.ws) | Not listed | Site search for three.ws: "No matches" | Optional, see marketing/growth/directory-list-triage-2026-12-05.md (Tier 2) | 2026-12-05 |
-| There's An AI For That | Not listed | Searched, no listing found |  | 2026-10-11 |
-| Toolify | Not listed | Searched, no listing found |  | 2026-10-11 |
+| There's An AI For That | Not listed | Searched, no listing found | Tier 1: submit at theresanaiforthat.com/submit with the copy in docs/launch-directories-kit.md (paid listing; owner decides the spend) | 2026-10-11 |
+| Toolify | Not listed | Searched, no listing found | Tier 1: submit at toolify.ai/submit with the copy in docs/launch-directories-kit.md (paid listing; owner decides the spend) | 2026-10-11 |
 | [Crunchbase](https://www.crunchbase.com/organization/three-ws) | Unverified | Fetch 403 |  | 2026-10-11 |
-| [Product Hunt product page](https://www.producthunt.com/products/three-ws) | Unverified | Fetch 404 at guessed slug |  | 2026-10-11 |
+| [Product Hunt product page](https://www.producthunt.com/products/three-ws) | Unverified | Fetch 404 at guessed slug | Tier 1: full launch Tuesday to Thursday at 00:01 PT with the draft in docs/short-form-venue-kit-2026-09.md section 2 and the plan in docs/launch-directories-kit.md | 2026-10-11 |
+
+## Startup launch platforms
+
+| Surface | Status | Evidence | Next | Checked |
+|---|---|---|---|---|
+| Aura++ | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page | Tier 2: submit at auraplusplus.com/projects/submit with the copy in docs/launch-directories-kit.md | 2026-12-05 |
+| Fazier | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page | Tier 2: submit at fazier.com/submit with the copy in docs/launch-directories-kit.md | 2026-12-05 |
+| FoundrList | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page | Tier 2: submit at foundrlist.com with the copy in docs/launch-directories-kit.md | 2026-12-05 |
+| Hacker News (Show HN) | Ready to submit | Show HN draft written (docs/short-form-venue-kit-2026-09.md section 1); not yet posted | Tier 1: submit at news.ycombinator.com/submit with the copy in docs/launch-directories-kit.md, then answer comments for six hours | 2026-12-05 |
+| Indie Hackers | Ready to submit | Site blocks automated fetches (bot check on 2026-12-05); search it by hand before submitting | Tier 1: submit at indiehackers.com/products with the copy in docs/launch-directories-kit.md | 2026-12-05 |
+| Launch Llama Tools | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its submit page | Tier 2: submit at tools.launchllama.co/submit with the copy in docs/launch-directories-kit.md | 2026-12-05 |
+| LaunchIgniter | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its pricing page | Tier 2: submit at launchigniter.com/submit with the copy in docs/launch-directories-kit.md | 2026-12-05 |
+| Nick Launches | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page | Tier 2: submit at nicklaunches.com/submit/ with the copy in docs/launch-directories-kit.md | 2026-12-05 |
+| NxGn Tools | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page | Tier 2: submit at nxgntools.com/launching with the copy in docs/launch-directories-kit.md | 2026-12-05 |
+| Open Launch | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its pricing page | Tier 1: submit at open-launch.com/projects/submit with the copy in docs/launch-directories-kit.md | 2026-12-05 |
+| OpenHunts | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its pricing page | Tier 2: submit at openhunts.com/projects/submit with the copy in docs/launch-directories-kit.md | 2026-12-05 |
+| Peerlist Launchpad | Ready to submit | Site blocks automated fetches (bot check on 2026-12-05); search it by hand before submitting | Tier 1: submit at peerlist.io/launchpad with the copy in docs/launch-directories-kit.md (needs a Peerlist profile first) | 2026-12-05 |
+| PeerPush | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its pricing page | Tier 2: submit at peerpush.com/submit with the copy in docs/launch-directories-kit.md | 2026-12-05 |
+| PitchWall | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page | Tier 2: submit at pitchwall.co/submit with the copy in docs/launch-directories-kit.md | 2026-12-05 |
+| ScrollLaunch | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its pricing page | Tier 2: submit at scrolllaunch.com/dashboard/products/new with the copy in docs/launch-directories-kit.md | 2026-12-05 |
+| Smol Launch | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page | Tier 2: submit at smollaunch.com/submit with the copy in docs/launch-directories-kit.md | 2026-12-05 |
+| Startup Fame | Ready to submit | Site blocks automated fetches (bot check on 2026-12-05); search it by hand before submitting | Tier 2: submit at startupfa.me/submit with the copy in docs/launch-directories-kit.md | 2026-12-05 |
+| Startup Fast | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its submit page | Tier 2: submit at startupfa.st/submit with the copy in docs/launch-directories-kit.md | 2026-12-05 |
+| StartupBase | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its launch page | Tier 2: submit at startupbase.io/launch with the copy in docs/launch-directories-kit.md | 2026-12-05 |
+| Tiny Startups | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page | Tier 2: submit at tinystartups.com/submit with the copy in docs/launch-directories-kit.md | 2026-12-05 |
+| TinyLaunch | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page | Tier 2: submit at tinylaunch.com/submit with the copy in docs/launch-directories-kit.md | 2026-12-05 |
+| Turbo0 | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its pricing page | Tier 2: submit at turbo0.com/submit with the copy in docs/launch-directories-kit.md | 2026-12-05 |
+| Twelve Tools | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; $0 tier on its submit page | Tier 2: submit at twelve.tools/submit with the copy in docs/launch-directories-kit.md | 2026-12-05 |
+| Uneed | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page; free waiting line, launch-day upvote score keeps the dofollow link | Tier 1: submit at uneed.best/submit-a-tool with the copy in docs/launch-directories-kit.md | 2026-12-05 |
+| Versily | Ready to submit | Not on the site: probe of the common product URL patterns on 2026-12-05 found no three.ws page | Tier 2: submit at versily.com (sign up, then add a product) with the copy in docs/launch-directories-kit.md | 2026-12-05 |
+| BetaList | Not listed | Not a fit: it features pre-launch startups for early access, and three.ws is live | Skip (see the skip list in docs/launch-directories-kit.md) | 2026-12-05 |
+| SideProjectors | Not listed | Not a fit: a marketplace for selling side projects | Skip (see the skip list in docs/launch-directories-kit.md) | 2026-12-05 |
+| TrustMRR | Not listed | Not a fit: a marketplace for buying and selling startups on verified revenue | Skip (see the skip list in docs/launch-directories-kit.md) | 2026-12-05 |
 
 ## Developer registries and stores
 
@@ -184,6 +229,7 @@ A `live` entry is only ever set after the page was fetched and rendered three.ws
 | Airtable Marketplace | Ready to submit | Forge 3D Models extension (Blocks SDK) turns record prompts into GLB models; 39 tests, npm audit clean, real-browser run against production saved a model; listing copy, icons, screenshots, reviewer script and example base in integrations/airtable/SUBMITTING.md | Owner deploys the /api/forge CORS change for *.airtableblocks.com, builds the example base in a paid-plan workspace, then runs block submit per integrations/airtable/SUBMITTING.md | 2026-11-28 |
 | Slack Marketplace | Ready to submit | App manifest, login-free OAuth install, App Home, /slack landing page, privacy section 10c and the submission kit are built and tested | Owner runs npm run slack:app, approves the API and agent-gateway deploys, reaches 10 active workspaces, then submits using integrations/slack/SUBMITTING.md | 2026-11-28 |
 | Supabase partner catalog | Ready to submit | Forge integration (migrations, Edge Function, example client) passes 46 tests, a live production generation and an end-to-end run on a real local Supabase stack; docs page /docs/supabase and the application kit are written | Owner pushes and deploys so three.ws/docs/supabase is live, then applies as an Integration Partner using integrations/supabase/SUBMITTING.md | 2026-11-28 |
+| StartupBlink | Not listed | Not a fit: a startup-ecosystem ranking map, not a product discovery site | Skip (see the skip list in docs/launch-directories-kit.md) | 2026-12-05 |
 
 ## Press, blogs and media
 

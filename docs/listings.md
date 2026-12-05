@@ -196,5 +196,6 @@ Subscribe via RSS to track new listings, integrations, and protocol updates.
 - [AWS Marketplace](/docs/aws-marketplace): the AWS listing and entitlement-issued x402 API keys
 - [Syndication](/docs/syndication): how announcements flow to HackerNoon and other channels
 - [Publishing program, September 2026](./publishing-program-2026-09.md): the venue matrix, running order, and per-venue rules for the current writing push
+- [Launch directories kit](./launch-directories-kit.md): 50 launch platforms and tool directories in three tiers, with submit URLs, paste-ready copy, and per-directory tracking links
 - [x402 protocol](/docs/x402): the payment rail behind the paid endpoints these listings distribute
 - [Introduction](/docs/introduction): the full technical picture of the platform being listed
