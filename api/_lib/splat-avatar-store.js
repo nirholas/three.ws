@@ -157,6 +157,28 @@ export async function inspectSplatAvatarObject(storageKey, sizeBytes, { readRang
 	return validateSplatAvatarJson(parsed.json, { sizeBytes });
 }
 
+/**
+ * True when a stored GLB carries the splat-avatar extension. handleCreate uses
+ * it to refuse a scan uploaded without the consent and safety block. Reads the
+ * JSON chunk only; an unreadable object answers false and the normal create
+ * path decides what to do with it.
+ */
+export async function glbCarriesSplatAvatar(storageKey, sizeBytes, { readRange = getObjectRange } = {}) {
+	try {
+		let parsed = readGlbJsonPrefix(await readRange(storageKey, Math.min(INITIAL_PREFIX, sizeBytes)));
+		if (!parsed.json && parsed.need > 0 && parsed.need <= MAX_JSON_BYTES) {
+			parsed = readGlbJsonPrefix(await readRange(storageKey, parsed.need));
+		}
+		const json = parsed.json;
+		return !!json && ((Array.isArray(json.extensionsUsed) && json.extensionsUsed.includes(SPLAT_AVATAR_EXTENSION)) || !!json.extensions?.[SPLAT_AVATAR_EXTENSION]);
+	} catch {
+		return false;
+	}
+}
+
+/** source_meta keys only the server writes: a client cannot claim a screened scan. */
+export const SERVER_OWNED_META_KEYS = Object.freeze(['kind', SPLAT_AVATAR_KIND, 'likeness_consent']);
+
 /** Decode the browser's renders: data:image/(jpeg|png);base64 URLs, each bounded. */
 export function parseModerationViews(views) {
 	if (!Array.isArray(views) || !views.length) {

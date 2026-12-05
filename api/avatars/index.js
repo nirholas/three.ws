@@ -15,7 +15,13 @@ import { parse, createAvatarBody } from '../_lib/validate.js';
 import { recordEvent } from '../_lib/usage.js';
 import { markActivated } from '../_lib/activation.js';
 import { dispatchWebhooks } from '../_lib/webhook-dispatch.js';
-import { prepareSplatAvatarCreate, alertSplatAvatarBlocked, SplatAvatarError } from '../_lib/splat-avatar-store.js';
+import {
+	prepareSplatAvatarCreate,
+	alertSplatAvatarBlocked,
+	glbCarriesSplatAvatar,
+	SplatAvatarError,
+	SERVER_OWNED_META_KEYS,
+} from '../_lib/splat-avatar-store.js';
 import { z } from 'zod';
 
 const createWithStorage = createAvatarBody.extend({
@@ -85,6 +91,10 @@ async function handleCreate(req, res) {
 	// A scanned splat avatar: validate the stored file, record the likeness
 	// consent, and screen the renders before deciding how visible it may be.
 	let splat = null;
+	for (const key of SERVER_OWNED_META_KEYS) delete body.source_meta?.[key];
+	if (!body.splat_avatar && (await glbCarriesSplatAvatar(body.storage_key, body.size_bytes))) {
+		return error(res, 400, 'splat_avatar_consent_required', 'this GLB is a scanned splat avatar: create it from /splat-avatar so the likeness consent and safety screen are recorded');
+	}
 	if (body.splat_avatar) {
 		try {
 			splat = await prepareSplatAvatarCreate({
