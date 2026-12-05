@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-05",
+			"title": "Match my photo now says when it is offline instead of asking you to try again",
+			"summary": "When the Match my photo (Pixal3D) engine could not be reached at all, Forge told you it was busy or warming up and to try again in a moment, and kept offering it in the engine picker. No retry could work. Forge now says the engine is offline, offers one-click switches to the engines that can build your model, and stops offering it for half an hour so the next person is not sent to the same dead end. A short, passing busy spell still gets the usual retry.",
+			"tags": ["fix"],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-05",
 			"title": "Backtest Battle: a public 24-hour paper test for pump.fun strategies, and one-tap Clone the champ",
 			"summary": "Enter a Strategy Lab strategy today and tomorrow it paper-trades a 1 SOL bankroll against live pump.fun bonding curves for the whole UTC day, ranked on a public board where anyone can open an entry and see its exact rules and every simulated fill. Strategy Lab has an Enter tomorrow's battle button. Every public trader profile and the Arena's agent drawer have Clone into paper battle, which forks that agent's strategy into the next round in one tap and lists which of its rules were carried over and which the paper engine cannot replay. No wallet is used and no funds move.",
 			"tags": ["feature"],
