@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-05",
+			"title": "Photoreal splat avatars now walk, wave and talk",
+			"summary": "Gaussian-splat avatars, the photoreal bodies made from scans, are no longer frozen statues. Load one in the viewer or put it in an agent-3d tag and it plays the same idle, walk and wave animations as any other avatar, and moves through its talk state while it speaks. Each splat follows the skeleton on the graphics card, so a 300,000-splat body costs about 0.2 ms of animation work per frame. Phones and small tablets get a lighter 150,000-splat version that keeps the most visible detail. Avatars made with the open gaussian-vrm tool (.gvrm files) load too: the viewer converts them in the background. If your device cannot draw splats, the avatar still appears as a plain body instead of a blank space.",
+			"tags": ["feature"],
+			"link": "/docs/splat-avatars"
+		},
+		{
+			"date": "2026-12-05",
 			"title": "Avatar skin now glows like skin instead of plastic",
 			"summary": "Avatars rendered by the main viewer and the agent-3d embed now get screen-space subsurface scattering on their skin. Light bleeds a little way under the surface, softening shadow edges on the face and neck and warming them toward red, while highlights stay sharp and hair, eyes and the background are left alone. It runs on the default WebGL2 renderer and is skipped on low-power devices. Turn it off with realism=off on the page or on the agent-3d tag, or choose features with a list such as realism=\"sss,eyes\". The same release adds the shared plumbing the next realism features plug into.",
 			"tags": ["feature", "improvement"]
