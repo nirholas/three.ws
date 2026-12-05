@@ -29,11 +29,12 @@ import { MeshPhysicalMaterial } from 'three';
 // "underscore/hyphen/whitespace/end/(optional left|right suffix)" on the
 // other — mesh names glue words together with no separator before a L/R
 // suffix ("EyeLeft", "HairBack"), so the trailing boundary can't require a
-// hard separator the way the leading one can.
+// hard separator the way the leading one can. Eye and hair words also take a
+// plural ("Eyes" on the parametric template, "Eyelashes", "Eyebrows").
 export const SKIN_NAME_RE = /(^|[_\s-])(skin|body|face|head|torso|arm|leg|hand|feet|foot)(?=[_\s-]|$)/i;
 export const WOLF3D_SKIN_RE = /wolf3d_skin|wolf3d_body|wolf3d_head/i;
-export const EYE_NAME_RE = /(^|[_\s-])(eye|cornea|iris|sclera)(left|right)?(?=[_\s-]|$)/i;
-export const HAIR_NAME_RE = /(^|[_\s-])(hair|eyebrow|eyelash|beard|fur)(left|right|back|front)?(?=[_\s-]|$)/i;
+export const EYE_NAME_RE = /(^|[_\s-])(eye|cornea|iris|sclera)(s|es)?(left|right)?(?=[_\s-]|$)/i;
+export const HAIR_NAME_RE = /(^|[_\s-])(hair|eyebrow|eyelash|beard|fur)(s|es)?(left|right|back|front)?(?=[_\s-]|$)/i;
 export const TEETH_NAME_RE = /(^|[_\s-])(teeth|tongue|mouth)(?=[_\s-]|$)/i;
 
 function nameOf(node) {

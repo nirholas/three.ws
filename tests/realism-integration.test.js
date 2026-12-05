@@ -1,0 +1,208 @@
+// Integration of the whole render-realism stack (orders 888 to 892) on real
+// avatar files. Each feature has its own unit suite; this one loads the
+// default avatar, the parametric template and the MHR template through the
+// real GLTFLoader, runs the viewer's own two passes (base material realism,
+// then the feature registry), and walks every combination of the four realism
+// keys on the SAME loaded avatar, in an order that switches features both on
+// and off. After every step the patches on every material must match the
+// switches exactly: nothing left behind by a feature that was turned off,
+// nothing on a mesh class the feature does not own, and a distinct program
+// cache key per patch set so three.js never reuses a stale shader.
+//
+// Textures are stripped from the GLB before parsing (node has no image
+// decoder); meshes, names, materials and the BIN chunk are the real file,
+// meshopt-decoded with the decoder the viewer itself uses.
+
+import { describe, it, expect, beforeAll } from 'vitest';
+import { readFileSync, existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { applyAvatarMaterialRealism, classifyAvatarNode, looksLikeAvatarMesh } from '../src/shared/avatar-material-realism.js';
+import { applyRealismFeatures, listRealismFeatures } from '../src/shared/realism/features.js';
+import { resolveRealismOptions, REALISM_KEYS } from '../src/shared/realism/options.js';
+import { listMaterialPatches } from '../src/shared/realism/material-hooks.js';
+
+// `classes` is the set of realism classes each file really contains, read from
+// its mesh and material names: a template whose eyes or hair silently fall
+// through the classifier ships without that feature.
+const AVATARS = [
+	{ name: 'viewer default (cz)', path: 'public/avatars/cz.glb', classes: ['skin'] },
+	{ name: 'wolf3d default', path: 'public/avatars/default.glb', classes: ['skin', 'eye', 'hair', 'teeth'] },
+	{ name: 'parametric', path: 'public/avatars/parametric-base.glb', classes: ['skin', 'eye', 'teeth'] },
+	{ name: 'mhr', path: 'workers/avatar-reconstruction/templates/mhr.glb', classes: ['skin', 'eye', 'teeth'] },
+];
+
+const GLB_MAGIC = 0x46546c67;
+const CHUNK_JSON = 0x4e4f534a;
+
+// Rewrite the GLB JSON chunk without images/textures/samplers and without the
+// material slots that point at them. The BIN chunk is kept byte for byte.
+function stripTextures(bytes) {
+	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+	if (view.getUint32(0, true) !== GLB_MAGIC) throw new Error('not a GLB');
+	const jsonLen = view.getUint32(12, true);
+	if (view.getUint32(16, true) !== CHUNK_JSON) throw new Error('first chunk is not JSON');
+	const json = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + jsonLen)));
+	delete json.images;
+	delete json.textures;
+	delete json.samplers;
+	const dropTextureRefs = (obj) => {
+		if (!obj || typeof obj !== 'object') return;
+		for (const k of Object.keys(obj)) {
+			const v = obj[k];
+			if (v && typeof v === 'object' && 'index' in v && /texture$/i.test(k)) delete obj[k];
+			else dropTextureRefs(v);
+		}
+	};
+	for (const m of json.materials || []) dropTextureRefs(m);
+	if (json.extensionsUsed) {
+		json.extensionsUsed = json.extensionsUsed.filter((e) => !/texture|KHR_texture_basisu|EXT_texture_webp/.test(e));
+	}
+	if (json.extensionsRequired) {
+		json.extensionsRequired = json.extensionsRequired.filter((e) => !/texture/.test(e));
+	}
+	let text = JSON.stringify(json);
+	while (text.length % 4) text += ' ';
+	const jsonBytes = new TextEncoder().encode(text);
+	const rest = bytes.subarray(20 + jsonLen);
+	const out = new Uint8Array(12 + 8 + jsonBytes.length + rest.length);
+	const ov = new DataView(out.buffer);
+	ov.setUint32(0, GLB_MAGIC, true);
+	ov.setUint32(4, 2, true);
+	ov.setUint32(8, out.length, true);
+	ov.setUint32(12, jsonBytes.length, true);
+	ov.setUint32(16, CHUNK_JSON, true);
+	out.set(jsonBytes, 20);
+	out.set(rest, 20 + jsonBytes.length);
+	return out.buffer;
+}
+
+function loadAvatar(path) {
+	const bytes = new Uint8Array(readFileSync(resolve(process.cwd(), path)));
+	return new Promise((res, rej) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(stripTextures(bytes), '', (g) => res(g.scene), rej));
+}
+
+// Mirrors Viewer._syncRealism on the WebGL2 backend: the base pass drops the
+// sheen stand-in only when the scattering pass really runs.
+function syncRealism(root, resolved) {
+	applyAvatarMaterialRealism(root, { sss: resolved.sss });
+	applyRealismFeatures(root, resolved, { backend: 'webgl', msaa: 4 });
+}
+
+function materialsByClass(root) {
+	const out = [];
+	root.traverse((node) => {
+		if (!node.isMesh || !node.material) return;
+		for (const material of Array.isArray(node.material) ? node.material : [node.material]) {
+			out.push({ node, material, cls: classifyAvatarNode({ name: node.name, material }) });
+		}
+	});
+	return out;
+}
+
+// What the registry should have installed on a material of class `cls` for
+// the switches `combo`: every feature whose class and key match.
+function expectedPatches(cls, combo, features) {
+	return features
+		.filter((f) => f.backends.includes('webgl') && f.classes.includes(cls) && combo[f.key])
+		.map((f) => f.id)
+		.sort();
+}
+
+// Every 4-bit combination, in Gray-code order (each step flips exactly one key,
+// so every feature is switched both on and off against every other state),
+// then back to all-on and all-off.
+function grayCombos() {
+	const combos = [];
+	for (let i = 0; i < 16; i++) {
+		const g = i ^ (i >> 1);
+		combos.push(Object.fromEntries(REALISM_KEYS.map((k, bit) => [k, !!(g & (1 << bit))])));
+	}
+	return combos;
+}
+
+const label = (combo) => REALISM_KEYS.filter((k) => combo[k]).join(',') || 'off';
+
+describe.each(AVATARS)('realism stack on the $name avatar', ({ path, classes: expectedClasses }) => {
+	let root;
+	const present = existsSync(resolve(process.cwd(), path));
+
+	beforeAll(async () => {
+		if (present) root = await loadAvatar(path);
+	}, 60000);
+
+	it('is a real avatar file the viewer would run the realism pass on', () => {
+		expect(present).toBe(true);
+		expect(looksLikeAvatarMesh(root)).toBe(true);
+		const classes = new Set(materialsByClass(root).map((m) => m.cls));
+		expect(classes.has('skin')).toBe(true);
+	});
+
+	it('classifies every eye, hair, skin and teeth mesh the file contains', () => {
+		const classes = [...new Set(materialsByClass(root).map((m) => m.cls).filter(Boolean))].sort();
+		expect(classes).toEqual([...expectedClasses].sort());
+	});
+
+	it('installs exactly the switched-on patches for all 16 combinations, in both directions', () => {
+		const features = listRealismFeatures();
+		const keysSeen = new Map();
+		for (const combo of [...grayCombos(), REALISM_KEYS.reduce((o, k) => ({ ...o, [k]: true }), {}), {}]) {
+			const resolved = resolveRealismOptions(Object.keys(combo).length ? combo : 'off');
+			// An object with explicit false keys is the same input the Viewer accepts.
+			for (const k of REALISM_KEYS) expect(resolved[k]).toBe(!!combo[k]);
+			syncRealism(root, resolved);
+			for (const { node, material, cls } of materialsByClass(root)) {
+				const got = listMaterialPatches(material).sort();
+				const want = cls ? expectedPatches(cls, resolved, features) : [];
+				expect(got, `${label(resolved)}: ${node.name} (${cls || 'unclassified'})`).toEqual(want);
+				if (got.length) {
+					const key = String(material.customProgramCacheKey());
+					const sig = `${material.type}:${got.join('+')}`;
+					// Same patch set -> same key; different patch sets never collide.
+					for (const [otherSig, otherKey] of keysSeen) {
+						if (otherSig.split(':')[0] !== material.type) continue;
+						if (otherSig === sig) continue;
+						expect(key, `${sig} vs ${otherSig}`).not.toBe(otherKey);
+					}
+					if (!keysSeen.has(sig)) keysSeen.set(sig, key);
+				}
+			}
+		}
+	});
+
+	it('leaves no patch at all after realism="off"', () => {
+		syncRealism(root, resolveRealismOptions(undefined));
+		syncRealism(root, resolveRealismOptions('off'));
+		for (const { material } of materialsByClass(root)) expect(listMaterialPatches(material)).toEqual([]);
+	});
+
+	it('runs every chained patch on one compile without a patch dropping another', () => {
+		syncRealism(root, resolveRealismOptions(undefined));
+		for (const { material, cls } of materialsByClass(root)) {
+			const ids = listMaterialPatches(material);
+			if (ids.length < 2) continue;
+			const shader = {
+				vertexShader: '#include <common>\n#include <begin_vertex>\n#include <project_vertex>\n#include <worldpos_vertex>\nvoid main(){}',
+				fragmentShader:
+					'#include <common>\n#include <map_fragment>\n#include <normal_fragment_maps>\n#include <roughnessmap_fragment>\n#include <lights_fragment_begin>\n#include <lights_fragment_end>\n#include <aomap_fragment>\n#include <opaque_fragment>\nvoid main(){}',
+				uniforms: {},
+				defines: {},
+			};
+			const before = shader.fragmentShader + shader.vertexShader;
+			material.onBeforeCompile(shader, {});
+			expect(shader.fragmentShader + shader.vertexShader, `${cls}: ${ids.join('+')}`).not.toBe(before);
+		}
+	});
+});
+
+describe('low-power devices', () => {
+	it('drop the full-screen SSS pass by default and keep the per-material features', () => {
+		const r = resolveRealismOptions(undefined, { lowPower: true });
+		expect(r).toEqual({ sss: false, skinDetail: true, eyes: true, hair: true });
+	});
+
+	it('keep SSS when the embed asks for it by name', () => {
+		expect(resolveRealismOptions('sss', { lowPower: true }).sss).toBe(true);
+	});
+});
