@@ -26,10 +26,13 @@ import { readSplatAvatarExtension } from './format.js';
 import { computeBoneSkinTransforms } from './binding.js';
 import { loadSpark } from '../splat-stage.js';
 
-// Splat budget on devices that viewerLooksLowPower() flags (integrated GPUs,
-// phones, low-memory machines). Measured in docs/splat-avatars.md: 300k
-// skinned splats hold 60 fps on a mid-range laptop GPU but not on an
-// integrated one, where 150k does.
+// Splat budget on devices that viewerLooksLowPower() flags (coarse pointer
+// with 4 or fewer cores or 4 GB or less memory: phones and small tablets).
+// Half the 300k desktop target, keeping the most visible splats. Spark's sort
+// and draw cost scale with the splat count while the per-frame bone update
+// does not (0.2 ms for 59 bones), so halving the count halves the work that
+// grows. docs/splat-avatars.md records the measurements and the open
+// real-GPU run.
 export const LOW_POWER_SPLAT_CAP = 150_000;
 
 // Canonical jaw bone names (glb-canonicalize.js output and common rigs).

@@ -80,6 +80,10 @@ The client half lives in `src/splat-generate.js` and reports each failure in its
 
 The **Your 360 photo** card replaces the flat stage colour with an equirectangular photo from any 360 camera. Drop a JPEG, PNG, WebP, AVIF, EXR or HDR file on the stage, pick one with the card, or paste a public `https://` link (also `?env=<https url>`). Rotation, blur and brightness are labelled sliders. The splat scene is untouched: only `scene.background` changes, and it is re-applied after every load because each load builds a fresh renderer. A link is remembered for the next visit; a local file never is. The same card and the same checks as the main viewer are described in [viewer.md](viewer.md#your-360-photo-as-the-environment).
 
+## Animated splat avatars
+
+The splat viewer shows static scenes. A splat *body* that walks, waves and talks is a splat avatar: a `THREEWS_splat_avatar` GLB whose splats are skinned to a rig, or a gaussian-vrm `.gvrm`, loaded by the main viewer and `<agent-3d src="...">` like any GLB avatar. It renders through the same Spark renderer, with dual-quaternion skinning on the GPU, and plays the standard idle, walk and wave clips. Low-power devices get a 150k splat budget. Format spec, measurements and tests: [Splat avatars](./splat-avatars.md). Making one from your own scan: [Splat avatar creator](./splat-avatar-creator.md).
+
 ## States and limits
 
 - **Idle**: prompts you to load a splat, drop a file, or try a sample.
@@ -92,6 +96,6 @@ The **Your 360 photo** card replaces the flat stage colour with an equirectangul
 ## Related
 
 - [/avatar-engines](https://three.ws/avatar-engines) surveys the photoreal capture engines (GaussianAvatars, HumanGaussian and peers) whose output this viewer renders.
-- [Avatar creation](./avatar-creation.md) and [avatar pipeline](./avatar-pipeline.md) cover the mesh (GLB) avatar path.
+- [Avatar creation](./avatar-creation.md) and [avatar pipeline](./avatar-pipeline.md) cover the mesh (GLB) avatar path; [splat avatars](./splat-avatars.md) cover animated splat bodies.
 - [Scene Capture](./capture.md) reconstructs point clouds from video, a related radiance-adjacent capture flow.
 - Pages: [/create](https://three.ws/create), [/scene](https://three.ws/scene).

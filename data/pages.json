@@ -4541,6 +4541,14 @@
 					"added": "2026-07-18"
 				},
 				{
+					"path": "/docs/splat-avatars",
+					"title": "Docs · Splat avatars (animated splat bodies)",
+					"description": "Animated, skinned Gaussian-splat avatars: the THREEWS_splat_avatar GLB format, .gvrm conversion, GPU dual-quaternion skinning on Spark, the idle, walk and wave clips, low-power splat budget, measurements and tests.",
+					"priority": 0.7,
+					"changefreq": "monthly",
+					"added": "2026-12-05"
+				},
+				{
 					"path": "/docs/capture",
 					"title": "Docs · Scene Capture (video to point cloud)",
 					"description": "Turn a phone video of any space into an explorable coloured 3D point cloud with feed-forward reconstruction, tunable sampling parameters, and live WebGL rendering.",

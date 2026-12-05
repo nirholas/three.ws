@@ -58,6 +58,7 @@ The public catalog at [/avatar-engines](https://three.ws/avatar-engines) ([`src/
 - Used for: porting the splat to skeleton binding logic (orders 897 and 898). The code is ported, not vendored as a dependency.
 - Attribution: "Binding approach from gaussian-vrm by naruya (MIT)."
 - Excluded: the `assets/` and `examples/assets/` directories (including `sotai.vrm`, the `.gvrm` and `.ply` scans and the FBX clips). The README says they are not covered by the MIT licence, are research-only, and may not be used, modified or redistributed without permission. The Google Drive sample avatars are separately MIT. Nothing from those directories ships, and no FBX clip is copied.
+- Test assets (order 897): `scripts/fetch-splat-avatar-samples.mjs` downloads the MIT Google Drive samples `sample4.gvrm` and `sample7.gvrm` into the gitignored `.cache/splat-avatars/` and writes `SOURCES.json` there with each file's Drive URL, byte size, SHA-256, fetch time and licence. Tests and the bench read them from that cache only. They are never committed, and since they are scans of real people, no render of them is committed either. The `.gvrm` reader (`src/splat-avatar/gvrm.js`) is written from the file layout, not copied from gaussian-vrm's loader, and gaussian-vrm's renderer is not used. `git ls-files | grep -i sotai` stays empty.
 
 ### Spark
 

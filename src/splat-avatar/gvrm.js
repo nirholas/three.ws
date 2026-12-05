@@ -34,9 +34,9 @@
 // the canonical animation clips the viewer plays on the rig.
 //
 // The stored PLY centres still have to agree with that to within a few
-// centimetres (measured on the public samples: median 4.5 cm, mostly a constant
-// offset left by the capture tool). A file whose centres land further away was
-// fitted to a different template, and is rejected rather than shown broken.
+// centimetres (measured on the public samples: median 3.1 cm on sample4 and
+// 3.8 cm on sample7). A file whose centres land further away was fitted to a
+// different template, and is rejected rather than shown broken.
 
 import { strFromU8, unzipSync } from 'fflate';
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';

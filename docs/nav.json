@@ -202,6 +202,10 @@
 					"path": "splat"
 				},
 				{
+					"label": "Splat avatars (animated splat bodies)",
+					"path": "splat-avatars"
+				},
+				{
 					"label": "Scene Capture (video to point cloud)",
 					"path": "capture"
 				},
