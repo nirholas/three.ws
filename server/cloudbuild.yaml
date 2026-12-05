@@ -135,6 +135,15 @@ steps:
               '--clear-vpc-connector',
               '--vpc-egress',
               'private-ranges-only',
+              # Session affinity makes Cloud Run stamp `Set-Cookie: GAESA=...` on
+              # every response that arrives without the cookie, and Cloud CDN will
+              # not store a response that sets a cookie. With it on (drift from the
+              # 2026-12 project move), crawlers, API and MCP clients and every
+              # first visit missed the edge even on immutable /assets/ chunks, and
+              # each miss was a billed Cloud Run request. Nothing here needs it:
+              # api/_lib/home/runtime.js is built for arbitrary instance routing.
+              # Turned off on 2026-12-05 (revision 00024); pinned so it stays off.
+              '--no-session-affinity',
           ]
 
 substitutions:
