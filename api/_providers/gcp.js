@@ -71,6 +71,19 @@
 import { fetchUpstream } from '../_lib/upstream-fetch.js';
 import { withSpan } from '../_lib/tracing.js';
 import { workerReadableUrl } from '../_lib/r2.js';
+import { isFrontEndRefusal } from '../_lib/forge-lane-health.js';
+
+// A failed worker answer as both raw text and parsed JSON (empty when it is not
+// JSON). Falls back to json() for a response that cannot be read as text.
+async function readFailureBody(response) {
+	if (typeof response.text !== 'function') return { text: '', data: await response.json().catch(() => ({})) };
+	const text = await response.text().catch(() => '');
+	try {
+		return { text, data: text ? JSON.parse(text) : {} };
+	} catch {
+		return { text, data: {} };
+	}
+}
 
 function readEnv(name) {
 	if (typeof process !== 'undefined' && process.env?.[name]) return process.env[name];
@@ -873,13 +886,23 @@ export function createRegenProvider({ reconstructUrl } = {}) {
 				);
 			}
 
-			const data = await response.json().catch(() => ({}));
 			if (!response.ok) {
+				// Read the failure as text: Google's own front-end 404 is an HTML page,
+				// and it means the service will not take requests from here at all
+				// (internal-only ingress, or removed). No retry can succeed, so it is
+				// flagged for the caller to report the lane offline.
+				const { text, data } = await readFailureBody(response);
+				const frontEndRefusal = isFrontEndRefusal(response.status, response.headers?.get?.('content-type'), text);
 				throw Object.assign(
-					new Error(data?.detail || data?.error || `gcp service returned ${response.status}`),
-					{ code: 'provider_error', status: 502, providerStatus: response.status },
+					new Error(
+						frontEndRefusal
+							? `gcp ${mode} service refused the request at Google's front end (not reachable from this service)`
+							: data?.detail || data?.error || `gcp service returned ${response.status}`,
+					),
+					{ code: 'provider_error', status: 502, providerStatus: response.status, ...(frontEndRefusal ? { frontEndRefusal: true } : {}) },
 				);
 			}
+			const data = await response.json().catch(() => ({}));
 
 			// Workers return either task_id (new) or job_id (legacy reconstruct).
 			const taskId = data.task_id || data.job_id;

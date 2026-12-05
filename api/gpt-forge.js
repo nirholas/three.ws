@@ -65,8 +65,14 @@
 import { randomUUID } from 'node:crypto';
 import { cors, json as sendJson, method, readJson, wrap, rateLimited, setRateLimitHeaders } from './_lib/http.js';
 import { withManageToken } from './_lib/forge-manage-token.js';
-import { limits, clientIp, refundOnServerFailure } from './_lib/rate-limit.js';
-import { preflightRig, refundRigAllowance } from './_lib/rig-preflight.js';
+import { limits, clientIp, refundUnlessServed, refundIfTurnedAway } from './_lib/rate-limit.js';
+import {
+	noteGenerationCharge,
+	bindChargeToJob,
+	settleChargeWrites,
+	refundFailedGeneration,
+} from './_lib/forge-charge-ledger.js';
+import { preflightRig } from './_lib/rig-preflight.js';
 import { textToImage, synthesizeTurnaroundViews, ladderBudgetMs } from './_mcp3d/text-to-image.js';
 import { createRegenProvider } from './_providers/replicate.js';
 import { createRegenProvider as createGcpProvider } from './_providers/gcp.js';
@@ -99,6 +105,7 @@ import {
 import {
 	laneHealthSnapshot,
 	markLaneUnhealthy,
+	coolLaneAfterSubmitFailure,
 	hfLaneCooling,
 	HF_LANE_COOLDOWN_SECONDS,
 } from './_lib/forge-lane-health.js';
@@ -328,7 +335,17 @@ const JOB_ID_RE = /^[a-z0-9]{16,64}$/;
 // client id it was forged under. The status poll opts out where the frame could
 // belong to another caller (see pollJob).
 function json(res, status, body, headers) {
+	// A submit that hands out a running job records what it charged under that
+	// job id, so a failure found on a later poll can hand it back.
+	bindChargeToJob(res, status, body);
 	return sendJson(res, status, withManageToken(body), headers);
+}
+
+// A provider that turned the request away with a stated wait, shaped as a
+// limiter result so its 429 carries the standard RateLimit headers: one try is
+// open again once the wait passes.
+function providerBusyResult(retryAfterSeconds) {
+	return { limit: 1, remaining: 0, reset: Date.now() + Math.max(1, Number(retryAfterSeconds) || 10) * 1000 };
 }
 
 // Stable opaque handle for the browser making the request (x-forge-client),
@@ -1017,6 +1034,7 @@ async function startJob(req, res) {
 	try {
 		return await startJobUnguarded(req, res);
 	} finally {
+		await settleChargeWrites(res).catch(() => {});
 		await releaseGeneration(req);
 	}
 }
@@ -1302,11 +1320,14 @@ async function startJobUnguarded(req, res) {
 		// Remember how much allowance this charge left, so the quality stage never
 		// spends the caller's last generation on an automatic retry.
 		noteAllowance(req, rl);
-		// Charged up front; handed back if Forge itself fails (a 5xx).
+		// Charged up front; handed back when the submit delivers nothing (any 4xx
+		// or 5xx: refused, invalid, busy, down), and when its job fails on a later
+		// poll (forge-charge-ledger.js).
 		const freeMultiplier = isFreeLane ? await freeLaneMultiplier(req, body) : 1;
-		refundOnServerFailure(res, () =>
+		refundUnlessServed(res, () =>
 			isFreeLane ? limits.mcp3dGenerateFreeRefund(rlKey, freeMultiplier) : limits.mcp3dGenerateRefund(rlKey),
 		);
+		noteGenerationCharge(res, { hourly: { key: rlKey, free: isFreeLane, multiplier: freeMultiplier } });
 		// Cost circuit breaker: a platform-wide hourly ceiling on PLATFORM-keyed paid
 		// generation (the shared Replicate/self-host budget), on top of the per-IP cap
 		// above. It stops the influx/abuse failure mode where many callers each stay
@@ -1321,8 +1342,12 @@ async function startJobUnguarded(req, res) {
 					res,
 					globalRl,
 					'Paid 3D generation is at capacity right now: switch to a free engine (NVIDIA or Hugging Face), or try again shortly.',
+					{ limit: 'paid_capacity' },
 				);
 			}
+			// Turned away after this (the daily cap, a busy provider): the breaker's
+			// hit goes back. A job that reached a lane keeps it, since it may have spent.
+			refundIfTurnedAway(res, () => limits.mcp3dGenerateGlobalRefund());
 			// Per-identity daily ceiling: closes the rotating-IP abuse path the per-IP
 			// hourly cap and the global hourly cap leave open (one actor under every
 			// per-request limit can still drain paid spend over a day). Keyed by the
@@ -1340,7 +1365,8 @@ async function startJobUnguarded(req, res) {
 					'You’ve reached today’s limit for paid generations. Free engines (NVIDIA, Hugging Face) stay open, or try again tomorrow.',
 				);
 			}
-			refundOnServerFailure(res, () => dailyPaidRefund(dailyKey));
+			refundUnlessServed(res, () => dailyPaidRefund(dailyKey));
+			noteGenerationCharge(res, { dailyKey });
 		}
 	}
 
@@ -1583,7 +1609,7 @@ async function startJobUnguarded(req, res) {
 				// configured ones before giving up, and only then return a designed,
 				// retryable state instead of a raw provider error.
 				if (isUpstreamUnavailable(err)) {
-					await markLaneUnhealthy('triposg');
+					await coolLaneAfterSubmitFailure('triposg', err);
 					console.warn(`[forge] self-host sketch lane unavailable: ${err?.message || err}`);
 					const rescued = await submitLastResortLane({
 						attempted: ['triposg'],
@@ -2202,7 +2228,7 @@ async function startJobUnguarded(req, res) {
 					// and only then the paid lane). We already hold the reference views, so
 					// the next lane reconstructs from exactly the same input.
 					if (!isUpstreamUnavailable(err)) throw err;
-					await markLaneUnhealthy(backendId);
+					await coolLaneAfterSubmitFailure(backendId, err);
 					console.warn(
 						`[forge] self-host ${backendId} lane unavailable (${err?.providerStatus || err?.code}); failing over to the next image lane`,
 					);
@@ -2473,7 +2499,7 @@ async function startJobUnguarded(req, res) {
 						// A config/input fault surfaces as-is; an upstream blip cools the
 						// lane and falls through to the remaining reconstruct fallbacks.
 						if (!isUpstreamUnavailable(selfErr)) throw selfErr;
-						await markLaneUnhealthy('trellis_selfhost');
+						await coolLaneAfterSubmitFailure('trellis_selfhost', selfErr);
 						fallbackAttempted.push('trellis_selfhost');
 						console.warn(
 							`[forge] self-host TRELLIS fallback unavailable (${selfErr?.providerStatus || selfErr?.code}); trying the next image lane`,
@@ -2695,19 +2721,19 @@ async function startJobUnguarded(req, res) {
 		// such with a retry hint so the page can show a "busy, try again" state.
 		if (err?.code === 'rate_limited' || err?.providerStatus === 429) {
 			const retryAfter = typeof err?.retryAfter === 'number' ? err.retryAfter : 10;
-			res.setHeader('retry-after', String(retryAfter));
 			// A `queued` throttle is our own rate gate pacing the request to the
 			// upstream limit (not an upstream rejection): tell the user it's in line so
 			// a retry reads as "your turn is coming up", not "the system is failing".
+			// Named and headed like every other 429; the charge is handed back.
 			const queued = Boolean(err?.queued);
-			return json(res, 429, {
-				error: 'rate_limited',
-				queued,
-				message: queued
+			return rateLimited(
+				res,
+				providerBusyResult(retryAfter),
+				queued
 					? `Your generation is queued behind a few others: retry in ~${retryAfter}s to pick it up.`
 					: 'The 3D generator is busy right now. Try again in a few seconds.',
-				retry_after: retryAfter,
-			});
+				{ queued, limit: 'provider_busy' },
+			);
 		}
 		// Free lanes are exhausted and the only remaining lane was the platform's
 		// PAID vendor account, which is out of credit. The vendor's raw "buy credit"
@@ -2787,7 +2813,7 @@ async function startRigJob(req, res) {
 		return rateLimited(res, rl, 'Rigging limit reached. Try again shortly.', { limit: 'generation_hourly' });
 	}
 	const rigKey = accountId ? `user:${accountId}` : ip;
-	refundOnServerFailure(res, () => limits.mcp3dGenerateRefund(rigKey));
+	refundUnlessServed(res, () => limits.mcp3dGenerateRefund(rigKey));
 
 	const body = await readJson(req, 8_000).catch(() => null);
 	const glbUrl = typeof body?.glb_url === 'string' ? body.glb_url.trim() : '';
@@ -2856,7 +2882,8 @@ async function startRigJob(req, res) {
 		prompt: typeof body?.prompt === 'string' ? body.prompt : null,
 	});
 	if (!pre.ok) {
-		if (pre.status < 500) await refundRigAllowance(rigKey);
+		// No GPU ran: refundUnlessServed hands the hourly slot back for this
+		// refusal (every 4xx and 5xx).
 		return json(res, pre.status, pre.body);
 	}
 
@@ -2896,13 +2923,10 @@ async function startRigJob(req, res) {
 			return json(res, 501, { error: 'rig_unconfigured', message: err.message });
 		}
 		if (err?.code === 'rate_limited' || err?.providerStatus === 429) {
-			// The rigger turned the job away, so this call does not count.
-			await refundRigAllowance(rigKey);
-			res.setHeader('retry-after', '10');
-			return json(res, 429, {
-				error: 'rate_limited',
-				message: 'The rigger is busy right now. Try again in a few seconds.',
-				retry_after: 10,
+			// The rigger turned the job away, so this call does not count: the 429
+			// hands the hourly slot back (refundUnlessServed).
+			return rateLimited(res, providerBusyResult(10), 'The rigger is busy right now. Try again in a few seconds.', {
+				limit: 'provider_busy',
 			});
 		}
 		return json(res, 502, forgeFailureBody('rig_failed', err, 'gpt-forge'));
@@ -3051,6 +3075,8 @@ async function answerStalledPoll(res, { pendingStatus, meta, upstreamId, clientK
 	const stalled = decideStalledPoll({ pendingStatus, row: meta });
 	if (!stalled) return false;
 	if (stalled.markFailed) await markFailed({ replicateJobId: upstreamId, clientKey, error: stalled.storedError });
+	// A job that ran out of time did no work for the person: its charge goes back.
+	await refundFailedGeneration(jobId, stalled.storedError);
 	json(res, 200, { job_id: jobId, status: 'failed', error: stalled.error, ...metaFields });
 	return true;
 }
@@ -3384,6 +3410,10 @@ async function pollJob(req, res, jobId) {
 				console.warn(`[forge] poll-time failover redispatch failed: ${err?.message || err}`);
 			}
 		}
+
+		// Terminal (no failover took it), so the generation's charge goes back,
+		// unless the person's own photo was the problem (forge-charge-ledger.js).
+		await refundFailedGeneration(jobId, result.error);
 
 		// Terminal: but never a bare dead end: name the configured lanes that can
 		// still serve a fresh retry of this request, so a client can offer a

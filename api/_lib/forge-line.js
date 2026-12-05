@@ -60,9 +60,6 @@ export const LINE_LIMITS = Object.freeze({
 	// Serve timestamps kept for the measured interval, and how far back they count.
 	servedSamples: 12,
 	servedWindowMs: 30 * 60_000,
-	// A queued person whose throttled attempt already spent an allowance unit is
-	// not charged again on their turn, if it comes within this window.
-	prepaidTtlMs: 20 * 60_000,
 });
 
 // The line in front of the reference-image ladder.
@@ -80,7 +77,7 @@ function memoryStore() {
 	const at = (name) => {
 		let l = lines.get(name);
 		if (!l) {
-			l = { q: new Map(), exp: new Map(), until: 0, lock: null, stated: null, served: [], paid: new Map() };
+			l = { q: new Map(), exp: new Map(), until: 0, lock: null, stated: null, served: [] };
 			lines.set(name, l);
 		}
 		return l;
@@ -159,15 +156,6 @@ function memoryStore() {
 		async served(name) {
 			return [...at(name).served];
 		},
-		async markPrepaid(name, id, now) {
-			at(name).paid.set(id, now + LINE_LIMITS.prepaidTtlMs);
-		},
-		async takePrepaid(name, id, now) {
-			const l = at(name);
-			const exp = l.paid.get(id);
-			l.paid.delete(id);
-			return exp != null && exp >= now;
-		},
 	};
 }
 
@@ -243,12 +231,6 @@ function redisStore(r) {
 		async served(name) {
 			const list = await r.lrange(k(name, 'served'), 0, -1);
 			return (Array.isArray(list) ? list : []).map(Number).filter(Number.isFinite);
-		},
-		async markPrepaid(name, id) {
-			await r.set(k(name, `paid:${id}`), '1', { px: LINE_LIMITS.prepaidTtlMs });
-		},
-		async takePrepaid(name, id) {
-			return Number(await r.del(k(name, `paid:${id}`))) > 0;
 		},
 	};
 }
@@ -352,10 +334,10 @@ export async function lineSnapshot(name, { now = Date.now() } = {}) {
 }
 
 // Decide what a request from `identity` does now:
-//   { action: 'proceed', inLine, prepaid }  run the reference step. inLine means
-//       it holds the head place and the rung lock and must call lineServed,
-//       lineThrottled or lineLeave when done. prepaid means its last throttled
-//       attempt already spent an allowance unit, so this turn is not charged.
+//   { action: 'proceed', inLine }  run the reference step. inLine means it
+//       holds the head place and the rung lock and must call lineServed,
+//       lineThrottled or lineLeave when done. Its turn is charged like any
+//       request: the throttled attempt that queued it was handed back.
 //   { action: 'queued', position, ahead, depth, etaSeconds, checkAgainSeconds }
 //   { action: 'full', retryAfterSeconds }
 export async function admitToLine(name, identity, { now = Date.now(), limits = LINE_LIMITS } = {}) {
@@ -363,7 +345,7 @@ export async function admitToLine(name, identity, { now = Date.now(), limits = L
 		await s.prune(name, now);
 		const [depth, until] = await Promise.all([s.depth(name), s.getUntil(name)]);
 		let place = await s.place(name, identity);
-		if (!place && depth === 0 && until <= now) return { action: 'proceed', inLine: false, prepaid: false };
+		if (!place && depth === 0 && until <= now) return { action: 'proceed', inLine: false };
 
 		if (!place) {
 			if (depth >= limits.maxDepth) {
@@ -384,7 +366,7 @@ export async function admitToLine(name, identity, { now = Date.now(), limits = L
 
 		if (place.rank === 0 && until <= now && (await s.lock(name, identity, limits.servingMs, now))) {
 			await s.touch(name, identity, now + limits.servingMs);
-			return { action: 'proceed', inLine: true, prepaid: await s.takePrepaid(name, identity, now) };
+			return { action: 'proceed', inLine: true };
 		}
 		return queuedDecision({ ...place, intervalMs: await intervalFor(s, name, now, limits), until, now, limits });
 	});
@@ -416,7 +398,6 @@ export async function lineThrottled(
 		} else {
 			await s.touch(name, identity, now + limits.holdMs);
 		}
-		await s.markPrepaid(name, identity, now);
 		const until = await s.getUntil(name);
 		return queuedDecision({ ...place, intervalMs: await intervalFor(s, name, now, limits), until, now, limits });
 	});
@@ -493,11 +474,20 @@ export function lineAnswer(decision) {
 			},
 		};
 	}
+	// A 429 like every other refusal: it names the limit (the image provider is
+	// busy and the line paces it) and carries the standard RateLimit headers.
+	// The rung serves one person at a time, so the policy is one turn.
 	return {
 		status: 429,
-		headers: { 'retry-after': String(decision.checkAgainSeconds) },
+		headers: {
+			'retry-after': String(decision.checkAgainSeconds),
+			'ratelimit-limit': '1',
+			'ratelimit-remaining': '0',
+			'ratelimit-reset': String(decision.checkAgainSeconds),
+		},
 		body: {
 			error: 'forge_queued',
+			limit: 'provider_busy',
 			queued: true,
 			position: decision.position,
 			ahead: decision.ahead,
@@ -575,15 +565,15 @@ export function coalesceOwnerFor({ visibility = null, showcase = false, identity
 }
 
 // The gate a text request passes before it spends an allowance unit. Returns
-// { proceed: true, inLine, prepaid } or { answer: { status, headers, body } }.
+// { proceed: true, inLine } or { answer: { status, headers, body } }.
 // A background (showcase) job never joins: it yields while anyone is waiting.
 export async function gateReferenceRung(identity, { platformJob = false, now = Date.now() } = {}) {
 	if (platformJob) {
 		const snap = await lineSnapshot(REFERENCE_LINE, { now });
-		return snap.active ? { answer: lineYieldAnswer(snap, { now }) } : { proceed: true, inLine: false, prepaid: false };
+		return snap.active ? { answer: lineYieldAnswer(snap, { now }) } : { proceed: true, inLine: false };
 	}
 	const d = await admitToLine(REFERENCE_LINE, identity, { now });
-	if (d.action === 'proceed') return { proceed: true, inLine: d.inLine, prepaid: Boolean(d.prepaid) };
+	if (d.action === 'proceed') return { proceed: true, inLine: d.inLine };
 	return { answer: lineAnswer(d) };
 }
 
@@ -600,7 +590,9 @@ export async function referenceServed(line) {
 }
 
 // The reference rung refused this request with a stated wait. Keeps (or takes)
-// the person's place, marks the turn as paid, and returns the answer to send.
+// the person's place and returns the answer to send. The attempt is a 429, so
+// the handler hands back what it charged (refundUnlessServed) and the turn is
+// charged when it runs.
 export async function referenceThrottled(line, retryAfterSeconds) {
 	const decision = await lineThrottled(REFERENCE_LINE, line.identity, {
 		retryAfterSeconds,

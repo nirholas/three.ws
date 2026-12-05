@@ -186,6 +186,17 @@ vi.mock('../../api/_lib/forge-failover.js', async (orig) => ({
 	resolveLiveJob: vi.fn(async () => null),
 	bindJobSuccessor: vi.fn(async () => true),
 }));
+// The rig path resolves the GLB host to refuse private targets; the test host
+// is synthetic, so the guard answers as it would for a public address.
+vi.mock('../../api/_lib/ssrf-guard.js', async (orig) => ({
+	...(await orig()),
+	assertSafePublicUrl: vi.fn(async (u) => new URL(u)),
+}));
+let preflightImpl = async ({ glbUrl }) => ({ ok: true, sourceUrl: glbUrl, subject: null });
+vi.mock('../../api/_lib/rig-preflight.js', async (orig) => ({
+	...(await orig()),
+	preflightRig: vi.fn((...a) => preflightImpl(...a)),
+}));
 vi.mock('../../api/_lib/rate-limit.js', async (orig) => ({
 	...(await orig()),
 	clientIp: () => '203.0.113.9',
@@ -316,6 +327,7 @@ beforeEach(() => {
 	gcpSubmitImpl = async () => ({ extJobId: `gcp-task-${++seq}` });
 	gcpStatusImpl = async () => ({ status: 'running' });
 	replicateSubmitImpl = async () => ({ extJobId: `rep-job-${++seq}-abcdefghij` });
+	preflightImpl = async ({ glbUrl }) => ({ ok: true, sourceUrl: glbUrl, subject: null });
 });
 
 describe.each(HANDLERS)('%s: a request Forge failed first costs nothing', (_name, handler) => {
@@ -326,8 +338,11 @@ describe.each(HANDLERS)('%s: a request Forge failed first costs nothing', (_name
 			throw throttled();
 		};
 		const res = await submit(handler, FREE_TEXT);
+		// forge.js puts the reference rung behind the waiting line, which answers
+		// the refused attempt as a queued turn (forge_queued); its clone answers
+		// the provider's refusal directly.
+		expect(res.body.error).toBe(_name === 'api/forge.js' ? 'forge_queued' : 'rate_limited');
 		expectLimit429(res, 'provider_busy');
-		expect(res.body.error).toBe('rate_limited');
 		expect(await freeLeft(key)).toBe(before);
 	});
 
@@ -420,6 +435,54 @@ describe.each(HANDLERS)('%s: a request Forge failed first costs nothing', (_name
 		expect(await freeLeft(key)).toBe(before - 1);
 	});
 
+	it('our own validation refusing the request after the charge leaves the allowance unchanged', async () => {
+		const key = freshUser();
+		const before = await freeLeft(key);
+		const res = await submit(handler, { ...FREE_TEXT, image_urls: ['ftp://not-http/a.png'] });
+		expect(res.statusCode).toBe(400);
+		expect(await freeLeft(key)).toBe(before);
+	});
+
+	it('every lane being down (a 5xx) leaves the hourly allowance unchanged', async () => {
+		const key = freshUser();
+		const before = await freeLeft(key);
+		const down = async () => {
+			throw Object.assign(new Error('connect ECONNREFUSED'), { code: 'upstream_unavailable' });
+		};
+		gcpSubmitImpl = down;
+		replicateSubmitImpl = down;
+		textToImageImpl = down;
+		const res = await submit(handler, FREE_TEXT);
+		expect(res.statusCode).toBeGreaterThanOrEqual(500);
+		expect(await freeLeft(key)).toBe(before);
+	});
+
+	const rigUrl = () => (handler === HANDLERS[0][1] ? '/api/forge?action=rig' : '/api/gpt-forge?action=rig');
+
+	it('the rigger turning a rig away names the limit and hands the slot back exactly once', async () => {
+		const key = freshUser();
+		await limits.mcp3dGenerate(key); // one hit already spent, so a double refund would show
+		const before = await paidLeft(key);
+		gcpSubmitImpl = async () => {
+			throw throttled();
+		};
+		replicateSubmitImpl = gcpSubmitImpl;
+		const res = await submit(handler, { glb_url: 'https://cdn.example/model.glb' }, { url: rigUrl() });
+		expectLimit429(res, 'provider_busy');
+		expect(res.headers['ratelimit-remaining']).toBe('0');
+		expect(await paidLeft(key)).toBe(before);
+	});
+
+	it('a model the preflight refuses hands the rig slot back exactly once', async () => {
+		const key = freshUser();
+		await limits.mcp3dGenerate(key);
+		const before = await paidLeft(key);
+		preflightImpl = async () => ({ ok: false, status: 422, body: { error: 'rig_unsuitable', message: 'No limbs.' } });
+		const res = await submit(handler, { glb_url: 'https://cdn.example/model.glb' }, { url: rigUrl() });
+		expect(res.statusCode).toBe(422);
+		expect(await paidLeft(key)).toBe(before);
+	});
+
 	it('a finished job keeps its charge', async () => {
 		const key = freshUser();
 		const before = await freeLeft(key);
@@ -443,6 +506,49 @@ describe('api/forge.js: forge-in-world refusals', () => {
 		expect(res.body.scope).toBe('player');
 		expect(res.headers['ratelimit-limit']).toBe('1');
 		expect(await freeLeft(key)).toBe(before);
+	});
+});
+
+describe('api/forge.js: forge-in-world capacity and release', () => {
+	const handler = HANDLERS[0][1];
+
+	it('a malformed world id is refused before any lane runs and costs nothing', async () => {
+		const key = freshUser();
+		const before = await freeLeft(key);
+		const res = await submit(handler, { ...FREE_TEXT, world: 'bad world id!' });
+		expect(res.statusCode).toBe(400);
+		expect(res.body.error).toBe('invalid_world');
+		expect(await freeLeft(key)).toBe(before);
+	});
+
+	it('a full world names world_capacity, charges nothing and keeps the player free to retry', async () => {
+		const key = freshUser();
+		const world = `cap-${seq}`;
+		let r;
+		do r = await limits.forgeWorldSlots(world);
+		while (r.success);
+		const before = await freeLeft(key);
+		const res = await submit(handler, { ...FREE_TEXT, world });
+		expectLimit429(res, 'world_capacity');
+		expect(res.body.scope).toBe('world');
+		expect(await freeLeft(key)).toBe(before);
+		expect((await limits.forgeWorldPlayer(key)).success).toBe(true);
+	});
+
+	it('a world forge turned away after admission hands back the player cooldown and the world slot', async () => {
+		const key = freshUser();
+		const world = `release-${seq}`;
+		const slotsBefore = await limits.forgeWorldSlots(world);
+		textToImageImpl = async () => {
+			throw throttled();
+		};
+		const res = await submit(handler, { ...FREE_TEXT, world });
+		expect(res.statusCode).toBe(429);
+		await settle();
+		// The cooldown was handed back, so the player is admitted again at once.
+		expect((await limits.forgeWorldPlayer(key)).success).toBe(true);
+		const slotsAfter = await limits.forgeWorldSlots(world);
+		expect(slotsAfter.remaining).toBe(slotsBefore.remaining - 1);
 	});
 });
 

@@ -17,9 +17,13 @@
  * counter: a job-completion hook would need shared state released from the poll
  * path, and a crashed client would strand its slot. The window expires on its own.
  *
- * A refusal carries `scope` ('player' | 'world') and the limiter's reset so the
+ * A refusal carries `scope` ('player' | 'world'), a machine `limit` name
+ * ('world_player_cooldown' | 'world_capacity') and the limiter's reset so the
  * client can say "wait N s" from the response. A world refusal hands the player's
- * cooldown hit back: being turned away must not start a cooldown.
+ * cooldown hit back: being turned away must not start a cooldown. An admission
+ * returns `refund`, which hands back both hits when the request is later turned
+ * away or fails before doing work (the handler registers it with
+ * refundUnlessServed).
  */
 
 import { limits, refundLimit, FORGE_WORLD_PLAYER_BUCKET } from './rate-limit.js';
@@ -35,16 +39,24 @@ export function parseWorldId(body) {
 
 /**
  * @param {{worldId: string, playerKey: string}} args
- * @returns {Promise<{ok: true} | {ok: false, scope: 'player'|'world', result: object}>}
+ * @returns {Promise<{ok: true, refund: () => Promise<void>} | {ok: false, scope: 'player'|'world', limit: string, result: object}>}
  */
 export async function admitWorldForge({ worldId, playerKey }) {
 	const player = await limits.forgeWorldPlayer(playerKey);
-	if (!player.success) return { ok: false, scope: 'player', result: player };
+	if (!player.success) return { ok: false, scope: 'player', limit: 'world_player_cooldown', result: player };
 
 	const slot = await limits.forgeWorldSlots(worldId);
 	if (!slot.success) {
 		await refundLimit(...FORGE_WORLD_PLAYER_BUCKET, playerKey).catch(() => {});
-		return { ok: false, scope: 'world', result: slot };
+		return { ok: false, scope: 'world', limit: 'world_capacity', result: slot };
 	}
-	return { ok: true };
+	return {
+		ok: true,
+		refund: async () => {
+			await Promise.all([
+				refundLimit(...FORGE_WORLD_PLAYER_BUCKET, playerKey).catch(() => {}),
+				Promise.resolve(limits.forgeWorldSlotsRefund(worldId)).catch(() => {}),
+			]);
+		},
+	};
 }

@@ -150,14 +150,14 @@ function getLimiter(name, opts) {
 	const key = `${name}:${opts.limit}:${opts.window}`;
 	if (limiters.has(key)) return limiters.get(key);
 	if (opts.local) {
-		const lim = memoryLimiter(name, opts);
+		const lim = namedBucket(memoryLimiter(name, opts), name);
 		limiters.set(key, lim);
 		return lim;
 	}
 	if (!redis) {
 		// No Redis configured at all. Money/auth buckets still get a distributed
 		// counter (Postgres); cheap buckets stay in per-instance memory.
-		const lim = fallbackLimiter(name, opts);
+		const lim = namedBucket(fallbackLimiter(name, opts), name);
 		limiters.set(key, lim);
 		return lim;
 	}
@@ -167,9 +167,23 @@ function getLimiter(name, opts) {
 		prefix: `rl:${name}`,
 		analytics: false,
 	});
-	const resilient = resilientLimiter(rl, name, opts);
+	const resilient = namedBucket(resilientLimiter(rl, name, opts), name);
 	limiters.set(key, resilient);
 	return resilient;
+}
+
+/**
+ * Every result names the bucket that produced it (`bucket`), so a 429 always
+ * carries a machine-readable limit code even when the handler gave none
+ * (rateLimited in http.js falls back to it).
+ */
+function namedBucket(lim, name) {
+	const limit = lim.limit.bind(lim);
+	lim.limit = async (id, ...rest) => {
+		const r = await limit(id, ...rest);
+		return r && typeof r === 'object' ? { ...r, bucket: name } : r;
+	};
+	return lim;
 }
 
 /**
@@ -189,22 +203,47 @@ export async function refundLimit(name, opts, id) {
 }
 
 /**
- * Fairness: a request that Forge itself failed must not cost the caller their
- * allowance. Registers `refund` to run once when the response finishes with a
- * 5xx (our fault: a lane down, storage unavailable, an unhandled error). 4xx
- * answers (bad input, no credits, rate limited) stay charged, and a refund that
- * itself fails is dropped: it must never turn a response into an error.
+ * Fairness: a request that did no work for the caller must not cost them their
+ * allowance. Registers `refund` to run once when the response finishes with any
+ * 4xx or 5xx: our own validation refused it, a photo precheck failed, the image
+ * provider refused the prompt, a lane or provider was busy or down, paid
+ * capacity or the daily cap was full, a world cooldown, or an unhandled error.
+ * A submit answers 4xx/5xx only when it delivered nothing and handed out no
+ * job; a job that is accepted and fails later is refunded by its terminal poll
+ * (forge-charge-ledger.js). A refund that itself fails is dropped: it must
+ * never turn a response into an error.
+ *
+ * Register it only AFTER the charge succeeded. Registered before the limiter's
+ * own check, the limiter's denial (a 429) would hand back a hit it never took.
  */
-export function refundOnServerFailure(res, refund) {
+export function refundUnlessServed(res, refund) {
+	refundOnFinish(res, refund, answeredWithoutWork);
+}
+
+/**
+ * Narrower than refundUnlessServed: refunds only a 4xx, a request refused
+ * before any lane ran. For the platform-wide paid breaker, which bounds spend: a
+ * 5xx may come from a lane that already ran (and spent), so it keeps the hit.
+ */
+export function refundIfTurnedAway(res, refund) {
+	refundOnFinish(res, refund, (status) => status >= 400 && status < 500);
+}
+
+function refundOnFinish(res, refund, shouldRefund) {
 	if (typeof res?.once !== 'function') return;
 	let done = false;
 	res.once('finish', () => {
-		if (done || res.statusCode < 500) return;
+		if (done || !shouldRefund(res.statusCode)) return;
 		done = true;
 		Promise.resolve()
 			.then(refund)
-			.catch((err) => console.warn('[rate-limit] refund after server failure failed:', err?.message || err));
+			.catch((err) => console.warn('[rate-limit] refund after an unserved request failed:', err?.message || err));
 	});
+}
+
+/** A status that means the request was refused or failed and delivered nothing. */
+export function answeredWithoutWork(status) {
+	return Number(status) >= 400;
 }
 
 // One warn per limiter name per cooldown — a Redis outage hits every request,
@@ -644,6 +683,21 @@ export const FORGE_WORLD_SLOTS = 4;
 export const FORGE_WORLD_SLOT_WINDOW_S = 90;
 export const FORGE_WORLD_PLAYER_BUCKET = ['forge:world:player', { limit: 1, window: `${FORGE_WORLD_PLAYER_COOLDOWN_S} s` }];
 export const FORGE_WORLD_SLOTS_BUCKET = ['forge:world:slots', { limit: FORGE_WORLD_SLOTS, window: `${FORGE_WORLD_SLOT_WINDOW_S} s` }];
+
+// The free generation bucket at a holder's multiplier. One constructor so the
+// charge and its refund always reach the same bucket with the same outage
+// posture. On a store outage it degrades onto the durable Postgres counter, and
+// to per-instance memory past that, instead of failing open: the free lane is
+// the one GPU everyone shares, so an outage must not remove the per-person cap.
+// It never fails closed either (degradeToMemory), so a zero-cost generation is
+// never denied because a store is down.
+function freeGenerationLimiter(multiplier = 1) {
+	return getLimiter('mcp3d:generate:free', {
+		limit: Math.max(FREE_HOURLY_BASE, Math.round(FREE_HOURLY_BASE * (Number(multiplier) || 1))),
+		window: '1 h',
+		degradeToMemory: true,
+	});
+}
 
 export const limits = {
 	// Notion connection writes from /settings/notion (sync now, include-private,
@@ -1138,17 +1192,22 @@ export const limits = {
 			window: '1 h',
 			critical: true,
 		}).limit('global'),
-	// Give one hit back to the generation buckets above. For a request that
-	// Forge itself failed (a 5xx) before the person got anything: see
-	// refundOnServerFailure. `free` and `multiplier` must match the charge so the
-	// refund lands in the same bucket.
+	// Give one hit back to the generation buckets above. For a request that did
+	// no work for the person (turned away or failed after the charge): see
+	// refundUnlessServed and forge-charge-ledger.js. `multiplier` must match the
+	// charge so the refund lands in the same bucket.
 	mcp3dGenerateRefund: (key) =>
 		getLimiter('mcp3d:generate', { limit: 30, window: '1 h', critical: true }).refund(key),
-	mcp3dGenerateFreeRefund: (key, multiplier = 1) =>
-		getLimiter('mcp3d:generate:free', {
-			limit: Math.max(FREE_HOURLY_BASE, Math.round(FREE_HOURLY_BASE * (Number(multiplier) || 1))),
+	mcp3dGenerateFreeRefund: (key, multiplier = 1) => freeGenerationLimiter(multiplier).refund(key),
+	// The breaker's hit back, for a paid request turned away after the breaker
+	// counted it (the daily cap was full, a provider was busy). Never for a job
+	// that ran: the breaker bounds spend, and a lane that ran may have spent.
+	mcp3dGenerateGlobalRefund: () =>
+		getLimiter('mcp3d:generate:global', {
+			limit: FORGE_PAID_GLOBAL_HOURLY,
 			window: '1 h',
-		}).refund(key),
+			critical: true,
+		}).refund('global'),
 	// Forge-in-world (api/_lib/forge-world-limits.js). Per-player cooldown: one
 	// generation per FORGE_WORLD_PLAYER_COOLDOWN_S, keyed by the signed-in user or
 	// the forge client id. A single-use window on purpose, so a refusal further
@@ -1157,22 +1216,20 @@ export const limits = {
 	// Per-world concurrency cap: at most FORGE_WORLD_SLOTS admissions per world
 	// inside one draft-job lifetime, so one crowded world cannot flood the lane.
 	forgeWorldSlots: (worldId) => getLimiter(...FORGE_WORLD_SLOTS_BUCKET).limit(worldId),
-	// Free generation lane (NVIDIA NIM TRELLIS draft). No Replicate/vendor spend,
-	// so it gets a much higher per-principal ceiling than the paid bucket and is
-	// NON-critical: a Redis outage must never deny a zero-cost generation (fail
-	// open), unlike the paid lane which fails closed to protect spend. A real
-	// human iterating on a prompt routinely exceeds 12/h; this lane lets them.
-	mcp3dGenerateFree: (key) =>
-		getLimiter('mcp3d:generate:free', { limit: FREE_HOURLY_BASE, window: '1 h' }).limit(key),
+	// A world admission handed back: the request it admitted was turned away or
+	// failed before doing work, so it never held a slot.
+	forgeWorldSlotsRefund: (worldId) => getLimiter(...FORGE_WORLD_SLOTS_BUCKET).refund(worldId),
+	// Free generation lane (our own GPU fleet and the free hosted lanes). No
+	// vendor spend, so it gets a much higher per-principal ceiling than the paid
+	// bucket. A store outage never denies it, and never lifts it either: see
+	// freeGenerationLimiter. A real human iterating on a prompt routinely exceeds
+	// 12/h; this lane lets them.
+	mcp3dGenerateFree: (key) => freeGenerationLimiter(1).limit(key),
 	// Holder perk (Lever 2): $THREE tiers raise the free-generation ceiling by their
 	// rate multiplier. Same per-key counter + prefix as the base free lane — the tier
 	// only lifts the threshold, so a holder iterating heavily isn't throttled at 60/h.
 	// `multiplier` comes from a verified tier pass (pure HMAC, no RPC on the hot path).
-	mcp3dGenerateFreeTiered: (key, multiplier = 1) =>
-		getLimiter('mcp3d:generate:free', {
-			limit: Math.max(FREE_HOURLY_BASE, Math.round(FREE_HOURLY_BASE * (Number(multiplier) || 1))),
-			window: '1 h',
-		}).limit(key),
+	mcp3dGenerateFreeTiered: (key, multiplier = 1) => freeGenerationLimiter(multiplier).limit(key),
 	// Batch submit (api/forge-batch.js): one call fans out to N /forge
 	// submissions internally, so it needs its own, much tighter ceiling than
 	// mcp3dGenerateFreeTiered guards per-item spend already (each fanned-out

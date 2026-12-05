@@ -44,7 +44,7 @@ const DEFAULT_WAIT_SECONDS = Object.freeze({
 });
 
 // 503 codes that have their own designed states on the page, not a countdown.
-const NOT_A_THROTTLE = new Set(['unconfigured', 'storage_unavailable']);
+const NOT_A_THROTTLE = new Set(['unconfigured', 'storage_unavailable', 'lane_offline']);
 
 function readHeader(headers, name) {
 	if (!headers) return null;

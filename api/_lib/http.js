@@ -350,10 +350,14 @@ export function rateLimited(res, result, message = 'too many requests', extra = 
 	// Redis outage fails critical buckets closed with `rate_limiter_unavailable`,
 	// which a client should present as "temporarily unavailable, retrying" rather
 	// than "you've hit your limit".
+	// `limit` is the machine code for which limit was hit: the handler's own name
+	// for it when it gave one, else the limiter bucket that refused.
 	const reason = result?.reason;
+	const bucket = typeof result?.bucket === 'string' ? result.bucket : null;
 	return error(res, 429, 'rate_limited', message, {
 		retry_after: retryAfter,
 		...(reason ? { reason } : {}),
+		...(bucket ? { limit: bucket } : {}),
 		...extra,
 	});
 }

@@ -38,6 +38,8 @@ import { laneHealthSnapshot, markLaneUnhealthy, laneCooling, laneCooldownKey } f
 import { providerCooldownUntil } from './provider-health.js';
 import { encodeJobToken } from './forge-job-token.js';
 import { laneAllowedInTerritory } from './forge-territory.js';
+import { providerSubmitAllowed } from './forge-scale.js';
+import { decideStalledPoll } from './forge-job-deadline.js';
 
 const PREFIX = 'fr:successor:';
 // Outlive the polling window of a slow cold-start generation, with margin.
@@ -75,6 +77,144 @@ const SUGGESTION_ORDER_TEXT = ['nvidia', 'trellis2', 'trellis_selfhost', 'hunyua
 
 function client(override) {
 	return override || getRedis();
+}
+
+// ── Handover budget ───────────────────────────────────────────────────────────
+// The lanes behind the working one are small: the Hunyuan3D, TripoSG and Modly
+// workers run one or two GPU containers each and take a job every minute or so.
+// When the main lane has a bad hour, every job it fails would otherwise be handed
+// to the next lane at once, queueing far more work on one GPU than it can finish
+// and turning one outage into two. Each lane therefore accepts at most `limit`
+// handovers per `windowS`, fleet-wide when Redis is wired. A lane over its budget
+// is skipped for this job, as if it were busy: it is not cooled, because it has
+// not failed, and the next lane in the order is asked instead.
+//
+// The defaults (10 per 10 minutes, one a minute on average with room for a short
+// burst) sit far above normal traffic, so they only bind during an outage.
+// FORGE_HANDOVER_LANE_LIMIT and FORGE_HANDOVER_WINDOW_S tune every lane;
+// FORGE_HANDOVER_LIMIT_<LANE> (for example FORGE_HANDOVER_LIMIT_TRIPOSG) tunes one.
+// The budget governs handovers only: a lane serving its own first-choice traffic
+// never reads it.
+export const HANDOVER_LANE_LIMIT_DEFAULT = 10;
+export const HANDOVER_WINDOW_S_DEFAULT = 600;
+
+function positiveIntEnv(name) {
+	const raw = typeof process !== 'undefined' ? process.env?.[name] : undefined;
+	const n = raw == null || raw === '' ? NaN : Number(raw);
+	return Number.isFinite(n) && n > 0 ? Math.floor(n) : null;
+}
+
+/** The handover budget that applies to `backend`: { limit, windowS }. */
+export function handoverBudget(backend) {
+	const own = backend ? positiveIntEnv(`FORGE_HANDOVER_LIMIT_${String(backend).toUpperCase()}`) : null;
+	return {
+		limit: own ?? positiveIntEnv('FORGE_HANDOVER_LANE_LIMIT') ?? HANDOVER_LANE_LIMIT_DEFAULT,
+		windowS: positiveIntEnv('FORGE_HANDOVER_WINDOW_S') ?? HANDOVER_WINDOW_S_DEFAULT,
+	};
+}
+
+/**
+ * Spend one of `backend`'s handover slots. True when the lane may take this
+ * handover; false when it has taken its budget for the window. A counter that
+ * cannot be read admits the handover (fail open), as every limiter here does.
+ */
+export async function handoverAdmitted(backend) {
+	const ok = await providerSubmitAllowed(`handover:${backend}`, handoverBudget(backend)).catch(() => true);
+	if (!ok) {
+		console.warn(`[forge] handover budget for ${backend} spent this window; skipping it for this job`);
+		await recordHandover('budget_skipped', { to: backend });
+	}
+	return ok;
+}
+
+// ── Handover counters ─────────────────────────────────────────────────────────
+// Every handover outcome is one structured log line (evt forge_handover) and one
+// increment in an hourly Redis hash, so the health report can say how often the
+// chain handed a job on, ran out of lanes, or held a lane back on its budget.
+const HANDOVER_PREFIX = 'forge:handover:';
+const HANDOVER_TTL_S = 2 * 24 * 3600;
+export const HANDOVER_KINDS = Object.freeze(['handed_over', 'exhausted', 'budget_skipped']);
+
+function handoverHourKey(now) {
+	return `${HANDOVER_PREFIX}${new Date(now).toISOString().slice(0, 13)}`;
+}
+
+function safeLane(id) {
+	return String(id || '').replace(/[^a-z0-9_-]/gi, '') || null;
+}
+
+/**
+ * Count one handover outcome. `kind` is one of HANDOVER_KINDS; `from` is the
+ * lane that failed, `to` the lane that took the job (or was held back), and
+ * `lanesTried` every lane asked. Fire-and-forget: never throws.
+ */
+export async function recordHandover(kind, { from = null, to = null, lanesTried = [], stage = 'poll' } = {}, { redis } = {}) {
+	if (!HANDOVER_KINDS.includes(kind)) return;
+	try {
+		console.log(JSON.stringify({ evt: 'forge_handover', kind, stage, from, to, lanes_tried: lanesTried }));
+	} catch {
+		/* logging is best-effort */
+	}
+	const r = client(redis);
+	if (!r) return;
+	const key = handoverHourKey(Date.now());
+	const lane = safeLane(kind === 'exhausted' ? from : to);
+	try {
+		const pipe = r.pipeline();
+		pipe.hincrby(key, kind, 1);
+		if (lane) pipe.hincrby(key, `${kind}:${lane}`, 1);
+		pipe.expire(key, HANDOVER_TTL_S);
+		await pipe.exec();
+	} catch {
+		/* a lost counter never touches the job */
+	}
+}
+
+/**
+ * Handover counts for the current and the previous clock hour, for the health
+ * report: { this_hour: {handed_over, exhausted, budget_skipped, by_lane},
+ * previous_hour: {...} }, or null without Redis.
+ */
+export async function handoverCounts({ redis, now = Date.now() } = {}) {
+	const r = client(redis);
+	if (!r) return null;
+	const read = async (at) => {
+		const raw = (await r.hgetall(handoverHourKey(at)).catch(() => null)) || {};
+		const out = { handed_over: 0, exhausted: 0, budget_skipped: 0, by_lane: {} };
+		for (const [field, value] of Object.entries(raw)) {
+			const n = Number(value) || 0;
+			const [kind, lane] = field.split(':');
+			if (!HANDOVER_KINDS.includes(kind)) continue;
+			if (!lane) out[kind] += n;
+			else (out.by_lane[lane] ||= {})[kind] = n;
+		}
+		return out;
+	};
+	const [thisHour, previousHour] = await Promise.all([read(now), read(now - 3600_000)]);
+	return { this_hour: thisHour, previous_hour: previousHour };
+}
+
+/**
+ * A poll whose lane still says "running" for a job that can no longer finish:
+ * the finalizer already failed its row, or it has outlived the hard allowance
+ * (forge-job-deadline.js). Returns a failed result the poll handler's failure
+ * path can hand to the next lane, exactly like a failure the lane reported
+ * itself, or null when the job is still within its allowance.
+ *
+ * `alreadyFailed` tells the caller the row is failed in the store (no second
+ * write or refund), and `stalled` that the lane never reported a failure, so it
+ * is not cooled for one slow job.
+ */
+export function stalledHandover({ pendingStatus, row, now = Date.now() }) {
+	const stalled = decideStalledPoll({ pendingStatus, row, now });
+	if (!stalled) return null;
+	return {
+		status: 'failed',
+		error: stalled.storedError || stalled.error,
+		publicError: stalled.error,
+		alreadyFailed: !stalled.markFailed,
+		stalled: true,
+	};
 }
 
 /**
@@ -134,7 +274,8 @@ export async function resolveLiveJob(originalHandle, { redis } = {}) {
 /**
  * The next lane an automatic poll-time redispatch should try, or null. Skips
  * lanes already attempted for this job, lanes not configured on this
- * deployment, and lanes the health snapshot marks down/cooled.
+ * deployment, lanes the health snapshot marks down/cooled, and lanes that have
+ * taken their handover budget for the window (see handoverAdmitted).
  */
 export async function pickRedispatchLane({ attempted = [], country = null } = {}) {
 	const candidates = ASYNC_REDISPATCH_ORDER.filter(
@@ -145,16 +286,18 @@ export async function pickRedispatchLane({ attempted = [], country = null } = {}
 			laneAllowedInTerritory(id, country),
 	);
 	if (!candidates.length) return null;
+	let usable = candidates;
 	try {
 		const snap = await laneHealthSnapshot(candidates);
-		for (const id of candidates) {
-			if (snap.byId?.[id]?.status !== 'down') return id;
-		}
-		return null;
+		usable = candidates.filter((id) => snap.byId?.[id]?.status !== 'down');
 	} catch {
-		// No telemetry → first configured candidate; a bad pick fails over again.
-		return candidates[0];
+		// No telemetry → walk the configured order; a bad pick fails over again.
 	}
+	// A lane over its handover budget is passed over for this job, not cooled.
+	for (const id of usable) {
+		if (await handoverAdmitted(id)) return id;
+	}
+	return null;
 }
 
 /**
@@ -203,11 +346,16 @@ export const MAX_LAST_RESORT_SUBMITS = 3;
  * the territory rule removes both Tencent lanes, so dropping that one lane
  * failed every ChatGPT generation while the worker had capacity.
  *
+ * Lanes another request cooled moments ago (a refused submit) are not asked,
+ * and a lane over its handover budget is passed over, so a bad minute on the
+ * main lane cannot pile every job onto one small fallback worker.
+ *
  * Returns { backend, extJobId, handle } for the first lane that accepts the
  * job, or null when none does. A lane that rejects the submit is cooled so the
- * next request routes around it.
+ * next request routes around it. Every lane asked is appended to `asked`, so
+ * the caller can name them in its all-lanes-failed answer.
  */
-export async function submitLastResortLane({ attempted = [], country = null, imageUrl, prompt, tierId, path } = {}) {
+export async function submitLastResortLane({ attempted = [], country = null, imageUrl, prompt, tierId, path, asked = [] } = {}) {
 	if (!imageUrl) return null;
 	const candidates = ASYNC_REDISPATCH_ORDER.filter(
 		(id) =>
@@ -218,14 +366,24 @@ export async function submitLastResortLane({ attempted = [], country = null, ima
 	);
 	if (!candidates.length) return null;
 	let down = new Set();
+	let cooled = new Set();
 	try {
 		const snap = await laneHealthSnapshot(candidates);
 		down = new Set(candidates.filter((id) => snap.byId?.[id]?.status === 'down'));
+		cooled = new Set(candidates.filter((id) => snap.byId?.[id]?.cooled));
 	} catch {
 		// No telemetry: walk the configured order as is.
 	}
-	const ordered = [...candidates.filter((id) => !down.has(id)), ...candidates.filter((id) => down.has(id))];
-	for (const backend of ordered.slice(0, MAX_LAST_RESORT_SUBMITS)) {
+	// A lane a probe called down is still worth a try at the tail; a lane that
+	// refused a submit moments ago (cooled) is not, or every request in a bad
+	// minute would ask it again.
+	const ordered = [...candidates.filter((id) => !down.has(id)), ...candidates.filter((id) => down.has(id) && !cooled.has(id))];
+	let spent = 0;
+	for (const backend of ordered) {
+		if (spent >= MAX_LAST_RESORT_SUBMITS) break;
+		if (!(await handoverAdmitted(backend))) continue;
+		spent++;
+		asked.push(backend);
 		try {
 			const { extJobId, handle } = await submitFailoverJob({ backend, imageUrl, prompt, tierId, path });
 			if (extJobId && handle) return { backend, extJobId, handle };
@@ -340,15 +498,17 @@ export async function submitFailoverJob({ backend, imageUrl, prompt, tierId, pat
 /**
  * Whether the submit chain may hand a request to `backendId`: wired on this
  * deployment, allowed in the caller's territory, not already asked for this
- * request, and not cooled by a failure another request just saw. Every check
- * is local or one shared-cache read, so a lane that cannot serve costs the
- * caller no worker request.
+ * request, not cooled by a failure another request just saw, and not over its
+ * handover budget. Every check is local or one shared-cache read, so a lane
+ * that cannot serve costs the caller no worker request. Ask it only right
+ * before submitting: a true answer spends one handover slot.
  */
 export async function submitLaneUsable(backendId, { attempted = [], country = null } = {}) {
 	if (attempted.includes(backendId)) return false;
 	if (!BACKENDS[backendId] || !backendIsConfigured(backendId)) return false;
 	if (!laneAllowedInTerritory(backendId, country)) return false;
-	return !(await laneCooling(backendId));
+	if (await laneCooling(backendId)) return false;
+	return handoverAdmitted(backendId);
 }
 
 export const ALL_LANES_FAILED = 'all_lanes_failed';

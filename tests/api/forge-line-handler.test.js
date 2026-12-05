@@ -8,12 +8,13 @@
 // said "Generation limit reached". This drives POST /api/forge the way those
 // twenty people did and pins the honest behavior: one attempt at the rung, one
 // place each in arrival order, real waits, a full answer past the depth, check-ins
-// that say where you are, background jobs yielding, and no second charge on the
-// turn a person already paid for.
+// that say where you are, background jobs yielding, and no net charge for an
+// attempt the rung refused (it is handed back, so the turn is charged once).
 
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
+import { EventEmitter } from 'node:events';
 
-const state = vi.hoisted(() => ({ refImpl: null, refCalls: 0, paidLimiterCalls: 0, freeLimiterCalls: 0 }));
+const state = vi.hoisted(() => ({ refImpl: null, refCalls: 0, paidLimiterCalls: 0, freeLimiterCalls: 0, refunds: 0 }));
 
 vi.mock('../../api/_lib/auth.js', async (orig) => ({
 	...(await orig()),
@@ -79,6 +80,13 @@ vi.mock('../../api/_lib/rate-limit.js', async (importActual) => {
 			}),
 			mcp3dGenerateGlobal: vi.fn(ok),
 			mcp3dStatus: vi.fn(ok),
+			mcp3dGenerateRefund: vi.fn(async () => {
+				state.refunds++;
+			}),
+			mcp3dGenerateFreeRefund: vi.fn(async () => {
+				state.refunds++;
+			}),
+			mcp3dGenerateGlobalRefund: vi.fn(async () => {}),
 		},
 		clientIp: () => '203.0.113.40',
 	};
@@ -121,7 +129,7 @@ function makeReq({ method = 'POST', url = '/api/forge', user, body, headers = {}
 }
 
 function makeRes() {
-	return {
+	return Object.assign(new EventEmitter(), {
 		statusCode: 200,
 		headers: {},
 		body: null,
@@ -133,9 +141,14 @@ function makeRes() {
 		},
 		end(body) {
 			this.body = body ? JSON.parse(body) : null;
+			this.emit('finish');
 		},
-	};
+	});
 }
+
+// Charges the person still carries: limiter hits minus the ones handed back.
+const netCharged = () => state.paidLimiterCalls + state.freeLimiterCalls - state.refunds;
+const settle = () => new Promise((r) => setTimeout(r, 0));
 
 const prompt = (i) => ({ prompt: `a carved wooden owl number ${i}`, tier: 'standard', path: 'image', backend: 'trellis' });
 
@@ -217,7 +230,7 @@ describe('POST /api/forge with twenty people and a saturated image rung', () => 
 		expect(state.refCalls).toBe(calls);
 	});
 
-	it('gives the head its turn once the stated wait passes, without charging it again', async () => {
+	it('gives the head its turn once the stated wait passes, and a refused turn costs nothing', async () => {
 		at(30_000);
 		await everyoneChecksIn(waiting(0, 20));
 		at(46_000);
@@ -225,12 +238,13 @@ describe('POST /api/forge with twenty people and a saturated image rung', () => 
 		const status = await checkIn('u0');
 		expect(status.body).toMatchObject({ your_turn: true, check_again_seconds: 0 });
 
-		const before = state.paidLimiterCalls + state.freeLimiterCalls;
+		const before = netCharged();
 		const res = await submit('u0', 0);
+		await settle();
 		expect(state.refCalls).toBe(2);
-		// Refused again: still first, and the turn it already paid for was not charged.
-		expect(res.body).toMatchObject({ error: 'forge_queued', position: 1 });
-		expect(state.paidLimiterCalls + state.freeLimiterCalls).toBe(before);
+		// Refused again: still first, and the attempt the rung refused was handed back.
+		expect(res.body).toMatchObject({ error: 'forge_queued', limit: 'provider_busy', position: 1 });
+		expect(netCharged()).toBe(before);
 	});
 
 	it('moves everyone up when the head is served', async () => {

@@ -90,6 +90,17 @@ export async function noteFrontEndRefusal(backendId, res) {
 	return true;
 }
 
+/**
+ * Cool a self-host lane after its submit failed. A submit Google's front end
+ * refused (err.frontEndRefusal, set by the gcp provider) gets the same half-hour
+ * unreachable pause a refused probe gets, so health reads the lane as down and
+ * the picker stops offering it. Any other failure is a passing one: 90 seconds.
+ */
+export async function coolLaneAfterSubmitFailure(backendId, err) {
+	if (err?.frontEndRefusal) return markLaneUnhealthy(backendId, UNREACHABLE_COOLDOWN_SECONDS, UNREACHABLE_REASON);
+	return markLaneUnhealthy(backendId);
+}
+
 /** True while a probe found `backendId` unreachable from this service. */
 export async function laneUnreachable(backendId) {
 	const entry = await providerCooldownEntry(laneCooldownKey(backendId));

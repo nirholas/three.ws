@@ -26,6 +26,7 @@ import { recordDailyActivity, maybeAwardFirstCreation } from './streaks.js';
 import { recordGenerationEvent } from './forge-events.js';
 import { backendWorkerHost } from './gpu-worker-host.js';
 import { scoreGlbQuality } from './glb-quality.js';
+import { inspectGlb } from './glb-inspect.js';
 import { stripFloorSlab } from './glb-floor-slab.js';
 import { fitBbox } from './glb-bbox-fit.js';
 import { compressGlb, deliveryCompressionOptions } from './glb-compress.js';
@@ -605,7 +606,7 @@ function mediaTypeOr(header, fallback) {
 	return STORABLE_TYPE_RE.test(type) ? type : fallback;
 }
 
-async function copyToBucket({ sourceUrl, key, fallbackContentType, maxBytes, computeQuality = false, compress = null, cleanup = false, derivePbr = false, bbox = null, prompt = '', tier = '', materialClass = '', forceContentType = null, untrustedSource = false }) {
+async function copyToBucket({ sourceUrl, key, fallbackContentType, maxBytes, computeQuality = false, compress = null, cleanup = false, derivePbr = false, bbox = null, prompt = '', tier = '', materialClass = '', forceContentType = null, untrustedSource = false, requireGlb = false }) {
 	// fetchUpstream retries network errors and 408/425/429/5xx with jittered
 	// backoff and gives up immediately on 404/410 (the ephemeral asset has
 	// already expired; no retry can recover it), rejecting with an error that
@@ -617,6 +618,11 @@ async function copyToBucket({ sourceUrl, key, fallbackContentType, maxBytes, com
 	const resp = await fetcher(sourceUrl, {}, { timeoutMs: COPY_TIMEOUT_MS, attempts: COPY_MAX_ATTEMPTS, label: 'forge asset copy' });
 	let buf = Buffer.from(await resp.arrayBuffer());
 	if (buf.length > maxBytes) throw new Error(`asset too large: ${buf.length} bytes`);
+	// A lane that says "done" and serves an error page, an empty body or a cut-off
+	// download has failed, whatever its status said. Checked on the raw bytes,
+	// before any geometry pass gets a chance to log "delivering as-is" and store
+	// them anyway, so nothing lands in the bucket under a .glb name.
+	if (requireGlb) assertDeliverableGlb(buf);
 	// forceContentType wins over the upstream header: providers (Replicate
 	// et al.) often serve ephemeral output blobs as `application/octet-stream`
 	// or another generic type regardless of the actual bytes. Trusting that
@@ -649,6 +655,22 @@ async function copyToBucket({ sourceUrl, key, fallbackContentType, maxBytes, com
 	// what Chrome's ORB blocked above, so every durable forge URL must be
 	// ORB-safe the same way avatar thumbnails already are (thumbnailUrl()).
 	return { bytes: buf.length, publicUrl: cdnUrl(key), quality, compression, cleaned, pbr, fit, buffer: buf };
+}
+
+export const INVALID_MODEL = 'invalid_model';
+
+// A deliverable model is a complete binary glTF 2.0 file with at least one mesh
+// primitive. inspectGlb already rejects a wrong magic, a wrong version and a
+// header that promises more bytes than arrived (a truncated download).
+function assertDeliverableGlb(buf) {
+	const info = inspectGlb(buf);
+	let reason = null;
+	if (!info) reason = `not a GLB file (${buf.length} bytes)`;
+	else if (!(info.primitiveCount > 0)) reason = 'GLB has no mesh primitives';
+	if (!reason) return;
+	const err = new Error(`lane returned an unusable model: ${reason}`);
+	err.code = INVALID_MODEL;
+	throw err;
 }
 
 function imageExtFor(url) {
@@ -874,7 +896,11 @@ async function recordServingWorker(id, backend) {
 
 // recordEvent:false is for the second attempt of a quality retry: the request is
 // one generation and the first attempt already added its 'done' to the counters.
-export async function materializeCreation({ replicateJobId, clientKey, glbUrl, quality = false, compress = null, cleanup = true, derivePbr = true, bbox = null, lods = false, workerStats = null, recordEvent = true }) {
+// rejectInvalidModel:true refuses a body that is not a complete GLB with a mesh:
+// nothing is stored, the row is left as it was, and the caller gets
+// { invalidModel: true, error } in place of the usual null so it can fail the
+// job over to another lane. Without it the copy behaves exactly as before.
+export async function materializeCreation({ replicateJobId, clientKey, glbUrl, quality = false, compress = null, cleanup = true, derivePbr = true, bbox = null, lods = false, workerStats = null, recordEvent = true, rejectInvalidModel = false }) {
 	if (!forgeStoreEnabled() || !replicateJobId || !glbUrl) return null;
 	const existing = await findByJob({ replicateJobId, clientKey });
 	if (!existing) return null;
@@ -899,6 +925,7 @@ export async function materializeCreation({ replicateJobId, clientKey, glbUrl, q
 			key: `${keyPrefix}.glb`,
 			fallbackContentType: 'model/gltf-binary',
 			maxBytes: MAX_GLB_BYTES,
+			requireGlb: rejectInvalidModel,
 			computeQuality: quality,
 			compress,
 			cleanup,
@@ -1030,6 +1057,13 @@ export async function materializeCreation({ replicateJobId, clientKey, glbUrl, q
 			fit: glb.fit ?? null,
 		};
 	} catch (err) {
+		// A caller that opted in (the async poll handlers) is told the lane handed
+		// back something that is not a model, so it can fail the job and give it to
+		// the next lane instead of delivering a file that will never open.
+		if (rejectInvalidModel && err?.code === INVALID_MODEL) {
+			console.warn('[forge-store] lane returned an invalid model:', err.message);
+			return { invalidModel: true, error: err.message };
+		}
 		// A 404/410 means the provider's ephemeral asset (e.g. a HuggingFace Space's
 		// gradio /tmp mesh) expired before we could copy it — expected and fully
 		// handled here by returning null so the caller falls back to the provider

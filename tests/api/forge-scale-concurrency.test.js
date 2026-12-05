@@ -369,7 +369,7 @@ describe.each(MODES)('waiting line %s', (_mode, make) => {
 			line.admitToLine('t-head', 'user:a', { now: T0 + 46_000 }),
 			line.admitToLine('t-head', 'user:b', { now: T0 + 46_000 }),
 		]);
-		expect(a).toMatchObject({ action: 'proceed', inLine: true, prepaid: true });
+		expect(a).toMatchObject({ action: 'proceed', inLine: true });
 		expect(b).toMatchObject({ action: 'queued', position: 2 });
 		// A second submit from the head while its attempt runs does not start another.
 		expect((await line.admitToLine('t-head', 'user:a', { now: T0 + 47_000 })).action).toBe('queued');

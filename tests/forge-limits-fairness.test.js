@@ -56,37 +56,112 @@ function fakeRes(status) {
 	return res;
 }
 
-describe('refundOnServerFailure', () => {
-	it('refunds once when Forge answers with a 5xx', async () => {
-		const { refundOnServerFailure } = await load();
+describe('refundUnlessServed', () => {
+	it.each([400, 402, 409, 422, 429, 500, 502, 503])('refunds once when the submit answers %i', async (status) => {
+		const { refundUnlessServed } = await load();
 		const refund = vi.fn().mockResolvedValue(true);
-		const res = fakeRes(503);
-		refundOnServerFailure(res, refund);
+		const res = fakeRes(status);
+		refundUnlessServed(res, refund);
 		res.emit('finish');
 		res.emit('finish');
 		await new Promise((r) => setTimeout(r, 0));
 		expect(refund).toHaveBeenCalledTimes(1);
 	});
 
-	it.each([200, 202, 400, 402, 422, 429])('keeps the charge for a %i', async (status) => {
-		const { refundOnServerFailure } = await load();
+	it.each([200, 201, 202])('keeps the charge for a %i (the work was done or a job is running)', async (status) => {
+		const { refundUnlessServed } = await load();
 		const refund = vi.fn();
 		const res = fakeRes(status);
-		refundOnServerFailure(res, refund);
+		refundUnlessServed(res, refund);
 		res.emit('finish');
 		await new Promise((r) => setTimeout(r, 0));
 		expect(refund).not.toHaveBeenCalled();
 	});
 
 	it('swallows a refund that itself fails', async () => {
-		const { refundOnServerFailure } = await load();
+		const { refundUnlessServed } = await load();
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 		const res = fakeRes(500);
-		refundOnServerFailure(res, () => Promise.reject(new Error('store down')));
+		refundUnlessServed(res, () => Promise.reject(new Error('store down')));
 		res.emit('finish');
 		await new Promise((r) => setTimeout(r, 0));
 		expect(warn).toHaveBeenCalled();
 		warn.mockRestore();
+	});
+});
+
+describe('refundIfTurnedAway (the platform paid breaker)', () => {
+	it.each([400, 429])('hands the breaker hit back for a %i: no lane ran', async (status) => {
+		const { refundIfTurnedAway } = await load();
+		const refund = vi.fn();
+		const res = fakeRes(status);
+		refundIfTurnedAway(res, refund);
+		res.emit('finish');
+		await new Promise((r) => setTimeout(r, 0));
+		expect(refund).toHaveBeenCalledTimes(1);
+	});
+
+	it.each([200, 202, 500, 502])('keeps it for a %i: a lane may have run and spent', async (status) => {
+		const { refundIfTurnedAway } = await load();
+		const refund = vi.fn();
+		const res = fakeRes(status);
+		refundIfTurnedAway(res, refund);
+		res.emit('finish');
+		await new Promise((r) => setTimeout(r, 0));
+		expect(refund).not.toHaveBeenCalled();
+	});
+});
+
+describe('a 429 always names its limit', () => {
+	it('carries the refusing bucket when the handler gave no name', async () => {
+		const { limits } = await load();
+		const { rateLimited } = await import('../api/_lib/http.js');
+		expect((await limits.forgeWorldPlayer('user:bucket-name')).success).toBe(true);
+		const r = await limits.forgeWorldPlayer('user:bucket-name');
+		expect(r.success).toBe(false);
+		expect(typeof r.bucket).toBe('string');
+		const headers = {};
+		let status = 0;
+		let body = '';
+		const res = {
+			setHeader: (k, v) => (headers[k.toLowerCase()] = v),
+			getHeader: (k) => headers[k.toLowerCase()],
+			writeHead(s, h) {
+				status = s;
+				for (const [k, v] of Object.entries(h || {})) headers[k.toLowerCase()] = v;
+				return this;
+			},
+			end: (b) => (body = String(b ?? '')),
+			set statusCode(s) {
+				status = s;
+			},
+			get statusCode() {
+				return status;
+			},
+		};
+		rateLimited(res, r, 'Too many.');
+		const parsed = JSON.parse(body);
+		expect(status).toBe(429);
+		expect(parsed.limit).toBe(r.bucket);
+		expect(Number(headers['retry-after'])).toBeGreaterThan(0);
+		expect(headers['ratelimit-remaining']).toBe('0');
+	});
+
+	it("keeps the handler's own name when it gives one", async () => {
+		const { rateLimited } = await import('../api/_lib/http.js');
+		let body = '';
+		const headers = {};
+		const res = {
+			setHeader: (k, v) => (headers[k.toLowerCase()] = v),
+			getHeader: (k) => headers[k.toLowerCase()],
+			writeHead() {
+				return this;
+			},
+			end: (b) => (body = String(b ?? '')),
+			statusCode: 0,
+		};
+		rateLimited(res, { limit: 3, remaining: 0, reset: Date.now() + 5000, bucket: 'mcp3d:edit' }, 'x', { limit: 'tool_hourly' });
+		expect(JSON.parse(body).limit).toBe('tool_hourly');
 	});
 });
 
@@ -189,5 +264,64 @@ describe('client identity', () => {
 			socket: { remoteAddress: '10.0.0.1' },
 		};
 		expect(clientIp(req)).toBe('203.0.113.9');
+	});
+});
+
+// A store outage must neither take Forge down nor lift every limit.
+describe('store outage: Redis cannot answer', () => {
+	class DownRatelimit {
+		static slidingWindow() {
+			return {};
+		}
+		async limit() {
+			throw new Error('ECONNRESET upstash');
+		}
+		async resetUsedTokens() {
+			throw new Error('ECONNRESET upstash');
+		}
+	}
+
+	it('the free generation bucket keeps counting on the durable store instead of failing open', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const { limits } = await load({ redis: {}, ratelimit: DownRatelimit, production: true });
+		const first = await limits.mcp3dGenerateFree('user:outage-free');
+		expect(first.success).toBe(true);
+		expect(first.reason).not.toBe('rate_limiter_degraded');
+		let last = first;
+		for (let i = 0; i < 400 && last.success; i++) last = await limits.mcp3dGenerateFree('user:outage-free');
+		// Bounded: the outage counter refuses once the hourly allowance is spent.
+		expect(last.success).toBe(false);
+		expect(last.bucket).toBe('mcp3d:generate:free');
+		warn.mockRestore();
+	});
+
+	it('a refund during the outage lands on the same durable counter', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const { limits } = await load({ redis: {}, ratelimit: DownRatelimit, production: true });
+		const a = await limits.mcp3dGenerate('user:outage-paid');
+		await limits.mcp3dGenerateRefund('user:outage-paid');
+		const b = await limits.mcp3dGenerate('user:outage-paid');
+		expect(b.success).toBe(true);
+		expect(b.remaining).toBe(a.remaining);
+		warn.mockRestore();
+	});
+
+	it('the paid daily cap counts on this instance while Redis is down, and refunds there', async () => {
+		const down = async () => {
+			throw new Error('ECONNRESET upstash');
+		};
+		const redis = { incr: down, decr: down, set: down, expire: down, get: down };
+		vi.resetModules();
+		vi.doMock('../api/_lib/redis.js', () => ({ getRedis: () => redis, isRedisAuthError: () => false }));
+		const { dailyPaidAllowed, dailyPaidRefund } = await import('../api/_lib/forge-scale.js');
+		const a = await dailyPaidAllowed('user:outage-daily', { limit: 2 });
+		const b = await dailyPaidAllowed('user:outage-daily', { limit: 2 });
+		const c = await dailyPaidAllowed('user:outage-daily', { limit: 2 });
+		expect([a.ok, b.ok, c.ok]).toEqual([true, true, false]);
+		expect(c.degraded).toBe(true);
+		expect(c.resetAt % 86_400_000).toBe(0);
+		await dailyPaidRefund('user:outage-daily');
+		expect((await dailyPaidAllowed('user:outage-daily', { limit: 2 })).ok).toBe(true);
+		vi.doUnmock('../api/_lib/redis.js');
 	});
 });

@@ -105,7 +105,7 @@ function makeRes() {
 }
 
 // A response that fires 'finish' like Node's does, so a refund hooked on it
-// (refundOnServerFailure in api/_lib/rate-limit.js) runs as it does live.
+// (refundUnlessServed in api/_lib/rate-limit.js) runs as it does live.
 function makeEmittingRes() {
 	const res = Object.assign(new EventEmitter(), makeRes());
 	res.end = function end(b) {

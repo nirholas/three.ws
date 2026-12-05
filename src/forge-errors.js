@@ -280,6 +280,13 @@ export const FORGE_ERROR_COPY = Object.freeze({
 		wait: 30,
 		action: 'switch_engine',
 	},
+	lane_offline: {
+		title: 'This engine is offline',
+		what: 'The engine you picked cannot be reached, and retrying will not bring it back.',
+		todo: 'Switch to another engine. Your photos and settings are kept.',
+		retry: 'never',
+		action: 'switch_engine',
+	},
 	generation_unavailable: {
 		title: 'Generation is briefly unavailable',
 		what: 'No engine can take this generation right now.',

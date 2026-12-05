@@ -2182,6 +2182,17 @@ async function startJob(body, idempotencyKey) {
 		e.retryBackends = data.retry_backends;
 		throw e;
 	}
+	// The picked engine's worker cannot be reached at all (503 lane_offline). A
+	// countdown would retry into the same refusal, and an automatic hop would
+	// quietly drop what only that engine reads (Match my photo uses every view),
+	// so it offers the engines the server named as one-click switches instead.
+	if (data.error === 'lane_offline') {
+		const e = forgeErrorFromResponse(res.status, data);
+		e.kind = 'lane_failed';
+		e.offline = true;
+		e.retryBackends = Array.isArray(data.retry_backends) ? data.retry_backends : [];
+		throw e;
+	}
 	// Only a genuine deployment gap earns the unconfigured panel: it names env
 	// vars and offers no retry, which is the right answer for an operator and the
 	// wrong one for a visitor. The other 503s (`generation_unavailable`) are
@@ -3374,10 +3385,8 @@ async function requireCreateAccount() {
 // an error, so it must not be a dead end. Alongside Try again, render a
 // one-click button per remaining configured engine: clicking flips the picker
 // (visible switch) and re-runs the same composer inputs, nothing re-entered.
-function showLaneFailed(message, backends) {
-	showError(message || 'That engine hit a snag mid-generation.', {
-		title: 'Engine hit a snag',
-	});
+function showLaneFailed(message, backends, { title = 'Engine hit a snag' } = {}) {
+	showError(message || 'That engine hit a snag mid-generation.', { title });
 	if (!els.errorLanes || !lastJob) return;
 	const buttons = (backends || []).filter((id) => ENGINE_LABELS[id] || catalog?.backends?.some((b) => b.id === id));
 	if (!buttons.length) return;
@@ -3791,7 +3800,7 @@ async function run(cfg, { handoff = false } = {}) {
 		// surface one-click engine switches. The user never dead-ends.
 		if (err.kind === 'lane_failed' && Array.isArray(err.retryBackends) && err.retryBackends.length) {
 			stopElapsed();
-			if (lastJob && autoLaneHops < 1) {
+			if (lastJob && autoLaneHops < 1 && !err.offline) {
 				const failedId = selectedEngine.backend;
 				if (selectEngineByBackend(err.retryBackends[0])) {
 					autoLaneHops += 1;
@@ -3806,7 +3815,7 @@ async function run(cfg, { handoff = false } = {}) {
 				}
 			}
 			if (err.regionRestricted) updateEngineAvailability();
-			showLaneFailed(err.message, err.retryBackends);
+			showLaneFailed(err.message, err.retryBackends, err.offline ? { title: err.title } : {});
 			return;
 		}
 		// Region-restricted with no alternative named: disable the engine and say

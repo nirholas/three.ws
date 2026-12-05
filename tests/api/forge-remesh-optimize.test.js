@@ -67,7 +67,7 @@ vi.mock('../../api/_lib/rate-limit.js', () => ({
 		mcp3dStatus: async () => ({ success: true }),
 	},
 	clientIp: () => '203.0.113.7',
-	refundOnServerFailure: () => {},
+	refundUnlessServed: () => {},
 }));
 
 vi.mock('../../api/_lib/mirror-r2.js', () => ({

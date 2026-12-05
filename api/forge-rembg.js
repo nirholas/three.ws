@@ -15,7 +15,8 @@
  */
 
 import { cors, json, method, readJson, wrap, rateLimited } from './_lib/http.js';
-import { limits, clientIp, refundOnServerFailure } from './_lib/rate-limit.js';
+import { limits, clientIp, refundUnlessServed } from './_lib/rate-limit.js';
+import { noteGenerationCharge, recordChargeForJob, refundFailedGeneration } from './_lib/forge-charge-ledger.js';
 import { requireCreator } from './_lib/creator-account.js';
 import { assertPublicHttpsUrl, SsrfError } from './_lib/ssrf.js';
 import { createRegenProvider } from './_providers/gcp.js';
@@ -42,10 +43,13 @@ async function startJob(req, res) {
 	if (!who) return;
 	const rateKey = who.user ? `user:${who.user.id}` : clientIp(req);
 	const rl = await limits.mcp3dGenerate(rateKey);
-	refundOnServerFailure(res, () => limits.mcp3dGenerateRefund(rateKey));
 	if (!rl.success) {
 		return rateLimited(res, rl, 'Tool limit reached. Try again shortly.', { limit: 'tool_hourly' });
 	}
+	// Charged only once the limiter admitted the request; handed back when it is
+	// turned away or fails before doing work, and when its job fails later.
+	refundUnlessServed(res, () => limits.mcp3dGenerateRefund(rateKey));
+	noteGenerationCharge(res, { hourly: { key: rateKey, free: false } });
 
 	const body = await readJson(req, 4_000).catch(() => null);
 	const rawImageUrl = typeof body?.image_url === 'string' ? body.image_url.trim() : '';
@@ -74,6 +78,7 @@ async function startJob(req, res) {
 
 	try {
 		const job = await provider.submit({ mode: 'rembg', sourceUrl: imageUrl, params: { model } });
+		await recordChargeForJob(res, `tool:${job.extJobId}`);
 		return json(res, 202, {
 			job_id: job.extJobId,
 			status: 'queued',
@@ -116,6 +121,8 @@ async function pollJob(req, res, jobId) {
 			message: err?.message || 'Could not read the background-removal job.',
 		});
 	}
+	// A job its lane failed hands its charge back (once; never for an unusable input).
+	if (result.status === 'failed') await refundFailedGeneration(`tool:${jobId}`, result.error);
 	return json(res, 200, {
 		job_id: jobId,
 		status: result.status,

@@ -437,28 +437,56 @@ export function nextDailyReset(now = Date.now()) {
 export async function dailyPaidAllowed(identity, { limit }) {
 	const resetAt = nextDailyReset();
 	if (!redis || !identity) return { ok: true, used: 0, limit, resetAt };
-	const day = Math.floor(Date.now() / 86_400_000); // UTC day index
-	const key = `${DAILY_PREFIX}${identity}:${day}`;
+	const key = dailyKey(identity);
 	try {
 		const used = await redis.incr(key);
 		if (used === 1) await redis.expire(key, 86_400 + 3600);
-		return { ok: used <= limit, used, limit, resetAt };
+		if (used <= limit) return { ok: true, used, limit, resetAt };
+		// Refused: the attempt is not counted, so a later refund of a real charge
+		// reopens the allowance instead of being eaten by the denial.
+		await redis.decr(key).catch(() => {});
+		return { ok: false, used: limit, limit, resetAt };
 	} catch {
-		return { ok: true, used: 0, limit, resetAt };
+		// The store is down: count on this instance instead of lifting the cap.
+		// Per instance it can only be looser than the shared count, never tighter,
+		// and the hourly paid buckets still bound spend through the outage.
+		return memoryDaily(key, limit, resetAt);
 	}
 }
 
-// Hand one daily hit back (a paid request Forge failed before delivering).
+// Hand one daily hit back (a paid request that did no work for the person).
 export async function dailyPaidRefund(identity) {
 	if (!redis || !identity) return false;
-	const key = `${DAILY_PREFIX}${identity}:${Math.floor(Date.now() / 86_400_000)}`;
+	const key = dailyKey(identity);
 	try {
 		const left = await redis.decr(key);
 		if (left < 0) await redis.set(key, 0, { keepTtl: true });
 		return true;
 	} catch {
-		return false;
+		const n = _dailyMem.get(key);
+		if (n) _dailyMem.set(key, n - 1);
+		return Boolean(n);
 	}
+}
+
+function dailyKey(identity) {
+	return `${DAILY_PREFIX}${identity}:${Math.floor(Date.now() / 86_400_000)}`; // UTC day index
+}
+
+// The outage counter. Keys carry the UTC day, so a new day starts a new count;
+// the map is cleared when the day turns so it never grows past one day of keys.
+const _dailyMem = new Map();
+let _dailyMemDay = -1;
+function memoryDaily(key, limit, resetAt) {
+	const day = Math.floor(Date.now() / 86_400_000);
+	if (day !== _dailyMemDay) {
+		_dailyMem.clear();
+		_dailyMemDay = day;
+	}
+	const used = (_dailyMem.get(key) || 0) + 1;
+	if (used > limit) return { ok: false, used: limit, limit, resetAt, degraded: true };
+	_dailyMem.set(key, used);
+	return { ok: true, used, limit, resetAt, degraded: true };
 }
 
 // ── Shared circuit breaker ────────────────────────────────────────────────────

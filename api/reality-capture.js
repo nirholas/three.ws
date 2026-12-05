@@ -17,7 +17,7 @@
  */
 
 import { cors, json, method, readJson, wrap, rateLimited } from './_lib/http.js';
-import { limits, clientIp, refundOnServerFailure } from './_lib/rate-limit.js';
+import { limits, clientIp, refundUnlessServed } from './_lib/rate-limit.js';
 import { requireCreator } from './_lib/creator-account.js';
 import { assertPublicHttpsUrl, SsrfError } from './_lib/ssrf.js';
 
@@ -73,8 +73,10 @@ export default wrap(async (req, res) => {
 	if (!who) return;
 	const rateKey = who.user ? `user:${who.user.id}` : clientIp(req);
 	const rl = await limits.mcp3dGenerate(rateKey);
-	refundOnServerFailure(res, () => limits.mcp3dGenerateRefund(rateKey));
-	if (!rl.success) return rateLimited(res, rl, 'Point cloud limit reached. Try again shortly.');
+	if (!rl.success) return rateLimited(res, rl, 'Point cloud limit reached. Try again shortly.', { limit: 'tool_hourly' });
+	// Charged only once the limiter admitted the request; handed back when it is
+	// turned away or fails before doing work, and when its job fails later.
+	refundUnlessServed(res, () => limits.mcp3dGenerateRefund(rateKey));
 
 	const body = await readJson(req, 8_000).catch(() => null);
 	const action = body?.action;

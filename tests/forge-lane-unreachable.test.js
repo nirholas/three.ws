@@ -130,3 +130,67 @@ describe('health report', () => {
 		expect(r.idle).toBe(true);
 	});
 });
+
+// The same refusal on a job submit. Health never probes an idle worker, and a
+// worker behind internal-only ingress can never become warm, so before this the
+// only signal was the submit itself: gcp.js read the HTML 404 as a generic
+// provider_error, forge.js cooled the lane for 90 seconds, and "Match my photo"
+// told the user it was busy and to try again in a moment, forever, while the
+// health report kept the lane "ok" and the engine picker kept offering it.
+describe('job submit', () => {
+	const PIXAL_URL = 'https://model-pixal3d-lp642k3kpa-uc.a.run.app';
+
+	async function submitAgainst(response) {
+		process.env.MODEL_PIXAL3D_URL = PIXAL_URL;
+		globalThis.fetch = vi.fn(async (input) => {
+			const url = String(input);
+			if (url.startsWith('https://monitoring.googleapis.com/')) {
+				return new Response(JSON.stringify({ timeSeries: [] }), { status: 200 });
+			}
+			return response();
+		});
+		const { createRegenProvider } = await import('../api/_providers/gcp.js');
+		const provider = createRegenProvider();
+		return provider
+			.submit({ mode: 'pixal3d', sourceUrl: 'https://cdn.example/front.png', params: { images: ['https://cdn.example/front.png'] } })
+			.then(() => null, (err) => err);
+	}
+
+	beforeEach(async () => {
+		await clearProviderCooldown(laneCooldownKey('pixal3d'));
+	});
+
+	afterEach(() => {
+		delete process.env.MODEL_PIXAL3D_URL;
+	});
+
+	it('flags a submit that Google\'s front end refused, apart from a worker error', async () => {
+		const refused = await submitAgainst(frontEnd404);
+		expect(refused?.code).toBe('provider_error');
+		expect(refused?.providerStatus).toBe(404);
+		expect(refused?.frontEndRefusal).toBe(true);
+
+		const workerError = await submitAgainst(workerJson404);
+		expect(workerError?.providerStatus).toBe(404);
+		expect(workerError?.frontEndRefusal).toBeFalsy();
+	});
+
+	it('pauses a refused lane for the long window, so the idle health report reads it down', async () => {
+		const { coolLaneAfterSubmitFailure } = await import('../api/_lib/forge-lane-health.js');
+		const refused = await submitAgainst(frontEnd404);
+		await coolLaneAfterSubmitFailure('pixal3d', refused);
+		const until = await providerCooldownUntil(laneCooldownKey('pixal3d'));
+		expect(until).toBeGreaterThan(Date.now() + 20 * 60_000);
+		const r = await probeForgeLane('pixal3d');
+		expect(r.status).toBe('down');
+		expect(r.message).toMatch(/cannot reach/i);
+	});
+
+	it('keeps the short window for an ordinary worker failure', async () => {
+		const { coolLaneAfterSubmitFailure } = await import('../api/_lib/forge-lane-health.js');
+		await coolLaneAfterSubmitFailure('pixal3d', Object.assign(new Error('503'), { code: 'provider_error', providerStatus: 503 }));
+		const until = await providerCooldownUntil(laneCooldownKey('pixal3d'));
+		expect(until).toBeGreaterThan(Date.now());
+		expect(until).toBeLessThan(Date.now() + 5 * 60_000);
+	});
+});

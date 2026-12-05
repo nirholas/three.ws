@@ -7,7 +7,8 @@
  *     fps?: number               // 8–60, default 30
  *   } → 202 { job_id, status, eta_seconds, note }
  *   400 invalid_prompt (empty, no words, one key held down) is checked before
- *   the allowance is charged; a 5xx (unconfigured, submit failed) refunds it.
+ *   the allowance is charged; a 4xx or 5xx after it (unconfigured, submit
+ *   failed) refunds it, and so does a job that fails on a later poll.
  *
  *   GET  /api/forge-motion?job=<id>
  *     → { job_id, status, clip_url?, frames?, fps?, error? }
@@ -24,7 +25,8 @@
  */
 
 import { cors, json, method, readJson, wrap, rateLimited } from './_lib/http.js';
-import { limits, clientIp, refundOnServerFailure } from './_lib/rate-limit.js';
+import { limits, clientIp, refundUnlessServed } from './_lib/rate-limit.js';
+import { noteGenerationCharge, recordChargeForJob, refundFailedGeneration } from './_lib/forge-charge-ledger.js';
 import { requireCreator } from './_lib/creator-account.js';
 import { createRegenProvider } from './_providers/gcp.js';
 import { fetchUpstream } from './_lib/upstream-fetch.js';
@@ -69,11 +71,13 @@ async function startJob(req, res) {
 	// it sustains and blocked bulk library seeding outright.
 	const rl = await limits.mcp3dGenerateFree(rateKey);
 	if (!rl.success) {
-		return rateLimited(res, rl);
+		return rateLimited(res, rl, 'Motion generation limit reached. Try again shortly.', { limit: 'tool_hourly' });
 	}
-	// Charged up front; handed back when the job never starts (a 5xx: worker
-	// unconfigured or the submit failed), so a failure never costs a generation.
-	refundOnServerFailure(res, () => limits.mcp3dGenerateFreeRefund(rateKey));
+	// Charged up front; handed back when the job never starts (worker
+	// unconfigured or the submit failed) or fails later, so a failure never costs
+	// a generation.
+	refundUnlessServed(res, () => limits.mcp3dGenerateFreeRefund(rateKey));
+	noteGenerationCharge(res, { hourly: { key: rateKey, free: true } });
 
 	const duration = Math.max(MIN_DURATION, Math.min(MAX_DURATION, Number(body?.duration_seconds) || 4));
 	const fps = Math.max(8, Math.min(60, Number(body?.fps) || 30));
@@ -92,6 +96,7 @@ async function startJob(req, res) {
 			sourceUrl: null,
 			params: { prompt, duration_seconds: duration, fps },
 		});
+		await recordChargeForJob(res, `tool:${job.extJobId}`);
 		return json(res, 202, {
 			job_id: job.extJobId,
 			status: 'queued',
@@ -122,6 +127,8 @@ async function pollJob(req, res, jobId) {
 
 	const result = await provider.status(jobId);
 	const clip = result.status === 'done' && result.resultClipUrl ? await convertedClip(result.resultClipUrl) : null;
+	// A job its lane failed hands its charge back (once; never for an unusable input).
+	if (result.status === 'failed') await refundFailedGeneration(`tool:${jobId}`, result.error);
 	return json(res, 200, {
 		job_id: jobId,
 		status: result.status,

@@ -33,7 +33,8 @@
 import { randomUUID } from 'node:crypto';
 
 import { cors, json, method, readJson, wrap, rateLimited } from './_lib/http.js';
-import { limits, clientIp, refundOnServerFailure } from './_lib/rate-limit.js';
+import { limits, clientIp, refundUnlessServed } from './_lib/rate-limit.js';
+import { noteGenerationCharge, recordChargeForJob, refundFailedGeneration } from './_lib/forge-charge-ledger.js';
 import { requireCreator } from './_lib/creator-account.js';
 import { assertPublicHttpsUrl, SsrfError } from './_lib/ssrf.js';
 import { fetchUpstream } from './_lib/upstream-fetch.js';
@@ -221,8 +222,11 @@ async function startJob(req, res) {
 	if (!who) return;
 	const rateKey = who.user ? `user:${who.user.id}` : clientIp(req);
 	const rl = await limits.mcp3dGenerate(rateKey);
-	refundOnServerFailure(res, () => limits.mcp3dGenerateRefund(rateKey));
-	if (!rl.success) return rateLimited(res, rl, 'Photo-to-3D limit reached. Try again shortly.');
+	if (!rl.success) return rateLimited(res, rl, 'Photo-to-3D limit reached. Try again shortly.', { limit: 'tool_hourly' });
+	// Charged only once the limiter admitted the request; handed back when it is
+	// turned away or fails before doing work, and when its job fails later.
+	refundUnlessServed(res, () => limits.mcp3dGenerateRefund(rateKey));
+	noteGenerationCharge(res, { hourly: { key: rateKey, free: false } });
 
 	const body = await readJson(req, 8_000).catch(() => null);
 	const rawUrl = typeof body?.image_url === 'string' ? body.image_url.trim() : '';
@@ -286,12 +290,16 @@ async function startJob(req, res) {
 		stitchTaskId: kind === 'insp' ? taskId : null,
 		depthTaskId: kind === 'insp' ? null : taskId,
 	});
+	await recordChargeForJob(res, `tool:pano:${jobId}`);
 	return json(res, 202, { job_id: token, status: 'queued', stage: kind === 'insp' ? 'stitch' : 'depth', progress: 0 });
 }
 
 // ── poll ──────────────────────────────────────────────────────────────────────
 
-function report(res, jobId, { status, stage, progress, result = null, error = null }) {
+async function report(res, jobId, { status, stage, progress, result = null, error = null }) {
+	// A failed scene hands its charge back (once), whichever stage failed it.
+	const job = status === 'failed' ? decodeJobToken(jobId) : null;
+	if (job) await refundFailedGeneration(`tool:pano:${job.jobId}`, error?.message || error);
 	const body = { job_id: jobId, status, stage, progress: Math.round(clamp01(progress) * 1000) / 1000 };
 	if (result) body.result = result;
 	if (error) body.error = error;
@@ -488,7 +496,7 @@ async function pollJob(req, res, token) {
 	if (!job) return json(res, 400, { error: 'invalid_job', message: 'That job id is not valid. Start a new scene.' });
 
 	const rl = await limits.mcp3dStatus(clientIp(req));
-	if (!rl.success) return rateLimited(res, rl, 'Tool limit reached. Try again shortly.', { limit: 'tool_hourly' });
+	if (!rl.success) return rateLimited(res, rl, 'Too many status checks. Try again shortly.', { limit: 'status_poll' });
 
 	const who = await requireCreator(req, res, { action: 'check a 360 scene' });
 	if (!who) return;
