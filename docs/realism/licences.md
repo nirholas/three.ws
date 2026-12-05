@@ -70,6 +70,11 @@ The public catalog at [/avatar-engines](https://three.ws/avatar-engines) ([`src/
 - Upstream: https://github.com/google-ai-edge/mediapipe (`@mediapipe/tasks-vision`)
 - Licence: Apache-2.0. Used for pose landmarks in the splat scan to avatar page (order 898).
 
+### Skin micro-detail map (order 890)
+
+- Source: generated in this repo by `scripts/generate-skin-detail-map.mjs` (seeded periodic Worley noise and fBm, no external texture or photograph). There is no third-party licence to carry, and the output is part of the three.ws codebase.
+- Output: `src/shared/realism/assets/skin-micro-detail.webp`. `node scripts/generate-skin-detail-map.mjs --check` fails if the committed file differs from what the generator writes.
+
 ## Banned
 
 Non-commercial or registration-gated. Never vendor, download, call or depend on these, or on any model whose weights inherit them.
