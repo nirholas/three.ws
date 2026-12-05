@@ -344,13 +344,27 @@ function cspForStaticHtml(file) {
 // The 404 page goes through serveFile too, which stops the edge keeping a miss.
 const HTML_CACHE_CONTROL = 'private, no-cache';
 
+// Unhashed public files with no route policy (/locales/manifest.json, /brand.js,
+// /sw.js) otherwise get send()'s `public, max-age=0`: the CDN stores them but
+// revalidates every request at the origin, which on 2026-12-05 made them 41% of
+// all requests to the billed service, almost all 304s. A short shared TTL lets
+// the edge answer; browsers still revalidate every time, and every deploy purges
+// the CDN. The nav and footer fragments name no hashed chunk (a test pins that),
+// so they take the same policy instead of the HTML one.
+const EDGE_CACHE_CONTROL = 'public, max-age=0, s-maxage=300';
+const EDGE_CACHEABLE_FRAGMENTS = new Set(['nav.html', 'footer.html']);
+
 function serveFile(req, res, file, headers, status) {
+	const hasPolicy = Object.keys(headers).some((key) => key.toLowerCase() === 'cache-control');
+	const isFragment = EDGE_CACHEABLE_FRAGMENTS.has(path.relative(DIST_ROOT, file));
+	const isWellKnown = file.includes(`${path.sep}.well-known${path.sep}`);
 	if (file.endsWith('.html')) {
 		const html = cspForStaticHtml(file);
 		if (html !== null) hardenHeaderBag(headers, html);
-		if (!Object.keys(headers).some((key) => key.toLowerCase() === 'cache-control')) {
-			headers['cache-control'] = HTML_CACHE_CONTROL;
-		}
+		if (!hasPolicy && !isFragment) headers['cache-control'] = HTML_CACHE_CONTROL;
+	}
+	if (!hasPolicy && !isWellKnown && (!status || status < 400) && (isFragment || !file.endsWith('.html'))) {
+		headers['cache-control'] = EDGE_CACHE_CONTROL;
 	}
 	res.set(headers);
 	if (status) res.status(status);
@@ -363,7 +377,7 @@ function serveFile(req, res, file, headers, status) {
 	// re-fetched by Google and by devices on a schedule; a day-long edge TTL
 	// means a rotated release key stays unverified for up to 24 hours after a
 	// deploy. Google's own guidance caps the TTL at an hour.
-	if (file.includes(`${path.sep}.well-known${path.sep}`) && !res.get('cache-control')) {
+	if (isWellKnown && !res.get('cache-control')) {
 		res.set('cache-control', 'public, max-age=3600');
 	}
 	// RFC 8615 discovery files (agent-card.json, ai-plugin.json, security.txt)
@@ -371,7 +385,7 @@ function serveFile(req, res, file, headers, status) {
 	// would reject as Forbidden — allow exactly that directory and keep every
 	// other dot-segment denied. resolveStatic() already confined `file` to
 	// DIST_ROOT, so this loosens nothing else.
-	const dotfiles = file.includes(`${path.sep}.well-known${path.sep}`) ? 'allow' : 'deny';
+	const dotfiles = isWellKnown ? 'allow' : 'deny';
 	// Send a path RELATIVE to DIST_ROOT. Given an absolute path and no root,
 	// Express applies the dotfiles policy to EVERY segment, including the ones
 	// above dist/ that no request can influence. Served from a checkout under a
