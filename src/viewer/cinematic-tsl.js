@@ -59,6 +59,18 @@ import {
 	CINEMATIC_PRESETS,
 	DEFAULT_CINEMATIC_PRESET,
 } from './cinematic-presets.js';
+import { registerRealismFeature } from '../shared/realism/registry.js';
+import { tagSkinMeshes } from '../shared/realism/skin-mask.js';
+import {
+	skinSssTslFeature,
+	buildSkinSssNode,
+	createSssUniforms,
+	syncSssUniforms,
+} from '../shared/realism/skin-sss-tsl.js';
+
+// This module only loads on the WebGPU path, so the TSL skin feature registers
+// here rather than in features.js (which every renderer imports).
+registerRealismFeature(skinSssTslFeature);
 
 // postprocessing's MipmapBlurPass default radius. BloomNode's radius is the
 // same 0..1 "how far the glow spreads" knob.
@@ -101,9 +113,14 @@ export class CinematicPipelineTSL {
 	 * @param {import('three/webgpu').WebGPURenderer} renderer
 	 * @param {import('three').Scene} scene
 	 * @param {import('three').Camera} camera
-	 * @param {{ width?: number, height?: number, preset?: string, lowPower?: boolean, onUpdate?: Function }} opts
+	 * @param {{ width?: number, height?: number, preset?: string, lowPower?: boolean, onUpdate?: Function, realism?: object }} opts
 	 */
-	constructor(renderer, scene, camera, { preset = DEFAULT_CINEMATIC_PRESET, lowPower = false, onUpdate = null } = {}) {
+	constructor(
+		renderer,
+		scene,
+		camera,
+		{ preset = DEFAULT_CINEMATIC_PRESET, lowPower = false, onUpdate = null, realism = null } = {},
+	) {
 		this.renderer = renderer;
 		this.scene = scene;
 		this.camera = camera;
@@ -116,6 +133,12 @@ export class CinematicPipelineTSL {
 		this._key = null;
 		this._scenePass = null;
 		this._effects = [];
+		// Skin scattering (src/shared/realism/skin-sss-tsl.js): wanted by the
+		// resolved realism options, active only while a skin mesh is on stage.
+		this._sssWanted = !!realism?.sss;
+		this._hasSkin = false;
+		this._sssU = createSssUniforms();
+		this._sssGraph = null;
 
 		this._u = {
 			aoIntensity: uniform(1),
@@ -139,6 +162,34 @@ export class CinematicPipelineTSL {
 		this.pipeline.outputColorTransform = false;
 
 		this.applyPreset(this.preset);
+	}
+
+	/** True while the skin scattering stage is part of the chain (the WebGL twin of this getter). */
+	get sssEnabled() {
+		return this._sssWanted;
+	}
+
+	/** Turn pipeline-side realism features on or off from the resolved options. */
+	setRealism(realism) {
+		const want = !!realism?.sss;
+		if (want === this._sssWanted) return;
+		this._sssWanted = want;
+		this._rebuildIfChanged();
+	}
+
+	/** Tell the pipeline which model is on stage, so scattering only runs with skin to scatter. */
+	setRealismContent(root) {
+		this._hasSkin = root ? tagSkinMeshes(root).meshes.length > 0 : false;
+		this._rebuildIfChanged();
+	}
+
+	_graphKey(p = this.params) {
+		return structureKey(p) + (this._sssWanted && this._hasSkin ? 's' : '');
+	}
+
+	_rebuildIfChanged() {
+		const key = this._graphKey();
+		if (key !== this._key) this._build(key);
 	}
 
 	/** The Viewer reads `_cinematic.composer` for setSize; the pipeline is its own. */
@@ -175,7 +226,7 @@ export class CinematicPipelineTSL {
 		this._syncCameraUniforms();
 		if (this._bloomNode) this._bloomNode.smoothWidth.value = p.bloomSmoothing;
 		this._syncAo();
-		const key = structureKey(p);
+		const key = this._graphKey(p);
 		if (key !== this._key) this._build(key);
 	}
 
@@ -190,13 +241,14 @@ export class CinematicPipelineTSL {
 		if (!(size > 0) || !isFinite(size)) return;
 		this.contentSize = size;
 		this._syncAo();
+		if (this._sssGraph) syncSssUniforms(this._sssU, this.camera, this.contentSize);
 	}
 
 	setCamera(camera) {
 		if (camera === this.camera) return;
 		this.camera = camera;
 		// PassNode, GTAO and DoF all bind the camera at construction.
-		this._build(structureKey(this.params));
+		this._build(this._graphKey());
 	}
 
 	// The pipeline renders at the renderer's own size; nothing to reallocate.
@@ -206,6 +258,7 @@ export class CinematicPipelineTSL {
 		if (this._disposed) return;
 		this._syncCameraUniforms();
 		this._caAspect();
+		if (this._sssGraph) syncSssUniforms(this._sssU, this.camera, this.contentSize);
 		this.pipeline.render();
 	}
 
@@ -242,6 +295,8 @@ export class CinematicPipelineTSL {
 	_disposeGraph() {
 		for (const node of this._effects) node.dispose?.();
 		this._effects = [];
+		this._sssGraph?.dispose();
+		this._sssGraph = null;
 		this._scenePass?.dispose?.();
 		this._scenePass = null;
 		this._aoNode = null;
@@ -268,6 +323,20 @@ export class CinematicPipelineTSL {
 			this._syncAo();
 			const occlusion = aoNode.getTextureNode().sample(screenUV).r.pow(u.aoIntensity);
 			lit = vec4(lit.rgb.mul(occlusion), lit.a);
+		}
+
+		// Skin scattering runs on the linear lit frame, after AO and ahead of
+		// tone mapping, the same place SkinSSSPass sits in the WebGL chain.
+		if (key.endsWith('s')) {
+			this._sssGraph = buildSkinSssNode({
+				scene: this.scene,
+				camera: this.camera,
+				scenePass,
+				lit,
+				u: this._sssU,
+			});
+			syncSssUniforms(this._sssU, this.camera, this.contentSize);
+			lit = this._sssGraph.node;
 		}
 
 		// Tone mapping and sRGB encoding happen here, before every display-space
