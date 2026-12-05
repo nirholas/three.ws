@@ -1,34 +1,46 @@
-# Staging build for avatar-reconstruction: the production image (same Dockerfile,
-# same build-time tests and smoke runs on BOTH templates), pushed to :staging
-# tags and deployed as a NO-TRAFFIC revision tagged `staging`. Production traffic
-# and the :latest tag are never touched, so this is how a template change gets
-# evaluated against a real Cloud Run instance before it goes live.
+# Staging build for avatar-reconstruction: the production Dockerfile, with its
+# build-time smoke runs on all three templates, pushed to a `staging-<build>`
+# tag in the project's shared `workers` repository. It never deploys, and it
+# never touches the production service, its traffic, its template or its image
+# tag. The revision under test runs as its own unwired service,
+# `avatar-reconstruction-staging`, which nothing in the product calls.
 #
-#   gcloud builds submit workers/avatar-reconstruction \
+# Build from committed code only, so another session's uncommitted edits never
+# ship in a staging image:
+#
+#   ctx=$(mktemp -d) && git archive HEAD workers/avatar-reconstruction | tar -x -C "$ctx"
+#   gcloud builds submit "$ctx/workers/avatar-reconstruction" \
 #     --config workers/avatar-reconstruction/cloudbuild.staging.yaml \
-#     --project aerial-vehicle-466722-p5
+#     --project three-ws --account nich@three.ws
 #
-# The revision answers at https://<_TAG>---<service-host>; score it with
-#   python -m eval.run_eval --photos eval/refs --url https://<_TAG>---<service-host> \
-#     --out eval/reports/staging-parametric.json
+# Then deploy the image the build printed (an operator account can act as
+# workers@; the build service account deliberately cannot):
 #
-# Staging the MHR template on its own tag, so another session's `staging` tag
-# keeps pointing at its revision (production traffic and env are untouched):
-#   gcloud builds submit workers/avatar-reconstruction \
-#     --config workers/avatar-reconstruction/cloudbuild.staging.yaml \
-#     --substitutions=_RECON_TEMPLATE=mhr,_TAG=mhr \
-#     --project aerial-vehicle-466722-p5
+#   gcloud run deploy avatar-reconstruction-staging \
+#     --image us-central1-docker.pkg.dev/three-ws/workers/avatar-reconstruction:staging-<BUILD_ID> \
+#     --region us-east1 --project three-ws --account nich@three.ws \
+#     --service-account workers@three-ws.iam.gserviceaccount.com \
+#     --cpu 8 --memory 16Gi --timeout 120 --no-cpu-throttling \
+#     --min-instances 0 --max-instances 1 --allow-unauthenticated \
+#     --update-env-vars GCS_BUCKET=three-ws-avatar-reconstructions,FIRESTORE_PROJECT=three-ws,DEVICE=cpu,RECON_TEMPLATE=mhr \
+#     --update-secrets API_KEY=avatar-reconstruction-key:latest
 #
-# To promote, deploy cloudbuild.yaml with --substitutions=_RECON_TEMPLATE=parametric
-# (the template is part of its --set-env-vars, so it survives later deploys).
+# Score one template, then switch the staging service to the next with a
+# config-only update and score again (same image, so the comparison is fair):
+#
+#   RECON_KEY=$(gcloud secrets versions access latest --secret avatar-reconstruction-key --project three-ws) \
+#     python -m eval.run_eval --photos eval/refs --url <staging service URL> --out eval/reports/staging-mhr.json
+#   gcloud run services update avatar-reconstruction-staging --region us-east1 --project three-ws \
+#     --update-env-vars RECON_TEMPLATE=wolf3d
+#
+# Promotion to production is a separate, owner-approved step: deploy the
+# production image and set RECON_TEMPLATE on `avatar-reconstruction` with
+# --update-env-vars (never --set-env-vars, which drops the service's other keys).
 
 substitutions:
-  _REGION: us-central1
-  _SERVICE: avatar-reconstruction
-  _REPO: avatar-reconstruction
-  _GCS_BUCKET: three-ws-avatar-reconstructions
-  _RECON_TEMPLATE: parametric
-  _TAG: staging
+  _AR_REGION: us-central1
+  _AR_REPO: workers
+  _IMAGE: avatar-reconstruction
 
 steps:
   - id: build
@@ -36,50 +48,13 @@ steps:
     args:
       - build
       - --tag
-      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:staging-$BUILD_ID
-      - --tag
-      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:staging
-      - --cache-from
-      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:latest
+      - ${_AR_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/${_IMAGE}:staging-$BUILD_ID
       - .
 
-  - id: push
-    name: gcr.io/cloud-builders/docker
-    args:
-      - push
-      - --all-tags
-      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server
-
-  # Same runtime shape as production (cloudbuild.yaml), minus traffic. Instance
-  # bounds are omitted so the revision inherits the service's scaling; a
-  # no-traffic revision only spins up when its tagged URL is called.
-  - id: deploy-no-traffic
-    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
-    entrypoint: gcloud
-    args:
-      - run
-      - deploy
-      - ${_SERVICE}
-      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:staging-$BUILD_ID
-      - --service-account=avatar-reconstruction-sa@$PROJECT_ID.iam.gserviceaccount.com
-      - --region=${_REGION}
-      - --platform=managed
-      - --port=8080
-      - --no-traffic
-      - --tag=${_TAG}
-      - --no-cpu-throttling
-      - --cpu=8
-      - --memory=16Gi
-      - --timeout=120
-      - --allow-unauthenticated
-      - --set-env-vars=GCS_BUCKET=${_GCS_BUCKET},FIRESTORE_PROJECT=$PROJECT_ID,DEVICE=cpu,RECON_TEMPLATE=${_RECON_TEMPLATE}
-      - --set-secrets=API_KEY=avatar-reconstruction-key:latest
-
 images:
-  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:staging-$BUILD_ID
-  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:staging
+  - ${_AR_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/${_IMAGE}:staging-$BUILD_ID
 
-serviceAccount: projects/$PROJECT_ID/serviceAccounts/avatar-reconstruction-sa@$PROJECT_ID.iam.gserviceaccount.com
+serviceAccount: projects/$PROJECT_ID/serviceAccounts/three-ws-build@$PROJECT_ID.iam.gserviceaccount.com
 
 options:
   machineType: E2_HIGHCPU_32
