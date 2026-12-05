@@ -1,0 +1,43 @@
+{
+  "model": "/workers/avatar-reconstruction/templates/mhr.glb",
+  "base": "http://localhost:4893",
+  "clips": {
+    "idle": {
+      "spineDeg": 9.2,
+      "armDeg": 24.2,
+      "fingersDeg": 32.2,
+      "legDeg": 26.4,
+      "betweenFramesDeg": 32.2
+    },
+    "walk": {
+      "spineDeg": 6.8,
+      "armDeg": 27.2,
+      "fingersDeg": 49.7,
+      "legDeg": 68.6,
+      "betweenFramesDeg": 68.6
+    },
+    "wave": {
+      "spineDeg": 15.5,
+      "armDeg": 57.4,
+      "fingersDeg": 57.8,
+      "legDeg": 58.6,
+      "betweenFramesDeg": 58.6
+    }
+  },
+  "visemes": {
+    "viseme_aa": {
+      "maxVertexMoveMm": 73.6
+    },
+    "viseme_O": {
+      "maxVertexMoveMm": 45.2
+    },
+    "viseme_FF": {
+      "maxVertexMoveMm": 49.8
+    },
+    "viseme_PP": {
+      "maxVertexMoveMm": 260.3
+    }
+  },
+  "errors": [],
+  "bones": 52
+}
