@@ -8,6 +8,7 @@
  * and nothing named the subject. These tests pin the clone to the shared
  * preflight in api/_lib/rig-preflight.js.
  */
+import { EventEmitter } from 'node:events';
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 import { Readable } from 'node:stream';
 import { boxGlb as glbOf, FIGURE } from './helpers/rig-box-glb.js';
@@ -103,15 +104,17 @@ async function rig(payload) {
 	req.method = 'POST';
 	req.url = '/api/gpt-forge?action=rig';
 	req.headers = { origin: 'http://localhost:3000', 'content-type': 'application/json', 'content-length': String(buf.length) };
-	const res = {
+	// Emits 'finish' like a real response: the refund for a refused rig runs on it.
+	const res = Object.assign(new EventEmitter(), {
 		statusCode: 200,
 		headers: {},
 		body: null,
 		setHeader(k, v) { this.headers[String(k).toLowerCase()] = v; },
 		getHeader(k) { return this.headers[String(k).toLowerCase()]; },
-		end(b) { this.body = b ?? null; },
-	};
+		end(b) { this.body = b ?? null; this.emit('finish'); },
+	});
 	await handler(req, res);
+	await new Promise((r) => setTimeout(r, 0));
 	return { status: res.statusCode, body: JSON.parse(res.body) };
 }
 
