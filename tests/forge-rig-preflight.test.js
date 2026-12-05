@@ -15,6 +15,7 @@
  *     refused with the reason (and the limit, for size);
  *   - the subject the words name (humanoid or creature) is forwarded to the worker.
  */
+import { EventEmitter } from 'node:events';
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 import { Readable } from 'node:stream';
 import { boxGlb as glbOf, FIGURE } from './helpers/rig-box-glb.js';
@@ -139,15 +140,16 @@ function glbJson(bytes) {
 
 // ── Handler plumbing ─────────────────────────────────────────────────────────
 
+// Emits 'finish' like a real response: the refund for a refused rig runs on it.
 function makeRes() {
-	return {
+	return Object.assign(new EventEmitter(), {
 		statusCode: 200,
 		headers: {},
 		body: null,
 		setHeader(name, value) { this.headers[String(name).toLowerCase()] = value; },
 		getHeader(name) { return this.headers[String(name).toLowerCase()]; },
-		end(body) { this.body = body ?? null; },
-	};
+		end(body) { this.body = body ?? null; this.emit('finish'); },
+	});
 }
 
 function makeReq(payload) {
@@ -162,6 +164,7 @@ function makeReq(payload) {
 async function rig(payload) {
 	const res = makeRes();
 	await handler(makeReq(payload), res);
+	await new Promise((r) => setTimeout(r, 0));
 	return { status: res.statusCode, body: JSON.parse(res.body) };
 }
 
