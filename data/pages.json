@@ -1162,6 +1162,14 @@
 					"added": "2026-06-26"
 				},
 				{
+					"path": "/splat-avatar",
+					"title": "Scan to Avatar: Rig a Gaussian-Splat Scan",
+					"description": "Upload a full-body Gaussian-splat scan (.ply, .spz, .splat or .sog) and turn it into a rigged, animated avatar. Orientation, crop, pose detection, skeleton fit and binding all run in the browser.",
+					"priority": 0.7,
+					"changefreq": "monthly",
+					"added": "2026-12-05"
+				},
+				{
 					"path": "/capture",
 					"title": "Scene Capture: Video to 3D Point Cloud",
 					"description": "Turn a phone video of any space into an explorable 3D point cloud. Streaming feed-forward reconstruction (LingBot-Map Geometric Context Transformer) fuses the frames into a coloured .ply, rendered live in the browser with WebGL. Or load a point cloud you already have.",

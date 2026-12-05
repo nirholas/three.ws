@@ -38,7 +38,7 @@ export const FIT_LIMITS = Object.freeze({
 	triangulationError: 1.2, // mean reprojection error, as a multiple of the RANSAC threshold
 	skeletonResidual: 0.035, // mean joint-to-landmark distance, fraction of height
 	bindingWithin: 0.8, // fraction of splats within 4% of height of the proxy surface
-	proxyCoverage: 0.3, // fraction of proxy vertices that found splats near them
+	proxyCoverage: 0.7, // fraction of fitted proxy vertices with a scan splat within 3% of height (0.99 on a clean scan)
 });
 
 export const PREPARE_STEPS = Object.freeze(['read', 'decode', 'orient', 'crop']);

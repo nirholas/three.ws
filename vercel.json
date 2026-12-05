@@ -3559,6 +3559,10 @@
 			"dest": "/splat.html"
 		},
 		{
+			"src": "/splat-avatar/?",
+			"dest": "/splat-avatar.html"
+		},
+		{
 			"src": "/capture",
 			"dest": "/capture.html"
 		},

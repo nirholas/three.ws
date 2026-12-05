@@ -106,6 +106,7 @@
 			.sa-btn:active { border-color: var(--accent, #fff); }
 			.sa-btn:focus-visible { outline: 2px solid var(--accent, #fff); outline-offset: 2px; }
 			.sa-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+			.sa-btn[aria-pressed="true"] { border-color: var(--accent-violet, #a78bfa); background: rgba(124,93,243,0.12); }
 			.sa-btn--primary { background: var(--accent, #fff); color: #000; border-color: var(--accent, #fff); }
 			.sa-btn--primary:hover { background: #e3e3e3; }
 			.sa-btn--primary:active { background: #cfcfcf; }
@@ -203,7 +204,7 @@
 				<div class="sa-layout">
 					<section class="sa-stage" id="sa-stage" aria-label="Scan preview">
 						<div class="sa-canvas-host" id="sa-canvas" tabindex="-1" aria-label="Scan preview. Drag to orbit, scroll or pinch to zoom."></div>
-						<agent-3d class="sa-result" id="sa-result" hidden camera-controls auto-rotate="false" clip="Idle_Breath" kiosk></agent-3d>
+						<agent-3d class="sa-result" id="sa-result" hidden camera-controls auto-rotate="false" clip="idle" kiosk></agent-3d>
 
 						<div class="sa-overlay sa-drop" id="sa-empty" role="button" tabindex="0" aria-describedby="sa-empty-help">
 							<div class="sa-glyph" aria-hidden="true">
@@ -300,6 +301,12 @@
 
 						<div class="sa-card" id="sa-card-save" hidden>
 							<h2>Save your avatar</h2>
+							<div class="sa-btn-row" id="sa-clips" role="group" aria-label="Try an animation">
+								<button class="sa-btn" type="button" data-clip="idle" aria-pressed="true">Idle</button>
+								<button class="sa-btn" type="button" data-clip="walk" aria-pressed="false">Walk</button>
+								<button class="sa-btn" type="button" data-clip="wave" aria-pressed="false">Wave</button>
+								<button class="sa-btn" type="button" data-clip="dance" aria-pressed="false">Dance</button>
+							</div>
 							<div class="sa-quality" id="sa-quality" aria-label="Fit quality"></div>
 							<p class="sa-notice" id="sa-save-signin" hidden></p>
 							<div class="sa-field">
