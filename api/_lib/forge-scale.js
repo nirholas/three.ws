@@ -425,7 +425,8 @@ export const SCALE_LIMITS = Object.freeze({
 // Closes the rotating-IP / multi-session abuse path: one actor can stay under every
 // per-request cap yet drain paid spend across a day. Keyed by the forge client id
 // (the identity the rest of forge already scopes by). Counts attempts — a protective
-// daily ceiling is allowed to be slightly conservative. Fail-open without Redis.
+// daily ceiling is allowed to be slightly conservative. With no store (unset or
+// erroring) the count moves to this instance: looser across instances, never gone.
 
 const DAILY_PREFIX = 'fc:daily:';
 
@@ -436,8 +437,9 @@ export function nextDailyReset(now = Date.now()) {
 
 export async function dailyPaidAllowed(identity, { limit }) {
 	const resetAt = nextDailyReset();
-	if (!redis || !identity) return { ok: true, used: 0, limit, resetAt };
+	if (!identity) return { ok: true, used: 0, limit, resetAt };
 	const key = dailyKey(identity);
+	if (!redis) return memoryDaily(key, limit, resetAt);
 	try {
 		const used = await redis.incr(key);
 		if (used === 1) await redis.expire(key, 86_400 + 3600);
@@ -456,16 +458,15 @@ export async function dailyPaidAllowed(identity, { limit }) {
 
 // Hand one daily hit back (a paid request that did no work for the person).
 export async function dailyPaidRefund(identity) {
-	if (!redis || !identity) return false;
+	if (!identity) return false;
 	const key = dailyKey(identity);
+	if (!redis) return memoryDailyRefund(key);
 	try {
 		const left = await redis.decr(key);
 		if (left < 0) await redis.set(key, 0, { keepTtl: true });
 		return true;
 	} catch {
-		const n = _dailyMem.get(key);
-		if (n) _dailyMem.set(key, n - 1);
-		return Boolean(n);
+		return memoryDailyRefund(key);
 	}
 }
 
@@ -487,6 +488,12 @@ function memoryDaily(key, limit, resetAt) {
 	if (used > limit) return { ok: false, used: limit, limit, resetAt, degraded: true };
 	_dailyMem.set(key, used);
 	return { ok: true, used, limit, resetAt, degraded: true };
+}
+
+function memoryDailyRefund(key) {
+	const n = _dailyMem.get(key);
+	if (n) _dailyMem.set(key, n - 1);
+	return Boolean(n);
 }
 
 // ── Shared circuit breaker ────────────────────────────────────────────────────

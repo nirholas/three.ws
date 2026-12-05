@@ -8,6 +8,7 @@ import {
 	providerSubmitAllowed,
 	reserveProviderRateSlot,
 	dailyPaidAllowed,
+	dailyPaidRefund,
 	circuitState,
 	circuitRecordFailure,
 	circuitRecordSuccess,
@@ -16,8 +17,9 @@ import {
 
 // forge-scale provides the /forge pipeline's scaling throttles. Tests run with no
 // Upstash Redis configured (the unit-test env), which is exactly the FAIL-OPEN
-// contract these primitives promise: every gate must degrade to allow/no-op so
-// generation keeps working when the limiter store is absent. We also lock the
+// contract these primitives promise: every gate must degrade so generation keeps
+// working when the limiter store is absent (the daily paid cap degrades to a
+// per-instance count rather than to no cap at all). We also lock the
 // request-fingerprint semantics that in-flight coalescing depends on.
 
 describe('forgeRequestHash', () => {
@@ -135,6 +137,20 @@ describe('fail-open, but bounded, without Redis', () => {
 
 	it('dailyPaidAllowed no-ops on an empty identity', async () => {
 		expect((await dailyPaidAllowed('', { limit: 60 })).ok).toBe(true);
+	});
+
+	it('dailyPaidAllowed still caps with no store configured, counting on this instance', async () => {
+		// No store must not mean no daily cap: the count moves to this instance,
+		// says it is degraded, and a refund reopens the allowance.
+		const id = 'client-no-store';
+		expect((await dailyPaidAllowed(id, { limit: 2 })).ok).toBe(true);
+		const second = await dailyPaidAllowed(id, { limit: 2 });
+		expect(second).toMatchObject({ ok: true, used: 2, degraded: true });
+		const third = await dailyPaidAllowed(id, { limit: 2 });
+		expect(third).toMatchObject({ ok: false, used: 2, limit: 2, degraded: true });
+		expect(third.resetAt % 86_400_000).toBe(0);
+		expect(await dailyPaidRefund(id)).toBe(true);
+		expect((await dailyPaidAllowed(id, { limit: 2 })).ok).toBe(true);
 	});
 });
 
