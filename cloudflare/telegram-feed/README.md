@@ -65,7 +65,7 @@ gcloud run services describe three-ws-api --region us-central1 --project three-w
 
 npm run seed                          # refresh seed.json from the channel
 npm run deploy
-curl -s https://three-ws-telegram-feed.<account-subdomain>.workers.dev/health
+curl -s https://three-ws-telegram-feed.three-ws.workers.dev/health
 ```
 
 If the token is a Secret Manager reference (the command prints `secret ref:`),
