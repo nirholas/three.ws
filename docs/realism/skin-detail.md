@@ -1,6 +1,6 @@
 # Skin micro-detail (order 890)
 
-Pore-scale detail normal, cavity and specular occlusion on avatar skin, on WebGL2 and WebGPU. It is the `skinDetail` realism feature: off unless `resolveRealismOptions(...).skinDetail` is true (`<agent-3d realism="skinDetail">` or `?realism=skinDetail`). When off, no patch is added and materials are untouched.
+Pore-scale detail normal, cavity and specular occlusion on avatar skin, on WebGL2 and WebGPU. It is the `skinDetail` realism feature: on by default with the rest of the stack, off when `resolveRealismOptions(...).skinDetail` is false (`realism="off"`, or a comma list that leaves out `skin-detail`, such as `?realism=sss,eyes`). When off, no patch is added and materials are untouched.
 
 ## What it does
 

@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-05",
+			"title": "Avatars get realistic skin, eyes and hair together, with one switch",
+			"summary": "Every avatar now gets the full realism set at once: skin that glows softly where light passes under it, pore detail up close, eyes with depth under a clear cornea, and hair with two strand highlights. All four were checked running together on each avatar body with the default renderer, and the WebGPU renderer carries the same four. Dark hair now stays dark under the new shine instead of turning silver. One switch controls it all: realism=off brings back the classic look, a list such as realism=sss,eyes keeps only those, and low-power devices skip the skin glow to keep their frame rate.",
+			"tags": [
+				"feature",
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-05",
 			"title": "A new avatar body for selfie avatars is ready to try on staging",
 			"summary": "The selfie avatar builder can now put your face on the new MHR body, which comes with the full set of facial expressions, lip-sync shapes and the standard skeleton, so animations, speech and outfits work on it. The teeth and mouth now move with the face when it is reshaped. It scores slightly better on face likeness than the current bodies in our six-face test. It is staged for review and is not live yet.",
 			"tags": ["infra", "improvement"]
@@ -16,7 +25,7 @@
 		{
 			"date": "2026-12-05",
 			"title": "Avatar skin shows pores up close",
-			"summary": "With the skin detail switch on (realism=skinDetail), the skin of an avatar gets fine pore texture and tiny creases when the camera comes close. Pores catch the light and hold a little less shine, so faces look less like plastic. It works on both the default renderer and the WebGPU renderer, scales with the real size of the face so it looks the same on any avatar, and fades out by itself at a distance. It stays off unless you ask for it, and avatars without a skin material render exactly as before.",
+			"summary": "With the skin detail switch on (realism=skinDetail), the skin of an avatar gets fine pore texture and tiny creases when the camera comes close. Pores catch the light and hold a little less shine, so faces look less like plastic. It works on both the default renderer and the WebGPU renderer, scales with the real size of the face so it looks the same on any avatar, and fades out by itself at a distance. It is on by default with the rest of the realism features, realism=off turns it off, and avatars without a skin material render exactly as before.",
 			"tags": ["feature", "improvement"]
 		},
 		{

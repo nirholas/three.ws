@@ -1,6 +1,6 @@
 # Hair shading (order 892)
 
-Anisotropic dual highlights and order-independent cutout transparency for card hair, on WebGL2 and WebGPU. It is the `hair` realism feature: off unless `resolveRealismOptions(...).hair` is true (`<agent-3d realism="hair">` or `?realism=hair`). When off, no patch is added and materials are untouched.
+Anisotropic dual highlights and order-independent cutout transparency for card hair, on WebGL2 and WebGPU. It is the `hair` realism feature: on by default with the rest of the stack, off when `resolveRealismOptions(...).hair` is false (`realism="off"`, or a comma list that leaves out `hair`, such as `?realism=sss,eyes`). When off, no patch is added and materials are untouched.
 
 ## What it does
 

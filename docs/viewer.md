@@ -212,7 +212,7 @@ To export an equirectangular image, use the camera's own app (for example the In
 
 Ambient occlusion is [N8AO](https://github.com/N8python/n8ao), the denoised screen-space AO the `/play` world also uses. It reconstructs normals from depth, so there is no separate normal pass, and the module downloads only the first time a look turns AO on (`Cinematic` and `Portrait` do), so `Studio` embeds never pay for it. The AO radius is a fraction of the model's bounding diagonal, set on every load, so a 20 cm figurine and a 2 m avatar shade alike. Low-power devices get N8AO's `Low` quality at half resolution.
 
-Avatar skin gets screen-space subsurface scattering right after the scene pass (and its AO), on WebGL2 only. `?realism=off` or `Viewer.setRealism('off')` restores the classic look. See [realism/skin-sss.md](realism/skin-sss.md).
+Avatars get the render-realism stack on both backends: skin subsurface scattering right after the scene pass (and its AO), skin micro-detail, eye shading and hair shading. The `realism` option of `Viewer.create(el, { realism })`, the `?realism=` query, the `realism` attribute of `<agent-3d>` and `viewer.setRealism(value)` all take `off`, a comma list (`sss`, `skin-detail`, `eyes`, `hair`) or nothing for every feature. Low-power devices skip scattering unless it is named. Features, cost and before/after shots: [realism/README.md](realism/README.md).
 
 On the opt-in WebGPU backend (`?renderer=webgpu` or `<agent-3d renderer="webgpu">`, otherwise WebGL2) the same presets drive `CinematicPipelineTSL` in `src/viewer/cinematic-tsl.js` instead. See [webgpu-renderer.md](./webgpu-renderer.md) for how the backend is chosen, the fallback rules and what stays WebGL (WebXR AR).
 

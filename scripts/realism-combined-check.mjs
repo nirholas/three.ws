@@ -10,7 +10,7 @@
 //   - one cinematic frame, saved as a PNG for the gallery in docs/realism/README.md.
 //
 // Usage: node scripts/realism-combined-check.mjs [--base http://127.0.0.1:4899]
-//        [--avatars default,parametric,mhr] [--renderers webgl,webgpu]
+//        [--avatars default,parametric,mhr,splat] [--renderers webgl,webgpu]
 //        [--shots docs/realism/img] [--json out.json] [--adapter swiftshader|hardware]
 //        [--size 640x800] [--timeout 240000]
 //
@@ -32,6 +32,9 @@ const AVATAR_MODELS = {
 	cz: '/avatars/cz.glb',
 	parametric: '/avatars/parametric-base.glb',
 	mhr: '/workers/avatar-reconstruction/templates/mhr.glb',
+	// Gitignored sample from `npm run fetch:splat-avatars`; the realism passes
+	// skip splat bodies, so this run proves they stay out of the way.
+	splat: '/.cache/splat-avatars/sample7.splat-avatar.glb',
 };
 const base = opt('base', 'http://127.0.0.1:4899');
 const avatars = opt('avatars', 'default,parametric,mhr').split(',');
@@ -154,7 +157,7 @@ try {
 				r.mismatches = mismatches(r);
 				results.push(r);
 				if (r.shot && !(r.litFraction > 0.02)) r.mismatches.push(`blank frame (${((r.litFraction || 0) * 100).toFixed(1)}% lit)`);
-				const fell = renderer === 'webgpu' && r.backend !== 'webgpu' ? ' (FELL BACK TO WEBGL)' : '';
+				const fell = r.backend === 'none' ? ' (DID NOT LOAD)' : renderer === 'webgpu' && r.backend !== 'webgpu' ? ' (FELL BACK TO WEBGL)' : '';
 				console.log(
 					`${avatar.padEnd(10)} ${renderer.padEnd(6)} ${(variant === 'off' ? 'off' : 'all-on').padEnd(6)} backend=${r.backend}${fell} sssPass=${r.sssPass} errors=${r.errors.length}${r.shot ? ` lit=${(r.litFraction * 100).toFixed(1)}%` : ''}`,
 				);

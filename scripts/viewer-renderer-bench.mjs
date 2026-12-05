@@ -20,7 +20,11 @@
 //
 // Usage: node scripts/viewer-renderer-bench.mjs [--base http://localhost:3000]
 //        [--model /avatars/cz.glb] [--frames 60] [--json out.json] [--shots dir] [--headed]
-//        [--adapter swiftshader|hardware]
+//        [--adapter swiftshader|hardware] [--realism off|sss,skin-detail,eyes,hair]
+//        [--cases default,webgpu]
+// --realism adds ?realism=<value> to every case, so the render-realism stack
+// (docs/realism/README.md) can be measured on and off on both renderers.
+// --cases runs only the named cases.
 // Needs a dev/preview server running and Playwright's chromium installed.
 // `--adapter hardware` drives the machine's GPU (setup in scripts/lib/bench-browser.mjs)
 // and every run prints the adapters Chromium picked.
@@ -45,13 +49,19 @@ const LOAD_TIMEOUT = Number(opt('timeout', '240000'));
 
 const adapter = opt('adapter', 'swiftshader');
 
-const CASES = [
-	{ name: 'default', path: `/app?bench#model=${model}`, denyGpu: false, expect: 'webgl' },
-	{ name: 'webgpu', path: `/app?bench&renderer=webgpu#model=${model}`, denyGpu: false, expect: 'webgpu' },
-	{ name: 'webgpu-denied', path: `/app?bench&renderer=webgpu#model=${model}`, denyGpu: true, expect: 'webgl' },
-	{ name: 'agent-3d', path: '/agent-3d-renderer-harness.html?bench&attr=webgpu', denyGpu: false, expect: 'webgpu', element: true },
-	{ name: 'agent-3d-pinned', path: '/agent-3d-renderer-harness.html?bench&attr=webgl&renderer=webgpu', denyGpu: false, expect: 'webgl', element: true },
+const realism = opt('realism', '');
+const realismQuery = realism ? `&realism=${encodeURIComponent(realism)}` : '';
+const caseFilter = opt('cases', '');
+
+const ALL_CASES = [
+	{ name: 'default', path: `/app?bench${realismQuery}#model=${model}`, denyGpu: false, expect: 'webgl' },
+	{ name: 'webgpu', path: `/app?bench&renderer=webgpu${realismQuery}#model=${model}`, denyGpu: false, expect: 'webgpu' },
+	{ name: 'webgpu-denied', path: `/app?bench&renderer=webgpu${realismQuery}#model=${model}`, denyGpu: true, expect: 'webgl' },
+	{ name: 'agent-3d', path: `/agent-3d-renderer-harness.html?bench&attr=webgpu${realismQuery}`, denyGpu: false, expect: 'webgpu', element: true },
+	{ name: 'agent-3d-pinned', path: `/agent-3d-renderer-harness.html?bench&attr=webgl&renderer=webgpu${realismQuery}`, denyGpu: false, expect: 'webgl', element: true },
 ];
+const CASES = caseFilter ? ALL_CASES.filter((c) => caseFilter.split(',').includes(c.name)) : ALL_CASES;
+if (!CASES.length) throw new Error(`--cases ${caseFilter} matches none of ${ALL_CASES.map((c) => c.name).join(', ')}`);
 
 // Noise the page emits on every load regardless of renderer (dev-server dep
 // re-optimisation, third-party widgets offline in a sandbox) is not a renderer
@@ -159,7 +169,7 @@ if (shotsDir) {
 	mkdirSync(shotsDir, { recursive: true });
 	for (const r of results) if (r.pixels) writeFileSync(`${shotsDir}/viewer-${r.name}.png`, toPng(r.pixels));
 }
-if (jsonOut) writeFileSync(jsonOut, JSON.stringify({ model, frames, size: [W, H], adapter, adapterInfo, rows }, null, 2));
+if (jsonOut) writeFileSync(jsonOut, JSON.stringify({ model, frames, size: [W, H], adapter, adapterInfo, realism: realism || null, rows }, null, 2));
 
 const failed = rows.some((r) => r.errors.length > 0 || r.backend !== r.expected);
 process.exit(failed ? 1 : 0);
