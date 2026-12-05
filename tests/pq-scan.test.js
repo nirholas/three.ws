@@ -89,11 +89,21 @@ describe('runtime rules', () => {
 		expect(rules('Dockerfile', 'FROM node:24-bookworm-slim')).toEqual([]);
 		expect(rules('Dockerfile', 'FROM node:22.20-bookworm')).toEqual([]);
 	});
+	// playwright:v1.60.0-jammy measured 2026-12-05: Node 24.15.0 with bundled
+	// OpenSSL 3.5.5 completes an X25519MLKEM768-only handshake; jammy's system
+	// OpenSSL 3.0.2 only serves apt and curl.
+	it('does not flag Playwright images from v1.60, which ship a bundled-OpenSSL Node 24', () => {
+		expect(rules('Dockerfile', 'FROM mcr.microsoft.com/playwright:v1.60.0-jammy')).toEqual([]);
+		expect(rules('Dockerfile', 'FROM mcr.microsoft.com/playwright:v1.61.2-noble')).toEqual([]);
+		expect(rules('Dockerfile', 'FROM mcr.microsoft.com/playwright:v1.45.0-jammy')).toContain('runtime.debian-old');
+	});
 	it('flags Go below 1.24 and old Debian / Ubuntu bases', () => {
 		expect(rules('go.mod', 'go 1.21')).toContain('runtime.go-version');
 		expect(rules('go.mod', 'go 1.24.2')).toEqual([]);
 		expect(rules('Dockerfile', 'FROM python:3.11-slim-bookworm')).toContain('runtime.debian-old');
 		expect(rules('Dockerfile', 'FROM python:3.13-slim-trixie')).toEqual([]);
+		// Ubuntu 24.04 still ships OpenSSL 3.0.13.
+		expect(rules('Dockerfile', 'FROM ubuntu:noble')).toContain('runtime.debian-old');
 	});
 });
 
@@ -163,4 +173,5 @@ describe('pq-scan CLI', () => {
 		const lines = cli('--json', root, clean).stdout.trim().split('\n').map((l) => JSON.parse(l));
 		expect(lines.map((l) => l.action)).toEqual(['fix', 'none']);
 	});
+
 });

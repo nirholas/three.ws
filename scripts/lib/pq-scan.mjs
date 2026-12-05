@@ -15,7 +15,7 @@
 //   runtime  A pinned runtime whose TLS stack cannot negotiate ML-KEM at all
 //            (Node before 22.20 / 24.5, and all of 23, bundle OpenSSL 3.0; Go
 //            below 1.24 has no X25519MLKEM768 default; non-Node images on
-//            Debian bookworm and older carry OpenSSL 3.0). Every outbound
+//            Debian bookworm, Ubuntu noble and older carry OpenSSL 3.0). Every outbound
 //            connection from it is classical.
 //   sym      Symmetric choices below the 256-bit level that Grover leaves at
 //            128 bits (AES-128) or that are broken outright (DES, RC4,
@@ -54,6 +54,17 @@ export function nodeHasMlkem(major, minor) {
 	const first = NODE_PQ_FIRST[major];
 	if (first === undefined) return false;
 	return minor === undefined || Number.isNaN(minor) || minor >= first;
+}
+// Playwright's images install Node from NodeSource (a bundled-OpenSSL build) and
+// drive Chromium (BoringSSL), so the distro's OpenSSL serves only apt and curl.
+// v1.60.0-jammy measured Node 24.15.0 / OpenSSL 3.5.5 completing an
+// X25519MLKEM768-only handshake; earlier tags are not assumed to.
+export const PLAYWRIGHT_PQ_MIN = [1, 60];
+function playwrightBundlesMlkem(line) {
+	const m = line.match(/playwright:v(\d+)\.(\d+)/);
+	if (!m) return false;
+	const [maj, min] = [Number(m[1]), Number(m[2])];
+	return maj > PLAYWRIGHT_PQ_MIN[0] || (maj === PLAYWRIGHT_PQ_MIN[0] && min >= PLAYWRIGHT_PQ_MIN[1]);
 }
 const nodeVersionLacksMlkem = (major, minor) => !nodeHasMlkem(Number(major), minor === undefined ? undefined : Number(minor));
 
@@ -97,7 +108,7 @@ export const RULES = [
 	{ id: 'runtime.node-image', cls: 'runtime', re: /^\s*FROM\s+(?:--platform=\S+\s+)?(?:\S+\/)?node:(\d+)(?:\.(\d+))?/im, files: /(^|\/)(Dockerfile[^/]*|[^/]*\.dockerfile)$/i, note: 'Node base image that bundles OpenSSL 3.0 (no ML-KEM; needs 22.20+, 24.5+ or 25+)', check: (m) => nodeVersionLacksMlkem(m[1], m[2]) },
 	{ id: 'runtime.node-pin', cls: 'runtime', re: /^\s*v?(\d+)(?:\.(\d+))?(?:\.\d+)*\s*$|^\s*(?:nodejs|node)\s+v?(\d+)(?:\.(\d+))?/m, files: /(^|\/)(\.nvmrc|\.node-version|\.tool-versions)$/, note: 'pinned Node version that bundles OpenSSL 3.0 (no ML-KEM; needs 22.20+, 24.5+ or 25+)', check: (m) => (m[1] ? nodeVersionLacksMlkem(m[1], m[2]) : nodeVersionLacksMlkem(m[3], m[4])) },
 	{ id: 'runtime.go-version', cls: 'runtime', re: /^go\s+1\.(\d+)/m, files: /(^|\/)go\.mod$/, note: 'Go below 1.24 (no X25519MLKEM768 default)', check: (m) => Number(m[1]) < GO_PQ_MINOR },
-	{ id: 'runtime.debian-old', cls: 'runtime', re: /^\s*FROM\s+(?:--platform=\S+\s+)?\S*[:-](bookworm|bullseye|buster|jammy|focal|bionic)\b\S*/im, files: /(^|\/)(Dockerfile[^/]*|[^/]*\.dockerfile)$/i, note: 'base image distro ships OpenSSL 3.0 or older (no ML-KEM)', check: (m, line) => !/\bnode:\d/.test(line) },
+	{ id: 'runtime.debian-old', cls: 'runtime', re: /^\s*FROM\s+(?:--platform=\S+\s+)?\S*[:-](bookworm|bullseye|buster|noble|jammy|focal|bionic)\b\S*/im, files: /(^|\/)(Dockerfile[^/]*|[^/]*\.dockerfile)$/i, note: 'base image distro ships OpenSSL 3.0 or older (no ML-KEM)', check: (m, line) => !/\bnode:\d/.test(line) && !playwrightBundlesMlkem(line) },
 
 	// ── sym: below the 256-bit level, or broken ───────────────────────────────
 	{ id: 'sym.aes128', cls: 'sym', re: /['"`]aes-?128-(gcm|cbc|ctr|cfb|ofb|ecb|ccm)['"`]|\bAES_128_|\bAES128GCM\b|length\s*:\s*128\s*[,}][^\n]*AES|AES[^\n]*length\s*:\s*128\b|algorithms\.AES128|\baes128gcm\b/i, note: 'AES-128 keeps 64-bit security against Grover; use AES-256' },
