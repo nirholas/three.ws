@@ -12,12 +12,12 @@
 // Usage: node scripts/realism-combined-check.mjs [--base http://127.0.0.1:4899]
 //        [--avatars default,parametric,mhr] [--renderers webgl,webgpu]
 //        [--shots docs/realism/img] [--json out.json] [--adapter swiftshader|hardware]
-//        [--size 640x800]
+//        [--size 640x800] [--timeout 240000]
 //
 // Exits 1 when any run logs an error, or when a run's materials do not match
 // its switches (a feature on with nothing applied, or anything left after off).
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
 import { launchBenchBrowser } from './lib/bench-browser.mjs';
 
@@ -41,6 +41,7 @@ const jsonOut = opt('json', null);
 const adapter = opt('adapter', 'swiftshader');
 const [W, H] = opt('size', '640x800').split('x').map(Number);
 const ALL_ON = 'sss,skin-detail,eyes,hair';
+const timeout = Number(opt('timeout', 240000));
 
 const IGNORED = [
 	/Failed to load resource: net::ERR_/,
@@ -60,8 +61,8 @@ async function run(browser, avatar, renderer, variant) {
 		errors.push(`console.${m.type()}: ${m.text()}`);
 	});
 	const query = `bench&realism=${encodeURIComponent(variant)}${renderer === 'webgpu' ? '&renderer=webgpu' : ''}`;
-	await page.goto(`${base}/app?${query}#model=${model}`, { waitUntil: 'domcontentloaded', timeout: 240000 });
-	await page.waitForFunction(() => window.__viewerBench?.loaded, null, { timeout: 240000 });
+	await page.goto(`${base}/app?${query}#model=${model}`, { waitUntil: 'domcontentloaded', timeout });
+	await page.waitForFunction(() => window.__viewerBench?.loaded, null, { timeout });
 	// The eye twin on WebGPU swaps in after its own dynamic import; settle first.
 	await page.waitForTimeout(4000);
 	await page.evaluate(() => window.__viewerBench.freeze());
@@ -94,12 +95,28 @@ async function run(browser, avatar, renderer, variant) {
 
 	let shot = null;
 	if (shotsDir) {
-		const px = await page.evaluate(([w, h]) => window.__viewerBench.captureFrame(w, h), [W, H]);
-		const png = new PNG({ width: W, height: H });
-		png.data = Buffer.from(px);
 		mkdirSync(shotsDir, { recursive: true });
 		shot = `${shotsDir}/combined-${avatar}-${renderer}-${variant === 'off' ? 'off' : 'on'}.png`;
-		writeFileSync(shot, PNG.sync.write(png));
+		if (state.backend === 'webgpu') {
+			// Headless software WebGPU cannot present to a canvas: read a target.
+			const px = await page.evaluate(([w, h]) => window.__viewerBench.captureFrame(w, h), [W, H]);
+			const png = new PNG({ width: W, height: H });
+			png.data = Buffer.from(px);
+			writeFileSync(shot, PNG.sync.write(png));
+		} else {
+			// The WebGL composer draws to the canvas; read it in the same task as
+			// the render, before the presented frame clears the drawing buffer.
+			const dataUrl = await page.evaluate(() => {
+				const v = window.VIEWER.app.viewer;
+				v._cinematic.render(0);
+				return v.renderer.domElement.toDataURL('image/png');
+			});
+			writeFileSync(shot, Buffer.from(dataUrl.split(',')[1], 'base64'));
+		}
+		const { data } = PNG.sync.read(readFileSync(shot));
+		let lit = 0;
+		for (let i = 0; i < data.length; i += 4) if (data[i] + data[i + 1] + data[i + 2] > 30) lit++;
+		state.litFraction = lit / (data.length / 4);
 	}
 	await ctx.close();
 	return { avatar, renderer, variant, ...state, errors, shot };
@@ -126,12 +143,20 @@ try {
 	for (const avatar of avatars) {
 		for (const renderer of renderers) {
 			for (const variant of [ALL_ON, 'off']) {
-				const r = await run(browser, avatar, renderer, variant);
+				let r;
+				try {
+					r = await run(browser, avatar, renderer, variant);
+				} catch (err) {
+					// A page that never loads (or a lost device) fails this run only.
+					const reason = `run failed: ${err.message.split('\n')[0]}`;
+					r = { avatar, renderer, variant, backend: 'none', realism: {}, sssPass: false, materials: [], errors: [reason], shot: null };
+				}
 				r.mismatches = mismatches(r);
 				results.push(r);
+				if (r.shot && !(r.litFraction > 0.02)) r.mismatches.push(`blank frame (${((r.litFraction || 0) * 100).toFixed(1)}% lit)`);
 				const fell = renderer === 'webgpu' && r.backend !== 'webgpu' ? ' (FELL BACK TO WEBGL)' : '';
 				console.log(
-					`${avatar.padEnd(10)} ${renderer.padEnd(6)} ${(variant === 'off' ? 'off' : 'all-on').padEnd(6)} backend=${r.backend}${fell} sssPass=${r.sssPass} errors=${r.errors.length}`,
+					`${avatar.padEnd(10)} ${renderer.padEnd(6)} ${(variant === 'off' ? 'off' : 'all-on').padEnd(6)} backend=${r.backend}${fell} sssPass=${r.sssPass} errors=${r.errors.length}${r.shot ? ` lit=${(r.litFraction * 100).toFixed(1)}%` : ''}`,
 				);
 				for (const m of r.materials) console.log(`    ${m.cls.padEnd(5)} ${m.mesh} [${m.type}] ${m.applied.join('+') || '-'}`);
 				for (const e of r.errors) console.log(`    ${e}`);
