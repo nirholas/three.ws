@@ -56,8 +56,9 @@
 		"decode-uri-component": "^0.5.1",
 		"follow-redirects": "^1.16.2",
 		"node-forge": "^1.4.2",
-		"minimatch@^9": "^11.0.4",
-		"minimatch@^10": "^11.0.4",
+		"minimatch@^9": "^11.0.10",
+		"minimatch@^10": "^11.0.10",
+		"minimatch@^11": "^11.0.10",
 		"helia@^5": "^7.1.16",
 		"@helia/unixfs@^4": "^7",
 		"@solana/buffer-layout-utils": {
@@ -94,9 +95,10 @@
 		"satori": {
 			"fflate": "^0.7.5"
 		},
-		"glob@^10": "^14.0.6",
-		"glob@^11": "^14.0.6",
-		"glob@^13": "^14.0.6"
+		"glob@^7": "^14.0.7",
+		"glob@^10": "^14.0.7",
+		"glob@^11": "^14.0.7",
+		"glob@^13": "^14.0.7"
 	},
 	"engines": {
 		"node": "24.x"
