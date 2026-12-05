@@ -40,7 +40,7 @@ diffusers @ git+https://github.com/huggingface/diffusers.git@1dabc292d8413638cf0
     # via -r requirements.in
 fastapi==0.163.1
     # via -r requirements.in
-filelock==4.2.10
+filelock==4.3.3
     # via
     #   diffusers
     #   huggingface-hub
