@@ -1,0 +1,147 @@
+// Combined render check for the whole render-realism stack (docs/realism/).
+// Loads each avatar in the real viewer with every realism feature on and then
+// off, on WebGL2 and on WebGPU, and records for each run:
+//   - the backend the viewer really got (WebGPU falls back to WebGL2 when the
+//     adapter is missing, and the check reports that instead of hiding it),
+//   - what the realism pass left on every classified material: WebGL2 patch ids
+//     from the shared material-hooks registry, WebGPU node-material swaps,
+//   - whether the screen-space scattering pass is live,
+//   - console errors and warnings, and page errors,
+//   - one cinematic frame, saved as a PNG for the gallery in docs/realism/README.md.
+//
+// Usage: node scripts/realism-combined-check.mjs [--base http://127.0.0.1:4899]
+//        [--avatars default,parametric,mhr] [--renderers webgl,webgpu]
+//        [--shots docs/realism/img] [--json out.json] [--adapter swiftshader|hardware]
+//        [--size 640x800]
+//
+// Exits 1 when any run logs an error, or when a run's materials do not match
+// its switches (a feature on with nothing applied, or anything left after off).
+
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { PNG } from 'pngjs';
+import { launchBenchBrowser } from './lib/bench-browser.mjs';
+
+const args = process.argv.slice(2);
+const opt = (name, fallback) => {
+	const i = args.indexOf(`--${name}`);
+	return i >= 0 && args[i + 1] ? args[i + 1] : fallback;
+};
+
+const AVATAR_MODELS = {
+	default: '/avatars/default.glb',
+	cz: '/avatars/cz.glb',
+	parametric: '/avatars/parametric-base.glb',
+	mhr: '/workers/avatar-reconstruction/templates/mhr.glb',
+};
+const base = opt('base', 'http://127.0.0.1:4899');
+const avatars = opt('avatars', 'default,parametric,mhr').split(',');
+const renderers = opt('renderers', 'webgl,webgpu').split(',');
+const shotsDir = opt('shots', null);
+const jsonOut = opt('json', null);
+const adapter = opt('adapter', 'swiftshader');
+const [W, H] = opt('size', '640x800').split('x').map(Number);
+const ALL_ON = 'sss,skin-detail,eyes,hair';
+
+const IGNORED = [
+	/Failed to load resource: net::ERR_/,
+	/GPU stall due to ReadPixels/,
+	// Chromium's note when a software adapter is chosen for WebGPU.
+	/WebGPU.*(software|fallback) adapter/i,
+];
+
+async function run(browser, avatar, renderer, variant) {
+	const model = AVATAR_MODELS[avatar] || avatar;
+	const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+	const page = await ctx.newPage();
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+	page.on('console', (m) => {
+		if (!['error', 'warning'].includes(m.type()) || IGNORED.some((re) => re.test(m.text()))) return;
+		errors.push(`console.${m.type()}: ${m.text()}`);
+	});
+	const query = `bench&realism=${encodeURIComponent(variant)}${renderer === 'webgpu' ? '&renderer=webgpu' : ''}`;
+	await page.goto(`${base}/app?${query}#model=${model}`, { waitUntil: 'domcontentloaded', timeout: 240000 });
+	await page.waitForFunction(() => window.__viewerBench?.loaded, null, { timeout: 240000 });
+	// The eye twin on WebGPU swaps in after its own dynamic import; settle first.
+	await page.waitForTimeout(4000);
+	await page.evaluate(() => window.__viewerBench.freeze());
+
+	const state = await page.evaluate(async () => {
+		const { classifyAvatarNode } = await import('/src/shared/avatar-material-realism.js');
+		const v = window.VIEWER.app.viewer;
+		const PATCHES = Symbol.for('three.ws.realism.patches');
+		const materials = [];
+		v.content.traverse((node) => {
+			if (!node.isMesh || !node.material) return;
+			for (const m of Array.isArray(node.material) ? node.material : [node.material]) {
+				const cls = classifyAvatarNode({ name: node.name, material: m });
+				if (!cls) continue;
+				const patches = m[PATCHES] ? [...m[PATCHES].patches.keys()] : [];
+				const swaps = [];
+				if (m.userData?.skinDetailNode) swaps.push('skin-detail');
+				if (m.userData?.eyeShadingTSL) swaps.push('eye-shading');
+				if (m.userData?.hairShadingNode) swaps.push('hair-shading');
+				materials.push({ mesh: node.name, material: m.name, type: m.type, cls, applied: [...patches, ...swaps].sort() });
+			}
+		});
+		return {
+			backend: v.backend,
+			realism: { ...v._realism },
+			sssPass: v._cinematic?.sssEnabled === true,
+			materials,
+		};
+	});
+
+	let shot = null;
+	if (shotsDir) {
+		const px = await page.evaluate(([w, h]) => window.__viewerBench.captureFrame(w, h), [W, H]);
+		const png = new PNG({ width: W, height: H });
+		png.data = Buffer.from(px);
+		mkdirSync(shotsDir, { recursive: true });
+		shot = `${shotsDir}/combined-${avatar}-${renderer}-${variant === 'off' ? 'off' : 'on'}.png`;
+		writeFileSync(shot, PNG.sync.write(png));
+	}
+	await ctx.close();
+	return { avatar, renderer, variant, ...state, errors, shot };
+}
+
+// What each class must carry for the switches the viewer resolved.
+const OWNERS = { skin: ['skinDetail'], eye: ['eyes'], hair: ['hair'] };
+function mismatches(r) {
+	const out = [];
+	for (const m of r.materials) {
+		const keys = OWNERS[m.cls] || [];
+		const anyOn = keys.some((k) => r.realism[k]);
+		const hair = m.cls === 'hair' && /brow|lash/i.test(`${m.mesh} ${m.material}`);
+		if (!anyOn && m.applied.length) out.push(`${m.mesh}: ${m.applied.join('+')} left on with ${m.cls} switches off`);
+		if (anyOn && !hair && m.cls !== 'teeth' && !m.applied.length) out.push(`${m.mesh}: nothing applied with ${m.cls} on`);
+	}
+	return out;
+}
+
+const browser = await launchBenchBrowser({ adapter });
+const results = [];
+let failed = false;
+try {
+	for (const avatar of avatars) {
+		for (const renderer of renderers) {
+			for (const variant of [ALL_ON, 'off']) {
+				const r = await run(browser, avatar, renderer, variant);
+				r.mismatches = mismatches(r);
+				results.push(r);
+				const fell = renderer === 'webgpu' && r.backend !== 'webgpu' ? ' (FELL BACK TO WEBGL)' : '';
+				console.log(
+					`${avatar.padEnd(10)} ${renderer.padEnd(6)} ${(variant === 'off' ? 'off' : 'all-on').padEnd(6)} backend=${r.backend}${fell} sssPass=${r.sssPass} errors=${r.errors.length}`,
+				);
+				for (const m of r.materials) console.log(`    ${m.cls.padEnd(5)} ${m.mesh} [${m.type}] ${m.applied.join('+') || '-'}`);
+				for (const e of r.errors) console.log(`    ${e}`);
+				for (const e of r.mismatches) console.log(`    MISMATCH ${e}`);
+				if (r.errors.length || r.mismatches.length) failed = true;
+			}
+		}
+	}
+} finally {
+	await browser.close();
+}
+if (jsonOut) writeFileSync(jsonOut, JSON.stringify(results, null, 2));
+process.exit(failed ? 1 : 0);

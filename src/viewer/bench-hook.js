@@ -5,6 +5,9 @@
 //   freeze()               stop clips and per-frame hooks, rest pose
 //   capture(w, h)          scene pass rendered into a render target, read back
 //                          as top-down RGBA (materials, lights, environment)
+//   captureFrame(w, h)     the full cinematic chain (AO, SSS, grade) rendered into
+//                          a render target and read back, so a headless run can
+//                          compare realism variants without presenting a canvas
 //   renderMs(w, h, n)      mean ms per scene pass into that target
 //   postMs(n)              mean ms per full frame through the cinematic chain
 //                          (EffectComposer on WebGL, TSL RenderPipeline on WebGPU)
@@ -82,6 +85,20 @@ export function exposeViewerBench(viewer) {
 		async capture(w, h) {
 			const rt = await makeTarget(w, h);
 			await scenePass(rt, 1);
+			const px = Array.from(await readback(rt, w, h));
+			rt.dispose();
+			return px;
+		},
+		async captureFrame(w, h) {
+			const rt = await makeTarget(w, h);
+			const renderer = viewer.renderer;
+			const prev = renderer.getRenderTarget();
+			viewer.scene.updateMatrixWorld(true);
+			renderer.setRenderTarget(rt);
+			viewer._cinematic.render(0); // first frame builds and compiles the chain
+			if (gpu()) await nextFrame();
+			viewer._cinematic.render(0);
+			renderer.setRenderTarget(prev);
 			const px = Array.from(await readback(rt, w, h));
 			rt.dispose();
 			return px;

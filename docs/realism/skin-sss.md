@@ -1,10 +1,10 @@
-# Skin subsurface scattering (WebGL2)
+# Skin subsurface scattering (WebGL2 and WebGPU)
 
 Avatar skin gets screen-space subsurface scattering (SSS) on the default WebGL2 cinematic chain. Light that enters skin travels sideways under the surface before it leaves, which softens shadow edges and gives the red-shifted glow at terminators. A flat PBR surface cannot do that, so the avatar looks like plastic. This pass adds it.
 
 - Code: `src/shared/realism/skin-sss.js` (pass, kernel, translucency patch), `skin-mask.js` (which meshes are skin), `options.js` (the `realism` option), `material-hooks.js` and `registry.js` (shared plumbing for later realism features).
 - Chain position: `RenderPass` then N8AO (when the look has AO) then the SSS pass, then depth of field, bloom and the grade pass. AO therefore darkens the unblurred image first, and scattering never smears an AO contact shadow.
-- Backend: WebGL2 only. The WebGPU TSL chain does not run it, and there the skin keeps the sheen stand-in (see below).
+- Backend: both. WebGL2 runs `skin-sss.js` in the postprocessing composer. The WebGPU TSL chain runs the same technique through `skin-sss-tsl.js` (see the WebGPU section below).
 
 ## Technique
 
@@ -19,7 +19,7 @@ Thin features (ears, nostrils, fingertips) are a separate material patch, `skinT
 
 ### Material side
 
-The pre-existing skin sheen stand-in (`sheen = 0.35` in `avatar-material-realism.js`) faked the soft edge glow. With real SSS on, the viewer drops it to 0.08 so the two do not stack. The viewer does this only when `_cinematic.sssEnabled` is true, so WebGPU and low-power devices keep 0.35 and look exactly as before.
+The pre-existing skin sheen stand-in (`sheen = 0.35` in `avatar-material-realism.js`) faked the soft edge glow. With real SSS on, the viewer drops it to 0.08 so the two do not stack. The viewer does this only when `_cinematic.sssEnabled` is true (true on both backends once the avatar has skin), so low-power devices keep 0.35 and look exactly as before.
 
 ## Options
 
@@ -67,8 +67,20 @@ Cost model, for reasoning until then: the mask is one extra draw of the skin mes
 - The mask is binary, so there is no per-material scatter width. Ears and the face scatter alike.
 - Specular is protected by the 0.85 knee, not a true diffuse and specular split. A very bright diffuse area above the knee is added back unblurred.
 - The mask is rendered at full resolution.
-- WebGPU does not run the pass.
+- On WebGPU the scatter blur runs on the whole lit frame, so it is a post pass like WebGL2, but the translucency term is a material node (`MeshSSSNodeMaterial`), not a patch of the standard shader.
 
 ## Screenshots
 
 `docs/realism/img/skin-sss-off.png` against `skin-sss-sss.png` (key light), and `skin-sss-backlit-off.png` against `skin-sss-backlit-sss.png` (back light). With the studio's image-based light the backlit ear term is subtle in this crop. Same camera and frame, `realism=off` against default. Captured on SwiftShader.
+
+## WebGPU (TSL)
+
+Code: `src/shared/realism/skin-sss-tsl.js`, wired in `src/viewer/cinematic-tsl.js` (`CinematicPipelineTSL`). Same option, same switches, same constants as WebGL2: `resolveRealismOptions(...).sss`, `realism="off"` and low-power devices skip it.
+
+- Material path. The feature descriptor is `skin-sss-tsl`, key `sss`, class `skin`, backend `webgpu` only, so the WebGL patch and this one never both run. `apply` swaps each skin material slot for a `MeshSSSNodeMaterial` that carries every map and parameter of the original (`copyMaterialFields`, including accessor-backed fields such as sheen) and keeps the original so `remove` can put it back with the tuning made meanwhile. Skinning and morph targets are untouched, since the mesh and geometry are the same. Eyes, hair, teeth and clothes are never swapped.
+- Translucency. The thickness colour is the diffuse colour times the same red-orange `(1, 0.32, 0.18)` used on WebGL2, weighted by the same grazing term, at strength 0.35 and power 3 with no distortion and no ambient. A baked thickness map (`KHR_materials_volume`) replaces the grazing guess when the GLB has one.
+- Blur. After AO and before tone mapping, a mask pass draws only the skin meshes (layer 10, flat override material) with a depth texture. A horizontal then vertical 7 tap pass uses the kernel from `skin-sss.js` (`buildSkinKernel`), width 0.3% of the content size scaled by projection and linear depth, the 0.85 knee with the excess added back unblurred, and a depth tolerance of 0.4% of the content size. Taps that are not skin, are background, or sit across a depth step fall back to the centre colour.
+- Rebuild. The graph key gains an `s` only when SSS is wanted and the content has skin, so an avatar without skin, or `realism=off`, builds exactly the graph it built before.
+- Loading. `skin-sss-tsl.js` imports `three/webgpu`, so `cinematic-tsl.js` registers the feature when it loads, which only happens on the WebGPU path. The WebGL bundle never pulls it in.
+
+Tests: `tests/realism-skin-sss-tsl.test.js` (material carry-over, registry wiring, idempotence, restore, interop with the skin-detail node material, `realism off`).
