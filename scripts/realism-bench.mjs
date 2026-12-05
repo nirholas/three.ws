@@ -8,7 +8,7 @@
 // Usage: node scripts/realism-bench.mjs [--base http://localhost:4888]
 //        [--model /avatars/default.glb] [--frames 40] [--variants off,sss]
 //        [--shots docs/realism/img] [--json out.json] [--adapter swiftshader|hardware]
-//        [--size 960x640] [--crop x,y,w,h] [--light key|back]
+//        [--size 960x640] [--cam face|body] [--light key|back] [--name skin]
 //
 // A variant is the value of ?realism=. Headless software adapters measure code
 // paths, not GPU hardware: label the numbers with the adapter line this prints.
@@ -29,10 +29,15 @@ const shotsDir = opt('shots', '');
 const jsonOut = opt('json', '');
 const adapter = opt('adapter', 'swiftshader');
 const [W, H] = opt('size', '960x640').split('x').map(Number);
-const crop = opt('crop', '') ? opt('crop', '').split(',').map(Number) : null;
-const light = opt('light', '');
+const cam = opt('cam', 'face');
+const light = opt('light', 'key');
 
-const IGNORED = [/Outdated Optimize Dep/, /Failed to load resource: net::ERR_/];
+const IGNORED = [
+	/Outdated Optimize Dep/,
+	/Failed to load resource: net::ERR_/,
+	// Chromium's note that the bench's own pixel readback stalls the GPU queue.
+	/GPU stall due to ReadPixels/,
+];
 
 async function run(browser, variant) {
 	const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
@@ -50,14 +55,35 @@ async function run(browser, variant) {
 	await page.waitForFunction(() => window.__viewerBench?.loaded, null, { timeout: 240000 });
 	await page.waitForTimeout(3500);
 	await page.evaluate(() => window.__viewerBench.freeze());
-	if (light === 'back') {
-		await page.evaluate(() => {
+	await page.evaluate(
+		([camMode, lightMode]) => {
 			const v = window.VIEWER.app.viewer;
-			v.scene.traverse((o) => {
-				if (o.isDirectionalLight && o.position) o.position.z = -Math.abs(o.position.z) - 1;
-			});
-		});
-	}
+			if (camMode === 'face') {
+				let head = null;
+				v.content.traverse((o) => {
+					if (!head && o.isBone && /^(mixamorig:?)?head$/i.test(o.name)) head = o;
+				});
+				const t = head.getWorldPosition(head.position.clone().set(0, 0, 0));
+				t.y += 0.07;
+				v.controls.target.copy(t);
+				v.activeCamera.position.set(t.x, t.y, t.z + 0.75);
+				v.activeCamera.updateProjectionMatrix();
+				v.controls.update();
+			}
+			if (lightMode === 'back') {
+				for (const l of v.lights) {
+					if (l.name === 'main_light' || l.name === 'fill_light') l.intensity = 0.05;
+					if (l.name === 'ambient_light') l.intensity = 0.1;
+					if (l.name === 'rim_light') {
+						l.intensity = 6;
+						l.position.set(-1.2, 1.2, -2);
+					}
+				}
+			}
+			v.activeCamera.updateMatrixWorld(true);
+		},
+		[cam, light],
+	);
 	const sss = await page.evaluate(() => window.VIEWER.app.viewer._cinematic?.sssEnabled === true);
 	const postMs = await page.evaluate((n) => window.__viewerBench.postMs(n), frames);
 	const info = await page.evaluate(() => {
@@ -72,15 +98,15 @@ async function run(browser, variant) {
 	});
 	if (shotsDir) {
 		mkdirSync(shotsDir, { recursive: true });
-		await page.evaluate(() => {
-			window.VIEWER.app.viewer.invalidate();
+		// Read the canvas in the same task as the render: the drawing buffer is
+		// cleared once the frame is presented.
+		const dataUrl = await page.evaluate(() => {
+			const v = window.VIEWER.app.viewer;
+			v._cinematic.render(0);
+			return v.renderer.domElement.toDataURL('image/png');
 		});
-		await page.waitForTimeout(600);
 		const file = `${shotsDir}/${opt('name', 'skin')}-${variant.replace(/[^a-z0-9]+/gi, '_')}.png`;
-		await page.screenshot({
-			path: file,
-			...(crop ? { clip: { x: crop[0], y: crop[1], width: crop[2], height: crop[3] } } : {}),
-		});
+		writeFileSync(file, Buffer.from(dataUrl.split(',')[1], 'base64'));
 	}
 	await ctx.close();
 	return { variant, sssPass: sss, postMs, errors, ...info };
