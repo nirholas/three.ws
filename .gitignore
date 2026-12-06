@@ -773,8 +773,3 @@ examples/metagpt-3d-studio/logs/
 2026-12-02 04-11-48.mp4
 docs/ops/env-backup.md
 docs/ops/essentials-only.md
-
-# Tool output dropped in the repo root: OrcaSlicer CLI writes result.json to its cwd,
-# and the Deno installer writes deno.lock there. Neither belongs to the project.
-/result.json
-/deno.lock
