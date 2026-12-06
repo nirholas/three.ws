@@ -835,7 +835,7 @@ function showDone(created, { thumbOk }) {
 	};
 	el.doneNote.className = `sa-notice ${verdict === 'clear' ? 'is-ok' : verdict === 'blocked' ? 'is-error' : 'is-warn'}`;
 	el.doneNote.textContent = notes[verdict] + (thumbOk ? '' : ' The thumbnail did not upload; the gallery shows a placeholder until you set one from the avatar page.');
-	el.open.href = `/avatars/${encodeURIComponent(avatar.slug || avatar.id)}`;
+	el.open.href = `/avatars/${encodeURIComponent(avatar.id)}`;
 	setStatus(null);
 	el.saveBar.hidden = true;
 	show('done');

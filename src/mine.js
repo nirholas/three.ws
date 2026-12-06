@@ -128,7 +128,7 @@ function normalizeAvatar(a) {
 		sub: a.visibility === 'public' ? 'Public avatar' : 'Private avatar',
 		poster: a.has_thumbnail ? `/api/avatars/${encodeURIComponent(a.id)}/thumb` : null,
 		model: null,
-		href: `/avatars/${encodeURIComponent(a.slug || a.id)}`,
+		href: `/avatars/${encodeURIComponent(a.id)}`,
 		editHref: `/avatars/${encodeURIComponent(a.id)}/edit`,
 		editLabel: 'Edit',
 		createdAt: a.created_at || null,

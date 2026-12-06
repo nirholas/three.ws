@@ -353,7 +353,7 @@ function normalizeAvatar(a) {
 		title: a.name || 'Untitled avatar',
 		sub: 'Saved avatar',
 		poster: a.has_thumbnail ? `/api/avatars/${encodeURIComponent(a.id)}/thumb` : null,
-		href: `/avatars/${encodeURIComponent(a.slug || a.id)}`,
+		href: `/avatars/${encodeURIComponent(a.id)}`,
 		at: a.created_at || '',
 	};
 }

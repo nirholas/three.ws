@@ -222,7 +222,7 @@ export function mountField(root) {
 					read: `Newest: ${esc(clip(newest.name, 18))}`,
 					live: relTime(newest.created_at),
 					body: `<div class="fd-faces">${S.avatars
-						.map((a) => `<a class="fd-face" href="/avatars/${esc(a.slug || a.id)}" data-dive-path="/avatars/${esc(a.slug || a.id)}" data-title="${esc(clip(a.name, 40))}" title="${esc(a.name)}"><img src="${esc(a.thumbnail_url)}" alt="${esc(clip(a.name, 40))}" loading="lazy" decoding="async" /><span>${esc(clip(a.name, 14))}</span></a>`)
+						.map((a) => `<a class="fd-face" href="/avatars/${esc(a.id)}" data-dive-path="/avatars/${esc(a.id)}" data-title="${esc(clip(a.name, 40))}" title="${esc(a.name)}"><img src="${esc(a.thumbnail_url)}" alt="${esc(clip(a.name, 40))}" loading="lazy" decoding="async" /><span>${esc(clip(a.name, 14))}</span></a>`)
 						.join('')}</div>`,
 				};
 			}
