@@ -1,14 +1,24 @@
 {
-	"generated_at": "2026-12-06T00:48:02.132Z",
+	"generated_at": "2026-12-06T02:08:11.492Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4943,
+	"total": 4944,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-06",
+			"type": "update",
+			"title": "Your saved scan avatar now plays as you on its own page",
+			"summary": "A splat avatar made from a phone scan now shows as the scan on its avatar page and on the page of every agent wearing it, with Idle, Walk, Wave and Dance buttons under it. Before, those pages showed a plain grey stand-in body. Links to an avatar from My creations, the sidebar, the field and the creator's Open button now always reach the avatar instead of a \"not found\" page. The creator no longer warns that the preview was lost when it frees that preview itself after rigging, and an agent with no wallet yet no longer fills the browser console with errors while its page is open.",
+			"link": "/splat-avatar",
+			"tags": [
+				"fix"
+			]
+		},
 		{
 			"date": "2026-12-05",
 			"type": "launch",
@@ -1528,16 +1538,6 @@
 			"link": "/docs/developer-platform",
 			"tags": [
 				"fix"
-			]
-		},
-		{
-			"date": "2026-11-28",
-			"type": "update",
-			"title": "Your 3D models, collected in Notion",
-			"summary": "Connect three.ws to a Notion workspace and every model you make in Forge lands in a Notion database called three.ws models, one row per model with its preview image, a link to the 3D viewer, the GLB download, category, tier, visibility, size and date. Your 50 newest models are added when you connect, and each new one arrives within about two minutes of finishing. It only adds to the one page you share, never edits your pages, leaves private models out unless you turn them on, and disconnecting revokes access at once. Connect and manage it at three.ws/settings/notion. Until the connection is switched on, Connect explains that it is not available yet instead of failing.",
-			"link": "/notion",
-			"tags": [
-				"feature"
 			]
 		}
 	]

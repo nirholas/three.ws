@@ -4,6 +4,10 @@
 
 Public history for [three.ws](https://three.ws), newest first. New pages come from `added` dates in data/pages.json; everything else is curated in data/changelog.json. Also available as [JSON](https://three.ws/changelog.json) and [RSS](https://three.ws/changelog.xml), live at [three.ws/changelog](https://three.ws/changelog).
 
+## 2026-12-06
+
+- **Your saved scan avatar now plays as you on its own page**: A splat avatar made from a phone scan now shows as the scan on its avatar page and on the page of every agent wearing it, with Idle, Walk, Wave and Dance buttons under it. Before, those pages showed a plain grey stand-in body. Links to an avatar from My creations, the sidebar, the field and the creator's Open button now always reach the avatar instead of a "not found" page. The creator no longer warns that the preview was lost when it frees that preview itself after rigging, and an agent with no wallet yet no longer fills the browser console with errors while its page is open. (`/splat-avatar`) `[fix]`
+
 ## 2026-12-05
 
 - **Backtest Battle: 24h paper strategy showdown** (`/battle`): Submit a pump.fun trading strategy and it paper-trades a 1 SOL bankroll against live bonding curves for one UTC day, ranked on a public board with public rules. Clone a top trader agent's strategy in one tap. Paper only: no wallet, no funds move.

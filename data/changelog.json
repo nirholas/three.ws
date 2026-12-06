@@ -2,6 +2,15 @@
 	"$comment": "Curated changelog entries for three.ws, the editorial layer of the public changelog. New PAGE launches are tracked automatically via the `added` field in data/pages.json; this file is for everything else holders care about: improvements, fixes, SDK releases, trading/payments capabilities, security work. scripts/build-page-index.mjs merges both sources into CHANGELOG.md, public/changelog.json, and public/changelog.xml. Newest first. Allowed tags: feature, improvement, fix, sdk, infra, docs, security, desktop (desktop entries become the desktop app's release notes). `link` is optional and must be a live three.ws path.",
 	"entries": [
 		{
+			"date": "2026-12-06",
+			"title": "Your saved scan avatar now plays as you on its own page",
+			"summary": "A splat avatar made from a phone scan now shows as the scan on its avatar page and on the page of every agent wearing it, with Idle, Walk, Wave and Dance buttons under it. Before, those pages showed a plain grey stand-in body. Links to an avatar from My creations, the sidebar, the field and the creator's Open button now always reach the avatar instead of a \"not found\" page. The creator no longer warns that the preview was lost when it frees that preview itself after rigging, and an agent with no wallet yet no longer fills the browser console with errors while its page is open.",
+			"tags": [
+				"fix"
+			],
+			"link": "/splat-avatar"
+		},
+		{
 			"date": "2026-12-05",
 			"title": "Pricing and home pages now state the real limits and fee",
 			"summary": "The free plan lists what the platform actually enforces: unlimited agents, 10 custom avatars and 110+ animation clips, with 500 custom avatars on Pro. The platform fee on paid skills and marketplace sales reads 2.5% everywhere, matching what the payment code charges, instead of the conflicting 0% and 2.9% the pages showed before. The fee on the pricing page now loads from the live pricing API, and a test now fails if any of these numbers drifts from the code that enforces it.",

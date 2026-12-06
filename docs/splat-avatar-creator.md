@@ -19,6 +19,8 @@ The page has five steps. Each one has its own designed state, and every failure 
 4. **Rig.** Progress per step: render, detect, triangulate, pose, skeleton, proxy, binding, package. The render and detect steps count views. The result plays idle, walk, wave and dance clips in the preview, with a quality report beside it.
 5. **Save.** Name, visibility and the likeness consent (below), then upload with real byte progress. The done screen states the content-screen verdict and links to the avatar page.
 
+The avatar page (`/avatars/<id>`) and the page of every agent that wears the avatar play it as the scan, in `<agent-3d>` with the same four clip buttons ([profile-stage.js](../src/splat-avatar/profile-stage.js)). Their Pose tab and Make a clip work on a mesh rig, so on a scan avatar the Pose tab points to the stage buttons and Make a clip is not offered.
+
 Signed-out visitors can run the whole flow. Saving asks them to sign in first, and the page says so before they start.
 
 The orient and crop preview draws only while something changes (a drag, a zoom, a rebuilt crop, a resize) and for a moment after it settles, so Spark's last background sort reaches the screen. Then it stops drawing until the next change ([draw-scheduler.js](../src/splat-avatar/draw-scheduler.js)). A still preview costs no GPU time while the person reads the controls. The site's corner walk companion sits this page out. If the browser takes the preview's graphics context away, the page says so and offers another scan; when rigging finishes the page releases that context itself to make room for the rigged avatar, and that release is not reported as an error ([context-loss.js](../src/splat-avatar/context-loss.js)).

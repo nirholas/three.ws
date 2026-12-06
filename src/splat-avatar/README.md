@@ -26,6 +26,7 @@ The `/splat-avatar` creator turns an uploaded full-body splat scan into a splat 
 - `rig-from-scan.js`: `prepareScan`, `setOrientation`, `cropScan`, `rigScan`.
 - `scan/`: the scan pipeline stages (cameras, pose detection, triangulation, skeleton and proxy fit).
 - `consent.js`: the likeness consent text and version the creator shows and the avatars API checks.
+- `profile-stage.js`: the stage a saved splat avatar gets on its avatar page and on the page of every agent wearing it (`isSplatAvatarRecord`, `splatStageMarkup`, `mountSplatStage`). It plays the scan in `<agent-3d body=...>` with idle, walk, wave and dance buttons, because `<model-viewer>` would draw only the grey proxy body.
 
 ## Using it
 
