@@ -21,7 +21,7 @@ The page has five steps. Each one has its own designed state, and every failure 
 
 Signed-out visitors can run the whole flow. Saving asks them to sign in first, and the page says so before they start.
 
-The orient and crop preview draws only while something changes (a drag, a zoom, a rebuilt crop, a resize) and for a moment after it settles, so Spark's last background sort reaches the screen. Then it stops drawing until the next change ([draw-scheduler.js](../src/splat-avatar/draw-scheduler.js)). A still preview costs no GPU time while the person reads the controls. The site's corner walk companion sits this page out.
+The orient and crop preview draws only while something changes (a drag, a zoom, a rebuilt crop, a resize) and for a moment after it settles, so Spark's last background sort reaches the screen. Then it stops drawing until the next change ([draw-scheduler.js](../src/splat-avatar/draw-scheduler.js)). A still preview costs no GPU time while the person reads the controls. The site's corner walk companion sits this page out. If the browser takes the preview's graphics context away, the page says so and offers another scan; when rigging finishes the page releases that context itself to make room for the rigged avatar, and that release is not reported as an error ([context-loss.js](../src/splat-avatar/context-loss.js)).
 
 ## How the rig works
 

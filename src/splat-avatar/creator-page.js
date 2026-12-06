@@ -13,6 +13,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { PREPARE_STEPS, RIG_STEPS, canonicalMatrix, cropScan, prepareScan, rigScan, setOrientation } from './rig-from-scan.js';
 import { filterPackedSplats } from './scan/spark-scan.js';
 import { createDrawScheduler } from './draw-scheduler.js';
+import { watchContextLoss } from './context-loss.js';
 import { MAX_SCAN_BYTES, ScanError, describeScanError } from './scan/scan-errors.js';
 import { LIKENESS_CONSENT_SUBJECTS, LIKENESS_CONSENT_TEXT, LIKENESS_CONSENT_VERSION } from './consent.js';
 import { apiFetch } from '../api.js';
@@ -279,6 +280,7 @@ const preview = {
 	grid: null,
 	frame: 0,
 	draws: null,
+	contextWatch: null,
 	paused: false,
 	rebuildTimer: 0,
 };
@@ -310,11 +312,12 @@ function ensurePreview(SPARK) {
 	Object.assign(preview, { renderer, scene, camera, controls, spark, grid, draws: createDrawScheduler() });
 	resizePreview();
 	window.addEventListener('resize', resizePreview);
-	renderer.domElement.addEventListener('webglcontextlost', (e) => {
-		e.preventDefault();
+	// disposePreview releases this context on purpose once rigging is done;
+	// the watch is released first so that is not reported as a loss.
+	preview.contextWatch = watchContextLoss(renderer.domElement, () => {
 		disposePreview();
 		showError(new ScanError('webgl_unavailable', 'The browser reclaimed the preview\'s graphics context. Close other 3D tabs and retry.'));
-	}, { once: true });
+	});
 	const tick = (now) => {
 		preview.frame = requestAnimationFrame(tick);
 		if (preview.paused) return;
@@ -410,6 +413,7 @@ function disposePreview() {
 	clearTimeout(preview.rebuildTimer);
 	window.removeEventListener('resize', resizePreview);
 	const { renderer, spark, controls, mesh, packed } = preview;
+	preview.contextWatch?.release();
 	try { mesh?.dispose?.(); } catch { /* already released */ }
 	try { packed?.dispose?.(); } catch { /* already released */ }
 	// Spark's dispose rejects its in-flight worker calls with no handler of its
@@ -429,7 +433,7 @@ function disposePreview() {
 		renderer.dispose?.();
 	} catch { /* context already lost */ }
 	el.canvas.replaceChildren();
-	Object.assign(preview, { renderer: null, scene: null, camera: null, controls: null, spark: null, mesh: null, packed: null, boxHelper: null, grid: null, frame: 0, draws: null, paused: false });
+	Object.assign(preview, { renderer: null, scene: null, camera: null, controls: null, spark: null, mesh: null, packed: null, boxHelper: null, grid: null, frame: 0, draws: null, contextWatch: null, paused: false });
 }
 
 // ---------------------------------------------------------------------------

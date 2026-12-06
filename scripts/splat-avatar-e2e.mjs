@@ -212,6 +212,15 @@ async function startVite(apiPort) {
 // ---------------------------------------------------------------------------
 // Browser
 
+// Console lines that are not the page's: Chromium's software GL reporting its
+// own readback cost (realism-combined-check.mjs ignores the same line), and
+// @mediapipe/tasks-vision's built-in usage logger, which every task POSTs to
+// odml.pa.googleapis.com with a key taken from its wasm and no option to turn
+// off; Google answered it with a 403 on the 2026-12-06 run.
+const notThePage = (c) => c.source === 'mediapipe-wasm'
+	|| /GPU stall due to ReadPixels/.test(c.text)
+	|| (c.source.startsWith('https://odml.pa.googleapis.com/') && / status of 403 /.test(c.text));
+
 function watch(page, report, label) {
 	page.on('console', (m) => {
 		const type = m.type();
@@ -572,11 +581,11 @@ async function main() {
 		stopVite();
 	}
 
-	const ours = report.console.filter((c) => c.source !== 'mediapipe-wasm');
+	const ours = report.console.filter((c) => !notThePage(c));
 	const failedApi = report.network.filter((n) => n.status >= 400 && !(n.path === '/api/auth/me' && n.status === 401));
 	log(`network: ${report.network.length} API and storage calls, ${failedApi.length} failed`);
 	for (const n of failedApi) log(`  ${n.status} ${n.method} ${n.path} (${n.page})`);
-	log(`console: ${ours.length} errors or warnings from the page, ${report.console.length - ours.length} from MediaPipe's WebAssembly logger`);
+	log(`console: ${ours.length} errors or warnings from the page, ${report.console.length - ours.length} from MediaPipe's logging and the software GL driver`);
 	for (const c of ours) log(`  ${c.type} ${c.text} ${c.source}`);
 	log(`report: ${join(OUT, 'report.json')}`);
 	if (ours.length || failedApi.length) fail('the run logged console errors or failed API calls');

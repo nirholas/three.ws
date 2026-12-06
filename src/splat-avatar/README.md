@@ -22,6 +22,7 @@ The `/splat-avatar` creator turns an uploaded full-body splat scan into a splat 
 
 - `creator-page.js`: the page (upload, orient, crop, rig, save).
 - `draw-scheduler.js`: when the creator's scan preview draws (while it changes, a few trailing frames, then idle).
+- `context-loss.js`: tells the creator when the browser reclaims the preview's WebGL context, and stays silent when the creator releases that context itself after rigging.
 - `rig-from-scan.js`: `prepareScan`, `setOrientation`, `cropScan`, `rigScan`.
 - `scan/`: the scan pipeline stages (cameras, pose detection, triangulation, skeleton and proxy fit).
 - `consent.js`: the likeness consent text and version the creator shows and the avatars API checks.

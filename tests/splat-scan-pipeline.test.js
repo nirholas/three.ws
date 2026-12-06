@@ -22,7 +22,7 @@ import { parseTemplate } from '../src/splat-avatar/scan/template.js';
 import { fitBody } from '../src/splat-avatar/scan/fit-body.js';
 import { CORE_LANDMARKS, POSE_LANDMARKS } from '../src/splat-avatar/scan/landmarks.js';
 import { distance } from '../src/splat-avatar/scan/geometry.js';
-import { FIT_LIMITS, MIN_POSE_VIEWS } from '../src/splat-avatar/rig-from-scan.js';
+import { FIT_LIMITS, MIN_POSE_VIEWS, scanIntakeError } from '../src/splat-avatar/rig-from-scan.js';
 import { scanPath } from '../scripts/fetch-splat-scans.mjs';
 
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/splat-scan/${name}.json`, import.meta.url), 'utf8'));
@@ -238,4 +238,29 @@ describe.skipIf(!haveScan)('the MIT sample scan (sample4.ply)', () => {
 		const partial = fitBody({ tpl, landmarks: sample4.landmarks, centers: new Float32Array(legsOnly), height });
 		expect(partial.proxy.coverage).toBeLessThan(FIT_LIMITS.proxyCoverage);
 	}, 180_000);
+});
+
+// Regression (2026-12-06): a text file renamed .ply passed the extension check
+// and went to Spark's decoder, whose worker logged "Worker error: Invalid PLY
+// file" to the console before the page showed its own decode error. A PLY
+// always opens with the "ply" magic, so the intake refuses it first.
+describe('scan intake before decoding', () => {
+	it('refuses a .ply whose bytes are not a PLY, without decoding', () => {
+		const err = scanIntakeError({ name: 'notes.ply', sniffed: undefined, byteLength: 2240 });
+		expect(err?.code).toBe('decode_failed');
+		expect(err.message).toMatch(/PLY header/);
+	});
+
+	it('passes a .ply that sniffs as PLY', () => {
+		expect(scanIntakeError({ name: 'scan.ply', sniffed: 'ply', byteLength: 1 << 20 })).toBeNull();
+	});
+
+	it('refuses a file that is no splat format by name or by bytes', () => {
+		expect(scanIntakeError({ name: 'notes.txt', sniffed: undefined, byteLength: 100 })?.code).toBe('unsupported_format');
+	});
+
+	it('checks a .splat by record size, the only signature it has', () => {
+		expect(scanIntakeError({ name: 'scan.splat', sniffed: undefined, byteLength: 64 })).toBeNull();
+		expect(scanIntakeError({ name: 'scan.splat', sniffed: undefined, byteLength: 65 })?.code).toBe('decode_failed');
+	});
 });

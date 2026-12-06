@@ -70,6 +70,28 @@ function extensionOf(name) {
 }
 
 /**
+ * Refuse a file the decoder cannot read before handing it to Spark, whose
+ * worker logs its own console warning on a bad file.
+ * @param {{ name: string, sniffed: string|undefined, byteLength: number }} file
+ *   `sniffed` is Spark's getSplatFileType on the first bytes.
+ * @returns {ScanError|null}
+ */
+export function scanIntakeError({ name, sniffed, byteLength }) {
+	if (sniffed) return null;
+	const ext = extensionOf(name);
+	if (!SPLAT_EXTENSIONS.includes(ext)) {
+		return new ScanError('unsupported_format', `"${name}" is not a .ply, .spz, .splat or .sog file.`);
+	}
+	if (ext === '.ply') {
+		return new ScanError('decode_failed', `"${name}" is named .ply but does not start with a PLY header.`);
+	}
+	if (ext === '.splat' && byteLength % 32 !== 0) {
+		return new ScanError('decode_failed', `A .splat file is a whole number of 32-byte records; this one is ${byteLength} bytes.`);
+	}
+	return null;
+}
+
+/**
  * Decode and orient a scan file, and propose a crop.
  * @param {File|Blob|{ name: string, bytes: Uint8Array }} input
  * @param {{ onStep?: (step: string, info?: object) => void }} [opts]
@@ -86,13 +108,8 @@ export async function prepareScan(input, { onStep = () => {} } = {}) {
 	const bytes = input.bytes ? input.bytes : new Uint8Array(await input.arrayBuffer());
 	const SPARK = await loadSpark();
 	const THREE = await import('three');
-	const sniffed = SPARK.getSplatFileType(bytes.subarray(0, 1024));
-	if (!sniffed && !SPLAT_EXTENSIONS.includes(extensionOf(name))) {
-		throw new ScanError('unsupported_format', `"${name}" is not a .ply, .spz, .splat or .sog file.`);
-	}
-	if (!sniffed && extensionOf(name) === '.splat' && bytes.byteLength % 32 !== 0) {
-		throw new ScanError('decode_failed', `A .splat file is a whole number of 32-byte records; this one is ${bytes.byteLength} bytes.`);
-	}
+	const intakeError = scanIntakeError({ name, sniffed: SPARK.getSplatFileType(bytes.subarray(0, 1024)), byteLength: bytes.byteLength });
+	if (intakeError) throw intakeError;
 
 	onStep('decode');
 	let scan;
