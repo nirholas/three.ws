@@ -18,5 +18,8 @@
     "aws-cdk": "^2.1147.0",
     "ts-node": "^10.9.2",
     "typescript": "^6.0.3"
+  },
+  "overrides": {
+    "minimatch@11.0.9": "^11.0.10"
   }
 }
