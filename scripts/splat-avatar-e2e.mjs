@@ -28,13 +28,15 @@
 //   for v in S3_ENDPOINT S3_BUCKET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY S3_PUBLIC_DOMAIN STORAGE_FALLBACK_BUCKET; do
 //     printf '%s=%q\n' "$v" "$(node scripts/read-service-env.mjs "^$v\$" --raw)"; done > <private-file>
 //   set -a; . <private-file>; set +a
-//   node --env-file=.env.local scripts/splat-avatar-e2e.mjs [--port 4898] [--skip-rejections]
+//   CLOUDSDK_CORE_ACCOUNT=<operator account> node --env-file=.env.local scripts/splat-avatar-e2e.mjs [--port 4898] [--skip-rejections]
+// The operator account signs the fallback-bucket calls (see startLocalApi); leave
+// CLOUDSDK_CORE_ACCOUNT unset when gcloud's active account can already read the bucket.
 //
 // Rendering in software GL takes about five minutes per scan; the full run with
 // the three rejection scans takes about half an hour.
 
 import { randomBytes } from 'node:crypto';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, truncateSync, writeFileSync, mkdirSync, closeSync, openSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
@@ -164,6 +166,19 @@ async function startLocalApi() {
 	for (const v of ['S3_ENDPOINT', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY']) {
 		if (!process.env[v]) fail(`missing ${v}: load the storage vars first (see the usage at the top of this file)`);
 	}
+	// The API signs fallback-bucket calls with the metadata identity first. On a GCE
+	// developer VM that identity's scopes exclude storage, so every fallback write,
+	// delete and the deletion check would 403. Sign them as the operator (gcloud) instead.
+	if (process.env.STORAGE_FALLBACK_BUCKET && !process.env.K_SERVICE) {
+		const r = spawnSync('gcloud', ['auth', 'print-access-token'], { encoding: 'utf8' });
+		if (r.status !== 0) fail(`gcloud auth print-access-token failed (${(r.stderr || '').trim().split('\n').pop()}): run gcloud auth login, or set CLOUDSDK_CORE_ACCOUNT to an account that can read the fallback bucket`);
+		const { useOperatorAccessToken } = await import('../api/_lib/gcp-auth.js');
+		useOperatorAccessToken(r.stdout);
+	}
+	// The API writes absolute links to its own pages and proxies (a private avatar's
+	// GLB is <PUBLIC_BASE_URL>/api/avatars/:id/glb); point them at this run's origin,
+	// as production points them at https://three.ws.
+	process.env.PUBLIC_BASE_URL = ORIGIN;
 	process.env.DATABASE_URL = 'postgres://isolated.invalid/isolated';
 	process.env.JWT_SECRET = randomBytes(32).toString('hex');
 	for (const v of ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'REDIS_URL', 'KV_REST_API_URL', 'KV_REST_API_TOKEN', 'RESEND_API_KEY']) {
@@ -455,10 +470,10 @@ async function happyPath(browser, api, report) {
 	if (attached.avatar_id !== avatar.id) fail('the agent does not point at the avatar after PUT');
 
 	// The avatar page and the agent page both play it.
-	await page.goto(`${ORIGIN}/avatars/${encodeURIComponent(avatar.slug || avatar.id)}`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
+	await page.goto(`${ORIGIN}/avatars/${encodeURIComponent(avatar.id)}`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
 	await page.waitForTimeout(12_000);
 	await shot(page, report, '11-avatar-page');
-	await page.goto(`${ORIGIN}/agent/${second.id}`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
+	await page.goto(`${ORIGIN}/agent/${provisioned.id}`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
 	await page.waitForTimeout(12_000);
 	await shot(page, report, '12-agent-page');
 
