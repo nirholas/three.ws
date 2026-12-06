@@ -1,0 +1,21 @@
+{
+    "name": "sign-in-required",
+    "description": "REAL body (api/_lib/creator-account.js signInRequired, observed live 2026-12-06): a call without a valid API key. Terminal 401 as data, zero-billed, for every endpoint.",
+    "calls": [
+        {
+            "req": {
+                "method": "POST",
+                "url": "{{request.url}}"
+            },
+            "res": {
+                "status": 401,
+                "body": {
+                    "error": "sign_in_required",
+                    "message": "Sign in to make a 3D model. A three.ws account is free.",
+                    "sign_in_url": "/login",
+                    "api_keys_url": "/dashboard/api-keys"
+                }
+            }
+        }
+    ]
+}

@@ -1,0 +1,56 @@
+{
+    "name": "color-print-succeeded",
+    "description": "REAL (2026-12-06): the standard-tier owl creation split into 4 filaments at 80 mm by the production color-print code. Answers in one call; the 3MF URL is the stable /api/slicer path for that creation.",
+    "calls": [
+        {
+            "req": {
+                "method": "POST",
+                "url": "{{request.url}}"
+            },
+            "res": {
+                "status": 200,
+                "body": {
+                    "file_url": "https://three.ws/api/slicer/a4b7fc9c-b41c-4862-b875-a746528a0d65/80mm/4color/model.3mf",
+                    "format": "3mf",
+                    "filament_spec": "4color",
+                    "mode": "auto",
+                    "filaments": [
+                        {
+                            "slot": 1,
+                            "hex": "#2B3B3C",
+                            "share": 0.4571
+                        },
+                        {
+                            "slot": 2,
+                            "hex": "#111919",
+                            "share": 0.2238
+                        },
+                        {
+                            "slot": 3,
+                            "hex": "#4A7B7F",
+                            "share": 0.1948
+                        },
+                        {
+                            "slot": 4,
+                            "hex": "#765E48",
+                            "share": 0.1242
+                        }
+                    ],
+                    "size_mm": [
+                        78.6,
+                        66.3,
+                        80
+                    ],
+                    "size_mode": "requested",
+                    "triangles": 41762,
+                    "slicer_links": {
+                        "orcaslicer": "orcaslicer://open?file=https%3A%2F%2Fthree.ws%2Fapi%2Fslicer%2Fa4b7fc9c-b41c-4862-b875-a746528a0d65%2F80mm%2F4color%2Fmodel.3mf",
+                        "bambu_studio": "bambustudio://open?file=https%3A%2F%2Fthree.ws%2Fapi%2Fslicer%2Fa4b7fc9c-b41c-4862-b875-a746528a0d65%2F80mm%2F4color%2Fmodel.3mf"
+                    },
+                    "creation_id": "a4b7fc9c-b41c-4862-b875-a746528a0d65",
+                    "model_page": "https://three.ws/m/a4b7fc9c-b41c-4862-b875-a746528a0d65"
+                }
+            }
+        }
+    ]
+}

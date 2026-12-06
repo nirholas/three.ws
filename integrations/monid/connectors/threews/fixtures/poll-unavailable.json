@@ -1,0 +1,43 @@
+{
+    "name": "poll-unavailable",
+    "description": "SYNTHETIC: the submit answers a job_id, then OUR status GET answers 503. The job is very likely still generating (and on the high tier already paid for), so poll THROWS (retriable) rather than settle and abandon it (design D7).",
+    "calls": [
+        {
+            "req": {
+                "method": "POST",
+                "url": "{{request.url}}"
+            },
+            "res": {
+                "status": 200,
+                "body": {
+                    "job_id": "f1.eyJwIjoic3ludGhldGljIiwiayI6Imdlb21ldHJ5IiwidCI6InN5bnRoZXRpYy10YXNrLTEifQ.synthetic-signature",
+                    "creation_id": "7d9f1c2e-5b3a-4e8f-9c61-2f0a8b4d6e13",
+                    "status": "queued",
+                    "mode": "text_to_3d",
+                    "path": "geometry",
+                    "tier": "high",
+                    "backend": "synthetic-lane",
+                    "prompt": "a red and white toy rocket with blue fins",
+                    "preview_image_url": null,
+                    "reference_image_urls": [],
+                    "cold_start": false,
+                    "eta_seconds": 95,
+                    "estimated_credits": null
+                }
+            }
+        },
+        {
+            "req": {
+                "method": "GET",
+                "url": "{{request.origin}}/api/forge?job=f1.eyJwIjoic3ludGhldGljIiwiayI6Imdlb21ldHJ5IiwidCI6InN5bnRoZXRpYy10YXNrLTEifQ.synthetic-signature"
+            },
+            "res": {
+                "status": 503,
+                "body": {
+                    "error": "service_unavailable",
+                    "error_description": "Temporarily unavailable."
+                }
+            }
+        }
+    ]
+}

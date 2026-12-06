@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Verifies the listing packages under integrations/ (Zed, Raycast, Airtable extension, n8n,
-// Gradio Space, Poe bot, Docker MCP Catalog entry, Gemini CLI extension, Supabase integration,
-// EmDash CMS plugin, Make custom app).
+// Gradio Space, Poe bot, Docker MCP Catalog entry, Monid connector, Gemini CLI extension,
+// Supabase integration, EmDash CMS plugin, Make custom app).
 // Each package is tested and built with its own toolchain. A package whose toolchain is not
 // installed is reported as skipped and makes the run exit 2, so a green exit means everything ran.
 //
@@ -11,9 +11,10 @@
 // The Raycast lint step fails on exactly one known error until the owner creates the Raycast
 // account (integrations/raycast/SUBMITTING.md). That single error is tolerated; any other fails.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
+import { addThreewsIds } from '../integrations/monid/ids-lock.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const dir = (name) => join(root, 'integrations', name);
@@ -112,6 +113,40 @@ const packages = {
 			return { fail: `docker validator passes, but https://three.ws/mcp 401 names no scope, so Docker Desktop would mint an avatars:read token (deploy api/_mcp/auth.js)\n${challenge}` };
 		}
 		return { ok: 'docker validator passes; live /mcp challenge names the scope set' };
+	},
+	// Stages integrations/monid/connectors/threews in a fresh monid-ai/monid checkout, adds the
+	// three ids to its lock, and runs the checks Monid's CI and reviewers run: fmt, lint, the
+	// type check and the connector's replay suite (offline, no key).
+	monid: () => {
+		const deno = [process.env.DENO_BIN, join(homedir(), '.deno', 'bin', 'deno'), 'deno'].find(
+			(bin) => bin && (bin === 'deno' || existsSync(bin)),
+		);
+		const version = run(root, deno, ['--version']);
+		if (version.missing || !version.ok) return { skip: 'install Deno 2 (curl -fsSL https://deno.land/install.sh | sh)' };
+		// Outside the repo: the connector is formatted and linted by Monid's deno.json, not ours.
+		const checkout = join(homedir(), '.cache', 'three-ws', 'monid');
+		const sync = existsSync(join(checkout, '.git'))
+			? run(checkout, 'sh', ['-c', 'git fetch -q --depth 1 origin main && git reset -q --hard origin/main && git clean -fdq'])
+			: run(root, 'git', ['clone', '--depth', '1', '-q', 'https://github.com/monid-ai/monid.git', checkout]);
+		if (!sync.ok) return { fail: `could not fetch monid-ai/monid\n${sync.out.slice(-800)}` };
+		const target = join(checkout, 'connectors', 'threews');
+		rmSync(target, { recursive: true, force: true });
+		const copy = run(root, 'cp', ['-R', join(dir('monid'), 'connectors', 'threews'), target]);
+		if (!copy.ok || !existsSync(join(target, 'provider.ts'))) return { fail: `could not stage the connector\n${copy.out}` };
+		const lockFile = join(checkout, 'connectors', 'ids.lock.json');
+		writeFileSync(lockFile, addThreewsIds(readFileSync(lockFile, 'utf8')));
+		const steps = [
+			['fmt', '--check', 'connectors/threews', 'connectors/ids.lock.json'],
+			['lint', 'connectors/threews'],
+			['check', 'connectors/threews'],
+			['test', '--allow-read', '--allow-env', '--allow-write', 'connectors/threews/'],
+		];
+		for (const args of steps) {
+			const r = run(checkout, deno, args);
+			if (!r.ok) return { fail: `deno ${args.join(' ')}\n${r.out.slice(-1500)}` };
+		}
+		const head = run(checkout, 'git', ['rev-parse', '--short', 'HEAD']).out.trim();
+		return { ok: `fmt, lint, type check and replay suite pass against monid-ai/monid ${head}` };
 	},
 	// Exports the Gemini CLI extension as its gallery repository will hold it, then has the real
 	// Gemini CLI validate, install and list it in a throwaway HOME. 0.71.1 is the version the

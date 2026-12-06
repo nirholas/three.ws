@@ -1,0 +1,55 @@
+{
+    "name": "job-failed",
+    "description": "SYNTHETIC, field-for-field from api/forge.js pollJob: the job failed on every lane that could take it. The poll exchange is 200; the run settles as a synthesized 500 carrying the job error, zero-billed (the high-tier charge is refunded on failure).",
+    "calls": [
+        {
+            "req": {
+                "method": "POST",
+                "url": "{{request.url}}"
+            },
+            "res": {
+                "status": 200,
+                "body": {
+                    "job_id": "f1.eyJwIjoic3ludGhldGljIiwiayI6Imdlb21ldHJ5IiwidCI6InN5bnRoZXRpYy10YXNrLTEifQ.synthetic-signature",
+                    "creation_id": "7d9f1c2e-5b3a-4e8f-9c61-2f0a8b4d6e13",
+                    "status": "queued",
+                    "mode": "text_to_3d",
+                    "path": "geometry",
+                    "tier": "high",
+                    "backend": "synthetic-lane",
+                    "prompt": "a red and white toy rocket with blue fins",
+                    "preview_image_url": null,
+                    "reference_image_urls": [],
+                    "cold_start": false,
+                    "eta_seconds": 95,
+                    "estimated_credits": null
+                }
+            }
+        },
+        {
+            "req": {
+                "method": "GET",
+                "url": "{{request.origin}}/api/forge?job=f1.eyJwIjoic3ludGhldGljIiwiayI6Imdlb21ldHJ5IiwidCI6InN5bnRoZXRpYy10YXNrLTEifQ.synthetic-signature"
+            },
+            "res": {
+                "status": 200,
+                "body": {
+                    "job_id": "f1.eyJwIjoic3ludGhldGljIiwiayI6Imdlb21ldHJ5IiwidCI6InN5bnRoZXRpYy10YXNrLTEifQ.synthetic-signature",
+                    "status": "failed",
+                    "error": "Every 3D engine that could take this job failed or is busy right now. Start it again in a minute; your prompt and reference are kept.",
+                    "reason": "all_lanes_failed",
+                    "lanes_tried": [
+                        "synthetic-lane"
+                    ],
+                    "views_requested": null,
+                    "views_used": null,
+                    "multiview": null,
+                    "backend": "synthetic-lane",
+                    "tier": "high",
+                    "path": "geometry",
+                    "engine_version": null
+                }
+            }
+        }
+    ]
+}

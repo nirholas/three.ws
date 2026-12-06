@@ -1,0 +1,100 @@
+{
+    "name": "job-succeeded-high",
+    "description": "SYNTHETIC (a high-tier job draws $0.50 of prepaid credits, so it was not recorded), field-for-field from api/forge.js: a slower lane answers a job_id (status queued), one poll says running, the next says done with the durable glb_url and the quality report.",
+    "calls": [
+        {
+            "req": {
+                "method": "POST",
+                "url": "{{request.url}}"
+            },
+            "res": {
+                "status": 200,
+                "body": {
+                    "job_id": "f1.eyJwIjoic3ludGhldGljIiwiayI6Imdlb21ldHJ5IiwidCI6InN5bnRoZXRpYy10YXNrLTEifQ.synthetic-signature",
+                    "creation_id": "7d9f1c2e-5b3a-4e8f-9c61-2f0a8b4d6e13",
+                    "status": "queued",
+                    "mode": "text_to_3d",
+                    "path": "geometry",
+                    "tier": "high",
+                    "backend": "synthetic-lane",
+                    "prompt": "a red and white toy rocket with blue fins",
+                    "preview_image_url": null,
+                    "reference_image_urls": [],
+                    "cold_start": false,
+                    "eta_seconds": 95,
+                    "estimated_credits": null
+                }
+            }
+        },
+        {
+            "req": {
+                "method": "GET",
+                "url": "{{request.origin}}/api/forge?job=f1.eyJwIjoic3ludGhldGljIiwiayI6Imdlb21ldHJ5IiwidCI6InN5bnRoZXRpYy10YXNrLTEifQ.synthetic-signature"
+            },
+            "res": {
+                "status": 200,
+                "body": {
+                    "job_id": "f1.eyJwIjoic3ludGhldGljIiwiayI6Imdlb21ldHJ5IiwidCI6InN5bnRoZXRpYy10YXNrLTEifQ.synthetic-signature",
+                    "status": "running",
+                    "views_requested": null,
+                    "views_used": null,
+                    "multiview": null,
+                    "backend": "synthetic-lane",
+                    "tier": "high",
+                    "path": "geometry",
+                    "engine_version": null
+                }
+            }
+        },
+        {
+            "req": {
+                "method": "GET",
+                "url": "{{request.origin}}/api/forge?job=f1.eyJwIjoic3ludGhldGljIiwiayI6Imdlb21ldHJ5IiwidCI6InN5bnRoZXRpYy10YXNrLTEifQ.synthetic-signature"
+            },
+            "res": {
+                "status": 200,
+                "body": {
+                    "job_id": "f1.eyJwIjoic3ludGhldGljIiwiayI6Imdlb21ldHJ5IiwidCI6InN5bnRoZXRpYy10YXNrLTEifQ.synthetic-signature",
+                    "creation_id": "7d9f1c2e-5b3a-4e8f-9c61-2f0a8b4d6e13",
+                    "status": "done",
+                    "glb_url": "https://three.ws/cdn/forge/anon/7d9f1c2e-5b3a-4e8f-9c61-2f0a8b4d6e13.glb",
+                    "durable": true,
+                    "quality": {
+                        "valid": true,
+                        "flag": "ok",
+                        "score": 0.992,
+                        "reasons": [],
+                        "metrics": {
+                            "sizeBytes": 2574472,
+                            "vertexCount": 25353,
+                            "triangleCount": 41762,
+                            "meshCount": 1,
+                            "primitiveCount": 1,
+                            "bboxDiagonal": 1.625661,
+                            "flatness": 0.828515,
+                            "thinAxis": "z",
+                            "planar": false,
+                            "veryHeavy": false,
+                            "hasMaterials": true,
+                            "hasTextures": true,
+                            "materialCount": 1,
+                            "textureCount": 3,
+                            "imageCount": 3,
+                            "isIndexed": true,
+                            "watertightish": true,
+                            "generator": "glTF-Transform v4.5.1"
+                        }
+                    },
+                    "compression": null,
+                    "views_requested": null,
+                    "views_used": null,
+                    "multiview": null,
+                    "backend": "synthetic-lane",
+                    "tier": "high",
+                    "path": "geometry",
+                    "engine_version": null
+                }
+            }
+        }
+    ]
+}

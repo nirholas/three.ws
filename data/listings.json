@@ -330,6 +330,16 @@
 			"checked": "2026-11-28"
 		},
 		{
+			"id": "monid",
+			"name": "Monid (pay-per-call API directory for agents)",
+			"category": "dev-registry",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Connector (text-to-3d, image-to-3d, api/print/color) passes Monid's fmt, lint, type check and replay suite at monid-ai/monid 210ad13; live text and image tests pass against production; PR not yet opened",
+			"next": "Deploy POST /api/print/color, then run integrations/monid/submit.sh and email support@monid.ai (integrations/monid/SUBMITTING.md)",
+			"checked": "2026-12-06"
+		},
+		{
 			"id": "mcp-market",
 			"name": "MCP Market",
 			"category": "mcp",

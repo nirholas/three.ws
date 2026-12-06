@@ -1,0 +1,85 @@
+{
+    "name": "line-then-done",
+    "description": "Every engine for the tier is busy: the submit answers 429 forge_queued (body shape from api/_lib/forge-line.js). start parks the run in stage line, poll re-submits after check_again_seconds, and the re-submit finishes inline (REAL standard-tier body recorded 2026-12-06, manage_token removed).",
+    "calls": [
+        {
+            "req": {
+                "method": "POST",
+                "url": "{{request.url}}"
+            },
+            "res": {
+                "status": 429,
+                "headers": {
+                    "retry-after": "20"
+                },
+                "body": {
+                    "error": "forge_queued",
+                    "limit": "provider_busy",
+                    "queued": true,
+                    "position": 2,
+                    "ahead": 1,
+                    "depth": 2,
+                    "eta_seconds": 40,
+                    "interval_seconds": 20,
+                    "retry_after": 20,
+                    "check_again_seconds": 20,
+                    "line_url": "/api/forge?line=1",
+                    "message": "You're number 2 in line. Your generation starts in about 40 seconds."
+                }
+            }
+        },
+        {
+            "req": {
+                "method": "POST",
+                "url": "{{request.url}}"
+            },
+            "res": {
+                "status": 200,
+                "body": {
+                    "job_id": null,
+                    "creation_id": "a4b7fc9c-b41c-4862-b875-a746528a0d65",
+                    "status": "done",
+                    "glb_url": "https://three.ws/cdn/forge/anon/a4b7fc9c-b41c-4862-b875-a746528a0d65.glb",
+                    "durable": true,
+                    "quality": {
+                        "valid": true,
+                        "flag": "ok",
+                        "score": 0.992,
+                        "reasons": [],
+                        "metrics": {
+                            "sizeBytes": 2574472,
+                            "vertexCount": 25353,
+                            "triangleCount": 41762,
+                            "meshCount": 1,
+                            "primitiveCount": 1,
+                            "bboxDiagonal": 1.625661,
+                            "flatness": 0.828515,
+                            "thinAxis": "z",
+                            "planar": false,
+                            "veryHeavy": false,
+                            "hasMaterials": true,
+                            "hasTextures": true,
+                            "materialCount": 1,
+                            "textureCount": 3,
+                            "imageCount": 3,
+                            "isIndexed": true,
+                            "watertightish": true,
+                            "generator": "glTF-Transform v4.5.1"
+                        }
+                    },
+                    "quality_retried": false,
+                    "compression": null,
+                    "mode": "text_to_3d",
+                    "path": "image",
+                    "tier": "standard",
+                    "backend": "nvidia",
+                    "prompt": "a ceramic owl figurine painted teal and orange",
+                    "preview_image_url": null,
+                    "reference_image_urls": [],
+                    "eta_seconds": 22,
+                    "estimated_credits": null
+                }
+            }
+        }
+    ]
+}

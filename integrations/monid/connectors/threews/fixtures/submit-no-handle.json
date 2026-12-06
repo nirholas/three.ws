@@ -1,0 +1,20 @@
+{
+    "name": "submit-no-handle",
+    "description": "SYNTHETIC contract violation: a 2xx submit with neither a glb_url nor a job_id. start THROWS; an empty answer is never a billed success.",
+    "calls": [
+        {
+            "req": {
+                "method": "POST",
+                "url": "{{request.url}}"
+            },
+            "res": {
+                "status": 200,
+                "body": {
+                    "job_id": null,
+                    "creation_id": null,
+                    "status": "queued"
+                }
+            }
+        }
+    ]
+}

@@ -4,7 +4,7 @@
 
 Every place three.ws is listed, submitted to, or known to be absent from. This is the master index; the prose record with announcements and context is [listings.md](./listings.md), and the action list for stuck items is [partners/opportunities.md](./partners/opportunities.md).
 
-**186 tracked surfaces.** 61 live, 17 pr open, 2 submitted, pending, 49 ready to submit, 20 not listed, 22 declined or closed, 15 unverified.
+**187 tracked surfaces.** 61 live, 17 pr open, 2 submitted, pending, 50 ready to submit, 20 not listed, 22 declined or closed, 15 unverified.
 
 Maintain it:
 
@@ -25,7 +25,7 @@ A `live` entry is only ever set after the page was fetched and rendered three.ws
 | [MCP Market](https://mcpmarket.com/server/three-ws) | Live | Indexed from the public GitHub repo: three-ws server page plus separate Avatar, Vision, Activity and Copy Trading server pages; unclaimed | Claim the listing (sign in with GitHub as the nirholas/three.ws owner) to edit copy and categories | 2026-12-02 |
 | [Official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=three.ws) | Live | 72 servers published under io.github.nirholas/*, including io.github.nirholas/three.ws |  | 2026-12-02 |
 | [PulseMCP](https://www.pulsemcp.com/servers/nirholas-three-ws) | Live | Ingested from the official registry |  | 2026-09-16 |
-| [AIBase MCP](https://mcp.aibase.com/submit) | Ready to submit | Free remote-only submit form (Google sign-in). /api/mcp-studio answers initialize and tools/list anonymously (<!-- mcp-count:mcp-studio.tools -->21<!-- /mcp-count --> tools), so it passes a crawler check; listing kit in docs/aibase-mcp-listing.md | Owner signs in with Google and submits the form values in docs/aibase-mcp-listing.md | 2026-11-28 |
+| [AIBase MCP](https://mcp.aibase.com/submit) | Ready to submit | Free remote-only submit form (Google sign-in). /api/mcp-studio answers initialize and tools/list anonymously (21 tools), so it passes a crawler check; listing kit in docs/aibase-mcp-listing.md | Owner signs in with Google and submits the form values in docs/aibase-mcp-listing.md | 2026-11-28 |
 | Docker MCP Catalog (Docker Hub and Docker Desktop MCP Toolkit) | Ready to submit | Remote entry for https://three.ws/mcp passes Docker's own validator (docker/mcp-registry cmd/validate); PR not yet opened | Deploy the api/_mcp/auth.js scope challenge, then run integrations/docker-mcp-catalog/submit.sh (SUBMITTING.md) | 2026-11-28 |
 | LobeHub chat plugin index | Not listed | /.well-known/lobehub-plugin.json exists but the plugin is not in the index |  | 2026-09-16 |
 | [mcp.so](https://mcp.so/search?q=three.ws) | Not listed | Site search for three.ws shows "No servers match" | Submit https://three.ws/api/mcp-studio (remote, no auth) and npx -y @three-ws/mcp-server; form values in docs/aibase-mcp-listing.md | 2026-12-05 |
@@ -199,6 +199,7 @@ A `live` entry is only ever set after the page was fetched and rendered three.ws
 | [npm three.ws package](https://www.npmjs.com/package/three.ws) | Live | Registry API returns the three.ws package by nirholas; the npmjs.com page answers automated fetches with HTTP 403 |  | 2026-12-02 |
 | [Open VSX namespace threews](https://open-vsx.org/namespace/threews) | Live | Namespace API lists the threews extensions; the namespace page renders client side |  | 2026-12-02 |
 | [Visual Studio Marketplace publisher threews](https://marketplace.visualstudio.com/publishers/threews) | Live | Publisher page renders three.ws and the vscode-x402 extension |  | 2026-12-02 |
+| Monid (pay-per-call API directory for agents) | Ready to submit | Connector (text-to-3d, image-to-3d, api/print/color) passes Monid's fmt, lint, type check and replay suite at monid-ai/monid 210ad13; live text and image tests pass against production; PR not yet opened | Deploy POST /api/print/color, then run integrations/monid/submit.sh and email support@monid.ai (integrations/monid/SUBMITTING.md) | 2026-12-06 |
 | RapidAPI Hub | Ready to submit | Two OpenAPI 3.0.3 import files (3D API in Artificial Intelligence/Machine Learning, Crypto Data API in Finance) generated from the live catalogs with Hub listing fields; both pass swagger-parser validation and every prefilled keyless GET answers 2xx on production; clientIp() honours a verified X-RapidAPI-Proxy-Secret so Hub consumers get their own rate-limit buckets. Kit in distributions/rapidapi/README.md | Owner creates both Studio projects from distributions/rapidapi/, sets RAPIDAPI_PROXY_SECRET on three-ws-api, switches both listings public, then marks this entry live with the listing URLs | 2026-11-28 |
 | Docker Hub | Not listed | Searched, nothing found |  | 2026-10-11 |
 | PyPI | Not listed | Searched, nothing found |  | 2026-10-11 |

@@ -1,0 +1,19 @@
+{
+    "name": "color-print-no-color",
+    "description": "Body from api/print/color.js + api/_lib/print/filaments.js: a model with no material or texture color answers 422 no_color in the shared {error, error_description} envelope. Terminal, free, relayed verbatim.",
+    "calls": [
+        {
+            "req": {
+                "method": "POST",
+                "url": "{{request.url}}"
+            },
+            "res": {
+                "status": 422,
+                "body": {
+                    "error": "no_color",
+                    "error_description": "this model carries no color to split into filaments."
+                }
+            }
+        }
+    ]
+}

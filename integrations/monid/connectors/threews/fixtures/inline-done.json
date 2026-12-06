@@ -1,0 +1,59 @@
+{
+    "name": "inline-done",
+    "description": "REAL (recorded 2026-12-06, manage_token removed): a draft text-to-3d submit whose lane finished inside the request. status done with a glb_url and a null job_id, so start settles at once with no poll.",
+    "calls": [
+        {
+            "req": {
+                "method": "POST",
+                "url": "{{request.url}}"
+            },
+            "res": {
+                "status": 200,
+                "body": {
+                    "job_id": null,
+                    "creation_id": "375846b2-627f-4764-a25c-9f264037c926",
+                    "status": "done",
+                    "glb_url": "https://three.ws/cdn/forge/anon/375846b2-627f-4764-a25c-9f264037c926.glb",
+                    "durable": true,
+                    "quality": {
+                        "valid": true,
+                        "flag": "ok",
+                        "score": 0.935,
+                        "reasons": [],
+                        "metrics": {
+                            "sizeBytes": 1738096,
+                            "vertexCount": 8124,
+                            "triangleCount": 12340,
+                            "meshCount": 1,
+                            "primitiveCount": 1,
+                            "bboxDiagonal": 1.655296,
+                            "flatness": 0.859501,
+                            "thinAxis": "y",
+                            "planar": false,
+                            "veryHeavy": false,
+                            "hasMaterials": true,
+                            "hasTextures": true,
+                            "materialCount": 1,
+                            "textureCount": 3,
+                            "imageCount": 3,
+                            "isIndexed": true,
+                            "watertightish": true,
+                            "generator": "glTF-Transform v4.5.1"
+                        }
+                    },
+                    "quality_retried": false,
+                    "compression": null,
+                    "mode": "text_to_3d",
+                    "path": "image",
+                    "tier": "draft",
+                    "backend": "nvidia",
+                    "prompt": "a red and white toy rocket with blue fins",
+                    "preview_image_url": null,
+                    "reference_image_urls": [],
+                    "eta_seconds": 13,
+                    "estimated_credits": null
+                }
+            }
+        }
+    ]
+}

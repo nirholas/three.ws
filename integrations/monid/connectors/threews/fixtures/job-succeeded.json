@@ -1,0 +1,151 @@
+{
+    "name": "job-succeeded",
+    "description": "REAL, recorded 2026-12-06 with `deno task record threews#image-to-3d` against https://three.ws (draft tier, one photo): the submit answers a job_id (status queued), then the first of six running polls, then the done poll with the durable glb_url and the quality report. Minimized to submit, one running poll and done. Two edits only: manage_token removed, and the job handle replaced by a stand-in because the real one encodes an internal worker address.",
+    "calls": [
+        {
+            "req": {
+                "method": "POST",
+                "url": "{{request.url}}"
+            },
+            "res": {
+                "status": 200,
+                "body": {
+                    "job_id": "f1.cmVkYWN0ZWQ.recorded-job-handle-redacted",
+                    "creation_id": "8cddf6ff-42a8-4143-b963-2a83f6c48655",
+                    "status": "queued",
+                    "mode": "image_to_3d",
+                    "path": "image",
+                    "tier": "draft",
+                    "backend": "trellis_selfhost",
+                    "prompt": null,
+                    "directed_prompt": null,
+                    "direction": null,
+                    "preview_image_url": "https://three.ws/cdn/forge/refs/e8dfbd08-78a9-4c1d-a867-886242529e7e.jpg",
+                    "reference_image_urls": [
+                        "https://three.ws/cdn/forge/refs/e8dfbd08-78a9-4c1d-a867-886242529e7e.jpg"
+                    ],
+                    "views_requested": 1,
+                    "views_used": 1,
+                    "multiview": false,
+                    "text_to_image_model": null,
+                    "cold_start": false,
+                    "options": {
+                        "seed": 7,
+                        "output_format": "glb",
+                        "texture_size": null,
+                        "target_polycount": null,
+                        "target_faces": null,
+                        "resolution": null,
+                        "view_labels": null,
+                        "fill_other_sides": false,
+                        "num_parts": null,
+                        "derive_pbr": true,
+                        "lods": false,
+                        "bbox": null,
+                        "pose": null,
+                        "sampler": null
+                    },
+                    "eta_seconds": 36,
+                    "estimated_credits": null
+                }
+            }
+        },
+        {
+            "req": {
+                "method": "GET",
+                "url": "{{request.origin}}/api/forge?job=f1.cmVkYWN0ZWQ.recorded-job-handle-redacted"
+            },
+            "res": {
+                "status": 200,
+                "body": {
+                    "job_id": "f1.cmVkYWN0ZWQ.recorded-job-handle-redacted",
+                    "status": "running",
+                    "views_requested": 1,
+                    "views_used": 1,
+                    "multiview": false,
+                    "backend": "trellis_selfhost",
+                    "tier": "draft",
+                    "path": "image",
+                    "engine_version": null,
+                    "preview_image_url": "https://three.ws/cdn/forge/refs/e8dfbd08-78a9-4c1d-a867-886242529e7e.jpg",
+                    "elapsed_seconds": 7,
+                    "eta_seconds": 36,
+                    "eta_remaining_seconds": 29
+                }
+            }
+        },
+        {
+            "req": {
+                "method": "GET",
+                "url": "{{request.origin}}/api/forge?job=f1.cmVkYWN0ZWQ.recorded-job-handle-redacted"
+            },
+            "res": {
+                "status": 200,
+                "body": {
+                    "job_id": "f1.cmVkYWN0ZWQ.recorded-job-handle-redacted",
+                    "creation_id": "8cddf6ff-42a8-4143-b963-2a83f6c48655",
+                    "status": "done",
+                    "glb_url": "https://three.ws/cdn/forge/anon/8cddf6ff-42a8-4143-b963-2a83f6c48655.glb",
+                    "durable": true,
+                    "quality": {
+                        "valid": true,
+                        "flag": "ok",
+                        "score": 0.95,
+                        "reasons": [],
+                        "metrics": {
+                            "sizeBytes": 1971220,
+                            "vertexCount": 10824,
+                            "triangleCount": 17122,
+                            "meshCount": 1,
+                            "primitiveCount": 1,
+                            "bboxDiagonal": 1.395022,
+                            "flatness": 0.569341,
+                            "thinAxis": "y",
+                            "planar": false,
+                            "veryHeavy": false,
+                            "hasMaterials": true,
+                            "hasTextures": true,
+                            "materialCount": 1,
+                            "textureCount": 3,
+                            "imageCount": 3,
+                            "isIndexed": true,
+                            "watertightish": true,
+                            "generator": "glTF-Transform v4.5.1"
+                        }
+                    },
+                    "quality_gate": {
+                        "pass": true,
+                        "score": 75,
+                        "realism": 60,
+                        "completeness": 100,
+                        "subject": "object",
+                        "subject_detected": "frog",
+                        "is_photoreal": false,
+                        "defects": [
+                            "plastic",
+                            "low_detail"
+                        ],
+                        "reason": "The model is a complete, correctly-proportioned frog with no missing parts or geometry issues.",
+                        "suggested_retry_hint": "Improve material realism to reduce plastic appearance.",
+                        "provider": "openrouter",
+                        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+                        "qa_available": true,
+                        "render_source": "rendered_glb"
+                    },
+                    "compression": null,
+                    "worker_stats": {
+                        "elapsed_ms": 34971
+                    },
+                    "views_requested": 1,
+                    "views_used": 1,
+                    "multiview": false,
+                    "backend": "trellis_selfhost",
+                    "tier": "draft",
+                    "path": "image",
+                    "engine_version": null,
+                    "preview_image_url": "https://three.ws/cdn/forge/refs/e8dfbd08-78a9-4c1d-a867-886242529e7e.jpg"
+                }
+            }
+        }
+    ]
+}

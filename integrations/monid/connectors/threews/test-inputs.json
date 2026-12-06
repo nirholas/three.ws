@@ -1,0 +1,17 @@
+{
+    "text-to-3d": {
+        "prompt": "a red and white toy rocket with blue fins",
+        "tier": "draft"
+    },
+    "image-to-3d": {
+        "image_urls": [
+            "https://three.ws/cdn/forge/refs/e8dfbd08-78a9-4c1d-a867-886242529e7e.jpg"
+        ],
+        "tier": "draft"
+    },
+    "api/print/color": {
+        "creation_id": "a4b7fc9c-b41c-4862-b875-a746528a0d65",
+        "filaments": 4,
+        "size_mm": 80
+    }
+}
