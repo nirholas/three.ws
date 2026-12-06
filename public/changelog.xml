@@ -15,6 +15,14 @@
 			<description>The 3D Studio MCP server has a new print-in-color prompt: describe the object, optionally name a filament count or the spool colors loaded in your AMS or MMU and a size in millimetres, and the agent generates the model, splits it into filaments and hands back a painted 3MF with one-click OrcaSlicer and Bambu Studio links. When any generation finishes, generation_status now tells the agent that prepare_color_print turns the model into a color print.</description>
 		</item>
 		<item>
+			<title>Turn any colored model into a multi-color 3MF over plain HTTP</title>
+			<link>https://three.ws/docs/forge</link>
+			<guid isPermaLink="false">2026-12-06:Turn any colored model into a multi-color 3MF over plain HTTP</guid>
+			<pubDate>Sun, 06 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>POST /api/print/color takes a three.ws creation or any public GLB link and answers with a painted 3MF for AMS and MMU printers, the same split the prepare_color_print MCP tool runs. Ask for 2 to 8 filaments or list the spool colors you have loaded, set the size in millimetres, and get back the file link, each slot's color and share of the surface, and one-click OrcaSlicer and Bambu Studio links. It is free with a three.ws account or API key, and every error names what went wrong, such as a model with no color to split or a field the endpoint does not accept.</description>
+		</item>
+		<item>
 			<title>Your saved scan avatar now plays as you on its own page</title>
 			<link>https://three.ws/splat-avatar</link>
 			<guid isPermaLink="false">2026-12-06:Your saved scan avatar now plays as you on its own page</guid>

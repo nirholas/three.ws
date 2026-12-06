@@ -599,6 +599,30 @@ a creation id or any public GLB in, the 3MF URL, OrcaSlicer and Bambu Studio
 links and the slot palette out. The `print-in-color` prompt on the same server
 chains generation into that tool, so one sentence becomes a painted 3MF.
 
+Callers that speak plain HTTP instead of MCP use `POST /api/print/color`, the
+same split behind a REST endpoint. It is free and needs an account (a session
+cookie or a `Bearer` API key); anonymous calls answer `401 sign_in_required`.
+
+```bash
+curl -s https://three.ws/api/print/color \
+  -H "authorization: Bearer $THREEWS_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"creation_id":"<id>","filaments":4,"size_mm":80}'
+```
+
+The body takes exactly one of `creation_id` (a finished public creation) or
+`glb_url` (any public https GLB), then either `filaments` (2 to 8, default 4)
+or `palette` (2 to 8 hex spool colors), and an optional `size_mm` for the
+longest side. Unknown fields are refused by name rather than ignored. A
+creation answers with its stable `/api/slicer/...` URL; a `glb_url` is
+converted once and stored. The response carries `file_url`, `filaments`
+(slot, hex, share of the surface), `size_mm`, `triangles` and
+`slicer_links` for OrcaSlicer and Bambu Studio. Errors use
+`{error, error_description}`: `400 validation_error` or `invalid_filaments`,
+`404 creation_not_found`, `413 too_large`, `422 no_color` for a model with
+no color to split, `429 rate_limited` with `Retry-After`, and
+`502 fetch_failed` when a `glb_url` cannot be downloaded.
+
 To prove a file really slices into tool changes, run it through the OrcaSlicer
 command line with one filament profile per slot:
 

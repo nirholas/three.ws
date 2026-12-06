@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-06T03:24:45.804Z",
+	"generated_at": "2026-12-06T03:43:11.086Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -12,6 +12,16 @@
 			"title": "Ask an agent for a multi-color print in one sentence",
 			"summary": "The 3D Studio MCP server has a new print-in-color prompt: describe the object, optionally name a filament count or the spool colors loaded in your AMS or MMU and a size in millimetres, and the agent generates the model, splits it into filaments and hands back a painted 3MF with one-click OrcaSlicer and Bambu Studio links. When any generation finishes, generation_status now tells the agent that prepare_color_print turns the model into a color print.",
 			"link": "/docs/mcp",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-06",
+			"type": "update",
+			"title": "Turn any colored model into a multi-color 3MF over plain HTTP",
+			"summary": "POST /api/print/color takes a three.ws creation or any public GLB link and answers with a painted 3MF for AMS and MMU printers, the same split the prepare_color_print MCP tool runs. Ask for 2 to 8 filaments or list the spool colors you have loaded, set the size in millimetres, and get back the file link, each slot's color and share of the surface, and one-click OrcaSlicer and Bambu Studio links. It is free with a three.ws account or API key, and every error names what went wrong, such as a model with no color to split or a field the endpoint does not accept.",
+			"link": "/docs/forge",
 			"tags": [
 				"feature"
 			]
