@@ -10975,7 +10975,7 @@
 		"your_agents_don_t_just_talk_they": "Mawakala wako hawaongei tu. <em>Wana biashara.</em>",
 		"your_ai_deserves_a_body": "AI yako inastahili <br>mwili <em>.</em>",
 		"your_visitors_walk_together": "Wageni wako wanatembea <br><em>pamoja.</em>",
-		"04_pay_per_call_usdc_2_5_fee": "",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Lipa kwa kila piga simu</span> <span class=\"stack-card-desc\">Micropayments USDC za asili ya HTTP. Lipa kwa kila ujuzi, ujumbe, au kipindi. Ada ya jukwaa ya 2.5%.</span> <span class=\"stack-card-arrow\">↗</span>",
 		"2_5_platform_fee_keep_the_rest": "<strong>Ada ya jukwaa 2.5%</strong>: unabaki na zote nyingine za kila malipo",
 		"charge_per_chat_get_paid_in_usdc": "Lipia kwa kila mazungumzo. Lipiwe kwa USDC.",
 		"charge_per_chat_paid_in_usdc": "Lipia kwa kila mazungumzo.<br><em>Lipiwe kwa USDC.</em>",

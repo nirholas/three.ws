@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "Jou agent onthou elke besoeker oor toestelle en sessies heen. Koppel aan jou eie databronne of gebruik die ingeboude vektorgeheue.",
 		"your_agents_don_t_just_talk_they": "Jou agente praat nie net nie. <em>Hulle handel.</em>",
 		"your_ai_deserves_a_body": "Jou KI verdien<br>'n <em>liggaam.</em>",
-		"your_visitors_walk_together": "Jou besoekers loop<br><em>saam.</em>"
+		"your_visitors_walk_together": "Jou besoekers loop<br><em>saam.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Betaal-per-oproep</span> <span class=\"stack-card-desc\">HTTP-gebaseerde USDC mikrobetalinge. Reken per vaardigheid, boodskap of sessie. 2.5% platformfooi.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>2.5% platformfooi</strong>: jy hou die res van elke betaling",
+		"charge_per_chat_get_paid_in_usdc": "Reken per gesprek. Betaal uit in USDC.",
+		"charge_per_chat_paid_in_usdc": "Reken per gesprek.<br><em>Kry betaal in USDC.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "Plaas vaardighede agter <span data-term=\"pay-per-call\">betaal-per-oproep (mikrobetalinge)</span> USDC betalings. Die platformfooi is 2.5%, en jy hou die res. Kyk hoe inkomste in realtime instroom vanaf jou dashbord.",
+		"pay_per_call_open_http_protocol_fee": "Betaal-per-oproep is 'n oop HTTP-betalingsprotokol: jou agent antwoord met 'n 402-statuskode en besoekers betaal in USDC voordat jou vaardighede ontgrendel word. Die platformfooi is 2.5%, en jy hou die res."
 	},
 	"home_connect": {
 		"auth_failed_body": "Tokens is een per lyn en maklik om af te sny by kopieer. Skep 'n vars een onder {{path}}, plak dan die hele string.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "x402 betaalde vaardighede",
 		"x402_paid_skills_0_platform_fee": "x402 betaalde vaardighede (0% platformfooi)",
 		"yes_the_x402_protocol_lets_you_charge": "Ja. Die x402 protokol laat jou toe om per vaardigheidsaanroep (per kletsbeurt, per generasie, per API-oproep) in USDC te hef. Gedurende beta behou jy 100% van die inkomste. Na beta is die platformfooi 2.9% op Pro en onderhandelbaar op Onderneming.",
-		"you_re_pro": "Jy is Pro"
+		"you_re_pro": "Jy is Pro",
+		"110_plus_custom": "110+ plus aangepas",
+		"default_rig_110_animation_clips": "Standaard rig + 110+ animasieklippe",
+		"everything_unlimited_agents_embeds_10_avatars": "Alles: onbeperkte agente en inbeddings, stem, animasie, mocap, AR, x402 betaalde vaardighede, die dashbord, en die API. Die gratis plan stoor tot 10 eie avatar. Ons meet nie gesprekke, weergawes of inbeddings tydens beta nie, want ons wil sien hoe mense die platform werklik gebruik voordat ons pryslyne trek.",
+		"unlimited_agents_10_custom_avatars": "Onbeperkte agente + 10 eie avatar",
+		"unlimited_agents_500_custom_avatars": "Onbeperkte agente + 500 eie avatar",
+		"x402_paid_skills_2_5_platform_fee": "x402 betaalde vaardighede (2.5% platformfooi)",
+		"yes_x402_charge_per_skill_2_5_fee": "Ja. Die x402 protokol laat jou toe om per vaardigheduitvoering (per gesprekbeurt, per generering, per API-oproep) in USDC te reken. Die platformfooi is 2.5% op betaalde vaardighede en markplekverkope, en jy hou die res. Ondernemingstariewe is onderhandelbaar."
 	},
 	"print_insert": {
 		"meta_description": "Operateur hulpmiddel: die drukgereed sertifikaatkaart wat in die boks met 'n three.ws fisiese druk gaan.",
@@ -22773,6 +22786,7 @@
 		"d_herald": "Lewer 'n boodskap persoonlik: 'n 3D-karakter stap op jou bladsy en vertel die gebruiker wat gebeur het. Oop SDK, een lyn kode, 'n toeganklike terugval, en 'n CLI wat aankondig wanneer jou bou klaar is.",
 		"d_hero_demo": "'n Kinematiese 3D held fase vir three.ws agente: 'n verligte avatar in die middel van diep ruimte oor konsentriese gloeiende ringe, 'n drywende sterreveld, en sagte bloei, met aanwyser parallax en 'n lewendige avatar skakelaar. Beweging-veilige.",
 		"d_holo": "'n Lewende holografiese foiltjie-sticker wat in jou blaaier gerender word: kantel dit met jou aanwyser, skil die hoek af, skakel foils, sny jou eie teks uit, en laai die raam as 'n PNG af. Volledig prosedureel, geen bates nie.",
+		"d_home": "Die three.ws voordeur: die pitch, live agent-demo's, en 'n begin op elke vloei, van die maak van 'n 3D-agent tot die inbedding daarvan op enige webwerf.",
 		"d_hydrate": "Neem 'n bestaande on-chain agent (ERC-8004 / Solana) en heg 'n 3D liggaam, stem, en vaardighede aan.",
 		"d_ibm_hello": "Die IBM × three.ws vennootskap bladsy: hoe three.ws's agent identiteit, x402 betalingsrails, en MCP bedieners integreer met IBM watsonx en die IBM x402 ekosisteem. 'n Self-onderhoudende vertoning wat lewendig-redigeerbaar bly na publikasie.",
 		"d_ibm_x402_demo": "'n Self-onderhoudende x402 mikropayment demo: betaal $0.001 USDC uit jou eie beursie: MetaMask op Base of Phantom op Solana: om 'n werklike three.ws data API aan te roep. Kyk die lewendige HTTP 402 uitdaging, teken 'n gaslose magtiging, en sien die on-chain vereffeningskwitansie. Geen agtergrond, geen rekening; gebou as die publieke gesig van die IBM × three.ws vennootskap.",

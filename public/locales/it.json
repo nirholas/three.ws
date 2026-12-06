@@ -10975,7 +10975,7 @@
 		"your_agents_don_t_just_talk_they": "I tuoi agenti non parlano solo. <em>Commerciano.</em>",
 		"your_ai_deserves_a_body": "La tua IA merita<br>un <em>corpo.</em>",
 		"your_visitors_walk_together": "I tuoi visitatori camminano<br><em>insieme.</em>",
-		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Pay-per-call</span> <span class=\"stack-card-desc\">Micropagamenti nativi HTTPUSDC. Fatturi per skill, messaggio o sessione. Fee piattaforma 2,5%.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Pay-per-call</span> <span class=\"stack-card-desc\">Micropagamenti nativi HTTP USDC. Fatturi per skill, messaggio o sessione. Fee piattaforma 2,5%.</span> <span class=\"stack-card-arrow\">↗</span>",
 		"2_5_platform_fee_keep_the_rest": "<strong>Fee piattaforma 2,5%</strong>: il resto di ogni pagamento resta a te",
 		"charge_per_chat_get_paid_in_usdc": "Fai pagare per chat. Vieni pagato in USDC.",
 		"charge_per_chat_paid_in_usdc": "Fai pagare per chat.<br><em>Vieni pagato in USDC.</em>",

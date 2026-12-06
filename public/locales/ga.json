@@ -10975,7 +10975,7 @@
 		"your_agents_don_t_just_talk_they": "Ní labhraíonn do ghníomhairí amháin. <em>Déanann siad trádáil.</em>",
 		"your_ai_deserves_a_body": "Tá corp <br>tuillte ag <em>d'AI.</em>",
 		"your_visitors_walk_together": "Siúlann do chuairteoirí <br><em>le chéile.</em>",
-		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Íoc as gach glaoch</span> <span class=\"stack-card-desc\">micriocacha HTTP-nativeUSDC. Billeáil in aghaidh scile, teachtaireachta, nó seisiúin. Muirear 2.5% ag an bpobal.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Íoc as gach glaoch</span> <span class=\"stack-card-desc\">micriocacha HTTP-native USDC. Billeáil in aghaidh scile, teachtaireachta, nó seisiúin. Muirear 2.5% ag an bpobal.</span> <span class=\"stack-card-arrow\">↗</span>",
 		"2_5_platform_fee_keep_the_rest": "<strong>Muirear 2.5% ag an bpobal</strong>: coinníonn tú an chuid eile de gach íocaíocht",
 		"charge_per_chat_get_paid_in_usdc": "Íoc as gach caint. Faigh íocaíocht i USDC.",
 		"charge_per_chat_paid_in_usdc": "Íoc as gach caint.<br><em>Faigh íocaíocht i USDC.</em>",

@@ -10975,7 +10975,7 @@
 		"your_agents_don_t_just_talk_they": "Agen anda tidak hanya bercakap. <em>Mereka berdagang.</em>",
 		"your_ai_deserves_a_body": "AI anda layak<br>sebuah <em>badan.</em>",
 		"your_visitors_walk_together": "Pelawat anda berjalan<br><em>bersama.</em>",
-		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Bayar-per-panggilan</span> <span class=\"stack-card-desc\">mikropembayaran HTTP-nativeUSDC. Bil per kemahiran, mesej, atau sesi. Yuran platform 2.5%.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Bayar-per-panggilan</span> <span class=\"stack-card-desc\">mikropembayaran HTTP-native USDC. Bil per kemahiran, mesej, atau sesi. Yuran platform 2.5%.</span> <span class=\"stack-card-arrow\">↗</span>",
 		"2_5_platform_fee_keep_the_rest": "<strong>Yuran platform 2.5%</strong>: anda mengekalkan baki setiap pembayaran",
 		"charge_per_chat_get_paid_in_usdc": "Caj per chat. Dibayar dalam USDC.",
 		"charge_per_chat_paid_in_usdc": "Caj per chat.<br><em>Dibayar dalam USDC.</em>",

@@ -10975,12 +10975,12 @@
 		"your_agents_don_t_just_talk_they": "Агентҳои шумо танҳо гап намезананд. <em>Онҳо савдо мекунанд.</em>",
 		"your_ai_deserves_a_body": "AI-и шумо сазовори <br>як <em>ҷисм</em> аст.",
 		"your_visitors_walk_together": "Меҳмонони шумо <br><em>якҷоя</em> қадам мезананд.",
-		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Пардакhti барои ҳар як даъват</span> <span class=\"stack-card-desc\">микропардакhtҳои HTTP-nativeUSDC. Пардакht барои ҳар як маҳорат, паём ё сессия. 2.5% комиссияи платформа.</span> <span class=\"stack-card-arrow\">↗</span>",
-		"2_5_platform_fee_keep_the_rest": "<strong>2.5% комиссияи платформа</strong>: боби мавҷуд аз ҳар як пардакht бо шумост",
-		"charge_per_chat_get_paid_in_usdc": "Барои ҳар як чат пардакht гиред. Дарамод гиред дар USDC.",
-		"charge_per_chat_paid_in_usdc": "Барои ҳар як чат пардакht гиред.<br><em>Дарамод гиред дар USDC.</em>",
-		"gate_skills_pay_per_call_2_5_fee": "Маҳоратҳоро пӯш кардан пеш аз <span data-term=\"pay-per-call\">пардакht барои ҳар як даъват (микропардакhtҳо)</span> USDC пардакhtҳо. Комиссияи платформа 2.5% аст, ва боби мавҷуд бо шумост. дармодҳоро дар воқте худ аз дашборд бинед.",
-		"pay_per_call_open_http_protocol_fee": "Пардакht барои ҳар як даъват протоколи кушоди HTTP аст: агентҷавоби бо коди ҳолат 402 медиҳад ва корбарон пардакht мекунанд дар USDC пеш аз ин ки маҳоратҳои шумо кушода шаванд. Комиссияи платформа 2.5% аст, ва боби мавҷуд бо шумост."
+		"04_pay_per_call_usdc_2_5_fee": "",
+		"2_5_platform_fee_keep_the_rest": "",
+		"charge_per_chat_get_paid_in_usdc": "Барои ҳар як чат пардохт гиред. Даромадро дар USDC гиред.",
+		"charge_per_chat_paid_in_usdc": "Барои ҳар як чат пардохт гиред.<br><em>Даромадро дар USDC гиред.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "",
+		"pay_per_call_open_http_protocol_fee": ""
 	},
 	"home_connect": {
 		"auth_failed_body": "Токенҳо як ба як сатр мебошанд ва вақте нусхабардорӣ осон қатъ мешаванд. Як чизе нав дар {{path}} сохтнед, сипас сатри пурро чиноб кунед.",
@@ -20605,11 +20605,11 @@
 		"you_re_pro": "Шумо Pro ҳастед",
 		"110_plus_custom": "110+ плюс махсус",
 		"default_rig_110_animation_clips": "Риги стандард + 110+ клипи таҳрики",
-		"everything_unlimited_agents_embeds_10_avatars": "Ҳама чиз: агентҳо ва эмбедҳо бе маҳдуд, садо, таҳрик, мокап, AR, x402 маҳоратҳои пардакhtшуда, дашборд ва API. Плани озод нигоҳ медорад то 10 автарҳои махсус. Мо дар давраи бета чатҳо, дидҳо ё эмбедҳоро пурра намекунем, зеро мехоҳем бинеем ки корбарон чӣ тавр аз платформа истифода мекунанд пеш аз ин ки хатҳои нархгузорӣ кашида шаванд.",
+		"everything_unlimited_agents_embeds_10_avatars": "",
 		"unlimited_agents_10_custom_avatars": "Агентҳои бе маҳдуд + 10 автарҳои махсус",
 		"unlimited_agents_500_custom_avatars": "Агентҳои бе маҳдуд + 500 автарҳои махсус",
-		"x402_paid_skills_2_5_platform_fee": "x402 маҳоратҳои пардакhtшуда (2.5% комиссияи платформа)",
-		"yes_x402_charge_per_skill_2_5_fee": "Балэ. Протоколи x402 инҷоз медиҳад ки барои ҳар як даъвати маҳорат (ҳар як навбати чат, ҳар як генератсия, ҳар як даъвати API) пардакht гиред дар USDC. Комиссияи платформа 2.5% аст бар маҳоратҳои пардакhtшуда ва фурӯшҳои бозор, ва боби мавҷуд бо шумост. Нарҳҳои корпоратив музокерашавандаанд."
+		"x402_paid_skills_2_5_platform_fee": "",
+		"yes_x402_charge_per_skill_2_5_fee": ""
 	},
 	"print_insert": {
 		"meta_description": "Асбоби оператор: корти сертификати омода барои чоп, ки бо чопи физикии three.ws дар қуттӣ мегузарад.",

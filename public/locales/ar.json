@@ -10975,7 +10975,7 @@
 		"your_agents_don_t_just_talk_they": "وكلاؤك لا يتحدثون فقط. <em>بل يتداولون.</em>",
 		"your_ai_deserves_a_body": "ذكاؤك الاصطناعي يستحق <br>جسدًا.<em></em>",
 		"your_visitors_walk_together": "يتجول زوارك <br><em>معًا.</em>",
-		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">الدفع لكل مكالمة</span> <span class=\"stack-card-desc\">مدفوعات صغيرة أصلية عبر HTTPUSDC. فوترة لكل مهارة، رسالة، أو جلسة. رسوم منصة 2.5%.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">الدفع لكل مكالمة</span> <span class=\"stack-card-desc\">مدفوعات صغيرة أصلية عبر HTTP USDC. فوترة لكل مهارة، رسالة، أو جلسة. رسوم منصة 2.5%.</span> <span class=\"stack-card-arrow\">↗</span>",
 		"2_5_platform_fee_keep_the_rest": "<strong>رسوم منصة 2.5%</strong>: تحصل على باقي كل دفعة",
 		"charge_per_chat_get_paid_in_usdc": "فرض رسوم لكل محادثة. احصل على أموالك بـ USDC.",
 		"charge_per_chat_paid_in_usdc": "فرض رسوم لكل محادثة.<br><em>احصل على أموالك بـ USDC.</em>",

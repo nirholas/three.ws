@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "Wakiilkaagu wuxuu xusuustaa booqde kasta oo ka yimaada aaladaha iyo fadhiyada kala duwan. Ku xidh ilaha xogtaada gaarka ah ama isticmaal xusuusta vector-ka ee ku dhex jirta.",
 		"your_agents_don_t_just_talk_they": "Wakiiladaadu kaliya ma hadlaan. <em>Way ganacsadaan.</em>",
 		"your_ai_deserves_a_body": "AI-gaagu wuxuu u qalmaa<br>jidh.<em></em>",
-		"your_visitors_walk_together": "Booqdayaashaadu way wada socdaan<br><em>.</em>"
+		"your_visitors_walk_together": "Booqdayaashaadu way wada socdaan<br><em>.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "",
+		"2_5_platform_fee_keep_the_rest": "<strong>Lacagta platform-ka 2.5%</strong>: waxaad ka qaadatid hadalka keliya ee kasta",
+		"charge_per_chat_get_paid_in_usdc": "Bixi wac-wac. Hel lacagta USDC.",
+		"charge_per_chat_paid_in_usdc": "Bixi wac-wac.<br><em>Hel lacagta USDC.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "Xidhiidh skills-ka ka dib <span data-term=\"pay-per-call\">bixi-wac-wac (micropayments)</span> USDC bixinta. Lacagta platform-ka waa 2.5%, waxaadna ka qaadatid hadalka. Daawo lacagta socota real-time-ka dashboard-kaaga.",
+		"pay_per_call_open_http_protocol_fee": "Bixi-wac-wac waa protocol khayraad ah oo HTTP: agent-kaaga u celinayaa status code 402 oo isticmaaleyaasha bixiyaan USDC horay u sii wadaya skills-kaaga. Lacagta platform-ka waa 2.5%, waxaadna ka qaadatid hadalka."
 	},
 	"home_connect": {
 		"auth_failed_body": "Tokens-ku waa mid kasta oo line, oo fudud in la qata'o marka la nusuubo. Samee cusub {{path}}, kadibna geli dhammaan string-ka.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "Xirfadaha lacagta ah ee x402",
 		"x402_paid_skills_0_platform_fee": "Xirfadaha lacagta ah ee x402 (0% khidmadda madal)",
 		"yes_the_x402_protocol_lets_you_charge": "Haa. Hab-maamuuska x402 wuxuu kuu ogolaanayaa inaad ku dalacdo adeegsiga xirfad kasta (wareeg kasta oo sheeko ah, abuuris kasta, wicitaan kasta oo API ah) gudaha USDC. Inta lagu jiro beta waxaad haysataa 100% dakhliga. Ka dib beta, khidmadda madalku waa 2.9% Pro iyo mid la gorgortami karo Enterprise.",
-		"you_re_pro": "Waxaad tahay Pro"
+		"you_re_pro": "Waxaad tahay Pro",
+		"110_plus_custom": "110+ oo kale oo custom ah",
+		"default_rig_110_animation_clips": "Rigka default-ka + 110+ clips animation",
+		"everything_unlimited_agents_embeds_10_avatars": "Dhammaan: agents unlimited iyo embeds, codka, animation, mocap, AR, x402 paid skills, dashboard-ka, iyo API-ka. Plan-ka free-ka waxuu kaydiyeyaa ilaa 10 custom avatars. Ma nayo qaadanno chats, views ama embeds xilliga beta, maxaa yeelay rabnaa in aynu arko sidee dadku u isticmaalaan platform-ka hore u na dhigayno xadka qiimaha.",
+		"unlimited_agents_10_custom_avatars": "Agents unlimited + 10 custom avatars",
+		"unlimited_agents_500_custom_avatars": "Agents unlimited + 500 custom avatars",
+		"x402_paid_skills_2_5_platform_fee": "x402 paid skills (lacagta platform-ka 2.5%)",
+		"yes_x402_charge_per_skill_2_5_fee": "Haa. Protocol-ka x402 waxa uu kuu ogolaanayaa in aad bixiso kila invocation skill (kila mar chat, kila generation, kila API call) USDC. Lacagta platform-ka waa 2.5% ku saabsan paid skills iyo iibinta marketplace-ka, waxaadna ka qaadatid hadalka. Qiimaha enterprise waa la wadaagaan karaa."
 	},
 	"print_insert": {
 		"meta_description": "Qalabka hawl-wadeenka: kaarka shahaadada daabacaadda ee diyaar u ah in lagu rido sanduuqa leh daabacaadda three.ws jirka.",
@@ -22773,6 +22786,7 @@
 		"d_herald": "Fariin si shakhsi ah u gaarsiiso: dabeecad 3D ah ayaa boggaaga ku soo galeysa oo u sheegaysa isticmaalaha waxa dhacay. SDK furan, hal khad oo kood ah, dib-u-dhig furan, iyo CLI oo ku dhawaaqaya marka dhismahaagu dhammaado.",
 		"d_hero_demo": "Marxalad 3D ah oo filim ah oo loogu talagalay wakiilada three.ws: avatar iftiimaya oo ku dhex yaal meel madow oo qoto dheer oo ku dul wareegsan rings iftiimaya, xiddigo ku dul socda, iyo bloom jilicsan, oo leh parallax tilmaameed iyo beddelka avatar firfircoon. Badbaado dhaqdhaqaaq.",
 		"d_holo": "Sticker holographic firfircoon oo lagu sawiray biraawsarkaaga: ku leexi iyada oo leh tilmaamahaaga, ka jar geeska, beddel foils, ku jar qoraalkaaga, oo soo dejiso qaabka PNG. Si buuxda u habaysan, ma jiraan agab.",
+		"d_home": "Madaxa-banaan three.ws: hadalku, demo agent live ah, iyo bilowga kila flow, ka dhiga agent 3D ila embed-ga meesha kasta.",
 		"d_hydrate": "Qaado wakiil hore oo ku jira silsiladda (ERC-8004 / Solana) oo ku xidh jidh 3D, cod, iyo xirfado.",
 		"d_ibm_hello": "Bogga iskaashiga IBM × three.ws: sida aqoonsiga wakiilka three.ws, x402 rails lacag bixinta, iyo MCP servers ay ula midoobaan IBM watsonx iyo deegaanka IBM x402. Bandhig iskiis ah oo sii jooga la tafatirayo ka dib daabacaadda.",
 		"d_ibm_x402_demo": "Demo lacag-bixin x402 oo iskiis ah: bixi $0.001 USDC jeebkaaga: MetaMask on Base ama Phantom on Solana: si aad u wacdo API xogta three.ws dhabta ah. Daawo caqabadda HTTP 402 ee firfircoon, saxiix oggolaansho aan gaas lahayn, oo arag rasiidka dejinta silsiladda. Ma jiro backend, ma jiro akoon; waxaa la dhisay sidii wejiga dadweynaha ee iskaashiga IBM × three.ws.",

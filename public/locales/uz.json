@@ -10980,7 +10980,7 @@
 		"charge_per_chat_get_paid_in_usdc": "Har bir suhbat uchun to'lov. USDC da to'lov oling.",
 		"charge_per_chat_paid_in_usdc": "Har bir suhbat uchun to'lov.<br><em>USDC da to'lov oling.</em>",
 		"gate_skills_pay_per_call_2_5_fee": "Ko'nikmalarni <span data-term=\"pay-per-call\">chaqiruvga to'lov (mikrotulovlar)</span> USDC to'lovlari orqali cheklang. Platforma komissiyasi 2.5%, qolgani sizniki. Daromadlarni dashboarddan real vaqtda kuzating.",
-		"pay_per_call_open_http_protocol_fee": "Chaqiruvga to'lov — ochiq HTTP to'lov protokoli: agentingiz 402 status kodi bilan javob beradi, va foydalanuvchilar ko'nikmalarni ochish uchun USDC da to'lov qiladi. Platforma komissiyasi 2.5%, qolgani sizniki."
+		"pay_per_call_open_http_protocol_fee": "Chaqiruvga to'lov: ochiq HTTP to'lov protokoli. Agentingiz 402 status kodi bilan javob beradi, va foydalanuvchilar ko'nikmalarni ochish uchun USDC da to'lov qiladi. Platforma komissiyasi 2.5%, qolgani sizniki."
 	},
 	"home_connect": {
 		"auth_failed_body": "Tokenlar har bir qatorda bir bir, nusxa olishda oson qisqartiriladi. {{path}} da yangisini yarating, keyin butun satrni nusxalab qo'ying.",

@@ -10977,10 +10977,10 @@
 		"your_visitors_walk_together": "Sinu külastajad kõnnivad<br><em>koos.</em>",
 		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Kõne-põhine tasumine</span> <span class=\"stack-card-desc\">HTTP-põhised USDC mikrotasud. Arvele paneb iga oskus, sõnum või seans. 2,5% platvormitasu.</span> <span class=\"stack-card-arrow\">↗</span>",
 		"2_5_platform_fee_keep_the_rest": "<strong>2,5% platvormitasu</strong>: sa hoidad kõik muu makse",
-		"charge_per_chat_get_paid_in_usdc": "Arvele panna vestlusest. Saada tasu USDCs.",
-		"charge_per_chat_paid_in_usdc": "Arvele panna vestlusest.<br><em>Saada tasu USDCs.</em>",
+		"charge_per_chat_get_paid_in_usdc": "Arvele panna vestlusest. Saada tasu USDC-s.",
+		"charge_per_chat_paid_in_usdc": "Arvele panna vestlusest.<br><em>Saada tasu USDC-s.</em>",
 		"gate_skills_pay_per_call_2_5_fee": "Lukusta oskused <span data-term=\"pay-per-call\">kõne-põhise tasumise (mikrotasud)</span> USDC maksetega. Platvormitasu on 2,5%, ülejäänud jääb sinu. Jälgi tulu reaalajas armatuurlaudalt.",
-		"pay_per_call_open_http_protocol_fee": "Kõne-põhine tasumine on avatud HTTP-makseprotokoll: su agent tagastab 402 staatusekoodi ja külastajad maksavad USDCs enne oskuste avamist. Platvormitasu on 2,5%, ülejäänud jääb sinu."
+		"pay_per_call_open_http_protocol_fee": "Kõne-põhine tasumine on avatud HTTP-makseprotokoll: su agent tagastab 402 staatusekoodi ja külastajad maksavad USDC-s enne oskuste avamist. Platvormitasu on 2,5%, ülejäänud jääb sinu."
 	},
 	"home_connect": {
 		"auth_failed_body": "Tokeenid on ükshaaval ja lihtsalt lõikata kopeerimisel. Loo uus {{path}} all, siis kleepi terve string.",
@@ -20609,7 +20609,7 @@
 		"unlimited_agents_10_custom_avatars": "Piiramatu agentide arv + 10 kohandatud avatari",
 		"unlimited_agents_500_custom_avatars": "Piiramatu agentide arv + 500 kohandatud avatari",
 		"x402_paid_skills_2_5_platform_fee": "x402 tasulised oskused (2,5% platvormitasu)",
-		"yes_x402_charge_per_skill_2_5_fee": "Jah. x402 protokoll lubab arvele panna iga oskuse väljakutsumise eest (vestluse käigu, genereerimise, API-kutse eest) USDCs. Platvormitasu on 2,5% tasulistel oskustel ja turuplats müügil, ülejäänud jääb sinu. Ettevõtte hinnad on kokkuleppelised."
+		"yes_x402_charge_per_skill_2_5_fee": "Jah. x402 protokoll lubab arvele panna iga oskuse väljakutsumise eest (vestluse käigu, genereerimise, API-kutse eest) USDC-s. Platvormitasu on 2,5% tasulistel oskustel ja turuplats müügil, ülejäänud jääb sinu. Ettevõtte hinnad on kokkuleppelised."
 	},
 	"print_insert": {
 		"meta_description": "Operaatori tööriist: printimiseks valmis sertifikaadi kaart, mis läheb kasti koos three.ws füüsilise printimisega.",

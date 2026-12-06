@@ -10975,7 +10975,7 @@
 		"your_agents_don_t_just_talk_they": "Nid yw'ch asiantau'n siarad yn unig. <em>Maent yn masnachu.</em>",
 		"your_ai_deserves_a_body": "Mae eich AI yn haeddu<br>corff.<em></em>",
 		"your_visitors_walk_together": "Mae eich ymwelwyr yn cerdded<br><em>gyda'i gilydd.</em>",
-		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Talu-am-galw</span> <span class=\"stack-card-desc\">microtaliadau HTTP-nativeUSDC. Tâl am sgiliau, negesydd, neu sesiynau. Ffi platform 2.5%.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Talu-am-galw</span> <span class=\"stack-card-desc\">microtaliadau HTTP-native USDC. Tâl am sgiliau, negesydd, neu sesiynau. Ffi platform 2.5%.</span> <span class=\"stack-card-arrow\">↗</span>",
 		"2_5_platform_fee_keep_the_rest": "<strong>Ffi platform 2.5%</strong>: cadwch y gweddill o bob taliad",
 		"charge_per_chat_get_paid_in_usdc": "Tâl am sgwrs. Cael eich talu mewn USDC.",
 		"charge_per_chat_paid_in_usdc": "Tâl am sgwrs.<br><em>Cael eich talu mewn USDC.</em>",
