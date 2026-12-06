@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "Twój agent pamięta każdego odwiedzającego na różnych urządzeniach i sesjach. Połącz się z własnymi źródłami danych lub użyj wbudowanej pamięci wektorowej.",
 		"your_agents_don_t_just_talk_they": "Twoje agenty nie tylko mówią. <em>Handlują.</em>",
 		"your_ai_deserves_a_body": "Twoja AI zasługuje<br>na <em>ciało.</em>",
-		"your_visitors_walk_together": "Twoi odwiedzający chodzą<br><em>razem.</em>"
+		"your_visitors_walk_together": "Twoi odwiedzający chodzą<br><em>razem.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Płatność za wywołanie</span> <span class=\"stack-card-desc\">natywne dla HTTP USDC mikropłatności. Rozliczaj za umiejętność, wiadomość lub sesję. Prowizja platformy 2,5%.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>Prowizja platformy 2,5%</strong>: reszta płatności należy do Ciebie",
+		"charge_per_chat_get_paid_in_usdc": "Rozliczaj za czat. Otrzymuj wypłaty w USDC.",
+		"charge_per_chat_paid_in_usdc": "Rozliczaj za czat.<br><em>Otrzymuj wypłaty w USDC.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "Blokuj umiejętności za pomocą <span data-term=\"pay-per-call\">płatności za wywołanie (mikropłatności)</span> USDC. Prowizja platformy to 2,5%, reszta jest Twoja. Obserwuj przychody w czasie rzeczywistym w panelu.",
+		"pay_per_call_open_http_protocol_fee": "Płatność za wywołanie to otwarty protokół płatności HTTP: Twój agent odpowiada kodem 402, a odwiedzający płacą w USDC, by odblokować umiejętności. Prowizja platformy to 2,5%, reszta należy do Ciebie."
 	},
 	"home_connect": {
 		"auth_failed_body": "Tokeny są po jednym w linii i łatwo je uciąć przy kopiowaniu. Stwórz nowy pod {{path}}, a potem wklej cały ciąg.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "x402 płatne umiejętności",
 		"x402_paid_skills_0_platform_fee": "x402 płatne umiejętności (0% opłaty platformowej)",
 		"yes_the_x402_protocol_lets_you_charge": "Tak. Protokół x402 pozwala na pobieranie opłat za każde wywołanie umiejętności (za turę czatu, za generację, za wywołanie API) w USDC. W trakcie bety zatrzymujesz 100% przychodu. Po becie opłata platformowa wynosi 2,9% w Pro i jest negocjowalna w Enterprise.",
-		"you_re_pro": "Jesteś Pro"
+		"you_re_pro": "Jesteś Pro",
+		"110_plus_custom": "110+ oraz niestandardowe",
+		"default_rig_110_animation_clips": "Domyślny rig + 110+ klipów animacji",
+		"everything_unlimited_agents_embeds_10_avatars": "Wszystko: nieograniczona liczba agentów i osadzeń, głos, animacja, mocap, AR, x402 płatne umiejętności, panel i API. Plan darmowy przechowuje do 10 niestandardowych awatarów. W trakcie bety nie limitujemy czatów, wyświetleń ani osadzeń, bo chcemy zobaczyć, jak ludzie faktycznie korzystają z platformy, zanim ustalimy cennik.",
+		"unlimited_agents_10_custom_avatars": "Nieograniczone agenty + 10 niestandardowych awatarów",
+		"unlimited_agents_500_custom_avatars": "Nieograniczone agenty + 500 niestandardowych awatarów",
+		"x402_paid_skills_2_5_platform_fee": "x402 płatne umiejętności (prowizja platformy 2,5%)",
+		"yes_x402_charge_per_skill_2_5_fee": "Tak. Protokół x402 pozwala naliczać opłatę za każde wywołanie umiejętności (na turę czatu, na generowanie, na wywołanie API) w USDC. Prowizja platformy to 2,5% od płatnych umiejętności i sprzedaży na markecie, reszta należy do Ciebie. Stawki Enterprise są negocjowane indywidualnie."
 	},
 	"print_insert": {
 		"meta_description": "Narzędzie operatora: karta certyfikatu gotowego do druku, która trafia do pudełka z fizycznym three.ws wydrukiem.",
@@ -20940,7 +20953,7 @@
 		"meta_description": "Obserwuj każdy launch pump.fun na Solana w momencie premiery: live market capy, wyniki konwikcji Oracle'a i agent 3D reagujący na każdy nowy coin.",
 		"meta_og_description": "Strumień na żywo każdego uruchomienia pump.fun w miarę jego występowania, z 3D agentem, który reaguje na żywo.",
 		"meta_og_title": "Pump Live · three.ws",
-		"meta_title": "",
+		"meta_title": "Pump.fun Kanał na żywo · three.ws",
 		"meta_twitter_description": "Strumień na żywo każdego uruchomienia pump.fun w miarę jego występowania, z 3D agentem, który reaguje na żywo.",
 		"meta_twitter_title": "Pump Live · three.ws",
 		"new_tokens_on_pump_fun": "Nowe tokeny na Pump.fun",
@@ -22773,6 +22786,7 @@
 		"d_herald": "Przekaż wiadomość osobiście: postać 3D wchodzi na twoją stronę i informuje użytkownika, co się wydarzyło. Otwarty SDK, jedna linia kodu, dostępny fallback i CLI, które ogłasza, kiedy twoja budowa się kończy.",
 		"d_hero_demo": "Kinematyczna scena 3D dla agentów three.ws: oświetlony awatar w centrum głębokiej przestrzeni nad koncentrycznymi świecącymi pierścieniami, dryfujące pole gwiazd i miękki blask, z parallaxem wskaźnika i przełącznikiem awatarów na żywo. Bezpieczne dla ruchu.",
 		"d_holo": "Na żywo holograficzna naklejka foil renderowana w twojej przeglądarce: przechyl ją za pomocą wskaźnika, odklej róg, zmień folie, wytnij własny tekst i pobierz ramkę jako PNG. Całkowicie proceduralne, bez zasobów.",
+		"d_home": "Główna strona three.ws: prezentacja, live demo agentów i start do każdego przepływu — od stworzenia agenta 3D po osadzenie go na dowolnej stronie.",
 		"d_hydrate": "Weź istniejącego agenta on-chain (ERC-8004 / Solana) i dołącz do niego ciało 3D, głos i umiejętności.",
 		"d_ibm_hello": "Strona partnerstwa IBM × three.ws: jak tożsamość agenta three.ws, systemy płatności x402 i serwery MCP integrują się z IBM watsonx i ekosystemem IBM x402. Samodzielna prezentacja, która pozostaje edytowalna na żywo po publikacji.",
 		"d_ibm_x402_demo": "Samodzielna prezentacja mikropłatności x402: zapłać $0.001 USDC z własnego portfela: MetaMask na Base lub Phantom na Solana: aby wywołać prawdziwe API danych three.ws. Obserwuj na żywo wyzwanie HTTP 402, podpisz autoryzację bez gazu i zobacz potwierdzenie rozliczenia on-chain. Bez backendu, bez konta; zbudowane jako publiczna twarz partnerstwa IBM × three.ws.",
@@ -23312,7 +23326,7 @@
 		"t_assembly": "Atlas maszynowy",
 		"t_assistant": "Widget asystenta",
 		"t_atlas": "Atlas",
-		"t_atomic": "",
+		"t_atomic": "Atomic - Solana Laboratorium Transakcji V1",
 		"t_autopilot": "Autopilot Coin",
 		"t_autopilot_activity": "Aktywność Autopilota",
 		"t_avatar_artifact": "Artefakt Awatara",

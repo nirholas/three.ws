@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "Agentul tău își amintește fiecare vizitator pe toate dispozitivele și sesiunile. Conectează-te la propriile surse de date sau folosește memoria vectorială încorporată.",
 		"your_agents_don_t_just_talk_they": "Agenții tăi nu doar vorbesc. <em>Ei tranzacționează.</em>",
 		"your_ai_deserves_a_body": "AI-ul tău merită<br>un <em>corp.</em>",
-		"your_visitors_walk_together": "Vizitatorii tăi merg<br><em>împreună.</em>"
+		"your_visitors_walk_together": "Vizitatorii tăi merg<br><em>împreună.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Plătești per apel</span> <span class=\"stack-card-desc\">Micropătrunzi native HTTPUSDC. Facturează per abilitate, mesaj sau sesiune. Comision de 2.5% platformă.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>Comision platformă 2,5%</strong>: ți se rămâne restul fiecărui plată",
+		"charge_per_chat_get_paid_in_usdc": "Taxează per chat. Primești plata în USDC.",
+		"charge_per_chat_paid_in_usdc": "Taxează per chat.<br><em>Primești plata în USDC.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "Restricționează skill-urile după <span data-term=\"pay-per-call\">plată pe apel (micropagamente)</span> USDC pagini. Comisionul platformei este 2,5%, iar tu ții restul. Urmărește câștigurile în timp real din dashboard.",
+		"pay_per_call_open_http_protocol_fee": "Plata pe apel este un protocol deschis de plată HTTP: agentul tău răspunde cu codul de stare 402, iar vizitatorii plătesc în USDC înainte de a debloca skill-urile. Comisionul platformei este 2,5%, iar tu ții restul."
 	},
 	"home_connect": {
 		"auth_failed_body": "Tokenii sunt câte unul pe linie și sunt ușor de trunchiat la copiere. Creează unul nou sub {{path}}, apoi lipsește întregul șir.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "x402 abilități plătite",
 		"x402_paid_skills_0_platform_fee": "x402 abilități plătite (0% taxă pe platformă)",
 		"yes_the_x402_protocol_lets_you_charge": "Da. Protocolul x402 îți permite să percepi taxe per invocare de abilitate (per tur de chat, per generație, per apel API) în USDC. În timpul beta, păstrezi 100% din venituri. După beta, taxa platformei este de 2.9% pe Pro și negociabilă pe Enterprise.",
-		"you_re_pro": "Ești Pro"
+		"you_re_pro": "Ești Pro",
+		"110_plus_custom": "110+ plus custom",
+		"default_rig_110_animation_clips": "Rig implicit + 110+ clipuri animație",
+		"everything_unlimited_agents_embeds_10_avatars": "Totul: agenți și embed-uri nelimitate, voce, animație, mocap, AR, x402 skill-uri plătite, dashboard-ul și API-ul. Planul gratuit stochează până la 10 avatare personalizate. Nu limităm chat-urile, vizualizările sau embed-urile în beta, pentru că vrem să vedem cum folosesc oamenii platforma înainte de a trage liniile de preț.",
+		"unlimited_agents_10_custom_avatars": "Agenți nelimitați + 10 avatare personalizate",
+		"unlimited_agents_500_custom_avatars": "Agenți nelimitați + 500 avatare personalizate",
+		"x402_paid_skills_2_5_platform_fee": "x402 skill-uri plătite (comision platformă 2,5%)",
+		"yes_x402_charge_per_skill_2_5_fee": "Da. Protocolul x402 îți permite să taxezi per invocare de skill (per rând de chat, per generație, per apel API) în USDC. Comisionul platformei este 2,5% pe skill-urile plătite și vânzarile din marketplace, iar tu ții restul. Ratele Enterprise sunt negociabile."
 	},
 	"print_insert": {
 		"meta_description": "Instrument operator: cardul certificatului gata de imprimare care merge în cutie cu o imprimare fizică three.ws.",
@@ -22773,6 +22786,7 @@
 		"d_herald": "Livrați un mesaj personal: un personaj 3D apare pe pagina ta și îi spune utilizatorului ce s-a întâmplat. SDK deschis, o linie de cod, un fallback accesibil și un CLI care anunță când se finalizează build-ul tău.",
 		"d_hero_demo": "O scenă cinematografică 3D pentru agenții three.ws: un avatar iluminat centrat în spațiu profund peste inele strălucitoare concentrice, un câmp de stele plutitor și un bloom moale, cu paralaxă de pointer și un schimbător de avatar live. Sigur pentru mișcare.",
 		"d_holo": "Un autocolant holografic live, redat în browserul tău: înclină-l cu pointerul, decojește colțul, schimbă folii, taie-ți propriul text și descarcă cadrul ca PNG. Complet procedural, fără active.",
+		"d_home": "three.ws fațadă: pitch-ul, demo-uri live cu agenți și un punct de pornire pentru orice flux, de la crearea unui agent 3D la embed-uirea lui pe orice site.",
 		"d_hydrate": "Ia un agent existent pe lanț (ERC-8004 / Solana) și atașează-i un corp 3D, voce și abilități.",
 		"d_ibm_hello": "Pagina de parteneriat IBM × three.ws: cum se integrează identitatea agentului three.ws, căile de plată x402 și serverele MCP cu IBM watsonx și ecosistemul IBM x402. O vitrină auto-conținută care rămâne editabilă live după publicare.",
 		"d_ibm_x402_demo": "O demonstrație de micropayment x402 auto-conținută: plătește $0.001 USDC din propriul tău portofel: MetaMask pe Base sau Phantom pe Solana: pentru a apela un API de date three.ws real. Urmărește provocarea HTTP 402 live, semnează o autorizare fără gaz și vezi chitanța de decontare pe lanț. Fără backend, fără cont; construit ca fața publică a parteneriatului IBM × three.ws.",

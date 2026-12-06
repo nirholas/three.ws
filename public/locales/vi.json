@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "Đại diện của bạn ghi nhớ mọi khách truy cập qua các thiết bị và phiên. Liên kết với các nguồn dữ liệu của riêng bạn hoặc sử dụng bộ nhớ vector tích hợp.",
 		"your_agents_don_t_just_talk_they": "Đại diện của bạn không chỉ nói. <em>Chúng giao dịch.</em>",
 		"your_ai_deserves_a_body": "AI của bạn xứng đáng<br>một <em>cơ thể.</em>",
-		"your_visitors_walk_together": "Khách truy cập của bạn đi bộ<br><em>cùng nhau.</em>"
+		"your_visitors_walk_together": "Khách truy cập của bạn đi bộ<br><em>cùng nhau.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Trả tiền theo lượt gọi</span> <span class=\"stack-card-desc\">Micropayment USDC native HTTP. Thanh toán theo skill, tin nhắn, hoặc phiên. Phí nền tảng 2.5%.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>Phí nền tảng 2.5%</strong>: bạn giữ lại phần còn lại của mọi khoản thanh toán",
+		"charge_per_chat_get_paid_in_usdc": "Thu phí theo cuộc trò chuyện. Nhận tiền bằng USDC.",
+		"charge_per_chat_paid_in_usdc": "Thu phí theo cuộc trò chuyện.<br><em>Nhận tiền bằng USDC.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "Chốt kỹ năng sau <span data-term=\"pay-per-call\">trả tiền theo lượt gọi (micropayments)</span> USDC thanh toán. Phí nền tảng 2.5%, bạn giữ phần còn lại. Theo dõi thu nhập real-time từ dashboard.",
+		"pay_per_call_open_http_protocol_fee": "Trả tiền theo lượt gọi là giao thức thanh toán HTTP mở: agent của bạn phản hồi mã 402 và người truy cập thanh toán bằng USDC để mở khóa kỹ năng. Phí nền tảng 2.5%, bạn giữ phần còn lại."
 	},
 	"home_connect": {
 		"auth_failed_body": "Mỗi token trên một dòng và dễ bị cắt khi sao chép. Tạo một token mới dưới {{path}}, sau đó dán toàn bộ chuỗi.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "x402 kỹ năng trả phí",
 		"x402_paid_skills_0_platform_fee": "x402 kỹ năng trả phí (0% phí nền tảng)",
 		"yes_the_x402_protocol_lets_you_charge": "Có. Giao thức x402 cho phép bạn tính phí theo từng lần gọi kỹ năng (theo lượt chat, theo lần tạo, theo cuộc gọi API) trong USDC. Trong thời gian beta, bạn giữ 100% doanh thu. Sau beta, phí nền tảng là 2.9% cho Pro và có thể thương lượng cho Enterprise.",
-		"you_re_pro": "Bạn là Pro"
+		"you_re_pro": "Bạn là Pro",
+		"110_plus_custom": "110+ kèm tùy chỉnh",
+		"default_rig_110_animation_clips": "Rig mặc định + 110+ animation clips",
+		"everything_unlimited_agents_embeds_10_avatars": "Tất cả: agent và embed không giới hạn, voice, animation, mocap, AR, x402 kỹ năng trả phí, dashboard, và API. Free plan lưu tối đa 10 custom avatar. Chúng tôi không meter chat, view hay embed trong beta, vì muốn xem mọi người thực sự dùng platform ra sao trước khi định giá.",
+		"unlimited_agents_10_custom_avatars": "Agent không giới hạn + 10 custom avatar",
+		"unlimited_agents_500_custom_avatars": "Agent không giới hạn + 500 custom avatar",
+		"x402_paid_skills_2_5_platform_fee": "x402 kỹ năng trả phí (phí nền tảng 2.5%)",
+		"yes_x402_charge_per_skill_2_5_fee": "Đúng. Giao thức x402 cho bạn thu phí theo mỗi lần gọi kỹ năng (mỗi lượt chat, mỗi lần generate, mỗi API call) bằng USDC. Phí nền tảng 2.5% trên kỹ năng trả phí và bán marketplace, bạn giữ phần còn lại. Enterprise thương lượng riêng."
 	},
 	"print_insert": {
 		"meta_description": "Công cụ cho nhà điều hành: thẻ chứng nhận sẵn sàng in đi kèm với một bản in vật lý three.ws.",
@@ -22773,6 +22786,7 @@
 		"d_herald": "Gửi thông điệp trực tiếp: một nhân vật 3D bước vào trang của bạn và thông báo cho người dùng những gì đã xảy ra. Mở SDK, một dòng mã, một phương án dự phòng dễ tiếp cận, và một CLI thông báo khi bản dựng của bạn hoàn tất.",
 		"d_hero_demo": "Một sân khấu 3D anh hùng điện ảnh cho các đại lý three.ws: một hình đại diện được chiếu sáng ở trung tâm không gian sâu thẳm trên những vòng tròn phát sáng đồng tâm, một trường sao trôi dạt, và ánh sáng mềm mại, với hiệu ứng parallax và bộ chuyển đổi hình đại diện trực tiếp. An toàn cho chuyển động.",
 		"d_holo": "Một nhãn holographic foil sống động được hiển thị trong trình duyệt của bạn: nghiêng nó bằng con trỏ, bóc góc, chuyển đổi nhãn, cắt chữ của riêng bạn, và tải khung dưới dạng PNG. Hoàn toàn quy trình, không cần tài nguyên.",
+		"d_home": "three.ws front door: pitch, demo agent live, và điểm bắt đầu cho mọi flow, từ tạo agent 3D đến embed lên bất kỳ website nào.",
 		"d_hydrate": "Lấy một đại lý trên chuỗi hiện có (ERC-8004 / Solana) và gắn một cơ thể 3D, giọng nói, và kỹ năng.",
 		"d_ibm_hello": "Trang đối tác IBM × three.ws: cách mà danh tính đại lý của three.ws, các đường thanh toán x402, và các máy chủ MCP tích hợp với IBM watsonx và hệ sinh thái IBM x402. Một buổi trình diễn tự chứa vẫn có thể chỉnh sửa trực tiếp sau khi xuất bản.",
 		"d_ibm_x402_demo": "Một bản demo micropayment x402 tự chứa: thanh toán $0.001 USDC từ ví của bạn: MetaMask trên Base hoặc Phantom trên Solana: để gọi một API dữ liệu three.ws thực. Xem thử thách HTTP 402 trực tiếp, ký một ủy quyền không cần gas, và xem biên lai thanh toán trên chuỗi. Không cần backend, không cần tài khoản; được xây dựng như mặt công khai của quan hệ đối tác IBM × three.ws.",

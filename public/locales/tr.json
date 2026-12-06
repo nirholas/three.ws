@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "Ajanınız, her ziyaretçiyi cihazlar ve oturumlar arasında hatırlar. Kendi veri kaynaklarınıza bağlanın veya yerleşik vektör belleği kullanın.",
 		"your_agents_don_t_just_talk_they": "Ajanlarınız sadece konuşmaz. <em>Ticaret yaparlar.</em>",
 		"your_ai_deserves_a_body": "Yapay zekanızın<br>bir <em>bedeni hak ediyor.</em>",
-		"your_visitors_walk_together": "Ziyaretçileriniz <br><em>birlikte yürür.</em>"
+		"your_visitors_walk_together": "Ziyaretçileriniz <br><em>birlikte yürür.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Çağrı başına ödeme</span> <span class=\"stack-card-desc\">HTTP-native USDC mikrodöndürmeler. Her beceri, mesaj veya oturum için ödeme yapın. %2.5 platform ücreti.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>%2.5 platform ücreti</strong>: her ödemenin kalanını siz kazanın",
+		"charge_per_chat_get_paid_in_usdc": "Sohbet başına ücret alın. USDC ile ödeme alın.",
+		"charge_per_chat_paid_in_usdc": "Sohbet başına ücret alın.<br><em>USDC ile ödeme alın.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "Becerileri <span data-term=\"pay-per-call\">çağrı başına ödeme (mikrodöndürmeler)</span> USDC ödemeleriyle kilitleyin. Platform ücreti %2.5, kalanı siz kazanın. Kazançlarınızı panodan gerçek zamanlı izleyin.",
+		"pay_per_call_open_http_protocol_fee": "Çağrı başına ödeme, açık bir HTTP ödeme protokolüdür: ajanınız 402 durum kodu ile yanıt verir ve ziyaretçiler becerilerinizin kilidini açmak için USDC ile ödeme yapar. Platform ücreti %2.5, kalanı siz kazanın."
 	},
 	"home_connect": {
 		"auth_failed_body": "Tokenlar satır başına birer ve kopyalama sırasında kesilmesi kolay. {{path}} altında yeni bir tane oluştur, ardından tüm stringi yapıştır.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "x402 ücretli beceriler",
 		"x402_paid_skills_0_platform_fee": "x402 ücretli beceriler (0% platform ücreti)",
 		"yes_the_x402_protocol_lets_you_charge": "Evet. x402 protokolü, USDC içinde beceri çağrısı başına (her sohbet turu, her üretim, her API çağrısı) ücret almanıza olanak tanır. Beta sırasında gelirinizin %100'ünü alırsınız. Beta sonrasında platform ücreti Pro'da %2.9 ve Kurumsal'da müzakere edilebilir.",
-		"you_re_pro": "Pro'sunuz"
+		"you_re_pro": "Pro'sunuz",
+		"110_plus_custom": "110+ artı özel",
+		"default_rig_110_animation_clips": "Varsayılan rig + 110+ animasyon klipi",
+		"everything_unlimited_agents_embeds_10_avatars": "Her şey: sınırsız ajan ve gömme, ses, animasyon, mocap, AR, x402 ücretli beceriler, paneli ve API. Ücretsiz plan en fazla 10 özel avatar saklar. Beta sırasında sohbetleri, görüntülemeleri veya gömme sayılarını ölçmüyoruz, çünkü insanların platformu nasıl kullandığını görmeden fiyatlandırma çizmek istemiyoruz.",
+		"unlimited_agents_10_custom_avatars": "Sınırsız ajan + 10 özel avatar",
+		"unlimited_agents_500_custom_avatars": "Sınırsız ajan + 500 özel avatar",
+		"x402_paid_skills_2_5_platform_fee": "x402 ücretli beceriler (%2.5 platform ücreti)",
+		"yes_x402_charge_per_skill_2_5_fee": "Evet. x402 protokolü, beceri çağrısı başına (sohbet turu başına, üretim başına, API çağrısı başına) USDC ile ücret almanızı sağlar. Platform ücreti, ücretli beceriler ve market satışları üzerinden %2.5'tir, kalanı siz kazanın. Kurumsal fiyatlar görüşülerek belirlenir."
 	},
 	"print_insert": {
 		"meta_description": "Operatör aracı: three.ws fiziksel baskı ile kutuya giden baskıya hazır sertifika kartı.",
@@ -22773,6 +22786,7 @@
 		"d_herald": "Mesajınızı yüz yüze iletin: bir 3D karakter sayfanıza gelir ve kullanıcıya neler olduğunu anlatır. Açık SDK, bir satır kod, erişilebilir bir yedek ve derlemeniz bittiğinde bildiren bir CLI.",
 		"d_hero_demo": "three.ws ajanları için sinematik 3D kahraman sahnesi: konsantre parlayan halkaların üzerinde derin uzayda merkezde aydınlatılmış bir avatar, sürüklenen bir yıldız alanı ve yumuşak parıltı, işaretçi paralaksı ve canlı avatar değiştirici. Hareket güvenli.",
 		"d_holo": "Tarayıcınızda oluşturulmuş canlı bir holografik folyo çıkartma: işaretçinizle eğin, köşesini soyun, folyoları değiştirin, kendi metninizi kesip çıkarın ve çerçeveyi PNG olarak indirin. Tamamen prosedürel, hiçbir varlık yok.",
+		"d_home": "three.ws ön kapısı: tanıtım, canlı ajan demoları ve 3D ajan yapmaktan herhangi bir web sitesine gömmeye kadar her akışa başlangıç.",
 		"d_hydrate": "Mevcut bir zincir üstü ajanı (ERC-8004 / Solana) alın ve ona 3D bir beden, ses ve beceriler ekleyin.",
 		"d_ibm_hello": "IBM × three.ws ortaklık sayfası: three.ws'in ajan kimliği, x402 ödeme altyapıları ve MCP sunucularının IBM watsonx ve IBM x402 ekosistemi ile nasıl entegre olduğunu gösterir. Yayınlandıktan sonra canlı düzenlenebilir kalan kendi kendine yeterli bir vitrin.",
 		"d_ibm_x402_demo": "Kendi kendine yeterli bir x402 mikro ödeme demosu: kendi cüzdanınızdan $0.001 USDC ödeyin: Base'de MetaMask veya Solana'de Phantom: gerçek bir three.ws veri API'sini çağırmak için. Canlı HTTP 402 zorluğunu izleyin, gazsız bir yetkilendirme imzalayın ve zincir üstü yerleşim makbuzunu görün. Arka uç yok, hesap yok; IBM × three.ws ortaklığının kamu yüzü olarak inşa edildi.",

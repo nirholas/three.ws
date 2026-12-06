@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "Din agent husker hver besøgende på tværs af enheder og sessioner. Tilknyt til dine egne datakilder eller brug den indbyggede vektormemory.",
 		"your_agents_don_t_just_talk_they": "Dine agenter taler ikke kun. <em>De handler.</em>",
 		"your_ai_deserves_a_body": "Din AI fortjener<br>en <em>krop.</em>",
-		"your_visitors_walk_together": "Dine besøgende går<br><em>samme.</em>"
+		"your_visitors_walk_together": "Dine besøgende går<br><em>samme.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Betaling pr. kald</span> <span class=\"stack-card-desc\">HTTP-native USDC mikrobetalinger. Fakturer pr. skill, besked eller session. 2,5 % platformgebyr.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>2,5 % platformgebyr</strong>: du beholder resten af hver betaling",
+		"charge_per_chat_get_paid_in_usdc": "Tag betaling pr. chat. Få betalt i USDC.",
+		"charge_per_chat_paid_in_usdc": "Tag betaling pr. chat.<br><em>Få betalt i USDC.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "Lås skills bag <span data-term=\"pay-per-call\">betaling pr. kald (mikrobetalinger)</span> USDC betalinger. Platformgebyret er 2,5 %, og du beholder resten. Følg indtægterne i realtid fra dit dashboard.",
+		"pay_per_call_open_http_protocol_fee": "Betaling pr. kald er et åbent HTTP-betalingsprotokol: din agent svarer med en 402-statuskode, og besøgende betaler i USDC før dine skills låses op. Platformgebyret er 2,5 %, og du beholder resten."
 	},
 	"home_connect": {
 		"auth_failed_body": "Tokens står én pr. linje og er nemme at afkorte ved kopiering. Opret en ny under {{path}}, og indsæt hele strengen.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "x402 betalte færdigheder",
 		"x402_paid_skills_0_platform_fee": "x402 betalte færdigheder (0% platformgebyr)",
 		"yes_the_x402_protocol_lets_you_charge": "Ja. x402 protokollen lader dig opkræve pr. færdighedsudførelse (pr. chat-omgang, pr. generation, pr. API-opkald) i USDC. Under beta beholder du 100% af indtægterne. Efter beta er platformgebyret 2,9% på Pro og forhandlingsbart på Enterprise.",
-		"you_re_pro": "Du er Pro"
+		"you_re_pro": "Du er Pro",
+		"110_plus_custom": "110+ plus custom",
+		"default_rig_110_animation_clips": "Standard rig + 110+ animationsklip",
+		"everything_unlimited_agents_embeds_10_avatars": "Alt: ubegrænsede agenter og embeds, stemme, animation, mocap, AR, x402 betalte skills, dashboardet og API'et. Gratisplanen gemmer op til 10 brugerdefinerede avatars. Vi meter ikke chats, visninger eller embeds under betaen, for vi vil se, hvordan folk faktisk bruger platformen, før vi trækker prislinjer.",
+		"unlimited_agents_10_custom_avatars": "Ubegrænsede agenter + 10 brugerdefinerede avatars",
+		"unlimited_agents_500_custom_avatars": "Ubegrænsede agenter + 500 brugerdefinerede avatars",
+		"x402_paid_skills_2_5_platform_fee": "x402 betalte skills (2,5 % platformgebyr)",
+		"yes_x402_charge_per_skill_2_5_fee": "Ja. x402-protokollen lader dig kræve betaling pr. skill-invokation (pr. chat-svar, pr. generering, pr. API-kald) i USDC. Platformgebyret er 2,5 % på betalte skills og marketplace-salg, og du beholder resten. Enterprise-priser forhandles."
 	},
 	"print_insert": {
 		"meta_description": "Operatørværktøj: det printklare certifikatkort, der går i kassen med en three.ws fysisk print.",
@@ -22773,6 +22786,7 @@
 		"d_herald": "Lever en besked personligt: en 3D-karakter går ind på din side og fortæller brugeren, hvad der skete. Åben SDK, én linje kode, en tilgængelig fallback, og en CLI, der annoncerer, når din build er færdig.",
 		"d_hero_demo": "En cinematisk 3D hero scene for three.ws agenter: en oplyst avatar centreret i dyb rummet over koncentriske lysende ringe, et drivende stjernehimmel, og blød bloom, med pointer parallax og en live avatar skifter. Motion-safe.",
 		"d_holo": "Et live holografisk folie klistermærke gengivet i din browser: vip det med din pointer, pil hjørnet af, skift folier, die-cut din egen tekst, og download rammen som en PNG. Fuldstændig proceduremæssig, ingen aktiver.",
+		"d_home": "three.wss forside: pitchet, live agent-demoser og et startpunkt for hvert flow, fra at lave en 3D-agent til at embedde den på ethvert website.",
 		"d_hydrate": "Tag en eksisterende on-chain agent (ERC-8004 / Solana) og tilføj en 3D-krop, stemme og færdigheder.",
 		"d_ibm_hello": "IBM × three.ws partnerskabsside: hvordan three.ws's agentidentitet, x402 betalingssystemer, og MCP servere integreres med IBM watsonx og IBM x402 økosystemet. En selvstændig showcase, der forbliver live-redigerbar efter offentliggørelse.",
 		"d_ibm_x402_demo": "En selvstændig x402 mikropayment demo: betal $0.001 USDC fra din egen wallet: MetaMask på Base eller Phantom på Solana: for at kalde en rigtig three.ws data API. Se den live HTTP 402 udfordring, underskriv en gasless autorisation, og se on-chain afregningskvitteringen. Ingen backend, ingen konto; bygget som den offentlige ansigt af IBM × three.ws partnerskabet.",

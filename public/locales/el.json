@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "Ο πράκτοράς σας θυμάται κάθε επισκέπτη σε όλες τις συσκευές και τις συνεδρίες. Συνδέστε το με τις δικές σας πηγές δεδομένων ή χρησιμοποιήστε τη встроμένη μνήμη vector.",
 		"your_agents_don_t_just_talk_they": "Οι πράκτορές σας δεν μιλούν μόνο. <em>Εμπορεύονται.</em>",
 		"your_ai_deserves_a_body": "Η AI σας αξίζει<br>ένα <em>σώμα.</em>",
-		"your_visitors_walk_together": "Οι επισκέπτες σας περπατούν<br><em>μαζί.</em>"
+		"your_visitors_walk_together": "Οι επισκέπτες σας περπατούν<br><em>μαζί.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Pay-per-call</span> <span class=\"stack-card-desc\">HTTP-native USDC micropayments. Χρεώνεις ανά skill, μήνυμα ή session. 2.5% platform fee.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>2.5% platform fee</strong>: κρατάς τα υπόλοιπα από κάθε πληρωμή",
+		"charge_per_chat_get_paid_in_usdc": "Χρεώνεις ανά chat. Πληρώνεσαι σε USDC.",
+		"charge_per_chat_paid_in_usdc": "Χρεώνεις ανά chat.<br><em>Πληρώνεσαι σε USDC.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "Κλείδωσες skills πίσω από <span data-term=\"pay-per-call\">pay-per-call (micropayments)</span> USDC πληρωμές. Το platform fee είναι 2.5%, και κρατάς τα υπόλοιπα. Παρακολούθησε τα έσοδα σε real-time από το dashboard σου.",
+		"pay_per_call_open_http_protocol_fee": "Το Pay-per-call είναι ανοιχτό HTTP payment protocol: ο agent σου απαντάει με 402 status code και οι visitors πληρώνουν σε USDC πριν ξεκλειδώσουν τα skills σου. Το platform fee είναι 2.5%, και κρατάς τα υπόλοιπα."
 	},
 	"home_connect": {
 		"auth_failed_body": "Τα tokens είναι ένα ανά γραμμή και εύκολα κόβονται κατά την αντιγραφή. Δημιουργήστε ένα νέο υπό το {{path}}, στη συνέχεια επικολλήστε όλο το string.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "x402 πληρωμένες δεξιότητες",
 		"x402_paid_skills_0_platform_fee": "x402 πληρωμένες δεξιότητες (0% χρέωση πλατφόρμας)",
 		"yes_the_x402_protocol_lets_you_charge": "Ναι. Το πρωτόκολλο x402 σας επιτρέπει να χρεώνετε ανά κλήση δεξιότητας (ανά γύρο συνομιλίας, ανά γενιά, ανά κλήση API) στο USDC. Κατά τη διάρκεια της beta κρατάτε το 100% των εσόδων. Μετά την beta, η χρέωση πλατφόρμας είναι 2.9% για Pro και διαπραγματεύσιμη για Enterprise.",
-		"you_re_pro": "Είστε Pro"
+		"you_re_pro": "Είστε Pro",
+		"110_plus_custom": "110+ plus custom",
+		"default_rig_110_animation_clips": "Προεπιλεγμένο rig + 110+ animation clips",
+		"everything_unlimited_agents_embeds_10_avatars": "Τα πάντα: απεριόριστοι agents και embeds, φωνή, animation, mocap, AR, x402 paid skills, το dashboard, και το API. Το free plan αποθηκεύει μέχρι 10 custom avatars. Δεν μετράμε chats, views ή embeds κατά τη beta, γιατί θέλουμε να δούμε πώς χρησιμοποιούν την platform οι άνθρωποι πριν βάλουμε pricing lines.",
+		"unlimited_agents_10_custom_avatars": "Απεριόριστοι agents + 10 custom avatars",
+		"unlimited_agents_500_custom_avatars": "Απεριόριστοι agents + 500 custom avatars",
+		"x402_paid_skills_2_5_platform_fee": "x402 πληρωμένες δεξιότητες (2,5% πλατφορμική χρέωση)",
+		"yes_x402_charge_per_skill_2_5_fee": "Ναι. Το x402 protocol σου επιτρέπει να χρεώνεις ανά skill invocation (ανά chat turn, ανά generation, ανά API call) σε USDC. Το platform fee είναι 2.5% στα paid skills και τις marketplace sales, και κρατάς τα υπόλοιπα. Οι enterprise rates είναι διαπραγματεύσιμες."
 	},
 	"print_insert": {
 		"meta_description": "Εργαλείο χειριστή: η κάρτα πιστοποίησης έτοιμη προς εκτύπωση που μπαίνει στο κουτί με μια φυσική εκτύπωση three.ws.",
@@ -22773,6 +22786,7 @@
 		"d_herald": "Παράδωσε ένα μήνυμα αυτοπροσώπως: ένας 3D χαρακτήρας μπαίνει στη σελίδα σου και λέει στον χρήστη τι συνέβη. Ανοιχτό SDK, μία γραμμή κώδικα, μια προσβάσιμη εναλλακτική και ένα CLI που ανακοινώνει πότε τελειώνει η κατασκευή σου.",
 		"d_hero_demo": "Μια κινηματογραφική σκηνή 3D ήρωα για τους πράκτορες του three.ws: μια φωτισμένη φιγούρα στο κέντρο του βαθύ διαστήματος πάνω από συγκεντρικούς φωτεινούς δακτυλίους, ένα πλανητικό πεδίο και απαλό bloom, με παραλληλία δείκτη και έναν ζωντανό εναλλάκτη avatar. Ασφαλές για κίνηση.",
 		"d_holo": "Μια ζωντανή ολογραφική αυτοκόλλητη ταινία που αποδίδεται στον περιηγητή σου: κλίσέ το με τον δείκτη σου, ξεφλούδισε τη γωνία, άλλαξε ταινίες, κόψε το δικό σου κείμενο και κατέβασε το πλαίσιο ως PNG. Πλήρως διαδικαστικό, χωρίς πόρους.",
+		"d_home": "Η three.ws μπροστινή πόρτα: το pitch, live agent demos, και ένα start σε κάθε flow, από τη δημιουργία ενός 3D agent μέχρι το embedding του σε οποιοδήποτε website.",
 		"d_hydrate": "Πάρε έναν υπάρχοντα πράκτορα on-chain (ERC-8004 / Solana) και πρόσθεσε ένα 3D σώμα, φωνή και δεξιότητες.",
 		"d_ibm_hello": "Η σελίδα συνεργασίας IBM × three.ws: πώς η ταυτότητα του πράκτορα three.ws, οι υποδομές πληρωμών x402 και οι διακομιστές MCP ενσωματώνονται με το IBM watsonx και το οικοσύστημα IBM x402. Ένα αυτοτελές showcase που παραμένει ζωντανά επεξεργάσιμο μετά τη δημοσίευση.",
 		"d_ibm_x402_demo": "Μια αυτοτελής επίδειξη μικροπληρωμών x402: πλήρωσε $0.001 USDC από το δικό σου πορτοφόλι: MetaMask στο Base ή Phantom στο Solana: για να καλέσεις μια πραγματική API δεδομένων three.ws. Παρακολούθησε την ζωντανή πρόκληση HTTP 402, υπέγραψε μια εξουσιοδότηση χωρίς αέριο και δες την απόδειξη διακανονισμού on-chain. Χωρίς backend, χωρίς λογαριασμό; κατασκευασμένο ως η δημόσια όψη της συνεργασίας IBM × three.ws.",

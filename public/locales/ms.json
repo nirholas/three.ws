@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "Agen anda ingat setiap pelawat merentasi peranti dan sesi. Sambungkan kepada sumber data anda sendiri atau gunakan memori vektor terbina dalam.",
 		"your_agents_don_t_just_talk_they": "Agen anda tidak hanya bercakap. <em>Mereka berdagang.</em>",
 		"your_ai_deserves_a_body": "AI anda layak<br>sebuah <em>badan.</em>",
-		"your_visitors_walk_together": "Pelawat anda berjalan<br><em>bersama.</em>"
+		"your_visitors_walk_together": "Pelawat anda berjalan<br><em>bersama.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Bayar-per-panggilan</span> <span class=\"stack-card-desc\">mikropembayaran HTTP-nativeUSDC. Bil per kemahiran, mesej, atau sesi. Yuran platform 2.5%.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>Yuran platform 2.5%</strong>: anda mengekalkan baki setiap pembayaran",
+		"charge_per_chat_get_paid_in_usdc": "Caj per chat. Dibayar dalam USDC.",
+		"charge_per_chat_paid_in_usdc": "Caj per chat.<br><em>Dibayar dalam USDC.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "Kunci kemahiran di sebalik <span data-term=\"pay-per-call\">bayar-per-panggilan (mikropembayaran)</span> USDC pembayaran. Yuran platform ialah 2.5%, dan anda mengekalkan baki. Pantau pendapatan secara masa nyata dari dashboard anda.",
+		"pay_per_call_open_http_protocol_fee": "Bayar-per-panggilan adalah protokol pembayaran HTTP terbuka: ejen anda menjawab dengan kod status 402 dan pengunjung membayar dalam USDC sebelum membuka kunci kemahiran anda. Yuran platform ialah 2.5%, dan anda mengekalkan baki."
 	},
 	"home_connect": {
 		"auth_failed_body": "Token satu per baris dan mudah terpotong saat menyalin. Buat yang baru di {{path}}, kemudian tampal seluruh rangkaian.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "Kemahiran berbayar x402",
 		"x402_paid_skills_0_platform_fee": "Kemahiran berbayar x402 (yuran platform 0%)",
 		"yes_the_x402_protocol_lets_you_charge": "Ya. Protokol x402 membolehkan anda mengenakan bayaran bagi setiap pelaksanaan kemahiran (setiap giliran perbualan, setiap generasi, setiap panggilan API) di USDC. Semasa beta anda menyimpan 100% pendapatan. Selepas beta, yuran platform adalah 2.9% untuk Pro dan boleh dirunding untuk Enterprise.",
-		"you_re_pro": "Anda Pro"
+		"you_re_pro": "Anda Pro",
+		"110_plus_custom": "110+ tambahan custom",
+		"default_rig_110_animation_clips": "Rig default + 110+ klip animasi",
+		"everything_unlimited_agents_embeds_10_avatars": "Semua: ejen dan embed tidak terhad, suara, animasi, mocap, AR, x402 kemahiran berbayar, dashboard, dan API. Pelan percuma menyimpan sehingga 10 avatar custom. Kita tidak mengukur chat, paparan atau embed semasa beta, kerana kita mahu lihat bagaimana orang sebenarnya menggunakan platform sebelum menarik garis harga.",
+		"unlimited_agents_10_custom_avatars": "Ejen tidak terhad + 10 avatar custom",
+		"unlimited_agents_500_custom_avatars": "Ejen tidak terhad + 500 avatar custom",
+		"x402_paid_skills_2_5_platform_fee": "x402 kemahiran berbayar (yuran platform 2.5%)",
+		"yes_x402_charge_per_skill_2_5_fee": "Ya. Protokol x402 membolehkan anda caj per pemanggilan kemahiran (per giliran chat, per penjanaan, per panggilan API) dalam USDC. Yuran platform ialah 2.5% ke atas kemahiran berbayar dan jualan marketplace, dan anda mengekalkan baki. Kadar enterprise boleh dirunding."
 	},
 	"print_insert": {
 		"meta_description": "Alat operator: kad sijil sedia cetak yang dimasukkan ke dalam kotak dengan cetakan fizikal three.ws.",
@@ -22773,6 +22786,7 @@
 		"d_herald": "Sampaikan mesej secara langsung: watak 3D berjalan ke halaman anda dan memberitahu pengguna apa yang berlaku. SDK terbuka, satu baris kod, fallback yang boleh diakses, dan CLI yang mengumumkan apabila binaan anda selesai.",
 		"d_hero_demo": "Pentas hero 3D sinematik untuk agen three.ws: avatar yang diterangi di tengah ruang yang dalam di atas cincin bercahaya berselang, medan bintang yang melayang, dan bloom lembut, dengan parallax penunjuk dan penukar avatar secara langsung. Selamat untuk gerakan.",
 		"d_holo": "Stiker holografik foil langsung yang dirender di pelayar anda: condongkannya dengan penunjuk anda, kupas sudutnya, tukar foil, potong teks anda sendiri, dan muat turun bingkai sebagai PNG. Sepenuhnya prosedural, tiada aset.",
+		"d_home": "Pintu masuk three.ws: pitch, demo ejen langsung, dan permulaan untuk setiap aliran, dari membuat ejen 3D ke menanamnya di mana-mana laman web.",
 		"d_hydrate": "Ambil agen on-chain sedia ada (ERC-8004 / Solana) dan lampirkan badan 3D, suara, dan kemahiran.",
 		"d_ibm_hello": "Halaman kerjasama IBM × three.ws: bagaimana identiti agen three.ws, rel pembayaran x402, dan pelayan MCP berintegrasi dengan IBM watsonx dan ekosistem IBM x402. Pameran yang berdiri sendiri yang tetap boleh diedit secara langsung selepas diterbitkan.",
 		"d_ibm_x402_demo": "Demo micropayment x402 yang berdiri sendiri: bayar $0.001 USDC dari dompet anda sendiri: MetaMask di Base atau Phantom di Solana: untuk memanggil API data three.ws yang sebenar. Saksikan cabaran HTTP 402 secara langsung, tandatangani pengesahan tanpa gas, dan lihat resit penyelesaian on-chain. Tiada backend, tiada akaun; dibina sebagai wajah awam kerjasama IBM × three.ws.",

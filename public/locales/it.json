@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "Il tuo agente ricorda ogni visitatore attraverso dispositivi e sessioni. Collega le tue fonti di dati o utilizza la memoria vettoriale integrata.",
 		"your_agents_don_t_just_talk_they": "I tuoi agenti non parlano solo. <em>Commerciano.</em>",
 		"your_ai_deserves_a_body": "La tua IA merita<br>un <em>corpo.</em>",
-		"your_visitors_walk_together": "I tuoi visitatori camminano<br><em>insieme.</em>"
+		"your_visitors_walk_together": "I tuoi visitatori camminano<br><em>insieme.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Pay-per-call</span> <span class=\"stack-card-desc\">Micropagamenti nativi HTTPUSDC. Fatturi per skill, messaggio o sessione. Fee piattaforma 2,5%.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>Fee piattaforma 2,5%</strong>: il resto di ogni pagamento resta a te",
+		"charge_per_chat_get_paid_in_usdc": "Fai pagare per chat. Vieni pagato in USDC.",
+		"charge_per_chat_paid_in_usdc": "Fai pagare per chat.<br><em>Vieni pagato in USDC.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "Metti le skill dietro <span data-term=\"pay-per-call\">pay-per-call (micropagamenti)</span> USDC pagamenti. La fee piattaforma è 2,5%, il resto è tuo. Guadagni in tempo reale dalla dashboard.",
+		"pay_per_call_open_http_protocol_fee": "Il pay-per-call è un protocollo di pagamento HTTP aperto: il tuo agente risponde con codice 402 e i visitatori pagano in USDC prima di sbloccare le tue skill. La fee piattaforma è 2,5%, il resto è tuo."
 	},
 	"home_connect": {
 		"auth_failed_body": "I token sono uno per riga e facili da troncare quando li copi. Crea uno nuovo sotto {{path}}, poi incolla l'intera stringa.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "x402 competenze a pagamento",
 		"x402_paid_skills_0_platform_fee": "x402 competenze a pagamento (0% commissione piattaforma)",
 		"yes_the_x402_protocol_lets_you_charge": "Sì. Il protocollo x402 ti consente di addebitare per ogni invocazione di competenza (per turno di chat, per generazione, per chiamata API) in USDC. Durante la beta mantieni il 100% delle entrate. Dopo la beta, la commissione della piattaforma è del 2,9% su Pro e negoziabile su Enterprise.",
-		"you_re_pro": "Sei Pro"
+		"you_re_pro": "Sei Pro",
+		"110_plus_custom": "110+ più custom",
+		"default_rig_110_animation_clips": "Rig di default + 110+ clip di animazione",
+		"everything_unlimited_agents_embeds_10_avatars": "Tutto: agenti ed embed illimitati, voce, animazione, mocap, AR, x402 skill a pagamento, dashboard e API. Il piano free salva fino a 10 avatar custom. Non mettiamo limiti a chat, view o embed in beta, perché vogliamo vedere come si usa davvero la piattaforma prima di tracciare i pricing.",
+		"unlimited_agents_10_custom_avatars": "Agenti illimitati + 10 avatar custom",
+		"unlimited_agents_500_custom_avatars": "Agenti illimitati + 500 avatar custom",
+		"x402_paid_skills_2_5_platform_fee": "x402 skill a pagamento (fee piattaforma 2,5%)",
+		"yes_x402_charge_per_skill_2_5_fee": "Sì. Il protocollo x402 ti fa fatturare per invocazione di skill (per turno di chat, per generazione, per chiamata API) in USDC. La fee piattaforma è 2,5% su skill a pagamento e vendite marketplace, il resto è tuo. Tariffe enterprise negoziabili."
 	},
 	"print_insert": {
 		"meta_description": "Strumento per operatori: la scheda di certificato pronta per la stampa che va nella scatola con una stampa fisica three.ws.",
@@ -22773,6 +22786,7 @@
 		"d_herald": "Consegna un messaggio di persona: un personaggio 3D entra nella tua pagina e racconta all'utente cosa è successo. SDK aperto, una riga di codice, un fallback accessibile e una CLI che annuncia quando il tuo build è completato.",
 		"d_hero_demo": "Un palcoscenico cinematografico 3D per gli agenti three.ws: un avatar illuminato centrato nello spazio profondo su anelli luminosi concentrici, un campo di stelle in movimento e un soft bloom, con parallasse del puntatore e un selettore di avatar live. Sicuro per il movimento.",
 		"d_holo": "Un adesivo olografico live reso nel tuo browser: inclinalo con il puntatore, stacca l'angolo, cambia le pellicole, scrivi il tuo testo e scarica il frame come PNG. Completamente procedurale, senza asset.",
+		"d_home": "La three.ws home: pitch, demo live di agenti e punto di partenza per ogni flusso, dalla creazione di un agente 3D all'embedding su qualsiasi sito.",
 		"d_hydrate": "Prendi un agente esistente on-chain (ERC-8004 / Solana) e attacca un corpo 3D, una voce e abilità.",
 		"d_ibm_hello": "La pagina di partnership IBM × three.ws: come l'identità dell'agente di three.ws, i sistemi di pagamento x402 e i server MCP si integrano con IBM watsonx e l'ecosistema IBM x402. Una vetrina autonoma che rimane modificabile dopo la pubblicazione.",
 		"d_ibm_x402_demo": "Una demo di micropagamento x402 autonoma: paga $0.001 USDC dal tuo wallet: MetaMask su Base o Phantom su Solana: per chiamare una vera API di dati three.ws. Guarda la sfida HTTP 402 live, firma un'autorizzazione senza gas e vedi la ricevuta di liquidazione on-chain. Nessun backend, nessun account; costruito come la faccia pubblica della partnership IBM × three.ws.",

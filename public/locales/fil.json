@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "Ang iyong agent ay naaalala ang bawat bisita sa iba't ibang device at session. I-tie-in sa iyong sariling data sources o gamitin ang built-in vector memory.",
 		"your_agents_don_t_just_talk_they": "Ang iyong mga agent ay hindi lang nakikipag-usap. <em>Sila ay nag-trade.</em>",
 		"your_ai_deserves_a_body": "Ang iyong AI ay nararapat<br>ng <em>katawan.</em>",
-		"your_visitors_walk_together": "Ang iyong mga bisita ay naglalakad<br><em>sama-sama.</em>"
+		"your_visitors_walk_together": "Ang iyong mga bisita ay naglalakad<br><em>sama-sama.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Pay-per-call</span> <span class=\"stack-card-desc\">HTTP-native USDC micropayments. Bayad per skill, message, o session. 2.5% platform fee.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>2.5% platform fee</strong>: sa iyo ang natitira sa bawat bayad",
+		"charge_per_chat_get_paid_in_usdc": "Mag-charge per chat. Kumita sa USDC.",
+		"charge_per_chat_paid_in_usdc": "Mag-charge per chat.<br><em>Kumita sa USDC.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "I-lock ang skills sa likod ng <span data-term=\"pay-per-call\">pay-per-call (micropayments)</span> USDC payments. Ang platform fee ay 2.5%, at sa iyo ang natitira. Bantayan ang kita real-time sa dashboard mo.",
+		"pay_per_call_open_http_protocol_fee": "Ang pay-per-call ay open HTTP payment protocol: sumasagot ang agent mo ng 402 status code at nagbabayad ang visitors sa USDC bago ma-unlock ang skills mo. Ang platform fee ay 2.5%, at sa iyo ang natitira."
 	},
 	"home_connect": {
 		"auth_failed_body": "Ang tokens ay isang bawat linya at madaling mabagsak kapag in-copy. Lumikha ng bagong isa sa {{path}}, pagkatapos i-paste ang buong string.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "x402 na bayad na kasanayan",
 		"x402_paid_skills_0_platform_fee": "x402 na bayad na kasanayan (0% bayad sa platform)",
 		"yes_the_x402_protocol_lets_you_charge": "Oo. Ang x402 protocol ay nagpapahintulot sa iyo na singilin bawat skill invocation (bawat chat turn, bawat generation, bawat API call) sa USDC. Sa panahon ng beta, ikaw ay nakakakuha ng 100% ng kita. Pagkatapos ng beta, ang bayad sa platform ay 2.9% sa Pro at maaaring pag-usapan sa Enterprise.",
-		"you_re_pro": "Ikaw ay Pro"
+		"you_re_pro": "Ikaw ay Pro",
+		"110_plus_custom": "110+ plus custom",
+		"default_rig_110_animation_clips": "",
+		"everything_unlimited_agents_embeds_10_avatars": "Lahat: unlimited agents at embeds, voice, animation, mocap, AR, x402 paid skills, ang dashboard, at ang API. Ang free plan ay nakakastore nang hanggang 10 custom avatars. Hindi namin sinu-sukat ang chats, views, o embeds sa beta, gusto namin makita kung paano ginagamit ang platform bago mag-desisyon sa pricing.",
+		"unlimited_agents_10_custom_avatars": "Walang limit sa agents + 10 custom avatars",
+		"unlimited_agents_500_custom_avatars": "Walang limit sa agents + 500 custom avatars",
+		"x402_paid_skills_2_5_platform_fee": "",
+		"yes_x402_charge_per_skill_2_5_fee": "Oo. Pinapayagan ka ng x402 protocol na mag-charge per skill invocation (per chat turn, per generation, per API call) sa USDC. Ang platform fee ay 2.5% sa paid skills at marketplace sales, at sa iyo ang natitira. Negotiable ang enterprise rates."
 	},
 	"print_insert": {
 		"meta_description": "Operator tool: ang print-ready certificate card na kasama sa kahon ng three.ws physical print.",
@@ -22773,6 +22786,7 @@
 		"d_herald": "Maghatid ng mensahe nang personal: isang 3D karakter ang lalakad sa iyong pahina at sasabihin sa gumagamit kung ano ang nangyari. Buksan ang SDK, isang linya ng code, isang madaling fallback, at isang CLI na nag-aanunsyo kapag natapos ang iyong build.",
 		"d_hero_demo": "Isang cinematic na 3D hero stage para sa three.ws agents: isang nakabukas na avatar na nakasentro sa malalim na espasyo sa ibabaw ng mga glowing rings, isang drifting starfield, at malambot na bloom, na may pointer parallax at live avatar switcher. Motion-safe.",
 		"d_holo": "Isang live holographic foil sticker na na-render sa iyong browser: ikiling ito gamit ang iyong pointer, balatan ang sulok, palitan ang foils, die-cut ang iyong sariling teksto, at i-download ang frame bilang PNG. Ganap na procedural, walang assets.",
+		"d_home": "Ang three.ws front door: ang pitch, live agent demos, at simula sa bawat flow, mula sa paggawa ng 3D agent hanggang sa pag-embed ito sa anumang website.",
 		"d_hydrate": "Kumuha ng umiiral na on-chain agent (ERC-8004 / Solana) at ikabit ang isang 3D katawan, boses, at kasanayan.",
 		"d_ibm_hello": "Ang IBM × three.ws partnership page: kung paano nag-iintegrate ang agent identity ng three.ws, x402 payment rails, at MCP servers sa IBM watsonx at ang IBM x402 ecosystem. Isang self-contained showcase na nananatiling live-editable pagkatapos ng publish.",
 		"d_ibm_x402_demo": "Isang self-contained x402 micropayment demo: magbayad ng $0.001 USDC mula sa iyong sariling wallet: MetaMask sa Base o Phantom sa Solana: upang tumawag sa isang tunay na three.ws data API. Panuorin ang live HTTP 402 challenge, pumirma ng gasless authorization, at tingnan ang on-chain settlement receipt. Walang backend, walang account; itinayo bilang pampublikong mukha ng IBM × three.ws partnership.",

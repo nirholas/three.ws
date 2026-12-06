@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "Agenttisi muistaa jokaisen vierailijan eri laitteiden ja sessioiden välillä. Liitä omiin tietolähteisiisi tai käytä sisäänrakennettua vektori-muistia.",
 		"your_agents_don_t_just_talk_they": "Agenttisi eivät vain puhu. <em>Ne kaupankäyvät.</em>",
 		"your_ai_deserves_a_body": "Tekoälysi ansaitsee<br> <em>ruumiin</em>.",
-		"your_visitors_walk_together": "Vieraasi kävelevät<br><em>yhdessä.</em>"
+		"your_visitors_walk_together": "Vieraasi kävelevät<br><em>yhdessä.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Pay-per-call</span> <span class=\"stack-card-desc\">HTTP-natiivit USDC mikromaksut. Laskuta per taito, viesti tai istunto. 2,5 % alustamaksu.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>2,5 % alustamaksu</strong>: säilytät loput jokaisesta maksusta",
+		"charge_per_chat_get_paid_in_usdc": "Laskuta per keskustelu. Saat palkkion USDC-muodossa.",
+		"charge_per_chat_paid_in_usdc": "Laskuta per keskustelu.<br><em>Saat palkkion USDC.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "Lukitse taidot <span data-term=\"pay-per-call\">pay-per-call-mikromaksujen</span> USDC taakse. Alustamaksu on 2,5 %, ja loput jäävät sinulle. Seuraa tulojen virtausta reaaliajassa dashboardiltasi.",
+		"pay_per_call_open_http_protocol_fee": "Pay-per-call on avoin HTTP-maksuprotokolla: agenttisi vastaa 402-tilakoodilla, ja kävijät maksavat USDC-muodossa ennen kuin taidot avautuvat. Alustamaksu on 2,5 %, ja loput jäävät sinulle."
 	},
 	"home_connect": {
 		"auth_failed_body": "Tokiot ovat yksi per rivi ja helppo katkaista kopioitaessa. Luo uusi {{path}}-kohdassa, sitten liitä koko merkkijono.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "x402 maksulliset taidot",
 		"x402_paid_skills_0_platform_fee": "x402 maksulliset taidot (0% alustamaksu)",
 		"yes_the_x402_protocol_lets_you_charge": "Kyllä. x402 protokolla sallii sinun veloittaa per taitoaktivointi (per keskusteluvuoro, per generointi, per API-kutsu) USDC. Beta-aikana pidät 100% tuloista. Betan jälkeen alustamaksu on 2.9% Pro:sta ja neuvoteltavissa Enterprise:lle.",
-		"you_re_pro": "Olet Pro"
+		"you_re_pro": "Olet Pro",
+		"110_plus_custom": "110+ plus mukautettuja",
+		"default_rig_110_animation_clips": "Oletusrig + 110+ animaatioclippaa",
+		"everything_unlimited_agents_embeds_10_avatars": "Kaikki: rajoittamattomat agentit ja upotukset, ääni, animaatio, mocap, AR, x402 maksettavat taidot, dashboard ja API. Ilmainen suunnitelma tallentaa enintään 10 mukautettua avataria. Emme mittaa chatteja, katseluja tai upotuksia betan aikana, koska haluamme nähdä, miten ihmiset todella käyttävät alustaa, ennen kuin asetamme hinnoittelurajat.",
+		"unlimited_agents_10_custom_avatars": "Rajoittamattomat agentit + 10 mukautettua avataria",
+		"unlimited_agents_500_custom_avatars": "Rajoittamattomat agentit + 500 mukautettua avataria",
+		"x402_paid_skills_2_5_platform_fee": "x402 maksettavat taidot (2,5 % alustamaksu)",
+		"yes_x402_charge_per_skill_2_5_fee": "Kyllä. x402-protokolla antaa sinun laskuttaa per taidon kutsu (per keskustelukierros, per generointi, per API-kutsu) USDC-muodossa. Alustamaksu on 2,5 % maksetuista taitoista ja markkinapaikkan myynneistä, ja loput jäävät sinulle. Yrityshinnat ovat neuvotteltavissa."
 	},
 	"print_insert": {
 		"meta_description": "Operaattorin työkalu: tulostusvalmis todistuskortti, joka menee laatikkoon three.ws fyysisen tulosteen kanssa.",
@@ -22773,6 +22786,7 @@
 		"d_herald": "Toimita viesti henkilökohtaisesti: 3D-hahmo kävelee sivullesi ja kertoo käyttäjälle, mitä tapahtui. Avoin SDK, yksi koodirivi, saavutettava varajärjestelmä ja CLI, joka ilmoittaa, kun rakennuksesi valmistuu.",
 		"d_hero_demo": "Elokuvamainen 3D-hero-lava three.ws agenteille: valaistu avatar syvässä avaruudessa keskittyneenä säihkeiden renkaiden ylle, kelluva tähtikenttä ja pehmeä kukinta, osoitinparallax ja live-avatarin vaihtaja. Liiketurvallinen.",
 		"d_holo": "Reaaliaikainen holografinen folio-tarra, joka renderöidään selaimessasi: kallista sitä osoittimella, kuori nurkka, vaihda folioita, leikkaa oma teksti ja lataa kehys PNG-muodossa. Täysin proseduraalinen, ei varastoja.",
+		"d_home": "three.ws etusivu: pitch, live-agenttidevot ja aloitus jokaiselle työnkululle, 3D-agentin luomisesta sen upottamiseen mihin tahansa verkkosivustoon.",
 		"d_hydrate": "Ota olemassa oleva on-chain-agentti (ERC-8004 / Solana) ja liitä siihen 3D-keho, ääni ja taidot.",
 		"d_ibm_hello": "IBM × three.ws kumppanussivu: kuinka three.ws'n agentti-identiteetti, x402 maksuraidat ja MCP palvelimet integroituvat IBM watsonx:ään ja IBM x402 ekosysteemiin. Itsenäinen esittely, joka pysyy live-muokattavana julkaisun jälkeen.",
 		"d_ibm_x402_demo": "Itsenäinen x402 mikromaksudemo: maksa $0.001 USDC omasta lompakostasi: MetaMask Base:lla tai Phantom Solana:lla: kutsuaksesi oikeaa three.ws data API:a. Katso live HTTP 402 -haaste, allekirjoita kaasuttomuusvaltuutus ja näe on-chain-sovittelu kuitti. Ei taustapalvelinta, ei tiliä; rakennettu IBM × three.ws kumppanuuden julkiseksi kasvoiksi.",

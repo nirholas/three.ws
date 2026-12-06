@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "Az ügynököd emlékszik minden látogatóra az eszközök és munkamenetek között. Kapcsolódj a saját adatforrásaidhoz, vagy használd a beépített vektormemóriát.",
 		"your_agents_don_t_just_talk_they": "Az ügynökeid nem csak beszélnek. <em>Kereskednek.</em>",
 		"your_ai_deserves_a_body": "A mesterséges intelligenciád megérdemel<br>egy <em>testet.</em>",
-		"your_visitors_walk_together": "A látogatóid együtt sétálnak<br><em>together.</em>"
+		"your_visitors_walk_together": "A látogatóid együtt sétálnak<br><em>together.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Pay-per-call</span> <span class=\"stack-card-desc\">HTTP-natív USDC mikrofizetések. Számlázás skill-enként, üzenetenként vagy session-enként. 2,5% platform díj.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>2,5% platform díj</strong>: a többi marad nálad",
+		"charge_per_chat_get_paid_in_usdc": "Számlázz chat-enként. Fizetés USDC-ben.",
+		"charge_per_chat_paid_in_usdc": "Számlázz chat-enként.<br><em>Fizetés USDC-ben.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "Zárd le a skill-eket <span data-term=\"pay-per-call\">pay-per-call (mikrofizetések)</span> USDC fizetés mögé. A platform díja 2,5%, a többi a tied. Kövesd a bevételeket real-time a dashboard-on.",
+		"pay_per_call_open_http_protocol_fee": "A pay-per-call egy nyílt HTTP fizetési protokoll: az agented 402-es statuszkóddal válaszol, és a látogatók USDC-ban fizetnek a skill-ek feloldásához. A platform díja 2,5%, a többi a tied."
 	},
 	"home_connect": {
 		"auth_failed_body": "Az tokenek egy soronként vannak, másoláskor könnyen levághatók. Hozz létre egy frissit {{path}}-nál, majd illeszd be az egész stringet.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "x402 fizetett készségek",
 		"x402_paid_skills_0_platform_fee": "x402 fizetett készségek (0% platformdíj)",
 		"yes_the_x402_protocol_lets_you_charge": "Igen. A x402 protokoll lehetővé teszi, hogy készségenként (csevegési fordulónként, generációnként, API hívásonként) díjat számíts fel USDC-ben. A béta időszak alatt a bevétel 100%-át megtartod. A béta után a platformdíj 2,9% a Pro-ra és tárgyalható a Vállalati csomagnál.",
-		"you_re_pro": "Te Pro vagy"
+		"you_re_pro": "Te Pro vagy",
+		"110_plus_custom": "110+ plusz custom",
+		"default_rig_110_animation_clips": "Alap rig + 110+ animációs klipp",
+		"everything_unlimited_agents_embeds_10_avatars": "Mind: korlátlan agentek és embed-ek, hang, animáció, mocap, AR, x402 fizetős skill-ek, a dashboard és az API. Az ingyenes csomag legfeljebb 10 custom avatar tárolását engedi. Nem mérjük a chat-eket, view-okat vagy embed-eket a beta alatt, mert szeretnénk látni, hogyan használják valójában a platformot, mielőtt árképzési határokat húznánk.",
+		"unlimited_agents_10_custom_avatars": "Korlátlan agentek + 10 custom avatar",
+		"unlimited_agents_500_custom_avatars": "Korlátlan agentek + 500 custom avatar",
+		"x402_paid_skills_2_5_platform_fee": "x402 fizetős skill-ek (2,5% platform díj)",
+		"yes_x402_charge_per_skill_2_5_fee": "Igen. Az x402 protokoll lehetővé teszi a skill-hívás-enkénti (chat turn-enként, generálásonként, API hívásonkénti) számlázást USDC-ben. A platform díja 2,5% a fizetős skill-eknél és a marketplace eladásoknál, a többi a tied. Enterprise árak egyeztethetők."
 	},
 	"print_insert": {
 		"meta_description": "Operátor eszköz: a nyomtatásra kész tanúsítványkártya, amely a three.ws fizikai nyomtatvány mellett van a dobozban.",
@@ -22773,6 +22786,7 @@
 		"d_herald": "Küldj üzenetet személyesen: egy 3D karakter lép be az oldaladra, és elmondja a felhasználónak, mi történt. Nyitott SDK, egy sor kód, egy hozzáférhető visszaesés, és egy CLI, amely bejelenti, amikor a build befejeződik.",
 		"d_hero_demo": "Egy filmes 3D hős színpad a three.ws ügynökök számára: egy megvilágított avatar a mély űrben, koncentrikus fénylő gyűrűk felett, egy sodródó csillagmező, és lágy virágzás, mutató parallaxissal és élő avatar váltóval. Mozgásbiztos.",
 		"d_holo": "Egy élő holografikus fólia matrica, amelyet a böngésződben renderelhetsz: döntsd el a mutatóddal, húzd le a sarkát, válts fóliát, vágd ki a saját szövegedet, és töltsd le a keretet PNG formátumban. Teljesen procedurális, nincs szükség eszközökre.",
+		"d_home": "A three.ws bejárat: a pitch, live agent demók, és indulópont minden flow-hoz, a 3D agent készítésétől az embed-elésig bármely weboldalon.",
 		"d_hydrate": "Vedd egy meglévő on-chain ügynököt (ERC-8004 / Solana) és csatolj hozzá egy 3D testet, hangot és készségeket.",
 		"d_ibm_hello": "Az IBM × three.ws partnerségi oldal: hogyan integrálódik three.ws ügynöki identitása, x402 fizetési infrastruktúrája és MCP szerverei az IBM watsonx-szel és az IBM x402 ökoszisztémával. Egy önálló bemutató, amely élő szerkeszthető marad a közzététel után.",
 		"d_ibm_x402_demo": "Egy önálló x402 mikrofizetési bemutató: fizesd ki a $0.001 USDC-t a saját pénztárcádból: MetaMask a Base-on vagy Phantom a Solana-n: hogy egy valós three.ws adat API-t hívj. Nézd meg az élő HTTP 402 kihívást, írj alá egy gázmentes engedélyt, és nézd meg az on-chain elszámolási nyugtát. Nincs backend, nincs fiók; az IBM × three.ws partnerség nyilvános arca.",

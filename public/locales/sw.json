@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "Wakala wako anakumbuka kila mgeni kati ya vifaa na vikao. Unganisha na vyanzo vyako vya data au tumia kumbukumbu ya vector iliyojengwa ndani.",
 		"your_agents_don_t_just_talk_they": "Mawakala wako hawaongei tu. <em>Wana biashara.</em>",
 		"your_ai_deserves_a_body": "AI yako inastahili <br>mwili <em>.</em>",
-		"your_visitors_walk_together": "Wageni wako wanatembea <br><em>pamoja.</em>"
+		"your_visitors_walk_together": "Wageni wako wanatembea <br><em>pamoja.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "",
+		"2_5_platform_fee_keep_the_rest": "<strong>Ada ya jukwaa 2.5%</strong>: unabaki na zote nyingine za kila malipo",
+		"charge_per_chat_get_paid_in_usdc": "Lipia kwa kila mazungumzo. Lipiwe kwa USDC.",
+		"charge_per_chat_paid_in_usdc": "Lipia kwa kila mazungumzo.<br><em>Lipiwe kwa USDC.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "Funga ujuzi kando ya <span data-term=\"pay-per-call\">lipa kwa kila piga (micropayments)</span> USDC malipo. Ada ya jukwaa ni 2.5%, na unabaki na zote nyingine. Tazama mapato yakiingia kwa wakati halisi kutoka kwenye dashibodi yako.",
+		"pay_per_call_open_http_protocol_fee": "Lipa kwa kila piga ni protoco ya malipo ya HTTP wazi: ajenti yako inajibu na nambari ya hali 402 na wageni wanakodi kwa USDC kabla ya kufungua ujuzi wako. Ada ya jukwaa ni 2.5%, na unabaki na zote nyingine."
 	},
 	"home_connect": {
 		"auth_failed_body": "Tokens ni moja kwa mstari na rahisi kukatwa wakati wa kunakili. Tengeneza mpya chini ya {{path}}, kisha bandika mfuatano mzima.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "x402 ujuzi wa kulipwa",
 		"x402_paid_skills_0_platform_fee": "x402 ujuzi wa kulipwa (0% ada ya jukwaa)",
 		"yes_the_x402_protocol_lets_you_charge": "Ndio. Itifaki ya x402 inakuwezesha kutoza kwa kila mwito wa ujuzi (kwa kila mzunguko wa mazungumzo, kwa kila kizazi, kwa kila wito wa API) katika USDC. Wakati wa beta unashika 100% ya mapato. Baada ya beta ada ya jukwaa ni 2.9% kwenye Pro na inajadiliwa kwenye Biashara.",
-		"you_re_pro": "Wewe ni Pro"
+		"you_re_pro": "Wewe ni Pro",
+		"110_plus_custom": "110+ pamoja na kipekee",
+		"default_rig_110_animation_clips": "Rig ya chaguo-msingi + klipu 110+ za animatesheni",
+		"everything_unlimited_agents_embeds_10_avatars": "Kila kitu: ajenti na uwezo wa kuweka bila kikomo, sauti, animatesheni, mocap, AR, x402 ujuzi uliopewa malipo, dashibodi, na API. Mpango wa bure huhifadhi hadi avatar 10 za kipekee. Hatupimi mazungumzo, maoni au uwezo wa kuweka wakati wa beta, kwa sababa tunataka kuona jinsi watu wanavyotumia jukwaa kabla ya kuweka mipaka ya bei.",
+		"unlimited_agents_10_custom_avatars": "Ajenti bila kikomo + avatar 10 za kipekee",
+		"unlimited_agents_500_custom_avatars": "Ajenti bila kikomo + avatar 500 za kipekee",
+		"x402_paid_skills_2_5_platform_fee": "x402 ujuzi uliopewa malipo (ada ya jukwaa 2.5%)",
+		"yes_x402_charge_per_skill_2_5_fee": "Ndiyo. Protoco ya x402 inakuruhusu kukodi kwa kila matumizi ya ujuzi (kila mzunguko wa mazungumzo, kila uundaji, kila piga ya API) kwa USDC. Ada ya jukwaa ni 2.5% kwenye ujuzi uliopewa malipo na mauzo ya soko, na unabaki na zote nyingine. Bei za biashara zinapatikana kwa mazungumzo."
 	},
 	"print_insert": {
 		"meta_description": "Zana ya opereta: kadi ya cheti iliyo tayari kuchapishwa ambayo inaenda kwenye sanduku pamoja na uchapishaji wa three.ws wa kimwili.",
@@ -22773,6 +22786,7 @@
 		"d_herald": "Toa ujumbe kwa mtu: mhusika wa 3D anatembea kwenye ukurasa wako na kumwambia mtumiaji kilichotokea. SDK wazi, mstari mmoja wa msimbo, njia mbadala inayoweza kufikiwa, na CLI inayotangaza wakati ujenzi wako unamalizika.",
 		"d_hero_demo": "Jukwaa la sinema la 3D la mashujaa kwa wakala wa three.ws: avatar iliyowashwa katikati ya anga ya kina juu ya pete zinazong'ara, uwanja wa nyota unaotembea, na mwangaza mwepesi, pamoja na parallax ya kiashiria na mabadiliko ya avatar ya moja kwa moja. Salama kwa mwendo.",
 		"d_holo": "Kipande cha holografiki cha kuishi kilichotengenezwa kwenye kivinjari chako: kiinua na kipanya chako, nyanyua kona, badilisha foil, kata maandiko yako mwenyewe, na pakua fremu kama PNG. Kila kitu kinatengenezwa kwa utaratibu, hakuna mali.",
+		"d_home": "Mlango mwa three.ws: ubisho, demo za ajenti hai, na mwanzo kwenye kila mwelekeo, kutoka kuunda ajenti 3D hadi kuweka kwenye tovuti yeyote.",
 		"d_hydrate": "Chukua wakala wa sasa kwenye mnyororo (ERC-8004 / Solana) na uunganishie mwili wa 3D, sauti, na ujuzi.",
 		"d_ibm_hello": "Ukurasa wa ushirikiano wa IBM × three.ws: jinsi utambulisho wa wakala wa three.ws, mifumo ya malipo ya x402, na seva za MCP zinavyounganisha na IBM watsonx na mfumo wa IBM x402. Onyesho lililo na kila kitu ambalo linaendelea kuwa na uwezo wa kuhariri baada ya kuchapishwa.",
 		"d_ibm_x402_demo": "Onyesho la x402 la malipo madogo lililo na kila kitu: lipa $0.001 USDC kutoka pochi yako mwenyewe: MetaMask kwenye Base au Phantom kwenye Solana: ili kuita API halisi ya data ya three.ws. Angalia changamoto ya HTTP 402 ya moja kwa moja, saini idhini isiyo na gesi, na uone risiti ya makazi kwenye mnyororo. Hakuna backend, hakuna akaunti; imejengwa kama uso wa umma wa ushirikiano wa IBM × three.ws.",

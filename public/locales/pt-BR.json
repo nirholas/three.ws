@@ -4052,7 +4052,7 @@
 		"meta_title": "Cosmos · Mundos Vivos · three.ws",
 		"meta_twitter_description": "Dê vida ao seu avatar: digite um mundo e o NVIDIA Cosmos renderiza uma cena viva e fotorrealista que aparece atrás do seu avatar 3D. Gere, visualize e baixe um clipe cinematográfico curto.",
 		"meta_twitter_title": "Cosmos · Mundos Vivos · three.ws",
-		"mode_from_my_scene": "",
+		"mode_from_my_scene": "Da minha cena",
 		"mode_text": "Texto",
 		"new_world": "Novo mundo",
 		"nvidia_cosmos": "NVIDIA Cosmos",
@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "Seu agente se lembra de cada visitante em todos os dispositivos e sessões. Conecte-se às suas próprias fontes de dados ou use a memória vetorial integrada.",
 		"your_agents_don_t_just_talk_they": "Seus agentes não apenas conversam. <em>Eles negociam.</em>",
 		"your_ai_deserves_a_body": "Sua IA merece<br>um <em>corpo.</em>",
-		"your_visitors_walk_together": "Seus visitantes andam<br><em>juntos.</em>"
+		"your_visitors_walk_together": "Seus visitantes andam<br><em>juntos.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Pague por chamada</span> <span class=\"stack-card-desc\">Micropagamentos USDC nativos em HTTP. Cobrança por skill, mensagem ou sessão. Taxa de 2,5% da plataforma.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>Taxa de 2,5% da plataforma</strong>: você fica com o resto de cada pagamento",
+		"charge_per_chat_get_paid_in_usdc": "Cobre por chat. Receba em USDC.",
+		"charge_per_chat_paid_in_usdc": "Cobre por chat.<br><em>Receba em USDC.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "Bloqueie skills com <span data-term=\"pay-per-call\">pagamento por chamada (micropagamentos)</span> USDC. A taxa da plataforma é 2,5%, e você fica com o resto. Acompanhe os ganhos em tempo real no seu dashboard.",
+		"pay_per_call_open_http_protocol_fee": "Pagamento por chamada é um protocolo de pagamento HTTP aberto: seu agente responde com status 402 e o visitante paga em USDC antes de desbloquear suas skills. A taxa da plataforma é 2,5%, e você fica com o resto."
 	},
 	"home_connect": {
 		"auth_failed_body": "Os tokens ficam um por linha e são fáceis de cortar ao copiar. Crie um novo em {{path}} e cole a string inteira.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "Habilidades pagas x402",
 		"x402_paid_skills_0_platform_fee": "Habilidades pagas x402 (taxa de plataforma de 0%)",
 		"yes_the_x402_protocol_lets_you_charge": "Sim. O protocolo x402 permite que você cobre por invocação de habilidade (por turno de chat, por geração, por chamada de API) em USDC. Durante o beta, você mantém 100% da receita. Após o beta, a taxa da plataforma é de 2,9% no plano Pro e negociável no plano Enterprise.",
-		"you_re_pro": "Você é Pro"
+		"you_re_pro": "Você é Pro",
+		"110_plus_custom": "110+ mais customizados",
+		"default_rig_110_animation_clips": "Rig padrão + 110+ clips de animação",
+		"everything_unlimited_agents_embeds_10_avatars": "Tudo: agentes e embeds ilimitados, voz, animação, mocap, AR, x402 skills pagas, o dashboard e a API. O plano grátis guarda até 10 avatares customizados. Não estamos medindo chats, views ou embeds durante o beta, porque queremos ver como as pessoas realmente usam a plataforma antes de traçar as linhas de preço.",
+		"unlimited_agents_10_custom_avatars": "Agentes ilimitados + 10 avatares customizados",
+		"unlimited_agents_500_custom_avatars": "Agentes ilimitados + 500 avatares customizados",
+		"x402_paid_skills_2_5_platform_fee": "x402 skills pagas (taxa de 2,5% da plataforma)",
+		"yes_x402_charge_per_skill_2_5_fee": "Sim. O protocolo x402 permite cobrar por invocação de skill (por turno de chat, por geração, por chamada de API) em USDC. A taxa da plataforma é 2,5% sobre skills pagas e vendas no marketplace, e você fica com o resto. Taxas Enterprise são negociáveis."
 	},
 	"print_insert": {
 		"meta_description": "Ferramenta do operador: o cartão de certificado pronto para impressão que vai na caixa com uma impressão física three.ws.",
@@ -22773,6 +22786,7 @@
 		"d_herald": "Entregue uma mensagem pessoalmente: um personagem 3D aparece na sua página e conta ao usuário o que aconteceu. SDK aberto, uma linha de código, uma alternativa acessível e um CLI que avisa quando sua construção termina.",
 		"d_hero_demo": "Um palco cinematográfico 3D para agentes three.ws: um avatar iluminado centrado no espaço profundo sobre anéis brilhantes concêntricos, um campo de estrelas flutuante e um suave efeito de bloom, com paralaxe de ponteiro e um trocador de avatares ao vivo. Seguro para movimento.",
 		"d_holo": "Um adesivo holográfico ao vivo renderizado no seu navegador: incline-o com o ponteiro, descole o canto, troque os adesivos, corte seu próprio texto e baixe o quadro como PNG. Totalmente procedural, sem ativos.",
+		"d_home": "A three.ws porta de entrada: o pitch, demos de agentes ao vivo e um começo para cada fluxo, de criar um agente 3D a embedá-lo em qualquer site.",
 		"d_hydrate": "Pegue um agente existente na blockchain (ERC-8004 / Solana) e anexe um corpo 3D, voz e habilidades.",
 		"d_ibm_hello": "A página de parceria IBM × three.ws: como a identidade do agente three.ws, as trilhas de pagamento x402 e os servidores MCP se integram ao IBM watsonx e ao ecossistema IBM x402. Uma vitrine autossuficiente que permanece editável ao vivo após a publicação.",
 		"d_ibm_x402_demo": "Uma demonstração de micropagamento x402 autossuficiente: pague $0.001 USDC da sua própria carteira: MetaMask na Base ou Phantom em Solana: para chamar uma API de dados three.ws real. Assista ao desafio HTTP 402 ao vivo, assine uma autorização sem gás e veja o recibo de liquidação na blockchain. Sem backend, sem conta; construído como a face pública da parceria IBM × three.ws.",

@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "您的代理會記住每位訪客在不同設備和會話中的記錄。可連接到您自己的數據來源或使用內建的向量記憶。",
 		"your_agents_don_t_just_talk_they": "您的代理不僅僅是說話。<em>它們進行交易。</em>",
 		"your_ai_deserves_a_body": "您的 AI 值得<br>一個 <em>身體。</em>",
-		"your_visitors_walk_together": "您的訪客一起走<br><em>。</em>"
+		"your_visitors_walk_together": "您的訪客一起走<br><em>。</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">依呼叫付費</span> <span class=\"stack-card-desc\">HTTP 原生 USDC 微額支付。依技能、訊息或工作階段計費。平台手續費 2.5%。</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>平台手續費 2.5%</strong>：其餘款項全數歸你",
+		"charge_per_chat_get_paid_in_usdc": "按聊天收費。以 USDC 入帳。",
+		"charge_per_chat_paid_in_usdc": "按聊天收費。<br><em>以 USDC 入帳。</em>",
+		"gate_skills_pay_per_call_2_5_fee": "以 <span data-term=\"pay-per-call\">依呼叫付費 (微額支付)</span> USDC 付款鎖定技能。平台手續費 2.5%，其餘款項全數歸你。即時從儀表板追蹤收益流入。",
+		"pay_per_call_open_http_protocol_fee": "依呼叫付費是開放的 HTTP 支付協定：你的 Agent 回應 402 狀態碼，訪客以 USDC 支付即可解鎖技能。平台手續費 2.5%，其餘款項全數歸你。"
 	},
 	"home_connect": {
 		"auth_failed_body": "權杖每行一個，複製時易被截斷。在 {{path}} 建立新的，然後貼上完整字串。",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "x402付費技能",
 		"x402_paid_skills_0_platform_fee": "x402付費技能（0%平台費用）",
 		"yes_the_x402_protocol_lets_you_charge": "是的。x402協議允許您按技能調用（每次聊天輪次、每次生成、每次API調用）收費，並在USDC中進行。在測試版期間，您保留100%的收入。測試版結束後，平台費用為專業版的2.9%，企業版可協商。",
-		"you_re_pro": "您是專業版"
+		"you_re_pro": "您是專業版",
+		"110_plus_custom": "110+ 另加自訂",
+		"default_rig_110_animation_clips": "預設骨架 + 110+ 動畫片段",
+		"everything_unlimited_agents_embeds_10_avatars": "全功能：無限制 Agent 與嵌入、語音、動畫、動作捕捉、AR、x402 付費技能、儀表板與 API。免費方案最多可儲存 10 個自訂虛擬形象。Beta 期間我們不對聊天、瀏覽或嵌入計量，因為我們想先觀察大家實際如何使用平台，再訂定定價策略。",
+		"unlimited_agents_10_custom_avatars": "無限制 Agent + 10 個自訂虛擬形象",
+		"unlimited_agents_500_custom_avatars": "無限制 Agent + 500 個自訂虛擬形象",
+		"x402_paid_skills_2_5_platform_fee": "x402 付費技能 (平台手續費 2.5%)",
+		"yes_x402_charge_per_skill_2_5_fee": "沒錯。x402 協定讓你能按技能調用收費 (每輪對話、每次生成、每次 API 呼叫)，以 USDC 結算。付費技能與市集銷售抽 2.5% 平台手續費，其餘款項全數歸你。企業方案費率可議。"
 	},
 	"print_insert": {
 		"meta_description": "操作工具：與three.ws實體印刷品一起放入盒中的印刷就緒證書卡。",
@@ -22773,6 +22786,7 @@
 		"d_herald": "親自傳遞消息：3D角色走上您的頁面，告訴用戶發生了什麼。開放的SDK、一行代碼、一個可訪問的後備方案，以及一個在構建完成時發佈的CLI。",
 		"d_hero_demo": "一個為three.ws代理人設計的電影級3D英雄舞台：一個照亮的虛擬形象位於深空中，周圍環繞著同心發光環、漂浮的星空和柔和的光暈，具有指針視差和實時虛擬形象切換。運動安全。",
 		"d_holo": "在您的瀏覽器中渲染的實時全息箔貼紙：用指針傾斜、撕下角落、切換箔片、自定義文本並將框架下載為PNG。完全程序化，無需資產。",
+		"d_home": "three.ws 門面：產品定位、即時 Agent 示範，以及從建立 3D Agent 到嵌入任意網站的各項流程入口。",
 		"d_hydrate": "將現有的鏈上代理人 (ERC-8004 / Solana) 附加3D身體、聲音和技能。",
 		"d_ibm_hello": "IBM × three.ws合作夥伴頁面：three.ws的代理人身份、x402支付通道和MCP伺服器如何與IBM watsonx和IBM x402生態系統集成。自包含的展示，發布後仍可實時編輯。",
 		"d_ibm_x402_demo": "一個自包含的x402微支付演示：從您的錢包支付$0.001 USDC：在Base上的MetaMask或Solana上的Phantom：調用真實的three.ws數據API。觀看實時HTTP 402挑戰，簽署無燃料授權，並查看鏈上結算收據。無後端，無需帳戶；作為IBM × three.ws合作夥伴的公共面孔構建。",

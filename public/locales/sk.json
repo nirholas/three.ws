@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "Váš agent si pamätá každého návštevníka naprieč zariadeniami a reláciami. Prepojte sa na svoje vlastné zdroje dát alebo použite vstavanú vektorovú pamäť.",
 		"your_agents_don_t_just_talk_they": "Vaši agenti nehovoria len. <em>Obchodujú.</em>",
 		"your_ai_deserves_a_body": "Vaša AI si zaslúži<br>telo <em>.</em>",
-		"your_visitors_walk_together": "Vaši návštevníci chodia<br><em>spoločne.</em>"
+		"your_visitors_walk_together": "Vaši návštevníci chodia<br><em>spoločne.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Platba za volanie</span> <span class=\"stack-card-desc\">HTTP-natívne USDC mikropredplatné. Fakturujte za zručnosť, správu alebo reláciu. 2,5 % platformový poplatok.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>2,5 % platformový poplatok</strong>: zvyšok každej platby si necháte vy",
+		"charge_per_chat_get_paid_in_usdc": "Vyúčtujte za chat. Dostanete platu v USDC.",
+		"charge_per_chat_paid_in_usdc": "Vyúčtujte za chat.<br><em>Dostanete platu v USDC.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "Zamknite zručnosti za <span data-term=\"pay-per-call\">platbu za volanie (mikropredplatné)</span> USDC platby. Platformový poplatok je 2,5 %, zvyšok si necháte vy. Sledujte príjmy v reálnom čase v dashboardu.",
+		"pay_per_call_open_http_protocol_fee": "Platba za volanie je otvorený HTTP platobný protokol: váš agent odpovie stavovým kódom 402 a návštevníci zaplatia v USDC pred odomknutím vašich zručností. Platformový poplatok je 2,5 %, zvyšok si necháte vy."
 	},
 	"home_connect": {
 		"auth_failed_body": "Tokeny sú po jednom na riadku a ľahko sa sekú pri kopírovaní. Vytvorte nový pod {{path}} a vložte celý reťazec.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "x402 platené zručnosti",
 		"x402_paid_skills_0_platform_fee": "x402 platené zručnosti (0% poplatok za platformu)",
 		"yes_the_x402_protocol_lets_you_charge": "Áno. Protokol x402 vám umožňuje účtovať za každé vyvolanie zručnosti (za každé kolo chatu, za každú generáciu, za každý API hovor) v USDC. Počas bety si ponecháte 100% príjmu. Po bete je poplatok za platformu 2,9% na Pro a dohodnuteľný na Enterprise.",
-		"you_re_pro": "Ste Pro"
+		"you_re_pro": "Ste Pro",
+		"110_plus_custom": "110+ plus custom",
+		"default_rig_110_animation_clips": "Predvolený rig + 110+ animačných klipov",
+		"everything_unlimited_agents_embeds_10_avatars": "Všetko: neobmedzené agenti a embedy, hlas, animácia, mocap, AR, x402 platené zručnosti, dashboard a API. Free plán ukladá až 10 vlastných avatarov. V beta neobmedzujeme chaty, zobrazenia ani embedy, lebo chceme vidieť, ako ľudia platformu reálne používajú, kým nenastavíme cenníkový model.",
+		"unlimited_agents_10_custom_avatars": "Neobmedzené agenti + 10 vlastných avatarov",
+		"unlimited_agents_500_custom_avatars": "Neobmedzené agenti + 500 vlastných avatarov",
+		"x402_paid_skills_2_5_platform_fee": "x402 platené zručnosti (2,5 % platformový poplatok)",
+		"yes_x402_charge_per_skill_2_5_fee": "Áno. x402 protokol vám umožňuje vyúčtovať za každé volanie zručnosti (za chatový ťah, generovanie, API volanie) v USDC. Platformový poplatok je 2,5 % na platených zručnostiach a predajoch na markete, zvyšok si necháte vy. Firemné sadzby sú dohodovateľné."
 	},
 	"print_insert": {
 		"meta_description": "Nástroj pre operátora: certifikačná karta pripravená na tlač, ktorá ide do krabice s three.ws fyzickým výtlačkom.",
@@ -22773,6 +22786,7 @@
 		"d_herald": "Doručte správu osobne: 3D postava vstúpi na vašu stránku a povie používateľovi, čo sa stalo. Otvorený SDK, jeden riadok kódu, prístupná záloha a CLI, ktoré oznamuje, keď sa váš build dokončí.",
 		"d_hero_demo": "Kinematografická 3D hrdinská scéna pre agentov three.ws: osvetlený avatar v hlbokom vesmíre nad koncentrickými žiariacimi prstencami, plávajúce hviezdne pole a jemný bloom, s parallaxom ukazovateľa a živým prepínačom avatarov. Bezpečné pre pohyb.",
 		"d_holo": "Živá holografická fóliová nálepka zobrazená vo vašom prehliadači: naklonte ju pomocou kurzora, odlepte roh, prepínajte fólie, vystrihnite vlastný text a stiahnite rám ako PNG. Úplne procedurálne, bez aktív.",
+		"d_home": "three.ws hlavná stránka: pitch, live demá agentov a štart do každého flow, od vytvorenia 3D agenta po embed na akýkoľvek web.",
 		"d_hydrate": "Vezmite existujúceho on-chain agenta (ERC-8004 / Solana) a pripojte 3D telo, hlas a zručnosti.",
 		"d_ibm_hello": "Stránka partnerstva IBM × three.ws: ako sa identita agenta three.ws, platobné dráhy x402 a servery MCP integrujú s IBM watsonx a ekosystémom IBM x402. Samostatná ukážka, ktorá zostáva živou editovateľnou aj po publikovaní.",
 		"d_ibm_x402_demo": "Samostatná ukážka mikropaymentu x402: zaplaťte $0.001 USDC z vašej vlastnej peňaženky: MetaMask na Base alebo Phantom na Solana: na volanie skutočného three.ws dátového API. Sledujte živú HTTP 402 výzvu, podpíšte bezplynovú autorizáciu a pozrite si potvrdenie o vyrovnaní na reťazci. Žiadny backend, žiadny účet; postavené ako verejná tvár partnerstva IBM × three.ws.",

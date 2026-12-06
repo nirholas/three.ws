@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "Agentingiz qurilmalar va sessiyalar bo'ylab har bir tashrifchini eslab qoladi. O'zingizning ma'lumot manbalaringizga ulang yoki o'rnatilgan vektor xotirasidan foydalaning.",
 		"your_agents_don_t_just_talk_they": "Agentlaringiz shunchaki gaplashmaydi. <em>Ular savdo qiladi.</em>",
 		"your_ai_deserves_a_body": "Sizning sun'iy intellektingiz <br>tanaga<em> loyiqdir.</em>",
-		"your_visitors_walk_together": "Tashrifchilaringiz <br><em>birga yurishadi.</em>"
+		"your_visitors_walk_together": "Tashrifchilaringiz <br><em>birga yurishadi.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Chaqiruvga to'lov</span> <span class=\"stack-card-desc\">HTTP-asosiy USDC mikrotulovlar. Har bir ko'nikma, xabar yoki sessiya uchun to'lov. 2.5% platforma komissiyasi.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>2.5% platforma komissiyasi</strong>: qolgan har bir to'lov sizniki",
+		"charge_per_chat_get_paid_in_usdc": "Har bir suhbat uchun to'lov. USDC da to'lov oling.",
+		"charge_per_chat_paid_in_usdc": "Har bir suhbat uchun to'lov.<br><em>USDC da to'lov oling.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "Ko'nikmalarni <span data-term=\"pay-per-call\">chaqiruvga to'lov (mikrotulovlar)</span> USDC to'lovlari orqali cheklang. Platforma komissiyasi 2.5%, qolgani sizniki. Daromadlarni dashboarddan real vaqtda kuzating.",
+		"pay_per_call_open_http_protocol_fee": "Chaqiruvga to'lov — ochiq HTTP to'lov protokoli: agentingiz 402 status kodi bilan javob beradi, va foydalanuvchilar ko'nikmalarni ochish uchun USDC da to'lov qiladi. Platforma komissiyasi 2.5%, qolgani sizniki."
 	},
 	"home_connect": {
 		"auth_failed_body": "Tokenlar har bir qatorda bir bir, nusxa olishda oson qisqartiriladi. {{path}} da yangisini yarating, keyin butun satrni nusxalab qo'ying.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "x402 pullik koʻnikmalar",
 		"x402_paid_skills_0_platform_fee": "x402 pullik koʻnikmalar (0% platforma toʻlovi)",
 		"yes_the_x402_protocol_lets_you_charge": "Ha. x402 protokoli har bir mahorat chaqiruvi (har bir chat navbati, generatsiya, API chaqiruvi uchun) USDCda toʻlov olish imkonini beradi. Beta davrida daromadning 100% sizda qoladi. Beta tugagandan soʻng, platforma toʻlovi Pro uchun 2.9% va Enterprise uchun kelishuv asosida boʻladi.",
-		"you_re_pro": "Siz Pro'siz"
+		"you_re_pro": "Siz Pro'siz",
+		"110_plus_custom": "110+ va maxsus",
+		"default_rig_110_animation_clips": "Standart rig + 110+ animatsiya klipalari",
+		"everything_unlimited_agents_embeds_10_avatars": "Hammasi: cheksiz agentlar va embedlar, ovoz, animatsiya, mokap, AR, x402 to'lovli ko'nikmalar, dashboard va API. Bepul reja 10 tagacha maxsus avatarni saqlaydi. Biz chatlar, ko'rishlar yoki embedlarni betada metrik qilmaymiz, chunki oldin odamlar platformadan qanday foydalanishini ko'rmoqchimiz.",
+		"unlimited_agents_10_custom_avatars": "Cheksiz agentlar + 10 maxsus avatar",
+		"unlimited_agents_500_custom_avatars": "Cheksiz agentlar + 500 maxsus avatar",
+		"x402_paid_skills_2_5_platform_fee": "x402 to'lovli ko'nikmalar (2.5% platforma komissiyasi)",
+		"yes_x402_charge_per_skill_2_5_fee": "Ha. x402 protokoli ko'nikma chaqiruvi (har bir suhbat aylanishi, har bir generatsiya, har bir API chaqiruvi) uchun USDC da to'lov qo'yish imkonini beradi. To'lovli ko'nikmalar va bozor savdolari ustidan platforma komissiyasi 2.5%, qolgani sizniki. Korporativ narxlar muzokara qilinadi."
 	},
 	"print_insert": {
 		"meta_description": "Operator vositasi: three.ws jismoniy chop etish bilan birga qutiga joylashadigan chop etishga tayyor sertifikat kartasi.",
@@ -22773,6 +22786,7 @@
 		"d_herald": "Xabarni shaxsan yetkazish: 3D xarakter sizning sahifangizga kirib, foydalanuvchiga nima bo'lganini aytadi. Ochiq SDK, bitta kod qatori, mavjud bo'lgan zaxira va qurilmangiz tugagach, e'lon qiladigan CLI.",
 		"d_hero_demo": "three.ws agentlari uchun kinomuzik 3D qahramon sahnasi: konsentrik yoritilgan halqalar ustida chuqur kosmosda joylashgan yoritilgan avatar, suzuvchi yulduzlar maydoni va yumshoq gullash, ko'rsatkich parallaxi va jonli avatar almashtirgich. Harakatga xavfsiz.",
 		"d_holo": "Brauzeringizda tasvirlangan jonli golografik folga stiker: uni ko'rsatkichingiz bilan burang, burchagini qirqing, folgalarni almashtiring, o'z matningizni die-cut qiling va ramkani PNG sifatida yuklab oling. To'liq protsedural, hech qanday aktivlar yo'q.",
+		"d_home": "three.ws ning asosiy sahifasi: taklif, jonli agent namunalari va 3D agent yaratishdan uni istalgan veb-saytga joylashgacha bo'lgan barcha yo'llar boshlanishi.",
 		"d_hydrate": "Mavjud on-chain agentni (ERC-8004 / Solana) olib, 3D tanasi, ovozi va ko'nikmalarini qo'shing.",
 		"d_ibm_hello": "IBM × three.ws hamkorlik sahifasi: three.ws agent identifikatori, x402 to'lov tizimlari va MCP serverlarining IBM watsonx va IBM x402 ekotizimi bilan integratsiyasi. Noshirlikdan keyin jonli tahrir qilinadigan o'z-o'zidan joylashtirilgan ko'rgazma.",
 		"d_ibm_x402_demo": "O'z-o'zidan x402 mikroto'lov namoyishi: $0.001 USDC ni o'z hamyoningizdan to'lang: Base'dagi MetaMask yoki Solana da Phantom: haqiqiy three.ws ma'lumot API'sini chaqirish uchun. Jonli HTTP 402 chaqiruvini tomosha qiling, gazsiz ruxsatnomani imzolang va on-chain to'lov kvitansiyasini ko'ring. Backend yo'q, hisob yo'q; IBM × three.ws hamkorligining jamoatchilikka ochiq qismi sifatida qurilgan.",

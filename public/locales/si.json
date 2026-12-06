@@ -549,7 +549,7 @@
 		"agent_profile_system_prompt": "නියෝජිත පැතිකඩ (පද්ධති විමසුම)",
 		"agent_s_x_handle_public_optional": "නියෝජිතයාගේ X හැන්ඩලය (පොදු, විකල්ප)",
 		"agent_token": "නියෝජිත ටෝකනය",
-		"allowed_intents": "",
+		"allowed_intents": "එය පිළිතුරු දෙන විට ක්‍රියාත්මක කළ හැකි කටයුතු",
 		"allowed_origins_one_per_line_for_any": "අවසර ලත් මූලයන් (එක් පේළියකට එකක්, ඕනෑම එකක් සඳහා *)",
 		"alpha_hunt": "ඇල්ෆා හන්ට්",
 		"alpha_hunt_2": "ඇල්ෆා හන්ට්",
@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "ඔබේ නියෝජිතයා උපාංග සහ සැසි හරහා සෑම අමුත්තෙකුම මතක තබා ගනී. ඔබේම දත්ත මූලාශ්‍ර සමඟ සම්බන්ධ වන්න හෝ ගොඩනඟන ලද දෛශික මතකය භාවිතා කරන්න.",
 		"your_agents_don_t_just_talk_they": "ඔබේ නියෝජිතයන් කතා පමණක් කරන්නේ නැත. <em>ඔවුන් වෙළඳාම් කරයි.</em>",
 		"your_ai_deserves_a_body": "ඔබේ AI හට<br>ශරීරයක්<em> ලැබිය යුතුය.</em>",
-		"your_visitors_walk_together": "ඔබේ අමුත්තන් <br><em>එකට ගමන් කරයි.</em>"
+		"your_visitors_walk_together": "ඔබේ අමුත්තන් <br><em>එකට ගමන් කරයි.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">කෝල් එකක් සඳහා ගෙවීම</span> <span class=\"stack-card-desc\">HTTP-මූලික USDC සුළු ගෙවීම්. කුසලතාව, පණිවුඩය, හෝ සැසියක් වලට ගෙවීම් කරන්න. 2.5% වෙනත් ප්ලැට්ෆෝම් ප්රශ්නය.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>2.5% platform fee</strong>: ඔබට සියලුම ගෙවීම්වලින් ඉතිරි ක්‍රමය ලැබේ",
+		"charge_per_chat_get_paid_in_usdc": "චැට් එකක් සඳහා ගෙවන්න. USDC හරහා ගෙවීම් ලැබන්න.",
+		"charge_per_chat_paid_in_usdc": "චැට් එකක් සඳහා ගෙවන්න.<br><em>USDC හරහා ගෙවීම් ලැබන්න.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "<span data-term=\"pay-per-call\">pay-per-call (micropayments)</span> USDC ගෙවීම් හරහා ශිල්ප වෙළඳ කරන්න. Platform fee එක 2.5%, ඉතිරි ක්‍රමය ඔබට. ඔබේ dashboard එකෙන් real-time වශයෙන් earnings බලන්න.",
+		"pay_per_call_open_http_protocol_fee": "Pay-per-call යනු විවෘත HTTP payment protocol එකකි: ඔබේ agent එක 402 status code එකක් සමඟ respond කරනවා, visitors USDC හරහා ගෙවනවා ඔබේ skills unlock කරගත හැකි වෙනවා. Platform fee එක 2.5%, ඉතිරි ක්‍රමය ඔබට."
 	},
 	"home_connect": {
 		"auth_failed_body": "ටෝකන් එක්ක පෙන්වනවා හා පිටපත් කිරීමට පහසුවේ. {{path}} යටතේ නව එකක් හදන්න, පසුව සම්පූර්ණ රේඛාව ඇතුළත් කරන්න.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "x402 ගෙවන ලද කුසලතා",
 		"x402_paid_skills_0_platform_fee": "x402 ගෙවන ලද කුසලතා (0% වේදිකා ගාස්තුව)",
 		"yes_the_x402_protocol_lets_you_charge": "ඔව්. x402 ප්‍රොටෝකෝලය මඟින් ඔබට එක් කුසලතා කැඳවීමකට (එක් කතාබස් වාරයකට, එක් උත්පාදනයකට, එක් API ඇමතුමකට) USDC වලින් අය කිරීමට ඉඩ සලසයි. බීටා කාලය තුළ ඔබ ආදායමෙන් 100% ක් තබා ගනී. බීටා වලින් පසු වේදිකා ගාස්තුව Pro සඳහා 2.9% ක් වන අතර Enterprise සඳහා සාකච්ඡා කළ හැක.",
-		"you_re_pro": "ඔබ Pro"
+		"you_re_pro": "ඔබ Pro",
+		"110_plus_custom": "110+ plus custom",
+		"default_rig_110_animation_clips": "මූලික රිග් + 110ක් වඩා අනිමේෂන් ක්ලිප්ස්",
+		"everything_unlimited_agents_embeds_10_avatars": "සියලුම: unlimited agents and embeds, voice, animation, mocap, AR, x402 paid skills, the dashboard, and the API. Free plan එකේ 10 custom avatars දක්වා store කර හැකිය. Beta කාලයේදී chats, views or embeds meter කරන්නේ නැහැ, මෙන්න මේ platform එක මෙහෙයුම් කරන ආකාරය බලන්න ඕන නිසා pricing lines දැමීමට පෙර.",
+		"unlimited_agents_10_custom_avatars": "අසීමිත එජන්ට්ස් + 10 විශේෂ අවතාර",
+		"unlimited_agents_500_custom_avatars": "අසීමිත එජන්ට්ස් + 500 විශේෂ අවතාර",
+		"x402_paid_skills_2_5_platform_fee": "x402 සහන ස්කිල්ස් (2.5% වෙන්දා ප්‍රතිශතය)",
+		"yes_x402_charge_per_skill_2_5_fee": "Yes. x402 protocol එක skill invocation එකක් සඳහා charge කරගත හැකි වේ (per chat turn, per generation, per API call) USDC හරහා. Platform fee එක 2.5% paid skills සහ marketplace sales වලට, ඉතිරි ක්‍රමය ඔබට. Enterprise rates negotiable වේ."
 	},
 	"print_insert": {
 		"meta_description": "මෙහෙයුම් මෙවලම: three.ws භෞතික මුද්‍රණයක් සමඟ පෙට්ටියට ඇතුළත් කරන මුද්‍රණ සනාථ පත්‍රය.",
@@ -22773,6 +22786,7 @@
 		"d_herald": "පණිවිඩයක් පුද්ගලිකව ලබා දෙන්න: 3D චරිතයක් ඔබේ පිටුවට ඇවිත් පරිශීලකයාට සිදු වූ දේ කියයි. විවෘත SDK, එක් පේළියක කේතයක්, පහසු ප්‍රතිස්ථානයක්, සහ ඔබගේ ගොඩනැගීම අවසන් වූ විට ප්‍රකාශ කරන CLI එකක්.",
 		"d_hero_demo": "three.ws ඒජන්ට් සඳහා සිනමාත්මක 3D වීර මට්ටමක්: ගැඹුරු අවකාශයේ මැද පිහිටි ආලෝකමත් අවතාරයක්, වටරවුම් දීප්තිමත් රිංගු, පාවෙන තාරකා ක්ෂේත්‍රයක් සහ මෘදු බ්ලූම් සමඟ, පෝයින්ටර් පරාලැක්ස් සහ සජීවී අවතාර මාරුවීමක්. චලන-ආරක්ෂිතයි.",
 		"d_holo": "ඔබේ බ්‍රවුසරයේ සජීවී හොලෝග්‍රාෆික් ෆොයිල් ස්ටිකරයක්: පෝයින්ටරයෙන් වංගුව හැරවන්න, කෝණය ඉවතට ගන්න, ෆොයිල් මාරු කරන්න, ඔබේම පෙළ ඩයි-කට් කරන්න, PNG ලෙස ෆ්‍රේම් බාගන්න. සම්පූර්ණයෙන්ම ක්‍රමෝපායික, කිසිදු දේපළක් නැත.",
+		"d_home": "three.ws front door: the pitch, live agent demos, සහ සියලු flows සඳහා ආරම්භය, 3D agent එකක් හදාගැනීමෙන් ආරම්භ කර එය කිසිවෙකුටම website එකක embed කිරීම දක්වා.",
 		"d_hydrate": "පවතින ඔන්-චේන් ඒජන්ට් (ERC-8004 / Solana) ගෙන 3D ශරීරයක්, හඬක් සහ කුසලතා එක් කරන්න.",
 		"d_ibm_hello": "IBM × three.ws හවුල් පිටුව: three.ws'ගේ ඒජන්ට් හැඳුනුම්පත, x402 ගෙවීම් මාර්ග, සහ MCP සේවාදායක IBM watsonx හා IBM x402 පරිසර සමඟ ඒකාබද්ධ කිරීම. ප්‍රකාශයට පසුද සජීවී සංස්කරණය කළ හැකි ස්වයං-සම්පූර්ණ ප්‍රදර්ශනයක්.",
 		"d_ibm_x402_demo": "ස්වයංක්‍රීය x402 සුළුගෙවීම් ඩෙමෝවක්: ඔබේම පසුබැසීමෙන් $0.001 USDC ගෙවන්න: Base හි MetaMask හෝ Solana හි Phantom භාවිතයෙන්: සැබෑ three.ws දත්ත API එකක් ඇමතුම් කිරීමට. සජීවී HTTP 402 අභියෝගය නරඹන්න, ගෑස් රහිත අනුමැතියකට අත්සන් කරන්න, සහ ඔන්-චේන් නිකුත් කිරීමේ ලැබීම් බලන්න. පසුබැසීමක් නැත, ගිණුමක් නැත; IBM × three.ws හවුල්කාරිත්වයේ මහජන මුහුණුවර ලෙස නිර්මාණය කරන ලදි.",
