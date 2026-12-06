@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "Umboðsmaðurinn þinn man eftir hverjum gesti yfir tæki og lotur. Tengdu við eigin gagnagjafa eða notaðu innbyggt vektorminni.",
 		"your_agents_don_t_just_talk_they": "Umboðsmennirnir þínir tala ekki bara. <em>Þeir versla.</em>",
 		"your_ai_deserves_a_body": "Gervigreindin þín á skilið<br>líkama.<em></em>",
-		"your_visitors_walk_together": "Gestir þínir ganga<br><em>saman.</em>"
+		"your_visitors_walk_together": "Gestir þínir ganga<br><em>saman.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Greiða per kalli</span> <span class=\"stack-card-desc\">HTTP-nætt USDC smágreiðslur. Reiknaðu út per hæfni, skilaboð eða session. 2,5% vinnslugjald.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>2,5% vinnslugjald</strong>: þú heldur restin af hverri greiðslu",
+		"charge_per_chat_get_paid_in_usdc": "Greiða per spjall. Fáðu greitt í USDC.",
+		"charge_per_chat_paid_in_usdc": "Greiða per spjall.<br><em>Fáðu greitt í USDC.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "Lokaðu hæfni fyrir <span data-term=\"pay-per-call\">greiðslu per kalli (smágreiðslur)</span> USDC greiðslur. Vinnslugjaldið er 2,5%, og þú heldur restin. Fylgdu tekjum í rauntíma frá stjórnborðið.",
+		"pay_per_call_open_http_protocol_fee": "Greiðsla per kalli er opið HTTP greiðsluprotocol: agentinn þinn svarar með 402 stöðukóða og gestir greiða í USDC áður en hæfnin er opnuð. Vinnslugjaldið er 2,5%, og þú heldur restin."
 	},
 	"home_connect": {
 		"auth_failed_body": "Tæknitoken eru einn í línu og auðvelt að stytta við afritun. Búðu til nýjan undir {{path}}, síðan lestu inn heila strenginn.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "x402 greidd færni",
 		"x402_paid_skills_0_platform_fee": "x402 greidd færni (0% pallgjald)",
 		"yes_the_x402_protocol_lets_you_charge": "Já. x402 samskiptareglurnar gera þér kleift að rukka fyrir hverja færniákall (á hverja spjallbeygju, á hverja kynslóð, á hvert API kall) í USDC. Í beta-útgáfunni heldurðu 100% af tekjunum. Eftir beta-útgáfuna er pallgjaldið 2,9% á Pro og samningsatriði á Enterprise.",
-		"you_re_pro": "Þú ert Pro"
+		"you_re_pro": "Þú ert Pro",
+		"110_plus_custom": "110+ ásamt sérstillingum",
+		"default_rig_110_animation_clips": "Sjálfgefið rigg + 110+ hreyfimyndabitar",
+		"everything_unlimited_agents_embeds_10_avatars": "Allt: ótakmarkaðir agents og innsetningar, raddir, hreyfimyndir, mocap, AR, x402 greiddar hæfnir, stjórnborðið og API. Ókeypis áætlunin geymir upp í 10 sérsniðin avatars. Við mælum ekki spjöll, skoðanir eða innsetningar á beta-tíma, þar sem við viljum sjá hvernig fólk notar rauntíma áður en við dragum verðlínur.",
+		"unlimited_agents_10_custom_avatars": "Ótakmarkaðir agents + 10 sérsniðin avatars",
+		"unlimited_agents_500_custom_avatars": "Ótakmarkaðir agents + 500 sérsniðin avatars",
+		"x402_paid_skills_2_5_platform_fee": "x402 greiddar hæfnir (2,5% vinnslugjald)",
+		"yes_x402_charge_per_skill_2_5_fee": "Já. x402 protocolið leyfir þér að taka gjald per hæfniaðgerð (per spjallhreyfing, per framleiðsla, per API-kall) í USDC. Vinnslugjaldið er 2,5% á greiddum hæfnum og markaðssölum, og þú heldur restin. Viðskiptaverd er umræðanlegt."
 	},
 	"print_insert": {
 		"meta_description": "Aðgerðartól: prentvæn vottunarkort sem fer í kassan með three.ws líkamlegu prenti.",
@@ -22773,6 +22786,7 @@
 		"d_herald": "Sendu skilaboð persónulega: 3D persóna gengur inn á síðuna þína og segir notandanum hvað gerðist. Opin SDK, ein lína af kóða, aðgengilegt varafall, og CLI sem tilkynnir þegar byggingin þín klárast.",
 		"d_hero_demo": "Kvikmyndalegt 3D hetjusvið fyrir three.ws agentana: lýst avatar í miðju djúprýmdar yfir samhliða glóandi hringi, fljótandi stjörnuheim, og mjúkur blómstrandi, með bendil parallax og lifandi avatar skiptara. Hreyfingaröryggt.",
 		"d_holo": "Lifandi holografísk folíusticker sýnd í vafranum þínum: hallaðu því með bendlinum, afhjúpaðu horn, skiptu um folíur, skera út eigin texta, og hlaða niður ramma sem PNG. Algjörlega ferlisskipt, engin eign.",
+		"d_home": "Framdyr three.ws: framsögnin, live agent sýningar og byrjun á hverju ferli, frá að búa til 3D agent til að innsetja hann á hvaða vefsíðu sem er.",
 		"d_hydrate": "Taktu núverandi on-chain agent (ERC-8004 / Solana) og tengdu 3D líkama, röddu, og hæfileika.",
 		"d_ibm_hello": "IBM × three.ws samstarfssíðan: hvernig three.ws's agenti auðkenni, x402 greiðsluleiðir, og MCP þjónar tengjast IBM watsonx og IBM x402 vistkerfinu. Sjálfstæð sýning sem er lifandi breytanleg eftir birtingu.",
 		"d_ibm_x402_demo": "Sjálfstæð x402 örgreiðslusýning: greiða $0.001 USDC úr eigin veski: MetaMask á Base eða Phantom á Solana: til að kalla raunverulegt three.ws gagna API. Fylgstu með lifandi HTTP 402 áskorun, undirritaðu gaslausa heimild, og sjáðu on-chain uppgjör kvittun. Engin bakenda, engin reikningur; byggt sem opin andlit IBM × three.ws samstarfsins.",

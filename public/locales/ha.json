@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "Wakilinka yana tuna kowane mai ziyara a duk na'urori da zaman. Haɗa zuwa tushen bayanan ku ko amfani da ƙwaƙwalwar vector da aka gina.",
 		"your_agents_don_t_just_talk_they": "Wakilanka ba kawai magana suke yi ba. <em>Suna ciniki.</em>",
 		"your_ai_deserves_a_body": "AI ɗinka ya cancanci <br>jiki.<em></em>",
-		"your_visitors_walk_together": "Masu ziyararka suna tafiya <br><em>tare.</em>"
+		"your_visitors_walk_together": "Masu ziyararka suna tafiya <br><em>tare.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "",
+		"2_5_platform_fee_keep_the_rest": "<strong>2.5% platform fee</strong>: ka biya karshe kowane kuɗi",
+		"charge_per_chat_get_paid_in_usdc": "Biya saboda tattaunawa. Samu kuɗi a USDC.",
+		"charge_per_chat_paid_in_usdc": "Biya saboda tattaunawa.<br><em>Samu kuɗi a USDC.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "Kiyaye ƙwarewa cikin <span data-term=\"pay-per-call\">pay-per-call (micropayments)</span> USDC biyayya. Fa'idar platform din ita ce 2.5%, kuma ka biya karshe. Dubi kuɗi da ke zo a cikin real-time daga dashboard ɗinka.",
+		"pay_per_call_open_http_protocol_fee": "Pay-per-call wani HTTP payment protocol mai buɗewa ne: agent ɗinka zai amsa da 402 status code kuma masu zuwa za su biya a USDC kafin su buɗe ƙwarewarka. Fa'idar platform din ita ce 2.5%, kuma ka biya karshe."
 	},
 	"home_connect": {
 		"auth_failed_body": "Tokena daya daga kowane layi da rahayi don copy. Samar da sabuwa a {{path}}, kuma saka dukan rubutun.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "x402 ƙwarewa masu biya",
 		"x402_paid_skills_0_platform_fee": "x402 ƙwarewa masu biya (0% kuɗin dandamali)",
 		"yes_the_x402_protocol_lets_you_charge": "Eh. Ka'idar x402 tana baka damar caji kowane amfani da ƙwarewa (kowane juyin taɗi, kowane samarwa, kowane kiran API) a cikin USDC. A lokacin beta, kana riƙe da 100% na kuɗin shiga. Bayan beta, kuɗin dandamali shine 2.9% akan Pro kuma ana iya tattaunawa akan Enterprise.",
-		"you_re_pro": "Kai Pro ne"
+		"you_re_pro": "Kai Pro ne",
+		"110_plus_custom": "110+ da custom",
+		"default_rig_110_animation_clips": "Rig na asali + 110+ klip na animasha",
+		"everything_unlimited_agents_embeds_10_avatars": "Duke: agents da embeds bila ainihin, murya, animation, mocap, AR, x402 paid skills, dashboard, kuma API. Free plan tana ajiye har 10 custom avatars. Ba mu ke kiyasta tattaunawa, views ko embeds a lokacin beta ba, saboda mu so mu gane yadda mutane ke amfani da platform din kafin mu sa kayan aikin farashi.",
+		"unlimited_agents_10_custom_avatars": "Agents bila ainihin + 10 custom avatars",
+		"unlimited_agents_500_custom_avatars": "Agents bila ainihin + 500 custom avatars",
+		"x402_paid_skills_2_5_platform_fee": "",
+		"yes_x402_charge_per_skill_2_5_fee": "I. x402 protocol yana ba da damar biya saboda kowane ƙwarewa (per chat turn, per generation, per API call) a USDC. Fa'idar platform din ita ce 2.5% kan paid skills da kasuwar, kuma ka biya karshe. Enterprise rates za a yi magana game su."
 	},
 	"print_insert": {
 		"meta_description": "Kayan aikin mai gudanarwa: katin shaidar da aka shirya don buga wanda ke cikin akwatin tare da three.ws buga jiki.",
@@ -22773,6 +22786,7 @@
 		"d_herald": "Isar da saƙo a kai tsaye: wani hali na 3D yana shiga shafinka yana faɗa wa mai amfani abin da ya faru. Open SDK, layin lamba guda, madadin da za a iya samun dama, da CLI wanda ke sanar da lokacin da ginin ka ya ƙare.",
 		"d_hero_demo": "Wani mataki na 3D mai ban sha'awa don wakilan three.ws: wani avatar mai haske a tsakiya a cikin sararin samaniya mai zurfi a kan zobe masu haske, wani filin taurari mai yawo, da kyakkyawan haske, tare da parallax na nuni da mai canza avatar na gaske. Tabbatar da motsi.",
 		"d_holo": "Wani takardar holographic mai haske da aka fassara a cikin burauzarka: juya shi tare da mai nuni, cire kusurwar, canza takardu, yanke rubutunka, da sauke fuskokin a matsayin PNG. Cikakken tsari, babu kadarorin.",
+		"d_home": "three.ws kofar gida: matakin, live agent demos, kuma farawa a kowane hanyar, daga samar da 3D agent zuwa embedding shi a kowane website.",
 		"d_hydrate": "Karɓi wakili na kan-chain da ke akwai (ERC-8004 / Solana) kuma haɗa jiki na 3D, murya, da ƙwarewa.",
 		"d_ibm_hello": "Shafin haɗin gwiwar IBM × three.ws: yadda keɓaɓɓen wakilin three.ws, hanyoyin biyan x402, da sabar MCP ke haɗuwa da IBM watsonx da tsarin IBM x402. Wani nuni mai zaman kansa wanda ke ci gaba da zama mai gyarawa bayan wallafa.",
 		"d_ibm_x402_demo": "Wani nuni na x402 na biyan kuɗi na ƙananan: biya $0.001 USDC daga walat ɗinka: MetaMask akan Base ko Phantom akan Solana: don kiran ainihin three.ws API na bayanai. Kalli kalubalen HTTP 402 na gaske, sanya izinin ba tare da gas ba, da ganin takardar karɓar biyan kuɗi na kan-chain. Babu bayan gida, babu asusu; an gina shi a matsayin fuskar jama'a ta haɗin gwiwar IBM × three.ws.",

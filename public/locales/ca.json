@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "El teu agent recorda cada visitant a través de dispositius i sessions. Connecta't a les teves pròpies fonts de dades o utilitza la memòria vectorial integrada.",
 		"your_agents_don_t_just_talk_they": "Els teus agents no només parlen. <em>Fan transaccions.</em>",
 		"your_ai_deserves_a_body": "La teva IA mereix<br>un <em>cos.</em>",
-		"your_visitors_walk_together": "Els teus visitants caminen<br><em>junts.</em>"
+		"your_visitors_walk_together": "Els teus visitants caminen<br><em>junts.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Pagament per crida</span> <span class=\"stack-card-desc\">Micropagaments USDC natius HTTP. Factura per habilitat, missatge o sessió. Comissió de plataforma del 2,5%.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>Comissió de plataforma del 2,5%</strong>: et quedes la resta de cada pagament",
+		"charge_per_chat_get_paid_in_usdc": "Cobra per xat. Cobra en USDC.",
+		"charge_per_chat_paid_in_usdc": "Cobra per xat.<br><em>Cobra en USDC.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "Bloqueja habilitats darrere de <span data-term=\"pay-per-call\">pagament per crida (micropagaments)</span> USDC pagaments. La comissió de plataforma és del 2,5%, i et quedes la resta. Veus els ingressos fluir en temps real des del teu tauler.",
+		"pay_per_call_open_http_protocol_fee": "El pagament per crida és un protocol obert de pagament HTTP: el teu agent respon amb un codi d'estat 402 i els visitants paguen en USDC abans de desbloquejar les teves habilitats. La comissió de plataforma és del 2,5%, i et quedes la resta."
 	},
 	"home_connect": {
 		"auth_failed_body": "Els tokens van un per línia i es tallen fàcilment en copiar. Crea'n un de nou a {{path}}, llavors enganxa la cadena sencera.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "Habilitats de pagament x402",
 		"x402_paid_skills_0_platform_fee": "Habilitats de pagament x402 (0% de comissió de plataforma)",
 		"yes_the_x402_protocol_lets_you_charge": "Sí. El protocol x402 et permet cobrar per cada invocació d'habilitat (per torn de xat, per generació, per trucada a l'API) en USDC. Durant la beta, conserves el 100% dels ingressos. Després de la beta, la comissió de plataforma és del 2,9% a Pro i negociable a Enterprise.",
-		"you_re_pro": "Ets Pro"
+		"you_re_pro": "Ets Pro",
+		"110_plus_custom": "110+ més personalitzats",
+		"default_rig_110_animation_clips": "Rig per defecte + 110+ clips d'animació",
+		"everything_unlimited_agents_embeds_10_avatars": "Tot: agents i embeds il·limitats, veu, animació, mocap, AR, x402 habilitats de pagament, el tauler i l'API. El pla gratuït emmagatzema fins a 10 avatars personalitzats. No mesurem xats, vistes ni embeds durant la beta, perquè volem veure com la gent usa realment la plataforma abans de traçar línies de preus.",
+		"unlimited_agents_10_custom_avatars": "Agents il·limitats + 10 avatars personalitzats",
+		"unlimited_agents_500_custom_avatars": "Agents il·limitats + 500 avatars personalitzats",
+		"x402_paid_skills_2_5_platform_fee": "x402 habilitats de pagament (comissió de plataforma del 2,5%)",
+		"yes_x402_charge_per_skill_2_5_fee": "Sí. El protocol x402 et permet cobrar per invocació d'habilitat (per torn de xat, per generació, per crida a l'API) en USDC. La comissió de plataforma és del 2,5% a les habilitats de pagament i vendes al marketplace, i et quedes la resta. Tarifes empresarials negociables."
 	},
 	"print_insert": {
 		"meta_description": "Eina d'operador: la targeta de certificat llesta per imprimir que va dins de la caixa amb una impressió física de three.ws.",
@@ -22773,6 +22786,7 @@
 		"d_herald": "Entrega un missatge en persona: un personatge 3D entra a la teva pàgina i explica a l'usuari què ha passat. SDK obert, una línia de codi, una alternativa accessible i una CLI que anuncia quan la teva compilació acaba.",
 		"d_hero_demo": "Un escenari cinematogràfic 3D per agents de three.ws: un avatar il·luminat centrat en l'espai profund sobre anells brillants concèntrics, un camp d'estrelles flotant i un suau bloom, amb parallax de punter i un canvi d'avatar en viu. Segur per a moviments.",
 		"d_holo": "Una etiqueta hologràfica en viu renderitzada al teu navegador: inclina-la amb el teu punter, pela la cantonada, canvia les etiquetes, talla el teu propi text i descarrega el marc com a PNG. Totalment procedural, sense actius.",
+		"d_home": "La portada de three.ws: el pitch, demos d'agents en viu i un inici per a cada flux, des de crear un agent 3D fins a embeure'l a qualsevol web.",
 		"d_hydrate": "Agafa un agent existent en cadena (ERC-8004 / Solana) i attacha-li un cos 3D, veu i habilitats.",
 		"d_ibm_hello": "La pàgina de la col·laboració IBM × three.ws: com la identitat de l'agent de three.ws, les vies de pagament x402 i els servidors MCP s'integren amb IBM watsonx i l'ecosistema IBM x402. Una vitrina autònoma que es manté editables en viu després de la publicació.",
 		"d_ibm_x402_demo": "Una demostració de micropagament x402 autònoma: paga $0.001 USDC des del teu propi moneder: MetaMask a Base o Phantom a Solana: per cridar una API de dades three.ws real. Mira el repte HTTP 402 en viu, signa una autorització sense gas i veu el rebut de liquidació en cadena. Sense backend, sense compte; construït com la cara pública de la col·laboració IBM × three.ws.",

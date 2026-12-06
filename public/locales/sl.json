@@ -2685,7 +2685,7 @@
 		"manage_agents": "Upravljaj agente",
 		"meta_description": "Pošlji en prompt Claudu, GPT, Qwen, ModelScope in Groq hkrati. Stranski po stranski streaming z latenco in statistikami tokenov.",
 		"meta_og_description": "Pošlji en prompt Claudu, GPT-u, Qwen-u, ModelScope-u in Groq-u hkrati. Primerjava s strani s pretokom, latenco in statistiko tokenov.",
-		"meta_og_title": "",
+		"meta_og_title": "Multi-LLM mozak · three.ws",
 		"meta_title": "",
 		"meta_twitter_description": "Pošljite en poziv Claude, GPT, Qwen, ModelScope in Groq hkrati. Vzporedno pretakanje s statistiko zakasnitve in žetonov.",
 		"meta_twitter_title": "Multi-LLM Brain · three.ws",
@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "Vaš agent si zapomni vsakega obiskovalca med napravami in sejami. Povežite se z lastnimi viri podatkov ali uporabite vgrajen vektorski pomnilnik.",
 		"your_agents_don_t_just_talk_they": "Vaši agenti ne le govorijo. <em>Trgujejo.</em>",
 		"your_ai_deserves_a_body": "Vaša umetna inteligenca si zasluži<br> <em>telo.</em>",
-		"your_visitors_walk_together": "Vaši obiskovalci hodijo<br><em>skupaj.</em>"
+		"your_visitors_walk_together": "Vaši obiskovalci hodijo<br><em>skupaj.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Plačilo po klicu</span> <span class=\"stack-card-desc\">HTTP-nativni USDC mikropolačila. Obračunaj po veščini, sporočilu ali seji. 2,5 % platformska provizija.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>2,5 % platformska provizija</strong>: ostane vam vse ostalo od vsakega plačila",
+		"charge_per_chat_get_paid_in_usdc": "Obračunaj po klepetu. Prejmite plačila v USDC.",
+		"charge_per_chat_paid_in_usdc": "Obračunaj po klepetu.<br><em>Prejmite plačila v USDC.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "Zaklenite veščine z <span data-term=\"pay-per-call\">plačilom po klicu (mikropolačila)</span> USDC plačil. Platformska provizija je 2,5 %, ostalo pa ostane vam. Spremljajte dohodke v realnem času na nadzorno ploščo.",
+		"pay_per_call_open_http_protocol_fee": "Plačilo po klicu je odprt HTTP protokol za plačila: vaš agent odgovori s statusno kodo 402, obiskovalci pa plačajo v USDC pred odklepanjem vaših veščin. Platformska provizija je 2,5 %, ostalo pa ostane vam."
 	},
 	"home_connect": {
 		"auth_failed_body": "Žetoni so ena na vrstico in enostavni za skrajšanje pri kopiranju. Ustvari novega pod {{path}}, nato prilepi celoten niz.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "Plačljive veščine x402",
 		"x402_paid_skills_0_platform_fee": "Plačljive veščine x402 (0 % provizije platforme)",
 		"yes_the_x402_protocol_lets_you_charge": "Da. Protokol x402 vam omogoča zaračunavanje na klic veščine (na potezo klepeta, na generacijo, na klic API-ja) v USDC. Med beta obdobjem obdržite 100 % prihodkov. Po beta obdobju je provizija platforme 2,9 % za Pro in po dogovoru za Enterprise.",
-		"you_re_pro": "Ste Pro"
+		"you_re_pro": "Ste Pro",
+		"110_plus_custom": "110+ plus po meri",
+		"default_rig_110_animation_clips": "Privzeti rig + 110+ animacijskih klipov",
+		"everything_unlimited_agents_embeds_10_avatars": "Vse: neomejeni agenti in vdelave, glas, animacija, mocap, AR, x402 plačljive veščine, nadzorna plošča in API. Brezplačni načrt shrani do 10 lastnih avtarjev. Med beta ne merimo klepetov, ogledov ali vdelav, ker želimo videti, kako ljudje dejansko uporabljajo platformo, preden določimo cene.",
+		"unlimited_agents_10_custom_avatars": "Neomejeni agenti + 10 lastnih avtarjev",
+		"unlimited_agents_500_custom_avatars": "Neomejeni agenti + 500 lastnih avtarjev",
+		"x402_paid_skills_2_5_platform_fee": "x402 plačljive veščine (2,5 % platformska provizija)",
+		"yes_x402_charge_per_skill_2_5_fee": "Da. x402 protokol vam omogoča, da obračunate po klicu veščine (po klepetnem obratu, po generaciji, po API klicu) v USDC. Platformska provizija na plačljivih veščinah in prodaji na tržnici znaša 2,5 %, ostalo pa ostane vam. Podjetniške stopke so pogodbene."
 	},
 	"print_insert": {
 		"meta_description": "Orodje za operaterje: certifikat za tisk, ki gre v škatlo s fizičnim three.ws tiskom.",
@@ -22773,6 +22786,7 @@
 		"d_herald": "Dostavi sporočilo osebno: 3D lik stopi na tvojo stran in pove uporabniku, kaj se je zgodilo. Odprti SDK, ena vrstica kode, dostopna rezervna možnost in CLI, ki napove, ko se tvoja gradnja konča.",
 		"d_hero_demo": "Kinematografska 3D hero scena za three.ws agente: osvetljen avatar v središču globokega prostora nad koncentričnimi svetlečimi krogi, plavajoče zvezdno polje in mehak cvet, z parallaxom kazalca in živo preklapljanjem avatarjev. Varno za gibanje.",
 		"d_holo": "Živ holografski folijski nalepka, prikazana v tvojem brskalniku: nagni jo s kazalcem, oluži kot, preklopi folije, izreži svoj tekst in prenesi okvir kot PNG. Popolnoma proceduralno, brez sredstev.",
+		"d_home": "three.ws vratna vrata: predlog, live demo agentov in zagon za vsak potek, od ustvarjanja 3D agenta do vdelave na katerokoli spletno stran.",
 		"d_hydrate": "Vzemi obstoječega on-chain agenta (ERC-8004 / Solana) in mu pripni 3D telo, glas in veščine.",
 		"d_ibm_hello": "Stran partnerstva IBM × three.ws: kako se identiteta agenta three.ws, x402 plačilne poti in MCP strežniki integrirajo z IBM watsonx in ekosistemom IBM x402. Samostojna predstavitev, ki ostane živo urejena po objavi.",
 		"d_ibm_x402_demo": "Samostojna x402 mikroplačilna predstavitev: plačaj $0.001 USDC iz svoje lastne denarnice: MetaMask na Base ali Phantom na Solana: za klic pravega three.ws podatkovnega API. Poglej živi HTTP 402 izziv, podpiši avtentikacijo brez plina in poglej potrdilo o poravnavi na verigi. Brez backend-a, brez računa; zgrajeno kot javna podoba partnerstva IBM × three.ws.",

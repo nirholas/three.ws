@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "Mae eich asiant yn cofio pob ymwelydd ar draws dyfeisiau a sesiynau. Cysylltwch â'ch ffynonellau data eich hun neu defnyddiwch y cof fector adeiledig.",
 		"your_agents_don_t_just_talk_they": "Nid yw'ch asiantau'n siarad yn unig. <em>Maent yn masnachu.</em>",
 		"your_ai_deserves_a_body": "Mae eich AI yn haeddu<br>corff.<em></em>",
-		"your_visitors_walk_together": "Mae eich ymwelwyr yn cerdded<br><em>gyda'i gilydd.</em>"
+		"your_visitors_walk_together": "Mae eich ymwelwyr yn cerdded<br><em>gyda'i gilydd.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Talu-am-galw</span> <span class=\"stack-card-desc\">microtaliadau HTTP-nativeUSDC. Tâl am sgiliau, negesydd, neu sesiynau. Ffi platform 2.5%.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>Ffi platform 2.5%</strong>: cadwch y gweddill o bob taliad",
+		"charge_per_chat_get_paid_in_usdc": "Tâl am sgwrs. Cael eich talu mewn USDC.",
+		"charge_per_chat_paid_in_usdc": "Tâl am sgwrs.<br><em>Cael eich talu mewn USDC.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "Gatewch sgiliau tu ôl i <span data-term=\"pay-per-call\">talu-am-galw (microtaliadau)</span> USDC taliadau. Mae ffi'r platform yn 2.5%, a chi'n cadw'r gweddill. Gwylwch incwm yn rhywiol o'ch dashboard.",
+		"pay_per_call_open_http_protocol_fee": "Mae talu-am-galw yn brotocol talu HTTP agored: eich agent yn ymateb â chod statws 402 a phwyso ymwelwyr yn USDC cyn agor eich sgiliau. Mae ffi'r platform yn 2.5%, a chi'n cadw'r gweddill."
 	},
 	"home_connect": {
 		"auth_failed_body": "Mae tokenau un bob llinell ac yn hawdd eu tori ar gopïo. Creu newydd o dan {{path}}, yna gludwch y llinell gyfan.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "Sgiliau taledig x402",
 		"x402_paid_skills_0_platform_fee": "Sgiliau taledig x402 (ffioedd platfform 0%)",
 		"yes_the_x402_protocol_lets_you_charge": "Ydy. Mae protocol x402 yn gadael i chi godi tâl fesul galwad sgil (fesul tro sgwrs, fesul cenhedliad, fesul galwad API) yn USDC. Yn ystod y beta rydych chi'n cadw 100% o'r refeniw. Ar ôl y beta, mae ffi'r platfform yn 2.9% ar Pro ac yn agored i drafodaeth ar Enterprise.",
-		"you_re_pro": "Rydych chi'n Pro"
+		"you_re_pro": "Rydych chi'n Pro",
+		"110_plus_custom": "110+ ac arbennig",
+		"default_rig_110_animation_clips": "Rig default + 110+ clip animeiddio",
+		"everything_unlimited_agents_embeds_10_avatars": "Popeth: agentiaid ac embeds di-dor, llais, animeiddio, mocap, AR, x402 sgiliau a dalir, y dashboard, a'r API. Mae'r cynllun rhad ac am ddim yn storio hyd at 10 avatar arbennig. Ni fyddwn yn mesur sgwrsiau, golygiadau na embeds yn ystod beta, am ein bod am weld sut y defnyddir y platform cyn llinellu prisiau.",
+		"unlimited_agents_10_custom_avatars": "Agentiaid di-dor + 10 avatar arbennig",
+		"unlimited_agents_500_custom_avatars": "Agentiaid di-dor + 500 avatar arbennig",
+		"x402_paid_skills_2_5_platform_fee": "x402 sgiliau a dalir (ffi platform 2.5%)",
+		"yes_x402_charge_per_skill_2_5_fee": "Ie. Mae'r brotocol x402 yn eich galluogi i godi am alwad sgiliau (tro sgwrs, gennedigaeth, galw API) mewn USDC. Mae ffi'r platform yn 2.5% ar sgiliau a dalir a gwerthiannau farchnad, a chi'n cadw'r gweddig. Mae rhai enterprise yn gyfadranadwy."
 	},
 	"print_insert": {
 		"meta_description": "Offeryn gweithredwr: y cerdyn tystysgrif parod i'w argraffu sy'n mynd yn y bocs gyda phriod print three.ws.",
@@ -22773,6 +22786,7 @@
 		"d_herald": "Drosglwyddwch neges yn bersonol: mae cymeriad 3D yn cerdded i'ch tudalen a'n dweud wrth y defnyddiwr beth ddigwyddodd. SDK agored, un llinell o god, adferiad hygyrch, a CLI sy'n cyhoeddi pan fydd eich adeilad yn gorffen.",
 		"d_hero_demo": "Llwyfan 3D cinemategol ar gyfer agentau three.ws: avatar wedi'i goleuo wedi'i ganoli yn y gofod dwfn dros gylchoedd disglair concentric, maes sêr yn llithro, a bloom meddal, gyda parallax pwynt a switsh avatar byw. Diogelwch symudiad.",
 		"d_holo": "Sticeri holograffig byw wedi'i rendro yn eich porwr: ei throi gyda'ch pwyntydd, peelio'r gornel, newid sticeri, die-cut eich testun eich hun, a lawrlwytho'r ffrâm fel PNG. Yn llwyr brosesol, heb asedau.",
+		"d_home": "Y three.ws drws blaen: y pitsch, demoau agentiaid byw, a dechrau ar pob llif, o greu agent 3D i'w embedio ar unrhyw wefan.",
 		"d_hydrate": "Cymryd agent ar-lein presennol (ERC-8004 / Solana) a chysylltu corff 3D, llais, a sgiliau.",
 		"d_ibm_hello": "Tudalen bartneriaeth IBM × three.ws: sut mae hunaniaeth agent three.ws, rheilffyrdd talu x402, a servers MCP yn cydweithio â IBM watsonx a'r ecosystem IBM x402. Arddangosfa hunangynhwysol sy'n aros yn fyw-golygu ar ôl cyhoeddi.",
 		"d_ibm_x402_demo": "Demos microdaleb x402 hunangynhwysol: talu $0.001 USDC o'ch waled eich hun: MetaMask ar Base neu Phantom ar Solana: i alw API data three.ws go iawn. Gwylio'r her HTTP 402 byw, llofnodi awdurdodiad di-gas, a gweld y derbynneb setliad ar-lein. Dim cefn, dim cyfrif; wedi'i adeiladu fel wyneb cyhoeddus partneriaeth IBM × three.ws.",

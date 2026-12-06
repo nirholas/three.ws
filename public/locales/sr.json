@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "Vaš agent pamti svakog posetioca na svim uređajima i sesijama. Povežite se sa sopstvenim izvorima podataka ili koristite ugrađenu vektorsku memoriju.",
 		"your_agents_don_t_just_talk_they": "Vaši agenti ne samo da pričaju. <em>Oni trguju.</em>",
 		"your_ai_deserves_a_body": "Vaša AI zaslužuje<br><em>telo.</em>",
-		"your_visitors_walk_together": "Vaši posetioci šetaju<br><em>zajedno.</em>"
+		"your_visitors_walk_together": "Vaši posetioci šetaju<br><em>zajedno.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Plaćanje po pozivu</span> <span class=\"stack-card-desc\">HTTP-nativne USDC mikropovratnice. Naplaćuj po veštini, poruci ili sesiji. Provizija platforme 2,5 %.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>Provizija platforme 2,5 %</strong>: ostaje vam ostatak svake uplate",
+		"charge_per_chat_get_paid_in_usdc": "Naplaćuj po četu. Dobij plaćanje u USDC.",
+		"charge_per_chat_paid_in_usdc": "Naplaćuj po četu.<br><em>Dobij plaćanje u USDC.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "Zaključaj veštine iza <span data-term=\"pay-per-call\">plaćanja po pozivu (mikropovratnice)</span> USDC plaćanja. Provizija platforme je 2,5 %, a vi zadržavate ostatak. Pratite zaradu u realnom vremenu sa vaše kontrolne table.",
+		"pay_per_call_open_http_protocol_fee": "Plaćanje po pozivu je otvoren HTTP protokol za plaćanje: vaš agent odgovara sa status kodom 402, a posetioci plaćaju u USDC pre nego što otključaju vaše veštine. Provizija platforme je 2,5 %, a vi zadržavate ostatak."
 	},
 	"home_connect": {
 		"auth_failed_body": "Tokeni su po jedan po redu i lako se seku pri kopiranju. Napravite novi pod {{path}}, pa nalepite ceo string.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "x402 plaćene veštine",
 		"x402_paid_skills_0_platform_fee": "x402 plaćene veštine (0% provizije platforme)",
 		"yes_the_x402_protocol_lets_you_charge": "Da. x402 protokol vam omogućava naplatu po pozivu veštine (po potezu u četu, po generaciji, po API pozivu) u USDC. Tokom beta faze zadržavate 100% prihoda. Nakon beta faze, provizija platforme je 2.9% za Pro i po dogovoru za Enterprise.",
-		"you_re_pro": "Vi ste Pro"
+		"you_re_pro": "Vi ste Pro",
+		"110_plus_custom": "110+ plus custom",
+		"default_rig_110_animation_clips": "Podrazumevani rig + 110+ animacionih klipova",
+		"everything_unlimited_agents_embeds_10_avatars": "Sve: neograničeni agenti i embedovi, glas, animacija, mocap, AR, x402 plaćene veštine, kontrolna tabla i API. Besplatni plan čuva do 10 prilagođenih avatara. Ne merimo četeve, pregleda niti embedove u beta fazi, jer želimo da vidimo kako ljudi stvarno koriste platformu pre nego što definišemo cene.",
+		"unlimited_agents_10_custom_avatars": "Neograničeni agenti + 10 prilagođenih avatara",
+		"unlimited_agents_500_custom_avatars": "Neograničeni agenti + 500 prilagođenih avatara",
+		"x402_paid_skills_2_5_platform_fee": "x402 plaćene veštine (provizija platforme 2,5 %)",
+		"yes_x402_charge_per_skill_2_5_fee": "Da. x402 protokol vam omogućava da naplaćujete po pozivu veštine (po četu, po generisanju, po API pozivu) u USDC. Provizija platforme je 2,5 % na plaćenim veštinama i prodaji na tržištu, a vi zadržavate ostatak. Enterprise stope su verljive."
 	},
 	"print_insert": {
 		"meta_description": "Alat za operatore: sertifikat spreman za štampu koji ide u kutiju sa three.ws fizičkim otiskom.",
@@ -22773,6 +22786,7 @@
 		"d_herald": "Dostavite poruku uživo: 3D lik ulazi na vašu stranicu i govori korisniku šta se desilo. Otvoreni SDK, jedna linija koda, pristupačna rezervna opcija i CLI koji najavljuje kada se vaša izrada završi.",
 		"d_hero_demo": "Kinematska 3D hero pozornica za three.ws agente: osvetljeni avatar centriran u dubokom svemiru preko koncentričnih sjajnih prstenova, drifting zvezdano polje i blagi cvet, sa parallaxom pokazivača i uživo prekidačem avatara. Bezbedno za pokret.",
 		"d_holo": "Živi holografski folija nalepnica prikazana u vašem pretraživaču: nagnite je sa pokazivačem, oljuštite ugao, menjajte folije, izrežite svoj tekst i preuzmite okvir kao PNG. Potpuno proceduralno, bez resursa.",
+		"d_home": "three.ws ulazna stranica: predlog, live demo agenti i početak svakog toka, od pravljenja 3D agenta do ugradnjive na bilo koji veb sajt.",
 		"d_hydrate": "Uzmite postojeći on-chain agent (ERC-8004 / Solana) i dodajte mu 3D telo, glas i veštine.",
 		"d_ibm_hello": "Stranica partnerstva IBM × three.ws: kako se identitet agenta three.ws, x402 platni sistemi i MCP serveri integrišu sa IBM watsonx i IBM x402 ekosistemom. Samostalna izložba koja ostaje dostupna za uređivanje nakon objavljivanja.",
 		"d_ibm_x402_demo": "Samostalna x402 mikropayment demonstracija: platite $0.001 USDC iz svog novčanika: MetaMask na Base ili Phantom na Solana: da pozovete pravi three.ws data API. Gledajte uživo HTTP 402 izazov, potpišite gasless autorizaciju i vidite on-chain potvrdu o poravnanju. Bez backend-a, bez naloga; izgrađeno kao javno lice IBM × three.ws partnerstva.",

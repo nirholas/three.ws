@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "L-aġent tiegħek jiftakar kull viżitatur bejn apparati u sessjonijiet. Qabbad mas-sorsi tad-data tiegħek stess jew uża l-memorja vettorjali integrata.",
 		"your_agents_don_t_just_talk_they": "L-aġenti tiegħek mhux biss jitkellmu. <em>Huma jinnegozjaw.</em>",
 		"your_ai_deserves_a_body": "L-AI tiegħek jistħoqqilha<br>ġisem.<em></em>",
-		"your_visitors_walk_together": "Il-viżitaturi tiegħek jimxu<br><em>flimkien.</em>"
+		"your_visitors_walk_together": "Il-viżitaturi tiegħek jimxu<br><em>flimkien.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Pay-per-call</span> <span class=\"stack-card-desc\">HTTP-native USDC micropagamenti. Fattura per skill, messagg, jew sessjoni. Fej 2.5% tal-platforma.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>Fej 2.5% tal-platforma</strong>: inti tibqa' mal-baqija ta' kull pagament",
+		"charge_per_chat_get_paid_in_usdc": "Ħallas għal kull ċċat. Tista' tħallas b'USDC.",
+		"charge_per_chat_paid_in_usdc": "Ħallas għal kull ċċat.<br><em>Tista' tħallas b'USDC.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "Blokka s-skills wara <span data-term=\"pay-per-call\">pay-per-call (micropagamenti)</span> USDC pagamenti. Il-fej tal-platforma huwa 2.5%, u inti tibqa' mal-baqija. Ara l-earnings jidflu real-time mill-dashboard tiegħek.",
+		"pay_per_call_open_http_protocol_fee": "Pay-per-call huwa protokoll HTTP ta' pagamenti miftuħ: l-agent tiegħek tirrispondi b'status code 402 u l-vizitatori jagħmlu pagament b'USDC qabel ma jiffaċċjaw s-skills tiegħek. Il-fej tal-platforma huwa 2.5%, u inti tibqa' mal-baqija."
 	},
 	"home_connect": {
 		"auth_failed_body": "Tokens huma wieħed kull linja u facili li jintqasmu fuq copy. Ħolq wieħed ġdid taht {{path}}, pastah kif inti sħiħ.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "Ħiliet imħallsa x402",
 		"x402_paid_skills_0_platform_fee": "Ħiliet imħallsa x402 (0% tariffa tal-pjattaforma)",
 		"yes_the_x402_protocol_lets_you_charge": "Iva. Il-protokoll x402 jippermettilek tiċċarġja għal kull invokazzjoni ta' ħila (għal kull dawra ta' chat, għal kull ġenerazzjoni, għal kull sejħa API) f'USDC. Matul il-beta żżomm 100% tad-dħul. Wara l-beta, it-tariffa tal-pjattaforma hija 2.9% fuq Pro u negozjabbli fuq Enterprise.",
-		"you_re_pro": "Int Pro"
+		"you_re_pro": "Int Pro",
+		"110_plus_custom": "110+ plus custom",
+		"default_rig_110_animation_clips": "Rig default + 110+ klipp animazzjoni",
+		"everything_unlimited_agents_embeds_10_avatars": "Dak kollu: agenti u embeds mingħajr limit, voice, animation, mocap, AR, x402 paid skills, id-dashboard, u l-API. Il-pjan free jagħmel store sa 10 custom avatars. Qed ma nkaylu chats, views jew embeds matul il-beta, għax niridu nara kif in-nies aktar jaqblu l-platforma qabel ma nirrisolvu l-prezzijiet.",
+		"unlimited_agents_10_custom_avatars": "Agenti mingħajr limit + 10 custom avatars",
+		"unlimited_agents_500_custom_avatars": "Agenti mingħajr limit + 500 custom avatars",
+		"x402_paid_skills_2_5_platform_fee": "Abilitajiet pagati x402 (fej ta' 2.5% fuq il-plattforma)",
+		"yes_x402_charge_per_skill_2_5_fee": "Iva. Il-protokoll x402 jagħtik l-possibilità li tħallas għal kull invokazzjoni ta' skill (per chat turn, per generation, per API call) b'USDC. Il-fej tal-platforma huwa 2.5% fuq paid skills u biegħ fil-marketplace, u inti tibqa' mal-baqija. Ir-rati Enterprise huma negozzjabbli."
 	},
 	"print_insert": {
 		"meta_description": "Għodda għall-operatur: il-karta ta' ċertifikat lesta għall-print li tidħol fil-kaxxa ma' three.ws stampi fiżiċi.",
@@ -22773,6 +22786,7 @@
 		"d_herald": "Ibgħat messaġġ personalment: karattru 3D jimxi fuq il-paġna tiegħek u jgħid lill-utent x'ġara. SDK miftuħ, linja ta' kodiċi waħda, fallback aċċessibbli, u CLI li jħabbar meta l-bini tiegħek jispiċċa.",
 		"d_hero_demo": "Stadju 3D eroj ċinematiku għal aġenti three.ws: avatar imdaqqas ċentrali f'spazju fond fuq rings li jiddawru, starfield li jdur, u bloom ħafif, bil-parallax tal-pointer u switcher tal-avatar live. Sikur għall-moviment.",
 		"d_holo": "Stiker foils olografiku live imwettaq fil-browser tiegħek: ittejjebh bil-pointer tiegħek, ħu l-kantuniera, ibdel il-foils, die-cut it-test tiegħek, u niżżel il-qafas bħala PNG. Kompletament proċedurali, mingħajr assi.",
+		"d_home": "Il-three.ws front door: il-pitch, live agent demos, u start għal kull flow, mill-creation ta' 3D agent għal embedding fuq kwalunkwe website.",
 		"d_hydrate": "Ħu agent eżistenti on-chain (ERC-8004 / Solana) u aġġungi ġisem 3D, vokali, u ħiliet.",
 		"d_ibm_hello": "Il-paġna tal-partnership IBM × three.ws: kif l-identità tal-aġent three.ws, il-rails tal-pagament x402, u s-servers MCP jintegraw ma' IBM watsonx u l-ekosistema IBM x402. Showcase li huwa awtonomu li jibqa' editabbli wara l-pubblikazzjoni.",
 		"d_ibm_x402_demo": "Demo ta' micropayment x402 awtonomu: ibgħat $0.001 USDC mill-wallet tiegħek: MetaMask fuq Base jew Phantom fuq Solana: biex tikkuntattja API ta' dejta reali three.ws. Iċċekkja l-isfida HTTP 402 live, iffirma awtorizzazzjoni mingħajr gas, u ara r-reċipt ta' settlement on-chain. L-ebda backend, l-ebda kont; mibni bħala l-wiċċ pubbliku tal-partnership IBM × three.ws.",

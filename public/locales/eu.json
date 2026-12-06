@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "Zure agenteak bisitari guztiak gogoratzen ditu gailu eta saio guztietan. Konektatu zure datu-iturrietara edo erabili integratutako bektore-memoria.",
 		"your_agents_don_t_just_talk_they": "Zure agenteek ez dute bakarrik hitz egiten. <em>Negoziatzen dute.</em>",
 		"your_ai_deserves_a_body": "Zure AIk merezi du<br>gorputz <em>bat.</em>",
-		"your_visitors_walk_together": "Zure bisitariak ibiltzen dira<br><em>elkarrekin.</em>"
+		"your_visitors_walk_together": "Zure bisitariak ibiltzen dira<br><em>elkarrekin.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Deia-ko-pagatu</span> <span class=\"stack-card-desc\">HTTP-natiboa USDC mikropagamenduak. Deia, mezu edo saio bakoitzagatik ordaindu. 2,5% platformako komisioa.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>2,5% platformako komisioa</strong>: ordaindu den guztia zurena da",
+		"charge_per_chat_get_paid_in_usdc": "Txat-ko ordaindu. USDC-n jasotako ordainduak.",
+		"charge_per_chat_paid_in_usdc": "Txat-ko ordaindu.<br><em>USDC-n jasotako ordainduak.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "Gaitasunak <span data-term=\"pay-per-call\">deia-ko-pagatu (mikropagamenduak)</span> USDC pagamenduen atzean ezkutatu. Platformako komisioa 2,5% da, eta ordaindu den guztia zurena da. Gaindegiak egunerokoan ikusi zure panelan.",
+		"pay_per_call_open_http_protocol_fee": "Deia-ko-pagatu HTTP pagamendu protokolo irekia da: zure agentek 402 egoera kodea itzuliko dute eta bisitantek USDC ordaindu beharko dute zure gaitasunak desblokeatu aurretik. Platformako komisioa 2,5% da, eta ordaindu den guztia zurena da."
 	},
 	"home_connect": {
 		"auth_failed_body": "Tokena lerro bakoitzean dago eta kopiatzean erraza moztu. Sortu berria {{path}}-n, eta itsatsi string osoa.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "x402 ordainpeko trebetasunak",
 		"x402_paid_skills_0_platform_fee": "x402 ordainpeko trebetasunak (%0 plataformaren kuota)",
 		"yes_the_x402_protocol_lets_you_charge": "Bai. x402 protokoloak trebetasun-deialdi bakoitzeko (txat-txanda bakoitzeko, sorkuntza bakoitzeko, API dei bakoitzeko) kobratzeko aukera ematen dizu USDC-n. Beta garaian diru-sarreren %100a gordetzen duzu. Beta ondoren, plataformaren kuota %2.9koa da Pro-n eta negoziagarria Enterprise-n.",
-		"you_re_pro": "Pro zara"
+		"you_re_pro": "Pro zara",
+		"110_plus_custom": "110+ gehiegizko pertsonalizatuak",
+		"default_rig_110_animation_clips": "Rig lehenetsia + 110+ animazio klip",
+		"everything_unlimited_agents_embeds_10_avatars": "Guztia: agentu eta embed mugagarririk ez, oihua, animazioa, mokap, AR, x402 gaitasun ordainduak, panela eta API. Planguruak 10 avatar pertsonalizatu gordetzen ditu. Beta fasean ez dugu txatek, ikuskak edo embedak neurtzen, jendeak plataforma nola erabiltzen duen ikusi nahi duguela, prezio-mugak ezartzeko aurretik.",
+		"unlimited_agents_10_custom_avatars": "Agentu mugagarririk ez + 10 avatar pertsonalizatu",
+		"unlimited_agents_500_custom_avatars": "Agentu mugagarririk ez + 500 avatar pertsonalizatu",
+		"x402_paid_skills_2_5_platform_fee": "x402 gaitasun ordainduak (2,5% platformako komisioa)",
+		"yes_x402_charge_per_skill_2_5_fee": "Bai. x402 protokolak gaitasun bakoitzaren deia-ko (txat-turorako, sortzeko deia-ko, API deia-ko) ordaintzea ahalbidetzen du USDC-n. Platformako komisioa 2,5% da gaitasun ordainduetan eta merkatuko salmentetan, eta ordaindu den guztia zurena da. Enterpriseko prezioak negoziagarriak dira."
 	},
 	"print_insert": {
 		"meta_description": "Operatzaile tresna: kutxan three.ws inprimatu fisikoarekin doan inprimatzeko prest dagoen ziurtagiri karta.",
@@ -22773,6 +22786,7 @@
 		"d_herald": "Mezu bat pertsonalki entregatu: 3D pertsonaia batek zure orrian sartzen da eta erabiltzaileari zer gertatu den esaten dio. SDK irekia, kode lerro bat, atzeraerorketa irisgarria, eta zure build-a amaitzen denean iragartzen duen CLI bat.",
 		"d_hero_demo": "three.ws agenteentzako 3D hero eszenatoki zinematografikoa: espazio sakonaren erdian argiztaturiko avatar bat, ring distiratsu kontzentrioko gainean, izar eremu bat, eta bloom leuna, pointer parallax eta live avatar switcher batekin. Mugimendu segurua.",
 		"d_holo": "Zure nabigatzailean irudikatutako holografiko foil bizidun bat: tilta ezazu zure pointerrekin, azala kendu, foilak aldatu, zure testua die-cut egin, eta markoa PNG gisa deskargatu. Prozedurazkoa, ez du aktiborik.",
+		"d_home": "three.ws-ren atzeko atea: iritzia, agentu demo biziak, eta hasiera bakoitza flowetan, 3D agentu bat sortzetik webgune edozeinan embedratura.",
 		"d_hydrate": "Katea dagoen agente bat (ERC-8004 / Solana) hartu eta 3D gorputz, ahots, eta trebetasunak erantsi.",
 		"d_ibm_hello": "IBM × three.ws lankidetza orria: three.ws'ren agente identitatea, x402 ordainketa bideak, eta MCP zerbitzariak IBM watsonx eta IBM x402 ekosistemarekin nola integratzen diren. Publikoki editagarri mantentzen den erakusleiho autonomoa.",
 		"d_ibm_x402_demo": "Autonomoa den x402 mikrodendako demo bat: ordaindu $0.001 USDC zure poltsiko propioan: MetaMask Base-n edo Phantom Solana-n: benetako three.ws datu API bat deitzeko. Ikusi bizirik HTTP 402 erronka, sinatu gasik gabeko baimena, eta ikusi katean ordainketa agiria. Ez du backendik, ez konturik; IBM × three.ws lankidetza publikoaren aurpegia bezala eraikia.",

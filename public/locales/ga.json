@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "Cuimhníonn do ghníomhaire ar gach cuairteoir thar ghléasanna agus seisiúin. Ceangail le do fhoinsí sonraí féin nó bain úsáid as an gcuimhne veicteora ionsuite.",
 		"your_agents_don_t_just_talk_they": "Ní labhraíonn do ghníomhairí amháin. <em>Déanann siad trádáil.</em>",
 		"your_ai_deserves_a_body": "Tá corp <br>tuillte ag <em>d'AI.</em>",
-		"your_visitors_walk_together": "Siúlann do chuairteoirí <br><em>le chéile.</em>"
+		"your_visitors_walk_together": "Siúlann do chuairteoirí <br><em>le chéile.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Íoc as gach glaoch</span> <span class=\"stack-card-desc\">micriocacha HTTP-nativeUSDC. Billeáil in aghaidh scile, teachtaireachta, nó seisiúin. Muirear 2.5% ag an bpobal.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>Muirear 2.5% ag an bpobal</strong>: coinníonn tú an chuid eile de gach íocaíocht",
+		"charge_per_chat_get_paid_in_usdc": "Íoc as gach caint. Faigh íocaíocht i USDC.",
+		"charge_per_chat_paid_in_usdc": "Íoc as gach caint.<br><em>Faigh íocaíocht i USDC.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "Cuir scileacha faoi ghlas i ndiaidh <span data-term=\"pay-per-call\">íoc as gach glaoch (micriocacha)</span> USDC íocaíochtaí. Is 2.5% an muirear pobal, agus coinníonn tú an chuid eile. Feic na tairbhí ag teacht isteach i réalt-am ó do bhord deiridh.",
+		"pay_per_call_open_http_protocol_fee": "Is prótaicól íocaíochta HTTP oscailte é íoc as gach glaoch: freagraíonn do gníomhaire le cód stádais 402 agus íocann cuairteoirí i USDC sula n-oscailtear do scileacha. Is 2.5% an muirear pobal, agus coinníonn tú an chuid eile."
 	},
 	"home_connect": {
 		"auth_failed_body": "Tá toicéid amháin in aghaidh na línte agus éasca a thrunchú ar chóipeáil. Cruthaigh ceann nua faoi {{path}}, ansin greamaigh an téacs iomlán.",
@@ -17283,7 +17289,7 @@
 		"event_souvenirs_wearables_that_exist_only_fo": "<strong>Cuimhnímeachtaí imeachta:</strong> éadaigh a bhfuil siad ann ach do na daoine a bhí ann.",
 		"everyone_got_the_souvenir_including_the_earl": "<strong>Fuair gach duine an cuimhnímeacht, lena n-áirítear an lucht a tháinig go luath.</strong> An Crún Orbit, circlet óir le trí bhuairíní, d'fhág sé ar fud an domhain le linn an uair, lena n-áirítear daoine a bhí ag seasamh sa phlása nuair a bhuaileadh a hocht a chlog. Ní bhronfar é arís.",
 		"everything_three_ws_is": "Gach rud a three.ws",
-		"for_ibm_builders_runs_watsonx_ai_on": "",
+		"for_ibm_builders_runs_watsonx_ai_on": "<strong>Do thógálaithe IBM:</strong> <a href=\"https://www.npmjs.com/package/@three-ws/ibm-watsonx-mcp\" rel=\"noopener\"><code>@three-ws/ibm-watsonx-mcp</code></a> a rith watsonx.ai ar do chuntas féin IBM Cloud, <a href=\"https://www.npmjs.com/package/@three-ws/ibm-x402-mcp\" rel=\"noopener\"><code>@three-ws/ibm-x402-mcp</code></a> a sholáthar uirlisí IBM Granite le billíocht íoc-gach-glaoch (demo beo ag <a href=\"https://three.ws/ibm/x402-demo\">three.ws/ibm/x402-demo</a>), agus <a href=\"https://three.ws/connect\">three.ws/connect</a> ag tab IBM Bob a scríobhann an iontráil MCP duit.",
 		"forge_into_the_world_with_in_chat": "Forge isteach sa domhan le <code>/forge</code> sa chomhrá",
 		"google_cloud_for_web3_startups_the_platform": "<strong>Google Cloud</strong> do Thosaigh Web3: rith an fhoras agus a lucht GPU ar Google Cloud. <a href=\"/blog/three-ws-google-cloud-partnership\">Post</a>",
 		"group_photo_at_the_totem_then_fireworks": "Griopha ag an toitéim, ansin taispeántas tine",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "Scileanna íoctha x402",
 		"x402_paid_skills_0_platform_fee": "Scileanna íoctha x402 (táille ardáin 0%)",
 		"yes_the_x402_protocol_lets_you_charge": "Tá. Ligeann an prótacal x402 duit táille a ghearradh in aghaidh gach gairme scile (in aghaidh gach cas comhrá, in aghaidh gach giniúna, in aghaidh gach glao API) i USDC. Le linn an béite, coimeádann tú 100% den ioncam. Tar éis an béite, is é an táille ardáin 2.9% ar Pro agus is féidir é a chaibidliú ar Fhiontar.",
-		"you_re_pro": "Is Pro thú"
+		"you_re_pro": "Is Pro thú",
+		"110_plus_custom": "110+ agus custom",
+		"default_rig_110_animation_clips": "Rig réamhshocraithe + 110+ clip animéide",
+		"everything_unlimited_agents_embeds_10_avatars": "Gach rud: gníomhairí neamhtheoranta agus inbedanna, guth, animéad, mocap, AR, x402 scileacha íoctha, an bord deiridh, agus an API. Stóráil an plean saor in aisce suas go 10 avatar custom. Níl muid ag meidreacht ar chainteanna, breathnuithe ná inbedanna le linn an bheata, toisc go bhfuil muid ag iarraidh a fheiceáil conas a úsáideann daoine an pobal go fíorúil sula ndéanann muid líneacha praghais.",
+		"unlimited_agents_10_custom_avatars": "Gníomhairí neamhtheoranta + 10 avatar custom",
+		"unlimited_agents_500_custom_avatars": "Gníomhairí neamhtheoranta + 500 avatar custom",
+		"x402_paid_skills_2_5_platform_fee": "x402 scileacha íoctha (muirear 2.5% pobal)",
+		"yes_x402_charge_per_skill_2_5_fee": "Sea. Leagann an prótaicól x402 ar an íoc as gach glaoch scile (in aghaidh gach cas cainte, in aghaidh gach gineadh, in aghaidh gach glaoch API) i USDC. Is 2.5% an muirear pobal ar scileacha íoctha agus díolacháin margaidh, agus coinníonn tú an chuid eile. Rathanna reachtúla i gcomhairle."
 	},
 	"print_insert": {
 		"meta_description": "Uirlis oibreora: an cárta deimhnithe réidh le priontáil a théann sa bhosca le priont fisiceach three.ws.",
@@ -22773,6 +22786,7 @@
 		"d_herald": "Seol teachtaireacht go pearsanta: siúlann carachtar 3D isteach ar do leathanach agus insíonn sé don úsáideoir cad a tharla. SDK oscailte, líne amháin cód, comhoiriúnacht inrochtana, agus CLI a fhógraíonn nuair a chríochnaíonn do thógáil.",
 		"d_hero_demo": "Stáitse 3D laoch scannánaíochta do gníomhaire three.ws: avatar soiléir lárnach i spás domhain os cionn fáinní gile comhoiriúnacha, réaltlann ag snámh, agus bloom bog, le parallax pointe agus switcher avatar beo. Sábháilte ar gluaiseacht.",
 		"d_holo": "Stíle holografach beo a léirítear i do bhrabhsálaí: tilg é le do phointe, peel an coirnéal, athraigh foils, die-cut do théacs féin, agus íoslódáil an fráma mar PNG. Go hiomlán próiseálta, gan acmhainní.",
+		"d_home": "An three.ws doras tosaigh: an píts, demo gníomhairí beo, agus tosú ar gach sruth, ó dhéanamh gníomhaire 3D go inbedáil ar aon suíomh Gréasáin.",
 		"d_hydrate": "Tóg gníomhaire atá ann cheana ar-chain (ERC-8004 / Solana) agus ceangail comhlacht 3D, guth, agus scileanna.",
 		"d_ibm_hello": "Leathanach comhoibrithe IBM × three.ws: conas a chomhtháthaíonn aitheantas gníomhaire three.ws, raonta íocaíochta x402, agus freastalaithe MCP le IBM watsonx agus an x402 éiceachóras IBM. Taispeántas féin-chomhoibrithe a choinníonn in-eagarthóireacht tar éis foilsithe.",
 		"d_ibm_x402_demo": "Taispeántas micrea-íocaíochta x402 féin-chomhoibrithe: íoc $0.001 USDC ó do sparán féin: MetaMask ar Base nó Phantom ar Solana: chun API sonraí three.ws fíor a gcall. Féach an dúshlán HTTP 402 beo, sínigh údarás gan gáis, agus féach an faomhadh socrú ar-chain. Níl aon chúlra, níl aon chuntas; tógtha mar aghaidh phoiblí na comhoibrithe IBM × three.ws.",
@@ -23471,7 +23485,7 @@
 		"t_docs_agenc": "Doiciméid · AgenC",
 		"t_docs_agent_abilities": "Docs · Cad atá in ann na Gníomhaireachtaí: An Dossaire Comhlán",
 		"t_docs_agent_allowance_budgets": "Docs · Buiséid Gníomhaireoir a Maoiníonn an Úinéir",
-		"t_docs_agent_cli": "",
+		"t_docs_agent_cli": "Doiciméad · three-ws-agent",
 		"t_docs_agent_commerce": "Docs: Trácht Gníomhaire",
 		"t_docs_agent_economy_volume": "Docs: Toisí Eacnamaíochta na nGníomhaireachtaí",
 		"t_docs_agent_evals": "Docs · Measúnú Gníomhaire",

@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "Agjenti juaj mban mend çdo vizitor nëpër pajisje dhe sesione. Lidhuni me burimet tuaja të të dhënave ose përdorni memorien vektoriale të integruar.",
 		"your_agents_don_t_just_talk_they": "Agjentët tuaj nuk flasin vetëm. <em>Ata tregtojnë.</em>",
 		"your_ai_deserves_a_body": "AI-ja juaj meriton<br>një <em>trup.</em>",
-		"your_visitors_walk_together": "Vizitorët tuaj ecin<br><em>së bashku.</em>"
+		"your_visitors_walk_together": "Vizitorët tuaj ecin<br><em>së bashku.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Pagesë-për-thirrje</span> <span class=\"stack-card-desc\">mikropagese USDC HTTP-native. Faturo për çdo aftësi, mesazh ose sesion. Komision platforme 2.5%.</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>Komision platforme 2.5%</strong>: ti mban të tjerën e çdo pagesë",
+		"charge_per_chat_get_paid_in_usdc": "Faturo për çdo chat. Mero pagesë në USDC.",
+		"charge_per_chat_paid_in_usdc": "Faturo për çdo chat.<br><em>Mero pagesë në USDC.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "Rruaje aftësitë pas <span data-term=\"pay-per-call\">pagesë-për-thirrje (mikropagese)</span> USDC pagesash. Komisioni i platformës është 2.5%, dhe ti mban të tjerën. Vëzhgo të ardhurat në kohë reale nga paneli yt.",
+		"pay_per_call_open_http_protocol_fee": "Pagesa-për-thirrje është një protokoll i hapur HTTP i pagesave: agenti yt përgjigjet me kodin e statusit 402 dhe vizitorët paguajnë në USDC për të zhbllokuar aftësitë e tua. Komisioni i platformës është 2.5%, dhe ti mban të tjerën."
 	},
 	"home_connect": {
 		"auth_failed_body": "Tokenat janë një për rresht dhe të lehta për të prerë në kopjim. Krijoni një të ri nën {{path}}, pastaj pastrojë string-un e plotë.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "Aftësi me pagesë x402",
 		"x402_paid_skills_0_platform_fee": "Aftësi me pagesë x402 (0% tarifë platforme)",
 		"yes_the_x402_protocol_lets_you_charge": "Po. Protokolli x402 ju lejon të tarifoni për çdo thirrje aftësie (për çdo kthesë bisede, për çdo gjenerim, për çdo thirrje API) në USDC. Gjatë beta-s ju mbani 100% të të ardhurave. Pas beta-s, tarifa e platformës është 2.9% në Pro dhe e negociueshme në Enterprise.",
-		"you_re_pro": "Je Pro"
+		"you_re_pro": "Je Pro",
+		"110_plus_custom": "110+ plus custom",
+		"default_rig_110_animation_clips": "Rig-i standarde + 110+ klip animimesh",
+		"everything_unlimited_agents_embeds_10_avatars": "Gjithçka: agente dhe embede të pafund, zë, animim, mocap, AR, x402 aftësi të paguara, paneli, dhe API. Plani falas ruan deri në 10 avatarë personalizuar. Nuk jemi duke matur chatet, shikimet apo embedet gjatë betës, sepse duam të shohim si njerëzit e përdorin platformën para se të vëmë kufiza çmimi.",
+		"unlimited_agents_10_custom_avatars": "Agente të pafund + 10 avatarë personalizuar",
+		"unlimited_agents_500_custom_avatars": "Agente të pafund + 500 avatarë personalizuar",
+		"x402_paid_skills_2_5_platform_fee": "x402 aftësi të paguara (komision platforme 2.5%)",
+		"yes_x402_charge_per_skill_2_5_fee": "Po. Protokolli x402 ju lejon të pagesë për çdo thirrje aftësie (per kthim chat, per gjenerim, per thirrje API) në USDC. Komisioni i platformës është 2.5% mbi aftësitë e paguara dhe shitjet në marketplace, dhe ju mbani të tjerën. Tarifat Enterprise janë të negocionuara."
 	},
 	"print_insert": {
 		"meta_description": "Mjeti i operatorit: karta e certifikatës gati për printim që shkon në kutinë me një print fizik three.ws.",
@@ -22773,6 +22786,7 @@
 		"d_herald": "Dërgoni një mesazh personalisht: një karakter 3D ecën në faqen tuaj dhe i tregon përdoruesit se çfarë ndodhi. SDK i hapur, një rresht kodi, një zëvendësim të aksesueshëm, dhe një CLI që njofton kur ndërtimi juaj përfundon.",
 		"d_hero_demo": "Një skenë kinematike 3D për agjentët three.ws: një avatar i ndriçuar i qendruar në hapësirë të thellë mbi unaza të ndritshme koncentriqe, një fushë yjesh që lëviz, dhe një bloom të butë, me paralaksë treguese dhe një ndërrues të avatarëve të gjallë. E sigurt për lëvizje.",
 		"d_holo": "Një ngjitës holografik i gjallë i renderuar në shfletuesin tuaj: e ktheni me treguesin tuaj, hiqni këndin, ndërroni ngjitësit, prerë tekstin tuaj, dhe shkarkoni kornizën si PNG. Plotësisht procedurale, pa asete.",
+		"d_home": "Porta kryesore e three.ws: pika, demo live agjentësh, dhe fillim për çdo rrjedhje, nga krijimi i një agjenti 3D deri te embedimi i tij në çdo faqe.",
 		"d_hydrate": "Merrni një agjent ekzistues në zinxhir (ERC-8004 / Solana) dhe bashkëngjitni një trup 3D, zë, dhe aftësi.",
 		"d_ibm_hello": "Faqja e partneritetit IBM × three.ws: si identiteti i agjentit të three.ws, rrugët e pagesës x402, dhe serverët MCP integrohen me IBM watsonx dhe ekosistemin IBM x402. Një ekspozitë e vetë-mjaftueshme që mbetet e redaktueshme pas publikimit.",
 		"d_ibm_x402_demo": "Një demo e vetë-mjaftueshme e mikro-pagesave x402: paguani $0.001 USDC nga portofoli juaj: MetaMask në Base ose Phantom në Solana: për të thirrur një API të dhënash të vërtetë three.ws. Shihni sfidën e drejtpërdrejtë HTTP 402, nënshkruani një autorizim pa gaz, dhe shihni faturën e vendosjes në zinxhir. Pa backend, pa llogari; ndërtuar si fytyra publike e partneritetit IBM × three.ws.",

@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "Jūsų agentas prisimena kiekvieną lankytoją visuose įrenginiuose ir sesijose. Susiekite su savo duomenų šaltiniais arba naudokite integruotą vektorinę atmintį.",
 		"your_agents_don_t_just_talk_they": "Jūsų agentai ne tik kalba. <em>Jie prekiauja.</em>",
 		"your_ai_deserves_a_body": "Jūsų DI nusipelno<br>kūno.<em></em>",
-		"your_visitors_walk_together": "Jūsų lankytojai vaikšto<br><em>kartu.</em>"
+		"your_visitors_walk_together": "Jūsų lankytojai vaikšto<br><em>kartu.</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Mokėti už kvietimą</span> <span class=\"stack-card-desc\">HTTP-natyvūs USDC mikromokėjimai. Apmokėkite už kiekvieną įgudį, žinutę ar sesiją. 2,5 % platformos moka</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>2,5 % platformos moka</strong>: likusi suma visada tavo",
+		"charge_per_chat_get_paid_in_usdc": "Mokėti už pokalbį. Gauti apmokėjimą USDC.",
+		"charge_per_chat_paid_in_usdc": "Mokėti už pokalbį.<br><em>Gauti apmokėjimą USDC.</em>",
+		"gate_skills_pay_per_call_2_5_fee": "Užrakinkite įgudžius už <span data-term=\"pay-per-call\">mokėjimą už kvietimą (mikromokėjimus)</span> USDC mokėjimus. Platformos moka – 2,5 %, viskas kito – jūsų. Stebėkite pajamas realiu laiku iš savo skydelio.",
+		"pay_per_call_open_http_protocol_fee": "Mokėjimas už kvietimą – atviros HTTP mokėjimų protokolas: jūsų agentas atsakoma su 402 statuso kodu, o lankytojai mokėja USDC prieš atrakindami jūsų įgudžius. Platformos moka – 2,5 %, viskas kito – jūsų."
 	},
 	"home_connect": {
 		"auth_failed_body": "Žetonai – po vieną eilutėje ir lengvai supjaustomi kopijuojant. Sukurkite naują {{path}}, tada nukopijuokite visą eilutę.",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "x402 mokami įgūdžiai",
 		"x402_paid_skills_0_platform_fee": "x402 mokami įgūdžiai (0% platformos mokestis)",
 		"yes_the_x402_protocol_lets_you_charge": "Taip. x402 protokolas leidžia imti mokestį už kiekvieną įgūdžio iškvietimą (už pokalbio posūkį, už generavimą, už API iškvietimą) USDC. Beta versijos metu pasiliekate 100% pajamų. Po beta versijos platformos mokestis yra 2,9% „Pro“ plane ir derinamas „Enterprise“ plane.",
-		"you_re_pro": "Jūs esate „Pro“"
+		"you_re_pro": "Jūs esate „Pro“",
+		"110_plus_custom": "110+ ir pasirinktiniai",
+		"default_rig_110_animation_clips": "Numatytasis rigas + 110+ animacijų klipai",
+		"everything_unlimited_agents_embeds_10_avatars": "Viskas: neapibrėžti agentai ir įdėjimai, balsas, animacija, mocap, AR, x402 mokami įgudžiai, skydelis ir API. Nemokamas planas saugo iki 10 pasirinktinių avatarų. Beta metu nematom pokalbių, peržiūrų ar įdėjimų, nes norime pamatyti, kaip žmonės faktiškai naudoja platformą, prieš nustatydami kainas.",
+		"unlimited_agents_10_custom_avatars": "Neapibrėžti agentai + 10 pasirinktiniai avatarai",
+		"unlimited_agents_500_custom_avatars": "Neapibrėžti agentai + 500 pasirinktiniai avatarai",
+		"x402_paid_skills_2_5_platform_fee": "x402 mokami įgudžiai (2,5 % platformos moka)",
+		"yes_x402_charge_per_skill_2_5_fee": "Taip. x402 protokolas leidžia užsiimti už kiekvieną įgudžio iškvietimą (per pokalbio žingsnį, per generavimą, per API kvietimą) USDC. Platformos moka mokamų įgudžių ir rinkos pardavimams – 2,5 %, viskas kito – jūsų. Įmonių tarifai – sutartinami."
 	},
 	"print_insert": {
 		"meta_description": "Operatoriaus įrankis: spausdinimui paruoštas sertifikato kortelė, kuri dedama į dėžutę su three.ws fiziniu spausdinimu.",
@@ -22773,6 +22786,7 @@
 		"d_herald": "Pristatykite žinutę asmeniškai: 3D personažas įžengia į jūsų puslapį ir pasakoja vartotojui, kas įvyko. Atviras SDK, viena kodo eilutė, prieinamas atsarginis variantas ir CLI, kuris praneša, kai jūsų statyba baigiasi.",
 		"d_hero_demo": "Kinematografinė 3D herojų scena three.ws agentams: apšviestas avataras, centras gilioje erdvėje virš koncentriškų švytinčių žiedų, plaukiojanti žvaigždžių laukas ir švelnus žydėjimas, su rodyklės parallax ir gyvu avatarų perjungikliu. Judėjimo saugus.",
 		"d_holo": "Gyvas holografinis folijos lipdukas, atvaizduojamas jūsų naršyklėje: pasukite jį su rodykle, nuplėškite kampą, keiskite folijas, išpjaukite savo tekstą ir atsisiųskite rėmelį kaip PNG. Visiškai procedūrinis, be išteklių.",
+		"d_home": "three.ws prieksakordė: pasiūlymas, gyvi agentų demo ir startas kiekvienam srautui – nuo 3D agente kūrimo iki jo įdėjimo bet kokioje svetainėje.",
 		"d_hydrate": "Paimkite esamą on-chain agentą (ERC-8004 / Solana) ir prijunkite 3D kūną, balsą ir įgūdžius.",
 		"d_ibm_hello": "IBM × three.ws partnerystės puslapis: kaip three.ws agento tapatybė, x402 mokėjimo sistemos ir MCP serveriai integruojasi su IBM watsonx ir IBM x402 ekosistema. Savarankiškas demonstravimas, kuris išlieka gyvai redaguojamas po publikavimo.",
 		"d_ibm_x402_demo": "Savęs turintis x402 mikromokėjimo demonstravimas: sumokėkite $0.001 USDC iš savo piniginės: MetaMask ant Base arba Phantom ant Solana: kad paskambintumėte tikram three.ws duomenų API. Stebėkite gyvą HTTP 402 iššūkį, pasirašykite be dujų autorizaciją ir pamatykite on-chain atsiskaitymo kvitą. Be backend, be paskyros; sukurtas kaip viešas IBM × three.ws partnerystės veidas.",
