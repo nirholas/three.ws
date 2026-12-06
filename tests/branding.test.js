@@ -73,6 +73,11 @@ function isHardSkipped(relPath) {
 	// nature quote the exact brand strings they are cataloguing for removal.
 	// They are not user-facing product copy, so they are out of scope.
 	if (relPath.startsWith(`docs${sep}audit${sep}`)) return true;
+	// docs/aeo/runs/* are recorded AI answers to buyer questions
+	// (scripts/aeo-collect.mjs) and the reports built from them. They quote
+	// every product an assistant named, verbatim, so the measurement stays
+	// honest; they are data, not product copy.
+	if (relPath.startsWith(`docs${sep}aeo${sep}runs${sep}`)) return true;
 	// public/internal/* are headless automation harnesses (noindex,nofollow),
 	// driven only by server-side puppeteer — the browser twins of the api/_lib
 	// headless helpers that are already out of scope. They carry vendor SDK
