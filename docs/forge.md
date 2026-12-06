@@ -596,7 +596,24 @@ curl -sLo robot-spools.3mf https://three.ws/api/slicer/<id>/1b2a6b-c0392b/model.
 Agents get the same file from the `prepare_color_print` MCP tool on
 `/api/mcp-3d` (see [mcp-tools.md](mcp-tools.md#paid-3d-studio--apimcp-3d)):
 a creation id or any public GLB in, the 3MF URL, OrcaSlicer and Bambu Studio
-links and the slot palette out.
+links and the slot palette out. The `print-in-color` prompt on the same server
+chains generation into that tool, so one sentence becomes a painted 3MF.
+
+To prove a file really slices into tool changes, run it through the OrcaSlicer
+command line with one filament profile per slot:
+
+```bash
+npm run prove:filament-3mf -- --creation <id> --filaments 4 --size 80
+# Undeployed slicer code against a real creation, or any 3MF / GLB:
+npm run prove:filament-3mf -- --creation <id> --local --palette 1b2a6b,c0392b
+npm run prove:filament-3mf -- --3mf ./model.3mf
+```
+
+It checks that every triangle is painted with a declared filament, slices the
+file, and passes only when each painted slot is printed by its own tool. The
+report (tool counts, filament changes, filament used per slot) is written to
+`report.json`. The install lines for OrcaSlicer are at the top of
+[scripts/filament-3mf-proof.mjs](../scripts/filament-3mf-proof.mjs).
 
 ## Get it printed: live prices from Craftcloud
 

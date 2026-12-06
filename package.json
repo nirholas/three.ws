@@ -702,6 +702,7 @@
 		"check:tdz-bootstrap": "node scripts/check-tdz-bootstrap.mjs",
 		"prove:guards": "node scripts/prove-guards.mjs",
 		"prove:a2a-spend": "node scripts/a2a-spend-hardening-proof.mjs",
+		"prove:filament-3mf": "node scripts/filament-3mf-proof.mjs",
 		"capture:docs-world": "node scripts/capture-docs-media.mjs",
 		"check:runnable-docs": "node scripts/check-runnable-docs.mjs",
 		"capture:doc-media": "node scripts/capture-doc-media.mjs",
