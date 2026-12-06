@@ -67,8 +67,11 @@ RUN FORCE_CUDA=1 TORCH_CUDA_ARCH_LIST="${TORCH_CUDA_ARCH_LIST}" \
 WORKDIR /app
 COPY worker_security.py /app/worker_security.py
 COPY main.py          /app/main.py
+COPY job_doc.py       /app/job_doc.py
 COPY face_pipeline.py /app/face_pipeline.py
 COPY dense_fit.py /app/dense_fit.py
+COPY mhr_shape.py /app/mhr_shape.py
+COPY shape_fit.py /app/shape_fit.py
 COPY face_geometry.py /app/face_geometry.py
 COPY face_projection.py /app/face_projection.py
 COPY view_synthesis.py /app/view_synthesis.py
@@ -84,9 +87,10 @@ COPY test_dense_fit.py /app/test_dense_fit.py
 COPY smoke_test.py    /app/smoke_test.py
 
 # ── Template GLBs ─────────────────────────────────────────────────────────────
-# Same as the CPU image: both templates ship and RECON_TEMPLATE picks one at
-# runtime (recon_templates.py). default.glb is the Wolf3D avatar, parametric.glb
-# the owned CC0 parametric body.
+# Same as the CPU image: all three templates ship and RECON_TEMPLATE picks one
+# at runtime (recon_templates.py). default.glb is the Wolf3D avatar, parametric.glb
+# the owned CC0 parametric body, mhr.glb the Apache-2.0 MHR body with its
+# mhr_shape.npz identity sidecar.
 RUN mkdir -p /app/templates
 COPY templates/ /app/templates/
 
@@ -95,7 +99,8 @@ COPY templates/ /app/templates/
 # topology. Requires network access during build (downloads the ~200 KB
 # canonical MediaPipe face OBJ from GitHub).
 RUN python /app/precompute_uv.py --template wolf3d \
- && python /app/precompute_uv.py --template parametric
+ && python /app/precompute_uv.py --template parametric \
+ && python /app/precompute_uv.py --template mhr
 
 # ── Build-time guards ─────────────────────────────────────────────────────────
 # The geometry morph must preserve the rig + 52 ARKit blendshapes and never blow
@@ -116,7 +121,8 @@ RUN pip install pytest==8.3.3 && python -m pytest -q /app/test_dense_fit.py
 # into the image, so the first request on a cold instance no longer waits on that
 # download.
 RUN python /app/smoke_test.py \
- && RECON_TEMPLATE=parametric python /app/smoke_test.py
+ && RECON_TEMPLATE=parametric python /app/smoke_test.py \
+ && RECON_TEMPLATE=mhr python /app/smoke_test.py
 
 ENV DENSE_FIT=1
 
