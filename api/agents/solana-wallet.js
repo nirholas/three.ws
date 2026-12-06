@@ -513,7 +513,16 @@ async function handleWallet(req, res, id) {
 		}
 	}
 
-	if (!meta.solana_address) return error(res, 404, 'not_found', 'agent has no solana wallet — POST to provision');
+	if (!meta.solana_address) {
+		// Display surfaces that re-read on a timer (the wallet aura) pass
+		// `?miss=empty`, as they do on /solana/holdings: an unprovisioned wallet is
+		// an expected answer there, so it gets a 204 instead of a logged 404.
+		if (req.method === 'GET' && new URL(req.url, 'http://x').searchParams.get('miss') === 'empty') {
+			res.statusCode = 204;
+			return res.end();
+		}
+		return error(res, 404, 'not_found', 'agent has no solana wallet; POST to provision one');
+	}
 
 	const network = (req.query?.network || new URL(req.url, 'http://x').searchParams.get('network') || 'mainnet').toString();
 	const net = network === 'devnet' ? 'devnet' : 'mainnet';

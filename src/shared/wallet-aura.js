@@ -432,7 +432,7 @@ export function startWalletLiveReaction(agentId, controller, opts = {}) {
 		if (stopped) return;
 		if (!visible) { schedule(); return; }
 		try {
-			const r = await fetch(`/api/agents/${encodeURIComponent(agentId)}/solana?network=${network}`, {
+			const r = await fetch(`/api/agents/${encodeURIComponent(agentId)}/solana?network=${network}&miss=empty`, {
 				headers: { accept: 'application/json' },
 			});
 			const body = await r.json().catch(() => ({}));
