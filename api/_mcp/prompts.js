@@ -138,6 +138,25 @@ function numbered(steps) {
 		.join('\n');
 }
 
+// print-in-color's `colors` argument: a filament count, or spool colors in slot
+// order. Prompt arguments arrive as strings; anything unreadable means the
+// default four-filament split rather than a broken call.
+function parseColorsArg(value) {
+	const text = String(value ?? '').trim();
+	const hexes = text.match(/#?[0-9a-fA-F]{6}\b/g);
+	if (hexes && hexes.length >= 2) {
+		const palette = [...new Set(hexes.map((h) => `#${h.replace('#', '').toLowerCase()}`))].slice(0, 8);
+		if (palette.length >= 2) return { palette, filaments: null };
+	}
+	const n = Number.parseInt(text, 10);
+	return { palette: null, filaments: Number.isInteger(n) && n >= 2 && n <= 8 ? n : 4 };
+}
+
+function parseSizeArg(value) {
+	const n = Number.parseInt(String(value ?? ''), 10);
+	return Number.isInteger(n) && n >= 5 && n <= 500 ? n : null;
+}
+
 function agentRef(args) {
 	return args.agentId ? `agent ${args.agentId}` : 'the agent (read three://agents and ask which one if the user has several)';
 }
@@ -615,6 +634,45 @@ export const PROMPTS = [
 					`Poll ${ctx.tool('generation_status')} with the job_id until it returns a GLB, and show the inline viewer.`,
 					ctx.has('auto_rig_model') && `If it is a character, offer ${ctx.tool('auto_rig_model')} so it can be animated.`,
 					`If I like it, call ${ctx.tool('save_avatar')} with the glb_url and a name, then give me the view link and ${ctx.resource('three://assets/{id}')} for the saved asset.`,
+				]),
+			].join('\n');
+		},
+	},
+	{
+		name: 'print-in-color',
+		title: 'Print a model in color',
+		description:
+			'One sentence to a multi-color print: generate a textured model, split it into 2 to 8 filaments (or your own spool colors), and get a painted 3MF with OrcaSlicer and Bambu Studio links for an AMS, MMU or tool-changer printer.',
+		arguments: [
+			{ name: 'prompt', description: 'What to print.', required: true },
+			{
+				name: 'colors',
+				description: 'How many filaments (2 to 8, default 4), or the loaded spool colors as hex, comma separated, in slot order (e.g. "#1b2a6b,#c0392b,#f5f5f5").',
+				required: false,
+			},
+			{ name: 'size_mm', description: 'Longest side of the print in millimetres (5 to 500). Omit to keep true scale.', required: false },
+		],
+		available: (ctx) => ctx.hasAll('text_to_3d', 'generation_status', 'prepare_color_print'),
+		render(args, ctx) {
+			const prompt = args.prompt || '{prompt}';
+			const { filaments, palette } = parseColorsArg(args.colors);
+			const size = parseSizeArg(args.size_mm);
+			const printArgs = {
+				glb_url: '<the glb_url generation_status returned>',
+				...(palette ? { palette } : { filaments }),
+				...(size ? { size_mm: size } : {}),
+			};
+			return [
+				`Make a multi-color 3D print of: ${prompt}.`,
+				'',
+				numbered([
+					ctx.has('direct_prompt') &&
+						`Call ${ctx.tool('direct_prompt')} with idea "${prompt}, as one solid printable object whose parts have distinct flat colors" and show me the sharpened prompt. Clear color regions split into clean filament areas; fine gradients turn into speckle.`,
+					`Tell me the price of the tier you will use (tools/list shows it), then call ${ctx.tool('text_to_3d')} with the prompt.`,
+					`Poll ${ctx.tool('generation_status')} with the job_id until it returns a GLB, and show the inline viewer.`,
+					`Call ${ctx.call('prepare_color_print', printArgs)}.${size ? '' : ' If I named a size anywhere in this conversation, pass it as size_mm so the part comes out at real dimensions.'}`,
+					`Show me each filament slot with its color swatch hex and share of the surface, the printed size in millimetres, the 3MF link, and the "Open in OrcaSlicer" and "Open in Bambu Studio" links. ${palette ? 'The slots follow the spool order I gave, so load them that way.' : 'Tell me which spool to load in each slot.'}`,
+					'If a slot covers under 2% of the surface, say so and offer to rerun with one filament fewer: every slot adds tool changes and purge waste on a single-nozzle printer.',
 				]),
 			].join('\n');
 		},

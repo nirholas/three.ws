@@ -25,8 +25,8 @@
 				"uniqueResources": 11,
 				"templates": 21,
 				"uniqueTemplates": 11,
-				"prompts": 42,
-				"uniquePrompts": 24
+				"prompts": 43,
+				"uniquePrompts": 25
 			},
 			"hosted": {
 				"servers": 11,
@@ -36,8 +36,8 @@
 				"uniqueResources": 9,
 				"templates": 21,
 				"uniqueTemplates": 11,
-				"prompts": 41,
-				"uniquePrompts": 23
+				"prompts": 42,
+				"uniquePrompts": 24
 			},
 			"stdio": {
 				"servers": 45,
@@ -91,7 +91,7 @@
 				"destructive": 3,
 				"resources": 3,
 				"templates": 2,
-				"prompts": 2,
+				"prompts": 3,
 				"auth": "oauth-or-x402"
 			},
 			{
@@ -1183,7 +1183,7 @@
 			"tools": 61,
 			"resources": 3,
 			"templates": 2,
-			"prompts": 2,
+			"prompts": 3,
 			"trust": {
 				"score": 90,
 				"grade": "A",
@@ -1249,7 +1249,7 @@
 						"label": "Declares prompts",
 						"weight": 5,
 						"earned": 5,
-						"detail": "2 prompts"
+						"detail": "3 prompts"
 					},
 					{
 						"id": "resources",
@@ -27040,7 +27040,7 @@
 		{
 			"name": "generation_status",
 			"title": "Check a 3D generation job",
-			"description": "Poll a text_to_3d or image_to_3d job by its job_id. While running it reports the status; when finished it returns the GLB download URL and an inline <model-viewer> artifact; display that text/html resource as an interactive 3D artifact. Call this after any studio tool returns a job_id (text_to_3d, image_to_3d, capture_scene, remesh_model, stylize_model, segment_model, retexture_model, retexture_region, generate_tileable_texture, auto_rig_model) and keep polling until it reports done or failed.",
+			"description": "Poll a text_to_3d or image_to_3d job by its job_id. While running it reports the status; when finished it returns the GLB download URL and an inline <model-viewer> artifact; display that text/html resource as an interactive 3D artifact. To 3D print the finished model in color, pass its glb_url to prepare_color_print. Call this after any studio tool returns a job_id (text_to_3d, image_to_3d, capture_scene, remesh_model, stylize_model, segment_model, retexture_model, retexture_region, generate_tileable_texture, auto_rig_model) and keep polling until it reports done or failed.",
 			"whenToUse": "Call this after any studio tool returns a job_id (text_to_3d, image_to_3d, capture_scene, remesh_model, stylize_model, segment_model, retexture_model, retexture_region, generate_tileable_texture, auto_rig_model) and keep polling until it reports done or failed.",
 			"server": {
 				"id": "mcp-3d",

@@ -6,6 +6,7 @@ Public history for [three.ws](https://three.ws), newest first. New pages come fr
 
 ## 2026-12-06
 
+- **Ask an agent for a multi-color print in one sentence**: The 3D Studio MCP server has a new print-in-color prompt: describe the object, optionally name a filament count or the spool colors loaded in your AMS or MMU and a size in millimetres, and the agent generates the model, splits it into filaments and hands back a painted 3MF with one-click OrcaSlicer and Bambu Studio links. When any generation finishes, generation_status now tells the agent that prepare_color_print turns the model into a color print. (`/docs/mcp`) `[feature]`
 - **Your saved scan avatar now plays as you on its own page**: A splat avatar made from a phone scan now shows as the scan on its avatar page and on the page of every agent wearing it, with Idle, Walk, Wave and Dance buttons under it. Before, those pages showed a plain grey stand-in body. Links to an avatar from My creations, the sidebar, the field and the creator's Open button now always reach the avatar instead of a "not found" page. The creator no longer warns that the preview was lost when it frees that preview itself after rigging, and an agent with no wallet yet no longer fills the browser console with errors while its page is open. (`/splat-avatar`) `[fix]`
 
 ## 2026-12-05

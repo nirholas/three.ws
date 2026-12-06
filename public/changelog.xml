@@ -7,6 +7,14 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>Ask an agent for a multi-color print in one sentence</title>
+			<link>https://three.ws/docs/mcp</link>
+			<guid isPermaLink="false">2026-12-06:Ask an agent for a multi-color print in one sentence</guid>
+			<pubDate>Sun, 06 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>The 3D Studio MCP server has a new print-in-color prompt: describe the object, optionally name a filament count or the spool colors loaded in your AMS or MMU and a size in millimetres, and the agent generates the model, splits it into filaments and hands back a painted 3MF with one-click OrcaSlicer and Bambu Studio links. When any generation finishes, generation_status now tells the agent that prepare_color_print turns the model into a color print.</description>
+		</item>
+		<item>
 			<title>Your saved scan avatar now plays as you on its own page</title>
 			<link>https://three.ws/splat-avatar</link>
 			<guid isPermaLink="false">2026-12-06:Your saved scan avatar now plays as you on its own page</guid>

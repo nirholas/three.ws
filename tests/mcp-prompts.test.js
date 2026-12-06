@@ -31,7 +31,7 @@ const GENERATION_PROMPTS = ['daily-3d-brief', 'asset-pack', 'avatar-from-photo']
 const REQUIRED = [
 	'get-started', 'create-agent', 'setup-wallet', 'trade', 'launch-token', 'hire-agent', 'sell-a-skill',
 	'review-costs', 'setup-automations', 'setup-dca', 'explore-marketplace', 'explore-x402', 'earn-yield',
-	'perps', 'predictions', 'embed-avatar', 'generate-3d',
+	'perps', 'predictions', 'embed-avatar', 'generate-3d', 'print-in-color',
 ];
 
 // The repo bans the en dash and em dash (U+2013, U+2014) in all copy.
@@ -241,6 +241,42 @@ describe('venue prompts run on the tools that exist and hand signing to the page
 		const main = renderPrompt('mcp', mainCatalog, 'predictions', { agentId: AGENT }).messages[0].content.text;
 		expect(main).toContain('https://three.ws/api/mcp-agent');
 		expect(main).not.toContain('predictions_open');
+	});
+});
+
+describe('print-in-color', () => {
+	const call = (text) => JSON.parse(text.match(/`prepare_color_print` with `(\{[^`]*\})`/)[1]);
+	const render = (args) => renderPrompt('mcp-3d', studioCatalog, 'print-in-color', { prompt: 'a blocky robot', ...args });
+
+	it('chains generation into the painted 3MF on the 3D server only', () => {
+		expect(promptsFor('mcp-3d', studioCatalog).map((p) => p.name)).toContain('print-in-color');
+		for (const server of ['mcp', 'mcp-agent', 'mcp-bazaar']) {
+			expect(promptsFor(server, SERVERS[server]).map((p) => p.name), server).not.toContain('print-in-color');
+		}
+		const out = render({});
+		expect(out.tools).toEqual(expect.arrayContaining(['text_to_3d', 'generation_status', 'prepare_color_print']));
+		const text = out.messages[0].content.text;
+		expect(text.indexOf('`text_to_3d`')).toBeLessThan(text.indexOf('`generation_status`'));
+		expect(text.indexOf('`generation_status`')).toBeLessThan(text.indexOf('`prepare_color_print`'));
+		expect(text).toContain('Open in OrcaSlicer');
+	});
+
+	it('turns the colors argument into a filament count or the spool palette', () => {
+		expect(call(render({}).messages[0].content.text)).toEqual({ glb_url: expect.any(String), filaments: 4 });
+		expect(call(render({ colors: '3' }).messages[0].content.text)).toMatchObject({ filaments: 3 });
+		expect(call(render({ colors: '12' }).messages[0].content.text)).toMatchObject({ filaments: 4 });
+		const spools = call(render({ colors: '#1B2A6B, c0392b,#f5f5f5' }).messages[0].content.text);
+		expect(spools.palette).toEqual(['#1b2a6b', '#c0392b', '#f5f5f5']);
+		expect(spools).not.toHaveProperty('filaments');
+	});
+
+	it('passes a real size through and asks for one the user named otherwise', () => {
+		const sized = render({ size_mm: '80' }).messages[0].content.text;
+		expect(call(sized).size_mm).toBe(80);
+		expect(sized).not.toContain('If I named a size');
+		const unsized = render({ size_mm: '9000' }).messages[0].content.text;
+		expect(call(unsized)).not.toHaveProperty('size_mm');
+		expect(unsized).toContain('real dimensions');
 	});
 });
 

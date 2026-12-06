@@ -202,7 +202,7 @@
 			"documentation": "https://three.ws/docs/mcp-3d-studio",
 			"resources": ["three://me", "three://agents", "three://models"],
 			"resourceTemplates": ["three://agents/{agentId}", "three://assets/{id}"],
-			"prompts": ["get-started", "generate-3d"]
+			"prompts": ["get-started", "generate-3d", "print-in-color"]
 		},
 		{
 			"name": "3D Studio (free)",

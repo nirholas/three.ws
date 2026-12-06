@@ -1661,6 +1661,7 @@ Each server offers short guided workflows through `prompts/list` and `prompts/ge
 | `predictions` | `agentId`, `topic` | mcp, mcp-agent | Find a market, preview the position, place it with `confirm_trade` (mcp-agent); research only on mcp |
 | `embed-avatar` | `agentId` | mcp | Paste-ready `<agent-3d>` embed code and a preview |
 | `generate-3d` | `prompt` | mcp-3d | Sharpen the prompt, generate, poll, optionally rig, save to your library |
+| `print-in-color` | `prompt`, `colors`, `size_mm` | mcp-3d | Generate a model with distinct color regions, split it into 2 to 8 filaments or your spool colors with `prepare_color_print`, return the painted 3MF and the OrcaSlicer and Bambu Studio links |
 | `agent-get-started` | none | mcp, mcp-studio, mcp-grok | For an unattended agent: every call it can make here with its exact arguments, the links contract, the rules for scheduled runs |
 | `daily-3d-brief` | `topic` (or `trending`) | mcp-studio, mcp-grok | Pick a topic, generate a model, check it, return the viewer, GLB, poster PNG and embed |
 | `asset-pack` | `theme`, `count` | mcp-studio, mcp-grok | Catalog first, generate only the gaps, one row of links per asset |
@@ -1974,6 +1975,18 @@ On `mcp-3d`:
 3. `generation_status` with the job id until it returns a GLB and an inline viewer.
 4. **Spends money.** `auto_rig_model` if it is a character, so it can be animated. Priced per call over x402; operator-funded on a signed-in account.
 5. `save_avatar` with the GLB URL and a name, then the view link and `read_resource` on `three://assets/{id}` for the saved asset.
+
+### Print a model in color (`print-in-color`)
+
+Goal: go from one sentence to a multi-color print for an AMS, MMU or tool-changer printer, at real dimensions when a size is given.
+
+On `mcp-3d`:
+
+1. `direct_prompt` with the idea, asking for one solid object whose parts have distinct flat colors: clear color regions split into clean filament areas.
+2. **Spends money.** `text_to_3d` with the prompt, after telling the user the tier's price.
+3. `generation_status` with the job id until it returns a GLB. Its done answer itself names `prepare_color_print` as the print step.
+4. **Spends money (one cent).** `prepare_color_print` with the `glb_url` and either `filaments` (a count, from `colors: "3"`) or `palette` (the loaded spools in slot order, from `colors: "#1b2a6b,#c0392b,#f5f5f5"`), plus `size_mm` when a size was named.
+5. Each slot's color and share of the surface, the printed size, the 3MF link, and the slicer links. A slot under 2% of the surface is called out with an offer to rerun with one filament fewer, since every slot adds tool changes and purge.
 
 ### Get started as an autonomous agent (`agent-get-started`)
 

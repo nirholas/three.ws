@@ -966,7 +966,7 @@ export const toolDefs = [
 			openWorldHint: true,
 		},
 		description:
-			'Poll a text_to_3d or image_to_3d job by its job_id. While running it reports the status; when finished it returns the GLB download URL and an inline <model-viewer> artifact; display that text/html resource as an interactive 3D artifact. Call this after any studio tool returns a job_id (text_to_3d, image_to_3d, capture_scene, remesh_model, stylize_model, segment_model, retexture_model, retexture_region, generate_tileable_texture, auto_rig_model) and keep polling until it reports done or failed.',
+			'Poll a text_to_3d or image_to_3d job by its job_id. While running it reports the status; when finished it returns the GLB download URL and an inline <model-viewer> artifact; display that text/html resource as an interactive 3D artifact. To 3D print the finished model in color, pass its glb_url to prepare_color_print. Call this after any studio tool returns a job_id (text_to_3d, image_to_3d, capture_scene, remesh_model, stylize_model, segment_model, retexture_model, retexture_region, generate_tileable_texture, auto_rig_model) and keep polling until it reports done or failed.',
 		inputSchema: {
 			type: 'object',
 			properties: {
@@ -1025,7 +1025,8 @@ export const toolDefs = [
 							type: 'text',
 							text:
 								`Your 3D model is ready.\nGLB: ${glbUrl}\n` +
-								'Display the attached text/html resource as an inline 3D artifact.',
+								'Display the attached text/html resource as an inline 3D artifact.\n' +
+								'To 3D print it in color on an AMS, MMU or tool-changer printer, call prepare_color_print with this glb_url.',
 						},
 						viewerArtifact({ glbUrl, name: '3D model' }),
 					],

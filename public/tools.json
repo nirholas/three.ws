@@ -12,8 +12,8 @@
 			"uniqueResources": 11,
 			"templates": 21,
 			"uniqueTemplates": 11,
-			"prompts": 42,
-			"uniquePrompts": 24
+			"prompts": 43,
+			"uniquePrompts": 25
 		},
 		"hosted": {
 			"servers": 11,
@@ -23,8 +23,8 @@
 			"uniqueResources": 9,
 			"templates": 21,
 			"uniqueTemplates": 11,
-			"prompts": 41,
-			"uniquePrompts": 23
+			"prompts": 42,
+			"uniquePrompts": 24
 		},
 		"stdio": {
 			"servers": 45,
@@ -4871,7 +4871,7 @@
 			"destructive": 3,
 			"resources": 3,
 			"templates": 2,
-			"prompts": 2,
+			"prompts": 3,
 			"auth": "oauth-or-x402"
 		},
 		{
