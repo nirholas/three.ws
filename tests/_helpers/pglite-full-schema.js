@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { citext } from '@electric-sql/pglite/contrib/citext';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 
 const API_LIB = new URL('../../api/_lib/', import.meta.url);
 
@@ -74,7 +75,10 @@ export function splitStatements(text) {
 	return out;
 }
 
-const EXTENSIONS = { citext, pgcrypto };
+// pgcrypto and citext (schema.sql), and pg_trgm (2026-04-29-agent-marketplace.sql),
+// whose similarity() ranks similar agents and whose trigram indexes back agent
+// search. pgvector (agent_knowledge) is not loaded, so those statements are skipped.
+const EXTENSIONS = { citext, pgcrypto, pg_trgm };
 
 /**
  * Build the schema database. Building takes about two minutes, so the finished
@@ -89,6 +93,8 @@ export async function createFullSchemaDb() {
 	}
 	const hash = createHash('sha256');
 	for (const [name, text] of scripts) hash.update(name).update(text);
+	// A cached data directory only carries the extensions it was built with.
+	hash.update(Object.keys(EXTENSIONS).sort().join(','));
 	const cacheDir = join(tmpdir(), 'three-ws-pglite-schema');
 	const cacheFile = join(cacheDir, `${hash.digest('hex').slice(0, 24)}.tar`);
 
