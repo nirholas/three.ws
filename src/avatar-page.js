@@ -678,7 +678,7 @@ function renderShell(glbUrl) {
 				${mode === 'agent'
 					? `<a class="av-cta" href="/agents/${encodeURIComponent(entityId)}/profile" title="Capabilities, economy, activity, trust and developer tools">Full profile</a>`
 					: `<button class="av-cta" id="av-use">Start an agent</button>`}
-				${glbUrl ? `<button class="av-cta-sec" id="av-clip" type="button" title="Turn a line of text into a talking video of this ${mode}">Make a clip</button>` : ''}
+				${glbUrl && !splat ? `<button class="av-cta-sec" id="av-clip" type="button" title="Turn a line of text into a talking video of this ${mode}">Make a clip</button>` : ''}
 				<a class="av-cta-sec" href="/brain" title="Build a persona and test with AI models">Brain</a>
 				<a class="av-cta-sec" href="/voice" title="Clone a voice for this ${mode}">Voice Lab</a>
 				${avatarId ? `<a class="av-cta-sec" href="/studio?avatar=${encodeURIComponent(avatarId)}" title="Use this body in Widget Studio">Open in Studio</a>` : ''}
@@ -1593,6 +1593,12 @@ let poseControlsBound = false;
 async function enterPoseMode() {
 	if (poseMode) return;
 	poseMode = true;
+	// The pose stage drives a mesh rig, so on a splat scan it would animate the
+	// grey proxy body. The scan's own clips play on the profile stage.
+	if (isSplatAvatarRecord(avatar)) {
+		showPoseMessage('Scan avatars play their motions on the stage: press Idle, Walk, Wave or Dance under the avatar.');
+		return;
+	}
 	const stageEl = $('av-stage');
 	if (!stageEl) return;
 	stageEl.dataset.pose = '1';
