@@ -159,6 +159,41 @@ async function expectScanVisible(page, step) {
 	fail(`the ${step} preview never showed the scan (${(share * 100).toFixed(2)}% of its pixels lit after ${SCAN_VISIBLE_TIMEOUT / 1000}s)`);
 }
 
+// The avatar page and the agent page show a saved splat avatar as the person's
+// scan: an <agent-3d> stage whose viewer mounted the Spark body (model-viewer
+// would draw only the grey proxy mesh), its clip bar shown, and the scan lit.
+async function expectProfilePlaysScan(page, step) {
+	if (await page.locator('#av-viewer').count()) fail(`the ${step} renders the splat avatar in <model-viewer>, which shows only its proxy mesh`);
+	await page.locator('#av-splat').waitFor({ state: 'attached', timeout: 120_000 });
+	const deadline = Date.now() + SCAN_VISIBLE_TIMEOUT * 2;
+	let state = null;
+	while (Date.now() < deadline) {
+		state = await page.evaluate(() => ({
+			mounted: !!document.getElementById('av-splat')?._viewer?._splatAvatar,
+			bar: document.getElementById('av-anim-bar')?.getAttribute('data-visible') === '1',
+			note: document.getElementById('av-stage-loading')?.textContent || '',
+			clips: [...document.querySelectorAll('#av-anim-clips [data-clip]')].map((b) => b.dataset.clip),
+		}));
+		if (state.note.startsWith("Couldn't")) fail(`the ${step} says: ${state.note}`);
+		if (state.mounted && state.bar) break;
+		await page.waitForTimeout(1000);
+	}
+	if (!state?.mounted || !state.bar) fail(`the ${step} never mounted the scan: ${JSON.stringify(state)}`);
+	if (state.clips.join() !== 'idle,walk,wave,dance') fail(`the ${step} offers clips ${state.clips.join()}`);
+	// The body mounts before Spark has sorted and drawn its splats, so poll the
+	// stage the way expectScanVisible polls the creator's previews.
+	const clip = await page.locator('#av-stage').boundingBox();
+	const litBy = Date.now() + SCAN_VISIBLE_TIMEOUT;
+	let share = 0;
+	while (Date.now() < litBy) {
+		share = await brightShare(await page.screenshot({ clip, timeout: SHOT_TIMEOUT, animations: 'disabled' }));
+		if (share > SCAN_VISIBLE_SHARE) break;
+		await page.waitForTimeout(1000);
+	}
+	if (!(share > SCAN_VISIBLE_SHARE)) fail(`the ${step} stage stays dark (${(share * 100).toFixed(2)}% of its pixels lit after ${SCAN_VISIBLE_TIMEOUT / 1000}s)`);
+	log(`${step} plays the scan in <agent-3d>: Spark body mounted, clips ${state.clips.join(', ')}, ${(share * 100).toFixed(2)}% of the stage lit`);
+}
+
 // ---------------------------------------------------------------------------
 // Local API
 
@@ -471,10 +506,10 @@ async function happyPath(browser, api, report) {
 
 	// The avatar page and the agent page both play it.
 	await page.goto(`${ORIGIN}/avatars/${encodeURIComponent(avatar.id)}`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
-	await page.waitForTimeout(12_000);
+	await expectProfilePlaysScan(page, 'avatar page');
 	await shot(page, report, '11-avatar-page');
 	await page.goto(`${ORIGIN}/agent/${provisioned.id}`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
-	await page.waitForTimeout(12_000);
+	await expectProfilePlaysScan(page, 'agent page');
 	await shot(page, report, '12-agent-page');
 
 	// Delete: the record, the stored scan and its thumbnail go.
@@ -483,8 +518,16 @@ async function happyPath(browser, api, report) {
 	if (del.status !== 200 && del.status !== 204) fail(`DELETE answered ${del.status}: ${del.text}`);
 	const after = await apiCall(page, '/api/avatars/mine');
 	if ((after.json?.avatars || after.json?.items || []).some((a) => a.id === avatar.id)) fail('the deleted avatar is still listed');
-	const gone = await storageGone([row.storage_key, row.thumbnail_key].filter(Boolean));
-	if (gone.some((g) => !g.gone)) fail(`stored objects survive the delete: ${JSON.stringify(gone)}`);
+	// deleteAvatar answers once the row is soft-deleted and removes the objects
+	// right after (api/_lib/avatars.js), so poll for them to go.
+	const keys = [row.storage_key, row.thumbnail_key].filter(Boolean);
+	const goneBy = Date.now() + 60_000;
+	let gone = await storageGone(keys);
+	while (gone.some((g) => !g.gone) && Date.now() < goneBy) {
+		await new Promise((r) => setTimeout(r, 2000));
+		gone = await storageGone(keys);
+	}
+	if (gone.some((g) => !g.gone)) fail(`stored objects survive the delete after 60 s: ${JSON.stringify(gone)}`);
 	log(`deleted: ${gone.map((g) => g.key).join(', ')} no longer stored`);
 
 	await page.context().close();
