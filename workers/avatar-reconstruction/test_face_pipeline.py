@@ -177,6 +177,31 @@ def test_detector_tiles_cover_every_pixel_with_overlap():
     print("ok  detector tiles cover the image with half-tile overlap")
 
 
+def test_face_models_close_cleanly_at_interpreter_exit():
+    """A process that loaded both MediaPipe tasks must exit without a traceback.
+    MediaPipe closes a task through a ThreadPoolExecutor, and concurrent.futures
+    refuses new work once threading's exit hooks have run, which is before any
+    plain atexit handler. A close registered with atexit raised
+    'cannot schedule new futures after shutdown' on every smoke run and every
+    container stop."""
+    import os
+    import subprocess
+
+    if not (fp.FACE_LANDMARKER_MODEL.exists() and fp.FACE_DETECTOR_MODEL.exists()):
+        print("skip face models absent (set FACE_LANDMARKER_MODEL / FACE_DETECTOR_MODEL)")
+        return
+    proc = subprocess.run(
+        [sys.executable, "-c", "import face_pipeline as fp; fp.warm_face_models()"],
+        cwd=os.path.dirname(os.path.abspath(__file__)),
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert proc.returncode == 0, proc.stderr[-2000:]
+    assert "Traceback" not in proc.stderr, proc.stderr[-2000:]
+    print("ok  face models close at exit without a traceback")
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     try:

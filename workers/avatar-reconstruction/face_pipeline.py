@@ -20,7 +20,6 @@ Steps:
 
 from __future__ import annotations
 
-import atexit
 import base64
 import io
 import json
@@ -200,7 +199,6 @@ def warm_face_models() -> None:
     _face_detector()
 
 
-@atexit.register
 def _close_face_models() -> None:
     """Close the tasks while the interpreter is still whole: left to __del__ at
     shutdown, the task's native close runs after module teardown and raises."""
@@ -210,6 +208,15 @@ def _close_face_models() -> None:
             if task is not None:
                 task.close()
         _landmarker = _detector = None
+
+
+# MediaPipe closes a task by submitting to a ThreadPoolExecutor, and
+# concurrent.futures refuses new work once its own exit hook has run. That hook
+# sits on threading's exit list, which runs newest first and before any atexit
+# handler, so a plain atexit close raised "cannot schedule new futures after
+# shutdown". Registered here, after mediapipe imported concurrent.futures, the
+# close runs ahead of the executor shutdown.
+threading._register_atexit(_close_face_models)
 
 
 def _mp_image(img: Image.Image) -> mp.Image:
