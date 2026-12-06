@@ -44,10 +44,13 @@ function normalizeWalletRead(data) {
  *                     error?: string }>}
  */
 export async function fetchAgentSolanaWallet(agentId, network = 'mainnet') {
-	const resp = await fetch(ENDPOINT(agentId, `network=${encodeURIComponent(network)}`), {
+	// miss=empty: the owner read answers 204 instead of 404 for an agent with no
+	// wallet, so a wallet-less agent's card does not log a failed request.
+	const resp = await fetch(ENDPOINT(agentId, `network=${encodeURIComponent(network)}&miss=empty`), {
 		credentials: 'include',
 	});
 	if (resp.status === 401 || resp.status === 403) return { status: 'forbidden' };
+	if (resp.status === 204) return { status: 'none' };
 	const json = await resp.json().catch(() => ({}));
 	if (resp.status === 404) return { status: 'none' };
 	if (!resp.ok) return { status: 'error', error: json?.error?.message || `HTTP ${resp.status}` };

@@ -67,6 +67,21 @@ describe('GET /api/agents/:id/solana for an agent with no wallet', () => {
 	});
 });
 
+describe('owner wallet card read', () => {
+	it('asks for miss=empty and reads the 204 as "no wallet yet"', async () => {
+		// Regression (2026-12-06, scripts/splat-avatar-e2e.mjs run 8): the owner's
+		// wallet card on the avatar and agent pages read the plain route, so every
+		// mount logged "404 (Not Found)" for a wallet-less agent.
+		const { fetchAgentSolanaWallet } = await import('../src/agent-solana-wallet.js');
+		const urls = [];
+		vi.stubGlobal('fetch', vi.fn(async (url) => { urls.push(String(url)); return new Response(null, { status: 204 }); }));
+		const out = await fetchAgentSolanaWallet('agent-1', 'mainnet');
+		vi.unstubAllGlobals();
+		expect(new URL(urls[0], 'https://three.ws').searchParams.get('miss')).toBe('empty');
+		expect(out).toEqual({ status: 'none' });
+	});
+});
+
 describe('wallet aura balance poll', () => {
 	it('asks for miss=empty, so a wallet-less agent polls without console errors', async () => {
 		const urls = [];
