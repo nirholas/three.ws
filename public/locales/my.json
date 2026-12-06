@@ -10974,7 +10974,13 @@
 		"your_agent_remembers_every_visitor_across_de": "သင့် agent သည် device နှင့် session များတစ်လျှောက် လာရောက်သူတိုင်းကို မှတ်မိပါတယ်။ သင့်ကိုယ်ပိုင် data source များနှင့် ချိတ်ဆက်ပါ သို့မဟုတ် built-in vector memory ကို အသုံးပြုပါ။",
 		"your_agents_don_t_just_talk_they": "သင့် agent များက စကားပြောရုံသက်သက် မဟုတ်ပါဘူး။ <em>သူတို့ အရောင်းအဝယ် လုပ်ပါတယ်။</em>",
 		"your_ai_deserves_a_body": "သင့် AI က <br>ခန္ဓာကိုယ်တစ်ခု<em> ရသင့်ပါတယ်။</em>",
-		"your_visitors_walk_together": "သင့်ဧည့်သည်များ <br><em>အတူတကွ လျှောက်လှမ်းကြပါတယ်။</em>"
+		"your_visitors_walk_together": "သင့်ဧည့်သည်များ <br><em>အတူတကွ လျှောက်လှမ်းကြပါတယ်။</em>",
+		"04_pay_per_call_usdc_2_5_fee": "<span class=\"stack-card-num\">04</span> <span class=\"stack-card-title\">Pay-per-call</span> <span class=\"stack-card-desc\">HTTP-native USDC micropayments. ခေါ်ဆိုချက်စာ၊ မက်ဆေ့ချက်၊ သို့မဟုတ် session တစ်ခုစီနှင့် ငွေချေပါ။ 2.5% ပလက်ဖောင်းရက်ခ။</span> <span class=\"stack-card-arrow\">↗</span>",
+		"2_5_platform_fee_keep_the_rest": "<strong>2.5% ပလက်ဖောင်း ကြေး</strong>: ကျန်သက်သေချာငွေအားလုံးကို သင်သိမ်းဆည်းရန်",
+		"charge_per_chat_get_paid_in_usdc": "စကားပြောချက်စာစစ်ချက်စာ ငွေချေးပါ။ USDC ဖြင့် ငွေရရှိပါ။",
+		"charge_per_chat_paid_in_usdc": "စကားပြောချက်စာလုံးစားချက်စျေးချင်း။<br><em>USDC ဖြင့် ငွေခံပါ။</em>",
+		"gate_skills_pay_per_call_2_5_fee": "<span data-term=\"pay-per-call\">ခေါ်ဆိုချက်စီတစ်ခုစီ ငွေချေခြင်း (မိုက်ရိုးငွေချေမှု)</span> USDC ငွေချေမှုဖြင့် ကျွမ်းကျင်မှုများကို ခလုတ်ထားပါ။ ပလက်ဖောင်းခ ငွေခ ၂.၅% ဖြစ်ပြီး၊ ကျန်ရာကို သင်သိမ်းဆည်းနိုင်ပါသည်။ သင့်ဒက်ရှ်ဘုတ်မှ ရလဒ်တိုင်းရင်းချိန်တွင် ဝင်ငွေများကို ကြည့်ရှုပါ။",
+		"pay_per_call_open_http_protocol_fee": "Pay-per-call သည် ဖွင့်လှစ်ထားသော HTTP ငွေပေးချေမှုတစ်ခုဖြစ်သည်: သင့်အေးဂျင်သည် ၄၀၂ status code ဖြင့် ပြန်လည်ပေးပို့ပါက လက်ခံသူများသည် သင့်ရဲ့ skill များကို အနောက်ပိုင်း ခွင့်ပြုခွင့်ရရှိရန် USDC ဖြင့် ငွေပေးချေရန်ဖြစ်သည်။ ပလက်ဖောင်းရဲ့ fee သည် ၂.၅% ဖြစ်ပြီး၊ ကျန်ရက်ကို သင့်သည် သိမ်းဆည်းနိုင်ပါသည်။"
 	},
 	"home_connect": {
 		"auth_failed_body": "Token များသည် တစ်ကြောင်းစီ ချက်ထားပြီး ကော်ပီလုပ်ရာတွင် ငွေ့နွယ်ရန် ရိုးရှင်းပါသည်။ {{path}} အောက်တွင် အသစ်တစ်ခုကို ဖန်တီးပြီး၊ အားလုံးကို ပိတ်ဆက်ပါ။",
@@ -17302,7 +17308,7 @@
 		"meta_og_title": "Meetup #3 အကျဉ်းချုပ်: Three.ws အသင်းပြန်လည်ရောက်ရှိနေ",
 		"meta_title": "Meetup #3 အကျဉ်းချုပ်: Three.ws အသင်းပြန်လည်ရောက်ရှိနေ — three.ws",
 		"meta_twitter_description": "Three.ws User Group ရဲ့ တတိယ meetup ဘယ်လို လာခဲ့လဲ၊ IBM Community က sponsor လုပ်ခဲ့ပြီး $THREE ရဲ့ မြို့နယ်ထဲမှာ three.ws/play တွင် ပြုလုပ်ခဲ့ပါတယ်: IBM Community တွင် ပထမဆုံး project-owned user group၊ signature wall မှာ ပထမဆုံး အမည်တွေ၊ ဩဂုတ် နောက်ဆုံးမှစ၍ အဘယ်ပိုင်းတွေ ship လုပ်ခဲ့လဲ၊ နောက်ထပ် ဘာတွေ လာမလဲ။",
-		"meta_twitter_title": "",
+		"meta_twitter_title": "Meetup #3 Recap: Three.ws User Group က နိုင်ငံတကာတွင် ပြန်လည်ရောက်ရှိနေ",
 		"microsoft_partnership_and_a_live_microsoft_m": "<strong>Microsoft:</strong> အစိုးရအသင်းစိတ်ဆုံး နှင့် live Microsoft Marketplace listing؛ Microsoft Research ရဲ့ TRELLIS.2 က default image-to-3D lane ကို ဆက်လက်ပံ့ပိုးနေပါတယ်။ <a href=\"/blog/three-ws-microsoft-partnership\">ကြေညာချက်</a>",
 		"more_places_for_your_avatar_one_paste": "<strong>သင့်ရဲ့ avatar ရဲ့ အဲဒီနေရာတွေထက်ပိုပြီး:</strong> WordPress၊ Framer နှင့် Webflow ကို one-paste embeds၊ Discord Activity၊ LiveKit Agents နှင့် Pipecat voice pipelines အတွက် live lipsync။",
 		"news": "News",
@@ -19728,7 +19734,7 @@
 		"invite_share_event": "three.ws ရက်နေ့တွင် {{label}} မှာ {{name}} မှာ ငါ့နောက်ကို လိုက်ပါ",
 		"invite_share_failed": "ဤနေရာတွင် မျှဝေမှု မရပါ။ လင့်ခ်ကို ကော်ပီပါ။",
 		"invite_share_live": "{{name}} ယခု {{label}} မှာ လိုဗ်လ်နေပါသည်။ three.ws မှာ ငါ့နောက်ကို လိုက်ပါ",
-		"invite_share_text": "",
+		"invite_share_text": "three.ws မှာ {{label}} ကို ၃D နဲ့ ကလေးတစ်ယောက်နဲ့ လှေလှဲတွေ့ရအောင် လာပါ",
 		"invite_shared": "ပങ്ക်ပေးပြီးပါပြီ။",
 		"invite_starts_in": "{{time}} နောက်မှ စတင်မည်",
 		"invite_sub": "စကန်လုပ်ပြီး ဤကမ္ဘာထဲမှာ တိုက်ရိုက် ဝင်ရောက်ပါ။ ဒေါင်းလုဒ်လိုအပ်ပဲ။ အကောင့်ဖွင့်ရန်လိုအပ်ပဲ။",
@@ -20596,7 +20602,14 @@
 		"x402_paid_skills": "x402 အခပေး skills များ",
 		"x402_paid_skills_0_platform_fee": "x402 အခပေး skills (0% platform fee)",
 		"yes_the_x402_protocol_lets_you_charge": "ဟုတ်ကဲ့။ x402 protocol သည် skill invocation တစ်ခုချင်းစီ (chat turn တစ်ခုချင်းစီ၊ generation တစ်ခုချင်းစီ၊ API call တစ်ခုချင်းစီ) အတွက် USDC ဖြင့် ကောက်ခံနိုင်စေပါသည်။ beta ကာလအတွင်း သင်သည် ဝင်ငွေ၏ ၁၀၀% ကို ရရှိပါမည်။ beta ပြီးနောက် platform fee သည် Pro အတွက် ၂.၉% ဖြစ်ပြီး Enterprise အတွက် ညှိနှိုင်းနိုင်ပါသည်။",
-		"you_re_pro": "သင်သည် Pro ဖြစ်သည်"
+		"you_re_pro": "သင်သည် Pro ဖြစ်သည်",
+		"110_plus_custom": "110+ plus custom",
+		"default_rig_110_animation_clips": "Default rig + ၁၁၀+ animation clips",
+		"everything_unlimited_agents_embeds_10_avatars": "အားလုံးပါ: unlimited agents နှင့် embeds၊ voice၊ animation၊ mocap၊ AR၊ x402 paid skills၊ dashboard၊ API။ Free plan က ၁၀ custom avatars အထိ သိမ်းဆည်းနိုင်ပါတယ်။ Beta အချိန်မှာ chats၊ views သို့မဟုတ် embeds ကို meter မလုပ်ဘူး၊ platform ကိုသုံးသူများ ဘယ်လိုသုံးနေတဲ့ ကိုရိုးရှင်းရင်တော့ pricing lines ချပေးမယ်ဆိုတာကြောင့်။",
+		"unlimited_agents_10_custom_avatars": "Unlimited agents + ၁၀ custom avatars",
+		"unlimited_agents_500_custom_avatars": "Unlimited agents + ၅၀၀ custom avatars",
+		"x402_paid_skills_2_5_platform_fee": "x402 paid skills (၂.၅% platform fee)",
+		"yes_x402_charge_per_skill_2_5_fee": "ဟုတ်ကဲ့။ x402 protocol က skill invocation တစ်ခုစီ (per chat turn, per generation, per API call) ကို USDC နဲ့ charge လုပ်နိုင်စေပေးပါတယ်။ Platform fee က paid skills နှင့် marketplace sales ကို ၂.၅% ဖြစ်ပြီး၊ ကျန်ပမာဏက သင့်ရပါတယ်။ Enterprise rates မှာ negotiate လုပ်နိုင်ပါတယ်။"
 	},
 	"print_insert": {
 		"meta_description": "Operator tool: three.ws ရုပ်ပိုင်းဆိုင်ရာ ပုံနှိပ်နှင့်အတူ သေချာစွာ ထည့်သွင်းထားသော ပုံနှိပ်ရန် အသင့်ဖြစ်သော လက်မှတ်ကဒ်။",
@@ -22773,6 +22786,7 @@
 		"d_herald": "သတင်းပို့ပါ - 3D ဇာတ်ကောင်တစ်ယောက် သင့်စာမျက်နှာပေါ်သို့ လမ်းလျှောက်လာပြီး အသုံးပြုသူကို ဖြစ်ရပ်ကို ပြောပြပေးမယ်။ Open SDK, တစ်ကြောင်းကုဒ်၊ လွယ်ကူတဲ့ fallback နဲ့ build ပြီးဆုံးချိန်မှာ ကြေညာပေးတဲ့ CLI ပါဝင်သည်။",
 		"d_hero_demo": "three.ws အေးဂျင့်တွေအတွက် ရုပ်ရှင်လို 3D ဟီးရိုးစတိတ်ဂျ်။ အလင်းရောင်ပြည့်ဝတဲ့ အဝတ်အစားတစ်ခုနဲ့ အလယ်မှာ ရှိတဲ့ အက်တာ၊ အလင်းရောင်လွှမ်းမိုးနေတဲ့ အဝိုင်းတွေ၊ လွင့်လွင့်လျှော့လျော့ ကြယ်တန်းတွေ၊ နူးညံ့တဲ့ ပွင့်ပွင့်လင်းလင်းအလင်း၊ ပွင့်လင်းနေတဲ့ အက်တာပြောင်းလဲမှုနဲ့ ပွင့်လင်းနေတဲ့ pointer parallax ပါဝင်တယ်။ မိုရှင်းလုံခြုံမှုရှိတယ်။",
 		"d_holo": "သင့်ဘရောက်ဇာမှာ တိုက်ရိုက်ပြသတဲ့ ဟိုလိုဂရပ်ဖစ် ဖွိုင်းစတစ်ကာ။ pointer နဲ့ လှည့်ကြည့်၊ ထောင့်ကို ဆွဲထုတ်၊ ဖွိုင်းတွေပြောင်း၊ ကိုယ်ပိုင်စာသားကို die-cut လုပ်၊ PNG အဖြစ် frame ကို ဒေါင်းလုပ်လုပ်နိုင်တယ်။ အပြည့်အစုံ procedural ဖြစ်ပြီး asset မလိုအပ်ပါ။",
+		"d_home": "three.ws ရဲ့ front door: pitch၊ live agent demos၊ ၃D agent ဖန်တီးရမှာကစပြီး website ဘယ်ကိုဆိုရင်လည်း embed လုပ်ရမှာထိ flow အားလုံးကို start လုပ်နိုင်တဲ့ နေရာ။",
 		"d_hydrate": "ရှိပြီးသား on-chain အေးဂျင့် (ERC-8004 / Solana) ကို ယူပြီး 3D ခန္ဓာကိုယ်၊ အသံနဲ့ ကျွမ်းကျင်မှုတွေ ထည့်သွင်းပါ။",
 		"d_ibm_hello": "IBM × three.ws ပူးပေါင်းဆောင်ရွက်မှု စာမျက်နှာ။ three.ws အေးဂျင့်အိုင်ဒင်တစ်တစ်၊ x402 ငွေပေးချေမှုစနစ်နဲ့ MCP ဆာဗာတွေကို IBM watsonx နဲ့ IBM x402 ecosystem နဲ့ ပေါင်းစည်းထားတာ။ ထုတ်ပြန်ပြီးနောက်လည်း တိုက်ရိုက်ပြင်ဆင်နိုင်တဲ့ အပြည့်အစုံ showcase တစ်ခု။",
 		"d_ibm_x402_demo": "ကိုယ့်ကိုယ်ပိုင် x402 မိုက်ခရိုပေးချေမှု ဒေမိုတစ်ခု: ကိုယ့်ရဲ့ MetaMask on Base သို့မဟုတ် Phantom on Solana ဝေါလက်ထဲကနေ $0.001 USDC ပေးပြီး တကယ့် three.ws ဒေတာ API ကိုခေါ်ပါ။ တိုက်ရိုက် HTTP 402 စိန်ခေါ်မှုကိုကြည့်ရှု၊ ဂက်စ်မလိုတဲ့ ခွင့်ပြုချက်ကိုလက်မှတ်ထိုး၊ အွန်ချိန်းငွေလက်ခံလက်မှတ်ကိုမြင်ပါ။ ဘက်အင် မလို၊ အကောင့် မလို; IBM × three.ws ပူးပေါင်းဆောင်ရွက်မှုရဲ့ လူသိများတဲ့ မျက်နှာပြင်အဖြစ် တည်ဆောက်ထားသည်။",
