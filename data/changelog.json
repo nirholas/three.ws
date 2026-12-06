@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-06",
+			"title": "The Forge page now answers what it does, with real numbers",
+			"summary": "Under the generator on /forge and /image-to-3d there is now a plain answer to what an AI 3D model generator is and how the Forge works. It gives last week's real engine record (3,072 models on the main engine at 99.7% success, a median of 59 seconds), a step-by-step guide to making a model from photos, a table of every engine and download format, tips for prompts and photos, a short FAQ, and dated sources you can check yourself.",
+			"tags": [
+				"improvement"
+			],
+			"link": "/forge#about-forge"
+		},
+		{
+			"date": "2026-12-06",
 			"title": "Turn any colored model into a multi-color 3MF over plain HTTP",
 			"summary": "POST /api/print/color takes a three.ws creation or any public GLB link and answers with a painted 3MF for AMS and MMU printers, the same split the prepare_color_print MCP tool runs. Ask for 2 to 8 filaments or list the spool colors you have loaded, set the size in millimetres, and get back the file link, each slot's color and share of the surface, and one-click OrcaSlicer and Bambu Studio links. It is free with a three.ws account or API key, and every error names what went wrong, such as a model with no color to split or a field the endpoint does not accept.",
 			"tags": ["feature"],

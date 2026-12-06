@@ -15,6 +15,14 @@
 			<description>The 3D Studio MCP server has a new print-in-color prompt: describe the object, optionally name a filament count or the spool colors loaded in your AMS or MMU and a size in millimetres, and the agent generates the model, splits it into filaments and hands back a painted 3MF with one-click OrcaSlicer and Bambu Studio links. When any generation finishes, generation_status now tells the agent that prepare_color_print turns the model into a color print.</description>
 		</item>
 		<item>
+			<title>The Forge page now answers what it does, with real numbers</title>
+			<link>https://three.ws/forge#about-forge</link>
+			<guid isPermaLink="false">2026-12-06:The Forge page now answers what it does, with real numbers</guid>
+			<pubDate>Sun, 06 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>Under the generator on /forge and /image-to-3d there is now a plain answer to what an AI 3D model generator is and how the Forge works. It gives last week's real engine record (3,072 models on the main engine at 99.7% success, a median of 59 seconds), a step-by-step guide to making a model from photos, a table of every engine and download format, tips for prompts and photos, a short FAQ, and dated sources you can check yourself.</description>
+		</item>
+		<item>
 			<title>Turn any colored model into a multi-color 3MF over plain HTTP</title>
 			<link>https://three.ws/docs/forge</link>
 			<guid isPermaLink="false">2026-12-06:Turn any colored model into a multi-color 3MF over plain HTTP</guid>

@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-06T03:43:11.138Z",
+	"generated_at": "2026-12-06T04:36:53.721Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4946,
+	"total": 4947,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -17,6 +17,16 @@
 			"link": "/docs/mcp",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-06",
+			"type": "update",
+			"title": "The Forge page now answers what it does, with real numbers",
+			"summary": "Under the generator on /forge and /image-to-3d there is now a plain answer to what an AI 3D model generator is and how the Forge works. It gives last week's real engine record (3,072 models on the main engine at 99.7% success, a median of 59 seconds), a step-by-step guide to making a model from photos, a table of every engine and download format, tips for prompts and photos, a short FAQ, and dated sources you can check yourself.",
+			"link": "/forge#about-forge",
+			"tags": [
+				"improvement"
 			]
 		},
 		{
@@ -1526,16 +1536,6 @@
 			"title": "three.ws for Make: 3D models and agents in your scenarios",
 			"summary": "three.ws now has an app for Make. Scenarios can turn a prompt into a textured 3D model, save it to your library, create an agent and send it a message, and start the moment a model finishes or an agent changes. Connect with a Connector API key, which can never spend funds. Errors carry the API's own message, so a scenario can tell a missing agent from a bad key. The app is going through Make's review before it appears in the module picker.",
 			"link": "/docs/make",
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-11-28",
-			"type": "update",
-			"title": "three.ws Forge as a browser extension: right-click any image to make it 3D",
-			"summary": "A Chrome extension that does one job: make a 3D model with three.ws Forge without leaving the page you are on. Right-click any image and choose \"Make a 3D model from this image\", or click the toolbar button and describe an object. The badge counts models still building, a notification says when each one is ready, and the popup draws the finished model in 3D so you can turn it, download the GLB or copy a share link. It works with a free three.ws API key, saves every model to your account like three.ws/forge does, and talks to nothing but three.ws: no content scripts, no remote code, no analytics, and from a right-click it keeps only the image link and the site's name. The package and listing are ready for the Chrome Web Store; until it is listed, developers can build it with npm run build:forge-extension and load it unpacked.",
-			"link": "/extension/forge/privacy",
 			"tags": [
 				"feature"
 			]

@@ -3724,6 +3724,115 @@
 				font-size: var(--text-xs);
 				color: var(--ink-dim);
 			}
+			/* About the Forge: the plain-language answer, facts, FAQ and sources
+			   under the tool. Server-rendered text so readers, crawlers and answer
+			   engines all get the same page before any script runs. */
+			.forge-answer {
+				max-width: 72ch;
+				margin: var(--space-2xl) auto 0;
+				padding-top: var(--space-xl);
+				border-top: 1px solid var(--stroke);
+				color: var(--ink);
+				font-size: var(--text-sm);
+				line-height: var(--leading-normal);
+			}
+			.forge-answer h2 {
+				font-family: var(--font-display);
+				font-size: var(--text-lg);
+				line-height: var(--leading-tight);
+				margin: var(--space-xl) 0 var(--space-sm);
+				color: var(--ink);
+			}
+			.forge-answer h3 {
+				font-size: var(--text-base);
+				margin: var(--space-md) 0 var(--space-xs);
+				color: var(--ink);
+			}
+			.forge-answer p,
+			.forge-answer ul,
+			.forge-answer ol {
+				margin: 0 0 var(--space-sm);
+			}
+			.forge-answer ul,
+			.forge-answer ol {
+				padding-left: 1.25em;
+			}
+			.forge-answer li {
+				margin-bottom: var(--space-2xs);
+			}
+			.forge-answer .forge-answer-lead {
+				font-size: var(--text-base);
+			}
+			.forge-answer-facts {
+				background: var(--surface-1);
+				border: 1px solid var(--stroke);
+				border-radius: var(--radius-md);
+				padding: var(--space-md) var(--space-md) var(--space-sm);
+				margin: var(--space-md) 0;
+			}
+			.forge-answer-facts h2 {
+				margin-top: 0;
+				font-size: var(--text-base);
+			}
+			.forge-answer-table-wrap {
+				overflow-x: auto;
+				margin: 0 0 var(--space-sm);
+			}
+			.forge-answer table {
+				width: 100%;
+				border-collapse: collapse;
+				font-size: var(--text-xs);
+			}
+			.forge-answer th,
+			.forge-answer td {
+				text-align: left;
+				vertical-align: top;
+				padding: var(--space-xs) var(--space-sm);
+				border-bottom: 1px solid var(--stroke);
+			}
+			.forge-answer th {
+				color: var(--ink-dim);
+				font-weight: 600;
+			}
+			.forge-answer a {
+				color: var(--accent);
+				text-underline-offset: 2px;
+				border-radius: var(--radius-sm);
+				transition: color var(--duration-fast) var(--ease-standard);
+			}
+			.forge-answer a:hover {
+				color: var(--ink);
+			}
+			.forge-answer a:active {
+				opacity: 0.8;
+			}
+			.forge-answer a:focus-visible {
+				outline: 2px solid var(--accent);
+				outline-offset: 2px;
+			}
+			.forge-answer code {
+				font-family: var(--font-mono);
+				font-size: 0.95em;
+			}
+			.forge-answer .sr-only {
+				position: absolute;
+				width: 1px;
+				height: 1px;
+				overflow: hidden;
+				clip: rect(0 0 0 0);
+				white-space: nowrap;
+			}
+			.forge-answer-trust {
+				margin-top: var(--space-xl);
+				padding-top: var(--space-md);
+				border-top: 1px solid var(--stroke);
+				color: var(--ink-dim);
+				font-size: var(--text-xs);
+			}
+			.forge-answer-trust h2 {
+				font-size: var(--text-sm);
+				margin-top: var(--space-md);
+			}
 			.hint-foot {
 				text-align: center;
 				color: var(--ink-dim);
@@ -4127,6 +4236,7 @@
 	<link rel="canonical" href="https://three.ws/forge">
 	<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Forge: AI 3D Model Generator","description":"Type a prompt, or drop in photos or a sketch, and get a downloadable textured 3D model (GLB). Pick from multiple generation engines with live health status.","url":"https://three.ws/forge","isPartOf":{"@type":"WebSite","@id":"https://three.ws/#website","name":"three.ws","url":"https://three.ws"}}</script>
 
+	<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","url":"https://three.ws/forge","mainEntity":[{"@type":"Question","name":"Is the Forge free?","acceptedAnswer":{"@type":"Answer","text":"Yes. The engines marked FREE cost nothing and need only a free three.ws account, with at least 60 generations an hour per account. You pay only if you choose a paid engine on your own provider key."}},{"@type":"Question","name":"Do I need an account to make a 3D model?","acceptedAnswer":{"@type":"Answer","text":"Yes, a free one, with no wallet, key or card. Each model is saved to its owner, unlisted, so you can find, download or delete it later."}},{"@type":"Question","name":"Can I use the models commercially?","acceptedAnswer":{"@type":"Answer","text":"Yes. Under section 5 of the Terms of Service you keep ownership of your content, and three.ws holds only the licence it needs to store and show it. Engines run on your own key also carry their provider's terms."}},{"@type":"Question","name":"Can I 3D print a model from the Forge?","acceptedAnswer":{"@type":"Answer","text":"Yes. Download STL or 3MF, or open the model straight in a slicer from the format menu. Multi-color printers get one filament slot per painted region."}},{"@type":"Question","name":"Is there an API for the Forge?","acceptedAnswer":{"@type":"Answer","text":"Yes. The same pipeline is plain HTTP with an API key from your dashboard, and agents can call it over MCP. The Forge reference has every endpoint and example."}},{"@type":"Question","name":"Can I turn a generated model into an animated character?","acceptedAnswer":{"@type":"Answer","text":"Yes. Rig for animation adds a humanoid skeleton to the result and opens it in Pose Studio, so it can move, dance or become an agent's body."}}]}</script>
 	<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 	<meta property="og:locale" content="en_US">
 	<meta property="og:image:alt" content="Forge: AI 3D Model Generator">
@@ -5190,6 +5300,111 @@
 			</p>
 				</div><!-- /.forge-stage -->
 				</div><!-- /.forge-workspace -->
+
+			<section class="forge-answer" id="about-forge" aria-labelledby="about-forge-h2">
+				<h2 id="about-forge-h2" data-i18n="forge.what_is_an_ai_3d_model_generator">What is an AI 3D model generator?</h2>
+				<p class="forge-answer-lead" data-i18n="forge.an_ai_3d_model_generator_turns_a">An AI 3D model generator turns a text prompt or a photo into a textured 3D model you can download. The three.ws Forge does it free with a free account: describe an object or upload up to six photos of it, and the main engine returns a GLB file in a median of 59 seconds, ready for Blender, Unity, AR or a 3D printer.</p>
+
+				<div class="forge-answer-facts">
+					<h2 data-i18n="forge.key_facts">Key facts</h2>
+					<ul>
+						<li data-i18n="forge.3_072_models_finished_on_the_main">3,072 models finished on the main engine in the 7 days to 6 December 2026, with 99.7% of jobs succeeding.</li>
+						<li data-i18n="forge.across_all_free_engines_3_455_of">Across all free engines, 3,455 of 3,520 finished jobs succeeded in that week (98.2%).</li>
+						<li data-i18n="forge.a_free_account_gets_at_least_60">A free account gets at least 60 free generations an hour. No API key, card or wallet is needed.</li>
+						<li data-i18n="forge.every_model_downloads_in_7_formats_glb">Every model downloads in 7 formats: GLB, OBJ, STL, PLY, USDZ, FBX and 3MF.</li>
+						<li data-i18n="forge.photo_mode_takes_up_to_6_views">Photo mode takes up to 6 views of one object and fuses them on engines that support multi-view input.</li>
+					</ul>
+				</div>
+
+				<h2 data-i18n="forge.how_does_the_forge_turn_a_prompt">How does the Forge turn a prompt into a 3D model?</h2>
+				<p data-i18n="forge.a_text_prompt_goes_through_two_steps">A text prompt goes through two steps. A text-to-image model first draws one clean reference picture of the object, then Microsoft Research's TRELLIS reconstructs a textured mesh from that picture on our own NVIDIA L4 GPU. A photo skips the first step and goes straight to reconstruction.</p>
+				<p data-i18n-html="forge.if_an_engine_is_busy_or_down">If an engine is busy or down, the request moves to the next free engine in the chain instead of failing, and the page shows which engine served it. The <a href="/docs/how-forge-works">plain-language walkthrough</a> covers each step.</p>
+
+				<h2 data-i18n="forge.how_do_i_make_a_3d_model">How do I make a 3D model from a photo?</h2>
+				<p data-i18n-html="forge.open_image_to_3d_or_choose_from">Open <a href="/image-to-3d">Image to 3D</a> (or choose <strong>From photos</strong> above), add your photos and press Generate. Six steps from photo to file:</p>
+				<ol>
+					<li data-i18n="forge.sign_in_with_a_free_account_your">Sign in with a free account. Your prompt and settings come back with you if you sign in mid-visit.</li>
+					<li data-i18n-html="forge.choose_from_photos">Choose <strong>From photos</strong>.</li>
+					<li data-i18n="forge.add_one_photo_of_a_single_object">Add one photo of a single object, or up to six from different sides (front, back, left, right, top and three-quarter).</li>
+					<li data-i18n="forge.leave_the_engine_on_the_one_marked">Leave the engine on the one marked FREE, or pick another and a quality tier.</li>
+					<li data-i18n="forge.press_generate_and_watch_the_live_progress">Press Generate and watch the live progress. The wait line shows how long the serving engine usually takes.</li>
+					<li data-i18n="forge.orbit_the_result_view_it_in_ar">Orbit the result, view it in AR, then download it in the format you need.</li>
+				</ol>
+				<p data-i18n-html="forge.for_a_face_or_a_person_use">For a face or a person, use <a href="/create/selfie">Selfie to Avatar</a> instead: it builds a rigged avatar rather than a static object.</p>
+
+				<h2 data-i18n="forge.which_engines_does_the_forge_use">Which engines does the Forge use?</h2>
+				<p data-i18n="forge.three_free_engines_carry_the_work_all">Three free engines carry the work, all measured on live production traffic. Paid engines run on your own key and are never billed to three.ws.</p>
+				<div class="forge-answer-table-wrap">
+					<table>
+						<caption class="sr-only" data-i18n="forge.forge_engines_and_their_record_in_the">Forge engines and their record in the 7 days to 6 December 2026</caption>
+						<thead>
+							<tr><th scope="col" data-i18n="forge.engine">Engine</th><th scope="col" data-i18n="forge.input">Input</th><th scope="col" data-i18n="forge.cost">Cost</th><th scope="col" data-i18n="forge.last_7_days">Last 7 days</th></tr>
+						</thead>
+						<tbody>
+							<tr><td data-i18n="forge.trellis_on_our_nvidia_l4">TRELLIS on our NVIDIA L4</td><td data-i18n="forge.text_photos">Text, photos</td><td data-i18n="forge.free">Free</td><td data-i18n="forge.3_072_done_99_7_success_median">3,072 done, 99.7% success, median 59 s</td></tr>
+							<tr><td data-i18n="forge.trellis_hosted_by_nvidia">TRELLIS hosted by NVIDIA</td><td data-i18n="forge.text_photos_2">Text, photos</td><td data-i18n="forge.free_2">Free</td><td data-i18n="forge.362_done_87_success">362 done, 87% success</td></tr>
+							<tr><td data-i18n="forge.triposg">TripoSG</td><td data-i18n="forge.sketches_photo_failover">Sketches, photo failover</td><td data-i18n="forge.free_3">Free</td><td data-i18n="forge.21_done_91_3_success">21 done, 91.3% success</td></tr>
+							<tr><td data-i18n="forge.meshy_tripo_rodin_stability_replicate">Meshy, Tripo, Rodin, Stability, Replicate</td><td data-i18n="forge.text_photos_3">Text, photos</td><td data-i18n="forge.your_own_key">Your own key</td><td data-i18n="forge.billed_by_the_provider">Billed by the provider</td></tr>
+						</tbody>
+					</table>
+				</div>
+
+				<h2 data-i18n="forge.what_file_formats_can_i_download">What file formats can I download?</h2>
+				<p data-i18n="forge.the_download_button_hands_back_the_source">The Download button hands back the source GLB at once. The menu beside it converts to six more formats, five of them in your browser with no upload.</p>
+				<div class="forge-answer-table-wrap">
+					<table>
+						<caption class="sr-only" data-i18n="forge.forge_download_formats">Forge download formats</caption>
+						<thead>
+							<tr><th scope="col" data-i18n="forge.format">Format</th><th scope="col" data-i18n="forge.use_it_for">Use it for</th></tr>
+						</thead>
+						<tbody>
+							<tr><td data-i18n="forge.glb">GLB</td><td data-i18n="forge.the_source_file_textures_embedded_works_anyw">The source file, textures embedded. Works anywhere glTF 2.0 does.</td></tr>
+							<tr><td data-i18n="forge.obj">OBJ</td><td data-i18n="forge.geometry_and_uvs_for_blender_maya_and">Geometry and UVs for Blender, Maya and Cinema 4D.</td></tr>
+							<tr><td data-i18n="forge.stl">STL</td><td data-i18n="forge.solid_geometry_for_3d_printing_and_cad">Solid geometry for 3D printing and CAD.</td></tr>
+							<tr><td data-i18n="forge.ply">PLY</td><td data-i18n="forge.vertex_data_for_scanning_and_point_cloud">Vertex data for scanning and point-cloud tools.</td></tr>
+							<tr><td data-i18n="forge.usdz">USDZ</td><td data-i18n="forge.textured_ar_that_opens_directly_on_iphone">Textured AR that opens directly on iPhone and Vision Pro.</td></tr>
+							<tr><td data-i18n="forge.fbx">FBX</td><td data-i18n="forge.rigged_interchange_for_unity_unreal_and_maya">Rigged interchange for Unity, Unreal and Maya, skeleton included.</td></tr>
+							<tr><td data-i18n="forge.3mf">3MF</td><td data-i18n="forge.a_print_ready_package_for_slicers_and">A print-ready package for slicers and print services.</td></tr>
+						</tbody>
+					</table>
+				</div>
+
+				<h2 data-i18n="forge.what_prompts_and_photos_give_the_best">What prompts and photos give the best results?</h2>
+				<p data-i18n="forge.one_clearly_described_object_with_a_material">One clearly described object with a material and a lighting cue gives the cleanest mesh: "a ceramic mug with a blue glaze, studio light" beats "a mug". Scenes with several objects or busy backgrounds compress poorly into a single model.</p>
+				<p data-i18n="forge.for_photos_fill_the_frame_with_the">For photos, fill the frame with the object, keep the background plain and the light even, and shoot each extra view from a different side rather than a slightly different angle.</p>
+
+				<h2 data-i18n="forge.frequently_asked_questions">Frequently asked questions</h2>
+				<h3 data-i18n="forge.is_the_forge_free">Is the Forge free?</h3>
+				<p data-i18n="forge.yes_the_engines_marked_free_cost_nothing">Yes. The engines marked FREE cost nothing and need only a free three.ws account, with at least 60 generations an hour per account. You pay only if you choose a paid engine on your own provider key.</p>
+				<h3 data-i18n="forge.do_i_need_an_account_to_make">Do I need an account to make a 3D model?</h3>
+				<p data-i18n="forge.yes_a_free_one_with_no_wallet">Yes, a free one, with no wallet, key or card. Each model is saved to its owner, unlisted, so you can find, download or delete it later.</p>
+				<h3 data-i18n="forge.can_i_use_the_models_commercially">Can I use the models commercially?</h3>
+				<p data-i18n-html="forge.yes_under_section_5_of_the_terms">Yes. Under section 5 of the <a href="/legal/tos">Terms of Service</a> you keep ownership of your content, and three.ws holds only the licence it needs to store and show it. Engines run on your own key also carry their provider's terms.</p>
+				<h3 data-i18n="forge.can_i_3d_print_a_model_from">Can I 3D print a model from the Forge?</h3>
+				<p data-i18n="forge.yes_download_stl_or_3mf_or_open">Yes. Download STL or 3MF, or open the model straight in a slicer from the format menu. Multi-color printers get one filament slot per painted region.</p>
+				<h3 data-i18n="forge.is_there_an_api_for_the_forge">Is there an API for the Forge?</h3>
+				<p data-i18n-html="forge.yes_the_same_pipeline_is_plain_http">Yes. The same pipeline is plain HTTP with an API key from your dashboard, and agents can call it over MCP. The <a href="/docs/forge">Forge reference</a> has every endpoint and example.</p>
+				<h3 data-i18n="forge.can_i_turn_a_generated_model_into">Can I turn a generated model into an animated character?</h3>
+				<p data-i18n-html="forge.yes_rig_for_animation_adds_a_humanoid">Yes. <strong>Rig for animation</strong> adds a humanoid skeleton to the result and opens it in Pose Studio, so it can move, dance or become an agent's body.</p>
+
+				<footer class="forge-answer-trust">
+					<p data-i18n-html="forge.written_by_the_three_ws_team_updated">Written by the three.ws team. Updated <time datetime="2026-12-06">6 December 2026</time>. Engine figures cover the 7 days to that date and come from the public lane stats, which anyone can read.</p>
+					<h2 data-i18n="forge.sources">Sources</h2>
+					<ul>
+						<li data-i18n-html="forge.three_ws_live_lane_stats_jobs_success"><a href="/api/nvidia/stats" rel="nofollow">three.ws live lane stats</a> (jobs, success rate and timing per engine)</li>
+						<li data-i18n-html="forge.xiang_et_al_structured_3d_latents_for"><a href="https://arxiv.org/abs/2412.01506" rel="noopener">Xiang et al., "Structured 3D Latents for Scalable and Versatile 3D Generation" (TRELLIS), Microsoft Research, 2024</a></li>
+						<li data-i18n-html="forge.khronos_gltf_2_0_specification_the_glb"><a href="https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html" rel="noopener">Khronos glTF 2.0 specification</a> (the GLB format)</li>
+					</ul>
+					<h2 data-i18n="forge.related">Related</h2>
+					<ul>
+						<li data-i18n-html="forge.tutorial_text_prompt_to_3d_model"><a href="/tutorials/text-to-3d">Tutorial: text prompt to 3D model</a></li>
+						<li data-i18n-html="forge.tutorial_photos_to_3d_model"><a href="/tutorials/image-to-3d">Tutorial: photos to 3D model</a></li>
+						<li data-i18n-html="forge.how_the_forge_works_in_plain_language"><a href="/docs/how-forge-works">How the Forge works, in plain language</a></li>
+						<li data-i18n-html="forge.forge_reference_and_api"><a href="/docs/forge">Forge reference and API</a></li>
+						<li data-i18n-html="forge.forge_workflows_chain_3d_tools_into_one"><a href="/forge/workflows">Forge Workflows: chain 3D tools into one run</a></li>
+					</ul>
+				</footer>
+			</section>
 		</main>
 
 		<script src="/nav.js" defer></script>

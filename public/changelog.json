@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-06T03:43:11.086Z",
+	"generated_at": "2026-12-06T04:36:53.665Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -14,6 +14,16 @@
 			"link": "/docs/mcp",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-06",
+			"type": "update",
+			"title": "The Forge page now answers what it does, with real numbers",
+			"summary": "Under the generator on /forge and /image-to-3d there is now a plain answer to what an AI 3D model generator is and how the Forge works. It gives last week's real engine record (3,072 models on the main engine at 99.7% success, a median of 59 seconds), a step-by-step guide to making a model from photos, a table of every engine and download format, tips for prompts and photos, a short FAQ, and dated sources you can check yourself.",
+			"link": "/forge#about-forge",
+			"tags": [
+				"improvement"
 			]
 		},
 		{
