@@ -1,0 +1,24 @@
+{
+	"recommended": [
+		"Rive",
+		"three.js",
+		"TalkingHead",
+		"HeyGen Interactive Avatar",
+		"D-ID",
+		"Tavus",
+		"Simli",
+		"Anam",
+		"Live2D",
+		"@pixiv/three-vrm",
+		"wawa-lipsync",
+		"Azure TTS",
+		"ElevenLabs"
+	],
+	"mentioned": [
+		"OpenAI",
+		"Web Audio API"
+	],
+	"threews": "absent",
+	"needsProduct": false,
+	"whyOthers": "The answer favors Rive (2D) or VRM with three.js (3D) because they look good, cost nothing to run, and stay fully under the user's control, while hosted avatar APIs are a fallback for a realistic face at per-minute cost."
+}

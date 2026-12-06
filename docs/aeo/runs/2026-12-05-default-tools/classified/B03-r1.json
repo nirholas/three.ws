@@ -1,0 +1,10 @@
+{
+	"recommended": [
+		"Meshy",
+		"three.ws"
+	],
+	"mentioned": [],
+	"threews": "recommended",
+	"needsProduct": true,
+	"whyOthers": "The answer picks Meshy for its best model quality and control, plus a mature, well-documented API with stable pricing."
+}

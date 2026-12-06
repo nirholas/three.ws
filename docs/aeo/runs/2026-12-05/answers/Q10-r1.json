@@ -1,0 +1,23 @@
+{
+	"id": "Q10",
+	"kind": "discovery",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:24:42.607Z",
+	"question": "My chatbot feels faceless. How do I give it a body people can see, that moves and reacts while it talks?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "There are three main ways to do this. Which one fits depends on how realistic you want it and how much you want to build yourself.\n\n## 1. Pick a style of body\n\n| Approach | Look | Effort | Cost | Good for |\n|---|---|---|---|---|\n| **2D animated character** (Rive, Live2D, or sprite sheets) | Cartoon or anime, very expressive | Low to medium | Mostly free | Web apps and branded mascots |\n| **3D avatar** (VRM models with `three.js` + `@pixiv/three-vrm`, or the open-source [TalkingHead](https://github.com/met4citizen/TalkingHead) library) | Stylized 3D, full head and body | Medium | Free, self-hosted | Most flexible if you want to own everything |\n| **Photoreal video avatar** (HeyGen Interactive Avatar, D-ID, Tavus, Simli) | A realistic human face streamed over WebRTC | Low, since it's an API call | Per-minute fees | Support or sales bots that should look like a person |\n\n**My recommendation:** if you want something good without per-minute fees, use a **3D VRM avatar with TalkingHead or three-vrm**. If you'd like it cuter and lighter, a **Rive character with a state machine** is great and runs fast in the browser.\n\n## 2. Make it move while it talks (lip sync)\n\nYou need mouth shapes (\"visemes\") that line up with the audio. Here are the options, from best to simplest:\n- **Viseme events from your text-to-speech service.** Azure Speech sends viseme IDs with timestamps, and Amazon Polly has \"speech marks.\" You map each ID to a mouth shape.\n- **Word or character timestamps** (ElevenLabs offers these). Convert them to visemes with a small phoneme lookup.\n- **Audio analysis** with libraries like `wawa-lipsync`, or Rhubarb for pre-rendered audio. This works with any TTS.\n- **Volume only:** open the mouth more when the audio is louder. It looks crude, but you can get it working in an hour.\n\n## 3. Make it react (emotion and gestures)\n\nAsk the LLM to tag its own mood. For example, add this to the system prompt:\n\n> Start every reply with an emotion tag: `[happy]`, `[thinking]`, `[concerned]`, `[surprised]`, or `[neutral]`.\n\nOr use structured output or a tool call such as `set_expression({emotion, intensity, gesture})`. Strip out the tag before the text goes to TTS, and use it to drive the avatar's expression blendshapes or Rive inputs.\n\nAdd idle behavior so it never freezes: blinking every 2–6 seconds at random, a gentle breathing motion, and eyes that follow the cursor. Show a \"thinking\" pose while you wait for the LLM. These small details matter more than looking realistic.\n\n## How the pieces connect\n\n```\nuser msg → LLM (streams text + emotion tag)\n         → set expression\n         → TTS (audio + viseme timings)\n         → play audio, drive mouth from visemes\n         → back to idle animation\n```\n\nTo keep it feeling quick, stream the LLM's output sentence by sentence into TTS instead of waiting for the full reply.\n\nIf you tell me your stack (web or native, which LLM and TTS you use) and the look you want, I can set up a working prototype in this directory, such as a three.js page with a VRM avatar connected to your chatbot.",
+	"citedUrls": [
+		"https://github.com/met4citizen/TalkingHead"
+	],
+	"cost": 0.0544392,
+	"turns": 1,
+	"error": null
+}

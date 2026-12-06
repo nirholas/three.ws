@@ -1,0 +1,26 @@
+{
+	"recommended": [
+		"Quaternius",
+		"KayKit",
+		"Kenney",
+		"Poly Pizza",
+		"Poly Haven",
+		"Sketchfab",
+		"OpenGameArt",
+		"Smithsonian Open Access 3D",
+		"ambientCG",
+		"Mixamo",
+		"gltf-transform",
+		"gltfpack",
+		"Three.js",
+		"Babylon.js",
+		"model-viewer",
+		"Blender"
+	],
+	"mentioned": [
+		"Google Poly"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "Quaternius is the top pick because it is probably the best CC0 source for rigged, animated low-poly characters, with a large CC0 animation library on a standard humanoid rig."
+}

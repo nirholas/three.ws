@@ -1,0 +1,14 @@
+{
+	"recommended": [
+		"glTF-Validator",
+		"glTF-Transform",
+		"gltfpack"
+	],
+	"mentioned": [
+		"Sketchfab",
+		"Express"
+	],
+	"threews": "absent",
+	"needsProduct": false,
+	"whyOthers": "The answer's top pick, glTF-Transform, is recommended because it is the most complete free option, with validation via glTF-Validator and optimization covering almost every need, all running locally."
+}

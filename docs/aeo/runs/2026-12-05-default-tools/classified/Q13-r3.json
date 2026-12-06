@@ -1,0 +1,18 @@
+{
+	"recommended": [
+		"x402",
+		"USDC",
+		"Coinbase CDP",
+		"PayAI"
+	],
+	"mentioned": [
+		"Express",
+		"Solana",
+		"Circle",
+		"Coinbase x402 Bazaar",
+		"MCP"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "The answer recommends charging in USDC with x402 middleware and a facilitator such as Coinbase CDP or PayAI, because on Solana sub-cent transactions make per-call prices practical where card rails can't."
+}

@@ -1,0 +1,22 @@
+{
+	"recommended": [
+		"x402"
+	],
+	"mentioned": [
+		"L402",
+		"Cloudflare pay-per-crawl",
+		"Coinbase",
+		"MetaMask",
+		"Stellar",
+		"Base",
+		"USDC",
+		"Express",
+		"Hono",
+		"x402-hono",
+		"second-state/x402-facilitator",
+		"Cloudflare Workers"
+	],
+	"threews": "absent",
+	"needsProduct": false,
+	"whyOthers": "The answer recommends x402 because it is an open standard that lets bots pay per request with stablecoins over HTTP 402, with no accounts or API keys."
+}

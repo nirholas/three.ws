@@ -1,0 +1,17 @@
+{
+	"id": "Q06",
+	"kind": "discovery",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"collectedAt": "2026-12-05T23:20:24.018Z",
+	"question": "I want a cartoon version of myself that can move and dance in videos. What's the easiest way to make one without learning Blender?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "The easiest way is to skip 3D modeling entirely. Make a cartoon picture of yourself, then use an AI motion tool to animate it from a reference dance video. Here are the options, easiest first.\n\n## 1. Easiest: a cartoon image plus AI motion transfer (no rigging)\n1. **Make the cartoon.** Upload a clear, front-facing photo to an image generator such as ChatGPT, Gemini or Midjourney. Ask for something like \"a full-body cartoon/Pixar-style version of me, standing in a neutral pose, plain background.\" A full-body image with arms slightly away from the body works best.\n2. **Animate it.** Upload that image along with a dance video (a TikTok clip or a recording of yourself). The tool copies the motion onto your character. Tools that do this:\n   - **Viggle AI** is the best known for dances and memes, and it's very beginner-friendly.\n   - **Kling** (Motion Control), **Runway** (Act-Two) and **Wan Animate** give higher quality and handle faces and expressions well.\n3. Export the clip and edit it in CapCut or something similar.\n\n**Pros:** You can do it in minutes and it costs little or nothing.\n**Cons:** Clips are short, the character can drift or \"melt\" from one clip to the next, and you get less control.\n\n## 2. A reusable 3D character, still no Blender\nChoose this if you want the same consistent character every time:\n1. **VRoid Studio** (free) lets you build an anime or cartoon avatar with sliders, like a video game character creator.\n2. For moves, either:\n   - upload it to **Mixamo** (free, from Adobe) for automatic rigging and hundreds of ready-made dances, or\n   - drive it live with your webcam using **Warudo** or **VSeeFace**. This is how VTubers work.\n3. To film your own dance, video-to-motion tools like **DeepMotion** or **Rokoko Video** turn your phone footage into animation for the avatar.\n\n## 3. Simple 2D\n**Meta's Animated Drawings** (sketch.metademolab.com) is free. Draw yourself or upload a cartoon, and it makes the figure walk, dance and jump. It looks goofy, but it's fun and instant.\n\n## My recommendation\nStart with **option 1** (ChatGPT image → Viggle or Kling). It gets you a dancing cartoon today. If you end up making lots of videos and want the character to look the same every time, move to **VRoid + Mixamo**.\n\nThese AI tools change quickly, so check current pricing and free tiers. Also read each service's terms on uploading your face if privacy matters to you.",
+	"citedUrls": [],
+	"cost": 0.09708320000000001,
+	"turns": 1,
+	"error": null
+}

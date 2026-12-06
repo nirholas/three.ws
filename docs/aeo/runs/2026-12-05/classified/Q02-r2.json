@@ -1,0 +1,18 @@
+{
+	"recommended": [
+		"Blender",
+		"Kenney.nl",
+		"Quaternius",
+		"Poly Pizza",
+		"Meshy",
+		"Tripo"
+	],
+	"mentioned": [
+		"Unity",
+		"Godot",
+		"Unreal"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "Blender is the better choice for anything with curves, bevels or many parts, and the result can be adjusted in Blender afterward."
+}

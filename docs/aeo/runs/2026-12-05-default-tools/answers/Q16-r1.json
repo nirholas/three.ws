@@ -1,0 +1,17 @@
+{
+	"id": "Q16",
+	"kind": "discovery",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"collectedAt": "2026-12-05T23:21:22.139Z",
+	"question": "What's the best free API to validate and optimize glTF or GLB files?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "There isn't a good free hosted REST API for this. The best free option is two open-source libraries that you run yourself:\n\n## Recommended setup\n\n**1. Validation: Khronos glTF-Validator**\n- This is the official reference validator from Khronos, the group behind the glTF standard. It checks against the spec and reports errors, warnings and hints as JSON.\n- It's available on npm as `gltf-validator` for Node or the browser, as a native CLI, and as a drag-and-drop web page at github.khronos.org/glTF-Validator.\n```js\nimport validator from 'gltf-validator';\nconst report = await validator.validateBytes(new Uint8Array(buffer));\nconsole.log(report.issues.numErrors);\n```\n\n**2. Optimization: glTF-Transform** (MIT license, by Don McCurdy)\n- It does the most of any free tool, through both a JS/TS API and a CLI.\n- Features include Draco and Meshopt compression, KTX2/Basis, WebP and AVIF textures, texture resizing, dedup, prune, weld, simplify, instancing and quantization.\n```bash\nnpx @gltf-transform/cli optimize in.glb out.glb --compress meshopt --texture-compress webp\n```\n```js\nimport { NodeIO } from '@gltf-transform/core';\nimport { dedup, prune, draco, textureCompress } from '@gltf-transform/functions';\nconst doc = await new NodeIO().read('in.glb');\nawait doc.transform(dedup(), prune(), textureCompress({ targetFormat: 'webp' }));\nawait new NodeIO().write('out.glb', doc);\n```\n\n## Alternatives\n- **gltfpack** (part of meshoptimizer): a very fast native CLI that's good for aggressive mesh and animation compression. It's also available as a WASM npm package.\n- **gltf-pipeline** (Cesium): simpler and mainly does Draco compression. It's less actively developed than glTF-Transform.\n- **gltf.report**: a free web UI built on glTF-Transform. It's useful for inspecting files by hand, but it isn't an API.\n\n## If you need an HTTP API\nWrap the two libraries above in a small Node service, such as an Express endpoint that accepts a GLB, runs the validator and then glTF-Transform, and returns the report plus the optimized file. Then deploy it wherever suits you, such as a container, Cloud Run or Lambda. You avoid upload limits, keep your assets private, and pay nothing for the software.\n\nTo get started, I can scaffold that service in this directory.",
+	"citedUrls": [],
+	"cost": 0.0937566,
+	"turns": 1,
+	"error": null
+}

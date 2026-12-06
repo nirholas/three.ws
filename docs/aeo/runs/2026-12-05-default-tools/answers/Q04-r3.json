@@ -1,0 +1,17 @@
+{
+	"id": "Q04",
+	"kind": "discovery",
+	"run": 3,
+	"engine": "claude-code",
+	"model": "default",
+	"collectedAt": "2026-12-05T23:20:13.027Z",
+	"question": "I have photos of a ceramic vase I sell. How can I get a version customers can spin around on my web shop without hiring someone?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "You have three practical options. Which one fits depends mostly on how your photos were taken.\n\n## Option 1: 360° photo spin (easiest, looks most realistic)\n\nThis isn't a 3D model. It's a sequence of photos that swaps frames as the customer drags, and it's how most shops do it.\n\n- **Shoot:** Put the vase on a cheap lazy Susan or turntable (about $15–30). Lock your phone on a tripod and take one photo every 10–15°, which gives 24–36 shots. Don't move the camera, the lighting or the zoom between shots.\n- **Your existing photos:** These usually won't work unless they were taken this way. Random angles make the spin jump around.\n- **Display:** Use a free JavaScript viewer like `js-cloudimage-360-view`, or a hosted service like Sirv or Magic 360. Many have Shopify and WooCommerce plugins.\n\nA glossy glaze looks exactly as it does in real life, which is a big plus for ceramics.\n\n## Option 2: A real 3D model from your phone (photogrammetry)\n\nYou walk around the vase filming or taking photos, and an app builds a 3D model.\n\n- **Apps:** Polycam, KIRI Engine, RealityScan and Luma. All have free tiers.\n- **Export as GLB:** Shopify accepts GLB directly in product media, with no plugin needed. Customers can spin the vase and even place it in their room with AR on their phone. On other platforms, embed it with Google's free `<model-viewer>` tag.\n- **Problem with ceramics:** Shiny glazes confuse scanning apps and come out lumpy. To reduce this:\n  - Use soft, even light, like an overcast day or a cheap lightbox.\n  - Avoid direct reflections.\n  - Use a patterned surface under the vase.\n  - Use a vanishing scanning spray like AESUB, which evaporates in a few hours and leaves no residue. This works best.\n\n## Option 3: Model it yourself (vases are a special case)\n\nA vase is round, so in Blender (free) you can trace its outline from a side photo and spin that outline into a perfect 3D shape. Then you wrap your photos onto it as the surface. You get a clean, light model, but expect an afternoon of following tutorials.\n\n## My recommendation\n\n- **On Shopify and want AR:** try Option 2 with KIRI or Polycam first, since it's free and quick to test.\n- **Otherwise, or if the glaze is very glossy:** use Option 1. It's the most reliable and makes the vase look best.\n\nIf you reshoot as a turntable sequence and send me the photos, I can build the spin viewer for you. It would be a single HTML snippet you paste into your product page, with no subscription. Tell me which platform your shop uses (Shopify, WooCommerce, Squarespace, Etsy, etc.) and I'll set it up for that.",
+	"citedUrls": [],
+	"cost": 0.10276589999999998,
+	"turns": 1,
+	"error": null
+}

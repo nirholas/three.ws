@@ -1,0 +1,29 @@
+{
+	"recommended": [
+		"three.js",
+		"React Three Fiber",
+		"@pixiv/three-vrm",
+		"TalkingHead",
+		"VRoid Studio",
+		"Character Creator",
+		"Blender",
+		"Claude",
+		"Azure Speech",
+		"ElevenLabs",
+		"Google TTS",
+		"Web Speech API",
+		"Whisper",
+		"Deepgram"
+	],
+	"mentioned": [
+		"HeyGen",
+		"D-ID",
+		"Convai",
+		"Inworld",
+		"Unity WebGL",
+		"Unreal Pixel Streaming"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "The answer's top pick is the build-it-yourself three.js stack because ongoing costs are only LLM and TTS usage, and the builder keeps control of the look, behaviour and data."
+}

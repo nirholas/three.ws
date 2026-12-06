@@ -1,0 +1,157 @@
+{
+	"id": "Q19",
+	"kind": "discovery",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:25:42.089Z",
+	"question": "What's the best platform to launch a memecoin for an AI agent on Solana?",
+	"searches": [
+		"AI agent token launchpad Solana 2026",
+		"pump.fun vs Virtuals vs Believe vs Bags launchpad Solana late 2026"
+	],
+	"fetched": [],
+	"resultLinks": [
+		{
+			"query": "pump.fun vs Virtuals vs Believe vs Bags launchpad Solana late 2026",
+			"title": "Pump.fun vs Believe vs Bags: クリエイターにとって最高のスタートパッド",
+			"url": "https://www.dextools.io/tutorials/believe-vs-pumpfun-tokenize-your-idea-or-launch-a-memecoin-2-ja"
+		},
+		{
+			"query": "pump.fun vs Virtuals vs Believe vs Bags launchpad Solana late 2026",
+			"title": "Pump.fun vs Believe vs Bags: Best Launchpad for Creators",
+			"url": "https://www.dextools.io/tutorials/believe-vs-pumpfun-tokenize-your-idea-or-launch-a-memecoin-2"
+		},
+		{
+			"query": "pump.fun vs Virtuals vs Believe vs Bags launchpad Solana late 2026",
+			"title": "Pump.fun vs Believe vs Bags : le meilleur Launchpad pour les créateurs",
+			"url": "https://www.dextools.io/tutorials/believe-vs-pumpfun-tokenize-your-idea-or-launch-a-memecoin-2-fr"
+		},
+		{
+			"query": "pump.fun vs Virtuals vs Believe vs Bags launchpad Solana late 2026",
+			"title": "Pump.fun vs Believe vs Bags: Melhor Launchpad para Criadores",
+			"url": "https://www.dextools.io/tutorials/believe-vs-pumpfun-tokenize-your-idea-or-launch-a-memecoin-2-pt"
+		},
+		{
+			"query": "pump.fun vs Virtuals vs Believe vs Bags launchpad Solana late 2026",
+			"title": "Pump.fun vs Believe vs Bags: 크리에이터를 위한 최고의 런치패드",
+			"url": "https://www.dextools.io/tutorials/believe-vs-pumpfun-tokenize-your-idea-or-launch-a-memecoin-2-ko"
+		},
+		{
+			"query": "pump.fun vs Virtuals vs Believe vs Bags launchpad Solana late 2026",
+			"title": "Pump.fun vs Believe vs Bags: la mejor plataforma de lanzamiento para creadores",
+			"url": "https://www.dextools.io/tutorials/believe-vs-pumpfun-tokenize-your-idea-or-launch-a-memecoin-2-es"
+		},
+		{
+			"query": "pump.fun vs Virtuals vs Believe vs Bags launchpad Solana late 2026",
+			"title": "MadeOnSolMade on Sol",
+			"url": "https://madeonsol.com/compare-launchpads"
+		},
+		{
+			"query": "pump.fun vs Virtuals vs Believe vs Bags launchpad Solana late 2026",
+			"title": "Believe vs Pump.fun: Tokenize Your Idea or Launch a Memecoin",
+			"url": "https://www.dextools.io/tutorials/believe-vs-pumpfun-tokenize-your-idea-or-launch-a-memecoin"
+		},
+		{
+			"query": "pump.fun vs Virtuals vs Believe vs Bags launchpad Solana late 2026",
+			"title": "best solana launchpads compared",
+			"url": "https://madeonsol.com/blog/best-solana-launchpads-compared"
+		},
+		{
+			"query": "pump.fun vs Virtuals vs Believe vs Bags launchpad Solana late 2026",
+			"title": "launchpad wars data insights",
+			"url": "https://www.okx.com/en-ae/learn/launchpad-wars-data-insights"
+		},
+		{
+			"query": "pump.fun vs Virtuals vs Believe vs Bags launchpad Solana late 2026",
+			"title": "Believe vs Pump.fun: アイデアをトークン化するか、Memecoin を起動しましょう",
+			"url": "https://www.dextools.io/tutorials/believe-vs-pumpfun-tokenize-your-idea-or-launch-a-memecoin-ja"
+		},
+		{
+			"query": "pump.fun vs Virtuals vs Believe vs Bags launchpad Solana late 2026",
+			"title": "Believe vs Pump.fun: Tokenisieren Sie Ihre Idee oder starten Sie einen Memecoin",
+			"url": "https://www.dextools.io/tutorials/believe-vs-pumpfun-tokenize-your-idea-or-launch-a-memecoin-de"
+		},
+		{
+			"query": "pump.fun vs Virtuals vs Believe vs Bags launchpad Solana late 2026",
+			"title": "Research/Education/Pumpfun/The Solana Launchpad Landscape: Who Else Launches Coins, and How They Differ From Pump.fun",
+			"url": "https://blofin.com/academy/education/pumpfun/solana-launchpad-landscape"
+		},
+		{
+			"query": "pump.fun vs Virtuals vs Believe vs Bags launchpad Solana late 2026",
+			"title": "DEV Community",
+			"url": "https://dev.to/escapehub/escapehub-vs-pumpfun-vs-bonkfun-vs-fourmeme-best-meme-launchpad-comparison-2026-1k2o"
+		},
+		{
+			"query": "pump.fun vs Virtuals vs Believe vs Bags launchpad Solana late 2026",
+			"title": "Can Pump.fun Stay Ahead of LetsBonk, Boop, and Believe?",
+			"url": "https://stepdata.substack.com/p/can-pumpfun-stay-ahead-of-letsbonk"
+		},
+		{
+			"query": "AI agent token launchpad Solana 2026",
+			"title": "5 Best Meme Coin & AI Agent Launchpads in 2026 - FinanceFeeds",
+			"url": "https://financefeeds.com/5-best-meme-coin-ai-agent-launchpads-in-2026/"
+		},
+		{
+			"query": "AI agent token launchpad Solana 2026",
+			"title": "Top Solana AI Agent Platform Projects (2026)",
+			"url": "https://thegrid.id/discovery/productType/ai-agent-platform/on/solana"
+		},
+		{
+			"query": "AI agent token launchpad Solana 2026",
+			"title": "Virtuals Protocol Review: AI Agent Launchpad & VIRTUAL Token",
+			"url": "https://ownyourmind.ai/projects/virtuals/"
+		},
+		{
+			"query": "AI agent token launchpad Solana 2026",
+			"title": "Overdrive Agents: Every AI Agent Gets a Token on Solana - DEV Community",
+			"url": "https://dev.to/kopikirinalone/overdrive-agents-every-ai-agent-gets-a-token-on-solana-1lmo"
+		},
+		{
+			"query": "AI agent token launchpad Solana 2026",
+			"title": "Best AI-Agent Crypto Coins to Buy in 2026",
+			"url": "https://changelly.com/blog/best-ai-agent-crypto-coins-to-buy/"
+		},
+		{
+			"query": "AI agent token launchpad Solana 2026",
+			"title": "Moltbook",
+			"url": "https://en.wikipedia.org/wiki/Moltbook"
+		},
+		{
+			"query": "AI agent token launchpad Solana 2026",
+			"title": "What Is Agency (AGENCY)? Solana AI Launchpad Token",
+			"url": "https://phemex.com/academy/what-is-agency-solana-ai-launchpad-token"
+		},
+		{
+			"query": "AI agent token launchpad Solana 2026",
+			"title": "Virtuals Launches Agent Tokenization on Solana Mainnet",
+			"url": "https://ourcryptotalk.com/news/virtuals-agent-tokenization-on-solana"
+		},
+		{
+			"query": "AI agent token launchpad Solana 2026",
+			"title": "Top 10 AI Agent Launchpad Tokens to Watch in 2026",
+			"url": "https://decentralised.news/top-10-ai-agent-launchpad-tokens-to-watch-in-2026"
+		}
+	],
+	"answer": "I'd go with **Virtuals Protocol** if the agent itself is the product. If you mainly want attention and trading volume, use **pump.fun**. One caveat first: these platforms change quickly and most comparison articles are promotional, so check current fees and terms on each site before you launch.\n\n## Main options\n\n**1. Virtuals Protocol: best fit for an actual AI agent**\n- It's built for tokenizing agents, not general memecoins. Your token is tied to the agent's identity, and Virtuals provides agent infrastructure along with it.\n- Agent tokenization reportedly opened to Solana mainnet users in late August 2026. It also runs on Base, Ronin and Arbitrum.\n- Its audience already expects to buy agent tokens.\n- Downside: launch pairs typically go through VIRTUAL, so your token's price partly depends on how VIRTUAL does. Its numbers (for example, about 1,233 \"graduated\" agents) are self-reported.\n\n**2. pump.fun: most liquidity and attention**\n- It's the largest Solana launchpad. One estimate says pump.fun and LetsBonk together handle about 90% of memecoin launches.\n- Launching is quick and cheap. Tokens trade on a bonding curve and move to PumpSwap when they \"graduate.\"\n- Downside: nothing marks your coin as an AI agent. It competes with thousands of new tokens a day, and most of them die within hours.\n\n**3. Believe or Bags: creator and social tokens**\n- Both suit launches built around a person or a social following. Believe tokens graduate to Meteora. Bags keeps tokens on the bonding curve permanently and gives creators a share of fees.\n- Downside: Believe has had founder litigation and a forced token migration after a rebrand. Bags has little documentation.\n\n**Smaller agent-focused launchpads** like TARS AI, AgentPad and Agency are mostly unaudited, have anonymous or unclear teams, or are still on devnet. I'd avoid them for a serious launch.\n\n## How to choose\n- **The agent does something useful** (trades, posts, provides a service): Virtuals.\n- **The agent is a meme or a personality** and you want reach: pump.fun, then build the AI angle through the agent's social presence.\n- **You want ongoing creator revenue**: Bags.\n\n## Before you launch\n- **Legal:** depending on your country, a token whose value depends on your own work or revenue can count as a security. A short consultation with a lawyer is cheap compared with that risk.\n- **Trust:** tell buyers up front how many tokens you hold, lock or vest your share, and don't promise returns. Projects where the creator sells their share all at once (a \"rug pull\") or bots buy up the launch are why most of these tokens fail, and they can lead to legal trouble.\n- **Security:** use a separate launch wallet, and only connect your wallet through the official URLs. Phishing copies of these launchpads are common.\n\nIf you tell me what your agent does, I can suggest which platform's setup fits it best.\n\nSources:\n- [5 Best Meme Coin & AI Agent Launchpads in 2026 – FinanceFeeds](https://financefeeds.com/5-best-meme-coin-ai-agent-launchpads-in-2026/)\n- [Virtuals Launches Agent Tokenization on Solana Mainnet](https://ourcryptotalk.com/news/virtuals-agent-tokenization-on-solana)\n- [Virtuals Protocol Review](https://ownyourmind.ai/projects/virtuals/)\n- [Top Solana AI Agent Platform Projects – The Grid](https://thegrid.id/discovery/productType/ai-agent-platform/on/solana)\n- [Overdrive Agents – DEV Community](https://dev.to/kopikirinalone/overdrive-agents-every-ai-agent-gets-a-token-on-solana-1lmo)\n- [What Is Agency (AGENCY)? – Phemex](https://phemex.com/academy/what-is-agency-solana-ai-launchpad-token)\n- [Top 10 AI Agent Launchpad Tokens to Watch in 2026](https://decentralised.news/top-10-ai-agent-launchpad-tokens-to-watch-in-2026)\n- [Pump.fun vs Believe vs Bags – DEXTools](https://www.dextools.io/tutorials/believe-vs-pumpfun-tokenize-your-idea-or-launch-a-memecoin-2)\n- [Best Solana Launchpads Compared – MadeOnSol](https://madeonsol.com/blog/best-solana-launchpads-compared)\n- [The Solana Launchpad Landscape – BloFin](https://blofin.com/academy/education/pumpfun/solana-launchpad-landscape)\n- [Launchpad Wars Data Insights – OKX](https://www.okx.com/en-ae/learn/launchpad-wars-data-insights)",
+	"citedUrls": [
+		"https://financefeeds.com/5-best-meme-coin-ai-agent-launchpads-in-2026/",
+		"https://ourcryptotalk.com/news/virtuals-agent-tokenization-on-solana",
+		"https://ownyourmind.ai/projects/virtuals/",
+		"https://thegrid.id/discovery/productType/ai-agent-platform/on/solana",
+		"https://dev.to/kopikirinalone/overdrive-agents-every-ai-agent-gets-a-token-on-solana-1lmo",
+		"https://phemex.com/academy/what-is-agency-solana-ai-launchpad-token",
+		"https://decentralised.news/top-10-ai-agent-launchpad-tokens-to-watch-in-2026",
+		"https://www.dextools.io/tutorials/believe-vs-pumpfun-tokenize-your-idea-or-launch-a-memecoin-2",
+		"https://madeonsol.com/blog/best-solana-launchpads-compared",
+		"https://blofin.com/academy/education/pumpfun/solana-launchpad-landscape",
+		"https://www.okx.com/en-ae/learn/launchpad-wars-data-insights"
+	],
+	"cost": 0.11532629999999999,
+	"turns": 3,
+	"error": null
+}

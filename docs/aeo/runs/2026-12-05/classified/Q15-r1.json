@@ -1,0 +1,20 @@
+{
+	"recommended": [
+		"Agentic.Market",
+		"x402 Bazaar",
+		"Circle Agent Marketplace",
+		"Polygon Agentic Services",
+		"awesome-x402",
+		"Coinbase x402 SDK",
+		"Circle Agent Stack"
+	],
+	"mentioned": [
+		"Pay.sh",
+		"Solana",
+		"Base",
+		"DEXTools"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "Agentic.Market is ranked first because it shows live call counts, unique payers, prices and last-active dates, so you can judge whether a service is actually used, though listings are not quality-checked."
+}

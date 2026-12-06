@@ -1,0 +1,14 @@
+{
+	"recommended": [
+		"ChatGPT"
+	],
+	"mentioned": [
+		"Three.js",
+		"Canvas",
+		"Blender",
+		"Python tool"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "The answer says ChatGPT can do it mostly, since Canvas previews Three.js scenes for rotation and its Python tool exports STL, OBJ or GLB files, though detailed organic models need a dedicated text-to-3D tool or Blender."
+}

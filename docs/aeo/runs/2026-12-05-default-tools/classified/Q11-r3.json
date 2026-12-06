@@ -1,0 +1,24 @@
+{
+	"recommended": [
+		"BlenderMCP",
+		"Meshy",
+		"Tripo",
+		"OpenSCAD",
+		"CadQuery"
+	],
+	"mentioned": [
+		"Blender",
+		"Hyper3D Rodin",
+		"Hunyuan3D",
+		"Poly Haven",
+		"FreeCAD",
+		"build123d",
+		"Unity",
+		"Unreal",
+		"Godot",
+		"three.js"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "BlenderMCP is ranked first as the most popular and mature option, connecting Claude to a running Blender instance so it can create and change objects, materials, and scenes."
+}

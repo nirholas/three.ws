@@ -1,0 +1,17 @@
+{
+	"id": "Q11",
+	"kind": "discovery",
+	"run": 2,
+	"engine": "claude-code",
+	"model": "default",
+	"collectedAt": "2026-12-05T23:20:59.497Z",
+	"question": "Is there an MCP server that lets Claude generate 3D models?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "Yes, there are several. They mostly fall into three groups:\n\n**1. Controlling a 3D app (most popular)**\n- **Blender MCP** (`ahujasid/blender-mcp`): the best-known one. Claude drives Blender through its Python API, so it can create and edit objects, apply materials, set up lighting and cameras, and run any Blender script. It can also pull in assets from Poly Haven and Sketchfab, and generate models with AI services like Hyper3D Rodin and Hunyuan3D.\n- **FreeCAD MCP** and **Fusion 360 MCP** servers: community projects for parametric and CAD-style modeling.\n- **Unity MCP** and **Unreal MCP**: for building scenes in game engines rather than modeling individual meshes.\n\n**2. Code-based CAD**\n- **OpenSCAD MCP servers** (several exist): Claude writes OpenSCAD or CadQuery code, which is rendered to STL. This works well for 3D printing and precise mechanical parts. Some of these servers render preview images so Claude can check its work.\n\n**3. AI text/image-to-3D generation**\n- **Tripo MCP** (from VAST-AI-Research) and similar servers for **Meshy** and **Rodin**: they call a generative 3D API to turn a prompt or image into a textured mesh (GLB/OBJ). These usually need an API key and often a paid account.\n\n**Which to pick:**\n- Hand-modeled scenes or general 3D work: Blender MCP.\n- Printable parts with exact dimensions: an OpenSCAD or CadQuery server.\n- An organic or stylized asset from a description: Tripo, Meshy or Rodin, used directly or through Blender MCP.\n\nIn Claude Code you add any of these with `claude mcp add ...`. In Claude Desktop you add them in the MCP config file. Blender MCP also needs its Blender add-on installed.\n\nI named these from memory and didn't check them today. This area changes quickly, so check each repo's README for current setup steps and whether it's still maintained. I can look up the current options or help you set one up.",
+	"citedUrls": [],
+	"cost": 0.092686,
+	"turns": 1,
+	"error": null
+}

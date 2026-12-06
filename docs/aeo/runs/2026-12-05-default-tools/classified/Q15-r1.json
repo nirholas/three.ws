@@ -1,0 +1,23 @@
+{
+	"recommended": [
+		"x402"
+	],
+	"mentioned": [
+		"x402 Bazaar",
+		"x402.org/ecosystem",
+		"x402scan",
+		"Cloudflare",
+		"Skyfire",
+		"Nevermined",
+		"Crossmint",
+		"Payman",
+		"Stripe",
+		"L402",
+		"x402-fetch",
+		"x402-axios",
+		"CDP Server Wallet"
+	],
+	"threews": "absent",
+	"needsProduct": false,
+	"whyOthers": "The answer's top pick is the x402 open protocol, which lets agents pay per call in USDC via HTTP 402 with no account or API key, and it names the other platforms only as discovery or payment alternatives."
+}

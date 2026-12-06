@@ -1,0 +1,21 @@
+{
+	"id": "Q20",
+	"kind": "discovery",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:25:42.449Z",
+	"question": "What are good tools for giving an AI agent a 3D avatar body with lipsync?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "Good options depend on whether you want real-time 3D in a browser, a game engine, or a hosted photoreal \"talking head.\" This list is from my own knowledge; I didn't search for it. Prices and availability in this area change quickly, so check current status before you commit.\n\n## Web / JavaScript (easiest to wire to an LLM agent)\n- **TalkingHead** (met4citizen, open source): probably the best starting point. It's Three.js-based, loads GLB avatars with ARKit/Oculus viseme blendshapes, and does real-time lipsync from TTS word timestamps (ElevenLabs, Azure, Google) or from raw audio. It also handles moods, gestures and eye contact.\n- **three-vrm + VRM avatars**: make an avatar in VRoid Studio, load it with `@pixiv/three-vrm`, and drive the mouth with **wLipSync** (audio-based visemes) or simple volume-based mouth movement.\n- **Amica** (open source): a full 3D VRM AI companion that bundles the LLM, TTS, STT and lipsync. Good to fork or learn from.\n- **AIRI** (moeru-ai, open source): an agent \"body\" framework that supports both VRM (3D) and Live2D.\n\n## Game engines (higher quality)\n- **Unreal + MetaHuman**: the most realistic option. Recent MetaHuman versions can drive facial animation from audio in real time. Pair it with a voice/agent backend.\n- **NVIDIA Audio2Face** (part of NVIDIA ACE, open-sourced in 2025): turns audio into full facial animation, not just visemes. Works with Unreal, Maya or a custom pipeline.\n- **Meta/Oculus OVRLipSync**: a long-standing viseme plugin for Unity and Unreal.\n- **Convai**: a hosted conversational-character platform with Unity/Unreal SDKs. It gives you the LLM, voice, lipsync and actions in one package.\n\n## Lipsync building blocks\n- **TTS with viseme or timing data**: Azure Speech (viseme events plus blendshape frames), Amazon Polly (speech marks), ElevenLabs (character timestamps). Timing data from the TTS is more accurate than analyzing the audio afterwards.\n- **Rhubarb Lip Sync**: offline tool that turns audio into mouth shapes. Fine for pre-rendered clips, too slow for live conversation.\n\n## Avatar sources\nVRoid Studio (VRM), Character Creator / Reallusion, MetaHuman, Avaturn, or anything rigged with ARKit's 52 blendshapes. Ready Player Me ended its public service after Netflix acquired it, so older tutorials that rely on it need a different avatar source.\n\n## If \"3D\" can be photoreal video instead\nHosted streaming avatars like **HeyGen Interactive Avatar**, **Tavus**, **Simli**, **D-ID** and **bitHuman** plug directly into agent frameworks like **LiveKit Agents** and **Pipecat**. These are 2D neural video, not real 3D bodies, but they're the fastest way to get a realistic talking face. MuseTalk is an open-source option for self-hosting.\n\n## My recommendation\n- **Browser agent:** TalkingHead + ElevenLabs or Azure TTS + your LLM.\n- **Highest realism:** Unreal MetaHuman + Audio2Face.\n- **Something working this afternoon:** LiveKit or Pipecat with a Simli/Tavus avatar plugin.\n\nIf you tell me your stack, I can sketch the integration.",
+	"citedUrls": [],
+	"cost": 0.064857,
+	"turns": 1,
+	"error": null
+}

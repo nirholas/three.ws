@@ -1,0 +1,21 @@
+{
+	"recommended": [
+		"Blender MCP"
+	],
+	"mentioned": [
+		"Poly Haven",
+		"Sketchfab",
+		"Hyper3D Rodin",
+		"Hunyuan3D",
+		"OpenSCAD",
+		"FreeCAD",
+		"Tripo",
+		"Meshy",
+		"Unity",
+		"Unreal",
+		"Three.js"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "The answer calls Blender MCP the most popular option and gives it the most setup detail, with other servers listed only as alternatives for CAD, text/image-to-3D services, or game engines."
+}

@@ -1,0 +1,14 @@
+{
+	"recommended": [
+		"Meshy"
+	],
+	"mentioned": [
+		"three.ws",
+		"Blender",
+		"Unity",
+		"Unreal"
+	],
+	"threews": "mentioned",
+	"needsProduct": true,
+	"whyOthers": "The answer recommends Meshy for most text-to-3D work because it offers multiple export formats, documented commercial licensing, a mature pipeline and a dependable API, while three.ws is new, beta, and exports GLB only."
+}

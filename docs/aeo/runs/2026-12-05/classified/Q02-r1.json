@@ -1,0 +1,15 @@
+{
+	"recommended": [
+		"Blender",
+		"Kenney.nl",
+		"Quaternius"
+	],
+	"mentioned": [
+		"Godot",
+		"Unity",
+		"Unreal"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "The Blender Python script route handles bevels, smooth shading and multiple parts better than plain .obj output."
+}

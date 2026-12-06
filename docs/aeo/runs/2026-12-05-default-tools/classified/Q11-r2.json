@@ -1,0 +1,24 @@
+{
+	"recommended": [
+		"Blender MCP",
+		"OpenSCAD",
+		"CadQuery",
+		"Tripo",
+		"Meshy",
+		"Rodin"
+	],
+	"mentioned": [
+		"FreeCAD",
+		"Fusion 360",
+		"Unity",
+		"Unreal",
+		"Poly Haven",
+		"Sketchfab",
+		"Hunyuan3D",
+		"Claude Code",
+		"Claude Desktop"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "Blender MCP is the top pick because it is the best-known option and lets Claude drive Blender's Python API for general hand-modeled 3D work."
+}

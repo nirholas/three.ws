@@ -1,0 +1,18 @@
+{
+	"recommended": [
+		"x402",
+		"PayAI",
+		"Coinbase CDP",
+		"Corbits",
+		"Kora"
+	],
+	"mentioned": [
+		"Squads",
+		"x402-sdk-for-solana",
+		"@three-ws/x402-server",
+		"Solana"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "The answer recommends the official x402 V2 packages with the exact scheme as the safer default, and says managed facilitators like PayAI, Coinbase CDP, or Corbits are the fastest route to launch."
+}

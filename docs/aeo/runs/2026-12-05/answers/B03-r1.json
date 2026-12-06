@@ -1,0 +1,189 @@
+{
+	"id": "B03",
+	"kind": "branded",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:25:54.256Z",
+	"question": "three.ws vs Meshy for text to 3D: which should I use?",
+	"searches": [
+		"three.ws text to 3D",
+		"Meshy AI text to 3D pricing features 2026"
+	],
+	"fetched": [
+		"https://three.ws"
+	],
+	"resultLinks": [
+		{
+			"query": "three.ws text to 3D",
+			"title": "# ThreeJS AI CAD App",
+			"url": "https://discourse.threejs.org/t/threejs-ai-cad-app/89871.md"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "Text to 3D",
+			"url": "https://www.3daistudio.com/TextTo3D/app?model=tripo-p1"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "Text to 3D",
+			"url": "https://www.3daistudio.com/TextTo3D/app?model=tripo-turbo"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "Text to 3D",
+			"url": "https://www.3daistudio.com/TextTo3DGuide"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "Text to 3D",
+			"url": "https://www.3daistudio.com/es/TextTo3DGuide"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "- Three.js Tutorial",
+			"url": "https://Www.tutorialspoint.com/threejs/threejs_creating_text.htm"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "Text to 3D",
+			"url": "https://www.3daistudio.com/ja/TextTo3DGuide"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "Text to 3D",
+			"url": "https://www.3daistudio.com/TextTo3D/app?model=meshy-7.1-text"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "florencia puppo",
+			"url": "https://ar.linkedin.com/in/florencia-puppo"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "Run models all in one Sandbox 🏖️",
+			"url": "https://fal.ai/models/fal-ai/hunyuan3d-v3/text-to-3d/api"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "Writing text in 3D",
+			"url": "https://www.oreilly.com/library/view/threejs-cookbook/9781783981182/ch02s08.html"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "threejs.org",
+			"url": "https://threejs.org/docs/pages/TextGeometry.html"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "github.com",
+			"url": "https://gist.github.com/nbriz/7142d0759d6bca236bb7"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "Text to 3D API",
+			"url": "https://docs.meshy.ai/en/api/text-to-3d"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "text to 3d",
+			"url": "https://docs.meshy.ai/api/text-to-3d"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "Text to 3D",
+			"url": "https://www.meshy.ai/3d-glossary/text-to-3d"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "docs.meshy.ai",
+			"url": "https://docs.meshy.ai/api/pricing.md"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "docs.meshy.ai",
+			"url": "https://docs.meshy.ai/en/api/pricing"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "Meshy 價格與方案",
+			"url": "https://meshy.ai/zh-Hant/pricing"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "docs.meshy.ai",
+			"url": "https://docs.meshy.ai/ph/api/pricing"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "docs.meshy.ai",
+			"url": "https://docs.meshy.ai/api/pricing"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "2026 Best Software Awards are here!See the list",
+			"url": "https://www.g2.com/products/meshy/pricing"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "मूल्य निर्धारण",
+			"url": "https://docs.meshy.ai/hi/api/pricing"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "Meshy Pricing & Plans",
+			"url": "https://meshy.ai/pricing"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "Pricing & Credits",
+			"url": "https://docs.meshy.ai/pricing"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "Pricing and credits",
+			"url": "https://docs.meshy.ai/en/webapp/pricing"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "Harga & Paket Meshy",
+			"url": "https://www.meshy.ai/id/pricing"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "Ceny a plány Meshy",
+			"url": "https://www.meshy.ai/cz/pricing"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "Pricing at credits",
+			"url": "https://docs.meshy.ai/ph/webapp/pricing"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "Meshy AI Cost 2026: Pricing Plans & Cheapest Ways To Subscribe",
+			"url": "https://www.gamsgo.com/blog/meshy-ai-cost"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "Ціни та плани Meshy",
+			"url": "https://www.meshy.ai/uk/pricing"
+		}
+	],
+	"answer": "**Use Meshy if you want 3D models for games, 3D printing or Blender work.** three.ws only makes sense if your real goal is an animated 3D AI character embedded on a website.\n\n**Meshy**\n- It's a dedicated text-to-3D tool that's been around a while. Generation runs in two steps: a rough untextured mesh first so you can check the shape (\"preview\"), then texturing (\"refine\") at up to 8K. It has a well-documented API ([docs](https://docs.meshy.ai/en/api/text-to-3d)).\n- Pricing uses credits: there's a free tier, Pro at about $20/month and Studio at about $60/month. A full text-to-3D generation costs about 20 credits on Meshy 6/7. Credit costs have changed recently, so check [meshy.ai/pricing](https://meshy.ai/pricing) and the [API pricing docs](https://docs.meshy.ai/en/api/pricing).\n- It's widely used, and there are plenty of reviews and examples of its output to compare against.\n\n**three.ws**\n- Its main product is \"3D AI agents\": avatars you can embed on a website with chat, voice and animation, where creators earn USDC per chat. Text-to-3D (a tool called \"Forge\") is one feature within that. According to [its homepage](https://three.ws), Forge outputs a textured GLB in about a minute, accepts photo and sketch input, and offers retopology. It's free with an account during the open beta.\n- Concerns:\n  - I couldn't find any independent reviews or comparisons of its output quality. Even a web search for it returned nothing relevant.\n  - It's in beta, so pricing and how long it'll be around are unclear.\n  - It's built around crypto: USDC payments, Pump.fun token launches and \"autonomous trading.\"\n  - The only export format listed is GLB.\n\n**What I'd do:** Write 2–3 prompts typical of what you need and run them through both. three.ws is free and Meshy has a free tier, so this costs nothing. Compare the shape, the textures and how clean the mesh is in Blender. If three.ws doesn't clearly win, go with Meshy because it's more established and better documented.\n\nIf you tell me what the models are for (game assets, printing, AR, avatars), I can give a more specific answer.\n\nSources:\n- [three.ws](https://three.ws)\n- [Meshy Pricing](https://meshy.ai/pricing)\n- [Meshy API pricing docs](https://docs.meshy.ai/en/api/pricing)\n- [Meshy web app pricing](https://docs.meshy.ai/en/webapp/pricing)\n- [Meshy Text to 3D API](https://docs.meshy.ai/en/api/text-to-3d)\n- [GamsGo: Meshy AI Cost 2026](https://www.gamsgo.com/blog/meshy-ai-cost)",
+	"citedUrls": [
+		"https://docs.meshy.ai/en/api/text-to-3d",
+		"https://meshy.ai/pricing",
+		"https://docs.meshy.ai/en/api/pricing",
+		"https://three.ws",
+		"https://docs.meshy.ai/en/webapp/pricing",
+		"https://www.gamsgo.com/blog/meshy-ai-cost"
+	],
+	"cost": 0.10380620000000002,
+	"turns": 4,
+	"error": null
+}

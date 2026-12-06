@@ -1,0 +1,179 @@
+{
+	"id": "Q15",
+	"kind": "discovery",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:25:21.552Z",
+	"question": "Where can I find pay-per-call APIs my AI agent can pay for with USDC?",
+	"searches": [
+		"x402 bazaar directory pay-per-call APIs USDC AI agents",
+		"marketplace APIs AI agents pay USDC per request 2026"
+	],
+	"fetched": [],
+	"resultLinks": [
+		{
+			"query": "x402 bazaar directory pay-per-call APIs USDC AI agents",
+			"title": "awesome x402 xpaysh",
+			"url": "https://github.com/RipperMercs/awesome-x402-xpaysh"
+		},
+		{
+			"query": "x402 bazaar directory pay-per-call APIs USDC AI agents",
+			"title": "Introducing x402 Bazaar: An index for self-improving AI agents",
+			"url": "https://www.coinbase.com/developer-platform/discover/launches/x402-bazaar"
+		},
+		{
+			"query": "x402 bazaar directory pay-per-call APIs USDC AI agents",
+			"title": "Introducing x402 Bazaar: An index for self-improving AI agents",
+			"url": "https://www.coinbase.com/th/developer-platform/discover/launches/x402-bazaar"
+		},
+		{
+			"query": "x402 bazaar directory pay-per-call APIs USDC AI agents",
+			"title": "Introducing Agentic.Market",
+			"url": "https://www.coinbase.com/developer-platform/discover/launches/agentic-market"
+		},
+		{
+			"query": "x402 bazaar directory pay-per-call APIs USDC AI agents",
+			"title": "Introducing x402 Bazaar: An index for self-improving AI agents",
+			"url": "https://www.coinbase.com/nl/developer-platform/discover/launches/x402-bazaar"
+		},
+		{
+			"query": "x402 bazaar directory pay-per-call APIs USDC AI agents",
+			"title": "Introducing x402 Bazaar: An index for self-improving AI agents",
+			"url": "https://www.coinbase.com/pt-pt/developer-platform/discover/launches/x402-bazaar"
+		},
+		{
+			"query": "x402 bazaar directory pay-per-call APIs USDC AI agents",
+			"title": "Introducing x402 Bazaar: An index for self-improving AI agents",
+			"url": "https://www.coinbase.com/it/developer-platform/discover/launches/x402-bazaar"
+		},
+		{
+			"query": "x402 bazaar directory pay-per-call APIs USDC AI agents",
+			"title": "agent marketplace",
+			"url": "https://developers.circle.com/agent-stack/agent-marketplace"
+		},
+		{
+			"query": "x402 bazaar directory pay-per-call APIs USDC AI agents",
+			"title": "Introducing x402 Bazaar: An index for self-improving AI agents",
+			"url": "https://www.coinbase.com/de/developer-platform/discover/launches/x402-bazaar"
+		},
+		{
+			"query": "x402 bazaar directory pay-per-call APIs USDC AI agents",
+			"title": "Introducing Agentic.Market",
+			"url": "https://www.coinbase.com/it/developer-platform/discover/launches/agentic-market"
+		},
+		{
+			"query": "x402 bazaar directory pay-per-call APIs USDC AI agents",
+			"title": "Introducing Agentic.Market",
+			"url": "https://www.coinbase.com/ru/developer-platform/discover/launches/agentic-market"
+		},
+		{
+			"query": "marketplace APIs AI agents pay USDC per request 2026",
+			"title": "Circle Internet Financial",
+			"url": "https://www.circle.com/fr/blog/turn-your-api-into-an-agent-ready-revenue-stream"
+		},
+		{
+			"query": "marketplace APIs AI agents pay USDC per request 2026",
+			"title": "> ## Documentation Index",
+			"url": "https://developers.circle.com/agent-stack/agent-marketplace.md"
+		},
+		{
+			"query": "marketplace APIs AI agents pay USDC per request 2026",
+			"title": "Circle Internet Financial",
+			"url": "https://www.circle.com/pt-br/blog/turn-your-api-into-an-agent-ready-revenue-stream"
+		},
+		{
+			"query": "marketplace APIs AI agents pay USDC per request 2026",
+			"title": "Circle Internet Financial",
+			"url": "https://www.circle.com/es/blog/turn-your-api-into-an-agent-ready-revenue-stream"
+		},
+		{
+			"query": "marketplace APIs AI agents pay USDC per request 2026",
+			"title": "Circle Internet Financial",
+			"url": "https://www.circle.com/blog/turn-your-api-into-an-agent-ready-revenue-stream"
+		},
+		{
+			"query": "marketplace APIs AI agents pay USDC per request 2026",
+			"title": "agent marketplace",
+			"url": "https://developers.circle.com/agent-stack/agent-marketplace"
+		},
+		{
+			"query": "marketplace APIs AI agents pay USDC per request 2026",
+			"title": "Circle Internet Financial",
+			"url": "https://www.circle.com/blog/discover-the-whole-agent-marketplace-in-one-call"
+		},
+		{
+			"query": "marketplace APIs AI agents pay USDC per request 2026",
+			"title": "Circle Internet Financial",
+			"url": "https://www.circle.com/fr/blog/turn-your-api-into-a-storefront-for-agents"
+		},
+		{
+			"query": "marketplace APIs AI agents pay USDC per request 2026",
+			"title": "Circle Internet Financial",
+			"url": "https://circle.com/blog/turn-your-api-into-a-storefront-for-agents"
+		},
+		{
+			"query": "marketplace APIs AI agents pay USDC per request 2026",
+			"title": "Circle Internet Financial",
+			"url": "https://www.circle.com/es/blog/turn-your-api-into-a-storefront-for-agents"
+		},
+		{
+			"query": "marketplace APIs AI agents pay USDC per request 2026",
+			"title": "Money gives your agent superpowers",
+			"url": "https://agents.circle.com/"
+		},
+		{
+			"query": "marketplace APIs AI agents pay USDC per request 2026",
+			"title": "agentic services",
+			"url": "https://docs.polygon.technology/payment-services/agentic-payments/agentic-services"
+		},
+		{
+			"query": "marketplace APIs AI agents pay USDC per request 2026",
+			"title": "CIRCLE AGENT STACK",
+			"url": "https://www.circle.com/en/agent-stack"
+		},
+		{
+			"query": "marketplace APIs AI agents pay USDC per request 2026",
+			"title": "agents.circle.com",
+			"url": "https://agents.circle.com/sell"
+		},
+		{
+			"query": "marketplace APIs AI agents pay USDC per request 2026",
+			"title": "Coinbase Agentic.Market: 165M x402 AI Trades on Base",
+			"url": "https://www.dextools.io/news/coinbase-agentic-market-x402-ai-agents-base-usdc"
+		},
+		{
+			"query": "marketplace APIs AI agents pay USDC per request 2026",
+			"title": "ai agents can now pay apis with usdc in 200 ms as coinbase activates x402 bazaar",
+			"url": "https://cryptoslate.com/ai-agents-can-now-pay-apis-with-usdc-in-200-ms-as-coinbase-activates-x402-bazaar/"
+		},
+		{
+			"query": "marketplace APIs AI agents pay USDC per request 2026",
+			"title": "circle launches agent discovery layer for usdc payments",
+			"url": "https://thepaypers.com/crypto-web3-and-cbdc/news/circle-launches-agent-discovery-layer-for-usdc-payments"
+		},
+		{
+			"query": "marketplace APIs AI agents pay USDC per request 2026",
+			"title": "Circle integrates Venice into Agent Marketplace for AI services",
+			"url": "https://cryptobriefing.com/circle-integrates-venice-agent-marketplace/"
+		}
+	],
+	"answer": "Most of these APIs use **x402**, an open protocol from Coinbase. The server replies with HTTP 402 and a price, your agent signs a USDC payment, and the request goes through. You don't need API keys or an account. The main places to find them:\n\n**Directories and marketplaces**\n- **[Agentic.Market](https://www.coinbase.com/developer-platform/discover/launches/agentic-market)** (Coinbase, launched April 2026): A public directory of x402 services that shows live call counts, unique payers, prices and when each service was last active. It has an MCP server, so your agent can search it directly. Anyone can list a service and Coinbase doesn't check quality, so look at the usage numbers before you rely on one.\n- **[x402 Bazaar](https://www.coinbase.com/developer-platform/discover/launches/x402-bazaar)** (Coinbase): The machine-readable index behind x402. A service gets added automatically when it turns on the Bazaar discovery extension and takes payments through Coinbase's CDP facilitator. Your agent can query it to find endpoints at runtime.\n- **[Circle Agent Marketplace](https://developers.circle.com/agent-stack/agent-marketplace)**: Circle screens and health-checks every listing. It says it has 600+ services across 15+ chains. Its no-key [Discovery API](https://www.circle.com/blog/discover-the-whole-agent-marketplace-in-one-call) filters by category, chain and price. Example prices are around $0.004–$0.008 per call for weather data. Also see [agents.circle.com](https://agents.circle.com/).\n- **[Polygon Agentic Services](https://docs.polygon.technology/payment-services/agentic-payments/agentic-services)**: An x402 marketplace on Polygon. Each call is paid in USDC when it's made, with no signup or subscription.\n\n**Community lists**\n- **[awesome-x402](https://github.com/RipperMercs/awesome-x402-xpaysh)** on GitHub lists many smaller providers, often priced at $0.001–$0.01 per request on Base. I didn't check whether these are still running.\n\n**Something to compare**\n- **Pay.sh** (Solana Foundation and Google Cloud, May 2026) is a competing agent payment platform that settles in USDC on Solana. I didn't open its page.\n\n**Getting started:** Give your agent a wallet holding USDC. Base is the most common network for these services. Then use an x402 client SDK, such as Coinbase's x402 packages or Circle's Agent Stack, so it handles 402 responses and pays automatically. Set a spending cap per call or per day before you let it run on its own.\n\nThe usage numbers, like Coinbase's \"165M+ transactions,\" come from the platforms themselves and I haven't verified them.\n\nSources:\n- [Coinbase – Introducing Agentic.Market](https://www.coinbase.com/developer-platform/discover/launches/agentic-market)\n- [Coinbase – Introducing x402 Bazaar](https://www.coinbase.com/developer-platform/discover/launches/x402-bazaar)\n- [Circle – Agent Marketplace docs](https://developers.circle.com/agent-stack/agent-marketplace)\n- [Circle – Discover the whole agent marketplace in one call](https://www.circle.com/blog/discover-the-whole-agent-marketplace-in-one-call)\n- [Circle Agents](https://agents.circle.com/)\n- [Polygon – Agentic Services](https://docs.polygon.technology/payment-services/agentic-payments/agentic-services)\n- [awesome-x402 (GitHub)](https://github.com/RipperMercs/awesome-x402-xpaysh)\n- [DEXTools – Coinbase Agentic.Market](https://www.dextools.io/news/coinbase-agentic-market-x402-ai-agents-base-usdc)",
+	"citedUrls": [
+		"https://www.coinbase.com/developer-platform/discover/launches/agentic-market",
+		"https://www.coinbase.com/developer-platform/discover/launches/x402-bazaar",
+		"https://developers.circle.com/agent-stack/agent-marketplace",
+		"https://www.circle.com/blog/discover-the-whole-agent-marketplace-in-one-call",
+		"https://agents.circle.com/",
+		"https://docs.polygon.technology/payment-services/agentic-payments/agentic-services",
+		"https://github.com/RipperMercs/awesome-x402-xpaysh",
+		"https://www.dextools.io/news/coinbase-agentic-market-x402-ai-agents-base-usdc"
+	],
+	"cost": 0.1059771,
+	"turns": 3,
+	"error": null
+}

@@ -1,0 +1,23 @@
+{
+	"recommended": [
+		"Rive",
+		"Claude Haiku"
+	],
+	"mentioned": [
+		"Lottie",
+		"TalkingHead.js",
+		"ElevenLabs",
+		"OpenAI TTS",
+		"Cartesia",
+		"HeyGen Interactive Avatar",
+		"D-ID Agents",
+		"Tavus",
+		"Soul Machines",
+		"Intercom Fin",
+		"Crisp",
+		"Web Speech API"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "Option 2 with a Rive or SVG mascot is the pick because it fits the brand, costs little per conversation, and a first version can be running in a day."
+}

@@ -1,0 +1,21 @@
+{
+	"recommended": [
+		"Rive"
+	],
+	"mentioned": [
+		"Live2D",
+		"three.js",
+		"@pixiv/three-vrm",
+		"VRoid Studio",
+		"HeyGen",
+		"D-ID",
+		"Tavus",
+		"Simli",
+		"Azure TTS",
+		"Amazon Polly",
+		"ElevenLabs"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "The answer's top pick is a 2D SVG or Rive character because it is quick to build and cheap to run, and Rive's state machines suit reactive characters."
+}

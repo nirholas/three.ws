@@ -1,0 +1,19 @@
+{
+	"recommended": [
+		"HeyGen Interactive Avatar",
+		"D-ID Agents",
+		"Synthesia",
+		"Tavus",
+		"Claude",
+		"ElevenLabs",
+		"Web Speech API",
+		"Rive",
+		"Lottie",
+		"three.js",
+		"Express"
+	],
+	"mentioned": [],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "The answer's top route is the ready-made service because it is the fastest: paste in a script tag and upload your FAQ to get a talking face."
+}

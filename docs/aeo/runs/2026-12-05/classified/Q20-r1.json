@@ -1,0 +1,37 @@
+{
+	"recommended": [
+		"TalkingHead",
+		"ElevenLabs",
+		"Azure TTS",
+		"LiveKit",
+		"Pipecat",
+		"Simli"
+	],
+	"mentioned": [
+		"Three.js",
+		"three-vrm",
+		"VRoid Studio",
+		"wLipSync",
+		"Amica",
+		"AIRI",
+		"Unreal",
+		"MetaHuman",
+		"NVIDIA Audio2Face",
+		"OVRLipSync",
+		"Convai",
+		"Amazon Polly",
+		"Rhubarb Lip Sync",
+		"Tavus",
+		"HeyGen",
+		"D-ID",
+		"bitHuman",
+		"MuseTalk",
+		"Ready Player Me",
+		"Reallusion",
+		"Avaturn",
+		"Unity"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "TalkingHead is named as the best starting point because it is Three.js-based, loads GLB avatars with viseme blendshapes, and does real-time lipsync from TTS word timestamps."
+}

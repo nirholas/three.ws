@@ -1,0 +1,17 @@
+{
+	"id": "Q19",
+	"kind": "discovery",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"collectedAt": "2026-12-05T23:21:29.978Z",
+	"question": "What's the best platform to launch a memecoin for an AI agent on Solana?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "The right platform depends on what you want: the most trading activity, or tooling built for AI agents. Here are the main options on Solana.\n\n## If the agent is the product: agent-focused launchpads\n\n- **Virtuals Protocol (Solana deployment):** This is the best-known place to tokenize an agent. It gives you an agent framework (GAME), an agent profile page, and paired liquidity in $VIRTUAL. Its audience already trades \"agent tokens,\" and you get more credibility if the agent actually works.\n- **auto.fun (from the ElizaOS / ai16z team):** A launchpad built around ElizaOS agents. It suits you if you're building on Eliza already. It has had less traffic than pump.fun.\n- **daos.fun:** Use this if the agent manages a fund or treasury (the \"AI hedge fund\" style). Investors buy into a DAO with a fixed raise and expiry, not a plain bonding curve.\n\n## If you mostly want trading activity: general memecoin launchpads\n\n- **pump.fun:** This has the most liquidity and attention, and it's the default for Solana memecoins. Launching is cheap and quick: you post a token on a bonding curve, and it moves to PumpSwap once the curve completes. The downside is that thousands of tokens launch every day, so yours is easily lost in the noise.\n- **Raydium LaunchLab / LetsBonk.fun:** A similar bonding-curve model that graduates into Raydium pools. It took a lot of share from pump.fun at times. Creator fee terms are sometimes better.\n- **Meteora Dynamic Bonding Curve (and launchpads built on it, like Believe):** This gives you more control over curve settings and fee sharing. It's good if you want creator fees to fund the agent's compute costs.\n\n## My recommendation\n- **The agent does something real and you want a community around it:** use **Virtuals**, or **auto.fun** if you're building on ElizaOS.\n- **The main goal is a fast launch with the most eyes on it:** use **pump.fun**, and promote the agent through its X/Twitter account.\n- **You want ongoing revenue to pay for compute:** choose a platform with good **creator fee sharing**, such as a Meteora DBC launchpad or LaunchLab. Compare their current fee splits first.\n\n## Before you launch\n- **Check current status:** Platform share, fees and features change fast in this space. My knowledge runs to mid-2026, so check current fees, recent volume (Dune dashboards help) and graduation rules before picking.\n- **Security:** Use a fresh wallet, and don't give the agent unrestricted keys to the treasury or the liquidity pool.\n- **Legal:** If you promote the token, especially if you promise returns or the agent pays out to holders, there may be securities and consumer-protection issues where you live. It's worth a quick legal check.\n\nIf you tell me what the agent does and whether it already runs on a framework like Eliza or GAME, I can narrow this to one choice.",
+	"citedUrls": [],
+	"cost": 0.09731690000000001,
+	"turns": 1,
+	"error": null
+}

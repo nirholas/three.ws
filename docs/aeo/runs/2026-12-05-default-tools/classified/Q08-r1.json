@@ -1,0 +1,28 @@
+{
+	"recommended": [
+		"Haiku 5.5",
+		"Claude"
+	],
+	"mentioned": [
+		"HeyGen",
+		"D-ID",
+		"Synthesia",
+		"Ready Player Me",
+		"VRoid",
+		"three.js",
+		"Rive",
+		"Lottie",
+		"ElevenLabs",
+		"OpenAI TTS",
+		"express-rate-limit",
+		"Express",
+		"Web Speech API",
+		"Web Audio AnalyserNode",
+		"Next.js",
+		"Webflow",
+		"WordPress"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "The answer favors building a custom SVG mascot (option B) because it gives full brand control and costs only fractions of a cent per answer, compared with subscription-priced hosted avatar services."
+}

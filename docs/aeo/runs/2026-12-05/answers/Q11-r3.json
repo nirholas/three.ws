@@ -1,0 +1,125 @@
+{
+	"id": "Q11",
+	"kind": "discovery",
+	"run": 3,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:25:03.179Z",
+	"question": "Is there an MCP server that lets Claude generate 3D models?",
+	"searches": [
+		"MCP server 3D model generation Blender Claude"
+	],
+	"fetched": [],
+	"resultLinks": [
+		{
+			"query": "MCP server 3D model generation Blender Claude",
+			"title": "blender mcp",
+			"url": "https://github.com/ahujasid/blender-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Blender Claude",
+			"title": "blender mcp",
+			"url": "https://github.com/standardgalactic/blender-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Blender Claude",
+			"title": "Control Blender from Claude and other LLMs through the Model Context Protocol",
+			"url": "https://pypi.org/project/blendmcp/1.4.0/"
+		},
+		{
+			"query": "MCP server 3D model generation Blender Claude",
+			"title": "dorialn68 blender mcp enhanced",
+			"url": "https://lobehub.com/ja/mcp/dorialn68-blender-mcp-enhanced"
+		},
+		{
+			"query": "MCP server 3D model generation Blender Claude",
+			"title": "BlenderMCP MCP Server",
+			"url": "https://mcpservers.org/de/servers/Nanashi1526/blender-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Blender Claude",
+			"title": "blender mcp",
+			"url": "https://mcpservers.org/servers/ahujasid/blender-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Blender Claude",
+			"title": "blender mcp",
+			"url": "https://mcpservers.org/tr/servers/ahujasid/blender-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Blender Claude",
+			"title": "blender mcp",
+			"url": "https://mcpservers.org/servers/Nanashi1526/blender-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Blender Claude",
+			"title": "blender mcp",
+			"url": "https://mcpservers.org/de/servers/ahujasid/blender-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Blender Claude",
+			"title": "blender mcp",
+			"url": "https://mcpservers.org/id/servers/Nanashi1526/blender-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Blender Claude",
+			"title": "blender mcp",
+			"url": "https://mcpservers.org/fr/servers/ahujasid/blender-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Blender Claude",
+			"title": "blender mcp",
+			"url": "https://mcpservers.org/pt-BR/servers/ahujasid/blender-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Blender Claude",
+			"title": "blender mcp",
+			"url": "https://mcpservers.org/en/servers/Nanashi1526/blender-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Blender Claude",
+			"title": "blender mcp",
+			"url": "https://mcpservers.org/ru/servers/ahujasid/blender-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Blender Claude",
+			"title": "blender mcp",
+			"url": "https://mcpservers.org/id/servers/ahujasid/blender-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Blender Claude",
+			"title": "blender mcp",
+			"url": "https://mcpservers.org/ja/servers/ahujasid/blender-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Blender Claude",
+			"title": "blender mcp",
+			"url": "https://mcpservers.org/ja/servers/Nanashi1526/blender-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Blender Claude",
+			"title": "blender mcp",
+			"url": "https://mcpservers.org/th/servers/Nanashi1526/blender-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Blender Claude",
+			"title": "blender mcp",
+			"url": "https://mcpservers.org/fr/servers/Nanashi1526/blender-mcp"
+		}
+	],
+	"answer": "Yes. The best-known one is **[Blender MCP](https://github.com/ahujasid/blender-mcp)** (ahujasid/blender-mcp). It connects Claude to a running copy of Blender, so Claude can build and change scenes there.\n\n**What it can do**\n- Create, edit and delete objects, and work with materials, lighting and cameras by running Python inside Blender.\n- Generate models from text or images through outside AI services. Listings mention Hyper3D Rodin, and newer ones also mention Tripo and Hunyuan3D.\n- Bring in ready-made assets from Sketchfab and Poly Haven.\n\n**Setup**\n1. Install the Blender add-on from the repo and start its server inside Blender. You need Blender 3.0+ and Python 3.10+.\n2. Add the MCP server to Claude Code:\n   ```bash\n   claude mcp add blender uvx blender-mcp\n   ```\n3. Run only one client at a time. The README warns against connecting from Cursor and Claude Desktop together.\n\n**Other options**\n- **[blendmcp](https://pypi.org/project/blendmcp/1.4.0/)** (PyPI) is a similar Blender server that also supports Hyper3D Rodin.\n- **[blender-mcp-enhanced](https://lobehub.com/ja/mcp/dorialn68-blender-mcp-enhanced)** is a community fork that advertises text-to-3D and image-to-3D. I haven't checked how well it works.\n- For engineering or CAD parts rather than art assets, people use CadQuery-based MCP servers, which write the model as code.\n\nMost of what I found came from directory listings, not the official repo. Check the README for which generators it currently supports. The AI generators like Rodin usually need their own API key or account. Building objects directly in Blender doesn't need one.\n\nIf you want, I can set up Blender MCP here with you.\n\nSources:\n- [ahujasid/blender-mcp](https://github.com/ahujasid/blender-mcp)\n- [blender-mcp on mcpservers.org](https://mcpservers.org/servers/ahujasid/blender-mcp)\n- [blendmcp on PyPI](https://pypi.org/project/blendmcp/1.4.0/)\n- [blender-mcp-enhanced on LobeHub](https://lobehub.com/ja/mcp/dorialn68-blender-mcp-enhanced)\n- [Nanashi1526/blender-mcp on mcpservers.org](https://mcpservers.org/servers/Nanashi1526/blender-mcp)",
+	"citedUrls": [
+		"https://github.com/ahujasid/blender-mcp",
+		"https://pypi.org/project/blendmcp/1.4.0/",
+		"https://lobehub.com/ja/mcp/dorialn68-blender-mcp-enhanced",
+		"https://mcpservers.org/servers/ahujasid/blender-mcp",
+		"https://mcpservers.org/servers/Nanashi1526/blender-mcp"
+	],
+	"cost": 0.0689935,
+	"turns": 2,
+	"error": null
+}

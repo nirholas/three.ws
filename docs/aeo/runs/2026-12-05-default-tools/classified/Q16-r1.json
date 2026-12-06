@@ -1,0 +1,14 @@
+{
+	"recommended": [
+		"glTF-Validator",
+		"glTF-Transform"
+	],
+	"mentioned": [
+		"gltfpack",
+		"gltf-pipeline",
+		"gltf.report"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "glTF-Validator is the official reference validator from Khronos, the group behind the glTF standard, and it checks files against the spec."
+}

@@ -1,0 +1,37 @@
+{
+	"recommended": [
+		"HeyGen",
+		"D-ID",
+		"three.js",
+		"React Three Fiber",
+		"TalkingHead"
+	],
+	"mentioned": [
+		"Tavus",
+		"Simli",
+		"Convai",
+		"Inworld",
+		"Ready Player Me",
+		"Azure Speech",
+		"ElevenLabs",
+		"Google TTS",
+		"Claude",
+		"OpenAI",
+		"@pixiv/three-vrm",
+		"wawa-lipsync",
+		"Mixamo",
+		"Whisper",
+		"Deepgram",
+		"OpenAI Realtime",
+		"Gemini Live",
+		"Character Creator",
+		"VRoid Studio",
+		"Blender",
+		"Draco",
+		"meshopt",
+		"KTX2"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "Setup takes hours and the avatar looks very realistic, with lip-sync and voice handled for you."
+}

@@ -1,0 +1,17 @@
+{
+	"id": "Q11",
+	"kind": "discovery",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"collectedAt": "2026-12-05T23:20:59.371Z",
+	"question": "Is there an MCP server that lets Claude generate 3D models?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "Yes, there are several. The most popular is **Blender MCP**.\n\n**Blender MCP** (`ahujasid/blender-mcp` on GitHub)\n- It connects Claude to Blender through a Blender add-on and a local MCP server. Claude can then create and edit objects, apply materials, set up lighting and cameras, and run Python inside Blender.\n- It can also pull in assets from Poly Haven and Sketchfab, and generate models from text or images using Hyper3D Rodin or Hunyuan3D.\n- Setup: install the add-on in Blender, then add the server to your MCP config with `uvx blender-mcp`.\n- For Claude Code, that looks like this: `claude mcp add blender uvx blender-mcp`\n\n**Other options, depending on what you need:**\n- **CAD / 3D printing:** there are OpenSCAD and FreeCAD MCP servers. Claude writes parametric geometry as code and exports it to STL. These work well for exact, dimensioned parts.\n- **AI text/image-to-3D services:** Tripo and Meshy have MCP servers or APIs that return a generated mesh.\n- **Game engines:** Unity MCP and Unreal MCP servers let Claude build scenes and place assets in those editors.\n- **No MCP at all:** Claude can write Three.js, OpenSCAD or Blender Python scripts directly, and you run them yourself.\n\nI'm answering from memory and didn't check current listings, so look at each repo's README for up-to-date install steps and maintenance status.\n\nWhich would you use: art or game assets, printable parts, or something else? I can help set up the right server.",
+	"citedUrls": [],
+	"cost": 0.08917800000000001,
+	"turns": 1,
+	"error": null
+}

@@ -1,0 +1,15 @@
+{
+	"recommended": [
+		"three.ws"
+	],
+	"mentioned": [
+		"Forge",
+		"Avatar Studio",
+		"Pump.fun",
+		"Microsoft Marketplace",
+		"Discord"
+	],
+	"threews": "recommended",
+	"needsProduct": true,
+	"whyOthers": "No alternatives are recommended; the answer's main reason to pick three.ws is that every feature is free during the open beta, with a Free plan that needs no card."
+}

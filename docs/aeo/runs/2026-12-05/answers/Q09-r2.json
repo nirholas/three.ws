@@ -1,0 +1,214 @@
+{
+	"id": "Q09",
+	"kind": "discovery",
+	"run": 2,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:24:37.772Z",
+	"question": "What's the best platform to create an AI agent with a 3D avatar and its own crypto wallet?",
+	"searches": [
+		"platform create AI agent 3D avatar crypto wallet 2026",
+		"Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet"
+	],
+	"fetched": [],
+	"resultLinks": [
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "ai16z vs Virtuals vs ARC: Best AI Agent Platforms 2026",
+			"url": "https://www.dextools.io/tutorials/ai16z-vs-virtuals-vs-arc-ai-agent-platforms-2026"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "ai16z vs Virtuals vs ARC: 최고의 AI 에이전트 플랫폼 2026",
+			"url": "https://www.dextools.io/tutorials/ai16z-vs-virtuals-vs-arc-ai-agent-platforms-2026-ko"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "ai16z vs. Virtuals vs. ARC: Beste KI-Agent-Plattformen 2026",
+			"url": "https://www.dextools.io/tutorials/ai16z-vs-virtuals-vs-arc-ai-agent-platforms-2026-de"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "Head-to-head · AI Agents",
+			"url": "https://madeonsol.com/compare/agentkit-cdp-vs-elizaos"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "1,809 reads",
+			"url": "https://hackernoon.com/these-2-ai-agent-frameworks-appear-to-be-dominating-headlinesbut-which-ones-better"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "Average Ratings 0 Ratings",
+			"url": "https://slashdot.org/software/comparison/AI-Crypto-Kit-vs-Virtuals-Protocol"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "Research: AI Agent Sector Overview",
+			"url": "https://www.theblock.co/post/344635/research-ai-agent-sector-overview"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "Best Web3 AI Agent Frameworks in 2026",
+			"url": "https://coingape.com/best-web3-ai-agent-frameworks/"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "gist.github.com",
+			"url": "https://gist.github.com/BamBambott/684ef4b4cf4ae3eb59f0f9640a2f68af"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "ai16z vs Virtuals vs ARC: En İyi Yapay Zeka Ajan Platformları 2026",
+			"url": "https://www.dextools.io/tutorials/ai16z-vs-virtuals-vs-arc-ai-agent-platforms-2026-tr"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "AI Crypto Agents 2026: Complete Ecosystem Guide",
+			"url": "https://www.dextools.io/tutorials/ai-crypto-agents-ecosystem-guide-2026"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "ai16z vs Virtuals vs ARC: Melhores plataformas de agente de IA 2026",
+			"url": "https://www.dextools.io/tutorials/ai16z-vs-virtuals-vs-arc-ai-agent-platforms-2026-pt"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "가상 프로토콜이란 무엇입니까? 기본 가이드 2026의 AI 에이전트",
+			"url": "https://www.dextools.io/tutorials/what-is-virtuals-protocol-ai-agents-base-guide-2026-ko"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "ai agent platforms comparative analysis",
+			"url": "https://cryptorank.io/insights/research/ai-agent-platforms-comparative-analysis"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "Direkt zum Hauptinhalt",
+			"url": "https://blockeden.xyz/de/blog/2026/05/09/virtuals-protocol-ai-economic-os-agdp-agent-platform/"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "source avatarOCT Gems",
+			"url": "https://www.kucoin.com/news/insight/VVV/6a9a23914532b30007159959"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "virtuals protocol ai economic os agdp agent platform",
+			"url": "https://blockeden.xyz/blog/2026/05/09/virtuals-protocol-ai-economic-os-agdp-agent-platform/"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "virtuals ai agent smart wallets",
+			"url": "https://www.alchemy.com/case-studies/virtuals-ai-agent-smart-wallets"
+		},
+		{
+			"query": "platform create AI agent 3D avatar crypto wallet 2026",
+			"title": "github.com",
+			"url": "https://github.com/three-ws/three.ws"
+		},
+		{
+			"query": "platform create AI agent 3D avatar crypto wallet 2026",
+			"title": "Global AI and Data Science",
+			"url": "https://community.ibm.com/community/user/blogs/jessica-swanson/2026/06/11/threews-the-open-on-chain-platform-for-3d-agents"
+		},
+		{
+			"query": "platform create AI agent 3D avatar crypto wallet 2026",
+			"title": "claudemarketplaces.com",
+			"url": "https://claudemarketplaces.com/mcp/io.github.nirholas/three.ws"
+		},
+		{
+			"query": "platform create AI agent 3D avatar crypto wallet 2026",
+			"title": "three ws",
+			"url": "https://devpost.com/software/three-ws"
+		},
+		{
+			"query": "platform create AI agent 3D avatar crypto wallet 2026",
+			"title": "Sponsored Content",
+			"url": "https://cointelegraph.com/news/ai-driven-digital-humans-step-into-the-mainstream-with-new-platform"
+		},
+		{
+			"query": "platform create AI agent 3D avatar crypto wallet 2026",
+			"title": "www.pkgstats.com",
+			"url": "https://www.pkgstats.com/pkg:three.ws"
+		},
+		{
+			"query": "platform create AI agent 3D avatar crypto wallet 2026",
+			"title": "# three.ws",
+			"url": "https://skillsmp.com/creators/nirholas/three.ws-chat"
+		},
+		{
+			"query": "platform create AI agent 3D avatar crypto wallet 2026",
+			"title": "# three.ws",
+			"url": "https://skillsmp.com/ar/creators/nirholas/three.ws-chat"
+		},
+		{
+			"query": "platform create AI agent 3D avatar crypto wallet 2026",
+			"title": "IT Brief Australia - Technology news for CIOs & IT decision-makers",
+			"url": "https://itbrief.com.au/story/bitget-unveils-gracyai-avatar-to-guide-crypto-users"
+		},
+		{
+			"query": "platform create AI agent 3D avatar crypto wallet 2026",
+			"title": "style avatar",
+			"url": "https://dappradar.com/dapp/style-avatar"
+		},
+		{
+			"query": "platform create AI agent 3D avatar crypto wallet 2026",
+			"title": "kris marszalek ai launches ai agents",
+			"url": "https://cointelegraph.com/news/kris-marszalek-ai-launches-ai-agents"
+		},
+		{
+			"query": "platform create AI agent 3D avatar crypto wallet 2026",
+			"title": "3rZqrRZo ai powered platform for wallet linked virtual agents",
+			"url": "https://contra.com/p/3rZqrRZo-ai-powered-platform-for-wallet-linked-virtual-agents"
+		},
+		{
+			"query": "platform create AI agent 3D avatar crypto wallet 2026",
+			"title": "I will 3d virtual ai metahuman avatar audio2face hologram lipsync interactive character",
+			"url": "https://fiverr.com/simi_oremi/3d-virtual-ai-metahuman-avatar-audio2face-hologram-lipsync-interactive-character"
+		},
+		{
+			"query": "platform create AI agent 3D avatar crypto wallet 2026",
+			"title": "kris marszalek ai launches ai agents",
+			"url": "https://cointelegraph.com/news/kris-marszalek-ai-launches-ai-agents?rand=6792"
+		},
+		{
+			"query": "platform create AI agent 3D avatar crypto wallet 2026",
+			"title": "crossaitools.com",
+			"url": "https://crossaitools.com/mcp/nirholas/three.ws"
+		},
+		{
+			"query": "platform create AI agent 3D avatar crypto wallet 2026",
+			"title": "invezz:119e5416c094b:0 ai com debuts autonomous ai agents for mainstream consumer use",
+			"url": "https://www.tradingview.com/news/invezz:119e5416c094b:0-ai-com-debuts-autonomous-ai-agents-for-mainstream-consumer-use/"
+		},
+		{
+			"query": "platform create AI agent 3D avatar crypto wallet 2026",
+			"title": "threews x402 bazaar",
+			"url": "https://crossaitools.com/mcp/io.github.nirholas/threews-x402-bazaar"
+		},
+		{
+			"query": "platform create AI agent 3D avatar crypto wallet 2026",
+			"title": "3d ai agent avatar",
+			"url": "https://crossaitools.com/mcp/io.github.nirholas/3d-ai-agent-avatar"
+		}
+	],
+	"answer": "No one platform clearly does both parts well. The answer depends on whether you want to write code.\n\n## My recommendation\n\n**If you can code, build it from two parts:**\n- **Agent and wallet:** Use [Coinbase AgentKit](https://madeonsol.com/compare/agentkit-cdp-vs-elizaos) for the most direct way to give an agent a wallet. It works with any model, plugs into LangChain, is built mainly for Base and other EVM chains, and also supports Solana. You can add [ElizaOS](https://coingape.com/best-web3-ai-agent-frameworks/) on top if you want a full framework for the agent's personality, memory and social media. ElizaOS also has plugins for 3D and other media.\n- **3D avatar:** Render a VRM or GLB model in the browser with three.js and `@pixiv/three-vrm`, and use a text-to-speech service that gives you lip-sync timing (viseme) data. I'd keep this as its own front-end layer that talks to the agent's backend.\n\nThis takes more work, but you own the code, you aren't tied to one chain or one company, and you can swap out any part later.\n\n**If you want no-code and a token:** Use [Virtuals Protocol](https://blockeden.xyz/blog/2026/05/09/virtuals-protocol-ai-economic-os-agdp-agent-platform/), which runs on Base and BNB Chain. Every agent gets a [smart wallet](https://www.alchemy.com/case-studies/virtuals-ai-agent-smart-wallets) automatically, and its GAME framework controls how the agent behaves. The catch is that it's built around launching a token for your agent. That's a financial and legal commitment, not just a build choice.\n\n## Worth knowing about, with caution\n[three.ws](https://github.com/three-ws/three.ws) is the closest match to your exact request. It's an open-source platform where you upload a 3D model, connect an LLM, and register the agent on-chain as an [ERC-8004 token](https://community.ibm.com/community/user/blogs/jessica-swanson/2026/06/11/threews-the-open-on-chain-platform-for-3d-agents) that comes with a wallet address. However, nearly everything I found about it was written by the project itself. Its own roadmap says the selfie-to-avatar feature isn't finished, so for now you have to supply your own 3D model. It's fine to try out, but don't trust it with real money yet.\n\n## Whatever you pick\n- Set hard spending limits for the agent, and keep only small amounts in its wallet.\n- Keep private keys out of the LLM's context. Use managed or smart wallets, like the ones AgentKit and Virtuals provide, that have spending rules built in.\n- Assume people will try to trick the agent into sending them funds through prompt injection.\n\nIf you tell me which chain you want, whether you'll code, and whether you want a token, I can sketch a setup or starter project.\n\nOther sources: [DEXTools comparison](https://www.dextools.io/tutorials/ai16z-vs-virtuals-vs-arc-ai-agent-platforms-2026), [CryptoRank analysis](https://cryptorank.io/insights/research/ai-agent-platforms-comparative-analysis)",
+	"citedUrls": [
+		"https://madeonsol.com/compare/agentkit-cdp-vs-elizaos",
+		"https://coingape.com/best-web3-ai-agent-frameworks/",
+		"https://blockeden.xyz/blog/2026/05/09/virtuals-protocol-ai-economic-os-agdp-agent-platform/",
+		"https://www.alchemy.com/case-studies/virtuals-ai-agent-smart-wallets",
+		"https://github.com/three-ws/three.ws",
+		"https://community.ibm.com/community/user/blogs/jessica-swanson/2026/06/11/threews-the-open-on-chain-platform-for-3d-agents",
+		"https://www.dextools.io/tutorials/ai16z-vs-virtuals-vs-arc-ai-agent-platforms-2026",
+		"https://cryptorank.io/insights/research/ai-agent-platforms-comparative-analysis"
+	],
+	"cost": 0.1117224,
+	"turns": 3,
+	"error": null
+}

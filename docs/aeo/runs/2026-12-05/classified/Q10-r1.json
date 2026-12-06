@@ -1,0 +1,23 @@
+{
+	"recommended": [
+		"TalkingHead",
+		"three-vrm",
+		"Rive"
+	],
+	"mentioned": [
+		"HeyGen Interactive Avatar",
+		"D-ID",
+		"Tavus",
+		"Simli",
+		"Live2D",
+		"three.js",
+		"Azure Speech",
+		"Amazon Polly",
+		"ElevenLabs",
+		"wawa-lipsync",
+		"Rhubarb"
+	],
+	"threews": "absent",
+	"needsProduct": false,
+	"whyOthers": "The answer's top pick is a 3D VRM avatar with TalkingHead or three-vrm, because it is free and self-hosted with no per-minute fees."
+}

@@ -1,0 +1,18 @@
+{
+	"recommended": [
+		"glTF"
+	],
+	"mentioned": [
+		"Godot",
+		"Unity",
+		"Unreal",
+		"Three.js",
+		"Bevy",
+		"OBJ",
+		"FBX",
+		"Blender"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "glTF/.glb is the top pick because it carries materials and colors and is imported by Godot, Unity, Unreal, Three.js and Bevy."
+}

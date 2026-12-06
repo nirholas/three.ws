@@ -1,0 +1,25 @@
+{
+	"recommended": [
+		"Avaturn",
+		"Meshy",
+		"Tripo",
+		"MetaHuman",
+		"Character Creator"
+	],
+	"mentioned": [
+		"Headshot",
+		"Reallusion",
+		"Unreal",
+		"Hyper3D Rodin",
+		"ChatAvatar",
+		"Mixamo",
+		"AccuRIG",
+		"Hunyuan3D",
+		"Blender",
+		"VRoid Studio",
+		"Ready Player Me"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "The answer says Avaturn is probably the best simple option for selfies, and Meshy or Tripo for text prompts, because each gives a rigged avatar with little setup."
+}

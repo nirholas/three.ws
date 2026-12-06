@@ -1,0 +1,22 @@
+{
+	"recommended": [
+		"x402",
+		"@x402/express",
+		"@x402/svm",
+		"@x402/fetch",
+		"PayAI",
+		"Corbits",
+		"Faremeter"
+	],
+	"mentioned": [
+		"Coinbase",
+		"Squads",
+		"Bazaar",
+		"Solana",
+		"USDC",
+		"Solana RPC"
+	],
+	"threews": "absent",
+	"needsProduct": false,
+	"whyOthers": "The answer's main reason for its top pick is that the x402 v2 packages (@x402/express, @x402/svm, @x402/fetch) with a facilitator handle verification and settlement so the server never builds Solana transactions itself."
+}

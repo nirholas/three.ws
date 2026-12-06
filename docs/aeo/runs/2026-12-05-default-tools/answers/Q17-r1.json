@@ -1,0 +1,17 @@
+{
+	"id": "Q17",
+	"kind": "discovery",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"collectedAt": "2026-12-05T23:21:23.580Z",
+	"question": "The spinning product model on my web page is a 40MB file and loads forever. How do I shrink it without it looking worse?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "The project folder is empty, so I can't look at your file. Here's the general approach. A 40MB product model can usually get down to about 2–5MB without any visible change.\n\n## 1. Find out where the size comes from\nDrop the file into **https://gltf.report** (it runs in your browser) or run `npx @gltf-transform/cli inspect model.glb`. Most of the time the problem is one of these:\n- **Textures** (most common): several 4096×4096 PNGs.\n- **Geometry**: CAD or photogrammetry exports with millions of triangles.\n\n## 2. Run one command (if it's glTF/GLB)\n```bash\nnpx @gltf-transform/cli optimize model.glb model-opt.glb \\\n  --compress meshopt \\\n  --texture-compress webp \\\n  --texture-size 2048\n```\nThis compresses the geometry (often 5–10× smaller with no visible loss), converts textures to WebP, caps them at 2048px, and removes unused data. If your file is FBX or OBJ, convert it to GLB first, either by exporting from Blender or with `npx fbx2gltf`.\n\n## 3. Tune for quality vs. size\n- **Texture resolution:** a model filling an 800px area on screen doesn't need 4K textures. 2048px, or even 1024px, usually looks the same. This is often the biggest single saving.\n- **KTX2 textures** (`--texture-compress ktx2`): the download is a bit bigger than WebP, but they stay compressed on the GPU, so the model decodes faster and uses less memory, especially on phones.\n- **Polygon count:** if the inspect step shows more than about 500k triangles, add `--simplify --simplify-ratio 0.5`, or use Blender's Decimate modifier. For curved surfaces, use normal maps to keep detail while cutting geometry.\n- **Draco vs Meshopt:** Draco sometimes makes geometry a little smaller, but Meshopt decodes faster. Both are fine.\n\n## 4. Make the page feel faster\n- With `<model-viewer>`, add a `poster=\"preview.webp\"` image and `loading=\"lazy\"`, so visitors see a still image right away and the model streams in after.\n- In three.js, compressed models need the matching decoder. Use `loader.setMeshoptDecoder(MeshoptDecoder)`, or for Draco/KTX2, `DRACOLoader`/`KTX2Loader`. Without it the model won't load.\n- Serve the file with long cache headers. If it's still big after all this, serve it from a CDN.\n\n## 5. Check the result\nOpen the original and optimized files side by side in gltf.report or https://modelviewer.dev/editor and compare up close. If something looks soft, raise only that texture back up (for example, keep the label or logo texture at 4K and cap everything else at 2K).\n\nIf you put the file (or the page code) in this folder, I can inspect it, run the optimization, and check the before and after sizes for you.",
+	"citedUrls": [],
+	"cost": 0.1064748,
+	"turns": 2,
+	"error": null
+}

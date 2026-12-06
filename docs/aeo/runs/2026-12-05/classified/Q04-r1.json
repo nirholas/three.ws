@@ -1,0 +1,24 @@
+{
+	"recommended": [
+		"js-cloudimage-360-view",
+		"Polycam",
+		"KIRI Engine",
+		"model-viewer"
+	],
+	"mentioned": [
+		"Sirv",
+		"Magic 360",
+		"WebRotate 360",
+		"RealityScan",
+		"Luma AI",
+		"Apple Object Capture",
+		"Shopify",
+		"WooCommerce",
+		"Squarespace",
+		"Meshy",
+		"Tripo"
+	],
+	"threews": "absent",
+	"needsProduct": false,
+	"whyOthers": "The answer's top pick is the 360° photo spin because it is cheap, reliable and always accurate for glossy ceramics, while 3D scanning is a secondary option for matte pieces or Shopify AR."
+}

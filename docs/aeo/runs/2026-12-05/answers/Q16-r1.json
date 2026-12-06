@@ -1,0 +1,21 @@
+{
+	"id": "Q16",
+	"kind": "discovery",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:25:25.956Z",
+	"question": "What's the best free API to validate and optimize glTF or GLB files?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "There isn't really a good free hosted REST API for this. The standard free tools are open-source libraries you run yourself, which is also better for speed and for keeping your files private. I answered this from what I already know and didn't look anything up, so check the current versions before you rely on them. The usual stack is:\n\n## Validation: Khronos glTF-Validator\n- **What it is:** The official reference validator from Khronos, the group that maintains the glTF spec. Other tools are judged against it.\n- **How to use it:** `npm i gltf-validator` for the JS/Node API, a native CLI, or a drag-and-drop web page at github.khronos.org/glTF-Validator.\n- **Output:** A JSON report of errors, warnings and info messages, plus stats like draw calls and vertex counts.\n```js\nimport validator from 'gltf-validator';\nconst report = await validator.validateBytes(new Uint8Array(buffer));\nconsole.log(report.issues.numErrors, report.issues.messages);\n```\n\n## Optimization: glTF-Transform (my top pick)\n- **What it is:** An MIT-licensed TypeScript library and CLI by Don McCurdy, and the most complete free option.\n- **What it does:** Draco or Meshopt compression, KTX2/Basis, WebP and AVIF textures, resizing, dedup, prune, weld, simplify, instancing, merging, quantization, and more.\n- **Why it's flexible:** You can chain steps in code or just run the CLI:\n```bash\nnpx @gltf-transform/cli optimize in.glb out.glb --compress meshopt --texture-compress webp\n```\n```js\nimport { NodeIO } from '@gltf-transform/core';\nimport { dedup, prune, weld, draco, textureCompress } from '@gltf-transform/functions';\nconst doc = await new NodeIO().read('in.glb');\nawait doc.transform(dedup(), prune(), weld(), textureCompress({ targetFormat: 'webp' }));\nawait new NodeIO().write('out.glb', doc);\n```\n\n## Alternative: gltfpack (from meshoptimizer)\n- **What it is:** A very fast native CLI by Arseny Kapoulkine, also MIT-licensed. It's excellent at mesh simplification, quantization and meshopt compression.\n- **How to get it:** Install it as `npm i -g gltfpack` or download a binary.\n- **Trade-off:** It's less configurable than glTF-Transform, but often gives the smallest output with almost no setup.\n\n## Recommendation\n- **Default:** Use **glTF-Validator** to check files and **glTF-Transform** to optimize them. Together they cover almost every need, they're free, and they run entirely locally.\n- **If you need an HTTP endpoint:** Wrap both in a small Node server, for example an Express route that accepts an upload, validates it, optimizes it and returns the GLB. It's about 30 lines of code.\n- **Paid hosted options:** Services like Sketchfab or various 3D-optimization SaaS products exist, but their free tiers are limited, and you'd be uploading your assets to a third party.\n\nIf you tell me whether you're targeting the web (three.js or Babylon) or mobile and AR, I can suggest specific compression settings.",
+	"citedUrls": [],
+	"cost": 0.047451,
+	"turns": 1,
+	"error": null
+}

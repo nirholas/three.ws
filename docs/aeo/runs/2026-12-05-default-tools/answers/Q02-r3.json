@@ -1,0 +1,17 @@
+{
+	"id": "Q02",
+	"kind": "discovery",
+	"run": 3,
+	"engine": "claude-code",
+	"model": "default",
+	"collectedAt": "2026-12-05T23:19:58.430Z",
+	"question": "I need a few simple objects for my indie game but I can't model. Can I just describe them in words and get files I can drop into my engine?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "Yes, as long as the objects are simple. I can't sculpt the way you would in Blender. What I can do is write code that builds a model out of basic shapes and math, then save it as a standard file your engine can import.\n\n**What works well:**\n- Low-poly or stylized props: crates, barrels, chests, tables, chairs, fences, crystals, coins, potions, lamps, signposts, rocks, simple trees, weapons\n- Modular level pieces: walls, floors, stairs, doors, pillars, arches\n- Exact dimensions, so you can say something like \"1m crate with a 5cm bevel, planks on the sides\"\n- Flat colors or simple materials per part, UV coordinates, and a sensible pivot point (for example at the base, so it sits on the ground)\n- Variations, like five rocks with different random seeds\n\n**What doesn't work well:**\n- Organic or detailed shapes: characters, faces, animals, realistic foliage\n- Painted textures. I can do flat colors, simple procedural patterns, or set up UVs for you to texture later.\n- Rigging and animation, apart from very simple cases like a hinged chest lid\n\n**File formats:**\n- **.glb / .gltf**: the best choice for Godot, Unity (with the glTFast package), Three.js, Bevy and most others\n- **.obj** (+ .mtl): works almost everywhere, but has no hierarchy or pivot data\n- **.fbx** only if Blender is installed on your machine, since I'd need it to export\n\n**How it works:** you describe an object, I write a small script that builds it and save the file. You drop it into your engine and tell me what to change (\"taller\", \"rounder lid\", \"more planks\"). Each change only takes a minute or two.\n\nTo get started, tell me:\n1. Which engine you're using\n2. The objects you need, with any size, style or color details\n3. Roughly what art style you're going for (chunky low-poly, smooth, voxel, etc.)",
+	"citedUrls": [],
+	"cost": 0.0897989,
+	"turns": 1,
+	"error": null
+}

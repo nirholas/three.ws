@@ -1,0 +1,21 @@
+{
+	"id": "Q10",
+	"kind": "discovery",
+	"run": 3,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:24:58.334Z",
+	"question": "My chatbot feels faceless. How do I give it a body people can see, that moves and reacts while it talks?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "You have three main options. They trade off control, realism, and cost:\n\n## 1. Stylized 2D character (my default pick)\nA cartoon or illustrated character that blinks, bobs, changes expression, and moves its mouth while talking.\n\n- **Rive** (rive.app): You build one animated character with a *state machine* that has inputs like `isTalking`, `mood`, and `mouthOpen`. Your code just flips those inputs. It's small, runs smoothly in browsers and mobile apps, and it's the easiest way to get something polished.\n- **Live2D**: The anime/VTuber style. It looks very expressive but has a steeper learning curve to rig.\n- **Sprite swaps**: The cheapest way to start. Draw 5 mouth shapes and 4 expressions, then swap images. It looks better than you'd expect.\n\n**Why I'd start here:** Stylized characters avoid the \"uncanny valley.\" People forgive a cartoon whose lip sync is a bit off, but a near-human face that's slightly wrong looks creepy.\n\n## 2. 3D avatar in the browser\n- Use **three.js** with **VRM** models (via `@pixiv/three-vrm`). You can make a model for free in **VRoid Studio**.\n- **TalkingHead** (open-source, github.com/met4citizen/TalkingHead) handles lip sync, gestures, and moods for 3D avatars in the browser.\n- You get more presence and head and body movement, but it takes more work to look good.\n\n## 3. Hosted photoreal \"video human\"\nServices such as **HeyGen** (interactive/streaming avatars), **D-ID**, **Tavus**, **Simli**, **Anam**, or **Azure's TTS Avatar** stream a realistic talking face over WebRTC. You send them text or audio and they return video.\n- **Pros:** It looks like a real person and you can have it running in an afternoon.\n- **Cons:** It's billed per minute, adds latency, gives you less personality control, and ties you to a vendor. Check current pricing, because it changes often.\n\n---\n\n## Wiring it up (the same for options 1 and 2)\n\n```\nLLM reply ──► TTS (audio + timing data) ──► play audio\n     │                    │\n     │                    └─► visemes/amplitude ──► mouth shapes\n     └─► emotion tag ([happy], [thinking]) ──► expression / gesture\n```\n\n1. **Lip sync, from crude to accurate:**\n   - **Amplitude:** Read loudness with the Web Audio `AnalyserNode` and map it to how open the mouth is. It takes about 20 lines of code and works fine for 2D.\n   - **Visemes:** Some TTS services return mouth-shape or timing data. Azure gives viseme events, and ElevenLabs gives character timestamps. You map those to 6–12 mouth poses.\n   - **Offline:** Rhubarb Lip Sync creates viseme tracks from pre-made audio files.\n2. **Reactions:** Tell the LLM to start each reply with a mood tag, like `[excited] Oh, great question!`. Strip the tag out before sending text to TTS and use it to drive the expression. Add states for when the bot is *listening* (leaning in, nodding) and *thinking* (looking away while waiting for the first token). Those in-between moments make a character feel alive more than lip sync does.\n3. **Idle life:** Add random blinks, slight breathing or sway, and occasional glances. Without these, even a great model looks dead.\n\n## My recommendation\nStart with a **Rive** character that has talking, listening, and thinking states plus 3–4 moods. Drive the mouth from audio amplitude and the mood from LLM tags. You can get a convincing version running in a weekend. Move to visemes or 3D later if you need more.\n\nWhat's your chatbot built with (web, mobile, Discord, etc.), and does it already speak through text-to-speech? If you share that, I can put together a working prototype for your setup.",
+	"citedUrls": [],
+	"cost": 0.0581147,
+	"turns": 1,
+	"error": null
+}

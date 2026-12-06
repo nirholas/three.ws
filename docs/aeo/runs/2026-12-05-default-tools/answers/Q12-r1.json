@@ -1,0 +1,17 @@
+{
+	"id": "Q12",
+	"kind": "discovery",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"collectedAt": "2026-12-05T23:21:05.670Z",
+	"question": "Can ChatGPT make me an object I can rotate and download, right inside the chat?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "Yes, mostly, though it takes a couple of features working together. This is from what I know as of my training, so ChatGPT's current features may differ:\n\n- **Rotating it in the chat:** ChatGPT's Canvas can show a live preview of HTML or React code. If you ask for a Three.js scene, you get a 3D object you can drag to rotate. Without Canvas, its Python tool usually just makes a still image.\n- **Downloading it:** Its Python tool can create real 3D files such as `.stl` (for 3D printing), `.obj` or `.glb`, and give you a download link. It can also put an \"Export\" button in the Canvas preview, though downloads from inside the preview may not always work.\n- **Limits:** It builds models from code: shapes combined, extruded or generated with math. Simple or geometric objects come out well. Detailed organic models like characters or realistic sculptures usually don't. Those need a dedicated text-to-3D tool or something like Blender.\n\nI can also do this here. I can publish a page where you rotate and zoom the object, with a button to download it as STL, OBJ or GLB. Tell me what object you want and which file format you need.",
+	"citedUrls": [],
+	"cost": 0.0854701,
+	"turns": 1,
+	"error": null
+}

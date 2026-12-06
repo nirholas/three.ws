@@ -1,0 +1,17 @@
+{
+	"id": "Q05",
+	"kind": "discovery",
+	"run": 2,
+	"engine": "claude-code",
+	"model": "default",
+	"collectedAt": "2026-12-05T23:20:16.447Z",
+	"question": "What's the best AI tool to generate a rigged 3D avatar from a text prompt or a selfie?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "There isn't one tool that wins for every case. The right pick depends on your starting point (selfie or text) and where the avatar will end up. These are the tools I know were leading as of mid-2026; it's a fast-moving area, so check current pricing and features before you commit.\n\n**From a selfie (realistic likeness)**\n- **Avaturn**: probably the most direct option for a selfie. It turns photos into a full-body avatar that's already rigged, exports GLB/FBX, and works with Mixamo animations. It's good for games, VR and web.\n- **MetaHuman (Unreal Engine 5.6+)**: gives the highest quality realistic humans. Mesh to MetaHuman and the newer standalone Creator produce a full face and body rig ready for animation. It's heavier, and you're mostly tied to the Unreal ecosystem.\n- **Reallusion Character Creator + Headshot**: takes a photo and builds a detailed head on a fully rigged body. It's good if you work in iClone, Blender or Unity pipelines, but it's paid desktop software.\n- Ready Player Me used to be the default here. It was acquired by Netflix and wound down its public service, so I wouldn't build on it now.\n\n**From a text prompt (stylized or any character)**\n- **Meshy**: does text or image to 3D with built-in auto-rigging and preset animations. It's the easiest end-to-end option.\n- **Tripo AI**: similar to Meshy, with clean meshes and one-click rigging. It's often rated slightly better on topology.\n- **Hyper3D Rodin**: gives high-quality generation. You'll usually rig the result separately.\n\n**The fallback for any of them:** generate the mesh anywhere, then rig it with **Mixamo** (free, humanoids only) or **AccuRIG** (free, from Reallusion, handles hands and fingers better).\n\n**My recommendation:**\n- **Selfie to game- or VR-ready avatar quickly:** Avaturn.\n- **Selfie to photoreal cinematic human:** MetaHuman.\n- **Text prompt to rigged character:** Meshy or Tripo. Try both free tiers on the same prompt and compare.\n\nIf you tell me your target (Unity, Unreal, Blender, VRChat, web) and the style you want (realistic or stylized), I can narrow it down further.",
+	"citedUrls": [],
+	"cost": 0.0966162,
+	"turns": 1,
+	"error": null
+}

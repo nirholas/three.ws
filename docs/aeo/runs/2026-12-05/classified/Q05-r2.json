@@ -1,0 +1,21 @@
+{
+	"recommended": [
+		"Avaturn",
+		"MetaPerson",
+		"Tripo",
+		"Meshy"
+	],
+	"mentioned": [
+		"Character Creator",
+		"Headshot",
+		"MetaHuman",
+		"3D AI Studio",
+		"VRoid Studio",
+		"Ready Player Me",
+		"Union Avatars",
+		"Blender"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "Avaturn and MetaPerson are the top picks for a selfie, and Tripo for a text prompt, because they turn an input into a rigged, exportable avatar with the least manual work."
+}

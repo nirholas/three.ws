@@ -1,0 +1,105 @@
+{
+	"id": "B04",
+	"kind": "branded",
+	"run": 2,
+	"engine": "claude-code",
+	"model": "default",
+	"collectedAt": "2026-12-05T23:21:58.839Z",
+	"question": "Does three.ws have a free tier for generating 3D models and avatars?",
+	"searches": [
+		"three.ws pricing free tier 3D models avatars"
+	],
+	"fetched": [],
+	"resultLinks": [
+		{
+			"query": "three.ws pricing free tier 3D models avatars",
+			"title": "three ws.three ws",
+			"url": "https://marketplace.microsoft.com/en-in/product/three-ws.three-ws"
+		},
+		{
+			"query": "three.ws pricing free tier 3D models avatars",
+			"title": "Prejsť na hlavný obsah",
+			"url": "https://marketplace.microsoft.com/sk-sk/product/three-ws.three-ws"
+		},
+		{
+			"query": "three.ws pricing free tier 3D models avatars",
+			"title": "Pāriet uz galveno saturu",
+			"url": "https://marketplace.microsoft.com/lv-lv/product/three-ws.three-ws"
+		},
+		{
+			"query": "three.ws pricing free tier 3D models avatars",
+			"title": "Ugrás a tartalomra",
+			"url": "https://marketplace.microsoft.com/hu-hu/product/three-ws.three-ws"
+		},
+		{
+			"query": "three.ws pricing free tier 3D models avatars",
+			"title": "crossaitools.com",
+			"url": "https://crossaitools.com/mcp/nirholas/three.ws"
+		},
+		{
+			"query": "three.ws pricing free tier 3D models avatars",
+			"title": "threews avatar",
+			"url": "https://crossaitools.com/mcp/io.github.nirholas/threews-avatar"
+		},
+		{
+			"query": "three.ws pricing free tier 3D models avatars",
+			"title": "three.ws: Give Your AI a Body — Browser-Native 3D Avatars With LLM Brains, Memory, and Autonomous Payments",
+			"url": "https://themenonlab.blog/blog/three-ws-browser-native-3d-ai-agents"
+		},
+		{
+			"query": "three.ws pricing free tier 3D models avatars",
+			"title": "crossaitools.com",
+			"url": "https://crossaitools.com/mcp/io.github.nirholas/three.ws"
+		},
+		{
+			"query": "three.ws pricing free tier 3D models avatars",
+			"title": "Plans for every kind of creator",
+			"url": "https://www.sloyd.ai/pricing"
+		},
+		{
+			"query": "three.ws pricing free tier 3D models avatars",
+			"title": "3d ai agent avatar",
+			"url": "https://crossaitools.com/mcp/io.github.nirholas/3d-ai-agent-avatar"
+		},
+		{
+			"query": "three.ws pricing free tier 3D models avatars",
+			"title": "pricing cloud",
+			"url": "https://avatarsdk.com/pricing-cloud/"
+		},
+		{
+			"query": "three.ws pricing free tier 3D models avatars",
+			"title": "NEWJoin 1M+ SaaS Professionals|Get Weekly Insights, Trends & Expert PicksSubscribe Free →",
+			"url": "https://www.spotsaas.com/product/avaturn/pricing"
+		},
+		{
+			"query": "three.ws pricing free tier 3D models avatars",
+			"title": "www.3daistudio.com",
+			"url": "https://www.3daistudio.com/PricingFallback"
+		},
+		{
+			"query": "three.ws pricing free tier 3D models avatars",
+			"title": "echo3d rolls out new pricing plan free all access trial for all 1no1",
+			"url": "https://dev.to/echo3d/echo3d-rolls-out-new-pricing-plan-free-all-access-trial-for-all-1no1"
+		},
+		{
+			"query": "three.ws pricing free tier 3D models avatars",
+			"title": "Introducing Vectary Canvas, a new space for AI-accelerated ideation. → Canvas",
+			"url": "https://vectary.com/pricing"
+		},
+		{
+			"query": "three.ws pricing free tier 3D models avatars",
+			"title": "Pricing and credits",
+			"url": "https://docs.meshy.ai/webapp/pricing"
+		}
+	],
+	"answer": "Yes, it looks like three.ws has a free tier. I couldn't find an official pricing page, though, so this comes from third-party listings and may be out of date.\n\n- **3D model generation (Forge):** Third-party write-ups say Forge makes textured GLB models from text, images or sketches on a free \"draft\" tier, reportedly without needing an account.\n- **Avatars and agents:** The Microsoft Marketplace listing calls the platform \"free to start.\" That includes unlimited embeds, voice chat and lip-sync, 200+ animation clips, and a public page at `three.ws/yourname`.\n- **Self-hosting:** The project is open source under Apache 2.0, so you can run it yourself at no cost. A paid managed (SaaS) version is also listed on AWS Marketplace.\n\n**What I couldn't confirm:** the free tier's limits (credits, resolution, commercial-use rights) or what the paid plans cost. One review also notes the platform is built around AI agents that make payments, including crypto. Before you commit, check `three.ws/forge` and `three.ws/docs` for the current limits.\n\nSources:\n- [three.ws on Microsoft Marketplace](https://marketplace.microsoft.com/en-in/product/three-ws.three-ws)\n- [three.ws: Give Your AI a Body (The Menon Lab)](https://themenonlab.blog/blog/three-ws-browser-native-3d-ai-agents)\n- [three.ws on crossaitools.com](https://crossaitools.com/mcp/nirholas/three.ws)\n- [threews-avatar on crossaitools.com](https://crossaitools.com/mcp/io.github.nirholas/threews-avatar)",
+	"citedUrls": [
+		"https://marketplace.microsoft.com/en-in/product/three-ws.three-ws",
+		"https://themenonlab.blog/blog/three-ws-browser-native-3d-ai-agents",
+		"https://crossaitools.com/mcp/nirholas/three.ws",
+		"https://crossaitools.com/mcp/io.github.nirholas/threews-avatar"
+	],
+	"cost": 0.1285278,
+	"turns": 3,
+	"error": null
+}

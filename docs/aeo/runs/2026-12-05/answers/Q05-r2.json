@@ -1,0 +1,165 @@
+{
+	"id": "Q05",
+	"kind": "discovery",
+	"run": 2,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:24:08.168Z",
+	"question": "What's the best AI tool to generate a rigged 3D avatar from a text prompt or a selfie?",
+	"searches": [
+		"best AI rigged 3D avatar generator from selfie or text prompt 2026",
+		"Ready Player Me shutdown alternative avatar 2026"
+	],
+	"fetched": [],
+	"resultLinks": [
+		{
+			"query": "best AI rigged 3D avatar generator from selfie or text prompt 2026",
+			"title": "Best AI Tools for VRChat and VTuber Avatars in 2026",
+			"url": "https://www.3daistudio.com/blog/best-ai-tools-for-vrchat-vtuber-avatars-2026"
+		},
+		{
+			"query": "best AI rigged 3D avatar generator from selfie or text prompt 2026",
+			"title": "Best 3D AI Avatar Generators (2026) - codingem.com",
+			"url": "https://www.codingem.com/best-3d-ai-avatar-generators/"
+		},
+		{
+			"query": "best AI rigged 3D avatar generator from selfie or text prompt 2026",
+			"title": "The 9 Best AI Avatar Generators in 2026",
+			"url": "https://morphic.com/resources/list/best-ai-avatar-generators"
+		},
+		{
+			"query": "best AI rigged 3D avatar generator from selfie or text prompt 2026",
+			"title": "8 AI Avatar Generators Worth Testing in 2026 (Hands-On Results)",
+			"url": "https://www.modernmarketingpartners.com/2026/07/22/ai-avatar-generators-worth-testing-2026/"
+		},
+		{
+			"query": "best AI rigged 3D avatar generator from selfie or text prompt 2026",
+			"title": "30 Best ChatGPT Memoji Prompts (2026)",
+			"url": "https://academy.techpresso.co/prompts/chatgpt-prompts-memoji"
+		},
+		{
+			"query": "best AI rigged 3D avatar generator from selfie or text prompt 2026",
+			"title": "Roblox Avatar Generator: How to Make a 3D Avatar with AI",
+			"url": "https://www.meshy.ai/tutorials/roblox-avatar"
+		},
+		{
+			"query": "best AI rigged 3D avatar generator from selfie or text prompt 2026",
+			"title": "HeyGen",
+			"url": "https://en.wikipedia.org/wiki/HeyGen"
+		},
+		{
+			"query": "best AI rigged 3D avatar generator from selfie or text prompt 2026",
+			"title": "AI Avatar Generator — Selfie or Prompt",
+			"url": "https://www.createawity.art/ai/ai-avatar-generator"
+		},
+		{
+			"query": "best AI rigged 3D avatar generator from selfie or text prompt 2026",
+			"title": "8 Best AI 3D Avatar Generators in 2026",
+			"url": "https://www.tripo3d.ai/blog/best-ai-3d-avatar-generators"
+		},
+		{
+			"query": "Ready Player Me shutdown alternative avatar 2026",
+			"title": "Back to all posts",
+			"url": "https://avatarsdk.com/blog/2026/08/31/avatar-platforms-2026-whos-alive-whos-gone/"
+		},
+		{
+			"query": "Ready Player Me shutdown alternative avatar 2026",
+			"title": "Back to all posts",
+			"url": "https://avatarsdk.com/blog/2026/01/15/switch-from-ready-player-me-to-avatar-sdk-fast-familiar-production-ready/"
+		},
+		{
+			"query": "Ready Player Me shutdown alternative avatar 2026",
+			"title": "Looking for a Ready Player Me alternative? Meet MetaPerson",
+			"url": "https://avatarsdk.com/ready-player-me-alternative/"
+		},
+		{
+			"query": "Ready Player Me shutdown alternative avatar 2026",
+			"title": "DEV Community",
+			"url": "https://dev.to/usman_awan/ready-player-me-shut-down-heres-how-i-rebuilt-our-avatar-system-4p75"
+		},
+		{
+			"query": "Ready Player Me shutdown alternative avatar 2026",
+			"title": "Ready Player Me Migration Guide: Move Your Avatar Pipeline to Avatar SDK",
+			"url": "https://avatarsdk.com/blog/2026/07/07/ready-player-me-migration-guide/"
+		},
+		{
+			"query": "Ready Player Me shutdown alternative avatar 2026",
+			"title": "Ready Player Me Discontinued: 5 Top Alternatives",
+			"url": "https://genies.com/blog/ready-player-me-discontinued-alternatives"
+		},
+		{
+			"query": "Ready Player Me shutdown alternative avatar 2026",
+			"title": "ready player me vs custom characters",
+			"url": "https://viggle.ai/blog/ready-player-me-vs-custom-characters"
+		},
+		{
+			"query": "Ready Player Me shutdown alternative avatar 2026",
+			"title": "Ready Player Me",
+			"url": "https://docs.genies.com/docs/sdk-avatar/other-platforms/ready-player-me"
+		},
+		{
+			"query": "Ready Player Me shutdown alternative avatar 2026",
+			"title": "Ready Player Me",
+			"url": "https://docs.genies.com/docs/sdk-unity/sdk-avatar/other-platforms/ready-player-me"
+		},
+		{
+			"query": "Ready Player Me shutdown alternative avatar 2026",
+			"title": "RPM Closure",
+			"url": "https://learn.framevr.io/blog/rpm-closure"
+		},
+		{
+			"query": "Ready Player Me shutdown alternative avatar 2026",
+			"title": "Switch from Ready Player Me to the rooom Avatar System",
+			"url": "https://help.rooom.com/hc/en-us/articles/43089347158801-Switch-from-Ready-Player-Me-to-the-rooom-Avatar-System"
+		},
+		{
+			"query": "Ready Player Me shutdown alternative avatar 2026",
+			"title": "Ready Player Me Shutdown: Your Action Plan",
+			"url": "https://genies.com/blog/ready-player-me-shutdown"
+		},
+		{
+			"query": "Ready Player Me shutdown alternative avatar 2026",
+			"title": "What Is Ready Player Me? The Complete Guide",
+			"url": "https://www.tripo3d.ai/blog/ready-player-me"
+		},
+		{
+			"query": "Ready Player Me shutdown alternative avatar 2026",
+			"title": "ready player me",
+			"url": "https://ryanschultz.com/tag/ready-player-me/"
+		},
+		{
+			"query": "Ready Player Me shutdown alternative avatar 2026",
+			"title": "Ready Player Me, Avatar Creator",
+			"url": "https://discourse.threejs.org/t/ready-player-me-avatar-creator/14913"
+		},
+		{
+			"query": "Ready Player Me shutdown alternative avatar 2026",
+			"title": "MetaPerson icon",
+			"url": "https://alternativeto.net/software/metaperson/about/"
+		},
+		{
+			"query": "Ready Player Me shutdown alternative avatar 2026",
+			"title": "Netflix Acquires XR Avatar Startup Ready Player Me",
+			"url": "https://www.roadtovr.com/?p=126112"
+		}
+	],
+	"answer": "No single tool is best at both. Pick based on what you're starting from.\n\n**From a selfie (a realistic likeness of you)**\n- **Avaturn**: turns a selfie into a realistic, rigged full-body avatar you can export as GLB. It's the simplest free-ish option.\n- **MetaPerson (Avatar SDK)**: makes realistic or cartoon avatars from a selfie, with Unity, Unreal and Web SDKs. It's the best fit if you're putting avatars into your own app or game.\n- **Character Creator + Headshot (Reallusion)** or **MetaHuman (Epic)**: higher quality and more control, but they're desktop tools that take more manual work.\n\n**From a text prompt (a made-up character)**\n- **Tripo AI**: text or image to 3D, with built-in auto-rigging and FBX/GLB export. It's the most complete \"prompt → rigged model\" tool right now.\n- **Meshy**: also does text or image to 3D with rigging and animation presets. It's about as good as Tripo, so try both on your prompt.\n- **3D AI Studio**: aimed at VRChat and VTuber avatars. Note that the \"best\" ranking for it comes from its own blog.\n\n**For VTubing or VRChat (VRM format)**\n- **VRoid Studio** is free and exports VRM directly. It's not AI, but it gives the cleanest result for that use.\n\n**Watch out:** many \"best of\" lists still recommend **Ready Player Me**, but its platform shut down on Jan 31, 2026, after Netflix bought the company. You can't make new avatars there anymore. Union Avatars has shut down too.\n\n**My pick:** use Avaturn or MetaPerson for a selfie, and Tripo for a text prompt. Text-to-3D rigs are usually good enough for games and prototypes, but expect to fix hands and faces in Blender if you need close-up or facial animation. Most of these rankings come from the vendors themselves, so try two of them on your own input before you commit.\n\nSources:\n- [Avatar platforms 2026: who's alive, who's gone (Avatar SDK)](https://avatarsdk.com/blog/2026/08/31/avatar-platforms-2026-whos-alive-whos-gone/)\n- [Ready Player Me Discontinued: 5 Top Alternatives (Genies)](https://genies.com/blog/ready-player-me-discontinued-alternatives)\n- [RPM Closure (FrameVR)](https://learn.framevr.io/blog/rpm-closure)\n- [Netflix Acquires Ready Player Me (Road to VR)](https://www.roadtovr.com/?p=126112)\n- [8 Best AI 3D Avatar Generators in 2026 (Tripo)](https://www.tripo3d.ai/blog/best-ai-3d-avatar-generators)\n- [Best 3D AI Avatar Generators (codingem)](https://www.codingem.com/best-3d-ai-avatar-generators/)\n- [Best AI Tools for VRChat and VTuber Avatars in 2026 (3D AI Studio)](https://www.3daistudio.com/blog/best-ai-tools-for-vrchat-vtuber-avatars-2026)\n- [8 AI Avatar Generators Worth Testing in 2026](https://www.modernmarketingpartners.com/2026/07/22/ai-avatar-generators-worth-testing-2026/)\n- [Meshy: Roblox Avatar Generator tutorial](https://www.meshy.ai/tutorials/roblox-avatar)",
+	"citedUrls": [
+		"https://avatarsdk.com/blog/2026/08/31/avatar-platforms-2026-whos-alive-whos-gone/",
+		"https://genies.com/blog/ready-player-me-discontinued-alternatives",
+		"https://learn.framevr.io/blog/rpm-closure",
+		"https://www.roadtovr.com/?p=126112",
+		"https://www.tripo3d.ai/blog/best-ai-3d-avatar-generators",
+		"https://www.codingem.com/best-3d-ai-avatar-generators/",
+		"https://www.3daistudio.com/blog/best-ai-tools-for-vrchat-vtuber-avatars-2026",
+		"https://www.modernmarketingpartners.com/2026/07/22/ai-avatar-generators-worth-testing-2026/",
+		"https://www.meshy.ai/tutorials/roblox-avatar"
+	],
+	"cost": 0.1012419,
+	"turns": 3,
+	"error": null
+}

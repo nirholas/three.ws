@@ -1,0 +1,21 @@
+{
+	"recommended": [
+		"Coinbase CDP facilitator",
+		"PayAI",
+		"Corbits",
+		"Faremeter",
+		"x402-express",
+		"x402-fetch",
+		"x402-axios"
+	],
+	"mentioned": [
+		"Hono",
+		"Next.js",
+		"x402 Bazaar",
+		"MCP",
+		"coinbase/x402"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "The answer recommends a hosted facilitator (Coinbase CDP or PayAI) over self-hosting, because it verifies and settles payments so you don't run Solana infrastructure or pay SOL fees."
+}

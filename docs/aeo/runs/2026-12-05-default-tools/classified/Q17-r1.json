@@ -1,0 +1,16 @@
+{
+	"recommended": [
+		"glTF Transform",
+		"gltf.report",
+		"model-viewer",
+		"three.js",
+		"Blender",
+		"fbx2gltf"
+	],
+	"mentioned": [
+		"Draco"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "The answer's top pick, glTF Transform, shrinks the model in one command: it compresses geometry 5-10× with no visible loss, converts textures to WebP, and caps texture size."
+}

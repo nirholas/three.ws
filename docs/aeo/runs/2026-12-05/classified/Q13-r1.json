@@ -1,0 +1,22 @@
+{
+	"recommended": [
+		"@x402/express",
+		"@x402/svm",
+		"@x402/core",
+		"x402-rs",
+		"x402.org facilitator",
+		"PayAI",
+		"Kora",
+		"@x402/fetch",
+		"Corbits",
+		"Faremeter"
+	],
+	"mentioned": [
+		"Hono",
+		"Next.js",
+		"Solana"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "@x402/express is the top Node option, and Solana's paywall guide uses it with a 0.001 USDC price per request."
+}

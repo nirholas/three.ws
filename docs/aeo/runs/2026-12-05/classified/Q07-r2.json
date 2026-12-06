@@ -1,0 +1,32 @@
+{
+	"recommended": [
+		"three.js",
+		"TalkingHead"
+	],
+	"mentioned": [
+		"HeyGen",
+		"LiveAvatar",
+		"D-ID",
+		"Synthesia",
+		"React Three Fiber",
+		"Babylon.js",
+		"@pixiv/three-vrm",
+		"Blender",
+		"VRoid Studio",
+		"Avaturn",
+		"Ready Player Me",
+		"Azure Speech",
+		"ElevenLabs",
+		"Google TTS",
+		"Web Speech API",
+		"Whisper",
+		"Deepgram",
+		"Claude",
+		"OpenAI",
+		"Unity",
+		"Unreal Pixel Streaming"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "Hosted avatar platforms charge per streamed minute and give little control, whereas the three.js plus TalkingHead stack runs in the browser so you mainly pay for LLM and TTS calls and control everything."
+}

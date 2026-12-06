@@ -1,0 +1,19 @@
+{
+	"recommended": [
+		"three.ws"
+	],
+	"mentioned": [
+		"GitHub",
+		"pump.fun",
+		"Solana",
+		"Microsoft Marketplace",
+		"HackerNoon",
+		"The Menon Lab",
+		"SkillsMP",
+		"CrossAITools",
+		"Devpost"
+	],
+	"threews": "recommended",
+	"needsProduct": true,
+	"whyOthers": "No other product is recommended; the answer treats three.ws itself as the thing to use, describing it as an open-source platform for embedding 3D AI avatars on websites with one line of HTML."
+}

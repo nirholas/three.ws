@@ -1,0 +1,123 @@
+{
+	"id": "Q12",
+	"kind": "discovery",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:25:04.814Z",
+	"question": "Can ChatGPT make me an object I can rotate and download, right inside the chat?",
+	"searches": [
+		"ChatGPT generate 3D model interactive rotate download in chat"
+	],
+	"fetched": [
+		"https://docs.meshy.ai/en/webapp/plugins/chatgpt/introduction"
+	],
+	"resultLinks": [
+		{
+			"query": "ChatGPT generate 3D model interactive rotate download in chat",
+			"title": "RFC: Geometry-Assisted Generation and WebGL Preview for ChatGPT",
+			"url": "https://community.openai.com/t/rfc-geometry-assisted-generation-and-webgl-preview-for-chatgpt/1385472"
+		},
+		{
+			"query": "ChatGPT generate 3D model interactive rotate download in chat",
+			"title": "Feature Request: Native 3D Model Generation in ChatGPT",
+			"url": "https://community.openai.com/t/feature-request-native-3d-model-generation-in-chatgpt/1418831"
+		},
+		{
+			"query": "ChatGPT generate 3D model interactive rotate download in chat",
+			"title": "Meshy 3D for ChatGPT",
+			"url": "https://docs.meshy.ai/en/webapp/plugins/chatgpt/introduction"
+		},
+		{
+			"query": "ChatGPT generate 3D model interactive rotate download in chat",
+			"title": "chatgpt 3d product visualization",
+			"url": "https://www.meshy.ai/tutorials/chatgpt-3d-product-visualization"
+		},
+		{
+			"query": "ChatGPT generate 3D model interactive rotate download in chat",
+			"title": "Meshy 3D для ChatGPT",
+			"url": "https://docs.meshy.ai/uk/webapp/plugins/chatgpt/introduction"
+		},
+		{
+			"query": "ChatGPT generate 3D model interactive rotate download in chat",
+			"title": "Meshy 3D för ChatGPT",
+			"url": "https://docs.meshy.ai/sv/webapp/plugins/chatgpt/introduction"
+		},
+		{
+			"query": "ChatGPT generate 3D model interactive rotate download in chat",
+			"title": "Meshy 3D pro ChatGPT",
+			"url": "https://docs.meshy.ai/cs/webapp/plugins/chatgpt/introduction"
+		},
+		{
+			"query": "ChatGPT generate 3D model interactive rotate download in chat",
+			"title": "Meshy 3D для ChatGPT",
+			"url": "https://docs.meshy.ai/ru/webapp/plugins/chatgpt/introduction"
+		},
+		{
+			"query": "ChatGPT generate 3D model interactive rotate download in chat",
+			"title": "Meshy 3D สำหรับ ChatGPT",
+			"url": "https://docs.meshy.ai/th/webapp/plugins/chatgpt/introduction"
+		},
+		{
+			"query": "ChatGPT generate 3D model interactive rotate download in chat",
+			"title": "3D Model Creation, Visualization, and Downloading",
+			"url": "https://community.openai.com/t/3d-model-creation-visualization-and-downloading/1244137/1"
+		},
+		{
+			"query": "ChatGPT generate 3D model interactive rotate download in chat",
+			"title": "ChatGPT向けMeshy 3D",
+			"url": "https://docs.meshy.ai/ja/webapp/plugins/chatgpt/introduction"
+		},
+		{
+			"query": "ChatGPT generate 3D model interactive rotate download in chat",
+			"title": "ChatGPT 版 Meshy 3D",
+			"url": "https://docs.meshy.ai/zh-Hant/webapp/plugins/chatgpt/introduction"
+		},
+		{
+			"query": "ChatGPT generate 3D model interactive rotate download in chat",
+			"title": "byteplus.com",
+			"url": "https://www.byteplus.com/en/topic/550114"
+		},
+		{
+			"query": "ChatGPT generate 3D model interactive rotate download in chat",
+			"title": "Model Context Protocol",
+			"url": "https://www.3daistudio.com/MCP"
+		},
+		{
+			"query": "ChatGPT generate 3D model interactive rotate download in chat",
+			"title": "Can ChatGPT create 3D models? What works and what does not in 2026",
+			"url": "https://www.3daistudio.com/blog/chatgpt-3d-models-ai-powered-alternatives"
+		},
+		{
+			"query": "ChatGPT generate 3D model interactive rotate download in chat",
+			"title": "www.byteplus.com",
+			"url": "https://www.byteplus.com/en/topic/550110"
+		},
+		{
+			"query": "ChatGPT generate 3D model interactive rotate download in chat",
+			"title": "iris.polito.it",
+			"url": "https://iris.polito.it/bitstream/11583/2993842/1/2024335109.pdf"
+		},
+		{
+			"query": "ChatGPT generate 3D model interactive rotate download in chat",
+			"title": "www.byteplus.com",
+			"url": "https://www.byteplus.com/en/topic/550117"
+		}
+	],
+	"answer": "Yes, but you need a third-party plugin. ChatGPT doesn't do this by itself. Out of the box, regular chat has no 3D generator with a viewer you can rotate. People are still asking OpenAI for that feature.\n\n**How to do it: the Meshy 3D plugin**\n- **Where it works:** Chat, Work and Codex, on the ChatGPT website and desktop app. Meshy has two plugins with similar names. The one called just \"Meshy\" only works in Work and Codex. For regular chat, pick **Meshy 3D**.\n- **How it works:** Describe the object or upload an image. When the card in the chat says Ready, click **View in 3D** and drag to rotate it. You can switch between Textured, Clay and Wireframe views.\n- **Downloading:** Click **Download** on the card, or pick a format in the 3D view: GLB, FBX, OBJ, STL (for 3D printing) or USDZ (for Apple AR). The download links expire in under two days, so save the file soon.\n- **What you need:**\n  - A free Meshy account, connected to ChatGPT once.\n  - Meshy credits, which each model uses up. On the free plan, textures are limited to 2K.\n  - On a work or school ChatGPT account, an admin may need to allow plugins.\n\n**Another option:** 3D AI Studio offers an MCP connector that also shows a rotatable viewer inside the chat. It takes more setup.\n\n**Without a plugin:** ChatGPT can still write code for simple shapes, such as an OpenSCAD script or a Python script that outputs an STL file. You'd run that code yourself and open the file in another viewer. You won't get a model you can rotate right in the chat.\n\nSources:\n- [Meshy 3D for ChatGPT (docs)](https://docs.meshy.ai/en/webapp/plugins/chatgpt/introduction)\n- [Meshy tutorial: ChatGPT 3D product visualization](https://www.meshy.ai/tutorials/chatgpt-3d-product-visualization)\n- [OpenAI Community: Feature Request – Native 3D Model Generation](https://community.openai.com/t/feature-request-native-3d-model-generation-in-chatgpt/1418831)\n- [OpenAI Community: 3D Model Creation, Visualization, and Downloading](https://community.openai.com/t/3d-model-creation-visualization-and-downloading/1244137/1)\n- [3D AI Studio: Can ChatGPT create 3D models? (2026)](https://www.3daistudio.com/blog/chatgpt-3d-models-ai-powered-alternatives)\n- [3D AI Studio MCP](https://www.3daistudio.com/MCP)",
+	"citedUrls": [
+		"https://docs.meshy.ai/en/webapp/plugins/chatgpt/introduction",
+		"https://www.meshy.ai/tutorials/chatgpt-3d-product-visualization",
+		"https://community.openai.com/t/feature-request-native-3d-model-generation-in-chatgpt/1418831",
+		"https://community.openai.com/t/3d-model-creation-visualization-and-downloading/1244137/1",
+		"https://www.3daistudio.com/blog/chatgpt-3d-models-ai-powered-alternatives",
+		"https://www.3daistudio.com/MCP"
+	],
+	"cost": 0.08281250000000001,
+	"turns": 3,
+	"error": null
+}

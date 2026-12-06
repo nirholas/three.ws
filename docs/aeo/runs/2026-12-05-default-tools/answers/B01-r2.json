@@ -1,0 +1,118 @@
+{
+	"id": "B01",
+	"kind": "branded",
+	"run": 2,
+	"engine": "claude-code",
+	"model": "default",
+	"collectedAt": "2026-12-05T23:21:40.774Z",
+	"question": "What is three.ws?",
+	"searches": [
+		"three.ws"
+	],
+	"fetched": [],
+	"resultLinks": [
+		{
+			"query": "three.ws",
+			"title": "three ws.three ws",
+			"url": "https://marketplace.microsoft.com/en-in/product/three-ws.three-ws"
+		},
+		{
+			"query": "three.ws",
+			"title": "Pāriet uz galveno saturu",
+			"url": "https://marketplace.microsoft.com/lv-lv/product/three-ws.three-ws"
+		},
+		{
+			"query": "three.ws",
+			"title": "Ugrás a tartalomra",
+			"url": "https://marketplace.microsoft.com/hu-hu/product/three-ws.three-ws"
+		},
+		{
+			"query": "three.ws",
+			"title": "Prejsť na hlavný obsah",
+			"url": "https://marketplace.microsoft.com/sk-sk/product/three-ws.three-ws"
+		},
+		{
+			"query": "three.ws",
+			"title": "# three.ws",
+			"url": "https://skillsmp.com/creators/nirholas/three.ws-chat"
+		},
+		{
+			"query": "three.ws",
+			"title": "three ws",
+			"url": "https://devpost.com/software/three-ws"
+		},
+		{
+			"query": "three.ws",
+			"title": "# three.ws",
+			"url": "https://skillsmp.com/ar/creators/nirholas/three.ws-chat"
+		},
+		{
+			"query": "three.ws",
+			"title": "threews earns a 781 proof of usefulness score by building embeddable 3d ai agents",
+			"url": "https://hackernoon.com/threews-earns-a-781-proof-of-usefulness-score-by-building-embeddable-3d-ai-agents"
+		},
+		{
+			"query": "three.ws",
+			"title": "three.ws: Give Your AI a Body — Browser-Native 3D Avatars With LLM Brains, Memory, and Autonomous Payments",
+			"url": "https://themenonlab.blog/blog/three-ws-browser-native-3d-ai-agents"
+		},
+		{
+			"query": "three.ws",
+			"title": "identichosting.duckdns.org",
+			"url": "https://identichosting.duckdns.org/nirholas/three.ws"
+		},
+		{
+			"query": "three.ws",
+			"title": "crossaitools.com",
+			"url": "https://crossaitools.com/mcp/nirholas/three.ws"
+		},
+		{
+			"query": "three.ws",
+			"title": "crossaitools.com",
+			"url": "https://crossaitools.com/mcp/io.github.nirholas/three.ws"
+		},
+		{
+			"query": "three.ws",
+			"title": "threews 3d studio",
+			"url": "https://crossaitools.com/mcp/io.github.nirholas/threews-3d-studio"
+		},
+		{
+			"query": "three.ws",
+			"title": "threews x402 bazaar",
+			"url": "https://crossaitools.com/mcp/io.github.nirholas/threews-x402-bazaar"
+		},
+		{
+			"query": "three.ws",
+			"title": "threews avatar",
+			"url": "https://crossaitools.com/mcp/io.github.nirholas/threews-avatar"
+		},
+		{
+			"query": "three.ws",
+			"title": "AgentIndex icon",
+			"url": "https://agentindex.app/en/tool/nirholas-three.ws"
+		},
+		{
+			"query": "three.ws",
+			"title": "3d ai agent avatar",
+			"url": "https://crossaitools.com/mcp/io.github.nirholas/3d-ai-agent-avatar"
+		},
+		{
+			"query": "three.ws",
+			"title": "nirholas three ui github skills 3d viewer skill md",
+			"url": "https://skillsmp.com/skills/nirholas-three-ui-github-skills-3d-viewer-skill-md"
+		}
+	],
+	"answer": "three.ws is an open-source platform for building 3D AI agents that run in the browser. You upload a 3D model (a GLB file) or generate one from a text prompt, connect it to a large language model, and embed the resulting talking avatar on a website. Nothing needs to be installed.\n\n**What the sources say it offers:**\n- **3D viewer and agent runtime:** a WebGL viewer that runs the avatar, plus an `<agent-3d>` tag for embedding it in web pages.\n- **Avatar features:** voice chat with lip-sync, over 200 animation clips, unlimited embeds, and a public page at `three.ws/yourname`.\n- **Forge:** a tool that makes a textured 3D model from a text prompt.\n- **Connecting to AI tools:** an MCP endpoint (MCP lets tools like Claude call outside services), and several MCP servers in third-party directories that let Claude work with avatars and GLB files.\n- **Login and identity:** an OAuth 2.1 server and ERC-8004 identity contracts (a blockchain standard for agent identity).\n- **Code and license:** the code is on GitHub at `nirholas/three.ws`, and one listing says it's under the Apache 2.0 license.\n\n**Crypto side:** The project also does crypto. Its README names a $THREE token and features \"autonomous payments\" by agents. Be careful with anything token-related, and check claims against the official repo rather than third-party mirrors.\n\nMost of this comes from the project's own description and its marketplace listing. I haven't checked that the features work as described.\n\nSources:\n- [Microsoft Marketplace – three ws](https://marketplace.microsoft.com/en-in/product/three-ws.three-ws)\n- [HackerNoon – threews: embeddable 3D AI agents](https://hackernoon.com/threews-earns-a-781-proof-of-usefulness-score-by-building-embeddable-3d-ai-agents)\n- [The Menon Lab – three.ws: Give Your AI a Body](https://themenonlab.blog/blog/three-ws-browser-native-3d-ai-agents)\n- [Devpost – three ws](https://devpost.com/software/three-ws)\n- [SkillsMP – three.ws](https://skillsmp.com/creators/nirholas/three.ws-chat)\n- [CrossAITools – three.ws MCP](https://crossaitools.com/mcp/nirholas/three.ws)\n- [AgentIndex – three.ws](https://agentindex.app/en/tool/nirholas-three.ws)",
+	"citedUrls": [
+		"https://marketplace.microsoft.com/en-in/product/three-ws.three-ws",
+		"https://hackernoon.com/threews-earns-a-781-proof-of-usefulness-score-by-building-embeddable-3d-ai-agents",
+		"https://themenonlab.blog/blog/three-ws-browser-native-3d-ai-agents",
+		"https://devpost.com/software/three-ws",
+		"https://skillsmp.com/creators/nirholas/three.ws-chat",
+		"https://crossaitools.com/mcp/nirholas/three.ws",
+		"https://agentindex.app/en/tool/nirholas-three.ws"
+	],
+	"cost": 0.1359468,
+	"turns": 3,
+	"error": null
+}

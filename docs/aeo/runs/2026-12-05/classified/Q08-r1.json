@@ -1,0 +1,31 @@
+{
+	"recommended": [
+		"Claude",
+		"ElevenLabs",
+		"OpenAI TTS",
+		"Rive",
+		"three-vrm",
+		"TalkingHead",
+		"HeyGen",
+		"D-ID",
+		"Tavus",
+		"Simli",
+		"Soul Machines",
+		"Intercom Fin",
+		"Crisp"
+	],
+	"mentioned": [
+		"Express",
+		"Next.js",
+		"WordPress",
+		"Webflow",
+		"SVG",
+		"VRM",
+		"Web Audio AnalyserNode",
+		"speechSynthesis",
+		"SpeechRecognition"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "The answer recommends building a stylized, self-owned character (Option 2) for most landing pages because it suits a brand better, costs much less to run, and is owned by the user, rather than hosted avatar services with per-minute fees."
+}

@@ -1,0 +1,20 @@
+{
+	"id": "Q04",
+	"kind": "discovery",
+	"run": 2,
+	"engine": "claude-code",
+	"model": "default",
+	"collectedAt": "2026-12-05T23:20:12.784Z",
+	"question": "I have photos of a ceramic vase I sell. How can I get a version customers can spin around on my web shop without hiring someone?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "Your current photos probably won't be enough. Both approaches below need a set of shots taken evenly all the way around the vase, not a few product angles. Reshooting is easy, though, and you can do all of it yourself.\n\n## Option 1: A 360° spin (easiest, most reliable)\n\nThis is a series of photos played in order, so dragging looks like spinning the vase. It's not true 3D, but it shows the real photos, so glaze and texture look exactly right.\n\n**How to shoot it:**\n- Put the vase on a cheap lazy Susan or a motorized photo turntable (about $20–40).\n- Keep the camera or phone fixed on a tripod. Don't move the lights.\n- Rotate the vase in equal steps and take one photo per step. 24 photos (every 15°) works; 36–72 spins more smoothly.\n- Use a plain background and soft, even light.\n\n**How to put it on your shop:**\n- **Free:** [js-cloudimage-360-view](https://github.com/scaleflex/js-cloudimage-360-view) is an open-source script. You upload the numbered images and paste a short snippet into your product page.\n- **Paid and easier:** Sirv or Magic 360 handle hosting and give you embed code. Most shop platforms also have apps or plugins for this.\n\n## Option 2: A real 3D model (customers can spin it in any direction, and view it in AR)\n\n**Make it with your phone (photogrammetry):**\n- Apps: **Polycam**, **KIRI Engine**, **RealityScan**, or Apple's **Object Capture** on iPhone/Mac. Most have free tiers.\n- Walk around the vase and take 50–150 overlapping photos at two or three heights. The app builds the model.\n- Export it as **GLB**, and also as **USDZ** if you want AR on iPhones.\n\n**Show it on your shop:**\n- **Shopify** accepts 3D models as product media directly. Customers can rotate them and view them in AR.\n- **Any other site:** Google's free [`<model-viewer>`](https://modelviewer.dev) component needs one line of HTML:\n  ```html\n  <script type=\"module\" src=\"https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js\"></script>\n  <model-viewer src=\"vase.glb\" camera-controls auto-rotate ar></model-viewer>\n  ```\n\n## Shiny glazes are hard to scan\n\nPhotogrammetry struggles with glossy or reflective surfaces. The reflections move as you walk around, which confuses the app and leaves blotchy or holey models. To reduce that:\n- Shoot in diffuse light: an overcast day outdoors, a light tent, or lamps bounced off white walls.\n- Avoid direct lamps and windows that show up as bright highlights on the glaze.\n- If the vase is very glossy, **Option 1 will look better** and takes far less fiddling.\n\n**My recommendation:** For a glazed ceramic, start with the turntable 360° spin. It's cheap, reliable, and true to the real piece. Try a 3D scan later if you want AR.\n\nIf you tell me which platform your shop runs on (Shopify, WooCommerce, Squarespace, Etsy, or a custom site), I can give you exact setup steps. Once you have the photos or a model file, I can also write the embed code for you.",
+	"citedUrls": [
+		"https://github.com/scaleflex/js-cloudimage-360-view",
+		"https://modelviewer.dev"
+	],
+	"cost": 0.1045809,
+	"turns": 1,
+	"error": null
+}

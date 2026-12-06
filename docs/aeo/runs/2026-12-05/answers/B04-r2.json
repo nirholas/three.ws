@@ -1,0 +1,102 @@
+{
+	"id": "B04",
+	"kind": "branded",
+	"run": 2,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:26:06.689Z",
+	"question": "Does three.ws have a free tier for generating 3D models and avatars?",
+	"searches": [
+		"three.ws 3D avatar generator pricing free tier"
+	],
+	"fetched": [
+		"https://three.ws",
+		"https://three.ws/pricing"
+	],
+	"resultLinks": [
+		{
+			"query": "three.ws 3D avatar generator pricing free tier",
+			"title": "Pāriet uz galveno saturu",
+			"url": "https://marketplace.microsoft.com/lv-lv/product/three-ws.three-ws"
+		},
+		{
+			"query": "three.ws 3D avatar generator pricing free tier",
+			"title": "Prejsť na hlavný obsah",
+			"url": "https://marketplace.microsoft.com/sk-sk/product/three-ws.three-ws"
+		},
+		{
+			"query": "three.ws 3D avatar generator pricing free tier",
+			"title": "three ws.three ws",
+			"url": "https://marketplace.microsoft.com/en-in/product/three-ws.three-ws"
+		},
+		{
+			"query": "three.ws 3D avatar generator pricing free tier",
+			"title": "Ugrás a tartalomra",
+			"url": "https://marketplace.microsoft.com/hu-hu/product/three-ws.three-ws"
+		},
+		{
+			"query": "three.ws 3D avatar generator pricing free tier",
+			"title": "freedom251.com",
+			"url": "https://freedom251.com/apps/avaturn/"
+		},
+		{
+			"query": "three.ws 3D avatar generator pricing free tier",
+			"title": "Best 4 Free AI Avatar Creators & Generators: Step-by-step Guide",
+			"url": "https://blog.viverse.com/?p=1623"
+		},
+		{
+			"query": "three.ws 3D avatar generator pricing free tier",
+			"title": "free ai character generator",
+			"url": "https://www.meshy.ai/blog/free-ai-character-generator"
+		},
+		{
+			"query": "three.ws 3D avatar generator pricing free tier",
+			"title": "Plans for every kind of creator",
+			"url": "https://www.sloyd.ai/pricing"
+		},
+		{
+			"query": "three.ws 3D avatar generator pricing free tier",
+			"title": "Creator Tools",
+			"url": "https://news.viverse.com/?p=1623"
+		},
+		{
+			"query": "three.ws 3D avatar generator pricing free tier",
+			"title": "3d character",
+			"url": "https://picsart.com/pt/ai-image-generator/3d-character/"
+		},
+		{
+			"query": "three.ws 3D avatar generator pricing free tier",
+			"title": "3d character",
+			"url": "https://picsart.com/bn/te/ai-image-generator/3d-character/"
+		},
+		{
+			"query": "three.ws 3D avatar generator pricing free tier",
+			"title": "threews avatar",
+			"url": "https://crossaitools.com/mcp/io.github.nirholas/threews-avatar"
+		},
+		{
+			"query": "three.ws 3D avatar generator pricing free tier",
+			"title": "3daistudio.com",
+			"url": "https://3daistudio.com//pricing"
+		},
+		{
+			"query": "three.ws 3D avatar generator pricing free tier",
+			"title": "Free Online 3D Character Makers: Tools, Tips & Workflows",
+			"url": "https://www.tripo3d.ai/blog/explore/3d-character-maker-online-free-2025"
+		}
+	],
+	"answer": "Yes, three.ws has a free tier.\n\n**Free plan ($0, no card needed):**\n- 1 agent and 1 custom avatar\n- Unlimited embeds on your own sites\n- Default rig and 200 animation clips\n- Voice chat and lip-sync\n- A public page at three.ws/yourname\n\n**3D model generation (the Forge tool):** The homepage says text-to-3D is \"Free with a three.ws account\" and produces a textured model in about a minute. One third-party listing claims drafts don't need an account, but the official site says you need a free account. The pricing page says drafts are free and other generation is billed per call. It gives no per-generation prices and no monthly generation limits.\n\n**Things to know:**\n- **Open beta:** The pricing page says every feature is free during the open beta, so the free plan's limits aren't enforced right now. That will probably change when the beta ends.\n- **Paid plans:** Pro is $49 per 30 days. It's a one-time payment that doesn't auto-renew, and it gives unlimited agents and avatars. Enterprise has custom pricing.\n- **Billing in a crypto token:** Per-call charges are priced in USD but paid in the site's own $THREE token.\n- **Self-hosting:** Third-party sources say the code is open source under Apache 2.0, so you could run it yourself instead of paying. I haven't checked that against the official repository.\n\nSources:\n- [three.ws](https://three.ws)\n- [three.ws pricing](https://three.ws/pricing)\n- [Microsoft Marketplace listing](https://marketplace.microsoft.com/en-in/product/three-ws.three-ws)\n- [crossaitools: threews avatar](https://crossaitools.com/mcp/io.github.nirholas/threews-avatar)",
+	"citedUrls": [
+		"https://three.ws",
+		"https://three.ws/pricing",
+		"https://marketplace.microsoft.com/en-in/product/three-ws.three-ws",
+		"https://crossaitools.com/mcp/io.github.nirholas/threews-avatar"
+	],
+	"cost": 0.07795570000000002,
+	"turns": 4,
+	"error": null
+}

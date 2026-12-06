@@ -1,0 +1,32 @@
+{
+	"id": "Q18",
+	"kind": "discovery",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:25:33.348Z",
+	"question": "Where can I download free CC0 3D models and rigged characters for a web project?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "Here are the best sources for CC0 (public domain) 3D assets that work well on the web.\n\n## Rigged and animated characters\n\n| Source | What's there | Formats |\n|---|---|---|\n| **[Quaternius](https://quaternius.com)** | Many rigged, animated low-poly characters (humans, animals, monsters, robots), plus animation libraries you can share across characters. Everything is CC0. | glTF/GLB, FBX, OBJ, Blend |\n| **[Kenney](https://kenney.nl/assets)** | Animated Characters and Mini Characters packs, plus thousands of props and environment kits. Everything is CC0. | GLB, FBX, OBJ |\n| **[KayKit by Kay Lousberg](https://kaylousberg.itch.io)** | Stylized rigged adventurers, skeletons and mechs with animations, plus matching dungeon and city kits. The free tiers are CC0. | GLTF, FBX, OBJ |\n\n## General models and props\n\n- **[Poly Haven](https://polyhaven.com/models)**: Realistic, high-quality props, plus HDRIs and textures. All CC0. It has no characters.\n- **[Poly Pizza](https://poly.pizza)**: A large low-poly library, including the old Google Poly archive. Some models are CC0 and others are CC-BY, so check each one or filter by license.\n- **[OpenGameArt](https://opengameart.org)**: Filter by the CC0 license. Quality varies.\n- **[Sketchfab](https://sketchfab.com)**: Turn on \"Downloadable\" and filter the license to CC0. Some rigged characters are there too.\n- **[Smithsonian Open Access 3D](https://3d.si.edu)**: CC0 scans of museum objects. The files are heavy, so you'll need to simplify them.\n- **[ambientCG](https://ambientcg.com)**: Mostly CC0 PBR materials, with some models.\n\n## Free but not CC0\n- **Mixamo** (Adobe): Free auto-rigging and a big animation library, and you can use it royalty-free in projects. You can't redistribute the raw files, though, and you need an Adobe account. It's fine inside a shipped web app, but not for an open asset repo.\n\n## Tips for the web\n- **Use GLB** (binary glTF). three.js, Babylon.js and `<model-viewer>` load it directly, and it keeps the skeleton and animations.\n- **Compress models** with [glTF-Transform](https://gltf-transform.dev) (`gltf-transform optimize in.glb out.glb --compress meshopt --texture-compress webp`). This often makes files 5–10× smaller.\n- **Share animations across characters.** Quaternius and KayKit characters within a pack usually use the same rig. You can load the animations once and play them on several characters with three.js's `AnimationMixer`.\n- **Check the license on each download**, especially on aggregator sites. A credit file is still a nice touch even when CC0 doesn't require one.\n\nIf you want something to start with, Quaternius and KayKit have the most web-ready rigged characters that are CC0.",
+	"citedUrls": [
+		"https://quaternius.com",
+		"https://kenney.nl/assets",
+		"https://kaylousberg.itch.io",
+		"https://polyhaven.com/models",
+		"https://poly.pizza",
+		"https://opengameart.org",
+		"https://sketchfab.com",
+		"https://3d.si.edu",
+		"https://ambientcg.com",
+		"https://gltf-transform.dev"
+	],
+	"cost": 0.0562982,
+	"turns": 1,
+	"error": null
+}

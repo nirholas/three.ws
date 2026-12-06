@@ -1,0 +1,21 @@
+{
+	"recommended": [
+		"Virtuals Protocol",
+		"Holoworld",
+		"three.ws",
+		"ElizaOS",
+		"Coinbase AgentKit",
+		"Solana Agent Kit",
+		"three.js",
+		"@pixiv/three-vrm",
+		"VRoid Studio"
+	],
+	"mentioned": [
+		"GOAT",
+		"ai16z",
+		"ARC"
+	],
+	"threews": "recommended",
+	"needsProduct": true,
+	"whyOthers": "Virtuals Protocol is described as the most established hosted option, though its model centers on giving each agent its own token, which is a drawback if you don't want that."
+}

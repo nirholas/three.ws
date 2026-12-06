@@ -1,0 +1,20 @@
+{
+	"id": "B02",
+	"kind": "branded",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"collectedAt": "2026-12-05T23:21:41.061Z",
+	"question": "What can I do on three.ws, and what does it cost?",
+	"searches": [],
+	"fetched": [
+		"https://three.ws",
+		"https://three.ws/pricing"
+	],
+	"resultLinks": [],
+	"answer": "three.ws is a platform for building 3D AI agents. These are animated, rigged avatars that have a personality and a voice, and you can embed them on any website. This is from its homepage and pricing page as of today.\n\n## What you can do\n- **Create agents:** generate a 3D model from text with \"Forge\" (about a minute), make an avatar from a selfie in Avatar Studio, or import GLB/VRM/glTF files. A setup wizard lets you choose the agent's personality, voice and skills.\n- **Embed them:** a two-line `<agent-3d>` tag works in React, Vue, Svelte or plain HTML. There's also a `<walk-embed>` tag for multiplayer 3D worlds.\n- **Animate and interact:** a library of motion clips, voice chat with lip sync, face capture from your webcam, and avatars that use sign language (ASL).\n- **AR and viewing:** a viewer in the browser, plus placing the agent in your room through WebXR on Android or Quick Look on iOS.\n- **Memory and skills:** agents remember across sessions, connect over MCP and A2A, and there's a marketplace for skills.\n- **Developer tools:** a REST API, SDKs for JavaScript, Python and Rust, and an MCP server.\n- **Crypto features (optional):** pay-per-call skills paid in USDC on Base or Solana (x402), on-chain agent identity, a $THREE token, and tools for launching and auto-trading Pump.fun tokens.\n\n## What it costs\nThe site says **every feature is free during the open beta**. Paid plans are one-time payments that cover 30 days and don't renew automatically.\n\n| Plan | Price | Main inclusions |\n|---|---|---|\n| **Free** | $0, no card needed | 1 agent and 1 custom avatar, unlimited embeds, 200 animation clips, voice and lip sync, a public page at three.ws/<name>, 0% fee on paid skills during beta, Discord support |\n| **Pro** | $49 per 30 days (USDC or SOL), or $39.20 if paid in $THREE | Unlimited agents and avatars, voice cloning, animation studio, custom subdomain, priority rendering, analytics, email support, 2.9% fee on paid skills |\n| **Enterprise** | Custom | Self-hosted runtime, white-label option, SSO, audit logs, custom rigs and licensing, a dedicated engineer. Sold through sales, Microsoft Marketplace or invoice |\n\n**Usage charges:** generation and compute are billed per call in USD but settled in $THREE. Drafts are free and failed calls are refunded. The page doesn't list per-call prices.\n\n**Things to be aware of:**\n- The site says a \"generous free tier\" will stay after the beta and that users get 60 days' notice before it ends. It doesn't say what the free limits will be.\n- The homepage says \"110+\" animation clips, but the Free plan lists 200.\n- A lot of the platform involves its own token and crypto trading. Those parts are optional, but be careful before you put money into them.",
+	"citedUrls": [],
+	"cost": 0.12657943000000002,
+	"turns": 2,
+	"error": null
+}

@@ -1,0 +1,21 @@
+{
+	"recommended": [
+		"three.ws"
+	],
+	"mentioned": [
+		"Microsoft Marketplace",
+		"x402",
+		"Base",
+		"Solana",
+		"USDC",
+		"SOL",
+		"$THREE",
+		"ERC-8004",
+		"Pump.fun",
+		"WebXR",
+		"Apple Quick Look"
+	],
+	"threews": "recommended",
+	"needsProduct": false,
+	"whyOthers": "The answer recommends three.ws itself as the platform for building and deploying 3D AI agents, and the other names are features, payment rails, or distribution channels within it rather than alternatives to choose."
+}

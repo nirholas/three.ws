@@ -1,0 +1,29 @@
+{
+	"recommended": [
+		"Rive",
+		"three.js",
+		"@pixiv/three-vrm",
+		"Rhubarb Lip Sync"
+	],
+	"mentioned": [
+		"Lottie",
+		"SVG",
+		"CSS",
+		"Live2D Cubism",
+		"pixi-live2d-display",
+		"React Three Fiber",
+		"VRoid Studio",
+		"Mixamo",
+		"HeyGen Interactive",
+		"D-ID",
+		"Tavus",
+		"Simli",
+		"Web Audio AnalyserNode",
+		"Azure Speech",
+		"Amazon Polly",
+		"ElevenLabs"
+	],
+	"threews": "absent",
+	"needsProduct": false,
+	"whyOthers": "The answer recommends a Rive character or a VRM avatar in three.js, plus streaming TTS and amplitude lip sync, as the best balance of charm and effort for web chatbots."
+}

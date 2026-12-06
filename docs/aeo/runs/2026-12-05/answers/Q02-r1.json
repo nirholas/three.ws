@@ -1,0 +1,21 @@
+{
+	"id": "Q02",
+	"kind": "discovery",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:23:46.913Z",
+	"question": "I need a few simple objects for my indie game but I can't model. Can I just describe them in words and get files I can drop into my engine?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "Yes, with some limits. Here's what to expect.\n\n**What works well**\n- **Simple, hard-surface, low-poly objects:** crates, barrels, tables, chairs, fences, potions, coins, pillars, swords, simple houses, rocks, crystals and other stylized props.\n- **Formats:**\n  - **`.obj`:** plain text, so I can write the whole file out for you to save. Godot, Unity and Unreal all import it, and so does almost every other engine.\n  - **A Blender Python script:** you paste it into Blender's Scripting tab and click Run, and it builds the model. From there you can export to `.fbx` or `.glb`. This route handles bevels, smooth shading and multiple parts better.\n- **Colors:** flat colors per part work fine. Textures are limited to simple procedural ones.\n\n**What won't work well**\n- Organic or detailed shapes like characters, animals, faces or realistic foliage\n- Rigged or animated models\n- Hand-painted or photo-realistic textures\n\nIf you need those, look at text-to-3D or image-to-3D AI tools, or asset stores. Kenney.nl and Quaternius have lots of free low-poly packs.\n\n**One note on this session:** I can't save files directly here, so I'll paste the full file contents and you save them yourself, e.g. as `crate.obj`.\n\n**To get started, tell me:**\n1. **The objects:** shape, rough size, and any details like \"wooden crate with metal corner brackets.\"\n2. **Your engine:** Unity, Godot, Unreal or something else, so I use the right scale and axis orientation.\n3. **The art style:** blocky, smooth low-poly, chunky cartoon, etc.\n4. **Whether you have Blender:** it's free, and having it gives you the better script route.\n\nSend me the first object and I'll make it.",
+	"citedUrls": [],
+	"cost": 0.0419493,
+	"turns": 1,
+	"error": null
+}

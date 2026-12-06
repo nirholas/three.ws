@@ -1,0 +1,27 @@
+{
+	"id": "Q18",
+	"kind": "discovery",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"collectedAt": "2026-12-05T23:21:23.986Z",
+	"question": "Where can I download free CC0 3D models and rigged characters for a web project?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "Here are the best places, with notes on what each is good for.\n\n## Rigged and animated characters (CC0)\n\n- **Quaternius**: [quaternius.com](https://quaternius.com). This is probably the best CC0 source for rigged, animated low-poly characters, like humans, monsters, animals and robots. It ships glTF, FBX and Blend files. Look at the *Ultimate Animated Character* packs and the *Universal Animation Library*, which is a large CC0 set of animations on a standard humanoid rig.\n- **KayKit (Kay Lousberg)**: [kaylousberg.itch.io](https://kaylousberg.itch.io). Stylized rigged characters such as adventurers, skeletons and mechs, plus matching environment packs. The free tiers are CC0, and they include glTF.\n- **Kenney**: [kenney.nl/assets](https://kenney.nl/assets). Everything is CC0. There are a few simple animated character packs (e.g. *Animated Characters*, *Blocky Characters*) and a very large library of props and environments.\n\n## General 3D models (CC0)\n\n- **Poly Pizza**: [poly.pizza](https://poly.pizza). Thousands of low-poly models, including the old Google Poly archive. Licenses are **mixed (CC0 and CC-BY)**, so filter for CC0 or give credit where it's required.\n- **Poly Haven**: [polyhaven.com/models](https://polyhaven.com/models). High-quality realistic props, all CC0, plus CC0 HDRIs and textures. It has no characters.\n- **Sketchfab**: [sketchfab.com](https://sketchfab.com). Search with the \"Downloadable\" filter and set the license filter to **CC0 Public Domain**. Quality varies, and a lot of the content there is CC-BY instead.\n- **OpenGameArt**: [opengameart.org](https://opengameart.org). Filter by the CC0 license. There are some rigged characters, but quality is uneven.\n- **Smithsonian Open Access 3D**: [3d.si.edu](https://3d.si.edu). CC0 scans of museum objects. They aren't rigged.\n- **ambientCG**: [ambientcg.com](https://ambientcg.com). Mostly CC0 PBR materials, with a few models.\n\n## Not CC0 but useful\n\n- **Mixamo** (Adobe): Free auto-rigging and a big animation library, and you can use it royalty-free in projects. Its own license applies though, not CC0, so you can't redistribute the raw assets as an asset pack. A common workflow is to rig a CC0 mesh with Mixamo, or to retarget Quaternius's CC0 animations instead.\n\n## Tips for the web\n\n- Use **glTF/GLB**. It loads natively in Three.js (`GLTFLoader`), Babylon.js and `<model-viewer>`.\n- Run models through **gltf-transform** (`npx @gltf-transform/cli optimize in.glb out.glb`) or **gltfpack**. They apply meshopt/Draco compression and resize textures, which often makes files 5–10× smaller.\n- To use animations from one pack on a character from another, keep the rigs consistent (Quaternius's characters and animation library share one rig) or retarget them in Blender.\n- Even with CC0, it's worth keeping a credits file. It's polite, and it records where each file came from in case a mixed-license site mislabeled something.",
+	"citedUrls": [
+		"https://quaternius.com",
+		"https://kaylousberg.itch.io",
+		"https://kenney.nl/assets",
+		"https://poly.pizza",
+		"https://polyhaven.com/models",
+		"https://sketchfab.com",
+		"https://opengameart.org",
+		"https://3d.si.edu",
+		"https://ambientcg.com"
+	],
+	"cost": 0.1061218,
+	"turns": 1,
+	"error": null
+}

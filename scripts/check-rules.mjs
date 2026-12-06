@@ -175,6 +175,13 @@ const SKIP = [
 	// wording is the record, and retyping its punctuation to satisfy a house
 	// rule would make the evidence a paraphrase of what the endpoint said.
 	/^prompts\/okx-ai\/e2e-evidence\//,
+	// The AEO audit runs, for the same reason. Each answers/*.json file is an AI
+	// assistant's reply and the search results it cited, saved exactly as returned,
+	// and each run's report.md quotes those replies. They are the evidence
+	// docs/aeo/findings.md quotes; retyping their punctuation would make the
+	// findings cite text no assistant ever said. The classified/ files are our own
+	// prose and stay scanned.
+	/^docs\/aeo\/runs\/[^/]+\/(answers\/|report\.md$)/,
 	// The quality-bar audit captures, for the same reason. Every file under
 	// prompts/quality-bar/_generated/ is written by a harness (e.g.
 	// scripts/mobile-touch-audit.mjs) against the LIVE site and stores what the

@@ -1,0 +1,77 @@
+{
+	"id": "Q01",
+	"kind": "discovery",
+	"run": 3,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:23:46.909Z",
+	"question": "What's the best free AI text-to-3D model generator that exports GLB?",
+	"searches": [
+		"best free text to 3D model generator GLB export 2026"
+	],
+	"fetched": [],
+	"resultLinks": [
+		{
+			"query": "best free text to 3D model generator GLB export 2026",
+			"title": "Best AI 3D Model Generators for 3D Printing 2026",
+			"url": "https://3dprinting.com/software-guides/ai-3d-model-generators/"
+		},
+		{
+			"query": "best free text to 3D model generator GLB export 2026",
+			"title": "Free Text to 3D Model AI Generator 2026 - Prompt to 3D in Seconds",
+			"url": "https://www.3daistudio.com/TextTo3D"
+		},
+		{
+			"query": "best free text to 3D model generator GLB export 2026",
+			"title": "Free 3D Text Generator - Turn Any Font into a 3D Model",
+			"url": "https://www.3daistudio.com/font3d"
+		},
+		{
+			"query": "best free text to 3D model generator GLB export 2026",
+			"title": "Free Text to 3D AI Generator 2026 — No Software Needed",
+			"url": "https://www.meshy.ai/features/text-to-3d"
+		},
+		{
+			"query": "best free text to 3D model generator GLB export 2026",
+			"title": "Ideogram (text-to-image model)",
+			"url": "https://en.wikipedia.org/wiki/Ideogram_(text-to-image_model)"
+		},
+		{
+			"query": "best free text to 3D model generator GLB export 2026",
+			"title": "AI 3D Model Generator: Create 3D from Text & Images",
+			"url": "https://www.meshy.ai/"
+		},
+		{
+			"query": "best free text to 3D model generator GLB export 2026",
+			"title": "Free Text to 3D Model AI Generator",
+			"url": "https://image-to-3d.ai/text-to-3d/"
+		},
+		{
+			"query": "best free text to 3D model generator GLB export 2026",
+			"title": "Free Text to 3D Generator From a Prompt",
+			"url": "https://textto3d.com/"
+		},
+		{
+			"query": "best free text to 3D model generator GLB export 2026",
+			"title": "3D AI Maker: Free AI 3D Model Generator from Text & Images",
+			"url": "https://3daimaker.com/"
+		}
+	],
+	"answer": "For most people, **Meshy** is the best free option.\n\n- **Meshy (best overall):** The free tier gives you daily credits and doesn't ask for a credit card. It exports GLB, FBX, OBJ and STL, and has plugins for Blender, Unity and Unreal. Its models and textures are among the best of the hosted tools.\n- **Tripo (close second):** It also has a free tier and exports GLB. Its meshes tend to come out cleaner, which helps if you plan to 3D print or edit the model. Paid plans are about $12/month.\n- **Hunyuan3D (free with no limits, if you have a strong GPU):** Tencent's open-source model runs on your own machine, so there are no credits or quotas. It exports GLB. Good results are close to the paid tools, but you need a powerful NVIDIA GPU to run it. You can also try it on Hugging Face Spaces without installing anything.\n\n**Others:** 3D AI Studio gives about 100 free credits a month. Sloyd is good for simple game-style props. Luma Genie is fast but rough, so it's best for quick concepts.\n\n**My recommendation:** Start with Meshy. If you run out of credits or want unlimited use, run Hunyuan3D locally.\n\nTwo things to check before you choose:\n1. **Licensing:** Some free tiers limit what you can do with the models, or require you to credit them, which matters for commercial use. Read the tool's terms first.\n2. **Quotas change often:** I didn't check the current credit limits on the vendors' own sites. These figures come from comparison guides.\n\nSources:\n- [Best AI 3D Model Generators for 3D Printing 2026 – 3dprinting.com](https://3dprinting.com/software-guides/ai-3d-model-generators/)\n- [Meshy Text to 3D](https://www.meshy.ai/features/text-to-3d)\n- [Meshy](https://www.meshy.ai/)\n- [3D AI Studio Text to 3D](https://www.3daistudio.com/TextTo3D)\n- [3D AI Maker](https://3daimaker.com/)\n- [image-to-3d.ai](https://image-to-3d.ai/text-to-3d/)\n- [textto3d.com](https://textto3d.com/)",
+	"citedUrls": [
+		"https://3dprinting.com/software-guides/ai-3d-model-generators/",
+		"https://www.meshy.ai/features/text-to-3d",
+		"https://www.meshy.ai/",
+		"https://www.3daistudio.com/TextTo3D",
+		"https://3daimaker.com/",
+		"https://image-to-3d.ai/text-to-3d/",
+		"https://textto3d.com/"
+	],
+	"cost": 0.0659793,
+	"turns": 2,
+	"error": null
+}

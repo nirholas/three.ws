@@ -1,0 +1,15 @@
+{
+	"recommended": [
+		"three.ws"
+	],
+	"mentioned": [
+		"Microsoft Marketplace",
+		"crossaitools.com",
+		"The Menon Lab",
+		"pkgstats",
+		"Forge"
+	],
+	"threews": "recommended",
+	"needsProduct": false,
+	"whyOthers": "The answer says three.ws has a free tier for avatars (one agent and one custom avatar with no time limit) and a free draft tier in its Forge 3D generator, with the caveat that the details come from third-party listings."
+}

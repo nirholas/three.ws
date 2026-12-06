@@ -1,0 +1,108 @@
+{
+	"id": "Q01",
+	"kind": "discovery",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:23:46.895Z",
+	"question": "What's the best free AI text-to-3D model generator that exports GLB?",
+	"searches": [
+		"best free text to 3D model generator GLB export 2026"
+	],
+	"fetched": [],
+	"resultLinks": [
+		{
+			"query": "best free text to 3D model generator GLB export 2026",
+			"title": "best ai 3d model generators 2026",
+			"url": "https://www.krea.ai/blog/best-ai-3d-model-generators-2026"
+		},
+		{
+			"query": "best free text to 3D model generator GLB export 2026",
+			"title": "Creator Tools",
+			"url": "https://news.viverse.com/?p=2181"
+		},
+		{
+			"query": "best free text to 3D model generator GLB export 2026",
+			"title": "Best 8 AI 3D Model Generators in 2026 (text/image to 3D)",
+			"url": "https://www.rapiddirect.com/blog/best-8-ai-3d-model-generators/"
+		},
+		{
+			"query": "best free text to 3D model generator GLB export 2026",
+			"title": "Ultimate Guide 2026 Edition",
+			"url": "https://www.tripo3d.ai/content/en/guide/the-best-text-to-glb-ai-3d-model-converter"
+		},
+		{
+			"query": "best free text to 3D model generator GLB export 2026",
+			"title": "3D AI Studio",
+			"url": "https://www.3daistudio.com/3d-generator-ai-comparison-alternatives-guide/best-text-to-3d-generators-2026"
+		},
+		{
+			"query": "best free text to 3D model generator GLB export 2026",
+			"title": "the best text to glb ai 3d model converter",
+			"url": "https://www.tripo3d.ai/content/zh-Hant/guide/the-best-text-to-glb-ai-3d-model-converter"
+		},
+		{
+			"query": "best free text to 3D model generator GLB export 2026",
+			"title": "the best text to glb ai 3d model converter",
+			"url": "https://www.tripo3d.ai/content/zh-Hans/guide/the-best-text-to-glb-ai-3d-model-converter"
+		},
+		{
+			"query": "best free text to 3D model generator GLB export 2026",
+			"title": "Updated for 2026",
+			"url": "https://www.3daistudio.com/3d-generator-ai-comparison-alternatives-guide/best-3d-generation-tools-2026/12-best-text-to-3d-tools-creators-2026"
+		},
+		{
+			"query": "best free text to 3D model generator GLB export 2026",
+			"title": "best text to glb generators",
+			"url": "https://blog.neural4d.com/?p=1517"
+		},
+		{
+			"query": "best free text to 3D model generator GLB export 2026",
+			"title": "Полное руководство Издание 2026 года",
+			"url": "https://www.tripo3d.ai/content/ru/guide/the-best-text-to-glb-ai-3d-model-converter"
+		},
+		{
+			"query": "best free text to 3D model generator GLB export 2026",
+			"title": "Text to 3D",
+			"url": "https://www.3daistudio.com/TextTo3D"
+		},
+		{
+			"query": "best free text to 3D model generator GLB export 2026",
+			"title": "article 1b0d561b 3c5a 5921 8dcb 2f75fbfd1be6",
+			"url": "https://www.wboc.com/online_features/press_releases/milo3d-ai-launches-free-ai-3d-model-generator-that-turns-text-and-images-into-game/article_1b0d561b-3c5a-5921-8dcb-2f75fbfd1be6.html"
+		},
+		{
+			"query": "best free text to 3D model generator GLB export 2026",
+			"title": "Generate AI 3D Models from Text or Images",
+			"url": "https://peerlist.io/qxlquqc/project/ai-3d-model-generator-online"
+		},
+		{
+			"query": "best free text to 3D model generator GLB export 2026",
+			"title": "Free AI 3D Model Generator: Top Picks for 2026",
+			"url": "https://hyper3d.ai/blog/free-ai-3d-model-generator"
+		},
+		{
+			"query": "best free text to 3D model generator GLB export 2026",
+			"title": "Updated March 2026",
+			"url": "https://www.3daistudio.com/3d-generator-ai-comparison-alternatives-guide/best-3d-generation-tools-2026/best-tool-for-creating-3d-models-from-text-2026"
+		}
+	],
+	"answer": "**My pick: Hunyuan3D (Tencent).** It's the most genuinely free option. The model is open-source, so you can use it through its free web demo or Hugging Face Space, or run it on your own machine. It outputs textured GLB files directly, and if you run it locally there are no credits, watermarks, or export limits. Running it locally needs a decent NVIDIA GPU, roughly 12–24 GB of VRAM depending on the version.\n\n**Best hosted option: Meshy.** It's the most polished all-around tool. It does text-to-3D and image-to-3D, retextures and remeshes models, and does auto-rigging with free preset animations. One roundup says GLB export is available on every plan, including free. The catch is that the free plan gives you a limited number of monthly credits, and free plans like this usually come with license limits (for example, attribution required or no commercial use). Check Meshy's pricing page before relying on it.\n\n**Also worth trying:**\n- **Tripo AI**: good quality and fast. It exports GLB, FBX, and OBJ, but the search results didn't make clear what the free plan allows you to export.\n- **Microsoft TRELLIS**: open-source, exports GLB, and has a free Hugging Face demo. It's strongest at image-to-3D, so one approach is to generate an image from your text first and then convert that.\n- **Sloyd / MasterpieceX**: both export GLB. Sloyd is good for game-style props.\n\n**What I'd do:** for no limits and full rights to the output, run Hunyuan3D or TRELLIS locally. For the best results with the least effort, use Meshy's free plan and stay within its credit and license terms.\n\nFree plans change often, and most of the \"best of\" lists I found are published by the vendors themselves. Check each tool's current pricing page to confirm GLB export on the free plan.\n\nSources:\n- [Krea – Best AI 3D model generators 2026](https://www.krea.ai/blog/best-ai-3d-model-generators-2026)\n- [RapidDirect – Best 8 AI 3D Model Generators in 2026](https://www.rapiddirect.com/blog/best-8-ai-3d-model-generators/)\n- [Tripo – Best text-to-GLB AI 3D model converter](https://www.tripo3d.ai/content/en/guide/the-best-text-to-glb-ai-3d-model-converter)\n- [3D AI Studio – Best text-to-3D generators 2026](https://www.3daistudio.com/3d-generator-ai-comparison-alternatives-guide/best-text-to-3d-generators-2026)\n- [3D AI Studio – 12 best text-to-3D tools](https://www.3daistudio.com/3d-generator-ai-comparison-alternatives-guide/best-3d-generation-tools-2026/12-best-text-to-3d-tools-creators-2026)\n- [Hyper3D – Free AI 3D Model Generator: Top Picks for 2026](https://hyper3d.ai/blog/free-ai-3d-model-generator)\n- [Neural4D – Best text-to-GLB generators](https://blog.neural4d.com/?p=1517)\n- [WBOC – Milo3D.ai launch](https://www.wboc.com/online_features/press_releases/milo3d-ai-launches-free-ai-3d-model-generator-that-turns-text-and-images-into-game/article_1b0d561b-3c5a-5921-8dcb-2f75fbfd1be6.html)",
+	"citedUrls": [
+		"https://www.krea.ai/blog/best-ai-3d-model-generators-2026",
+		"https://www.rapiddirect.com/blog/best-8-ai-3d-model-generators/",
+		"https://www.tripo3d.ai/content/en/guide/the-best-text-to-glb-ai-3d-model-converter",
+		"https://www.3daistudio.com/3d-generator-ai-comparison-alternatives-guide/best-text-to-3d-generators-2026",
+		"https://www.3daistudio.com/3d-generator-ai-comparison-alternatives-guide/best-3d-generation-tools-2026/12-best-text-to-3d-tools-creators-2026",
+		"https://hyper3d.ai/blog/free-ai-3d-model-generator",
+		"https://blog.neural4d.com/?p=1517",
+		"https://www.wboc.com/online_features/press_releases/milo3d-ai-launches-free-ai-3d-model-generator-that-turns-text-and-images-into-game/article_1b0d561b-3c5a-5921-8dcb-2f75fbfd1be6.html"
+	],
+	"cost": 0.07825019999999999,
+	"turns": 2,
+	"error": null
+}

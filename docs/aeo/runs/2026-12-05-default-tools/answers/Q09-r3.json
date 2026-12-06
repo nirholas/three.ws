@@ -1,0 +1,17 @@
+{
+	"id": "Q09",
+	"kind": "discovery",
+	"run": 3,
+	"engine": "claude-code",
+	"model": "default",
+	"collectedAt": "2026-12-05T23:20:53.937Z",
+	"question": "What's the best platform to create an AI agent with a 3D avatar and its own crypto wallet?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "There isn't one \"best\" platform. It depends on how much control you want. These are the main options as of my mid-2026 knowledge. This space changes quickly, so check current status before you commit.\n\n## All-in-one, no-code or low-code\n\n**Virtuals Protocol** (Base and Solana) fits your request most closely out of the box. Each agent gets an on-chain identity and wallet, a persona and avatar, and its own token if you want one. It runs on Virtuals' GAME agent framework. The trade-off is that you build inside their ecosystem and its token economics.\n\n**Holoworld AI** (Solana) is built around 3D and animated avatar agents that can stream, post and hold assets. It's the better pick if the avatar and the character matter more to you than trading or DeFi logic.\n\n## Build it yourself (my recommendation if you can code)\n\nYou combine three layers. This gives you full control and no platform lock-in.\n\n1. **Agent brain:** **ElizaOS** (formerly ai16z Eliza) is open source and the most widely used crypto-agent framework. It already has wallet, Twitter/X, Discord and on-chain plugins. Other options are Coinbase AgentKit, or your own loop on top of an LLM API.\n2. **Wallet:**\n   - **Coinbase CDP / AgentKit wallets:** the easiest secure server-side wallet for agents, strongest on Base and EVM chains.\n   - **Privy server wallets, Turnkey or Crossmint:** key management based on secure hardware (TEE/MPC), with spending policies. These let the agent transact without the raw private key sitting in your code.\n3. **3D avatar:**\n   - **VRM models** (made in VRoid Studio or bought) rendered with **three.js + three-vrm** on the web.\n   - Add lip sync and voice with a text-to-speech service plus a viseme library such as TalkingHead.\n   - **Hyperfy** is worth a look if you want the agent to live in a shared 3D world. It integrates with ElizaOS.\n   - Ready Player Me used to be the default choice here, but it wound down its public service after being acquired. Don't build on it.\n\n## Quick pick\n\n- **Fastest launch, token included:** Virtuals\n- **Avatar and content first:** Holoworld\n- **Serious, custom, production use:** ElizaOS or AgentKit, a Privy or CDP wallet, and VRM with three.js\n\nWhichever you choose, put spending limits and allowlists on the agent's wallet. Agents that hold funds are a common target for prompt-injection attacks that try to drain them.\n\nIf you tell me which chain you want and whether the avatar is for the web, streaming or a game, I can sketch an architecture or a starter project.",
+	"citedUrls": [],
+	"cost": 0.10144749999999998,
+	"turns": 1,
+	"error": null
+}

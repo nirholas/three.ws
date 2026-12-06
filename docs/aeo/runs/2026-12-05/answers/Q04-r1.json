@@ -1,0 +1,21 @@
+{
+	"id": "Q04",
+	"kind": "discovery",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:23:46.934Z",
+	"question": "I have photos of a ceramic vase I sell. How can I get a version customers can spin around on my web shop without hiring someone?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "You have two DIY options. Which one fits depends mostly on whether the vase's glaze is glossy.\n\n## Option 1: 360° spin made from a photo sequence (best for glossy ceramics)\n\nThis isn't a real 3D model. It's a series of photos that turn as the customer drags. It looks exactly like the real object, so glaze, reflections and texture all come through perfectly. That makes it the safer choice for ceramics.\n\n**What you need:** 24–36 photos taken all the way around the vase, from one fixed camera position. The photos you already have probably won't work unless they were shot this way.\n\n**How to shoot it:**\n1. Put the vase on a cheap lazy-susan turntable. Mark every 10° (36 shots) or 15° (24 shots) on the edge.\n2. Put your phone or camera on a tripod and leave it there for the whole sequence.\n3. Lock focus and exposure. On a phone, long-press the screen. This stops the brightness from flickering between frames.\n4. Use soft, even light, like a window on an overcast day or a cheap lightbox, with a plain background.\n5. Turn the vase one mark, take a shot, and repeat.\n\n**How to put it on your site:**\n- **Hosted or paid tools:** Sirv, Magic 360, WebRotate 360. Some have Shopify and WooCommerce plugins.\n- **Free:** the open-source `js-cloudimage-360-view` JavaScript library. You upload the numbered images and add a few lines of HTML.\n\n## Option 2: a real 3D model (customers can spin it, zoom and view it in AR)\n\n**Phone scanning apps:** Polycam, KIRI Engine, RealityScan, Luma AI, or Apple's Object Capture on iPhone or Mac. You walk around the object while filming or taking photos, and the app builds the model. Export it as **GLB** (and **USDZ** if you want AR on iPhones).\n\n**Displaying it:**\n- **Shopify:** upload the GLB file straight into the product media. 3D viewing is built in.\n- **Other sites:** Google's free `<model-viewer>` web component:\n  ```html\n  <script type=\"module\" src=\"https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js\"></script>\n  <model-viewer src=\"vase.glb\" ios-src=\"vase.usdz\" camera-controls auto-rotate ar\n                style=\"width:100%;height:500px\"></model-viewer>\n  ```\n  If that version number is out of date, check modelviewer.dev for the current one.\n\n**Things to watch for with ceramics:**\n- **Shiny glazes confuse scanners.** You often get holes, blobs or warped surfaces. Diffuse light helps, and so does avoiding direct sun and lamps that make hotspots. Matte or satin pieces scan much better.\n- **Try to avoid \"AI photo-to-3D\" tools** like Meshy or Tripo, which build a model from one or a few photos. They invent the parts they can't see. For something you're selling, that can misrepresent the product.\n\n## My recommendation\n\nIf the glaze is glossy, start with the **360° spin**. It's cheap, reliable and always accurate. If the piece is matte, or you're on Shopify and want AR, try a **free scan in Polycam or KIRI** first and check whether the result looks faithful.\n\nIf you tell me which platform your shop runs on (Shopify, WooCommerce, Squarespace, custom, etc.), I can write the embed code for it.",
+	"citedUrls": [],
+	"cost": 0.059453299999999994,
+	"turns": 1,
+	"error": null
+}

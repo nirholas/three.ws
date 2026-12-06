@@ -1,0 +1,20 @@
+{
+	"recommended": [
+		"Blender MCP"
+	],
+	"mentioned": [
+		"blendmcp",
+		"blender-mcp-enhanced",
+		"CadQuery",
+		"Hyper3D Rodin",
+		"Tripo",
+		"Hunyuan3D",
+		"Sketchfab",
+		"Poly Haven",
+		"Cursor",
+		"Claude Desktop"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "Blender MCP is the best-known option and connects Claude to a running copy of Blender so it can build and change scenes there."
+}

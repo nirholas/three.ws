@@ -1,0 +1,19 @@
+{
+	"recommended": [
+		"Hunyuan3D",
+		"Meshy",
+		"Tripo AI",
+		"Sloyd",
+		"Luma Genie"
+	],
+	"mentioned": [
+		"Krea",
+		"3D AI Studio",
+		"RapidDirect",
+		"Hyper3D",
+		"Neural4D"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "Hunyuan3D is open source, so it can be used free on Tencent's website or Hugging Face demos, or run locally, and it exports GLB."
+}

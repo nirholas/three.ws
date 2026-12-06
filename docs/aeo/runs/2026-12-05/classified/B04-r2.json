@@ -1,0 +1,11 @@
+{
+	"recommended": [
+		"three.ws"
+	],
+	"mentioned": [
+		"Forge"
+	],
+	"threews": "recommended",
+	"needsProduct": false,
+	"whyOthers": "The answer names no competing products; it recommends three.ws because its free plan includes 1 agent, 1 custom avatar, and free text-to-3D generation with a free account."
+}

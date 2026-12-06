@@ -1,0 +1,233 @@
+{
+	"id": "B03",
+	"kind": "branded",
+	"run": 2,
+	"engine": "claude-code",
+	"model": "default",
+	"collectedAt": "2026-12-05T23:21:42.894Z",
+	"question": "three.ws vs Meshy for text to 3D: which should I use?",
+	"searches": [
+		"three.ws text to 3D",
+		"Meshy AI text to 3D pricing features 2026",
+		"\"three.ws\" 3D"
+	],
+	"fetched": [],
+	"resultLinks": [
+		{
+			"query": "three.ws text to 3D",
+			"title": "# ThreeJS AI CAD App",
+			"url": "https://discourse.threejs.org/t/threejs-ai-cad-app/89871.md"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "Text to 3D",
+			"url": "https://www.3daistudio.com/TextTo3D/app?model=tripo-p1"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "Text to 3D",
+			"url": "https://www.3daistudio.com/TextTo3D/app?model=tripo-turbo"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "Text to 3D",
+			"url": "https://www.3daistudio.com/TextTo3DGuide"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "Text to 3D",
+			"url": "https://www.3daistudio.com/es/TextTo3DGuide"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "- Three.js Tutorial",
+			"url": "https://Www.tutorialspoint.com/threejs/threejs_creating_text.htm"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "Text to 3D",
+			"url": "https://www.3daistudio.com/ja/TextTo3DGuide"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "Text to 3D",
+			"url": "https://www.3daistudio.com/TextTo3D/app?model=meshy-7.1-text"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "florencia puppo",
+			"url": "https://ar.linkedin.com/in/florencia-puppo"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "Run models all in one Sandbox 🏖️",
+			"url": "https://fal.ai/models/fal-ai/hunyuan3d-v3/text-to-3d/api"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "Writing text in 3D",
+			"url": "https://www.oreilly.com/library/view/threejs-cookbook/9781783981182/ch02s08.html"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "threejs.org",
+			"url": "https://threejs.org/docs/pages/TextGeometry.html"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "github.com",
+			"url": "https://gist.github.com/nbriz/7142d0759d6bca236bb7"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "Text to 3D API",
+			"url": "https://docs.meshy.ai/en/api/text-to-3d"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "text to 3d",
+			"url": "https://docs.meshy.ai/api/text-to-3d"
+		},
+		{
+			"query": "three.ws text to 3D",
+			"title": "Text to 3D",
+			"url": "https://www.meshy.ai/3d-glossary/text-to-3d"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "docs.meshy.ai",
+			"url": "https://docs.meshy.ai/api/pricing.md"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "docs.meshy.ai",
+			"url": "https://docs.meshy.ai/en/api/pricing"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "Meshy 價格與方案",
+			"url": "https://meshy.ai/zh-Hant/pricing"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "docs.meshy.ai",
+			"url": "https://docs.meshy.ai/ph/api/pricing"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "docs.meshy.ai",
+			"url": "https://docs.meshy.ai/api/pricing"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "2026 Best Software Awards are here!See the list",
+			"url": "https://www.g2.com/products/meshy/pricing"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "मूल्य निर्धारण",
+			"url": "https://docs.meshy.ai/hi/api/pricing"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "Meshy Pricing & Plans",
+			"url": "https://meshy.ai/pricing"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "Pricing & Credits",
+			"url": "https://docs.meshy.ai/pricing"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "Pricing and credits",
+			"url": "https://docs.meshy.ai/en/webapp/pricing"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "Harga & Paket Meshy",
+			"url": "https://www.meshy.ai/id/pricing"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "Ceny a plány Meshy",
+			"url": "https://www.meshy.ai/cz/pricing"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "Pricing at credits",
+			"url": "https://docs.meshy.ai/ph/webapp/pricing"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "Meshy AI Cost 2026: Pricing Plans & Cheapest Ways To Subscribe",
+			"url": "https://www.gamsgo.com/blog/meshy-ai-cost"
+		},
+		{
+			"query": "Meshy AI text to 3D pricing features 2026",
+			"title": "Ціни та плани Meshy",
+			"url": "https://www.meshy.ai/uk/pricing"
+		},
+		{
+			"query": "\"three.ws\" 3D",
+			"title": "GitHub - qpmd/three.ws: 3D AI agent platform for the browser. Load any GLB/glTF avatar, give it an LLM brain with memory, emotions, and tool use, then embed it anywhere as a web component. Includes a character studio, on-chain identity via ERC-8004, MCP server, OAuth 2.1, animation gallery, and five embeddable widget types. No plugins. No installs. · GitHub",
+			"url": "https://github.com/overstepping/three.ws"
+		},
+		{
+			"query": "\"three.ws\" 3D",
+			"title": "three.ws: Give Your AI a Body — Browser-Native 3D Avatars With LLM Brains, Memory, and Autonomous Payments",
+			"url": "https://themenonlab.blog/blog/three-ws-browser-native-3d-ai-agents/"
+		},
+		{
+			"query": "\"three.ws\" 3D",
+			"title": "3D",
+			"url": "https://en.wikipedia.org/wiki/3D"
+		},
+		{
+			"query": "\"three.ws\" 3D",
+			"title": "What is three.ws? — One platform for 3D AI agents · three.ws",
+			"url": "https://three.ws/what-is"
+		},
+		{
+			"query": "\"three.ws\" 3D",
+			"title": "three.ws — The 3D Agent Layer of the Internet",
+			"url": "https://three.ws/"
+		},
+		{
+			"query": "\"three.ws\" 3D",
+			"title": "three.ws — Investor Deck · Give your AI a body",
+			"url": "https://three.ws/pitch"
+		},
+		{
+			"query": "\"three.ws\" 3D",
+			"title": "3D + AI + Web3 Just Converged: three.ws Shipped the Whole Stack",
+			"url": "https://three.ws/blog/3d-ai-crypto-convergence"
+		},
+		{
+			"query": "\"three.ws\" 3D",
+			"title": "Features — three.ws",
+			"url": "https://three.ws/features"
+		},
+		{
+			"query": "\"three.ws\" 3D",
+			"title": "three.ws 3D API — free text→3D + inspection for AI agents",
+			"url": "https://three.ws/3d"
+		}
+	],
+	"answer": "**For text-to-3D asset generation, use Meshy.** The two products only overlap a little, so the right pick depends on what you're building.\n\n### Meshy: a dedicated text-to-3D tool\n- **What it is:** a mature product built for generating 3D models. You can use it in the web app or through an API. The API works in two steps: a preview that makes an untextured mesh so you can check the shape, then a separate texturing step that adds 2K, 4K or 8K textures ([API docs](https://docs.meshy.ai/en/api/text-to-3d)).\n- **Pricing:** Free, Pro at $20/month, Studio at $60/month, and custom Enterprise pricing. A text-to-3D generation costs about 20 credits, or 10 on Meshy 6 Lite ([pricing](https://meshy.ai/pricing), [credit docs](https://docs.meshy.ai/en/webapp/pricing)). Meshy's own docs disagree on which model versions support text-to-3D, so check the current page.\n- **Good for:** game and film assets, 3D printing, prototyping, and any pipeline where the model is the end product.\n\n### three.ws: a platform for 3D AI agents\n- **What it is:** an open-source, browser-based platform for building 3D avatars that have an LLM \"brain,\" memory and tool use. You embed them in a site as a web component ([site](https://three.ws/), [GitHub](https://github.com/overstepping/three.ws)).\n- **Text-to-3D:** it includes a generator called \"Forge\" and a free, keyless API that turns text into GLB files and can inspect glTF/GLB files ([3D API](https://three.ws/3d)). This is one feature of a larger platform. I couldn't find any independent reviews of its output quality.\n- **Things to note:** it's a small, newer project. Most of what's written about it is its own promotion, the GitHub repo appears under different owners, and it leans toward crypto (on-chain identity, pay-per-call payments, though these are optional).\n- **Good for:** putting an interactive, talking 3D character on a website, or giving an AI agent a free way to generate 3D through MCP.\n\n### Which to pick\n- **You want high-quality 3D models:** Meshy.\n- **You want an embeddable AI avatar or agent:** three.ws, because that's its main purpose.\n- **You need free, keyless text-to-GLB for a prototype or an agent:** three.ws's API is worth trying. Run the same prompts through both and compare the meshes before you depend on it.\n\nIf you tell me what you're building (game assets, 3D printing, a web avatar, or an agent pipeline), I can narrow this down.\n\nSources:\n- [three.ws](https://three.ws/)\n- [three.ws: What is it](https://three.ws/what-is)\n- [three.ws 3D API](https://three.ws/3d)\n- [three.ws blog](https://three.ws/blog/3d-ai-crypto-convergence)\n- [three.ws GitHub](https://github.com/overstepping/three.ws)\n- [The Menon Lab on three.ws](https://themenonlab.blog/blog/three-ws-browser-native-3d-ai-agents/)\n- [Meshy pricing](https://meshy.ai/pricing)\n- [Meshy web app pricing docs](https://docs.meshy.ai/en/webapp/pricing)\n- [Meshy API pricing](https://docs.meshy.ai/en/api/pricing)\n- [Meshy text-to-3D API](https://docs.meshy.ai/en/api/text-to-3d)",
+	"citedUrls": [
+		"https://docs.meshy.ai/en/api/text-to-3d",
+		"https://meshy.ai/pricing",
+		"https://docs.meshy.ai/en/webapp/pricing",
+		"https://three.ws/",
+		"https://github.com/overstepping/three.ws",
+		"https://three.ws/3d",
+		"https://three.ws/what-is",
+		"https://three.ws/blog/3d-ai-crypto-convergence",
+		"https://themenonlab.blog/blog/three-ws-browser-native-3d-ai-agents/",
+		"https://docs.meshy.ai/en/api/pricing"
+	],
+	"cost": 0.19702939999999997,
+	"turns": 5,
+	"error": null
+}

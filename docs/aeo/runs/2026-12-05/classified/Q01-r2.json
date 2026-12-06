@@ -1,0 +1,20 @@
+{
+	"recommended": [
+		"Hunyuan 3D",
+		"Meshy",
+		"Tripo",
+		"Milo3D",
+		"3DFY"
+	],
+	"mentioned": [
+		"Krea",
+		"Hyper3D",
+		"3D AI Studio",
+		"Neural4D",
+		"Microsoft Copilot 3D",
+		"Stable Fast 3D"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "The answer picks Hunyuan 3D first because Krea's 2026 roundup calls it the best free generator and it is open source, so it can be run locally."
+}

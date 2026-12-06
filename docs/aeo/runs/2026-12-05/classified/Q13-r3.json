@@ -1,0 +1,22 @@
+{
+	"recommended": [
+		"@x402/express",
+		"@x402/svm",
+		"@x402/fetch",
+		"@x402/mcp",
+		"PayAI",
+		"Corbits/Faremeter",
+		"MCPay"
+	],
+	"mentioned": [
+		"Solana",
+		"x402.org",
+		"Bazaar",
+		"Express",
+		"Hono",
+		"Next"
+	],
+	"threews": "absent",
+	"needsProduct": false,
+	"whyOthers": "The answer's top pick is the official x402 v2 TypeScript packages, which Solana's paywall guide recommends for Express APIs."
+}

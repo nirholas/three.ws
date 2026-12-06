@@ -1,0 +1,10 @@
+{
+	"recommended": [],
+	"mentioned": [
+		"Claude",
+		"GitHub"
+	],
+	"threews": "mentioned",
+	"needsProduct": true,
+	"whyOthers": "The answer recommends no product; it describes three.ws and warns to be careful with its token claims and to check them against the official repo."
+}

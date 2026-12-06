@@ -1,0 +1,22 @@
+{
+	"recommended": [
+		"Avaturn",
+		"MetaHuman",
+		"Meshy",
+		"Tripo"
+	],
+	"mentioned": [
+		"Ready Player Me",
+		"Reallusion Character Creator",
+		"Hyper3D Rodin",
+		"Mixamo",
+		"AccuRIG",
+		"iClone",
+		"Blender",
+		"Unity",
+		"Unreal Engine"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "The answer gives no single winner, so it splits picks by input: Avaturn for quick selfie avatars, MetaHuman for photoreal humans, and Meshy or Tripo for text prompts."
+}

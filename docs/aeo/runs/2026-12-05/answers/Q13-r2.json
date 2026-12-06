@@ -1,0 +1,92 @@
+{
+	"id": "Q13",
+	"kind": "discovery",
+	"run": 2,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:25:06.754Z",
+	"question": "What's the best way to monetize an API with x402 pay-per-call payments on Solana?",
+	"searches": [
+		"x402 Solana facilitator SDK pay-per-call API 2026"
+	],
+	"fetched": [
+		"https://solana.com/developers/docs/payments/paywall-api.md",
+		"https://solana.com/docs/payments/agentic-payments/intro-to-x402.md"
+	],
+	"resultLinks": [
+		{
+			"query": "x402 Solana facilitator SDK pay-per-call API 2026",
+			"title": "> ## Documentation Index",
+			"url": "https://solana.com/developers/docs/payments/paywall-api.md"
+		},
+		{
+			"query": "x402 Solana facilitator SDK pay-per-call API 2026",
+			"title": "> ## Documentation Index",
+			"url": "https://solana.com/ar/developers/docs/payments/agentic-payments.md"
+		},
+		{
+			"query": "x402 Solana facilitator SDK pay-per-call API 2026",
+			"title": "intro to x402",
+			"url": "https://solana.com/docs/payments/agentic-payments/intro-to-x402.md"
+		},
+		{
+			"query": "x402 Solana facilitator SDK pay-per-call API 2026",
+			"title": "How to get started with x402 on Solana",
+			"url": "https://solana.com/tr/docs/payments/agentic-payments/intro-to-x402"
+		},
+		{
+			"query": "x402 Solana facilitator SDK pay-per-call API 2026",
+			"title": "How to get started with x402 on Solana",
+			"url": "https://solana.com/el/docs/payments/agentic-payments/intro-to-x402"
+		},
+		{
+			"query": "x402 Solana facilitator SDK pay-per-call API 2026",
+			"title": "How to get started with x402 on Solana",
+			"url": "https://solana.com/nl/docs/payments/agentic-payments/intro-to-x402"
+		},
+		{
+			"query": "x402 Solana facilitator SDK pay-per-call API 2026",
+			"title": "How to get started with x402 on Solana",
+			"url": "https://solana.com/id/docs/payments/agentic-payments/intro-to-x402"
+		},
+		{
+			"query": "x402 Solana facilitator SDK pay-per-call API 2026",
+			"title": "How to get started with x402 on Solana",
+			"url": "https://solana.com/fi/docs/payments/agentic-payments/intro-to-x402"
+		},
+		{
+			"query": "x402 Solana facilitator SDK pay-per-call API 2026",
+			"title": "How to get started with x402 on Solana",
+			"url": "https://solana.com/ar/docs/payments/agentic-payments/intro-to-x402"
+		},
+		{
+			"query": "x402 Solana facilitator SDK pay-per-call API 2026",
+			"title": "How to get started with x402 on Solana",
+			"url": "https://solana.com/vi/docs/payments/agentic-payments/intro-to-x402"
+		},
+		{
+			"query": "x402 Solana facilitator SDK pay-per-call API 2026",
+			"title": "How to get started with x402 on Solana",
+			"url": "https://solana.com/ru/developers/guides/getstarted/intro-to-x402"
+		},
+		{
+			"query": "x402 Solana facilitator SDK pay-per-call API 2026",
+			"title": "How to get started with x402 on Solana",
+			"url": "https://solana.com/ar/developers/guides/getstarted/intro-to-x402"
+		}
+	],
+	"answer": "I couldn't open the full Solana guides (the site returned rate-limit errors), so I can't vouch for exact package APIs. The overall approach is well established, though, and Solana's docs confirm the main pieces. Here's what I'd recommend.\n\n## Recommended setup\n\n**1. Use the x402 v2 packages with a facilitator.** For production, Solana's paywall guide points to `@x402/express` (server middleware), `@x402/svm` (Solana support) and `@x402/fetch` (client), plus a facilitator. The facilitator checks and settles payments for you, so your server never builds or sends Solana transactions itself.\n\n**2. Charge in USDC on Solana with the `exact` scheme.**\n- **Price in USDC, not SOL.** Your revenue stays stable and buyers know what a call costs.\n- **Use the `exact` scheme.** It's the only finished scheme right now. `upto` (charge up to a maximum based on actual usage) is still a proposal.\n- **Expect cheap calls to work.** Solana fees are a fraction of a cent and settlement takes under a second, so prices like $0.001 per call make sense. You couldn't do that with card payments.\n\n**3. Pick a facilitator:**\n- **PayAI**: built for Solana first. The easiest place to start.\n- **Corbits / Faremeter** (`@faremeter/*`): a Solana-first SDK with its own facilitator. Their examples include charging for Solana RPC calls.\n- **Coinbase's reference implementation**: TypeScript, with Solana support.\n- **Your own**: a facilitator is optional. You can check and send the payment transaction yourself, which removes a third party but means you handle the RPC, fees and edge cases.\n\n**4. Rough shape of the server code.** This is a sketch to show the structure, not exact API. Check the names against the current `@x402/*` READMEs:\n\n```ts\nimport express from \"express\";\nimport { paymentMiddleware } from \"@x402/express\";\n// + register the Solana \"exact\" scheme from @x402/svm and point at your facilitator\n\nconst app = express();\napp.use(paymentMiddleware({\n  \"GET /api/forecast\": {\n    price: \"$0.001\",               // USDC\n    network: \"solana:<mainnet-genesis-hash>\", // v2 uses CAIP-2 IDs; test on devnet first\n    payTo: \"<your Solana wallet address>\",\n    description: \"Weather forecast\",\n  },\n}, facilitatorClient));\n\napp.get(\"/api/forecast\", (req, res) => res.json({ /* paid content */ }));\n```\n\nHow a paid request works:\n1. The client calls the endpoint and gets back `402 Payment Required` with the payment details.\n2. The client signs a USDC transfer and retries with a payment header.\n3. The facilitator verifies the payment.\n4. Your handler runs.\n5. The payment settles and the client gets a receipt.\n\nOn the client side, wrapping `fetch` with `@x402/fetch` handles all of this automatically.\n\n## Practical advice for making money\n- **Price by endpoint.** Charge more for expensive routes like AI inference or heavy queries, and keep cheap lookups at fractions of a cent.\n- **Design for AI agents.** They're the main x402 buyers. Write clear `description` fields and response formats, and list your API in x402 directories (marketplaces like the \"Bazaar\" kind) so agents can find it.\n- **Settle before returning expensive work,** or at least verify the payment first. Then a failed settlement doesn't mean you gave away compute for free.\n- **Test end to end on devnet with devnet USDC** before switching the network and `payTo` to mainnet.\n- **Use a dedicated receiving wallet,** ideally a multisig such as Squads, and sweep funds out regularly.\n- **Keep a subscription or API-key option alongside x402** for high-volume customers. Pay-per-call works best for long-tail and agent traffic.\n- **Look into tax and compliance** for crypto income where you're based.\n\nMy bottom line: use `@x402/express` + `@x402/svm` with PayAI or Corbits as the facilitator, price in USDC with the `exact` scheme, test on devnet, then go live. Because I couldn't load the docs, check the current code samples in the guides below before you build.\n\nSources:\n- [Solana – Paywall API (x402)](https://solana.com/developers/docs/payments/paywall-api.md)\n- [Solana – Intro to x402](https://solana.com/docs/payments/agentic-payments/intro-to-x402.md)\n- [Solana – Agentic payments](https://solana.com/ar/developers/docs/payments/agentic-payments.md)\n- [Solana – How to get started with x402 on Solana](https://solana.com/ru/developers/guides/getstarted/intro-to-x402)",
+	"citedUrls": [
+		"https://solana.com/developers/docs/payments/paywall-api.md",
+		"https://solana.com/docs/payments/agentic-payments/intro-to-x402.md",
+		"https://solana.com/ar/developers/docs/payments/agentic-payments.md",
+		"https://solana.com/ru/developers/guides/getstarted/intro-to-x402"
+	],
+	"cost": 0.10248750000000001,
+	"turns": 4,
+	"error": null
+}

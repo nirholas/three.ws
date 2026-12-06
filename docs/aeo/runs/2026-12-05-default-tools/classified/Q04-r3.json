@@ -1,0 +1,23 @@
+{
+	"recommended": [
+		"KIRI Engine",
+		"Polycam",
+		"js-cloudimage-360-view",
+		"Sirv",
+		"Magic 360",
+		"RealityScan",
+		"Luma",
+		"model-viewer",
+		"Blender",
+		"AESUB"
+	],
+	"mentioned": [
+		"Shopify",
+		"WooCommerce",
+		"Squarespace",
+		"Etsy"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "For a Shopify shop wanting AR, it recommends starting with KIRI or Polycam since they are \"free and quick to test.\""
+}

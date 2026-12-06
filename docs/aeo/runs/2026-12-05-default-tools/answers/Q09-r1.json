@@ -1,0 +1,17 @@
+{
+	"id": "Q09",
+	"kind": "discovery",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"collectedAt": "2026-12-05T23:20:37.899Z",
+	"question": "What's the best platform to create an AI agent with a 3D avatar and its own crypto wallet?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "There isn't one platform that clearly does all of this best. It depends on whether you want a fast no-code launch or full control. These are the main options as of my mid-2026 knowledge. This space changes quickly, so check current docs.\n\n## All-in-one: Virtuals Protocol\n**Best if you want an avatar, a wallet and a token together with little code.**\n- Agents get on-chain wallets (Base, plus Solana support) and can launch their own token.\n- 3D and animated avatars are part of the platform. Many agents stream or post as their characters.\n- It uses the G.A.M.E agent framework, and you can plug in your own LLM and logic.\n- Downsides: it's built around launching a token, which may not be what you want, and you have less control over the stack.\n\n## Build it yourself (most flexible, my recommendation for a serious project)\nAssemble the three parts separately:\n\n| Part | Good choices |\n|---|---|\n| **Agent brain** | **ElizaOS** (open source, crypto-native, many plugins), or the Claude Agent SDK, OpenAI Agents SDK or LangGraph with your own tools |\n| **Wallet** | **Coinbase AgentKit + CDP Wallets** (MPC keys, spending policies, works with Eliza and LangChain), **Privy** or **Turnkey** server wallets, or **Crossmint** agent wallets |\n| **3D avatar** | **VRM models** (create them in VRoid Studio) rendered with **three.js + three-vrm**, with lip-sync from TTS visemes (ElevenLabs, Azure). **Hyperfy** if you want the agent inside a shared 3D world (it integrates with ElizaOS). **Convai** or **Inworld** for game-engine characters in Unity or Unreal |\n\nA common stack: **ElizaOS + Coinbase AgentKit + a VRM avatar in three.js or Hyperfy.**\n\n## Things to settle before you choose\n1. **Key custody.** Use MPC or policy-controlled wallets (CDP, Turnkey, Privy), not a raw private key in an env var. Set per-transaction and daily spending limits.\n2. **Prompt injection.** An agent that reads public input and controls funds is a target. Keep transfers behind allowlists and rules in code, not just the LLM's judgment.\n3. **Which chain.** Base and Solana have the best agent tooling right now.\n4. **Legal exposure.** If the agent issues a token or handles other people's money, securities and money-transmission rules may apply.\n\nIf you tell me your chain, whether you'll write code, and where the avatar should appear (website, stream, game or metaverse), I can recommend a specific stack or put together a starter project.",
+	"citedUrls": [],
+	"cost": 0.0995595,
+	"turns": 1,
+	"error": null
+}

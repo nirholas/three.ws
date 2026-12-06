@@ -1,0 +1,16 @@
+{
+	"recommended": [
+		"Blender MCP",
+		"Meshy MCP",
+		"OpenSCAD",
+		"FreeCAD"
+	],
+	"mentioned": [
+		"Tripo MCP",
+		"Hyper3D Rodin",
+		"Poly Haven"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "Blender MCP is the top pick because it lets Claude create and edit objects in a live Blender scene and connects to Rodin for text- and image-to-3D generation."
+}

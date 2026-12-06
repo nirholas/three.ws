@@ -1,0 +1,25 @@
+{
+	"recommended": [
+		"Virtuals Protocol",
+		"ElizaOS",
+		"Coinbase AgentKit",
+		"Holoworld AI",
+		"three.js"
+	],
+	"mentioned": [
+		"GAME",
+		"Coinbase CDP",
+		"Privy",
+		"Turnkey",
+		"Crossmint",
+		"TalkingHead",
+		"Hyperfy",
+		"Ready Player Me",
+		"VRoid Studio",
+		"three-vrm",
+		"VRM"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "The answer's top pick is Virtuals Protocol because it gives each agent an on-chain wallet, persona, avatar and token out of the box, the fastest route to what the user asked for."
+}

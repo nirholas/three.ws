@@ -1,0 +1,126 @@
+{
+	"id": "B02",
+	"kind": "branded",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:25:48.885Z",
+	"question": "What can I do on three.ws, and what does it cost?",
+	"searches": [
+		"three.ws pricing"
+	],
+	"fetched": [
+		"https://three.ws",
+		"https://three.ws/pricing"
+	],
+	"resultLinks": [
+		{
+			"query": "three.ws pricing",
+			"title": "three ws",
+			"url": "https://www.coingecko.com/en/coins/three-ws"
+		},
+		{
+			"query": "three.ws pricing",
+			"title": "three price usd",
+			"url": "https://www.altrady.com/cryptocurrencies/three-price-usd"
+		},
+		{
+			"query": "three.ws pricing",
+			"title": "Image of THREE",
+			"url": "https://coincheckup.com/coins/three-ws"
+		},
+		{
+			"query": "three.ws pricing",
+			"title": "Image of THREE",
+			"url": "https://coincheckup.com/en/coins/three-ws"
+		},
+		{
+			"query": "three.ws pricing",
+			"title": "Multiple tokens use $three",
+			"url": "https://solanacompass.com/tokens/8p3azuMUKE7HG7wvUFacmnWpnSYbXkgG3X4XGg6taAWw"
+		},
+		{
+			"query": "three.ws pricing",
+			"title": "cryptorank.io",
+			"url": "https://cryptorank.io/pt/price/three-ws/analytics"
+		},
+		{
+			"query": "three.ws pricing",
+			"title": "three.ws থেকে হাইতিয়ান গোর্দে-এর কনভার্সন টেবিল",
+			"url": "https://www.mexc.com/bn-BD/price/THREE/HTG"
+		},
+		{
+			"query": "three.ws pricing",
+			"title": "three ws",
+			"url": "https://bingx.com/fr/price/three-ws"
+		},
+		{
+			"query": "three.ws pricing",
+			"title": "threews  THREE",
+			"url": "https://www.livecoinwatch.com/price/threews-_THREE"
+		},
+		{
+			"query": "three.ws pricing",
+			"title": "three.ws THREE Price",
+			"url": "https://coindataflow.com/en/currency/three-ws"
+		},
+		{
+			"query": "three.ws pricing",
+			"title": "Cryptos: 44,030 Exchanges: 365 Market Cap: $263,027B 24h Vol: $136.51B Dominance: BTC 0.6% ETH 0.1% ETH Gas:  0 Gwei",
+			"url": "https://www.coincarp.com/currencies/three-ws/"
+		},
+		{
+			"query": "three.ws pricing",
+			"title": "website.ws",
+			"url": "https://WEBSITE.WS/faq/pricing.dhtml"
+		},
+		{
+			"query": "three.ws pricing",
+			"title": "www.g2.com",
+			"url": "https://www.g2.com/products/web2wave/pricing"
+		},
+		{
+			"query": "three.ws pricing",
+			"title": "Third Wave Analytics Pricing Plan Options",
+			"url": "https://www.trustradius.com/products/third-wave-analytics/pricing"
+		},
+		{
+			"query": "three.ws pricing",
+			"title": "www.g2.com",
+			"url": "https://www.g2.com/products/w3-total-cache/pricing"
+		},
+		{
+			"query": "three.ws pricing",
+			"title": "LWSOne Pricing Plan Options",
+			"url": "https://www.trustradius.com/products/lwsone/pricing"
+		},
+		{
+			"query": "three.ws pricing",
+			"title": "www.g2.com",
+			"url": "https://www.g2.com/products/3q/pricing"
+		},
+		{
+			"query": "three.ws pricing",
+			"title": "Webscale One Pricing Overview",
+			"url": "https://g2.com/products/webscale-one/pricing"
+		},
+		{
+			"query": "three.ws pricing",
+			"title": "www.gwi.com",
+			"url": "https://www.gwi.com/pricing?re=true"
+		}
+	],
+	"answer": "**three.ws** is a platform for building 3D AI agents (avatars with a personality, voice and skills), putting them on websites, and charging for their use.\n\n## What you can do\n- **Create an agent:** Make a 3D avatar from a text prompt, a selfie, or your own GLB file, then give it a personality, a voice and skills.\n- **Forge (text to 3D):** Turn a text description into a textured GLB model you can download.\n- **Embed it:** Put an agent on any website with an `<agent-3d>` web component or an iframe, or publish it at `three.ws/<name>`.\n- **Animation and expression:** Use a library of motion clips (110+ on the homepage, 200 on the pricing page), voice chat with lip sync, voice cloning, and webcam-driven facial expressions. Avatars can also sign in ASL.\n- **Shared worlds and AR:** Visitors can walk around 3D scenes together, and you can view agents in augmented reality.\n- **Earn money:** Charge per use with \"x402 paid skills,\" paid in USDC on Base or Solana. You set the price, for example $0.001 per message or $100 per session.\n- **Developer and crypto tools:** There's an API, SDK and MCP server, plus a marketplace, analytics, agent memory, optional on-chain identity (ERC-8004), and Pump.fun token launches.\n\n## Pricing\n| Plan | Cost | What you get |\n|---|---|---|\n| **Free** | $0, no card | 1 agent, 1 custom avatar, unlimited embeds, 200 animation clips, voice and lip sync, public deploy, basic analytics, Discord support |\n| **Pro** | $49 per 30 days | Unlimited agents and avatars, voice cloning, animation studio, memory seeds, custom subdomain, priority CDN and GPU, advanced analytics, email support |\n| **Enterprise** | Custom quote | Self-hosting, white-label, SSO and audit logs, custom rigs, SLA, dedicated infrastructure. Sold through Microsoft Marketplace or by invoice |\n\n**Things to know:**\n- **Pro doesn't renew automatically.** You pay once for 30 days, and buying again adds another 30. You can pay in USDC or SOL at $49, or $39.20 if you pay in their $THREE token (20% off).\n- **Fee on paid skills:** The homepage says 0% during the open beta. The pricing page says 0% on Free, 2.9% on Pro, and a custom rate on Enterprise. These two pages don't fully agree.\n- **Usage charges:** Generation and compute are charged per call in USD but paid in $THREE. Drafts are free. Things like rare `.threews.sol` names and collectibles are priced individually.\n- **Beta:** The FAQ says all features are free during the open beta, and current users get 60 days' notice before paid plans start. It's worth checking whether Pro actually charges you anything yet.\n\nMost search results for \"three.ws\" are about its **THREE** crypto token, not the product. Those token prices are a separate thing from the plan costs above.\n\nSources:\n- [three.ws](https://three.ws)\n- [three.ws/pricing](https://three.ws/pricing)\n- [CoinGecko – three ws](https://www.coingecko.com/en/coins/three-ws)",
+	"citedUrls": [
+		"https://three.ws",
+		"https://three.ws/pricing",
+		"https://www.coingecko.com/en/coins/three-ws"
+	],
+	"cost": 0.0936716,
+	"turns": 4,
+	"error": null
+}

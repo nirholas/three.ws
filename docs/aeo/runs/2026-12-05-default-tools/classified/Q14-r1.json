@@ -1,0 +1,27 @@
+{
+	"recommended": [
+		"x402"
+	],
+	"mentioned": [
+		"L402",
+		"Lightning",
+		"Cloudflare",
+		"Stripe",
+		"Coinbase",
+		"Base",
+		"USDC",
+		"Express",
+		"x402-express",
+		"x402-fetch",
+		"x402-axios",
+		"Bazaar",
+		"MCP",
+		"Hono",
+		"Next.js",
+		"FastAPI",
+		"Go"
+	],
+	"threews": "absent",
+	"needsProduct": false,
+	"whyOthers": "The answer picks x402 as the default because it has the widest agent support and prices in stablecoins, and it presents L402, Cloudflare and Stripe only as situational alternatives."
+}

@@ -1,0 +1,21 @@
+{
+	"id": "Q17",
+	"kind": "discovery",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:25:26.210Z",
+	"question": "The spinning product model on my web page is a 40MB file and loads forever. How do I shrink it without it looking worse?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "The usual fix is to compress the textures and the geometry. A 40MB product model can often drop to about 2–5MB with no difference you can see on screen. The tool I'd use is **glTF-Transform**, a command-line tool.\n\n## 1. Find out what's taking up the space\n\n```bash\nnpm install -g @gltf-transform/cli\ngltf-transform inspect model.glb\n```\n\nThis lists the size of each mesh and texture. In product models, **textures are usually 70–90% of the file**: 4K or 8K PNGs for color, normal and roughness maps.\n\n## 2. Convert to GLB first if needed\n\nIf the model is an FBX, OBJ or similar, export it as **.glb** from Blender (File → Export → glTF 2.0, format: glTF Binary). The steps below need that format.\n\n## 3. Optimize it\n\nRun this one command and compare the result:\n\n```bash\ngltf-transform optimize model.glb model-opt.glb \\\n  --texture-compress ktx2 \\\n  --compress draco\n```\n\nHere's what that does:\n- **Textures go to KTX2/Basis.** These stay compressed on the GPU, so they also load faster and use less memory. This is usually the biggest saving. You can use `--texture-compress webp` instead, which is simpler and also gives big savings.\n- **Geometry gets Draco compression.** This often shrinks the mesh data 5–10x. You can use `--compress meshopt` instead, which decodes faster.\n- It also removes duplicate data and unused nodes, and merges meshes where possible.\n\n## 4. Settings that affect quality\n\n- **Texture resolution:** a model taking up about 800px on screen doesn't need 4K textures. Try `--texture-size 2048`, or 1024 for less important maps like roughness and AO.\n- **Normal maps** show compression artifacts more than other maps. If they look blotchy, keep them at higher quality or use WebP just for those.\n- **Polygon count:** CAD exports are often millions of triangles. You can add `--simplify` (try `--simplify-ratio 0.5`). Check edges and silhouettes afterward, because this is the step most likely to change how it looks.\n\n## 5. Compare before and after\n\nLoad both files side by side in https://gltf.report (it runs in your browser, so the file isn't uploaded) or https://gltf-viewer.donmccurdy.com. Zoom to the closest view your page allows.\n\n## 6. Loader setup and loading feel\n\n- Draco and KTX2 files need decoders in your viewer. In **three.js**, add `DRACOLoader` and `KTX2Loader` to your `GLTFLoader`. **`<model-viewer>`** handles both automatically.\n- Show a poster image or a low-poly placeholder while the model loads (`poster` in model-viewer). Make sure your server sends `.glb` files with gzip or brotli compression and cache headers.\n\nIf you share the output of `gltf-transform inspect` or tell me what viewer you use (three.js, model-viewer, Babylon), I can give you exact settings and loader code.",
+	"citedUrls": [],
+	"cost": 0.045123500000000004,
+	"turns": 1,
+	"error": null
+}

@@ -1,0 +1,11 @@
+{
+	"recommended": [
+		"Meshy"
+	],
+	"mentioned": [
+		"three.ws"
+	],
+	"threews": "mentioned",
+	"needsProduct": true,
+	"whyOthers": "The answer says Meshy is the pick for text-to-3D asset generation because it is a mature, dedicated tool, while three.ws is a small, newer platform whose text-to-3D is only one feature of a larger avatar product."
+}

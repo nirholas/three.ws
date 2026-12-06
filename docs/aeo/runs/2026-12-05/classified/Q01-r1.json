@@ -1,0 +1,22 @@
+{
+	"recommended": [
+		"Hunyuan3D",
+		"Meshy",
+		"Tripo AI",
+		"TRELLIS",
+		"Sloyd",
+		"MasterpieceX"
+	],
+	"mentioned": [
+		"Krea",
+		"RapidDirect",
+		"3D AI Studio",
+		"Hyper3D",
+		"Neural4D",
+		"Milo3D",
+		"Hugging Face"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "Hunyuan3D is the most genuinely free option: it is open-source, usable via a free demo or run locally with no credits, watermarks, or export limits, and it outputs textured GLB directly."
+}

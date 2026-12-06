@@ -1,0 +1,17 @@
+{
+	"recommended": [
+		"Hunyuan3D",
+		"Meshy",
+		"Tripo",
+		"Sloyd"
+	],
+	"mentioned": [
+		"Copilot 3D",
+		"Krea",
+		"3D AI Studio",
+		"Hyper3D"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "Hunyuan3D is ranked first as the most genuinely free option, since its free web demo and downloadable open weights run on your own GPU with no credit limits."
+}

@@ -1,0 +1,33 @@
+{
+	"recommended": [
+		"TalkingHead",
+		"HeyGen",
+		"D-ID",
+		"Convai",
+		"Claude",
+		"ElevenLabs",
+		"Azure Speech"
+	],
+	"mentioned": [
+		"Tavus",
+		"Simli",
+		"Inworld",
+		"Soul Machines",
+		"Ready Player Me",
+		"OpenAI",
+		"Deepgram",
+		"Web Speech API",
+		"Rhubarb",
+		"wawa-lipsync",
+		"React Three Fiber",
+		"three.js",
+		"Mixamo",
+		"VRoid Studio",
+		"Avaturn",
+		"Character Creator",
+		"Blender"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "TalkingHead is the production pick because it is cheaper at scale, fully brandable, and avoids vendor lock-in, while the managed platforms charge per minute and limit control."
+}

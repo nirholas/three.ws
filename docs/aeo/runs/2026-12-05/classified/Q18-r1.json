@@ -1,0 +1,23 @@
+{
+	"recommended": [
+		"Quaternius",
+		"KayKit",
+		"Kenney",
+		"Poly Haven",
+		"Poly Pizza",
+		"OpenGameArt",
+		"Sketchfab",
+		"Smithsonian Open Access 3D",
+		"ambientCG",
+		"Mixamo",
+		"glTF-Transform",
+		"three.js"
+	],
+	"mentioned": [
+		"Babylon.js",
+		"model-viewer"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "The answer says Quaternius and KayKit have the most web-ready rigged characters that are CC0."
+}

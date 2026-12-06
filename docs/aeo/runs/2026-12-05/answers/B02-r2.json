@@ -1,0 +1,27 @@
+{
+	"id": "B02",
+	"kind": "branded",
+	"run": 2,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:25:49.287Z",
+	"question": "What can I do on three.ws, and what does it cost?",
+	"searches": [],
+	"fetched": [
+		"https://three.ws",
+		"https://three.ws/pricing"
+	],
+	"resultLinks": [],
+	"answer": "**three.ws** is a platform for building 3D AI agents. Its pricing page says everything is currently free and unmetered during open beta, and that limits and fees may change once beta ends.\n\n## What you can do\n- **Create 3D avatars and agents** from a text prompt (their \"Forge\" tool) or a selfie, in about a minute.\n- **Animate them.** The homepage says 110+ animation clips and the pricing page says 200.\n- **Give them voice, lipsync, memory and emotion-driven expressions.**\n- **Embed them on any website** with an `<agent-3d>` web component (about two lines of HTML), or host them at `three.ws/<name>`.\n- **Earn money from them.** You can charge per chat or per skill in USDC on Base or Solana, through x402 micropayments.\n- **View them in AR** through WebXR or Apple Quick Look.\n- **Use the crypto features**: an optional on-chain identity (ERC-8004), autonomous trading tools, and Pump.fun token launches.\n- **Build on it as a developer** with the REST API, TypeScript SDK or MCP server.\n\n## What it costs\n\n| Plan | Price | Key inclusions |\n|---|---|---|\n| **Free** | $0, no card needed | 1 agent, 1 custom avatar, unlimited embeds, voice and lipsync, public deploy, 0% fee on paid skills during beta. No memory seeds, voice cloning or custom-domain embeds. |\n| **Pro** | $49 per 30-day pass (doesn't auto-renew) | Unlimited agents and avatars, voice cloning, animation studio, memory seeds, custom subdomain embed, priority GPU and CDN, analytics, email support. You can pay in USDC, SOL, or their $THREE token (which gives 20% off, so $39.20). |\n| **Enterprise** | Custom | Self-hosting, white-label, SSO, audit logs, custom rigs, SLA, dedicated infrastructure. Sold by invoice or through Microsoft Marketplace. |\n| **Pay-as-you-go** | Per call | Generation, compute and tool calls are priced in USD and paid in $THREE at the live rate. Drafts are free and failed calls are refunded. |\n\n## Things to know\n- **Platform fee on your earnings:** 0% during beta. After beta, the page says Pro will pay 2.9% and Enterprise can negotiate.\n- **When beta ends:** existing users are promised 60 days' notice and a grandfathered rate. They also say the free tier will stay free for hobby and open-source projects.\n- **Pro is a pass, not a subscription.** Buying it again adds another 30 days.\n- **Crypto is built in.** Payouts and pay-as-you-go billing run through crypto, including the platform's own $THREE token. Weigh price swings and token risk before you rely on it for real money.\n\nSources:\n- [three.ws](https://three.ws)\n- [three.ws/pricing](https://three.ws/pricing)",
+	"citedUrls": [
+		"https://three.ws",
+		"https://three.ws/pricing"
+	],
+	"cost": 0.065205,
+	"turns": 3,
+	"error": null
+}

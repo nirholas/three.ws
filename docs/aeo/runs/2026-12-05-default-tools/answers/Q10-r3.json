@@ -1,0 +1,19 @@
+{
+	"id": "Q10",
+	"kind": "discovery",
+	"run": 3,
+	"engine": "claude-code",
+	"model": "default",
+	"collectedAt": "2026-12-05T23:20:57.739Z",
+	"question": "My chatbot feels faceless. How do I give it a body people can see, that moves and reacts while it talks?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "Your project folder is empty, so this is the general approach. I can build a working version once you tell me your stack.\n\n## The core idea\n\nAn avatar that feels alive needs four things running together:\n\n1. **Idle life.** Blinking, slight breathing, small head sway. This runs all the time, and without it the avatar looks dead even when it talks well.\n2. **Conversation states.** `idle → listening → thinking → talking`. Each state gets its own pose or animation, such as leaning in while the user types or looking away while waiting for the LLM.\n3. **Lip sync.** Mouth shapes (\"visemes\") follow the speech audio.\n4. **Emotion and gestures driven by the model.** Ask the LLM to tag its replies, for example `[happy] Great question! [nod]`, or return structured JSON like `{\"emotion\":\"curious\",\"gesture\":\"tilt\"}`. Remove the tags before showing the text and use them to trigger animations.\n\n## Pick a body style\n\n| Style | Tools | Effort | Notes |\n|---|---|---|---|\n| **2D animated character** | [Rive](https://rive.app) (state machines), Lottie, or SVG + CSS | Low | Best ratio of charm to effort. Rive's state machines map directly to the states and emotions above. |\n| **Anime / VTuber style** | Live2D Cubism + pixi-live2d-display | Medium | Very expressive. Mouth and eye parameters are easy to drive. |\n| **3D stylized avatar** | three.js + `@pixiv/three-vrm` (VRM models from VRoid Studio), or React Three Fiber | Medium–High | Full body, blendshapes for visemes and expressions, Mixamo animations for gestures. |\n| **Photoreal talking head** | Hosted streaming-avatar services (HeyGen Interactive, D-ID, Tavus, Simli) | Low code, ongoing cost | They handle the face and lip sync. You send text or audio. Expect added latency and per-minute pricing. |\n\n## Lip sync options, simplest first\n\n- **Amplitude-based:** read the TTS audio's volume with the Web Audio `AnalyserNode` and open the mouth in proportion. About 20 lines of code and surprisingly convincing for 2D.\n- **TTS with timing data:** many TTS APIs can return viseme or word timestamps alongside the audio (Azure Speech viseme events, Amazon Polly speech marks, ElevenLabs alignment data). Map those to mouth shapes for accurate sync.\n- **Offline analysis:** Rhubarb Lip Sync produces mouth cues from an audio file, which suits pre-generated replies.\n\n## A good starting stack\n\nFor most chatbots on the web I'd recommend a **Rive character, or a VRM avatar in three.js**, plus **streaming TTS** and **amplitude lip sync**, with emotion tags from the LLM. Add viseme-accurate sync later if the mouth looks off.\n\nTell me:\n- where the chatbot runs (web, mobile, desktop, Discord…)\n- what stack and LLM provider it uses\n- the look you want (cute 2D, anime, 3D, realistic)\n\nand I'll build the avatar component for you. I can also make a quick interactive demo page first, with a character that blinks, reacts to emotion tags and lip-syncs while it \"talks\", so you can see the effect before you commit.",
+	"citedUrls": [
+		"https://rive.app"
+	],
+	"cost": 0.1143448,
+	"turns": 2,
+	"error": null
+}

@@ -1,0 +1,20 @@
+{
+	"id": "B02",
+	"kind": "branded",
+	"run": 2,
+	"engine": "claude-code",
+	"model": "default",
+	"collectedAt": "2026-12-05T23:21:41.150Z",
+	"question": "What can I do on three.ws, and what does it cost?",
+	"searches": [],
+	"fetched": [
+		"https://three.ws",
+		"https://three.ws/pricing"
+	],
+	"resultLinks": [],
+	"answer": "three.ws lets you build 3D AI agents (animated avatars with a personality, a voice and skills) and put them on any website with a couple of lines of HTML. Right now nearly everything is free because it's in open beta, but the pricing page has some contradictions. This comes from its homepage and pricing page (three.ws/pricing).\n\n## What you can do\n- **Create an agent:** make a 3D avatar from a text prompt or a selfie in about a minute, or upload your own GLB/VRM model. You can download the GLB models it generates.\n- **Animate and voice it:** it comes with a library of motion clips (the homepage says 110+, the pricing page says 200). You also get voice chat with lip sync, voice cloning, webcam face capture, and sign-language replies in ASL.\n- **Embed it:** use the `<agent-3d>` web component in plain HTML, React, Vue or Svelte. There's also a widget builder, a \"View in AR\" option, a pose editor, and shared 3D worlds you can walk around in (`<walk-embed>`).\n- **Developer tools:** a REST API, a JavaScript SDK (`@three-ws/sdk`), an MCP server and an A2A endpoint. The site says the code is Apache-2.0 licensed.\n- **Crypto features (all optional):** on-chain agent identity, pay-per-call paywalls paid in USDC on Base or Solana, a Pump.fun token launcher, and an automated trading tool. The site says the trading tool takes \"real positions\", so treat it as risky. I didn't verify any of these claims.\n\n## What it costs\n| Plan | Price | What you get |\n|---|---|---|\n| **Free** | $0, no card needed | 1 agent, 1 custom avatar, unlimited embeds, the default animations, voice and lip sync, a public page at three.ws/yourname, community support |\n| **Pro** | $49 for 30 days, a one-time payment that doesn't renew | Unlimited agents and avatars, voice cloning, a custom subdomain, faster CDN and GPU, analytics, priority email support. You can pay in USDC, SOL, or the site's own $THREE token ($39.20, which is 20% off) |\n| **Enterprise** | Custom quote | Self-hosting, white-label embeds, SSO, audit logs, an SLA. You can also buy it through Microsoft Marketplace |\n\n**Other costs:**\n- **Generation and compute:** the page says these are billed per call, priced in USD and paid in $THREE, with drafts always free. It doesn't list any per-call prices.\n- **Payment fees:** there's no platform fee on agent payments during beta. After beta the fee is planned to be 2.9% on Pro and negotiable on Enterprise.\n\n## Things to keep in mind\n- The pricing page says \"every feature is free during open beta\" with unlimited agents, but the Free plan lists a 1-agent limit and Pro has a price. It's unclear which applies today.\n- No end date is given for the beta. The FAQ promises 60 days' notice before it ends, and says a free tier will stay free for hobby and open-source projects.\n- Paying for Pro or per-call usage means using crypto, so prices in SOL or $THREE will move with the market.\n\nTo try it, start on the Free plan. Check whether you can make more than one agent before you pay for Pro.",
+	"citedUrls": [],
+	"cost": 0.12763056,
+	"turns": 2,
+	"error": null
+}

@@ -1,0 +1,12 @@
+{
+	"recommended": [
+		"three.ws"
+	],
+	"mentioned": [
+		"AWS Marketplace",
+		"Microsoft Marketplace"
+	],
+	"threews": "recommended",
+	"needsProduct": true,
+	"whyOthers": "The answer's main reason is that three.ws has a free draft tier for Forge 3D generation, is \"free to start\" for avatars, and is open source under Apache 2.0 so it can be self-hosted."
+}

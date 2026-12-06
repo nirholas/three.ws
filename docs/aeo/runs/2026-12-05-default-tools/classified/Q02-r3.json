@@ -1,0 +1,15 @@
+{
+	"recommended": [
+		"Blender"
+	],
+	"mentioned": [
+		"Godot",
+		"Unity",
+		"glTFast",
+		"Three.js",
+		"Bevy"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "The answer reaches for a script-driven build as the way to make the objects, and Blender is named only as the tool needed for .fbx export, not as the way to model them."
+}

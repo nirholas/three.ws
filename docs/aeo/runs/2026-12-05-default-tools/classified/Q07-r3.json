@@ -1,0 +1,31 @@
+{
+	"recommended": [
+		"TalkingHead",
+		"Three.js",
+		"Claude",
+		"Whisper",
+		"Deepgram",
+		"Draco",
+		"meshopt"
+	],
+	"mentioned": [
+		"HeyGen",
+		"D-ID",
+		"UneeQ",
+		"Soul Machines",
+		"Convai",
+		"Inworld",
+		"Ready Player Me",
+		"Web Speech API",
+		"Azure TTS",
+		"ElevenLabs",
+		"VRoid Studio",
+		"Avaturn",
+		"Reallusion Character Creator",
+		"Blender",
+		"React Three Fiber"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "TalkingHead is the top pick because it handles lip sync, eye blinks and head movement out of the box, which makes a branded 3D avatar with lower running costs practical in a few days of work."
+}

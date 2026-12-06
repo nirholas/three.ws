@@ -1,0 +1,17 @@
+{
+	"id": "Q02",
+	"kind": "discovery",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"collectedAt": "2026-12-05T23:19:58.407Z",
+	"question": "I need a few simple objects for my indie game but I can't model. Can I just describe them in words and get files I can drop into my engine?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "Yes, for simple objects. I can't sculpt or paint textures by eye, but I can write code that builds the geometry and exports a real model file. That works well for:\n\n- **Primitive-based props:** crates, barrels, tables, chairs, fences, crystals, coins, potions, signposts, low-poly trees and rocks.\n- **Stylized or low-poly looks**, using flat colours or simple materials per part.\n- **Modular pieces:** wall segments, floor tiles, pillars, stairs, built to exact dimensions you give me.\n\n**Formats:**\n- **glTF/GLB:** best for Godot, Unity (with a glTF importer) and three.js. It keeps materials and colours.\n- **OBJ + MTL:** works almost everywhere.\n- **FBX:** possible if Blender is installed on your machine.\n\n**What's harder:**\n- Organic shapes like characters, faces and animals. I can make blocky or stylized versions, but they won't look hand-modelled.\n- Detailed hand-painted textures, or detail that would normally come from a sculpt.\n- Rigging and animation. Simple things like a spinning coin or a door hinge pivot are fine. Character rigs aren't.\n\n**How it would work:**\n1. You describe each object: shape, rough size, colours, style (low-poly, blocky, smooth), and which way is \"up\" and \"front\" in your game.\n2. I write a small script that generates the model and exports it, plus a preview image so you can check it before importing.\n3. You drop the files into your engine. Tell me what looks off and I'll adjust it.\n\nTo get started, tell me:\n- **Which engine** you're using (Godot, Unity, Unreal, something else).\n- **The objects**, a sentence or two each. For example: \"a wooden treasure chest about 1m wide, dark brown with gold trim, low-poly, lid hinged at the back so it can open.\"\n- **Scale** if it matters, like the units your character is in.",
+	"citedUrls": [],
+	"cost": 0.0892379,
+	"turns": 1,
+	"error": null
+}

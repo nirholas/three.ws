@@ -1,0 +1,16 @@
+{
+	"recommended": [
+		"Tripo",
+		"Hunyuan3D",
+		"Meshy",
+		"Rodin",
+		"TRELLIS"
+	],
+	"mentioned": [
+		"Blender",
+		"Hugging Face Spaces"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "Tripo is the top pick for quick browser results because it is fast, produces good quality, offers monthly free credits and exports GLB."
+}

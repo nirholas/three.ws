@@ -1,0 +1,17 @@
+{
+	"id": "Q01",
+	"kind": "discovery",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"collectedAt": "2026-12-05T23:19:58.382Z",
+	"question": "What's the best free AI text-to-3D model generator that exports GLB?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "There isn't one clear winner. It depends on whether you can run models on your own GPU or want a website. I didn't search the web for this, so it's based on what I knew as of mid-2026. Free tiers and credit limits change often, so check the current terms before you commit.\n\n**Completely free and no usage limits (needs a GPU): Hunyuan3D 2.x (Tencent)**\n- Open weights. It makes good shapes and textures, and exports GLB directly.\n- Text-to-3D works in two steps: it turns your prompt into an image, then the image into a 3D model. The pipeline handles both.\n- You'll want roughly 12–16 GB of VRAM to run it on your own machine with textures. There are also free Hugging Face Spaces you can use, but they have queues.\n- **Microsoft TRELLIS** is a similar open-source option (text-to-3D and image-to-3D, GLB export).\n\n**Easiest hosted options (free credits, no setup):**\n- **Tripo AI:** fast and good quality. You get monthly free credits and can export GLB. It's probably the best free web option for text-to-3D.\n- **Meshy:** good textures and an easy interface. It has a free monthly credit allowance and exports GLB, FBX, OBJ and USDZ. Free-tier models usually come with attribution or licensing limits (historically CC BY), so check this if you plan to use them commercially.\n- **Rodin (Hyper3D):** very good quality, but the free tier is small.\n\n**My recommendation:**\n- For quick results in a browser, use **Tripo**.\n- If you have a decent NVIDIA GPU and want unlimited use with no licensing strings, use **Hunyuan3D 2.x**.\n\nWhichever you pick, expect to clean up the output in Blender, such as reducing the polygon count and fixing the UVs, before it's ready for a game or production.",
+	"citedUrls": [],
+	"cost": 0.09314120000000001,
+	"turns": 1,
+	"error": null
+}

@@ -1,0 +1,16 @@
+{
+	"recommended": [
+		"Tripo",
+		"Meshy",
+		"Avatar SDK",
+		"Ready Player Me",
+		"VRoid Studio"
+	],
+	"mentioned": [
+		"3D AI Studio",
+		"Mixamo"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "Tripo is the top pick because it handles text-to-model generation, retopology and one-click rigging in a single interface, and can rig non-humanoid characters too."
+}

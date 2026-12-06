@@ -1,0 +1,43 @@
+{
+	"recommended": [
+		"TalkingHead",
+		"ElevenLabs",
+		"Azure Speech",
+		"MetaHuman",
+		"Audio2Face",
+		"Convai",
+		"Tavus",
+		"Simli",
+		"LiveKit",
+		"Pipecat"
+	],
+	"mentioned": [
+		"three-vrm",
+		"wawa-lipsync",
+		"ChatVRM",
+		"Amica",
+		"AIRI",
+		"Open-LLM-VTuber",
+		"Rhubarb Lip Sync",
+		"uLipSync",
+		"OVR LipSync",
+		"Amazon Polly",
+		"NVIDIA ACE",
+		"Riva",
+		"Inworld",
+		"Soul Machines",
+		"HeyGen",
+		"D-ID",
+		"VRoid Studio",
+		"Character Creator",
+		"iClone",
+		"AccuLips",
+		"Avaturn",
+		"Ready Player Me",
+		"Unity",
+		"Unreal Engine"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "TalkingHead is the top pick because it is a three.js library that loads a GLB avatar with viseme blendshapes and lipsyncs from TTS timestamps, which suits most agent projects."
+}

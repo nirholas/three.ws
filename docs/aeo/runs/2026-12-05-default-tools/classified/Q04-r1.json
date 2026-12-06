@@ -1,0 +1,22 @@
+{
+	"recommended": [
+		"Sirv",
+		"js-cloudimage-360-view",
+		"SpriteSpin",
+		"Polycam",
+		"KIRI Engine",
+		"Luma AI",
+		"RealityScan",
+		"Object Capture",
+		"AESUB",
+		"Shopify",
+		"model-viewer"
+	],
+	"mentioned": [
+		"WooCommerce",
+		"Squarespace"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "The answer's top pick is the 360° photo spin because shiny glazes look exactly like they do in real life, while 3D scanning struggles with glossy surfaces."
+}

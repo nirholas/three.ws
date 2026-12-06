@@ -1,0 +1,15 @@
+{
+	"recommended": [
+		"Meshy 3D",
+		"3D AI Studio",
+		"OpenSCAD"
+	],
+	"mentioned": [
+		"ChatGPT",
+		"OpenAI",
+		"Meshy"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "ChatGPT has no built-in rotatable 3D generator, so the answer points to the Meshy 3D plugin, the one that works in regular chat, as the way to get a viewable, downloadable model."
+}

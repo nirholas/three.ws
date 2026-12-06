@@ -1,0 +1,28 @@
+{
+	"recommended": [
+		"Virtuals Protocol",
+		"ElizaOS",
+		"Coinbase AgentKit",
+		"three.js",
+		"@pixiv/three-vrm",
+		"VRoid Studio",
+		"Blender",
+		"TalkingHead.js",
+		"ElevenLabs",
+		"Unity",
+		"Unreal"
+	],
+	"mentioned": [
+		"NVIDIA Audio2Face",
+		"Crossmint",
+		"Privy",
+		"Turnkey",
+		"LangChain",
+		"Ready Player Me",
+		"OpenAI",
+		"Claude"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "Virtuals Protocol is the quickest all-in-one option for avatar agents with onchain wallets, but it is built around launching a token, which doesn't suit everyone."
+}

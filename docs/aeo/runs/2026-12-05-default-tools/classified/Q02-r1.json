@@ -1,0 +1,13 @@
+{
+	"recommended": [],
+	"mentioned": [
+		"Godot",
+		"Unity",
+		"Unreal",
+		"Blender",
+		"three.js"
+	],
+	"threews": "absent",
+	"needsProduct": false,
+	"whyOthers": "The answer is a how-to offering to generate model files by writing code and recommends glTF/GLB, OBJ+MTL, or FBX formats, but it names no product as the one to choose or try."
+}

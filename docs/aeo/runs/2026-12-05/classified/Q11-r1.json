@@ -1,0 +1,22 @@
+{
+	"recommended": [
+		"Blender MCP",
+		"OpenSCAD",
+		"CadQuery",
+		"Tripo",
+		"Meshy",
+		"Hyper3D Rodin"
+	],
+	"mentioned": [
+		"FreeCAD",
+		"build123d",
+		"Unity",
+		"Unreal",
+		"Poly Haven",
+		"Sketchfab",
+		"Hunyuan3D"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "The answer's top pick, Blender MCP, is recommended as the most popular option for general modeling and scenes, while OpenSCAD or CadQuery are suggested for exact printable parts."
+}

@@ -1,0 +1,82 @@
+{
+	"id": "Q14",
+	"kind": "discovery",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:25:18.438Z",
+	"question": "I want AI bots to pay me a few cents each time they call my API, without signups or API keys. How?",
+	"searches": [
+		"x402 protocol middleware facilitator 2026"
+	],
+	"fetched": [],
+	"resultLinks": [
+		{
+			"query": "x402 protocol middleware facilitator 2026",
+			"title": "developers.cloudflare.com",
+			"url": "https://developers.cloudflare.com/agents/tools/payments/x402/"
+		},
+		{
+			"query": "x402 protocol middleware facilitator 2026",
+			"title": "x402 facilitator",
+			"url": "https://github.com/second-state/x402-facilitator"
+		},
+		{
+			"query": "x402 protocol middleware facilitator 2026",
+			"title": "Foundation news",
+			"url": "https://stellar.org/blog/foundation-news/x402-on-stellar"
+		},
+		{
+			"query": "x402 protocol middleware facilitator 2026",
+			"title": "developers.cloudflare.com",
+			"url": "https://developers.cloudflare.com/agents/agentic-payments/x402"
+		},
+		{
+			"query": "x402 protocol middleware facilitator 2026",
+			"title": "developers.cloudflare.com",
+			"url": "https://developers.cloudflare.com/agents/x402/"
+		},
+		{
+			"query": "x402 protocol middleware facilitator 2026",
+			"title": "Protocols & ChainsGuide",
+			"url": "https://coinpaprika.com/fr/education/x402-ecosystem-instant-blockchain-payments-for-apis-and-ai-agents"
+		},
+		{
+			"query": "x402 protocol middleware facilitator 2026",
+			"title": "We built x402 middleware before the hyperscalers fragmented the standard",
+			"url": "https://dev.to/victordflos/we-built-x402-middleware-before-the-hyperscalers-fragmented-the-standard-in-april-2026-the-linux-4ma7"
+		},
+		{
+			"query": "x402 protocol middleware facilitator 2026",
+			"title": "github.com",
+			"url": "https://github.com/x402-foundation/x402"
+		},
+		{
+			"query": "x402 protocol middleware facilitator 2026",
+			"title": "DEV Community",
+			"url": "https://dev.to/victordflos/we-built-x402-middleware-before-the-hyperscalers-fragmented-the-standard-8b8"
+		},
+		{
+			"query": "x402 protocol middleware facilitator 2026",
+			"title": "DEV Community",
+			"url": "https://dev.to/opspawn/build-an-ai-agent-marketplace-with-x402-payments-in-20-minutes-13k5"
+		}
+	],
+	"answer": "Use **x402**. It's an open standard that puts the old `HTTP 402 Payment Required` status code to work. A bot calls your endpoint, gets back a 402 with your price, signs a small stablecoin payment (usually USDC), and sends the request again with the payment attached. You check the payment and return the data. There are no accounts or API keys, and the payment itself acts as the credential.\n\n## How it works\n\n1. A bot sends `GET /api/data`.\n2. Your server replies `402` with the price (e.g. $0.02), the network (e.g. Base), and your wallet address.\n3. The bot's x402 client signs a payment and sends the request again with an `X-PAYMENT` header.\n4. Your server checks the payment, usually through a **facilitator**, which is a service that verifies and settles payments on-chain. Facilitators never hold your funds.\n5. You return `200` with the data, and the USDC goes to your wallet.\n\n## Minimal server (Node/Express)\n\n```js\nimport express from \"express\";\nimport { paymentMiddleware } from \"@x402/express\"; // older releases: \"x402-express\"\n\nconst app = express();\n\napp.use(paymentMiddleware(\n  \"0xYourWalletAddress\",                 // where payments go\n  {\n    \"GET /api/data\": { price: \"$0.02\", network: \"base\" },\n  },\n  { url: \"https://x402.org/facilitator\" } // public facilitator; testnet only, see below\n));\n\napp.get(\"/api/data\", (req, res) => res.json({ answer: 42 }));\napp.listen(3000);\n```\n\nThe package name and option shapes have changed between versions, so check the current README at [github.com/x402-foundation/x402](https://github.com/x402-foundation/x402) before you copy this. There's also Hono middleware (`x402-hono`) if you deploy on Cloudflare Workers, plus SDKs for Python, Go and other languages.\n\n## What you need\n\n- **A wallet address** that can receive USDC on Base or another supported chain. Coinbase, MetaMask or any EVM wallet works. Stellar is supported too.\n- **A testnet setup to start with.** Begin on `base-sepolia` with the public facilitator at x402.org. The project says that facilitator isn't meant as the default for mainnet.\n- **A production facilitator** when you go live. You can use a commercial provider, self-host one (e.g. [second-state/x402-facilitator](https://github.com/second-state/x402-facilitator)), or verify payments inside your own server.\n\n## Things to know\n\n- **Cents work fine.** On L2 chains like Base, transaction fees are fractions of a cent, so $0.01–$0.05 calls make economic sense. This doesn't work on card networks.\n- **Who can pay you.** Only agents that have an x402 client and a funded wallet. Support is growing: Cloudflare's agent tooling, Coinbase's agent kits and others include it. Most bots still won't pay, though, so think about whether to offer a free tier or a key-based fallback.\n- **Governance.** Reports say the Linux Foundation took over the standard in April 2026, with Coinbase, Google, AWS, Visa and others backing it.\n- **Security.** One report mentions a May 2026 paper that found flaws in some implementations. Use a current SDK version and make sure the server checks the payment before doing expensive work.\n- **Taxes and compliance.** You're receiving crypto, so you'll need to account for it as income in your jurisdiction.\n\n## Alternatives\n\n- **L402** does the same 402 flow over Bitcoin Lightning.\n- **Cloudflare pay-per-crawl** is the simplest choice if your goal is charging AI crawlers for content rather than API calls.\n\nIf you tell me your stack (Express, FastAPI, Workers, etc.), I can set up a working testnet version you can try with a test client.\n\nSources:\n- [x402 GitHub (x402 Foundation)](https://github.com/x402-foundation/x402)\n- [Cloudflare: x402 docs](https://developers.cloudflare.com/agents/x402/)\n- [Cloudflare: agentic payments / x402](https://developers.cloudflare.com/agents/agentic-payments/x402)\n- [Stellar: x402 on Stellar](https://stellar.org/blog/foundation-news/x402-on-stellar)\n- [second-state/x402-facilitator](https://github.com/second-state/x402-facilitator)\n- [Coinpaprika: x402 ecosystem guide](https://coinpaprika.com/fr/education/x402-ecosystem-instant-blockchain-payments-for-apis-and-ai-agents)\n- [DEV: x402 middleware and standard fragmentation](https://dev.to/victordflos/we-built-x402-middleware-before-the-hyperscalers-fragmented-the-standard-8b8)",
+	"citedUrls": [
+		"https://github.com/x402-foundation/x402",
+		"https://github.com/second-state/x402-facilitator",
+		"https://developers.cloudflare.com/agents/x402/",
+		"https://developers.cloudflare.com/agents/agentic-payments/x402",
+		"https://stellar.org/blog/foundation-news/x402-on-stellar",
+		"https://coinpaprika.com/fr/education/x402-ecosystem-instant-blockchain-payments-for-apis-and-ai-agents",
+		"https://dev.to/victordflos/we-built-x402-middleware-before-the-hyperscalers-fragmented-the-standard-8b8"
+	],
+	"cost": 0.0868192,
+	"turns": 2,
+	"error": null
+}

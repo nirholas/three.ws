@@ -1,0 +1,14 @@
+{
+	"recommended": [],
+	"mentioned": [
+		"Unity",
+		"Godot",
+		"Unreal",
+		"GameMaker",
+		"Blender",
+		"three.js"
+	],
+	"threews": "absent",
+	"needsProduct": false,
+	"whyOthers": "The answer recommends no product: it says the assistant can write .obj, .gltf or Blender Python files as text, and it only names AI text-to-3D tools and cheap asset packs as alternatives for organic shapes without picking one."
+}

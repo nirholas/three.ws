@@ -1,0 +1,87 @@
+{
+	"id": "Q13",
+	"kind": "discovery",
+	"run": 3,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:25:10.455Z",
+	"question": "What's the best way to monetize an API with x402 pay-per-call payments on Solana?",
+	"searches": [
+		"x402 Solana facilitator SDK pay-per-call API"
+	],
+	"fetched": [
+		"https://github.com/coinbase/x402",
+		"https://solana.com/developers/docs/payments/paywall-api.md",
+		"https://solana.com/docs/payments/agentic-payments/intro-to-x402.md"
+	],
+	"resultLinks": [
+		{
+			"query": "x402 Solana facilitator SDK pay-per-call API",
+			"title": "> ## Documentation Index",
+			"url": "https://solana.com/developers/docs/payments/paywall-api.md"
+		},
+		{
+			"query": "x402 Solana facilitator SDK pay-per-call API",
+			"title": "> ## Documentation Index",
+			"url": "https://solana.com/ar/developers/docs/payments/agentic-payments.md"
+		},
+		{
+			"query": "x402 Solana facilitator SDK pay-per-call API",
+			"title": "How to get started with x402 on Solana",
+			"url": "https://solana.com/ar/developers/guides/getstarted/intro-to-x402"
+		},
+		{
+			"query": "x402 Solana facilitator SDK pay-per-call API",
+			"title": "How to get started with x402 on Solana",
+			"url": "https://solana.com/tr/docs/payments/agentic-payments/intro-to-x402"
+		},
+		{
+			"query": "x402 Solana facilitator SDK pay-per-call API",
+			"title": "intro to x402",
+			"url": "https://solana.com/docs/payments/agentic-payments/intro-to-x402.md"
+		},
+		{
+			"query": "x402 Solana facilitator SDK pay-per-call API",
+			"title": "How to get started with x402 on Solana",
+			"url": "https://solana.com/uk/developers/guides/getstarted/intro-to-x402"
+		},
+		{
+			"query": "x402 Solana facilitator SDK pay-per-call API",
+			"title": "How to get started with x402 on Solana",
+			"url": "https://solana.com/ru/developers/guides/getstarted/intro-to-x402"
+		},
+		{
+			"query": "x402 Solana facilitator SDK pay-per-call API",
+			"title": "How to get started with x402 on Solana",
+			"url": "https://solana.com/docs/payments/agentic-payments/intro-to-x402"
+		},
+		{
+			"query": "x402 Solana facilitator SDK pay-per-call API",
+			"title": "How to get started with x402 on Solana",
+			"url": "https://solana.com/nl/docs/payments/agentic-payments/intro-to-x402"
+		},
+		{
+			"query": "x402 Solana facilitator SDK pay-per-call API",
+			"title": "How to get started with x402 on Solana",
+			"url": "https://solana.com/es/docs/payments/agentic-payments/intro-to-x402"
+		},
+		{
+			"query": "x402 Solana facilitator SDK pay-per-call API",
+			"title": "How to get started with x402 on Solana",
+			"url": "https://solana.com/es/developers/guides/getstarted/intro-to-x402"
+		}
+	],
+	"answer": "x402 changes quickly and the Solana docs pages returned rate-limit errors (HTTP 429) when I tried to fetch them. So what follows is my recommendation, based on Solana's x402 guide listings, the coinbase/x402 repo README, and what I already know. Check the exact import paths against the current docs before you ship.\n\n## Recommended setup\n\n**Use the official x402 v2 TypeScript packages, take USDC, and use a Solana-first facilitator.** For an Express API, Solana's paywall guide recommends `@x402/express` on the server, `@x402/svm` for the Solana scheme, and `@x402/fetch` on the client, together with a facilitator.\n\nHow a paid call works:\n1. The client calls your endpoint.\n2. Your server replies `402` with a `PAYMENT-REQUIRED` header giving the price, network, asset and `payTo` address.\n3. The client signs a USDC transfer and retries with a `PAYMENT-SIGNATURE` header.\n4. Your server asks the facilitator to check the payment (`/verify`), serves the response, and the facilitator submits it on-chain (`/settle`).\n5. The client gets a `PAYMENT-RESPONSE` header with the transaction details.\n\nNo signup, API keys or invoices are needed, which is why this suits AI agents.\n\n### Server (sketch)\n\n```ts\nimport express from \"express\";\nimport { paymentMiddleware, x402ResourceServer } from \"@x402/express\";\nimport { HTTPFacilitatorClient } from \"@x402/core/server\";\nimport { ExactSvmScheme } from \"@x402/svm/exact/server\";\n\nconst SOLANA_MAINNET = \"solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp\"; // devnet: solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1\n\nconst facilitator = new HTTPFacilitatorClient({ url: process.env.FACILITATOR_URL! });\nconst x402 = new x402ResourceServer(facilitator).register(\"solana:*\", new ExactSvmScheme());\n\nconst app = express();\napp.use(paymentMiddleware({\n  \"GET /api/quote\": {\n    accepts: [{ scheme: \"exact\", price: \"$0.002\", network: SOLANA_MAINNET, payTo: process.env.PAY_TO! }],\n    description: \"Real-time quote\",\n    mimeType: \"application/json\",\n  },\n}, x402));\n\napp.get(\"/api/quote\", (_req, res) => res.json({ /* ... */ }));\napp.listen(3000);\n```\n\n### Client / agent (sketch)\n\n```ts\nimport { wrapFetchWithPayment, x402Client } from \"@x402/fetch\";\nimport { ExactSvmScheme } from \"@x402/svm/exact/client\";\nimport { createKeyPairSignerFromBytes } from \"@solana/kit\";\n\nconst signer = await createKeyPairSignerFromBytes(secretKeyBytes);\nconst client = new x402Client().register(\"solana:*\", new ExactSvmScheme(signer));\nconst payFetch = wrapFetchWithPayment(fetch, client);\nconst res = await payFetch(\"https://api.example.com/api/quote\");\n```\n\n## Choices that matter\n\n- **Facilitator:** The public x402.org facilitator is meant for testnet and quickstarts only. For mainnet, pick one of these:\n  - **PayAI**, which is Solana-first and currently covers transaction fees.\n  - **Corbits/Faremeter**, a Solana-first SDK and facilitator.\n  - **Running your own facilitator.** It only needs `/verify`, `/settle` and `/supported`. This removes a third-party dependency, but you then pay the SOL fees and keep the facilitator running.\n- **Pricing:**\n  - Use the `exact` scheme with a flat price per endpoint.\n  - For calls whose cost varies (LLM tokens, compute time), the repo also lists `upto` and `batch-settlement` schemes. With `upto`, the client authorizes a maximum and you charge what was actually used.\n  - Solana fees are tiny, so even $0.001 per call works. Still, price above your own cost to serve each request.\n- **Hybrid model:** Keep normal API keys and subscriptions for big customers, and add x402 as a no-signup lane for agents and occasional users. Many teams find this converts better than switching to x402 only.\n- **Order of operations:** Verify the payment before doing expensive work. Settle only after you've sent a successful response, so clients don't pay for 5xx errors.\n- **Getting found:**\n  - Write clear `description` and `mimeType` fields.\n  - List the API in x402 discovery directories (the \"Bazaar\" extension in `@x402/extensions`).\n  - If agents are your main customers, wrap the API with `@x402/mcp` (or MCPay) so MCP clients can pay per tool call.\n\n## Rollout checklist\n1. Start on devnet with the x402.org facilitator and a devnet USDC wallet.\n2. Use a dedicated `payTo` wallet. It receives USDC, so make sure its USDC token account (ATA) exists or the facilitator creates it. Sweep the funds to cold storage regularly.\n3. Log every `PAYMENT-RESPONSE` transaction signature so you can reconcile your books and handle disputes.\n4. Switch to the mainnet CAIP-2 ID and a production facilitator, then test with a few real cents.\n\nI can scaffold this as a working project in the current directory if you tell me your framework (Express, Hono or Next).\n\nSources:\n- [Solana: How to get started with x402](https://solana.com/docs/payments/agentic-payments/intro-to-x402)\n- [Solana: Paywall API guide](https://solana.com/developers/docs/payments/paywall-api.md)\n- [coinbase/x402 on GitHub](https://github.com/coinbase/x402)",
+	"citedUrls": [
+		"https://solana.com/docs/payments/agentic-payments/intro-to-x402",
+		"https://solana.com/developers/docs/payments/paywall-api.md",
+		"https://github.com/coinbase/x402"
+	],
+	"cost": 0.12911789999999998,
+	"turns": 5,
+	"error": null
+}

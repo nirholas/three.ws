@@ -1,0 +1,22 @@
+{
+	"recommended": [
+		"js-cloudimage-360-view",
+		"Sirv",
+		"Magic 360",
+		"Polycam",
+		"KIRI Engine",
+		"RealityScan",
+		"Apple Object Capture",
+		"Shopify",
+		"model-viewer"
+	],
+	"mentioned": [
+		"Meshy",
+		"Tripo",
+		"Etsy",
+		"WooCommerce"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "The 360° spin viewer uses real photos, so the glaze, texture and color match the actual vase, which matters for one-of-a-kind glossy ceramics."
+}

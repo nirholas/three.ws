@@ -1,0 +1,23 @@
+{
+	"recommended": [
+		"Rive",
+		"Live2D",
+		"three.js",
+		"TalkingHead",
+		"HeyGen",
+		"D-ID",
+		"Tavus",
+		"Simli",
+		"Anam",
+		"Azure TTS Avatar"
+	],
+	"mentioned": [
+		"VRoid Studio",
+		"Rhubarb Lip Sync",
+		"ElevenLabs",
+		"Azure"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "The answer's top pick is a stylized 2D character in Rive, since stylized characters avoid the uncanny valley and forgive imperfect lip sync."
+}

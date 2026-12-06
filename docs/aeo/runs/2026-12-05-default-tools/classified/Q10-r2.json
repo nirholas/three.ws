@@ -1,0 +1,20 @@
+{
+	"recommended": [
+		"Rive"
+	],
+	"mentioned": [
+		"Lottie",
+		"Live2D",
+		"pixi-live2d-display",
+		"Three.js",
+		"@pixiv/three-vrm",
+		"Ready Player Me",
+		"HeyGen",
+		"D-ID",
+		"Tavus",
+		"Simli"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "The answer says Rive gets a working character up in an afternoon, runs in any browser, and a stylized character avoids the uncanny valley that realistic faces fall into."
+}

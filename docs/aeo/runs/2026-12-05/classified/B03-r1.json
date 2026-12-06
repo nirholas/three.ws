@@ -1,0 +1,14 @@
+{
+	"recommended": [
+		"Meshy",
+		"three.ws"
+	],
+	"mentioned": [
+		"Blender",
+		"Pump.fun",
+		"GamsGo"
+	],
+	"threews": "recommended",
+	"needsProduct": true,
+	"whyOthers": "Meshy is a dedicated, more established text-to-3D tool with better documentation, so it is the default choice unless three.ws clearly wins a side-by-side test."
+}

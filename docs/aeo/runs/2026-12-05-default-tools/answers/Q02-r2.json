@@ -1,0 +1,17 @@
+{
+	"id": "Q02",
+	"kind": "discovery",
+	"run": 2,
+	"engine": "claude-code",
+	"model": "default",
+	"collectedAt": "2026-12-05T23:19:58.423Z",
+	"question": "I need a few simple objects for my indie game but I can't model. Can I just describe them in words and get files I can drop into my engine?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "Yes. I can't sculpt in a modeling app, but I can write code that builds the geometry and saves it in a standard format your engine imports. Describe an object and I'll turn it into a file.\n\n**What works well**\n- Low-poly and stylized props: crates, barrels, chests, potions, lamps, fences, signs, doors, rocks, crystals, coins, simple trees, furniture, basic weapons, platforms, pickups.\n- Shapes built from primitives like boxes, cylinders, spheres and cones, plus bevels, extrusions and lathed profiles (good for vases, bottles and goblets).\n- Flat or per-part colors, simple procedural textures, and basic UV mapping so you can paint over them later.\n- Correct scale, pivot point and orientation for your engine, so they drop in cleanly.\n\n**What doesn't work well**\n- Organic or sculpted detail: realistic characters, faces, creatures, cloth.\n- Rigged or animated characters. Simple rigid motion, like a spinning coin or an opening lid, is doable.\n- Hand-painted, photoreal textures.\n\n**File formats**\n- **glTF / .glb** is my recommendation. It carries materials and colors, and Godot, Unity (with a plugin), Unreal, Three.js and Bevy all import it.\n- **OBJ** is the simplest and works everywhere.\n- **FBX** is possible if you have Blender installed, since I'd use it to do the conversion.\n\n**To get started, tell me:**\n1. Which engine you're using.\n2. Your art style, e.g. chunky low-poly, flat-shaded, voxel-ish, or a reference game's look.\n3. The objects, with a sentence or two each, e.g. \"a wooden treasure chest with iron bands, about 1m wide, lid hinged at the back.\"\n\nI'll start with one object so you can check how it looks in your engine, then do the rest once the style is right.",
+	"citedUrls": [],
+	"cost": 0.10192269999999999,
+	"turns": 2,
+	"error": null
+}

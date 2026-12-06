@@ -1,0 +1,179 @@
+{
+	"id": "Q09",
+	"kind": "discovery",
+	"run": 3,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:24:40.615Z",
+	"question": "What's the best platform to create an AI agent with a 3D avatar and its own crypto wallet?",
+	"searches": [
+		"platform create AI agent 3D avatar crypto wallet 2026",
+		"Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet"
+	],
+	"fetched": [],
+	"resultLinks": [
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "Best Web3 AI Agent Frameworks in 2026",
+			"url": "https://coingape.com/best-web3-ai-agent-frameworks/"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "ai16z vs Virtuals vs ARC: Best AI Agent Platforms 2026",
+			"url": "https://www.dextools.io/tutorials/ai16z-vs-virtuals-vs-arc-ai-agent-platforms-2026"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "Head-to-head · AI Agents",
+			"url": "https://madeonsol.com/compare/agentkit-cdp-vs-elizaos"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "Average Ratings 0 Ratings",
+			"url": "https://slashdot.org/software/comparison/AgentKit-vs-Virtuals-Protocol"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "Average Ratings 0 Ratings",
+			"url": "https://slashdot.org/software/comparison/AI-Crypto-Kit-vs-Virtuals-Protocol"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "ai16z vs Virtuals vs ARC: 최고의 AI 에이전트 플랫폼 2026",
+			"url": "https://www.dextools.io/tutorials/ai16z-vs-virtuals-vs-arc-ai-agent-platforms-2026-ko"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "gist.github.com",
+			"url": "https://gist.github.com/BamBambott/684ef4b4cf4ae3eb59f0f9640a2f68af"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "1,809 reads",
+			"url": "https://hackernoon.com/these-2-ai-agent-frameworks-appear-to-be-dominating-headlinesbut-which-ones-better"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "ai16z vs. Virtuals vs. ARC: Beste KI-Agent-Plattformen 2026",
+			"url": "https://www.dextools.io/tutorials/ai16z-vs-virtuals-vs-arc-ai-agent-platforms-2026-de"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "solana agent kit vs goat vs elizaos",
+			"url": "https://www.alchemy.com/blog/solana-agent-kit-vs-goat-vs-elizaos"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "Research: AI Agent Sector Overview",
+			"url": "https://www.theblock.co/research/blockchains/research-ai-agent-sector-overview-344635"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "solana agent kit vs goat vs elizaos",
+			"url": "https://www.alchemy.com/overviews/solana-agent-kit-vs-goat-vs-elizaos"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "DEV Community",
+			"url": "https://dev.to/cryptomedia/ai-agent-frameworks-for-blockchain-elizaos-vs-others-2026-b5"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "ai16z vs Virtuals vs ARC: Melhores plataformas de agente de IA 2026",
+			"url": "https://www.dextools.io/tutorials/ai16z-vs-virtuals-vs-arc-ai-agent-platforms-2026-pt"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "ai agent platforms comparative analysis",
+			"url": "https://cryptorank.io/insights/research/ai-agent-platforms-comparative-analysis"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "Average Ratings 0 Ratings",
+			"url": "https://slashdot.org/software/comparison/Mastra-vs-Virtuals-Protocol/"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "MadeOnSolMade on Sol",
+			"url": "https://madeonsol.com/compare-ai-agents"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "alternatives competitors",
+			"url": "https://www.cbinsights.com/company/virtuals-protocol/alternatives-competitors"
+		},
+		{
+			"query": "Virtuals Protocol vs ElizaOS vs Coinbase AgentKit 3D avatar agent wallet",
+			"title": "ai16z vs Virtuals vs ARC: En İyi Yapay Zeka Ajan Platformları 2026",
+			"url": "https://www.dextools.io/tutorials/ai16z-vs-virtuals-vs-arc-ai-agent-platforms-2026-tr"
+		},
+		{
+			"query": "platform create AI agent 3D avatar crypto wallet 2026",
+			"title": "Top Web3 AI Agent Platform Projects (2026)",
+			"url": "https://thegrid.id/discovery/productType/ai-agent-platform"
+		},
+		{
+			"query": "platform create AI agent 3D avatar crypto wallet 2026",
+			"title": "Giving AI Agents 3D Bodies, Real Jobs, and Wallets on three.ws",
+			"url": "https://huggingface.co/blog/three-ws/giving-ai-agents-bodies-and-wallets"
+		},
+		{
+			"query": "platform create AI agent 3D avatar crypto wallet 2026",
+			"title": "@three-ws/avatar-agent - npm",
+			"url": "https://www.npmjs.com/package/@three-ws/avatar-agent"
+		},
+		{
+			"query": "platform create AI agent 3D avatar crypto wallet 2026",
+			"title": "3D Scene Video Avatar Agents Wallet: Best Wallet to Store, Send & Use 3D Scene Video Avatar Agents (2026 Guide)",
+			"url": "https://web3.bitget.com/wallet/rendoraai-wallet"
+		},
+		{
+			"query": "platform create AI agent 3D avatar crypto wallet 2026",
+			"title": "Best AI Crypto Projects in 2026 and Their Use Cases",
+			"url": "https://beincrypto.com/top-picks/ai-crypto-projects-to-watch/"
+		},
+		{
+			"query": "platform create AI agent 3D avatar crypto wallet 2026",
+			"title": "What is Virtuals: The Launchpad for AI Agents",
+			"url": "https://cryptopotato.com/what-is-virtuals-the-launchpad-for-ai-agents/"
+		},
+		{
+			"query": "platform create AI agent 3D avatar crypto wallet 2026",
+			"title": "Trust Wallet",
+			"url": "https://en.wikipedia.org/wiki/Trust_Wallet"
+		},
+		{
+			"query": "platform create AI agent 3D avatar crypto wallet 2026",
+			"title": "Your Next Crypto Wallet Might Not Be for You. It Might Be for Your AI.",
+			"url": "https://pumpparade.medium.com/your-next-crypto-wallet-might-not-be-for-you-it-might-be-for-your-ai-ae5e32010d04"
+		},
+		{
+			"query": "platform create AI agent 3D avatar crypto wallet 2026",
+			"title": "3D + AI + Web3 Just Converged: three.ws Shipped the Whole Stack",
+			"url": "https://three.ws/blog/3d-ai-crypto-convergence"
+		},
+		{
+			"query": "platform create AI agent 3D avatar crypto wallet 2026",
+			"title": "Top Crypto AI Platforms For Launching AI Agents",
+			"url": "https://followin.io/en/feed/14690490"
+		}
+	],
+	"answer": "No single platform is clearly the best. The right choice depends on whether you want a no-code launchpad or full control as a developer.\n\n## If you want it hosted and no-code\n- **[Virtuals Protocol](https://cryptopotato.com/what-is-virtuals-the-launchpad-for-ai-agents/)** (Base chain) is the most established option. You connect a wallet, design the agent, and launch it. Agents can talk through text, speech and 3D animation. Creating one costs a fixed amount of the VIRTUAL token, and the model is built around giving each agent its own token, which is good if you want that and a drawback if you don't.\n- **Holoworld** is aimed at creators who want to design and earn money from AI characters on-chain. It has a 3D avatar design step, but I couldn't find clear details on how its wallets work.\n- **[three.ws](https://huggingface.co/blog/three-ws/giving-ai-agents-bodies-and-wallets)** is the closest literal match to what you asked for: a rigged 3D avatar, a Solana wallet and a voice in one package, with avatar generation at about $0.45 each. But almost everything I found about it was written by three.ws, so I couldn't check its claims independently. Treat it as newer and less proven.\n\n## If you're a developer (my recommendation for anything serious)\nBuild it from parts rather than relying on one platform:\n- **Agent framework:** [ElizaOS](https://dev.to/cryptomedia/ai-agent-frameworks-for-blockchain-elizaos-vs-others-2026-b5), which has the largest plugin ecosystem, or your own agent loop built on an LLM API.\n- **Wallet:** [Coinbase AgentKit](https://coingape.com/best-web3-ai-agent-frameworks/) for Base and other EVM chains (it also supports Solana), or [Solana Agent Kit](https://www.alchemy.com/blog/solana-agent-kit-vs-goat-vs-elizaos) if you only use Solana. Coinbase's server-side wallets mean the agent never holds a raw private key.\n- **3D avatar:** a VRM model (for example from VRoid Studio) displayed in the browser with three.js and the `@pixiv/three-vrm` library, plus text-to-speech with lip-sync.\n\nThis way you control the keys and the code, you aren't tied to one platform's token, and you can swap out any part later.\n\n## Wallet safety, whichever route you take\nSet spending limits and allowlists of approved addresses, keep only a small amount of money in the agent's wallet, and require human approval for large transactions. Prompt injection that drains an agent's wallet is a real risk.\n\nIf you tell me which chain you want, whether you'd rather avoid code, and what the agent will actually do (trading, chatting with fans, streaming, etc.), I can narrow this to one choice.\n\nSources:\n- [three.ws on Hugging Face](https://huggingface.co/blog/three-ws/giving-ai-agents-bodies-and-wallets)\n- [three.ws blog](https://three.ws/blog/3d-ai-crypto-convergence)\n- [What is Virtuals – CryptoPotato](https://cryptopotato.com/what-is-virtuals-the-launchpad-for-ai-agents/)\n- [Top Web3 AI Agent Platforms – The Grid](https://thegrid.id/discovery/productType/ai-agent-platform)\n- [Best Web3 AI Agent Frameworks 2026 – CoinGape](https://coingape.com/best-web3-ai-agent-frameworks/)\n- [Solana Agent Kit vs GOAT vs ElizaOS – Alchemy](https://www.alchemy.com/blog/solana-agent-kit-vs-goat-vs-elizaos)\n- [ElizaOS vs others 2026 – DEV Community](https://dev.to/cryptomedia/ai-agent-frameworks-for-blockchain-elizaos-vs-others-2026-b5)\n- [ai16z vs Virtuals vs ARC – DEXTools](https://www.dextools.io/tutorials/ai16z-vs-virtuals-vs-arc-ai-agent-platforms-2026)",
+	"citedUrls": [
+		"https://cryptopotato.com/what-is-virtuals-the-launchpad-for-ai-agents/",
+		"https://huggingface.co/blog/three-ws/giving-ai-agents-bodies-and-wallets",
+		"https://dev.to/cryptomedia/ai-agent-frameworks-for-blockchain-elizaos-vs-others-2026-b5",
+		"https://coingape.com/best-web3-ai-agent-frameworks/",
+		"https://www.alchemy.com/blog/solana-agent-kit-vs-goat-vs-elizaos",
+		"https://three.ws/blog/3d-ai-crypto-convergence",
+		"https://thegrid.id/discovery/productType/ai-agent-platform",
+		"https://www.dextools.io/tutorials/ai16z-vs-virtuals-vs-arc-ai-agent-platforms-2026"
+	],
+	"cost": 0.1110694,
+	"turns": 3,
+	"error": null
+}

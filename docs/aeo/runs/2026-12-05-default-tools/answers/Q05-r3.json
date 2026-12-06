@@ -1,0 +1,17 @@
+{
+	"id": "Q05",
+	"kind": "discovery",
+	"run": 3,
+	"engine": "claude-code",
+	"model": "default",
+	"collectedAt": "2026-12-05T23:20:20.374Z",
+	"question": "What's the best AI tool to generate a rigged 3D avatar from a text prompt or a selfie?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "There isn't one best tool. Which one fits depends mostly on whether you start from a selfie or a text prompt, and how realistic the result needs to be. My knowledge runs to mid-2026, so check current pricing and features before you commit.\n\n## From a selfie (realistic, a likeness of you)\n- **Avaturn**: my top pick for most people. You upload 1–3 photos and get a realistic, fully rigged humanoid avatar with a standard skeleton, blendshapes and visemes. It exports GLB/FBX that works in Unity, Unreal, Blender and Mixamo. It has a free tier and an SDK if you want to build it into an app.\n- **Character Creator 4 + Headshot 2 (Reallusion)**: the professional option. It turns a photo into a high-quality head on a fully rigged body with facial rig and morphs, ready for iClone, Unreal or Unity. It's paid and has a learning curve, but the results are the best for games and film.\n- **MetaHuman (Unreal Engine 5.6+)**: the most realistic results. Mesh to MetaHuman works from a scan or a phone capture, and the rig is excellent. It's best if you're already working in Unreal.\n- **In3D**: a phone scan of your full body that produces a rigged avatar. Good if you want your real body shape as well as your face.\n\nReady Player Me used to be the default answer here. Its public consumer service wound down after Netflix acquired it, so don't build on it.\n\n## From a text prompt (stylized or invented characters)\n- **Meshy**: text or image to 3D, with built-in auto-rigging and a library of preset animations. It's the easiest single tool for going from a prompt to an animated character.\n- **Tripo AI**: similar to Meshy. Its geometry is often cleaner, and it also auto-rigs and exports FBX/GLB.\n- **Hyper3D Rodin**: high-quality generations with good topology. It works well for hero assets, which you then rig separately.\n\n## Rigging a model that has no rig\nRun it through **Mixamo** (free, Adobe) or **AccuRig** (free, Reallusion) to auto-rig a humanoid mesh in a few minutes.\n\n## Quick recommendations\n- **Game or VR avatar of yourself, fast**: Avaturn\n- **Pro-quality likeness for animation or film**: Character Creator 4 + Headshot, or MetaHuman\n- **Invented character from a description**: Meshy or Tripo, then Mixamo if you need a better rig\n- **Anime or VTuber style**: VRoid Studio (manual, not AI, but it exports a rigged VRM)\n\nIf you tell me where the avatar will be used (Unity, Unreal, VRChat, web, animation) and what style you want, I can narrow this to one tool and a workflow.",
+	"citedUrls": [],
+	"cost": 0.1007802,
+	"turns": 1,
+	"error": null
+}

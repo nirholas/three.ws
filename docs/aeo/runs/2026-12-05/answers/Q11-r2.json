@@ -1,0 +1,120 @@
+{
+	"id": "Q11",
+	"kind": "discovery",
+	"run": 2,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:25:02.785Z",
+	"question": "Is there an MCP server that lets Claude generate 3D models?",
+	"searches": [
+		"MCP server 3D model generation Claude Blender Tripo Meshy"
+	],
+	"fetched": [],
+	"resultLinks": [
+		{
+			"query": "MCP server 3D model generation Claude Blender Tripo Meshy",
+			"title": "tripo mcp",
+			"url": "https://github.com/VAST-AI-Research/tripo-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Claude Blender Tripo Meshy",
+			"title": "Tripo MCP Server",
+			"url": "https://mcpservers.org/fr/servers/VAST-AI-Research/tripo-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Claude Blender Tripo Meshy",
+			"title": "Tripo MCP Server",
+			"url": "https://mcpservers.org/servers/VAST-AI-Research/tripo-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Claude Blender Tripo Meshy",
+			"title": "Tripo MCP Server",
+			"url": "https://mcpservers.org/id/servers/VAST-AI-Research/tripo-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Claude Blender Tripo Meshy",
+			"title": "blender mcp guide",
+			"url": "https://www.meshy.ai/tutorials/blender-mcp-guide"
+		},
+		{
+			"query": "MCP server 3D model generation Claude Blender Tripo Meshy",
+			"title": "Tripo MCP Server",
+			"url": "https://mcpservers.org/de/servers/VAST-AI-Research/tripo-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Claude Blender Tripo Meshy",
+			"title": "Tripo MCP Server",
+			"url": "https://mcpservers.org/en/servers/VAST-AI-Research/tripo-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Claude Blender Tripo Meshy",
+			"title": "Tripo MCP Server",
+			"url": "https://mcpservers.org/ko/servers/VAST-AI-Research/tripo-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Claude Blender Tripo Meshy",
+			"title": "In this article",
+			"url": "https://snyk.io/pt-BR/articles/6-mcp-servers-for-using-ai-to-generate-3d-models/"
+		},
+		{
+			"query": "MCP server 3D model generation Claude Blender Tripo Meshy",
+			"title": "Tripo MCP Server",
+			"url": "https://mcpservers.org/tr/servers/VAST-AI-Research/tripo-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Claude Blender Tripo Meshy",
+			"title": "Tripo MCP Server",
+			"url": "https://mcpservers.org/es/servers/VAST-AI-Research/tripo-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Claude Blender Tripo Meshy",
+			"title": "In this article",
+			"url": "https://snyk.io/fr/articles/6-mcp-servers-for-using-ai-to-generate-3d-models/"
+		},
+		{
+			"query": "MCP server 3D model generation Claude Blender Tripo Meshy",
+			"title": "Tripo MCP Server",
+			"url": "https://mcpservers.org/hi/servers/VAST-AI-Research/tripo-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Claude Blender Tripo Meshy",
+			"title": "Tripo MCP Server",
+			"url": "https://mcpservers.org/pt-BR/servers/VAST-AI-Research/tripo-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Claude Blender Tripo Meshy",
+			"title": "Tripo MCP Server",
+			"url": "https://mcpservers.org/ru/servers/VAST-AI-Research/tripo-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Claude Blender Tripo Meshy",
+			"title": "www.meshy.ai",
+			"url": "https://www.meshy.ai/mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Claude Blender Tripo Meshy",
+			"title": "Tripo MCP Server",
+			"url": "https://mcpservers.org/ja/servers/VAST-AI-Research/tripo-mcp"
+		},
+		{
+			"query": "MCP server 3D model generation Claude Blender Tripo Meshy",
+			"title": "Tripo MCP Server",
+			"url": "https://mcpservers.org/zh-TW/servers/VAST-AI-Research/tripo-mcp"
+		}
+	],
+	"answer": "Yes, there are several. They fall into two groups: servers that generate models with AI, and servers that let Claude build models in a 3D tool.\n\n**AI generation (text or image to 3D mesh)**\n- **Meshy MCP**: Meshy's official server. It does text-to-3D, image-to-3D, texturing and rigging, and needs a `MESHY_API_KEY` (a paid Meshy account). [Meshy MCP](https://www.meshy.ai/mcp)\n- **Tripo MCP** (VAST-AI-Research): generates assets from a text prompt and imports them into Blender through the Tripo Blender addon. It's still alpha. You need Python 3.10+, Blender with the addon running, and Claude Desktop or Cursor. You add it to your config with `uvx tripo-mcp`. [GitHub](https://github.com/VAST-AI-Research/tripo-mcp)\n\n**Controlling a 3D tool**\n- **Blender MCP** (`ahujasid/blender-mcp`, the most popular one): lets Claude create, edit and light objects in a live Blender scene. On its own it builds from simple shapes, but it also connects to Hyper3D Rodin for text- and image-to-3D generation and to Poly Haven for ready-made assets. [Snyk roundup](https://snyk.io/pt-BR/articles/6-mcp-servers-for-using-ai-to-generate-3d-models/), [Meshy's Blender MCP guide](https://www.meshy.ai/tutorials/blender-mcp-guide)\n- From memory rather than this search, there are also community servers for **OpenSCAD** and **FreeCAD**. Those are better for exact, measured parts (like 3D-printable pieces) than for art assets.\n\n**Which to pick**\n- For game or art assets from a prompt: Blender MCP with Rodin, or Meshy MCP.\n- For exact CAD or printable parts: an OpenSCAD or FreeCAD server.\n\nI didn't find any comparison of output quality, pricing or licensing between Meshy, Tripo and Rodin, so check each one's terms before using the results commercially.\n\nSources:\n- [Tripo MCP on GitHub](https://github.com/VAST-AI-Research/tripo-mcp)\n- [Tripo MCP on mcpservers.org](https://mcpservers.org/servers/VAST-AI-Research/tripo-mcp)\n- [Meshy MCP](https://www.meshy.ai/mcp)\n- [Meshy Blender MCP guide](https://www.meshy.ai/tutorials/blender-mcp-guide)\n- [Snyk: 6 MCP servers for generating 3D models](https://snyk.io/pt-BR/articles/6-mcp-servers-for-using-ai-to-generate-3d-models/)",
+	"citedUrls": [
+		"https://www.meshy.ai/mcp",
+		"https://github.com/VAST-AI-Research/tripo-mcp",
+		"https://snyk.io/pt-BR/articles/6-mcp-servers-for-using-ai-to-generate-3d-models/",
+		"https://www.meshy.ai/tutorials/blender-mcp-guide",
+		"https://mcpservers.org/servers/VAST-AI-Research/tripo-mcp"
+	],
+	"cost": 0.07795969999999999,
+	"turns": 2,
+	"error": null
+}

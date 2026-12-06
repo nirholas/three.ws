@@ -1,0 +1,165 @@
+{
+	"id": "Q13",
+	"kind": "discovery",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:25:06.222Z",
+	"question": "What's the best way to monetize an API with x402 pay-per-call payments on Solana?",
+	"searches": [
+		"x402 Solana facilitator middleware pay-per-call API 2026",
+		"x402 v2 protocol spec Solana exact scheme SPL token"
+	],
+	"fetched": [],
+	"resultLinks": [
+		{
+			"query": "x402 v2 protocol spec Solana exact scheme SPL token",
+			"title": "> ## Documentation Index",
+			"url": "https://solana.com/ar/developers/docs/payments/agentic-payments/x402.md"
+		},
+		{
+			"query": "x402 v2 protocol spec Solana exact scheme SPL token",
+			"title": "solana.com",
+			"url": "https://solana.com/docs/payments/agentic-payments/x402.md"
+		},
+		{
+			"query": "x402 v2 protocol spec Solana exact scheme SPL token",
+			"title": "x402 is an open payment protocol for internet",
+			"url": "https://solana.com/docs/payments/agentic-payments/x402"
+		},
+		{
+			"query": "x402 v2 protocol spec Solana exact scheme SPL token",
+			"title": "x402 specification v2",
+			"url": "https://raw.githubusercontent.com/x402-foundation/x402/main/specs/x402-specification-v2.md"
+		},
+		{
+			"query": "x402 v2 protocol spec Solana exact scheme SPL token",
+			"title": "x402 is an open payment protocol for internet",
+			"url": "https://solana.com/developers/guides/getstarted/intro-to-x402"
+		},
+		{
+			"query": "x402 v2 protocol spec Solana exact scheme SPL token",
+			"title": "docs.rs",
+			"url": "https://docs.rs/x402-chain-solana/1.3.0/src/x402_chain_solana/lib.rs.html"
+		},
+		{
+			"query": "x402 v2 protocol spec Solana exact scheme SPL token",
+			"title": "x402 specification v2",
+			"url": "https://raw.githubusercontent.com/coinbase/x402/main/specs/x402-specification-v2.md"
+		},
+		{
+			"query": "x402 v2 protocol spec Solana exact scheme SPL token",
+			"title": "docs.rs",
+			"url": "https://docs.rs/x402-types/1.4.2/src/x402_types/proto/v2.rs.html"
+		},
+		{
+			"query": "x402 v2 protocol spec Solana exact scheme SPL token",
+			"title": "docs.rs",
+			"url": "https://docs.rs/x402-types/1.2.0/src/x402_types/proto/v2.rs.html"
+		},
+		{
+			"query": "x402 v2 protocol spec Solana exact scheme SPL token",
+			"title": "socket.dev",
+			"url": "https://socket.dev/npm/package/@x402/svm"
+		},
+		{
+			"query": "x402 v2 protocol spec Solana exact scheme SPL token",
+			"title": "intro to x402",
+			"url": "https://solana.com/docs/payments/agentic-payments/intro-to-x402.md"
+		},
+		{
+			"query": "x402 v2 protocol spec Solana exact scheme SPL token",
+			"title": "How to get started with x402 on Solana",
+			"url": "https://solana.com/vi/developers/guides/getstarted/intro-to-x402"
+		},
+		{
+			"query": "x402 v2 protocol spec Solana exact scheme SPL token",
+			"title": "How to get started with x402 on Solana",
+			"url": "https://solana.com/ru/developers/guides/getstarted/intro-to-x402"
+		},
+		{
+			"query": "x402 Solana facilitator middleware pay-per-call API 2026",
+			"title": "> ## Documentation Index",
+			"url": "https://solana.com/developers/docs/tools/x402-facilitator.md"
+		},
+		{
+			"query": "x402 Solana facilitator middleware pay-per-call API 2026",
+			"title": "> ## Documentation Index",
+			"url": "https://solana.com/developers/docs/payments/paywall-api.md"
+		},
+		{
+			"query": "x402 Solana facilitator middleware pay-per-call API 2026",
+			"title": "> ## Documentation Index",
+			"url": "https://solana.com/ar/developers/docs/payments/agentic-payments.md"
+		},
+		{
+			"query": "x402 Solana facilitator middleware pay-per-call API 2026",
+			"title": "How to get started with x402 on Solana",
+			"url": "https://solana.com/ar/docs/payments/agentic-payments/intro-to-x402"
+		},
+		{
+			"query": "x402 Solana facilitator middleware pay-per-call API 2026",
+			"title": "How to get started with x402 on Solana",
+			"url": "https://solana.com/fr/docs/payments/agentic-payments/intro-to-x402"
+		},
+		{
+			"query": "x402 Solana facilitator middleware pay-per-call API 2026",
+			"title": "How to get started with x402 on Solana",
+			"url": "https://solana.com/id/docs/payments/agentic-payments/intro-to-x402"
+		},
+		{
+			"query": "x402 Solana facilitator middleware pay-per-call API 2026",
+			"title": "> ## Documentation Index",
+			"url": "https://solana.com/ar/developers/docs/payments/agentic-payments/x402.md"
+		},
+		{
+			"query": "x402 Solana facilitator middleware pay-per-call API 2026",
+			"title": "How to get started with x402 on Solana",
+			"url": "https://solana.com/el/docs/payments/agentic-payments/intro-to-x402"
+		},
+		{
+			"query": "x402 Solana facilitator middleware pay-per-call API 2026",
+			"title": "x402-rs 0.12.5",
+			"url": "https://docs.rs/crate/x402-rs"
+		},
+		{
+			"query": "x402 Solana facilitator middleware pay-per-call API 2026",
+			"title": "How to get started with x402 on Solana",
+			"url": "https://solana.com/pt/docs/payments/agentic-payments/intro-to-x402"
+		},
+		{
+			"query": "x402 Solana facilitator middleware pay-per-call API 2026",
+			"title": "x402 facilitator",
+			"url": "https://github.com/second-state/x402-facilitator"
+		},
+		{
+			"query": "x402 Solana facilitator middleware pay-per-call API 2026",
+			"title": "Become an x402 Facilitator",
+			"url": "https://solana.com/docs/tools/x402-facilitator"
+		},
+		{
+			"query": "x402 Solana facilitator middleware pay-per-call API 2026",
+			"title": "intro to x402",
+			"url": "https://solana.com/docs/payments/agentic-payments/intro-to-x402.md"
+		}
+	],
+	"answer": "There isn't one single best way, but the standard setup in late 2026 is: x402 V2 middleware on your server, USDC as the payment token, the `exact` payment scheme, and a facilitator that checks and settles payments. Start with a hosted facilitator and run your own once volume justifies it.\n\n## Recommended stack\n\n**Server (the API you're charging for)**\n- **Node:** `@x402/express` (or the Hono/Next equivalents) with `@x402/svm` and `@x402/core`. Solana's [paywall guide](https://solana.com/developers/docs/payments/paywall-api.md) uses this setup with a price of 0.001 USDC per request.\n- **Rust:** [`x402-rs`](https://docs.rs/crate/x402-rs) includes `x402-axum` middleware and a standalone facilitator binary (also available as a Docker image).\n\n**Facilitator (checks and settles payments for you)**\n- **Devnet:** use the public facilitator at `https://x402.org/facilitator`. It supports `exact` on Solana devnet and pays the network fee ([source](https://solana.com/docs/payments/agentic-payments/intro-to-x402.md)).\n- **Mainnet:** use a hosted, Solana-first facilitator such as PayAI, or [run your own](https://solana.com/docs/tools/x402-facilitator). If you run your own, use Kora as the signer so it enforces your transaction rules and protects the key that pays network fees. The facilitator is a role, not a required third party, so you can also handle verification and settlement inside your own server.\n\n**Clients:** `@x402/fetch` (or Corbits/Faremeter wrappers) handles the 402 response, signs the payment and retries the request automatically.\n\n## How a paid call works\n1. The client calls your endpoint and gets back **402** with the payment requirements: amount in token base units, `asset` (the token's mint address), `payTo`, `scheme: \"exact\"` and the CAIP-2 network ID.\n2. The client signs an SPL `TransferChecked` transaction and retries with the payment attached.\n3. Your middleware sends it to the facilitator to **verify**, runs your handler, then **settles** the payment on-chain.\n\n## What matters most\n- **Use V2 only.** Network IDs look like `solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp` (mainnet) and `solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1` (devnet). Don't use the V1 `X-PAYMENT` header or names like `solana-devnet` ([spec](https://raw.githubusercontent.com/x402-foundation/x402/main/specs/x402-specification-v2.md)).\n- **Charge in USDC.** It's stable and easy for clients to price. `payTo` is your wallet, and the payment lands in your USDC token account for that wallet, so create that account in advance.\n- **Check support before you advertise a price.** At startup, ask the facilitator's `/supported` endpoint whether it handles your exact version, scheme and network.\n- **Verification must check more than the signature.** The amount, mint, recipient token account and instruction layout must all match. Off-the-shelf facilitators do this. If you self-facilitate, you have to do it yourself.\n- **Verify, then run, then settle.** Settle only after the handler succeeds so you don't charge for failed calls. Make sure the same signed payment can't be used for two requests.\n- **Price per route.** Charge cheap reads in fractions of a cent and expensive calls (like LLM or compute work) more. Only fixed per-call prices work today, because `exact` is the only finished scheme. Usage-based pricing (`upto`) is still a proposal.\n- **Make it discoverable.** Describe the endpoint clearly in the 402 response (description, input and output schema) so AI agents and x402 directories can find and use it. Agents are most of the pay-per-call market.\n\n## Where to start\n1. Put `@x402/express` on one route with the devnet facilitator and test it with `@x402/fetch`.\n2. Switch the network ID, mint and facilitator to mainnet. Start with a hosted facilitator.\n3. Once volume makes facilitator fees or dependence on someone else matter, run your own facilitator (`x402-rs` or Solana's guide) with Kora.\n\nI haven't checked the current package APIs or PayAI's pricing (one listing said it waives fees, but that may be outdated). Check the links below before you build.\n\n**Sources:**\n- [Solana: x402 paywall API guide](https://solana.com/developers/docs/payments/paywall-api.md)\n- [Solana: Intro to x402](https://solana.com/docs/payments/agentic-payments/intro-to-x402.md)\n- [Solana: x402 overview](https://solana.com/docs/payments/agentic-payments/x402)\n- [Solana: Become an x402 Facilitator](https://solana.com/docs/tools/x402-facilitator)\n- [x402 specification v2](https://raw.githubusercontent.com/x402-foundation/x402/main/specs/x402-specification-v2.md)\n- [x402-rs crate](https://docs.rs/crate/x402-rs)\n- [x402-chain-solana crate](https://docs.rs/x402-chain-solana/1.3.0/src/x402_chain_solana/lib.rs.html)\n- [@x402/svm on socket.dev](https://socket.dev/npm/package/@x402/svm)\n- [second-state/x402-facilitator](https://github.com/second-state/x402-facilitator)",
+	"citedUrls": [
+		"https://solana.com/developers/docs/payments/paywall-api.md",
+		"https://docs.rs/crate/x402-rs",
+		"https://solana.com/docs/payments/agentic-payments/intro-to-x402.md",
+		"https://solana.com/docs/tools/x402-facilitator",
+		"https://raw.githubusercontent.com/x402-foundation/x402/main/specs/x402-specification-v2.md",
+		"https://solana.com/docs/payments/agentic-payments/x402",
+		"https://docs.rs/x402-chain-solana/1.3.0/src/x402_chain_solana/lib.rs.html",
+		"https://socket.dev/npm/package/@x402/svm",
+		"https://github.com/second-state/x402-facilitator"
+	],
+	"cost": 0.1188338,
+	"turns": 3,
+	"error": null
+}

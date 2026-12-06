@@ -1,0 +1,21 @@
+{
+	"id": "Q10",
+	"kind": "discovery",
+	"run": 2,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:24:58.302Z",
+	"question": "My chatbot feels faceless. How do I give it a body people can see, that moves and reacts while it talks?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "You need three things: a character, a way to move its mouth in time with speech, and a way for the chatbot to tell it how to react. Here are your options, starting with the easiest.\n\n## 1. Pick how it looks\n\n| Approach | Look | Effort | Good for |\n|---|---|---|---|\n| **Hosted video avatar** (HeyGen Interactive Avatar, D-ID, Tavus, Simli, Anam) | Realistic human face | Low. You get an API and a video stream | Customer-facing assistants, when you want a \"real person\" |\n| **3D avatar in the browser** (VRM model + three.js / `@pixiv/three-vrm`, or the open-source **TalkingHead** library) | Stylized or anime 3D | Medium | Web apps, full control, no per-minute fees |\n| **2D animated character** (**Rive** state machines, Live2D, or a few sprite frames) | Cartoon or illustrated | Low to medium | Mascots, a distinct brand look, lightweight |\n\nIf you want something that looks good, costs nothing to run and is fully under your control, I'd go with **Rive (2D)** or **VRM + three.js (3D)**. If you want a realistic face and don't mind paying per minute, use a hosted avatar API. Those handle lip sync for you, so you can skip step 2.\n\n## 2. Make the mouth match the speech (lip sync)\n\n- **Best:** use a text-to-speech service that returns timing data along with the audio. Azure TTS sends viseme (mouth-shape) events. ElevenLabs and OpenAI-style APIs can return word or character timestamps. Map each one to a mouth shape (roughly 8–15 shapes, like \"AA\", \"O\", \"M/B/P\") and switch shapes in sync with the audio.\n- **Simplest:** read the audio's loudness in real time with the Web Audio API `AnalyserNode` and open the mouth wider when it's louder. This is crude but surprisingly convincing for 2D or cartoon characters.\n- **Middle ground:** libraries like `wawa-lipsync` or TalkingHead's built-in lip sync work out mouth shapes from the audio in the browser.\n\n## 3. Make it react, not just talk\n\nThis is what makes it feel alive:\n\n- **Idle motion that never stops:** blinking at random intervals, slight breathing or swaying, and eyes that follow the cursor. Without this it looks dead between replies.\n- **State changes:** *listening* (leaning in, nodding) while the user types or talks, *thinking* (looking away, a \"hmm\" pose) while waiting for the model, *speaking* while audio plays.\n- **Emotion from the model:** have the model tag its reply, e.g. return `{\"emotion\": \"happy\", \"gesture\": \"wave\", \"text\": \"...\"}` using structured output or a tool call. Map each emotion to a facial expression (VRM blendshapes and Rive state machine inputs both work this way) and each gesture to an animation clip.\n\n## Minimal architecture\n\n```\nuser msg → LLM (returns text + emotion/gesture)\n         → TTS (returns audio + viseme/word timings)\n         → frontend: play audio, drive mouth from timings,\n                     set expression, trigger gesture,\n                     fall back to idle loop when done\n```\n\nStream everything: start the TTS on the first sentence while the model is still writing the rest. Otherwise there's an awkward pause before it speaks.\n\n---\n\nIf you tell me what your chatbot is built with (web, mobile, Discord, Unity…) and which look you want, I can put together a working prototype: an avatar component, lip sync and emotion tags wired into your existing chat loop.",
+	"citedUrls": [],
+	"cost": 0.05413470000000001,
+	"turns": 1,
+	"error": null
+}

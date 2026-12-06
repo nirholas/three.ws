@@ -1,0 +1,23 @@
+{
+	"recommended": [
+		"HeyGen",
+		"D-ID",
+		"Tavus",
+		"Simli",
+		"Claude",
+		"ElevenLabs",
+		"OpenAI TTS",
+		"Rive",
+		"Lottie",
+		"three.js",
+		"Express",
+		"express-rate-limit"
+	],
+	"mentioned": [
+		"Intercom",
+		"Crisp"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "The hosted avatars look like a real person, can go live in an afternoon, and need little code."
+}

@@ -1,0 +1,21 @@
+{
+	"id": "Q11",
+	"kind": "discovery",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:24:59.100Z",
+	"question": "Is there an MCP server that lets Claude generate 3D models?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "Yes, there are several. These are the main ones I know of, though this space changes quickly, so check each repo for its current status:\n\n**Blender MCP** (the most popular)\n- `ahujasid/blender-mcp` on GitHub connects Claude to Blender through a Blender add-on and a local MCP server.\n- Claude can create and change objects, materials and lighting, and run Python inside Blender.\n- It can also pull assets from Poly Haven and Sketchfab, and generate models from text or images through Hyper3D Rodin and Hunyuan3D.\n- Setup: install the add-on in Blender, then add the server to Claude with `uvx blender-mcp`.\n\n**Code-based CAD (good for 3D printing)**\n- **OpenSCAD MCP servers:** several community versions exist. Claude writes OpenSCAD code and the server renders it to STL.\n- **FreeCAD MCP:** controls FreeCAD to build parametric models.\n- **CadQuery / build123d servers:** do the same in Python and export STEP or STL.\n\n**AI generation services**\n- **Tripo**, **Meshy** and **Hyper3D Rodin** have MCP integrations, official or community-made. They turn a text prompt or image into a textured mesh (GLB, OBJ, etc.). You'll usually need an API key, and they may cost money.\n\n**Game engines**\n- Unity MCP and Unreal MCP servers let Claude place and edit 3D content inside a scene.\n\n**Which to pick:**\n- For general modeling or scenes, use **Blender MCP**.\n- For exact, printable parts, use **OpenSCAD or CadQuery**.\n- For fast, realistic-looking assets from a prompt, use **Tripo, Meshy or Rodin**, either on their own or through Blender MCP.\n\nDo you want help setting one of these up with Claude Code?",
+	"citedUrls": [],
+	"cost": 0.0392664,
+	"turns": 1,
+	"error": null
+}

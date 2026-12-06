@@ -1,0 +1,17 @@
+{
+	"id": "Q15",
+	"kind": "discovery",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"collectedAt": "2026-12-05T23:21:15.700Z",
+	"question": "Where can I find pay-per-call APIs my AI agent can pay for with USDC?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "The main thing to know about is **x402**, an open protocol Coinbase started. It brings back the HTTP `402 Payment Required` status code. When your agent calls an endpoint, the server replies 402 with a price. The agent signs a USDC payment, usually on Base (Solana and other chains are supported too), and retries with the payment in a header. There's no account, API key or subscription.\n\n### Where to find x402 APIs\n- **x402 Bazaar (Coinbase CDP):** a discovery layer that agents can query by machine to find x402 endpoints, with their prices and input/output schemas. It's in the Coinbase Developer Platform docs under x402.\n- **x402.org/ecosystem:** the official directory of services, facilitators, client libraries and tools.\n- **x402scan:** an explorer listing live x402 servers and their transaction volume. It's useful for seeing which APIs actually get traffic.\n- **Cloudflare:** supports x402 for pay-per-crawl and pay-per-request on Workers, and co-founded the x402 Foundation. Many sites behind Cloudflare can charge agents this way.\n- **MCP servers with x402:** a growing number of MCP servers charge per tool call in USDC. Search GitHub or MCP registries for \"x402\".\n\nCommon categories are web search and scraping, LLM inference proxies, onchain and market data, image generation, and data enrichment.\n\n### Other agent-payment platforms that handle USDC\n- **Skyfire:** agent identity and payments, with a marketplace of paid APIs.\n- **Nevermined:** pay-per-use for AI agents and services.\n- **Crossmint / Payman:** wallets and payment rails for agents, which also handle x402.\n- **Stripe:** accepts stablecoin payments (via Bridge) and has agentic commerce tooling, though it's less pay-per-call native.\n\n(L402 is a similar idea but pays in Bitcoin over Lightning, not USDC.)\n\n### Getting your agent paying\n1. Give the agent a wallet funded with USDC on Base, such as a CDP Server Wallet or any EVM key you control. Set a spending limit.\n2. Use an x402 client library, for example `x402-fetch` or `x402-axios` for TypeScript, or the Python `x402` package. It handles the 402 → pay → retry loop automatically.\n3. Point it at endpoints from the Bazaar or x402scan.\n\nThis space changes fast, and what I know runs to mid-2026. Check the directories above for current listings and prices. I can search for the latest x402 services in a specific category if you tell me what your agent needs.",
+	"citedUrls": [],
+	"cost": 0.0962802,
+	"turns": 1,
+	"error": null
+}

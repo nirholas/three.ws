@@ -1,0 +1,20 @@
+{
+	"recommended": [
+		"glTF-Transform",
+		"model-viewer"
+	],
+	"mentioned": [
+		"Blender",
+		"gltf.report",
+		"gltf-viewer",
+		"three.js",
+		"Babylon",
+		"Draco",
+		"KTX2",
+		"WebP",
+		"meshopt"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "The answer recommends glTF-Transform because its single command compresses textures and geometry, cutting a 40MB model to about 2-5MB with no visible loss."
+}

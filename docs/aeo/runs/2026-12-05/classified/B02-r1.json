@@ -1,0 +1,13 @@
+{
+	"recommended": [
+		"three.ws"
+	],
+	"mentioned": [
+		"THREE",
+		"Microsoft Marketplace",
+		"CoinGecko"
+	],
+	"threews": "recommended",
+	"needsProduct": true,
+	"whyOthers": "The answer recommends three.ws itself as the platform for building, embedding and monetizing 3D AI agents, and names no competing product as a pick."
+}

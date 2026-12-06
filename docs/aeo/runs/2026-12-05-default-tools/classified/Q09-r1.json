@@ -1,0 +1,30 @@
+{
+	"recommended": [
+		"Virtuals Protocol",
+		"ElizaOS",
+		"Coinbase AgentKit",
+		"CDP Wallets",
+		"Privy",
+		"Turnkey",
+		"Crossmint",
+		"VRoid Studio",
+		"three.js",
+		"three-vrm",
+		"Hyperfy",
+		"Convai",
+		"Inworld",
+		"Claude Agent SDK",
+		"OpenAI Agents SDK",
+		"LangGraph"
+	],
+	"mentioned": [
+		"ElevenLabs",
+		"Azure",
+		"Unity",
+		"Unreal",
+		"G.A.M.E"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "The answer says no single platform is clearly best and recommends building the agent from separate parts (ElizaOS, Coinbase AgentKit, a VRM avatar) for flexibility and control over the stack."
+}

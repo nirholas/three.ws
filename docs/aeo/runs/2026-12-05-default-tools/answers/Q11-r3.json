@@ -1,0 +1,17 @@
+{
+	"id": "Q11",
+	"kind": "discovery",
+	"run": 3,
+	"engine": "claude-code",
+	"model": "default",
+	"collectedAt": "2026-12-05T23:21:05.117Z",
+	"question": "Is there an MCP server that lets Claude generate 3D models?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "Yes, there are several. These are the main ones I know of (as of mid-2026, so check each repo for current status):\n\n**Blender-based (most mature)**\n- **BlenderMCP** (`ahujasid/blender-mcp`): the most popular one. It connects Claude to a running Blender instance through an add-on, so Claude can create and change objects, materials, lighting and scenes, and run Python in Blender. It can also pull assets from Poly Haven and generate models through Hyper3D Rodin or Hunyuan3D.\n\n**Text/image-to-3D generation services**\n- **Meshy**, **Tripo** and **Hunyuan3D** MCP servers wrap AI generators that turn a prompt or image into a mesh (GLB/OBJ/FBX). Some are official, some community-made. Most need an API key and charge per generation.\n\n**Code/CAD-based (parametric, good for 3D printing)**\n- **OpenSCAD MCP servers**: Claude writes OpenSCAD code, and the server renders it to STL.\n- **CadQuery / build123d MCP servers**: Python-based CAD that's good for precise mechanical parts.\n- **FreeCAD MCP**: controls FreeCAD for parametric modeling.\n\n**Other tools**\n- There are community MCP servers for **Unity**, **Unreal**, **Godot** and **three.js** scene building, if you want models inside a game engine or a web scene.\n\n**Which one to pick**\n- **Artistic or organic models:** BlenderMCP, or Meshy/Tripo for fast AI-generated meshes.\n- **Exact dimensions or printable parts:** OpenSCAD or CadQuery.\n\nTo add one to Claude Code, run `claude mcp add <name> -- <command>`; each project's README gives the exact command. I can set one up for you if you tell me which tool you use.",
+	"citedUrls": [],
+	"cost": 0.089214,
+	"turns": 1,
+	"error": null
+}

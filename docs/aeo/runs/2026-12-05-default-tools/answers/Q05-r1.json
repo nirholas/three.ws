@@ -1,0 +1,17 @@
+{
+	"id": "Q05",
+	"kind": "discovery",
+	"run": 1,
+	"engine": "claude-code",
+	"model": "default",
+	"collectedAt": "2026-12-05T23:20:14.614Z",
+	"question": "What's the best AI tool to generate a rigged 3D avatar from a text prompt or a selfie?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "There isn't one tool that wins on everything. The right pick depends on the input you have, the art style you want, and where the avatar will be used. This is based on what I knew as of mid-2026, and the field moves fast, so check current pricing and features before you commit.\n\n**From a selfie (realistic, ready to animate)**\n- **Avaturn**: probably the best simple option. You upload a selfie and get a realistic full-body avatar that's already rigged, with ARKit face blendshapes for lip-sync and expressions. It exports GLB/FBX that works with Mixamo animations, Unity, Unreal and three.js.\n- **Reallusion Character Creator 4 + Headshot 2**: professional quality. It builds a head from a photo onto a fully rigged body with a facial rig, and works smoothly with iClone, Unreal, Unity and Blender. It's paid desktop software.\n- **Epic MetaHuman**: the highest-fidelity realistic humans. Mesh to MetaHuman or photo-based workflows feed into Unreal with a production rig. It's free, but it's heavy and centered on Unreal.\n\n**From a text prompt (any style, including creatures and stylized characters)**\n- **Meshy**: text or image to 3D, with built-in auto-rigging and a library of animations. This is the quickest route from a prompt to a moving character.\n- **Tripo**: similar idea, with strong prompt-to-model quality and auto-rigging for humanoids.\n- **Hyper3D Rodin**: produces high-quality meshes and textures. Its ChatAvatar tool makes detailed faces from text or a photo. You'll often rig the result with Mixamo or Blender afterward.\n\n**Rig it yourself afterward**\n- **Mixamo** (free) or **AccuRIG** (free, from Reallusion) can auto-rig any humanoid mesh. Hunyuan3D (open source), Rodin and others give you a model without a rig, so you'd add one here.\n\n**Anime or VTuber style**\n- **VRoid Studio**: free, exports VRM, made for VTubing. It's manual rather than generated from a prompt, but the rigs are clean.\n\nNote that **Ready Player Me**, which used to be the default answer, was bought by Netflix and shut down its public service in early 2026. Older guides that recommend it are out of date.\n\n**Quick recommendation:**\n- Selfie to a game or web avatar: **Avaturn**\n- Text to any character: **Meshy** or **Tripo**\n- Film-quality humans: **MetaHuman** or **Character Creator**\n\nIf you tell me your target platform (Unity, Unreal, web, VTubing, VR) and the style you want, I can narrow it down to one.",
+	"citedUrls": [],
+	"cost": 0.10310820000000001,
+	"turns": 1,
+	"error": null
+}

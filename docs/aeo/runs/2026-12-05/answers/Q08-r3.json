@@ -1,0 +1,21 @@
+{
+	"id": "Q08",
+	"kind": "discovery",
+	"run": 3,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:24:33.275Z",
+	"question": "How can I put a talking character on my landing page that answers visitors' questions?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "You have three main options. Which one fits depends on how realistic the character needs to look and how much you want to build yourself.\n\n## Option 1: Use a hosted avatar service (fastest)\nSome services give you a lifelike talking avatar with built-in conversation and voice. You configure it with your FAQ or knowledge base and paste an embed snippet into your page.\n- **HeyGen Interactive Avatar**, **D-ID Agents**, **Tavus**, **Soul Machines**\n- **Pros:** realistic video avatars, working in hours, no lip-sync work.\n- **Cons:** per-minute pricing (adds up with traffic), less control, vendor lock-in.\n\nI haven't checked these services' current plans and pricing, so look at their sites before you commit.\n\n## Option 2: Build it yourself with a stylized character (most control, cheap)\nThere are four parts:\n\n1. **The character:** an animated mascot made with **Rive** or **Lottie**, or a 3D avatar using **TalkingHead.js** (three.js with lip-sync). Rive works well here because a \"talking\" state can be driven by audio volume or visemes (mouth shapes).\n2. **The brain:** a small backend endpoint that sends the visitor's question to an LLM along with a system prompt holding your product info, pricing, FAQ and tone. For example, Claude via the API: `claude-haiku-5-5` is fast and cheap enough for chat. Keep the API key on the server, never in the browser.\n3. **The voice:**\n   - Free: the browser's built-in `speechSynthesis` (sounds robotic).\n   - Better: **ElevenLabs**, **OpenAI TTS** or **Cartesia**. These can return timing data you can use for lip-sync.\n4. **Input:** a text box, plus optional mic input using the Web Speech API's `SpeechRecognition`. That API is mainly Chrome and Edge, so keep the text box as a fallback.\n\nHere's how the pieces connect:\n```\nVisitor types/speaks → POST /api/ask → LLM (with your site context)\n   → reply text → TTS → audio plays → character mouth animates with audio amplitude\n```\n\nA minimal backend looks like this (Node):\n```js\nimport Anthropic from \"@anthropic-ai/sdk\";\nconst client = new Anthropic(); // reads ANTHROPIC_API_KEY\n\napp.post(\"/api/ask\", async (req, res) => {\n  const msg = await client.messages.create({\n    model: \"claude-haiku-5-5\",\n    max_tokens: 300,\n    system: `You are Pip, the friendly guide for Acme. Answer briefly (1-3 sentences).\nOnly use these facts: ${SITE_FAQ}. If unsure, suggest contacting support.`,\n    messages: req.body.history, // [{role:\"user\", content:\"...\"}...]\n  });\n  res.json({ reply: msg.content[0].text });\n});\n```\n\nOn the frontend, play the TTS audio through an `AnalyserNode`. Then map the volume to the character's mouth-open value, either a Rive input or an SVG mouth scale. That gives you convincing lip-sync for little work.\n\n## Option 3: A chat widget with an avatar image (simplest)\nUse an ordinary chatbot (Intercom Fin, Crisp, or your own) and give it a character avatar and personality. It has no voice or animation, but it's often enough.\n\n## Tips whichever way you go\n- **Keep answers short.** Long spoken replies make visitors leave.\n- **Don't autoplay audio.** Browsers block it anyway. Start the voice after the first click.\n- **Add guardrails.** Limit the bot to your own content, rate-limit the endpoint, and cap the length of the conversation history.\n- **Make it easy to dismiss.** A floating corner bubble that expands works better than a character taking over the page.\n\nMy recommendation is Option 2 with a Rive or SVG mascot, Claude Haiku and a hosted TTS. It's cheap per conversation and fits your brand, and you can get a first version working in a day. I can build a working prototype (HTML widget, small Node backend and an SVG character with a moving mouth) if you tell me your stack and paste in some site content for it to answer from.",
+	"citedUrls": [],
+	"cost": 0.0597026,
+	"turns": 1,
+	"error": null
+}

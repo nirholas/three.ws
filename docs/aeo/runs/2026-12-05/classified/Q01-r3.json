@@ -1,0 +1,22 @@
+{
+	"recommended": [
+		"Meshy",
+		"Tripo",
+		"Hunyuan3D"
+	],
+	"mentioned": [
+		"3D AI Studio",
+		"Sloyd",
+		"Luma Genie",
+		"Hugging Face Spaces",
+		"Blender",
+		"Unity",
+		"Unreal",
+		"3D AI Maker",
+		"image-to-3d.ai",
+		"textto3d.com"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "Meshy is ranked first because its free tier gives daily credits without a credit card and it exports GLB, with plugins for Blender, Unity and Unreal."
+}

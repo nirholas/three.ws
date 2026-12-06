@@ -1,0 +1,19 @@
+{
+	"recommended": [
+		"Avatar SDK",
+		"Meshy",
+		"Tripo",
+		"3D AI Studio",
+		"VRoid Studio",
+		"Mixamo",
+		"AccuRIG"
+	],
+	"mentioned": [
+		"Ready Player Me",
+		"Rodin",
+		"Hunyuan3D"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "Avatar SDK is the closest match to uploading one photo and getting a rigged avatar back."
+}

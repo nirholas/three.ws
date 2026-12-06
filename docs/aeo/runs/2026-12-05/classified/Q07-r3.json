@@ -1,0 +1,35 @@
+{
+	"recommended": [
+		"TalkingHead",
+		"three.js",
+		"HeyGen",
+		"D-ID",
+		"ElevenLabs",
+		"Azure TTS",
+		"Claude"
+	],
+	"mentioned": [
+		"Tavus",
+		"Simli",
+		"Convai",
+		"Inworld",
+		"UneeQ",
+		"Avaturn",
+		"VRoid Studio",
+		"Character Creator",
+		"Blender",
+		"Mixamo",
+		"Rhubarb",
+		"wawa-lipsync",
+		"Whisper",
+		"Deepgram",
+		"Web Speech API",
+		"OpenAI Realtime",
+		"ElevenLabs Conversational AI",
+		"Vapi",
+		"React Three Fiber"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "For a product you will maintain, the answer favors building on TalkingHead and three.js with your own backend, because that mix gives the best quality, cost and control compared with hosted per-minute vendors."
+}

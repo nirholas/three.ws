@@ -1,0 +1,24 @@
+{
+	"id": "Q04",
+	"kind": "discovery",
+	"run": 2,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:24:03.231Z",
+	"question": "I have photos of a ceramic vase I sell. How can I get a version customers can spin around on my web shop without hiring someone?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "You can do this yourself for little or no money. There are two ways to go, and which one fits depends on what photos you have now.\n\n## Option 1: 360° spin viewer (easiest, looks most like the real thing)\n\nThis is a set of photos taken all the way around the vase. When a customer drags, the viewer flips through them, so it feels like spinning the vase.\n\n**What you need:** 24–72 photos taken at even steps around the vase (every 15° or every 5°). Your current product shots probably won't work, since a few angles aren't enough for a smooth spin.\n\n**How to shoot it:**\n- Use a cheap turntable. A manual lazy Susan with tape marks around the edge works fine, or a motorized photo turntable costs about $30–60.\n- Lock the camera or phone on a tripod. Keep the zoom, focus and exposure fixed for every shot.\n- Light it with soft, diffuse light, like a lightbox or two lamps through white fabric. Glossy glazes show harsh reflections that jump around as the vase turns.\n- Rotate one step, take a shot, and repeat.\n\n**How to put it on your site:**\n- **Free:** [js-cloudimage-360-view](https://github.com/scaleflex/js-cloudimage-360-view), an open-source script. You upload the numbered images and add a few lines of HTML.\n- **Paid or easier:** Sirv, Magic 360, or a 360-viewer app for your platform (Shopify, WooCommerce and others have several).\n\n## Option 2: A real 3D model (customers can spin, zoom, and see it in their room with AR)\n\n**How to make it (photogrammetry):** You scan the vase with a phone app.\n- **Polycam**, **KIRI Engine**, or **RealityScan** (free, from Epic). You walk around the vase or turn it on a turntable, and the app builds the model.\n- On an iPhone or Mac, Apple's Object Capture does the same thing.\n- Export the model as a **GLB** file.\n\n**How to put it on your site:**\n- **Shopify** supports 3D natively. You upload the GLB as product media, and it gets spinning plus \"view in your space\" AR on phones.\n- **Any other site:** Google's free [`<model-viewer>`](https://modelviewer.dev) component:\n  ```html\n  <script type=\"module\" src=\"https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js\"></script>\n  <model-viewer src=\"vase.glb\" camera-controls auto-rotate ar alt=\"Ceramic vase\"></model-viewer>\n  ```\n\n**A catch with ceramics:** Shiny glazes are hard for scanning apps, because reflections confuse them. Scan on an overcast day or in a lightbox with very soft light. Put a newspaper or a patterned mat under the vase so the app has reference points. Expect to scan a few times before you get a clean result.\n\n## Which should you choose?\n\n- **For handmade ceramics, start with the 360° spin.** It uses real photos, so the glaze, texture and color are exactly right. That matters when people are buying a one-of-a-kind piece. It's also the most reliable method for glossy items.\n- **Choose the 3D model** if you want AR (\"see it on your shelf\") or you're on Shopify, where it's built in.\n- **Skip AI \"photo-to-3D\" tools** (Meshy, Tripo and similar) for this. They can make a model from one or a few photos, but they invent the parts they can't see. You could end up showing a glaze or shape that doesn't match what the customer receives.\n\nIf you tell me which platform your shop runs on (Shopify, Etsy, WooCommerce, Squarespace, or a custom site), I can give you the exact setup steps or write the embed code for you. Note that Etsy doesn't allow custom viewers, so there you'd be limited to a video.",
+	"citedUrls": [
+		"https://github.com/scaleflex/js-cloudimage-360-view",
+		"https://modelviewer.dev"
+	],
+	"cost": 0.0593843,
+	"turns": 1,
+	"error": null
+}

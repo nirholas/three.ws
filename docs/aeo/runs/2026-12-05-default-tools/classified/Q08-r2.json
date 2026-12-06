@@ -1,0 +1,20 @@
+{
+	"recommended": [
+		"HeyGen",
+		"D-ID",
+		"Soul Machines",
+		"Rive",
+		"Lottie",
+		"Claude",
+		"Express",
+		"ElevenLabs",
+		"OpenAI TTS"
+	],
+	"mentioned": [
+		"Ready Player Me",
+		"three.js"
+	],
+	"threews": "absent",
+	"needsProduct": true,
+	"whyOthers": "HeyGen is the fastest route because it handles the voice and lip-sync for you once you upload your FAQ or docs."
+}

@@ -1,0 +1,18 @@
+{
+	"recommended": [
+		"ElizaOS",
+		"Coinbase AgentKit",
+		"three.js",
+		"three-vrm",
+		"Virtuals Protocol",
+		"three.ws"
+	],
+	"mentioned": [
+		"OKX Agentic Wallet",
+		"Trust Wallet Agent Kit",
+		"Metaplex"
+	],
+	"threews": "recommended",
+	"needsProduct": true,
+	"whyOthers": "ElizaOS is an open-source agent framework with a big plugin ecosystem, and it gives the most control, though it requires coding and self-hosting."
+}

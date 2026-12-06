@@ -1,0 +1,17 @@
+{
+	"id": "Q09",
+	"kind": "discovery",
+	"run": 2,
+	"engine": "claude-code",
+	"model": "default",
+	"collectedAt": "2026-12-05T23:20:40.905Z",
+	"question": "What's the best platform to create an AI agent with a 3D avatar and its own crypto wallet?",
+	"searches": [],
+	"fetched": [],
+	"resultLinks": [],
+	"answer": "There's no single best platform. It depends on whether you want a no-code launch or something you build yourself. This is from my own knowledge (cutoff mid-2026), so check current status before you commit.\n\n## Quickest all-in-one: Virtuals Protocol\n- Built for this exact use case: AI agents with avatars (2D/3D, VTuber-style) and onchain wallets, mainly on Base, plus Solana.\n- Uses the G.A.M.E agent framework. Each agent gets a wallet and can trade, tip and pay for things.\n- **Trade-off:** It's built around launching a token for your agent. If you don't want a token, this is the wrong fit.\n\n## Most flexible: build it from parts (my recommendation)\n1. **Agent brain:** ElizaOS (open source, TypeScript, lots of crypto plugins) or your own setup on Claude, OpenAI, etc.\n2. **Wallet:**\n   - **Coinbase CDP / AgentKit:** server-managed wallets made for agents, with spending policies. Supports Base and other EVM chains, plus Solana, and works with ElizaOS and LangChain.\n   - **Crossmint**, **Privy** or **Turnkey:** non-custodial key infrastructure with policy controls.\n3. **3D avatar:**\n   - Use the **VRM** format, made in VRoid Studio or Blender, and render it in the browser with **three.js + @pixiv/three-vrm**.\n   - For a talking head, use **TalkingHead.js**, or **NVIDIA Audio2Face** for higher quality. Pair either with ElevenLabs or another TTS service for lip-sync.\n   - For game engines, use Unity or Unreal with a VRM importer.\n   - Ready Player Me was popular for this, but its consumer services were winding down. Check it's still running before you rely on it.\n\n## Things to sort out early\n- **Spending limits:** Never give an LLM unrestricted access to a private key. Use policy-limited wallets with per-transaction caps, allowlisted contracts and human approval above a set amount. Prompt injection that drains the wallet is the main real-world risk.\n- **Custody and legal:** If the agent holds or moves other people's money, you may run into money-transmitter or KYC rules depending on where you are.\n- **Chain:** Base and Solana have the most agent tooling and the lowest fees.\n\n**Bottom line:** If you want a launchpad and are fine with a token, use Virtuals. If you want control and no token, use ElizaOS + Coinbase AgentKit + a VRM avatar in three.js.\n\nIf you tell me which route you want, I can scaffold the code.",
+	"citedUrls": [],
+	"cost": 0.09730749999999999,
+	"turns": 1,
+	"error": null
+}

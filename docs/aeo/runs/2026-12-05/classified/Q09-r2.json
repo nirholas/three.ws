@@ -1,0 +1,16 @@
+{
+	"recommended": [
+		"AgentKit",
+		"ElizaOS",
+		"Virtuals Protocol"
+	],
+	"mentioned": [
+		"LangChain",
+		"three.js",
+		"@pixiv/three-vrm",
+		"three.ws"
+	],
+	"threews": "mentioned",
+	"needsProduct": true,
+	"whyOthers": "Virtuals Protocol is the no-code option with a built-in smart wallet per agent, but it is built around launching a token for the agent, which is a financial and legal commitment."
+}

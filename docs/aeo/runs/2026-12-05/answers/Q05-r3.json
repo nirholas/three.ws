@@ -1,0 +1,216 @@
+{
+	"id": "Q05",
+	"kind": "discovery",
+	"run": 3,
+	"engine": "claude-code",
+	"model": "default",
+	"tools": [
+		"WebSearch",
+		"WebFetch"
+	],
+	"collectedAt": "2026-12-05T23:24:11.043Z",
+	"question": "What's the best AI tool to generate a rigged 3D avatar from a text prompt or a selfie?",
+	"searches": [
+		"best AI rigged 3D avatar generator from selfie or text prompt 2026",
+		"Meshy Tripo auto rig text to 3D character rigging 2026"
+	],
+	"fetched": [],
+	"resultLinks": [
+		{
+			"query": "best AI rigged 3D avatar generator from selfie or text prompt 2026",
+			"title": "Best AI 3D Character and Avatar Generators in 2026",
+			"url": "https://www.3daistudio.com/blog/best-ai-3d-character-and-avatar-generators-2026"
+		},
+		{
+			"query": "best AI rigged 3D avatar generator from selfie or text prompt 2026",
+			"title": "Creator Tools",
+			"url": "https://news.viverse.com/post/the-must-try-3d-ai-avatar-generators-step-by-step-guide"
+		},
+		{
+			"query": "best AI rigged 3D avatar generator from selfie or text prompt 2026",
+			"title": "Best 3D AI Avatar Generators (2026)",
+			"url": "https://www.codingem.com/best-3d-ai-avatar-generators/"
+		},
+		{
+			"query": "best AI rigged 3D avatar generator from selfie or text prompt 2026",
+			"title": "The 8 best AI avatar generators in 2026",
+			"url": "https://morphic.com/resources/list/best-ai-avatar-generators"
+		},
+		{
+			"query": "best AI rigged 3D avatar generator from selfie or text prompt 2026",
+			"title": "The 8 best AI avatar generators in 2026",
+			"url": "https://morphic.com/resources/tools/best-ai-avatar-generators"
+		},
+		{
+			"query": "best AI rigged 3D avatar generator from selfie or text prompt 2026",
+			"title": "Creator Tools",
+			"url": "https://news.viverse.com/?p=1623"
+		},
+		{
+			"query": "best AI rigged 3D avatar generator from selfie or text prompt 2026",
+			"title": "ZipDo Best List AI Fashion Photography",
+			"url": "https://zipdo.co/best/top-10-best-ai-3d-avatar-generator-of-2026/"
+		},
+		{
+			"query": "best AI rigged 3D avatar generator from selfie or text prompt 2026",
+			"title": "Best 4 Free AI Avatar Creators & Generators: Step-by-step Guide",
+			"url": "https://blog.viverse.com/?p=1623"
+		},
+		{
+			"query": "best AI rigged 3D avatar generator from selfie or text prompt 2026",
+			"title": "8 Best AI 3D Avatar Generators in 2026",
+			"url": "https://www.tripo3d.ai/blog/best-ai-3d-avatar-generators"
+		},
+		{
+			"query": "best AI rigged 3D avatar generator from selfie or text prompt 2026",
+			"title": "AI Generators",
+			"url": "https://www.pixazo.ai/blog/best-ai-avatar-generators"
+		},
+		{
+			"query": "best AI rigged 3D avatar generator from selfie or text prompt 2026",
+			"title": "Best 3D Avatar Creator: From Text or Photo to VR (2026)",
+			"url": "https://hyper3d.ai/blog/3d-avatar-creator"
+		},
+		{
+			"query": "best AI rigged 3D avatar generator from selfie or text prompt 2026",
+			"title": "ai avatar generator",
+			"url": "https://morphed.app/blog/ai-avatar-generator"
+		},
+		{
+			"query": "best AI rigged 3D avatar generator from selfie or text prompt 2026",
+			"title": "GITNUXSOFTWARE ADVICE",
+			"url": "https://gitnux.org/best/top-10-best-ai-3d-avatar-generator-of-2026/"
+		},
+		{
+			"query": "best AI rigged 3D avatar generator from selfie or text prompt 2026",
+			"title": "7 Best AI Avatar Generators in 2026",
+			"url": "https://www.cyberlink.com/blog/app-photo-editing/2812/ai-avatar-generators"
+		},
+		{
+			"query": "best AI rigged 3D avatar generator from selfie or text prompt 2026",
+			"title": "Bester 3D-Avatar-Generator: Von Text oder Foto zu VR (2026)",
+			"url": "https://hyper3d.ai/de/blog/3d-avatar-creator-de"
+		},
+		{
+			"query": "best AI rigged 3D avatar generator from selfie or text prompt 2026",
+			"title": "top 10 best ai 3d avatar generator of 2026",
+			"url": "https://wifitalents.com/best/top-10-best-ai-3d-avatar-generator-of-2026/"
+		},
+		{
+			"query": "best AI rigged 3D avatar generator from selfie or text prompt 2026",
+			"title": "avatar generators",
+			"url": "https://www.producthunt.com/categories/avatar-generators?page=3"
+		},
+		{
+			"query": "best AI rigged 3D avatar generator from selfie or text prompt 2026",
+			"title": "AI Avatar Generator",
+			"url": "https://avatarsdk.com/ai-avatar-generator/"
+		},
+		{
+			"query": "Meshy Tripo auto rig text to 3D character rigging 2026",
+			"title": "Building Game-Ready 3D Assets Fast: The Best AI Generators for Production Workflows in 2026",
+			"url": "https://levelup.gitconnected.com/building-game-ready-3d-assets-fast-the-best-ai-generators-for-production-workflows-in-2026-f1f725ff5df0"
+		},
+		{
+			"query": "Meshy Tripo auto rig text to 3D character rigging 2026",
+			"title": "character auto rigging workflow",
+			"url": "https://www.meshy.ai/th/tutorials/character-auto-rigging-workflow"
+		},
+		{
+			"query": "Meshy Tripo auto rig text to 3D character rigging 2026",
+			"title": "AI CHARACTER RIGGING",
+			"url": "https://www.meshy.ai/use-cases/free-game-assets/character-rigging"
+		},
+		{
+			"query": "Meshy Tripo auto rig text to 3D character rigging 2026",
+			"title": "AI Rigging",
+			"url": "https://www.meshy.ai/features/ai-auto-rigging"
+		},
+		{
+			"query": "Meshy Tripo auto rig text to 3D character rigging 2026",
+			"title": "auto rigging",
+			"url": "https://www.meshy.ai/3d-glossary/auto-rigging"
+		},
+		{
+			"query": "Meshy Tripo auto rig text to 3D character rigging 2026",
+			"title": "チュートリアルガイド",
+			"url": "https://www.meshy.ai/ja/tutorials/character-auto-rigging-workflow"
+		},
+		{
+			"query": "Meshy Tripo auto rig text to 3D character rigging 2026",
+			"title": "Руководство по учебникам",
+			"url": "https://www.meshy.ai/ru/tutorials/character-auto-rigging-workflow"
+		},
+		{
+			"query": "Meshy Tripo auto rig text to 3D character rigging 2026",
+			"title": "RIGGING WATAK AI",
+			"url": "https://www.meshy.ai/ms/use-cases/free-game-assets/character-rigging"
+		},
+		{
+			"query": "Meshy Tripo auto rig text to 3D character rigging 2026",
+			"title": "docs.meshy.ai",
+			"url": "https://docs.meshy.ai/webapp/guides/3d-model/rigging"
+		},
+		{
+			"query": "Meshy Tripo auto rig text to 3D character rigging 2026",
+			"title": "Посібник з підручників",
+			"url": "https://www.meshy.ai/uk/tutorials/character-auto-rigging-workflow"
+		},
+		{
+			"query": "Meshy Tripo auto rig text to 3D character rigging 2026",
+			"title": "AI CHARACTER RIGGING",
+			"url": "https://www.meshy.ai/ph/use-cases/free-game-assets/character-rigging"
+		},
+		{
+			"query": "Meshy Tripo auto rig text to 3D character rigging 2026",
+			"title": "究極のガイド 2026年版",
+			"url": "https://www.tripo3d.ai/content/ja/guide/the-best-text-to-3d-model-with-rig-tools"
+		},
+		{
+			"query": "Meshy Tripo auto rig text to 3D character rigging 2026",
+			"title": "How to Create a 3D Character from Text in Minutes: AI Tools Replacing Traditional Modeling",
+			"url": "https://www.selfcad.com/blog/how-to-create-a-3d-character-from-text-in-minutes-ai-tools-replacing-traditional-modeling"
+		},
+		{
+			"query": "Meshy Tripo auto rig text to 3D character rigging 2026",
+			"title": "Полное руководство Издание 2026 года",
+			"url": "https://www.tripo3d.ai/content/ru/guide/the-best-text-to-3d-model-with-rig-tools"
+		},
+		{
+			"query": "Meshy Tripo auto rig text to 3D character rigging 2026",
+			"title": "Guide Ultime Édition 2026",
+			"url": "https://www.tripo3d.ai/content/fr/guide/the-best-text-to-3d-model-with-rig-tools"
+		},
+		{
+			"query": "Meshy Tripo auto rig text to 3D character rigging 2026",
+			"title": "Ultimate Guide 2026 Edition",
+			"url": "https://www.tripo3d.ai/content/en/guide/the-best-text-to-3d-model-with-rig-tools"
+		},
+		{
+			"query": "Meshy Tripo auto rig text to 3D character rigging 2026",
+			"title": "StraySparkSTRAY SPARKGAME STUDIO",
+			"url": "https://www.strayspark.studio/blog/ai-auto-rigging-showdown-2026-tripo-meshy-cascadeur-mixamo"
+		},
+		{
+			"query": "Meshy Tripo auto rig text to 3D character rigging 2026",
+			"title": "Featured image of Stop Struggling With 3D Modeling: Tripo AI Promises STL Files From Text or Images (Source: Tripo AI)",
+			"url": "https://all3dp.com/4/stop-struggling-with-3d-modeling-tripo-ai-promises-stl-files-from-text-or-images/"
+		}
+	],
+	"answer": "There isn't one best tool. It depends on what you start from and where the avatar will be used. Most \"best of 2026\" rankings are written by the vendors themselves, so treat the claims below as things to test, not settled facts.\n\n## Recommendations\n\n**From a selfie, if the avatar should look like you:**\n- **Avatar SDK's MetaPerson Creator** is the most direct selfie-to-rigged-avatar option. You upload one photo and get a fully rigged avatar in the browser, in a realistic or cartoon style. The vendor says it works with Mixamo animations.\n- **Ready Player Me** is free and builds a stylized full-body avatar from one selfie. It's good for games and social or VR apps.\n\n**From a text prompt, or for original characters:**\n- **Tripo** is my top pick for going from text to a rigged character in one step. Generation, retopology and one-click rigging all happen in the same interface, and it can also rig non-humanoids like quadrupeds, birds and serpent shapes. An independent UE5/Blender comparison by StraySpark called it the fastest end-to-end option.\n- **Meshy** is a close second. Its humanoid rigs are clean and its animation library is larger than Tripo's. It struggles with characters whose proportions are far from human, and models over about 300k faces need to be remeshed before rigging.\n- **3D AI Studio** takes text or photo input and handles rigging and animation with Mixamo compatibility. It ranks first in its own guide, so take that with some skepticism.\n\n**Anime or VTuber style:** **VRoid Studio** is free and exports VRM. It's an editor, not a prompt-based generator.\n\n## Before you choose\n- **Export formats:** check for FBX, GLB or VRM depending on your engine. Some \"AI avatar\" tools only make 2D or video avatars and can't export a 3D model.\n- **Face rigging:** if you need facial expressions or lip sync, check for blendshapes or visemes. Many auto-riggers only rig the body.\n- **Fallback:** if a generator gives you a good mesh with a bad rig, run the mesh through Mixamo's free auto-rigger instead.\n\n**Quick answer:** use MetaPerson Creator for a rigged avatar that looks like you, Tripo (or Meshy) to rig a character from a text prompt, and VRoid for VTuber avatars.\n\nSources:\n- [3D AI Studio – Best AI 3D Character and Avatar Generators 2026](https://www.3daistudio.com/blog/best-ai-3d-character-and-avatar-generators-2026)\n- [Avatar SDK – AI Avatar Generator](https://avatarsdk.com/ai-avatar-generator/)\n- [Tripo – Best AI 3D Avatar Generators](https://www.tripo3d.ai/blog/best-ai-3d-avatar-generators)\n- [Tripo – Best Text-to-3D Model with Rig Tools (2026)](https://www.tripo3d.ai/content/en/guide/the-best-text-to-3d-model-with-rig-tools)\n- [Meshy – AI Auto Rigging](https://www.meshy.ai/features/ai-auto-rigging)\n- [Meshy Docs – Rigging](https://docs.meshy.ai/webapp/guides/3d-model/rigging)\n- [StraySpark – AI Auto-Rigging Showdown 2026](https://www.strayspark.studio/blog/ai-auto-rigging-showdown-2026-tripo-meshy-cascadeur-mixamo)\n- [Hyper3D – 3D Avatar Creator](https://hyper3d.ai/blog/3d-avatar-creator)\n- [VIVERSE – Must-try 3D AI Avatar Generators](https://news.viverse.com/post/the-must-try-3d-ai-avatar-generators-step-by-step-guide)\n- [Codingem – Best 3D AI Avatar Generators](https://www.codingem.com/best-3d-ai-avatar-generators/)",
+	"citedUrls": [
+		"https://www.3daistudio.com/blog/best-ai-3d-character-and-avatar-generators-2026",
+		"https://avatarsdk.com/ai-avatar-generator/",
+		"https://www.tripo3d.ai/blog/best-ai-3d-avatar-generators",
+		"https://www.tripo3d.ai/content/en/guide/the-best-text-to-3d-model-with-rig-tools",
+		"https://www.meshy.ai/features/ai-auto-rigging",
+		"https://docs.meshy.ai/webapp/guides/3d-model/rigging",
+		"https://www.strayspark.studio/blog/ai-auto-rigging-showdown-2026-tripo-meshy-cascadeur-mixamo",
+		"https://hyper3d.ai/blog/3d-avatar-creator",
+		"https://news.viverse.com/post/the-must-try-3d-ai-avatar-generators-step-by-step-guide",
+		"https://www.codingem.com/best-3d-ai-avatar-generators/"
+	],
+	"cost": 0.1130342,
+	"turns": 3,
+	"error": null
+}
