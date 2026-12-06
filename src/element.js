@@ -2614,8 +2614,10 @@ class Agent3DElement extends HTMLElement {
 			if (agentIdAttr) log.warn('[agent-3d] both src and agent-id provided; using src');
 			// Plain .glb / .gltf URLs are bare bodies, not manifests — treat
 			// them as if `body=` had been set so users don't need to know the
-			// distinction.
-			if (/\.(glb|gltf|gvrm|usd|usda|usdc|usdz)(\?|$)/i.test(src)) {
+			// distinction. An object URL or a model data: URL (a GLB built in
+			// the page, as the splat avatar creator does) has no extension and
+			// is a body too.
+			if (/\.(glb|gltf|gvrm|usd|usda|usdc|usdz)(\?|$)/i.test(src) || /^(blob:|data:model\/)/i.test(src)) {
 				const instructionsAttr = this.getAttribute('instructions');
 				return {
 					spec: 'agent-manifest/0.1',

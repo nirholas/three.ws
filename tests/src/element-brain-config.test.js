@@ -138,3 +138,33 @@ describe('<agent-3d> brain resolution', () => {
 		expect(manifest.brain).toEqual({ provider: 'none' });
 	});
 });
+
+// Regression (2026-12-06): the splat avatar creator shows the GLB it just
+// built through `URL.createObjectURL`, and a blob: URL has no file extension,
+// so `src` sent it to the manifest loader ("Unsupported manifest source:
+// blob:...") and the rigged avatar never appeared.
+describe('<agent-3d> src= with an in-browser model URL', () => {
+	it('treats a blob: object URL as a bare body, not a manifest', async () => {
+		const el = document.createElement('agent-3d');
+		const url = 'blob:http://localhost:3000/7166bfdb-e128-4e8d-a689-9b1607a1ca08';
+		el.setAttribute('src', url);
+		const manifest = await el._resolveManifest();
+		expect(manifest.body).toEqual({ uri: url, format: 'gltf-binary' });
+		expect(manifest.brain).toEqual({ provider: 'none' });
+	});
+
+	it('treats a data:model/gltf-binary URL as a bare body', async () => {
+		const el = document.createElement('agent-3d');
+		const url = 'data:model/gltf-binary;base64,Z2xURgIAAAA=';
+		el.setAttribute('src', url);
+		const manifest = await el._resolveManifest();
+		expect(manifest.body).toEqual({ uri: url, format: 'gltf-binary' });
+	});
+
+	it('still loads an https manifest URL through the manifest loader', async () => {
+		const el = document.createElement('agent-3d');
+		el.setAttribute('src', 'https://example.com/agent.json');
+		const manifest = await el._resolveManifest();
+		expect(manifest.name).toBe('Test');
+	});
+});
