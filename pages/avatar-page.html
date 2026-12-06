@@ -214,6 +214,23 @@
 				background: transparent;
 				--poster-color: transparent;
 			}
+			/* A splat scan avatar plays in <agent-3d> (src/splat-avatar/profile-stage.js). */
+			.av-stage agent-3d.av-splat {
+				position: absolute;
+				inset: 0;
+				display: block;
+				width: 100%;
+				height: 100%;
+			}
+			.av-splat-thought {
+				position: absolute;
+				top: 14%;
+				left: 50%;
+				width: 0;
+				height: 0;
+				z-index: 3;
+				pointer-events: none;
+			}
 			.av-stage-loading {
 				position: absolute;
 				inset: 0;

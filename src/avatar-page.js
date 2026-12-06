@@ -43,6 +43,7 @@ import { agentBodyReadable } from './shared/agent-body-access.js';
 import { renderHomeConfirmation } from './home-confirm-card.js';
 import { GROK_MENU_MODELS, grokMenuModelId } from '../api/_lib/chat-models.js';
 import { wireModelViewerFallback } from './shared/model-viewer-fallback.js';
+import { isSplatAvatarRecord, mountSplatStage, splatStageMarkup } from './splat-avatar/profile-stage.js';
 import { buildEmbedCredit } from '../api/_lib/embed.js';
 import { buildAgentCredit } from './share-panel-builders.js';
 
@@ -595,10 +596,13 @@ function renderShell(glbUrl) {
 			? `<p class="av-by">by <a href="/u/${esc(avatar.owner_username)}">@${esc(avatar.owner_username)}</a></p>`
 			: '';
 
+	// A splat scan plays through <agent-3d>, which mounts its Spark body;
+	// <model-viewer> would show only the GLB's grey proxy mesh.
+	const splat = isSplatAvatarRecord(avatar);
 	$('av-shell').innerHTML = `
 		<div class="av-stage-col">
 			<div class="av-stage" id="av-stage">
-				${glbUrl ? `
+				${glbUrl && splat ? splatStageMarkup({ glbUrl, name: avatar.name }) : glbUrl ? `
 				<div class="av-stage-loading" id="av-stage-loading">Loading 3D model…</div>
 				<model-viewer
 					id="av-viewer"
@@ -636,7 +640,7 @@ function renderShell(glbUrl) {
 				` : bodylessStageHTML()}
 			</div>
 			<div class="av-meta-strip" id="av-meta-strip"${glbUrl ? '' : ' hidden'}>
-				<div class="av-meta-item"><span class="av-meta-key">Format</span><span class="av-meta-val">glTF 2.0</span></div>
+				<div class="av-meta-item"><span class="av-meta-key">Format</span><span class="av-meta-val">${splat ? 'glTF 2.0, Gaussian splat' : 'glTF 2.0'}</span></div>
 				<div class="av-meta-item"><span class="av-meta-key">License</span><span class="av-meta-val" id="av-license">${esc(avatar.attribution?.license || 'Public')}</span></div>
 				<div class="av-meta-item" id="av-size-item" hidden><span class="av-meta-key">Size</span><span class="av-meta-val" id="av-size">—</span></div>
 				<div class="av-meta-item" id="av-vert-item" hidden><span class="av-meta-key">Vertices</span><span class="av-meta-val" id="av-vert">—</span></div>
@@ -846,6 +850,16 @@ function renderShell(glbUrl) {
 
 	wireWalletChips($('av-wallet-row'));
 
+	if (glbUrl && splat) {
+		mountSplatStage({
+			element: $('av-splat'),
+			bar: $('av-anim-bar'),
+			clipsHost: $('av-anim-clips'),
+			toggle: $('av-anim-toggle'),
+			loading: $('av-stage-loading'),
+			loadElement: () => import('./element.js'),
+		});
+	}
 	const viewer = $('av-viewer');
 	viewer?.addEventListener('load', () => {
 		$('av-stage-loading')?.remove();
