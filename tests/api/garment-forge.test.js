@@ -138,7 +138,10 @@ function stagedJob(extra = {}) {
 		job_id: JOB,
 		status: 'done',
 		stage: 'done',
-		owner: USER_ID,
+		// The worker stamps `owner` with the instance that claimed the job;
+		// the person who asked is `requester`.
+		owner: 'garment-forge-00042-abc:1a2b3c4d',
+		requester: USER_ID,
 		prompt: 'a navy crew neck t-shirt',
 		slot: 'top',
 		published: false,
@@ -235,7 +238,7 @@ describe('POST /api/garment-forge: the job it starts', () => {
 			prompt: 'a navy crew neck t-shirt',
 			slot: 'top',
 			publish: 'manual',
-			owner: USER_ID,
+			requester: USER_ID,
 		});
 		expect(sub.auth).toBe('Bearer test-worker-key');
 	});
@@ -251,12 +254,13 @@ describe('GET /api/garment-forge?job=: every end state reads honestly', () => {
 		expect(r.body.mine).toBe(true);
 		expect(r.body.glb_url).toBe(`${BASE}/garment.glb`);
 		expect(r.body).not.toHaveProperty('owner');
+		expect(r.body).not.toHaveProperty('requester');
 	});
 
 	it('a job from a worker that predates staging reports itself as already published', async () => {
 		const legacy = stagedJob();
 		delete legacy.published;
-		delete legacy.owner;
+		delete legacy.requester;
 		worker.jobs[JOB] = legacy;
 		const r = await poll();
 		expect(r.body.published).toBe(true);
@@ -310,7 +314,7 @@ describe('POST /api/garment-forge?job=&action=: publishing is deliberate', () =>
 			previewImageUrl: `${BASE}/thumb.webp`,
 		}));
 		const pub = worker.calls.find((c) => c.path === `/jobs/${JOB}/publish`);
-		expect(pub.body).toEqual({ owner: USER_ID });
+		expect(pub.body).toEqual({ requester: USER_ID });
 	});
 
 	it('keeps a garment the screen blocks out of the wardrobe', async () => {
@@ -333,7 +337,7 @@ describe('POST /api/garment-forge?job=&action=: publishing is deliberate', () =>
 	});
 
 	it('refuses to publish someone else\'s garment', async () => {
-		worker.jobs[JOB] = stagedJob({ owner: 'someone-else' });
+		worker.jobs[JOB] = stagedJob({ requester: 'someone-else' });
 		const r = await act('publish');
 		expect(r.status).toBe(403);
 		expect(worker.calls.some((c) => c.path.endsWith('/publish'))).toBe(false);
@@ -351,7 +355,7 @@ describe('POST /api/garment-forge?job=&action=: publishing is deliberate', () =>
 		const r = await act('discard');
 		expect(r.status).toBe(200);
 		expect(r.body.discarded).toBe(true);
-		expect(worker.calls.find((c) => c.path === `/jobs/${JOB}/discard`).body).toEqual({ owner: USER_ID });
+		expect(worker.calls.find((c) => c.path === `/jobs/${JOB}/discard`).body).toEqual({ requester: USER_ID });
 	});
 
 	it('lets the owner remove a published garment from the wardrobe', async () => {
@@ -360,7 +364,7 @@ describe('POST /api/garment-forge?job=&action=: publishing is deliberate', () =>
 		expect(r.status).toBe(200);
 		expect(r.body.published).toBe(false);
 		expect(r.body.removed).toBe(true);
-		expect(worker.calls.find((c) => c.path === `/jobs/${JOB}/unpublish`).body).toEqual({ owner: USER_ID });
+		expect(worker.calls.find((c) => c.path === `/jobs/${JOB}/unpublish`).body).toEqual({ requester: USER_ID });
 	});
 
 	it('needs an account for every action', async () => {

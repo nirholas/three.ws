@@ -102,7 +102,7 @@ export const toolDefs = [
 					prompt: checked.prompt,
 					slot: checked.slot,
 					publish: 'manual',
-					owner: auth.userId || null,
+					requester: auth.userId || null,
 				}),
 			}, { name: 'garment-worker', timeoutMs: 30_000, attempts: 2, okWhen: () => true }).catch(() => null);
 			if (!res || !res.ok) {

@@ -80,7 +80,7 @@ describe('generate_garment', () => {
 		// Staged for the person to review on an avatar, never listed straight
 		// into the public wardrobe, and owned by the account the agent acts for.
 		expect(JSON.parse(init.body)).toEqual({
-			prompt: 'a red varsity jacket', slot: 'outerwear', publish: 'manual', owner: 'user-1',
+			prompt: 'a red varsity jacket', slot: 'outerwear', publish: 'manual', requester: 'user-1',
 		});
 
 		expect(r.structuredContent).toEqual({
@@ -172,7 +172,7 @@ describe('garment_status', () => {
 	it('sends a staged garment to the person for review instead of calling it published', async () => {
 		fetchMock.mockResolvedValue(
 			jsonResponse({
-				job_id: JOB_ID, status: 'done', published: false, owner: 'user-1', garment_id: 'navy-tee-abc123',
+				job_id: JOB_ID, status: 'done', published: false, owner: 'garment-forge-00042-abc:1a2b3c4d', requester: 'user-1', garment_id: 'navy-tee-abc123',
 				glb_url: 'https://cdn.test/garment.glb', coverage: 0.97, occludes: ['torso'],
 			}),
 		);

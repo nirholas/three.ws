@@ -113,7 +113,7 @@ function publicJob(job, userId) {
 		published: done && job.published !== false && !job.discarded,
 		discarded: Boolean(job.discarded),
 		removed: Boolean(job.removed),
-		mine: Boolean(userId && job.owner && job.owner === userId),
+		mine: Boolean(userId && job.requester && job.requester === userId),
 		glb_url: job.glb_url || null,
 		manifest_url: job.manifest_url || null,
 		thumb_url: job.thumb_url || null,
@@ -174,7 +174,9 @@ async function startJob(req, res, cfg) {
 			prompt: checked.prompt,
 			slot: checked.slot,
 			publish: 'manual',
-			owner: who.user ? who.user.id : null,
+			// `requester`, not `owner`: the worker stamps `owner` with the
+			// instance that claimed the job (workers/garment-forge/job_queue.py).
+			requester: who.user ? who.user.id : null,
 		}),
 	}, { name: WORKER_BREAKER, timeoutMs: GENERATE_TIMEOUT_MS, attempts: 1, okWhen: () => true }).catch(() => null);
 	if (!upstream || !upstream.ok) {
@@ -234,7 +236,7 @@ async function runAction(req, res, cfg, jobId, action) {
 	const job = read.job;
 
 	const userId = who.user?.id || null;
-	if (!userId || !job.owner || job.owner !== userId) {
+	if (!userId || !job.requester || job.requester !== userId) {
 		return json(res, 403, {
 			error: 'not_owner',
 			message: 'Only the person who generated this garment can add it to the wardrobe, discard it or remove it.',
@@ -269,7 +271,7 @@ async function runAction(req, res, cfg, jobId, action) {
 	const upstream = await fetchUpstream(`${cfg.base}/jobs/${jobId}/${ACTIONS[action]}`, {
 		method: 'POST',
 		headers: { authorization: `Bearer ${cfg.key}`, 'content-type': 'application/json' },
-		body: JSON.stringify({ owner: userId }),
+		body: JSON.stringify({ requester: userId }),
 	}, { name: WORKER_BREAKER, timeoutMs: ACTION_TIMEOUT_MS, attempts: 1, okWhen: () => true }).catch(() => null);
 	if (upstream && upstream.status === 409) {
 		const detail = await upstream.json().catch(() => ({}));
