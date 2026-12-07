@@ -418,6 +418,132 @@
 				background: var(--surface-3);
 				color: var(--ink);
 			}
+			.icon-btn:active {
+				transform: translateY(1px);
+			}
+			.icon-btn[disabled] {
+				opacity: 0.35;
+				cursor: not-allowed;
+			}
+			.icon-btn[aria-pressed='true'] {
+				color: var(--accent);
+			}
+			.icon-danger:hover:not([disabled]) {
+				color: var(--danger);
+			}
+			.color-btn {
+				display: inline-grid;
+				place-items: center;
+				position: relative;
+			}
+			.color-btn::before {
+				content: '';
+				width: 12px;
+				height: 12px;
+				border-radius: 50%;
+				background: conic-gradient(#f2a65a, #e5e05a, #5af27a, #5ab0f2, #a65af2, #f25a9a, #f2a65a);
+			}
+			.color-btn input {
+				position: absolute;
+				inset: 0;
+				width: 100%;
+				height: 100%;
+				opacity: 0;
+				cursor: pointer;
+				border: 0;
+				padding: 0;
+			}
+			.color-btn:focus-within {
+				outline: 2px solid var(--accent);
+				outline-offset: 2px;
+			}
+			.btn-sm {
+				font-size: var(--text-sm);
+				padding: 0.35rem 0.75rem;
+			}
+			.parts-head .head-actions {
+				display: inline-flex;
+				align-items: center;
+				gap: var(--space-xs);
+			}
+			.parts-notes {
+				display: flex;
+				flex-direction: column;
+				gap: var(--space-xs);
+				padding: var(--space-xs) var(--space-sm) 0;
+			}
+			.parts-notes:empty {
+				display: none;
+			}
+			.seg-banner {
+				border: 1px solid var(--stroke);
+				border-left: 3px solid var(--ink-dim);
+				border-radius: var(--radius-md);
+				background: var(--surface-2);
+				padding: 0.55rem 0.7rem;
+				font-size: var(--text-sm);
+				line-height: var(--leading-normal);
+				color: var(--ink);
+			}
+			.seg-banner p {
+				margin: 0;
+			}
+			.seg-banner .btn {
+				margin-top: 0.5rem;
+			}
+			.seg-banner[data-kind='single'],
+			.seg-banner[data-kind='info'],
+			.seg-banner[data-kind='filled'] {
+				border-left-color: var(--accent);
+			}
+			.seg-banner[data-kind='ok'] {
+				border-left-color: var(--success);
+			}
+			.seg-banner[data-kind='fallback'],
+			.seg-banner[data-kind='warn'] {
+				border-left-color: var(--warn, #fbbf24);
+			}
+			.seg-banner[data-kind='muted'],
+			.seg-banner[data-kind='edit'] {
+				color: var(--ink-dim);
+				font-size: var(--text-xs);
+			}
+			.parts-foot {
+				margin-top: auto;
+				border-top: 1px solid var(--stroke);
+				padding: var(--space-sm) var(--space-md);
+				display: flex;
+				flex-direction: column;
+				gap: 0.4rem;
+			}
+			.parts-foot .btn {
+				justify-content: center;
+			}
+			.parts-foot p {
+				margin: 0;
+				font-size: var(--text-xs);
+				color: var(--ink-dim);
+				line-height: var(--leading-normal);
+			}
+			.seg-sr-only {
+				position: absolute;
+				width: 1px;
+				height: 1px;
+				padding: 0;
+				margin: -1px;
+				overflow: hidden;
+				clip: rect(0 0 0 0);
+				white-space: nowrap;
+				border: 0;
+			}
+			@media (max-width: 480px) {
+				.viewport-bar .actions {
+					flex-wrap: wrap;
+				}
+				.part-sub {
+					display: none;
+				}
+			}
 
 			/* Notices (empty/error/unconfigured) */
 			.notice {
@@ -538,21 +664,30 @@
 				<div class="panel result is-hidden" id="state-result">
 					<div class="viewport-wrap">
 						<div class="viewport" id="viewport"></div>
-						<span class="tip" aria-hidden="true" data-i18n="segment.drag_to_orbit_click_a_part_to">Drag to orbit · click a part to select</span>
+						<span class="tip" aria-hidden="true" data-i18n="segment.drag_to_orbit_select_keys">Drag to orbit · click a part to select · Del deletes · Ctrl+Z undoes</span>
 						<div class="viewport-bar">
 							<span class="label" id="selection-label" data-i18n="segment.click_a_part_to_inspect">click a part to inspect</span>
 							<div class="actions">
 								<button class="btn btn-ghost" type="button" id="reset-view" data-i18n="segment.reset_view">Reset view</button>
 								<button class="btn btn-ghost" type="button" id="show-all" data-i18n="segment.show_all">Show all</button>
-								<a class="btn btn-ghost" id="download-glb" download data-i18n="segment.download_glb">Download GLB</a>
+								<a class="btn btn-ghost" id="download-glb" download>Download all parts</a>
 							</div>
 						</div>
 					</div>
 					<aside class="parts" aria-label="Parts">
 						<div class="parts-head">
 							<h2 data-i18n-html="segment.parts_0">Parts <span class="count" id="parts-count">0</span></h2>
+							<span class="head-actions">
+								<button class="btn btn-ghost btn-sm" type="button" id="undo" disabled title="Nothing to undo (Ctrl+Z)" data-i18n="segment.undo">Undo</button>
+							</span>
 						</div>
+						<div class="parts-notes" id="parts-notes"></div>
 						<div class="parts-list" id="parts-list" role="list"></div>
+						<div class="parts-foot is-hidden" id="parts-foot">
+							<button class="btn btn-ghost" type="button" id="fill-hidden">Fill hidden surfaces</button>
+							<p id="fill-hidden-note"></p>
+						</div>
+						<p class="seg-sr-only" id="edit-live" aria-live="polite"></p>
 					</aside>
 				</div>
 

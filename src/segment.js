@@ -1,11 +1,17 @@
-// Parts Studio — split a 3D model into selectable, addressable parts.
+// Parts Studio: split a 3D model into selectable, addressable parts.
 //
-// Drives /api/forge-segment: POST a mesh URL to start a segmentation job, poll
-// until it resolves to a segmented GLB (every part is a named node) plus a parts
-// manifest. The result is loaded into a real Three.js scene where each part can
-// be clicked to isolate, toggled for visibility, recoloured for inspection, and
-// exported on its own. Nothing here is faked — the parts, colours, and counts
-// all come from the worker's geometry segmentation.
+// Two routes to parts, light first:
+//   1. /api/forge-segment (workers/segment, CPU) splits at separate shells and
+//      sharp creases in seconds to a couple of minutes. Every split starts here.
+//   2. /api/forge-holopart (workers/model-holopart, GPU) is optional: it takes
+//      those parts and rebuilds the faces each one hid against its neighbours.
+//      It runs only when the user asks, only when the catalog says it is
+//      deployed, and whenever it is down, cold or refuses, the fast parts stay
+//      on screen with a note saying why (src/segment-parts.js).
+//
+// The result loads into a three.js scene where each part can be clicked to
+// select, hidden, isolated, recoloured, deleted and downloaded, every edit with
+// an undo, and the whole edited kit downloads as one GLB with named nodes.
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -13,6 +19,8 @@ import { getMeshoptDecoder } from './viewer/internal.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { loadForgeTools, toolUnavailable } from './forge-tool-availability.js';
+import { summarizeSplit, createPartEdits, completeHiddenSurfaces, usesVertexColors } from './segment-parts.js';
 
 const POLL_INTERVAL_MS = 2000;
 const MAX_POLL_MS = 4 * 60 * 1000;
@@ -46,6 +54,12 @@ const els = {
 	selectionLabel: document.getElementById('selection-label'),
 	errorMessage: document.getElementById('error-message'),
 	retry: document.getElementById('retry'),
+	undo: document.getElementById('undo'),
+	partsNotes: document.getElementById('parts-notes'),
+	partsFoot: document.getElementById('parts-foot'),
+	fillHidden: document.getElementById('fill-hidden'),
+	fillHiddenNote: document.getElementById('fill-hidden-note'),
+	editLive: document.getElementById('edit-live'),
 };
 
 let pollAbort = false;
@@ -55,7 +69,12 @@ let elapsedTimer = null;
 
 let renderer, scene, camera, controls, pmrem, raycaster, pointer;
 let modelRoot = null;
-let parts = []; // { id, name, faceCount, color, object, baseEmissive, visible }
+let parts = []; // { id, name, faceCount, color, object, meshes, baseEmissive }
+let edits = createPartEdits([]);
+let split = null; // { done, manifest, summary, source: 'segment' | 'holopart' }
+let fastSplit = null; // the light split, kept while HoloPart output is on screen
+let tools = null; // forge tool availability (null = unknown, fail open)
+let fillToken = 0;
 let selectedId = null;
 let hoveredId = null;
 let frameRequested = false;
@@ -197,8 +216,15 @@ function loadSegmentedModel(glbUrl, manifest) {
 				modelRoot.traverse((o) => {
 					if (!o.isMesh) return;
 					o.material = o.material.clone();
-					o.material.vertexColors = true;
-					o.material.needsUpdate = true; // force a shader recompile so the per-part tint shows
+					// Only tinted (untextured) parts carry COLOR_0; forcing vertex
+					// colours on a textured part drew it black.
+					o.material.vertexColors = usesVertexColors(o.geometry);
+					o.material.needsUpdate = true;
+					o.userData.look = {
+						color: o.material.color.clone(),
+						map: o.material.map,
+						vertexColors: o.material.vertexColors,
+					};
 					const id = partIdFor(o);
 					if (!byId.has(id)) {
 						const man = manifestById.get(id);
@@ -213,7 +239,6 @@ function loadSegmentedModel(glbUrl, manifest) {
 							object: o,
 							meshes: [o],
 							baseEmissive: o.material.emissive.getHex(),
-							visible: true,
 						});
 					} else {
 						byId.get(id).meshes.push(o);
@@ -267,71 +292,190 @@ function setHover(id) {
 	applyHighlights();
 }
 
-function setPartVisible(id, visible) {
-	const p = parts.find((x) => x.id === id);
-	if (!p) return;
-	p.visible = visible;
-	for (const m of p.meshes) m.visible = visible;
-	if (!visible && selectedId === id) setSelected(id); // deselect a hidden part
-	requestFrame();
+// Push the edit state (hidden, isolated, deleted, recoloured) onto the meshes
+// and the parts list. Every edit goes through createPartEdits so it can undo.
+function applyEdits() {
+	for (const p of parts) {
+		const shown = edits.isShown(p.id);
+		const color = edits.get(p.id)?.color || null;
+		for (const m of p.meshes) {
+			m.visible = shown;
+			paintMesh(m, color);
+		}
+		if (!shown && selectedId === p.id) selectedId = null;
+	}
+	applyHighlights();
+	renderPartsPanel();
+}
+
+// A recolour paints the part one flat colour (texture and tint set aside);
+// clearing it restores the look the worker gave it.
+function paintMesh(m, color) {
+	const look = m.userData.look;
+	if (!look) return;
+	const mat = m.material;
+	const wantMap = color ? null : look.map;
+	const wantVc = color ? false : look.vertexColors;
+	if (mat.map !== wantMap || mat.vertexColors !== wantVc) {
+		mat.map = wantMap;
+		mat.vertexColors = wantVc;
+		mat.needsUpdate = true;
+	}
+	if (color) mat.color.set(color);
+	else mat.color.copy(look.color);
+}
+
+function partName(id) {
+	return parts.find((x) => x.id === id)?.name || id;
+}
+
+function edit(fn) {
+	if (!fn()) return false;
+	applyEdits();
+	announce(edits.undoLabel().replace(/^Undo /, ''));
+	return true;
+}
+
+function announce(text) {
+	if (!els.editLive || !text) return;
+	els.editLive.textContent = `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
 }
 
 function isolate(id) {
-	const onlyThis = parts.every((p) => (p.id === id ? p.visible : !p.visible));
-	for (const p of parts) setPartVisible(p.id, onlyThis ? true : p.id === id);
-	if (!onlyThis) {
+	const wasIsolated = edits.isolatedId() === id;
+	if (edit(() => edits.isolate(id, partName(id))) && !wasIsolated) {
 		selectedId = id;
 		applyHighlights();
+		syncListSelection();
 		updateSelectionLabel();
 	}
-	syncListVisibility();
-	syncListSelection();
 }
 
 function showAll() {
-	for (const p of parts) setPartVisible(p.id, true);
-	syncListVisibility();
+	edit(() => edits.showAll());
+}
+
+function undo() {
+	const label = edits.undo();
+	if (!label) return;
+	applyEdits();
+	announce(`Undid ${label}`);
 }
 
 function updateSelectionLabel() {
 	const p = parts.find((x) => x.id === selectedId);
+	const live = edits.liveIds().length;
 	els.selectionLabel.textContent = p
 		? `${p.name} · ${p.faceCount.toLocaleString()} faces`
-		: `${parts.length} parts · click one to inspect`;
+		: split?.summary.single
+			? 'One continuous surface'
+			: `${live} part${live === 1 ? '' : 's'} · click one to inspect`;
 }
 
 // ── parts panel ───────────────────────────────────────────────────────────────
 
 function renderPartsPanel() {
-	els.partsCount.textContent = `${parts.length}`;
+	const single = Boolean(split?.summary.single);
+	const live = edits.liveIds();
+	els.partsCount.textContent = single ? '1' : `${live.length}`;
+	renderNotes();
 	els.partsList.innerHTML = '';
-	for (const p of parts) {
-		const row = document.createElement('div');
-		row.className = 'part-row';
-		row.dataset.partId = p.id;
-		row.setAttribute('role', 'listitem');
-
-		row.innerHTML = `
-			<button class="part-main" type="button" data-act="select" aria-label="Select ${escapeHtml(p.name)}">
-				<span class="swatch" style="background:${p.color}"></span>
-				<span class="part-text">
-					<span class="part-name">${escapeHtml(p.name)}</span>
-					<span class="part-sub">${p.id} · ${p.faceCount.toLocaleString()} faces</span>
-				</span>
-			</button>
-			<span class="part-actions">
-				<button class="icon-btn" type="button" data-act="isolate" title="Isolate this part" aria-label="Isolate ${escapeHtml(p.name)}">⤢</button>
-				<button class="icon-btn" type="button" data-act="visibility" title="Toggle visibility" aria-label="Toggle visibility of ${escapeHtml(p.name)}" aria-pressed="true">👁</button>
-				<button class="icon-btn" type="button" data-act="download" title="Download this part as GLB" aria-label="Download ${escapeHtml(p.name)}">⭳</button>
-			</span>`;
-
-		row.addEventListener('mouseenter', () => setHover(p.id));
-		row.addEventListener('mouseleave', () => setHover(null));
-		els.partsList.appendChild(row);
+	els.partsList.classList.toggle('is-hidden', single);
+	if (!single) {
+		const lastOne = live.length <= 1;
+		for (const p of parts) {
+			const state = edits.get(p.id);
+			if (!state || state.deleted) continue;
+			const shown = edits.isShown(p.id);
+			const isolated = edits.isolatedId() === p.id;
+			const swatch = state.color || p.color;
+			const name = escapeHtml(p.name);
+			const row = document.createElement('div');
+			row.className = 'part-row';
+			row.dataset.partId = p.id;
+			row.setAttribute('role', 'listitem');
+			row.classList.toggle('is-hidden-part', !shown);
+			row.innerHTML = `
+				<button class="part-main" type="button" data-act="select" aria-label="Select ${name}">
+					<span class="swatch" style="background:${swatch}"></span>
+					<span class="part-text">
+						<span class="part-name">${name}</span>
+						<span class="part-sub">${p.id} · ${p.faceCount.toLocaleString()} faces</span>
+					</span>
+				</button>
+				<span class="part-actions">
+					<button class="icon-btn" type="button" data-act="isolate" title="${isolated ? 'Show all parts' : 'Isolate this part'}" aria-label="${isolated ? 'Show all parts' : `Isolate ${name}`}" aria-pressed="${isolated}">⤢</button>
+					<button class="icon-btn" type="button" data-act="visibility" title="${shown ? 'Hide' : 'Show'} this part" aria-label="${shown ? 'Hide' : 'Show'} ${name}" aria-pressed="${!shown}">${shown ? '👁' : '🚫'}</button>
+					<label class="icon-btn color-btn" title="Recolor this part">
+						<input type="color" data-act="recolor" value="${swatch}" aria-label="Recolor ${name}" />
+					</label>
+					${state.color ? `<button class="icon-btn" type="button" data-act="reset-color" title="Restore the original look" aria-label="Restore the original look of ${name}">↺</button>` : ''}
+					<button class="icon-btn icon-danger" type="button" data-act="delete" title="${lastOne ? 'A kit keeps at least one part' : 'Delete this part from the kit'}" aria-label="Delete ${name}" ${lastOne ? 'disabled' : ''}>✕</button>
+					<button class="icon-btn" type="button" data-act="download" title="Download this part as GLB" aria-label="Download ${name}">⭳</button>
+				</span>`;
+			row.addEventListener('mouseenter', () => setHover(p.id));
+			row.addEventListener('mouseleave', () => setHover(null));
+			els.partsList.appendChild(row);
+		}
 	}
 	syncListSelection();
-	syncListVisibility();
 	updateSelectionLabel();
+	syncUndo();
+	syncDownloadAll();
+	syncFillHidden();
+}
+
+function renderNotes() {
+	const box = els.partsNotes;
+	box.innerHTML = '';
+	if (!split) return;
+	const { summary, done, source } = split;
+	const add = (kind, text, action) => {
+		const div = document.createElement('div');
+		div.className = 'seg-banner';
+		div.dataset.kind = kind;
+		const p = document.createElement('p');
+		p.textContent = text;
+		div.appendChild(p);
+		if (action) {
+			const b = document.createElement('button');
+			b.type = 'button';
+			b.className = 'btn btn-ghost btn-sm';
+			b.textContent = action.label;
+			b.addEventListener('click', action.run);
+			div.appendChild(b);
+		}
+		box.appendChild(div);
+	};
+	const creaseAction =
+		els.method.value === 'crease' ? null : { label: 'Try the Crease method', run: () => rerunWith('crease') };
+
+	if (summary.single) {
+		add('single', `${summary.singleNote} The model is shown as it is.`, creaseAction);
+		return;
+	}
+	if (split.fallbackNote) add('fallback', split.fallbackNote);
+	if (source === 'holopart') {
+		add('filled', 'HoloPart filled the hidden surfaces of these parts.', {
+			label: 'Back to the fast split',
+			run: restoreFastSplit,
+		});
+	}
+	if (summary.facesAddUp === true) {
+		add('ok', `All ${summary.sourceFaces.toLocaleString()} faces are accounted for across ${summary.partCount} parts, none missing or doubled.`);
+	} else if (summary.facesAddUp === false && source !== 'holopart') {
+		add('warn', summary.coverageNote);
+	}
+	if (summary.dominantNote) add('info', summary.dominantNote, creaseAction);
+	for (const w of done.warnings || []) add('muted', `Note from the splitter: ${w}.`);
+	const deleted = edits.deletedCount();
+	const recolored = parts.filter((p) => edits.get(p.id)?.color && !edits.get(p.id)?.deleted).length;
+	if (deleted || recolored) {
+		const bits = [];
+		if (deleted) bits.push(`${deleted} deleted`);
+		if (recolored) bits.push(`${recolored} recolored`);
+		add('edit', `Edited kit: ${bits.join(', ')}. Download edited kit saves it this way; Undo steps back.`);
+	}
 }
 
 function syncListSelection() {
@@ -340,17 +484,23 @@ function syncListSelection() {
 	}
 }
 
-function syncListVisibility() {
-	for (const row of els.partsList.querySelectorAll('.part-row')) {
-		const p = parts.find((x) => x.id === row.dataset.partId);
-		if (!p) continue;
-		row.classList.toggle('is-hidden-part', !p.visible);
-		const eye = row.querySelector('[data-act="visibility"]');
-		if (eye) {
-			eye.textContent = p.visible ? '👁' : '🚫';
-			eye.setAttribute('aria-pressed', String(p.visible));
-		}
-	}
+function syncUndo() {
+	const can = edits.canUndo();
+	els.undo.disabled = !can;
+	const label = can ? edits.undoLabel() : 'Nothing to undo';
+	els.undo.title = `${label} (Ctrl+Z)`;
+	els.undo.setAttribute('aria-label', label);
+}
+
+function syncDownloadAll() {
+	if (!split) return;
+	const pristine = edits.isPristine();
+	els.downloadGlb.textContent = split.summary.single ? 'Download GLB' : pristine ? 'Download all parts' : 'Download edited kit';
+	els.downloadGlb.href = split.done.result_url;
+	els.downloadGlb.setAttribute('download', `${safeFileName(split.source === 'holopart' ? 'parts-filled' : 'parts')}.glb`);
+	els.downloadGlb.title = pristine
+		? 'Every part as a named node in one GLB'
+		: 'The parts you kept, with your colors, as named nodes in one GLB';
 }
 
 // Per-part export — clone the part's geometry/material into a fresh scene and
@@ -375,7 +525,41 @@ function downloadPart(id) {
 			const blob = new Blob([glb], { type: 'model/gltf-binary' });
 			triggerDownload(blob, `${safeFileName(p.name)}.glb`);
 		},
-		(err) => showError(`Export failed: ${err?.message || err}`),
+		(err) => announce(`Export failed: ${err?.message || err}`),
+		{ binary: true },
+	);
+}
+
+// The edited kit: every part not deleted (hidden ones too, hiding is a view),
+// each as a node named by its part id, with recolours baked in.
+function downloadKit() {
+	const exportScene = new THREE.Scene();
+	for (const p of parts) {
+		if (edits.get(p.id)?.deleted) continue;
+		const clones = p.meshes.map((m, i) => {
+			const mat = m.material.clone();
+			mat.emissive.setHex(p.baseEmissive);
+			if (mat.emissiveIntensity !== undefined) mat.emissiveIntensity = 1;
+			const clone = new THREE.Mesh(m.geometry, mat);
+			clone.applyMatrix4(m.matrixWorld);
+			clone.name = p.meshes.length === 1 ? p.id : `${p.id}_${i + 1}`;
+			clone.userData.name = p.name;
+			return clone;
+		});
+		// One node per part, named by its id, like the worker's own GLB.
+		if (clones.length === 1) exportScene.add(clones[0]);
+		else {
+			const group = new THREE.Group();
+			group.name = p.id;
+			group.userData.name = p.name;
+			clones.forEach((c) => group.add(c));
+			exportScene.add(group);
+		}
+	}
+	new GLTFExporter().parse(
+		exportScene,
+		(glb) => triggerDownload(new Blob([glb], { type: 'model/gltf-binary' }), 'parts-edited.glb'),
+		(err) => announce(`Export failed: ${err?.message || err}`),
 		{ binary: true },
 	);
 }
@@ -470,8 +654,22 @@ async function fetchManifest(url) {
 	}
 }
 
+// Put a finished split on screen: the model, a fresh edit history, the notes.
+async function showSplit(done, manifest, source) {
+	const summary = summarizeSplit({ ...done, parts: manifest?.parts || done.parts });
+	initThree();
+	showState('result');
+	await loadSegmentedModel(done.result_url, manifest);
+	edits = createPartEdits(parts.map((p) => p.id));
+	split = { done, manifest, summary, source, fallbackNote: null };
+	selectedId = null;
+	applyEdits();
+}
+
 async function run(meshUrl) {
 	pollAbort = false;
+	fillToken++; // a HoloPart run for the previous model no longer applies
+	fastSplit = null;
 	setBusy(true);
 	els.loadingNote.textContent = 'Fetching and analysing the mesh…';
 	startElapsed();
@@ -486,13 +684,7 @@ async function run(meshUrl) {
 		let manifest = done.parts ? { parts: done.parts } : null;
 		if (!manifest && done.manifest_url) manifest = await fetchManifest(done.manifest_url);
 
-		initThree();
-		showState('result');
-		await loadSegmentedModel(done.result_url, manifest);
-		renderPartsPanel();
-
-		els.downloadGlb.href = done.result_url;
-		els.downloadGlb.setAttribute('download', `${safeFileName('segmented')}.glb`);
+		await showSplit(done, manifest, 'segment');
 		stopElapsed();
 		document.dispatchEvent(
 			new CustomEvent('tws:feature-done', {
@@ -512,6 +704,81 @@ async function run(meshUrl) {
 	}
 }
 
+function rerunWith(method) {
+	els.method.value = method;
+	const url = els.meshUrl.value.trim();
+	if (url.startsWith('https://')) run(url);
+}
+
+// ── heavy route: HoloPart fills hidden surfaces ──────────────────────────────
+
+const FILL_IDLE_NOTE =
+	'HoloPart rebuilds the faces each part hid against its neighbours, so a part stands on its own. ' +
+	'Slower (a few minutes on a GPU) and uses one tool call.';
+const FILL_DOWN_NOTE =
+	'HoloPart, the slower model that fills hidden surfaces, is not running on this server right now. ' +
+	'The parts above come from the fast splitter, with hidden faces left open.';
+
+function syncFillHidden() {
+	const show = Boolean(split) && !split.summary.single && split.source === 'segment' && parts.length > 1;
+	els.partsFoot.classList.toggle('is-hidden', !show);
+	if (!show || els.fillHidden.dataset.busy === '1') return;
+	const down = toolUnavailable(tools, 'holopart');
+	els.fillHidden.disabled = down;
+	els.fillHidden.textContent = 'Fill hidden surfaces';
+	els.fillHiddenNote.textContent = down ? FILL_DOWN_NOTE : FILL_IDLE_NOTE;
+}
+
+async function fillHidden() {
+	if (!split || split.source !== 'segment') return;
+	const token = ++fillToken;
+	const base = split;
+	const started = performance.now();
+	els.fillHidden.dataset.busy = '1';
+	els.fillHidden.disabled = true;
+	const tick = () => {
+		els.fillHidden.textContent = `Filling hidden surfaces… ${Math.floor((performance.now() - started) / 1000)}s`;
+	};
+	tick();
+	const timer = window.setInterval(tick, 1000);
+	els.fillHiddenNote.textContent = 'A cold GPU can take a few minutes to start. You can keep editing the fast parts meanwhile.';
+	let outcome;
+	try {
+		outcome = await completeHiddenSurfaces({
+			meshUrl: base.done.result_url,
+			tools,
+			isCurrent: () => token === fillToken,
+		});
+	} finally {
+		window.clearInterval(timer);
+		delete els.fillHidden.dataset.busy;
+	}
+	if (!outcome || token !== fillToken) return;
+	if (outcome.kind === 'completed') {
+		const data = outcome.data;
+		try {
+			fastSplit = { done: base.done, manifest: base.manifest };
+			await showSplit(data, data.parts ? { parts: data.parts } : await fetchManifest(data.manifest_url), 'holopart');
+			announce('Hidden surfaces filled');
+			return;
+		} catch (err) {
+			outcome = { kind: 'fallback', note: `HoloPart finished but its model could not be loaded (${err.message}). These are the fast parts.` };
+			fastSplit = null;
+			await showSplit(base.done, base.manifest, 'segment');
+		}
+	}
+	if (split) split.fallbackNote = outcome.note;
+	renderPartsPanel();
+	announce('Kept the fast parts');
+}
+
+async function restoreFastSplit() {
+	if (!fastSplit) return;
+	const { done, manifest } = fastSplit;
+	fastSplit = null;
+	await showSplit(done, manifest, 'segment');
+}
+
 function showError(message) {
 	stopElapsed();
 	els.errorMessage.textContent = message;
@@ -528,7 +795,7 @@ function setPointer(e) {
 
 function pick() {
 	raycaster.setFromCamera(pointer, camera);
-	const visibleMeshes = parts.filter((p) => p.visible).flatMap((p) => p.meshes);
+	const visibleMeshes = parts.filter((p) => edits.isShown(p.id)).flatMap((p) => p.meshes);
 	const hits = raycaster.intersectObjects(visibleMeshes, false);
 	return hits.length ? partIdFor(hits[0].object) : null;
 }
@@ -603,6 +870,19 @@ els.retry.addEventListener('click', () => {
 
 els.showAll.addEventListener('click', showAll);
 els.resetView.addEventListener('click', () => modelRoot && frameModel());
+els.undo.addEventListener('click', undo);
+els.fillHidden.addEventListener('click', fillHidden);
+
+// Unedited, the link serves the worker's GLB as is; edited, it exports the kit.
+els.downloadGlb.addEventListener('click', (e) => {
+	if (!split || edits.isPristine()) return;
+	e.preventDefault();
+	downloadKit();
+});
+
+function deletePart(id) {
+	edit(() => edits.remove(id, partName(id)));
+}
 
 // Delegated part-row actions.
 els.partsList.addEventListener('click', (e) => {
@@ -617,28 +897,65 @@ els.partsList.addEventListener('click', (e) => {
 		case 'isolate':
 			isolate(id);
 			break;
-		case 'visibility': {
-			const p = parts.find((x) => x.id === id);
-			if (p) {
-				setPartVisible(id, !p.visible);
-				syncListVisibility();
-			}
+		case 'visibility':
+			edit(() => edits.toggleVisible(id, partName(id)));
 			break;
-		}
+		case 'reset-color':
+			edit(() => edits.resetColor(id, partName(id)));
+			break;
+		case 'delete':
+			deletePart(id);
+			break;
 		case 'download':
 			downloadPart(id);
 			break;
 	}
 });
 
+// Recolour previews live while the picker moves and becomes one undoable edit
+// when the picker closes.
+els.partsList.addEventListener('input', (e) => {
+	if (e.target.dataset?.act !== 'recolor') return;
+	const p = parts.find((x) => x.id === e.target.closest('.part-row')?.dataset.partId);
+	if (!p) return;
+	for (const m of p.meshes) paintMesh(m, e.target.value);
+	requestFrame();
+});
+els.partsList.addEventListener('change', (e) => {
+	if (e.target.dataset?.act !== 'recolor') return;
+	const id = e.target.closest('.part-row')?.dataset.partId;
+	if (id && !edit(() => edits.recolor(id, e.target.value, partName(id)))) applyEdits();
+});
+
 // pointerup is registered on window so a release outside the canvas still ends a drag.
 window.addEventListener('pointerup', onPointerUp);
 
+function typingInField(e) {
+	const t = e.target;
+	return t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+}
+
 document.addEventListener('keydown', (e) => {
-	if (e.key === 'Escape') {
+	if (els.states.result.classList.contains('is-hidden') || typingInField(e)) return;
+	if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+		e.preventDefault();
+		undo();
+	} else if (e.key === 'Escape') {
 		if (selectedId) setSelected(selectedId);
 		else showAll();
+	} else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId) {
+		e.preventDefault();
+		deletePart(selectedId);
+	} else if (e.key.toLowerCase() === 'h' && selectedId && !e.ctrlKey && !e.metaKey) {
+		edit(() => edits.toggleVisible(selectedId, partName(selectedId)));
 	}
+});
+
+// Health first: a tool the catalog says is down is offered as down, not
+// attempted. Unknown (offline catalog) leaves it offered; the endpoint decides.
+loadForgeTools().then((t) => {
+	tools = t;
+	syncFillHidden();
 });
 
 // Deep-link: /segment?mesh=<glb_url> (e.g. from the forge result panel).
