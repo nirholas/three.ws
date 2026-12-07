@@ -333,8 +333,18 @@ function showState(name) {
 	if (name !== 'result' && cinemaOn) setCinema(false);
 }
 
+// The stage is not a live region (it would read every control as it changed),
+// so each step is named once, politely, as it starts.
+const STEP_ORDER = ['image', 'mesh', 'finish'];
+let announcedStep = null;
+
 function setStep(step, state) {
 	if (els.steps[step]) els.steps[step].dataset.state = state;
+	if (state === 'active' && step !== announcedStep && els.steps[step]) {
+		announcedStep = step;
+		const label = els.steps[step].querySelector('span:last-child')?.textContent.trim();
+		if (label) announcePolite(`Step ${STEP_ORDER.indexOf(step) + 1} of ${STEP_ORDER.length}: ${label}`);
+	}
 	// The scanline sweep runs exactly while the mesh step is live.
 	if (step === 'mesh') els.genPreview.classList.toggle('is-reconstructing', state === 'active');
 }
@@ -2434,6 +2444,7 @@ async function run(cfg, { handoff = false } = {}) {
 	const meshLabel = `Generating ${selectedTier} mesh`;
 
 	// Reset the generating panel to its real starting state for this run.
+	announcedStep = null;
 	if (isSketch) {
 		// The drawing IS the reference — no synthesis step, straight to geometry.
 		setStepLabel('image', 'Sketch uploaded');
