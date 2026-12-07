@@ -158,7 +158,7 @@ export async function waitInLine({ first, checkIn, sleep, onState = () => {}, si
 	return 'left';
 }
 
-async function fetchCheckIn(headers, signal) {
+export async function fetchCheckIn(headers, signal) {
 	const res = await fetch(LINE_URL, {
 		headers: { accept: 'application/json', ...headers },
 		credentials: 'same-origin',
@@ -172,7 +172,7 @@ async function fetchCheckIn(headers, signal) {
 
 // Give the place up. keepalive lets it outlive a page that is closing; a lost
 // DELETE only means the place lapses on its own after the server's hold.
-function sendLeave(headers) {
+export function sendLeave(headers) {
 	try {
 		fetch(LINE_URL, { method: 'DELETE', headers, credentials: 'same-origin', keepalive: true }).catch(() => {});
 	} catch {

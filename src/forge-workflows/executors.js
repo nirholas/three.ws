@@ -15,6 +15,8 @@
 
 import { StepError } from './runner.js';
 import { errorFromResponse as mapErrorFromResponse, jobFailedMessage } from './errors.js';
+import { submitHoldingPlace } from './line.js';
+import { fetchCheckIn, sendLeave, wakeableSleep } from '../forge-line-wait.js';
 import { attachTierPass, getAccess, getTierPass } from '../three-access.js';
 import { generateWithModly, MODLY_INSTALL_URL } from '../modly-local.js';
 
@@ -342,7 +344,16 @@ async function generateOnCloud({ params, inputs, signal, progress }) {
 	const stopCrumbs = watchCrumbs(traceId, progress, signal);
 	let res, data;
 	try {
-		({ res, data } = await request('/api/forge', { method: 'POST', body, signal }));
+		// A place in line for the image step is kept, not treated as a refusal:
+		// the step checks in and resubmits on its turn, like the main page.
+		({ res, data } = await submitHoldingPlace({
+			submit: () => request('/api/forge', { method: 'POST', body, signal }),
+			checkIn: (sig) => fetchCheckIn(headers(), sig),
+			leave: () => sendLeave(headers()),
+			sleep: wakeableSleep().sleep,
+			progress,
+			signal,
+		}));
 	} finally {
 		stopCrumbs();
 	}
