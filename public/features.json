@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-07T05:17:54.079Z",
+	"generated_at": "2026-12-07T05:31:55.078Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -1088,7 +1088,7 @@
 				{
 					"path": "/tour/atlas",
 					"title": "Tour Atlas",
-					"description": "Every stop on the guided tour as a real screenshot of the live site, with the feature circled by the tour's own spotlight. Search 263 stops, filter by chapter, read what the guide says about each one, and drop the tour onto any feature in a single click.",
+					"description": "Every stop on the guided tour as a real screenshot of the live site, with the feature circled by the tour's own spotlight. Search 262 stops, filter by chapter, read what the guide says about each one, and drop the tour onto any feature in a single click.",
 					"added": "2026-07-31",
 					"auth": null,
 					"indexable": true,
@@ -2314,18 +2314,6 @@
 					"tags": [],
 					"showcase": false,
 					"priority": 0.7,
-					"job": "make"
-				},
-				{
-					"path": "/nim-forge",
-					"title": "TRELLIS NIM Forge",
-					"description": "Drop in a photo, get a textured 3D model, reconstructed on a self-hosted Microsoft TRELLIS NIM. Single-hop image to GLB.",
-					"added": null,
-					"auth": null,
-					"indexable": false,
-					"tags": [],
-					"showcase": false,
-					"priority": 0.6,
 					"job": "make"
 				},
 				{
@@ -8390,7 +8378,7 @@
 				{
 					"path": "/tutorials/nvidia-nim-self-host",
 					"title": "Tutorial · Run Microsoft TRELLIS on Your Own NVIDIA NIM",
-					"description": "Own the whole 3D pipeline: pull the TRELLIS NIM container onto your own NVIDIA GPU, serve text-to-3D and photo-to-3D yourself, and drive it through the same /api/forge-nim contract three.ws uses in production.",
+					"description": "Own the whole 3D pipeline: pull the TRELLIS NIM container onto your own NVIDIA GPU, serve text-to-3D and photo-to-3D yourself, and drive it through the /api/forge-nim contract behind the three.ws /forge-nim demo.",
 					"added": null,
 					"auth": null,
 					"indexable": true,

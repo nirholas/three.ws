@@ -799,7 +799,7 @@
 				{
 					"path": "/tour/atlas",
 					"title": "Tour Atlas",
-					"description": "Every stop on the guided tour as a real screenshot of the live site, with the feature circled by the tour's own spotlight. Search 263 stops, filter by chapter, read what the guide says about each one, and drop the tour onto any feature in a single click.",
+					"description": "Every stop on the guided tour as a real screenshot of the live site, with the feature circled by the tour's own spotlight. Search 262 stops, filter by chapter, read what the guide says about each one, and drop the tour onto any feature in a single click.",
 					"priority": 0.6,
 					"changefreq": "weekly",
 					"added": "2026-07-31"
@@ -1628,14 +1628,6 @@
 					"description": "Build a custom 3D avatar from scratch. Sculpt the face and body, dress it from the closet, add accessories, and walk it around the stage. No selfie required.",
 					"priority": 0.7,
 					"changefreq": "weekly"
-				},
-				{
-					"path": "/nim-forge",
-					"title": "TRELLIS NIM Forge",
-					"description": "Drop in a photo, get a textured 3D model, reconstructed on a self-hosted Microsoft TRELLIS NIM. Single-hop image to GLB.",
-					"priority": 0.6,
-					"changefreq": "weekly",
-					"indexable": false
 				},
 				{
 					"path": "/avatar-sdk",
@@ -5604,7 +5596,7 @@
 				{
 					"path": "/tutorials/nvidia-nim-self-host",
 					"title": "Tutorial · Run Microsoft TRELLIS on Your Own NVIDIA NIM",
-					"description": "Own the whole 3D pipeline: pull the TRELLIS NIM container onto your own NVIDIA GPU, serve text-to-3D and photo-to-3D yourself, and drive it through the same /api/forge-nim contract three.ws uses in production.",
+					"description": "Own the whole 3D pipeline: pull the TRELLIS NIM container onto your own NVIDIA GPU, serve text-to-3D and photo-to-3D yourself, and drive it through the /api/forge-nim contract behind the three.ws /forge-nim demo.",
 					"priority": 0.8,
 					"changefreq": "monthly"
 				},

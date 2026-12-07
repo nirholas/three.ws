@@ -4,15 +4,15 @@
 	"generatedBy": "scripts/build-tour.mjs from data/pages.json",
 	"title": "The three.ws Guided Tour",
 	"tagline": "A 3D guide walks you through every feature, live, on the real site.",
-	"estimatedMinutes": 100,
-	"stopCount": 263,
+	"estimatedMinutes": 99,
+	"stopCount": 262,
 	"tracks": [
 		{
 			"id": "full",
 			"title": "Full tour",
 			"description": "Every feature, chapter by chapter.",
-			"stopCount": 257,
-			"estimatedMinutes": 100
+			"stopCount": 256,
+			"estimatedMinutes": 99
 		},
 		{
 			"id": "quick",
@@ -138,7 +138,7 @@
 			"path": "/tour/atlas",
 			"section": "main",
 			"title": "Tour Atlas",
-			"narration": "Here's Tour Atlas. Every stop on the guided tour as a real screenshot of the live site, with the feature circled by the tour's own spotlight. Search 263 stops, filter by chapter, read what the guide says about each one, and drop the tour onto any feature in a single click.",
+			"narration": "Here's Tour Atlas. Every stop on the guided tour as a real screenshot of the live site, with the feature circled by the tour's own spotlight. Search 262 stops, filter by chapter, read what the guide says about each one, and drop the tour onto any feature in a single click.",
 			"highlight": false
 		},
 		{
@@ -806,14 +806,6 @@
 				"#as-panel",
 				"#as-stage"
 			]
-		},
-		{
-			"id": "nim-forge",
-			"path": "/nim-forge",
-			"section": "build",
-			"title": "TRELLIS NIM Forge",
-			"narration": "Take a look at TRELLIS NIM Forge. Drop in a photo, get a textured 3D model, reconstructed on a self-hosted Microsoft TRELLIS NIM. Single-hop image to GLB.",
-			"highlight": false
 		},
 		{
 			"id": "pay",

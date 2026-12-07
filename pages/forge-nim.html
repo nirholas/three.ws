@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 	<head>
-		<script>/* three.ws theme boot — no-flash; runtime in /theme-switcher.js */(function(){try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+		<script>/* three.ws theme boot: no-flash; runtime in /theme-switcher.js */(function(){try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<title data-i18n="forge_nim.meta_title">Forge · NIM Self-Host · Image → 3D · three.ws</title>
@@ -638,6 +638,19 @@
 			.state-links a:focus-visible {
 				color: var(--ink);
 			}
+			.state-detail {
+				font-size: var(--text-xs);
+				color: var(--ink-dim);
+				line-height: var(--leading-normal);
+				max-width: 46ch;
+				margin: 0 auto;
+			}
+			a.btn {
+				text-decoration: none;
+			}
+			.btn[hidden] {
+				display: none;
+			}
 			.state-inner code {
 				font-family: var(--font-mono);
 				font-size: 0.92em;
@@ -726,7 +739,7 @@
 								<label class="field-label" data-i18n="forge_nim.quality">Quality</label>
 								<div class="tier" role="group" aria-label="Sampling quality">
 									<button type="button" data-tier="draft" aria-pressed="true" data-i18n="forge_nim.draft_15_steps">Draft · 15 steps</button>
-									<button type="button" data-tier="high" aria-pressed="false" data-i18n="forge_nim.high_40_steps">High · 40 steps</button>
+									<button type="button" data-tier="high" aria-pressed="false" data-i18n="forge_nim.high_50_steps">High · 50 steps</button>
 								</div>
 							</div>
 						</div>
@@ -740,6 +753,7 @@
 							<span class="spinner" id="generate-spinner" hidden aria-hidden="true"></span>
 							<span id="label-image" data-i18n="forge_nim.label_reconstruct">Reconstruct 3D</span>
 							<span id="label-text" hidden data-i18n="forge_nim.label_generate">Generate 3D</span>
+							<span id="label-wait" hidden></span>
 						</button>
 
 						<details class="advanced">
@@ -811,6 +825,11 @@
 										container to reconstruct right here, or set <code>NIM_TRELLIS_URL</code> on the deployment
 										to wire it for everyone.
 									</p>
+									<p id="unconfigured-connected" class="state-detail" data-i18n="forge_nim.unconfigured_connected">
+										When a NIM is connected, this page sends your photo or prompt to its /v1/infer route in one
+										request and shows the textured GLB that comes back: orbit it, open it in AR, or download it.
+										Nothing is stored on three.ws.
+									</p>
 									<div class="state-actions">
 										<button type="button" class="btn btn-ghost" id="set-endpoint" data-i18n="forge_nim.set_endpoint">Set the endpoint</button>
 										<button type="button" class="btn btn-ghost" id="retry-health" hidden data-i18n="forge_nim.retry_check">Retry check</button>
@@ -827,7 +846,10 @@
 								<div class="state-inner">
 									<div class="loader-ring"></div>
 									<h3 id="loading-title" data-i18n="forge_nim.reconstructing">Reconstructing…</h3>
-									<p class="loading-steps" id="loading-steps" data-i18n="forge_nim.post_v1_infer">POST /v1/infer</p>
+									<p class="loading-steps" id="loading-steps" data-i18n="forge_nim.wait_body">
+										One request to /v1/infer. The NIM sends the whole model when it finishes, so there is no
+										partial progress to show. This page waits up to 2 minutes; the timer is real.
+									</p>
 									<div class="elapsed" id="elapsed">0.0s</div>
 									<button type="button" class="btn btn-ghost" id="cancel" style="margin-top: 0.4rem" data-i18n="forge_nim.cancel">Cancel</button>
 								</div>
@@ -843,7 +865,12 @@
 									</svg>
 									<h3 id="error-title" data-i18n="forge_nim.couldn_t_reconstruct">Couldn't reconstruct</h3>
 									<p id="error-msg" data-i18n="forge_nim.something_went_wrong">Something went wrong.</p>
-									<button type="button" class="btn btn-ghost" id="error-retry" style="margin-top: 0.4rem" data-i18n="forge_nim.try_again">Try again</button>
+									<div class="state-actions">
+										<button type="button" class="btn btn-ghost" id="error-retry" data-i18n="forge_nim.try_again">Try again</button>
+										<a class="btn btn-ghost" id="error-signin" href="/login" hidden data-i18n="forge_nim.sign_in">Sign in</a>
+										<a class="btn btn-ghost" id="error-forge" href="/forge" data-i18n="forge_nim.error_hosted_forge">Use the hosted Forge</a>
+									</div>
+									<p class="state-detail" id="error-wait" hidden aria-live="polite"></p>
 								</div>
 							</div>
 						</div>
@@ -867,6 +894,7 @@
 		<script src="/nav.js" defer></script>
 		<script src="/footer.js" defer></script>
 		<script type="module">
+			import { nimFailure, isGlbBytes, formatCountdown } from '/src/forge-nim-failure.js';
 			const $ = (id) => document.getElementById(id);
 
 			const els = {
@@ -886,6 +914,7 @@
 				generate: $('generate'),
 				labelImage: $('label-image'),
 				labelText: $('label-text'),
+				labelWait: $('label-wait'),
 				spinner: $('generate-spinner'),
 				viewer: $('viewer'),
 				stateIdle: $('state-idle'),
@@ -899,6 +928,8 @@
 				errorTitle: $('error-title'),
 				errorMsg: $('error-msg'),
 				errorRetry: $('error-retry'),
+				errorSignin: $('error-signin'),
+				errorWait: $('error-wait'),
 				loadingSteps: $('loading-steps'),
 				elapsed: $('elapsed'),
 				cancel: $('cancel'),
@@ -915,7 +946,10 @@
 				objectUrl: null,
 				abort: null,
 				elapsedTimer: null,
-				stepTimer: null,
+				// A busy NIM, the hourly limit and a timeout each state how long to wait.
+				// Until then Generate and Try again stay disabled and count down.
+				cooldownUntil: 0,
+				cooldownTimer: null,
 				// hasEndpoint gates the whole page: with no NIM wired to the deployment and
 				// no override typed, every POST is a guaranteed 503, so the composer stays
 				// disabled and the stage explains how to point it at a NIM instead.
@@ -944,7 +978,7 @@
 					state.hasEndpoint = Boolean(override);
 					setStatus('down', 'Status unavailable');
 					setUnconfiguredCopy(
-						'The status check could not reach this site’s API, so whether a NIM is wired here is unknown. Retry the check, or paste the base URL of your own TRELLIS NIM to run against it directly.',
+						'The status check could not reach this site's API, so whether a NIM is wired here is unknown. Retry the check, or paste the base URL of your own TRELLIS NIM to run against it directly.',
 						true,
 					);
 					applyEndpointState();
@@ -974,6 +1008,8 @@
 					// so unreachable warns without locking the composer.
 					setStatus('down', override ? 'Ready check failed' : 'NIM unreachable');
 				}
+				// The plain reason (never the address) rides on the pill as a tooltip.
+				els.status.title = d.detail || d.reason || '';
 				applyEndpointState();
 			}
 
@@ -1025,9 +1061,11 @@
 			// Toggling pre-translated nodes keeps every state localized without the script
 			// ever writing copy of its own.
 			function setBusy(busy) {
+				const waiting = !busy && coolingDown();
 				els.spinner.hidden = !busy;
-				els.labelImage.hidden = busy || state.mode !== 'image';
-				els.labelText.hidden = busy || state.mode !== 'text';
+				els.labelImage.hidden = busy || waiting || state.mode !== 'image';
+				els.labelText.hidden = busy || waiting || state.mode !== 'text';
+				els.labelWait.hidden = !waiting;
 			}
 			els.tabImage.addEventListener('click', () => setMode('image'));
 			els.tabText.addEventListener('click', () => setMode('text'));
@@ -1108,10 +1146,54 @@
 			function updateGenerateEnabled() {
 				const hasInput =
 					state.mode === 'image' ? Boolean(state.imageDataUri) : els.prompt.value.trim().length >= 3;
-				els.generate.disabled = !hasInput || !state.hasEndpoint;
-				els.generate.title = state.hasEndpoint
-					? ''
-					: 'No NIM endpoint yet. Add one under "NIM endpoint & wire contract".';
+				els.generate.disabled = !hasInput || !state.hasEndpoint || coolingDown();
+				els.generate.title = !state.hasEndpoint
+					? 'No NIM endpoint yet. Add one under "NIM endpoint & wire contract".'
+					: coolingDown()
+						? 'Waiting out the cooldown the last answer asked for.'
+						: '';
+			}
+
+			// ── Cooldown ──────────────────────────────────────────────────
+			function coolingDown() {
+				return state.cooldownUntil > Date.now();
+			}
+			const retryLabel = els.errorRetry.textContent;
+			function startCooldown(seconds) {
+				clearInterval(state.cooldownTimer);
+				state.cooldownUntil = Date.now() + seconds * 1000;
+				els.errorRetry.dataset.i18nOwned = '1';
+				// Announced once, not per tick: a live region rewritten four times a
+				// second would talk over everything else a screen reader says.
+				const whole = Math.ceil(seconds);
+				els.errorWait.textContent = `Retry unlocks in ${whole < 90 ? `${whole} seconds` : `${Math.ceil(whole / 60)} minutes`}.`;
+				els.errorWait.hidden = false;
+				const tick = () => {
+					const left = (state.cooldownUntil - Date.now()) / 1000;
+					if (left <= 0) {
+						endCooldown();
+						return;
+					}
+					const t = formatCountdown(left);
+					els.errorRetry.textContent = `Try again in ${t}`;
+					els.errorRetry.disabled = true;
+					els.labelWait.textContent = `Wait ${t}`;
+				};
+				tick();
+				state.cooldownTimer = setInterval(tick, 250);
+				setBusy(false);
+				updateGenerateEnabled();
+			}
+			function endCooldown() {
+				clearInterval(state.cooldownTimer);
+				state.cooldownTimer = null;
+				state.cooldownUntil = 0;
+				els.errorRetry.textContent = retryLabel;
+				els.errorRetry.disabled = false;
+				delete els.errorRetry.dataset.i18nOwned;
+				if (!els.errorWait.hidden) els.errorWait.textContent = 'You can try again now.';
+				setBusy(false);
+				updateGenerateEnabled();
 			}
 			updateGenerateEnabled();
 
@@ -1162,40 +1244,33 @@
 			function showRest() {
 				showState(state.hasEndpoint ? 'idle' : 'unconfigured');
 			}
-			function showError(title, msg) {
+			function showError(title, msg, { signInUrl = null } = {}) {
 				els.errorTitle.textContent = title;
 				els.errorMsg.textContent = msg;
+				els.errorSignin.hidden = !signInUrl;
+				if (signInUrl) els.errorSignin.href = `${signInUrl}?next=${encodeURIComponent(location.pathname)}`;
+				els.errorRetry.hidden = Boolean(signInUrl);
 				// This copy is the specific failure, not translatable boilerplate: claim both
 				// nodes so switching language mid-error cannot replace it with the generic line.
 				els.errorTitle.dataset.i18nOwned = '1';
 				els.errorMsg.dataset.i18nOwned = '1';
+				els.errorWait.hidden = true;
+				els.errorWait.textContent = '';
 				showState('error');
 				stopTimers();
 			}
 
 			function startTimers() {
+				// The only clock on this panel is the real elapsed time: the NIM answers
+				// once, so there are no intermediate stages to report.
 				const t0 = performance.now();
 				els.elapsed.textContent = '0.0s';
 				state.elapsedTimer = setInterval(() => {
 					els.elapsed.textContent = ((performance.now() - t0) / 1000).toFixed(1) + 's';
 				}, 100);
-				const steps = [
-					'POST /v1/infer',
-					'sparse structure sampling…',
-					'structured latent sampling…',
-					'decoding mesh + baking texture…',
-					'encoding GLB…',
-				];
-				let i = 0;
-				els.loadingSteps.textContent = steps[0];
-				state.stepTimer = setInterval(() => {
-					i = Math.min(i + 1, steps.length - 1);
-					els.loadingSteps.textContent = steps[i];
-				}, 2600);
 			}
 			function stopTimers() {
 				clearInterval(state.elapsedTimer);
-				clearInterval(state.stepTimer);
 			}
 
 			// ── Generate ──────────────────────────────────────────────────
@@ -1211,6 +1286,7 @@
 					els.setEndpoint.focus();
 					return;
 				}
+				if (coolingDown()) return;
 				generate();
 			});
 			els.cancel.addEventListener('click', () => {
@@ -1220,7 +1296,7 @@
 			});
 
 			async function generate() {
-				if (els.generate.disabled) return;
+				if (els.generate.disabled || coolingDown()) return;
 				const payload = { mode: state.mode, tier: state.tier };
 				if (state.mode === 'image') {
 					if (!state.imageDataUri) return;
@@ -1248,14 +1324,28 @@
 					const d = await r.json().catch(() => ({}));
 					if (!r.ok || !d.ok) {
 						// The API's boundary errors carry the human sentence in
-						// `error_description`; `error` is only the machine code, so reading it
-						// first showed the user a bare `nim_unconfigured` instead of the reason.
-						throw new Error(d.error_description || d.message || d.error || `Request failed (${r.status})`);
+						// `error_description`; `error` is only the machine code. nimFailure
+						// turns status, body and Retry-After into what the visitor reads.
+						const f = nimFailure({
+							status: r.ok ? 502 : r.status,
+							body: d,
+							retryAfter: r.headers.get('retry-after'),
+						});
+						if (f.unconfigured) {
+							state.hasEndpoint = Boolean(els.baseUrl.value.trim());
+							setStatus('off', 'No NIM wired');
+						}
+						showError(f.title, f.message, { signInUrl: f.signInUrl });
+						if (f.waitSeconds > 0) startCooldown(f.waitSeconds);
+						return;
 					}
 					renderResult(d);
 				} catch (err) {
 					if (err.name === 'AbortError') return;
-					showError('Couldn’t reconstruct', err.message || 'Unexpected error.');
+					showError(
+						'Could not reach this site',
+						'The request never got an answer. Check your connection and try again, or make the model on the hosted Forge at /forge.',
+					);
 				} finally {
 					stopTimers();
 					els.generate.disabled = false;
@@ -1267,7 +1357,11 @@
 			function renderResult(d) {
 				// Decode the synchronous { artifacts:[{ base64 }] } GLB into a Blob and
 				// hand it straight to the viewer: the NIM's wire shape, end to end.
-				const bytes = base64ToBytes(d.glb_base64);
+				const bytes = base64ToBytes(d.glb_base64 || '');
+				if (!isGlbBytes(bytes)) {
+					showError('No usable model came back', 'The answer did not contain a GLB model. Try again, or make the model on the hosted Forge at /forge.');
+					return;
+				}
 				const blob = new Blob([bytes], { type: 'model/gltf-binary' });
 				if (state.objectUrl) URL.revokeObjectURL(state.objectUrl);
 				state.objectUrl = URL.createObjectURL(blob);
@@ -1283,6 +1377,7 @@
 					{ t: `${d.mode} → 3D`, cls: 'chip ok' },
 					{ t: `${kb} KB`, cls: 'chip' },
 					{ t: `${secs}s synchronous`, cls: 'chip' },
+					...(d.steps ? [{ t: `${d.steps} steps`, cls: 'chip' }] : []),
 					{ t: d.contract, cls: 'chip' },
 				];
 				for (const c of chips) {

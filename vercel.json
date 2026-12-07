@@ -2191,7 +2191,10 @@
 		},
 		{
 			"src": "/nim-forge/?",
-			"dest": "/nim-forge.html"
+			"status": 308,
+			"headers": {
+				"Location": "/forge-nim"
+			}
 		},
 		{
 			"src": "/scene/?",

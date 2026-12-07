@@ -532,7 +532,7 @@ A 3D guide walks across the live site, points at every feature, and narrates wha
 
 URL: https://three.ws/tour/atlas
 
-Every stop on the guided tour as a real screenshot of the live site, with the feature circled by the tour's own spotlight. Search 263 stops, filter by chapter, read what the guide says about each one, and drop the tour onto any feature in a single click.
+Every stop on the guided tour as a real screenshot of the live site, with the feature circled by the tour's own spotlight. Search 262 stops, filter by chapter, read what the guide says about each one, and drop the tour onto any feature in a single click.
 
 ### Walk Anywhere on the Web
 
@@ -1154,13 +1154,6 @@ Paste any token contract address and get a live, agent-payable x402 endpoint for
 URL: https://three.ws/avatar-studio
 
 Build a custom 3D avatar from scratch. Sculpt the face and body, dress it from the closet, add accessories, and walk it around the stage. No selfie required.
-
-### TRELLIS NIM Forge
-
-URL: https://three.ws/nim-forge
-Indexable: no (excluded from sitemap)
-
-Drop in a photo, get a textured 3D model, reconstructed on a self-hosted Microsoft TRELLIS NIM. Single-hop image to GLB.
 
 ### Avatar SDK
 
@@ -4236,7 +4229,7 @@ The free text-to-3D lane, end to end: what NVIDIA NIM and Microsoft TRELLIS actu
 
 URL: https://three.ws/tutorials/nvidia-nim-self-host
 
-Own the whole 3D pipeline: pull the TRELLIS NIM container onto your own NVIDIA GPU, serve text-to-3D and photo-to-3D yourself, and drive it through the same /api/forge-nim contract three.ws uses in production.
+Own the whole 3D pipeline: pull the TRELLIS NIM container onto your own NVIDIA GPU, serve text-to-3D and photo-to-3D yourself, and drive it through the /api/forge-nim contract behind the three.ws /forge-nim demo.
 
 ### Tutorial · Your First Prompt to 3D in ChatGPT
 
