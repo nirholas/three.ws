@@ -5,6 +5,7 @@ import { resolve, dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LEDGER_REL, RELEASE_FILES, checkPins, readLedger, releasedVersions, sri } from './lib/agent-3d-releases.mjs';
 import { LENS_ENTRIES, LENS_JS_BUDGET_BYTES, firstPaintScripts } from './lib/lens-surfaces.mjs';
+import { FORGE_FIRST_LOAD_BUDGET_GZ, distReader, forgePageIn, measureFirstLoad } from './forge-perf-budget.mjs';
 import { isPrivateDoc } from './lib/private-docs.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -330,6 +331,27 @@ for (const name of LENS_ENTRIES) {
 		ok = false;
 	} else {
 		console.log(`[check-dist] lens page dist/${name}: ${(total / 1024).toFixed(1)} KB gzipped JS across ${scripts.length} file(s), budget ${LENS_JS_BUDGET_BYTES / 1024} KB`);
+	}
+}
+
+// /forge's first load stays under its script budget (scripts/forge-perf-budget.mjs).
+{
+	const page = forgePageIn(distRoot);
+	if (!page) {
+		console.error('[check-dist] MISSING dist/forge.html');
+		ok = false;
+	} else {
+		const r = measureFirstLoad(readFileSync(page, 'utf8'), distReader(distRoot));
+		const missing = r.files.filter((f) => f.missing);
+		for (const f of missing) console.error(`[check-dist] dist/forge.html loads ${f.url}, which is missing from dist/`);
+		if (r.gz > FORGE_FIRST_LOAD_BUDGET_GZ) {
+			console.error(`[check-dist] dist/forge.html loads ${(r.gz / 1024).toFixed(1)} KB of gzipped JS on first load; the budget is ${(FORGE_FIRST_LOAD_BUDGET_GZ / 1024).toFixed(0)} KB. Run node scripts/forge-perf-budget.mjs for the largest files.`);
+			ok = false;
+		} else if (missing.length) {
+			ok = false;
+		} else {
+			console.log(`[check-dist] dist/forge.html: ${(r.gz / 1024).toFixed(1)} KB gzipped JS on first load across ${r.count} file(s), budget ${(FORGE_FIRST_LOAD_BUDGET_GZ / 1024).toFixed(0)} KB`);
+		}
 	}
 }
 

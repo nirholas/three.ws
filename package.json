@@ -578,6 +578,7 @@
 		"lint:ui": "lintapple http://localhost:3000",
 		"lint:ui:core": "node scripts/lint-ui-pages.mjs",
 		"check:dist": "node scripts/check-dist.mjs",
+		"check:forge-perf": "node scripts/forge-perf-budget.mjs",
 		"check:pages": "node scripts/check-pages.mjs",
 		"check:tutorials": "node scripts/sync-tutorial-pages.mjs",
 		"workers:fleet": "node scripts/workers-fleet-status.mjs",

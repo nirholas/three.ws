@@ -82,6 +82,17 @@ Health is real. The UI fetches `/api/forge?health=1` after load and disables any
 
 Generation is a job. `POST /api/forge` returns a `job_id`; the client polls `GET /api/forge?job=<id>` until the status is `done` or `failed`. The lanes that complete inline within one request (free NVIDIA NIM, HuggingFace Spaces, BYOK-sync) can instead answer the POST directly with `status:'done'`, the `glb_url`, and a null `job_id`, and they retry once automatically on a failed result. Because the in-flight job id is written to `localStorage`, closing the tab or navigating away does not lose the generation: returning to Forge within a 30-minute window resumes polling the same job. Finished models for your browser are surfaced from a gallery on load, and a share link always wins over a resume.
 
+### How the page loads
+
+The landing state is a prompt box, an engine picker and a feed, so the first load carries only the code for those. Everything else arrives when it is needed:
+
+- **The model tools** (Refine, Rig, Materials, Iterate, Stylize, Optimize, Segment, Game-ready, Hero clip, Export, Reel, More like this) load as one chunk when the browser is idle after the page loads, or at once when a model appears first (a `?share=` link). `src/forge-tools-loader.js` keeps the latest `forge:model-ready` and any "Refine locally" press, and replays them once the tools are in, so no tool misses the model on screen. A failed download is retried with the next model, and the visitor is told if it happened while they were looking at one.
+- **three.js** loads when someone first reaches for a Refine preset (`src/shared/refine-engine.js`). model-viewer was already loaded on demand (`src/shared/model-viewer-loader.js`).
+- **The wallet** (`src/wallet.js` and the Solana SDK) loads when the browser is idle, or at once on a Connect press, which is not lost: it opens the wallet when the code arrives (`src/forge-wallet-lazy.js`).
+- **The $THREE pay modal** loads when someone pays for a High generation or to keep a file (`src/forge-keep.js`). If that load fails, the visitor is told to check their connection and press again; nothing is charged or released.
+
+`npm run check:forge-perf` (`scripts/forge-perf-budget.mjs`) measures the gzipped script the built page loads before any dynamic import, and `npm run check:dist` fails a build that pushes it past the budget written at the top of that script (240 KB; the page measured 213 KB across 48 scripts on 2026-12-07, down from 598 KB). A change that trips it has put something heavy back on the first load: make it a dynamic import, or raise the budget in the same commit and say why. `--url https://three.ws` measures a live deployment the same way. `tests/forge-first-load.test.js` pins the module graph: no entry statically reaches three.js, a wallet SDK, model-viewer or the model tools.
+
 ### Several photos and generated views
 
 Image-to-3D takes up to four photos of one object (the page's slots: front,
