@@ -315,18 +315,24 @@ GET /api/forge/export-usd?job=<job>
 
 ```
 curl -s -X POST https://three.ws/api/forge/export-usd \
+  -H "authorization: Bearer $THREE_WS_API_KEY" \
   -H 'content-type: application/json' \
   -d '{"id":"1e4c9d74-65e0-4b73-b2d9-f07325c760d6"}'
 ```
 
-No account is needed. Starts are rate limited per IP (`usdExportIp`), polls
-share the 3D status limit. Errors use the platform shape `{ error, message }`:
+Starting an export needs a free three.ws account: a signed-in session, or an API
+key from [/dashboard/api-keys](https://three.ws/dashboard/api-keys) sent as
+`Authorization: Bearer <key>`. Polling a job needs none. Starts are rate limited
+per account (`usdExportIp`, keyed by user), polls share the 3D status limit.
+Errors carry `error` and a sentence for the user (`error_description`, or
+`message` on the sign-in refusal):
 
 | Status | `error` | Meaning |
 |---|---|---|
+| 401 | `sign_in_required` | no session or API key; `sign_in_url` says where to sign in |
 | 400 | `validation_error` | missing or malformed input, a non-public URL, or a model the exporter refused (the message says why, for example a Draco GLB) |
 | 404 | `creation_not_found` / `job_not_found` | no finished public creation with that id, or no such job |
-| 429 | `rate_limited` | too many exports from this IP in the window |
+| 429 | `rate_limited` | too many exports from this account in the window |
 | 502 | `worker_unavailable` | the exporter is not answering; retry in a minute |
 | 503 | `not_configured` | the API service is missing `GCP_USD_EXPORT_URL` or `GCP_RECONSTRUCTION_KEY` |
 
