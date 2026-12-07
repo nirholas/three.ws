@@ -364,10 +364,14 @@ describe('createThrottlePanel', () => {
 describe('both Forge pages use the shared classifier', () => {
 	const read = (p) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), 'utf8');
 
+	it('the shared refusal reader classifies every wait through classifyThrottle', () => {
+		expect(read('../src/forge-submit-refusal.js')).toMatch(/classifyThrottle\(\{ status, body, headers \}\)/);
+	});
+
 	for (const page of ['../src/forge.js', '../src/forge-studio/forge.js']) {
-		it(`${page} routes refusals through classifyThrottle with no 429 branch of its own`, () => {
+		it(`${page} routes refusals through the shared reader with no 429 branch of its own`, () => {
 			const src = read(page);
-			expect(src).toMatch(/classifyThrottle\(/);
+			expect(src).toMatch(/submitRefusal\(res\.status, data, res\.headers\)/);
 			expect(src).not.toMatch(/Generation limit reached/);
 			expect(src).not.toMatch(/res\.status === 429/);
 			expect(src).not.toMatch(/function showRateLimited/);

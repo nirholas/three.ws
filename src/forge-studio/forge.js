@@ -23,10 +23,10 @@ import { uploadForgePhoto } from '../shared/forge-upload-client.js';
 import { resolveDevR2Url } from '../shared/dev-r2-proxy.js';
 import { coldStartLabel } from '../shared/forge-frames.js';
 import { initForgeDestinationPicker, storedForgeDestination } from '../shared/forge-destination-picker.js';
-import { regionRestrictedError, fetchTerritory, applyRegionNote, regionButtonTitle } from '../forge-region.js';
+import { fetchTerritory, applyRegionNote, regionButtonTitle } from '../forge-region.js';
 import { rememberFromResponse } from '../shared/forge-manage-tokens.js';
-import { signedInForUploads, isSignInRequired, renderUploadSignIn, renderCreateSignIn, uploadSignInUrl, UPLOAD_SIGN_IN_SHORT } from '../shared/upload-sign-in.js';
-import { classifyThrottle, createThrottlePanel } from '../forge-throttle.js';
+import { signedInForUploads, accountState, renderUploadSignIn, renderCreateSignIn, uploadSignInUrl, UPLOAD_SIGN_IN_SHORT } from '../shared/upload-sign-in.js';
+import { createThrottlePanel } from '../forge-throttle.js';
 import { forgeErrorFromResponse, forgeJobFailedError, announceForgeError, forgeErrorDescriptor } from '../forge-errors.js';
 import { RESUME_WINDOW_MS, createRunGate, newIdempotencyKey } from '../forge-inflight.js';
 import { createHiddenClock, waitUntilVisible, fetchJobStatus, nextBackoff } from '../shared/resilient-poll.js';
@@ -35,7 +35,8 @@ import { createLaneTimings, describeRange, describeWait, announceFor, formatCloc
 import { createWaitClock } from '../forge-wait-clock.js';
 import { createTabTitle } from '../forge-tab-title.js';
 import { announcePolite } from '../forge-sr.js';
-import { createLineWaiter, lineAnswerFrom } from '../forge-line-wait.js';
+import { createLineWaiter } from '../forge-line-wait.js';
+import { submitRefusal } from '../forge-submit-refusal.js';
 import { PAGE_DEFAULT_ENGINE, PAGE_DEFAULT_TIER, PAGE_DEFAULT_ASPECT, controlStateFor, honoredRequest } from '../forge-control-state.js';
 ensureStateKitStyles();
 //
@@ -1536,112 +1537,13 @@ async function startJob({ prompt, imageUrls, skipValidation, payment }) {
 		body: JSON.stringify(body),
 	});
 	const data = await res.json().catch(() => ({}));
-	// Signed out (or the session expired mid-visit): the account gate refused it.
-	if (isSignInRequired(res.status, data)) {
-		const e = forgeErrorFromResponse(res.status, data);
-		e.kind = 'sign_in';
-		throw e;
-	}
-	// The image step is saturated and this request holds a place in line (429
-	// forge_queued). Read before the throttle classifier below, which would show
-	// a countdown instead of the place. A full line (503 forge_full) is a wait
-	// that classifier describes.
-	const line = lineAnswerFrom(res.status, data);
-	if (line?.kind === 'queued') {
-		const e = new Error(line.message);
-		e.kind = line.kind;
-		e.line = line;
-		throw e;
-	}
-	// The picked engine's model licence excludes this visitor's region (403
-	// region_restricted). Remember it so the picker disables it, and hand the
-	// catch the engines the server named so it hops instead of dead-ending.
-	const regionErr = regionRestrictedError(data);
-	if (regionErr) {
-		if (regionErr.backend) restrictedEngines.add(regionErr.backend);
-		throw regionErr;
-	}
-	// An explicitly picked free engine that could not serve the request (503
-	// provider_busy). Checked before the generic 503 handling below, which would
-	// misfile it. When the server names configured engines that can take the
-	// request, hop to one visibly (the lane_failed path flips the picker and says
-	// so) rather than count down into the same dead lane; otherwise it is the
-	// recoverable high-demand countdown (classifyThrottle below).
-	if (data.error === 'provider_busy' && Array.isArray(data.retry_backends) && data.retry_backends.length) {
-		const e = forgeErrorFromResponse(res.status, data);
-		e.kind = 'lane_failed';
-		e.retryBackends = data.retry_backends;
-		throw e;
-	}
-	// Every wait (a busy provider, our own image-step pacing, the account limit,
-	// the paid daily cap, a transient 503) goes through one shared classifier, so
-	// the page says which it is instead of calling them all "the limit".
-	const throttle = classifyThrottle({ status: res.status, body: data, headers: res.headers });
-	if (throttle) {
-		const e = forgeErrorFromResponse(res.status, data, { retryAfter: throttle.waitSeconds });
-		e.kind = 'throttled';
-		e.throttle = throttle;
-		throw e;
-	}
-	if (res.status === 503 || data.error === 'unconfigured') {
-		const e = forgeErrorFromResponse(res.status, { ...data, error: 'unconfigured' });
-		e.kind = 'unconfigured';
-		throw e;
-	}
-	// Geometry path needs a BYOK key we don't have — a recoverable, designed state.
-	if (data.error === 'needs_key') {
-		const e = forgeErrorFromResponse(res.status, data);
-		e.kind = 'needs_key';
-		e.provider = data.provider;
-		throw e;
-	}
-	if (data.error === 'invalid_key') {
-		const e = forgeErrorFromResponse(res.status, data);
-		e.kind = 'invalid_key';
-		throw e;
-	}
-	if (data.error === 'insufficient_credits') {
-		const e = forgeErrorFromResponse(res.status, data);
-		e.kind = 'credits';
-		throw e;
-	}
-	// Vision pre-check rejected the reference photo (Consumer 1). Recoverable:
-	// the user can swap the photo (Try again) or override (Generate anyway).
-	if (res.status === 422 && data.error === 'image_not_usable') {
-		const e = forgeErrorFromResponse(res.status, data);
-		e.kind = 'not_usable';
-		throw e;
-	}
-	// High-tier hold-to-access gate ($THREE) — a hold-OR-pay 402 (three_hold_required).
-	// Recoverable: the user can hold $THREE (Get $THREE) or drop to Draft/Standard.
-	// Carries the full gate payload (held vs required, usd_to_go, acquire, pay_per_use)
-	// straight to the upsell modal.
-	if (res.status === 402 && data.error === 'three_hold_required') {
-		const e = forgeErrorFromResponse(res.status, data);
-		e.kind = 'hold_required';
-		e.gate = data;
-		throw e;
-	}
-	// Pay-per-use proof was rejected (bad/expired payment) or already spent — both
-	// recoverable by paying again. payment_invalid/expired re-offer Pay; an already
-	// used payment also clears the stale proof so a retry doesn't replay it.
-	if (
-		res.status === 402 &&
-		(data.error === 'payment_invalid' || data.error === 'payment_expired')
-	) {
-		const e = forgeErrorFromResponse(res.status, data);
-		e.kind = 'payment_invalid';
-		e.gate = data;
-		throw e;
-	}
-	if (res.status === 409 && data.error === 'payment_already_used') {
-		const e = forgeErrorFromResponse(res.status, data);
-		e.kind = 'payment_used';
-		e.gate = data;
-		throw e;
-	}
-	if (!res.ok) {
-		throw forgeErrorFromResponse(res.status, data);
+	// What a refusal means is read once for both composers
+	// (src/forge-submit-refusal.js), so /forge and /forge-studio say the same.
+	const refusal = submitRefusal(res.status, data, res.headers);
+	if (refusal) {
+		// A region-excluded engine: remember it so the picker disables it.
+		if (refusal.regionRestricted && refusal.backend) restrictedEngines.add(refusal.backend);
+		throw refusal;
 	}
 	announceFailoverNote(data);
 	return data;
@@ -2296,21 +2198,56 @@ function showError(message, { allowOverride = false, title = null } = {}) {
 	if (els.errorLanes) {
 		els.errorLanes.classList.add('is-hidden');
 		els.errorLanes.innerHTML = '';
+		// showStorageDown relabels this group for its own contents; every other
+		// state that reveals it fills it with engine switches, so reset the name.
+		els.errorLanes.setAttribute('aria-label', 'Retry on another engine');
 	}
 	if (els.retry) els.retry.disabled = false;
 	showState('error');
+	revealStage();
+	// The async flow just landed on an error: put keyboard focus on the primary
+	// recovery action, unless the user is already typing somewhere else.
+	const ax = document.activeElement;
+	if (els.retry && (!ax || ax === document.body || ax === els.generate)) {
+		els.retry.focus({ preventScroll: true });
+	}
+}
+
+// On a stacked (phone) layout the stage sits below the composer, so a failure
+// shown there is invisible until scrolled to. Bring it up only when it is not
+// already in the upper two thirds of the window, and jump instead of animating
+// under prefers-reduced-motion.
+function revealStage() {
+	const el = els.stage;
+	if (!el || typeof el.getBoundingClientRect !== 'function') return;
+	const rect = el.getBoundingClientRect();
+	const viewport = window.innerHeight || document.documentElement.clientHeight || 0;
+	if (!viewport) return;
+	if (rect.top >= 0 && rect.top < viewport * 0.66) return;
+	const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+	el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
 }
 
 // Making a model needs an account (api/forge.js answers 401 sign_in_required).
 // The stage shows why and a sign-in link that returns here, in place of Retry,
 // which could only be refused again.
 function showCreateSignIn() {
-	showError('', { title: 'Sign in to make a 3D model' });
+	const sessionEnded = sessionWasSignedIn;
+	showError('', { title: sessionEnded ? 'Your session ended' : 'Sign in to make a 3D model' });
 	if (els.retry) els.retry.disabled = true;
-	const link = renderCreateSignIn(els.errorMessage);
+	const link = renderCreateSignIn(els.errorMessage, { sessionEnded });
 	const ax = document.activeElement;
 	if (!ax || ax === document.body || ax === els.generate || ax === els.retry) link.focus({ preventScroll: true });
 }
+
+// Whether the visitor had a session when this page loaded. A 401 after that is
+// a session that ended mid-visit, which the sign-in prompt says in those words.
+// The site-wide banner (public/sign-in-watch.js) reads the same flag.
+let sessionWasSignedIn = false;
+accountState().then((state) => {
+	sessionWasSignedIn = state === 'in';
+	if (sessionWasSignedIn) document.documentElement.dataset.sessionSignedIn = '1';
+});
 
 // Asked before the generating panel opens, so a signed-out visitor is never
 // shown progress for a job the server will refuse.
@@ -2324,8 +2261,8 @@ async function requireCreateAccount() {
 // an error, so it must not be a dead end. Alongside Try again, render a
 // one-click button per remaining configured engine: clicking flips the picker
 // (visible switch) and re-runs the same composer inputs, nothing re-entered.
-function showLaneFailed(message, backends) {
-	showError(message || 'That engine hit a snag mid-generation.');
+function showLaneFailed(message, backends, { title = null } = {}) {
+	showError(message || 'That engine hit a snag mid-generation.', { title });
 	if (!els.errorLanes || !lastJob) return;
 	const buttons = (backends || []).filter((id) => ENGINE_LABELS[id] || catalog?.backends?.some((b) => b.id === id));
 	if (!buttons.length) return;
@@ -2347,6 +2284,74 @@ function showLaneFailed(message, backends) {
 		els.errorLanes.appendChild(btn);
 	}
 	els.errorLanes.classList.remove('is-hidden');
+}
+
+// Object storage is rejecting us, so no lane can finish a generation: every one
+// of them has to park a reference image or a finished mesh in the bucket. This
+// is the one failure class where "try another engine" is a lie, so instead of
+// offering it we tell the user plainly what broke, that it is ours and not
+// theirs, and what still works right now: every model they already forged is
+// served from the public CDN and opens, downloads and refines exactly as before.
+// Retry stays, on a live countdown, because a fixed credential recovers within
+// seconds without a redeploy. Same copy as /forge (src/forge.js).
+let storageDownTimer = null;
+function showStorageDown({ retryAfter = 60, message = '' } = {}) {
+	stopElapsed();
+	stopRateLimitCountdown();
+	if (els.generateAnyway) els.generateAnyway.classList.add('is-hidden');
+	if (els.errorTitle) {
+		els.errorTitle.dataset.defaultText ??= els.errorTitle.textContent;
+		els.errorTitle.textContent = 'Our storage is down, not your prompt';
+	}
+	els.errorMessage.classList.remove('upload-sign-in', 'upload-sign-in--panel');
+
+	const canRefineLocally = Boolean(lastShownGlb && els.viewer.getAttribute('src'));
+	if (els.refineLocally) els.refineLocally.classList.toggle('is-hidden', !canRefineLocally);
+
+	// The alternative that genuinely works while the bucket is unreachable. This
+	// row is normally the engine-switch group, so it says what it holds now.
+	if (els.errorLanes) {
+		els.errorLanes.innerHTML = '';
+		els.errorLanes.setAttribute('aria-label', 'What still works while storage recovers');
+		const seeSaved = document.createElement('button');
+		seeSaved.type = 'button';
+		seeSaved.className = 'btn btn-ghost';
+		seeSaved.textContent = 'Open a saved model';
+		seeSaved.addEventListener('click', () => {
+			els.creations?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+			els.creationsGrid?.querySelector('button, [tabindex]')?.focus?.({ preventScroll: true });
+		});
+		els.errorLanes.appendChild(seeSaved);
+		els.errorLanes.classList.remove('is-hidden');
+	}
+
+	let remaining = Math.max(1, Math.ceil(retryAfter));
+	const base =
+		message ||
+		'3D generation is paused while our asset storage recovers. Nothing you did caused this and nothing was charged.';
+	const tail = canRefineLocally ? ' Your current model is still here: refine it locally, no storage needed.' : '';
+	const render = () => {
+		els.errorMessage.textContent =
+			remaining > 0
+				? `${base} Retrying is available in ${remaining}s.${tail}`
+				: `${base} You can try again now.${tail}`;
+	};
+	if (els.retry) els.retry.disabled = remaining > 0;
+	render();
+	showState('error');
+	revealStage();
+	// Once, not on every countdown tick: #state-error has no live role.
+	announceForgeError(els.errorTitle?.textContent || '', base);
+
+	storageDownTimer = setInterval(() => {
+		remaining -= 1;
+		if (remaining <= 0) {
+			clearInterval(storageDownTimer);
+			storageDownTimer = null;
+			if (els.retry) els.retry.disabled = false;
+		}
+		render();
+	}, 1000);
 }
 
 // Throttle state (src/forge-throttle.js): a wait is not a failure. The panel
@@ -2379,6 +2384,10 @@ const throttlePanel = createThrottlePanel({
 	signInUrl: uploadSignInUrl(),
 });
 function stopRateLimitCountdown() {
+	if (storageDownTimer) {
+		clearInterval(storageDownTimer);
+		storageDownTimer = null;
+	}
 	throttlePanel.stop();
 }
 
@@ -2591,6 +2600,12 @@ async function run(cfg, { handoff = false } = {}) {
 			await showThrottle(err.throttle);
 			return;
 		}
+		// Object storage is refusing us. Designed, honest, and pointed at the thing
+		// that still works, instead of a raw signing complaint from the store.
+		if (err.kind === 'storage_down') {
+			showStorageDown({ retryAfter: err.retryAfter, message: err.message });
+			return;
+		}
 		// High-tier $THREE gate: open the designed upsell (Get $THREE / what you hold
 		// vs. need — plus the working Pay-per-use CTA) and reset to the idle composer
 		// so the user can switch tier, hold, or pay.
@@ -2614,14 +2629,14 @@ async function run(cfg, { handoff = false } = {}) {
 		// surface one-click engine switches. The user never dead-ends.
 		if (err.kind === 'lane_failed' && Array.isArray(err.retryBackends) && err.retryBackends.length) {
 			stopElapsed();
-			if (lastJob && autoLaneHops < 1 && selectEngineByBackend(err.retryBackends[0])) {
+			if (lastJob && autoLaneHops < 1 && !err.offline && selectEngineByBackend(err.retryBackends[0])) {
 				autoLaneHops += 1;
 				if (err.regionRestricted) updateEngineAvailability();
 				run(lastJob, { handoff: true });
 				return;
 			}
 			if (err.regionRestricted) updateEngineAvailability();
-			showLaneFailed(err.message, err.retryBackends);
+			showLaneFailed(err.message, err.retryBackends, err.offline ? { title: err.title } : {});
 			return;
 		}
 		// Region-restricted with no alternative named: disable the engine and say

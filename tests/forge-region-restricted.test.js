@@ -108,11 +108,15 @@ describe('client handling of region_restricted', () => {
 		const { readFileSync } = await import('node:fs');
 		for (const file of ['../src/forge.js', '../src/forge-studio/forge.js']) {
 			const src = readFileSync(new URL(file, import.meta.url), 'utf8');
-			expect(src).toContain('regionRestrictedError(data)');
+			// The refusal itself is read by the shared classifier both pages call.
+			expect(src).toContain('submitRefusal(res.status, data, res.headers)');
+			expect(src).toContain('restrictedEngines.add(refusal.backend)');
 			expect(src).toContain('fetchTerritory(CLIENT_HEADERS)');
 			expect(src).toContain('applyRegionNote({');
 			expect(src).toContain('restrictedEngines.has(btn.dataset.backend)');
 		}
+		const refusal = readFileSync(new URL('../src/forge-submit-refusal.js', import.meta.url), 'utf8');
+		expect(refusal).toContain('regionRestrictedError(body)');
 		const helper = readFileSync(new URL('../src/forge-region.js', import.meta.url), 'utf8');
 		expect(helper).toContain('/api/forge?territory=1');
 	});

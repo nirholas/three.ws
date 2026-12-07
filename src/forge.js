@@ -50,7 +50,7 @@ import { initForgeDestinationPicker, storedForgeDestination } from './shared/for
 import { openedFromShare } from './shared/share-beacon.js';
 import { generateWithModly, defaultModlyParams } from './modly-local.js';
 import { createModlyPanel, hostedFallbackFor, promoteModlyGlb, saveModlyResultToLibrary } from './forge-modly.js';
-import { regionRestrictedError, fetchTerritory, applyRegionNote, regionButtonTitle } from './forge-region.js';
+import { fetchTerritory, applyRegionNote, regionButtonTitle } from './forge-region.js';
 import { engineFromQuery } from './forge-engine-link.js';
 import { pickFallbackEngine, engineChoicesFrom } from './forge-engine-fallback.js';
 import { byokUseNote, mountByokKeyField } from './shared/byok-key-ui.js';
@@ -64,13 +64,14 @@ import {
 	madeWithSummary,
 } from './forge-control-state.js';
 import { rememberFromResponse } from './shared/forge-manage-tokens.js';
-import { signedInForUploads, accountState, isSignInRequired, renderUploadSignIn, renderCreateSignIn, uploadSignInUrl, UPLOAD_SIGN_IN_SHORT } from './shared/upload-sign-in.js';
+import { signedInForUploads, accountState, renderUploadSignIn, renderCreateSignIn, uploadSignInUrl, UPLOAD_SIGN_IN_SHORT } from './shared/upload-sign-in.js';
 import { forgeAuthHref, installSignInDraftCapture, takeSignInDraft, restoredDraftNote } from './forge-sign-in-return.js';
-import { classifyThrottle, createThrottlePanel } from './forge-throttle.js';
+import { createThrottlePanel } from './forge-throttle.js';
 import { forgeErrorFromResponse, forgeJobFailedError, announceForgeError, forgeErrorDescriptor, forgeCopyError } from './forge-errors.js';
 import { normalizeForgeImage } from './shared/forge-image-normalize.js';
 import { uploadForgePhoto } from './shared/forge-upload-client.js';
-import { createLineWaiter, lineAnswerFrom } from './forge-line-wait.js';
+import { createLineWaiter } from './forge-line-wait.js';
+import { submitRefusal } from './forge-submit-refusal.js';
 ensureStateKitStyles();
 //
 // Drives /api/forge. Three paths share one polling loop:
@@ -2152,141 +2153,13 @@ async function startJob(body, idempotencyKey) {
 		onWaiting: () => setLaneNote(JOINING_NOTE),
 		isCancelled: () => pollAbort,
 	});
-	// Signed out (or the session expired mid-visit): the account gate refused it.
-	if (isSignInRequired(res.status, data)) {
-		const e = forgeErrorFromResponse(res.status, data);
-		e.kind = 'sign_in';
-		throw e;
-	}
-	// The image step is saturated and this request holds a place in line (429
-	// forge_queued). Read before the throttle classifier below, which would show
-	// a countdown instead of the place. A full line (503 forge_full) is a wait
-	// that classifier describes.
-	const line = lineAnswerFrom(res.status, data);
-	if (line?.kind === 'queued') {
-		const e = new Error(line.message);
-		e.kind = line.kind;
-		e.line = line;
-		throw e;
-	}
-	// The picked engine's model licence excludes this visitor's region (403
-	// region_restricted). Remember it so the picker disables it, and hand the
-	// catch the engines the server named so it hops instead of dead-ending.
-	const regionErr = regionRestrictedError(data);
-	if (regionErr) {
-		if (regionErr.backend) restrictedEngines.add(regionErr.backend);
-		throw regionErr;
-	}
-	// An explicitly picked free engine that could not serve the request (503
-	// provider_busy). Checked before the generic 503 handling below, which would
-	// misfile it. When the server names configured engines that can take the
-	// request, hop to one visibly (the lane_failed path flips the picker and says
-	// so) rather than count down into the same dead lane; otherwise it is the
-	// recoverable high-demand countdown (classifyThrottle below).
-	if (data.error === 'provider_busy' && Array.isArray(data.retry_backends) && data.retry_backends.length) {
-		const e = forgeErrorFromResponse(res.status, data);
-		e.kind = 'lane_failed';
-		e.retryBackends = data.retry_backends;
-		throw e;
-	}
-	// The picked engine's worker cannot be reached at all (503 lane_offline). A
-	// countdown would retry into the same refusal, and an automatic hop would
-	// quietly drop what only that engine reads (Match my photo uses every view),
-	// so it offers the engines the server named as one-click switches instead.
-	if (data.error === 'lane_offline') {
-		const e = forgeErrorFromResponse(res.status, data);
-		e.kind = 'lane_failed';
-		e.offline = true;
-		e.retryBackends = Array.isArray(data.retry_backends) ? data.retry_backends : [];
-		throw e;
-	}
-	// Only a genuine deployment gap earns the unconfigured panel: it names env
-	// vars and offers no retry, which is the right answer for an operator and the
-	// wrong one for a visitor. The other 503s (`generation_unavailable`) are
-	// transient upstream capacity - a worker still warming, or a free lane that
-	// shed the request - so they land in the recoverable countdown state carrying
-	// the server's own message and retry_after.
-	if (data.error === 'unconfigured') {
-		const e = forgeErrorFromResponse(res.status, { ...data, error: 'unconfigured' });
-		e.kind = 'unconfigured';
-		throw e;
-	}
-	// Object storage rejected the generation (a rotated credential, an unreachable
-	// endpoint). Nothing about the prompt is wrong, no engine switch routes around
-	// it, and unlike a quota pause it does not clear in seconds, so it gets its
-	// own designed state rather than a countdown that promises a fix it cannot
-	// deliver. Models already forged are served from the public CDN and are
-	// unaffected, which is the honest alternative to offer.
-	if (data.error === 'storage_unavailable') {
-		const e = forgeErrorFromResponse(res.status, data);
-		e.kind = 'storage_down';
-		e.retryAfter = Number(data.retry_after) > 0 ? Math.ceil(Number(data.retry_after)) : 60;
-		throw e;
-	}
-	// Every wait (a busy provider, our own image-step pacing, the account limit,
-	// the paid daily cap, a transient 503) goes through one shared classifier, so
-	// the page says which it is instead of calling them all "the limit".
-	const throttle = classifyThrottle({ status: res.status, body: data, headers: res.headers });
-	if (throttle) {
-		const e = forgeErrorFromResponse(res.status, data, { retryAfter: throttle.waitSeconds });
-		e.kind = 'throttled';
-		e.throttle = throttle;
-		throw e;
-	}
-	// Geometry path needs a BYOK key we don't have — a recoverable, designed state.
-	if (data.error === 'needs_key') {
-		const e = forgeErrorFromResponse(res.status, data);
-		e.kind = 'needs_key';
-		e.provider = data.provider;
-		throw e;
-	}
-	if (data.error === 'invalid_key') {
-		const e = forgeErrorFromResponse(res.status, data);
-		e.kind = 'invalid_key';
-		throw e;
-	}
-	if (data.error === 'insufficient_credits') {
-		const e = forgeErrorFromResponse(res.status, data);
-		e.kind = 'credits';
-		throw e;
-	}
-	// Vision pre-check rejected the reference photo (Consumer 1). Recoverable:
-	// the user can swap the photo (Try again) or override (Generate anyway).
-	if (res.status === 422 && data.error === 'image_not_usable') {
-		const e = forgeErrorFromResponse(res.status, data);
-		e.kind = 'not_usable';
-		throw e;
-	}
-	// High-tier hold-to-access gate ($THREE) — a hold-OR-pay 402 (three_hold_required).
-	// Recoverable: the user can hold $THREE (Get $THREE) or drop to Draft/Standard.
-	// Carries the full gate payload (held vs required, usd_to_go, acquire, pay_per_use)
-	// straight to the upsell modal.
-	if (res.status === 402 && data.error === 'three_hold_required') {
-		const e = forgeErrorFromResponse(res.status, data);
-		e.kind = 'hold_required';
-		e.gate = data;
-		throw e;
-	}
-	// Pay-per-use proof was rejected (bad/expired payment) or already spent — both
-	// recoverable by paying again. payment_invalid/expired re-offer Pay; an already
-	// used payment also clears the stale proof so a retry doesn't replay it.
-	if (
-		res.status === 402 &&
-		(data.error === 'payment_invalid' || data.error === 'payment_expired')
-	) {
-		const e = forgeErrorFromResponse(res.status, data);
-		e.kind = 'payment_invalid';
-		e.gate = data;
-		throw e;
-	}
-	if (res.status === 409 && data.error === 'payment_already_used') {
-		const e = forgeErrorFromResponse(res.status, data);
-		e.kind = 'payment_used';
-		e.gate = data;
-		throw e;
-	}
-	if (!res.ok) {
-		throw forgeErrorFromResponse(res.status, data);
+	// What a refusal means is read once for both composers
+	// (src/forge-submit-refusal.js), so /forge and /forge-studio say the same.
+	const refusal = submitRefusal(res.status, data, res.headers);
+	if (refusal) {
+		// A region-excluded engine: remember it so the picker disables it.
+		if (refusal.regionRestricted && refusal.backend) restrictedEngines.add(refusal.backend);
+		throw refusal;
 	}
 	return data;
 }
