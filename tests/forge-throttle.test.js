@@ -168,6 +168,9 @@ describe('classifyThrottle', () => {
 		// An engine its worker cannot be reached on is offline, not busy: a
 		// countdown would retry into the same refusal (Pixal3D, 2026-12-05).
 		expect(classifyThrottle({ status: 503, body: { error: 'lane_offline', retryable: false }, now: NOW })).toBeNull();
+		// The same for the rig worker (Auto-rig, 2026-12-07): rig_offline has its
+		// own designed state, so no countdown or automatic retry is offered.
+		expect(classifyThrottle({ status: 503, body: { error: 'rig_offline', retryable: false }, now: NOW })).toBeNull();
 		expect(classifyThrottle({ status: 400, body: { error: 'invalid_prompt' }, now: NOW })).toBeNull();
 		expect(classifyThrottle({ status: 200, body: { job_id: 'x' }, now: NOW })).toBeNull();
 	});

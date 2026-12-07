@@ -81,6 +81,26 @@ describe('refusals that are not a countdown', () => {
 		expect(e.message).not.toMatch(/Retry in/);
 	});
 
+	// Seen live on 2026-12-07: the rig worker refused at Google's front end. The
+	// API now answers 503 rig_offline (retryable: false), and the Auto-rig step
+	// must say the engine is offline with no countdown, not "try again".
+	it('an offline rig worker says so on the Auto-rig step and sets no wait', () => {
+		const body = {
+			error: 'rig_offline',
+			title: 'Auto-rig is offline',
+			message: 'Auto-rig is offline right now: its worker cannot be reached, so trying again will not help until it is back. Your model is unchanged and this did not count against your rig allowance.',
+			retryable: false,
+		};
+		const e = errorFromResponse(res(503), body, 'Auto-rig', { now: NOW, signedIn: true });
+		expect(e.code).toBe('rig_offline');
+		expect(e.retryAfter).toBe(0);
+		expect(e.autoRetry).toBe(false);
+		expect(e.message).toMatch(/cannot be reached/i);
+		expect(e.message).toMatch(/will not help/i);
+		expect(e.message).toMatch(/model is unchanged/i);
+		expect(e.message).not.toMatch(/Try again in|busy/i);
+	});
+
 	it('a busy engine that offers other engines suggests switching instead of waiting', () => {
 		const e = err(503, { error: 'provider_busy', retry_after: 30, retry_backends: ['triposg'] });
 		expect(e.code).toBe('lane_busy');

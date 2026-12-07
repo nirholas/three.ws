@@ -97,6 +97,7 @@ Every step calls the same endpoints as the main Forge page, so a refusal reads t
 - **Your own allowance** says so, says nothing was charged, and shows when it resets. It never retries on its own. Signed out, it also offers Sign in.
 - **The paid daily cap** points at midnight UTC and at the free engines, which stay open.
 - **An engine that is offline** names the engines that can take the request ("Set the Generate step's Engine to TRELLIS (self-host) or TripoSG, or Auto") and offers no countdown, because waiting would hit the same refusal.
+- **An offline rig worker** reads the same on the Auto-rig step: the worker cannot be reached, retrying will not help until it is back, and your model is unchanged. No countdown or automatic retry is offered.
 - **A free engine at capacity that the server can route around** suggests switching engine instead of waiting.
 - **Credits, $THREE holder perks, keys and unusable photos** keep their own sentence and button.
 - Server text that names a host, a vendor or a stack frame is never shown. A job that fails with such text says "The engine stopped before it finished" instead.
