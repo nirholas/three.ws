@@ -116,7 +116,7 @@ describe('3D Studio MCP', () => {
 
 	it('text_to_3d runs text→image then submits a reconstruction job', async () => {
 		const r = await call('text_to_3d', { prompt: 'a low-poly red fox' });
-		expect(t2iState.fn).toHaveBeenCalledWith('a low-poly red fox', { aspectRatio: '1:1' });
+		expect(t2iState.fn).toHaveBeenCalledWith('a low-poly red fox', { aspectRatio: '1:1', budgetMs: expect.any(Number) });
 		expect(providerState.submit).toHaveBeenCalledWith({
 			mode: 'reconstruct',
 			params: { image: 'https://img.test/a.png', prompt: 'a low-poly red fox' },
@@ -169,6 +169,10 @@ describe('3D Studio MCP', () => {
 			job_id: 'pred_123',
 			status: 'done',
 			glb_url: 'https://cdn.test/m.glb',
+			viewer_url: 'https://app.test/viewer?src=https%3A%2F%2Fcdn.test%2Fm.glb',
+			format: 'glb',
+			size_bytes: null,
+			engine: 'three-image',
 		});
 		const resource = r.result.content.find((c) => c.type === 'resource');
 		expect(resource.resource.mimeType).toBe('text/html');
@@ -180,20 +184,27 @@ describe('3D Studio MCP', () => {
 		providerState.status.mockResolvedValue({ status: 'failed', error: 'oom' });
 		const r = await call('generation_status', { job_id: 'pred_123' });
 		expect(r.result.isError).toBe(true);
-		expect(r.result.structuredContent).toEqual({ job_id: 'pred_123', status: 'failed', error: 'oom' });
+		expect(r.result.structuredContent).toMatchObject({
+			job_id: 'pred_123',
+			status: 'failed',
+			error: 'oom',
+			code: 'generation_failed',
+			retryable: false,
+		});
 	});
 
 	it('generation_status reports in-progress jobs', async () => {
 		const r = await call('generation_status', { job_id: 'pred_123' });
-		expect(r.result.structuredContent).toEqual({ job_id: 'pred_123', status: 'running' });
+		expect(r.result.structuredContent).toEqual({ job_id: 'pred_123', status: 'running', poll_after: 10 });
 		expect(r.result.isError).toBeUndefined();
 	});
 
 	it('enforces the hourly generation rate limit', async () => {
 		rlState.gen = { success: false, reset: Date.now() + 1800000 };
 		const r = await call('text_to_3d', { prompt: 'a teapot' });
-		expect(r.error.code).toBe(-32000);
-		expect(r.error.message).toBe('rate_limited');
+		expect(r.result.isError).toBe(true);
+		expect(r.result.structuredContent).toMatchObject({ code: 'rate_limited', retryable: true, retry_after: 1800 });
+		expect(r.result.content[0].text).toMatch(/^This account has reached its rate limit/);
 		expect(providerState.submit).not.toHaveBeenCalled();
 	});
 

@@ -26,6 +26,19 @@ import { isFbxMeshUrl, SEGMENT_FBX_MESSAGE, STYLIZE_FBX_MESSAGE } from '../../_l
 import { BYOK_PROVIDER_FACTORIES, isByokGeometryBackend } from '../../_providers/byok-registry.js';
 import { textToImage } from '../text-to-image.js';
 import {
+	CODES,
+	SUBMIT_BUDGET_MS,
+	SUBMIT_RESERVE_MS,
+	failureResult,
+	guardHandler,
+	imageTimeout,
+	invalidInput,
+	rateLimitError,
+	submitTimeout,
+	withinBudget,
+} from '../agent-errors.js';
+import { finishedModelFields, isUnknownJob, nextPollSeconds } from '../job-result.js';
+import {
 	PATHS,
 	DEFAULT_PATH,
 	TIER_IDS,
@@ -94,11 +107,7 @@ const GENERATIVE_ANNOTATIONS = {
 
 async function enforce(limiter, auth) {
 	const rl = await limiter(rateKey(auth));
-	if (!rl.success) {
-		throw rpcError(-32000, 'rate_limited', {
-			retry_after: Math.ceil((rl.reset - Date.now()) / 1000),
-		});
-	}
+	if (!rl.success) throw rateLimitError((rl.reset - Date.now()) / 1000);
 }
 
 // Resolve the best available provider for a given mode.
@@ -116,8 +125,10 @@ function regenProvider(mode = 'reconstruct') {
 	}
 	try {
 		return createReplicateProvider();
-	} catch (err) {
-		throw rpcError(-32000, '3D generation is not configured', { reason: err.message });
+	} catch {
+		// Which env var is missing is an operator detail; the agent gets the
+		// engine_unavailable answer (agent-errors.js) and where to go instead.
+		throw Object.assign(new Error('3D generation is not configured'), { code: 'generation_unconfigured' });
 	}
 }
 
@@ -170,10 +181,6 @@ async function isPublicHttpsUrl(s) {
 		return false;
 	}
 }
-
-const POLL_HINT =
-	'Call generation_status with this job_id to check progress. ' +
-	'Reconstruction typically finishes in 30–90 seconds.';
 
 // An MCP tool call is one-shot text, not a pollable UI — so the honesty bar
 // (CLAUDE.md: no fabricated progress) means baking the REAL eta_seconds this
@@ -806,9 +813,18 @@ export const toolDefs = [
 			}
 
 			// Image path (default): synthesize a reference image, then reconstruct.
+			// Both steps share one call budget so the agent gets a job handle or a
+			// structured timeout before a typical client gives up on the call;
+			// generation_status is how it waits for the model itself.
+			const deadline = Date.now() + SUBMIT_BUDGET_MS;
 			const provider = regenProvider();
-			const { imageUrl, model } = await textToImage(args.prompt, {
-				aspectRatio: args.aspect_ratio || '1:1',
+			const imageBudgetMs = SUBMIT_BUDGET_MS - SUBMIT_RESERVE_MS;
+			const { imageUrl, model } = await withinBudget(
+				textToImage(args.prompt, { aspectRatio: args.aspect_ratio || '1:1', budgetMs: imageBudgetMs }),
+				imageBudgetMs,
+				() => imageTimeout(imageBudgetMs),
+			).catch((err) => {
+				throw Object.assign(err, { stage: 'image' });
 			});
 			// Only poly-aware backends accept a budget; TRELLIS would 422 on an
 			// unknown field, so the tier rides along as provenance only there.
@@ -817,7 +833,13 @@ export const toolDefs = [
 				params.target_polycount = tier.polycount;
 				params.tier = tier.id;
 			}
-			const job = await provider.submit({ mode: 'reconstruct', params });
+			const job = await withinBudget(
+				provider.submit({ mode: 'reconstruct', params }),
+				deadline - Date.now(),
+				() => submitTimeout(SUBMIT_BUDGET_MS, { previewImageUrl: imageUrl }),
+			).catch((err) => {
+				throw Object.assign(err, { previewImageUrl: imageUrl });
+			});
 			return {
 				content: [
 					{
@@ -897,30 +919,14 @@ export const toolDefs = [
 				views.push(t);
 			}
 			if (views.length === 0) {
-				return {
-					content: [
-						{ type: 'text', text: 'Error: provide image_url or image_urls (1–4).' },
-					],
-					isError: true,
-				};
+				return invalidInput('Pass image_url, or image_urls with 1 to 4 views of the same object.');
 			}
 			if (views.length > 4) {
-				return {
-					content: [{ type: 'text', text: 'Error: provide between 1 and 4 images.' }],
-					isError: true,
-				};
+				return invalidInput(`Pass at most 4 images; this call had ${views.length}.`);
 			}
 			for (const v of views) {
 				if (!(await isPublicHttpsUrl(v))) {
-					return {
-						content: [
-							{
-								type: 'text',
-								text: 'Error: every image URL must be a public https URL.',
-							},
-						],
-						isError: true,
-					};
+					return invalidInput('Every image URL must be a public https URL that anyone can download.');
 				}
 			}
 
@@ -950,11 +956,11 @@ export const toolDefs = [
 				reconstructParams.target_polycount = tier.polycount;
 				reconstructParams.tier = tier.id;
 			}
-			const job = await provider.submit({
-				mode: 'reconstruct',
-				sourceUrl: views[0],
-				params: reconstructParams,
-			});
+			const job = await withinBudget(
+				provider.submit({ mode: 'reconstruct', sourceUrl: views[0], params: reconstructParams }),
+				SUBMIT_BUDGET_MS,
+				() => submitTimeout(SUBMIT_BUDGET_MS),
+			);
 			const viewsUsed = typeof job.viewsUsed === 'number' ? job.viewsUsed : views.length;
 			const multiview = Boolean(job.multiview);
 			const summary =
@@ -1027,6 +1033,14 @@ export const toolDefs = [
 				result = { ...result, error: /unchanged/i.test(why) ? why : `${why} ${TEXTURE_UNCHANGED}` };
 			}
 
+			if (isUnknownJob(result)) {
+				return failureResult({
+					code: CODES.UNKNOWN_JOB,
+					message: 'No job with that job_id exists. Check it was copied whole from the text_to_3d or image_to_3d result, or start a new generation.',
+					extra: { job_id: args.job_id, status: 'unknown' },
+				});
+			}
+
 			if (result.status === 'done' && result.resultGlbUrl) {
 				const glbUrl = result.resultGlbUrl;
 				// A segmentation job carries a parts manifest — surface the named,
@@ -1062,18 +1076,20 @@ export const toolDefs = [
 						},
 					};
 				}
+				const fields = await finishedModelFields(args.job_id, glbUrl);
+				const size = fields.size_bytes ? ` (${(fields.size_bytes / 1048576).toFixed(1)} MB)` : '';
 				return {
 					content: [
 						{
 							type: 'text',
 							text:
-								`Your 3D model is ready.\nGLB: ${glbUrl}\n` +
+								`Your 3D model is ready.\nGLB${size}: ${glbUrl}\nOpen in a browser: ${fields.viewer_url}\n` +
 								'Display the attached text/html resource as an inline 3D artifact.\n' +
 								'To 3D print it in color on an AMS, MMU or tool-changer printer, call prepare_color_print with this glb_url.',
 						},
 						viewerArtifact({ glbUrl, name: '3D model' }),
 					],
-					structuredContent: { job_id: args.job_id, status: 'done', glb_url: glbUrl },
+					structuredContent: { job_id: args.job_id, status: 'done', ...fields },
 				};
 			}
 
@@ -1146,31 +1162,28 @@ export const toolDefs = [
 			}
 
 			if (result.status === 'failed') {
-				return {
-					content: [
-						{
-							type: 'text',
-							text: `Generation failed: ${result.error || 'unknown error'}`,
-						},
-					],
-					structuredContent: {
+				const why = String(result.error || 'the engine gave no reason').trim().replace(/[.\s]*$/, '.');
+				return failureResult({
+					code: CODES.GENERATION_FAILED,
+					message: `Generation failed: ${why} Start a new job with the tool that made this one (text_to_3d, image_to_3d or the studio tool you called).`,
+					extra: {
 						job_id: args.job_id,
 						status: 'failed',
 						error: result.error || null,
 						...(Array.isArray(result.checks) ? { checks: result.checks } : {}),
 					},
-					isError: true,
-				};
+				});
 			}
 
+			const pollAfter = nextPollSeconds(result.etaSeconds);
 			return {
 				content: [
 					{
 						type: 'text',
-						text: `Still ${result.status}. ${POLL_HINT}`,
+						text: `Still ${result.status}. Call generation_status again in ${pollAfter} s with the same job_id; most models finish within 30 to 120 seconds.`,
 					},
 				],
-				structuredContent: { job_id: args.job_id, status: result.status },
+				structuredContent: { job_id: args.job_id, status: result.status, poll_after: pollAfter },
 			};
 		},
 	},
@@ -2615,3 +2628,8 @@ export const toolDefs = [
 		},
 	},
 ];
+
+// Every tool here answers a known failure (a throttle, a busy or missing
+// engine, a submit that ran out of time) with the structured shape in
+// agent-errors.js instead of a bare error string.
+for (const def of toolDefs) def.handler = guardHandler(def.handler);
