@@ -405,15 +405,7 @@ const STATES = [
 			poll: () => json(200, poll('done', { glb_url: FEED_MODEL, tier: 'standard', path: 'text' })),
 		},
 		drive: (page) => typePromptAndGenerate(page),
-		ready: async (page) =>
-			page.waitForFunction(
-				() => {
-					const s = document.getElementById('viewer-skeleton');
-					return !document.getElementById('state-result')?.classList.contains('is-hidden') && s && getComputedStyle(s).opacity === '0';
-				},
-				null,
-				{ timeout: 240_000 },
-			),
+		ready: (page) => waitForFinished(page),
 		shot: '#stage',
 		audit: true,
 	},
@@ -629,14 +621,17 @@ function toolStates() {
 	];
 }
 
+// The result panel is up and the viewer has its model: the load skeleton is
+// shown only while the viewer shell carries .is-loading (display, not opacity).
+// Polled on a timer, since a software-rendered model can starve animation frames.
 async function waitForFinished(page) {
 	await page.waitForFunction(
 		() => {
 			const s = document.getElementById('viewer-skeleton');
-			return !document.getElementById('state-result')?.classList.contains('is-hidden') && s && getComputedStyle(s).opacity === '0';
+			return !document.getElementById('state-result')?.classList.contains('is-hidden') && s && getComputedStyle(s).display === 'none';
 		},
 		null,
-		{ timeout: 240_000 },
+		{ timeout: 240_000, polling: 1000 },
 	);
 }
 
