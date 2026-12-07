@@ -205,6 +205,13 @@ function mapLaneError(err) {
 	});
 }
 
+// Whole seconds until an ISO reset time, floored at 1 so a 429 never says
+// "retry in 0s" (a reset that just passed, or a missing one).
+function secondsUntil(resetAt) {
+	const ms = Date.parse(resetAt) - Date.now();
+	return Number.isFinite(ms) && ms > 0 ? Math.ceil(ms / 1000) : 1;
+}
+
 // Generate one image and shape the response. Shared by the free-bypass path and
 // the paid path — `free` distinguishes them so the response is honest about
 // whether a payment happened, and the quota slot is spent ONLY on the free path
@@ -227,7 +234,7 @@ async function generateAndRespond({ prompt, aspectRatio, seed }, { free, ip }) {
 		if (!quota.granted) {
 			throw Object.assign(
 				new Error('The daily free image allowance for this address is used up. Pay per image with x402 to continue.'),
-				{ status: 429, code: 'free_quota_exhausted' },
+				{ status: 429, code: 'free_quota_exhausted', retryAfter: secondsUntil(quota.resetAt) },
 			);
 		}
 	}

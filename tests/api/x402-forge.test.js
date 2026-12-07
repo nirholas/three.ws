@@ -396,3 +396,38 @@ describe('POST /api/x402/forge — paid generation', () => {
 		expect(res.headers['x-payment-response']).toBeUndefined();
 	});
 });
+
+// A verify or settle fault is ours (the facilitator, an RPC node), so its raw
+// text, which can carry an RPC URL with its key or a socket address, stays in
+// the server log. The buyer gets the stable code and a fixed sentence.
+describe('POST /api/x402/forge: payment faults do not leak internals', () => {
+	const LEAK = 'fetch failed: https://rpc.example.invalid/?api-key=sk_live_secret connect ECONNREFUSED 10.8.0.3:8899';
+
+	it('masks a 5xx verify failure', async () => {
+		const spec = await import('../../api/_lib/x402-spec.js');
+		spec.verifyPayment.mockImplementationOnce(async () => {
+			throw new spec.X402Error('verify_failed', `upto verify failed: ${LEAK}`, 502);
+		});
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const res = makeRes();
+		await handler(makeReq({ headers: { 'x-payment': 'pay-verify-leak' }, body: { prompt: 'a brass owl', tier: 'standard' } }), res);
+		expect(res.statusCode).toBe(502);
+		const body = JSON.parse(res.body);
+		expect(body.error).toBe('verify_failed');
+		expect(res.body).not.toMatch(/api-key|sk_live_secret|ECONNREFUSED|10\.8\.0\.3|rpc\.example/);
+	});
+
+	it('masks a 5xx settle failure', async () => {
+		const spec = await import('../../api/_lib/x402-spec.js');
+		spec.settlePayment.mockImplementationOnce(async () => {
+			throw new spec.X402Error('settle_failed', `settle failed: ${LEAK}`, 502);
+		});
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const res = makeRes();
+		await handler(makeReq({ headers: { 'x-payment': 'pay-settle-leak' }, body: { prompt: 'a brass steampunk owl', tier: 'standard' } }), res);
+		expect(res.statusCode).toBe(502);
+		const body = JSON.parse(res.body);
+		expect(body.error).toBe('settle_failed');
+		expect(res.body).not.toMatch(/api-key|sk_live_secret|ECONNREFUSED|10\.8\.0\.3|rpc\.example/);
+	});
+});

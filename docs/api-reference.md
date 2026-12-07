@@ -3366,17 +3366,18 @@ state without calling any provider: every rung in walk order (`vertex`, `nim`,
 `unreachable`, `invalid`), `last_failure_status`, `last_failure_detail`,
 `last_failure_at`, `consecutive_failures` and `retry_at` (when an open rung is tried
 again; `half_open` means the next request probes it). A `429 rate_limited` from a
-generation carries the shortest wait any rung stated, so `retryAfter` is the earliest
-moment a retry can be served.
+generation carries the shortest wait any rung stated, in the `Retry-After` header
+and as `retry_after` in the body, so it is the earliest moment a retry can be served.
 
 **Errors**
 
 | Status | Code                                                                           | Meaning                                                                                                                       |
 | ------ | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
 | `400`  | `invalid_prompt` / `prompt_too_long` / `invalid_aspect_ratio` / `invalid_seed` | Request validation failed                                                                                                     |
-| `402`  | —                                                                              | Free quota spent — pay the x402 challenge to continue                                                                         |
+| `402`  | (challenge)                                                                    | Free quota spent; pay the x402 challenge to continue                                                                          |
 | `422`  | `content_refused`                                                              | The provider blocked the prompt on content-policy grounds (not retried)                                                       |
-| `429`  | `rate_limited`                                                                 | Lane briefly busy — retry after `retryAfter` seconds                                                                          |
+| `429`  | `rate_limited`                                                                 | Lane briefly busy; wait `Retry-After` seconds (also `retry_after` in the body)                                                |
+| `429`  | `free_quota_exhausted`                                                         | A concurrent request took your last free slot; `Retry-After` and `retry_after` say when it resets, or pay the x402 challenge  |
 | `503`  | `not_configured`                                                               | No image lane is configured (`NVIDIA_API_KEY`, `GOOGLE_CLOUD_PROJECT` + `GCP_SERVICE_ACCOUNT_JSON`, or `REPLICATE_API_TOKEN`) |
 | `503`  | `lane_unavailable`                                                             | The configured lane is temporarily down — retry                                                                               |
 | `502`  | `generation_failed`                                                            | The lane returned no usable image — retry                                                                                     |

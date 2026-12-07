@@ -602,6 +602,19 @@ export function respondGenerationError(res, err) {
 	return error(res, status, err?.code || 'generation_failed', err?.message);
 }
 
+// A verify or settle failure. A 4xx is the buyer's to fix (wrong amount, wrong
+// network) and keeps its reason. A 5xx is ours: the facilitator or an RPC node
+// failed, and its raw text can carry an RPC URL with its key or a socket
+// address, so that text goes to the server log and the buyer gets a fixed
+// sentence with the stable code.
+function respondPaymentFault(res, err, fallbackCode, sentence) {
+	const status = err?.status || 502;
+	const code = err?.code || fallbackCode;
+	if (status < 500) return error(res, status, code, err?.message || sentence);
+	console.error(`[x402/forge] ${code} (${status}): ${err?.message || err}`);
+	return error(res, status, code, sentence);
+}
+
 // A leaked paid-account billing/credit message from the platform's own vendor
 // (e.g. Replicate "insufficient credit to run this model… purchase credit") is
 // internal infra state, never shown to the buyer. The x402 forge lane is always
@@ -765,7 +778,7 @@ export default wrap(async (req, res) => {
 	} catch (err) {
 		if (ownsReservation) await releaseSlot({ route: ROUTE, paymentId });
 		if (err.status === 402) return send402(res, { ...challenge, error: err.message });
-		return error(res, err.status || 502, err.code || 'verify_failed', err.message);
+		return respondPaymentFault(res, err, 'verify_failed', 'Payment verification is temporarily unavailable and you were not charged. Retry shortly.');
 	}
 
 	// Submit AFTER verify but BEFORE settle so a failed submit never charges.
@@ -789,7 +802,7 @@ export default wrap(async (req, res) => {
 		settled = await settlePayment({ verified });
 	} catch (err) {
 		if (ownsReservation) await releaseSlot({ route: ROUTE, paymentId });
-		return error(res, err.status || 502, err.code || 'settle_failed', err.message);
+		return respondPaymentFault(res, err, 'settle_failed', 'The payment could not be settled. Retry with the same payment: one signed payment can never be charged twice.');
 	}
 
 	const paymentResponseHeader = encodePaymentResponseHeader(settled);

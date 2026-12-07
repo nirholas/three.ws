@@ -312,7 +312,7 @@ generation, so a network retry can never double-charge.
 | `409` | `payment_in_flight` | Same payment already being processed. Retry shortly. |
 | `409` | `payment_identifier_conflict` | Payment identifier reused for a different body or a different proof. |
 | `429` | `rate_limited` | Either the unpaid path's per-IP limit, or the engine is briefly busy. In the busy case **your payment was not taken**; honour `retry_after`. |
-| `502` | `verify_failed` / `settle_failed` | Facilitator problem. On `verify_failed` nothing was charged. |
+| `502` | `verify_failed` / `settle_failed` | Facilitator or RPC problem. On `verify_failed` nothing was charged; on `settle_failed` retry with the same payment, which can never be charged twice. The body carries a fixed sentence; the upstream detail stays in our logs. A `4xx` with either code keeps its reason, because that one is yours to fix. |
 | `502` | `generation_failed` | Engine fault after verify, before settle. Not charged. |
 | `503` | `generation_unavailable` | Every lane is down or out of capacity. Not charged; `retry_after: 30`. |
 | `503` | `unconfigured` | Generation is not configured on this deployment. |

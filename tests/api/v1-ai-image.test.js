@@ -335,3 +335,31 @@ describe('object storage outage', () => {
 		expect(JSON.parse(res.body).error).toBe('generation_failed');
 	});
 });
+
+// Every 429 says when to come back, in the Retry-After header and in the body
+// alike, so a client that reads either one waits the same time.
+describe('throttles carry Retry-After', () => {
+	it('puts the busy lane wait in Retry-After and retry_after', async () => {
+		laneState.impl = async () => {
+			throw Object.assign(new Error('upstream 429'), { code: 'rate_limited', retryAfter: 7 });
+		};
+		const res = makeRes();
+		await handler(makeReq({ body: { prompt: 'a brass owl figurine' } }), res);
+		expect(res.statusCode).toBe(429);
+		const body = JSON.parse(res.body);
+		expect(body.error).toBe('rate_limited');
+		expect(body.retry_after).toBe(7);
+		expect(res.getHeader('retry-after')).toBe('7');
+	});
+
+	it('tells a caller who lost the last free slot when the allowance resets', async () => {
+		quotaState.reserveGranted = false;
+		const res = makeRes();
+		await handler(makeReq({ body: { prompt: 'a brass owl figurine' } }), res);
+		expect(res.statusCode).toBe(429);
+		const body = JSON.parse(res.body);
+		expect(body.error).toBe('free_quota_exhausted');
+		expect(body.retry_after).toBeGreaterThan(0);
+		expect(Number(res.getHeader('retry-after'))).toBe(body.retry_after);
+	});
+});

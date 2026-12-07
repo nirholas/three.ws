@@ -314,6 +314,13 @@ function closedProductResponse(res, err) {
 // status is derived from `err.status` and may be either class.
 export function respondError(res, status, code, err, extra = {}) {
 	if (status < 500) {
+		// A thrown 429 that knows its wait (`err.retryAfter`, seconds) says so in
+		// the Retry-After header and the body alike, so no client backs off blind.
+		const wait = status === 429 ? Math.round(Number(err?.retryAfter)) : 0;
+		if (wait > 0) {
+			res.setHeader('retry-after', String(wait));
+			return error(res, status, code, err?.message || code, { retry_after: wait, ...extra });
+		}
 		return error(res, status, code, err?.message || code, extra);
 	}
 	return serverError(res, status, code, err, extra);
