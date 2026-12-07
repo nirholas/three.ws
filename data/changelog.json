@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-07",
+			"title": "Stylize keeps a history, downloads what you see, and tells you plainly when it cannot run",
+			"summary": "Every voxel, brick, Voronoi or low-poly look you make on a Forge model is now a step you can click back to, along with the original, without running the filter again. The page's main Download saves the look on screen and goes back to the source file when you return to the original. When Stylize is switched off, a job fails, or the worker stops answering, Forge says so in plain words, confirms your model is unchanged, and offers Restyle materials instead, which now also sits in Forge Studio.",
+			"tags": [
+				"improvement",
+				"fix"
+			],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-07",
 			"title": "Forge exports say the right thing when you are signed out, name Minecraft packs cleanly, and give current engine steps",
 			"summary": "Exporting a model to OpenUSD while signed out now tells you to sign in (a three.ws account is free) instead of saying the export failed and to try again. Minecraft packs with a long name are trimmed at a whole word, so Bedrock's pack list never shows a cut-off word or an unclosed \"(three.ws build\". The Use anywhere guides were checked against each tool's own import instructions: Apple users are pointed at Keynote and Reality Composer Pro, since the original Reality Composer no longer installs on current Macs, and the Roblox Studio step now says the import arrives as a Model holding mesh parts.",
 			"tags": ["fix"],

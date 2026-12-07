@@ -447,6 +447,41 @@ version" click needed), and the lineage strip's "Diff" link opens
 [Model Diff](./model-diff.md) pre-loaded with exactly that before/after
 pair.
 
+## Stylize and Restyle materials: which tool changes what
+
+Forge has two restyle tools, and they split along one line: whether the shape
+changes.
+
+- **Restyle materials** runs on your device. Its 15 preset looks rewrite only
+  the glTF material JSON and copy the geometry chunk byte for byte, so the mesh,
+  UVs and textures never change. Colors are converted from sRGB to the linear
+  values glTF expects, metal and roughness stay between 0 and 1, and a cutout or
+  see-through material keeps its alpha. The panel sits under a finished model on
+  `/forge` and in Forge Studio at `/forge-studio`.
+- **Stylize** rebuilds the mesh on the server (`workers/stylize`, called through
+  `/api/forge-stylize`), so it is the tool for a shape change. There are four
+  filters: voxel (density 8 to 96, default 32), brick (8 to 64, default 24),
+  Voronoi shatter (12 to 120, default 48) and low-poly (8 to 120, default 40).
+  The output is a new mesh that carries its color as per-vertex color
+  (`COLOR_0`) rather than a texture, and a Restyle materials look still applies
+  on top of it. A run counts against the shared `tool_hourly` editing budget
+  (see [Limits](#limits)); on 2026-12-07 a voxel and a low-poly run on a
+  33k-triangle go-kart each finished in about 16 seconds.
+
+Both panels keep a history of the looks you made for the model on screen. Click
+any step, or **Original**, to go back to it with no new server call, and picking
+a filter and density you already ran shows that result again instead of
+running it twice. The page's main **Download** always saves the look on screen,
+and returning to the original restores the source file.
+
+When Stylize cannot finish, the panel says so in plain words, confirms the model
+on screen is unchanged, and offers **Try Restyle materials instead**, which opens
+the presets. That covers a site where Stylize is switched off (no
+`GCP_STYLIZE_URL`), a failed job, and a worker that stops answering: after 4
+status checks in a row fail, the run ends with an error instead of polling until
+the three-minute limit. A status check that is rate limited waits the time the
+server states (2 to 30 seconds) before asking again.
+
 ## Mesh tools: repair, smooth, decimate
 
 The **Optimize** panel under a finished model, and the **Edit mesh** section
