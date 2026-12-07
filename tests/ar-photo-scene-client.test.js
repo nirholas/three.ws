@@ -5,10 +5,14 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+	clearPendingPhotoJob,
 	fitPhotoSize,
+	loadPendingPhotoJob,
 	PhotoSceneError,
+	POLL_DEADLINE_MS,
 	probePhotoScene,
 	startPhotoScene,
+	savePendingPhotoJob,
 	uploadPhoto,
 	waitForPhotoScene,
 } from '../src/ar/photo-scene.js';
@@ -101,6 +105,15 @@ describe('startPhotoScene', () => {
 		expect(err.code).toBe('no_objects_found');
 		expect(err.message).toMatch(/No separate objects/);
 	});
+	it('hands back a photo with nothing to lift out as an empty result, not an error', async () => {
+		const out = await startPhotoScene('https://cdn/x.jpg', {
+			fetchImpl: async () => json(200, {
+				status: 'empty', job_id: null, objects: [], error: null, error_code: 'nothing_found',
+				message: 'Nothing found to lift out of this photo.',
+			}),
+		});
+		expect(out).toMatchObject({ status: 'empty', message: 'Nothing found to lift out of this photo.' });
+	});
 });
 
 describe('waitForPhotoScene', () => {
@@ -132,9 +145,93 @@ describe('waitForPhotoScene', () => {
 			fetchImpl: async () => json(200, { status: 'running' }), intervalMs: 1000, deadlineMs: 3000, ...clock(),
 		})).rejects.toMatchObject({ code: 'timeout' });
 	});
+	it('ends with an empty result when the worker lifted nothing out', async () => {
+		const out = await waitForPhotoScene('j'.repeat(24), {
+			fetchImpl: async () => json(200, { status: 'empty', error: null, error_code: 'nothing_found', message: 'Nothing found to lift out of this photo.' }),
+			deadlineMs: 60_000, ...clock(),
+		});
+		expect(out).toMatchObject({ status: 'empty', message: 'Nothing found to lift out of this photo.' });
+	});
+	it('carries the failure code and whether a retry can help', async () => {
+		const err = await waitForPhotoScene('j'.repeat(24), {
+			fetchImpl: async () => json(200, { status: 'failed', error: 'The GPU ran out of memory on this photo.', error_code: 'out_of_memory', retryable: true }),
+			...clock(),
+		}).catch((e) => e);
+		expect(err).toBeInstanceOf(PhotoSceneError);
+		expect(err.code).toBe('out_of_memory');
+		expect(err.retryable).toBe(true);
+		const bad = await waitForPhotoScene('j'.repeat(24), {
+			fetchImpl: async () => json(200, { status: 'failed', error: 'Could not read that photo.', error_code: 'bad_photo', retryable: false }),
+			...clock(),
+		}).catch((e) => e);
+		expect(bad.retryable).toBe(false);
+	});
+	it('reports a waking worker as its own stage', async () => {
+		const answers = [
+			json(200, { status: 'running', waking: true }),
+			json(200, { status: 'done', result_url: 'https://storage.googleapis.com/b/s.glb', objects: [] }),
+		];
+		const ticks = [];
+		await waitForPhotoScene('j'.repeat(24), { fetchImpl: async () => answers.shift(), onTick: (_ms, s) => ticks.push(s), ...clock() });
+		expect(ticks).toEqual(['waking']);
+	});
+	it('rides out a brief status outage instead of abandoning a running job', async () => {
+		const answers = [
+			json(502, { error: 'sam3d_status_failed', message: 'upstream reset' }),
+			json(429, { error: 'rate_limited' }),
+			json(200, { status: 'done', result_url: 'https://storage.googleapis.com/b/s.glb', objects: [] }),
+		];
+		const out = await waitForPhotoScene('j'.repeat(24), { fetchImpl: async () => answers.shift(), ...clock() });
+		expect(out.result_url).toMatch(/s\.glb$/);
+	});
+	it('gives up after several status checks fail in a row', async () => {
+		await expect(waitForPhotoScene('j'.repeat(24), {
+			fetchImpl: async () => json(502, { error: 'sam3d_status_failed', message: 'upstream reset' }), ...clock(),
+		})).rejects.toMatchObject({ code: 'sam3d_status_failed' });
+	});
+	it('counts the deadline from when a resumed job started', async () => {
+		await expect(waitForPhotoScene('j'.repeat(24), {
+			fetchImpl: async () => json(200, { status: 'running' }), intervalMs: 1000, deadlineMs: 3000, startedAt: -2500, ...clock(),
+		})).rejects.toMatchObject({ code: 'timeout' });
+	});
 	it('stops when aborted', async () => {
 		const ac = new AbortController();
 		ac.abort();
 		await expect(waitForPhotoScene('j'.repeat(24), { fetchImpl: vi.fn(), signal: ac.signal, ...clock() })).rejects.toMatchObject({ name: 'AbortError' });
+	});
+});
+
+describe('pending photo job (leave and come back)', () => {
+	const memoryStorage = () => {
+		const m = new Map();
+		return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+	};
+	const job = { jobId: 'task-sam3d-' + 'a'.repeat(24), labels: ['Lamp', 'Mug'], startedAt: 1_000, etaSeconds: 150 };
+
+	it('round-trips a running job', () => {
+		const storage = memoryStorage();
+		savePendingPhotoJob(job, storage);
+		expect(loadPendingPhotoJob(storage, 5_000)).toEqual(job);
+		clearPendingPhotoJob(storage);
+		expect(loadPendingPhotoJob(storage, 5_000)).toBeNull();
+	});
+	it('forgets a job older than the wait deadline', () => {
+		const storage = memoryStorage();
+		savePendingPhotoJob(job, storage);
+		expect(loadPendingPhotoJob(storage, job.startedAt + POLL_DEADLINE_MS + 1)).toBeNull();
+		expect(storage.getItem('ars.photoScene.pending.v1')).toBeNull();
+	});
+	it('ignores a malformed or tampered record', () => {
+		const storage = memoryStorage();
+		storage.setItem('ars.photoScene.pending.v1', '{"jobId":"../../x","startedAt":1}');
+		expect(loadPendingPhotoJob(storage, 5_000)).toBeNull();
+		storage.setItem('ars.photoScene.pending.v1', 'not json');
+		expect(loadPendingPhotoJob(storage, 5_000)).toBeNull();
+	});
+	it('never throws when storage is unavailable', () => {
+		const broken = { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('denied'); }, removeItem: () => { throw new Error('denied'); } };
+		expect(() => savePendingPhotoJob(job, broken)).not.toThrow();
+		expect(loadPendingPhotoJob(broken, 5_000)).toBeNull();
+		expect(() => clearPendingPhotoJob(broken)).not.toThrow();
 	});
 });

@@ -1,22 +1,24 @@
-// Forge "See it in your space" — bridge desktop → phone AR.
+// Forge "See it in your space": bridge the result to phone AR.
 //
-// model-viewer can only enter AR on a phone/tablet, so a desktop visitor who
-// just forged something has no way to place it in their room. This panel
-// closes that gap:
-//   • on a desktop, it shows a QR code to the AR-capable embed viewer
-//     (/forge/embed) — scan it and the model opens on your phone, one tap from
-//     AR (the embed page reveals a big "View in AR" launcher there).
-//   • on a touch device, it launches AR straight from the page's own viewer.
+// Every route goes through /ar/view (src/ar-view.js), the one page that works
+// on the phones people have: a tap-to-launch button for Android (Chrome
+// blocks an intent:// reached any other way), an on-device, floor-grounded
+// USDZ for iPhone Quick Look, and designed notices for in-app browsers.
+//   - on a desktop, the panel shows a QR code of that page; scan it and the
+//     phone opens the model cold, one tap from AR.
+//   - on a phone, the panel links straight to it.
+// The page's own viewer is never asked to launch AR: it shows the meshopt
+// display copy, which Google's Scene Viewer cannot decode.
 //
-// Self-contained: reads the live GLB URL off the result bar's Download link,
-// reuses the zero-dep QR encoder and the shared Modal — no coupling to
-// src/forge.js internals, no network calls, no new dependencies.
+// The model URL is picked by resolveArSource (src/ar-links.js): the
+// Download link first, then the viewer's source, skipping in-memory blob:
+// copies a phone could never fetch and swapping a .web.glb for its full .glb.
 
 import { Modal } from './shared/modal.js';
 import { renderQRToSVG } from './erc8004/qr.js';
 import { beaconShareEvent } from './shared/share-beacon.js';
+import { SITE_ORIGIN, arNotice, arViewUrl, detectArDevice, resolveArSource } from './ar-links.js';
 
-const ORIGIN = 'https://three.ws';
 const STYLE_ID = 'tws-forge-ar-styles';
 
 function esc(s) {
@@ -26,24 +28,12 @@ function esc(s) {
 	);
 }
 
-function absoluteGlb(url) {
-	if (!url) return '';
-	try {
-		return new URL(url, ORIGIN).href;
-	} catch {
-		return url;
-	}
-}
-
-// Short URL for the QR (no title — keeps the code low-density and easy to scan).
-function arUrl(glbUrl) {
-	return `${ORIGIN}/forge/embed?src=${encodeURIComponent(glbUrl)}`;
-}
-
-// Richer URL for the tappable link (carries the prompt through as alt text).
-function arLink(glbUrl, title) {
-	const u = arUrl(glbUrl);
-	return title ? `${u}&title=${encodeURIComponent(title.slice(0, 120))}` : u;
+// A phone has to reach the link, so a local dev origin hands off to the live
+// site; any other https origin (production, staging) links to itself.
+function linkOrigin() {
+	if (typeof location === 'undefined') return SITE_ORIGIN;
+	const local = /^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(location.hostname);
+	return location.protocol === 'https:' && !local ? location.origin : SITE_ORIGIN;
 }
 
 function isTouch() {
@@ -58,17 +48,17 @@ function ensureStyles() {
 	(document.head || document.documentElement).appendChild(el);
 }
 
-function qrMarkup(glbUrl) {
+function qrMarkup(url) {
 	try {
-		const svg = renderQRToSVG(arUrl(glbUrl), {
+		const svg = renderQRToSVG(url, {
 			scale: 6,
 			margin: 2,
 			dark: '#0b0b0b',
 			light: '#ffffff',
 		});
-		return `<div class="tws-ar-qr" aria-label="QR code linking to the AR viewer">${svg}</div>`;
+		return `<div class="tws-ar-qr" role="img" aria-label="QR code that opens this model in AR on your phone">${svg}</div>`;
 	} catch {
-		// Payload too large for the encoder — degrade to link-only, never a broken QR.
+		// Payload too large for the encoder: degrade to link-only, never a broken QR.
 		return '';
 	}
 }
@@ -80,72 +70,94 @@ function studioLink(glbUrl, title) {
 	return title ? `${u}&title=${encodeURIComponent(title.slice(0, 80))}` : u;
 }
 
-function bodyHtml({ glbUrl, title, touch }) {
-	const link = esc(arLink(glbUrl, title));
+function noticeHtml(notice) {
+	if (!notice) return '';
+	return `<div class="tws-ar-notice" data-kind="${esc(notice.kind)}" role="status">
+		<p class="tws-ar-notice-title">${esc(notice.title)}</p>
+		<p class="tws-ar-notice-body">${esc(notice.body)}</p>
+	</div>`;
+}
+
+function localOnlyHtml() {
+	return `
+		<div class="tws-ar">
+			${noticeHtml({
+				kind: 'local',
+				title: 'Save this version to view it in AR',
+				body: 'Your edits live only in this browser tab, so a phone cannot open them yet. Download the GLB, or open the model from its share link, then try again.',
+			})}
+		</div>
+	`;
+}
+
+function bodyHtml({ glbUrl, title, touch, device, editedLocally }) {
+	const qrUrl = arViewUrl(glbUrl, { origin: linkOrigin() });
+	const link = esc(arViewUrl(glbUrl, { title, origin: linkOrigin() }));
 	const nameHtml = title ? `<p class="tws-ar-name">${esc(title)}</p>` : '';
-	const qr = qrMarkup(glbUrl);
 	const studio = `<a class="tws-ar-link" href="${esc(studioLink(glbUrl, title))}">Arrange several models together in the AR Studio ↗</a>`;
+	const edited = editedLocally
+		? `<p class="tws-ar-hint tws-ar-hint--warn">AR opens the saved model. Edits you made in this tab are not included until you save them.</p>`
+		: '';
+	const inApp = device.inApp ? noticeHtml(arNotice(device)) : '';
 
-	const linkBtn = `<a class="tws-ar-cta" href="${link}" target="_blank" rel="noopener">${cubeIcon}<span>Open AR viewer</span></a>`;
-
-	if (touch) {
-		// Touch device: launch AR right here from the page's own viewer.
+	if (touch && device.os !== 'desktop') {
+		const qr = qrMarkup(qrUrl);
 		const qrSecondary = qr
 			? `<details class="tws-ar-more">
-					<summary>On a computer? Scan from your phone</summary>
+					<summary>Show a code to scan from another phone</summary>
 					${qr}
 				</details>`
 			: '';
 		return `
 			<div class="tws-ar">
 				${nameHtml}
-				<p class="tws-ar-hint">Place this model in your room — point your camera at a flat surface and drop it in.</p>
-				<button class="tws-ar-cta" type="button" data-ar-launch>${cubeIcon}<span>View in your space</span></button>
-				<a class="tws-ar-link" href="${link}" target="_blank" rel="noopener">Open in a new tab instead ↗</a>
+				${inApp}
+				<p class="tws-ar-hint">Place this model in your room: point your camera at the floor and drop it in.</p>
+				${edited}
+				<a class="tws-ar-cta" href="${link}">${cubeIcon}<span>View in your space</span></a>
 				${studio}
 				${qrSecondary}
 			</div>
 		`;
 	}
 
-	// Desktop: QR is the bridge to the phone.
+	// Desktop: the QR code is the bridge to the phone.
 	return `
 		<div class="tws-ar">
 			${nameHtml}
-			${qr}
-			<p class="tws-ar-hint">Scan with your phone camera to view this model in AR and place it in your room.</p>
-			${linkBtn}
+			${qrMarkup(qrUrl)}
+			<p class="tws-ar-hint">Scan with your phone camera. It opens this model ready to place in your room, on iPhone and Android.</p>
+			${edited}
+			<a class="tws-ar-cta" href="${link}" target="_blank" rel="noopener">${cubeIcon}<span>Open the AR page</span></a>
 			${studio}
 		</div>
 	`;
 }
 
-export function showARPanel({ glbUrl, title } = {}, triggerEl = null) {
+/**
+ * @param {{ glbUrl?: string, candidates?: string[], title?: string }} opts
+ *   candidates are tried in order (see resolveArSource); glbUrl is a single
+ *   candidate for callers that already hold a public URL.
+ */
+export function showARPanel({ glbUrl, candidates, title } = {}, triggerEl = null) {
 	ensureStyles();
-	const abs = absoluteGlb(glbUrl);
-	if (!abs) return null;
-	const touch = isTouch();
+	const list = candidates?.length ? candidates : [glbUrl];
+	const picked = resolveArSource(list, typeof location !== 'undefined' ? location.origin : SITE_ORIGIN);
+	if (!picked.url && picked.reason !== 'local') return null;
+	const device = detectArDevice({
+		userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
+		maxTouchPoints: typeof navigator !== 'undefined' ? navigator.maxTouchPoints : 0,
+	});
+	const editedLocally = picked.url && /^(blob|data):/i.test(String(list[0] || ''));
+	const body = picked.url
+		? bodyHtml({ glbUrl: picked.url, title: (title || '').trim(), touch: isTouch(), device, editedLocally })
+		: localOnlyHtml();
 
-	const modal = new Modal({
+	return new Modal({
 		title: 'See it in your space',
-		body: bodyHtml({ glbUrl: abs, title: (title || '').trim(), touch }),
+		body,
 		dismissible: true,
 	}).open(triggerEl);
-
-	const root = modal.bodyEl;
-	root.addEventListener('click', (e) => {
-		if (!e.target.closest('[data-ar-launch]')) return;
-		// Launch AR from the page's main viewer (already AR-enabled in result state).
-		const viewer = document.getElementById('viewer');
-		try {
-			viewer?.activateAR?.();
-			modal.close?.();
-		} catch {
-			/* fall back to the "open in new tab" link the user can still tap */
-		}
-	});
-
-	return modal;
 }
 
 // Wire the result-bar button. GLB URL is read from the Download link at click
@@ -155,12 +167,15 @@ function wire() {
 	if (!btn || btn.dataset.arWired) return;
 	btn.dataset.arWired = '1';
 	btn.addEventListener('click', () => {
-		const glbUrl = document.getElementById('download')?.getAttribute('href') || '';
+		const candidates = [
+			document.getElementById('download')?.getAttribute('href'),
+			document.getElementById('viewer')?.getAttribute('src'),
+		].filter(Boolean);
 		const title = document.getElementById('result-label')?.textContent || '';
-		if (!glbUrl) return;
+		if (!candidates.length) return;
 		// Share funnel: the AR button was pressed (aggregate count, no identifiers).
 		beaconShareEvent('ar', 'action');
-		showARPanel({ glbUrl, title }, btn);
+		showARPanel({ candidates, title }, btn);
 	});
 }
 
@@ -207,6 +222,15 @@ const CSS = `
 	font-size: 13px; color: var(--accent, #6ee7b7); text-decoration: none;
 }
 .tws-ar-link:hover { text-decoration: underline; }
+.tws-ar-link:focus-visible { outline: 2px solid var(--ink, #fff); outline-offset: 2px; border-radius: 4px; }
+.tws-ar-hint--warn { color: var(--warning, #fbbf24); }
+.tws-ar-notice {
+	width: 100%; box-sizing: border-box; text-align: left; padding: 12px 14px; border-radius: 12px;
+	background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.3);
+}
+.tws-ar-notice-title { margin: 0 0 4px; font: 600 13.5px/1.35 var(--font-body, system-ui, sans-serif); color: var(--ink, #ececf4); }
+.tws-ar-notice-body { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--ink-dim, #9a9aa8); }
+.tws-ar-more summary:focus-visible { outline: 2px solid var(--ink, #fff); outline-offset: 2px; border-radius: 4px; }
 .tws-ar-more { width: 100%; margin-top: 2px; }
 .tws-ar-more summary {
 	cursor: pointer; list-style: none; font-size: 12.5px;

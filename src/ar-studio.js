@@ -54,7 +54,8 @@ import {
 	studioSceneUrl, studioShareUrl, touchAngle, twistDelta,
 } from '../packages/ar-studio/src/studio/scene-math.js';
 import {
-	captureFrame, preparePhoto, probePhotoScene, startPhotoScene, uploadPhoto, waitForPhotoScene,
+	captureFrame, clearPendingPhotoJob, loadPendingPhotoJob, preparePhoto, probePhotoScene,
+	savePendingPhotoJob, startPhotoScene, uploadPhoto, waitForPhotoScene,
 } from './ar/photo-scene.js';
 import { renderQRToSVG } from './erc8004/qr.js';
 import { deriveVerticalFovDeg, DEFAULT_DIAG_FOV_DEG } from './irl/camera-fov.js';
@@ -412,6 +413,8 @@ function select(p) {
 	}
 	selbar.hidden = false;
 	if (selName) selName.textContent = p.title || 'Model';
+	const dl = selbar.querySelector('[data-act="download"]');
+	if (dl) dl.hidden = !splitNodeRef(p.src);
 	selRing.visible = true;
 	positionSelRing();
 }
@@ -1084,6 +1087,7 @@ async function restoreScene({ skipLocal = false } = {}) {
 		}
 	}
 	saveScene();
+	resumePendingPhotoJob();
 
 	const forgePrompt = (params.get('forge') || '').trim();
 	if (forgePrompt.length >= 3 && forgeInput) {
@@ -1459,6 +1463,8 @@ selbar?.addEventListener('click', (e) => {
 		addModel({ src: selected.src, title: selected.title }, {
 			yaw: selected.yaw, scale: logicalScale(selected),
 		});
+	} else if (act === 'download') {
+		downloadPhotoObject(selected);
 	} else if (act === 'remove') {
 		if (!isMine(selected)) { setStatus('That model belongs to someone else in the room.', { warn: true }); return; }
 		const removed = selected;
@@ -1873,8 +1879,10 @@ async function fetchTrayItems(tab) {
 const photo = {
 	probe: null,   // Promise of the probe result; dropped when it could not answer
 	source: null,  // { blob?, url?, previewUrl, label }
-	run: null,     // { ac, startedAt, stage, labels }
+	run: null,     // { ac, startedAt, stage, labels, etaSeconds }
 	error: '',
+	retryable: false, // the last failure can be helped by trying again
+	notice: '',       // a result that is not an error (nothing found to lift out)
 	timer: 0,
 };
 
@@ -1894,6 +1902,7 @@ const PHOTO_STAGE_COPY = {
 	uploading: 'Uploading the photo…',
 	finding: 'Finding the objects in your photo…',
 	queued: 'Waiting for the 3D model to start. A cold start loads the model first and can take a few minutes.',
+	waking: 'The 3D model is waking up on its GPU. This takes a few minutes the first time; later scenes start sooner.',
 	running: 'Rebuilding each object in 3D…',
 	placing: 'Placing the objects in your space…',
 };
@@ -1916,6 +1925,8 @@ function setPhotoSource(next) {
 	if (photo.source?.previewUrl?.startsWith('blob:')) URL.revokeObjectURL(photo.source.previewUrl);
 	photo.source = next;
 	photo.error = '';
+	photo.retryable = false;
+	photo.notice = '';
 }
 
 function formatElapsed(ms) {
@@ -1935,7 +1946,10 @@ function paintPhotoRun() {
 	const elapsed = $('ars-photo-elapsed');
 	const labels = $('ars-photo-labels');
 	if (stage) stage.textContent = PHOTO_STAGE_COPY[run.stage] || PHOTO_STAGE_COPY.running;
-	if (elapsed) elapsed.textContent = `${formatElapsed(Date.now() - run.startedAt)} elapsed`;
+	if (elapsed) {
+		const eta = run.etaSeconds > 0 ? ` (about ${Math.max(1, Math.round(run.etaSeconds / 60))} min once the model is running)` : '';
+		elapsed.textContent = `${formatElapsed(Date.now() - run.startedAt)} elapsed${eta}`;
+	}
 	if (labels && labels.childElementCount !== run.labels.length) {
 		labels.replaceChildren(...run.labels.map((l) => {
 			const li = document.createElement('li');
@@ -1956,9 +1970,12 @@ async function renderPhotoTab() {
 				<div class="ars-photo-actions">
 					<button type="button" class="ars-btn" id="ars-photo-cancel">Cancel</button>
 				</div>
-				<p class="ars-link-hint">You can close this panel and keep arranging. The objects appear in your space when they are ready.</p>
+				<p class="ars-link-hint">You can close this panel and keep arranging, or leave the page and come back: the objects appear in your space when they are ready.</p>
 			</div>`;
-		$('ars-photo-cancel')?.addEventListener('click', () => photo.run?.ac.abort());
+		$('ars-photo-cancel')?.addEventListener('click', () => {
+			clearPendingPhotoJob();
+			photo.run?.ac.abort();
+		});
 		paintPhotoRun();
 		return;
 	}
@@ -2012,9 +2029,20 @@ async function renderPhotoTab() {
 					<button type="submit" class="ars-btn">Use link</button>
 				</div>
 			</form>
+			<div class="ars-photo-notice" id="ars-photo-notice" role="status" hidden>
+				<p class="ars-photo-notice-title">Nothing found to lift out of this photo</p>
+				<p class="ars-photo-notice-body" id="ars-photo-notice-body"></p>
+			</div>
 			<p class="ars-photo-error" id="ars-photo-error" role="alert" hidden></p>
-			<button type="button" class="ars-btn ars-btn-primary ars-photo-go" id="ars-photo-go" ${src ? '' : 'disabled'}>Build ${probe.defaultObjects > 1 ? 'the objects' : 'the scene'}</button>
+			<button type="button" class="ars-btn ars-btn-primary ars-photo-go" id="ars-photo-go" ${src ? '' : 'disabled'}>${src && photo.error && photo.retryable ? 'Try again' : `Build ${probe.defaultObjects > 1 ? 'the objects' : 'the scene'}`}</button>
+			<p class="ars-link-hint">The 3D model sleeps when nobody is using it, so the first scene after a quiet spell waits a few minutes while it starts. Rebuilding takes a few more. Your allowance is only used when a scene is built.</p>
+			<div class="ars-photo-scenes" id="ars-photo-scenes" hidden>
+				<p class="ars-link-label">Scenes from your photos</p>
+				<ul class="ars-photo-scene-list" id="ars-photo-scene-list"></ul>
+				<p class="ars-link-hint">Select any object in your space to download it on its own.</p>
+			</div>
 		</div>`;
+	paintPhotoScenes();
 
 	if (src) {
 		const img = $('ars-photo-img');
@@ -2032,6 +2060,11 @@ async function renderPhotoTab() {
 		const el = $('ars-photo-error');
 		el.textContent = photo.error;
 		el.hidden = false;
+	}
+	if (photo.notice) {
+		// The server's sentence opens with the same words as the notice title.
+		$('ars-photo-notice-body').textContent = photo.notice.replace(/^nothing found to lift out of (this|that) photo\.\s*/i, '');
+		$('ars-photo-notice').hidden = false;
 	}
 
 	const file = $('ars-photo-file');
@@ -2070,60 +2103,203 @@ async function runPhotoScene(probe) {
 	const room = MAX_PLACEMENTS - placements.length;
 	if (room <= 0) {
 		photo.error = `Your scene is full (${MAX_PLACEMENTS} models). Remove some models, then build again.`;
+		photo.retryable = false;
 		renderPhotoTab();
 		return;
 	}
-	const ac = new AbortController();
-	const run = { ac, startedAt: Date.now(), stage: 'preparing', labels: [] };
-	photo.run = run;
-	photo.error = '';
-	const stage = (name) => {
-		run.stage = name;
-		paintPhotoRun();
-	};
-	photo.timer = setInterval(paintPhotoRun, 1000);
-	renderPhotoTab();
+	const run = beginPhotoRun({ startedAt: Date.now(), stage: 'preparing', labels: [] });
 	try {
 		let imageUrl = src.url;
 		if (!imageUrl) {
 			const jpeg = src.prepared ? src.blob : await preparePhoto(src.blob);
-			stage('uploading');
-			imageUrl = await uploadPhoto(jpeg, { clientId: CLIENT_ID, signal: ac.signal });
+			setPhotoStage(run, 'uploading');
+			imageUrl = await uploadPhoto(jpeg, { clientId: CLIENT_ID, signal: run.ac.signal });
 		}
-		stage('finding');
+		setPhotoStage(run, 'finding');
 		const start = await startPhotoScene(imageUrl, {
-			clientId: CLIENT_ID, maxObjects: Math.min(probe.defaultObjects, room), signal: ac.signal,
+			clientId: CLIENT_ID, maxObjects: Math.min(probe.defaultObjects, room), signal: run.ac.signal,
 		});
-		const labels = (start.objects || []).map((o, i) => titleCase(o.label) || `Object ${i + 1}`);
-		run.labels = labels;
-		stage('queued');
-		const done = await waitForPhotoScene(start.job_id, {
-			signal: ac.signal,
-			onTick: (_ms, status) => stage(status === 'running' ? 'running' : 'queued'),
-		});
-		stage('placing');
-		const placed = await placePhotoObjects(done, labels);
-		setPhotoSource(null);
-		photo.run = null;
-		if (photoTabVisible()) closeTray();
-		const notes = [];
-		if (done.skipped?.length) notes.push(`${done.skipped.length} could not be rebuilt`);
-		if (placed.dropped) notes.push(`${placed.dropped} left out because the scene is full`);
-		setStatus(`Placed ${placed.count} object${placed.count === 1 ? '' : 's'} from your photo${notes.length ? ` (${notes.join(', ')})` : ''}. Drag any one to move it.`);
-	} catch (err) {
-		photo.run = null;
-		if (err?.name === 'AbortError') {
-			photo.error = '';
-		} else {
-			log.warn('photo scene failed', err);
-			if (err?.code === 'unconfigured' || err?.code === 'unavailable_in_region') photo.probe = null;
-			photo.error = err?.message || 'The scene could not be built. Try again.';
-			if (!photoTabVisible()) setStatus(photo.error, { warn: true, actionLabel: 'Open', onAction: () => openTray('photo') });
+		if (start.status === 'empty') {
+			endPhotoRun({ notice: start.message });
+			return;
 		}
-	} finally {
-		clearInterval(photo.timer);
-		if (trayTab === 'photo') renderPhotoTab();
+		run.labels = (start.objects || []).map((o, i) => titleCase(o.label) || `Object ${i + 1}`);
+		run.etaSeconds = Number(start.eta_seconds) || 0;
+		savePendingPhotoJob({ jobId: start.job_id, labels: run.labels, startedAt: run.startedAt, etaSeconds: run.etaSeconds });
+		setPhotoStage(run, 'queued');
+		await finishPhotoJob(run, start.job_id);
+	} catch (err) {
+		failPhotoRun(err);
 	}
+}
+
+// A run in progress: one at a time, ticking the elapsed time once a second.
+function beginPhotoRun(fields) {
+	const run = { ac: new AbortController(), etaSeconds: 0, ...fields };
+	photo.run = run;
+	photo.error = '';
+	photo.retryable = false;
+	photo.notice = '';
+	clearInterval(photo.timer);
+	photo.timer = setInterval(paintPhotoRun, 1000);
+	renderPhotoTab();
+	return run;
+}
+
+function setPhotoStage(run, name) {
+	run.stage = name;
+	paintPhotoRun();
+}
+
+function endPhotoRun({ error = '', retryable = false, notice = '' } = {}) {
+	photo.run = null;
+	photo.error = error;
+	photo.retryable = retryable;
+	photo.notice = notice ? notice : '';
+	clearInterval(photo.timer);
+	if (trayTab === 'photo') renderPhotoTab();
+}
+
+function failPhotoRun(err) {
+	if (err?.name === 'AbortError') {
+		endPhotoRun();
+		return;
+	}
+	log.warn('photo scene failed', err);
+	if (err?.code === 'unconfigured' || err?.code === 'unavailable_in_region') photo.probe = null;
+	const message = err?.message || 'The scene could not be built. Try again.';
+	endPhotoRun({ error: message, retryable: err?.retryable !== false });
+	if (!photoTabVisible()) setStatus(message, { warn: true, actionLabel: 'Open', onAction: () => openTray('photo') });
+}
+
+// Wait for a queued job and place what it built. Shared by a fresh run and a
+// run resumed after the visitor left and came back. The job is terminal once
+// this settles, so the saved record is dropped whatever the outcome.
+async function finishPhotoJob(run, jobId) {
+	let done;
+	try {
+		done = await waitForPhotoScene(jobId, {
+			signal: run.ac.signal,
+			startedAt: run.startedAt,
+			onTick: (_ms, status) => setPhotoStage(run, status === 'running' || status === 'waking' ? status : 'queued'),
+		});
+	} catch (err) {
+		if (err?.name !== 'AbortError') clearPendingPhotoJob();
+		throw err;
+	}
+	clearPendingPhotoJob();
+	if (done.status === 'empty') {
+		endPhotoRun({ notice: done.message || 'Try a photo with clear, whole objects that stand apart from the background.' });
+		if (!photoTabVisible()) setStatus('Nothing found to lift out of that photo.', { actionLabel: 'Open', onAction: () => openTray('photo') });
+		return;
+	}
+	setPhotoStage(run, 'placing');
+	const placed = await placePhotoObjects(done, run.labels);
+	setPhotoSource(null);
+	endPhotoRun();
+	if (photoTabVisible()) closeTray();
+	const notes = [];
+	if (done.skipped?.length) notes.push(`${done.skipped.length} could not be rebuilt`);
+	if (placed.dropped) notes.push(`${placed.dropped} left out because the scene is full`);
+	setStatus(`Placed ${placed.count} object${placed.count === 1 ? '' : 's'} from your photo${notes.length ? ` (${notes.join(', ')})` : ''}. Drag any one to move it.`, {
+		actionLabel: 'Download scene',
+		onAction: () => downloadPhotoScene(placed.base),
+	});
+}
+
+// A scene job that was still running when the visitor left: pick the wait back
+// up. The worker kept going, so nothing is resubmitted and nothing is charged.
+function resumePendingPhotoJob() {
+	if (photo.run) return;
+	const pending = loadPendingPhotoJob();
+	if (!pending) return;
+	const run = beginPhotoRun({ startedAt: pending.startedAt, stage: 'queued', labels: pending.labels, etaSeconds: pending.etaSeconds || 0 });
+	setStatus('Still building the scene from your photo. The objects appear here when they are ready.', {
+		actionLabel: 'Show progress', onAction: () => openTray('photo'),
+	});
+	finishPhotoJob(run, pending.jobId).catch(failPhotoRun);
+}
+
+// ── Photo scene downloads ─────────────────────────────────────────────────────
+function fileSlug(name, fallback) {
+	const slug = String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
+	return `${slug || fallback}.glb`;
+}
+
+function saveBlob(blob, filename) {
+	const url = URL.createObjectURL(blob);
+	const a = document.createElement('a');
+	a.href = url;
+	a.download = filename;
+	document.body.appendChild(a);
+	a.click();
+	a.remove();
+	setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+
+// The whole scene exactly as the worker wrote it: every object, laid out like the photo.
+async function downloadPhotoScene(base) {
+	try {
+		const res = await fetch(base, { mode: 'cors' });
+		if (!res.ok) throw new Error(`HTTP ${res.status}`);
+		saveBlob(await res.blob(), 'photo-scene.glb');
+		setStatus('Downloaded the whole scene as one GLB file.');
+	} catch (err) {
+		log.warn('photo scene download failed', err);
+		setStatus('The scene file could not be downloaded just now. Check your connection and try again.', {
+			warn: true, actionLabel: 'Retry', onAction: () => downloadPhotoScene(base),
+		});
+	}
+}
+
+// One object of a photo scene as its own GLB, re-centred on its footprint.
+async function downloadPhotoObject(p) {
+	if (!p || !splitNodeRef(p.src)) return;
+	try {
+		const [{ GLTFExporter }, tpl] = await Promise.all([
+			import('three/addons/exporters/GLTFExporter.js'),
+			loadTemplate(p.src),
+		]);
+		const glb = await new GLTFExporter().parseAsync(tpl.gltf.scene, { binary: true });
+		saveBlob(new Blob([glb], { type: 'model/gltf-binary' }), fileSlug(p.title, 'photo-object'));
+		setStatus(`Downloaded ${p.title || 'the object'} as a GLB file.`);
+	} catch (err) {
+		log.warn('photo object download failed', err);
+		setStatus('That object could not be exported. Try again, or download the whole scene from the photo tab.', {
+			warn: true, actionLabel: 'Retry', onAction: () => downloadPhotoObject(p),
+		});
+	}
+}
+
+// Every photo scene with objects in the room, each downloadable as one file.
+function paintPhotoScenes() {
+	const wrap = $('ars-photo-scenes');
+	const list = $('ars-photo-scene-list');
+	if (!wrap || !list) return;
+	const scenes = new Map();
+	for (const p of placements) {
+		const ref = splitNodeRef(p.src);
+		if (!ref) continue;
+		const titles = scenes.get(ref.base) || [];
+		titles.push(p.title || ref.node);
+		scenes.set(ref.base, titles);
+	}
+	list.replaceChildren(...[...scenes].map(([base, titles], i) => {
+		const li = document.createElement('li');
+		li.className = 'ars-photo-scene-item';
+		const label = document.createElement('span');
+		label.className = 'ars-photo-scene-name';
+		label.textContent = `Scene ${i + 1}: ${titles.length} object${titles.length === 1 ? '' : 's'} (${titles.slice(0, 3).join(', ')}${titles.length > 3 ? ', ...' : ''})`;
+		const btn = document.createElement('button');
+		btn.type = 'button';
+		btn.className = 'ars-btn';
+		btn.textContent = 'Download scene';
+		btn.setAttribute('aria-label', `Download scene ${i + 1} as one GLB file`);
+		btn.addEventListener('click', () => downloadPhotoScene(base));
+		li.append(label, btn);
+		return li;
+	}));
+	wrap.hidden = scenes.size === 0;
 }
 
 // Lay the reconstructed objects out in front of the viewer the way they sat in
@@ -2160,7 +2336,7 @@ async function placePhotoObjects(done, labels) {
 		if (p) count++;
 	}
 	if (!count) throw new Error('The objects could not be placed. Try again.');
-	return { count, dropped: nodes.length - take.length };
+	return { count, dropped: nodes.length - take.length, base };
 }
 
 async function renderTray() {

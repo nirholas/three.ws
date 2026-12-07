@@ -12,7 +12,10 @@
 //   3. upload:  POST /api/forge-upload presigns, the browser PUTs straight to
 //               object storage, the public URL goes to the worker. A pasted
 //               https link skips this leg.
-//   4. job:     POST /api/forge-scene-objects, then poll ?job=<id> until done.
+//   4. job:     POST /api/forge-scene-objects, then poll ?job=<id> until done,
+//               empty (nothing to lift out, not an error) or failed (with a
+//               code and whether a retry can help). A running job is kept in
+//               localStorage so a reload picks the wait back up.
 //
 // DOM use is limited to canvas/bitmap work in prepare and captureFrame; the
 // network legs take an injectable fetch so they are unit-tested directly.
@@ -27,12 +30,15 @@ export const PHOTO_MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 export const POLL_INTERVAL_MS = 4000;
 /** A cold 96 GB GPU instance loads the weights before the first job runs. */
 export const POLL_DEADLINE_MS = 20 * 60 * 1000;
+/** Status checks that may fail in a row (network, 5xx, 429) before the wait gives up. */
+export const POLL_MAX_MISSES = 3;
 
 export class PhotoSceneError extends Error {
-	constructor(message, code) {
+	constructor(message, code, { retryable = true } = {}) {
 		super(message);
 		this.name = 'PhotoSceneError';
 		this.code = code;
+		this.retryable = retryable;
 	}
 }
 
@@ -226,6 +232,7 @@ export async function startPhotoScene(imageUrl, { clientId, maxObjects, fetchImp
 		throw networkError(err);
 	}
 	if (res.ok && body.job_id) return body;
+	if (res.ok && body.status === 'empty') return { status: 'empty', message: body.message || null, objects: [] };
 	const known = START_ERRORS[res.status];
 	if (known) throw new PhotoSceneError(body.message || known[0], known[1]);
 	throw new PhotoSceneError(body.message || `The scene could not start (${res.status}). Try again.`, body.error || 'start_failed');
@@ -233,35 +240,127 @@ export async function startPhotoScene(imageUrl, { clientId, maxObjects, fetchImp
 
 /**
  * Poll until the scene is ready. `onTick(elapsedMs, status)` fires after every
- * poll so the tray can show real elapsed time and the worker's real status.
+ * poll so the tray can show real elapsed time and the worker's real status
+ * ('queued', 'running', or 'waking' while a cold worker starts). Pass the job's
+ * `startedAt` when resuming so elapsed time and the deadline count from the start.
  *
- * @returns {Promise<{ result_url: string, objects: Array|null, skipped: Array|null, leveling: object|null }>}
+ * Resolves with the finished scene, or `{ status: 'empty', message }` when the
+ * worker found nothing to lift out. A failure rejects with a PhotoSceneError
+ * whose `code` is the server's error_code and `retryable` says whether trying
+ * again can help. A few status checks failing in a row are ridden out: the job
+ * keeps running on the worker either way.
+ *
+ * @returns {Promise<{ status: string, result_url?: string, objects?: Array|null, skipped?: Array|null, leveling?: object|null, message?: string|null }>}
  */
 export async function waitForPhotoScene(jobId, {
 	fetchImpl = fetch, signal, onTick, intervalMs = POLL_INTERVAL_MS, deadlineMs = POLL_DEADLINE_MS,
-	sleep = (ms) => new Promise((r) => setTimeout(r, ms)), now = () => Date.now(),
+	sleep = (ms) => new Promise((r) => setTimeout(r, ms)), now = () => Date.now(), startedAt,
 } = {}) {
-	const started = now();
+	const started = Number.isFinite(startedAt) ? startedAt : now();
+	let misses = 0;
 	for (;;) {
 		await sleep(intervalMs);
 		if (signal?.aborted) throw new DOMException('Stopped', 'AbortError');
 		let res;
 		let body;
+		let miss = null;
 		try {
 			res = await fetchImpl(`/api/forge-scene-objects?job=${encodeURIComponent(jobId)}`, { credentials: 'include', signal });
 			body = await readBody(res);
+			if (!res.ok) {
+				const transient = res.status >= 500 || res.status === 429;
+				const err = new PhotoSceneError(body.message || `Status check failed (${res.status}).`, body.error || 'status_failed');
+				if (!transient) throw err;
+				miss = err;
+			}
 		} catch (err) {
-			throw networkError(err);
+			if (err instanceof PhotoSceneError) throw err;
+			if (err?.name === 'AbortError') throw err;
+			miss = networkError(err);
 		}
-		if (!res.ok) throw new PhotoSceneError(body.message || `Status check failed (${res.status}).`, body.error || 'status_failed');
-		if (body.status === 'failed' || body.error) {
-			throw new PhotoSceneError(body.error || 'The reconstruction failed. Try a photo with clearer, whole objects.', 'failed');
-		}
-		if (body.result_url) return body;
 		const elapsed = now() - started;
-		onTick?.(elapsed, body.status || 'queued');
+		if (miss) {
+			misses += 1;
+			if (misses >= POLL_MAX_MISSES) throw miss;
+		} else {
+			misses = 0;
+			if (body.status === 'empty') return { status: 'empty', message: body.message || null };
+			if (body.status === 'failed') {
+				throw new PhotoSceneError(
+					body.error || body.message || 'The reconstruction failed. Try a photo with clearer, whole objects.',
+					body.error_code || 'failed',
+					{ retryable: body.retryable !== false },
+				);
+			}
+			if (body.result_url) return body;
+			onTick?.(elapsed, body.waking ? 'waking' : body.status || 'queued');
+		}
 		if (elapsed > deadlineMs) {
 			throw new PhotoSceneError('The reconstruction is taking too long. Try again in a few minutes.', 'timeout');
 		}
+	}
+}
+
+// A job still running when the visitor leaves is kept here so AR Studio can
+// pick the wait back up on the next visit. Only the opaque job id, the object
+// labels and the timing are stored; the photo itself never is.
+export const PENDING_JOB_KEY = 'ars.photoScene.pending.v1';
+const PENDING_JOB_ID = /^[A-Za-z0-9_-]{20,600}$/;
+
+function defaultStorage() {
+	try {
+		return globalThis.localStorage ?? null;
+	} catch {
+		return null;
+	}
+}
+
+/** Remember a running job. Never throws (private mode, full storage). */
+export function savePendingPhotoJob({ jobId, labels = [], startedAt, etaSeconds = null }, storage = defaultStorage()) {
+	try {
+		storage?.setItem(PENDING_JOB_KEY, JSON.stringify({ jobId, labels, startedAt, etaSeconds }));
+	} catch {
+		// Storage refused: the job still runs, it just cannot be resumed after a reload.
+	}
+}
+
+/**
+ * The job to resume, or null when there is none, it is malformed, or it is
+ * older than the wait deadline (a stale record is removed).
+ */
+export function loadPendingPhotoJob(storage = defaultStorage(), at = Date.now()) {
+	let raw = null;
+	try {
+		raw = storage?.getItem(PENDING_JOB_KEY) ?? null;
+	} catch {
+		return null;
+	}
+	if (!raw) return null;
+	let job;
+	try {
+		job = JSON.parse(raw);
+	} catch {
+		clearPendingPhotoJob(storage);
+		return null;
+	}
+	const valid = job && typeof job.jobId === 'string' && PENDING_JOB_ID.test(job.jobId) &&
+		Number.isFinite(job.startedAt) && at - job.startedAt <= POLL_DEADLINE_MS;
+	if (!valid) {
+		clearPendingPhotoJob(storage);
+		return null;
+	}
+	return {
+		jobId: job.jobId,
+		labels: Array.isArray(job.labels) ? job.labels.filter((l) => typeof l === 'string').map((l) => l.slice(0, 60)).slice(0, 12) : [],
+		startedAt: job.startedAt,
+		etaSeconds: Number.isFinite(job.etaSeconds) ? job.etaSeconds : null,
+	};
+}
+
+export function clearPendingPhotoJob(storage = defaultStorage()) {
+	try {
+		storage?.removeItem(PENDING_JOB_KEY);
+	} catch {
+		// Nothing to clear when storage is unavailable.
 	}
 }
