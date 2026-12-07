@@ -72,7 +72,7 @@ import {
 	settleChargeWrites,
 	refundFailedGeneration,
 } from './_lib/forge-charge-ledger.js';
-import { preflightRig } from './_lib/rig-preflight.js';
+import { preflightRig, refundFailedRigJob } from './_lib/rig-preflight.js';
 import { textToImage, synthesizeTurnaroundViews, ladderBudgetMs } from './_mcp3d/text-to-image.js';
 import { createRegenProvider } from './_providers/replicate.js';
 import { createRegenProvider as createGcpProvider } from './_providers/gcp.js';
@@ -2917,18 +2917,37 @@ async function startRigJob(req, res) {
 		});
 	}
 
+	// Rigging runs on platform-paid GCP/Replicate capacity, so it needs the same
+	// breakers as /api/forge?action=rig and the paid reconstruction lanes: the
+	// per-account hourly cap above bounds one caller, the global hourly ceiling
+	// and the per-account daily ceiling bound the platform's spend.
+	const globalRl = await limits.mcp3dGenerateGlobal();
+	if (!globalRl.success) {
+		return rateLimited(res, globalRl, 'Rigging is at capacity right now. Try again shortly.', { limit: 'paid_capacity' });
+	}
+	refundIfTurnedAway(res, () => limits.mcp3dGenerateGlobalRefund());
+	const rigDailyKey = accountId ? `user:${accountId}` : clientKeyFrom(req);
+	const daily = await dailyPaidAllowed(rigDailyKey, {
+		limit: SCALE_LIMITS.paidDailyPerClient,
+	});
+	if (!daily.ok) {
+		return dailyLimitReached(res, daily, 'You’ve reached today’s limit for paid generations. Try again tomorrow.');
+	}
+	refundUnlessServed(res, () => dailyPaidRefund(rigDailyKey));
+
 	// Same preflight as /api/forge?action=rig: an object with no limbs, an
 	// oversized, already-rigged or multi-piece model is refused with the reason,
 	// and a Draco or meshopt file is decoded to a copy the worker can read
-	// (api/_lib/rig-preflight.js). A refusal gives the hourly slot back.
+	// (api/_lib/rig-preflight.js). It runs after the breakers so a flood is
+	// stopped before any download; a refusal gives the hourly and daily slots back.
 	const pre = await preflightRig({
 		glbUrl,
 		creationId: typeof body?.creation_id === 'string' ? body.creation_id : null,
 		prompt: typeof body?.prompt === 'string' ? body.prompt : null,
 	});
 	if (!pre.ok) {
-		// No GPU ran: refundUnlessServed hands the hourly slot back for this
-		// refusal (every 4xx and 5xx).
+		// No GPU ran: refundUnlessServed hands the hourly, daily and breaker hits
+		// back for this refusal (every 4xx and 5xx).
 		return json(res, pre.status, pre.body);
 	}
 
@@ -3367,8 +3386,12 @@ async function pollJob(req, res, jobId) {
 		// Persist the RAW provider error for operators, but never relay it: the
 		// adapter strings can name the vendor ("meshy task not found"), its billing
 		// state, a task id, an IP, or a leaked key. Mask to neutral copy on the wire.
-		// A row the finalizer already failed is not written a second time.
-		if (!result.alreadyFailed) await markFailed({ replicateJobId: upstreamId, clientKey, error: result.error });
+		// A row the finalizer already failed is not written (or refunded) twice.
+		if (!result.alreadyFailed) {
+			await markFailed({ replicateJobId: upstreamId, clientKey, error: result.error });
+			// A rig the worker failed does not count against the caller's allowance.
+			await refundFailedRigJob({ meta, upstreamId }).catch(() => {});
+		}
 
 		// Cool the platform lane that actually failed so health-aware routing
 		// steers new submits away immediately: the poll-time twin of the
