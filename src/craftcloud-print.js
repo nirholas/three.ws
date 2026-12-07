@@ -14,6 +14,9 @@
 // prices in the buyer's own, checkout-capable session.
 
 import { slicerModelUrl } from './slicer-handoff.js';
+import { formatLength } from './print-units.js';
+import { mountPrintSizeField, printSizeFieldHtml } from './print-size-field.js';
+import { countryName, shipCountries } from './print-regions.js';
 
 const log = (...args) => {
 	if (typeof console !== 'undefined') console.debug('[craftcloud-print]', ...args);
@@ -48,7 +51,23 @@ function injectStyles() {
 		.ccp-btn:hover { opacity: 0.9; }
 		.ccp-btn:active { transform: translateY(1px); }
 		.ccp-btn:focus-visible { outline: 2px solid var(--accent, #7c6cff); outline-offset: 2px; }
-		.ccp-btn:disabled { opacity: 0.6; cursor: progress; }
+		.ccp-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+		.ccp-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm, 0.6rem); }
+		.ccp .sh-note { margin: 0; font-size: var(--text-xs, 0.78rem); color: var(--ink-dim, #999); }
+		.ccp-select {
+			background: var(--surface-1, #16161d); border: 1px solid var(--stroke, rgba(255,255,255,0.12)); border-radius: var(--radius-md, 8px);
+			color: var(--ink, #eee); font: inherit; font-size: var(--text-sm, 0.85rem); padding: 0.45rem 0.6rem; max-width: 14rem; cursor: pointer;
+			transition: border-color 0.15s ease;
+		}
+		.ccp-select:hover { border-color: var(--stroke-strong, rgba(255,255,255,0.24)); }
+		.ccp-select:active { background: var(--surface-2, rgba(255,255,255,0.06)); }
+		.ccp-select:focus-visible { outline: 2px solid var(--accent, #7c6cff); outline-offset: 2px; }
+		.ccp-estimate {
+			display: inline-block; padding: 0.05rem 0.4rem; margin-right: 0.3rem; border-radius: 999px; font-size: 0.7rem; font-weight: 700;
+			text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink, #eee); border: 1px solid var(--stroke-strong, rgba(255,255,255,0.24));
+		}
+		.ccp-caption { caption-side: bottom; text-align: left; padding: 0.4rem 0.5rem; font-size: var(--text-xs, 0.72rem); color: var(--ink-dim, #999); }
+		.ccp-error + .ccp-row { margin-top: 0.1rem; }
 		.ccp-status { margin: 0; font-size: var(--text-xs, 0.78rem); color: var(--ink-dim, #999); display: flex; align-items: center; gap: 0.4rem; }
 		.ccp-spinner {
 			display: inline-block; width: 0.85em; height: 0.85em; border: 2px solid currentColor;
@@ -72,10 +91,38 @@ function injectStyles() {
 	document.head.appendChild(style);
 }
 
+const COUNTRY_KEY = 'three.ws:print-country';
+const CLIENT_TIMEOUT_MS = 150_000;
+
+function initialCountry() {
+	try {
+		const saved = localStorage.getItem(COUNTRY_KEY);
+		if (saved && countryName(saved)) return saved;
+	} catch {
+		/* storage blocked: use the browser's region */
+	}
+	const region = /-([A-Z]{2})\b/.exec(typeof navigator !== 'undefined' ? navigator.language || '' : '')?.[1];
+	return region && countryName(region) ? region : 'US';
+}
+
 /**
- * Render the "Get it printed" panel into `host`: a button that fetches live
- * Craftcloud prices, then the results table with the cheapest option on top
- * and a link to finish the purchase on Craftcloud's own site.
+ * What to tell the buyer when a quote did not come back. The server writes a
+ * designed sentence for each failure (size, region, timeout, outage, rate
+ * limit); a failure that never reached it gets one here.
+ */
+export function craftcloudErrorMessage(body, status) {
+	const said = body?.error_description || body?.error?.message || body?.message;
+	if (said && typeof said === 'string') return said;
+	if (status === 429) return 'Too many price checks from this connection just now. Wait a minute, then try again.';
+	if (status === 504) return 'Craftcloud took too long to answer. Try again in a minute.';
+	return `Craftcloud prices could not be fetched (HTTP ${status}). Try again in a few minutes.`;
+}
+
+/**
+ * Render the "Get it printed" panel into `host`: a size, a country to ship
+ * to, a button that fetches live Craftcloud prices, then the results with the
+ * cheapest option on top, every price labelled an estimate in its currency,
+ * and the way to finish the purchase on Craftcloud's own site.
  *
  * @param {HTMLElement} host
  * @param {{ creationId?: string|null, glbUrl?: string|null }} opts
@@ -86,46 +133,128 @@ export function renderCraftcloudPrint(host, { creationId = null, glbUrl = null }
 		host.innerHTML = '<p class="ccp-intro">Save this model first; Craftcloud needs a stored file to upload.</p>';
 		return;
 	}
+	const uid = `ccp-${Math.random().toString(36).slice(2, 9)}`;
+	const sizeField = printSizeFieldHtml(uid);
+	const country = initialCountry();
 	host.innerHTML = `
 		<div class="ccp">
-			<p class="ccp-intro">Craftcloud compares about 186 print shops worldwide. Upload this model to see real prices by material and shop, then finish the order on Craftcloud. three.ws never takes payment for this.</p>
-			<button class="ccp-btn" type="button">Get live Craftcloud prices</button>
+			<p class="ccp-intro">Craftcloud compares about 186 print shops worldwide. Upload this model to see their prices by material and shop, then finish the order on Craftcloud. three.ws never takes payment for this.</p>
+			<div class="ccp-row">
+				${sizeField.labelHtml}
+				${sizeField.fieldHtml}
+				<label class="sh-note" for="${uid}-country">Ship to</label>
+				<select class="ccp-select" id="${uid}-country">
+					${shipCountries()
+						.map((c) => `<option value="${c.code}"${c.code === country ? ' selected' : ''}>${esc(c.name)}</option>`)
+						.join('')}
+				</select>
+			</div>
+			${sizeField.noteHtml}
+			<button class="ccp-btn" type="button" data-role="go">Get live Craftcloud prices</button>
 			<div class="ccp-result" aria-live="polite"></div>
 		</div>`;
-	const btn = host.querySelector('.ccp-btn');
+	const btn = host.querySelector('[data-role="go"]');
+	const countrySel = host.querySelector(`#${uid}-country`);
 	const result = host.querySelector('.ccp-result');
+	let size = { sizeMm: null, ok: true };
+	let running = false;
+
+	const syncButton = () => {
+		btn.disabled = running || !size.ok;
+	};
+	const field = mountPrintSizeField(host, {
+		id: uid,
+		autoNote: 'Empty keeps real-world units when the model has them and otherwise makes the longest side 100 mm.',
+		onChange: (next) => {
+			size = next;
+			syncButton();
+		},
+	});
+	countrySel.addEventListener('change', () => {
+		try {
+			localStorage.setItem(COUNTRY_KEY, countrySel.value);
+		} catch {
+			/* storage blocked: the choice lasts for this page only */
+		}
+	});
+
+	// The same print-ready STL the quote used, from the slicer endpoint, for a
+	// buyer who wants to upload it on Craftcloud themselves or use a local shop.
+	const stlLink = (label, sizeMm) => {
+		if (!creationId) return '';
+		try {
+			return `<a href="${esc(slicerModelUrl(location.origin, creationId, { sizeMm }))}" download>${esc(label)}</a>`;
+		} catch {
+			return ''; // not a UUID: there is no stored STL to link
+		}
+	};
+
+	const showError = (message) => {
+		const download = stlLink('download the STL', size.sizeMm);
+		result.innerHTML = `
+			<p class="ccp-error" role="alert">${esc(message)}</p>
+			<div class="ccp-row">
+				<button class="ccp-btn" type="button" data-role="retry">Try again</button>
+			</div>
+			<p class="ccp-next">Prices can also be had without this panel: ${download ? `${download} and ` : ''}upload it on <a href="https://craftcloud3d.com/upload" target="_blank" rel="noopener">Craftcloud's own page</a>${download ? ', or take it to any local print shop' : ''}.</p>`;
+		result.querySelector('[data-role="retry"]').addEventListener('click', run);
+	};
 
 	async function run() {
-		btn.disabled = true;
+		const current = field.state();
+		size = current;
+		if (!current.ok) {
+			syncButton();
+			field.focus();
+			return;
+		}
+		running = true;
+		syncButton();
 		result.innerHTML = '<p class="ccp-status"><span class="ccp-spinner" aria-hidden="true"></span> Uploading to Craftcloud and pricing across its network. This checks dozens of shops, so it can take up to a minute.</p>';
+		const payload = { ...(creationId ? { creationId } : { glbUrl }), country: countrySel.value };
+		if (current.sizeMm) payload.sizeMm = current.sizeMm;
 		try {
 			const res = await fetch('/api/print/craftcloud-quote', {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify(creationId ? { creationId } : { glbUrl }),
+				body: JSON.stringify(payload),
+				signal: AbortSignal.timeout(CLIENT_TIMEOUT_MS),
 			});
 			const body = await res.json().catch(() => null);
 			if (!res.ok || !body) {
-				throw new Error(body?.error?.message || body?.message || `Craftcloud quote failed (${res.status})`);
+				showError(craftcloudErrorMessage(body, res.status));
+				return;
 			}
-			renderResult(body);
+			renderResult(body, current.unit);
 		} catch (err) {
 			log('quote failed', err);
-			result.innerHTML = `<p class="ccp-error">${esc(err.message || 'Could not reach Craftcloud right now.')}</p><button class="ccp-btn" type="button" id="ccp-retry">Try again</button>`;
-			result.querySelector('#ccp-retry')?.addEventListener('click', run);
+			showError(
+				err?.name === 'TimeoutError'
+					? 'Craftcloud did not finish pricing within two and a half minutes. Try again, or use the STL below.'
+					: 'Could not reach three.ws to ask Craftcloud. Check your connection and try again.',
+			);
 		} finally {
-			btn.disabled = false;
+			running = false;
+			syncButton();
 		}
 	}
 
-	function renderResult(data) {
+	function renderResult(data, unit) {
+		const where = esc(data.countryName || data.countryCode);
+		const sizeText = Number.isFinite(data.sizeMm)
+			? `${formatLength(data.sizeMm, unit)}${unit === 'mm' ? '' : ` (${formatLength(data.sizeMm, 'mm')})`} on the longest side${data.sizeMode === 'requested' ? '' : ', sized automatically'}`
+			: '';
 		const rows = Array.isArray(data.quotes) ? data.quotes : [];
 		if (rows.length === 0) {
-			result.innerHTML = '<p class="ccp-summary">Craftcloud priced this model but no shop in its network can run it as-is. Try a different size or material on <a href="/materialize">Materialize</a> instead.</p>';
+			result.innerHTML = `<p class="ccp-summary">Craftcloud priced this model but no shop in its network can make it ${sizeText ? `at ${sizeText}` : 'as it is'}. Try another size, or ${stlLink('download the STL', data.sizeMm) || 'download the STL'} for a local shop.</p>`;
 			return;
 		}
-		const cheapestTotal = (q) => q.price + (q.shipping?.price || 0);
-		const sorted = [...rows].sort((a, b) => cheapestTotal(a) - cheapestTotal(b));
+		if (data.shipsToRegion === false) {
+			result.innerHTML = `<p class="ccp-summary">Shops can make this model, but none in Craftcloud's network ships to ${where}. Pick another country, or ${stlLink('download the STL', data.sizeMm) || 'download the STL'} for a local print shop.</p>`;
+			return;
+		}
+		const total = (q) => q.price + (q.shipping?.price || 0);
+		const sorted = [...rows].sort((a, b) => total(a) - total(b));
 		const tableRows = sorted
 			.slice(0, 25)
 			.map(
@@ -133,29 +262,18 @@ export function renderCraftcloudPrint(host, { creationId = null, glbUrl = null }
 			<tr class="${i === 0 ? 'is-cheapest' : ''}">
 				<td>${esc(q.vendorId)}</td>
 				<td>${esc(q.materialLabel)}</td>
-				<td class="ccp-price">${money(q.price, q.currency)}</td>
-				<td class="ccp-ship">${q.shipping ? `+ ${money(q.shipping.price, q.shipping.currency)} shipping, ${esc(q.shipping.deliveryTime || '?')} days` : 'shipping not quoted'}</td>
+				<td class="ccp-price">${money(q.price, q.currency || data.currency)}</td>
+				<td class="ccp-ship">${q.shipping ? `+ ${money(q.shipping.price, q.shipping.currency || data.currency)} shipping, ${esc(q.shipping.deliveryTime || '?')} days` : `does not ship to ${where}`}</td>
 			</tr>`,
 			)
 			.join('');
-		// The STL this quote used lives only on Craftcloud's upload now (we never
-		// stored it); for a saved creation, the existing slicer STL endpoint
-		// regenerates the same print-ready file on demand, so link to that
-		// instead of a path nothing serves. A raw glbUrl has no such endpoint, so
-		// it gets the plain filename with no link.
-		let fileRef = esc(data.stlFileName || 'the STL');
-		if (creationId) {
-			try {
-				fileRef = `<a href="${esc(slicerModelUrl(location.origin, creationId))}" rel="noopener">${esc(data.stlFileName || 'model.stl')}</a>`;
-			} catch {
-				/* not a UUID; fall back to the plain filename above */
-			}
-		}
+		const fileRef = stlLink(data.stlFileName || 'model.stl', data.sizeMm) || esc(data.stlFileName || 'the STL');
 		result.innerHTML = `
-			<p class="ccp-summary">${data.vendorCount} shop${data.vendorCount === 1 ? '' : 's'} quoted ${data.quoteCount} material option${data.quoteCount === 1 ? '' : 's'}${data.allComplete ? '' : ' so far'}.</p>
+			<p class="ccp-summary"><span class="ccp-estimate">Estimate</span> ${data.vendorCount} shop${data.vendorCount === 1 ? '' : 's'} quoted ${data.quoteCount} material option${data.quoteCount === 1 ? '' : 's'}${data.allComplete ? '' : ' so far'}, in ${esc(data.currency)}, shipping to ${where}${sizeText ? `, at ${sizeText}` : ''}.</p>
 			<div class="ccp-wrap">
 				<table class="ccp-table">
-					<thead><tr><th>Shop</th><th>Material</th><th>Price</th><th>Shipping</th></tr></thead>
+					<caption class="ccp-caption">Estimated prices in ${esc(data.currency)}. Craftcloud sets the final price, VAT and shipping at its checkout.</caption>
+					<thead><tr><th scope="col">Shop</th><th scope="col">Material</th><th scope="col">Est. price</th><th scope="col">Shipping</th></tr></thead>
 					<tbody>${tableRows}</tbody>
 				</table>
 			</div>
@@ -163,7 +281,7 @@ export function renderCraftcloudPrint(host, { creationId = null, glbUrl = null }
 				three.ws does not take payment for this: Craftcloud has no checkout link it can hand back to another site, so
 				<a href="${esc(data.uploadPageUrl)}" target="_blank" rel="noopener">open Craftcloud's upload page</a>
 				and drop in ${fileRef}
-				to see these same prices in your own account and pay there directly.
+				to see these prices in your own account and pay there directly.
 				${data.voucherApplied ? ' Our referral voucher applies automatically once you sign in.' : ''}
 			</p>`;
 	}

@@ -21,9 +21,10 @@ import { clientIp, limits } from '../_lib/rate-limit.js';
 import { getPublicCreation } from '../_lib/forge-store.js';
 import { loadMeshFromUrl, MeshIoError } from '../_lib/print/mesh-io.js';
 import { exportStl } from '../_lib/print/export-stl.js';
-import { placeOnBed } from '../_lib/print/slicer.js';
+import { placeOnBed, SIZE_LIMITS_MM } from '../_lib/print/slicer.js';
 import craftcloud from '../_lib/print/adapters/craftcloud.js';
 import { AdapterContractError, AdapterUpstreamError } from '../_lib/print/adapters/contract.js';
+import { resolveCountry } from '../../src/print-regions.js';
 
 const MESH_ERROR_STATUS = {
 	invalid_model: 422,
@@ -36,6 +37,36 @@ const MESH_ERROR_STATUS = {
 
 const CRAFTCLOUD_UPLOAD_PAGE = 'https://craftcloud3d.com/upload';
 const MAX_QUOTES_RETURNED = 60;
+
+/** The longest side the buyer asked for, in mm, or null for the automatic size. */
+function resolveSize(value) {
+	if (value === undefined || value === null || value === '') return { sizeMm: null };
+	const n = typeof value === 'number' ? value : Number.NaN;
+	const [lo, hi] = SIZE_LIMITS_MM;
+	if (!Number.isFinite(n) || n < lo || n > hi) {
+		return { error: `Craftcloud quotes sizes from ${lo} mm to ${hi} mm on the longest side. Pick a size in that range.` };
+	}
+	return { sizeMm: Math.round(n * 10) / 10 };
+}
+
+/**
+ * What a Craftcloud failure means to a buyer. The adapter's text names hosts
+ * and paths, which belongs in the log, not on the page.
+ */
+function craftcloudFailure(err) {
+	if (/timed out/i.test(String(err?.message))) {
+		return {
+			status: 504,
+			code: 'craftcloud_timeout',
+			message: 'Craftcloud took too long to price this model. Its shops answer at different speeds; try again in a minute, or download the STL and upload it on Craftcloud yourself.',
+		};
+	}
+	return {
+		status: 502,
+		code: 'craftcloud_unavailable',
+		message: 'Craftcloud could not price this model just now. Try again in a few minutes, or download the STL and upload it on Craftcloud yourself.',
+	};
+}
 
 function slug(text) {
 	return (
@@ -99,8 +130,15 @@ export default wrap(async (req, res) => {
 	const source = await resolveSource(body);
 	if (source.error) return error(res, source.error.status, source.error.code, source.error.message);
 
-	const currency = typeof body.currency === 'string' && /^[A-Z]{3}$/.test(body.currency) ? body.currency : 'USD';
-	const countryCode = typeof body.country === 'string' && /^[A-Z]{2}$/.test(body.country) ? body.country : 'US';
+	const size = resolveSize(body.sizeMm);
+	if (size.error) return error(res, 422, 'unsupported_size', size.error, { limitsMm: SIZE_LIMITS_MM });
+	const country = resolveCountry(body.country);
+	if (country.error) return error(res, 422, 'unsupported_region', country.error);
+	if (body.currency !== undefined && !(typeof body.currency === 'string' && /^[A-Z]{3}$/.test(body.currency))) {
+		return error(res, 400, 'unsupported_currency', 'currency must be a three-letter ISO 4217 code such as USD, EUR or GBP.');
+	}
+	const currency = body.currency || 'USD';
+	const countryCode = country.code;
 	const quantity = Number.isInteger(body.quantity) && body.quantity > 0 && body.quantity <= 100 ? body.quantity : 1;
 
 	let mesh;
@@ -111,12 +149,14 @@ export default wrap(async (req, res) => {
 		throw err;
 	}
 
-	const placed = placeOnBed(mesh.positions);
+	const placed = placeOnBed(mesh.positions, { sizeMm: size.sizeMm });
 	const stlBytes = exportStl(
 		{ positions: placed.positions, indices: mesh.indices, colors: mesh.colors },
 		{ scale: 1, header: `three.ws ${slug(source.title)} mm ${placed.sizeMm.map((n) => n.toFixed(1)).join(' x ')}` },
 	);
-	const fileName = `${slug(source.title)}.stl`;
+	// The size is in the name, so the file a buyer drops on Craftcloud's own
+	// page is visibly the one these prices were for.
+	const fileName = `${slug(source.title)}${size.sizeMm ? `-${size.sizeMm}mm` : ''}.stl`;
 
 	let priceResult;
 	let model;
@@ -126,7 +166,9 @@ export default wrap(async (req, res) => {
 		priceResult = await craftcloud.priceModel(model.modelId, { currency, countryCode, quantity });
 	} catch (err) {
 		if (err instanceof AdapterUpstreamError || err instanceof AdapterContractError) {
-			return error(res, 502, 'craftcloud_unavailable', err.message);
+			const failure = craftcloudFailure(err);
+			console.warn('[craftcloud-quote]', failure.code, err.message);
+			return error(res, failure.status, failure.code, failure.message, { retryable: true });
 		}
 		throw err;
 	}
@@ -140,9 +182,20 @@ export default wrap(async (req, res) => {
 		200,
 		{
 			modelId: model.modelId,
+			// Craftcloud's own prices, but the buyer's total is settled on
+			// Craftcloud at checkout (VAT, vouchers, shop changes), so every
+			// figure here is an estimate and the page must say so.
+			estimate: true,
 			currency,
 			countryCode,
+			countryName: country.name,
 			quantity,
+			sizeMm: Math.round(placed.longestMm * 1000) / 1000,
+			sizeMode: placed.mode,
+			dimensionsMm: placed.sizeMm.map((n) => Math.round(n * 10) / 10),
+			// Prices with no shipping option are shops that will not send to this
+			// country, so the page can say that instead of showing unshippable rows.
+			shipsToRegion: quotes.some((q) => q.shipping),
 			vendorCount: new Set(quotes.map((q) => q.vendorId)).size,
 			quoteCount: quotes.length,
 			minimumProductionPrice: priceResult.minimumProductionPrice ?? null,
