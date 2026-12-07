@@ -3,6 +3,24 @@
 	"entries": [
 		{
 			"date": "2026-12-07",
+			"title": "Forge asks a signed-out visitor to sign in with one clear button, and its community strip fits a phone",
+			"summary": "Pressing Generate without an account used to show a greyed-out Try again as the only button, with the way forward buried as a link in the sentence. The panel now has one primary Sign in button that brings you straight back to /forge with your prompt and settings kept, and Try again returns for every other kind of error. On a phone, the Fresh from the Forge header no longer squeezes its title, its Fresh and Top this week toggle and its links into one cramped row: the controls wrap under the title with full-size tap targets.",
+			"tags": [
+				"fix"
+			],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-07",
+			"title": "Optimize and Split into parts stop on a lost status check instead of looking busy for minutes",
+			"summary": "When Forge could not get the status of an Optimize or Split into parts job (the server erred, the connection dropped, or the job no longer existed), the panel kept showing Queued or a ticking timer for up to eight minutes while nothing was running. It now rides out a single dropped check, waits as long as a busy server asks, and otherwise stops within a few checks with a plain message: your original model is unchanged, and you can run the tool again. A job the server no longer has stops at once.",
+			"tags": [
+				"fix"
+			],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-07",
 			"title": "Workbench batches run one at a time, show every item, and pick up where you left off",
 			"summary": "A Forge batch of up to 8 ideas now goes to the GPU one item at a time, so it never crowds anyone else off the shared GPU, and it stops at your generation allowance instead of spending past it. The Workbench Batch drawer checks every line before anything starts (empty, too short, too long, duplicate, past the 8th, or refused by the content check) and points at the line to fix. While it runs, each item shows its own state, including a countdown when a busy provider asks it to wait, with Cancel for items not started and Retry for one that failed. Finished models collect in one place with Open, GLB and a Download all zip. Close the page and come back within 24 hours: the drawer picks the batch up again.",
 			"tags": [
