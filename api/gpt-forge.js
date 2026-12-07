@@ -108,6 +108,9 @@ import {
 	coolLaneAfterSubmitFailure,
 	hfLaneCooling,
 	HF_LANE_COOLDOWN_SECONDS,
+	laneUnreachable,
+	UNREACHABLE_COOLDOWN_SECONDS,
+	UNREACHABLE_REASON,
 } from './_lib/forge-lane-health.js';
 import { resolveProviderKey, resolveCallerProviderKey } from './_lib/forge-provider-key.js';
 import { KEY_SHAPES, byokFailureResponse, byokPollFailure, rejectedKeyBody } from './_lib/forge-byok-guard.js';
@@ -3126,6 +3129,13 @@ async function startRigJob(req, res) {
 		return json(res, pre.status, pre.body);
 	}
 
+	// A rig worker Google's front end refused is offline until someone
+	// reconfigures it (internal-only ingress, or the service removed). The pause
+	// is the one the health probe and /api/forge set too, so later calls answer
+	// from it without touching the worker; the 503 hands the allowance back like
+	// any failure.
+	if (await laneUnreachable(RIG_LANE_ID)) return rigOffline(res);
+
 	try {
 		const job = await provider.submit({
 			mode: 'rerig',
@@ -3168,8 +3178,27 @@ async function startRigJob(req, res) {
 				limit: 'provider_busy',
 			});
 		}
+		if (err?.frontEndRefusal) {
+			console.warn('[gpt-forge] rig worker unreachable (front-end 404); pausing the rig lane and reporting it offline');
+			await markLaneUnhealthy(RIG_LANE_ID, UNREACHABLE_COOLDOWN_SECONDS, UNREACHABLE_REASON);
+			return rigOffline(res);
+		}
 		return json(res, 502, forgeFailureBody('rig_failed', err, 'gpt-forge'));
 	}
+}
+
+// The lane id the health report gives the rig worker (EDITING_WORKERS in
+// api/_lib/forge-health.js), so both read and write the same pause.
+const RIG_LANE_ID = 'rig';
+
+function rigOffline(res) {
+	return json(res, 503, {
+		error: 'rig_offline',
+		title: 'Auto-rig is offline',
+		message:
+			'Auto-rig is offline right now: its worker cannot be reached, so trying again will not help until it is back. Your model is unchanged and this did not count against your rig allowance.',
+		retryable: false,
+	});
 }
 
 // ── NVCF poll robustness ─────────────────────────────────────────────────────

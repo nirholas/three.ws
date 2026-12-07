@@ -13,6 +13,8 @@ import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 import { Readable } from 'node:stream';
 import { boxGlb as glbOf, FIGURE } from './helpers/rig-box-glb.js';
 import { compressGlb } from '../api/_lib/glb-compress.js';
+import { clearProviderCooldown } from '../api/_lib/provider-health.js';
+import { laneCooldownKey, laneUnreachable } from '../api/_lib/forge-lane-health.js';
 
 vi.mock('../api/_lib/auth.js', async (orig) => ({
 	...(await orig()),
@@ -156,5 +158,68 @@ describe('gpt-forge rig runs the rig preflight', () => {
 		});
 		expect(body.source_glb_url).toBe(url);
 		expect(body.subject).toBe('humanoid');
+	});
+});
+
+// Ported 2026-12-07 from 4252025e49, which fixed /api/forge?action=rig only. A
+// rig worker behind internal-only ingress answers every submit with Google's
+// front-end 404, so no retry can work. The ChatGPT copy told the assistant
+// "The rigger could not start this job... Try again in a moment", and every
+// retry downloaded and decoded the model again before failing the same way.
+describe('gpt-forge rig when the rig worker cannot be reached at all', () => {
+	const frontEndRefusal = () =>
+		Object.assign(new Error('gcp rig: HTTP 404'), {
+			code: 'provider_error',
+			status: 502,
+			providerStatus: 404,
+			frontEndRefusal: true,
+		});
+
+	beforeEach(async () => {
+		await clearProviderCooldown(laneCooldownKey('rig'));
+	});
+
+	it('says auto-rig is offline, offers no retry, gives the allowance back and pauses the lane', async () => {
+		const url = 'https://cdn.example/uploads/figure.glb';
+		served.set(url, await glbOf(FIGURE));
+		submit.mockRejectedValueOnce(frontEndRefusal());
+
+		const { status, body } = await rig({ glb_url: url });
+
+		expect(status).toBe(503);
+		expect(body.error).toBe('rig_offline');
+		expect(body.retryable).toBe(false);
+		expect(body.message).toMatch(/offline/);
+		expect(body.message).not.toMatch(/try again in a moment/i);
+		expect(refund).toHaveBeenCalledWith('user:gpt-test-user');
+		expect(await laneUnreachable('rig')).toBe(true);
+	});
+
+	it('answers the next request from the pause, without calling the worker', async () => {
+		const url = 'https://cdn.example/uploads/figure.glb';
+		served.set(url, await glbOf(FIGURE));
+		submit.mockRejectedValueOnce(frontEndRefusal());
+		await rig({ glb_url: url });
+		submit.mockClear();
+		refund.mockClear();
+
+		const { status, body } = await rig({ glb_url: url });
+
+		expect(status).toBe(503);
+		expect(body.error).toBe('rig_offline');
+		expect(submit).not.toHaveBeenCalled();
+		expect(refund).toHaveBeenCalled();
+	});
+
+	it('keeps an ordinary worker failure retryable and does not pause the lane', async () => {
+		const url = 'https://cdn.example/uploads/figure.glb';
+		served.set(url, await glbOf(FIGURE));
+		submit.mockRejectedValueOnce(Object.assign(new Error('gcp rig: HTTP 500'), { code: 'provider_error', status: 502, providerStatus: 500 }));
+
+		const { status, body } = await rig({ glb_url: url });
+
+		expect(status).toBe(502);
+		expect(body.error).toBe('rig_failed');
+		expect(await laneUnreachable('rig')).toBe(false);
 	});
 });
