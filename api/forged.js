@@ -9,26 +9,44 @@
 // synthetic entries: if the agents haven't bought anything yet, the feed is
 // honestly empty. Written by api/_lib/x402/pipelines/forge-content.js.
 //
-// Views:
-//   GET /api/forged                      : recent renderable props (status done)
+// Views (combinable):
+//   GET /api/forged                      : newest renderable props (status done)
 //   GET /api/forged?category=container   : filter by prop family (the eight
 //        families in _lib/x402/pipelines/forge-catalog.js: club-decor,
 //        ar-object, diorama-set, avatar-item, vehicle, container, furniture,
 //        terrain)
+//   GET /api/forged?sort=priciest        : newest (default) | oldest | priciest | novel
+//   GET /api/forged?q=lamp               : search prompts (case-insensitive,
+//        literal match, up to 100 characters)
 //   GET /api/forged?status=all           : include queued/failed rows (audit view)
-//   GET /api/forged?limit=60             : page size (max 100)
+//   GET /api/forged?limit=24             : page size (default 30, max 100)
+//   GET /api/forged?cursor=<next_cursor> : the next page. Keyset paging: props
+//        that land while a visitor scrolls never repeat or shift a row they saw.
 //
-// Response: { props: [...], stats: { total, done, queued, spent_usdc,
-//             categories: {...}, latest_ts } }
+// Response: { props: [...], next_cursor, stats } where next_cursor is null on
+//            the last page and stats ({ total, done, queued, spent_usdc,
+//            categories: {...}, latest_ts }) is sent with the first page only.
 // Each prop: { id, ts, prompt, category, tier, status, glb_url, novelty,
 //              cluster_id, price_usdc, payer, payer_short, payer_kind, tx_sig,
 //              explorer_url, viewer_url }. payer_kind is 'fresh' when a
 //              never-used wallet from the fresh-wallet workers lane bought it.
+//
+// Moderation: a prop an operator hides (scripts/forged-moderate.mjs) leaves
+// every view, every count and every cached page at once (api/_lib/forged-feed.js).
 
-import { sql, isDbUnavailableError } from './_lib/db.js';
+import { isDbUnavailableError } from './_lib/db.js';
 import { cors, json, method, serverError, rateLimited } from './_lib/http.js';
 import { limits, clientIp } from './_lib/rate-limit.js';
 import { cacheGet, cacheSet } from './_lib/cache.js';
+import {
+	SORTS,
+	decodeFeedCursor,
+	ensureModerationColumns,
+	feedGeneration,
+	forgedFeedStats,
+	listForgedProps,
+	SEARCH_MAX,
+} from './_lib/forged-feed.js';
 import { explorerTxUrl } from './_lib/avatar-wallet.js';
 import { normalizeStoredUrl } from './_lib/r2.js';
 import { CATEGORIES as PROP_CATEGORIES } from './_lib/x402/pipelines/forge-catalog.js';
@@ -88,50 +106,35 @@ export default async function handler(req, res) {
 			error_description: `category must be one of: ${[...CATEGORIES].join(', ')}`,
 		});
 	}
-
-	const cacheKey = `forged:feed:${category || 'all'}:${includeAll ? 'all' : 'done'}:${limit}`;
-	const cached = await cacheGet(cacheKey);
-	if (cached) {
-		return json(res, 200, cached, { 'cache-control': `public, max-age=${FEED_TTL_S}` });
+	const sort = url.searchParams.get('sort') || 'newest';
+	if (!SORTS.includes(sort)) {
+		return json(res, 400, { error: 'invalid_sort', error_description: `sort must be one of: ${SORTS.join(', ')}` });
+	}
+	const q = (url.searchParams.get('q') || '').trim().slice(0, SEARCH_MAX) || null;
+	const rawCursor = url.searchParams.get('cursor');
+	const after = decodeFeedCursor(sort, rawCursor);
+	if (after === undefined) {
+		return json(res, 400, {
+			error: 'invalid_cursor',
+			error_description: 'cursor must be the next_cursor from a previous page with the same sort.',
+		});
 	}
 
 	try {
-		const rows = await sql`
-			SELECT p.id, p.ts, p.prompt, p.category, p.tier, p.status, p.glb_url, p.novelty,
-			       p.cluster_id, p.tx_sig, p.payer, p.amount_atomic,
-			       CASE WHEN f.pubkey IS NOT NULL THEN 'fresh' ELSE 'agent' END AS payer_kind
-			FROM forge_autonomous_props p
-			LEFT JOIN x402_fresh_wallets f ON f.pubkey = p.payer
-			WHERE (${includeAll} OR (p.status = 'done' AND p.glb_url IS NOT NULL))
-			  AND (${category || null}::text IS NULL OR p.category = ${category || null})
-			ORDER BY p.ts DESC
-			LIMIT ${limit}
-		`;
-		const [stats] = await sql`
-			SELECT count(*)::int AS total,
-			       count(*) FILTER (WHERE status = 'done' AND glb_url IS NOT NULL)::int AS done,
-			       count(*) FILTER (WHERE status = 'queued')::int AS queued,
-			       coalesce(sum(amount_atomic), 0)::bigint AS spent_atomic,
-			       max(ts) AS latest_ts
-			FROM forge_autonomous_props
-		`;
-		const perCategory = await sql`
-			SELECT category, count(*)::int AS c FROM forge_autonomous_props
-			WHERE status = 'done' AND glb_url IS NOT NULL
-			GROUP BY category
-		`;
+		// The generation is part of every key: hiding a prop bumps it, so no
+		// cached page can keep serving a removed prop.
+		const gen = await feedGeneration();
+		const cacheKey = `forged:feed:${gen}:${category || 'all'}:${includeAll ? 'all' : 'done'}:${sort}:${limit}:${encodeURIComponent(q || '')}:${rawCursor || ''}`;
+		const cached = await cacheGet(cacheKey);
+		if (cached) {
+			return json(res, 200, cached, { 'cache-control': `public, max-age=${FEED_TTL_S}` });
+		}
 
-		const payload = {
-			props: rows.map(toProp),
-			stats: {
-				total: stats?.total ?? 0,
-				done: stats?.done ?? 0,
-				queued: stats?.queued ?? 0,
-				spent_usdc: Number(stats?.spent_atomic ?? 0) / 1e6,
-				categories: Object.fromEntries(perCategory.map((r) => [r.category, r.c])),
-				latest_ts: stats?.latest_ts ?? null,
-			},
-		};
+		await ensureModerationColumns();
+		const { rows, nextCursor } = await listForgedProps({ sort, category, includeAll, q, after, limit });
+		const payload = { props: rows.map(toProp), next_cursor: nextCursor };
+		// Stats ride on the first page only; later pages are just more props.
+		if (!after) payload.stats = await forgedFeedStats();
 		await cacheSet(cacheKey, payload, FEED_TTL_S);
 		return json(res, 200, payload, { 'cache-control': `public, max-age=${FEED_TTL_S}` });
 	} catch (err) {

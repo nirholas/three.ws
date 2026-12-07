@@ -80,13 +80,19 @@ const PER_CATEGORY = [{ category: 'vehicle', c: 1 }];
 let queryCount = 0;
 let dbError = null;
 
+// Routed by the query's text, not call order: the feed composes its ORDER BY
+// and cursor clauses from sql`` fragments (api/_lib/forged-feed.js), and those
+// fragment calls reach this mock too without being queries of their own.
 vi.mock('../../api/_lib/db.js', () => ({
-	sql: vi.fn(async () => {
+	sql: vi.fn(async (strings) => {
+		const text = Array.isArray(strings) ? strings.join('?') : String(strings);
+		if (!/\bFROM\b/i.test(text)) return [];
 		if (dbError) throw dbError;
 		queryCount += 1;
-		if (queryCount === 1) return ROWS;
-		if (queryCount === 2) return STATS;
-		return PER_CATEGORY;
+		if (text.includes('information_schema')) return [{ column_name: 'hidden_at' }, { column_name: 'hidden_reason' }];
+		if (text.includes('GROUP BY category')) return PER_CATEGORY;
+		if (text.includes('spent_atomic')) return STATS;
+		return ROWS;
 	}),
 	isDbUnavailableError: (err) => err?.code === 'db_down',
 }));
@@ -166,7 +172,8 @@ describe('/api/forged feed', () => {
 	it('caches the shaped payload under a key scoped to every filter', async () => {
 		await fetch(`${base}/api/forged?category=vehicle&status=all&limit=7`);
 		expect(cacheWrites).toHaveLength(1);
-		expect(cacheWrites[0].key).toBe('forged:feed:vehicle:all:7');
+		// The leading 0 is the moderation generation; hiding a prop bumps it.
+		expect(cacheWrites[0].key).toBe('forged:feed:0:vehicle:all:newest:7::');
 		expect(cacheWrites[0].ttl).toBe(20);
 	});
 

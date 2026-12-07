@@ -740,6 +740,7 @@
 		"forge:removals": "node scripts/forge-removals.mjs",
 		"homes": "node scripts/homes.mjs",
 		"forge:safety": "node scripts/forge-safety.mjs",
+		"forged:moderate": "node scripts/forged-moderate.mjs",
 		"forge:judge": "node scripts/forge-judge.mjs",
 		"grok:usage": "node scripts/grok-usage.mjs",
 		"grok:mcp-probe": "node scripts/grok-mcp-probe.mjs",
