@@ -9,6 +9,9 @@
  *   400 invalid_prompt (empty, no words, one key held down) is checked before
  *   the allowance is charged; a 4xx or 5xx after it (unconfigured, submit
  *   failed) refunds it, and so does a job that fails on a later poll.
+ *   503 motion_offline (Retry-After 1800): the worker URL is refused before it
+ *   reaches the service. 503 motion_worker_unavailable (Retry-After 60): the
+ *   worker is cold, loading or down.
  *
  *   GET  /api/forge-motion?job=<id>
  *     → { job_id, status, clip_url?, frames?, fps?, error? }
@@ -38,6 +41,40 @@ import { checkMotionPrompt } from '../src/motion-prompt-check.js';
 const JOB_ID_RE = /^[A-Za-z0-9_-]{20,600}$/;
 const MAX_DURATION = 10;
 const MIN_DURATION = 1;
+
+// Google's front end refusing the worker URL (an HTML 404 before the request
+// reaches the service: wrong project, internal ingress) does not clear in a
+// minute, so the person hears "offline" with the same half hour the lane
+// health cooldown uses (UNREACHABLE_COOLDOWN_SECONDS). A worker that is cold
+// past its timeout, crashing while it loads, or answering 5xx is "waking": a
+// minute. Neither message relays the raw provider text, which names hosts.
+const OFFLINE_RETRY_SECONDS = 1800;
+const DOWN_RETRY_SECONDS = 60;
+
+// Answers and returns true when the error means the worker is not taking jobs.
+function workerDown(res, err) {
+	if (err?.frontEndRefusal === true) {
+		res.setHeader('Retry-After', String(OFFLINE_RETRY_SECONDS));
+		json(res, 503, {
+			error: 'motion_offline',
+			message:
+				'The motion generator is offline right now, so nothing was sent. Nothing was used from your allowance. Check back later.',
+			retry_after_seconds: OFFLINE_RETRY_SECONDS,
+		});
+		return true;
+	}
+	if (err?.code === 'provider_unreachable' || [502, 503, 504].includes(err?.providerStatus)) {
+		res.setHeader('Retry-After', String(DOWN_RETRY_SECONDS));
+		json(res, 503, {
+			error: 'motion_worker_unavailable',
+			message:
+				'The motion GPU is not taking jobs right now. Nothing was used from your allowance. Try again in a minute.',
+			retry_after_seconds: DOWN_RETRY_SECONDS,
+		});
+		return true;
+	}
+	return false;
+}
 
 function unconfigured(res) {
 	return json(res, 503, {
@@ -104,6 +141,7 @@ async function startJob(req, res) {
 			note,
 		});
 	} catch (err) {
+		if (workerDown(res, err)) return;
 		return json(res, 502, { error: 'motion_failed', message: err?.message || 'Motion generation could not start.' });
 	}
 }

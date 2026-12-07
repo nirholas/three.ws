@@ -180,6 +180,48 @@ describe('POST /api/forge-motion', () => {
 		expect(limits.mcp3dGenerateFreeRefund).toHaveBeenCalledWith('user:creator-test-user');
 	});
 
+	it('says the generator is offline, not "try again", when Google refuses the worker URL', async () => {
+		limits.mcp3dGenerateFreeRefund.mockClear();
+		submit.mockRejectedValueOnce(
+			Object.assign(
+				new Error("gcp text2motion service refused the request at Google's front end (not reachable from this service)"),
+				{ code: 'provider_error', status: 502, providerStatus: 404, frontEndRefusal: true },
+			),
+		);
+		const res = makeEmittingRes();
+		await handler(makeReq({ body: { prompt: 'a person waves hello' } }), res);
+		await settle();
+		expect(res.statusCode).toBe(503);
+		const body = JSON.parse(res.body);
+		expect(body.error).toBe('motion_offline');
+		expect(body.message).toMatch(/offline/i);
+		expect(body.message).toMatch(/Nothing was used from your allowance/);
+		expect(body.message).not.toMatch(/Google|front end|gcp/i);
+		expect(body.retry_after_seconds).toBe(1800);
+		expect(res.headers['retry-after']).toBe('1800');
+		expect(limits.mcp3dGenerateFreeRefund).toHaveBeenCalledWith('user:creator-test-user');
+	});
+
+	it('says the GPU is waking, with a minute to wait, when the worker is down or cold', async () => {
+		for (const err of [
+			Object.assign(new Error('fetch failed'), { code: 'provider_unreachable', status: 502 }),
+			Object.assign(new Error('gcp text2motion 503: model loading'), { code: 'provider_error', status: 502, providerStatus: 503 }),
+		]) {
+			limits.mcp3dGenerateFreeRefund.mockClear();
+			submit.mockRejectedValueOnce(err);
+			const res = makeEmittingRes();
+			await handler(makeReq({ body: { prompt: 'a person waves hello' } }), res);
+			await settle();
+			expect(res.statusCode).toBe(503);
+			const body = JSON.parse(res.body);
+			expect(body.error).toBe('motion_worker_unavailable');
+			expect(body.message).toMatch(/Nothing was used from your allowance/);
+			expect(body.message).not.toMatch(/fetch failed|model loading/);
+			expect(res.headers['retry-after']).toBe('60');
+			expect(limits.mcp3dGenerateFreeRefund).toHaveBeenCalledWith('user:creator-test-user');
+		}
+	});
+
 	it('hands the allowance back when the worker is not configured', async () => {
 		limits.mcp3dGenerateFreeRefund.mockClear();
 		supportsText2Motion = false;

@@ -58,6 +58,8 @@ const GEN_CONVERT_RETRIES = 3;
 // Generated motions start and end in different poses, so their loop seam gets
 // a short crossfade by default. The Blend field shows it and can clear it.
 const GEN_LOOP_BLEND_MS = 300;
+// A server-stated wait at or under this many seconds keeps Try again on offer.
+const GEN_RETRY_MAX_WAIT_S = 120;
 // Horizontal root travel below which a clip has no travel worth a toggle.
 const IN_PLACE_MIN_TRAVEL_M = 0.05;
 
@@ -915,6 +917,14 @@ export class AnimationLibrary {
 			throw fail('Could not reach the motion generator. Check your connection and try again.');
 		}
 		const sub = await submit.json().catch(() => ({}));
+		if (sub.error === 'motion_offline' || sub.error === 'motion_worker_unavailable') {
+			// The server says which: offline for a while (no Try again, it cannot
+			// work yet) or waking for about a minute (Try again is worth a press).
+			const wait = Number(submit.headers.get('retry-after')) || Number(sub.retry_after_seconds) || 0;
+			throw fail(sub.message || 'The motion generator is not taking jobs right now. Nothing was used from your allowance.', {
+				retryable: wait > 0 && wait <= GEN_RETRY_MAX_WAIT_S,
+			});
+		}
 		if (submit.status === 503 || sub.error === 'unconfigured') {
 			throw fail(sub.message || 'unconfigured', { kind: 'unconfigured' });
 		}

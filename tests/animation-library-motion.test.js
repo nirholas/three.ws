@@ -81,6 +81,30 @@ describe('a failed generation', () => {
 		await vi.waitFor(() => expect(last().msg).toMatch(/Try again in 10 min/));
 	});
 
+	it('says the generator is offline and does not offer a Try again that cannot work', async () => {
+		const { lib, host, last } = makeLibrary();
+		const message = 'The motion generator is offline right now, so nothing was sent. Nothing was used from your allowance. Check back later.';
+		fetchMock.mockResolvedValueOnce(
+			json(503, { error: 'motion_offline', message, retry_after_seconds: 1800 }, { 'retry-after': '1800' }),
+		);
+		await lib.generateFromText('a person waves hello');
+		expect(last().kind).toBe('error');
+		expect(last().msg).toBe(message);
+		expect(last().msg).not.toMatch(/not enabled on this deployment/);
+		expect(host.querySelector('.al-gen-retry').hidden).toBe(true);
+	});
+
+	it('says the GPU is waking and keeps Try again when the wait is short', async () => {
+		const { lib, host, last } = makeLibrary();
+		const message = 'The motion GPU is not taking jobs right now. Nothing was used from your allowance. Try again in a minute.';
+		fetchMock.mockResolvedValueOnce(
+			json(503, { error: 'motion_worker_unavailable', message, retry_after_seconds: 60 }, { 'retry-after': '60' }),
+		);
+		await lib.generateFromText('a person waves hello');
+		expect(last().msg).toBe(message);
+		expect(host.querySelector('.al-gen-retry').hidden).toBe(false);
+	});
+
 	it('shows the server refusal for a bad description and does not offer a retry of it', async () => {
 		const { lib, host, last } = makeLibrary();
 		fetchMock.mockResolvedValueOnce(json(400, { error: 'invalid_prompt', message: 'That does not read as a movement yet.' }));
