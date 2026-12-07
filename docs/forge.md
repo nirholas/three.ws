@@ -221,12 +221,15 @@ over the finished model and hands back three real files:
 
 | File | What it is | Where it goes |
 | --- | --- | --- |
-| `<name>-<shot>-reel.mp4` | The video, 30fps, MP4 where the browser can encode it and WebM otherwise | Slides, posts, a landing page `<video>` |
-| `<name>-<shot>-hero.png` | The shot's hero frame on the reel backdrop | Thumbnails, link previews |
-| `<name>-<shot>-cutout.png` | The same frame with a transparent background | Dropping the model onto any design |
+| `<name>-<shot>-<aspect>.mp4` | The video, 30fps, H.264 in a fast-start MP4 wherever the browser can encode it (see below) | Slides, posts, a landing page `<video>` |
+| `<name>-<shot>-hero-<aspect>.png` | The shot's hero frame on the reel backdrop | Thumbnails, link previews |
+| `<name>-<shot>-cutout-<aspect>.png` | The same frame with a transparent background | Dropping the model onto any design |
 
-Four shots ship. **Turntable** is one clean revolution whose last frame lands
-exactly on its first, so it loops without a jump. **Hero push** opens wide and
+`<aspect>` is `16x9`, `1x1` or `9x16`, so rendering one shot in all three
+aspects gives three files instead of `name (1).mp4` and `name (2).mp4`.
+
+Four shots ship. **Turntable** is one clean revolution that stops one frame short
+of its first, so it loops without a jump or a repeated frame. **Hero push** opens wide and
 dollies into a three-quarter hero angle. **Spec sheet** shows the mesh and its
 measured numbers (see [Spec sheet](#spec-sheet-the-model-and-its-real-numbers)).
 **Low reveal** rises from below the horizon. Aspect is 16:9, 1:1 or 9:16, and
@@ -250,9 +253,23 @@ output trustworthy:
   ground contact shadow all come from
   [src/shared/cinematic-render.js](../src/shared/cinematic-render.js), the same
   module behind [/irl](https://three.ws/irl) and the avatar viewers.
-- **The shot is paced to a fixed timestep.** Frames are rendered one at a time
-  and pushed to the encoder on a wall-clock schedule, so a slow laptop produces
-  the same 4-second reel as a fast desktop rather than a shorter, jerkier one.
+- **Every frame gets an exact timestamp.** Reel asks the browser which codecs
+  its WebCodecs encoder accepts at the chosen size and picks the most widely
+  playable one: H.264 in MP4, then VP9 in MP4 (Firefox builds without an H.264
+  encoder), then HEVC or AV1 in MP4, then VP8 in WebM. Frames are encoded one
+  at a time with frame-exact timestamps through
+  [mediabunny](https://github.com/Vanilagy/mediabunny), so a slow laptop
+  produces the same 4-second, 120-frame reel as a fast desktop, it just takes
+  longer. The page is handed back between frames, the progress bar counts real
+  frames, and Cancel stops at the next frame.
+- **Older browsers record in real time.** A browser without WebCodecs (Safari
+  before 16.4, Firefox before 130) records the canvas with `MediaRecorder`
+  instead, MP4 where it can and WebM otherwise, at a bitrate sized to the frame
+  so a 12-second 720p take stays under 12 MB. That recorder stamps frames by
+  wall clock, so the loop draws whichever frame is due and skips frames on a
+  slow device rather than stretching the video. The dialog says which path it
+  will take before you start, and if the exact encoder fails mid-render Reel
+  falls back to the recorder and says so on the result.
 
 Camera tracks are expressed in multiples of the model's own framed distance, so
 a ring and a cathedral get the same shot rather than the same numbers, and the
@@ -260,10 +277,14 @@ framing distance accounts for the aspect: a 9:16 frame is limited by its
 horizontal field of view, and ignoring that is exactly how a vertical reel crops
 the subject's head off. The sampler, the framing maths, the codec preference and
 the filenames live in [src/forge-reel.js](../src/forge-reel.js) and are covered
-by [tests/forge-reel.test.js](../tests/forge-reel.test.js).
+by [tests/forge-reel.test.js](../tests/forge-reel.test.js); the format choice
+per browser, the pacing, the loop and the file names are covered by
+[tests/forge-reel-format.test.js](../tests/forge-reel-format.test.js).
 
-If a browser has no canvas video encoder, Reel says so and still produces both
-stills; it never reports a recording that did not happen.
+If a browser has no video encoder at all, the dialog says so before you start,
+Reel still produces both stills, and the result tells you to open Forge in a
+current Chrome, Edge, Safari or Firefox for the video. It never reports a
+recording that did not happen.
 
 #### Spec sheet: the model and its real numbers
 

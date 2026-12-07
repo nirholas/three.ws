@@ -10,7 +10,9 @@
  * This module removes that detour. It renders its own cinematic pass over the
  * model and hands back three real files:
  *
- *   - a looping video (MP4 where the browser can encode it, WebM otherwise)
+ *   - a looping video: frame-exact H.264 MP4 through WebCodecs wherever the
+ *     browser has an encoder, a real-time MediaRecorder take where it does not
+ *     (see chooseReelEncoder), and the two stills alone where neither exists
  *   - a hero still on the reel's backdrop
  *   - the same hero frame as a transparent PNG cutout, for decks and sites
  *
@@ -43,8 +45,16 @@ export { sampleTrack, fitRadius };
 /** Frames per second the reel is rendered and encoded at. */
 export const REEL_FPS = 30;
 
-/** Video bitrate. High enough that a dark model on a dark backdrop stays clean. */
-const VIDEO_BITRATE = 12_000_000;
+/**
+ * Bitrate for the real-time MediaRecorder fallback, scaled to the frame: about
+ * a quarter of a bit per pixel per frame keeps a dark model on a dark backdrop
+ * free of banding (7 Mbps at 720p) while a 12 second take stays small enough
+ * for chat apps with upload caps. The WebCodecs path uses mediabunny's
+ * per-codec QUALITY_HIGH instead, which already accounts for codec efficiency.
+ */
+export function recorderBitrate(width, height, fps = REEL_FPS) {
+	return Math.round(Math.max(1, width * height * fps * 0.25) / 100_000) * 100_000 || 1_000_000;
+}
 
 /**
  * Output sizes in real pixels.
@@ -73,7 +83,8 @@ export const REEL_DURATIONS = [4, 8, 12];
  *
  * `ease` names the curve used to reach that keyframe from the previous one.
  * `heroT` marks the moment the stills are taken: the frame the shot was built
- * to arrive at.
+ * to arrive at. `loop` marks a shot whose last keyframe is its first again, so
+ * the video repeats without a seam (see reelFrameT).
  */
 export const REEL_PRESETS = [
 	{
@@ -81,6 +92,7 @@ export const REEL_PRESETS = [
 		label: 'Turntable',
 		blurb: 'One clean revolution. Loops seamlessly, reads as a product shot.',
 		heroT: 0.12,
+		loop: true,
 		track: [
 			{ t: 0, theta: 0, phi: 78, radius: 1, fov: 1, ease: 'linear' },
 			{ t: 1, theta: 360, phi: 78, radius: 1, fov: 1, ease: 'linear' },
@@ -150,6 +162,68 @@ export function reelFrameCount(seconds, fps = REEL_FPS) {
 }
 
 /**
+ * Where along the shot frame `i` of `frames` sits.
+ *
+ * A looping shot ends one step before t=1, because t=1 is the same picture as
+ * t=0 and showing it twice stutters every time the video repeats. A shot that
+ * settles somewhere (Hero push, Low reveal) ends exactly on t=1, so its last
+ * frame is the arrival it was built for.
+ */
+export function reelFrameT(preset, i, frames) {
+	const n = Math.max(2, frames | 0);
+	const t = preset?.loop ? i / n : i / (n - 1);
+	return Math.min(1, Math.max(0, t));
+}
+
+/** Aspect label as it goes in a filename: 16:9 becomes 16x9. */
+export function aspectTag(aspect) {
+	return String(aspect?.label || aspect?.id || 'reel').replace(/:/g, 'x');
+}
+
+/**
+ * Frame-exact formats, best first, for browsers with WebCodecs.
+ *
+ * Every frame is encoded with the timestamp the shot gives it, so the file is
+ * exactly the chosen length at exactly REEL_FPS on any machine, and the MP4 is
+ * written with its index up front (fast start) instead of the fragmented layout
+ * MediaRecorder produces. H.264 first because it plays everywhere: phones,
+ * slide tools, QuickTime and every upload form. HEVC next (Apple devices), then
+ * VP9 and AV1, still in MP4 because MP4 is what upload forms accept. VP8 has no
+ * MP4 mapping, so it is the one codec written as WebM.
+ */
+export const REEL_WEBCODECS_PLAN = [
+	{ container: 'mp4', codec: 'avc', label: 'MP4 (H.264)' },
+	{ container: 'mp4', codec: 'hevc', label: 'MP4 (HEVC)' },
+	{ container: 'mp4', codec: 'vp9', label: 'MP4 (VP9)' },
+	{ container: 'mp4', codec: 'av1', label: 'MP4 (AV1)' },
+	{ container: 'webm', codec: 'vp8', label: 'WebM (VP8)' },
+];
+
+/** The codecs worth probing: every codec the plan above can use. */
+export const REEL_PROBE_CODECS = [...new Set(REEL_WEBCODECS_PLAN.map((p) => p.codec))];
+
+/**
+ * Decide how this browser records the reel.
+ *
+ *   encodable         WebCodecs codecs that can encode at the reel's size
+ *                     (probed by probeEncodableCodecs)
+ *   recorderSupports  MediaRecorder.isTypeSupported, or undefined without one
+ *
+ * Returns `{ path: 'webcodecs', container, codec, ext, label }` when a frame
+ * exact encoder exists, `{ path: 'recorder', mime, ext, label }` for the
+ * real-time MediaRecorder fallback (Safari before 16.4, Firefox before 130),
+ * or `{ path: 'stills' }` when the browser cannot encode video at all.
+ */
+export function chooseReelEncoder({ encodable = [], recorderSupports } = {}) {
+	const can = new Set(Array.isArray(encodable) ? encodable : []);
+	const exact = REEL_WEBCODECS_PLAN.find((p) => can.has(p.codec));
+	if (exact) return { path: 'webcodecs', ...exact, ext: exact.container };
+	const format = pickVideoFormat(recorderSupports);
+	if (format) return { path: 'recorder', mime: format.mime, ext: format.ext, label: format.ext === 'mp4' ? 'MP4' : 'WebM' };
+	return { path: 'stills' };
+}
+
+/**
  * Candidate recording formats, best first.
  *
  * MP4 is preferred because it drops straight into a slide, a phone, or a post
@@ -186,6 +260,37 @@ export function pickVideoFormat(isSupported, candidates = REEL_MIME_CANDIDATES) 
 		}
 	}
 	return null;
+}
+
+/**
+ * Drive a real-time (MediaRecorder) take: draw the shot against the wall clock.
+ *
+ * A recorder stamps each frame with the moment it was captured, so the shot has
+ * to be timed by the clock, not by a frame counter. Each pass works out which
+ * frame is due from the elapsed time and draws it if it has not been drawn yet:
+ * a device faster than realtime draws every frame, a slower one skips frames
+ * and still finishes on time, so the file is always the length the user chose.
+ * It waits for a display frame after every pass, which is what lets the canvas
+ * stream capture the draw and keeps the page (and its progress bar) responsive.
+ *
+ * Used only where WebCodecs is missing; renderWebCodecs() is frame exact.
+ */
+export async function runPacedFrames({ frames, fps = REEL_FPS, now, waitFrame, draw, isCancelled = () => false, onFrame }) {
+	const startedAt = now();
+	let last = -1;
+	let drawn = 0;
+	while (!isCancelled()) {
+		const due = Math.floor(((now() - startedAt) * fps) / 1000);
+		if (due >= frames) break;
+		if (due !== last) {
+			last = due;
+			draw(due / frames, due);
+			drawn++;
+			onFrame?.(due, frames);
+		}
+		await waitFrame();
+	}
+	return { drawn };
 }
 
 /**
@@ -288,6 +393,13 @@ function mountForgeReel() {
 	let composite = null;
 	let spec = null;
 
+	// Encoder plans per output size (see encoderPlan) and the summary line's
+	// latest request. Declared before the first syncSummary() below, which
+	// reads them during mount.
+	const plans = new Map();
+	const resolvedPlans = new Map();
+	let summaryTicket = 0;
+
 	buildChoiceRow(el.presets, REEL_PRESETS, 'preset');
 	buildChoiceRow(el.aspects, REEL_ASPECTS, 'aspect');
 	buildDurationRow(el.durations);
@@ -343,17 +455,46 @@ function mountForgeReel() {
 		}
 	}
 
-	function supportsMime(mime) {
-		return typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(mime);
+	// How this browser will record, per output size. Probing WebCodecs is
+	// async (the encoder is asked about the exact size), so each size is asked
+	// once and the answer kept for the rest of the visit.
+	function encoderPlan(aspect = choice.aspect) {
+		const key = `${aspect.width}x${aspect.height}`;
+		if (!plans.has(key)) {
+			const plan = probeEncodableCodecs(aspect).then((encodable) => {
+				const chosen = chooseReelEncoder({ encodable, recorderSupports: recorderSupport() });
+				resolvedPlans.set(key, chosen);
+				return chosen;
+			});
+			plans.set(key, plan);
+		}
+		return plans.get(key);
 	}
 
 	function syncSummary() {
-		const format = pickVideoFormat(supportsMime);
+		const ticket = ++summaryTicket;
+		const aspect = choice.aspect;
+		const known = resolvedPlans.get(`${aspect.width}x${aspect.height}`);
+		if (known) {
+			el.summary.textContent = summaryText(known);
+			return;
+		}
+		el.summary.textContent = `${aspect.width} by ${aspect.height}. Checking which video formats this browser can encode.`;
+		encoderPlan(aspect).then((plan) => {
+			if (ticket === summaryTicket) el.summary.textContent = summaryText(plan);
+		});
+	}
+
+	function summaryText(plan) {
 		const { width, height } = choice.aspect;
 		const seconds = durationFor(choice.preset, choice.duration);
-		el.summary.textContent = format
-			? `${width} by ${height} ${format.ext.toUpperCase()}, ${seconds}s at ${REEL_FPS}fps, plus two PNG stills.`
-			: 'This browser cannot encode video, so Reel will render the stills only.';
+		if (plan.path === 'webcodecs') {
+			return `${width} by ${height} ${plan.label}, ${seconds}s at ${REEL_FPS}fps, every frame exact, plus two PNG stills.`;
+		}
+		if (plan.path === 'recorder') {
+			return `${width} by ${height} ${plan.label}, ${seconds}s at ${REEL_FPS}fps, recorded in real time, plus two PNG stills. Keep this tab in front while it records.`;
+		}
+		return 'This browser cannot encode video, so Reel will render the two PNG stills only.';
 	}
 
 	// ---- open / close -----------------------------------------------------
@@ -463,18 +604,14 @@ function mountForgeReel() {
 		setPhase('Preparing the stage', true);
 
 		try {
-			await ensureStage(modelUrl);
+			const [plan] = await Promise.all([encoderPlan(), ensureStage(modelUrl)]);
 			if (cancelled) return void abandon();
 			await prepareSpec(modelUrl);
 			if (cancelled) return void abandon();
 
-			const format = pickVideoFormat(supportsMime);
-			if (format && typeof outputCanvas().captureStream === 'function') {
-				setPhase('Rendering the reel', false);
-				const video = await renderVideo(format);
-				if (video) addArtefact('Video', video.blob, video.filename);
-			}
+			const outcome = await renderBestVideo(plan);
 			if (cancelled) return void abandon();
+			if (outcome.video) addArtefact('Video', outcome.video.blob, outcome.video.filename);
 
 			setPhase('Capturing stills', true);
 			for (const still of await renderStills()) {
@@ -482,11 +619,32 @@ function mountForgeReel() {
 			}
 
 			if (cancelled && artefacts.length === 0) return void abandon();
-			present(Boolean(format));
+			present(plan, outcome);
 		} finally {
 			busy = false;
 			trigger.disabled = false;
 		}
+	}
+
+	/**
+	 * Render the video by the best path this browser has, falling back one
+	 * rung when an encoder that claimed support fails mid-take (a GPU encoder
+	 * that refuses the stream, a driver that drops frames). The fallback is
+	 * reported in the result so the note can say what happened.
+	 */
+	async function renderBestVideo(plan) {
+		if (plan.path === 'webcodecs') {
+			try {
+				return { video: await renderWebCodecs(plan), fellBack: false };
+			} catch (err) {
+				if (cancelled) return { video: null, fellBack: false };
+				const fallback = chooseReelEncoder({ recorderSupports: recorderSupport() });
+				if (fallback.path !== 'recorder') return { video: null, fellBack: true, error: err };
+				return { video: await renderRecorder(fallback), fellBack: true, error: err };
+			}
+		}
+		if (plan.path === 'recorder') return { video: await renderRecorder(plan), fellBack: false };
+		return { video: null, fellBack: false };
 	}
 
 	function abandon() {
@@ -563,12 +721,69 @@ function mountForgeReel() {
 		});
 	}
 
-	async function renderVideo(format) {
+	/**
+	 * Frame-exact encode through WebCodecs (mediabunny drives VideoEncoder and
+	 * writes the container). Every frame carries the timestamp the shot gives
+	 * it, so the file is the chosen length at exactly REEL_FPS no matter how
+	 * fast the machine renders, and the MP4 index goes up front so phones and
+	 * upload forms can read it without downloading the whole file first.
+	 */
+	async function renderWebCodecs(plan) {
+		const { Output, BufferTarget, CanvasSource, Mp4OutputFormat, WebMOutputFormat, QUALITY_HIGH } =
+			await import('mediabunny');
+		setPhase('Rendering the reel', false);
+		const output = new Output({
+			format: plan.container === 'mp4' ? new Mp4OutputFormat({ fastStart: 'in-memory' }) : new WebMOutputFormat(),
+			target: new BufferTarget(),
+		});
+		const source = new CanvasSource(outputCanvas(), {
+			codec: plan.codec,
+			bitrate: QUALITY_HIGH,
+			keyFrameInterval: 2,
+			latencyMode: 'quality',
+		});
+		output.addVideoTrack(source, { frameRate: REEL_FPS });
+
+		const frames = reelFrameCount(durationFor(choice.preset, choice.duration));
+		const dt = 1 / REEL_FPS;
+		try {
+			await output.start();
+			for (let i = 0; i < frames && !cancelled; i++) {
+				drawFrame(reelFrameT(choice.preset, i, frames));
+				await source.add(i * dt, dt);
+				setProgress((i + 1) / frames, `frame ${i + 1} of ${frames}`);
+				await yieldToPage();
+			}
+			if (cancelled) {
+				await output.cancel();
+				return null;
+			}
+			setPhase('Finishing the file', true);
+			await output.finalize();
+		} catch (err) {
+			await output.cancel().catch(() => {});
+			throw err;
+		}
+		const mime = (await output.getMimeType()).split(';')[0];
+		return {
+			blob: new Blob([output.target.buffer], { type: mime }),
+			filename: reelFilename(baseName(), choice.preset.id, aspectTag(choice.aspect), plan.ext),
+		};
+	}
+
+	/**
+	 * Real-time fallback for browsers without WebCodecs (Safari before 16.4,
+	 * Firefox before 130): stream the canvas into MediaRecorder, timed by the
+	 * wall clock through runPacedFrames so the take keeps its length.
+	 */
+	async function renderRecorder(plan) {
+		setPhase('Recording the reel', false);
+		const { width, height } = choice.aspect;
 		const stream = outputCanvas().captureStream(0);
 		const track = stream.getVideoTracks()[0];
 		const recorder = new MediaRecorder(stream, {
-			mimeType: format.mime,
-			videoBitsPerSecond: VIDEO_BITRATE,
+			mimeType: plan.mime,
+			videoBitsPerSecond: recorderBitrate(width, height),
 		});
 		const chunks = [];
 		recorder.ondataavailable = (event) => {
@@ -579,23 +794,23 @@ function mountForgeReel() {
 		});
 
 		const frames = reelFrameCount(durationFor(choice.preset, choice.duration));
+		// The opening frame is on the canvas before the recorder starts, so the
+		// first frame of the file is the shot, never a blank canvas.
 		drawFrame(0);
 		await nextFrame();
 
 		recorder.start(250);
-		const startedAt = performance.now();
-		for (let i = 0; i < frames; i++) {
-			// Pace to wall-clock so the encoder timestamps land where the shot
-			// says they should. A machine that renders faster than realtime
-			// waits; one that renders slower produces the same duration with
-			// fewer distinct frames.
-			const due = startedAt + (i * 1000) / REEL_FPS;
-			while (performance.now() < due && !cancelled) await nextFrame();
-			if (cancelled) break;
-			drawFrame(i / frames);
-			track.requestFrame?.();
-			setProgress((i + 1) / frames, `frame ${i + 1} of ${frames}`);
-		}
+		await runPacedFrames({
+			frames,
+			now: () => performance.now(),
+			waitFrame: nextFrame,
+			isCancelled: () => cancelled,
+			draw: (_t, i) => {
+				drawFrame(reelFrameT(choice.preset, i, frames));
+				track.requestFrame?.();
+			},
+			onFrame: (i) => setProgress((i + 1) / frames, `frame ${i + 1} of ${frames}`),
+		});
 
 		// Flush before tearing the stream down. Killing the tracks first drops
 		// whatever the encoder had not handed over yet, which reads as a
@@ -606,8 +821,8 @@ function mountForgeReel() {
 
 		if (cancelled || chunks.length === 0) return null;
 		return {
-			blob: new Blob(chunks, { type: format.mime.split(';')[0] }),
-			filename: reelFilename(baseName(), choice.preset.id, 'reel', format.ext),
+			blob: new Blob(chunks, { type: plan.mime.split(';')[0] }),
+			filename: reelFilename(baseName(), choice.preset.id, aspectTag(choice.aspect), plan.ext),
 		};
 	}
 
@@ -628,7 +843,7 @@ function mountForgeReel() {
 			out.push({
 				label: `Hero still ${choice.aspect.label}`,
 				blob: onBackdrop,
-				filename: reelFilename(baseName(), choice.preset.id, 'hero', 'png'),
+				filename: reelFilename(baseName(), choice.preset.id, `hero-${aspectTag(choice.aspect)}`, 'png'),
 			});
 		}
 
@@ -641,7 +856,7 @@ function mountForgeReel() {
 			out.push({
 				label: 'Transparent cutout',
 				blob: cutout,
-				filename: reelFilename(baseName(), choice.preset.id, 'cutout', 'png'),
+				filename: reelFilename(baseName(), choice.preset.id, `cutout-${aspectTag(choice.aspect)}`, 'png'),
 			});
 		}
 		return out;
@@ -668,10 +883,11 @@ function mountForgeReel() {
 		artefacts.push({ label, blob, filename, url: URL.createObjectURL(blob) });
 	}
 
-	function present(couldRecord) {
+	function present(plan, outcome) {
 		showStep('done');
 		el.files.textContent = '';
 		const video = artefacts.find((a) => a.label === 'Video');
+		const message = resultNote(plan, outcome, Boolean(video));
 		if (video) {
 			el.video.hidden = false;
 			el.video.src = video.url;
@@ -680,11 +896,12 @@ function mountForgeReel() {
 			});
 		} else {
 			el.video.hidden = true;
+		}
+		if (message) {
 			const note = document.createElement('p');
 			note.className = 'reel-note';
-			note.textContent = couldRecord
-				? 'The encoder returned no frames on this machine, so Reel saved the shot as stills. Chrome, Edge and Firefox record video reliably.'
-				: 'This browser has no canvas video encoder, so Reel saved the shot as stills instead.';
+			note.setAttribute('role', 'status');
+			note.textContent = message;
 			el.files.appendChild(note);
 		}
 
@@ -738,6 +955,72 @@ function loadSourceImage(url) {
 }
 
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+
+/**
+ * Give the page a turn between encoded frames: the next display frame while
+ * the tab is visible (so the progress bar paints and input is handled), or a
+ * task when it is hidden, where display frames stop and a frame-exact encode
+ * can keep going in the background.
+ */
+function yieldToPage() {
+	return new Promise((resolve) => {
+		let settled = false;
+		const done = () => {
+			if (settled) return;
+			settled = true;
+			document.removeEventListener('visibilitychange', done);
+			resolve();
+		};
+		if (document.visibilityState === 'hidden') {
+			const channel = new MessageChannel();
+			channel.port1.onmessage = done;
+			channel.port2.postMessage(null);
+			return;
+		}
+		document.addEventListener('visibilitychange', done);
+		requestAnimationFrame(done);
+	});
+}
+
+/**
+ * The WebCodecs codecs this browser can encode at this exact size. Empty when
+ * WebCodecs is missing or the encoder module cannot load, which hands the
+ * choice to the MediaRecorder fallback rather than failing the reel.
+ */
+async function probeEncodableCodecs({ width, height }) {
+	if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return [];
+	try {
+		const { getFirstEncodableVideoCodec } = await import('mediabunny');
+		const found = await Promise.all(
+			REEL_PROBE_CODECS.map((codec) => getFirstEncodableVideoCodec([codec], { width, height }).catch(() => null)),
+		);
+		return found.filter(Boolean);
+	} catch {
+		return [];
+	}
+}
+
+/** MediaRecorder's type check, or undefined where canvas recording is impossible. */
+function recorderSupport() {
+	if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') return undefined;
+	if (typeof HTMLCanvasElement === 'undefined' || typeof HTMLCanvasElement.prototype.captureStream !== 'function') {
+		return undefined;
+	}
+	return (mime) => MediaRecorder.isTypeSupported(mime);
+}
+
+/** The line under the result: what was made, and why when it is less than asked. */
+export function resultNote(plan, outcome = {}, hasVideo = false) {
+	if (hasVideo) {
+		return outcome.fellBack
+			? 'The frame-exact encoder failed on this machine, so Reel recorded the video in real time instead.'
+			: '';
+	}
+	if (plan?.path === 'stills') {
+		return 'This browser has no video encoder, so Reel saved the shot as two PNG stills. Open Forge in a current Chrome, Edge, Safari or Firefox to get the video as well.';
+	}
+	return 'The video encoder produced no frames on this machine, so Reel saved the shot as two PNG stills. A current Chrome, Edge, Safari or Firefox records the video reliably.';
+}
 
 const canvasBlob = (canvas) =>
 	new Promise((resolve) => {

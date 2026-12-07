@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-07",
+			"title": "Forge Reel videos play everywhere, loop cleanly, and the community strip never disappears",
+			"summary": "Reel now asks your browser which video encoders it has and picks the most widely playable one: an H.264 MP4 with every frame timed exactly, so a 4-second turntable is 120 frames on any computer and loops without a repeated frame. Browsers without that encoder record in real time at a size fit for chat apps, and a browser with no encoder at all is told so up front and still gets both stills. The page stays usable while it renders, the bar counts real frames, Cancel stops at once, and each aspect gets its own file name. On the Fresh from the Forge strip, picking Top this week before anyone has voted now says so with a way back to Fresh, instead of hiding the whole section, and a feed that fails to load shows a Retry button.",
+			"tags": [
+				"improvement",
+				"fix"
+			],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-07",
 			"title": "Forge never keeps you waiting on the photo check",
 			"summary": "When the on-device photo check on Forge takes more than eight seconds, the photo slot now shows a Use original photo button, so you can skip the check and upload your photo as it is. It works from the keyboard too. Devices whose graphics driver never answers no longer sit on Waiting to check: after three seconds the check runs without the GPU. Removing a photo while it is being checked now stops that check, so a review no longer pops up later for a photo you already took away.",
 			"tags": [
