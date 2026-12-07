@@ -1886,7 +1886,7 @@ async function playMaterialize(glbUrl) {
 	const seq = ++revealSeq;
 	els.viewer.style.opacity = '0';
 	try {
-		const { playForgeReveal } = await import('./forge-reveal.js');
+		const { playForgeReveal } = await import('../forge-reveal.js');
 		const viewerLoaded = new Promise((resolve) => {
 			if (els.viewer.loaded) return resolve();
 			els.viewer.addEventListener('load', resolve, { once: true });
