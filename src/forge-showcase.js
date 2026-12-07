@@ -60,6 +60,16 @@ function ensureShowcaseVoteStyles() {
 	const style = document.createElement('style');
 	style.id = 'showcase-vote-styles';
 	style.textContent = `
+		/* On a phone the title, the Fresh / Top toggle, View all, the count and
+		   Refresh do not fit on one row; wrap the controls under the title
+		   instead of squeezing every label into a one-word column. */
+		#showcase .creations-head { flex-wrap: wrap; row-gap: 8px; }
+		#showcase .creations-head h2 { white-space: nowrap; }
+		#showcase .showcase-head-right { flex-wrap: wrap; row-gap: 6px; }
+		#showcase .showcase-view-all, #showcase .creations-head .count { white-space: nowrap; }
+		.showcase-sort { flex-shrink: 0; }
+		.showcase-sort-btn { white-space: nowrap; }
+		.showcase-sort-btn:active { transform: scale(0.97); }
 		.showcase-sort { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--stroke, rgba(255,255,255,.08)); border-radius: 999px; background: var(--surface-1, rgba(255,255,255,.03)); }
 		.showcase-sort-btn { font-family: var(--font-mono, ui-monospace, monospace); font-size: 11px; letter-spacing: .03em; padding: 4px 12px; border-radius: 999px; border: 0; background: transparent; color: var(--ink-dim, #9aa0a6); cursor: pointer; transition: color .15s, background .15s; }
 		.showcase-sort-btn:hover { color: var(--ink, #fff); }
