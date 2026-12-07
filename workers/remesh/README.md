@@ -154,6 +154,14 @@ curl -X POST https://$SERVICE_URL/process \
 | `output_format` | no | `glb` | `glb` \| `obj` \| `stl` \| `ply` \| `usdz` \| `3mf` \| `fbx` |
 | `quad_engine` | no | `auto` | `auto` \| `autoremesher` \| `quadriflow` (quad mode; see [Quad engines](#quad-engines)) |
 
+An `stl` or `3mf` output is written for a slicer, matching the browser STL
+(`placeOnBed` in `api/_lib/print/slicer.js`): the glTF Y-up metres are turned
+Z-up and scaled to millimetres, the part is centred on X and Y and set on the bed
+(lowest point at Z = 0). It keeps its real size when the longest edge is between
+10 and 250 mm and is otherwise scaled to 100 mm on its longest edge, so a 1 m
+model does not open as a 1 mm speck lying on its side. Every other format keeps
+the source's Y-up metres.
+
 Remote URLs are fetched through the SSRF guard in
 [`worker_security.py`](./worker_security.py) — https-only, with private,
 loopback, link-local, and cloud-metadata addresses rejected.

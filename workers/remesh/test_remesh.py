@@ -276,6 +276,53 @@ for fmt, min_bytes in (("glb", 400), ("obj", 100), ("stl", 100), ("ply", 100), (
         f"{len(reloaded.faces)} != {len(sphere(2).faces)}",
     )
 
+# STL and 3MF are print formats: a slicer reads them as Z-up millimetres with
+# the part resting on the bed. glTF is Y-up meters, so an unconverted 1 m model
+# opened in a slicer as a 1 mm speck lying on its side (3MF even declared
+# unit="millimeter" over meter values). The placement must match the browser
+# STL and the slicer handoff (api/_lib/print/slicer.js placeOnBed): turn Y-up
+# into Z-up, keep a believable real size (10 to 250 mm), otherwise scale the
+# longest edge to 100 mm, centre in XY and rest the lowest point on Z = 0.
+def _print_bounds(fmt: str, data: bytes):
+    if fmt == "3mf":
+        import re
+        import zipfile
+
+        model = zipfile.ZipFile(io.BytesIO(data)).read("3D/3dmodel.model").decode()
+        unit = re.search(r'<model[^>]*\bunit="([^"]+)"', model)
+        verts = np.array(
+            re.findall(r'<vertex x="([^"]+)" y="([^"]+)" z="([^"]+)"', model), dtype=float
+        )
+        return verts.min(axis=0), verts.max(axis=0), unit.group(1) if unit else "millimeter"
+    reloaded = trimesh.load(io.BytesIO(data), file_type=fmt, force="mesh", process=False)
+    return reloaded.bounds[0], reloaded.bounds[1], "millimeter"
+
+
+for label, extents, want in (
+    # A generated model normalised to about 1 m: longest edge becomes 100 mm.
+    ("a 1 m model", [1.0, 0.5, 0.3], [100.0, 30.0, 50.0]),
+    # A believable real object (12 cm tall) keeps its real size.
+    ("a 12 cm model", [0.08, 0.12, 0.04], [80.0, 40.0, 120.0]),
+):
+    box = trimesh.creation.box(extents=extents)
+    box.apply_translation([0.3, 0.7, -0.2])  # off-centre, floating above the origin
+    for fmt in ("stl", "3mf"):
+        data = remesh._export_simple(box, fmt, "print")[0].data
+        lo, hi, unit = _print_bounds(fmt, data)
+        size = hi - lo
+        check(
+            f"export {fmt} of {label} is Z-up millimetres at a printable size",
+            unit == "millimeter" and np.allclose(size, want, atol=0.01),
+            f"unit {unit}, size {np.round(size, 3).tolist()} != {want}",
+        )
+        check(
+            f"export {fmt} of {label} rests on the bed, centred",
+            abs(lo[2]) < 1e-3 and np.allclose((lo[:2] + hi[:2]) / 2, 0.0, atol=1e-3),
+            f"min z {lo[2]:.4f}, centre {np.round((lo[:2] + hi[:2]) / 2, 4).tolist()}",
+        )
+    # The caller's mesh is not moved: the placement works on a copy.
+    check(f"print export leaves {label} untouched", np.allclose(box.extents, extents))
+
 # USDZ has no trimesh writer, so it is authored with pxr and has to be read back
 # through pxr to prove the package is more than a well-formed zip.
 usdz_artifacts = remesh._export_simple(textured_target, "usdz", "smoke")

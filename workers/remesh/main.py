@@ -1035,6 +1035,47 @@ def _write_usdz(mesh, task_id: str, out_path: Path) -> None:
         raise RuntimeError("usdz packaging failed")
 
 
+# Print formats (STL, 3MF) are read by slicers as Z-up millimetres. glTF is
+# Y-up meters, so without this a generated 1 m model opened as a 1 mm speck on
+# its side, and trimesh's 3MF writer declared unit="millimeter" over meter
+# values. The policy is the one in api/_lib/print/slicer.js placeOnBed, which
+# the browser STL export shares, so all three hand a slicer the same part.
+PRINT_FORMATS = {"stl", "3mf"}
+MM_PER_METER = 1000.0
+PRINT_AUTO_SIZE_MM = 100.0
+PRINT_REAL_SIZE_RANGE_MM = (10.0, 250.0)
+
+
+def _place_on_bed(mesh):
+    """A copy of `mesh` turned Y-up to Z-up, in millimetres, centred in XY and
+    resting on Z = 0. A longest edge that comes out between 10 and 250 mm in
+    real units is kept as authored; anything else is scaled to 100 mm."""
+    import numpy as np
+
+    placed = mesh.copy()
+    lo, hi = placed.bounds
+    size = hi - lo
+    longest = float(size.max())
+    if not longest > 0:
+        raise InputFormatError("model has no extent to place on a print bed")
+    real = longest * MM_PER_METER
+    lo_mm, hi_mm = PRINT_REAL_SIZE_RANGE_MM
+    k = (real if lo_mm <= real <= hi_mm else PRINT_AUTO_SIZE_MM) / longest
+    cx, cz = (lo[0] + hi[0]) / 2, (lo[2] + hi[2]) / 2
+    # (x, y, z) Y-up becomes (x, -z, y) Z-up: a +90 degree turn about X, which
+    # keeps the winding, so faces still point out.
+    transform = np.array(
+        [
+            [k, 0.0, 0.0, -cx * k],
+            [0.0, 0.0, -k, cz * k],
+            [0.0, k, 0.0, -lo[1] * k],
+            [0.0, 0.0, 0.0, 1.0],
+        ]
+    )
+    placed.apply_transform(transform)
+    return placed
+
+
 def _export_simple(mesh, output_format: str, task_id: str, fbx_engine: str = "unity") -> list:
     """Export a Trimesh to a single self-contained file (GLB embeds textures).
 
@@ -1055,6 +1096,8 @@ def _export_simple(mesh, output_format: str, task_id: str, fbx_engine: str = "un
             _write_usdz(mesh, task_id, out_path)
         elif fmt == "glb":
             trimesh.scene.scene.Scene(geometry={"mesh": mesh}).export(str(out_path))
+        elif fmt in PRINT_FORMATS:
+            _place_on_bed(mesh).export(str(out_path))
         else:
             mesh.export(str(out_path))
         data = out_path.read_bytes()
