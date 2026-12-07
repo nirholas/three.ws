@@ -28,6 +28,8 @@ export class UsdExportError extends Error {
 /** What to tell the user for a failed request, by status and server body. */
 export function usdErrorMessage(status, body = {}) {
 	const server = body.error_description || body.error_message;
+	// The sign-in refusal (api/_lib/creator-account.js) puts its sentence in `message`.
+	if (status === 401) return body.message || server || 'Sign in to export a model to OpenUSD. A three.ws account is free.';
 	if (status === 404 && body.error === 'job_not_found') return 'The export expired. Start it again.';
 	if (status === 404)
 		return 'This model is private or no longer available. Only public and unlisted models export to OpenUSD: make it unlisted, then try again.';
