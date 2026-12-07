@@ -10,7 +10,8 @@
 // quote, sign, settle rail High and Game-Ready use). Nothing here signs or spends
 // without the wallet prompt in forge-pay.js, which asks first.
 
-import { payForConsumption, forgetPaidProof } from './forge-pay.js';
+// The pay modal (src/forge-pay.js) loads only when a keep has a price: ensureKept.
+import { forgetPaidProof } from './shared/forge-paid-proofs.js';
 import { attachTierPass, getTierPass } from './three-access.js';
 import { describeForgeError } from './forge-errors.js';
 
@@ -118,6 +119,12 @@ export async function ensureKept(creationId, { headers = {} } = {}) {
 		if (res.status === 404 || res.status >= 500) return { ok: true };
 		const price = Number(data.pay_per_use?.usd) || 0;
 		if (res.status === 402 && price > 0) {
+			let payForConsumption;
+			try {
+				({ payForConsumption } = await import('./forge-pay.js'));
+			} catch {
+				return { ok: false, message: "Couldn't load the payment step. Check your connection and press Download again." };
+			}
 			const pay = () =>
 				payForConsumption({
 					usd: price,

@@ -36,7 +36,8 @@ import {
 } from './three-access.js';
 import { injectFestivePresets } from './shared/festive-presets.js';
 import { renderLock, lockStateFromAccess } from './three-lock.js';
-import { payForHighGeneration, forgetPaidProof } from './forge-pay.js';
+// The pay modal (src/forge-pay.js) loads when someone pays: payThenGenerate.
+import { forgetPaidProof } from './shared/forge-paid-proofs.js';
 import { renderQuote, ensureKept } from './forge-keep.js';
 import { startForgeWallet, getConnectedWalletAddress } from './forge-wallet-lazy.js';
 import { generateForgePrompt } from './forge-prompt-gen.js';
@@ -4438,6 +4439,13 @@ async function payThenGenerate(pay) {
 	// Ensure the job runs at High (the tier the payment buys) even if the click
 	// came from the in-place lock before any submit.
 	if (selectedTier !== 'high') selectTier('high');
+	let payForHighGeneration;
+	try {
+		({ payForHighGeneration } = await import('./forge-pay.js'));
+	} catch {
+		announcePolite("Couldn't load the payment step. Check your connection and press Pay again.");
+		return;
+	}
 	const result = await payForHighGeneration({ usd });
 	if (!result?.ok) return; // cancelled or failed — the modal explained why
 	run({ ...cfg, seed, payment: { paymentId: result.paymentId, refId: result.refId, reused: Boolean(result.reused), usd } });

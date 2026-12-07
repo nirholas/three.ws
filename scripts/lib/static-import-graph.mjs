@@ -68,3 +68,29 @@ export function staticChainsTo(root, entry, matchesPackage) {
 	walk(path.resolve(root, entry), []);
 	return chains;
 }
+
+/**
+ * Every repo file `entry` reaches through static imports (relative specifiers
+ * only; packages are not followed), as paths relative to `root`, entry included.
+ */
+export function staticClosureOf(root, entry) {
+	const seen = new Set();
+	const walk = (file) => {
+		const rel = path.relative(root, file);
+		if (seen.has(rel)) return;
+		let source;
+		try {
+			source = readFileSync(file, 'utf8');
+		} catch {
+			return;
+		}
+		seen.add(rel);
+		for (const spec of staticImportsOf(source)) {
+			if (!spec.startsWith('.') && !spec.startsWith('/')) continue;
+			const next = resolveRelative(root, file, spec);
+			if (next && !next.includes(`${path.sep}node_modules${path.sep}`)) walk(next);
+		}
+	};
+	walk(path.resolve(root, entry));
+	return seen;
+}

@@ -13,6 +13,8 @@ const payForConsumption = vi.fn();
 const forgetPaidProof = vi.fn();
 vi.mock('../src/forge-pay.js', () => ({
 	payForConsumption: (...a) => payForConsumption(...a),
+}));
+vi.mock('../src/shared/forge-paid-proofs.js', () => ({
 	forgetPaidProof: (...a) => forgetPaidProof(...a),
 }));
 vi.mock('../src/three-access.js', () => ({ attachTierPass: (h) => h, getTierPass: async () => null }));
@@ -81,5 +83,22 @@ describe('ensureKept and the remembered proof', () => {
 		expect(out.ok).toBe(false);
 		expect(payForConsumption).toHaveBeenCalledTimes(1);
 		expect(forgetPaidProof).toHaveBeenCalledWith('pay-1');
+	});
+
+	it('a pay step that fails to download cancels the keep with a plain reason instead of releasing the file', async () => {
+		vi.resetModules();
+		vi.doMock('../src/forge-pay.js', () => {
+			throw new Error('network down');
+		});
+		try {
+			const { ensureKept: fresh } = await import('../src/forge-keep.js');
+			stubFetch(reply(402, { error: 'three_hold_required', pay_per_use: PRICE }));
+			const out = await fresh(CREATION);
+			expect(out.ok).toBe(false);
+			expect(out.message).toMatch(/payment step/);
+			expect(calls).toHaveLength(1);
+		} finally {
+			vi.doUnmock('../src/forge-pay.js');
+		}
 	});
 });

@@ -17,7 +17,7 @@
 import path from 'node:path';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { staticChainsTo, staticImportsOf } from '../scripts/lib/static-import-graph.mjs';
+import { staticChainsTo, staticClosureOf, staticImportsOf } from '../scripts/lib/static-import-graph.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -43,12 +43,52 @@ describe('/forge first load', () => {
 
 	it('finds the page module scripts', () => {
 		expect(entries).toContain('src/forge.js');
-		expect(entries).toContain('src/forge-refine.js');
-		expect(entries.length).toBeGreaterThan(10);
+		expect(entries).toContain('src/forge-tools-loader.js');
+		expect(entries.length).toBeGreaterThan(5);
 	});
 
 	it('never statically imports three.js, a wallet SDK or model-viewer', () => {
 		const chains = entries.flatMap((e) => staticChainsTo(ROOT, e, HEAVY)).map((c) => c.join(' -> '));
+		expect(chains).toEqual([]);
+	});
+
+	it('keeps the model tools out of the entry chunk', () => {
+		// Each tool listens for forge:model-ready; src/forge-tools-loader.js
+		// imports them after first paint and replays the current model.
+		const TOOLS = [
+			'refine',
+			'rig',
+			'materials',
+			'conversational-refine',
+			'stylize',
+			'optimize',
+			'segment',
+			'gameready',
+			'hero-clip',
+			'export',
+			'reel',
+			'more-like-this',
+		].map((t) => `src/forge-${t}.js`);
+		const eager = new Set(entries.flatMap((e) => [...staticClosureOf(ROOT, e)]));
+		expect(TOOLS.filter((t) => eager.has(t))).toEqual([]);
+		expect(eager.has('src/forge-result-tools.js')).toBe(false);
+		expect(eager.has('src/forge-tools-loader.js')).toBe(true);
+		const bundled = staticClosureOf(ROOT, 'src/forge-result-tools.js');
+		expect(TOOLS.filter((t) => !bundled.has(t))).toEqual([]);
+		const loader = readFileSync(path.join(ROOT, 'src/forge-tools-loader.js'), 'utf8');
+		expect(loader).toContain("import('./forge-result-tools.js')");
+	});
+
+	it('keeps the pay modal off the first load: generating at High and keeping a file import it on demand', () => {
+		const eager = new Set(entries.flatMap((e) => [...staticClosureOf(ROOT, e)]));
+		expect(eager.has('src/forge-pay.js')).toBe(false);
+		for (const f of ['src/forge.js', 'src/forge-keep.js']) {
+			expect(readFileSync(path.join(ROOT, f), 'utf8')).toContain("import('./forge-pay.js')");
+		}
+	});
+
+	it('the model tools, once loaded, still bring no three.js, wallet SDK or model-viewer', () => {
+		const chains = staticChainsTo(ROOT, 'src/forge-result-tools.js', HEAVY).map((c) => c.join(' -> '));
 		expect(chains).toEqual([]);
 	});
 
