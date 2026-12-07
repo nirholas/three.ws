@@ -255,7 +255,11 @@ function rewriteBucketUrls(value) {
 	return value;
 }
 
+// FBX axis presets the remesh worker accepts (workers/remesh/main.py FBX_ENGINES).
+const REMESH_FBX_ENGINES = new Set(['unity', 'unreal']);
+
 // Build the request body and path suffix for each worker's API shape.
+
 function buildWorkerRequest(request) {
 	const { mode, sourceUrl, params } = request;
 
@@ -461,18 +465,18 @@ function buildWorkerRequest(request) {
 	}
 
 	if (mode === 'remesh') {
-		return {
-			path: '/process',
-			resultKey: 'result_url',
-			body: {
-				mesh: sourceUrl,
-				remesh_mode: params?.remesh_mode || 'triangle',
-				operation: params?.operation || 'full',
-				target_faces: params?.target_faces || 50_000,
-				texture_size: params?.texture_size || 1024,
-				output_format: params?.output_format || 'glb',
-			},
+		const body = {
+			mesh: sourceUrl,
+			remesh_mode: params?.remesh_mode || 'triangle',
+			operation: params?.operation || 'full',
+			target_faces: params?.target_faces || 50_000,
+			texture_size: params?.texture_size || 1024,
+			output_format: params?.output_format || 'glb',
 		};
+		// The axis system of an FBX (workers/remesh FBX_ENGINES). Only a preset
+		// the worker knows is forwarded; anything else would be refused there.
+		if (REMESH_FBX_ENGINES.has(params?.fbx_engine)) body.fbx_engine = params.fbx_engine;
+		return { path: '/process', resultKey: 'result_url', body };
 	}
 
 	if (mode === 'lato2') {
