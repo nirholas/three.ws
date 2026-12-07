@@ -358,14 +358,19 @@ async function toggleVote(c, btn) {
 			body: JSON.stringify({ creation_id: c.id, vote: nextVoted }),
 		});
 		const data = await res.json().catch(() => ({}));
+		if (data?.error === 'vote_network_cap') {
+			setVoteState(btn, false, Number(data.vote_count) || 0);
+			showVoteToast(data.message);
+			return;
+		}
 		if (!res.ok || !data?.ok) throw new Error(data?.message || 'vote failed');
-		// Reconcile to the real numbers — another voter may have moved the count.
+		// Reconcile to the real numbers: another voter may have moved the count.
 		setVoteState(btn, Boolean(data.voted), Number(data.vote_count) || 0);
 		c.voted = Boolean(data.voted);
 		c.vote_count = Number(data.vote_count) || 0;
 	} catch {
 		setVoteState(btn, wasVoted, prevCount); // roll back the optimistic change
-		showVoteToast("Couldn't save your vote — try again");
+		showVoteToast("Couldn't save your vote. Try again.");
 	} finally {
 		btn.dataset.busy = '0';
 	}

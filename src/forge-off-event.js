@@ -217,6 +217,11 @@ function buildVote(c, board) {
 				reload();
 				return;
 			}
+			if (data?.error === 'vote_network_cap') {
+				paintVote(btn, was, prev);
+				toast(data.message);
+				return;
+			}
 			if (!res.ok || !data?.ok) throw new Error(data?.message || 'vote failed');
 			// An event board shows its counted contest votes, so keep the
 			// optimistic step; the weekly board shows the raw tally the server sent.

@@ -1054,6 +1054,10 @@ function wireActions() {
 				body: JSON.stringify({ creation_id: c.id, vote: !wasLiked }),
 			});
 			const data = await res.json();
+			if (data?.error === 'vote_network_cap') {
+				toast(data.message);
+				return;
+			}
 			if (!res.ok || data?.ok === false) throw new Error(data?.message || 'vote failed');
 			btn.classList.toggle('is-liked', Boolean(data.voted));
 			btn.setAttribute('aria-pressed', data.voted ? 'true' : 'false');
