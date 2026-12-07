@@ -231,7 +231,7 @@ import {
 } from './_lib/forge-territory.js';
 import { decideSelfhostMissing } from './_lib/forge-selfhost-recovery.js';
 import { directPrompt } from './_mcp-studio/gpt-forge-client.js';
-import { meshDirectorFor, meshSubjectClass, resolveLogoPrompt } from './_lib/forge-director-prompts.js';
+import { directForReference } from './_lib/forge-direction.js';
 import { markSubmitStage, noteSubmitError } from './_lib/forge-events.js';
 import { forgeFailureBody } from './_lib/forge-public-error.js';
 import { observeForgeSubmit } from './_lib/forge-prejob.js';
@@ -846,6 +846,9 @@ async function runHfImageLane({
 	mode = 'image_to_3d',
 	previewImageUrl = null,
 	textToImageModel = null,
+	// What the direction step did and the rewrite it produced; null on image→3D.
+	directedPrompt = null,
+	direction = null,
 	opts = null,
 	cacheKey = null,
 }) {
@@ -1025,6 +1028,8 @@ async function runHfImageLane({
 		tier: tier.id,
 		backend: backendId,
 		prompt: prompt || null,
+		directed_prompt: directedPrompt,
+		direction,
 		preview_image_url: preview,
 		reference_image_urls: isImageMode ? [imageUrls[0]] : [preview],
 		text_to_image_model: isImageMode ? null : textToImageModel,
@@ -2023,6 +2028,12 @@ async function startJobUnguarded(req, res) {
 		let referenceImageUrl;
 		let textToImageModel;
 		let views;
+		// The art-directed rewrite that painted the reference, when it differed
+		// from the caller's prompt, and the truthful record of the direction step
+		// (api/_lib/forge-direction.js), so the assistant can tell "the director
+		// rewrote it" from "the director was unavailable". Null on image→3D.
+		let directedPrompt = null;
+		let direction = null;
 		if (isImageMode) {
 			views = imageUrls;
 			referenceImageUrl = imageUrls[0];
@@ -2038,22 +2049,18 @@ async function startJobUnguarded(req, res) {
 			// the free-first LLM chain, so it costs no GCP/vendor spend. This is the
 			// single biggest lever on "does this look like a real photograph"
 			// available before the reference image is even generated.
-			let directedPrompt = prompt;
 			markSubmitStage('direction');
-			if (body?.director !== false) {
-				// Known brand marks resolve deterministically before the LLM gets a
-				// say: no model reliably knows a niche mark's geometry, and the
-				// lexicon spec is already a tight single-subject description.
-				const knownMark = resolveLogoPrompt(prompt);
-				if (knownMark) {
-					directedPrompt = knownMark.prompt;
-				} else {
-					const directed = await directPrompt(meshDirectorFor(meshSubjectClass(prompt)), prompt).catch(
-						() => null,
-					);
-					if (directed) directedPrompt = directed;
-				}
-			}
+			// Known marks resolve deterministically; otherwise the director gets one
+			// short budget (FORGE_DIRECTOR_BUDGET_MS) and skips cooled providers
+			// without a network call, so a dead chat chain costs milliseconds. Same
+			// shared step as api/forge.js, driven by this surface's own client.
+			const directionRun = await directForReference(prompt, {
+				enabled: body?.director !== false,
+				direct: directPrompt,
+			});
+			direction = directionRun.direction;
+			// Report the rewrite only when it actually changed the brief.
+			if (directionRun.prompt && directionRun.prompt !== prompt) directedPrompt = directionRun.prompt;
 			// Seed the reconstruction reference from the dedicated Vertex-Gemini
 			// photoreal module when it is live, so a text prompt reconstructs from the
 			// most photoreal single view we can synthesize. Fail-open: an absent module
@@ -2061,7 +2068,7 @@ async function startJobUnguarded(req, res) {
 			// provider (FLUX/Imagen/NIM), so this path runs identically either way.
 			markSubmitStage('reference');
 			const synthesized = await seedReferenceImage({
-				prompt: directedPrompt,
+				prompt: directionRun.prompt,
 				aspect,
 				skipNim: nimGatewayDegraded,
 				seed: opts.seed ?? undefined,
@@ -2300,6 +2307,8 @@ async function startJobUnguarded(req, res) {
 						dropped: droppedPhotos,
 					}),
 					text_to_image_model: isImageMode ? null : textToImageModel,
+					directed_prompt: directedPrompt,
+					direction,
 					cold_start: cold,
 					options: opts.hasOptions ? summarizeForgeOptions(opts) : undefined,
 					eta_seconds: estimateEtaSeconds({ backendId, tier, cold }),
@@ -2342,6 +2351,8 @@ async function startJobUnguarded(req, res) {
 					mode: isImageMode ? 'image_to_3d' : 'text_to_3d',
 					previewImageUrl: referenceImageUrl,
 					textToImageModel,
+					directedPrompt,
+					direction,
 					opts,
 					cacheKey,
 				})
@@ -2389,6 +2400,8 @@ async function startJobUnguarded(req, res) {
 					mode: isImageMode ? 'image_to_3d' : 'text_to_3d',
 					previewImageUrl: referenceImageUrl,
 					textToImageModel,
+					directedPrompt,
+					direction,
 					opts,
 					cacheKey,
 				})
@@ -2575,6 +2588,8 @@ async function startJobUnguarded(req, res) {
 						mode: isImageMode ? 'image_to_3d' : 'text_to_3d',
 						previewImageUrl: referenceImageUrl,
 						textToImageModel,
+						directedPrompt,
+						direction,
 						opts,
 						cacheKey,
 					}))
@@ -2687,6 +2702,8 @@ async function startJobUnguarded(req, res) {
 				multiview,
 			}),
 			text_to_image_model: textToImageModel,
+			directed_prompt: directedPrompt,
+			direction,
 			cold_start: cold,
 			options: opts.hasOptions ? summarizeForgeOptions(opts) : undefined,
 			eta_seconds: estimateEtaSeconds({ backendId, tier, cold }),
