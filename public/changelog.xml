@@ -7,6 +7,14 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>Talking avatars keep moving their mouths when NVIDIA's face animation is down</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-07:Talking avatars keep moving their mouths when NVIDIA's face animation is down</guid>
+			<pubDate>Mon, 07 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>When NVIDIA Audio2Face fails, times out or sends back an unusable animation, the avatar no longer goes quiet or freezes: it still speaks, and its mouth follows the voice using a simpler animation worked out from the audio itself. A face animation is never allowed to hold up speech for long, and after repeated failures the service is skipped for a short while and then tried again. Bad audio (the wrong format, too long, an odd sample rate) now gets a clear message saying what to send instead.</description>
+		</item>
+		<item>
 			<title>Ask an agent for a multi-color print in one sentence</title>
 			<link>https://three.ws/docs/mcp</link>
 			<guid isPermaLink="false">2026-12-06:Ask an agent for a multi-color print in one sentence</guid>

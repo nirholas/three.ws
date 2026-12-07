@@ -173,6 +173,17 @@ audio and sample the track by the audio element's `currentTime`.
 | `frames` | `{ t, w }[]` | `t` = seconds from start, `w` = weights (0-1) in `blendShapeNames` order. |
 | `frameCount` | `number` | Number of frames. |
 | `durationSec` | `number` | Clip length in seconds. |
+| `source` | `'nvidia' \| 'fallback'` | `fallback` when Audio2Face was down, slow or answered an unusable track. |
+| `fallback` | `{ reason, code?, retryAfterSec? }` | Present only on a fallback track. `reason` is `provider_failed`, `malformed_track` or `breaker_open`. |
+
+When NVIDIA's service fails, `lipsync()` and `say()` still resolve: the server
+answers a lower-fidelity mouth track computed from the audio itself (jaw from
+loudness, mouth width from the zero-crossing rate) in the same shape, so the
+same player drives it. One Audio2Face call gets a budget of 6 s plus 1 s per
+second of audio (40 s at most). After three service failures in a row the
+server skips NVIDIA for 30 s (doubling up to 5 min while it keeps failing) and
+then tries one request again. Send `fallback: false` in the JSON body (or
+`?fallback=0`) to get the provider error instead.
 
 ### `say(text, options?) → Promise<{ audio, animation }>`
 
@@ -290,12 +301,14 @@ endpoint's response:
 |---|---|---|---|
 | `not_configured` | 503 | The lane's provider key isn't set on the server. | Fall back to in-browser recognition / amplitude lipsync. |
 | `unsupported_media_type` | 415 | Audio Content-Type the lane can't accept (e.g. WebM/Opus). | Decode to PCM/WAV client-side first. |
-| `bad_request` | 400 | Missing audio/text, or `text` over 4096 chars. | Fix the input. |
+| `bad_request` | 400 | Missing audio/text, `text` over 4096 chars, a format other than `wav`/`pcm`, a WAV that is not 16-bit PCM, a sample rate outside 8000-48000 Hz, or audio over 60 s. | Fix the input. |
 | `payload_too_large` | 413 | Audio exceeds the 8 MB limit. | Send a shorter clip. |
 | `rate_limited` | 429 | Per-user / per-IP budget exceeded. | Honour `retryAfter`; sign in for a higher limit. |
 | `invalid_argument` | 400 | Provider rejected the encoding / rate / language. | Check `format` + `sampleRate`. |
-| `provider_error` / `upstream_error` | 502 | Upstream provider failed. | Retry. |
-| `timeout` | 504 | Audio2Face exceeded its deadline. | Send a shorter clip and retry. |
+| `provider_error` / `upstream_error` | 502 | Upstream provider failed (Audio2Face only with `fallback: false`; otherwise you get a fallback track). | Retry. |
+| `malformed_track` | 502 | Audio2Face answered a track that failed validation (only with `fallback: false`). | Retry. |
+| `timeout` | 504 | Audio2Face exceeded its budget (only with `fallback: false`). | Send a shorter clip and retry. |
+| `breaker_open` | 503 | Audio2Face is paused after repeated failures (only with `fallback: false`). | Honour `retryAfterSec`. |
 
 Every state is designed: an unconfigured lane returns `not_configured` (not a
 crash), so the client keeps its existing browser path. A2F's text path

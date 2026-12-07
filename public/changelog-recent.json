@@ -1,14 +1,25 @@
 {
-	"generated_at": "2026-12-06T04:36:53.721Z",
+	"generated_at": "2026-12-07T05:06:08.254Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4947,
+	"total": 4948,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-07",
+			"type": "update",
+			"title": "Talking avatars keep moving their mouths when NVIDIA's face animation is down",
+			"summary": "When NVIDIA Audio2Face fails, times out or sends back an unusable animation, the avatar no longer goes quiet or freezes: it still speaks, and its mouth follows the voice using a simpler animation worked out from the audio itself. A face animation is never allowed to hold up speech for long, and after repeated failures the service is skipped for a short while and then tried again. Bad audio (the wrong format, too long, an odd sample rate) now gets a clear message saying what to send instead.",
+			"link": null,
+			"tags": [
+				"fix",
+				"improvement"
+			]
+		},
 		{
 			"date": "2026-12-06",
 			"type": "update",
@@ -1528,16 +1539,6 @@
 			"tags": [
 				"feature",
 				"improvement"
-			]
-		},
-		{
-			"date": "2026-11-28",
-			"type": "update",
-			"title": "three.ws for Make: 3D models and agents in your scenarios",
-			"summary": "three.ws now has an app for Make. Scenarios can turn a prompt into a textured 3D model, save it to your library, create an agent and send it a message, and start the moment a model finishes or an agent changes. Connect with a Connector API key, which can never spend funds. Errors carry the API's own message, so a scenario can tell a missing agent from a bad key. The app is going through Make's review before it appears in the module picker.",
-			"link": "/docs/make",
-			"tags": [
-				"feature"
 			]
 		}
 	]

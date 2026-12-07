@@ -4,6 +4,10 @@
 
 Public history for [three.ws](https://three.ws), newest first. New pages come from `added` dates in data/pages.json; everything else is curated in data/changelog.json. Also available as [JSON](https://three.ws/changelog.json) and [RSS](https://three.ws/changelog.xml), live at [three.ws/changelog](https://three.ws/changelog).
 
+## 2026-12-07
+
+- **Talking avatars keep moving their mouths when NVIDIA's face animation is down**: When NVIDIA Audio2Face fails, times out or sends back an unusable animation, the avatar no longer goes quiet or freezes: it still speaks, and its mouth follows the voice using a simpler animation worked out from the audio itself. A face animation is never allowed to hold up speech for long, and after repeated failures the service is skipped for a short while and then tried again. Bad audio (the wrong format, too long, an odd sample rate) now gets a clear message saying what to send instead. `[fix, improvement]`
+
 ## 2026-12-06
 
 - **Ask an agent for a multi-color print in one sentence**: The 3D Studio MCP server has a new print-in-color prompt: describe the object, optionally name a filament count or the spool colors loaded in your AMS or MMU and a size in millimetres, and the agent generates the model, splits it into filaments and hands back a painted 3MF with one-click OrcaSlicer and Bambu Studio links. When any generation finishes, generation_status now tells the agent that prepare_color_print turns the model into a color print. (`/docs/mcp`) `[feature]`

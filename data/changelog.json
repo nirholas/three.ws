@@ -2,6 +2,15 @@
 	"$comment": "Curated changelog entries for three.ws, the editorial layer of the public changelog. New PAGE launches are tracked automatically via the `added` field in data/pages.json; this file is for everything else holders care about: improvements, fixes, SDK releases, trading/payments capabilities, security work. scripts/build-page-index.mjs merges both sources into CHANGELOG.md, public/changelog.json, and public/changelog.xml. Newest first. Allowed tags: feature, improvement, fix, sdk, infra, docs, security, desktop (desktop entries become the desktop app's release notes). `link` is optional and must be a live three.ws path.",
 	"entries": [
 		{
+			"date": "2026-12-07",
+			"title": "Talking avatars keep moving their mouths when NVIDIA's face animation is down",
+			"summary": "When NVIDIA Audio2Face fails, times out or sends back an unusable animation, the avatar no longer goes quiet or freezes: it still speaks, and its mouth follows the voice using a simpler animation worked out from the audio itself. A face animation is never allowed to hold up speech for long, and after repeated failures the service is skipped for a short while and then tried again. Bad audio (the wrong format, too long, an odd sample rate) now gets a clear message saying what to send instead.",
+			"tags": [
+				"fix",
+				"improvement"
+			]
+		},
+		{
 			"date": "2026-12-06",
 			"title": "The Forge page now answers what it does, with real numbers",
 			"summary": "Under the generator on /forge and /image-to-3d there is now a plain answer to what an AI 3D model generator is and how the Forge works. It gives last week's real engine record (3,072 models on the main engine at 99.7% success, a median of 59 seconds), a step-by-step guide to making a model from photos, a table of every engine and download format, tips for prompts and photos, a short FAQ, and dated sources you can check yourself.",
