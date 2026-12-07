@@ -78,7 +78,7 @@
 
 import { Viewer } from './viewer.js';
 import { IdleAnimation } from './idle-animation.js';
-import { isOverlayMode, startRestingPose } from './avatar-embed-options.js';
+import { isOverlayMode, startRestingPose, a2fUpgradeTrack } from './avatar-embed-options.js';
 import { LipsyncDriver, tapAudioElement } from './voice/lipsync-driver.js';
 import { AvatarMouthTarget } from './voice/avatar-morph-target.js';
 import { A2FPlayer } from './voice/a2f-player.js';
@@ -498,9 +498,7 @@ async function main() {
 			if (r.status >= 500) a2fLaneBroken = true; // provider down/misconfigured — stop retrying
 			return null;
 		}
-		const data = await r.json();
-		if (!data?.animation?.frames?.length) return null;
-		return { ...data.animation, intent: data.emotionIntent || null };
+		return a2fUpgradeTrack(await r.json());
 	};
 
 	const playAudio = async (url, line = {}) => {

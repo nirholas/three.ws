@@ -30,3 +30,16 @@ export async function startRestingPose(animMgr) {
 		// authored pose stays
 	}
 }
+
+/**
+ * The blendshape track to hand the face from a /api/a2f answer, or null to keep
+ * the amplitude lipsync the embed already runs. A server fallback track
+ * (animation.source 'fallback', sent when NVIDIA Audio2Face is down) is the
+ * same method computed server-side, so it is not an upgrade.
+ */
+export function a2fUpgradeTrack(data) {
+	const animation = data?.animation;
+	if (!animation?.frames?.length) return null;
+	if (animation.source === 'fallback') return null;
+	return { ...animation, intent: data.emotionIntent || null };
+}

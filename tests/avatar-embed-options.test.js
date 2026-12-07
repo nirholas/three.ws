@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { isOverlayMode, startRestingPose } from '../src/avatar-embed-options.js';
+import { isOverlayMode, startRestingPose, a2fUpgradeTrack } from '../src/avatar-embed-options.js';
 
 const q = (s) => new URLSearchParams(s);
 
@@ -40,5 +40,21 @@ describe('startRestingPose', () => {
 		m.ensureLoaded.mockRejectedValue(new Error('404'));
 		await expect(startRestingPose(m)).resolves.toBeUndefined();
 		expect(m.play).not.toHaveBeenCalled();
+	});
+});
+
+describe('a2fUpgradeTrack', () => {
+	const track = (extra = {}) => ({ fps: 30, blendShapeNames: ['JawOpen'], frames: [{ t: 0, w: [0.2] }], ...extra });
+
+	it('upgrades to a real Audio2Face track and carries the emotion intent', () => {
+		const t = a2fUpgradeTrack({ animation: track({ source: 'nvidia' }), emotionIntent: { label: 'joy' } });
+		expect(t).toMatchObject({ source: 'nvidia', intent: { label: 'joy' } });
+	});
+	it('keeps the local lipsync when the server answered its amplitude fallback', () => {
+		expect(a2fUpgradeTrack({ animation: track({ source: 'fallback', fallback: { reason: 'provider_failed' } }) })).toBeNull();
+	});
+	it('ignores an empty or missing track', () => {
+		expect(a2fUpgradeTrack({ animation: track({ frames: [] }) })).toBeNull();
+		expect(a2fUpgradeTrack(null)).toBeNull();
 	});
 });
