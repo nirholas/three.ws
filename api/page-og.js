@@ -41,7 +41,7 @@ function loadPlexFonts() {
 // Per-section identity. Each catalog section gets a distinct accent so a page's
 // share card reads as part of its family at a glance. Falls back to the brand
 // violet for anything unmapped.
-const SECTIONS = {
+export const SECTIONS = {
   main: { label: 'Platform', accent: '#8b5cf6' },
   build: { label: 'Build', accent: '#06b6d4' },
   labs: { label: 'Labs', accent: '#ec4899' },
@@ -65,13 +65,28 @@ function clamp(s, n) {
   return s.length <= n ? s : s.slice(0, n - 1).trimEnd() + '…';
 }
 
-function card({ title, desc, section, route, accent }) {
+// Card copy is cut at the last whole word that fits, so a long description
+// ends "with…" rather than "with li…". A single unbroken token longer than the
+// cap still gets a hard cut, so nothing can overflow the card.
+export function clampWords(s, n) {
+  s = String(s || '').trim();
+  if (s.length <= n) return s;
+  const cut = s.slice(0, n - 1);
+  const space = cut.lastIndexOf(' ');
+  const kept = space > n * 0.6 ? cut.slice(0, space) : cut;
+  return kept.replace(/[\s,;:.]+$/, '') + '…';
+}
+
+export function card({ title, desc, section, route, accent }) {
   return {
     type: 'div',
     props: {
       style: {
         width: '100%',
         height: '100%',
+        // Satori sizes boxes content-box by default: with 100% plus padding
+        // the card overflowed the canvas and lost its pill and bottom row.
+        boxSizing: 'border-box',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
@@ -242,7 +257,7 @@ const CARBON_FOOTERS = {
   group: 'Three.ws User Group',
 };
 
-function carbonCard({ title, desc, section, route, footer }) {
+export function carbonCard({ title, desc, section, route, footer }) {
   const blue = '#0f62fe';
   return {
     type: 'div',
@@ -250,6 +265,7 @@ function carbonCard({ title, desc, section, route, footer }) {
       style: {
         width: '100%',
         height: '100%',
+        boxSizing: 'border-box',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
@@ -444,8 +460,8 @@ export default async function handler(req, res) {
   const url = new URL(req.url, 'http://x');
   const section = sectionFor(url.searchParams.get('s'));
   const accent = section.accent;
-  const title = clamp(url.searchParams.get('t') || 'three.ws', 60);
-  const desc = clamp(url.searchParams.get('d') || '', 140);
+  const title = clampWords(url.searchParams.get('t') || 'three.ws', 60);
+  const desc = clampWords(url.searchParams.get('d') || '', 140);
   const variant = String(url.searchParams.get('v') || '').toLowerCase();
   let route = (url.searchParams.get('p') || '/').trim();
   if (!route.startsWith('/')) route = `/${route}`;
