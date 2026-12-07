@@ -1,5 +1,7 @@
 # Forge hardening 40: Make the special exports work end to end, or remove the ones that do not
 
+**Status (2026-12-07):** Done in code and verified, except two owner steps. PowerPoint and OpenUSD work end to end on production; Minecraft pack names (11cfacd7f1), the OpenUSD sign-in message (c4759ed247), the Roblox and Apple engine steps (2c7d6ecbe3) and the OpenUSD doc (c294d213c8) are fixed locally. Remaining, owner: (1) deploy with `npm run deploy:gcp:full` (production runs 1fb31ead4, which still ships the cut-off Minecraft pack name and the "try again" OpenUSD message); (2) to turn on Save to OneDrive, register a Microsoft Entra app per docs/onedrive.md and set `MS_ENTRA_SSO_CLIENT_ID` on the Cloud Run service with `--update-env-vars`. Until then the OneDrive row stays hidden by design; the flow is verified locally up to the Microsoft sign-in.
+
 **How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository and send it. Nothing else is needed. This order depends on no other order: every fact, command and rule it needs is in this file. It is safe to run on its own, in any order, and at the same time as every other `forge-hardening` order. Its path in the repo is `prompts/incomplete/140-forge-hardening-40-office-and-engine-exports.md`.
 
 **Priority:** P1. **Area:** exports: PowerPoint, OpenUSD, OneDrive, engines, Minecraft. **Dev port:** 4140. **Written:** 2026-11-26, from live production testing of Forge that day. Status claims rot, which is why Step 0 re-measures before you change anything.
