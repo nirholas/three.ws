@@ -110,6 +110,8 @@ export function initForgeControls({ root, clientHeaders, onLane, onRerun, onBloc
 				return { ...(base || {}), ...(clientHeaders || {}) };
 			},
 			isBlocked: () => false,
+			readDraft: () => ({}),
+			applyDraft() {},
 		};
 	}
 
@@ -555,5 +557,20 @@ export function initForgeControls({ root, clientHeaders, onLane, onRerun, onBloc
 		// gate block — the mini-forge builds its headers directly.
 		buildHeaders,
 		isBlocked: () => highTierNeedsPass() && highLocked,
+		// The chosen options, parked while a signed-out visitor signs in
+		// (src/forge-entry-handoff.js), and put back on return.
+		readDraft: () => ({ tier: selectedTier, engineId: selectedEngine.id, aspect: selectedAspect }),
+		applyDraft,
 	};
+
+	// Each saved option goes through the same path as a click, so an engine that
+	// is now down or gone, a tier that engine cannot run, or an unknown value is
+	// simply left at its default rather than forced into a request the API refuses.
+	function applyDraft(draft = {}) {
+		if (!catalog) return;
+		const byData = (list, key, value) => [...(list?.querySelectorAll('button') || [])].find((b) => b.dataset[key] === value);
+		if (draft.engineId) selectEngine(byData(els.engine, 'engine', draft.engineId));
+		if (draft.tier) selectTier(draft.tier);
+		if (ASPECTS.includes(draft.aspect)) byData(els.aspect, 'aspect', draft.aspect)?.click();
+	}
 }
