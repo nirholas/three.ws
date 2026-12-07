@@ -16,16 +16,20 @@
 //
 //   POST { prompt, format?:'glb' }
 //     → 200 { status:'done',  glbUrl, viewerUrl, arUrl, creationId, ... }   (draft finished inline)
-//     → 200 { status:'pending', job, poll, etaSeconds, retryAfter, creationId, ... }  (queued — poll below)
+//     → 200 { status:'pending', job, poll, etaSeconds, retryAfter, creationId, ... }  (queued: poll below)
 //
-//   GET ?job=<id>&title=<prompt>   (title optional — labels the AR/viewer pages)
-//     → 200 { status:'pending', retryAfter }                   (still generating — wait retryAfter s, then poll)
+//   GET ?job=<id>&title=<prompt>   (title optional: labels the AR/viewer pages)
+//     → 200 { status:'pending', retryAfter }                   (still generating: wait retryAfter s, then poll)
 //     → 200 { status:'done',  glbUrl, viewerUrl, arUrl }       (GLB ready)
 //     → 200 { status:'error', error }                          (upstream failed; free = no charge)
 //     → 503 { error:'not_configured' }                         (no 3D lane here; polling can never finish)
+//     → 404 { error:'job_not_found' }                          (never issued here, or expired)
+//
+// The full contract (every field, error code, header and limit) is in
+// docs/3d-api.md and in the OpenAPI document at /api/3d/openapi.json.
 //
 // Every pending/queued response carries a `retryAfter` (seconds) poll-cadence hint
-// — ETA-derived on submit, echoed on each poll — and sets the standard Retry-After
+// (ETA-derived on submit, echoed on each poll) and sets the standard Retry-After
 // header. A well-behaved agent that honors it stays under the poll flood-guard
 // (limits.mcp3dStatus) instead of tripping its 429, and spares the shared free GPU
 // lane needless status traffic. `creationId` is the stable forge creation handle
@@ -34,29 +38,61 @@
 // arUrl is the device-aware AR launch (api/ar.js): opened on a phone it places
 // the model in the caller's real room (Scene Viewer on Android, Quick Look on
 // iOS); on desktop it falls back to the WebGL viewer. Same lane as /forge and
-// /ar — surface it to end users as "place it in your room".
+// /ar: surface it to end users as "place it in your room".
 //
 // Free = the draft/NIM tier only, and we say so honestly: single-subject prompts,
 // ~draft-fidelity geometry, no rigging. Higher quality + rigging live behind the
 // paid Forge (/api/x402/forge) and Rigged Avatars, linked in every response.
 
-import { cors, wrap, method, json, error, readJson, rateLimited } from '../_lib/http.js';
+import { cors, wrap, json, readJson, rateLimited, setRateLimitHeaders } from '../_lib/http.js';
 import { limits, clientIp } from '../_lib/rate-limit.js';
 import { startForge, originFromReq, viewerUrl, arLaunchUrl } from '../_mcp-studio/forge-client.js';
 import { requireCreator, forwardCreatorAuth, SIGN_IN_REQUIRED, SIGN_IN_URL, API_KEYS_URL } from '../_lib/creator-account.js';
+import { withForgeIdempotency } from '../_lib/forge-idempotency.js';
 
 const PROMPT_MIN = 3; // the draft lane needs a subject to condition on
 const PROMPT_MAX = 1000; // matches /api/forge's own prompt ceiling
 const MAX_BODY_BYTES = 8_000;
 
+// Every request field this endpoint reads. Anything else is refused by name: a
+// caller who sends `tier: "high"` or `image_url` must learn the free lane does
+// not take it, not receive a draft and believe the option applied.
+export const REQUEST_FIELDS = Object.freeze(['prompt', 'format']);
+
 // A forge job handle is either a signed f1.<b64url>.<b64url> token or a bare
 // Replicate prediction id ([a-z0-9]{16,64}). Bound the poll param to that shape
-// before forwarding — /api/forge does the authoritative validation, this just
+// before forwarding: /api/forge does the authoritative validation, this just
 // keeps obvious junk off the wire.
 const JOB_HANDLE_RE = /^[A-Za-z0-9._-]{8,1024}$/;
+// The structure of a signed forge token. One that has this structure and is
+// still refused upstream was not signed by this deployment, or has expired.
+const SIGNED_JOB_RE = /^f1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+
+// Response headers a browser on another origin needs to drive this API: the
+// poll cadence, the free-lane budget, and whether an answer is a replay.
+const EXPOSED_HEADERS =
+	'retry-after, ratelimit-limit, ratelimit-remaining, ratelimit-reset, idempotent-replayed, www-authenticate';
+
+// Every failure this endpoint writes: a stable machine code in `error`, one
+// sentence a person can act on in `message`, never cached.
+function fail(res, status, code, message, extra = {}) {
+	return json(res, status, { error: code, message, ...extra }, { 'cache-control': 'no-store' });
+}
+
+// A throttle always carries the same wait in the Retry-After header and in the
+// body, so a client reading either one backs off by the same amount.
+function throttled(res, code, message, retryAfter, extra = {}) {
+	const n = Math.round(Number(retryAfter));
+	const wait = n > 0 ? n : 10;
+	res.setHeader('retry-after', String(wait));
+	return fail(res, 429, code, message, { retry_after: wait, ...extra });
+}
+
+const JOB_NOT_FOUND_MESSAGE =
+	'No job with this id exists here, or it is no longer available. Start a new one with POST /api/3d/generate.';
 
 // The upsell ladder every response carries: free draft here → paid Forge Pro
-// quality tiers → rigged, animation-ready avatars. Not a paywall — a doorway.
+// quality tiers → rigged, animation-ready avatars. Not a paywall: a doorway.
 const UPGRADE = Object.freeze({
 	message:
 		'This is the free draft tier (Microsoft TRELLIS, on NVIDIA NIM when available, otherwise on our own GPU worker): single-subject, draft-fidelity geometry, no rigging. ' +
@@ -67,10 +103,10 @@ const UPGRADE = Object.freeze({
 });
 
 // Derive a stable, opaque per-caller handle so the free-API lane stops writing
-// anonymous rows into the forge_creations flywheel — its highest-growth surface.
+// anonymous rows into the forge_creations flywheel: its highest-growth surface.
 // Two sources, in order of durability:
 //   1) a caller-supplied stable id (x-forge-client, or x-agent-id for agent
-//      frameworks) — lets a repeat agent accrue a real, later-claimable body of
+//      frameworks): lets a repeat agent accrue a real, later-claimable body of
 //      work under one handle, unifying with any direct /api/forge or SDK usage;
 //   2) else the caller's own IP, so even fully anonymous traffic segments per
 //      client instead of collapsing to a single 'anon' bucket.
@@ -113,6 +149,7 @@ export function shapeSubmit(job, base, prompt) {
 	if (job?.status === 'done' && glbUrl) {
 		return {
 			status: 'done',
+			state: 'done',
 			glbUrl,
 			viewerUrl: viewerUrl(base, glbUrl),
 			arUrl: arLaunchUrl(base, glbUrl, prompt),
@@ -135,6 +172,7 @@ export function shapeSubmit(job, base, prompt) {
 			: '';
 	return {
 		status: 'pending',
+		state: pendingState(job?.status),
 		job: token,
 		poll: token ? `/api/3d/generate?job=${encodeURIComponent(token)}${t}` : null,
 		retryAfter: pollIntervalFromEta(etaSeconds),
@@ -147,6 +185,29 @@ export function shapeSubmit(job, base, prompt) {
 	};
 }
 
+// `status` stays the three-value field every existing client branches on
+// (pending | done | error). `state` adds the finer lifecycle an integrator can
+// show: queued (waiting for a worker, possibly a cold boot) vs running.
+function pendingState(upstreamStatus) {
+	return upstreamStatus === 'queued' ? 'queued' : 'running';
+}
+
+// The timing facts /api/forge measures on a poll, renamed to this contract's
+// camelCase. Each is present only when forge reported it: no lane reports a
+// percentage, so none is invented here.
+function timingFacts(data) {
+	const n = (v) => (Number.isFinite(v) && v >= 0 ? v : null);
+	const elapsed = n(data?.elapsed_seconds);
+	const remaining = n(data?.eta_remaining_seconds);
+	const coldSeconds = n(data?.cold_start_seconds);
+	return {
+		...(elapsed != null ? { elapsedSeconds: elapsed } : {}),
+		...(remaining != null ? { etaRemainingSeconds: remaining } : {}),
+		...(data?.cold_start === true ? { coldStart: true } : {}),
+		...(data?.cold_start === true && coldSeconds != null ? { coldStartSeconds: coldSeconds } : {}),
+	};
+}
+
 // Shape a /api/forge poll response into { status:'pending'|'done'|'error', ... }.
 // Pure + exported for the same reason as shapeSubmit.
 export function shapePoll(data, base, jobId, title) {
@@ -155,6 +216,7 @@ export function shapePoll(data, base, jobId, title) {
 	if (data?.status === 'done' && glbUrl) {
 		return {
 			status: 'done',
+			state: 'done',
 			job: jobId,
 			glbUrl,
 			viewerUrl: viewerUrl(base, glbUrl),
@@ -163,11 +225,13 @@ export function shapePoll(data, base, jobId, title) {
 			tier: 'draft',
 			free: true,
 			...(creationId ? { creationId } : {}),
+			...timingFacts(data),
 		};
 	}
 	if (data?.status === 'failed') {
 		return {
 			status: 'error',
+			state: 'failed',
 			job: jobId,
 			// Free lane: an upstream failure costs the caller nothing, so say so and let
 			// them simply retry. The message is already sanitized by /api/forge.
@@ -186,10 +250,12 @@ export function shapePoll(data, base, jobId, title) {
 			: '';
 	return {
 		status: 'pending',
+		state: pendingState(data?.status),
 		job: jobId,
 		poll: `/api/3d/generate?job=${encodeURIComponent(jobId)}${t}`,
 		retryAfter: pollIntervalFromEta(etaSeconds),
 		...(etaSeconds != null ? { etaSeconds } : {}),
+		...timingFacts(data),
 		...(creationId ? { creationId } : {}),
 		free: true,
 	};
@@ -197,110 +263,138 @@ export function shapePoll(data, base, jobId, title) {
 
 // Map a startForge lane failure to an honest boundary response. A well-formed
 // prompt must NEVER 500: every code has a designed status + actionable message.
+// Lane wording is never relayed: /api/forge's unconfigured message names env
+// vars, and a transport error carries socket addresses. The operator log keeps
+// the raw detail; the caller gets a fixed sentence.
 function failFromLane(res, err) {
 	switch (err?.code) {
 		case SIGN_IN_REQUIRED:
-			return json(res, 401, {
-				error: SIGN_IN_REQUIRED,
-				message: err.message || 'Sign in to make a 3D model. A three.ws account is free.',
+			res.setHeader('www-authenticate', 'Bearer realm="three.ws", error="invalid_token"');
+			return fail(res, 401, SIGN_IN_REQUIRED, err.message || 'Sign in to make a 3D model. A three.ws account is free.', {
 				sign_in_url: err.signInUrl || SIGN_IN_URL,
 				api_keys_url: err.apiKeysUrl || API_KEYS_URL,
 			});
 		case 'not_configured':
-			return json(res, 503, {
-				error: 'not_configured',
-				message:
-					err.message ||
-					'Free text→3D is not configured on this deployment — set NVIDIA_API_KEY (or a self-host TRELLIS / HuggingFace lane).',
-			});
+			console.warn('[3d/generate] lane unconfigured:', err?.message);
+			return fail(
+				res,
+				503,
+				'not_configured',
+				'Free text-to-3D is not available on this deployment right now. Try again later.',
+			);
 		case 'busy':
-			// GPU lane saturated upstream — surface the retry hint the lane handed back.
-			if (err.retryAfter) res.setHeader('retry-after', String(err.retryAfter));
-			return json(res, 429, {
-				error: 'rate_limited',
-				message:
-					err.message ||
-					'The free 3D GPU lane is momentarily saturated — try again shortly.',
-				retry_after: err.retryAfter || 10,
-			});
+			// GPU lane saturated upstream: surface the wait the lane handed back.
+			return throttled(
+				res,
+				'rate_limited',
+				'The free 3D GPU lane is momentarily saturated. Try again after the Retry-After wait.',
+				err.retryAfter || 10,
+			);
 		case 'timeout':
 			res.setHeader('retry-after', '10');
-			return json(res, 503, {
-				error: 'lane_timeout',
-				message: err.message || 'The 3D lane took too long to accept the job — try again.',
+			return fail(res, 503, 'lane_timeout', 'The 3D lane took too long to accept the job. Try again.', {
 				retry_after: 10,
 			});
 		default:
-			// Upstream provider blip — a free-lane failure, not a server fault. Answer
+			// Upstream provider blip: a free-lane failure, not a server fault. Answer
 			// with a designed 502 (never a raw 500) so the agent can retry.
-			return json(res, 502, {
-				error: 'generation_failed',
-				message: err?.message || 'The 3D lane could not start this job — try again.',
-			});
+			console.warn('[3d/generate] lane start failed:', err?.code, err?.message);
+			return fail(
+				res,
+				502,
+				'generation_failed',
+				'The 3D lane could not start this job. Nothing was charged; try again in a minute.',
+			);
 	}
 }
 
+// Read and check the request body. Returns `{ prompt }` or `{ refuse }`, where
+// `refuse` is the [status, code, message, field] of the first problem found.
+async function readRequest(req) {
+	let body;
+	try {
+		body = await readJson(req, MAX_BODY_BYTES);
+	} catch (err) {
+		if (err?.status === 415) {
+			return { refuse: [415, 'unsupported_media_type', 'Send the body as JSON with Content-Type: application/json.', null] };
+		}
+		if (err?.status === 413) {
+			return { refuse: [413, 'payload_too_large', `The request body must be ${MAX_BODY_BYTES} bytes or fewer.`, 'body'] };
+		}
+		return { refuse: [400, 'bad_request', 'The request body is not valid JSON. Send { "prompt": "..." }.', 'body'] };
+	}
+	if (!body || typeof body !== 'object' || Array.isArray(body)) {
+		return { refuse: [400, 'invalid_body', 'The request body must be a JSON object, e.g. { "prompt": "a small wooden chair" }.', 'body'] };
+	}
+	const unknown = Object.keys(body).find((k) => !REQUEST_FIELDS.includes(k));
+	if (unknown) {
+		return {
+			refuse: [
+				400,
+				'unknown_field',
+				`"${unknown.slice(0, 64)}" is not a field of this endpoint. Accepted fields: ${REQUEST_FIELDS.join(', ')}.`,
+				unknown.slice(0, 64),
+			],
+		};
+	}
+	if (body.prompt == null) {
+		return { refuse: [400, 'invalid_prompt', `"prompt" is required: describe one subject in ${PROMPT_MIN} to ${PROMPT_MAX} characters, e.g. "a small ceramic robot figurine".`, 'prompt'] };
+	}
+	if (typeof body.prompt !== 'string') {
+		return { refuse: [400, 'invalid_prompt', `"prompt" must be a string of ${PROMPT_MIN} to ${PROMPT_MAX} characters.`, 'prompt'] };
+	}
+	const prompt = body.prompt.trim();
+	if (prompt.length < PROMPT_MIN) {
+		return { refuse: [400, 'invalid_prompt', `"prompt" must be at least ${PROMPT_MIN} characters: describe one subject, e.g. "a small ceramic robot figurine".`, 'prompt'] };
+	}
+	if (prompt.length > PROMPT_MAX) {
+		return { refuse: [400, 'invalid_prompt', `"prompt" must be ${PROMPT_MAX} characters or fewer.`, 'prompt'] };
+	}
+	// Only GLB is offered on the free lane. Accept the default and an explicit
+	// 'glb'; reject anything else plainly rather than silently ignoring it.
+	if (body.format != null && (typeof body.format !== 'string' || body.format.toLowerCase() !== 'glb')) {
+		return { refuse: [400, 'unsupported_format', 'The free lane returns GLB only. Omit "format" or pass "glb".', 'format'] };
+	}
+	return { prompt };
+}
+
 async function generate(req, res) {
-	const ip = clientIp(req);
 	// Account first: before parsing, rate-limit spend or the self-call, so an
 	// anonymous agent learns the one thing it can act on (get a free key).
 	const who = await requireCreator(req, res, { action: 'make a 3D model' });
 	if (!who) return;
 
-	let body;
-	try {
-		body = await readJson(req, MAX_BODY_BYTES);
-	} catch (err) {
-		return json(res, err?.status === 413 ? 413 : 400, {
-			error: 'bad_request',
-			message:
-				err?.status === 413
-					? 'Request body too large.'
-					: 'Send a JSON body: { "prompt": "..." }.',
-		});
-	}
+	// A retried request with the same Idempotency-Key gets the first job back
+	// instead of a second generation, scoped to this account (see
+	// api/_lib/forge-idempotency.js for the replay, in-progress and reuse answers).
+	return withForgeIdempotency(req, res, {
+		scope: '3d-generate',
+		caller: who.user?.id ? `user:${who.user.id}` : `platform:${clientIp(req)}`,
+		run: () => submit(req, res, who),
+	});
+}
 
-	const prompt = typeof body?.prompt === 'string' ? body.prompt.trim() : '';
-	if (prompt.length < PROMPT_MIN) {
-		return json(res, 400, {
-			error: 'invalid_prompt',
-			message: `"prompt" is required — describe one subject in ${PROMPT_MIN}–${PROMPT_MAX} characters, e.g. "a small ceramic robot figurine".`,
-		});
+async function submit(req, res, who) {
+	const ip = clientIp(req);
+	const checked = await readRequest(req);
+	if (checked.refuse) {
+		const [status, code, message, field] = checked.refuse;
+		return fail(res, status, code, message, field ? { field } : {});
 	}
-	if (prompt.length > PROMPT_MAX) {
-		return json(res, 400, {
-			error: 'invalid_prompt',
-			message: `"prompt" must be ${PROMPT_MAX} characters or fewer.`,
-		});
-	}
-
-	// Only GLB is offered on the free lane. Accept the default and an explicit
-	// 'glb'; reject anything else plainly rather than silently ignoring it.
-	const format = body?.format == null ? 'glb' : String(body.format).toLowerCase();
-	if (format !== 'glb') {
-		return json(res, 400, {
-			error: 'unsupported_format',
-			message: 'The free lane returns GLB only. Omit "format" or pass "glb".',
-		});
-	}
+	const { prompt } = checked;
 
 	// Per-account guard on the free GPU lane. Reuses the existing free-lane bucket
-	// (mcp3d:generate:free) — the SAME counter /api/forge draws from — so this is a
+	// (mcp3d:generate:free): the SAME counter /api/forge draws from: so this is a
 	// generous shared ceiling protecting one GPU allocation, and the check here
 	// rejects a flood before the self-call round-trip. The GLOBAL concurrency guard
 	// (HuggingFace slot lease + platform submit throttle) lives inside /api/forge and
-	// is inherited automatically by routing through it — no new limiter invented.
+	// is inherited automatically by routing through it: no new limiter invented.
 	const rl = await limits.mcp3dGenerateFree(who.user?.id ? `user:${who.user.id}` : ip);
 	if (!rl.success) {
-		return rateLimited(
-			res,
-			rl,
-			'Free 3D generation limit reached — try again shortly, or use paid Forge Pro (no per-IP cap).',
-			{
-				upgrade: UPGRADE,
-			},
-		);
+		const message = 'Free 3D generation limit reached for this account. Try again after the Retry-After wait, or use paid Forge Pro.';
+		return rateLimited(res, rl, message, { message, upgrade: UPGRADE });
 	}
+	setRateLimitHeaders(res, rl);
 
 	const base = originFromReq(req);
 	let job;
@@ -346,16 +440,18 @@ function sendShaped(res, shaped) {
 
 async function poll(req, res, jobId, title) {
 	if (!JOB_HANDLE_RE.test(jobId)) {
-		return json(res, 400, {
-			error: 'invalid_job',
-			message: 'Malformed job id. Pass the "job" value from the generate response.',
+		return fail(res, 400, 'invalid_job', 'Malformed job id. Pass the "job" value from the generate response.', {
+			field: 'job',
 		});
 	}
 
-	// Cheap, high-frequency poll — reuse the forge status limiter (per-instance,
+	// Cheap, high-frequency poll: reuse the forge status limiter (per-instance,
 	// flood-guard only) so a polling loop can't be turned into a hammer.
 	const rl = await limits.mcp3dStatus(clientIp(req));
-	if (!rl.success) return rateLimited(res, rl, 'Polling too fast — slow down and retry.');
+	if (!rl.success) {
+		const message = 'Polling too fast. Wait for the Retry-After seconds, then poll again.';
+		return rateLimited(res, rl, message, { message });
+	}
 
 	const base = originFromReq(req);
 	let upstream;
@@ -365,64 +461,87 @@ async function poll(req, res, jobId, title) {
 			signal: AbortSignal.timeout(15_000),
 		});
 	} catch {
-		// A transient network blip on the self-call is not a job failure — tell the
+		// A transient network blip on the self-call is not a job failure: tell the
 		// caller it's still pending so its poll loop retries.
 		return sendShaped(res, shapePoll({ status: 'running' }, base, jobId, title));
 	}
 
 	const data = await upstream.json().catch(() => ({}));
+	const signed = SIGNED_JOB_RE.test(jobId);
+	// A job this deployment never issued (or one that expired) answers one fixed
+	// 404. Forge's own reasons (bad signature, expired token, which provider the
+	// id would route to) stay on this side, so the answer does not help anyone
+	// probe or forge handles.
+	if (upstream.status === 404 || upstream.status === 410) {
+		return fail(res, 404, 'job_not_found', JOB_NOT_FOUND_MESSAGE);
+	}
 	if (upstream.status === 400) {
-		return json(res, 400, {
-			error: 'invalid_job',
-			message: data?.message || 'Unknown or malformed job id.',
+		if (signed) return fail(res, 404, 'job_not_found', JOB_NOT_FOUND_MESSAGE);
+		return fail(res, 400, 'invalid_job', 'Malformed job id. Pass the "job" value from the generate response.', {
+			field: 'job',
 		});
 	}
 	// A deployment that cannot serve this job AT ALL (the lane behind the handle is
 	// unconfigured here) is not the transient blip the pending fallback below is
 	// for: answering 'pending' would hand the agent a poll loop that can never
 	// finish. Surface the same designed not_configured the submit path returns.
+	// A bare id is not a handle this endpoint issues (every free-lane job is a
+	// signed f1 token), so "unconfigured" there only means forge routed a random
+	// string to a lane it has no key for: that is a job that does not exist.
 	if (
 		(upstream.status === 503 || upstream.status === 501) &&
 		(data?.error === 'unconfigured' || data?.error === 'backend_unconfigured')
 	) {
-		return json(res, 503, {
-			error: 'not_configured',
-			message:
-				'Free text-to-3D is not configured on this deployment, so this job cannot be polled here.',
-		});
+		if (!signed) return fail(res, 404, 'job_not_found', JOB_NOT_FOUND_MESSAGE);
+		return fail(
+			res,
+			503,
+			'not_configured',
+			'The 3D lane that holds this job is not available on this deployment right now, so it cannot be polled here.',
+		);
 	}
 	if (upstream.status === 429) {
-		const retryAfter = Number(data?.retry_after) || 5;
-		res.setHeader('retry-after', String(retryAfter));
-		return json(res, 429, {
-			error: 'rate_limited',
-			message: 'Polling is rate-limited — retry shortly.',
-			retry_after: retryAfter,
-		});
+		return throttled(
+			res,
+			'rate_limited',
+			'Polling is rate-limited. Wait for the Retry-After seconds, then poll again.',
+			Number(data?.retry_after) || 5,
+		);
 	}
 	if (!upstream.ok) {
-		// Upstream hiccup mid-poll — keep the job alive as pending so the loop retries.
+		// Upstream hiccup mid-poll: keep the job alive as pending so the loop retries.
 		return sendShaped(res, shapePoll({ status: 'running' }, base, jobId, title));
 	}
 
 	return sendShaped(res, shapePoll(data, base, jobId, title));
 }
 
+// CORS is deliberate: this is a public developer API, so any origin may call it
+// from a browser (ACAO *). Credentials are never shared with another origin: a
+// wildcard origin forbids credentialed requests, so a third-party page cannot
+// ride a visitor's three.ws cookie and must send its own API key as a bearer.
+// No x402 payment headers are advertised: this endpoint is free.
 export default wrap(async (req, res) => {
-	if (cors(req, res, { methods: 'GET,POST,OPTIONS' })) return;
-	if (!method(req, res, ['GET', 'POST'])) return;
+	if (cors(req, res, { methods: 'GET,HEAD,POST,OPTIONS', origins: '*', payments: false })) return;
+	res.setHeader('access-control-expose-headers', EXPOSED_HEADERS);
 
 	if (req.method === 'POST') return generate(req, res);
+	if (req.method !== 'GET' && req.method !== 'HEAD') {
+		res.setHeader('allow', 'GET, HEAD, POST, OPTIONS');
+		return fail(
+			res,
+			405,
+			'method_not_allowed',
+			'Use POST /api/3d/generate to start a model and GET /api/3d/generate?job=<id> to poll it.',
+		);
+	}
 
 	const url = new URL(req.url, 'http://localhost');
 	const jobId = (url.searchParams.get('job') || '').trim();
 	if (!jobId) {
-		return error(
-			res,
-			400,
-			'missing_job',
-			'Pass ?job=<id> to poll a generation, or POST { prompt } to start one.',
-		);
+		return fail(res, 400, 'missing_job', 'Pass ?job=<id> to poll a generation, or POST { prompt } to start one.', {
+			field: 'job',
+		});
 	}
 	const title = (url.searchParams.get('title') || '').trim().slice(0, 120);
 	return poll(req, res, jobId, title);
