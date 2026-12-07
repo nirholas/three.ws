@@ -400,3 +400,47 @@ describe('forge timeline pre-submit progress crumbs', () => {
 		expect(stateOf('reference')).toBe('pending');
 	});
 });
+
+// Screen reader channel: the stage list used to be an aria-live region, so a
+// reader heard every rewritten detail line. It now speaks one polite line per
+// real stage change, and never repeats it on the per-second tick.
+describe('forge timeline announcements', () => {
+	let said;
+	let timeline;
+	beforeEach(() => {
+		said = [];
+		document.body.innerHTML = `
+			<div id="preview"></div>
+			<ol id="stages"></ol>
+			<div id="warming" class="is-hidden">
+				<p class="gen-warming-title"></p>
+				<p class="gen-warming-body"></p>
+				<p class="gen-warming-count"></p>
+			</div>`;
+		timeline = createForgeTimeline({
+			list: document.getElementById('stages'),
+			preview: document.getElementById('preview'),
+			warming: document.getElementById('warming'),
+			engineLabel: (id) => ({ nvidia: 'NVIDIA', trellis_selfhost: 'TRELLIS' })[id] || id,
+			announce: (text) => said.push(text),
+		});
+	});
+
+	it('announces the active stage once when it changes, never on the tick', () => {
+		timeline.begin({ mode: 'text', backend: 'nvidia', usesReference: false });
+		expect(said).toHaveLength(1);
+		for (let s = 1; s <= 30; s++) timeline.tick(s);
+		expect(said).toHaveLength(1);
+		timeline.applySubmit({ status: 'queued', backend: 'nvidia' });
+		timeline.applyPoll({ status: 'running', backend: 'nvidia' });
+		for (let s = 31; s <= 60; s++) timeline.tick(s);
+		expect(said).toHaveLength(2);
+		expect(said[1]).toContain('NVIDIA');
+		expect(said[1]).toMatch(/^Step \d of \d: /);
+	});
+
+	it('does not leave the stage list as a live region', () => {
+		timeline.begin({ mode: 'text', backend: 'nvidia', usesReference: false });
+		expect(document.getElementById('stages').getAttribute('aria-live')).toBe('off');
+	});
+});

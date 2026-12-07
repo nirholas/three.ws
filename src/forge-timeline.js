@@ -37,6 +37,7 @@
 // and it ends on a real signal (the first `running` poll), never on the clock.
 
 import { formatDuration } from './forge-eta.js';
+import { announcePolite } from './forge-sr.js';
 
 const STAGE_ORDER = ['direct', 'reference', 'input', 'mesh', 'finish'];
 
@@ -50,7 +51,12 @@ function plural(n, one, many) {
 	return n === 1 ? one : many;
 }
 
-export function createForgeTimeline({ list, preview, warming, engineLabel = (id) => id }) {
+export function createForgeTimeline({ list, preview, warming, engineLabel = (id) => id, announce = announcePolite }) {
+	// The list is not a live region: its detail lines rewrite as facts arrive,
+	// which a screen reader would read out each time. A stage change is spoken
+	// once, as one short line, through the polite announcer instead.
+	if (list) list.setAttribute('aria-live', 'off');
+	let announcedStage = null;
 	// Facts accumulated from real responses. Nothing here is ever guessed.
 	let f = blankFacts();
 	// Rendered rows keyed by stage id, so a re-render updates text in place
@@ -279,6 +285,12 @@ export function createForgeTimeline({ list, preview, warming, engineLabel = (id)
 			const row = rows.get(st.id);
 			if (row) list.appendChild(row.el);
 		}
+		const activeIndex = wanted.findIndex((st) => st.state === 'active');
+		const active = wanted[activeIndex];
+		if (active && active.id !== announcedStage) {
+			announcedStage = active.id;
+			announce(`Step ${activeIndex + 1} of ${wanted.length}: ${active.label}`);
+		}
 	}
 
 	function buildRow(id) {
@@ -404,6 +416,7 @@ export function createForgeTimeline({ list, preview, warming, engineLabel = (id)
 		 */
 		begin({ mode, backend, viewCount = 0, localPreviewUrl = null, usesReference = true, local = false }) {
 			f = blankFacts();
+			announcedStage = null;
 			f.mode = mode;
 			f.local = Boolean(local);
 			f.plannedBackend = backend;
@@ -421,6 +434,7 @@ export function createForgeTimeline({ list, preview, warming, engineLabel = (id)
 		/** Restore the timeline for a job that survived a reload (resumeInflight). */
 		resume({ backend, referenceUrl = null, mode = 'text', elapsedS = 0 }) {
 			f = blankFacts();
+			announcedStage = null;
 			f.mode = mode;
 			f.plannedBackend = backend;
 			f.backend = backend;
