@@ -404,6 +404,8 @@
 .fw-error-msg { display: flex; gap: 6px; color: var(--ink-bright); font-size: var(--text-sm); line-height: var(--leading-tight); overflow-wrap: anywhere; }
 .fw-error-msg svg { color: var(--danger); flex: none; margin-top: 2px; }
 .fw-error-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.fw-skipped { padding: 8px; border-radius: var(--radius-sm); border: 1px dashed var(--stroke-strong, var(--stroke)); background: var(--surface-1, transparent); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.fw-skipped-msg { margin: 0; color: var(--ink-dim); font-size: var(--text-sm); line-height: var(--leading-tight); overflow-wrap: anywhere; }
 
 /* ── Empty state ─────────────────────────────────────────────────────────── */
 .fw-empty {
@@ -579,6 +581,7 @@ select.fw-input option { background: var(--bg-1); color: var(--ink-bright); }
 .fw-step-name { color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fw-step-state { color: var(--ink-dim); }
 .fw-step-error { grid-column: 2 / -1; color: var(--danger); line-height: var(--leading-tight); overflow-wrap: anywhere; }
+.fw-step-error.is-skip { color: var(--ink-dim); }
 @keyframes fw-pulse { 50% { opacity: 0.35; } }
 
 .fw-issues-inline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }

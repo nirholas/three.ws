@@ -21,7 +21,9 @@ export const STEP_STATES = ['pending', 'running', 'done', 'failed', 'cancelled',
 export class StepError extends Error {
 	/**
 	 * @param {string} message  shown to the user as-is
-	 * @param {{ code?: string, action?: {label:string, href:string}, actions?: Array<{label:string, href:string}>, retryAfter?: number }} [info]
+	 * @param {{ code?: string, action?: {label:string, href:string}, actions?: Array<{label:string, href:string}>, retryAfter?: number, autoRetry?: boolean }} [info]
+	 *   autoRetry: the refusal is a provider pacing us (not the user's own limit), so
+	 *   the runner may wait out `retryAfter` once and retry on the user's behalf.
 	 */
 	constructor(message, info = {}) {
 		super(message);
@@ -29,7 +31,29 @@ export class StepError extends Error {
 		this.code = info.code || 'failed';
 		this.actions = info.actions || (info.action ? [info.action] : []);
 		this.retryAfter = info.retryAfter || 0;
+		this.autoRetry = Boolean(info.autoRetry && this.retryAfter > 0);
 	}
+}
+
+// Same ceiling the main Forge page uses (src/forge-throttle.js): a longer stated
+// wait is left to a manual retry rather than firing minutes after the user left.
+export const AUTO_RETRY_MAX_SECONDS = 180;
+const REFUSED_PREFIX = 'Still busy after the automatic retry.';
+
+/** Abortable sleep; the default `wait` for a throttled step. */
+function abortableWait(ms, signal) {
+	return new Promise((resolve, reject) => {
+		if (signal?.aborted) return reject(new DOMException('Cancelled', 'AbortError'));
+		const onAbort = () => {
+			clearTimeout(t);
+			reject(new DOMException('Cancelled', 'AbortError'));
+		};
+		const t = setTimeout(() => {
+			signal?.removeEventListener('abort', onAbort);
+			resolve();
+		}, ms);
+		signal?.addEventListener('abort', onAbort, { once: true });
+	});
 }
 
 function isAbort(err, signal) {
@@ -68,8 +92,9 @@ export function summarizeNode(steps) {
  * @param {object} opts.types       the node registry (node-types.js)
  * @param {object} opts.executors   { [type]: async (ctx) => ({ outputs, result }) }
  * @param {(state:object)=>void} [opts.onChange]  called after every state change
+ * @param {(ms:number, signal:AbortSignal)=>Promise<void>} [opts.wait]  abortable sleep (tests inject one)
  */
-export function createRunner({ types, executors, onChange = () => {} }) {
+export function createRunner({ types, executors, onChange = () => {}, wait = abortableWait }) {
 	// Results that survive between runs, keyed by node and item, each tagged with
 	// the signature of the work that produced it.
 	const cache = new Map();
@@ -109,14 +134,40 @@ export function createRunner({ types, executors, onChange = () => {} }) {
 		return srcId === loop || plan.owner.get(srcId) === loop ? iter : null;
 	}
 
+	// A blocked step names the step that actually stopped it: a skip inherits the
+	// reason of the skipped step it waited on, so a long chain points at the one
+	// failure the user has to fix.
 	function resolveInputs(workflow, plan, nodeId, iter) {
 		const inputs = {};
 		for (const e of incomingEdges(workflow, nodeId)) {
-			const src = state.steps.get(key(e.from.node, sourceIter(plan, e.from.node, nodeId, iter)));
-			if (!src || src.status !== 'done') return { blocked: src?.status || 'pending' };
+			const srcIter = sourceIter(plan, e.from.node, nodeId, iter);
+			const src = state.steps.get(key(e.from.node, srcIter));
+			if (!src || src.status !== 'done') {
+				const status = src?.status || 'pending';
+				const reason = status === 'skipped' && src.reason ? src.reason : { nodeId: e.from.node, iter: srcIter, status };
+				return { blocked: status, reason };
+			}
 			inputs[e.to.port] = src.outputs?.[e.from.port];
 		}
 		return { inputs };
+	}
+
+	/** Count down a provider's stated wait on the step card, then resolve. */
+	async function waitOutThrottle(nodeId, iter, seconds, signal) {
+		const until = Date.now() + seconds * 1000;
+		for (let left = seconds; left > 0; left -= 1) {
+			setStep(nodeId, iter, {
+				progress: {
+					label: `Engine busy. Retrying automatically in ${left}s`,
+					pct: Math.round(((seconds - left) / seconds) * 100),
+					estimate: false,
+					waiting: true,
+					waitUntil: until,
+					at: Date.now(),
+				},
+			});
+			await wait(1000, signal);
+		}
 	}
 
 	async function runStep(workflow, plan, step, ctxBase, sigMemo) {
@@ -125,9 +176,9 @@ export function createRunner({ types, executors, onChange = () => {} }) {
 		const { nodeId, iter } = step;
 		const sig = stepSignature(workflow, types, nodeId, iter, plan, sigMemo);
 
-		const { inputs, blocked } = resolveInputs(workflow, plan, nodeId, iter);
+		const { inputs, blocked, reason } = resolveInputs(workflow, plan, nodeId, iter);
 		if (blocked) {
-			setStep(nodeId, iter, { status: blocked === 'cancelled' ? 'cancelled' : 'skipped', error: null });
+			setStep(nodeId, iter, blocked === 'cancelled' ? { status: 'cancelled', error: null, reason: null } : { status: 'skipped', error: null, reason });
 			return;
 		}
 
@@ -160,8 +211,23 @@ export function createRunner({ types, executors, onChange = () => {} }) {
 			if (cur?.status !== 'running') return;
 			setStep(nodeId, iter, { progress: { ...info, at: Date.now() } });
 		};
+		const attempt = () => execute({ node, params: node.params || {}, inputs, iter, signal, progress, ...ctxBase });
+		let retried = false;
 		try {
-			const res = (await execute({ node, params: node.params || {}, inputs, iter, signal, progress, ...ctxBase })) || {};
+			let res;
+			try {
+				res = (await attempt()) || {};
+			} catch (err) {
+				// A provider pacing us states a real wait. Retrying early is refused and
+				// restarts the window, so wait it out once, then try again. A second
+				// refusal falls through to an honest failure; this never loops.
+				const secs = Number(err?.retryAfter) || 0;
+				if (!err?.autoRetry || isAbort(err, signal) || secs > AUTO_RETRY_MAX_SECONDS) throw err;
+				await waitOutThrottle(nodeId, iter, Math.ceil(secs), signal);
+				setStep(nodeId, iter, { progress: { label: 'Retrying now', pct: null, at: Date.now() } });
+				retried = true;
+				res = (await attempt()) || {};
+			}
 			if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
 			const outputs = res.outputs || {};
 			cache.set(key(nodeId, iter), { sig, outputs, result: res.result || null });
@@ -176,7 +242,7 @@ export function createRunner({ types, executors, onChange = () => {} }) {
 				progress: null,
 				finishedAt: Date.now(),
 				error: {
-					message: err?.message || 'This step failed.',
+					message: retried && err?.autoRetry ? `${REFUSED_PREFIX} ${err.message}` : err?.message || 'This step failed.',
 					code: err?.code || 'failed',
 					actions: Array.isArray(err?.actions) ? err.actions : [],
 					retryAfter: err?.retryAfter || 0,

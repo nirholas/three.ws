@@ -21,7 +21,7 @@ import {
 import { NODE_TYPES, PALETTE } from './node-types.js';
 import { TEMPLATES, instantiateTemplate } from './templates.js';
 import { createRunner, summarizeNode } from './runner.js';
-import { EXECUTORS, CLIENT_HEADERS } from './executors.js';
+import { EXECUTORS, CLIENT_HEADERS, setErrorContext } from './executors.js';
 import { createEditor, progressText } from './editor.js';
 import { createInspector, paramForm } from './inspector.js';
 import { createResults, releaseObjectUrls } from './results.js';
@@ -722,6 +722,7 @@ async function loadContext() {
 	ctx.catalog = catalog;
 	ctx.health = health?.backends || null;
 	ctx.signedIn = me ? Boolean(me.user) : undefined;
+	setErrorContext({ signedIn: ctx.signedIn, catalog });
 	if (!catalog) toast('The engine list did not load, so engine checks are limited. Auto still picks a working engine when you run.', { tone: 'error', timeout: 7000 });
 	recomputeIssues();
 	editor.render();
@@ -741,6 +742,10 @@ const results = createResults({
 		if (isRunning()) return;
 		runWorkflow({ mode: 'reuse' });
 		announce(`Retrying ${types[workflow.nodes.find((n) => n.id === nodeId)?.type]?.label || 'step'}`);
+	},
+	onFocus: (nodeId) => {
+		if (!isLinear()) return editor.focusNode(nodeId);
+		els.linear.querySelector(`.fw-linear-step[data-id="${CSS.escape(nodeId)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 	},
 });
 

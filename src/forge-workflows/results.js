@@ -5,6 +5,7 @@
 // a 3D preview keeps its camera while other steps report progress.
 
 import { h, icon, ICONS } from './ui.js';
+import { retryLabel } from './errors.js';
 
 const blobUrls = new Map();
 
@@ -40,8 +41,9 @@ export function meshSrc(mesh) {
  * @param {(nodeId:string) => object|undefined} opts.getNode
  * @param {(nodeId:string) => Array} opts.stepsFor
  * @param {(nodeId:string, iter:number|null) => void} opts.onRetry
+ * @param {(nodeId:string) => void} [opts.onFocus]  bring a node into view (the step a skip waited on)
  */
-export function createResults({ getNode, stepsFor, onRetry, types }) {
+export function createResults({ getNode, stepsFor, onRetry, onFocus, types }) {
 	const hosts = { canvas: new Map(), linear: new Map() };
 	const page = new Map();
 	const shown = new Map();
@@ -59,7 +61,7 @@ export function createResults({ getNode, stepsFor, onRetry, types }) {
 		const s = steps[idx];
 		if (!s) return 'none';
 		const r = s.result || {};
-		return [steps.length, idx, s.status, meshSrc(r.mesh) || '', r.download?.href || '', s.error?.message || '', (r.links || []).map((l) => l.href).join(','), r.stats || '', r.note || '', s.reused ? 1 : 0].join('|');
+		return [steps.length, idx, s.status, meshSrc(r.mesh) || '', r.download?.href || '', s.error?.message || '', s.reason ? `${s.reason.nodeId}#${s.reason.iter ?? ''}:${s.reason.status}` : '', (r.links || []).map((l) => l.href).join(','), r.stats || '', r.note || '', s.reused ? 1 : 0].join('|');
 	}
 
 	function pickIndex(nodeId, steps) {
@@ -84,13 +86,14 @@ export function createResults({ getNode, stepsFor, onRetry, types }) {
 		shown.set(host, key);
 		host.textContent = '';
 		const step = steps[idx];
-		if (!step || !['done', 'failed'].includes(step.status)) {
+		if (!step || !(['done', 'failed'].includes(step.status) || (step.status === 'skipped' && step.reason))) {
 			host.hidden = true;
 			return;
 		}
 		host.hidden = false;
 		if (steps.length > 1) host.append(pager(nodeId, steps, idx, surface));
 		if (step.status === 'failed') host.append(errorBlock(nodeId, step));
+		else if (step.status === 'skipped') host.append(skippedBlock(step.reason));
 		else host.append(...doneBlock(node, step));
 	}
 
@@ -120,8 +123,20 @@ export function createResults({ getNode, stepsFor, onRetry, types }) {
 				'div',
 				{ class: 'fw-error-actions' },
 				(err.actions || []).map((a) => h('a', { class: 'fw-btn is-sm is-ghost', href: a.href, target: /^https?:/.test(a.href) ? '_blank' : null, rel: /^https?:/.test(a.href) ? 'noopener' : null }, a.label)),
-				h('button', { type: 'button', class: 'fw-btn is-sm', on: { click: () => onRetry(nodeId, step.iter) } }, icon(ICONS.retry, 13), err.retryAfter ? `Retry (wait ~${err.retryAfter}s)` : 'Retry'),
+				h('button', { type: 'button', class: 'fw-btn is-sm', on: { click: () => onRetry(nodeId, step.iter) } }, icon(ICONS.retry, 13), retryLabel(err.retryAfter)),
 			),
+		);
+	}
+
+	// A skipped step says which step stopped it, and takes the user there: that
+	// step's Retry is the one that unblocks this one.
+	function skippedBlock(reason) {
+		const src = getNode(reason.nodeId);
+		return h(
+			'div',
+			{ class: 'fw-skipped' },
+			h('p', { class: 'fw-skipped-msg' }, skipReasonText(reason, src, types)),
+			src && onFocus ? h('button', { type: 'button', class: 'fw-btn is-sm is-ghost', on: { click: () => onFocus(reason.nodeId) } }, `Show ${types[src.type]?.label || 'that step'}`) : null,
 		);
 	}
 
@@ -206,4 +221,12 @@ export function createResults({ getNode, stepsFor, onRetry, types }) {
 	}
 
 	return { hostFor, paint, paintAll, prune, resetPages };
+}
+
+/** "Skipped: Generate 3D failed (item 2)." for a skipped step's reason. */
+export function skipReasonText(reason, srcNode, types) {
+	const label = (srcNode && types[srcNode.type]?.label) || 'an earlier step';
+	const what = { failed: 'failed', cancelled: 'was cancelled', pending: 'did not run' }[reason?.status] || 'did not finish';
+	const item = reason?.iter != null ? ` (item ${reason.iter + 1})` : '';
+	return `Skipped: ${label}${item} ${what}. Retry it and this step runs next.`;
 }

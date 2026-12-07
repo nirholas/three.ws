@@ -253,3 +253,161 @@ describe('reuse and re-run', () => {
 		expect(runner.cacheSize).toBe(before - 2);
 	});
 });
+
+describe('skip reasons', () => {
+	it('names the failed step that every skipped dependent is waiting on', async () => {
+		const { executors } = recorder({ failOn: (id) => id === 'g' });
+		const runner = createRunner({ types: T, executors });
+		await runner.run(chain());
+		expect(status(runner, 'g')).toEqual(['failed']);
+		// The direct dependent and the one after it both point at the root cause,
+		// not at the skipped step in between.
+		for (const id of ['r', 'x']) {
+			const step = runner.stepsFor(id)[0];
+			expect(step.status).toBe('skipped');
+			expect(step.reason).toEqual({ nodeId: 'g', iter: null, status: 'failed' });
+		}
+	});
+
+	it('points a loop item at the failed item of the same iteration', async () => {
+		const { executors } = recorder({ failOn: (id, iter) => id === 'g' && iter === 1 });
+		const w = wf(
+			[
+				['f', 'forEach', 0, 0, { mode: 'text', prompts: 'chair\ntable' }],
+				['g', 'generate', 200, 0, { mode: 'text', engine: 'auto', tier: 'draft' }],
+				['r', 'rig', 400, 0],
+			],
+			[
+				['f', 'item', 'g', 'prompt'],
+				['g', 'mesh', 'r', 'mesh'],
+			],
+		);
+		const runner = createRunner({ types: T, executors });
+		await runner.run(w);
+		expect(status(runner, 'r')).toEqual(['done', 'skipped']);
+		expect(runner.stepsFor('r')[1].reason).toEqual({ nodeId: 'g', iter: 1, status: 'failed' });
+	});
+});
+
+describe('throttled steps', () => {
+	const busy = (secs) => new StepError('The engine is busy.', { code: 'provider_busy', retryAfter: secs, autoRetry: true });
+
+	it('waits the stated time once, then retries the step on its own', async () => {
+		const waits = [];
+		let attempts = 0;
+		const executors = {
+			...recorder().executors,
+			generate: async ({ inputs }) => {
+				attempts += 1;
+				if (attempts === 1) throw busy(45);
+				return { outputs: { mesh: { url: `mesh:${inputs.prompt}` } } };
+			},
+		};
+		const labels = [];
+		const runner = createRunner({
+			types: T,
+			executors,
+			wait: async (ms) => waits.push(ms),
+			onChange: (s) => {
+				const p = s.steps.get('g#')?.progress;
+				if (p?.waiting) labels.push(p.label);
+			},
+		});
+		const final = await runner.run(chain());
+		expect(final.status).toBe('done');
+		expect(attempts).toBe(2);
+		expect(waits.reduce((a, b) => a + b, 0)).toBe(45000);
+		expect(labels[0]).toMatch(/Retrying automatically in 45s/);
+		expect(status(runner, 'x')).toEqual(['done']);
+	});
+
+	it('fails honestly when the automatic retry is refused too, and never loops', async () => {
+		let attempts = 0;
+		const executors = {
+			...recorder().executors,
+			generate: async () => {
+				attempts += 1;
+				throw busy(30);
+			},
+		};
+		const runner = createRunner({ types: T, executors, wait: async () => {} });
+		await runner.run(chain());
+		expect(attempts).toBe(2);
+		const err = runner.stepsFor('g')[0].error;
+		expect(err.code).toBe('provider_busy');
+		expect(err.message).toMatch(/^Still busy after the automatic retry\./);
+		expect(err.retryAfter).toBe(30);
+	});
+
+	it('does not wait out a refusal that is the user\'s own limit', async () => {
+		let attempts = 0;
+		const waits = [];
+		const executors = {
+			...recorder().executors,
+			generate: async () => {
+				attempts += 1;
+				throw new StepError('You have used your generations for now.', { code: 'user_rate_limit', retryAfter: 60 });
+			},
+		};
+		const runner = createRunner({ types: T, executors, wait: async (ms) => waits.push(ms) });
+		await runner.run(chain());
+		expect(attempts).toBe(1);
+		expect(waits).toEqual([]);
+		expect(runner.stepsFor('g')[0].error.retryAfter).toBe(60);
+	});
+
+	it('cancelling during the wait cancels the step instead of retrying', async () => {
+		let attempts = 0;
+		const executors = {
+			...recorder().executors,
+			generate: async () => {
+				attempts += 1;
+				throw busy(45);
+			},
+		};
+		let runner;
+		runner = createRunner({
+			types: T,
+			executors,
+			wait: (_ms, signal) =>
+				new Promise((_resolve, reject) => {
+					signal.addEventListener('abort', () => reject(new DOMException('Cancelled', 'AbortError')));
+					runner.cancel();
+				}),
+		});
+		const final = await runner.run(chain());
+		expect(attempts).toBe(1);
+		expect(final.status).toBe('cancelled');
+		expect(status(runner, 'g')).toEqual(['cancelled']);
+	});
+});
+
+describe('cancel then resume', () => {
+	it('resumes a cancelled run without redoing the steps that finished', async () => {
+		const { calls, executors: base } = recorder();
+		let block = true;
+		const executors = {
+			...base,
+			rig: (ctx) =>
+				block
+					? new Promise((_resolve, reject) => {
+							ctx.signal.addEventListener('abort', () => reject(new DOMException('Cancelled', 'AbortError')));
+						})
+					: base.rig(ctx),
+		};
+		const runner = createRunner({ types: T, executors });
+		const pending = runner.run(chain());
+		await new Promise((r) => setTimeout(r, 0));
+		expect(status(runner, 'r')).toEqual(['running']);
+		runner.cancel();
+		expect((await pending).status).toBe('cancelled');
+		expect(calls).toEqual(['g:chair']);
+
+		block = false;
+		calls.length = 0;
+		const resumed = await runner.run(chain());
+		expect(resumed.status).toBe('done');
+		expect(calls).toEqual(['r:mesh:chair', 'x:mesh:chair+rig']);
+		expect(runner.stepsFor('g')[0].reused).toBe(true);
+	});
+});

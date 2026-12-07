@@ -14,6 +14,7 @@
 //   POST /api/creations {op:'publish'}   publish to the public gallery
 
 import { StepError } from './runner.js';
+import { errorFromResponse as mapErrorFromResponse, jobFailedMessage } from './errors.js';
 import { attachTierPass, getAccess, getTierPass } from '../three-access.js';
 import { generateWithModly, MODLY_INSTALL_URL } from '../modly-local.js';
 
@@ -88,35 +89,23 @@ async function request(url, { method = 'GET', body, signal, extraHeaders = {}, c
 	return { res, data };
 }
 
-const SIGN_IN = () => ({ label: 'Sign in', href: `/login?next=${encodeURIComponent(location.pathname + location.search)}` });
+// What the refusal copy needs to know about this page: whether the visitor is
+// signed in (an allowance shared with their network reads differently) and how
+// to name an engine the server suggests. main.js fills it once the catalog loads.
+const errorContext = { signedIn: undefined, engineLabel: (id) => id };
+
+export function setErrorContext({ signedIn, catalog } = {}) {
+	if (signedIn !== undefined) errorContext.signedIn = signedIn;
+	if (catalog) errorContext.engineLabel = (id) => catalog.backends?.find((b) => b.id === id)?.label || id;
+}
 
 /** Turn a non-2xx endpoint answer into an error the node card can act on. */
 export function errorFromResponse(res, data, what) {
-	const msg = (fallback) => data?.message || data?.error_description || fallback;
-	if (res.status === 429 || data?.error === 'rate_limited') {
-		const secs = Math.max(1, Math.ceil(Number(data?.retry_after) || Number(res.headers?.get?.('ratelimit-reset')) || 30));
-		return new StepError(`${what} is rate limited right now. Retry in about ${secs}s.`, { code: 'rate_limited', retryAfter: secs });
-	}
-	if (res.status === 402 && data?.error === 'three_hold_required') {
-		const actions = [];
-		if (data.acquire?.swap_url) actions.push({ label: 'Get $THREE', href: data.acquire.swap_url });
-		actions.push({ label: 'Holder perks', href: '/three' });
-		return new StepError(msg(`${what} is a $THREE holder perk.`), { code: 'hold_required', actions });
-	}
-	if (res.status === 401) {
-		return new StepError(msg(`Sign in to use ${what}.`), { code: 'auth', action: SIGN_IN() });
-	}
-	if (data?.error === 'needs_key' || data?.error === 'invalid_key') {
-		return new StepError(msg('This engine needs your own API key.'), { code: data.error, action: { label: 'Open Forge', href: '/forge' } });
-	}
-	if (data?.error === 'image_not_usable') {
-		return new StepError(msg('That photo does not look usable for 3D. Try a clearer photo of a single object.'), { code: 'image_not_usable' });
-	}
-	if (res.status === 503 || data?.error === 'unconfigured' || data?.error === 'storage_unavailable' || data?.error === 'provider_busy') {
-		const secs = Number(data?.retry_after) > 0 ? Math.ceil(Number(data.retry_after)) : 0;
-		return new StepError(msg(`${what} is temporarily unavailable.`) + (secs ? ` Retry in about ${secs}s.` : ''), { code: data?.error || 'unavailable', retryAfter: secs });
-	}
-	return new StepError(msg(`${what} failed (HTTP ${res.status}).`), { code: data?.error || `http_${res.status}` });
+	return mapErrorFromResponse(res, data, what, {
+		signedIn: errorContext.signedIn,
+		engineLabel: errorContext.engineLabel,
+		signInHref: `/login?next=${encodeURIComponent(location.pathname + location.search)}`,
+	});
 }
 
 // A time-based estimate only while the job is inside its ETA. Past it, the bar
@@ -160,7 +149,7 @@ async function pollJob(url, { signal, progress, what, etaSeconds, read }) {
 		if (!res.ok) throw errorFromResponse(res, data, what);
 		const step = read(data);
 		if (step.done) return step.done;
-		if (step.failed) throw new StepError(`${what} failed: ${step.failed}`, { code: 'job_failed' });
+		if (step.failed) throw new StepError(jobFailedMessage(what, step.failed), { code: 'job_failed' });
 		const elapsed = Number.isFinite(data.elapsed_seconds) ? data.elapsed_seconds : (Date.now() - started) / 1000;
 		const eta = Number(data.eta_seconds) || etaSeconds || 0;
 		const pct = estimateProgress(elapsed, eta);

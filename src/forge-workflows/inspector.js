@@ -8,6 +8,7 @@ import { paramOptions, visibleParams } from './node-types.js';
 import { uploadImage, uploadGlb } from './executors.js';
 import { h, icon, ICONS, toast, MOD, formatSeconds } from './ui.js';
 import { summarizeNode } from './runner.js';
+import { skipReasonText } from './results.js';
 
 let fieldSeq = 0;
 const fid = (p) => `fw-f-${p}-${++fieldSeq}`;
@@ -383,6 +384,9 @@ export function createInspector(root, app) {
 				h('span', { class: 'fw-step-name' }, s.iter != null ? `Item ${s.iter + 1}` : 'This step'),
 				h('span', { class: 'fw-step-state' }, stepWord(s)),
 				s.error ? h('div', { class: 'fw-step-error' }, s.error.message) : null,
+				s.status === 'skipped' && s.reason
+					? h('div', { class: 'fw-step-error is-skip' }, skipReasonText(s.reason, app.getWorkflow().nodes.find((n) => n.id === s.reason.nodeId), types))
+					: null,
 			),
 		);
 		return h(
@@ -563,7 +567,7 @@ export function createInspector(root, app) {
 
 function stepWord(s) {
 	if (s.status === 'done') return s.reused ? 'Reused' : 'Done';
-	return { pending: 'Waiting', running: 'Running', failed: 'Failed', cancelled: 'Cancelled', skipped: 'Skipped (an earlier step failed)' }[s.status] || s.status;
+	return { pending: 'Waiting', running: 'Running', failed: 'Failed', cancelled: 'Cancelled', skipped: 'Skipped' }[s.status] || s.status;
 }
 
 export function modlyExplain(res) {
