@@ -11,7 +11,14 @@
  *
  *   1. the page loads the avatar and the AR launch button becomes enabled,
  *   2. `ios-src` is set to a live blob URL (not the GLB, not empty),
- *   3. that blob is a non-trivial USDZ (a zip, `usdc`/`usda` entry inside).
+ *   3. that blob passes the Quick Look package rules (src/usdz-validate.js:
+ *      a zip, every entry stored, 64-byte aligned data, root layer first).
+ *
+ * The page bakes only for a visitor Quick Look can serve (iOS Safari, not an
+ * in-app browser), so the context reports an iPhone User-Agent and answers
+ * relList.supports('ar') the way Safari does. Chromium has no rel="ar"
+ * support of its own, and without it <model-viewer> never takes the Quick
+ * Look path.
  *
  * It also captures a screenshot of the staged avatar per model, which is the
  * "does this read as a person standing there" evidence a report needs.
@@ -23,7 +30,8 @@
  * Exit code is 0 only when every avatar produced a valid USDZ.
  */
 
-import { chromium } from 'playwright';
+import { chromium, devices } from 'playwright';
+import { validateUsdz } from '../src/usdz-validate.js';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -51,14 +59,12 @@ if (!AVATARS.length) {
 	process.exit(2);
 }
 
-/** Read the blob behind an object URL back into the runner as bytes. */
+/** Read the blob behind an object URL back into the runner, base64 encoded. */
 const READ_BLOB = `async (src) => {
-	const res = await fetch(src);
-	const buf = new Uint8Array(await res.arrayBuffer());
-	// Only the header and a window of the central directory are needed to prove
-	// the file is a zip carrying a USD payload; shipping megabytes back through
-	// the CDP bridge would just be slow.
-	return { bytes: buf.length, head: Array.from(buf.slice(0, 4)), text: new TextDecoder('latin1').decode(buf.slice(0, 4096)) };
+	const buf = new Uint8Array(await (await fetch(src)).arrayBuffer());
+	let s = '';
+	for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+	return btoa(s);
 }`;
 
 async function runAvatar(browser, { glbUrl, slug }) {
@@ -78,10 +84,15 @@ async function runAvatar(browser, { glbUrl, slug }) {
 		notes: [],
 	};
 
-	const context = await browser.newContext({
-		viewport: { width: 430, height: 932 }, // iPhone-class portrait: Quick Look's real audience
-		deviceScaleFactor: 1,
-		locale: 'en-US',
+	// Playwright's device entry names its default engine; a context takes the rest.
+	const iphone = { ...devices['iPhone 13'] };
+	delete iphone.defaultBrowserType;
+	const context = await browser.newContext({ ...iphone, deviceScaleFactor: 1, locale: 'en-US' });
+	await context.addInitScript(() => {
+		const supports = DOMTokenList.prototype.supports;
+		DOMTokenList.prototype.supports = function (token) {
+			return token === 'ar' ? true : supports.call(this, token);
+		};
 	});
 	const page = await context.newPage();
 	page.on('console', (msg) => {
@@ -108,13 +119,11 @@ async function runAvatar(browser, { glbUrl, slug }) {
 
 		result.iosSrc = await page.evaluate(() => document.getElementById('ar-viewer')?.getAttribute('ios-src') || null);
 		if (result.iosSrc && result.iosSrc.startsWith('blob:')) {
-			const probe = await page.evaluate(READ_BLOB, result.iosSrc);
-			// A USDZ is an uncompressed zip: "PK\3\4" magic, with a .usdc or .usda
-			// entry named in the local file header right after it.
-			const isZip = probe.head[0] === 0x50 && probe.head[1] === 0x4b;
-			const hasUsd = /\.usd[ac]?/.test(probe.text);
-			result.usdz = { bytes: probe.bytes, isZip, hasUsd };
-			result.valid = isZip && hasUsd && probe.bytes > 1024;
+			const bytes = new Uint8Array(Buffer.from(await page.evaluate(READ_BLOB, result.iosSrc), 'base64'));
+			const check = validateUsdz(bytes);
+			result.usdz = { bytes: bytes.length, entries: check.entries.map((e) => e.name), errors: check.errors };
+			result.valid = check.ok;
+			for (const e of check.errors) result.notes.push(`usdz: ${e}`);
 		} else if (result.iosSrc) {
 			result.notes.push(`ios-src is not a baked blob: ${result.iosSrc.slice(0, 120)}`);
 		} else {

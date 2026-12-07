@@ -280,6 +280,16 @@ ngrok http 3000
 
 Deploy the page to any host that terminates TLS (Cloud Run, Netlify, a static host — anything with a valid HTTPS URL) and open that URL on your phone.
 
+### Five-minute check on real phones
+
+Emulation cannot open Quick Look, Scene Viewer or a camera, so before calling an AR change done, run these on hardware against a deployed Forge model:
+
+1. On a desktop, open the Forge result's "See it in your space" panel and scan its QR code with an iPhone camera: `/ar/view` opens in Safari, the heading shows the model's name, and "Place in your space" opens Quick Look with the model standing on the floor at the size the page stated.
+2. Scan the same QR code with an Android phone's camera: Chrome opens `/ar/view` (not a blank page or the Play Store), and one tap on "Place in your space" opens Scene Viewer or WebXR with the model on the floor.
+3. On a phone without ARCore, or with AR disabled, the same tap opens Scene Viewer's 3D view or the page explains that the phone cannot open AR; nothing fails silently.
+4. Open the link from an Instagram or TikTok message on both phones: the page says AR does not open inside that app, and the main button copies the link for Safari or Chrome.
+5. Throttle to Slow 4G (or turn Wi-Fi off) and reopen the link cold: the progress bar moves, the button reads "Loading model N%", and a model over 15 MB shows the large-model notice on Android.
+
 ### Debugging Quick Look
 
 Quick Look gives almost no error feedback. If it opens and immediately closes:
@@ -287,6 +297,18 @@ Quick Look gives almost no error feedback. If it opens and immediately closes:
 - Model URL returns CORS errors → add `Access-Control-Allow-Origin: *` to the response headers
 - File is too large → compress or resize
 - USDZ conversion failed silently → check the browser console before Quick Look opens
+
+Two scripts check a USDZ against the package rules Quick Look enforces (a zip with every entry stored uncompressed, data 64-byte aligned, the root `.usda`/`.usdc` layer first):
+
+```bash
+# A file on disk or a hosted URL; for a URL it also checks the content-type is model/vnd.usdz+zip
+node scripts/validate-usdz.mjs model.usdz https://example.com/model.usdz
+
+# Open /ar/view as an iPhone in headless Chromium, wait for the in-page bake, and validate the USDZ it hands Quick Look
+node scripts/ar-usdz-check.mjs --base=http://localhost:3000 --avatars=https://three.ws/cdn/forge/nvidia/768d11c3-62d7-4c15-bb16-630e22706913.glb --out=/tmp/ar-usdz
+```
+
+Chromium has no `rel="ar"` support, so `ar-usdz-check` answers `relList.supports('ar')` the way iOS Safari does; that is the only part of the check that stands in for a real phone.
 
 ### Debugging WebXR
 
@@ -429,6 +451,8 @@ The endpoint branches on the request's **User-Agent**, server-side:
 | **iOS** (iPhone/iPad) | An Open-Graph interstitial that hands off to the `/ar/view` launch page → Apple **Quick Look**. That page converts the GLB to a real USDZ on the device with three.js `USDZExporter` and sets it as model-viewer's `ios-src`; `<model-viewer>` does **not** do that conversion itself, which is why the launcher redirects to a Vite-bundled page instead of writing HTML inline. No server USD tooling. |
 | **Android** | The same interstitial into `/ar/view`, where a tap opens WebXR or Google **Scene Viewer** (through the Google app, which falls back to a 3D view on phones without ARCore). Never a redirect into the intent: Chrome blocks an `intent://` reached that way. A Forge `.web.glb` display copy is swapped for its full `.glb`, because Scene Viewer cannot decode meshopt. |
 | **Desktop** | The same interstitial into the `/ar/view` launch page, which falls back to the interactive **WebGL** viewer (no AR hardware). |
+
+**What `/ar/view` does with the model.** It shows real download progress, then reads the model's size and states how big it will appear ("Appears about 0.72 × 1.0 × 0.59 m, standing on the floor"). A model saved in the wrong units (longest side over 5 m or under 5 cm) is scaled so its longest side is 1 m, via `arPlacementScale` in [src/ar-links.js](../src/ar-links.js). On iPhone the USDZ it bakes is grounded: the lowest point sits at y = 0 and the model is centered on x and z, so Quick Look stands it on the floor instead of sinking it halfway in. The main button comes from `arLaunch`: "Place in your space" where AR can start, otherwise a link copy aimed at the right place ("open in Safari" inside Instagram, TikTok or Facebook on iPhone, "open in Chrome" in an Android in-app browser, "open on your phone" on desktop). A notice from `arNotice` explains each case AR cannot cover: in-app browsers, iPhones older than iOS 12, phones without AR support, files over Scene Viewer's 15 MB limit, and an AR session that failed to start. On desktop the notice carries a QR code of the page, so a phone camera opens it ready to place.
 
 **`kind=avatar`: the living-agent lane.** AR on three.ws is not a prop viewer; it is how agents cross into physical space. When the GLB is a rigged avatar (an agent's body), add `kind=avatar`: the launch page then leads with a **Bring it to life** handoff into [`/irl?avatar=<glbUrl>`](/irl), where the avatar walks, animates, and talks with the user through their camera in their real room. Static placement stays available alongside it, on every device.
 

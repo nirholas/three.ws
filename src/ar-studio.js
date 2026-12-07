@@ -364,7 +364,8 @@ function setStatus(msg, { warn = false, sticky = false, actionLabel = '', onActi
 		});
 		statusEl.appendChild(btn);
 	}
-	if (!sticky) statusTimer = setTimeout(() => { statusEl.hidden = true; }, 5000);
+	// A toast with a button (Undo, Download scene, Retry) stays long enough to reach it.
+	if (!sticky) statusTimer = setTimeout(() => { statusEl.hidden = true; }, actionLabel && onAction ? 12_000 : 5000);
 }
 
 function updateCount() {
