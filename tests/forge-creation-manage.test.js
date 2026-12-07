@@ -72,7 +72,10 @@ describe('DELETE /api/forge-creation', () => {
 		const got = await call('DELETE', { headers: { 'x-forge-manage-token': 'fm1.abc.def' } });
 		expect(got.status).toBe(200);
 		expect(got.body).toEqual({ deleted: true });
-		expect(del).toHaveBeenCalledWith({ id: ID, clientKey: null, userId: null, manageToken: 'fm1.abc.def' });
+		expect(del).toHaveBeenCalledWith(
+			// Plus the onDeleted hook that clears the CDN (tests/forge-delete-cdn-invalidate.test.js).
+			expect.objectContaining({ id: ID, clientKey: null, userId: null, manageToken: 'fm1.abc.def' }),
+		);
 	});
 
 	it('deletes for the signed-in account the model was forged under', async () => {
@@ -80,14 +83,20 @@ describe('DELETE /api/forge-creation', () => {
 		del.mockResolvedValue('deleted');
 		const got = await call('DELETE');
 		expect(got.status).toBe(200);
-		expect(del).toHaveBeenCalledWith({ id: ID, clientKey: null, userId: 'user-1' });
+		expect(del).toHaveBeenCalledWith(
+			// Plus the onDeleted hook that clears the CDN (tests/forge-delete-cdn-invalidate.test.js).
+			expect.objectContaining({ id: ID, clientKey: null, userId: 'user-1' }),
+		);
 	});
 
 	it('still deletes with the forging browser id', async () => {
 		del.mockResolvedValue('deleted');
 		const got = await call('DELETE', { headers: { 'x-forge-client': 'cid-1' } });
 		expect(got.status).toBe(200);
-		expect(del).toHaveBeenCalledWith({ id: ID, clientKey: 'h:cid-1', userId: null });
+		expect(del).toHaveBeenCalledWith(
+			// Plus the onDeleted hook that clears the CDN (tests/forge-delete-cdn-invalidate.test.js).
+			expect.objectContaining({ id: ID, clientKey: 'h:cid-1', userId: null }),
+		);
 	});
 
 	it('answers 401 with a way forward when no credential is present, and never touches the store', async () => {

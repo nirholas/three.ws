@@ -119,7 +119,7 @@ async function boot() {
 		log.error('load failed', creationRes.error);
 		return renderError();
 	}
-	if (!creationRes?.creation) return renderMissing('This model does not exist, or has not finished generating.');
+	if (!creationRes?.creation) return renderMissing('This model is not available. Its creator may have removed it or made it private, or it has not finished generating yet.');
 
 	state.creation = creationRes.creation;
 	state.related = Array.isArray(creationRes.related) ? creationRes.related : [];

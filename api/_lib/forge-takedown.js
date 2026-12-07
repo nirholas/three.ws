@@ -17,40 +17,27 @@ import { sql } from './db.js';
 import { meshUrlForms } from './forge-derived-keys.js';
 import { removeAvatarForTakedown } from './avatars.js';
 import { deleteModel, sketchfabConfigured } from './sketchfab.js';
-import { VARIANT_WIDTHS } from '../../src/shared/cdn-variant.js';
+import { modelCdnPaths } from './cdn-invalidate.js';
 
-const RASTER = /\.(png|jpe?g|webp)$/i;
-
-function cdnPath(key) {
-	return `/cdn/${key.split('/').map(encodeURIComponent).join('/')}`;
-}
-
-// Cache-invalidation paths. Cloud CDN matches a path with an optional trailing
+// Cache-invalidation paths: the model's own paths (api/_lib/cdn-invalidate.js)
+// plus the shared reads. Cloud CDN matches a path with an optional trailing
 // `*`, ignoring the query string, so the id-scoped reads (/api/forge-creation,
 // the feeds) are invalidated by path: they hold entries for this model for up to
 // their s-maxage plus stale-while-revalidate window. /api/render/glb holds the
 // share card render for a day; invalidating it re-renders other models on their
 // next view, a cost a takedown is allowed to cause.
 export function takedownCdnPaths({ id, keys }) {
-	const stored = [...new Set(keys)].filter((k) => k && !k.endsWith('.') && !k.endsWith('/'));
-	const variants = stored
-		.filter((k) => RASTER.test(k) && !k.startsWith('variants/'))
-		.flatMap((k) => VARIANT_WIDTHS.map((w) => `/cdn/_v/${w}/${k.split('/').map(encodeURIComponent).join('/')}`));
-	const paths = [
-		`/m/${id}`,
-		`/m/${id}/*`,
-		`/forge/share/${id}`,
-		`/api/forge/${id}/og`,
-		'/api/forge-creation',
-		'/api/forge-gallery',
-		'/api/creations',
-		'/api/explore',
-		// The share page's social image is a render of the mesh URL, cached a day.
-		'/api/render/glb',
-		...stored.map(cdnPath),
-		...variants,
+	return [
+		...new Set([
+			...modelCdnPaths({ id, keys }),
+			'/api/forge-creation',
+			'/api/forge-gallery',
+			'/api/creations',
+			'/api/explore',
+			// The share page's social image is a render of the mesh URL, cached a day.
+			'/api/render/glb',
+		]),
 	];
-	return [...new Set(paths)];
 }
 
 /**

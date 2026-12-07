@@ -189,7 +189,10 @@ describe('DELETE /api/forge-creation', () => {
 		);
 		expect(res.statusCode).toBe(200);
 		expect(parsed(res)).toEqual({ deleted: true });
-		expect(deleteCreation).toHaveBeenCalledWith({ id: UUID, clientKey: 'hashed:cid-1', userId: null });
+		expect(deleteCreation).toHaveBeenCalledWith(
+			// Plus the onDeleted hook that clears the CDN (tests/forge-delete-cdn-invalidate.test.js).
+			expect.objectContaining({ id: UUID, clientKey: 'hashed:cid-1', userId: null }),
+		);
 	});
 
 	it("answers 404 for another client's row so ids cannot be probed for existence", async () => {

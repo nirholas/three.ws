@@ -72,6 +72,7 @@ import { MAX_TAGS } from './_lib/creation-tags.js';
 import { ownerCredentials } from './_lib/forge-owner-credentials.js';
 import { signInRequired } from './_lib/creator-account.js';
 import { isUuid } from './_lib/validate.js';
+import { invalidateCdnPaths, ownerDeleteCdnPaths } from './_lib/cdn-invalidate.js';
 
 export default wrap(async (req, res) => {
 	// The anonymous read is public and is made from other origins (embeds, the Power
@@ -149,8 +150,20 @@ export default wrap(async (req, res) => {
 					'Send the x-forge-client id the model was forged under, the x-forge-manage-token the forge returned, or sign in to the account that made it. Lost all three? Ask for removal at /api/forge-removal-request.',
 			});
 		}
-		const outcome = await deleteCreation({ id, ...creds });
-		if (outcome === 'deleted') return json(res, 200, { deleted: true });
+		let removed = null;
+		const outcome = await deleteCreation({ id, ...creds, onDeleted: (info) => (removed = info) });
+		if (outcome === 'deleted') {
+			// The bucket no longer holds the files, but Cloud CDN would keep serving
+			// them for up to 30 days. Awaited (bounded) because Cloud Run throttles
+			// the CPU once the response is sent; never fails the delete.
+			if (removed) {
+				const purge = await invalidateCdnPaths(ownerDeleteCdnPaths(removed));
+				if (purge.status === 'error' || purge.failed?.length) {
+					console.warn(`[forge-creation] delete ${id}: CDN invalidation incomplete`, purge.error || purge.failed);
+				}
+			}
+			return json(res, 200, { deleted: true });
+		}
 		if (outcome === 'not_found') {
 			// Either the id doesn't exist or it belongs to another client; both
 			// answer the same so ids can't be probed for existence.
