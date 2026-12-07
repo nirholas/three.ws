@@ -34,6 +34,7 @@
 
 import { mountMeshTools } from './mesh-ops/panel.js';
 import { forgeCopyError, forgeErrorFromResponse, forgeErrorMessage, forgeJobFailedError } from './forge-errors.js';
+import { createToolStatusCheck } from './forge-tool-status.js';
 
 const resultPanel = document.getElementById('state-result');
 const viewer = document.getElementById('viewer');
@@ -452,13 +453,18 @@ if (resultPanel && viewer) {
 
 	async function pollRemesh(jobId) {
 		const deadline = performance.now() + OPT_MAX_MS;
+		const check = createToolStatusCheck({ statusFailedCode: 'remesh_status_failed', pollMs: OPT_POLL_MS });
+		let wait = OPT_POLL_MS;
 		while (!state.pollAbort && performance.now() < deadline) {
-			await sleep(OPT_POLL_MS);
+			await sleep(wait);
 			if (state.pollAbort) return null;
-			const res = await fetch(`/api/forge-remesh?job=${encodeURIComponent(jobId)}`, {
-				headers: CLIENT_HEADERS,
-			});
-			const data = await res.json().catch(() => ({}));
+			const answer = await check(`/api/forge-remesh?job=${encodeURIComponent(jobId)}`, { headers: CLIENT_HEADERS });
+			if (state.pollAbort) return null;
+			wait = answer.waitMs || OPT_POLL_MS;
+			const data = answer.data;
+			// A failed or throttled check says nothing about the job: keep what is shown.
+			if (!data) continue;
+			if (data.error === 'unconfigured') throw forgeErrorFromResponse(503, data);
 			if (data.status === 'done' && data.result_url) return data;
 			if (data.status === 'failed') throw forgeJobFailedError(data.error, 'remesh_failed');
 			setStatus(data.status === 'running' ? 'Optimizing topology…' : 'Queued…');

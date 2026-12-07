@@ -19,6 +19,7 @@
 // forge.html template: it only needs the result panel and viewer to be present.
 
 import { forgeCopyError, forgeErrorFromResponse, forgeErrorMessage, forgeJobFailedError } from './forge-errors.js';
+import { createToolStatusCheck } from './forge-tool-status.js';
 
 const resultPanel = document.getElementById('state-result');
 const viewer = document.getElementById('viewer');
@@ -285,11 +286,17 @@ if (resultPanel && viewer) {
 
 	async function pollUntilDone(jobId, token) {
 		const deadline = performance.now() + MAX_MS;
+		const check = createToolStatusCheck({ statusFailedCode: 'segment_status_failed', pollMs: POLL_MS });
+		let wait = POLL_MS;
 		while (token === runToken && performance.now() < deadline) {
-			await sleep(POLL_MS);
+			await sleep(wait);
 			if (token !== runToken) return null;
-			const res = await fetch(`/api/forge-segment?job=${encodeURIComponent(jobId)}`);
-			const data = await res.json().catch(() => ({}));
+			const answer = await check(`/api/forge-segment?job=${encodeURIComponent(jobId)}`);
+			if (token !== runToken) return null;
+			wait = answer.waitMs || POLL_MS;
+			const data = answer.data;
+			// A failed or throttled check says nothing about the job: keep polling.
+			if (!data) continue;
 			if (data.error === 'unconfigured') {
 				const e = forgeErrorFromResponse(503, { ...data, error: 'unconfigured' });
 				e.kind = 'unconfigured';
