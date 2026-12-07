@@ -3,13 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-07",
-			"title": "Print it: sizes in inches or millimetres, honest refusals for models no printer can fill, and clear Craftcloud quotes",
-			"summary": "Printing a Forge model now leads to something that can actually be printed. The printability check names each real defect: holes, faces wound backwards, a model turned inside out, and a flat surface with no thickness. Two overlapping parts are counted once, so the price is no longer charged for material that does not exist. Repair fixes what it safely can (closing holes, turning inside-out models the right way). It refuses, with the exact reason and what to do in a 3D editor, any model that would print as nothing, and it no longer claims that repair thickens thin walls. You can set the print size in millimetres or inches; a 2 inch print arrives at exactly 50.8 mm, and the volume and price follow the size. Get it printed now asks for a size and a country to ship to, labels every Craftcloud price as an estimate in its currency, says so when no shop ships to your country, and explains timeouts and outages in plain words, with the sized STL to download instead.",
+			"title": "View in your room now works from a scanned QR code on Android, stands the model on the floor on iPhone, and explains itself when AR cannot open",
+			"summary": "Scanning a Forge QR code on an Android phone used to land on a blank stop, because Chrome blocks opening the AR viewer straight from a link; it now opens a page with a Place in your space button that starts AR in one tap, using the Google app so phones without AR still get a 3D view. Android is always handed the full model file rather than the compressed preview copy its viewer cannot read. On iPhone the model now stands on the floor instead of sinking halfway into it, and a model saved in the wrong units is brought to a believable size; the page says how big it will appear before you open the camera. The page shows real download progress, and gives clear next steps inside Instagram, TikTok and other in-app browsers, on iPhones older than iOS 12, on phones without AR support, for files over the 15 MB Android limit, and when AR fails to start. The Forge AR panel points every QR code and link at this page and no longer offers a code for an edited copy that only exists in your browser tab.",
 			"tags": [
 				"fix",
 				"improvement"
 			],
-			"link": "/materialize"
+			"link": "/forge"
 		},
 		{
 			"date": "2026-12-07",
