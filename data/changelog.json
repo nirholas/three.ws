@@ -3,6 +3,17 @@
 	"entries": [
 		{
 			"date": "2026-12-07",
+			"title": "The 3D generation API is documented to the field and harder to misuse",
+			"summary": "POST /api/3d/generate now takes an Idempotency-Key header: send the same key again, even at the same moment, and you get the first job back instead of a second generation. Every failure answers JSON with a stable error code and a plain sentence, never a stack trace or an upstream detail, and every 429 carries a Retry-After header that matches retry_after in the body. Unknown fields, wrong types, oversized prompts and malformed JSON each get a 400 that names the field. Polling now tells queued from running, reports elapsed and remaining seconds when known, and answers 404 for a job id that is unknown or not yours. Browser calls from any site work, and no credentials are ever exposed to other origins. The OpenAPI document now describes the poll (GET), every error code and every header, and a test keeps it in step with the code. The same pass fixed /api/v1/ai/text-to-3d (its quota is per account, not per IP, and its busy answer now says when to retry), gave /api/v1/ai/image a Retry-After on every 429, and stopped the paid forge from echoing payment network errors to buyers.",
+			"tags": [
+				"fix",
+				"docs",
+				"security"
+			],
+			"link": "/docs/3d-api"
+		},
+		{
+			"date": "2026-12-07",
 			"title": "The TRELLIS NIM demo says plainly what it needs, and handles a busy NIM",
 			"summary": "The two pages that demo a self-hosted Microsoft TRELLIS NIM are now one: /nim-forge takes you to /forge-nim. When no NIM is connected, the page says so, explains what it shows once one is, and points you to the Forge to make a model now. When a NIM is connected and busy, the page says how long to wait and holds the retry button until then, instead of letting you hammer it. The wait shows a real timer with no invented progress steps, the high quality option now names the 50 steps it really runs, and a result that is not a real 3D model is caught before it reaches the viewer. No answer from the demo reveals where the NIM runs or the key it uses.",
 			"tags": [
