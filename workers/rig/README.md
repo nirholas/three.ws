@@ -64,7 +64,11 @@ human is wider than tall. So a request may name a `subject` (`humanoid` or
 words the model was made from; when present it decides the branch instead of
 the silhouette ([`rig_route.py`](rig_route.py), tested by `test_rig_route.py`,
 which needs no numpy). Objects never reach this worker: the preflight refuses
-them before any call.
+them before any call. When Google's front end refuses this service (internal-only
+ingress, or the service removed), the platform answers `503 rig_offline`
+instead of a retryable failure and pauses the `rig` lane for 30 minutes, the
+same pause the `GET /api/forge?health=1` probe sets, so later requests do not
+reach for the worker until it is reconfigured.
 
 ## API
 
