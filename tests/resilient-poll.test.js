@@ -19,7 +19,7 @@ function installDom(visibility = 'visible') {
 			bag.get(type).add(fn);
 		},
 		removeEventListener: (type, fn) => bag.get(type)?.delete(fn),
-		emit: (type) => [...(bag.get(type) || [])].forEach((fn) => fn()),
+		emit: (type, event) => [...(bag.get(type) || [])].forEach((fn) => fn(event)),
 		count: (type) => bag.get(type)?.size ?? 0,
 	});
 	const doc = make(listeners.document);
@@ -149,6 +149,77 @@ describe('createHiddenClock hiddenStreakMs', () => {
 		t = 70_000;
 		expect(clock.hiddenStreakMs()).toBe(70_000);
 		clock.stop();
+	});
+});
+
+// A page restored from the back-forward cache (the user went to another app or
+// page and came back) is the phone case where the poll must pick up at once.
+// Chromium fires visibilitychange on restore as well as pageshow, but the only
+// event every engine guarantees for a restore is pageshow with persisted set,
+// so a poll that listens for visibilitychange alone can sit out a clamped
+// background timer (or, parked in waitUntilVisible, never wake) after one.
+describe('back-forward cache restore', () => {
+	function restoreFromBfcache() {
+		globalThis.document.visibilityState = 'visible';
+		dom.win.emit('pageshow', { persisted: true });
+	}
+
+	it('wakes a poll that is sleeping out its interval', async () => {
+		dom = installDom('hidden');
+		const { sleepUntilVisibleOrElapsed } = await import('../src/shared/resilient-poll.js');
+		let done = false;
+		const p = sleepUntilVisibleOrElapsed(20_000).then(() => {
+			done = true;
+		});
+		await vi.advanceTimersByTimeAsync(500);
+		restoreFromBfcache();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(done).toBe(true);
+		await p;
+		expect(dom.win.count('pageshow')).toBe(0);
+	});
+
+	it('wakes a poll parked until the tab is shown', async () => {
+		dom = installDom('hidden');
+		const { waitUntilVisible } = await import('../src/shared/resilient-poll.js');
+		let done = false;
+		const p = waitUntilVisible().then(() => {
+			done = true;
+		});
+		await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+		expect(done).toBe(false);
+		restoreFromBfcache();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(done).toBe(true);
+		await p;
+		expect(dom.win.count('pageshow')).toBe(0);
+		expect(dom.doc.count('visibilitychange')).toBe(0);
+	});
+
+	it('ignores a first load, which is a pageshow that is not a restore', async () => {
+		dom = installDom('hidden');
+		const { waitUntilVisible } = await import('../src/shared/resilient-poll.js');
+		let done = false;
+		waitUntilVisible().then(() => {
+			done = true;
+		});
+		dom.win.emit('pageshow', { persisted: false });
+		await vi.advanceTimersByTimeAsync(0);
+		expect(done).toBe(false);
+	});
+
+	it('ends the hidden stretch, so the run budget and the pause both see the return', async () => {
+		dom = installDom('hidden');
+		const { createHiddenClock } = await import('../src/shared/resilient-poll.js');
+		let t = 0;
+		const clock = createHiddenClock({ now: () => t });
+		t = 90_000;
+		restoreFromBfcache();
+		t = 100_000;
+		expect(clock.hiddenStreakMs()).toBe(0);
+		expect(clock.hiddenMs()).toBe(90_000);
+		clock.stop();
+		expect(dom.win.count('pageshow')).toBe(0);
 	});
 });
 

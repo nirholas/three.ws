@@ -16,7 +16,7 @@
  *   • coming back to the foreground then sits on a stale screen until the
  *     clamped timer finally fires.
  *
- * These three helpers fix all four. `src/forge.js` and `src/home-forge.js` both
+ * These helpers fix all four. `src/forge.js` and `src/home-forge.js` both
  * build their poll loops on them.
  *
  * @example
@@ -43,8 +43,23 @@
  */
 
 /**
- * Sleep that also wakes the moment the tab returns to the foreground, or the
- * moment the device regains connectivity.
+ * Whether a `pageshow` event is a restore from the back-forward cache (the user
+ * left for another page or app and came back), as opposed to a first load.
+ * Chromium also fires `visibilitychange` on a restore; `pageshow` with
+ * `persisted` set is the one signal every engine guarantees, so each primitive
+ * below treats it as "the tab is in front again".
+ *
+ * @param {{ persisted?: boolean } | undefined} event
+ * @returns {boolean}
+ */
+function isBfcacheRestore(event) {
+	return Boolean(event?.persisted);
+}
+
+/**
+ * Sleep that also wakes the moment the tab returns to the foreground (including
+ * a restore from the back-forward cache), or the moment the device regains
+ * connectivity.
  *
  * Two separate stalls, one primitive. Waking on `visibilitychange` means a
  * finished generation is on screen as soon as the user looks at the tab again,
@@ -66,14 +81,19 @@ export function sleepUntilVisibleOrElapsed(ms) {
 			clearTimeout(timer);
 			document.removeEventListener('visibilitychange', onVisibility);
 			window.removeEventListener('online', finish);
+			window.removeEventListener('pageshow', onPageShow);
 			resolve();
 		};
 		const onVisibility = () => {
 			if (document.visibilityState === 'visible') finish();
 		};
+		const onPageShow = (event) => {
+			if (isBfcacheRestore(event)) finish();
+		};
 		const timer = setTimeout(finish, ms);
 		document.addEventListener('visibilitychange', onVisibility);
 		window.addEventListener('online', finish);
+		window.addEventListener('pageshow', onPageShow);
 	});
 }
 
@@ -86,7 +106,8 @@ export function sleepUntilVisibleOrElapsed(ms) {
  * tab is in the foreground), which is what a poll loop needs to decide that a
  * tab nobody is looking at should stop asking the server for a while.
  *
- * Call `stop()` when the poll finishes; the clock holds a document listener.
+ * Call `stop()` when the poll finishes; the clock holds a document and a window
+ * listener.
  *
  * @param {{ now?: () => number }} [opts]  clock source, `performance.now` by default
  * @returns {{ hiddenMs: () => number, hiddenStreakMs: () => number, stop: () => void }}
@@ -103,18 +124,26 @@ export function createHiddenClock({ now = () => performance.now() } = {}) {
 			hiddenSince = null;
 		}
 	};
+	const onPageShow = (event) => {
+		if (isBfcacheRestore(event)) onVisibility();
+	};
 	document.addEventListener('visibilitychange', onVisibility);
+	window.addEventListener('pageshow', onPageShow);
 	const streak = () => (hiddenSince === null ? 0 : now() - hiddenSince);
 	return {
 		hiddenMs: () => hiddenTotal + streak(),
 		hiddenStreakMs: streak,
-		stop: () => document.removeEventListener('visibilitychange', onVisibility),
+		stop: () => {
+			document.removeEventListener('visibilitychange', onVisibility);
+			window.removeEventListener('pageshow', onPageShow);
+		},
 	};
 }
 
 /**
  * Resolve once the tab is in the foreground: immediately when it already is,
- * otherwise on the `visibilitychange` that shows it. No timer runs while it
+ * otherwise on the `visibilitychange` that shows it or the back-forward cache
+ * restore that brings it back. No timer runs while it
  * waits, so a backgrounded tab parked here costs nothing at all, and the next
  * poll fires the moment the user looks at the page again.
  *
@@ -123,12 +152,19 @@ export function createHiddenClock({ now = () => performance.now() } = {}) {
 export function waitUntilVisible() {
 	if (document.visibilityState !== 'hidden') return Promise.resolve();
 	return new Promise((resolve) => {
-		const onVisibility = () => {
-			if (document.visibilityState === 'hidden') return;
+		const done = () => {
 			document.removeEventListener('visibilitychange', onVisibility);
+			window.removeEventListener('pageshow', onPageShow);
 			resolve();
 		};
+		const onVisibility = () => {
+			if (document.visibilityState !== 'hidden') done();
+		};
+		const onPageShow = (event) => {
+			if (isBfcacheRestore(event)) done();
+		};
 		document.addEventListener('visibilitychange', onVisibility);
+		window.addEventListener('pageshow', onPageShow);
 	});
 }
 
