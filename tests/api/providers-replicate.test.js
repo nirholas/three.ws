@@ -108,6 +108,35 @@ describe('replicate provider — TRELLIS reconstruct input', () => {
 		expect(input).not.toHaveProperty('generate_color');
 		expect(input.images).toEqual(['https://img/a.jpg']);
 	});
+
+	// TRELLIS image-to-3D reads no text. The words a user types beside a photo
+	// (and the text prompt behind a reference picture) used to ride along as
+	// input.prompt, a field the model does not have: the page says the engine
+	// builds from the photo alone, and the request has to agree.
+	it('does not send a prompt to TRELLIS, which builds from the photo alone', async () => {
+		const calls = stubSubmit();
+		const provider = await freshProvider();
+		await provider.submit({
+			mode: 'reconstruct',
+			params: { images: ['https://img/a.jpg'], prompt: 'weathered teal bronze', seed: 7 },
+			sourceUrl: 'https://img/a.jpg',
+		});
+		const input = calls[0].body.input;
+		expect(input).not.toHaveProperty('prompt');
+		expect(input.seed).toBe(7);
+	});
+
+	it('still passes the prompt to an operator-pinned model that is not TRELLIS', async () => {
+		process.env.REPLICATE_RECONSTRUCT_MODEL = 'tencent/hunyuan3d-2';
+		const calls = stubSubmit();
+		const provider = await freshProvider();
+		await provider.submit({
+			mode: 'reconstruct',
+			params: { images: ['https://img/a.jpg'], prompt: 'weathered teal bronze' },
+			sourceUrl: 'https://img/a.jpg',
+		});
+		expect(calls[0].body.input.prompt).toBe('weathered teal bronze');
+	});
 });
 
 describe('replicate provider — community-model 404 fallback', () => {

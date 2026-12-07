@@ -203,7 +203,12 @@ function buildInput({ mode, sourceUrl, params, images, modelRef }) {
 		// Apply TRELLIS-only GLB-extraction flags when the chosen model is TRELLIS.
 		// Sending these to a non-TRELLIS model (e.g. Hunyuan3D) would 422 against
 		// its OpenAPI schema, so they're gated on the model slug. Caller params win.
-		const modelDefaults = isTrellisModel(modelRef) ? trellisReconstructDefaults() : {};
+		const trellis = isTrellisModel(modelRef);
+		const modelDefaults = trellis ? trellisReconstructDefaults() : {};
+		// TRELLIS image-to-3D has no text input: it builds from the photos alone,
+		// which is what Forge tells the user (api/_lib/forge-controls.js). The
+		// caller's prompt stays for a pinned model that reads one.
+		if (trellis) delete clean.prompt;
 		return { images: finalImages, ...modelDefaults, ...clean };
 	}
 	// remesh / retex / rerig / restyle operate on an existing GLB. Send the

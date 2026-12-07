@@ -43,6 +43,7 @@ vi.mock('../api/_lib/forge-lane-health.js', () => ({
 	markLaneUnhealthy: vi.fn(async () => {}),
 	laneCooldownKey: (id) => `forge-lane:${id}`,
 	HF_QUOTA_COOLDOWN_SECONDS: 60,
+	hfLaneCooling: vi.fn(async () => false),
 }));
 
 vi.mock('../api/_lib/forge-image-validate.js', () => ({
@@ -94,9 +95,11 @@ beforeAll(() => {
 		JWT_SECRET: 'test-jwt-secret-at-least-32-characters-long',
 		NODE_ENV: 'development',
 	});
+	// The hosted lanes are configured so their requests can be captured too:
+	// Hugging Face Spaces and the platform Replicate account.
+	process.env.HF_TOKEN = 'hf_controls_matrix_token';
+	process.env.REPLICATE_API_TOKEN = 'r8_controls_matrix_token';
 	delete process.env.HOLDER_PASS_SECRET;
-	delete process.env.REPLICATE_API_TOKEN;
-	delete process.env.HF_TOKEN;
 	delete process.env.FORGE_DIRECTOR;
 });
 
@@ -132,6 +135,23 @@ beforeEach(() => {
 		const u = String(url);
 		sent.push({ url: u, body: opts.body ?? null });
 		if (u.includes('.worker.test')) return jsonRes(200, { task_id: 'task-1', status: 'queued' });
+		// NVIDIA NIM TRELLIS accepts the job for async processing.
+		if (u.includes('ai.api.nvidia.com')) {
+			return new Response('{}', { status: 202, headers: { 'nvcf-reqid': 'nvcf-req-1', 'content-type': 'application/json' } });
+		}
+		if (u.includes('api.replicate.com')) return jsonRes(201, { id: 'prediction-1', status: 'starting' });
+		// A Gradio Space: POST /call/<fn> hands back an event id, the event stream
+		// completes with a file, and the file is the GLB.
+		if (u.includes('.hf.space') && /\/call\/[^/]+$/.test(u) && opts.method === 'POST') return jsonRes(200, { event_id: 'evt-1' });
+		if (u.includes('.hf.space') && u.includes('/call/')) {
+			return new Response('event: complete\ndata: [{"path":"/tmp/m.glb","url":"https://space.hf.space/file=/tmp/m.glb"}]\n\n', {
+				status: 200,
+				headers: { 'content-type': 'text/event-stream' },
+			});
+		}
+		if (u.includes('.hf.space') && u.includes('file=')) {
+			return new Response(new Uint8Array(64).fill(1), { status: 200, headers: { 'content-type': 'model/gltf-binary' } });
+		}
 		if (u.includes('api.meshy.ai')) return jsonRes(200, { result: 'meshy-task-1' });
 		if (u.includes('openapi.tripo3d.com')) return jsonRes(200, { code: 0, data: { task_id: 'tripo-task-1' } });
 		if (u.includes('hyper3d.ai') || u.includes('/api/v2/rodin')) {
@@ -226,6 +246,7 @@ const KEYS = {
 	tripo: 'tsk_controls_matrix_key_000000',
 	rodin: 'rodin_controls_matrix_key_0000',
 	stability: 'sk-controls-matrix-key-0000000',
+	replicate_byok: 'r8_controls_matrix_byok_key_000',
 };
 
 const DRIVEN = {
@@ -238,6 +259,12 @@ const DRIVEN = {
 	anigen: { host: 'anigen.worker.test' },
 	partcrafter: { host: 'partcrafter.worker.test' },
 	triposg: { host: 'triposg.worker.test', sketch: true },
+	// Hosted lanes. NVIDIA's hosted TRELLIS builds from text only; the platform
+	// Replicate lane free-firsts to the Hugging Face Space, which takes photos.
+	nvidia: { host: 'ai.api.nvidia.com', textOnly: true },
+	huggingface: { host: '.hf.space' },
+	trellis: { host: '.hf.space' },
+	replicate_byok: { host: 'api.replicate.com', byok: true },
 	meshy: { host: 'api.meshy.ai', byok: true },
 	tripo: { host: 'openapi.tripo3d.com', byok: true },
 	rodin: { host: 'rodin', byok: true, multipart: true },
@@ -246,6 +273,7 @@ const DRIVEN = {
 
 function photoBody(backend, extra = {}) {
 	const lane = DRIVEN[backend];
+	if (lane?.textOnly) return { path: 'image', prompt: 'a brass teapot', backend, ...extra };
 	if (lane?.sketch) {
 		return { path: 'sketch', image_urls: [SKETCH], prompt: 'a teapot', backend, skip_validation: true, ...extra };
 	}
@@ -328,6 +356,10 @@ const seedIgnored = Object.keys(LANE_CONTROLS).filter((id) => LANE_CONTROLS[id].
 function seedOnTheWire(backend, req) {
 	if (backend === 'tripo') return req.model_seed;
 	if (backend === 'rodin') return req.seed === undefined ? undefined : Number(req.seed);
+	if (backend === 'replicate_byok') return req.input.seed;
+	// Hunyuan3D Space /generation_all: data[8] is the seed and data[12]
+	// randomize_seed, which replaces it unless the caller's seed turned it off.
+	if (DRIVEN[backend]?.host === '.hf.space') return req.data[12] === false ? req.data[8] : undefined;
 	return req.seed;
 }
 
@@ -402,8 +434,10 @@ describe('aspect ratio', () => {
 
 // ---------------------------------------------------------------- guidance
 
-const guidanceApplied = Object.keys(DRIVEN).filter((id) => LANE_CONTROLS[id].guidance === CONTROL_APPLIED);
-const guidanceIgnored = Object.keys(DRIVEN).filter((id) => LANE_CONTROLS[id].guidance === CONTROL_IGNORED);
+// Words beside a photo: a text-only lane takes no photo, so it has no such words.
+const photoLanes = Object.keys(DRIVEN).filter((id) => !DRIVEN[id].textOnly);
+const guidanceApplied = photoLanes.filter((id) => LANE_CONTROLS[id].guidance === CONTROL_APPLIED);
+const guidanceIgnored = photoLanes.filter((id) => LANE_CONTROLS[id].guidance === CONTROL_IGNORED);
 
 describe('guidance beside a photo', () => {
 	it.each(guidanceApplied)('%s: the words reach the engine', async (backend) => {
