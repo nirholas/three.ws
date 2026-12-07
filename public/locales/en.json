@@ -23252,7 +23252,7 @@
 		"d_tutorials_monetize_mcp_server": "Build an MCP server whose tools charge other agents per call in USDC on Solana. One free orientation tool, one paid tool that does real work, and a test that proves the product never escapes unpaid.",
 		"d_tutorials_multi_agent_coordination": "Two or more agents on the same page that talk to each other: turn-taking, shared memory, delegating subtasks.",
 		"d_tutorials_nvidia_3d_free": "The free text-to-3D lane, end to end: what NVIDIA NIM and Microsoft TRELLIS actually do with your prompt, when the free lane kicks in, how to write a prompt that reconstructs well, and how to download the finished GLB. Free on a three.ws account.",
-		"d_tutorials_nvidia_nim_self_host": "Own the whole 3D pipeline: pull the TRELLIS NIM container onto your own NVIDIA GPU, serve text-to-3D and photo-to-3D yourself, and drive it through the same /api/forge-nim contract three.ws uses in production.",
+		"d_tutorials_nvidia_nim_self_host": "Own the whole 3D pipeline: pull the TRELLIS NIM container onto your own NVIDIA GPU, serve text-to-3D and photo-to-3D yourself, and drive it through the /api/forge-nim contract behind the three.ws /forge-nim demo.",
 		"d_tutorials_paid_x402_endpoint": "Stand up an API that other agents pay USDC to call: using the x402 protocol on Base mainnet. Real money, real flow.",
 		"d_tutorials_pay_for_x402_service": "Browse the x402 Bazaar and call a paid API from your agent: the 402 challenge, the USDC payment, and the retry, end to end.",
 		"d_tutorials_personal_ai_site": "A 3D version of you, on your domain, ready to answer any question about your work: with a portfolio, contact form, and resume.",

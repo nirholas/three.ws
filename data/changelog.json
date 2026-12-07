@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-07",
+			"title": "The TRELLIS NIM demo says plainly what it needs, and handles a busy NIM",
+			"summary": "The two pages that demo a self-hosted Microsoft TRELLIS NIM are now one: /nim-forge takes you to /forge-nim. When no NIM is connected, the page says so, explains what it shows once one is, and points you to the Forge to make a model now. When a NIM is connected and busy, the page says how long to wait and holds the retry button until then, instead of letting you hammer it. The wait shows a real timer with no invented progress steps, the high quality option now names the 50 steps it really runs, and a result that is not a real 3D model is caught before it reaches the viewer. No answer from the demo reveals where the NIM runs or the key it uses.",
+			"tags": [
+				"fix",
+				"security"
+			],
+			"link": "/forge-nim"
+		},
+		{
+			"date": "2026-12-07",
 			"title": "Forge Reel videos play everywhere, loop cleanly, and the community strip never disappears",
 			"summary": "Reel now asks your browser which video encoders it has and picks the most widely playable one: an H.264 MP4 with every frame timed exactly, so a 4-second turntable is 120 frames on any computer and loops without a repeated frame. Browsers without that encoder record in real time at a size fit for chat apps, and a browser with no encoder at all is told so up front and still gets both stills. The page stays usable while it renders, the bar counts real frames, Cancel stops at once, and each aspect gets its own file name. On the Fresh from the Forge strip, picking Top this week before anyone has voted now says so with a way back to Fresh, instead of hiding the whole section, and a feed that fails to load shows a Retry button.",
 			"tags": [
