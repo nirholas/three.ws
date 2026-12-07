@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-07",
+			"title": "Rig reads what your model is, and says plainly when it is offline",
+			"summary": "The Rig button now reads the model's description the way a person would. A knight holding a sword and a shield, a surgeon in scrubs or a dog walker gets a human skeleton instead of being refused for the props they carry, an elephant figurine goes to the creature rigger, and a plain object such as a pair of headphones or a trumpet is turned away straight away with its own name and what to do instead. When the rigging worker cannot be reached at all, Rig now says it is offline and that trying again will not help, instead of asking you to retry, and the attempt does not count against your allowance.",
+			"tags": [
+				"improvement",
+				"fix"
+			],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-07",
 			"title": "Iterate in Forge Studio now keeps your shape, your versions and your place",
 			"summary": "The Iterate panel in Forge Studio now works like the one on /forge. A colour or material change such as \"make it gold\" restyles the surface and keeps the exact shape instead of generating a new model, and the hint tells you which kind of change you typed before you press Apply. More like this makes another take on the same subject with a new seed. Every result is a version with its parent recorded: pick any version to view it or branch from it, see the seed, engine and prompt that made it, run Try again, or compare two versions side by side. If a step fails, the last good version stays on screen with Retry, and a change that describes a different object offers to generate it as a new model. Both pages share one history per model, so a chain started on one is there on the other. The engine buttons in the Studio sidebar also wrap now, so they no longer spill over the result column and catch clicks meant for it.",
 			"tags": [
