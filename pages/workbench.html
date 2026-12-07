@@ -206,14 +206,30 @@
 					<ul id="wb-history-list"></ul>
 				</section>
 
-				<section class="wb-history wb-batch" id="wb-batch" aria-label="Batch queue">
+				<section class="wb-history wb-batch" id="wb-batch" aria-labelledby="wb-batch-title" tabindex="-1">
 					<header>
-						<strong>Batch</strong>
-						<button class="wb-btn" id="wb-batch-submit" type="button">Submit</button>
+						<strong id="wb-batch-title">Batch</strong>
+						<span class="wb-batch-meta">One at a time on the shared GPU</span>
 					</header>
-					<p class="wb-batch-hint">One idea per line, up to 8. Uses the Generate Mesh node's current engine, quality and controls for every item.</p>
-					<textarea id="wb-batch-prompts" rows="4" placeholder="a red leather armchair&#10;a cracked clay pot&#10;a sci-fi helmet"></textarea>
-					<ul id="wb-batch-list"></ul>
+					<div class="wb-batch-compose" id="wb-batch-compose">
+						<label class="wb-batch-hint" for="wb-batch-prompts">One idea per line, up to 8. Every item uses the Generate Mesh node's engine, quality and controls.</label>
+						<textarea id="wb-batch-prompts" rows="5" spellcheck="true" aria-describedby="wb-batch-lines wb-batch-issues" placeholder="a red leather armchair&#10;a cracked clay pot&#10;a sci-fi helmet"></textarea>
+						<ul class="wb-batch-issues" id="wb-batch-issues" aria-label="Lines to fix before starting" hidden></ul>
+						<div class="wb-batch-row">
+							<span class="wb-batch-count" id="wb-batch-lines" aria-live="polite">0 of 8</span>
+							<button class="wb-btn" id="wb-batch-tidy" type="button" hidden>Tidy up</button>
+							<button class="wb-btn is-accent" id="wb-batch-submit" type="button" aria-keyshortcuts="Control+Enter">Start batch</button>
+						</div>
+					</div>
+					<div class="wb-batch-progress" id="wb-batch-progress" role="progressbar" aria-label="Batch progress" aria-valuemin="0" hidden><span></span></div>
+					<p class="wb-batch-summary" id="wb-batch-summary" aria-live="polite" hidden></p>
+					<div class="wb-batch-notice" id="wb-batch-notice" role="status" hidden></div>
+					<ul class="wb-batch-list" id="wb-batch-list" aria-label="Batch items"></ul>
+					<footer class="wb-batch-foot" id="wb-batch-foot" hidden>
+						<button class="wb-btn is-danger" id="wb-batch-cancel" type="button">Cancel the rest</button>
+						<button class="wb-btn" id="wb-batch-new" type="button">New batch</button>
+						<button class="wb-btn is-accent" id="wb-batch-download" type="button">Download all</button>
+					</footer>
 				</section>
 
 				<div class="wb-empty" id="wb-empty">

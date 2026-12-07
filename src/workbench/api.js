@@ -251,9 +251,28 @@ export async function restyle(glbUrl, instruction, { signal } = {}) {
 	return data;
 }
 
+// ── batch queue (api/forge-batch.js) ──────────────────────────
+// A batch runs one item at a time on the shared GPU. Every call answers the
+// same batch view: { batch_id, status, max_active, summary, items }.
+
+// A refusal from the batch endpoint, with the parts the drawer acts on kept:
+// per-item issues (400 invalid_items), the open batch's id (409
+// batch_in_progress) and the sign-in hint (401 sign_in_required).
+function batchError(res, data, fallback) {
+	const err =
+		res.status === 401
+			? new WorkbenchError(data?.message || 'Sign in to run a batch.', { kind: 'sign_in', status: 401 })
+			: res.status === 409
+				? new WorkbenchError(data?.message || fallback, { kind: 'conflict', status: 409 })
+				: toError(res, data, fallback);
+	err.code = data?.error || null;
+	err.data = data || {};
+	return err;
+}
+
 /**
- * Submit up to 8 /api/forge bodies as one group (api/forge-batch.js).
- * @returns {Promise<{batch_id:string, status:string, items:object[]}>}
+ * Queue up to 8 /api/forge bodies as one batch.
+ * @returns {Promise<object>} the batch view
  */
 export async function submitBatch(items, { signal } = {}) {
 	const { res, data } = await request('/api/forge-batch', {
@@ -262,13 +281,44 @@ export async function submitBatch(items, { signal } = {}) {
 		headers: baseHeaders({ 'content-type': 'application/json' }),
 		body: JSON.stringify({ items }),
 	});
-	if (!res.ok || !data.batch_id) throw toError(res, data, `The batch could not start (${res.status}).`);
+	if (!res.ok || !data.batch_id) throw batchError(res, data, `The batch could not start (${res.status}).`);
 	return data;
 }
 
-/** One status check on a batch group started with submitBatch(). */
+/** One status check on a batch; it also moves the queue forward. */
 export async function pollBatchGroup(batchId, { signal } = {}) {
 	const { res, data } = await request(`/api/forge-batch?batch=${encodeURIComponent(batchId)}`, { signal, headers: baseHeaders() });
-	if (!res.ok) throw toError(res, data, `The batch could not be checked (${res.status}).`);
+	if (!res.ok) throw batchError(res, data, `The batch could not be checked (${res.status}).`);
+	return data;
+}
+
+/** The signed-in person's most recent batch (last 24 hours), or null when there is none. */
+export async function latestBatch({ signal } = {}) {
+	const { res, data } = await request('/api/forge-batch?latest=1', { signal, headers: baseHeaders() });
+	if (res.status === 404 || res.status === 401) return null;
+	if (!res.ok) throw batchError(res, data, `Your last batch could not be loaded (${res.status}).`);
+	return data;
+}
+
+/** Cancel one item that has not started, or every such item when `item` is omitted. */
+export async function cancelBatchItems(batchId, item = null, { signal } = {}) {
+	const q = item == null ? '' : `&item=${item}`;
+	const { res, data } = await request(`/api/forge-batch?batch=${encodeURIComponent(batchId)}&action=cancel${q}`, {
+		method: 'POST',
+		signal,
+		headers: baseHeaders(),
+	});
+	if (!res.ok) throw batchError(res, data, `The cancel did not go through (${res.status}).`);
+	return data;
+}
+
+/** Run one failed item of a batch again. */
+export async function retryBatchItem(batchId, item, { signal } = {}) {
+	const { res, data } = await request(`/api/forge-batch?batch=${encodeURIComponent(batchId)}&action=retry&item=${item}`, {
+		method: 'POST',
+		signal,
+		headers: baseHeaders(),
+	});
+	if (!res.ok) throw batchError(res, data, `The retry did not go through (${res.status}).`);
 	return data;
 }

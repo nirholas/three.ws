@@ -633,39 +633,150 @@ textarea.wb-input { height: auto; min-height: 64px; padding: 7px 8px; resize: ve
 .wb-history li small { color: var(--wb-ink-dim); font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wb-history-empty { padding: 18px 14px; color: var(--wb-ink-dim); font-size: 11.5px; line-height: 1.5; }
 
-/* batch queue drawer */
-.wb-batch { width: 300px; }
-.wb-batch-hint { margin: 0; padding: 8px 12px 0; color: var(--wb-ink-dim); font-size: 10.5px; line-height: 1.4; }
+/* batch queue drawer (src/workbench/batch.js). It reuses the history drawer
+   shell, so every inner rule is scoped under .wb-batch to win over the
+   history row styles. */
+.wb-batch { width: 340px; max-height: min(580px, 88%); }
+.wb-batch [hidden] { display: none !important; }
+.wb-batch:focus { outline: none; }
+.wb-batch header { gap: 10px; }
+.wb-batch-meta { color: var(--wb-ink-dim); font-size: 10.5px; }
+.wb-batch-compose { display: grid; gap: 8px; padding: 10px 12px 12px; border-bottom: 1px solid var(--wb-line-soft); }
+.wb-batch-hint { color: var(--wb-ink-dim); font-size: 10.5px; line-height: 1.45; }
 .wb-batch textarea#wb-batch-prompts {
-	margin: 8px 12px;
 	resize: vertical;
-	min-height: 64px;
-	max-height: 160px;
+	min-height: 84px;
+	max-height: 200px;
 	border: 1px solid var(--wb-line-soft);
 	border-radius: 6px;
 	background: var(--wb-field);
 	color: inherit;
 	font: inherit;
 	font-size: 11.5px;
+	line-height: 1.55;
 	padding: 7px 9px;
+	transition: border-color var(--duration-fast);
 }
+.wb-batch textarea#wb-batch-prompts:hover { border-color: var(--wb-line); }
 .wb-batch textarea#wb-batch-prompts:focus-visible { outline: 2px solid var(--wb-accent); outline-offset: -1px; }
-.wb-batch ul#wb-batch-list { list-style: none; margin: 0; padding: 0 6px 6px; overflow-y: auto; display: grid; gap: 4px; }
-.wb-batch-item {
+.wb-batch textarea#wb-batch-prompts[aria-invalid='true'] { border-color: color-mix(in srgb, var(--wb-err) 60%, transparent); }
+.wb-batch .wb-batch-issues { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; overflow: visible; }
+.wb-batch .wb-batch-issue {
+	display: block;
+	width: 100%;
+	padding: 5px 7px;
+	border: 0;
+	border-radius: 5px;
+	background: color-mix(in srgb, var(--wb-err) 10%, transparent);
+	color: var(--wb-err);
+	font-size: 10.5px;
+	line-height: 1.4;
+	text-align: left;
+	transition: background var(--duration-fast);
+}
+.wb-batch .wb-batch-issue:hover { background: color-mix(in srgb, var(--wb-err) 18%, transparent); }
+.wb-batch .wb-batch-issue:focus-visible { outline: 2px solid var(--wb-err); outline-offset: 1px; background: color-mix(in srgb, var(--wb-err) 18%, transparent); }
+.wb-batch .wb-batch-issue:active { transform: translateY(1px); }
+.wb-batch-row { display: flex; align-items: center; gap: 6px; }
+.wb-batch-count { margin-right: auto; color: var(--wb-ink-dim); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.wb-batch-count[data-over='true'] { color: var(--wb-err); }
+.wb-batch .wb-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.wb-batch-progress { height: 3px; margin: 10px 12px 0; border-radius: 3px; background: var(--wb-line-soft); overflow: hidden; }
+.wb-batch-progress span { display: block; height: 100%; width: 0; background: var(--wb-accent-hi); transition: width 0.4s var(--wb-ease); }
+.wb-batch-summary { margin: 6px 12px 0; color: var(--wb-ink-dim); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.wb-batch-notice { display: grid; gap: 8px; margin: 8px 12px 0; padding: 9px 10px; border: 1px solid color-mix(in srgb, var(--wb-warn) 40%, transparent); border-radius: 7px; background: color-mix(in srgb, var(--wb-warn) 8%, transparent); }
+.wb-batch-notice p { margin: 0; font-size: 11px; line-height: 1.45; }
+.wb-batch-notice .wb-btn { justify-self: start; height: 28px; }
+.wb-batch .wb-batch-list { list-style: none; margin: 0; padding: 8px 6px 6px; overflow-y: auto; display: grid; gap: 4px; }
+.wb-batch .wb-batch-item {
+	position: relative;
 	display: grid;
-	grid-template-columns: 1fr auto;
+	grid-template-columns: 20px minmax(0, 1fr) auto;
 	align-items: center;
 	gap: 8px;
-	padding: 6px 8px;
+	padding: 7px 8px;
 	border-radius: 6px;
 	background: var(--wb-field);
 	font-size: 11.5px;
+	overflow: hidden;
+	animation: wb-batch-in var(--duration-fast) var(--wb-ease);
 }
-.wb-batch-item span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wb-batch-item small { display: block; color: var(--wb-ink-dim); font-size: 10px; }
-.wb-batch-item[data-state='failed'] small { color: var(--wb-err); }
-.wb-batch-item[data-state='done'] small { color: var(--wb-ok); }
-.wb-batch-item button { flex-shrink: 0; }
+@keyframes wb-batch-in { from { opacity: 0; transform: translateY(2px); } }
+.wb-batch .wb-batch-n {
+	display: grid;
+	place-items: center;
+	width: 20px;
+	height: 20px;
+	border-radius: 50%;
+	border: 1px solid var(--wb-line);
+	color: var(--wb-ink-dim);
+	font-size: 10px;
+	font-variant-numeric: tabular-nums;
+}
+.wb-batch .wb-batch-item[data-state='running'] .wb-batch-n,
+.wb-batch .wb-batch-item[data-state='queued'] .wb-batch-n { border-color: var(--wb-accent-hi); color: var(--wb-accent-ink); }
+.wb-batch .wb-batch-item[data-state='done'] .wb-batch-n { border-color: color-mix(in srgb, var(--wb-ok) 60%, transparent); color: var(--wb-ok); }
+.wb-batch .wb-batch-item[data-state='failed'] .wb-batch-n { border-color: color-mix(in srgb, var(--wb-err) 60%, transparent); color: var(--wb-err); }
+.wb-batch .wb-batch-item[data-state='cancelled'] { opacity: 0.6; }
+.wb-batch .wb-batch-text { display: grid; gap: 2px; min-width: 0; font-size: 11.5px; }
+.wb-batch .wb-batch-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.wb-batch .wb-batch-text small { color: var(--wb-ink-dim); font-size: 10.5px; line-height: 1.4; white-space: normal; overflow: visible; font-variant-numeric: tabular-nums; }
+.wb-batch .wb-batch-item[data-state='failed'] small { color: var(--wb-err); }
+.wb-batch .wb-batch-item[data-state='done'] small { color: var(--wb-ok); }
+.wb-batch .wb-batch-item[data-state='waiting'] small { color: var(--wb-warn); }
+.wb-batch .wb-batch-acts { display: flex; gap: 4px; }
+.wb-batch .wb-batch-act {
+	display: inline-flex;
+	align-items: center;
+	width: auto;
+	height: 24px;
+	padding: 0 8px;
+	border: 1px solid var(--wb-line);
+	border-radius: 5px;
+	background: var(--wb-panel-2);
+	color: var(--wb-ink);
+	font-size: 11px;
+	text-decoration: none;
+	transition: border-color var(--duration-fast), background var(--duration-fast), color var(--duration-fast);
+}
+.wb-batch .wb-batch-act:hover { border-color: var(--wb-ink-faint); background: var(--wb-accent-soft); }
+.wb-batch .wb-batch-act:focus-visible { outline: 2px solid var(--wb-accent-hi); outline-offset: 1px; background: var(--wb-accent-soft); }
+.wb-batch .wb-batch-act:active { transform: translateY(1px); }
+.wb-batch .wb-batch-act.is-quiet { color: var(--wb-ink-dim); }
+.wb-batch .wb-batch-act.is-quiet:hover { color: var(--wb-err); border-color: var(--wb-err); background: transparent; }
+.wb-batch .wb-batch-act:disabled { opacity: 0.55; cursor: progress; transform: none; }
+.wb-batch .wb-batch-live {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: 2px;
+	background: linear-gradient(90deg, transparent, var(--wb-accent-hi), transparent);
+	background-size: 40% 100%;
+	background-repeat: no-repeat;
+	animation: wb-batch-live 1.4s linear infinite;
+}
+@keyframes wb-batch-live { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+.wb-batch .wb-batch-skel { height: 42px; border-radius: 6px; background: linear-gradient(90deg, var(--wb-field), var(--wb-panel) 50%, var(--wb-field)); background-size: 200% 100%; animation: wb-shimmer 1.3s linear infinite; }
+.wb-batch-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--wb-line-soft); }
+.wb-batch-foot .wb-btn { height: 28px; }
+.wb-strip-btn#wb-batch-btn { position: relative; }
+.wb-strip-btn#wb-batch-btn[data-running='true']::after {
+	content: '';
+	position: absolute;
+	top: 5px;
+	right: 5px;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--wb-accent-hi);
+	box-shadow: 0 0 0 2px var(--wb-panel);
+	animation: wb-batch-pulse 1.6s ease-in-out infinite;
+}
+@keyframes wb-batch-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+	.wb-batch .wb-batch-live, .wb-batch .wb-batch-skel, .wb-strip-btn#wb-batch-btn[data-running='true']::after, .wb-batch .wb-batch-item { animation: none; }
+}
 
 /* toasts */
 .wb-toasts { position: fixed; right: 16px; bottom: 16px; z-index: 50; display: grid; gap: 8px; max-width: min(360px, calc(100vw - 32px)); }
@@ -927,4 +1038,5 @@ textarea.wb-input { height: auto; min-height: 64px; padding: 7px 8px; resize: ve
 	.wb-card .wb-param { grid-template-columns: 1fr; }
 	.wb-top-link.hide-sm { display: none; }
 	.wb-hint-corner { display: none; }
+	.wb-history, .wb-batch { left: 8px; right: 8px; width: auto; max-height: min(560px, 92%); }
 }
