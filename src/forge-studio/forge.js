@@ -37,6 +37,7 @@ import { createTabTitle } from '../forge-tab-title.js';
 import { announcePolite } from '../forge-sr.js';
 import { createLineWaiter } from '../forge-line-wait.js';
 import { submitRefusal } from '../forge-submit-refusal.js';
+import { promptFromQuery } from '../forge-entry-handoff.js';
 import { PAGE_DEFAULT_ENGINE, PAGE_DEFAULT_TIER, PAGE_DEFAULT_ASPECT, controlStateFor, honoredRequest } from '../forge-control-state.js';
 ensureStateKitStyles();
 //
@@ -3144,7 +3145,7 @@ if (els.forgeShareBtn) {
 	const shareParam = params.get('share');
 	if (promptParam && els.prompt) {
 		setMode('text');
-		els.prompt.value = decodeURIComponent(promptParam).slice(0, 300);
+		els.prompt.value = promptFromQuery(location.search, 300);
 		els.prompt.focus();
 	}
 	if (shareParam) {

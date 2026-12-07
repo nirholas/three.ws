@@ -67,6 +67,7 @@ import { rememberFromResponse } from './shared/forge-manage-tokens.js';
 import { signedInForUploads, accountState, renderUploadSignIn, renderCreateSignIn, uploadSignInUrl, UPLOAD_SIGN_IN_SHORT } from './shared/upload-sign-in.js';
 import { showSignInAction, clearSignInAction } from './forge-sign-in-action.js';
 import { forgeAuthHref, installSignInDraftCapture, takeSignInDraft, restoredDraftNote } from './forge-sign-in-return.js';
+import { promptFromQuery } from './forge-entry-handoff.js';
 import { createThrottlePanel } from './forge-throttle.js';
 import { forgeErrorFromResponse, forgeJobFailedError, announceForgeError, forgeErrorDescriptor, forgeCopyError } from './forge-errors.js';
 import { normalizeForgeImage } from './shared/forge-image-normalize.js';
@@ -4944,7 +4945,7 @@ if (els.forgeShareBtn) {
 		setMode('text');
 		// Match the textarea's own maxlength (1000) — a remix link must not silently
 		// drop the tail of a long prompt the user is trying to carry over.
-		els.prompt.value = decodeURIComponent(promptParam).slice(0, 1000);
+		els.prompt.value = promptFromQuery(location.search, 1000);
 		els.prompt.focus();
 		els.prompt.dispatchEvent(new Event('input', { bubbles: true }));
 	}
