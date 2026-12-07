@@ -1398,9 +1398,16 @@
  * (11px) and below a phone's legibility floor. The sweep found it on
  * 49 stylesheets' worth of labels, eyebrows, badges and hints. On phones
  * the token resolves to the 11px rung instead; desktop keeps 9.9px.
+ *
+ * :root:root, not :root. tokens.css arrives a second time through nav.css,
+ * which public/nav.js appends after this file, and that copy re-declares
+ * --text-xs on :root. With equal specificity the later copy won and the
+ * floor never applied anywhere the shared nav loads (/forge measured 9.9px
+ * at 360 wide). The doubled pseudo-class wins on weight, whatever the order.
+ * tests/mobile-type-floor.test.js holds it there.
  */
 @media (max-width: 768px) {
-	:root {
+	:root:root {
 		--text-xs: 0.6875rem;
 	}
 }
