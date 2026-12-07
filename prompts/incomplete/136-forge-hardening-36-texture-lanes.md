@@ -1,5 +1,7 @@
 # Forge hardening 36: Make texturing dependable and worth the wait
 
+**Status (2026-12-07):** Code work done (21b1f5e667: MCP texture results checked before hand-over and polled without the reconstruct worker; 3d6326dbc9: measured wait shown before a texture job starts). Remaining, owner only: production (project three-ws) runs no texture worker (live health 2026-12-07: `available:false`, "the texture worker is not running"), so the live before and after texture job and `scripts/forge-texture-ab.mjs` could not run. To finish: deploy `workers/texture` into three-ws and set `GCP_TEXTURE_URL` on three-ws-api (owner deploy gate), run `gcloud auth login` for nich@three.ws, then run one retexture on a public model and the A/B script.
+
 **How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository and send it. Nothing else is needed. This order depends on no other order: every fact, command and rule it needs is in this file. It is safe to run on its own, in any order, and at the same time as every other `forge-hardening` order. Its path in the repo is `prompts/incomplete/136-forge-hardening-36-texture-lanes.md`.
 
 **Priority:** P1. **Area:** texture generation and upscaling. **Dev port:** 4136. **Written:** 2026-11-26, from live production testing of Forge that day. Status claims rot, which is why Step 0 re-measures before you change anything.
