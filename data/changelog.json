@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-07",
+			"title": "Shared Forge links show a real preview card and open as a fast page of their own",
+			"summary": "Pasting a Forge share link into X, Discord, Slack or LinkedIn now unfurls a true 1200x630 image of the model, or a designed text card when there is no render yet, instead of a square image the apps crop or an SVG they refuse. Opening the link shows the render at once and the 3D model over it, with Make your own, Open in Forge and Download GLB under it; no account is needed. A link to a model that is missing, private or removed gets a clear page that says so and offers a way on, instead of quietly landing on the Forge. The Embed panel lets you pick a dark, light or transparent background, and a transparent embed now really shows your page through. Every snippet keeps working whatever the prompt said (quotes, newlines, markup, emoji), the <agent-3d> snippet loads a version that exists, the <model-viewer> snippet's lighting loads on other sites, and an embed whose model cannot load says so with a Try again button.",
+			"tags": [
+				"improvement",
+				"fix"
+			],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-07",
 			"title": "Forge asks a signed-out visitor to sign in with one clear button, and its community strip fits a phone",
 			"summary": "Pressing Generate without an account used to show a greyed-out Try again as the only button, with the way forward buried as a link in the sentence. The panel now has one primary Sign in button that brings you straight back to /forge with your prompt and settings kept, and Try again returns for every other kind of error. On a phone, the Fresh from the Forge header no longer squeezes its title, its Fresh and Top this week toggle and its links into one cramped row: the controls wrap under the title with full-size tap targets.",
 			"tags": [
