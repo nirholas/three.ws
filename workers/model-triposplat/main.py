@@ -43,11 +43,14 @@ from google.cloud import storage
 from pydantic import BaseModel, Field
 
 from splat_prep import (
+    InvalidSplatOutput,
     clamp_gaussians,
     decode_image,
     pipeline_weight_paths,
     splat_blob_name,
     splat_public_url,
+    splat_upload_headers,
+    validate_splat_outputs,
     weight_blob_names,
 )
 from worker_security import UnsafeUrlError, fetch_remote_bytes, require_api_key, safe_error
@@ -219,14 +222,21 @@ async def _run_job(task_id: str, image_src: str, num_gaussians: int) -> None:
         try:
             image = await loop.run_in_executor(None, lambda: decode_image(image_src, fetch=_fetch_image_bytes))
             ply_bytes, splat_bytes = await loop.run_in_executor(None, _generate_sync, image, num_gaussians)
+            # Nothing is uploaded or marked done until both files parse as the
+            # formats they claim; the count reported is the one actually written.
+            written = await loop.run_in_executor(None, validate_splat_outputs, ply_bytes, splat_bytes)
 
             urls = {}
             for ext, data in (("ply", ply_bytes), ("splat", splat_bytes)):
                 name = splat_blob_name(task_id, ext)
-                await loop.run_in_executor(
-                    None,
-                    lambda n=name, d=data: _bucket.blob(n).upload_from_string(d, content_type="application/octet-stream"),
-                )
+                headers = splat_upload_headers(task_id, ext)
+
+                def upload(n=name, d=data, h=headers):
+                    blob = _bucket.blob(n)
+                    blob.content_disposition = h["content_disposition"]
+                    blob.upload_from_string(d, content_type=h["content_type"])
+
+                await loop.run_in_executor(None, upload)
                 urls[ext] = splat_public_url(GCS_BUCKET, name)
 
             await _update_task(
@@ -235,10 +245,21 @@ async def _run_job(task_id: str, image_src: str, num_gaussians: int) -> None:
                 result_gcs_url=urls["splat"],
                 splat_url=urls["splat"],
                 ply_url=urls["ply"],
-                num_gaussians=num_gaussians,
+                num_gaussians=written,
+                splat_bytes=len(splat_bytes),
+                ply_bytes=len(ply_bytes),
                 elapsed_ms=int((time.time() - t0) * 1000),
             )
-            log.info("[%s] done in %.1fs, %d gaussians", task_id, time.time() - t0, num_gaussians)
+            log.info("[%s] done in %.1fs, %d gaussians", task_id, time.time() - t0, written)
+        except InvalidSplatOutput as exc:
+            log.error("[%s] output failed validation: %s", task_id, exc)
+            await _update_task(
+                task_id,
+                status="failed",
+                error=f"the generated splat failed validation ({exc}); try again or use a different photo",
+                error_kind="output",
+                elapsed_ms=int((time.time() - t0) * 1000),
+            )
         except Exception as exc:  # noqa: BLE001
             is_input = isinstance(exc, ValueError)
             await _update_task(
