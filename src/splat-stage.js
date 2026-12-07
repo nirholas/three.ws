@@ -51,6 +51,7 @@
 
 import { Box3, Color, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { attachSplatKeyboard } from './splat-keyboard.js';
 
 const FOV = 55;
 const FIRST_PAINT_TIMEOUT_MS = 8000;
@@ -134,6 +135,8 @@ function frameCamera(camera, controls, mesh) {
  * @param {Function} [options.onSorting]     called once decoding is done and the
  *                                           first sort is pending, with the splat count
  * @param {Function} [options.onContextLost] called if the browser drops the GL context
+ * @param {string}   [options.label]         accessible name for the canvas, which is
+ *                                           also a keyboard focus stop (src/splat-keyboard.js)
  * @returns {Promise<{count:number, recenter:Function, dispose:Function, camera:PerspectiveCamera, controls:OrbitControls, canvas:HTMLCanvasElement, scene:Scene, mesh:object}>}
  * @throws if the bytes are not a splat scene this build can decode
  */
@@ -146,6 +149,7 @@ export async function mountSplatScene(host, buffer, {
 	maxSplats,
 	onSorting,
 	onContextLost,
+	label,
 } = {}) {
 	const SPARK = await loadSpark();
 	host.innerHTML = '';
@@ -178,6 +182,7 @@ export async function mountSplatScene(host, buffer, {
 	// job the moment the renderer that owns it is disposed, and that job can
 	// still be running if the user navigates away seconds after a big scene loads.
 	let lodPromise = null;
+	let detachKeyboard = null;
 	const resize = () => {
 		renderer.setSize(width(), height());
 		camera.aspect = width() / height();
@@ -189,6 +194,7 @@ export async function mountSplatScene(host, buffer, {
 		disposed = true;
 		if (frame) cancelAnimationFrame(frame);
 		window.removeEventListener('resize', resize);
+		detachKeyboard?.();
 		host.innerHTML = '';
 		Promise.resolve(lodPromise).finally(() => {
 			// Order matters: drop the splat data, then the Spark renderer holding GPU
@@ -249,6 +255,13 @@ export async function mountSplatScene(host, buffer, {
 
 	scene.add(mesh);
 	const home = frameCamera(camera, controls, mesh);
+	const recenter = () => {
+		if (disposed) return;
+		camera.position.copy(home.position);
+		controls.target.copy(home.center);
+		controls.update();
+	};
+	detachKeyboard = attachSplatKeyboard(renderer.domElement, { camera, controls, recenter, label });
 	window.addEventListener('resize', resize);
 	resize();
 
@@ -282,12 +295,7 @@ export async function mountSplatScene(host, buffer, {
 	return {
 		count,
 		dispose,
-		recenter() {
-			if (disposed) return;
-			camera.position.copy(home.position);
-			controls.target.copy(home.center);
-			controls.update();
-		},
+		recenter,
 		camera,
 		controls,
 		canvas: renderer.domElement,

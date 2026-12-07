@@ -97,7 +97,48 @@
 				display: grid; place-items: center; color: var(--accent-violet);
 				background: rgba(124,93,243,0.12); border: 1px solid #3a2f63;
 			}
-			.sp-err-actions { display: flex; gap: 8px; pointer-events: auto; }
+			.sp-err-actions { display: flex; gap: 8px; pointer-events: auto; flex-wrap: wrap; justify-content: center; }
+			.sp-err-actions .sp-btn { width: auto; text-decoration: none; }
+			.sp-err-actions .sp-btn[hidden] { display: none; }
+
+			/* Byte progress while a remote scene streams in */
+			.sp-progress { width: min(280px, 70%); height: 4px; border-radius: 4px; background: rgba(255,255,255,0.1); overflow: hidden; }
+			.sp-progress[hidden] { display: none; }
+			.sp-progress-bar { height: 100%; width: 0; background: var(--accent-violet); border-radius: 4px; transition: width 0.15s linear; }
+			.sp-progress.is-indeterminate .sp-progress-bar { width: 30%; animation: sp-indeterminate 1.2s ease-in-out infinite; }
+			@keyframes sp-indeterminate { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+			@media (prefers-reduced-motion: reduce) { .sp-progress.is-indeterminate .sp-progress-bar { animation: none; width: 100%; opacity: 0.5; } }
+
+			/* Still preview for browsers without WebGL2 (src/splat-capability.js) */
+			.sp-fallback { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+			.sp-fallback[hidden] { display: none; }
+			.sp-fallback-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+			.sp-fallback-canvas[hidden] { display: none; }
+			.sp-fallback-card {
+				position: relative; margin: 12px; padding: 14px 16px; border-radius: 12px;
+				background: rgba(8,8,12,0.78); border: 1px solid var(--hairline, #1c1c1c); backdrop-filter: blur(8px);
+				display: flex; flex-direction: column; gap: 8px; text-align: left;
+			}
+			.sp-fallback-card h3 { font-family: var(--font-display, 'Space Grotesk', sans-serif); font-size: 15px; margin: 0; color: var(--text, #f6f6f6); }
+			.sp-fallback-card p { font-size: 12.5px; color: var(--text-2, #cfcfcf); margin: 0; line-height: 1.5; }
+			.sp-fallback-card .sp-err-actions { justify-content: flex-start; }
+			.sp-fallback.is-empty { justify-content: center; }
+
+			/* Keyboard focus on the scene itself (src/splat-keyboard.js) */
+			.sp-canvas-host canvas:focus { outline: none; }
+			.sp-canvas-host canvas:focus-visible { outline: 2px solid var(--accent-violet); outline-offset: -2px; }
+
+			/* Controls help */
+			.sp-help-panel {
+				position: absolute; right: 12px; bottom: 52px; width: min(300px, calc(100% - 24px));
+				background: rgba(8,8,12,0.86); border: 1px solid var(--hairline, #1c1c1c); border-radius: 10px;
+				padding: 10px 12px; backdrop-filter: blur(8px); font-size: 12px; color: var(--text-2, #cfcfcf);
+			}
+			.sp-help-panel[hidden] { display: none; }
+			.sp-help-panel dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0; }
+			.sp-help-panel dt { color: var(--text, #f6f6f6); font-weight: 600; white-space: nowrap; }
+			.sp-help-panel dd { margin: 0; }
+			.sp-icon-btn[aria-expanded="true"] { color: #fff; border-color: var(--accent-violet); }
 
 			/* HUD */
 			.sp-hud {
@@ -278,6 +319,7 @@
 							<div class="sp-spinner"></div>
 							<h3 id="sp-loading-title" data-i18n="splat.loading_splat_engine">Loading splat engine…</h3>
 							<p id="sp-loading-sub" data-i18n="splat.fetching_and_decoding_the_radiance_field">Fetching and decoding the radiance field.</p>
+							<div class="sp-progress" id="sp-progress" role="progressbar" aria-label="Download progress" aria-valuemin="0" aria-valuemax="100" hidden><div class="sp-progress-bar" id="sp-progress-bar"></div></div>
 						</div>
 
 						<!-- Error -->
@@ -288,14 +330,40 @@
 							<h3 id="sp-error-title" data-i18n="splat.couldn_t_load_that_splat">Couldn’t load that splat</h3>
 							<p id="sp-error-sub"></p>
 							<div class="sp-err-actions">
+								<button class="sp-btn sp-btn--primary" id="sp-error-action" type="button" hidden></button>
 								<button class="sp-btn" id="sp-error-retry" type="button" style="width:auto" data-i18n="splat.try_a_sample">Try a sample</button>
 							</div>
+						</div>
+
+						<!-- No WebGL2 / low memory: still preview plus a note -->
+						<div class="sp-fallback" id="sp-fallback" role="region" aria-labelledby="sp-fallback-title" hidden>
+							<canvas class="sp-fallback-canvas" id="sp-fallback-canvas" role="img" aria-label="Still front view of the splat scene"></canvas>
+							<div class="sp-fallback-card">
+								<h3 id="sp-fallback-title"></h3>
+								<p id="sp-fallback-note"></p>
+								<div class="sp-err-actions">
+									<a class="sp-btn sp-btn--primary" id="sp-fallback-download" hidden data-i18n="splat.fallback_download">Download the file</a>
+									<button class="sp-btn" id="sp-fallback-force" type="button" hidden data-i18n="splat.fallback_force_3d">Try the 3D view anyway</button>
+								</div>
+							</div>
+						</div>
+
+						<div class="sp-help-panel" id="sp-help-panel" hidden>
+							<dl>
+								<dt data-i18n="splat.help_orbit">Orbit</dt><dd data-i18n="splat.help_orbit_how">Drag, one finger, or arrow keys</dd>
+								<dt data-i18n="splat.help_pan">Pan</dt><dd data-i18n="splat.help_pan_how">Right-drag, two fingers, or Shift and arrows</dd>
+								<dt data-i18n="splat.help_zoom">Zoom</dt><dd data-i18n="splat.help_zoom_how">Scroll, pinch, or + and -</dd>
+								<dt data-i18n="splat.help_reset">Reset</dt><dd data-i18n="splat.help_reset_how">The target button, or R</dd>
+							</dl>
 						</div>
 
 						<!-- HUD -->
 						<div class="sp-hud" id="sp-hud" hidden>
 							<div class="sp-hud-label" id="sp-hud-label"></div>
 							<div class="sp-hud-btns">
+								<button class="sp-icon-btn" id="sp-help" type="button" title="Camera controls" aria-label="Camera controls" aria-expanded="false" aria-controls="sp-help-panel" data-i18n-attr="aria-label:splat.camera_controls_arialabel;title:splat.camera_controls_title">
+									<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01 M10 10h.01 M14 10h.01 M18 10h.01 M7 14h10"/></svg>
+								</button>
 								<button class="sp-icon-btn" id="sp-recenter" type="button" title="Recenter camera" aria-label="Recenter camera" data-i18n-attr="aria-label:splat.recenter_camera_arialabel;title:splat.recenter_camera_title">
 									<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3 M12 19v3 M2 12h3 M19 12h3"/></svg>
 								</button>

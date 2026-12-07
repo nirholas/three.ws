@@ -77,6 +77,41 @@ describe('generateSplat', () => {
 		});
 	});
 
+	it('tells a down GPU apart from an unconfigured deployment and says when to retry', async () => {
+		const { impl } = scriptedFetch({
+			'/api/forge-splat': [json(503, {
+				error: 'splat_worker_unavailable',
+				message: 'The splat GPU is not taking jobs right now. This attempt did not count against your hourly limit. Try again in a minute.',
+				retry_after_seconds: 60,
+			})],
+		});
+		const err = await generateSplat({ imageUrl: 'https://img.example/a.jpg', fetchImpl: impl, ...fast }).catch((e) => e);
+		expect(err).toMatchObject({ code: 'worker_unavailable', retryAfterSeconds: 60 });
+		expect(err.message).toMatch(/not taking jobs/);
+		expect(err.message).not.toMatch(/not switched on/);
+	});
+
+	it('asks a signed-out visitor to sign in and hands back where to do it', async () => {
+		const { impl } = scriptedFetch({
+			'/api/forge-splat': [json(401, { error: 'sign_in_required', message: 'Sign in to make a splat. A three.ws account is free.', sign_in_url: '/login' })],
+		});
+		const err = await generateSplat({ imageUrl: 'https://img.example/a.jpg', fetchImpl: impl, ...fast }).catch((e) => e);
+		expect(err).toMatchObject({ code: 'sign_in_required', signInUrl: '/login' });
+		expect(err.message).toMatch(/Sign in/);
+	});
+
+	it('passes the server quoted wait and cold start through to the page', async () => {
+		const { impl } = scriptedFetch({
+			'/api/forge-splat?job=': [json(200, { status: 'queued' }), json(200, { status: 'done', splat_url: 'https://cdn.example/s.splat' })],
+			'/api/forge-splat': [json(202, { job_id: 'job_abcdefghijklmnopqrstu', status: 'queued', eta_seconds: 300, cold_start: true })],
+		});
+		const seen = [];
+		await generateSplat({ imageUrl: 'https://img.example/a.jpg', fetchImpl: impl, onStatus: (s) => seen.push(s), ...fast });
+		const queued = seen.filter((s) => s.phase === 'queued');
+		expect(queued.length).toBeGreaterThan(1);
+		for (const s of queued) expect(s).toMatchObject({ etaSeconds: 300, coldStart: true });
+	});
+
 	it('surfaces the worker error when the job fails', async () => {
 		const { impl } = scriptedFetch({
 			'/api/forge-splat?job=': [json(200, { status: 'failed', error: 'image bytes could not be decoded' })],

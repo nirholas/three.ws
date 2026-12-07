@@ -12,6 +12,10 @@ import { Color } from 'three';
 import { loadSpark, detectSplatFormat, mountSplatScene, SPLAT_EXTENSIONS_LABEL } from './splat-stage.js';
 import { initHotspotTimeline } from './splat-hotspots.js';
 import { generateSplat, validatePhoto, SplatGenerateError } from './splat-generate.js';
+import { fetchSplatBytes, currentByteBudget, formatBytes, formatProgress } from './splat-fetch.js';
+import { splatDownloadName, splatMimeType, sniffSplatFileType } from './splat-files.js';
+import { detectSplatSupport, rememberForce3d } from './splat-capability.js';
+import { decodePreviewPoints, drawSplatPreview } from './splat-preview.js';
 import { PanoController } from './viewer/pano-stage.js';
 import { createPanoPanel, createPanoOverlay, attachPanoDrop } from './viewer/pano-panel.js';
 
@@ -24,7 +28,11 @@ const HOST = () => $('#sp-host');
 let _scene = null; // handle from mountSplatScene
 let _token = 0; // guards a slow load finishing after a newer one started
 let _downloadUrl = null; // blob URL backing the download button
-let _lastRender = null; // { buffer, fileType, fileName, label, flip }, for recenter
+let _lastRender = null; // { buffer, fileType, fileName, label, flip }, for recenter and bfcache restore
+let _fetchController = null; // aborts the in-flight remote fetch when a newer load starts or the page hides
+let _fallback = null; // { points, flip } while the still preview is showing, for redraw on resize
+let _inflight = null; // re-runs the remote load whose bytes are still streaming
+let _interrupted = null; // that load, when a page hide cut it off, to resume on a bfcache restore
 let _hotspots = null; // handle from initHotspotTimeline, wired in init()
 let _pano = null; // PanoController: the user's 360 photo as the splat backdrop
 let _baseBackground = null; // the scene's own background, restored when the photo is cleared
@@ -49,12 +57,37 @@ function teardown() {
 	_scene = null;
 }
 
+// One load at a time: a newer one aborts the older fetch and frees the GPU of
+// the scene it replaces before the new bytes arrive, so a big file never sits
+// in memory beside the scene it is about to replace.
+function beginLoad() {
+	_fetchController?.abort();
+	_fetchController = new AbortController();
+	teardown();
+	return _fetchController;
+}
+
 // -- State overlays -----------------------------------------------------------
 function showOnly(id) {
-	for (const k of ['sp-idle', 'sp-loading', 'sp-error']) {
+	for (const k of ['sp-idle', 'sp-loading', 'sp-error', 'sp-fallback']) {
 		const node = $(`#${k}`);
 		if (node) node.hidden = k !== id;
 	}
+	if (id !== 'sp-fallback') _fallback = null;
+	if (id !== 'sp-loading') setProgress(null);
+}
+
+// null hides the bar; { loaded, total: null } is a stream with no stated size.
+function setProgress(p) {
+	const bar = $('#sp-progress');
+	if (!bar) return;
+	bar.hidden = !p;
+	if (!p) return;
+	const pct = p.total ? Math.min(100, Math.round((p.loaded / p.total) * 100)) : null;
+	bar.classList.toggle('is-indeterminate', pct === null);
+	$('#sp-progress-bar').style.width = pct === null ? '' : `${pct}%`;
+	if (pct === null) bar.removeAttribute('aria-valuenow');
+	else bar.setAttribute('aria-valuenow', String(pct));
 }
 
 // Write a live value into a node the markup also annotates for translation.
@@ -75,10 +108,18 @@ function setLoading(title, detail) {
 	setHud(null);
 }
 
-function setError(title, detail) {
+// `action` adds a primary button for the one thing that fixes this error (load
+// a refused file anyway, try the fetch again); "Try a sample" stays beside it.
+function setError(title, detail, action = null) {
 	showOnly('sp-error');
 	setText($('#sp-error-title'), title);
 	setText($('#sp-error-sub'), detail || '');
+	const btn = $('#sp-error-action');
+	if (btn) {
+		btn.hidden = !action;
+		btn.onclick = action ? () => action.run() : null;
+		setText(btn, action?.label || '');
+	}
 	setHud(null);
 }
 
@@ -98,6 +139,7 @@ function setHud(label) {
 	if (text) text.textContent = label || '';
 	const recenter = $('#sp-recenter');
 	if (recenter) recenter.hidden = !label;
+	if (!label) setHelp(false);
 	// Leaving the live state also retires the previous scene's file: a download
 	// button still pointing at it over a fetch error hands back the wrong bytes.
 	if (!label) setDownload(null);
@@ -131,10 +173,98 @@ async function requireSpark(title, detail) {
 	}
 }
 
+function setHelp(open) {
+	const btn = $('#sp-help');
+	const panel = $('#sp-help-panel');
+	if (!btn || !panel) return;
+	btn.setAttribute('aria-expanded', String(open));
+	panel.hidden = !open;
+}
+
+// The download carries the extension and content type of the bytes it holds,
+// whatever the URL was called: a URL ending in an id or a query string used to
+// save as a file with no extension, typed as a generic binary.
+function downloadFor(buffer, fileName, fileType) {
+	return {
+		url: URL.createObjectURL(new Blob([buffer], { type: splatMimeType(fileType) })),
+		name: splatDownloadName(fileName, fileType),
+	};
+}
+
+// -- Still preview fallback ---------------------------------------------------
+const FALLBACK_COPY = {
+	'no-webgl2': {
+		title: 'This browser can\u2019t draw splats in 3D',
+		note: 'The 3D view needs WebGL2, which this browser has turned off or does not support. Below is a still front view from the file. Turn on hardware acceleration, or open this page in a current Chrome, Edge, Firefox or Safari, for the full 3D scene.',
+	},
+	'low-memory': {
+		title: 'Showing a still preview to spare this device\u2019s memory',
+		note: 'This device reports {mem} GB of memory, and a decoded 3D splat scene can need more than that. Below is a still front view from the file. You can still try the full 3D view.',
+	},
+};
+
+function showFallback(buffer, { label, fileName, fileType, flip = true, support }) {
+	teardown();
+	setHud(null);
+	showOnly('sp-fallback');
+	const copy = FALLBACK_COPY[support.reason] || FALLBACK_COPY['no-webgl2'];
+	_lastRender = { buffer, fileType, fileName, label, flip };
+	setText($('#sp-fallback-title'), copy.title);
+	const type = fileType || sniffSplatFileType(fileName, buffer);
+	const points = decodePreviewPoints(buffer, type);
+	const canvas = $('#sp-fallback-canvas');
+	canvas.hidden = !points;
+	if (points) canvas.setAttribute('aria-label', `Still front view of ${label}`);
+	$('#sp-fallback').classList.toggle('is-empty', !points);
+	_fallback = points ? { points, flip } : null;
+	const drawn = points ? drawSplatPreview(canvas, points, { flip }) : false;
+	let note = copy.note.replace('{mem}', String(support.deviceMemory ?? ''));
+	if (!drawn) note += ` A still preview can be drawn from .splat and .ply files; this one is .${splatDownloadName(fileName, type).split('.').pop()}, so download it to open elsewhere.`;
+	setText($('#sp-fallback-note'), `${label}. ${note}`);
+
+	const dl = downloadFor(buffer, fileName, type);
+	setDownload(dl.url, dl.name);
+	const link = $('#sp-fallback-download');
+	link.href = dl.url;
+	link.download = dl.name;
+	link.hidden = false;
+
+	const force = $('#sp-fallback-force');
+	force.hidden = support.reason !== 'low-memory';
+	force.onclick = () => {
+		rememberForce3d();
+		presentBuffer(buffer, { label, fileName, flip, support: { ok: true } });
+	};
+}
+
+function redrawFallback() {
+	if (_fallback) drawSplatPreview($('#sp-fallback-canvas'), _fallback.points, { flip: _fallback.flip });
+}
+
 // -- Core render --------------------------------------------------------------
+// Hand a buffer to the 3D stage, or to the still preview when this browser
+// cannot run it. Every loader ends here, and so does a back/forward restore.
+async function presentBuffer(buffer, { label, fileName, fileType, flip = true, support = detectSplatSupport(), spark = null }) {
+	if (!support.ok) { showFallback(buffer, { label, fileName, fileType, flip, support }); return; }
+	let SPARK;
+	try {
+		SPARK = await (spark || loadSpark());
+	} catch (err) {
+		setError('The splat engine did not load', 'The renderer is fetched on first use and that request did not complete. Check your connection, then try again.');
+		console.error('[splat] engine load failed', err);
+		return;
+	}
+	const type = fileType || detectSplatFormat(fileName, buffer, SPARK);
+	const ok = await renderBuffer(buffer, { label, fileName, fileType: type, flip });
+	if (!ok) return;
+	const dl = downloadFor(buffer, fileName, type);
+	setDownload(dl.url, dl.name);
+}
+
 async function renderBuffer(buffer, { label, fileType, fileName, flip = true }) {
 	_lastRender = { buffer, fileType, fileName, label, flip };
-	setLoading('Decoding radiance field\u2026', `${(buffer.byteLength / 1024 / 1024).toFixed(1)} MB`);
+	setLoading('Decoding radiance field\u2026', formatBytes(buffer.byteLength));
+	setProgress(null);
 	teardown();
 	const token = _token;
 
@@ -144,6 +274,7 @@ async function renderBuffer(buffer, { label, fileType, fileName, flip = true }) 
 			fileType,
 			fileName,
 			flip,
+			label,
 			onSorting: (count) => {
 				if (token !== _token) return;
 				setLoading('Sorting splats\u2026', count ? `${count.toLocaleString()} splats` : '');
@@ -156,6 +287,13 @@ async function renderBuffer(buffer, { label, fileType, fileName, flip = true }) 
 		});
 	} catch (err) {
 		if (token !== _token) return false;
+		// three.js throws this when the browser will not hand out a WebGL context,
+		// which the up-front check cannot always predict (a blocklisted GPU, a
+		// context limit). The file is fine: show the still preview, not "invalid".
+		if (/WebGL/i.test(err?.message || '')) {
+			showFallback(buffer, { label, fileName, fileType, flip, support: { ok: false, reason: 'no-webgl2' } });
+			return false;
+		}
 		setError('That file isn\u2019t a valid splat', `Expected a ${SPLAT_EXTENSIONS_LABEL} Gaussian-splat scene. Check the file and try again.`);
 		console.error('[splat] decode failed', err);
 		return false;
@@ -208,39 +346,74 @@ function normalizeAssetUrl(parsed) {
 	return parsed;
 }
 
-async function loadFromUrl(url, label) {
+function tooLargeAction(retry) {
+	return { label: 'Load it anyway', run: retry };
+}
+
+// The renderer download and the scene download run side by side: neither needs
+// the other until decode, and on a first visit Spark alone is several MB.
+async function loadFromUrl(url, label, { maxBytes = currentByteBudget() } = {}) {
 	if (!url) return;
 	let parsed;
 	try { parsed = new URL(url, location.href); } catch { setError('That doesn’t look like a URL', url); return; }
 	parsed = normalizeAssetUrl(parsed);
-	const SPARK = await requireSpark('Fetching splat…', parsed.hostname);
-	if (!SPARK) return;
-	let buffer;
+	const controller = beginLoad();
+	const support = detectSplatSupport();
+	const spark = support.ok ? loadSpark() : null;
+	spark?.catch(() => { /* reported by presentBuffer when it is awaited */ });
+	setLoading('Fetching splat\u2026', parsed.hostname);
+	setProgress({ loaded: 0, total: null });
+	const retry = () => loadFromUrl(url, label, { maxBytes });
+	_inflight = retry;
+	let fetched;
 	try {
-		const res = await fetch(parsed.href);
-		if (!res.ok) throw new Error(`HTTP ${res.status}`);
-		buffer = await res.arrayBuffer();
+		fetched = await fetchSplatBytes(parsed.href, {
+			signal: controller.signal,
+			maxBytes,
+			onProgress: (p) => {
+				if (controller.signal.aborted) return;
+				setText($('#sp-loading-sub'), `${parsed.hostname} \u00b7 ${formatProgress(p)}`);
+				setProgress(p);
+			},
+		});
 	} catch (err) {
-		setError('Couldn’t fetch that splat', `${err.message}. The host may block cross-origin requests (CORS). Download the file and upload it instead.`);
+		if (_inflight === retry) _inflight = null;
+		if (err?.name === 'AbortError') return; // a newer load or a page hide took over
+		if (err?.kind === 'too_large') {
+			setError('This scene is too large for this device', `${err.message} Open it on a computer, or use a compressed .spz or .sog copy, which is about a tenth of the size.`,
+				tooLargeAction(() => loadFromUrl(url, label, { maxBytes: Infinity })));
+			return;
+		}
+		const why = err?.kind === 'http'
+			? `The host answered ${err.message}. Check the link is public and still there.`
+			: `${err?.message || 'The request failed'}. The host may block cross-origin requests (CORS). Download the file and upload it instead.`;
+		setError('Couldn’t fetch that splat', why, { label: 'Try again', run: retry });
 		console.error('[splat] fetch failed', err);
 		return;
 	}
+	if (_inflight === retry) _inflight = null;
+	if (controller !== _fetchController) return;
 	const name = parsed.pathname.split('/').pop() || 'remote.splat';
-	const ok = await renderBuffer(buffer, { label: label || name, fileName: name, fileType: detectSplatFormat(name, buffer, SPARK) });
 	// The bytes are already in memory, so a remote scene is as saveable as an
-	// uploaded one. Handing back the fetched buffer also spares the user a second
-	// round trip to a host that may not allow one.
-	setDownload(ok ? URL.createObjectURL(new Blob([buffer], { type: 'application/octet-stream' })) : null, name);
+	// uploaded one, without a second round trip to a host that may not allow one.
+	await presentBuffer(fetched.buffer, { label: label || name, fileName: name, support, spark });
 }
 
-async function loadFromFile(file) {
-	const SPARK = await requireSpark('Reading file…', file.name);
-	if (!SPARK) return;
+async function loadFromFile(file, { maxBytes = currentByteBudget() } = {}) {
+	beginLoad();
+	if (file.size > maxBytes) {
+		setError('This file is too large for this device', `${file.name} is ${formatBytes(file.size)}, over the ${formatBytes(maxBytes)} this device can safely hold while decoding. Open it on a computer, or use a compressed .spz or .sog copy.`,
+			tooLargeAction(() => loadFromFile(file, { maxBytes: Infinity })));
+		return;
+	}
+	const support = detectSplatSupport();
+	const spark = support.ok ? loadSpark() : null;
+	spark?.catch(() => { /* reported by presentBuffer */ });
+	setLoading('Reading file\u2026', `${file.name} \u00b7 ${formatBytes(file.size)}`);
 	let buffer;
 	try { buffer = await file.arrayBuffer(); }
 	catch (err) { setError('Couldn’t read that file', err.message); return; }
-	const ok = await renderBuffer(buffer, { label: file.name, fileName: file.name, fileType: detectSplatFormat(file.name, buffer, SPARK) });
-	setDownload(ok ? URL.createObjectURL(new Blob([buffer], { type: 'application/octet-stream' })) : null, file.name);
+	await presentBuffer(buffer, { label: file.name, fileName: file.name, support, spark });
 }
 
 // ── Procedural samples (antimatter15 .splat layout, 32 bytes/splat) ──────────
@@ -290,7 +463,7 @@ function sampleBust(count = 14000) {
 		const theta = Math.PI * (1 + Math.sqrt(5)) * i;
 		let x, y, z;
 		if (t < 0.62) {
-			// Head — ellipsoid centered above origin
+			// Head: ellipsoid centered above origin
 			const u = t / 0.62;
 			const phi = Math.acos(1 - 2 * u);
 			x = 0.62 * Math.sin(phi) * Math.cos(theta);
@@ -300,7 +473,7 @@ function sampleBust(count = 14000) {
 			if (y > 1.18) col.setHSL(0.07, 0.3, 0.18); // hair cap
 			else col.setHSL(0.06, 0.45, Math.max(0.1, 0.42 + 0.16 * front));
 		} else {
-			// Shoulders / chest — flattened cone widening downward
+			// Shoulders and chest: flattened cone widening downward
 			const u = (t - 0.62) / 0.38;
 			const r = 0.55 + 0.85 * u;
 			x = r * Math.cos(theta);
@@ -316,14 +489,16 @@ function sampleBust(count = 14000) {
 
 async function loadSample(kind) {
 	const isBust = kind === 'bust';
-	const SPARK = await requireSpark('Loading splat engine\u2026', 'Preparing the Gaussian-splat renderer.');
-	if (!SPARK) return;
+	beginLoad();
 	const buffer = isBust ? sampleBust() : sampleShell();
 	const label = isBust ? 'Synthetic head bust' : 'Radiance shell';
 	const name = isBust ? 'sample-bust.splat' : 'sample-shell.splat';
+	const support = detectSplatSupport();
 	// Authored Y-up, so skip the capture-convention flip.
-	const ok = await renderBuffer(buffer, { label, fileName: name, fileType: SPARK.SplatFileType.SPLAT, flip: false });
-	setDownload(ok ? URL.createObjectURL(new Blob([buffer], { type: 'application/octet-stream' })) : null, name);
+	if (!support.ok) { showFallback(buffer, { label, fileName: name, fileType: 'splat', flip: false, support }); return; }
+	const SPARK = await requireSpark('Loading splat engine\u2026', 'Preparing the Gaussian-splat renderer.');
+	if (!SPARK) return;
+	await presentBuffer(buffer, { label, fileName: name, fileType: SPARK.SplatFileType.SPLAT, flip: false, support, spark: Promise.resolve(SPARK) });
 }
 
 // ── Generate from a photo (Forge "Image to splat" lane, TripoSplat) ─────────
@@ -335,11 +510,23 @@ function formatElapsed(ms) {
 	return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
+// The wait quoted is the server's: the warm figure, or the cold-start one when
+// the worker reported it was still loading the model. Past the quote the copy
+// says so instead of counting on as if nothing were wrong.
+function waitText({ elapsedMs = 0, etaSeconds = null }) {
+	const elapsed = formatElapsed(elapsedMs);
+	if (!etaSeconds) return elapsed;
+	if (elapsedMs / 1000 > etaSeconds * 1.5) return `${elapsed}, longer than the usual ${formatElapsed(etaSeconds * 1000)}. Still working`;
+	return `${elapsed} of about ${formatElapsed(etaSeconds * 1000)}`;
+}
+
 const GEN_PHASE_TEXT = {
 	uploading: () => 'Uploading photo\u2026',
 	submitting: () => 'Sending to the GPU\u2026',
-	queued: (ms) => `Waiting for a GPU \u00b7 ${formatElapsed(ms)}. A cold start loads the model first.`,
-	running: (ms) => `Generating splat \u00b7 ${formatElapsed(ms)}`,
+	queued: (s) => (s.coldStart
+		? `Starting the GPU \u00b7 ${waitText(s)}. The first job after a quiet spell loads the model first.`
+		: `Waiting for a GPU \u00b7 ${waitText(s)}`),
+	running: (s) => `Generating splat \u00b7 ${waitText(s)}`,
 };
 
 function initGenerate() {
@@ -360,11 +547,19 @@ function initGenerate() {
 	let thumbUrl = null;
 	let controller = null;
 
-	const setStatus = (text, kind) => {
+	// `link` appends one action to the message, such as where to sign in.
+	const setStatus = (text, kind, link = null) => {
 		status.hidden = !text;
 		status.classList.toggle('is-error', kind === 'error');
 		status.classList.toggle('is-done', kind === 'done');
 		setText(status, text || '');
+		if (link) {
+			const a = document.createElement('a');
+			a.href = link.href;
+			a.textContent = link.label;
+			a.className = 'sp-export-link';
+			status.append(' ', a);
+		}
 	};
 
 	const setFile = (next) => {
@@ -422,7 +617,7 @@ function initGenerate() {
 				imageUrl: file ? undefined : imageUrl,
 				numGaussians: Number(detail.value),
 				signal: controller.signal,
-				onStatus: ({ phase, elapsedMs }) => setStatus(GEN_PHASE_TEXT[phase]?.(elapsedMs) || ''),
+				onStatus: (s) => setStatus(GEN_PHASE_TEXT[s.phase]?.(s) || ''),
 			});
 			setStatus(`Done: ${(result.num_gaussians || Number(detail.value)).toLocaleString()} splats. Save camera views below to build a path.`, 'done');
 			// Make the result shareable and reloadable: the page already deep-links ?src=.
@@ -434,7 +629,10 @@ function initGenerate() {
 			await loadFromUrl(result.splat_url, `From photo \u00b7 ${sourceName}`);
 		} catch (err) {
 			if (err?.name === 'AbortError') setStatus('Cancelled. The photo is still selected; generate again when ready.');
-			else if (err instanceof SplatGenerateError) setStatus(err.message, 'error');
+			else if (err?.code === 'sign_in_required') {
+				const next = `${err.signInUrl}${err.signInUrl.includes('?') ? '&' : '?'}next=${encodeURIComponent(location.pathname + location.search)}`;
+				setStatus(err.message, 'error', { href: next, label: 'Sign in' });
+			} else if (err instanceof SplatGenerateError) setStatus(err.message, 'error');
 			else { setStatus('Something went wrong while generating. Try again.', 'error'); console.error('[splat] generate failed', err); }
 		} finally {
 			controller = null;
@@ -495,6 +693,14 @@ function init() {
 
 	$('#sp-error-retry').addEventListener('click', () => loadSample('bust'));
 	$('#sp-recenter').addEventListener('click', recenter);
+	$('#sp-help').addEventListener('click', () => setHelp($('#sp-help').getAttribute('aria-expanded') !== 'true'));
+	document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setHelp(false); });
+	let resizeFrame = 0;
+	window.addEventListener('resize', () => {
+		if (!_fallback) return;
+		cancelAnimationFrame(resizeFrame);
+		resizeFrame = requestAnimationFrame(redrawFallback);
+	});
 
 	// Drag & drop onto the stage
 	const stage = STAGE();
@@ -518,8 +724,26 @@ function init() {
 
 	// pagehide, not beforeunload: an unconditional beforeunload listener opts the
 	// page out of the back/forward cache, so returning to it would cost a full
-	// reload of the splat engine.
-	window.addEventListener('pagehide', () => { teardown(); setDownload(null); });
+	// reload of the splat engine. Leaving releases the GPU (the context is lost
+	// on purpose in dispose) and stops any fetch still streaming.
+	window.addEventListener('pagehide', () => {
+		_interrupted = _inflight;
+		_fetchController?.abort();
+		teardown();
+		setDownload(null);
+	});
+	// Coming back from the back/forward cache: the scene was torn down on the way
+	// out, so rebuild it from the bytes still in memory instead of leaving an
+	// empty stage under a stale overlay.
+	window.addEventListener('pageshow', (e) => {
+		if (!e.persisted) return;
+		const resume = _interrupted;
+		_interrupted = null;
+		if (resume) { resume(); return; }
+		if (_scene || !_lastRender) return;
+		const { buffer, fileName, fileType, label, flip } = _lastRender;
+		presentBuffer(buffer, { label, fileName, fileType, flip });
+	});
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

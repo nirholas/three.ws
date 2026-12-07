@@ -31,10 +31,17 @@ const POLL_INTERVAL_MS = 3000;
 const POLL_DEADLINE_MS = 15 * 60 * 1000;
 
 export class SplatGenerateError extends Error {
-	constructor(message, code) {
+	/**
+	 * @param {string} message  what the page shows
+	 * @param {string} code     machine-readable cause
+	 * @param {{ retryAfterSeconds?: number, signInUrl?: string }} [extra]
+	 */
+	constructor(message, code, extra = {}) {
 		super(message);
 		this.name = 'SplatGenerateError';
 		this.code = code;
+		if (Number.isFinite(extra.retryAfterSeconds)) this.retryAfterSeconds = extra.retryAfterSeconds;
+		if (typeof extra.signInUrl === 'string') this.signInUrl = extra.signInUrl;
 	}
 }
 
@@ -127,6 +134,21 @@ async function submitJob(imageUrl, numGaussians, { fetchImpl, signal }) {
 		if (err?.name === 'AbortError') throw err;
 		throw new SplatGenerateError('No connection. Check your network and try again.', 'network');
 	}
+	if (res.status === 401) {
+		throw new SplatGenerateError(body.message || 'Sign in to generate a splat. A three.ws account is free.', 'sign_in_required', {
+			signInUrl: typeof body.sign_in_url === 'string' ? body.sign_in_url : '/login',
+		});
+	}
+	// Two different 503s: the GPU worker is cold or down (try again shortly), or
+	// the lane is not configured on this deployment at all (trying again is futile).
+	if (res.status === 503 && body.error === 'splat_worker_unavailable') {
+		const retryAfterSeconds = Number(body.retry_after_seconds) || 60;
+		throw new SplatGenerateError(
+			body.message || 'The splat GPU is not taking jobs right now. Try again in a minute.',
+			'worker_unavailable',
+			{ retryAfterSeconds },
+		);
+	}
 	if (res.status === 503) {
 		throw new SplatGenerateError('Image to splat is not switched on for this deployment yet.', 'unconfigured');
 	}
@@ -139,7 +161,13 @@ async function submitJob(imageUrl, numGaussians, { fetchImpl, signal }) {
 	if (!res.ok || !body.job_id) {
 		throw new SplatGenerateError(body.message || 'The GPU did not accept the job. Try again.', 'submit_failed');
 	}
-	return body.job_id;
+	return {
+		jobId: body.job_id,
+		// The server quotes the wait it measured: the warm figure, or a cold-start
+		// one when the worker is still loading the model. null when it could not tell.
+		etaSeconds: Number.isFinite(body.eta_seconds) ? body.eta_seconds : null,
+		coldStart: typeof body.cold_start === 'boolean' ? body.cold_start : null,
+	};
 }
 
 function wait(ms, signal) {
@@ -152,7 +180,7 @@ function wait(ms, signal) {
 	});
 }
 
-async function pollJob(jobId, { fetchImpl, signal, onStatus, now, pollIntervalMs, deadlineMs }) {
+async function pollJob(jobId, { fetchImpl, signal, onStatus, now, pollIntervalMs, deadlineMs, quote }) {
 	const started = now();
 	for (;;) {
 		let res;
@@ -176,7 +204,7 @@ async function pollJob(jobId, { fetchImpl, signal, onStatus, now, pollIntervalMs
 					'job_failed',
 				);
 			}
-			onStatus?.({ phase: body.status === 'running' ? 'running' : 'queued', elapsedMs: now() - started });
+			onStatus?.({ phase: body.status === 'running' ? 'running' : 'queued', elapsedMs: now() - started, ...quote });
 		}
 		if (now() - started > deadlineMs) {
 			throw new SplatGenerateError('The GPU took too long to answer. Try again in a few minutes.', 'timeout');
@@ -192,7 +220,7 @@ async function pollJob(jobId, { fetchImpl, signal, onStatus, now, pollIntervalMs
  * @param {File} [opts.file]        a local photo (uploaded first)
  * @param {string} [opts.imageUrl]  a public https image URL (used as-is)
  * @param {number} [opts.numGaussians]
- * @param {(s: {phase: string, elapsedMs?: number}) => void} [opts.onStatus]
+ * @param {(s: {phase: string, elapsedMs?: number, etaSeconds?: number|null, coldStart?: boolean|null}) => void} [opts.onStatus]
  * @param {AbortSignal} [opts.signal]
  * @returns {Promise<{job_id: string, splat_url: string, ply_url: string|null, num_gaussians: number|null}>}
  */
@@ -217,9 +245,10 @@ export async function generateSplat({
 		throw new SplatGenerateError('Choose a photo, or paste a public https image URL.', 'invalid_input');
 	}
 	onStatus?.({ phase: 'submitting' });
-	const jobId = await submitJob(source, numGaussians, { fetchImpl, signal });
-	onStatus?.({ phase: 'queued', elapsedMs: 0 });
-	const result = await pollJob(jobId, { fetchImpl, signal, onStatus, now, pollIntervalMs, deadlineMs });
+	const { jobId, etaSeconds, coldStart } = await submitJob(source, numGaussians, { fetchImpl, signal });
+	const quote = { etaSeconds, coldStart };
+	onStatus?.({ phase: 'queued', elapsedMs: 0, ...quote });
+	const result = await pollJob(jobId, { fetchImpl, signal, onStatus, now, pollIntervalMs, deadlineMs, quote });
 	return {
 		job_id: jobId,
 		splat_url: result.splat_url,
