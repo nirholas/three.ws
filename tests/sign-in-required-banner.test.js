@@ -102,7 +102,6 @@ describe('which pages load the banner', () => {
 	it.each([
 		'pages/ar-studio.html',
 		'pages/compose.html',
-		'pages/nim-forge.html',
 		'pages/workbench.html',
 		'pages/play.html',
 		'pages/sidebar.html',

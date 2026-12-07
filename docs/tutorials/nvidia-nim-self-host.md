@@ -1,6 +1,6 @@
 # Run Microsoft TRELLIS on Your Own NVIDIA NIM
 
-The free Forge lane uses NVIDIA's **hosted** TRELLIS preview, which only generates from text prompts. To reconstruct a 3D model from **real photos** — and to own the whole pipeline — you run the **TRELLIS NIM container** on your own NVIDIA GPU and point three.ws at it. This tutorial wires up a self-hosted NIM and drives it through the exact contract three.ws uses.
+The free Forge lane uses NVIDIA's **hosted** TRELLIS preview, which only generates from text prompts. To reconstruct a 3D model from **real photos**, and to own the whole pipeline, you run the **TRELLIS NIM container** on your own NVIDIA GPU and point three.ws at it. This tutorial wires up a self-hosted NIM and drives it through the `/api/forge-nim` contract behind the [/forge-nim](/forge-nim) demo.
 
 **What you'll build:** your own NVIDIA NIM serving text- and image-to-3D, reachable through the three.ws `/api/forge-nim` endpoint and the live [/forge-nim](/forge-nim) demo.
 
@@ -8,7 +8,7 @@ The free Forge lane uses NVIDIA's **hosted** TRELLIS preview, which only generat
 
 ---
 
-## Step 1 — Pull and run the TRELLIS NIM
+## Step 1: Pull and run the TRELLIS NIM
 
 TRELLIS ships as a NIM container at `nvcr.io/nim/microsoft/trellis` (the `large:image` build accepts real reference images).
 
@@ -16,7 +16,7 @@ TRELLIS ships as a NIM container at `nvcr.io/nim/microsoft/trellis` (the `large:
 # Log in to NGC with your NVIDIA API key
 docker login nvcr.io -u '$oauthtoken' -p "$NGC_API_KEY"
 
-# Run the NIM — it serves an OpenAPI inference server on :8000
+# Run the NIM: it serves an OpenAPI inference server on :8000
 docker run --rm --gpus all \
   -e NGC_API_KEY="$NGC_API_KEY" \
   -p 8000:8000 \
@@ -25,16 +25,16 @@ docker run --rm --gpus all \
 
 The container exposes two endpoints three.ws relies on:
 
-- `GET /v1/health/ready` — readiness probe (NIM convention).
-- `POST /v1/infer` — reconstruct a GLB, returned **synchronously**.
+- `GET /v1/health/ready`: readiness probe (NIM convention).
+- `POST /v1/infer`: reconstruct a GLB, returned **synchronously**.
 
-A cold `large:image` build can take a while on its first hit; after that an L4 reconstructs in roughly **15–45 seconds**.
+A cold `large:image` build can take a while on its first hit; after that an L4 reconstructs in roughly **15-45 seconds**.
 
 ---
 
-## Step 2 — Expose it over HTTPS
+## Step 2: Expose it over HTTPS
 
-three.ws will only talk to a NIM over **https** whose host isn't a private, loopback, link-local, or cloud-metadata address — an SSRF guard, so the proxy can never be turned into an internal-network probe. Put your container behind a TLS terminator with a public hostname:
+three.ws will only talk to a NIM over **https** whose host isn't a private, loopback, link-local, or cloud-metadata address. That is an SSRF guard, so the proxy can never be turned into an internal-network probe. Put your container behind a TLS terminator with a public hostname:
 
 - a reverse proxy (Caddy/nginx) with a real certificate, or
 - a tunnel (Cloudflare Tunnel, `ngrok`), or
@@ -44,7 +44,7 @@ The result is a base URL like `https://trellis.yourdomain.com`.
 
 ---
 
-## Step 3 — Point three.ws at your NIM
+## Step 3: Point three.ws at your NIM
 
 Set two environment variables on your three.ws deployment. Production runs on Google Cloud Run (service `three-ws-api`, region `us-central1`), so the env lives on the Cloud Run service rather than in a checked-in file.
 
@@ -71,19 +71,20 @@ Confirm three.ws can see it:
 
 ```bash
 curl "https://three.ws/api/forge-nim?action=health"
-# → { "configured": true, "reachable": true, "baseUrl": "https://trellis.yourdomain.com", "endpoint": ".../v1/infer", "detail": null }
+# → { "configured": true, "reachable": true, "endpoint": "/v1/infer", "detail": null }
 ```
 
-`configured` means the URL is set; `reachable` means the readiness probe answered.
+`configured` means the URL is set; `reachable` means the readiness probe answered. When it did not, `detail` says why in a plain sentence. The answer never contains the NIM's address or its bearer: the deployment's NIM is reported by its path only, so a public health check cannot be used to find your GPU. (A `baseUrl` you pass yourself is echoed back as its bare origin.)
 
 ---
 
-## Step 4 — Reconstruct from a prompt
+## Step 4: Reconstruct from a prompt
 
-`POST /api/forge-nim` is a thin, honest proxy: it shapes the request, forwards it to your NIM's `/v1/infer`, and hands the GLB straight back as base64.
+`POST /api/forge-nim` is a thin, honest proxy: it shapes the request, forwards it to your NIM's `/v1/infer`, checks that what comes back is a real GLB, and hands it straight back as base64. Each call is a real GPU reconstruction, so it needs a free three.ws account: a script sends an API key from [/dashboard/api-keys](https://three.ws/dashboard/api-keys) as `Authorization: Bearer`, exported here as `THREE_WS_API_KEY`. Without one it answers `401` with `error: "sign_in_required"`. Each account gets 30 generations an hour.
 
 ```bash
 curl -X POST "https://three.ws/api/forge-nim" \
+  -H "authorization: Bearer $THREE_WS_API_KEY" \
   -H "content-type: application/json" \
   -d '{ "mode": "text", "prompt": "a glazed ceramic teapot", "tier": "draft" }'
 ```
@@ -96,7 +97,8 @@ Response:
   "mode": "text",
   "tier": "draft",
   "contract": "artifacts[0].base64",
-  "endpoint": "https://trellis.yourdomain.com/v1/infer",
+  "endpoint": "/v1/infer",
+  "steps": 15,
   "bytes": 184320,
   "ms": 21540,
   "glb_base64": "Z2xURgIAAAA..."
@@ -113,12 +115,13 @@ node -e 'const b=require("fs").readFileSync(0,"utf8");const o=JSON.parse(b);requ
 
 ---
 
-## Step 5 — Reconstruct from a photo
+## Step 5: Reconstruct from a photo
 
 This is the payoff of self-hosting: a NIM accepts a **real reference image** (the hosted preview won't). Send a data URI or a public image URL:
 
 ```bash
 curl -X POST "https://three.ws/api/forge-nim" \
+  -H "authorization: Bearer $THREE_WS_API_KEY" \
   -H "content-type: application/json" \
   -d '{ "mode": "image", "image": "https://example.com/chair.jpg", "tier": "high" }'
 ```
@@ -127,9 +130,9 @@ Reference images are capped at **10 MB**. The same `{ glb_base64, bytes, ms }` e
 
 ---
 
-## Step 6 — See it in the browser
+## Step 6: See it in the browser
 
-Open [three.ws/forge-nim](/forge-nim). The demo page calls the same `/api/forge-nim` endpoint, decodes the returned base64 into a Blob, and renders the GLB in a live viewer — text mode and photo dropzone both. It's the fastest way to confirm your NIM is wired correctly, with the NVIDIA NIM wire contract visible end to end: no R2 round-trip, no mocks, the raw bytes straight from your GPU.
+Open [three.ws/forge-nim](/forge-nim). The demo page calls the same `/api/forge-nim` endpoint, decodes the returned base64 into a Blob, and renders the GLB in a live viewer, in text mode and with the photo dropzone. It's the fastest way to confirm your NIM is wired correctly, with the NVIDIA NIM wire contract visible end to end: no R2 round-trip, no mocks, the raw bytes straight from your GPU.
 
 ---
 
@@ -164,7 +167,11 @@ The proxy normalizes every documented artifact shape (inline `base64`, a bare st
 |---------|-------------|
 | `configured: false` from health | `NIM_TRELLIS_URL` isn't set on the deployment |
 | `reachable: false` | The NIM's `/v1/health/ready` didn't answer. Check the container and your TLS front |
-| `nim_timeout` (504) | Cold `large:image` start; retry once the GPU is warm |
+| `nim_timeout` (504) | The NIM did not answer within 2 minutes, usually a cold `large:image` start. The answer carries `retry_after`; retry once the GPU is warm |
+| `nim_busy` (503) | The NIM answered 429 or 503. The answer carries `retry_after` (and a `Retry-After` header) taken from the NIM's own, bounded to 5-300 seconds; the /forge-nim page holds its retry button for that long |
+| `nim_unreachable` (502) | The connection failed. The message names the kind of failure (refused, DNS, TLS certificate) without the address |
+| `nim_bad_artifact` (502) | The NIM answered 200 with something that is not a GLB (an HTML error page, an empty file) |
+| `rate_limited` (429) | The account used its 30 generations for the hour; `retry_after` says when the next one opens |
 | `nim_auth` (502) | The NIM rejected the bearer. Check `NIM_TRELLIS_KEY` (or `NVIDIA_API_KEY`) or your gateway auth |
 | `nim_error` (502) with a 404 body | The base URL isn't serving the NIM contract. A plain `/infer` API is not a NIM: the container must answer `POST /v1/infer` |
 | `bad_base_url` (400) | An override `baseUrl` was http, an IP literal, or a private/`.internal` host, or its DNS resolved or redirected to one |

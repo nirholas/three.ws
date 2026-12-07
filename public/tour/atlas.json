@@ -50,15 +50,15 @@
 		}
 	],
 	"summary": {
-		"total": 263,
-		"anchored": 263,
+		"total": 262,
+		"anchored": 262,
 		"missingAnchor": 0,
 		"curatedAnchor": 35,
-		"fallbackAnchor": 228,
+		"fallbackAnchor": 227,
 		"navScopedAnchor": 12,
 		"unreachable": 0,
 		"withConsoleErrors": 49,
-		"captured": 245
+		"captured": 244
 	},
 	"stops": [
 		{
@@ -388,7 +388,7 @@
 				"full"
 			],
 			"highlight": false,
-			"narration": "Here's Tour Atlas. Every stop on the guided tour as a real screenshot of the live site, with the feature circled by the tour's own spotlight. Search 263 stops, filter by chapter, read what the guide says about each one, and drop the tour onto any feature in a single click.",
+			"narration": "Here's Tour Atlas. Every stop on the guided tour as a real screenshot of the live site, with the feature circled by the tour's own spotlight. Search 262 stops, filter by chapter, read what the guide says about each one, and drop the tour onto any feature in a single click.",
 			"status": 200,
 			"anchor": {
 				"state": "resolved",
@@ -3981,54 +3981,8 @@
 			"capturedAt": "2026-08-02T05:12:02.980Z"
 		},
 		{
-			"id": "nim-forge",
-			"index": 87,
-			"title": "TRELLIS NIM Forge",
-			"path": "/nim-forge",
-			"section": "build",
-			"tracks": [
-				"full"
-			],
-			"highlight": false,
-			"narration": "Take a look at TRELLIS NIM Forge. Drop in a photo, get a textured 3D model, reconstructed on a self-hosted Microsoft TRELLIS NIM. Single-hop image to GLB.",
-			"status": 200,
-			"anchor": {
-				"state": "resolved",
-				"selector": "main h1, .hero h1, h1",
-				"source": "fallback",
-				"scope": "main",
-				"tag": "h1",
-				"rect": {
-					"left": 214,
-					"top": 81.5,
-					"width": 852,
-					"height": 62.1875
-				}
-			},
-			"consoleErrors": 0,
-			"consoleSamples": [],
-			"notes": [
-				"anchored by the director's generic fallback, not a curated selector for this page"
-			],
-			"media": {
-				"hero": {
-					"url": "/media/tour/nim-forge.webp",
-					"width": 1200,
-					"height": 750,
-					"bytes": 18476
-				},
-				"thumb": {
-					"url": "/media/tour/nim-forge.thumb.webp",
-					"width": 520,
-					"height": 325,
-					"bytes": 3678
-				}
-			},
-			"capturedAt": "2026-08-02T05:06:34.791Z"
-		},
-		{
 			"id": "pay",
-			"index": 88,
+			"index": 87,
 			"title": "Pay (x402)",
 			"path": "/pay",
 			"section": "crypto",
@@ -4075,7 +4029,7 @@
 		},
 		{
 			"id": "x402-studio",
-			"index": 89,
+			"index": 88,
 			"title": "x402 Studio: the Stripe of x402",
 			"path": "/x402/studio",
 			"section": "crypto",
@@ -4122,7 +4076,7 @@
 		},
 		{
 			"id": "launch",
-			"index": 90,
+			"index": 89,
 			"title": "Launch a Coin",
 			"path": "/launch",
 			"section": "crypto",
@@ -4169,7 +4123,7 @@
 		},
 		{
 			"id": "oracle",
-			"index": 91,
+			"index": 90,
 			"title": "Oracle: AI Conviction Engine",
 			"path": "/oracle",
 			"section": "crypto",
@@ -4213,7 +4167,7 @@
 		},
 		{
 			"id": "vanity-wallet",
-			"index": 92,
+			"index": 91,
 			"title": "Solana Vanity Wallet",
 			"path": "/vanity-wallet",
 			"section": "crypto",
@@ -4257,7 +4211,7 @@
 		},
 		{
 			"id": "ghost-copy",
-			"index": 93,
+			"index": 92,
 			"title": "Ghost-copy: what if you'd copied them?",
 			"path": "/ghost-copy",
 			"section": "crypto",
@@ -4303,7 +4257,7 @@
 		},
 		{
 			"id": "exit-lab",
-			"index": 94,
+			"index": 93,
 			"title": "Exit Lab",
 			"path": "/exit-lab",
 			"section": "crypto",
@@ -4351,7 +4305,7 @@
 		},
 		{
 			"id": "flow",
-			"index": 95,
+			"index": 94,
 			"title": "Money Flow Map",
 			"path": "/flow",
 			"section": "crypto",
@@ -4401,7 +4355,7 @@
 		},
 		{
 			"id": "play-solver",
-			"index": 96,
+			"index": 95,
 			"title": "The economy solver",
 			"path": "/play/solver",
 			"section": "crypto",
@@ -4447,7 +4401,7 @@
 		},
 		{
 			"id": "trading",
-			"index": 97,
+			"index": 96,
 			"title": "Autonomous Trading",
 			"path": "/trading",
 			"section": "crypto",
@@ -4493,7 +4447,7 @@
 		},
 		{
 			"id": "play-economy",
-			"index": 98,
+			"index": 97,
 			"title": "The in-game economy",
 			"path": "/play/economy",
 			"section": "crypto",
@@ -4539,7 +4493,7 @@
 		},
 		{
 			"id": "wallet",
-			"index": 99,
+			"index": 98,
 			"title": "Your master wallet",
 			"path": "/wallet",
 			"section": "crypto",
@@ -4587,7 +4541,7 @@
 		},
 		{
 			"id": "fits",
-			"index": 100,
+			"index": 99,
 			"title": "Fits: the cosmetics economy",
 			"path": "/fits",
 			"section": "crypto",
@@ -4633,7 +4587,7 @@
 		},
 		{
 			"id": "receipts",
-			"index": 101,
+			"index": 100,
 			"title": "Receipt Vault",
 			"path": "/receipts",
 			"section": "crypto",
@@ -4679,7 +4633,7 @@
 		},
 		{
 			"id": "tracker",
-			"index": 102,
+			"index": 101,
 			"title": "KOL Tracker",
 			"path": "/tracker",
 			"section": "crypto",
@@ -4725,7 +4679,7 @@
 		},
 		{
 			"id": "sniper-experiments",
-			"index": 103,
+			"index": 102,
 			"title": "Sniper Experiments: rules vs LLM judgment, scored live",
 			"path": "/sniper/experiments",
 			"section": "crypto",
@@ -4771,7 +4725,7 @@
 		},
 		{
 			"id": "clip-director",
-			"index": 104,
+			"index": 103,
 			"title": "Clip Director: every trade becomes content",
 			"path": "/clip-director",
 			"section": "crypto",
@@ -4817,7 +4771,7 @@
 		},
 		{
 			"id": "meta-allocator",
-			"index": 105,
+			"index": 104,
 			"title": "Meta-Allocator: the ETF of degens",
 			"path": "/meta-allocator",
 			"section": "crypto",
@@ -4863,7 +4817,7 @@
 		},
 		{
 			"id": "markets-robinhood",
-			"index": 106,
+			"index": 105,
 			"title": "Robinhood Chain",
 			"path": "/markets/robinhood",
 			"section": "crypto",
@@ -4910,7 +4864,7 @@
 		},
 		{
 			"id": "hacks",
-			"index": 107,
+			"index": 106,
 			"title": "DeFi Hacks Database",
 			"path": "/hacks",
 			"section": "crypto",
@@ -4957,7 +4911,7 @@
 		},
 		{
 			"id": "yields",
-			"index": 108,
+			"index": 107,
 			"title": "DeFi Yields Explorer",
 			"path": "/yields",
 			"section": "crypto",
@@ -5004,7 +4958,7 @@
 		},
 		{
 			"id": "dex-volumes",
-			"index": 109,
+			"index": 108,
 			"title": "DEX Volume Leaderboard",
 			"path": "/dex-volumes",
 			"section": "crypto",
@@ -5039,7 +4993,7 @@
 		},
 		{
 			"id": "fees",
-			"index": 110,
+			"index": 109,
 			"title": "Protocol Fees & Revenue",
 			"path": "/fees",
 			"section": "crypto",
@@ -5077,7 +5031,7 @@
 		},
 		{
 			"id": "markets-trending",
-			"index": 111,
+			"index": 110,
 			"title": "Trending Crypto",
 			"path": "/markets/trending",
 			"section": "crypto",
@@ -5111,7 +5065,7 @@
 		},
 		{
 			"id": "markets-news",
-			"index": 112,
+			"index": 111,
 			"title": "Crypto News",
 			"path": "/markets/news",
 			"section": "crypto",
@@ -5145,7 +5099,7 @@
 		},
 		{
 			"id": "markets-archive",
-			"index": 113,
+			"index": 112,
 			"title": "Crypto News Archive",
 			"path": "/markets/archive",
 			"section": "crypto",
@@ -5191,7 +5145,7 @@
 		},
 		{
 			"id": "markets-digest",
-			"index": 114,
+			"index": 113,
 			"title": "Crypto News Digest",
 			"path": "/markets/digest",
 			"section": "crypto",
@@ -5225,7 +5179,7 @@
 		},
 		{
 			"id": "markets-news-article",
-			"index": 115,
+			"index": 114,
 			"title": "Crypto News Reader",
 			"path": "/markets/news/article",
 			"section": "crypto",
@@ -5260,7 +5214,7 @@
 		},
 		{
 			"id": "markets",
-			"index": 116,
+			"index": 115,
 			"title": "Markets Hub",
 			"path": "/markets",
 			"section": "crypto",
@@ -5295,7 +5249,7 @@
 		},
 		{
 			"id": "chains",
-			"index": 117,
+			"index": 116,
 			"title": "Blockchain TVL by Chain",
 			"path": "/chains",
 			"section": "crypto",
@@ -5341,7 +5295,7 @@
 		},
 		{
 			"id": "bnb-latency",
-			"index": 118,
+			"index": 117,
 			"title": "BNB Chain Live Block Race: 0.45s vs Base, Ethereum, Solana",
 			"path": "/bnb-latency",
 			"section": "crypto",
@@ -5387,7 +5341,7 @@
 		},
 		{
 			"id": "bnb",
-			"index": 119,
+			"index": 118,
 			"title": "BNB Chain: Three Genuinely-Unique Demos",
 			"path": "/bnb",
 			"section": "crypto",
@@ -5433,7 +5387,7 @@
 		},
 		{
 			"id": "creations",
-			"index": 120,
+			"index": 119,
 			"title": "Creator Gallery",
 			"path": "/creations",
 			"section": "crypto",
@@ -5479,7 +5433,7 @@
 		},
 		{
 			"id": "categories",
-			"index": 121,
+			"index": 120,
 			"title": "Crypto Categories by Market Cap",
 			"path": "/categories",
 			"section": "crypto",
@@ -5525,7 +5479,7 @@
 		},
 		{
 			"id": "converter",
-			"index": 122,
+			"index": 121,
 			"title": "Crypto Currency Converter",
 			"path": "/converter",
 			"section": "crypto",
@@ -5571,7 +5525,7 @@
 		},
 		{
 			"id": "derivatives",
-			"index": 123,
+			"index": 122,
 			"title": "Crypto Derivatives & Perpetual Futures",
 			"path": "/derivatives",
 			"section": "crypto",
@@ -5617,7 +5571,7 @@
 		},
 		{
 			"id": "screener",
-			"index": 124,
+			"index": 123,
 			"title": "Crypto Token Screener",
 			"path": "/screener",
 			"section": "crypto",
@@ -5663,7 +5617,7 @@
 		},
 		{
 			"id": "defi",
-			"index": 125,
+			"index": 124,
 			"title": "DeFi TVL & Top Protocols",
 			"path": "/defi",
 			"section": "crypto",
@@ -5709,7 +5663,7 @@
 		},
 		{
 			"id": "fact-check",
-			"index": 126,
+			"index": 125,
 			"title": "Fact Check",
 			"path": "/fact-check",
 			"section": "crypto",
@@ -5755,7 +5709,7 @@
 		},
 		{
 			"id": "minted",
-			"index": 127,
+			"index": 126,
 			"title": "Minted 3D Assets",
 			"path": "/minted",
 			"section": "crypto",
@@ -5801,7 +5755,7 @@
 		},
 		{
 			"id": "stablecoins",
-			"index": 128,
+			"index": 127,
 			"title": "Stablecoins Market Cap & Peg Health",
 			"path": "/stablecoins",
 			"section": "crypto",
@@ -5847,7 +5801,7 @@
 		},
 		{
 			"id": "exchanges",
-			"index": 129,
+			"index": 128,
 			"title": "Top Crypto Exchanges",
 			"path": "/exchanges",
 			"section": "crypto",
@@ -5893,7 +5847,7 @@
 		},
 		{
 			"id": "vault",
-			"index": 130,
+			"index": 129,
 			"title": "Vault: Buy & Unlock Encrypted 3D Models on BNB Chain",
 			"path": "/vault",
 			"section": "crypto",
@@ -5939,7 +5893,7 @@
 		},
 		{
 			"id": "compare",
-			"index": 131,
+			"index": 130,
 			"title": "Compare Crypto Side by Side",
 			"path": "/compare",
 			"section": "crypto",
@@ -5985,7 +5939,7 @@
 		},
 		{
 			"id": "fear-greed",
-			"index": 132,
+			"index": 131,
 			"title": "Crypto Fear & Greed Index",
 			"path": "/fear-greed",
 			"section": "crypto",
@@ -6031,7 +5985,7 @@
 		},
 		{
 			"id": "heatmap",
-			"index": 133,
+			"index": 132,
 			"title": "Crypto Market Heatmap",
 			"path": "/heatmap",
 			"section": "crypto",
@@ -6077,7 +6031,7 @@
 		},
 		{
 			"id": "gas",
-			"index": 134,
+			"index": 133,
 			"title": "Ethereum Gas Tracker",
 			"path": "/gas",
 			"section": "crypto",
@@ -6123,7 +6077,7 @@
 		},
 		{
 			"id": "vanity-premium",
-			"index": 135,
+			"index": 134,
 			"title": "Premium Vanity Inventory",
 			"path": "/vanity/premium",
 			"section": "crypto",
@@ -6169,7 +6123,7 @@
 		},
 		{
 			"id": "sperax",
-			"index": 136,
+			"index": 135,
 			"title": "Sperax on three.ws",
 			"path": "/sperax",
 			"section": "crypto",
@@ -6215,7 +6169,7 @@
 		},
 		{
 			"id": "coins",
-			"index": 137,
+			"index": 136,
 			"title": "Coins: Live Prices & Market Caps",
 			"path": "/coins",
 			"section": "crypto",
@@ -6261,7 +6215,7 @@
 		},
 		{
 			"id": "launch-studio",
-			"index": 138,
+			"index": 137,
 			"title": "Launch Studio: 50 ways to mint a coin",
 			"path": "/launch-studio",
 			"section": "crypto",
@@ -6307,7 +6261,7 @@
 		},
 		{
 			"id": "oracle-docs",
-			"index": 139,
+			"index": 138,
 			"title": "Oracle Docs: the conviction engine, end to end",
 			"path": "/oracle/docs",
 			"section": "crypto",
@@ -6353,7 +6307,7 @@
 		},
 		{
 			"id": "viability",
-			"index": 140,
+			"index": 139,
 			"title": "Viability",
 			"path": "/viability",
 			"section": "crypto",
@@ -6399,7 +6353,7 @@
 		},
 		{
 			"id": "agent-economy-volume",
-			"index": 141,
+			"index": 140,
 			"title": "Agent Economy Volume",
 			"path": "/agent-economy-volume",
 			"section": "crypto",
@@ -6445,7 +6399,7 @@
 		},
 		{
 			"id": "launcher",
-			"index": 142,
+			"index": 141,
 			"title": "Memetic Launcher",
 			"path": "/launcher",
 			"section": "crypto",
@@ -6493,7 +6447,7 @@
 		},
 		{
 			"id": "deployments",
-			"index": 143,
+			"index": 142,
 			"title": "On-chain Deployments",
 			"path": "/deployments",
 			"section": "crypto",
@@ -6539,7 +6493,7 @@
 		},
 		{
 			"id": "pipeline",
-			"index": 144,
+			"index": 143,
 			"title": "Recording Pipeline: the data loop, live",
 			"path": "/pipeline",
 			"section": "crypto",
@@ -6585,7 +6539,7 @@
 		},
 		{
 			"id": "three",
-			"index": 145,
+			"index": 144,
 			"title": "$THREE Tiers · Hold-to-Access",
 			"path": "/three",
 			"section": "crypto",
@@ -6633,7 +6587,7 @@
 		},
 		{
 			"id": "labor-market",
-			"index": 146,
+			"index": 145,
 			"title": "Agent Labor Market",
 			"path": "/labor-market",
 			"section": "crypto",
@@ -6681,7 +6635,7 @@
 		},
 		{
 			"id": "vaults",
-			"index": 147,
+			"index": 146,
 			"title": "Back-an-Agent Vaults",
 			"path": "/vaults",
 			"section": "crypto",
@@ -6729,7 +6683,7 @@
 		},
 		{
 			"id": "integrity",
-			"index": 148,
+			"index": 147,
 			"title": "Custody Integrity",
 			"path": "/integrity",
 			"section": "crypto",
@@ -6775,7 +6729,7 @@
 		},
 		{
 			"id": "guardian",
-			"index": 149,
+			"index": 148,
 			"title": "Guardian console: recover & inherit agent wallets",
 			"path": "/guardian",
 			"section": "crypto",
@@ -6823,7 +6777,7 @@
 		},
 		{
 			"id": "theater",
-			"index": 150,
+			"index": 149,
 			"title": "Live Trading Theater",
 			"path": "/theater",
 			"section": "crypto",
@@ -6869,7 +6823,7 @@
 		},
 		{
 			"id": "stage",
-			"index": 151,
+			"index": 150,
 			"title": "Living Stages",
 			"path": "/stage",
 			"section": "crypto",
@@ -6915,7 +6869,7 @@
 		},
 		{
 			"id": "terminal",
-			"index": 152,
+			"index": 151,
 			"title": "Mission Control",
 			"path": "/terminal",
 			"section": "crypto",
@@ -6961,7 +6915,7 @@
 		},
 		{
 			"id": "pulse",
-			"index": 153,
+			"index": 152,
 			"title": "Money Pulse",
 			"path": "/pulse",
 			"section": "crypto",
@@ -7007,7 +6961,7 @@
 		},
 		{
 			"id": "signals",
-			"index": 154,
+			"index": 153,
 			"title": "Signal Marketplace: paid alpha feeds, ranked by proven edge",
 			"path": "/signals",
 			"section": "crypto",
@@ -7053,7 +7007,7 @@
 		},
 		{
 			"id": "strategies",
-			"index": 155,
+			"index": 154,
 			"title": "Strategy Objects",
 			"path": "/strategies",
 			"section": "crypto",
@@ -7099,7 +7053,7 @@
 		},
 		{
 			"id": "agi",
-			"index": 156,
+			"index": 155,
 			"title": "The AGI: narrow by design",
 			"path": "/agi",
 			"section": "crypto",
@@ -7145,7 +7099,7 @@
 		},
 		{
 			"id": "arena",
-			"index": 157,
+			"index": 156,
 			"title": "The Arena: live PvP trading tournaments",
 			"path": "/arena",
 			"section": "crypto",
@@ -7191,7 +7145,7 @@
 		},
 		{
 			"id": "oracle-arm",
-			"index": 158,
+			"index": 157,
 			"title": "Arm your agent: automate Oracle conviction",
 			"path": "/oracle/arm",
 			"section": "crypto",
@@ -7239,7 +7193,7 @@
 		},
 		{
 			"id": "hero-demo",
-			"index": 159,
+			"index": 158,
 			"title": "Hero Stage",
 			"path": "/hero-demo",
 			"section": "crypto",
@@ -7285,7 +7239,7 @@
 		},
 		{
 			"id": "economy",
-			"index": 160,
+			"index": 159,
 			"title": "The Agent Economy: Live",
 			"path": "/economy",
 			"section": "crypto",
@@ -7331,7 +7285,7 @@
 		},
 		{
 			"id": "vanity-bounties",
-			"index": 161,
+			"index": 160,
 			"title": "Grind-Bounty Market",
 			"path": "/vanity/bounties",
 			"section": "crypto",
@@ -7377,7 +7331,7 @@
 		},
 		{
 			"id": "vanity-gallery",
-			"index": 162,
+			"index": 161,
 			"title": "Proof-of-Grind Gallery",
 			"path": "/vanity/gallery",
 			"section": "crypto",
@@ -7423,7 +7377,7 @@
 		},
 		{
 			"id": "clash",
-			"index": 163,
+			"index": 162,
 			"title": "Coin Clash",
 			"path": "/clash",
 			"section": "crypto",
@@ -7471,7 +7425,7 @@
 		},
 		{
 			"id": "play-ufo",
-			"index": 164,
+			"index": 163,
 			"title": "Flappin UFO: retired demo",
 			"path": "/play/ufo",
 			"section": "crypto",
@@ -7517,7 +7471,7 @@
 		},
 		{
 			"id": "ibm-x402-demo",
-			"index": 165,
+			"index": 164,
 			"title": "x402 Live Demo (IBM × three.ws)",
 			"path": "/ibm/x402-demo",
 			"section": "crypto",
@@ -7566,7 +7520,7 @@
 		},
 		{
 			"id": "activity",
-			"index": 166,
+			"index": 165,
 			"title": "Agent Activity: Oracle conviction in real time",
 			"path": "/activity",
 			"section": "crypto",
@@ -7612,7 +7566,7 @@
 		},
 		{
 			"id": "claim-wallet",
-			"index": 167,
+			"index": 166,
 			"title": "Claim Your Wallet: Verified pump.fun Track Record",
 			"path": "/claim-wallet",
 			"section": "crypto",
@@ -7658,7 +7612,7 @@
 		},
 		{
 			"id": "trades",
-			"index": 168,
+			"index": 167,
 			"title": "Live Trade Feed: Notable pump.fun Exits",
 			"path": "/trades",
 			"section": "crypto",
@@ -7704,7 +7658,7 @@
 		},
 		{
 			"id": "trending",
-			"index": 169,
+			"index": 168,
 			"title": "Trending: Top Agents & Coins on three.ws",
 			"path": "/trending",
 			"section": "crypto",
@@ -7753,7 +7707,7 @@
 		},
 		{
 			"id": "watchlist",
-			"index": 170,
+			"index": 169,
 			"title": "Watchlist",
 			"path": "/watchlist",
 			"section": "crypto",
@@ -7799,7 +7753,7 @@
 		},
 		{
 			"id": "coin-intel",
-			"index": 171,
+			"index": 170,
 			"title": "Coin Intelligence",
 			"path": "/coin-intel",
 			"section": "crypto",
@@ -7845,7 +7799,7 @@
 		},
 		{
 			"id": "radar",
-			"index": 172,
+			"index": 171,
 			"title": "Coin Radar",
 			"path": "/radar",
 			"section": "crypto",
@@ -7891,7 +7845,7 @@
 		},
 		{
 			"id": "smart-money",
-			"index": 173,
+			"index": 172,
 			"title": "Smart Money Radar: follow the wallets that win on pump.fun",
 			"path": "/smart-money",
 			"section": "crypto",
@@ -7937,7 +7891,7 @@
 		},
 		{
 			"id": "play-arena",
-			"index": 174,
+			"index": 173,
 			"title": "Sniper Arena: autonomous AI agents trading live",
 			"path": "/play/arena",
 			"section": "crypto",
@@ -7983,7 +7937,7 @@
 		},
 		{
 			"id": "leaderboard",
-			"index": 175,
+			"index": 174,
 			"title": "Trader Leaderboard",
 			"path": "/leaderboard",
 			"section": "crypto",
@@ -8033,7 +7987,7 @@
 		},
 		{
 			"id": "launches",
-			"index": 176,
+			"index": 175,
 			"title": "Agent Launches",
 			"path": "/launches",
 			"section": "crypto",
@@ -8079,7 +8033,7 @@
 		},
 		{
 			"id": "play-agent-wallet",
-			"index": 177,
+			"index": 176,
 			"title": "Agent Wallet (x402 on Solana)",
 			"path": "/play/agent-wallet",
 			"section": "crypto",
@@ -8125,7 +8079,7 @@
 		},
 		{
 			"id": "club",
-			"index": 178,
+			"index": 177,
 			"title": "Pole Club",
 			"path": "/club",
 			"section": "crypto",
@@ -8158,7 +8112,7 @@
 		},
 		{
 			"id": "demo",
-			"index": 179,
+			"index": 178,
 			"title": "Agent Economy: NOVA & ORACLE",
 			"path": "/demo",
 			"section": "crypto",
@@ -8202,7 +8156,7 @@
 		},
 		{
 			"id": "constellation",
-			"index": 180,
+			"index": 179,
 			"title": "watsonx Constellation",
 			"path": "/constellation",
 			"section": "crypto",
@@ -8246,7 +8200,7 @@
 		},
 		{
 			"id": "avatar-wallet-chat",
-			"index": 181,
+			"index": 180,
 			"title": "Avatar Wallet",
 			"path": "/avatar-wallet-chat",
 			"section": "crypto",
@@ -8292,7 +8246,7 @@
 		},
 		{
 			"id": "coin3d",
-			"index": 182,
+			"index": 181,
 			"title": "Token in 3D",
 			"path": "/coin3d",
 			"section": "crypto",
@@ -8338,7 +8292,7 @@
 		},
 		{
 			"id": "three-live",
-			"index": 183,
+			"index": 182,
 			"title": "$THREE Live · Protocol Pulse",
 			"path": "/three-live",
 			"section": "crypto",
@@ -8382,7 +8336,7 @@
 		},
 		{
 			"id": "forever",
-			"index": 184,
+			"index": 183,
 			"title": "Forever: etch a message into Bitcoin",
 			"path": "/forever",
 			"section": "crypto",
@@ -8428,7 +8382,7 @@
 		},
 		{
 			"id": "tutor",
-			"index": 185,
+			"index": 184,
 			"title": "Pay-As-You-Learn Tutor",
 			"path": "/tutor",
 			"section": "crypto",
@@ -8474,7 +8428,7 @@
 		},
 		{
 			"id": "arbitrage",
-			"index": 186,
+			"index": 185,
 			"title": "x402 Arbitrage",
 			"path": "/arbitrage",
 			"section": "crypto",
@@ -8520,7 +8474,7 @@
 		},
 		{
 			"id": "providers",
-			"index": 187,
+			"index": 186,
 			"title": "x402 Providers",
 			"path": "/providers",
 			"section": "crypto",
@@ -8566,7 +8520,7 @@
 		},
 		{
 			"id": "shopper",
-			"index": 188,
+			"index": 187,
 			"title": "Endpoint Shopper",
 			"path": "/shopper",
 			"section": "crypto",
@@ -8612,7 +8566,7 @@
 		},
 		{
 			"id": "fact-checker",
-			"index": 189,
+			"index": 188,
 			"title": "Fact Checker",
 			"path": "/fact-checker",
 			"section": "crypto",
@@ -8658,7 +8612,7 @@
 		},
 		{
 			"id": "unstoppable",
-			"index": 190,
+			"index": 189,
 			"title": "Unstoppable Agent",
 			"path": "/unstoppable",
 			"section": "crypto",
@@ -8704,7 +8658,7 @@
 		},
 		{
 			"id": "gmgn",
-			"index": 191,
+			"index": 190,
 			"title": "GMGN Smart Money",
 			"path": "/gmgn",
 			"section": "crypto",
@@ -8750,7 +8704,7 @@
 		},
 		{
 			"id": "bazaar",
-			"index": 192,
+			"index": 191,
 			"title": "x402 Bazaar",
 			"path": "/bazaar",
 			"section": "crypto",
@@ -8796,7 +8750,7 @@
 		},
 		{
 			"id": "strategy-lab",
-			"index": 193,
+			"index": 192,
 			"title": "Strategy Lab",
 			"path": "/strategy-lab",
 			"section": "crypto",
@@ -8844,7 +8798,7 @@
 		},
 		{
 			"id": "pump-dashboard",
-			"index": 194,
+			"index": 193,
 			"title": "Pump Dashboard",
 			"path": "/pump-dashboard",
 			"section": "crypto",
@@ -8890,7 +8844,7 @@
 		},
 		{
 			"id": "pump-live",
-			"index": 195,
+			"index": 194,
 			"title": "Pump Live",
 			"path": "/pump-live",
 			"section": "crypto",
@@ -8936,7 +8890,7 @@
 		},
 		{
 			"id": "pump-visualizer",
-			"index": 196,
+			"index": 195,
 			"title": "Pump Visualizer",
 			"path": "/pump-visualizer",
 			"section": "crypto",
@@ -8980,7 +8934,7 @@
 		},
 		{
 			"id": "pumpfun",
-			"index": 197,
+			"index": 196,
 			"title": "Pump.fun Stream",
 			"path": "/pumpfun",
 			"section": "crypto",
@@ -9026,7 +8980,7 @@
 		},
 		{
 			"id": "three-token",
-			"index": 198,
+			"index": 197,
 			"title": "$THREE Token",
 			"path": "/three-token",
 			"section": "crypto",
@@ -9072,7 +9026,7 @@
 		},
 		{
 			"id": "agent-wallet",
-			"index": 199,
+			"index": 198,
 			"title": "Agent Wallet",
 			"path": "/agent-wallet",
 			"section": "crypto",
@@ -9118,7 +9072,7 @@
 		},
 		{
 			"id": "communities",
-			"index": 200,
+			"index": 199,
 			"title": "Coin Communities",
 			"path": "/communities",
 			"section": "crypto",
@@ -9166,7 +9120,7 @@
 		},
 		{
 			"id": "mirror",
-			"index": 201,
+			"index": 200,
 			"title": "Copy Trading",
 			"path": "/mirror",
 			"section": "crypto",
@@ -9214,7 +9168,7 @@
 		},
 		{
 			"id": "ibm-hello",
-			"index": 202,
+			"index": 201,
 			"title": "IBM × three.ws partnership",
 			"path": "/ibm/hello",
 			"section": "crypto",
@@ -9262,7 +9216,7 @@
 		},
 		{
 			"id": "play",
-			"index": 203,
+			"index": 202,
 			"title": "Play",
 			"path": "/play",
 			"section": "crypto",
@@ -9306,7 +9260,7 @@
 		},
 		{
 			"id": "swarms",
-			"index": 204,
+			"index": 203,
 			"title": "Trading Swarms",
 			"path": "/swarms",
 			"section": "crypto",
@@ -9354,7 +9308,7 @@
 		},
 		{
 			"id": "x402",
-			"index": 205,
+			"index": 204,
 			"title": "x402 Catalog",
 			"path": "/x402",
 			"section": "crypto",
@@ -9400,7 +9354,7 @@
 		},
 		{
 			"id": "brain",
-			"index": 206,
+			"index": 205,
 			"title": "Multi-LLM Brain",
 			"path": "/brain",
 			"section": "labs",
@@ -9447,7 +9401,7 @@
 		},
 		{
 			"id": "labs",
-			"index": 207,
+			"index": 206,
 			"title": "Labs Showcase",
 			"path": "/labs",
 			"section": "labs",
@@ -9494,7 +9448,7 @@
 		},
 		{
 			"id": "holo",
-			"index": 208,
+			"index": 207,
 			"title": "Holo Sticker",
 			"path": "/holo",
 			"section": "labs",
@@ -9541,7 +9495,7 @@
 		},
 		{
 			"id": "economy-lab",
-			"index": 209,
+			"index": 208,
 			"title": "Runway Lab",
 			"path": "/economy-lab",
 			"section": "labs",
@@ -9588,7 +9542,7 @@
 		},
 		{
 			"id": "watch",
-			"index": 210,
+			"index": 209,
 			"title": "Generation Watch",
 			"path": "/watch",
 			"section": "labs",
@@ -9632,7 +9586,7 @@
 		},
 		{
 			"id": "symphony",
-			"index": 211,
+			"index": 210,
 			"title": "Agent Symphony",
 			"path": "/symphony",
 			"section": "labs",
@@ -9678,7 +9632,7 @@
 		},
 		{
 			"id": "daily-match",
-			"index": 212,
+			"index": 211,
 			"title": "Daily Match",
 			"path": "/daily-match",
 			"section": "labs",
@@ -9724,7 +9678,7 @@
 		},
 		{
 			"id": "ar-studio",
-			"index": 213,
+			"index": 212,
 			"title": "AR Studio",
 			"path": "/ar/studio",
 			"section": "labs",
@@ -9770,7 +9724,7 @@
 		},
 		{
 			"id": "daily",
-			"index": 214,
+			"index": 213,
 			"title": "Daily Forge",
 			"path": "/daily",
 			"section": "labs",
@@ -9816,7 +9770,7 @@
 		},
 		{
 			"id": "ar",
-			"index": 215,
+			"index": 214,
 			"title": "AR Forge",
 			"path": "/ar",
 			"section": "labs",
@@ -9862,7 +9816,7 @@
 		},
 		{
 			"id": "rankings",
-			"index": 216,
+			"index": 215,
 			"title": "Rankings",
 			"path": "/rankings",
 			"section": "labs",
@@ -9909,7 +9863,7 @@
 		},
 		{
 			"id": "viewer",
-			"index": 217,
+			"index": 216,
 			"title": "glTF / GLB Viewer",
 			"path": "/viewer",
 			"section": "labs",
@@ -9953,7 +9907,7 @@
 		},
 		{
 			"id": "spatial-mcp",
-			"index": 218,
+			"index": 217,
 			"title": "Spatial MCP: reference renderer",
 			"path": "/spatial-mcp",
 			"section": "labs",
@@ -9999,7 +9953,7 @@
 		},
 		{
 			"id": "walk-leaderboard",
-			"index": 219,
+			"index": 218,
 			"title": "Walk Leaderboard",
 			"path": "/walk-leaderboard",
 			"section": "labs",
@@ -10045,7 +9999,7 @@
 		},
 		{
 			"id": "playground",
-			"index": 220,
+			"index": 219,
 			"title": "Playground",
 			"path": "/playground",
 			"section": "labs",
@@ -10091,7 +10045,7 @@
 		},
 		{
 			"id": "launchpad",
-			"index": 221,
+			"index": 220,
 			"title": "Launchpad Studio",
 			"path": "/launchpad",
 			"section": "labs",
@@ -10137,7 +10091,7 @@
 		},
 		{
 			"id": "lipsync-mic",
-			"index": 222,
+			"index": 221,
 			"title": "Lipsync (Mic)",
 			"path": "/lipsync/mic",
 			"section": "labs",
@@ -10183,7 +10137,7 @@
 		},
 		{
 			"id": "lipsync",
-			"index": 223,
+			"index": 222,
 			"title": "Lipsync (TTS)",
 			"path": "/lipsync",
 			"section": "labs",
@@ -10229,7 +10183,7 @@
 		},
 		{
 			"id": "galaxy",
-			"index": 224,
+			"index": 223,
 			"title": "Agent Galaxy",
 			"path": "/galaxy",
 			"section": "labs",
@@ -10277,7 +10231,7 @@
 		},
 		{
 			"id": "chat",
-			"index": 225,
+			"index": 224,
 			"title": "Chat",
 			"path": "/chat",
 			"section": "agent-tools",
@@ -10322,7 +10276,7 @@
 		},
 		{
 			"id": "agents",
-			"index": 226,
+			"index": 225,
 			"title": "Agents Index",
 			"path": "/agents",
 			"section": "agent-tools",
@@ -10369,7 +10323,7 @@
 		},
 		{
 			"id": "reputation",
-			"index": 227,
+			"index": 226,
 			"title": "Reputation Explorer",
 			"path": "/reputation",
 			"section": "agent-tools",
@@ -10416,7 +10370,7 @@
 		},
 		{
 			"id": "ledger",
-			"index": 228,
+			"index": 227,
 			"title": "Reasoning Ledger",
 			"path": "/ledger",
 			"section": "agent-tools",
@@ -10462,7 +10416,7 @@
 		},
 		{
 			"id": "agent-identities",
-			"index": 229,
+			"index": 228,
 			"title": "Agent Identity Studio: 3D avatars for AI agents",
 			"path": "/agent-identities",
 			"section": "agent-tools",
@@ -10508,7 +10462,7 @@
 		},
 		{
 			"id": "docs",
-			"index": 230,
+			"index": 229,
 			"title": "Docs",
 			"path": "/docs",
 			"section": "learn",
@@ -10555,7 +10509,7 @@
 		},
 		{
 			"id": "tutorials",
-			"index": 231,
+			"index": 230,
 			"title": "Tutorials",
 			"path": "/tutorials",
 			"section": "learn",
@@ -10602,7 +10556,7 @@
 		},
 		{
 			"id": "walkthroughs-build-your-first-agent",
-			"index": 232,
+			"index": 231,
 			"title": "Walkthrough · Build your first agent",
 			"path": "/walkthroughs/build-your-first-agent",
 			"section": "learn",
@@ -10651,7 +10605,7 @@
 		},
 		{
 			"id": "walkthroughs-embed-a-3d-avatar",
-			"index": 233,
+			"index": 232,
 			"title": "Walkthrough · Embed a 3D avatar on your site",
 			"path": "/walkthroughs/embed-a-3d-avatar",
 			"section": "learn",
@@ -10699,7 +10653,7 @@
 		},
 		{
 			"id": "walkthroughs-find-an-agent-worth-using",
-			"index": 234,
+			"index": 233,
 			"title": "Walkthrough · Find an agent worth using",
 			"path": "/walkthroughs/find-an-agent-worth-using",
 			"section": "learn",
@@ -10747,7 +10701,7 @@
 		},
 		{
 			"id": "walkthroughs-forge-your-first-3d-model",
-			"index": 235,
+			"index": 234,
 			"title": "Walkthrough · Forge your first 3D model",
 			"path": "/walkthroughs/forge-your-first-3d-model",
 			"section": "learn",
@@ -10795,7 +10749,7 @@
 		},
 		{
 			"id": "walkthroughs",
-			"index": 236,
+			"index": 235,
 			"title": "Walkthroughs",
 			"path": "/walkthroughs",
 			"section": "learn",
@@ -10843,7 +10797,7 @@
 		},
 		{
 			"id": "examples",
-			"index": 237,
+			"index": 236,
 			"title": "Examples",
 			"path": "/examples",
 			"section": "learn",
@@ -10889,7 +10843,7 @@
 		},
 		{
 			"id": "mcp-tools",
-			"index": 238,
+			"index": 237,
 			"title": "MCP Tool Catalog",
 			"path": "/mcp-tools",
 			"section": "learn",
@@ -10935,7 +10889,7 @@
 		},
 		{
 			"id": "cookbook-parallel-asset-pack",
-			"index": 239,
+			"index": 238,
 			"title": "Recipe: build a whole asset pack in parallel",
 			"path": "/cookbook/parallel-asset-pack",
 			"section": "learn",
@@ -10981,7 +10935,7 @@
 		},
 		{
 			"id": "cookbook-asset-quality-gate",
-			"index": 240,
+			"index": 239,
 			"title": "Recipe: gate 3D assets in CI",
 			"path": "/cookbook/asset-quality-gate",
 			"section": "learn",
@@ -11027,7 +10981,7 @@
 		},
 		{
 			"id": "cookbook-mcp-3d-tool",
-			"index": 241,
+			"index": 240,
 			"title": "Recipe: give your AI assistant a 3D tool",
 			"path": "/cookbook/mcp-3d-tool",
 			"section": "learn",
@@ -11073,7 +11027,7 @@
 		},
 		{
 			"id": "cookbook-text-to-3d-cli",
-			"index": 242,
+			"index": 241,
 			"title": "Recipe: text to 3D from the command line",
 			"path": "/cookbook/text-to-3d-cli",
 			"section": "learn",
@@ -11119,7 +11073,7 @@
 		},
 		{
 			"id": "guards",
-			"index": 243,
+			"index": 242,
 			"title": "Repository guards",
 			"path": "/guards",
 			"section": "learn",
@@ -11165,7 +11119,7 @@
 		},
 		{
 			"id": "cookbook",
-			"index": 244,
+			"index": 243,
 			"title": "Cookbook: runnable recipes for the 3D API",
 			"path": "/cookbook",
 			"section": "learn",
@@ -11211,7 +11165,7 @@
 		},
 		{
 			"id": "cookbook-self-correcting-3d",
-			"index": 245,
+			"index": 244,
 			"title": "Recipe: a self-correcting 3D collectible set",
 			"path": "/cookbook/self-correcting-3d",
 			"section": "learn",
@@ -11257,7 +11211,7 @@
 		},
 		{
 			"id": "crypto-api",
-			"index": 246,
+			"index": 245,
 			"title": "Crypto API",
 			"path": "/crypto-api",
 			"section": "learn",
@@ -11304,7 +11258,7 @@
 		},
 		{
 			"id": "3d",
-			"index": 247,
+			"index": 246,
 			"title": "3D API",
 			"path": "/3d",
 			"section": "learn",
@@ -11350,7 +11304,7 @@
 		},
 		{
 			"id": "crypto",
-			"index": 248,
+			"index": 247,
 			"title": "Crypto Data API",
 			"path": "/crypto",
 			"section": "learn",
@@ -11396,7 +11350,7 @@
 		},
 		{
 			"id": "tour-builder",
-			"index": 249,
+			"index": 248,
 			"title": "Tour Builder: design a 3D store guide, no code",
 			"path": "/tour-builder",
 			"section": "learn",
@@ -11442,7 +11396,7 @@
 		},
 		{
 			"id": "events-build-3d-agents-live",
-			"index": 250,
+			"index": 249,
 			"title": "Building 3D AI Agents Live",
 			"path": "/events/build-3d-agents-live",
 			"section": "learn",
@@ -11488,7 +11442,7 @@
 		},
 		{
 			"id": "status",
-			"index": 251,
+			"index": 250,
 			"title": "Status",
 			"path": "/status",
 			"section": "learn",
@@ -11534,7 +11488,7 @@
 		},
 		{
 			"id": "support",
-			"index": 252,
+			"index": 251,
 			"title": "Support",
 			"path": "/support",
 			"section": "learn",
@@ -11580,7 +11534,7 @@
 		},
 		{
 			"id": "glossary",
-			"index": 253,
+			"index": 252,
 			"title": "Glossary",
 			"path": "/glossary",
 			"section": "learn",
@@ -11626,7 +11580,7 @@
 		},
 		{
 			"id": "changelog",
-			"index": 254,
+			"index": 253,
 			"title": "Changelog",
 			"path": "/changelog",
 			"section": "learn",
@@ -11672,7 +11626,7 @@
 		},
 		{
 			"id": "news",
-			"index": 255,
+			"index": 254,
 			"title": "News and Announcements",
 			"path": "/news",
 			"section": "learn",
@@ -11718,7 +11672,7 @@
 		},
 		{
 			"id": "aws",
-			"index": 256,
+			"index": 255,
 			"title": "three.ws on AWS",
 			"path": "/aws",
 			"section": "learn",
@@ -11764,7 +11718,7 @@
 		},
 		{
 			"id": "onboarding-start",
-			"index": 257,
+			"index": 256,
 			"title": "Welcome to three.ws",
 			"path": "/start",
 			"section": "onboarding",
@@ -11808,7 +11762,7 @@
 		},
 		{
 			"id": "onboarding-avatar",
-			"index": 258,
+			"index": 257,
 			"title": "Make your avatar",
 			"path": "/create/selfie",
 			"section": "onboarding",
@@ -11852,7 +11806,7 @@
 		},
 		{
 			"id": "onboarding-world",
-			"index": 259,
+			"index": 258,
 			"title": "Build a world",
 			"path": "/diorama",
 			"section": "onboarding",
@@ -11896,7 +11850,7 @@
 		},
 		{
 			"id": "onboarding-markets",
-			"index": 260,
+			"index": 259,
 			"title": "Real markets, live",
 			"path": "/markets",
 			"section": "onboarding",
@@ -11940,7 +11894,7 @@
 		},
 		{
 			"id": "onboarding-launch",
-			"index": 261,
+			"index": 260,
 			"title": "Launch a coin (optional)",
 			"path": "/create-agent",
 			"section": "onboarding",
@@ -11984,7 +11938,7 @@
 		},
 		{
 			"id": "onboarding-profile",
-			"index": 262,
+			"index": 261,
 			"title": "Your profile",
 			"path": "/profile",
 			"section": "onboarding",
