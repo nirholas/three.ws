@@ -17,7 +17,7 @@
 //   • first call fails (non-2xx) the key is released so the retry can run
 // A request without the header is untouched.
 
-import { json, readJson } from './http.js';
+import { json, readBody } from './http.js';
 import {
 	IDEMPOTENCY_KEY_MAX,
 	IDEMPOTENCY_TTL_S,
@@ -105,10 +105,27 @@ export async function withForgeIdempotency(req, res, { scope, caller, run }) {
 	}
 	if (!key) return run();
 
-	// Read the body once and leave it on req.body: readBody() rebuilds the same
-	// bytes from req.body, so the wrapped handler's own readJson sees it intact.
-	const body = await readJson(req, BODY_LIMIT).catch(() => null);
-	if (body === null || typeof body !== 'object') return run();
+	// Read the body once, and leave the request so the wrapped handler can read
+	// exactly the same thing again: the bytes go on req.rawBody, which readBody()
+	// replays, and a read that failed (too large, a stream error) is kept on
+	// req.bodyReadError, which readBody() raises again. Without this a raw stream
+	// (local dev, serverless) arrives at the handler already drained, and a body
+	// that is malformed or too large reads as empty or never finishes.
+	let raw;
+	try {
+		raw = await readBody(req, BODY_LIMIT);
+	} catch (err) {
+		req.bodyReadError = err;
+		return run();
+	}
+	req.rawBody = raw;
+	let body;
+	try {
+		body = JSON.parse(raw.toString('utf8'));
+	} catch {
+		return run();
+	}
+	if (!body || typeof body !== 'object' || Array.isArray(body)) return run();
 	req.body = body;
 
 	const who = typeof caller === 'function' ? await caller() : caller;

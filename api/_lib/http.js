@@ -392,6 +392,10 @@ export async function readForm(req, limit = 1_000_000) {
 }
 
 export function readBody(req, limit) {
+	// A wrapper that already tried to read this request (forge-idempotency.js)
+	// and failed leaves the failure here, so the handler gets the same 413 or
+	// stream error instead of waiting on a stream that was already consumed.
+	if (req.bodyReadError) return Promise.reject(req.bodyReadError);
 	// The Cloud Run server (server/index.mjs) pre-parses JSON / urlencoded / text /
 	// octet-stream bodies through Express body-parser middleware ahead of every
 	// handler, fully draining the raw request stream in the process, and stores the

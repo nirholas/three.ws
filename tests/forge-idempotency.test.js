@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
-import { json } from '../api/_lib/http.js';
+import { Readable } from 'node:stream';
+import { json, readJson, readBody } from '../api/_lib/http.js';
 
 // POST /api/forge needs an account (api/_lib/creator-account.js). These tests
 // exercise what happens past that gate, so the caller is a signed-in account.
@@ -138,6 +139,69 @@ describe('withForgeIdempotency', async () => {
 		await a.done;
 		expect(runs).toBe(1);
 		expect(a.res.getHeader('idempotent-replayed')).toBeUndefined();
+	});
+
+	// Without a pre-parsing server (local dev, serverless, tests) the request is a
+	// raw stream. The wrapper reads it to fingerprint the body; whatever it read,
+	// the wrapped handler must be able to read the same thing again and answer,
+	// never wait on a stream that was already drained.
+	function streamReq(raw) {
+		const req = Readable.from([Buffer.from(raw)]);
+		req.method = 'POST';
+		req.url = '/api/forge';
+		req.headers = { host: 'three.ws', 'content-type': 'application/json', 'idempotency-key': randomUUID() };
+		req.socket = { remoteAddress: '203.0.113.7' };
+		return req;
+	}
+	const within = (p) => Promise.race([p, new Promise((r) => setTimeout(() => r('hung'), 2000))]);
+
+	const OVERSIZED = JSON.stringify({ prompt: 'a teapot', pad: 'x'.repeat(9000) });
+	for (const [label, raw, expected] of [
+		['malformed JSON', '{"prompt": "a teapot",', '{"prompt": "a teapot",'],
+		['a JSON array', '["a teapot"]', '["a teapot"]'],
+		['an oversized body', OVERSIZED, 413],
+	]) {
+		it(`hands ${label} on a raw stream to the handler intact`, async () => {
+			const a = makeRes();
+			const req = streamReq(raw);
+			const outcome = await within(
+				withForgeIdempotency(req, a.res, {
+					scope: 'generate',
+					caller: 'ip:203.0.113.7',
+					run: async () => {
+						const read = await readBody(req, 8_000).then(
+							(buf) => buf.toString('utf8'),
+							(err) => err.status,
+						);
+						json(a.res, 200, { read });
+					},
+				}).then(() => a.done),
+			);
+			expect(outcome).not.toBe('hung');
+			expect(outcome.body.read).toBe(expected);
+		});
+	}
+
+	it('a valid JSON body on a raw stream is fingerprinted and still readable by the handler', async () => {
+		const key = randomUUID();
+		const reads = [];
+		for (const n of [1, 2]) {
+			const a = makeRes();
+			const req = streamReq(JSON.stringify({ prompt: 'a teapot' }));
+			req.headers['idempotency-key'] = key;
+			await withForgeIdempotency(req, a.res, {
+				scope: 'generate',
+				caller: 'ip:203.0.113.7',
+				run: async () => {
+					const body = await readJson(req, 8_000);
+					reads.push(body.prompt);
+					json(a.res, 200, { job_id: `job-${n}` });
+				},
+			});
+			const out = await a.done;
+			expect(out.body.job_id).toBe('job-1');
+		}
+		expect(reads).toEqual(['a teapot']);
 	});
 });
 
