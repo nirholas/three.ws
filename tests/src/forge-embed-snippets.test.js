@@ -62,7 +62,7 @@ describe('buildPageAgentSnippet — "add to your agent"', () => {
 	it('uses the real @three-ws/page-agent AvatarStage/SpeechNarrator custom-avatar contract', () => {
 		const snippet = buildPageAgentSnippet(GLB, TITLE);
 		expect(snippet).toContain("import { AvatarStage, SpeechNarrator } from '@three-ws/page-agent'");
-		expect(snippet).toContain(`stage.load('${GLB}'`);
+		expect(snippet).toContain(`stage.load("${GLB}"`);
 		expect(snippet).toContain('new SpeechNarrator(stage)');
 		expect(snippet).toContain(TITLE);
 	});
@@ -72,10 +72,12 @@ describe('buildPageAgentSnippet — "add to your agent"', () => {
 		expect(snippet).toContain('Your agent');
 	});
 
-	it('escapes HTML-unsafe characters in the title', () => {
+	it('keeps markup in the title from closing the inline script', () => {
 		const snippet = buildPageAgentSnippet(GLB, '<script>alert(1)</script>');
 		expect(snippet).not.toContain('<script>alert(1)</script>');
-		expect(snippet).toContain('&lt;script&gt;');
+		// A JavaScript string escape, not an HTML entity: the spoken line must
+		// read the title as written (tests/src/forge-embed-snippets-escaping.test.js).
+		expect(snippet).toContain('\\u003cscript>');
 	});
 });
 
@@ -83,7 +85,7 @@ describe('buildWalkCompanionSnippet — "add to your site"', () => {
 	it('uses the real @three-ws/walk createWalkCompanion custom-roster contract', () => {
 		const snippet = buildWalkCompanionSnippet(GLB, TITLE);
 		expect(snippet).toContain("import { createWalkCompanion } from '@three-ws/walk'");
-		expect(snippet).toContain(`asset: '${GLB}'`);
+		expect(snippet).toContain(`asset: "${GLB}"`);
 		// Absolute-URL roster entries use source:'static' (resolveAvatarUrl in
 		// walk-sdk/src/roster.js passes an absolute asset URL through untouched) —
 		// source:'api' would instead resolve against /api/avatars/<id>/glb, which

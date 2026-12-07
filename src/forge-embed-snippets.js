@@ -17,14 +17,16 @@
 //                     mode: no chat chrome, just the framed, orbitable model.
 
 import { buildEmbedCredit } from '../api/_lib/embed.js';
+import { truncateChars } from '../api/_lib/safe-text.js';
 
 const ORIGIN = 'https://three.ws';
 const MODEL_VIEWER_CDN =
 	'https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js';
 // Major-version CDN channel (specs/EMBED_SPEC.md): follows minor/patch
 // releases automatically without pinning exact bytes like a demo snippet
-// would ("latest" is explicitly demo-only per that spec).
-const AGENT_3D_CDN = `${ORIGIN}/agent-3d/0/agent-3d.js`;
+// would ("latest" is explicitly demo-only per that spec). The major is the
+// root package.json's (1.x); /agent-3d/0/ never existed and answers 404.
+const AGENT_3D_CDN = `${ORIGIN}/agent-3d/1/agent-3d.js`;
 
 export const EMBED_SIZES = [
 	{ id: 'wide', label: '16 : 9', w: 640, h: 360, ratio: '16 / 9' },
@@ -34,6 +36,31 @@ export const EMBED_SIZES = [
 
 export function embedSize(sizeId) {
 	return EMBED_SIZES.find((s) => s.id === sizeId) || EMBED_SIZES[0];
+}
+
+// The stage behind the model. `dark` is what every snippet shipped before the
+// option existed, so it stays the default and adds nothing to the iframe URL.
+// `transparent` lets the host page show through; `light` suits white sites.
+// pages/forge-embed.html reads the same `bg` values.
+export const EMBED_BACKGROUNDS = [
+	{ id: 'dark', label: 'Dark', color: '#0b0b0b' },
+	{ id: 'light', label: 'Light', color: '#f4f4f5' },
+	{ id: 'transparent', label: 'Transparent', color: 'transparent' },
+];
+
+export function embedBackground(bgId) {
+	return EMBED_BACKGROUNDS.find((b) => b.id === bgId) || EMBED_BACKGROUNDS[0];
+}
+
+// A JavaScript string literal for text pasted inside an inline <script>.
+// JSON.stringify handles quotes, backslashes, newlines and lone surrogates;
+// escaping "<" stops a prompt holding "</script>" from closing the script, and
+// the two line separators are escaped for engines that predate ES2019.
+export function jsString(s) {
+	return JSON.stringify(String(s ?? ''))
+		.replace(/</g, '\\u003c')
+		.replace(/\u2028/g, '\\u2028')
+		.replace(/\u2029/g, '\\u2029');
 }
 
 export function escEmbed(s) {
@@ -54,24 +81,26 @@ export function absoluteGlb(url) {
 	}
 }
 
-function embedQuery(glbUrl, title) {
+function embedQuery(glbUrl, title, bg) {
 	const q = new URLSearchParams({ src: glbUrl });
-	if (title) q.set('title', String(title).slice(0, 120));
+	if (title) q.set('title', truncateChars(title, 120));
+	const b = embedBackground(bg);
+	if (b.id !== 'dark') q.set('bg', b.id);
 	return q.toString();
 }
 
 // Pretty, absolute URL for the copyable snippet + "open standalone" link —
 // resolves via the /forge/embed rewrite in production.
-export function embedPageUrl(glbUrl, title) {
-	return `${ORIGIN}/forge/embed?${embedQuery(glbUrl, title)}`;
+export function embedPageUrl(glbUrl, title, opts = {}) {
+	return `${ORIGIN}/forge/embed?${embedQuery(glbUrl, title, opts.bg)}`;
 }
 
 // Same viewer at the built file path on the *current* origin, so an in-panel
 // live preview renders in local dev and previews too (the clean /forge/embed
 // route is a production rewrite).
-export function embedPreviewUrl(glbUrl, title, origin) {
+export function embedPreviewUrl(glbUrl, title, origin, opts = {}) {
 	const o = origin || (typeof location !== 'undefined' ? location.origin : ORIGIN);
-	return `${o}/forge-embed.html?${embedQuery(glbUrl, title)}`;
+	return `${o}/forge-embed.html?${embedQuery(glbUrl, title, opts.bg)}`;
 }
 
 // The visible credit line under every model snippet: the model's name links to
@@ -86,13 +115,17 @@ export function buildModelCredit(glbUrl, title) {
 	});
 }
 
-export function buildIframeSnippet(glbUrl, title, sizeId) {
+export function buildIframeSnippet(glbUrl, title, sizeId, opts = {}) {
 	const s = embedSize(sizeId);
-	const src = embedPageUrl(glbUrl, title);
+	const b = embedBackground(opts.bg);
+	const src = embedPageUrl(glbUrl, title, { bg: b.id });
+	// A transparent viewer inside an iframe with a colour of its own would
+	// still paint a box, so the frame is told to be clear as well.
+	const clear = b.id === 'transparent' ? ';background:transparent' : '';
 	return (
 		`<iframe src="${escEmbed(src)}"\n` +
 		`        width="${s.w}" height="${s.h}"\n` +
-		`        style="border:0;border-radius:14px;max-width:100%"\n` +
+		`        style="border:0;border-radius:14px;max-width:100%${clear}"\n` +
 		`        allow="xr-spatial-tracking; fullscreen"\n` +
 		`        loading="lazy" title="${escEmbed(title || '3D model forged on three.ws')}">` +
 		`</iframe>\n` +
@@ -100,8 +133,9 @@ export function buildIframeSnippet(glbUrl, title, sizeId) {
 	);
 }
 
-export function buildWebComponentSnippet(glbUrl, title, sizeId) {
+export function buildWebComponentSnippet(glbUrl, title, sizeId, opts = {}) {
 	const s = embedSize(sizeId);
+	const b = embedBackground(opts.bg);
 	const alt = escEmbed(title || '3D model forged on three.ws');
 	return (
 		`<!-- once per page -->\n` +
@@ -116,7 +150,7 @@ export function buildWebComponentSnippet(glbUrl, title, sizeId) {
 		`  environment-image="${ORIGIN}/environments/gallery/env.hdr"\n` +
 		`  exposure="1.5"\n` +
 		`  shadow-intensity="1" shadow-softness="0.9"\n` +
-		`  style="width:${s.w}px;height:${s.h}px;max-width:100%;background:#0b0b0b;border-radius:14px">` +
+		`  style="width:${s.w}px;height:${s.h}px;max-width:100%;background:${b.color};border-radius:14px">` +
 		`\n</model-viewer>\n` +
 		buildModelCredit(glbUrl, title)
 	);
@@ -127,8 +161,9 @@ export function buildWebComponentSnippet(glbUrl, title, sizeId) {
 // (added by prompt 04) opts into the "View in AR" affordance once the
 // consumer's page loads @three-ws/avatar's viewer runtime — the full
 // <agent-3d> monolith already supports AR via WebXR/Quick Look natively.
-export function buildAgentThreeDSnippet(glbUrl, title, sizeId) {
+export function buildAgentThreeDSnippet(glbUrl, title, sizeId, opts = {}) {
 	const s = embedSize(sizeId);
+	const b = embedBackground(opts.bg);
 	const alt = escEmbed(title || '3D model forged on three.ws');
 	return (
 		`<!-- once per page -->\n` +
@@ -138,6 +173,7 @@ export function buildAgentThreeDSnippet(glbUrl, title, sizeId) {
 		`  src="${escEmbed(glbUrl)}"\n` +
 		`  aria-label="${alt}"\n` +
 		`  viewer\n` +
+		`  background="${b.color}"\n` +
 		`  style="display:block;width:${s.w}px;height:${s.h}px;max-width:100%;border-radius:14px;overflow:hidden">` +
 		`\n</agent-3d>\n` +
 		buildModelCredit(glbUrl, title)
@@ -160,18 +196,17 @@ export function buildAgentThreeDSnippet(glbUrl, title, sizeId) {
 // Requires a *rigged* GLB (skeleton + idle/talk clips or ARKit visemes) —
 // the same requirement forge_avatar/rig_mesh already satisfy.
 export function buildPageAgentSnippet(glbUrl, title) {
-	const alt = escEmbed(title || 'Your agent');
-	const url = escEmbed(glbUrl);
+	const name = String(title || '').trim() || 'Your agent';
 	return (
 		`<!-- npm i @three-ws/page-agent three -->\n` +
 		`<div id="guide" style="width:320px;height:420px"></div>\n` +
 		`<script type="module">\n` +
 		`  import { AvatarStage, SpeechNarrator } from '@three-ws/page-agent';\n\n` +
 		`  const stage = new AvatarStage(document.getElementById('guide'), { background: 'transparent' });\n` +
-		`  await stage.load('${url}', { framing: 'upper' });\n\n` +
+		`  await stage.load(${jsString(glbUrl)}, { framing: 'upper' });\n\n` +
 		`  const narrator = new SpeechNarrator(stage);\n` +
 		`  narrator.setAgent({ voice: { lang: 'en-US', rate: 1.0, pitch: 1.0 } });\n` +
-		`  await narrator.speak('Hi — I\\'m ${alt}, forged on three.ws.');\n` +
+		`  await narrator.speak(${jsString(`Hi, I'm ${name}, forged on three.ws.`)});\n` +
 		`</script>`
 	);
 }
@@ -181,8 +216,7 @@ export function buildPageAgentSnippet(glbUrl, title) {
 // custom entry (rig:'shared' retargets idle/walk/wave from the platform's
 // shared clip library, matching forge_avatar/rig_mesh output).
 export function buildWalkCompanionSnippet(glbUrl, title) {
-	const alt = escEmbed(title || 'Your avatar');
-	const url = escEmbed(glbUrl);
+	const name = String(title || '').trim() || 'Your avatar';
 	return (
 		`<!-- npm i @three-ws/walk three -->\n` +
 		`<script type="module">\n` +
@@ -190,8 +224,8 @@ export function buildWalkCompanionSnippet(glbUrl, title) {
 		`  const walk = createWalkCompanion({\n` +
 		`    defaultAvatarId: 'mine',\n` +
 		`    avatars: [{\n` +
-		`      id: 'mine', name: '${alt}', emoji: '✨', category: 'Yours',\n` +
-		`      asset: '${url}', source: 'static', rig: 'shared',\n` +
+		`      id: 'mine', name: ${jsString(name)}, emoji: '✨', category: 'Yours',\n` +
+		`      asset: ${jsString(glbUrl)}, source: 'static', rig: 'shared',\n` +
 		`      clips: { idle: 'idle', walk: 'av-walk-feminine', run: 'av-walk-feminine', wave: 'wave', jump: 'jump' },\n` +
 		`      tags: ['custom'],\n` +
 		`    }],\n` +

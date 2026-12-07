@@ -133,6 +133,33 @@ test.describe('Forge — embed this model panel', () => {
 		await expect(tabs).toHaveCount(5);
 	});
 
+	// Order 143: a site owner can pick the stage behind the model. The iframe
+	// snippet and the live preview both carry it, and it hides for the two
+	// script snippets, which always draw on a clear stage of their own.
+	test('background picker drives the snippet and the live preview', async ({ page }) => {
+		test.setTimeout(120_000);
+		await generateAndOpenEmbed(page);
+
+		const group = page.getByRole('group', { name: 'Background' });
+		await expect(group).toBeVisible();
+		await expect(group.locator('[data-bg="dark"]')).toHaveAttribute('aria-pressed', 'true');
+		await expect(page.locator('#tws-emb-code')).not.toHaveValue(/bg=/);
+
+		await group.locator('[data-bg="transparent"]').click();
+		await expect(group.locator('[data-bg="transparent"]')).toHaveAttribute('aria-pressed', 'true');
+		await expect(page.locator('#tws-emb-code')).toHaveValue(/bg=transparent/);
+		await expect(page.locator('.tws-emb-frame')).toHaveAttribute('src', /bg=transparent/);
+		await expect(page.locator('.tws-emb-preview')).toHaveAttribute('data-bg', 'transparent');
+
+		await page.locator('.tws-emb-tab[data-tab="component"]').click();
+		await expect(page.locator('#tws-emb-code')).toHaveValue(/background:transparent/);
+		await group.locator('[data-bg="light"]').click();
+		await expect(page.locator('#tws-emb-code')).toHaveValue(/background:#f4f4f5/);
+
+		await page.locator('.tws-emb-tab[data-tab="walk"]').click();
+		await expect(group).toBeHidden();
+	});
+
 	test('copy button copies the currently active tab\'s snippet', async ({ page, context }) => {
 		test.setTimeout(120_000);
 		await context.grantPermissions(['clipboard-read', 'clipboard-write']);

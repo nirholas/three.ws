@@ -289,6 +289,11 @@
 				var hideBrand = params.get('brand') === '0';
 
 				// Background: dark (default) | light | transparent.
+				// Chromium paints an opaque canvas behind a frame whose color scheme
+				// differs from its host's, so the dark scheme would put a black box
+				// on a white site. A clear or light stage drops back to the host
+				// default scheme, which is what most pages declare.
+				if (bg === 'transparent' || bg === 'light') document.documentElement.style.colorScheme = 'normal';
 				if (bg === 'transparent') document.body.removeAttribute('data-bg');
 				else if (bg === 'light') document.body.setAttribute('data-bg', 'light');
 				else document.body.setAttribute('data-bg', 'dark');
@@ -340,7 +345,7 @@
 				}
 
 				mv.setAttribute('src', src);
-				if (title) mv.setAttribute('alt', title + ' — forged on three.ws');
+				if (title) mv.setAttribute('alt', title + ', forged on three.ws');
 				var safePoster = safeUrl(poster);
 				if (safePoster) mv.setAttribute('poster', safePoster);
 

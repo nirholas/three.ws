@@ -21,6 +21,7 @@
 import { Modal } from './shared/modal.js';
 import {
 	EMBED_SIZES,
+	EMBED_BACKGROUNDS,
 	embedSize,
 	escEmbed as esc,
 	absoluteGlb,
@@ -42,7 +43,11 @@ const STYLE_ID = 'tws-forge-embed-styles';
 // this panel's `state`, keeping every call site below unchanged.
 const SIZES = EMBED_SIZES;
 
-let state = { sizeId: 'wide', tab: 'iframe', glbUrl: '', title: '' };
+let state = { sizeId: 'wide', bg: 'dark', tab: 'iframe', glbUrl: '', title: '' };
+
+// The page-agent and walk snippets always draw on a clear stage of their own,
+// so the Background choice only applies to the three viewer embeds.
+const BG_TABS = new Set(['iframe', 'component', 'agent3d']);
 
 function size() {
 	return embedSize(state.sizeId);
@@ -53,19 +58,19 @@ function embedPageUrl() {
 }
 
 function previewSrc() {
-	return embedPreviewUrl(state.glbUrl, state.title);
+	return embedPreviewUrl(state.glbUrl, state.title, undefined, { bg: state.bg });
 }
 
 function iframeSnippet() {
-	return buildIframeSnippet(state.glbUrl, state.title, state.sizeId);
+	return buildIframeSnippet(state.glbUrl, state.title, state.sizeId, { bg: state.bg });
 }
 
 function webComponentSnippet() {
-	return buildWebComponentSnippet(state.glbUrl, state.title, state.sizeId);
+	return buildWebComponentSnippet(state.glbUrl, state.title, state.sizeId, { bg: state.bg });
 }
 
 function agentThreeDSnippet() {
-	return buildAgentThreeDSnippet(state.glbUrl, state.title, state.sizeId);
+	return buildAgentThreeDSnippet(state.glbUrl, state.title, state.sizeId, { bg: state.bg });
 }
 
 function pageAgentSnippet() {
@@ -118,10 +123,13 @@ function bodyHtml() {
 		`<button type="button" class="tws-emb-tab" data-tab="${id}" aria-pressed="${state.tab === id}">${label}</button>`;
 	const sizeBtn = (sz) =>
 		`<button type="button" class="tws-emb-size" data-size="${sz.id}" aria-pressed="${state.sizeId === sz.id}">${sz.label}</button>`;
+	const bgBtn = (b) =>
+		`<button type="button" class="tws-emb-bg" data-bg="${b.id}" aria-pressed="${state.bg === b.id}">` +
+		`<span class="tws-emb-swatch tws-emb-swatch--${b.id}" aria-hidden="true"></span>${b.label}</button>`;
 
 	return `
 		<div class="tws-emb">
-			<div class="tws-emb-preview" style="aspect-ratio:${s.ratio}">
+			<div class="tws-emb-preview" data-bg="${state.bg}" style="aspect-ratio:${s.ratio}">
 				<iframe class="tws-emb-frame" src="${esc(previewSrc())}" title="Embed preview"
 					allow="xr-spatial-tracking; fullscreen" loading="lazy"></iframe>
 			</div>
@@ -136,6 +144,9 @@ function bodyHtml() {
 				</div>
 				<div class="tws-emb-seg" role="group" aria-label="Size">
 					${SIZES.map(sizeBtn).join('')}
+				</div>
+				<div class="tws-emb-seg" role="group" aria-label="Background" data-emb-bgs${BG_TABS.has(state.tab) ? '' : ' hidden'}>
+					${EMBED_BACKGROUNDS.map(bgBtn).join('')}
 				</div>
 			</div>
 
@@ -160,7 +171,18 @@ function rerender(modalBody) {
 	const codeEl = modalBody.querySelector('#tws-emb-code');
 	if (codeEl) codeEl.value = currentSnippet();
 	const preview = modalBody.querySelector('.tws-emb-preview');
-	if (preview) preview.style.aspectRatio = size().ratio;
+	if (preview) {
+		preview.style.aspectRatio = size().ratio;
+		preview.dataset.bg = state.bg;
+	}
+	// Reload the live preview only when the viewer URL really changed.
+	const frame = modalBody.querySelector('.tws-emb-frame');
+	if (frame && frame.getAttribute('src') !== previewSrc()) frame.setAttribute('src', previewSrc());
+	const bgs = modalBody.querySelector('[data-emb-bgs]');
+	if (bgs) bgs.hidden = !BG_TABS.has(state.tab);
+	for (const b of modalBody.querySelectorAll('.tws-emb-bg')) {
+		b.setAttribute('aria-pressed', String(b.dataset.bg === state.bg));
+	}
 	for (const b of modalBody.querySelectorAll('.tws-emb-tab')) {
 		b.setAttribute('aria-pressed', String(b.dataset.tab === state.tab));
 	}
@@ -205,6 +227,7 @@ export function showEmbedPanel({ glbUrl, title } = {}, triggerEl = null) {
 	ensureStyles();
 	state = {
 		sizeId: 'wide',
+		bg: 'dark',
 		tab: 'iframe',
 		glbUrl: absoluteGlb(glbUrl),
 		title: (title || '').trim(),
@@ -225,6 +248,12 @@ export function showEmbedPanel({ glbUrl, title } = {}, triggerEl = null) {
 		const sz = e.target.closest('.tws-emb-size');
 		if (sz) {
 			state.sizeId = sz.dataset.size;
+			rerender(root);
+			return;
+		}
+		const bg = e.target.closest('.tws-emb-bg');
+		if (bg) {
+			state.bg = bg.dataset.bg;
 			rerender(root);
 			return;
 		}
@@ -269,6 +298,12 @@ const CSS = `
 	overflow: hidden;
 	border: 1px solid var(--stroke, rgba(255,255,255,0.1));
 	background: #0b0b0b;
+	transition: background-color 0.18s;
+}
+.tws-emb-preview[data-bg='light'] { background: #f4f4f5; }
+/* A checkerboard shows what the host page will see through. */
+.tws-emb-preview[data-bg='transparent'] {
+	background: repeating-conic-gradient(#2a2a31 0 25%, #1c1c22 0 50%) 0 0 / 16px 16px;
 }
 .tws-emb-frame { display: block; width: 100%; height: 100%; border: 0; }
 .tws-emb-controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
@@ -278,18 +313,30 @@ const CSS = `
 	border: 1px solid var(--stroke, rgba(255,255,255,0.1));
 	border-radius: 10px;
 }
-.tws-emb-tab, .tws-emb-size {
+.tws-emb-tab, .tws-emb-size, .tws-emb-bg {
 	background: transparent; border: 0; cursor: pointer;
 	color: var(--ink-dim, #9a9aa8);
 	font: 600 12px/1 var(--font-mono, ui-monospace, monospace);
 	padding: 7px 11px; border-radius: 8px;
-	transition: background 0.14s, color 0.14s;
+	transition: background 0.14s, color 0.14s, transform 0.1s;
 }
-.tws-emb-tab:hover, .tws-emb-size:hover { color: var(--ink, #ececf4); }
-.tws-emb-tab[aria-pressed='true'], .tws-emb-size[aria-pressed='true'] {
+.tws-emb-tab:hover, .tws-emb-size:hover, .tws-emb-bg:hover { color: var(--ink, #ececf4); }
+.tws-emb-tab:active, .tws-emb-size:active, .tws-emb-bg:active { transform: translateY(1px); }
+.tws-emb-tab[aria-pressed='true'], .tws-emb-size[aria-pressed='true'], .tws-emb-bg[aria-pressed='true'] {
 	background: var(--surface-3, rgba(255,255,255,0.1)); color: var(--ink, #fff);
 }
-.tws-emb-tab:focus-visible, .tws-emb-size:focus-visible, .tws-emb-copy:focus-visible {
+.tws-emb-seg[hidden] { display: none; }
+.tws-emb-bg { display: inline-flex; align-items: center; gap: 6px; }
+.tws-emb-swatch {
+	width: 10px; height: 10px; border-radius: 3px;
+	border: 1px solid rgba(255,255,255,0.28);
+}
+.tws-emb-swatch--dark { background: #0b0b0b; }
+.tws-emb-swatch--light { background: #f4f4f5; }
+.tws-emb-swatch--transparent {
+	background: repeating-conic-gradient(#8a8a96 0 25%, #f4f4f5 0 50%) 0 0 / 6px 6px;
+}
+.tws-emb-tab:focus-visible, .tws-emb-size:focus-visible, .tws-emb-bg:focus-visible, .tws-emb-copy:focus-visible {
 	outline: 2px solid var(--accent, #6ee7b7); outline-offset: 2px;
 }
 .tws-emb-codelabel {

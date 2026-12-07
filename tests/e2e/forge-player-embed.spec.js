@@ -1,5 +1,6 @@
 import http from 'node:http';
 import { test, expect } from '@playwright/test';
+import sharp from 'sharp';
 
 // Order x-grok-43: the X player card on /forge/share/:id (api/forge-share.js)
 // points twitter:player at this exact runtime (pages/forge-embed.html). The
@@ -39,7 +40,7 @@ test.describe('forge player embed (X player card target)', () => {
 		// which is the only thing a server-rendered page can assert (model-viewer
 		// itself decides when to swap poster for canvas once the GLB lands).
 		await expect(mv).toHaveAttribute('poster', '/avatars/fox-poster.png');
-		await expect(mv).toHaveAttribute('alt', 'A fox, forged \u2014 forged on three.ws');
+		await expect(mv).toHaveAttribute('alt', 'A fox, forged, forged on three.ws');
 
 		// model-viewer actually mounted its internal three.js canvas: the GLB
 		// parsed and rendered, not just an empty custom element. model-viewer's
@@ -102,6 +103,51 @@ test.describe('forge player embed (X player card target)', () => {
 		await page.goto('/forge-embed.html', { waitUntil: 'domcontentloaded' });
 		await expect(page.locator('body')).toHaveAttribute('data-state', 'error');
 		await expect(page.locator('.msg h1')).toHaveText('No model to show');
+	});
+
+	// Order 143: a model URL that is present but does not load (moved, expired,
+	// blocked) used to show "This embed is missing its model URL", which sends
+	// the site owner hunting for a bug in their paste that is not there.
+	test('tells a model that failed to load apart from a missing URL, and offers a retry', async ({ page }) => {
+		await page.goto(`/forge-embed.html?src=${encodeURIComponent('/avatars/no-such-model-143.glb')}`, {
+			waitUntil: 'domcontentloaded',
+		});
+		await expect(page.locator('body')).toHaveAttribute('data-state', 'load-error', { timeout: 30_000 });
+		const msg = page.locator('.msg-load');
+		await expect(msg).toBeVisible();
+		await expect(msg.locator('h1')).toHaveText("This model didn't load");
+		await expect(page.locator('.msg-missing')).toBeHidden();
+		await expect(msg.getByRole('button', { name: 'Try again' })).toBeVisible();
+	});
+
+	// Order 143: ?bg=transparent must let the host page show through. The page
+	// declared color-scheme: dark, and Chromium paints an opaque canvas behind
+	// a frame whose color scheme differs from its host's, so a white site saw
+	// a black box around the model instead of its own background.
+	test('a transparent embed shows the host page through on a light site', async ({ page, baseURL }) => {
+		test.setTimeout(180_000);
+		const player = `${baseURL}/forge/embed?src=${encodeURIComponent(FOX)}&bg=transparent&brand=0&rotate=0`;
+		const host = http.createServer((req, res) => {
+			res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+			res.end(
+				`<!doctype html><title>light host</title><body style="margin:0;background:#ffffff">` +
+					`<iframe id="card" src="${player}" width="480" height="360" style="border:0;background:transparent"></iframe>`,
+			);
+		});
+		await new Promise((resolve) => host.listen(0, '127.0.0.1', resolve));
+		try {
+			await page.goto(`http://127.0.0.1:${host.address().port}/`, { waitUntil: 'domcontentloaded' });
+			const frame = page.frameLocator('#card');
+			await expect(frame.locator('model-viewer#mv').locator('#webgl-canvas')).toBeVisible({ timeout: 90_000 });
+			// The top-left corner is empty stage, far from the framed model.
+			const shot = await page.screenshot({ clip: { x: 4, y: 4, width: 8, height: 8 } });
+			const { data } = await sharp(shot).raw().toBuffer({ resolveWithObject: true });
+			const [r, g, b] = data;
+			expect(Math.min(r, g, b), `corner pixel rgb(${r},${g},${b})`).toBeGreaterThan(235);
+		} finally {
+			host.closeAllConnections();
+			await new Promise((resolve) => host.close(resolve));
+		}
 	});
 
 	test('rejects a javascript: src instead of loading it', async ({ page }) => {
