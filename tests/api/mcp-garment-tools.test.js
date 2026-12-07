@@ -77,9 +77,16 @@ describe('generate_garment', () => {
 		expect(url).toBe('https://garment-forge.test/generate');
 		expect(init.method).toBe('POST');
 		expect(init.headers.authorization).toBe('Bearer worker-secret');
-		expect(JSON.parse(init.body)).toEqual({ prompt: 'a red varsity jacket', slot: 'outerwear' });
+		// Staged for the person to review on an avatar, never listed straight
+		// into the public wardrobe, and owned by the account the agent acts for.
+		expect(JSON.parse(init.body)).toEqual({
+			prompt: 'a red varsity jacket', slot: 'outerwear', publish: 'manual', owner: 'user-1',
+		});
 
-		expect(r.structuredContent).toEqual({ job_id: JOB_ID, status: 'queued', eta_seconds: 450 });
+		expect(r.structuredContent).toEqual({
+			job_id: JOB_ID, status: 'queued', eta_seconds: 450,
+			review_url: `https://three.ws/wardrobe?job=${JOB_ID}`,
+		});
 		// The worker secret is server-side only and must never reach the agent.
 		expect(JSON.stringify(r)).not.toContain('worker-secret');
 	});
@@ -103,6 +110,26 @@ describe('generate_garment', () => {
 		await expect(call('generate_garment', { prompt: 'a hat', slot: 'headwear' })).rejects.toThrow(
 			'garment worker unreachable',
 		);
+	});
+
+	it('refuses a thing that is not worn before charging or starting a GPU job', async () => {
+		const { limits } = await import('../../api/_lib/rate-limit.js');
+		limits.mcp3dGenerate.mockClear();
+		await expect(call('generate_garment', { prompt: 'a red sports car', slot: 'headwear' })).rejects.toMatchObject({
+			code: -32602,
+			message: expect.stringContaining('/forge'),
+			data: expect.objectContaining({ error: 'not_wearable' }),
+		});
+		expect(fetchMock).not.toHaveBeenCalled();
+		expect(limits.mcp3dGenerate).not.toHaveBeenCalled();
+	});
+
+	it('points a garment filed under the wrong slot at the right one', async () => {
+		await expect(call('generate_garment', { prompt: 'dark slim denim jeans', slot: 'glasses' })).rejects.toMatchObject({
+			code: -32602,
+			data: expect.objectContaining({ error: 'slot_mismatch', suggested_slot: 'bottom' }),
+		});
+		expect(fetchMock).not.toHaveBeenCalled();
 	});
 
 	it('rate-limits before calling the worker', async () => {
@@ -142,10 +169,29 @@ describe('garment_status', () => {
 		expect(r.content[0].text).toContain('occludes nothing');
 	});
 
-	it('reports a failed job with the worker error and an in-flight job with its stage', async () => {
-		fetchMock.mockResolvedValue(jsonResponse({ job_id: JOB_ID, status: 'failed', error: 'rig step diverged' }));
+	it('sends a staged garment to the person for review instead of calling it published', async () => {
+		fetchMock.mockResolvedValue(
+			jsonResponse({
+				job_id: JOB_ID, status: 'done', published: false, owner: 'user-1', garment_id: 'navy-tee-abc123',
+				glb_url: 'https://cdn.test/garment.glb', coverage: 0.97, occludes: ['torso'],
+			}),
+		);
+		const r = await call('garment_status', { job_id: JOB_ID });
+		expect(r.structuredContent.published).toBe(false);
+		expect(r.structuredContent.review_url).toBe(`https://three.ws/wardrobe?job=${JOB_ID}`);
+		expect(r.structuredContent).not.toHaveProperty('owner');
+		expect(r.content[0].text).toContain('not in the wardrobe yet');
+		expect(r.content[0].text).toContain(`https://three.ws/wardrobe?job=${JOB_ID}`);
+		expect(r.content[0].text).not.toContain('published:');
+	});
+
+	it('reports a failed job in plain words with its log reference, and an in-flight job with its stage', async () => {
+		fetchMock.mockResolvedValue(jsonResponse({ job_id: JOB_ID, status: 'failed', stage: 'validate', error: 'internal error (ref 0a1b2c3d4e5f)' }));
 		const failed = await call('garment_status', { job_id: JOB_ID });
-		expect(failed.content[0].text).toContain('rig step diverged');
+		expect(failed.structuredContent.error_code).toBe('fit_check_failed');
+		expect(failed.content[0].text).toContain('fit check');
+		expect(failed.content[0].text).toContain('0a1b2c3d4e5f');
+		expect(failed.content[0].text).toContain('Nothing was published');
 
 		fetchMock.mockResolvedValue(jsonResponse({ job_id: JOB_ID, status: 'running', stage: 'compose' }));
 		const running = await call('garment_status', { job_id: JOB_ID });

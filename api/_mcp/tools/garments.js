@@ -3,18 +3,21 @@
 //
 // The heavy pipeline runs on the garment-forge Cloud Run worker
 // (workers/garment-forge/README.md): Vertex reference image → GPU mesh fleet
-// → composed onto the canonical body → auto-rigged → validated against the
-// 6 rules of specs/GARMENT_MANIFEST.md → published to the public wardrobe
-// catalog. These tools are the agent-facing face of the same lane the
-// /api/garment-forge HTTP route exposes; the worker's bearer secret stays
-// server-side.
+// → composed onto the canonical body → auto-rigged → fit-checked against the
+// slot and the rules of specs/GARMENT_MANIFEST.md → staged. These tools are
+// the agent-facing face of the same lane the /api/garment-forge HTTP route
+// exposes, under the same rules: the request is checked before anything is
+// charged (api/_lib/garment-request.js), and a finished garment is STAGED for
+// the person the agent acts for. It enters the public wardrobe only when that
+// person has seen it worn on an avatar at the review link and confirmed it.
+// The worker's bearer secret stays server-side.
 
 import { limits } from '../../_lib/rate-limit.js';
-
+import { env } from '../../_lib/env.js';
 import { fetchUpstream } from '../../_lib/upstream-fetch.js';
-const GARMENT_SLOTS = [
-	'top', 'bottom', 'footwear', 'outerwear', 'hair', 'headwear', 'glasses', 'accessory',
-];
+import { GARMENT_SLOTS, checkGarmentRequest, describeGarmentFailure } from '../../_lib/garment-request.js';
+
+const reviewUrl = (jobId) => `${env.APP_ORIGIN}/wardrobe?job=${jobId}`;
 const CATALOG_URL = 'https://storage.googleapis.com/three-ws-garments/garments/catalog.json';
 const JOB_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -50,13 +53,15 @@ export const toolDefs = [
 		},
 		description:
 			'Turn a text prompt (e.g. "a red varsity jacket") into a rigged, wearable garment ' +
-			'published to the three.ws wardrobe catalog. The pipeline generates a reference ' +
-			'image, sculpts a PBR mesh on the GPU fleet, skins it to the canonical humanoid ' +
-			'skeleton, and validates it (including the 60% bind-coverage gate) before ' +
-			'publishing garment.glb + manifest.json + thumbnail. Runs asynchronously for ' +
-			'about 7 minutes; poll with garment_status. The finished piece appears in the ' +
-			'public catalog automatically and attaches to any humanoid avatar. Use this when ' +
-			'nothing in list_garment_catalog fits and the user wants a new wearable item made.',
+			'for the three.ws wardrobe. The pipeline generates a reference image, sculpts a ' +
+			'PBR mesh on the GPU fleet, skins it to the canonical humanoid skeleton, and fit-' +
+			'checks it (bind coverage, the bones its slot hangs from, size and triangle budget). ' +
+			'Runs asynchronously for about 7 minutes; poll with garment_status. A finished ' +
+			'garment is NOT listed automatically: give the user the review_url, where they see ' +
+			'it worn on an avatar and add it to the wardrobe themselves. The prompt must describe ' +
+			'something worn in the chosen slot; a non-wearable object or a garment for another ' +
+			'slot is refused before anything starts. Use this when nothing in ' +
+			'list_garment_catalog fits and the user wants a new wearable item made.',
 		inputSchema: {
 			type: 'object',
 			properties: {
@@ -76,6 +81,13 @@ export const toolDefs = [
 			additionalProperties: false,
 		},
 		async handler(args, auth) {
+			// Answered before the allowance is charged: an unknown slot, an empty
+			// description, a thing that is not worn, a garment for another slot.
+			const checked = checkGarmentRequest(args);
+			if (!checked.ok) {
+				const { ok: _ok, status: _status, message, ...detail } = checked;
+				throw rpcError(-32602, message, detail);
+			}
 			const rl = await limits.mcp3dGenerate(auth.userId || auth.rateKey);
 			if (!rl.success) {
 				throw rpcError(-32000, 'rate_limited', {
@@ -86,7 +98,12 @@ export const toolDefs = [
 			const res = await fetchUpstream(`${base}/generate`, {
 				method: 'POST',
 				headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-				body: JSON.stringify({ prompt: args.prompt, slot: args.slot }),
+				body: JSON.stringify({
+					prompt: checked.prompt,
+					slot: checked.slot,
+					publish: 'manual',
+					owner: auth.userId || null,
+				}),
 			}, { name: 'garment-worker', timeoutMs: 30_000, attempts: 2, okWhen: () => true }).catch(() => null);
 			if (!res || !res.ok) {
 				throw new Error(`garment worker ${res ? `returned ${res.status}` : 'unreachable'}`);
@@ -96,11 +113,17 @@ export const toolDefs = [
 				content: [{
 					type: 'text',
 					text:
-						`Garment job ${job.job_id} queued (slot: ${args.slot}). The pipeline takes ` +
+						`Garment job ${job.job_id} queued (slot: ${checked.slot}). The pipeline takes ` +
 						'about 7 minutes; call garment_status with this job_id to follow ' +
-						'image → mesh → compose → rig → extract → validate → publish.',
+						'image → mesh → compose → rig → extract → validate. When it is done the ' +
+						`user reviews it worn on an avatar and adds it to the wardrobe at ${reviewUrl(job.job_id)}.`,
 				}],
-				structuredContent: { job_id: job.job_id, status: job.status || 'queued', eta_seconds: 450 },
+				structuredContent: {
+					job_id: job.job_id,
+					status: job.status || 'queued',
+					eta_seconds: 450,
+					review_url: reviewUrl(job.job_id),
+				},
 			};
 		},
 	},
@@ -115,10 +138,11 @@ export const toolDefs = [
 		},
 		description:
 			'Poll a generate_garment job. While running, reports the pipeline stage. When ' +
-			'done, returns the published glb_url, manifest_url, thumbnail, measured bind ' +
-			'coverage, and the occluded body regions. At that point the garment is already ' +
-			'live in the wardrobe catalog. Use this after generate_garment to follow the job ' +
-			'until it finishes.',
+			'done, returns the glb_url, manifest_url, thumbnail, measured bind coverage, the ' +
+			'occluded body regions, whether it is published, and the review_url where the user ' +
+			'sees it worn and adds it to the wardrobe. A failure is explained in plain words ' +
+			'(which step failed, whether the wording is the cause) with a log reference. Use ' +
+			'this after generate_garment to follow the job until it finishes.',
 		inputSchema: {
 			type: 'object',
 			properties: {
@@ -143,18 +167,29 @@ export const toolDefs = [
 			if (res.status === 404) throw new Error('no such garment job');
 			if (!res.ok) throw new Error(`garment worker returned ${res.status}`);
 			const job = await res.json();
+			// A worker that predates staging listed every finished garment at once,
+			// so a done job without the field is in the catalog.
+			const published = job.status === 'done' && job.published !== false && !job.discarded;
 			const pub = {
 				job_id: job.job_id,
 				status: job.status,
 				stage: job.stage || null,
+				published,
+				review_url: reviewUrl(job.job_id),
 				glb_url: job.glb_url || null,
 				manifest_url: job.manifest_url || null,
 				thumb_url: job.thumb_url || null,
 				coverage: typeof job.coverage === 'number' ? job.coverage : null,
 				occludes: Array.isArray(job.occludes) ? job.occludes : null,
 				garment_id: job.garment_id || null,
-				error: job.error || null,
+				error: null,
 			};
+			if (job.status === 'failed') {
+				const why = describeGarmentFailure(job);
+				pub.error = why.message;
+				pub.error_code = why.code;
+				pub.ref = why.ref;
+			}
 			// A job can finish without the worker reporting coverage. `null * 100`
 			// is 0, so interpolating it directly announced a measured "0.0%" bind
 			// coverage, a number the pipeline never produced and one that reads as
@@ -163,11 +198,16 @@ export const toolDefs = [
 				pub.coverage === null
 					? 'coverage not reported'
 					: `coverage ${(pub.coverage * 100).toFixed(1)}%`;
-			const line = pub.status === 'done'
-				? `Garment ${pub.garment_id} published: ${pub.glb_url} (${coverageText}, occludes ${pub.occludes?.join(', ') || 'nothing'}).`
-				: pub.status === 'failed'
-					? `Garment job failed: ${pub.error}`
-					: `Garment job ${pub.status}, stage: ${pub.stage}.`;
+			const fit = `${coverageText}, occludes ${pub.occludes?.join(', ') || 'nothing'}`;
+			let line;
+			if (pub.status === 'done' && job.discarded) line = `Garment ${pub.garment_id} was discarded by its owner.`;
+			else if (pub.status === 'done' && published) line = `Garment ${pub.garment_id} published: ${pub.glb_url} (${fit}).`;
+			else if (pub.status === 'done') {
+				line =
+					`Garment ${pub.garment_id} passed its fit checks (${fit}) and is not in the wardrobe yet. ` +
+					`Ask the user to open ${pub.review_url}, see it worn on an avatar, and add it to the wardrobe or discard it.`;
+			} else if (pub.status === 'failed') line = `Garment job failed: ${pub.error}`;
+			else line = `Garment job ${pub.status}, stage: ${pub.stage}.`;
 			return {
 				content: [{ type: 'text', text: line }],
 				structuredContent: pub,
