@@ -23,9 +23,9 @@
 // bureau quotes in.
 
 import { boundsOf, weldPositions } from './mesh-io.js';
-import { edgeTopology, connectedShells, dropDegenerate, signedVolume, surfaceArea } from './topology.js';
+import { edgeTopology, connectedShells, dropDegenerate, extractShell, signedVolume, surfaceArea } from './topology.js';
 import { buildBvh, sampleWallThickness, countSelfIntersections } from './bvh.js';
-import { toSolid } from './manifold-kernel.js';
+import { getKernel, toSolid } from './manifold-kernel.js';
 
 export const REPORT_VERSION = 1;
 
@@ -55,6 +55,13 @@ export const CLASS_MIN_WALL_MM = Object.freeze({
 	metal: 1.0,
 });
 
+// A solid whose volume is under this share of its bounding cube has no
+// thickness a printer can fill: a single-sided sheet integrates to exactly
+// zero, a double-sided one too. A 0.1 mm slab across a 10 mm square is still
+// three orders of magnitude above it, so a thin but real wall is never
+// mistaken for a sheet; that one is the thin-wall check's job.
+const ZERO_THICKNESS_RATIO = 1e-6;
+
 const round = (v, places) => {
 	if (v === null || !Number.isFinite(v)) return null;
 	const f = 10 ** places;
@@ -72,8 +79,17 @@ function scoreReport(facts) {
 		if (points > 0) deductions.push({ id, points: round(points, 1), detail });
 	};
 
+	if (facts.zero_thickness) {
+		deduct('zero_thickness', 40, 'The model is a surface with no thickness, so there is nothing for a printer to fill. Give it thickness (solidify it) in a 3D editor, or generate it again as a solid object.');
+	}
 	if (!facts.manifold) {
-		deduct('non_manifold', 30, 'The surface is not a closed solid, so it has to be reconstructed before it can be printed.');
+		deduct('non_manifold', 30, 'The surface does not enclose a valid solid as it stands, so it has to be repaired before it can be printed.');
+	}
+	if (facts.inverted) {
+		deduct('inverted_normals', 10, 'Every face points inward, so the model is inside out. A slicer that trusts the faces prints it hollow or refuses it; repair turns it the right way out.');
+	}
+	if (facts.flipped_edges > 0) {
+		deduct('inconsistent_winding', Math.min(10, 3 + facts.flipped_edges / 50), `${facts.flipped_edges} edges join faces that point opposite ways, so part of the surface is inside out. Repair re-winds them.`);
 	}
 	if (facts.open_edges > 0) {
 		// A handful of boundary edges is a small hole; thousands means the model
@@ -120,6 +136,58 @@ function recommendedHeights(minWallMm, heightMm) {
 	return out;
 }
 
+function reversedWinding(indices) {
+	const out = Uint32Array.from(indices);
+	for (let i = 0; i + 2 < out.length; i += 3) {
+		const b = out[i + 1];
+		out[i + 1] = out[i + 2];
+		out[i + 2] = b;
+	}
+	return out;
+}
+
+/**
+ * The material volume of a closed mesh made of several outward-facing shells,
+ * counting the space where they overlap once.
+ *
+ * Manifold accepts a soup of overlapping closed shells and reports the plain
+ * sum of their volumes, because its volume is the divergence integral and the
+ * input is assumed not to intersect. Generated models overlap all the time (an
+ * eye pushed into a head, a sword through a hand), and a buyer quoted on the
+ * sum pays for the overlap twice. Unioning the shells first gives the volume a
+ * printer actually fills.
+ *
+ * Only shells that face outward are unioned. A shell facing inward is a cavity,
+ * and nesting (a cavity with a body inside it) is something the plain integral
+ * already gets right while a union of positives would not, so a mesh with any
+ * cavity keeps the integral. Returns null when the union cannot be formed.
+ */
+async function unionVolume(positions, indices, shellList) {
+	const { Manifold } = await getKernel();
+	const solids = [];
+	try {
+		for (const tris of shellList) {
+			const local = new Uint32Array(tris.length * 3);
+			for (let i = 0; i < tris.length; i += 1) {
+				local[i * 3] = indices[tris[i] * 3];
+				local[i * 3 + 1] = indices[tris[i] * 3 + 1];
+				local[i * 3 + 2] = indices[tris[i] * 3 + 2];
+			}
+			const shell = extractShell(positions, local);
+			if (signedVolume(shell.positions, shell.indices) <= 0) return null;
+			const solid = await toSolid(shell.positions, shell.indices);
+			if (!solid) return null;
+			solids.push(solid);
+		}
+		const union = Manifold.union(solids);
+		const volume = Math.abs(union.volume());
+		union.delete?.();
+		return Number.isFinite(volume) ? volume : null;
+	} finally {
+		for (const s of solids) s.delete?.();
+	}
+}
+
 /**
  * Produce the printability report for a mesh loaded by mesh-io.js.
  *
@@ -160,9 +228,26 @@ export async function analyzeMesh(mesh, opts = {}) {
 		volumeM3 = Math.abs(signedVolume(positions, indices));
 	}
 
+	// A closed solid whose faces all point inward integrates negative. Its
+	// material is the same, but a slicer that trusts the faces reads it as a
+	// void, so it is reported, and every measurement below is taken on the
+	// right-way-out copy so the wall probe still walks into the material.
+	const inverted = manifoldSolid && signedVolume(positions, indices) < 0;
+	const outward = inverted ? reversedWinding(indices) : indices;
+
+	if (manifoldSolid && shellList.length > 1) {
+		const unioned = await unionVolume(positions, outward, shellList);
+		if (unioned !== null && unioned < volumeM3) {
+			volumeM3 = unioned;
+			volumeSource = 'manifold_union';
+		}
+	}
+
+	const zeroThickness = volumeM3 <= ZERO_THICKNESS_RATIO * bounds.diagonal ** 3;
+
 	const { geometry, bvh } = buildBvh(positions, indices);
 	const walls = sampleWallThickness(
-		{ positions, indices, bvh },
+		{ positions, indices: outward, bvh },
 		{ samples: opts.wallSamples ?? WALL_SAMPLES, diagonal: bounds.diagonal },
 	);
 	const selfIntersections = countSelfIntersections({ positions, indices, bvh, geometry });
@@ -177,6 +262,9 @@ export async function analyzeMesh(mesh, opts = {}) {
 		open_edges: topology.openEdges,
 		non_manifold_edges: topology.nonManifoldEdges,
 		edge_count: topology.edgeCount,
+		flipped_edges: topology.flippedEdges,
+		inverted,
+		zero_thickness: zeroThickness,
 		degenerate_triangles: cleaned.removed,
 		self_intersections: selfIntersections.count,
 		min_wall_mm: minWallMm,
@@ -192,6 +280,8 @@ export async function analyzeMesh(mesh, opts = {}) {
 		open_edges: topology.openEdges,
 		non_manifold_edges: topology.nonManifoldEdges,
 		flipped_edges: topology.flippedEdges,
+		inverted,
+		zero_thickness: zeroThickness,
 		degenerate_triangles: cleaned.removed,
 		self_intersections: selfIntersections.count,
 		self_intersections_scan: selfIntersections.scanned,
