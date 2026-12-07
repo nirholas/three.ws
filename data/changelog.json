@@ -22,6 +22,16 @@
 		},
 		{
 			"date": "2026-12-07",
+			"title": "Print it: sizes in inches or millimetres, honest refusals for models no printer can fill, and clear Craftcloud quotes",
+			"summary": "Printing a Forge model now leads to something that can actually be printed. The printability check names each real defect: holes, faces wound backwards, a model turned inside out, and a flat surface with no thickness. Two overlapping parts are counted once, so the price is no longer charged for material that does not exist. Repair fixes what it safely can (closing holes, turning inside-out models the right way). It refuses, with the exact reason and what to do in a 3D editor, any model that would print as nothing, and it no longer claims that repair thickens thin walls. You can set the print size in millimetres or inches; a 2 inch print arrives at exactly 50.8 mm, and the volume and price follow the size. Get it printed now asks for a size and a country to ship to, labels every Craftcloud price as an estimate in its currency, says so when no shop ships to your country, and explains timeouts and outages in plain words, with the sized STL to download instead.",
+			"tags": [
+				"fix",
+				"improvement"
+			],
+			"link": "/materialize"
+		},
+		{
+			"date": "2026-12-07",
 			"title": "Pose Studio says plainly when the motion generator is offline or waking up",
 			"summary": "When the text to motion GPU cannot take a job, Describe a motion now tells you which case you are in. If the generator is offline it says so and no longer offers a Try again button that cannot work yet. If the GPU is waking up it asks you to try again in a minute and keeps the button. Either way nothing is taken from your hourly allowance.",
 			"tags": ["fix"],
