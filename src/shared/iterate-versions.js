@@ -25,7 +25,7 @@ export const KIND_COPY = {
 	},
 	shape: {
 		badge: 'Shape',
-		hint: 'Shape change: rebuilds the model from this version plus your change. Usually 2 to 3 min.',
+		hint: "Shape change: rebuilds the model from this version's prompt plus your change, so details beyond your change can differ. Usually 2 to 3 min.",
 		busy: 'Rebuilding the shape',
 		done: 'Shape rebuilt',
 	},

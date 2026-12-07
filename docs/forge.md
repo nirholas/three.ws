@@ -558,8 +558,10 @@ which before you press Apply:
   materials and keeps the exact geometry. No new generation, usually under 30 s.
   **Rebuild the shape instead** sends the same words as a shape change.
 - **Shape change** ("add a weathervane", "longer legs"): rebuilds the model from
-  the current version's prompt plus your change, with a recorded seed. Usually 2
-  to 3 minutes. **Change the surface only** sends it as a surface change.
+  the current version's prompt plus your change, with a recorded seed. The
+  current mesh is not an input, so details beyond your change can differ, and
+  the hint says so before you apply. Usually 2 to 3 minutes. **Change the
+  surface only** sends it as a surface change.
 - **More like this**: the same subject prompt with a new seed, no instruction.
   It needs the prompt that made the model, so it is disabled, with the reason,
   on a model that came from a photo or an upload.

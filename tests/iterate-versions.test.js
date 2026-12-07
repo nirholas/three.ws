@@ -15,6 +15,7 @@ import {
 	loadHistory,
 	saveHistory,
 	versionKind,
+	KIND_COPY,
 } from '../src/shared/iterate-versions.js';
 
 function memoryStorage() {
@@ -51,6 +52,17 @@ describe('iterate-versions', () => {
 		expect(tryAgainRequest(lineage[2])).toEqual({ instruction: '', mode: 'variation', parentIndex: 0, allowNewSubject: true });
 		expect(tryAgainRequest(lineage[0])).toBeNull();
 		expect(versionKind(lineage[2])).toBe('variation');
+	});
+
+	it('the shape hint promises only what a shape change does: a new model from the prompt, not an edit of this mesh', () => {
+		// api/forge-iterate.js sends a shape change to /api/forge as { prompt, seed }
+		// alone, so the parent's geometry is never an input. A live run on
+		// 2026-12-07 ("add a weathervane on the roof" on a windmill) came back as a
+		// different object; the hint must not promise the model is edited in place.
+		const { hint } = KIND_COPY.shape;
+		expect(hint).not.toMatch(/from this version plus/i);
+		expect(hint).toMatch(/prompt/i);
+		expect(hint).toMatch(/can (change|differ)/i);
 	});
 
 	it('every failure message says the version on screen is unchanged', () => {
