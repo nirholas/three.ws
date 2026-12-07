@@ -100,7 +100,7 @@ describe('Stylize: downloads follow the model on screen', () => {
 		await stylize('voxel');
 		expect($('#viewer').getAttribute('src')).toBe(VOXEL);
 		expect($('#download').getAttribute('href')).toBe(VOXEL);
-		expect($('#download').getAttribute('download')).toMatch(/voxel\.glb$/);
+		expect($('#download').getAttribute('download')).toMatch(/voxel-32\.glb$/);
 
 		$('#stylize-revert').click();
 		await flush();
@@ -234,7 +234,7 @@ describe('Stylize: an unavailable worker fails honestly and offers the presets',
 	}, 10000);
 
 	it('a worker that stops answering mid-job ends in an honest message within seconds, not after three minutes', async () => {
-		vi.useFakeTimers({ toFake: ['setTimeout', 'setInterval', 'performance'] });
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance'] });
 		mount();
 		globalThis.fetch = vi.fn(async (url, init) => {
 			if (init?.method === 'POST') return json({ job_id: JOB(1), status: 'queued' }, 202);
@@ -252,7 +252,7 @@ describe('Stylize: an unavailable worker fails honestly and offers the presets',
 	});
 
 	it('a status poll that is rate limited waits the stated time instead of counting as a failure', async () => {
-		vi.useFakeTimers({ toFake: ['setTimeout', 'setInterval', 'performance'] });
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance'] });
 		mount();
 		let polls = 0;
 		globalThis.fetch = vi.fn(async (url, init) => {
