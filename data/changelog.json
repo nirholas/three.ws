@@ -13,6 +13,16 @@
 		},
 		{
 			"date": "2026-12-07",
+			"title": "Forge Studio tells the same truth as Forge when a generation is refused",
+			"summary": "Forge Studio now reads every refused generation exactly the way the main Forge page does. An engine that is offline offers one-click switches to engines that are up, instead of claiming the site is not set up. Storage being down gets its own honest screen with a retry countdown and a way to open the models you already made. A session that ended mid-visit says so and brings you back after sign-in. Throttles, the daily limit and failed generations use the same wording on both pages. On a phone, the error scrolls into view and keyboard focus lands on Try again. Studio also now loads the main Forge tools directly (reveal, refine, game-ready, AR, enhance, embed, the showcase and prompt chips), so a fix to one page reaches both. Avatar build errors on Studio and on Create from a prompt now always show server messages as plain text.",
+			"tags": [
+				"fix",
+				"security"
+			],
+			"link": "/forge-studio"
+		},
+		{
+			"date": "2026-12-07",
 			"title": "The 3D generation API is documented to the field and harder to misuse",
 			"summary": "POST /api/3d/generate now takes an Idempotency-Key header: send the same key again, even at the same moment, and you get the first job back instead of a second generation. Every failure answers JSON with a stable error code and a plain sentence, never a stack trace or an upstream detail, and every 429 carries a Retry-After header that matches retry_after in the body. Unknown fields, wrong types, oversized prompts and malformed JSON each get a 400 that names the field. Polling now tells queued from running, reports elapsed and remaining seconds when known, and answers 404 for a job id that is unknown or not yours. Browser calls from any site work, and no credentials are ever exposed to other origins. The OpenAPI document now describes the poll (GET), every error code and every header, and a test keeps it in step with the code. The same pass fixed /api/v1/ai/text-to-3d (its quota is per account, not per IP, and its busy answer now says when to retry), gave /api/v1/ai/image a Retry-After on every 429, and stopped the paid forge from echoing payment network errors to buyers.",
 			"tags": [
