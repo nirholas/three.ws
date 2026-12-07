@@ -36,6 +36,7 @@ import {
 	arPlacementScale,
 	formatDimensions,
 	arNotice,
+	arLaunch,
 	safeNavUrl,
 	SCENE_VIEWER_MAX_BYTES,
 	AR_RECOMMENDED_BYTES,
@@ -339,6 +340,28 @@ function worldBounds(files) {
 		max: [0, 1, 2].map((i) => Math.max(a[i], b[i])),
 	};
 }
+
+describe('arLaunch: what the main button does', () => {
+	const dev = (ua, touch = 5) => detectArDevice({ userAgent: ua, maxTouchPoints: touch });
+
+	it('places the model when the viewer can start AR', () => {
+		expect(arLaunch(dev(UA.pixel), { canActivateAR: true })).toEqual({ action: 'ar', label: 'Place in your space' });
+		expect(arLaunch(dev(UA.iphone), { canActivateAR: true }).action).toBe('ar');
+	});
+
+	it('copies the link for Safari or Chrome inside an in-app browser, even if the viewer says AR is available', () => {
+		// The in-app notice tells the visitor AR will not open there; the main
+		// button must not say the opposite.
+		expect(arLaunch(dev(UA.instagramIos), { canActivateAR: true })).toEqual({ action: 'copy', label: 'Copy link to open in Safari' });
+		expect(arLaunch(dev(UA.facebookAndroid), { canActivateAR: true })).toEqual({ action: 'copy', label: 'Copy link to open in Chrome' });
+	});
+
+	it('copies the link for a phone on desktop, and for another device on a phone without AR', () => {
+		expect(arLaunch(dev(UA.macChrome, 0), { canActivateAR: false })).toEqual({ action: 'copy', label: 'Copy link to open on your phone' });
+		expect(arLaunch(dev(UA.pixel), { canActivateAR: false })).toEqual({ action: 'copy', label: 'Copy link to open on another phone' });
+		expect(arLaunch(dev(UA.iphone), { canActivateAR: false })).toEqual({ action: 'copy', label: 'Copy link to open in Safari' });
+	});
+});
 
 describe('USDZ for iPhone Quick Look (end-to-end on a real GLB)', () => {
 	it('produces a package Quick Look can open: stored entries, 64-byte aligned, usda first', async () => {

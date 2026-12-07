@@ -83,13 +83,16 @@
 			model-viewer::part(default-ar-button) { display: none; }
 			.ar-bottom {
 				position: absolute; bottom: 0; left: 0; right: 0; z-index: 10;
-				padding: 0 20px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 28px);
-				background: linear-gradient(to top, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.6) 60%, transparent 100%);
+				/* The top padding gives the scrim room to fade out above the title, so
+				   the copy never sits on a bright part of the model. */
+				padding: 64px 20px calc(env(safe-area-inset-bottom, 0px) + 28px);
+				background: linear-gradient(to top, rgba(0, 0, 0, 0.94) 0%, rgba(0, 0, 0, 0.78) 55%, rgba(0, 0, 0, 0.4) 82%, transparent 100%);
 				display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none;
 			}
 			.ar-bottom > * { pointer-events: auto; }
 			.ar-title { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); text-align: center; margin: 0; line-height: 1.2; font-family: 'Space Grotesk', system-ui, sans-serif; }
 			.ar-subtitle { font-size: 13px; color: var(--text-2); text-align: center; margin: 0; }
+			.ar-title, .ar-subtitle, .ar-size { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7); }
 			.ar-status { font-size: 12.5px; color: var(--accent-2); text-align: center; height: 18px; display: flex; align-items: center; gap: 6px; }
 			.ar-status.is-error { color: var(--danger, #f87171); }
 			.ar-status-spinner {

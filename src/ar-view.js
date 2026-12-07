@@ -23,6 +23,7 @@ import {
 	resolveArSource,
 	arWeight,
 	arNotice,
+	arLaunch,
 	arPlacementScale,
 	formatDimensions,
 	formatMegabytes,
@@ -253,10 +254,6 @@ async function bakeUsdz(url) {
 	}
 }
 
-function launchLabel(viewer) {
-	if (viewer.canActivateAR) return 'Place in your space';
-	return 'Copy link to open on your phone';
-}
 
 async function onLoaded(viewer, sizePromise) {
 	state.loaded = true;
@@ -266,7 +263,7 @@ async function onLoaded(viewer, sizePromise) {
 	state.weight = arWeight(state.bytes);
 	if (device.os === 'ios' && !device.inApp && viewer.canActivateAR) await bakeUsdz(state.src);
 	state.ready = true;
-	setLaunch({ label: launchLabel(viewer), disabled: false });
+	setLaunch({ label: arLaunch(device, viewer).label, disabled: false });
 	renderNotice(arNotice(device, { canActivateAR: viewer.canActivateAR, weight: state.weight }));
 }
 
@@ -285,7 +282,7 @@ function onArStatus(e) {
 function wireLaunch(viewer) {
 	$('ar-launch-btn').addEventListener('click', (e) => {
 		if (!state.ready) return;
-		if (viewer.canActivateAR) {
+		if (arLaunch(device, viewer).action === 'ar') {
 			viewer.activateAR();
 			return;
 		}

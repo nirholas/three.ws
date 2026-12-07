@@ -267,6 +267,28 @@ export function arNotice(device, { canActivateAR = null, weight = 'unknown' } = 
 }
 
 /**
+ * What the /ar/view main button does once the model is ready: start AR, or
+ * copy the page link so the visitor can open it where AR works.
+ *
+ * An in-app browser always copies, whatever <model-viewer> reports: Instagram,
+ * TikTok and Facebook WebViews do not hand off to Quick Look or Scene Viewer,
+ * and the in-app notice already tells the visitor so.
+ *
+ * @param {ReturnType<typeof detectArDevice>} device
+ * @param {{ canActivateAR?: boolean }} viewer
+ * @returns {{ action: 'ar'|'copy', label: string }}
+ */
+export function arLaunch(device, { canActivateAR = false } = {}) {
+	if (device.inApp) {
+		return { action: 'copy', label: `Copy link to open in ${device.os === 'ios' ? 'Safari' : 'Chrome'}` };
+	}
+	if (canActivateAR) return { action: 'ar', label: 'Place in your space' };
+	if (device.os === 'desktop') return { action: 'copy', label: 'Copy link to open on your phone' };
+	if (device.os === 'ios') return { action: 'copy', label: 'Copy link to open in Safari' };
+	return { action: 'copy', label: 'Copy link to open on another phone' };
+}
+
+/**
  * A link read from the query string that is safe to put in an href: a
  * same-origin URL (returned as given), or with allowHttps any https URL.
  * Anything else (javascript:, data:, protocol-relative, another origin) gives
