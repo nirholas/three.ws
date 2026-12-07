@@ -513,6 +513,22 @@ describe('forge-vote', () => {
 		expect(castVoteMock).not.toHaveBeenCalled();
 	});
 
+	it('answers a vote refused by the per-network cap with 429 and the real tally', async () => {
+		castVoteMock.mockResolvedValueOnce({ creationId: UUID, voteCount: 3, voted: false, capped: true });
+		const res = await call(vote, {
+			method: 'POST',
+			url: '/api/forge-vote',
+			headers: { 'x-forge-client': 'browser-9' },
+			body: { creation_id: UUID },
+		});
+		expect(res.statusCode).toBe(429);
+		const body = parse(res);
+		expect(body.error).toBe('vote_network_cap');
+		expect(body.vote_count).toBe(3);
+		expect(body.voted).toBe(false);
+		expect(body.message).toMatch(/network/i);
+	});
+
 	it('404s a creation that is not votable', async () => {
 		castVoteMock.mockResolvedValueOnce(null);
 		const res = await call(vote, {
@@ -628,34 +644,36 @@ describe('forge-quality-check', () => {
 });
 
 describe('forge-og', () => {
-	it('302s to the creation preview when one exists', async () => {
+	// The full card contract (letterbox, text card, escaping, sizes) lives in
+	// tests/api/forge-og-card.test.js; these pin the endpoint's outer behavior.
+	it('never redirects a crawler to the raw square preview', async () => {
 		sqlMock.mockResolvedValueOnce([{ id: UUID, prompt: 'a red chair', preview_image_url: 'https://cdn.example/p.png' }]);
 		const res = await call(og, { url: `/api/forge-og?id=${UUID}` });
-		expect(res.statusCode).toBe(302);
-		expect(res.headers.location).toBe('https://cdn.example/p.png');
+		expect(res.statusCode).toBe(200);
+		expect(res.headers.location).toBeUndefined();
+		expect(res.headers['content-type']).toMatch(/^image\/(jpeg|png)$/);
 	});
 
-	it('renders an SVG card when the row has no preview', async () => {
+	it('paints a PNG card, not an SVG, when the row has no preview', async () => {
 		sqlMock.mockResolvedValueOnce([{ id: UUID, prompt: 'a <script> chair', preview_image_url: null }]);
 		const res = await call(og, { url: `/api/forge-og?id=${UUID}` });
 		expect(res.statusCode).toBe(200);
-		expect(res.headers['content-type']).toContain('image/svg+xml');
-		expect(res.body).toContain('&lt;script&gt;');
-		expect(res.body).not.toContain('<script>');
+		expect(res.headers['content-type']).toBe('image/png');
 	});
 
-	it('falls back to a 404 card on a malformed id without touching the DB', async () => {
+	it('answers a malformed id with a 404 PNG card without touching the DB', async () => {
 		const res = await call(og, { url: '/api/forge-og?id=not-a-uuid' });
 		expect(res.statusCode).toBe(404);
-		expect(res.headers['content-type']).toContain('image/svg+xml');
+		expect(res.headers['content-type']).toBe('image/png');
 		expect(sqlMock).not.toHaveBeenCalled();
 	});
 
-	it('falls back to a card when the DB read throws', async () => {
+	it('answers a DB fault with an uncached generic card, not a 404', async () => {
 		sqlMock.mockRejectedValueOnce(new Error('db down'));
 		const res = await call(og, { url: `/api/forge-og?id=${UUID}` });
-		expect(res.statusCode).toBe(404);
-		expect(res.headers['content-type']).toContain('image/svg+xml');
+		expect(res.statusCode).toBe(200);
+		expect(res.headers['content-type']).toBe('image/png');
+		expect(res.headers['cache-control']).toBe('no-store');
 	});
 });
 

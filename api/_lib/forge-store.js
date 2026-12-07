@@ -47,6 +47,7 @@ import { announceIndexNow } from './indexnow-queue.js';
 import { isIndexableCreation } from './seo-resources.js';
 import { verifyManageToken } from './forge-manage-token.js';
 import { gatePublish } from './content-safety-store.js';
+import { VOTES_PER_NETWORK_PER_ENTRY } from './forge-off-standings.js';
 import { currentPaidGeneration, bindPaidGeneration } from './forge-paid-generation.js';
 
 // Stable, non-secret salt so a leaked DB row can't be trivially reversed to the
@@ -2161,13 +2162,49 @@ export function forgeOffWeekStart(ref = new Date()) {
 	return d;
 }
 
+// The stored tally counts at most VOTES_PER_NETWORK_PER_ENTRY votes from one
+// network (hashed IP) per creation, oldest first: the same rule the contest
+// standings apply (api/_lib/forge-off-standings.js countVotes). The voter key is
+// a browser-local id, so a script minting a fresh id per request is a new
+// "voter" every time; without this cap it could push vote_count, which every
+// non-contest "Top" sort and the Sketchfab cron read, as high as it liked.
+// Recomputed from forge_votes on every write, so two racing requests that both
+// slipped past the write check still never show up in the number.
+function recountVotes(creationId, { skipPrivate = false } = {}) {
+	return skipPrivate
+		? sql`
+			update forge_creations
+			set vote_count = (
+				select count(*) from (
+					select ip_hash, row_number() over (partition by ip_hash order by created_at, voter_key) as rn
+					from forge_votes where creation_id = ${creationId}
+				) v where v.ip_hash is null or v.rn <= ${VOTES_PER_NETWORK_PER_ENTRY}
+			)
+			where id = ${creationId} and (visibility is null or visibility <> 'private')
+			returning vote_count
+		`
+		: sql`
+			update forge_creations
+			set vote_count = (
+				select count(*) from (
+					select ip_hash, row_number() over (partition by ip_hash order by created_at, voter_key) as rn
+					from forge_votes where creation_id = ${creationId}
+				) v where v.ip_hash is null or v.rn <= ${VOTES_PER_NETWORK_PER_ENTRY}
+			)
+			where id = ${creationId}
+			returning vote_count
+		`;
+}
+
 // Cast an upvote for a creation from an anonymous browser. Idempotent: a second
 // vote from the same voter_key is a no-op (the PRIMARY KEY makes it a conflict),
-// so the button can be optimistic without creating duplicates. vote_count is
-// recomputed from the authoritative forge_votes tally via a correlated
-// subquery so the denormalized column can never drift (the Sketchfab showcase
-// cron reads it). Returns { creationId, voteCount, voted:true } or null when the
-// creation isn't a board-eligible public artifact / the store is unconfigured.
+// so the button can be optimistic without creating duplicates. A new voter from
+// a network that already holds VOTES_PER_NETWORK_PER_ENTRY votes on this
+// creation is refused: { voted:false, capped:true } with the current tally.
+// vote_count is recomputed from the authoritative forge_votes tally (capped per
+// network, see recountVotes) so the denormalized column can never drift.
+// Returns { creationId, voteCount, voted } or null when the creation isn't a
+// board-eligible public artifact / the store is unconfigured.
 export async function castVote({ creationId, voterKey, ipHash = null }) {
 	if (!forgeStoreEnabled() || !creationId || !voterKey) return null;
 	try {
@@ -2185,18 +2222,27 @@ export async function castVote({ creationId, voterKey, ipHash = null }) {
 			limit 1
 		`;
 		if (eligible.length === 0) return null;
-		await sql`
+		const inserted = await sql`
 			insert into forge_votes (creation_id, voter_key, ip_hash)
-			values (${creationId}, ${voterKey}, ${ipHash})
+			select ${creationId}, ${voterKey}, ${ipHash}
+			where ${ipHash}::text is null
+				or (select count(*) from forge_votes
+					where creation_id = ${creationId} and ip_hash = ${ipHash}::text) < ${VOTES_PER_NETWORK_PER_ENTRY}
 			on conflict (creation_id, voter_key) do nothing
+			returning voter_key
 		`;
-		const rows = await sql`
-			update forge_creations
-			set vote_count = (select count(*) from forge_votes where creation_id = ${creationId})
-			where id = ${creationId}
-			returning vote_count
-		`;
-		return { creationId, voteCount: Number(rows[0]?.vote_count) || 0, voted: true };
+		// Nothing inserted: either this voter already voted (a repeat, still
+		// voted) or their network is at the cap (refused).
+		let capped = false;
+		if (inserted.length === 0) {
+			const mine = await sql`
+				select 1 from forge_votes where creation_id = ${creationId} and voter_key = ${voterKey} limit 1
+			`;
+			capped = mine.length === 0;
+		}
+		const rows = await recountVotes(creationId);
+		const voteCount = Number(rows[0]?.vote_count) || 0;
+		return capped ? { creationId, voteCount, voted: false, capped: true } : { creationId, voteCount, voted: true };
 	} catch (err) {
 		if (isDbUnavailableError(err)) console.warn('[forge-store] castVote skipped (db unavailable):', err?.message);
 		else console.error('[forge-store] castVote failed:', err?.message);
@@ -2216,12 +2262,7 @@ export async function removeVote({ creationId, voterKey }) {
 		`;
 		// A private model's tally is never returned: the update skips it, so the
 		// answer matches a pruned or nonexistent id.
-		const rows = await sql`
-			update forge_creations
-			set vote_count = (select count(*) from forge_votes where creation_id = ${creationId})
-			where id = ${creationId} and (visibility is null or visibility <> 'private')
-			returning vote_count
-		`;
+		const rows = await recountVotes(creationId, { skipPrivate: true });
 		// No returned row → creation was pruned; report a zeroed, un-voted state.
 		return { creationId, voteCount: Number(rows[0]?.vote_count) || 0, voted: false };
 	} catch (err) {

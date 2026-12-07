@@ -107,6 +107,19 @@ export default wrap(async (req, res) => {
 		});
 	}
 
+	// A fresh browser id on a network that already holds the per-network
+	// maximum of votes on this creation. Refused honestly with the real tally so
+	// the button can roll back to the number everyone else sees.
+	if (result.capped) {
+		return json(res, 429, {
+			error: 'vote_network_cap',
+			message: 'This network has already cast the most votes allowed on this model.',
+			creation_id: result.creationId,
+			vote_count: result.voteCount,
+			voted: false,
+		});
+	}
+
 	return json(res, 200, {
 		ok: true,
 		creation_id: result.creationId,
