@@ -135,8 +135,10 @@ if (download && resultPanel) {
 			border-radius: 12px;
 			background: var(--bg-1, #16161d); /* solid: --surface-1 is a 3% tint, so the page showed through */
 			box-shadow: 0 16px 40px rgba(0,0,0,0.45);
-			opacity: 0; pointer-events: none;
-			transition: opacity 0.16s ease, transform 0.16s ease;
+			/* visibility, not just opacity: a closed menu must also leave the tab
+			   order and the accessibility tree. It flips after the fade-out. */
+			opacity: 0; pointer-events: none; visibility: hidden;
+			transition: opacity 0.16s ease, transform 0.16s ease, visibility 0s linear 0.16s;
 			/* Opens upward; clampIntoView() caps the height to the room above
 			   the button so every row stays reachable by scrolling. */
 			max-height: var(--export-menu-max-h, 70vh);
@@ -145,7 +147,8 @@ if (download && resultPanel) {
 		.export-menu { transform: translate(var(--export-menu-shift, 0px), 6px); }
 		.export-menu.opens-down { bottom: auto; top: calc(100% + 8px); }
 		.export-menu.is-open {
-			opacity: 1; pointer-events: auto;
+			opacity: 1; pointer-events: auto; visibility: visible;
+			transition: opacity 0.16s ease, transform 0.16s ease, visibility 0s;
 			transform: translate(var(--export-menu-shift, 0px), 0);
 		}
 		.export-item {
@@ -349,7 +352,18 @@ if (download && resultPanel) {
 		} else if (e.key === 'ArrowUp') {
 			e.preventDefault();
 			items[(idx - 1 + items.length) % items.length]?.focus();
+		} else if (e.key === 'Home') {
+			e.preventDefault();
+			items[0]?.focus();
+		} else if (e.key === 'End') {
+			e.preventDefault();
+			items[items.length - 1]?.focus();
 		}
+	});
+	// Tabbing away from an open menu closes it, so it never sits open behind the
+	// keyboard user's focus.
+	split.addEventListener('focusout', (e) => {
+		if (isOpen() && e.relatedTarget && !split.contains(e.relatedTarget)) setOpen(false);
 	});
 
 	// ---- conversion ----------------------------------------------------------

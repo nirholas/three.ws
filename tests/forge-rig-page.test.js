@@ -62,7 +62,14 @@ describe('Rig button', () => {
 			prompt: 'a knight in plate armour',
 		});
 		expect(button().dataset.state).toBe('working');
-		expect(button().disabled).toBe(true);
+		// aria-disabled, not disabled: a natively disabled button drops keyboard
+		// focus to the page body, so the working button stays focusable and a
+		// second press is ignored instead.
+		expect(button().disabled).toBe(false);
+		expect(button().getAttribute('aria-disabled')).toBe('true');
+		button().click();
+		await vi.advanceTimersByTimeAsync(1);
+		expect(posts()).toHaveLength(1);
 	});
 
 	it('shows a refusal in the server\'s words, with no Try again', async () => {

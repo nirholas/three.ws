@@ -21,7 +21,7 @@ if (resultPanel && triggerBtn) {
 	panel.setAttribute('aria-labelledby', 'forge-heroclip-title');
 	panel.innerHTML = `
 		<div class="hc-forge-head">
-			<h3 id="forge-heroclip-title">Hero clip</h3>
+			<h3 id="forge-heroclip-title" tabindex="-1">Hero clip</h3>
 			<button type="button" class="hc-forge-close" aria-label="Close hero clip">×</button>
 		</div>
 		<div class="hc-forge-body"></div>`;
@@ -75,11 +75,20 @@ if (resultPanel && triggerBtn) {
 		triggerBtn.setAttribute('aria-expanded', String(open));
 		if (!open) return;
 		ensureMounted();
-		panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+		const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+		panel.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
+		// Land keyboard and screen reader users in the panel they just opened.
+		panel.querySelector('#forge-heroclip-title')?.focus({ preventScroll: true });
 	}
 
 	triggerBtn.addEventListener('click', () => setOpen(panel.hidden));
 	panel.querySelector('.hc-forge-close').addEventListener('click', () => {
+		setOpen(false);
+		triggerBtn.focus();
+	});
+	panel.addEventListener('keydown', (e) => {
+		if (e.key !== 'Escape' || panel.hidden) return;
+		e.stopPropagation();
 		setOpen(false);
 		triggerBtn.focus();
 	});

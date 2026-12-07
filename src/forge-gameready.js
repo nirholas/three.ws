@@ -135,7 +135,7 @@ if (resultPanel && viewer && triggerBtn) {
 	panel.setAttribute('aria-label', 'Game-Ready export');
 	panel.innerHTML = `
 		<div class="gr-head">
-			<h3>Game-Ready export</h3>
+			<h3 tabindex="-1">Game-Ready export</h3>
 		</div>
 		<p class="gr-sub">Retopologize this model to a poly budget and export an engine-ready asset — a textured GLB plus an FBX for Unity &amp; Unreal — in one click.</p>
 		<div class="gr-field">
@@ -752,7 +752,11 @@ if (resultPanel && viewer && triggerBtn) {
 		panel.dataset.open = String(open);
 		triggerBtn.setAttribute('aria-expanded', String(open));
 		if (open) {
-			panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+			const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+			panel.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
+			// Move focus to the panel's heading so keyboard and screen reader users
+			// land in what they just opened, not back on the trigger.
+			panel.querySelector('.gr-head h3')?.focus({ preventScroll: true });
 			// Read the viewer's entitlement while they pick settings, so the footnote
 			// states their real price before they commit to the export.
 			resolveAccess();
@@ -767,6 +771,12 @@ if (resultPanel && viewer && triggerBtn) {
 
 	triggerBtn.addEventListener('click', () => {
 		openPanel(panel.dataset.open !== 'true');
+	});
+	panel.addEventListener('keydown', (e) => {
+		if (e.key !== 'Escape' || panel.dataset.open !== 'true') return;
+		e.stopPropagation();
+		openPanel(false);
+		triggerBtn.focus();
 	});
 
 	topoGroup.addEventListener('click', (e) => {
