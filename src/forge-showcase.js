@@ -1,4 +1,4 @@
-// Forge community showcase — "Fresh from the Forge".
+// Forge community showcase: "Fresh from the Forge".
 //
 // Renders the newest finished models across all Forge users into the
 // #showcase section on /forge (GET /api/forge-gallery?scope=community).
@@ -10,11 +10,12 @@
 //     focuses it, so a visitor starts from something that demonstrably works
 //
 // The section stays hidden when the deployment has no durable store or the
-// feed is empty — a first-time visitor never sees a broken or hollow strip.
+// feed is empty: a first-time visitor never sees a broken or hollow strip.
 
 import { ensureModelViewer } from './shared/model-viewer-loader.js';
 import { resizedImageUrl } from './shared/image-url.js';
-import { skeletonHTML, errorStateHTML, ensureStateKitStyles } from './shared/state-kit.js';
+import { skeletonHTML, emptyStateHTML, errorStateHTML, ensureStateKitStyles } from './shared/state-kit.js';
+import { showcaseView } from './forge-showcase-view.js';
 ensureStateKitStyles();
 ensureShowcaseVoteStyles();
 
@@ -172,7 +173,7 @@ async function captureFromGlb(card, glbUrl) {
 	}
 	return new Promise((resolve) => {
 		const viewer = document.createElement('model-viewer');
-		// Render at a real resolution off-screen — model-viewer sizes its WebGL
+		// Render at a real resolution off-screen: model-viewer sizes its WebGL
 		// canvas to the element box, so a 1px element would capture a 1px frame
 		// (a solid block once stretched over the 200px thumb). 384px gives a
 		// crisp, retina-ish thumbnail. position:fixed keeps it out of layout;
@@ -220,7 +221,7 @@ async function captureFromGlb(card, glbUrl) {
 	});
 }
 
-// Deterministic gradient from a string — same prompt always gets the same colours.
+// Deterministic gradient from a string: same prompt always gets the same colours.
 function promptGradient(str) {
 	let h = 0;
 	for (let i = 0; i < (str || '').length; i++) h = (Math.imul(31, h) + str.charCodeAt(i)) | 0;
@@ -236,7 +237,7 @@ function applyGradientFallback(card, prompt) {
 	const ph = document.createElement('span');
 	ph.className = 'thumb gradient-ph';
 	ph.style.background = promptGradient(prompt);
-	// Show the prompt text as the visual — makes the card feel intentional, not broken.
+	// Show the prompt text as the visual: makes the card feel intentional, not broken.
 	if (prompt) {
 		const label = document.createElement('span');
 		label.className = 'gradient-ph-text';
@@ -247,7 +248,7 @@ function applyGradientFallback(card, prompt) {
 }
 
 // IntersectionObserver: only attempt GLB capture when the card is actually
-// visible — no wasted work on cards the user never scrolls to.
+// visible: no wasted work on cards the user never scrolls to.
 const captureObserver =
 	'IntersectionObserver' in window
 		? new IntersectionObserver(
@@ -285,7 +286,7 @@ const els = {
 	refresh: document.getElementById('showcase-refresh'),
 };
 
-// "3m ago" / "2h ago" / "5d ago" — compact, no library.
+// "3m ago" / "2h ago" / "5d ago": compact, no library.
 function timeAgo(iso) {
 	const t = Date.parse(iso);
 	if (!Number.isFinite(t)) return '';
@@ -322,7 +323,7 @@ function applyVoteA11y(btn, voted, count) {
 	btn.title = voted ? 'Remove your vote' : 'Upvote this model';
 	btn.setAttribute(
 		'aria-label',
-		`${voted ? 'Remove your upvote' : 'Upvote'} — ${count} ${count === 1 ? 'vote' : 'votes'}`,
+		`${voted ? 'Remove your upvote' : 'Upvote'}: ${count} ${count === 1 ? 'vote' : 'votes'}`,
 	);
 }
 
@@ -474,7 +475,7 @@ function buildCard(c) {
 	when.textContent = timeAgo(c.created_at);
 	foot.appendChild(when);
 
-	// Model category badge — shows what type of 3D model was forged.
+	// Model category badge: shows what type of 3D model was forged.
 	const cat = c.model_category || 'other';
 	const catLabel = MODEL_CAT_LABELS[cat] || cat;
 	if (cat !== 'other') {
@@ -506,7 +507,7 @@ function buildCard(c) {
 	const actions = document.createElement('div');
 	actions.className = 'showcase-foot-actions';
 
-	// Upvote — every showcase row is a public artifact and therefore votable.
+	// Upvote: every showcase row is a public artifact and therefore votable.
 	if (c.id) actions.appendChild(buildVoteButton(c));
 
 	// Model page: the full detail view (stats, comments, likes, suggested).
@@ -520,7 +521,7 @@ function buildCard(c) {
 		actions.appendChild(page);
 	}
 
-	// Remix — only meaningful when there is a prompt to start from.
+	// Remix: only meaningful when there is a prompt to start from.
 	if (c.prompt) {
 		const remix = document.createElement('button');
 		remix.type = 'button';
@@ -599,7 +600,7 @@ function attachHoverPreview(card, c) {
 			viewer.setAttribute('exposure', '0.9');
 			viewer.setAttribute('environment-image', 'neutral');
 			viewer.setAttribute('aria-hidden', 'true');
-			// Fade in only once the GLB is actually ready — no pop, no void.
+			// Fade in only once the GLB is actually ready: no pop, no void.
 			viewer.addEventListener('load', () => card.classList.add('is-previewing'), { once: true });
 			thumb.insertAdjacentElement('afterend', viewer);
 			activePreview = { card, viewer };
@@ -638,7 +639,7 @@ function showRemixToast() {
 	dot.className = 'toast-dot';
 	dot.setAttribute('aria-hidden', 'true');
 	toast.appendChild(dot);
-	toast.appendChild(document.createTextNode('Prompt loaded — edit and Generate'));
+	toast.appendChild(document.createTextNode('Prompt loaded. Edit it and Generate.'));
 	document.body.appendChild(toast);
 	setTimeout(() => toast.classList.add('fade-out'), 2400);
 	setTimeout(() => toast.remove(), 2800);
@@ -652,11 +653,11 @@ async function loadShowcase() {
 	els.section.classList.remove('is-hidden');
 
 	let data;
+	let ok = true;
 	try {
-		// Over-fetch, then dedupe near-identical prompts client-side — people
-		// re-roll the same prompt, and a feed of six teapots sells nothing.
-		// The Top view narrows to the current Forge-Off week. Sending the forge
-		// client id resolves each card's own voted-state in one round-trip.
+		// Over-fetch, then fold near-identical prompts (showcaseView). The Top view
+		// narrows to the current Forge-Off week. Sending the forge client id
+		// resolves each card's own voted-state in one round-trip.
 		const qs =
 			currentSort === 'top'
 				? 'scope=community&sort=top&window=week&limit=24'
@@ -664,35 +665,38 @@ async function loadShowcase() {
 		const res = await fetch(`/api/forge-gallery?${qs}`, {
 			headers: { 'x-forge-client': clientId() },
 		});
+		ok = res.ok;
 		data = await res.json().catch(() => ({}));
 	} catch {
-		els.grid.removeAttribute('aria-busy');
-		els.grid.innerHTML = errorStateHTML({
-			title: "Couldn't load the community feed",
-			body: 'Check your connection and retry — generation itself is unaffected.',
-		});
-		els.grid.querySelector('[data-sk-retry]')?.addEventListener('click', loadShowcase);
+		showShowcaseError('Check your connection and retry. Generating your own model is unaffected.');
 		return;
 	}
 
 	els.grid.removeAttribute('aria-busy');
-	const all = Array.isArray(data?.creations) ? data.creations : [];
-	const seen = new Set();
-	const creations = all
-		.filter((c) => {
-			const key = (c.prompt || c.id || '').toLowerCase().replace(/\s+/g, ' ').trim();
-			if (seen.has(key)) return false;
-			seen.add(key);
-			return true;
-		})
-		.slice(0, 12);
-	if (!data?.enabled || creations.length === 0) {
-		// No durable store, or nothing forged yet — no hollow strip.
+	const view = showcaseView({ ok, data, sort: currentSort });
+	if (view.kind === 'error') {
+		showShowcaseError('The community feed is not answering right now. Retry in a moment; generating your own model is unaffected.');
+		return;
+	}
+	if (view.kind === 'hidden') {
+		// No durable store, or nothing forged yet: no hollow strip.
 		els.section.classList.add('is-hidden');
 		return;
 	}
-
 	teardownHoverPreview();
+	updateShowcaseCopy();
+	if (view.kind === 'empty-top') {
+		// Keep the strip and its toggle so the visitor can get back to Fresh.
+		els.grid.innerHTML = emptyStateHTML({
+			title: 'No votes yet this week',
+			body: 'Upvote a model in Fresh and it shows up here. The most-voted model is crowned every Monday.',
+			actions: [{ label: 'Browse Fresh', id: 'showcase-fresh', primary: true }],
+		});
+		els.grid.querySelector('[data-sk-action="showcase-fresh"]')?.addEventListener('click', () => setSort('fresh'));
+		if (els.count) els.count.textContent = '0 votes this week';
+		return;
+	}
+	const creations = view.creations;
 	els.grid.innerHTML = '';
 	for (const c of creations) els.grid.appendChild(buildCard(c));
 	if (els.count) {
@@ -702,7 +706,13 @@ async function loadShowcase() {
 				? `${totalVotes} ${totalVotes === 1 ? 'vote' : 'votes'} this week`
 				: `${creations.length} recent`;
 	}
-	updateShowcaseCopy();
+}
+
+function showShowcaseError(body) {
+	els.grid.removeAttribute('aria-busy');
+	els.grid.innerHTML = errorStateHTML({ title: "Couldn't load the community feed", body });
+	if (els.count) els.count.textContent = '';
+	els.grid.querySelector('[data-sk-retry]')?.addEventListener('click', loadShowcase);
 }
 
 // Swap the section sub-copy to match the active sort so the strip reads as one
@@ -712,7 +722,7 @@ function updateShowcaseCopy() {
 	if (!sub) return;
 	if (currentSort === 'top') {
 		sub.innerHTML =
-			'The most-voted models this week. <strong>Upvote</strong> your favorites — the weekly winner is crowned every Monday.';
+			'The most-voted models this week. <strong>Upvote</strong> your favorites; the weekly winner is crowned every Monday.';
 	} else {
 		sub.innerHTML =
 			'What other people just forged. Open one in the viewer, <strong>Remix</strong> its prompt, or <strong>upvote</strong> the best.';
@@ -741,20 +751,23 @@ function mountSortToggle() {
 		b.setAttribute('role', 'tab');
 		b.setAttribute('aria-selected', sort === currentSort ? 'true' : 'false');
 		b.textContent = label;
-		b.addEventListener('click', () => {
-			if (currentSort === sort) return;
-			currentSort = sort;
-			nav.querySelectorAll('.showcase-sort-btn').forEach((el) => {
-				const active = el.dataset.sort === sort;
-				el.classList.toggle('is-active', active);
-				el.setAttribute('aria-selected', active ? 'true' : 'false');
-			});
-			loadShowcase();
-		});
+		b.addEventListener('click', () => setSort(sort));
 		nav.appendChild(b);
 	}
 	// Lead the header controls (before "View all").
 	headRight.prepend(nav);
+}
+
+// Switch Fresh / Top, from the toggle or from the empty Top state's button.
+function setSort(sort) {
+	if (currentSort === sort) return;
+	currentSort = sort;
+	document.querySelectorAll('#showcase .showcase-sort-btn').forEach((el) => {
+		const active = el.dataset.sort === sort;
+		el.classList.toggle('is-active', active);
+		el.setAttribute('aria-selected', active ? 'true' : 'false');
+	});
+	loadShowcase();
 }
 
 els.refresh?.addEventListener('click', loadShowcase);
