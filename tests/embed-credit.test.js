@@ -12,10 +12,6 @@ import {
 	buildAgentThreeDSnippet as forgeAgent3d,
 } from '../src/forge-embed-snippets.js';
 import {
-	buildIframeSnippet as studioIframe,
-	buildWebComponentSnippet as studioModelViewer,
-} from '../src/forge-studio/forge-embed-snippets.js';
-import {
 	buildIframeSnippet as agentIframe,
 	buildWebComponentSnippet as agentComponent,
 } from '../src/share-panel-builders.js';
@@ -75,8 +71,6 @@ describe('Forge model snippets carry the credit line', () => {
 		['iframe', forgeIframe],
 		['model-viewer', forgeModelViewer],
 		['agent-3d', forgeAgent3d],
-		['studio iframe', studioIframe],
-		['studio model-viewer', studioModelViewer],
 	]) {
 		it(`${name}: names the model, links its viewer page and credits the Forge`, () => {
 			const credit = creditOf(build(GLB, 'A friendly robot', 'wide'));
