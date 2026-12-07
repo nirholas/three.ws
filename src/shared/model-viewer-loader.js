@@ -34,11 +34,18 @@ let _defineGuarded = false;
 // Same-origin copy, vendored by scripts/vendor-meshopt-decoder.mjs (the same
 // file public/model-viewer-meshopt.js points classic-script pages at).
 const MESHOPT_DECODER_URL = '/vendor/meshopt_decoder.js';
+// KTX2 (KHR_texture_basisu) needs the Basis transcoder. model-viewer's default
+// is a 2021 gstatic build that calls `new Function`, which our CSP (no
+// 'unsafe-eval') blocks inside the decoder worker: the load then never settles
+// and the viewer sits on its skeleton forever. This same-origin copy of the
+// three.js build has no eval (scripts/vendor-basis-transcoder.mjs).
+const KTX2_TRANSCODER_URL = '/vendor/basis/';
 
 function registerMeshopt(ctor) {
-	if (!ctor || ctor.meshoptDecoderLocation) return;
+	if (!ctor) return;
 	try {
-		ctor.meshoptDecoderLocation = MESHOPT_DECODER_URL;
+		if (!ctor.meshoptDecoderLocation) ctor.meshoptDecoderLocation = MESHOPT_DECODER_URL;
+		if (ctor.ktx2TranscoderLocation !== KTX2_TRANSCODER_URL) ctor.ktx2TranscoderLocation = KTX2_TRANSCODER_URL;
 	} catch {
 		/* read-only in some future build: the model-viewer default stands */
 	}

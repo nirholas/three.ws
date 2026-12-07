@@ -43,8 +43,20 @@
 	// anyone the CDN is slow or blocked for, and added a second DNS + TLS
 	// handshake to the critical path of the first 3D frame on a phone.
 	var DECODER_URL = '/vendor/meshopt_decoder.js';
+	// KTX2 textures need the Basis transcoder. model-viewer's default (a 2021
+	// gstatic build) calls `new Function`, which the site CSP blocks, so a KTX2
+	// model never finished loading. Same-origin, eval-free copy of the three.js
+	// build, vendored by scripts/vendor-basis-transcoder.mjs.
+	var TRANSCODER_URL = '/vendor/basis/';
 
 	function applyTo(ctor) {
+		if (ctor && ctor.ktx2TranscoderLocation !== TRANSCODER_URL) {
+			try {
+				ctor.ktx2TranscoderLocation = TRANSCODER_URL;
+			} catch (e) {
+				/* property not writable in this build: the default stands */
+			}
+		}
 		// `meshoptDecoderLocation` is a writable static on model-viewer; guard the
 		// assignment so a future read-only build degrades to a no-op rather than
 		// throwing and taking the page's module graph down with it.
