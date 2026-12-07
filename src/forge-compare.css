@@ -1,0 +1,292 @@
+/* Side-by-side compare dialog (src/forge-compare.js).
+   The dialog shell (backdrop, inner card, head) lives with the rest of the
+   gallery styles in pages/forge.html; this file styles what the module builds.
+
+   The surface tokens are translucent washes, so every layer here sits them on
+   the solid page base (--bg-0). Without it the gallery behind the dialog bleeds
+   through both stages and the two models no longer share one backdrop. */
+.compare-modal .compare-modal-inner {
+	background: linear-gradient(var(--surface-1), var(--surface-1)), var(--bg-0);
+}
+.compare-modal .compare-prompt {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	overflow: hidden;
+}
+
+.compare-modal-tools .compare-reset,
+.compare-retry,
+.compare-choose {
+	font: inherit;
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+	border-radius: var(--radius-sm);
+	border: 1px solid var(--stroke-strong);
+	background: transparent;
+	color: var(--ink);
+	padding: 6px 12px;
+	min-height: 32px;
+	cursor: pointer;
+	transition:
+		background-color 0.12s ease,
+		border-color 0.12s ease,
+		transform 0.06s ease;
+}
+.compare-modal-tools .compare-reset:hover,
+.compare-retry:hover {
+	background: var(--surface-2);
+}
+.compare-modal-tools .compare-reset:active,
+.compare-retry:active,
+.compare-choose:active,
+.compare-close:active {
+	transform: translateY(1px);
+	background: var(--surface-1);
+}
+.compare-modal-tools .compare-reset:focus-visible,
+.compare-retry:focus-visible,
+.compare-choose:focus-visible,
+.compare-stage model-viewer:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+.compare-sync:hover {
+	color: var(--ink);
+}
+.compare-sync input {
+	accent-color: var(--accent);
+}
+
+.compare-scale-note {
+	margin: -8px 0 14px;
+	color: var(--ink-dim);
+	font-size: var(--text-xs);
+	line-height: 1.5;
+}
+.compare-status {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+
+.compare-modal .compare-pane {
+	min-width: 0;
+	background: linear-gradient(var(--surface-1), var(--surface-1)), var(--bg-0);
+}
+.compare-pane-head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 12px;
+	border-bottom: 1px solid var(--stroke);
+}
+.compare-pane-tag {
+	flex: none;
+	display: inline-grid;
+	place-items: center;
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	background: var(--surface-1);
+	border: 1px solid var(--stroke-strong);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+	color: var(--ink);
+}
+.compare-pane-head .compare-pane-engine {
+	margin: 0;
+	font-family: var(--font-mono);
+	font-size: var(--text-sm);
+	font-weight: 600;
+	color: var(--ink);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.compare-stage {
+	position: relative;
+	aspect-ratio: 1 / 1;
+	max-height: 52vh;
+	width: 100%;
+	background: linear-gradient(var(--surface-2), var(--surface-2)), var(--bg-0);
+}
+.compare-pane .compare-stage model-viewer {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	aspect-ratio: auto;
+	background: transparent;
+}
+
+/* Loading: a skeleton with the model's real download progress along the foot. */
+.compare-skeleton {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	background: linear-gradient(var(--surface-2), var(--surface-2)), var(--bg-0);
+	pointer-events: none;
+}
+.compare-skeleton[hidden] {
+	display: none;
+}
+.compare-skeleton-sheen {
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.06) 50%, transparent 70%);
+	background-size: 220% 100%;
+	animation: compare-sheen 1.3s linear infinite;
+}
+@keyframes compare-sheen {
+	from {
+		background-position: 120% 0;
+	}
+	to {
+		background-position: -120% 0;
+	}
+}
+.compare-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: 3px;
+	background: var(--accent);
+	transform: scaleX(0.04);
+	transform-origin: left center;
+	transition: transform 0.2s ease-out;
+}
+
+.compare-error {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-content: center;
+	justify-items: center;
+	gap: 12px;
+	padding: 20px;
+	text-align: center;
+	background: linear-gradient(var(--surface-2), var(--surface-2)), var(--bg-0);
+	color: var(--ink);
+	font-size: var(--text-sm);
+}
+.compare-error[hidden] {
+	display: none;
+}
+.compare-error p {
+	margin: 0;
+	max-width: 32ch;
+	color: var(--ink-dim);
+}
+.compare-error--page {
+	position: static;
+	grid-column: 1 / -1;
+	min-height: 240px;
+	border: 1px dashed var(--stroke-strong);
+	border-radius: var(--radius-md);
+}
+
+.compare-facts {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 8px 14px;
+	margin: 0;
+	padding: 12px;
+	border-top: 1px solid var(--stroke);
+}
+.compare-fact {
+	min-width: 0;
+}
+.compare-fact dt {
+	font-family: var(--font-mono);
+	font-size: 0.68rem;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--ink-dim);
+}
+.compare-fact dd {
+	margin: 2px 0 0;
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+	color: var(--ink);
+	overflow-wrap: anywhere;
+}
+.compare-fact-skel {
+	display: block;
+	height: 0.9em;
+	width: 70%;
+	margin-top: 3px;
+	border-radius: 3px;
+	background: linear-gradient(100deg, var(--surface-1) 30%, var(--stroke) 50%, var(--surface-1) 70%);
+	background-size: 220% 100%;
+	animation: compare-sheen 1.3s linear infinite;
+}
+
+.compare-choose {
+	margin: 0 12px 12px;
+	align-self: stretch;
+	background: var(--btn-primary-bg);
+	border-color: transparent;
+	color: var(--btn-primary-fg);
+	font-weight: 600;
+	min-height: 40px;
+}
+.compare-choose:hover {
+	filter: brightness(1.08);
+}
+
+/* Phone: one model above the other, each at a usable size, never two
+   postage stamps side by side. The dialog takes the whole screen. */
+@media (max-width: 720px) {
+	.compare-modal {
+		padding: 0;
+	}
+	.compare-modal-inner {
+		width: 100%;
+		height: 100%;
+		max-height: none;
+		border-radius: 0;
+		border: 0;
+	}
+	.compare-modal-head {
+		position: sticky;
+		top: calc(-1 * clamp(14px, 2.5vw, 22px));
+		z-index: 2;
+		flex-wrap: wrap;
+		padding: 10px 0;
+		background: var(--bg-0);
+	}
+	.compare-stage {
+		aspect-ratio: auto;
+		height: min(46svh, 420px);
+		max-height: none;
+	}
+	.compare-facts {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		padding: 10px;
+	}
+	.compare-modal-tools .compare-reset,
+	.compare-close {
+		min-height: 40px;
+		min-width: 40px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.compare-skeleton-sheen,
+	.compare-fact-skel {
+		animation: none;
+	}
+	.compare-progress,
+	.compare-modal-tools .compare-reset,
+	.compare-retry,
+	.compare-choose {
+		transition: none;
+	}
+}
