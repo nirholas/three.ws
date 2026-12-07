@@ -949,7 +949,7 @@
 		"swiper": "^14.4.0",
 		"three": "^0.187.0",
 		"three-bvh-csg": "0.0.18",
-		"three-gpu-pathtracer": "0.0.28",
+		"three-gpu-pathtracer": "0.0.30",
 		"three-live": "^1.5.1",
 		"three-mesh-bvh": "0.10.0",
 		"three-pathfinding": "^1.3.0",
