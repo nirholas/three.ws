@@ -15,7 +15,7 @@
  */
 
 import { log } from './shared/log.js';
-import { escapeHtml } from './shared/coin-format.js';
+import { ApiError, REDIRECTING, isRedirecting, jobError, submitError, pollError, stillWorkingError } from './shared/avatar-prompt-errors.js';
 import { injectFestivePresets } from './shared/festive-presets.js';
 import { mountPromptDictation } from './voice/prompt-dictation.js';
 import { captureWizardReturn, pendingWizardReturn, clearWizardReturn, wizardReturnUrl } from './shared/wizard-return.js';
@@ -226,107 +226,6 @@ function cancelBuild() {
 	resetToCompose();
 }
 
-// `retryable` drives which recovery buttons the failure state offers. A plan
-// limit or an unconfigured deployment cannot be fixed by pressing the same
-// button again, so those failures must not show "Try again" at all.
-class ApiError extends Error {
-	constructor(message, { retryable = true, retryAfterSec = 0 } = {}) {
-		super(message);
-		this.retryable = retryable;
-		this.retryAfterSec = retryAfterSec;
-	}
-}
-
-/**
- * A job that ended in 'failed' carries a raw backend reason. Turn it into copy
- * the user can act on, plus whether pressing the same button again could ever
- * help.
- * @param {string | null | undefined} raw
- * @returns {ApiError}
- */
-function jobError(raw) {
-	if (!raw) return new ApiError('Generation failed. Try a different prompt.');
-	const lower = raw.toLowerCase();
-	// The server refuses a full library up front, but a job can still lose the
-	// race when another avatar lands mid-build. Same dead end, same exits.
-	if (lower.includes('library is full') || lower.includes('plan limit')) return planLimitError(raw);
-	if (lower.includes('face') && (lower.includes('detect') || lower.includes('no face')))
-		return new ApiError('Couldn\'t find a face in the generated reference image. Try rewording your prompt to describe the person more clearly.');
-	if (lower.includes('nsfw'))
-		return new ApiError('Content safety blocked this image. Try a different prompt.');
-	if (lower.includes('unreachable') || lower.includes('502') || lower.includes('503'))
-		return new ApiError('The avatar engine is temporarily unavailable. Try again in a few minutes.');
-	if (lower.includes('timeout') || lower.includes('timed out'))
-		return new ApiError('The engine took too long. Try again in a moment.');
-	if (lower.includes('oom') || lower.includes('memory'))
-		return new ApiError('The engine ran out of resources. Try a simpler prompt.');
-	return new ApiError('Generation failed. Try a different prompt.');
-}
-
-// A full avatar library is the one failure on this page that retrying can never
-// clear: the same prompt burns the same GPU minute and lands on the same
-// ceiling. Name the two places that actually clear it and drop the retry.
-function planLimitError(description) {
-	const lead = description && /\S/.test(description)
-		? escapeHtml(description).replace(/\s*(Delete an avatar or upgrade[^.]*\.|Delete an avatar[^.]*\.)\s*$/i, '').trim()
-		: 'Your avatar library is full on this plan.';
-	return new ApiError(
-		`${lead} <a href="/dashboard">Delete one from your dashboard</a> or ` +
-			`<a href="/pricing">upgrade your plan</a>, then build this one again.`,
-		{ retryable: false },
-	);
-}
-
-/**
- * The submit call failed. Build the ApiError the failure state renders.
- * @returns {ApiError}
- */
-function submitError(status, data) {
-	// The API error envelope is { error: <code string>, error_description: <message> }
-	// (see api/_lib/http.js error()). Read those fields directly, older code that
-	// reached for data.error.code / data.message never matched and collapsed every
-	// failure into the generic fallback, hiding the real reason from the user.
-	const code = typeof data?.error === 'string' ? data.error : data?.code;
-	const description = data?.error_description;
-	if (code === 'plan_limit' || status === 402) return planLimitError(description);
-	if (code === 'txt2img_rate_limited' || status === 429) {
-		// The image ladder answers a throttle (or an exhausted budget) with a real
-		// Retry-After. Quote it instead of "wait a moment", and let failBuild hold
-		// the retry button for exactly that long: a click before then earns the
-		// same 429 and another minute of the user's time.
-		const wait = Math.min(120, Math.max(1, Math.round(Number(data?.retry_after) || 15)));
-		return new ApiError(
-			`The image engine is busy right now. It asked us to wait ${wait} seconds.`,
-			{ retryAfterSec: wait },
-		);
-	}
-	if (code === 'regen_unconfigured' || code === 'txt2img_unconfigured') {
-		return new ApiError(
-			'The avatar generator isn\'t configured on this deployment yet. Try the <a href="/create/selfie">selfie scanner</a> instead.',
-			{ retryable: false },
-		);
-	}
-	if (code === 'txt2img_billing')
-		return new ApiError('The image engine is temporarily unavailable (provider billing). Try again later.');
-	if (code === 'txt2img_unreachable')
-		return new ApiError('Couldn\'t reach the image engine. Check your connection and try again.');
-	if (code === 'txt2img_error')
-		return new ApiError('Couldn\'t render a reference image from that prompt. Try rewording it.');
-	if (code === 'regen_needs_byok')
-		return new ApiError(
-			'Avatar generation needs a 3D engine key on this deployment. Add a Meshy or Tripo key in <a href="/settings">settings</a>, or try the <a href="/create/selfie">selfie scanner</a>.',
-			{ retryable: false },
-		);
-	// Reached only after the server has tried every configured backend (platform
-	// providers + your BYOK keys) and all of them failed, so this is a genuine
-	// transient outage, not a single-provider hiccup. Offer the photo path as an
-	// immediate alternative rather than leaving the user to guess.
-	if (code === 'regen_provider_error')
-		return new ApiError(
-			'The avatar engines are all busy right now. Try again in a moment, or use the <a href="/create/selfie">selfie scanner</a> instead.',
-		);
-	return new ApiError(description ? escapeHtml(description) : `The avatar engine returned ${status}. Try again.`);
-}
 
 async function pollUntilDone(jobId, run) {
 	const deadline = Date.now() + POLL_TIMEOUT_MS;
@@ -350,10 +249,10 @@ async function pollUntilDone(jobId, run) {
 			});
 			if (res.status === 401) {
 				window.location.assign(loginUrl(promptEl.value.trim()));
-				throw new ApiError('redirecting');
+				throw new ApiError(REDIRECTING);
 			}
 			data = await res.json().catch(() => ({}));
-			if (!res.ok) throw new ApiError(data?.error_description || `status ${res.status}`);
+			if (!res.ok) throw pollError(res.status, data);
 		} catch (err) {
 			if (err?.name === 'AbortError') throw err;
 			if (err instanceof ApiError) throw err;
@@ -381,7 +280,7 @@ async function pollUntilDone(jobId, run) {
 			buildStatus.textContent = 'Still working — this one is taking a little longer than usual…';
 		}
 	}
-	throw new ApiError('This is taking longer than expected. Your avatar may still finish — check your dashboard in a minute.');
+	throw stillWorkingError();
 }
 
 // Map backend job states to human progress. Each state owns a [floor, ceil]
@@ -532,7 +431,7 @@ function resetToCompose() {
 // ── Failure ──────────────────────────────────────────────────────────────────
 
 function failBuild(err) {
-	if (err instanceof ApiError && err.message === 'redirecting') return;
+	if (isRedirecting(err)) return;
 	stopElapsed();
 	stopRetryCountdown();
 	_submitting = false;

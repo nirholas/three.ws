@@ -20,6 +20,7 @@
  */
 
 import { log } from '../shared/log.js';
+import { ApiError, REDIRECTING, isRedirecting, jobError, submitError, pollError, stillWorkingError } from '../shared/avatar-prompt-errors.js';
 
 const SUBMIT_ENDPOINT = '/api/avatars/reconstruct';
 const STATUS_ENDPOINT = '/api/avatars/regenerate-status';
@@ -104,7 +105,7 @@ async function start() {
 		}
 		const data = await res.json().catch(() => ({}));
 		if (!res.ok || !data.jobId) {
-			throw new ApiError(mapSubmitError(res.status, data));
+			throw submitError(res.status, data);
 		}
 		jobId = data.jobId;
 	} catch (err) {
@@ -120,45 +121,6 @@ async function start() {
 	}
 }
 
-class ApiError extends Error {}
-
-/** @param {string | null | undefined} raw */
-function friendlyJobError(raw) {
-	if (!raw) return 'Generation failed. Try a different prompt.';
-	const lower = raw.toLowerCase();
-	if (lower.includes('face') && (lower.includes('detect') || lower.includes('no face')))
-		return 'Couldn\'t find a face in the generated reference image. Try rewording your prompt to describe the person more clearly.';
-	if (lower.includes('nsfw'))
-		return 'Content safety blocked this image. Try a different prompt.';
-	if (lower.includes('unreachable') || lower.includes('502') || lower.includes('503'))
-		return 'The avatar engine is temporarily unavailable. Try again in a few minutes.';
-	if (lower.includes('timeout') || lower.includes('timed out'))
-		return 'The engine took too long. Try again in a moment.';
-	if (lower.includes('oom') || lower.includes('memory'))
-		return 'The engine ran out of resources. Try a simpler prompt.';
-	return 'Generation failed. Try a different prompt.';
-}
-
-function mapSubmitError(status, data) {
-	// The API error envelope is { error: <code string>, error_description: <message> }
-	// (see api/_lib/http.js error()). Read those fields directly.
-	const code = typeof data?.error === 'string' ? data.error : data?.code;
-	const description = data?.error_description;
-	if (code === 'txt2img_rate_limited' || status === 429) {
-		return 'The image engine is busy right now — wait a moment and try again.';
-	}
-	if (code === 'regen_unconfigured' || code === 'txt2img_unconfigured') {
-		return 'The avatar generator isn\'t configured on this deployment yet. Try the <a href="/create/selfie">selfie scanner</a> instead.';
-	}
-	if (code === 'txt2img_billing') return 'The image engine is temporarily unavailable (provider billing). Try again later.';
-	if (code === 'txt2img_unreachable') return 'Couldn\'t reach the image engine. Check your connection and try again.';
-	if (code === 'txt2img_error') return 'Couldn\'t render a reference image from that prompt. Try rewording it.';
-	if (code === 'regen_needs_byok')
-		return 'Avatar generation needs a 3D engine key on this deployment. Add a Meshy or Tripo key in <a href="/settings">settings</a>, or try the <a href="/create/selfie">selfie scanner</a>.';
-	if (code === 'regen_provider_error')
-		return 'The avatar engines are all busy right now. Try again in a moment, or use the <a href="/create/selfie">selfie scanner</a> instead.';
-	return description || `The avatar engine returned ${status}. Try again.`;
-}
 
 async function pollUntilDone(jobId) {
 	const deadline = Date.now() + POLL_TIMEOUT_MS;
@@ -171,10 +133,10 @@ async function pollUntilDone(jobId) {
 			});
 			if (res.status === 401) {
 				window.location.assign(`/login?next=${encodeURIComponent(RETURN_PATH)}`);
-				throw new ApiError('redirecting');
+				throw new ApiError(REDIRECTING);
 			}
 			data = await res.json().catch(() => ({}));
-			if (!res.ok) throw new ApiError(data?.error_description || `status ${res.status}`);
+			if (!res.ok) throw pollError(res.status, data);
 		} catch (err) {
 			if (err instanceof ApiError) throw err;
 			// Transient network blip — keep polling until the deadline.
@@ -189,10 +151,10 @@ async function pollUntilDone(jobId) {
 			return data;
 		}
 		if (data.status === 'failed') {
-			throw new ApiError(friendlyJobError(data.error));
+			throw jobError(data.error);
 		}
 	}
-	throw new ApiError('This is taking longer than expected. Your avatar may still finish — check your dashboard in a minute.');
+	throw stillWorkingError();
 }
 
 // Map backend job states to human progress. The bar creeps within each phase so
@@ -299,7 +261,7 @@ function resetToCompose() {
 // ── Failure ──────────────────────────────────────────────────────────────────
 
 function failBuild(err) {
-	if (err instanceof ApiError && err.message === 'redirecting') return;
+	if (isRedirecting(err)) return;
 	stopElapsed();
 	_submitting = false;
 	log.error('[studio-prompt]', err);
