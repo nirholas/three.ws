@@ -6,27 +6,39 @@
 //      slot, inspect the 3D asset inline, jump into the editor to wear it.
 //   2. Generate a new wearable from a text prompt through the public
 //      POST /api/garment-forge proxy, watching the real pipeline stages
-//      (image → mesh → compose → rig → extract → validate → publish). A
-//      finished piece is already live in the catalog, so the grid refreshes
-//      itself and highlights the new tile.
+//      (image → mesh → compose → rig → extract → validate → save). A finished
+//      piece is saved but NOT listed: its maker sees it worn on the canonical
+//      body (src/garment-tryon.js), from four sides, standing and walking, and
+//      only then adds it to the wardrobe or discards it. A piece they added
+//      shows a Remove button on its card, so the decision can be undone.
 //
 // No mocks anywhere: the grid is the production catalog, the generator is the
 // production worker, and a piece shown here is wearable in /avatar-edit now.
 
 import { loadCatalog, bySlot } from './garment-catalog.js';
 import { GARMENT_SLOTS } from './garment-taxonomy.js';
+import { mountTryOn } from './garment-tryon.js';
 
 const SLOT_LABELS = {
 	top: 'Tops', bottom: 'Bottoms', footwear: 'Footwear', outerwear: 'Outerwear',
 	hair: 'Hair', headwear: 'Headwear', glasses: 'Glasses', accessory: 'Accessories',
 };
-const STAGES = ['image', 'mesh', 'compose', 'rig', 'extract', 'validate', 'publish'];
+const STAGES = ['image', 'mesh', 'compose', 'rig', 'extract', 'validate', 'save'];
 const POLL_MS = 10_000;
 // A poll can blip (edge restart, offline tab). The job record is durable, so we
 // retry rather than orphan it, but not forever: after this many consecutive
 // failures we hand the form back to the user instead of leaving it disabled.
 const MAX_POLL_FAILURES = 6;
 const JOB_KEY = 'twx_wardrobe_job';
+// Pieces this browser's person added to the wardrobe: [{ job, id }]. The card
+// for one of these offers Remove; the API still checks ownership on every call.
+const MINE_KEY = 'twx_wardrobe_mine';
+// The catalog file is served with max-age=60, so a piece just added (or just
+// removed) can take up to a minute to show. Re-read it on a bounded schedule.
+const LISTING_RETRY_MS = 15_000;
+const LISTING_RETRIES = 6;
+// A rate-limited poll is not a failure: wait this long and ask again.
+const THROTTLED_POLL_MS = 30_000;
 
 const $ = (role) => document.querySelector(`[data-role="${role}"]`);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => (
@@ -42,6 +54,8 @@ let cardEls = [];
 let activeSlot = 'all';
 let query = '';
 let highlightId = null;
+let tryOn = null;
+let reviewJob = null;
 
 async function boot() {
 	wireToolbar();
@@ -51,11 +65,15 @@ async function boot() {
 }
 
 async function refresh({ force = false } = {}) {
+	return refreshWith(null, force);
+}
+
+async function refreshWith(fetchImpl, force = true) {
 	const loading = $('loading');
 	const errorBox = $('error');
 	const grid = $('grid');
 	try {
-		const catalog = await loadCatalog({ force });
+		const catalog = await loadCatalog(fetchImpl ? { force: true, fetchImpl } : { force });
 		allGarments = catalog.garments;
 		loading.hidden = true;
 		errorBox.hidden = true;
@@ -151,6 +169,10 @@ function cardHtml(g) {
 			<p class="wd-meta">v${version} · ${esc(g.license || '')}${g.source?.kind === 'generated' ? ' · generated' : ''}</p>
 			<div class="wd-actions">
 				<a class="wd-btn wd-btn--primary" href="/a/me" title="Open one of your avatars in the editor, Wardrobe tab">Dress your avatar</a>
+				${mineEntry(g.id)
+					? `<button type="button" class="wd-btn wd-btn--danger" data-remove="${esc(g.id)}"
+						aria-label="Remove ${esc(g.name)} from the wardrobe">Remove</button>`
+					: ''}
 			</div>
 		</div>
 	</article>`;
@@ -164,6 +186,7 @@ function renderGrid() {
 	grid.querySelectorAll('[data-view3d]').forEach((btn) => {
 		btn.addEventListener('click', () => swapInViewer(btn));
 	});
+	grid.querySelectorAll('[data-remove]').forEach((btn) => wireRemove(btn));
 	applyFilter();
 	if (highlightId) {
 		const i = allGarments.findIndex((g) => g.id === highlightId);
@@ -215,6 +238,7 @@ function wireGenerator() {
 		e.preventDefault();
 		const prompt = $('gen-prompt').value.trim();
 		if (prompt.length < 3) return setGenStatus('err', 'Describe the piece in a few words first.');
+		closeReview();
 		setGenBusy(true);
 		setGenStatus('spin', 'Submitting to the forge…');
 		try {
@@ -225,6 +249,7 @@ function wireGenerator() {
 			});
 			const body = await r.json().catch(() => ({}));
 			if (!r.ok) {
+				if (r.status === 401 && !body.message) throw new Error('Sign in to make a garment, then try again.');
 				const msg = body.message || body.error_description || body.error || `request failed (${r.status})`;
 				throw new Error(msg);
 			}
@@ -241,7 +266,16 @@ function wireGenerator() {
 	});
 }
 
+// A job named in the link (?job=<id>, from the API, the MCP tool or a shared
+// review link) wins over the one this browser remembers.
 function resumePendingJob() {
+	const fromUrl = new URLSearchParams(location.search).get('job');
+	if (fromUrl && /^[0-9a-f-]{8,64}$/i.test(fromUrl)) {
+		setGenBusy(true);
+		setGenStatus('spin', 'Opening that garment job…');
+		pollJob(fromUrl);
+		return;
+	}
 	let saved = null;
 	try { saved = JSON.parse(localStorage.getItem(JOB_KEY) || 'null'); } catch { /* corrupt: ignore */ }
 	if (!saved?.job) return;
@@ -264,20 +298,36 @@ async function pollJob(jobId, failures = 0) {
 			setGenStatus('err', 'That job is no longer on the forge (finished jobs are cleared after a while). Nothing is pending, so describe a piece and forge it again.');
 			return;
 		}
+		if (r.status === 429) {
+			setGenStatus('spin', `${body.message || 'Too many checks in a row.'} Checking again in 30 seconds.`);
+			setTimeout(() => pollJob(jobId, failures), THROTTLED_POLL_MS);
+			return;
+		}
 		if (!r.ok) throw new Error(body.message || body.error || `poll failed (${r.status})`);
 
 		if (body.status === 'done') {
 			forgetJob();
-			renderStages('publish', true);
-			setGenStatus('ok', 'Published. Your piece is live in the catalog below and wearable in the editor right now.');
-			highlightId = body.garment_id || null;
-			await refresh({ force: true });
+			renderStages('save', true);
+			if (body.published) {
+				if (body.mine) rememberMine(body.job_id, body.garment_id);
+				setGenStatus('ok', 'This piece is in the wardrobe and wearable in the editor right now.');
+				await showListed(body.garment_id, true);
+			} else if (body.discarded) {
+				setGenStatus('err', 'This piece was discarded, so there is nothing to try on. Describe a piece and forge it again.');
+			} else if (body.mine) {
+				setGenStatus('ok', 'Finished and fit-checked. Try it on below, then add it to the wardrobe or discard it.');
+				openReview(body);
+			} else {
+				setGenStatus('ok', 'This piece is finished and waiting for the person who made it to add it to the wardrobe. If that is you, sign in and reload.');
+			}
 			return;
 		}
 		if (body.status === 'failed' || body.error) {
 			forgetJob();
 			renderStages(null, false);
-			setGenStatus('err', `Generation failed: ${body.error || 'unknown error'}. Nothing was published; try a simpler description.`);
+			// The API's message is already the honest cause (throttle, limit, a
+			// fit check the garment failed, an outage) with its next step.
+			setGenStatus('err', body.error || 'The job failed for an unknown reason. Nothing was published; try again in a few minutes.');
 			return;
 		}
 		renderStages(body.stage, false);
@@ -304,6 +354,222 @@ async function pollJob(jobId, failures = 0) {
 function forgetJob() {
 	try { localStorage.removeItem(JOB_KEY); } catch { /* storage unavailable */ }
 	setGenBusy(false);
+}
+
+/* ── Review: try it on, then add or discard ────────────────────────────── */
+
+async function openReview(job) {
+	closeReview();
+	reviewJob = job;
+	const panel = $('gen-review');
+	const stage = $('review-stage');
+	panel.hidden = false;
+	$('review-skeleton').hidden = false;
+	setReviewStatus('spin', 'Putting it on an avatar…');
+	setReviewBusy(true);
+	$('review-meta').textContent = reviewMeta(job, null);
+	panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+	wireReviewControls();
+	try {
+		tryOn = await mountTryOn(stage, { glbUrl: job.glb_url, slot: job.slot, occludes: job.occludes || [] });
+		$('review-meta').textContent = reviewMeta(job, tryOn.coverage);
+		$('review-motion').querySelector('[data-motion="walk"]').disabled = !tryOn.hasWalk;
+		setReviewStatus('', '');
+		setReviewBusy(false);
+	} catch (err) {
+		// The editor would refuse it the same way, so it must not be added.
+		// Discard stays available so the person can clear it.
+		setReviewStatus('err', `This piece cannot be worn: ${err.message || err}. Discard it and describe it again.`);
+		setReviewBusy(false);
+		$('review-publish').disabled = true;
+	} finally {
+		$('review-skeleton').hidden = true;
+	}
+}
+
+function reviewMeta(job, coverage) {
+	const parts = [job.slot || 'garment'];
+	if (Number.isFinite(job.triangle_count)) parts.push(`${job.triangle_count.toLocaleString()} triangles`);
+	const cov = Number.isFinite(coverage) ? coverage : job.coverage;
+	if (Number.isFinite(cov)) parts.push(`${Math.round(cov * 100)}% of its skin binds to the body`);
+	return parts.join(' · ');
+}
+
+function closeReview() {
+	tryOn?.dispose();
+	tryOn = null;
+	reviewJob = null;
+	$('gen-review').hidden = true;
+	setReviewStatus('', '');
+	disarm($('review-discard'), 'Discard');
+}
+
+let reviewWired = false;
+function wireReviewControls() {
+	pressOnly($('review-views'), 'front');
+	pressOnly($('review-motion'), 'rest');
+	if (reviewWired) return;
+	reviewWired = true;
+	$('review-views').addEventListener('click', (e) => {
+		const btn = e.target.closest('[data-view]');
+		if (!btn || !tryOn) return;
+		tryOn.setView(btn.dataset.view);
+		pressOnly($('review-views'), btn.dataset.view);
+	});
+	$('review-motion').addEventListener('click', (e) => {
+		const btn = e.target.closest('[data-motion]');
+		if (!btn || btn.disabled || !tryOn) return;
+		tryOn.setMotion(btn.dataset.motion);
+		pressOnly($('review-motion'), btn.dataset.motion);
+	});
+	$('review-publish').addEventListener('click', () => decide('publish'));
+	const discard = $('review-discard');
+	discard.addEventListener('click', () => {
+		if (discard.dataset.armed !== '1') return arm(discard, 'Yes, delete it');
+		decide('discard');
+	});
+	discard.addEventListener('blur', () => disarm(discard, 'Discard'));
+}
+
+function pressOnly(group, value) {
+	group.querySelectorAll('button').forEach((b) => {
+		b.setAttribute('aria-pressed', String((b.dataset.view || b.dataset.motion) === value));
+	});
+}
+
+async function decide(action) {
+	const job = reviewJob;
+	if (!job) return;
+	setReviewBusy(true);
+	setReviewStatus('spin', action === 'publish' ? 'Running the content check and adding it…' : 'Deleting it…');
+	const r = await garmentAction(job.job_id, action);
+	if (!r.ok) {
+		setReviewBusy(false);
+		if (r.status === 422) $('review-publish').disabled = true;
+		setReviewStatus('err', r.message);
+		return;
+	}
+	closeReview();
+	if (action === 'publish') {
+		rememberMine(job.job_id, r.body.garment_id);
+		setGenStatus('ok', 'Added. It is in the wardrobe and wearable in the editor; Remove on its card takes it out again.');
+		await showListed(r.body.garment_id, true);
+	} else {
+		setGenStatus('ok', 'Discarded. Its files are deleted and nothing was listed.');
+	}
+}
+
+async function garmentAction(jobId, action) {
+	let res;
+	try {
+		res = await fetch(`/api/garment-forge?job=${encodeURIComponent(jobId)}&action=${action}`, { method: 'POST' });
+	} catch (err) {
+		return { ok: false, status: 0, message: `Could not reach three.ws (${err.message || err}). Check your connection and try again.` };
+	}
+	const body = await res.json().catch(() => ({}));
+	if (res.ok) return { ok: true, status: res.status, body };
+	const fallback = res.status === 401
+		? 'Your session ended. Sign in again, then retry.'
+		: `The request failed (${res.status}). Try again in a minute.`;
+	return { ok: false, status: res.status, message: body.message || fallback };
+}
+
+function setReviewBusy(busy) {
+	$('review-publish').disabled = busy;
+	$('review-discard').disabled = busy;
+}
+
+function setReviewStatus(kind, msg) {
+	const el = $('review-status');
+	el.dataset.kind = kind;
+	el.textContent = msg;
+}
+
+// Two-step buttons for the two destructive choices: the first press asks,
+// the second does it, and leaving the button cancels.
+function arm(btn, label) {
+	btn.dataset.armed = '1';
+	btn.dataset.label = btn.textContent;
+	btn.textContent = label;
+}
+
+function disarm(btn, label) {
+	if (btn.dataset.armed !== '1') return;
+	btn.dataset.armed = '';
+	btn.textContent = btn.dataset.label || label;
+}
+
+/* ── My pieces: Remove ────────────────────────────────────────────────── */
+
+function readMine() {
+	try {
+		const list = JSON.parse(localStorage.getItem(MINE_KEY) || '[]');
+		return Array.isArray(list) ? list.filter((e) => e && e.job && e.id) : [];
+	} catch {
+		return [];
+	}
+}
+
+function writeMine(list) {
+	try { localStorage.setItem(MINE_KEY, JSON.stringify(list)); } catch { /* storage unavailable */ }
+}
+
+function mineEntry(id) {
+	return readMine().find((e) => e.id === id) || null;
+}
+
+function rememberMine(job, id) {
+	if (!job || !id) return;
+	writeMine([...readMine().filter((e) => e.id !== id), { job, id }]);
+}
+
+function wireRemove(btn) {
+	btn.addEventListener('click', async () => {
+		if (btn.dataset.armed !== '1') return arm(btn, 'Yes, remove it');
+		const entry = mineEntry(btn.dataset.remove);
+		if (!entry) return;
+		btn.disabled = true;
+		btn.textContent = 'Removing…';
+		const r = await garmentAction(entry.job, 'remove');
+		if (!r.ok) {
+			btn.disabled = false;
+			btn.dataset.armed = '';
+			btn.textContent = 'Remove';
+			// Not mine after all (another browser, another account) or already
+			// gone: stop offering the button rather than failing on every visit.
+			if (r.status === 403 || r.status === 404 || r.status === 409) {
+				writeMine(readMine().filter((e) => e.id !== entry.id));
+				btn.remove();
+			}
+			setGenStatus('err', r.message);
+			return;
+		}
+		writeMine(readMine().filter((e) => e.id !== entry.id));
+		setGenStatus('ok', 'Removed. It is out of the wardrobe; anyone already wearing it keeps their copy until they change.');
+		await showListed(entry.id, false);
+	});
+	btn.addEventListener('blur', () => disarm(btn, 'Remove'));
+}
+
+// Re-read the catalog until `id` is listed (present=true) or gone
+// (present=false), on a bounded schedule that covers its 60-second cache.
+async function showListed(id, present) {
+	highlightId = present ? id || null : null;
+	const noStore = (u, o) => fetch(u, { ...o, cache: 'no-store' });
+	for (let i = 0; i <= LISTING_RETRIES; i++) {
+		await refreshWith(noStore);
+		const listed = allGarments.some((g) => g.id === id);
+		if (!id || listed === present) return;
+		if (i < LISTING_RETRIES) {
+			setGenStatus('spin', present
+				? 'Added. The public catalog refreshes about once a minute, so the card appears shortly…'
+				: 'Removed. The public catalog refreshes about once a minute, so the card disappears shortly…');
+			await new Promise((r) => setTimeout(r, LISTING_RETRY_MS));
+		}
+	}
+	setGenStatus('ok', present
+		? 'Added. The catalog is still serving its cached copy; reload in a minute to see the card.'
+		: 'Removed. The catalog is still serving its cached copy; reload in a minute and the card is gone.');
 }
 
 function renderStages(current, allDone) {

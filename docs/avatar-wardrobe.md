@@ -24,7 +24,8 @@ The catalog also has a standalone public surface: `/wardrobe`
 ([`src/wardrobe-page.js`](../src/wardrobe-page.js)) browses every published
 wearable (search, per-slot filter, inline 3D inspection, jump into the editor
 to wear it) and runs the text-prompt generator lane over the same
-`POST /api/garment-forge` proxy described below.
+`POST /api/garment-forge` proxy described below. A generated piece is not
+listed until its maker has seen it worn and added it.
 
 ## Why this is not the usual wardrobe
 
@@ -122,15 +123,35 @@ minutes.
 
 The catalog is fed by the Garment Forge
 ([`workers/garment-forge/`](../workers/garment-forge/README.md)): a text
-prompt becomes a rigged, validated, published catalog piece in about seven
-minutes. The platform endpoint is a thin proxy over that worker:
+prompt becomes a rigged, fit-checked garment in about seven minutes, and the
+person who asked decides whether it enters the catalog. The platform endpoint
+is a proxy over that worker:
 
 ```
 POST /api/garment-forge   { "prompt": "a red varsity jacket", "slot": "outerwear" }
-                          → 202 { job_id, status, eta_seconds }
+                          → 202 { job_id, status, eta_seconds }   (signed in)
 GET  /api/garment-forge?job=<id>
-                          → { status, stage, glb_url, manifest_url, coverage, occludes }
+                          → { status, stage, published, discarded, removed, mine,
+                              glb_url, manifest_url, thumb_url, coverage, occludes,
+                              garment_id, triangle_count, error?, error_code?, ref? }
+POST /api/garment-forge?job=<id>&action=publish   maker only: list it
+POST /api/garment-forge?job=<id>&action=discard   maker only: delete it unlisted
+POST /api/garment-forge?job=<id>&action=remove    maker only: unlist it later
 ```
+
+Before any GPU work the submit is checked: an unknown slot, an empty or
+too-long prompt, and a prompt that is not that kind of garment ("a car" for
+headwear) each get a `400` with a message, and a prompt for a different slot
+names the slot it belongs in (`suggested_slot`). A failed job reports an
+honest `error` (the image model refused, every mesh engine failed, the
+garment failed its fit check, an outage) with a `ref` to quote; throttles and
+limits answer `429` with the same wording Forge uses.
+
+`action=publish` runs the same fail-closed content screen as every public
+listing: a flagged garment answers `422 listing_blocked` and stays private, an
+unanswered screen answers `503 listing_screen_unavailable` and nothing is
+listed. Only the signed-in maker (`requester` on the job) may act: anyone else
+gets `403 not_owner`, a wrong state gets `409 invalid_state` with the reason.
 
 The proxy gives a submit one attempt with a 60 s deadline (it starts a GPU job,
 so it is not safely repeatable) and a job read three attempts at 10 s each; both
@@ -138,12 +159,21 @@ share the `garment-forge-worker` circuit breaker, so a dead worker answers every
 caller with `502 garment_forge_unavailable` at once instead of each paying the
 full deadline.
 
-`stage` walks `image → mesh → compose → rig → extract → validate → publish`.
-When the job reports `done`, the piece is already live in the catalog above;
-a closet refresh (`loadCatalog({ force: true })`) shows it immediately. Every
-published piece passed the same ≥60% bind-coverage gate the closet enforces,
-measured against the canonical body before publish, so a generated garment
-can never be a tile the closet then refuses to wear. Offline proof harness:
+`stage` walks `image → mesh → compose → rig → extract → validate → save`.
+`validate` includes the per-slot fit check (enough skin weight on the bones
+where that slot is worn, a triangle budget, a texture cap; see the worker
+README); a garment that fails it is never saved anywhere public. When the job
+reports `done` the piece is saved but unlisted. `/wardrobe` then mounts it on
+the canonical body with [`src/garment-tryon.js`](../src/garment-tryon.js) (the
+same `attachGarment` bind and skin occlusion the closet uses, four camera
+sides, standing or walking) and the maker chooses **Add to wardrobe** or
+**Discard**. A piece they added carries a two-step **Remove** on its card in
+that browser. The catalog file is cached for 60 s, so the page re-reads it on
+a bounded schedule until the change shows. Every listed piece passed the same
+≥60% bind-coverage gate the closet enforces, measured against the canonical
+body before it was saved, so a generated garment can never be a tile the
+closet then refuses to wear. A link to `/wardrobe?job=<id>` opens that job's
+review directly. Offline proof harness:
 `node scripts/verify-garment.mjs <manifest url> [avatar.glb]`.
 
 Seven minutes is longer than most people keep a tab open, so `/wardrobe` saves

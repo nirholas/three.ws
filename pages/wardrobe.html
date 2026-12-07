@@ -92,6 +92,46 @@
 			.wd-gen-status[data-kind="err"] { color: #ff7676; }
 			.wd-gen-status[data-kind="ok"] { color: #38d39f; }
 
+			/* Review: the finished garment worn on the canonical body */
+			.wd-review {
+				display: grid; gap: 16px; margin-top: 16px;
+				grid-template-columns: minmax(240px, 1.1fr) minmax(220px, 1fr);
+			}
+			.wd-review[hidden] { display: none; }
+			.wd-review-stage {
+				position: relative; aspect-ratio: 3 / 4; max-height: 520px; width: 100%;
+				border: 1px solid var(--stroke); border-radius: var(--radius-lg);
+				background: radial-gradient(circle at 50% 35%, var(--surface-2), var(--surface-1));
+				overflow: hidden;
+			}
+			.wd-review-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+			.wd-review-skeleton {
+				position: absolute; inset: 0;
+				background: linear-gradient(100deg, var(--surface-1) 40%, var(--surface-2) 50%, var(--surface-1) 60%);
+				background-size: 200% 100%; animation: wd-shimmer 1.4s linear infinite;
+			}
+			.wd-review-side { display: flex; flex-direction: column; gap: 12px; }
+			.wd-review-title { margin: 0; font-size: 15px; }
+			.wd-review-meta { margin: 0; font-size: 12px; color: var(--ink-dim); font-family: var(--font-mono); }
+			.wd-review-group { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+			.wd-seg {
+				padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 12.5px; cursor: pointer;
+				border: 1px solid var(--stroke); background: transparent; color: var(--ink-dim);
+				transition: background var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
+			}
+			.wd-seg:hover:not(:disabled) { border-color: var(--stroke-strong); color: var(--ink); }
+			.wd-seg:active:not(:disabled) { transform: translateY(1px); }
+			.wd-seg[aria-pressed="true"] { border-color: var(--accent); color: var(--ink); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+			.wd-seg:disabled { opacity: .5; cursor: default; }
+			.wd-review-note { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--ink-dim); }
+			.wd-review-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+			.wd-gen-submit:active:not(:disabled), .wd-hbtn:active:not(:disabled) { transform: translateY(1px); }
+			.wd-hbtn:disabled { opacity: .55; cursor: default; }
+			.wd-btn--danger { background: transparent; color: #ff7676; border-color: color-mix(in srgb, #ff7676 45%, transparent); }
+			.wd-btn--danger:hover { background: color-mix(in srgb, #ff7676 12%, transparent); }
+			.wd-btn:active { transform: translateY(1px); }
+			@media (max-width: 720px) { .wd-review { grid-template-columns: 1fr; } }
+
 			/* Toolbar */
 			.wd-toolbar {
 				position: sticky; top: 0; z-index: 5;
@@ -133,6 +173,7 @@
 			.wd-chip:focus-visible,
 			.wd-3d:focus-visible,
 			.wd-btn:focus-visible,
+			.wd-seg:focus-visible,
 			.wd-hbtn:focus-visible {
 				outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, currentColor);
 				outline-offset: var(--focus-ring-offset, 2px);
@@ -224,11 +265,11 @@
 			<header class="wd-hero">
 				<span class="wd-hero-chip" data-i18n-html="wardrobe.live_catalog"><span class="wd-hero-dot"></span> live catalog</span>
 				<h1 data-i18n="wardrobe.the_wardrobe">The Wardrobe</h1>
-				<p data-i18n-html="wardrobe.every_piece_here_is_a_real_rigged">
+				<p data-i18n-html="wardrobe.hero_intro_review">
 					Every piece here is a real, rigged 3D garment that binds to <em>any</em> humanoid avatar at
 					runtime: no fixed skeleton, no vendor lock. Browse the catalog, inspect a piece in 3D, then
 					open your avatar's editor and wear it. Or describe something new and the forge will build,
-					rig, validate, and publish it in about seven minutes.
+					rig and fit-check it in about seven minutes, then you try it on and decide whether it goes in.
 				</p>
 				<p>
 					Premium cosmetics sell for real USDC and split revenue with the coin world's
@@ -239,10 +280,10 @@
 
 			<section class="wd-gen" aria-labelledby="wd-gen-title">
 				<h2 id="wd-gen-title" data-i18n="wardrobe.generate_a_new_piece">Generate a new piece</h2>
-				<p class="wd-gen-sub" data-i18n="wardrobe.a_text_prompt_becomes_a_wearable_reference">
+				<p class="wd-gen-sub" data-i18n="wardrobe.gen_intro_review">
 					A text prompt becomes a wearable: reference photo, 3D mesh, placement on the canonical body,
-					auto-rigging, validation, publish. Watch every real stage below. Finished pieces are public
-					and instantly wearable by anyone.
+					auto-rigging, a fit check, then a try-on. Watch every real stage below. Nothing is public until
+					you have seen it on an avatar and added it, and you can remove it again later.
 				</p>
 				<form data-role="gen-form" class="wd-gen-row">
 					<input data-role="gen-prompt" class="wd-gen-prompt" type="text" maxlength="500"
@@ -255,6 +296,35 @@
 				     stage names re-announced on every poll. -->
 				<div data-role="gen-stages" class="wd-stages" aria-hidden="true"></div>
 				<p data-role="gen-status" class="wd-gen-status" role="status" aria-live="polite"></p>
+
+				<div data-role="gen-review" class="wd-review" hidden>
+					<div class="wd-review-stage" data-role="review-stage">
+						<div class="wd-review-skeleton" data-role="review-skeleton" aria-label="Putting the garment on an avatar"></div>
+					</div>
+					<div class="wd-review-side">
+						<h3 class="wd-review-title" data-i18n="wardrobe.review_title">Try it on before it goes in</h3>
+						<p class="wd-review-meta" data-role="review-meta"></p>
+						<div class="wd-review-group" role="group" aria-label="Camera side" data-role="review-views">
+							<button type="button" class="wd-seg" data-view="front" aria-pressed="true">Front</button>
+							<button type="button" class="wd-seg" data-view="right" aria-pressed="false">Right</button>
+							<button type="button" class="wd-seg" data-view="back" aria-pressed="false">Back</button>
+							<button type="button" class="wd-seg" data-view="left" aria-pressed="false">Left</button>
+						</div>
+						<div class="wd-review-group" role="group" aria-label="Motion" data-role="review-motion">
+							<button type="button" class="wd-seg" data-motion="rest" aria-pressed="true">Standing</button>
+							<button type="button" class="wd-seg" data-motion="walk" aria-pressed="false">Walking</button>
+						</div>
+						<p class="wd-review-note" data-i18n="wardrobe.review_note">
+							Adding it lists it in the public wardrobe, where anyone can wear it. You can remove it
+							later from its card. Discarding deletes it.
+						</p>
+						<div class="wd-review-actions">
+							<button type="button" class="wd-gen-submit" data-role="review-publish" data-i18n="wardrobe.review_add">Add to wardrobe</button>
+							<button type="button" class="wd-hbtn" data-role="review-discard" data-i18n="wardrobe.review_discard">Discard</button>
+						</div>
+						<p data-role="review-status" class="wd-gen-status" role="status" aria-live="polite"></p>
+					</div>
+				</div>
 			</section>
 
 			<div class="wd-toolbar">

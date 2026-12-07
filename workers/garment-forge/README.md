@@ -15,6 +15,13 @@ skin onto the target avatar's skeleton and refuses anything that binds under
 number before publishing and fails the job loudly rather than emitting a bad
 asset.
 
+Jobs from the platform (`/wardrobe`, the MCP garment tool) run with
+`publish: "manual"`: the finished garment is written to its immutable
+directory but NOT listed in `catalog.json`. The person who asked tries it on
+and then lists it (`/jobs/:id/publish`) or deletes it (`/jobs/:id/discard`),
+and can unlist it later (`/jobs/:id/unpublish`). Operator scripts and the seed
+batch keep the default `publish: "auto"`, which lists on success.
+
 ## Skinning bake-off (why the rig-worker lane)
 
 Two candidate skinning paths were built independently and raced on 2026-07-25:
@@ -101,26 +108,39 @@ pure glTF work in between:
    audit). That mesh is malformed, not mis-scaled, so the job fails with the
    measurement instead of publishing it. Hair additionally anchors its TOP to
    the crown, so length hangs down the back rather than straddling the head.
-6. **Validate + publish**: skin-weight statistics produce the bind coverage,
+6. **Validate + save or publish**: skin-weight statistics produce the bind coverage,
    the `occludes` declaration (any REGION_BONES region carrying ≥ 10% of the
    garment's skin weight, then clamped to the slot's plausible region set,
    `SLOT_OCCLUDABLE`: a shirt's waistband graze must not amputate the
    avatar's legs, and headwear/hair may occlude nothing at all), and the
    manifest's `rig.bones`. All 6 manifest validation rules run in-process;
-   any failure fails the job. On success `garment.glb`, `manifest.json`, and
-   `thumb.webp` (from the reference image) land in
-   `garments/<slot>/<id>/v<version>/` and the manifest is appended to
-   `garments/catalog.json` under an optimistic generation-match loop.
+   any failure fails the job. Then the per-slot fit check
+   (`assert_slot_fit` in `garment_glb.py`) runs on the same weights: at least
+   `SLOT_ANCHORS[slot]` of the skin weight must sit on the bones where that
+   slot is worn (85% torso/shoulders/arms for a top, 85% hips/legs/feet for a
+   bottom, 60% feet for footwear, 90% head for headwear and glasses), and the
+   mesh must be within `TRIANGLE_BUDGET` (100k for the body slots, 60k for the
+   rest). Embedded textures are downscaled to `TEXTURE_MAX_PX` (2048 / 1024)
+   at extract. A garment that fails the fit check is never written anywhere
+   public: the job fails at `validate` with the measurement. On success
+   `garment.glb`, `manifest.json`, and `thumb.webp` (from the reference image)
+   land in `garments/<slot>/<id>/v<version>/`; in `auto` mode the manifest is
+   also appended to `garments/catalog.json` under an optimistic
+   generation-match loop, in `manual` mode it waits for the requester.
 
 ## API
 
 Same wire shape as `workers/avatar-reconstruction` (bearer `API_KEY`):
 
 ```
-POST /generate   { prompt, slot, tier?, yaw_deg?, job_id? }
+POST /generate   { prompt, slot, tier?, yaw_deg?, job_id?, publish?, requester? }
               →  202 { job_id, status: "queued" }
-GET  /jobs/:id → { job_id, status, stage, glb_url?, manifest_url?, thumb_url?,
-                   coverage?, occludes?, bones?, error?, updated_at }
+GET  /jobs/:id → { job_id, status, stage, published, glb_url?, manifest_url?,
+                   thumb_url?, coverage?, occludes?, bones?, triangle_count?,
+                   error?, updated_at }
+POST /jobs/:id/publish    { requester }  list a staged garment in catalog.json
+POST /jobs/:id/discard    { requester }  delete a staged garment's files
+POST /jobs/:id/unpublish  { requester }  take a listed garment out of catalog.json
 GET  /health   → { ok, pipeline, refbody_loaded, mesh_backends, rig_url,
                    active_jobs }
 POST /sweep    → { redriving, job_ids }   (orphan recovery, see below)
@@ -128,7 +148,9 @@ POST /sweep    → { redriving, job_ids }   (orphan recovery, see below)
 
 `slot` is one of `top, bottom, footwear, outerwear, hair, headwear, glasses,
 accessory`. `stage` walks `image → mesh → compose → rig → extract → validate
-→ publish` so pollers can show real progress. Job state is durable in GCS
+→ save` (manual) or `→ publish` (auto) so pollers can show real progress.
+`publish: "manual"` requires `requester`; the three review routes answer 403
+for anyone else and 409 when the job is not in a state the action applies to. Job state is durable in GCS
 (`garment-jobs/<id>.json` in `GCS_BUCKET`, not the public catalog bucket), so
 a POST and a later poll that land on different instances still see one record
 and a reclaimed instance never takes a job with it.
@@ -236,15 +258,17 @@ reference-image suite stubs the GCS/auth packages it does not touch when they
 are absent, so real modules always win inside the container.
 
 ```bash
-python3 workers/garment-forge/test_garment_glb.py      # 50 checks
-python3 workers/garment-forge/test_job_queue.py        # 22 checks
+python3 workers/garment-forge/test_garment_glb.py      # 147 checks
+python3 workers/garment-forge/test_job_queue.py        # 54 checks
 python3 workers/garment-forge/test_reference_image.py  # 21 checks
 ```
 
 - **`test_garment_glb.py`** covers the pure glTF pipeline: canonicalization,
   placement math and the size envelope, composition, body-strip + buffer
-  repack, coverage/occludes derivation, and each of the 6 manifest validation
-  rules failing for its own reason.
+  repack, coverage/occludes derivation, each of the 6 manifest validation
+  rules failing for its own reason, the per-slot fit rules (scale, anchor
+  bone, facing, triangle and texture budget), and the gate that keeps a
+  garment failing its fit check out of staging and the catalog.
 - **`test_job_queue.py`** covers the durable-queue policy: who may claim a
   job, who may never be stolen, and what a stale record becomes.
 - **`test_reference_image.py`** covers the Vertex re-roll: an empty draw is
