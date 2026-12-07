@@ -388,4 +388,43 @@ describe('verifyFbx', () => {
 		expect(r.ok).toBe(false);
 		expect(r.settings).toBeNull();
 	});
+
+	// Real Blender exports from the remesh worker (tests/fixtures/gameready).
+	// Blender writes UnitScaleFactor 100 (one unit is one metre) with the
+	// vertices in metres, so a good file must pass; the first version of this
+	// check demanded UnitScaleFactor 1 and refused every real export.
+	const fbxFixture = (name) => readFileSync(new URL(`../fixtures/gameready/${name}`, import.meta.url));
+	const tallBox = [0.5, 2, 1];
+
+	it('passes a real Unity export: Y up, metres, 2 m tall', () => {
+		const r = verifyFbx(fbxFixture('tallbox-unity.fbx'), 'unity', { expectedSize: tallBox });
+		expect(r.problems).toEqual([]);
+		expect(r.ok).toBe(true);
+		expect(r.heightMetres).toBeCloseTo(2, 4);
+		expect(r.settings.unitScaleFactor).toBe(100);
+	});
+
+	it('passes a real Unreal export: Z up, 2 m tall on Z', () => {
+		const r = verifyFbx(fbxFixture('tallbox-unreal.fbx'), 'unreal', { expectedSize: tallBox });
+		expect(r.problems).toEqual([]);
+		expect(r.heightMetres).toBeCloseTo(2, 4);
+	});
+
+	it('flags a file written for the other engine', () => {
+		const r = verifyFbx(fbxFixture('tallbox-unity.fbx'), 'unreal', { expectedSize: tallBox });
+		expect(r.ok).toBe(false);
+		expect(r.problems.join(' ')).toMatch(/up axis \+Y/);
+	});
+
+	it('flags a size that does not match the shaped model', () => {
+		const r = verifyFbx(fbxFixture('tallbox-unity.fbx'), 'unity', { expectedSize: [0.5, 1.8, 1] });
+		expect(r.ok).toBe(false);
+		expect(r.problems.join(' ')).toMatch(/2(\.00)? m tall/);
+	});
+
+	it('flags a root node that carries a rotation', () => {
+		const r = verifyFbx(fbxFixture('tallbox-unity-rotated-root.fbx'), 'unity', { expectedSize: tallBox });
+		expect(r.ok).toBe(false);
+		expect(r.problems.join(' ')).toMatch(/rotat/i);
+	});
 });

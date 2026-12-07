@@ -24,9 +24,9 @@
 // node instead of into the vertices.
 //
 // The FBX itself is written by the remesh worker's Blender bridge from the
-// engine GLB built here (see api/forge-gameready.js); readFbxGlobalSettings
-// then checks the axes and units that file declares, so the readme states what
-// the FBX actually says.
+// engine GLB built here (see api/forge-gameready.js); verifyFbx then reads
+// that file's axes, unit and geometry back (api/_lib/fbx-header.js), so the
+// readme states what the FBX actually holds.
 
 import { Buffer } from 'node:buffer';
 import { NodeIO, ImageUtils } from '@gltf-transform/core';
@@ -39,7 +39,7 @@ import {
 	transformPrimitive,
 	weldPrimitive,
 } from '@gltf-transform/functions';
-import { readFbxGlobalSettings } from './fbx-header.js';
+import { readFbxScene } from './fbx-header.js';
 
 const TRIANGLES = 4;
 
@@ -660,23 +660,49 @@ export async function inspectGlb(bytes) {
 // ── FBX check ───────────────────────────────────────────────────────────────
 
 /**
- * Check the axes and units a binary FBX declares against the preset. Both
- * Unity and Unreal convert any declared axis system on import, so a mismatch
- * is reported in the readme rather than refusing the file; what matters is
- * that the readme says what the file says.
+ * Check a binary FBX against the preset and against the shaped model, from
+ * what the file itself holds: the axis system in GlobalSettings, and the
+ * geometry measured through every node transform and the declared unit.
+ *
+ * The unit is not judged on its own. Blender writes UnitScaleFactor 100 (one
+ * file unit is one metre) with metre vertices, and an engine converts any
+ * declared unit on import, so what matters is the size that comes out. A
+ * static mesh must also arrive with no rotation or scale on its root node; a
+ * rigged one keeps the armature root's axis rotation on purpose, because
+ * baking it into a skeleton breaks the animation.
+ *
+ * @param {Buffer|Uint8Array} bytes
+ * @param {string} engine
+ * @param {{ expectedSize?: number[]|null, rigged?: boolean }} [opts]
+ *        expectedSize is the shaped model's [x, y, z] in metres, Y up.
  */
-export function verifyFbx(bytes, engine) {
+export function verifyFbx(bytes, engine, { expectedSize = null, rigged = false } = {}) {
 	const preset = presetFor(engine);
-	const settings = readFbxGlobalSettings(Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes));
-	if (!settings) return { ok: false, settings: null, problems: ['The FBX header could not be read.'] };
+	const scene = readFbxScene(Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes));
+	if (!scene) return { ok: false, settings: null, sizeMetres: null, heightMetres: null, problems: ['The FBX could not be read.'] };
+	const { settings } = scene;
 	const problems = [];
 	if (preset?.up && settings.upAxis !== preset.up) {
 		problems.push(`FBX declares up axis ${settings.upAxis}; the ${preset.label} preset writes ${preset.up}.`);
 	}
-	if (Math.abs(settings.unitScaleFactor - 1) > 1e-6) {
-		problems.push(`FBX declares ${settings.unitScaleFactor} cm per unit; the preset writes centimetres (1).`);
+	const upIndex = 'XYZ'.indexOf(settings.upAxis.slice(1));
+	const heightMetres = scene.sizeMetres && upIndex >= 0 ? scene.sizeMetres[upIndex] : null;
+	if (!scene.meshes.length) problems.push('The FBX holds no mesh geometry.');
+	if (expectedSize && heightMetres != null) {
+		const want = expectedSize[1];
+		if (Math.abs(heightMetres - want) > Math.max(want * 0.01, 0.001)) {
+			problems.push(`The FBX measures ${heightMetres.toFixed(2)} m tall; the shaped model is ${want.toFixed(2)} m tall.`);
+		}
 	}
-	return { ok: problems.length === 0, settings, problems };
+	if (!rigged) {
+		for (const model of scene.models.filter((m) => m.parent === null)) {
+			const turned = [...model.rotation, ...model.preRotation].some((r) => Math.abs(r) > 1e-3);
+			const scaled = model.scaling.some((v) => Math.abs(v - 1) > 1e-6);
+			if (turned) problems.push(`Root node ${model.name} carries a rotation (${model.rotation.map((r) => Math.round(r)).join(', ')} degrees); the axis conversion was not baked in.`);
+			if (scaled) problems.push(`Root node ${model.name} carries a scale of ${model.scaling.map((v) => +v.toFixed(4)).join(', ')}.`);
+		}
+	}
+	return { ok: problems.length === 0, settings, sizeMetres: scene.sizeMetres, heightMetres, meshCount: scene.meshes.length, problems };
 }
 
 // ── Shaping ─────────────────────────────────────────────────────────────────
@@ -937,7 +963,8 @@ export function buildReadme({ shaped, files, fbx = null, createdAt = new Date() 
 	lines.push('');
 	lines.push('MEASURED');
 	if (fbx?.settings) {
-		lines.push(`  FBX axes: up ${fbx.settings.upAxis}, front ${fbx.settings.frontAxis}, ${fbx.settings.unitScaleFactor === 1 ? 'centimetres' : `${fbx.settings.unitScaleFactor} cm per unit`} (read from the file's GlobalSettings).`);
+		lines.push(`  FBX axes: up ${fbx.settings.upAxis}, front ${fbx.settings.frontAxis}, ${fbx.settings.metresPerUnit === 1 ? 'one unit per metre' : `${fbx.settings.metresPerUnit} m per unit`} (read from the file's GlobalSettings).`);
+		if (fbx.sizeMetres) lines.push(`  FBX size: ${fbx.sizeMetres.map((v) => metres(v)).join(' x ')} along the file's X, Y and Z, measured from its geometry.`);
 		for (const problem of fbx.problems) lines.push(`  Note: ${problem}`);
 	}
 	if (preset.mainFormat === 'glb') lines.push('  GLB axes: up +Y, front +Z, metres (the glTF convention).');
