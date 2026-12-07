@@ -1202,9 +1202,15 @@ async function startJobUnguarded(req, res, line) {
 	}
 	if (path === 'geometry' && !backendExplicit) {
 		const defaultByok = BACKENDS[backendId]?.byok;
-		if (defaultByok && !(await resolveProviderKey(req, body, defaultByok))) {
-			path = 'image';
-			backendId = resolveBackendId({ path, tier, userImages: isImageMode, subjectClass, country });
+		if (defaultByok) {
+			// A malformed key is refused before any billed call, never read as "no
+			// key" and swapped for the platform image lane (as /api/forge, ec1988b160).
+			const { key, rejected } = await resolveCallerProviderKey(req, body, defaultByok);
+			if (rejected) return json(res, 401, rejectedKeyBody(KEY_SHAPES[defaultByok]?.label, rejected));
+			if (!key) {
+				path = 'image';
+				backendId = resolveBackendId({ path, tier, userImages: isImageMode, subjectClass, country });
+			}
 		}
 	}
 
