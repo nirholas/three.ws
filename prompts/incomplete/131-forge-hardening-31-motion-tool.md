@@ -4,6 +4,8 @@
 
 **Priority:** P1. **Area:** tools: text to motion. **Dev port:** 4131. **Written:** 2026-11-26, from live production testing of Forge that day. Status claims rot, which is why Step 0 re-measures before you change anything.
 
+**Status (2026-12-07):** Code side done and committed (Loop-off replay, honest offline and waking answers with no futile Try again, refunds on every failure; retarget, unrigged refusal and prompt guards were already in place and are pinned by tests). What remains is the live proof (two motions on a rigged public model, three screenshots each, export with the clip), which cannot run while production text2motion is unreachable: Cloud Run project `three-ws` has no model-text2motion service, and `GCP_TEXT2MOTION_URL` points at the old project's service, whose ingress is `internal`, so Google's front end refuses every submit with an HTML 404. Owner: make one text2motion worker reachable from `three-ws-api` (deploy it in the serving project or open its ingress and repoint the env with `--update-env-vars`), deploy, then rerun this order's task 2. The same holds for the Rig it first button: `GCP_UNIRIG_URL` points at the old project's internal model-rig and answers the same HTML 404.
+
 ## Operating clause (binding)
 
 - Read `CLAUDE.md` at the repo root before anything else. It overrides this file wherever they disagree.
