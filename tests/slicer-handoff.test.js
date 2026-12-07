@@ -199,6 +199,20 @@ describe('GET /api/slicer/:id/model.stl', () => {
 		expect(loads).toBe(before);
 	});
 
+	it('honours a size to a tenth of a millimetre, so 2 in prints at 50.8 mm', async () => {
+		const res = await fetch(`${base}/api/slicer/model?id=${ID}&format=stl&size=50.8`);
+		expect(res.status).toBe(200);
+		expect(res.headers.get('x-slicer-size-mm').split(' x ').map(Number).sort((a, b) => b - a)[0]).toBe(50.8);
+		const body = Buffer.from(await res.arrayBuffer());
+		let maxZ = -Infinity;
+		for (let t = 0; t < 4; t += 1) {
+			for (let v = 0; v < 3; v += 1) maxZ = Math.max(maxZ, body.readFloatLE(84 + t * 50 + 12 + v * 12 + 8));
+		}
+		// The tetrahedron's longest side is its height, so the apex sits at 50.8 mm.
+		expect(maxZ).toBeCloseTo(50.8, 3);
+		expect(res.headers.get('content-disposition')).toBe('attachment; filename="a-red-test-tetrahedron-50.8mm.stl"');
+	});
+
 	it('serves a coloured 3MF package', async () => {
 		const res = await fetch(`${base}/api/slicer/model?id=${ID}&format=3mf`);
 		expect(res.status).toBe(200);
@@ -214,6 +228,8 @@ describe('GET /api/slicer/:id/model.stl', () => {
 		expect((await fetch(`${base}/api/slicer/model?id=nope&format=stl`)).status).toBe(400);
 		expect((await fetch(`${base}/api/slicer/model?id=${ID}&format=obj`)).status).toBe(400);
 		expect((await fetch(`${base}/api/slicer/model?id=${ID}&format=stl&size=4`)).status).toBe(400);
+		expect((await fetch(`${base}/api/slicer/model?id=${ID}&format=stl&size=50.85`)).status).toBe(400);
+		expect((await fetch(`${base}/api/slicer/model?id=${ID}&format=stl&size=500.1`)).status).toBe(400);
 		const missing = await fetch(`${base}/api/slicer/model?id=00000000-0000-4000-8000-000000000000&format=stl`);
 		expect(missing.status).toBe(404);
 		expect((await missing.json()).error).toBe('creation_not_found');
@@ -231,6 +247,11 @@ describe('GET /api/slicer/:id/model.stl', () => {
 		};
 		expect(rewrite(`/api/slicer/${ID}/model.stl`)).toBe(`/api/slicer/model?id=${ID}&format=stl`);
 		expect(rewrite(`/api/slicer/${ID}/120mm/model.3mf`)).toBe(`/api/slicer/model?id=${ID}&size=120&format=3mf`);
+		expect(rewrite(`/api/slicer/${ID}/50.8mm/model.stl`)).toBe(`/api/slicer/model?id=${ID}&size=50.8&format=stl`);
+		expect(rewrite(`/api/slicer/${ID}/50.8mm/2color/model.3mf`)).toBe(
+			`/api/slicer/model?id=${ID}&size=50.8&filaments=2color&format=3mf`,
+		);
+		expect(rewrite(`/api/slicer/${ID}/50.85mm/model.stl`)).toBeNull();
 		expect(rewrite(`/api/slicer/${ID}/model.obj`)).toBeNull();
 		expect(rewrite(`/api/slicer/${ID}/4color/model.3mf`)).toBe(
 			`/api/slicer/model?id=${ID}&filaments=4color&format=3mf`,

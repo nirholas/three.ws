@@ -161,13 +161,15 @@ export function createSlicerModelHandler({ loadSource = loadCreationMesh } = {})
 		if (!FORMATS[format]) return error(res, 400, 'validation_error', 'format must be stl or 3mf.');
 		let sizeMm = null;
 		if (size) {
-			sizeMm = Number(size);
-			if (!Number.isInteger(sizeMm) || sizeMm < SIZE_LIMITS_MM[0] || sizeMm > SIZE_LIMITS_MM[1]) {
+			// A tenth of a millimetre: finer than any printer resolves, and enough
+			// that a size picked in inches (2 in = 50.8 mm) survives the URL.
+			sizeMm = /^[0-9]{1,3}(?:\.[0-9])?$/.test(String(size)) ? Number(size) : Number.NaN;
+			if (!Number.isFinite(sizeMm) || sizeMm < SIZE_LIMITS_MM[0] || sizeMm > SIZE_LIMITS_MM[1]) {
 				return error(
 					res,
 					400,
 					'validation_error',
-					`size must be a whole number of millimetres from ${SIZE_LIMITS_MM[0]} to ${SIZE_LIMITS_MM[1]}.`,
+					`size must be millimetres from ${SIZE_LIMITS_MM[0]} to ${SIZE_LIMITS_MM[1]}, to at most one decimal place.`,
 				);
 			}
 		}

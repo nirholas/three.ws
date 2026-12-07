@@ -27,6 +27,9 @@
 // assigned to a filament), and the panel shows which color goes in which slot,
 // read from the x-slicer-filaments header of the very file the slicer gets.
 
+import { sizeSegmentMm } from './print-units.js';
+import { mountPrintSizeField, printSizeFieldHtml } from './print-size-field.js';
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const GLB_ID_RE = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.web)?\.glb(?:$|[?#])/i;
 
@@ -93,7 +96,9 @@ export function slicerModelUrl(origin, id, { format = 'stl', sizeMm = null, fila
 	if (!UUID_RE.test(String(id || ''))) throw new TypeError('slicerModelUrl needs a creation UUID');
 	if (format !== 'stl' && format !== '3mf') throw new TypeError('format must be stl or 3mf');
 	const base = String(origin || '').replace(/\/+$/, '');
-	const size = sizeMm ? `${Math.round(sizeMm)}mm/` : '';
+	// A tenth of a millimetre, the precision the route accepts, so a size picked
+	// in inches reaches the slicer as picked (2 in is 50.8 mm, not 51).
+	const size = sizeMm ? `${sizeSegmentMm(sizeMm)}mm/` : '';
 	const segment = filamentPathSegment(filaments);
 	if (segment && format !== '3mf') throw new TypeError('a filament split is a 3mf file');
 	return `${base}/api/slicer/${String(id).toLowerCase()}/${size}${segment ? `${segment}/` : ''}model.${format}`;
@@ -173,15 +178,6 @@ const COLOR_MODES = [
 // Starting spools for "Match my spools": a common two-spool AMS load.
 const DEFAULT_SPOOLS = ['#1b2a6b', '#c0392b'];
 
-const SIZES = [
-	['', 'Auto size'],
-	['50', '50 mm'],
-	['80', '80 mm'],
-	['100', '100 mm'],
-	['150', '150 mm'],
-	['200', '200 mm'],
-];
-
 function injectStyles() {
 	if (document.getElementById('slicer-handoff-styles')) return;
 	const style = document.createElement('style');
@@ -198,7 +194,7 @@ function injectStyles() {
 		.sh-btn:hover { border-color: var(--stroke-strong, rgba(255,255,255,0.24)); background: var(--surface-2, rgba(255,255,255,0.06)); }
 		.sh-btn:active { transform: translateY(1px); }
 		.sh-btn:focus-visible, .sh-size:focus-visible, .sh-help a:focus-visible, .sh-spool input:focus-visible, .sh-spool-x:focus-visible { outline: 2px solid var(--accent, #7c6cff); outline-offset: 2px; }
-		.sh-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+		.sh-btn:disabled, .sh-btn[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
 		.sh-spools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 		.sh-spools[hidden] { display: none; }
 		.sh-spool {
@@ -272,19 +268,18 @@ export function missedHandoffHtml(slicer, fileUrl) {
 export function renderSlicerHandoff(host, { creationId, origin = location.origin } = {}) {
 	injectStyles();
 	const uid = esc(creationId);
+	const sizeField = printSizeFieldHtml(`sh-${uid}`);
 	host.innerHTML = `
 		<div class="sh">
 			<div class="sh-row">
-				<label class="sh-note" for="sh-size-${uid}">Print size</label>
-				<select class="sh-size" id="sh-size-${uid}" aria-describedby="sh-size-note-${uid}">
-					${SIZES.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}
-				</select>
+				${sizeField.labelHtml}
+				${sizeField.fieldHtml}
 				<label class="sh-note" for="sh-colors-${uid}">Colors</label>
 				<select class="sh-size" id="sh-colors-${uid}" data-role="colors" aria-describedby="sh-colors-note-${uid}">
 					${COLOR_MODES.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}
 				</select>
 			</div>
-			<p class="sh-note" id="sh-size-note-${uid}">Auto keeps real-world units when the model has them and otherwise makes the longest side 100 mm. The file opens Z-up, on the bed, in millimetres.</p>
+			${sizeField.noteHtml}
 			<div class="sh-spools" data-role="spools" role="group" aria-label="Your spools, in AMS slot order" hidden></div>
 			<p class="sh-note" id="sh-colors-note-${uid}" data-role="colors-note" hidden></p>
 			<ul class="sh-slots" data-role="slots" aria-live="polite" hidden></ul>
@@ -298,7 +293,6 @@ export function renderSlicerHandoff(host, { creationId, origin = location.origin
 			<p class="sh-help" role="status" aria-live="polite" hidden></p>
 			<p class="sh-note">${esc(PRUSA_NOTE)}</p>
 		</div>`;
-	const sizeSel = host.querySelector(`#sh-size-${CSS.escape(creationId)}`);
 	const colorSel = host.querySelector('[data-role="colors"]');
 	const spoolsEl = host.querySelector('[data-role="spools"]');
 	const colorsNote = host.querySelector('[data-role="colors-note"]');
@@ -307,6 +301,7 @@ export function renderSlicerHandoff(host, { creationId, origin = location.origin
 	const slicerButtons = [...host.querySelectorAll('[data-slicer]')];
 	let spools = [...DEFAULT_SPOOLS];
 	let preview = null;
+	let size = { sizeMm: null, ok: true };
 
 	// The current filament request, or null for a single-color file. Spools that
 	// repeat a color are one spool, so they collapse before the request is built.
@@ -318,7 +313,12 @@ export function renderSlicerHandoff(host, { creationId, origin = location.origin
 		const n = Number(colorSel.value);
 		return n >= MIN_FILAMENTS ? n : null;
 	};
-	const sizeMm = () => Number(sizeSel.value) || null;
+	const sizeMm = () => size.sizeMm;
+	// A slicer button is usable when the size is one the server will make and
+	// no colour split is still being worked out for it.
+	const syncButtons = () => {
+		for (const b of slicerButtons) b.disabled = !size.ok || Boolean(preview);
+	};
 	const urlFor = (format) =>
 		slicerModelUrl(origin, creationId, { format, sizeMm: sizeMm(), filaments: format === '3mf' ? filaments() : null });
 	// What a slicer button sends: the painted 3MF for a multi-color print, the STL otherwise.
@@ -364,14 +364,16 @@ export function renderSlicerHandoff(host, { creationId, origin = location.origin
 	const refreshSlots = async () => {
 		preview?.abort();
 		const request = filaments();
-		if (!request) {
+		if (!request || !size.ok) {
+			preview = null;
 			showSlots('off');
+			syncButtons();
 			return;
 		}
 		const controller = new AbortController();
 		preview = controller;
 		showSlots('loading');
-		for (const b of slicerButtons) b.disabled = true;
+		syncButtons();
 		try {
 			const res = await fetch(urlFor('3mf'), { method: 'HEAD', signal: controller.signal });
 			if (controller.signal.aborted) return;
@@ -397,7 +399,7 @@ export function renderSlicerHandoff(host, { creationId, origin = location.origin
 		} finally {
 			if (preview === controller) {
 				preview = null;
-				for (const b of slicerButtons) b.disabled = false;
+				syncButtons();
 			}
 		}
 	};
@@ -416,7 +418,20 @@ export function renderSlicerHandoff(host, { creationId, origin = location.origin
 	};
 
 	const syncLinks = () => {
-		for (const a of host.querySelectorAll('a[data-format]')) a.href = urlFor(a.dataset.format);
+		for (const a of host.querySelectorAll('a[data-format]')) {
+			// An out-of-range size has no file: the link goes inert instead of
+			// downloading an error page.
+			if (size.ok) {
+				a.href = urlFor(a.dataset.format);
+				a.removeAttribute('aria-disabled');
+				a.removeAttribute('tabindex');
+			} else {
+				a.removeAttribute('href');
+				a.setAttribute('aria-disabled', 'true');
+				a.setAttribute('tabindex', '-1');
+			}
+		}
+		syncButtons();
 	};
 	const onChange = () => {
 		syncColorNote();
@@ -425,7 +440,15 @@ export function renderSlicerHandoff(host, { creationId, origin = location.origin
 		refreshSlots();
 	};
 
-	sizeSel.addEventListener('change', onChange);
+	mountPrintSizeField(host, {
+		id: `sh-${uid}`,
+		autoNote:
+			'Empty keeps real-world units when the model has them and otherwise makes the longest side 100 mm. The file opens Z-up, on the bed, in millimetres.',
+		onChange: (next) => {
+			size = next;
+			onChange();
+		},
+	});
 	colorSel.addEventListener('change', () => {
 		if (colorSel.value === 'spools') renderSpools();
 		onChange();
