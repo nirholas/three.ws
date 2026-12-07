@@ -54,7 +54,7 @@ describe('3D studio tool descriptions state cost and time', () => {
 	it('appends the facts once and writes no dash glyphs', () => {
 		for (const t of toolDefs) {
 			expect(t.description.split('Cost: ').length, t.name).toBe(2);
-			expect(t.description.slice(t.description.indexOf('Cost: ')), t.name).not.toMatch(/[–—]/);
+			expect(t.description.slice(t.description.indexOf('Cost: ')), t.name).not.toMatch(/[\u2013\u2014]/);
 		}
 	});
 });
