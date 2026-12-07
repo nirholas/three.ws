@@ -195,6 +195,19 @@ export function submitTimeout(budgetMs, { previewImageUrl = null } = {}) {
 	);
 }
 
+// The provider with its submit held to the call budget. Every studio job tool
+// submits through this, so a reconstruction worker that accepts the connection
+// and stalls (the provider itself allows 60 s x 2 attempts) answers the agent
+// with a structured timeout instead of holding the call past its client's
+// timeout. status and the other methods pass through unchanged.
+export function boundedSubmit(provider, budgetMs = SUBMIT_BUDGET_MS) {
+	return Object.create(provider, {
+		submit: {
+			value: (request) => withinBudget(provider.submit(request), budgetMs, () => submitTimeout(budgetMs)),
+		},
+	});
+}
+
 export function imageTimeout(budgetMs) {
 	return new AgentToolError(
 		CODES.TIMEOUT,

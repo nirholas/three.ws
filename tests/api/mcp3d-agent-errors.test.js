@@ -149,6 +149,17 @@ describe('image_to_3d answers within the client budget', () => {
 		const sc = expectStructuredFailure(await pending, 'timeout');
 		expect(sc.retryable).toBe(true);
 	});
+
+	it('the mesh tools share the bound: a stalled remesh submit times out inside the budget', async () => {
+		vi.useFakeTimers();
+		h.gcp.submit = vi.fn(never);
+		const started = Date.now();
+		const pending = tool('remesh_model').handler({ mesh_url: GLB }, AUTH, REQ);
+		await vi.advanceTimersByTimeAsync(SUBMIT_BUDGET_MS);
+		const out = await pending;
+		expect(Date.now() - started).toBeLessThanOrEqual(SUBMIT_BUDGET_MS);
+		expectStructuredFailure(out, 'timeout');
+	});
 });
 
 describe('each failure class has a stable structured answer', () => {

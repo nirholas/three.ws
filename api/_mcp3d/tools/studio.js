@@ -29,6 +29,7 @@ import {
 	CODES,
 	SUBMIT_BUDGET_MS,
 	SUBMIT_RESERVE_MS,
+	boundedSubmit,
 	failureResult,
 	guardHandler,
 	imageTimeout,
@@ -73,6 +74,7 @@ import {
 	personaPublicView,
 	isPersonaId,
 } from '../../_lib/persona-store.js';
+import { withFacts } from '../tool-facts.js';
 import { expressionForText, expressionFor } from '../../../src/embodiment/emotion.js';
 import { embodimentArtifact } from '../../_lib/embodiment-artifact.js';
 import { PRESETS, PRESET_GROUPS } from '../../../src/pose-presets.js';
@@ -118,13 +120,13 @@ function regenProvider(mode = 'reconstruct') {
 	if (gcpKey) {
 		try {
 			const gcp = createGcpProvider();
-			if (gcp.supportsMode(mode)) return gcp;
+			if (gcp.supportsMode(mode)) return boundedSubmit(gcp);
 		} catch {
 			// fall through to Replicate
 		}
 	}
 	try {
-		return createReplicateProvider();
+		return boundedSubmit(createReplicateProvider());
 	} catch {
 		// Which env var is missing is an operator detail; the agent gets the
 		// engine_unavailable answer (agent-errors.js) and where to go instead.
@@ -139,7 +141,7 @@ function regionProvider() {
 	if (process.env?.GCP_RECONSTRUCTION_KEY) {
 		try {
 			const gcp = createGcpProvider();
-			if (gcp.supportsMode('retex_region')) return gcp;
+			if (gcp.supportsMode('retex_region')) return boundedSubmit(gcp);
 		} catch {
 			// fall through to the explicit error below
 		}
@@ -157,7 +159,7 @@ function tileProvider() {
 	if (process.env?.GCP_RECONSTRUCTION_KEY) {
 		try {
 			const gcp = createGcpProvider();
-			if (gcp.supportsMode('tile')) return gcp;
+			if (gcp.supportsMode('tile')) return boundedSubmit(gcp);
 		} catch {
 			// fall through to the explicit error below
 		}
@@ -838,6 +840,8 @@ export const toolDefs = [
 				deadline - Date.now(),
 				() => submitTimeout(SUBMIT_BUDGET_MS, { previewImageUrl: imageUrl }),
 			).catch((err) => {
+				// Whichever bound fired, the drawn image goes back with the answer.
+				if (err?.agentCode === CODES.TIMEOUT) throw submitTimeout(SUBMIT_BUDGET_MS, { previewImageUrl: imageUrl });
 				throw Object.assign(err, { previewImageUrl: imageUrl });
 			});
 			return {
@@ -956,11 +960,11 @@ export const toolDefs = [
 				reconstructParams.target_polycount = tier.polycount;
 				reconstructParams.tier = tier.id;
 			}
-			const job = await withinBudget(
-				provider.submit({ mode: 'reconstruct', sourceUrl: views[0], params: reconstructParams }),
-				SUBMIT_BUDGET_MS,
-				() => submitTimeout(SUBMIT_BUDGET_MS),
-			);
+			const job = await provider.submit({
+				mode: 'reconstruct',
+				sourceUrl: views[0],
+				params: reconstructParams,
+			});
 			const viewsUsed = typeof job.viewsUsed === 'number' ? job.viewsUsed : views.length;
 			const multiview = Boolean(job.multiview);
 			const summary =
@@ -1077,13 +1081,17 @@ export const toolDefs = [
 					};
 				}
 				const fields = await finishedModelFields(args.job_id, glbUrl);
-				const size = fields.size_bytes ? ` (${(fields.size_bytes / 1048576).toFixed(1)} MB)` : '';
+				const facts = [
+					'format GLB',
+					fields.size_bytes ? `${(fields.size_bytes / 1048576).toFixed(1)} MB` : null,
+					fields.engine ? `engine ${fields.engine}` : null,
+				].filter(Boolean).join(', ');
 				return {
 					content: [
 						{
 							type: 'text',
 							text:
-								`Your 3D model is ready.\nGLB${size}: ${glbUrl}\nOpen in a browser: ${fields.viewer_url}\n` +
+								`Your 3D model is ready.\nGLB: ${glbUrl}\nOpen in a browser: ${fields.viewer_url}\nFile: ${facts}.\n` +
 								'Display the attached text/html resource as an inline 3D artifact.\n' +
 								'To 3D print it in color on an AMS, MMU or tool-changer printer, call prepare_color_print with this glb_url.',
 						},
@@ -2632,4 +2640,9 @@ export const toolDefs = [
 // Every tool here answers a known failure (a throttle, a busy or missing
 // engine, a submit that ran out of time) with the structured shape in
 // agent-errors.js instead of a bare error string.
-for (const def of toolDefs) def.handler = guardHandler(def.handler);
+// Each description also ends with what the call costs and how long it takes
+// (tool-facts.js), read from the same price table the x402 challenge charges.
+for (const def of toolDefs) {
+	def.handler = guardHandler(def.handler);
+	def.description = withFacts(def.name, def.description);
+}
