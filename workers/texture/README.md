@@ -38,13 +38,16 @@ other half of "the surface reads as real" this campaign targets.
 
 ## Status: built, not currently deployed
 
-There is **no `texture-service` running in `aerial-vehicle-466722-p5`** (checked
-in every region on 2026-08-11 and again on 2026-09-04: no Cloud Run service, no
-Artifact Registry repo), and `three-ws-api` carries no `GCP_TEXTURE_URL`. Both
-callers below therefore take their designed missing-lane path today: the HTTP
-gateway answers `501 region_retex_unconfigured` (verified live against
-three.ws on 2026-09-04) and the MCP tool raises a JSON-RPC error naming the two
-env vars. Nothing is faked and no other lane is affected.
+Production moved to project `three-ws` on 2026-12-05 and the texture worker
+was not brought over. On 2026-12-07 `GET https://three.ws/api/studio/retexture-region?health=1`
+answered `{"available":false,"message":"Magic Brush is not available on this
+deployment right now: the texture worker is not running."}`. Every caller takes
+its designed missing-lane path: the editor shows Magic Brush as unavailable with
+a Check again button instead of the paint controls, the HTTP gateway answers
+`501 region_retex_unconfigured` to a submit, and the MCP tools raise a JSON-RPC
+error naming the env vars. Nothing is faked and no other lane is affected.
+Earlier history: no `texture-service` existed in `aerial-vehicle-466722-p5`
+either (checked 2026-08-11 and 2026-09-04).
 
 **Step 1 of "Bringing it up" is already done.** The checkpoints were staged on
 2026-09-04: `gs://three-ws-model-weights/sdxl-texture` holds 15.7 GiB across
@@ -55,10 +58,33 @@ CLAUDE.md. Re-check the staged tree with `gsutil du -s
 gs://three-ws-model-weights/sdxl-texture`; re-check the service with:
 
 ```bash
-gcloud run services list --project aerial-vehicle-466722-p5 --region us-central1 | grep texture
-gcloud run services describe three-ws-api --region us-central1 \
+gcloud run services list --project three-ws --region us-central1 | grep texture
+gcloud run services describe three-ws-api --project three-ws --region us-central1 \
   --format='value(spec.template.spec.containers[0].env)' | tr ',' '\n' | grep TEXTURE
 ```
+
+## Results are checked, and the wait is measured
+
+No caller hands a worker result over on the worker's word. Both the Magic Brush
+gateway (`api/studio/retexture-region.js`) and the MCP tools `retexture_model`
+and `retexture_region` (polled through `generation_status`) download the source
+and the result and run `api/_lib/texture-result-checks.js` on them
+(`api/_lib/texture-job.js` carries the source URL, requested size and submit
+time inside the job handle). A region edit must keep every vertex, UV and the
+rig; a full retexture must keep every triangle and the rig; the base colour
+atlas must be the requested power-of-two size and sRGB. A result that fails, or
+cannot be downloaded to check, is reported as failed with the reason and a line
+saying the source model is unchanged and how to retry. A worker failure gets the
+same line. Tests: `tests/api-studio-retexture-region.test.js`,
+`tests/api/mcp-retexture-result-check.test.js`, `tests/magic-brush-failsafe.test.js`.
+
+Each verified result also records how long it took, submit to checked result,
+per mode, in Redis (`api/_lib/texture-timing.js`: the last 50 jobs, recorded
+once per job). The Magic Brush health answer (`estimate`, `wait`) and the MCP
+start replies (`measured_wait`, `eta_seconds`) report the median and the 90th
+percentile of those, GPU cold starts included, before the user starts. With
+fewer than three timed jobs they say plainly that nothing has been timed yet;
+no number is invented. Tests: `tests/texture-timing.test.js`.
 
 ## How it runs
 

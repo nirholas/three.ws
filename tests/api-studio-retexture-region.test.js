@@ -10,6 +10,7 @@
 // them.
 
 import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest';
+import { fakeRedisLists } from './helpers/fake-redis-lists.js';
 
 const getSessionUserMock = vi.fn();
 const authenticateBearerMock = vi.fn();
@@ -56,6 +57,15 @@ vi.mock('../api/_lib/ssrf-guard.js', () => ({
 	},
 	MaxBytesExceededError: class extends Error {},
 }));
+
+// The measured-wait store (api/_lib/texture-timing.js) talks to Redis; an
+// in-memory list store stands in so the timing wiring is visible here.
+let redis = null;
+vi.mock('../api/_lib/redis.js', async (importOriginal) => ({
+	...(await importOriginal()),
+	getRedis: () => redis,
+}));
+const WAIT_KEY = 'texture:durations:retex_region';
 
 // Real GLBs: the model the user painted on (rigged, with a 1024 atlas), a good
 // region edit of it, and a bad one that dropped the rig.
@@ -156,6 +166,7 @@ let workerCalls = [];
 beforeEach(() => {
 	allow = true;
 	workerCalls = [];
+	redis = fakeRedisLists();
 	process.env.GCP_RECONSTRUCTION_KEY = 'test-worker-key';
 	process.env.GCP_TEXTURE_URL = WORKER;
 	getSessionUserMock.mockReset().mockResolvedValue({ id: 'user-1' });
@@ -286,6 +297,47 @@ describe('GET ?health=1 says whether Magic Brush can serve', () => {
 		expect(status).toBe(200);
 		expect(body.available).toBe(false);
 		expect(body.message).toMatch(/not available/i);
+		expect(body.wait).toBeNull();
+	});
+
+	it('says nothing has been timed yet before any edit has finished, instead of a made-up wait', async () => {
+		const { body } = await call({ url: '/api/studio/retexture-region?health=1' });
+		expect(body.estimate).toBeNull();
+		expect(body.wait).toMatch(/No edit has been timed on this server yet/);
+	});
+
+	it('states the wait measured from finished edits before the user starts', async () => {
+		redis.lists.set(WAIT_KEY, [70, 50, 60]);
+		const { body } = await call({ url: '/api/studio/retexture-region?health=1' });
+		expect(body.estimate).toEqual({ samples: 3, median_s: 60, p90_s: 68 });
+		expect(body.wait).toBe('Usually about 60 seconds, up to about 68 seconds (the last 3 on this server, GPU start-ups included).');
+	});
+});
+
+describe('every verified edit is timed once', () => {
+	it('records the seconds from submit to the checked result, once however often it is polled', async () => {
+		const submittedAt = 1_765_000_000_000;
+		const clock = vi.spyOn(Date, 'now').mockReturnValue(submittedAt);
+		const { body: submitted } = await post({ mesh_url: MESH, prompt: 'brushed steel', mask_b64: MASK });
+		const job = JSON.parse(Buffer.from(submitted.job, 'base64url').toString('utf8'));
+		expect(job.t0).toBe(submittedAt);
+		clock.mockReturnValue(submittedAt + 47_000);
+		await poll(submitted.job);
+		await poll(submitted.job);
+		clock.mockRestore();
+		expect(redis.lists.get(WAIT_KEY)).toEqual([47]);
+	});
+
+	it('a rejected result is not counted as a finished edit', async () => {
+		const { body: submitted } = await post({ mesh_url: MESH, prompt: 'brushed steel', mask_b64: MASK });
+		global.fetch = vi.fn(async () => ({
+			ok: true,
+			status: 200,
+			json: async () => ({ status: 'done', result_url: RIGLESS_RESULT }),
+		}));
+		const { body } = await poll(submitted.job);
+		expect(body.status).toBe('failed');
+		expect(redis.lists.has(WAIT_KEY)).toBe(false);
 	});
 });
 

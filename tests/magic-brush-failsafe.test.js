@@ -64,6 +64,28 @@ describe('Magic Brush is only offered when it can serve', () => {
 		await flush();
 		expect(document.querySelector('.mb-apply')).not.toBeNull();
 	});
+
+	it('states the measured wait before the user presses Apply', async () => {
+		const wait = 'Usually about 59 seconds, up to about 4 minutes (the last 12 on this server, GPU start-ups included).';
+		const { brush } = makeBrush({
+			health: { ok: true, available: true, estimate: { samples: 12, median_s: 59, p90_s: 210 }, wait },
+		});
+		brush.targetMesh = {};
+		brush.enable();
+		await flush();
+		expect(document.querySelector('.mb-wait').textContent).toBe(wait);
+		expect(brush.waitMedian).toBe(59);
+	});
+
+	it('says plainly when no edit has been timed yet', async () => {
+		const wait = 'No edit has been timed on this server yet. The first one after a quiet spell also waits for the GPU to start.';
+		const { brush } = makeBrush({ health: { ok: true, available: true, estimate: null, wait } });
+		brush.targetMesh = {};
+		brush.enable();
+		await flush();
+		expect(document.querySelector('.mb-wait').textContent).toBe(wait);
+		expect(brush.waitMedian).toBeNull();
+	});
 });
 
 describe('a failure leaves the original model in place', () => {

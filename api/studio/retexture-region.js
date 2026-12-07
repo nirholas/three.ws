@@ -26,6 +26,7 @@ import { getSessionUser, authenticateBearer, extractBearer, hasScope } from '../
 import { limits } from '../_lib/rate-limit.js';
 import { assertSafePublicUrl } from '../_lib/ssrf-guard.js';
 import { withTextureCheck, textureCheckContext, verifyTextureResult } from '../_lib/texture-job.js';
+import { recordTextureDuration, textureTimeEstimate, describeTextureWait } from '../_lib/texture-timing.js';
 import { createRegenProvider } from '../_providers/gcp.js';
 import { parse } from '../_lib/validate.js';
 import { z } from 'zod';
@@ -98,14 +99,19 @@ function getProviderOr501(res) {
 
 // The page asks before it offers the tool, so a deployment without the worker
 // never lets someone paint a mask only to be told at Apply that it cannot run.
-function handleHealth(res) {
+// It also gets the measured wait (api/_lib/texture-timing.js) to show before
+// the user presses Apply: null with a plain sentence until edits are timed.
+async function handleHealth(res) {
 	const { provider } = resolveProvider();
+	const estimate = provider ? await textureTimeEstimate(MODE) : null;
 	return json(res, 200, {
 		ok: true,
 		available: !!provider,
 		message: provider
 			? 'Magic Brush is available.'
 			: 'Magic Brush is not available on this deployment right now: the texture worker is not running.',
+		estimate,
+		wait: provider ? describeTextureWait(estimate, 'edit') : null,
 	});
 }
 
@@ -210,8 +216,10 @@ async function handleStatus(req, res) {
 	}
 
 	if (update.status === 'done' && update.resultGlbUrl) {
-		const rejected = await verifyTextureResult(textureCheckContext(token), update.resultGlbUrl, { unchanged: UNCHANGED });
+		const ctx = textureCheckContext(token);
+		const rejected = await verifyTextureResult(ctx, update.resultGlbUrl, { unchanged: UNCHANGED });
 		if (rejected) return json(res, 200, { ok: true, result_url: null, ...rejected });
+		await recordTextureDuration({ mode: MODE, t0: ctx.t0, handle: token });
 	}
 
 	return json(res, 200, {

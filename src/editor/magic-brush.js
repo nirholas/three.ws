@@ -69,6 +69,7 @@ function injectStyles() {
 .mb-color input[type=color]{width:34px;height:30px;padding:0;border:1px solid rgba(255,255,255,.15);border-radius:8px;background:none;cursor:pointer}
 .mb-color .mb-swap{all:unset;cursor:pointer;font-size:11px;color:#9a9aa5;text-decoration:underline}
 .mb-color .mb-swap:hover{color:#fff}
+.mb-wait{margin:0;font-size:11.5px;line-height:1.45;color:#9a9aa5}
 .mb-actions{display:flex;gap:8px}
 .mb-btn{all:unset;flex:1;text-align:center;cursor:pointer;padding:10px 0;border-radius:10px;font-weight:650;font-size:13px;transition:filter .12s,background .12s}
 .mb-btn:focus-visible{outline:2px solid #fff;outline-offset:1px}
@@ -131,6 +132,10 @@ export class MagicBrush {
 		// 'available' | 'unavailable'. Asked on open (GET ?health=1).
 		this.availability = 'unknown';
 		this.availabilityMessage = '';
+		// The measured wait from the same health answer: a sentence shown above
+		// Apply, and the median (seconds) the busy status counts against.
+		this.waitText = '';
+		this.waitMedian = null;
 
 		// Target mesh + its material/map we paint against.
 		this.targetMesh = null;
@@ -243,6 +248,8 @@ export class MagicBrush {
 				this.availabilityMessage = body.message || '';
 			} else {
 				this.availability = 'available';
+				this.waitText = typeof body.wait === 'string' ? body.wait : '';
+				this.waitMedian = Number.isFinite(body.estimate?.median_s) ? body.estimate.median_s : null;
 			}
 		} catch (err) {
 			// The health probe itself failed (offline, blocked). Let the user try:
@@ -625,7 +632,8 @@ export class MagicBrush {
 	// would steal focus from the prompt box every tick).
 	_showElapsed(startedAt) {
 		const secs = Math.round((Date.now() - startedAt) / 1000);
-		const text = `Painting the region… ${secs}s`;
+		const usual = this.waitMedian ? ` (usually about ${this.waitMedian}s)` : '';
+		const text = `Painting the region… ${secs}s${usual}`;
 		this.status = { kind: 'busy', text };
 		const el = this.panel?.querySelector('.mb-status-text');
 		if (el) el.textContent = text;
@@ -928,6 +936,14 @@ export class MagicBrush {
 			t.textContent = this.status.text;
 			s.appendChild(t);
 			body.appendChild(s);
+		}
+
+		// How long Apply will take, from measured edits, before the user starts.
+		if (this.waitText && !this.busy) {
+			const wait = document.createElement('p');
+			wait.className = 'mb-wait';
+			wait.textContent = this.waitText;
+			body.appendChild(wait);
 		}
 
 		// Actions.

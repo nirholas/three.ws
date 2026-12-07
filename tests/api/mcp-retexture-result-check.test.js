@@ -14,6 +14,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Document, NodeIO } from '@gltf-transform/core';
 import sharp from 'sharp';
+import { fakeRedisLists } from '../helpers/fake-redis-lists.js';
 
 vi.mock('../../api/_lib/rate-limit.js', () => ({
 	limits: {
@@ -27,6 +28,13 @@ vi.mock('../../api/_lib/db.js', () => ({
 	isDbUnavailableError: () => false,
 	isDbCapacityError: () => false,
 	isStoragePressured: async () => ({ pressured: false }),
+}));
+
+// The measured-wait store (api/_lib/texture-timing.js); in memory here.
+let redis = null;
+vi.mock('../../api/_lib/redis.js', async (importOriginal) => ({
+	...(await importOriginal()),
+	getRedis: () => redis,
 }));
 
 // Files the checks download: the source mesh and the worker's result.
@@ -129,6 +137,7 @@ beforeEach(() => {
 	process.env.JWT_SECRET ||= 'test-jwt-secret-for-job-tokens-0123456789';
 	calls.length = 0;
 	answer = null;
+	redis = fakeRedisLists();
 });
 
 afterEach(() => {
@@ -218,5 +227,34 @@ describe('retexture_region: the MCP Magic Brush is checked like the page one', (
 		const out = await finishWith(await startRegion(), `${RESULTS}/rig-dropped.glb`);
 		expect(out.structuredContent.status).toBe('failed');
 		expect(out.structuredContent.checks.map((c) => c.code)).toContain('rig_changed');
+	});
+});
+
+describe('the wait is stated before the job starts, from measured jobs', () => {
+	it('says no retexture has been timed yet when there is nothing to go on', async () => {
+		const started = await startRetexture();
+		expect(started.content[0].text).toMatch(/No retexture has been timed on this server yet/);
+		expect(started.structuredContent.measured_wait).toBeNull();
+	});
+
+	it('gives the measured median and slow end once jobs have been timed', async () => {
+		redis.lists.set('texture:durations:retex', [150, 210, 180, 600]);
+		const started = await startRetexture();
+		expect(started.content[0].text).toMatch(/Usually about 3 minutes, up to about 8 minutes \(the last 4 on this server/);
+		expect(started.structuredContent.measured_wait).toEqual({ samples: 4, median_s: 195, p90_s: 483 });
+		expect(started.structuredContent.eta_seconds).toBe(195);
+	});
+
+	it('times a verified result once and never a rejected one', async () => {
+		const at = 1_765_000_000_000;
+		const clock = vi.spyOn(Date, 'now').mockReturnValue(at);
+		const good = await startRetexture();
+		const bad = await startRetexture();
+		clock.mockReturnValue(at + 182_000);
+		await finishWith(good, `${RESULTS}/good.glb`);
+		await finishWith(good, `${RESULTS}/good.glb`);
+		await finishWith(bad, `${RESULTS}/extra-triangle.glb`);
+		clock.mockRestore();
+		expect(redis.lists.get('texture:durations:retex')).toEqual([182]);
 	});
 });

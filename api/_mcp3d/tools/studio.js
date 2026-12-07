@@ -45,6 +45,7 @@ import { resolveCallerProviderKey } from '../../_lib/forge-provider-key.js';
 import { KEY_SHAPES, byokFailureResponse, byokPollFailure, rejectedKeyBody } from '../../_lib/forge-byok-guard.js';
 import { encodeJobToken, decodeJobToken } from '../../_lib/forge-job-token.js';
 import { withTextureCheck, textureCheckContext, verifyTextureResult } from '../../_lib/texture-job.js';
+import { recordTextureDuration, textureTimeEstimate, describeTextureWait } from '../../_lib/texture-timing.js';
 import { watsonxConfig, watsonxChatComplete } from '../../_lib/watsonx.js';
 import { llmComplete } from '../../_lib/llm.js';
 import { createAvatar, storageKeyFor } from '../../_lib/avatars.js';
@@ -602,6 +603,13 @@ function textureContextOf(jobId) {
 
 const TEXTURE_UNCHANGED = 'Your source model is unchanged. Call the texture tool again to retry.';
 
+// The wait line for a texture job just submitted: what recent jobs of this mode
+// measurably took, or a plain statement that none has been timed yet.
+async function textureWait(mode, noun) {
+	const estimate = await textureTimeEstimate(mode);
+	return { estimate, text: describeTextureWait(estimate, noun) };
+}
+
 async function pollAnyProvider(req, jobId) {
 	const token = decodeJobToken(jobId);
 	if (token) {
@@ -1013,6 +1021,7 @@ export const toolDefs = [
 			if (textureCtx && result.status === 'done' && result.resultGlbUrl) {
 				const rejected = await verifyTextureResult(textureCtx, result.resultGlbUrl, { unchanged: TEXTURE_UNCHANGED });
 				if (rejected) result = rejected;
+				else await recordTextureDuration({ mode: textureCtx.mode, t0: textureCtx.t0, handle: args.job_id });
 			} else if (textureCtx && result.status === 'failed') {
 				const why = result.error || 'The texture worker failed.';
 				result = { ...result, error: /unchanged/i.test(why) ? why : `${why} ${TEXTURE_UNCHANGED}` };
@@ -1731,13 +1740,14 @@ export const toolDefs = [
 				},
 			});
 			const jobId = textureJobId(job.extJobId, args.mesh_url, args.texture_size || 1024);
+			const wait = await textureWait(texMode, 'retexture');
 			return {
 				content: [
 					{
 						type: 'text',
 						text:
 							`Texture generation started for "${args.prompt}".\nJob ID: ${jobId}\n` +
-							pollHint(job.eta, 'Typically completes in 2 to 5 minutes.'),
+							`${wait.text}\nCall generation_status with this job_id to check progress.`,
 					},
 				],
 				structuredContent: {
@@ -1745,7 +1755,8 @@ export const toolDefs = [
 					status: 'queued',
 					source_mesh_url: args.mesh_url,
 					prompt: args.prompt,
-					eta_seconds: job.eta,
+					eta_seconds: wait.estimate?.median_s ?? job.eta,
+					measured_wait: wait.estimate,
 				},
 			};
 		},
@@ -1861,6 +1872,7 @@ export const toolDefs = [
 				},
 			});
 			const jobId = textureJobId(job.extJobId, args.mesh_url, args.texture_size || 1024);
+			const wait = await textureWait('retex_region', 'region edit');
 			return {
 				content: [
 					{
@@ -1868,7 +1880,7 @@ export const toolDefs = [
 						text:
 							`Region retexture started${args.prompt ? ` for "${args.prompt}"` : ''}.\n` +
 							`Job ID: ${jobId}\n` +
-							`${pollHint(job.eta, 'Typically completes in 30 to 90 seconds.')} ` +
+							`${wait.text}\nCall generation_status with this job_id to check progress. ` +
 							'To stack edits, feed the resulting GLB back in as mesh_url.',
 					},
 				],
@@ -1879,7 +1891,8 @@ export const toolDefs = [
 					mask_url: args.mask_url,
 					prompt: args.prompt || null,
 					color: args.color || null,
-					eta_seconds: job.eta,
+					eta_seconds: wait.estimate?.median_s ?? job.eta,
+					measured_wait: wait.estimate,
 				},
 			};
 		},
