@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-07T05:20:59.540Z",
+	"generated_at": "2026-12-07T05:24:30.787Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -14,6 +14,17 @@
 			"link": "/pose",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-07",
+			"type": "update",
+			"title": "Forge has one name everywhere, and its link preview shows in full",
+			"summary": "Forge now goes by one name in search results, link previews and the page itself: Forge: AI 3D Model Generator. Search engines get one clear description of it as a free web app made by three.ws, the features page and docs page point at the same app instead of naming a second one, and no other page competes for its title. The preview card that appears when you share a three.ws link no longer cuts off the section label or drops the bottom line, and long descriptions end at a whole word. Links shared on X now load that card too.",
+			"link": "/forge",
+			"tags": [
+				"fix",
+				"improvement"
 			]
 		},
 		{

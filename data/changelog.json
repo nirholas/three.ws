@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-07",
+			"title": "Forge has one name everywhere, and its link preview shows in full",
+			"summary": "Forge now goes by one name in search results, link previews and the page itself: Forge: AI 3D Model Generator. Search engines get one clear description of it as a free web app made by three.ws, the features page and docs page point at the same app instead of naming a second one, and no other page competes for its title. The preview card that appears when you share a three.ws link no longer cuts off the section label or drops the bottom line, and long descriptions end at a whole word. Links shared on X now load that card too.",
+			"tags": ["fix", "improvement"],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-07",
 			"title": "Making a 3D model in Microsoft Teams always ends with a model or a clear message",
 			"summary": "A Create a 3D model card in Teams no longer sits on \"working\" forever. When the generator is busy for a short while, the card says when the model will start and starts it on its own. When the free daily limit is used up, the card says when it resets and links to plans. If three.ws cannot confirm the account, the card shows how to link Teams in Settings. A model that takes more than 30 minutes ends on a clear timed-out card. If the server running a job stops partway, the job is picked up again within a few minutes and everyone in the chat sees the finished card. A message Teams delivers twice no longer gets a second reply, and prompts with links or formatting show exactly as typed.",
 			"tags": [

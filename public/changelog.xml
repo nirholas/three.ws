@@ -15,6 +15,14 @@
 			<description>In Pose Studio, a motion you generated from a description (or any preset) with Loop turned off now stops cleanly on its last frame and the button switches to Play. Pressing Play runs it again from the start. Before, the button kept showing Pause and the figure stayed frozen until you generated the motion again.</description>
 		</item>
 		<item>
+			<title>Forge has one name everywhere, and its link preview shows in full</title>
+			<link>https://three.ws/forge</link>
+			<guid isPermaLink="false">2026-12-07:Forge has one name everywhere, and its link preview shows in full</guid>
+			<pubDate>Mon, 07 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Forge now goes by one name in search results, link previews and the page itself: Forge: AI 3D Model Generator. Search engines get one clear description of it as a free web app made by three.ws, the features page and docs page point at the same app instead of naming a second one, and no other page competes for its title. The preview card that appears when you share a three.ws link no longer cuts off the section label or drops the bottom line, and long descriptions end at a whole word. Links shared on X now load that card too.</description>
+		</item>
+		<item>
 			<title>Making a 3D model in Microsoft Teams always ends with a model or a clear message</title>
 			<link>https://three.ws/docs/microsoft-teams-forge</link>
 			<guid isPermaLink="false">2026-12-07:Making a 3D model in Microsoft Teams always ends with a model or a clear message</guid>
