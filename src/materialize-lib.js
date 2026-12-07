@@ -252,7 +252,21 @@ export function arScaleAttribute(scale) {
  * Turn a rejection from the quote engine into what the panel shows: the reason,
  * the fix, and the buttons that resolve it. Never a bare error.
  */
-export function rejectionView(rejection) {
+/**
+ * The sentence to show for a failed API call. Server errors carry the human
+ * sentence in `error_description` and the machine code in `error`
+ * (api/_lib/http.js), so the code is only shown when no sentence came back.
+ */
+export function apiErrorMessage(body, status) {
+	return body?.error_description || body?.message || body?.error || `Request failed (${status})`;
+}
+
+/**
+ * @param {object} rejection the quote engine's rejection
+ * @param {{ report?: object, repaired?: boolean }} [context] the report the
+ *   quote was measured from, and whether it is already the repaired mesh
+ */
+export function rejectionView(rejection, { report = null, repaired = false } = {}) {
 	if (!rejection) return null;
 	const failures = rejection.failures?.length ? rejection.failures : [{ code: rejection.code, message: rejection.message, fix: '' }];
 	return {
@@ -260,9 +274,13 @@ export function rejectionView(rejection) {
 		headline: failures[0].message,
 		fixes: failures.map((f) => ({ code: f.code, message: f.message, fix: f.fix, measured: f.measured, required: f.required })),
 		alternatives: rejection.alternatives || [],
-		// A wall failure is the one a repair pass can actually resolve; the rest
-		// are answered by a different size or a different material.
-		offerRepair: failures.some((f) => f.code === 'walls_too_thin'),
+		// Repair closes holes and re-winds faces; it adds no thickness and changes
+		// no size. So it is offered only when the measured mesh has one of the
+		// defects it fixes, and never again once the repaired mesh is the one quoted.
+		offerRepair:
+			!repaired &&
+			Boolean(report) &&
+			(report.watertight === false || report.inverted === true || report.flipped_edges > 0),
 	};
 }
 

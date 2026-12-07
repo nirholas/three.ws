@@ -21,6 +21,7 @@ import {
 	timelineView,
 	validateShipping,
 	editionNote,
+	apiErrorMessage,
 } from '../src/materialize-lib.js';
 
 const REFERENCES = [
@@ -229,7 +230,22 @@ describe('rejectionView', () => {
 		});
 		expect(view.fixes[0].fix).toMatch(/43 mm/);
 		expect(view.alternatives[0].id).toBe('nylon-sls');
-		expect(view.offerRepair).toBe(true);
+		// Repair closes holes and re-winds faces; it adds no thickness, so a thin
+		// wall on an already closed mesh is not something it can fix.
+		expect(view.offerRepair).toBe(false);
+	});
+	it('offers a repair only when the measured mesh has a defect repair actually fixes', () => {
+		const rejection = {
+			code: 'walls_too_thin',
+			message: 'The thinnest wall would be 0.35 mm.',
+			failures: [{ code: 'walls_too_thin', message: 'The thinnest wall would be 0.35 mm.', fix: 'Print at 43 mm or larger.' }],
+		};
+		expect(rejectionView(rejection, { report: { watertight: true, inverted: false, flipped_edges: 0 } }).offerRepair).toBe(false);
+		expect(rejectionView(rejection, { report: { watertight: false, inverted: false, flipped_edges: 0 } }).offerRepair).toBe(true);
+		expect(rejectionView(rejection, { report: { watertight: true, inverted: true, flipped_edges: 0 } }).offerRepair).toBe(true);
+		expect(rejectionView(rejection, { report: { watertight: true, inverted: false, flipped_edges: 4 } }).offerRepair).toBe(true);
+		// Once the repaired mesh is the one being quoted there is nothing left to offer.
+		expect(rejectionView(rejection, { report: { watertight: false }, repaired: true }).offerRepair).toBe(false);
 	});
 	it('does not offer a repair for a failure a repair cannot fix', () => {
 		const view = rejectionView({
@@ -239,6 +255,19 @@ describe('rejectionView', () => {
 			alternatives: [],
 		});
 		expect(view.offerRepair).toBe(false);
+	});
+});
+
+describe('apiErrorMessage', () => {
+	it('shows the server\'s sentence, not its error code', () => {
+		expect(apiErrorMessage({ error: 'not_printable', error_description: 'The model is a surface with no thickness.' }, 422)).toBe(
+			'The model is a surface with no thickness.',
+		);
+	});
+	it('falls back to a message field, then the code, then the status', () => {
+		expect(apiErrorMessage({ message: 'Too many requests.' }, 429)).toBe('Too many requests.');
+		expect(apiErrorMessage({ error: 'storage_unavailable' }, 503)).toBe('storage_unavailable');
+		expect(apiErrorMessage(null, 502)).toBe('Request failed (502)');
 	});
 });
 

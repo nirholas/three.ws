@@ -208,7 +208,7 @@ function constraintFailures({ report, material, targetHeightMm, scale }) {
 		failures.push({
 			code: 'walls_too_thin',
 			message: `The thinnest wall would be ${round(scaledWall, 2)} mm, under the ${material.minWallMm} mm ${material.name} needs.`,
-			fix: `Repair thickens thin walls automatically, or print at ${Math.ceil((material.minWallMm / scaledWall) * targetHeightMm)} mm tall or larger.`,
+			fix: `Print at ${Math.ceil((material.minWallMm / scaledWall) * targetHeightMm)} mm tall or larger, or thicken the thinnest parts in a 3D editor. Repair closes holes but adds no thickness.`,
 			measured: round(scaledWall, 2),
 			required: material.minWallMm,
 		});
@@ -297,6 +297,27 @@ export function quotePrint({
 	holderDiscountBps = 0,
 	catalog = loadCatalog(),
 }) {
+	// A surface with no thickness has a valid report and nothing to price. Saying
+	// so is the buyer's answer; "invalid report" would read as our bug.
+	if (report?.version === 1 && report.zero_thickness) {
+		const message = 'This model is a surface with no thickness, so there is nothing for a printer to fill.';
+		return {
+			ok: false,
+			rejection: {
+				code: 'zero_thickness',
+				message,
+				failures: [
+					{
+						code: 'zero_thickness',
+						message,
+						fix: 'Give it thickness (solidify it) in a 3D editor, or generate it again as a solid object.',
+						measured: report.volume_cm3,
+						required: 'a closed solid with volume',
+					},
+				],
+			},
+		};
+	}
 	if (!report || report.version !== 1 || !report.bbox_mm?.y || !(report.volume_cm3 > 0)) {
 		return { ok: false, rejection: { code: 'invalid_report', message: 'A version-1 printability report with a positive volume is required to quote.', failures: [] } };
 	}

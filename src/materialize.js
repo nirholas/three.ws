@@ -21,6 +21,7 @@
 
 import {
 	SHIPPING_COUNTRIES,
+	apiErrorMessage,
 	arScaleAttribute,
 	clampHeight,
 	defaultHeight,
@@ -79,7 +80,7 @@ async function api(path, options = {}) {
 		body = null;
 	}
 	if (!res.ok) {
-		const err = new Error(body?.message || body?.error || `Request failed (${res.status})`);
+		const err = new Error(apiErrorMessage(body, res.status));
 		err.status = res.status;
 		err.code = body?.code || body?.error || null;
 		err.body = body;
@@ -551,12 +552,18 @@ async function runRepair() {
 		renderMaterials();
 		scheduleQuote(0);
 	} catch (err) {
+		// not_printable and repair_failed are verdicts on this model, worded for
+		// the buyer by the server; running the same repair again would give the
+		// same answer, so the button stays off and the sentence stands alone.
+		const verdict = err.code === 'not_printable' || err.code === 'repair_failed';
 		showStudioError(
 			err.code === 'storage_unavailable'
 				? 'Repairs cannot be written on this deployment right now, so the model is unchanged. The original can still be quoted and ordered.'
-				: `The repair did not complete: ${err.message}`,
+				: verdict
+					? err.message
+					: `The repair did not complete: ${err.message}`,
 		);
-		button.disabled = false;
+		button.disabled = verdict;
 	} finally {
 		setStageBusy(null);
 	}
@@ -615,7 +622,7 @@ function pickInitialMaterial() {
 	if (!first) {
 		renderQuoteBody(
 			`<div class="mz-notice mz-notice-warn"><h3>No material can take this model</h3>
-			<p>Every material in the catalog either needs a thicker wall than this mesh has at any printable size, or a smaller footprint than it has. A repair pass thickens thin walls and is the usual fix.</p></div>`,
+			<p>Every material in the catalog either needs a thicker wall than this mesh has at any printable size, or a smaller footprint than it has. Thicken the thinnest parts in a 3D editor and upload it again; repair closes holes but adds no thickness.</p></div>`,
 		);
 		return;
 	}
@@ -834,7 +841,7 @@ function renderQuoteBody(html) {
 
 function renderQuote(body) {
 	if (body.rejection) {
-		const view = rejectionView(body.rejection);
+		const view = rejectionView(body.rejection, { report: state.report, repaired: Boolean(state.prepared) });
 		renderQuoteBody(
 			`<div class="mz-notice mz-notice-warn">
 				<h3>${esc(view.headline)}</h3>

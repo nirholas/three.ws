@@ -171,6 +171,23 @@ describe('quotePrint rejections', () => {
 		expect(result.rejection.failures[0].fix).toMatch(/\d+ mm tall or larger/);
 	});
 
+	it('never promises that repair thickens a wall, because repair adds no thickness', () => {
+		const result = quotePrint({ ...base, materialId: 'resin-standard', targetHeightMm: 25 });
+		const { fix } = result.rejection.failures[0];
+		expect(fix).not.toMatch(/repair thickens|thickens thin walls/i);
+		expect(fix).toMatch(/3D editor/);
+		expect(fix).toMatch(/adds no thickness/);
+	});
+
+	it('names a model with no thickness instead of calling its report invalid', () => {
+		const sheet = { ...REPORT, volume_cm3: 0, zero_thickness: true, min_wall_mm: null };
+		const result = quotePrint({ ...base, report: sheet, materialId: 'resin-standard' });
+		expect(result.ok).toBe(false);
+		expect(result.rejection.code).toBe('zero_thickness');
+		expect(result.rejection.message).toMatch(/no thickness/i);
+		expect(result.rejection.failures[0].fix).toMatch(/solidify/i);
+	});
+
 	it('refuses a footprint over the bed, and names the height that fits', () => {
 		const wide = { ...REPORT, bbox_mm: { x: 400, y: 100, z: 400, diagonal: 580 } };
 		const result = quotePrint({ ...base, report: wide, materialId: 'resin-standard', targetHeightMm: 160 });

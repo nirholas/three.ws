@@ -81,6 +81,21 @@ async function writeGlb({ positions, indices, colors }) {
 	return Buffer.from(await new NodeIO().writeBinary(doc));
 }
 
+/**
+ * A 422 that names the measured defect in the analyzer's own words, carries the
+ * report so the page can show the numbers, and writes no files.
+ */
+function refuse(res, reason, report) {
+	const deduction = report.deductions?.find((d) => d.id === reason);
+	return error(
+		res,
+		422,
+		'not_printable',
+		deduction?.detail || 'This model cannot be printed as it is.',
+		{ reason, report },
+	);
+}
+
 export default wrap(async (req, res) => {
 	if (cors(req, res, { methods: 'POST,OPTIONS' })) return;
 	if (!method(req, res, ['POST'])) return;
@@ -137,7 +152,32 @@ export default wrap(async (req, res) => {
 		throw err;
 	}
 
-	const repaired = await repairMesh(mesh);
+	// Repair closes holes, re-winds faces and rebuilds what it cannot weld, but
+	// it cannot invent thickness the design never had: a flat sheet comes back
+	// as a closed "solid" enclosing nothing, or as a slab one voxel thick whose
+	// thickness is the grid's, not the model's. Refusing here, with the reason
+	// the analyzer measured, is the honest answer; files for it would be files
+	// no printer can fill.
+	if (before.zero_thickness) {
+		return refuse(res, 'zero_thickness', before);
+	}
+
+	let repaired;
+	try {
+		repaired = await repairMesh(mesh);
+	} catch (err) {
+		// The voxel pass throws when the rebuilt surface is empty. That is a
+		// property of this model, not an outage, so it is the buyer's 422 with
+		// what to do about it rather than a 500 they cannot act on.
+		console.warn('[print/prepare] repair produced no solid', { sourceUrl, message: err?.message });
+		return error(
+			res,
+			422,
+			'repair_failed',
+			'This model could not be turned into a closed solid automatically, so no print files were made. Close its holes and remove stray faces in a 3D editor (Blender: Mesh > Clean Up, then 3D Print Toolbox > Make Manifold), or generate it again as one solid object.',
+			{ report: before },
+		);
+	}
 
 	// Scale to the ordered height before hollowing: the wall thickness a material
 	// asks for is a real millimetre measurement, so the erosion has to happen on
@@ -169,6 +209,9 @@ export default wrap(async (req, res) => {
 	// geometry rather than by index (api/_lib/print/color-transfer.js).
 	const prepared = { positions, indices, colors: transferColors(mesh, positions, { scale }) };
 	const after = await analyzeMesh(prepared, { sourceUrl });
+	if (after.zero_thickness) {
+		return refuse(res, 'zero_thickness', after);
+	}
 
 	const stl = exportStl(prepared, { requireWatertight: true, openEdges: after.open_edges });
 	const threeMf = export3mf(prepared, {
