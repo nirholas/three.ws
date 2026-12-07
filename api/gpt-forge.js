@@ -232,6 +232,7 @@ import {
 import { decideSelfhostMissing } from './_lib/forge-selfhost-recovery.js';
 import { directPrompt } from './_mcp-studio/gpt-forge-client.js';
 import { directForReference } from './_lib/forge-direction.js';
+import { allowanceExceeded, pixal3dLaneHealth, PIXAL3D_ALLOWANCE_S } from './_lib/forge-pixal3d-guard.js';
 import { markSubmitStage, noteSubmitError } from './_lib/forge-events.js';
 import { forgeFailureBody } from './_lib/forge-public-error.js';
 import { observeForgeSubmit } from './_lib/forge-prejob.js';
@@ -1099,6 +1100,8 @@ async function startJobUnguarded(req, res) {
 	// Korea or an unknown country (api/_lib/forge-territory.js).
 	const country = requestTerritory(req);
 	let backendId = resolveBackendId({ path, tier, backend: body?.backend, userImages: isImageMode, subjectClass, country });
+	// Set when the "Match my photo" health gate sends a photo to the standard lane.
+	let laneFallback = null;
 	// Tracks whether the free NVIDIA NIM lane has already been attempted this
 	// request, so the paid-lane fallback below never retries a lane that just
 	// failed (draft already tries nvidia first; standard/high reach it only as a
@@ -1397,6 +1400,29 @@ async function startJobUnguarded(req, res) {
 				error: 'invalid_image_urls',
 				message: `Provide between 1 and ${MAX_VIEWS} reference images.`,
 			});
+		}
+		// Pixal3D's "Match my photo" lane fuses every view it is given, so its cap
+		// is tighter than the generic MAX_VIEWS turnaround ceiling (4, not 6), and
+		// its optional per-image labels must line up with the images they tag.
+		if (backendId === 'pixal3d') {
+			if (imageUrls.length > 4) {
+				return json(res, 400, {
+					error: 'invalid_image_urls',
+					message: 'Match my photo accepts 1 to 4 reference images.',
+				});
+			}
+			if (opts.viewLabels && opts.viewLabels.length !== imageUrls.length) {
+				return json(res, 400, {
+					error: 'invalid_view_labels',
+					message: `view_labels must have exactly one entry per image (sent ${imageUrls.length} image(s) and ${opts.viewLabels.length} label(s)).`,
+				});
+			}
+			if (opts.fillOtherSides && imageUrls.length !== 1) {
+				return json(res, 400, {
+					error: 'invalid_fill_other_sides',
+					message: 'fill_other_sides needs exactly one reference image; send one photo and let the worker synthesize the other sides.',
+				});
+			}
 		}
 		// Validate every view at the boundary before any of them reach the model.
 		for (const u of imageUrls) {
@@ -2142,6 +2168,16 @@ async function startJobUnguarded(req, res) {
 		// The Modly lanes (workers/modly: TripoSG, Hunyuan3D 2 Mini Turbo) ride the
 		// same block. They are explicit picks or late free fallbacks, and when their
 		// worker is down the request retries on TRELLIS.2, then TRELLIS v1.
+		// Health gate for "Match my photo": when the lane's recent worker-attributable
+		// success rate is low, send the photo straight to the standard TRELLIS lane
+		// (same request it already gets for photos) and say so in the response.
+		if (backendId === 'pixal3d' && backendIsConfigured('trellis_selfhost')) {
+			const gate = await pixal3dLaneHealth();
+			if (gate.gated) {
+				laneFallback = { from: 'pixal3d', to: 'trellis_selfhost', reason: gate.reason };
+				backendId = 'trellis_selfhost';
+			}
+		}
 		if (isSelfHostImageLane(backendId)) {
 			let gcp;
 			try {
@@ -2182,6 +2218,33 @@ async function startJobUnguarded(req, res) {
 							// the tier (draft 512, standard and high 1024).
 							resolution: opts.resolution ?? undefined,
 							tier: tier.id,
+							// Bake overrides. Absent, the resolution preset decides
+							// (512: 2048 px and 300k faces, 1024 and 1536: 4096 px).
+							texture_size: opts.textureSize ?? undefined,
+							decimation_target: opts.targetPolycount ?? undefined,
+							// Per-stage sampler steps and guidance (the TRELLIS.2 lab).
+							sampler: opts.sampler ?? undefined,
+						},
+					} : backendId === 'pixal3d' ? {
+						mode: 'pixal3d',
+						sourceUrl: referenceImageUrl,
+						params: {
+							// Unlike every other lane above, Pixal3D actually fuses every view
+							// in this array (up to 4) instead of reading the first one alone,
+							// the whole point of the "Match my photo" lane. view_labels tags
+							// each entry front/back/left/right; omitted, the worker infers the
+							// front view from the camera estimator. fill_other_sides asks it to
+							// synthesize the other three sides from a single photo instead.
+							images: views,
+							view_labels: opts.viewLabels ?? undefined,
+							fill_other_sides: opts.fillOtherSides || undefined,
+							seed: opts.seed ?? undefined,
+							// Voxel resolution: an explicit request value (1024 or 1536), else
+							// the worker maps the tier (draft/standard 1024, high/max 1536).
+							resolution: opts.resolution ?? undefined,
+							tier: tier.id,
+							texture_size: opts.textureSize ?? undefined,
+							decimation_target: opts.targetPolycount ?? undefined,
 						},
 					} : backendId === 'anigen' ? {
 						mode: 'anigen',
@@ -2248,6 +2311,36 @@ async function startJobUnguarded(req, res) {
 					if (!isUpstreamUnavailable(err)) throw err;
 					await coolLaneAfterSubmitFailure(backendId, err);
 					handoverAttempted = [...(handoverAttempted || []), backendId];
+					// Pixal3D is the opt-in "match my photo" fidelity lane and never a
+					// failover target: TRELLIS reads only the first photo, so quietly
+					// handing the job to it would return a single-view model while the
+					// response still claimed multi-view. Surface the state instead and let
+					// the caller choose another engine. A worker Google's front end refused
+					// is offline until someone reconfigures it, so no retry is offered.
+					if (backendId === 'pixal3d' && err?.frontEndRefusal) {
+						console.warn('[forge] self-host pixal3d lane unreachable (front-end 404); reporting it offline');
+						return json(res, 503, {
+							error: 'lane_offline',
+							backend: backendId,
+							message:
+								'Match my photo (Pixal3D) is offline right now and retrying will not help. Switch to another engine to build this model.',
+							retryable: false,
+							retry_backends: retryBackendSuggestions({ attempted: [backendId], hasImage: true, country }),
+						});
+					}
+					if (backendId === 'pixal3d') {
+						console.warn(`[forge] self-host pixal3d lane unavailable (${err?.providerStatus || err?.code}); not failing over, it is opt-in`);
+						res.setHeader('retry-after', '30');
+						return json(res, 503, {
+							error: 'lane_unavailable',
+							backend: backendId,
+							message:
+								'Match my photo (Pixal3D) is busy or warming up right now. Try again in a moment, or switch to another engine.',
+							retry_after: 30,
+							retryable: true,
+							retry_backends: retryBackendSuggestions({ attempted: [backendId], hasImage: true, country }),
+						});
+					}
 					console.warn(
 						`[forge] self-host ${backendId} lane unavailable (${err?.providerStatus || err?.code}); failing over to the next image lane`,
 					);
@@ -2291,6 +2384,7 @@ async function startJobUnguarded(req, res) {
 				const cold = await coldStartFor(backendId);
 				return json(res, 200, {
 					job_id: token,
+					lane_fallback: laneFallback || undefined,
 					creation_id: creationId,
 					status: 'queued',
 					mode: isImageMode ? 'image_to_3d' : 'text_to_3d',
@@ -3305,6 +3399,13 @@ async function pollJob(req, res, jobId) {
 		result = { status: 'running' };
 	}
 
+	// "Match my photo" has a hard allowance: a job still pending past it moves to
+	// the standard photo lane through the failover below instead of making the user
+	// wait out a cold start that measured 16 minutes (see _lib/forge-pixal3d-guard.js).
+	if (allowanceExceeded({ backend: meta?.backend, status: result.status || 'running', createdAt: meta?.created_at })) {
+		result = { status: 'failed', error: `Match my photo did not finish inside ${PIXAL3D_ALLOWANCE_S}s; continuing on the standard engine.` };
+	}
+
 	// A job the finalizer already failed, or one still pending past its allowance
 	// (forge-job-deadline.js), takes the failure path below like a failure its
 	// lane reported, so it moves to the next lane instead of ending there.
@@ -3639,7 +3740,12 @@ export default wrap(async (req, res) => {
 	// of recomputing per request. stale-while-revalidate keeps it instant even as
 	// the cache refreshes in the background.
 	if (url.searchParams.has('catalog')) {
-		return json(res, 200, { ...buildCatalog(), tools: forgeToolAvailability() }, {
+		const catalogBody = buildCatalog();
+		// Measured health of "Match my photo", so a caller can state its real typical
+		// time and whether new photos are currently routed to the standard engine.
+		const pixalEntry = catalogBody.backends?.find((b) => b.id === 'pixal3d');
+		if (pixalEntry?.configured) pixalEntry.health = await pixal3dLaneHealth();
+		return json(res, 200, { ...catalogBody, tools: forgeToolAvailability() }, {
 			'cache-control': 'public, max-age=60, s-maxage=600, stale-while-revalidate=86400',
 		});
 	}
