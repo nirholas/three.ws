@@ -109,7 +109,7 @@ describe('/mine sources for a signed-in account', () => {
 		expect(failed).toMatchObject({ unfinished: 'failed', flag: 'failed', href: null, editLabel: 'Try again' });
 		expect(failed.editHref).toBe('/forge?prompt=a%20clay%20teapot');
 		const running = items.find((i) => i.id === 'g-1');
-		expect(running).toMatchObject({ unfinished: 'generating', href: null, editHref: null, sub: 'Generating now' });
+		expect(running).toMatchObject({ unfinished: 'generating', href: null, editHref: null, sub: 'Started', flag: 'generating' });
 		const stalled = items.find((i) => i.id === 's-1');
 		expect(stalled).toMatchObject({ unfinished: 'failed', editHref: '/forge', sub: 'Stopped before it finished' });
 	});

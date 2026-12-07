@@ -10,15 +10,23 @@
  *   GET /api/auth/me                       → session + username
  *   GET /api/agents                        → agents owned by the session
  *   GET /api/avatars/mine?limit=           → avatars saved to the account
+ *   GET /api/forge/mine?include=unfinished → the account's own models, every
+ *                                            visibility, any device, paged by
+ *                                            nextBefore, plus recent failed and
+ *                                            running generations
  *   GET /api/forge-gallery?limit=          → models forged in THIS browser
  *                                            (x-forge-client, works signed out)
- *   GET /api/users/:username/creations     → models + worlds forged while signed
- *                                            in, from any browser
+ *   GET /api/users/:username/creations     → worlds and restyles made while
+ *                                            signed in, from any browser
  *
  * Making a model needs an account now, but models made before that were keyed
  * only to a hashed browser id, so the browser-scoped feed is what rescues those.
- * The username feed covers everything made signed in, from any device. Both are
- * merged and de-duplicated by id.
+ * All feeds are merged and de-duplicated by id (src/mine-sources.js).
+ *
+ * The owner manages each model in place (src/mine-manage.js): who can open it,
+ * download, copy the link, and delete behind a hold-to-confirm dialog. A
+ * visibility change can be undone from the bar it leaves; a delete cannot, so
+ * it asks first.
  */
 
 import { createLogger } from './shared/log.js';
@@ -28,7 +36,11 @@ import {
 	ensureStateKitStyles,
 	attachRetry,
 } from './shared/state-kit.js';
-import { fetchSession, loadEverything } from './mine-sources.js';
+import { fetchSession, loadEverything, loadMoreModels } from './mine-sources.js';
+import { deleteModel, setVisibility, VISIBILITY_HINT, VISIBILITY_LABEL } from './mine-manage.js';
+import { confirmAction } from './shared/confirm-action.js';
+import { resizedImageUrl } from './shared/image-url.js';
+import { toast, toastError } from './shared/toast.js';
 
 const log = createLogger('mine');
 
@@ -47,7 +59,14 @@ const state = {
 	query: '',
 	signedIn: false,
 	loaded: false,
+	// nextBefore of the account's model feed: more models exist past this point.
+	modelsCursor: null,
+	loadingMore: false,
 };
+
+// Card posters paint at most ~300 px wide; 512 covers that at 2x and is one of
+// the widths /cdn/_v/ keeps (src/shared/cdn-variant.js).
+const POSTER_WIDTH = 512;
 
 function relativeTime(iso) {
 	const then = new Date(iso).getTime();
@@ -157,9 +176,45 @@ function monogram(title) {
 	return /[A-Z0-9]/.test(ch) ? ch : '◆';
 }
 
+function visibilityControl(item) {
+	const options = ['public', 'unlisted', 'private']
+		.map((v) => `<option value="${v}"${item.visibility === v ? ' selected' : ''}>${esc(VISIBILITY_LABEL[v])}</option>`)
+		.join('');
+	return `
+		<label class="mn-vis" title="${esc(VISIBILITY_HINT[item.visibility] || '')}">
+			<span class="mn-sr-only">Who can open ${esc(item.title)}</span>
+			<select class="mn-vis-select" data-vis-key="${esc(item.key)}">${options}</select>
+		</label>`;
+}
+
+function actionsHTML(item) {
+	if (item.unfinished === 'generating') {
+		// No Remove while it runs: the worker still writes its result to this
+		// row. A run that stalls turns into a failed card, which can be removed.
+		return `<span class="mn-wait">Still generating. Reload in a minute to see it finish.</span>`;
+	}
+	if (item.unfinished === 'failed') {
+		return `${item.editHref ? `<a class="mn-action mn-action--primary" href="${esc(item.editHref)}">Try again</a>` : ''}
+			<button type="button" class="mn-action mn-action--quiet" data-delete-key="${esc(item.key)}">Remove</button>`;
+	}
+	const open = `<a class="mn-action" href="${esc(item.href)}">Open</a>`;
+	const edit = item.editHref ? `<a class="mn-action" href="${esc(item.editHref)}">${esc(item.editLabel || 'Edit')}</a>` : '';
+	const copy = `<button type="button" class="mn-action" data-copy="${esc(item.href)}" data-copy-key="${esc(item.key)}">Copy link</button>`;
+	if (!item.manage) return open + edit + copy;
+	const download = item.glbUrl
+		? `<a class="mn-action" href="${esc(item.glbUrl)}" download aria-label="Download ${esc(item.title)} as GLB">Download</a>`
+		: '';
+	return `${open}${edit}${copy}
+		<div class="mn-manage">
+			${visibilityControl(item)}
+			${download}
+			<button type="button" class="mn-action mn-action--danger" data-delete-key="${esc(item.key)}" aria-label="Delete ${esc(item.title)}">Delete</button>
+		</div>`;
+}
+
 function cardHTML(item) {
 	const posterHTML = item.poster
-		? `<img src="${esc(item.poster)}" alt="" loading="lazy" decoding="async" data-mn-poster />`
+		? `<img src="${esc(resizedImageUrl(item.poster, POSTER_WIDTH))}" alt="" loading="lazy" decoding="async" data-mn-poster data-mn-original="${esc(item.poster)}" />`
 		: `<span class="mn-mono" aria-hidden="true">${esc(item.mono || monogram(item.title))}</span>`;
 	const previewBtn = item.model
 		? `<button type="button" class="mn-preview-btn">3D</button>`
@@ -168,26 +223,28 @@ function cardHTML(item) {
 		.filter(Boolean)
 		.map((t) => `<span>${esc(t)}</span>`)
 		.join('');
-	const flag = item.flag ? `<span class="mn-flag">${esc(item.flag)}</span>` : '';
+	const flag = item.flag ? `<span class="mn-flag" data-flag="${esc(item.flag)}">${esc(item.flag)}</span>` : '';
+	// A failed or running generation has no model yet, so nothing to link to.
+	const thumbTag = item.href ? 'a' : 'div';
+	const thumbAttrs = item.href ? `href="${esc(item.href)}" aria-label="Open ${esc(item.title)}"` : '';
+	const name = item.href
+		? `<a class="mn-name" href="${esc(item.href)}" title="${esc(item.title)}">${esc(item.title)}</a>`
+		: `<span class="mn-name" title="${esc(item.title)}">${esc(item.title)}</span>`;
 
 	return `
-	<article class="mn-card" data-kind="${esc(item.kind)}" data-key="${esc(item.key)}">
-		<a class="mn-thumb" href="${esc(item.href)}" aria-label="Open ${esc(item.title)}"
+	<article class="mn-card" data-kind="${esc(item.kind)}" data-key="${esc(item.key)}"${item.unfinished ? ` data-unfinished="${esc(item.unfinished)}"` : ''}>
+		<${thumbTag} class="mn-thumb" ${thumbAttrs}
 			${item.model ? `data-model="${esc(item.model)}"` : ''}
 			data-poster="${item.poster ? '1' : '0'}" data-name="${esc(item.title)}">
 			${posterHTML}
 			<span class="mn-kind">${esc(KIND_LABEL[item.kind] || item.kind)}</span>
 			${previewBtn}
-		</a>
+		</${thumbTag}>
 		<div class="mn-body">
-			<a class="mn-name" href="${esc(item.href)}" title="${esc(item.title)}">${esc(item.title)}</a>
+			${name}
 			<div class="mn-meta">${meta}${flag}</div>
 		</div>
-		<div class="mn-actions">
-			<a class="mn-action" href="${esc(item.href)}">Open</a>
-			${item.editHref ? `<a class="mn-action" href="${esc(item.editHref)}">${esc(item.editLabel || 'Edit')}</a>` : ''}
-			<button type="button" class="mn-action" data-copy="${esc(item.href)}">Copy link</button>
-		</div>
+		<div class="mn-actions">${actionsHTML(item)}</div>
 	</article>`;
 }
 
@@ -262,6 +319,42 @@ function render() {
 	grid.innerHTML = items.map(cardHTML).join('');
 	grid.removeAttribute('aria-busy');
 	grid.querySelectorAll('.mn-thumb').forEach((thumb) => wireThumb(/** @type {HTMLElement} */ (thumb)));
+	renderMore();
+}
+
+/** The Load older models button: shown while the account feed has more pages
+ *  and the view can show models (All or 3D models). */
+function renderMore() {
+	const wrap = $('mn-more');
+	if (!wrap) return;
+	const relevant = state.filter === 'all' || state.filter === 'model';
+	wrap.hidden = !state.modelsCursor || !relevant;
+	const btn = $('mn-more-btn');
+	btn.disabled = state.loadingMore;
+	btn.textContent = state.loadingMore ? 'Loading older models' : 'Load older models';
+	btn.setAttribute('aria-busy', state.loadingMore ? 'true' : 'false');
+}
+
+async function loadOlderModels() {
+	if (!state.modelsCursor || state.loadingMore) return;
+	state.loadingMore = true;
+	renderMore();
+	try {
+		const page = await loadMoreModels(state.modelsCursor);
+		const known = new Set(state.items.map((i) => i.key));
+		const fresh = page.items.filter((i) => !known.has(i.key));
+		state.items = state.items.concat(fresh);
+		state.modelsCursor = page.modelsCursor;
+		state.loadingMore = false;
+		renderCounts();
+		render();
+		toast(fresh.length ? `Loaded ${fresh.length} older model${fresh.length === 1 ? '' : 's'}` : 'No older models');
+	} catch (err) {
+		log.warn('load more failed', err?.message || err);
+		state.loadingMore = false;
+		renderMore();
+		toastError('Could not load older models. Check your connection and try again.');
+	}
 }
 
 function renderCounts() {
@@ -286,6 +379,133 @@ function setFilter(next) {
 		chip.setAttribute('aria-selected', on ? 'true' : 'false');
 	});
 	render();
+}
+
+// ── Owner actions ───────────────────────────────────────────────────────────
+
+function itemByKey(key) {
+	return key ? state.items.find((i) => i.key === key) || null : null;
+}
+
+let undoTimer = 0;
+
+/** A bar at the foot of the page that names what just changed and offers to
+ *  put it back. One at a time; a newer change replaces it. */
+function showUndo(message, onUndo) {
+	const bar = $('mn-undo');
+	clearTimeout(undoTimer);
+	$('mn-undo-msg').textContent = message;
+	const btn = $('mn-undo-btn');
+	btn.hidden = !onUndo;
+	btn.onclick = onUndo
+		? () => {
+				bar.hidden = true;
+				onUndo();
+			}
+		: null;
+	bar.hidden = false;
+	placeAboveConsent(bar);
+	armUndoTimer();
+}
+
+const UNDO_MS = 10_000;
+
+function armUndoTimer() {
+	clearTimeout(undoTimer);
+	undoTimer = window.setTimeout(() => {
+		$('mn-undo').hidden = true;
+	}, UNDO_MS);
+}
+
+// Someone reaching for Undo gets all the time they need: the bar stays while
+// the pointer or keyboard focus is on it, and counts down again after.
+function wireUndoBar() {
+	const bar = $('mn-undo');
+	if (!bar) return;
+	const hold = () => clearTimeout(undoTimer);
+	const release = () => {
+		if (!bar.hidden && !bar.matches(':hover') && !bar.contains(document.activeElement)) armUndoTimer();
+	};
+	bar.addEventListener('pointerenter', hold);
+	bar.addEventListener('focusin', hold);
+	bar.addEventListener('pointerleave', release);
+	bar.addEventListener('focusout', () => requestAnimationFrame(release));
+}
+
+/** The cookie banner (src/shared/cookie-consent.js) is pinned to the same
+ *  bottom edge until it is answered; lift the bar above it so Undo stays
+ *  reachable on a first visit. */
+function placeAboveConsent(bar) {
+	const banner = document.querySelector('.tw-consent');
+	const rect = banner && banner.getClientRects().length ? banner.getBoundingClientRect() : null;
+	bar.style.bottom = rect && rect.height ? `${Math.round(window.innerHeight - rect.top + 12)}px` : '';
+}
+
+window.addEventListener('threews:consent', () => {
+	const bar = $('mn-undo');
+	// The banner closes in the same tick the choice is announced; measure after.
+	if (bar && !bar.hidden) requestAnimationFrame(() => placeAboveConsent(bar));
+});
+
+async function changeVisibility(key, next, select, { undo = true } = {}) {
+	const item = itemByKey(key);
+	if (!item || item.visibility === next) return;
+	const previous = item.visibility;
+	if (select) select.disabled = true;
+	const out = await setVisibility(item.id, next);
+	if (select) select.disabled = false;
+
+	if (out.outcome === 'saved' || out.outcome === 'pending') {
+		item.visibility = out.visibility;
+		render();
+		const label = `${truncateTitle(item.title)}: ${out.message}`;
+		showUndo(label, undo && previous ? () => changeVisibility(key, previous, null, { undo: false }) : null);
+		return;
+	}
+	if (out.outcome === 'not_yours') {
+		// The server no longer knows it as this visitor's: drop it from the view.
+		state.items = state.items.filter((i) => i.key !== key);
+		renderCounts();
+		render();
+	} else if (select) {
+		select.value = previous;
+	}
+	toastError(out.outcome === 'sign_in' ? `${out.message} Use Sign in at the top of the page.` : out.message);
+}
+
+function truncateTitle(title) {
+	const t = String(title || '');
+	return t.length > 40 ? `${t.slice(0, 39)}…` : t;
+}
+
+async function confirmAndDelete(key, trigger) {
+	const item = itemByKey(key);
+	if (!item) return;
+	const unfinished = Boolean(item.unfinished);
+	const ok = await confirmAction({
+		title: unfinished ? `Remove "${truncateTitle(item.title)}"?` : `Delete "${truncateTitle(item.title)}"?`,
+		message: unfinished
+			? 'This attempt has no model. Removing it clears it from your library for good.'
+			: 'The model, its files, its thumbnails and its share link are removed for good. Anyone who opens the link sees that it was removed. This cannot be undone.',
+		confirmLabel: unfinished ? 'Remove' : 'Delete model',
+		tone: 'danger',
+		hold: !unfinished,
+	});
+	if (!ok) {
+		trigger?.focus();
+		return;
+	}
+	if (trigger) trigger.disabled = true;
+	const out = await deleteModel(item.id);
+	if (out.outcome === 'deleted' || out.outcome === 'gone') {
+		state.items = state.items.filter((i) => i.key !== key);
+		renderCounts();
+		render();
+		showUndo(out.message, null);
+		return;
+	}
+	if (trigger) trigger.disabled = false;
+	toastError(out.message);
 }
 
 // ── Boot ────────────────────────────────────────────────────────────────────
@@ -315,6 +535,7 @@ async function boot() {
 	}
 
 	state.items = result.items;
+	state.modelsCursor = result.modelsCursor || null;
 	state.loaded = true;
 
 	// Every source down (and there was at least one to try) is an error, not an
@@ -375,12 +596,23 @@ function wireControls() {
 			return;
 		}
 
+		const del = e.target.closest('[data-delete-key]');
+		if (del) {
+			e.preventDefault();
+			await confirmAndDelete(del.dataset.deleteKey, del);
+			return;
+		}
+
 		const copy = e.target.closest('[data-copy]');
 		if (!copy) return;
 		e.preventDefault();
 		const url = new URL(copy.dataset.copy, location.origin).href;
+		const copied = itemByKey(copy.dataset.copyKey);
 		try {
 			await navigator.clipboard.writeText(url);
+			// A private model's link opens for its owner only; say so at the moment
+			// someone is about to send it to another person.
+			if (copied?.visibility === 'private') toast('Link copied. It is private, so only you can open it.', { duration: 3600 });
 			const original = copy.textContent;
 			copy.textContent = 'Copied';
 			copy.classList.add('is-done');
@@ -402,6 +634,13 @@ function wireControls() {
 		(e) => {
 			const img = e.target;
 			if (!(img instanceof HTMLImageElement) || !img.hasAttribute('data-mn-poster')) return;
+			// The card-sized copy failed (resizer refused the host, variant not
+			// made yet): try the original once before giving up on a poster.
+			const original = img.dataset.mnOriginal;
+			if (original && img.getAttribute('src') !== original) {
+				img.src = original;
+				return;
+			}
 			const thumb = img.closest('.mn-thumb');
 			const name = thumb?.dataset.name || '';
 			const span = document.createElement('span');
@@ -413,6 +652,14 @@ function wireControls() {
 		},
 		true,
 	);
+
+	grid.addEventListener('change', (e) => {
+		const select = e.target.closest('[data-vis-key]');
+		if (select) changeVisibility(select.dataset.visKey, select.value, select);
+	});
+
+	$('mn-more-btn')?.addEventListener('click', loadOlderModels);
+	wireUndoBar();
 
 	attachRetry(grid, () => {
 		grid.dataset.state = 'list';

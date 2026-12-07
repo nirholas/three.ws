@@ -121,7 +121,7 @@ function normalizeUnfinished(u) {
 		key: `model:${u.id}`,
 		id: u.id,
 		title: truncate(u.title || u.prompt || 'Forged model', 60) || 'Forged model',
-		sub: running ? 'Generating now' : u.stalled ? 'Stopped before it finished' : 'Generation failed',
+		sub: running ? 'Started' : u.stalled ? 'Stopped before it finished' : 'The job ended without a model',
 		poster: u.previewImageUrl || null,
 		model: null,
 		glbUrl: null,

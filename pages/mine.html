@@ -107,7 +107,15 @@
 
 			<section class="mn-results" aria-label="Your creations" data-i18n-attr="aria-label:mine.results_aria">
 				<div class="mn-grid" id="mn-grid" aria-busy="true"></div>
+				<div class="mn-more" id="mn-more" hidden>
+					<button type="button" class="mn-action" id="mn-more-btn">Load older models</button>
+				</div>
 			</section>
+
+			<div class="mn-undo" id="mn-undo" role="status" aria-live="polite" hidden>
+				<span class="mn-undo-msg" id="mn-undo-msg"></span>
+				<button type="button" class="mn-action" id="mn-undo-btn">Undo</button>
+			</div>
 
 			<section class="mn-elsewhere" id="mn-elsewhere" hidden>
 				<h2 class="mn-section-h" data-i18n="mine.elsewhere_h">Looking for something else?</h2>
