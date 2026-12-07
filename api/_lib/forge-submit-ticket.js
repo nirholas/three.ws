@@ -156,12 +156,28 @@ export function resolveTicket(record, now = Date.now(), ticket = null) {
 		if (body.status === 'done' && body.glb_url) return { kind: 'done', body };
 		if (typeof body.job_id === 'string' && body.job_id) return { kind: 'job', jobId: body.job_id };
 	}
-	// A busy refusal (429) started nothing and holds no place, whatever its own
-	// copy said to a caller who was still waiting on the socket. Keep its stated
-	// wait so the poller can say when to start again.
+	// A busy refusal (429) started nothing. Keep its stated wait so the poller
+	// can say when to start again.
 	if (status === 429) {
 		const retryAfter = Number(body.retry_after) > 0 ? Math.ceil(Number(body.retry_after)) : null;
 		const when = retryAfter ? `in about ${retryAfter}s` : 'in a moment';
+		// A place in the image waiting line (_lib/forge-line.js, 429 forge_queued)
+		// is real: the same submit made again before the place lapses keeps it.
+		if (body.error === 'forge_queued') {
+			const position = Number.isFinite(Number(body.position)) ? Number(body.position) : null;
+			const where = position ? `number ${position} in line` : 'in line';
+			const starts = Number(body.eta_seconds) > 0 ? ` and starts in about ${Math.max(1, Math.round(Number(body.eta_seconds) / 60))} min` : '';
+			return {
+				kind: 'failed',
+				busy: true,
+				queued: true,
+				...(position ? { position } : {}),
+				retryAfter,
+				message: `This generation is ${where} for the image step${starts}. Make the same request again ${when} to keep the place.`,
+			};
+		}
+		// Any other busy refusal holds no place, whatever its own copy said to a
+		// caller who was still waiting on the socket.
 		return {
 			kind: 'failed',
 			busy: true,

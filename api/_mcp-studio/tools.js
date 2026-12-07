@@ -351,12 +351,26 @@ function failureMessage(err) {
 	switch (err?.code) {
 		case 'timeout':
 			return 'Generation is taking longer than expected. Please try again.';
-		case 'busy': {
-			const wait = Number(err?.retryAfter);
-			return Number.isFinite(wait) && wait > 0
-				? `The 3D generator is busy right now. Try again in about ${Math.ceil(wait)}s.`
-				: 'The 3D generator is busy right now. Please try again in a moment.';
+		case 'busy':
+			return busyMessage(err);
+		// The chosen engine is down until someone fixes it: a retry of the same
+		// call cannot succeed, another engine can.
+		case 'lane_offline': {
+			const engines = Array.isArray(err?.retryBackends) && err.retryBackends.length ? err.retryBackends.join(', ') : null;
+			return (
+				`${err?.serverMessage || 'That 3D engine is offline right now and retrying will not help.'} ` +
+				`Nothing was started or charged. Tell the user this engine is offline, and do not retry it` +
+				(engines ? `: call this tool again with backend set to one of ${engines}.` : '; call this tool again without choosing an engine.')
+			);
 		}
+		// Past the dispatch gate (an expired session or a revoked key): the person
+		// can fix it, so say exactly where.
+		case 'sign_in_required':
+			return (
+				`${err?.message || 'Sign in to make a 3D model. A three.ws account is free.'} ` +
+				`Tell the user to sign in at ${err?.signInUrl || '/login'}, or to create an API key at ${err?.apiKeysUrl || '/dashboard/api-keys'} ` +
+				'and connect with it, then call this tool again.'
+			);
 		case 'not_configured':
 			return 'This capability is temporarily unavailable. Please try again later.';
 		case 'generation_failed':
@@ -371,9 +385,37 @@ function failureMessage(err) {
 	}
 }
 
+// A busy refusal, worded for the assistant: what happened, what to tell the
+// person, and when to call again. Three cases the generator tells apart:
+//   * a place in the image waiting line (queued): the position and start time
+//     are real, and calling again before the place lapses keeps it;
+//   * a daily limit: no retry today, say when it resets;
+//   * busy with a stated wait: nothing started, come back after it.
+function busyMessage(err) {
+	const wait = Number(err?.retryAfter);
+	const hasWait = Number.isFinite(wait) && wait > 0;
+	const again = hasWait ? `in about ${Math.ceil(wait)}s` : 'in a moment';
+	if (err?.queued) {
+		const told = err.serverMessage || (Number.isFinite(err.position) ? `You're number ${err.position} in line.` : "You're in line.");
+		return (
+			`The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: "${told}" ` +
+			`Call this tool again ${again} with the same arguments to keep the place; a place nobody checks on soon is given up.`
+		);
+	}
+	if (err?.resetAt && /daily/i.test(String(err.limit || ''))) {
+		return (
+			`${err.serverMessage || "The daily generation limit for this account is reached."} ` +
+			`Tell the user they have used today's generations and can make more after ${err.resetAt}; do not retry before then.`
+		);
+	}
+	const what = err?.serverMessage || 'The 3D generator is busy right now and started nothing.';
+	return `${what} Tell the user the generator is busy, then call this tool again ${again} with the same arguments.`;
+}
+
 // The machine-readable reason a submit was refused, beside the message: a
-// chat surface (the Teams bot) needs the code and the stated wait or reset
-// time to tell a throttle from a daily limit from a refused account.
+// chat surface (the Teams bot, a ChatGPT widget) needs the code, the stated
+// wait or reset time, a place in line, the engines to switch to, and the
+// sign-in links, to tell a throttle from a daily limit from a refused account.
 function failureFacts(err) {
 	if (!err?.code) return {};
 	const wait = Number(err.retryAfter);
@@ -382,6 +424,12 @@ function failureFacts(err) {
 		...(Number.isFinite(wait) && wait > 0 ? { retry_after: Math.ceil(wait) } : {}),
 		...(err.limit ? { limit: String(err.limit) } : {}),
 		...(err.resetAt ? { reset_at: String(err.resetAt) } : {}),
+		...(err.queued ? { queued: true } : {}),
+		...(Number.isFinite(err.position) ? { position: err.position } : {}),
+		...(Number.isFinite(err.etaSeconds) ? { eta_seconds: err.etaSeconds } : {}),
+		...(Array.isArray(err.retryBackends) && err.retryBackends.length ? { retry_backends: err.retryBackends } : {}),
+		...(err.signInUrl ? { sign_in_url: String(err.signInUrl) } : {}),
+		...(err.apiKeysUrl ? { api_keys_url: String(err.apiKeysUrl) } : {}),
 	};
 }
 
@@ -506,7 +554,7 @@ async function finishRig(run, { base, ctx, meshUrl, jobOptsArgs, what = 'rigged 
 	} catch (err) {
 		run.add(rigStage({ error: failureMessage(err), ms: Date.now() - t0 }));
 		if (partial) return closeRun(run, partial(err), { base, outcome: 'partial' });
-		return closeRun(run, toolError(failureMessage(err)), { base });
+		return closeRun(run, toolError(failureMessage(err), failureFacts(err)), { base });
 	}
 	if (job._timedOut && job.job_id) {
 		run.add(rigStage({ timedOut: true, ms: Date.now() - t0 }));
@@ -752,7 +800,7 @@ async function handleForgeAvatar(args, _auth, req, ctx = {}) {
 		);
 	} catch (err) {
 		run.mesh(null, { error: failureMessage(err), ms: Date.now() - t0 });
-		return closeRun(run, toolError(failureMessage(err)), { base });
+		return closeRun(run, toolError(failureMessage(err), failureFacts(err)), { base });
 	}
 	if (gen._timedOut && gen.job_id) {
 		run.mesh(gen, { timedOut: true, ms: Date.now() - t0 });
@@ -904,7 +952,7 @@ async function handleRefineModel(args, _auth, req, ctx = {}) {
 			},
 		);
 	} catch (err) {
-		return toolError(failureMessage(err));
+		return toolError(failureMessage(err), failureFacts(err));
 	}
 	if (job._timedOut && job.job_id)
 		return pendingResult({
@@ -1035,6 +1083,20 @@ export async function collectJob(base, jobId, shape = {}, { jobTool = 'check_job
 		// out a job handle instead of waiting); record what the job actually
 		// produced and link it, now that a collection resolved it.
 		return doneJob(await completeRun(envelope, { base, jobId, data }), jobId, data);
+	}
+	if (data.status === 'failed' && data.reason === 'busy' && data.queued) {
+		// The submit took a real place in the image waiting line (_lib/forge-line.js).
+		// No job ran yet; the same request made again before the place lapses
+		// keeps it, so say where it is and when to make it.
+		const wait = Number(data.retry_after) > 0 ? Math.ceil(Number(data.retry_after)) : null;
+		const position = Number.isFinite(Number(data.position)) ? Number(data.position) : null;
+		const message = `This generation is ${position ? `number ${position} in line` : 'in line'} for the image step, which is saturated; nothing was charged.`;
+		const remedy =
+			`Tell the user they are ${position ? `number ${position}` : 'waiting'} in line. ` +
+			`Make the same generation request again ${wait ? `in about ${wait}s` : 'in a moment'} to keep the place.`;
+		const result = jobFailure({ jobId, message, remedy, reason: 'busy', retryAfter: wait });
+		result.structuredContent = { ...result.structuredContent, queued: true, ...(position ? { position } : {}) };
+		return completeRun(result, { base, jobId, data, failure: message });
 	}
 	if (data.status === 'failed' && data.reason === 'busy') {
 		// The generator refused the submit as busy: no job ran, so this is not a

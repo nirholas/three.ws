@@ -3301,7 +3301,14 @@ async function pollTicket(req, res, ticket) {
 		});
 	}
 	if (out.kind === 'failed') {
-		const busy = out.busy ? { reason: 'busy', ...(out.retryAfter ? { retry_after: out.retryAfter } : {}) } : {};
+		const busy = out.busy
+			? {
+					reason: 'busy',
+					...(out.retryAfter ? { retry_after: out.retryAfter } : {}),
+					// A real place in the image waiting line, not a refusal that held none.
+					...(out.queued ? { queued: true, ...(out.position ? { position: out.position } : {}) } : {}),
+				}
+			: {};
 		return json(res, 200, { job_id: handle, status: 'failed', error: out.message, ...busy });
 	}
 	return json(res, 404, { error: 'unknown_job', message: 'That job id is not recognized (it may be mistyped or expired).' });

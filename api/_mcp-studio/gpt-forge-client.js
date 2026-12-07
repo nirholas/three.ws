@@ -141,22 +141,66 @@ function submitHeaders(auth, withInternal) {
 // A 429 from the generator: busy for a while (retry_after), or the caller's
 // daily generation limit (limit + reset_at). Both facts ride on the error so a
 // surface can say when to come back instead of a generic "try again".
+//
+// serverMessage is the generator's own user-facing wording, kept only where it
+// is a fact about this request: a place in the image waiting line (429
+// forge_queued, with its position and start time), a daily limit, or a 503
+// that states a wait. A plain rate_limited 429's copy ("queued behind a few
+// others") promised a place no queue held, so it is left out.
 function busyFailure(data) {
-	return failure('busy', data?.message || 'the 3D generator is busy; try again shortly', {
-		retryAfter: data?.retry_after,
+	const queued = data?.error === 'forge_queued';
+	const message = typeof data?.message === 'string' && data.message.trim() ? data.message.trim() : '';
+	return failure('busy', message || 'the 3D generator is busy; try again shortly', {
+		retryAfter: data?.retry_after ?? data?.check_again_seconds,
+		...(message && data?.error !== 'rate_limited' ? { serverMessage: message } : {}),
 		...(data?.limit ? { limit: String(data.limit) } : {}),
 		...(data?.reset_at ? { resetAt: String(data.reset_at) } : {}),
+		...(queued
+			? {
+					queued: true,
+					...(Number.isFinite(Number(data.position)) ? { position: Number(data.position) } : {}),
+					...(Number.isFinite(Number(data.eta_seconds)) ? { etaSeconds: Number(data.eta_seconds) } : {}),
+				}
+			: {}),
 	});
+}
+
+// A 503 from the generator is one of three things, and only one of them means
+// the deployment cannot make models:
+//   * lane_offline (retryable: false): the chosen engine is down until someone
+//     fixes it; retrying will not help, switching engines will;
+//   * any answer with a stated wait (lane_unavailable, generation_unavailable,
+//     provider_busy, storage_unavailable, forge_full): busy, come back then;
+//   * no generator configured at all: not_configured.
+function unavailableFailure(data, fallbackMessage) {
+	const message = typeof data?.message === 'string' && data.message.trim() ? data.message.trim() : '';
+	if (data?.error === 'lane_offline' || (data?.retryable === false && Array.isArray(data?.retry_backends))) {
+		return failure('lane_offline', message || 'that 3D engine is offline right now', {
+			...(message ? { serverMessage: message } : {}),
+			retryBackends: Array.isArray(data?.retry_backends) ? data.retry_backends.map(String) : [],
+		});
+	}
+	if (Number(data?.retry_after) > 0) return busyFailure(data);
+	return failure('not_configured', message || fallbackMessage);
 }
 
 // /api/gpt-forge answers 401 sign_in_required to a caller with no account.
 // Surface it as a coded failure carrying the server's own wording, so each
 // surface can show a sign-in link (browser) or ask for an API key (agents).
-function signInFailure(data) {
+// The links are made absolute against the deployment, because an assistant
+// relays them to a person who is not on three.ws.
+function absoluteLink(path, base) {
+	try {
+		return new URL(path, base).href;
+	} catch {
+		return path;
+	}
+}
+function signInFailure(data, base) {
 	return failure('sign_in_required', data?.message || 'Sign in to make a 3D model. A three.ws account is free.', {
 		status: 401,
-		signInUrl: data?.sign_in_url || '/login',
-		apiKeysUrl: data?.api_keys_url || '/dashboard/api-keys',
+		signInUrl: absoluteLink(data?.sign_in_url || '/login', base),
+		apiKeysUrl: absoluteLink(data?.api_keys_url || '/dashboard/api-keys', base),
 	});
 }
 
@@ -266,8 +310,8 @@ export async function startForge(base, { prompt, imageUrls, aspect, backend, pat
 	if (highLaneDown && strictTier)
 		throw failure('tier_unavailable', 'the high-detail lane is unavailable right now; try again shortly', { retryAfter: 60 });
 	if (highLaneDown) ({ res, data } = await attempt('standard', false));
-	if (res.status === 401) throw signInFailure(data);
-	if (res.status === 503) throw failure('not_configured', data?.message || '3D generation is not configured on this deployment');
+	if (res.status === 401) throw signInFailure(data, base);
+	if (res.status === 503) throw unavailableFailure(data, '3D generation is not configured on this deployment');
 	if (res.status === 429) throw busyFailure(data);
 	const completedSync = data?.status === 'done' && data?.glb_url;
 	if (!res.ok || !(data?.job_id || completedSync)) throw failure('provider_error', data?.message || `the 3D generator returned ${res.status}`);
@@ -292,9 +336,10 @@ export async function startRig(base, glbUrl, { deadline, ticket, auth } = {}) {
 		throw failure('provider_error', `the rigger is unreachable: ${err?.message || err}`);
 	}
 	const data = await res.json().catch(() => ({}));
-	if (res.status === 401) throw signInFailure(data);
-	if (res.status === 503 || res.status === 501) throw failure('not_configured', data?.message || 'auto-rigging is not enabled on this deployment');
-	if (res.status === 429) throw failure('busy', data?.message || 'the rigger is busy; try again shortly', { retryAfter: data?.retry_after });
+	if (res.status === 401) throw signInFailure(data, base);
+	if (res.status === 501) throw failure('not_configured', data?.message || 'auto-rigging is not enabled on this deployment');
+	if (res.status === 503) throw unavailableFailure(data, 'auto-rigging is not enabled on this deployment');
+	if (res.status === 429) throw busyFailure(data);
 	if (!res.ok || !data?.job_id) throw failure('provider_error', data?.message || `the rigger returned ${res.status}`);
 	return data;
 }
