@@ -10,6 +10,8 @@ already in place, and what is planned.
 
 Sources this answer is built on, all in this repository:
 
+- [binance-post-quantum-request-2026-12.md](binance-post-quantum-request-2026-12.md):
+  the request itself (form header, invitation and the full announcement).
 - [crypto-inventory.md](crypto-inventory.md): the full cryptographic inventory,
   re-measured by `npm run check:tls`, `npm run check:dns` and `npm run pq:scan`.
 - [nsa-pqc-advisory-2026-12.md](nsa-pqc-advisory-2026-12.md): the NSA advisory
