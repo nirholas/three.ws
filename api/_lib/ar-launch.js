@@ -3,9 +3,7 @@
 // The pure core behind GET /api/ar (api/ar.js) and the export_ar MCP tool. Given
 // a GLB URL and a User-Agent, it decides how to place the model in AR:
 //
-//   • Android  → Google Scene Viewer via an ARCore intent:// URL (the GLB is the
-//                Scene Viewer source), with a browser fallback to the WebGL viewer.
-//   • iOS / desktop / any live avatar → /ar/view (pages/ar-view.html,
+//   • Every device → /ar/view (pages/ar-view.html,
 //                src/ar-view.js), reached through the Open-Graph interstitial
 //                api/ar.js serves so a pasted link still unfurls (a bare 302
 //                would drop the unfurl; crawlers do not follow its JS). That
@@ -21,13 +19,20 @@
 //                (bare `three` imports don't resolve in a raw server-rendered
 //                string or an unbundled static file).
 //
+//   Android lands there too, never on a redirect into Scene Viewer. Chrome
+//   won't launch an intent:// URL that is "redirected from a typed in URL" or
+//   "initiated without user gesture" (developer.chrome.com/docs/android/intents),
+//   and a scanned QR code or a pasted link reaches /api/ar with neither, so the
+//   old 302 straight to the intent dropped those phones on the 2D fallback.
+//   /ar/view launches AR from a button tap instead: WebXR when Chrome has it,
+//   else the Scene Viewer intent, both from a real gesture.
+//
 // AR here is not a prop viewer: it is how three.ws agents cross into physical
 // space. A static object gets Quick Look / Scene Viewer placement; a LIVE asset
 // (a rigged avatar, an agent's body) additionally gets the IRL handoff
 // (/irl?avatar=<glb>): camera passthrough, animation, movement, and conversation
 // with the AI in the user's real room. `live: true` in planArLaunch marks that
-// lane; it keeps Android on /ar/view (instead of the blind Scene Viewer
-// redirect) so the living-agent path is always visible.
+// lane; /ar/view then shows the "Bring it to life" hand-off beside placement.
 //
 // It is dependency-free and side-effect-free so the routing decision is unit-
 // tested in isolation, and carries ZERO payment/wallet/coin surface: AR is pure
@@ -37,6 +42,11 @@
 // AR viewers refuse other schemes, and we never hand a non-https URL to a device
 // AR intent. Returns the normalized URL or throws a coded error the boundary maps
 // to a clean message.
+//
+// A Forge `.web.glb` is the EXT_meshopt_compression display copy. Scene Viewer
+// documents no meshopt decoder, so the full `.glb` Forge always writes beside it
+// under /cdn/forge/ is returned instead (src/ar-links.js applies the same rule in
+// the browser).
 export function assertArAssetUrl(glbUrl) {
 	let u;
 	try {
@@ -46,6 +56,9 @@ export function assertArAssetUrl(glbUrl) {
 	}
 	if (u.protocol !== 'https:') throw arError('not_https', 'The model URL must be https.');
 	if (!/\.(glb|gltf)$/i.test(u.pathname)) throw arError('not_glb', 'The model URL must point at a .glb or .gltf file.');
+	if (/^\/cdn\/forge\//.test(u.pathname) && /\.web\.glb$/i.test(u.pathname)) {
+		u.pathname = u.pathname.replace(/\.web\.glb$/i, '.glb');
+	}
 	return u.toString();
 }
 
@@ -67,8 +80,12 @@ export function detectArTarget(userAgent) {
 }
 
 /**
- * Build the Android Scene Viewer ARCore intent URL for a GLB. `fallbackUrl` is
- * where the browser lands if ARCore is unavailable (the WebGL viewer).
+ * Build the Android Scene Viewer intent URL for a GLB, for a page to open from
+ * a user's tap (never from a redirect: see the header). It goes through the
+ * Google app package, which Google documents for ar_preferred and which falls
+ * back to Scene Viewer's 3D mode on a phone without ARCore; the Play Services
+ * for AR package (com.google.ar.core) is missing on exactly those phones.
+ * `fallbackUrl` is where the browser lands if no app can take the intent.
  */
 export function buildSceneViewerUrl(glbUrl, { title = '', fallbackUrl = '' } = {}) {
 	const params = new URLSearchParams({ file: glbUrl, mode: 'ar_preferred' });
@@ -76,7 +93,7 @@ export function buildSceneViewerUrl(glbUrl, { title = '', fallbackUrl = '' } = {
 	const fallback = fallbackUrl ? `S.browser_fallback_url=${encodeURIComponent(fallbackUrl)};` : '';
 	return (
 		`intent://arvr.google.com/scene-viewer/1.2?${params.toString()}` +
-		`#Intent;scheme=https;package=com.google.ar.core;` +
+		`#Intent;scheme=https;package=com.google.android.googlequicksearchbox;` +
 		`action=android.intent.action.VIEW;${fallback}end;`
 	);
 }
@@ -121,12 +138,10 @@ export function buildArViewUrl(origin, glbUrl, title = '', { irlUrl = '' } = {})
 }
 
 /**
- * Resolve the launch plan for a request. Every branch is a 302:
- *   Android, static model → Scene Viewer's ARCore intent:// URL
- *   iOS / desktop / any live avatar → /ar/view, which renders the right thing
- *     per device (Quick Look with a real ios-src on iOS, the interactive
- *     WebGL viewer on desktop) and carries the "Bring it to life" hand-off
- *     when `irlUrl` is set.
+ * Resolve the launch plan for a request. Every device goes to /ar/view, which
+ * renders the right thing per device (a tap-to-launch button for Scene Viewer
+ * or WebXR on Android, Quick Look with a real ios-src on iOS, a QR hand-off on
+ * desktop) and carries the "Bring it to life" hand-off when `irlUrl` is set.
  * `viewerUrl` and `sceneViewerUrl` are still returned for callers (the
  * export_ar MCP tool) that want the raw URLs alongside the launch link.
  */
@@ -136,11 +151,6 @@ export function planArLaunch({ glbUrl, userAgent, origin, title = '', live = fal
 	const viewerUrl = buildViewerUrl(origin, asset, title);
 	const sceneViewerUrl = buildSceneViewerUrl(asset, { title, fallbackUrl: viewerUrl });
 	const irlUrl = live ? buildIrlUrl(origin, asset) : '';
-	// Live avatars always get /ar/view: a straight Scene Viewer redirect would
-	// place a frozen body and hide the "bring it to life" path entirely.
-	if (target === 'android' && !live) {
-		return { target, action: 'redirect', url: sceneViewerUrl, asset, viewerUrl, sceneViewerUrl, irlUrl };
-	}
 	const viewUrl = buildArViewUrl(origin, asset, title, { irlUrl });
 	return { target, action: 'redirect', url: viewUrl, asset, viewerUrl, sceneViewerUrl, irlUrl, live };
 }

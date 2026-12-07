@@ -1,26 +1,22 @@
 /**
  * Device-aware AR launch: GET /api/ar?src=<glbUrl>&title=<name>&kind=<avatar?>
  * -----------------------------------------------------------------------------
- * Places a generated GLB in the user's space, branching on the request's
- * User-Agent (server-side, from the header, no client round-trip):
- *
- *   • Android → a straight 302 to a Google Scene Viewer ARCore intent:// URL
- *     (GLB as the source), with a browser fallback to the WebGL viewer.
- *   • iOS / desktop / any live avatar → an interstitial that carries this
- *     model's real og:image/title so a pasted link still unfurls, then hands
- *     off to /ar/view (pages/ar-view.html), which generates a real USDZ from
- *     the GLB on the device (three.js USDZExporter) before offering Apple
- *     Quick Look. <model-viewer> does not do that conversion on its own, so
- *     the actual AR page has to be a real Vite-bundled page rather than HTML
- *     this handler writes inline (a bare `three` import does not resolve
- *     outside a bundle). See api/_lib/ar-launch.js for the full routing
- *     rationale. A plain 302 here would drop the unfurl (crawlers don't run
- *     the JS on the redirect target), which is why this branch gets a real
- *     page instead of Android's clean redirect.
+ * Places a generated GLB in the user's space. Every device gets an
+ * interstitial that carries this model's real og:image/title so a pasted link
+ * still unfurls, then hands off to /ar/view (pages/ar-view.html). There a tap
+ * launches WebXR or Google Scene Viewer on Android, and the page generates a
+ * real USDZ from the GLB on the device (three.js USDZExporter) before offering
+ * Apple Quick Look on iOS. This handler never 302s into a Scene Viewer
+ * intent:// URL: Chrome refuses one reached by redirect without a user gesture,
+ * which is exactly how a scanned QR code arrives. The AR page has to be a real
+ * Vite-bundled page rather than HTML this handler writes inline (a bare `three`
+ * import does not resolve outside a bundle), and a plain 302 to it would drop
+ * the unfurl (crawlers don't run the JS on the redirect target). See
+ * api/_lib/ar-launch.js for the full routing rationale.
  *
  * `kind=avatar` marks a LIVE asset (a rigged avatar, an agent's body). AR is how
  * three.ws agents cross into the physical world, so an avatar launch always
- * lands on /ar/view (Android included) with a "Bring it to life" hand-off into
+ * lands on /ar/view with a "Bring it to life" hand-off into
  * /irl?avatar=<glb>: camera passthrough, animation, movement, and conversation
  * with the AI in the user's real room, alongside the static AR placement.
  *
@@ -112,18 +108,10 @@ export default wrap(async (req, res) => {
 	// A valid AR launch route was planned: count it (aggregate, no identifiers).
 	void recordShareEvent('ar', 'action');
 
-	// Every branch here is device-specific (Android gets Scene Viewer, everyone
-	// else gets /ar/view), so a shared CDN cache must never serve one device's
-	// response to another.
+	// The plan reads the User-Agent and each request is counted above, so a
+	// shared CDN cache must never answer for this handler.
 	res.setHeader('vary', 'user-agent');
 	res.setHeader('cache-control', 'no-store');
-
-	if (plan.url.startsWith('intent://')) {
-		res.statusCode = 302;
-		res.setHeader('location', plan.url);
-		res.end();
-		return;
-	}
 
 	res.statusCode = 200;
 	res.setHeader('content-type', 'text/html; charset=utf-8');

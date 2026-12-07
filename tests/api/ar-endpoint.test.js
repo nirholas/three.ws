@@ -3,14 +3,16 @@
 // MCP tool, the /forge and /ar pages).
 //
 // The routing core is pure and unit-tested in tests/ar-export.test.js. What was
-// never pinned is the HTTP surface a reviewer actually hits: the User-Agent
-// branch (Android intent redirect vs the /ar/view interstitial vs the avatar
-// IRL handoff carried through the query string), the designed error page for a
+// never pinned is the HTTP surface a reviewer actually hits: every device's
+// /ar/view interstitial, the avatar IRL handoff carried through the query
+// string, the designed error page for a
 // bad src, and the cache/Vary headers that keep a CDN from serving one device's
 // response to another.
 //
-// Android gets a clean 302 straight into the Scene Viewer intent. Everyone else
-// gets a 200 interstitial: real og:image/title meta (so a pasted link still
+// Every device, Android included, gets a 200 interstitial (Chrome refuses an
+// intent:// URL reached by redirect without a user gesture, which is how a
+// scanned QR code arrives, so Android launches Scene Viewer from a tap on
+// /ar/view instead): real og:image/title meta (so a pasted link still
 // unfurls on X/Discord/iMessage, which a bare 302 cannot do) plus an immediate
 // client-side redirect to /ar/view, the Vite-bundled page that actually
 // generates a USDZ from the GLB on the device (three.js USDZExporter) before
@@ -77,23 +79,22 @@ function redirectTargetOf(html) {
 	return m ? JSON.parse(m[1]) : null;
 }
 
-describe('GET /api/ar - Android Scene Viewer branch', () => {
-	it('302s a static model straight into the ARCore Scene Viewer intent', async () => {
+describe('GET /api/ar - Android lands on the tap-to-launch page', () => {
+	it('serves Android the /ar/view interstitial, never a 302 into an intent Chrome would block', async () => {
 		const res = await get({ ua: UA.android, title: 'a low-poly fox' });
-		expect(res.statusCode).toBe(302);
-		const loc = res._h.location;
-		expect(loc.startsWith('intent://arvr.google.com/scene-viewer/1.2?')).toBe(true);
-		expect(loc).toContain(`file=${encodeURIComponent(GLB)}`);
-		expect(loc).toContain('mode=ar_preferred');
-		expect(loc).toContain('package=com.google.ar.core');
-		// Browser fallback lands on the WebGL viewer when ARCore is absent.
-		expect(loc).toContain(`S.browser_fallback_url=${encodeURIComponent(`https://three.ws/viewer?src=${encodeURIComponent(GLB)}&title=${encodeURIComponent('a low-poly fox')}`)}`);
+		expect(res.statusCode).toBe(200);
+		expect(res._h.location).toBeUndefined();
+		expect(res._body).not.toContain('intent://');
+		const target = new URL(redirectTargetOf(res._body));
+		expect(target.pathname).toBe('/ar/view');
+		expect(target.searchParams.get('src')).toBe(GLB);
+		expect(target.searchParams.get('title')).toBe('a low-poly fox');
 	});
 
-	it('never caches the redirect (the target is UA-specific)', async () => {
+	it('never caches the page (the handler reads the User-Agent)', async () => {
 		const res = await get({ ua: UA.android });
 		expect(res._h['cache-control']).toBe('no-store');
-		expect(res._body).toBeFalsy();
+		expect(res._h.vary).toMatch(/user-agent/i);
 	});
 });
 

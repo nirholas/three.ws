@@ -48,10 +48,10 @@ describe('assertArAssetUrl: boundary rejection', () => {
 });
 
 describe('buildSceneViewerUrl', () => {
-	it('builds an ARCore intent URL with the GLB as the source and a browser fallback', () => {
+	it('builds a Scene Viewer intent URL with the GLB as the source and a browser fallback', () => {
 		const u = buildSceneViewerUrl(GLB, { title: 'Robot', fallbackUrl: 'https://three.ws/viewer?src=x' });
 		expect(u).toMatch(/^intent:\/\/arvr\.google\.com\/scene-viewer\/1\.2\?/);
-		expect(u).toContain('package=com.google.ar.core');
+		expect(u).toContain('package=com.google.android.googlequicksearchbox');
 		expect(u).toContain(encodeURIComponent(GLB));
 		expect(u).toContain('S.browser_fallback_url=');
 	});
@@ -70,11 +70,12 @@ describe('buildArViewUrl', () => {
 });
 
 describe('planArLaunch: device routing', () => {
-	it('Android → redirect to Scene Viewer', () => {
+	it('Android → /ar/view, where a tap launches Scene Viewer (an intent redirect is blocked by Chrome)', () => {
 		const p = planArLaunch({ glbUrl: GLB, userAgent: ANDROID, origin: 'https://three.ws' });
 		expect(p.target).toBe('android');
 		expect(p.action).toBe('redirect');
-		expect(p.url).toContain('scene-viewer');
+		expect(p.url).toContain('/ar/view?src=');
+		expect(p.sceneViewerUrl).toContain('scene-viewer');
 	});
 	it('iOS → redirect to /ar/view, the page that generates a real ios-src USDZ', () => {
 		const p = planArLaunch({ glbUrl: GLB, userAgent: IOS, origin: 'https://three.ws' });
@@ -132,12 +133,13 @@ describe('GET /api/ar: response caching and redirect targets', () => {
 		expect(res.getHeader('cache-control')).toBe('no-store');
 	});
 
-	it('the Android Scene Viewer redirect stays uncached (no-store)', async () => {
+	it('Android gets the same uncached /ar/view interstitial, never a 302 into an intent', async () => {
 		const { default: handler } = await import('../api/ar.js');
 		const res = makeRes();
 		await handler(makeReq(ANDROID), res);
-		expect(res.statusCode).toBe(302);
-		expect(res.getHeader('location')).toContain('scene-viewer');
+		expect(res.statusCode).toBe(200);
+		expect(res.getHeader('location')).toBeUndefined();
+		expect(res._body).toContain('/ar/view?src=');
 		expect(res.getHeader('cache-control')).toBe('no-store');
 	});
 
@@ -267,10 +269,11 @@ describe('live (avatar) AR lane: the agent-economy bridge into physical space', 
 		}
 	});
 
-	it('planArLaunch static: Android still goes straight to Scene Viewer, no irlUrl anywhere', () => {
+	it('planArLaunch static: Android goes to /ar/view with no irlUrl anywhere', () => {
 		const android = planArLaunch({ glbUrl: GLB, userAgent: ANDROID, origin: 'https://three.ws' });
 		expect(android.action).toBe('redirect');
-		expect(android.url).toContain('scene-viewer');
+		expect(android.url).toContain('/ar/view?src=');
+		expect(android.url).not.toContain('irl=');
 		expect(android.irlUrl).toBe('');
 		const ios = planArLaunch({ glbUrl: GLB, userAgent: IOS, origin: 'https://three.ws' });
 		expect(ios.irlUrl).toBe('');
