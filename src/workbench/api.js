@@ -292,10 +292,12 @@ export async function pollBatchGroup(batchId, { signal } = {}) {
 	return data;
 }
 
-/** The signed-in person's most recent batch (last 24 hours), or null when there is none. */
+/**
+ * The resume check: the person's most recent batch (last 24 hours) as a batch
+ * view, or `{ batch_id: null, signed_in }` when there is nothing to pick up.
+ */
 export async function latestBatch({ signal } = {}) {
 	const { res, data } = await request('/api/forge-batch?latest=1', { signal, headers: baseHeaders() });
-	if (res.status === 404 || res.status === 401) return null;
 	if (!res.ok) throw batchError(res, data, `Your last batch could not be loaded (${res.status}).`);
 	return data;
 }

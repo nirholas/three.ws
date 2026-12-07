@@ -135,6 +135,7 @@ export function mountBatch({ $, h, toast, openModel, download, safeName, buildIt
 	let pollFails = 0;
 	let pendingSkeleton = 0;
 	let downloading = false;
+	let signedOut = false; // known from the resume check, before anything is sent
 	const busyItems = new Set();
 
 	const finished = () => !batch || FINISHED.has(batch.status);
@@ -216,8 +217,23 @@ export function mountBatch({ $, h, toast, openModel, download, safeName, buildIt
 		textarea.focus();
 	}
 
+	function askToSignIn() {
+		setNotice(
+			'Batches need a free account, so every model is saved to you. Your lines stay here while you sign in.',
+			{
+				label: 'Sign in',
+				href: `/login?next=${encodeURIComponent(location.pathname + location.hash)}`,
+			},
+		);
+	}
+
 	async function start() {
 		if (submitting) return;
+		if (signedOut) {
+			askToSignIn();
+			notice.querySelector('a')?.focus();
+			return;
+		}
 		showIssues = true;
 		serverIssues = null;
 		const { lines, rows } = currentIssues();
@@ -276,10 +292,8 @@ export function mountBatch({ $, h, toast, openModel, download, safeName, buildIt
 			return;
 		}
 		if (err.kind === 'sign_in') {
-			setNotice('Batches need a free account, so every model is saved to you.', {
-				label: 'Sign in',
-				href: `/login?next=${encodeURIComponent(location.pathname + location.hash)}`,
-			});
+			signedOut = true;
+			askToSignIn();
 			return;
 		}
 		if (err.kind === 'rate_limited') {
@@ -304,7 +318,7 @@ export function mountBatch({ $, h, toast, openModel, download, safeName, buildIt
 			return;
 		}
 		notice.hidden = false;
-		notice.replaceChildren(
+		const parts = [
 			h('p', { text }),
 			action?.href
 				? h('a', { class: 'wb-btn', href: action.href, text: action.label })
@@ -317,7 +331,8 @@ export function mountBatch({ $, h, toast, openModel, download, safeName, buildIt
 						onclick: action.run,
 					})
 				: null,
-		);
+		].filter(Boolean);
+		notice.replaceChildren(...parts);
 	}
 
 	function itemDetail(item, now) {
@@ -585,8 +600,15 @@ export function mountBatch({ $, h, toast, openModel, download, safeName, buildIt
 		resuming = true;
 		renderList();
 		try {
-			const view = batchId ? await pollBatchGroup(batchId) : await latestBatch();
+			let view;
+			if (batchId) view = await pollBatchGroup(batchId);
+			else {
+				const latest = await latestBatch();
+				signedOut = latest.signed_in === false;
+				view = latest.batch_id ? latest : null;
+			}
 			if (view) show(view);
+			else if (signedOut) askToSignIn();
 			return view;
 		} catch (err) {
 			if (batchId)

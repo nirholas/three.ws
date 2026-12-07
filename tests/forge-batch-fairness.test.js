@@ -305,14 +305,28 @@ describe('resumable', () => {
 		expect(back.body.items[0].body).toBeUndefined();
 	});
 
-	it('answers 404 to anyone but the owner', async () => {
+	it('shows a batch to nobody but its owner', async () => {
 		const start = await call('POST', '/api/forge-batch', three);
 		currentUser = { id: 'someone-else' };
 		const peek = await poll(start.body.batch_id);
 		expect(peek.statusCode).toBe(404);
 		const latest = await call('GET', '/api/forge-batch?latest=1');
-		expect(latest.statusCode).toBe(404);
-		expect(latest.body.error).toBe('no_recent_batch');
+		expect(latest.statusCode).toBe(200);
+		expect(latest.body).toMatchObject({ batch_id: null });
+		expect(latest.body.items).toBeUndefined();
+	});
+
+	// The page asks on every load whether there is a batch to pick back up. "No"
+	// is an answer, not an error: a 404 or 401 here is a console error on every
+	// visit, signed in or not.
+	it('answers the resume check with batch_id null when there is nothing to resume, signed in or not', async () => {
+		const none = await call('GET', '/api/forge-batch?latest=1');
+		expect(none.statusCode).toBe(200);
+		expect(none.body).toMatchObject({ batch_id: null, signed_in: true });
+		currentUser = null;
+		const anon = await call('GET', '/api/forge-batch?latest=1');
+		expect(anon.statusCode).toBe(200);
+		expect(anon.body).toMatchObject({ batch_id: null, signed_in: false });
 	});
 });
 

@@ -5,7 +5,8 @@
  *
  *   POST /api/forge-batch                      { items: [ <an /api/forge POST body>, ... ] }
  *   GET  /api/forge-batch?batch=<id>           poll (and advance) one batch
- *   GET  /api/forge-batch?latest=1             the caller's most recent batch (resume after closing the page)
+ *   GET  /api/forge-batch?latest=1             the caller's most recent batch (resume after closing the page),
+ *                                              or { batch_id: null } when there is none
  *   POST /api/forge-batch?batch=<id>&action=cancel[&item=<n>]   cancel what has not started
  *   POST /api/forge-batch?batch=<id>&action=retry&item=<n>      run a failed item again
  *
@@ -53,7 +54,7 @@ import { getRedis } from './_lib/redis.js';
 import { selfOrigin } from './_lib/self-origin.js';
 import { TIERS, verifyTierPass } from './_lib/three-tier.js';
 import { resolveCompAccess, COMP_TIER } from './_lib/comp-access.js';
-import { requireCreator, forwardCreatorAuth } from './_lib/creator-account.js';
+import { requireCreator, resolveCreator, forwardCreatorAuth } from './_lib/creator-account.js';
 import { screenText } from './_lib/content-safety.js';
 
 const PREFIX = 'fr:batch:';
@@ -465,8 +466,14 @@ export function batchStatus(items) {
 	return 'queued';
 }
 
+// The forwarded request body and the throttle bookkeeping stay server-side.
+const INTERNAL_ITEM_FIELDS = new Set(['body', 'refusals', 'line_waits']);
+function publicItem(item) {
+	return Object.fromEntries(Object.entries(item).filter(([k]) => !INTERNAL_ITEM_FIELDS.has(k)));
+}
+
 function view(record) {
-	const items = record.items.map(({ body, refusals, line_waits, ...rest }) => rest);
+	const items = record.items.map(publicItem);
 	return {
 		batch_id: record.batch_id,
 		created_at: new Date(record.created_at).toISOString(),
@@ -619,14 +626,18 @@ async function pollBatch(req, res, who, batchId) {
 	);
 }
 
-async function latestBatch(req, res, who) {
+// The page asks this on every load, signed in or not, so "nothing to resume"
+// is a plain answer rather than a 404 or 401 the browser reports as an error.
+const NOTHING_TO_RESUME = 'No batch in the last 24 hours.';
+
+async function latestBatch(req, res) {
+	const found = await resolveCreator(req, res);
+	const who = found.user || found.platform ? found : null;
+	if (!who) return json(res, 200, { batch_id: null, signed_in: false, message: NOTHING_TO_RESUME });
 	const r = getRedis();
 	if (!r) return noQueue(res);
-	const owner = ownerKey(who, req);
-	const batchId = await r.get(keyLatest(owner)).catch(() => null);
-	if (!batchId) {
-		return json(res, 404, { error: 'no_recent_batch', message: 'No batch in the last 24 hours.' });
-	}
+	const batchId = await r.get(keyLatest(ownerKey(who, req))).catch(() => null);
+	if (!batchId) return json(res, 200, { batch_id: null, signed_in: true, message: NOTHING_TO_RESUME });
 	return pollBatch(req, res, who, batchId);
 }
 
@@ -706,10 +717,12 @@ export default wrap(async (req, res) => {
 	if (cors(req, res, { methods: 'GET,POST,OPTIONS' })) return;
 	if (!method(req, res, ['GET', 'POST'])) return;
 
+	const url = new URL(req.url, 'http://localhost');
+	if (req.method === 'GET' && url.searchParams.get('latest')) return latestBatch(req, res);
+
 	const who = await requireCreator(req, res, { action: 'make 3D models' });
 	if (!who) return;
 
-	const url = new URL(req.url, 'http://localhost');
 	const batchId = (url.searchParams.get('batch') || '').trim();
 	const action = (url.searchParams.get('action') || '').trim();
 
@@ -721,7 +734,6 @@ export default wrap(async (req, res) => {
 		return json(res, 400, { error: 'invalid_action', message: 'action must be cancel or retry.' });
 	}
 
-	if (url.searchParams.get('latest')) return latestBatch(req, res, who);
 	if (!batchId) {
 		return json(res, 400, { error: 'missing_batch', message: 'Pass ?batch=<id> to poll a batch, or ?latest=1 for your most recent one.' });
 	}
