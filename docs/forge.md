@@ -947,6 +947,37 @@ pasted seed (grouping such as `1,234,567` is accepted) locks every run to it and
 is remembered in this browser. After a run starts, the note under the field
 shows the seed that run used, with **Use this seed** to lock it.
 
+### Which engine honors which control
+
+Not every engine can use every control. The record of which engine applies,
+ignores or refuses each pre-generation control lives in one place,
+`LANE_CONTROLS` in `api/_lib/forge-controls.js`, and three things read it: the
+API, the Forge pages, and a test that captures the request each engine is
+actually sent (`tests/forge-controls-matrix.test.js`), so the record cannot
+claim a control the wire does not carry.
+
+- **Tier** (Draft, Standard, High): the Hugging Face Space, the platform and
+  bring-your-own Replicate lanes, AniGen and PartCrafter build the same model at
+  every tier. Sending them Draft or High answers `400 invalid_options` naming
+  `tier`, and the pages lock Draft and High for them with that reason.
+- **Seed**: Meshy and Stability have no seed input; a seed sent to them answers
+  `400` naming `seed`, and the seed field is disabled with the reason.
+- **Aspect ratio** only shapes the reference image painted from a text prompt.
+  It is hidden for photos, sketches and the engines that build straight from
+  text (NVIDIA TRELLIS, TripoSG, Meshy, Tripo, Rodin, Stability).
+- **Words beside a photo** reach only TripoSG, Meshy and Rodin. Every other
+  engine builds from the photo alone, and the guidance box says so for the
+  selected engine.
+- **Fill the other sides** works only on Match my photo (Pixal3D), with one
+  photo; anywhere else it answers `400` naming `fill_other_sides`.
+
+A request that names none of these gets what the pages start on: Standard,
+1:1, and no engine named, so the API's own default lane serves it. The pages
+read those defaults from `src/forge-control-state.js`, which takes the aspect
+default from the same record the API uses, and
+`tests/forge-defaults-parity.test.js` keeps /forge, Forge Studio and the home
+widget on them.
+
 ### Cached results
 
 A text prompt that someone already generated with the same settings is

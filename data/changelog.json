@@ -3,11 +3,11 @@
 	"entries": [
 		{
 			"date": "2026-12-07",
-			"title": "Forge Studio tells the same truth as Forge when a generation is refused",
-			"summary": "Forge Studio now reads every refused generation exactly the way the main Forge page does. An engine that is offline offers one-click switches to engines that are up, instead of claiming the site is not set up. Storage being down gets its own honest screen with a retry countdown and a way to open the models you already made. A session that ended mid-visit says so and brings you back after sign-in. Throttles, the daily limit and failed generations use the same wording on both pages. On a phone, the error scrolls into view and keyboard focus lands on Try again. Studio also now loads the main Forge tools directly (reveal, refine, game-ready, AR, enhance, embed, the showcase and prompt chips), so a fix to one page reaches both. Avatar build errors on Studio and on Create from a prompt now always show server messages as plain text.",
+			"title": "Forge Studio stops offering quality levels its engine ignores, and every Forge page starts on the same settings the server uses",
+			"summary": "Forge Studio used to start on an engine production does not run, and let you pick Draft or High on engines that build the same model at every level, which the server then refused. It now starts on the same default engine as the Forge page, locks Draft and High with a one-line reason when the engine you picked cannot use them, and the photo guidance box says whether the engine reads your words at all. The Forge page, Forge Studio and the home composer all start on Standard and 1:1, read from the same record the server uses, so a model built with no options matches what the page showed. Photos sent through Replicate no longer carry a text prompt that TRELLIS has no way to read.",
 			"tags": [
 				"fix",
-				"security"
+				"improvement"
 			],
 			"link": "/forge-studio"
 		},
