@@ -22,6 +22,7 @@
 import { payForConsumption, forgetPaidProof } from './forge-pay.js';
 import { attachTierPass, getAccess, getTierPass } from './three-access.js';
 import { loadForgeTools, toolUnavailable } from './forge-tool-availability.js';
+import { resolveDevR2Url } from './shared/dev-r2-proxy.js';
 import { forgeCopyError, forgeErrorFromResponse, forgeErrorMessage, forgeJobFailedError } from './forge-errors.js';
 
 const resultPanel = document.getElementById('state-result');
@@ -180,7 +181,7 @@ if (resultPanel && viewer && triggerBtn) {
 		<p class="gr-rig is-hidden">Retopology rebuilds geometry, so a retopologized FBX is a clean re-riggable mesh. Tick this only if your source is skinned and you need the existing skeleton kept — the FBX is then exported at the original topology.</p>
 		<div class="gr-actions">
 			<button class="btn btn--primary gr-run" type="button"><span class="gr-run-label">Export game-ready</span></button>
-			<button class="btn btn--ghost gr-wire-toggle" type="button" aria-pressed="false" hidden title="Show the retopologized wireframe">Wireframe</button>
+			<button class="btn btn--ghost btn-ghost gr-wire-toggle" type="button" aria-pressed="false" hidden title="Show the retopologized wireframe">Wireframe</button>
 			<span class="gr-status" role="status" aria-live="polite"></span>
 		</div>
 		<p class="gr-pay-note">$THREE holders export free — others pay once per export in $THREE. <a href="/three-token">Hold $THREE →</a></p>
@@ -333,7 +334,9 @@ if (resultPanel && viewer && triggerBtn) {
 	async function loadSourceFaceCount(url) {
 		state.sourceFaces = null;
 		try {
-			const res = await fetch(url);
+			// Reading the GLB bytes is a cross-origin fetch, so it needs the dev
+			// proxy path on localhost / Codespaces. No-op in production.
+			const res = await fetch(resolveDevR2Url(url));
 			if (!res.ok) return;
 			const buf = await res.arrayBuffer();
 			const tris = countGlbTriangles(buf);

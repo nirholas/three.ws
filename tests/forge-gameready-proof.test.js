@@ -6,7 +6,7 @@
 // what happened to it: forget it once the server started the export (the proof
 // is redeemed), forget it and pay fresh once when a reused proof is refused,
 // and keep it when the export request faulted so the next try is free.
-// Both copies (src/forge-gameready.js and the Studio copy) are pinned.
+// src/forge-gameready.js is pinned; /forge-studio loads the same module.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
@@ -75,7 +75,7 @@ afterEach(() => {
 	document.body.innerHTML = '';
 });
 
-describe.each([['../src/forge-gameready.js'], ['../src/forge-studio/forge-gameready.js']])(
+describe.each([['../src/forge-gameready.js']])(
 	'%s and the remembered proof',
 	(path) => {
 		it('forgets the proof once the server started the export', async () => {

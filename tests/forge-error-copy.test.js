@@ -237,7 +237,6 @@ describe('page wiring', () => {
 		'src/forge-optimize.js',
 		'src/forge-gameready.js',
 		'src/forge-studio/forge-optimize.js',
-		'src/forge-studio/forge-gameready.js',
 	];
 	it.each(PAGE_FILES)('%s does not throw server text as the user message', (file) => {
 		const src = readFileSync(join(ROOT, file), 'utf8');
