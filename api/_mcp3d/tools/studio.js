@@ -44,6 +44,7 @@ import { laneAllowedInTerritory, requestTerritory } from '../../_lib/forge-terri
 import { resolveCallerProviderKey } from '../../_lib/forge-provider-key.js';
 import { KEY_SHAPES, byokFailureResponse, byokPollFailure, rejectedKeyBody } from '../../_lib/forge-byok-guard.js';
 import { encodeJobToken, decodeJobToken } from '../../_lib/forge-job-token.js';
+import { withTextureCheck, textureCheckContext, verifyTextureResult } from '../../_lib/texture-job.js';
 import { watsonxConfig, watsonxChatComplete } from '../../_lib/watsonx.js';
 import { llmComplete } from '../../_lib/llm.js';
 import { createAvatar, storageKeyFor } from '../../_lib/avatars.js';
@@ -579,6 +580,28 @@ async function submitGeometryJob({
 // Poll whichever upstream owns a job. A bare id (legacy / image-TRELLIS path)
 // polls Replicate. A forge token (f1.*) decodes to the geometry provider
 // (Meshy/Tripo, BYOK re-resolved per poll) or the self-hosted GCP backend.
+// A gcp texture job goes out as a signed token whose task handle carries the
+// source mesh and requested size, so generation_status can check the finished
+// result (api/_lib/texture-job.js) and the poll never depends on the
+// reconstruct worker being configured. A Replicate prediction id is not a gcp
+// texture handle and is returned as it was.
+function textureJobId(extJobId, src, size) {
+	let handle;
+	try {
+		handle = withTextureCheck(extJobId, { src, size });
+	} catch {
+		return extJobId;
+	}
+	return encodeJobToken({ provider: 'gcp', kind: 'texture', taskId: handle });
+}
+
+function textureContextOf(jobId) {
+	const token = decodeJobToken(jobId);
+	return token?.provider === 'gcp' ? textureCheckContext(token.taskId) : null;
+}
+
+const TEXTURE_UNCHANGED = 'Your source model is unchanged. Call the texture tool again to retry.';
+
 async function pollAnyProvider(req, jobId) {
 	const token = decodeJobToken(jobId);
 	if (token) {
@@ -982,7 +1005,18 @@ export const toolDefs = [
 		},
 		async handler(args, auth, req) {
 			await enforce(limits.mcp3dStatus, auth);
-			const result = await pollAnyProvider(req, args.job_id);
+			let result = await pollAnyProvider(req, args.job_id);
+
+			// A texture worker's "done" is checked against the real bytes before
+			// the result is handed over; a failure says what the caller still has.
+			const textureCtx = textureContextOf(args.job_id);
+			if (textureCtx && result.status === 'done' && result.resultGlbUrl) {
+				const rejected = await verifyTextureResult(textureCtx, result.resultGlbUrl, { unchanged: TEXTURE_UNCHANGED });
+				if (rejected) result = rejected;
+			} else if (textureCtx && result.status === 'failed') {
+				const why = result.error || 'The texture worker failed.';
+				result = { ...result, error: /unchanged/i.test(why) ? why : `${why} ${TEXTURE_UNCHANGED}` };
+			}
 
 			if (result.status === 'done' && result.resultGlbUrl) {
 				const glbUrl = result.resultGlbUrl;
@@ -1114,6 +1148,7 @@ export const toolDefs = [
 						job_id: args.job_id,
 						status: 'failed',
 						error: result.error || null,
+						...(Array.isArray(result.checks) ? { checks: result.checks } : {}),
 					},
 					isError: true,
 				};
@@ -1695,17 +1730,18 @@ export const toolDefs = [
 					material_class: args.material_class || null,
 				},
 			});
+			const jobId = textureJobId(job.extJobId, args.mesh_url, args.texture_size || 1024);
 			return {
 				content: [
 					{
 						type: 'text',
 						text:
-							`Texture generation started for "${args.prompt}".\nJob ID: ${job.extJobId}\n` +
-							pollHint(job.eta, 'Typically completes in 2–5 minutes.'),
+							`Texture generation started for "${args.prompt}".\nJob ID: ${jobId}\n` +
+							pollHint(job.eta, 'Typically completes in 2 to 5 minutes.'),
 					},
 				],
 				structuredContent: {
-					job_id: job.extJobId,
+					job_id: jobId,
 					status: 'queued',
 					source_mesh_url: args.mesh_url,
 					prompt: args.prompt,
@@ -1824,19 +1860,20 @@ export const toolDefs = [
 					feather: args.feather ?? 24,
 				},
 			});
+			const jobId = textureJobId(job.extJobId, args.mesh_url, args.texture_size || 1024);
 			return {
 				content: [
 					{
 						type: 'text',
 						text:
 							`Region retexture started${args.prompt ? ` for "${args.prompt}"` : ''}.\n` +
-							`Job ID: ${job.extJobId}\n` +
-							`${pollHint(job.eta, 'Typically completes in 30–90 seconds.')} ` +
+							`Job ID: ${jobId}\n` +
+							`${pollHint(job.eta, 'Typically completes in 30 to 90 seconds.')} ` +
 							'To stack edits, feed the resulting GLB back in as mesh_url.',
 					},
 				],
 				structuredContent: {
-					job_id: job.extJobId,
+					job_id: jobId,
 					status: 'queued',
 					source_mesh_url: args.mesh_url,
 					mask_url: args.mask_url,

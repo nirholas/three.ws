@@ -24,8 +24,8 @@
 import { cors, json, method, readJson, wrap, error, rateLimited } from '../_lib/http.js';
 import { getSessionUser, authenticateBearer, extractBearer, hasScope } from '../_lib/auth.js';
 import { limits } from '../_lib/rate-limit.js';
-import { assertSafePublicUrl, fetchSafePublicUrlPinned } from '../_lib/ssrf-guard.js';
-import { checkTextureResult } from '../_lib/texture-result-checks.js';
+import { assertSafePublicUrl } from '../_lib/ssrf-guard.js';
+import { withTextureCheck, textureCheckContext, verifyTextureResult } from '../_lib/texture-job.js';
 import { createRegenProvider } from '../_providers/gcp.js';
 import { parse } from '../_lib/validate.js';
 import { z } from 'zod';
@@ -36,10 +36,6 @@ const MODE = 'retex_region';
 // when busy. Cap generously and let readJson enforce the transport ceiling.
 const MAX_MASK_B64 = 10 * 1024 * 1024;
 
-// The source and the result are both downloaded to check the edit. Matches the
-// worker's own 128 MB input ceiling (workers/texture/main.py fetch_remote_bytes).
-const MAX_CHECK_BYTES = 128 * 1024 * 1024;
-const CHECK_FETCH_TIMEOUT_MS = 30_000;
 const UNCHANGED = 'Your model is unchanged. Press Apply to try again.';
 
 const submitSchema = z
@@ -113,66 +109,6 @@ function handleHealth(res) {
 	});
 }
 
-// The provider's opaque job token is base64url JSON. The source mesh and the
-// requested size ride along in it so the poll can check the result against
-// them. They are unsigned, which is fine: a caller who edits them only changes
-// what their own result is compared with, and the source is fetched through
-// the same SSRF guard as on submit.
-function withCheckContext(token, src, size) {
-	const job = JSON.parse(Buffer.from(String(token), 'base64url').toString('utf8'));
-	return Buffer.from(JSON.stringify({ ...job, src, size }), 'utf8').toString('base64url');
-}
-
-function checkContext(token) {
-	try {
-		const { src, size } = JSON.parse(Buffer.from(String(token), 'base64url').toString('utf8'));
-		return typeof src === 'string' && Number.isInteger(size) ? { src, size } : null;
-	} catch {
-		return null;
-	}
-}
-
-async function fetchModel(url) {
-	const resp = await fetchSafePublicUrlPinned(
-		url,
-		{ signal: AbortSignal.timeout(CHECK_FETCH_TIMEOUT_MS) },
-		{ maxBytes: MAX_CHECK_BYTES },
-	);
-	if (!resp.ok) throw new Error(`download returned ${resp.status}`);
-	return new Uint8Array(await resp.arrayBuffer());
-}
-
-// Returns null when the result may be shown, or the failed poll body.
-async function verifyResult(token, resultUrl) {
-	const ctx = checkContext(token);
-	if (!ctx) {
-		return { status: 'failed', error: `This edit cannot be checked, so it was not applied. ${UNCHANGED}`, checks: [] };
-	}
-	let source;
-	let result;
-	try {
-		[source, result] = await Promise.all([fetchModel(ctx.src), fetchModel(resultUrl)]);
-	} catch (err) {
-		return {
-			status: 'failed',
-			error: `The edit finished but could not be downloaded to check it (${err.message}). ${UNCHANGED}`,
-			checks: [],
-		};
-	}
-	let verdict;
-	try {
-		verdict = await checkTextureResult({ source, result, mode: 'region', textureSize: ctx.size });
-	} catch (err) {
-		return { status: 'failed', error: `The edit could not be checked (${err.message}). ${UNCHANGED}`, checks: [] };
-	}
-	if (verdict.ok) return null;
-	return {
-		status: 'failed',
-		error: `${verdict.failures.map((f) => f.message).join(' ')} ${UNCHANGED}`,
-		checks: verdict.failures,
-	};
-}
-
 // Re-validate that an opaque job token points at THE worker we configured, not
 // an attacker-supplied URL. Returns true when safe to poll.
 function tokenTargetsOurWorker(token) {
@@ -234,7 +170,9 @@ async function handleSubmit(req, res) {
 
 	return json(res, 202, {
 		ok: true,
-		job: withCheckContext(submission.extJobId, body.mesh_url, body.texture_size),
+		// The token carries the source, the requested size and the submit time,
+		// so the poll can check the result (api/_lib/texture-job.js).
+		job: withTextureCheck(submission.extJobId, { src: body.mesh_url, size: body.texture_size }),
 		status: 'queued',
 		eta: submission.eta ?? null,
 	});
@@ -272,7 +210,7 @@ async function handleStatus(req, res) {
 	}
 
 	if (update.status === 'done' && update.resultGlbUrl) {
-		const rejected = await verifyResult(token, update.resultGlbUrl);
+		const rejected = await verifyTextureResult(textureCheckContext(token), update.resultGlbUrl, { unchanged: UNCHANGED });
 		if (rejected) return json(res, 200, { ok: true, result_url: null, ...rejected });
 	}
 
