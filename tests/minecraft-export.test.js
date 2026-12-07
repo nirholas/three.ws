@@ -7,6 +7,7 @@ import { Document, NodeIO } from '@gltf-transform/core';
 import { nbt, TAG, writeNbtLE } from '../api/_lib/minecraft/nbt-le.js';
 import { BEDROCK_BLOCKS, createMatcher, resolvePalette, rgbToLab, BLOCK_VERSION } from '../api/_lib/minecraft/bedrock-palette.js';
 import { voxelizeMesh, planGrid, CELL_STATE } from '../api/_lib/minecraft/voxelize.js';
+import * as mcstructure from '../api/_lib/minecraft/mcstructure.js';
 import { writeMcstructure, tileGrid, buildMcpack, structureName, TILE_XZ } from '../api/_lib/minecraft/mcstructure.js';
 import { autoLevels, buildBedrockGrid, packageBuild, previewPayload } from '../api/_lib/minecraft/export.js';
 import { loadMesh } from '../api/_lib/print/mesh-io.js';
@@ -95,6 +96,30 @@ describe('.mcstructure', () => {
 		expect(bp.map((b) => b.name.value)).toEqual(['minecraft:white_concrete', 'minecraft:deepslate']);
 		expect(bp[1].states.value.pillar_axis).toEqual({ type: 'string', value: 'y' });
 		expect(bp[0].version).toEqual({ type: 'int', value: BLOCK_VERSION });
+	});
+
+	it('names a pack from a long prompt at a word boundary and keeps the "(three.ws build)" suffix whole', () => {
+		const prompt = 'a pair of studio headphones on a folding steel headband with leather ear cups, studio lighting';
+		const grid = { dims: [1, 1, 1], blocks: Int32Array.from([0]) };
+		const tiles = tileGrid(grid, ['minecraft:stone']);
+		// What /api/minecraft-export handed over on 2026-12-07: the prompt cut at 48 characters.
+		const pack = buildMcpack({ name: prompt, title: prompt.slice(0, 48), tiles });
+		const name = pack.manifest.header.name;
+		expect(name.length).toBeLessThanOrEqual(64);
+		expect(name.endsWith(' (three.ws build)')).toBe(true);
+		expect(name).toBe('a pair of studio headphones on a folding... (three.ws build)');
+		// Even an untrimmed title from a direct caller stays whole.
+		const direct = buildMcpack({ name: 'x', title: prompt, tiles }).manifest.header.name;
+		expect(direct.endsWith(' (three.ws build)')).toBe(true);
+		expect(direct.length).toBeLessThanOrEqual(64);
+	});
+
+	it('trims a title at a word boundary with an ellipsis, and leaves short ones alone', () => {
+		const { packTitle } = mcstructure;
+		expect(packTitle('  a   small chair ', 48)).toBe('a small chair');
+		expect(packTitle('a pair of studio headphones on a folding steel headband', 48)).toBe('a pair of studio headphones on a folding...');
+		expect(packTitle('supercalifragilisticexpialidocious-and-more-and-more-words', 20)).toBe('supercalifragilis...');
+		expect(packTitle('', 48)).toBe('');
 	});
 
 	it('sanitizes structure names', () => {

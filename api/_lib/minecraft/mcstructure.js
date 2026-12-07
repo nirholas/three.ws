@@ -87,6 +87,22 @@ export function structureName(raw) {
 }
 
 /**
+ * A human title trimmed to `max` characters at a word boundary, with an
+ * ellipsis when anything was cut. Pack names and the API's title both go
+ * through it, so Bedrock's pack list never shows half a word.
+ */
+export function packTitle(raw, max) {
+	const text = String(raw || '').replace(/\s+/g, ' ').trim();
+	if (text.length <= max) return text;
+	const room = text.slice(0, Math.max(1, max - 3));
+	const whole = room.replace(/\s+\S*$/, '') || room;
+	return `${whole.replace(/[\s.,;:!?-]+$/, '')}...`;
+}
+
+const PACK_SUFFIX = ' (three.ws build)';
+const PACK_NAME_MAX = 64;
+
+/**
  * Split a block grid (palette indices per cell, -1 empty) into structure tiles
  * no wider than TILE_XZ. Fully empty tiles are dropped.
  * @param {{dims: number[], blocks: Int32Array}} grid
@@ -195,7 +211,7 @@ export function buildMcpack({ name, title, tiles, sourceUrl = '' }) {
 	const manifest = {
 		format_version: 2,
 		header: {
-			name: `${title || id} (three.ws build)`.slice(0, 64),
+			name: `${packTitle(title || id, PACK_NAME_MAX - PACK_SUFFIX.length)}${PACK_SUFFIX}`,
 			description: `Voxel build exported from three.ws${sourceUrl ? `: ${sourceUrl}` : ''}. Load ${ids[0].id} with a structure block, or run /function ${NAMESPACE}/${id}. Not an official Minecraft product.`,
 			uuid: uuidFrom(`${digest}:header`),
 			version: [1, 0, 0],

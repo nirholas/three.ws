@@ -25,12 +25,14 @@ import { getPublicCreation } from './_lib/forge-store.js';
 import { buildBedrockGrid, packageBuild, previewPayload } from './_lib/minecraft/export.js';
 import { PALETTE_PRESETS, PaletteError } from './_lib/minecraft/bedrock-palette.js';
 import { MAX_HEIGHT, MIN_HEIGHT, VoxelizeError } from './_lib/minecraft/voxelize.js';
-import { structureName } from './_lib/minecraft/mcstructure.js';
+import { packTitle, structureName } from './_lib/minecraft/mcstructure.js';
 
 // Forge GLBs are 2-30 MB; 60 MB and 1.5M triangles leave room for uploads
 // while keeping one request well inside the deadline.
 const MAX_BYTES = 60 * 1024 * 1024;
 const MAX_TRIANGLES = 1_500_000;
+// A build's title (pack name, function comment), cut at a word boundary.
+const TITLE_MAX = 48;
 const DEADLINE_MS = 25_000;
 const MESH_CACHE_SIZE = 3;
 const MESH_CACHE_TTL_MS = 10 * 60_000;
@@ -81,12 +83,12 @@ export default wrap(async (req, res) => {
 	if (!body || typeof body !== 'object') return error(res, 400, 'validation_error', 'a JSON body is required');
 
 	let sourceUrl = typeof body.glbUrl === 'string' ? body.glbUrl.trim() : '';
-	let title = typeof body.name === 'string' ? body.name.trim().slice(0, 48) : '';
+	let title = typeof body.name === 'string' ? packTitle(body.name, TITLE_MAX) : '';
 	if (typeof body.creationId === 'string' && body.creationId.trim()) {
 		const creation = await getPublicCreation({ id: body.creationId.trim() });
 		if (creation?.glb_url) {
 			sourceUrl = creation.glb_url;
-			if (!title) title = String(creation.prompt || '').slice(0, 48);
+			if (!title) title = packTitle(creation.prompt, TITLE_MAX);
 		} else if (!sourceUrl) {
 			// A private or unsaved creation is still exportable by its GLB URL,
 			// which the Forge page always knows; only a bare unknown id fails.
