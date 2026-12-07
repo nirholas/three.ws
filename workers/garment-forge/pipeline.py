@@ -27,6 +27,8 @@ from google.api_core.exceptions import NotFound, PreconditionFailed
 from google.cloud import storage
 from PIL import Image
 
+import job_queue
+
 log = logging.getLogger("garment-forge.pipeline")
 
 VERTEX_MODEL = os.environ.get("VERTEX_IMAGEN_MODEL", "gemini-2.5-flash-image")
@@ -313,10 +315,12 @@ def _try_make_public(blob: storage.Blob) -> None:
                     blob.name, exc)
 
 
-def publish(bucket: storage.Bucket, slot: str, garment_id: str, version: int,
-            glb_bytes: bytes, manifest: dict, thumb_bytes: bytes) -> dict:
-    """Write the immutable v<n> directory and append to the catalog."""
-    prefix = f"garments/{slot}/{garment_id}/v{version}"
+def stage_files(bucket: storage.Bucket, slot: str, garment_id: str, version: int,
+                glb_bytes: bytes, manifest: dict, thumb_bytes: bytes) -> dict:
+    """Write the immutable v<n> directory WITHOUT listing it. The files are
+    public so the review page can put the garment on an avatar; the catalog,
+    which is what the closet and every picker read, does not offer it."""
+    prefix = garment_prefix(slot, garment_id, version)
     uploads = [
         (f"{prefix}/garment.glb", glb_bytes, "model/gltf-binary"),
         (f"{prefix}/manifest.json", json.dumps(manifest, indent=2).encode(),
@@ -328,8 +332,6 @@ def publish(bucket: storage.Bucket, slot: str, garment_id: str, version: int,
         blob.cache_control = "public, max-age=31536000, immutable"
         blob.upload_from_string(data, content_type=ctype)
         _try_make_public(blob)
-
-    append_to_catalog(bucket, manifest)
     base = f"https://storage.googleapis.com/{bucket.name}/{prefix}"
     return {
         "glb_url": f"{base}/garment.glb",
@@ -338,10 +340,36 @@ def publish(bucket: storage.Bucket, slot: str, garment_id: str, version: int,
     }
 
 
-def append_to_catalog(bucket: storage.Bucket, manifest: dict,
-                      attempts: int = 6) -> None:
-    """Append one manifest to garments/catalog.json with an optimistic
-    generation-match loop, so concurrent publishes never lose entries."""
+def garment_prefix(slot: str, garment_id: str, version: int) -> str:
+    return f"garments/{slot}/{garment_id}/v{version}"
+
+
+def publish(bucket: storage.Bucket, slot: str, garment_id: str, version: int,
+            glb_bytes: bytes, manifest: dict, thumb_bytes: bytes) -> dict:
+    """Write the immutable v<n> directory and list it in the catalog at once
+    (publish="auto": the seed batch and operator scripts)."""
+    urls = stage_files(bucket, slot, garment_id, version, glb_bytes, manifest,
+                       thumb_bytes)
+    append_to_catalog(bucket, manifest)
+    return urls
+
+
+def delete_staged(bucket: storage.Bucket, slot: str, garment_id: str,
+                  version: int) -> None:
+    """Remove a staged garment's files. Only ever called for a garment the
+    catalog does not list, so no avatar can be wearing it."""
+    prefix = garment_prefix(slot, garment_id, version)
+    for name in ("garment.glb", "manifest.json", "thumb.webp"):
+        try:
+            bucket.blob(f"{prefix}/{name}").delete()
+        except NotFound:
+            pass
+
+
+def mutate_catalog(bucket: storage.Bucket, edit, attempts: int = 6) -> None:
+    """Apply `edit(catalog) -> catalog` to garments/catalog.json under an
+    optimistic generation-match loop, so concurrent publishes and removals
+    never lose each other's entries."""
     blob_name = "garments/catalog.json"
     for attempt in range(attempts):
         blob = bucket.blob(blob_name)
@@ -354,19 +382,33 @@ def append_to_catalog(bucket: storage.Bucket, manifest: dict,
         except NotFound:
             generation = 0
             catalog = []
-        catalog.append(manifest)
         blob.cache_control = "public, max-age=60"
         try:
             blob.upload_from_string(
-                json.dumps(catalog, indent=2), content_type="application/json",
+                json.dumps(edit(catalog), indent=2), content_type="application/json",
                 if_generation_match=generation,
             )
             _try_make_public(blob)
             return
         except PreconditionFailed:
-            log.info("catalog append raced (attempt %d), retrying", attempt + 1)
+            log.info("catalog write raced (attempt %d), retrying", attempt + 1)
             time.sleep(0.5 * (attempt + 1))
-    raise RuntimeError(f"catalog append lost {attempts} generation races")
+    raise RuntimeError(f"catalog write lost {attempts} generation races")
+
+
+def append_to_catalog(bucket: storage.Bucket, manifest: dict,
+                      attempts: int = 6) -> None:
+    """List one manifest in garments/catalog.json (once, however often asked)."""
+    mutate_catalog(bucket, lambda c: job_queue.catalog_add(c, manifest), attempts)
+
+
+def remove_from_catalog(bucket: storage.Bucket, slot: str, garment_id: str,
+                        version: int, attempts: int = 6) -> None:
+    """Unlist one slot/id/version. Its files stay: an avatar already wearing
+    the garment keeps it, but no picker offers it again."""
+    mutate_catalog(
+        bucket, lambda c: job_queue.catalog_remove(c, slot, garment_id, version),
+        attempts)
 
 
 def next_version(bucket: storage.Bucket, slot: str, garment_id: str) -> int:

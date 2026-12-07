@@ -10,16 +10,27 @@ model itself, so this service runs on plain CPU:
          ─→ compose with the canonical reference body (parametric-base)
          ─→ model-rig (Make-It-Animatable: skeleton + skin weights with
             full-body context)
-         ─→ strip the reference body, canonicalize bones, validate the 6
-            manifest rules, publish to GCS + garments/catalog.json
+         ─→ strip the reference body, canonicalize bones, fit-check the
+            garment against its slot (bind coverage, the regions its weight
+            lands on, triangle and texture budget) and the manifest rules
+         ─→ publish="auto": write to GCS and list in garments/catalog.json
+            publish="manual": write to GCS and STOP; the person who asked
+            reviews it worn on an avatar and lists it with /publish
 
 API contract (same wire shape as workers/avatar-reconstruction/main.py):
 
-  POST /generate   { prompt, slot, tier?, yaw_deg? }
+  POST /generate   { prompt, slot, tier?, yaw_deg?, publish?, requester? }
                 →  202 { job_id, status: "queued" }
-  GET  /jobs/:id → { job_id, status, stage, glb_url?, manifest_url?,
-                     thumb_url?, coverage?, occludes?, error?, updated_at }
+  GET  /jobs/:id → { job_id, status, stage, published, glb_url?,
+                     manifest_url?, thumb_url?, coverage?, occludes?, error?,
+                     updated_at }
+  POST /jobs/:id/publish    { requester }  list a staged garment
+  POST /jobs/:id/discard    { requester }  delete a staged garment's files
+  POST /jobs/:id/unpublish  { requester }  unlist a published garment
   GET  /health   → { ok, refbody_loaded, mesh_backends, rig_url }
+
+A garment that fails a fit check fails its job at the validate stage and is
+never written anywhere public: staging and listing both come after it.
 
 Job state is persisted to a durable GCS blob on every transition (the same
 pattern as the hunyuan 2.1 worker): a POST and a later poll that land on
@@ -51,7 +62,7 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import BackgroundTasks, FastAPI, Header, HTTPException
 from google.api_core.exceptions import NotFound, PreconditionFailed
@@ -200,7 +211,7 @@ def _require_api_key(authorization: str) -> None:
 
 
 def _run_stages(job_id: str, prompt: str, slot: str, tier: str,
-                yaw_deg: float, progress) -> dict:
+                yaw_deg: float, progress, publish_mode: str = "auto") -> dict:
     """The blocking pipeline; runs in a worker thread. `progress(stage)`
     persists the stage transition so pollers watch the job move."""
     progress("image")
@@ -217,10 +228,14 @@ def _run_stages(job_id: str, prompt: str, slot: str, tier: str,
     rigged = pipeline.rig_composite(composite, RIG_URL, API_KEY, _bucket, job_id)
 
     progress("extract")
-    garment_bytes = garment_glb.extract_garment(rigged)
+    garment_bytes = garment_glb.extract_garment(rigged, slot=slot)
 
     progress("validate")
     stats = garment_glb.skin_stats(garment_bytes)
+    # The slot fit check: weight on the bones the slot hangs from, and a mesh
+    # within the slot's triangle budget. Raises, failing the job here, before
+    # anything is written where the public can see it.
+    garment_glb.assert_slot_fit(stats, slot)
     occludes = garment_glb.derive_occludes(stats["bone_mass"], stats["total_mass"],
                                            slot=slot)
     bones = garment_glb.weighted_bones(stats["bone_mass"], stats["total_mass"])
@@ -248,12 +263,20 @@ def _run_stages(job_id: str, prompt: str, slot: str, tier: str,
         raise RuntimeError("manifest validation failed: "
                            + "; ".join(verdict["failures"]))
 
-    progress("publish")
     thumb = pipeline.make_thumbnail(image_bytes)
-    urls = pipeline.publish(_publish_bucket, slot, garment_id, version,
-                            garment_bytes, manifest, thumb)
+    if publish_mode == "manual":
+        progress("save")
+        urls = pipeline.stage_files(_publish_bucket, slot, garment_id, version,
+                                    garment_bytes, manifest, thumb)
+    else:
+        progress("publish")
+        urls = pipeline.publish(_publish_bucket, slot, garment_id, version,
+                                garment_bytes, manifest, thumb)
     return {
         **urls,
+        "published": publish_mode != "manual",
+        # Kept on the record so /publish lists exactly what was reviewed.
+        "manifest": manifest,
         "garment_id": garment_id,
         "version": version,
         "coverage": round(verdict["coverage"], 4),
@@ -280,6 +303,7 @@ async def _drive_job(job_id: str) -> None:
             job.get("slot", ""),
             job.get("tier", "high"),
             float(job.get("yaw_deg", GARMENT_YAW_DEG)),
+            job.get("publish", "auto"),
         )
     # Slot is free again: drain any backlog left by a reclaimed instance
     # without waiting for the next sweep tick.
@@ -298,7 +322,7 @@ async def _drive_next() -> None:
 
 
 async def _process_job(job_id: str, prompt: str, slot: str, tier: str,
-                       yaw_deg: float) -> None:
+                       yaw_deg: float, publish_mode: str = "auto") -> None:
     """Run the pipeline for an ALREADY CLAIMED job. Callers hold the
     semaphore slot; this function owns only the stage progression."""
     loop = asyncio.get_event_loop()
@@ -316,7 +340,8 @@ async def _process_job(job_id: str, prompt: str, slot: str, tier: str,
 
     try:
         result = await loop.run_in_executor(
-            None, _run_stages, job_id, prompt, slot, tier, yaw_deg, progress)
+            None, _run_stages, job_id, prompt, slot, tier, yaw_deg, progress,
+            publish_mode)
         await _update_job(job_id, status="done", stage="done",
                           elapsed_ms=int((time.time() - t0) * 1000), **result)
         log.info("[%s] done in %.1fs → %s (coverage %.3f)",
@@ -336,6 +361,10 @@ class GenerateRequest(BaseModel):
     tier: str = "high"
     yaw_deg: float | None = None
     job_id: str | None = None
+    # "auto" lists the garment the moment it passes its checks (the seed batch
+    # and operator scripts); "manual" stages it for `requester` to review.
+    publish: Literal["auto", "manual"] = "auto"
+    requester: str | None = Field(None, min_length=1, max_length=128)
 
 
 @app.post("/generate", status_code=202)
@@ -348,6 +377,10 @@ async def generate(
     if body.slot not in GARMENT_SLOTS:
         raise HTTPException(status_code=422,
                             detail=f"slot must be one of {list(GARMENT_SLOTS)}")
+    if body.publish == "manual" and not body.requester:
+        raise HTTPException(status_code=422,
+                            detail="a staged (publish=manual) garment needs a requester "
+                                   "who can review and publish it")
     job_id = body.job_id or str(uuid.uuid4())
     # The record carries everything the pipeline needs, so ANY instance can
     # drive this job later: submission and execution are decoupled on purpose.
@@ -355,6 +388,7 @@ async def generate(
         job_id, status="queued", stage="queued", attempts=0,
         prompt=body.prompt, slot=body.slot, tier=body.tier,
         yaw_deg=body.yaw_deg if body.yaw_deg is not None else GARMENT_YAW_DEG,
+        publish=body.publish, requester=body.requester,
     )
     background_tasks.add_task(_drive_job, job_id)
     return {"job_id": job_id, "status": "queued"}
@@ -400,23 +434,75 @@ async def _fail_if_stale(job: dict) -> dict:
     )
 
 
-@app.get("/jobs/{job_id}")
-async def get_job(job_id: str, authorization: str = Header(...)) -> dict:
-    _require_api_key(authorization)
-    job = _jobs.get(job_id)
-    if job is not None:
-        return await _fail_if_stale(job)
+async def _read_job(job_id: str) -> dict:
+    """The current record: the durable GCS copy, unless this instance holds a
+    newer one. Always read, because another instance may be driving the job or
+    may have published it (job_queue.fresher_record)."""
+    cached = _jobs.get(job_id)
     loop = asyncio.get_event_loop()
     try:
         data = await loop.run_in_executor(None, _job_blob(job_id).download_as_bytes)
+        durable = json.loads(data)
     except NotFound:
-        raise HTTPException(status_code=404, detail="job not found")
+        if cached is None:
+            raise HTTPException(status_code=404, detail="job not found")
+        durable = None
     except Exception as exc:
-        raise HTTPException(status_code=502,
-                            detail=safe_error(exc, context="job lookup")) from exc
-    job = json.loads(data)
+        if cached is None:
+            raise HTTPException(status_code=502,
+                                detail=safe_error(exc, context="job lookup")) from exc
+        log.warning("[%s] job read failed, serving this instance's copy: %s", job_id, exc)
+        durable = None
+    job = job_queue.fresher_record(cached, durable)
     _jobs[job_id] = job
-    return await _fail_if_stale(job)
+    return job
+
+
+@app.get("/jobs/{job_id}")
+async def get_job(job_id: str, authorization: str = Header(...)) -> dict:
+    _require_api_key(authorization)
+    return await _fail_if_stale(await _read_job(job_id))
+
+
+class ReviewRequest(BaseModel):
+    requester: str = Field(..., min_length=1, max_length=128)
+
+
+@app.post("/jobs/{job_id}/{action}")
+async def review_job(job_id: str, action: str, body: ReviewRequest,
+                     authorization: str = Header(...)) -> dict:
+    """The requester's decision on a staged garment: list it, throw it away,
+    or take a listed one back out. Policy lives in job_queue.review_action_error."""
+    _require_api_key(authorization)
+    if action not in job_queue.REVIEW_ACTIONS:
+        raise HTTPException(status_code=404, detail="no such action")
+    job = await _read_job(job_id)
+    refusal = job_queue.review_action_error(job, action, body.requester)
+    if refusal:
+        raise HTTPException(status_code=refusal[0], detail=refusal[1])
+    slot, garment_id, version = job["slot"], job["garment_id"], int(job["version"])
+    loop = asyncio.get_event_loop()
+    try:
+        if action == "publish":
+            await loop.run_in_executor(
+                None, pipeline.append_to_catalog, _publish_bucket, job["manifest"])
+            fields = {"published": True, "removed": False,
+                      "published_at": datetime.now(timezone.utc).isoformat()}
+        elif action == "discard":
+            await loop.run_in_executor(
+                None, pipeline.delete_staged, _publish_bucket, slot, garment_id, version)
+            fields = {"discarded": True, "glb_url": None, "manifest_url": None,
+                      "thumb_url": None}
+        else:
+            await loop.run_in_executor(
+                None, pipeline.remove_from_catalog, _publish_bucket, slot,
+                garment_id, version)
+            fields = {"published": False, "removed": True}
+    except Exception as exc:  # noqa: BLE001: the catalog/GCS write is the boundary
+        raise HTTPException(status_code=502,
+                            detail=safe_error(exc, context=f"[{job_id}] {action}")) from exc
+    log.info("[%s] %s by requester (%s/%s v%d)", job_id, action, slot, garment_id, version)
+    return await _update_job(job_id, **fields)
 
 
 @app.get("/health")

@@ -12,6 +12,8 @@ Covers, in pipeline order:
   - garment extraction from a rigged composite (body stripped, buffer
     repacked, joints canonicalized, garment texture kept),
   - skin statistics / coverage / occludes derivation,
+  - the per-slot fit rules (scale, position, orientation, anchor bones,
+    triangle and texture budgets),
   - all 6 manifest validation rules, each failing for its own reason.
 """
 
@@ -31,8 +33,13 @@ from garment_glb import (
     GARMENT_PREFIX,
     MIN_BIND_COVERAGE,
     REFBODY_PREFIX,
+    SLOT_ANCHORS,
     SLOT_BOXES,
     SPEC_URI,
+    TEXTURE_MAX_PX,
+    TRIANGLE_BUDGET,
+    anchor_share,
+    assert_slot_fit,
     build_manifest,
     compose_scene,
     derive_occludes,
@@ -82,13 +89,15 @@ def _pack_floats(values) -> bytes:
     return struct.pack(f"<{len(values)}f", *values)
 
 
-def build_rigged_composite(garment_joint_weights, body_texture: bool = True) -> bytes:
+def build_rigged_composite(garment_joint_weights, body_texture: bool = True,
+                           texture_size: tuple[int, int] = (4, 4)) -> bytes:
     """A minimal rigged composite the way model-rig would emit it: a mixamorig
     joint chain, one skin, a `garment_0` mesh and a `refbody_0` mesh, both
     skinned, the garment with a real embedded texture.
 
     garment_joint_weights: list of (joint_index, weight) rows, one per garment
     vertex (3 vertices required), letting tests steer coverage/occludes.
+    texture_size: (width, height) of the garment's embedded PNG.
     """
     glb = pygltflib.GLTF2()
     blob = bytearray()
@@ -152,7 +161,7 @@ def build_rigged_composite(garment_joint_weights, body_texture: bool = True) -> 
 
     # Garment texture: a real PNG embedded in the buffer.
     png = io.BytesIO()
-    Image.new("RGB", (4, 4), (10, 200, 10)).save(png, format="PNG")
+    Image.new("RGB", texture_size, (10, 200, 10)).save(png, format="PNG")
     img_view = append_view(png.getvalue())
     glb.images.append(pygltflib.Image(bufferView=img_view, mimeType="image/png"))
     glb.samplers.append(pygltflib.Sampler())
@@ -372,6 +381,187 @@ low_stats = skin_stats(low)
 check("unresolved joints lower coverage", low_stats["coverage"] < MIN_BIND_COVERAGE,
       f"coverage={low_stats['coverage']}")
 
+# ── per-slot fit rules ──────────────────────────────────────────────────────
+# One block per slot pins the three fit rules a wearable must meet on the
+# reference body: SCALE (the fit axis lands on the slot box size, or the whole
+# mesh is contained for contain-fit slots), POSITION and ORIENTATION (centered
+# in the slot box facing +Z, hair hanging from the crown), and the ANCHOR
+# BONES (the slot's skin weight sits on the bones it hangs from).
+
+# A body plus a small marker block on its +Z face: the marker shows which way
+# the garment faces after placement.
+def _fronted_box() -> list[trimesh.Trimesh]:
+    body = trimesh.creation.box(extents=(0.40, 0.60, 0.20))
+    marker = trimesh.creation.box(extents=(0.05, 0.05, 0.05))
+    marker.apply_translation((0.0, 0.0, 0.125))
+    return [body, marker]
+
+
+# Bones each slot genuinely hangs from, and bones it never should.
+SLOT_HOME_BONE = {
+    "top": "Spine1", "outerwear": "Spine1", "bottom": "LeftUpLeg",
+    "footwear": "LeftFoot", "hair": "Head", "headwear": "Head", "glasses": "Head",
+    "accessory": "Spine2",
+}
+SLOT_WRONG_BONE = {
+    "top": "LeftFoot", "outerwear": "LeftFoot", "bottom": "Head",
+    "footwear": "Spine", "hair": "LeftUpLeg", "headwear": "Hips",
+    "glasses": "LeftFoot",
+}
+
+check("every slot has a box, an anchor rule, a triangle and a texture budget",
+      set(SLOT_BOXES) == set(SLOT_ANCHORS) == set(TRIANGLE_BUDGET) == set(TEXTURE_MAX_PX),
+      f"{sorted(SLOT_BOXES)} {sorted(SLOT_ANCHORS)}")
+
+for slot, box in SLOT_BOXES.items():
+    parts = _fronted_box()
+    place = garment_placement(parts, slot)
+    placed_parts = [m.copy() for m in parts]
+    for m in placed_parts:
+        m.apply_transform(place)
+    lo = np.min([m.bounds[0] for m in placed_parts], axis=0)
+    hi = np.max([m.bounds[1] for m in placed_parts], axis=0)
+    ext = hi - lo
+    size = np.asarray(box["size"], dtype=np.float64)
+    center = np.asarray(box["center"], dtype=np.float64)
+
+    # scale
+    if box["fit"] == "contain":
+        check(f"{slot}: contained in its box on every axis",
+              bool(np.all(ext <= size + 1e-9)) and bool(np.any(np.abs(ext - size) < 1e-9)),
+              f"ext={ext.round(4)} size={size}")
+    else:
+        axis = box["fit"]
+        check(f"{slot}: fit axis {'xyz'[axis]} scaled to the slot size",
+              abs(ext[axis] - size[axis]) < 1e-9, f"ext={ext[axis]} size={size[axis]}")
+
+    # position
+    mid = (lo + hi) / 2
+    check(f"{slot}: centered on the body midline and slot depth",
+          abs(mid[0] - center[0]) < 1e-9 and abs(mid[2] - center[2]) < 1e-9,
+          f"mid={mid.round(4)} center={center}")
+    if box.get("anchor_y") == "top":
+        check(f"{slot}: top lands on the top of its box",
+              abs(hi[1] - (center[1] + size[1] / 2)) < 1e-9, f"top={hi[1]}")
+    else:
+        check(f"{slot}: vertically centered on its box", abs(mid[1] - center[1]) < 1e-9,
+              f"mid_y={mid[1]} center_y={center[1]}")
+
+    # orientation: the front stays in front (+Z) at yaw 0, and a 180 degree
+    # yaw (the knob for a generator that renders garments from behind) turns it
+    marker_z = placed_parts[1].centroid[2]
+    check(f"{slot}: front faces +Z", marker_z > placed_parts[0].centroid[2],
+          f"marker_z={marker_z} body_z={placed_parts[0].centroid[2]}")
+    turned = garment_placement(parts, slot, yaw_deg=180.0)
+    turned_parts = [m.copy() for m in parts]
+    for m in turned_parts:
+        m.apply_transform(turned)
+    check(f"{slot}: yaw 180 turns the front to -Z",
+          turned_parts[1].centroid[2] < turned_parts[0].centroid[2])
+
+    # anchor bones
+    home = SLOT_HOME_BONE[slot]
+    ok_stats = {"bone_mass": {home: 1.0}, "total_mass": 1.0, "triangle_count": 1000}
+    check(f"{slot}: weight on {home} passes the fit check",
+          assert_slot_fit(ok_stats, slot)["ok"] is True)
+    wrong = SLOT_WRONG_BONE.get(slot)
+    if wrong is None:
+        # Accessories (bags, watches, belts, necklaces) hang from anywhere:
+        # the live catalog spreads them from LeftForeArm to Head.
+        check(f"{slot}: no anchor rule (hangs from any bone)", SLOT_ANCHORS[slot] is None)
+        anywhere = {"bone_mass": {"LeftFoot": 1.0}, "total_mass": 1.0, "triangle_count": 1000}
+        check(f"{slot}: weight anywhere passes", assert_slot_fit(anywhere, slot)["ok"] is True)
+    else:
+        bad = {"bone_mass": {wrong: 1.0}, "total_mass": 1.0, "triangle_count": 1000}
+        try:
+            assert_slot_fit(bad, slot)
+            check(f"{slot}: weight on {wrong} fails the fit check", False, "no exception raised")
+        except ValueError as exc:
+            msg = str(exc)
+            check(f"{slot}: weight on {wrong} fails the fit check",
+                  slot in msg and "0%" in msg, msg[:120])
+
+    # triangle budget
+    budget = TRIANGLE_BUDGET[slot]
+    at = {"bone_mass": {home: 1.0}, "total_mass": 1.0, "triangle_count": budget}
+    check(f"{slot}: {budget} triangles is inside the budget", assert_slot_fit(at, slot)["ok"])
+    over = dict(at, triangle_count=budget + 1)
+    try:
+        assert_slot_fit(over, slot)
+        check(f"{slot}: {budget + 1} triangles is refused", False, "no exception raised")
+    except ValueError as exc:
+        check(f"{slot}: {budget + 1} triangles is refused",
+              str(budget + 1) in str(exc) and str(budget) in str(exc), str(exc)[:120])
+
+# The anchor share counts shoulders with the torso group: a crew-neck's yoke
+# sits on the clavicles (LeftShoulder/RightShoulder carry ~7% each live), and
+# those bones belong to no body region of their own.
+share = anchor_share({"Spine": 0.8, "LeftShoulder": 0.1, "RightShoulder": 0.1}, 1.0, "top")
+check("shoulder weight counts toward a top's anchor", abs(share - 1.0) < 1e-9, f"share={share}")
+# Real measured spreads (live catalog, 2026-12-07) all pass: the loosest of
+# each slot, so the gate never rejects what already ships fine.
+LIVE_LOOSEST = {
+    "top": {"Spine": 0.338, "LeftArm": 0.245, "LeftForeArm": 0.195, "Hips": 0.113,
+            "RightShoulder": 0.042, "Neck": 0.067},
+    "outerwear": {"Spine": 0.279, "LeftArm": 0.177, "Hips": 0.142, "LeftUpLeg": 0.2,
+                  "LeftForeArm": 0.122, "RightShoulder": 0.05, "LeftLeg": 0.03},
+    "bottom": {"LeftUpLeg": 0.232, "Hips": 0.368, "LeftLeg": 0.359, "LeftFoot": 0.036,
+               "Spine": 0.005},
+    "footwear": {"LeftFoot": 0.756, "LeftLeg": 0.243, "LeftUpLeg": 0.001},
+    "hair": {"Head": 0.777, "Spine": 0.123, "LeftShoulder": 0.043, "Neck": 0.028,
+             "RightShoulder": 0.029},
+    "headwear": {"Head": 0.999, "Neck": 0.001},
+    "glasses": {"Head": 0.999, "Neck": 0.001},
+}
+for slot, mass in LIVE_LOOSEST.items():
+    st = {"bone_mass": mass, "total_mass": sum(mass.values()), "triangle_count": 40027}
+    check(f"{slot}: loosest live garment passes", assert_slot_fit(st, slot)["ok"])
+
+try:
+    assert_slot_fit({"bone_mass": {}, "total_mass": 0.0, "triangle_count": 10}, "top")
+    check("unskinned garment fails the fit check", False, "no exception raised")
+except ValueError as exc:
+    check("unskinned garment fails the fit check", "skin weight" in str(exc), str(exc))
+try:
+    assert_slot_fit(ok_stats, "cape")
+    check("unknown slot fails the fit check", False, "no exception raised")
+except ValueError as exc:
+    check("unknown slot fails the fit check", "cape" in str(exc), str(exc))
+
+# An over-budget mesh is refused at COMPOSE, before it burns rigger GPU
+# minutes: a dense sphere is ~82k triangles against the 60k glasses budget.
+dense = trimesh.creation.icosphere(subdivisions=6, radius=0.5)
+dense_scene = trimesh.Scene()
+dense_scene.add_geometry(dense, node_name="src", geom_name="src")
+try:
+    compose_scene(dense_scene.export(file_type="glb"), plain_body_glb(), "glasses")
+    check("over-budget mesh refused before rigging", False, "no exception raised")
+except ValueError as exc:
+    check("over-budget mesh refused before rigging",
+          "triangles" in str(exc) and str(TRIANGLE_BUDGET["glasses"]) in str(exc), str(exc)[:120])
+
+# Texture budget: extraction downscales an oversized garment texture to its
+# slot's cap (a pair of glasses needs no 2048 atlas) keeping the aspect, and
+# leaves a texture already within the cap byte-identical.
+def _kept_image(glb_bytes: bytes) -> Image.Image:
+    g = pygltflib.GLTF2.load_from_bytes(glb_bytes)
+    view = g.bufferViews[g.images[0].bufferView]
+    data = bytes(g.binary_blob()[view.byteOffset:view.byteOffset + view.byteLength])
+    return Image.open(io.BytesIO(data)), g.images[0].mimeType, data
+
+big = build_rigged_composite([(1, 1.0), (1, 1.0), (1, 1.0)], texture_size=(2048, 1024))
+small_img, small_mime, _ = _kept_image(extract_garment(big, slot="glasses"))
+cap = TEXTURE_MAX_PX["glasses"]
+check("glasses texture downscaled to its cap", small_img.size == (cap, cap // 2),
+      f"size={small_img.size}")
+check("downscaled texture keeps its format", small_mime == "image/png" and small_img.format == "PNG",
+      f"{small_mime} {small_img.format}")
+top_img, _, _ = _kept_image(extract_garment(big, slot="top"))
+check("top keeps a 2048 texture", top_img.size == (2048, 1024), f"size={top_img.size}")
+_, _, raw_before = _kept_image(big)
+_, _, raw_after = _kept_image(extract_garment(big))
+check("no slot: texture bytes untouched", raw_before == raw_after)
+
 # ── manifest validation ─────────────────────────────────────────────────────
 
 manifest = build_manifest(
@@ -400,5 +590,76 @@ check("rule 6 rejects non-commercial license", not validate_manifest(bad, garmen
 # ── slug ────────────────────────────────────────────────────────────────────
 
 check("slugify", slugify("A White Oxford Shirt, long sleeves!") == "a-white-oxford-shirt-long")
+
+# ── the fit check gates publishing ──────────────────────────────────────────
+# Drive the worker's real stage runner (main._run_stages) with the GPU and
+# storage calls replaced by recorders, and the rigger returning a composite
+# whose garment weight sits on the wrong bones for its slot. The job must fail
+# at validate, and nothing may be staged or published. A fitting garment on
+# the same path does reach staging, so the gate is the only difference.
+import os  # noqa: E402
+import types  # noqa: E402
+
+for key, value in {"API_KEY": "test-key", "GCS_BUCKET": "test-jobs",
+                   "PUBLISH_BUCKET": "test-garments",
+                   "MESH_WORKER_URLS": "https://model-hunyuan3d-21.example",
+                   "RIG_URL": "https://model-rig.example"}.items():
+    os.environ.setdefault(key, value)
+import main  # noqa: E402
+
+writes: list[str] = []
+stages: list[str] = []
+thumb_png = io.BytesIO()
+Image.new("RGB", (8, 8), (40, 40, 40)).save(thumb_png, format="PNG")
+real_pipeline = {name: getattr(main.pipeline, name) for name in (
+    "generate_reference_image", "generate_mesh", "rig_composite", "next_version",
+    "make_thumbnail", "stage_files", "publish")}
+real_compose = main.garment_glb.compose_scene
+real_publish_bucket = main._publish_bucket
+
+
+def _run(slot: str, rigged_rows, publish_mode: str):
+    writes.clear()
+    stages.clear()
+    main.pipeline.generate_reference_image = lambda prompt, s: (thumb_png.getvalue(), "test-image")
+    main.pipeline.generate_mesh = lambda image, urls, key, tier=None: (b"mesh", "hunyuan3d-2.1")
+    main.garment_glb.compose_scene = lambda mesh, body, s, yaw=0.0: b"composite"
+    main.pipeline.rig_composite = lambda composite, url, key, bucket, job_id: \
+        build_rigged_composite(rigged_rows)
+    main.pipeline.next_version = lambda bucket, s, gid: 1
+    main.pipeline.make_thumbnail = lambda image: b"thumb"
+    main._publish_bucket = types.SimpleNamespace(name="test-garments")
+
+    def _record(kind):
+        def write(bucket, s, gid, version, glb_bytes, manifest, thumb):
+            writes.append(kind)
+            return {"glb_url": "g", "manifest_url": "m", "thumb_url": "t"}
+        return write
+    main.pipeline.stage_files = _record("stage")
+    main.pipeline.publish = _record("publish")
+    return main._run_stages("abcdef123456", "a test garment", slot, "standard", 0.0,
+                            stages.append, publish_mode=publish_mode)
+
+
+try:
+    for mode in ("manual", "auto"):
+        try:
+            # Footwear skinned onto the Spine: rigged fine, fits nowhere near the feet.
+            _run("footwear", [(1, 1.0), (1, 1.0), (1, 1.0)], mode)
+            check(f"misfit footwear fails its job ({mode})", False, "no exception raised")
+        except ValueError as exc:
+            check(f"misfit footwear fails its job ({mode})", "footwear" in str(exc), str(exc)[:120])
+        check(f"misfit garment is never staged or published ({mode})", writes == [], str(writes))
+        check(f"misfit garment stops at validate ({mode})", stages[-1] == "validate", str(stages))
+
+    fitted = _run("top", [(1, 1.0), (1, 1.0), (2, 1.0)], "manual")
+    check("fitting top reaches staging", writes == ["stage"] and fitted["published"] is False,
+          f"{writes} {fitted.get('published')}")
+    check("staging stage is reported as save", stages[-1] == "save", str(stages))
+finally:
+    for name, fn in real_pipeline.items():
+        setattr(main.pipeline, name, fn)
+    main.garment_glb.compose_scene = real_compose
+    main._publish_bucket = real_publish_bucket
 
 print(f"\nall {PASS} checks passed")

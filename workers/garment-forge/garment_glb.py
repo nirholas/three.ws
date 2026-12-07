@@ -12,11 +12,16 @@ The pipeline (main.py) composes these into:
                         the reference body, canonicalizes bone names, and
                         repacks the binary buffer so none of the body's
                         geometry or textures ship inside the published asset.
+                        Textures over the slot's TEXTURE_MAX_PX are downscaled.
   3. skin_stats()       weight mass per canonical bone + bind coverage: the
                         number attachGarment() (src/avatar-garment.js) will
                         gate on at runtime.
-  4. derive_occludes()  REGION_BONES weight mass → `occludes` declaration.
-  5. validate_manifest() the 6 validation rules from specs/GARMENT_MANIFEST.md.
+  4. assert_slot_fit()  the slot fit check: skin weight on the bones the slot
+                        hangs from (SLOT_ANCHORS), triangles within
+                        TRIANGLE_BUDGET. A garment that fails is never staged
+                        or published.
+  5. derive_occludes()  REGION_BONES weight mass → `occludes` declaration.
+  6. validate_manifest() the 6 validation rules from specs/GARMENT_MANIFEST.md.
 
 Geometry constants (slot boxes) are measured against the reference body baked
 into this worker's image: public/avatars/parametric-base.glb, an A-pose,
@@ -32,6 +37,7 @@ import re
 import numpy as np
 import pygltflib
 import trimesh
+from PIL import Image
 
 from canonical_bones import (
     BODY_REGIONS,
@@ -141,6 +147,57 @@ SLOT_BOXES = {
 # Where each foot's center sits on the reference body (x), for snapping a
 # placed shoe pair onto the actual stance. Measured with the box numbers above.
 FOOT_CENTERS_X = (-0.222, 0.222)
+
+# ── Slot fit check ──────────────────────────────────────────────────────────
+# Where a garment's skin weight must land for it to be worn, per slot: the
+# body regions it hangs from and the share of total weight they must carry.
+# The rigger predicts weights from where the mesh sits on the reference body,
+# so this is the check that the placement, the orientation and the bind all
+# came out right together: a shoe rendered upside down or a hat that slid to
+# the shoulders rigs "fine" yet carries its weight on the wrong bones.
+# "shoulders" is LeftShoulder/RightShoulder: the clavicles belong to no body
+# region of their own, and a crew-neck's yoke carries ~7% of its weight there.
+#
+# Calibrated on every garment in the live catalog (58, measured 2026-12-07):
+# the loosest real spreads are top 0.996, outerwear 0.979, bottom 0.987, feet
+# 0.756 of a shoe, scalp 0.999 of a cap or glasses and 0.777 of shoulder-length
+# hair (the rest drapes on the back). Each threshold sits below the loosest
+# real garment and far above what a misplaced one carries. Accessories (bags,
+# watches, belts, necklaces) hang from anywhere, wrist to head, so they have
+# no anchor rule.
+_TORSO_GROUP = ("torso", "shoulders", "upperArms", "lowerArms", "neck", "hips", "upperLegs")
+SLOT_ANCHORS: dict[str, tuple[tuple[str, ...], float] | None] = {
+    "top":       (_TORSO_GROUP, 0.85),
+    "outerwear": (_TORSO_GROUP, 0.85),
+    "bottom":    (("hips", "upperLegs", "lowerLegs", "feet"), 0.85),
+    "footwear":  (("feet",), 0.60),
+    "hair":      (("scalp",), 0.60),
+    "headwear":  (("scalp",), 0.90),
+    "glasses":   (("scalp",), 0.90),
+    "accessory": None,
+}
+_SHOULDER_BONES = ("LeftShoulder", "RightShoulder")
+
+# Triangle ceiling per slot, for a mesh that will be worn on a real-time avatar
+# alongside up to eight other pieces. The production mesh lane ships ~40k
+# (every live garment is 40,000 to 40,027), so these leave headroom while
+# refusing a runaway mesh instead of shipping it. Checked at compose (before
+# the rigger spends GPU minutes on it) and again on the extracted garment.
+TRIANGLE_BUDGET = {
+    "top": 100_000, "outerwear": 100_000, "bottom": 100_000,
+    "footwear": 60_000, "hair": 60_000, "headwear": 60_000,
+    "glasses": 60_000, "accessory": 60_000,
+}
+
+# Longest side, in pixels, of any texture a slot ships. Body garments keep the
+# generator's 2048 atlas; small pieces (a pair of glasses, a cap, a watch)
+# cover a fraction of the screen and ship 1024, a quarter of the texture
+# memory. Live garments all carry two 2048 PNGs (2.2 to 8.5 MB per GLB).
+TEXTURE_MAX_PX = {
+    "top": 2048, "outerwear": 2048, "bottom": 2048,
+    "footwear": 1024, "hair": 1024, "headwear": 1024,
+    "glasses": 1024, "accessory": 1024,
+}
 
 GARMENT_PREFIX = "garment"
 REFBODY_PREFIX = "refbody"
@@ -268,6 +325,11 @@ def compose_scene(garment_bytes: bytes, refbody_bytes: bytes, slot: str,
     garment = _scene_meshes(garment_bytes)
     body = _scene_meshes(refbody_bytes)
 
+    triangles = sum(len(m.faces) for m in garment)
+    if triangles > TRIANGLE_BUDGET[slot]:
+        raise ValueError(
+            f"generated {slot} mesh has {triangles} triangles, over the "
+            f"{TRIANGLE_BUDGET[slot]} triangle budget for its slot; regenerate.")
     placement = garment_placement(garment, slot, yaw_deg)
     # Fail here, before a malformed mesh burns GPU minutes in the rigger and
     # lands in the public catalog.
@@ -369,12 +431,38 @@ def _material_texture_slots(material) -> list:
 # Garment extraction (strip reference body + repack)
 # ────────────────────────────────────────────────────────────────────────────
 
-def extract_garment(rigged_bytes: bytes, keep_prefix: str = GARMENT_PREFIX) -> bytes:
+def _fit_texture(data: bytes, mime: str | None, max_px: int | None) -> bytes:
+    """An embedded texture no larger than `max_px` on its longest side, in its
+    own format. Within the cap (or no cap, or a format Pillow cannot write
+    back) the bytes pass through untouched."""
+    if not max_px:
+        return data
+    fmt = {"image/png": "PNG", "image/jpeg": "JPEG", "image/webp": "WEBP"}.get(mime or "")
+    if fmt is None:
+        return data
+    img = Image.open(io.BytesIO(data))
+    if max(img.size) <= max_px:
+        return data
+    ratio = max_px / max(img.size)
+    size = (max(1, round(img.size[0] * ratio)), max(1, round(img.size[1] * ratio)))
+    out = io.BytesIO()
+    resized = img.resize(size, Image.LANCZOS)
+    if fmt == "JPEG":
+        resized.convert("RGB").save(out, format=fmt, quality=92)
+    else:
+        resized.save(out, format=fmt)
+    return out.getvalue()
+
+
+def extract_garment(rigged_bytes: bytes, keep_prefix: str = GARMENT_PREFIX,
+                    slot: str | None = None) -> bytes:
     """From a rigged composite GLB, keep only the garment meshes, the skeleton
     and its skin, and the resources they reference. Joint node names are
     canonicalized (mixamorig:LeftArm → LeftArm). The binary buffer is rebuilt
     from scratch so none of the reference body's geometry or textures survive
-    into the published asset."""
+    into the published asset. Given a slot, embedded textures larger than its
+    TEXTURE_MAX_PX are downscaled on the way through."""
+    max_px = TEXTURE_MAX_PX.get(slot) if slot else None
     glb = pygltflib.GLTF2.load_from_bytes(rigged_bytes)
     blob = glb.binary_blob() or b""
 
@@ -460,7 +548,8 @@ def extract_garment(rigged_bytes: bytes, keep_prefix: str = GARMENT_PREFIX) -> b
         if img.bufferView is not None:
             bv = glb.bufferViews[img.bufferView]
             start = bv.byteOffset or 0
-            clone.bufferView = _append_view(bytes(blob[start:start + bv.byteLength]))
+            clone.bufferView = _append_view(_fit_texture(
+                bytes(blob[start:start + bv.byteLength]), img.mimeType, max_px))
         elif img.uri:
             clone.uri = img.uri
         image_remap[old_idx] = len(new_images)
@@ -623,6 +712,54 @@ def skin_stats(glb_bytes: bytes) -> dict:
         "unresolved_mass": unresolved_mass,
         "triangle_count": triangles,
     }
+
+
+def anchor_share(bone_mass: dict[str, float], total_mass: float, slot: str) -> float:
+    """Share of the garment's skin weight on the regions its slot hangs from
+    (SLOT_ANCHORS), with the shoulder bones counted as "shoulders". A slot
+    with no anchor rule counts every bone."""
+    if total_mass <= 0:
+        return 0.0
+    rule = SLOT_ANCHORS[slot]
+    if rule is None:
+        return 1.0
+    regions = set(rule[0])
+    held = 0.0
+    for bone, mass in bone_mass.items():
+        region = "shoulders" if bone in _SHOULDER_BONES else region_of_bone(bone)
+        if region in regions:
+            held += mass
+    return held / total_mass
+
+
+def assert_slot_fit(stats: dict, slot: str) -> dict:
+    """The slot fit check on a rigged garment's skin_stats(): its weight sits
+    on the bones its slot hangs from, and its triangles fit the slot budget.
+
+    Returns {ok, anchor_share, triangle_count} or raises ValueError with the
+    measurement. Called before the garment is written anywhere public, so a
+    garment that fails it is never staged or published.
+    """
+    if slot not in SLOT_ANCHORS:
+        raise ValueError(f"unknown slot: {slot}")
+    if stats.get("total_mass", 0.0) <= 0:
+        raise ValueError(f"generated {slot} carries no skin weight: rigging did not bind it")
+    triangles = int(stats.get("triangle_count", 0))
+    budget = TRIANGLE_BUDGET[slot]
+    if triangles > budget:
+        raise ValueError(
+            f"generated {slot} has {triangles} triangles, over the {budget} "
+            "triangle budget for its slot; regenerate.")
+    share = anchor_share(stats["bone_mass"], stats["total_mass"], slot)
+    rule = SLOT_ANCHORS[slot]
+    if rule is not None and share < rule[1]:
+        regions, needed = rule
+        raise ValueError(
+            f"generated {slot} does not sit where a {slot} is worn: {share:.0%} of "
+            f"its skin weight is on {'/'.join(regions)}, it needs at least "
+            f"{needed:.0%}. The mesh was placed or oriented wrong for its slot; "
+            "regenerate.")
+    return {"ok": True, "anchor_share": share, "triangle_count": triangles}
 
 
 def derive_occludes(bone_mass: dict[str, float], total_mass: float,

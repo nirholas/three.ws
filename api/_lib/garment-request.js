@@ -302,6 +302,12 @@ export function describeGarmentFailure(job) {
 				message: `Fitting a skeleton to the garment failed. ${nothing} Try again in a few minutes${refNote}.`,
 				ref,
 			};
+		case 'save':
+			return {
+				code: 'save_failed',
+				message: `The garment was made and passed its fit check, but saving it for your review failed. ${nothing} Try again${refNote}.`,
+				ref,
+			};
 		case 'publish':
 			return {
 				code: 'publish_failed',

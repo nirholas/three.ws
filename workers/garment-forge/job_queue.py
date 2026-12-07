@@ -83,3 +83,90 @@ def stale_action(job: dict, now: datetime, stale_s: float,
     if age is not None and age <= stale_s:
         return None
     return "requeue" if int(job.get("attempts", 0)) < max_attempts else "fail"
+
+
+# ── Staged review ───────────────────────────────────────────────────────────
+# A garment generated for a person (publish="manual") is STAGED when it passes
+# its fit checks: its files are written under garments/<slot>/<id>/v<n>/ so the
+# review page can put it on an avatar, but garments/catalog.json does not list
+# it. Only that person moves it on: publish lists it, discard deletes the staged
+# files, unpublish takes a listed garment back out of the catalog. The person is
+# `requester`; `owner` is the instance that claimed the job (claim_fields) and
+# never counts as a person.
+
+REVIEW_ACTIONS = ("publish", "discard", "unpublish")
+
+
+def is_published(job: dict) -> bool:
+    """True when the garment is listed in the catalog. A finished record with
+    no `published` field predates staging, when every finished garment was
+    listed the moment it was made."""
+    return (job.get("status") == "done"
+            and job.get("published") is not False
+            and not job.get("discarded"))
+
+
+def review_action_error(job: dict, action: str,
+                        requester: str | None) -> tuple[int, str] | None:
+    """Why `requester` may not apply `action` to this job, as (HTTP status,
+    detail), or None when the action may run."""
+    if action not in REVIEW_ACTIONS:
+        return 400, f"action must be one of {list(REVIEW_ACTIONS)}"
+    owner = job.get("requester")
+    if not requester or not owner or requester != owner:
+        return 403, "only the person who asked for this garment may change it"
+    if job.get("status") != "done":
+        return 409, f"the garment is {job.get('status')}, not finished"
+    if job.get("discarded"):
+        return 409, "the garment was discarded"
+    listed = is_published(job)
+    if action == "publish":
+        if listed:
+            return 409, "the garment is already in the wardrobe"
+        if not isinstance(job.get("manifest"), dict):
+            return 409, "the staged garment has no manifest to list"
+    if action == "discard" and listed:
+        return 409, "the garment is in the wardrobe; unpublish it instead"
+    if action == "unpublish" and not listed:
+        return 409, "the garment is not in the wardrobe"
+    return None
+
+
+def _same_entry(entry: dict, slot: str, garment_id: str, version: int) -> bool:
+    return (entry.get("slot") == slot and entry.get("id") == garment_id
+            and int(entry.get("version", 0)) == int(version))
+
+
+def catalog_add(catalog: list, manifest: dict) -> list:
+    """The catalog with `manifest` listed once. A retried publish (the catalog
+    write raced, or the caller timed out and asked again) never duplicates."""
+    if any(_same_entry(e, manifest.get("slot"), manifest.get("id"),
+                       manifest.get("version", 0)) for e in catalog):
+        return list(catalog)
+    return [*catalog, manifest]
+
+
+def catalog_remove(catalog: list, slot: str, garment_id: str,
+                   version: int) -> list:
+    """The catalog without that one slot/id/version entry."""
+    return [e for e in catalog if not _same_entry(e, slot, garment_id, version)]
+
+
+def fresher_record(cached: dict | None, durable: dict | None) -> dict | None:
+    """The copy of a job record a poll should serve: whichever advanced last.
+    Another instance may be driving the job, or may have published it, so the
+    durable GCS copy wins unless this instance's own copy is newer (a write
+    that has not landed in the read yet). An undateable copy never wins over a
+    dated one."""
+    if durable is None:
+        return cached
+    if cached is None:
+        return durable
+    now = datetime.now(timezone.utc)
+    durable_age = _age_seconds(durable, now)
+    cached_age = _age_seconds(cached, now)
+    if durable_age is None:
+        return cached if cached_age is not None else durable
+    if cached_age is None:
+        return durable
+    return durable if durable_age <= cached_age else cached

@@ -286,6 +286,14 @@ describe('GET /api/garment-forge?job=: every end state reads honestly', () => {
 		expect(r.body.published).toBe(false);
 	});
 
+	it('a failure while saving the reviewed result says the garment was made but not saved', async () => {
+		worker.jobs[JOB] = { job_id: JOB, status: 'failed', stage: 'save', error: 'internal error (ref 9a8b7c6d5e4f)' };
+		const r = await poll();
+		expect(r.body.error_code).toBe('save_failed');
+		expect(r.body.error).toMatch(/saving it for your review failed/);
+		expect(r.body.error).toMatch(/9a8b7c6d5e4f/);
+	});
+
 	it('a refused description asks for a rephrase', async () => {
 		worker.jobs[JOB] = {
 			job_id: JOB, status: 'failed', stage: 'image',

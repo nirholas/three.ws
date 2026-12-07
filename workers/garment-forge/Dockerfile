@@ -26,7 +26,8 @@ COPY test_reference_image.py /app/test_reference_image.py
 COPY assets/ /app/assets/
 
 # Build-time guard: the pure glTF pipeline (compose → extract → stats →
-# validate) must pass its unit suite or the image does not ship.
+# validate), the per-slot fit rules, and the rule that a garment failing its
+# fit check is never staged or published must pass or the image does not ship.
 RUN python /app/test_garment_glb.py
 
 # Build-time guard: the durable job-queue policy (who may claim a job, and what
