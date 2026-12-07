@@ -152,4 +152,5 @@
 	.mn-stat { padding: 12px; }
 	.mn-manage { flex-wrap: wrap; }
 	.mn-vis { flex: 1 1 100%; }
+	.mn-manage .mn-action { flex: 1 1 0; padding-inline: 6px; }
 }
