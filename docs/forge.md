@@ -346,7 +346,7 @@ with 2K color and normal maps and a 1K ORM map. The HUD prints those counts and
 4. Optionally open the quality controls and pick a tier (Draft, Standard, High) and an engine. The default engine carries a **FREE** pill. Down lanes are disabled with the reason shown.
 5. Click Generate. The wait line shows the real elapsed time and what the engine that is serving your job usually takes (see [The wait](#states-and-limits) under States and limits).
 6. When the model lands, orbit it in the viewer, view it in AR, download it in any of seven formats (see [Download formats](#download-formats)), or run the post-generation tools (stylize, optimize with in-browser repair, smoothing and decimation (see [Mesh tools](#mesh-tools-repair-smooth-decimate)), Game-Ready retopology, split). Send it to a 3D printer from the format menu's slicer rows (see [Open in a slicer](#open-in-a-3d-printing-slicer)). Press `R` (or click **Reel**) to render a shareable video and stills of it without leaving the page.
-7. Keep going on the same result: **Rig for animation** adds a humanoid skeleton (POST `/api/forge?action=rig`) and hands off to Pose Studio or IRL placement; **Restyle materials** re-skins the surface and never the shape: 15 preset looks in two groups (finish: glossy, satin, matte, lacquer, metallic paint, velvet; material: clay, glazed ceramic, chrome, gold, copper, brushed steel, glass, neon, holographic) apply instantly in the browser by rewriting only the glTF material JSON, so geometry, UVs and textures stay byte-identical. Every look is a history step you can return to, **Back to original** restores the source, and both the page download and **Download this look** save exactly what is on screen. A free-text instruction (3 to 300 characters) runs AI restyle via `/api/material-studio` with a live elapsed time and Cancel; a request that would change the shape ("make it voxel", "bigger ears") points you at Stylize, Iterate, Refine or Optimize instead, and a down provider says so plainly and offers the presets; **Iterate** makes a shape-changing edit from a plain-language instruction ("make the helmet red", "add a backpack") via `/api/forge-iterate` (the same conversational core the `refine_model` MCP tool uses) and keeps every version in a branchable lineage strip; **Place IRL** opens `/irl?avatar=<glb_url>` to anchor the model in AR at a real-world location.
+7. Keep going on the same result: **Rig for animation** adds a humanoid skeleton (POST `/api/forge?action=rig`) and hands off to Pose Studio or IRL placement; **Restyle materials** re-skins the surface and never the shape: 15 preset looks in two groups (finish: glossy, satin, matte, lacquer, metallic paint, velvet; material: clay, glazed ceramic, chrome, gold, copper, brushed steel, glass, neon, holographic) apply instantly in the browser by rewriting only the glTF material JSON, so geometry, UVs and textures stay byte-identical. Every look is a history step you can return to, **Back to original** restores the source, and both the page download and **Download this look** save exactly what is on screen. A free-text instruction (3 to 300 characters) runs AI restyle via `/api/material-studio` with a live elapsed time and Cancel; a request that would change the shape ("make it voxel", "bigger ears") points you at Stylize, Iterate, Refine or Optimize instead, and a down provider says so plainly and offers the presets; **Iterate** takes a plain-language change via `/api/forge-iterate` (the same conversational core the `refine_model` MCP tool uses): a colour or material change ("make it red") restyles the surface and keeps the exact shape, a new part or proportion ("add a backpack") rebuilds the shape, **More like this** makes another take on the same subject, and every result lands as a version you can return to, branch from or compare (see [Iterate](#iterate-versions-not-a-lottery)); **Place IRL** opens `/irl?avatar=<glb_url>` to anchor the model in AR at a real-world location.
 
 ## Download formats
 
@@ -531,6 +531,68 @@ the presets. That covers a site where Stylize is switched off (no
 status checks in a row fail, the run ends with an error instead of polling until
 the three-minute limit. A status check that is rate limited waits the time the
 server states (2 to 30 seconds) before asking again.
+
+## Iterate: versions, not a lottery
+
+The **Iterate** panel appears under every finished model on `/forge` and in
+Forge Studio at `/forge-studio`. Both pages run the same rules
+(`src/shared/iterate-plan.js` decides the kind, `src/shared/iterate-versions.js`
+names, stores and recovers versions) and share one history per model in this
+browser, so a chain started on one page is there on the other.
+
+What a change does depends on what it asks for, and the hint under the box says
+which before you press Apply:
+
+- **Surface change** ("make it red", "matte black", "gold"): restyles the
+  materials and keeps the exact geometry. No new generation, usually under 30 s.
+  **Rebuild the shape instead** sends the same words as a shape change.
+- **Shape change** ("add a weathervane", "longer legs"): rebuilds the model from
+  the current version's prompt plus your change, with a recorded seed. Usually 2
+  to 3 minutes. **Change the surface only** sends it as a surface change.
+- **More like this**: the same subject prompt with a new seed, no instruction.
+  It needs the prompt that made the model, so it is disabled, with the reason,
+  on a model that came from a photo or an upload.
+
+Every result is a new version with its parent recorded; nothing is overwritten.
+The version strip shows the original and every change. Pick any version to view
+it, then keep changing it to start a branch beside the later versions. The chain
+line shows the path from the original, and the inputs line records the seed,
+engine and prompt that made the selected version. **Try again** reruns that
+version's own change from its own parent with a new seed, so the result is a
+sibling. **Compare versions** puts two versions side by side; drag either and
+both turn together. **Download this version** saves what is on screen.
+
+Guards, each with the action that fixes it:
+
+- An empty instruction sends nothing and says what to type.
+- The same instruction twice in a row (409 `same_instruction`) offers **Try vN
+  again** instead of a duplicate.
+- An instruction that describes a different object (422 `different_object`)
+  offers **Generate "..."** as a new model, or **Iterate anyway**.
+- A surface change the restyler cannot do (503 `look_unavailable`) offers
+  **Rebuild the shape instead**.
+- Any other failure leaves the last good version on screen, says it is
+  unchanged, and offers **Retry this step**, which resends the identical request.
+
+The request is a plain POST with an API key from
+[/dashboard/api-keys](https://three.ws/dashboard/api-keys) (or the browser's
+session cookie):
+
+```bash
+curl -sS -X POST https://three.ws/api/forge-iterate \
+  -H 'content-type: application/json' -H "Authorization: Bearer $KEY" \
+  -d '{"glb_url":"https://three.ws/cdn/forge/nvidia/329d94a8-e7d7-41d6-939c-e19290c1caf4.glb",
+       "parent_prompt":"a windmill with cloth sails, low-poly game-ready, soft pastel palette, 3D prop",
+       "instruction":"make it gold"}'
+```
+
+The answer carries `kind` (`look`, `shape` or `variation`), the new `glbUrl`,
+`seed`, and the whole `lineage`; send that lineage back as `parent_lineage`, with
+`parent_index` to branch from an earlier version and `"mode":"variation"` for
+More like this. Tests: `tests/forge-iterate-labels.test.js` (server),
+`tests/forge-iterate-history.test.js` (/forge panel),
+`tests/forge-studio-iterate.test.js` (Studio panel) and
+`tests/iterate-versions.test.js` (shared rules).
 
 ## Mesh tools: repair, smooth, decimate
 

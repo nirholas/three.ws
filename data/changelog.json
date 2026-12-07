@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-07",
+			"title": "Iterate in Forge Studio now keeps your shape, your versions and your place",
+			"summary": "The Iterate panel in Forge Studio now works like the one on /forge. A colour or material change such as \"make it gold\" restyles the surface and keeps the exact shape instead of generating a new model, and the hint tells you which kind of change you typed before you press Apply. More like this makes another take on the same subject with a new seed. Every result is a version with its parent recorded: pick any version to view it or branch from it, see the seed, engine and prompt that made it, run Try again, or compare two versions side by side. If a step fails, the last good version stays on screen with Retry, and a change that describes a different object offers to generate it as a new model. Both pages share one history per model, so a chain started on one is there on the other. The engine buttons in the Studio sidebar also wrap now, so they no longer spill over the result column and catch clicks meant for it.",
+			"tags": [
+				"improvement",
+				"fix"
+			],
+			"link": "/forge-studio"
+		},
+		{
+			"date": "2026-12-07",
 			"title": "Shared Forge links show a real preview card and open as a fast page of their own",
 			"summary": "Pasting a Forge share link into X, Discord, Slack or LinkedIn now unfurls a true 1200x630 image of the model, or a designed text card when there is no render yet, instead of a square image the apps crop or an SVG they refuse. Opening the link shows the render at once and the 3D model over it, with Make your own, Open in Forge and Download GLB under it; no account is needed. A link to a model that is missing, private or removed gets a clear page that says so and offers a way on, instead of quietly landing on the Forge. The Embed panel lets you pick a dark, light or transparent background, and a transparent embed now really shows your page through. Every snippet keeps working whatever the prompt said (quotes, newlines, markup, emoji), the <agent-3d> snippet loads a version that exists, the <model-viewer> snippet's lighting loads on other sites, and an embed whose model cannot load says so with a Try again button.",
 			"tags": [
