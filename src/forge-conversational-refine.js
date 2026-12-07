@@ -32,17 +32,26 @@
 import { escapeHtml } from './shared/coin-format.js';
 import { planIteration } from './shared/iterate-plan.js';
 import { ensureModelViewer } from './shared/model-viewer-loader.js';
+import {
+	KIND_COPY,
+	IDLE_HINT,
+	EMPTY_INSTRUCTION,
+	versionName,
+	versionLabel,
+	versionKind,
+	chainOf,
+	inputsSummary,
+	tryAgainRequest,
+	failureMessage,
+	recoveryFor,
+	successMessage,
+	loadHistory,
+	saveHistory as storeHistory,
+	restoredMessage,
+} from './shared/iterate-versions.js';
 
 const LOCAL_ONLY_NOTE =
 	'Iterate works on a saved model, and this one only exists in this tab. Save it to your account or generate it on three.ws, then describe your change.';
-const HISTORY_KEY = 'forge:iterate-history';
-const HISTORY_MAX = 20;
-
-const KIND_COPY = {
-	look: { badge: 'Surface', hint: 'Surface change: restyles the materials and keeps this exact shape. Usually under 30 s.', busy: 'Restyling the surface' },
-	shape: { badge: 'Shape', hint: 'Shape change: rebuilds the model from this version plus your change. Usually 2 to 3 min.', busy: 'Rebuilding the shape' },
-	variation: { badge: 'Take', hint: 'Another take on the same subject with a new seed. Usually 2 to 3 min.', busy: 'Making another take' },
-};
 
 const isTabLocal = (url) => typeof url === 'string' && url.startsWith('blob:');
 
@@ -175,7 +184,6 @@ if (actions && resultBar && viewer) {
 	let modeOverride = null; // null (auto), 'look' or 'shape'
 	let busy = false;
 	let runToken = 0;
-	let lastRequest = null;
 
 	function setStatus(text, kind = '') {
 		status.textContent = text || '';
@@ -191,63 +199,16 @@ if (actions && resultBar && viewer) {
 		for (const b of lineageHost.querySelectorAll('button')) b.disabled = next;
 	}
 
-	// ── history persistence ─────────────────────────────────────────────────
-
-	function readHistory() {
-		try {
-			const all = JSON.parse(localStorage.getItem(HISTORY_KEY) || '{}');
-			return all && typeof all === 'object' ? all : {};
-		} catch {
-			return {};
-		}
-	}
+	// ── history persistence (shared with /forge-studio) ─────────────────────
 
 	function saveHistory() {
-		if (!originalGlbUrl || !Array.isArray(lineage)) return;
-		try {
-			const all = readHistory();
-			delete all[originalGlbUrl];
-			all[originalGlbUrl] = { lineage, activeIndex, savedAt: Date.now() };
-			const keys = Object.keys(all);
-			for (const k of keys.slice(0, Math.max(0, keys.length - HISTORY_MAX))) delete all[k];
-			localStorage.setItem(HISTORY_KEY, JSON.stringify(all));
-		} catch {
-			// Storage full or disabled: history still lives for this page view.
-		}
+		storeHistory(originalGlbUrl, lineage, activeIndex);
 	}
 
 	// ── versions ────────────────────────────────────────────────────────────
 
-	const versionName = (i) => (i === 0 ? 'Original' : `v${i}`);
-
-	function versionLabel(v) {
-		if (!v || v.index === 0) return 'Original';
-		if (v.refKind === 'variation') return 'Another take';
-		return v.instruction || `Version ${v.index}`;
-	}
-
-	function versionKind(v) {
-		if (!v || v.index === 0) return null;
-		if (v.inputs?.mode && KIND_COPY[v.inputs.mode]) return v.inputs.mode;
-		if (v.refKind === 'restyle') return 'look';
-		if (v.refKind === 'variation') return 'variation';
-		return 'shape';
-	}
-
 	function activeVersion() {
 		return Array.isArray(lineage) ? lineage[activeIndex] : null;
-	}
-
-	function chainOf(index) {
-		const chain = [];
-		const guard = new Set();
-		let cursor = index;
-		while (Number.isInteger(cursor) && lineage?.[cursor] && !guard.has(cursor)) {
-			guard.add(cursor);
-			chain.unshift(lineage[cursor]);
-			cursor = lineage[cursor].parentIndex;
-		}
-		return chain;
 	}
 
 	function renderLineage() {
@@ -272,14 +233,10 @@ if (actions && resultBar && viewer) {
 		});
 
 		const v = activeVersion();
-		chainLine.innerHTML = chainOf(activeIndex)
+		chainLine.innerHTML = chainOf(lineage, activeIndex)
 			.map((c) => `<span class="iterate-chain-step">${escapeHtml(versionName(c.index))}${c.index ? `: ${escapeHtml(versionLabel(c))}` : ''}</span>`)
 			.join('<span class="iterate-chain-sep" aria-hidden="true">›</span>');
-		const parts = [];
-		if (v?.inputs?.seed) parts.push(`seed ${v.inputs.seed}`);
-		if (v?.inputs?.backend) parts.push(v.inputs.backend === 'material-restyle' ? 'material restyle' : v.inputs.backend);
-		if (v?.prompt) parts.push(`prompt "${v.prompt}"`);
-		inputsLine.textContent = parts.length ? `Made with ${parts.join(', ')}` : '';
+		inputsLine.textContent = inputsSummary(v);
 		againBtn.hidden = !(v && v.index > 0);
 		againBtn.title = v?.index
 			? `Run "${versionLabel(v)}" again from ${versionName(v.parentIndex)} with a new seed, as a sibling of ${versionName(v.index)}`
@@ -321,7 +278,7 @@ if (actions && resultBar && viewer) {
 		const text = input.value.trim();
 		const kind = text ? predictedKind(text) : null;
 		if (!kind) {
-			hintText.textContent = text ? '' : 'Colours and materials keep the shape. New parts or proportions rebuild it.';
+			hintText.textContent = text ? '' : IDLE_HINT;
 			modeToggle.classList.add('is-hidden');
 			return;
 		}
@@ -361,45 +318,21 @@ if (actions && resultBar && viewer) {
 		recover.classList.toggle('is-hidden', buttons.length === 0);
 	}
 
-	function retryButton(request) {
-		return { label: 'Retry this step', primary: true, run: () => send(request) };
-	}
-
 	function failureActions(res, data, request) {
-		const code = data?.error;
-		if (code === 'different_object' && data.suggested_prompt) {
-			return [
-				{
-					label: `Generate "${data.suggested_prompt}"`,
-					primary: true,
-					run: () => document.dispatchEvent(new CustomEvent('forge:run-prompt', { detail: { prompt: data.suggested_prompt } })),
-				},
-				{ label: 'Iterate anyway', run: () => send({ ...request, allowNewSubject: true }) },
-			];
-		}
-		if (code === 'same_instruction') {
-			const v = activeVersion();
-			return v?.index ? [{ label: `Try ${versionName(v.index)} again`, primary: true, run: tryAgain }] : [];
-		}
-		if (code === 'look_unavailable') {
-			const out = [{ label: 'Rebuild the shape instead', primary: true, run: () => send({ ...request, mode: 'shape' }) }];
-			if (document.getElementById('forge-materials-btn')) {
-				out.push({ label: 'Open Materials', run: () => document.getElementById('forge-materials-btn')?.click() });
-			}
-			return out;
-		}
-		if (code === 'no_subject' || code === 'missing_instruction' || code === 'instruction_too_long' || res.status === 401) return [];
-		return [retryButton(request)];
-	}
-
-	function failureMessage(res, data) {
-		if (res.status === 401) return 'Sign in to iterate on a model. Your current version is unchanged.';
-		if (res.status === 429) {
-			const secs = Number(data.retry_after) > 0 ? Math.ceil(Number(data.retry_after)) : 20;
-			return `Iteration is busy right now. Your current version is unchanged. Try again in about ${secs} s.`;
-		}
-		const base = data.message || `Iteration failed (${res.status}).`;
-		return /unchanged|nothing was changed/i.test(base) ? base : `${base} Your current version is unchanged.`;
+		const materialsBtn = document.getElementById('forge-materials-btn');
+		const handlers = {
+			generate: () => document.dispatchEvent(new CustomEvent('forge:run-prompt', { detail: { prompt: data.suggested_prompt } })),
+			anyway: () => send({ ...request, allowNewSubject: true }),
+			again: tryAgain,
+			rebuild: () => send({ ...request, mode: 'shape' }),
+			materials: () => materialsBtn?.click(),
+			retry: () => send(request),
+		};
+		return recoveryFor(res.status, data, { active: activeVersion(), hasMaterials: Boolean(materialsBtn) }).map((a) => ({
+			label: a.label,
+			primary: a.primary,
+			run: handlers[a.id],
+		}));
 	}
 
 	// ── run ─────────────────────────────────────────────────────────────────
@@ -421,7 +354,6 @@ if (actions && resultBar && viewer) {
 				? 'variation'
 				: planIteration({ instruction: request.instruction, mode: request.mode, allowNewSubject: true }).kind || 'shape';
 		const token = ++runToken;
-		lastRequest = request;
 		clearRecover();
 		setBusy(true);
 		const started = Date.now();
@@ -446,7 +378,7 @@ if (actions && resultBar && viewer) {
 			const data = await res.json().catch(() => ({}));
 			if (token !== runToken) return;
 			if (!res.ok || !data.glbUrl) {
-				setStatus(failureMessage(res, data), 'error');
+				setStatus(failureMessage(res.status, data), 'error');
 				offerRecover(failureActions(res, data, request));
 				return;
 			}
@@ -461,12 +393,11 @@ if (actions && resultBar && viewer) {
 			input.value = '';
 			modeOverride = null;
 			renderHint();
-			const what = data.kind === 'look' ? 'Restyled the surface, shape kept' : data.kind === 'variation' ? 'New take ready' : 'Shape rebuilt';
-			setStatus(`${what}: ${versionName(activeIndex)}. Keep going, or pick any version above to branch or compare.`, 'done');
+			setStatus(successMessage(data.kind, activeIndex), 'done');
 		} catch {
 			if (token !== runToken) return;
 			setStatus('Network hiccup. Your current version is unchanged.', 'error');
-			offerRecover([retryButton(request)]);
+			offerRecover(failureActions({ status: 0 }, {}, request));
 		} finally {
 			clearInterval(timer);
 			if (token === runToken) setBusy(false);
@@ -476,16 +407,8 @@ if (actions && resultBar && viewer) {
 	// "Do that again": the selected version's own change, from its own parent,
 	// with a new seed, as a sibling. History is never rewritten.
 	function tryAgain() {
-		const v = activeVersion();
-		if (!v || !v.index) return;
-		send(
-			buildRequest({
-				instruction: v.refKind === 'variation' ? '' : v.instruction || '',
-				mode: v.refKind === 'variation' ? 'variation' : versionKind(v) || 'shape',
-				parentIndex: v.parentIndex,
-				allowNewSubject: true,
-			}),
-		);
+		const request = tryAgainRequest(activeVersion());
+		if (request) send(request);
 	}
 	againBtn.addEventListener('click', tryAgain);
 
@@ -493,7 +416,7 @@ if (actions && resultBar && viewer) {
 		e.preventDefault();
 		const text = input.value.trim();
 		if (!text) {
-			setStatus('Describe the change first, for example "make it red" or "add a small backpack".', 'error');
+			setStatus(EMPTY_INSTRUCTION, 'error');
 			input.focus();
 			return;
 		}
@@ -592,17 +515,16 @@ if (actions && resultBar && viewer) {
 		currentGlbUrl = glbUrl;
 		lineage = null;
 		activeIndex = -1;
-		const saved = readHistory()[glbUrl];
-		if (saved && Array.isArray(saved.lineage) && saved.lineage[0]?.glbUrl === glbUrl) {
-			lineage = saved.lineage;
+		const saved = loadHistory(glbUrl);
+		if (saved) {
+			lineage = saved;
 			// Reopening a model starts on the model that was opened (the origin);
 			// every later version is one tap away in the strip.
 			activeIndex = 0;
 		}
 		runToken++;
-		lastRequest = null;
 		modeOverride = null;
-		setStatus(lineage ? `${lineage.length - 1} earlier change${lineage.length === 2 ? '' : 's'} restored from this browser.` : '', '');
+		setStatus(lineage ? restoredMessage(lineage) : '', '');
 		input.value = '';
 		clearRecover();
 		compare.classList.add('is-hidden');

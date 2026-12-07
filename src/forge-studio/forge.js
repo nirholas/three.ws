@@ -2864,6 +2864,18 @@ els.examples.addEventListener('click', (e) => {
 	submit();
 });
 
+// Result-panel modules (the Iterate panel's "Generate it as a new model" when a
+// change describes a different object) ask for a fresh text generation through
+// the same event /forge listens for. Ignored while a generation is in flight.
+document.addEventListener('forge:run-prompt', (e) => {
+	if (els.generate?.dataset.busy === '1') return;
+	const text = typeof e.detail?.prompt === 'string' ? e.detail.prompt.trim() : '';
+	if (!text) return;
+	setMode('text');
+	els.prompt.value = text;
+	submit();
+});
+
 // Quality tier + engine + BYOK key wiring.
 els.tier?.addEventListener('click', (e) => {
 	const btn = e.target.closest('button[data-tier]');
