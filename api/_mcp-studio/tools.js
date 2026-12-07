@@ -371,6 +371,20 @@ function failureMessage(err) {
 	}
 }
 
+// The machine-readable reason a submit was refused, beside the message: a
+// chat surface (the Teams bot) needs the code and the stated wait or reset
+// time to tell a throttle from a daily limit from a refused account.
+function failureFacts(err) {
+	if (!err?.code) return {};
+	const wait = Number(err.retryAfter);
+	return {
+		failure_code: String(err.code),
+		...(Number.isFinite(wait) && wait > 0 ? { retry_after: Math.ceil(wait) } : {}),
+		...(err.limit ? { limit: String(err.limit) } : {}),
+		...(err.resetAt ? { reset_at: String(err.resetAt) } : {}),
+	};
+}
+
 async function guardImage(url) {
 	if (!url) return;
 	try {
@@ -464,7 +478,7 @@ async function finishMesh(run, { base, ctx, submit, jobOptsArgs, timeoutEnv = 'S
 		job = await generate(base, withCreator(submit, ctx), { timeoutEnv, deadline: ctx.deadline, ...jobOptsArgs });
 	} catch (err) {
 		run.mesh(null, { error: failureMessage(err), ms: Date.now() - t0 });
-		return closeRun(run, toolError(failureMessage(err)), { base });
+		return closeRun(run, toolError(failureMessage(err), failureFacts(err)), { base });
 	}
 	const ms = Date.now() - t0;
 	if (job._timedOut && job.job_id) {

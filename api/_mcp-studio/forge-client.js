@@ -91,6 +91,17 @@ function submitHeaders(auth, withInternal) {
 	return { ...own, ...(withInternal ? internalHeaders({ onBehalf: hasPerson || Boolean(own['x-forge-on-behalf']) }) : {}) };
 }
 
+// A 429 from the generator: busy for a while (retry_after), or the caller's
+// daily generation limit (limit + reset_at). Both facts ride on the error so a
+// surface can say when to come back instead of a generic "try again".
+function busyFailure(data) {
+	return failure('busy', data?.message || 'the 3D generator is busy; try again shortly', {
+		retryAfter: data?.retry_after,
+		...(data?.limit ? { limit: String(data.limit) } : {}),
+		...(data?.reset_at ? { resetAt: String(data.reset_at) } : {}),
+	});
+}
+
 // /api/forge answers 401 sign_in_required to a caller with no account. Surface it
 // as a coded failure carrying the server's own wording, so each surface can show
 // a sign-in link (browser) or ask for an API key (agents, plugins).
@@ -169,7 +180,7 @@ export async function startForge(base, { prompt, imageUrls, aspect, backend, pat
 	if (res.status === 402 && tier === 'high') ({ res, data } = await attempt('standard', false));
 	if (res.status === 401) throw signInFailure(data);
 	if (res.status === 503) throw failure('not_configured', data?.message || '3D generation is not configured on this deployment');
-	if (res.status === 429) throw failure('busy', data?.message || 'the 3D generator is busy; try again shortly', { retryAfter: data?.retry_after });
+	if (res.status === 429) throw busyFailure(data);
 	const completedSync = data?.status === 'done' && data?.glb_url;
 	if (!res.ok || !(data?.job_id || completedSync)) throw failure('provider_error', data?.message || `the 3D generator returned ${res.status}`);
 	return data;
