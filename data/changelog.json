@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-07",
+			"title": "Forge never keeps you waiting on the photo check",
+			"summary": "When the on-device photo check on Forge takes more than eight seconds, the photo slot now shows a Use original photo button, so you can skip the check and upload your photo as it is. It works from the keyboard too. Devices whose graphics driver never answers no longer sit on Waiting to check: after three seconds the check runs without the GPU. Removing a photo while it is being checked now stops that check, so a review no longer pops up later for a photo you already took away.",
+			"tags": [
+				"fix"
+			],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-07",
 			"title": "View in your room now works from a scanned QR code on Android, stands the model on the floor on iPhone, and explains itself when AR cannot open",
 			"summary": "Scanning a Forge QR code on an Android phone used to land on a blank stop, because Chrome blocks opening the AR viewer straight from a link; it now opens a page with a Place in your space button that starts AR in one tap, using the Google app so phones without AR still get a 3D view. Android is always handed the full model file rather than the compressed preview copy its viewer cannot read. On iPhone the model now stands on the floor instead of sinking halfway into it, and a model saved in the wrong units is brought to a believable size; the page says how big it will appear before you open the camera. The page shows real download progress, and gives clear next steps inside Instagram, TikTok and other in-app browsers, on iPhones older than iOS 12, on phones without AR support, for files over the 15 MB Android limit, and when AR fails to start. The Forge AR panel points every QR code and link at this page and no longer offers a code for an edited copy that only exists in your browser tab.",
 			"tags": [

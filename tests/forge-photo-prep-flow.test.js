@@ -351,3 +351,86 @@ describe('preparePhoto with a signal', () => {
 		expect(FakeWorker.instances).toHaveLength(0);
 	});
 });
+
+describe('a WebGPU adapter request that never answers', () => {
+	afterEach(() => {
+		delete navigator.gpu;
+	});
+
+	it('checks the photo on WebAssembly within seconds instead of waiting forever', async () => {
+		// Some drivers leave navigator.gpu.requestAdapter() pending for good. The
+		// device check runs before the bounded wait, so it needs its own bound.
+		Object.defineProperty(navigator, 'gpu', { configurable: true, value: { requestAdapter: () => new Promise(() => {}) } });
+		const posted = [];
+		FakeWorker.script = (w, msg) => {
+			posted.push(msg);
+			w.reply(msg, { type: 'result', result: result() });
+		};
+		const run = reviewPhoto(photo());
+		await vi.advanceTimersByTimeAsync(10_000);
+		expect(posted).toHaveLength(1);
+		expect(posted[0].provider).toBe('wasm');
+		expect(dialog()).not.toBeNull();
+		press('use');
+		expect((await run).action).toBe('use');
+	});
+
+	it('still uses WebGPU when the adapter answers', async () => {
+		Object.defineProperty(navigator, 'gpu', { configurable: true, value: { requestAdapter: async () => ({}) } });
+		const posted = [];
+		FakeWorker.script = (w, msg) => {
+			posted.push(msg);
+			w.reply(msg, { type: 'result', result: result() });
+		};
+		const run = reviewPhoto(photo());
+		await flush();
+		expect(posted[0].provider).toBe('webgpu');
+		press('use');
+		await run;
+	});
+});
+
+describe('the "Use original photo" offer on a slow check', () => {
+	// The Forge slot is itself a keyboard target: Enter or Space on it calls
+	// preventDefault() and opens the picker. The offer sits inside the slot.
+	function slotWithOffer() {
+		const slot = document.createElement('div');
+		const slotKeys = [];
+		const slotClicks = [];
+		slot.addEventListener('keydown', (e) => {
+			slotKeys.push(e.key);
+			if (e.key === 'Enter' || e.key === ' ') e.preventDefault();
+		});
+		slot.addEventListener('click', () => slotClicks.push(1));
+		document.body.appendChild(slot);
+		return { slot, slotKeys, slotClicks };
+	}
+
+	it('answers Enter and Space itself, so the slot cannot cancel its activation', async () => {
+		const { offerOriginal } = await import('../src/forge-photo-prep/review.js');
+		const { slot, slotKeys } = slotWithOffer();
+		offerOriginal(slot, () => {});
+		const btn = slot.querySelector('button.vs-skip');
+		for (const key of ['Enter', ' ']) {
+			const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+			btn.dispatchEvent(e);
+			expect(e.defaultPrevented).toBe(false);
+		}
+		expect(slotKeys).toEqual([]);
+	});
+
+	it('takes the offer once on click without opening the picker, and can be withdrawn', async () => {
+		const { offerOriginal } = await import('../src/forge-photo-prep/review.js');
+		const { slot, slotClicks } = slotWithOffer();
+		const onUse = vi.fn();
+		const withdraw = offerOriginal(slot, onUse);
+		const btn = slot.querySelector('button.vs-skip');
+		expect(btn.textContent).toBe('Use original photo');
+		btn.click();
+		btn.click();
+		expect(onUse).toHaveBeenCalledTimes(1);
+		expect(slotClicks).toEqual([]);
+		withdraw();
+		expect(slot.querySelector('.vs-skip')).toBeNull();
+	});
+});

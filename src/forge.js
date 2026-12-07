@@ -1675,6 +1675,8 @@ function updatePixal3dPanel() {
 
 function clearSlot(i) {
 	const s = slots[i];
+	// A photo removed mid-check stops the check, so its review never opens.
+	s.skip?.abort();
 	if (s.objectUrl) URL.revokeObjectURL(s.objectUrl);
 	slots[i] = { state: 'empty', url: null, objectUrl: null, errorMsg: '' };
 	renderSlot(i);
@@ -1785,7 +1787,9 @@ async function requireUploadAccount() {
 // and quality warnings, reviewed by the visitor before any byte is uploaded.
 // Resolves with the file to upload, or null when the visitor took it back.
 async function photoPrepGate(index, file, objectUrl) {
-	slots[index] = { state: 'preparing', url: null, objectUrl, errorMsg: '', progressText: 'Waiting to check…', progress: null };
+	// Aborted by "Use original photo" on a slow check, or by removing the photo.
+	const skip = new AbortController();
+	slots[index] = { state: 'preparing', url: null, objectUrl, errorMsg: '', progressText: 'Waiting to check…', progress: null, skip };
 	renderSlot(index);
 	const onProgress = (p) => {
 		if (slots[index].objectUrl !== objectUrl) return;
@@ -1794,20 +1798,26 @@ async function photoPrepGate(index, file, objectUrl) {
 		renderSlot(index);
 	};
 	let outcome;
+	let withdrawOffer = () => {};
 	try {
-		const { reviewPhoto } = await import('./forge-photo-prep/review.js');
-		outcome = await reviewPhoto(file, { viewLabel: VIEW_LABELS[index], onProgress });
+		const { reviewPhoto, offerOriginal } = await import('./forge-photo-prep/review.js');
+		const onSlow = () => {
+			if (slots[index].objectUrl === objectUrl) withdrawOffer = offerOriginal(slotEl(index), () => skip.abort());
+		};
+		outcome = await reviewPhoto(file, { viewLabel: VIEW_LABELS[index], onProgress, onSlow, signal: skip.signal });
 	} catch (err) {
 		console.warn('[forge] photo check unavailable:', err);
 		outcome = { action: 'fallback', file, note: 'The photo check could not load, so your photo uploads as before.' };
 	}
+	withdrawOffer();
 	if (slots[index].objectUrl !== objectUrl) return null; // removed while checking
 	if (outcome.action === 'retake' || outcome.action === 'cancel') {
 		clearSlot(index);
 		if (outcome.action === 'retake') openPicker(index);
 		return null;
 	}
-	setPhotoPrepNote(outcome.action === 'fallback' ? outcome.note : '');
+	// A fallback or a skip says in one line why the original went as it is.
+	setPhotoPrepNote(outcome.note || '');
 	return outcome.file;
 }
 

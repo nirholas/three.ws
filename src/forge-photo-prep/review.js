@@ -9,6 +9,12 @@
  *   // { action: 'cancel' }                 clear the slot
  *   // { action: 'fallback', file, note }   device cannot run the check: upload
  *   //                                      the original as before, show `note`
+ *   // { action: 'skipped', file, note }    `signal` aborted: the visitor chose
+ *   //                                      the original, upload it, show `note`
+ *
+ * `onSlow()` fires once when the check has run PREP_WAIT.offerOriginalMs
+ * without reaching review, so the page can offer "Use original photo"; aborting
+ * `signal` takes that offer, and also closes a review that is already open.
  *
  * Photos are checked one at a time: the worker holds one ONNX session, and one
  * dialog at a time is what a visitor can answer anyway.
@@ -16,40 +22,86 @@
 
 import './review.css';
 import { photoPrepSupport, preparePhoto, DEFAULT_UPLOAD } from './client.js';
-import { pickUpload, removalNotice } from './core.js';
+import { pickUpload, removalNotice, PREP_WAIT } from './core.js';
 
 /** Inputs above this are not decoded on the device (a phone can run out of memory). */
 export const MAX_PREP_INPUT_BYTES = 40 * 1024 * 1024;
 
 let queue = Promise.resolve();
 
+const skipped = (file) => ({ action: 'skipped', file, note: 'You skipped the photo check, so your photo uploads as before.' });
+
 export function reviewPhoto(file, opts = {}) {
-	const run = queue.then(() => gate(file, opts));
+	const { signal } = opts;
+	const run = queue.then(() => (signal?.aborted ? skipped(file) : gate(file, opts)));
 	queue = run.catch(() => {});
-	return run;
+	if (!signal) return run;
+	// A photo still waiting behind another one's review can be skipped at once.
+	const taken = new Promise((resolve) => {
+		if (signal.aborted) resolve(skipped(file));
+		else signal.addEventListener('abort', () => resolve(skipped(file)), { once: true });
+	});
+	return Promise.race([run, taken]);
 }
 
-async function gate(file, { viewLabel = 'Photo', onProgress = () => {} }) {
-	const support = await photoPrepSupport();
-	if (!support.run) {
-		return { action: 'fallback', file, note: `${support.reason} Your photo uploads as before, without the on-device check.` };
-	}
-	if (file.size > MAX_PREP_INPUT_BYTES) {
-		return { action: 'fallback', file, note: 'This photo is too large to check on the device, so it uploads as before.' };
-	}
-	let result;
+async function gate(file, { viewLabel = 'Photo', onProgress = () => {}, onSlow = null, signal }) {
+	const slowTimer = onSlow ? setTimeout(onSlow, PREP_WAIT.offerOriginalMs) : null;
 	try {
-		result = await preparePhoto(file, { provider: support.provider, onProgress });
-	} catch (err) {
-		console.warn('[forge] on-device photo check failed, uploading the original:', err);
-		const note =
-			err?.code === 'prep_timeout'
-				? 'The photo check took too long, so your photo uploads as before.'
-				: 'The photo check could not run on this device, so your photo uploads as before.';
-		return { action: 'fallback', file, note };
+		const support = await photoPrepSupport();
+		if (signal?.aborted) return skipped(file);
+		if (!support.run) {
+			return { action: 'fallback', file, note: `${support.reason} Your photo uploads as before, without the on-device check.` };
+		}
+		if (file.size > MAX_PREP_INPUT_BYTES) {
+			return { action: 'fallback', file, note: 'This photo is too large to check on the device, so it uploads as before.' };
+		}
+		let result;
+		try {
+			result = await preparePhoto(file, { provider: support.provider, onProgress, signal });
+		} catch (err) {
+			if (err?.name === 'AbortError') return skipped(file);
+			console.warn('[forge] on-device photo check failed, uploading the original:', err);
+			const note =
+				err?.code === 'prep_timeout'
+					? 'The photo check took too long, so your photo uploads as before.'
+					: 'The photo check could not run on this device, so your photo uploads as before.';
+			return { action: 'fallback', file, note };
+		}
+		if (signal?.aborted) return skipped(file);
+		// In review the visitor already has the original one click away.
+		clearTimeout(slowTimer);
+		onProgress({ stage: 'review' });
+		return await openDialog(file, result, viewLabel, signal);
+	} finally {
+		clearTimeout(slowTimer);
 	}
-	onProgress({ stage: 'review' });
-	return openDialog(file, result, viewLabel);
+}
+
+/**
+ * Put "Use original photo" on a slot whose check is running slow. `onUse` runs
+ * when it is pressed. Returns a function that takes the button away again.
+ */
+export function offerOriginal(slot, onUse) {
+	if (!slot) return () => {};
+	slot.querySelector('.vs-skip')?.remove();
+	const btn = document.createElement('button');
+	btn.type = 'button';
+	btn.className = 'vs-skip';
+	btn.textContent = 'Use original photo';
+	btn.title = 'Skip the photo check and upload this photo as it is';
+	btn.addEventListener('click', (e) => {
+		// The slot itself opens the picker on click.
+		e.stopPropagation();
+		btn.disabled = true;
+		onUse();
+	});
+	// The slot cancels Enter and Space to open its picker; that would also cancel
+	// this button's own activation from the keyboard.
+	btn.addEventListener('keydown', (e) => {
+		if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
+	});
+	slot.appendChild(btn);
+	return () => btn.remove();
 }
 
 function formatBytes(n) {
@@ -69,7 +121,7 @@ function preparedName(name, type) {
 
 const PROVIDER_LABEL = { webgpu: 'WebGPU', wasm: 'WebAssembly', alpha: 'Your transparency' };
 
-function openDialog(file, result, viewLabel) {
+function openDialog(file, result, viewLabel, signal) {
 	const upload = pickUpload(result, DEFAULT_UPLOAD);
 	const hasPrepared = Boolean(upload);
 	const alpha = result.removal?.status === 'alpha';
@@ -183,6 +235,8 @@ function openDialog(file, result, viewLabel) {
 			e.preventDefault();
 			finish({ action: 'cancel' });
 		});
+		// The photo was taken back (removed from its slot) while the review was open.
+		signal?.addEventListener('abort', () => finish(skipped(file)), { once: true });
 		dialog.querySelector('form').addEventListener('submit', (e) => {
 			e.preventDefault();
 			const choice = e.submitter?.value;

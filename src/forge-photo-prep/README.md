@@ -10,8 +10,8 @@ review dialog. Measurements, privacy notes and the verification run live in
 |---|---|
 | `core.js` | Pure math, no DOM: input tensor, mask analysis, crop plan, sharpness and exposure metrics, the warnings and every threshold (`THRESHOLDS`), and the device gate. Unit tested in `tests/forge-photo-prep.test.js`. |
 | `worker.js` | Web Worker: loads `onnxruntime-web` (WebGPU execution provider, WebAssembly fallback), fetches and caches the model, runs inference, encodes the prepared JPEG and the cutout WebP, reports real progress stages (`runtime`, `model`, `inference`, `encode`). A PNG, WebP or other format that can carry transparency is decoded first: when it is already cut out, the model is never loaded and the photo's own alpha is the mask. An empty or whole-frame mask comes back as `removal: { status: 'failed' }` with no crop. |
-| `client.js` | Main thread: capability detection (`photoPrepSupport`), one lazily created worker, `preparePhoto(file)` with a bounded wait (`PREP_WAIT` in `core.js`, rejects with `PrepTimeoutError` and replaces the worker), and `DEFAULT_UPLOAD`. |
-| `review.js`, `review.css` | The review dialog (original next to prepared, warnings, "Use anyway" or "Retake", "Send the original photo instead") and the slot's preparing overlay. Called from `uploadToSlot` in `src/forge.js`, loaded only after a photo is picked. |
+| `client.js` | Main thread: capability detection (`photoPrepSupport`, which waits at most `PREP_WAIT.adapterMs` for a WebGPU adapter), one lazily created worker, `preparePhoto(file, { signal })` with a bounded wait (`PREP_WAIT` in `core.js`, rejects with `PrepTimeoutError` and replaces the worker; aborting `signal` rejects with an `AbortError` and stops the worker), and `DEFAULT_UPLOAD`. |
+| `review.js`, `review.css` | The review dialog (original next to prepared, warnings, "Use anyway" or "Retake", "Send the original photo instead"), the slot's preparing overlay, and `offerOriginal`, the "Use original photo" button a slow check gets after `PREP_WAIT.offerOriginalMs`. `reviewPhoto` resolves `use`, `retake`, `cancel`, `fallback` or `skipped` (its `signal` was aborted). Called from `uploadToSlot` in `src/forge.js`, loaded only after a photo is picked. |
 
 ## Model
 
@@ -50,7 +50,9 @@ one-line note, when the browser lacks Web Workers, `OffscreenCanvas` or
 `createImageBitmap`, when it reports under 1 GB of device memory, when the
 photo is over 40 MB, when the model fails to load or run, or when the pass
 stalls: 30 s of silence while the runtime and model load, 60 s while it runs,
-or 180 s in total. A mask that is empty or kept the whole frame is a failed
+or 180 s in total. After 8 s without reaching review the slot offers "Use
+original photo", which skips the check at once; removing the photo stops its
+check too. A mask that is empty or kept the whole frame is a failed
 removal: the dialog explains it and offers the original photo.
 
 ## Checks

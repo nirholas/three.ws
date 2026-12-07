@@ -75,6 +75,17 @@ export const PREP_WAIT = Object.freeze({
 	runIdleMs: 60_000,
 	/** The whole pass, however many events arrive. */
 	totalMs: 180_000,
+	/**
+	 * Once the check has run this long without reaching review, the slot offers
+	 * "Use original photo" so the visitor can move on at once. Only an offer: the
+	 * check keeps going until they take it or one of the limits above ends it.
+	 */
+	offerOriginalMs: 8_000,
+	/**
+	 * How long the device check waits on navigator.gpu.requestAdapter(). Some
+	 * drivers never settle it; past this the pass runs on WebAssembly.
+	 */
+	adapterMs: 3_000,
 });
 
 /** RGBA pixels (size x size) to the planar float tensor U²-Netp expects. */

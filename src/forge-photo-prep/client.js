@@ -35,16 +35,26 @@ export function photoPrepSupport() {
 	return supportPromise;
 }
 
+/** Whether a WebGPU adapter answers within PREP_WAIT.adapterMs. A request that never settles counts as no. */
+async function hasWebGpuAdapter(gpu) {
+	let timer = null;
+	try {
+		return await Promise.race([
+			Promise.resolve(gpu.requestAdapter()).then(Boolean),
+			new Promise((resolve) => {
+				timer = setTimeout(() => resolve(false), PREP_WAIT.adapterMs);
+			}),
+		]);
+	} catch {
+		return false;
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
 async function detect() {
 	const g = globalThis;
-	let webgpu = false;
-	if (g.navigator?.gpu) {
-		try {
-			webgpu = Boolean(await g.navigator.gpu.requestAdapter());
-		} catch {
-			webgpu = false;
-		}
-	}
+	const webgpu = g.navigator?.gpu ? await hasWebGpuAdapter(g.navigator.gpu) : false;
 	return decideOnDevice({
 		worker: typeof g.Worker === 'function',
 		wasm: typeof g.WebAssembly === 'object',
@@ -86,6 +96,11 @@ function getWorker() {
 	return worker;
 }
 
+/** The error preparePhoto rejects with when the visitor skips the check. */
+function abortError() {
+	return new DOMException('The photo check was skipped.', 'AbortError');
+}
+
 /** The error preparePhoto rejects with when the pass stalls or runs too long. */
 export class PrepTimeoutError extends Error {
 	constructor(message) {
@@ -103,16 +118,32 @@ export class PrepTimeoutError extends Error {
  * loading) or PREP_WAIT.runIdleMs (inference and encoding), or the whole pass
  * passing PREP_WAIT.totalMs, rejects with PrepTimeoutError and replaces the
  * worker, so a stalled download or a hung worker never holds a generation.
+ *
+ * `signal` lets the visitor skip the check: aborting rejects with an AbortError
+ * and stops the worker, and a signal that is already aborted never starts it.
  */
-export function preparePhoto(file, { provider = 'wasm', onProgress, wait = PREP_WAIT } = {}) {
+export function preparePhoto(file, { provider = 'wasm', onProgress, wait = PREP_WAIT, signal } = {}) {
 	return new Promise((resolve, reject) => {
+		if (signal?.aborted) {
+			reject(abortError());
+			return;
+		}
 		const id = nextId++;
 		let idleTimer = null;
 		let totalTimer = null;
 		let stage = 'runtime';
+		const onAbort = () => {
+			if (!pending.has(id)) return;
+			pending.delete(id);
+			stop();
+			reject(abortError());
+			// The worker is busy with this photo: stop it rather than let it finish unseen.
+			resetWorker(new Error('The photo check was restarted.'));
+		};
 		const stop = () => {
 			clearTimeout(idleTimer);
 			clearTimeout(totalTimer);
+			signal?.removeEventListener('abort', onAbort);
 		};
 		const timeout = (what) => {
 			if (!pending.has(id)) return;
@@ -139,6 +170,7 @@ export function preparePhoto(file, { provider = 'wasm', onProgress, wait = PREP_
 		});
 		totalTimer = setTimeout(() => timeout(`over ${Math.round(wait.totalMs / 1000)} s in total`), wait.totalMs);
 		armIdle();
+		signal?.addEventListener('abort', onAbort, { once: true });
 		try {
 			getWorker().postMessage({ type: 'prepare', id, file, provider, modelUrl: MODEL_URL, runtimePath: RUNTIME_PATH });
 		} catch (err) {

@@ -61,13 +61,15 @@ The mask is checked before any crop is made. A mask with no subject (under 0.2% 
 
 The pass is bounded on the main thread ([`client.js`](../src/forge-photo-prep/client.js), limits in `PREP_WAIT`): 30 seconds of silence while the runtime and model load (a download that keeps reporting bytes is not cut off), 60 seconds of silence while inference and encoding run, and 180 seconds for the whole pass. Past a limit the worker is terminated and replaced, the visitor sees "The photo check took too long, so your photo uploads as before", and the original uploads. A worker that crashes or reports an error takes the same path. The check never blocks a generation: every outcome except Retake and Esc hands a file to the upload. The pass itself runs in a Web Worker, so the page stays responsive while it works.
 
+The visitor does not have to wait out those limits. After 8 seconds without reaching review (`PREP_WAIT.offerOriginalMs`), the slot shows a "Use original photo" button; taking it stops the worker, uploads the photo as the intake step left it, and says "You skipped the photo check, so your photo uploads as before". The offer works from the keyboard too. Removing a photo while it is being checked stops its check the same way, so no review opens later for a photo that is gone. Before the pass starts, the device check waits at most 3 seconds (`PREP_WAIT.adapterMs`) for a WebGPU adapter: some drivers never answer `navigator.gpu.requestAdapter()`, and past that bound the pass runs on WebAssembly instead of leaving the slot on "Waiting to check".
+
 ## Privacy
 
 Nothing leaves the device until the visitor confirms the review dialog. The browser verification ([`scripts/forge-photo-prep-verify.mjs`](../scripts/forge-photo-prep-verify.mjs)) records every request. On 2026-11-12, all 66 requests before confirm were GETs for page code, the model and the runtime, with no request body and nothing sent to `/api/forge-upload` or storage. After confirm came the one `POST /api/forge-upload` that presigns the upload, then the `PUT` of the chosen file. Cancel, Esc and Retake sent nothing. The committed log is [`forge-photo-prep/screens/network-log.json`](./forge-photo-prep/screens/network-log.json).
 
 ## Fallback
 
-The check is skipped and the photo uploads as the intake step left it (untouched when it already worked, converted when the lane could not read it), with a one-line note, when the browser lacks Web Workers, `OffscreenCanvas` or `createImageBitmap`, reports under 1 GB of device memory, the photo is over 40 MB, the model fails to load or run, or the pass stalls past its bounded wait (see above).
+The check is skipped and the photo uploads as the intake step left it (untouched when it already worked, converted when the lane could not read it), with a one-line note, when the browser lacks Web Workers, `OffscreenCanvas` or `createImageBitmap`, reports under 1 GB of device memory, the photo is over 40 MB, the model fails to load or run, or the pass stalls past its bounded wait (see above). The visitor can also skip a slow check with "Use original photo".
 
 | State | Screen |
 |---|---|
