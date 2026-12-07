@@ -906,8 +906,12 @@ function count(n) {
 
 const IMPORT_STEPS = {
 	unity: (n, shaped) => [
-		`Drag the ${n.folder} folder into your project's Assets folder.`,
-		`Select ${n.mainFile}. In the Inspector, Model tab, leave Convert Units on (the file is in centimetres, Unity reads it as metres).`,
+		/\.glb$/i.test(n.mainFile)
+			? `Install the glTFast package (Window > Package Manager > Add package by name: com.unity.cloud.gltfast), then drag the ${n.folder} folder into your project's Assets folder.`
+			: `Drag the ${n.folder} folder into your project's Assets folder.`,
+		/\.glb$/i.test(n.mainFile)
+			? `${n.mainFile} imports at its real size: glTF is in metres, like Unity.`
+			: `Select ${n.mainFile}. In the Inspector, Model tab, leave Convert Units on: Unity reads the file's unit scale, so one metre in the file is one metre in the scene.`,
 		shaped.rigged
 			? 'Rig tab: choose Generic, or Humanoid if the skeleton is a humanoid one, then Apply. The Animation tab lists the clips.'
 			: `Drag ${n.mainFile} into the scene. Unity builds a LOD Group from the ${n.root}_LOD meshes on its own.`,
@@ -918,12 +922,14 @@ const IMPORT_STEPS = {
 				: null,
 	],
 	unreal: (n, shaped) => [
-		`Drag ${n.mainFile} into the Content Browser.`,
+		/\.glb$/i.test(n.mainFile)
+			? `Drag ${n.mainFile} into the Content Browser (Unreal 5.1 and later import glTF through Interchange).`
+			: `Drag ${n.mainFile} into the Content Browser.`,
 		shaped.rigged
 			? 'In the import dialog, tick Skeletal Mesh and Import Animations, then Import.'
 			: `In the import dialog leave Generate Missing Collision off: ${shaped.names.collider ? `${shaped.names.collider} is imported as the custom convex collision.` : 'add a simple collision in the Static Mesh editor.'}`,
 		shaped.rigged
-			? 'Unreal keeps the file in centimetres; the model arrives at its real size.'
+			? 'Unreal reads the file\'s unit scale, so the model arrives at its real size.'
 			: 'Levels of detail: open the Static Mesh editor, LOD Settings, and set Number of LODs (or enable Nanite). Unreal builds them from this mesh.',
 	],
 	godot: (n, shaped) => [
@@ -1030,7 +1036,7 @@ function describeFile(path, shaped) {
 		return shaped.engine === 'godot' && shaped.names.collider ? 'Mesh and convex collision hull, binary glTF' : 'Mesh, binary glTF';
 	}
 	if (/MetallicSmoothness|_ORM\./.test(path)) return 'Packed metal/roughness map';
-	if (/\.(png|jpe?g)$/i.test(path)) return 'Texture (also embedded in the FBX)';
+	if (/\.(png|jpe?g)$/i.test(path)) return `Texture (also embedded in ${shaped.names.mainFile})`;
 	return '';
 }
 
@@ -1038,20 +1044,38 @@ function describeFile(path, shaped) {
  * The full package: readme plus every file, zipped under one folder.
  *
  * @param {object} shaped  the result of shapeGameReady
- * @param {{ fbxBytes?: Buffer|null, fbxCheck?: object|null, createdAt?: Date }} extra
+ * @param {{ fbxBytes?: Buffer|null, fbxCheck?: object|null, fbxError?: string|null, createdAt?: Date }} extra
  */
-export async function assemblePackage(shaped, { fbxBytes = null, fbxCheck = null, createdAt = new Date() } = {}) {
+export async function assemblePackage(shaped, { fbxBytes = null, fbxCheck = null, fbxError = null, createdAt = new Date() } = {}) {
 	const files = [];
-	if (fbxBytes) files.push({ path: shaped.names.mainFile, bytes: fbxBytes });
-	if (shaped.engine === 'godot') files.push({ path: shaped.names.mainFile, bytes: shaped.engineGlb });
+	let mainFile = shaped.names.mainFile;
+	let packaged = shaped;
+	if (fbxBytes) {
+		files.push({ path: mainFile, bytes: fbxBytes });
+	} else if (presetFor(shaped.engine).mainFormat === 'fbx' && shaped.engineGlb) {
+		// No FBX came back. The engine GLB holds the same meshes, LODs, collider
+		// and names the FBX would have, and both Unity (with glTFast) and Unreal
+		// (Interchange, 5.1 and later) import it, so the package still holds a
+		// model, and the readme says why it is a GLB.
+		mainFile = mainFile.replace(/\.fbx$/i, '.glb');
+		files.push({ path: mainFile, bytes: shaped.engineGlb });
+		const why = fbxError ? ` (${String(fbxError).replace(/[^\x20-\x7e]/g, ' ').slice(0, 200)})` : '';
+		packaged = {
+			...shaped,
+			names: { ...shaped.names, mainFile },
+			warnings: [...shaped.warnings, `The FBX could not be made${why}, so ${mainFile} is the model: the same meshes, levels of detail and collider in binary glTF. Unity imports it with the glTFast package; Unreal 5.1 and later import it directly.`],
+		};
+	}
+	if (shaped.engine === 'godot') files.push({ path: mainFile, bytes: shaped.engineGlb });
 	for (const lod of shaped.lodFiles) files.push({ path: lod.path, bytes: lod.bytes });
 	for (const t of shaped.textures) files.push({ path: t.path, bytes: t.bytes });
-	const listed = files.map((file) => ({ path: file.path, describe: describeFile(file.path, shaped) }));
-	const readme = buildReadme({ shaped, files: listed, fbx: fbxCheck, createdAt });
+	const listed = files.map((file) => ({ path: file.path, describe: describeFile(file.path, packaged) }));
+	const readme = buildReadme({ shaped: packaged, files: listed, fbx: fbxCheck, createdAt });
 	const zip = await buildZip(shaped.names.folder, [...files, { path: 'README.txt', bytes: readme }]);
 	return {
 		zip,
 		zipName: `${shaped.names.folder}.zip`,
+		mainFile,
 		readme,
 		files: [...files.map((f) => ({ path: `${shaped.names.folder}/${f.path}`, bytes: f.bytes.length })), { path: `${shaped.names.folder}/README.txt`, bytes: Buffer.byteLength(readme) }],
 	};

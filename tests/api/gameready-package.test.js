@@ -373,6 +373,23 @@ describe('package', () => {
 		]);
 	});
 
+	// When the FBX conversion fails the package must still hold a model: the
+	// engine GLB (LODs, collider, names) that the FBX would have been made from.
+	it('falls back to the engine GLB when an FBX preset has no FBX', async () => {
+		const shaped = await shapeGameReady(STATIC_PNG, { engine: 'unity', label: 'go kart' });
+		const pkg = await assemblePackage(shaped, { fbxError: 'the converter timed out' });
+		const zip = unzipSync(new Uint8Array(pkg.zip));
+		expect(Object.keys(zip)).toContain('GoKart_gameready_unity/GoKart.glb');
+		expect(Object.keys(zip)).not.toContain('GoKart_gameready_unity/GoKart.fbx');
+		const glb = await inspectGlb(Buffer.from(zip['GoKart_gameready_unity/GoKart.glb']));
+		expect(glb.sceneRoots).toEqual(['GoKart']);
+		expect(pkg.readme).toContain('GoKart.glb');
+		expect(pkg.readme).toMatch(/FBX could not be made \(the converter timed out\)/);
+		expect(pkg.mainFile).toBe('GoKart.glb');
+		expect(pkg.readme).toContain('glTFast');
+		expect(pkg.readme).not.toContain('Convert Units');
+	});
+
 	it('states the rig in the readme of a rigged package', async () => {
 		const shaped = await shapeGameReady(RIGGED, { engine: 'unreal', label: 'robot' });
 		const pkg = await assemblePackage(shaped, { fbxBytes: Buffer.from('fbx') });
