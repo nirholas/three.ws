@@ -14,10 +14,10 @@
 // Nothing fakes progress — the only timer is an honest elapsed counter, and the
 // geometry work is real synchronous compute behind a busy indicator.
 
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { getMeshoptDecoder } from './viewer/internal.js';
-import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { refineScene, REFINE_PRESETS, REFINE_PRESET_BY_KEY, specForPreset } from './shared/mesh-refine.js';
+import { REFINE_PRESETS, REFINE_PRESET_BY_KEY, specForPreset } from './shared/mesh-refine-presets.js';
+// three.js, the GLTF loader/exporter and the geometry passes load on demand:
+// the page's landing state has no model, so they stay off its first load.
+import { loadRefineEngine } from './shared/refine-engine.js';
 
 const resultPanel = document.getElementById('state-result');
 const viewer = document.getElementById('viewer');
@@ -38,11 +38,6 @@ if (resultPanel && viewer) {
 	injectStyles();
 	const { panel, gallery, controls, slider, sliderLabel, sliderVal, applyBtn, downloadBtn, revertBtn, stats, status } =
 		injectPanel();
-
-	const loader = new GLTFLoader();
-	// three.ws GLBs may carry EXT_meshopt_compression — decoder required before load
-	const meshoptReady = getMeshoptDecoder().then((d) => loader.setMeshoptDecoder(d));
-	const exporter = new GLTFExporter();
 
 	let sourceUrl = ''; // the GLB this panel is refining (the forge result)
 	let sourceBytes = null; // ArrayBuffer of the original, kept for non-destructive re-runs
@@ -149,14 +144,19 @@ if (resultPanel && viewer) {
 			if (token !== runToken) return;
 			if (!bytes) throw new Error('Could not read the model to refine.');
 
+			const engine = await loadEngine();
+			if (token !== runToken) return;
+
 			await nextFrame(); // let the busy indicator paint before the sync work
-			const gltf = await parseGlb(bytes);
+			// Parse a *copy*: GLTFLoader.parse can detach the ArrayBuffer, and the
+			// original is kept for every later re-run.
+			const gltf = await engine.parseGlb(bytes.slice(0));
 			if (token !== runToken) return;
 
 			await nextFrame();
-			const { before, after } = await refineScene(gltf.scene, spec);
+			const { before, after } = await engine.refineScene(gltf.scene, spec);
 
-			const glb = await exportGlb(gltf.scene);
+			const glb = await engine.exportGlb(gltf.scene);
 			if (token !== runToken) return;
 
 			const blob = new Blob([glb], { type: 'model/gltf-binary' });
@@ -238,19 +238,15 @@ if (resultPanel && viewer) {
 		}
 	}
 
-	function parseGlb(arrayBuffer) {
-		// Parse a *copy* of the buffer: GLTFLoader.parse can detach/consume the
-		// ArrayBuffer, and we keep the original for every subsequent re-run.
-		const copy = arrayBuffer.slice(0);
-		return meshoptReady.then(() => new Promise((resolve, reject) => {
-			loader.parse(copy, '', resolve, reject);
-		}));
-	}
-
-	function exportGlb(scene) {
-		return new Promise((resolve, reject) => {
-			exporter.parse(scene, resolve, reject, { binary: true });
-		});
+	// The engine import is the only network step a preset adds. A failure there
+	// is a connection problem, not a bad model, so it says so and the next press
+	// retries (refine-engine.js forgets a failed import).
+	async function loadEngine() {
+		try {
+			return await loadRefineEngine();
+		} catch {
+			throw new Error("Couldn't load the refine tools. Check your connection and press the preset again.");
+		}
 	}
 
 	function slugLabel() {
@@ -292,6 +288,12 @@ if (resultPanel && viewer) {
 		if (activeKey) runRefine(activeKey, Number(slider.value));
 	});
 	revertBtn.addEventListener('click', revert);
+	// Start the engine download as soon as someone reaches for the panel, so
+	// it is usually ready before their press lands.
+	const warmEngine = () => loadRefineEngine().catch(() => {});
+	for (const type of ['pointerenter', 'focusin', 'touchstart']) {
+		panel.addEventListener(type, warmEngine, { once: true, passive: true });
+	}
 
 	document.addEventListener('forge:model-ready', (e) => {
 		onNewSource(e.detail?.glbUrl, e.detail?.label);

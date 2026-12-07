@@ -38,7 +38,7 @@ import { injectFestivePresets } from './shared/festive-presets.js';
 import { renderLock, lockStateFromAccess } from './three-lock.js';
 import { payForHighGeneration, forgetPaidProof } from './forge-pay.js';
 import { renderQuote, ensureKept } from './forge-keep.js';
-import { initWalletButton, getConnectedWalletAddress } from './wallet.js';
+import { startForgeWallet, getConnectedWalletAddress } from './forge-wallet-lazy.js';
 import { generateForgePrompt } from './forge-prompt-gen.js';
 import { createForgeTimeline } from './forge-timeline.js';
 import { createLaneTimings, describeRange, describeWait, announceFor, formatClock } from './forge-eta.js';
@@ -5151,7 +5151,9 @@ reflectHighButtonAccess();
 // Forge-local wallet connect (Part A): wire the connect chip + auto-connect a trusted
 // wallet so a connected holder's High unlock + free-quota perk surface with no reload.
 // Re-read the gate + perk line whenever the wallet connects or disconnects.
-initWalletButton();
+// Loads src/wallet.js after first paint (or on an early Connect press): it
+// carries the Solana SDK. A failed background load leaves Connect retrying.
+startForgeWallet().catch(() => {});
 updatePerkLine();
 window.addEventListener('wallet:changed', () => {
 	reflectHighButtonAccess();
