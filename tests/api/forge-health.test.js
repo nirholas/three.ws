@@ -61,6 +61,15 @@ function mockUpstreams(routes) {
 const backendProbes = () =>
 	global.fetch.mock.calls.map((c) => String(c[0])).filter((u) => !u.includes('world.three.ws'));
 
+// A component that tips the overall verdict must say so in `reasons`, with the
+// status it contributes. Most suites here configure no 3D lane, so the overall
+// status itself is 'down' ("no lane can take a job"); the per-component claim
+// is what these tests pin.
+function expectReason(health, component, status = 'degraded') {
+	expect(health.status).not.toBe('ok');
+	expect(health.reasons).toContainEqual(expect.objectContaining({ component, status }));
+}
+
 beforeEach(() => {
 	for (const v of ENV_VARS) {
 		savedEnv[v] = process.env[v];
@@ -252,7 +261,7 @@ describe('forge-health — per-backend verdicts', () => {
 			const health = await probeForgeHealth();
 			expect(health.backends.hunyuan3d.status).toBe('down');
 			expect(health.backends.hunyuan3d.message).toMatch(/failed to load/i);
-			expect(health.status).toBe('degraded');
+			expectReason(health, 'lane:hunyuan3d');
 		});
 
 		it('reports a worker that is still loading its weights as degraded', async () => {
@@ -318,7 +327,7 @@ describe('forge-health — rate-limiter store', () => {
 		const health = await probeForgeHealth();
 		expect(health.limiter.status).toBe('down');
 		expect(health.limiter.message).toMatch(/fail closed/i);
-		expect(health.status).toBe('degraded');
+		expectReason(health, 'limiter');
 	});
 
 	it('passes when the store answers PING', async () => {
@@ -341,7 +350,7 @@ describe('forge-health — rate-limiter store', () => {
 		const health = await probeForgeHealth();
 		expect(health.limiter.status).toBe('down');
 		expect(health.limiter.message).toMatch(/max requests limit/i);
-		expect(health.status).toBe('degraded');
+		expectReason(health, 'limiter');
 	});
 
 	it('resolves the store through the three_KV fallback names', async () => {
@@ -384,7 +393,7 @@ describe('forge-health — world.three.ws', () => {
 		const health = await probeForgeHealth();
 		expect(health.world.status).toBe('degraded');
 		expect(health.world.message).toMatch(/unprotected/i);
-		expect(health.status).toBe('degraded');
+		expectReason(health, 'world');
 	});
 
 	it('reports down when a blueprint asset 404s — the scene would crash on join', async () => {
@@ -392,8 +401,9 @@ describe('forge-health — world.three.ws', () => {
 		const health = await probeForgeHealth();
 		expect(health.world.status).toBe('down');
 		expect(health.world.message).toMatch(/missing/i);
-		// A down world degrades overall — never escalates it past 'degraded'.
-		expect(health.status).toBe('degraded');
+		// A down world degrades overall, never escalates it past 'degraded'.
+		expectReason(health, 'world', 'degraded');
+		expect(health.reasons.filter((r) => r.component === 'world').every((r) => r.status === 'degraded')).toBe(true);
 	});
 
 	it('reports down when /status is unreachable instead of throwing', async () => {
@@ -456,6 +466,6 @@ describe('forge-health: editing lanes', () => {
 		mockUpstreams([['segment-service.example.run.app', 503]]);
 		const health = await probeForgeHealth();
 		expect(health.editing.segment.status).toBe('down');
-		expect(health.status).toBe('degraded');
+		expectReason(health, 'editing:segment');
 	});
 });

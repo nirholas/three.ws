@@ -32,7 +32,12 @@ const DOC_REL = 'docs/ops/forge-protected-lanes.md';
 // One row per lane that reports Forge jobs. Lanes with `jobs: null` are probe-only
 // services (embeddings, chat), not Forge reconstruction lanes, and are skipped.
 export function classifyLanes(stats) {
-	const lanes = Array.isArray(stats?.lanes) ? stats.lanes : [];
+	// The NVIDIA lanes and every other platform Forge lane (other_lanes), all
+	// measured by the same rule.
+	const lanes = [
+		...(Array.isArray(stats?.lanes) ? stats.lanes : []),
+		...(Array.isArray(stats?.other_lanes) ? stats.other_lanes : []),
+	];
 	const rows = [];
 	for (const lane of lanes) {
 		const week = lane?.jobs?.['7d'];

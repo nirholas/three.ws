@@ -29,6 +29,8 @@ import { readGenerationMetrics, readSubmitOutcomes } from './forge-events.js';
 import { providersInCooldown, providerCooldownEntry } from './provider-health.js';
 import { handoverBudget, handoverCounts } from './forge-failover.js';
 import { hfLaneCooling, laneCooldownKey, laneUnreachable, noteFrontEndRefusal } from './forge-lane-health.js';
+import { describeImageLadder } from './image-rung-breaker.js';
+import { metricsByLane } from './forge-lane-ids.js';
 
 const PROBE_TIMEOUT_MS = 4_000;
 const CACHE_TTL_MS = 60_000;
@@ -464,12 +466,86 @@ export function generationVerdict(metrics, preJob) {
 	return { unhealthy: lane || endToEnd, lane, end_to_end: endToEnd };
 }
 
-export async function probeForgeHealth({ force = false } = {}) {
-	if (!force && cache && Date.now() - cache.at < CACHE_TTL_MS) {
-		return { ...cache.payload, cached: true };
+// What the overall `status` means. Served in every payload as
+// `status_definitions`, so a reader never has to guess.
+export const HEALTH_STATUS_DEFINITIONS = Object.freeze({
+	ok: 'Every configured platform 3D lane, editing lane, the limiter store, the LLM chain and the world answered healthy; no platform lane is cooling; no configured text-to-image rung is open; and real outcomes over the last 24 hours are at or above 75% (once there are at least 20 of them). reasons is empty.',
+	degraded: 'A model can still be made: at least one platform 3D lane is configured, answering and in rotation. But some component is failing, throttled or cooling, or real outcomes are under 75%. reasons lists every cause.',
+	down: 'No platform 3D lane (bring-your-own-key lanes aside) is configured, answering and in rotation, so a generation cannot start. reasons names each lane and why it is out.',
+});
+
+const OUTCOME_BAR = 0.75;
+const pct = (x) => `${Math.round(x * 1000) / 10}%`;
+
+// The pure verdict over everything probeForgeHealth gathered. Returns
+// { status, reasons }; each reason is { component, status, evidence } with the
+// status that component contributes. A non-ok status always has at least one
+// reason (tests/api/forge-health-reasons.test.js holds it to that).
+export function healthVerdict({ backends = {}, editing = {}, limiter, llm, world, redis, metrics, preJob, imageLadder } = {}) {
+	const reasons = [];
+	const add = (component, evidence, status = 'degraded') => reasons.push({ component, status, evidence });
+
+	const platform = Object.values(backends).filter((b) => b && b.rotation !== 'byok' && b.status !== 'byok');
+	const usable = platform.filter((b) => b.rotation === 'in_rotation' && (b.status === 'ok' || b.status === 'degraded'));
+	for (const b of platform) {
+		if (b.rotation === 'disabled' || b.status === 'unconfigured') continue;
+		if (b.rotation === 'cooling') {
+			const until = b.cooling_until ? ` until ${b.cooling_until}` : '';
+			add(`lane:${b.id}`, `cooling after a ${b.cooling_reason || 'recent'} failure${until}, so the router skips it; probe says ${b.status}: ${b.message}`);
+		} else if (b.status === 'down' || b.status === 'degraded') {
+			add(`lane:${b.id}`, `probe says ${b.status}: ${b.message}`);
+		}
+	}
+	for (const e of Object.values(editing)) {
+		if (e && (e.status === 'down' || e.status === 'degraded')) add(`editing:${e.id}`, `probe says ${e.status}: ${e.message}`);
+	}
+	if (limiter && (limiter.status === 'down' || limiter.status === 'degraded')) add('limiter', limiter.message);
+	if (llm && (llm.overall === 'down' || llm.overall === 'degraded')) {
+		const failing = Object.entries(llm)
+			.filter(([k, v]) => k !== 'overall' && v && v.status !== 'ok')
+			.map(([k, v]) => `${k}: ${v.error || v.status}`);
+		add('llm', `${llm.overall === 'down' ? 'every configured LLM provider failed' : 'some LLM providers failed'} (${failing.join('; ') || 'no detail'})`);
+	}
+	if (world && (world.status === 'down' || world.status === 'degraded')) add('world', world.message);
+	if (redis?.status === 'critical') add('redis_budget', `Redis is on course to use ${redis.percentUsed}% of its daily command budget; the limiters fail closed when it runs out`);
+
+	const verdict = generationVerdict(metrics, preJob);
+	if (verdict.lane) {
+		add('outcomes:jobs', `${pct(metrics.success_rate)} of ${metrics.total} jobs that reached a 3D lane in the last 24 hours succeeded (bar ${pct(OUTCOME_BAR)}, at least 20 jobs)`);
+	}
+	if (verdict.end_to_end) {
+		const day = preJob.last_24h;
+		const top = (day.by_cause || [])[0];
+		const cause = top ? `; top cause before a job existed: ${top.stage}/${top.cause} (${top.count})` : '';
+		add('outcomes:end_to_end', `${pct(day.end_to_end_success_rate)} of ${day.accepted} accepted requests in the last 24 hours became a model (bar ${pct(OUTCOME_BAR)}); ${day.failed_before_job ?? 'an unknown number'} ended before a job existed${cause}`);
 	}
 
-	const [entries, editing, limiter, llm, world, redis, metrics, preJob] = await Promise.all([
+	if (Array.isArray(imageLadder)) {
+		const configured = imageLadder.filter((r) => r.configured);
+		const open = configured.filter((r) => r.state === 'open');
+		for (const r of open) {
+			const why = [r.last_failure_class, r.last_failure_status].filter((x) => x != null).join(' ');
+			add(`image_rung:${r.rung}`, `breaker open after ${why || 'repeated failures'}${r.retry_at ? `, retried after ${r.retry_at}` : ''}`);
+		}
+		if (configured.length > 0 && open.length === configured.length) {
+			add('image_ladder', `every configured text-to-image rung (${configured.map((r) => r.rung).join(', ')}) is open, so a text prompt cannot get its reference image; photo uploads still work`);
+		}
+	}
+
+	if (usable.length === 0) {
+		const out = platform.map((b) => `${b.id} (${b.rotation === 'disabled' || b.status === 'unconfigured' ? 'not configured' : b.rotation === 'cooling' ? 'cooling' : b.status})`);
+		add('lanes', `no platform 3D lane is configured, answering and in rotation: ${out.join(', ') || 'none registered'}`, 'down');
+		return { status: 'down', reasons };
+	}
+	return { status: reasons.length > 0 ? 'degraded' : 'ok', reasons };
+}
+
+export async function probeForgeHealth({ force = false } = {}) {
+	if (!force && cache && Date.now() - cache.at < CACHE_TTL_MS) {
+		return { ...cache.payload, cached: true, cache_age_s: Math.round((Date.now() - cache.at) / 1000) };
+	}
+
+	const [entries, editing, limiter, llm, world, redis, metrics, preJob, imageLadder] = await Promise.all([
 		Promise.all(
 			Object.values(BACKENDS).map(async (b) => {
 				if (b.byok) return byokResult(b.id);
@@ -510,6 +586,11 @@ export async function probeForgeHealth({ force = false } = {}) {
 		// submit). The metrics block above cannot see those: it counts jobs. Null
 		// when Redis is absent, and then omitted like metrics.
 		readSubmitOutcomes().catch(() => null),
+		// Rung health of the text-to-image ladder a text prompt climbs before any
+		// 3D lane sees a job. Read from the breaker records only, no provider call.
+		// A text prompt that dies here never becomes a job, so this is the part of
+		// the pre-job picture that exists even when the submit counters do not.
+		describeImageLadder().catch(() => null),
 	]);
 
 	// Whether the router will use each lane right now, read from the same shared
@@ -547,24 +628,16 @@ export async function probeForgeHealth({ force = false } = {}) {
 			return [e.id, { ...e, rotation: 'in_rotation', rotation_reason: 'Configured and not cooling.' }];
 		}),
 	);
-	// llm carries an 'ok' | 'degraded' | 'down' overall plus per-provider verdicts.
-	// A down world degrades overall to 'degraded' (never 'down' — the forge still
-	// functions when the world is offline), which the cap below already enforces.
-	// A critical Redis burn rate degrades overall too: it predicts the limiters
-	// failing closed before they actually do, so it warns rather than waits.
-	const generationUnhealthy = generationVerdict(metrics, preJob).unhealthy;
-
-	const statuses = entries
-		.map((e) => e.status)
-		.concat(Object.values(editing).map((e) => e.status))
-		.concat(
-			limiter.status,
-			llm.overall,
-			world.status,
-			redis.status === 'critical' ? 'down' : 'ok',
-			generationUnhealthy ? 'degraded' : 'ok',
-		);
-	const overall = statuses.includes('down') || statuses.includes('degraded') ? 'degraded' : 'ok';
+	// One verdict over every component; see HEALTH_STATUS_DEFINITIONS. A down
+	// world, a degraded LLM chain or a critical Redis burn degrade the overall
+	// status but never make it 'down': that is reserved for "no platform lane
+	// can take a job".
+	const { status: overall, reasons } = healthVerdict({ backends, editing, limiter, llm, world, redis, metrics, preJob, imageLadder });
+	const unavailable = [
+		...(metrics ? [] : ['metrics']),
+		...(preJob ? [] : ['pre_job']),
+		...(imageLadder ? [] : ['image_ladder']),
+	];
 
 	// How many mid-job handovers each platform lane may take per window, and how
 	// many it took (this hour and the previous one; counts are null without
@@ -578,7 +651,13 @@ export async function probeForgeHealth({ force = false } = {}) {
 
 	const payload = {
 		status: overall,
+		reasons,
+		status_definitions: HEALTH_STATUS_DEFINITIONS,
 		generated_at: new Date().toISOString(),
+		cache_ttl_s: CACHE_TTL_MS / 1000,
+		// Reads that failed or have no store on this deployment. Their blocks are
+		// omitted rather than shown as zeros.
+		unavailable,
 		backends,
 		handover,
 		editing,
@@ -587,14 +666,17 @@ export async function probeForgeHealth({ force = false } = {}) {
 		world,
 		redis,
 		// Live generation outcomes (omitted when Redis is absent).
-		...(metrics ? { metrics } : {}),
+		// by_lane re-keys by_backend with lane ids (nvidia is trellis_nvcf, gcp is
+		// avatar_reconstruction); by_backend keeps the stored keys.
+		...(metrics ? { metrics: { ...metrics, by_lane: metricsByLane(metrics.by_backend) } } : {}),
 		// Generation requests by how they ended, last hour and last 24h, with the
 		// pre-job endings broken down by stage, cause and provider (omitted when
 		// Redis is absent). See docs/ops/forge-error-triage.md.
 		...(preJob ? { pre_job: preJob } : {}),
+		...(imageLadder ? { image_ladder: imageLadder } : {}),
 	};
 	cache = { at: Date.now(), payload };
-	return { ...payload, cached: false };
+	return { ...payload, cached: false, cache_age_s: 0 };
 }
 
 // Test hook — health is cached per lambda instance; tests need a clean slate.

@@ -45,15 +45,28 @@ process.env.DATABASE_URL ||= 'postgres://pglite.test/db';
 const WORKER_URL = 'https://model-trellis-abc123xyz-uc.a.run.app';
 process.env.MODEL_TRELLIS_URL = WORKER_URL;
 process.env.GCP_RECONSTRUCTION_KEY = 'recon-secret-for-tests';
+// Two more configured self-host lanes: TripoSG carries fixed job rows below,
+// Pixal3D is configured and serves nothing (the idle case).
+process.env.GCP_TRIPOSG_URL = 'https://model-triposg-def456uvw-uc.a.run.app';
+process.env.MODEL_PIXAL3D_URL = 'https://model-pixal3d-ghi789rst-ez.a.run.app';
+// The Hugging Face lane has jobs below but no token here: not configured.
+delete process.env.HF_TOKEN;
+delete process.env.MODEL_TRELLIS2_URL;
 
 const { regionFromHost, backendWorkerHost, hostOf } = await import('../api/_lib/gpu-worker-host.js');
-const { recordProbe, buildNvidiaStats, statsToCsv, sanitizeDetail, gpuFamily, dueLanes, NVIDIA_LANES } = await import('../api/_lib/nvidia-lanes.js');
+const { recordProbe, buildNvidiaStats, statsToCsv, sanitizeDetail, gpuFamily, dueLanes, NVIDIA_LANES, laneById: laneByIdFor } = await import('../api/_lib/nvidia-lanes.js');
 const { createCreation, materializeCreation, markFailed } = await import('../api/_lib/forge-store.js');
 const { default: statsHandler, STATS_CACHE } = await import('../api/nvidia/stats.js');
+const { successPct, ABANDONED_AFTER_MINUTES, JOB_COUNTING } = await import('../api/_lib/forge-job-rates.js');
+const { LANE_ID_FOR_BACKEND } = await import('../api/_lib/forge-lane-ids.js');
+const { LANE_TIME_LIMITS, DEFAULT_TIME_LIMIT } = await import('../api/cron/forge-finalize.js');
 
 const WORKER_HOST = hostOf(WORKER_URL);
 const PROMPT = 'a ceramic owl lamp with brass feet';
 const CLIENT = 'client-key-nvidia-stats-0001';
+// The counting-rule rows below use their own client so the worker-host test
+// above still reads only the self-hosted TRELLIS jobs.
+const CLIENT_RULES = 'client-key-nvidia-stats-0002';
 
 describe('Cloud Run worker host and region', () => {
 	it('reads the region from both Cloud Run hostname forms', () => {
@@ -129,6 +142,30 @@ describe('aggregation on the real schema', () => {
 			await sql`update forge_creations set created_at = now() - make_interval(secs => ${(i + 1) * 20}) where replicate_job_id = ${jobId}`;
 			await materializeCreation({ replicateJobId: jobId, clientKey: CLIENT, glbUrl: `${WORKER_URL}/out/${jobId}.glb`, cleanup: false, derivePbr: false, workerStats: { queue_ms: 900, gpu_ms: 15_000 + i * 1000 } });
 		}
+
+		// Fixed TripoSG rows for the counting rules: three done (one of them three
+		// days old, so outside 24h), one failed, one still generating ten minutes
+		// in (in progress), one still generating two hours in (abandoned: past
+		// every lane's reap limit, so it can no longer finish).
+		const tripo = async (n, status, ageMinutes) => {
+			const jobId = `triposg-job-${n}`;
+			await createCreation({ clientKey: CLIENT_RULES, prompt: PROMPT, replicateJobId: jobId, backend: 'triposg', tier: 'standard', path: 'sketch', userId: user.id });
+			if (status === 'failed') await markFailed({ replicateJobId: jobId, clientKey: CLIENT_RULES, error: 'worker returned 500' });
+			if (status === 'done') {
+				await sql`update forge_creations set status = 'done', completed_at = now() where replicate_job_id = ${jobId}`;
+			}
+			await sql`update forge_creations set created_at = now() - make_interval(mins => ${ageMinutes}) where replicate_job_id = ${jobId}`;
+		};
+		await tripo(1, 'done', 30);
+		await tripo(2, 'done', 90);
+		await tripo(3, 'done', 3 * 24 * 60);
+		await tripo(4, 'failed', 20);
+		await tripo(5, 'generating', 10);
+		await tripo(6, 'generating', 120);
+		// A Forge lane outside the NVIDIA set: the Hugging Face Spaces lane.
+		await createCreation({ clientKey: CLIENT_RULES, prompt: PROMPT, replicateJobId: 'hf-job-1', backend: 'huggingface', tier: 'free', path: 'image', userId: user.id });
+		await markFailed({ replicateJobId: 'hf-job-1', clientKey: CLIENT_RULES, error: 'space errored' });
+
 		stats = await buildNvidiaStats({ sql });
 	}, 180_000);
 
@@ -141,7 +178,7 @@ describe('aggregation on the real schema', () => {
 
 	it('serves every lane in the registry, in order', () => {
 		expect(stats.lanes.map((l) => l.id)).toEqual(NVIDIA_LANES.map((l) => l.id));
-		expect(stats.windows).toEqual(['7d', '30d']);
+		expect(stats.windows).toEqual(['24h', '7d', '30d']);
 		expect(typeof stats.methodology.probes).toBe('string');
 	});
 
@@ -245,6 +282,103 @@ describe('aggregation on the real schema', () => {
 			expect(served).not.toContain(PROMPT);
 			expect(served).not.toContain('recon-secret-for-tests');
 			expect(served).not.toContain('contoso.example');
+		}
+	});
+	// ── The contract docs/ops/forge-protected-lanes.md reads ────────────────
+	it('pins lanes[].id and jobs["7d"].done / failed / success_pct, the fields the protected-lane rule reads', () => {
+		const ids = stats.lanes.map((l) => l.id);
+		expect(new Set(ids).size).toBe(ids.length);
+		for (const id of ['trellis_selfhost', 'trellis_nvcf', 'triposg', 'pixal3d', 'trellis2', 'hunyuan3d']) expect(ids).toContain(id);
+		for (const lane of stats.lanes.filter((l) => l.jobs)) {
+			expect(typeof lane.id).toBe('string');
+			const week = lane.jobs['7d'];
+			expect(Number.isInteger(week.done)).toBe(true);
+			expect(Number.isInteger(week.failed)).toBe(true);
+			if (week.done + week.failed > 0) expect(typeof week.success_pct).toBe('number');
+			else expect(week.success_pct ?? null).toBeNull();
+		}
+	});
+
+	// ── One definition of success, proven on fixed rows ─────────────────────
+	it('defines success_pct once: done / (done + failed), one decimal, null with nothing finished', () => {
+		expect(successPct(3, 1)).toBe(75);
+		expect(successPct(2, 1)).toBe(66.7);
+		expect(successPct(0, 4)).toBe(0);
+		expect(successPct(0, 0)).toBeNull();
+		expect(typeof JOB_COUNTING.success_pct).toBe('string');
+		expect(stats.methodology.job_counting).toEqual(JOB_COUNTING);
+	});
+
+	it('counts fixed rows by the rule: in progress excluded, abandoned counted as failed, windows by created_at', () => {
+		const lane = stats.lanes.find((l) => l.id === 'triposg');
+		// 7d: done 3, failed 1 + abandoned 1, in progress 1.
+		expect(lane.jobs['7d']).toMatchObject({ done: 3, failed: 2, abandoned: 1, in_progress: 1, success_pct: 60 });
+		// 24h: the three-day-old done job falls out.
+		expect(lane.jobs['24h']).toMatchObject({ done: 2, failed: 2, abandoned: 1, in_progress: 1, success_pct: 50 });
+		expect(lane.jobs['30d']).toMatchObject({ done: 3, failed: 2, success_pct: 60 });
+	});
+
+	it('declares a job abandoned only after every lane\'s reap limit has passed', () => {
+		const longest = Math.max(DEFAULT_TIME_LIMIT.minutes, ...Object.values(LANE_TIME_LIMITS).map((l) => l.minutes));
+		expect(ABANDONED_AFTER_MINUTES).toBeGreaterThan(longest);
+	});
+
+	// ── Every lane under its own id ─────────────────────────────────────────
+	it('maps the generic provider labels to the lane ids the stats use, without renaming any backend id', () => {
+		expect(LANE_ID_FOR_BACKEND.nvidia).toBe('trellis_nvcf');
+		expect(laneByIdFor('trellis_nvcf').jobBackend).toBe('nvidia');
+		expect(LANE_ID_FOR_BACKEND.gcp).toBe('avatar_reconstruction');
+	});
+
+	it('lists every other platform Forge lane under its own id, outside the NVIDIA lanes', () => {
+		const others = stats.other_lanes;
+		expect(Array.isArray(others)).toBe(true);
+		const ids = others.map((l) => l.id);
+		for (const id of ['huggingface', 'trellis', 'modly', 'modly_hunyuan', 'anigen', 'partcrafter']) expect(ids).toContain(id);
+		// No NVIDIA lane twice, no bring-your-own-key lane at all.
+		for (const id of ids) expect(stats.lanes.map((l) => l.jobBackend || l.id)).not.toContain(id);
+		for (const id of ['meshy', 'tripo', 'rodin', 'stability', 'replicate_byok', 'nvidia']) expect(ids).not.toContain(id);
+		const hf = others.find((l) => l.id === 'huggingface');
+		expect(hf.jobs['7d']).toMatchObject({ done: 0, failed: 1, success_pct: 0 });
+	});
+
+	// ── Configured is not the same as serving ───────────────────────────────
+	it('shows a configured lane that served nothing as idle, never as serving', () => {
+		const by = (id) => stats.lanes.find((l) => l.id === id);
+		expect(by('trellis_selfhost').serving).toMatchObject({ window: '7d', state: 'serving' });
+		expect(by('triposg').serving.state).toBe('serving');
+		expect(by('pixal3d').serving.state).toBe('idle');
+		expect(by('pixal3d').serving.note).toMatch(/no finished job/i);
+		expect(by('trellis2').serving.state).toBe('not_configured');
+		expect(by('nim_chat').serving).toBeNull();
+		expect(stats.other_lanes.find((l) => l.id === 'huggingface').serving.state).toBe('not_configured');
+	});
+
+	// ── Freshness ───────────────────────────────────────────────────────────
+	it('flags a last probe older than three cadences as stale, with its age', () => {
+		const embed = stats.lanes.find((l) => l.id === 'nim_embeddings');
+		expect(embed.last_probe.stale).toBe(true);
+		expect(embed.last_probe.age_minutes).toBeGreaterThanOrEqual(12 * 24 * 60 - 1);
+		const chat = stats.lanes.find((l) => l.id === 'nim_chat');
+		expect(chat.last_probe.stale).toBe(false);
+	});
+
+	it('says when it was computed and how long a CDN copy may be served', async () => {
+		const { body } = await invoke(statsHandler, { url: '/api/nvidia/stats' });
+		expect(Date.parse(body.generated_at)).toBeGreaterThan(Date.now() - 60_000);
+		expect(body.cache).toEqual({ cdn_max_age_s: 300, browser_max_age_s: 60, stale_while_revalidate_s: 600, note: expect.any(String) });
+	});
+
+	it('answers an explicit 503 when the database read fails, never zeros', async () => {
+		const real = holder.db;
+		holder.db = { sql: async () => { throw new Error('connection terminated unexpectedly'); } };
+		try {
+			const { status, body } = await invoke(statsHandler, { url: '/api/nvidia/stats' });
+			expect(status).toBe(503);
+			expect(JSON.stringify(body)).toMatch(/stats_unavailable/);
+			expect(body.lanes).toBeUndefined();
+		} finally {
+			holder.db = real;
 		}
 	});
 });

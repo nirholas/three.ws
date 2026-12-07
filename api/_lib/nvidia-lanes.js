@@ -33,7 +33,8 @@ import { synthesizeNvidiaTts, NVIDIA_TTS_MODEL } from './tts-nvidia.js';
 import { animateNvidiaA2F } from './a2f-nvidia.js';
 import { probeForgeLane } from './forge-health.js';
 import { readSubmitOutcomes } from './forge-events.js';
-import { BACKENDS } from './forge-tiers.js';
+import { BACKENDS, backendIsConfigured } from './forge-tiers.js';
+import { ABANDONED_AFTER_MINUTES, JOB_COUNTING, successPct } from './forge-job-rates.js';
 import { NIM_FLUX_MODEL, NIM_FLUX_URL, NIM_FLUX_TIMEOUT_MS, nimFluxBody } from './nim-flux.js';
 import { backendWorkerHost, regionFromHost } from './gpu-worker-host.js';
 
@@ -438,9 +439,18 @@ export async function runLaneProbes({ sql = defaultSql, force = false, only = nu
 
 // ── Stats ──────────────────────────────────────────────────────────────────
 
-export const STATS_WINDOWS = Object.freeze({ '7d': 7, '30d': 30 });
-const noProbes = (days) => `no probes in the last ${days} days`;
-const noJobs = (days) => `no jobs in the last ${days} days`;
+// Every window is counted the same way, by created_at / probed_at inside the
+// last N days (24h is one day).
+export const STATS_WINDOWS = Object.freeze({ '24h': 1, '7d': 7, '30d': 30 });
+const WINDOW_PHRASE = Object.freeze({ '24h': '24 hours', '7d': '7 days', '30d': '30 days' });
+const noProbes = (w) => `no probes in the last ${WINDOW_PHRASE[w]}`;
+const noJobs = (w) => `no jobs in the last ${WINDOW_PHRASE[w]}`;
+// The window a lane's "serving" verdict is read over: the protected-lanes rule
+// in docs/ops/forge-protected-lanes.md reads the same window.
+const SERVING_WINDOW = '7d';
+// A last probe older than this many cadences means the probe cron stopped
+// writing for the lane, so its status no longer describes the lane.
+const STALE_AFTER_CADENCES = 3;
 
 const num = (v) => (v == null ? null : Number(v));
 
@@ -461,7 +471,9 @@ async function jobAggregates(sql, days, backends) {
 	return sql`
 		select backend,
 			count(*) filter (where status = 'done')::int as done,
-			count(*) filter (where status = 'failed')::int as failed,
+			count(*) filter (where status = 'failed')::int as failed_rows,
+			count(*) filter (where status = 'generating' and created_at <= now() - make_interval(mins => ${ABANDONED_AFTER_MINUTES}))::int as abandoned,
+			count(*) filter (where status = 'generating' and created_at > now() - make_interval(mins => ${ABANDONED_AFTER_MINUTES}))::int as in_progress,
 			percentile_disc(0.5) within group (order by extract(epoch from (completed_at - created_at)) * 1000)
 				filter (where status = 'done' and completed_at is not null and completed_at >= created_at) as p50,
 			percentile_disc(0.95) within group (order by extract(epoch from (completed_at - created_at)) * 1000)
@@ -506,8 +518,8 @@ async function latestProbes(sql) {
 	`;
 }
 
-function probeWindow(row, days) {
-	if (!row || !row.count) return { count: 0, note: noProbes(days) };
+function probeWindow(row, w) {
+	if (!row || !row.count) return { count: 0, note: noProbes(w) };
 	return {
 		count: row.count,
 		ok: row.ok,
@@ -517,13 +529,19 @@ function probeWindow(row, days) {
 	};
 }
 
-function jobWindow(row, days) {
-	if (!row || (!row.done && !row.failed)) return { done: 0, failed: 0, note: noJobs(days) };
+// Counted by the rules in forge-job-rates.js (JOB_COUNTING): abandoned rows
+// count as failed, in-progress rows count as neither.
+function jobWindow(row, w) {
+	if (!row || (!row.done && !row.failed_rows && !row.abandoned && !row.in_progress)) return { done: 0, failed: 0, note: noJobs(w) };
 	const ms = (v) => (num(v) == null ? null : Math.round(num(v)));
+	const failed = row.failed_rows + row.abandoned;
 	return {
 		done: row.done,
-		failed: row.failed,
-		success_pct: row.done + row.failed ? Math.round((row.done / (row.done + row.failed)) * 1000) / 10 : null,
+		failed,
+		abandoned: row.abandoned,
+		in_progress: row.in_progress,
+		success_pct: successPct(row.done, failed),
+		...(row.done + failed === 0 ? { note: `no finished jobs in the last ${WINDOW_PHRASE[w]}; ${row.in_progress} in progress` } : {}),
 		p50_ms: ms(row.p50),
 		p95_ms: ms(row.p95),
 		gpu_p50_ms: ms(row.gpu_p50),
@@ -539,6 +557,10 @@ export const METHODOLOGY = Object.freeze({
 	jobs: 'Job latency is end-to-end wall-clock time of real generations (created to completed), nearest-rank p50 and p95 over completed jobs. GPU time is the worker-measured gpu_ms, shown only where the worker reported it.',
 	gpu_split: 'A completed job is attributed to a GPU only when its serving worker host was recorded and that host reported its GPU on /health. Jobs from before attribution started are counted in the lane totals but never assigned a GPU.',
 	empty: 'A lane with no data in a window says so. Nothing is estimated or backfilled.',
+	job_counting: JOB_COUNTING,
+	serving: `Each lane that runs Forge jobs says whether it served over the last 7 days: serving (configured and at least one job finished done), failing (configured, jobs finished but none done), idle (configured, no finished job: shown as idle, never as healthy), not_configured (the lane's environment is not set on this deployment, whatever it ran before).`,
+	freshness: `last_probe.age_minutes is how old the newest probe is; last_probe.stale is true once it is older than ${STALE_AFTER_CADENCES} probe cadences, which means the probe cron stopped writing for that lane and its status is history, not the present. generated_at says when this payload was computed; cache says how long a CDN copy may be served.`,
+	other_lanes: 'other_lanes lists every Forge 3D lane outside the NVIDIA set that runs on the platform\'s own account (bring-your-own-key lanes are left out: they run on the user\'s key), with the same job windows. The selfie avatar reconstruction pipeline is not listed: it writes a forge_creations row only when a reconstruction succeeds (failures are kept in avatar_regen_jobs), so a rate over those rows would always read 100%.',
 	end_to_end: 'Job success counts only generations that became a job on a lane. The end-to-end rate beside it covers every Forge generation request accepted past sign-in over the last 24 hours, on every lane, including requests that ended before a job existed (a limiter, the reference image, a lane refusing the submit): jobs are credited at the window\'s job success rate and every pre-job ending counts as a failure.',
 });
 
@@ -560,24 +582,69 @@ export function endToEndBlock(preJob) {
 	};
 }
 
+// Platform Forge lanes that run jobs but are not in NVIDIA_LANES. Bring-your-
+// own-key lanes run on the user's account, so their rates say nothing about
+// the platform and are left out.
+function otherForgeLanes() {
+	const nvidiaBackends = new Set(NVIDIA_LANES.map((l) => l.jobBackend).filter(Boolean));
+	return Object.values(BACKENDS).filter((b) => !b.byok && !nvidiaBackends.has(b.id));
+}
+
+function servingVerdict(backend, jobs) {
+	const week = jobs[SERVING_WINDOW];
+	const done = week.done || 0;
+	const finished = done + (week.failed || 0);
+	const configured = backendIsConfigured(backend);
+	const phrase = WINDOW_PHRASE[SERVING_WINDOW];
+	if (!configured) {
+		return {
+			window: SERVING_WINDOW, state: 'not_configured', configured,
+			note: finished ? `not configured on this deployment now; ${finished} job(s) finished in the last ${phrase} before that` : 'not configured on this deployment',
+		};
+	}
+	if (done > 0) return { window: SERVING_WINDOW, state: 'serving', configured };
+	if (finished > 0) return { window: SERVING_WINDOW, state: 'failing', configured, note: `${finished} job(s) finished in the last ${phrase} and none succeeded` };
+	return { window: SERVING_WINDOW, state: 'idle', configured, note: `configured, but no finished job in the last ${phrase}` };
+}
+
+function lastProbe(last, cadenceMinutes, now) {
+	if (!last) return { status: 'none', note: 'not probed yet' };
+	const at = new Date(last.probed_at);
+	const ageMinutes = Math.max(0, Math.floor((now - at.getTime()) / 60_000));
+	return {
+		status: last.status,
+		http_status: last.http_status,
+		latency_ms: last.latency_ms,
+		detail: last.detail,
+		probed_at: at.toISOString(),
+		age_minutes: ageMinutes,
+		stale: ageMinutes > STALE_AFTER_CADENCES * cadenceMinutes,
+	};
+}
+
 export async function buildNvidiaStats({ sql = defaultSql, readSubmits = readSubmitOutcomes } = {}) {
-	const backends = NVIDIA_LANES.map((l) => l.jobBackend).filter(Boolean);
-	const [latest, p7, p30, j7, j30, fleet, preJob] = await Promise.all([
+	const others = otherForgeLanes();
+	const backends = [...NVIDIA_LANES.map((l) => l.jobBackend).filter(Boolean), ...others.map((b) => b.id)];
+	const windowKeys = Object.keys(STATS_WINDOWS);
+	const [latest, probeRows, jobRows, fleet, preJob] = await Promise.all([
 		latestProbes(sql),
-		probeAggregates(sql, 7),
-		probeAggregates(sql, 30),
-		jobAggregates(sql, 7, backends),
-		jobAggregates(sql, 30, backends),
+		Promise.all(windowKeys.map((w) => probeAggregates(sql, STATS_WINDOWS[w]))),
+		Promise.all(windowKeys.map((w) => jobAggregates(sql, STATS_WINDOWS[w], backends))),
 		fleetAggregates(sql, 30, backends),
 		Promise.resolve()
 			.then(() => readSubmits())
 			.catch(() => null),
 	]);
+	const now = Date.now();
 	const by = (rows, key) => new Map(rows.map((r) => [r[key], r]));
-	const [latestBy, p7By, p30By, j7By, j30By] = [by(latest, 'lane'), by(p7, 'lane'), by(p30, 'lane'), by(j7, 'backend'), by(j30, 'backend')];
+	const latestBy = by(latest, 'lane');
+	const probesBy = Object.fromEntries(windowKeys.map((w, i) => [w, by(probeRows[i], 'lane')]));
+	const jobsBy = Object.fromEntries(windowKeys.map((w, i) => [w, by(jobRows[i], 'backend')]));
+	const jobWindows = (backend) => Object.fromEntries(windowKeys.map((w) => [w, jobWindow(jobsBy[w].get(backend), w)]));
 
 	const lanes = NVIDIA_LANES.map((l) => {
 		const last = latestBy.get(l.id);
+		const jobs = l.jobBackend ? jobWindows(l.jobBackend) : null;
 		return {
 			id: l.id,
 			label: l.label,
@@ -585,19 +652,17 @@ export async function buildNvidiaStats({ sql = defaultSql, readSubmits = readSub
 			kind: l.kind,
 			model: last?.model || l.model() || null,
 			cadence_minutes: l.everyMinutes,
-			last_probe: last
-				? {
-					status: last.status,
-					http_status: last.http_status,
-					latency_ms: last.latency_ms,
-					detail: last.detail,
-					probed_at: new Date(last.probed_at).toISOString(),
-				}
-				: { status: 'none', note: 'not probed yet' },
+			last_probe: lastProbe(last, l.everyMinutes, now),
 			gpu: l.kind === 'gpu' && last?.gpu_name ? { name: last.gpu_name, family: gpuFamily(last.gpu_name), region: last.region || null } : null,
-			probes: { '7d': probeWindow(p7By.get(l.id), 7), '30d': probeWindow(p30By.get(l.id), 30) },
-			jobs: l.jobBackend ? { '7d': jobWindow(j7By.get(l.jobBackend), 7), '30d': jobWindow(j30By.get(l.jobBackend), 30) } : null,
+			probes: Object.fromEntries(windowKeys.map((w) => [w, probeWindow(probesBy[w].get(l.id), w)])),
+			jobs,
+			serving: jobs ? servingVerdict(l.jobBackend, jobs) : null,
 		};
+	});
+
+	const otherLanes = others.map((b) => {
+		const jobs = jobWindows(b.id);
+		return { id: b.id, label: b.label, jobs, serving: servingVerdict(b.id, jobs) };
 	});
 
 	const laneForBackend = new Map(NVIDIA_LANES.filter((l) => l.jobBackend).map((l) => [l.jobBackend, l]));
@@ -619,6 +684,7 @@ export async function buildNvidiaStats({ sql = defaultSql, readSubmits = readSub
 		generated_at: new Date().toISOString(),
 		windows: Object.keys(STATS_WINDOWS),
 		lanes,
+		other_lanes: otherLanes,
 		fleet: fleetRows.length ? fleetRows : { empty: true, note: 'no completed jobs attributed to a GPU in the last 30 days' },
 		end_to_end: endToEndBlock(preJob),
 		methodology: METHODOLOGY,
@@ -639,6 +705,7 @@ export function statsToCsv(stats) {
 		'probe_count', 'availability_pct', 'probe_p50_ms', 'probe_p95_ms',
 		'jobs_done', 'jobs_failed', 'job_success_pct', 'job_p50_ms', 'job_p95_ms', 'gpu_p50_ms', 'gpu_p95_ms',
 		'gpu', 'region', 'last_status', 'last_probed_at', 'note',
+		'jobs_abandoned', 'jobs_in_progress', 'serving', 'last_probe_stale',
 	];
 	const lines = [header.join(',')];
 	for (const l of stats.lanes) {
@@ -651,7 +718,18 @@ export function statsToCsv(stats) {
 				p.count, p.availability_pct, p.p50_ms, p.p95_ms,
 				j?.done, j?.failed, j?.success_pct, j?.p50_ms, j?.p95_ms, j?.gpu_p50_ms, j?.gpu_p95_ms,
 				l.gpu?.name, l.gpu?.region, l.last_probe.status, l.last_probe.probed_at, note,
+				j?.abandoned, j?.in_progress, l.serving?.state, l.last_probe.stale,
 			].map(csvCell).join(','));
+		}
+	}
+	if (Array.isArray(stats.other_lanes) && stats.other_lanes.length) {
+		lines.push('');
+		lines.push(['other_lane', 'label', 'window', 'jobs_done', 'jobs_failed', 'jobs_abandoned', 'jobs_in_progress', 'job_success_pct', 'job_p50_ms', 'job_p95_ms', 'serving', 'note'].join(','));
+		for (const l of stats.other_lanes) {
+			for (const w of stats.windows) {
+				const j = l.jobs[w];
+				lines.push([l.id, l.label, w, j.done, j.failed, j.abandoned, j.in_progress, j.success_pct, j.p50_ms, j.p95_ms, l.serving.state, [j.note, l.serving.note].filter(Boolean).join('; ')].map(csvCell).join(','));
+			}
 		}
 	}
 	if (Array.isArray(stats.fleet)) {

@@ -798,6 +798,18 @@ describe('npm run forge:lanes: classifies live stats by the protected-lane rule 
 		]);
 	});
 
+	it('measures the Forge lanes /api/nvidia/stats lists under other_lanes too', () => {
+		const rows = classifyLanes({
+			lanes: [lane('trellis_selfhost', 900, 10, 98.9)],
+			other_lanes: [lane('modly', 25, 1, 96.2), lane('huggingface', 3, 9, 25)],
+		});
+		expect(rows.map((r) => [r.id, r.protected, r.reason])).toEqual([
+			['trellis_selfhost', true, 'measured'],
+			['modly', true, 'measured'],
+			['huggingface', false, null],
+		]);
+	});
+
 	it('reads the dated protected list from docs/ops/forge-protected-lanes.md', async () => {
 		const doc = parseDocProtected(await readFile('docs/ops/forge-protected-lanes.md', 'utf8'));
 		expect(doc, 'the doc must keep a "## Measured state, <date>" section with a "Protected:" list').not.toBeNull();

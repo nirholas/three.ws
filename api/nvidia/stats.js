@@ -3,7 +3,8 @@
 //
 //   ?format=csv   the same numbers as a CSV download
 //
-// Public and anonymous. Cached at the CDN for five minutes. The payload carries
+// Public and anonymous. Cached at the CDN for five minutes (the body's `cache`
+// block says so too). The payload carries
 // lane ids, model ids, statuses, counts, percentiles, GPU names and regions
 // only: no user ids, prompts, keys or internal hostnames (see
 // api/_lib/nvidia-lanes.js buildNvidiaStats and tests/nvidia-stats.test.js).
@@ -13,6 +14,14 @@ import { limits, clientIp } from '../_lib/rate-limit.js';
 import { buildNvidiaStats, statsToCsv } from '../_lib/nvidia-lanes.js';
 
 export const STATS_CACHE = 'public, max-age=60, s-maxage=300, stale-while-revalidate=600';
+// The same limits as STATS_CACHE, in the body, so a reader of a cached copy
+// knows how old it can be. generated_at is when this copy was computed.
+const CACHE_INFO = Object.freeze({
+	cdn_max_age_s: 300,
+	browser_max_age_s: 60,
+	stale_while_revalidate_s: 600,
+	note: 'A CDN copy is at most 5 minutes old, or up to 15 minutes while a fresh one is computed in the background. generated_at says when this copy was computed. A database failure answers 503 stats_unavailable, never zeros.',
+});
 
 export default wrap(async (req, res) => {
 	if (cors(req, res, { origins: '*', methods: 'GET,OPTIONS', payments: false })) return;
@@ -38,5 +47,5 @@ export default wrap(async (req, res) => {
 		res.end(statsToCsv(stats));
 		return;
 	}
-	return json(res, 200, stats, { 'cache-control': STATS_CACHE });
+	return json(res, 200, { ...stats, cache: CACHE_INFO }, { 'cache-control': STATS_CACHE });
 });
