@@ -13,7 +13,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { defaultGameServerUrl } from '../src/shared/game-server-url.js';
 
-const PROD_META = 'wss://three-ws-multiplayer-360846920264.us-central1.run.app';
+const PROD_META = 'wss://three-ws-multiplayer-93741856042.us-central1.run.app';
 
 /** Install a minimal browser surface: a hostname and whatever metas are asked for. */
 function browser({ hostname = 'localhost', protocol = 'http:', metas = {} } = {}) {

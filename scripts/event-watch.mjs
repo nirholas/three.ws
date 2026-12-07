@@ -26,7 +26,7 @@ import process from 'node:process';
 
 const THREE_MINT = 'FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump';
 const SITE = process.env.EVENT_BASE_URL || 'https://three.ws';
-const WORLD = process.env.EVENT_WORLD_URL || 'https://three-ws-multiplayer-360846920264.us-central1.run.app';
+const WORLD = process.env.EVENT_WORLD_URL || 'https://three-ws-multiplayer-93741856042.us-central1.run.app';
 
 function flag(name, fallback) {
 	const i = process.argv.indexOf(`--${name}`);

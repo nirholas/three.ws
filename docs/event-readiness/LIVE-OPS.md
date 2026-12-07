@@ -57,7 +57,7 @@ curl -s https://three.ws/api/healthz | head -c 600
 
 # 3. The world server itself. If this is not {"ok":true}, /play is dead
 #    no matter what the site says.
-curl -s https://three-ws-multiplayer-360846920264.us-central1.run.app/health
+curl -s https://three-ws-multiplayer-93741856042.us-central1.run.app/health
 ```
 
 Continuous version, one terminal, quiet unless something changes:
