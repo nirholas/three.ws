@@ -696,6 +696,19 @@ async function auditInteractiveStates(page) {
 		const rules = { hover: [], 'focus-visible': [] };
 		const walk = (list) => {
 			for (const r of list) {
+				// `@import url('/buttons.css')` in style.css carries the platform
+				// button states; its rules live on the import's own sheet.
+				if (r.styleSheet && !r.selectorText) {
+					const media = r.media?.mediaText;
+					if (!media || matchMedia(media).matches) {
+						try {
+							walk(r.styleSheet.cssRules);
+						} catch {
+							// A cross-origin import cannot be read; it is not Forge's.
+						}
+					}
+					continue;
+				}
 				if (r.media && r.cssRules && !r.selectorText) {
 					if (matchMedia(r.media.mediaText).matches) walk(r.cssRules);
 					continue;
