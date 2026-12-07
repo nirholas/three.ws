@@ -4973,10 +4973,11 @@ function claimDocumentTitle(title) {
 	if (path === '/image-to-3d') claimDocumentTitle('Image to 3D — Turn a Photo into a 3D Model · three.ws');
 })();
 
-// Quality deep links: /forge-max is the designated maximum-quality lane. It
-// lands on the Forge with the High tier pinned (200k-poly target, 4K PBR + HD
-// textures, subject-aware engine routing), so "the best the platform can
-// produce" has a stable URL instead of living behind a selector. ?tier=draft|
+// Quality deep links: /forge-max lands on the Forge with the High tier pinned,
+// so the top tier has a stable URL instead of living behind a selector. The
+// subtitle names only what High changes on every lane (vision check with one
+// remake, a fresh run, the $THREE gate); the face budget reaches only engines
+// that take one, so it is not promised (tests/forge-max-claims.test.js). ?tier=draft|
 // standard|high presets the selector on any forge URL the same way. selectTier
 // validates its input, so an unknown ?tier= value is a no-op; the High-tier
 // $THREE gate still applies exactly as if the user clicked the button.
@@ -4999,7 +5000,7 @@ function claimDocumentTitle(title) {
 	if (tag) {
 		tag.removeAttribute('data-i18n-html');
 		tag.textContent =
-			'The highest-quality lane: 200k-poly geometry, 4K PBR textures, subject-aware engine routing. A $THREE holder perk.';
+			'The Forge with the High tier set: every model gets a vision check and can be remade once if it falls short, and every run is fresh, never served from a cache. A $THREE holder perk.';
 	}
 })();
 
