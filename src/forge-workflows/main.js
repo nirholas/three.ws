@@ -626,12 +626,14 @@ function renderLinear() {
 	);
 	els.linearRun = h('button', { type: 'button', class: 'fw-btn is-primary is-block', on: { click: () => (isRunning() ? runner.cancel() : runWorkflow()) } });
 	const blocking = blockingIssues(issues);
-	els.linear.textContent = '';
-	els.linear.append(
+	// Native replaceChildren() would print a null slot as the text "null", so
+	// the optional issues list is only included when there is one.
+	const issuesList = blocking.length ? [h('ul', { class: 'fw-issues-list is-inline' }, blocking.map((i) => h('li', { class: 'is-error' }, i.message)))] : [];
+	els.linear.replaceChildren(
 		h('div', { class: 'fw-field' }, h('label', { class: 'fw-label', for: pickId }, 'Workflow'), picker),
 		h('p', { class: 'fw-hint' }, 'Rearranging nodes needs a larger screen. Here you can pick a template, fill in its prompt or photos, and run it.'),
 		nodes.length ? list : h('p', { class: 'fw-linear-empty' }, 'Pick a template above to get started.'),
-		blocking.length ? h('ul', { class: 'fw-issues-list is-inline' }, blocking.map((i) => h('li', { class: 'is-error' }, i.message))) : null,
+		...issuesList,
 		h('div', { class: 'fw-linear-bar' }, els.linearRun),
 	);
 	updateChrome();
