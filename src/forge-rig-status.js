@@ -10,6 +10,8 @@
 //
 // Pure, so tests/forge-rig-status.test.js pins the copy and the decisions.
 
+import { forgeErrorFromResponse, isSafeServerText } from './forge-errors.js';
+
 /** How often the page asks the server about a rig job. */
 export const RIG_POLL_INTERVAL_MS = 2500;
 
@@ -45,6 +47,48 @@ export function isRigRefusal(status, body) {
 	const code = body?.error;
 	if (code === 'rig_fetch_failed') return status === 422;
 	return status < 500 && status !== 429 && RIG_REFUSAL_CODES.has(code);
+}
+
+/**
+ * True when the server says the rig worker cannot be reached at all (Google's
+ * front end refused it). Measured live on 2026-12-07: both real rig jobs got
+ * "Try again in a moment" while no retry could ever reach the worker.
+ */
+export function isRigOffline(status, body) {
+	return status === 503 && body?.error === 'rig_offline';
+}
+
+// The preflight's refusals run to a few sentences (why, then what to do
+// instead), longer than the 240-character screen for one-line server text.
+const RIG_REFUSAL_MAX_CHARS = 600;
+const RIG_REFUSAL_TITLE = 'This model cannot be rigged';
+const RIG_REFUSAL_FALLBACK =
+	'This model cannot be rigged. Rigging needs one connected body: a person, a character or an animal.';
+
+/**
+ * The Error the Rig panel shows for a failed start. `refusal` marks an answer
+ * about the model itself (no Retry, the calm info styling); `retry` says
+ * whether trying the same model again can help.
+ *
+ * A refusal's sentences are written by the preflight for this moment
+ * (api/_lib/rig-preflight.js), so they are shown word for word, but only once
+ * they pass the same screen as any server text; otherwise a fixed sentence.
+ * Everything else reads the copy map, never the server's text.
+ */
+export function rigFailureError(status, body) {
+	if (isRigRefusal(status, body)) {
+		const message = isSafeServerText(body?.message, RIG_REFUSAL_MAX_CHARS) ? body.message.trim() : RIG_REFUSAL_FALLBACK;
+		const e = new Error(message);
+		e.code = body?.error || 'rig_not_riggable';
+		e.title = isSafeServerText(body?.title) ? body.title.trim() : RIG_REFUSAL_TITLE;
+		e.refusal = true;
+		e.retry = false;
+		return e;
+	}
+	const e = forgeErrorFromResponse(status, body || {});
+	e.refusal = false;
+	e.retry = !isRigOffline(status, body);
+	return e;
 }
 
 /** "0:07", "3:25", "20:00". */

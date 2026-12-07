@@ -28,7 +28,7 @@ import {
 	RIG_POLL_BUDGET_MS,
 	RIG_POLL_INTERVAL_MS,
 	formatElapsed,
-	isRigRefusal,
+	rigFailureError,
 	rigWaitMessage,
 } from './forge-rig-status.js';
 
@@ -96,7 +96,12 @@ if (actions && resultBar && viewer) {
 	function setButton(state) {
 		btn.dataset.state = state;
 		btnLabel.textContent = LABELS[state];
-		btn.disabled = state === 'working' || state === 'done' || unconfigured;
+		// Working and done are aria-disabled, not disabled: a natively disabled
+		// button drops keyboard focus to the page body the moment it is pressed,
+		// and a screen reader user loses their place. runRig() refuses the press.
+		btn.disabled = unconfigured;
+		if (state === 'working' || state === 'done') btn.setAttribute('aria-disabled', 'true');
+		else btn.removeAttribute('aria-disabled');
 		btn.setAttribute('aria-busy', state === 'working' ? 'true' : 'false');
 	}
 
@@ -188,15 +193,10 @@ if (actions && resultBar && viewer) {
 		if (res.status === 409 && data.error === 'already_rigged') {
 			return { alreadyRigged: true, glbUrl: data.glb_url || glbUrl, jointCount: data.joint_count };
 		}
-		// The preflight's refusals are authored for this moment (they say why
-		// and what to do instead), so they are shown word for word.
-		if (isRigRefusal(res.status, data)) {
-			const e = new Error(data.message || 'This model cannot be rigged.');
-			e.title = data.title || 'This model cannot be rigged';
-			e.refusal = true;
-			throw e;
-		}
-		if (!res.ok) throw Object.assign(forgeErrorFromResponse(res.status, data), { retry: true });
+		// A refusal (the model itself cannot be rigged) shows the preflight's own
+		// sentences with no Retry; an offline worker says so with no Retry either;
+		// any other failure is worth another try (src/forge-rig-status.js).
+		if (!res.ok) throw rigFailureError(res.status, data);
 		if (!data.job_id) throw Object.assign(forgeErrorFromResponse(res.status, { error: 'rig_failed' }), { retry: true });
 		return data;
 	}
@@ -449,6 +449,7 @@ if (actions && resultBar && viewer) {
 
 	async function runRig() {
 		if (!originalGlbUrl || unconfigured) return;
+		if (btn.dataset.state === 'working' || btn.dataset.state === 'done') return;
 		const token = ++runToken;
 		setButton('working');
 		wait.phase = 'checking';
@@ -481,7 +482,7 @@ if (actions && resultBar && viewer) {
 				return;
 			}
 			setButton('failed');
-			renderFailure(err, { retry: !err.refusal, refusal: Boolean(err.refusal) });
+			renderFailure(err, { retry: !err.refusal && err.retry !== false, refusal: Boolean(err.refusal) });
 		}
 	}
 
@@ -527,7 +528,7 @@ function injectStyles() {
 	style.textContent = `
 		#forge-rig-btn { position: relative; transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease; }
 		#forge-rig-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-		#forge-rig-btn:active:not(:disabled) { transform: translateY(1px); }
+		#forge-rig-btn:active:not(:disabled):not([aria-disabled='true']) { transform: translateY(1px); }
 		#forge-rig-btn[data-state='working'] { cursor: progress; }
 		#forge-rig-btn[data-state='done'] {
 			color: var(--success); border-color: color-mix(in srgb, var(--success) 45%, transparent);

@@ -388,11 +388,12 @@ export async function preflightRig({ glbUrl, creationId = null, prompt = null })
 	const words = await resolveRigPrompt({ glbUrl, creationId, prompt });
 	const verdict = classifyRigSubject(words || '');
 	if (verdict.subject === 'object') {
-		// Name the object the way the prompt first does ("a katana with a blade" is a katana).
-		const lower = (words || '').toLowerCase();
-		const at = (t) => (lower.indexOf(t) < 0 ? Infinity : lower.indexOf(t));
-		const named = [...verdict.hits.object].sort((x, y) => at(x) - at(y))[0];
-		return objectRefusal(`It was made as ${/^[aeiou]/i.test(named) ? 'an' : 'a'} ${named}, which has no limbs to move.`);
+		// Name the object the prompt is about ("a katana with a blade" is a katana,
+		// "a pair of headphones" is headphones), with no article for a plural.
+		const named = verdict.named || 'object';
+		const plural = /[^su]s$/.test(named);
+		const article = plural ? '' : /^[aeiou]/i.test(named) ? 'an ' : 'a ';
+		return objectRefusal(`It was made as ${article}${named}, which ${plural ? 'have' : 'has'} no limbs to move.`);
 	}
 
 	const shape = await analyzeRigGeometry(mesh);

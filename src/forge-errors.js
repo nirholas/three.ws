@@ -418,6 +418,13 @@ export const FORGE_ERROR_COPY = Object.freeze({
 	unconfigured: UNCONFIGURED,
 	not_configured: UNCONFIGURED,
 	backend_unconfigured: UNCONFIGURED,
+	rig_offline: {
+		title: 'Auto-rig is offline',
+		what: 'The rigging worker cannot be reached, and trying again will not help until it is back.',
+		todo: 'Your model is unchanged and this did not count against your rig allowance. Come back later, or download the model and rig it in another tool.',
+		retry: 'never',
+		action: 'reload',
+	},
 	rig_unconfigured: { ...UNCONFIGURED, what: 'Auto-rigging is switched off on this deployment.', todo: 'Download the model and rig it in another tool for now.', action: 'contact' },
 	nim_unconfigured: UNCONFIGURED,
 	internal_error: SERVER_FAULT,
@@ -729,12 +736,13 @@ const UNSAFE_TEXT = [
 /**
  * Whether a piece of server-provided text is safe to show a person. False for
  * anything carrying a URL, hostname, IP, stack frame, exception name, key-like
- * token, markup, or a vendor or runtime name.
+ * token, markup, or a vendor or runtime name, or anything over `maxLength`
+ * characters (a caller showing a longer authored sentence raises it).
  */
-export function isSafeServerText(text) {
+export function isSafeServerText(text, maxLength = 240) {
 	if (typeof text !== 'string') return false;
 	const t = text.trim();
-	if (!t || t.length > 240) return false;
+	if (!t || t.length > maxLength) return false;
 	return !UNSAFE_TEXT.some((re) => re.test(t));
 }
 

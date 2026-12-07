@@ -20,6 +20,8 @@ import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 import { Readable } from 'node:stream';
 import { boxGlb as glbOf, FIGURE } from './helpers/rig-box-glb.js';
 import { compressGlb } from '../api/_lib/glb-compress.js';
+import { clearProviderCooldown } from '../api/_lib/provider-health.js';
+import { laneCooldownKey, laneUnreachable } from '../api/_lib/forge-lane-health.js';
 
 vi.mock('../api/_lib/auth.js', async (orig) => ({
 	...(await orig()),
@@ -217,6 +219,21 @@ describe('rig preflight refuses what cannot be rigged, before any worker call', 
 		expect(submit).not.toHaveBeenCalled();
 	});
 
+	it('names the object the prompt is about, in plain grammar, not a word from its description', async () => {
+		const id = '33333333-4444-4555-8666-777777777777';
+		const url = `https://cdn.example/cdn/forge/abc123/${id}.glb`;
+		served.set(url, await glbOf(FIGURE));
+		storedPrompts.set(id, 'a pair of studio headphones on a folding steel headband with leather ear cups');
+
+		const { status, body } = await rig({ glb_url: url });
+
+		expect(status).toBe(422);
+		expect(body.error).toBe('rig_not_riggable');
+		expect(body.message).toMatch(/^It was made as headphones, which have no limbs to move\./);
+		expect(submit).not.toHaveBeenCalled();
+		expect(refund).toHaveBeenCalled();
+	});
+
 	it('answers 409 already_rigged with the joint count for a model that has a skeleton', async () => {
 		const url = 'https://cdn.example/uploads/rigged.glb';
 		served.set(url, await glbOf(FIGURE, { skinned: true }));
@@ -331,6 +348,33 @@ describe('rig preflight prepares what can be rigged', () => {
 		expect(submit.mock.calls[0][0].params).toEqual({ subject: 'creature' });
 	});
 
+	// Measured on the public archive 2026-12-07: people were refused because the
+	// props they hold outnumbered the words naming them, and an elephant
+	// figurine reached the worker with no subject at all.
+	it('sends a person holding props to the human rigger instead of refusing them as the props', async () => {
+		const id = '44444444-5555-4666-8777-888888888888';
+		const url = `https://cdn.example/cdn/forge/abc123/${id}.glb`;
+		served.set(url, await glbOf(FIGURE));
+		storedPrompts.set(id, 'a knight holding a sword and a shield');
+
+		const { status } = await rig({ glb_url: url });
+
+		expect(status).toBe(200);
+		expect(submit.mock.calls[0][0].params).toEqual({ subject: 'humanoid' });
+	});
+
+	it('sends an animal figurine to the non-human rigger', async () => {
+		const id = '55555555-6666-4777-8888-999999999999';
+		const url = `https://cdn.example/cdn/forge/abc123/${id}.glb`;
+		served.set(url, await glbOf(FIGURE));
+		storedPrompts.set(id, 'a carved wooden elephant figurine standing on all four legs with detailed grain');
+
+		const { status } = await rig({ glb_url: url });
+
+		expect(status).toBe(200);
+		expect(submit.mock.calls[0][0].params).toEqual({ subject: 'creature' });
+	});
+
 	it('leaves the subject to the worker when the words say nothing', async () => {
 		const url = 'https://cdn.example/uploads/figure.glb';
 		served.set(url, await glbOf(FIGURE));
@@ -339,5 +383,82 @@ describe('rig preflight prepares what can be rigged', () => {
 
 		expect(status).toBe(200);
 		expect(submit.mock.calls[0][0].params).toEqual({});
+	});
+});
+
+// Measured live on 2026-12-07: a woman and a wolf both came back 502 "The
+// rigger could not start this job... Try again in a moment" in under three
+// seconds, because the rig worker sat behind internal-only ingress and Google's
+// front end answered every submit with its own 404. No retry could work, and
+// each retry still downloaded and decoded the model first. Pixal3D already
+// reports this state as offline (tests/forge-pixal3d-offline.test.js); the rig
+// tool now does the same, and pauses the lane the way the health probe does.
+describe('rig worker that cannot be reached at all', () => {
+	const frontEndRefusal = () =>
+		Object.assign(new Error('gcp rig: HTTP 404'), {
+			code: 'provider_error',
+			status: 502,
+			providerStatus: 404,
+			frontEndRefusal: true,
+		});
+
+	beforeEach(async () => {
+		await clearProviderCooldown(laneCooldownKey('rig'));
+	});
+
+	it('says auto-rig is offline, offers no retry and gives the allowance back', async () => {
+		const url = 'https://cdn.example/uploads/figure.glb';
+		served.set(url, await glbOf(FIGURE));
+		submit.mockRejectedValueOnce(frontEndRefusal());
+
+		const { status, body } = await rig({ glb_url: url });
+
+		expect(status).toBe(503);
+		expect(body.error).toBe('rig_offline');
+		expect(body.retryable).toBe(false);
+		expect(body.message).toMatch(/offline/);
+		expect(body.message).not.toMatch(/try again in a moment/i);
+		expect(refund).toHaveBeenCalled();
+		expect(await laneUnreachable('rig')).toBe(true);
+	});
+
+	it('answers the next request from the pause, without calling the worker', async () => {
+		const url = 'https://cdn.example/uploads/figure.glb';
+		served.set(url, await glbOf(FIGURE));
+		submit.mockRejectedValueOnce(frontEndRefusal());
+		await rig({ glb_url: url });
+		submit.mockClear();
+		refund.mockClear();
+
+		const { status, body } = await rig({ glb_url: url });
+
+		expect(status).toBe(503);
+		expect(body.error).toBe('rig_offline');
+		expect(submit).not.toHaveBeenCalled();
+		expect(refund).toHaveBeenCalled();
+	});
+
+	it('still refuses an object for what it is while the worker is offline', async () => {
+		const url = 'https://cdn.example/uploads/figure.glb';
+		served.set(url, await glbOf(FIGURE));
+		submit.mockRejectedValueOnce(frontEndRefusal());
+		await rig({ glb_url: url });
+
+		const { status, body } = await rig({ glb_url: url, prompt: 'a brass trumpet with three valves' });
+
+		expect(status).toBe(422);
+		expect(body.error).toBe('rig_not_riggable');
+	});
+
+	it('keeps an ordinary worker failure retryable and does not pause the lane', async () => {
+		const url = 'https://cdn.example/uploads/figure.glb';
+		served.set(url, await glbOf(FIGURE));
+		submit.mockRejectedValueOnce(Object.assign(new Error('gcp rig: HTTP 500'), { code: 'provider_error', status: 502, providerStatus: 500 }));
+
+		const { status, body } = await rig({ glb_url: url });
+
+		expect(status).toBe(502);
+		expect(body.error).toBe('rig_failed');
+		expect(await laneUnreachable('rig')).toBe(false);
 	});
 });
