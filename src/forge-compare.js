@@ -592,6 +592,11 @@ export function createCompare({ engineLabel, clientHeaders = {}, onChoose } = {}
 			'tone-mapping': 'aces',
 			'environment-image': '/environments/gallery/env.hdr',
 			crossorigin: 'anonymous',
+			// Load both now. The default waits until a viewer nears the viewport,
+			// and on a phone the stacked model B starts below the fold: it sat on
+			// its skeleton until scrolled to, with nothing for the linked camera
+			// to follow.
+			loading: 'eager',
 		};
 		for (const [k, v] of Object.entries(attrs)) viewer.setAttribute(k, v);
 		stage.prepend(viewer);

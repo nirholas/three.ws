@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-07",
+			"title": "Forge compare: both models on one camera, under one light, with the facts that explain the difference",
+			"summary": "Comparing two Forge models side by side is now a fair test. Both panes share the main viewer's lighting, and dragging, zooming or using the arrow keys on one moves the other on the same frame, with zoom matched to each model's own framing so a smaller model is never zoomed into. The old link let the trailing pane drag the leading one back and ignored zoom entirely. You can unlink the cameras, reset both views, and the dialog says plainly that each model is scaled to fill its pane. Each side lists engine, options, generation time, triangle and vertex counts, file size and real dimensions. Use this one opens the winner in the main viewer, and the other model stays in your gallery. The dialog now loads its own 3D viewer, so it no longer opens to two blank panes when no model had been shown yet. On a phone the models stack at a usable size, and the whole dialog works from the keyboard with focus kept inside it and returned when it closes. The floating corner widgets and walk companion step aside while it is open, so they no longer cover the second model's Use this one button.",
+			"tags": [
+				"improvement",
+				"fix"
+			],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-07",
 			"title": "Forge opens with a third of the code it used to load",
 			"summary": "The Forge page used to download about 600 KB of compressed script before the prompt box was ready, most of it for tools that have nothing to do until a model exists. It now loads about 210 KB. The 3D editing engine, the wallet, the $THREE pay window and the twelve model tools (Refine, Rig, Materials, Stylize, Optimize, Split, Game-ready, Hero clip, Export, Reel, Iterate and More like this) arrive in the background after the page appears, or the moment you open a shared model, and every tool still lights up for the model on screen. If a piece fails to download you are told and can try again; nothing is charged. A build check now stops anything heavy from creeping back onto the first load.",
 			"tags": [

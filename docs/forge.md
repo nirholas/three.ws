@@ -207,22 +207,58 @@ curl -sS -X POST https://three.ws/api/forge \
 
 The engine grid is only useful if you can see what choosing an engine actually
 changes. Once your gallery holds two models, a **Compare** control appears above
-it. Turn it on, pick any two creations, and they open side by side in two
-viewers, each labelled with the engine and tier that produced it.
+it. Turn it on, pick any two creations, and they open side by side.
 
-Camera orbit is synced across both panes, so turning one turns the other. Only
-the orbit angles are shared, never the distance: two generations of one prompt
-routinely differ in scale, and model-viewer frames each at its own radius, so
-copying an absolute distance across would zoom one model into its own interior.
-Each pane keeps the distance that frames it and turns in lockstep. Untick **Sync
-cameras** to inspect one model on its own.
+- **Same light, same camera.** Both panes use the main Forge viewer's lighting
+  (the gallery environment, exposure 1.5, ACES tone mapping, the same shadow),
+  so neither side looks better for reasons of its own. Dragging, scrolling or
+  using the arrow keys on one pane moves the other on the same frame. The angle
+  is copied exactly; zoom is copied as a share of each pane's own framing, so
+  zooming in on one model zooms the other by the same amount instead of copying
+  a distance that would fly into a smaller model. Pan is off, so both stay
+  centred. Untick **Sync cameras** to turn one model on its own; ticking it
+  again brings the other pane back to the one you moved last. **Reset view**
+  returns both to the starting angle.
+- **Scale is normalised, on purpose.** Generators emit arbitrary units, so a
+  true-scale view would often show one model as a speck. Each model is framed
+  to fill its pane, the dialog says so, and the **Bounds** fact gives each
+  model's real dimensions.
+- **The facts behind a difference.** Each pane lists engine and tier, options
+  (input path, number of views), generation time (submit to finish), triangle
+  and vertex counts, file size and bounds. Triangles and vertices are read from
+  the original GLB's header and JSON chunk with two small range requests, never
+  the whole file; time and size come from `/api/forge-creation`. A fact that is
+  not recorded is left out rather than guessed. Generation seeds are not stored,
+  so no seed is shown.
+- **Pick the winner.** **Use this one** opens that model as the current model
+  in the main viewer and leaves compare mode. Nothing is deleted: the other
+  model stays in your gallery.
+- **Phone.** Below 720px wide the dialog takes the whole screen and the two
+  viewers stack, each at a usable height, rather than shrinking side by side.
+  Both start loading the moment the dialog opens, so the lower one is ready by
+  the time you scroll to it.
+- **Keyboard and screen readers.** Every control is reachable with Tab, focus
+  stays inside the dialog while it is open, Escape closes it, and focus returns
+  to the control you opened it from (or to the main viewer after **Use this
+  one**). Each pane is a labelled region, loading shows a skeleton with the real
+  download progress, a failed model gets its own message and **Retry**, and a
+  status line announces when both models are ready. While the dialog is open
+  the floating corner widgets and the walk companion step aside, so nothing
+  sits on top of either pane's controls.
+- **Resources.** All panes share model-viewer's single WebGL renderer, and
+  closing the dialog aborts outstanding requests and removes both viewers.
 
 When your gallery contains the same prompt run on two *different* engines, a
 hint above the grid points it out, because that is the comparison worth making.
 Two runs of one prompt on one engine is a re-roll, not an engine comparison, and
 the hint deliberately stays quiet for it (`findComparablePrompts` in
-[src/forge-compare.js](../src/forge-compare.js), covered by
-[tests/forge-compare.test.js](../tests/forge-compare.test.js)).
+[src/forge-compare.js](../src/forge-compare.js)). Tests:
+[tests/forge-compare.test.js](../tests/forge-compare.test.js) (the hint rule and
+the GLB facts reader),
+[tests/forge-compare-sync.test.js](../tests/forge-compare-sync.test.js) (camera
+linking against model-viewer's camera contract) and
+[tests/forge-compare-dialog.test.js](../tests/forge-compare-dialog.test.js) (the
+dialog clearing the corner widgets).
 
 ### Reel: video and stills, rendered in your browser
 
