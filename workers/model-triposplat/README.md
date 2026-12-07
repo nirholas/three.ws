@@ -13,6 +13,8 @@ One image in, one 3D Gaussian splat out. Wraps [VAST-AI-Research/TripoSplat](htt
 
 All calls except `/` and `/health` need `Authorization: Bearer $API_KEY`. Image URLs go through the SSRF-hardened fetcher in `worker_security.py` (https only, private ranges refused). Task state is persisted to GCS so a poll can land on any instance. `num_gaussians` defaults to 131072; upstream's pipeline asserts 32768 to 262144, so both this worker and the API refuse counts outside that range as input errors. Only PNG, JPEG and WEBP are decoded (`open_caller_image` in `worker_security.py`); any other format, or bytes that do not decode, is refused as the caller's error before it reaches a model.
 
+Before a task is marked done the worker checks what the pipeline wrote (`validate_splat_outputs` in `splat_prep.py`): the `.splat` must be a non-empty whole number of 32-byte splats and the `.ply` must start with a PLY header. Anything else fails the task with `error_kind: "output"` rather than uploading a broken scene. Uploads carry the format's content type (`application/x-ply` for the PLY, `application/octet-stream` for the raw `.splat`) and a `Content-Disposition` naming the file `triposplat-<task_id>.<ext>`, so a direct download saves with the right extension. The API re-checks the finished `.splat` by URL (`api/_lib/splat-result.js`) before it reports the job done.
+
 ## Environment
 
 | Var | Purpose |
@@ -25,7 +27,7 @@ All calls except `/` and `/health` need `Authorization: Bearer $API_KEY`. Image 
 
 ## Cold start
 
-At boot the five checkpoints (about 4.2 GB) are downloaded from GCS in parallel to local disk, loaded onto the GPU, then deleted to free the RAM-backed disk. They are deliberately not read through a gcsfuse volume: safetensors reads each file out of order, and over the mount the first deploy's cold instance was still loading after 17 minutes. `/health` reports `ready: true` once the pipeline is on the GPU; jobs submitted before that queue and start when it lands.
+At boot the five checkpoints (about 4.2 GB) are downloaded from GCS in parallel to local disk, loaded onto the GPU, then deleted to free the RAM-backed disk. They are deliberately not read through a gcsfuse volume: safetensors reads each file out of order, and over the mount the first deploy's cold instance was still loading after 17 minutes. `/health` reports `ready: true` once the pipeline is on the GPU; jobs submitted before that queue and start when it lands. `POST /api/forge-splat` reads the `ready` flag from `GET /` before it queues a job and quotes the wait from it: `eta_seconds: 300` with `cold_start: true` while the model is loading, 45 seconds when warm. If the worker does not answer at all, the API returns `503 splat_worker_unavailable` with `Retry-After: 60` and hands back the caller's hourly charge.
 
 ## Deploy
 

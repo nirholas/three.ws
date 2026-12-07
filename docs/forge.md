@@ -423,12 +423,23 @@ weights), served by `workers/model-triposplat`. The result is a `.splat` plus a
 curl -sX POST https://three.ws/api/forge-splat \
   -H 'content-type: application/json' \
   -d '{"image_url":"https://.../house.webp","num_gaussians":131072}'
-# → 202 { "job_id": "...", "status": "queued", "eta_seconds": 45 }
+# → 202 { "job_id": "...", "status": "queued", "eta_seconds": 45, "cold_start": false }
 
 curl -s 'https://three.ws/api/forge-splat?job=<job_id>'
 # → { "status": "done", "splat_url": "https://.../t.splat", "ply_url": "https://.../t.ply",
-#     "num_gaussians": 131072, "viewer_url": "/splat?src=..." }
+#     "num_gaussians": 131072, "splat_bytes": 4194304, "viewer_url": "/splat?src=..." }
 ```
+
+The wait is honest. Before queuing, the API asks the worker whether its model is
+loaded: a cold GPU answers `cold_start: true` and `eta_seconds: 300` (it stages
+about 4 GB of weights first), a warm one 45 seconds, and `cold_start: null` means
+the probe could not tell. A worker that does not answer at all gets
+`503 { "error": "splat_worker_unavailable", "retry_after_seconds": 60 }` with a
+`Retry-After` header, and the attempt is handed back from the hourly allowance.
+A finished job is only reported `done` after the `.splat` URL checks out
+(`api/_lib/splat-result.js`): https on a public host, reachable, and a whole
+number of 32-byte splats. A missing or malformed file fails the job and refunds
+it; a transient storage error keeps it `running` for the next poll.
 
 `num_gaussians` is 32768 to 262144 (default 131072; TripoSplat's pipeline
 asserts that floor): fewer is lighter to render, more is sharper. Returns 503

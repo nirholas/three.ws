@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-07",
+			"title": "The Splat Viewer shows download progress, refuses scenes too big for your device, works without WebGL2, and can be steered from the keyboard",
+			"summary": "Loading a splat scene by link now shows the megabytes received against the file's size with a progress bar. A scene too big for your device to decode is refused before it downloads, with its size stated and a Load it anyway button, so a phone no longer crashes the tab on a huge capture. Browsers without WebGL2 get a still preview of the scene, a note on how to turn 3D on, and the download, instead of being told the file is broken. The scene can be orbited with the arrow keys, panned with Shift and the arrows, zoomed with plus and minus and reset with R, and a controls button lists them. Downloads are named and typed for their real format. Generating a splat from a photo now quotes an honest wait (about five minutes when the GPU is starting, under a minute when warm), says plainly when the GPU is down without using up your hourly allowance, links you to sign in when you are signed out, and checks the finished file is a real splat before showing it.",
+			"tags": ["fix", "improvement"],
+			"link": "/splat"
+		},
+		{
+			"date": "2026-12-07",
 			"title": "Stylize keeps a history, downloads what you see, and tells you plainly when it cannot run",
 			"summary": "Every voxel, brick, Voronoi or low-poly look you make on a Forge model is now a step you can click back to, along with the original, without running the filter again. The page's main Download saves the look on screen and goes back to the source file when you return to the original. When Stylize is switched off, a job fails, or the worker stops answering, Forge says so in plain words, confirms your model is unchanged, and offers Restyle materials instead, which now also sits in Forge Studio.",
 			"tags": [
