@@ -18,7 +18,7 @@
  *   POST   /api/forge-vote              private rows are not votable
  *   GET|POST|DELETE /api/forge-comments private rows are invisible, DELETE is own comments, CSRF token on writes
  *   GET    /api/forge-og?id=            private rows answer like a missing id
- *   GET    /api/forge-share?id=         private rows redirect like a missing id
+ *   GET    /api/forge-share?id=         private rows get the same 404 page as a missing id
  *   POST   /api/forge-categorize|feedback|poster  client key through the store's anon-bucket guard (forge-creation-ownership.test.js)
  */
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
@@ -654,7 +654,8 @@ describe('a private model answers like a missing one on every other surface', ()
 		expect(res.headers.location).toBeUndefined();
 
 		const pub = await call(handler, { url: `/api/forge-og?id=${PUBLIC_ID}` });
-		expect(pub.statusCode).toBe(302);
+		expect(pub.statusCode).toBe(200);
+		expect(pub.headers['content-type']).toMatch(/^image\/(jpeg|png)$/);
 	});
 
 	it('/api/forge-share answers it with the same 404 page as a missing id', async () => {
