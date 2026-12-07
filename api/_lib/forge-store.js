@@ -1736,7 +1736,7 @@ export async function listCreations({ clientKey, limit = 24 }) {
 	try {
 		const rows = await sql`
 			select id, prompt, aspect, glb_url, web_glb_url, preview_image_url, outcome, downloaded,
-				views_used, multiview, backend, tier, path, model_category, created_at
+				views_used, multiview, backend, tier, path, model_category, visibility, created_at
 			from forge_creations
 			where client_key = ${clientKey} and status = 'done' and glb_url is not null
 			order by created_at desc
@@ -1761,6 +1761,9 @@ export async function listCreations({ clientKey, limit = 24 }) {
 			// names exactly what produced the mesh without a schema change.
 			engine_version: r.backend === 'tripo' ? tripoModelVersion() : null,
 			model_category: r.model_category ?? 'other',
+			// The caller owns every row here (client_key scope), so /mine can show
+			// and change each model's visibility from this browser.
+			visibility: r.visibility ?? 'public',
 			created_at: r.created_at,
 		}));
 	} catch (err) {
@@ -1830,7 +1833,8 @@ export async function listOwnCreations({ userId, limit = 24, before } = {}) {
 	try {
 		const rows = before
 			? await sql`
-				select id, prompt, preview_image_url, visibility, created_at
+				select id, prompt, preview_image_url, visibility, created_at,
+					glb_url, web_glb_url, model_category
 				from forge_creations
 				where user_id = ${userId} and status = 'done' and glb_url is not null
 					and created_at < ${before}
@@ -1838,16 +1842,67 @@ export async function listOwnCreations({ userId, limit = 24, before } = {}) {
 				limit ${capped}
 			`
 			: await sql`
-				select id, prompt, preview_image_url, visibility, created_at
+				select id, prompt, preview_image_url, visibility, created_at,
+					glb_url, web_glb_url, model_category
 				from forge_creations
 				where user_id = ${userId} and status = 'done' and glb_url is not null
 				order by created_at desc
 				limit ${capped}
 			`;
-		return rows.map((r) => ({ ...r, preview_image_url: normalizeStoredUrl(r.preview_image_url) }));
+		return rows.map((r) => ({
+			...r,
+			preview_image_url: normalizeStoredUrl(r.preview_image_url),
+			glb_url: normalizeStoredUrl(r.glb_url),
+			web_glb_url: normalizeStoredUrl(r.web_glb_url) ?? null,
+		}));
 	} catch (err) {
 		if (isDbUnavailableError(err)) console.warn('[forge-store] listOwnCreations skipped (db unavailable):', err?.message);
 		else console.error('[forge-store] listOwnCreations failed:', err?.message);
+		throw err;
+	}
+}
+
+// How long a row may sit in 'generating' before the owner's library calls it
+// stalled. A healthy job finishes in minutes (the main lane's median is about
+// 150 s); a row this old was abandoned mid-poll and will never finish by itself.
+export const OWN_GENERATION_STALL_MS = 30 * 60 * 1000;
+// Only recent attempts: an unfinished row is a prompt to act (wait, or try
+// again), not history.
+const OWN_UNFINISHED_WINDOW = '7 days';
+const OWN_UNFINISHED_MAX = 12;
+
+// The signed-in owner's recent generations that did not (or not yet) produce a
+// model: in progress, failed, or stalled. A failed attempt another lane already
+// re-ran (superseded_by) is not a loss the owner has to deal with, so it is left
+// out. Never public, same contract as listOwnCreations. The raw provider error
+// stays on the server: the owner is told the attempt failed and how to retry.
+export async function listOwnUnfinished({ userId, now = Date.now() } = {}) {
+	if (!forgeStoreEnabled() || !userId) return [];
+	try {
+		const rows = await sql`
+			select id, prompt, preview_image_url, status, created_at
+			from forge_creations
+			where user_id = ${userId} and status in ('generating', 'failed')
+				and superseded_by is null
+				and created_at > now() - ${OWN_UNFINISHED_WINDOW}::interval
+			order by created_at desc
+			limit ${OWN_UNFINISHED_MAX}
+		`;
+		return rows.map((r) => {
+			const created = r.created_at instanceof Date ? r.created_at.getTime() : new Date(r.created_at).getTime();
+			const stalled = r.status === 'generating' && Number.isFinite(created) && now - created > OWN_GENERATION_STALL_MS;
+			return {
+				id: r.id,
+				prompt: r.prompt,
+				preview_image_url: normalizeStoredUrl(r.preview_image_url),
+				status: r.status === 'generating' && !stalled ? 'generating' : 'failed',
+				stalled,
+				created_at: r.created_at,
+			};
+		});
+	} catch (err) {
+		if (isDbUnavailableError(err)) console.warn('[forge-store] listOwnUnfinished skipped (db unavailable):', err?.message);
+		else console.error('[forge-store] listOwnUnfinished failed:', err?.message);
 		throw err;
 	}
 }

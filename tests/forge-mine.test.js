@@ -8,7 +8,7 @@ import { createServer } from 'node:http';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { createForgeMineHandler, toMineModel } from '../api/forge/mine.js';
+import { createForgeMineHandler, retryPromptFor, toMineModel, toUnfinished } from '../api/forge/mine.js';
 
 const USER = '11111111-1111-4111-8111-111111111111';
 
@@ -19,6 +19,9 @@ const ROWS = [
 		preview_image_url: 'https://three.ws/cdn/forge/a/thumb.webp',
 		visibility: null,
 		created_at: '2026-11-10T10:00:00.000Z',
+		glb_url: 'https://three.ws/cdn/forge/a/model.glb',
+		web_glb_url: 'https://three.ws/cdn/forge/a/model.web.glb',
+		model_category: 'prop',
 	},
 	{
 		id: 'aaaaaaaa-0000-4000-8000-000000000002',
@@ -45,16 +48,47 @@ describe('toMineModel', () => {
 			exportable: true,
 			modelUrl: `https://three.ws/m/${ROWS[0].id}`,
 			previewImageUrl: ROWS[0].preview_image_url,
+			glbUrl: ROWS[0].glb_url,
+			webGlbUrl: ROWS[0].web_glb_url,
+			category: 'prop',
 		});
 		expect(toMineModel(ROWS[1], 'https://three.ws')).toMatchObject({ title: 'Rigged 3D character', visibility: 'unlisted', exportable: true });
 		expect(toMineModel(ROWS[2], 'https://three.ws')).toMatchObject({ visibility: 'private', exportable: false });
 	});
 });
 
+describe('unfinished generations', () => {
+	it('retries a typed prompt with the same words and a pipeline run from a blank form', () => {
+		expect(retryPromptFor('a clay teapot')).toBe('a clay teapot');
+		expect(retryPromptFor('auto-rig')).toBeNull();
+		expect(retryPromptFor('Image-to-3D')).toBeNull();
+		expect(retryPromptFor('  ')).toBeNull();
+	});
+
+	it('shapes a failed row with its state and retry prompt', () => {
+		expect(
+			toUnfinished({ id: 'f-1', prompt: 'a clay teapot', status: 'failed', stalled: true, created_at: new Date('2026-12-06T00:00:00Z') }),
+		).toEqual({
+			id: 'f-1',
+			title: 'A clay teapot',
+			prompt: 'a clay teapot',
+			previewImageUrl: null,
+			status: 'failed',
+			stalled: true,
+			retryPrompt: 'a clay teapot',
+			createdAt: '2026-12-06T00:00:00.000Z',
+		});
+	});
+});
+
+const UNFINISHED = [{ id: 'f-1', prompt: 'a clay teapot', status: 'failed', stalled: false, created_at: '2026-11-11T00:00:00.000Z' }];
+
 describe('GET /api/forge/mine', () => {
 	let server;
 	let base;
 	const calls = [];
+	const unfinishedCalls = [];
+	let unfinishedFails = false;
 
 	beforeAll(async () => {
 		const handler = createForgeMineHandler({
@@ -68,6 +102,11 @@ describe('GET /api/forge/mine', () => {
 				calls.push(args);
 				const start = args.before ? ROWS.findIndex((r) => r.created_at < args.before) : 0;
 				return start < 0 ? [] : ROWS.slice(start, start + args.limit);
+			},
+			listUnfinished: async (args) => {
+				unfinishedCalls.push(args);
+				if (unfinishedFails) throw new Error('db down');
+				return UNFINISHED;
 			},
 		});
 		server = createServer((req, res) => handler(req, res));
@@ -115,5 +154,38 @@ describe('GET /api/forge/mine', () => {
 		const bad = await fetch(`${base}/api/forge/mine?before=yesterday`, { headers: { authorization: 'Bearer good' } });
 		expect(bad.status).toBe(400);
 		expect((await bad.json()).error).toBe('validation_error');
+	});
+
+	it('adds failed and running generations to the first page only, when asked', async () => {
+		const plain = await (await fetch(`${base}/api/forge/mine`, { headers: { authorization: 'Bearer good' } })).json();
+		expect(plain.unfinished).toBeUndefined();
+		expect(unfinishedCalls).toHaveLength(0);
+
+		const first = await (
+			await fetch(`${base}/api/forge/mine?include=unfinished`, { headers: { authorization: 'Bearer good' } })
+		).json();
+		expect(unfinishedCalls.at(-1)).toEqual({ userId: USER });
+		expect(first.unfinished).toEqual([expect.objectContaining({ id: 'f-1', status: 'failed', retryPrompt: 'a clay teapot' })]);
+
+		const later = await (
+			await fetch(`${base}/api/forge/mine?include=unfinished&before=${encodeURIComponent(ROWS[0].created_at)}`, {
+				headers: { authorization: 'Bearer good' },
+			})
+		).json();
+		expect(later.unfinished).toBeUndefined();
+		expect(unfinishedCalls).toHaveLength(1);
+	});
+
+	it('still lists finished models when the unfinished read fails', async () => {
+		unfinishedFails = true;
+		try {
+			const res = await fetch(`${base}/api/forge/mine?include=unfinished`, { headers: { authorization: 'Bearer good' } });
+			expect(res.status).toBe(200);
+			const body = await res.json();
+			expect(body.models.length).toBeGreaterThan(0);
+			expect(body.unfinished).toEqual([]);
+		} finally {
+			unfinishedFails = false;
+		}
 	});
 });

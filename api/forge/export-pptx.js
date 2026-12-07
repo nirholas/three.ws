@@ -59,7 +59,7 @@ export function slug(text) {
 
 // Pipelines that store a machine label in the prompt column instead of
 // words a person typed. A slide titled "auto-rig" helps nobody.
-const PIPELINE_TITLES = {
+export const PIPELINE_TITLES = {
 	'auto-rig': 'Rigged 3D character',
 	'image-to-3d': '3D model from an image',
 };

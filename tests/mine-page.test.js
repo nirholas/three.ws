@@ -10,6 +10,8 @@ const read = (...parts) => readFileSync(p(...parts), 'utf8');
 
 const html = read('pages/mine.html');
 const js = read('src/mine.js');
+// The feed wiring lives in src/mine-sources.js; behaviour is in tests/mine-sources.test.js.
+const sources = read('src/mine-sources.js');
 const css = read('src/mine.css');
 
 describe('/mine page shell', () => {
@@ -41,20 +43,21 @@ describe('/mine page shell', () => {
 
 describe('/mine data sources', () => {
 	it('reads every real creation feed and never invents items', () => {
-		expect(js).toContain('/api/auth/me');
-		expect(js).toContain('/api/agents');
-		expect(js).toContain('/api/avatars/mine');
-		expect(js).toContain('/api/forge-gallery');
-		expect(js).toContain('/creations?limit=');
-		expect(js).not.toMatch(/const sample[A-Z]/);
+		expect(sources).toContain('/api/auth/me');
+		expect(sources).toContain('/api/forge/mine');
+		expect(sources).toContain('/api/agents');
+		expect(sources).toContain('/api/avatars/mine');
+		expect(sources).toContain('/api/forge-gallery');
+		expect(sources).toContain('/creations?limit=');
+		expect(sources).not.toMatch(/const sample[A-Z]/);
 	});
 
 	it('scopes the anonymous forge feed to this browser and never to the shared bucket', () => {
 		// hashClient() maps a missing id to the shared 'anon' key, which would
 		// show one visitor another visitor's models. No id means no request.
-		expect(js).toContain("localStorage.getItem('forge:cid')");
-		expect(js).toContain("'x-forge-client'");
-		expect(js).toMatch(/if \(cid\) \{/);
+		expect(sources).toContain("localStorage.getItem('forge:cid')");
+		expect(sources).toContain("'x-forge-client'");
+		expect(sources).toMatch(/if \(cid\) \{/);
 	});
 
 	it('distinguishes an empty account from an unreachable API', () => {
