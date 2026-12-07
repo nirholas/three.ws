@@ -341,6 +341,33 @@ class ExportTests(unittest.TestCase):
         self.assertAlmostEqual(bbox.GetMax()[2], 0.6, places=4)
         self.assertTrue(stage.GetRootLayer().customLayerData["threews"]["physics"]["mass_method"])
 
+    def test_box_keeps_its_material_and_texture(self):
+        # Scale is checked above; this pins the other half of a faithful export:
+        # the glTF base color texture and PBR factors reach UsdPreviewSurface,
+        # and the texture travels inside the USDZ rather than as a dangling path.
+        import zipfile
+
+        from pxr import Usd, UsdGeom, UsdShade
+
+        export_glb(box_glb(size=0.6), self.out("box-mat"), ExportOptions(prompt="a wooden crate"))
+        stage = Usd.Stage.Open(self.out("box-mat/asset.usd"))
+        meshes = [p for p in stage.Traverse() if p.IsA(UsdGeom.Mesh) and "Collision" not in str(p.GetPath())]
+        self.assertTrue(meshes)
+        material, _ = UsdShade.MaterialBindingAPI(meshes[0]).ComputeBoundMaterial()
+        self.assertTrue(material, "the box mesh is bound to a material")
+        self.assertEqual(material.GetPrim().GetName(), "Wood")
+        surface = material.ComputeSurfaceSource()[0]
+        self.assertEqual(surface.GetIdAttr().Get(), "UsdPreviewSurface")
+        self.assertAlmostEqual(surface.GetInput("roughness").Get(), 0.7, places=4)
+        self.assertAlmostEqual(surface.GetInput("metallic").Get(), 0.0, places=4)
+        diffuse = surface.GetInput("diffuseColor").GetConnectedSources()[0]
+        tex = UsdShade.Shader(diffuse[0].source.GetPrim())
+        self.assertEqual(tex.GetIdAttr().Get(), "UsdUVTexture")
+        tex_path = tex.GetInput("file").Get().path.lstrip("./")
+        self.assertTrue(tex_path.startswith("textures/"))
+        with zipfile.ZipFile(self.out("box-mat/asset.usdz")) as z:
+            self.assertIn(tex_path, z.namelist())
+
     def test_implausible_size_is_rescaled_to_class_size(self):
         # Generative lanes fit output to a ~1.87 unit box; a 1.87 m mug is not a mug.
         rep = export_glb(box_glb(size=1.87), self.out("mug"), ExportOptions(prompt="ceramic coffee mug", validate=False))

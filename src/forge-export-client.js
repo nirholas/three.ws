@@ -11,16 +11,8 @@
 // step. Running out of memory is caught and turned into an error that says how
 // big the model is and what to download instead.
 
-import {
-	GEOMETRY_FORMATS,
-	collectMeshes,
-	isOutOfMemory,
-	parseGlb,
-	tooLargeMessage,
-	writeGeometryFormat,
-	writeUsdz,
-} from './forge-export-core.js';
-import { withoutTextures } from './forge-export-files.js';
+import { GEOMETRY_FORMATS, convertGeometry, isOutOfMemory, parseGlb, tooLargeMessage, writeUsdz } from './forge-export-core.js';
+import { FORMAT_MIME, browserPngTranscode } from './forge-export-files.js';
 
 const DRACO_PATH = '/three/draco/gltf/';
 
@@ -35,6 +27,19 @@ export class ExportError extends Error {
 
 function oomError(format, triangles, cause) {
 	return new ExportError(tooLargeMessage(format, triangles), { outOfMemory: true, cause });
+}
+
+/**
+ * The finished file and how to save it. A packaged OBJ (OBJ + MTL + maps) is
+ * a zip, so it is named and typed as one.
+ */
+function fileOf(format, bytes, packaged) {
+	if (format === 'obj' && packaged) return { bytes, ext: 'zip', suffix: '-obj', mime: FORMAT_MIME.zip, packaged: true };
+	return { bytes, ext: format, suffix: '', mime: FORMAT_MIME[format], packaged: false };
+}
+
+function phaseLabel(phase, triangles) {
+	return phase === 'converting' && triangles ? `converting ${triangles.toLocaleString('en-US')} triangles` : phase;
 }
 
 /** Fetch the model, reporting download progress when the size is known. */
@@ -113,7 +118,7 @@ function startWorker() {
 	return workerPromise;
 }
 
-function runInWorker(worker, format, bytes, onPhase) {
+function runInWorker(worker, format, bytes, baseName, onPhase) {
 	const id = nextId++;
 	let triangles = 0;
 	return new Promise((resolve, reject) => {
@@ -126,10 +131,10 @@ function runInWorker(worker, format, bytes, onPhase) {
 			if (msg?.id !== id) return;
 			if (msg.triangles) triangles = msg.triangles;
 			if (msg.type === 'phase') {
-				onPhase(msg.phase === 'converting' && triangles ? `converting ${triangles.toLocaleString('en-US')} triangles` : msg.phase);
+				onPhase(phaseLabel(msg.phase, triangles));
 			} else if (msg.type === 'done') {
 				cleanup();
-				resolve(msg.bytes);
+				resolve(fileOf(format, msg.bytes, msg.packaged));
 			} else if (msg.type === 'error') {
 				cleanup();
 				reject(
@@ -151,20 +156,23 @@ function runInWorker(worker, format, bytes, onPhase) {
 		};
 		worker.addEventListener('message', onMessage);
 		worker.addEventListener('error', onCrash);
-		worker.postMessage({ id, format, bytes, dracoPath: DRACO_PATH }, [bytes]);
+		worker.postMessage({ id, format, bytes, dracoPath: DRACO_PATH, baseName }, [bytes]);
 	});
 }
 
-async function runOnPage(format, bytes, onPhase) {
+async function runOnPage(format, bytes, baseName, onPhase) {
 	let triangles = 0;
 	try {
-		onPhase('reading');
-		const scene = await parseGlb(withoutTextures(bytes), { dracoPath: DRACO_PATH });
-		const baked = collectMeshes(scene);
-		triangles = baked.triangles;
-		if (baked.meshes.length === 0) throw new ExportError('The model has no triangle meshes to export.');
-		onPhase(`converting ${triangles.toLocaleString('en-US')} triangles`);
-		return await writeGeometryFormat(format, baked.meshes);
+		const out = await convertGeometry(format, bytes, {
+			dracoPath: DRACO_PATH,
+			baseName,
+			transcode: browserPngTranscode,
+			onPhase: (phase, n) => {
+				if (n) triangles = n;
+				onPhase(phaseLabel(phase, triangles));
+			},
+		});
+		return fileOf(format, out.bytes, out.packaged);
 	} catch (err) {
 		if (err instanceof ExportError) throw err;
 		if (isOutOfMemory(err)) throw oomError(format, triangles, err);
@@ -195,7 +203,7 @@ async function exportUsdz(url, onPhase) {
 			if (o.isMesh && o.geometry) triangles += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
 		});
 		onPhase(`converting ${Math.round(triangles).toLocaleString('en-US')} triangles`);
-		return await writeUsdz(scene);
+		return fileOf('usdz', await writeUsdz(scene), false);
 	} catch (err) {
 		if (err instanceof ExportError) throw err;
 		if (isOutOfMemory(err)) throw oomError('usdz', triangles, err);
@@ -209,11 +217,13 @@ async function exportUsdz(url, onPhase) {
  * Convert the model at `url` to `format` in the browser.
  * @param {'obj'|'stl'|'ply'|'usdz'} format
  * @param {string} url  the model (a storage URL, or a blob: URL for a local edit)
- * @param {{ onPhase?: (label: string) => void }} [opts]
- * @returns {Promise<Uint8Array>}
+ * @param {{ onPhase?: (label: string) => void, baseName?: string }} [opts]
+ *   `baseName` names the files inside a packaged OBJ.
+ * @returns {Promise<{ bytes: Uint8Array, ext: string, suffix: string, mime: string, packaged: boolean }>}
+ *   Save it as `<name><suffix>.<ext>`.
  * @throws {ExportError}
  */
-export async function exportInBrowser(format, url, { onPhase = () => {} } = {}) {
+export async function exportInBrowser(format, url, { onPhase = () => {}, baseName = 'forge' } = {}) {
 	if (format === 'usdz') return exportUsdz(url, onPhase);
 	if (!GEOMETRY_FORMATS.includes(format)) throw new ExportError(`${format} is not converted in the browser.`);
 	let bytes;
@@ -227,6 +237,6 @@ export async function exportInBrowser(format, url, { onPhase = () => {} } = {}) 
 		});
 	}
 	const worker = await startWorker();
-	if (worker) return runInWorker(worker, format, bytes, onPhase);
-	return runOnPage(format, bytes, onPhase);
+	if (worker) return runInWorker(worker, format, bytes, baseName, onPhase);
+	return runOnPage(format, bytes, baseName, onPhase);
 }

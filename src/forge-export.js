@@ -6,7 +6,8 @@
 // (OBJ, STL and PLY in a worker so a dense mesh never freezes the page; see
 // src/forge-export-client.js). Each file follows the convention of the tool it
 // opens in:
-//   • OBJ  : universal geometry for DCC tools (Y-up meters, normals + UVs)
+//   • OBJ  : DCC tools (Y-up meters, normals + UVs); a textured model ships as a
+//            zip of OBJ + MTL + maps so it opens textured
 //   • STL  : 3D printing, Z-up millimetres standing on the build plate, sized
 //            exactly like the server slicer handoff
 //   • PLY  : vertex data for scanning/point-cloud tools (binary)
@@ -33,7 +34,7 @@
 // styles and only needs the result panel's download anchor to exist.
 
 import { copyReadme3d, describeResult } from './readme-3d-copy.js';
-import { FORMAT_MIME, exportBaseName, exportFileName } from './forge-export-files.js';
+import { exportBaseName, exportFileName } from './forge-export-files.js';
 import { createLogger } from './shared/log.js';
 import { creationIdFromGlbUrl, mountSlicerMenuItems } from './slicer-handoff.js';
 import { mountCraftcloudMenuItem } from './craftcloud-print.js';
@@ -58,30 +59,26 @@ if (download && resultPanel) {
 		{
 			id: 'obj',
 			label: 'OBJ',
-			blurb: 'Universal geometry + UVs for Blender, Maya, C4D. Materials not included.',
+			blurb: 'Opens textured in Blender, Maya and C4D: OBJ, MTL and texture maps in one zip.',
 			ext: 'obj',
-			mime: FORMAT_MIME.obj,
 		},
 		{
 			id: 'stl',
 			label: 'STL',
 			blurb: 'Solid geometry for 3D printing. Millimetres, Z-up, standing on the build plate.',
 			ext: 'stl',
-			mime: FORMAT_MIME.stl,
 		},
 		{
 			id: 'ply',
 			label: 'PLY',
 			blurb: 'Vertex-level data for scanning and point-cloud tools. Binary.',
 			ext: 'ply',
-			mime: FORMAT_MIME.ply,
 		},
 		{
 			id: 'usdz',
 			label: 'USDZ',
 			blurb: 'Textured AR asset. Opens directly on iPhone and Vision Pro.',
 			ext: 'usdz',
-			mime: FORMAT_MIME.usdz,
 		},
 		{
 			id: 'readme',
@@ -482,9 +479,12 @@ if (download && resultPanel) {
 				return;
 			}
 			const { exportInBrowser } = await loadClient();
-			const data = await exportInBrowser(format.id, url, { onPhase: spin });
+			const file = await exportInBrowser(format.id, url, { onPhase: spin, baseName: baseName() });
 			spin('saving');
-			saveBlob(data, format.mime, exportFileName(baseName(), format.ext));
+			// The suffix goes on after the name is capped, so a long prompt never
+			// cuts "-obj" off a packaged OBJ's zip.
+			const name = exportFileName(baseName(), file.ext).replace(/\.[^.]+$/, `${file.suffix}.${file.ext}`);
+			saveBlob(file.bytes, file.mime, name);
 			status.textContent = 'saved ✓';
 			setTimeout(() => {
 				if (status.textContent === 'saved ✓') status.textContent = '';

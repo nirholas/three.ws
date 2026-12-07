@@ -32,6 +32,8 @@ export const FORMAT_MIME = Object.freeze({
 	// PLY has no registered media type; octet-stream makes every browser save it.
 	ply: 'application/octet-stream',
 	usdz: 'model/vnd.usdz+zip',
+	// An OBJ with its MTL and texture maps travels as one archive.
+	zip: 'application/zip',
 });
 
 // Windows refuses these as file names whatever the extension.
@@ -247,6 +249,81 @@ export async function makeGlbPortable(input, { transcode }) {
 	});
 	buffers[0].byteLength = size;
 	return { bytes: writeGlb(json, outBin), transcoded: replacedImage.size };
+}
+
+// ---- materials for formats that carry them beside the mesh ------------------
+
+const KTX2 = 'image/ktx2';
+
+function base64Bytes(b64) {
+	const bin = atob(b64);
+	const out = new Uint8Array(bin.length);
+	for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+	return out;
+}
+
+/** The embedded image a texture shows, preferring a PNG/JPEG source over a codec one. */
+function textureImage(json, bin, info) {
+	const tex = typeof info?.index === 'number' ? json.textures?.[info.index] : null;
+	if (!tex) return null;
+	let source = hasPortableSource(json, tex) ? tex.source : null;
+	if (source === null) {
+		const codec = imageCodecOf(tex);
+		if (codec) source = tex.extensions[codec].source;
+		else if (typeof tex.extensions?.KHR_texture_basisu?.source === 'number') source = tex.extensions.KHR_texture_basisu.source;
+		else if (typeof tex.source === 'number') source = tex.source;
+	}
+	const img = source === null ? null : json.images?.[source];
+	if (!img) return null;
+	let bytes = null;
+	let mimeType = img.mimeType || '';
+	if (typeof img.bufferView === 'number' && bin) {
+		const view = json.bufferViews?.[img.bufferView];
+		if (!view || (view.buffer ?? 0) !== 0) return null;
+		const at = view.byteOffset || 0;
+		bytes = bin.slice(at, at + view.byteLength);
+	} else if (typeof img.uri === 'string') {
+		const m = img.uri.match(/^data:([^;,]+)?(;base64)?,(.*)$/s);
+		if (!m || !m[2]) return null; // an external file this GLB does not hold
+		mimeType = mimeType || m[1] || '';
+		bytes = base64Bytes(m[3]);
+	}
+	if (!bytes) return null;
+	if (!mimeType && tex.extensions?.KHR_texture_basisu) mimeType = KTX2;
+	return { image: source, bytes, mimeType };
+}
+
+/**
+ * Every material of a GLB with its embedded maps, read straight from the
+ * container: no image is decoded, so this runs in a worker. OBJ uses it to
+ * write an MTL and ship the maps beside the mesh. The index of each entry is
+ * the glTF material index (see collectMeshes' `material`).
+ *
+ * @param {ArrayBuffer|Uint8Array} input
+ * @returns {Array<{ name: string, baseColor: number[], emissive: number[], metallic: number,
+ *   roughness: number, hasMetallicRoughnessMap: boolean,
+ *   maps: Record<'baseColor'|'normal'|'emissive', { image: number, bytes: Uint8Array, mimeType: string }> }>}
+ */
+export function glbMaterials(input) {
+	const { json, bin } = readGlb(input);
+	return (json.materials || []).map((m, i) => {
+		const pbr = m.pbrMetallicRoughness || {};
+		const maps = {};
+		const slots = { baseColor: pbr.baseColorTexture, normal: m.normalTexture, emissive: m.emissiveTexture };
+		for (const [slot, info] of Object.entries(slots)) {
+			const found = textureImage(json, bin, info);
+			if (found) maps[slot] = found;
+		}
+		return {
+			name: typeof m.name === 'string' && m.name ? m.name : `material_${i}`,
+			baseColor: Array.isArray(pbr.baseColorFactor) ? pbr.baseColorFactor.slice(0, 4) : [1, 1, 1, 1],
+			emissive: Array.isArray(m.emissiveFactor) ? m.emissiveFactor.slice(0, 3) : [0, 0, 0],
+			metallic: typeof pbr.metallicFactor === 'number' ? pbr.metallicFactor : 1,
+			roughness: typeof pbr.roughnessFactor === 'number' ? pbr.roughnessFactor : 1,
+			hasMetallicRoughnessMap: !!pbr.metallicRoughnessTexture,
+			maps,
+		};
+	});
 }
 
 const TEXTURE_EXTENSIONS = ['EXT_texture_webp', 'EXT_texture_avif', 'KHR_texture_basisu', 'KHR_texture_transform'];

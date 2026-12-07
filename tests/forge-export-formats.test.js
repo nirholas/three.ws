@@ -326,6 +326,145 @@ describe('USDZ is a valid AR package', () => {
 		// The caller's scene is not modified.
 		scene.traverse((o) => o.isMesh && expect(o.geometry.attributes.normal).toBeUndefined());
 	});
+
+	it('writes real unit normals facing out, not zero vectors, for a model saved without them', async () => {
+		// The plain NVIDIA output and every rigged model carry no NORMAL attribute.
+		// The three.js exporter then writes (0, 0, 0) for every vertex, and Quick
+		// Look lights the model as if it had no surface at all.
+		const scene = new THREE.Scene();
+		const g = new THREE.BoxGeometry(1, 1, 1);
+		g.deleteAttribute('normal');
+		scene.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial()));
+		const entries = unzipSync(await core.writeUsdz(scene));
+		const layer = Object.keys(entries)
+			.filter((n) => n.endsWith('.usda'))
+			.map((n) => strFromU8(entries[n]))
+			.find((s) => /normal3f\[\] normals = \[/.test(s));
+		const num = (re) => layer.match(re)[1].match(/-?[\d.]+(?:e-?\d+)?/g).map(Number);
+		const normals = num(/normal3f\[\] normals = \[([^\]]*)\]/);
+		const points = num(/point3f\[\] points = \[([^\]]*)\]/);
+		expect(normals.length).toBe(points.length);
+		for (let i = 0; i < normals.length; i += 3) {
+			const len = Math.hypot(normals[i], normals[i + 1], normals[i + 2]);
+			expect(len).toBeCloseTo(1, 3);
+			// A box centred on the origin: every outward normal points away from it.
+			const out = normals[i] * points[i] + normals[i + 1] * points[i + 1] + normals[i + 2] * points[i + 2];
+			expect(out).toBeGreaterThan(0);
+		}
+	});
+});
+
+// ---- OBJ carries its materials and textures --------------------------------
+
+function objFaceUv(text) {
+	// The vt each corner of each face points at, by the v it points at.
+	const v = [];
+	const vt = [];
+	const byVertex = new Map();
+	for (const line of text.split('\n')) {
+		const p = line.trim().split(/\s+/);
+		if (p[0] === 'v') v.push(p.slice(1, 4).map(Number));
+		else if (p[0] === 'vt') vt.push(p.slice(1, 3).map(Number));
+		else if (p[0] === 'f') {
+			for (const ref of p.slice(1)) {
+				const [vi, ti] = ref.split('/').map(Number);
+				byVertex.set(v[vi - 1].join(','), vt[ti - 1]);
+			}
+		}
+	}
+	return byVertex;
+}
+
+async function texturedQuad() {
+	const bytes = await glbFromDocument(await texturedDocument());
+	const baked = core.collectMeshes(await core.parseGlb(files.withoutTextures(bytes)));
+	return { bytes, baked, materials: files.glbMaterials(bytes) };
+}
+
+describe('OBJ opens textured in Blender and Maya', () => {
+	it('flips texture coordinates to the OBJ convention (v counts up from the bottom of the image)', async () => {
+		// glTF puts UV (0, 0) at the TOP-left of the image, OBJ at the BOTTOM-left.
+		// The quad's corner at the origin has glTF UV (0, 0), so in OBJ it is (0, 1).
+		const bytes = await glbFromDocument(await texturedDocument());
+		const baked = core.collectMeshes(await core.parseGlb(files.withoutTextures(bytes)));
+		const uv = objFaceUv(new TextDecoder().decode(await core.writeGeometryFormat('obj', baked.meshes)));
+		expect(uv.get('0,0,0')).toEqual([0, 1]);
+		expect(uv.get('1,1,0')).toEqual([1, 0]);
+	});
+
+	it('reads each material and its embedded maps from the GLB without decoding them', async () => {
+		const { materials, baked } = await texturedQuad();
+		expect(materials).toHaveLength(1);
+		expect(materials[0].maps.baseColor.mimeType).toBe('image/png');
+		expect(materials[0].maps.normal.mimeType).toBe('image/webp');
+		expect(baked.meshes[0].material).toBe(0);
+	});
+
+	it('packages a textured model as OBJ + MTL + PNG maps that reference each other', async () => {
+		const { baked, materials } = await texturedQuad();
+		const out = await core.writeObjPackage(baked.meshes, materials, { baseName: 'red quad', transcode: transcodeToPng });
+		expect(out.packaged).toBe(true);
+		const entries = unzipSync(out.bytes);
+		const names = Object.keys(entries).sort();
+		expect(names).toContain('red-quad.obj');
+		expect(names).toContain('red-quad.mtl');
+
+		const obj = strFromU8(entries['red-quad.obj']);
+		expect(obj).toMatch(/^mtllib red-quad\.mtl$/m);
+		const used = obj.match(/^usemtl (\S+)$/m)[1];
+		expect(readObj(obj).triangles).toBe(2);
+
+		const mtl = strFromU8(entries['red-quad.mtl']);
+		expect(mtl).toMatch(new RegExp(`^newmtl ${used}$`, 'm'));
+		const kd = mtl.match(/^map_Kd (\S+)$/m)[1];
+		const norm = mtl.match(/^norm (\S+)$/m)[1];
+		expect(mtl).toMatch(new RegExp(`^map_Bump ${norm.replace('.', '\\.')}$`, 'm'));
+		// Every map the MTL names is in the package, as a real PNG (the WebP-only
+		// normal map is re-encoded so any importer reads it).
+		for (const file of [kd, norm]) {
+			expect(names).toContain(file);
+			expect(file).toMatch(/\.png$/);
+			const meta = await sharp(Buffer.from(entries[file])).metadata();
+			expect(meta.format).toBe('png');
+		}
+		expect((await sharp(Buffer.from(entries[norm])).metadata()).width).toBe(16);
+	});
+
+	it('keeps a WebP map as WebP, named so, when no PNG encoder is available', async () => {
+		const { baked, materials } = await texturedQuad();
+		const out = await core.writeObjPackage(baked.meshes, materials, { baseName: 'q', transcode: null });
+		const entries = unzipSync(out.bytes);
+		const norm = strFromU8(entries['q.mtl']).match(/^norm (\S+)$/m)[1];
+		expect(norm).toMatch(/\.webp$/);
+		expect(Object.keys(entries)).toContain(norm);
+	});
+
+	it('the worker path goes from GLB bytes to the packaged OBJ, and STL/PLY stay single files', async () => {
+		const bytes = await glbFromDocument(await texturedDocument());
+		const phases = [];
+		const obj = await core.convertGeometry('obj', bytes, {
+			baseName: 'quad',
+			transcode: transcodeToPng,
+			onPhase: (p, n) => phases.push([p, n]),
+		});
+		expect(obj.packaged).toBe(true);
+		expect(obj.triangles).toBe(2);
+		expect(phases.map((p) => p[0])).toEqual(['reading', 'converting']);
+		expect(Object.keys(unzipSync(obj.bytes))).toEqual(expect.arrayContaining(['quad.obj', 'quad.mtl']));
+		const stl = await core.convertGeometry('stl', bytes, {});
+		expect(stl.packaged).toBe(false);
+		expect(readBinaryStl(stl.bytes).triangles).toBe(2);
+		await expect(core.convertGeometry('fbx', bytes, {})).rejects.toThrow(/fbx/);
+	});
+
+	it('hands out a single plain .obj when the model has no material worth carrying', async () => {
+		const { meshes } = core.collectMeshes(sampleScene());
+		const out = await core.writeObjPackage(meshes, [], { baseName: 'box', transcode: transcodeToPng });
+		expect(out.packaged).toBe(false);
+		const text = new TextDecoder().decode(out.bytes);
+		expect(text).not.toMatch(/^mtllib/m);
+		expect(readObj(text).triangles).toBe(SAMPLE_TRIANGLES);
+	});
 });
 
 describe('reading the model to convert', () => {
@@ -464,6 +603,7 @@ describe('file names and content types', () => {
 			stl: 'model/stl',
 			ply: 'application/octet-stream',
 			usdz: 'model/vnd.usdz+zip',
+			zip: 'application/zip',
 		});
 	});
 });

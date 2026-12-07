@@ -7,29 +7,35 @@
 // transferred rather than copied.
 //
 // Protocol:
-//   page -> worker  { id, format, bytes: ArrayBuffer, dracoPath }
+//   page -> worker  { id, format, bytes: ArrayBuffer, dracoPath, baseName }
 //   worker -> page  { type: 'ready' } once, on load
 //                   { id, type: 'phase', phase, triangles? }
-//                   { id, type: 'done', bytes: Uint8Array, triangles }
+//                   { id, type: 'done', bytes: Uint8Array, packaged, triangles }
 //                   { id, type: 'error', message, outOfMemory, triangles }
 
-import { parseGlb, collectMeshes, writeGeometryFormat, isOutOfMemory } from './forge-export-core.js';
-import { withoutTextures } from './forge-export-files.js';
+import { convertGeometry, isOutOfMemory } from './forge-export-core.js';
+import { browserPngTranscode } from './forge-export-files.js';
+
+// OBJ re-encodes WebP maps as PNG, which needs an image decoder and a canvas.
+// Workers have both in every current browser; where they do not, the maps
+// ship in their original encoding instead.
+const transcode =
+	typeof OffscreenCanvas === 'function' && typeof createImageBitmap === 'function' ? browserPngTranscode : null;
 
 self.addEventListener('message', async (e) => {
-	const { id, format, bytes, dracoPath } = e.data || {};
+	const { id, format, bytes, dracoPath, baseName } = e.data || {};
 	let triangles = 0;
 	try {
-		self.postMessage({ id, type: 'phase', phase: 'reading' });
-		// Geometry formats carry no images, so the textures are never decoded:
-		// a worker has no DOM image loader, and a 2K atlas is memory for nothing.
-		const scene = await parseGlb(withoutTextures(bytes), { dracoPath });
-		const baked = collectMeshes(scene);
-		triangles = baked.triangles;
-		if (baked.meshes.length === 0) throw new Error('the model has no triangle meshes to export');
-		self.postMessage({ id, type: 'phase', phase: 'converting', triangles });
-		const out = await writeGeometryFormat(format, baked.meshes);
-		self.postMessage({ id, type: 'done', bytes: out, triangles }, [out.buffer]);
+		const out = await convertGeometry(format, bytes, {
+			dracoPath,
+			baseName,
+			transcode,
+			onPhase: (phase, n) => {
+				if (n) triangles = n;
+				self.postMessage({ id, type: 'phase', phase, triangles: n });
+			},
+		});
+		self.postMessage({ id, type: 'done', bytes: out.bytes, packaged: out.packaged, triangles }, [out.bytes.buffer]);
 	} catch (err) {
 		self.postMessage({
 			id,
