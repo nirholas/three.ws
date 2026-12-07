@@ -583,8 +583,13 @@ and the **3D print** action on a model page, send a saved model straight to a
 slicer. The slicer downloads a print-ready file from
 `/api/slicer/<id>/model.stl` (or `/<N>mm/model.3mf`): Z-up, in millimetres,
 resting on the bed and centred on the plate. A model whose real size is 10 to
-250 mm keeps it; anything else arrives with a 100 mm longest edge, and the
-model page's size picker (50 to 200 mm) asks for an exact size. The full
+250 mm keeps it; anything else arrives with a 100 mm longest edge. The
+panel's **Print size** field asks for an exact longest side, typed in
+millimetres or inches (the unit is remembered per browser; presets are offered
+in either). Sizes run from 5 to 500 mm, kept to a tenth of a millimetre so an
+inch size arrives exact (2 in is `50.8mm` in the URL). Outside that range the
+field says which range works and the slicer buttons and downloads stay
+inactive until the size is fixed. The full
 route contract is in [api-reference.md](api-reference.md#slicer-file-get-apisliceridmodelstl).
 
 | Slicer | How it opens | Notes |
@@ -705,6 +710,44 @@ the honest next step is Craftcloud's own upload page, where pasting the same
 file reproduces these prices in an authenticated session that can actually
 check out. The adapter behind this lives at
 `api/_lib/print/adapters/craftcloud.js`.
+
+The panel asks for the same **Print size** field as the slicer panel and a
+**Ship to** country (defaulting to the browser's region, then remembered).
+Optional request fields:
+
+- `sizeMm`: the longest side in millimetres, 5 to 500 (to a tenth). Omit it
+  for the automatic size. The response's `sizeMm`, `sizeMode` (`requested`,
+  `real` or `auto`) and `dimensionsMm` say what was priced, and the STL name
+  carries the size.
+- `country`: an ISO 3166 two-letter code, default `US`. A value that is not a
+  country answers `422 unsupported_region` (`UK` is told to use `GB`); it is
+  never swapped for another country.
+- `currency`: an ISO 4217 code, default `USD`. A malformed value answers
+  `400 unsupported_currency`.
+
+Every response has `estimate: true` and names its `currency` and
+`countryName`; the panel labels each price as an estimate in that currency,
+since Craftcloud sets the final price, VAT and shipping at its own checkout.
+`shipsToRegion: false` means shops priced the model but none ships to that
+country, and the panel says so instead of listing the rows.
+
+Errors, each with a sentence written for the buyer:
+
+- `422 unsupported_size`: the size is outside 5 to 500 mm (`limitsMm` gives
+  the range). Nothing is uploaded.
+- `422 unsupported_region` and `400 unsupported_currency`, as above.
+- `504 craftcloud_timeout`: Craftcloud did not finish pricing in time.
+- `502 craftcloud_unavailable`: Craftcloud failed or returned nothing usable.
+
+Both upstream errors carry `retryable: true`, and their raw cause goes to the
+server log, not the page. On any failure the panel offers **Try again** plus a
+download of the sized STL from the slicer route, with a link to Craftcloud's
+upload page and the option of a local shop.
+
+```bash
+curl -s https://three.ws/api/print/craftcloud-quote -H 'content-type: application/json' \
+  -d '{ "creationId": "<uuid>", "sizeMm": 50.8, "country": "DE", "currency": "EUR" }'
+```
 
 ## Examples
 

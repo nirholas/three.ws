@@ -73,6 +73,20 @@ actually loads: binary STL, 3MF, and the repaired GLB. Full-colour materials get
 per-vertex colour sampled from the source texture, which is what makes a colour
 print possible from a model that only ever had a 2K albedo map.
 
+Repair closes holes, merges seams, re-winds faces and turns an inside-out mesh
+the right way out. It never adds thickness, so preparation refuses what it
+cannot make printable rather than handing over files no printer can fill, and
+writes no files when it refuses:
+
+- `422 not_printable` with `reason: "zero_thickness"`: the model is a surface
+  with no thickness (a flat sheet or a single-sided shell), before or after
+  repair. The fix is to solidify it in a 3D editor or generate it as a solid.
+- `422 repair_failed`: the mesh could not be rebuilt as a closed solid. The
+  message names the editor steps that usually fix it.
+
+Both carry the analyzer `report`, and the page shows the sentence as written
+with the Repair button left disabled.
+
 ### 3. Quote
 
 Pick a material, a height and a quantity, and the same endpoint returns an
