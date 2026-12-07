@@ -2,16 +2,21 @@
 // builds, the device detection behind the designed notices, and the USDZ the
 // iPhone path produces on the device.
 //
-// The Scene Viewer and launch-plan cases pin two production bugs:
+// The Scene Viewer and launch-plan cases pin three production bugs:
 //   1. /api/ar answered Android with a 302 straight to an intent:// URL. Chrome
-//      refuses intents reached by redirect from a typed URL or without a user
-//      gesture, and a scanned QR code is a typed URL, so every Android phone
-//      that scanned the desktop QR landed on the 2D fallback instead of AR.
-//   2. The intent asked for mode=ar_preferred through package com.google.ar.core.
-//      Google documents ar_preferred with the Google app package
-//      (com.google.android.googlequicksearchbox), which falls back to the 3D
-//      viewer when ARCore is missing; com.google.ar.core is the ar_only package
-//      and is absent on phones without Play Services for AR.
+//      won't launch an intent that is "redirected from a typed in URL" or
+//      "initiated without user gesture" (developer.chrome.com/docs/android/intents),
+//      and a scanned QR code opens with neither a gesture nor a click, so an
+//      Android phone that scanned the desktop QR landed on the 2D fallback.
+//   2. The intent asked for mode=ar_preferred through package com.google.ar.core
+//      (Play Services for AR). That package is missing on phones without ARCore,
+//      so they skipped Scene Viewer entirely. Google also documents ar_preferred
+//      with the Google app package (com.google.android.googlequicksearchbox),
+//      which nearly every Android phone has and which falls back to Scene
+//      Viewer's 3D mode when AR is unavailable. model-viewer uses the same one.
+//   3. A Forge .web.glb (the EXT_meshopt_compression display copy) was handed to
+//      Scene Viewer as is. Scene Viewer documents no meshopt support, so the
+//      export_ar link and /api/ar opened a model it could not decode.
 
 import { describe, it, expect, beforeAll } from 'vitest';
 import {
@@ -34,7 +39,8 @@ import {
 	SCENE_VIEWER_MAX_BYTES,
 	AR_RECOMMENDED_BYTES,
 } from '../src/ar-links.js';
-import { buildSceneViewerUrl, planArLaunch } from '../api/_lib/ar-launch.js';
+import { assertArAssetUrl, buildSceneViewerUrl, planArLaunch } from '../api/_lib/ar-launch.js';
+import { toolDefs as arToolDefs } from '../api/_mcp3d/tools/ar.js';
 import { glbBlobToUsdzBlob } from '../src/usdz-pipeline.js';
 import { validateUsdz } from '../src/usdz-validate.js';
 
@@ -92,6 +98,32 @@ describe('planArLaunch: a scanned or pasted /api/ar link', () => {
 			const plan = planArLaunch({ glbUrl: GLB, userAgent: ua, origin: 'https://three.ws' });
 			expect(plan.url.startsWith('https://three.ws/ar/view?')).toBe(true);
 		}
+	});
+});
+
+describe('server-side links never hand Scene Viewer the meshopt display copy', () => {
+	const WEB = GLB.replace(/\.glb$/, '.web.glb');
+
+	it('assertArAssetUrl swaps a Forge .web.glb for the full .glb beside it', () => {
+		expect(assertArAssetUrl(WEB)).toBe(GLB);
+		// Only Forge's own CDN writes the sibling; other hosts are left alone.
+		expect(assertArAssetUrl('https://example.com/a.web.glb')).toBe('https://example.com/a.web.glb');
+	});
+
+	it('planArLaunch builds the intent and the landing page from the full file', () => {
+		const plan = planArLaunch({ glbUrl: WEB, userAgent: UA.pixel, origin: 'https://three.ws' });
+		expect(plan.sceneViewerUrl).toContain(`file=${encodeURIComponent(GLB)}`);
+		expect(plan.sceneViewerUrl).not.toContain('.web.glb');
+		expect(new URL(plan.url).searchParams.get('src')).toBe(GLB);
+	});
+
+	it('the export_ar MCP tool returns links to the full file', async () => {
+		const tool = arToolDefs.find((t) => t.name === 'export_ar');
+		const out = await tool.handler({ glb_url: WEB, title: 'Lamp' }, null, { headers: { host: 'three.ws' } });
+		expect(out.isError).toBeUndefined();
+		expect(out.structuredContent.glbUrl).toBe(GLB);
+		expect(out.structuredContent.sceneViewerUrl).toContain('package=com.google.android.googlequicksearchbox;');
+		expect(out.structuredContent.sceneViewerUrl).not.toContain('.web.glb');
 	});
 });
 
@@ -292,7 +324,8 @@ function worldBounds(files) {
 	);
 	const apply = (p) => {
 		let v = [...p];
-		for (const rows of mats.reverse()) {
+		// Innermost transform first; copy so the second call sees the same order.
+		for (const rows of [...mats].reverse()) {
 			// USD row-vector convention: v' = v * M.
 			v = [0, 1, 2].map((c) => v[0] * rows[0][c] + v[1] * rows[1][c] + v[2] * rows[2][c] + rows[3][c]);
 		}

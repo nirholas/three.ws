@@ -14,7 +14,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { conformanceReport } from './runtime/arkit52.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { USDZExporter } from 'three/addons/exporters/USDZExporter.js';
-import { MeshStandardMaterial, Color, DoubleSide, Mesh, BufferAttribute, Vector3 } from 'three';
+import { MeshStandardMaterial, Color, DoubleSide, Mesh, BufferAttribute, Vector3, Box3, Group } from 'three';
 import { getDecoders } from './viewer/internal.js';
 
 // Bone-name fragments that mark the lower body. Matched case-insensitively
@@ -191,10 +191,19 @@ export function _bakeSkinnedMeshesForExport(scene) {
  * Materials are coerced to MeshStandardMaterial — USDZ only supports
  * UsdPreviewSurface, and the exporter throws on unlit / phong / toon.
  *
+ * Placement for "View in your room": Quick Look drops the file's origin on
+ * the detected floor, so a model authored around its own center (most
+ * generated meshes) ends up half buried. `ground: true` moves the model so
+ * its lowest point sits at y = 0 and its footprint is centered on the
+ * origin. `scale` applies a uniform factor first, for files authored in the
+ * wrong unit (1 unit must be 1 metre in AR). Both are opt-in so avatar
+ * exports, which are already authored feet-on-origin, stay byte-identical.
+ *
  * @param {Blob} glbBlob — bytes of the source GLB
+ * @param {{ ground?: boolean, scale?: number }} [opts]
  * @returns {Promise<Blob>} bytes packaged as a .usdz (zip-based) blob
  */
-export async function glbBlobToUsdzBlob(glbBlob) {
+export async function glbBlobToUsdzBlob(glbBlob, { ground = false, scale = 1 } = {}) {
 	const gltf = await _loadGlbBlob(glbBlob);
 	const scene = gltf.scene || gltf.scenes?.[0];
 	if (!scene) throw new Error('USDZ: glb contained no scene');
@@ -211,8 +220,25 @@ export async function glbBlobToUsdzBlob(glbBlob) {
 	// and trigger the exporter's "Normals missing" warning — fill them in first.
 	_ensureNormals(scene);
 
+	const s = Number.isFinite(scale) && scale > 0 ? scale : 1;
+	let root = scene;
+	if (ground || s !== 1) {
+		scene.updateMatrixWorld(true);
+		const box = new Box3().setFromObject(scene, true);
+		const inner = new Group();
+		inner.scale.setScalar(s);
+		if (ground && !box.isEmpty()) {
+			const center = box.getCenter(new Vector3());
+			inner.position.set(-s * center.x, -s * box.min.y, -s * center.z);
+		}
+		inner.add(scene);
+		root = new Group();
+		root.add(inner);
+		root.updateMatrixWorld(true);
+	}
+
 	const exporter = new USDZExporter();
-	const usdzBytes = await exporter.parseAsync(scene);
+	const usdzBytes = await exporter.parseAsync(root);
 	return new Blob([usdzBytes], { type: 'model/vnd.usdz+zip' });
 }
 
