@@ -84,6 +84,7 @@ vi.mock('../../api/_lib/forge-pixal3d-guard.js', async (importActual) => ({
 }));
 
 const { default: handler } = await import('../../api/gpt-forge.js');
+const { validateForgeImage } = await import('../../api/_lib/forge-image-validate.js');
 
 function makeReq(body) {
 	return {
@@ -158,6 +159,25 @@ describe('gpt-forge Match my photo request', () => {
 		expect(res.statusCode).toBe(400);
 		expect(res.body.error).toBe('invalid_view_labels');
 		expect(gcpSubmit).not.toHaveBeenCalled();
+	});
+
+	// Ported from 88f60e7d82: when a secondary photo fails its check and is
+	// dropped, each surviving photo keeps its own label. Before, the labels kept
+	// their original positions, so the back photo went to the worker tagged
+	// "right" and was fused onto the wrong side.
+	it('keeps each surviving photo on its own label when an unusable photo is dropped', async () => {
+		validateForgeImage.mockImplementation(async (url) =>
+			url === PHOTOS[1] ? { ok: false, issue: 'blank', message: 'This photo is blank.' } : { ok: true },
+		);
+		try {
+			const res = await submit({ ...MATCH_MY_PHOTO, skip_validation: undefined });
+			expect(res.statusCode).toBe(200);
+			const sent = gcpSubmit.mock.calls[0][0];
+			expect(sent.params.images).toEqual([PHOTOS[0], PHOTOS[2]]);
+			expect(sent.params.view_labels).toEqual(['front', 'back']);
+		} finally {
+			validateForgeImage.mockImplementation(async () => ({ ok: true }));
+		}
 	});
 });
 

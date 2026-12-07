@@ -1566,6 +1566,11 @@ async function startJobUnguarded(req, res, line) {
 				);
 				imageUrls = usable;
 			}
+			// Per-image labels (view_labels) were checked against the full set above;
+			// keep each surviving photo's own label so none slides onto its neighbour.
+			if (opts.viewLabels && imageUrls.length !== suppliedUrls.length) {
+				opts.viewLabels = imageUrls.map((u) => opts.viewLabels[suppliedUrls.indexOf(u)]);
+			}
 		}
 	} else if (prompt.length < 3 || prompt.length > 1000) {
 		return json(res, 400, {
