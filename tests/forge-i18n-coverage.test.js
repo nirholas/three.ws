@@ -1,0 +1,334 @@
+// @vitest-environment jsdom
+//
+// Forge ships in every locale the site lists, but on 2026-12-07 a reader in
+// any language other than English met a page that was part translated and
+// part English: 92 strings in pages/forge.html carried no translation key
+// (the Surprise me button, the result toolbar, the art-directed prompt panel,
+// the compare drawer, the prompt placeholders, the account note), and every
+// string src/forge.js built at runtime (the generate button's waiting labels,
+// the saved count, the quality badge, the delete confirmation) was a bare
+// English literal the runtime could never reach.
+//
+// These tests pin the three rules that keep it from happening again:
+//   1. every key the page or its JS asks for exists in the English source, so
+//      the runtime always has something to fall back to;
+//   2. every user-visible string in the markup is either annotated or a proper
+//      noun, so new copy cannot land untranslatable without failing here;
+//   3. a key missing from a locale reads as English, never as the raw key or a
+//      blank.
+
+import { describe, it, expect, afterEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { JSDOM } from 'jsdom';
+
+import { t, plural, formatNumber, formatSeconds, generateLabelText } from '../src/forge-i18n.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
+const en = JSON.parse(read('public/locales/en.json'));
+const lookup = (key) =>
+	key.split('.').reduce((node, part) => (node && typeof node === 'object' ? node[part] : undefined), en);
+
+const html = read('pages/forge.html');
+
+function markupKeys(source) {
+	const keys = new Set();
+	for (const m of source.matchAll(/data-i18n(?:-html)?="([^"]+)"/g)) keys.add(m[1]);
+	for (const m of source.matchAll(/data-i18n-attr="([^"]+)"/g)) {
+		for (const pair of m[1].split(';')) {
+			const key = pair.split(':')[1];
+			if (key && key.trim()) keys.add(key.trim());
+		}
+	}
+	return keys;
+}
+
+// Every Forge module that renders copy through the bridge. A module joins
+// this list the moment it imports src/forge-i18n.js.
+const BRIDGED_MODULES = ['src/forge.js', 'src/forge-wait.js', 'src/forge-viewer/viewer-guard.js', 'src/forge-viewer/viewer-controls.js'];
+
+// t('forge.x', 'English', ...) and plural('forge.x', n, 'one', 'other', ...).
+// The English argument may be a single-quoted, double-quoted or backtick
+// literal without interpolation (the bridge interpolates {{vars}} itself).
+const LITERAL = String.raw`(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"|\`((?:[^\`\\$]|\\.)*)\`)`;
+const T_CALL = new RegExp(String.raw`\bft\(\s*'(forge\.[\w.]+)'\s*,\s*` + LITERAL, 'g');
+const PLURAL_CALL = new RegExp(
+	String.raw`\bfplural\(\s*'(forge\.[\w.]+)'\s*,[^,]+,\s*` + LITERAL + String.raw`\s*,\s*` + LITERAL,
+	'g',
+);
+const unescape = (s) => s.replace(/\\(.)/g, '$1');
+const pick = (m, start) => unescape(m[start] ?? m[start + 1] ?? m[start + 2] ?? '');
+
+function jsCalls(source) {
+	const calls = [];
+	for (const m of source.matchAll(T_CALL)) calls.push({ key: m[1], english: pick(m, 2) });
+	for (const m of source.matchAll(PLURAL_CALL)) {
+		calls.push({ key: `${m[1]}.one`, english: pick(m, 2) });
+		calls.push({ key: `${m[1]}.other`, english: pick(m, 5) });
+	}
+	return calls;
+}
+
+// Proper nouns the page shows as-is in every language: engine and product
+// names. Anything else visible in the markup needs a translation key.
+const PROPER_NOUNS = new Set([
+	'NVIDIA',
+	'Hunyuan3D',
+	'Meshy',
+	'Tripo',
+	'Rodin',
+	'TRELLIS',
+	'Stability',
+	'Replicate',
+	'Modly',
+]);
+
+const NON_COPY_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'CODE', 'PRE', 'svg']);
+const COPY_ATTRS = ['title', 'aria-label', 'placeholder', 'alt'];
+
+function isExempt(el) {
+	for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
+		if (n.hasAttribute('data-no-i18n') || NON_COPY_TAGS.has(n.tagName)) return true;
+	}
+	return false;
+}
+
+function isAnnotatedText(el) {
+	for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
+		if (n.hasAttribute('data-i18n') || n.hasAttribute('data-i18n-html')) return true;
+	}
+	return false;
+}
+
+// A URL or address shown as an example (the Modly address field's
+// http://localhost:8765) reads the same in every language.
+const isWords = (s) => /\p{L}{2}/u.test(s) && !/^[a-z][\w+.-]*:\/\/\S+$/i.test(s.trim());
+
+function untranslatedMarkup(source) {
+	const doc = new JSDOM(source).window.document;
+	const misses = [];
+	const walker = doc.createTreeWalker(doc.body, 4);
+	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+		const text = node.textContent.replace(/\s+/g, ' ').trim();
+		if (!text || !isWords(text) || PROPER_NOUNS.has(text)) continue;
+		const el = node.parentElement;
+		if (isExempt(el) || isAnnotatedText(el)) continue;
+		misses.push(`text <${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}>: ${text.slice(0, 80)}`);
+	}
+	for (const el of doc.body.querySelectorAll(COPY_ATTRS.map((a) => `[${a}]`).join(','))) {
+		// Attributes inside a data-i18n-html block are part of that block's
+		// translated markup; the element carrying the annotation is not.
+		if (isExempt(el) || el.parentElement?.closest('[data-i18n-html]')) continue;
+		const wired = (el.getAttribute('data-i18n-attr') || '').split(';').map((p) => p.split(':')[0].trim());
+		for (const attr of COPY_ATTRS) {
+			const value = el.getAttribute(attr);
+			if (!value || !isWords(value) || PROPER_NOUNS.has(value) || wired.includes(attr)) continue;
+			misses.push(`${attr} <${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}>: ${value.slice(0, 80)}`);
+		}
+	}
+	return misses;
+}
+
+describe('Forge translation keys exist in the English source', () => {
+	it('every key pages/forge.html references resolves to a non-empty English string', () => {
+		const missing = [...markupKeys(html)].filter((k) => typeof lookup(k) !== 'string' || !lookup(k));
+		expect(missing).toEqual([]);
+	});
+
+	it.each(BRIDGED_MODULES)('every key %s asks the bridge for is in en.json with the same English', (rel) => {
+		const calls = jsCalls(read(rel));
+		expect(calls.length).toBeGreaterThan(0);
+		const drift = calls
+			.filter(({ key, english }) => lookup(key) !== english)
+			.map(({ key, english }) => `${key}: code says "${english}", en.json says "${lookup(key)}"`);
+		expect(drift).toEqual([]);
+	});
+
+});
+
+// The runtime translates a data-i18n-html element by replacing its innerHTML,
+// which destroys every child node. A script that grabbed such a child by id at
+// load keeps writing to the detached copy: in every locale but English the
+// generate button never said "Forging…" or "In line…", and the sketch tab's
+// "Required" tag never lit up, because src/forge.js held the pre-translation
+// nodes. Each translation keeps the id, so the script has to look it up when
+// it writes.
+describe('the "while it forges" tips read in the reader language', () => {
+	it('every tip carries a key whose English source in en.json is the tip itself', async () => {
+		const { FORGE_TIPS } = await import('../src/shared/forge-tips.js');
+		const drift = FORGE_TIPS.filter((tip) => !tip.key || lookup(`forge.ui.tip_${tip.key}`) !== tip.tip).map(
+			(tip) => `${tip.key ?? '(no key)'}: ${tip.tip}`,
+		);
+		expect(drift).toEqual([]);
+	});
+
+	it('writes the card copy through the bridge, not as English literals', () => {
+		const source = read('src/forge-wait.js');
+		expect(source).toMatch(/from '\.\/forge-i18n\.js'/);
+		expect(source).not.toMatch(/>\/\/ while it forges</);
+		expect(source).not.toMatch(/`Try: /);
+	});
+
+	it('lets a tip still waiting for its translation read left to right on an RTL page', () => {
+		// Untranslated English inside dir=rtl moves its closing period to the
+		// front (".noun"); dir=auto lets each tip take the direction of its text.
+		const source = read('src/forge-wait.js');
+		expect(source).toMatch(/forge-wait-tip" dir="auto"/);
+		expect(source).toMatch(/forge-wait-example" dir="auto"/);
+	});
+});
+
+describe('Forge arrows point the way an RTL reader reads', () => {
+	// "View all →" and "text or photos → 3D model" point forward in English.
+	// On a right-to-left page forward is leftward, so a → there points back at
+	// what the reader just passed. An arrow between two Latin names ("flux →
+	// TRELLIS", an operator pipeline) reads left to right and stays.
+	const manifest = JSON.parse(read('public/locales/manifest.json'));
+	const rtl = manifest.locales.filter((l) => l.dir === 'rtl').map((l) => l.code);
+
+	function forwardArrows(node, prefix, out) {
+		for (const [k, v] of Object.entries(node || {})) {
+			if (typeof v === 'string') {
+				const stray = v.replace(/[A-Za-z]\s*→\s*[A-Za-z]/g, '').includes('→');
+				if (stray) out.push(`${prefix}${k}: ${v.slice(0, 60)}`);
+			} else if (v && typeof v === 'object') forwardArrows(v, `${prefix}${k}.`, out);
+		}
+		return out;
+	}
+
+	it('lists at least one RTL locale', () => {
+		expect(rtl.length).toBeGreaterThan(0);
+	});
+
+	it.each(rtl)('%s points every Forge arrow leftward', (code) => {
+		const catalog = JSON.parse(read(`public/locales/${code}.json`));
+		const out = [];
+		forwardArrows(catalog.forge, 'forge.', out);
+		forwardArrows(catalog.forge_studio, 'forge_studio.', out);
+		expect(out).toEqual([]);
+	});
+});
+
+describe('script-held nodes survive the translation pass', () => {
+	const SCRIPTS = [
+		['pages/forge.html', 'src/forge.js'],
+		['pages/forge-studio.html', 'src/forge-studio/forge.js'],
+	];
+
+	it.each(SCRIPTS)('%s: no id inside translated markup is captured once at load by %s', (page, script) => {
+		const doc = new JSDOM(read(page)).window.document;
+		const src = read(script);
+		const eager = [];
+		for (const m of src.matchAll(/^\s*\w+:\s*document\.getElementById\('([\w-]+)'\)/gm)) {
+			const el = doc.getElementById(m[1]);
+			if (el?.parentElement?.closest('[data-i18n-html]')) eager.push(m[1]);
+		}
+		expect(eager).toEqual([]);
+	});
+
+	it('every locale keeps the ids the script looks up inside translated Forge markup', () => {
+		const i18nrc = JSON.parse(read('.i18nrc.json'));
+		const withIds = Object.entries(en.forge).filter(([, v]) => typeof v === 'string' && / id="/.test(v));
+		expect(withIds.length).toBeGreaterThan(0);
+		const dropped = [];
+		for (const code of i18nrc.outputLocales) {
+			const forge = JSON.parse(read(`public/locales/${code}.json`)).forge || {};
+			for (const [key, value] of withIds) {
+				if (typeof forge[key] !== 'string') continue;
+				for (const [, id] of value.matchAll(/id="([^"]+)"/g)) {
+					if (!forge[key].includes(`id="${id}"`)) dropped.push(`${code}: forge.${key} lost #${id}`);
+				}
+			}
+		}
+		expect(dropped).toEqual([]);
+	});
+
+	it('the resting generate label is read from the translated button markup', () => {
+		globalThis.threewsI18n = {
+			t: (key) =>
+				key === 'forge.generate'
+					? '<span id="generate-label">Generieren</span> <kbd class="gen-kbd" aria-hidden="true">↵</kbd>'
+					: key,
+			getLocale: () => 'de',
+		};
+		expect(generateLabelText()).toBe('Generieren');
+		globalThis.threewsI18n = { t: (key) => key, getLocale: () => 'de' };
+		expect(generateLabelText()).toBe('Generate');
+		delete globalThis.threewsI18n;
+		expect(generateLabelText()).toBe('Generate');
+	});
+});
+
+describe('Forge markup has no untranslatable copy', () => {
+	it('every visible string and copy attribute is annotated or a proper noun', () => {
+		expect(untranslatedMarkup(html)).toEqual([]);
+	});
+});
+
+describe('Forge CSS carries no copy of its own', () => {
+	// Text in a CSS content: string never reaches the catalog. The cinema
+	// hint used to live there and read in English in every language; copy
+	// belongs in an annotated attribute the stylesheet reads with attr().
+	it('no content: rule in pages/forge.html spells out words', () => {
+		const css = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+		const copy = [...css.matchAll(/content:\s*(['"])(.*?)\1/g)].map((m) => m[2]).filter(isWords);
+		expect(copy).toEqual([]);
+	});
+
+	it('the cinema hint comes from a translated attribute', () => {
+		const doc = new JSDOM(html).window.document;
+		const result = doc.getElementById('state-result');
+		expect(result.getAttribute('data-cinema-hint')).toBeTruthy();
+		expect(result.getAttribute('data-i18n-attr')).toMatch(/data-cinema-hint:forge\.ui\.cinema_hint/);
+		expect(html).toMatch(/content:\s*attr\(data-cinema-hint\)/);
+	});
+});
+
+describe('Forge falls back to English for a missing translation', () => {
+	afterEach(() => {
+		delete globalThis.threewsI18n;
+	});
+
+	it('returns the English source before the runtime has loaded', () => {
+		expect(t('forge.ui.saved_count.other', '{{count}} saved', { count: 3 })).toBe('3 saved');
+	});
+
+	it('returns the English source when the runtime echoes the key back (a total miss)', () => {
+		globalThis.threewsI18n = { t: (key) => key, getLocale: () => 'de' };
+		expect(t('forge.ui.in_line', 'In line…')).toBe('In line…');
+	});
+
+	it('never shows a blank when the runtime hands back an empty value', () => {
+		globalThis.threewsI18n = { t: () => '', getLocale: () => 'de' };
+		expect(t('forge.ui.in_line', 'In line…')).toBe('In line…');
+	});
+
+	it('uses the translation when the locale has one', () => {
+		globalThis.threewsI18n = {
+			t: (key, vars) => (key === 'forge.ui.saved_count.other' ? `${vars.count} gespeichert` : key),
+			getLocale: () => 'de',
+		};
+		expect(plural('forge.ui.saved_count', 4, '{{count}} saved', '{{count}} saved')).toBe('4 gespeichert');
+	});
+
+	it('picks the singular and plural forms by count and formats the count for the reader', () => {
+		globalThis.threewsI18n = { t: (key) => key, getLocale: () => 'de' };
+		expect(plural('forge.ui.views_used', 1, '{{count}} reference view', '{{count}} reference views')).toBe(
+			'1 reference view',
+		);
+		expect(plural('forge.ui.views_used', 1200, '{{count}} reference view', '{{count}} reference views')).toBe(
+			'1.200 reference views',
+		);
+	});
+
+	it('formats numbers and seconds in the reader language', () => {
+		globalThis.threewsI18n = { t: (key) => key, getLocale: () => 'ar' };
+		expect(formatNumber(30000)).toBe(new Intl.NumberFormat('ar').format(30000));
+		globalThis.threewsI18n = { t: (key) => key, getLocale: () => 'en' };
+		expect(formatSeconds(12)).toBe(
+			new Intl.NumberFormat('en', { style: 'unit', unit: 'second', unitDisplay: 'narrow' }).format(12),
+		);
+	});
+});

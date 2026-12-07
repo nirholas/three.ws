@@ -140,7 +140,7 @@
 			/* Way out to the node builder for multi-step runs (generate, rig,
 			   remesh, export). Pushed to the right end of the hero row. */
 			.forge-head-link {
-				margin-left: auto;
+				margin-inline-start: auto;
 				flex: none;
 				font-size: var(--text-sm);
 				color: var(--ink-dim);
@@ -151,7 +151,7 @@
 				transition: color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
 			}
 			.forge-head-link + .forge-head-link {
-				margin-left: var(--space-xs, 8px);
+				margin-inline-start: var(--space-xs, 8px);
 			}
 			.forge-head-link:hover {
 				color: var(--ink);
@@ -179,7 +179,7 @@
 				border-radius: var(--radius-sm);
 				padding: 1px 6px;
 				vertical-align: middle;
-				margin-right: 0.35rem;
+				margin-inline-end: 0.35rem;
 			}
 
 			/* Composer ---------------------------------------------------- */
@@ -263,7 +263,7 @@
 				display: inline-block;
 				width: 0.4em;
 				height: 0.4em;
-				margin-left: 0.35em;
+				margin-inline-start: 0.35em;
 				border-radius: 50%;
 				background: var(--warning, #e0a93e);
 				vertical-align: 0.08em;
@@ -287,7 +287,7 @@
 			.aspect button .eng-key {
 				width: 0.82em;
 				height: 0.82em;
-				margin-left: 0.42em;
+				margin-inline-start: 0.42em;
 				vertical-align: -0.13em;
 				opacity: 0.5;
 				transition: opacity var(--duration-fast);
@@ -300,7 +300,7 @@
 			   accent so the free lanes read at a glance without shouting over the
 			   selected-state styling. Sits after the label, before the health dot. */
 			.aspect button .eng-free {
-				margin-left: 0.45em;
+				margin-inline-start: 0.45em;
 				padding: 0.05em 0.4em;
 				border-radius: 999px;
 				font-size: 0.62em;
@@ -375,7 +375,7 @@
 			.engine-region-note {
 				margin: var(--space-xs) 0 0;
 				padding: var(--space-2xs) var(--space-sm);
-				border-left: 2px solid var(--warning, #e0a93e);
+				border-inline-start: 2px solid var(--warning, #e0a93e);
 				font-size: var(--text-xs);
 				line-height: 1.45;
 				color: var(--ink-dim);
@@ -546,7 +546,7 @@
 				color: var(--ink-dim);
 				flex: none;
 				font-variant-numeric: tabular-nums;
-				margin-left: auto;
+				margin-inline-start: auto;
 			}
 			.prompt-count[data-near='true'] {
 				color: var(--warning, #e0a93e);
@@ -727,7 +727,7 @@
 			.fq-holder-note .fq-holder-ico {
 				color: #f5c451;
 				font-size: 0.9em;
-				margin-right: 0.3rem;
+				margin-inline-end: 0.3rem;
 			}
 			.fq-holder-note[data-state='unlocked'] .fq-holder-ico {
 				color: #6ee7a8;
@@ -760,7 +760,7 @@
 				display: inline-flex;
 				flex-wrap: wrap;
 				gap: 0.25rem 0.75rem;
-				margin-left: 0.25rem;
+				margin-inline-start: 0.25rem;
 			}
 			.fq-account-links a {
 				color: var(--accent);
@@ -886,7 +886,7 @@
 			.byok-row::before {
 				content: '';
 				position: absolute;
-				left: 0;
+				inset-inline-start: 0;
 				top: 0.6rem;
 				bottom: 0.6rem;
 				width: 2px;
@@ -1003,7 +1003,7 @@
 			.made-chip {
 				font-size: 0.7rem;
 				color: var(--ink-dim);
-				margin-left: 0.5rem;
+				margin-inline-start: 0.5rem;
 				overflow-wrap: anywhere;
 			}
 			.made-chip.is-hidden {
@@ -1015,7 +1015,7 @@
 				color: var(--ink);
 			}
 			.seed-reuse {
-				margin-left: 0.25rem;
+				margin-inline-start: 0.25rem;
 				padding: 0.1rem 0.5rem;
 				border: 1px solid var(--stroke);
 				border-radius: var(--radius-md);
@@ -1237,7 +1237,7 @@
 			.vs-remove {
 				position: absolute;
 				top: 5px;
-				right: 5px;
+				inset-inline-end: 5px;
 				width: 22px;
 				height: 22px;
 				place-items: center;
@@ -1257,7 +1257,7 @@
 			.vs-badge {
 				position: absolute;
 				bottom: 5px;
-				left: 5px;
+				inset-inline-start: 5px;
 				font-family: var(--font-mono);
 				font-size: 0.6rem;
 				text-transform: uppercase;
@@ -1419,7 +1419,7 @@
 			   to a danger tint when the user tries to submit empty. */
 			.req-tag {
 				display: inline-block;
-				margin-left: 0.4rem;
+				margin-inline-start: 0.4rem;
 				font-family: var(--font-mono);
 				font-size: 0.62rem;
 				letter-spacing: 0.06em;
@@ -1473,7 +1473,7 @@
 				border: 1px solid var(--stroke);
 				border-radius: 999px;
 				padding: 1px 7px;
-				margin-left: 0.5rem;
+				margin-inline-start: 0.5rem;
 			}
 
 			/* Automated quality-check chip: surfaces the confidence the vision QA
@@ -1490,7 +1490,7 @@
 				letter-spacing: 0.06em;
 				border-radius: 999px;
 				padding: 1px 8px;
-				margin-left: 0.4rem;
+				margin-inline-start: 0.4rem;
 				border: 1px solid var(--stroke);
 				color: var(--ink-dim);
 			}
@@ -1528,7 +1528,7 @@
 				letter-spacing: 0.06em;
 				border-radius: 999px;
 				padding: 1px 8px;
-				margin-left: 0.4rem;
+				margin-inline-start: 0.4rem;
 				border: 1px dashed var(--stroke);
 				color: var(--ink-dim);
 				cursor: help;
@@ -1567,7 +1567,7 @@
 			}
 			.chip {
 				max-width: 100%;
-				text-align: left;
+				text-align: start;
 				white-space: nowrap;
 				overflow: hidden;
 				text-overflow: ellipsis;
@@ -2140,6 +2140,12 @@
 				--poster-color: transparent;
 				transition: opacity var(--duration-slow) var(--ease-standard);
 			}
+			/* An RTL page mirrors around the stage, never inside it: the AR button,
+			   model-viewer's own controls and the orbit drag keep their places in
+			   every language. */
+			[dir='rtl'] .viewer-shell model-viewer {
+				direction: ltr;
+			}
 			html[data-theme='light'] .result model-viewer {
 				background: radial-gradient(120% 120% at 50% 0%, #f3eee9 0%, #e7e2dc 70%);
 			}
@@ -2205,10 +2211,10 @@
 				opacity: 1;
 			}
 			.result.is-cinema::after {
-				content: 'F or Esc to exit · drag to orbit';
+				content: attr(data-cinema-hint);
 				position: absolute;
 				top: 14px;
-				right: 16px;
+				inset-inline-end: 16px;
 				font-family: var(--font-mono);
 				font-size: 12px;
 				color: rgba(255, 255, 255, 0.55);
@@ -2359,7 +2365,7 @@
 			}
 			.directed-caret {
 				flex: none;
-				margin-left: auto;
+				margin-inline-start: auto;
 				transition: transform var(--duration-base) var(--ease-standard);
 			}
 			.directed[open] .directed-caret {
@@ -2411,7 +2417,7 @@
 			.directed-text--enhanced {
 				padding: var(--space-sm) var(--space-md);
 				border: 1px solid var(--stroke);
-				border-left: 2px solid var(--accent);
+				border-inline-start: 2px solid var(--accent);
 				border-radius: var(--radius-md);
 				background: var(--surface-1);
 			}
@@ -2566,7 +2572,7 @@
 				font-size: var(--text-xs);
 				font-family: var(--font-mono);
 				color: var(--ink-dim);
-				margin-left: auto;
+				margin-inline-start: auto;
 				opacity: 0;
 				transition: opacity var(--duration-fast);
 			}
@@ -2820,7 +2826,7 @@
 				flex-direction: column;
 				align-items: flex-start;
 				gap: 0.35rem;
-				text-align: left;
+				text-align: start;
 				background: var(--surface-1);
 				border: 1px solid var(--stroke);
 				border-radius: var(--radius-md);
@@ -2917,7 +2923,7 @@
 			.stylize-slider output {
 				color: var(--ink);
 				min-width: 2.5ch;
-				text-align: right;
+				text-align: end;
 			}
 			.stylize-actions {
 				display: inline-flex;
@@ -2967,7 +2973,7 @@
 				color: var(--ink-dim);
 			}
 			.creations-head .creations-all {
-				margin-left: auto;
+				margin-inline-start: auto;
 				font-size: var(--text-xs);
 				font-weight: 600;
 				color: var(--ink-dim);
@@ -2990,7 +2996,7 @@
 			}
 			/* Compare mode ------------------------------------------------- */
 			.compare-toggle {
-				margin-left: auto;
+				margin-inline-start: auto;
 				background: transparent;
 				border: 1px solid var(--stroke-strong);
 				color: var(--ink-dim);
@@ -3034,7 +3040,7 @@
 			.creation .pick {
 				position: absolute;
 				top: 6px;
-				right: 6px;
+				inset-inline-end: 6px;
 				width: 22px;
 				height: 22px;
 				border-radius: 50%;
@@ -3210,7 +3216,7 @@
 				position: relative;
 				display: flex;
 				flex-direction: column;
-				text-align: left;
+				text-align: start;
 				background: var(--surface-1);
 				border: 1px solid var(--stroke);
 				border-radius: 12px;
@@ -3247,7 +3253,7 @@
 			.creation-del {
 				position: absolute;
 				top: 6px;
-				right: 6px;
+				inset-inline-end: 6px;
 				z-index: 2;
 				min-width: 22px;
 				height: 22px;
@@ -3340,7 +3346,7 @@
 			.creation .badge {
 				position: absolute;
 				top: 6px;
-				right: 6px;
+				inset-inline-end: 6px;
 				font-size: 0.65rem;
 				font-family: var(--font-mono);
 				padding: 1px 6px;
@@ -3755,7 +3761,7 @@
 			}
 			.forge-answer ul,
 			.forge-answer ol {
-				padding-left: 1.25em;
+				padding-inline-start: 1.25em;
 			}
 			.forge-answer li {
 				margin-bottom: var(--space-2xs);
@@ -3785,7 +3791,7 @@
 			}
 			.forge-answer th,
 			.forge-answer td {
-				text-align: left;
+				text-align: start;
 				vertical-align: top;
 				padding: var(--space-xs) var(--space-sm);
 				border-bottom: 1px solid var(--stroke);
@@ -3833,6 +3839,12 @@
 				font-size: var(--text-sm);
 				margin-top: var(--space-md);
 			}
+			/* Small text in a tight list put the links' centres about 21px apart;
+			   WCAG 2.5.8 asks for 24px. The padding spaces them without
+			   making the type bigger. */
+			.forge-answer-trust li {
+				padding-block: 6px;
+			}
 			.hint-foot {
 				text-align: center;
 				color: var(--ink-dim);
@@ -3865,7 +3877,7 @@
 					flex: none;
 				}
 				.forge-head-link {
-					margin-left: 0;
+					margin-inline-start: 0;
 				}
 				/* The node-builder link measured 30px tall on a phone. */
 				@media (hover: none) and (pointer: coarse) {
@@ -3928,7 +3940,7 @@
 			.modly-panel::before {
 				content: '';
 				position: absolute;
-				left: 0;
+				inset-inline-start: 0;
 				top: 0.6rem;
 				bottom: 0.6rem;
 				width: 2px;
@@ -4015,7 +4027,7 @@
 			.modly-actions {
 				display: flex;
 				gap: var(--space-xs);
-				margin-left: auto;
+				margin-inline-start: auto;
 			}
 			.modly-btn {
 				display: inline-flex;
@@ -4105,7 +4117,7 @@
 				display: inline-block;
 				width: 0.85em;
 				height: 0.85em;
-				margin-right: 0.45em;
+				margin-inline-end: 0.45em;
 				vertical-align: -0.1em;
 				border: 2px solid var(--stroke-strong);
 				border-top-color: var(--accent);
@@ -4264,7 +4276,7 @@
 					<div
 						class="mode-switch"
 						role="tablist"
-						aria-label="Generation mode"
+						aria-label="Generation mode" data-i18n-attr="aria-label:forge.ui.generation_mode_arialabel"
 						id="mode-switch"
 					>
 						<button type="button" role="tab" id="tab-text" data-mode="text" aria-selected="true" aria-controls="text-pane" tabindex="0" data-i18n="forge.describe_it">
@@ -4294,7 +4306,7 @@
 						id="prompt"
 						name="prompt"
 						maxlength="1000"
-						placeholder="a worn leather armchair, studio lighting, plain background"
+						placeholder="a worn leather armchair, studio lighting, plain background" data-i18n-attr="placeholder:forge.ui.prompt_placeholder"
 						aria-describedby="prompt-coach"
 					></textarea>
 					<div class="prompt-tools" id="prompt-tools">
@@ -4306,12 +4318,12 @@
 								<circle cx="15.5" cy="8.5" r="1.4" fill="currentColor" stroke="none" />
 								<circle cx="8.5" cy="15.5" r="1.4" fill="currentColor" stroke="none" />
 							</svg>
-							Surprise me
+							<span data-i18n="forge.ui.surprise_me">Surprise me</span>
 						</button>
 						<!-- Hidden stand-in for the Enhance button forge-enhance.js injects after load; it holds the toolbar's wrapped height in the first frame and is removed when the real button lands. -->
 						<button type="button" class="ptool ptool--ai" id="enhance-skel" disabled tabindex="-1" aria-hidden="true" style="visibility: hidden">
 							<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 2.5l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9 1.9-5z" /></svg>
-							<span>Enhance</span>
+							<span data-i18n="forge.ui.enhance">Enhance</span>
 						</button>
 						<!-- Ships the exact message grade('') writes for an empty prompt, so
 						     .prompt-tools is its settled height in the first frame. It used
@@ -4333,7 +4345,7 @@
 					<div
 						class="views-grid"
 						id="views-grid"
-						aria-label="Reference views — add up to four photos of the same object"
+						aria-label="Reference views: add up to four photos of the same object" data-i18n-attr="aria-label:forge.ui.reference_views_arialabel"
 					></div>
 					<div class="views-counter" id="views-counter" aria-live="polite">
 						<span class="views-pips" id="views-pips" aria-hidden="true"></span>
@@ -4355,7 +4367,7 @@
 						id="image-prompt"
 						class="image-prompt"
 						maxlength="1000"
-						placeholder="Optional guidance — e.g. “matte plastic, neutral pose, no background”"
+						placeholder="Optional guidance, for example “matte plastic, neutral pose, no background”" data-no-i18n
 					></textarea>
 					<p class="views-hint" data-i18n-html="forge.add_1_6_views_of_the_same">
 						Add 1-6 views of the <strong>same</strong> object (front · back · left ·
@@ -4368,13 +4380,13 @@
 					     uses, so no separate upload UI, just the cap (handled in JS via
 					     activeMaxImages()) and this single opt-in for a one-photo job. -->
 					<section class="pixal3d-panel is-hidden" id="pixal3d-panel" aria-labelledby="pixal3d-panel-title">
-						<p class="pixal3d-panel-title" id="pixal3d-panel-title">
+						<p class="pixal3d-panel-title" id="pixal3d-panel-title" data-i18n-html="forge.ui.pixal3d_panel_title">
 							<strong>Match my photo</strong> fuses your 1-4 photos pixel-aligned instead of
 							guessing the unseen sides. Label them Front/Back/Left/Right by drop order.
 						</p>
 						<label class="pixal3d-fill-row" for="pixal3d-fill-sides">
 							<input type="checkbox" id="pixal3d-fill-sides" />
-							Only one photo? Let the worker synthesize the other three sides.
+							<span data-i18n="forge.ui.pixal3d_fill_sides">Only one photo? Let the worker synthesize the other three sides.</span>
 						</label>
 					</section>
 					<!-- Your GPU: opt-in local generation through Modly (src/forge-modly.js).
@@ -4389,19 +4401,19 @@
 								</svg>
 							</span>
 							<div class="modly-copy">
-								<h3 class="modly-title" id="modly-title">Use your GPU <span class="modly-pill">Free</span></h3>
-								<p class="modly-sub">Generate on this computer with <a href="https://modly3d.app/" target="_blank" rel="noopener">Modly</a>.</p>
+								<h3 class="modly-title" id="modly-title"><span data-i18n="forge.ui.modly_title">Use your GPU</span> <span class="modly-pill" data-i18n="forge.ui.free_pill">Free</span></h3>
+								<p class="modly-sub" data-i18n-html="forge.ui.modly_sub">Generate on this computer with <a href="https://modly3d.app/" target="_blank" rel="noopener">Modly</a>.</p>
 							</div>
 							<div class="modly-actions">
-								<button type="button" class="modly-btn" id="modly-connect" aria-describedby="modly-status"><span class="modly-dot" aria-hidden="true"></span><span id="modly-connect-label">Connect</span></button>
-								<button type="button" class="modly-btn modly-btn-quiet" id="modly-disconnect" hidden>Disconnect</button>
+								<button type="button" class="modly-btn" id="modly-connect" aria-describedby="modly-status"><span class="modly-dot" aria-hidden="true"></span><span id="modly-connect-label" data-i18n="forge.ui.modly_connect">Connect</span></button>
+								<button type="button" class="modly-btn modly-btn-quiet" id="modly-disconnect" hidden data-i18n="forge.ui.modly_disconnect">Disconnect</button>
 							</div>
 						</div>
 						<p class="modly-status" id="modly-status" role="status" aria-live="polite"></p>
 						<details class="modly-advanced">
-							<summary>Custom address</summary>
+							<summary data-i18n="forge.ui.modly_custom_address">Custom address</summary>
 							<div class="modly-origin-row">
-								<label class="modly-origin-label" for="modly-origin">Modly address</label>
+								<label class="modly-origin-label" for="modly-origin" data-i18n="forge.ui.modly_address">Modly address</label>
 								<input
 									class="modly-origin-input"
 									id="modly-origin"
@@ -4412,9 +4424,9 @@
 									placeholder="http://localhost:8765"
 									aria-describedby="modly-origin-msg"
 								/>
-								<button type="button" class="modly-btn" id="modly-origin-save">Save</button>
+								<button type="button" class="modly-btn" id="modly-origin-save" data-i18n="forge.ui.save">Save</button>
 							</div>
-							<p class="modly-origin-msg" id="modly-origin-msg" aria-live="polite">Only needed if you changed Modly's port. Leave empty for the default.</p>
+							<p class="modly-origin-msg" id="modly-origin-msg" aria-live="polite" data-i18n="forge.ui.modly_origin_msg">Only needed if you changed Modly's port. Leave empty for the default.</p>
 						</details>
 					</section>
 				</div>
@@ -4424,12 +4436,12 @@
 					<div
 						class="views-grid sketch-grid"
 						id="sketch-grid"
-						aria-label="Your sketch — add one drawing"
+						aria-label="Your sketch: add one drawing" data-i18n-attr="aria-label:forge.ui.sketch_grid_arialabel"
 					></div>
 					<div class="draw-cta-row">
 						<button type="button" class="draw-cta" id="draw-sketch-btn">
 							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-							Draw here instead
+							<span data-i18n="forge.ui.draw_here_instead">Draw here instead</span>
 						</button>
 					</div>
 					<p class="views-hint sketch-guard-note is-hidden" id="sketch-guard-note" role="alert"></p>
@@ -4447,7 +4459,7 @@
 						class="image-prompt"
 						maxlength="1000"
 						aria-required="true"
-						placeholder="What is it? — e.g. “a cartoon rocket with two tail fins”"
+						placeholder="What is it? For example “a cartoon rocket with two tail fins”" data-i18n-attr="placeholder:forge.ui.sketch_prompt_placeholder"
 					></textarea>
 					<p class="views-hint" data-i18n-html="forge.drop_one_drawing_dark_strokes_on_a">
 						Drop one drawing — dark strokes on a light background work best — and say
@@ -4508,14 +4520,14 @@
 							id="engine"
 						>
 							<!-- Skeleton lanes: hidden, same labels and pills as buildEngineButtons() writes for the live catalog, so the pill wraps to its settled height in the first frame. The live catalog replaces them. tests/forge-engine-skeleton.test.js keeps the labels in step with ENGINE_LABELS. -->
-							<button type="button" tabindex="-1" disabled><span class="eng-label">NVIDIA</span> <span class="eng-free" aria-hidden="true">FREE</span></button>
-							<button type="button" tabindex="-1" disabled><span class="eng-label">Hunyuan3D</span> <span class="eng-free" aria-hidden="true">FREE</span></button>
+							<button type="button" tabindex="-1" disabled><span class="eng-label">NVIDIA</span> <span class="eng-free" aria-hidden="true" data-i18n="forge.ui.free_badge">FREE</span></button>
+							<button type="button" tabindex="-1" disabled><span class="eng-label">Hunyuan3D</span> <span class="eng-free" aria-hidden="true" data-i18n="forge.ui.free_badge">FREE</span></button>
 							<button type="button" tabindex="-1" disabled><span class="eng-label">Meshy</span> <svg class="eng-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 21 2"/><path d="m15 7 3 3"/><path d="m18 4 3 3"/></svg></button>
 							<button type="button" tabindex="-1" disabled><span class="eng-label">Tripo</span> <svg class="eng-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 21 2"/><path d="m15 7 3 3"/><path d="m18 4 3 3"/></svg></button>
 							<button type="button" tabindex="-1" disabled><span class="eng-label">Rodin</span> <svg class="eng-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 21 2"/><path d="m15 7 3 3"/><path d="m18 4 3 3"/></svg></button>
-							<button type="button" tabindex="-1" disabled><span class="eng-label">Hunyuan3D</span> <span class="eng-free" aria-hidden="true">FREE</span></button>
-							<button type="button" tabindex="-1" disabled><span class="eng-label">TRELLIS</span> <span class="eng-free" aria-hidden="true">FREE</span></button>
-							<button type="button" tabindex="-1" disabled><span class="eng-label">Match my photo</span> <span class="eng-free" aria-hidden="true">FREE</span></button>
+							<button type="button" tabindex="-1" disabled><span class="eng-label">Hunyuan3D</span> <span class="eng-free" aria-hidden="true" data-i18n="forge.ui.free_badge">FREE</span></button>
+							<button type="button" tabindex="-1" disabled><span class="eng-label">TRELLIS</span> <span class="eng-free" aria-hidden="true" data-i18n="forge.ui.free_badge">FREE</span></button>
+							<button type="button" tabindex="-1" disabled><span class="eng-label" data-i18n="forge.ui.engine_pixal3d">Match my photo</span> <span class="eng-free" aria-hidden="true" data-i18n="forge.ui.free_badge">FREE</span></button>
 							<button type="button" tabindex="-1" disabled><span class="eng-label">Stability</span> <svg class="eng-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 21 2"/><path d="m15 7 3 3"/><path d="m18 4 3 3"/></svg></button>
 							<button type="button" tabindex="-1" disabled><span class="eng-label">Replicate</span> <svg class="eng-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 21 2"/><path d="m15 7 3 3"/><path d="m18 4 3 3"/></svg></button>
 						</div>
@@ -4539,13 +4551,13 @@
 							autocomplete="new-password"
 							autocapitalize="off"
 							spellcheck="false"
-							placeholder="Your provider API key"
+							placeholder="Your provider API key" data-i18n-attr="placeholder:forge.ui.provider_key_placeholder"
 							aria-describedby="byok-hint"
 						/>
 						<span class="byok-hint" id="byok-hint"></span>
 					</div>
 					<div class="fq-row fq-row--seed">
-						<label class="fq-label" for="forge-seed">Seed</label>
+						<label class="fq-label" for="forge-seed" data-i18n="forge.ui.seed">Seed</label>
 						<input
 							class="byok-input seed-input"
 							id="forge-seed"
@@ -4556,12 +4568,13 @@
 							maxlength="20"
 							placeholder="Random"
 							title="A whole number from 0 to 4294967295. Leave empty for a random seed every run."
+							data-i18n-attr="placeholder:forge.ui.seed_placeholder;title:forge.ui.seed_title"
 							aria-describedby="forge-seed-msg"
 						/>
 						<p class="seed-msg" id="forge-seed-msg" aria-live="polite"></p>
 					</div>
 					<div class="fq-estimate-wrap">
-						<p class="fq-estimate fq-estimate-ghost" aria-hidden="true"><strong>Standard</strong> · billed to your own key · usually ~75s · ~20 credits · up to 30,000 polygons · shapes geometry straight from the prompt</p>
+						<p class="fq-estimate fq-estimate-ghost" aria-hidden="true" data-no-i18n><strong>Standard</strong> · billed to your own key · usually ~75s · ~20 credits · up to 30,000 polygons · shapes geometry straight from the prompt</p>
 						<p class="fq-estimate" id="estimate" aria-live="polite"></p>
 					</div>
 					<p class="fq-estimate fq-quote" id="forge-quote" aria-live="polite" hidden></p>
@@ -4571,7 +4584,7 @@
 					<div
 						class="aspect"
 						role="group"
-						aria-label="Reference image aspect ratio"
+						aria-label="Reference image aspect ratio" data-i18n-attr="aria-label:forge.ui.aspect_arialabel"
 						id="aspect"
 					>
 						<button type="button" data-aspect="1:1" aria-pressed="true">1:1</button>
@@ -4589,8 +4602,8 @@
 				     signed-in visitors; after a sign-in round trip it says the prompt and
 				     settings are back. Links are pointed at this exact page by forge.js. -->
 				<p class="fq-account-note" id="forge-account-note" data-state="signed-out" aria-live="polite">
-					<span id="forge-account-note-text">A free account is needed to make a model: each one is saved to its owner, unlisted, so you can find, download or delete it later.</span>
-					<span class="fq-account-links"><a href="/login?next=%2Fforge" data-auth="login">Sign in</a><a href="/register?next=%2Fforge" data-auth="register">Create a free account</a></span>
+					<span id="forge-account-note-text" data-i18n="forge.ui.account_note">A free account is needed to make a model: each one is saved to its owner, unlisted, so you can find, download or delete it later.</span>
+					<span class="fq-account-links"><a href="/login?next=%2Fforge" data-auth="login" data-i18n="forge.ui.sign_in">Sign in</a><a href="/register?next=%2Fforge" data-auth="register" data-i18n="forge.ui.create_free_account">Create a free account</a></span>
 				</p>
 
 				<!-- Quiet holder line under Generate: an active free-quota perk for $THREE
@@ -4607,7 +4620,7 @@
 				     reflow. -->
 				<div class="fq-perk-row" id="forge-perk-row">
 					<p class="fq-perk-line" id="forge-perk-line" aria-live="polite" data-state="upsell">
-						<a href="/three#tiers">Hold $THREE for up to 10× free generations →</a>
+						<a href="/three#tiers" data-i18n="forge.ui.perk_upsell">Hold $THREE for up to 10× free generations →</a>
 					</p>
 					<button type="button" class="fq-connect-btn" id="connect-wallet-btn" data-i18n-html="forge.connect_wallet">
 						<span class="fq-connect-ico" aria-hidden="true">◎</span>
@@ -4679,7 +4692,7 @@
 							<circle cx="8.5" cy="15.5" r="1.3" fill="currentColor" stroke="none" />
 							<circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none" />
 						</svg>
-						Roll &amp; Forge
+						<span data-i18n="forge.ui.roll_and_forge">Roll &amp; Forge</span>
 					</button>
 					<p class="forge-empty-free" data-i18n="forge.free_no_sign_up_yours_to_download">Free with an account · unlisted until you publish</p>
 					<div class="forge-empty-starters" id="empty-starters" role="group" aria-label="Starter prompts: click one to generate" data-no-i18n>
@@ -4712,7 +4725,7 @@
 						<div class="gen-warming is-hidden" id="gen-warming" role="status" data-phase="off">
 							<span class="gen-warming-pip" aria-hidden="true"></span>
 							<div class="gen-warming-copy">
-								<p class="gen-warming-title">Waking up a GPU</p>
+								<p class="gen-warming-title" data-i18n="forge.ui.waking_gpu">Waking up a GPU</p>
 								<p class="gen-warming-body"></p>
 								<p class="gen-warming-count"></p>
 							</div>
@@ -4721,7 +4734,7 @@
 							class="gen-progress"
 							id="gen-progress"
 							role="progressbar"
-							aria-label="Generation in progress"
+							aria-label="Generation in progress" data-i18n-attr="aria-label:forge.ui.gen_progress_arialabel"
 							aria-valuemin="0"
 							aria-valuemax="100"
 						>
@@ -4730,7 +4743,7 @@
 						<!-- Rewritten every second with the real elapsed clock. aria-live off
 						     keeps the surrounding live region from reading it out each time;
 						     the slow-run and finished moments are announced separately. -->
-						<div class="gen-meta" id="gen-meta" aria-live="off">Elapsed 0:00</div>
+						<div class="gen-meta" id="gen-meta" aria-live="off" data-i18n-html="forge.ui.elapsed_initial">Elapsed <strong>0:00</strong></div>
 						<p class="gen-leave-hint" data-i18n="forge.feel_free_to_leave_this_page_your">
 							Feel free to leave this page. Your model keeps generating, lands in
 							your gallery automatically, and signed-in creators get notified when
@@ -4744,7 +4757,7 @@
 				</div>
 
 				<!-- Result -->
-				<div class="panel result is-hidden" id="state-result">
+				<div class="panel result is-hidden" id="state-result" data-cinema-hint="F or Esc to exit · drag or arrow keys to orbit" data-i18n-attr="data-cinema-hint:forge.ui.cinema_hint">
 					<div class="viewer-shell" id="viewer-shell">
 						<model-viewer
 							id="viewer"
@@ -4762,6 +4775,7 @@
 							interaction-prompt="none"
 							crossorigin="anonymous"
 							alt="Generated 3D model"
+							data-i18n-attr="alt:forge.ui.viewer_alt"
 						></model-viewer>
 						<div class="viewer-skeleton" id="viewer-skeleton" aria-hidden="true">
 							<span class="viewer-skeleton-sheen"></span>
@@ -4775,11 +4789,11 @@
 					</div>
 					<div class="result-bar">
 						<span class="label" id="result-label" role="status" aria-live="polite"></span>
-						<span class="made-chip is-hidden" id="result-made" title="The options this model was made with. Make another and Refine reuse them."></span>
+						<span class="made-chip is-hidden" id="result-made" title="The options this model was made with. Make another and Refine reuse them." data-i18n-attr="title:forge.ui.result_made_title"></span>
 						<a class="result-creator is-hidden" id="result-creator" data-i18n="forge.by">by @</a>
-						<a class="result-visibility is-hidden" id="result-visibility" href="/creations" title="Choose whether this model is public, unlisted or private, or delete it">Who can see this?</a>
+						<a class="result-visibility is-hidden" id="result-visibility" href="/creations" title="Choose whether this model is public, unlisted or private, or delete it" data-i18n="forge.ui.who_can_see" data-i18n-attr="title:forge.ui.who_can_see_title">Who can see this?</a>
 						<span class="saved-chip is-hidden" id="result-saved" aria-label="Auto-saved to gallery" data-i18n="forge.saved" data-i18n-attr="aria-label:forge.auto_saved_to_gallery_arialabel">Saved ✓</span>
-						<span class="away-chip is-hidden" id="result-away" role="status" title="This model finished on the server while you were away, and was saved to your gallery">Finished while you were away</span>
+						<span class="away-chip is-hidden" id="result-away" role="status" title="This model finished on the server while you were away, and was saved to your gallery" data-i18n="forge.ui.finished_away" data-i18n-attr="title:forge.ui.finished_away_title">Finished while you were away</span>
 						<span
 							class="views-badge is-hidden"
 							id="result-views"
@@ -4815,13 +4829,13 @@
 									<path d="M8 21H5a2 2 0 0 1-2-2v-3" />
 									<path d="M16 21h3a2 2 0 0 0 2-2v-3" />
 								</svg>
-								Cinema
+								<span data-i18n="forge.ui.cinema">Cinema</span>
 							</button>
 							<div
 								class="verdict"
 								id="verdict"
 								role="group"
-								aria-label="Rate this model"
+								aria-label="Rate this model" data-i18n-attr="aria-label:forge.ui.verdict_arialabel"
 							>
 								<button
 									type="button"
@@ -4863,7 +4877,7 @@
 									<line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
 									<line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
 								</svg>
-								Share
+								<span data-i18n="forge.ui.share">Share</span>
 							</button>
 							<a
 								class="btn btn--ghost"
@@ -4893,7 +4907,7 @@
 									<polyline points="2 17 12 22 22 17" />
 									<polyline points="2 12 12 17 22 12" />
 								</svg>
-								Game-Ready
+								<span data-i18n="forge.ui.game_ready">Game-Ready</span>
 							</button>
 							<button
 								class="btn btn--ghost"
@@ -4901,7 +4915,7 @@
 								id="forge-heroclip-btn"
 								aria-expanded="false"
 								title="Turn this model into a short video made from real renders of it, ready to share"
-							>
+							 data-i18n-attr="title:forge.ui.hero_clip_title">
 								<svg
 									width="15"
 									height="15"
@@ -4916,7 +4930,7 @@
 									<rect x="2" y="4" width="20" height="16" rx="2" />
 									<polygon points="10 9 15 12 10 15 10 9" />
 								</svg>
-								Hero clip
+								<span data-i18n="forge.ui.hero_clip">Hero clip</span>
 							</button>
 							<button
 								class="btn btn--ghost"
@@ -4938,7 +4952,7 @@
 									<polyline points="16 18 22 12 16 6" />
 									<polyline points="8 6 2 12 8 18" />
 								</svg>
-								Embed
+								<span data-i18n="forge.ui.embed">Embed</span>
 							</button>
 							<button
 								class="btn btn--ghost"
@@ -4961,7 +4975,7 @@
 									<path d="m3 7 9 5 9-5" />
 									<path d="M12 12v10" />
 								</svg>
-								View in AR
+								<span data-i18n="forge.ui.view_in_ar">View in AR</span>
 							</button>
 							<a
 								class="btn btn--ghost"
@@ -4990,7 +5004,7 @@
 									<path d="M16.24 7.76l2.83-2.83" />
 									<circle cx="12" cy="12" r="3" />
 								</svg>
-								Place IRL
+								<span data-i18n="forge.ui.place_irl">Place IRL</span>
 							</a>
 							<button
 								class="btn btn--primary forge-refine is-hidden"
@@ -5013,11 +5027,11 @@
 									<line x1="12" y1="19" x2="12" y2="5" />
 									<polyline points="5 12 12 5 19 12" />
 								</svg>
-								<span id="refine-label">Refine</span>
+								<span id="refine-label" data-i18n="forge.ui.refine">Refine</span>
 							</button>
 							<a class="btn btn--ghost" id="open-in-composer" href="/compose" title="Open this model in Scene Composer to attach it to an avatar or place it in a scene" data-i18n="forge.compose" data-i18n-attr="title:forge.open_this_model_in_scene_com_title">Compose</a>
 							<a class="btn btn--ghost" id="download" download data-i18n="forge.download_glb">Download GLB</a>
-							<a class="btn btn--ghost" id="materialize-it" href="/materialize" title="Order this model as a real, high-precision physical print, shipped to you">Materialize</a>
+							<a class="btn btn--ghost" id="materialize-it" href="/materialize" title="Order this model as a real, high-precision physical print, shipped to you" data-i18n="forge.ui.materialize" data-i18n-attr="title:forge.ui.materialize_title">Materialize</a>
 							<button class="btn btn--primary" type="button" id="again" data-i18n="forge.make_another">Make another</button>
 						</div>
 					</div>
@@ -5025,7 +5039,7 @@
 					     not a server-side creation, so saving it is an explicit step. -->
 					<div class="modly-save" id="modly-save" hidden>
 						<p class="modly-save-text" id="modly-save-text" role="status" aria-live="polite"></p>
-						<button type="button" class="modly-btn" id="modly-save-btn">Save to my avatars</button>
+						<button type="button" class="modly-btn" id="modly-save-btn" data-i18n="forge.ui.save_to_avatars">Save to my avatars</button>
 					</div>
 
 					<!-- What the model was actually asked for: the art-directed rewrite
@@ -5034,34 +5048,34 @@
 					     Wired in src/forge-directed-prompt.js. -->
 					<details class="directed" id="forge-directed" hidden>
 						<summary class="directed-summary">
-							<span class="directed-chip">art-directed</span>
-							<span class="directed-summary-text">What we actually asked the model</span>
+							<span class="directed-chip" data-i18n="forge.ui.directed_chip">art-directed</span>
+							<span class="directed-summary-text" data-i18n="forge.ui.directed_summary">What we actually asked the model</span>
 							<svg class="directed-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 								<polyline points="6 9 12 15 18 9" />
 							</svg>
 						</summary>
 						<div class="directed-body">
-							<p class="directed-intro">
+							<p class="directed-intro" data-i18n="forge.ui.directed_intro">
 								Your words set the subject. Before anything is painted, an art
 								director rewrites them into a single-subject brief with materials,
 								lighting and composition cues, and that rewrite is what conditions
 								the reference view your mesh is built from.
 							</p>
 							<div class="directed-block">
-								<p class="directed-label">You typed</p>
+								<p class="directed-label" data-i18n="forge.ui.directed_you_typed">You typed</p>
 								<p class="directed-text" id="forge-directed-raw"></p>
 							</div>
 							<div class="directed-block">
 								<p class="directed-label">
-									Sent to the reference painter
+									<span data-i18n="forge.ui.directed_sent">Sent to the reference painter</span>
 									<span class="directed-model" id="forge-directed-model" hidden></span>
 								</p>
 								<p class="directed-text directed-text--enhanced" id="forge-directed-text"></p>
 							</div>
 							<div class="directed-actions">
-								<button class="btn btn--primary" type="button" id="forge-directed-vary" title="Run this brief again right now: the director and the reference painter resolve it differently every time">Try a variation</button>
-								<button class="btn btn--ghost" type="button" id="forge-directed-copy">Copy prompt</button>
-								<button class="btn btn--ghost" type="button" id="forge-directed-use">Use as my prompt</button>
+								<button class="btn btn--primary" type="button" id="forge-directed-vary" title="Run this brief again right now: the director and the reference painter resolve it differently every time" data-i18n="forge.ui.directed_vary" data-i18n-attr="title:forge.ui.directed_vary_title">Try a variation</button>
+								<button class="btn btn--ghost" type="button" id="forge-directed-copy" data-i18n="forge.ui.directed_copy">Copy prompt</button>
+								<button class="btn btn--ghost" type="button" id="forge-directed-use" data-i18n="forge.ui.directed_use">Use as my prompt</button>
 								<span class="directed-status" id="forge-directed-status" role="status" aria-live="polite"></span>
 							</div>
 						</div>
@@ -5121,7 +5135,7 @@
 							class="stylize-gallery"
 							id="stylize-gallery"
 							role="group"
-							aria-label="Stylization filters"
+							aria-label="Stylization filters" data-i18n-attr="aria-label:forge.ui.stylize_gallery_arialabel"
 						></div>
 						<div class="stylize-controls is-hidden" id="stylize-controls">
 							<div class="stylize-slider">
@@ -5164,7 +5178,7 @@
 					</p>
 					<!-- One-click engine switches, populated only when a lane failed and
 					     other configured engines can still serve the same request. -->
-					<div class="actions is-hidden" id="error-lanes" role="group" aria-label="Retry on another engine"></div>
+					<div class="actions is-hidden" id="error-lanes" role="group" aria-label="Retry on another engine" data-i18n-attr="aria-label:forge.ui.error_lanes_arialabel"></div>
 					<div class="actions">
 						<button class="btn btn--primary" type="button" id="retry" data-i18n="forge.try_again">Try again</button>
 						<button class="btn btn--ghost is-hidden" type="button" id="refine-locally" data-i18n="forge.refine_current_model_instead">Refine current model instead</button>
@@ -5186,7 +5200,7 @@
 			</section>
 
 			<!-- Your creations — durable, reusable models tied to this browser -->
-			<section class="creations is-hidden" id="creations" aria-label="Your forged models">
+			<section class="creations is-hidden" id="creations" aria-label="Your forged models" data-i18n-attr="aria-label:forge.ui.creations_arialabel">
 				<div class="creations-head">
 					<h2 data-i18n="forge.your_creations">Your creations</h2>
 					<span class="count" id="creations-count"></span>
@@ -5195,6 +5209,7 @@
 						class="compare-toggle is-hidden"
 						id="compare-toggle"
 						aria-pressed="false"
+						data-i18n="forge.ui.compare"
 					>
 						Compare
 					</button>
@@ -5211,8 +5226,8 @@
 				<div class="compare-tray is-hidden" id="compare-tray" role="status">
 					<span class="compare-tray-label" id="compare-tray-label"></span>
 					<div class="compare-tray-actions">
-						<button type="button" class="btn btn--ghost" id="compare-clear">Clear</button>
-						<button type="button" class="btn btn--primary compare-go" id="compare-open" disabled>
+						<button type="button" class="btn btn--ghost" id="compare-clear" data-i18n="forge.ui.compare_clear">Clear</button>
+						<button type="button" class="btn btn--primary compare-go" id="compare-open" disabled data-i18n="forge.ui.compare">
 							Compare
 						</button>
 					</div>
@@ -5231,17 +5246,17 @@
 			>
 				<div class="compare-modal-inner">
 					<div class="compare-modal-head">
-						<h2 id="compare-modal-title">Compare generations</h2>
+						<h2 id="compare-modal-title" data-i18n="forge.ui.compare_title">Compare generations</h2>
 						<div class="compare-modal-tools">
 							<label class="compare-sync">
 								<input type="checkbox" id="compare-sync" checked />
-								<span>Sync cameras</span>
+								<span data-i18n="forge.ui.compare_sync">Sync cameras</span>
 							</label>
 							<button
 								type="button"
 								class="compare-close"
 								id="compare-close"
-								aria-label="Close compare"
+								aria-label="Close compare" data-i18n-attr="aria-label:forge.ui.compare_close_arialabel"
 							>
 								&times;
 							</button>
@@ -5258,7 +5273,7 @@
 			<section
 				class="creations showcase is-hidden"
 				id="showcase"
-				aria-label="Fresh from the Forge — recent community models"
+				aria-label="Fresh from the Forge: recent community models" data-i18n-attr="aria-label:forge.ui.showcase_arialabel"
 			>
 				<div class="creations-head">
 					<h2 data-i18n="forge.fresh_from_the_forge">Fresh from the Forge</h2>
@@ -5410,6 +5425,7 @@
 
 		<script src="/nav.js" defer></script>
 		<script type="module" src="/src/forge.js"></script>
+		<script type="module" src="/src/forge-a11y.js"></script>
 		<script type="module" src="/src/forge-prompt-studio.js"></script>
 	<script type="module" src="/src/forge-directed-prompt.js"></script>
 		<script type="module" src="/src/forge-enhance.js"></script>

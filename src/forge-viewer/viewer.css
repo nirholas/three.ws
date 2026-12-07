@@ -1,0 +1,154 @@
+/* Forge viewer: the failure panel's poster, title and actions
+   (src/forge-viewer/viewer-guard.js) and the reset / animation tools
+   (src/forge-viewer/viewer-controls.js). The panel's frame, background and
+   show/hide rules stay in the page CSS next to the viewer markup. */
+
+.viewer-shell .viewer-load-error [hidden],
+.viewer-shell .viewer-tools[hidden],
+.viewer-shell .viewer-tools [hidden] {
+	display: none !important;
+}
+
+.viewer-shell .viewer-load-error {
+	overflow-y: auto;
+}
+
+.viewer-load-error-poster {
+	display: block;
+	max-width: min(70%, 320px);
+	max-height: 40%;
+	object-fit: contain;
+	border-radius: var(--radius-md, 10px);
+	opacity: 0.92;
+}
+
+/* A still of the model says more than a warning sign. */
+.viewer-load-error:has(.viewer-load-error-poster:not([hidden])) .viewer-load-error-icon {
+	display: none;
+}
+
+.viewer-load-error-title {
+	color: var(--ink, #f2ede8);
+	font-size: var(--text-base, 1rem);
+	font-weight: 600;
+	line-height: 1.3;
+}
+
+.viewer-shell .viewer-load-error p {
+	max-width: 38ch;
+}
+
+.viewer-load-error-actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: var(--space-sm, 0.5rem);
+	margin-top: var(--space-xs, 0.25rem);
+}
+
+/* Reset view + animation tools, bottom-left of the viewer (model-viewer puts
+   its AR button bottom-right), or inside the page's control row when it has one. */
+.viewer-tools {
+	position: absolute;
+	left: 10px;
+	bottom: 10px;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+/* Inside the page's own control row (src/forge-a11y.js), flow with it. */
+.viewer-controls .viewer-tools {
+	position: static;
+}
+
+.viewer-shell.is-loading .viewer-tools,
+.viewer-shell.has-load-error .viewer-tools {
+	display: none;
+}
+
+.viewer-anim {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.viewer-tool,
+.viewer-anim-clip {
+	height: 36px;
+	border: 1px solid var(--stroke, rgba(255, 255, 255, 0.14));
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--surface-1, #141210) 78%, transparent);
+	color: var(--ink, #f2ede8);
+	backdrop-filter: blur(6px);
+	-webkit-backdrop-filter: blur(6px);
+	cursor: pointer;
+	transition:
+		background-color 0.15s ease,
+		border-color 0.15s ease,
+		color 0.15s ease,
+		transform 0.1s ease;
+}
+
+.viewer-tool {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	padding: 0;
+}
+
+.viewer-anim-clip {
+	max-width: 12rem;
+	padding: 0 0.75rem;
+	font: inherit;
+	font-size: var(--text-xs, 0.75rem);
+}
+
+.viewer-tool:hover,
+.viewer-anim-clip:hover {
+	background: color-mix(in srgb, var(--surface-2, #1f1c19) 92%, transparent);
+	border-color: color-mix(in srgb, var(--accent, #e8a25a) 55%, transparent);
+}
+
+.viewer-tool:active {
+	transform: scale(0.94);
+}
+
+.viewer-tool:focus-visible,
+.viewer-anim-clip:focus-visible {
+	outline: 2px solid var(--accent, #e8a25a);
+	outline-offset: 2px;
+}
+
+.viewer-tool[aria-pressed='true'] {
+	color: var(--accent, #e8a25a);
+}
+
+html[data-theme='light'] .viewer-tool,
+html[data-theme='light'] .viewer-anim-clip {
+	background: color-mix(in srgb, #ffffff 82%, transparent);
+	border-color: rgba(0, 0, 0, 0.14);
+	color: #1d1a17;
+}
+
+@media (pointer: coarse) {
+	.viewer-tool {
+		width: 44px;
+		height: 44px;
+	}
+	.viewer-anim-clip {
+		height: 44px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.viewer-tool,
+	.viewer-anim-clip {
+		transition: none;
+	}
+	.viewer-tool:active {
+		transform: none;
+	}
+}

@@ -14,6 +14,7 @@
 // timer and no crossfade.
 
 import { FORGE_TIPS, tipOrder } from './shared/forge-tips.js';
+import { t as ft, onLocaleChange } from './forge-i18n.js';
 
 const panel = document.getElementById('state-generating');
 if (panel && FORGE_TIPS.length) {
@@ -49,15 +50,20 @@ if (panel && FORGE_TIPS.length) {
 	// and the polite status announcer voice the real progress.
 	card.setAttribute('aria-live', 'off');
 	card.innerHTML =
-		'<span class="forge-wait-eyebrow">// while it forges</span>' +
-		'<div class="forge-wait-body"><p class="forge-wait-tip"></p>' +
-		'<p class="forge-wait-example" hidden></p></div>';
+		'<span class="forge-wait-eyebrow"></span>' +
+		'<div class="forge-wait-body"><p class="forge-wait-tip" dir="auto"></p>' +
+		'<p class="forge-wait-example" dir="auto" hidden></p></div>';
 	if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(card, anchor);
 	else steps.appendChild(card);
 
 	const body = card.querySelector('.forge-wait-body');
 	const tipEl = card.querySelector('.forge-wait-tip');
 	const exEl = card.querySelector('.forge-wait-example');
+	const eyebrowEl = card.querySelector('.forge-wait-eyebrow');
+	const paintEyebrow = () => {
+		eyebrowEl.textContent = ft('forge.ui.tip_eyebrow', '// while it forges');
+	};
+	paintEyebrow();
 
 	const reduceMotion =
 		typeof window.matchMedia === 'function' &&
@@ -69,11 +75,13 @@ if (panel && FORGE_TIPS.length) {
 	let timer = null;
 	let swapTimer = null;
 
+	let painted = -1;
 	function paint(i) {
 		const t = FORGE_TIPS[i];
-		tipEl.textContent = t.tip;
+		painted = i;
+		tipEl.textContent = ft(`forge.ui.tip_${t.key}`, t.tip);
 		if (t.example) {
-			exEl.textContent = `Try: “${t.example}”`;
+			exEl.textContent = ft('forge.ui.tip_try', 'Try: “{{example}}”', { example: t.example });
 			exEl.hidden = false;
 		} else {
 			exEl.textContent = '';
@@ -129,6 +137,13 @@ if (panel && FORGE_TIPS.length) {
 		}
 	});
 	observer.observe(panel, { attributes: true, attributeFilter: ['class'] });
+
+	// A language switch rewrites the card in place, without restarting the
+	// rotation or skipping to another tip.
+	onLocaleChange(() => {
+		paintEyebrow();
+		if (painted >= 0) paint(painted);
+	});
 
 	// Handle the case where a generation is already running at load time.
 	if (isVisible()) start();

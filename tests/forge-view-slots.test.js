@@ -26,6 +26,10 @@ const clientSrc = read('src/forge.js');
 function clientViewLabels() {
 	const m = clientSrc.match(/const VIEW_LABELS = \[([^\]]+)\]/);
 	if (!m) throw new Error('VIEW_LABELS not found in src/forge.js');
+	// Each entry resolves through the Forge i18n bridge,
+	// () => ft('forge.ui.view_front', 'Front'): read the English argument.
+	const bridged = [...m[1].matchAll(/ft\(\s*'forge\.[\w.]+'\s*,\s*'([^']*)'\s*\)/g)].map((x) => x[1]);
+	if (bridged.length) return bridged;
 	return m[1]
 		.split(',')
 		.map((s) => s.trim().replace(/^['"]|['"]$/g, ''))

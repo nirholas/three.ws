@@ -25,7 +25,17 @@ import {
 import { showSharePanel } from './shared/share.js';
 import { guardSketchFile } from './forge-studio/sketch-guard.js';
 import { stampGlbAttribution } from './shared/glb-attribution.js';
+import { attachViewerGuard, noteViewerModel } from './forge-viewer/viewer-guard.js';
+import { attachViewerControls, homePolarFor } from './forge-viewer/viewer-controls.js';
 import { exportFileName, prepareGlbDownload } from './forge-export-files.js';
+import {
+	t as ft,
+	plural as fplural,
+	formatNumber,
+	formatSeconds,
+	generateLabelText,
+	onLocaleChange,
+} from './forge-i18n.js';
 import {
 	primeTierPass,
 	attachTierPass,
@@ -115,7 +125,17 @@ const POLL_HIDDEN_PAUSE_MS = 60_000;
 // One slot per reference view the server accepts (api/forge.js MAX_VIEWS = 6).
 // MAX_VIEWS is derived from the labels so the slot grid, the pips, the "N of M
 // views" copy, and the fill logic can never disagree about how many exist.
-const VIEW_LABELS = ['Front', 'Back', 'Left', 'Right', 'Top', '3/4'];
+// Read through viewLabel(i): each entry resolves in the reader's language at
+// the moment it is shown.
+const VIEW_LABELS = [
+	() => ft('forge.ui.view_front', 'Front'),
+	() => ft('forge.ui.view_back', 'Back'),
+	() => ft('forge.ui.view_left', 'Left'),
+	() => ft('forge.ui.view_right', 'Right'),
+	() => ft('forge.ui.view_top', 'Top'),
+	() => ft('forge.ui.view_three_quarter', '3/4'),
+];
+const viewLabel = (i) => VIEW_LABELS[i]?.() ?? '';
 const MAX_VIEWS = VIEW_LABELS.length;
 
 const els = {
@@ -123,7 +143,12 @@ const els = {
 	prompt: document.getElementById('prompt'),
 	aspect: document.getElementById('aspect'),
 	generate: document.getElementById('generate'),
-	generateLabel: document.getElementById('generate-label'),
+	// Looked up on every read: the translation pass replaces the button's markup,
+	// so a node captured once at load would be a detached copy in every locale
+	// but English (tests/forge-i18n-coverage.test.js).
+	get generateLabel() {
+		return document.getElementById('generate-label');
+	},
 	examples: document.getElementById('examples'),
 	stage: document.getElementById('stage'),
 	modeSwitch: document.getElementById('mode-switch'),
@@ -186,7 +211,10 @@ const els = {
 	viewsPips: document.getElementById('views-pips'),
 	pixal3dPanel: document.getElementById('pixal3d-panel'),
 	pixal3dFillSides: document.getElementById('pixal3d-fill-sides'),
-	sketchReqTag: document.getElementById('sketch-req-tag'),
+	// Inside the translated sketch hint: looked up on read for the same reason.
+	get sketchReqTag() {
+		return document.getElementById('sketch-req-tag');
+	},
 	generateAnyway: document.getElementById('generate-anyway'),
 	refineLocally: document.getElementById('refine-locally'),
 	errorTitle: document.getElementById('error-title'),
@@ -285,7 +313,17 @@ let modlyResult = null;
 
 // Quality tiers, lowest → highest. Refine walks one step up this ladder.
 const TIER_ORDER = ['draft', 'standard', 'high'];
-const TIER_LABELS = { draft: 'Draft', standard: 'Standard', high: 'High' };
+const TIER_LABELS = {
+	get draft() {
+		return ft('forge.draft', 'Draft');
+	},
+	get standard() {
+		return ft('forge.standard', 'Standard');
+	},
+	get high() {
+		return ft('forge.ui.tier_high', 'High');
+	},
+};
 function nextTierAfter(tier) {
 	const i = TIER_ORDER.indexOf(tier);
 	return i >= 0 && i < TIER_ORDER.length - 1 ? TIER_ORDER[i + 1] : null;
@@ -337,16 +375,18 @@ const ENGINE_KEY_SVG =
 	'<svg class="eng-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 21 2"/><path d="m15 7 3 3"/><path d="m18 4 3 3"/></svg>';
 
 // Inline "FREE" pill appended to zero-cost engine buttons (catalog `free:true`).
-// The free lanes are named by engine like every other button; this pill — not
-// the label — is what marks them free, so two free lanes never both read "Free".
-const ENGINE_FREE_PILL = '<span class="eng-free" aria-hidden="true">FREE</span>';
+// The free lanes are named by engine like every other button; this pill, not
+// the label, is what marks them free, so two free lanes never both read "Free".
+const engineFreePill = () => `<span class="eng-free" aria-hidden="true">${ft('forge.ui.free_badge', 'FREE')}</span>`;
 
 // Short engine labels for the picker buttons, keyed by backend id. Free lanes
 // carry the FREE pill above, so they are labelled by engine name like the rest.
 const ENGINE_LABELS = {
 	nvidia: 'NVIDIA',
 	huggingface: 'Hunyuan3D',
-	trellis: 'Fast',
+	get trellis() {
+		return ft('forge.ui.engine_fast', 'Fast');
+	},
 	trellis2: 'TRELLIS.2',
 	trellis_selfhost: 'TRELLIS',
 	modly: 'Modly TripoSG',
@@ -361,13 +401,19 @@ const ENGINE_LABELS = {
 	// Pixal3D fuses every reference photo pixel-aligned instead of hallucinating
 	// unseen sides from one view: "Match my photo" is what that buys the user,
 	// not the vendor name.
-	pixal3d: 'Match my photo',
+	get pixal3d() {
+		return ft('forge.ui.engine_pixal3d', 'Match my photo');
+	},
 	// AniGen hands back a GLB that already carries a skeleton and skin weights:
 	// the result is drivable immediately, no separate rigging call needed.
-	anigen: 'Rig on generate',
+	get anigen() {
+		return ft('forge.ui.engine_anigen', 'Rig on generate');
+	},
 	// PartCrafter decodes named, separable part meshes in one pass instead of
 	// one fused shape: the result opens directly in Restyle Studio's part picker.
-	partcrafter: 'Editable parts',
+	get partcrafter() {
+		return ft('forge.ui.engine_partcrafter', 'Editable parts');
+	},
 };
 
 // Where to mint a key per BYOK provider, keyed by the backend's `byok` name.
@@ -556,7 +602,7 @@ const lineWaiter = createLineWaiter({
 // Side-by-side compare over the creations gallery. It stays dormant until the
 // gallery holds two models with a GLB, so a first-time visitor never sees a
 // control that cannot do anything.
-const compare = createCompare({ engineLabel });
+const compare = createCompare({ engineLabel, clientHeaders: CLIENT_HEADERS, onChoose: (c) => (openCreation(c), els.viewer) });
 
 // Lane-switch notice in the generating panel: makes a mid-flight engine
 // failover (server poll-time redispatch, or the client's own automatic retry
@@ -685,9 +731,8 @@ function startElapsed(resumed = null) {
 		const say = announceFor(wait.phase, waitPhase);
 		waitPhase = wait.phase;
 		if (say) announcePolite(say);
-		els.genMeta.innerHTML = wait.text
-			? `Elapsed <strong>${formatClock(s)}</strong> · ${wait.text}`
-			: `Elapsed <strong>${formatClock(s)}</strong>`;
+		const elapsed = ft('forge.ui.elapsed_html', 'Elapsed <strong>{{time}}</strong>', { time: formatClock(s) });
+		els.genMeta.innerHTML = wait.text ? `${elapsed} · ${wait.text}` : elapsed;
 	};
 	tick();
 	elapsedRetick = tick;
@@ -799,7 +844,7 @@ function startProgressWatch(traceId) {
 function setBusy(busy) {
 	els.generate.dataset.busy = busy ? '1' : '0';
 	els.generate.disabled = busy;
-	els.generateLabel.textContent = busy ? 'Forging…' : 'Generate';
+	els.generateLabel.textContent = busy ? ft('forge.ui.forging', 'Forging…') : generateLabelText();
 	// When returning to idle, re-assert the High-tier $THREE gate (if active) so a
 	// finished/cancelled job doesn't leave the Generate button enabled for a tier
 	// the user can't use.
@@ -988,13 +1033,13 @@ function buildEngineButtons() {
 		// BYOK engines carry a small key glyph so the picker shows at a glance
 		// which lanes run on the user's own API key vs the free/included ones.
 		const short = ENGINE_LABELS[b.id] || b.label;
-		btn.innerHTML = `<span class="eng-label">${short}</span> ${b.free ? ENGINE_FREE_PILL : ''}${b.byok && !b.house_key_available ? ENGINE_KEY_SVG : ''}`;
+		btn.innerHTML = `<span class="eng-label">${short}</span> ${b.free ? engineFreePill() : ''}${b.byok && !b.house_key_available ? ENGINE_KEY_SVG : ''}`;
 		const keyNote = b.house_key_available
-			? ' · included, or bring your own key'
+			? ` · ${ft('forge.ui.engine_key_included', 'included, or bring your own key')}`
 			: b.byok
-				? ` · uses your own ${KEY_HINTS[b.byok]?.label || b.byok} key`
+				? ` · ${ft('forge.ui.engine_key_own', 'uses your own {{name}} key', { name: KEY_HINTS[b.byok]?.label || b.byok })}`
 				: '';
-		const freeNote = b.free ? ' · free, no API key' : '';
+		const freeNote = b.free ? ` · ${ft('forge.ui.engine_free_note', 'free, no API key')}` : '';
 		btn.title = `${b.label}: ${b.blurb}${freeNote}${keyNote}`;
 		// aria-label survives the dynamic title rewrites in updateEngineAvailability.
 		btn.setAttribute('aria-label', `${short}${freeNote}${keyNote}`);
@@ -1009,7 +1054,7 @@ function buildEngineButtons() {
 		const note = document.createElement('span');
 		note.className = 'engine-empty';
 		note.setAttribute('role', 'status');
-		note.textContent = 'No engine available for this input yet — try another tab or refresh.';
+		note.textContent = ft('forge.ui.no_engine', 'No engine available for this input yet. Try another tab or refresh.');
 		els.engine.appendChild(note);
 	}
 	// If the previously-selected engine isn't usable, fall back to the first.
@@ -1050,14 +1095,22 @@ function updateEngineAvailability() {
 		if (regionBlocked) {
 			btn.title = regionButtonTitle(b?.label || btn.dataset.backend, territoryResolved);
 		} else if (laneDown) {
-			btn.title = `${b?.label || btn.dataset.backend} — temporarily unavailable: ${lane.message}`;
+			btn.title = ft('forge.ui.engine_down_title', '{{engine}} is temporarily unavailable: {{reason}}', {
+				engine: b?.label || btn.dataset.backend,
+				reason: lane.message,
+			});
 		} else if (blocked) {
-			btn.title =
-				'This engine generates from text prompts only — clear the reference views to use it.';
+			btn.title = ft(
+				'forge.ui.engine_text_only_title',
+				'This engine generates from text prompts only. Clear the reference views to use it.',
+			);
 		} else if (b) {
 			btn.title = laneBusy
-				? `${b.label} — busy right now: ${lane.message}`
-				: `${b.label} — ${b.blurb}`;
+				? ft('forge.ui.engine_busy_title', '{{engine}} is busy right now: {{reason}}', {
+						engine: b.label,
+						reason: lane.message,
+					})
+				: `${b.label}: ${b.blurb}`;
 		}
 		if (blocked && btn.dataset.backend === selectedEngine.backend) bounceTo = true;
 	}
@@ -1145,17 +1198,31 @@ function updateByokRow() {
 	if (!byok) return;
 	const hint = KEY_HINTS[byok];
 	const name = hint?.label || byok;
+	const link = hint
+		? ` (<a href="${hint.url}" target="_blank" rel="noopener">${ft('forge.ui.byok_get_key', 'get a key')}</a>)`
+		: '';
 	if (selectedEngine.houseKeyAvailable) {
-		els.byokLabel.textContent = `${name} key (optional)`;
-		els.providerKey.placeholder = `Your own ${name} API key, to use it instead of the included lane`;
-		els.byokHint.innerHTML = `This engine is included, billed to your platform credits. Paste your own ${name} key here to use it instead${hint ? ` (<a href="${hint.url}" target="_blank" rel="noopener">get a key</a>)` : ''}. ${byokUseNote(name)}`;
+		els.byokLabel.textContent = ft('forge.ui.byok_label_optional', '{{name}} key (optional)', { name });
+		els.providerKey.placeholder = ft(
+			'forge.ui.byok_placeholder_optional',
+			'Your own {{name}} API key, to use it instead of the included lane',
+			{ name },
+		);
+		els.byokHint.innerHTML = `${ft(
+			'forge.ui.byok_hint_included_html',
+			'This engine is included, billed to your platform credits. Paste your own {{name}} key here to use it instead{{link}}.',
+			{ name, link },
+		)} ${byokUseNote(name)}`;
 		return;
 	}
-	els.byokLabel.textContent = `${name} key`;
-	els.providerKey.placeholder = `Your ${name} API key`;
+	els.byokLabel.textContent = ft('forge.ui.byok_label', '{{name}} key', { name });
+	els.providerKey.placeholder = ft('forge.ui.byok_placeholder', 'Your {{name}} API key', { name });
 	els.byokHint.innerHTML =
-		`This engine runs on your own ${name} key${hint ? ` (<a href="${hint.url}" target="_blank" rel="noopener">get a key</a>)` : ''}. ${byokUseNote(name)} ` +
-		'Rather not retype it? Save it encrypted in <a href="/account">Account</a>, where you can also remove it.';
+		`${ft('forge.ui.byok_hint_own_html', 'This engine runs on your own {{name}} key{{link}}.', { name, link })} ${byokUseNote(name)} ` +
+		ft(
+			'forge.ui.byok_save_html',
+			'Rather not retype it? Save it encrypted in <a href="/account">Account</a>, where you can also remove it.',
+		);
 }
 
 function selectTier(tierId) {
@@ -1216,7 +1283,9 @@ function applyHighGate() {
 	els.generate.disabled = locked;
 	els.generate.classList.toggle('is-gated', locked);
 	if (els.generateLabel) {
-		els.generateLabel.textContent = locked ? 'Hold $THREE for High' : 'Generate';
+		els.generateLabel.textContent = locked
+			? ft('forge.ui.hold_three_for_high', 'Hold $THREE for High')
+			: generateLabelText();
 	}
 }
 
@@ -1309,7 +1378,9 @@ function applyHighAffordances(access) {
 		const pill = btn.querySelector('.tier-lock');
 		if (pill) {
 			pill.dataset.state = state;
-			pill.title = eligible ? 'Unlocked — you hold $THREE' : 'High quality is a $THREE holder feature';
+			pill.title = eligible
+				? ft('forge.ui.tier_unlocked_title', 'Unlocked: you hold $THREE')
+				: ft('forge.ui.tier_locked_title', 'High quality is a $THREE holder feature');
 			pill.innerHTML = eligible
 				? '<span class="tier-lock-ico" aria-hidden="true">✓</span><span class="tier-lock-txt">$THREE</span>'
 				: `${TIER_LOCK_SVG}<span class="tier-lock-txt">$THREE</span>`;
@@ -1356,14 +1427,18 @@ async function updatePerkLine() {
 	if (level >= 1) {
 		const mult = FREE_MULT_BY_LEVEL[level] || 1;
 		els.perkLine.dataset.state = 'perk';
-		els.perkLine.innerHTML =
-			'<span class="fq-perk-ico" aria-hidden="true">⚡</span> Holder perk: ' +
-			`<strong>${mult}× free quota</strong> · <a href="/three#tiers">your $THREE tier</a>`;
+		els.perkLine.innerHTML = ft(
+			'forge.ui.perk_holder_html',
+			'<span class="fq-perk-ico" aria-hidden="true">⚡</span> Holder perk: <strong>{{mult}}× free quota</strong> · <a href="/three#tiers">your $THREE tier</a>',
+			{ mult: formatNumber(mult) },
+		);
 		if (els.connectBtn) els.connectBtn.hidden = true;
 	} else {
 		els.perkLine.dataset.state = 'upsell';
-		els.perkLine.innerHTML =
-			'<a href="/three#tiers">Hold $THREE for up to 10× free generations →</a>';
+		els.perkLine.innerHTML = `<a href="/three#tiers">${ft(
+			'forge.ui.perk_upsell',
+			'Hold $THREE for up to 10× free generations →',
+		)}</a>`;
 		// Offer connect only when there's no wallet in hand to read a tier from.
 		if (els.connectBtn) els.connectBtn.hidden = connected;
 	}
@@ -1417,7 +1492,12 @@ function updateEstimate() {
 		// where the job moves to the standard engine so the wait has a ceiling.
 		const typicalMin = Math.max(1, Math.round(lane.typical_seconds / 60));
 		const capMin = Math.round(lane.allowance_seconds / 60);
-		parts.push(`recent runs took ~${typicalMin} min; after ${capMin} min it finishes on the standard engine`);
+		parts.push(
+			ft('forge.ui.est_recent_runs', 'recent runs took ~{{typical}} min; after {{cap}} min it finishes on the standard engine', {
+				typical: formatNumber(typicalMin),
+				cap: formatNumber(capMin),
+			}),
+		);
 	} else if (est?.eta_seconds) {
 		// Measured p50 and p95 of the lane's finished jobs when it has enough
 		// history, the catalog figure worded as an estimate when it does not.
@@ -1426,18 +1506,25 @@ function updateEstimate() {
 			catalogEtaS: est.eta_seconds,
 		});
 		if (range) parts.push(range);
-		if (lane) parts.push(`after ${Math.round(lane.allowance_seconds / 60)} min it finishes on the standard engine`);
+		if (lane)
+			parts.push(
+				ft('forge.ui.est_after_cap', 'after {{cap}} min it finishes on the standard engine', {
+					cap: formatNumber(Math.round(lane.allowance_seconds / 60)),
+				}),
+			);
 	}
 	// Credits are a real charge only on metered lanes (BYOK or the paid High tier).
 	// Never tack a credit figure onto a "Free" line — "Free · ~3 credits" reads as
 	// a contradiction. costSegment() owns the cost word; this stays consistent with it.
 	if (est?.credits != null && (backend.byok || tierMeta.id === 'high'))
-		parts.push(`~${est.credits} credits`);
-	if (backend.poly_control) parts.push(`up to ${tierMeta.polycount.toLocaleString()} polygons`);
-	if (selectedEngine.path === 'geometry') parts.push('shapes geometry straight from the prompt');
-	else if (selectedEngine.path === 'sketch') parts.push('untextured geometry from your sketch');
-	else if (mode === 'image') parts.push('builds from your reference photos');
-	else parts.push('renders a preview image, then builds 3D');
+		parts.push(fplural('forge.ui.est_credits', est.credits, '~{{count}} credit', '~{{count}} credits'));
+	if (backend.poly_control) parts.push(polygonBudget(tierMeta.polycount));
+	if (selectedEngine.path === 'geometry')
+		parts.push(ft('forge.ui.est_path_geometry', 'shapes geometry straight from the prompt'));
+	else if (selectedEngine.path === 'sketch')
+		parts.push(ft('forge.ui.est_path_sketch', 'untextured geometry from your sketch'));
+	else if (mode === 'image') parts.push(ft('forge.ui.est_path_image', 'builds from your reference photos'));
+	else parts.push(ft('forge.ui.est_path_text', 'renders a preview image, then builds 3D'));
 	els.estimate.innerHTML = parts.join(' · ');
 	updateTierTitles();
 	renderQuote(els.quote, {
@@ -1447,6 +1534,11 @@ function updateEstimate() {
 		images: mode === 'image',
 		headers: CLIENT_HEADERS,
 	});
+}
+
+// "up to 30,000 polygons" in the reader's language and number grouping.
+function polygonBudget(count) {
+	return fplural('forge.ui.est_polygons', Number(count), 'up to {{count}} polygon', 'up to {{count}} polygons');
 }
 
 // Stamp each tier button's tooltip with the catalog's real blurb, the typical
@@ -1464,8 +1556,8 @@ function updateTierTitles() {
 		const range = est?.eta_seconds
 			? describeRange({ timing: laneTimings.timing(backend.id), catalogEtaS: est.eta_seconds })
 			: '';
-		if (range) parts.push(`${range} on ${backend.label}`);
-		if (Number(t.polycount) > 0) parts.push(`up to ${t.polycount.toLocaleString()} polygons`);
+		if (range) parts.push(ft('forge.ui.est_range_on', '{{range}} on {{engine}}', { range, engine: backend.label }));
+		if (Number(t.polycount) > 0) parts.push(polygonBudget(t.polycount));
 		btn.title = `${t.label}: ${parts.filter(Boolean).join(' · ')}`;
 	}
 }
@@ -1484,23 +1576,24 @@ function buildSlots() {
 		slot.innerHTML = `
 			<div class="vs-empty">
 				<span class="vs-icon" aria-hidden="true">＋</span>
-				<span class="vs-label">${VIEW_LABELS[i]}</span>
+				<span class="vs-label"></span>
 			</div>
 			<div class="vs-uploading">
 				<div class="shimmer" aria-hidden="true"></div>
-				<span>Uploading…</span>
+				<span class="vs-uploading-text"></span>
 			</div>
 			<img loading="lazy" decoding="async" class="vs-thumb" alt="" />
 			<div class="vs-preparing" aria-hidden="true">
-				<span class="vs-preparing-text">Checking photo…</span>
+				<span class="vs-preparing-text"></span>
 				<span class="vs-preparing-bar" data-indeterminate="true"><i></i></span>
 			</div>
-			<span class="vs-badge">${VIEW_LABELS[i]}</span>
-			<button type="button" class="vs-remove" aria-label="Remove ${VIEW_LABELS[i]} view">×</button>
+			<span class="vs-badge"></span>
+			<button type="button" class="vs-remove">×</button>
 			<div class="vs-error">
-				<span class="vs-error-msg">Upload failed</span>
-				<button type="button" class="vs-retry">Retry</button>
+				<span class="vs-error-msg"></span>
+				<button type="button" class="vs-retry"></button>
 			</div>`;
+		labelSlot(slot, i);
 
 		// Remove (stop click from also re-opening the picker).
 		slot.querySelector('.vs-remove').addEventListener('click', (e) => {
@@ -1599,6 +1692,19 @@ function buildViewsPips() {
 // so users don't stop at a single photo thinking it's enough. The denominator
 // tracks the selected engine's own cap (4 for Pixal3D, 6 otherwise); the pips
 // grid is built once at MAX_VIEWS size, so pips past the active cap just hide.
+// The slot's fixed copy, in the reader's language. Run when the slot is built
+// and again on every language change; renderSlot() owns the state-dependent copy.
+function labelSlot(slot, i) {
+	const view = viewLabel(i);
+	slot.querySelector('.vs-label').textContent = view;
+	slot.querySelector('.vs-badge').textContent = view;
+	slot.querySelector('.vs-uploading-text').textContent = ft('forge.ui.slot_uploading', 'Uploading…');
+	slot.querySelector('.vs-preparing-text').textContent = ft('forge.ui.slot_checking', 'Checking photo…');
+	slot.querySelector('.vs-error-msg').textContent = ft('forge.ui.slot_upload_failed', 'Upload failed');
+	slot.querySelector('.vs-retry').textContent = ft('forge.ui.slot_retry', 'Retry');
+	slot.querySelector('.vs-remove').setAttribute('aria-label', ft('forge.ui.slot_remove_arialabel', 'Remove {{view}} view', { view }));
+}
+
 function updateViewsCounter() {
 	if (!els.viewsCounter || !els.viewsCounterText) return;
 	const cap = activeMaxImages();
@@ -1609,10 +1715,13 @@ function updateViewsCounter() {
 		pips[i].style.display = i < cap ? '' : 'none';
 	}
 	let tail;
-	if (n === 0) tail = ' — add a photo to begin';
-	else if (n < cap) tail = ' · <span class="vc-quality">more views = sharper</span>';
-	else tail = ' · <span class="vc-quality">full coverage</span>';
-	els.viewsCounterText.innerHTML = `<strong>${n}</strong> of ${cap} views${tail}`;
+	if (n === 0) tail = ft('forge.ui.views_tail_begin', 'add a photo to begin');
+	else if (n < cap) tail = `<span class="vc-quality">${ft('forge.ui.views_tail_more', 'more views = sharper')}</span>`;
+	else tail = `<span class="vc-quality">${ft('forge.ui.views_tail_full', 'full coverage')}</span>`;
+	const count = fplural('forge.ui.views_count_html', cap, '<strong>{{n}}</strong> of {{count}} view', '<strong>{{n}}</strong> of {{count}} views', {
+		n: formatNumber(n),
+	});
+	els.viewsCounterText.innerHTML = `${count} · ${tail}`;
 }
 
 function renderSlot(i) {
@@ -1633,30 +1742,44 @@ function renderSlot(i) {
 	const img = el.querySelector('.vs-thumb');
 	if (s.objectUrl) {
 		img.src = s.objectUrl;
-		img.alt = `${VIEW_LABELS[i]} view`;
+		img.alt = ft('forge.ui.view_alt', '{{view}} view', { view: viewLabel(i) });
 	} else {
 		img.removeAttribute('src');
 		img.alt = '';
 	}
-	el.querySelector('.vs-error-msg').textContent = s.errorMsg || 'Upload failed';
-	el.querySelector('.vs-retry').textContent = s.state === 'error' && !s.retry ? 'Choose another' : 'Retry';
+	el.querySelector('.vs-error-msg').textContent = s.errorMsg || ft('forge.ui.slot_upload_failed', 'Upload failed');
+	el.querySelector('.vs-retry').textContent =
+		s.state === 'error' && !s.retry
+			? ft('forge.ui.slot_choose_another', 'Choose another')
+			: ft('forge.ui.slot_retry', 'Retry');
 	if (s.state === 'preparing') {
-		el.querySelector('.vs-preparing-text').textContent = s.progressText || 'Checking photo…';
+		el.querySelector('.vs-preparing-text').textContent = s.progressText || ft('forge.ui.slot_checking', 'Checking photo…');
 		const bar = el.querySelector('.vs-preparing-bar');
 		bar.dataset.indeterminate = String(s.progress == null);
 		bar.style.setProperty('--pp-progress', `${Math.round((s.progress || 0) * 100)}%`);
 	}
 
+	const view = viewLabel(i);
 	const labels = {
-		empty: enabled
-			? `${VIEW_LABELS[i]} view, empty, add a photo`
-			: `${VIEW_LABELS[i]} view, not used by ${ENGINE_LABELS.pixal3d}`,
-		preparing: `${VIEW_LABELS[i]} view, ${s.progressText || 'checking the photo on this device'}`,
-		uploading: `${VIEW_LABELS[i]} view, uploading`,
-		uploaded: `${VIEW_LABELS[i]} view, uploaded. Drag or press Alt with an arrow key to reorder, Delete to remove`,
-		error: `${VIEW_LABELS[i]} view, upload failed`,
+		empty: () =>
+			enabled
+				? ft('forge.ui.view_aria_empty', '{{view}} view, empty, add a photo', { view })
+				: ft('forge.ui.view_aria_unused', '{{view}} view, not used by {{engine}}', { view, engine: ENGINE_LABELS.pixal3d }),
+		preparing: () =>
+			ft('forge.ui.view_aria_preparing', '{{view}} view, {{status}}', {
+				view,
+				status: s.progressText || ft('forge.ui.view_checking_device', 'checking the photo on this device'),
+			}),
+		uploading: () => ft('forge.ui.view_aria_uploading', '{{view}} view, uploading', { view }),
+		uploaded: () =>
+			ft(
+				'forge.ui.view_aria_uploaded',
+				'{{view}} view, uploaded. Drag or press Alt with an arrow key to reorder, Delete to remove',
+				{ view },
+			),
+		error: () => ft('forge.ui.view_aria_error', '{{view}} view, upload failed', { view }),
 	};
-	el.setAttribute('aria-label', labels[s.state] || VIEW_LABELS[i]);
+	el.setAttribute('aria-label', labels[s.state]?.() || view);
 }
 
 // Shows/hides the "fill in the other sides" opt-in beneath the drop zone.
@@ -1810,7 +1933,7 @@ async function photoPrepGate(index, file, objectUrl) {
 		const onSlow = () => {
 			if (slots[index].objectUrl === objectUrl) withdrawOffer = offerOriginal(slotEl(index), () => skip.abort());
 		};
-		outcome = await reviewPhoto(file, { viewLabel: VIEW_LABELS[index], onProgress, onSlow, signal: skip.signal });
+		outcome = await reviewPhoto(file, { viewLabel: viewLabel(index), onProgress, onSlow, signal: skip.signal });
 	} catch (err) {
 		console.warn('[forge] photo check unavailable:', err);
 		outcome = { action: 'fallback', file, note: 'The photo check could not load, so your photo uploads as before.' };
@@ -1863,7 +1986,15 @@ async function uploadToSlot(index, file) {
 		objectUrl = URL.createObjectURL(picked);
 		file = picked;
 	}
-	if (ready.note) setPhotoPrepNote([els.photoPrepNote?.textContent, `${VIEW_LABELS[index]} photo: ${ready.note}`].filter(Boolean).join(' '));
+	if (ready.note)
+		setPhotoPrepNote(
+			[
+				els.photoPrepNote?.textContent,
+				ft('forge.ui.photo_note', '{{view}} photo: {{note}}', { view: viewLabel(index), note: ready.note }),
+			]
+				.filter(Boolean)
+				.join(' '),
+		);
 	await putToSlot(index, file, objectUrl);
 }
 
@@ -1983,19 +2114,19 @@ function renderSketchSlot() {
 	const img = el.querySelector('.vs-thumb');
 	if (sketch.objectUrl) {
 		img.src = sketch.objectUrl;
-		img.alt = 'Your sketch';
+		img.alt = ft('forge.ui.sketch_alt', 'Your sketch');
 	} else {
 		img.removeAttribute('src');
 		img.alt = '';
 	}
-	el.querySelector('.vs-error-msg').textContent = sketch.errorMsg || 'Upload failed';
+	el.querySelector('.vs-error-msg').textContent = sketch.errorMsg || ft('forge.ui.slot_upload_failed', 'Upload failed');
 	const labels = {
-		empty: 'Sketch, empty — add a drawing',
-		uploading: 'Sketch, uploading',
-		uploaded: 'Sketch, uploaded',
-		error: 'Sketch, upload failed',
+		empty: () => ft('forge.ui.sketch_aria_empty', 'Sketch, empty, add a drawing'),
+		uploading: () => ft('forge.ui.sketch_aria_uploading', 'Sketch, uploading'),
+		uploaded: () => ft('forge.ui.sketch_aria_uploaded', 'Sketch, uploaded'),
+		error: () => ft('forge.ui.sketch_aria_error', 'Sketch, upload failed'),
 	};
-	el.setAttribute('aria-label', labels[sketch.state] || 'Sketch');
+	el.setAttribute('aria-label', labels[sketch.state]?.() || ft('forge.ui.sketch_aria', 'Sketch'));
 }
 
 function clearSketch() {
@@ -2507,7 +2638,7 @@ function setQualityBadge(meta) {
 		el.classList.add('is-hidden');
 		el.removeAttribute('data-band');
 		el.textContent = '';
-		el.title = 'Automated quality check';
+		el.title = ft('forge.ui.quality_title', 'Automated quality check');
 	};
 	setQualityRetryChip(meta?.quality_retry);
 	const gate = meta?.quality_gate;
@@ -2516,14 +2647,16 @@ function setQualityBadge(meta) {
 		const score = Math.round(Number(gate.score));
 		if (gate.pass === true) {
 			el.dataset.band = 'verified';
-			el.textContent = `Verified ${score}%`;
-			el.title = gate.reason ? `Quality check passed: ${gate.reason}` : 'Passed the automated quality check';
+			el.textContent = ft('forge.ui.quality_verified', 'Verified {{score}}%', { score: formatNumber(score) });
+			el.title = gate.reason
+				? ft('forge.ui.quality_passed_reason', 'Quality check passed: {{reason}}', { reason: gate.reason })
+				: ft('forge.ui.quality_passed', 'Passed the automated quality check');
 		} else {
 			el.dataset.band = 'low';
-			el.textContent = `Low ${score}%`;
+			el.textContent = ft('forge.ui.quality_low', 'Low {{score}}%', { score: formatNumber(score) });
 			el.title = gate.reason
-				? `Below the quality bar: ${gate.reason}. Try Regenerate.`
-				: 'Below the automated quality bar: try Regenerate.';
+				? ft('forge.ui.quality_low_reason', 'Below the quality bar: {{reason}}. Try Regenerate.', { reason: gate.reason })
+				: ft('forge.ui.quality_low_generic', 'Below the automated quality bar: try Regenerate.');
 		}
 		el.classList.remove('is-hidden');
 		return;
@@ -2532,8 +2665,8 @@ function setQualityBadge(meta) {
 	const q = meta?.quality;
 	if (q && q.flag === 'ok') {
 		el.removeAttribute('data-band');
-		el.textContent = 'Checked';
-		el.title = 'Passed the fast quality check';
+		el.textContent = ft('forge.ui.quality_checked', 'Checked');
+		el.title = ft('forge.ui.quality_fast', 'Passed the fast quality check');
 		el.classList.remove('is-hidden');
 		return;
 	}
@@ -2545,17 +2678,17 @@ function setQualityBadge(meta) {
 // the chip shows a short label and carries that sentence as its accessible name
 // and tooltip, so a regenerated or kept-first model is never shown silently.
 const QUALITY_RETRY_LABELS = {
-	retry: 'Regenerated once',
-	first: 'Kept first of two',
-	busy: 'Not regenerated',
-	allowance: 'Not regenerated',
-	retry_failed: 'Retry did not finish',
+	retry: () => ft('forge.ui.retry_regenerated', 'Regenerated once'),
+	first: () => ft('forge.ui.retry_kept_first', 'Kept first of two'),
+	busy: () => ft('forge.ui.retry_not_regenerated', 'Not regenerated'),
+	allowance: () => ft('forge.ui.retry_not_regenerated', 'Not regenerated'),
+	retry_failed: () => ft('forge.ui.retry_did_not_finish', 'Retry did not finish'),
 };
 function setQualityRetryChip(retry) {
 	const el = els.resultQualityRetry;
 	if (!el) return;
 	const key = retry?.ran ? retry.kept : retry?.declined;
-	const label = key ? QUALITY_RETRY_LABELS[key] : null;
+	const label = key ? QUALITY_RETRY_LABELS[key]?.() : null;
 	const message = typeof retry?.message === 'string' ? retry.message : '';
 	if (!label || !message) {
 		el.classList.add('is-hidden');
@@ -2593,7 +2726,7 @@ async function playMaterialize(glbUrl) {
 			waitFor: viewerLoaded,
 		});
 		if (seq === revealSeq && end && Number.isFinite(end.azimuthDeg)) {
-			els.viewer.cameraOrbit = `${end.azimuthDeg.toFixed(1)}deg ${end.polarDeg.toFixed(1)}deg auto`;
+			els.viewer.cameraOrbit = `${end.azimuthDeg.toFixed(1)}deg ${homePolarFor(els.viewer, end.polarDeg).toFixed(1)}deg auto`;
 		}
 	} catch {
 		// The standing viewer is the fallback — nothing to surface.
@@ -2614,10 +2747,11 @@ function updateRefineButton() {
 	const show = Boolean(next && reRunnable && !tierLocked);
 	els.refine.classList.toggle('is-hidden', !show);
 	if (show) {
-		els.refineLabel.textContent = `Refine → ${TIER_LABELS[next]}`;
-		els.refine.title = `Re-run this exact ${
-			lastJob.imageUrls?.length ? 'reconstruction' : 'prompt'
-		} at ${TIER_LABELS[next]} quality`;
+		const tier = TIER_LABELS[next];
+		els.refineLabel.textContent = ft('forge.ui.refine_to', 'Refine → {{tier}}', { tier });
+		els.refine.title = lastJob.imageUrls?.length
+			? ft('forge.ui.refine_title_reconstruction', 'Re-run this exact reconstruction at {{tier}} quality', { tier })
+			: ft('forge.ui.refine_title_prompt', 'Re-run this exact prompt at {{tier}} quality', { tier });
 	}
 }
 
@@ -2722,7 +2856,7 @@ function savedSourceImage(c) {
 // variant (api/_lib/forge-store.js): the viewer takes the phone-sized meshopt +
 // WebP build, the download always takes the full-resolution original. For a
 // fresh generation there is only one URL and they are the same.
-function showResult(glbUrl, label, meta, { autoSaved = false, downloadUrl = null } = {}) {
+function showResult(glbUrl, label, meta, { autoSaved = false, downloadUrl = null, posterUrl = null } = {}) {
 	stopElapsed();
 	// Every entry into the result state starts with no directed-prompt reveal:
 	// only a fresh generation whose response carried one re-opens it (run()
@@ -2739,8 +2873,11 @@ function showResult(glbUrl, label, meta, { autoSaved = false, downloadUrl = null
 	// Show the load skeleton over the dark viewport until the GLB paints. The
 	// persistent 'load'/'error' listeners below clear it.
 	els.viewerShell?.classList.add('is-loading');
+	// The viewer guard falls back to the original if the delivery variant will
+	// not load, and shows the poster when 3D cannot be shown at all.
+	noteViewerModel(els.viewer, { src: glbUrl, downloadUrl: downloadUrl || glbUrl, posterUrl });
 	els.viewer.setAttribute('src', glbUrl);
-	els.viewer.setAttribute('alt', `3D model: ${label}`);
+	els.viewer.setAttribute('alt', ft('forge.ui.viewer_alt_label', '3D model: {{label}}', { label }));
 	// A turntable that never stops is exactly the motion prefers-reduced-motion
 	// exists to silence, and it is the largest moving thing on the page. Drop it
 	// for a reader who asked for less motion: camera-controls stays, so the model
@@ -2756,7 +2893,7 @@ function showResult(glbUrl, label, meta, { autoSaved = false, downloadUrl = null
 	if (els.resultCreator) {
 		if (meta?.creatorUsername) {
 			els.resultCreator.href = `/u/${encodeURIComponent(meta.creatorUsername)}`;
-			els.resultCreator.textContent = `by @${meta.creatorUsername}`;
+			els.resultCreator.textContent = ft('forge.ui.by_creator', 'by @{{name}}', { name: meta.creatorUsername });
 			els.resultCreator.classList.remove('is-hidden');
 		} else {
 			els.resultCreator.classList.add('is-hidden');
@@ -2898,8 +3035,13 @@ async function loadGallery() {
 		const card = document.createElement('button');
 		card.type = 'button';
 		card.className = 'creation';
-		card.title = c.prompt || 'Forged model';
-		card.setAttribute('aria-label', `Open: ${c.prompt || 'forged model'}`);
+		card.title = c.prompt || ft('forge.ui.gallery_forged_model', 'Forged model');
+		card.setAttribute(
+			'aria-label',
+			ft('forge.ui.gallery_open_arialabel', 'Open: {{name}}', {
+				name: c.prompt || ft('forge.ui.gallery_forged_model_lower', 'forged model'),
+			}),
+		);
 		if (c.id) card.dataset.creationId = c.id;
 
 		if (c.preview_image_url) {
@@ -2935,8 +3077,8 @@ async function loadGallery() {
 			mv.className = 'badge';
 			mv.style.left = '6px';
 			mv.style.right = 'auto';
-			mv.textContent = `${c.views_used}×`;
-			mv.title = `${c.views_used} reference views`;
+			mv.textContent = `${formatNumber(c.views_used)}×`;
+			mv.title = fplural('forge.ui.ref_views', c.views_used, '{{count}} reference view', '{{count}} reference views');
 			card.appendChild(mv);
 		}
 
@@ -2975,9 +3117,13 @@ async function loadGallery() {
 		if (c.id) cell.appendChild(makeDeleteButton(c, cell));
 		els.creationsGrid.appendChild(cell);
 	}
-	els.creationsCount.textContent = `${creations.length} saved`;
+	els.creationsCount.textContent = savedCount(creations.length);
 	els.creations.classList.remove('is-hidden');
 	compare.setCreations(creations);
+}
+
+function savedCount(n) {
+	return fplural('forge.ui.saved_count', n, '{{count}} saved', '{{count}} saved');
 }
 
 // Two-tap delete for a gallery card: the first tap arms a visible "Delete?"
@@ -2988,18 +3134,24 @@ function makeDeleteButton(c, cell) {
 	const del = document.createElement('button');
 	del.type = 'button';
 	del.className = 'creation-del';
-	del.textContent = '×';
-	del.title = 'Delete this creation';
-	del.setAttribute('aria-label', `Delete: ${c.prompt || 'forged model'}`);
+	const restLabels = () => {
+		del.textContent = '×';
+		del.title = ft('forge.ui.delete_title', 'Delete this creation');
+		del.setAttribute(
+			'aria-label',
+			ft('forge.ui.delete_arialabel', 'Delete: {{name}}', {
+				name: c.prompt || ft('forge.ui.gallery_forged_model_lower', 'forged model'),
+			}),
+		);
+	};
+	restLabels();
 	let armed = false;
 	let disarmTimer = 0;
 	const disarm = () => {
 		armed = false;
 		clearTimeout(disarmTimer);
 		del.classList.remove('is-armed');
-		del.textContent = '×';
-		del.title = 'Delete this creation';
-		del.setAttribute('aria-label', `Delete: ${c.prompt || 'forged model'}`);
+		restLabels();
 	};
 	del.addEventListener('blur', disarm);
 	del.addEventListener('keydown', (e) => {
@@ -3012,9 +3164,9 @@ function makeDeleteButton(c, cell) {
 		if (!armed) {
 			armed = true;
 			del.classList.add('is-armed');
-			del.textContent = 'Delete?';
-			del.title = 'Click again to permanently delete';
-			del.setAttribute('aria-label', 'Confirm permanent delete');
+			del.textContent = ft('forge.ui.delete_confirm', 'Delete?');
+			del.title = ft('forge.ui.delete_confirm_title', 'Click again to permanently delete');
+			del.setAttribute('aria-label', ft('forge.ui.delete_confirm_arialabel', 'Confirm permanent delete'));
 			disarmTimer = setTimeout(disarm, 4000);
 			return;
 		}
@@ -3037,7 +3189,7 @@ function makeDeleteButton(c, cell) {
 		if (!ok) {
 			del.disabled = false;
 			disarm();
-			del.title = "Couldn't delete. Check your connection and try again.";
+			del.title = ft('forge.ui.delete_failed', "Couldn't delete. Check your connection and try again.");
 			return;
 		}
 		removeCreationFromGallery(c.id, cell);
@@ -3052,7 +3204,7 @@ function removeCreationFromGallery(id, cell) {
 	cell.remove();
 	galleryCreations = galleryCreations.filter((x) => String(x.id) !== String(id));
 	compare.setCreations(galleryCreations);
-	if (els.creationsCount) els.creationsCount.textContent = `${galleryCreations.length} saved`;
+	if (els.creationsCount) els.creationsCount.textContent = savedCount(galleryCreations.length);
 	if (galleryCreations.length === 0) els.creations.classList.add('is-hidden');
 	if (String(currentCreationId) === String(id)) currentCreationId = null;
 }
@@ -3075,7 +3227,7 @@ function openCreation(c, { scroll = true } = {}) {
 			creatorUsername: c.creatorUsername || null,
 			source: savedSourceImage(c),
 		},
-		{ downloadUrl: c.glb_url },
+		{ downloadUrl: c.glb_url, posterUrl: /^https?:\/\//i.test(c.preview_image_url || '') ? c.preview_image_url : null },
 	);
 	if (els.verdict) {
 		for (const b of els.verdict.querySelectorAll('button')) {
@@ -3114,7 +3266,7 @@ async function openSharedCreation(shareId) {
 	}
 }
 
-function showError(message, { allowOverride = false, title = 'Generation failed' } = {}) {
+function showError(message, { allowOverride = false, title = ft('forge.ui.error_title', 'Generation failed') } = {}) {
 	stopElapsed();
 	// Freeze the timeline where it really got to and drop the warming card: the
 	// job is over, so nothing may keep implying work is still happening.
@@ -3160,7 +3312,11 @@ function showError(message, { allowOverride = false, title = 'Generation failed'
 // place, since Retry could only be refused again.
 function showCreateSignIn() {
 	const sessionEnded = noteSignedOut();
-	showError('', { title: sessionEnded ? 'Your session ended' : 'Sign in to make a 3D model' });
+	showError('', {
+		title: sessionEnded
+			? ft('forge.ui.session_ended_title', 'Your session ended')
+			: ft('forge.ui.sign_in_title', 'Sign in to make a 3D model'),
+	});
 	const link = renderCreateSignIn(els.errorMessage, { sessionEnded });
 	const action = els.retry ? showSignInAction(els.retry, { href: link.href, label: link.textContent }) : link;
 	const ax = document.activeElement;
@@ -3207,7 +3363,10 @@ function noteSignedOut() {
 	const text = document.getElementById('forge-account-note-text');
 	if (sessionWasSignedIn && note && text) {
 		note.dataset.state = 'ended';
-		text.textContent = 'Your session ended. Sign in again to keep making models: your prompt and settings come back with you.';
+		text.textContent = ft(
+			'forge.ui.session_ended_note',
+			'Your session ended. Sign in again to keep making models: your prompt and settings come back with you.',
+		);
 	}
 	return sessionWasSignedIn;
 }
@@ -3284,8 +3443,8 @@ async function requireCreateAccount() {
 // an error, so it must not be a dead end. Alongside Try again, render a
 // one-click button per remaining configured engine: clicking flips the picker
 // (visible switch) and re-runs the same composer inputs, nothing re-entered.
-function showLaneFailed(message, backends, { title = 'Engine hit a snag' } = {}) {
-	showError(message || 'That engine hit a snag mid-generation.', { title });
+function showLaneFailed(message, backends, { title = ft('forge.ui.lane_failed_title', 'Engine hit a snag') } = {}) {
+	showError(message || ft('forge.ui.lane_failed', 'That engine hit a snag mid-generation.'), { title });
 	if (!els.errorLanes || !lastJob) return;
 	const buttons = (backends || []).filter((id) => ENGINE_LABELS[id] || catalog?.backends?.some((b) => b.id === id));
 	if (!buttons.length) return;
@@ -3326,17 +3485,17 @@ function showStorageDown({ retryAfter = 60, message = '' } = {}) {
 	const canRefineLocally = Boolean(lastShownGlb && els.viewer.getAttribute('src'));
 	if (els.refineLocally) els.refineLocally.classList.toggle('is-hidden', !canRefineLocally);
 
-	if (els.errorTitle) els.errorTitle.textContent = 'Our storage is down, not your prompt';
+	if (els.errorTitle) els.errorTitle.textContent = ft('forge.ui.storage_down_title', 'Our storage is down, not your prompt');
 
 	// The alternative that genuinely works while the bucket is unreachable. This
 	// row is normally the engine-switch group, so it says what it holds now.
 	if (els.errorLanes) {
 		els.errorLanes.innerHTML = '';
-		els.errorLanes.setAttribute('aria-label', 'What still works while storage recovers');
+		els.errorLanes.setAttribute('aria-label', ft('forge.ui.storage_works_arialabel', 'What still works while storage recovers'));
 		const seeSaved = document.createElement('button');
 		seeSaved.type = 'button';
 		seeSaved.className = 'btn btn-ghost';
-		seeSaved.textContent = 'Open a saved model';
+		seeSaved.textContent = ft('forge.ui.open_saved', 'Open a saved model');
 		seeSaved.addEventListener('click', () => {
 			els.creations?.scrollIntoView({ behavior: SCROLL_BEHAVIOR, block: 'start' });
 			els.creationsGrid?.querySelector('button, [tabindex]')?.focus?.({ preventScroll: true });
@@ -3659,7 +3818,7 @@ async function run(cfg, { handoff = false } = {}) {
 			stopProgressWatch();
 			stopElapsed();
 			tabTitle.idle();
-			els.generateLabel.textContent = 'In line…';
+			els.generateLabel.textContent = ft('forge.ui.in_line', 'In line…');
 			const outcome = await lineWaiter.wait(err.line);
 			if (outcome !== 'left' && !pollAbort && lastJob) run(lastJob, { handoff: true });
 			return;
@@ -3779,7 +3938,7 @@ async function startResumedJob(inflight) {
 			if (err.kind !== 'queued' || pollAbort) throw err;
 			stopElapsed();
 			tabTitle.idle();
-			els.generateLabel.textContent = 'In line…';
+			els.generateLabel.textContent = ft('forge.ui.in_line', 'In line…');
 			const outcome = await lineWaiter.wait(err.line);
 			if (outcome === 'left' || pollAbort) return null;
 			key = newIdempotencyKey();
@@ -3842,11 +4001,11 @@ function appendModlyEngineButtons() {
 		const pill = document.createElement('span');
 		pill.className = 'eng-free eng-local';
 		pill.setAttribute('aria-hidden', 'true');
-		pill.textContent = 'Your GPU, free';
+		pill.textContent = ft('forge.ui.modly_pill', 'Your GPU, free');
 		btn.append(name, ' ', pill);
-		const vram = m.vramGb ? ` · needs about ${m.vramGb} GB of graphics memory` : '';
-		btn.title = `${m.name}: runs in Modly on your own graphics card, free${vram}`;
-		btn.setAttribute('aria-label', `${m.name}, runs on your GPU, free`);
+		const vram = m.vramGb ? ` · ${modlyVram(m.vramGb)}` : '';
+		btn.title = `${ft('forge.ui.modly_btn_title', '{{name}}: runs in Modly on your own graphics card, free', { name: m.name })}${vram}`;
+		btn.setAttribute('aria-label', ft('forge.ui.modly_btn_arialabel', '{{name}}, runs on your GPU, free', { name: m.name }));
 		btn.setAttribute('aria-pressed', String(id === selectedEngine.backend));
 		els.engine.appendChild(btn);
 		ids.push(id);
@@ -3890,15 +4049,20 @@ function onModlyChange(state) {
 	updateEstimate();
 }
 
+// "needs about 8 GB of graphics memory", with the figure in the reader's digits.
+function modlyVram(gb) {
+	return ft('forge.ui.modly_vram', 'needs about {{gb}} GB of graphics memory', { gb: formatNumber(Number(gb)) });
+}
+
 function renderModlyEstimate() {
 	const model = modly?.modelById(selectedEngine.modelId);
 	const parts = [
-		'<strong>Your GPU</strong>',
-		'<span class="est-free">Free</span>',
-		'runs in Modly on this computer',
-		'builds from your first photo',
+		`<strong>${ft('forge.ui.modly_est_gpu', 'Your GPU')}</strong>`,
+		`<span class="est-free">${ft('forge.ui.modly_est_free', 'Free')}</span>`,
+		ft('forge.ui.modly_est_runs', 'runs in Modly on this computer'),
+		ft('forge.ui.modly_est_first_photo', 'builds from your first photo'),
 	];
-	if (model?.vramGb) parts.push(`needs about ${Number(model.vramGb)} GB of graphics memory`);
+	if (model?.vramGb) parts.push(modlyVram(model.vramGb));
 	els.estimate.innerHTML = parts.join(' · ');
 }
 
@@ -3907,9 +4071,10 @@ function paintModlyProgress(elapsedS) {
 	setIndeterminate(pending);
 	if (els.genProgress) els.genProgress.dataset.over = 'false';
 	if (!pending) setProgress(modlyRun.pct);
-	const strong = document.createElement('strong');
-	strong.textContent = `${elapsedS}s`;
-	els.genMeta.replaceChildren('Elapsed ', strong, pending ? '' : ` · ${modlyRun.pct}%`);
+	els.genMeta.innerHTML = ft('forge.ui.elapsed_html', 'Elapsed <strong>{{time}}</strong>', {
+		time: formatSeconds(elapsedS),
+	});
+	if (!pending) els.genMeta.append(` · ${formatNumber(modlyRun.pct)}%`);
 	if (modlyRun.step) els.genMeta.append(` · ${modlyRun.step}`);
 }
 
@@ -4013,7 +4178,9 @@ async function runModly(modelId) {
 	const views = slots.filter((s) => s.state === 'uploaded' || s.state === 'uploading' || s.state === 'preparing').length;
 	setLaneNote(
 		views > 1
-			? `Modly builds from a single photo, so only your ${VIEW_LABELS[source.index]} view is used.`
+			? ft('forge.ui.modly_single_view', 'Modly builds from a single photo, so only your {{view}} view is used.', {
+					view: viewLabel(source.index),
+				})
 			: '',
 	);
 	// A local run lives in this tab: leaving the page would stop following it.
@@ -4126,14 +4293,20 @@ function offerHostedFallback(err) {
 	const btn = document.createElement('button');
 	btn.type = 'button';
 	btn.className = 'btn btn-ghost';
-	btn.textContent = info?.free ? `Make it on three.ws instead (${label}, free)` : `Make it on three.ws instead (${label})`;
+	btn.textContent = info?.free
+		? ft('forge.ui.hosted_fallback_free', 'Make it on three.ws instead ({{engine}}, free)', { engine: label })
+		: ft('forge.ui.hosted_fallback', 'Make it on three.ws instead ({{engine}})', { engine: label });
 	btn.addEventListener('click', () => {
 		if (selectEngineByBackend(target.backend)) submit();
 	});
 	const note = document.createElement('p');
 	note.className = 'error-lanes__note';
-	note.textContent = `${label} runs on three.ws servers instead of your graphics card, using the same photo.`;
-	els.errorLanes.setAttribute('aria-label', 'Make this model on three.ws instead');
+	note.textContent = ft(
+		'forge.ui.hosted_fallback_note',
+		'{{engine}} runs on three.ws servers instead of your graphics card, using the same photo.',
+		{ engine: label },
+	);
+	els.errorLanes.setAttribute('aria-label', ft('forge.ui.hosted_fallback_arialabel', 'Make this model on three.ws instead'));
 	els.errorLanes.append(btn, note);
 	els.errorLanes.classList.remove('is-hidden');
 }
@@ -4348,9 +4521,9 @@ function collectComposerCfg() {
 	// Sketch mode — one drawing + a required prompt naming what it depicts.
 	if (mode === 'sketch') {
 		if (sketch.state === 'uploading') {
-			els.generateLabel.textContent = 'Waiting for upload…';
+			els.generateLabel.textContent = ft('forge.ui.waiting_upload', 'Waiting for upload…');
 			setTimeout(() => {
-				if (!els.generate.disabled) els.generateLabel.textContent = 'Generate';
+				if (!els.generate.disabled) els.generateLabel.textContent = generateLabelText();
 			}, 1600);
 			return null;
 		}
@@ -4375,9 +4548,9 @@ function collectComposerCfg() {
 
 	// Image / multi-view mode.
 	if (slots.some((s) => s.state === 'uploading' || s.state === 'preparing')) {
-		els.generateLabel.textContent = 'Waiting for uploads…';
+		els.generateLabel.textContent = ft('forge.ui.waiting_uploads', 'Waiting for uploads…');
 		setTimeout(() => {
-			if (!els.generate.disabled) els.generateLabel.textContent = 'Generate';
+			if (!els.generate.disabled) els.generateLabel.textContent = generateLabelText();
 		}, 1600);
 		return null;
 	}
@@ -4453,31 +4626,44 @@ async function payThenGenerate(pay) {
 
 // Wiring ----------------------------------------------------------------------
 
-els.viewer.addEventListener('error', () => {
-	if (els.viewerShell) {
-		els.viewerShell.classList.add('has-load-error');
-		els.viewerShell.classList.remove('is-loading');
-	}
-});
-// Retry a failed GLB fetch in place — a transient network blip on the file (the
-// common cause) shouldn't dead-end at download-only. Clearing then re-setting src
-// on the next frame forces model-viewer to refetch the same URL.
-document.getElementById('viewer-retry')?.addEventListener('click', () => {
-	const src = els.viewer.getAttribute('src');
-	if (!src) return;
-	els.viewerShell?.classList.remove('has-load-error');
-	els.viewerShell?.classList.add('is-loading');
-	els.viewer.setAttribute('src', '');
-	requestAnimationFrame(() => els.viewer.setAttribute('src', src));
-});
-// The GLB finished painting — drop the load skeleton.
-els.viewer.addEventListener('load', () => {
-	els.viewerShell?.classList.remove('is-loading');
-});
+// Load, failure, retry, lost-context and no-WebGL handling for the viewer
+// (src/forge-viewer/viewer-guard.js), then reset view and animation controls
+// (src/forge-viewer/viewer-controls.js).
+if (els.viewerShell) {
+	attachViewerGuard({ viewer: els.viewer, shell: els.viewerShell });
+	attachViewerControls({ viewer: els.viewer, shell: els.viewerShell, reducedMotion: REDUCED_MOTION });
+}
 
 buildSlots();
 buildViewsPips();
 updateViewsCounter();
+
+// /i18n.js fires i18n:change once the first catalog is applied and again on
+// every language switch. Copy this script wrote itself is written again, in
+// the new language, from the same state.
+onLocaleChange(() => {
+	slots.forEach((_, i) => {
+		const slot = slotEl(i);
+		if (slot) labelSlot(slot, i);
+		renderSlot(i);
+	});
+	renderSketchSlot();
+	updateViewsCounter();
+	if (catalog) buildEngineButtons();
+	updateByokRow();
+	updateEstimate();
+	reflectHighButtonAccess();
+	updatePerkLine();
+	if (els.generate.dataset.busy !== '1') {
+		els.generateLabel.textContent = generateLabelText();
+		applyHighGate();
+	}
+	if (els.creationsCount && galleryCreations.length) els.creationsCount.textContent = savedCount(galleryCreations.length);
+	if (lastShownGlb && els.resultLabel.textContent) {
+		els.viewer.setAttribute('alt', ft('forge.ui.viewer_alt_label', '3D model: {{label}}', { label: els.resultLabel.textContent }));
+	}
+	updateRefineButton();
+});
 
 els.modeSwitch.addEventListener('click', (e) => {
 	const btn = e.target.closest('button[data-mode]');
@@ -4784,7 +4970,7 @@ els.download.addEventListener('click', async (e) => {
 	els.download.dataset.stamping = '1';
 	els.download.setAttribute('aria-busy', 'true');
 	const originalText = els.download.textContent;
-	els.download.textContent = 'Preparing…';
+	els.download.textContent = ft('forge.ui.preparing', 'Preparing…');
 	const filename = els.download.getAttribute('download') || 'forge.glb';
 	try {
 		if (currentCreationId) {

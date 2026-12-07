@@ -37,6 +37,9 @@ import { createTabTitle } from '../forge-tab-title.js';
 import { announcePolite } from '../forge-sr.js';
 import { createLineWaiter } from '../forge-line-wait.js';
 import { submitRefusal } from '../forge-submit-refusal.js';
+import { generateLabelText } from '../forge-i18n.js';
+import { attachViewerGuard, noteViewerModel } from '../forge-viewer/viewer-guard.js';
+import { attachViewerControls, homePolarFor } from '../forge-viewer/viewer-controls.js';
 import { promptFromQuery } from '../forge-entry-handoff.js';
 import { PAGE_DEFAULT_ENGINE, PAGE_DEFAULT_TIER, PAGE_DEFAULT_ASPECT, controlStateFor, honoredRequest } from '../forge-control-state.js';
 ensureStateKitStyles();
@@ -79,7 +82,12 @@ const els = {
 	prompt: document.getElementById('prompt'),
 	aspect: document.getElementById('aspect'),
 	generate: document.getElementById('generate'),
-	generateLabel: document.getElementById('generate-label'),
+	// Looked up on every read: the translation pass replaces the button's markup,
+	// so a node captured once at load would be a detached copy in every locale
+	// but English (tests/forge-i18n-coverage.test.js).
+	get generateLabel() {
+		return document.getElementById('generate-label');
+	},
 	examples: document.getElementById('examples'),
 	stage: document.getElementById('stage'),
 	modeSwitch: document.getElementById('mode-switch'),
@@ -129,7 +137,10 @@ const els = {
 	viewsCounter: document.getElementById('views-counter'),
 	viewsCounterText: document.getElementById('views-counter-text'),
 	viewsPips: document.getElementById('views-pips'),
-	sketchReqTag: document.getElementById('sketch-req-tag'),
+	// Inside the translated sketch hint: looked up on read for the same reason.
+	get sketchReqTag() {
+		return document.getElementById('sketch-req-tag');
+	},
 	generateAnyway: document.getElementById('generate-anyway'),
 	refineLocally: document.getElementById('refine-locally'),
 	errorMessage: document.getElementById('error-message'),
@@ -481,10 +492,14 @@ function stopElapsed() {
 	}
 }
 
+// The button's resting label in the reader's language, read from the
+// translated button markup so a reset never writes English over it.
+const studioGenerateLabel = () => generateLabelText('forge_studio.generate');
+
 function setBusy(busy) {
 	els.generate.dataset.busy = busy ? '1' : '0';
 	els.generate.disabled = busy;
-	els.generateLabel.textContent = busy ? 'Forging…' : 'Generate';
+	els.generateLabel.textContent = busy ? 'Forging…' : studioGenerateLabel();
 	// When returning to idle, re-assert the High-tier $THREE gate (if active) so a
 	// finished/cancelled job doesn't leave the Generate button enabled for a tier
 	// the user can't use.
@@ -860,7 +875,7 @@ function applyHighGate() {
 	els.generate.disabled = locked;
 	els.generate.classList.toggle('is-gated', locked);
 	if (els.generateLabel) {
-		els.generateLabel.textContent = locked ? 'Hold $THREE for High' : 'Generate';
+		els.generateLabel.textContent = locked ? 'Hold $THREE for High' : studioGenerateLabel();
 	}
 }
 
@@ -1836,7 +1851,7 @@ async function playMaterialize(glbUrl) {
 			waitFor: viewerLoaded,
 		});
 		if (seq === revealSeq && end && Number.isFinite(end.azimuthDeg)) {
-			els.viewer.cameraOrbit = `${end.azimuthDeg.toFixed(1)}deg ${end.polarDeg.toFixed(1)}deg auto`;
+			els.viewer.cameraOrbit = `${end.azimuthDeg.toFixed(1)}deg ${homePolarFor(els.viewer, end.polarDeg).toFixed(1)}deg auto`;
 		}
 	} catch {
 		// The standing viewer is the fallback — nothing to surface.
@@ -1863,7 +1878,7 @@ function updateRefineButton() {
 	}
 }
 
-function showResult(glbUrl, label, meta, { autoSaved = false } = {}) {
+function showResult(glbUrl, label, meta, { autoSaved = false, posterUrl = null } = {}) {
 	stopElapsed();
 	resetVerdict();
 	resetCategoryPicker();
@@ -1879,7 +1894,9 @@ function showResult(glbUrl, label, meta, { autoSaved = false } = {}) {
 	// only rewrites GET/HEAD bodies), so the raw r2.dev URL arrives here and the
 	// preview dead-ends on CORS. No-op in production. Everything downstream
 	// (download, share, segment, refine) keeps the canonical public URL.
-	els.viewer.setAttribute('src', resolveDevR2Url(glbUrl));
+	const viewerSrc = resolveDevR2Url(glbUrl);
+	noteViewerModel(els.viewer, { src: viewerSrc, downloadUrl: viewerSrc, posterUrl });
+	els.viewer.setAttribute('src', viewerSrc);
 	els.viewer.setAttribute('alt', `3D model: ${label}`);
 	// A turntable that never stops is the motion prefers-reduced-motion exists to
 	// silence. camera-controls stays, so the model is still inspectable by drag,
@@ -2145,13 +2162,18 @@ function removeCreationFromGallery(id, cell) {
 function openCreation(c, { scroll = true } = {}) {
 	currentCreationId = c.id;
 	lastJob = { prompt: c.prompt || '', imageUrls: [] };
-	showResult(c.glb_url, c.prompt || 'Forged model', {
-		views_used: c.views_used,
-		multiview: c.multiview,
-		backend: c.backend,
-		tier: c.tier,
-		path: c.path,
-	});
+	showResult(
+		c.glb_url,
+		c.prompt || 'Forged model',
+		{
+			views_used: c.views_used,
+			multiview: c.multiview,
+			backend: c.backend,
+			tier: c.tier,
+			path: c.path,
+		},
+		{ posterUrl: /^https?:\/\//i.test(c.preview_image_url || '') ? c.preview_image_url : null },
+	);
 	if (els.verdict) {
 		for (const b of els.verdict.querySelectorAll('button')) {
 			b.setAttribute('aria-pressed', String(b.dataset.outcome === c.outcome));
@@ -2716,7 +2738,7 @@ function collectComposerCfg() {
 		if (sketch.state === 'uploading') {
 			els.generateLabel.textContent = 'Waiting for upload…';
 			setTimeout(() => {
-				if (!els.generate.disabled) els.generateLabel.textContent = 'Generate';
+				if (!els.generate.disabled) els.generateLabel.textContent = studioGenerateLabel();
 			}, 1600);
 			return null;
 		}
@@ -2743,7 +2765,7 @@ function collectComposerCfg() {
 	if (slots.some((s) => s.state === 'uploading')) {
 		els.generateLabel.textContent = 'Waiting for uploads…';
 		setTimeout(() => {
-			if (!els.generate.disabled) els.generateLabel.textContent = 'Generate';
+			if (!els.generate.disabled) els.generateLabel.textContent = studioGenerateLabel();
 		}, 1600);
 		return null;
 	}
@@ -2803,27 +2825,13 @@ async function payThenGenerate(pay) {
 
 // Wiring ----------------------------------------------------------------------
 
-els.viewer.addEventListener('error', () => {
-	if (els.viewerShell) {
-		els.viewerShell.classList.add('has-load-error');
-		els.viewerShell.classList.remove('is-loading');
-	}
-});
-// Retry a failed GLB fetch in place — a transient network blip on the file (the
-// common cause) shouldn't dead-end at download-only. Clearing then re-setting src
-// on the next frame forces model-viewer to refetch the same URL.
-document.getElementById('viewer-retry')?.addEventListener('click', () => {
-	const src = els.viewer.getAttribute('src');
-	if (!src) return;
-	els.viewerShell?.classList.remove('has-load-error');
-	els.viewerShell?.classList.add('is-loading');
-	els.viewer.setAttribute('src', '');
-	requestAnimationFrame(() => els.viewer.setAttribute('src', src));
-});
-// The GLB finished painting — drop the load skeleton.
-els.viewer.addEventListener('load', () => {
-	els.viewerShell?.classList.remove('is-loading');
-});
+// Load, failure, retry, lost-context and no-WebGL handling for the viewer
+// (src/forge-viewer/viewer-guard.js), then reset view and animation controls
+// (src/forge-viewer/viewer-controls.js).
+if (els.viewerShell) {
+	attachViewerGuard({ viewer: els.viewer, shell: els.viewerShell });
+	attachViewerControls({ viewer: els.viewer, shell: els.viewerShell, reducedMotion: REDUCED_MOTION });
+}
 
 buildSlots();
 buildViewsPips();
