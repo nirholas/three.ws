@@ -9,15 +9,23 @@
  * spending a generation: it answers /api/forge inside the browser with the exact
  * response shapes api/forge.js sends (page.route, test instrumentation only, the
  * product code is untouched), and lets every other call reach the real API
- * through the dev server's proxy.
+ * through the dev server's proxy. The editing tools on the finished model
+ * (Stylize, Split into parts, Optimize, Rig) get their own states the same way:
+ * each starts from the finished screen, presses the tool's control, and has the
+ * tool's endpoint answered with working, done, failed, throttled or a status
+ * check that keeps failing.
+ *
+ * The cookie banner is pre-answered (analytics denied) for every state except
+ * the first visit, so it does not cover the stage in the other screenshots.
  *
  * Per state and width it records:
  *   - a screenshot of the stage, scrolled into view
  *   - console errors and warnings, uncaught page errors, failed requests
  *   - cumulative layout shift since the page loaded (unexpected jumps only)
- *   - for the states marked `audit`: every visible control that has no visible
- *     :hover or :focus-visible change (forced through the DevTools protocol, so
- *     it reads the real cascade, inline <style> included)
+ *   - for the states marked `audit`, at the first width only: every visible
+ *     control that has no visible :hover or :focus-visible change (forced through
+ *     the DevTools protocol with transitions settled, so it reads the real
+ *     cascade, inline <style> included)
  *
  * Safety: any POST to a generation or editing endpoint that a state did not
  * answer itself is aborted, so a bug in this script can never start a real job
@@ -27,6 +35,7 @@
  *   npx vite --port 4160 --strictPort &                 # the dev server (any port)
  *   node scripts/forge-state-gallery.mjs                 # every state, 1440 and 390 wide
  *   node scripts/forge-state-gallery.mjs --base http://localhost:4160 --out /tmp/forge-states
+ *   node scripts/forge-state-gallery.mjs --base https://three.ws   # the live build
  *   node scripts/forge-state-gallery.mjs --only throttled-account,finished
  *   node scripts/forge-state-gallery.mjs --list          # print the state ids and exit
  *   node scripts/forge-state-gallery.mjs --headed
@@ -431,7 +440,206 @@ const STATES = [
 			),
 		shot: '#stage',
 	},
+	...toolStates(),
 ];
+
+// ── Editing tools ───────────────────────────────────────────────────────────
+//
+// Each tool works on the finished model, so its states start from the finished
+// screen and then press the tool's own control. The tool endpoints are answered
+// with the shapes api/forge-stylize.js, api/forge-segment.js, api/forge-remesh.js
+// and the rig action of api/forge.js send. A tool state never reaches the real
+// worker (the POST guard below aborts anything not answered here), so the shared
+// editing budget is untouched.
+
+function toolStates() {
+	const FINISHED = {
+		post: () => json(200, queuedSubmit({ status: 'running' })),
+		poll: () => json(200, poll('done', { glb_url: FEED_MODEL, tier: 'standard', path: 'text' })),
+	};
+	const TOOL_JOB = 'gallery-tool-0001';
+	const accepted = (extra = {}) => json(202, { job_id: TOOL_JOB, status: 'queued', ...extra });
+	const toolPoll = (status, extra = {}) => json(200, { job_id: TOOL_JOB, status, ...extra });
+	const finishThen = async (page, act) => {
+		await typePromptAndGenerate(page);
+		await waitForFinished(page);
+		await act(page);
+	};
+	const statusHas = (sel, kind) => async (page) =>
+		page.waitForFunction(
+			([s, k]) => {
+				const el = document.querySelector(s);
+				return el && el.textContent.trim() && (!k || el.dataset.kind === k);
+			},
+			[sel, kind],
+			{ timeout: 60_000 },
+		);
+	const openStylize = (page) => page.click('#stylize-panel .stylize-card');
+	const openSegment = async (page) => {
+		await page.click('.segmentp-toggle');
+		await page.click('.segmentp .seg-run');
+	};
+	const openOptimize = async (page) => {
+		await page.click('.optimize-toggle');
+		await page.click('.optimize .opt-run');
+	};
+	const pressRig = (page) => page.click('#forge-rig-btn');
+	const rigJob = (pollBody) => ({
+		...FINISHED,
+		rig: () => json(202, { job_id: TOOL_JOB, status: 'queued', backend: 'rig' }),
+		rigPoll: () => json(200, pollBody),
+	});
+	return [
+		{
+			id: 'tool-stylize-working',
+			label: 'Stylize: working',
+			auth: true,
+			forge: FINISHED,
+			tools: { '/api/forge-stylize': { post: () => accepted(), poll: () => toolPoll('running') } },
+			drive: (page) => finishThen(page, openStylize),
+			ready: statusHas('#stylize-status', 'busy'),
+			shot: '#stylize-panel',
+			audit: true,
+		},
+		{
+			id: 'tool-stylize-done',
+			label: 'Stylize: done',
+			auth: true,
+			forge: FINISHED,
+			tools: {
+				'/api/forge-stylize': {
+					post: () => accepted(),
+					poll: () => toolPoll('done', { result_url: FEED_MODEL, face_count: 4096 }),
+				},
+			},
+			drive: (page) => finishThen(page, openStylize),
+			ready: statusHas('#stylize-status', 'done'),
+			shot: '#stylize-panel',
+		},
+		{
+			id: 'tool-stylize-failed',
+			label: 'Stylize: failed on the worker',
+			auth: true,
+			forge: FINISHED,
+			tools: {
+				'/api/forge-stylize': {
+					post: () => accepted(),
+					poll: () => toolPoll('failed', { error: 'The stylize worker could not read this mesh.' }),
+				},
+			},
+			drive: (page) => finishThen(page, openStylize),
+			ready: statusHas('#stylize-status', 'error'),
+			shot: '#stylize-panel',
+		},
+		{
+			id: 'tool-stylize-throttled',
+			label: 'Stylize: hourly editing budget used up',
+			auth: true,
+			expected: [429],
+			forge: FINISHED,
+			tools: {
+				'/api/forge-stylize': {
+					post: () =>
+						json(
+							429,
+							{ error: 'rate_limited', message: 'Editing tools are limited to 30 calls an hour.', retry_after: 1800 },
+							{ 'retry-after': '1800' },
+						),
+				},
+			},
+			drive: (page) => finishThen(page, openStylize),
+			ready: statusHas('#stylize-status', 'error'),
+			shot: '#stylize-panel',
+		},
+		{
+			id: 'tool-segment-working',
+			label: 'Split into parts: working',
+			auth: true,
+			forge: FINISHED,
+			tools: { '/api/forge-segment': { post: () => accepted(), poll: () => toolPoll('running') } },
+			drive: (page) => finishThen(page, openSegment),
+			ready: statusHas('.segmentp .seg-status', 'busy'),
+			shot: '.segmentp',
+			audit: true,
+		},
+		{
+			id: 'tool-segment-failed',
+			label: 'Split into parts: failed on the worker',
+			auth: true,
+			forge: FINISHED,
+			tools: { '/api/forge-segment': { post: () => accepted(), poll: () => toolPoll('failed', { error: 'segment_failed' }) } },
+			drive: (page) => finishThen(page, openSegment),
+			ready: statusHas('.segmentp .seg-status', 'error'),
+			shot: '.segmentp',
+		},
+		{
+			id: 'tool-optimize-working',
+			label: 'Optimize: working',
+			auth: true,
+			forge: FINISHED,
+			tools: { '/api/forge-remesh': { post: () => accepted(), poll: () => toolPoll('running') } },
+			drive: (page) => finishThen(page, openOptimize),
+			ready: async (page) =>
+				page.waitForFunction(() => /Optimizing topology/.test(document.querySelector('.optimize .opt-status')?.textContent || ''), null, {
+					timeout: 60_000,
+				}),
+			shot: '.optimize',
+			audit: true,
+		},
+		{
+			id: 'tool-optimize-failed',
+			label: 'Optimize: failed on the worker',
+			auth: true,
+			forge: FINISHED,
+			tools: { '/api/forge-remesh': { post: () => accepted(), poll: () => toolPoll('failed', { error: 'remesh_failed' }) } },
+			drive: (page) => finishThen(page, openOptimize),
+			ready: statusHas('.optimize .opt-status', 'error'),
+			shot: '.optimize',
+		},
+		{
+			id: 'tool-optimize-status-error',
+			label: 'Optimize: the status check keeps answering an error',
+			auth: true,
+			expected: [502],
+			forge: FINISHED,
+			tools: { '/api/forge-remesh': { post: () => accepted(), poll: () => json(502, { error: 'remesh_status_failed' }) } },
+			drive: (page) => finishThen(page, openOptimize),
+			// Three status checks, 2.5 seconds apart, then read what the panel says.
+			ready: (page) => page.waitForTimeout(9_000),
+			shot: '.optimize',
+		},
+		{
+			id: 'tool-rig-working',
+			label: 'Rig: working',
+			auth: true,
+			forge: rigJob({ status: 'running', backend: 'rig' }),
+			drive: (page) => finishThen(page, pressRig),
+			ready: async (page) => page.waitForSelector('#forge-rig-btn[data-state="working"]', { timeout: 60_000 }),
+			shot: '#forge-rig-btn',
+			audit: true,
+		},
+		{
+			id: 'tool-rig-failed',
+			label: 'Rig: failed on the rigger',
+			auth: true,
+			forge: rigJob({ status: 'failed', error: 'rig_failed', backend: 'rig' }),
+			drive: (page) => finishThen(page, pressRig),
+			ready: async (page) => page.waitForSelector('#forge-rig-btn[data-state="failed"]', { timeout: 60_000 }),
+			shot: '#forge-rig-btn',
+		},
+	];
+}
+
+async function waitForFinished(page) {
+	await page.waitForFunction(
+		() => {
+			const s = document.getElementById('viewer-skeleton');
+			return !document.getElementById('state-result')?.classList.contains('is-hidden') && s && getComputedStyle(s).opacity === '0';
+		},
+		null,
+		{ timeout: 240_000 },
+	);
+}
 
 // ── Instrumentation ─────────────────────────────────────────────────────────
 
@@ -480,74 +688,65 @@ function classifyConsole(msg) {
 // forced :hover or :focus-visible. Compares the element and its first few
 // descendants, because many controls style an icon or label on hover.
 async function auditInteractiveStates(page) {
+	// A control that eases into its hover look still reads its base value the
+	// instant the state is forced, which would report a gap that is not there.
+	// Settle every transition and animation first so the forced value is final.
+	await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' });
+	const sel =
+		'.forge-main button:not([disabled]), .forge-main a[href], .forge-main summary, .forge-main [role="button"], .forge-main [role="tab"], .forge-main input[type="checkbox"], .forge-main select';
+	// One in-page pass reads every control (and its first few descendants) at once:
+	// a round trip per control and property is minutes on a loaded machine.
+	const snapshotAll = () =>
+		page.evaluate((sel) => {
+			const props = ['background-color', 'background-image', 'color', 'border-top-color', 'border-bottom-color', 'box-shadow', 'outline-style', 'outline-color', 'text-decoration-line', 'opacity', 'transform', 'filter', 'fill', 'stroke'];
+			return [...document.querySelectorAll(sel)].map((el) => {
+				const r = el.getBoundingClientRect();
+				const cs = getComputedStyle(el);
+				const shown = r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && !el.closest('[hidden], .is-hidden');
+				const look = [el, ...[...el.querySelectorAll('*')].slice(0, 4)]
+					.map((n) => {
+						const c = getComputedStyle(n);
+						return props.map((p) => c.getPropertyValue(p)).join('|');
+					})
+					.join('||');
+				const label = (el.getAttribute('aria-label') || el.textContent || el.id || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+				const name = el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.classList.length ? '.' + [...el.classList].slice(0, 2).join('.') : '');
+				return { shown, look, label, name };
+			});
+		}, sel);
+	const base = await snapshotAll();
 	const cdp = await page.context().newCDPSession(page);
 	await cdp.send('DOM.enable');
 	await cdp.send('CSS.enable');
-	const props = [
-		'background-color',
-		'background-image',
-		'color',
-		'border-top-color',
-		'border-bottom-color',
-		'box-shadow',
-		'outline-style',
-		'outline-color',
-		'text-decoration-line',
-		'opacity',
-		'transform',
-		'filter',
-		'fill',
-		'stroke',
-	];
 	const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
-	const sel =
-		'.forge-main button:not([disabled]), .forge-main a[href], .forge-main summary, .forge-main [role="button"], .forge-main [role="tab"], .forge-main input[type="checkbox"], .forge-main select';
+	// DOM.querySelectorAll returns document order, the same order as the page's own.
 	const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: sel });
-	const gaps = [];
-	const snapshot = async (nodeId) => {
-		const out = [];
-		const ids = [nodeId];
-		try {
-			const { nodeIds: kids } = await cdp.send('DOM.querySelectorAll', { nodeId, selector: '*' });
-			ids.push(...kids.slice(0, 4));
-		} catch {}
-		for (const id of ids) {
-			try {
-				const { computedStyle } = await cdp.send('CSS.getComputedStyleForNode', { nodeId: id });
-				const m = Object.fromEntries(computedStyle.map((p) => [p.name, p.value]));
-				out.push(props.map((p) => m[p]).join('|'));
-			} catch {}
-		}
-		return out.join('||');
-	};
-	for (const nodeId of nodeIds) {
-		const { object } = await cdp.send('DOM.resolveNode', { nodeId });
-		const { result } = await cdp.send('Runtime.callFunctionOn', {
-			objectId: object.objectId,
-			returnByValue: true,
-			functionDeclaration: `function () {
-				const r = this.getBoundingClientRect();
-				const cs = getComputedStyle(this);
-				const shown = r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && !this.closest('[hidden], .is-hidden');
-				const label = (this.getAttribute('aria-label') || this.textContent || this.id || '').trim().replace(/\\s+/g, ' ').slice(0, 40);
-				const name = this.tagName.toLowerCase() + (this.id ? '#' + this.id : '') + (this.classList.length ? '.' + [...this.classList].slice(0, 2).join('.') : '');
-				return { shown, label, name };
-			}`,
-		});
-		const info = result.value;
-		if (!info?.shown) continue;
-		const base = await snapshot(nodeId);
-		const missing = [];
-		for (const state of ['hover', 'focus-visible']) {
+	const shown = nodeIds.map((id, i) => [id, i]).filter(([, i]) => base[i]?.shown);
+	const missing = new Map();
+	for (const state of ['hover', 'focus-visible']) {
+		// Forced one control at a time: forcing them all at once would let a hovered
+		// ancestor control lend its look to a nested one.
+		for (const [nodeId, i] of shown) {
 			await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [state] });
-			const forced = await snapshot(nodeId);
+			const look = await page.evaluate(
+				({ sel, i }) => {
+					const props = ['background-color', 'background-image', 'color', 'border-top-color', 'border-bottom-color', 'box-shadow', 'outline-style', 'outline-color', 'text-decoration-line', 'opacity', 'transform', 'filter', 'fill', 'stroke'];
+					const el = document.querySelectorAll(sel)[i];
+					return [el, ...[...el.querySelectorAll('*')].slice(0, 4)]
+						.map((n) => {
+							const c = getComputedStyle(n);
+							return props.map((p) => c.getPropertyValue(p)).join('|');
+						})
+						.join('||');
+				},
+				{ sel, i },
+			);
 			await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] });
-			if (forced === base) missing.push(state);
+			if (look === base[i].look) missing.set(i, [...(missing.get(i) || []), state]);
 		}
-		if (missing.length) gaps.push({ control: info.name, label: info.label, missing });
 	}
 	await cdp.detach();
-	return gaps;
+	return [...missing].map(([i, states]) => ({ control: base[i].name, label: base[i].label, missing: states }));
 }
 
 // ── Runner ──────────────────────────────────────────────────────────────────
@@ -569,6 +768,16 @@ async function runState(browser, state, width, cookieHeader) {
 		...(state.auth && BASE.startsWith('https://three.ws') && existsSync(AUTH_STATE) ? { storageState: AUTH_STATE } : {}),
 	});
 	await ctx.addInitScript(CLS_INIT);
+	// The cookie banner is its own designed state (src/shared/cookie-consent.js)
+	// and would cover the bottom of every screen here, so it is answered (no
+	// analytics) before the page loads. The first-visit state keeps it.
+	if (state.id !== 'first-visit-signed-out') {
+		await ctx.addInitScript(() => {
+			try {
+				localStorage.setItem('threews:cookie-consent', JSON.stringify({ analytics: 'denied', ts: new Date().toISOString(), v: 1 }));
+			} catch {}
+		});
+	}
 	const page = await ctx.newPage();
 	const record = { state: state.id, label: state.label, width, console: [], pageErrors: [], failed: [], expectedHttp: [] };
 
@@ -625,6 +834,14 @@ async function runState(browser, state, width, cookieHeader) {
 			const req = route.request();
 			const u = new URL(req.url());
 			if (u.pathname !== '/api/forge') return route.fallback();
+			// The rig action shares /api/forge with generation: its own submit and its
+			// own job id keep the two apart.
+			if (req.method() === 'POST' && u.searchParams.get('action') === 'rig' && state.forge.rig) {
+				return route.fulfill(state.forge.rig(req));
+			}
+			if (req.method() === 'GET' && u.searchParams.get('job') === 'gallery-tool-0001' && state.forge.rigPoll) {
+				return route.fulfill(state.forge.rigPoll(req));
+			}
 			if (req.method() === 'POST' && state.forge.post) {
 				if (state.forge.post === 'hang') return; // the request stays open: the submitting state
 				return route.fulfill(state.forge.post(req));
@@ -632,6 +849,17 @@ async function runState(browser, state, width, cookieHeader) {
 			if (req.method() === 'GET' && u.searchParams.has('job') && state.forge.poll) {
 				return route.fulfill(state.forge.poll(req));
 			}
+			return route.fallback();
+		});
+	}
+
+	for (const [path, answers] of Object.entries(state.tools || {})) {
+		await page.route(`**${path}*`, async (route) => {
+			const req = route.request();
+			const u = new URL(req.url());
+			if (u.pathname !== path) return route.fallback();
+			if (req.method() === 'POST' && answers.post) return route.fulfill(answers.post(req));
+			if (req.method() === 'GET' && u.searchParams.has('job') && answers.poll) return route.fulfill(answers.poll(req));
 			return route.fallback();
 		});
 	}
@@ -687,7 +915,8 @@ async function runState(browser, state, width, cookieHeader) {
 	const g = await page.evaluate(() => window.__gallery).catch(() => null);
 	record.cls = g ? Math.round(g.cls * 1000) / 1000 : null;
 	record.shifts = g?.shifts || [];
-	if (state.audit && reached) {
+	// Hover and focus styles do not depend on the viewport, so audit once per state.
+	if (state.audit && reached && width === WIDTHS[0]) {
 		record.interactiveGaps = await auditInteractiveStates(page).catch((err) => [{ control: 'audit', label: String(err.message), missing: [] }]);
 	}
 	record.reached = reached;
