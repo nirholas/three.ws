@@ -1,11 +1,21 @@
 {
-	"generated_at": "2026-12-07T05:06:06.978Z",
+	"generated_at": "2026-12-07T05:13:18.538Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
 	"entries": [
+		{
+			"date": "2026-12-07",
+			"type": "update",
+			"title": "A motion with Loop off can be played again in Pose Studio",
+			"summary": "In Pose Studio, a motion you generated from a description (or any preset) with Loop turned off now stops cleanly on its last frame and the button switches to Play. Pressing Play runs it again from the start. Before, the button kept showing Pause and the figure stayed frozen until you generated the motion again.",
+			"link": "/pose",
+			"tags": [
+				"fix"
+			]
+		},
 		{
 			"date": "2026-12-07",
 			"type": "update",
@@ -30831,7 +30841,7 @@
 		{
 			"date": "2026-07-18",
 			"type": "launch",
-			"title": "Docs · Forge (text & image to 3D)",
+			"title": "Docs · Forge: AI 3D Model Generator",
 			"summary": "How the Forge turns a text prompt, photos, or a sketch into a downloadable textured 3D model (GLB): the free-first engine grid with live health status, input modes, output formats, job resume, and background generation.",
 			"link": "/docs/forge",
 			"tags": [
@@ -49381,7 +49391,7 @@
 		{
 			"date": "2026-06-05",
 			"type": "launch",
-			"title": "Forge: Text & Image to 3D Models",
+			"title": "Forge Features: Turn Text or a Photo into a 3D Model",
 			"summary": "Type a description or upload photos, and get a downloadable textured 3D model (GLB). Multiple self-hosted engines, from fast drafts to PBR realism.",
 			"link": "/features/forge",
 			"tags": [

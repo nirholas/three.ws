@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-07",
+			"title": "A motion with Loop off can be played again in Pose Studio",
+			"summary": "In Pose Studio, a motion you generated from a description (or any preset) with Loop turned off now stops cleanly on its last frame and the button switches to Play. Pressing Play runs it again from the start. Before, the button kept showing Pause and the figure stayed frozen until you generated the motion again.",
+			"tags": [
+				"fix"
+			],
+			"link": "/pose"
+		},
+		{
+			"date": "2026-12-07",
 			"title": "Talking avatars keep moving their mouths when NVIDIA's face animation is down",
 			"summary": "When NVIDIA Audio2Face fails, times out or sends back an unusable animation, the avatar no longer goes quiet or freezes: it still speaks, and its mouth follows the voice using a simpler animation worked out from the audio itself. A face animation is never allowed to hold up speech for long, and after repeated failures the service is skipped for a short while and then tried again. Bad audio (the wrong format, too long, an odd sample rate) now gets a clear message saying what to send instead.",
 			"tags": [

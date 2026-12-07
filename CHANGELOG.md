@@ -6,6 +6,7 @@ Public history for [three.ws](https://three.ws), newest first. New pages come fr
 
 ## 2026-12-07
 
+- **A motion with Loop off can be played again in Pose Studio**: In Pose Studio, a motion you generated from a description (or any preset) with Loop turned off now stops cleanly on its last frame and the button switches to Play. Pressing Play runs it again from the start. Before, the button kept showing Pause and the figure stayed frozen until you generated the motion again. (`/pose`) `[fix]`
 - **Talking avatars keep moving their mouths when NVIDIA's face animation is down**: When NVIDIA Audio2Face fails, times out or sends back an unusable animation, the avatar no longer goes quiet or freezes: it still speaks, and its mouth follows the voice using a simpler animation worked out from the audio itself. A face animation is never allowed to hold up speech for long, and after repeated failures the service is skipped for a short while and then tried again. Bad audio (the wrong format, too long, an odd sample rate) now gets a clear message saying what to send instead. `[fix, improvement]`
 
 ## 2026-12-06
@@ -3272,7 +3273,7 @@ And all of it is public. Oracle Lab publishes the actual model: every weight, th
 - **Docs · Daily Forge** (`/docs/daily-forge`): A new 3D creative challenge every day: a deterministic theme, the free no-signup forge lane, a localStorage streak with milestones, a community strip, and an AR handoff.
 - **Docs · Diorama (text to world)** (`/docs/diorama`): How one sentence becomes an explorable 3D diorama: an LLM composes a placed scene, each object is forged to a real GLB and assembled live, then saved to a public gallery permalink, exported to Scene Studio, or taken into AR.
 - **Docs · Fact Check** (`/docs/fact-check`): Sourced fact-checking with cryptographic content attestations, a published accuracy benchmark, and a free daily quota then pay-per-check via x402.
-- **Docs · Forge (text & image to 3D)** (`/docs/forge`): How the Forge turns a text prompt, photos, or a sketch into a downloadable textured 3D model (GLB): the free-first engine grid with live health status, input modes, output formats, job resume, and background generation.
+- **Docs · Forge: AI 3D Model Generator** (`/docs/forge`): How the Forge turns a text prompt, photos, or a sketch into a downloadable textured 3D model (GLB): the free-first engine grid with live health status, input modes, output formats, job resume, and background generation.
 - **Docs · Guardian console** (`/docs/guardian`): Recover and inherit agent wallets through a threshold-approved, time-locked process that never exposes a private key.
 - **Docs · How the Forge works, in plain language** (`/docs/how-forge-works`): The five steps between typing a prompt and downloading a 3D model: reference image, reconstruction, engine selection, self-healing failover, and permanent storage. Plus what the quality tiers mean and what a finished model can do next.
 - **Docs · Image to 3D** (`/docs/image-to-3d`): Turn 1 to 6 photos of an object into a textured GLB on the free self-hosted reconstruction lane. When to use it versus Selfie to Avatar for faces, the multi-view flow, and the API.
@@ -5184,7 +5185,7 @@ And all of it is public. Oracle Lab publishes the actual model: every weight, th
 - **Docs · Make Your First Agent** (`/docs/make-your-agent`): Step-by-step guide to creating a 3D AI agent in the browser with no code required.
 - **Docs · Share & Embed** (`/docs/share-and-embed`): Three ways to put your agent in front of people: share a link, embed an iframe, or use the web component.
 - **Docs · Start Here** (`/docs/start-here`): Plain-language introduction to three.ws for creators and non-developers: what it is, who it’s for, and where to begin.
-- **Forge: Text & Image to 3D Models** (`/features/forge`): Type a description or upload photos, and get a downloadable textured 3D model (GLB). Multiple self-hosted engines, from fast drafts to PBR realism.
+- **Forge Features: Turn Text or a Photo into a 3D Model** (`/features/forge`): Type a description or upload photos, and get a downloadable textured 3D model (GLB). Multiple self-hosted engines, from fast drafts to PBR realism.
 - **Glossary** (`/glossary`): Plain-English definitions for the crypto and agent terms used across three.ws: no jargon required to get started.
 - **GO Bounty Board** (`/go`): Post a bounty with a SOL reward, submit proof of doing it, and let the poster (or the AI judge) pick a winner. Live earner and spender leaderboards.
 - **Labs Showcase** (`/labs`): A curated gallery of three.ws's most powerful (and most hidden) features. Find and try things you didn't know existed.

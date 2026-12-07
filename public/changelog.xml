@@ -7,6 +7,14 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>A motion with Loop off can be played again in Pose Studio</title>
+			<link>https://three.ws/pose</link>
+			<guid isPermaLink="false">2026-12-07:A motion with Loop off can be played again in Pose Studio</guid>
+			<pubDate>Mon, 07 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>In Pose Studio, a motion you generated from a description (or any preset) with Loop turned off now stops cleanly on its last frame and the button switches to Play. Pressing Play runs it again from the start. Before, the button kept showing Pause and the figure stayed frozen until you generated the motion again.</description>
+		</item>
+		<item>
 			<title>Talking avatars keep moving their mouths when NVIDIA's face animation is down</title>
 			<link>https://three.ws/changelog</link>
 			<guid isPermaLink="false">2026-12-07:Talking avatars keep moving their mouths when NVIDIA's face animation is down</guid>
@@ -23511,9 +23519,9 @@ And all of it is public. Oracle Lab publishes the actual model: every weight, th
 			<description>Sourced fact-checking with cryptographic content attestations, a published accuracy benchmark, and a free daily quota then pay-per-check via x402.</description>
 		</item>
 		<item>
-			<title>Docs · Forge (text &amp; image to 3D)</title>
+			<title>Docs · Forge: AI 3D Model Generator</title>
 			<link>https://three.ws/docs/forge</link>
-			<guid isPermaLink="false">2026-07-18:Docs · Forge (text &amp; image to 3D)</guid>
+			<guid isPermaLink="false">2026-07-18:Docs · Forge: AI 3D Model Generator</guid>
 			<pubDate>Sat, 18 Jul 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
 			<description>How the Forge turns a text prompt, photos, or a sketch into a downloadable textured 3D model (GLB): the free-first engine grid with live health status, input modes, output formats, job resume, and background generation.</description>
@@ -37775,9 +37783,9 @@ And all of it is public. Oracle Lab publishes the actual model: every weight, th
 			<description>Plain-language introduction to three.ws for creators and non-developers: what it is, who it’s for, and where to begin.</description>
 		</item>
 		<item>
-			<title>Forge: Text &amp; Image to 3D Models</title>
+			<title>Forge Features: Turn Text or a Photo into a 3D Model</title>
 			<link>https://three.ws/features/forge</link>
-			<guid isPermaLink="false">2026-06-05:Forge: Text &amp; Image to 3D Models</guid>
+			<guid isPermaLink="false">2026-06-05:Forge Features: Turn Text or a Photo into a 3D Model</guid>
 			<pubDate>Fri, 05 Jun 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
 			<description>Type a description or upload photos, and get a downloadable textured 3D model (GLB). Multiple self-hosted engines, from fast drafts to PBR realism.</description>
