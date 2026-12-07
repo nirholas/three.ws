@@ -46,6 +46,9 @@ const state = {
 	weight: 'unknown',
 	scale: 1,
 	usdzUrl: null,
+	// The model is on screen. <model-viewer> can fire one more progress event
+	// after load, which must not bring the download bar back.
+	loaded: false,
 	ready: false,
 };
 
@@ -256,6 +259,7 @@ function launchLabel(viewer) {
 }
 
 async function onLoaded(viewer, sizePromise) {
+	state.loaded = true;
 	setProgress(null);
 	applyPlacement(viewer);
 	state.bytes = await sizePromise;
@@ -333,7 +337,11 @@ function init() {
 		return;
 	}
 
-	$('ar-title').textContent = title || '3D model';
+	// The heading ships "Loading…" with a data-i18n key; once the page writes
+	// the model's name here the i18n runtime must leave it alone.
+	const heading = $('ar-title');
+	heading.setAttribute('data-i18n-owned', '1');
+	heading.textContent = title || '3D model';
 	document.title = title ? `${title} in AR · three.ws` : 'View in AR · three.ws';
 	if (irlUrl) {
 		const live = $('ar-live-link');
@@ -345,7 +353,7 @@ function init() {
 	const sizePromise = readSize(state.src);
 	viewer.addEventListener('progress', (e) => {
 		const p = e.detail?.totalProgress;
-		if (typeof p !== 'number' || state.ready) return;
+		if (typeof p !== 'number' || state.loaded) return;
 		setProgress(p);
 		setLaunch({ label: `Loading model ${Math.round(p * 100)}%`, disabled: true, busy: true });
 	});
