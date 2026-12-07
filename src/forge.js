@@ -65,6 +65,7 @@ import {
 } from './forge-control-state.js';
 import { rememberFromResponse } from './shared/forge-manage-tokens.js';
 import { signedInForUploads, accountState, renderUploadSignIn, renderCreateSignIn, uploadSignInUrl, UPLOAD_SIGN_IN_SHORT } from './shared/upload-sign-in.js';
+import { showSignInAction, clearSignInAction } from './forge-sign-in-action.js';
 import { forgeAuthHref, installSignInDraftCapture, takeSignInDraft, restoredDraftNote } from './forge-sign-in-return.js';
 import { createThrottlePanel } from './forge-throttle.js';
 import { forgeErrorFromResponse, forgeJobFailedError, announceForgeError, forgeErrorDescriptor, forgeCopyError } from './forge-errors.js';
@@ -3133,7 +3134,10 @@ function showError(message, { allowOverride = false, title = 'Generation failed'
 		// state that reveals it fills it with engine switches, so reset the name.
 		els.errorLanes.setAttribute('aria-label', 'Retry on another engine');
 	}
-	if (els.retry) els.retry.disabled = false;
+	if (els.retry) {
+		els.retry.disabled = false;
+		clearSignInAction(els.retry);
+	}
 	showState('error');
 	// A failure the user cannot see is a hang. On a stacked layout the stage sits
 	// below the fold, so bring it up before moving focus into it.
@@ -3147,15 +3151,15 @@ function showError(message, { allowOverride = false, title = 'Generation failed'
 }
 
 // Making a model needs an account (api/forge.js answers 401 sign_in_required).
-// The stage shows why and a sign-in link that returns here, in place of Retry,
-// which could only be refused again.
+// The stage shows why, and a primary Sign in that returns here takes Retry's
+// place, since Retry could only be refused again.
 function showCreateSignIn() {
 	const sessionEnded = noteSignedOut();
 	showError('', { title: sessionEnded ? 'Your session ended' : 'Sign in to make a 3D model' });
-	if (els.retry) els.retry.disabled = true;
 	const link = renderCreateSignIn(els.errorMessage, { sessionEnded });
+	const action = els.retry ? showSignInAction(els.retry, { href: link.href, label: link.textContent }) : link;
 	const ax = document.activeElement;
-	if (!ax || ax === document.body || ax === els.generate || ax === els.retry) link.focus({ preventScroll: true });
+	if (!ax || ax === document.body || ax === els.generate || ax === els.retry) action.focus({ preventScroll: true });
 }
 
 // ── Account note and sign-in round trip ─────────────────────────────────────
