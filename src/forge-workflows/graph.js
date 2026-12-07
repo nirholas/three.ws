@@ -489,7 +489,7 @@ export function parseWorkflow(input, types) {
 	for (const raw of data.edges) {
 		if (!raw?.from || !raw?.to) continue;
 		if (!ids.has(raw.from.node) || !ids.has(raw.to.node)) continue;
-		const id = typeof raw.id === 'string' && raw.id && !edgeIds.has(raw.id) ? raw.id : makeId('e');
+		const id = typeof raw.id === 'string' && raw.id && raw.id.length <= 80 && !edgeIds.has(raw.id) ? raw.id : makeId('e');
 		edgeIds.add(id);
 		edges.push({
 			id,

@@ -413,6 +413,29 @@ describe('serialization', () => {
 		expect(w.edges).toEqual([]);
 	});
 
+	it('replaces an oversized or non-string link id from a file with a fresh short one', () => {
+		const file = JSON.stringify({
+			kind: WORKFLOW_KIND,
+			version: 1,
+			nodes: [
+				{ id: 'p', type: 'prompt', params: { text: 'a robot' } },
+				{ id: 'g', type: 'generate', params: {} },
+				{ id: 'q', type: 'prompt', params: { text: 'b' } },
+				{ id: 'h', type: 'generate', params: {} },
+			],
+			edges: [
+				{ id: 'e'.repeat(5000), from: { node: 'p', port: 'text' }, to: { node: 'g', port: 'prompt' } },
+				{ id: { evil: true }, from: { node: 'q', port: 'text' }, to: { node: 'h', port: 'prompt' } },
+			],
+		});
+		const w = parseWorkflow(file, T);
+		expect(w.edges).toHaveLength(2);
+		for (const e of w.edges) {
+			expect(typeof e.id).toBe('string');
+			expect(e.id.length).toBeLessThanOrEqual(80);
+		}
+	});
+
 	it('drops unexpected fields from an imported file instead of carrying them into a run', () => {
 		const hostile = JSON.stringify({
 			kind: WORKFLOW_KIND,
