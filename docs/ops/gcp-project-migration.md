@@ -1,4 +1,58 @@
-# Moving three-ws-api to project `three-ws`
+# Moving three-ws-api to project `three-ws`, and back
+
+## 2026-12-07: production is back in `aerial-vehicle-466722-p5`
+
+Project `three-ws` ran out of trial credit on 2026-12-07 and Google disabled its
+billing (`billingEnabled: false`), which stopped its Cloud Run services, its
+load balancer at 136.82.11.20 and its Redis VM. three.ws went dark because DNS
+pointed at that LB. Production moved back to `aerial-vehicle-466722-p5`, the
+project on billing account `01B467-A61905-9A97D2` (the startup credits), where
+the old copy of every piece was still in place:
+
+| Piece | State in `aerial-vehicle-466722-p5` |
+| --- | --- |
+| `three-ws-api` | Ingress reopened to `all` (it had been set to `internal` after the cutover), min 2 instances, 8Gi |
+| `three-ws-multiplayer` | Ingress reopened to `all`; pages point at `wss://three-ws-multiplayer-93741856042.us-central1.run.app` again |
+| LB `three-ws-lb` at **136.68.246.178** | Unchanged since July; cert `three-ws-cert` ACTIVE for both hosts. Geo request headers and the TLS 1.2+ policy `three-ws-tls` added on 2026-12-07 (`check:tls` passes) |
+| Redis | Memorystore `three-ws-redis` behind `three-ws-redis-proxy` and the internal LB at 10.128.15.228 |
+| Crons | One tick job, `three-ws-scheduler-tick`, created 2026-12-07. The 189 per-cron `cron--*` jobs stay PAUSED |
+| DB backup | `db-backup-daily` updated to build in this project and resumed |
+| Deploy defaults | Every deploy and operator script defaults to this project again; `_RUN_MEMORY` defaults to 8Gi |
+
+DNS: the `@` and `www` A records go back to 136.68.246.178 with
+[dns-plans/three.ws.rollback.json](dns-plans/three.ws.rollback.json):
+`node scripts/namecheap-dns.mjs apply docs/ops/dns-plans/three.ws.rollback.json --dry-run`,
+then without `--dry-run` (needs `NAMECHEAP_API_USER` / `NAMECHEAP_API_KEY` and a
+whitelisted IP), or edit the two A records by hand in Namecheap (Advanced DNS).
+Leave the `_acme-challenge` CNAMEs in place; they are harmless.
+
+### What is still stranded in `three-ws`
+
+Nothing serves from it, but its Cloud KMS keys still wrap data in Neon, measured
+2026-12-07:
+
+- `x402_ring_pool.backup_secret` (2,000+ rows) and `x402_fresh_wallets.backup_secret`
+  (5,000+ rows) were rotated to `projects/three-ws/.../wallet-backup`. These are
+  backup copies; every row's primary copy opens with the env key, so the wallets
+  keep working. Only the second copy is unreachable.
+- `vanity_inventory.secret_ciphertext`: 407 unsold keys (404 available, 3
+  reserved) sealed under the `three-ws` vanity key. The sale flow proves it can
+  decrypt before it settles payment ([api/x402/vanity-premium.js](../../api/x402/vanity-premium.js)),
+  so no buyer is charged for one, but none of them can sell.
+- No custodial secret-box record is sealed under a `three-ws` key.
+
+KMS keys cannot be exported. To get these back, link project `three-ws` to the
+credits billing account (an owner of `three-ws` runs
+`gcloud billing projects link three-ws --billing-account 01B467-A61905-9A97D2`
+after a billing admin of that account grants them Billing Account User), keep
+its Cloud Run, LB and VM stopped so only KMS bills, then re-seal both sets under
+a key in this project: `X402_WALLET_BACKUP_KMS_KEY` back to the
+`x402-wallet-custody/wallet-backup` key here and
+`npm run x402:wallet-custody -- --prod-env --rotate-backup` (dry run, then
+`--apply`), as in [wallet-kms.md](wallet-kms.md). Google deletes the resources
+of a project whose billing stays disabled, so this has a deadline.
+
+## The 2026-11-25 move (historical)
 
 Status as of 2026-11-25. The main site service `three-ws-api` is being moved
 from project `aerial-vehicle-466722-p5` (org 530103279143, account

@@ -31,6 +31,7 @@ It ships as an option first. With `WALLET_KMS_KEY` set and `WALLET_KMS_WRITES` l
 
 - HSM protection level. Symmetric encryption, automatic rotation every 90 days.
 - Destroy hold of 120 days, the maximum. A scheduled destroy of a version can be cancelled for four months before any wallet sealed under it is lost.
+- **2026-12-07: project `three-ws` lost billing and production moved back to `aerial-vehicle-466722-p5`.** Its keys are unreachable until that project is linked to a billing account again, and keys cannot be exported. No secret-box record is sealed under it; the x402 backup copies and the unsold vanity inventory are. Recovery steps: [gcp-project-migration.md](gcp-project-migration.md#what-is-still-stranded-in-three-ws). New keys go in `aerial-vehicle-466722-p5`.
 - Lives in project `three-ws`, not `aerial-vehicle-466722-p5`. The old project's billing account refuses Vertex calls (seen 2026-11-28), and production must not depend on that account for wallet access. KMS IAM is cross-project, so services in the old project use the key directly.
 
 `roles/cloudkms.cryptoKeyEncrypterDecrypter` is granted to exactly these identities:

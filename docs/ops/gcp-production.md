@@ -12,7 +12,8 @@ Related: [server/README.md](../../server/README.md) (the server code itself),
 [docs/ops/gcp-model-workers.md](gcp-model-workers.md) (the 3D model workers,
 which were already on Cloud Run before this migration).
 [docs/ops/gcp-project-migration.md](gcp-project-migration.md) (the 2026-11-25
-move of `three-ws-api` to project `three-ws`, and its cutover checklist).
+move of `three-ws-api` to project `three-ws`, and the 2026-12-07 move back to
+`aerial-vehicle-466722-p5` when that project's trial billing ended).
 
 ---
 
@@ -354,17 +355,17 @@ npm run check:api-imports   # imports every module under api/, fails on any that
 
 ```bash
 gcloud run deploy three-ws-api \
-  --image us-central1-docker.pkg.dev/three-ws/cloud-run-source-deploy/three-ws-api:latest \
-  --project three-ws --region us-central1 \
-  --allow-unauthenticated --memory 2Gi --cpu 2 --timeout 900 \
-  --service-account three-ws@three-ws.iam.gserviceaccount.com
+  --image us-central1-docker.pkg.dev/aerial-vehicle-466722-p5/cloud-run-source-deploy/three-ws-api:latest \
+  --project aerial-vehicle-466722-p5 --region us-central1 \
+  --allow-unauthenticated --memory 8Gi --cpu 2 --timeout 900 \
+  --service-account three-ws@aerial-vehicle-466722-p5.iam.gserviceaccount.com
 ```
 
 **Rollback (instant):**
 ```bash
-gcloud run revisions list --service three-ws-api --region us-central1 --project three-ws
+gcloud run revisions list --service three-ws-api --region us-central1 --project aerial-vehicle-466722-p5
 gcloud run services update-traffic three-ws-api --region us-central1 \
-  --project three-ws --to-revisions <good-revision>=100
+  --project aerial-vehicle-466722-p5 --to-revisions <good-revision>=100
 ```
 
 **Logs:** use the reader CLI; it handles `jsonPayload` and request-log
@@ -464,7 +465,8 @@ gcloud logging read 'resource.labels.service_name=model-hunyuan3d-21-rtx AND htt
 
 ## Crons (Cloud Scheduler)
 
-**Tick mode (project `three-ws`, from the 2026-11 cutover).** One Scheduler job,
+**Tick mode (project `aerial-vehicle-466722-p5` since 2026-12-07; it ran in `three-ws` from the
+2026-11 cutover until then).** One Scheduler job,
 `three-ws-scheduler-tick`, calls `/api/cron/scheduler-tick` every minute, and
 that handler fires every `vercel.json` cron due in that minute over loopback
 ([api/_lib/cron-tick.js](../../api/_lib/cron-tick.js)). It replaces one job per
@@ -477,22 +479,23 @@ it, with no sync step.
 # Switch a project to tick mode: pauses every enabled per-cron job FIRST, then
 # creates the tick, so an interrupted run skips a minute rather than firing a
 # money-moving cron twice. --resume brings the per-cron jobs back.
-GCP_PROJECT=three-ws GCP_SERVICE_URL=https://three-ws-api-360846920264.us-central1.run.app \
-  node scripts/create-gcp-scheduler.mjs --tick
+node scripts/create-gcp-scheduler.mjs --tick
 
 # What will the current minute fire? Lists, never fires.
 curl -H "Authorization: Bearer $CRON_SECRET" \
-  'https://three-ws-api-360846920264.us-central1.run.app/api/cron/scheduler-tick?dry=1'
+  'https://three-ws-api-lp642k3kpa-uc.a.run.app/api/cron/scheduler-tick?dry=1'
 
 # Drift in tick mode: the tick must exist, be enabled and run every minute, and
 # any enabled cron--* job beside it is reported as DOUBLE FIRE.
-GCP_PROJECT=three-ws npm run check:cron-drift
+npm run check:cron-drift
 ```
 
 Once the tick job exists, a per-cron sync in that project is refused and the
 post-deploy `npm run deploy:gcp:sync-crons` does nothing. Per-cron failures show
 in the logs as `[scheduler-tick] <path> failed`, and in each cron's heartbeat.
-The per-cron mode below still describes `aerial-vehicle-466722-p5`.
+The per-cron mode below is the pre-2026-11 setup. Its 189 `cron--*` jobs are
+still in `aerial-vehicle-466722-p5`, all PAUSED, and must stay paused while the
+tick job runs.
 
 The schedules in `vercel.json` `crons` are mirrored to Cloud Scheduler jobs in
 us-central1, mostly named `cron--api-cron-<name>` (a few older ones use a bare
@@ -815,7 +818,7 @@ path. The VPC path + Redis env are **pinned in `server/cloudbuild.yaml`** so a
 full-config redeploy can never silently drop Redis back to the capped Upstash
 tier.
 
-**Superseded in project `three-ws` (2026-11-26):** Redis there is the
+**Project `three-ws` only (2026-11-26 to 2026-12-07):** Redis there was the
 `three-ws-redis` VM (`deploy/redis-vm/README.md`), and `three-ws-api` reaches it
 over **Direct VPC egress** on the `default` subnet instead of the connector
 (`--network default --subnet default --clear-vpc-connector`, pinned in
@@ -890,13 +893,9 @@ callers).
   for removing them. The full inventory is
   [docs/security/crypto-inventory.md](../security/crypto-inventory.md).
 - **Apply or re-apply** (idempotent; creates or updates the policy, attaches it,
-  then polls the edge until it passes):
-  `ACCOUNT=nich@three.ws PROJECT_ID=three-ws ./scripts/gcp/tls-policy.sh` for
-  the `three-ws` project LB, which serves three.ws after the project cutover.
-  Until the A records move ([gcp-project-migration.md](gcp-project-migration.md),
-  cutover step 5), the old project's LB still serves, so also run
-  `ACCOUNT=nich@sperax.io PROJECT_ID=aerial-vehicle-466722-p5 ./scripts/gcp/tls-policy.sh`.
-  Any new HTTPS proxy needs the same policy.
+  then polls the edge until it passes): `./scripts/gcp/tls-policy.sh` for the
+  live LB in `aerial-vehicle-466722-p5` (attached 2026-12-07, passed against
+  136.68.246.178). Any new HTTPS proxy needs the same policy.
 - **Verify** from anywhere: `npm run check:tls` (apex and www), or
   `npm run check:tls -- three.ws --connect <LB IP>` for an LB DNS does not point
   at yet. It exits 1 on any legacy protocol, any CBC suite, or a TLS 1.3
@@ -1087,11 +1086,12 @@ the `top_countries` panel on `/api/widgets/:id/stats` renders empty for every
 widget.
 
 The reader prefers `x-client-geo-location`, then `x-client-region`. **The load
-balancer sets both** on the backend service (in place since 2026-12-05):
+balancer sets both** on the backend service (on the live LB since 2026-12-07;
+the `three-ws` project LB had them from 2026-12-05):
 
 ```bash
 gcloud compute backend-services update three-ws-backend --global \
-  --project three-ws \
+  --project aerial-vehicle-466722-p5 \
   --custom-request-header='X-Client-Region:{client_region}' \
   --custom-request-header='X-Client-Geo-Location:{client_region},{client_city}'
 ```
@@ -1099,7 +1099,7 @@ gcloud compute backend-services update three-ws-backend --global \
 `{client_region}` is the GCLB variable for the client's ISO 3166-1 alpha-2 code;
 `normalizeCountry` reads the first comma-separated value, so the city suffix on
 `X-Client-Geo-Location` is ignored for the country. Confirm with
-`gcloud compute backend-services describe three-ws-backend --global --project three-ws
+`gcloud compute backend-services describe three-ws-backend --global --project aerial-vehicle-466722-p5
 --format='value(customRequestHeaders)'`, then check capture:
 
 ```sql
