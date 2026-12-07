@@ -1,11 +1,13 @@
 /**
- * POST/GET /api/forge-batch: fan out N /api/forge submissions from one call
- * and poll them as a group (api/forge-batch.js).
+ * POST/GET /api/forge-batch: queue N /api/forge submissions from one call and
+ * run them one at a time as a group (api/forge-batch.js).
  *
  * /api/forge itself is never exercised here: every self-call is a mocked
  * `fetch`, so these tests pin forge-batch.js's own contract (validation,
- * per-item isolation, group status, Redis-backed retrieval) independent of
- * the real generation pipeline.
+ * one-at-a-time scheduling, per-item isolation, group status, Redis-backed
+ * retrieval) independent of the real generation pipeline. The fairness,
+ * throttle, resume, cancel and retry rules live in
+ * tests/forge-batch-fairness.test.js.
  */
 
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
@@ -20,14 +22,23 @@ beforeAll(() => {
 const store = new Map();
 function fakeRedis() {
 	return {
-		async set(key, value) {
+		async set(key, value, opts = {}) {
+			if (opts.nx && store.has(key)) return null;
 			store.set(key, value);
+			return 'OK';
 		},
 		async get(key) {
 			return store.has(key) ? store.get(key) : null;
 		},
+		async del(key) {
+			return store.delete(key) ? 1 : 0;
+		},
 	};
 }
+
+vi.mock('../../api/_lib/content-safety.js', () => ({
+	screenText: async () => ({ checked: false, flagged: false, categories: [] }),
+}));
 
 vi.mock('../../api/_lib/redis.js', () => ({
 	getRedis: () => fakeRedis(),
@@ -96,13 +107,15 @@ function jsonResponse(status, data) {
 	return { ok: status >= 200 && status < 300, status, json: async () => data };
 }
 
+const PROMPTS = ['a red armchair', 'a clay pot', 'a brass lamp', 'a wooden stool'];
+
 describe('POST /api/forge-batch', () => {
 	beforeEach(() => {
 		store.clear();
 		vi.unstubAllGlobals();
 	});
 
-	it('submits every item and returns a retrievable batch id', async () => {
+	it('submits the first item only and holds the rest until it finishes', async () => {
 		let n = 0;
 		mockFetchSequence(async (url) => {
 			expect(String(url)).toBe('https://three.ws/api/forge');
@@ -110,32 +123,36 @@ describe('POST /api/forge-batch', () => {
 			return jsonResponse(200, { job_id: `job-${n}`, status: 'queued', path: 'image', tier: 'draft', backend: 'nvidia' });
 		});
 
-		const req = makePostReq({ items: [{ prompt: 'a' }, { prompt: 'b' }, { prompt: 'c' }, { prompt: 'd' }] });
+		const req = makePostReq({ items: PROMPTS.map((prompt) => ({ prompt })) });
 		const res = makeRes();
 		await handler(req, res);
 
 		expect(res.statusCode).toBe(200);
 		expect(res.body.batch_id).toBeTruthy();
-		expect(res.body.items).toHaveLength(4);
-		expect(res.body.items.every((i) => i.ok && i.job_id)).toBe(true);
-		expect(res.body.status).toBe('queued');
+		expect(res.body.max_active).toBe(1);
+		expect(n).toBe(1);
+		expect(res.body.items.map((i) => i.status)).toEqual(['queued', 'pending', 'pending', 'pending']);
+		expect(res.body.items[0]).toMatchObject({ ok: true, job_id: 'job-1', backend: 'nvidia' });
+		expect(res.body.status).toBe('running');
+		expect(res.body.summary).toMatchObject({ total: 4, active: 1, pending: 3 });
 	});
 
-	it('isolates one failing item: the rest still submit with real job ids', async () => {
+	it('isolates one failing item: the rest still run with real job ids', async () => {
 		mockFetchSequence(async (url, init) => {
 			const body = JSON.parse(init.body);
-			if (body.prompt === 'bad') return jsonResponse(400, { error: 'invalid_options', message: 'nope' });
-			return jsonResponse(200, { job_id: `job-${body.prompt}`, status: 'queued' });
+			if (body.prompt === 'a broken teapot') return jsonResponse(400, { error: 'invalid_options', message: 'nope' });
+			return jsonResponse(200, { job_id: `job-${body.prompt}`, status: 'done', glb_url: 'https://cdn.example/x.glb' });
 		});
 
-		const req = makePostReq({ items: [{ prompt: 'good1' }, { prompt: 'bad' }, { prompt: 'good2' }] });
+		const req = makePostReq({ items: [{ prompt: 'a red armchair' }, { prompt: 'a broken teapot' }, { prompt: 'a brass lamp' }] });
 		const res = makeRes();
 		await handler(req, res);
 
 		expect(res.statusCode).toBe(200);
-		expect(res.body.items[0]).toMatchObject({ ok: true, job_id: 'job-good1' });
-		expect(res.body.items[1]).toMatchObject({ ok: false, error: 'invalid_options' });
-		expect(res.body.items[2]).toMatchObject({ ok: true, job_id: 'job-good2' });
+		expect(res.body.items[0]).toMatchObject({ ok: true, status: 'done', job_id: 'job-a red armchair' });
+		expect(res.body.items[1]).toMatchObject({ ok: false, status: 'failed', error: 'invalid_options', retryable: false });
+		expect(res.body.items[2]).toMatchObject({ ok: true, status: 'done', job_id: 'job-a brass lamp' });
+		expect(res.body.status).toBe('partial');
 	});
 
 	it('rejects an empty items array', async () => {
@@ -147,7 +164,7 @@ describe('POST /api/forge-batch', () => {
 	});
 
 	it('rejects a batch larger than the max', async () => {
-		const items = Array.from({ length: 9 }, (_, i) => ({ prompt: `p${i}` }));
+		const items = Array.from({ length: 9 }, (_, i) => ({ prompt: `prompt ${i}` }));
 		const req = makePostReq({ items });
 		const res = makeRes();
 		await handler(req, res);
@@ -162,25 +179,37 @@ describe('GET /api/forge-batch?batch=', () => {
 		vi.unstubAllGlobals();
 	});
 
-	it('completes a 4-item batch and retrieves it as a group', async () => {
+	it('runs a 4-item batch to the end, one job at a time, and retrieves it as a group', async () => {
+		const done = new Set();
 		let n = 0;
-		mockFetchSequence(async (url) => {
-			n += 1;
-			return jsonResponse(200, { job_id: `job-${n}`, status: 'queued' });
-		});
-		const submit = makePostReq({ items: [{ prompt: 'a' }, { prompt: 'b' }, { prompt: 'c' }, { prompt: 'd' }] });
-		const submitRes = makeRes();
-		await handler(submit, submitRes);
-		const { batch_id } = submitRes.body;
-
-		mockFetchSequence(async (url) => {
+		let onGpu = 0;
+		let maxOnGpu = 0;
+		mockFetchSequence(async (url, init = {}) => {
+			if (init.method === 'POST') {
+				n += 1;
+				onGpu += 1;
+				maxOnGpu = Math.max(maxOnGpu, onGpu);
+				return jsonResponse(200, { job_id: `job-${n}`, status: 'queued' });
+			}
+			// Each poll finishes the job it asks about.
 			const jobId = decodeURIComponent(String(url).split('job=')[1]);
+			if (!done.has(jobId)) {
+				done.add(jobId);
+				onGpu -= 1;
+			}
 			return jsonResponse(200, { job_id: jobId, status: 'done', glb_url: `https://cdn.example/${jobId}.glb` });
 		});
-		const poll = makeGetReq(`/api/forge-batch?batch=${batch_id}`);
-		const pollRes = makeRes();
-		await handler(poll, pollRes);
+		const submitRes = makeRes();
+		await handler(makePostReq({ items: PROMPTS.map((prompt) => ({ prompt })) }), submitRes);
+		const { batch_id } = submitRes.body;
 
+		let pollRes;
+		for (let i = 0; i < 4; i++) {
+			pollRes = makeRes();
+			await handler(makeGetReq(`/api/forge-batch?batch=${batch_id}`), pollRes);
+		}
+
+		expect(maxOnGpu).toBe(1);
 		expect(pollRes.statusCode).toBe(200);
 		expect(pollRes.body.status).toBe('done');
 		expect(pollRes.body.items).toHaveLength(4);

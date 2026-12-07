@@ -1,4 +1,4 @@
-// POST /api/forge-batch fans out to /api/forge, so it carries the same account
+// POST /api/forge-batch queues /api/forge submissions, so it carries the same account
 // rule: an anonymous caller is refused before any item is submitted, and a
 // signed-in caller's own credential (cookie or API-key bearer) rides on every
 // item so /api/forge gates and attributes each model to that same person.
@@ -18,7 +18,30 @@ vi.mock('../api/_lib/rate-limit.js', () => ({
 	},
 	clientIp: vi.fn(() => '203.0.113.9'),
 }));
-vi.mock('../api/_lib/redis.js', () => ({ getRedis: () => null }));
+// An in-memory queue store that honours SET NX, or none at all (a Redis outage).
+const store = new Map();
+let redisUp = true;
+vi.mock('../api/_lib/redis.js', () => ({
+	getRedis: () =>
+		redisUp
+			? {
+					async set(key, value, opts = {}) {
+						if (opts.nx && store.has(key)) return null;
+						store.set(key, value);
+						return 'OK';
+					},
+					async get(key) {
+						return store.has(key) ? store.get(key) : null;
+					},
+					async del(key) {
+						return store.delete(key) ? 1 : 0;
+					},
+				}
+			: null,
+}));
+vi.mock('../api/_lib/content-safety.js', () => ({
+	screenText: async () => ({ checked: false, flagged: false, categories: [] }),
+}));
 vi.mock('../api/_lib/comp-access.js', () => ({
 	resolveCompAccess: async () => ({ comped: false }),
 	COMP_TIER: { rateMultiplier: 1 },
@@ -50,7 +73,10 @@ describe('POST /api/forge-batch account gate', () => {
 	let fetchMock;
 	beforeEach(() => {
 		signedIn = { id: 'user-batch' };
-		fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ job_id: 'f1.x', status: 'queued' }) }));
+		store.clear();
+		redisUp = true;
+		// Each item comes back finished at once, so the queue runs every item in one call.
+		fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ job_id: 'f1.x', status: 'done', glb_url: 'https://cdn.example/f1.glb' }) }));
 		vi.stubGlobal('fetch', fetchMock);
 	});
 	afterEach(() => {
@@ -82,5 +108,14 @@ describe('POST /api/forge-batch account gate', () => {
 		await handler(mockReq({ items: [{ prompt: 'a lamp' }] }, { cookie: '__Host-sid=s' }), res);
 		expect(limits.forgeBatchSubmit).toHaveBeenLastCalledWith('user:user-batch', 1);
 		expect(fetchMock.mock.calls[0][1].headers.cookie).toBe('__Host-sid=s');
+	});
+
+	it('refuses the batch with 503 when the queue store is down, and never fires the items at once', async () => {
+		redisUp = false;
+		const res = mockRes();
+		await handler(mockReq({ items: [{ prompt: 'a lamp' }, { prompt: 'a chair' }] }, { cookie: '__Host-sid=s' }), res);
+		expect(res.statusCode).toBe(503);
+		expect(res.json).toMatchObject({ error: 'batch_unavailable', retry_after: 60 });
+		expect(fetchMock).not.toHaveBeenCalled();
 	});
 });
