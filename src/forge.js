@@ -55,7 +55,14 @@ import { engineFromQuery } from './forge-engine-link.js';
 import { pickFallbackEngine, engineChoicesFrom } from './forge-engine-fallback.js';
 import { byokUseNote, mountByokKeyField } from './shared/byok-key-ui.js';
 import { mountSeedField } from './forge-seed-field.js';
-import { PAGE_DEFAULT_ENGINE, controlStateFor, honoredRequest, madeWithSummary } from './forge-control-state.js';
+import {
+	PAGE_DEFAULT_ENGINE,
+	PAGE_DEFAULT_TIER,
+	PAGE_DEFAULT_ASPECT,
+	controlStateFor,
+	honoredRequest,
+	madeWithSummary,
+} from './forge-control-state.js';
 import { rememberFromResponse } from './shared/forge-manage-tokens.js';
 import { signedInForUploads, accountState, isSignInRequired, renderUploadSignIn, renderCreateSignIn, uploadSignInUrl, UPLOAD_SIGN_IN_SHORT } from './shared/upload-sign-in.js';
 import { forgeAuthHref, installSignInDraftCapture, takeSignInDraft, restoredDraftNote } from './forge-sign-in-return.js';
@@ -213,7 +220,7 @@ const els = {
 	connectBtn: document.getElementById('connect-wallet-btn'),
 };
 
-let aspectRatio = '1:1';
+let aspectRatio = PAGE_DEFAULT_ASPECT;
 let elapsedTimer = null;
 // The running wait's two clocks (time since the click, time on the GPU lane; see
 // src/forge-wait-clock.js), and a handle to repaint the meter on demand.
@@ -295,7 +302,7 @@ let restrictedEngines = new Set();
 // it did not say. Decides how the region note is worded (never asserts a region
 // it did not resolve).
 let territoryResolved = null;
-let selectedTier = 'standard';
+let selectedTier = PAGE_DEFAULT_TIER;
 // What the composer submits before the catalog has rendered an engine button:
 // no backend, so the server's own default lane serves it.
 const DEFAULT_ENGINE = PAGE_DEFAULT_ENGINE;
@@ -840,13 +847,13 @@ function updateAspectVisibility() {
 // (src/forge-control-state.js holds the rules, api/_lib/forge-controls.js the record).
 function applyLaneControls(state) {
 	for (const b of els.tier?.querySelectorAll('button[data-tier]') || []) {
-		b.disabled = state.tierLocked && b.dataset.tier !== 'standard';
+		b.disabled = state.tierLocked && b.dataset.tier !== PAGE_DEFAULT_TIER;
 	}
 	if (els.tierNote) {
 		els.tierNote.hidden = !state.tierLocked;
 		els.tierNote.textContent = state.tierReason;
 	}
-	if (state.tierLocked && selectedTier !== 'standard') selectTier('standard');
+	if (state.tierLocked && selectedTier !== PAGE_DEFAULT_TIER) selectTier(PAGE_DEFAULT_TIER);
 	seedField.setDisabled(state.seedReason);
 	if (els.imagePrompt) els.imagePrompt.placeholder = state.guidancePlaceholder;
 }
@@ -1146,7 +1153,7 @@ function updateByokRow() {
 
 function selectTier(tierId) {
 	if (!['draft', 'standard', 'high'].includes(tierId)) return;
-	if (tierId !== 'standard' && controlStateFor({ backend: selectedEngine.backend }).tierLocked) return;
+	if (tierId !== PAGE_DEFAULT_TIER && controlStateFor({ backend: selectedEngine.backend }).tierLocked) return;
 	selectedTier = tierId;
 	for (const b of els.tier.querySelectorAll('button')) {
 		b.setAttribute('aria-pressed', String(b.dataset.tier === tierId));

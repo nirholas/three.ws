@@ -42,21 +42,6 @@ import {
 	nextBackoff,
 } from './shared/resilient-poll.js';
 import { coldStartLabel } from './shared/forge-frames.js';
-import { accountState } from './shared/upload-sign-in.js';
-import {
-	announceForgeError,
-	forgeCopyError,
-	forgeErrorDescriptor,
-	forgeErrorFromResponse,
-	forgeJobFailedError,
-} from './forge-errors.js';
-import {
-	entryAuthHref,
-	forgeHandoffUrl,
-	installEntryDraftCapture,
-	restoredEntryNote,
-	takeEntryDraft,
-} from './forge-entry-handoff.js';
 // model-viewer carries its own renderer (~700 KB): the shared loader fetches it
 // only once a generation is running, fails over across CDNs, and registers the
 // meshopt decoder that every Forge GLB needs.
@@ -126,9 +111,7 @@ const els = root && {
 	share: root.querySelector('[data-hf-share]'),
 	download: root.querySelector('[data-hf-download]'),
 	again: root.querySelector('[data-hf-again]'),
-	errorTitle: root.querySelector('[data-hf-error-title]'),
 	errorMessage: root.querySelector('[data-hf-error-message]'),
-	errorActions: root.querySelector('[data-hf-error-actions]'),
 	retry: root.querySelector('[data-hf-retry]'),
 	viewerSlot: root.querySelector('[data-hf-viewer-slot]'),
 	scan: root.querySelector('[data-hf-scan]'),
@@ -266,165 +249,10 @@ function reflectGenerate() {
 			: 'Forge';
 }
 
-// ── Error and sign-in states ───────────────────────────────────────
-// The same copy /forge shows (src/forge-errors.js), never the server's raw
-// `message`. A throttle holds "Try again" until the wait the server stated is
-// over; a state only the full page can handle (holding a place in the waiting
-// line, another engine, a photo) offers /forge with the prompt carried over.
-
-const RETRY_LABEL = 'Try again';
-let retryTimer = null;
-let retryMode = 'run'; // 'run' re-sends lastPrompt; 'edit' goes back to the prompt
-
-function waitLabel(seconds) {
-	if (seconds < 60) return `${seconds}s`;
-	if (seconds < 3600) return `${Math.ceil(seconds / 60)} min`;
-	return `${Math.ceil(seconds / 3600)} h`;
-}
-
-function clearRetryCountdown() {
-	clearInterval(retryTimer);
-	retryTimer = null;
-	els.retry.disabled = false;
-	els.retry.textContent = RETRY_LABEL;
-}
-
-function startRetryCountdown(seconds) {
-	let left = Math.ceil(seconds);
-	els.retry.disabled = true;
-	const tick = () => {
-		if (left <= 0) {
-			clearRetryCountdown();
-			return;
-		}
-		els.retry.textContent = `${RETRY_LABEL} in ${waitLabel(left)}`;
-		left -= 1;
-	};
-	tick();
-	retryTimer = setInterval(tick, 1000);
-}
-
-function resetErrorState() {
+function showError(message) {
 	stopElapsed();
-	clearRetryCountdown();
-	for (const a of els.errorActions?.querySelectorAll('a') || []) a.remove();
-	delete els.states.error.dataset.kind;
-	els.retry.hidden = false;
-}
-
-function addErrorLink(label, href, className) {
-	const a = document.createElement('a');
-	a.className = className;
-	a.href = href;
-	a.textContent = label;
-	(els.errorActions || els.states.error).appendChild(a);
-	return a;
-}
-
-// The full Forge, when it can take the visitor further than this chamber.
-function handoffLabel(d) {
-	if (d.code === 'forge_queued' || d.code === 'rate_limited_queued') return 'Open the full Forge to hold your place';
-	if (d.code === 'forge_full') return 'Use a photo in the full Forge';
-	if (d.action === 'switch_engine') return 'Pick another engine in the full Forge';
-	return '';
-}
-
-function handoffHref(d) {
-	const cfg = controls?.getConfig() || DEFAULT_CFG;
-	return forgeHandoffUrl({
-		prompt: lastPrompt,
-		tier: cfg.tier,
-		// The engine that just refused is the one the visitor is told to change.
-		backend: d.action === 'switch_engine' ? null : cfg.backend,
-	});
-}
-
-function showError(err) {
-	const d = typeof err === 'string' ? { title: 'Generation failed', message: err, retry: 'now' } : forgeErrorDescriptor(err, 'generation_failed');
-	resetErrorState();
-	els.errorTitle.textContent = d.title || 'Generation failed';
-	els.errorMessage.textContent = d.message;
-	retryMode = d.retry === 'never' ? 'edit' : 'run';
-	if (retryMode === 'edit') els.retry.textContent = 'Back to the prompt';
-	else if (d.retry === 'wait' && d.retryAfter > 0) startRetryCountdown(d.retryAfter);
-	const handoff = handoffLabel(d);
-	if (handoff) addErrorLink(handoff, handoffHref(d), 'hf-btn');
-	showState('error');
-	announceForgeError(d.title, d.message);
-}
-
-// Making a model needs a free account (api/forge.js answers 401
-// sign_in_required). Asked before anything animates, with links that return
-// here; the prompt and options ride along (installEntryDraftCapture in boot).
-function showSignIn({ sessionEnded = false } = {}) {
-	resetErrorState();
-	const title = sessionEnded ? 'Your session ended' : 'Sign in to make a 3D model';
-	const message = sessionEnded
-		? 'This model did not start. Sign in again and you come straight back here with your prompt and settings kept.'
-		: 'Making a 3D model needs a free three.ws account, and every model you make is saved to it. Sign in or create one and you come straight back here with your prompt and settings kept.';
-	els.states.error.dataset.kind = 'sign-in';
-	els.errorTitle.textContent = title;
 	els.errorMessage.textContent = message;
-	els.retry.hidden = true;
-	const back = { hash: '#home-forge' };
-	const signIn = addErrorLink(sessionEnded ? 'Sign in again' : 'Sign in', entryAuthHref('login', location, back), 'hf-btn hf-btn--bright');
-	if (!sessionEnded) addErrorLink('Create a free account', entryAuthHref('register', location, back), 'hf-btn');
 	showState('error');
-	announceForgeError(title, message);
-	try {
-		signIn.focus({ preventScroll: true });
-	} catch {
-		signIn.focus();
-	}
-}
-
-// ── Sign-in round trip ─────────────────────────────────────────────
-
-function readComposerDraft() {
-	const hero = document.getElementById('hero-forge-input');
-	const prompt = els.prompt.value.trim() || hero?.value.trim() || lastPrompt;
-	return { prompt, ...(controls?.readDraft() || {}) };
-}
-
-function entryStorage() {
-	try {
-		return window.localStorage;
-	} catch {
-		return null;
-	}
-}
-
-let restoredNote = null;
-
-// Back from sign-in: the prompt and options return, ready to send. Nothing
-// generates until the visitor presses Forge.
-function restoreSignInDraft() {
-	const draft = takeEntryDraft(entryStorage(), 'home');
-	if (!draft) return;
-	const hero = document.getElementById('hero-forge-input');
-	if (draft.prompt) {
-		els.prompt.value = draft.prompt;
-		if (hero) hero.value = draft.prompt;
-		autoGrow();
-	}
-	controls?.whenReady.then(() => controls.applyDraft(draft));
-	els.chamber.querySelectorAll('.reveal').forEach((el) => el.classList.add('vis'));
-	els.chamber.classList.add('vis');
-	restoredNote = document.createElement('p');
-	restoredNote.className = 'hf-restored';
-	restoredNote.setAttribute('role', 'status');
-	restoredNote.textContent = restoredEntryNote('Forge');
-	els.states.idle.querySelector('h3')?.after(restoredNote);
-	try {
-		els.prompt.focus({ preventScroll: true });
-	} catch {
-		els.prompt.focus();
-	}
-}
-
-function dropRestoredNote() {
-	restoredNote?.remove();
-	restoredNote = null;
 }
 
 function showToast(message) {
@@ -581,13 +409,17 @@ async function startJob(prompt, { config = DEFAULT_CFG, headers, payment } = {})
 		body: JSON.stringify(body),
 	});
 	const data = await res.json().catch(() => ({}));
-	if (res.ok) return data;
-	// Every refusal gets the copy /forge shows for its code (throttle, daily
-	// limit, outage, the High $THREE gate), with the server's wait attached.
-	const err = forgeErrorFromResponse(res.status, data, {
-		retryAfter: Number(res.headers?.get?.('retry-after')) || undefined,
-	});
-	if (res.status === 401 && data.error === 'sign_in_required') err.signInRequired = true;
+	if (res.status === 503 || data.error === 'unconfigured') {
+		throw new Error('The generator is offline right now — try again in a bit.');
+	}
+	// High-tier $THREE gate reached the server despite the client guard (e.g. a
+	// keyboard submit). Recoverable: the controls' lock panel carries Get $THREE /
+	// pay-per-generation. Surface a clear, non-fatal message.
+	if (res.status === 402 && data.error === 'three_hold_required') {
+		throw new Error(
+			data.message || 'High quality is a $THREE holder feature — open Options to hold or pay per generation.',
+		);
+	}
 	// The presented $THREE proof was refused (bad, expired or already spent): the
 	// controls drop it from the remembered proofs and, if it was a reused one, pay
 	// fresh once. Tagged so run() can report it.
@@ -595,9 +427,16 @@ async function startJob(prompt, { config = DEFAULT_CFG, headers, payment } = {})
 		(res.status === 402 && (data.error === 'payment_invalid' || data.error === 'payment_expired')) ||
 		(res.status === 409 && data.error === 'payment_already_used')
 	) {
-		Object.assign(err, { paymentRefused: true });
+		throw Object.assign(new Error(data.message || 'That $THREE payment could not be used. Pay again to continue.'), {
+			paymentRefused: true,
+		});
 	}
-	throw err;
+	if (res.status === 429 || data.error === 'rate_limited') {
+		const secs = Number(data.retry_after) > 0 ? Math.ceil(Number(data.retry_after)) : 10;
+		throw new Error(data.message || `The forge is busy. Try again in about ${secs} seconds.`);
+	}
+	if (!res.ok) throw new Error(data.message || `The generator returned ${res.status}.`);
+	return data;
 }
 
 async function pollUntilDone(jobId, seq) {
@@ -626,8 +465,7 @@ async function pollUntilDone(jobId, seq) {
 				if (err?.kind !== 'transport') throw err;
 				if (!offlineSince) offlineSince = runNow();
 				if (runNow() - offlineSince > POLL_TRANSPORT_GRACE_MS) {
-					throw forgeCopyError(
-						'Lost the connection',
+					throw new Error(
 						'Lost the connection to the generator. Your model is still being built and will keep going. Reload to pick it back up.',
 					);
 				}
@@ -639,10 +477,10 @@ async function pollUntilDone(jobId, seq) {
 				backoffMs = POLL_INTERVAL_MS;
 			}
 			if (data.status === 'done' && data.glb_url) return data;
-			// The server masks a failed job's sentence; forgeJobFailedError screens it
-			// again and falls back to map copy, so provider text never reaches the page.
-			if (data.status === 'failed') throw forgeJobFailedError(data.error);
-			if (data.error === 'invalid_job' || data.error === 'missing_job') throw forgeErrorFromResponse(200, data);
+			if (data.status === 'failed') throw new Error(data.error || 'Generation failed.');
+			if (data.error === 'invalid_job' || data.error === 'missing_job') {
+				throw new Error(data.message || 'That generation is no longer available.');
+			}
 			if (data.status === 'queued') {
 				// A queued job is alive and waiting for a GPU: keep the step live and
 				// never spend the run budget on line time.
@@ -663,7 +501,7 @@ async function pollUntilDone(jobId, seq) {
 		setWarming(null);
 	}
 	if (pollAbort || seq !== runSeq) return null;
-	throw forgeCopyError('That took too long', 'Generation timed out. Try a simpler, single-subject prompt.');
+	throw new Error('Generation timed out — try a simpler, single-subject prompt.');
 }
 
 function sceneLinkFor(glbUrl, prompt) {
@@ -815,17 +653,6 @@ async function run(prompt, { payment } = {}) {
 	if (busy) return;
 	closeEmbed();
 	lastPrompt = prompt;
-	dropRestoredNote();
-
-	// A signed-out visitor is asked to sign in before anything animates or any
-	// request is sent: the server would refuse it (401 sign_in_required).
-	// 'unknown' (auth service unreachable) lets the server decide.
-	const account = await accountState();
-	if (busy) return;
-	if (account === 'out') {
-		showSignIn();
-		return;
-	}
 
 	// Resolve the Options config and clear the $THREE High gate BEFORE animating
 	// anything, so a blocked High submit opens the lock instead of flashing the
@@ -884,12 +711,7 @@ async function run(prompt, { payment } = {}) {
 		setStep('finish', 'done');
 
 		const viewerErr = await viewerLoad;
-		if (viewerErr instanceof Error) {
-			throw forgeCopyError(
-				'The 3D viewer did not load',
-				'Your model finished, but the 3D viewer could not load. Check your connection or ad blocker and try again.',
-			);
-		}
+		if (viewerErr instanceof Error) throw viewerErr;
 		// The initial POST always carries the persisted creation id; the async
 		// poll result may not, so prefer the job's id and fall back to done's.
 		showResult(done.glb_url, prompt, { creationId: job.creation_id || done.creation_id || '' });
@@ -898,9 +720,8 @@ async function run(prompt, { payment } = {}) {
 		if (!pollAbort && seq === runSeq) {
 			// A refused reused proof is replaced by a fresh payment right away, so
 			// there is nothing to show; any other failure is explained.
-			if (err.signInRequired) showSignIn({ sessionEnded: account === 'in' });
-			else if (err.paymentRefused && payment?.reused) showState('idle');
-			else showError(err);
+			if (err.paymentRefused && payment?.reused) showState('idle');
+			else showError(err.message || 'Something went wrong. Try a simpler prompt.');
 		}
 		if (err.paymentRefused) return 'refused';
 	} finally {
@@ -1259,7 +1080,7 @@ function boot() {
 	els.cancel.addEventListener('click', reset);
 	els.again.addEventListener('click', reset);
 	els.retry.addEventListener('click', () => {
-		if (retryMode === 'run' && lastPrompt) run(lastPrompt);
+		if (lastPrompt) run(lastPrompt);
 		else reset();
 	});
 
@@ -1282,10 +1103,6 @@ function boot() {
 
 	wireEmbed();
 	wireHeroBar();
-	// Any sign-in or registration link on the page (the chamber's own prompt,
-	// the site nav) parks the prompt and options; they come back on return.
-	installEntryDraftCapture('home', readComposerDraft, { storage: entryStorage() });
-	restoreSignInDraft();
 	renderHistory();
 	startTypewriter();
 	startParallax();

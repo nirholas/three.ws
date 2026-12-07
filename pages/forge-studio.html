@@ -634,6 +634,13 @@
 			/* Inline holder note under the Quality row — links to /three. forge.js
 			   hides it while High is selected (the full in-place lock panel takes
 			   over) and swaps the copy once the viewer is a holder. */
+			/* Why the selected engine cannot change the tier (src/forge-control-state.js). */
+			.fq-lane-note {
+				margin: 0.1rem 0 0;
+				font-size: var(--text-xs);
+				line-height: 1.5;
+				color: var(--ink-dim);
+			}
 			.fq-holder-note {
 				display: flex;
 				align-items: center;
@@ -3506,6 +3513,7 @@
 							</button>
 						</div>
 					</div>
+					<p class="fq-lane-note" id="forge-tier-note" aria-live="polite" hidden></p>
 					<p class="fq-holder-note" id="fq-holder-note" data-state="locked" data-i18n-html="forge_studio.high_quality_is_a_three_holder_feature">
 						<span class="fq-holder-ico" aria-hidden="true">◆</span> High quality is a
 						<a href="/three-token">$THREE holder</a> feature — hold to unlock, or pay per generation.

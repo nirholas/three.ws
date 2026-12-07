@@ -27,7 +27,7 @@ import {
 import { renderLock, lockStateFromAccess } from './three-lock.js';
 import { payForHighGeneration, forgetPaidProof } from './forge-pay.js';
 import { byokUseNote, mountByokKeyField } from './shared/byok-key-ui.js';
-import { controlStateFor, honoredRequest } from './forge-control-state.js';
+import { PAGE_DEFAULT_TIER, PAGE_DEFAULT_ASPECT, controlStateFor, honoredRequest } from './forge-control-state.js';
 
 // Short engine labels for the picker, keyed by backend id — mirrors ENGINE_LABELS
 // in src/forge.js so the two pickers read identically. Free lanes carry a FREE
@@ -101,7 +101,7 @@ export function initForgeControls({ root, clientHeaders, onLane, onRerun, onBloc
 	if (!els || !els.panel || !els.tier || !els.engine) {
 		return {
 			whenReady: Promise.resolve(false),
-			getConfig: () => ({ tier: 'standard', path: 'image', backend: null, aspect_ratio: '1:1', byokKey: '' }),
+			getConfig: () => ({ tier: PAGE_DEFAULT_TIER, path: 'image', backend: null, aspect_ratio: PAGE_DEFAULT_ASPECT, byokKey: '' }),
 			laneLabel: () => 'standard · free lane',
 			async beforeSubmit(base) {
 				return { ok: true, headers: { ...(base || {}), ...(clientHeaders || {}) } };
@@ -110,14 +110,12 @@ export function initForgeControls({ root, clientHeaders, onLane, onRerun, onBloc
 				return { ...(base || {}), ...(clientHeaders || {}) };
 			},
 			isBlocked: () => false,
-			readDraft: () => ({}),
-			applyDraft() {},
 		};
 	}
 
 	let catalog = null;
 	let health = null;
-	let selectedTier = 'standard';
+	let selectedTier = PAGE_DEFAULT_TIER;
 	let selectedEngine = { id: null, path: 'image', backend: null, byok: null }; // id:null === Auto
 	let byokKey = '';
 	let highLocked = false;
@@ -156,7 +154,7 @@ export function initForgeControls({ root, clientHeaders, onLane, onRerun, onBloc
 		buildTiers();
 		buildAspects();
 		buildEngineButtons();
-		selectTier('standard');
+		selectTier(PAGE_DEFAULT_TIER);
 		loadHealth();
 		reflectHighButtonAccess();
 		updatePerkLine();
@@ -208,7 +206,7 @@ export function initForgeControls({ root, clientHeaders, onLane, onRerun, onBloc
 
 	function selectTier(id) {
 		if (!TIER_ORDER.includes(id)) return;
-		if (id !== 'standard' && laneState().tierLocked) return;
+		if (id !== PAGE_DEFAULT_TIER && laneState().tierLocked) return;
 		selectedTier = id;
 		for (const b of els.tier.querySelectorAll('button')) {
 			b.setAttribute('aria-pressed', String(b.dataset.tier === id));
@@ -219,7 +217,7 @@ export function initForgeControls({ root, clientHeaders, onLane, onRerun, onBloc
 	}
 
 	// ── Aspect ratio ───────────────────────────────────────────────────
-	let selectedAspect = '1:1';
+	let selectedAspect = PAGE_DEFAULT_ASPECT;
 	function buildAspects() {
 		if (!els.aspect) return;
 		els.aspect.innerHTML = '';
@@ -260,12 +258,12 @@ export function initForgeControls({ root, clientHeaders, onLane, onRerun, onBloc
 	// reason, and the tier falls back to Standard so the request is one the API takes.
 	function applyTierLock(state) {
 		for (const b of els.tier?.querySelectorAll('button[data-tier]') || []) {
-			const off = state.tierLocked && b.dataset.tier !== 'standard';
+			const off = state.tierLocked && b.dataset.tier !== PAGE_DEFAULT_TIER;
 			b.disabled = off;
 			b.dataset.blurb ??= b.title;
 			b.title = off ? state.tierReason : b.dataset.blurb;
 		}
-		if (state.tierLocked && selectedTier !== 'standard') selectTier('standard');
+		if (state.tierLocked && selectedTier !== PAGE_DEFAULT_TIER) selectTier(PAGE_DEFAULT_TIER);
 	}
 
 	// ── Engine picker ──────────────────────────────────────────────────
@@ -557,20 +555,5 @@ export function initForgeControls({ root, clientHeaders, onLane, onRerun, onBloc
 		// gate block — the mini-forge builds its headers directly.
 		buildHeaders,
 		isBlocked: () => highTierNeedsPass() && highLocked,
-		// The chosen options, parked while a signed-out visitor signs in
-		// (src/forge-entry-handoff.js), and put back on return.
-		readDraft: () => ({ tier: selectedTier, engineId: selectedEngine.id, aspect: selectedAspect }),
-		applyDraft,
 	};
-
-	// Each saved option goes through the same path as a click, so an engine that
-	// is now down or gone, a tier that engine cannot run, or an unknown value is
-	// simply left at its default rather than forced into a request the API refuses.
-	function applyDraft(draft = {}) {
-		if (!catalog) return;
-		const byData = (list, key, value) => [...(list?.querySelectorAll('button') || [])].find((b) => b.dataset[key] === value);
-		if (draft.engineId) selectEngine(byData(els.engine, 'engine', draft.engineId));
-		if (draft.tier) selectTier(draft.tier);
-		if (ASPECTS.includes(draft.aspect)) byData(els.aspect, 'aspect', draft.aspect)?.click();
-	}
 }

@@ -21,10 +21,14 @@ import {
 	tierIgnoredReason,
 	seedIgnoredReason,
 	guidancePlaceholder,
+	DEFAULT_ASPECT_RATIO,
 } from '../api/_lib/forge-controls.js';
 
+// The API's own defaults for a request that leaves them out (DEFAULT_TIER in
+// api/_lib/forge-tiers.js, DEFAULT_ASPECT_RATIO in api/_lib/forge-controls.js),
+// pinned equal by tests/forge-defaults-parity.test.js.
 export const PAGE_DEFAULT_TIER = 'standard';
-export const PAGE_DEFAULT_ASPECT = '1:1';
+export const PAGE_DEFAULT_ASPECT = DEFAULT_ASPECT_RATIO;
 
 // No backend: the API's default for the image path (trellis_selfhost, with its
 // own free fallbacks) serves the request, the same lane a bare API call gets.

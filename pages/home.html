@@ -110,9 +110,9 @@
 		     straight into the live mini-forge below (relocated directly under the
 		     hero) and scrolls to watch it build, so first-magic is: land, type,
 		     Enter. Wired in src/home-forge.js (wireHeroBar). -->
-		<form class="hero-forge" id="hero-forge-form" action="/forge" method="get" autocomplete="off" role="search" aria-label="Generate a 3D model from a text description">
+		<form class="hero-forge" id="hero-forge-form" autocomplete="off" role="search" aria-label="Generate a 3D model from a text description">
 			<span class="hero-forge-glyph" aria-hidden="true">◆</span>
-			<input type="text" id="hero-forge-input" name="prompt" class="hero-forge-input" maxlength="1000" autocomplete="off" spellcheck="false" aria-label="Describe a 3D model to generate" placeholder="describe anything: a brass compass, weathered…" data-i18n-attr="placeholder:home.hero_forge_placeholder" />
+			<input type="text" id="hero-forge-input" class="hero-forge-input" maxlength="1000" autocomplete="off" spellcheck="false" aria-label="Describe a 3D model to generate" placeholder="describe anything: a brass compass, weathered…" data-i18n-attr="placeholder:home.hero_forge_placeholder" />
 			<button type="submit" class="hero-forge-go" id="hero-forge-go" data-cta="hero_forge" data-cta-loc="hero">
 				<span class="btn-forge-dot" aria-hidden="true"></span>
 				<span data-hero-forge-label data-i18n="home.forge_it">Forge it</span>
@@ -265,11 +265,9 @@
 			</div>
 
 			<div class="hf-state hf-state--error" data-hf-error hidden>
-				<h3 data-hf-error-title data-i18n="home.generation_failed">Generation failed</h3>
+				<h3 data-i18n="home.generation_failed">Generation failed</h3>
 				<p data-hf-error-message data-i18n="home.something_went_wrong_try_a_simpler_single">Something went wrong. Try a simpler, single-subject prompt.</p>
-				<div class="hf-error-actions" data-hf-error-actions>
-					<button type="button" class="hf-btn hf-btn--bright" data-hf-retry data-i18n="home.try_again">Try again</button>
-				</div>
+				<button type="button" class="hf-btn hf-btn--bright" data-hf-retry data-i18n="home.try_again">Try again</button>
 			</div>
 
 			<!-- Embed sheet — drop the forged model on any site. Snippet shapes are
@@ -1898,10 +1896,6 @@ import { attendRotation } from '/src/shared/attended-rotation.js';
 		border: 1px solid var(--hairline); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px;
 	}
 	#home-forge .hf-state--error h3 { color: #ff7a7a; }
-	#home-forge .hf-state--error[data-kind='sign-in'] h3 { color: var(--text); }
-	#home-forge .hf-error-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-	#home-forge .hf-btn:disabled { opacity: 0.6; cursor: default; }
-	#home-forge .hf-state .hf-restored { color: var(--text-2); }
 
 	/* Generating telemetry rows. */
 	#home-forge .hf-steps { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; font-family: var(--font-mono); }
@@ -3675,7 +3669,6 @@ import { attendRotation } from '/src/shared/attended-rotation.js';
 <script type="module" src="/src/economy-ticker.js"></script>
 <script type="module" src="/src/home-sniper.js"></script>
 <script type="module">
-	import { installHeroGuard, bootsEagerly } from '/src/home-forge-hero-guard.js';
 	// "Pose it here" pulls Three.js + OrbitControls + the full mannequin rig —
 	// load it only when the section approaches the viewport. The module
 	// self-boots on import (document is long past 'loading' by then), so the
@@ -3695,28 +3688,17 @@ import { attendRotation } from '/src/shared/attended-rotation.js';
 	// stays off the critical path until the section approaches the viewport.
 	const forgeRoot = document.getElementById('home-forge');
 	if (forgeRoot) {
-		// One shared load: the hero guard holds an early Enter or chip press
-		// until the module is in (src/home-forge-hero-guard.js), and the module
-		// boots eagerly for a deep link (/?prompt=..., a shared remix link) or a
-		// prompt parked before sign-in. Normal loads keep it off the critical
-		// path (lazy on approach).
-		let forgeLoad = null;
-		const loadForge = () => (forgeLoad ??= import('/src/home-forge.js'));
-		installHeroGuard({
-			form: document.getElementById('hero-forge-form'),
-			input: document.getElementById('hero-forge-input'),
-			tries: document.querySelector('.hero-forge-tries'),
-			load: loadForge,
-		});
-		let storage = null;
-		try { storage = window.localStorage; } catch { storage = null; }
-		if (bootsEagerly(location, storage)) {
-			loadForge().catch(() => {});
+		// A deep link (/?prompt=… — e.g. a shared remix link) drives the hero
+		// forge bar the instant the page opens, so its controller module must
+		// boot eagerly instead of waiting for the chamber to scroll into view.
+		// Normal loads keep the module off the critical path (lazy on approach).
+		if (/[?&](?:prompt|p)=/.test(location.search)) {
+			import('/src/home-forge.js');
 		} else {
 			const io = new IntersectionObserver(entries => {
 				if (entries[0].isIntersecting) {
 					io.disconnect();
-					loadForge().catch(() => {});
+					import('/src/home-forge.js');
 				}
 			}, { rootMargin: '200px' });
 			io.observe(forgeRoot);

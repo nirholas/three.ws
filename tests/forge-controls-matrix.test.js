@@ -23,7 +23,9 @@ vi.mock('../api/_lib/auth.js', async (orig) => ({
 }));
 
 const textToImage = vi.fn(async () => ({ imageUrl: 'https://cdn.example/ref.png', model: 'flux' }));
-vi.mock('../api/_mcp3d/text-to-image.js', () => ({
+// The painter is the network edge; its pure helpers (ladderBudgetMs) stay real.
+vi.mock('../api/_mcp3d/text-to-image.js', async (importOriginal) => ({
+	...(await importOriginal()),
 	textToImage: (...args) => textToImage(...args),
 	synthesizeTurnaroundViews: vi.fn(async () => []),
 }));
@@ -117,6 +119,7 @@ const {
 	ASPECT_REFERENCE,
 } = await import('../api/_lib/forge-controls.js');
 const { normalizeForgeOptions } = await import('../api/_lib/forge-options.js');
+const { PAGE_DEFAULT_TIER, PAGE_DEFAULT_ASPECT } = await import('../src/forge-control-state.js');
 
 // ---------------------------------------------------------------- network
 
@@ -491,6 +494,27 @@ describe('the ChatGPT clone refuses the same combinations', () => {
 	});
 });
 
+// ---------------------------------------------------------------- defaults
+
+describe('a request that names no option gets what the pages start on', () => {
+	// The pages start on PAGE_DEFAULT_TIER and PAGE_DEFAULT_ASPECT
+	// (tests/forge-defaults-parity.test.js); a bare request must be served the same.
+	it('/api/forge paints at the default aspect and builds at the default tier', async () => {
+		const res = await post({ path: 'image', prompt: 'a brass teapot' });
+		expect(res.statusCode, JSON.stringify(res.body)).toBeLessThan(300);
+		expect(textToImage).toHaveBeenCalledTimes(1);
+		expect(textToImage.mock.calls[0][1].aspectRatio).toBe(PAGE_DEFAULT_ASPECT);
+		const worker = sent.find((r) => r.url.includes('.worker.test') && r.body != null);
+		expect(JSON.parse(worker.body).tier).toBe(PAGE_DEFAULT_TIER);
+	});
+
+	it('/api/gpt-forge paints at the default aspect', async () => {
+		const res = await post({ path: 'image', prompt: 'a brass teapot' }, { url: '/api/gpt-forge', handler: gptForgeHandler });
+		expect(res.statusCode, JSON.stringify(res.body)).toBeLessThan(300);
+		expect(textToImage.mock.calls[0][1].aspectRatio).toBe(PAGE_DEFAULT_ASPECT);
+	});
+});
+
 // ---------------------------------------------------------------- protected lane
 
 describe('protected lane: self-hosted TRELLIS default request is unchanged', () => {
@@ -506,6 +530,33 @@ describe('protected lane: self-hosted TRELLIS default request is unchanged', () 
 				quality: { ss_steps: 35, slat_steps: 35, simplify: 0.82, texture_size: 2048 },
 				matte: true,
 			}),
+		);
+	});
+});
+
+// The other measured-protected lanes (docs/ops/forge-protected-lanes.md,
+// re-measured 2026-12-07: NVIDIA 86.7%, TripoSG 90.5%), pinned the same way.
+describe('protected lanes: hosted NVIDIA TRELLIS and TripoSG default requests are unchanged', () => {
+	it('NVIDIA: a text prompt at the default tier with no options', async () => {
+		const res = await post({ path: 'image', prompt: 'a brass teapot', backend: 'nvidia' });
+		expect(res.statusCode, JSON.stringify(res.body)).toBeLessThan(300);
+		expect(textToImage).not.toHaveBeenCalled();
+		expect(onlyJsonBodyTo('ai.api.nvidia.com')).toBe(
+			JSON.stringify({
+				mode: 'text',
+				prompt: 'a brass teapot, studio lighting',
+				ss_sampling_steps: 15,
+				slat_sampling_steps: 15,
+				output_format: 'glb',
+			}),
+		);
+	});
+
+	it('TripoSG: a sketch at the default tier with no options', async () => {
+		const res = await post(photoBody('triposg'));
+		expect(res.statusCode, JSON.stringify(res.body)).toBeLessThan(300);
+		expect(onlyJsonBodyTo('triposg.worker.test')).toBe(
+			JSON.stringify({ images: [SKETCH], prompt: 'a teapot', mode: 'scribble', target_polycount: 30000 }),
 		);
 	});
 });

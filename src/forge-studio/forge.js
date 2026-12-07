@@ -36,6 +36,7 @@ import { createWaitClock } from '../forge-wait-clock.js';
 import { createTabTitle } from '../forge-tab-title.js';
 import { announcePolite } from '../forge-sr.js';
 import { createLineWaiter, lineAnswerFrom } from '../forge-line-wait.js';
+import { PAGE_DEFAULT_ENGINE, PAGE_DEFAULT_TIER, PAGE_DEFAULT_ASPECT, controlStateFor, honoredRequest } from '../forge-control-state.js';
 ensureStateKitStyles();
 //
 // Drives /api/forge. Three paths share one polling loop:
@@ -146,6 +147,8 @@ const els = {
 	// Persistent inline hint under the Quality row — advertises that High is a
 	// $THREE holder feature (toggled locked/unlocked by the live access read).
 	holderNote: document.getElementById('fq-holder-note'),
+	// Why the selected engine cannot change the tier, shown while it is locked.
+	tierNote: document.getElementById('forge-tier-note'),
 	engine: document.getElementById('engine'),
 	byokRow: document.getElementById('byok-row'),
 	byokLabel: document.getElementById('byok-label'),
@@ -158,7 +161,7 @@ const els = {
 	connectBtn: document.getElementById('connect-wallet-btn'),
 };
 
-let aspectRatio = '1:1';
+let aspectRatio = PAGE_DEFAULT_ASPECT;
 let elapsedTimer = null;
 let pollAbort = false;
 // One generation per tab: the button, Ctrl/Cmd+Enter (and its auto-repeat) and
@@ -204,14 +207,10 @@ let restrictedEngines = new Set();
 // it did not say. Decides how the region note is worded (never asserts a region
 // it did not resolve).
 let territoryResolved = null;
-let selectedTier = 'standard';
-let selectedEngine = {
-	id: 'trellis',
-	path: 'image',
-	backend: 'trellis',
-	byok: null,
-	polyControl: false,
-};
+let selectedTier = PAGE_DEFAULT_TIER;
+// No backend until the catalog renders the picker: the API's own default lane
+// serves a request sent before then, never a lane the page guessed.
+let selectedEngine = { ...PAGE_DEFAULT_ENGINE };
 // Once the user deliberately picks an engine we stop auto-selecting the
 // catalog's per-tier default (e.g. the free NVIDIA lane on draft) under them.
 let userPickedEngine = false;
@@ -505,9 +504,29 @@ function setMode(next) {
 // the user supplies their own photos OR uses the geometry-first path (which
 // never paints an intermediate image).
 function updateAspectVisibility() {
-	if (!els.aspect) return;
-	const relevant = mode === 'text' && selectedEngine.path === 'image';
-	els.aspect.classList.toggle('is-hidden', !relevant);
+	const state = controlStateFor({ backend: selectedEngine.backend, label: engineLabel(selectedEngine.backend), mode });
+	els.aspect?.classList.toggle('is-hidden', !(state.aspectVisible && selectedEngine.path === 'image'));
+	applyLaneControls(state);
+}
+
+function engineLabel(id) {
+	if (!id) return 'the engine';
+	return ENGINE_LABELS[id] || catalog?.backends?.find((b) => b.id === id)?.label || id;
+}
+
+// Lock what the selected engine cannot honor, with the reason the API would
+// give, so the composer never builds a request the API refuses
+// (src/forge-control-state.js holds the rules, api/_lib/forge-controls.js the record).
+function applyLaneControls(state) {
+	for (const b of els.tier?.querySelectorAll('button[data-tier]') || []) {
+		b.disabled = state.tierLocked && b.dataset.tier !== PAGE_DEFAULT_TIER;
+	}
+	if (els.tierNote) {
+		els.tierNote.hidden = !state.tierLocked;
+		els.tierNote.textContent = state.tierReason;
+	}
+	if (state.tierLocked && selectedTier !== PAGE_DEFAULT_TIER) selectTier(PAGE_DEFAULT_TIER);
+	if (els.imagePrompt) els.imagePrompt.placeholder = state.guidancePlaceholder;
 }
 
 // Quality tier + engine ------------------------------------------------------
@@ -709,9 +728,9 @@ function updateEngineAvailability() {
 	if (bounceTo) {
 		// Forced move: the selected engine can't serve photos. Prefer the standing
 		// photo default, else the first enabled button.
-		const fallbackId = catalog.default_backend?.image || 'trellis';
+		const fallbackId = catalog.default_backend?.image;
 		const target =
-			els.engine.querySelector(`button[data-backend="${fallbackId}"]:not(:disabled)`) ||
+			(fallbackId && els.engine.querySelector(`button[data-backend="${fallbackId}"]:not(:disabled)`)) ||
 			els.engine.querySelector('button:not(:disabled)');
 		if (target) selectEngine(target);
 	} else if (
@@ -776,6 +795,7 @@ function updateByokRow() {
 
 function selectTier(tierId) {
 	if (!['draft', 'standard', 'high'].includes(tierId)) return;
+	if (tierId !== PAGE_DEFAULT_TIER && controlStateFor({ backend: selectedEngine.backend }).tierLocked) return;
 	selectedTier = tierId;
 	for (const b of els.tier.querySelectorAll('button')) {
 		b.setAttribute('aria-pressed', String(b.dataset.tier === tierId));
@@ -1477,10 +1497,13 @@ function forgeHeaders(extra) {
 
 async function startJob({ prompt, imageUrls, skipValidation, payment }) {
 	const base = { path: selectedEngine.path, tier: selectedTier, backend: selectedEngine.backend };
-	const body =
+	// Only what the selected engine honors goes out: a tier or aspect ratio it
+	// would ignore is one the API refuses (api/_lib/forge-options.js).
+	const body = honoredRequest(
 		Array.isArray(imageUrls) && imageUrls.length
 			? { image_urls: imageUrls, prompt: prompt || undefined, ...base }
-			: { prompt, aspect_ratio: aspectRatio, ...base };
+			: { prompt, aspect_ratio: aspectRatio, ...base },
+	);
 	// What this maker said they are building for, remembered from an earlier
 	// model. Absent until they answer once; the server ignores an unknown value.
 	const destination = storedForgeDestination();

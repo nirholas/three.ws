@@ -33,6 +33,10 @@ export const ASPECT_REFERENCE = 'reference';
 // The reference-image shapes a text prompt can be painted at.
 export const FORGE_ASPECT_RATIOS = Object.freeze(['1:1', '4:3', '3:4', '16:9', '9:16']);
 
+// The shape a request that names none is painted at. The Forge pages start on
+// it too (src/forge-control-state.js PAGE_DEFAULT_ASPECT).
+export const DEFAULT_ASPECT_RATIO = '1:1';
+
 export const FORGE_CONTROLS = Object.freeze(['tier', 'seed', 'aspect_ratio', 'guidance', 'fill_other_sides']);
 
 const A = CONTROL_APPLIED;

@@ -251,6 +251,7 @@ import { allowanceExceeded, pixal3dLaneHealth, PIXAL3D_ALLOWANCE_S } from './_li
 import { directPrompt } from './_mcp-studio/forge-client.js';
 import { directForReference } from './_lib/forge-direction.js';
 import { assertSafePublicUrl, SsrfBlockedError } from './_lib/ssrf-guard.js';
+import { FORGE_ASPECT_RATIOS, DEFAULT_ASPECT_RATIO } from './_lib/forge-controls.js';
 
 // Circuit-breaker key + window for the free NVIDIA NIM TRELLIS text→3D lane. The
 // hosted NVCF gateway can degrade so a submit neither completes nor hands back a
@@ -342,7 +343,7 @@ async function loadNvidiaProvider() {
 	return mod.createNvidiaProvider();
 }
 
-const VALID_ASPECT = new Set(['1:1', '4:3', '3:4', '16:9', '9:16']);
+const VALID_ASPECT = new Set(FORGE_ASPECT_RATIOS);
 
 // Multi-view reconstruction accepts up to four calibrated views of one object
 // (front / back / left / right / and two three-quarter angles). This matches the
@@ -1282,7 +1283,7 @@ async function startJobWithBody(req, res, body, line) {
 	// or made private since it was cached is never served.
 	const requestViewer = { userId: await sessionUserIdFromReq(req), clientKey: clientKeyFrom(req) };
 	const requestIdentity = {
-		aspectRatio: VALID_ASPECT.has(body?.aspect_ratio) ? body.aspect_ratio : '1:1',
+		aspectRatio: VALID_ASPECT.has(body?.aspect_ratio) ? body.aspect_ratio : DEFAULT_ASPECT_RATIO,
 		director: body?.director,
 		scope: requestScope({ visibility: body?.visibility, ...requestViewer, internal: isShowcaseSeedRequest(req) }),
 	};
@@ -1632,7 +1633,7 @@ async function startJobWithBody(req, res, body, line) {
 				'Describe one subject in 3-1000 characters, or pass image_url / image_urls for image-to-3D.',
 		});
 	}
-	const aspect = VALID_ASPECT.has(body?.aspect_ratio) ? body.aspect_ratio : '1:1';
+	const aspect = VALID_ASPECT.has(body?.aspect_ratio) ? body.aspect_ratio : DEFAULT_ASPECT_RATIO;
 
 	// Sketch→3D is single-view and prompt-conditioned: the drawing is the only
 	// input image, and the prompt names what it depicts (TripoSG-scribble is a
