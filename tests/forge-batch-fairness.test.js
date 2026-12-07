@@ -181,6 +181,24 @@ describe('fairness on one GPU', () => {
 		expect(next.body.items.map((i) => i.status)).toEqual(['done', 'queued', 'pending']);
 	});
 
+	it('submits at most one item per request, so instant answers never hold a request past the queue lock', async () => {
+		// Cache hits answer done at once, but each still takes the full /api/forge
+		// round trip (about 22 s live). Chaining them in one request would outlive
+		// the 120 s queue lock and let a second poll submit alongside it.
+		onSubmit = (body, n) => reply(200, { job_id: null, status: 'done', cached: true, glb_url: `https://cdn.example/${n}.glb` });
+		const start = await call('POST', '/api/forge-batch', three);
+		expect(submits).toHaveLength(1);
+		expect(start.body.items.map((i) => i.status)).toEqual(['done', 'pending', 'pending']);
+
+		const second = await poll(start.body.batch_id);
+		expect(submits).toHaveLength(2);
+		expect(second.body.items.map((i) => i.status)).toEqual(['done', 'done', 'pending']);
+
+		const third = await poll(start.body.batch_id);
+		expect(submits).toHaveLength(3);
+		expect(third.body.status).toBe('done');
+	});
+
 	it('allows one open batch per person', async () => {
 		const first = await call('POST', '/api/forge-batch', three);
 		const second = await call('POST', '/api/forge-batch', { items: [{ prompt: 'a wooden stool' }] });
@@ -195,13 +213,15 @@ describe('fairness on one GPU', () => {
 				? reply(200, { job_id: 'job-1', status: 'done', glb_url: 'https://cdn.example/1.glb' })
 				: reply(429, { error: 'rate_limited', limit: 'generation_hourly', message: 'Generation limit reached.', retry_after: 3000 });
 		const start = await call('POST', '/api/forge-batch', three);
-		// Item 0 came back done from cache, so item 1 was submitted in the same call and refused.
+		expect(start.body.items[0].status).toBe('done');
+		// Item 0 came back done from cache; the next poll submits item 1, which is refused.
+		const after = await poll(start.body.batch_id);
 		expect(submits).toHaveLength(2);
-		const [a, b, c] = start.body.items;
+		const [a, b, c] = after.body.items;
 		expect(a.status).toBe('done');
 		expect(b).toMatchObject({ status: 'failed', ok: false, error: 'allowance_reached', retryable: true });
 		expect(c).toMatchObject({ status: 'failed', ok: false, error: 'allowance_reached' });
-		expect(start.body.status).toBe('partial');
+		expect(after.body.status).toBe('partial');
 		// Nothing else is ever submitted for this batch.
 		await poll(start.body.batch_id);
 		expect(submits).toHaveLength(2);
@@ -232,8 +252,10 @@ describe('independent items', () => {
 				? reply(400, { error: 'invalid_options', message: 'bad option' })
 				: reply(200, { job_id: `job-${n}`, status: 'done', glb_url: `https://cdn.example/${n}.glb` });
 		const start = await call('POST', '/api/forge-batch', three);
-		expect(start.body.items.map((i) => i.status)).toEqual(['done', 'failed', 'done']);
-		expect(start.body.items[1]).toMatchObject({ error: 'invalid_options', retryable: false });
+		await poll(start.body.batch_id);
+		const end = await poll(start.body.batch_id);
+		expect(end.body.items.map((i) => i.status)).toEqual(['done', 'failed', 'done']);
+		expect(end.body.items[1]).toMatchObject({ error: 'invalid_options', retryable: false });
 	});
 
 	it('retries a failed item on request and runs it again', async () => {
@@ -242,7 +264,9 @@ describe('independent items', () => {
 				? reply(502, { error: 'generation_failed', message: 'upstream died' })
 				: reply(200, { job_id: `job-${n}`, status: 'done', glb_url: `https://cdn.example/${n}.glb` });
 		const start = await call('POST', '/api/forge-batch', three);
-		expect(start.body.items.map((i) => i.status)).toEqual(['failed', 'done', 'done']);
+		await poll(start.body.batch_id);
+		const end = await poll(start.body.batch_id);
+		expect(end.body.items.map((i) => i.status)).toEqual(['failed', 'done', 'done']);
 		const retried = await call('POST', `/api/forge-batch?batch=${start.body.batch_id}&action=retry&item=0`);
 		expect(retried.statusCode).toBe(200);
 		expect(submits).toHaveLength(4);
@@ -260,9 +284,10 @@ describe('throttles inside a batch', () => {
 		};
 		const start = await call('POST', '/api/forge-batch', three);
 		const id = start.body.batch_id;
-		expect(start.body.items[1]).toMatchObject({ status: 'waiting', retry_at: new Date(now + 45_000).toISOString() });
-		expect(start.body.items[2].status).toBe('pending');
-		expect(start.body.status).toBe('waiting');
+		const told = await poll(id); // item 1 is submitted and told to wait
+		expect(told.body.items[1]).toMatchObject({ status: 'waiting', retry_at: new Date(now + 45_000).toISOString() });
+		expect(told.body.items[2].status).toBe('pending');
+		expect(told.body.status).toBe('waiting');
 
 		now += 20_000;
 		await poll(id);

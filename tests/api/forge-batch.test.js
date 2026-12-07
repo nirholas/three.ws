@@ -145,8 +145,15 @@ describe('POST /api/forge-batch', () => {
 		});
 
 		const req = makePostReq({ items: [{ prompt: 'a red armchair' }, { prompt: 'a broken teapot' }, { prompt: 'a brass lamp' }] });
-		const res = makeRes();
-		await handler(req, res);
+		const start = makeRes();
+		await handler(req, start);
+		expect(start.statusCode).toBe(200);
+		// One submission per request: each poll runs the next item.
+		let res;
+		for (let i = 0; i < 2; i++) {
+			res = makeRes();
+			await handler(makeGetReq(`/api/forge-batch?batch=${start.body.batch_id}`), res);
+		}
 
 		expect(res.statusCode).toBe(200);
 		expect(res.body.items[0]).toMatchObject({ ok: true, status: 'done', job_id: 'job-a red armchair' });

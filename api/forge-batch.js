@@ -420,22 +420,22 @@ async function advance(base, headers, record) {
 	for (const item of record.items) {
 		if (STARTED.has(item.status) && item.job_id) await pollActive(base, headers, item, now);
 	}
-	for (;;) {
-		const active = record.items.filter((i) => STARTED.has(i.status)).length;
-		if (active >= MAX_ACTIVE) return;
-		const next = record.items.find((i) => i.status === 'pending' || i.status === 'waiting');
-		if (!next) return;
-		if (next.status === 'waiting' && Date.parse(next.retry_at) > now) return;
-		const outcome = await submitItem(base, headers, next, now);
-		if (outcome === 'allowance') {
-			for (const rest of record.items) {
-				if (rest.status === 'pending' || rest.status === 'waiting') {
-					failItem(rest, 'allowance_reached', next.message, true, now);
-				}
+	// At most one submission per request. A cached or refused item answers at
+	// once but still costs a full /api/forge round trip; chaining them here would
+	// let one request outlive LOCK_TTL_S, and a concurrent poll could then take
+	// the lock and submit alongside it. The next poll submits the next item.
+	const active = record.items.filter((i) => STARTED.has(i.status)).length;
+	if (active >= MAX_ACTIVE) return;
+	const next = record.items.find((i) => i.status === 'pending' || i.status === 'waiting');
+	if (!next) return;
+	if (next.status === 'waiting' && Date.parse(next.retry_at) > now) return;
+	const outcome = await submitItem(base, headers, next, now);
+	if (outcome === 'allowance') {
+		for (const rest of record.items) {
+			if (rest.status === 'pending' || rest.status === 'waiting') {
+				failItem(rest, 'allowance_reached', next.message, true, now);
 			}
-			return;
 		}
-		if (outcome === 'started' || outcome === 'waiting') return;
 	}
 }
 

@@ -75,7 +75,7 @@ describe('POST /api/forge-batch account gate', () => {
 		signedIn = { id: 'user-batch' };
 		store.clear();
 		redisUp = true;
-		// Each item comes back finished at once, so the queue runs every item in one call.
+		// Each item comes back finished at once; the next poll submits the next one.
 		fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ job_id: 'f1.x', status: 'done', glb_url: 'https://cdn.example/f1.glb' }) }));
 		vi.stubGlobal('fetch', fetchMock);
 	});
@@ -96,6 +96,11 @@ describe('POST /api/forge-batch account gate', () => {
 		const res = mockRes();
 		await handler(mockReq({ items: [{ prompt: 'a lamp' }, { prompt: 'a chair' }] }, { authorization: 'Bearer sk_live_test' }), res);
 		expect(res.statusCode).toBe(200);
+		const poll = Readable.from([]);
+		poll.method = 'GET';
+		poll.url = `/api/forge-batch?batch=${res.json.batch_id}`;
+		poll.headers = { host: 'three.ws', 'x-forwarded-proto': 'https', authorization: 'Bearer sk_live_test' };
+		await handler(poll, mockRes());
 		expect(fetchMock).toHaveBeenCalledTimes(2);
 		for (const [url, init] of fetchMock.mock.calls) {
 			expect(url).toMatch(/\/api\/forge$/);
