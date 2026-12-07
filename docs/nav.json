@@ -126,7 +126,7 @@
 			"title": "Creation studios",
 			"links": [
 				{
-					"label": "Forge (text & image to 3D)",
+					"label": "Forge (AI 3D model generator)",
 					"path": "forge"
 				},
 				{

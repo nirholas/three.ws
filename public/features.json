@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-06T04:36:53.628Z",
+	"generated_at": "2026-12-07T05:17:54.079Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -2018,7 +2018,7 @@
 				},
 				{
 					"path": "/features/forge",
-					"title": "Forge: Text & Image to 3D Models",
+					"title": "Forge Features: Turn Text or a Photo into a 3D Model",
 					"description": "Type a description or upload photos, and get a downloadable textured 3D model (GLB). Multiple self-hosted engines, from fast drafts to PBR realism.",
 					"added": "2026-06-05",
 					"auth": null,
@@ -6313,7 +6313,7 @@
 				},
 				{
 					"path": "/docs/forge",
-					"title": "Docs · Forge (text & image to 3D)",
+					"title": "Docs · Forge: AI 3D Model Generator",
 					"description": "How the Forge turns a text prompt, photos, or a sketch into a downloadable textured 3D model (GLB): the free-first engine grid with live health status, input modes, output formats, job resume, and background generation.",
 					"added": "2026-07-18",
 					"auth": null,

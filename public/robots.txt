@@ -5,6 +5,10 @@ Disallow: /api/
 # twitter:image and JSON-LD thumbnailUrl, so every reader that falls to this
 # group (X's card crawler, Grok, image search) has to be able to fetch it.
 Allow: /api/render/glb
+# The share card of every catalogued page (/forge included): its og:image and
+# twitter:image. X's card crawler falls to this group, so without this Allow a
+# shared link shows no image.
+Allow: /api/page-og
 Disallow: /studio-deposit-harness*
 
 # /dashboard, /settings and /my-agents are signed-in surfaces and every one of

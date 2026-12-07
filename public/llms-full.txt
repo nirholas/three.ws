@@ -1003,7 +1003,7 @@ URL: https://three.ws/features/ar
 
 Every three.ws avatar and Forge model has a View in AR button. On mobile it anchors the model to real surfaces through your camera. WebXR on Android, Quick Look on iOS: no app, no download.
 
-### Forge: Text & Image to 3D Models
+### Forge Features: Turn Text or a Photo into a 3D Model
 
 URL: https://three.ws/features/forge
 
@@ -3194,7 +3194,7 @@ URL: https://three.ws/docs/seasonal-drops
 
 Free, time-boxed gifts on three.ws: one claim during the window grants a profile badge, /play wearables and a desktop wallpaper you keep forever. The window, the /api/seasonal endpoint, the seasonal look and its opt-out, and how to add the next drop.
 
-### Docs · Forge (text & image to 3D)
+### Docs · Forge: AI 3D Model Generator
 
 URL: https://three.ws/docs/forge
 
