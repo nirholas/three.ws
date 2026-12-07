@@ -356,17 +356,35 @@ beside it opens a format menu with seven targets:
 | Format | Converted | Use it for |
 |---|---|---|
 | GLB | nothing to convert | The source. Textures embedded, works anywhere glTF does. |
-| OBJ | in your browser | Universal geometry + UVs for Blender, Maya, C4D. No materials. |
+| OBJ | in your browser | Geometry, UVs and materials for Blender, Maya, C4D. A textured model downloads as `<name>-obj.zip` holding the OBJ, its MTL and the texture maps as PNG; an untextured one is a plain `.obj`. |
 | STL | in your browser | Solid geometry for 3D printing and CAD. Binary. |
 | PLY | in your browser | Vertex-level data for scanning and point-cloud tools. Binary. |
 | USDZ | in your browser | Textured AR asset. Opens directly on iPhone and Vision Pro. |
 | FBX | on the server | Rigged interchange for Unity, Unreal and Maya. Keeps the skeleton, skin weights and blendshapes. |
 | 3MF | on the server | Manufacturing package for slicers and print services. |
 
-The first five are converted by three.js exporters in the page: no upload, no
-queue, and the parsed scene is cached so switching formats does not re-download
-the model. FBX and 3MF have no browser exporter, so they are authored by the
-remesh worker from the source GLB. A server conversion is a real job: it shows
+The first five are converted in the browser: no upload, no queue. OBJ, STL and
+PLY run in a Web Worker (`src/forge-export-worker.js`), so a dense model never
+freezes the page; the menu shows each real phase (download percentage, reading,
+the triangle count being converted) and running out of memory ends in a message
+that names the model's size and what to download instead. USDZ needs a canvas
+for its textures, so it runs on the page and caches the parsed scene.
+
+Every file opens with no special decoders. The GLB download re-encodes WebP
+textures as PNG; smaller meshopt and Draco copies come from Optimize, offered
+beside the default and labeled with the extensions a reader needs. OBJ writes
+Y-up meters with its V coordinate flipped to the OBJ convention. STL writes
+Z-up millimeters, centred and resting on the bed, which is what slicers expect.
+PLY is binary little-endian with normals and UVs. USDZ always carries unit
+normals, computed when the source has none. File names come from the prompt,
+sanitized for every operating system. To check all of it against real models
+with independent parsers, run `node scripts/forge/validate-exports.mjs [url ...]`.
+
+FBX and 3MF have no browser exporter, so they are authored by the remesh worker
+from the source GLB. A server STL or 3MF (from Optimize, or the 3MF row) gets
+the same print placement as the browser STL: Z-up millimeters, centred, on the
+bed, at its real size when that is between 10 and 250 mm and otherwise 100 mm
+on its longest edge. A server conversion is a real job: it shows
 progress while it runs, names the reason if it fails, and leaves a
 "download again" link for a minute in case the browser missed the download.
 

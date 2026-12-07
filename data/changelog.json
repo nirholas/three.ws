@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-07",
+			"title": "Forge downloads open properly in Blender, slicers and AR",
+			"summary": "Every Forge and Forge Studio download was checked against three real models with independent readers, and four problems were fixed. OBJ now downloads with its materials and texture maps (a zip of the OBJ, its MTL and PNG maps), so a model opens textured in Blender, Maya or Cinema 4D instead of grey, and its textures are no longer upside down. USDZ files made from models saved without surface normals now carry real ones, so they light correctly on iPhone and Vision Pro instead of rendering black. Server-made 3MF and STL files now open in a slicer standing upright at a printable size, matching the browser STL, instead of a 1 mm speck lying on its side.",
+			"tags": [
+				"fix"
+			],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-07",
 			"title": "Forge's health and lane stats say why, and count every lane the same way",
 			"summary": "When /api/forge?health=1 reads degraded or down, it now lists each reason: which part is failing (a named engine, an editing worker, the language models, an image step) and the evidence, such as an engine cooling because it was unreachable. Down now means no engine can make a model at all. It also shows requests that failed before a job existed and the health of each reference-image step, and says how fresh the answer is. /api/nvidia/stats now lists every engine that can serve under its own name, counts the last day, week and month the same way, leaves jobs still running out of the success rate, counts jobs stuck past every time limit as failed, marks an engine that is set up but made nothing as idle rather than healthy, and flags a live check that stopped running. A database error says so instead of showing zeros.",
 			"tags": [
