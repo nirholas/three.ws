@@ -211,7 +211,7 @@ export function createA2fBreaker({
 	cooldownMs = 30_000,
 	maxCooldownMs = 5 * 60_000,
 	probeTimeoutMs = 45_000,
-	now = Date.now,
+	now = () => Date.now(),
 } = {}) {
 	let state = 'closed';
 	let failures = 0;

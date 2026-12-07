@@ -15,15 +15,19 @@ import { readFileSync } from 'node:fs';
 
 const animate = vi.fn();
 const synthesize = vi.fn();
+const openSession = vi.fn();
+const synthesizeStream = vi.fn();
 
 vi.mock('../../api/_lib/a2f-nvidia.js', async (orig) => ({
 	...(await orig()),
 	animateNvidiaA2F: (...a) => animate(...a),
+	openA2fSession: (...a) => openSession(...a),
 }));
 vi.mock('../../api/_lib/tts-nvidia.js', async (orig) => ({
 	...(await orig()),
 	nvidiaTtsConfigured: () => true,
 	synthesizeNvidiaTts: (...a) => synthesize(...a),
+	synthesizeNvidiaTtsStream: (...a) => synthesizeStream(...a),
 }));
 vi.mock('../../api/_lib/auth.js', () => ({
 	getSessionUser: vi.fn(async () => null),
@@ -156,6 +160,8 @@ function realTrackFor(seconds) {
 beforeEach(() => {
 	animate.mockReset();
 	synthesize.mockReset();
+	openSession.mockReset();
+	synthesizeStream.mockReset();
 	rl.mockClear();
 	a2fBreaker.reset();
 });
@@ -334,6 +340,77 @@ describe('breaker: stop calling a failing service, then probe again', () => {
 		const body = JSON.parse(res.body);
 		expect(body.breaker).toMatchObject({ state: 'closed' });
 		expect(body.fallback).toMatchObject({ model: 'amplitude-fallback' });
+	});
+});
+
+describe('streamed lines: audio never waits on the face, and the breaker learns from them', () => {
+	// Magpie streams two chunks of real PCM; the A2F session is the boundary.
+	function voiceStreams() {
+		synthesizeStream.mockImplementation(async ({ onChunk }) => {
+			const pcm = speechLikePcm(0.5, 22050);
+			const raw = Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength);
+			onChunk(raw.subarray(0, raw.length / 2));
+			onChunk(raw.subarray(raw.length / 2));
+			return { voiceName: 'Magpie-Multilingual.EN-US.Aria' };
+		});
+	}
+	const healthySession = () => ({
+		write() {},
+		end() {},
+		cancel() {},
+		done: Promise.resolve({ functionId: 'f', healedFrom: null }),
+	});
+	async function streamLine() {
+		const res = mkRes();
+		res.write = (chunk) => {
+			res.body += String(chunk);
+			return true;
+		};
+		res.on = () => {};
+		await handler(mkReq({ body: { text: 'Hello there.', stream: true } }), res);
+		const events = res.body
+			.trim()
+			.split('\n\n')
+			.map((block) => {
+				const [ev, data] = block.split('\n');
+				return { type: ev.slice(7), data: JSON.parse(data.slice(6)) };
+			});
+		return { status: res.statusCode, events };
+	}
+
+	it('an open breaker skips NVIDIA and degrades at once while the voice streams', async () => {
+		voiceStreams();
+		for (let i = 0; i < 3; i++) a2fBreaker.failure('timeout');
+		const { status, events } = await streamLine();
+		expect(status).toBe(200);
+		expect(openSession).not.toHaveBeenCalled();
+		const degraded = events.filter((e) => e.type === 'degraded');
+		expect(degraded).toHaveLength(1);
+		expect(degraded[0].data).toMatchObject({ stage: 'a2f', code: 'breaker_open' });
+		expect(degraded[0].data.retryAfterSec).toBeGreaterThan(0);
+		expect(events.filter((e) => e.type === 'audio')).toHaveLength(2);
+		expect(events.at(-1).type).toBe('done');
+	});
+
+	it('streamed service failures open the breaker', async () => {
+		voiceStreams();
+		openSession.mockRejectedValue(fail('provider_unreachable'));
+		for (let i = 0; i < 3; i++) {
+			const { events } = await streamLine();
+			expect(events.find((e) => e.type === 'degraded').data.code).toBe('provider_unreachable');
+			expect(events.filter((e) => e.type === 'audio')).toHaveLength(2);
+		}
+		expect(a2fBreaker.state()).toMatchObject({ state: 'open', lastCode: 'provider_unreachable' });
+	});
+
+	it('a clean streamed line clears the failure count', async () => {
+		voiceStreams();
+		a2fBreaker.failure('timeout');
+		a2fBreaker.failure('timeout');
+		openSession.mockResolvedValueOnce(healthySession());
+		const { events } = await streamLine();
+		expect(events.some((e) => e.type === 'degraded')).toBe(false);
+		expect(a2fBreaker.state()).toMatchObject({ state: 'closed', failures: 0 });
 	});
 });
 

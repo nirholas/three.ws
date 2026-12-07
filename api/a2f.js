@@ -44,6 +44,17 @@
 //   GET ?warm=1 opens and authenticates both NVIDIA channels (and runs the
 //   function-rotation check) so the next spoken line skips the cold start.
 //
+//   When NVIDIA fails: the hosted function goes down, times out, rate-limits
+//   the shared key or answers a track that fails validation. Paths 1 and 2 then
+//   still answer 200 with a lower-fidelity mouth track computed from the audio
+//   itself (animation.source = 'fallback', animation.fallback = { reason, code },
+//   header x-a2f-source), so the avatar always speaks with a moving mouth. One
+//   A2F call gets a firm budget scaled to the clip (a2fBudgetMs). After repeated
+//   service failures a per-instance breaker skips NVIDIA for a cooldown and
+//   lets one probe through afterwards; streamed lines then degrade at once. Pass
+//   fallback: false (or ?fallback=0) to get the provider error instead.
+//   See api/_lib/a2f-fallback.js.
+//
 // A frame is { t, w }: t = time code in seconds from clip start, w = weights in
 // the order of blendShapeNames (ARKit naming). The browser plays the audio and
 // samples the track by the audio element's currentTime — see
@@ -58,7 +69,18 @@ import {
 	resolveA2fFunctionId,
 	a2fHealer,
 	warmA2fChannel,
+	normalizeA2fAudio,
+	A2F_SAMPLE_RATE_HZ,
 } from './_lib/a2f-nvidia.js';
+import {
+	a2fBreaker,
+	a2fBudgetMs,
+	amplitudeTrack,
+	validateA2fTrack,
+	isServiceFailure,
+	FALLBACK_MODEL,
+	FALLBACK_BLENDSHAPES,
+} from './_lib/a2f-fallback.js';
 import { synthesizeNvidiaTts, nvidiaTtsConfigured, warmTtsChannel } from './_lib/tts-nvidia.js';
 import { streamSpeechAnimation } from './_lib/digital-human-stream.js';
 import { resolveEmotionRequest } from './_lib/a2f-emotion-wire.js';
@@ -159,9 +181,29 @@ async function streamLine(req, res, { text, voice, language, animate, emotion })
 	res.on('close', () => {
 		if (!res.writableEnded) abort.abort();
 	});
-	const send = (type, data) => {
+	const write = (type, data) => {
 		if (res.writableEnded) return;
 		res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
+	};
+	// The breaker decides whether this line calls NVIDIA at all. While it is
+	// open the line degrades at once (the browser animates from the audio
+	// amplitude) instead of waiting on a service that keeps failing.
+	const useA2f = animate && a2fBreaker.allow();
+	const skippedByBreaker = animate && !useA2f;
+	const send = (type, data) => {
+		if (type === 'degraded' && skippedByBreaker) {
+			return write('degraded', {
+				...data,
+				code: 'breaker_open',
+				message: 'Audio2Face is paused after repeated failures; the mouth follows the voice',
+				retryAfterSec: a2fBreaker.retryAfterSec(),
+			});
+		}
+		if (type === 'done' && useA2f) {
+			if (!data.degraded) a2fBreaker.success();
+			else if (isServiceFailure(data.degraded)) a2fBreaker.failure(data.degraded);
+		}
+		return write(type, data);
 	};
 	send('intent', { emotion: emotion.intent });
 	try {
@@ -169,7 +211,7 @@ async function streamLine(req, res, { text, voice, language, animate, emotion })
 			text,
 			voice,
 			language,
-			animate,
+			animate: useA2f,
 			emotion: emotion.a2f,
 			emit: send,
 			signal: abort.signal,
@@ -235,6 +277,14 @@ export default wrap(async function handler(req, res) {
 					: null,
 				// Set when this instance failed over from a retired function id.
 				healing: a2fHealer.state(),
+				// Per-instance health memory for the NVIDIA service, and the track
+				// the endpoint answers with when the service fails.
+				breaker: a2fBreaker.state(),
+				fallback: {
+					automatic: true,
+					model: FALLBACK_MODEL,
+					blendShapeNames: FALLBACK_BLENDSHAPES,
+				},
 				stream: true,
 				kiosk: isKioskRequest(req),
 				fps: 30,
@@ -283,10 +333,14 @@ export default wrap(async function handler(req, res) {
 	let rawRate = 0;
 	let audioOut = null; // { base64, contentType, format } when we synthesized
 	let emotion = null; // resolveEmotionRequest() result
+	// Answer a computed mouth track when NVIDIA fails, unless the caller asks
+	// for the provider error instead.
+	let fallbackWanted = !['0', 'false'].includes(String(q.get('fallback') ?? '').toLowerCase());
 
 	try {
 		if (isJson) {
 			const body = await readJson(req, Math.ceil(MAX_AUDIO_BYTES * 1.4)); // base64 inflates ~33%
+			if (body.fallback === false) fallbackWanted = false;
 			const streamed = body.stream === true;
 			const turn =
 				streamed && typeof body.turn === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(body.turn)
@@ -310,6 +364,14 @@ export default wrap(async function handler(req, res) {
 			if (b64) {
 				const buf = Buffer.from(b64, 'base64');
 				const fmt = String(body.format || 'wav').toLowerCase();
+				if (!['wav', 'pcm', 'l16'].includes(fmt)) {
+					return error(
+						res,
+						400,
+						'bad_request',
+						`format "${fmt.slice(0, 16)}" is not supported. Send 16-bit PCM as format "wav" or "pcm" (with sampleRate)`,
+					);
+				}
 				if (fmt === 'pcm' || fmt === 'l16') {
 					rawPcm = buf;
 					rawRate = Number(body.sampleRate) || 16000;
@@ -419,15 +481,21 @@ export default wrap(async function handler(req, res) {
 		return error(res, 400, 'bad_request', 'no audio to animate');
 	}
 
-	// ── Drive Audio2Face-3D ───────────────────────────────────────────────────
-	const a2fStart = Date.now();
+	// Decode and check the audio here, before any service call: bad input gets
+	// a clear 400 and never counts against NVIDIA's health, and the decoded
+	// clip sets the time budget and feeds the fallback track.
+	let mono16k;
+	let durationSec;
 	try {
-		const animation = await animateNvidiaA2F(
-			wavBuffer
-				? { wav: wavBuffer, timeoutMs: A2F_TIMEOUT_MS, emotion: emotion?.a2f }
-				: { pcm: rawPcm, sampleRateHz: rawRate, timeoutMs: A2F_TIMEOUT_MS, emotion: emotion?.a2f },
-		);
-		return json(
+		({ mono16k, durationSec } = normalizeA2fAudio(
+			wavBuffer ? { wav: wavBuffer } : { pcm: rawPcm, sampleRateHz: rawRate },
+		));
+	} catch (e) {
+		return error(res, 400, 'bad_request', e?.message || 'audio could not be decoded');
+	}
+
+	const send = (animation, a2fMs) =>
+		json(
 			res,
 			200,
 			{
@@ -436,18 +504,97 @@ export default wrap(async function handler(req, res) {
 				animation,
 				...(emotion ? { emotionIntent: emotion.intent } : {}),
 			},
-			{ 'cache-control': 'no-store', 'server-timing': `a2f;dur=${Date.now() - a2fStart}` },
-		);
-	} catch (e) {
-		const code = e?.code || 'provider_error';
-		return error(
-			res,
-			statusForCode(code),
-			code,
-			`Audio2Face failed: ${e?.message || 'unknown error'}`,
 			{
-				stage: 'a2f',
+				'cache-control': 'no-store',
+				'x-a2f-source': animation.source,
+				...(a2fMs != null ? { 'server-timing': `a2f;dur=${a2fMs}` } : {}),
 			},
 		);
+	const sendFallback = (fallback, a2fMs) =>
+		send({ ...amplitudeTrack(mono16k, A2F_SAMPLE_RATE_HZ), fallback }, a2fMs);
+
+	// ── Drive Audio2Face-3D ───────────────────────────────────────────────────
+	if (!a2fBreaker.allow()) {
+		const retryAfterSec = a2fBreaker.retryAfterSec();
+		if (!fallbackWanted) {
+			res.setHeader('retry-after', String(retryAfterSec));
+			return error(
+				res,
+				503,
+				'breaker_open',
+				'Audio2Face is paused after repeated failures; try again shortly',
+				{ stage: 'a2f', retryAfterSec },
+			);
+		}
+		return sendFallback({
+			reason: 'breaker_open',
+			code: a2fBreaker.state().lastCode,
+			retryAfterSec,
+		});
+	}
+
+	// Speech never waits on the face longer than the budget: the library gets
+	// the same deadline, and a race guarantees the answer even if it overruns.
+	const budgetMs = a2fBudgetMs(durationSec);
+	const a2fStart = Date.now();
+	let timer;
+	try {
+		const call = animateNvidiaA2F(
+			wavBuffer
+				? { wav: wavBuffer, timeoutMs: budgetMs, emotion: emotion?.a2f }
+				: { pcm: rawPcm, sampleRateHz: rawRate, timeoutMs: budgetMs, emotion: emotion?.a2f },
+		);
+		const deadline = new Promise((_, reject) => {
+			timer = setTimeout(
+				() =>
+					reject(
+						Object.assign(new Error(`no answer within the ${budgetMs} ms budget`), {
+							code: 'timeout',
+						}),
+					),
+				budgetMs,
+			);
+		});
+		call.catch(() => {});
+		const animation = await Promise.race([call, deadline]);
+		const a2fMs = Date.now() - a2fStart;
+		const check = validateA2fTrack(animation, durationSec);
+		if (!check.ok) {
+			a2fBreaker.failure('malformed_track');
+			if (!fallbackWanted) {
+				return error(
+					res,
+					502,
+					'malformed_track',
+					`Audio2Face answered an unusable track: ${check.reason}`,
+					{ stage: 'a2f' },
+				);
+			}
+			return sendFallback(
+				{ reason: 'malformed_track', code: 'malformed_track', message: check.reason },
+				a2fMs,
+			);
+		}
+		a2fBreaker.success();
+		return send({ ...animation, source: 'nvidia' }, a2fMs);
+	} catch (e) {
+		const code = e?.code || 'provider_error';
+		const a2fMs = Date.now() - a2fStart;
+		if (code === 'invalid_argument' || code === 'bad_request') {
+			return error(res, 400, 'bad_request', e?.message || 'audio was refused', { stage: 'a2f' });
+		}
+		if (isServiceFailure(code)) a2fBreaker.failure(code);
+		if (!fallbackWanted) {
+			return error(
+				res,
+				statusForCode(code),
+				code,
+				`Audio2Face failed: ${e?.message || 'unknown error'}`,
+				{ stage: 'a2f' },
+			);
+		}
+		return sendFallback({ reason: 'provider_failed', code }, a2fMs);
+	} finally {
+		clearTimeout(timer);
 	}
 });
