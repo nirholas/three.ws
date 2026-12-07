@@ -1,5 +1,7 @@
 # Forge hardening 55: Make "create a 3D model" in Teams finish with a model or a clear message, every time
 
+**Status (2026-12-07):** code, tests and docs are committed (5ff5534edc, 2cf3568012): every end state updates the card, the sweep cron `/api/cron/teams-forge-sweep` recovers orphaned cards, redelivered messages are answered once, and cards are bounded and escaped. What remains is owner-only: deploy (`npm run deploy:gcp:full`, production still serves 1fb31ead4), after which the scheduler tick picks up the new cron on its own, then one live proof with `CRON_SECRET` set: `node scripts/teams-forge-e2e.mjs` (it makes one real model).
+
 **How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository and send it. Nothing else is needed. This order depends on no other order: every fact, command and rule it needs is in this file. It is safe to run on its own, in any order, and at the same time as every other `forge-hardening` order. Its path in the repo is `prompts/incomplete/155-forge-hardening-55-teams-and-copilot-bot.md`.
 
 **Priority:** P2. **Area:** surfaces: Microsoft Teams and Copilot. **Dev port:** 4155. **Written:** 2026-11-26, from live production testing of Forge that day. Status claims rot, which is why Step 0 re-measures before you change anything.
