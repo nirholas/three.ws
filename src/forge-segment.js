@@ -367,6 +367,10 @@ if (resultPanel && viewer) {
 			const done = await pollUntilDone(job.job_id, token);
 			if (token !== runToken || !done) return;
 			stopElapsed();
+			if (done.single_part === true) {
+				showNothingToSplit(done);
+				return;
+			}
 			parts = Array.isArray(done.parts) ? done.parts : [];
 			segmentedUrl = done.result_url;
 			ownSwapUrl = done.result_url;
@@ -400,6 +404,28 @@ if (resultPanel && viewer) {
 		} finally {
 			if (token === runToken && !unconfigured) setBusy(false);
 		}
+	}
+
+	// The worker found one continuous surface (`single_part`). Listing it as a
+	// single "part" to isolate would be a split that changed nothing, so the
+	// viewer keeps the original and the panel explains why, using the worker's
+	// own words when it sent them.
+	function showNothingToSplit(done) {
+		parts = [];
+		segmentedUrl = '';
+		renderParts([]);
+		markActivePart('');
+		after.classList.add('is-hidden');
+		const note =
+			(typeof done.note === 'string' && done.note.trim()) ||
+			'This model is one continuous surface with no separate pieces or sharp creases, so there is nothing to split.';
+		const next =
+			method === 'crease'
+				? ' A lower crease angle cuts along softer edges.'
+				: ' The Crease method can still cut along hard edges.';
+		summary.textContent = `${note}${next}`;
+		summary.classList.remove('is-hidden');
+		setStatus('Nothing to split.', '');
 	}
 
 	// Isolating re-runs the segmenter with `only_part`, which returns that part
