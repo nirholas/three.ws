@@ -1011,13 +1011,35 @@ lifetime and what clears it is listed in
 
 ## Batch generation
 
-**`POST /api/forge-batch`** fans one call out to up to 8 independent
-`/api/forge` submissions and tracks them as a group, for building a set of
-variations or a small asset pack without a client-side submit loop. Each
-item is a full `/api/forge` body (any mix of prompts, images, tiers,
-engines or the generation controls above); every item still runs through
-`/api/forge`'s own gating and billing unchanged, so a batch never bypasses
-the per-item tier rules.
+**`POST /api/forge-batch`** queues up to 8 `/api/forge` generations as one
+group, for a set of variations or a small asset pack without a client-side
+submit loop. Each item is a full `/api/forge` body (any mix of prompts,
+images, tiers, engines or the generation controls above) and goes through
+`/api/forge` unchanged, with your own credential, so every gate, lane rule,
+allowance charge and cache applies per item. The batch adds only the queue
+around it, and the queue is built so one person's batch never crowds anyone
+else off the shared GPU:
+
+- **One at a time.** The next item is submitted only when the previous one
+  has finished. A $THREE holder tier or comp raises how many batches you may
+  start per hour, never how many of your jobs sit on the GPU at once.
+- **One open batch per account.** Starting a second while one is running
+  answers `409 batch_in_progress` with the running batch's id.
+- **Your allowance, never past it.** Each item is charged like a single
+  generation. When `/api/forge` says the allowance is used up, or that the
+  next one would cost money, that item and every item not yet started are
+  marked `allowance_reached` and never submitted. A batch never pays.
+- **Stated waits are honored.** When the image step states a wait (the
+  reference line, a busy provider, a full Forge), the item is marked
+  `waiting` with a `retry_at` and tried again then; the items behind it wait
+  too. An item refused without a place in line gives up after 5 tries; one
+  holding a real place in the reference line keeps it for up to 40 turns.
+- **Items are independent.** A failed item never cancels the others, and
+  each keeps its own status, message and retry.
+- **Checked before anything starts.** Every line is checked for empty,
+  shorter than 3 or longer than 1000 characters, a duplicate of another line
+  (case and spacing ignored) and the text content check. Any issue answers
+  `400 invalid_items` with one row per item and nothing is started.
 
 ```bash
 curl -X POST 'https://three.ws/api/forge-batch' \
@@ -1030,30 +1052,48 @@ curl -X POST 'https://three.ws/api/forge-batch' \
       { "prompt": "a crystal crate, glowing", "tier": "draft" }
     ]
   }'
-# → 200 { "batch_id": "...", "status": "queued",
-#         "items": [{ "index": 0, "ok": true, "job_id": "...", "status": "queued" }, ...] }
+# → 200 { "batch_id": "...", "status": "running", "max_active": 1,
+#         "summary": { "total": 3, "done": 0, "failed": 0, "cancelled": 0, "pending": 2, "waiting": 0, "active": 1 },
+#         "items": [{ "index": 0, "label": "a wooden crate", "status": "queued", "job_id": "..." },
+#                   { "index": 1, "status": "pending" }, { "index": 2, "status": "pending" }] }
 ```
 
-Poll the group on the same batch id; each item carries its own status and,
-once ready, its own `glb_url`:
+Every call answers the same batch view. Poll it with the batch id; **the
+queue advances when the batch is polled**, so the item on the GPU finishes
+and is kept even if you go away, and the rest wait for you to come back:
 
 ```bash
-curl 'https://three.ws/api/forge-batch?batch=<BATCH_ID>'
-# → 200 { "batch_id": "...", "status": "done"|"partial"|"running"|"queued",
-#         "items": [{ "index": 0, "ok": true, "status": "done", "glb_url": "..." }, ...] }
+curl -H "authorization: Bearer $KEY" 'https://three.ws/api/forge-batch?batch=<BATCH_ID>'
 ```
 
-Group `status` is `"done"` only once every item succeeded; `"partial"` once
-every item is terminal but at least one failed. One item's failure never
-fails the batch: the response always carries every other item's own result,
-with a structured `error`/`message` on the failed one. A batch group lives
-for an hour; an expired or unknown `batch_id` answers `404 batch_not_found`
-with a reminder that any job id already returned can still be polled
-individually at `/api/forge?job=`.
+Item `status` is one of `pending` (not started), `waiting` (a stated wait;
+`retry_at` says when), `queued` or `running` (on the GPU), `done` (with its
+own `glb_url`), `failed` (`error`, `message`, `retryable`) or `cancelled`.
+Batch `status` is `queued`, `running`, `waiting`, `done` (every item made),
+`partial` (some made, some not), `failed` or `cancelled`.
 
-The [Workbench](https://three.ws/workbench) exposes this as the **Batch**
-drawer (toolbar icon, or press `B`): one prompt per line, up to 8, queued
-with the Generate node's current engine, quality and controls.
+The rest of the API:
+
+- `GET /api/forge-batch?latest=1` is the resume check: your most recent
+  batch from the last 24 hours as a batch view, or
+  `200 { "batch_id": null, "signed_in": true|false }` when there is nothing
+  to pick up.
+- `POST /api/forge-batch?batch=<id>&action=cancel` cancels every item that
+  has not started; add `&item=<n>` to cancel one. An item already on the GPU
+  cannot be cancelled (`409 not_cancellable`) and finishes normally.
+- `POST /api/forge-batch?batch=<id>&action=retry&item=<n>` runs one failed
+  item again (`409 not_retryable` when its failure is final, such as a
+  refused prompt).
+
+A batch is kept for 24 hours and is visible only to the account that made
+it; anyone else, and an expired id, gets `404 batch_not_found`. Job ids
+already returned can still be polled one by one at `/api/forge?job=`.
+Batches need the queue store: when it is unreachable the endpoint answers
+`503 batch_unavailable` rather than firing every item at once, and single
+generations keep working.
+
+The [Workbench](https://three.ws/workbench) shows this as the **Batch**
+drawer (toolbar icon, or press `B`); see [Workbench](./workbench.md#batch-queue).
 
 ## States and limits
 

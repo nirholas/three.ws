@@ -27,7 +27,14 @@ If a step fails, the toast says why and offers the fix that fits: switch the qua
 
 ## Batch queue
 
-The **Batch** button in the tool strip (or <kbd>B</kbd>) opens a drawer where you type one idea per line, up to 8, and press **Submit**. Every item uses the Generate Mesh node's current engine, quality and controls and goes to `POST /api/forge-batch` as one group, with concurrency capped by your $THREE holder tier. The drawer polls the group (`GET /api/forge-batch?batch=<id>`) every 3 seconds, and a finished item opens straight into the viewport. It shares the corner with the History drawer, so opening one closes the other.
+The **Batch** button in the tool strip (or <kbd>B</kbd>) opens a drawer where you type one idea per line, up to 8. Every item uses the Generate Mesh node's current engine, quality and controls and goes to `POST /api/forge-batch` as one group (contract in [Forge: Batch generation](./forge.md#batch-generation)).
+
+- **Before you start**, the drawer checks every line as you type: empty lines, lines under 3 or over 1000 characters, duplicates and lines past the 8th are listed by line number. Clicking an issue selects that line, and **Tidy up** removes the empty and duplicate ones. A line the server's content check refuses comes back marked the same way, and nothing is started. <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Enter</kbd> starts the batch.
+- **While it runs**, items go to the GPU one at a time so the batch never crowds anyone else out. Each row shows its own state (waiting its turn, waiting out a stated busy period with a countdown, on the GPU, ready, failed with the reason, cancelled), and a bar and summary line count the whole group. **Cancel** on a row, or **Cancel the rest**, removes items that have not started; the one on the GPU finishes. **Retry** runs one failed item again when its failure was temporary. When your generation allowance runs out, the rest of the batch stops there and nothing is charged beyond it.
+- **When it finishes**, each ready row has **Open** (into the viewport) and **GLB**, and **Download all** saves every finished model in one zip.
+- **Close the page and come back**: the batch is kept for 24 hours and the drawer picks it up on load. The queue only moves while the page is open, so the item already on the GPU finishes and the rest wait for you.
+
+Batches need an account; signed out, the drawer says so with a sign-in link before you press Start. It shares the corner with the History drawer, so opening one closes the other.
 
 ## Nodes
 

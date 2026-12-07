@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-07",
+			"title": "Workbench batches run one at a time, show every item, and pick up where you left off",
+			"summary": "A Forge batch of up to 8 ideas now goes to the GPU one item at a time, so it never crowds anyone else off the shared GPU, and it stops at your generation allowance instead of spending past it. The Workbench Batch drawer checks every line before anything starts (empty, too short, too long, duplicate, past the 8th, or refused by the content check) and points at the line to fix. While it runs, each item shows its own state, including a countdown when a busy provider asks it to wait, with Cancel for items not started and Retry for one that failed. Finished models collect in one place with Open, GLB and a Download all zip. Close the page and come back within 24 hours: the drawer picks the batch up again.",
+			"tags": [
+				"improvement",
+				"fix"
+			],
+			"link": "/workbench"
+		},
+		{
+			"date": "2026-12-07",
 			"title": "Forge downloads open properly in Blender, slicers and AR",
 			"summary": "Every Forge and Forge Studio download was checked against three real models with independent readers, and four problems were fixed. OBJ now downloads with its materials and texture maps (a zip of the OBJ, its MTL and PNG maps), so a model opens textured in Blender, Maya or Cinema 4D instead of grey, and its textures are no longer upside down. USDZ files made from models saved without surface normals now carry real ones, so they light correctly on iPhone and Vision Pro instead of rendering black. Server-made 3MF and STL files now open in a slicer standing upright at a printable size, matching the browser STL, instead of a 1 mm speck lying on its side.",
 			"tags": [
