@@ -139,8 +139,9 @@ export function takeEntryDraft(storage, surface, now = Date.now()) {
 }
 
 /** The line shown on an entry point after its draft came back. */
-export function restoredEntryNote(buttonLabel = 'Forge') {
-	return `Welcome back. Your prompt and settings are back: press ${buttonLabel} when you are ready.`;
+export function restoredEntryNote(buttonLabel = 'Forge', { settings = true } = {}) {
+	const what = settings ? 'Your prompt and settings are back' : 'Your prompt is back';
+	return `Welcome back. ${what}: press ${buttonLabel} when you are ready.`;
 }
 
 /**

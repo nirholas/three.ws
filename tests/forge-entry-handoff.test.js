@@ -126,6 +126,9 @@ describe('draft round trip through sign-in', () => {
 		expect(restoredEntryNote('Forge')).toBe(
 			'Welcome back. Your prompt and settings are back: press Forge when you are ready.',
 		);
+		expect(restoredEntryNote('Generate 3D model', { settings: false })).toBe(
+			'Welcome back. Your prompt is back: press Generate 3D model when you are ready.',
+		);
 	});
 });
 

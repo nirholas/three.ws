@@ -295,6 +295,35 @@
 			.error-retry:hover { border-color: #ff9a9a; background: color-mix(in srgb, #ff6b6b 14%, transparent); }
 			.error-retry:active { transform: translateY(1px); }
 			.error-retry:focus-visible { outline: 2px solid #ff9a9a; outline-offset: 2px; }
+			.error-retry:disabled { opacity: 0.6; cursor: default; transform: none; }
+			.error-copy { display: flex; flex-direction: column; gap: 0.15rem; flex: 1 1 16rem; min-width: 0; }
+			.error-title { font-weight: 600; }
+			.error-title:empty { display: none; }
+			.error-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+			.error-actions a {
+				font: inherit;
+				font-size: 0.84rem;
+				font-weight: 600;
+				color: inherit;
+				text-decoration: none;
+				border: 1px solid color-mix(in srgb, #ff6b6b 55%, transparent);
+				border-radius: 999px;
+				padding: 0.35em 0.95em;
+				transition: border-color var(--duration-fast) var(--ease-standard), background var(--duration-fast) var(--ease-standard);
+			}
+			.error-actions a:hover { border-color: #ff9a9a; background: color-mix(in srgb, #ff6b6b 14%, transparent); }
+			.error-actions a:active { transform: translateY(1px); }
+			.error-actions a:focus-visible { outline: 2px solid #ff9a9a; outline-offset: 2px; }
+			/* Signing in is a step, not a failure: the note drops its alarm colour. */
+			.error-note[data-kind='sign-in'] {
+				color: var(--text, #e6e6f2);
+				border-color: color-mix(in srgb, var(--accent, #6c8cff) 45%, transparent);
+				background: color-mix(in srgb, var(--accent, #6c8cff) 8%, transparent);
+			}
+			.error-note[data-kind='sign-in'] .error-actions a { border-color: color-mix(in srgb, var(--accent, #6c8cff) 55%, transparent); }
+			.error-note[data-kind='sign-in'] .error-actions a:hover { border-color: var(--accent, #6c8cff); background: color-mix(in srgb, var(--accent, #6c8cff) 14%, transparent); }
+			.error-note[data-kind='sign-in'] .error-actions a:focus-visible { outline-color: var(--accent, #6c8cff); }
+			.error-note[data-kind='sign-in'] .error-actions a.primary { background: var(--accent, #6c8cff); border-color: var(--accent, #6c8cff); color: #fff; }
 			.refined {
 				font-size: 0.86rem;
 				color: var(--text-muted, #9a9ab2);
@@ -392,8 +421,13 @@
 					</div>
 
 					<div class="error-note" id="error" role="alert" hidden>
-						<span id="error-text"></span>
-						<button type="button" class="error-retry" id="retry" data-i18n="forge_spark.try_again">Try again</button>
+						<div class="error-copy">
+							<b class="error-title" id="error-title"></b>
+							<span id="error-text"></span>
+						</div>
+						<div class="error-actions" id="error-actions">
+							<button type="button" class="error-retry" id="retry" data-i18n="forge_spark.try_again">Try again</button>
+						</div>
 					</div>
 
 					<div class="viewer-actions" id="actions" hidden>
@@ -415,289 +449,7 @@
 		<script src="/nav.js" defer></script>
 		<script src="/footer.js" defer></script>
 		<script src="/model-viewer-meshopt.js"></script>
-		<script type="module">
-			import { resolveDevR2Url } from '/src/shared/dev-r2-proxy.js';
-			import { requestEnhance } from '/src/forge-enhance-request.js';
-
-			const form = document.getElementById('composer');
-			const promptEl = document.getElementById('prompt');
-			const generateBtn = document.getElementById('generate');
-			const refinedEl = document.getElementById('refined');
-			const shell = document.getElementById('viewer-shell');
-			const emptyEl = document.getElementById('viewer-empty');
-			const statusEl = document.getElementById('viewer-status');
-			const statusText = document.getElementById('viewer-status-text');
-			const errorEl = document.getElementById('error');
-			const errorText = document.getElementById('error-text');
-			const retry = document.getElementById('retry');
-			const actions = document.getElementById('actions');
-			const download = document.getElementById('download');
-			const again = document.getElementById('again');
-			const stages = {
-				nemotron: document.querySelector('[data-stage="nemotron"]'),
-				flux: document.querySelector('[data-stage="flux"]'),
-				trellis: document.querySelector('[data-stage="trellis"]'),
-			};
-			let viewer = null;
-			let busy = false;
-			let statusTimer = null;
-			let retryTimer = null;
-
-			document.getElementById('examples').addEventListener('click', (e) => {
-				const chip = e.target.closest('.chip');
-				if (!chip) return;
-				promptEl.value = chip.dataset.fill;
-				promptEl.focus();
-			});
-
-			function setStage(name, state, label) {
-				const el = stages[name];
-				if (!el) return;
-				el.dataset.state = state;
-				const s = el.querySelector('.state');
-				if (s) s.textContent = label || state;
-			}
-			// The refine lane is a chain, not one fixed model: when NVIDIA's Nemotron
-			// NIM is busy the request falls through to the next free rung. Rename the
-			// stage to whatever actually answered so the pipeline never claims a model
-			// that did not run.
-			function setStageWho(name, who) {
-				const el = stages[name];
-				const w = el && el.querySelector('.who');
-				if (w) w.textContent = who;
-			}
-			function resetStages() {
-				for (const name of Object.keys(stages)) setStage(name, 'idle', 'idle');
-				setStageWho('nemotron', 'Nemotron');
-			}
-			// A real elapsed counter (never a synthetic progress bar): a cold TRELLIS
-			// lane can hold a request for minutes, and a frozen line reads as a hang.
-			function showStatus(text) {
-				const started = Date.now();
-				statusText.textContent = text;
-				statusEl.hidden = false;
-				clearInterval(statusTimer);
-				statusTimer = setInterval(() => {
-					const secs = Math.round((Date.now() - started) / 1000);
-					statusText.textContent = secs >= 5 ? text + ' (' + secs + 's)' : text;
-				}, 1000);
-			}
-			function hideStatus() {
-				clearInterval(statusTimer);
-				statusTimer = null;
-				statusEl.hidden = true;
-			}
-			// `retryAfter` comes from the endpoint's own retry-after hint on a 429, so
-			// the recovery button opens exactly when a retry can succeed.
-			function showError(msg, retryAfter) {
-				errorText.textContent = msg;
-				errorEl.hidden = false;
-				clearInterval(retryTimer);
-				retryTimer = null;
-				retry.disabled = false;
-				retry.textContent = 'Try again';
-				let left = Math.min(Math.round(Number(retryAfter) || 0), 120);
-				if (left <= 0) return;
-				const tick = () => {
-					if (left <= 0) {
-						clearInterval(retryTimer);
-						retryTimer = null;
-						retry.disabled = false;
-						retry.textContent = 'Try again';
-						return;
-					}
-					retry.disabled = true;
-					retry.textContent = 'Try again in ' + left + 's';
-					left -= 1;
-				};
-				tick();
-				retryTimer = setInterval(tick, 1000);
-			}
-			function clearError() { errorEl.hidden = true; errorText.textContent = ''; }
-
-			function renderModel(url) {
-				if (!viewer) {
-					viewer = document.createElement('model-viewer');
-					viewer.setAttribute('camera-controls', '');
-					viewer.setAttribute('auto-rotate', '');
-					viewer.setAttribute('shadow-intensity', '1.0');
-					viewer.setAttribute('shadow-softness', '0.9');
-					viewer.setAttribute('exposure', '1.5');
-					viewer.setAttribute('tone-mapping', 'aces');
-					viewer.setAttribute('environment-image', 'neutral');
-					viewer.setAttribute('ar', '');
-					viewer.setAttribute('alt', 'Generated 3D model');
-					shell.appendChild(viewer);
-				}
-				// The R2 asset host only sends CORS headers for the production
-				// origins, so the viewer's fetch reads through the dev proxy on
-				// localhost / Codespaces and the raw URL everywhere else. The
-				// download link is a plain navigation, so it always keeps the
-				// canonical URL.
-				viewer.src = resolveDevR2Url(url);
-				emptyEl.hidden = true;
-				download.href = url;
-				actions.hidden = false;
-			}
-
-			// Step 1: Nemotron refines the prompt. Enhancement is a boost, never a
-			// gate: if the lane is unavailable we keep the user's own words.
-			async function refinePrompt(raw) {
-				setStage('nemotron', 'active', 'refining');
-				showStatus('Nemotron is sharpening your prompt…');
-				// requestEnhance always settles (a stalled request ends at its timeout)
-				// and only reports a rewrite when one actually came back, so the
-				// "Refined prompt" card never shows the user's own words as refined.
-				const out = await requestEnhance(raw, { body: { engine: 'nemotron' } });
-				refinedEl.hidden = false;
-				if (out.kind !== 'rewritten') {
-					refinedEl.innerHTML = '<b>Using your prompt as written.</b><span class="by">' + escapeHtml(out.message) + '</span>';
-					setStage('nemotron', 'done', 'skipped');
-					return raw;
-				}
-				const label = prettyModel(out.model || 'Nemotron', out.provider);
-				refinedEl.innerHTML =
-					'<b>Refined prompt</b> · ' + escapeHtml(out.prompt) +
-					'<span class="by">refined with ' + escapeHtml(label) + '</span>';
-				setStageWho('nemotron', label);
-				setStage('nemotron', 'done', 'done');
-				return out.prompt;
-			}
-
-			// Steps 2 + 3: FLUX paints a reference, TRELLIS reconstructs. /api/forge
-			// returns a finished glb_url synchronously, or a job to poll.
-			async function generateMesh(prompt) {
-				setStage('flux', 'active', 'painting');
-				showStatus('FLUX is painting a reference image…');
-				const r = await fetch('/api/forge', {
-					method: 'POST',
-					headers: { 'content-type': 'application/json' },
-					body: JSON.stringify({ prompt, path: 'image' }),
-				});
-				const data = await r.json().catch(() => ({}));
-				if (!r.ok) {
-					throw withRetryHint(
-						new Error(data.message || data.error || ('forge ' + r.status)),
-						data.retry_after || r.headers.get('retry-after'),
-					);
-				}
-				if (data.status === 'done' && (data.glb_url || data.model_url)) {
-					markReconstructDone();
-					return data.glb_url || data.model_url;
-				}
-				const jobId = data.job_id;
-				if (!jobId) throw new Error('No model and no job returned.');
-				// The reference is painted; move into reconstruction while we poll.
-				setStage('flux', 'done', 'done');
-				setStage('trellis', 'active', 'reconstructing');
-				showStatus('TRELLIS is reconstructing the mesh…');
-				return pollJob(jobId);
-			}
-
-			function markReconstructDone() {
-				setStage('flux', 'done', 'done');
-				setStage('trellis', 'done', 'done');
-			}
-
-			async function pollJob(jobId) {
-				const deadline = Date.now() + 210_000; // generous ceiling for a cold lane
-				while (Date.now() < deadline) {
-					await sleep(2500);
-					let data;
-					try {
-						const r = await fetch('/api/forge?job=' + encodeURIComponent(jobId), {
-							headers: { accept: 'application/json' },
-						});
-						data = await r.json();
-					} catch {
-						continue; // transient network blip, keep polling
-					}
-					const status = data.status;
-					if (status === 'done' && (data.glb_url || data.model_url)) {
-						markReconstructDone();
-						return data.glb_url || data.model_url;
-					}
-					if (status === 'failed' || status === 'error') {
-						throw new Error(data.message || data.error || 'Reconstruction failed.');
-					}
-					// running / queued: keep waiting
-				}
-				throw new Error('This is taking longer than usual. Please try again.');
-			}
-
-			async function run() {
-				if (busy) return;
-				const raw = promptEl.value.trim();
-				if (raw.length < 3) {
-					showError('Describe the object in a few words first, then hit generate.');
-					promptEl.focus();
-					return;
-				}
-
-				busy = true;
-				generateBtn.disabled = true;
-				// Any countdown left from the previous failure is void the moment a
-				// new attempt starts.
-				clearInterval(retryTimer);
-				retryTimer = null;
-				retry.disabled = true;
-				generateBtn.textContent = 'Generating…';
-				clearError();
-				actions.hidden = true;
-				resetStages();
-
-				try {
-					const refined = await refinePrompt(raw);
-					const url = await generateMesh(refined);
-					hideStatus();
-					renderModel(url);
-				} catch (err) {
-					hideStatus();
-					// Mark whichever stage was active as failed.
-					for (const name of Object.keys(stages)) {
-						if (stages[name].dataset.state === 'active') setStage(name, 'failed', 'failed');
-					}
-					showError(err.message || 'Something went wrong. Please try again.', err.retryAfter);
-				} finally {
-					busy = false;
-					generateBtn.disabled = false;
-					// A live retry countdown owns the button until it expires.
-					if (!retryTimer) retry.disabled = false;
-					generateBtn.textContent = 'Generate 3D model';
-				}
-			}
-
-			form.addEventListener('submit', (e) => {
-				e.preventDefault();
-				run();
-			});
-
-			// The error note's own recovery action: same prompt, same pipeline, no
-			// scrolling back up to the button.
-			retry.addEventListener('click', run);
-
-			again.addEventListener('click', () => {
-				promptEl.focus();
-				promptEl.select();
-			});
-
-			function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
-			function withRetryHint(err, seconds) {
-				const n = Number(seconds);
-				if (Number.isFinite(n) && n > 0) err.retryAfter = n;
-				return err;
-			}
-			function escapeHtml(s) {
-				return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-			}
-			function prettyModel(model, provider) {
-				const m = String(model || '').toLowerCase();
-				if (m.includes('nemotron')) return 'Nemotron (NVIDIA NIM)';
-				if (provider === 'nvidia') return model + ' (NVIDIA NIM)';
-				if (provider) return model + ' · ' + provider;
-				return model;
-			}
-		</script>
+		<script type="module" src="/src/forge-spark.js"></script>
 		<!-- Runtime i18n: detects locale, swaps annotated copy, mounts <lang-switcher>. -->
 	<script type="module" src="/i18n.js"></script>
 </body>
