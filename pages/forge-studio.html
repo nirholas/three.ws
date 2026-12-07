@@ -149,8 +149,15 @@
 				border-top: 1px solid var(--stroke);
 				flex-wrap: wrap;
 			}
+			/* Engine / quality / tier / aspect groups carry up to seven chips.
+			   They wrap inside the rail at every width: an unwrapped engine row is
+			   wider than the rail, and the sticky rail would then sit over the
+			   result column (the Iterate chips, Stylize) and take its clicks. */
 			.aspect {
 				display: inline-flex;
+				flex-wrap: wrap;
+				min-width: 0;
+				max-width: 100%;
 				gap: 2px;
 				background: var(--surface-1);
 				border: 1px solid var(--stroke);
@@ -2817,11 +2824,6 @@
 				}
 				.forge-head h1 {
 					font-size: var(--text-lg);
-				}
-				/* Engine / quality / tier / aspect button groups carry up to seven
-				   chips — let them wrap instead of forcing horizontal scroll. */
-				.aspect {
-					flex-wrap: wrap;
 				}
 				/* iOS zooms the page when a focused field is under 16px. Bump the
 				   few sub-16px controls in the rail to the reading baseline. */
