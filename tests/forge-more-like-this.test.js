@@ -193,4 +193,24 @@ describe('forge-more-like-this client', () => {
 		document.dispatchEvent(new CustomEvent('forge:model-ready', { detail: { label: '' } }));
 		expect(document.querySelector('.mlt').hidden).toBe(true);
 	});
+
+	// Phone probe 2026-12-07 at 360 and 430 wide: the chips measured 32px tall
+	// and the reshuffle 32x32, under the 44px touch floor. jsdom cannot match
+	// media queries, so the injected stylesheet itself is read.
+	it('gives every chip and the reshuffle a 44px touch target on a coarse pointer', async () => {
+		const { default: postcss } = await import('postcss');
+		buildDom({ textMode: true });
+		await mountFreshModule();
+		const css = document.getElementById('mlt-styles').textContent;
+		const sizes = {};
+		postcss.parse(css).walkAtRules('media', (at) => {
+			if (!/pointer:\s*coarse/.test(at.params)) return;
+			at.walkDecls((d) => {
+				for (const sel of d.parent.selector.split(',')) (sizes[sel.trim()] ||= {})[d.prop] = parseFloat(d.value);
+			});
+		});
+		expect(sizes['.mlt-chip']?.['min-height']).toBeGreaterThanOrEqual(44);
+		expect(sizes['.mlt-reshuffle']?.width).toBeGreaterThanOrEqual(44);
+		expect(sizes['.mlt-reshuffle']?.height).toBeGreaterThanOrEqual(44);
+	});
 });

@@ -51,6 +51,10 @@ if (result) {
 .mlt-reshuffle:hover{color:var(--ink);border-color:var(--stroke-strong);}
 .mlt-reshuffle:active{transform:rotate(180deg);}
 .mlt-reshuffle:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+@media (pointer:coarse){
+	.mlt-chip{min-height:44px;}
+	.mlt-reshuffle{width:44px;height:44px;}
+}
 @keyframes mlt-in{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
 @media (prefers-reduced-motion:reduce){
 	.mlt{animation:none;}
