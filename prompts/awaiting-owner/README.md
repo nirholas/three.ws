@@ -13,6 +13,15 @@ the evolve loop ([../../docs/ops/evolve.md](../../docs/ops/evolve.md), which rea
 
 The [2026-12-04 audit](../finish/_context/queue-audit-2026-12-04.md) moved in 187, 204, 205, 451, 456, 702, 744, 942 and 977, and found that the 2026-12-04 deploy put the code of 20 orders here live. Those 20 now need only their own live check (listed in that audit), which an agent can run.
 
+On 2026-12-07 eight more moved in from [../incomplete/](../incomplete/) after their agent work landed on 2026-12-05 and 2026-12-06. Commits were checked as ancestors of `main`, and the 25 Forge, arena and splat test files they name pass (366 tests), as do 7 realism files (74 tests). The Python worker suites were not re-run (no pytest on the devbox). What each still needs from the owner:
+
+- 112 (Forge limits): two decisions. One is a refund in `api/cron/forge-finalize.js`, which touches how the protected `trellis_selfhost` job is finalized. The other is whether to resize the free bucket and world window to what one L4 serves.
+- 918 (trading arena): arm the Risk Officer to `enforce`, refill sniper capital (a SOL spend), add `strategy-battle-tick` and `trader-hot-streak` to `CRON_EXTRA`, and confirm migration `20261114220000_strategy_battle.sql` is applied.
+- 943 (Pixal3D multi-view): a paid billing account so `three-ws` gets L4 quota, the `model-pixal3d` deploy and `MODEL_PIXAL3D_URL`, then one real 3-view request.
+- 889 (WebGPU skin SSS) and 890 (skin micro-detail): the frame-time benches and live WebGPU renders on GPU hardware, which the devbox and `three-ws` (no GPU quota) do not have.
+- 895 (SAM 3D Body worker) and 896 (identity shape fit): accept the SAM License on Hugging Face, stage the weights, deploy the worker and set `SAM3D_BODY_URL` on staging, then run the likeness table. 896 also needs a Firestore TTL on `avatar_reconstruction_jobs.expires_at`.
+- 898 (splat scan to avatar): the production deploy only. The full end-to-end run passed on 2026-12-06.
+
 ## What each order still needs
 
 The audit's **CODE-DONE/OWNER** section lists every order here with its exact remaining step,

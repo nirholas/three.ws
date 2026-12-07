@@ -172,7 +172,7 @@ Rows `packages/companion-sdk/README.md` to `robinhood/robinhood-chain-examples/e
 | `prompts/finish/024-x-grok-02-cloud-agent-rate-limits.md` | excluded | already a work order in the queue |
 | `prompts/finish/941-x-grok-17-xai-remote-mcp-e2e.md` | excluded | already a work order in the queue |
 | `prompts/finish/942-best3d-01-trellis2-default-lane.md` | excluded | already a work order in the queue |
-| `prompts/incomplete/943-best3d-02-pixal3d-multiview.md` | excluded | already a work order in the queue |
+| `prompts/awaiting-owner/943-best3d-02-pixal3d-multiview.md` | excluded | already a work order in the queue |
 | `prompts/awaiting-owner/944-best3d-03-rig-anything.md` | excluded | already a work order in the queue |
 | `prompts/awaiting-owner/945-best3d-04-editable-parts.md` | excluded | already a work order in the queue |
 | `prompts/finish/074-best3d-08-webgpu-tsl-path.md` | excluded | already a work order in the queue |
@@ -214,7 +214,7 @@ Rows `packages/companion-sdk/README.md` to `robinhood/robinhood-chain-examples/e
 | `prompts/awaiting-owner/913-okx-ai-04-e2e-real-payment-test.md` | excluded | already a work order in the queue |
 | `prompts/awaiting-owner/914-okx-ai-07-final-audit-and-watch.md` | excluded | already a work order in the queue |
 | `prompts/awaiting-owner/917-roadmap-pumpfun-trading.md` | excluded | already a work order in the queue |
-| `prompts/incomplete/918-roadmap-pumpfun-trading-arena.md` | excluded | already a work order in the queue |
+| `prompts/awaiting-owner/918-roadmap-pumpfun-trading-arena.md` | excluded | already a work order in the queue |
 | `prompts/awaiting-owner/919-parity-09-ship-and-publish.md` | excluded | already a work order in the queue |
 | `prompts/finish/920-parity-10-community-skill-registry.md` | excluded | already a work order in the queue |
 | `prompts/awaiting-owner/921-parity-11-directory-listings.md` | excluded | already a work order in the queue |

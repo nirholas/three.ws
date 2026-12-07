@@ -7,7 +7,7 @@ non-custodial `/dashboard/copy`, anti-gaming in `api/_lib/copy-eligibility.js`, 
 Re-verified this session: `npx vitest run` on the risk officer, copy eligibility, copy engine,
 copy earnings, tournament scoring and arena tournament API suites, 121 tests passing.
 Hot-streak badges on the Arena board shipped in `d06feb19b` (`api/_lib/win-streak.js`).
-The full original text is in git history (`git log -- prompts/incomplete/918-roadmap-pumpfun-trading-arena.md`).
+The full original text is in git history (`git log -- prompts/awaiting-owner/918-roadmap-pumpfun-trading-arena.md`).
 
 **The only promoted coin is `$THREE`.** Launched or traded pump.fun coins are user runtime data.
 
@@ -49,7 +49,7 @@ Nothing buildable is left in this order. It stays open only for the owner lines 
    style: type(scope): what changed and why a reader cares), and delete this
    prompt file in that same commit:
 
-       git rm prompts/incomplete/918-roadmap-pumpfun-trading-arena.md
+       git rm prompts/awaiting-owner/918-roadmap-pumpfun-trading-arena.md
 
    A finished order left on disk reads as open work to the next agent, so the
    shrinking directory is the campaign's progress ledger.
