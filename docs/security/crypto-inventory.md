@@ -25,6 +25,10 @@ Ed25519), which would make the signature rows near-term rather than planned.
 Sources, readings and the gap list under that stricter reading:
 [nsa-pqc-advisory-2026-12.md](nsa-pqc-advisory-2026-12.md).
 
+The partner-facing summary of this inventory, written for the Binance
+Post-Quantum Questionnaire (December 2026):
+[binance-post-quantum-questionnaire-2026-12.md](binance-post-quantum-questionnaire-2026-12.md).
+
 ## 1. Transport (TLS)
 
 | Surface | Key exchange | Ciphers | Status |
