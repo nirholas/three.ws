@@ -92,7 +92,8 @@ Branches are independent: if Auto-rig fails, an Export wired straight to Generat
 
 Every step calls the same endpoints as the main Forge page, so a refusal reads the same in both places. The wording comes from the shared throttle classifier (`src/forge-throttle.js`) and the shared copy table (`src/forge-errors.js`):
 
-- **The provider is pacing requests** (a queued image, an upstream 429, the free engines at capacity). This is never blamed on you. When the provider states a wait of 180 seconds or less, the step waits it out once on its own, with a live countdown on the card ("Engine busy. Retrying automatically in 42s"). If it is still refused after that one retry, the card says so and offers Retry. Longer waits are left to you.
+- **A place in line for the image step.** When the shared image step is saturated, a text prompt is given a place in line instead of a job. The step keeps it, the same way the main Forge page does: the card shows the position and the server's own wait ("You're next in line. Starts in about 25 seconds."), the page checks in as often as the server asks, and the generation is submitted again the moment it is your turn. A place that lapses because check-ins stopped reaching Forge is rejoined up to three times. Cancel gives the place to the next person.
+- **The provider is pacing requests** (an upstream 429, the free engines at capacity). This is never blamed on you. When the provider states a wait of 180 seconds or less, the step waits it out once on its own, with a live countdown on the card ("Engine busy. Retrying automatically in 42s"). If it is still refused after that one retry, the card says so and offers Retry. Longer waits are left to you.
 - **Your own allowance** says so, says nothing was charged, and shows when it resets. It never retries on its own. Signed out, it also offers Sign in.
 - **The paid daily cap** points at midnight UTC and at the free engines, which stay open.
 - **An engine that is offline** names the engines that can take the request ("Set the Generate step's Engine to TRELLIS (self-host) or TripoSG, or Auto") and offers no countdown, because waiting would hit the same refusal.
@@ -182,6 +183,7 @@ The For Each loop semantics, the typed-port model and the idea of a local-GPU ge
 | `src/forge-workflows/runner.js` | Scheduler: states, progress, cancel, cache, re-run from a node. |
 | `src/forge-workflows/node-types.js` | The node registry (ports, settings, checks). |
 | `src/forge-workflows/executors.js` | The network side of each node. |
+| `src/forge-workflows/line.js` | Keeps a Generate step's place in line for the image step and resubmits on its turn, using the main page's `src/forge-line-wait.js`. |
 | `src/forge-workflows/errors.js` | Turns an endpoint refusal into the step's message, wait and buttons, using the main page's shared copy. |
 | `src/forge-workflows/viewport.js` | Zoom limits and the two-finger pinch math. |
 | `src/forge-workflows/editor.js` | Canvas, nodes, links, pan, zoom and pinch. |
@@ -189,6 +191,7 @@ The For Each loop semantics, the typed-port model and the idea of a local-GPU ge
 | `src/forge-workflows/results.js` | Preview viewer and result links. |
 | `src/forge-workflows/ui.js` | Small DOM helpers shared by the editor, inspector and page. |
 | `src/forge-workflows/templates.js` | The four templates. |
-| `tests/forge-workflows-graph.test.js`, `tests/forge-workflows-runner.test.js`, `tests/forge-workflows-errors.test.js`, `tests/forge-workflows-viewport.test.js` | Unit tests for the graph and import screening, the runner (skip reasons, throttle waits, cancel and resume), the refusal wording, and pinch zoom. |
+| `tests/forge-workflows-graph.test.js`, `tests/forge-workflows-runner.test.js`, `tests/forge-workflows-errors.test.js`, `tests/forge-workflows-viewport.test.js`, `tests/forge-workflows-line.test.js` | Unit tests for the graph and import screening, the runner (skip reasons, throttle waits, cancel and resume), the refusal wording, pinch zoom, and keeping a place in line. |
+| `tests/e2e/forge-workflows-phone.spec.js` | Browser check of the phone step list (`E2E_PORT=4149 npx playwright test tests/e2e/forge-workflows-phone.spec.js` against a running dev server). |
 
 Related: [Forge](./forge.md), [Workbench](./workbench.md), [Modly](./modly.md), [How Forge works](./how-forge-works.md).
