@@ -116,8 +116,10 @@ describe('gpt-forge-client carries the caller', () => {
 		await expect(client.startForge('https://three.ws', { prompt: 'a lamp' })).rejects.toMatchObject({
 			code: 'sign_in_required',
 			status: 401,
-			signInUrl: '/login',
-			apiKeysUrl: '/dashboard/api-keys',
+			// Absolute: the assistant relays these to the user, and a chat has no
+			// page to resolve a relative link against.
+			signInUrl: 'https://three.ws/login',
+			apiKeysUrl: 'https://three.ws/dashboard/api-keys',
 		});
 		await expect(client.startRig('https://three.ws', 'https://three.ws/a.glb')).rejects.toMatchObject({ code: 'sign_in_required' });
 	});
