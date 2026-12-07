@@ -1045,6 +1045,8 @@ function describeFile(path, shaped) {
  *
  * @param {object} shaped  the result of shapeGameReady
  * @param {{ fbxBytes?: Buffer|null, fbxCheck?: object|null, fbxError?: string|null, createdAt?: Date }} extra
+ * @returns {Promise<{ zip: Uint8Array, zipName: string, mainFile: string, readme: string, warnings: string[], files: {path:string, bytes:number}[] }>}
+ *   warnings are the shaping warnings plus, when the FBX was left out, why.
  */
 export async function assemblePackage(shaped, { fbxBytes = null, fbxCheck = null, fbxError = null, createdAt = new Date() } = {}) {
 	const files = [];
@@ -1077,6 +1079,7 @@ export async function assemblePackage(shaped, { fbxBytes = null, fbxCheck = null
 		zipName: `${shaped.names.folder}.zip`,
 		mainFile,
 		readme,
+		warnings: packaged.warnings,
 		files: [...files.map((f) => ({ path: `${shaped.names.folder}/${f.path}`, bytes: f.bytes.length })), { path: `${shaped.names.folder}/README.txt`, bytes: Buffer.byteLength(readme) }],
 	};
 }
