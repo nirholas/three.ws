@@ -454,6 +454,11 @@ function toolStates() {
 	const finishThen = async (page, act) => {
 		await typePromptAndGenerate(page);
 		await waitForFinished(page);
+		// The site-wide "What now?" card (public/feature-discovery.js) opens
+		// on a finished model and, on a phone, sits over the result's tools
+		// for its 22 s window. Close it as a visitor would before pressing one.
+		const card = page.locator('.tws-disc-x:visible');
+		if (await card.count()) await card.first().click();
 		await act(page);
 	};
 	const statusHas = (sel, kind) => async (page) =>
