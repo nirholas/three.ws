@@ -52,8 +52,9 @@ describe('/forge first load', () => {
 		expect(chains).toEqual([]);
 	});
 
-	it('forge-studio Refine never statically imports three.js', () => {
-		const chains = staticChainsTo(ROOT, 'src/forge-studio/forge-refine.js', HEAVY).map((c) => c.join(' -> '));
+	it('forge-studio loads the same Refine module, which never statically imports three.js', () => {
+		expect(moduleScripts('pages/forge-studio.html')).toContain('src/forge-refine.js');
+		const chains = staticChainsTo(ROOT, 'src/forge-refine.js', HEAVY).map((c) => c.join(' -> '));
 		expect(chains).toEqual([]);
 	});
 
