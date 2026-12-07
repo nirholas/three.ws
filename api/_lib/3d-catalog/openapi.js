@@ -5,12 +5,21 @@
 // into the spec agents and tooling (Swagger UI, openapi-generator, LangChain's
 // OpenAPI toolkit) consume. Every path, parameter, requestBody, and response
 // schema comes from an entry's normalized `path` / `methods` / `inputSchema` /
-// `outputSchema` — nothing is hand-maintained, so the spec can never drift from
+// `outputSchema`, nothing is hand-maintained, so the spec can never drift from
 // what `/api/3d` lists.
+//
+// An entry may also carry its full written contract, rendered when present:
+//   requestHeaders   header parameters (e.g. Idempotency-Key)
+//   errors           { <status>: { description, codes[] } }: every error code the
+//                    handler writes, each answered with the shared Error schema
+//   responseHeaders  { <status>: { <Header>: description } }
+//   poll             a second, GET operation on the same path (submit-then-poll),
+//                    with its own parameters, errors and headers
+// Entries without `errors` keep the generic 400/401/429/502 responses.
 //
 // Method-aware: entries carry a `methods` array. A GET emits the input schema as
 // query/path `parameters`; a POST/PUT/PATCH emits it as a JSON `requestBody`.
-// This mirrors the real endpoints — inspect is GET+POST, generate is POST.
+// This mirrors the real endpoints: inspect is GET+POST, generate is POST plus its poll GET.
 
 /** @param {string} path @returns {Set<string>} names of `{templated}` segments */
 function pathParamNames(path) {
@@ -109,6 +118,93 @@ function toResponseSchema(outputSchema) {
 
 const BODY_METHODS = new Set(['POST', 'PUT', 'PATCH']);
 
+// Headers every throttle and auth failure carries, whatever the entry says.
+const STANDARD_ERROR_HEADERS = {
+	401: { 'WWW-Authenticate': 'Bearer challenge naming the realm.' },
+	409: { 'Retry-After': 'Seconds to wait before retrying (also `retry_after` in the body).' },
+	429: {
+		'Retry-After': 'Seconds to wait before retrying (also `retry_after` in the body).',
+		'RateLimit-Limit': 'Requests allowed in the window.',
+		'RateLimit-Remaining': 'Requests left in the window.',
+		'RateLimit-Reset': 'Seconds until the window resets.',
+	},
+};
+
+/** @param {Record<string, string> | undefined} map @returns {Record<string, object> | undefined} */
+function toHeaders(map) {
+	if (!map || typeof map !== 'object') return undefined;
+	const out = {};
+	for (const [name, description] of Object.entries(map)) {
+		out[name] = {
+			description: String(description),
+			schema: name === 'Idempotent-Replayed' ? { type: 'string', enum: ['true'] } : name.startsWith('Retry') || name.startsWith('RateLimit') ? { type: 'integer' } : { type: 'string' },
+		};
+	}
+	return Object.keys(out).length ? out : undefined;
+}
+
+/** The JSON body of every failure: a stable code and one sentence. */
+function errorSchema(codes) {
+	return {
+		type: 'object',
+		required: ['error', 'message'],
+		properties: {
+			error: { type: 'string', enum: codes, description: 'Stable machine code. Branch on this.' },
+			message: { type: 'string', description: 'One sentence a person can act on. Wording may change.' },
+			field: { type: 'string', description: 'The request field at fault, on validation errors.' },
+			retry_after: { type: 'integer', description: 'Seconds to wait, on 409 and 429. Equals the Retry-After header.' },
+		},
+	};
+}
+
+/**
+ * Render an entry's (or poll's) `errors` map into OpenAPI responses.
+ * @param {Record<string, { description?: string, codes?: string[] }>} errors
+ */
+function toErrorResponses(errors) {
+	const out = {};
+	for (const [status, spec] of Object.entries(errors)) {
+		const codes = Array.isArray(spec?.codes) ? spec.codes.map(String) : [];
+		const headers = toHeaders(STANDARD_ERROR_HEADERS[status]);
+		out[status] = {
+			description: spec?.description || `Error ${status}.`,
+			...(headers ? { headers } : {}),
+			content: { 'application/json': { schema: errorSchema(codes) } },
+		};
+	}
+	return out;
+}
+
+/** Header parameters from an entry's `requestHeaders`. */
+function toHeaderParameters(requestHeaders) {
+	if (!Array.isArray(requestHeaders)) return [];
+	return requestHeaders
+		.filter((h) => h && typeof h.name === 'string')
+		.map((h) => ({
+			name: h.name,
+			in: 'header',
+			required: h.required === true,
+			...(h.description ? { description: h.description } : {}),
+			schema: h.schema || { type: 'string' },
+			...(h.example !== undefined ? { example: h.example } : {}),
+		}));
+}
+
+/** The 200 response, with any headers the entry documents for it. */
+function okResponse(description, outputSchema, example, headersMap) {
+	const headers = toHeaders(headersMap);
+	return {
+		description,
+		...(headers ? { headers } : {}),
+		content: {
+			'application/json': {
+				schema: toResponseSchema(outputSchema),
+				...(example !== undefined && example !== null ? { example } : {}),
+			},
+		},
+	};
+}
+
 /**
  * @param {Array<any>} entries normalized 3d-catalog entries
  * @param {{ origin?: string, version?: string }} [opts]
@@ -145,26 +241,49 @@ export function buildOpenApiDoc(entries, { origin = 'https://three.ws', version 
 					: { parameters: toParameters(e.inputSchema, inPath) }),
 				...(e.account ? { security: [{ bearerAuth: [] }] } : {}),
 				responses: {
-					200: {
-						description: e.summary || `${e.title || e.slug} response`,
-						content: {
-							'application/json': {
-								schema: toResponseSchema(e.outputSchema),
-								...(e.example !== undefined && e.example !== null
-									? { example: e.example }
+					200: okResponse(
+						e.summary || `${e.title || e.slug} response`,
+						e.outputSchema,
+						e.example,
+						e.responseHeaders?.[200],
+					),
+					...(e.errors
+						? toErrorResponses(e.errors)
+						: {
+								400: { description: 'Invalid or missing input.' },
+								...(e.account
+									? { 401: { description: 'sign_in_required: send a three.ws API key as a Bearer token, or sign in. Accounts are free.' } }
 									: {}),
-							},
-						},
-					},
-					400: { description: 'Invalid or missing input.' },
-					...(e.account
-						? { 401: { description: 'sign_in_required: send a three.ws API key as a Bearer token, or sign in. Accounts are free.' } }
-						: {}),
-					429: { description: 'Rate limited — retry after the `Retry-After` header.' },
-					502: { description: 'Upstream fetch or generation backend failed.' },
+								429: { description: 'Rate limited: retry after the `Retry-After` header.' },
+								502: { description: 'Upstream fetch or generation backend failed.' },
+							}),
 				},
 			};
+			const headerParams = toHeaderParameters(e.requestHeaders);
+			if (headerParams.length) op.parameters = [...op.parameters, ...headerParams];
 			paths[e.path][method.toLowerCase()] = op;
+		}
+
+		// Submit-then-poll: the poll is a GET on the same path. Emitted only when
+		// the entry describes its parameters and the entry does not already own GET.
+		const poll = e.poll;
+		if (poll && Array.isArray(poll.parameters) && !methods.includes('GET')) {
+			paths[e.path].get = {
+				operationId: poll.operationId || `${e.slug}_poll`,
+				summary: poll.summary || `${e.title || e.slug}: poll`,
+				...(poll.description ? { description: poll.description } : {}),
+				tags: ['3d'],
+				parameters: toParameters(poll.parameters, inPath),
+				responses: {
+					200: okResponse(
+						poll.summary || `${e.title || e.slug} poll response`,
+						poll.outputSchema || e.outputSchema,
+						poll.example,
+						poll.responseHeaders?.[200],
+					),
+					...(poll.errors ? toErrorResponses(poll.errors) : {}),
+				},
+			};
 		}
 	}
 

@@ -233,27 +233,10 @@ async function build3dDoc() {
 	if (!gen?.post) throw new Error('3d catalog no longer has POST /api/3d/generate');
 
 	gen.post.parameters = [...(gen.post.parameters || []), AUTH_HEADER];
-	// The poll half of submit-then-poll lives on the same route but is not a
-	// catalog entry. Without it a Hub consumer gets a job token and no way to
-	// redeem it inside RapidAPI.
-	gen.get = {
-		operationId: 'generate_poll',
-		summary: 'Text → 3D: poll a generation job',
-		description:
-			'Poll a job token returned by POST /api/3d/generate. Answers status "pending" with a retryAfter hint (seconds) until the model is ready, then status "done" with glbUrl, viewerUrl and arUrl. Polling needs no key.',
-		tags: ['3d'],
-		parameters: [
-			{ name: 'job', in: 'query', required: true, description: 'The `job` token from the POST response.', schema: { type: 'string' } },
-			{ name: 'title', in: 'query', required: false, description: 'Optional label for the viewer and AR pages, usually the prompt.', schema: { type: 'string' } },
-		],
-		responses: {
-			200: gen.post.responses[200],
-			400: { description: 'Missing or malformed job token.' },
-			429: { description: 'Polling too fast. Wait for the `Retry-After` header.' },
-			502: { description: 'The generation backend failed.' },
-			503: { description: 'No 3D lane is configured on this deployment.' },
-		},
-	};
+	// The poll half of submit-then-poll comes from the catalog entry's `poll`
+	// (api/_lib/3d-catalog/generate.js), with its own errors and headers. Without
+	// it a Hub consumer gets a job token and no way to redeem it inside RapidAPI.
+	if (gen.get?.operationId !== 'generate_poll') throw new Error('3d catalog no longer documents the generate poll (GET /api/3d/generate)');
 
 	doc.info = listingInfo(doc.info, {
 		category: 'Artificial Intelligence/Machine Learning',

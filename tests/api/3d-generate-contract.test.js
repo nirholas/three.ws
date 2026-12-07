@@ -265,6 +265,38 @@ describe('throttles: Retry-After header equals body.retry_after', () => {
 });
 
 describe('Idempotency-Key makes retries safe', () => {
+	// The idempotency layer reads the body to fingerprint it. A body it cannot
+	// parse must still reach the validator, not a drained stream that never ends.
+	it('malformed JSON with an Idempotency-Key still answers 400 naming the body', async () => {
+		globalThis.fetch = vi.fn();
+		const pending = call({ raw: '{"prompt": "a chair",', headers: { 'idempotency-key': `contract-${randomUUID()}` } });
+		const outcome = await Promise.race([pending, new Promise((r) => setTimeout(() => r('hung'), 2000))]);
+		expect(outcome).not.toBe('hung');
+		expectErrorEnvelope(outcome.res, outcome.body, 400, 'bad_request');
+		expect(outcome.body.field).toBe('body');
+		expect(globalThis.fetch).not.toHaveBeenCalled();
+	});
+
+	it('an oversized body with an Idempotency-Key answers 413 naming the body', async () => {
+		globalThis.fetch = vi.fn();
+		const pending = call({
+			body: { prompt: PROMPT, pad: 'x'.repeat(9000) },
+			headers: { 'idempotency-key': `contract-${randomUUID()}` },
+		});
+		const outcome = await Promise.race([pending, new Promise((r) => setTimeout(() => r('hung'), 2000))]);
+		expect(outcome).not.toBe('hung');
+		expectErrorEnvelope(outcome.res, outcome.body, 413, 'payload_too_large');
+		expect(outcome.body.field).toBe('body');
+	});
+
+	it('a JSON array body with an Idempotency-Key answers 400 invalid_body', async () => {
+		globalThis.fetch = vi.fn();
+		const pending = call({ raw: '["a chair"]', headers: { 'idempotency-key': `contract-${randomUUID()}` } });
+		const outcome = await Promise.race([pending, new Promise((r) => setTimeout(() => r('hung'), 2000))]);
+		expect(outcome).not.toBe('hung');
+		expectErrorEnvelope(outcome.res, outcome.body, 400, 'invalid_body');
+	});
+
 	it('a repeat returns the first job and starts no second generation', async () => {
 		globalThis.fetch = vi.fn(async () => forgeAnswer(QUEUED));
 		const key = `contract-${randomUUID()}`;
@@ -458,5 +490,134 @@ describe('cross-origin behavior', () => {
 			headers: { origin: 'https://integrator.example', 'access-control-request-method': 'POST' },
 		});
 		expect(String(res.getHeader('access-control-allow-headers'))).not.toMatch(/x-payment|payment-signature/);
+	});
+});
+
+// The written contract is checked against the code, both ways: every field and
+// error code the handler can produce is in the OpenAPI document and in
+// docs/3d-api.md, and the document promises nothing the handler does not do.
+describe('the OpenAPI document and the docs match the handler', () => {
+	const ROOT = new URL('../../', import.meta.url);
+
+	async function sources() {
+		const { readFileSync } = await import('node:fs');
+		const handler = readFileSync(new URL('api/3d/generate.js', ROOT), 'utf8');
+		const idem = readFileSync(new URL('api/_lib/forge-idempotency.js', ROOT), 'utf8');
+		const docs = readFileSync(new URL('docs/3d-api.md', ROOT), 'utf8');
+		// Every error code the handler (or the idempotency layer it runs inside)
+		// can write, read from the source so a new code cannot ship undocumented.
+		const codes = new Set();
+		for (const m of handler.matchAll(/fail\(\s*res,\s*(\d{3}),\s*'([a-z_]+)'/g)) codes.add(`${m[1]} ${m[2]}`);
+		for (const m of handler.matchAll(/\[\s*(\d{3}),\s*'([a-z_]+)'/g)) codes.add(`${m[1]} ${m[2]}`);
+		for (const m of handler.matchAll(/fail\(\s*res,\s*(\d{3}),\s*SIGN_IN_REQUIRED/g)) codes.add(`${m[1]} sign_in_required`);
+		for (const m of handler.matchAll(/throttled\(\s*res,\s*'([a-z_]+)'/g)) codes.add(`429 ${m[1]}`);
+		codes.add('429 rate_limited');
+		codes.add('409 idempotency_in_progress');
+		codes.add('422 idempotency_key_reused');
+		codes.add('400 invalid_idempotency_key');
+		for (const c of ['idempotency_in_progress', 'idempotency_key_reused', 'invalid_idempotency_key']) {
+			expect(idem).toContain(`'${c}'`);
+		}
+		return { codes, docs };
+	}
+
+	async function generateOps() {
+		const { loadCatalog } = await import('../../api/_lib/3d-catalog/index.js');
+		const { buildOpenApiDoc, validateOpenApiDoc } = await import('../../api/_lib/3d-catalog/openapi.js');
+		const doc = buildOpenApiDoc(await loadCatalog({ fresh: true }));
+		expect(validateOpenApiDoc(doc)).toEqual([]);
+		return { doc, item: doc.paths['/api/3d/generate'] };
+	}
+
+	function documentedCodes(doc, op) {
+		const out = new Set();
+		for (const [status, r] of Object.entries(op.responses)) {
+			const resolved = r.$ref ? doc.components.responses[r.$ref.split('/').pop()] : r;
+			const schema = resolved?.content?.['application/json']?.schema;
+			const codes = schema?.properties?.error?.enum || [];
+			for (const c of codes) out.add(`${status} ${c}`);
+		}
+		return out;
+	}
+
+	it('the request body lists exactly the fields the handler accepts and refuses others', async () => {
+		const { REQUEST_FIELDS } = await import('../../api/3d/generate.js');
+		const { item } = await generateOps();
+		const schema = item.post.requestBody.content['application/json'].schema;
+		expect(Object.keys(schema.properties).sort()).toEqual([...REQUEST_FIELDS].sort());
+		expect(schema.additionalProperties).toBe(false);
+		expect(schema.required).toEqual(['prompt']);
+		expect(schema.properties.prompt).toMatchObject({ type: 'string', minLength: 3, maxLength: 1000 });
+	});
+
+	it('documents the Idempotency-Key header on submit', async () => {
+		const { item } = await generateOps();
+		const h = item.post.parameters.find((p) => p.in === 'header' && /^idempotency-key$/i.test(p.name));
+		expect(h).toBeTruthy();
+		expect(h.schema.maxLength).toBe(200);
+	});
+
+	it('every error code the submit path can write is a documented response of the POST operation', async () => {
+		const { codes } = await sources();
+		const { doc, item } = await generateOps();
+		const documented = documentedCodes(doc, item.post);
+		const submitCodes = [...codes].filter(
+			(c) => !/missing_job|invalid_job|job_not_found|method_not_allowed/.test(c),
+		);
+		for (const c of submitCodes) expect(documented, `POST is missing ${c}`).toContain(c);
+		for (const c of documented) expect([...codes], `POST documents ${c}, which the code never writes`).toContain(c);
+	});
+
+	it('documents the poll as a GET operation with its own responses and states', async () => {
+		const { doc, item } = await generateOps();
+		expect(item.get.operationId).toBe('generate_poll');
+		const job = item.get.parameters.find((p) => p.name === 'job');
+		expect(job).toMatchObject({ in: 'query', required: true });
+		expect(item.get.security).toBeUndefined();
+		const documented = documentedCodes(doc, item.get);
+		for (const c of ['400 missing_job', '400 invalid_job', '404 job_not_found', '429 rate_limited', '503 not_configured']) {
+			expect(documented, `GET is missing ${c}`).toContain(c);
+		}
+		const ok = item.get.responses[200].content['application/json'].schema;
+		expect(ok.properties.state.enum).toEqual(['queued', 'running', 'done', 'failed']);
+		for (const f of ['elapsedSeconds', 'etaRemainingSeconds', 'coldStart', 'coldStartSeconds']) {
+			expect(ok.properties[f], `poll 200 is missing ${f}`).toBeTruthy();
+		}
+	});
+
+	it('every 429 documents Retry-After and every error response uses the error schema', async () => {
+		const { doc, item } = await generateOps();
+		for (const op of [item.post, item.get]) {
+			const r429 = op.responses[429];
+			expect(r429.headers?.['Retry-After']).toBeTruthy();
+			for (const [status, r] of Object.entries(op.responses)) {
+				if (Number(status) < 400) continue;
+				const schema = r.content?.['application/json']?.schema;
+				expect(schema?.required, `${status} has no error schema`).toEqual(['error', 'message']);
+			}
+		}
+		expect(item.post.responses[200].headers?.['RateLimit-Remaining']).toBeTruthy();
+		expect(item.post.responses[200].headers?.['Idempotent-Replayed']).toBeTruthy();
+		expect(doc.paths['/api/3d/generate'].post.responses[401].headers?.['WWW-Authenticate']).toBeTruthy();
+	});
+
+	it('docs/3d-api.md names every error code, the Idempotency-Key header, the states and the CORS policy', async () => {
+		const { codes, docs } = await sources();
+		// Only the generate section counts: another endpoint's docs naming the
+		// same code must not satisfy this one.
+		const start = docs.indexOf('\n## Text → 3D generation');
+		expect(start).toBeGreaterThan(0);
+		const end = docs.indexOf('\n## ', start + 5);
+		const section = docs.slice(start, end > 0 ? end : undefined);
+		for (const c of codes) {
+			const [status, code] = c.split(' ');
+			expect(section, `docs miss ${code}`).toContain(`\`${code}\``);
+			expect(section, `docs miss status ${status}`).toContain(status);
+		}
+		for (const s of ['Idempotency-Key', '`queued`', '`running`', '`done`', '`failed`', 'elapsedSeconds', 'etaRemainingSeconds', 'Access-Control-Allow-Origin']) {
+			expect(section, `docs miss ${s}`).toContain(s);
+		}
+		expect(section).not.toMatch(/per-IP cap|per IP cap/i);
+		expect(section).not.toMatch(/[\u2013\u2014]/);
 	});
 });

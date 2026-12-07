@@ -84,8 +84,13 @@ from one catalog, they can never drift.
 
 ## Text → 3D generation (free)
 
-**`POST /api/3d/generate`** — turn a text prompt into a GLB model.
-**`GET /api/3d/generate?job=<id>`** — poll a queued generation.
+**`POST /api/3d/generate`**: turn a text prompt into a GLB model.
+**`GET /api/3d/generate?job=<id>`**: poll a queued generation.
+
+The machine-readable contract is the `post` and `get` operations on
+`/api/3d/generate` in [`/api/3d/openapi.json`](/api/3d/openapi.json). It lists
+every field, error code and header documented here, and a test checks it
+against the handler so the two cannot drift.
 
 ### Who uses this, and why
 
@@ -94,7 +99,7 @@ model from a text prompt, instantly, with one free API key and no wallet. It
 calls `POST /api/3d/generate` with `Authorization: Bearer <key>`, gets back a GLB
 (or a job token to poll), drops the model into its world, and keeps going. When it
 needs denser geometry, PBR textures, or a rigged, animatable character, it upgrades
-to Forge Pro / Rigged Avatars on the same platform.
+to Forge Pro or Rigged Avatars on the same platform.
 
 New models are born **unlisted**: the `viewerUrl` and `glbUrl` work for anyone you
 hand them to, but the model stays out of the public showcase, feeds and search until
@@ -108,21 +113,27 @@ The free lane is the **draft tier only**. Be realistic about what it is:
   production, high-polygon, PBR-textured mesh. Good for prototyping, greyboxing,
   placeholders, and single objects.
 - **One subject per prompt.** Describe a single object (`"a small ceramic robot
-  figurine"`), not a whole scene. Prompts are 3–1000 characters.
+  figurine"`), not a whole scene. Prompts are 3 to 1000 characters.
 - **GLB only.** The response is always a `.glb` model.
 - **No rigging.** The mesh has no skeleton or skin weights. Rigging is paid
   (Rigged Avatars).
-- **Generous per-IP rate limit**, protecting a shared GPU allocation. On a limit
-  you get `429` with `Retry-After`; the paid Forge tiers have no per-IP cap.
+- **A per-account hourly limit**, protecting a shared GPU allocation. Every
+  accepted `POST` reports your budget in `RateLimit-Limit`,
+  `RateLimit-Remaining` and `RateLimit-Reset` (seconds). Past it you get `429
+  rate_limited` with `Retry-After`; the paid Forge tiers do not draw on it.
+- **Polling** is limited to 240 requests a minute per address, far above what
+  honoring `retryAfter` needs.
 
-For higher quality → **Forge Pro** (`/api/x402/forge`). For animation-ready
-characters → **Rigged Avatars** (`/api/forge?action=rig`).
+For higher quality: **Forge Pro** (`/api/x402/forge`). For animation-ready
+characters: **Rigged Avatars** (`/api/forge?action=rig`).
 
 ### Request
 
 ```json
 POST /api/3d/generate
 Content-Type: application/json
+Authorization: Bearer <API key>
+Idempotency-Key: 7f9c2ba4-e88f-4e0b-9a4e-2f0c9d6b1a10
 
 {
   "prompt": "a small ceramic robot figurine",
@@ -132,10 +143,37 @@ Content-Type: application/json
 
 | Field    | Type   | Required | Notes                                          |
 |----------|--------|----------|------------------------------------------------|
-| `prompt` | string | yes      | One subject, 3–1000 characters.                |
+| `prompt` | string | yes      | One subject, 3 to 1000 characters after trimming. |
 | `format` | string | no       | `"glb"` (the only supported value; default).   |
 
-### Response — finished inline
+These are the only fields. Any other field (`tier`, `image_url`, `seed`, ...) is
+refused with `400 unknown_field` naming it, so an option the free lane does not
+take never silently does nothing. The body must be a JSON object sent as
+`application/json`, at most 8000 bytes.
+
+| Header            | Required | Notes |
+|-------------------|----------|-------|
+| `Authorization`   | yes (or a signed-in session cookie on three.ws itself) | `Bearer <API key>`. Make a free key at `/dashboard/api-keys`. |
+| `Content-Type`    | yes      | `application/json`. |
+| `Idempotency-Key` | no       | Up to 200 characters. Makes a retry safe, see below. |
+
+#### Idempotency-Key: safe retries
+
+Send any unique string (a UUID is ideal) as `Idempotency-Key`. Within 24 hours,
+for the same account:
+
+- **Repeat after the first finished:** you get the first answer again, with
+  `Idempotent-Replayed: true`. No second generation starts.
+- **Repeat while the first is still running** (two simultaneous requests
+  included): `409 idempotency_in_progress` with `Retry-After: 2`. Retry and you
+  get the first answer.
+- **Same key, different body:** `422 idempotency_key_reused`. Use a new key.
+- **The first call failed** (any non-2xx): the key is released, so the retry runs.
+- **A key over 200 characters:** `400 invalid_idempotency_key`.
+
+Keys are scoped to the account, so two accounts can never collide.
+
+### Response: finished inline
 
 The free draft lane often completes inside the request window. When it does, the
 model comes straight back:
@@ -143,6 +181,7 @@ model comes straight back:
 ```json
 {
   "status": "done",
+  "state": "done",
   "glbUrl": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/forge/40659d6097b0/0a527906-a087-45b7-afd4-8d401495787b.glb",
   "viewerUrl": "https://three.ws/viewer?src=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fforge%2F40659d6097b0%2F0a527906-a087-45b7-afd4-8d401495787b.glb",
   "arUrl": "https://three.ws/api/ar?src=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fforge%2F40659d6097b0%2F0a527906-a087-45b7-afd4-8d401495787b.glb&title=a%20small%20ceramic%20robot%20figurine",
@@ -170,12 +209,12 @@ const browserUrl = 'https://three.ws/cdn/' + new URL(glbUrl).pathname.replace(/^
 ```
 
 `arUrl` is the place-in-your-room link (`/api/ar`): opened on a phone it
-launches AR directly — Scene Viewer on Android, Quick Look on iOS (GLB→USDZ
-converted in-page) — and on desktop it falls back to the interactive viewer.
+launches AR directly (Scene Viewer on Android, Quick Look on iOS with GLB to USDZ
+converted in-page), and on desktop it falls back to the interactive viewer.
 The prompt rides along as `title` so the AR page is labeled. Show it to end
 users as "place it in your room".
 
-### Response — queued (poll)
+### Response: queued (poll)
 
 Otherwise you get a job token and a poll URL (the prompt is carried as
 `title` so the finished AR page stays labeled):
@@ -183,6 +222,7 @@ Otherwise you get a job token and a poll URL (the prompt is carried as
 ```json
 {
   "status": "pending",
+  "state": "queued",
   "job": "f1.eyJwIjoibnZpZGlh...",
   "poll": "/api/3d/generate?job=f1.eyJwIjoibnZpZGlh...&title=a%20small%20ceramic%20robot%20figurine",
   "retryAfter": 5,
@@ -200,7 +240,20 @@ stays under the rate limit instead of tripping a `429`, and the shared free GPU
 lane carries less traffic. `etaSeconds` is the estimated time until the model is
 ready when the lane reports one, and `creationId` is a stable handle for
 correlating logs and referencing the generation across calls. Every field is
-additive — older clients that ignore them keep working unchanged.
+additive: older clients that ignore them keep working unchanged.
+
+`status` is the three-way outcome to branch on (`pending`, `done`, `error`).
+`state` gives the finer lifecycle:
+
+- `queued`: accepted, waiting for a GPU worker (possibly while one boots).
+- `running`: generating.
+- `done`: the GLB is ready (`status: "done"`).
+- `failed`: the lane gave up (`status: "error"`). Nothing was charged.
+
+On a poll, these appear when the lane measures them (none is invented):
+`elapsedSeconds` (since the job was accepted), `etaRemainingSeconds`, and
+`coldStart: true` with `coldStartSeconds` while a worker boots. No lane reports
+a percentage, so there is no `progress` field.
 
 Poll the `poll` URL until the status is terminal, waiting `retryAfter` seconds
 between polls:
@@ -208,34 +261,83 @@ between polls:
 ```json
 GET /api/3d/generate?job=f1.eyJwIjoibnZpZGlh...&title=a%20small%20ceramic%20robot%20figurine
 
-// still working
-{ "status": "pending", "job": "f1...", "poll": "/api/3d/generate?job=f1...&title=...", "retryAfter": 3 }
+// waiting for a worker
+{ "status": "pending", "state": "queued", "job": "f1...", "poll": "/api/3d/generate?job=f1...&title=...",
+  "retryAfter": 10, "elapsedSeconds": 12, "etaRemainingSeconds": 138, "coldStart": true, "coldStartSeconds": 150 }
+
+// generating
+{ "status": "pending", "state": "running", "job": "f1...", "poll": "...", "retryAfter": 3, "elapsedSeconds": 40 }
 
 // ready
-{ "status": "done", "job": "f1...", "glbUrl": "https://<object-store>/forge/<hash>/<id>.glb",
+{ "status": "done", "state": "done", "job": "f1...", "glbUrl": "https://<object-store>/forge/<hash>/<id>.glb",
   "viewerUrl": "https://three.ws/viewer?src=...", "arUrl": "https://three.ws/api/ar?src=...&title=...",
   "format": "glb", "tier": "draft", "free": true }
 
-// upstream failed — free lane, so no charge; just retry
-{ "status": "error", "job": "f1...", "error": "3D generation hit a snag upstream — no charge; try again.", "free": true }
+// upstream failed: free lane, so no charge; just retry
+{ "status": "error", "state": "failed", "job": "f1...", "error": "3D generation hit a snag upstream. No charge; try again.", "free": true }
 ```
+
+Polling needs no key: the job token is the capability. Tokens are signed by
+this deployment and last 7 days. A token that was never issued here, has
+expired, or does not exist answers `404 job_not_found`, the same answer for
+every case, so it reveals nothing about why.
 
 ### States & errors
 
-| Situation                     | Response                                                        |
-|-------------------------------|----------------------------------------------------------------|
-| No API key or session on the `POST` | `401 { error: "sign_in_required", sign_in_url, api_keys_url }` |
-| Empty / too-short / oversized prompt | `400 invalid_prompt`                                    |
-| Unsupported `format`          | `400 unsupported_format`                                       |
-| Queued                        | `200 { status: "pending", job, poll, retryAfter, etaSeconds?, creationId? }` |
-| Ready                         | `200 { status: "done", glbUrl, viewerUrl, arUrl }`            |
-| Generation failed upstream    | `200 { status: "error", error }` — free, **no charge**        |
-| GPU lane saturated / rate-limited | `429` with `Retry-After` + an upgrade pointer             |
-| Lane not configured on this deployment | `503 not_configured`                                 |
+Every failure is JSON with a stable machine code in `error` and one sentence a
+person can act on in `message` (its wording may change; branch on `error`).
+Validation errors add `field`, naming what to fix. Throttles add `retry_after`,
+always equal to the `Retry-After` header. Errors are never cached and never
+carry a stack trace, an HTML page, or provider internals.
 
-A well-formed prompt never returns `500`.
+`POST /api/3d/generate`:
 
-### curl — end to end
+| Status | `error` | When |
+|--------|---------|------|
+| `200` | (none) | `{ status: "done" }` or `{ status: "pending", job, poll, retryAfter }`. |
+| `400` | `bad_request` | The body is not valid JSON. `field: "body"`. |
+| `400` | `invalid_body` | The body is JSON but not an object (an array, a string). `field: "body"`. |
+| `400` | `unknown_field` | A field other than `prompt` or `format`. `field` names it. |
+| `400` | `invalid_prompt` | `prompt` missing, not a string, under 3 or over 1000 characters. `field: "prompt"`. |
+| `400` | `unsupported_format` | `format` is anything but `"glb"`. `field: "format"`. |
+| `400` | `invalid_idempotency_key` | `Idempotency-Key` over 200 characters. |
+| `401` | `sign_in_required` | No API key or session. Carries `WWW-Authenticate`, `sign_in_url` and `api_keys_url`. |
+| `409` | `idempotency_in_progress` | The same `Idempotency-Key` is still running. `Retry-After: 2`. |
+| `413` | `payload_too_large` | The body is over 8000 bytes. `field: "body"`. |
+| `415` | `unsupported_media_type` | The body is not sent as `application/json`. |
+| `422` | `idempotency_key_reused` | The `Idempotency-Key` was used with a different body. |
+| `429` | `rate_limited` | The account's free generations for this window are used, or the free GPU lane is saturated. `Retry-After` and `retry_after` agree; the quota answer adds `upgrade`. |
+| `502` | `generation_failed` | The lane could not start the job. Nothing charged; retry in a minute. |
+| `503` | `not_configured` | No free 3D lane is available on this deployment right now. |
+| `503` | `lane_timeout` | The lane took too long to accept the job. `Retry-After: 10`. |
+
+`GET /api/3d/generate?job=<id>`:
+
+| Status | `error` | When |
+|--------|---------|------|
+| `200` | (none) | `status` `pending` (`state` `queued` or `running`), `done`, or `error` (`state` `failed`). |
+| `400` | `missing_job` | No `job` parameter. `field: "job"`. |
+| `400` | `invalid_job` | The value is not shaped like a job token. `field: "job"`. |
+| `404` | `job_not_found` | Never issued here, or expired. |
+| `429` | `rate_limited` | Polling too fast. `Retry-After` and `retry_after` agree. |
+| `503` | `not_configured` | The lane holding this job is not available on this deployment right now. |
+
+Any other method answers `405` with `error` `method_not_allowed` and an `Allow` header. A
+well-formed prompt never returns `500`.
+
+### CORS: calling from a browser
+
+The endpoint is public, so any origin may call it from a browser:
+`Access-Control-Allow-Origin: *` on every answer, and preflights (`OPTIONS`)
+answer `204` allowing `Authorization`, `Content-Type` and `Idempotency-Key`.
+Credentials are never shared with another origin: there is no
+`Access-Control-Allow-Credentials`, so a page on another site cannot use a
+visitor's three.ws cookie and must send its own API key as a bearer token (keep
+that key on your server, or use a key you are comfortable exposing). The
+throttle and replay headers (`Retry-After`, `RateLimit-*`,
+`Idempotent-Replayed`, `WWW-Authenticate`) are exposed to scripts.
+
+### curl: end to end
 
 ```bash
 # 1. Submit a prompt (key from https://three.ws/dashboard/api-keys)
@@ -247,6 +349,8 @@ curl -s -X POST https://three.ws/api/3d/generate \
 # → { "status": "pending", "job": "f1...", "poll": "/api/3d/generate?job=f1..." }
 #   (or { "status": "done", "glbUrl": "..." } if it finished inline)
 
+#    Add -H "idempotency-key: $(uuidgen)" to make a retry of this call safe.
+
 # 2. Poll until done, then download the GLB at the glbUrl you were handed
 curl -s 'https://three.ws/api/3d/generate?job=f1...'
 # → { "status": "done", "glbUrl": "https://<object-store>/forge/<hash>/<id>.glb", ... }
@@ -254,7 +358,7 @@ curl -s 'https://three.ws/api/3d/generate?job=f1...'
 curl -sL -o model.glb '<the glbUrl from step 2>'
 ```
 
-The `glbUrl` is a real, durable GLB — open `viewerUrl` in a browser to inspect it,
+The `glbUrl` is a real, durable GLB: open `viewerUrl` in a browser to inspect it,
 or load `model.glb` in any glTF-capable engine (three.js, Babylon, Unity, Godot,
 Blender).
 
@@ -294,8 +398,8 @@ readiness](/docs/sim-readiness).
 | Need                                   | Endpoint                              |
 |----------------------------------------|---------------------------------------|
 | Free draft geometry from a prompt      | `POST /api/3d/generate` (this page)   |
-| Higher polygon budgets + PBR textures  | Forge Pro — `POST /api/x402/forge`    |
-| Animation-ready rigged character       | Rigged Avatars — `POST /api/forge?action=rig` |
+| Higher polygon budgets + PBR textures  | Forge Pro: `POST /api/x402/forge`    |
+| Animation-ready rigged character       | Rigged Avatars: `POST /api/forge?action=rig` |
 
 ---
 

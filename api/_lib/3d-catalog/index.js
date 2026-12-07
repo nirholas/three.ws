@@ -124,6 +124,11 @@ function normalizeEntry(raw, source) {
 		outputSchema: obj(entry.outputSchema) || obj(entry.output?.schema) || obj(entry.output),
 		example: entry.example && typeof entry.example === 'object' ? entry.example : null,
 		poll: obj(entry.poll),
+		// The written contract the OpenAPI builder renders: optional request
+		// headers, response headers per status, and every error code per status.
+		requestHeaders: Array.isArray(entry.requestHeaders) ? entry.requestHeaders : [],
+		responseHeaders: obj(entry.responseHeaders),
+		errors: obj(entry.errors),
 		paidTiers: Array.isArray(entry.paidTiers) ? entry.paidTiers : [],
 		rateLimit: str(entry.rateLimit) || null,
 		tags: Array.isArray(entry.tags) ? entry.tags.map(String) : [],
