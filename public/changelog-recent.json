@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-07T05:24:31.972Z",
+	"generated_at": "2026-12-07T05:31:56.273Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4952,
+	"total": 4953,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -15,6 +15,16 @@
 			"title": "A motion with Loop off can be played again in Pose Studio",
 			"summary": "In Pose Studio, a motion you generated from a description (or any preset) with Loop turned off now stops cleanly on its last frame and the button switches to Play. Pressing Play runs it again from the start. Before, the button kept showing Pause and the figure stayed frozen until you generated the motion again.",
 			"link": "/pose",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-07",
+			"type": "update",
+			"title": "Forge exports say the right thing when you are signed out, name Minecraft packs cleanly, and give current engine steps",
+			"summary": "Exporting a model to OpenUSD while signed out now tells you to sign in (a three.ws account is free) instead of saying the export failed and to try again. Minecraft packs with a long name are trimmed at a whole word, so Bedrock's pack list never shows a cut-off word or an unclosed \"(three.ws build\". The Use anywhere guides were checked against each tool's own import instructions: Apple users are pointed at Keynote and Reality Composer Pro, since the original Reality Composer no longer installs on current Macs, and the Roblox Studio step now says the import arrives as a Model holding mesh parts.",
+			"link": "/forge",
 			"tags": [
 				"fix"
 			]
@@ -1529,16 +1539,6 @@
 			"link": "/integrations/basecamp",
 			"tags": [
 				"feature"
-			]
-		},
-		{
-			"date": "2026-11-28",
-			"type": "update",
-			"title": "MCP servers answer a malformed request in a format MCP clients can read",
-			"summary": "A request with broken JSON sent to any three.ws MCP server used to get a generic web error that MCP clients could not parse. It now gets the standard JSON-RPC parse error (-32700), and an oversized request gets a JSON-RPC invalid-request error, so the client shows a real message instead of failing silently.",
-			"link": "/docs/mcp",
-			"tags": [
-				"fix"
 			]
 		}
 	]
