@@ -65,6 +65,10 @@ vi.mock('../../api/_lib/rate-limit.js', () => ({
 		visionIp: (...a) => limitStub(...a),
 	},
 	clientIp: () => '203.0.113.9',
+	// The real helpers only listen on res.once('finish'); these handler tests
+	// have no stream, so they are no-ops here exactly as they are in the module.
+	refundUnlessServed: () => {},
+	refundIfTurnedAway: () => {},
 }));
 
 // Real SSRF policy is covered by its own suite; here it only has to let a
@@ -123,6 +127,7 @@ vi.mock('../../api/_lib/r2.js', () => ({
 	presignUpload: (...a) => presignMock(...a),
 	publicUrl: (key) => `https://cdn.example/${key}`,
 	normalizeStoredUrl: (url) => url,
+	isStorageInfrastructureError: () => false,
 	objectStorageConfigured: () => storageState.configured,
 	objectStorageUsable: async () => {
 		if (!storageState.configured) return { ok: false, reason: 'unconfigured', message: null };
@@ -657,12 +662,13 @@ describe('forge-og', () => {
 describe('forge-share', () => {
 	it('bakes escaped OG, Twitter, Frame and oEmbed tags into the page', async () => {
 		sqlMock.mockResolvedValueOnce([
-			{ id: UUID, prompt: 'a "quoted" <chair>', preview_image_url: 'https://cdn.example/p.png', status: 'done' },
+			{ id: UUID, prompt: 'a "quoted" <chair>', preview_image_url: 'https://cdn.example/p.png', status: 'done', glb_url: MESH },
 		]);
 		const res = await call(share, { url: `/api/forge-share?id=${UUID}` });
 		expect(res.statusCode).toBe(200);
 		expect(res.headers['content-type']).toContain('text/html');
-		expect(res.body).toContain('property="og:image" content="https://cdn.example/p.png"');
+		// The card is a 1200x630 render of the model, not the square reference image.
+		expect(res.body).toContain(`property="og:image" content="https://three.ws/api/render/glb?glbUrl=${encodeURIComponent(MESH)}`);
 		expect(res.body).toContain('name="twitter:card" content="summary_large_image"');
 		expect(res.body).toContain('property="fc:frame" content="vNext"');
 		expect(res.body).toContain('application/json+oembed');
@@ -670,10 +676,12 @@ describe('forge-share', () => {
 		expect(res.body).not.toContain('<chair>');
 	});
 
-	it('points og:image at the card endpoint when the row has no preview', async () => {
-		sqlMock.mockResolvedValueOnce([{ id: UUID, prompt: 'a chair', preview_image_url: null, status: 'done' }]);
+	it('points og:image at the card endpoint when the renderer cannot take the model', async () => {
+		sqlMock.mockResolvedValueOnce([
+			{ id: UUID, prompt: 'a chair', preview_image_url: null, status: 'generating', glb_url: null, created_at: new Date() },
+		]);
 		const res = await call(share, { url: `/api/forge-share?id=${UUID}` });
-		expect(res.body).toContain(`/api/forge-og?id=${UUID}`);
+		expect(res.body).toContain(`property="og:image" content="https://three.ws/api/forge-og?id=${UUID}"`);
 	});
 
 	// X renders nothing at all for a player card on an unapproved domain, so the
@@ -714,7 +722,7 @@ describe('forge-share', () => {
 
 	it('falls back to summary_large_image, with no twitter:player tag, for a creation still in progress', async () => {
 		sqlMock.mockResolvedValueOnce([
-			{ id: UUID, prompt: 'a chair', preview_image_url: null, status: 'processing', glb_url: null },
+			{ id: UUID, prompt: 'a chair', preview_image_url: null, status: 'generating', glb_url: null, created_at: new Date() },
 		]);
 		const res = await call(share, { url: `/api/forge-share?id=${UUID}` });
 		expect(res.body).toContain('name="twitter:card" content="summary_large_image"');
@@ -752,16 +760,17 @@ describe('forge-share', () => {
 		expect(res.body).toContain(`name="twitter:image" content="https://three.ws/api/render/glb?glbUrl=`);
 	});
 
-	it('redirects to /forge on a malformed or unknown id', async () => {
+	it('answers a malformed or unknown id with a 404 page that leads back to Forge', async () => {
 		const bad = await call(share, { url: '/api/forge-share?id=nope' });
-		expect(bad.statusCode).toBe(302);
-		expect(bad.headers.location).toContain('/forge');
+		expect(bad.statusCode).toBe(404);
+		expect(bad.headers.location).toBeUndefined();
+		expect(bad.body).toContain('href="https://three.ws/forge"');
 		expect(sqlMock).not.toHaveBeenCalled();
 
 		sqlMock.mockResolvedValueOnce([]);
 		const missing = await call(share, { url: `/api/forge-share?id=${UUID}` });
-		expect(missing.statusCode).toBe(302);
-		expect(missing.headers.location).toContain('/forge');
+		expect(missing.statusCode).toBe(404);
+		expect(missing.body).toBe(bad.body);
 	});
 });
 

@@ -50,7 +50,7 @@ beforeEach(() => {
 });
 
 describe('GET /api/forge-share', () => {
-	it('normalizes a legacy raw-r2.dev preview_image_url before using it as og:image', async () => {
+	it('normalizes a legacy raw-r2.dev preview_image_url before showing it', async () => {
 		sqlMock.mockResolvedValueOnce([{
 			id: CREATION_ID,
 			prompt: 'a cardboard robot',
@@ -70,8 +70,11 @@ describe('GET /api/forge-share', () => {
 
 		expect(res.statusCode).toBe(200);
 		expect(res._body).not.toMatch(/r2\.dev/);
+		// The page shows the reference image while the model is forged; the
+		// unfurl card is the 1200x630 forge-og render, which normalizes it too.
+		expect(res._body).toContain('src="https://three.ws/cdn/forge/thumb/legacy.png"');
 		expect(res._body).toContain(
-			'<meta property="og:image" content="https://three.ws/cdn/forge/thumb/legacy.png">',
+			`<meta property="og:image" content="https://three.ws/api/forge-og?id=${CREATION_ID}">`,
 		);
 	});
 });

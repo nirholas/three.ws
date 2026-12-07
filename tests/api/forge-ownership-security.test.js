@@ -657,12 +657,13 @@ describe('a private model answers like a missing one on every other surface', ()
 		expect(pub.statusCode).toBe(302);
 	});
 
-	it('/api/forge-share redirects away from it like a missing id', async () => {
+	it('/api/forge-share answers it with the same 404 page as a missing id', async () => {
 		const handler = (await import('../../api/forge-share.js')).default;
 		const res = await call(handler, { url: `/api/forge-share?id=${PRIVATE_ID}` });
 		const missing = await call(handler, { url: `/api/forge-share?id=${MISSING_ID}` });
-		expect(res.statusCode).toBe(302);
-		expect(res.headers.location).toBe(missing.headers.location);
+		expect(res.statusCode).toBe(404);
+		expect(missing.statusCode).toBe(404);
+		expect(res.body).toBe(missing.body);
 		expect(res.body).not.toContain('private prototype');
 	});
 
