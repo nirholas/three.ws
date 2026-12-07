@@ -99,7 +99,7 @@ describe('/forge-nim copy matches the API', () => {
 	});
 
 	it('writes no em or en dash in the page', () => {
-		expect(PAGE).not.toMatch(/[–—]/);
+		expect(PAGE).not.toMatch(/[\u2013\u2014]/);
 	});
 });
 
@@ -174,7 +174,9 @@ describe('nimFailure: every API answer becomes a plain message and, where it app
 describe('/nim-forge is folded into /forge-nim', () => {
 	it('redirects the old address permanently to /forge-nim', () => {
 		const routes = JSON.parse(read('vercel.json')).routes;
-		const r = routes.find((x) => x.src && new RegExp(`^${x.src}$`).test('/nim-forge'));
+		// The first route that ends the match, as server/index.mjs walks them:
+		// header-only routes marked `continue` let the walk go on.
+		const r = routes.find((x) => x.src && !x.continue && new RegExp(`^${x.src}$`).test('/nim-forge'));
 		expect(r?.status).toBe(308);
 		expect(r?.headers?.Location).toBe('/forge-nim');
 		expect(new RegExp(`^${r.src}$`).test('/nim-forge/')).toBe(true);
