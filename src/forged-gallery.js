@@ -57,6 +57,9 @@ function formatWhen(ts) {
 // leaves auto-rotate (which does not need controls) and the link as the card's
 // only affordance. The `disable-*` and `interaction-prompt` attributes went
 // with it; they only ever qualified camera-controls.
+// A wall of turntables is the motion prefers-reduced-motion asks to stop.
+const REDUCED_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 function renderCard(p) {
 	const glbUrl = p.glb_url || '';
 	const alt = p.prompt || 'Agent-forged prop';
@@ -68,8 +71,11 @@ function renderCard(p) {
 	// A prop whose GLB is still being written gets a plain, unlinked tile rather
 	// than an anchor to "#": the viewer and the download both take the model URL,
 	// so with none there is nothing for either to open.
+	// The accessible name starts with the visible category pill, so a voice
+	// control user who says what they see ("click vehicle") reaches the link.
+	const category = p.category || 'prop';
 	const thumbOpen = previewUrl
-		? `<a class="ch-card-thumb" href="${escapeAttr(previewUrl)}" aria-label="Preview ${escapeAttr(alt)} in 3D">`
+		? `<a class="ch-card-thumb" href="${escapeAttr(previewUrl)}" aria-label="${escapeAttr(category)}: preview ${escapeAttr(alt)} in 3D">`
 		: '<div class="ch-card-thumb">';
 	const thumbClose = previewUrl ? '</a>' : '</div>';
 
@@ -82,10 +88,10 @@ function renderCard(p) {
 				alt="${escapeAttr(alt)}"
 				class="ch-card-mv"
 				reveal="auto" loading="lazy"
-				auto-rotate rotation-per-second="20deg"
+				${REDUCED_MOTION ? '' : 'auto-rotate'} rotation-per-second="20deg"
 				environment-image="neutral" shadow-intensity="0.4" exposure="1"
 			></model-viewer>
-			<span class="ch-card-pill">${escapeHtml(p.category || 'prop')}</span>
+			<span class="ch-card-pill">${escapeHtml(category)}</span>
 			${previewUrl ? '<span class="ch-card-play" aria-hidden="true">▶</span>' : ''}
 		${thumbClose}
 		<div class="ch-card-body">
