@@ -16,12 +16,12 @@
 //      (and latestBackupReport() below) find the newest run by listing.
 // The report carries the measured RTO (download + restore seconds).
 //
-// The job and its builds run in the three-ws project. The bucket stays in the
-// old project (aerial-vehicle-466722-p5): its locked retention means the
-// archives cannot be moved early, and three-ws-build@three-ws holds object
-// admin on it. On the free trial Cloud Build refuses E2_HIGHCPU_8, so the
-// worker is E2_MEDIUM; set DB_BACKUP_MACHINE=E2_HIGHCPU_8 once billing is
-// upgraded for faster runs.
+// The job, its builds and the bucket all run in aerial-vehicle-466722-p5, the
+// project production serves from. (From 2026-12-03 to 2026-12-07 the job ran in
+// project three-ws while the bucket stayed here; that project's trial billing
+// ended on 2026-12-07.) DB_BACKUP_PROJECT runs the job elsewhere; that project's
+// three-ws-build@ account then needs object admin on the bucket, and on a free
+// trial set DB_BACKUP_MACHINE=E2_MEDIUM, because trials refuse E2_HIGHCPU_8.
 //
 //   node scripts/schedule-db-backup.mjs            # provision bucket + create/update the daily job
 //   node scripts/schedule-db-backup.mjs --run-now  # also trigger one run immediately
@@ -33,9 +33,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const PROJECT = process.env.DB_BACKUP_PROJECT || 'three-ws';
+export const PROJECT = process.env.DB_BACKUP_PROJECT || 'aerial-vehicle-466722-p5';
 export const BUCKET_PROJECT = 'aerial-vehicle-466722-p5';
-export const MACHINE_TYPE = process.env.DB_BACKUP_MACHINE || 'E2_MEDIUM';
+export const MACHINE_TYPE = process.env.DB_BACKUP_MACHINE || 'E2_HIGHCPU_8';
 export const REGION = 'us-central1';
 export const JOB = 'db-backup-daily';
 export const SCHEDULE = '30 6 * * *';

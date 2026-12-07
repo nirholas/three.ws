@@ -12,12 +12,11 @@
 #   npm run deploy:gcp
 #   # or directly:
 #   gcloud builds submit --config server/cloudbuild.yaml \
-#     --region global --project "${GCP_PROJECT:-three-ws}"
+#     --region global --project "${GCP_PROJECT:-aerial-vehicle-466722-p5}"
 #
-# The build runs in the global region: project three-ws (free trial) refuses
-# every machine above e2-medium in us-central1, us-east1 and us-south1, but
-# global runs the E2_HIGHCPU_32 set below (probed 2026-12-04). The deploy step
-# still targets Cloud Run in us-central1.
+# The build runs in the global region, which runs the E2_HIGHCPU_32 set below in
+# any project (regional pools refused it on the three-ws free trial, probed
+# 2026-12-04). The deploy step still targets Cloud Run in us-central1.
 #
 # Every project-specific value below (image path, runtime and build service
 # accounts) derives from $PROJECT_ID, so the same file deploys to whichever
@@ -104,12 +103,10 @@ steps:
               # 2026-09-03 (revision 00411) and the very next full deploy silently
               # put it back to 4Gi (00412), because this file said 4Gi.
               # Runbook: docs/ops/gcp-production.md, docs/ops/home-operations.md.
-              # The value is the _RUN_MEMORY substitution (default 6Gi): project
-              # three-ws caps Cloud Run memory at 40GiB per region, and a rollout
-              # holds the old and new revisions at once, so 8Gi x max 5 instances
-              # fails with "Quota exceeded for total allowable memory". 6Gi puts
-              # the same 3.94GiB peak at 66%. Raise it with GCP_RUN_MEMORY=8Gi
-              # once the regional cap is lifted.
+              # The value is the _RUN_MEMORY substitution (default 8Gi). A project
+              # with a 40GiB regional Cloud Run memory cap (the three-ws free trial
+              # was one) cannot roll 8Gi x max 5 instances, because a rollout holds
+              # old and new revisions at once; deploy there with GCP_RUN_MEMORY=6Gi.
               '--memory',
               '${_RUN_MEMORY}',
               '--cpu',
@@ -118,9 +115,10 @@ steps:
               '900',
               '--service-account',
               'three-ws@$PROJECT_ID.iam.gserviceaccount.com',
-              # Reach the private Redis (the three-ws-redis VM's SRH endpoint in
-              # project three-ws, see deploy/redis-vm/README.md) over Direct VPC
-              # egress on the default subnet. Direct egress replaced the
+              # Reach the private Redis (the SRH proxy behind the internal LB at
+              # 10.128.15.228 in aerial-vehicle-466722-p5; deploy/redis-vm/README.md
+              # covers the VM variant) over Direct VPC egress on the default
+              # subnet. Direct egress replaced the
               # three-ws-vpc Serverless VPC Access connector on 2026-11-26: the
               # connector bills two always-on e2-micro instances (about $12 a
               # month), Direct egress bills nothing extra. private-ranges-only
@@ -147,7 +145,7 @@ steps:
           ]
 
 substitutions:
-    _RUN_MEMORY: 6Gi
+    _RUN_MEMORY: 8Gi
     _IMAGE: us-central1-docker.pkg.dev/${PROJECT_ID}/cloud-run-source-deploy/three-ws-api:latest
 
 options:

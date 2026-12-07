@@ -9,8 +9,8 @@
 
 import { spawnSync } from 'node:child_process';
 
-// Production's three-ws-api runs in the three-ws project (moved 2026-12-04).
-export const PROJECT = process.env.THREE_WS_API_PROJECT || 'three-ws';
+// Production's three-ws-api runs in aerial-vehicle-466722-p5 (back from project three-ws on 2026-12-07).
+export const PROJECT = process.env.THREE_WS_API_PROJECT || 'aerial-vehicle-466722-p5';
 export const SERVICE = 'three-ws-api';
 export const REGION = 'us-central1';
 

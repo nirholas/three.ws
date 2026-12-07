@@ -34,7 +34,7 @@ const API = 'https://domains.googleapis.com/v1';
 // that registered them, which need not be the project the API runs in:
 // DOMAINS_GCP_PROJECT names it when the two differ.
 export function domainsIdentity(env = process.env) {
-	const project = env.DOMAINS_GCP_PROJECT || env.GOOGLE_CLOUD_PROJECT || 'three-ws';
+	const project = env.DOMAINS_GCP_PROJECT || env.GOOGLE_CLOUD_PROJECT || 'aerial-vehicle-466722-p5';
 	return {
 		project,
 		serviceAccount: env.DOMAINS_SERVICE_ACCOUNT || `three-ws-domains@${project}.iam.gserviceaccount.com`,

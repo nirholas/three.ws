@@ -294,8 +294,8 @@ describe('nextSteps', () => {
 		expect(out).not.toContain('gcloud builds submit');
 	});
 
-	it('treats three-ws as the live project, so its deploy is the full gated chain', () => {
-		const out = nextSteps('/srv/.deploy-wt', { GCP_PROJECT: 'three-ws' }).join('\n');
+	it('treats aerial-vehicle-466722-p5 as the live project, so its deploy is the full gated chain', () => {
+		const out = nextSteps('/srv/.deploy-wt', { GCP_PROJECT: 'aerial-vehicle-466722-p5' }).join('\n');
 		expect(out).toContain('cd /srv/.deploy-wt && npm run deploy:gcp:full');
 	});
 

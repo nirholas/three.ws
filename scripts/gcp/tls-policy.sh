@@ -18,12 +18,11 @@
 # changes reach every Google Front End in a few minutes).
 #
 # Usage:
-#   ACCOUNT=nich@three.ws  PROJECT_ID=three-ws                 ./scripts/gcp/tls-policy.sh
-#   ACCOUNT=nich@sperax.io PROJECT_ID=aerial-vehicle-466722-p5 ./scripts/gcp/tls-policy.sh
-# (the second only until three.ws's A records move to the three-ws project LB)
+#   ./scripts/gcp/tls-policy.sh                                  # the live LB in aerial-vehicle-466722-p5
+#   ACCOUNT=<admin> PROJECT_ID=<other project> ./scripts/gcp/tls-policy.sh
 #
 # Env:
-#   PROJECT_ID   default three-ws
+#   PROJECT_ID   default aerial-vehicle-466722-p5
 #   ACCOUNT      gcloud account that administers PROJECT_ID (optional)
 #   POLICY       default three-ws-tls
 #   PROXY        default three-ws-https-proxy
@@ -39,7 +38,7 @@
 
 set -euo pipefail
 
-PROJECT_ID="${PROJECT_ID:-three-ws}"
+PROJECT_ID="${PROJECT_ID:-aerial-vehicle-466722-p5}"
 POLICY="${POLICY:-three-ws-tls}"
 PROXY="${PROXY:-three-ws-https-proxy}"
 RULE="${RULE:-three-ws-https}"

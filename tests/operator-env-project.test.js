@@ -1,7 +1,8 @@
-// Production's three-ws-api runs in the three-ws project since the 2026-12-04
-// move. The operator env helpers read production's credentials and settings off
-// that service, so with no override they must ask three-ws, not the retired
-// project whose copy of the service is closed and carries stale values.
+// Production's three-ws-api runs in aerial-vehicle-466722-p5 (back from project three-ws on
+// 2026-12-07, when that project's trial billing ended). The operator env helpers
+// read production's credentials and settings off that service, so with no
+// override they must ask aerial-vehicle-466722-p5, not the unbilled project whose copy of the
+// service no longer runs.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -24,21 +25,21 @@ beforeEach(() => {
 });
 
 describe('operator env helpers target the production project', () => {
-	it('cloud-run-env reads three-ws-api from three-ws', async () => {
+	it('cloud-run-env reads three-ws-api from aerial-vehicle-466722-p5', async () => {
 		spawnSync.mockReturnValue({ status: 0, stdout: JSON.stringify({ spec: { template: { spec: { containers: [{ env: [{ name: 'X', value: '1' }] }] } } } }), stderr: '' });
 		const mod = await import('../scripts/lib/cloud-run-env.mjs');
 		mod.loadCloudRunEnv({ wanted: /^X$/ });
-		expect(projectArg(spawnSync.mock.calls[0][1])).toBe('three-ws');
-		expect(mod.PROJECT).toBe('three-ws');
+		expect(projectArg(spawnSync.mock.calls[0][1])).toBe('aerial-vehicle-466722-p5');
+		expect(mod.PROJECT).toBe('aerial-vehicle-466722-p5');
 	});
 
-	it('service-env describes three-ws-api in three-ws', async () => {
+	it('service-env describes three-ws-api in aerial-vehicle-466722-p5', async () => {
 		execFileSync.mockReturnValue('{}');
 		const mod = await import('../scripts/lib/service-env.mjs');
 		mod.describeService();
 		mod.accessSecretVersion('S');
-		expect(projectArg(execFileSync.mock.calls[0][1])).toBe('three-ws');
-		expect(projectArg(execFileSync.mock.calls[1][1])).toBe('three-ws');
+		expect(projectArg(execFileSync.mock.calls[0][1])).toBe('aerial-vehicle-466722-p5');
+		expect(projectArg(execFileSync.mock.calls[1][1])).toBe('aerial-vehicle-466722-p5');
 	});
 
 	it('THREE_WS_API_PROJECT still overrides both', async () => {

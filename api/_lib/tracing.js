@@ -29,7 +29,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomBytes } from 'node:crypto';
 
-const DEFAULT_PROJECT = 'three-ws';
+const DEFAULT_PROJECT = 'aerial-vehicle-466722-p5';
 const DEFAULT_ENDPOINT = 'https://telemetry.googleapis.com/v1/traces';
 const FLUSH_MS = 5_000;
 const MAX_BATCH = 100;
