@@ -147,6 +147,63 @@ The rates:
 The counters cover 24 hours (five-minute buckets for the last hour, hourly
 buckets for the day). Anything older is only in the logs.
 
+## What the health and stats payloads promise
+
+Both payloads are public and read-only. They carry counts, statuses and
+provider error text, never keys, hosts' secrets or job identifiers.
+
+**`GET /api/nvidia/stats`** (per-lane job counts, the source the
+[protected-lanes rule](./forge-protected-lanes.md) reads):
+
+- `lanes[]` and `other_lanes[]` together list every lane that can serve, each
+  under its own id. `lanes[]` are the NVIDIA-backed and probed lanes;
+  `other_lanes[]` are the remaining Forge lanes (bring-your-own-key lanes are
+  left out, they carry no platform traffic).
+- `jobs["24h"]`, `jobs["7d"]` and `jobs["30d"]` are computed by one query over
+  `forge_creations`, windowed on `created_at`, each with `done`, `failed`,
+  `abandoned`, `in_progress` and `success_pct`. A lane with no jobs in the
+  window keeps the short shape `{done: 0, failed: 0, note}`.
+- **success_pct** = `done / (done + failed) * 100`, one decimal, `null` when
+  nothing finished. `failed` counts failed rows plus abandoned ones: a row still
+  `generating` more than 60 minutes after it was created (longer than every
+  lane's reap limit, so it is stuck, not slow). Rows younger than that are
+  `in_progress` and count nowhere. The definitions ship in the payload as
+  `methodology.job_counting` and live in
+  [api/_lib/forge-job-rates.js](../../api/_lib/forge-job-rates.js).
+- `serving` on every lane, judged on the last 7 days: `serving` (configured,
+  at least one job succeeded), `failing` (configured, jobs finished and none
+  succeeded), `idle` (configured, nothing finished, never read as healthy) or
+  `not_configured`.
+- `last_probe.age_minutes` and `last_probe.stale` (older than three probe
+  cadences) say when a probed lane's live check stopped running.
+- `generated_at` says when the payload was computed, and `cache` states the
+  edge and browser cache times (300 s and 60 s). A database
+  failure answers `503 stats_unavailable`, never a page of zeros.
+
+**`GET /api/forge?health=1`** (what can serve right now):
+
+- `status` is `ok`, `degraded` or `down`, defined in `status_definitions`:
+  `down` means no platform lane is in rotation with an ok or degraded probe, so
+  no model can be made; `degraded` means something a user can hit is failing
+  (a lane down or cooling, an editing worker, the limiter, the LLM chain, the
+  world store, the Redis budget, job or end-to-end success below its floor, an
+  image rung's breaker open).
+- Every non-ok status carries `reasons[]`, each `{component, status,
+  evidence}`, for example `lane:triposg` with "cooling (cause: unreachable)" and
+  the probe message. A test proves a non-ok status never comes without one.
+- `pre_job` holds the failures before a job existed (above), and `image_ladder`
+  holds each reference-image rung's breaker state, read from cache without
+  calling a provider.
+- `metrics.by_lane` re-keys the event counters by lane id: the counter recorded
+  as `nvidia` is `trellis_nvcf`, and the one recorded as `gcp` is
+  `avatar_reconstruction`, which records successes only (its failures live in
+  `avatar_regen_jobs`), so it carries no success rate.
+- `generated_at`, `cached`, `cache_age_s` and `cache_ttl_s` (60) say how fresh
+  the answer is. A block that could not be read is named in `unavailable`
+  instead of being reported as zero.
+- Routing reads only `backends[].status`; the top-level status and reasons are
+  for people and monitors.
+
 ## How the ranking groups
 
 `forge_creations.error` stores whatever the lane said, verbatim

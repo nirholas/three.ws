@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-07",
+			"title": "Forge's health and lane stats say why, and count every lane the same way",
+			"summary": "When /api/forge?health=1 reads degraded or down, it now lists each reason: which part is failing (a named engine, an editing worker, the language models, an image step) and the evidence, such as an engine cooling because it was unreachable. Down now means no engine can make a model at all. It also shows requests that failed before a job existed and the health of each reference-image step, and says how fresh the answer is. /api/nvidia/stats now lists every engine that can serve under its own name, counts the last day, week and month the same way, leaves jobs still running out of the success rate, counts jobs stuck past every time limit as failed, marks an engine that is set up but made nothing as idle rather than healthy, and flags a live check that stopped running. A database error says so instead of showing zeros.",
+			"tags": [
+				"improvement",
+				"infra"
+			],
+			"link": "/nvidia"
+		},
+		{
+			"date": "2026-12-07",
 			"title": "Forge Workflows says which step a skipped step was waiting on, waits out a busy engine once on its own, and works on a tablet",
 			"summary": "When a step fails, every step after it now says which one it was waiting on and offers a button that jumps there, instead of a bare Skipped. A step the engine provider is pacing waits out the stated time once by itself, with a live countdown, and is never blamed on you; your own allowance, the daily cap, an offline engine and an engine at capacity each get the same plain wording the main Forge page uses, with the right next step (sign in, switch engine, or a stated wait). Server text that names a host or a vendor no longer reaches the card. Cancelling a run and pressing Run again picks up where it stopped. On a tablet the palette moves above the canvas so the canvas keeps the full width, and two fingers pinch to zoom. Imported workflow files are screened harder: an oversized link id is replaced instead of being saved.",
 			"tags": [

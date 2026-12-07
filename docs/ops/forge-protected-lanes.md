@@ -7,7 +7,7 @@ Forge turns a prompt, a photo or a sketch into a 3D model by passing the request
 ## The rule
 
 1. **Measure before you touch anything.** Run the command under "Re-measure" below. A status line in a doc, a prompt or a commit message is not a measurement.
-2. **A lane is protected when** the last 7 days on `GET https://three.ws/api/nvidia/stats` show at least 20 finished jobs (`done + failed`) and `success_pct` of 85 or more. `trellis_selfhost` is also protected by name, whatever a single bad day shows.
+2. **A lane is protected when** the last 7 days on `GET https://three.ws/api/nvidia/stats` show at least 20 finished jobs (`done + failed`) and `success_pct` of 85 or more. The rule reads `lanes[]` and `other_lanes[]` together (every lane that can serve, each under its own id) and only these fields: `id`, `jobs["7d"].done`, `jobs["7d"].failed` and `jobs["7d"].success_pct`. A test in `tests/nvidia-stats.test.js` pins them; never rename or remove them. `failed` includes abandoned jobs, and jobs still in progress count nowhere ([definitions](./forge-error-triage.md#what-the-health-and-stats-payloads-promise)). `trellis_selfhost` is also protected by name, whatever a single bad day shows.
 3. **A rung that is the only one serving its step is protected in position.** Fix bugs inside it. Do not remove it, reorder it, or put an unproven rung in front of it.
 4. **A feature that passes your live test is protected.** If you exercised it on production and it worked, its code path is not yours to restructure in the same session.
 5. **Everything else is open.** A lane that fails more than it succeeds, a rung that is down, a feature that errors: diagnose it, fix it test-first, and add a fallback behind it.
