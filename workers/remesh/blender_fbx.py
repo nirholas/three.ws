@@ -21,13 +21,16 @@ ending in `.glb` selects that mode.
 Usage:
     python blender_fbx.py <input> <output.fbx|output.glb> [--static] [--engine=unity|unreal]
 
-`--static` skips animation baking — used when the upstream geometry op
+`--static` skips animation baking, used when the upstream geometry op
 (simplify/repair) has already discarded any rig, so the FBX is a plain mesh.
+Without it the scene decides: an import with no armature, no animation and no
+shape keys is exported as static too.
 
 `--engine` picks the axis system the FBX is written in (default `unity`):
-`unity` is Y-up, `unreal` is Z-up. Either way the file is in centimetres with
-the unit conversion applied to the geometry, so a 1 m model measures 1 m on
-import and its root carries scale 1. A static mesh also has the axis
+`unity` is Y-up, `unreal` is Z-up. Either way the file declares
+UnitScaleFactor 100 (one file unit is one metre) with the unit conversion
+applied to the geometry, so a 1 m model measures 1 m on import and its root
+carries scale 1. A static mesh also has the axis
 conversion baked into its vertices, so no node carries the -90 degree X
 rotation Blender's defaults leave behind. A rigged export keeps that rotation
 on the armature root, because baking it into a skeleton breaks its animation.
@@ -155,6 +158,25 @@ def _materialize_images(directory: Path) -> None:
         image.unpack(method="REMOVE")
 
 
+def _scene_is_static() -> bool:
+    """True when the imported scene has nothing a baked export would break:
+    no armature, no animation and no shape keys.
+
+    The worker's convert route calls this script without --static, because a
+    rigged GLB must keep its skeleton and it cannot tell from the request
+    whether the file has one. Exporting a plain mesh the rigged way left
+    Blender's -90 degree X rotation on the root node of the Unity file (measured
+    2026-12-07), so the scene decides instead."""
+    if any(obj.type == "ARMATURE" for obj in bpy.data.objects):
+        return False
+    if len(bpy.data.actions) > 0:
+        return False
+    return not any(
+        obj.type == "MESH" and obj.data is not None and obj.data.shape_keys is not None
+        for obj in bpy.data.objects
+    )
+
+
 def _export_fbx(path: Path, static: bool, engine: str) -> None:
     _enable_addon("io_scene_fbx")
     _materialize_images(path.parent / f".{path.stem}_textures")
@@ -232,7 +254,7 @@ def main() -> None:
     if out_path.suffix.lower() == ".glb":
         _export_glb(out_path)
     else:
-        _export_fbx(out_path, static, engine)
+        _export_fbx(out_path, static or _scene_is_static(), engine)
 
     if not out_path.exists() or out_path.stat().st_size == 0:
         _leave(1, "blender_fbx: exporter produced no output")

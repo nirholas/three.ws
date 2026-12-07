@@ -16,7 +16,8 @@ small parser so it checks what the file actually says:
   - no rotation or scale on any node (the axis and unit conversion is baked
     into the vertices),
   - the up axis each preset promises (Unity: +Y, Unreal: +Z),
-  - real-world size: a 1 m cube is 100 file units in a centimetre file,
+  - real-world size: a 1 m cube measures 1 m once the file's UnitScaleFactor
+    (centimetres per file unit) is applied,
   - an embedded texture.
 
 Run with any Python that has bpy (the worker image does):
@@ -215,6 +216,58 @@ def worker_pipeline(tmp: Path) -> None:
     ])
 
 
+def armature_and_animation(records: list) -> tuple[int, int]:
+    """How many bones (LimbNode models) and animation stacks an FBX holds."""
+    bones = sum(1 for trail, props in records
+                if trail == ("Objects", "Model") and len(props) > 2 and props[2] == "LimbNode")
+    stacks = sum(1 for trail, _ in records if trail == ("Objects", "AnimationStack"))
+    return bones, stacks
+
+
+def rig_detection(tmp: Path, glb: Path) -> None:
+    """The worker's convert route calls blender_fbx.py without --static,
+    because it cannot know whether the GLB is rigged. Measured on 2026-12-07:
+    a static mesh sent that way kept Blender's -90 degree X rotation on its
+    root node in the Unity file, so the package arrived rotated. The script
+    has to decide from the scene: no armature, no animation and no shape keys
+    means a static export with the axis conversion baked in, while a rigged
+    model keeps every bone and its animation."""
+    fbx = tmp / "crate-unity-noflag.fbx"
+    run = subprocess.run(
+        [sys.executable, str(BLENDER_FBX), str(glb), str(fbx), "--engine=unity"],
+        capture_output=True, text=True,
+    )
+    check("no flag: blender_fbx wrote an FBX", fbx.exists() and "FACE_COUNT:" in run.stdout,
+          (run.stderr or run.stdout)[-600:])
+    records = read_fbx(fbx)
+    bad = [t for t in model_transforms(records)
+           if (t[0] == "Lcl Scaling" and t[1] != (1.0, 1.0, 1.0))
+           or (t[0] != "Lcl Scaling" and any(abs(v) > 1e-3 for v in t[1]))]
+    check("no flag: a static mesh carries no root rotation or scale", not bad, str(bad))
+
+    rigged = HERE.parent.parent / "public" / "animations" / "robotexpressive.glb"
+    if not rigged.exists():
+        print("skip  rigged convert: public/animations/robotexpressive.glb not in this checkout")
+        return
+    # The worker decodes meshopt with gltfpack before Blender sees a file
+    # (_fetch_mesh), and this robot ships meshopt-compressed, so do the same.
+    sys.path.insert(0, str(HERE))
+    from gltf_meshopt import decode_if_meshopt
+    data, _ = decode_if_meshopt(rigged.read_bytes(), ".glb")
+    source = tmp / "robot.glb"
+    source.write_bytes(data)
+    out = tmp / "robot-unity.fbx"
+    run = subprocess.run(
+        [sys.executable, str(BLENDER_FBX), str(source), str(out), "--engine=unity"],
+        capture_output=True, text=True,
+    )
+    check("rigged: blender_fbx wrote an FBX", out.exists() and "FACE_COUNT:" in run.stdout,
+          (run.stderr or run.stdout)[-600:])
+    bones, stacks = armature_and_animation(read_fbx(out))
+    check("rigged: the skeleton survives the convert", bones >= 20, f"bones={bones}")
+    check("rigged: the animations survive the convert", stacks >= 10, f"stacks={stacks}")
+
+
 def main() -> None:
     probe = subprocess.run([sys.executable, "-c", "import bpy"], capture_output=True, text=True)
     if probe.returncode != 0 and "No module named" in probe.stderr:
@@ -259,6 +312,7 @@ def main() -> None:
             check(f"{preset}: embeds the baked texture", embedded_textures(records) >= 1,
                   "no Video/Content record with image bytes")
 
+        rig_detection(Path(tmp), glb)
         worker_pipeline(Path(tmp))
 
     print(f"\n{PASSED} checks passed")
