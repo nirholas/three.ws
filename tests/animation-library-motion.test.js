@@ -13,6 +13,7 @@ import { dirname, join } from 'node:path';
 import { AnimationLibrary, motionWaitText } from '../src/animation-library.js';
 import { parseClipJSON } from '../src/animation-retarget.js';
 import { rootTravel } from '../src/generated-motion.js';
+import { Bone, Group } from 'three';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WALK = JSON.parse(readFileSync(join(HERE, 'fixtures/text2motion-walk-clip.json'), 'utf8'));
@@ -211,5 +212,57 @@ describe('Rig it first', () => {
 		lib._defs = [];
 		lib.onRigChanged();
 		expect(lib._rigOffer).toBeNull();
+	});
+});
+
+describe('a clip that stops instead of looping', () => {
+	// A real three.js skeleton, named the way the canonical clip names it, so the
+	// clip goes through the same retarget and mixer path a generated motion takes.
+	function boneRig() {
+		const root = new Group();
+		const hips = new Bone();
+		hips.name = 'Hips';
+		hips.position.set(0, 1, 0);
+		const spine = new Bone();
+		spine.name = 'Spine';
+		spine.position.set(0, 0.2, 0);
+		hips.add(spine);
+		root.add(hips);
+		root.updateMatrixWorld(true);
+		const bones = [hips, spine];
+		return {
+			kind: 'gltf',
+			root,
+			getBones: () => bones.map((node) => ({ key: node.name, node })),
+			getNode: (key) => bones.find((b) => b.name === key) || null,
+		};
+	}
+	const SWAY = {
+		name: 'sway',
+		duration: 1,
+		tracks: [
+			{ name: 'Hips.position', type: 'vector', times: [0, 1], values: [0, 1, 0, 0, 1, 0] },
+			{ name: 'Spine.quaternion', type: 'quaternion', times: [0, 0.5, 1], values: [0, 0, 0, 1, 0, 0, 0.38, 0.92, 0, 0, 0, 1] },
+		],
+	};
+
+	it('shows Play once it has stopped, and Play runs it again from the start', () => {
+		const { lib, host } = makeLibrary({ rig: boneRig() });
+		const clip = parseClipJSON(SWAY, 'sway');
+		lib._baseClip = clip;
+		lib._resetEdits(clip.duration, false);
+		expect(lib._playClip(lib._computeEditedClip(clip), { name: 'sway', label: 'sway', loop: false })).toBe(true);
+		const play = host.querySelector('.al-play');
+
+		for (let i = 0; i < 15; i++) lib.update(0.1);
+		// It stopped on its last frame, so the button offers Play, not Pause.
+		expect(lib._action.time).toBeCloseTo(1, 5);
+		expect(play.getAttribute('aria-label')).toBe('Play');
+
+		play.click();
+		lib.update(0.25);
+		expect(play.getAttribute('aria-label')).toBe('Pause');
+		expect(lib._action.time).toBeGreaterThan(0.2);
+		expect(lib._action.time).toBeLessThan(0.3);
 	});
 });

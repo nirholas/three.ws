@@ -289,6 +289,11 @@ export class AnimationLibrary {
 	_togglePlay() {
 		if (!this._action) return;
 		this._paused = !this._paused;
+		// A clip with Loop off holds its last frame when it ends. Play then runs
+		// it again from the start instead of resuming at the end, where it would
+		// finish again on the next frame and never move.
+		const clipEnd = this._action.getClip?.().duration || 0;
+		if (!this._paused && clipEnd > 0 && this._action.time >= clipEnd) this._action.reset();
 		this._action.paused = this._paused;
 		this._updatePlayIcon();
 	}
@@ -718,6 +723,13 @@ export class AnimationLibrary {
 		this._disposeMixer();
 		this._mixer = new AnimationMixer(rig.root);
 		this._mixerRoot = rig.root;
+		// three.js pauses a one-shot action on its last frame by itself; mirror
+		// that so the transport offers Play rather than a Pause that does nothing.
+		this._mixer.addEventListener('finished', (e) => {
+			if (e.action !== this._action) return;
+			this._paused = true;
+			this._updatePlayIcon();
+		});
 		return this._mixer;
 	}
 
