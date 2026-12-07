@@ -1,4 +1,4 @@
-// POST /api/forge-nim — drive a SELF-HOSTED TRELLIS NIM directly.
+// POST /api/forge-nim: drive a SELF-HOSTED TRELLIS NIM directly.
 //
 // The demo page (/forge-nim) showcases the one contract a self-hosted NIM
 // (nvcr.io/nim/microsoft/trellis, large:image) actually exposes:
@@ -14,22 +14,39 @@
 // honest proxy: browsers can't POST cross-origin to a private NIM (CORS + the
 // container's plain-HTTP API), so we forward server-side, normalize every
 // documented artifact shape to base64, and hand the bytes straight back. The
-// page decodes that base64 into a Blob and renders it — so the NIM's wire
+// page decodes that base64 into a Blob and renders it, so the NIM's wire
 // contract is visible end-to-end, no R2 round-trip, no mocks.
 //
-//   GET  /api/forge-nim?action=health → { configured, reachable, baseUrl }
+//   GET  /api/forge-nim?action=health → { configured, reachable, endpoint, detail }
+//
+// The operator's NIM address and bearer are server-side secrets: no status
+// answer, result or error names either one (tests/api/nim-demo-isolation.test.js).
+// Only a caller-supplied baseUrl is echoed back, masked to its origin, because
+// the caller already knows it.
 //
 // The NIM URL comes from NIM_TRELLIS_URL; a request may override it (handy for
-// pointing the demo at your own box), but the override is SSRF-guarded — only
+// pointing the demo at your own box), but the override is SSRF-guarded: only
 // https hosts that don't resolve to private/loopback/link-local/metadata space,
 // so this can never be turned into an internal-network probe.
 
-import { cors, method, wrap, error, readJson, json } from './_lib/http.js';
+import { cors, method, wrap, error, readJson, json, rateLimited } from './_lib/http.js';
 import { limits, clientIp } from './_lib/rate-limit.js';
 import { requireCreator } from './_lib/creator-account.js';
 import { env } from './_lib/env.js';
 import { fetchSafePublicUrl, fetchSafePublicUrlPinned, MaxBytesExceededError, SsrfBlockedError } from './_lib/ssrf-guard.js';
 import { sniffImage } from '../src/shared/forge-image-intake.js';
+import {
+	isGlb,
+	NIM_BUSY_STATUSES,
+	DEFAULT_WAIT_SECONDS,
+	retryAfterSeconds,
+	formatWait,
+	makeNimRedactor,
+	upstreamDetail,
+	isTimeout,
+	unreachableReason,
+	safeContentType,
+} from './_lib/nim-demo.js';
 
 const INFER_PATH = '/v1/infer';
 const READY_PATH = '/v1/health/ready'; // NIM containers expose this by convention
@@ -122,7 +139,7 @@ function assertSafeBaseUrl(raw) {
 			throw Object.assign(new Error('baseUrl host is not allowed'), { status: 400, code: 'bad_base_url' });
 		}
 	}
-	// Bare IPv6 literal — refuse; we can't cheaply classify every reserved range.
+	// Bare IPv6 literal: refuse; we can't cheaply classify every reserved range.
 	if (host.includes(':')) {
 		throw Object.assign(new Error('baseUrl host is not allowed'), { status: 400, code: 'bad_base_url' });
 	}
@@ -173,10 +190,14 @@ function resolveConfiguredBaseUrl() {
 // whoever asked. Caller hosts are also DNS-resolved, pinned, and re-validated
 // on every redirect, so a public name that resolves or redirects inward is
 // refused.
+function nimKey() {
+	return env.NIM_TRELLIS_KEY || process.env.NIM_TRELLIS_KEY || env.NVIDIA_API_KEY || process.env.NVIDIA_API_KEY || '';
+}
+
 function nimFetch(nim, path, init) {
 	const url = `${nim.baseUrl}${path}`;
 	if (nim.trusted) {
-		const key = env.NIM_TRELLIS_KEY || process.env.NIM_TRELLIS_KEY || env.NVIDIA_API_KEY || process.env.NVIDIA_API_KEY;
+		const key = nimKey();
 		return fetch(url, {
 			...init,
 			headers: { ...(key ? { authorization: `Bearer ${key}` } : {}), ...(init.headers || {}) },
@@ -186,7 +207,7 @@ function nimFetch(nim, path, init) {
 }
 
 // Pull a real reference image into a data-uri the NIM accepts. Accept a data-uri
-// the page already built (the common path — the dropzone reads the File locally),
+// the page already built (the common path: the dropzone reads the File locally),
 // or fetch an http(s) URL. Bound the size so a huge upload can't blow the body.
 async function toImageDataUri(image) {
 	if (typeof image !== 'string' || !image) {
@@ -207,7 +228,7 @@ async function toImageDataUri(image) {
 		// SSRF guard: the caller is signed in but untrusted, and the fetched
 		// bytes are forwarded to the NIM. Route through the SSRF guard so a caller
 		// can't point `image` at cloud-metadata (169.254.169.254), loopback, or any
-		// RFC1918 host — each redirect hop is re-validated and http:// is rejected.
+		// RFC1918 host; each redirect hop is re-validated and http:// is rejected.
 		let res;
 		try {
 			res = await fetchSafePublicUrl(image, { signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS * 3) }, { maxBytes: MAX_IMAGE_BYTES });
@@ -246,6 +267,26 @@ async function toImageDataUri(image) {
 	throw Object.assign(new Error('image must be a data: or http(s) URL'), { status: 400, code: 'bad_image' });
 }
 
+// Scrubs the operator's NIM address and bearer (and any other URL or address)
+// out of upstream text before it is shown to anyone.
+function redactorFor(nim) {
+	return nim.trusted ? makeNimRedactor({ url: configuredNimUrl(), key: nimKey() }) : makeNimRedactor({ url: nim.baseUrl });
+}
+
+function badArtifact() {
+	return Object.assign(new Error('The NIM answered, but what it returned is not a GLB model.'), {
+		status: 502,
+		code: 'nim_bad_artifact',
+	});
+}
+
+// Every path out of extractGlb ends here: bytes that are not a glTF binary never
+// reach the viewer as a "result".
+function checkedGlb(buf) {
+	if (!isGlb(buf)) throw badArtifact();
+	return buf;
+}
+
 // Normalize every documented TRELLIS artifact shape to base64 GLB bytes. The
 // canonical shape is { artifacts:[{ base64 }] }, but a NIM may inline under
 // `data`, return a bare base64 string, serve the GLB from a URL artifact, or
@@ -256,9 +297,9 @@ async function extractGlb(res) {
 	if (ct.includes('json')) {
 		const data = await res.json().catch(() => null);
 		const a0 = data?.artifacts?.[0];
-		if (typeof a0 === 'string' && a0 && !a0.startsWith('http')) return Buffer.from(a0, 'base64');
+		if (typeof a0 === 'string' && a0 && !a0.startsWith('http')) return checkedGlb(Buffer.from(a0, 'base64'));
 		const inline = a0?.base64 ?? a0?.data ?? (typeof data?.output === 'string' ? data.output : null);
-		if (typeof inline === 'string' && inline && !inline.startsWith('http')) return Buffer.from(inline, 'base64');
+		if (typeof inline === 'string' && inline && !inline.startsWith('http')) return checkedGlb(Buffer.from(inline, 'base64'));
 		const url = a0?.url ?? (typeof inline === 'string' && inline.startsWith('http') ? inline : null);
 		if (url) {
 			// Defense in depth: the NIM-supplied artifact URL is also SSRF-guarded so a
@@ -282,10 +323,7 @@ async function extractGlb(res) {
 					}
 					throw err;
 				}
-				if (glb.length < 12 || glb.toString('latin1', 0, 4) !== 'glTF') {
-					throw Object.assign(new Error('artifact url did not serve a GLB'), { status: 502, code: 'nim_bad_artifact' });
-				}
-				return glb;
+				return checkedGlb(glb);
 			}
 			throw Object.assign(new Error(`artifact url fetch ${r.status}`), { status: 502, code: 'nim_bad_artifact' });
 		}
@@ -294,24 +332,25 @@ async function extractGlb(res) {
 		if (arts && typeof arts === 'object' && !Array.isArray(arts)) {
 			const v = arts['0'] ?? Object.values(arts)[0];
 			const b64 = v?.base64 ?? (typeof v === 'string' && !v.startsWith('http') ? v : null);
-			if (b64) return Buffer.from(b64, 'base64');
+			if (b64) return checkedGlb(Buffer.from(b64, 'base64'));
 		}
-		throw Object.assign(
-			new Error(`NIM returned no GLB artifact (keys: ${JSON.stringify(Object.keys(data || {}))})`),
-			{ status: 502, code: 'nim_no_artifact' },
-		);
+		throw Object.assign(new Error('The NIM answered without a GLB artifact in its response.'), {
+			status: 502,
+			code: 'nim_no_artifact',
+		});
 	}
 	if (ct.includes('gltf') || ct.includes('octet-stream') || ct.startsWith('model/') || ct.includes('binary')) {
-		return Buffer.from(await res.arrayBuffer());
+		return checkedGlb(Buffer.from(await res.arrayBuffer()));
 	}
-	const snippet = (await res.text().catch(() => '')).slice(0, 160);
-	throw Object.assign(new Error(`unexpected content-type from NIM: ${ct} — ${snippet}`), {
+	// The body is not echoed: an HTML error page from a gateway can carry the
+	// address it was asked for.
+	throw Object.assign(new Error(`The NIM answered with ${safeContentType(res)} instead of a model.`), {
 		status: 502,
 		code: 'nim_bad_response',
 	});
 }
 
-// GET ?action=health — surface whether a NIM is wired up and reachable so the
+// GET ?action=health: surface whether a NIM is wired up and reachable so the
 // page can show an honest status pill before the user spends a generation.
 async function health(req, res) {
 	let nim;
@@ -334,27 +373,31 @@ async function health(req, res) {
 	try {
 		const r = await nimFetch(nim, READY_PATH, { signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS) });
 		reachable = r.ok;
-		if (!r.ok) detail = `ready check returned ${r.status}`;
+		if (!r.ok) detail = `The NIM is not ready yet (its ready check answered ${r.status}).`;
 	} catch (err) {
 		detail =
 			err instanceof SsrfBlockedError
 				? 'baseUrl host is not allowed'
-				: err?.name === 'TimeoutError'
-					? 'ready check timed out'
-					: `unreachable: ${err?.message || err}`;
+				: isTimeout(err)
+					? 'The NIM did not answer its ready check within 5 seconds.'
+					: `The NIM is unreachable: ${unreachableReason(err)}.`;
 	}
-	const { baseUrl } = nim;
+	if (nim.trusted) {
+		// The deployment's NIM: say whether it works, never where it is.
+		return json(res, 200, { configured: true, reachable, endpoint: INFER_PATH, detail });
+	}
+	const origin = maskUrl(nim.baseUrl);
 	return json(res, 200, {
 		configured: true,
 		reachable,
-		baseUrl: maskUrl(baseUrl),
-		endpoint: `${maskUrl(baseUrl)}${INFER_PATH}`,
+		baseUrl: origin,
+		endpoint: `${origin}${INFER_PATH}`,
 		detail,
 	});
 }
 
-// Show the host but hide any credential/path noise — enough for the operator to
-// confirm which box they're hitting without leaking a token in a query string.
+// A caller-supplied NIM reduced to its origin, so a token in a query string or
+// path is never echoed. Used only for the caller's own override.
 function maskUrl(u) {
 	try {
 		const url = new URL(u);
@@ -370,7 +413,11 @@ async function infer(req, res) {
 	if (!who) return;
 	const rl = await limits.forgeNim(who.user ? `user:${who.user.id}` : clientIp(req));
 	if (!rl.success) {
-		return error(res, 429, 'rate_limited', 'Too many NIM generations — wait a moment and try again.');
+		const wait = Math.max(1, Math.ceil(((rl.reset ?? Date.now()) - Date.now()) / 1000));
+		const message = String(rl.reason || '').startsWith('rate_limiter_')
+			? `The usage meter is unavailable right now, so generations are paused. Try again in ${formatWait(wait)}.`
+			: `You have used this demo's 30 generations for the hour. Try again in ${formatWait(wait)}.`;
+		return rateLimited(res, rl, message);
 	}
 
 	const body = await readJson(req, MAX_BODY_BYTES);
@@ -393,7 +440,6 @@ async function infer(req, res) {
 	}
 
 	const nim = resolveNim(typeof body?.baseUrl === 'string' ? body.baseUrl.trim() : '');
-	const { baseUrl } = nim;
 
 	let payload;
 	if (mode === 'text') {
@@ -437,23 +483,47 @@ async function infer(req, res) {
 		if (err instanceof SsrfBlockedError) {
 			return error(res, 400, 'bad_base_url', 'baseUrl host is not allowed');
 		}
-		const timedOut = err?.name === 'TimeoutError' || err?.name === 'AbortError';
-		return error(
-			res,
-			timedOut ? 504 : 502,
-			timedOut ? 'nim_timeout' : 'nim_unreachable',
-			timedOut
-				? 'The NIM did not respond in time — a large:image build can be slow on a cold start. Try again.'
-				: `Could not reach the NIM: ${err?.message || err}`,
-		);
+		// The raw error is never echoed: Node puts the host, port and URL in it.
+		if (isTimeout(err)) {
+			res.setHeader('retry-after', String(DEFAULT_WAIT_SECONDS));
+			return error(
+				res,
+				504,
+				'nim_timeout',
+				`The NIM did not finish within 2 minutes. A large:image NIM can be slow on its first request after a cold start. Try again in ${formatWait(DEFAULT_WAIT_SECONDS)}.`,
+				{ retry_after: DEFAULT_WAIT_SECONDS },
+			);
+		}
+		return error(res, 502, 'nim_unreachable', `Could not reach the NIM: ${unreachableReason(err)}.`);
 	}
 
 	if (!upstream.ok) {
-		const detail = (await upstream.text().catch(() => '')).slice(0, 300);
-		if (upstream.status === 401 || upstream.status === 403) {
-			return error(res, 502, 'nim_auth', 'The NIM rejected the request (auth). Check NIM_TRELLIS_KEY / NVIDIA_API_KEY or the gateway.');
+		if (NIM_BUSY_STATUSES.has(upstream.status)) {
+			const wait = retryAfterSeconds(upstream.headers.get('retry-after'));
+			res.setHeader('retry-after', String(wait));
+			return error(
+				res,
+				503,
+				'nim_busy',
+				`The NIM is busy with other work right now. Try again in ${formatWait(wait)}.`,
+				{ retry_after: wait, upstream_status: upstream.status },
+			);
 		}
-		return error(res, 502, 'nim_error', `NIM /v1/infer returned ${upstream.status}${detail ? `: ${detail}` : ''}`);
+		if (upstream.status === 401 || upstream.status === 403) {
+			return error(
+				res,
+				502,
+				'nim_auth',
+				nim.trusted
+					? 'The NIM refused this deployment\'s credential. The operator needs to check NIM_TRELLIS_KEY or the gateway in front of the NIM.'
+					: 'Your NIM refused the request. This page never forwards a credential to an endpoint you supply, so put it behind a gateway that admits the request, or run it without auth.',
+				{ upstream_status: upstream.status },
+			);
+		}
+		const detail = await upstreamDetail(upstream, redactorFor(nim));
+		return error(res, 502, 'nim_error', `The NIM refused the request (${upstream.status})${detail ? `: ${detail}` : '.'}`, {
+			upstream_status: upstream.status,
+		});
 	}
 
 	let glb;
@@ -462,9 +532,6 @@ async function infer(req, res) {
 	} catch (err) {
 		return error(res, err.status || 502, err.code || 'nim_bad_response', err.message);
 	}
-	if (!glb || glb.length === 0) {
-		return error(res, 502, 'nim_empty', 'The NIM returned an empty GLB.');
-	}
 
 	const ms = Date.now() - t0;
 	return json(res, 200, {
@@ -472,7 +539,8 @@ async function infer(req, res) {
 		mode,
 		tier,
 		contract: 'artifacts[0].base64',
-		endpoint: `${maskUrl(baseUrl)}${INFER_PATH}`,
+		endpoint: nim.trusted ? INFER_PATH : `${maskUrl(nim.baseUrl)}${INFER_PATH}`,
+		steps: steps.ss,
 		bytes: glb.length,
 		ms,
 		glb_base64: glb.toString('base64'),

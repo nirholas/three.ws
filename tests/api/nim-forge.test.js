@@ -1,4 +1,4 @@
-// Isolated TRELLIS NIM demo endpoint (/api/nim-forge) — readiness, the /v1/infer
+// Isolated TRELLIS NIM demo endpoint (/api/nim-forge): readiness, the /v1/infer
 // request contract, GLB extraction across artifact shapes, and error mapping.
 // Global fetch is stubbed; no live NIM is contacted.
 
@@ -52,6 +52,17 @@ async function call(method = 'GET', body = null) {
 
 const PNG_DATA_URI = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M8AAAMBAQDJ/AP+AAAAAElFTkSuQmCC';
 
+// A minimal valid GLB: the 12-byte glTF 2.0 header and a payload. The endpoint
+// checks the magic before it hands bytes to the viewer.
+function glbBytes(payload = 'trellis-mesh') {
+	const body = Buffer.from(payload);
+	const h = Buffer.alloc(12);
+	h.writeUInt32LE(0x46546c67, 0);
+	h.writeUInt32LE(2, 4);
+	h.writeUInt32LE(12 + body.length, 8);
+	return Buffer.concat([h, body]);
+}
+
 function jsonResponse(body, status = 200, headers = {}) {
 	return new Response(JSON.stringify(body), {
 		status,
@@ -68,8 +79,9 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-describe('GET /api/nim-forge — readiness', () => {
+describe('GET /api/nim-forge: readiness', () => {
 	it('reports configured without leaking the URL or key', async () => {
+		globalThis.fetch = vi.fn(async () => new Response('', { status: 200 }));
 		const { res, body } = await call('GET');
 		expect(res.statusCode).toBe(200);
 		expect(body.configured).toBe(true);
@@ -79,9 +91,43 @@ describe('GET /api/nim-forge — readiness', () => {
 	});
 });
 
-describe('POST /api/nim-forge — image→3D contract', () => {
+describe('GET /api/nim-forge: configured is not the same as working', () => {
+	it('asks the NIM whether it is ready and says so', async () => {
+		const fetchMock = vi.fn(async (url, opts) => {
+			expect(url).toBe('https://nim.example.run.app/v1/health/ready');
+			expect(opts.headers.authorization).toBe('Bearer nim-secret');
+			return new Response('', { status: 200 });
+		});
+		globalThis.fetch = fetchMock;
+		const { body } = await call('GET');
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		expect(body.configured).toBe(true);
+		expect(body.reachable).toBe(true);
+	});
+
+	it('reports a NIM that answers not-ready as configured but unreachable, with a plain reason', async () => {
+		globalThis.fetch = vi.fn(async () => new Response('warming', { status: 503 }));
+		const { res, body } = await call('GET');
+		expect(res.statusCode).toBe(200);
+		expect(body.configured).toBe(true);
+		expect(body.reachable).toBe(false);
+		expect(body.detail).toMatch(/not ready|503/i);
+	});
+
+	it('reports a NIM that cannot be reached as unreachable without throwing', async () => {
+		globalThis.fetch = vi.fn(async () => {
+			throw new TypeError('fetch failed');
+		});
+		const { res, body } = await call('GET');
+		expect(res.statusCode).toBe(200);
+		expect(body.reachable).toBe(false);
+		expect(body.detail).toBeTruthy();
+	});
+});
+
+describe('POST /api/nim-forge: image→3D contract', () => {
 	it('posts mode:image to <NIM>/v1/infer with auth and returns the GLB', async () => {
-		const glb = Buffer.from('GLB\0trellis-mesh');
+		const glb = glbBytes('trellis-mesh');
 		const glbB64 = glb.toString('base64');
 		const fetchMock = vi.fn(async (url, opts) => {
 			expect(url).toBe('https://nim.example.run.app/v1/infer');
@@ -106,7 +152,7 @@ describe('POST /api/nim-forge — image→3D contract', () => {
 	});
 
 	it('maps quality tiers to sampling steps', async () => {
-		globalThis.fetch = vi.fn(async () => jsonResponse({ artifacts: [{ base64: Buffer.from('x').toString('base64') }] }));
+		globalThis.fetch = vi.fn(async () => jsonResponse({ artifacts: [{ base64: glbBytes('x').toString('base64') }] }));
 		const draft = await call('POST', { image: PNG_DATA_URI, tier: 'draft' });
 		expect(draft.body.steps).toBe(15);
 		const high = await call('POST', { image: PNG_DATA_URI, tier: 'high' });
@@ -114,7 +160,7 @@ describe('POST /api/nim-forge — image→3D contract', () => {
 	});
 
 	it('extracts a GLB returned as raw model bytes (Accept ignored)', async () => {
-		const glb = Buffer.from('GLBrawbytes');
+		const glb = glbBytes('rawbytes');
 		globalThis.fetch = vi.fn(async () => new Response(glb, {
 			status: 200,
 			headers: { 'content-type': 'model/gltf-binary' },
@@ -129,7 +175,7 @@ describe('POST /api/nim-forge — image→3D contract', () => {
 			const sent = JSON.parse(opts.body);
 			expect(sent.mode).toBe('text');
 			expect(sent.prompt).toBe('a red fox');
-			return jsonResponse({ artifacts: [{ base64: Buffer.from('m').toString('base64') }] });
+			return jsonResponse({ artifacts: [{ base64: glbBytes('m').toString('base64') }] });
 		});
 		globalThis.fetch = fetchMock;
 		const { res, body } = await call('POST', { prompt: 'a red fox' });
@@ -138,7 +184,7 @@ describe('POST /api/nim-forge — image→3D contract', () => {
 	});
 });
 
-describe('POST /api/nim-forge — validation + error mapping', () => {
+describe('POST /api/nim-forge: validation + error mapping', () => {
 	it('rejects a request with neither image nor prompt', async () => {
 		const { res, body } = await call('POST', { tier: 'standard' });
 		expect(res.statusCode).toBe(400);
@@ -175,7 +221,93 @@ describe('POST /api/nim-forge — validation + error mapping', () => {
 	});
 });
 
-describe('POST /api/nim-forge — unconfigured deployment', () => {
+describe('POST /api/nim-forge: busy NIM, cooldown and a validated result', () => {
+	it('turns a NIM 503 into nim_busy with the wait the NIM asked for', async () => {
+		globalThis.fetch = vi.fn(async () => new Response('busy', { status: 503, headers: { 'retry-after': '40' } }));
+		const { res, body } = await call('POST', { image: PNG_DATA_URI });
+		expect(res.statusCode).toBe(503);
+		expect(body.error).toBe('nim_busy');
+		expect(body.retry_after).toBe(40);
+		expect(res.getHeader('retry-after')).toBe('40');
+	});
+
+	it('turns a NIM 429 into nim_busy with a bounded default wait', async () => {
+		globalThis.fetch = vi.fn(async () => new Response('slow down', { status: 429 }));
+		const { res, body } = await call('POST', { image: PNG_DATA_URI });
+		expect(res.statusCode).toBe(503);
+		expect(body.error).toBe('nim_busy');
+		expect(body.retry_after).toBe(20);
+	});
+
+	it('answers a timeout with nim_timeout and a wait, and does not resend a two-minute job', async () => {
+		const fetchMock = vi.fn(async () => {
+			throw Object.assign(new Error('aborted'), { name: 'TimeoutError' });
+		});
+		globalThis.fetch = fetchMock;
+		const { res, body } = await call('POST', { image: PNG_DATA_URI });
+		expect(res.statusCode).toBe(504);
+		expect(body.error).toBe('nim_timeout');
+		expect(body.retry_after).toBe(20);
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+	});
+
+	it('keeps the detail of a plain-text NIM error (the body is read once)', async () => {
+		globalThis.fetch = vi.fn(async () => new Response('image too small', { status: 400 }));
+		const { res, body } = await call('POST', { image: PNG_DATA_URI });
+		expect(res.statusCode).toBe(502);
+		expect(body.error).toBe('nim_error');
+		expect(body.message).toContain('image too small');
+	});
+
+	it('refuses inline bytes that are not a GLB', async () => {
+		globalThis.fetch = vi.fn(async () =>
+			jsonResponse({ artifacts: [{ base64: Buffer.from('<html>error</html>').toString('base64') }] }),
+		);
+		const { res, body } = await call('POST', { image: PNG_DATA_URI });
+		expect(res.statusCode).toBe(502);
+		expect(body.error).toBe('nim_bad_artifact');
+	});
+
+	it('refuses raw model bytes that are not a GLB', async () => {
+		globalThis.fetch = vi.fn(async () => new Response(Buffer.from('nope'), {
+			status: 200,
+			headers: { 'content-type': 'model/gltf-binary' },
+		}));
+		const { res, body } = await call('POST', { image: PNG_DATA_URI });
+		expect(res.statusCode).toBe(502);
+		expect(body.error).toBe('nim_bad_artifact');
+	});
+
+	it('rejects a prompt that is too short or too long before calling the NIM', async () => {
+		const fetchMock = vi.fn();
+		globalThis.fetch = fetchMock;
+		const short = await call('POST', { prompt: 'ab' });
+		expect(short.res.statusCode).toBe(400);
+		const long = await call('POST', { prompt: 'x'.repeat(1001) });
+		expect(long.res.statusCode).toBe(400);
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
+	it('writes no em or en dash into any message', async () => {
+		const impls = [
+			async () => new Response('busy', { status: 503 }),
+			async () => {
+				throw Object.assign(new Error('aborted'), { name: 'TimeoutError' });
+			},
+			async () => {
+				throw new TypeError('fetch failed');
+			},
+			async () => jsonResponse({ artifacts: [] }),
+		];
+		for (const impl of impls) {
+			globalThis.fetch = vi.fn(impl);
+			const { body } = await call('POST', { image: PNG_DATA_URI });
+			expect(`${body.message} ${body.recovery ?? ''}`).not.toMatch(/[\u2013\u2014]/);
+		}
+	});
+});
+
+describe('POST /api/nim-forge: unconfigured deployment', () => {
 	it('returns 503 with a setup hint when no NIM URL is set', async () => {
 		vi.resetModules();
 		delete process.env.NIM_TRELLIS_URL;

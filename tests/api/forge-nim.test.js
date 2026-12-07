@@ -1,4 +1,4 @@
-// api/forge-nim — the self-hosted TRELLIS NIM demo proxy.
+// api/forge-nim: the self-hosted TRELLIS NIM demo proxy.
 //
 // This endpoint backs /forge-nim: it forwards a real photo (or text prompt) to a
 // self-hosted NIM's POST /v1/infer and normalizes the synchronous
@@ -19,8 +19,10 @@ vi.mock('../../api/_lib/auth.js', async (orig) => ({
 	getRequestUser: async () => ({ id: 'creator-test-user' }),
 }));
 
+// The limiter answers whatever a case puts in `limiter.result`; it allows by default.
+const limiter = vi.hoisted(() => ({ result: null }));
 vi.mock('../../api/_lib/rate-limit.js', () => ({
-	limits: { forgeNim: async () => ({ success: true }) },
+	limits: { forgeNim: async () => limiter.result ?? { success: true } },
 	clientIp: () => '127.0.0.1',
 }));
 
@@ -53,6 +55,7 @@ const saved = {};
 beforeEach(() => {
 	pinnedFetch.mockReset();
 	safeFetchStandIn.impl = null;
+	limiter.result = null;
 	for (const k of ENV_KEYS) {
 		saved[k] = process.env[k];
 		delete process.env[k];
@@ -67,7 +70,7 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-// Minimal binary glTF buffer — opaque bytes after a valid 12-byte header.
+// Minimal binary glTF buffer: opaque bytes after a valid 12-byte header.
 function fakeGlb(payload = 64) {
 	const h = Buffer.alloc(12);
 	h.writeUInt32LE(0x46546c67, 0); // 'glTF'
@@ -157,7 +160,10 @@ describe('GET /api/forge-nim?action=health', () => {
 		const { body } = await dispatch(makeReq({ method: 'GET', url: '/api/forge-nim?action=health' }), makeRes());
 		expect(body.configured).toBe(true);
 		expect(body.reachable).toBe(true);
-		expect(body.baseUrl).toBe('https://nim.example.run.app');
+		// The operator's NIM address is a server-side secret: the status answer
+		// names the route, never the host (tests/api/nim-demo-isolation.test.js).
+		expect(body.baseUrl).toBeUndefined();
+		expect(body.endpoint).toBe('/v1/infer');
 		expect(fetchMock.mock.calls[0][0]).toBe('https://nim.example.run.app/v1/health/ready');
 	});
 
@@ -188,7 +194,7 @@ describe('GET /api/forge-nim?action=health', () => {
 	});
 });
 
-describe('POST /api/forge-nim — image mode', () => {
+describe('POST /api/forge-nim: image mode', () => {
 	it('forwards a data-uri image to /v1/infer and returns the synchronous GLB', async () => {
 		process.env.NIM_TRELLIS_URL = 'https://nim.example.run.app/';
 		const glb = fakeGlb(96);
@@ -239,7 +245,7 @@ describe('POST /api/forge-nim — image mode', () => {
 	});
 });
 
-describe('POST /api/forge-nim — text mode', () => {
+describe('POST /api/forge-nim: text mode', () => {
 	it('shapes the prompt and posts a text invoke', async () => {
 		process.env.NIM_TRELLIS_URL = 'https://nim.example.run.app';
 		const glb = fakeGlb(32);
@@ -260,7 +266,7 @@ describe('POST /api/forge-nim — text mode', () => {
 	});
 });
 
-describe('POST /api/forge-nim — configuration & SSRF', () => {
+describe('POST /api/forge-nim: configuration & SSRF', () => {
 	it('returns 503 when no NIM is configured and none supplied', async () => {
 		const { res, body } = await dispatch(
 			makeReq({ body: { mode: 'image', image: 'data:image/png;base64,iVBORw0KGgo=' } }),
@@ -325,7 +331,7 @@ describe('POST /api/forge-nim — configuration & SSRF', () => {
 	});
 });
 
-describe('POST /api/forge-nim — upstream failures', () => {
+describe('POST /api/forge-nim: upstream failures', () => {
 	it('maps a 401 from the NIM to an auth boundary error', async () => {
 		process.env.NIM_TRELLIS_URL = 'https://nim.example.run.app';
 		globalThis.fetch = vi.fn(async () => ({
@@ -436,5 +442,115 @@ describe('POST /api/forge-nim: the reference image is bounded and judged by its 
 		expect(seen[0]?.maxBytes).toBeLessThanOrEqual(256 * 1024 * 1024);
 		expect(res.statusCode).toBe(502);
 		expect(body.error).toBe('nim_bad_artifact');
+	});
+});
+
+// What the page needs to show an honest wait instead of letting a visitor hammer
+// a NIM that already said it is busy: a stated wait on every refusal that has
+// one, a validated model on every success, and copy without dash glyphs.
+describe('POST /api/forge-nim: busy NIM, cooldown and a validated result', () => {
+	const IMG = 'data:image/png;base64,iVBORw0KGgo=';
+	const post = () => dispatch(makeReq({ body: { mode: 'image', image: IMG } }), makeRes());
+	const busy = (status, retryAfter) => ({
+		ok: false,
+		status,
+		headers: { get: (h) => (h.toLowerCase() === 'retry-after' ? retryAfter ?? null : 'text/plain') },
+		text: async () => 'all GPUs are busy',
+		json: async () => ({}),
+	});
+	beforeEach(() => {
+		process.env.NIM_TRELLIS_URL = 'https://nim.example.run.app';
+	});
+
+	it('turns a NIM 503 with Retry-After into nim_busy carrying that wait', async () => {
+		globalThis.fetch = vi.fn(async () => busy(503, '45'));
+		const { res, body } = await post();
+		expect(res.statusCode).toBe(503);
+		expect(body.error).toBe('nim_busy');
+		expect(body.retry_after).toBe(45);
+		expect(res.getHeader('retry-after')).toBe('45');
+		expect(body.error_description).toMatch(/45 seconds/);
+	});
+
+	it('gives a NIM 429 with no stated wait a bounded default, and caps an absurd one', async () => {
+		globalThis.fetch = vi.fn(async () => busy(429));
+		const a = await post();
+		expect(a.body.error).toBe('nim_busy');
+		expect(a.body.retry_after).toBe(20);
+		globalThis.fetch = vi.fn(async () => busy(503, '99999'));
+		const b = await post();
+		expect(b.body.retry_after).toBe(300);
+	});
+
+	it('states a wait after a timeout so the page holds its retry button', async () => {
+		globalThis.fetch = vi.fn(async () => {
+			throw Object.assign(new Error('aborted'), { name: 'TimeoutError' });
+		});
+		const { res, body } = await post();
+		expect(res.statusCode).toBe(504);
+		expect(body.error).toBe('nim_timeout');
+		expect(body.retry_after).toBe(20);
+		expect(res.getHeader('retry-after')).toBe('20');
+	});
+
+	it('answers its own rate limit with the real wait, not "wait a moment"', async () => {
+		limiter.result = { success: false, limit: 30, remaining: 0, reset: Date.now() + 90_000 };
+		const fetchMock = vi.fn();
+		globalThis.fetch = fetchMock;
+		const { res, body } = await post();
+		expect(res.statusCode).toBe(429);
+		expect(body.error).toBe('rate_limited');
+		expect(body.retry_after).toBeGreaterThanOrEqual(89);
+		expect(body.retry_after).toBeLessThanOrEqual(90);
+		expect(res.getHeader('retry-after')).toBe(String(body.retry_after));
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
+	it('refuses inline bytes that are not a GLB instead of handing the viewer garbage', async () => {
+		globalThis.fetch = vi.fn(async () =>
+			jsonResponse({ artifacts: [{ base64: Buffer.from('<html>oops</html>').toString('base64') }] }),
+		);
+		const { res, body } = await post();
+		expect(res.statusCode).toBe(502);
+		expect(body.error).toBe('nim_bad_artifact');
+	});
+
+	it('refuses raw response bytes that are not a GLB', async () => {
+		globalThis.fetch = vi.fn(async () => binaryResponse(Buffer.from('not a model')));
+		const { res, body } = await post();
+		expect(res.statusCode).toBe(502);
+		expect(body.error).toBe('nim_bad_artifact');
+	});
+
+	it('does not blame the platform credential when a caller-supplied NIM refuses auth', async () => {
+		pinnedFetch.mockResolvedValue({ ok: false, status: 403, headers: { get: () => 'text/plain' }, text: async () => 'no' });
+		const { res, body } = await dispatch(
+			makeReq({ body: { mode: 'image', image: IMG, baseUrl: 'https://my-nim.example.com' } }),
+			makeRes(),
+		);
+		expect(res.statusCode).toBe(502);
+		expect(body.error).toBe('nim_auth');
+		expect(body.error_description).not.toMatch(/NIM_TRELLIS_KEY|NVIDIA_API_KEY/);
+	});
+
+	it('writes no em or en dash into any message the page shows', async () => {
+		const cases = [
+			async () => busy(503, '30'),
+			async () => {
+				throw Object.assign(new Error('aborted'), { name: 'TimeoutError' });
+			},
+			async () => {
+				throw new TypeError('fetch failed');
+			},
+			async () => ({ ok: true, status: 200, headers: { get: () => 'text/html' }, text: async () => '<html>' }),
+		];
+		for (const impl of cases) {
+			globalThis.fetch = vi.fn(impl);
+			const { body } = await post();
+			expect(body.error_description).not.toMatch(/[\u2013\u2014]/);
+		}
+		limiter.result = { success: false, reset: Date.now() + 5_000 };
+		const { body } = await post();
+		expect(body.error_description).not.toMatch(/[\u2013\u2014]/);
 	});
 });
