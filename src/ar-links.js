@@ -265,3 +265,24 @@ export function arNotice(device, { canActivateAR = null, weight = 'unknown' } = 
 	}
 	return null;
 }
+
+/**
+ * A link read from the query string that is safe to put in an href: a
+ * same-origin URL (returned as given), or with allowHttps any https URL.
+ * Anything else (javascript:, data:, protocol-relative, another origin) gives
+ * the fallback, so a crafted share link cannot run script or send a visitor
+ * off-site from the Back button.
+ */
+export function safeNavUrl(raw, { origin = SITE_ORIGIN, fallback = '', allowHttps = false } = {}) {
+	const s = String(raw ?? '').trim();
+	if (!s || s.startsWith('//') || s.startsWith('\\')) return fallback;
+	let u;
+	try {
+		u = new URL(s, origin);
+	} catch {
+		return fallback;
+	}
+	if (u.origin === new URL(origin).origin && (u.protocol === 'https:' || u.protocol === 'http:')) return s;
+	if (allowHttps && u.protocol === 'https:') return u.toString();
+	return fallback;
+}

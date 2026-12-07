@@ -1,16 +1,33 @@
-// /ar/view: generic "place this GLB in AR" page, driven entirely by query
-// params instead of an avatar record. This is the shared landing spot for
-// every "give me a src, open real device AR" caller that isn't itself a
-// bundled page: /api/ar (AR Forge's iOS/desktop fallback, the export_ar MCP
-// tool, Object Library), and the AR Studio single-model hand-off. It exists
-// because <model-viewer>'s Quick Look mode needs a real USDZ file (ios-src),
-// which model-viewer does NOT generate on its own. The conversion has to
-// run here, in a page Vite actually bundles (so `import 'three/addons/...'`
-// resolves), exactly the way /avatars/:id/ar (src/ar-page.js) already does.
-// Never copy this logic back into an unbundled static file or a server-
-// rendered HTML string: it will 404 or throw on the bare 'three' import.
+// /ar/view: the one "place this GLB in your room" page every AR hand-off lands
+// on: /api/ar (QR codes, the export_ar MCP tool, AR Forge), the Forge result
+// panel, Object Library and the AR Studio single-model hand-off.
+//
+// What it does per device (rules and numbers live in src/ar-links.js):
+//   - iPhone / iPad: bakes a USDZ on the device (three.js USDZExporter via
+//     src/usdz-pipeline.js), grounded so the model stands on the floor, and
+//     hands it to Quick Look as `ios-src`. <model-viewer> is given our USDZ
+//     rather than left to improvise one, so placement and scale are ours.
+//   - Android: launches from a tap (Chrome blocks an intent:// reached by a
+//     redirect), WebXR first, then Scene Viewer through the Google app.
+//   - Desktop: shows a QR code of this page so the phone opens it cold.
+//   - In-app browsers, old iPhones, phones without ARCore and over-limit
+//     files each get a designed notice with the next step.
+//
+// Bundled by Vite (it imports three via usdz-pipeline), so never copy this
+// logic into an unbundled static file or a server-rendered HTML string.
 
 import { glbBlobToUsdzBlob } from './usdz-pipeline.js';
+import { renderQRToSVG } from './erc8004/qr.js';
+import {
+	detectArDevice,
+	resolveArSource,
+	arWeight,
+	arNotice,
+	arPlacementScale,
+	formatDimensions,
+	formatMegabytes,
+	safeNavUrl,
+} from './ar-links.js';
 import { createLogger } from './shared/log.js';
 
 const log = createLogger('ar-view');
@@ -18,145 +35,343 @@ const log = createLogger('ar-view');
 const $ = (id) => document.getElementById(id);
 
 const params = new URLSearchParams(location.search);
-const glbUrl = params.get('src') || '';
-const title = (params.get('title') || '').slice(0, 120);
-const irlUrl = params.get('irl') || '';
-const backUrl = params.get('back') || '/ar';
+const title = (params.get('title') || '').trim().slice(0, 120);
+const irlUrl = safeNavUrl(params.get('irl'), { origin: location.origin, fallback: '', allowHttps: true });
+const backUrl = safeNavUrl(params.get('back'), { origin: location.origin, fallback: '/ar' });
+const device = detectArDevice({ userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints });
 
-let usdzObjectUrl = null;
+const state = {
+	src: null,
+	bytes: null,
+	weight: 'unknown',
+	scale: 1,
+	usdzUrl: null,
+	ready: false,
+};
 
-function isHttpsGlb(u) {
-	try {
-		const parsed = new URL(u);
-		return parsed.protocol === 'https:' && /\.(glb|gltf)$/i.test(parsed.pathname);
-	} catch {
-		return false;
-	}
+const ICON = {
+	copy: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+	download: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>',
+	retry: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',
+};
+
+function esc(s) {
+	return String(s ?? '').replace(
+		/[&<>"']/g,
+		(c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+	);
 }
 
-function showError(msg) {
-	const shell = $('ar-shell');
-	if (shell) shell.innerHTML = `<div class="ar-error">${msg}</div>`;
+// The address a phone should open: this page, with the model already
+// normalised to the public full GLB.
+function pageUrl() {
+	const u = new URL(location.href);
+	if (state.src) u.searchParams.set('src', state.src);
+	u.hash = '';
+	return u.toString();
 }
 
-function setStatus(msg) {
+function setStatus(msg, { busy = true, error = false } = {}) {
 	const el = $('ar-status');
-	const txt = $('ar-status-text');
-	if (!msg) { el.hidden = true; return; }
-	txt.textContent = msg;
+	if (!msg) {
+		el.hidden = true;
+		return;
+	}
+	$('ar-status-text').textContent = msg;
+	el.classList.toggle('is-error', error);
+	el.classList.toggle('is-busy', busy);
 	el.hidden = false;
 }
 
-function setArReady() {
-	$('ar-status').hidden = true;
-	$('ar-launch-btn').disabled = false;
-	$('ar-launch-btn').removeAttribute('aria-busy');
+function setProgress(fraction) {
+	const bar = $('ar-progress');
+	if (fraction == null) {
+		bar.hidden = true;
+		return;
+	}
+	const pct = Math.round(Math.max(0, Math.min(1, fraction)) * 100);
+	bar.hidden = false;
+	bar.setAttribute('aria-valuenow', String(pct));
+	$('ar-progress-fill').style.transform = `scaleX(${pct / 100})`;
 }
 
-function applyUsdzSrc(src) {
-	$('ar-viewer').setAttribute('ios-src', src);
-}
-
-async function generateUsdz(url) {
+function setLaunch({ label, disabled, busy = false }) {
 	const btn = $('ar-launch-btn');
-	setStatus('Preparing AR preview…');
-	btn.disabled = true;
-	btn.setAttribute('aria-busy', 'true');
+	$('ar-launch-label').textContent = label;
+	btn.disabled = disabled;
+	if (busy) btn.setAttribute('aria-busy', 'true');
+	else btn.removeAttribute('aria-busy');
+}
+
+async function copyLink(button) {
+	const url = pageUrl();
+	let copied = false;
 	try {
-		setStatus('Downloading model…');
-		const r = await fetch(url);
-		if (!r.ok) throw new Error(`GLB fetch ${r.status}`);
-		const glbBlob = await r.blob();
-		setStatus('Generating AR preview…');
-		const usdzBlob = await glbBlobToUsdzBlob(glbBlob);
-		if (usdzObjectUrl) URL.revokeObjectURL(usdzObjectUrl);
-		usdzObjectUrl = URL.createObjectURL(usdzBlob);
-		applyUsdzSrc(usdzObjectUrl);
-		setArReady();
-		setStatus('AR preview ready');
-		setTimeout(() => setStatus(null), 2000);
+		await navigator.clipboard.writeText(url);
+		copied = true;
 	} catch (err) {
-		log.warn('[ar-view] USDZ generation failed:', err?.message);
-		$('ar-status').classList.add('is-error');
-		setStatus(`Couldn't generate AR preview: ${err.message}`);
-		btn.disabled = false;
-		btn.removeAttribute('aria-busy');
+		log.warn('clipboard write refused:', err?.message);
+	}
+	const field = $('ar-link-field');
+	if (field) {
+		field.hidden = false;
+		field.value = url;
+		if (!copied) {
+			field.focus();
+			field.select();
+		}
+	}
+	if (button) {
+		const label = button.querySelector('span') || button;
+		const original = label.dataset.label || label.textContent;
+		label.dataset.label = original;
+		label.textContent = copied ? 'Link copied' : 'Select the link above and copy it';
+		button.classList.toggle('is-done', copied);
+	}
+	return copied;
+}
+
+function actionMarkup(kind) {
+	if (kind === 'copy') {
+		return `<button type="button" class="ar-action" data-action="copy">${ICON.copy}<span>Copy link</span></button>`;
+	}
+	if (kind === 'download') {
+		const size = state.bytes ? ` (${formatMegabytes(state.bytes)})` : '';
+		return `<a class="ar-action" href="${esc(state.src)}" download data-action="download">${ICON.download}<span>Download GLB${esc(size)}</span></a>`;
+	}
+	if (kind === 'retry') {
+		return `<button type="button" class="ar-action" data-action="retry">${ICON.retry}<span>Try again</span></button>`;
+	}
+	return '';
+}
+
+const NOTICE_ACTIONS = {
+	'in-app': ['copy'],
+	desktop: ['download'],
+	'old-ios': ['copy'],
+	'no-ar': ['copy', 'download'],
+	heavy: [],
+	failed: ['retry', 'download'],
+};
+
+function qrMarkup() {
+	try {
+		const svg = renderQRToSVG(pageUrl(), { scale: 6, margin: 2, dark: '#0b0b0b', light: '#ffffff' });
+		return `<div class="ar-qr" role="img" aria-label="QR code that opens this model on your phone">${svg}</div>`;
+	} catch (err) {
+		// Too long for the encoder: the copy-link action below still works.
+		log.warn('QR encode failed:', err?.message);
+		return '';
 	}
 }
 
+function renderNotice(notice) {
+	const box = $('ar-notice');
+	if (!notice) {
+		box.hidden = true;
+		box.innerHTML = '';
+		return;
+	}
+	const actions = (NOTICE_ACTIONS[notice.kind] || []).map(actionMarkup).join('');
+	const needsField = (NOTICE_ACTIONS[notice.kind] || []).includes('copy');
+	box.dataset.kind = notice.kind;
+	box.innerHTML = `
+		${notice.kind === 'desktop' ? qrMarkup() : ''}
+		<div class="ar-notice-text">
+			<h2 class="ar-notice-title">${esc(notice.title)}</h2>
+			<p class="ar-notice-body">${esc(notice.body)}</p>
+			${needsField ? `<input id="ar-link-field" class="ar-link-field" type="text" readonly aria-label="Link to this AR view" value="${esc(pageUrl())}" ${notice.kind === 'in-app' ? '' : 'hidden'} />` : ''}
+			${actions ? `<div class="ar-notice-actions">${actions}</div>` : ''}
+		</div>`;
+	box.hidden = false;
+}
+
+function showError({ title: heading, body, actions = [] }) {
+	const panel = $('ar-error');
+	$('ar-error-title').textContent = heading;
+	$('ar-error-body').textContent = body;
+	$('ar-error-actions').innerHTML = actions.map(actionMarkup).join('');
+	panel.hidden = false;
+	$('ar-main').hidden = true;
+	$('ar-viewer').classList.add('is-failed');
+}
+
+function onAction(e) {
+	const el = e.target.closest('[data-action]');
+	if (!el) return;
+	const action = el.dataset.action;
+	if (action === 'copy') copyLink(el);
+	else if (action === 'retry') location.reload();
+}
+
+async function readSize(url) {
+	try {
+		const res = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+		if (!res.ok) return null;
+		const n = Number(res.headers.get('content-length'));
+		return Number.isFinite(n) && n > 0 ? n : null;
+	} catch (err) {
+		log.warn('size probe failed:', err?.message);
+		return null;
+	}
+}
+
+// The authored size, corrected when it is clearly in the wrong unit, shown
+// before the user commits to opening the camera.
+function applyPlacement(viewer) {
+	const dims = viewer.getDimensions?.();
+	if (!dims || !(dims.x > 0 || dims.y > 0 || dims.z > 0)) return;
+	state.scale = arPlacementScale(dims);
+	if (state.scale !== 1) viewer.setAttribute('scale', `${state.scale} ${state.scale} ${state.scale}`);
+	const sizeEl = $('ar-size');
+	sizeEl.textContent = `Appears about ${formatDimensions(dims, state.scale)}, standing on the floor. Pinch to resize.`;
+	sizeEl.hidden = false;
+}
+
+async function bakeUsdz(url) {
+	setLaunch({ label: 'Getting it ready for your iPhone…', disabled: true, busy: true });
+	setStatus('Preparing the AR file on this device…');
+	try {
+		const res = await fetch(url);
+		if (!res.ok) throw new Error(`the model download answered ${res.status}`);
+		const usdz = await glbBlobToUsdzBlob(await res.blob(), { ground: true, scale: state.scale });
+		if (state.usdzUrl) URL.revokeObjectURL(state.usdzUrl);
+		state.usdzUrl = URL.createObjectURL(usdz);
+		$('ar-viewer').setAttribute('ios-src', state.usdzUrl);
+		setStatus(null);
+	} catch (err) {
+		// <model-viewer> can still open Quick Look from the GLB on its own, so
+		// the button stays live; the user is told placement may differ.
+		log.warn('USDZ generation failed:', err?.message);
+		setStatus('Could not prepare the AR file here, so it may appear off the floor. You can still try.', {
+			busy: false,
+			error: true,
+		});
+	}
+}
+
+function launchLabel(viewer) {
+	if (viewer.canActivateAR) return 'Place in your space';
+	return 'Copy link to open on your phone';
+}
+
+async function onLoaded(viewer, sizePromise) {
+	setProgress(null);
+	applyPlacement(viewer);
+	state.bytes = await sizePromise;
+	state.weight = arWeight(state.bytes);
+	if (device.os === 'ios' && !device.inApp && viewer.canActivateAR) await bakeUsdz(state.src);
+	state.ready = true;
+	setLaunch({ label: launchLabel(viewer), disabled: false });
+	renderNotice(arNotice(device, { canActivateAR: viewer.canActivateAR, weight: state.weight }));
+}
+
+function onArStatus(e) {
+	if (e.detail?.status !== 'failed') return;
+	const tooBig = state.weight === 'over' || state.weight === 'heavy';
+	renderNotice({
+		kind: 'failed',
+		title: "AR didn't start",
+		body: tooBig
+			? `This model is ${formatMegabytes(state.bytes)}, which is more than the phone's AR viewer will load. Download the GLB and open it in another 3D app, or try a smaller version.`
+			: 'The AR viewer closed before the model appeared. Check your connection and try again. If it keeps happening, update Chrome and Google Play Services for AR.',
+	});
+}
+
+function wireLaunch(viewer) {
+	$('ar-launch-btn').addEventListener('click', (e) => {
+		if (!state.ready) return;
+		if (viewer.canActivateAR) {
+			viewer.activateAR();
+			return;
+		}
+		copyLink(e.currentTarget);
+	});
+}
+
 async function shareModel() {
-	const url = location.href;
+	const url = pageUrl();
 	const shareTitle = title ? `${title} in AR · three.ws` : '3D model in AR · three.ws';
 	if (navigator.share) {
 		try {
 			await navigator.share({ title: shareTitle, url });
 			return;
-		} catch {
-			// fall through to clipboard
+		} catch (err) {
+			if (err?.name === 'AbortError') return;
 		}
 	}
-	try {
-		await navigator.clipboard.writeText(url);
-		const btn = $('ar-share-btn');
-		const orig = btn.textContent;
-		btn.textContent = 'Copied!';
-		setTimeout(() => { btn.textContent = orig; }, 1800);
-	} catch {
-		// nothing to do
-	}
-}
-
-// Desktop / unsupported browsers report canActivateAR === false; there is no
-// AR mode to activate, so copy the link for a phone instead.
-async function offerArOnPhone() {
-	const statusEl = $('ar-status');
-	statusEl.classList.remove('is-error');
-	try {
-		await navigator.clipboard.writeText(location.href);
-		setStatus('AR needs a phone: link copied. Open it on your iPhone or Android.');
-	} catch {
-		setStatus('AR needs a phone: open this page on your iPhone or Android device.');
-	}
-	setTimeout(() => setStatus(null), 6000);
+	await copyLink($('ar-share-btn'));
 }
 
 function init() {
-	if (!isHttpsGlb(glbUrl)) {
-		showError("Couldn't open this in AR: provide a valid https URL to a .glb model.");
+	document.addEventListener('click', onAction);
+	$('ar-back-link').href = backUrl;
+	$('ar-share-btn').addEventListener('click', shareModel);
+
+	const resolved = resolveArSource([params.get('src')], location.origin);
+	if (!resolved.url) {
+		showError({
+			title: "Can't open this in AR",
+			body:
+				resolved.reason === 'local'
+					? 'This link points at a copy of the model that only exists in the browser that made it. Open the model from its share or download link instead.'
+					: 'The link needs an https address of a .glb model. Ask whoever shared it for a fresh link, or make your own model.',
+		});
+		return;
+	}
+	state.src = resolved.url;
+
+	if (!customElements.get('model-viewer')) {
+		showError({
+			title: "The 3D viewer didn't load",
+			body:
+				device.os === 'ios' && device.iosMajor != null && device.iosMajor < 12
+					? 'This iPhone is too old for the viewer and for AR (iOS 12 or newer is needed). Open the link on a newer device, or download the model.'
+					: 'Part of the page did not arrive, usually because the connection dropped. Try again on a steadier connection.',
+			actions: ['retry', 'download'],
+		});
 		return;
 	}
 
 	$('ar-title').textContent = title || '3D model';
 	document.title = title ? `${title} in AR · three.ws` : 'View in AR · three.ws';
-	$('ar-back-link').href = backUrl;
-
-	const viewer = $('ar-viewer');
-	viewer.setAttribute('src', glbUrl);
-	viewer.setAttribute('alt', title || '3D model');
-
 	if (irlUrl) {
-		const liveLink = $('ar-live-link');
-		liveLink.href = irlUrl;
-		liveLink.hidden = false;
+		const live = $('ar-live-link');
+		live.href = irlUrl;
+		live.hidden = false;
 	}
 
-	viewer.addEventListener('load', () => generateUsdz(glbUrl), { once: true });
-	viewer.addEventListener('error', () => {
-		showError('This model could not be displayed here.');
-	}, { once: true });
-
-	$('ar-share-btn').addEventListener('click', shareModel);
-	$('ar-launch-btn').addEventListener('click', () => {
-		if (viewer.canActivateAR) {
-			viewer.activateAR();
-		} else {
-			offerArOnPhone();
-		}
+	const viewer = $('ar-viewer');
+	const sizePromise = readSize(state.src);
+	viewer.addEventListener('progress', (e) => {
+		const p = e.detail?.totalProgress;
+		if (typeof p !== 'number' || state.ready) return;
+		setProgress(p);
+		setLaunch({ label: `Loading model ${Math.round(p * 100)}%`, disabled: true, busy: true });
 	});
+	viewer.addEventListener('load', () => onLoaded(viewer, sizePromise), { once: true });
+	viewer.addEventListener('error', () => {
+		showError({
+			title: "This model couldn't be shown",
+			body: 'The file did not download or is not a model this viewer can read. Check your connection and try again, or download it to open elsewhere.',
+			actions: ['retry', 'download'],
+		});
+	}, { once: true });
+	viewer.addEventListener('ar-status', onArStatus);
+	wireLaunch(viewer);
 
-	window.addEventListener('beforeunload', () => {
-		if (usdzObjectUrl) URL.revokeObjectURL(usdzObjectUrl);
+	// Notices that do not depend on the model show straight away, so a desktop
+	// visitor sees the QR code while the model is still loading.
+	if (device.os === 'desktop' || device.inApp) renderNotice(arNotice(device));
+
+	setLaunch({ label: 'Loading model…', disabled: true, busy: true });
+	viewer.setAttribute('alt', title || '3D model');
+	viewer.setAttribute('src', state.src);
+
+	window.addEventListener('pagehide', () => {
+		if (state.usdzUrl) URL.revokeObjectURL(state.usdzUrl);
 	});
 }
 
-document.addEventListener('DOMContentLoaded', init);
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
+else init();

@@ -36,6 +36,7 @@ import {
 	arPlacementScale,
 	formatDimensions,
 	arNotice,
+	safeNavUrl,
 	SCENE_VIEWER_MAX_BYTES,
 	AR_RECOMMENDED_BYTES,
 } from '../src/ar-links.js';
@@ -391,5 +392,31 @@ describe('validateUsdz rejects packages Quick Look refuses', () => {
 	it('flags bytes that are not a zip at all', () => {
 		const report = validateUsdz(new Uint8Array([1, 2, 3, 4]));
 		expect(report.ok).toBe(false);
+	});
+});
+
+// /ar/view takes `back` and `irl` from the query string and puts them in an
+// href. A javascript: or off-site value there turns a shared AR link into a
+// script-running or phishing link, so only same-origin paths (and https for
+// the IRL hand-off) survive.
+describe('links taken from the /ar/view query string', () => {
+	const origin = 'https://three.ws';
+	it('keeps same-origin paths', () => {
+		expect(safeNavUrl('/forge?x=1', { origin, fallback: '/ar' })).toBe('/forge?x=1');
+		expect(safeNavUrl('https://three.ws/irl?avatar=a', { origin, fallback: '' })).toBe('https://three.ws/irl?avatar=a');
+	});
+	it('drops script, data and protocol-relative links', () => {
+		for (const bad of ['javascript:alert(1)', ' JavaScript:alert(1)', 'data:text/html,x', '//evil.example/x', 'vbscript:x']) {
+			expect(safeNavUrl(bad, { origin, fallback: '/ar' })).toBe('/ar');
+		}
+	});
+	it('drops other origins unless https is explicitly allowed', () => {
+		expect(safeNavUrl('https://evil.example/', { origin, fallback: '/ar' })).toBe('/ar');
+		expect(safeNavUrl('http://three.ws.evil.example/', { origin, fallback: '/ar', allowHttps: true })).toBe('/ar');
+		expect(safeNavUrl('https://partner.example/irl', { origin, fallback: '', allowHttps: true })).toBe('https://partner.example/irl');
+	});
+	it('returns the fallback for empty input', () => {
+		expect(safeNavUrl('', { origin, fallback: '/ar' })).toBe('/ar');
+		expect(safeNavUrl(null, { origin, fallback: '' })).toBe('');
 	});
 });

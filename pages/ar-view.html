@@ -129,7 +129,76 @@
 			.ar-footer-link { font-size: 12px; color: var(--text-3); text-decoration: none; transition: color 0.15s; }
 			.ar-footer-link:hover { color: var(--text-2); }
 			.ar-footer-sep { font-size: 12px; color: var(--text-3); }
-			.ar-error { display: flex; align-items: center; justify-content: center; height: 100%; color: var(--text-2); font-size: 15px; text-align: center; padding: 2rem; }
+			.ar-main { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+			.ar-launch-btn:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
+			.ar-launch-btn[aria-busy="true"] { cursor: progress; }
+			.ar-share-btn:focus-visible, .ar-back:focus-visible, .ar-footer-link:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; border-radius: 6px; }
+			.ar-share-btn:active { transform: scale(0.97); }
+			.ar-size { margin: 0; font-size: 12.5px; color: var(--text-2); text-align: center; max-width: 38ch; }
+			.ar-progress { width: 100%; max-width: 380px; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+			.ar-progress-fill { height: 100%; background: #ffffff; transform-origin: left center; transform: scaleX(0); transition: transform 0.2s ease-out; }
+			.ar-status { height: auto; min-height: 18px; max-width: 380px; }
+			.ar-status:not(.is-busy) .ar-status-spinner { display: none; }
+			.ar-poster { position: absolute; inset: 0; display: grid; place-items: center; background: transparent; }
+			.ar-skeleton {
+				width: min(46vw, 260px); aspect-ratio: 1; border-radius: 50%;
+				background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02) 62%, transparent 70%);
+				animation: ar-breathe 1.6s ease-in-out infinite;
+			}
+			@keyframes ar-breathe { 0%, 100% { opacity: 0.55; transform: scale(0.96); } 50% { opacity: 1; transform: scale(1); } }
+			@media (prefers-reduced-motion: reduce) { .ar-skeleton, .ar-badge-dot { animation: none; } .ar-launch-btn, .ar-live-btn { transition: none; } }
+			model-viewer.is-failed { opacity: 0.25; }
+			.ar-notice {
+				width: 100%; max-width: 380px; display: flex; gap: 14px; align-items: flex-start; text-align: left;
+				padding: 14px 16px; border-radius: 16px; background: rgba(20, 20, 22, 0.92);
+				border: 1px solid rgba(255, 255, 255, 0.12); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+				animation: ar-rise 0.22s ease-out;
+			}
+			.ar-notice[data-kind="failed"], .ar-notice[data-kind="no-ar"], .ar-notice[data-kind="old-ios"] { border-color: rgba(248, 113, 113, 0.35); }
+			.ar-notice[data-kind="heavy"] { border-color: rgba(251, 191, 36, 0.35); }
+			@keyframes ar-fade { from { opacity: 0; } to { opacity: 1; } }
+			@keyframes ar-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+			.ar-notice-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+			.ar-notice-title { margin: 0; font: 700 14.5px/1.3 'Space Grotesk', system-ui, sans-serif; color: var(--text); }
+			.ar-notice-body { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-2); }
+			.ar-notice-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; justify-content: inherit; }
+			.ar-qr { flex: none; width: 132px; height: 132px; padding: 8px; background: #ffffff; border-radius: 12px; }
+			.ar-qr svg { width: 100%; height: 100%; display: block; }
+			.ar-link-field {
+				width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.16);
+				background: rgba(0, 0, 0, 0.5); color: var(--text); font: 12px/1.3 ui-monospace, monospace;
+			}
+			.ar-link-field:focus-visible { outline: 2px solid #ffffff; outline-offset: 1px; }
+			.ar-action {
+				display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px;
+				border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.06);
+				color: var(--text); font: 600 13px/1 'Inter', system-ui, sans-serif; text-decoration: none; cursor: pointer;
+				transition: background 0.15s, border-color 0.15s, transform 0.1s;
+			}
+			.ar-action:hover { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.36); }
+			.ar-action:active { transform: translateY(1px); }
+			.ar-action:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+			.ar-action.is-done { border-color: rgba(110, 231, 183, 0.6); color: #6ee7b7; }
+			.ar-action-primary { background: #ffffff; color: #000000; border-color: #ffffff; }
+			.ar-action-primary:hover { background: #e8e8e8; border-color: #e8e8e8; }
+			.ar-error {
+				width: 100%; max-width: 380px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
+				padding: 22px 20px; border-radius: 18px; background: rgba(20, 20, 22, 0.94); border: 1px solid rgba(248, 113, 113, 0.35);
+			}
+			.ar-error-icon { color: var(--danger, #f87171); }
+			.ar-error-title { margin: 0; font: 700 19px/1.25 'Space Grotesk', system-ui, sans-serif; color: var(--text); }
+			.ar-error-body { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--text-2); }
+			.ar-error .ar-notice-actions { justify-content: center; }
+			@media (max-width: 380px) { .ar-notice { flex-direction: column; } .ar-title { font-size: 19px; } }
+			@media (min-width: 900px) {
+				.ar-notice[data-kind="desktop"] {
+					position: fixed; right: 28px; top: 50%; transform: translateY(-50%); max-width: 300px;
+					flex-direction: column; align-items: center; text-align: center; padding: 20px;
+					animation-name: ar-fade;
+				}
+				.ar-notice[data-kind="desktop"] .ar-qr { width: 196px; height: 196px; padding: 10px; }
+				.ar-notice[data-kind="desktop"] .ar-notice-actions { justify-content: center; }
+			}
 		</style>
 		<script src="/model-viewer-meshopt.js"></script>
 	
@@ -171,7 +240,9 @@
 				ar-modes="webxr scene-viewer quick-look"
 				ar-scale="auto"
 				reveal="auto"
-			></model-viewer>
+			>
+				<div slot="poster" class="ar-poster" aria-hidden="true"><div class="ar-skeleton"></div></div>
+			</model-viewer>
 
 			<header class="ar-topbar">
 				<a class="ar-back" id="ar-back-link" href="/ar">
@@ -192,17 +263,21 @@
 			</header>
 
 			<footer class="ar-bottom">
+				<div class="ar-main" id="ar-main">
 				<h1 class="ar-title" id="ar-title" data-i18n="ar_view.loading">Loading…</h1>
 				<p class="ar-subtitle" data-i18n="ar_view.point_your_device_at_a_flat_surface">Point your device at a flat surface to place</p>
-				<p class="ar-status" id="ar-status" hidden>
+				<p class="ar-size" id="ar-size" hidden></p>
+				<div class="ar-progress" id="ar-progress" role="progressbar" aria-label="Model download" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><div class="ar-progress-fill" id="ar-progress-fill"></div></div>
+				<p class="ar-status" id="ar-status" role="status" aria-live="polite" hidden>
 					<span class="ar-status-spinner" aria-hidden="true"></span>
 					<span id="ar-status-text"></span>
 				</p>
+				<section class="ar-notice" id="ar-notice" aria-live="polite" hidden></section>
 				<button class="ar-launch-btn" id="ar-launch-btn" type="button" disabled aria-busy="true">
 					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 						<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
 					</svg>
-					Place in your space
+					<span id="ar-launch-label">Loading model…</span>
 				</button>
 				<a class="ar-live-btn" id="ar-live-link" href="/irl" aria-label="Bring this avatar to life: it walks and talks with you through your camera" hidden data-i18n-attr="aria-label:ar_view.bring_this_avatar_to_life_it_arialabel">
 					<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -213,6 +288,14 @@
 					</svg>
 					Bring it to life
 				</a>
+				</div>
+				<div class="ar-error" id="ar-error" role="alert" hidden>
+					<svg class="ar-error-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+					<h1 class="ar-error-title" id="ar-error-title">Can't open this in AR</h1>
+					<p class="ar-error-body" id="ar-error-body"></p>
+					<div class="ar-notice-actions" id="ar-error-actions"></div>
+					<a class="ar-action ar-action-primary" href="/forge">Create a 3D model</a>
+				</div>
 				<div class="ar-footer-links">
 					<a href="/features/ar" class="ar-footer-link" data-i18n="ar_view.ar_feature_overview">AR feature overview</a>
 					<span class="ar-footer-sep" aria-hidden="true">·</span>
