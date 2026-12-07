@@ -1,41 +1,49 @@
 /**
- * Forge batch: submit up to MAX_ITEMS /api/forge generations in one call,
- * concurrency-capped by the caller's $THREE holder tier, and poll the group.
+ * Forge batch: queue up to MAX_ITEMS /api/forge generations as one group that
+ * runs ONE item at a time, so a batch never crowds other people off the shared
+ * GPU and never spends past the person's own allowance.
  *
- *   POST /api/forge-batch  { items: [ <any /api/forge POST body>, ... ] }
- *     -> { batch_id, items: [{ index, ok, job_id?, status?, glb_url?, error? }] }
- *   GET  /api/forge-batch?batch=<id>
- *     -> { batch_id, status: 'queued'|'running'|'done'|'partial', items: [...] }
+ *   POST /api/forge-batch                      { items: [ <an /api/forge POST body>, ... ] }
+ *   GET  /api/forge-batch?batch=<id>           poll (and advance) one batch
+ *   GET  /api/forge-batch?latest=1             the caller's most recent batch (resume after closing the page)
+ *   POST /api/forge-batch?batch=<id>&action=cancel[&item=<n>]   cancel what has not started
+ *   POST /api/forge-batch?batch=<id>&action=retry&item=<n>      run a failed item again
+ *
+ * Every answer is the same batch view:
+ *   { batch_id, status, max_active, summary, items: [{ index, label, status, ... }] }
+ * Item status: pending (not started), waiting (the image step stated a wait;
+ * retry_at says when it is tried again), queued / running (on the GPU), done,
+ * failed (error, message, retryable), cancelled. Batch status: queued,
+ * running, waiting, done, partial (some made, some not), failed, cancelled.
  *
  * Each item is a full, independent /api/forge submission (api/forge.js),
- * called over HTTP against this deployment's own origin (the same self-call
- * idiom api/_mcp-studio/forge-client.js uses), so every lane-selection,
- * gating, and caching rule /api/forge already enforces applies per item
- * unchanged. This endpoint adds only the fan-out, the concurrency cap, and
- * the group bookkeeping: it never touches the database directly, since each
- * item's /api/forge call already persists its own durable forge_creations row.
+ * called over HTTP against this deployment's own origin with the caller's own
+ * credential, so every gate, lane rule, allowance charge and cache that
+ * /api/forge applies holds per item unchanged. This endpoint adds only the
+ * queue around it:
  *
- * Concurrency cap: the $THREE holder-tier rate multiplier that already lifts
- * the free generation ceiling (freeLaneMultiplier in forge.js) also lifts how
- * many items of one batch submit at once (BASE_CONCURRENCY * multiplier,
- * capped at MAX_CONCURRENCY): the resolution is re-implemented locally from
- * the same primitives (three-tier.js, comp-access.js) rather than imported
- * from forge.js, which keeps the multiplier private to that module.
+ *   - One at a time. The next item is submitted only when the previous one has
+ *     finished. A holder tier or comp raises how many batches a person may open
+ *     per hour, never how many of their jobs sit on the GPU at once.
+ *   - One open batch per person, so two tabs cannot double the share.
+ *   - Allowance. When /api/forge answers that the person's generation allowance
+ *     is used up (or that the next one would cost money), the item and every
+ *     item not yet started are marked allowance_reached and never submitted.
+ *     A batch never pays for anything.
+ *   - Throttles. When the image step states a wait (the reference line, a busy
+ *     provider, a full Forge), the item waits that long and is tried again; the
+ *     items behind it wait too. An item that keeps being refused without a place
+ *     in line gives up after MAX_REFUSALS tries and the batch moves on.
+ *   - Independence. A failed item never cancels the others. Each keeps its own
+ *     status, message and retry.
  *
- * Per-item isolation: one item's failure never fails the batch (mirrors
- * api/x402/mint-to-mesh-batch.js's convention): a submit error on item 2
- * still returns items 0, 1, 3... with their own real job ids.
- *
- * Group state lives in Redis only (fr:batch: prefix, mirrors the best-effort,
- * fail-open pattern in forge-job-options.js): a Redis outage at submit time
- * degrades to an un-grouped response (every item still carries a real job id
- * the caller can poll individually via GET /api/forge?job=); at poll time it
- * is a 404 for the group endpoint specifically, never a broken item result.
- *
- * Every item makes a model, so a batch needs a signed-in account (401
- * sign_in_required otherwise, before anything is submitted). The caller's
- * cookie or API-key bearer is forwarded on each item so /api/forge gates and
- * attributes every model to the same person.
+ * The queue advances when the batch is polled (the page polls it; coming back
+ * to the page resumes it through ?latest=1). Nobody's batch keeps the GPU busy
+ * after they have gone: the item already submitted finishes and is kept, the
+ * rest wait for the person to return. Group state lives in Redis (fr:batch:)
+ * for BATCH_TTL_S. Without Redis there is nowhere to keep the queue, so a batch
+ * is refused with an honest 503 (single generations are unaffected); it never
+ * degrades to firing every item at once.
  */
 
 import { randomUUID } from 'node:crypto';
@@ -46,20 +54,52 @@ import { selfOrigin } from './_lib/self-origin.js';
 import { TIERS, verifyTierPass } from './_lib/three-tier.js';
 import { resolveCompAccess, COMP_TIER } from './_lib/comp-access.js';
 import { requireCreator, forwardCreatorAuth } from './_lib/creator-account.js';
+import { screenText } from './_lib/content-safety.js';
 
 const PREFIX = 'fr:batch:';
-const TTL_S = 3600;
-const MAX_ITEMS = 8;
-const BASE_CONCURRENCY = 2;
-const MAX_CONCURRENCY = 8;
+const BATCH_TTL_S = 24 * 3600;
+const LOCK_TTL_S = 120;
+const LOCK_WAIT_MS = 3000;
+const LOCK_STEP_MS = 200;
+export const MAX_ITEMS = 8;
+// Items of one batch on the GPU at the same time. One, whatever the tier: the
+// main lane is a single GPU shared with everyone else.
+export const MAX_ACTIVE = 1;
+// Refusals without a place in line (busy provider, Forge unavailable) before an
+// item gives up and the batch moves on.
+export const MAX_REFUSALS = 5;
+// Turns waited with a real place in the reference line before giving up.
+const MAX_LINE_WAITS = 40;
+const DEFAULT_WAIT_S = 30;
+const MAX_WAIT_S = 30 * 60;
 const SUBMIT_TIMEOUT_MS = 90_000;
-const TERMINAL_STATUSES = new Set(['done', 'failed']);
+const POLL_TIMEOUT_MS = 15_000;
+const PROMPT_MIN = 3;
+const PROMPT_MAX = 1000;
 
-// Same resolution as forge.js's private freeLaneMultiplier: a verified $THREE
-// tier pass wins outright; a comped account (cookie-guarded, zero cost on the
-// anonymous path) is the fallback. Re-implemented here rather than imported
-// because freeLaneMultiplier is private to forge.js.
-async function batchConcurrency(req, body) {
+// /api/forge refusals that mean "this person's own allowance is used up", or
+// that the next model would cost money. Nothing more is submitted after one.
+const ALLOWANCE_LIMITS = new Set(['generation_hourly', 'generation_daily']);
+const ALLOWANCE_ERRORS = new Set(['daily_limit_reached', 'insufficient_credits', 'payment_required']);
+
+const STARTED = new Set(['queued', 'running']);
+const TERMINAL = new Set(['done', 'failed', 'cancelled']);
+
+const keyBatch = (id) => `${PREFIX}${id}`;
+const keyLock = (id) => `${PREFIX}lock:${id}`;
+const keyOpen = (owner) => `${PREFIX}${owner}:open`;
+const keyLatest = (owner) => `${PREFIX}${owner}:latest`;
+
+// ── caller ───────────────────────────────────────────────────
+
+function ownerKey(who, req) {
+	return who.user ? `user:${who.user.id}` : `platform:${clientIp(req)}`;
+}
+
+// The $THREE holder tier (verified pass) or a comped account lifts how many
+// batches a person may open per hour. Same resolution as forge.js's private
+// freeLaneMultiplier, re-implemented from the same primitives.
+async function rateMultiplier(req, body) {
 	const token = req.headers?.['x-three-tier-pass'] || body?.tier_pass || null;
 	let multiplier = 1;
 	if (token) {
@@ -71,124 +111,384 @@ async function batchConcurrency(req, body) {
 		const { comped } = await resolveCompAccess(req);
 		if (comped) multiplier = COMP_TIER.rateMultiplier || 1;
 	}
-	const concurrency = Math.min(MAX_CONCURRENCY, Math.max(BASE_CONCURRENCY, Math.round(BASE_CONCURRENCY * multiplier)));
-	return { multiplier, concurrency };
+	return multiplier;
 }
 
-// Concurrency-capped fan-out: no p-limit-style utility exists in api/_lib, so
-// a small inline worker pool runs `limit` workers pulling from a shared index.
-async function runPool(items, limit, worker) {
-	const results = new Array(items.length);
-	let next = 0;
-	async function runner() {
-		for (;;) {
-			const i = next++;
-			if (i >= items.length) return;
-			results[i] = await worker(items[i], i);
+// The caller's credential, network and client id ride on every self-call so
+// /api/forge gates, charges and attributes each item to the same person. Built
+// per request and never stored. Never the internal seed header: a batch is
+// never platform-funded.
+function forwardHeaders(req) {
+	return {
+		'content-type': 'application/json',
+		'x-forwarded-for': clientIp(req),
+		...forwardCreatorAuth(req),
+		...(req.headers['x-three-tier-pass'] ? { 'x-three-tier-pass': req.headers['x-three-tier-pass'] } : {}),
+		...(req.headers['x-forge-client'] ? { 'x-forge-client': req.headers['x-forge-client'] } : {}),
+	};
+}
+
+// ── validation ───────────────────────────────────────────────
+
+function itemImages(item) {
+	if (Array.isArray(item.image_urls)) return item.image_urls.filter((u) => typeof u === 'string' && u.trim());
+	return typeof item.image_url === 'string' && item.image_url.trim() ? [item.image_url.trim()] : [];
+}
+
+function itemPrompt(item) {
+	return typeof item.prompt === 'string' ? item.prompt.trim() : '';
+}
+
+const normalize = (s) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+
+function itemLabel(item) {
+	const prompt = itemPrompt(item);
+	if (prompt) return prompt.length > 80 ? `${prompt.slice(0, 79)}…` : prompt;
+	const images = itemImages(item);
+	if (!images.length) return '';
+	const tail = images[0].split('?')[0].split('/').pop() || 'photo';
+	return images.length > 1 ? `${images.length} photos (${tail})` : `Photo: ${tail}`;
+}
+
+// The checks that need no network, per item, in the same terms /api/forge uses
+// (a prompt of 3-1000 characters, or a photo with an optional prompt).
+export function localIssues(rawItems) {
+	const seen = new Map();
+	return rawItems.map((item, index) => {
+		if (!item || typeof item !== 'object' || Array.isArray(item)) {
+			return { index, issues: [{ code: 'invalid_item', message: 'Each item must be an object shaped like an /api/forge request.' }] };
 		}
-	}
-	await Promise.all(Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, runner));
-	return results;
+		const prompt = itemPrompt(item);
+		const images = itemImages(item);
+		const issues = [];
+		if (!images.length) {
+			if (!prompt) issues.push({ code: 'empty', message: 'This line is empty. Describe one subject or remove the line.' });
+			else if (prompt.length < PROMPT_MIN) issues.push({ code: 'too_short', message: `Describe the subject in at least ${PROMPT_MIN} characters.` });
+		}
+		if (prompt.length > PROMPT_MAX) {
+			issues.push({ code: 'too_long', message: `Keep it to ${PROMPT_MAX} characters (this one is ${prompt.length}).` });
+		}
+		if (!issues.length) {
+			const key = `${normalize(prompt)}|${images.join('|')}`;
+			if (seen.has(key)) {
+				issues.push({ code: 'duplicate', message: `Same as item ${seen.get(key) + 1}. Remove one of them.` });
+			} else {
+				seen.set(key, index);
+			}
+		}
+		return { index, label: itemLabel(item), issues };
+	});
 }
 
-async function submitOne(base, headers, item, index) {
-	let res;
+// The text screen (NemoGuard, the same check publishing uses) over every prompt
+// that passed the local checks. A classifier that is not configured or fails is
+// not a verdict: /api/forge keeps its own gates for every item.
+async function screenPrompts(rawItems, checked) {
+	await Promise.all(
+		checked.map(async (row) => {
+			if (row.issues.length) return;
+			const prompt = itemPrompt(rawItems[row.index]);
+			if (!prompt) return;
+			const verdict = await screenText(prompt).catch(() => null);
+			if (verdict?.flagged) {
+				row.issues.push({
+					code: 'content_blocked',
+					message: 'This description was flagged by the content check. Rephrase it or remove the line.',
+					...(verdict.categories?.length ? { categories: verdict.categories } : {}),
+				});
+			}
+		}),
+	);
+	return checked;
+}
+
+// ── store ────────────────────────────────────────────────────
+
+async function readJsonKey(r, key) {
+	const raw = await r.get(key);
+	if (raw == null) return null;
+	return typeof raw === 'string' ? JSON.parse(raw) : raw;
+}
+
+async function loadBatch(r, id) {
 	try {
-		res = await fetch(`${base}/api/forge`, {
-			method: 'POST',
-			headers,
-			body: JSON.stringify(item),
-			signal: AbortSignal.timeout(SUBMIT_TIMEOUT_MS),
-		});
-	} catch (err) {
-		const timedOut = err?.name === 'TimeoutError' || err?.name === 'AbortError';
-		return {
-			index,
-			ok: false,
-			error: timedOut ? 'timeout' : 'provider_error',
-			message: timedOut
-				? 'the 3D generator took too long to accept this item'
-				: `the 3D generator is unreachable: ${err?.message || err}`,
-		};
-	}
-	const data = await res.json().catch(() => ({}));
-	if (!res.ok) {
-		return {
-			index,
-			ok: false,
-			error: data?.error || 'provider_error',
-			message: data?.message || `the 3D generator returned ${res.status} for this item`,
-		};
-	}
-	return {
-		index,
-		ok: true,
-		job_id: data.job_id ?? null,
-		creation_id: data.creation_id ?? null,
-		status: data.status || (data.job_id ? 'queued' : 'done'),
-		glb_url: data.glb_url ?? null,
-		path: data.path ?? null,
-		tier: data.tier ?? null,
-		backend: data.backend ?? null,
-	};
-}
-
-async function pollOne(base, item) {
-	if (!item.ok || !item.job_id || TERMINAL_STATUSES.has(item.status)) return item;
-	let res;
-	try {
-		res = await fetch(`${base}/api/forge?job=${encodeURIComponent(item.job_id)}`, {
-			signal: AbortSignal.timeout(15_000),
-		});
-	} catch {
-		return item; // transient poll failure: keep the last known status, try again next poll
-	}
-	const data = await res.json().catch(() => null);
-	if (!data) return item;
-	return {
-		...item,
-		status: data.status || item.status,
-		glb_url: data.glb_url ?? item.glb_url,
-		...(data.status === 'failed' && data.error ? { error: 'generation_failed', message: data.error } : {}),
-	};
-}
-
-function itemTerminal(item) {
-	return item.ok === false || TERMINAL_STATUSES.has(item.status);
-}
-
-function groupStatus(items) {
-	if (items.every(itemTerminal)) {
-		return items.every((i) => i.ok && i.status === 'done') ? 'done' : 'partial';
-	}
-	return items.some((i) => i.ok && i.status && i.status !== 'queued') ? 'running' : 'queued';
-}
-
-async function storeBatch(batchId, record) {
-	const r = getRedis();
-	if (!r) return;
-	try {
-		await r.set(`${PREFIX}${batchId}`, JSON.stringify(record), { ex: TTL_S });
-	} catch {
-		/* best-effort: items already carry their own job ids */
-	}
-}
-
-async function loadBatch(batchId) {
-	const r = getRedis();
-	if (!r) return null;
-	try {
-		const raw = await r.get(`${PREFIX}${batchId}`);
-		if (!raw) return null;
-		return typeof raw === 'string' ? JSON.parse(raw) : raw;
+		return await readJsonKey(r, keyBatch(id));
 	} catch {
 		return null;
 	}
 }
 
-async function startBatch(req, res) {
-	const who = await requireCreator(req, res, { action: 'make 3D models' });
-	if (!who) return;
+async function saveBatch(r, record) {
+	record.updated_at = Date.now();
+	await r.set(keyBatch(record.batch_id), JSON.stringify(record), { ex: BATCH_TTL_S });
+}
+
+async function takeLock(r, key, token, waitMs) {
+	const deadline = Date.now() + waitMs;
+	for (;;) {
+		if ((await r.set(key, token, { nx: true, ex: LOCK_TTL_S })) === 'OK') return true;
+		if (Date.now() + LOCK_STEP_MS > deadline) return false;
+		await new Promise((resolve) => setTimeout(resolve, LOCK_STEP_MS));
+	}
+}
+
+async function releaseLock(r, key, token) {
+	try {
+		if ((await r.get(key)) === token) await r.del(key);
+	} catch {
+		/* the lock expires on its own after LOCK_TTL_S */
+	}
+}
+
+// Claim the person's single open-batch slot. A slot naming a batch that has
+// finished or expired is stale and is taken over.
+async function claimOpenSlot(r, owner, batchId) {
+	const key = keyOpen(owner);
+	if ((await r.set(key, batchId, { nx: true, ex: BATCH_TTL_S })) === 'OK') return { ok: true };
+	const holder = await r.get(key);
+	if (holder === batchId) return { ok: true };
+	const other = holder ? await loadBatch(r, holder) : null;
+	if (other && !batchFinished(other.items)) return { ok: false, batchId: holder };
+	await r.set(key, batchId, { ex: BATCH_TTL_S });
+	return { ok: true };
+}
+
+async function freeOpenSlot(r, owner, batchId) {
+	const key = keyOpen(owner);
+	if ((await r.get(key)) === batchId) await r.del(key);
+}
+
+// ── scheduling ───────────────────────────────────────────────
+
+const batchFinished = (items) => items.every((i) => TERMINAL.has(i.status));
+
+function failItem(item, error, message, retryable, now) {
+	Object.assign(item, { status: 'failed', ok: false, error, message, retryable, finished_at: now });
+	delete item.retry_at;
+	delete item.line;
+}
+
+function waitSeconds(data, res) {
+	const stated = Number(data?.retry_after ?? data?.check_again_seconds ?? res?.headers?.get?.('retry-after'));
+	return Math.min(MAX_WAIT_S, Number.isFinite(stated) && stated > 0 ? Math.ceil(stated) : DEFAULT_WAIT_S);
+}
+
+// What one /api/forge submit answer means for the batch.
+export function classifySubmit(status, data) {
+	if (status >= 200 && status < 300) return 'accepted';
+	const error = data?.error || '';
+	if (ALLOWANCE_ERRORS.has(error) || ALLOWANCE_LIMITS.has(data?.limit) || status === 402) return 'allowance';
+	if (status === 429) return data?.queued ? 'line' : 'refused';
+	if (status === 503 && (data?.retry_after != null || error === 'forge_full')) return data?.queued ? 'line' : 'refused';
+	return 'failed';
+}
+
+async function submitItem(base, headers, item, now) {
+	item.attempts = (item.attempts || 0) + 1;
+	item.started_at = now;
+	let res;
+	try {
+		res = await fetch(`${base}/api/forge`, {
+			method: 'POST',
+			headers,
+			body: JSON.stringify(item.body),
+			signal: AbortSignal.timeout(SUBMIT_TIMEOUT_MS),
+		});
+	} catch (err) {
+		const timedOut = err?.name === 'TimeoutError' || err?.name === 'AbortError';
+		failItem(
+			item,
+			timedOut ? 'timeout' : 'provider_error',
+			timedOut ? 'The 3D generator took too long to accept this item. Retry it.' : 'The 3D generator could not be reached. Retry it.',
+			true,
+			now,
+		);
+		return 'failed';
+	}
+	const data = await res.json().catch(() => ({}));
+	const kind = classifySubmit(res.status, data);
+
+	if (kind === 'accepted') {
+		const status = data.status === 'done' || (!data.job_id && data.glb_url) ? 'done' : 'queued';
+		Object.assign(item, {
+			ok: true,
+			status,
+			job_id: data.job_id ?? null,
+			creation_id: data.creation_id ?? null,
+			glb_url: data.glb_url ?? null,
+			path: data.path ?? null,
+			tier: data.tier ?? null,
+			backend: data.backend ?? null,
+		});
+		delete item.error;
+		delete item.message;
+		delete item.retryable;
+		delete item.retry_at;
+		delete item.line;
+		if (status === 'done') item.finished_at = now;
+		return status === 'done' ? 'done' : 'started';
+	}
+
+	if (kind === 'allowance') {
+		failItem(item, 'allowance_reached', allowanceMessage(data), true, now);
+		return 'allowance';
+	}
+
+	if (kind === 'line' || kind === 'refused') {
+		const counter = kind === 'line' ? 'line_waits' : 'refusals';
+		item[counter] = (item[counter] || 0) + 1;
+		const cap = kind === 'line' ? MAX_LINE_WAITS : MAX_REFUSALS;
+		if (item[counter] >= cap) {
+			failItem(
+				item,
+				data.error === 'rate_limited' || data.error === 'forge_queued' ? 'provider_busy' : data.error || 'provider_busy',
+				`${data.message || 'The 3D generator kept turning this item away.'} Gave up after ${item[counter]} tries; retry it later.`,
+				true,
+				now,
+			);
+			return 'failed';
+		}
+		const wait = waitSeconds(data, res);
+		Object.assign(item, {
+			status: 'waiting',
+			retry_at: new Date(now + wait * 1000).toISOString(),
+			message: data.message || `The image step is busy. Trying again in ${wait}s.`,
+		});
+		if (kind === 'line' && data.position != null) {
+			item.line = { position: data.position, ahead: data.ahead ?? null, eta_seconds: data.eta_seconds ?? null };
+		} else {
+			delete item.line;
+		}
+		return 'waiting';
+	}
+
+	failItem(
+		item,
+		data.error || 'generation_failed',
+		data.message || `The 3D generator answered ${res.status} for this item.`,
+		res.status >= 500 || res.status === 408,
+		now,
+	);
+	return 'failed';
+}
+
+function allowanceMessage(data) {
+	const when = data?.reset_at
+		? ` It resets at ${new Date(data.reset_at).toUTCString()}.`
+		: data?.retry_after
+			? ` It frees up in about ${Math.max(1, Math.round(Number(data.retry_after) / 60))} min.`
+			: '';
+	return `Your generation allowance is used up, so this item was not started.${when} Retry it then.`;
+}
+
+function normalizeJobStatus(status) {
+	if (status === 'done' || status === 'failed') return status;
+	if (status === 'error' || status === 'cancelled') return 'failed';
+	return status === 'queued' || status === 'pending' ? 'queued' : 'running';
+}
+
+async function pollActive(base, headers, item, now) {
+	let res;
+	try {
+		res = await fetch(`${base}/api/forge?job=${encodeURIComponent(item.job_id)}`, {
+			headers,
+			signal: AbortSignal.timeout(POLL_TIMEOUT_MS),
+		});
+	} catch {
+		return; // transient: keep the last known status, the next poll asks again
+	}
+	const data = await res.json().catch(() => null);
+	if (res.status === 404 || res.status === 400) {
+		failItem(item, 'job_lost', data?.message || 'The job for this item can no longer be found. Retry it.', true, now);
+		return;
+	}
+	if (!res.ok || !data) return;
+	const status = normalizeJobStatus(data.status);
+	item.status = status;
+	if (data.glb_url) item.glb_url = data.glb_url;
+	if (data.creation_id) item.creation_id = data.creation_id;
+	if (status === 'done') item.finished_at = now;
+	if (status === 'failed') failItem(item, 'generation_failed', data.error || data.message || 'This model failed to generate.', true, now);
+}
+
+// Move the batch forward as far as it can go right now: refresh the item on
+// the GPU, then start the next item in order once nothing of this batch is
+// running and no stated wait is still pending.
+async function advance(base, headers, record) {
+	const now = Date.now();
+	for (const item of record.items) {
+		if (STARTED.has(item.status) && item.job_id) await pollActive(base, headers, item, now);
+	}
+	for (;;) {
+		const active = record.items.filter((i) => STARTED.has(i.status)).length;
+		if (active >= MAX_ACTIVE) return;
+		const next = record.items.find((i) => i.status === 'pending' || i.status === 'waiting');
+		if (!next) return;
+		if (next.status === 'waiting' && Date.parse(next.retry_at) > now) return;
+		const outcome = await submitItem(base, headers, next, now);
+		if (outcome === 'allowance') {
+			for (const rest of record.items) {
+				if (rest.status === 'pending' || rest.status === 'waiting') {
+					failItem(rest, 'allowance_reached', next.message, true, now);
+				}
+			}
+			return;
+		}
+		if (outcome === 'started' || outcome === 'waiting') return;
+	}
+}
+
+// ── view ─────────────────────────────────────────────────────
+
+function summarize(items) {
+	const count = (s) => items.filter((i) => i.status === s).length;
+	return {
+		total: items.length,
+		done: count('done'),
+		failed: count('failed'),
+		cancelled: count('cancelled'),
+		pending: count('pending'),
+		waiting: count('waiting'),
+		active: items.filter((i) => STARTED.has(i.status)).length,
+	};
+}
+
+export function batchStatus(items) {
+	const s = summarize(items);
+	if (batchFinished(items)) {
+		if (s.done === s.total) return 'done';
+		if (s.done > 0) return 'partial';
+		return s.cancelled === s.total ? 'cancelled' : 'failed';
+	}
+	if (s.active) return 'running';
+	if (s.waiting) return 'waiting';
+	return 'queued';
+}
+
+function view(record) {
+	const items = record.items.map(({ body, refusals, line_waits, ...rest }) => rest);
+	return {
+		batch_id: record.batch_id,
+		created_at: new Date(record.created_at).toISOString(),
+		status: batchStatus(record.items),
+		max_active: MAX_ACTIVE,
+		summary: summarize(record.items),
+		items,
+	};
+}
+
+// ── handlers ─────────────────────────────────────────────────
+
+function noQueue(res) {
+	res.setHeader('retry-after', '60');
+	return json(res, 503, {
+		error: 'batch_unavailable',
+		message: 'The batch queue is unavailable right now, so nothing was started. Generate one model at a time, or try the batch again in a minute.',
+		retry_after: 60,
+	});
+}
+
+async function startBatch(req, res, who) {
 	const body = await readJson(req, 64_000).catch(() => null);
 	const rawItems = Array.isArray(body?.items) ? body.items : null;
 	if (!rawItems || !rawItems.length) {
@@ -200,79 +500,230 @@ async function startBatch(req, res) {
 	if (rawItems.length > MAX_ITEMS) {
 		return json(res, 400, {
 			error: 'too_many_items',
-			message: `A batch holds at most ${MAX_ITEMS} items; split into multiple batches.`,
+			message: `A batch holds at most ${MAX_ITEMS} items; split it into more than one batch.`,
 			max_items: MAX_ITEMS,
 		});
 	}
-	for (let i = 0; i < rawItems.length; i++) {
-		if (!rawItems[i] || typeof rawItems[i] !== 'object' || Array.isArray(rawItems[i])) {
-			return json(res, 400, {
-				error: 'invalid_item',
-				message: `items[${i}] must be an object, the same shape as a /api/forge POST body.`,
-			});
-		}
-	}
 
-	const ip = clientIp(req);
-	const { multiplier, concurrency } = await batchConcurrency(req, body);
-	const rl = await limits.forgeBatchSubmit(who.user ? `user:${who.user.id}` : ip, multiplier);
-	if (!rl.success) return rateLimited(res, rl);
+	const checked = localIssues(rawItems);
+	const multiplier = await rateMultiplier(req, body);
+	const owner = ownerKey(who, req);
+	const rl = await limits.forgeBatchSubmit(owner, multiplier);
+	if (!rl.success) return rateLimited(res, rl, 'You have started a lot of batches this hour. Try again later.');
 
-	const base = selfOrigin(req);
-	// Forward the real caller's IP as x-forwarded-for so /api/forge's own
-	// per-IP free-lane limiter and $THREE tier gate attribute to the actual
-	// caller rather than this server's own egress address; forward the
-	// caller's own credential (session cookie or API-key bearer) and tier pass
-	// so the account gate, attribution, and the holder/comp perk this endpoint
-	// already resolved for the concurrency cap also apply inside each item's
-	// own /api/forge submission. Never the internal seed header: a batch
-	// submit is never platform-funded.
-	const forwardHeaders = {
-		'content-type': 'application/json',
-		'x-forwarded-for': ip,
-		...forwardCreatorAuth(req),
-		...(req.headers['x-three-tier-pass'] ? { 'x-three-tier-pass': req.headers['x-three-tier-pass'] } : {}),
-		...(req.headers['x-forge-client'] ? { 'x-forge-client': req.headers['x-forge-client'] } : {}),
-	};
-
-	const items = await runPool(rawItems, concurrency, (item, index) => submitOne(base, forwardHeaders, item, index));
-
-	const batchId = randomUUID();
-	await storeBatch(batchId, { batch_id: batchId, created_at: Date.now(), items });
-
-	return json(res, 200, { batch_id: batchId, status: groupStatus(items), items });
-}
-
-async function pollBatch(req, res, batchId) {
-	const rl = await limits.forgeBatchStatus(clientIp(req));
-	if (!rl.success) return rateLimited(res, rl);
-
-	const record = await loadBatch(batchId);
-	if (!record) {
-		return json(res, 404, {
-			error: 'batch_not_found',
-			message: 'Unknown or expired batch id. Poll each item individually via GET /api/forge?job=<id> instead.',
+	await screenPrompts(rawItems, checked);
+	if (checked.some((row) => row.issues.length)) {
+		return json(res, 400, {
+			error: 'invalid_items',
+			message: 'Some lines need fixing before the batch can start. Nothing was started.',
+			items: checked,
 		});
 	}
 
-	const base = selfOrigin(req);
-	const items = await Promise.all(record.items.map((item) => pollOne(base, item)));
-	const status = groupStatus(items);
-	await storeBatch(batchId, { ...record, items });
+	const r = getRedis();
+	if (!r) return noQueue(res);
 
-	return json(res, 200, { batch_id: batchId, status, items });
+	const batchId = randomUUID();
+	let lockToken = null;
+	try {
+		const slot = await claimOpenSlot(r, owner, batchId);
+		if (!slot.ok) {
+			return json(res, 409, {
+				error: 'batch_in_progress',
+				batch_id: slot.batchId,
+				message: 'You already have a batch running. Let it finish or cancel what has not started, then start another.',
+			});
+		}
+		const record = {
+			batch_id: batchId,
+			owner,
+			created_at: Date.now(),
+			items: rawItems.map((item, index) => ({
+				index,
+				prompt: itemPrompt(item) || null,
+				label: checked[index].label,
+				status: 'pending',
+				body: item,
+			})),
+		};
+		lockToken = randomUUID();
+		await takeLock(r, keyLock(batchId), lockToken, 0);
+		await saveBatch(r, record);
+		await r.set(keyLatest(owner), batchId, { ex: BATCH_TTL_S });
+		await advance(selfOrigin(req), forwardHeaders(req), record);
+		await saveBatch(r, record);
+		if (batchFinished(record.items)) await freeOpenSlot(r, owner, batchId);
+		return json(res, 200, view(record));
+	} catch (err) {
+		console.error(`[forge-batch] queue store failed: ${err?.message || err}`);
+		return noQueue(res);
+	} finally {
+		if (lockToken) await releaseLock(r, keyLock(batchId), lockToken);
+	}
+}
+
+function notFound(res) {
+	return json(res, 404, {
+		error: 'batch_not_found',
+		message: 'This batch is unknown or has expired. Your finished models are still in your creations.',
+	});
+}
+
+// Load the caller's own batch under its lock, let `fn` change it, store it.
+async function withBatch(req, res, who, batchId, fn, { waitMs = LOCK_WAIT_MS, readOnlyWhenBusy = false } = {}) {
+	const r = getRedis();
+	if (!r) return noQueue(res);
+	const owner = ownerKey(who, req);
+	const record = await loadBatch(r, batchId);
+	if (!record || record.owner !== owner) return notFound(res);
+
+	const token = randomUUID();
+	if (!(await takeLock(r, keyLock(batchId), token, waitMs))) {
+		if (readOnlyWhenBusy) return json(res, 200, view(record));
+		res.setHeader('retry-after', '2');
+		return json(res, 409, {
+			error: 'batch_busy',
+			message: 'An item of this batch is starting right now. Try again in a moment.',
+			retry_after: 2,
+		});
+	}
+	try {
+		const fresh = (await loadBatch(r, batchId)) || record;
+		const refusal = await fn(fresh, r, owner);
+		if (refusal) {
+			if (refusal.headers) for (const [k, v] of Object.entries(refusal.headers)) res.setHeader(k, v);
+			return json(res, refusal.status, refusal.body);
+		}
+		await saveBatch(r, fresh);
+		if (batchFinished(fresh.items)) await freeOpenSlot(r, owner, batchId);
+		return json(res, 200, view(fresh));
+	} finally {
+		await releaseLock(r, keyLock(batchId), token);
+	}
+}
+
+async function pollBatch(req, res, who, batchId) {
+	const rl = await limits.forgeBatchStatus(ownerKey(who, req));
+	if (!rl.success) return rateLimited(res, rl);
+	// Another poll already holds the lock and is moving the batch forward: answer
+	// with the stored state instead of waiting on it.
+	return withBatch(
+		req,
+		res,
+		who,
+		batchId,
+		async (record) => {
+			if (!batchFinished(record.items)) await advance(selfOrigin(req), forwardHeaders(req), record);
+		},
+		{ waitMs: 0, readOnlyWhenBusy: true },
+	);
+}
+
+async function latestBatch(req, res, who) {
+	const r = getRedis();
+	if (!r) return noQueue(res);
+	const owner = ownerKey(who, req);
+	const batchId = await r.get(keyLatest(owner)).catch(() => null);
+	if (!batchId) {
+		return json(res, 404, { error: 'no_recent_batch', message: 'No batch in the last 24 hours.' });
+	}
+	return pollBatch(req, res, who, batchId);
+}
+
+// A refusal from inside withBatch: answered without storing the batch.
+const refuse = (status, body) => ({ status, body });
+
+function itemIndex(url, record) {
+	const raw = url.searchParams.get('item');
+	if (raw == null || raw === '') return null;
+	const n = Number(raw);
+	return Number.isInteger(n) && n >= 0 && n < record.items.length ? n : -1;
+}
+
+async function cancelItems(req, res, who, batchId, url) {
+	return withBatch(req, res, who, batchId, async (record) => {
+		const idx = itemIndex(url, record);
+		if (idx === -1) return refuse(400, { error: 'invalid_item', message: 'No such item in this batch.' });
+		const cancellable = (i) => i.status === 'pending' || i.status === 'waiting';
+		const now = Date.now();
+		const cancel = (i) => {
+			Object.assign(i, { status: 'cancelled', finished_at: now });
+			delete i.retry_at;
+			delete i.line;
+			delete i.message;
+		};
+		if (idx != null) {
+			const item = record.items[idx];
+			if (!cancellable(item)) {
+				return refuse(409, {
+					error: 'not_cancellable',
+					message:
+						STARTED.has(item.status)
+							? 'This item is already on the GPU and will finish. Only items that have not started can be cancelled.'
+							: `This item is already ${item.status}.`,
+				});
+			}
+			cancel(item);
+		} else {
+			record.items.filter(cancellable).forEach(cancel);
+		}
+		return null;
+	});
+}
+
+async function retryItem(req, res, who, batchId, url) {
+	return withBatch(req, res, who, batchId, async (record, r, owner) => {
+		const idx = itemIndex(url, record);
+		if (idx == null || idx === -1) return refuse(400, { error: 'invalid_item', message: 'Pass &item=<n> to retry one item.' });
+		const item = record.items[idx];
+		if (item.status !== 'failed' || !item.retryable) {
+			return refuse(409, {
+				error: 'not_retryable',
+				message:
+					item.status === 'failed'
+						? 'This item cannot succeed as it is. Fix the request and start a new batch.'
+						: `This item is ${item.status}; only a failed item can be retried.`,
+			});
+		}
+		const slot = await claimOpenSlot(r, owner, batchId);
+		if (!slot.ok) {
+			return refuse(409, {
+				error: 'batch_in_progress',
+				batch_id: slot.batchId,
+				message: 'Another batch of yours is running. Retry this item when it has finished.',
+			});
+		}
+		for (const k of ['error', 'message', 'retryable', 'retry_at', 'line', 'job_id', 'glb_url', 'finished_at', 'refusals', 'line_waits']) {
+			delete item[k];
+		}
+		Object.assign(item, { status: 'pending', ok: true });
+		await advance(selfOrigin(req), forwardHeaders(req), record);
+		return null;
+	});
 }
 
 export default wrap(async (req, res) => {
 	if (cors(req, res, { methods: 'GET,POST,OPTIONS' })) return;
 	if (!method(req, res, ['GET', 'POST'])) return;
 
-	if (req.method === 'POST') return startBatch(req, res);
+	const who = await requireCreator(req, res, { action: 'make 3D models' });
+	if (!who) return;
 
 	const url = new URL(req.url, 'http://localhost');
 	const batchId = (url.searchParams.get('batch') || '').trim();
-	if (!batchId) {
-		return json(res, 400, { error: 'missing_batch', message: 'Pass ?batch=<id> to poll a batch.' });
+	const action = (url.searchParams.get('action') || '').trim();
+
+	if (req.method === 'POST') {
+		if (!action) return startBatch(req, res, who);
+		if (!batchId) return json(res, 400, { error: 'missing_batch', message: 'Pass ?batch=<id> with an action.' });
+		if (action === 'cancel') return cancelItems(req, res, who, batchId, url);
+		if (action === 'retry') return retryItem(req, res, who, batchId, url);
+		return json(res, 400, { error: 'invalid_action', message: 'action must be cancel or retry.' });
 	}
-	return pollBatch(req, res, batchId);
+
+	if (url.searchParams.get('latest')) return latestBatch(req, res, who);
+	if (!batchId) {
+		return json(res, 400, { error: 'missing_batch', message: 'Pass ?batch=<id> to poll a batch, or ?latest=1 for your most recent one.' });
+	}
+	return pollBatch(req, res, who, batchId);
 });
