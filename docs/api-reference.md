@@ -2396,11 +2396,15 @@ GET /api/ar?src=<glbUrl>&title=<label>&kind=<avatar?>
 Public, keyless. The device-aware place-in-your-room lane behind every `arUrl`
 the 3D endpoints return, and the same one the `/forge` and `/ar` pages use:
 
-- **Android** → `302` straight into Google Scene Viewer (ARCore `intent://`
-  URL with the GLB as the source and a browser fallback).
-- **iOS** → an HTML launch page; "View in your space" enters Apple Quick Look
-  (the GLB converts to USDZ in-page via the three.js `USDZExporter`).
-- **Desktop** → the same page, falling back to the interactive WebGL viewer.
+- **Every device** gets a `200` interstitial (share-card meta plus a redirect)
+  into the `/ar/view` launch page. Android is never `302`ed into a Scene
+  Viewer `intent://`: Chrome blocks an intent reached by redirect or without a
+  tap, which is how a scanned QR code arrives.
+- **Android** → on `/ar/view`, a tap opens WebXR or Google Scene Viewer
+  (through the Google app). A Forge `.web.glb` is swapped for its full `.glb`.
+- **iOS** → on `/ar/view`, the GLB converts to a floor-grounded USDZ on the
+  device (three.js `USDZExporter`) and "Place in your space" opens Quick Look.
+- **Desktop** → the same page shows a QR code that opens it on a phone.
 
 `src` must be a public `https` GLB/glTF URL; `title` (optional, ≤120 chars)
 labels the page; `kind=avatar` marks a rigged agent body and adds the
@@ -2694,7 +2698,7 @@ only.
 ```
 GET /api/slicer/<uuid>/model.stl          → binary STL, auto-sized
 GET /api/slicer/<uuid>/model.3mf          → 3MF package with colour
-GET /api/slicer/<uuid>/<N>mm/model.stl    → longest edge exactly N mm (5 to 500)
+GET /api/slicer/<uuid>/<N>mm/model.stl    → longest edge exactly N mm (5 to 500, at most one decimal: 50.8mm)
 GET /api/slicer/<uuid>/<N>mm/model.3mf
 GET /api/slicer/<uuid>/[<N>mm/]<K>color/model.3mf        → K filaments, auto colors (K = 2 to 8)
 GET /api/slicer/<uuid>/[<N>mm/]<hex>-<hex>[-…]/model.3mf → snapped to 2 to 8 spool colors, in slot order
@@ -2719,7 +2723,9 @@ The file is print-ready, not just converted: rotated from glTF's Y-up to the
 slicer's Z-up, in millimetres, resting on the bed at Z = 0 and centred on the
 plate. A model whose real size is 10 to 250 mm keeps it (`x-slicer-scale:
 real`); anything else is scaled to a 100 mm longest edge (`auto`); a `<N>mm`
-segment sets the longest edge exactly (`requested`). Geometry comes from the
+segment sets the longest edge exactly (`requested`). `N` may carry one
+decimal place, so a size picked in inches survives the URL (2 in is
+`50.8mm`); the file name then reads `-50.8mm`. Geometry comes from the
 same loader and exporters as the Materialize print API, capped at 1.5 million
 triangles.
 

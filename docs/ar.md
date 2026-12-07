@@ -22,7 +22,7 @@ three.ws selects the right AR method automatically based on the device and brows
 | **Android Scene Viewer** | Android Chrome | ARCore intent URL | ARCore (auto-prompts) |
 | **WebXR immersive-ar** | Chrome on Android, Safari 15.4+ | `navigator.xr` session | No |
 
-**Selection order:** the AR surfaces configure model-viewer with `ar-modes="webxr scene-viewer quick-look"`, so the first mode the device actually supports wins: WebXR where available (Android Chrome with ARCore), then Scene Viewer, then Quick Look. On iOS Safari, WebXR is off by default, so Quick Look is what fires in practice. WebXR is the only method that keeps the agent live in-page. The `/api/ar` launcher additionally 302-redirects plain Android model requests straight into the Scene Viewer intent (avatars get the launch page instead, so the living `/irl` path stays visible).
+**Selection order:** the AR surfaces configure model-viewer with `ar-modes="webxr scene-viewer quick-look"`, so the first mode the device actually supports wins: WebXR where available (Android Chrome with ARCore), then Scene Viewer, then Quick Look. On iOS Safari, WebXR is off by default, so Quick Look is what fires in practice. WebXR is the only method that keeps the agent live in-page. The `/api/ar` launcher sends every device, Android included, to the `/ar/view` launch page: Chrome refuses to open an `intent://` URL that was reached by a redirect or without a tap, which is exactly how a scanned QR code arrives, so Android launches Scene Viewer from the page's button.
 
 ---
 
@@ -54,7 +54,7 @@ You do not add an attribute to enable AR; you link to (or embed) one of the AR s
 | AR Forge | `/ar` | Generate a model from a prompt and place it immediately |
 | Living-agent AR | `/irl?avatar=<glbUrl>` | A rigged avatar that walks and talks in your room (WebXR) |
 
-The avatar AR page (`/avatars/<id>/ar`, `/agents/<id>/ar`) renders the model in the `<agent-3d ar ar-modes="webxr scene-viewer quick-look" ar-placement="floor">` element, which owns AR end to end and loads no third-party viewer CDN. `/ar/view` (the page `/api/ar` redirects to) renders it in Google's `<model-viewer>` element with the same `ar ar-modes` attributes. Either way one page covers Quick Look, Scene Viewer, and WebXR. The **Place in your space** button appears only when the device exposes a usable AR mode (model-viewer's `canActivateAR`); on desktop the page shows a QR code handoff instead. `/api/ar` itself renders no 3D: it is a server-side router that either 302s into a Scene Viewer intent (plain Android) or serves a tiny Open-Graph interstitial that hands off to `/ar/view` (see [the launcher section](#one-tap-ar-for-any-glb--get-apiar--export_ar)).
+The avatar AR page (`/avatars/<id>/ar`, `/agents/<id>/ar`) renders the model in the `<agent-3d ar ar-modes="webxr scene-viewer quick-look" ar-placement="floor">` element, which owns AR end to end and loads no third-party viewer CDN. `/ar/view` (the page `/api/ar` redirects to) renders it in Google's `<model-viewer>` element with the same `ar ar-modes` attributes. Either way one page covers Quick Look, Scene Viewer, and WebXR. The **Place in your space** button appears only when the device exposes a usable AR mode (model-viewer's `canActivateAR`); on desktop the page shows a QR code handoff instead. `/api/ar` itself renders no 3D: it serves every device a tiny Open-Graph interstitial that hands off to `/ar/view` (see [the launcher section](#one-tap-ar-for-any-glb--get-apiar--export_ar)).
 
 ### Allow XR in iframes
 
@@ -232,7 +232,7 @@ Poor AR performance almost always traces to model size or geometry complexity. A
 | Target | Size | Polygons | Textures |
 |--------|------|----------|---------|
 | Quick Look (iOS) | < 15 MB | < 100k tris | 1024 × 1024 max |
-| Scene Viewer (Android) | < 20 MB | < 200k tris | 2048 × 2048 max |
+| Scene Viewer (Android) | < 10 MB recommended, 15 MB hard limit | < 200k tris | 2048 × 2048 max |
 | WebXR | < 50 MB | < 500k tris | 2048 × 2048 max |
 
 **Optimization tools:**
@@ -427,10 +427,10 @@ The endpoint branches on the request's **User-Agent**, server-side:
 | Device | What happens |
 |---|---|
 | **iOS** (iPhone/iPad) | An Open-Graph interstitial that hands off to the `/ar/view` launch page → Apple **Quick Look**. That page converts the GLB to a real USDZ on the device with three.js `USDZExporter` and sets it as model-viewer's `ios-src`; `<model-viewer>` does **not** do that conversion itself, which is why the launcher redirects to a Vite-bundled page instead of writing HTML inline. No server USD tooling. |
-| **Android** | `302` → Google **Scene Viewer** ARCore intent (the GLB is the source), with a browser fallback to the WebGL viewer. |
+| **Android** | The same interstitial into `/ar/view`, where a tap opens WebXR or Google **Scene Viewer** (through the Google app, which falls back to a 3D view on phones without ARCore). Never a redirect into the intent: Chrome blocks an `intent://` reached that way. A Forge `.web.glb` display copy is swapped for its full `.glb`, because Scene Viewer cannot decode meshopt. |
 | **Desktop** | The same interstitial into the `/ar/view` launch page, which falls back to the interactive **WebGL** viewer (no AR hardware). |
 
-**`kind=avatar`: the living-agent lane.** AR on three.ws is not a prop viewer; it is how agents cross into physical space. When the GLB is a rigged avatar (an agent's body), add `kind=avatar`: the launch page then leads with a **Bring it to life** handoff into [`/irl?avatar=<glbUrl>`](/irl), where the avatar walks, animates, and talks with the user through their camera in their real room. Static placement stays available alongside it, and Android serves the launch page instead of the blind Scene Viewer redirect so the living path is always visible.
+**`kind=avatar`: the living-agent lane.** AR on three.ws is not a prop viewer; it is how agents cross into physical space. When the GLB is a rigged avatar (an agent's body), add `kind=avatar`: the launch page then leads with a **Bring it to life** handoff into [`/irl?avatar=<glbUrl>`](/irl), where the avatar walks, animates, and talks with the user through their camera in their real room. Static placement stays available alongside it, on every device.
 
 Bad input (non-https, non-GLB, missing) returns a clean, designed error page — never a crash.
 
