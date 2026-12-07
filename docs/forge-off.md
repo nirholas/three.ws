@@ -109,7 +109,7 @@ that pipeline's strongest tier was starved; voting + the weekly crown feed it.
 | Vote endpoint | [api/forge-vote.js](../api/forge-vote.js) |
 | Board read | [api/forge-gallery.js](../api/forge-gallery.js) (`scope=community`) |
 | Weekly crowning cron | [api/cron/forge-off-crown.js](../api/cron/forge-off-crown.js) (`7 0 * * 1`) |
-| UI (vote button, Fresh/Top toggle) | [src/forge-showcase.js](../src/forge-showcase.js) and its `/forge-studio` twin [src/forge-studio/forge-showcase.js](../src/forge-studio/forge-showcase.js) |
+| UI (vote button, Fresh/Top toggle) | [src/forge-showcase.js](../src/forge-showcase.js), loaded by both `/forge` and `/forge-studio` |
 | Schema | [migration 20260625120000_forge_board.sql](../api/_lib/migrations/20260625120000_forge_board.sql): `forge_votes`, `forge_creations.vote_count`, `forge_board_winners` |
 
 A creator deleting their own creation (`DELETE /api/forge-creation?id=`, the
