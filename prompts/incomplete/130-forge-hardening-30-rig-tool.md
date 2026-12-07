@@ -4,6 +4,8 @@
 
 **Priority:** P1. **Area:** tools: auto-rig. **Dev port:** 4130. **Written:** 2026-11-26, from live production testing of Forge that day. Status claims rot, which is why Step 0 re-measures before you change anything.
 
+**Status (2026-12-07):** Everything in code is done and committed locally: Rig reads a model's subject from the head noun of its prompt (people holding props go to the human rigger, animals and figurines to the creature rigger, objects are refused with a named 422 before any worker call), and a rig worker that Google's front end refuses now answers 503 rig_offline with no Retry, pauses the rig lane for 30 minutes and gives the allowance back. What remains is owner-only: both rig workers (model-rig and model-rig-nonhuman) answer Google front-end 404s because their ingress is internal-only in the old project since the 2026-12-05 turn-off, so no rig can succeed in production. Re-open their ingress (or point GCP_UNIRIG_URL at a reachable rig service), deploy, then run one humanoid and one creature rig live to prove the success path and the rigged-result validation, and archive this file.
+
 ## Operating clause (binding)
 
 - Read `CLAUDE.md` at the repo root before anything else. It overrides this file wherever they disagree.
