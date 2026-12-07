@@ -142,7 +142,8 @@
 				display: none;
 			}
 
-			.msg {
+			.msg,
+			.msg-load {
 				position: fixed;
 				inset: 0;
 				z-index: 2;
@@ -155,32 +156,72 @@
 				text-align: center;
 				color: rgba(255, 255, 255, 0.62);
 			}
-			.msg h1 {
+			.msg h1,
+			.msg-load h1 {
 				margin: 0;
 				font-size: 16px;
 				font-weight: 600;
 				color: rgba(255, 255, 255, 0.9);
 			}
-			.msg p {
+			.msg p,
+			.msg-load p {
 				margin: 0;
 				font-size: 13.5px;
 				line-height: 1.5;
 				max-width: 38ch;
 			}
-			.msg a {
+			.msg a,
+			.msg-load a {
 				color: #6ee7b7;
 				text-decoration: none;
 			}
-			.msg a:hover {
+			.msg a:hover,
+			.msg-load a:hover {
 				text-decoration: underline;
 			}
-			body[data-state='error'] #stage {
+			body[data-state='error'] #stage,
+			body[data-state='load-error'] #stage {
 				display: none;
 			}
-			body[data-state='error'] .msg {
+			/* One message per failure: no model URL at all, or a file that would not load. */
+			body[data-state='error'] .msg-missing,
+			body[data-state='load-error'] .msg-load {
 				display: flex;
 			}
-			body[data-state='error'] {
+			.msg-actions {
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: center;
+				align-items: center;
+				gap: 8px 14px;
+				margin-top: 4px;
+			}
+			.msg-load button {
+				font: inherit;
+				font-size: 13px;
+				font-weight: 600;
+				color: #0b0b0f;
+				background: #6ee7b7;
+				border: 0;
+				border-radius: 999px;
+				padding: 7px 14px;
+				cursor: pointer;
+				transition: background 0.15s ease;
+			}
+			.msg-load button:hover {
+				background: #a7f3d0;
+			}
+			.msg-load button:active {
+				transform: translateY(1px);
+			}
+			.msg-load button:focus-visible,
+			.msg a:focus-visible,
+			.msg-load a:focus-visible {
+				outline: 2px solid #6ee7b7;
+				outline-offset: 2px;
+			}
+			body[data-state='error'],
+			body[data-state='load-error'] {
 				background: radial-gradient(120% 120% at 50% 0%, #15151c 0%, #0b0b0f 70%);
 			}
 		</style>
@@ -220,13 +261,22 @@
 			Forged on three.ws
 		</a>
 
-		<div class="msg">
+		<div class="msg msg-missing">
 			<h1 data-i18n="forge_embed.no_model_to_show">No model to show</h1>
 			<p data-i18n-html="forge_embed.this_embed_is_missing_its_model_url">
 				This embed is missing its model URL. Generate one at
 				<a href="https://three.ws/forge" target="_blank" rel="noopener">three.ws/forge</a>
 				and copy the embed code from the result.
 			</p>
+		</div>
+
+		<div class="msg-load" role="alert">
+			<h1>This model didn't load</h1>
+			<p>Its file could not be read. The connection may have dropped, or the file was moved.</p>
+			<div class="msg-actions">
+				<button type="button" id="reload-model">Try again</button>
+				<a id="make-own" href="https://three.ws/forge" target="_blank" rel="noopener">Make your own on three.ws</a>
+			</div>
 		</div>
 
 		<script>
@@ -297,15 +347,27 @@
 				// Carry the prompt through to the "Forge your own" link so a click
 				// from an embed lands on the same idea, ready to remix.
 				if (title) {
+					var forgeHref = 'https://three.ws/forge?prompt=' + encodeURIComponent(title);
 					var brand = document.getElementById('brand');
-					if (brand) {
-						brand.href = 'https://three.ws/forge?prompt=' + encodeURIComponent(title);
-					}
+					if (brand) brand.href = forgeHref;
+					var makeOwn = document.getElementById('make-own');
+					if (makeOwn) makeOwn.href = forgeHref;
 				}
 
+				// model-viewer fires 'error' when the file cannot be fetched or
+				// parsed. That is not a missing URL: say what happened and offer
+				// the one fix a visitor has, loading it again.
 				mv.addEventListener('error', function () {
-					document.body.setAttribute('data-state', 'error');
+					document.body.setAttribute('data-state', 'load-error');
 				});
+				var reload = document.getElementById('reload-model');
+				if (reload) {
+					reload.addEventListener('click', function () {
+						document.body.setAttribute('data-state', 'ok');
+						mv.removeAttribute('src');
+						mv.setAttribute('src', src);
+					});
+				}
 
 				// One-tap AR: reveal the launcher only where AR can actually run,
 				// and trigger it from the user's tap (AR needs a gesture).
