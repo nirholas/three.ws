@@ -45,7 +45,7 @@ The embed never shows the site's cookie banner when it runs inside someone else'
 - **Scan to see it in your room.** A QR code that opens the model in AR (Scene Viewer on Android, Quick Look on iPhone) with no app, or opens the model page instead. Download it as SVG for print.
 - **Wallpaper.** A PNG at the exact resolution of iPhone Pro Max, iPhone Pro, iPhone, Pixel, Galaxy S, a 4K desktop or a 1440p desktop. Phone wallpapers leave the top third clear for the lock-screen clock. The model is framed by its real projected bounding box, so tall and wide models both fill the frame properly.
 - **Sticker pack.** Four transparent 512×512 stickers from four angles, as WebP under 100 KB each (PNG where the browser cannot encode WebP), sized for WhatsApp and Telegram. Download them one at a time or as a zip.
-- **iPhone and iPad file (USDZ).** Opens in Quick Look from Files, Messages, Mail and Notes, and drops into Keynote and Reality Composer. Pay-to-keep gated.
+- **iPhone and iPad file (USDZ).** Opens in Quick Look from Files, Messages, Mail and Notes, and drops into Keynote and Reality Composer Pro. Pay-to-keep gated.
 
 ## Apps and docs
 
@@ -58,7 +58,7 @@ The embed never shows the site's cookie banner when it runs inside someone else'
 ## Games and print
 
 - **The model file.** The GLB with its PBR textures (pay-to-keep gated), plus a **Minecraft: Bedrock** export.
-- **Engine guides.** Import steps for Unity (and VRChat through it), Unreal Engine 5, Godot 4, Blender, Roblox Studio, Snapchat Lens Studio, and Reality Composer or Keynote.
+- **Engine guides.** Import steps for Unity (and VRChat through it), Unreal Engine 5, Godot 4, Blender, Roblox Studio, Snapchat Lens Studio, and Keynote or Reality Composer Pro.
 - **3D print it.** Print-ready STL or 3MF, Z-up and in millimetres, or sent straight to your slicer.
 
 ## For developers

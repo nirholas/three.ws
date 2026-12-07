@@ -308,4 +308,17 @@ describe('apps and docs', () => {
 		expect(new Set(ENGINES.map((e) => e.id)).size).toBe(ENGINES.length);
 		for (const e of ENGINES) expect(e.steps.length).toBeGreaterThanOrEqual(2);
 	});
+
+	// Checked against each vendor's import docs on 2026-12-07.
+	it('matches how each engine imports today', () => {
+		const steps = (id) => ENGINES.find((e) => e.id === id).steps.join(' ');
+		expect(steps('unity')).toContain('com.unity.cloud.gltfast');
+		// Roblox's 3D Importer makes a Model holding one MeshPart per primitive.
+		expect(steps('roblox')).toMatch(/as a Model/);
+		expect(steps('roblox')).not.toMatch(/lands as a MeshPart/);
+		// Classic Reality Composer no longer ships for macOS; Reality Composer Pro replaced it.
+		const apple = ENGINES.find((e) => e.id === 'reality');
+		expect(apple.name).toMatch(/Reality Composer Pro/);
+		expect(steps('reality')).not.toMatch(/Reality Composer: Import/);
+	});
 });

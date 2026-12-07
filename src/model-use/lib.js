@@ -406,7 +406,7 @@ export const ENGINES = Object.freeze([
 	{ id: 'unreal', name: 'Unreal Engine 5', steps: ['Content Browser, Import, choose the .glb (the built-in Interchange glTF importer).', 'Keep "Import Materials" on to bring the PBR textures.', 'Drop the static mesh into the level.'] },
 	{ id: 'godot', name: 'Godot 4', steps: ['Copy the .glb into your project folder.', 'Godot imports it as a scene; drag it into the tree.'] },
 	{ id: 'blender', name: 'Blender', steps: ['File, Import, glTF 2.0 (.glb/.gltf).', 'Materials arrive as Principled BSDF with their textures.'] },
-	{ id: 'roblox', name: 'Roblox Studio', steps: ['File, Import 3D, choose the .glb.', 'Check the preview, then Import; it lands as a MeshPart in the Workspace.'] },
+	{ id: 'roblox', name: 'Roblox Studio', steps: ['File, Import 3D, choose the .glb.', 'Check the preview, then Import; it lands in the Workspace as a Model holding MeshParts (turn on Merge Meshes for a single MeshPart).'] },
 	{ id: 'lens-studio', name: 'Snapchat Lens Studio', steps: ['Asset Browser, Import, choose the .glb.', 'Drag it under a World or Face tracker to put it in a Lens.'] },
-	{ id: 'reality', name: 'Reality Composer / Keynote', steps: ['Download the USDZ from the Phone section.', 'Keynote: Insert, Choose, pick the .usdz (it rotates live in the slide). Reality Composer: Import.'] },
+	{ id: 'reality', name: 'Keynote / Reality Composer Pro', steps: ['Download the USDZ from the Phone section.', 'Keynote: drag the .usdz onto a slide, or Insert, Choose (it rotates live in the slide).', 'Reality Composer Pro: drag the .usdz into the Project Browser, then into the scene.'] },
 ]);

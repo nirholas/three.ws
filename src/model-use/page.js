@@ -723,7 +723,7 @@ function renderPhone(panel) {
 				</details>
 			</article>
 			<article class="mu-card">
-				<header class="mu-card-head"><h2>iPhone and iPad file (USDZ)</h2><p>Opens in Quick Look from Files, Messages, Mail and Notes, and drops into Keynote and Reality Composer.</p></header>
+				<header class="mu-card-head"><h2>iPhone and iPad file (USDZ)</h2><p>Opens in Quick Look from Files, Messages, Mail and Notes, and drops into Keynote and Reality Composer Pro.</p></header>
 				<button type="button" class="mu-btn mu-btn--primary mu-btn--wide" id="mu-usdz-go">Download USDZ</button>
 				<p class="mu-hint">Converted from the model in your browser. Large models take a few seconds.</p>
 				<div class="mu-output" id="mu-usdz-out"></div>

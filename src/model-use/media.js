@@ -369,7 +369,7 @@ export async function qrSvgBlob(url) {
 // ── USDZ ────────────────────────────────────────────────────────────────────
 
 /**
- * USDZ for iPhone Quick Look, Keynote and Reality Composer, converted from the
+ * USDZ for iPhone Quick Look, Keynote and Reality Composer Pro, converted from the
  * GLB in the browser by the platform's exporter (src/usdz-pipeline.js).
  */
 export async function buildUsdz(glbUrl) {
