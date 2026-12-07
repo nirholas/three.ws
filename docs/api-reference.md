@@ -2013,10 +2013,14 @@ the paid [x402 forge tiers](#x402-paid-endpoints--sign-in-with-x-siwx).
 POST /api/v1/ai/text-to-3d
 ```
 
-Public, CORS-open, no auth. Free with a per-IP quota of **10 generations/day**
-(the GPU quota is real). Above the quota the endpoint returns `429` with
-`X-RateLimit-Reset` and a pointer to the paid forge tiers — it never paywalls
-silently.
+Free, but it needs a three.ws account: send a free API key as
+`Authorization: Bearer <key>` (make one at `/dashboard/api-keys`) or call it
+from a signed-in session. An anonymous call gets `401 sign_in_required` with
+`sign_in_url` and `api_keys_url`. Each account gets **10 generations/day** (the
+GPU quota is real). Above the quota the endpoint returns `429` with
+`Retry-After` and `X-RateLimit-Reset` set to the same number of seconds as
+`retry_after` in the body, plus a pointer to the paid forge tiers. It never
+paywalls silently.
 
 **Request body**
 
@@ -2097,6 +2101,7 @@ with an explicit `backend` instead of dead-ending.
 
 ```bash
 curl -s -X POST https://three.ws/api/v1/ai/text-to-3d \
+  -H "authorization: Bearer $THREEWS_API_KEY" \
   -H 'content-type: application/json' \
   -d '{"prompt":"a small ceramic robot figurine"}'
 ```
@@ -2106,9 +2111,11 @@ curl -s -X POST https://three.ws/api/v1/ai/text-to-3d \
 | Status      | Code                          | Meaning                                                                                    |
 | ----------- | ----------------------------- | ------------------------------------------------------------------------------------------ |
 | `400`       | `validation_error`            | `prompt` missing, shorter than 3 chars, or over 1000                                       |
-| `429`       | `quota_exceeded`              | Daily free quota spent; see `X-RateLimit-Reset` and `upgrade.endpoint` (`/api/x402/forge`) |
-| `503`       | `not_configured`              | The NVIDIA NIM lane isn't configured on this deployment (`NVIDIA_API_KEY`)                 |
-| `502`/`504` | `lane_error` / `lane_timeout` | The generation lane failed or timed out — retry                                            |
+| `401`       | `sign_in_required`            | No API key or session; the body carries `sign_in_url` and `api_keys_url`                   |
+| `429`       | `quota_exceeded`              | Daily free quota spent; see `Retry-After`, `X-RateLimit-Reset` and `upgrade.endpoint`      |
+| `429`       | `rate_limited`                | The free lane is busy right now; wait `Retry-After` seconds (also `retry_after` in body)   |
+| `503`       | `not_configured`              | The NVIDIA NIM lane isn't configured on this deployment                                    |
+| `502`/`504` | `lane_error` / `lane_timeout` | The generation lane failed or timed out; retry. The body never carries upstream internals  |
 
 ### Text→3D (ChatGPT Actions surface)
 
@@ -2121,7 +2128,7 @@ Public, CORS-open, no auth. The REST contract behind the **"three.ws 3D Studio"*
 custom GPT (its OpenAPI Actions schema lives at
 `prompts/store-submissions/_generated/openai-actions.yaml`). It is a thin shaper
 over the same free Microsoft TRELLIS draft lane (NVIDIA NIM first, our own GPU worker as the fallback) as `/api/v1/ai/text-to-3d` (same
-per-IP quota buckets, no extra capacity), with two store-specific rules:
+free lane, no extra capacity), with two store-specific rules:
 responses carry only model URLs and job state (no upsell block, no pricing
 paths, no internal identifiers), and every prompt passes an age-13+
 content-safety gate before any GPU work starts.

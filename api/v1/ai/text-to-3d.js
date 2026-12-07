@@ -35,14 +35,14 @@ export { shapeResult } from './_text-to-3d-lane.js';
 // The NVIDIA NIM lane can't serve without its key. Throw the platform's canonical
 // missing-env error so the gateway's `wrap` renders the standard 503
 // not_configured envelope and names the exact var to the operator (logs + ops
-// alert) — which secrets are unset is operator information, never leaked to the
+// alert). Which secrets are unset is operator information, never leaked to the
 // client (see api/_lib/http.js `wrap`).
 function throwNotConfigured() {
 	throw new Error('Missing required env var: NVIDIA_API_KEY');
 }
 
 // Map a startForge lane failure to an honest boundary error. The buyer/user is
-// never left with a silent failure — every code has a designed status + message.
+// never left with a silent failure: every code has a designed status + message.
 function failFromLane(err, res) {
 	const code = err?.code;
 	if (code === SIGN_IN_REQUIRED) {
@@ -50,17 +50,30 @@ function failFromLane(err, res) {
 		return true;
 	}
 	if (code === 'not_configured') {
-		// The nvidia backend's not_configured is precisely a missing NVIDIA env —
+		// The nvidia backend's not_configured is precisely a missing NVIDIA env, so
 		// route it through the same canonical 503 not_configured path.
 		throwNotConfigured();
 	}
 	if (code === 'busy') {
-		fail(429, 'rate_limited', err.message || 'The free text→3D lane is momentarily busy — try again shortly.');
+		// A 429 always tells the caller when to come back, in the header and the
+		// body alike, so a client that reads either one waits the same time.
+		const n = Math.round(Number(err.retryAfter));
+		const wait = n > 0 ? n : 10;
+		res.setHeader('Retry-After', String(wait));
+		json(res, 429, {
+			error: 'rate_limited',
+			error_description: `The free text→3D lane is busy. Try again in ${wait}s.`,
+			retry_after: wait,
+		});
+		return true;
 	}
 	if (code === 'timeout') {
-		fail(504, 'lane_timeout', err.message || 'The text→3D lane took too long to accept the job — try again.');
+		fail(504, 'lane_timeout', 'The text→3D lane took too long to accept the job. Try again.');
 	}
-	fail(502, 'lane_error', err?.message || 'The text→3D lane failed to accept the job.');
+	// The lane's own wording can carry a socket address or an env var name, so it
+	// goes to the operator log and the caller gets a fixed sentence.
+	console.warn('[v1.ai.text_to_3d] lane failed:', code || 'unknown', err?.message || err);
+	fail(502, 'lane_error', 'The text→3D lane failed to accept the job. Try again shortly.');
 }
 
 // The gateway envelope ({ error, error_description }) carrying the same

@@ -54,7 +54,7 @@ export function resetSeconds(rl, now) {
 export function quotaBody(rl, resetSec) {
 	return {
 		error: 'quota_exceeded',
-		error_description: `Free text→3D is capped at ${DAILY_QUOTA} generations per day per IP. Your quota resets in ${resetSec}s.`,
+		error_description: `Free text→3D is capped at ${DAILY_QUOTA} generations per day per account. Your quota resets in ${resetSec}s.`,
 		retry_after: resetSec,
 		reset_seconds: resetSec,
 		quota: { limit: rl?.limit ?? DAILY_QUOTA, window: '24h' },

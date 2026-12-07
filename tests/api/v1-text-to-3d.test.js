@@ -285,3 +285,40 @@ describe('POST /api/v1/ai/text-to-3d — response contract', () => {
 		expect(body.data.viewer_url).toBeNull();
 	});
 });
+
+describe('POST /api/v1/ai/text-to-3d: honest throttles and no leaked internals', () => {
+	it('names the per-account quota (the limiter key) and makes Retry-After equal the body value', async () => {
+		process.env.NVIDIA_API_KEY = 'nvapi-test';
+		quotaOk = false;
+		quotaResult = { success: false, limit: 10, remaining: 0, reset: Date.now() + 120_000 };
+		globalThis.fetch = vi.fn();
+		const { res, body } = await dispatch(makeReq({ body: { prompt: 'a small ceramic robot figurine' } }), makeRes());
+		expect(res.statusCode).toBe(429);
+		expect(body.error_description).not.toMatch(/\bIP\b/);
+		expect(body.error_description).toMatch(/per account/);
+		expect(Number(res.getHeader('retry-after'))).toBe(body.retry_after);
+	});
+
+	it('gives a busy lane 429 a Retry-After header equal to retry_after in the body', async () => {
+		process.env.NVIDIA_API_KEY = 'nvapi-test';
+		globalThis.fetch = vi.fn(async () => jsonResponse({ error: 'rate_limited', message: 'busy', retry_after: 17 }, { status: 429 }));
+		const { res, body } = await dispatch(makeReq({ body: { prompt: 'a small ceramic robot figurine' } }), makeRes());
+		expect(res.statusCode).toBe(429);
+		expect(body.error).toBe('rate_limited');
+		expect(body.retry_after).toBe(17);
+		expect(res.getHeader('retry-after')).toBe('17');
+	});
+
+	it('does not relay a socket error or an env var name from the lane to the caller', async () => {
+		process.env.NVIDIA_API_KEY = 'nvapi-test';
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		globalThis.fetch = vi.fn(async () => {
+			throw new Error('connect ECONNREFUSED 10.8.0.3:8080 REPLICATE_API_TOKEN');
+		});
+		const { res, body } = await dispatch(makeReq({ body: { prompt: 'a small ceramic robot figurine' } }), makeRes());
+		expect(res.statusCode).toBe(502);
+		expect(body.error).toBe('lane_error');
+		expect(JSON.stringify(body)).not.toMatch(/ECONNREFUSED|10\.8\.0\.3|REPLICATE_API_TOKEN/);
+		expect(body.error_description).toMatch(/\S/);
+	});
+});
