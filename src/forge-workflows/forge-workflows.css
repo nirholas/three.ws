@@ -642,6 +642,35 @@ select.fw-input option { background: var(--bg-1); color: var(--ink-bright); }
 	.fw-hide-sm { display: none; }
 }
 
+/* Tablet: three columns left the canvas about 350px wide at 820px, so fit-to-view
+   shrank nodes past reading. The palette becomes a scrolling strip on top, and
+   in portrait the inspector moves under the canvas so the canvas gets the full
+   width. Phones (760px and below) switch to the linear layout in main.js. */
+@media (min-width: 761px) and (max-width: 1024px) {
+	.fw-body { grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: auto minmax(0, 1fr); }
+	.fw-palette {
+		grid-column: 1 / -1;
+		flex-direction: row;
+		align-items: center;
+		gap: 16px;
+		padding: 6px 10px;
+		overflow-x: auto;
+		overflow-y: hidden;
+		border-right: 0;
+		border-bottom: 1px solid var(--stroke);
+		scrollbar-width: thin;
+	}
+	.fw-palette-hint,
+	.fw-palette-foot { display: none; }
+	.fw-palette-group { flex-direction: row; align-items: center; gap: 2px; flex: none; }
+	.fw-palette-title { margin: 0 4px 0 0; }
+	.fw-palette-item { white-space: nowrap; min-height: 40px; }
+}
+@media (min-width: 761px) and (max-width: 1024px) and (orientation: portrait) {
+	.fw-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) minmax(0, 42%); }
+	.fw-inspector { border-left: 0; border-top: 1px solid var(--stroke); }
+}
+
 @media (max-width: 760px) {
 	.fw-empty-grid { grid-template-columns: 1fr; }
 	.fw-toasts { bottom: calc(84px + env(safe-area-inset-bottom)); }

@@ -11,9 +11,7 @@
 import { canConnect, connect, findPort, inputPorts, outputPorts, createNode } from './graph.js';
 import { PALETTE } from './node-types.js';
 import { h, svg, icon, ICONS } from './ui.js';
-
-const MIN_ZOOM = 0.3;
-const MAX_ZOOM = 2;
+import { MIN_ZOOM, clampZoom, pinchView } from './viewport.js';
 const GRID = 8;
 
 const TYPE_LABEL = { image: 'image', text: 'text', mesh: '3D model' };
@@ -36,6 +34,8 @@ export function createEditor(root, opts) {
 	let nodeStatus = new Map();
 	let issuesByNode = new Map();
 	let drag = null;
+	// Touch pointers currently down on the canvas, canvas-local, for the pinch.
+	const touches = new Map();
 
 	const world = h('div', { class: 'fw-world' });
 	const edgeLayer = svg('svg', { class: 'fw-edges', width: 1, height: 1, 'aria-hidden': 'true' });
@@ -65,7 +65,7 @@ export function createEditor(root, opts) {
 		const cx = clientX ?? r.left + r.width / 2;
 		const cy = clientY ?? r.top + r.height / 2;
 		const before = toWorld(cx, cy);
-		view.z = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, view.z * factor));
+		view.z = clampZoom(view.z * factor);
 		view.x = cx - r.left - before.x * view.z;
 		view.y = cy - r.top - before.y * view.z;
 		applyView();
@@ -339,8 +339,36 @@ export function createEditor(root, opts) {
 		root.classList.remove('is-connecting');
 	}
 
+	function localPoint(ev) {
+		const r = root.getBoundingClientRect();
+		return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+	}
+
+	// A second finger turns whatever the first one started into a pinch. A move
+	// or a link in progress is dropped without committing, so a pinch never
+	// leaves a half-dragged node or a stray link behind.
+	function startPinch() {
+		const prev = drag;
+		if (prev?.kind === 'connect') clearTargets();
+		root.classList.remove('is-dragging');
+		const [a, b] = [...touches.values()];
+		drag = { kind: 'pinch', from: [a, b], view: { ...view } };
+		root.classList.add('is-panning');
+		if (prev && prev.kind !== 'pan') render();
+	}
+
 	root.addEventListener('pointerdown', (ev) => {
 		if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+		if (ev.pointerType === 'touch') {
+			if (touches.size >= 2) return;
+			touches.set(ev.pointerId, localPoint(ev));
+			if (touches.size === 2) {
+				ev.preventDefault();
+				root.setPointerCapture(ev.pointerId);
+				startPinch();
+				return;
+			}
+		}
 		closeQuickAdd();
 		const portDot = ev.target.closest('.fw-port-dot');
 		const nodeEl = ev.target.closest('.fw-node');
@@ -416,6 +444,14 @@ export function createEditor(root, opts) {
 	}
 
 	root.addEventListener('pointermove', (ev) => {
+		if (touches.has(ev.pointerId)) touches.set(ev.pointerId, localPoint(ev));
+		if (drag?.kind === 'pinch') {
+			if (!touches.has(ev.pointerId) || touches.size < 2) return;
+			const [a, b] = [...touches.values()];
+			Object.assign(view, pinchView(drag.view, drag.from, [a, b]));
+			applyView();
+			return;
+		}
 		if (!drag || ev.pointerId !== drag.pointerId) return;
 		if (drag.kind === 'pan') {
 			view.x = drag.vx + ev.clientX - drag.startX;
@@ -447,6 +483,14 @@ export function createEditor(root, opts) {
 	});
 
 	function endDrag(ev) {
+		const wasTouch = touches.delete(ev.pointerId);
+		if (drag?.kind === 'pinch') {
+			if (!wasTouch) return;
+			// Lifting one finger ends the pinch; the other does nothing until it lifts.
+			drag = null;
+			root.classList.remove('is-panning');
+			return;
+		}
 		if (!drag || ev.pointerId !== drag.pointerId) return;
 		const d = drag;
 		drag = null;
@@ -467,6 +511,9 @@ export function createEditor(root, opts) {
 		}
 	}
 	root.addEventListener('pointerup', endDrag);
+	// A finger lifted outside the canvas (one that touched a button, then slid off)
+	// must not linger as a phantom second finger for the next pinch.
+	for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, (ev) => touches.delete(ev.pointerId));
 	root.addEventListener('pointercancel', (ev) => {
 		if (drag?.kind === 'connect') clearTargets();
 		endDrag(ev);
