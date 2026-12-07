@@ -195,3 +195,16 @@ describe('/nim-forge is folded into /forge-nim', () => {
 		expect(existsSync(resolve(ROOT, 'src/nim-forge.js'))).toBe(false);
 	});
 });
+
+describe('/forge-nim builds', () => {
+	it('every inline script parses, so the production build does not fail on the page', async () => {
+		const { parse } = await import('acorn');
+		const scripts = [...doc.querySelectorAll('script:not([src])')].filter(
+			(s) => !s.type || s.type === 'module' || s.type === 'text/javascript',
+		);
+		expect(scripts.length).toBeGreaterThan(0);
+		for (const s of scripts) {
+			expect(() => parse(s.textContent, { ecmaVersion: 'latest', sourceType: 'module' })).not.toThrow();
+		}
+	});
+});
