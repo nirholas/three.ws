@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-07",
+			"title": "Forge opens with a third of the code it used to load",
+			"summary": "The Forge page used to download about 600 KB of compressed script before the prompt box was ready, most of it for tools that have nothing to do until a model exists. It now loads about 210 KB. The 3D editing engine, the wallet, the $THREE pay window and the twelve model tools (Refine, Rig, Materials, Stylize, Optimize, Split, Game-ready, Hero clip, Export, Reel, Iterate and More like this) arrive in the background after the page appears, or the moment you open a shared model, and every tool still lights up for the model on screen. If a piece fails to download you are told and can try again; nothing is charged. A build check now stops anything heavy from creeping back onto the first load.",
+			"tags": [
+				"improvement"
+			],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-07",
 			"title": "Rig reads what your model is, and says plainly when it is offline",
 			"summary": "The Rig button now reads the model's description the way a person would. A knight holding a sword and a shield, a surgeon in scrubs or a dog walker gets a human skeleton instead of being refused for the props they carry, an elephant figurine goes to the creature rigger, and a plain object such as a pair of headphones or a trumpet is turned away straight away with its own name and what to do instead. When the rigging worker cannot be reached at all, Rig now says it is offline and that trying again will not help, instead of asking you to retry, and the attempt does not count against your allowance.",
 			"tags": [
