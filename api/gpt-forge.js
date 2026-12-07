@@ -233,6 +233,18 @@ import { decideSelfhostMissing } from './_lib/forge-selfhost-recovery.js';
 import { directPrompt } from './_mcp-studio/gpt-forge-client.js';
 import { directForReference } from './_lib/forge-direction.js';
 import { allowanceExceeded, pixal3dLaneHealth, PIXAL3D_ALLOWANCE_S } from './_lib/forge-pixal3d-guard.js';
+import {
+	REFERENCE_LINE,
+	gateReferenceRung,
+	lineIdentityFor,
+	lineLeave,
+	lineStatus,
+	lineStatusBody,
+	needsReferenceRung,
+	referenceServed,
+	referenceThrottled,
+	releaseLinePlace,
+} from './_lib/forge-line.js';
 import { markSubmitStage, noteSubmitError } from './_lib/forge-events.js';
 import { forgeFailureBody } from './_lib/forge-public-error.js';
 import { observeForgeSubmit } from './_lib/forge-prejob.js';
@@ -308,6 +320,35 @@ function isInternalSeedRequest(req) {
 	if (!token) return false;
 	const secret = _env.CRON_SECRET;
 	return !!secret && constantTimeEquals(token, secret);
+}
+
+// A platform job that acts for nobody (the showcase seed cron), as opposed to
+// the ChatGPT surface acting for a signed-in person (x-forge-on-behalf). Only
+// the former yields its turn in the image waiting line.
+function isShowcaseSeedRequest(req) {
+	return isInternalSeedRequest(req) && !req.headers['x-forge-on-behalf'];
+}
+
+// The image waiting line is one line, shared with /api/forge (the rung is one
+// provider whichever surface asks), so a ChatGPT caller holds the same place a
+// browser caller would. Its check-in lives on this endpoint, so the answer
+// points here and not at /api/forge.
+const GPT_LINE_URL = '/api/gpt-forge?line=1';
+function sendLineAnswer(res, answer) {
+	const body = answer.body?.line_url ? { ...answer.body, line_url: GPT_LINE_URL } : answer.body;
+	return json(res, answer.status, body, answer.headers);
+}
+
+// Who holds a place in the line: the account (the ChatGPT surface names the
+// person it acts for), so one person is one place on every surface; then the
+// client and the network for a caller with no account.
+async function lineIdentityFromReq(req, ip) {
+	return lineIdentityFor({
+		accountId: await sessionUserIdFromReq(req),
+		onBehalf: isInternalSeedRequest(req) ? req.headers['x-forge-on-behalf'] : null,
+		clientKey: clientKeyFrom(req),
+		ipHash: hashIp(ip),
+	});
 }
 
 // The free NVIDIA NIM (TRELLIS) provider is loaded lazily and dynamically: it
@@ -1044,15 +1085,19 @@ async function runHfImageLane({
 // synchronous lane, a rejection, a throw) is released when the request ends,
 // so identical requests waiting on it stop waiting. See _lib/forge-stampede.js.
 async function startJob(req, res) {
+	// This request's place in the image waiting line (_lib/forge-line.js), given
+	// up when the request ends without reaching the rung.
+	const line = { identity: null, inLine: false, served: false, arrivedAt: Date.now() };
 	try {
-		return await startJobUnguarded(req, res);
+		return await startJobUnguarded(req, res, line);
 	} finally {
 		await settleChargeWrites(res).catch(() => {});
+		await releaseLinePlace(line).catch(() => {});
 		await releaseGeneration(req);
 	}
 }
 
-async function startJobUnguarded(req, res) {
+async function startJobUnguarded(req, res, line) {
 	const ip = clientIp(req);
 	const body = await readJson(req, 8_000).catch(() => null);
 
@@ -1320,6 +1365,17 @@ async function startJobUnguarded(req, res) {
 			const gate = await requireFeatureAccess(req, res, 'forge.high', { body });
 			if (!gate.ok) return; // 402 three_hold_required already sent
 		}
+	}
+
+	// The waiting line: while the reference-image rung is saturated a text request
+	// gets a real place and wait instead of a race, before any allowance is spent,
+	// and a background job yields. An attempt the rung refuses after the charge is
+	// a 429, which hands the charge back, so the turn is charged once.
+	line.identity = await lineIdentityFromReq(req, ip);
+	if (needsReferenceRung({ isImageMode, path, backendId, byok: Boolean(BYOK_PROVIDER_FACTORIES[BACKENDS[backendId]?.byok]) })) {
+		const gate = await gateReferenceRung(line.identity, { platformJob: isShowcaseSeedRequest(req) });
+		if (gate.answer) return sendLineAnswer(res, gate.answer);
+		line.inLine = gate.inLine;
 	}
 
 	const backendMeta = BACKENDS[backendId];
@@ -2099,6 +2155,7 @@ async function startJobUnguarded(req, res) {
 				skipNim: nimGatewayDegraded,
 				seed: opts.seed ?? undefined,
 			});
+			await referenceServed(line).catch(() => {});
 			referenceImageUrl = synthesized.imageUrl;
 			textToImageModel = synthesized.model;
 			views = [referenceImageUrl];
@@ -2877,6 +2934,13 @@ async function startJobUnguarded(req, res) {
 		// such with a retry hint so the page can show a "busy, try again" state.
 		if (err?.code === 'rate_limited' || err?.providerStatus === 429) {
 			const retryAfter = typeof err?.retryAfter === 'number' ? err.retryAfter : 10;
+			// The reference rung refused with a stated wait: the person gets a real
+			// place in the waiting line (kept across attempts), not a race.
+			const byok = Boolean(BYOK_PROVIDER_FACTORIES[BACKENDS[backendId]?.byok]);
+			if (line.identity && !line.served && !isShowcaseSeedRequest(req) && needsReferenceRung({ isImageMode, path, backendId, byok })) {
+				const answer = await referenceThrottled(line, retryAfter).catch(() => null);
+				if (answer) return sendLineAnswer(res, answer);
+			}
 			// A `queued` throttle is our own rate gate pacing the request to the
 			// upstream limit (not an upstream rejection): tell the user it's in line so
 			// a retry reads as "your turn is coming up", not "the system is failing".
@@ -3697,10 +3761,25 @@ async function pollJob(req, res, jobId) {
 }
 
 export default wrap(async (req, res) => {
-	if (cors(req, res, { methods: 'GET,POST,OPTIONS' })) return;
-	if (!method(req, res, ['GET', 'POST'])) return;
+	if (cors(req, res, { methods: 'GET,POST,DELETE,OPTIONS' })) return;
+	if (!method(req, res, ['GET', 'POST', 'DELETE'])) return;
 
 	const url = new URL(req.url, 'http://localhost');
+
+	// ?line: the waiting line in front of the image step (_lib/forge-line.js), the
+	// same line /api/forge keeps. GET is a check-in that keeps the caller's place
+	// and says where they are; DELETE gives the place up.
+	if (url.searchParams.has('line')) {
+		const rl = await limits.mcp3dStatus(clientIp(req));
+		if (!rl.success) return rateLimited(res, rl);
+		const identity = await lineIdentityFromReq(req, clientIp(req));
+		if (req.method === 'DELETE') await lineLeave(REFERENCE_LINE, identity);
+		if (req.method === 'POST') return json(res, 405, { error: 'method_not_allowed', message: 'Use GET to check in or DELETE to leave.' });
+		return json(res, 200, lineStatusBody(await lineStatus(REFERENCE_LINE, identity)), { 'cache-control': 'private, no-store' });
+	}
+	if (req.method === 'DELETE') {
+		return json(res, 405, { error: 'method_not_allowed', message: 'DELETE is only for leaving the waiting line (?line=1).' });
+	}
 
 	if (req.method === 'POST') {
 		const isRig = (url.searchParams.get('action') || '').trim() === 'rig';
