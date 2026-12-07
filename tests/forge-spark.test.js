@@ -236,6 +236,71 @@ describe('/forge-spark, signed in', () => {
 		expect($('[data-stage="trellis"] .who').textContent).toBe('TRELLIS');
 	});
 
+	it('does not claim a reference image when the engine read the text directly', async () => {
+		// The hosted NVIDIA TRELLIS lane (first for text on production, with
+		// FORGE_HOSTED_FIRST) builds the mesh from the prompt; no image is painted
+		// and the response carries no text_to_image_model.
+		stubNetwork({
+			user: { id: 'u1' },
+			forge: () =>
+				reply(200, {
+					status: 'done',
+					glb_url: 'https://cdn.three.ws/m.glb',
+					backend: 'nvidia',
+				}),
+		});
+		await boot();
+		submit();
+		await vi.waitFor(() => expect($('#actions').hidden).toBe(false));
+		const flux = $('[data-stage="flux"]');
+		expect(flux.dataset.state).toBe('skipped');
+		expect(flux.querySelector('.state').textContent).toBe('not needed');
+		expect(flux.textContent).not.toMatch(/FLUX|paints a reference/);
+		expect($('[data-stage="trellis"]').dataset.state).toBe('done');
+
+		// The next run on an image-intermediate lane puts the painter back.
+		global.fetch.mockClear();
+		stubNetwork({
+			user: { id: 'u1' },
+			forge: () =>
+				reply(200, {
+					status: 'done',
+					glb_url: 'https://cdn.three.ws/m2.glb',
+					backend: 'trellis_selfhost',
+					text_to_image_model: 'pollinations/flux',
+				}),
+		});
+		submit('a second prompt');
+		await vi.waitFor(() => expect($('[data-stage="flux"]').dataset.state).toBe('done'));
+		expect($('[data-stage="flux"] .who').textContent).toBe('FLUX');
+		expect($('[data-stage="flux"] .does').textContent).toBe('paints a reference image');
+	});
+
+	it('does not say it is painting before the server says what runs', async () => {
+		let release;
+		stubNetwork({
+			user: { id: 'u1' },
+			forge: () =>
+				new Promise((r) => {
+					release = () =>
+						r(
+							reply(200, {
+								status: 'done',
+								glb_url: 'https://cdn.three.ws/m.glb',
+								backend: 'nvidia',
+							}),
+						);
+				}),
+		});
+		await boot();
+		submit();
+		await vi.waitFor(() => expect(net.posts).toHaveLength(1));
+		expect($('#viewer-status-text').textContent).not.toMatch(/Painting/);
+		expect($('[data-stage="flux"] .state').textContent).not.toBe('painting');
+		release();
+		await vi.waitFor(() => expect($('#actions').hidden).toBe(false));
+	});
+
 	it('waits out a long queue instead of timing out at 210 seconds', async () => {
 		vi.useFakeTimers({
 			toFake: [

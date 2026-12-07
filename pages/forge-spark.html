@@ -206,6 +206,8 @@
 			.stage[data-state='active'] .num { animation: spark-spin 1s linear infinite; border-style: dashed; }
 			.stage[data-state='done'] { border-color: #76e0a0; color: var(--text, #e6e6f2); }
 			.stage[data-state='done'] .num { background: #76e0a0; color: #07070f; border-color: #76e0a0; }
+			.stage[data-state='skipped'] { opacity: 0.6; }
+			.stage[data-state='skipped'] .num { border-style: dotted; }
 			.stage[data-state='failed'] {
 				border-color: color-mix(in srgb, #ff6b6b 55%, transparent);
 				background: color-mix(in srgb, #ff6b6b 6%, transparent);

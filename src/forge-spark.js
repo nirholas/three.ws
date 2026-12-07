@@ -85,6 +85,11 @@ const stages = {
 };
 // What each stage is called before anything has run: the default lanes.
 const DEFAULT_WHO = { nemotron: 'Nemotron', flux: 'FLUX', trellis: 'TRELLIS' };
+// Lanes that build the mesh straight from the prompt: no reference image is
+// painted, so stage 2 says so instead of claiming a painter ran.
+const TEXT_NATIVE_LANES = new Set(['nvidia']);
+let referenceSkipped = false;
+let fluxDoes = null; // stage 2's own (possibly translated) line, kept to restore
 let viewer = null;
 let busy = false;
 let statusTimer = null;
@@ -115,11 +120,17 @@ function setStageWho(name, who) {
 	const w = el && el.querySelector('.who');
 	if (w && who) w.textContent = who;
 }
+function setStageDoes(name, text) {
+	const d = stages[name]?.querySelector('.does');
+	if (d && text != null) d.textContent = text;
+}
 function resetStages() {
 	for (const name of Object.keys(stages)) {
 		setStage(name, 'idle', 'idle');
 		setStageWho(name, DEFAULT_WHO[name]);
 	}
+	if (referenceSkipped) setStageDoes('flux', fluxDoes);
+	referenceSkipped = false;
 }
 // The reference image model, from the job's own text_to_image_model field.
 function referenceModelLabel(model) {
@@ -132,8 +143,19 @@ function referenceModelLabel(model) {
 	return String(model).split('/').pop();
 }
 function nameStagesFrom(job) {
-	setStageWho('flux', referenceModelLabel(job?.text_to_image_model));
+	if (TEXT_NATIVE_LANES.has(job?.backend) && !job?.text_to_image_model) {
+		if (!referenceSkipped) fluxDoes = stages.flux?.querySelector('.does')?.textContent ?? null;
+		referenceSkipped = true;
+		setStageWho('flux', 'No reference image');
+		setStageDoes('flux', 'the engine builds the mesh from your prompt');
+	} else {
+		setStageWho('flux', referenceModelLabel(job?.text_to_image_model));
+	}
 	setStageWho('trellis', laneLabel(job?.backend));
+}
+function finishReferenceStage() {
+	if (referenceSkipped) setStage('flux', 'skipped', 'not needed');
+	else setStage('flux', 'done', 'done');
 }
 // A real elapsed counter (never a synthetic progress bar): a cold lane can hold
 // a request for minutes, and a frozen line reads as a hang.
@@ -315,8 +337,10 @@ async function refinePrompt(raw) {
 // Steps 2 + 3: paint a reference, reconstruct the mesh. /api/forge returns a
 // finished glb_url synchronously, or a job to poll.
 async function generateMesh(prompt) {
-	setStage('flux', 'active', 'painting');
-	showStatus('Painting a reference image…');
+	// Which lane answers (and whether it paints a reference first) is only
+	// known from the response, so nothing here names a step that may not run.
+	setStage('flux', 'active', 'starting');
+	showStatus('Starting the generation…');
 	const r = await fetch('/api/forge', {
 		method: 'POST',
 		headers: { 'content-type': 'application/json', ...CLIENT_HEADERS },
@@ -341,15 +365,15 @@ async function generateMesh(prompt) {
 			'Generation failed',
 			'The generator answered without a model or a job. Try again.',
 		);
-	// The reference is painted; move into reconstruction while we poll.
-	setStage('flux', 'done', 'done');
+	// The reference step is over; move into reconstruction while we poll.
+	finishReferenceStage();
 	setStage('trellis', 'active', data.status === 'queued' ? 'in line' : 'reconstructing');
 	showStatus('Reconstructing the mesh…');
 	return pollJob(jobId);
 }
 
 function markReconstructDone() {
-	setStage('flux', 'done', 'done');
+	finishReferenceStage();
 	setStage('trellis', 'done', 'done');
 }
 
