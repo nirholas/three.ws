@@ -23,9 +23,8 @@
  *   - console errors and warnings, uncaught page errors, failed requests
  *   - cumulative layout shift since the page loaded (unexpected jumps only)
  *   - for the states marked `audit`, at the first width only: every visible
- *     control that has no visible :hover or :focus-visible change (forced through
- *     the DevTools protocol with transitions settled, so it reads the real
- *     cascade, inline <style> included)
+ *     control in the composer or stage that no :hover or :focus-visible rule
+ *     styles (read from the page's live stylesheets, inline <style> included)
  *
  * Safety: any POST to a generation or editing endpoint that a state did not
  * answer itself is aborted, so a bug in this script can never start a real job
@@ -688,65 +687,92 @@ function classifyConsole(msg) {
 // forced :hover or :focus-visible. Compares the element and its first few
 // descendants, because many controls style an icon or label on hover.
 async function auditInteractiveStates(page) {
-	// A control that eases into its hover look still reads its base value the
-	// instant the state is forced, which would report a gap that is not there.
-	// Settle every transition and animation first so the forced value is final.
-	await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' });
-	const sel =
-		'.forge-main button:not([disabled]), .forge-main a[href], .forge-main summary, .forge-main [role="button"], .forge-main [role="tab"], .forge-main input[type="checkbox"], .forge-main select';
-	// One in-page pass reads every control (and its first few descendants) at once:
-	// a round trip per control and property is minutes on a loaded machine.
-	const snapshotAll = () =>
-		page.evaluate((sel) => {
-			const props = ['background-color', 'background-image', 'color', 'border-top-color', 'border-bottom-color', 'box-shadow', 'outline-style', 'outline-color', 'text-decoration-line', 'opacity', 'transform', 'filter', 'fill', 'stroke'];
-			return [...document.querySelectorAll(sel)].map((el) => {
-				const r = el.getBoundingClientRect();
-				const cs = getComputedStyle(el);
-				const shown = r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && !el.closest('[hidden], .is-hidden');
-				const look = [el, ...[...el.querySelectorAll('*')].slice(0, 4)]
-					.map((n) => {
-						const c = getComputedStyle(n);
-						return props.map((p) => c.getPropertyValue(p)).join('|');
-					})
-					.join('||');
-				const label = (el.getAttribute('aria-label') || el.textContent || el.id || '').trim().replace(/\s+/g, ' ').slice(0, 40);
-				const name = el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.classList.length ? '.' + [...el.classList].slice(0, 2).join('.') : '');
-				return { shown, look, label, name };
-			});
-		}, sel);
-	const base = await snapshotAll();
-	const cdp = await page.context().newCDPSession(page);
-	await cdp.send('DOM.enable');
-	await cdp.send('CSS.enable');
-	const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
-	// DOM.querySelectorAll returns document order, the same order as the page's own.
-	const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: sel });
-	const shown = nodeIds.map((id, i) => [id, i]).filter(([, i]) => base[i]?.shown);
-	const missing = new Map();
-	for (const state of ['hover', 'focus-visible']) {
-		// Forced one control at a time: forcing them all at once would let a hovered
-		// ancestor control lend its look to a nested one.
-		for (const [nodeId, i] of shown) {
-			await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [state] });
-			const look = await page.evaluate(
-				({ sel, i }) => {
-					const props = ['background-color', 'background-image', 'color', 'border-top-color', 'border-bottom-color', 'box-shadow', 'outline-style', 'outline-color', 'text-decoration-line', 'opacity', 'transform', 'filter', 'fill', 'stroke'];
-					const el = document.querySelectorAll(sel)[i];
-					return [el, ...[...el.querySelectorAll('*')].slice(0, 4)]
-						.map((n) => {
-							const c = getComputedStyle(n);
-							return props.map((p) => c.getPropertyValue(p)).join('|');
-						})
-						.join('||');
-				},
-				{ sel, i },
-			);
-			await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] });
-			if (look === base[i].look) missing.set(i, [...(missing.get(i) || []), state]);
+	// Reads the page's own rules in one pass instead of forcing each state over
+	// the DevTools protocol: with 3D viewers rendering in software, every round
+	// trip waits behind a frame, and a state took minutes. A control is covered
+	// for a state when some rule carrying that pseudo-class (inline <style>
+	// included, media queries that do not match skipped) puts a visual
+	// declaration on the control or something inside it, with the pseudo-class on
+	// the control itself (`.chip:hover`, `.card:hover .thumb`) or a selector
+	// broad enough to include it (the platform focus ring floor).
+	return page.evaluate(() => {
+		const VISUAL = /^(background|color|border|outline|box-shadow|text-decoration|opacity|transform|filter|fill|stroke|translate|scale)/;
+		const STATES = ['hover', 'focus-visible'];
+		const rules = { hover: [], 'focus-visible': [] };
+		const walk = (list) => {
+			for (const r of list) {
+				if (r.media && r.cssRules && !r.selectorText) {
+					if (matchMedia(r.media.mediaText).matches) walk(r.cssRules);
+					continue;
+				}
+				if (r.cssRules && !r.selectorText) {
+					walk(r.cssRules);
+					continue;
+				}
+				if (!r.selectorText || !r.style) continue;
+				const visual = [...r.style].some((prop) => VISUAL.test(prop));
+				if (!visual) continue;
+				for (const state of STATES) {
+					if (!r.selectorText.includes(`:${state}`)) continue;
+					for (const one of r.selectorText.split(/,(?![^(]*\))/)) {
+						const at = one.indexOf(`:${state}`);
+						if (at < 0) continue;
+						// Cut after the compound that carries the pseudo-class, past any
+						// parentheses it sits in (`.btn:is(:hover, :focus-visible)`).
+						let end = at + state.length + 1;
+						let depth = (one.slice(0, end).match(/\(/g) || []).length - (one.slice(0, end).match(/\)/g) || []).length;
+						while (depth > 0 && end < one.length) {
+							if (one[end] === '(') depth += 1;
+							if (one[end] === ')') depth -= 1;
+							end += 1;
+						}
+						// `:is(*)` stands in for the state as always true and stays valid
+						// anywhere: `.chip:is(*)`, `:is(:is(*), :focus-visible)`.
+						const strip = (x) => x.replaceAll(`:${state}`, ':is(*)').trim();
+						rules[state].push({ head: strip(one.slice(0, end)), whole: strip(one) });
+					}
+				}
+			}
+		};
+		for (const sheet of document.styleSheets) {
+			try {
+				walk(sheet.cssRules);
+			} catch {
+				// A cross-origin sheet cannot be read; none of Forge's own styles are.
+			}
 		}
-	}
-	await cdp.detach();
-	return [...missing].map(([i, states]) => ({ control: base[i].name, label: base[i].label, missing: states }));
+		const safe = (el, sel) => {
+			try {
+				return el.matches(sel);
+			} catch {
+				return false;
+			}
+		};
+		const covers = (el, rule) => {
+			if (!safe(el, rule.head)) return false;
+			if (safe(el, rule.whole)) return true;
+			try {
+				return [...el.querySelectorAll(rule.whole)].length > 0;
+			} catch {
+				return false;
+			}
+		};
+		const sel = ['button:not([disabled])', 'a[href]', 'summary', '[role="button"]', '[role="tab"]', 'input[type="checkbox"]', 'select']
+			.map((c) => `:is(#composer, #stage) ${c}`)
+			.join(', ');
+		const gaps = [];
+		for (const el of document.querySelectorAll(sel)) {
+			const r = el.getBoundingClientRect();
+			const cs = getComputedStyle(el);
+			if (!(r.width > 0 && r.height > 0) || cs.visibility === 'hidden' || el.closest('[hidden], .is-hidden')) continue;
+			const missing = STATES.filter((state) => !rules[state].some((rule) => covers(el, rule)));
+			if (!missing.length) continue;
+			const label = (el.getAttribute('aria-label') || el.textContent || el.id || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+			const name = el.tagName.toLowerCase() + (el.id ? `#${el.id}` : '') + (el.classList.length ? `.${[...el.classList].slice(0, 2).join('.')}` : '');
+			gaps.push({ control: name, label, missing });
+		}
+		return gaps;
+	});
 }
 
 // ── Runner ──────────────────────────────────────────────────────────────────
