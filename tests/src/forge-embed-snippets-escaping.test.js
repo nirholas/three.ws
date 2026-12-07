@@ -15,7 +15,7 @@
 //     a channel that has never existed (the release is 1.x), which answers
 //     404, so the pasted element never upgraded and showed nothing.
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import {
 	buildIframeSnippet,
@@ -144,5 +144,23 @@ describe('<agent-3d> snippet', () => {
 		const major = version.split('.')[0];
 		const src = buildAgentThreeDSnippet(GLB, 'Robot').match(/<script type="module" src="([^"]+)"/)[1];
 		expect(src).toBe(`https://three.ws/agent-3d/${major}/agent-3d.js`);
+	});
+});
+
+describe('<model-viewer> snippet', () => {
+	it('lights the model with an environment image another site is allowed to read', () => {
+		// model-viewer fetches environment-image with CORS from the host page's
+		// origin. /environments/gallery/env.hdr answers with no
+		// Access-Control-Allow-Origin, so on any site but three.ws the fetch is
+		// blocked and the model renders unlit. The path must hit a vercel.json
+		// route (read by server/index.mjs) that sends the header.
+		const env = buildWebComponentSnippet(GLB, 'Robot').match(/environment-image="([^"]+)"/)[1];
+		const { pathname } = new URL(env);
+		const { routes } = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8'));
+		const cors = routes.some(
+			(r) => r.src && r.headers && r.headers['access-control-allow-origin'] === '*' && new RegExp(`^${r.src}$`).test(pathname),
+		);
+		expect(cors, `${pathname} is served with access-control-allow-origin: *`).toBe(true);
+		expect(existsSync(new URL(`../../public${pathname}`, import.meta.url)), `public${pathname} exists`).toBe(true);
 	});
 });
