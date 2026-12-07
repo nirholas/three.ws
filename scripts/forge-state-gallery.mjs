@@ -265,10 +265,10 @@ const STATES = [
 			post: () => json(200, queuedSubmit({ status: 'running' })),
 			poll: () => json(200, poll('running')),
 		},
-		drive: async (page, ctx) => {
+		drive: async (page, net) => {
 			await typePromptAndGenerate(page);
 			await page.waitForSelector(visible('#state-generating'));
-			await ctx.setOffline(true);
+			await net.setOffline(true);
 		},
 		ready: async (page) => page.waitForSelector('#gen-note:not(.is-hidden)', { timeout: 30_000 }),
 		shot: '#stage',
@@ -805,6 +805,16 @@ async function runState(browser, state, width, cookieHeader) {
 		});
 	}
 	const page = await ctx.newPage();
+	// Playwright still serves a route.fulfill answer while the context is offline,
+	// so the stubbed answers below check this and fail the way a dropped
+	// connection does; going offline flips both.
+	const net = {
+		offline: false,
+		async setOffline(on) {
+			net.offline = on;
+			await ctx.setOffline(on);
+		},
+	};
 	const record = { state: state.id, label: state.label, width, console: [], pageErrors: [], failed: [], expectedHttp: [] };
 
 	page.on('console', (msg) => {
@@ -860,6 +870,7 @@ async function runState(browser, state, width, cookieHeader) {
 			const req = route.request();
 			const u = new URL(req.url());
 			if (u.pathname !== '/api/forge') return route.fallback();
+			if (net.offline) return route.abort('internetdisconnected');
 			// The rig action shares /api/forge with generation: its own submit and its
 			// own job id keep the two apart.
 			if (req.method() === 'POST' && u.searchParams.get('action') === 'rig' && state.forge.rig) {
@@ -884,6 +895,7 @@ async function runState(browser, state, width, cookieHeader) {
 			const req = route.request();
 			const u = new URL(req.url());
 			if (u.pathname !== path) return route.fallback();
+			if (net.offline) return route.abort('internetdisconnected');
 			if (req.method() === 'POST' && answers.post) return route.fulfill(answers.post(req));
 			if (req.method() === 'GET' && u.searchParams.has('job') && answers.poll) return route.fulfill(answers.poll(req));
 			return route.fallback();
@@ -901,7 +913,7 @@ async function runState(browser, state, width, cookieHeader) {
 			null,
 			{ timeout: 45_000 },
 		);
-		if (state.drive) await state.drive(page, ctx);
+		if (state.drive) await state.drive(page, net);
 		if (typeof state.ready === 'function') await state.ready(page);
 		else if (state.ready) await page.waitForSelector(state.ready, { timeout: 30_000 });
 		// Let the frame that follows the signal paint (fonts, the stage swap).
