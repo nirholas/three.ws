@@ -320,6 +320,9 @@ const lineWaiter = createLineWaiter({
 
 const REDUCED_MOTION =
 	typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Chrome applies the reduced motion preference to CSS scrolling but not to a
+// script's behavior:'smooth', so every scroll the page starts reads this.
+const SCROLL_BEHAVIOR = REDUCED_MOTION ? 'auto' : 'smooth';
 
 function showState(name) {
 	for (const [key, node] of Object.entries(els.states)) {
@@ -2144,7 +2147,7 @@ function openCreation(c, { scroll = true } = {}) {
 			b.setAttribute('aria-pressed', String(b.dataset.outcome === c.outcome));
 		}
 	}
-	if (scroll) els.stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+	if (scroll) els.stage.scrollIntoView({ behavior: SCROLL_BEHAVIOR, block: 'start' });
 }
 
 // Open a creation from a share link. The model belongs to whoever forged it, so
@@ -2154,7 +2157,7 @@ async function openSharedCreation(shareId) {
 	const card = els.creationsGrid?.querySelector(`[data-creation-id="${shareId}"]`);
 	if (card) {
 		card.click();
-		card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+		card.scrollIntoView({ behavior: SCROLL_BEHAVIOR, block: 'center' });
 		return;
 	}
 	let creation = null;
@@ -2319,7 +2322,7 @@ function showStorageDown({ retryAfter = 60, message = '' } = {}) {
 		seeSaved.className = 'btn btn-ghost';
 		seeSaved.textContent = 'Open a saved model';
 		seeSaved.addEventListener('click', () => {
-			els.creations?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+			els.creations?.scrollIntoView({ behavior: SCROLL_BEHAVIOR, block: 'start' });
 			els.creationsGrid?.querySelector('button, [tabindex]')?.focus?.({ preventScroll: true });
 		});
 		els.errorLanes.appendChild(seeSaved);
@@ -2377,7 +2380,7 @@ const throttlePanel = createThrottlePanel({
 		},
 		free_engine: () => {
 			showState('empty');
-			els.engine?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+			els.engine?.scrollIntoView({ behavior: SCROLL_BEHAVIOR, block: 'center' });
 			els.engine?.querySelector('button:not([disabled])')?.focus({ preventScroll: true });
 		},
 	},
@@ -2986,7 +2989,7 @@ els.retry.addEventListener('click', () => {
 els.refineLocally?.addEventListener('click', () => {
 	stopRateLimitCountdown();
 	showState('result');
-	els.stage?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+	els.stage?.scrollIntoView({ behavior: SCROLL_BEHAVIOR, block: 'start' });
 	document.dispatchEvent(new CustomEvent('forge:refine-here'));
 });
 
