@@ -532,6 +532,7 @@
 		"shots:avatar-realism": "node scripts/avatar-realism-shots.mjs",
 		"shots:material-presets": "node scripts/material-preset-sheet.mjs",
 		"compress:glbs": "node scripts/compress-glbs.mjs",
+		"vendor:basis": "node scripts/vendor-basis-transcoder.mjs",
 		"vendor:meshopt": "node scripts/vendor-meshopt-decoder.mjs",
 		"vendor:tool-sdk": "node packages/naming-mcp/scripts/vendor-tool-sdk.mjs",
 		"fetch-animations": "node scripts/download-animations.mjs",
