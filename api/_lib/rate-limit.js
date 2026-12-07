@@ -1343,6 +1343,10 @@ export const limits = {
 	// caps real influence at one vote each). Non-critical: a Redis blip must
 	// never block a vote — the vote itself is idempotent.
 	forgeVote: (key) => getLimiter('forge:vote', { limit: 120, window: '10 m' }).limit(key),
+	// Model comments (api/forge-comments.js), keyed per signed-in account on top
+	// of the per-network authIp bucket, so rotating addresses buys an account no
+	// extra posts. Ten in ten minutes is a lively conversation, not a flood.
+	forgeComment: (userId) => getLimiter('forge:comment', { limit: 10, window: '10 m' }).limit(userId),
 	// Discord Activity shared Forge room (api/gateway/discord-activity-room):
 	// one group of up to a voice channel's worth of people posting prompts,
 	// creations and votes into one room. Keyed per Discord user id so a bored

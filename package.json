@@ -741,6 +741,7 @@
 		"homes": "node scripts/homes.mjs",
 		"forge:safety": "node scripts/forge-safety.mjs",
 		"forged:moderate": "node scripts/forged-moderate.mjs",
+		"forge:comment-reports": "node scripts/forge-comment-reports.mjs",
 		"forge:judge": "node scripts/forge-judge.mjs",
 		"grok:usage": "node scripts/grok-usage.mjs",
 		"grok:mcp-probe": "node scripts/grok-mcp-probe.mjs",

@@ -154,7 +154,7 @@ const sqlMock = vi.fn(async (strings, ...values) => {
 		return row ? [{ user_id: row.user_id, visibility: row.visibility }] : [];
 	}
 	if (t.includes('from forge_comments')) {
-		if (t.includes('count(')) return [{ total: comments.filter((c) => c.creation_id === values[0]).length }];
+		if (t.includes('as total')) return [{ total: comments.filter((c) => c.creation_id === values[0]).length }];
 		return comments
 			.filter((c) => c.creation_id === values[0])
 			.map((c) => ({ ...c, username: 'tester', display_name: 'Tester', avatar_url: null }));
@@ -172,6 +172,10 @@ const sqlMock = vi.fn(async (strings, ...values) => {
 		const filtersPrivate = t.includes("visibility <> 'private'") || t.includes("visibility = 'public'");
 		if (row && row.visibility === 'private' && filtersPrivate) return [];
 		return row ? [{ id: row.id, visibility: row.visibility }] : [];
+	}
+	if (t.startsWith('insert into forge_votes')) {
+		// castVote's capped insert: one row back means the vote was recorded.
+		return [{ voter_key: values[1] }];
 	}
 	if (t.startsWith('update forge_creations set vote_count')) {
 		const row = rows.get(values[values.length - 1]);
