@@ -82,11 +82,25 @@ Every node card carries one of these states:
 | Pending | Waiting for the steps before it. |
 | Running | Working now. The bar shows real progress from the server; when the server only knows an estimate, the percentage is marked with `~`, and once a job passes its estimate the card says "taking longer than usual" instead of guessing. |
 | Done | Finished. "Served from cache" means the result was reused from an earlier run. |
-| Failed | The step failed. The card shows why and what to do: retry, sign in, wait out a rate limit, or open the status page. |
-| Skipped | Not run, because a step before it failed. |
+| Failed | The step failed. The card says why in the same words the main Forge page uses, and what to do: retry, sign in, switch engine, or wait out a stated time. |
+| Skipped | Not run, because a step before it failed. The card and the result panel name that step ("Skipped: Generate 3D failed. Retry it and this step runs next."), and **Show Generate 3D** jumps to it. |
 | Cancelled | You pressed Cancel (or <kbd>Esc</kbd>) while it was pending or running. |
 
 Branches are independent: if Auto-rig fails, an Export wired straight to Generate 3D still runs.
+
+### When an engine refuses a step
+
+Every step calls the same endpoints as the main Forge page, so a refusal reads the same in both places. The wording comes from the shared throttle classifier (`src/forge-throttle.js`) and the shared copy table (`src/forge-errors.js`):
+
+- **The provider is pacing requests** (a queued image, an upstream 429, the free engines at capacity). This is never blamed on you. When the provider states a wait of 180 seconds or less, the step waits it out once on its own, with a live countdown on the card ("Engine busy. Retrying automatically in 42s"). If it is still refused after that one retry, the card says so and offers Retry. Longer waits are left to you.
+- **Your own allowance** says so, says nothing was charged, and shows when it resets. It never retries on its own. Signed out, it also offers Sign in.
+- **The paid daily cap** points at midnight UTC and at the free engines, which stay open.
+- **An engine that is offline** names the engines that can take the request ("Set the Generate step's Engine to TRELLIS (self-host) or TripoSG, or Auto") and offers no countdown, because waiting would hit the same refusal.
+- **A free engine at capacity that the server can route around** suggests switching engine instead of waiting.
+- **Credits, $THREE holder perks, keys and unusable photos** keep their own sentence and button.
+- Server text that names a host, a vendor or a stack frame is never shown. A job that fails with such text says "The engine stopped before it finished" instead.
+
+The Retry button states any wait in readable units ("Retry (wait ~2:05)").
 
 ### Re-running and the cache
 
@@ -94,6 +108,7 @@ Each finished step is cached for as long as the tab is open, keyed by its settin
 
 - **Run** reuses every step whose inputs and settings have not changed, so editing only the Export file name and pressing Run does not regenerate the model.
 - **Retry** on a failed card re-runs from that node and reuses everything before it.
+- **Cancel** stops the run where it is. Pressing **Run** again resumes it: finished steps are reused, and only the cancelled and pending ones run.
 - **Run fresh** ignores the cache and runs every step again.
 - Changing a setting invalidates that node and everything downstream of it.
 
@@ -125,7 +140,9 @@ The file format:
 }
 ```
 
-Import validates the file: it must have this `kind`, a `version` no newer than the page understands, unique node ids, known node types, and at most 200 nodes and 600 links. Links to nodes that are not in the file are dropped, and preflight flags any link to a port a node does not have. Settings missing from a node take their defaults, so an older file keeps loading.
+Import validates the file: it must have this `kind`, a `version` no newer than the page understands, unique node ids of at most 80 characters, known node types, and at most 200 nodes and 600 links. Links to nodes that are not in the file are dropped, and preflight flags any link to a port a node does not have. Settings missing from a node take their defaults, so an older file keeps loading.
+
+A file is data, never code. Fields the format does not define are dropped (on the file, on each node, on each link), settings outside a node's declared list are dropped, every setting is coerced to its declared type and range (a bad choice falls back to the default, a photo URL must be `https:`), positions are clamped, the name is cut to 120 characters, and a link id that is oversized or not a string is replaced with a fresh one.
 
 ## Keyboard
 
@@ -139,8 +156,13 @@ Import validates the file: it must have this `kind`, a `version` no newer than t
 | <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>D</kbd> | Duplicate the selection |
 | Arrow keys | Nudge the selected nodes (hold <kbd>Shift</kbd> for bigger steps) |
 | <kbd>Ctrl</kbd>+scroll | Zoom at the pointer |
+| Two-finger pinch | Zoom at the fingers on a touch screen (drag with two fingers to pan) |
 
 Nodes are reachable with <kbd>Tab</kbd>, and the palette works by click as well as by drag.
+
+## On a tablet
+
+Between 761px and 1024px wide the palette becomes a scrolling strip above the canvas, so the canvas keeps the full width. In landscape the settings panel sits beside the canvas; in portrait it moves below it. Pinch to zoom and drag nodes with a finger.
 
 ## On a phone
 
@@ -160,11 +182,13 @@ The For Each loop semantics, the typed-port model and the idea of a local-GPU ge
 | `src/forge-workflows/runner.js` | Scheduler: states, progress, cancel, cache, re-run from a node. |
 | `src/forge-workflows/node-types.js` | The node registry (ports, settings, checks). |
 | `src/forge-workflows/executors.js` | The network side of each node. |
-| `src/forge-workflows/editor.js` | Canvas, nodes, links, pan and zoom. |
+| `src/forge-workflows/errors.js` | Turns an endpoint refusal into the step's message, wait and buttons, using the main page's shared copy. |
+| `src/forge-workflows/viewport.js` | Zoom limits and the two-finger pinch math. |
+| `src/forge-workflows/editor.js` | Canvas, nodes, links, pan, zoom and pinch. |
 | `src/forge-workflows/inspector.js` | The settings panel. |
 | `src/forge-workflows/results.js` | Preview viewer and result links. |
 | `src/forge-workflows/ui.js` | Small DOM helpers shared by the editor, inspector and page. |
 | `src/forge-workflows/templates.js` | The four templates. |
-| `tests/forge-workflows-graph.test.js`, `tests/forge-workflows-runner.test.js` | Unit tests for the graph and the runner. |
+| `tests/forge-workflows-graph.test.js`, `tests/forge-workflows-runner.test.js`, `tests/forge-workflows-errors.test.js`, `tests/forge-workflows-viewport.test.js` | Unit tests for the graph and import screening, the runner (skip reasons, throttle waits, cancel and resume), the refusal wording, and pinch zoom. |
 
 Related: [Forge](./forge.md), [Workbench](./workbench.md), [Modly](./modly.md), [How Forge works](./how-forge-works.md).

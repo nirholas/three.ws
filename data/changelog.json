@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-07",
+			"title": "Forge Workflows says which step a skipped step was waiting on, waits out a busy engine once on its own, and works on a tablet",
+			"summary": "When a step fails, every step after it now says which one it was waiting on and offers a button that jumps there, instead of a bare Skipped. A step the engine provider is pacing waits out the stated time once by itself, with a live countdown, and is never blamed on you; your own allowance, the daily cap, an offline engine and an engine at capacity each get the same plain wording the main Forge page uses, with the right next step (sign in, switch engine, or a stated wait). Server text that names a host or a vendor no longer reaches the card. Cancelling a run and pressing Run again picks up where it stopped. On a tablet the palette moves above the canvas so the canvas keeps the full width, and two fingers pinch to zoom. Imported workflow files are screened harder: an oversized link id is replaced instead of being saved.",
+			"tags": [
+				"fix",
+				"improvement"
+			],
+			"link": "/forge/workflows"
+		},
+		{
+			"date": "2026-12-07",
 			"title": "Forge Studio stops offering quality levels its engine ignores, and every Forge page starts on the same settings the server uses",
 			"summary": "Forge Studio used to start on an engine production does not run, and let you pick Draft or High on engines that build the same model at every level, which the server then refused. It now starts on the same default engine as the Forge page, locks Draft and High with a one-line reason when the engine you picked cannot use them, and the photo guidance box says whether the engine reads your words at all. The Forge page, Forge Studio and the home composer all start on Standard and 1:1, read from the same record the server uses, so a model built with no options matches what the page showed. Photos sent through Replicate no longer carry a text prompt that TRELLIS has no way to read.",
 			"tags": [
