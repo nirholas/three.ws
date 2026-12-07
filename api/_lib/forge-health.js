@@ -491,7 +491,7 @@ export function healthVerdict({ backends = {}, editing = {}, limiter, llm, world
 		if (b.rotation === 'disabled' || b.status === 'unconfigured') continue;
 		if (b.rotation === 'cooling') {
 			const until = b.cooling_until ? ` until ${b.cooling_until}` : '';
-			add(`lane:${b.id}`, `cooling after a ${b.cooling_reason || 'recent'} failure${until}, so the router skips it; probe says ${b.status}: ${b.message}`);
+			add(`lane:${b.id}`, `cooling (cause: ${b.cooling_reason || 'a recent failure'})${until}, so the router skips it; probe says ${b.status}: ${b.message}`);
 		} else if (b.status === 'down' || b.status === 'degraded') {
 			add(`lane:${b.id}`, `probe says ${b.status}: ${b.message}`);
 		}
