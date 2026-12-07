@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-07T05:31:56.273Z",
+	"generated_at": "2026-12-07T19:35:31.415Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4953,
+	"total": 4975,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -15,6 +15,37 @@
 			"title": "A motion with Loop off can be played again in Pose Studio",
 			"summary": "In Pose Studio, a motion you generated from a description (or any preset) with Loop turned off now stops cleanly on its last frame and the button switches to Play. Pressing Play runs it again from the start. Before, the button kept showing Pause and the figure stayed frozen until you generated the motion again.",
 			"link": "/pose",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-07",
+			"type": "update",
+			"title": "Forge asks a signed-out visitor to sign in with one clear button, and its community strip fits a phone",
+			"summary": "Pressing Generate without an account used to show a greyed-out Try again as the only button, with the way forward buried as a link in the sentence. The panel now has one primary Sign in button that brings you straight back to /forge with your prompt and settings kept, and Try again returns for every other kind of error. On a phone, the Fresh from the Forge header no longer squeezes its title, its Fresh and Top this week toggle and its links into one cramped row: the controls wrap under the title with full-size tap targets.",
+			"link": "/forge",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-07",
+			"type": "update",
+			"title": "Forge compare: both models on one camera, under one light, with the facts that explain the difference",
+			"summary": "Comparing two Forge models side by side is now a fair test. Both panes share the main viewer's lighting, and dragging, zooming or using the arrow keys on one moves the other on the same frame, with zoom matched to each model's own framing so a smaller model is never zoomed into. The old link let the trailing pane drag the leading one back and ignored zoom entirely. You can unlink the cameras, reset both views, and the dialog says plainly that each model is scaled to fill its pane. Each side lists engine, options, generation time, triangle and vertex counts, file size and real dimensions. Use this one opens the winner in the main viewer, and the other model stays in your gallery. The dialog now loads its own 3D viewer, so it no longer opens to two blank panes when no model had been shown yet. On a phone the models stack at a usable size, and the whole dialog works from the keyboard with focus kept inside it and returned when it closes. The floating corner widgets and walk companion step aside while it is open, so they no longer cover the second model's Use this one button.",
+			"link": "/forge",
+			"tags": [
+				"improvement",
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-07",
+			"type": "update",
+			"title": "Forge downloads open properly in Blender, slicers and AR",
+			"summary": "Every Forge and Forge Studio download was checked against three real models with independent readers, and four problems were fixed. OBJ now downloads with its materials and texture maps (a zip of the OBJ, its MTL and PNG maps), so a model opens textured in Blender, Maya or Cinema 4D instead of grey, and its textures are no longer upside down. USDZ files made from models saved without surface normals now carry real ones, so they light correctly on iPhone and Vision Pro instead of rendering black. Server-made 3MF and STL files now open in a slicer standing upright at a printable size, matching the browser STL, instead of a 1 mm speck lying on its side.",
+			"link": "/forge",
 			"tags": [
 				"fix"
 			]
@@ -43,10 +74,160 @@
 		{
 			"date": "2026-12-07",
 			"type": "update",
+			"title": "Forge never keeps you waiting on the photo check",
+			"summary": "When the on-device photo check on Forge takes more than eight seconds, the photo slot now shows a Use original photo button, so you can skip the check and upload your photo as it is. It works from the keyboard too. Devices whose graphics driver never answers no longer sit on Waiting to check: after three seconds the check runs without the GPU. Removing a photo while it is being checked now stops that check, so a review no longer pops up later for a photo you already took away.",
+			"link": "/forge",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-07",
+			"type": "update",
+			"title": "Forge opens with a third of the code it used to load",
+			"summary": "The Forge page used to download about 600 KB of compressed script before the prompt box was ready, most of it for tools that have nothing to do until a model exists. It now loads about 210 KB. The 3D editing engine, the wallet, the $THREE pay window and the twelve model tools (Refine, Rig, Materials, Stylize, Optimize, Split, Game-ready, Hero clip, Export, Reel, Iterate and More like this) arrive in the background after the page appears, or the moment you open a shared model, and every tool still lights up for the model on screen. If a piece fails to download you are told and can try again; nothing is charged. A build check now stops anything heavy from creeping back onto the first load.",
+			"link": "/forge",
+			"tags": [
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-07",
+			"type": "update",
+			"title": "Forge Reel videos play everywhere, loop cleanly, and the community strip never disappears",
+			"summary": "Reel now asks your browser which video encoders it has and picks the most widely playable one: an H.264 MP4 with every frame timed exactly, so a 4-second turntable is 120 frames on any computer and loops without a repeated frame. Browsers without that encoder record in real time at a size fit for chat apps, and a browser with no encoder at all is told so up front and still gets both stills. The page stays usable while it renders, the bar counts real frames, Cancel stops at once, and each aspect gets its own file name. On the Fresh from the Forge strip, picking Top this week before anyone has voted now says so with a way back to Fresh, instead of hiding the whole section, and a feed that fails to load shows a Retry button.",
+			"link": "/forge",
+			"tags": [
+				"improvement",
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-07",
+			"type": "update",
+			"title": "Forge Studio stops offering quality levels its engine ignores, and every Forge page starts on the same settings the server uses",
+			"summary": "Forge Studio used to start on an engine production does not run, and let you pick Draft or High on engines that build the same model at every level, which the server then refused. It now starts on the same default engine as the Forge page, locks Draft and High with a one-line reason when the engine you picked cannot use them, and the photo guidance box says whether the engine reads your words at all. The Forge page, Forge Studio and the home composer all start on Standard and 1:1, read from the same record the server uses, so a model built with no options matches what the page showed. Photos sent through Replicate no longer carry a text prompt that TRELLIS has no way to read.",
+			"link": "/forge-studio",
+			"tags": [
+				"fix",
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-07",
+			"type": "update",
+			"title": "Forge Studio tells the same truth as Forge when a generation is refused",
+			"summary": "Forge Studio now reads every refused generation exactly the way the main Forge page does. An engine that is offline offers one-click switches to engines that are up, instead of claiming the site is not set up. Storage being down gets its own honest screen with a retry countdown and a way to open the models you already made. A session that ended mid-visit says so and brings you back after sign-in. Throttles, the daily limit and failed generations use the same wording on both pages. On a phone, the error scrolls into view and keyboard focus lands on Try again. Studio also now loads the main Forge tools directly (reveal, refine, game-ready, AR, enhance, embed, the showcase and prompt chips), so a fix to one page reaches both. Avatar build errors on Studio and on Create from a prompt now always show server messages as plain text.",
+			"link": "/forge-studio",
+			"tags": [
+				"fix",
+				"security"
+			]
+		},
+		{
+			"date": "2026-12-07",
+			"type": "update",
+			"title": "Forge Workflows keeps your place in line, says which step a skipped step was waiting on, and works on a tablet",
+			"summary": "When a step fails, every step after it now says which one it was waiting on and offers a button that jumps there, instead of a bare Skipped. When the image step is busy, a Generate step now keeps its place in line like the main Forge page, shows your position and the wait, and starts the moment it is your turn, instead of giving up. A step the engine provider is pacing waits out the stated time once by itself, with a live countdown, and is never blamed on you; your own allowance, the daily cap, an offline engine and an engine at capacity each get the same plain wording the main Forge page uses, with the right next step (sign in, switch engine, or a stated wait). Server text that names a host or a vendor no longer reaches the card. Cancelling a run and pressing Run again picks up where it stopped. On a tablet the palette moves above the canvas so the canvas keeps the full width, and two fingers pinch to zoom. On a phone, the stray word null under the step list is gone. Imported workflow files are screened harder: an oversized link id is replaced instead of being saved.",
+			"link": "/forge/workflows",
+			"tags": [
+				"fix",
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-07",
+			"type": "update",
+			"title": "Forge's health and lane stats say why, and count every lane the same way",
+			"summary": "When /api/forge?health=1 reads degraded or down, it now lists each reason: which part is failing (a named engine, an editing worker, the language models, an image step) and the evidence, such as an engine cooling because it was unreachable. Down now means no engine can make a model at all. It also shows requests that failed before a job existed and the health of each reference-image step, and says how fresh the answer is. /api/nvidia/stats now lists every engine that can serve under its own name, counts the last day, week and month the same way, leaves jobs still running out of the success rate, counts jobs stuck past every time limit as failed, marks an engine that is set up but made nothing as idle rather than healthy, and flags a live check that stopped running. A database error says so instead of showing zeros.",
+			"link": "/nvidia",
+			"tags": [
+				"improvement",
+				"infra"
+			]
+		},
+		{
+			"date": "2026-12-07",
+			"type": "update",
+			"title": "Iterate in Forge Studio now keeps your shape, your versions and your place",
+			"summary": "The Iterate panel in Forge Studio now works like the one on /forge. A colour or material change such as \"make it gold\" restyles the surface and keeps the exact shape instead of generating a new model, and the hint tells you which kind of change you typed before you press Apply. More like this makes another take on the same subject with a new seed. Every result is a version with its parent recorded: pick any version to view it or branch from it, see the seed, engine and prompt that made it, run Try again, or compare two versions side by side. If a step fails, the last good version stays on screen with Retry, and a change that describes a different object offers to generate it as a new model. Both pages share one history per model, so a chain started on one is there on the other. The engine buttons in the Studio sidebar also wrap now, so they no longer spill over the result column and catch clicks meant for it.",
+			"link": "/forge-studio",
+			"tags": [
+				"improvement",
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-07",
+			"type": "update",
 			"title": "Making a 3D model in Microsoft Teams always ends with a model or a clear message",
 			"summary": "A Create a 3D model card in Teams no longer sits on \"working\" forever. When the generator is busy for a short while, the card says when the model will start and starts it on its own. When the free daily limit is used up, the card says when it resets and links to plans. If three.ws cannot confirm the account, the card shows how to link Teams in Settings. A model that takes more than 30 minutes ends on a clear timed-out card. If the server running a job stops partway, the job is picked up again within a few minutes and everyone in the chat sees the finished card. A message Teams delivers twice no longer gets a second reply, and prompts with links or formatting show exactly as typed.",
 			"link": "/docs/microsoft-teams-forge",
 			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-07",
+			"type": "update",
+			"title": "Optimize and Split into parts stop on a lost status check instead of looking busy for minutes",
+			"summary": "When Forge could not get the status of an Optimize or Split into parts job (the server erred, the connection dropped, or the job no longer existed), the panel kept showing Queued or a ticking timer for up to eight minutes while nothing was running. It now rides out a single dropped check, waits as long as a busy server asks, and otherwise stops within a few checks with a plain message: your original model is unchanged, and you can run the tool again. A job the server no longer has stops at once.",
+			"link": "/forge",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-07",
+			"type": "update",
+			"title": "Pose Studio says plainly when the motion generator is offline or waking up",
+			"summary": "When the text to motion GPU cannot take a job, Describe a motion now tells you which case you are in. If the generator is offline it says so and no longer offers a Try again button that cannot work yet. If the GPU is waking up it asks you to try again in a minute and keeps the button. Either way nothing is taken from your hourly allowance.",
+			"link": "/pose",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-07",
+			"type": "update",
+			"title": "Print it: sizes in inches or millimetres, honest refusals for models no printer can fill, and clear Craftcloud quotes",
+			"summary": "Printing a Forge model now leads to something that can actually be printed. The printability check names each real defect: holes, faces wound backwards, a model turned inside out, and a flat surface with no thickness. Two overlapping parts are counted once, so the price is no longer charged for material that does not exist. Repair fixes what it safely can (closing holes, turning inside-out models the right way). It refuses, with the exact reason and what to do in a 3D editor, any model that would print as nothing, and it no longer claims that repair thickens thin walls. You can set the print size in millimetres or inches; a 2 inch print arrives at exactly 50.8 mm, and the volume and price follow the size. Get it printed now asks for a size and a country to ship to, labels every Craftcloud price as an estimate in its currency, says so when no shop ships to your country, and explains timeouts and outages in plain words, with the sized STL to download instead.",
+			"link": "/materialize",
+			"tags": [
+				"fix",
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-07",
+			"type": "update",
+			"title": "Rig reads what your model is, and says plainly when it is offline",
+			"summary": "The Rig button now reads the model's description the way a person would. A knight holding a sword and a shield, a surgeon in scrubs or a dog walker gets a human skeleton instead of being refused for the props they carry, an elephant figurine goes to the creature rigger, and a plain object such as a pair of headphones or a trumpet is turned away straight away with its own name and what to do instead. When the rigging worker cannot be reached at all, Rig now says it is offline and that trying again will not help, instead of asking you to retry, and the attempt does not count against your allowance.",
+			"link": "/forge",
+			"tags": [
+				"improvement",
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-07",
+			"type": "update",
+			"title": "Shared Forge links show a real preview card and open as a fast page of their own",
+			"summary": "Pasting a Forge share link into X, Discord, Slack or LinkedIn now unfurls a true 1200x630 image of the model, or a designed text card when there is no render yet, instead of a square image the apps crop or an SVG they refuse. Opening the link shows the render at once and the 3D model over it, with Make your own, Open in Forge and Download GLB under it; no account is needed. A link to a model that is missing, private or removed gets a clear page that says so and offers a way on, instead of quietly landing on the Forge. The Embed panel lets you pick a dark, light or transparent background, and a transparent embed now really shows your page through. Every snippet keeps working whatever the prompt said (quotes, newlines, markup, emoji), the <agent-3d> snippet loads a version that exists, the <model-viewer> snippet's lighting loads on other sites, and an embed whose model cannot load says so with a Try again button.",
+			"link": "/forge",
+			"tags": [
+				"improvement",
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-07",
+			"type": "update",
+			"title": "Stylize keeps a history, downloads what you see, and tells you plainly when it cannot run",
+			"summary": "Every voxel, brick, Voronoi or low-poly look you make on a Forge model is now a step you can click back to, along with the original, without running the filter again. The page's main Download saves the look on screen and goes back to the source file when you return to the original. When Stylize is switched off, a job fails, or the worker stops answering, Forge says so in plain words, confirms your model is unchanged, and offers Restyle materials instead, which now also sits in Forge Studio.",
+			"link": "/forge",
+			"tags": [
+				"improvement",
 				"fix"
 			]
 		},
@@ -70,6 +251,62 @@
 			"tags": [
 				"fix",
 				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-07",
+			"type": "update",
+			"title": "The 3D generation API is documented to the field and harder to misuse",
+			"summary": "POST /api/3d/generate now takes an Idempotency-Key header: send the same key again, even at the same moment, and you get the first job back instead of a second generation. Every failure answers JSON with a stable error code and a plain sentence, never a stack trace or an upstream detail, and every 429 carries a Retry-After header that matches retry_after in the body. Unknown fields, wrong types, oversized prompts and malformed JSON each get a 400 that names the field. Polling now tells queued from running, reports elapsed and remaining seconds when known, and answers 404 for a job id that is unknown or not yours. Browser calls from any site work, and no credentials are ever exposed to other origins. The OpenAPI document now describes the poll (GET), every error code and every header, and a test keeps it in step with the code. The same pass fixed /api/v1/ai/text-to-3d (its quota is per account, not per IP, and its busy answer now says when to retry), gave /api/v1/ai/image a Retry-After on every 429, and stopped the paid forge from echoing payment network errors to buyers.",
+			"link": "/docs/3d-api",
+			"tags": [
+				"fix",
+				"docs",
+				"security"
+			]
+		},
+		{
+			"date": "2026-12-07",
+			"type": "update",
+			"title": "The Splat Viewer shows download progress, refuses scenes too big for your device, works without WebGL2, and can be steered from the keyboard",
+			"summary": "Loading a splat scene by link now shows the megabytes received against the file's size with a progress bar. A scene too big for your device to decode is refused before it downloads, with its size stated and a Load it anyway button, so a phone no longer crashes the tab on a huge capture. Browsers without WebGL2 get a still preview of the scene, a note on how to turn 3D on, and the download, instead of being told the file is broken. The scene can be orbited with the arrow keys, panned with Shift and the arrows, zoomed with plus and minus and reset with R, and a controls button lists them. Downloads are named and typed for their real format. Generating a splat from a photo now quotes an honest wait (about five minutes when the GPU is starting, under a minute when warm), says plainly when the GPU is down without using up your hourly allowance, links you to sign in when you are signed out, and checks the finished file is a real splat before showing it.",
+			"link": "/splat",
+			"tags": [
+				"fix",
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-07",
+			"type": "update",
+			"title": "The TRELLIS NIM demo says plainly what it needs, and handles a busy NIM",
+			"summary": "The two pages that demo a self-hosted Microsoft TRELLIS NIM are now one: /nim-forge takes you to /forge-nim. When no NIM is connected, the page says so, explains what it shows once one is, and points you to the Forge to make a model now. When a NIM is connected and busy, the page says how long to wait and holds the retry button until then, instead of letting you hammer it. The wait shows a real timer with no invented progress steps, the high quality option now names the 50 steps it really runs, and a result that is not a real 3D model is caught before it reaches the viewer. No answer from the demo reveals where the NIM runs or the key it uses.",
+			"link": "/forge-nim",
+			"tags": [
+				"fix",
+				"security"
+			]
+		},
+		{
+			"date": "2026-12-07",
+			"type": "update",
+			"title": "View in your room now works from a scanned QR code on Android, stands the model on the floor on iPhone, and explains itself when AR cannot open",
+			"summary": "Scanning a Forge QR code on an Android phone used to land on a blank stop, because Chrome blocks opening the AR viewer straight from a link; it now opens a page with a Place in your space button that starts AR in one tap, using the Google app so phones without AR still get a 3D view. Android is always handed the full model file rather than the compressed preview copy its viewer cannot read. On iPhone the model now stands on the floor instead of sinking halfway into it, and a model saved in the wrong units is brought to a believable size; the page says how big it will appear before you open the camera. The page shows real download progress, and gives clear next steps inside Instagram, TikTok and other in-app browsers, on iPhones older than iOS 12, on phones without AR support, for files over the 15 MB Android limit, and when AR fails to start. The Forge AR panel points every QR code and link at this page and no longer offers a code for an edited copy that only exists in your browser tab.",
+			"link": "/forge",
+			"tags": [
+				"fix",
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-07",
+			"type": "update",
+			"title": "Workbench batches run one at a time, show every item, and pick up where you left off",
+			"summary": "A Forge batch of up to 8 ideas now goes to the GPU one item at a time, so it never crowds anyone else off the shared GPU, and it stops at your generation allowance instead of spending past it. The Workbench Batch drawer checks every line before anything starts (empty, too short, too long, duplicate, past the 8th, or refused by the content check) and points at the line to fix. While it runs, each item shows its own state, including a countdown when a busy provider asks it to wait, with Cancel for items not started and Retry for one that failed. Finished models collect in one place with Open, GLB and a Download all zip. Close the page and come back within 24 hours: the drawer picks the batch up again.",
+			"link": "/workbench",
+			"tags": [
+				"improvement",
+				"fix"
 			]
 		},
 		{
@@ -1316,229 +1553,6 @@
 			"link": "/classic",
 			"tags": [
 				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-01",
-			"type": "update",
-			"title": "Use your 3D models anywhere: websites, social, phones, slides and games",
-			"summary": "Every Forge model now has a Use it anywhere studio. Copy embed code for your site (plain HTML, React, Vue, Svelte, Webflow, Shopify, WordPress and more) with a live preview, render a looping MP4 or GIF sized for TikTok, Reels, X and YouTube, scan a QR code to drop the model in your room, save a phone wallpaper or a sticker pack for WhatsApp and Telegram, and export a PowerPoint slide, a GitHub README block, a USDZ for iPhone, game-engine files or a 3D print. Open it from the Use it anywhere button on any model page. Embedded viewers also no longer show a cookie banner on other people's sites.",
-			"link": "/creations",
-			"tags": [
-				"feature",
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-28",
-			"type": "launch",
-			"title": "Docs · Make a 3D model from a Basecamp Campfire or Ping",
-			"summary": "How the three.ws Basecamp chatbot works: command URLs and revoking them, the !threews commands, one generation per request, delivery back to the room, the callback guard, the settings API and the tests.",
-			"link": "/docs/basecamp",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-11-28",
-			"type": "launch",
-			"title": "Docs · Make a 3D model from a Linear issue",
-			"summary": "How the three.ws agent for Linear works: the install flow, what people can say, how a mention becomes an agent session with a model, token sealing and refresh, removal, the API, configuration and the tests.",
-			"link": "/docs/linear",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-11-28",
-			"type": "launch",
-			"title": "Docs · three.ws for Make",
-			"summary": "Generate 3D models, manage your model library and create and talk to AI agents from Make scenarios, with an instant trigger for every three.ws webhook event.",
-			"link": "/docs/make",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-11-28",
-			"type": "launch",
-			"title": "Docs · three.ws for Notion",
-			"summary": "How the three.ws Notion connection works: OAuth and Marketplace installs, which Forge models sync, the database columns, rate limits, token rotation, trashed databases, the API, storage, configuration and the tests.",
-			"link": "/docs/notion",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-11-28",
-			"type": "launch",
-			"title": "Docs · three.ws Forge for Supabase",
-			"summary": "Insert a prompt into a Postgres table and get a textured 3D model back in Supabase Storage: two migrations and an Edge Function, with row level security, a private bucket and Realtime progress.",
-			"link": "/docs/supabase",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-11-28",
-			"type": "launch",
-			"title": "Notion Connection Settings",
-			"summary": "Connect a Notion workspace, see how many Forge models have been added to its three.ws models database, include private models, sync now, open the database in Notion, and disconnect.",
-			"link": "/settings/notion",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-11-28",
-			"type": "launch",
-			"title": "three.ws for Basecamp",
-			"summary": "Add the three.ws chatbot to Basecamp: type !threews and a description in a Campfire or Ping and a textured 3D model comes back in the room with a viewer, AR and a GLB download.",
-			"link": "/integrations/basecamp",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-11-28",
-			"type": "launch",
-			"title": "three.ws for Linear",
-			"summary": "Add the three.ws agent to Linear: mention @three.ws on an issue or delegate it, and a textured 3D model comes back in the thread with a viewer, AR and a GLB download, attached to the issue.",
-			"link": "/integrations/linear",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-11-28",
-			"type": "launch",
-			"title": "three.ws for Notion",
-			"summary": "Connect three.ws to Notion: every 3D model you make in Forge lands in a Notion database with its preview, a 3D viewer link, the GLB download, category, tier and date, added within two minutes.",
-			"link": "/notion",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-11-28",
-			"type": "launch",
-			"title": "three.ws for Slack",
-			"summary": "Add the three.ws app to Slack: talk to your AI agent in DMs and threads, run private /three commands, approve trades with buttons, and see exactly which scopes it asks for and why.",
-			"link": "/slack",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-11-28",
-			"type": "update",
-			"title": "A busy 3D generator now says nothing started and when to try again",
-			"summary": "When an assistant asked the three.ws 3D studio for a model while the generator was too busy to take it, the next status check said the generation had failed and, in the same sentence, that it was queued and would be picked up. Neither was true: nothing was running and nothing was held in line. The status check now says the generator was too busy to start it, gives the wait the generator stated, and frees the request's idempotency key so the same call can simply be sent again.",
-			"link": "/docs/mcp-studio",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-28",
-			"type": "update",
-			"title": "A three.ws 3D Forge plugin for EmDash sites",
-			"summary": "Sites built on EmDash, Cloudflare's open-source CMS, can now make 3D models without leaving the admin. The three.ws 3D Forge plugin adds a 3D models page where editors describe an object, pick draft, standard or high quality, and get a textured GLB a few minutes later, with a paste-ready embed for the hosted 3D viewer, a GLB download and the preview render saved to the media library. A dashboard widget shows what is ready, models finish in the background even after the editor closes the page, and AI assistants connected to the site can generate, check and list models through three MCP tools. The plugin runs in EmDash's sandbox, talks only to three.ws, and uses the site owner's three.ws API key, which EmDash stores encrypted. The source is in integrations/emdash in the three.ws repository, and the listing in the EmDash plugin directory follows.",
-			"link": "/integrations",
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-11-28",
-			"type": "update",
-			"title": "Add three.ws to Slack from three.ws/slack",
-			"summary": "three.ws/slack is the new home of the Slack app. Any workspace can add it with one button, no three.ws account needed to install. The app's Home tab explains what it does and whether your DM is paired, and the page shows exactly which Slack permissions it asks for and why. After installing, send the app a message to pair it with your account, then talk to your agent in DMs and threads, run private /three commands, and approve trades with buttons. Removing the app erases its stored token at once.",
-			"link": "/slack",
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-11-28",
-			"type": "update",
-			"title": "Connect the 3D studio read-only, and the choice is enforced",
-			"summary": "When you connect the three.ws 3D studio to an assistant, the consent screen lets you untick \"Create and update avatars\". That choice now holds on the server: a read-only connection can still search the catalog, read docs, check jobs and look at models, but any tool that would create or save something answers that it needs the wider permission, without generating or charging anything. Reconnect with the box ticked to make models.",
-			"link": "/docs/mcp-studio",
-			"tags": [
-				"security"
-			]
-		},
-		{
-			"date": "2026-11-28",
-			"type": "update",
-			"title": "Deep 3D models now fit whole in the viewer",
-			"summary": "The three.ws 3D viewer used to frame a model by its middle, so objects that are deep from front to back, like a desk telephone, a car or a chest, could come out cropped at the bottom and sides, with their front pushed right up to the camera. The viewer now leaves room for the full depth of props and other unrigged models, so a model made in Forge or loaded from a file appears whole on first view. Rigged avatars are framed exactly as before. This applies everywhere the viewer runs, including agent-3d embeds on other sites.",
-			"link": "/forge",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-28",
-			"type": "update",
-			"title": "Docker Desktop's MCP Toolkit gets full access when you sign in to three.ws",
-			"summary": "Clients that read the OAuth scope list only from a server's sign-in challenge, like Docker's MCP gateway, used to register with no scope, so three.ws handed them a read-only token for avatars. Every hosted three.ws MCP server now names its full scope list in that challenge, as the MCP authorization spec recommends, so signing in from Docker Desktop shows the same consent screen as Claude or Cursor. The entry that lists three.ws in Docker's MCP Catalog is ready and passes Docker's own validator.",
-			"link": "/docs/mcp",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-28",
-			"type": "update",
-			"title": "Download everything your account holds, and delete it knowing exactly what happens",
-			"summary": "Settings, Danger Zone now has \"Download my data\": one JSON file with everything your three.ws account holds, from profile and linked sign-ins to avatars, agents, memories, payments and history, with signed links to every file you uploaded or generated. Passwords, keys and tokens are listed but never included, and other people in your records are shown as \"another-account\". \"Export all data\" on the dashboard now downloads the same complete file instead of a partial list. Deleting your account works again: since late October both account deletion and password reset could fail with a server error, and they no longer do. Deleting now says what really happens: you are signed out and taken offline at once, you get a confirmation email with the date everything is erased, and you can restore the account by emailing privacy@three.ws until then. When the 30 days are up, the purge also erases your newsletter subscription and pending invites, and asks PostHog to delete the analytics and session recordings tied to your account.",
-			"link": "/docs/account-deletion",
-			"tags": [
-				"security",
-				"feature",
-				"fix"
-			]
-		},
-		{
-			"date": "2026-11-28",
-			"type": "update",
-			"title": "Embed codes credit the creator and three.ws with a link",
-			"summary": "Every embed code three.ws hands out (Forge models, agents, avatars, widgets, dioramas, the editor and the get_embed_code MCP tool) now ends with one short credit line under the embed: the model or agent's name linked to its page, and a link to three.ws. Readers of the site you embed on can find the original, and the link tells search engines where the work came from. It is plain HTML in the snippet, so you can restyle or remove it.",
-			"link": "/forge",
-			"tags": [
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-11-28",
-			"type": "update",
-			"title": "Forge 3D models from Airtable records",
-			"summary": "A new Airtable extension, Forge 3D Models, turns the prompt in each record (\"a brass desk lamp with a green glass shade\") into a textured GLB model and saves it back into the record, with a link to its 3D page and a Done or failure note. You map your own table, view and fields, generate everything still missing, only the records you selected, or one row at a time, and regenerating keeps the old file next to the new one. When Forge is busy each row shows its place in line instead of failing. Your three.ws API key stays in your own browser and is never stored in the base. The extension is built and tested against production and is being prepared for the Airtable Marketplace; its source and setup steps are in integrations/airtable.",
-			"link": null,
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-11-28",
-			"type": "update",
-			"title": "Make 3D models from a Linear issue with @three.ws",
-			"summary": "three.ws now has an agent for Linear. A workspace admin adds it once from three.ws/integrations/linear, and then anyone can mention @three.ws with a description in an issue comment, or delegate an issue to three.ws, and the agent shows its progress in the issue's agent session. A couple of minutes later it posts the finished model with a preview, a 3D viewer link, an AR link for phones and a GLB download, and attaches the model to the issue. Reply in the session to change the model, add --draft or --high to pick speed or detail, or press Stop to cancel. Models are made on the free lane and saved, unlisted, to the account that added the agent, and removing the app erases its Linear tokens at once.",
-			"link": "/integrations/linear",
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-11-28",
-			"type": "update",
-			"title": "Make 3D models from Basecamp with !threews",
-			"summary": "three.ws now has a Basecamp chatbot. Create a command URL in Settings, Basecamp chatbot, add it to any Campfire as a chatbot named threews, and anyone in that Basecamp account can type !threews and a description in a Campfire or Ping. The chatbot answers at once, then posts the finished model in the same room, mentioning whoever asked, with a preview, a 3D viewer link, an AR link for phones and a GLB download. Models are saved to the account that made the URL, replies only ever go to Basecamp, and a URL can be revoked at any time.",
-			"link": "/integrations/basecamp",
-			"tags": [
-				"feature"
 			]
 		}
 	]

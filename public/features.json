@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-07T05:31:55.078Z",
+	"generated_at": "2026-12-07T19:35:31.351Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -1575,7 +1575,7 @@
 				{
 					"path": "/forge-max",
 					"title": "Forge Max: Highest-Quality Text & Image to 3D",
-					"description": "The Forge's maximum-quality lane, opened directly: High tier pinned (200k-poly geometry, 4K PBR and HD textures, subject-aware engine routing). A $THREE holder perk; also unlockable with your own Meshy, Tripo, or Rodin key.",
+					"description": "The Forge with its top tier already set: every model gets a vision check and can be remade once if it falls short, and every run is fresh, never served from a cache. A $THREE holder perk; also open with your own Meshy, Tripo, or Rodin key.",
 					"added": "2026-07-25",
 					"auth": null,
 					"indexable": true,
