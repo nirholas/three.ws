@@ -10,9 +10,18 @@
  *                                         neither boxes nor mask_urls is sent)
  *       max_objects?: 1..12, seed?: int }
  *     → 202 { job_id, status, eta_seconds, source: 'boxes'|'masks'|'detected', objects: [{ label, box }] }
+ *     → 200 { status: 'empty', job_id: null, error_code: 'nothing_found', message }
+ *       when automatic detection finds nothing to lift out; the allowance is given back.
  *
  *   GET  /api/forge-scene-objects?job=<id>
- *     → { job_id, status, result_url?, objects?, object_count?, skipped?, leveling?, error? }
+ *     → { job_id, status: 'queued'|'running'|'done'|'empty'|'failed', result_url, objects,
+ *         object_count, skipped, leveling, waking, error, error_code, retryable, message }
+ *     `waking` is true while a scale-to-zero worker misses polls as it starts.
+ *     A failure carries an error_code (out_of_memory, worker_cold, worker_unavailable,
+ *     timeout, bad_photo, job_lost, bad_result, worker_error), a plain sentence and
+ *     whether a retry can help; the worker's own wording never reaches the page.
+ *     A finished scene is checked (public https GLB, sane count, every object has a
+ *     finite position and extent) before it is handed over.
  *
  *   GET  /api/forge-scene-objects?status
  *     → 200 { available, reason: null|'backend_unconfigured'|'unavailable_in_region',
@@ -32,7 +41,12 @@
 
 import { cors, json, method, readJson, wrap, rateLimited } from './_lib/http.js';
 import { limits, clientIp, refundUnlessServed } from './_lib/rate-limit.js';
-import { noteGenerationCharge, recordChargeForJob, refundFailedGeneration } from './_lib/forge-charge-ledger.js';
+import {
+	clearGenerationCharge,
+	noteGenerationCharge,
+	recordChargeForJob,
+	refundFailedGeneration,
+} from './_lib/forge-charge-ledger.js';
 import { requireCreator } from './_lib/creator-account.js';
 import { assertPublicHttpsUrl, SsrfError } from './_lib/ssrf.js';
 import { createRegenProvider } from './_providers/gcp.js';
@@ -40,6 +54,9 @@ import { requestTerritory } from './_lib/forge-territory.js';
 import {
 	DEFAULT_SCENE_OBJECTS,
 	MAX_SCENE_OBJECTS,
+	NOTHING_FOUND_MESSAGE,
+	checkSceneResult,
+	classifySceneFailure,
 	detectObjectBoxes,
 	isSanctionedTerritory,
 	parseUserBoxes,
@@ -80,16 +97,68 @@ function availability(req, res) {
 	});
 }
 
-async function publicUrl(value, field, res) {
+async function publicUrl(value, field) {
 	try {
-		return await assertPublicHttpsUrl(typeof value === 'string' ? value.trim() : '');
+		return { url: await assertPublicHttpsUrl(typeof value === 'string' ? value.trim() : '') };
 	} catch (err) {
-		json(res, 400, {
+		return {
 			error: `invalid_${field}`,
 			message: err instanceof SsrfError ? `${field} rejected: ${err.message}` : `${field} must be a public https URL.`,
-		});
-		return null;
+		};
 	}
+}
+
+/**
+ * Validate everything the caller sent before anything is charged. Returns
+ * `{ error, message }` for a 400, or the request: the checked photo address,
+ * the worker params, and how the objects are chosen (`detect` when the vision
+ * chain must find them after the charge).
+ */
+async function parseSceneRequest(body) {
+	const image = await publicUrl(body.image_url, 'image_url');
+	if (image.error) return image;
+
+	let maxObjects = DEFAULT_SCENE_OBJECTS;
+	if (body.max_objects !== undefined && body.max_objects !== null) {
+		const n = Number(body.max_objects);
+		if (!Number.isInteger(n) || n < 1 || n > MAX_SCENE_OBJECTS) {
+			return { error: 'invalid_max_objects', message: `max_objects must be an integer from 1 to ${MAX_SCENE_OBJECTS}.` };
+		}
+		maxObjects = n;
+	}
+
+	let seed;
+	if (body.seed !== undefined && body.seed !== null) {
+		const n = Number(body.seed);
+		if (!Number.isInteger(n) || n < 0) return { error: 'invalid_seed', message: 'seed must be a non-negative integer.' };
+		seed = Math.min(n, SEED_MAX);
+	}
+
+	const hasMasks = Array.isArray(body.mask_urls) && body.mask_urls.length > 0;
+	const hasBoxes = Array.isArray(body.boxes) && body.boxes.length > 0;
+	if (hasMasks && hasBoxes) return { error: 'ambiguous_objects', message: 'Send mask_urls or boxes, not both.' };
+
+	const params = { seed, maxObjects };
+	if (hasMasks) {
+		if (body.mask_urls.length > maxObjects) {
+			return { error: 'too_many_objects', message: `${body.mask_urls.length} masks sent but max_objects is ${maxObjects}.` };
+		}
+		const masks = [];
+		for (const raw of body.mask_urls) {
+			const mask = await publicUrl(raw, 'mask_urls');
+			if (mask.error) return mask;
+			masks.push(mask.url);
+		}
+		params.maskUrls = masks;
+		return { imageUrl: image.url, params, source: 'masks', objects: masks.map((_, i) => ({ label: `object ${i + 1}`, box: null })) };
+	}
+	if (hasBoxes) {
+		const parsed = parseUserBoxes(body.boxes, maxObjects);
+		if (parsed.error) return { error: 'invalid_boxes', message: parsed.error };
+		params.boxes = parsed.boxes;
+		return { imageUrl: image.url, params, source: 'boxes', objects: parsed.boxes.map((box, i) => ({ label: `object ${i + 1}`, box })) };
+	}
+	return { imageUrl: image.url, params, source: 'detected', detect: true };
 }
 
 async function startJob(req, res) {
@@ -102,14 +171,9 @@ async function startJob(req, res) {
 	// burst across addresses. A platform job without a named person keeps the IP.
 	const who = await requireCreator(req, res, { action: 'make 3D objects from a scene' });
 	if (!who) return;
-	const rateKey = who.user ? `user:${who.user.id}` : clientIp(req);
-	const rl = await limits.mcp3dGenerate(rateKey);
-	if (!rl.success) return rateLimited(res, rl, 'Tool limit reached. Try again shortly.', { limit: 'tool_hourly' });
-	// Charged only once the limiter admitted the request; handed back when it is
-	// turned away or fails before doing work, and when its job fails later.
-	refundUnlessServed(res, () => limits.mcp3dGenerateRefund(rateKey));
-	noteGenerationCharge(res, { hourly: { key: rateKey, free: false } });
 
+	// Everything that can be refused is refused before the allowance is touched:
+	// a malformed body, a lane that is off, an unsafe address, bad boxes.
 	const body = await readJson(req, 16_000).catch(() => null);
 	if (!body || typeof body !== 'object') {
 		return json(res, 400, { error: 'invalid_body', message: 'Send a JSON body with image_url.' });
@@ -123,72 +187,38 @@ async function startJob(req, res) {
 		return unconfigured(res);
 	}
 
-	const imageUrl = await publicUrl(body.image_url, 'image_url', res);
-	if (!imageUrl) return undefined;
+	const request = await parseSceneRequest(body);
+	if (request.error) return json(res, 400, { error: request.error, message: request.message });
 
-	let maxObjects = DEFAULT_SCENE_OBJECTS;
-	if (body.max_objects !== undefined && body.max_objects !== null) {
-		const n = Number(body.max_objects);
-		if (!Number.isInteger(n) || n < 1 || n > MAX_SCENE_OBJECTS) {
-			return json(res, 400, { error: 'invalid_max_objects', message: `max_objects must be an integer from 1 to ${MAX_SCENE_OBJECTS}.` });
-		}
-		maxObjects = n;
-	}
+	const rateKey = who.user ? `user:${who.user.id}` : clientIp(req);
+	const rl = await limits.mcp3dGenerate(rateKey);
+	if (!rl.success) return rateLimited(res, rl, 'Tool limit reached. Try again shortly.', { limit: 'tool_hourly' });
+	// Charged only once the limiter admitted the request; handed back when it is
+	// turned away or fails before doing work, and when its job fails later.
+	refundUnlessServed(res, () => limits.mcp3dGenerateRefund(rateKey));
+	noteGenerationCharge(res, { hourly: { key: rateKey, free: false } });
 
-	let seed;
-	if (body.seed !== undefined && body.seed !== null) {
-		const n = Number(body.seed);
-		if (!Number.isInteger(n) || n < 0) {
-			return json(res, 400, { error: 'invalid_seed', message: 'seed must be a non-negative integer.' });
-		}
-		seed = Math.min(n, SEED_MAX);
-	}
-
-	const hasMasks = Array.isArray(body.mask_urls) && body.mask_urls.length > 0;
-	const hasBoxes = Array.isArray(body.boxes) && body.boxes.length > 0;
-	if (hasMasks && hasBoxes) {
-		return json(res, 400, { error: 'ambiguous_objects', message: 'Send mask_urls or boxes, not both.' });
-	}
-
-	const params = { seed, maxObjects };
-	let source;
-	let objects;
-	if (hasMasks) {
-		if (body.mask_urls.length > maxObjects) {
-			return json(res, 400, { error: 'too_many_objects', message: `${body.mask_urls.length} masks sent but max_objects is ${maxObjects}.` });
-		}
-		const masks = [];
-		for (const raw of body.mask_urls) {
-			const url = await publicUrl(raw, 'mask_urls', res);
-			if (!url) return undefined;
-			masks.push(url);
-		}
-		params.maskUrls = masks;
-		source = 'masks';
-		objects = masks.map((_, i) => ({ label: `object ${i + 1}`, box: null }));
-	} else {
+	const { imageUrl, params, source } = request;
+	let objects = request.objects;
+	if (request.detect) {
 		let boxes;
-		if (hasBoxes) {
-			const parsed = parseUserBoxes(body.boxes, maxObjects);
-			if (parsed.error) return json(res, 400, { error: 'invalid_boxes', message: parsed.error });
-			boxes = parsed.boxes.map((box, i) => ({ label: `object ${i + 1}`, box }));
-			source = 'boxes';
-		} else {
-			try {
-				boxes = await detectObjectBoxes(imageUrl, maxObjects);
-			} catch (err) {
-				return json(res, 502, {
-					error: 'detect_failed',
-					message: `Could not find objects in the photo automatically (${err?.message || 'vision unavailable'}). Send boxes or mask_urls to choose them yourself.`,
-				});
-			}
-			if (!boxes.length) {
-				return json(res, 422, {
-					error: 'no_objects_found',
-					message: 'No separate objects were found in the photo. Try a photo with clearer, whole objects, or send boxes to choose them yourself.',
-				});
-			}
-			source = 'detected';
+		try {
+			boxes = await detectObjectBoxes(imageUrl, params.maxObjects);
+		} catch (err) {
+			return json(res, 502, {
+				error: 'detect_failed',
+				message: `Could not find objects in the photo automatically (${err?.message || 'vision unavailable'}). Send boxes or mask_urls to choose them yourself.`,
+			});
+		}
+		if (!boxes.length) {
+			// Not an error: the photo has nothing separate to lift out. No GPU
+			// work was queued, so the allowance goes back.
+			clearGenerationCharge(res);
+			await Promise.resolve(limits.mcp3dGenerateRefund(rateKey)).catch(() => {});
+			return json(res, 200, {
+				status: 'empty', job_id: null, source, objects: [],
+				error: null, error_code: 'nothing_found', message: NOTHING_FOUND_MESSAGE,
+			});
 		}
 		params.boxes = boxes.map((b) => b.box);
 		objects = boxes;
@@ -202,6 +232,30 @@ async function startJob(req, res) {
 		return json(res, 502, { error: 'sam3d_failed', message: err?.message || 'Scene reconstruction could not start.' });
 	}
 }
+
+/** A poll answer always carries every field, so the page reads one shape. */
+function pollAnswer(jobId, fields) {
+	return {
+		job_id: jobId,
+		status: 'queued',
+		result_url: null,
+		objects: null,
+		object_count: null,
+		skipped: null,
+		leveling: null,
+		waking: false,
+		error: null,
+		error_code: null,
+		retryable: null,
+		message: null,
+		...fields,
+	};
+}
+
+// The provider reports a poll it could not complete (the worker is starting,
+// or briefly unreachable) as still running with this note. That is not a
+// failure of the job, so it never reaches the page as an error.
+const MISSED_POLL = /^(poll failed|gcp returned \d+)/i;
 
 async function pollJob(req, res, jobId) {
 	if (!JOB_ID_RE.test(jobId)) return json(res, 400, { error: 'invalid_job', message: 'Malformed job id.' });
@@ -222,18 +276,45 @@ async function pollJob(req, res, jobId) {
 	} catch (err) {
 		return json(res, 502, { error: 'sam3d_status_failed', message: err?.message || 'Could not read the scene job.' });
 	}
-	// A job its lane failed hands its charge back (once; never for an unusable input).
-	if (result.status === 'failed') await refundFailedGeneration(`tool:${jobId}`, result.error);
-	return json(res, 200, {
-		job_id: jobId,
-		status: result.status,
-		result_url: result.resultGlbUrl || null,
-		objects: result.objects || null,
-		object_count: result.objectCount ?? null,
-		skipped: result.skipped || null,
-		leveling: result.leveling || null,
-		error: result.error || null,
-	});
+	const chargeId = `tool:${jobId}`;
+
+	if (result.status === 'failed') {
+		const failure = classifySceneFailure(result.error, result.code);
+		// Every failure hands its charge back once, except a photo the worker
+		// could not read: that is the caller's input, as the ledger rules.
+		if (failure.code !== 'bad_photo') await refundFailedGeneration(chargeId, result.error);
+		if (failure.code === 'nothing_found') {
+			return json(res, 200, pollAnswer(jobId, { status: 'empty', error_code: 'nothing_found', message: failure.message }));
+		}
+		return json(res, 200, pollAnswer(jobId, {
+			status: 'failed', error: failure.message, error_code: failure.code, retryable: failure.retryable, message: failure.message,
+		}));
+	}
+
+	if (result.status === 'done') {
+		const checked = checkSceneResult(result);
+		if (checked.status === 'empty') {
+			await refundFailedGeneration(chargeId, 'no objects in the finished scene');
+			return json(res, 200, pollAnswer(jobId, { status: 'empty', error_code: 'nothing_found', message: NOTHING_FOUND_MESSAGE }));
+		}
+		if (checked.status === 'failed') {
+			await refundFailedGeneration(chargeId, checked.message);
+			return json(res, 200, pollAnswer(jobId, {
+				status: 'failed', error: checked.message, error_code: 'bad_result', retryable: true, message: checked.message,
+			}));
+		}
+		return json(res, 200, pollAnswer(jobId, {
+			status: 'done',
+			result_url: checked.resultUrl,
+			objects: checked.objects,
+			object_count: checked.objects.length,
+			skipped: result.skipped || null,
+			leveling: result.leveling || null,
+		}));
+	}
+
+	const waking = typeof result.error === 'string' && MISSED_POLL.test(result.error);
+	return json(res, 200, pollAnswer(jobId, { status: result.status === 'running' ? 'running' : 'queued', waking }));
 }
 
 export default wrap(async (req, res) => {

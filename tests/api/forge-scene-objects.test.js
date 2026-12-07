@@ -348,6 +348,41 @@ describe('GET /api/forge-scene-objects?job=<id>', () => {
 		expect(limits.mcp3dGenerateRefund).toHaveBeenCalledWith('user:creator-test-user');
 	});
 
+	const chargedJob = async (jobId) => {
+		submit.mockResolvedValueOnce({ extJobId: jobId, eta: 150 });
+		const start = makeRes();
+		await handler(makeReq({ body: { image_url: PHOTO, boxes: [[0.1, 0.1, 0.4, 0.5]] } }), start);
+		expect(start.statusCode).toBe(202);
+	};
+
+	it('keeps the charge for a photo the worker could not read (the caller\'s input)', async () => {
+		const jobId = `task-sam3d-badphoto-${'p'.repeat(20)}`;
+		await chargedJob(jobId);
+		status.mockResolvedValueOnce({ status: 'failed', error: 'photo is not a readable image (use PNG, JPEG or WebP)' });
+		const { body } = await poll(jobId);
+		expect(body.error_code).toBe('bad_photo');
+		expect(limits.mcp3dGenerateRefund).not.toHaveBeenCalled();
+	});
+
+	it('gives the allowance back when a finished job lifted nothing out', async () => {
+		const jobId = `task-sam3d-nothing-${'n'.repeat(20)}`;
+		await chargedJob(jobId);
+		status.mockResolvedValueOnce({ status: 'done', resultGlbUrl: 'https://storage.googleapis.com/b/s.glb', objects: [], objectCount: 0 });
+		const { body } = await poll(jobId);
+		expect(body.status).toBe('empty');
+		expect(limits.mcp3dGenerateRefund).toHaveBeenCalledTimes(1);
+	});
+
+	it('answers every poll with one shape, including while queued', async () => {
+		status.mockResolvedValueOnce({ status: 'queued' });
+		const { body } = await poll(`task-sam3d-shape-${'q'.repeat(20)}`);
+		expect(body).toEqual({
+			job_id: `task-sam3d-shape-${'q'.repeat(20)}`, status: 'queued', result_url: null, objects: null,
+			object_count: null, skipped: null, leveling: null, waking: false, error: null,
+			error_code: null, retryable: null, message: null,
+		});
+	});
+
 	it('never refunds a job id it did not charge for', async () => {
 		status.mockResolvedValueOnce({ status: 'failed', error: 'internal error (ref 0a1b2c3d4e5f)' });
 		await poll(`task-sam3d-stranger-${'s'.repeat(20)}`);
