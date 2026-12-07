@@ -43,6 +43,7 @@ vi.mock('../api/_lib/forge-lane-health.js', () => ({
 	markLaneUnhealthy: vi.fn(async () => {}),
 	laneCooldownKey: (id) => `forge-lane:${id}`,
 	HF_QUOTA_COOLDOWN_SECONDS: 60,
+	hfLaneCooling: vi.fn(async () => false),
 }));
 
 vi.mock('../api/_lib/forge-image-validate.js', () => ({
@@ -130,8 +131,12 @@ beforeEach(() => {
 	textToImage.mockClear();
 	globalThis.fetch = vi.fn(async (url, opts = {}) => {
 		const u = String(url);
-		sent.push({ url: u, body: opts.body ?? null });
+		sent.push({ url: u, method: opts.method || 'GET', body: opts.body ?? null });
 		if (u.includes('api.replicate.com')) return jsonRes(201, { id: 'pred-1', status: 'starting' });
+		if (u.includes('.hf.space') && /\/call\/[^/]+$/.test(u) && opts.method === 'POST') return jsonRes(200, { event_id: 'evt-1' });
+		if (u.includes('.hf.space') && u.includes('/call/')) return new Response('event: complete\ndata: [{"path":"/tmp/x.glb","url":"https://x.hf.space/file=/tmp/x.glb"}]\n\n', { status: 200, headers: { 'content-type': 'text/event-stream' } });
+		if (u.includes('.hf.space') && u.includes('file=')) return new Response(new Uint8Array(64).fill(1), { status: 200, headers: { 'content-type': 'model/gltf-binary' } });
+		if (u.includes('.hf.space') || u.includes('huggingface.co')) return jsonRes(200, {});
 		if (u.includes('.worker.test')) return jsonRes(200, { task_id: 'task-1', status: 'queued' });
 		if (u.includes('api.meshy.ai')) return jsonRes(200, { result: 'meshy-task-1' });
 		if (u.includes('openapi.tripo3d.com')) return jsonRes(200, { code: 0, data: { task_id: 'tripo-task-1' } });
@@ -275,15 +280,16 @@ describe('probe hosted', () => {
   it('dumps', async () => {
     writeFileSync(OUT,'');
     const origWarn = console.warn, origErr = console.error;
-    console.warn = (...a) => appendFileSync(OUT, 'WARN ' + a.map(String).join(' ').slice(0,400) + '\n');
-    console.error = (...a) => appendFileSync(OUT, 'ERR ' + a.map(x => x?.stack || String(x)).join(' ').slice(0,800) + '\n');
+    console.warn = (...a) => appendFileSync(OUT, 'WARN ' + a.map(String).join(' ').slice(0,300) + '\n');
+    console.error = (...a) => appendFileSync(OUT, 'ERR ' + a.map(x => String(x)).join(' ').slice(0,300) + '\n');
     process.env.HF_TOKEN = 'hf_test';
     process.env.REPLICATE_API_TOKEN = 'r8_test';
-    for (const backend of ['trellis','huggingface']) {
+    for (const [backend, extra] of [['trellis',{}],['trellis',{seed:7, tier:'standard'}],['huggingface',{}],['huggingface',{seed:7}],['huggingface',{prompt:'weathered teal'}]]) {
       sent = [];
-      const res = await post({ path: 'image', image_urls: [PHOTO], backend, skip_validation: true });
-      appendFileSync(OUT, 'CASE ' + backend + ' ' + res.statusCode + ' ' + sent.map(s=>s.url).join(' | ') + '\n');
+      const res = await post({ path: 'image', image_urls: [PHOTO], backend, skip_validation: true, ...extra });
+      appendFileSync(OUT, 'CASE ' + backend + JSON.stringify(extra) + ' ' + res.statusCode + ' ' + JSON.stringify(res.body).slice(0,150) + '\n');
+      for (const s of sent) appendFileSync(OUT, '  -> ' + s.method + ' ' + s.url + ' ' + (typeof s.body === 'string' ? s.body.slice(0,500) : '') + '\n');
     }
     console.warn = origWarn; console.error = origErr;
-  }, 60000);
+  }, 90000);
 });
