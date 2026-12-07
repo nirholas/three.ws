@@ -19,8 +19,10 @@ is therefore exactly what the MCP and ChatGPT surfaces produce.
 Both entry points derive the job key from the Teams activity id
 (`teams-` plus a SHA-256 of the conversation and activity ids). Teams retries a
 `composeExtension/submitAction` up to twice when the bot takes longer than 5
-seconds, and every retry resolves to the same job. One submit never produces
-two generations.
+seconds, and every retry resolves to the same job. A redelivered `forge`
+message is claimed once and dropped on the repeat, so it gets no second reply.
+One submit never produces two generations, and neither does a second run of the
+same job: the run lock lets only one process own it.
 
 ## The cards
 
@@ -36,7 +38,19 @@ test suite is validated against the published 1.5 schema, vendored at
 |---|---|---|
 | Progress | The prompt, the requester, and the job's real state: starting, submitted, GPU waking up (with the boot time left when the lane reports it), queued, or rendering (with elapsed seconds and the lane's own estimate). No invented percentages. | Check progress (Action.Execute) |
 | Finished | A rendered poster of the model, its name, the prompt and the tier | Open in 3D (opens the three.ws viewer as a Teams stage view), Download GLB, Make a variation, Model page |
-| Error | What failed, in plain words (for example, the generator was unreachable or the lane rejected the job). A prompt the safety check refuses never gets this far: the form shows why. | Try again |
+| Busy | The generator refused the job because it was busy. A short wait (2 minutes or less) is sat out on the card itself ("starts on its own at 14:05") and the job is submitted once more. A longer wait settles at once with the time to try again. | Try again |
+| Daily limit | The free daily limit is used up, with the date and time it resets in the viewer's own time zone | See plans |
+| Account check | three.ws could not confirm the account behind the request, with the steps to link Teams to a three.ws account | Open Settings, Try again |
+| Timed out | The model did not finish within 30 minutes | Try again |
+| Error | What failed, in plain words (for example, the generator was unreachable or the lane rejected the job), cut at 400 characters. A prompt the safety check refuses never gets this far: the form shows why. | Try again |
+
+Times are written with the Adaptive Card `{{DATE()}}` and `{{TIME()}}`
+functions, so every viewer reads them in their own locale. Everything a person
+typed (the prompt, their display name, an error message) is escaped for
+Markdown and clipped, a link in a prompt stays plain text, and only `https`
+URLs reach an Image or an Open URL action. The largest card the builders can
+produce, from a 1000 character prompt full of markup, stays well under the
+28 KB Teams message limit (`CARD_MAX_BYTES`).
 
 **Make a variation** generates the same prompt with a new random seed. The seed
 is part of the forge result-cache key, so a variation is a new model, not the
@@ -78,9 +92,28 @@ at most, inside Cloud Run's 900 second timeout). A job still running after
 that is collected by the next card refresh. If the dispatch cannot be made,
 the job runs in the bot's process instead.
 
-Job records live in the shared cache for 3 days under `teams-forge:<key>`. A
-record that never got past "starting" for 6 minutes is reported as failed, with
-Try again, rather than spinning forever.
+Job records live in the shared cache for 3 days under `teams-forge:<key>`. The
+run writes a heartbeat with every progress step, so anyone can tell a live run
+from a dead one.
+
+### No card is left spinning
+
+A run can die mid-job (an instance is recycled, a deploy rolls), and a card
+refresh only happens when someone looks at the card. The cron
+`/api/cron/teams-forge-sweep` (every 2 minutes, `CRON_SECRET`) walks the index
+of unfinished jobs (`teams-forge:active`) and, for each one whose run has
+stopped beating:
+
+- a job the generator accepted is checked once; a finished model or a failure
+  is written and the chat's card is updated for everyone;
+- a job that never reached the generator is dispatched once more after 2
+  minutes, and reported as failed after 6;
+- anything still unfinished 30 minutes after it was requested settles on the
+  Timed out card.
+
+A card update the Bot Connector refused stays in the index and is retried on
+the next sweep, so a settled job always reaches the chat. A job leaves the
+index once its card is updated.
 
 Abuse limits reuse the Forge studio's per-user buckets (`studioGenBurst`,
 `studioGenHourly`, keyed by the Teams user id) and the global generation
@@ -210,12 +243,16 @@ and `adaptiveCard/action`, is verified with `verifyBotToken`
   choose `+` then **Create a 3D model**, or message the bot `forge a brass desk lamp`.
 - **Without a tenant:** `node scripts/teams-forge-e2e.mjs ["prompt"] [--tier draft|standard|high]`
   drives the real handler against the real forge (`STUDIO_API_BASE`, default
-  `https://three.ws`). It submits the action, runs the job, refreshes, validates
-  the finished card against AC 1.5, and fetches the GLB and the poster.
-- **Tests:** `npx vitest run tests/teams-forge.test.js`. These use Microsoft's
-  documented activity shapes for submit, refresh mid-job, refresh after
-  success, variation, failure and retry, and real RS256-signed tokens for
-  each invoke type.
+  `https://three.ws`, with that deployment's `CRON_SECRET` set). It submits the
+  action, runs the job, refreshes, validates the finished card against AC 1.5,
+  and fetches the GLB and the poster. Each run makes one real model.
+- **Tests:** `npx vitest run tests/teams-forge.test.js tests/teams-forge-end-states.test.js`.
+  These use Microsoft's documented activity shapes for submit, refresh mid-job,
+  refresh after success, variation, failure and retry, and real RS256-signed
+  tokens for each invoke type. The end-states suite drives every way a job can
+  end (finished, busy, daily limit, account check, failed, timed out), the
+  sweep's recovery of orphaned cards, duplicate deliveries, unsigned requests,
+  and cards built from hostile input at maximum size.
 
 ## Running in Outlook and the Microsoft 365 app
 
@@ -404,6 +441,7 @@ Rules that need a person (test notes, questionnaire, listing assets, publisher v
 | [`api/_lib/teams-forge-cards.js`](../api/_lib/teams-forge-cards.js) | Form, progress, finished and error cards (AC 1.5) |
 | [`api/_lib/teams-connector.js`](../api/_lib/teams-connector.js) | Bot Connector token, send, reply and update, with a host allowlist |
 | [`api/microsoft-teams/forge-run.js`](../api/microsoft-teams/forge-run.js) | Internal run endpoint |
+| [`api/cron/teams-forge-sweep.js`](../api/cron/teams-forge-sweep.js) | Settles and broadcasts jobs whose run died, retries refused card updates |
 | [`api/_lib/teams-responsible-ai.js`](../api/_lib/teams-responsible-ai.js) | Routes feedback, Report and agent chat activities |
 | [`api/_lib/teams-ai.js`](../api/_lib/teams-ai.js) | AI label, citations, feedback and report builders |
 | [`api/_lib/teams-ai-store.js`](../api/_lib/teams-ai-store.js) | Feedback, report and labelled-message storage, admin queries |

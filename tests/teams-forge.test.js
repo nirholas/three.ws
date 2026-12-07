@@ -556,7 +556,7 @@ describe('cards and status mapping', () => {
 	});
 
 	it('escapes Markdown in prompts and names long prompts at a word boundary', () => {
-		expect(escapeMarkdown('a *bold* [link](x) `code`')).toBe('a \\*bold\\* \\[link\\](x) \\`code\\`');
+		expect(escapeMarkdown('a *bold* [link](x) `code`')).toBe('a \\*bold\\* \\[link\\]\\(x\\) \\`code\\`');
 		const long = 'a very detailed antique wooden sailing ship with full rigging and canvas sails, brass fittings and a carved figurehead';
 		expect(modelName(long).length).toBeLessThanOrEqual(83);
 		expect(modelName(long).endsWith('...')).toBe(true);

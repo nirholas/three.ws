@@ -328,6 +328,10 @@ async function onMessage(activity, ctx, deps) {
 	const by = requester(activity);
 	const key = forgeKey(activity.conversation?.id, activity.id);
 	if (await loadJob(key)) return null;
+	// Teams redelivers a message it thinks went unanswered, sometimes while the
+	// first delivery is still being handled. Only the first delivery answers, so
+	// a retry never posts a second status line or reply.
+	if (!(await claimOnce('msg', key))) return null;
 	const limited = await deps.rateLimit(`teams:${by?.id || activity.conversation?.id || 'anon'}`);
 	if (limited) {
 		await reply(activity, { type: 'message', text: limited }, deps);

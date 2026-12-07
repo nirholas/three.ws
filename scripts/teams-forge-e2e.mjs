@@ -13,6 +13,26 @@
 // Adaptive Cards 1.5 schema, and its GLB and poster URLs fetched.
 //
 //   node scripts/teams-forge-e2e.mjs ["a prompt"] [--tier draft|standard|high]
+//
+// Each run starts ONE real generation on the target forge, so it spends live
+// budget: run it to prove a deploy, not as a routine test. The end states it
+// cannot reach on demand (busy, daily limit, account check, timeout, orphaned
+// card) are covered without a generation by tests/teams-forge-end-states.test.js.
+//
+// Environment:
+//   STUDIO_API_BASE  the deployment whose forge makes the model. Default
+//                    https://three.ws.
+//   CRON_SECRET      required: the secret of that deployment. Making a model
+//                    needs an accountable caller, and a Teams job proves it is
+//                    platform-originated with this secret (platformAuthHeaders
+//                    in api/_lib/creator-account.js). Without it the forge
+//                    answers 401 and the run ends on the "Account check needed"
+//                    card instead of a model.
+//   UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN  optional. The job record
+//                    lives in the shared cache; unset, the in-memory cache is
+//                    enough because the whole flow runs in this one process.
+// Not needed: MS_TEAMS_BOT_APP_ID, MS_TEAMS_BOT_APP_PASSWORD or any Teams tenant
+// (the password is removed above so no Bot Connector call is attempted).
 
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';

@@ -25,9 +25,12 @@ import {
 	activeKeys,
 	JOB_MAX_AGE_MS,
 	THROTTLE_RETRY_MAX_S,
+	REDISPATCH_AFTER_MS,
+	RUN_HEARTBEAT_STALE_MS,
 } from '../api/_lib/teams-forge.js';
 import { forgeErrorCard, forgeFinishedCard, forgeProgressCard, escapeMarkdown, PROMPT_MAX, CARD_MAX_BYTES } from '../api/_lib/teams-forge-cards.js';
 import { TOOLS } from '../api/_mcp-studio/tools.js';
+import { cacheSet } from '../api/_lib/cache.js';
 
 const { id: schemaId, ...schemaBody } = JSON.parse(readFileSync(new URL('./fixtures/adaptive-card-1.5.schema.json', import.meta.url), 'utf8'));
 const ajv = new Ajv({ strict: false, allErrors: true, validateFormats: false });
@@ -193,6 +196,22 @@ describe('end state: throttled', () => {
 		expect(card.actions.find((a) => a.verb === 'forge.retry')).toBeTruthy();
 	});
 
+	it('a submit the generator accepted and later refused as busy settles as throttled with the stated time', async () => {
+		const h = harness({
+			forge: async () => pending('job-refused'),
+			collect: async () => ({
+				isError: true,
+				content: [{ type: 'text', text: 'The 3D generator was too busy to start this generation.' }],
+				structuredContent: { status: 'failed', job_id: 'job-refused', reason: 'busy', retry_after: 45 },
+			}),
+		});
+		const key = await seedJob({ activityId: '1:posted' }, { now: h.now() });
+		const final = await runTeamsForge(key, h.deps);
+		expect(final).toMatchObject({ state: 'failed', failure: 'throttled' });
+		expect(final.retryAt).toBe(final.settledAt + 45_000);
+		expect(cardText(updatedCard(h.calls))).toMatch(/Try again after \{\{TIME\(/);
+	});
+
 	it('does not sit out a wait longer than it can afford: it settles at once with the time', async () => {
 		const h = harness({ forge: async () => busy(THROTTLE_RETRY_MAX_S + 60) });
 		const key = await seedJob({ activityId: '1:posted' }, { now: h.now() });
@@ -315,6 +334,53 @@ describe('no orphaned cards: the sweep', () => {
 		expect(h.calls.collect.length).toBe(before);
 		release();
 		expect((await running).state).toBe('done');
+	});
+
+	it('starts a job once more when its run died before reaching the generator', async () => {
+		const h = harness();
+		const key = await seedJob({ activityId: '1:posted-redispatch' }, { now: h.now() });
+		h.advance(REDISPATCH_AFTER_MS + 1_000);
+		await sweepTeamsForge(h.deps);
+		await sweepTeamsForge(h.deps);
+		expect(h.calls.dispatch.filter((d) => d.key === key)).toEqual([{ key, base: ORIGIN }]);
+		expect((await loadJob(key)).state).toBe('starting');
+	});
+
+	it('takes over a job whose run lock is held by a process that stopped beating', async () => {
+		const h = harness({ collect: async () => done('job-stale-lock') });
+		const key = await seedJob({ state: 'running', jobId: 'job-stale-lock', activityId: '1:posted-stale-lock' }, { now: h.now() });
+		await cacheSet(`teams-forge:run:${key}`, h.now(), 900);
+		h.advance(RUN_HEARTBEAT_STALE_MS + 1_000);
+		await sweepTeamsForge(h.deps);
+		expect((await loadJob(key)).state).toBe('done');
+		expect(h.calls.update.some((u) => u.activityId === '1:posted-stale-lock')).toBe(true);
+	});
+
+	it('retries a card update that failed on the next sweep, then forgets the job', async () => {
+		const h = harness({ collect: async () => done('job-retry-update') });
+		let fail = true;
+		const update = h.deps.connector.updateActivity;
+		h.deps.connector.updateActivity = async (a) => {
+			if (fail) throw new Error('Bot Connector answered 502');
+			return update(a);
+		};
+		const key = await seedJob({ state: 'running', jobId: 'job-retry-update', activityId: '1:posted-retry' }, { now: h.now() });
+		await sweepTeamsForge(h.deps);
+		expect((await loadJob(key)).state).toBe('done');
+		expect(await activeKeys()).toContain(key);
+		fail = false;
+		await sweepTeamsForge(h.deps);
+		expect(h.calls.update.some((u) => u.activityId === '1:posted-retry')).toBe(true);
+		expect((await loadJob(key)).broadcast).toBe(true);
+		expect(await activeKeys()).not.toContain(key);
+	});
+
+	it('a card refresh never fails a job that a live run is still submitting', async () => {
+		const h = harness();
+		const key = await seedJob({}, { now: h.now() });
+		h.advance(10 * 60_000);
+		await cacheSet(`teams-forge:run:${key}`, h.now(), 900);
+		expect((await refreshStatus(key, h.deps)).state).toBe('starting');
 	});
 
 	it('runs as an authenticated cron and refuses a caller without the secret', async () => {
