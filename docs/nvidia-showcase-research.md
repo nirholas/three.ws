@@ -101,7 +101,7 @@ Published September 3, 2025 in the RTX AI Garage series ([post](https://blogs.nv
 - A Llama 3.1 8B NIM brainstorms up to 20 objects from one scene idea, NVIDIA SANA-Sprint draws previews, the Microsoft TRELLIS NIM turns each into 3D, and the result exports to Blender.
 - Requirements: an RTX GPU with 16 GB or more of VRAM, 48 GB of RAM, WSL, TensorRT and ComfyUI.
 - The numbers NVIDIA quotes: the TRELLIS NIM is "20% faster", about 6 seconds saved per object on an RTX 5090.
-- SANA is under NVIDIA's NSCL v2-custom license. Whether that permits commercial hosting was not verified. Order [870](../prompts/incomplete/870-nvidia-20-self-hosted-image-engine.md) must read it before choosing SANA.
+- SANA is under NVIDIA's NSCL v2-custom license. Whether that permits commercial hosting was not verified. Order [870](../prompts/awaiting-owner/870-nvidia-20-self-hosted-image-engine.md) checked on 2026-12-08: that concern covers the original SANA checkpoints, but the SANA-Sprint 1.6B diffusers repo it pins (`Efficient-Large-Model/Sana_Sprint_1.6B_1024px_diffusers` at `19683c58`) declares `license: apache-2.0` and ships the Apache License 2.0 as its LICENSE file, with the Gemma Terms of Use applying to its Gemma-2-2B-IT text encoder ([eval](nvidia/evals/image-engine-2026-12-08.md)).
 
 Forge is this same pipeline (prompt, reference image, TRELLIS) served from our own NVIDIA GPUs to a browser. The piece we do not have is the first step: one scene idea becoming a matched set of objects.
 

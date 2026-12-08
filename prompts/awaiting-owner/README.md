@@ -24,6 +24,8 @@ On 2026-12-07 eight more moved in from [../incomplete/](../incomplete/) after th
 
 On 2026-12-08 order 756 moved in from [../incomplete/](../incomplete/). It is the one order here whose code is not yet committed: the agent work is finished and verified, but the coin commit gate holds it until the owner approves the saved patch (`.git/work-orders/held/756-plan-robinhood-hood402-x402-payment-rail.patch`). The steps are row 71 of [production-100-OWNER-ACTIONS.md](../finish/_context/production-100-OWNER-ACTIONS.md).
 
+Order 870 (Forge's own image engine on an NVIDIA L4) moved in on 2026-12-08 from [../incomplete/](../incomplete/). Its worker, last-rung wiring, shadow runs, `/nvidia` lane, bench, docs and changelog entry are committed and tested. What remains: staging the weights and deploying the worker (two Cloud Builds), the three-hour bench that measures it, then the API deploy, `MODEL_IMAGE_URL`, and your decision on promoting it ahead of the keyless rung. The steps are row 73 of the same file.
+
 ## What each order still needs
 
 The audit's **CODE-DONE/OWNER** section lists every order here with its exact remaining step,

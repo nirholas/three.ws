@@ -1,5 +1,7 @@
 # nvidia 20: Forge gets its own reference-image engine on an NVIDIA GPU, placed behind the working rung and measured before anyone promotes it
 
+**Status 2026-12-08 (runner, attempt 1): agent work done, awaiting the owner.** Committed: the worker `workers/model-image/` (60d015bb5e), the last-rung wiring behind the keyless rung with 13 tests including "keyless says wait 45 s, our engine answers" and the unchanged rung order (ca6ef87977), the `image_selfhost` lane on `/api/nvidia/stats` and `/nvidia` (d0b6d3b23e), the L4 bench (3e15755e1b), and the eval doc, docs and changelog (0e095e7ac7). Licenses read at the pinned commits: SANA-Sprint 1.6B and FLUX.2 klein 4B are both Apache-2.0. `workers/model-trellis/` and the keyless rung are untouched. What remains is the owner's: stage the weights, deploy `model-image` (both Cloud Build), run the bench for the cold, warm and quality numbers, then push, deploy `three-ws-api`, set `MODEL_IMAGE_URL`, and decide on promotion. The exact commands are row 73 of [production-100-OWNER-ACTIONS.md](../finish/_context/production-100-OWNER-ACTIONS.md). After the deploy, an agent copies the bench tables into the eval doc and runs the one live text-to-3D check (at most 3 generations).
+
 How to run: paste this file's repo path into a fresh Claude Code chat in this repository and say "run this work order". It depends on no other order. Dev port: 3270.
 
 ## Operating clause (binding)
