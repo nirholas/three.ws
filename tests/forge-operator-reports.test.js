@@ -275,34 +275,42 @@ describe('missing access', () => {
 	});
 });
 
-// The CLIs end to end, as an operator runs them. Skipped only when a repo env
-// file supplies DATABASE_URL, because the scripts load those files first.
-const repoEnvHasDb = ['.env', '.env.local'].some((f) => existsSync(f) && /^DATABASE_URL=\S/m.test(readFileSync(f, 'utf8')));
+// The CLIs end to end, as an operator runs them.
+const runCli = (script, extraEnv) => {
+	const env = { ...process.env, ...extraEnv };
+	if (extraEnv.DATABASE_URL === undefined) delete env.DATABASE_URL;
+	return spawnSync(process.execPath, [script], { env, encoding: 'utf8', timeout: 30_000 });
+};
+const CLI_SCRIPTS = ['scripts/forge-error-report.mjs', 'scripts/forge-funnel-report.mjs'];
 
-describe.skipIf(repoEnvHasDb)('the CLIs without database access', () => {
-	const run = (script, extraEnv) => {
-		const env = { ...process.env, ...extraEnv };
-		if (extraEnv.DATABASE_URL === undefined) delete env.DATABASE_URL;
-		return spawnSync(process.execPath, [script], { env, encoding: 'utf8', timeout: 30_000 });
-	};
-
-	for (const script of ['scripts/forge-error-report.mjs', 'scripts/forge-funnel-report.mjs']) {
-		it(`${script}: a missing DATABASE_URL names the variable and the command, exit 2, no stack trace`, () => {
-			const r = run(script, { DATABASE_URL: undefined });
-			expect(r.status).toBe(2);
-			expect(r.stderr).toContain('DATABASE_URL');
-			expect(r.stderr).toContain("node scripts/read-service-env.mjs '^DATABASE_URL$' --raw");
-			expect(r.stderr).not.toMatch(/\n\s+at /);
-			expect(r.stdout).toBe('');
-		});
-
+// An explicit DATABASE_URL always wins over the repo env files (loadRepoEnv only
+// fills unset names), so the unreachable case runs on every machine.
+describe('the CLIs against an unreachable database', () => {
+	for (const script of CLI_SCRIPTS) {
 		it(`${script}: an unreachable database prints no report, exit 3`, () => {
-			const r = run(script, { DATABASE_URL: 'postgresql://u:pw@127.0.0.1:1/db' });
+			const r = runCli(script, { DATABASE_URL: 'postgresql://u:pw@127.0.0.1:1/db' });
 			expect(r.status).toBe(3);
 			expect(r.stderr).toContain('Could not read the database at 127.0.0.1');
 			expect(r.stderr).not.toContain(':pw@');
 			expect(r.stderr).not.toMatch(/\n\s+at /);
 			expect(r.stdout).not.toMatch(/requests 0/);
+		});
+	}
+});
+
+// Skipped only when a repo env file supplies DATABASE_URL: the scripts load
+// those files first, so the variable cannot be missing on such a machine.
+const repoEnvHasDb = ['.env', '.env.local'].some((f) => existsSync(f) && /^DATABASE_URL=\S/m.test(readFileSync(f, 'utf8')));
+
+describe.skipIf(repoEnvHasDb)('the CLIs without DATABASE_URL', () => {
+	for (const script of CLI_SCRIPTS) {
+		it(`${script}: a missing DATABASE_URL names the variable and the command, exit 2, no stack trace`, () => {
+			const r = runCli(script, { DATABASE_URL: undefined });
+			expect(r.status).toBe(2);
+			expect(r.stderr).toContain('DATABASE_URL');
+			expect(r.stderr).toContain("node scripts/read-service-env.mjs '^DATABASE_URL$' --raw");
+			expect(r.stderr).not.toMatch(/\n\s+at /);
+			expect(r.stdout).toBe('');
 		});
 	}
 });
