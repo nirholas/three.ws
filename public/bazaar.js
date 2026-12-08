@@ -326,6 +326,21 @@ function safeHost(u) {
 	try { return new URL(u).host; } catch { return String(u); }
 }
 
+// Publisher icons go through the same-origin /api/img proxy, never straight to
+// the publisher's host. Listings point at whatever host their publisher chose,
+// tunnels that have since gone away included, and the browser logs "Failed to
+// load resource" for a dead host before onerror can run. The proxy fetches
+// server-side, answers 204 for a dead icon with fallback=none (the browser logs
+// nothing; the <img> still fires error, so the card paints the initial), and
+// keeps each visitor's IP away from the publisher. 72px is 2x the painted box.
+const ICON_PX = 72;
+function proxiedIcon(url) {
+	const raw = typeof url === 'string' ? url.trim() : '';
+	if (!/^(https?|ipfs|ar):\/\//i.test(raw) || raw.length > 2048) return '';
+	const q = new URLSearchParams({ url: raw, w: String(ICON_PX), fallback: 'none' });
+	return `/api/img?${q.toString()}`;
+}
+
 function card(it) {
 	const el = document.createElement('div');
 	el.className = 'card';
@@ -334,9 +349,10 @@ function card(it) {
 	head.className = 'head';
 	const icon = document.createElement('div');
 	icon.className = 'icon';
-	if (it.iconUrl) {
+	const iconSrc = proxiedIcon(it.iconUrl);
+	if (iconSrc) {
 		const img = document.createElement('img');
-		img.src = it.iconUrl;
+		img.src = iconSrc;
 		img.alt = '';
 		img.referrerPolicy = 'no-referrer';
 		img.onerror = () => {
