@@ -8,9 +8,12 @@
 //   • the degraded-run refusal (isDegraded), a run whose claims mostly ERRORED
 //     measures provider availability, not verdict accuracy, and must never be
 //     published as an accuracy figure
-//   • where a published run lives (readPublishedRun / savePublishedRun)
+//   • citation validity (finalizeRun): every label authority and the evidence
+//     the chain itself quoted are fetched and checked, see fact-check-citations.js
+//   • where a published run lives (readPublishedRun / savePublishedRun) and the
+//     run history, published and refused alike (appendRunHistory / readRunHistory)
 //
-// Storage: a published run is a single row in app_settings. The committed file
+// Storage: a published run is a single row in app_settings, the history another. The committed file
 // data/_generated/fact-check-benchmark.json is the fallback (and the seed for a
 // fresh environment), the DB row wins so a re-run publishes without a deploy.
 // scripts/fact-check-benchmark.mjs imports this module and re-exports the pure
@@ -20,6 +23,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { sql } from './db.js';
+import { chainCitationsOf, scoreCitations, verifyCitations } from './fact-check-citations.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = join(HERE, '../..');
@@ -28,9 +32,16 @@ export const REPORT_PATH = join(REPO_ROOT, 'data/_generated/fact-check-benchmark
 
 export const VERDICT_CLASSES = ['supported', 'contradicted', 'mixed', 'insufficient'];
 export const DIFFICULTIES = ['easy', 'medium', 'hard'];
+// Every topic the fixture declares must carry at least this many claims, so a
+// per-topic accuracy figure never rests on one or two claims.
+export const MIN_CLAIMS_PER_TOPIC = 4;
 
 // app_settings key holding the most recently published run.
 export const RUN_STATE_KEY = 'fact_check_benchmark:latest_run';
+// app_settings key holding every run's summary (published and refused), newest
+// last, capped at HISTORY_LIMIT: two years of weekly runs.
+export const HISTORY_KEY = 'fact_check_benchmark:history';
+export const HISTORY_LIMIT = 104;
 // Cross-instance lock so two overlapping scheduled ticks never run the suite twice.
 const LOCK_KEY = 'fact_check_benchmark:lock';
 const LOCK_TTL_S = 15 * 60;
@@ -49,7 +60,7 @@ function groupBy(items, keyFn) {
 
 /**
  * Score a set of results against the fixture. `results` is an array of
- * { claim, expected_verdict, difficulty, actual_verdict } (actual_verdict null =
+ * { claim, expected_verdict, difficulty, topic?, actual_verdict } (actual_verdict null =
  * the chain could not be reached for that claim → counts as incorrect but is
  * tracked separately as `errors`). Returns a structured accuracy report.
  */
@@ -74,6 +85,14 @@ export function scoreResults(results) {
 		const g = grpDiff[d] || [];
 		byDifficulty[d] = { total: g.length, correct: g.filter((r) => r.actual_verdict === r.expected_verdict).length };
 		byDifficulty[d].accuracy_pct = pct(byDifficulty[d].correct, byDifficulty[d].total);
+	}
+
+	// Per topic, over whichever topics the results carry (the fixture declares them).
+	const byTopic = {};
+	const grpTopic = groupBy(results.filter((r) => r.topic), (r) => r.topic);
+	for (const [topic, g] of Object.entries(grpTopic).sort(([a], [b]) => a.localeCompare(b))) {
+		byTopic[topic] = { total: g.length, correct: g.filter((r) => r.actual_verdict === r.expected_verdict).length };
+		byTopic[topic].accuracy_pct = pct(byTopic[topic].correct, byTopic[topic].total);
 	}
 
 	// A simple confusion matrix expected→actual (only for claims that were checked).
@@ -111,6 +130,7 @@ export function scoreResults(results) {
 		abstain_rate_pct: pct(abstained, checked),
 		by_class: byClass,
 		by_difficulty: byDifficulty,
+		by_topic: byTopic,
 		confusion,
 	};
 }
@@ -124,15 +144,33 @@ export function validateFixture(fixture) {
 	const claims = fixture.claims;
 	if (claims.length < 40) throw new Error(`fixture must have ≥40 claims, has ${claims.length}`);
 	const counts = Object.fromEntries(VERDICT_CLASSES.map((c) => [c, 0]));
+	const topics = Array.isArray(fixture.topics) ? fixture.topics : null;
+	if (!topics?.length) throw new Error('fixture.topics must list the topics the claims are stratified by');
+	const topicCounts = Object.fromEntries(topics.map((t) => [t, 0]));
 	for (const [i, c] of claims.entries()) {
 		if (!c.claim || typeof c.claim !== 'string') throw new Error(`claims[${i}].claim missing`);
 		if (!VERDICT_CLASSES.includes(c.expected_verdict)) throw new Error(`claims[${i}].expected_verdict invalid: ${c.expected_verdict}`);
 		if (!c.rationale) throw new Error(`claims[${i}].rationale missing`);
 		if (!DIFFICULTIES.includes(c.difficulty)) throw new Error(`claims[${i}].difficulty invalid: ${c.difficulty}`);
+		if (!topics.includes(c.topic)) throw new Error(`claims[${i}].topic invalid: ${c.topic}`);
+		// The label must cite its authority: a page and the sentence on it that
+		// settles the verdict. finalizeRun fetches every one.
+		const a = c.authority;
+		if (!a || typeof a.title !== 'string' || !a.title) throw new Error(`claims[${i}].authority.title missing`);
+		if (!/^https?:\/\//i.test(String(a.url || ''))) throw new Error(`claims[${i}].authority.url must be an http(s) URL`);
+		if (typeof a.quote !== 'string' || a.quote.trim().split(/\s+/).length < 4) {
+			throw new Error(`claims[${i}].authority.quote must quote at least four words`);
+		}
 		counts[c.expected_verdict]++;
+		topicCounts[c.topic]++;
 	}
 	for (const cls of VERDICT_CLASSES) {
 		if (counts[cls] < 10) throw new Error(`class "${cls}" has ${counts[cls]} claims, needs ≥10`);
+	}
+	for (const t of topics) {
+		if (topicCounts[t] < MIN_CLAIMS_PER_TOPIC) {
+			throw new Error(`topic "${t}" has ${topicCounts[t]} claims, needs at least ${MIN_CLAIMS_PER_TOPIC}`);
+		}
 	}
 	return claims;
 }
@@ -200,27 +238,42 @@ export async function loadFixture() {
  * scoreResults counts as an error: so a truncated run trips the degraded-run
  * refusal instead of publishing a partial suite as a full one.
  *
+ * `checkOne` may return the verdict string or the chain's full result
+ * ({ verdict, sources }); with the full result, the evidence the chain quoted is
+ * kept on the row as `citations` so finalizeRun can verify it.
+ *
+ * `spacingMs` waits between claim starts on each worker; with concurrency 1 it
+ * paces a run to stay inside per-minute provider limits.
+ *
  * @param {Array<object>} claims
- * @param {(claim: string) => Promise<string|null>} checkOne
- * @param {{ concurrency?: number, deadlineMs?: number, onResult?: Function }} [opts]
+ * @param {(claim: string) => Promise<string|{verdict?: string|null, sources?: Array<object>}|null>} checkOne
+ * @param {{ concurrency?: number, deadlineMs?: number, spacingMs?: number, onResult?: Function }} [opts]
  */
-export async function runClaims(claims, checkOne, { concurrency = 6, deadlineMs = Infinity, onResult } = {}) {
+export async function runClaims(claims, checkOne, { concurrency = 6, deadlineMs = Infinity, spacingMs = 0, onResult } = {}) {
 	const started = Date.now();
 	const results = new Array(claims.length);
 	let next = 0;
 
 	async function worker() {
-		for (;;) {
+		for (let n = 0; ; n++) {
 			const i = next++;
 			if (i >= claims.length) return;
 			const c = claims[i];
+			if (n > 0 && spacingMs > 0) await new Promise((r) => setTimeout(r, spacingMs));
 			let actual = null;
+			let citations = [];
 			let errorMessage = null;
 			if (Date.now() - started >= deadlineMs) {
 				errorMessage = 'deadline exceeded before this claim ran';
 			} else {
 				try {
-					actual = await checkOne(c.claim);
+					const out = await checkOne(c.claim);
+					if (out && typeof out === 'object') {
+						actual = out.verdict ?? null;
+						citations = chainCitationsOf(out);
+					} else {
+						actual = out ?? null;
+					}
 				} catch (err) {
 					errorMessage = String(err?.message || err);
 				}
@@ -229,7 +282,10 @@ export async function runClaims(claims, checkOne, { concurrency = 6, deadlineMs 
 				claim: c.claim,
 				expected_verdict: c.expected_verdict,
 				difficulty: c.difficulty,
+				...(c.topic ? { topic: c.topic } : {}),
 				actual_verdict: actual,
+				...(citations.length ? { citations } : {}),
+				...(errorMessage ? { error: errorMessage } : {}),
 			};
 			onResult?.({ index: i, total: claims.length, result: results[i], errorMessage });
 		}
@@ -239,14 +295,87 @@ export async function runClaims(claims, checkOne, { concurrency = 6, deadlineMs 
 	return results;
 }
 
-/** Assemble the publishable report envelope from a scored run. */
-export function buildReport({ score, endpoint, fixture, claimCount }) {
+/**
+ * Assemble the publishable report envelope from a scored run. `citations` and
+ * `degradations` come from finalizeRun; both are omitted by a caller that did
+ * not verify citations.
+ */
+export function buildReport({ score, endpoint, fixture, claimCount, gitSha = null, citations, degradations }) {
 	return {
 		generated_at: new Date().toISOString(),
 		endpoint,
+		git_sha: gitSha,
 		fixture_version: fixture?.version || '1.0.0',
 		claim_count: claimCount,
 		...score,
+		...(citations ? { citations } : {}),
+		...(degradations ? { degradations } : {}),
+	};
+}
+
+/**
+ * Score a finished run, verify its citations, and build the report.
+ *
+ * Two citation sets are fetched with one bounded pool and one deadline:
+ *   • the chain's own quoted evidence (`results[].citations`, at most two per
+ *     claim): the product metric, does the cited page contain the quote?
+ *   • every label authority in the fixture: proves the ground truth is sourced.
+ * A page that cannot be reached is a recorded degradation (listed in
+ * `degradations.citations` and excluded from the validity ratio), never a
+ * silent drop in the score. An errored claim is listed in
+ * `degradations.claims` with its message.
+ *
+ * @returns {Promise<{ report: object, score: object, refused: string|null }>}
+ *   `refused` is the reason the run must not be published, or null.
+ */
+export async function finalizeRun({ results, fixture, endpoint, gitSha = null, deadlineMs = Infinity, concurrency = 8, fetchImpl }) {
+	const score = scoreResults(results);
+	const chainItems = results.flatMap((r) => (r.citations || []).map((c) => ({ ...c, claim: r.claim })));
+	const labelItems = fixture.claims.map((c) => ({ claim: c.claim, url: c.authority?.url, quote: c.authority?.quote }));
+	const opts = { concurrency, deadlineMs, ...(fetchImpl ? { fetchImpl } : {}) };
+	const checks = await verifyCitations([...chainItems, ...labelItems], opts);
+	const chain = scoreCitations(checks.slice(0, chainItems.length));
+	const labels = scoreCitations(checks.slice(chainItems.length));
+	const degradations = {
+		claims: results.filter((r) => r.actual_verdict == null).map((r) => ({ claim: r.claim, error: r.error || 'no verdict returned' })),
+		citations: checks
+			.map((c, i) => ({ ...c, kind: i < chainItems.length ? 'chain' : 'label' }))
+			.filter((c) => c.status === 'unreachable')
+			.map(({ claim, url, kind, detail }) => ({ claim, url, kind, detail })),
+	};
+	const report = buildReport({
+		score,
+		endpoint,
+		fixture,
+		claimCount: fixture.claims.length,
+		gitSha,
+		citations: { chain, labels },
+		degradations,
+	});
+	return { report, score, refused: isDegraded(score) ? degradedReason(score) : null };
+}
+
+/**
+ * The compact history row for one run. A refused run is recorded too, with its
+ * reason, so an outage shows on the trend as a gap with a cause instead of the
+ * score silently going stale.
+ */
+export function summarizeRun(report, { published = true, refused = null } = {}) {
+	return {
+		generated_at: report.generated_at,
+		git_sha: report.git_sha ?? null,
+		fixture_version: report.fixture_version ?? null,
+		total: report.total,
+		correct: report.correct,
+		errors: report.errors,
+		accuracy_pct: report.accuracy_pct,
+		macro_f1: report.macro_f1 ?? null,
+		abstain_rate_pct: report.abstain_rate_pct ?? null,
+		chain_citation_validity_pct: report.citations?.chain?.validity_pct ?? null,
+		label_citation_validity_pct: report.citations?.labels?.validity_pct ?? null,
+		unreachable_citations: report.degradations?.citations?.length ?? 0,
+		published,
+		...(refused ? { refused } : {}),
 	};
 }
 
@@ -283,6 +412,39 @@ export async function savePublishedRun(report) {
 		INSERT INTO app_settings (key, value) VALUES (${RUN_STATE_KEY}, ${JSON.stringify(report)}::jsonb)
 		ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = now()
 	`;
+}
+
+/**
+ * Append one run summary to the history, atomically and capped at
+ * HISTORY_LIMIT (oldest dropped). One statement, so two writers never lose
+ * each other's row. Throws on a DB failure.
+ */
+export async function appendRunHistory(entry) {
+	await ensureTable();
+	await sql`
+		INSERT INTO app_settings (key, value) VALUES (${HISTORY_KEY}, jsonb_build_array(${JSON.stringify(entry)}::jsonb))
+		ON CONFLICT (key) DO UPDATE SET
+			value = (
+				SELECT COALESCE(jsonb_agg(t.e ORDER BY t.ord), '[]'::jsonb)
+				FROM (
+					SELECT e, ord
+					FROM jsonb_array_elements(app_settings.value || excluded.value) WITH ORDINALITY AS a(e, ord)
+					ORDER BY ord DESC
+					LIMIT ${HISTORY_LIMIT}
+				) t
+			),
+			updated_at = now()
+	`;
+}
+
+/** The run history, oldest first. Null when the DB is unreachable or empty. */
+export async function readRunHistory() {
+	try {
+		const [row] = await sql`SELECT value FROM app_settings WHERE key = ${HISTORY_KEY}`;
+		return Array.isArray(row?.value) && row.value.length ? row.value : null;
+	} catch {
+		return null;
+	}
 }
 
 /** Claim the run lock. Returns false when another tick already holds it. */

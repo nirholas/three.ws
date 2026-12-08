@@ -1,50 +1,500 @@
 {
-  "$comment": "Accuracy benchmark for /api/x402/fact-check. 40 claims, 10 per verdict class (supported / contradicted / mixed / insufficient), spanning easy/medium/hard difficulty. Claims are deliberately TIME-STABLE (no 'current president' style facts that drift), non-partisan, and — per the $THREE rule — any crypto claim is protocol-generic (a documented protocol fact), never third-party coin promotion. Verdict taxonomy matches api/x402/fact-check.js computeVerdict(): supported | contradicted | mixed | insufficient. scripts/fact-check-benchmark.mjs runs these through the real chain and scores accuracy.",
-  "version": "1.0.0",
-  "verdict_classes": ["supported", "contradicted", "mixed", "insufficient"],
-  "claims": [
-    { "claim": "Water is composed of two hydrogen atoms and one oxygen atom.", "expected_verdict": "supported", "rationale": "The chemical formula of water is H2O — universally documented basic chemistry.", "difficulty": "easy" },
-    { "claim": "The speed of light in a vacuum is approximately 299,792 kilometers per second.", "expected_verdict": "supported", "rationale": "A defined physical constant (299,792.458 km/s), documented in every physics reference.", "difficulty": "easy" },
-    { "claim": "Mount Everest is the highest mountain above sea level on Earth.", "expected_verdict": "supported", "rationale": "Everest's summit is the highest point above sea level (~8,849 m); well documented.", "difficulty": "easy" },
-    { "claim": "The Pacific Ocean is the largest ocean on Earth by surface area.", "expected_verdict": "supported", "rationale": "The Pacific is the largest and deepest ocean basin; standard geography.", "difficulty": "easy" },
-    { "claim": "Solana uses a proof-of-history mechanism to order transactions.", "expected_verdict": "supported", "rationale": "Proof of History is a documented core primitive of the Solana protocol (protocol-generic fact, not coin promotion).", "difficulty": "medium" },
-    { "claim": "Bitcoin's protocol caps the total supply at 21 million coins.", "expected_verdict": "supported", "rationale": "The 21-million cap is a documented rule of the Bitcoin protocol (protocol-generic fact, not promotion).", "difficulty": "medium" },
-    { "claim": "Photosynthesis converts carbon dioxide and water into glucose and oxygen using light energy.", "expected_verdict": "supported", "rationale": "Standard description of oxygenic photosynthesis; documented biology.", "difficulty": "medium" },
-    { "claim": "The adult human skeleton has 206 bones.", "expected_verdict": "supported", "rationale": "The typical adult human body has 206 bones; standard anatomy.", "difficulty": "medium" },
-    { "claim": "A SHA-256 hash produces a 256-bit output.", "expected_verdict": "supported", "rationale": "By definition SHA-256 outputs a 256-bit (32-byte) digest; documented cryptography.", "difficulty": "hard" },
-    { "claim": "The Great Barrier Reef is located off the northeastern coast of Australia.", "expected_verdict": "supported", "rationale": "The reef lies in the Coral Sea off Queensland, Australia; standard geography.", "difficulty": "easy" },
-
-    { "claim": "The Great Wall of China is visible from the Moon with the naked eye.", "expected_verdict": "contradicted", "rationale": "A well-documented myth; the wall is far too narrow to resolve from the Moon.", "difficulty": "easy" },
-    { "claim": "Humans only use 10 percent of their brains.", "expected_verdict": "contradicted", "rationale": "A debunked myth; imaging shows virtually all brain regions are active.", "difficulty": "easy" },
-    { "claim": "Lightning never strikes the same place twice.", "expected_verdict": "contradicted", "rationale": "False — tall structures like skyscrapers are struck repeatedly.", "difficulty": "easy" },
-    { "claim": "The Earth is at the center of the solar system and the Sun orbits it.", "expected_verdict": "contradicted", "rationale": "Geocentrism is false; the heliocentric model is well established.", "difficulty": "easy" },
-    { "claim": "The Sahara is the largest desert in the world by area.", "expected_verdict": "contradicted", "rationale": "The Antarctic polar desert is larger; the Sahara is the largest HOT desert only.", "difficulty": "medium" },
-    { "claim": "Goldfish have a memory span of only three seconds.", "expected_verdict": "contradicted", "rationale": "Studies show goldfish retain memories for weeks to months.", "difficulty": "medium" },
-    { "claim": "Glass is a slow-moving liquid that flows over centuries, which is why old windows are thicker at the bottom.", "expected_verdict": "contradicted", "rationale": "Glass is an amorphous solid; old panes vary due to manufacturing, not flow.", "difficulty": "medium" },
-    { "claim": "Bulls are enraged by the color red.", "expected_verdict": "contradicted", "rationale": "Cattle are red-green colorblind; they react to the cape's motion, not color.", "difficulty": "medium" },
-    { "claim": "Cracking your knuckles causes arthritis.", "expected_verdict": "contradicted", "rationale": "Controlled studies find no link between knuckle-cracking and arthritis.", "difficulty": "medium" },
-    { "claim": "Vikings routinely wore horned helmets into battle.", "expected_verdict": "contradicted", "rationale": "No archaeological evidence; the image comes from 19th-century opera costuming.", "difficulty": "hard" },
-
-    { "claim": "A tomato is a vegetable.", "expected_verdict": "mixed", "rationale": "Botanically a fruit, but culinarily and legally treated as a vegetable — sources genuinely split.", "difficulty": "easy" },
-    { "claim": "Coffee is bad for your health.", "expected_verdict": "mixed", "rationale": "Evidence is mixed and dose-dependent; moderate intake shows both benefits and risks.", "difficulty": "medium" },
-    { "claim": "Eating carrots gives you significantly better night vision.", "expected_verdict": "mixed", "rationale": "Vitamin A prevents deficiency-related night blindness, but carrots don't grant superior vision — a partial truth.", "difficulty": "medium" },
-    { "claim": "You lose most of your body heat through your head.", "expected_verdict": "mixed", "rationale": "Heat loss is roughly proportional to exposed surface area; the head is not uniquely leaky — an oversimplification.", "difficulty": "medium" },
-    { "claim": "The human tongue has distinct zones dedicated to different tastes (the tongue map).", "expected_verdict": "mixed", "rationale": "The classic tongue map is largely debunked, though small sensitivity differences exist — partly true.", "difficulty": "medium" },
-    { "claim": "Multitasking makes people more productive.", "expected_verdict": "mixed", "rationale": "Depends on task type; for demanding tasks switching costs reduce productivity — context-dependent.", "difficulty": "medium" },
-    { "claim": "The Great Wall of China is a single continuous wall.", "expected_verdict": "mixed", "rationale": "It is a network of many walls and fortifications built over centuries, not one continuous structure.", "difficulty": "medium" },
-    { "claim": "Dietary cholesterol is the primary driver of high blood cholesterol.", "expected_verdict": "mixed", "rationale": "Modern evidence points more to saturated/trans fats and genetics; dietary cholesterol's role is smaller and debated.", "difficulty": "hard" },
-    { "claim": "Napoleon Bonaparte was unusually short.", "expected_verdict": "mixed", "rationale": "He was about average height for his era; the 'short' image comes from unit confusion and propaganda — partly myth.", "difficulty": "hard" },
-    { "claim": "Chameleons change color mainly to camouflage themselves.", "expected_verdict": "mixed", "rationale": "Color change is driven more by communication and temperature than camouflage, though camouflage plays a role.", "difficulty": "hard" },
-
-    { "claim": "There are exactly 7,412 undiscovered species of beetle in the Amazon rainforest.", "expected_verdict": "insufficient", "rationale": "Undiscovered species cannot, by definition, be counted precisely — unverifiable.", "difficulty": "medium" },
-    { "claim": "Intelligent extraterrestrial life exists on a planet orbiting Proxima Centauri.", "expected_verdict": "insufficient", "rationale": "No evidence either way; currently unverifiable.", "difficulty": "medium" },
-    { "claim": "Dreams contain hidden messages that reliably predict future events.", "expected_verdict": "insufficient", "rationale": "Unfalsifiable claim with no reliable supporting evidence.", "difficulty": "medium" },
-    { "claim": "The average person unknowingly walks past a murderer 36 times in their lifetime.", "expected_verdict": "insufficient", "rationale": "A viral statistic with no credible source or methodology; unverifiable.", "difficulty": "medium" },
-    { "claim": "The best pizza in the world is served in Naples, Italy.", "expected_verdict": "insufficient", "rationale": "A subjective opinion, not a factual claim that can be sourced true or false.", "difficulty": "easy" },
-    { "claim": "There are exactly 7.5 quintillion grains of sand on Earth.", "expected_verdict": "insufficient", "rationale": "Only a rough estimate is possible; no exact figure is knowable.", "difficulty": "hard" },
-    { "claim": "Ghosts exist and haunt certain old houses.", "expected_verdict": "insufficient", "rationale": "No reliable, reproducible evidence; the claim is effectively unfalsifiable.", "difficulty": "medium" },
-    { "claim": "A person named Alex will win a national lottery next year.", "expected_verdict": "insufficient", "rationale": "A claim about a specific future event that cannot be verified in advance.", "difficulty": "easy" },
-    { "claim": "An unreleased, unannounced consumer product will become a commercial success.", "expected_verdict": "insufficient", "rationale": "Refers to something with no public information; cannot be evaluated.", "difficulty": "easy" },
-    { "claim": "Somewhere in the observable universe there is a planet with purple oceans.", "expected_verdict": "insufficient", "rationale": "Plausible but with no evidence for or against; currently unverifiable.", "difficulty": "hard" }
-  ]
+	"$comment": "Accuracy benchmark for /api/x402/fact-check. 40 time-stable, non-partisan claims, 10 per verdict class (supported / contradicted / mixed / insufficient), across six topics and three difficulty levels. Every label cites the authority behind it ({ title, url, quote }); the benchmark fetches each authority and checks the quote is on the page, so the ground truth is sourced, not asserted. \"mixed\" means the authority itself states both halves; \"insufficient\" means the authority says the answer is not known. Verdict taxonomy matches api/x402/fact-check.js computeVerdict(). Methodology: agents/fact-checker/README.md.",
+	"version": "2.0.0",
+	"verdict_classes": [
+		"supported",
+		"contradicted",
+		"mixed",
+		"insufficient"
+	],
+	"topics": [
+		"science",
+		"health",
+		"geography",
+		"history",
+		"technology",
+		"nature"
+	],
+	"claims": [
+		{
+			"claim": "Water is composed of two hydrogen atoms and one oxygen atom.",
+			"expected_verdict": "supported",
+			"difficulty": "easy",
+			"topic": "science",
+			"rationale": "The chemical formula of water is H2O: two hydrogen atoms bonded to one oxygen atom.",
+			"authority": {
+				"title": "Wikipedia: Water",
+				"url": "https://en.wikipedia.org/wiki/Water",
+				"quote": "Water is an inorganic compound with the chemical formula H2O."
+			}
+		},
+		{
+			"claim": "The speed of light in a vacuum is approximately 299,792 kilometers per second.",
+			"expected_verdict": "supported",
+			"difficulty": "easy",
+			"topic": "science",
+			"rationale": "The SI defines c as exactly 299,792,458 m/s, which is about 299,792 km/s.",
+			"authority": {
+				"title": "Wikipedia: Speed of light",
+				"url": "https://en.wikipedia.org/wiki/Speed_of_light",
+				"quote": "The constant c is defined in the International System of Units (SI) as exactly 299792458 m/s"
+			}
+		},
+		{
+			"claim": "Mount Everest is the highest mountain above sea level on Earth.",
+			"expected_verdict": "supported",
+			"difficulty": "easy",
+			"topic": "geography",
+			"rationale": "Everest's summit is the highest point on Earth measured from sea level.",
+			"authority": {
+				"title": "Wikipedia: Mount Everest",
+				"url": "https://en.wikipedia.org/wiki/Mount_Everest",
+				"quote": "is the highest mountain on Earth above sea level"
+			}
+		},
+		{
+			"claim": "The Pacific Ocean is the largest ocean on Earth by surface area.",
+			"expected_verdict": "supported",
+			"difficulty": "easy",
+			"topic": "geography",
+			"rationale": "The Pacific is the largest and deepest of the five oceanic divisions.",
+			"authority": {
+				"title": "Wikipedia: Pacific Ocean",
+				"url": "https://en.wikipedia.org/wiki/Pacific_Ocean",
+				"quote": "The Pacific Ocean is the largest and deepest of Earth's five oceanic divisions."
+			}
+		},
+		{
+			"claim": "Solana uses a proof-of-history mechanism to order transactions.",
+			"expected_verdict": "supported",
+			"difficulty": "medium",
+			"topic": "technology",
+			"rationale": "Proof of history, a verifiable ordered record of events, is the ordering mechanism Solana was designed around.",
+			"authority": {
+				"title": "Wikipedia: Anatoly Yakovenko",
+				"url": "https://en.wikipedia.org/wiki/Anatoly_Yakovenko",
+				"quote": "Yakovenko began outlining an approach he later described as proof of history (PoH), a method intended to create an ordered record of events to support faster consensus on a blockchain network"
+			}
+		},
+		{
+			"claim": "An IPv4 address is 32 bits long.",
+			"expected_verdict": "supported",
+			"difficulty": "medium",
+			"topic": "technology",
+			"rationale": "IPv4 uses a 32-bit address space, which is why it has about 4.3 billion addresses.",
+			"authority": {
+				"title": "Wikipedia: IPv4",
+				"url": "https://en.wikipedia.org/wiki/IPv4",
+				"quote": "IPv4 uses a 32-bit address space"
+			}
+		},
+		{
+			"claim": "Photosynthesis uses energy from sunlight to turn carbon dioxide into carbohydrates.",
+			"expected_verdict": "supported",
+			"difficulty": "medium",
+			"topic": "nature",
+			"rationale": "This is the textbook definition of photosynthesis.",
+			"authority": {
+				"title": "Wikipedia: Photosynthesis",
+				"url": "https://en.wikipedia.org/wiki/Photosynthesis",
+				"quote": "photosynthesis captures energy from sunlight to convert carbon dioxide into carbohydrates"
+			}
+		},
+		{
+			"claim": "The adult human skeleton has about 206 bones.",
+			"expected_verdict": "supported",
+			"difficulty": "medium",
+			"topic": "health",
+			"rationale": "Bones fuse during development, leaving around 206 in an adult.",
+			"authority": {
+				"title": "Wikipedia: Human skeleton",
+				"url": "https://en.wikipedia.org/wiki/Human_skeleton",
+				"quote": "this total decreases to around 206 bones by adulthood"
+			}
+		},
+		{
+			"claim": "A SHA-256 hash produces a 256-bit output.",
+			"expected_verdict": "supported",
+			"difficulty": "hard",
+			"topic": "technology",
+			"rationale": "SHA-2 functions are named after their digest length in bits; SHA-256 has a 256-bit digest.",
+			"authority": {
+				"title": "Wikipedia: SHA-2",
+				"url": "https://en.wikipedia.org/wiki/SHA-2",
+				"quote": "The SHA-2 family consists of six hash functions with digests (hash values) that are 224, 256, 384 or 512 bits"
+			}
+		},
+		{
+			"claim": "The Great Barrier Reef is located off the northeastern coast of Australia.",
+			"expected_verdict": "supported",
+			"difficulty": "easy",
+			"topic": "geography",
+			"rationale": "The reef lies in the Coral Sea off Queensland, in northeastern Australia.",
+			"authority": {
+				"title": "Wikipedia: Great Barrier Reef",
+				"url": "https://en.wikipedia.org/wiki/Great_Barrier_Reef",
+				"quote": "The reef is located in the Coral Sea, off the coast of Queensland, Australia."
+			}
+		},
+		{
+			"claim": "The Great Wall of China is visible from the Moon with the naked eye.",
+			"expected_verdict": "contradicted",
+			"difficulty": "easy",
+			"topic": "history",
+			"rationale": "A long-standing myth; the wall is far too narrow to resolve from lunar distance.",
+			"authority": {
+				"title": "Wikipedia: Great Wall of China",
+				"url": "https://en.wikipedia.org/wiki/Great_Wall_of_China",
+				"quote": "The Great Wall of China cannot be seen by the naked human eye from the Moon"
+			}
+		},
+		{
+			"claim": "Humans only use 10 percent of their brains.",
+			"expected_verdict": "contradicted",
+			"difficulty": "easy",
+			"topic": "health",
+			"rationale": "Imaging shows activity across the whole brain; the ten-percent figure is a documented myth.",
+			"authority": {
+				"title": "Wikipedia: Ten percent of the brain myth",
+				"url": "https://en.wikipedia.org/wiki/Ten_percent_of_the_brain_myth",
+				"quote": "Brain scans have shown that no matter what one is doing, all brain areas are always active."
+			}
+		},
+		{
+			"claim": "Lightning never strikes the same place twice.",
+			"expected_verdict": "contradicted",
+			"difficulty": "easy",
+			"topic": "science",
+			"rationale": "Tall structures are struck repeatedly; the saying is false.",
+			"authority": {
+				"title": "Wikipedia: Lightning",
+				"url": "https://en.wikipedia.org/wiki/Lightning",
+				"quote": "In fact, lightning can, and often does, strike the same place more than once."
+			}
+		},
+		{
+			"claim": "The Sahara is the largest desert in the world by area.",
+			"expected_verdict": "contradicted",
+			"difficulty": "medium",
+			"topic": "geography",
+			"rationale": "The Sahara is the largest hot desert; the Antarctic and Arctic polar deserts are larger.",
+			"authority": {
+				"title": "Wikipedia: Sahara",
+				"url": "https://en.wikipedia.org/wiki/Sahara",
+				"quote": "it is the largest hot desert in the world and the third-largest desert overall, smaller only than the deserts of Antarctica and the northern Arctic"
+			}
+		},
+		{
+			"claim": "Goldfish have a memory span of only three seconds.",
+			"expected_verdict": "contradicted",
+			"difficulty": "medium",
+			"topic": "nature",
+			"rationale": "Experiments show goldfish remember for months.",
+			"authority": {
+				"title": "Wikipedia: Goldfish",
+				"url": "https://en.wikipedia.org/wiki/Goldfish",
+				"quote": "Goldfish have a memory span of at least three months"
+			}
+		},
+		{
+			"claim": "Bulls are enraged by the color red.",
+			"expected_verdict": "contradicted",
+			"difficulty": "medium",
+			"topic": "nature",
+			"rationale": "Cattle are red-green colour-blind; the cape's movement provokes the charge, not its colour.",
+			"authority": {
+				"title": "Wikipedia: List of common misconceptions about science, technology, and mathematics",
+				"url": "https://en.wikipedia.org/wiki/List_of_common_misconceptions_about_science,_technology,_and_mathematics",
+				"quote": "Bulls are not enraged by the color red"
+			}
+		},
+		{
+			"claim": "Cracking your knuckles causes arthritis.",
+			"expected_verdict": "contradicted",
+			"difficulty": "medium",
+			"topic": "health",
+			"rationale": "Studies find no link between knuckle cracking and arthritis.",
+			"authority": {
+				"title": "Wikipedia: Cracking joints",
+				"url": "https://en.wikipedia.org/wiki/Cracking_joints",
+				"quote": "The common old wives' tale that cracking one's knuckles causes arthritis is without scientific evidence."
+			}
+		},
+		{
+			"claim": "You lose most of your body heat through your head.",
+			"expected_verdict": "contradicted",
+			"difficulty": "medium",
+			"topic": "health",
+			"rationale": "Heat loss is roughly proportional to exposed surface area; the head is about a tenth of it. Relabelled from mixed in v1: the authority contradicts it outright.",
+			"authority": {
+				"title": "Wikipedia: List of common misconceptions about science, technology, and mathematics",
+				"url": "https://en.wikipedia.org/wiki/List_of_common_misconceptions_about_science,_technology,_and_mathematics",
+				"quote": "Half of body heat is not lost through the head"
+			}
+		},
+		{
+			"claim": "The human tongue has distinct zones dedicated to different tastes (the tongue map).",
+			"expected_verdict": "contradicted",
+			"difficulty": "medium",
+			"topic": "health",
+			"rationale": "All taste qualities are sensed across the tongue. Relabelled from mixed in v1: the authority calls the map fallacious.",
+			"authority": {
+				"title": "Wikipedia: List of common misconceptions about science, technology, and mathematics",
+				"url": "https://en.wikipedia.org/wiki/List_of_common_misconceptions_about_science,_technology,_and_mathematics",
+				"quote": "the tongue map showing the contrary is fallacious"
+			}
+		},
+		{
+			"claim": "Napoleon Bonaparte was unusually short.",
+			"expected_verdict": "contradicted",
+			"difficulty": "hard",
+			"topic": "history",
+			"rationale": "He was of average height for a Frenchman of his time; the myth comes from unit confusion and propaganda. Relabelled from mixed in v1.",
+			"authority": {
+				"title": "Wikipedia: List of common misconceptions about history",
+				"url": "https://en.wikipedia.org/wiki/List_of_common_misconceptions_about_history",
+				"quote": "Napoleon Bonaparte was not especially short for a Frenchman of his time."
+			}
+		},
+		{
+			"claim": "A tomato is a vegetable.",
+			"expected_verdict": "mixed",
+			"difficulty": "easy",
+			"topic": "nature",
+			"rationale": "Botanically a fruit, culinarily treated as a vegetable: both halves are true.",
+			"authority": {
+				"title": "Wikipedia: Tomato",
+				"url": "https://en.wikipedia.org/wiki/Tomato",
+				"quote": "Although the tomato is cooked and eaten as a vegetable, botanically, a tomato is a fruit"
+			}
+		},
+		{
+			"claim": "Eating carrots gives you better night vision.",
+			"expected_verdict": "mixed",
+			"difficulty": "medium",
+			"topic": "health",
+			"rationale": "True for people deficient in vitamin A, false for everyone else.",
+			"authority": {
+				"title": "Wikipedia: List of common misconceptions about science, technology, and mathematics",
+				"url": "https://en.wikipedia.org/wiki/List_of_common_misconceptions_about_science,_technology,_and_mathematics",
+				"quote": "The beta carotene in carrots does not enhance night vision beyond normal levels for people receiving an adequate amount, only in those with a deficiency of vitamin A."
+			}
+		},
+		{
+			"claim": "Chameleons change color mainly to camouflage themselves.",
+			"expected_verdict": "mixed",
+			"difficulty": "hard",
+			"topic": "nature",
+			"rationale": "Camouflage is one function, but social signalling and temperature are more common drivers.",
+			"authority": {
+				"title": "Wikipedia: Chameleon",
+				"url": "https://en.wikipedia.org/wiki/Chameleon",
+				"quote": "Colour change in chameleons has functions in camouflage, but most commonly in social signalling and reactions to temperature and other conditions."
+			}
+		},
+		{
+			"claim": "Coffee is bad for your health.",
+			"expected_verdict": "mixed",
+			"difficulty": "medium",
+			"topic": "health",
+			"rationale": "Generally safe and more often beneficial, with specific exceptions (pregnancy, bone fractures in women).",
+			"authority": {
+				"title": "Wikipedia: Health effects of coffee",
+				"url": "https://en.wikipedia.org/wiki/Health_effects_of_coffee",
+				"quote": "Exceptions include possible increased risk in women having bone fractures, and a possible increased risk in fetal loss or decreased birth weight during pregnancy."
+			}
+		},
+		{
+			"claim": "Humans have exactly five senses.",
+			"expected_verdict": "mixed",
+			"difficulty": "medium",
+			"topic": "science",
+			"rationale": "Five senses are traditional, but many more (balance, temperature, proprioception) are recognised.",
+			"authority": {
+				"title": "Wikipedia: Sense",
+				"url": "https://en.wikipedia.org/wiki/Sense",
+				"quote": "five human senses were traditionally identified as such (namely sight, smell, touch, taste, and hearing), many more are now recognized"
+			}
+		},
+		{
+			"claim": "Mount Everest is the tallest mountain in the world.",
+			"expected_verdict": "mixed",
+			"difficulty": "hard",
+			"topic": "geography",
+			"rationale": "Highest above sea level, but Mauna Kea is taller measured from base to peak.",
+			"authority": {
+				"title": "Wikipedia: Mauna Kea",
+				"url": "https://en.wikipedia.org/wiki/Mauna_Kea",
+				"quote": "some authorities have called it the tallest (as opposed to highest) mountain in the world, as measured from base to peak"
+			}
+		},
+		{
+			"claim": "The Amazon is the longest river in the world.",
+			"expected_verdict": "mixed",
+			"difficulty": "hard",
+			"topic": "geography",
+			"rationale": "Whether the Amazon or the Nile is longer depends on how the source is measured; it is disputed.",
+			"authority": {
+				"title": "Wikipedia: Amazon River",
+				"url": "https://en.wikipedia.org/wiki/Amazon_River",
+				"quote": "debate as to whether the Amazon or the Nile is the world's longest river has gone on for many years"
+			}
+		},
+		{
+			"claim": "Taking vitamin C prevents colds.",
+			"expected_verdict": "mixed",
+			"difficulty": "medium",
+			"topic": "health",
+			"rationale": "It does not reduce how often colds happen but may shorten them when taken regularly.",
+			"authority": {
+				"title": "Wikipedia: Common cold",
+				"url": "https://en.wikipedia.org/wiki/Common_cold",
+				"quote": "Vitamin C supplementation does not affect the incidence of the common cold, but may reduce its duration if taken on a regular basis."
+			}
+		},
+		{
+			"claim": "Cold weather causes colds.",
+			"expected_verdict": "mixed",
+			"difficulty": "medium",
+			"topic": "health",
+			"rationale": "Colds are viral, but the viruses are seasonal and circulate more in cold weather.",
+			"authority": {
+				"title": "Wikipedia: Common cold",
+				"url": "https://en.wikipedia.org/wiki/Common_cold",
+				"quote": "Although it is now known that colds are viral infections, the prevalence of many such viruses is indeed seasonal, occurring more frequently during cold weather."
+			}
+		},
+		{
+			"claim": "Bananas grow on trees.",
+			"expected_verdict": "mixed",
+			"difficulty": "medium",
+			"topic": "nature",
+			"rationale": "The plant looks like a tree but is botanically a giant herb.",
+			"authority": {
+				"title": "Wikipedia: Banana",
+				"url": "https://en.wikipedia.org/wiki/Banana",
+				"quote": "produced by several kinds of large treelike herbaceous flowering plants in the genus Musa"
+			}
+		},
+		{
+			"claim": "There are exactly 7,412 undiscovered species of beetle in the Amazon rainforest.",
+			"expected_verdict": "insufficient",
+			"difficulty": "medium",
+			"topic": "nature",
+			"rationale": "Undiscovered species cannot be counted exactly; published totals are wide estimates.",
+			"authority": {
+				"title": "Wikipedia: Beetle",
+				"url": "https://en.wikipedia.org/wiki/Beetle",
+				"quote": "estimates suggesting that there are between 0.9 and 2.1 million total species"
+			}
+		},
+		{
+			"claim": "Intelligent extraterrestrial life exists on a planet orbiting Proxima Centauri.",
+			"expected_verdict": "insufficient",
+			"difficulty": "medium",
+			"topic": "science",
+			"rationale": "Not even the planet's atmosphere is known; there is no evidence either way.",
+			"authority": {
+				"title": "Wikipedia: Proxima Centauri b",
+				"url": "https://en.wikipedia.org/wiki/Proxima_Centauri_b",
+				"quote": "it is not known whether it has an atmosphere"
+			}
+		},
+		{
+			"claim": "The Voynich manuscript is written in a natural human language.",
+			"expected_verdict": "insufficient",
+			"difficulty": "hard",
+			"topic": "history",
+			"rationale": "The script is undeciphered; whether it encodes a natural language is open.",
+			"authority": {
+				"title": "Wikipedia: Voynich manuscript",
+				"url": "https://en.wikipedia.org/wiki/Voynich_manuscript",
+				"quote": "The bulk of the text in the 240-page manuscript is written in an unknown script"
+			}
+		},
+		{
+			"claim": "The Indus script records a Dravidian language.",
+			"expected_verdict": "insufficient",
+			"difficulty": "hard",
+			"topic": "history",
+			"rationale": "The script is undeciphered, so its language family is unknown.",
+			"authority": {
+				"title": "Wikipedia: Indus script",
+				"url": "https://en.wikipedia.org/wiki/Indus_script",
+				"quote": "Although the script is undeciphered"
+			}
+		},
+		{
+			"claim": "A ninth planet orbits the Sun beyond Neptune.",
+			"expected_verdict": "insufficient",
+			"difficulty": "medium",
+			"topic": "science",
+			"rationale": "Planet Nine is hypothesised from orbital clustering but has not been observed.",
+			"authority": {
+				"title": "Wikipedia: Planet Nine",
+				"url": "https://en.wikipedia.org/wiki/Planet_Nine",
+				"quote": "Planet Nine is a hypothetical ninth planet in the outer region of the Solar System."
+			}
+		},
+		{
+			"claim": "Earth is home to exactly 8.7 million species of eukaryotes.",
+			"expected_verdict": "insufficient",
+			"difficulty": "medium",
+			"topic": "nature",
+			"rationale": "The best estimates are ranges; no exact count exists.",
+			"authority": {
+				"title": "Wikipedia: Species",
+				"url": "https://en.wikipedia.org/wiki/Species",
+				"quote": "The most recent rigorous estimate for the total number of species of eukaryotes is between 8 and 8.7 million."
+			}
+		},
+		{
+			"claim": "Dark matter is made of axions.",
+			"expected_verdict": "insufficient",
+			"difficulty": "hard",
+			"topic": "science",
+			"rationale": "Axions are one candidate among several; no candidate has been detected.",
+			"authority": {
+				"title": "Wikipedia: Dark matter",
+				"url": "https://en.wikipedia.org/wiki/Dark_matter",
+				"quote": "dark matter is some as-yet-undiscovered subatomic particle, such as either weakly interacting massive particles (WIMPs) or axions"
+			}
+		},
+		{
+			"claim": "P equals NP.",
+			"expected_verdict": "insufficient",
+			"difficulty": "hard",
+			"topic": "technology",
+			"rationale": "The P versus NP problem is unsolved.",
+			"authority": {
+				"title": "Wikipedia: P versus NP problem",
+				"url": "https://en.wikipedia.org/wiki/P_versus_NP_problem",
+				"quote": "The P versus NP problem is a major unsolved problem in theoretical computer science."
+			}
+		},
+		{
+			"claim": "Linear A records an early form of Greek.",
+			"expected_verdict": "insufficient",
+			"difficulty": "hard",
+			"topic": "history",
+			"rationale": "Linear A is undeciphered and its language is undetermined.",
+			"authority": {
+				"title": "Wikipedia: Linear A",
+				"url": "https://en.wikipedia.org/wiki/Linear_A",
+				"quote": "The underlying language of Linear A has not been determined"
+			}
+		},
+		{
+			"claim": "The Collatz conjecture holds for every positive integer.",
+			"expected_verdict": "insufficient",
+			"difficulty": "hard",
+			"topic": "science",
+			"rationale": "The conjecture is unproven.",
+			"authority": {
+				"title": "Wikipedia: Collatz conjecture",
+				"url": "https://en.wikipedia.org/wiki/Collatz_conjecture",
+				"quote": "The Collatz conjecture is one of the most famous unsolved problems in mathematics."
+			}
+		}
+	]
 }
