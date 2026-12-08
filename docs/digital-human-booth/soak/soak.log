@@ -1,0 +1,85 @@
+2026-12-08T14:08:14.660Z soak start: http://localhost:4866/audio2face?kiosk=1, 30 min, a spoken turn every 300 s, signed in
+2026-12-08T14:08:21.423Z [kiosk] asset cache cached 5/5
+2026-12-08T14:08:23.460Z start gate tapped; kiosk running
+2026-12-08T14:08:43.912Z turn 1: holding the talk button
+2026-12-08T14:09:01.784Z [digital-human] turn {"timings":{"asrText":893,"llmFirstToken":1675,"llmDone":2355,"ttsFirstAudio":2508,"a2fTotal":3536,"total":11533},"lanes":["stream","stream"],"degraded":"a2f:breaker_open"}
+2026-12-08T14:09:01.900Z turn 1: {"timings":{"asrText":893,"llmFirstToken":1675,"llmDone":2355,"ttsFirstAudio":2508,"a2fTotal":3536,"total":11533},"lanes":["stream"],"degraded":"a2f:breaker_open","failedStage":null}
+2026-12-08T14:09:24.314Z snapshot: 1 min, turnRunning false, speaking false, lanes ears=ok brain=ok voice=ok face=fallback, asset cache cached 5/5, JS heap 32 MiB, host free 47510 MiB
+2026-12-08T14:09:32.561Z [kiosk] attract: Hi there! Hold the button and ask me anything.
+2026-12-08T14:10:17.564Z [kiosk] auto-reset after idle
+2026-12-08T14:10:17.565Z [kiosk] attract: Press and hold to talk. I will answer out loud, in real time.
+2026-12-08T14:10:24.372Z snapshot: 2 min, turnRunning false, speaking false, lanes ears=ok brain=ok voice=ok face=fallback, asset cache cached 5/5, JS heap 32 MiB, host free 52595 MiB
+2026-12-08T14:11:03.561Z [kiosk] attract: Hi there! Hold the button and ask me anything.
+2026-12-08T14:11:25.401Z snapshot: 3 min, turnRunning false, speaking false, lanes ears=ok brain=ok voice=ok face=fallback, asset cache cached 5/5, JS heap 32 MiB, host free 55464 MiB
+2026-12-08T14:11:49.562Z [kiosk] attract: Press and hold to talk. I will answer out loud, in real time.
+2026-12-08T14:12:25.650Z snapshot: 4 min, turnRunning false, speaking false, lanes ears=ok brain=ok voice=ok face=fallback, asset cache cached 5/5, JS heap 32 MiB, host free 26182 MiB
+2026-12-08T14:12:35.565Z [kiosk] attract: Hi there! Hold the button and ask me anything.
+2026-12-08T14:13:21.560Z [kiosk] attract: Press and hold to talk. I will answer out loud, in real time.
+2026-12-08T14:13:26.116Z snapshot: 5 min, turnRunning false, speaking false, lanes ears=ok brain=ok voice=ok face=fallback, asset cache cached 5/5, JS heap 32 MiB, host free 11863 MiB
+2026-12-08T14:14:02.153Z turn 2: holding the talk button
+2026-12-08T14:14:46.935Z [digital-human] turn {"timings":{"asrText":1680,"llmFirstToken":2813,"llmDone":3049,"ttsFirstAudio":3409,"a2fTotal":34402,"total":38080},"lanes":["stream","stream"],"degraded":"a2f:timeout"}
+2026-12-08T14:14:46.997Z turn 2: {"timings":{"asrText":1680,"llmFirstToken":2813,"llmDone":3049,"ttsFirstAudio":3409,"a2fTotal":34402,"total":38080},"lanes":["stream"],"degraded":"a2f:timeout","failedStage":null}
+2026-12-08T14:14:47.041Z snapshot: 7 min, turnRunning false, speaking false, lanes ears=ok brain=ok voice=ok face=fallback, asset cache cached 5/5, JS heap 32 MiB, host free 27776 MiB
+2026-12-08T14:15:17.566Z [kiosk] attract: Hi there! Hold the button and ask me anything.
+2026-12-08T14:15:47.230Z snapshot: 8 min, turnRunning false, speaking false, lanes ears=ok brain=ok voice=ok face=fallback, asset cache cached 5/5, JS heap 32 MiB, host free 33710 MiB
+2026-12-08T14:16:02.557Z [kiosk] auto-reset after idle
+2026-12-08T14:16:03.566Z [kiosk] attract: Press and hold to talk. I will answer out loud, in real time.
+2026-12-08T14:16:47.355Z snapshot: 9 min, turnRunning false, speaking false, lanes ears=ok brain=ok voice=ok face=fallback, asset cache cached 5/5, JS heap 32 MiB, host free 31663 MiB
+2026-12-08T14:16:49.561Z [kiosk] attract: Hi there! Hold the button and ask me anything.
+2026-12-08T14:17:34.560Z [kiosk] attract: Press and hold to talk. I will answer out loud, in real time.
+2026-12-08T14:17:48.295Z snapshot: 10 min, turnRunning false, speaking false, lanes ears=ok brain=ok voice=ok face=fallback, asset cache cached 5/5, JS heap 32 MiB, host free 19813 MiB
+2026-12-08T14:18:20.565Z [kiosk] attract: Hi there! Hold the button and ask me anything.
+2026-12-08T14:18:49.229Z snapshot: 11 min, turnRunning false, speaking false, lanes ears=ok brain=ok voice=ok face=fallback, asset cache cached 5/5, JS heap 32 MiB, host free 20493 MiB
+2026-12-08T14:19:06.578Z [kiosk] attract: Press and hold to talk. I will answer out loud, in real time.
+2026-12-08T14:19:47.183Z turn 3: holding the talk button
+2026-12-08T14:20:57.609Z [digital-human] turn {"timings":{"asrText":1013,"llmFirstToken":1708,"llmDone":2189,"ttsFirstAudio":2441,"a2fTotal":63871,"total":63871},"lanes":["stream","stream"],"degraded":"a2f:timeout"}
+2026-12-08T14:20:57.626Z turn 3: {"timings":{"asrText":1013,"llmFirstToken":1708,"llmDone":2189,"ttsFirstAudio":2441,"a2fTotal":63871,"total":63871},"lanes":["stream"],"degraded":"a2f:timeout","failedStage":null}
+2026-12-08T14:20:57.657Z snapshot: 13 min, turnRunning false, speaking false, lanes ears=ok brain=ok voice=ok face=fallback, asset cache cached 5/5, JS heap 32 MiB, host free 37003 MiB
+2026-12-08T14:21:28.563Z [kiosk] attract: Hi there! Hold the button and ask me anything.
+2026-12-08T14:21:58.664Z snapshot: 14 min, turnRunning false, speaking false, lanes ears=ok brain=ok voice=ok face=fallback, asset cache cached 5/5, JS heap 32 MiB, host free 50834 MiB
+2026-12-08T14:22:13.551Z [kiosk] auto-reset after idle
+2026-12-08T14:22:14.561Z [kiosk] attract: Press and hold to talk. I will answer out loud, in real time.
+2026-12-08T14:22:59.566Z [kiosk] attract: Hi there! Hold the button and ask me anything.
+2026-12-08T14:22:59.595Z snapshot: 15 min, turnRunning false, speaking true, lanes ears=ok brain=ok voice=ok face=fallback, asset cache cached 5/5, JS heap 32 MiB, host free 64046 MiB
+2026-12-08T14:23:45.554Z [kiosk] attract: Press and hold to talk. I will answer out loud, in real time.
+2026-12-08T14:24:00.481Z snapshot: 16 min, turnRunning false, speaking false, lanes ears=ok brain=ok voice=ok face=fallback, asset cache cached 5/5, JS heap 32 MiB, host free 73419 MiB
+2026-12-08T14:24:31.572Z [kiosk] attract: Hi there! Hold the button and ask me anything.
+2026-12-08T14:25:01.428Z snapshot: 17 min, turnRunning false, speaking false, lanes ears=ok brain=ok voice=ok face=fallback, asset cache cached 5/5, JS heap 32 MiB, host free 78532 MiB
+2026-12-08T14:25:17.559Z [kiosk] attract: Press and hold to talk. I will answer out loud, in real time.
+2026-12-08T14:25:58.164Z turn 4: holding the talk button
+2026-12-08T14:26:39.889Z [digital-human] turn {"timings":{"asrText":985,"llmFirstToken":1715,"llmDone":2060,"ttsFirstAudio":2389,"a2fTotal":32695,"total":35844},"lanes":["stream","stream"],"degraded":"a2f:timeout"}
+2026-12-08T14:26:40.098Z turn 4: {"timings":{"asrText":985,"llmFirstToken":1715,"llmDone":2060,"ttsFirstAudio":2389,"a2fTotal":32695,"total":35844},"lanes":["stream"],"degraded":"a2f:timeout","failedStage":null}
+2026-12-08T14:26:40.120Z snapshot: 18 min, turnRunning false, speaking false, lanes ears=ok brain=ok voice=ok face=fallback, asset cache cached 5/5, JS heap 32 MiB, host free 80291 MiB
+2026-12-08T14:27:10.557Z [kiosk] attract: Hi there! Hold the button and ask me anything.
+2026-12-08T14:27:40.909Z snapshot: 19 min, turnRunning false, speaking false, lanes ears=ok brain=ok voice=ok face=fallback, asset cache cached 5/5, JS heap 32 MiB, host free 84622 MiB
+2026-12-08T14:27:55.553Z [kiosk] auto-reset after idle
+2026-12-08T14:27:56.557Z [kiosk] attract: Press and hold to talk. I will answer out loud, in real time.
+2026-12-08T14:28:41.554Z [kiosk] attract: Hi there! Hold the button and ask me anything.
+2026-12-08T14:28:41.690Z snapshot: 20 min, turnRunning false, speaking true, lanes ears=ok brain=ok voice=ok face=fallback, asset cache cached 5/5, JS heap 32 MiB, host free 87311 MiB
+2026-12-08T14:29:27.555Z [kiosk] attract: Press and hold to talk. I will answer out loud, in real time.
+2026-12-08T14:29:42.361Z snapshot: 21 min, turnRunning false, speaking false, lanes ears=ok brain=ok voice=ok face=fallback, asset cache cached 5/5, JS heap 32 MiB, host free 85222 MiB
+2026-12-08T14:30:12.552Z [kiosk] attract: Hi there! Hold the button and ask me anything.
+2026-12-08T14:30:42.989Z snapshot: 22 min, turnRunning false, speaking false, lanes ears=ok brain=ok voice=ok face=fallback, asset cache cached 5/5, JS heap 32 MiB, host free 91378 MiB
+2026-12-08T14:30:58.559Z [kiosk] attract: Press and hold to talk. I will answer out loud, in real time.
+2026-12-08T14:31:40.616Z turn 5: holding the talk button
+2026-12-08T14:32:18.556Z [digital-human] turn {"timings":{"asrText":1011,"llmFirstToken":1616,"llmDone":1816,"ttsFirstAudio":2278,"a2fTotal":32056,"total":32056},"lanes":["stream"],"degraded":"a2f:timeout"}
+2026-12-08T14:32:18.759Z turn 5: {"timings":{"asrText":1011,"llmFirstToken":1616,"llmDone":1816,"ttsFirstAudio":2278,"a2fTotal":32056,"total":32056},"lanes":["stream"],"degraded":"a2f:timeout","failedStage":null}
+2026-12-08T14:32:18.768Z snapshot: 24 min, turnRunning false, speaking false, lanes ears=ok brain=ok voice=ok face=fallback, asset cache cached 5/5, JS heap 32 MiB, host free 92247 MiB
+2026-12-08T14:32:49.557Z [kiosk] attract: Hi there! Hold the button and ask me anything.
+2026-12-08T14:33:19.594Z snapshot: 25 min, turnRunning false, speaking false, lanes ears=ok brain=ok voice=ok face=fallback, asset cache cached 5/5, JS heap 32 MiB, host free 86356 MiB
+2026-12-08T14:33:34.560Z [kiosk] auto-reset after idle
+2026-12-08T14:33:34.580Z [kiosk] attract: Press and hold to talk. I will answer out loud, in real time.
+2026-12-08T14:34:20.524Z snapshot: 26 min, turnRunning false, speaking false, lanes ears=ok brain=ok voice=ok face=fallback, asset cache cached 5/5, JS heap 32 MiB, host free 56041 MiB
+2026-12-08T14:34:20.557Z [kiosk] attract: Hi there! Hold the button and ask me anything.
+2026-12-08T14:35:05.560Z [kiosk] attract: Press and hold to talk. I will answer out loud, in real time.
+2026-12-08T14:35:21.423Z snapshot: 27 min, turnRunning false, speaking false, lanes ears=ok brain=ok voice=ok face=fallback, asset cache cached 5/5, JS heap 32 MiB, host free 47512 MiB
+2026-12-08T14:35:51.551Z [kiosk] attract: Hi there! Hold the button and ask me anything.
+2026-12-08T14:36:22.397Z snapshot: 28 min, turnRunning false, speaking false, lanes ears=ok brain=ok voice=ok face=fallback, asset cache cached 5/5, JS heap 32 MiB, host free 33817 MiB
+2026-12-08T14:36:36.575Z [kiosk] attract: Press and hold to talk. I will answer out loud, in real time.
+2026-12-08T14:37:19.469Z turn 6: holding the talk button
+2026-12-08T14:38:02.367Z [digital-human] turn {"timings":{"asrText":1059,"llmFirstToken":1917,"llmDone":2449,"ttsFirstAudio":2798,"a2fTotal":33309,"total":36751},"lanes":["stream","stream"],"degraded":"a2f:timeout"}
+2026-12-08T14:38:02.626Z turn 6: {"timings":{"asrText":1059,"llmFirstToken":1917,"llmDone":2449,"ttsFirstAudio":2798,"a2fTotal":33309,"total":36751},"lanes":["stream"],"degraded":"a2f:timeout","failedStage":null}
+2026-12-08T14:38:02.647Z snapshot: 30 min, turnRunning false, speaking false, lanes ears=ok brain=ok voice=ok face=fallback, asset cache cached 5/5, JS heap 32 MiB, host free 65114 MiB
+2026-12-08T14:38:20.433Z [kiosk] asset cache cached 5/5
+2026-12-08T14:38:24.490Z reload: controller http://localhost:4866/digital-human-sw.js, avatar from worker /avatars/default.glb, asset cache cached 5/5
+2026-12-08T14:38:39.391Z soak end: 6 turns (6 spoken), 5 auto-resets, 30 attract lines, 0 console errors, 0 warnings, 0 failed requests

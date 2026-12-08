@@ -1,0 +1,232 @@
+{
+	"base": "http://localhost:4866",
+	"startedAt": "2026-12-08T14:08:14.470Z",
+	"minutes": 30,
+	"turns": 6,
+	"turnsSpoken": 6,
+	"autoResets": 5,
+	"navigations": 0,
+	"rendererCrashes": 0,
+	"attractLines": 30,
+	"jsHeapMiB": {
+		"first": 32,
+		"last": 32,
+		"max": 32
+	},
+	"serviceWorker": {
+		"controller": "http://localhost:4866/digital-human-sw.js",
+		"avatarFromWorker": true,
+		"assetCache": "cached 5/5"
+	},
+	"screenshot": "soak-end.png",
+	"consoleErrors": 0,
+	"consoleWarnings": 0,
+	"failedRequests": 0,
+	"problems": [],
+	"turnLog": [
+		{
+			"at": "2026-12-08T14:09:01.900Z",
+			"timings": {
+				"asrText": 893,
+				"llmFirstToken": 1675,
+				"llmDone": 2355,
+				"ttsFirstAudio": 2508,
+				"a2fTotal": 3536,
+				"total": 11533
+			},
+			"lanes": [
+				"stream"
+			],
+			"degraded": "a2f:breaker_open",
+			"failedStage": null,
+			"lanesState": {
+				"ears": {
+					"state": "ok",
+					"detail": "Riva ASR"
+				},
+				"brain": {
+					"state": "ok",
+					"detail": "Nemotron 3.5 Lightning"
+				},
+				"voice": {
+					"state": "ok",
+					"detail": "Magpie, streaming"
+				},
+				"face": {
+					"state": "fallback",
+					"detail": "amplitude lipsync"
+				}
+			}
+		},
+		{
+			"at": "2026-12-08T14:14:46.997Z",
+			"timings": {
+				"asrText": 1680,
+				"llmFirstToken": 2813,
+				"llmDone": 3049,
+				"ttsFirstAudio": 3409,
+				"a2fTotal": 34402,
+				"total": 38080
+			},
+			"lanes": [
+				"stream"
+			],
+			"degraded": "a2f:timeout",
+			"failedStage": null,
+			"lanesState": {
+				"ears": {
+					"state": "ok",
+					"detail": "Riva ASR"
+				},
+				"brain": {
+					"state": "ok",
+					"detail": "Nemotron 3.5 Lightning"
+				},
+				"voice": {
+					"state": "ok",
+					"detail": "Magpie, streaming"
+				},
+				"face": {
+					"state": "fallback",
+					"detail": "amplitude lipsync"
+				}
+			}
+		},
+		{
+			"at": "2026-12-08T14:20:57.626Z",
+			"timings": {
+				"asrText": 1013,
+				"llmFirstToken": 1708,
+				"llmDone": 2189,
+				"ttsFirstAudio": 2441,
+				"a2fTotal": 63871,
+				"total": 63871
+			},
+			"lanes": [
+				"stream"
+			],
+			"degraded": "a2f:timeout",
+			"failedStage": null,
+			"lanesState": {
+				"ears": {
+					"state": "ok",
+					"detail": "Riva ASR"
+				},
+				"brain": {
+					"state": "ok",
+					"detail": "Nemotron 3.5 Lightning"
+				},
+				"voice": {
+					"state": "ok",
+					"detail": "Magpie, streaming"
+				},
+				"face": {
+					"state": "fallback",
+					"detail": "amplitude lipsync (A2F timeout)"
+				}
+			}
+		},
+		{
+			"at": "2026-12-08T14:26:40.098Z",
+			"timings": {
+				"asrText": 985,
+				"llmFirstToken": 1715,
+				"llmDone": 2060,
+				"ttsFirstAudio": 2389,
+				"a2fTotal": 32695,
+				"total": 35844
+			},
+			"lanes": [
+				"stream"
+			],
+			"degraded": "a2f:timeout",
+			"failedStage": null,
+			"lanesState": {
+				"ears": {
+					"state": "ok",
+					"detail": "Riva ASR"
+				},
+				"brain": {
+					"state": "ok",
+					"detail": "Nemotron 3.5 Lightning"
+				},
+				"voice": {
+					"state": "ok",
+					"detail": "Magpie, streaming"
+				},
+				"face": {
+					"state": "fallback",
+					"detail": "amplitude lipsync"
+				}
+			}
+		},
+		{
+			"at": "2026-12-08T14:32:18.757Z",
+			"timings": {
+				"asrText": 1011,
+				"llmFirstToken": 1616,
+				"llmDone": 1816,
+				"ttsFirstAudio": 2278,
+				"a2fTotal": 32056,
+				"total": 32056
+			},
+			"lanes": [
+				"stream"
+			],
+			"degraded": "a2f:timeout",
+			"failedStage": null,
+			"lanesState": {
+				"ears": {
+					"state": "ok",
+					"detail": "Riva ASR"
+				},
+				"brain": {
+					"state": "ok",
+					"detail": "Nemotron 3.5 Lightning"
+				},
+				"voice": {
+					"state": "ok",
+					"detail": "Magpie, streaming"
+				},
+				"face": {
+					"state": "fallback",
+					"detail": "amplitude lipsync (A2F timeout)"
+				}
+			}
+		},
+		{
+			"at": "2026-12-08T14:38:02.626Z",
+			"timings": {
+				"asrText": 1059,
+				"llmFirstToken": 1917,
+				"llmDone": 2449,
+				"ttsFirstAudio": 2798,
+				"a2fTotal": 33309,
+				"total": 36751
+			},
+			"lanes": [
+				"stream"
+			],
+			"degraded": "a2f:timeout",
+			"failedStage": null,
+			"lanesState": {
+				"ears": {
+					"state": "ok",
+					"detail": "Riva ASR"
+				},
+				"brain": {
+					"state": "ok",
+					"detail": "Nemotron 3.5 Lightning"
+				},
+				"voice": {
+					"state": "ok",
+					"detail": "Magpie, streaming"
+				},
+				"face": {
+					"state": "fallback",
+					"detail": "amplitude lipsync"
+				}
+			}
+		}
+	]
+}

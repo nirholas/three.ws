@@ -64,7 +64,17 @@ serving and why.
 
 The cookie banner never appears on `?kiosk=1`
 ([src/shared/cookie-consent.js](../src/shared/cookie-consent.js)), so it cannot
-cover the talk button.
+cover the talk button. Neither do the site's corner cards (Getting started,
+the language picker): kiosk mode hides them, and the site's walking mascot
+sits out `/audio2face` altogether
+([src/walk-companion-routes.js](../src/walk-companion-routes.js)), so the
+digital human is the only avatar on the screen
+([the start screen after that fix](digital-human-booth/kiosk-start.png)).
+
+The digital human asks `/api/chat` with `speech_only: true`: the model gets
+the page's persona and a spoken-reply rule, and none of the 3D agent
+platform's pitch or action tools, which the booth page cannot run. A visitor
+asking "what can you do?" hears about the demo, not about wallet features.
 
 Noisy hall: the microphone runs with echo cancellation, noise suppression and
 auto gain, and the utterance gate drops presses that are too short or carry no
@@ -94,11 +104,17 @@ A banner across the top says a drill is active.
 | `?drill=model` | the pinned Nemotron 3.5 Lightning | Brain pill amber "Nemotron 3.5 Lightning down, default model replied"; the reply still streams and is spoken. |
 | `?drill=model,llm` | every model | Brain pill red "LLM unavailable"; the avatar says a short apology instead of going silent. |
 | `?drill=stream` | the Magpie plus A2F stream | Voice pill amber "backup voice"; each sentence is spoken as one Magpie clip. |
-| `?drill=stream,clip` | every Magpie lane | Voice pill amber "browser voice"; the browser speaks the reply with text visemes on the mouth. |
+| `?drill=stream,clip` | every Magpie lane | Voice pill amber "browser voice"; the browser speaks the reply with text visemes on the mouth. A browser with no speech voice (headless Chromium, some kiosk builds) goes one lane further: Voice pill red "captions only" and the reply on screen. |
 | `?drill=a2f` | the hosted Audio2Face function | Face pill amber; the real Magpie voice plays and the mouth follows its amplitude. |
 
 No tooling is needed for a drill: open the URL. To capture evidence for every
 drill in one go, run the drill script below.
+The last full sweep (2026-12-08, against a local dev server talking to
+production) passed all six; its screenshots and lane states are in
+[digital-human-booth/drills/](digital-human-booth/drills/). Its screenshots
+predate two fixes from the same day: the site's corner cards still show over
+the page, and the replies still mention the platform's wallet features,
+because production had not yet been deployed with `speech_only`.
 
 `?llm=default` drops the pinned model and uses the default chain, for
 comparing.
@@ -138,6 +154,16 @@ To run the same check by hand against production, from the repo:
 curl -s -H "authorization: Bearer $CRON_SECRET" https://three.ws/api/cron/digital-human-monitor | jq .run
 ```
 
+The monitor's own check and judge were run once by hand against production on
+2026-12-08 at 14:10 UTC (signed in, no alert sent, no state stored):
+transcript "In one sentence, what does audio two face do?", first audio
+2629 ms on the stream lane, no alert, and a face-down streak of 1 because the
+hosted Audio2Face function timed out. The result is in
+[digital-human-booth/monitor-run.json](digital-human-booth/monitor-run.json).
+The model, the persona and the question are the page's own
+(`DIGITAL_HUMAN_LLM` and `DIGITAL_HUMAN_PERSONA` in the pipeline), so the
+hourly run hears what a visitor hears.
+
 ## Booth scripts
 
 [scripts/digital-human-booth.mjs](../scripts/digital-human-booth.mjs) drives
@@ -147,7 +173,7 @@ local dev server (`npm run dev`, then `--base http://localhost:3000`).
 
 ```
 # 15-second clip for posts: kiosk layout, 1280x720, the avatar answering out loud
-node scripts/digital-human-booth.mjs clip --base https://three.ws
+node scripts/digital-human-booth.mjs clip --base https://three.ws --login
 #   -> docs/digital-human-booth/booth-15s.webm (+ .json with the turn's timings)
 
 # every drill, with a screenshot and the lane state each one produced
@@ -164,7 +190,20 @@ node scripts/digital-human-booth.mjs soak --base https://three.ws --minutes 30 -
 spoken turns draw on an account's limits instead of the anonymous IP's. The
 clip is recorded inside the page (`window.__digitalHuman.recordClip`): the
 canvas and the avatar's own audio output, so there is no screen-capture tool
-and no stray cursor.
+and no stray cursor. Record it on a machine with a GPU (the booth device, or
+any laptop with a graphics card): the script first measures how fast the page
+draws, and below 24 frames a second it reports the problem and returns a
+failure instead of handing over a stuttering clip. A shared build server with
+software GL draws the avatar at 1 to 3 frames a second and gets that message.
+
+The last soak (2026-12-08, 14:08 to 14:38 UTC, kiosk mode, a local dev server
+talking to production, signed in) ran the full 30 minutes with 6 spoken turns
+out of 6, 5 auto-resets, 30 attract lines, no console errors or warnings, no
+failed requests, no renderer crash, a flat 32 MiB heap, and the avatar served
+from the service worker after a reload. Its log, summary and closing
+screenshot are in [digital-human-booth/soak/](digital-human-booth/soak/).
+The Face pill stayed amber throughout: the hosted Audio2Face function was
+timing out, so the mouth ran on the voice's amplitude.
 
 Latency, 20 turns before and after the pipelining work:
 `node scripts/digital-human-latency-bench.mjs --runs 20 --login --label <name>`.

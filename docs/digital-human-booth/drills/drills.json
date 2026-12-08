@@ -1,0 +1,339 @@
+{
+	"base": "http://localhost:4866",
+	"at": "2026-12-08T14:41:17.880Z",
+	"results": [
+		{
+			"id": "asr",
+			"url": "/audio2face?drill=asr",
+			"ok": true,
+			"screenshot": "drill-asr.png",
+			"shows": "ears pill switches to browser recognition (or type instead); the turn asks the visitor to try again",
+			"banner": "Rehearsal: asr failing on purpose",
+			"lanes": {
+				"ears": {
+					"state": "fallback",
+					"detail": "Riva down, using browser recognition"
+				},
+				"brain": {
+					"state": "ok",
+					"detail": "thinking"
+				},
+				"voice": {
+					"state": "idle",
+					"detail": "ready"
+				},
+				"face": {
+					"state": "idle",
+					"detail": "ready"
+				}
+			},
+			"turn": null,
+			"errors": [],
+			"reply": null,
+			"spoke": false,
+			"mouths": [],
+			"errorPanel": "Speech recognition is unavailable. Hold the button again: your browser will transcribe instead.Type instead",
+			"problems": [],
+			"log": []
+		},
+		{
+			"id": "model",
+			"url": "/audio2face?drill=model",
+			"ok": true,
+			"screenshot": "drill-model.png",
+			"shows": "brain pill turns amber; the default model chain answers and the avatar speaks",
+			"banner": "Rehearsal: model failing on purpose",
+			"lanes": {
+				"ears": {
+					"state": "idle",
+					"detail": "ready"
+				},
+				"brain": {
+					"state": "fallback",
+					"detail": "Nemotron 3.5 Lightning down, default model replied"
+				},
+				"voice": {
+					"state": "ok",
+					"detail": "Magpie, streaming"
+				},
+				"face": {
+					"state": "fallback",
+					"detail": "amplitude lipsync"
+				}
+			},
+			"turn": {
+				"timings": {
+					"llmFirstToken": 803,
+					"llmDone": 841,
+					"ttsFirstAudio": 1124,
+					"a2fTotal": 1787,
+					"total": 9700
+				},
+				"lanes": [
+					"stream"
+				],
+				"degraded": "llm:model",
+				"failedStage": null
+			},
+			"errors": [
+				{
+					"stage": "llm",
+					"lane": "pinned",
+					"code": "drill",
+					"message": "llm failure forced by ?drill (rehearsal)"
+				}
+			],
+			"reply": "I’m a 3D avatar who can chat, animate, change backgrounds, fetch trades, and even handle Sol payments on three.ws.",
+			"spoke": true,
+			"mouths": [
+				"amplitude"
+			],
+			"errorPanel": null,
+			"problems": [],
+			"log": [
+				"2026-12-08T14:39:49.307Z [digital-human] turn {\"timings\":{\"llmFirstToken\":803,\"llmDone\":841,\"ttsFirstAudio\":1124,\"a2fTotal\":1787,\"total\":9700},\"lanes\":[\"stream\",\"stream\"],\"degraded\":\"llm:model\"}"
+			]
+		},
+		{
+			"id": "llm",
+			"url": "/audio2face?drill=model,llm",
+			"ok": true,
+			"screenshot": "drill-llm.png",
+			"shows": "brain pill turns red; the avatar speaks an honest apology",
+			"banner": "Rehearsal: model, llm failing on purpose",
+			"lanes": {
+				"ears": {
+					"state": "idle",
+					"detail": "ready"
+				},
+				"brain": {
+					"state": "down",
+					"detail": "LLM unavailable"
+				},
+				"voice": {
+					"state": "ok",
+					"detail": "Magpie, streaming"
+				},
+				"face": {
+					"state": "fallback",
+					"detail": "amplitude lipsync (A2F timeout)"
+				}
+			},
+			"turn": {
+				"timings": {
+					"llmDone": 14,
+					"ttsFirstAudio": 606,
+					"a2fTotal": 30516,
+					"total": 30516
+				},
+				"lanes": [
+					"stream"
+				],
+				"degraded": "llm",
+				"failedStage": null
+			},
+			"errors": [
+				{
+					"stage": "llm",
+					"lane": "pinned",
+					"code": "drill",
+					"message": "llm failure forced by ?drill (rehearsal)"
+				},
+				{
+					"stage": "llm",
+					"code": "drill",
+					"message": "llm failure forced by ?drill (rehearsal)"
+				}
+			],
+			"reply": "Sorry, my language model isn't answering right now. Please ask me again in a moment.",
+			"spoke": true,
+			"mouths": [
+				"rest",
+				"amplitude"
+			],
+			"errorPanel": null,
+			"problems": [],
+			"log": [
+				"2026-12-08T14:40:28.403Z [digital-human] turn {\"timings\":{\"llmDone\":14,\"ttsFirstAudio\":606,\"a2fTotal\":30516,\"total\":30516},\"lanes\":[\"stream\"],\"degraded\":\"llm\"}"
+			]
+		},
+		{
+			"id": "stream",
+			"url": "/audio2face?drill=stream",
+			"ok": true,
+			"screenshot": "drill-stream.png",
+			"shows": "voice falls to the clip lane (/api/tts/speak) with amplitude lipsync",
+			"banner": "Rehearsal: stream failing on purpose",
+			"lanes": {
+				"ears": {
+					"state": "idle",
+					"detail": "ready"
+				},
+				"brain": {
+					"state": "ok",
+					"detail": "Nemotron 3.5 Lightning"
+				},
+				"voice": {
+					"state": "fallback",
+					"detail": "backup voice"
+				},
+				"face": {
+					"state": "fallback",
+					"detail": "amplitude lipsync"
+				}
+			},
+			"turn": {
+				"timings": {
+					"llmFirstToken": 655,
+					"llmDone": 943,
+					"ttsFirstAudio": 1735,
+					"a2fTotal": 3497,
+					"total": 9766
+				},
+				"lanes": [
+					"clip"
+				],
+				"degraded": "tts:clip",
+				"failedStage": null
+			},
+			"errors": [
+				{
+					"stage": "tts",
+					"lane": "stream",
+					"code": "drill",
+					"message": "tts failure forced by ?drill (rehearsal)"
+				}
+			],
+			"reply": "I'm a 3D avatar you can talk to, dance, wave, jump, and even send small amounts of SOL-all built-in and ready to play.",
+			"spoke": true,
+			"mouths": [
+				"rest",
+				"amplitude"
+			],
+			"errorPanel": null,
+			"problems": [],
+			"log": [
+				"2026-12-08T14:40:44.962Z [digital-human] turn {\"timings\":{\"llmFirstToken\":655,\"llmDone\":943,\"ttsFirstAudio\":1735,\"a2fTotal\":3497,\"total\":9766},\"lanes\":[\"clip\",\"clip\"],\"degraded\":\"tts:clip\"}"
+			]
+		},
+		{
+			"id": "clip",
+			"url": "/audio2face?drill=stream,clip",
+			"ok": true,
+			"screenshot": "drill-clip.png",
+			"shows": "voice falls to browser speech with visemes, or captions when the browser has no voice",
+			"banner": "Rehearsal: stream, clip failing on purpose",
+			"lanes": {
+				"ears": {
+					"state": "idle",
+					"detail": "ready"
+				},
+				"brain": {
+					"state": "ok",
+					"detail": "Nemotron 3.5 Lightning"
+				},
+				"voice": {
+					"state": "down",
+					"detail": "captions only"
+				},
+				"face": {
+					"state": "down",
+					"detail": "no audio to animate"
+				}
+			},
+			"turn": {
+				"timings": {
+					"llmFirstToken": 791,
+					"llmDone": 1286,
+					"a2fTotal": 1287,
+					"total": 1287
+				},
+				"lanes": [
+					"text"
+				],
+				"degraded": "tts:text",
+				"failedStage": null
+			},
+			"errors": [
+				{
+					"stage": "tts",
+					"lane": "stream",
+					"code": "drill",
+					"message": "tts failure forced by ?drill (rehearsal)"
+				},
+				{
+					"stage": "tts",
+					"lane": "clip",
+					"code": "drill",
+					"message": "tts failure forced by ?drill (rehearsal)"
+				},
+				{
+					"stage": "tts",
+					"lane": "browser",
+					"code": "browser_voice_unavailable",
+					"message": "Browser voice error: synthesis-failed"
+				}
+			],
+			"reply": "I'm a 3D avatar that can chat, show animations, change scenes, and handle SOL payments - all in real time.",
+			"spoke": false,
+			"mouths": [],
+			"errorPanel": null,
+			"problems": [],
+			"log": [
+				"2026-12-08T14:40:54.302Z [digital-human] turn {\"timings\":{\"llmFirstToken\":791,\"llmDone\":1286,\"a2fTotal\":1287,\"total\":1287},\"lanes\":[\"text\",\"text\"],\"degraded\":\"tts:text\"}"
+			]
+		},
+		{
+			"id": "a2f",
+			"url": "/audio2face?drill=a2f",
+			"ok": true,
+			"screenshot": "drill-a2f.png",
+			"shows": "Magpie voice plays; the face pill turns amber and the mouth follows the audio",
+			"banner": "Rehearsal: a2f failing on purpose",
+			"lanes": {
+				"ears": {
+					"state": "idle",
+					"detail": "ready"
+				},
+				"brain": {
+					"state": "ok",
+					"detail": "Nemotron 3.5 Lightning"
+				},
+				"voice": {
+					"state": "ok",
+					"detail": "Magpie, streaming"
+				},
+				"face": {
+					"state": "fallback",
+					"detail": "amplitude lipsync"
+				}
+			},
+			"turn": {
+				"timings": {
+					"llmFirstToken": 813,
+					"llmDone": 1053,
+					"ttsFirstAudio": 1299,
+					"a2fTotal": 3429,
+					"total": 9393
+				},
+				"lanes": [
+					"stream"
+				],
+				"degraded": "a2f:drill",
+				"failedStage": null
+			},
+			"errors": [],
+			"reply": "I'm a 3D avatar that can chat, show animations, change scenes, and handle SOL payments - all in real time.",
+			"spoke": true,
+			"mouths": [
+				"rest",
+				"amplitude"
+			],
+			"errorPanel": null,
+			"problems": [],
+			"log": [
+				"2026-12-08T14:41:13.781Z [digital-human] turn {\"timings\":{\"llmFirstToken\":813,\"llmDone\":1053,\"ttsFirstAudio\":1299,\"a2fTotal\":3429,\"total\":9393},\"lanes\":[\"stream\",\"stream\"],\"degraded\":\"a2f:drill\"}"
+			]
+		}
+	]
+}

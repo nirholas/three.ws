@@ -206,6 +206,13 @@ async function settleTurn(page, timeout = 120_000) {
 	);
 }
 
+// Evidence files are committed beside the runbook, and the repo bans the
+// em-dash and en-dash outright. Model replies use them freely, so a stored
+// transcript carries a plain hyphen in their place; nothing else changes.
+function evidenceJson(value) {
+	return `${JSON.stringify(value, null, '\t').replace(/[\u2013\u2014]/g, '-')}\n`;
+}
+
 function summarizeTurn(t) {
 	if (!t) return null;
 	return { timings: t.timings, lanes: [...new Set(t.lanes || [])], degraded: t.degraded || null, failedStage: t.failedStage || null };
@@ -217,7 +224,7 @@ async function soak(opts) {
 	const logFile = join(opts.out, 'soak.log');
 	writeFileSync(logFile, '');
 	const log = (line) => {
-		const row = `${stamp()} ${line}`;
+		const row = `${stamp()} ${line}`.replace(/[\u2013\u2014]/g, '-');
 		appendFileSync(logFile, `${row}\n`);
 		console.log(row);
 	};
@@ -362,7 +369,7 @@ async function soak(opts) {
 		problems,
 		turnLog: turns,
 	};
-	writeFileSync(join(opts.out, 'summary.json'), `${JSON.stringify(summary, null, '\t')}\n`);
+	writeFileSync(join(opts.out, 'summary.json'), evidenceJson(summary));
 	log(
 		`soak end: ${turns.length} turns (${okTurns.length} spoken), ${resets} auto-resets, ${attracts} attract lines, ` +
 			`${summary.consoleErrors} console errors, ${summary.consoleWarnings} warnings, ${summary.failedRequests} failed requests`,
@@ -371,6 +378,9 @@ async function soak(opts) {
 }
 
 // ── clip ────────────────────────────────────────────────────────────────────
+// Below this the teaser visibly stutters; the page renders every animation frame.
+const CLIP_MIN_FPS = 24;
+
 async function clip(opts) {
 	mkdirSync(dirname(opts.out), { recursive: true });
 	const browser = await launch();
@@ -381,6 +391,22 @@ async function clip(opts) {
 	await openDemo(page, opts, { kiosk: '1' });
 	await page.click('#kiosk-start');
 	await wait(2500);
+	// A teaser is only worth posting at a real frame rate. Software GL on a
+	// busy host draws the full avatar at under one frame a second, and the
+	// recorder then encodes nothing at all, so measure before recording.
+	const fps = await page.evaluate(
+		() =>
+			new Promise((resolve) => {
+				let frames = 0;
+				const t0 = performance.now();
+				const count = () => {
+					frames++;
+					if (performance.now() - t0 < 3000) requestAnimationFrame(count);
+					else resolve(Math.round((frames * 1000) / (performance.now() - t0)));
+				};
+				requestAnimationFrame(count);
+			}),
+	);
 	const b64 = await page.evaluate(
 		async ({ seconds, question }) => {
 			const dh = window.__digitalHuman;
@@ -397,19 +423,26 @@ async function clip(opts) {
 	);
 	const st = await dhState(page);
 	await browser.close();
-	writeFileSync(opts.out, Buffer.from(b64, 'base64'));
+	const bytes = Buffer.byteLength(b64, 'base64');
+	if (fps < CLIP_MIN_FPS)
+		problems.push({ at: stamp(), kind: 'clip', text: `the page drew ${fps} frames a second (needs ${CLIP_MIN_FPS}); record on a machine with a GPU, e.g. the booth device` });
+	if (bytes > 0) writeFileSync(opts.out, Buffer.from(b64, 'base64'));
+	else problems.push({ at: stamp(), kind: 'clip', text: 'the recorder captured no video frames, so no clip was written' });
 	const meta = {
 		file: relative(ROOT, opts.out),
 		recordedAt: stamp(),
 		base: opts.base,
 		seconds: opts.seconds,
+		fps,
+		bytes,
 		question: opts.question,
 		turn: summarizeTurn(st.lastTurn),
 		mouthSource: st.lastTurn ? st.lanes.face : null,
 		problems,
 	};
-	writeFileSync(opts.out.replace(/\.webm$/, '.json'), `${JSON.stringify(meta, null, '\t')}\n`);
-	console.log(`clip: ${meta.file} (${Math.round(Buffer.byteLength(b64, 'base64') / 1024)} KB), turn ${JSON.stringify(meta.turn)}, ${problems.length} problems`);
+	writeFileSync(opts.out.replace(/\.webm$/, '.json'), evidenceJson(meta));
+	console.log(`clip: ${meta.file} (${Math.round(bytes / 1024)} KB at ${fps} fps), turn ${JSON.stringify(meta.turn)}, ${problems.length} problems`);
+	for (const p of problems) console.log(`  ${p.kind}: ${p.text}`);
 	return problems.length === 0 && !!st.lastTurn;
 }
 
@@ -488,7 +521,7 @@ async function drills(opts) {
 		await context.close();
 	}
 	await browser.close();
-	writeFileSync(join(opts.out, 'drills.json'), `${JSON.stringify({ base: opts.base, at: stamp(), results }, null, '\t')}\n`);
+	writeFileSync(join(opts.out, 'drills.json'), evidenceJson({ base: opts.base, at: stamp(), results }));
 	return results.every((r) => r.ok);
 }
 

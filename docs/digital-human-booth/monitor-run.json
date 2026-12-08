@@ -1,0 +1,38 @@
+{
+	"at": "2026-12-08T14:10:30.059Z",
+	"origin": "https://three.ws",
+	"note": "api/_lib/digital-human-monitor.js run once by hand (signed in as the audit account); no alert sent, no state stored",
+	"transcript": "Hi.  In one sentence, what does audio two face do?",
+	"reply": "Audio2Face turns spoken audio into real‑time ARKit blendshapes for this avatar's facial animation.",
+	"timings": {
+		"asrText": 792,
+		"llmFirstToken": 1486,
+		"llmDone": 2177,
+		"ttsFirstAudio": 2629,
+		"a2fTotal": 32550,
+		"total": 32550
+	},
+	"lanes": [
+		"stream"
+	],
+	"degraded": "a2f:timeout",
+	"errors": [],
+	"run": {
+		"failed": null,
+		"firstAudioMs": 2629,
+		"totalMs": 32550,
+		"faceDown": true,
+		"voiceFallback": false,
+		"brainFallback": false,
+		"rateLimited": false,
+		"error": null
+	},
+	"wouldAlert": [],
+	"streaks": {
+		"slow": 0,
+		"faceDown": 1,
+		"voiceFallback": 0,
+		"brainFallback": 0,
+		"failures": 0
+	}
+}
