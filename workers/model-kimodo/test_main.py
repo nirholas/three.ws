@@ -162,6 +162,24 @@ class GenerationTest(WorkerTestCase):
         self.assertIn("LeftForeArm.quaternion", names)
         self.assertEqual(len(clip["tracks"][0]["times"]), 40)
 
+    def test_a_task_says_which_request_of_its_instance_it_was_and_where_its_time_went(self):
+        # The cold-start measurement (scripts/nvidia-kimodo-eval.mjs latency)
+        # rejects a "cold" sample that was not its instance's first request.
+        main._instance_requests = 0
+        self.submit(job_id="first", duration_seconds=1)
+        self.submit(job_id="second", duration_seconds=1)
+        first = self.client.get("/tasks/first", headers=AUTH).json()
+        second = self.client.get("/tasks/second", headers=AUTH).json()
+        self.assertEqual(first["instance"]["request"], 1)
+        self.assertEqual(second["instance"]["request"], 2)
+        self.assertIsInstance(first["instance"]["uptime_ms"], int)
+        self.assertGreaterEqual(second["instance"]["uptime_ms"], first["instance"]["uptime_ms"])
+        self.assertIsInstance(first["instance"]["model_load_ms"], int)
+        for task in (first, second):
+            self.assertIsInstance(task["load_wait_ms"], int)
+            self.assertIsInstance(task["inference_ms"], int)
+            self.assertLessEqual(task["load_wait_ms"] + task["inference_ms"], task["elapsed_ms"] + 1)
+
     def test_kimodo_is_sampled_at_its_native_thirty_fps_whatever_the_output_fps(self):
         self.submit(duration_seconds=2, fps=20, job_id="native")
         self.assertEqual(self.sampler.calls[0]["n_frames"], 60)

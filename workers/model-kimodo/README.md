@@ -22,7 +22,7 @@ must pass the same quality gates before anyone sees it.
 | `stage_weights.py` | Downloads the pinned tree from the Hugging Face Hub and checks every byte against the Hub's own digests. |
 | `cloudbuild.weights.yaml` | Runs `stage_weights.py` on Cloud Build and syncs the tree into `gs://three-ws-model-weights-euw4/kimodo`. |
 | `cloudbuild.yaml` | Tests, builds, pushes and deploys the service. |
-| `test_*.py` | 55 tests: the skeleton map, the service contract, seeds, the duration limit, staging. |
+| `test_*.py` | 58 tests: the skeleton map, the service contract, seeds, the duration limit, staging. |
 
 ## Contract
 
@@ -38,7 +38,8 @@ POST /infer      Authorization: Bearer $API_KEY
 
 GET /tasks/:id   Authorization: Bearer $API_KEY
   -> { task_id, status: queued|running|done|failed, model: "kimodo",
-       result_url?, frames?, fps?, seed?, elapsed_ms?, error? }
+       result_url?, frames?, fps?, seed?, elapsed_ms?, load_wait_ms?, inference_ms?,
+       instance: { request, uptime_ms, model_load_ms? }, error? }
 
 GET /health -> { ok, model_loaded, status: loading|ready|failed, load_error, max_duration_seconds }
 ```
@@ -49,10 +50,15 @@ a `THREE.AnimationClip.toJSON()` clip: Wolf3D bone names
 bone plus `Hips.position`, `blendMode` 2500. The API's `libraryReadyClip`
 (`api/_lib/motion-seed.js`) rebases it exactly as it does a current-engine clip.
 
-Two things differ from the current worker, both deliberately:
+Three things differ from the current worker, all deliberately:
 
 - **Seeds are honored.** The same prompt, duration, fps and seed return the same
   clip (`kimodo.tools.seed_everything(seed, deterministic=True)`, TF32 off).
+- **Every task reports its instance.** `instance.request` is 1 for an
+  instance's first request, `uptime_ms` is the instance's age at submit, and
+  `load_wait_ms` / `inference_ms` split `elapsed_ms` into waiting for the model
+  and generating. The cold-start measurement rejects a sample that was not its
+  instance's first request.
 - **Ten seconds is a hard limit.** Kimodo is trained on clips of at most 10 s. A
   longer request is refused with a 400 that names the limit. It is never
   silently shortened.

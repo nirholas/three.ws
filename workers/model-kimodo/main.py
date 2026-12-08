@@ -8,7 +8,8 @@ current motion worker, so the API reaches it with no new shape:
 
   POST /infer   { prompt: str, duration_seconds?: float=4, fps?: int=30, seed?: int, job_id?: str }
                 -> 202 { task_id, status: "queued" }
-  GET  /tasks/:id -> { task_id, status, model, result_url?, frames?, fps?, seed?, elapsed_ms?, error? }
+  GET  /tasks/:id -> { task_id, status, model, result_url?, frames?, fps?, seed?, elapsed_ms?,
+                       load_wait_ms?, inference_ms?, instance, error? }
   GET  /health    -> { ok, model_loaded, status, ... }
 
 Two differences from the current worker, both on purpose:
@@ -67,13 +68,19 @@ _tasks: dict[str, dict] = {}
 _sampler: Optional[object] = None
 _load_lock = asyncio.Lock()
 _load_error: Optional[str] = None
+# Per-instance telemetry for the evaluation harness: a forced cold start must be
+# its instance's first request, and the split between waiting for the model and
+# generating says what a cold start costs.
+_started_mono = time.monotonic()
+_instance_requests = 0
+_model_load_ms: Optional[int] = None
 
 
 async def _load_model_bg() -> None:
     global _load_error
     loop = asyncio.get_event_loop()
     try:
-        await loop.run_in_executor(None, _load_model)
+        await loop.run_in_executor(None, _timed_load)
         log.info("kimodo ready, max_concurrent=%d", MAX_CONCURRENT)
     except Exception as exc:  # noqa: BLE001
         _load_error = safe_error(exc, context="kimodo checkpoint load")
@@ -113,6 +120,14 @@ def _load_model() -> None:
     _sampler = KimodoSampler(weights_dir=WEIGHTS_DIR, device="cuda")
 
 
+def _timed_load() -> None:
+    """`_load_model`, recording how long this instance took to load the model."""
+    global _model_load_ms
+    started = time.monotonic()
+    _load_model()
+    _model_load_ms = int((time.monotonic() - started) * 1000)
+
+
 async def _ensure_loaded() -> None:
     """Block until the sampler is loaded, loading it now if nobody has."""
     global _load_error
@@ -125,7 +140,7 @@ async def _ensure_loaded() -> None:
             raise RuntimeError(_load_error)
         loop = asyncio.get_event_loop()
         try:
-            await loop.run_in_executor(None, _load_model)
+            await loop.run_in_executor(None, _timed_load)
         except Exception as exc:  # noqa: BLE001
             _load_error = safe_error(exc, context="kimodo checkpoint load")
             raise
@@ -172,7 +187,14 @@ async def infer(body: InferRequest, background_tasks: BackgroundTasks, authoriza
         # submit names a job this instance already holds: answer with it
         # instead of generating the same clip twice.
         return {"task_id": task_id, "status": existing["status"]}
-    _tasks[task_id] = {"task_id": task_id, "status": "queued", "model": MODEL_NAME}
+    global _instance_requests
+    _instance_requests += 1
+    _tasks[task_id] = {
+        "task_id": task_id,
+        "status": "queued",
+        "model": MODEL_NAME,
+        "instance": {"request": _instance_requests, "uptime_ms": int((time.monotonic() - _started_mono) * 1000)},
+    }
     if body.seed is not None:
         _tasks[task_id]["seed"] = body.seed
     background_tasks.add_task(_run_inference, task_id, body.prompt, body.duration_seconds, body.fps, body.seed)
@@ -227,7 +249,11 @@ async def _run_inference(task_id: str, prompt: str, duration: float, fps: int, s
                 await asyncio.wait_for(_ensure_loaded(), timeout=900)
             except asyncio.TimeoutError:
                 raise RuntimeError(_load_error or "kimodo load timed out")
+            loaded = time.time()
+            _tasks[task_id]["load_wait_ms"] = int((loaded - started) * 1000)
+            _tasks[task_id]["instance"]["model_load_ms"] = _model_load_ms
             clip, n_frames = await loop.run_in_executor(None, _generate_clip, prompt, duration, fps, seed)
+            _tasks[task_id]["inference_ms"] = int((time.time() - loaded) * 1000)
             payload = json.dumps(clip).encode("utf-8")
 
             blob_name = f"motion-clips/{MODEL_NAME}/{task_id}.json"
