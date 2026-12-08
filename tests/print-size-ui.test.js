@@ -148,6 +148,44 @@ describe('Craftcloud panel', () => {
 		expect(host.querySelector('.ccp-table')).toBeNull();
 	});
 
+	it('lists a material once with the colors it comes in, and ranks a shop that cannot ship last', async () => {
+		const body = {
+			...okBody,
+			vendorCount: 2,
+			quoteCount: 2,
+			quotes: [
+				{ vendorId: 'far-shop', materialLabel: 'SLS Nylon PA12 Standard', price: 3, currency: 'EUR', shipping: null, colorCount: 1, colors: [{ name: 'Solid White', code: '#fcf9f9' }] },
+				{
+					vendorId: 'shop-a',
+					materialLabel: 'PLA Standard',
+					price: 9.5,
+					currency: 'EUR',
+					shipping: { price: 4, currency: 'EUR', deliveryTime: '3-5' },
+					colorCount: 3,
+					colors: [
+						{ name: 'Light Blue', code: '#9fc5e8' },
+						{ name: 'Red', code: '#cc0000' },
+						{ name: 'White', code: 'url(x)' },
+					],
+				},
+			],
+		};
+		vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status: 200 })));
+		renderCraftcloudPrint(host, { creationId: ID });
+		host.querySelector('[data-role="go"]').click();
+		await vi.waitFor(() => expect(host.querySelector('.ccp-table')).toBeTruthy());
+		expect(host.querySelector('.ccp-summary').textContent).toMatch(/2 shops quoted 2 materials/);
+		const rows = [...host.querySelectorAll('.ccp-table tbody tr')];
+		expect(rows.map((r) => r.cells[0].textContent)).toEqual(['shop-a', 'far-shop']);
+		expect(rows[0].classList.contains('is-cheapest')).toBe(true);
+		expect(rows[0].querySelector('.ccp-colors').textContent).toMatch(/3 colors, from Light Blue/);
+		const swatches = [...rows[0].querySelectorAll('.ccp-swatch')];
+		expect(swatches.map((s) => s.title)).toEqual(['Light Blue', 'Red', 'White']);
+		expect(swatches[2].getAttribute('style')).not.toContain('url(');
+		expect(rows[1].querySelector('.ccp-colors').textContent).toBe('Solid White');
+		expect(rows[1].cells[3].textContent).toMatch(/does not ship to Germany/);
+	});
+
 	it('will not ask for a price at a size no shop can make', () => {
 		const fetchMock = vi.fn();
 		vi.stubGlobal('fetch', fetchMock);

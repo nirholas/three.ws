@@ -14,6 +14,41 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Document, NodeIO } from '@gltf-transform/core';
 
 let glbBytes = null;
+// A slice of Craftcloud's material catalog: one PLA finish in three colors and
+// one nylon finish in one color.
+const COLOR_CATALOG = {
+	materialStructure: [
+		{
+			name: 'Plastics',
+			materials: [
+				{
+					name: 'PLA',
+					finishGroups: [
+						{
+							id: 'fg-pla',
+							name: 'Standard',
+							materialConfigs: [
+								{ id: 'pla-blue', name: 'PLA Standard (Light Blue)', finishGroupId: 'fg-pla', color: 'Light Blue', colorCode: '#9fc5e8' },
+								{ id: 'pla-red', name: 'PLA Standard (Red)', finishGroupId: 'fg-pla', color: 'Red', colorCode: '#cc0000' },
+								{ id: 'pla-white', name: 'PLA Standard (White)', finishGroupId: 'fg-pla', color: 'White', colorCode: '#ffffff' },
+							],
+						},
+					],
+				},
+				{
+					name: 'SLS Nylon PA12',
+					finishGroups: [
+						{
+							id: 'fg-pa12',
+							name: 'Standard',
+							materialConfigs: [{ id: 'pa12-white', name: 'SLS Nylon PA12 Standard (Solid White)', finishGroupId: 'fg-pa12', color: 'Solid White', colorCode: '#fcf9f9' }],
+						},
+					],
+				},
+			],
+		},
+	],
+};
 let upstream = null;
 const uploads = [];
 const priceCalls = [];
@@ -53,6 +88,17 @@ vi.mock('../api/_lib/print/adapters/craftcloud.js', async (orig) => {
 			priceModel: async (modelId, opts) => {
 				priceCalls.push(opts);
 				if (upstream === 'poll-timeout') fail('Craftcloud returned no quotes before the price poll timed out');
+				if (upstream === 'colors') {
+					const q = (vendorId, materialConfigId, price) => ({ vendorId, materialConfigId, price, priceInclVat: price, currency: opts.currency });
+					return {
+						allComplete: true,
+						quotes: [q('v1', 'pla-blue', 9.5), q('v1', 'pla-red', 9.5), q('v1', 'pla-white', 9.75), q('v2', 'pa12-white', 21)],
+						shippings: [
+							{ vendorId: 'v1', price: 4, priceInclVat: 4, currency: opts.currency, deliveryTime: '3-5' },
+							{ vendorId: 'v2', price: 6, priceInclVat: 6, currency: opts.currency, deliveryTime: '2-4' },
+						],
+					};
+				}
 				if (upstream === 'no-shipping') {
 					return { allComplete: true, quotes: [{ vendorId: 'v1', materialConfigId: 'pla', price: 9.5, priceInclVat: 9.5, currency: opts.currency }], shippings: [] };
 				}
@@ -62,7 +108,7 @@ vi.mock('../api/_lib/print/adapters/craftcloud.js', async (orig) => {
 					shippings: [{ vendorId: 'v1', price: 4, priceInclVat: 4, currency: opts.currency, deliveryTime: '3-5' }],
 				};
 			},
-			fetchMaterialCatalog: async () => ({ materialStructure: [] }),
+			fetchMaterialCatalog: async () => (upstream === 'colors' ? COLOR_CATALOG : { materialStructure: [] }),
 			voucherCode: () => '',
 		},
 	};
@@ -192,6 +238,18 @@ describe('POST /api/print/craftcloud-quote: designed answers', () => {
 		expect(r.body.countryCode).toBe('DE');
 		expect(r.body.countryName).toBe('Germany');
 		expect(r.body.currency).toBe('EUR');
+	}, 60_000);
+
+	it('shows one row per shop and material, not one per color, and counts the whole result', async () => {
+		upstream = 'colors';
+		const r = await call(handler, { creationId: ID });
+		expect(r.status, JSON.stringify(r.body)).toBe(200);
+		expect(r.body.quotes.map((q) => `${q.vendorId}:${q.materialLabel}`)).toEqual(['v1:PLA Standard', 'v2:SLS Nylon PA12 Standard']);
+		expect(r.body.quotes[0]).toMatchObject({ price: 9.5, colorCount: 3 });
+		expect(r.body.quotes[0].colors.map((c) => c.name)).toEqual(['Light Blue', 'Red', 'White']);
+		expect(r.body.vendorCount).toBe(2);
+		expect(r.body.quoteCount).toBe(2);
+		expect(r.body.cheapest).toMatchObject({ vendorId: 'v1', materialLabel: 'PLA Standard' });
 	}, 60_000);
 
 	it('labels every price as an estimate in a named currency', async () => {

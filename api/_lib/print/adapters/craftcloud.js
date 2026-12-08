@@ -273,6 +273,110 @@ export function materialConfigLabel(catalog, materialConfigId) {
 	return null;
 }
 
+/** @type {WeakMap<object, Map<string, { finishGroupId: string, label: string, color: string | null, colorCode: string | null }>>} */
+const configIndexCache = new WeakMap();
+
+/**
+ * Every material config in the catalog by id: its finish group (material plus
+ * finish, the thing a buyer compares) and its color. Built once per catalog,
+ * because a price result can carry ten thousand quotes.
+ * @param {any} catalog
+ */
+function configIndex(catalog) {
+	if (!catalog || typeof catalog !== 'object') return new Map();
+	const hit = configIndexCache.get(catalog);
+	if (hit) return hit;
+	const index = new Map();
+	for (const group of catalog.materialStructure || []) {
+		for (const material of group.materials || []) {
+			for (const finish of material.finishGroups || []) {
+				const label = [material.name, finish.name].filter(Boolean).join(' ').trim();
+				for (const config of finish.materialConfigs || []) {
+					if (!config?.id) continue;
+					index.set(config.id, {
+						finishGroupId: config.finishGroupId || finish.id || config.id,
+						label: label || config.name || config.id,
+						color: config.color || null,
+						colorCode: config.colorCode || null,
+					});
+				}
+			}
+		}
+	}
+	configIndexCache.set(catalog, index);
+	return index;
+}
+
+/**
+ * Turn a price result into the rows a buyer compares: one per shop and
+ * material finish (all colors of "PLA Standard" at one shop are one row,
+ * priced at the cheapest color, listing the colors it comes in), ranked by
+ * delivered price with shops that do not ship to the country last. Craftcloud
+ * prices every color separately, so without this the cheapest shop's sixty
+ * PLA colors filled the whole table. The counts cover the whole result, not
+ * just the rows returned.
+ * @param {any} priceResult
+ * @param {any} catalog  the material catalog, or null when it could not be read
+ * @param {{ limit?: number }} [opts]
+ */
+export function groupQuoteOptions(priceResult, catalog, { limit = Infinity } = {}) {
+	const quotes = Array.isArray(priceResult?.quotes) ? priceResult.quotes : [];
+	const index = configIndex(catalog);
+	/** @type {Map<string, any>} */
+	const groups = new Map();
+	for (const q of quotes) {
+		const price = Number(q?.priceInclVat ?? q?.price);
+		if (!Number.isFinite(price) || !q?.vendorId || !q?.materialConfigId) continue;
+		const info = index.get(q.materialConfigId);
+		const groupKey = `${q.vendorId}\u0000${info ? info.finishGroupId : q.materialConfigId}`;
+		let row = groups.get(groupKey);
+		if (!row) {
+			const shipping = cheapestShippingFor(priceResult, q.vendorId);
+			row = {
+				vendorId: q.vendorId,
+				materialConfigId: q.materialConfigId,
+				materialLabel: info ? info.label : q.materialConfigId,
+				printingMethodId: q.printingMethodId,
+				price,
+				currency: q.currency,
+				productionTimeDays: q.productionTimeFast ?? q.productionTimeSlow ?? null,
+				shipping: shipping
+					? { price: Number(shipping.priceInclVat ?? shipping.price), currency: shipping.currency, deliveryTime: shipping.deliveryTime, carrier: shipping.carrier || null }
+					: null,
+				colorCount: 0,
+				colors: [],
+				seen: new Set(),
+			};
+			groups.set(groupKey, row);
+		} else if (price < row.price) {
+			row.price = price;
+			row.materialConfigId = q.materialConfigId;
+			row.printingMethodId = q.printingMethodId;
+			row.currency = q.currency;
+			row.productionTimeDays = q.productionTimeFast ?? q.productionTimeSlow ?? null;
+		}
+		if (!row.seen.has(q.materialConfigId)) {
+			row.seen.add(q.materialConfigId);
+			row.colorCount += 1;
+			if (info?.color) row.colors.push({ name: info.color, code: info.colorCode, price });
+		}
+	}
+	const delivered = (r) => (r.shipping ? r.price + (Number.isFinite(r.shipping.price) ? r.shipping.price : 0) : Infinity);
+	const rows = [...groups.values()]
+		.map(({ seen, colors, ...row }) => ({
+			...row,
+			// Cheapest color first, then by name, so the swatch list reads in the
+			// order a buyer would pick from.
+			colors: colors.sort((a, b) => a.price - b.price || a.name.localeCompare(b.name, 'en')).map(({ name, code }) => ({ name, code })),
+		}))
+		.sort((a, b) => delivered(a) - delivered(b) || a.price - b.price);
+	return {
+		rows: rows.slice(0, limit),
+		vendorCount: new Set(rows.map((r) => r.vendorId)).size,
+		optionCount: rows.length,
+	};
+}
+
 /**
  * Upload the order's STL, price it across Craftcloud's whole network, and
  * reserve a cart on the cheapest live quote. Stops there: placing the order
@@ -385,6 +489,7 @@ export default {
 	priceModel,
 	cheapestQuote,
 	cheapestShippingFor,
+	groupQuoteOptions,
 	createCart,
 	fetchMaterialCatalog,
 	materialConfigLabel,

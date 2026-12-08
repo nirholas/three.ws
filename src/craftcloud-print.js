@@ -82,6 +82,8 @@ function injectStyles() {
 		.ccp-table tr.is-cheapest td { background: var(--surface-2, rgba(124,108,255,0.08)); }
 		.ccp-table .ccp-price { font-weight: 700; white-space: nowrap; }
 		.ccp-table .ccp-ship { color: var(--ink-dim, #999); font-size: var(--text-xs, 0.78rem); }
+		.ccp-colors { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; margin-top: 0.2rem; font-size: var(--text-xs, 0.72rem); color: var(--ink-dim, #999); }
+		.ccp-swatch { width: 0.7rem; height: 0.7rem; border-radius: 50%; border: 1px solid var(--stroke-strong, rgba(255,255,255,0.24)); flex: none; }
 		.ccp-wrap { max-height: 320px; overflow: auto; border: 1px solid var(--stroke, rgba(255,255,255,0.12)); border-radius: var(--radius-md, 8px); }
 		.ccp-next { margin: 0; padding: 0.7rem 0.85rem; border-radius: var(--radius-md, 8px); border: 1px solid var(--stroke, rgba(255,255,255,0.12)); background: var(--surface-1, #16161d); font-size: var(--text-xs, 0.78rem); line-height: 1.55; color: var(--ink, #eee); }
 		.ccp-next a { color: var(--accent, #7c6cff); }
@@ -239,6 +241,20 @@ export function renderCraftcloudPrint(host, { creationId = null, glbUrl = null }
 		}
 	}
 
+	// One row is one material finish at one shop; its colors are listed under
+	// the name, priced at the cheapest of them.
+	function colorsHtml(q) {
+		const colors = Array.isArray(q.colors) ? q.colors.filter((c) => c && c.name) : [];
+		if (colors.length === 0) return '';
+		const count = Number.isInteger(q.colorCount) && q.colorCount > colors.length ? q.colorCount : colors.length;
+		const swatches = colors
+			.slice(0, 8)
+			.map((c) => `<span class="ccp-swatch" style="background:${/^#[0-9a-f]{3,8}$/i.test(c.code || '') ? c.code : 'transparent'}" title="${esc(c.name)}"></span>`)
+			.join('');
+		const label = count === 1 ? esc(colors[0].name) : `${count} colors, from ${esc(colors[0].name)}`;
+		return `<span class="ccp-colors">${swatches}<span>${label}</span></span>`;
+	}
+
 	function renderResult(data, unit) {
 		const where = esc(data.countryName || data.countryCode);
 		const sizeText = Number.isFinite(data.sizeMm)
@@ -253,15 +269,17 @@ export function renderCraftcloudPrint(host, { creationId = null, glbUrl = null }
 			result.innerHTML = `<p class="ccp-summary">Shops can make this model, but none in Craftcloud's network ships to ${where}. Pick another country, or ${stlLink('download the STL', data.sizeMm) || 'download the STL'} for a local print shop.</p>`;
 			return;
 		}
-		const total = (q) => q.price + (q.shipping?.price || 0);
-		const sorted = [...rows].sort((a, b) => total(a) - total(b));
+		// Delivered price, with a shop that cannot ship here ranked last rather
+		// than first (its price has no shipping in it, so it only looks cheap).
+		const total = (q) => (q.shipping ? q.price + (q.shipping.price || 0) : Infinity);
+		const sorted = [...rows].sort((a, b) => total(a) - total(b) || a.price - b.price);
 		const tableRows = sorted
 			.slice(0, 25)
 			.map(
 				(q, i) => `
 			<tr class="${i === 0 ? 'is-cheapest' : ''}">
 				<td>${esc(q.vendorId)}</td>
-				<td>${esc(q.materialLabel)}</td>
+				<td>${esc(q.materialLabel)}${colorsHtml(q)}</td>
 				<td class="ccp-price">${money(q.price, q.currency || data.currency)}</td>
 				<td class="ccp-ship">${q.shipping ? `+ ${money(q.shipping.price, q.shipping.currency || data.currency)} shipping, ${esc(q.shipping.deliveryTime || '?')} days` : `does not ship to ${where}`}</td>
 			</tr>`,
@@ -269,7 +287,7 @@ export function renderCraftcloudPrint(host, { creationId = null, glbUrl = null }
 			.join('');
 		const fileRef = stlLink(data.stlFileName || 'model.stl', data.sizeMm) || esc(data.stlFileName || 'the STL');
 		result.innerHTML = `
-			<p class="ccp-summary"><span class="ccp-estimate">Estimate</span> ${data.vendorCount} shop${data.vendorCount === 1 ? '' : 's'} quoted ${data.quoteCount} material option${data.quoteCount === 1 ? '' : 's'}${data.allComplete ? '' : ' so far'}, in ${esc(data.currency)}, shipping to ${where}${sizeText ? `, at ${sizeText}` : ''}.</p>
+			<p class="ccp-summary"><span class="ccp-estimate">Estimate</span> ${data.vendorCount} shop${data.vendorCount === 1 ? '' : 's'} quoted ${data.quoteCount} material${data.quoteCount === 1 ? '' : 's'}${data.allComplete ? '' : ' so far'}, in ${esc(data.currency)}, shipping to ${where}${sizeText ? `, at ${sizeText}` : ''}.</p>
 			<div class="ccp-wrap">
 				<table class="ccp-table">
 					<caption class="ccp-caption">Estimated prices in ${esc(data.currency)}. Craftcloud sets the final price, VAT and shipping at its checkout.</caption>

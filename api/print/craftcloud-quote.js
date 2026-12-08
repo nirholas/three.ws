@@ -91,32 +91,6 @@ async function resolveSource(body) {
 	return { url: glbUrl, title: null };
 }
 
-/** Group a Craftcloud price result into one row per (vendor, material), cheapest shipping attached. */
-function groupedQuotes(priceResult, catalog) {
-	const quotes = Array.isArray(priceResult?.quotes) ? priceResult.quotes : [];
-	const rows = quotes
-		.map((q) => {
-			const price = Number(q?.priceInclVat ?? q?.price);
-			if (!Number.isFinite(price)) return null;
-			const shipping = craftcloud.cheapestShippingFor(priceResult, q.vendorId);
-			return {
-				vendorId: q.vendorId,
-				materialConfigId: q.materialConfigId,
-				materialLabel: craftcloud.materialConfigLabel(catalog, q.materialConfigId) || q.materialConfigId,
-				printingMethodId: q.printingMethodId,
-				price,
-				currency: q.currency,
-				productionTimeDays: q.productionTimeFast ?? q.productionTimeSlow ?? null,
-				shipping: shipping
-					? { price: Number(shipping.priceInclVat ?? shipping.price), currency: shipping.currency, deliveryTime: shipping.deliveryTime, carrier: shipping.carrier || null }
-					: null,
-			};
-		})
-		.filter(Boolean)
-		.sort((a, b) => a.price - b.price);
-	return rows.slice(0, MAX_QUOTES_RETURNED);
-}
-
 export default wrap(async (req, res) => {
 	if (cors(req, res, { methods: 'POST,OPTIONS', credentials: false })) return;
 	if (!method(req, res, ['POST'])) return;
@@ -174,8 +148,11 @@ export default wrap(async (req, res) => {
 	}
 
 	const catalog = await craftcloud.fetchMaterialCatalog().catch(() => null);
-	const quotes = groupedQuotes(priceResult, catalog || { materialStructure: [] });
-	const cheapest = quotes[0] || null;
+	// One row per shop and material finish, every color folded in, ranked by
+	// delivered price; the counts cover the whole result, not the rows sent.
+	const grouped = craftcloud.groupQuoteOptions(priceResult, catalog, { limit: MAX_QUOTES_RETURNED });
+	const quotes = grouped.rows;
+	const cheapest = quotes.find((q) => q.shipping) || quotes[0] || null;
 
 	return json(
 		res,
@@ -196,8 +173,8 @@ export default wrap(async (req, res) => {
 			// Prices with no shipping option are shops that will not send to this
 			// country, so the page can say that instead of showing unshippable rows.
 			shipsToRegion: quotes.some((q) => q.shipping),
-			vendorCount: new Set(quotes.map((q) => q.vendorId)).size,
-			quoteCount: quotes.length,
+			vendorCount: grouped.vendorCount,
+			quoteCount: grouped.optionCount,
 			minimumProductionPrice: priceResult.minimumProductionPrice ?? null,
 			allComplete: priceResult.allComplete === true,
 			expiresAt: priceResult.expiresAt ?? null,
