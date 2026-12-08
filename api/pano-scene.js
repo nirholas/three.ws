@@ -38,6 +38,7 @@ import { noteGenerationCharge, recordChargeForJob, refundFailedGeneration } from
 import { requireCreator } from './_lib/creator-account.js';
 import { assertPublicHttpsUrl, SsrfError } from './_lib/ssrf.js';
 import { fetchUpstream } from './_lib/upstream-fetch.js';
+import { env } from './_lib/env.js';
 import { cdnUrl, objectStorageConfigured, putObject, workerReadableUrl } from './_lib/r2.js';
 import {
 	SOURCE_KINDS,
@@ -80,7 +81,7 @@ function readEnv(name) {
 function workerConfig() {
 	return {
 		key: readEnv('GCP_RECONSTRUCTION_KEY'),
-		depthUrl: readEnv('GCP_PANODEPTH_URL'),
+		depthUrl: env.GCP_PANODEPTH_URL,
 		stitchUrl: readEnv('GCP_PANO2SPLAT_URL'),
 	};
 }

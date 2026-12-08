@@ -176,3 +176,35 @@ describe('/openapi.json: 360 capture lanes', () => {
 		expect(error({ message: 'no code' })).toBe(false);
 	});
 });
+
+// The 2026-12-08 contract audit (work order 347) found three statements in the
+// spec that disagreed with the code; each is pinned to its source of truth.
+describe('pano OpenAPI agrees with the code it documents', () => {
+	let doc;
+	beforeAll(async () => {
+		const res = mockRes();
+		await openapiHandler(mockReq(), res);
+		doc = JSON.parse(res._body);
+	});
+
+	it('caps part_count at the multipart limit capture-upload enforces', async () => {
+		const { MAX_PARTS } = await import('../api/_lib/capture-upload.js');
+		expect(PANO_SCHEMAS.CaptureUploadCreateResponse.properties.part_count.maximum).toBe(MAX_PARTS);
+	});
+
+	it('names the real C1 worker stages as the stage examples', async () => {
+		const { readFileSync } = await import('node:fs');
+		const py = readFileSync(new URL('../workers/model-pano2splat/pipeline.py', import.meta.url), 'utf8');
+		const stages = [...py.match(/^STAGE_NAMES = \(([^)]*)\)/m)[1].matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
+		expect(stages.length).toBeGreaterThan(3);
+		const text = PANO_SCHEMAS.PanoCaptureJob.properties.stage.description;
+		for (const s of stages) expect(text).toMatch(new RegExp(`\\b${s}\\b`));
+		expect(text).not.toMatch(/colmap|splat_train/);
+	});
+
+	it('documents the unsupported_source_kind refusal for a raw .insp photo', () => {
+		const post = doc.paths['/api/pano-capture'].post;
+		const bad = post.responses['400'];
+		expect(bad.description).toMatch(/unsupported_source_kind/);
+	});
+});

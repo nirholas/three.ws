@@ -101,7 +101,7 @@ export const PANO_SCHEMAS = {
 			upload_id: str('Opaque multipart upload id. Send it back with key on every later call.'),
 			key: str('Storage key of the upload, scoped to the caller.'),
 			part_size: { type: 'integer', minimum: 8388608, description: 'Bytes per part (at least 8 MiB); the last part may be smaller.' },
-			part_count: { type: 'integer', minimum: 1, maximum: 10000 },
+			part_count: { type: 'integer', minimum: 1, maximum: 1000 },
 		},
 	},
 	CaptureUploadRef: {
@@ -216,7 +216,12 @@ export const PANO_SCHEMAS = {
 		properties: {
 			job_id: { type: 'string', format: 'uuid' },
 			status: JOB_STATUS,
-			stage: { type: ['string', 'null'], description: 'Current pipeline stage, for example queued, frames, colmap, splat_train, save, done.' },
+			stage: {
+				type: ['string', 'null'],
+				description:
+					'Current pipeline stage: queued, then the worker stages download, stitch, frames, sfm, train, export and upload, ' +
+					'then save (copying results to storage) and done.',
+			},
 			progress: { type: 'number', minimum: 0, maximum: 1 },
 			source_kind: { type: 'string', enum: ['equirect_video', 'equirect_images', 'insv'] },
 			quality: { type: 'string', enum: ['preview', 'standard', 'high'] },
@@ -538,9 +543,19 @@ export function panoPaths() {
 				responses: {
 					202: okResponse('Job accepted.', 'PanoCaptureStarted'),
 					400: errorResponse(
-						'invalid_body, invalid_source_kind, invalid_source_urls, missing_source_url, too_few_images, ' +
-							'too_many_images, too_many_files, invalid_source_url (not public https), invalid_trim or invalid_quality.',
+						'invalid_body, invalid_source_kind, unsupported_source_kind (a raw .insp photo: send it to /api/pano-scene), ' +
+							'invalid_source_urls, missing_source_url, too_few_images, too_many_images, too_many_files, ' +
+							'invalid_source_url (not public https), invalid_trim or invalid_quality.',
 						{
+							unsupported_source_kind: [
+								'A raw .insp photo',
+								{
+									error: 'unsupported_source_kind',
+									message:
+										'A single raw .insp photo has no camera movement to build a splat from. Send it to /api/pano-scene ' +
+										'(source_kind "insp") to step inside it as a depth scene, or capture a 360 video or several photos.',
+								},
+							],
 							invalid_source_kind: [
 								'Unknown kind',
 								{ error: 'invalid_source_kind', message: 'source_kind must be one of equirect_video, equirect_images, insv.' },

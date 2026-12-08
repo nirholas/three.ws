@@ -839,6 +839,14 @@ export const env = {
 		return trimSlash(opt('GCP_PANO2SPLAT_URL'));
 	},
 
+	// 360 photo to depth-shell worker (workers/model-panodepth, Cloud Run L4),
+	// behind /api/pano-scene. Same bearer. Unset means /api/pano-scene reports
+	// both 360 scene lanes off and answers 503 unconfigured.
+	get GCP_PANODEPTH_URL() {
+		const v = opt('GCP_PANODEPTH_URL');
+		return typeof v === 'string' && v.trim() ? v.trim().replace(/\/+$/, '') : null;
+	},
+
 	// IBM watsonx.ai (Granite foundation models) — selectable brain in
 	// /api/chat and /api/brain/chat. Requires the API key AND a project (or
 	// space) id; the shared client in _lib/watsonx.js exchanges the key for an
