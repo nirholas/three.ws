@@ -15,7 +15,11 @@ describe('gift claim card', () => {
 	it('is mounted on settings, classic home and play', () => {
 		expect(readFileSync('public/settings/index.html', 'utf8')).toContain('gift-claim.js');
 		expect(readFileSync('pages/home.html', 'utf8')).toContain('/src/home-gifts.js');
-		expect(readFileSync('pages/play.html', 'utf8')).toContain('/src/game/gift-claim-play.js');
+		// /play boots through play-entry.js, which shows the intro first and then
+		// imports play-world.js; the gift claim card rides in with the world.
+		expect(readFileSync('pages/play.html', 'utf8')).toContain('/src/game/play-entry.js');
+		expect(readFileSync('src/game/play-entry.js', 'utf8')).toContain("import('./play-world.js')");
+		expect(readFileSync('src/game/play-world.js', 'utf8')).toContain("'./gift-claim-play.js'");
 	});
 });
 
