@@ -14,7 +14,7 @@ Two tracks, plus documentation and measurement:
 | Order | File | One task | Needs |
 |---|---|---|---|
 | 887 | `887-realism-01-licence-record-and-engine-catalog.md` | Correct the MHR licence note, record verified licences, add the new engines to `/avatar-engines` | nothing |
-| 888 | `888-realism-02-skin-sss-webgl2.md` | Screen-space subsurface scattering for skin in the WebGL2 cinematic chain | nothing |
+| 888 | `awaiting-owner/888-realism-02-skin-sss-webgl2.md` | Screen-space subsurface scattering for skin in the WebGL2 cinematic chain | nothing |
 | 889 | `889-realism-03-skin-sss-webgpu.md` | The same skin SSS on the WebGPU (TSL) path, at parity with 888 | nothing (reuses 888's mask module if present) |
 | 890 | `890-realism-04-skin-micro-detail.md` | Pore-level detail normal, cavity and specular occlusion on skin | nothing |
 | 891 | `891-realism-05-eye-shading.md` | Iris parallax under the cornea, limbal ring, wet eye occlusion | nothing |

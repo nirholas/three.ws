@@ -40,6 +40,8 @@ Order 897 (skinned splat avatars on Spark) moved in on 2026-12-08 from [../incom
 
 Order 874 (a NemoClaw agent makes 3D models with three.ws inside an OpenShell policy) moved in on 2026-12-08 from [../incomplete/](../incomplete/). The tested example in `integrations/nvidia/nemoclaw/`, its test, the community copy, the guide, the PR text and the changelog entry are committed. `verify.sh --live` passed 15 of 15 in both harnesses, and two complete worked-example runs were recorded. What remains: the push, then the maintainer discussion and pull request on `NVIDIA/nemoclaw-community` from `docs/nvidia-nemoclaw-community-pr.md` ([OWNER-ACTIONS row 79](../finish/_context/production-100-OWNER-ACTIONS.md)).
 
+Order 888 (screen-space skin scattering on WebGL2) moved in on 2026-12-08 from [../incomplete/](../incomplete/). Its Tesla T4 measurement (0.18 to 0.32 ms per frame, down from 0.52 ms after two optimisations), a test-first fix that stops hair and glasses over the face being blurred as skin, the avatar-swap texture leak fix, hardware and backlit screenshots, the doc and the changelog entry are committed. What remains is a decision: whether its 8% frame-time budget means a 60 Hz frame (the pass is 1.1% to 1.9%) or the bench's near-empty 1 ms frame (17% to 28%). That is item 6 of [realism-OWNER-ACTIONS.md](../finish/_context/realism-OWNER-ACTIONS.md); the fixes ship with the deploy in item 1.
+
 ## What each order still needs
 
 The audit's **CODE-DONE/OWNER** section lists every order here with its exact remaining step,
