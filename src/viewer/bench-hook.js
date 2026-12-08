@@ -28,7 +28,11 @@ export function exposeViewerBench(viewer) {
 		const renderer = viewer.renderer;
 		if (gpu()) {
 			const raw = await renderer.readRenderTargetPixelsAsync(rt, 0, 0, w, h);
-			const stride = Math.ceil((w * 4) / 256) * 256;
+			// WebGPU pads each copied row to 256 bytes; some three.js builds strip
+			// that before returning and some do not, so the length decides. Reading
+			// a tight buffer as padded shears the image at any width that is not a
+			// multiple of 64 pixels.
+			const stride = raw.length === w * h * 4 ? w * 4 : Math.ceil((w * 4) / 256) * 256;
 			const out = new Uint8Array(w * h * 4);
 			for (let y = 0; y < h; y++) out.set(raw.subarray(y * stride, y * stride + w * 4), y * w * 4);
 			return out;

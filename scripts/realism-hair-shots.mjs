@@ -20,7 +20,7 @@
 // against the off variant over the whole frame, and over the bottom quarter
 // (body and shirt, no hair), which must stay at zero: the proof the effect only
 // touches the hair. Also prints, per variant, the hair materials' transparency
-// state (alpha-to-coverage, alpha test) and the MSAA sample count the viewer
+// state (alpha-to-coverage, alpha test, blend, depth write) and the MSAA sample count the viewer
 // passed to the realism features.
 
 import { writeFileSync, mkdirSync } from 'node:fs';
@@ -120,7 +120,7 @@ for (const pass of passes) {
 					return;
 				for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
 					hair.push(
-						`${m.name || o.name} a2c=${m.alphaToCoverage} alphaTest=${m.alphaTest}`,
+						`${m.name || o.name} a2c=${m.alphaToCoverage} alphaTest=${m.alphaTest} transparent=${m.transparent} depthWrite=${m.depthWrite}`,
 					);
 				}
 			});
