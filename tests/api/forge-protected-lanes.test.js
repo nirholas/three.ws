@@ -806,6 +806,71 @@ describe('protected rung: keyless Pollinations keeps its place in the text-to-im
 	});
 });
 
+// ── 9b. trellis_nvcf: the request the hosted TRELLIS lane receives ───────────
+//
+// trellis_nvcf (backend id `nvidia`, api/_providers/nvidia.js) became protected
+// by measurement on 2026-12-05 (348 done, 50 failed in 7 days) and still was on
+// 2026-12-08 (385 done, 59 failed, 86.7%). Its slot in the chain is pinned
+// above, its per-tier steps in tests/api/providers-nvidia.test.js and its seed
+// range in tests/forge-seed-range.test.js. This pins the whole body, so a new
+// field (a guidance strength, a texture size) cannot ride in unnoticed.
+
+const NVCF_RULE =
+	'Protected Forge lane moved. trellis_nvcf is protected by measurement ' +
+	'(docs/ops/forge-protected-lanes.md). Changing the request it is sent needs the owner\'s ' +
+	'explicit yes; with that yes, edit the expected body in tests/api/forge-protected-lanes.test.js ' +
+	'in the same commit.';
+
+describe('protected lane trellis_nvcf: the request body it is sent does not change', async () => {
+	const { createNvidiaProvider } = await import('../../api/_providers/nvidia.js');
+
+	function captureSubmit() {
+		const sent = [];
+		globalThis.fetch = vi.fn(async (url, init = {}) => {
+			sent.push({ url: String(url), method: init.method, body: JSON.parse(init.body) });
+			return new Response('{}', { status: 202, headers: { 'nvcf-reqid': 'req-pinned' } });
+		});
+		return sent;
+	}
+
+	it.each([
+		['draft', 10],
+		['standard', 15],
+		['high', 40],
+	])('sends exactly this body for a %s text prompt with a seed', async (tier, steps) => {
+		process.env.NVIDIA_API_KEY = 'nvidia-protected';
+		const sent = captureSubmit();
+		const job = await createNvidiaProvider().textTo3d({ prompt: 'a brass compass', tier, seed: 1234 });
+		expect(job, NVCF_RULE).toEqual({ kind: 'text-to-3d', taskId: 'req-pinned' });
+		expect(sent, NVCF_RULE).toEqual([
+			{
+				url: 'https://ai.api.nvidia.com/v1/genai/microsoft/trellis',
+				method: 'POST',
+				body: {
+					mode: 'text',
+					prompt: 'a brass compass, studio lighting',
+					ss_sampling_steps: steps,
+					slat_sampling_steps: steps,
+					output_format: 'glb',
+					seed: 1234,
+				},
+			},
+		]);
+	});
+
+	it('sends seed 0 as 4294967295, because the hosted model reads 0 as "random"', async () => {
+		process.env.NVIDIA_API_KEY = 'nvidia-protected';
+		const sent = captureSubmit();
+		await createNvidiaProvider().textTo3d({ prompt: 'a brass compass', tier: 'standard', seed: 0 });
+		expect(sent[0].body.seed, NVCF_RULE).toBe(4294967295);
+	});
+
+	it('stays text-only: it never accepts a photo', () => {
+		process.env.NVIDIA_API_KEY = 'nvidia-protected';
+		expect(typeof createNvidiaProvider().imageTo3d, NVCF_RULE).toBe('undefined');
+	});
+});
+
 // ── 10. The re-measure script (npm run forge:lanes) ──────────────────────────
 
 describe('npm run forge:lanes: classifies live stats by the protected-lane rule and checks the doc', async () => {
