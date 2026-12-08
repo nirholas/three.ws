@@ -19,7 +19,7 @@ function make() {
 	return new PlaySystems({ scene: new Scene(), getPlayer: () => ({ x: 0, y: 0, z: 0, yaw: 0, height: 1.7 }), net, ui });
 }
 
-const politeText = () => document.querySelector('.cc-sr-live[aria-live="polite"]')?.textContent.replace(/​/g, '') || '';
+const politeText = () => document.querySelector('.cc-sr-live[aria-live="polite"]')?.textContent.replace(/\u200b/g, '') || '';
 
 const snap = (gold) => ({ gold, hp: 10, maxHp: 10, inv: [], hotbar: [], activeSlot: -1, skills: {}, cosmetics: { owned: [], equipped: {} } });
 

@@ -6,7 +6,7 @@ const MARGIN = 54;
 const fmt = (n, currency) => new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 0 }).format(n);
 
 /** pdf-lib's standard fonts are WinAnsi only: keep what they can draw. */
-const ascii = (s) => String(s ?? '').replace(/[^\x20-\x7e -ÿ]/g, '?');
+const ascii = (s) => String(s ?? '').replace(/[^\x20-\x7e\u00a0-\u00ff]/g, '?');
 
 /**
  * @param {{ home: object, quote: {currency:string,base:number,lines:object[],total:number}, link: string, rooms: object[], plan: object }} args

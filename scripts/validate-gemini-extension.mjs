@@ -31,7 +31,7 @@ import { parse as parseYaml } from 'yaml';
 export const MANIFEST = 'gemini-extension.json';
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/;
-const FRONTMATTER = /^﻿?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n([\s\S]*))?$/;
+const FRONTMATTER = /^\ufeff?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n([\s\S]*))?$/;
 // What a Gemini CLI extension directory may hold (geminicli.com/docs/extensions/reference),
 // plus the repository files a published extension carries.
 const KNOWN_TOP = new Set([MANIFEST, 'commands', 'skills', 'hooks', 'agents', 'policies', 'assets', 'README.md', 'LICENSE', 'CHANGELOG.md', '.gitignore']);

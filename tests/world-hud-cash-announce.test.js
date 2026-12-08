@@ -16,7 +16,7 @@ beforeEach(async () => {
 	({ WorldHud } = await import('../src/game/hud/world-hud.js'));
 });
 
-const live = () => document.querySelector('[aria-live="polite"].cc-sr-live')?.textContent.replace(/​/g, '') || '';
+const live = () => document.querySelector('[aria-live="polite"].cc-sr-live')?.textContent.replace(/\u200b/g, '') || '';
 
 describe('world HUD cash announcements', () => {
 	it('stays quiet on the first snapshot, then speaks each change with the new total', () => {

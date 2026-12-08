@@ -58,7 +58,7 @@ const HEADER_ALIASES = {
  * @throws Error with a message that names the line and the fix.
  */
 export function parseBatchCsv(text) {
-	const records = splitRecords(String(text || '').replace(/^﻿/, ''));
+	const records = splitRecords(String(text || '').replace(/^\ufeff/, ''));
 	if (records.length < 2) throw new Error('Add a header row (prompt, aspect, copy_line) and at least one data row.');
 	const header = records[0].map((h) => HEADER_ALIASES[h.trim().toLowerCase()] || null);
 	if (!header.includes('prompt')) throw new Error('The first row must be a header with a "prompt" column.');

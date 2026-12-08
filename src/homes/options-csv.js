@@ -20,7 +20,7 @@ import { validateOptions, OptionsError } from './rules.js';
 
 /** Split RFC 4180 CSV text into rows of cells. Handles quotes, escaped quotes and CRLF. */
 export function parseCsv(textIn) {
-	const text = String(textIn).replace(/^﻿/, '');
+	const text = String(textIn).replace(/^\ufeff/, '');
 	const rows = [];
 	let row = [];
 	let cell = '';

@@ -19,7 +19,7 @@ function plain(v) {
 
 /** Split CSV text into rows, handling quotes, escaped quotes, CRLF and a BOM. */
 export function parseCsv(text, delimiter) {
-	const src = text.replace(/^﻿/, '');
+	const src = text.replace(/^\ufeff/, '');
 	const d = delimiter || detectDelimiter(src);
 	const rows = [];
 	let row = [];

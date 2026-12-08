@@ -19,7 +19,7 @@ export const INSTRUCTION_MAX = 300;
 // C0/C1 controls plus zero-width and bidi formatting characters: invisible,
 // never meaningful in an instruction, and a way to make two strings that look
 // the same compare different.
-const INVISIBLE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f​-‏‪-‮⁠-⁤﻿]/g;
+const INVISIBLE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g;
 
 /** Clean an instruction: drop invisible characters, collapse whitespace, trim. */
 export function normalizeInstruction(value) {

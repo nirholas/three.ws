@@ -205,9 +205,9 @@ describe('noteWarResult', () => {
 		const { rows, flash, hub } = make();
 		const evil = 'X‮Y​' + 'Z'.repeat(80);
 		hub.noteWarResult(battle({ matchKey: 'm2', b: { mint: OTHER, symbol: '', name: evil, score: 1 } }), { mint: MINT });
-		expect(rows[0].text).not.toMatch(/[‮​]/);
+		expect(rows[0].text).not.toMatch(/[\u202e\u200b]/);
 		expect(flash.mock.calls[0][0].length).toBeLessThanOrEqual(60);
-		expect(flash.mock.calls[0][0]).not.toMatch(/[‮​]/);
+		expect(flash.mock.calls[0][0]).not.toMatch(/[\u202e\u200b]/);
 	});
 	it('ignores malformed input and battles without a matchKey', () => {
 		const { rows, hub } = make();

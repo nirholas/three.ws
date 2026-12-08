@@ -74,7 +74,7 @@ const typographic = (s) =>
 		.replace(/&ldquo;|&rdquo;|&quot;|[“”]/g, '"')
 		.replace(/&lsquo;|&rsquo;|&#39;|[‘’]/g, "'")
 		.replace(/&mdash;|&ndash;|[\u2014\u2013]/g, '-')
-		.replace(/&nbsp;| /g, ' ')
+		.replace(/&nbsp;|\u00a0/g, ' ')
 		.replace(/&amp;/g, '&')
 		.replace(/\s+/g, ' ')
 		.trim();

@@ -14,7 +14,7 @@ export const SEED_STORAGE_KEY = 'forge:seed';
 // Digits copied from elsewhere often carry grouping ("1,234,567", "1 234 567",
 // "1_234_567"). Strip separators that sit between digits, and nothing else, so
 // "12a3" or "-5" are still refused.
-const GROUPED = /^\d{1,3}([ ,_  ]\d{3})+$/;
+const GROUPED = /^\d{1,3}([ ,_\u00a0\u202f]\d{3})+$/;
 
 /**
  * Parse what the user typed or pasted into the seed field.

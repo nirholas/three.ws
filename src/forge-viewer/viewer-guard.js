@@ -66,7 +66,7 @@ export function parseGlbHead(input) {
 			return head;
 		}
 	}
-	const text = new TextDecoder().decode(bytes.subarray(0, 256)).replace(/^﻿/, '').trimStart();
+	const text = new TextDecoder().decode(bytes.subarray(0, 256)).replace(/^\ufeff/, '').trimStart();
 	if (text.startsWith('<')) return { kind: 'html' };
 	if (text.startsWith('{')) return { kind: 'gltf-json' };
 	return { kind: 'other' };
