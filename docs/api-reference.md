@@ -3595,7 +3595,7 @@ then build every frame row in this column order.
 
 ### Word-level signs
 
-`GET /api/asl-recognition?mode=signs` returns `{ columns, labels, top_k, max_frames, min_frames }`. `POST /api/asl-recognition` with `{ "mode": "signs", "frames": [...] }` returns `{ signs: [{ sign, probability }], confidence, frames, ms }` (top 5, no cleanup pass). Errors: `400 bad_request` (unknown mode or bad frames), `429` rate limited, `503 signs_unavailable` (no sign model deployed yet), `502` upstream failure.
+`GET /api/asl-recognition?mode=signs` returns `{ columns, labels, top_k, max_frames, min_frames }`. `POST /api/asl-recognition` with `{ "mode": "signs", "frames": [...] }` returns `{ signs: [{ sign, probability }], confidence, frames, ms }` (top 5, no cleanup pass). `labels` is the vocabulary size (250 for the PopSign model); a client should offer the mode only when the schema answers 200 with `labels > 0`. Errors: `400 bad_request` (unknown mode or bad frames), `429` rate limited, `503 signs_unavailable` (the recognizer carries no word model), `503 worker_unavailable` (the recognizer is starting; honour `Retry-After: 30`), `503 unconfigured` (recognition is switched off on this deployment), `502` upstream failure.
 
 ### Transcribe
 

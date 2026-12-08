@@ -1,6 +1,7 @@
 #!/bin/sh
-# Entrypoint of the popsign-train Vertex AI custom job (train-job.yaml). Runs
-# on the stock tf-gpu.2-17 image with no custom image build: pulls this
+# Entrypoint of the popsign-train job (Vertex AI: train-job.yaml; Cloud Run:
+# train-job-cloudrun.yaml). Runs on a stock TensorFlow 2.17 GPU image with no
+# custom image build: pulls this
 # directory's code from CODE_URI, installs requirements-train.txt, trains on
 # the train split with signer-disjoint val selection (train_islr.py), then
 # scores the exported signs.tflite on the held-out test signers

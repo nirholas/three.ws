@@ -66,21 +66,36 @@ POST /recognize-signs  { frames: [[390 numbers|null]…] }
 ```
 
 Same frame format and auth as `/transcribe`, so the browser captures once for
-either mode. The service loads `signs-weights/sign_model.tflite` and
-`signs-weights/sign_labels.json` when both exist. Without them the endpoint
-answers `503 signs_model_unavailable` and `/health` reports
-`signs_model_loaded: false`; it never guesses. `/api/asl-recognition` exposes it
-as `mode: "signs"`.
+either mode. The image bakes `signs-weights/` into `/models/`, and the service
+loads `/models/signs.tflite` with `/models/signs_labels.json` when both exist
+(`SIGNS_MODEL_PATH` and `SIGNS_LABELS_PATH` override them). Without them both
+`/signs-schema` and `/recognize-signs` answer `503 signs_model_unavailable` and
+`/health` reports `signs_model_loaded: false`; it never guesses. The browser
+shows the word mode only when the signs schema answers 200 with a non-zero
+label count. `/api/asl-recognition` exposes it as `mode: "signs"`.
 
 ## Training the sign model
 
-`training/` holds the full pipeline (see `training/DATA.md` for the data steps):
-`prepare_popsign.py` (video to landmark TFRecords, signer-disjoint splits),
-`model.py` + `train_islr.py` (Conv1D + Transformer, TFLite export that takes the
-raw frames), and `eval_islr.py` (runs the shipped TFLite on the held-out test
-split and fails below 80% top-1). `columns.py` derives the 390-column layout from
-`inference_args.json`, with `training/test_columns.py` guarding that training and
-serving agree. Run `python -m pytest training test_signs_decode.py`.
+`training/` holds the full pipeline; `training/DATA.md` is the runbook.
+`prepare_popsign.py` downloads each PopSign ASL v1.0 archive (public, no
+account or token), runs MediaPipe HolisticLandmarker on every clip and writes
+one float16 `.npz` landmark shard per sign and split, plus a manifest with the
+archive SHA-256 and every signer id (Cloud Run job `popsign-prepare`,
+`prepare-job.yaml`). `model.py` + `train_islr.py` train a Conv1D + Transformer
+on the `train` signers, select on `val`, export a builtins-only TFLite that
+takes the raw 390-column frames, and refuse to finish unless the TFLite agrees
+with Keras on at least 99% of validation clips. `eval_islr.py` scores the
+exported file on the `test` signers (disjoint from training, re-checked) and
+exits non-zero below 80% top-1. `columns.py` derives the 390-column layout
+from `inference_args.json`, with `training/test_columns.py` guarding that
+training and serving agree.
+
+Two job specs run the same `train_job.sh` on one NVIDIA L4:
+`train-job.yaml` (Vertex AI custom job) and `train-job-cloudrun.yaml` (Cloud
+Run job in europe-west4, off the regions the Forge GPU lanes serve from).
+
+Tests: `python -m pytest training test_signs_decode.py` (the training test
+skips without TensorFlow).
 
 ## Attribution
 
@@ -159,8 +174,14 @@ curl -s https://three.ws/api/asl-recognition | jq '.columns | length'   # 390
 
 ## Roadmap
 
-The word-level endpoint, proxy mode, browser client and training pipeline are
-built. Remaining, owner-owned: a Kaggle token to download PopSign, the GPU
-training run, an eval at or above 80% top-1 on `eval_islr.py`, copying the two
-weight files into `signs-weights/`, and a deploy. The UI mode switch ships only
-after that bar is met.
+Built and tested: the word-level endpoint, the proxy mode, the browser client,
+the mode switch on /sign-language and in agent chat (hidden until a model is
+live), and the data and training pipeline. The landmark dataset is extracted
+to `gs://three-ws-datasets/popsign_v1_0/`. Remaining, owner-run (see
+`prompts/finish/_context/production-100-OWNER-ACTIONS.md`): the GPU training
+run, copying a model that clears 80% top-1 to
+`gs://three-ws-model-weights/popsign-250/`, a worker build, and pointing
+`three-ws-api` at the worker (`GCP_ASL_RECOGNITION_URL`). Under the
+essentials-only cost plan the worker sits at ingress `internal` with that URL
+removed, so `/api/asl-recognition` answers `503 unconfigured` and the site hides
+both camera modes behind a plain message until the owner switches it back on.

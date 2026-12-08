@@ -1,0 +1,59 @@
+# Cloud Run job that trains and evaluates the 250-sign PopSign model on one
+# NVIDIA L4. The same train_job.sh as the Vertex AI spec (train-job.yaml); use
+# this one while Vertex is unavailable to the project (2026-12-08: Vertex
+# refused custom jobs over the billing account, Cloud Run kept running).
+# Stock TensorFlow GPU image, no image build: train_job.sh pulls the code from
+# CODE_URI. Stage the code as train-job.yaml's header shows, then:
+#   gcloud run jobs replace workers/model-asl-recognition/training/train-job-cloudrun.yaml \
+#     --region europe-west4 --project aerial-vehicle-466722-p5
+#   gcloud run jobs execute popsign-train --region europe-west4 --project aerial-vehicle-466722-p5
+# europe-west4 runs no serving GPUs, so a training run never takes L4 quota
+# from a Forge lane (those serve from us-central1, us-east4 and europe-west1).
+# 8 vCPU / 32 GiB is the L4 ceiling on Cloud Run: the full train split sits in
+# memory as float16 (about 7 GB). Override CODE_URI, RUN_URI, TRAIN_ARGS,
+# TRAIN_SPLIT, VAL_SPLIT or EVAL_SPLIT per execution with --update-env-vars.
+apiVersion: run.googleapis.com/v1
+kind: Job
+metadata:
+  name: popsign-train
+  labels:
+    purpose: popsign-asl-training
+  annotations:
+    run.googleapis.com/launch-stage: BETA
+spec:
+  template:
+    metadata:
+      annotations:
+        run.googleapis.com/gpu-zonal-redundancy-disabled: 'true'
+    spec:
+      taskCount: 1
+      parallelism: 1
+      template:
+        spec:
+          serviceAccountName: popsign-training@aerial-vehicle-466722-p5.iam.gserviceaccount.com
+          maxRetries: 0
+          timeoutSeconds: 86400
+          nodeSelector:
+            run.googleapis.com/accelerator: nvidia-l4
+          containers:
+            - image: docker.io/tensorflow/tensorflow:2.17.0-gpu
+              command: [sh, -c]
+              args:
+                - >-
+                  pip install -q google-cloud-storage==3.17.3 &&
+                  python -c "import os; from google.cloud import storage; b, _, p = os.environ['CODE_URI'][5:].partition('/'); storage.Client().bucket(b).blob(p + '/train_job.sh').download_to_filename('/tmp/train_job.sh')" &&
+                  exec sh /tmp/train_job.sh
+              env:
+                - name: CODE_URI
+                  value: gs://three-ws-datasets/popsign_v1_0/code/train-v1
+                - name: DATA_URI
+                  value: gs://three-ws-datasets/popsign_v1_0
+                - name: RUN_URI
+                  value: gs://three-ws-datasets/popsign_v1_0/runs/train-v1
+                - name: TRAIN_ARGS
+                  value: --epochs 120
+              resources:
+                limits:
+                  cpu: '8'
+                  memory: 32Gi
+                  nvidia.com/gpu: '1'

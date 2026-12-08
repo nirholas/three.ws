@@ -338,7 +338,9 @@ POST /api/asl-recognition   { frames: [[390 numbers|null] …] }
 
 `GET` returns the feature schema: the exact MediaPipe Holistic landmark columns, in order, that a frame row must contain (`x_face_0` … `z_pose_21`). `POST` takes one row per video frame and returns the transcription. `null` marks a missing landmark. `text` is the decode after the LLM cleanup pass, `raw` is the recognizer's untouched output, and `confidence` (0 to 1) is its mean per-character certainty, which the UI uses to warn on a poor read instead of inserting the text silently. Full field reference: [docs/api-reference.md](./api-reference.md#transcribe).
 
-**Word-level mode.** Send `"mode": "signs"` (and `GET ?mode=signs` for its schema) to recognise whole signs instead of fingerspelled letters. The reply is `{ signs: [{ sign, probability }, ...5], confidence, frames, ms }` with no LLM pass. Until the sign model is trained and deployed this answers `503 signs_unavailable`; fingerspelling is unaffected. `SignInput` accepts `mode: 'signs'` and returns the same shape. The UI switch stays hidden until the model clears 80% top-1 on held-out signers. Pipeline and licences: [workers/model-asl-recognition](../workers/model-asl-recognition/README.md).
+**Word-level mode.** Send `"mode": "signs"` (and `GET ?mode=signs` for its schema) to recognise one whole sign from the 250-word PopSign ASL vocabulary instead of fingerspelled letters. The reply is `{ signs: [{ sign, probability }, ...5], confidence, frames, ms }` with no LLM pass; `labels` in the schema is the vocabulary size. While the worker carries no word model both calls answer `503 signs_unavailable` and fingerspelling is unaffected. `SignInput` accepts `mode: 'signs'` and returns the same shape, and `src/sign-guesses.js` turns it into ranked, readable guesses (`thankyou` reads as "thank you").
+
+In the UI the switch appears on its own once the signs schema answers with a non-zero label count, and stays hidden otherwise. On [/sign-language](https://three.ws/sign-language) it is the **Fingerspelling / Word signs (250)** choice above the start button; the result shows the top three guesses with their percentages. In agent chat the camera button opens a tray to pick the mode, and a word capture ends in tappable guess chips that put the chosen word into the message box for you to edit or send. Nothing is inserted until you tap, a top guess under 35% is flagged as unsure, and every guess carries the PopSign ASL v1.0 credit (CC BY 4.0). The model is trained on PopSign's own signer-disjoint splits and installed only after it scores at least 80% top-1 on signers it never saw. Pipeline and licences: [workers/model-asl-recognition](../workers/model-asl-recognition/README.md).
 
 The browser class that does all of this for you is [`src/sign-input.js`](../src/sign-input.js):
 
@@ -538,6 +540,10 @@ npm run sign:sheet -- --dominant Left          # left-handed signer
 | Nothing signs until I click | `prefers-reduced-motion` is on, and signing is never auto-played under it | Click **🤟 Sign it** or a vocabulary chip |
 | Webcam transcription is wrong or empty | Fingerspelling recognition runs at a 10% to 20% character error rate, and needs enough frames | Better light, hand fully in frame, slower letters, hold the last one. Under `min_frames` it says "Not enough signing captured" |
 | "Sign recognition is not configured" (503) | The deployment has no recognizer URL or key set | Set `GCP_ASL_RECOGNITION_URL` and `GCP_RECONSTRUCTION_KEY` on the API service. Everything else on the page still works |
+| "Sign recognition is not switched on for this site yet" | The site's recognizer is turned off (the API answers `503 unconfigured`) | Nothing to do as a visitor; the avatar still signs anything you type. Operators: set `GCP_ASL_RECOGNITION_URL` and `GCP_RECONSTRUCTION_KEY` on the API service |
+| "Sign recognition is waking up" | The recognizer scaled to zero and is starting (`503 worker_unavailable`) | Try again in about 30 seconds |
+| No **Word signs** choice next to Fingerspelling | No word model is installed on the recognizer, so the mode is hidden rather than shown broken | Fingerspelling still works. Operators: install a model as `training/DATA.md` in the worker describes |
+| Word guesses are all wrong or marked unsure | The sign is outside the 250-word vocabulary, or the capture holds more than one sign | Sign one word per capture, start and stop around it, and keep both hands and your face in frame |
 | A word I expected to be signed got spelled | It has no dictionary entry, or the form differs (`ran` vs `run`) | Check the [vocabulary](#what-it-signs-and-what-it-spells). Spelling is the correct fallback, not a failure |
 | Signing looks too fast to read | Default is full speed | Use the **Speed** setting (0.5×, 0.75×, 1×). It persists |
 
@@ -547,7 +553,7 @@ npm run sign:sheet -- --dominant Left          # left-handed signer
 
 **Does the webcam send video anywhere?** No. Landmarks are extracted in your browser and only coordinates are sent for recognition.
 
-**Can it read signs, not just spelling?** Not yet. The current recognizer reads continuous fingerspelling. Word-level recognition is item 2 on the [roadmap](#roadmap).
+**Can it read signs, not just spelling?** One sign at a time, from a 250-word vocabulary of everyday signs (PopSign ASL v1.0), once a word model is installed on the recognizer; the **Word signs** choice appears only then. It reads isolated signs, not signed sentences. See [word-level mode](#reading-signing-the-recognition-api).
 
 **Can a left-handed avatar sign?** Yes, and the whole sign mirrors, not just the hand. The choice persists across visits.
 
@@ -580,7 +586,7 @@ None of this replaces a human interpreter. It makes an avatar legible to signers
 ## Roadmap
 
 1. **Captured signs**: clips from real signers (commissioned, community capture through [Motion Swap](https://three.ws/motion-swap), permissively licensed video) replacing authored entries word by word, through the same dictionary interface.
-2. **Word-level sign recognition**: the current recognizer reads fingerspelling; a 250-sign vocabulary model (MIT architecture retrained on the CC BY 4.0 PopSign corpus) will let common signs be recognized directly.
+2. **Word-level sign recognition**: the endpoint, the proxy mode, the browser client, both UI switches and the training pipeline are live, and the PopSign landmarks are extracted. The trained 250-sign model goes in once its GPU training run scores 80% top-1 on held-out signers. Continuous signing (sentences rather than one sign per capture) comes after that.
 3. **Review by Deaf signers**: the review workspace and approval rule for new languages are live ([Languages and review](#languages-and-review)). The ASL vocabulary is still authored rather than validated, and putting it through the same review is next.
 4. **Standalone package on npm**: the engine is already packaged and installable from a clone ([Install it as a package](#install-it-as-a-package)); publishing `@three-ws/sign-language` to the public registry is what remains.
 
