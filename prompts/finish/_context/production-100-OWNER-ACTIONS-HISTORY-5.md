@@ -182,3 +182,10 @@ Order 151 (2026-12-08, the homepage and other ways into Forge) rides the same pu
 
 1. `git push threews main`, then load the `deploy-runbook` skill and run `npm run deploy:gcp:full`.
 2. Then an agent verifies with no generation: open `https://three.ws/forge-studio` signed out, type a prompt, press Generate, follow Sign in, come back to `/forge-studio`: the prompt and quality are back with the "Welcome back" note and focus on Generate. The first load requests no `wallet.js`. Then order 150 moves to `prompts/archive/`.
+
+## Row 109
+
+**Ship honest waiting-line counting in Forge health and stats** (added 2026-12-08 by the work-order runner, order 178 attempt 1). The queue itself is live on production 0759dcbb3 (aeb1c3f49e, 8c376896e2, 7bb4223cf0). Committed on `main` and not yet live: 670bc7a0f3 (a 429 `forge_queued` place is recorded as `rq:queued`, not as a reference-stage failure; legacy `pj:*:forge_queued` buckets are read the same corrected way; a Cancel counts once as `line_left` and a lapsed place once as `line_expired`, however many instances prune), 173c6095e3 (gallery states for the place and full-line answers), 80300c443e and 6377e7fa1f (changelog). On 2026-12-08 at 13:52 UTC `/api/forge?health=1` reported `outcomes:end_to_end` degraded: "68.4% of 269 accepted requests in the last 24 hours became a model (bar 75%); 82 ended before a job existed; top cause before a job existed: reference/forge_queued (41)". Those 41 were places in line whose turn was counted again as its own request.
+
+1. `git push threews main`, then load the `deploy-runbook` skill and run `npm run deploy:gcp:full`.
+2. Then an agent verifies with no owner needed and no generation: `curl -s 'https://three.ws/api/forge?health=1' | jq '.pre_job.last_24h | {accepted, failed_before_job, queued_places, by_cause}'` shows `queued_places` and no `forge_queued` cause, and `curl -s https://three.ws/api/nvidia/stats | jq .end_to_end.queued_places` reads a number. Then order 178 moves to `prompts/archive/`.

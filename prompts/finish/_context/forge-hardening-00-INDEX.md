@@ -134,7 +134,7 @@ Each agent stops at the CLAUDE.md gates and reports. These are yours:
 | [173](../../awaiting-owner/173-forge-hardening-73-background-completion.md) | operations: finishing jobs when nobody is watching | Make sure a generation finishes and is saved even if the user closed the tab | 0 |
 | [175](../../archive/175-forge-hardening-75-forge-test-suite-health.md) | quality: the Forge test suite itself | Make the Forge tests trustworthy: all green, none flaky, none testing nothing | 0 |
 | [176](../176-forge-hardening-76-documentation-truth.md) | quality: Forge documentation | Make every Forge document say what the product does today | 0 |
-| [178](../../incomplete/178-forge-hardening-78-concurrency-and-queue-honesty.md) | operations: many users at once | Make Forge behave well when many people generate at the same moment | 0 |
+| [178](../../awaiting-owner/178-forge-hardening-78-concurrency-and-queue-honesty.md) | operations: many users at once | Make Forge behave well when many people generate at the same moment | 0 |
 | [179](../../incomplete/179-forge-hardening-79-prompt-help-and-enhancement.md) | the prompt box: suggestions and "enhance" | Make the prompt helpers produce better models, and work when the LLM is down | 0 |
 | [183](../../awaiting-owner/183-forge-hardening-83-worker-fleet-truth.md) | operations: every GPU worker Forge can reach | Make sure every worker Forge offers is real and reachable, and that Forge offers nothing else | 0 |
 | [186](../../archive/186-forge-hardening-86-duplicate-submits-and-retries.md) | reliability: the same request sent twice | Make a repeated request return the first job, never a second generation | 0 |
