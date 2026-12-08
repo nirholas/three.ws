@@ -316,6 +316,19 @@ Also do not claim the **video-to-scene world scanner** or the **texture worker**
 - **Physics and sensor check for OpenUSD exports** (NVIDIA ovphysx and ovrtx on one L4, `workers/sim-validate`): **under evaluation**. Built and tested, not deployed (2026-12-08); a Newton-only baseline over real exports is in [the eval](./nvidia/evals/simready-physics-2026-12-08.md). Claim it only after `three-ws-api` carries `GCP_SIM_VALIDATE_URL` and the service has checked real visitors' exports.
 - **Text-to-motion backup engine** (NVIDIA Kimodo-SOMA-SEED-v1.1 on one L4, `workers/model-kimodo`): **under evaluation**. Built and tested, not deployed, and it has served no real request (2026-12-08). Claim it only after `three-ws-api` carries `GCP_KIMODO_URL`, Kimodo has served real requests and [the eval](./nvidia/evals/kimodo-motion-2026-12-08.md) holds its measured numbers.
 
+### Supported integrations (not production technologies)
+
+These are NVIDIA tools that three.ws supports and has tested. They do not run
+in three.ws production, so never list them under the technologies above or
+claim them in the technology selections.
+
+- **NVIDIA NemoClaw and OpenShell**: a tested example runs a NemoClaw agent
+  (OpenClaw or Hermes harness) inside an OpenShell sandbox that can call only
+  three tools of the free three.ws studio MCP server. Tested on NemoClaw v0.1.0
+  and OpenShell 0.1.10 on 2026-12-08. Guide: https://three.ws/docs/nemoclaw (live after the
+  next deploy).
+  Source: `integrations/nvidia/nemoclaw/`.
+
 ## Links for the form
 
 - Product: https://three.ws

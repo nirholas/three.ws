@@ -191,6 +191,7 @@ Deep dives — every tool, argument, env var, and example:
 - **Install-and-run:** each npm server ships its usage guide (tools, arguments, env vars, examples) in its package README on [npmjs.com/org/three-ws](https://www.npmjs.com/org/three-ws). The [MCP Tools Catalog](./mcp-tools.md) maps every tool to its server and price.
 - **Solana Memo Media:** [full guide](./mcp-solana-memo-media.md) for validating and rendering data URI images embedded in SPL Memo instructions.
 - **Agent framework packages:** [Vercel AI SDK tools](../packages/ai-sdk/README.md) (`@three-ws/ai-sdk`), [LangChain JS tools](../packages/langchain/README.md) (`@three-ws/langchain`), and [Google ADK](./google-adk.md) via `MCPToolset` against the free studio server.
+- **Sandboxed agents:** [NVIDIA NemoClaw](./nemoclaw.md) runs an OpenClaw or Hermes agent in an OpenShell sandbox whose policy allows only the free studio's model-generation tools, with the API key held by the gateway.
 
 ---
 

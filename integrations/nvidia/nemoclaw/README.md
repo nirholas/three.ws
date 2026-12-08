@@ -23,8 +23,7 @@ The sandbox policy is the core of this example:
 
 **Status, 2026-12-08:** tested on NemoClaw v0.1.0 (OpenShell 0.1.10, OpenTofu
 v1.13.10) with the pinned release images (OpenClaw 2026.11.13 and Hermes Agent
-v0.22.7), on an
-e2-standard-4 Compute Engine host (Ubuntu 24.04, kernel 7.0.0-1021-gcp, Docker
+v0.22.7), on an e2-standard-4 Compute Engine host (Ubuntu 24.04, kernel 7.0.0-1021-gcp, Docker
 Engine). The worked example ran to completion twice, each time in a fresh
 conversation. The agent's numbers matched an independent check of the saved
 file both times. `verify.sh --live` passed all 15 checks in both harnesses.
