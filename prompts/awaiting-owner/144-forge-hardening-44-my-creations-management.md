@@ -1,6 +1,8 @@
 # Forge hardening 44: Make "My creations" a place people can rely on to find and manage their work
 
-**How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository and send it. Nothing else is needed. This order depends on no other order: every fact, command and rule it needs is in this file. It is safe to run on its own, in any order, and at the same time as every other `forge-hardening` order. Its path in the repo is `prompts/incomplete/144-forge-hardening-44-my-creations-management.md`.
+**Status (2026-12-08):** awaiting the owner. Rename (API, store, `/mine` UI with Undo), the owner-name display, a 16-test ownership and deletion suite on the real schema, the docs and the changelog entry are committed (d1510bfbc8, 76ca2e4f0d, 7036d5294d, 176bf451b2). What remains is the owner's: apply migration `20261208150000_forge_creation_title.sql`, then push and deploy, row 101 of [production-100-OWNER-ACTIONS.md](../finish/_context/production-100-OWNER-ACTIONS.md). Then an agent renames and un-renames one QA-made model on production.
+
+**How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository and send it. Nothing else is needed. This order depends on no other order: every fact, command and rule it needs is in this file. It is safe to run on its own, in any order, and at the same time as every other `forge-hardening` order. Its path in the repo is `prompts/awaiting-owner/144-forge-hardening-44-my-creations-management.md`.
 
 **Priority:** P1. **Area:** a user's own models: list, manage, delete. **Dev port:** 4144. **Written:** 2026-11-26, from live production testing of Forge that day. Status claims rot, which is why Step 0 re-measures before you change anything.
 
