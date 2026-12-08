@@ -50,6 +50,8 @@ Order 877 (a watch that pages ops the day an NVIDIA contest, hackathon or call f
 
 Order 878 (one line spoken in every language the voice supports, with the 3D face following each) moved in on 2026-12-08 from [../incomplete/](../incomplete/). The `/api/tts/speak-in-language` endpoint with its back-translation check, the client, the language switcher, the `<agent-3d>` `speak-languages` attribute and `speakIn()` method, the demo page, the clip export, tests, docs and changelog entry are committed, and all nine supported languages were spoken and timed in a browser. What remains: push, the API deploy, the Inception portal edit, and your decision on mapping Korean, Arabic and Portuguese in the protected Magpie voice table. The steps are row 80 of [production-100-OWNER-ACTIONS.md](../finish/_context/production-100-OWNER-ACTIONS.md).
 
+Order 143 (Forge share pages, embeds and link previews) moved in on 2026-12-08 from [../incomplete/](../incomplete/). The never-blank JPEG share card, the `<model-viewer>` snippet that opens compressed GLBs, the iframe embed without the language picker, the walk companion snippet that shows on a first visit, their tests, docs and changelog entry are committed, and every snippet was rendered from a blank local page. What remains: push and the API deploy, row 83 of [production-100-OWNER-ACTIONS.md](../finish/_context/production-100-OWNER-ACTIONS.md).
+
 ## What each order still needs
 
 The audit's **CODE-DONE/OWNER** section lists every order here with its exact remaining step,

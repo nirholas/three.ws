@@ -111,7 +111,7 @@ Each agent stops at the CLAUDE.md gates and reports. These are yours:
 | [140](../../incomplete/140-forge-hardening-40-office-and-engine-exports.md) | exports: PowerPoint, OpenUSD, OneDrive, engines, Minecraft | Make the special exports work end to end, or remove the ones that do not | 0 |
 | [141](../../archive/141-forge-hardening-41-print-pipeline.md) | 3D printing: prepare, slicer hand-off, print quote | Make "Print it" lead to an object that can actually be printed | 0 |
 | [142](../../incomplete/142-forge-hardening-42-ar-viewing.md) | AR on phones and headsets | Make "View in your room" work on the phones people actually have | 0 |
-| [143](../../incomplete/143-forge-hardening-43-share-embed-and-previews.md) | sharing, embeds, link previews | Make every shared Forge link look good and load fast, everywhere it is pasted | 0 |
+| [143](../../awaiting-owner/143-forge-hardening-43-share-embed-and-previews.md) | sharing, embeds, link previews | Make every shared Forge link look good and load fast, everywhere it is pasted | 0 |
 | [144](../../incomplete/144-forge-hardening-44-my-creations-management.md) | a user's own models: list, manage, delete | Make "My creations" a place people can rely on to find and manage their work | 0 |
 | [145](../../incomplete/145-forge-hardening-45-community-gallery.md) | the public gallery at /forged | Make the public gallery fast, safe and worth browsing | 0 |
 | [146](../../incomplete/146-forge-hardening-46-batch-generation.md) | batch generation | Make batch generation safe for one GPU and clear for the user | 2 |
