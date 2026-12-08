@@ -366,6 +366,11 @@
 	},
 	{
 		"pattern": "Ready Player Me",
+		"file": "docs/grok-showcase-and-tools.md",
+		"reason": "Internal research note that files the migration-kit idea. The shut-down platform's name is the cited evidence for the idea and the unverified developer-count caveat, so it cannot be paraphrased without losing the source."
+	},
+	{
+		"pattern": "Ready Player Me",
 		"file": "pages/create.html",
 		"reason": "Single line linking ex-RPM users to the importer at /import/rpm \u2014 required for discoverability of the migration page."
 	},
