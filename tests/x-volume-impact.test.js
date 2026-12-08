@@ -6,6 +6,7 @@ import {
 	groupMoments,
 	placeboMoments,
 	quietMoments,
+	suggestedWeight,
 	summarizeLifts,
 	volumeAt,
 	volumeSeries,
@@ -120,5 +121,21 @@ describe('summaries', () => {
 		expect(out.find((f) => f.key === 'never').ci95).toBeNull();
 		expect(featureLifts(rows, features)).toEqual(out);
 		expect(featureLifts(rows, features, { metric: 'net' })[0].metric).toBe('net');
+	});
+});
+
+describe('suggestedWeight', () => {
+	const f = (liftDiff, clear, n = 15) => ({ with: n, liftDiff, clear });
+
+	it('pays 100 x the smaller effect when both are positive and one is clear of zero', () => {
+		expect(suggestedWeight(f(1.279, true), f(1.453, false))).toBe(128);
+		expect(suggestedWeight(f(0.334, false), f(1.31, true))).toBe(33);
+	});
+
+	it('pays nothing for too few moments, an effect that flips sign net, or no clear interval', () => {
+		expect(suggestedWeight(f(1, true, 9), f(1, true, 9))).toBe(0);
+		expect(suggestedWeight(f(0.748, false), f(-0.135, false))).toBe(0);
+		expect(suggestedWeight(f(0.435, false), f(0.318, false))).toBe(0);
+		expect(suggestedWeight(null, f(1, true))).toBe(0);
 	});
 });

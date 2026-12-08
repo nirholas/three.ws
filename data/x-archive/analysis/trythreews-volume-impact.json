@@ -1,5 +1,5 @@
 {
-	"generatedAt": "2026-12-08T03:19:55.141Z",
+	"generatedAt": "2026-12-08T03:29:26.490Z",
 	"handle": "trythreews",
 	"mint": "FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump",
 	"pool": "5ByL7MZoLABYnwMPZKPKjf4MGkZ7FeBzrAnos19Pre2z",
@@ -25,16 +25,16 @@
 	},
 	"rewards": {
 		"days": 30,
-		"feeSol": 71.5667,
-		"volumeUsd": 671949,
-		"solPerThousandUsd": 0.106506,
-		"solUsd": 59.37,
+		"feeSol": 71.5686,
+		"volumeUsd": 671959,
+		"solPerThousandUsd": 0.106507,
+		"solUsd": 59.32,
 		"usdPerThousandUsd": 6.32,
 		"daily": [
 			{
 				"day": "2026-12-08",
-				"feeSol": 0.06614316,
-				"volumeUsd": 527
+				"feeSol": 0.068103579,
+				"volumeUsd": 537
 			},
 			{
 				"day": "2026-12-07",
@@ -2552,6 +2552,290 @@
 			}
 		]
 	},
+	"priorityRules": {
+		"moments": 158,
+		"rules": [
+			{
+				"pattern": "\\bpartner",
+				"weightNow": 128,
+				"suggestedWeight": 128,
+				"h4Lift": {
+					"with": 15,
+					"diff": 1.279,
+					"ci95": [
+						0.526,
+						3.585
+					],
+					"clear": true
+				},
+				"h4Net": {
+					"with": 15,
+					"diff": 1.453,
+					"ci95": [
+						-0.036,
+						1.951
+					],
+					"clear": false
+				},
+				"h24Lift": {
+					"with": 15,
+					"diff": 0.856,
+					"ci95": [
+						0.037,
+						3.445
+					],
+					"clear": true
+				}
+			},
+			{
+				"pattern": "\\bx402\\b|\\busdc\\b|\\bpayments?\\b|\\bwallet\\b",
+				"weightNow": 33,
+				"suggestedWeight": 33,
+				"h4Lift": {
+					"with": 22,
+					"diff": 0.334,
+					"ci95": [
+						-0.59,
+						1.021
+					],
+					"clear": false
+				},
+				"h4Net": {
+					"with": 22,
+					"diff": 1.31,
+					"ci95": [
+						0.406,
+						1.845
+					],
+					"clear": true
+				},
+				"h24Lift": {
+					"with": 22,
+					"diff": 0.13,
+					"ci95": [
+						-0.346,
+						0.697
+					],
+					"clear": false
+				}
+			},
+			{
+				"pattern": "\\bagain\\b|\\bno longer (fail|break|crash|hang)|^fix(ed|es)?\\b",
+				"weightNow": -10,
+				"suggestedWeight": 0,
+				"h4Lift": {
+					"with": 0,
+					"diff": null,
+					"ci95": null,
+					"clear": false
+				},
+				"h4Net": {
+					"with": 0,
+					"diff": null,
+					"ci95": null,
+					"clear": false
+				},
+				"h24Lift": {
+					"with": 0,
+					"diff": null,
+					"ci95": null,
+					"clear": false
+				}
+			},
+			{
+				"pattern": "\\$THREE\\b",
+				"weightNow": 0,
+				"suggestedWeight": 0,
+				"h4Lift": {
+					"with": 12,
+					"diff": 0.748,
+					"ci95": [
+						-0.447,
+						2.715
+					],
+					"clear": false
+				},
+				"h4Net": {
+					"with": 11,
+					"diff": -0.135,
+					"ci95": [
+						-0.963,
+						2.167
+					],
+					"clear": false
+				},
+				"h24Lift": {
+					"with": 12,
+					"diff": 0.884,
+					"ci95": [
+						-0.342,
+						1.998
+					],
+					"clear": false
+				}
+			},
+			{
+				"pattern": "\\btoken\\b|\\bholders?\\b|\\bmarket cap\\b",
+				"weightNow": 0,
+				"suggestedWeight": 0,
+				"h4Lift": {
+					"with": 5,
+					"diff": 0.333,
+					"ci95": [
+						-0.732,
+						0.888
+					],
+					"clear": false
+				},
+				"h4Net": {
+					"with": 4,
+					"diff": 0.018,
+					"ci95": [
+						-0.933,
+						0.579
+					],
+					"clear": false
+				},
+				"h24Lift": {
+					"with": 5,
+					"diff": -0.246,
+					"ci95": [
+						-1.334,
+						2.007
+					],
+					"clear": false
+				}
+			},
+			{
+				"pattern": "\\bagents?\\b|\\bmcp\\b|\\bskills?\\b|\\bautonomous\\b",
+				"weightNow": 0,
+				"suggestedWeight": 0,
+				"h4Lift": {
+					"with": 70,
+					"diff": 0.435,
+					"ci95": [
+						-0.062,
+						0.899
+					],
+					"clear": false
+				},
+				"h4Net": {
+					"with": 70,
+					"diff": 0.318,
+					"ci95": [
+						-0.205,
+						0.946
+					],
+					"clear": false
+				},
+				"h24Lift": {
+					"with": 70,
+					"diff": 0.205,
+					"ci95": [
+						-0.123,
+						0.71
+					],
+					"clear": false
+				}
+			},
+			{
+				"pattern": "\\bavatars?\\b|\\b3d\\b|\\bglb\\b|\\brig(ged|ging)?\\b|\\bmesh\\b",
+				"weightNow": 0,
+				"suggestedWeight": 0,
+				"h4Lift": {
+					"with": 73,
+					"diff": 0.148,
+					"ci95": [
+						-0.303,
+						0.743
+					],
+					"clear": false
+				},
+				"h4Net": {
+					"with": 73,
+					"diff": 0.183,
+					"ci95": [
+						-0.439,
+						0.859
+					],
+					"clear": false
+				},
+				"h24Lift": {
+					"with": 73,
+					"diff": 0.215,
+					"ci95": [
+						-0.148,
+						0.59
+					],
+					"clear": false
+				}
+			},
+			{
+				"pattern": "\\bship(ped|ping)?\\b|\\blive now\\b|\\bjust launched\\b|\\bnew:|\\breleased?\\b",
+				"weightNow": 0,
+				"suggestedWeight": 0,
+				"h4Lift": {
+					"with": 21,
+					"diff": -0.047,
+					"ci95": [
+						-1.492,
+						0.625
+					],
+					"clear": false
+				},
+				"h4Net": {
+					"with": 21,
+					"diff": -0.347,
+					"ci95": [
+						-1.198,
+						0.364
+					],
+					"clear": false
+				},
+				"h24Lift": {
+					"with": 21,
+					"diff": 0.076,
+					"ci95": [
+						-0.464,
+						0.888
+					],
+					"clear": false
+				}
+			},
+			{
+				"pattern": "\\bverified on\\b|\\bnow on\\b|\\bintegrat|\\blisted\\b",
+				"weightNow": 0,
+				"suggestedWeight": 0,
+				"h4Lift": {
+					"with": 15,
+					"diff": -0.044,
+					"ci95": [
+						-1,
+						0.762
+					],
+					"clear": false
+				},
+				"h4Net": {
+					"with": 14,
+					"diff": -0.136,
+					"ci95": [
+						-0.652,
+						1.506
+					],
+					"clear": false
+				},
+				"h24Lift": {
+					"with": 15,
+					"diff": 0.186,
+					"ci95": [
+						-0.346,
+						1.71
+					],
+					"clear": false
+				}
+			}
+		]
+	},
 	"hourBlocks": [
 		{
 			"utc": "00:00-02:59",
@@ -2766,7 +3050,7 @@
 				"pre": 8.185,
 				"net": -0.777,
 				"multiple": 169.82,
-				"rewardsSol": 229.4958
+				"rewardsSol": 229.4979
 			},
 			{
 				"at": "2026-06-04T00:35:36.000Z",
@@ -2797,7 +3081,7 @@
 				"pre": 5.928,
 				"net": -0.125,
 				"multiple": 55.83,
-				"rewardsSol": 131.8678
+				"rewardsSol": 131.869
 			},
 			{
 				"at": "2026-06-03T22:29:40.000Z",
@@ -2827,7 +3111,7 @@
 				"pre": 4.75,
 				"net": 0.702,
 				"multiple": 43.77,
-				"rewardsSol": 78.5332
+				"rewardsSol": 78.5339
 			},
 			{
 				"at": "2026-06-02T07:34:28.000Z",
@@ -2858,7 +3142,7 @@
 				"pre": 6.254,
 				"net": -0.872,
 				"multiple": 41.69,
-				"rewardsSol": 60.4719
+				"rewardsSol": 60.4724
 			},
 			{
 				"at": "2026-06-01T23:43:56.000Z",
@@ -2883,7 +3167,7 @@
 				"pre": 5.975,
 				"net": -0.155,
 				"multiple": 56.49,
-				"rewardsSol": 41.5999
+				"rewardsSol": 41.6003
 			},
 			{
 				"at": "2026-07-28T22:11:18.000Z",
@@ -2924,7 +3208,7 @@
 				"pre": 0.427,
 				"net": 4.257,
 				"multiple": 25.7,
-				"rewardsSol": 37.7693
+				"rewardsSol": 37.7696
 			},
 			{
 				"at": "2026-06-22T06:56:52.000Z",
@@ -2968,7 +3252,7 @@
 				"pre": 0.545,
 				"net": 1.794,
 				"multiple": 5.06,
-				"rewardsSol": 33.6941
+				"rewardsSol": 33.6944
 			},
 			{
 				"at": "2026-08-07T12:21:51.000Z",
@@ -2993,7 +3277,7 @@
 				"pre": 1.823,
 				"net": 1.879,
 				"multiple": 13.01,
-				"rewardsSol": 31.6185
+				"rewardsSol": 31.6188
 			},
 			{
 				"at": "2026-07-28T19:44:57.000Z",
@@ -3018,7 +3302,7 @@
 				"pre": -0.984,
 				"net": 5.396,
 				"multiple": 21.3,
-				"rewardsSol": 31.2279
+				"rewardsSol": 31.2282
 			},
 			{
 				"at": "2026-08-07T13:48:36.000Z",
@@ -3061,7 +3345,7 @@
 				"pre": 2.692,
 				"net": 0.627,
 				"multiple": 9.98,
-				"rewardsSol": 27.1851
+				"rewardsSol": 27.1853
 			},
 			{
 				"at": "2026-05-08T04:15:25.000Z",
@@ -3086,7 +3370,7 @@
 				"pre": -0.34,
 				"net": 4.993,
 				"multiple": 25.17,
-				"rewardsSol": 26.4125
+				"rewardsSol": 26.4127
 			},
 			{
 				"at": "2026-06-06T11:47:22.000Z",
@@ -3146,7 +3430,7 @@
 				"pre": 0.185,
 				"net": 0.301,
 				"multiple": 1.4,
-				"rewardsSol": 24.0684
+				"rewardsSol": 24.0686
 			},
 			{
 				"at": "2026-06-25T00:59:19.000Z",
@@ -3181,7 +3465,7 @@
 				"pre": -0.275,
 				"net": 1.389,
 				"multiple": 2.16,
-				"rewardsSol": 21.6999
+				"rewardsSol": 21.7001
 			},
 			{
 				"at": "2026-06-28T06:53:58.000Z",
@@ -3241,7 +3525,7 @@
 				"pre": -1.132,
 				"net": 2.763,
 				"multiple": 3.1,
-				"rewardsSol": 18.6339
+				"rewardsSol": 18.634
 			},
 			{
 				"at": "2026-07-05T16:54:10.000Z",
@@ -3271,7 +3555,7 @@
 				"pre": 0.079,
 				"net": 1.418,
 				"multiple": 2.82,
-				"rewardsSol": 18.2604
+				"rewardsSol": 18.2606
 			}
 		],
 		"h24": [
@@ -3303,7 +3587,7 @@
 				"pre": 4.913,
 				"net": 0.043,
 				"multiple": 31.03,
-				"rewardsSol": 824.5157
+				"rewardsSol": 824.5235
 			},
 			{
 				"at": "2026-06-04T00:35:36.000Z",
@@ -3334,7 +3618,7 @@
 				"pre": 4.72,
 				"net": 0.231,
 				"multiple": 30.92,
-				"rewardsSol": 823.5995
+				"rewardsSol": 823.6072
 			},
 			{
 				"at": "2026-05-31T23:18:09.000Z",
@@ -3360,7 +3644,7 @@
 				"pre": 0.594,
 				"net": 5.665,
 				"multiple": 76.59,
-				"rewardsSol": 792.8063
+				"rewardsSol": 792.8137
 			},
 			{
 				"at": "2026-06-01T14:12:31.000Z",
@@ -3388,7 +3672,7 @@
 				"pre": 6.046,
 				"net": -0.1,
 				"multiple": 61.67,
-				"rewardsSol": 603.6403
+				"rewardsSol": 603.646
 			},
 			{
 				"at": "2026-06-01T23:43:56.000Z",
@@ -3413,7 +3697,7 @@
 				"pre": 6.259,
 				"net": -1.151,
 				"multiple": 34.5,
-				"rewardsSol": 377.6168
+				"rewardsSol": 377.6203
 			},
 			{
 				"at": "2026-06-02T07:34:28.000Z",
@@ -3444,7 +3728,7 @@
 				"pre": 6.954,
 				"net": -2.762,
 				"multiple": 18.28,
-				"rewardsSol": 254.201
+				"rewardsSol": 254.2033
 			},
 			{
 				"at": "2026-06-23T06:00:38.000Z",
@@ -3481,7 +3765,7 @@
 				"pre": 1.293,
 				"net": 0.299,
 				"multiple": 3.01,
-				"rewardsSol": 113.3223
+				"rewardsSol": 113.3233
 			},
 			{
 				"at": "2026-06-22T06:56:52.000Z",
@@ -3525,7 +3809,7 @@
 				"pre": -0.623,
 				"net": 1.883,
 				"multiple": 2.4,
-				"rewardsSol": 78.7519
+				"rewardsSol": 78.7526
 			},
 			{
 				"at": "2026-07-28T19:44:57.000Z",
@@ -3550,7 +3834,7 @@
 				"pre": -1.125,
 				"net": 3.085,
 				"multiple": 3.89,
-				"rewardsSol": 51.2747
+				"rewardsSol": 51.2752
 			},
 			{
 				"at": "2026-08-04T17:41:41.000Z",
@@ -3602,7 +3886,7 @@
 				"pre": 0.762,
 				"net": 1.393,
 				"multiple": 4.45,
-				"rewardsSol": 45.5673
+				"rewardsSol": 45.5677
 			},
 			{
 				"at": "2026-06-24T07:45:29.000Z",
@@ -3627,7 +3911,7 @@
 				"pre": 1.416,
 				"net": -0.661,
 				"multiple": 1.69,
-				"rewardsSol": 45.3513
+				"rewardsSol": 45.3517
 			},
 			{
 				"at": "2026-07-28T22:11:18.000Z",
@@ -3668,7 +3952,7 @@
 				"pre": -1.034,
 				"net": 2.882,
 				"multiple": 3.6,
-				"rewardsSol": 44.953
+				"rewardsSol": 44.9534
 			},
 			{
 				"at": "2026-08-24T17:11:23.000Z",
@@ -3693,7 +3977,7 @@
 				"pre": 0.913,
 				"net": 1.322,
 				"multiple": 4.71,
-				"rewardsSol": 42.9438
+				"rewardsSol": 42.9442
 			},
 			{
 				"at": "2026-05-07T14:57:37.000Z",
@@ -3724,7 +4008,7 @@
 				"pre": 0.351,
 				"net": 1.975,
 				"multiple": 5.02,
-				"rewardsSol": 41.6676
+				"rewardsSol": 41.668
 			},
 			{
 				"at": "2026-05-07T15:59:43.000Z",
@@ -3763,7 +4047,7 @@
 				"pre": 0.337,
 				"net": 1.968,
 				"multiple": 4.94,
-				"rewardsSol": 41.5022
+				"rewardsSol": 41.5026
 			}
 		]
 	},

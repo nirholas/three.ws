@@ -42,6 +42,7 @@ import {
 	groupMoments,
 	placeboMoments,
 	quietMoments,
+	suggestedWeight,
 	summarizeLifts,
 	volumeAt,
 	volumeSeries,
@@ -212,6 +213,7 @@ function describeMoment(m) {
 		at: new Date(m.atSec * 1000).toISOString(),
 		posts: m.posts.map((p) => ({ id: p.id, url: `https://x.com/${HANDLE}/status/${p.id}`, at: new Date(p.atSec * 1000).toISOString() })),
 		excerpt: m.posts[0].text.replace(/\s+/g, ' ').trim().slice(0, 160),
+		text,
 		topics: [...topics],
 		video: m.posts.some((p) => p.video),
 		image: m.posts.some((p) => p.image),
@@ -314,6 +316,23 @@ const features = featureSet(measured);
 const featuresBy = {};
 for (const key of ['h4', 'h24']) for (const metric of ['lift', 'net']) featuresBy[`${key}_${metric}`] = featureLiftsAll(measured, features, key, metric);
 
+// The changelog X lane's ranking patterns (data/changelog-x-priority.json),
+// measured on the same moments: every rule and every pattern listed as having
+// no effect, so a weight there is always a rerun of this script, not a guess.
+const priorityFile = JSON.parse(readFileSync(path.resolve(REPO_ROOT, 'data', 'changelog-x-priority.json'), 'utf8'));
+const withText = measured.filter((m) => m.text.trim());
+const priorityRules = [...(priorityFile.rules || []), ...(priorityFile.measuredNoEffect || [])]
+	.filter((r) => r.pattern)
+	.map((r) => {
+		const feature = [{ key: r.pattern, label: r.pattern, test: (m) => new RegExp(r.pattern, 'i').test(m.text) }];
+		const at = (key, metric) => featureLifts(withText, feature, { key, metric })[0];
+		const h4Lift = at('h4', 'lift');
+		const h4Net = at('h4', 'net');
+		const h24Lift = at('h24', 'lift');
+		const brief = (f) => ({ with: f.with, diff: f.liftDiff, ci95: f.ci95, clear: f.clear });
+		return { pattern: r.pattern, weightNow: r.weight ?? 0, suggestedWeight: suggestedWeight(h4Lift, h4Net), h4Lift: brief(h4Lift), h4Net: brief(h4Net), h24Lift: brief(h24Lift) };
+	});
+
 // Hour of day: median 4h lift of posts sent in each 3-hour UTC block, beside
 // what an ordinary moment in that block does.
 const hourBlocks = [];
@@ -375,9 +394,10 @@ const doc = {
 	rewards,
 	horizons,
 	features: featuresBy,
+	priorityRules: { moments: withText.length, rules: priorityRules },
 	hourBlocks,
 	top: { h4: top('h4'), h24: top('h24') },
-	moments: moments.map(({ atSec, excerpt, ...m }) => m),
+	moments: moments.map(({ atSec, excerpt, text, ...m }) => m),
 };
 
 const pct = (lift) => (lift === null || lift === undefined ? 'n/a' : `${lift >= 0 ? '+' : ''}${Math.round((2 ** lift - 1) * 100)}%`);
@@ -394,6 +414,11 @@ for (const [name, list] of Object.entries(featuresBy)) {
 	for (const f of list) {
 		console.log(`  ${f.clear ? '*' : ' '} ${f.label.padEnd(58)} n=${String(f.with).padStart(3)}/${String(f.without).padStart(3)}  ${String(f.liftDiff).padStart(7)}  ${JSON.stringify(f.ci95)}  excess $${f.meanExcessWith} vs $${f.meanExcessWithout}`);
 	}
+}
+console.log(`\nchangelog X lane patterns (h4 lift / net / h24 lift over ${withText.length} moments with text; weight now -> suggested):`);
+for (const r of priorityRules) {
+	const f = (x) => `${String(x.diff).padStart(6)}${x.clear ? '*' : ' '}`;
+	console.log(`  ${String(r.weightNow).padStart(4)} -> ${String(r.suggestedWeight).padStart(4)}  n=${String(r.h4Lift.with).padStart(3)}  ${f(r.h4Lift)} ${f(r.h4Net)} ${f(r.h24Lift)}  ${r.pattern.slice(0, 70)}`);
 }
 console.log('\nhour blocks (UTC), median 4h lift and net: posts vs quiet');
 for (const b of hourBlocks) console.log(`  ${b.utc}  ${pct(b.posts.medianLift).padStart(6)} net ${pct(b.posts.medianNet).padStart(6)} (n=${b.posts.measured})  ${pct(b.quiet.medianLift).padStart(6)} (n=${b.quiet.measured})`);

@@ -12,6 +12,7 @@ its API terms again.
 | `<handle>-api-<YYYY-MM-DD>.json` | A metrics refresh written by `npm run x:archive:refresh`: the same shape, with exact counters from the X API v2. Carries `"source": "x-api-v2"`. |
 | `<handle>-articles-<YYYY-MM-DD>.json` | Every X Article the account has published, written by `npm run x:articles:pull`: title, preview, full plain text, exact metrics, and the replies and quote posts readers left under each one. Carries `"source": "x-api-v2"`. |
 | `analysis/<handle>-engagement.json` | The computed analysis behind the readable report in [docs/x-archive/](../../docs/x-archive/). Generated, not hand-edited. (Named `analysis/`, not `reports/`, because the repo's `.gitignore` drops any directory called `reports/`.) |
+| `analysis/<handle>-volume-impact.json` | Which posts moved $THREE trading volume, written by `npm run x:archive:volume`: each post moment's 1h/4h/24h volume against the same hour on the previous week, net of the trend before it, against a same-hour placebo, plus feature and hour-of-day comparisons, the measured weight of every changelog X lane pattern, and the creator-rewards rate. No post text. Readable report: [docs/x-archive/trythreews-volume-impact.md](../../docs/x-archive/trythreews-volume-impact.md). |
 | `analysis/<handle>-three-candles.json` | Every 15-minute $THREE/SOL candle `npm run x:archive:price` has read, as `[t, o, h, l, c, v]` rows with the pool they came from. Merged on every run, never truncated: GeckoTerminal's keyless tier only serves the last 180 days, so this file is the only place older bars survive. |
 
 Snapshots are additive. Never overwrite an old one to "update" a post: the
@@ -57,6 +58,22 @@ pool is a different price series. The content pipeline stamps its own outcome ro
 `learnLifts` reports a `priceLifts` section (the +24h return after posts with
 each attribute, shrunk by sample size) and `learnedScore` adds at most 4 ranking
 points for it once 20 matured posts carry a measured return.
+
+A volume command answers the question the company earns on. Creator rewards are a
+share of every $THREE trade whichever way the price moves, so this one measures
+volume, not price:
+
+```bash
+npm run x:archive:volume              # writes analysis/<handle>-volume-impact.json
+npm run x:archive:volume -- --stdout  # prints only, including post excerpts for reading
+```
+
+It reads every scrape here and, with `DATABASE_URL` set, the content pipeline's
+stored outcomes (exact impressions, and whether a post was hand-written or the
+pipeline's). Method and findings: [docs/x-archive/trythreews-volume-impact.md](../../docs/x-archive/trythreews-volume-impact.md).
+It also measures every pattern in `data/changelog-x-priority.json` and prints the
+weight each has earned, so the changelog X lane's ranking is always a rerun of
+this command.
 
 A fourth command pulls the long-form side of the account:
 

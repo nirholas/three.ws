@@ -266,3 +266,17 @@ export function featureLifts(rows, features, { key = 'h4', metric = 'lift', resa
 	}
 	return out.sort((x, y) => (y.liftDiff ?? -Infinity) - (x.liftDiff ?? -Infinity));
 }
+
+/**
+ * The ranking weight a pattern has earned from its featureLifts rows at one
+ * horizon, raw and net of the pre-post trend: 100 x the smaller of the two
+ * median differences, and only when it showed up in at least `minMoments`
+ * moments, both differences are positive, and at least one interval is clear
+ * of zero. Anything weaker earns 0: no evidence is not a small effect.
+ */
+export function suggestedWeight(lift, net, { minMoments = 10 } = {}) {
+	if (!lift || !net || lift.with < minMoments || net.with < minMoments) return 0;
+	if (!(lift.liftDiff > 0 && net.liftDiff > 0)) return 0;
+	if (!(lift.clear || net.clear)) return 0;
+	return Math.round(100 * Math.min(lift.liftDiff, net.liftDiff));
+}
