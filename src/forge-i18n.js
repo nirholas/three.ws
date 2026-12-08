@@ -90,6 +90,27 @@ export function formatSeconds(value) {
 	}
 }
 
+/**
+ * How long ago something happened, short, in the reader's language: "3 min.
+ * ago" / "vor 3 Min." / Arabic with Arabic digits. Under a minute reads "now".
+ */
+export function formatTimeAgo(seconds) {
+	const s = Math.max(0, Number(seconds) || 0);
+	const [value, unit] =
+		s < 60
+			? [0, 'second']
+			: s < 3600
+				? [Math.floor(s / 60), 'minute']
+				: s < 86400
+					? [Math.floor(s / 3600), 'hour']
+					: [Math.floor(s / 86400), 'day'];
+	try {
+		return new Intl.RelativeTimeFormat(locale(), { numeric: 'auto', style: 'short' }).format(-value, unit);
+	} catch {
+		return value === 0 ? 'now' : `${value}${unit[0]} ago`;
+	}
+}
+
 /** A US-dollar price in the reader's own format: $0.50 / 0,50 $ / US$ in Arabic digits. */
 export function formatUsd(value) {
 	const n = Number(value);

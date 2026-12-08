@@ -16,6 +16,7 @@ import { ensureModelViewer } from './shared/model-viewer-loader.js';
 import { resizedImageUrl } from './shared/image-url.js';
 import { skeletonHTML, emptyStateHTML, errorStateHTML, ensureStateKitStyles } from './shared/state-kit.js';
 import { showcaseView } from './forge-showcase-view.js';
+import { t as ft, plural as fplural, formatNumber, formatTimeAgo, formatUsd, onLocaleChange } from './forge-i18n.js';
 ensureStateKitStyles();
 ensureShowcaseVoteStyles();
 
@@ -117,10 +118,12 @@ function ensureShowcaseVoteStyles() {
 	document.head.appendChild(style);
 }
 
+// Engine names are product names and read the same in every language; the two
+// plain words among them go through the catalog.
 const ENGINE_LABELS = {
-	nvidia: 'Free',
+	nvidia: () => ft('forge.ui.free_pill', 'Free'),
 	huggingface: 'Hunyuan3D',
-	trellis: 'Fast',
+	trellis: () => ft('forge.ui.engine_fast', 'Fast'),
 	trellis2: 'TRELLIS.2',
 	trellis_selfhost: 'TRELLIS',
 	modly: 'Modly TripoSG',
@@ -134,9 +137,14 @@ const ENGINE_LABELS = {
 	triposg: 'TripoSG',
 };
 
+// Functions, not strings: each reads the catalog when a card is built.
 const MODEL_CAT_LABELS = {
-	avatar: 'Avatar', accessory: 'Accessory', item: 'Item',
-	scene: 'Scene', creature: 'Creature', vehicle: 'Vehicle', other: 'Other',
+	avatar: () => ft('forge.avatar', 'Avatar'),
+	accessory: () => ft('forge.accessory', 'Accessory'),
+	item: () => ft('forge.item', 'Item'),
+	scene: () => ft('forge.scene', 'Scene'),
+	creature: () => ft('forge.creature', 'Creature'),
+	vehicle: () => ft('forge.vehicle', 'Vehicle'),
 };
 
 // ── Thumbnail fallback chain ──────────────────────────────────────────────────
@@ -296,15 +304,13 @@ const els = {
 	refresh: document.getElementById('showcase-refresh'),
 };
 
-// "3m ago" / "2h ago" / "5d ago": compact, no library.
+// "3 min. ago" / "vor 3 Std.": compact, in the reader's language.
 function timeAgo(iso) {
 	const t = Date.parse(iso);
 	if (!Number.isFinite(t)) return '';
 	const s = Math.max(0, (Date.now() - t) / 1000);
-	if (s < 60) return 'just now';
-	if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-	if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-	return `${Math.floor(s / 86400)}d ago`;
+	if (s < 60) return ft('forge.ui.showcase_just_now', 'just now');
+	return formatTimeAgo(s);
 }
 
 // Upvote pill: chevron + live count, filled when the caller has voted. The
@@ -330,10 +336,19 @@ function buildVoteButton(c) {
 
 function applyVoteA11y(btn, voted, count) {
 	btn.setAttribute('aria-pressed', voted ? 'true' : 'false');
-	btn.title = voted ? 'Remove your vote' : 'Upvote this model';
+	btn.title = voted
+		? ft('forge.ui.showcase_vote_remove', 'Remove your vote')
+		: ft('forge.ui.showcase_vote_add', 'Upvote this model');
 	btn.setAttribute(
 		'aria-label',
-		`${voted ? 'Remove your upvote' : 'Upvote'}: ${count} ${count === 1 ? 'vote' : 'votes'}`,
+		voted
+			? fplural(
+					'forge.ui.showcase_vote_remove_label',
+					count,
+					'Remove your upvote: {{count}} vote',
+					'Remove your upvote: {{count}} votes',
+				)
+			: fplural('forge.ui.showcase_vote_add_label', count, 'Upvote: {{count}} vote', 'Upvote: {{count}} votes'),
 	);
 }
 
@@ -381,7 +396,7 @@ async function toggleVote(c, btn) {
 		c.vote_count = Number(data.vote_count) || 0;
 	} catch {
 		setVoteState(btn, wasVoted, prevCount); // roll back the optimistic change
-		showVoteToast("Couldn't save your vote. Try again.");
+		showVoteToast(ft('forge.ui.showcase_vote_failed', "Couldn't save your vote. Try again."));
 	} finally {
 		btn.dataset.busy = '0';
 	}
@@ -459,7 +474,10 @@ function buildCard(c) {
 		prov.className = 'badge';
 		prov.style.left = '6px';
 		prov.style.right = 'auto';
-		prov.textContent = [ENGINE_LABELS[c.backend] || c.backend, c.tier].filter(Boolean).join(' · ');
+		const engine = ENGINE_LABELS[c.backend];
+		prov.textContent = [typeof engine === 'function' ? engine() : engine || c.backend, c.tier]
+			.filter(Boolean)
+			.join(' · ');
 		card.appendChild(prov);
 	}
 
@@ -467,14 +485,14 @@ function buildCard(c) {
 	if (Number(c.views_used) > 1) {
 		const mv = document.createElement('span');
 		mv.className = 'badge';
-		mv.textContent = `${c.views_used}×`;
-		mv.title = `${c.views_used} reference views`;
+		mv.textContent = `${formatNumber(c.views_used)}×`;
+		mv.title = fplural('forge.ui.ref_views', Number(c.views_used), '{{count}} reference view', '{{count}} reference views');
 		card.appendChild(mv);
 	}
 
 	const meta = document.createElement('span');
 	meta.className = 'meta';
-	meta.textContent = c.prompt || 'Untitled';
+	meta.textContent = c.prompt || ft('forge.ui.showcase_untitled', 'Untitled');
 	card.appendChild(meta);
 
 	const foot = document.createElement('div');
@@ -487,12 +505,12 @@ function buildCard(c) {
 
 	// Model category badge: shows what type of 3D model was forged.
 	const cat = c.model_category || 'other';
-	const catLabel = MODEL_CAT_LABELS[cat] || cat;
+	const catLabel = MODEL_CAT_LABELS[cat]?.() || cat;
 	if (cat !== 'other') {
 		const catBadge = document.createElement('span');
 		catBadge.className = `showcase-cat-badge model-cat-${cat}`;
 		catBadge.textContent = catLabel;
-		catBadge.title = `Model category: ${catLabel}`;
+		catBadge.title = ft('forge.ui.showcase_category', 'Model category: {{category}}', { category: catLabel });
 		foot.appendChild(catBadge);
 	}
 
@@ -505,9 +523,18 @@ function buildCard(c) {
 		pay.href = `https://solscan.io/tx/${encodeURIComponent(c.x402.tx_sig)}`;
 		pay.target = '_blank';
 		pay.rel = 'noopener noreferrer';
-		pay.textContent = c.x402.price_usdc != null ? `x402 · $${c.x402.price_usdc}` : 'x402';
-		pay.title = `Paid via x402 by ${c.x402.payer ? `${c.x402.payer.slice(0, 4)}…${c.x402.payer.slice(-4)}` : 'an agent'}. View settle transaction`;
-		pay.setAttribute('aria-label', `${pay.textContent}, paid on-chain. View settle transaction on Solscan`);
+		pay.textContent = c.x402.price_usdc != null ? `x402 · ${formatUsd(c.x402.price_usdc)}` : 'x402';
+		pay.title = c.x402.payer
+			? ft('forge.ui.showcase_x402_by', 'Paid via x402 by {{payer}}. View settle transaction', {
+					payer: `${c.x402.payer.slice(0, 4)}…${c.x402.payer.slice(-4)}`,
+				})
+			: ft('forge.ui.showcase_x402_by_agent', 'Paid via x402 by an agent. View settle transaction');
+		pay.setAttribute(
+			'aria-label',
+			ft('forge.ui.showcase_x402_label', '{{badge}}, paid on-chain. View settle transaction on Solscan', {
+				badge: pay.textContent,
+			}),
+		);
 		pay.addEventListener('click', (e) => e.stopPropagation());
 		foot.appendChild(pay);
 	}
@@ -525,8 +552,8 @@ function buildCard(c) {
 		const page = document.createElement('a');
 		page.className = 'showcase-remix';
 		page.href = `/m/${encodeURIComponent(c.id)}`;
-		page.textContent = 'Details';
-		page.title = 'Open the model page: stats, comments, likes';
+		page.textContent = ft('forge.ui.showcase_details', 'Details');
+		page.title = ft('forge.ui.showcase_details_title', 'Open the model page: stats, comments, likes');
 		page.addEventListener('click', (e) => e.stopPropagation());
 		actions.appendChild(page);
 	}
@@ -536,9 +563,9 @@ function buildCard(c) {
 		const remix = document.createElement('button');
 		remix.type = 'button';
 		remix.className = 'showcase-remix';
-		remix.textContent = 'Remix';
-		remix.title = 'Copy this prompt into the composer';
-		remix.setAttribute('aria-label', `Remix prompt: ${c.prompt}`);
+		remix.textContent = ft('forge.ui.showcase_remix', 'Remix');
+		remix.title = ft('forge.ui.showcase_remix_title', 'Copy this prompt into the composer');
+		remix.setAttribute('aria-label', ft('forge.ui.showcase_remix_label', 'Remix prompt: {{prompt}}', { prompt: c.prompt }));
 		remix.addEventListener('click', (e) => {
 			e.stopPropagation();
 			remixPrompt(c.prompt);
@@ -555,7 +582,12 @@ function buildCard(c) {
 	const openBtn = document.createElement('button');
 	openBtn.type = 'button';
 	openBtn.className = 'showcase-open';
-	openBtn.setAttribute('aria-label', `Open in viewer: ${c.prompt || 'forged model'}`);
+	openBtn.setAttribute(
+		'aria-label',
+		c.prompt
+			? ft('forge.ui.showcase_open_label', 'Open in viewer: {{prompt}}', { prompt: c.prompt })
+			: ft('forge.ui.showcase_open_untitled', 'Open in viewer: forged model'),
+	);
 	openBtn.addEventListener('click', open);
 	card.appendChild(openBtn);
 
@@ -649,7 +681,7 @@ function showRemixToast() {
 	dot.className = 'toast-dot';
 	dot.setAttribute('aria-hidden', 'true');
 	toast.appendChild(dot);
-	toast.appendChild(document.createTextNode('Prompt loaded. Edit it and Generate.'));
+	toast.appendChild(document.createTextNode(ft('forge.ui.showcase_remix_toast', 'Prompt loaded. Edit it and Generate.')));
 	document.body.appendChild(toast);
 	setTimeout(() => toast.classList.add('fade-out'), 2400);
 	setTimeout(() => toast.remove(), 2800);
@@ -658,6 +690,8 @@ function showRemixToast() {
 async function loadShowcase() {
 	if (!els.section || !els.grid) return;
 
+	// A language switch while this fetch is out must not paint the previous feed.
+	lastView = null;
 	els.grid.setAttribute('aria-busy', 'true');
 	els.grid.innerHTML = skeletonHTML(4, 'card');
 	els.section.classList.remove('is-hidden');
@@ -678,14 +712,28 @@ async function loadShowcase() {
 		ok = res.ok;
 		data = await res.json().catch(() => ({}));
 	} catch {
-		showShowcaseError('Check your connection and retry. Generating your own model is unaffected.');
+		showShowcaseError(
+			ft('forge.ui.showcase_offline', 'Check your connection and retry. Generating your own model is unaffected.'),
+		);
 		return;
 	}
 
 	els.grid.removeAttribute('aria-busy');
-	const view = showcaseView({ ok, data, sort: currentSort });
+	renderView(showcaseView({ ok, data, sort: currentSort }));
+}
+
+// The last feed answer, so a language switch rewrites the strip without a refetch.
+let lastView = null;
+
+function renderView(view) {
+	lastView = view;
 	if (view.kind === 'error') {
-		showShowcaseError('The community feed is not answering right now. Retry in a moment; generating your own model is unaffected.');
+		showShowcaseError(
+			ft(
+				'forge.ui.showcase_down',
+				'The community feed is not answering right now. Retry in a moment; generating your own model is unaffected.',
+			),
+		);
 		return;
 	}
 	if (view.kind === 'hidden') {
@@ -698,12 +746,16 @@ async function loadShowcase() {
 	if (view.kind === 'empty-top') {
 		// Keep the strip and its toggle so the visitor can get back to Fresh.
 		els.grid.innerHTML = emptyStateHTML({
-			title: 'No votes yet this week',
-			body: 'Upvote a model in Fresh and it shows up here. The most-voted model is crowned every Monday.',
-			actions: [{ label: 'Browse Fresh', id: 'showcase-fresh', primary: true }],
+			title: ft('forge.ui.showcase_top_empty_title', 'No votes yet this week'),
+			body: ft(
+				'forge.ui.showcase_top_empty_body',
+				'Upvote a model in Fresh and it shows up here. The most-voted model is crowned every Monday.',
+			),
+			actions: [{ label: ft('forge.ui.showcase_browse_fresh', 'Browse Fresh'), id: 'showcase-fresh', primary: true }],
 		});
 		els.grid.querySelector('[data-sk-action="showcase-fresh"]')?.addEventListener('click', () => setSort('fresh'));
-		if (els.count) els.count.textContent = '0 votes this week';
+		if (els.count)
+			els.count.textContent = fplural('forge.ui.showcase_votes_week', 0, '{{count}} vote this week', '{{count}} votes this week');
 		return;
 	}
 	const creations = view.creations;
@@ -713,16 +765,21 @@ async function loadShowcase() {
 		const totalVotes = creations.reduce((n, c) => n + (Number(c.vote_count) || 0), 0);
 		els.count.textContent =
 			currentSort === 'top' && totalVotes > 0
-				? `${totalVotes} ${totalVotes === 1 ? 'vote' : 'votes'} this week`
-				: `${creations.length} recent`;
+				? fplural('forge.ui.showcase_votes_week', totalVotes, '{{count}} vote this week', '{{count}} votes this week')
+				: fplural('forge.ui.showcase_recent', creations.length, '{{count}} recent', '{{count}} recent');
 	}
 }
 
 function showShowcaseError(body) {
+	lastView = null;
 	els.grid.removeAttribute('aria-busy');
-	els.grid.innerHTML = errorStateHTML({ title: "Couldn't load the community feed", body });
+	els.grid.innerHTML = errorStateHTML({
+		title: ft('forge.ui.showcase_error_title', "Couldn't load the community feed"),
+		body,
+		actions: [{ label: ft('forge.ui.slot_retry', 'Retry'), id: 'showcase-retry', primary: true }],
+	});
 	if (els.count) els.count.textContent = '';
-	els.grid.querySelector('[data-sk-retry]')?.addEventListener('click', loadShowcase);
+	els.grid.querySelector('[data-sk-action="showcase-retry"]')?.addEventListener('click', loadShowcase);
 }
 
 // Swap the section sub-copy to match the active sort so the strip reads as one
@@ -730,13 +787,34 @@ function showShowcaseError(body) {
 function updateShowcaseCopy() {
 	const sub = document.querySelector('#showcase .showcase-sub');
 	if (!sub) return;
-	if (currentSort === 'top') {
-		sub.innerHTML =
-			'The most-voted models this week. <strong>Upvote</strong> your favorites; the weekly winner is crowned every Monday.';
-	} else {
-		sub.innerHTML =
-			'What other people just forged. Open one in the viewer, <strong>Remix</strong> its prompt, or <strong>upvote</strong> the best.';
-	}
+	// The markup's own key describes the page before this script runs. Once the
+	// script owns the line it writes it in the reader's language itself, so the
+	// runtime's catalog pass must not put the markup's sentence back.
+	sub.removeAttribute('data-i18n-html');
+	sub.innerHTML =
+		currentSort === 'top'
+			? ft(
+					'forge.ui.showcase_sub_top',
+					'The most-voted models this week. <strong>Upvote</strong> your favorites; the weekly winner is crowned every Monday.',
+				)
+			: ft(
+					'forge.ui.showcase_sub_fresh',
+					'What other people just forged. Open one in the viewer, <strong>Remix</strong> its prompt, or <strong>upvote</strong> the best.',
+				);
+}
+
+const SORT_LABELS = {
+	fresh: () => ft('forge.ui.showcase_sort_fresh', 'Fresh'),
+	top: () => ft('forge.ui.showcase_sort_top', 'Top this week'),
+};
+
+function labelSortToggle() {
+	const nav = document.querySelector('#showcase .showcase-sort');
+	if (!nav) return;
+	nav.setAttribute('aria-label', ft('forge.ui.showcase_sort_label', 'Sort community models'));
+	nav.querySelectorAll('.showcase-sort-btn').forEach((b) => {
+		b.textContent = SORT_LABELS[b.dataset.sort]?.() || b.textContent;
+	});
 }
 
 // Build the Fresh / Top toggle from JS and mount it in the section header. Done
@@ -749,23 +827,19 @@ function mountSortToggle() {
 	const nav = document.createElement('div');
 	nav.className = 'showcase-sort';
 	nav.setAttribute('role', 'tablist');
-	nav.setAttribute('aria-label', 'Sort community models');
-	for (const [sort, label] of [
-		['fresh', 'Fresh'],
-		['top', 'Top this week'],
-	]) {
+	for (const sort of Object.keys(SORT_LABELS)) {
 		const b = document.createElement('button');
 		b.type = 'button';
 		b.className = 'showcase-sort-btn' + (sort === currentSort ? ' is-active' : '');
 		b.dataset.sort = sort;
 		b.setAttribute('role', 'tab');
 		b.setAttribute('aria-selected', sort === currentSort ? 'true' : 'false');
-		b.textContent = label;
 		b.addEventListener('click', () => setSort(sort));
 		nav.appendChild(b);
 	}
 	// Lead the header controls (before "View all").
 	headRight.prepend(nav);
+	labelSortToggle();
 }
 
 // Switch Fresh / Top, from the toggle or from the empty Top state's button.
@@ -784,3 +858,10 @@ els.refresh?.addEventListener('click', loadShowcase);
 
 mountSortToggle();
 loadShowcase();
+
+// The catalog lands after this module runs, and the reader can switch language
+// at any time: every line this script wrote is written again from the same feed.
+onLocaleChange(() => {
+	labelSortToggle();
+	if (lastView) renderView(lastView);
+});

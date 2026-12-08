@@ -18,7 +18,7 @@
 //      blank.
 
 import { describe, it, expect, afterEach } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
@@ -58,7 +58,14 @@ function markupKeys(source) {
 
 // Every Forge module that renders copy through the bridge. A module joins
 // this list the moment it imports src/forge-i18n.js.
-const BRIDGED_MODULES = ['src/forge.js', 'src/forge-wait.js', 'src/forge-viewer/viewer-guard.js', 'src/forge-viewer/viewer-controls.js'];
+const BRIDGED_MODULES = [
+	'src/forge.js',
+	'src/forge-wait.js',
+	'src/forge-viewer/viewer-guard.js',
+	'src/forge-viewer/viewer-controls.js',
+	'src/forge-errors.js',
+	'src/forge-showcase.js',
+];
 
 // t('forge.x', 'English', ...) and plural('forge.x', n, 'one', 'other', ...).
 // The English argument may be a single-quoted, double-quoted or backtick
@@ -357,8 +364,12 @@ function bareEnglish(source) {
 	return misses;
 }
 
+// Modules with no bare English left. A module joins this list when its
+// ceiling below reaches 0.
+const FULLY_BRIDGED = ['src/forge.js', 'src/forge-errors.js', 'src/forge-showcase.js'];
+
 describe('Forge scripts write no copy around the bridge', () => {
-	it.each(['src/forge.js', 'src/forge-errors.js'])('%s sends every user-visible string through ft() or fplural()', (rel) => {
+	it.each(FULLY_BRIDGED)('%s sends every user-visible string through ft() or fplural()', (rel) => {
 		expect(bareEnglish(read(rel))).toEqual([]);
 	});
 
@@ -557,54 +568,153 @@ describe('Forge error copy reads in the reader language', () => {
 	});
 });
 
-// The modules Forge loads still write copy around the bridge (measured
-// 2026-12-08 with the scanner above). Each count may only go down: a new bare
-// English string in any of them fails here. Lower the number when you wire a
-// module, and move it to the zero list above once it reaches 0.
+// /forge loads 156 modules from src/ (its <script src="/src/..."> entries and
+// everything they import, statically or on demand). Measured on 2026-12-08 with
+// the scanner above, 104 of them still write copy around the bridge, 1,429
+// strings in all (a few are scanner false positives: a prompt sent to an
+// engine, a log line). Each count may only go down: a new bare English string
+// in any of them fails here. Wire a module, lower its number, and move it to
+// FULLY_BRIDGED once it reaches 0. A string that must stay English carries an
+// `i18n-exempt: <reason>` comment.
 const BARE_ENGLISH_CEILING = {
 	'src/forge-timeline.js': 61,
+	'src/forge-openusd.js': 56,
+	'src/forge-pay.js': 52,
 	'src/forge-prompt-gen.js': 51,
 	'src/forge-throttle.js': 44,
+	'src/hero-clip-panel.js': 43,
+	'src/shared/error-messages.js': 41,
+	'src/microsoft-graph/onedrive-core.js': 40,
+	'src/forge-gameready.js': 38,
 	'src/modly-local.js': 34,
+	'src/forge-reel.js': 33,
+	'src/forge-onedrive.js': 33,
+	'src/forge-minecraft.js': 32,
+	'src/slicer-handoff.js': 31,
+	'src/mesh-ops/panel.js': 31,
 	'src/forge-compare.js': 29,
+	'src/forge-optimize.js': 27,
+	'src/shared/grok-ask.js': 26,
+	'src/craftcloud-print.js': 26,
+	'src/shared/iterate-versions.js': 24,
 	'src/forge-modly.js': 21,
+	'src/forge-segment.js': 21,
+	'src/forge-rig.js': 20,
 	'src/three-access.js': 19,
+	'src/ar-links.js': 19,
+	'src/forge-export.js': 19,
+	'src/shared/material-restyle-client.js': 18,
+	'src/shared/forge-tips.js': 17,
+	'src/forge-stylize.js': 17,
+	'src/forge-photo-prep/review.js': 16,
+	'src/forge-photo-prep/core.js': 16,
+	'src/forge-materials.js': 16,
+	'src/forge-enhance.js': 15,
 	'src/three-lock.js': 15,
-	'src/forge-line-wait.js': 15,
 	'src/forge-eta.js': 15,
+	'src/forge-line-wait.js': 15,
+	'src/shared/forge-image-intake.js': 15,
+	'src/forge-conversational-refine.js': 15,
 	'src/shared/upload-sign-in.js': 14,
 	'src/forge-keep.js': 13,
+	'src/shared/forge-variations.js': 13,
+	'src/forge-embed-panel.js': 12,
 	'src/shared/forge-image-normalize.js': 12,
+	'src/shared/forge-dropzone.js': 12,
+	'src/forge-more-like-this.js': 12,
+	'src/shared/glb-material-restyle.js': 10,
+	'src/forge-powerpoint.js': 10,
 	'src/shared/share.js': 9,
 	'src/forge-export-files.js': 9,
+	'src/forge-enhance-request.js': 9,
+	'src/wallet.js': 9,
+	'src/forge-refine.js': 9,
+	'src/forge-ar.js': 8,
 	'src/forge-seed-field.js': 8,
+	'src/forge-embed-snippets.js': 8,
+	'src/forge-rig-status.js': 8,
+	'src/shared/restyle-instruction.js': 8,
+	'src/shared/stylize-filters.js': 8,
+	'src/forge-prompt-studio.js': 7,
+	'src/shared/forge-destinations.js': 7,
+	'src/forge-photo-prep/client.js': 7,
+	'src/shared/risk-ack.js': 7,
+	'src/forge-a11y.js': 6,
 	'src/forge-inflight.js': 6,
-	'src/forge-shared-miss.js': 5,
+	'src/token-pay.js': 6,
+	'src/shared/mesh-refine-presets.js': 6,
+	'src/forge-export-client.js': 6,
+	'src/print-regions.js': 6,
+	'src/microsoft-graph/onedrive-client.js': 6,
+	'src/forge-directed-prompt.js': 5,
 	'src/forge-region.js': 5,
+	'src/forge-shared-miss.js': 5,
+	'src/print-size-field.js': 5,
+	'src/shared/iterate-plan.js': 5,
+	'src/forge-export-core.js': 5,
+	'src/glb-canonicalize.js': 5,
 	'src/forge-studio/sketch-guard.js': 4,
-	'src/shared/state-kit.js': 3,
+	'src/shared/spl-token-program.js': 4,
+	'src/forge-rig-check.js': 4,
+	'src/readme-3d-copy.js': 4,
+	'src/shared/spec-sheet.js': 4,
 	'src/shared/model-viewer-loader.js': 3,
+	'src/shared/state-kit.js': 3,
 	'src/shared/glb-attribution.js': 3,
 	'src/forge-entry-handoff.js': 3,
+	'src/print-units.js': 3,
 	'src/shared/resilient-poll.js': 2,
-	'src/shared/byok-key-ui.js': 2,
 	'src/forge-tab-title.js': 2,
+	'src/shared/byok-key-ui.js': 2,
+	'src/forge-control-state.js': 2,
 	'src/forge-sign-in-return.js': 2,
 	'src/forge-max-mode.js': 2,
-	'src/forge-control-state.js': 2,
+	'src/forge-studio/sketch-canvas.js': 2,
+	'src/shared/forge-pay-recipients.js': 2,
+	'src/forge-hero-clip.js': 2,
+	'src/forge-tools-loader.js': 1,
 	'src/forge-wallet-lazy.js': 1,
+	'src/forge-viewer/framing.js': 1,
+	'src/ui-helpers.js': 1,
+	'src/shared/coin-format.js': 1,
+	'src/shared/model-stage.js': 1,
+	'src/mesh-ops/client.js': 1,
+	'src/mesh-ops/runner.js': 1,
+	'src/mesh-ops/core.js': 1,
 };
+
+// Relative imports: `import x from './a.js'`, `import './a.js'`,
+// `import('./a.js')` and `export ... from './a.js'`.
+const RELATIVE_IMPORT =
+	/(?:\bimport\s*(?:[^'"()]*?\bfrom\s*)?|\bimport\(\s*|\bexport\s*[^'";]*?\bfrom\s*)'(\.{1,2}\/[^']+\.js)'/g;
+
+function modulesForgeLoads() {
+	const entries = [...html.matchAll(/<script[^>]*src="\/(src\/[^"]+\.js)"/g)].map((m) => m[1]);
+	const seen = new Set();
+	const queue = [...entries];
+	while (queue.length) {
+		const rel = queue.shift();
+		if (seen.has(rel)) continue;
+		seen.add(rel);
+		for (const m of read(rel).matchAll(RELATIVE_IMPORT)) {
+			const next = path.posix.normalize(path.posix.join(path.posix.dirname(rel), m[1]));
+			if (next.startsWith('src/') && existsSync(path.join(ROOT, next))) queue.push(next);
+		}
+	}
+	return [...seen];
+}
 
 describe('Forge modules write no more bare English than they did', () => {
 	it.each(Object.entries(BARE_ENGLISH_CEILING))('%s stays at or under %i', (rel, ceiling) => {
 		expect(bareEnglish(read(rel)).length).toBeLessThanOrEqual(ceiling);
 	});
 
-	it('covers every module src/forge.js imports that still writes copy', () => {
-		const imported = [...read('src/forge.js').matchAll(/from '\.\/([^']+)'/g)].map((m) => `src/${m[1]}`);
-		const zero = new Set(['src/forge.js', 'src/forge-errors.js']);
-		const uncovered = imported.filter(
-			(rel) => !zero.has(rel) && !(rel in BARE_ENGLISH_CEILING) && bareEnglish(read(rel)).length > 0,
+	it('covers every module /forge loads that still writes copy', () => {
+		const loaded = modulesForgeLoads();
+		expect(loaded.length).toBeGreaterThan(100);
+		expect(loaded).toEqual(expect.arrayContaining(FULLY_BRIDGED));
+		const uncovered = loaded.filter(
+			(rel) => !FULLY_BRIDGED.includes(rel) && !(rel in BARE_ENGLISH_CEILING) && bareEnglish(read(rel)).length > 0,
 		);
 		expect(uncovered).toEqual([]);
 	});
