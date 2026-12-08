@@ -36,8 +36,9 @@ COPY worker_security.py gltf_meshopt.py gltf_reader.py gltf_to_usd.py physics.py
 # (skinned points compared against glTF linear blend skinning), Draco refusal,
 # the semantic classifier and the task key all run at build time, with both
 # validators, so a regression fails the image instead of reaching Cloud Run.
-COPY test_export.py /app/test_export.py
-RUN API_KEY=build-gate GCS_BUCKET=build-gate python test_export.py
+COPY test_export.py test_hull_limit.py /app/
+RUN API_KEY=build-gate GCS_BUCKET=build-gate python test_export.py \
+ && API_KEY=build-gate GCS_BUCKET=build-gate python test_hull_limit.py
 
 EXPOSE 8080
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8080", "--workers", "1"]

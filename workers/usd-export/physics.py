@@ -53,6 +53,14 @@ MAX_COACD_TRIANGLES = 60000
 # Static triangle-mesh colliders cook once and stay cheap at this size; only
 # far denser scans are clustered down first.
 MAX_STATIC_TRIANGLES = 400000
+# Physics engines cut every convex collision hull down to this many vertices
+# when they cook it: PhysX by default and Newton on import
+# (Mesh.MAX_HULL_VERTICES). A CoACD hull on a curved model can carry thousands,
+# so the hull that is simulated is smaller than the authored one (a measured
+# chair rested on its reduced hulls with the authored ones 8.55 cm under the
+# floor). Opt-in for now: capping changes the hulls, and with them the mass of
+# non-watertight models, for callers who did not ask.
+HULL_VERTEX_LIMIT = 64
 # Time constant of the hinge damping on an articulated part: a pushed door
 # slows to about a third of its speed in this many seconds.
 PART_SETTLE_S = 1.5
@@ -92,8 +100,45 @@ def _cluster_decimate(points: np.ndarray, tris: np.ndarray, target: int) -> tupl
     return new_pts, new_tris
 
 
-def decompose(points: np.ndarray, tris: np.ndarray) -> tuple[list, dict]:
-    """CoACD convex decomposition. Returns ([(verts, faces)], info)."""
+def cap_hull_vertices(verts: np.ndarray, limit: int, faces: Optional[np.ndarray] = None):
+    """The convex hull of `verts` with at most `limit` vertices, all taken from `verts`.
+
+    Qhull's TA option stops after adding that many points past the first
+    simplex, keeping the points that extend the hull most: the reduction
+    Newton applies on import, so a capped hull is the one an engine simulates.
+    A hull already within the limit is returned untouched.
+    """
+    if len(verts) <= limit:
+        if faces is None:
+            return _convex_hull(verts)
+        return verts, faces
+    from scipy.spatial import ConvexHull, QhullError
+
+    options = f"Qt TA{limit - 4}"
+    try:
+        hull = ConvexHull(verts, qhull_options=options)
+    except QhullError:
+        hull = ConvexHull(verts, qhull_options=options + " QJ")
+    used = np.unique(hull.simplices)
+    remap = np.full(len(verts), -1, dtype=np.int64)
+    remap[used] = np.arange(len(used))
+    kept = np.asarray(verts[used], dtype=np.float64)
+    tris = remap[hull.simplices]
+    # Qhull's simplices are unordered; wind each face outward from the hull centre.
+    centre = kept.mean(axis=0)
+    a, b, c = kept[tris[:, 0]], kept[tris[:, 1]], kept[tris[:, 2]]
+    inward = np.einsum("ij,ij->i", np.cross(b - a, c - a), a - centre) < 0
+    tris[inward] = tris[inward][:, [0, 2, 1]]
+    return kept, tris.astype(np.int64)
+
+
+def decompose(points: np.ndarray, tris: np.ndarray,
+              hull_vertex_limit: Optional[int] = None) -> tuple[list, dict]:
+    """CoACD convex decomposition. Returns ([(verts, faces)], info).
+
+    With `hull_vertex_limit`, every hull with more vertices is capped to it
+    (cap_hull_vertices); without it the hulls are CoACD's, unchanged.
+    """
     import coacd
 
     coacd.set_log_level("error")
@@ -113,6 +158,11 @@ def decompose(points: np.ndarray, tris: np.ndarray) -> tuple[list, dict]:
     if not hulls:
         hulls = [_convex_hull(points)]
         info["fallback"] = "single convex hull (CoACD returned no parts)"
+    if hull_vertex_limit:
+        capped = [cap_hull_vertices(hv, hull_vertex_limit, faces=hf) for hv, hf in hulls]
+        info["hull_vertex_limit"] = int(hull_vertex_limit)
+        info["hulls_capped"] = sum(1 for (hv, _), (cv, _) in zip(hulls, capped) if cv is not hv)
+        hulls = capped
     info["hulls"] = len(hulls)
     return hulls, info
 
@@ -206,7 +256,7 @@ def static_collision(points: np.ndarray, tris: np.ndarray) -> tuple[np.ndarray, 
 
 
 def author_physics(stage: Usd.Stage, root_path: Sdf.Path, points: np.ndarray, tris: np.ndarray,
-                   cls, *, kinematic: bool, parts=()) -> dict:
+                   cls, *, kinematic: bool, parts=(), hull_vertex_limit: Optional[int] = None) -> dict:
     """Write collision, physics material, and for moving bodies a rigid body and mass. Returns the metadata record."""
     col_path = root_path.AppendChild("Collisions")
     UsdGeom.Xform.Define(stage, col_path)
@@ -224,7 +274,7 @@ def author_physics(stage: Usd.Stage, root_path: Sdf.Path, points: np.ndarray, tr
         static_path = col_path.AppendChild("Mesh")
         _author_collider(stage, static_path, sv, sf, UsdPhysics.Tokens.none, phys_mat)
     else:
-        hulls, deco = decompose(points, tris)
+        hulls, deco = decompose(points, tris, hull_vertex_limit=hull_vertex_limit)
         deco = {"method": "convex decomposition", **deco, "approximation": "convexHull"}
         for i, (hv, hf) in enumerate(hulls):
             _author_collider(stage, col_path.AppendChild(f"Hull_{i:02d}"), hv, hf, UsdPhysics.Tokens.convexHull, phys_mat)

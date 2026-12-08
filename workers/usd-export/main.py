@@ -105,6 +105,9 @@ class ExportRequest(BaseModel):
     size_m: Optional[float] = Field(None, gt=0.01, le=500)
     density_kg_m3: Optional[float] = Field(None, gt=1, le=25000)
     creation_id: Optional[str] = Field(None, max_length=128)
+    # Opt-in: cap each convex collision hull at this many vertices (64 is the
+    # limit physics engines cook to). Absent, the export is exactly as before.
+    hull_vertex_limit: Optional[int] = Field(None, ge=8, le=255)
 
     @field_validator("glb_url")
     @classmethod
@@ -115,7 +118,9 @@ class ExportRequest(BaseModel):
         return v
 
     def options_key(self) -> dict:
-        return self.model_dump(exclude={"creation_id"})
+        # The limit joins the key only when set, so every existing request keeps its task id.
+        exclude = {"creation_id"} | ({"hull_vertex_limit"} if self.hull_vertex_limit is None else set())
+        return self.model_dump(exclude=exclude)
 
 
 def task_key(req: ExportRequest) -> str:
@@ -212,6 +217,7 @@ def _run_export(key: str, req: ExportRequest, record: dict) -> None:
         report = export_glb(glb, str(work / "out"), ExportOptions(
             prompt=req.prompt, category=req.category, label=req.label, size_m=req.size_m,
             density_kg_m3=req.density_kg_m3, source_url=req.glb_url, creation_id=req.creation_id,
+            hull_vertex_limit=req.hull_vertex_limit,
         ), on_stage=stage)
         summary = _summary(report)
         if not report["validation"]["passed"]:

@@ -53,6 +53,7 @@ class ExportOptions:
     creation_id: Optional[str] = None
     physics: bool = True
     validate: bool = True
+    hull_vertex_limit: Optional[int] = None  # cap each convex hull (physics.HULL_VERTEX_LIMIT); off by default
 
 
 def _scale_policy(cls, rigged: bool, opts: ExportOptions, record: dict):
@@ -132,7 +133,7 @@ def export_glb(glb: bytes, out_dir: str, opts: ExportOptions,
         stage_cb("physics")
         phys_record = physics.author_physics(stage, result.root_path, result.collision_points,
                                              result.collision_tris, cls, kinematic=result.rigged,
-                                             parts=result.parts)
+                                             parts=result.parts, hull_vertex_limit=opts.hull_vertex_limit)
 
     for rel, data in result.textures.items():
         path = os.path.join(out_dir, rel)
@@ -225,6 +226,8 @@ def main(argv=None):
     ap.add_argument("--size-m", type=float)
     ap.add_argument("--density", type=float)
     ap.add_argument("--no-validate", action="store_true")
+    ap.add_argument("--hull-vertex-limit", type=int,
+                    help="cap each convex collision hull at this many vertices (64 is what engines simulate)")
     args = ap.parse_args(argv)
     with open(args.glb, "rb") as fh:
         glb = fh.read()
@@ -235,7 +238,8 @@ def main(argv=None):
     try:
         out = export_glb(glb, args.out_dir, ExportOptions(
             prompt=args.prompt, category=args.category, label=args.label, size_m=args.size_m,
-            density_kg_m3=args.density, source_url=os.path.abspath(args.glb), validate=not args.no_validate))
+            density_kg_m3=args.density, source_url=os.path.abspath(args.glb), validate=not args.no_validate,
+            hull_vertex_limit=args.hull_vertex_limit))
     except InputFormatError as exc:
         print(f"input error: {exc}", file=sys.stderr)
         return 2

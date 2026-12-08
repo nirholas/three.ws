@@ -51,7 +51,7 @@ All routes except `/health` need `Authorization: Bearer $API_KEY`.
 
 ```
 POST /export
-  { glb_url, prompt?, category?, label?, size_m?, density_kg_m3?, creation_id? }
+  { glb_url, prompt?, category?, label?, size_m?, density_kg_m3?, creation_id?, hull_vertex_limit? }
   -> 202 task record   (200 with the finished record on a cache hit)
 
 GET /tasks/{task_id}
@@ -66,6 +66,16 @@ Stages, in order: `fetching`, `converting`, `physics`, `packaging`,
 version, and the record lives in GCS at `usd/<task_id>/status.json`, so a
 repeat request is a cache hit and any instance can answer a poll. Output files
 are public under `https://storage.googleapis.com/$GCS_BUCKET/usd/<task_id>/`.
+
+`hull_vertex_limit` (8 to 255, off unless sent) caps every convex collision
+hull at that many vertices. Physics engines cut hulls to 64 vertices when they
+cook them (PhysX by default, Newton on import), and CoACD hulls on curved models
+carry hundreds or thousands, so without the cap the simulated hull is smaller
+than the authored one: a chair export rested on its reduced hulls with the
+authored ones 8.55 cm under the floor. Send 64 to get hulls the engines keep as
+written; the report's `physics.collision` then records `hull_vertex_limit` and
+`hulls_capped`. A request without it keeps its task id and its output byte for
+byte. Measured effect: [the simulation evaluation](../../docs/nvidia/evals/simready-physics-2026-12-08.md).
 
 The platform calls this worker through
 [`api/forge/export-usd.js`](../../api/forge/export-usd.js), which resolves a
@@ -94,6 +104,7 @@ browser.
 | `validate.py` | UsdValidation and omniverse-asset-validator runs |
 | `gltf_meshopt.py`, `worker_security.py` | vendored shared modules (`npm run check:vendored`) |
 | `test_export.py` | build-time gate (runs in the Dockerfile) |
+| `test_hull_limit.py` | build-time gate for the opt-in hull vertex limit (runs in the Dockerfile) |
 | `bench.py` | export real Forge creations, locally or through the deployed service |
 | `drop_test.py` | physics drop test in Newton (not shipped in the image) |
 | `hinge_test.py` | door hinge test in Newton: close, open, kick and coast every articulated part (not shipped in the image) |
@@ -103,7 +114,8 @@ browser.
 ## Test
 
 ```
-python test_export.py                       # 19 tests, both validators
+python test_export.py                       # 20 tests, both validators
+python test_hull_limit.py                   # the opt-in hull vertex limit, 8 tests
 python test_preview.py                      # preview renderer, needs matplotlib
 USD_EXPORT_KEY=... python bench.py --worker https://usd-export-service-lp642k3kpa-uc.a.run.app \
   --json ../../docs/openusd-export/bench-results.json
