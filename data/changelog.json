@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "Forge-Off shows a withdrawn winner cleanly and documents every rule of a themed event",
+			"summary": "When a crowned Forge-Off model is later deleted, made private or stopped by the content check, its board now says \"Winner withdrawn\" with the label and title laid out on their own lines, instead of running the two together. The Forge-Off guide now walks through an event's whole life (upcoming, open, each day closing at midnight UTC, crowned within the hour, ended, archived) and lists the contest rules exactly as the boards apply them: only votes cast before a board closes count, a vote from the model's own browser does not count, at most three votes from one network count toward an entry, ties go to the earliest entry, and a crown is permanent.",
+			"tags": ["fix", "docs"],
+			"link": "/forge-off"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "Forge's health page counts a place in the waiting line as a place, not a failed request",
 			"summary": "When the image step is busy, Forge gives you a numbered place in its waiting line and starts your model when your turn comes. The health and statistics pages used to count that place as a failed request, so on a busy day they reported a much worse success rate than people actually got, and listed the waiting line as the top cause of failure. A place is now counted on its own (queued_places in /api/forge?health=1 and /api/nvidia/stats), the turn that follows is counted once, as the request it really is, and only someone who leaves the line (Cancel) or whose place lapses after the page closed counts as an ending. A full line, which turns someone away, still counts as one. Older counts already stored are read the same corrected way.",
 			"tags": [
