@@ -36,7 +36,7 @@
 // the three rejection scans takes about half an hour.
 
 import { randomBytes } from 'node:crypto';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { existsSync, truncateSync, writeFileSync, mkdirSync, closeSync, openSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
@@ -205,10 +205,12 @@ async function startLocalApi() {
 	// developer VM that identity's scopes exclude storage, so every fallback write,
 	// delete and the deletion check would 403. Sign them as the operator (gcloud) instead.
 	if (process.env.STORAGE_FALLBACK_BUCKET && !process.env.K_SERVICE) {
-		const r = spawnSync('gcloud', ['auth', 'print-access-token'], { encoding: 'utf8' });
-		if (r.status !== 0) fail(`gcloud auth print-access-token failed (${(r.stderr || '').trim().split('\n').pop()}): run gcloud auth login, or set CLOUDSDK_CORE_ACCOUNT to an account that can read the fallback bucket`);
-		const { useOperatorAccessToken } = await import('../api/_lib/gcp-auth.js');
-		useOperatorAccessToken(r.stdout);
+		const { useGcloudOperatorToken } = await import('./lib/operator-gcp-token.mjs');
+		try {
+			useGcloudOperatorToken();
+		} catch (err) {
+			fail(err.message);
+		}
 	}
 	// The API writes absolute links to its own pages and proxies (a private avatar's
 	// GLB is <PUBLIC_BASE_URL>/api/avatars/:id/glb); point them at this run's origin,

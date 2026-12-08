@@ -48,21 +48,60 @@ function rememberToken(token, expiresInSeconds, now = Date.now()) {
 }
 
 /**
- * Operator CLIs only: serve `token` (from `gcloud auth print-access-token`) in
- * place of a minted one until it nears expiry. On a GCE developer VM the
- * metadata server answers first with a token limited to the VM's scopes, so a
- * local script writing to GCS would otherwise get 403 "Provided scope(s) are
- * not authorized". Deliberately not readable from an env var: nothing on Cloud
- * Run can pick it up.
+ * Operator CLIs only: serve the operator's own gcloud token in place of a minted
+ * one. On a GCE developer VM the metadata server answers first with a token
+ * limited to the VM's scopes, so a local script writing to GCS would otherwise
+ * get 403 "Provided scope(s) are not authorized". Deliberately not readable from
+ * an env var: nothing on Cloud Run can pick it up.
+ *
+ * `source` is either the token itself (good for `expiresInSeconds`, for a short
+ * script) or a function, sync or async, returning a token or
+ * `{ token, expiresInSeconds }`. Report the real remaining lifetime when it is
+ * known: `gcloud auth print-access-token` returns gcloud's cached token, which
+ * may have minutes left, not a fresh hour (scripts/lib/operator-gcp-token.mjs
+ * asks Google's tokeninfo). A function is first asked on the next
+ * getGcpAccessToken() and again whenever the cached token nears expiry, so a
+ * long run keeps the operator identity. Once a source is set, a failed refresh
+ * serves the cached token while it lasts and then throws: it never falls back
+ * to the metadata server's identity, which answers 401/403 mid-run.
  */
-export function useOperatorAccessToken(token, expiresInSeconds = 3599) {
-	const value = String(token ?? '').trim();
-	if (!value) throw new Error('useOperatorAccessToken needs a non-empty access token');
-	return rememberToken(value, expiresInSeconds);
+export function useOperatorAccessToken(source, expiresInSeconds = 3599) {
+	if (typeof source === 'function') {
+		_operatorSource = { fn: source, ttl: expiresInSeconds };
+		_tokenCache.token = null;
+		_tokenCache.refreshAt = 0;
+		_tokenCache.expiresAt = 0;
+		return;
+	}
+	_operatorSource = null;
+	return rememberToken(operatorToken(source), expiresInSeconds);
+}
+
+let _operatorSource = null;
+
+function operatorToken(value) {
+	const token = String(value ?? '').trim();
+	if (!token) throw new Error('useOperatorAccessToken needs a non-empty access token');
+	return token;
+}
+
+async function refreshOperatorToken() {
+	try {
+		const got = await _operatorSource.fn();
+		const ttl = got && typeof got === 'object' ? Number(got.expiresInSeconds) || _operatorSource.ttl : _operatorSource.ttl;
+		return rememberToken(operatorToken(got && typeof got === 'object' ? got.token : got), ttl);
+	} catch (err) {
+		if (_tokenCache.token && Date.now() < _tokenCache.expiresAt) {
+			console.warn(`[gcp-auth] operator token refresh failed (${err?.message || err}); serving the cached token`);
+			return _tokenCache.token;
+		}
+		throw err;
+	}
 }
 
 /** Test hook: forget the cached token. */
 export function _resetGcpTokenCache() {
+	_operatorSource = null;
 	_tokenCache.token = null;
 	_tokenCache.refreshAt = 0;
 	_tokenCache.expiresAt = 0;
@@ -113,6 +152,7 @@ export async function getGcpAccessToken() {
 	if (_tokenCache.token && now < _tokenCache.refreshAt) {
 		return _tokenCache.token;
 	}
+	if (_operatorSource) return refreshOperatorToken();
 	try {
 		return await _mintToken(now);
 	} catch (err) {

@@ -31,7 +31,6 @@
 // Exit codes: 0 every scene done (or the dry run listed them); 1 at least one
 // scene failed to rebuild, upload or verify; 2 usage error.
 
-import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { SERVICE, loadCloudRunEnv } from './lib/cloud-run-env.mjs';
 
@@ -83,10 +82,12 @@ if (opts.apply && !objectStorageConfigured()) usage('object storage is not confi
 // Off Cloud Run, sign those writes as the operator (gcloud) rather than as this
 // machine's metadata identity, whose scopes do not include storage writes.
 if (opts.apply && process.env.STORAGE_FALLBACK_BUCKET && !process.env.K_SERVICE) {
-	const { useOperatorAccessToken } = await import('../api/_lib/gcp-auth.js');
-	const r = spawnSync('gcloud', ['auth', 'print-access-token'], { encoding: 'utf8' });
-	if (r.status !== 0) usage(`gcloud auth print-access-token failed (${(r.stderr || '').trim().split('\n').pop()}); run gcloud auth login or set CLOUDSDK_CORE_ACCOUNT`);
-	useOperatorAccessToken(r.stdout);
+	const { useGcloudOperatorToken } = await import('./lib/operator-gcp-token.mjs');
+	try {
+		useGcloudOperatorToken();
+	} catch (err) {
+		usage(err.message);
+	}
 }
 
 const rows = opts.ids.length

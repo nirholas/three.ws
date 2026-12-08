@@ -34,7 +34,6 @@
 
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
 import { dirname, resolve, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SERVICE, loadCloudRunEnv } from './lib/cloud-run-env.mjs';
@@ -141,10 +140,12 @@ async function storage() {
 	// Run, sign those writes as the operator (gcloud) rather than as this machine's metadata
 	// identity, whose scopes do not include storage writes.
 	if (!operatorToken && process.env.STORAGE_FALLBACK_BUCKET && !process.env.K_SERVICE) {
-		const { useOperatorAccessToken } = await import('../api/_lib/gcp-auth.js');
-		const r = spawnSync('gcloud', ['auth', 'print-access-token'], { encoding: 'utf8' });
-		if (r.status !== 0) fail(`gcloud auth print-access-token failed (${(r.stderr || '').trim().split('\n').pop()}); run gcloud auth login or set CLOUDSDK_CORE_ACCOUNT`);
-		useOperatorAccessToken(r.stdout);
+		const { useGcloudOperatorToken } = await import('./lib/operator-gcp-token.mjs');
+		try {
+			useGcloudOperatorToken();
+		} catch (err) {
+			fail(err.message);
+		}
 		operatorToken = true;
 	}
 	return r2;
