@@ -71,6 +71,8 @@ import {
 	lintLocale,
 	markupDrift,
 	mirrorForwardArrows,
+	loadVerbatimKeys,
+	splitVerbatim,
 } from './lib/i18n-shared.mjs';
 import { gateBatch, translateWithRequeue, backoffDelay, runWithResume } from './lib/i18n-quality.mjs';
 import {
@@ -1039,9 +1041,20 @@ async function translateAndGate(code, langName, keys, { fallback = false } = {})
 
 async function translateLocale(code) {
 	const langName = promptLanguageName(code, cfg.localeNames?.[code]);
-	const existing = readJSON(localePath(code), {}) || {};
-	const todo = flag('force') ? Object.keys(flatten(source)) : missingKeys(source, existing);
+	let existing = readJSON(localePath(code), {}) || {};
+	const wanted = flag('force') ? Object.keys(flatten(source)) : missingKeys(source, existing);
+	// Keys that are correctly English in every language (data/i18n-verbatim-keys.json)
+	// are copied, never sent: the gate would reject a model's unchanged reply.
+	const { copied: verbatimFlat, rest: todo } = splitVerbatim(wanted, flatten(source), loadVerbatimKeys());
+	const verbatimCount = Object.keys(verbatimFlat).length;
 
+	if (verbatimCount && !flag('dry-run')) {
+		persist(code, existing, verbatimFlat);
+		existing = readJSON(localePath(code), {}) || {};
+	}
+	if (verbatimCount) {
+		console.log(`• ${code}: ${verbatimCount} verbatim key(s) ${flag('dry-run') ? 'would be copied' : 'copied'} from English`);
+	}
 	if (!todo.length) {
 		console.log(`• ${code}: up to date`);
 		return { code, translated: 0, rejected: 0 };

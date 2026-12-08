@@ -1,0 +1,13 @@
+{
+	"_doc": "Locale keys whose correct value is the English source in every language. scripts/i18n-translate.mjs copies these from public/locales/en.json instead of asking a model, because its quality gate rejects a value returned unchanged. Every entry needs a reason. Identifier-only values (domains, paths, filenames, package and env names, addresses) need no entry: the gate's echo rule already ignores them. See docs/i18n.md.",
+	"keys": {
+		"forge.meshy_tripo_rodin_stability_replicate": "A list of five third-party 3D generation vendors; brand names are written the same in every language.",
+		"forge.xiang_et_al_structured_3d_latents_for": "Bibliographic citation of the TRELLIS paper; a cited work keeps its original authors, title and venue.",
+		"atomic.plan_instructions_placeholder": "Example JSON shown as an input placeholder; its field names are code the user types and must match the API exactly.",
+		"demo_avatar_os_studio.source_characterstudio_type_export_glb_array": "A JavaScript object literal from the studio's postMessage protocol; field names and values are code.",
+		"docs_widgets.oembed_wordpress_ghost_notion": "A protocol name followed by three product names; none of them is translated.",
+		"launch_week.claude_gpt_groq_openrouter": "Four AI model and provider names; brand names are written the same in every language.",
+		"launch_week.vogue_magazine_photo_vogue": "The name of a magazine and its photo section, linking to the announcement; a publication's name is not translated.",
+		"next_index.15kb_shadow_dom_cors": "A size and two web platform terms styled as an all-caps tech badge; developers read Shadow DOM and CORS in English everywhere."
+	}
+}

@@ -136,6 +136,13 @@ export function lengthSane(source, out, code) {
 // many are identical across languages ("OK", "Email", "API"), and so is code:
 // when the original source is passed, words inside <code>/<pre> blocks, tags,
 // entities and URLs do not count, since a code sample must come back unchanged.
+// Nor do identifiers, which are the same in every language: a domain or path
+// (github.com/nirholas/three.ws, /api/scenes/my-lobby, .well-known/mcp.json),
+// a filename or package (three-ws-mark.png, @three-ws/avatar), an env or
+// snake_case name (AGENT_TRADE_PRICE_SOL), a query string, a long kebab id, a
+// base58 address or hash. The 2026-12-08 Malay run showed the cost of counting
+// them: every such value was rejected three rounds running and the key stayed
+// missing in every catalog.
 function proseWords(text) {
 	return (
 		String(text ?? '')
@@ -144,12 +151,19 @@ function proseWords(text) {
 			.replace(/&[#a-zA-Z0-9]+;/g, ' ')
 			.replace(/https?:\/\/\S+/g, ' ')
 			.replace(TOKEN_RE, ' ')
+			.replace(/\S*(?:[A-Za-z0-9]\.[A-Za-z]|[/=])\S*/g, ' ')
+			.replace(/\b(?=\w*\d)(?=\w*[A-Za-z])\w{16,}\b/g, ' ')
+			.replace(/\b\w+_\w+\b/g, ' ')
+			.replace(/\b[a-z0-9]+(?:-[a-z0-9]+){2,}\b/g, ' ')
 			.match(/[A-Za-z]{2,}/g) || []
 	);
 }
 
 export function isEcho(maskedSource, maskedOut, source = maskedSource) {
-	if (proseWords(source).length < 4) return false;
+	// Count on both forms: the original drops code samples, the masked one drops
+	// do-not-translate terms, so a value that is only glossary terms
+	// ("Forge: AI 3D Model Generator") has nothing a model could translate.
+	if (proseWords(source).length < 4 || proseWords(maskedSource).length < 4) return false;
 	const norm = (s) => String(s).replace(/\s+/g, ' ').trim().toLowerCase();
 	return norm(maskedSource) === norm(maskedOut);
 }

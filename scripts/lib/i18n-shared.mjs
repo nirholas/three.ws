@@ -89,6 +89,30 @@ export function missingKeys(source, target) {
 	});
 }
 
+// Keys whose correct value is the English source in every language: product,
+// vendor and model names, a citation's original title, a code sample. The
+// translate gate rejects a value returned unchanged, so a model can never get
+// one of these through; translate copies them from English instead. The list
+// lives in data/i18n-verbatim-keys.json with a reason per key, so adding one is
+// a reviewed decision and a key that leaves en.json fails its test.
+export const VERBATIM_KEYS_PATH = resolve(ROOT, 'data', 'i18n-verbatim-keys.json');
+
+export function loadVerbatimKeys(path = VERBATIM_KEYS_PATH) {
+	return readJSON(path, {})?.keys || {};
+}
+
+// Split a translate to-do list into the verbatim keys (copied from the flat
+// English source) and the rest (sent to a model).
+export function splitVerbatim(todo, flatSource, verbatim) {
+	const copied = {};
+	const rest = [];
+	for (const k of todo) {
+		if (Object.hasOwn(verbatim, k) && typeof flatSource[k] === 'string') copied[k] = flatSource[k];
+		else rest.push(k);
+	}
+	return { copied, rest };
+}
+
 // How many keys in a catalog are present but not actually translated.
 //
 // A translate run that dies partway (expired credentials, an exhausted provider)
