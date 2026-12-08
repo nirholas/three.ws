@@ -672,9 +672,12 @@ describe('fetch limits: size, time, type', () => {
 					init.signal.addEventListener('abort', () => reject(init.signal.reason), { once: true });
 				}),
 		);
+		// The rejection must be the timeout itself: any rejection at all would also
+		// pass for a DNS refusal or an SSRF block that never reached the host.
 		await expect(
 			fetchSafePublicUrl('https://cdn.example/slow.png', {}, { maxBytes: 1024, timeoutMs: 25 }),
-		).rejects.toBeTruthy();
+		).rejects.toMatchObject({ name: 'TimeoutError' });
+		expect(globalThis.fetch).toHaveBeenCalledTimes(1);
 	});
 });
 
