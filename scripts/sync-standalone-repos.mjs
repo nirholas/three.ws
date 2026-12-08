@@ -26,6 +26,7 @@ import { resolve, dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { fixLicenseFooter } from './lib/standalone-kit.mjs';
+import { treeDifference } from './lib/tree-diff.mjs';
 import { SECRET_SHAPES, vendorMonorepoImports } from './lib/standalone-vendor.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -158,26 +159,6 @@ function fetchLiveTree(slug, dest) {
 	}
 }
 
-function filesOf(dir) {
-	if (!existsSync(dir)) return [];
-	return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-		const f = join(dir, e.name);
-		if (e.name === '.git') return [];
-		return e.isDirectory() ? filesOf(f) : [f.slice(dir.length + 1)];
-	});
-}
-
-function treesDiffer(stagedDir, liveDir) {
-	const stagedFiles = new Set(filesOf(stagedDir));
-	const liveFiles = new Set(filesOf(liveDir));
-	if (stagedFiles.size !== liveFiles.size) return true;
-	for (const f of stagedFiles) {
-		if (!liveFiles.has(f)) return true;
-		if (!readFileSync(join(stagedDir, f)).equals(readFileSync(join(liveDir, f)))) return true;
-	}
-	return false;
-}
-
 // ── main ─────────────────────────────────────────────────────────────────────
 const sourceSha = git(['rev-parse', 'HEAD']);
 const monorepoLicense = readFileSync(join(root, 'LICENSE'), 'utf8');
@@ -193,9 +174,9 @@ if (check) {
 			const liveDir = join(scratch, 'live', entry.repo);
 			stage(entry, sourceSha, stagedDir, monorepoLicense);
 			const fetched = fetchLiveTree(slug, liveDir);
-			const differs = !fetched || treesDiffer(stagedDir, liveDir);
-			log(`${differs ? 'DRIFT' : 'clean'}  ${entry.repo}${fetched ? '' : '  (no history on GitHub yet)'}`);
-			if (differs) drifted.push(entry.repo);
+			const reason = fetched ? treeDifference(stagedDir, liveDir) : 'no history on GitHub yet';
+			log(`${reason ? 'DRIFT' : 'clean'}  ${entry.repo}${reason ? `  (${reason})` : ''}`);
+			if (reason) drifted.push(entry.repo);
 		}
 	} finally {
 		rmSync(scratch, { recursive: true, force: true });
