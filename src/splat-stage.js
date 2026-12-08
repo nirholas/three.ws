@@ -222,8 +222,11 @@ export async function mountSplatScene(host, buffer, {
 			// alive. Without an explicit release every scene swap leaks a live context,
 			// and a browser grants a page only a handful before it starts reclaiming
 			// the oldest out from under a running scene.
+			// A context the browser already took (the webglcontextlost path below)
+			// cannot be released twice: three.js would only log that the
+			// lose-context extension is gone.
 			try {
-				renderer.forceContextLoss?.();
+				if (!renderer.getContext?.().isContextLost?.()) renderer.forceContextLoss?.();
 				renderer.dispose?.();
 			} catch { /* context already lost */ }
 		});
