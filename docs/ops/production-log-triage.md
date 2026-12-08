@@ -1245,6 +1245,14 @@ timeout
 
 ---
 
+## 🟢 HTTP 503 `/api/coin/liquidations`: `collector_offline` (liquidation-collector-offline-503)
+
+- **Source:** [api/coin/liquidations.js](../../api/coin/liquidations.js). It proxies the liquidation collector at `LIQUIDATION_COLLECTOR_URL` and answers a designed `503 collector_offline` when the variable is unset or the collector does not answer. It never serves fabricated data.
+- **What it means:** the 2026-12-03 essentials-only cost plan switched the liquidation collector off, so the feed is quiet on purpose. The pulse dashboard and other pollers see the 503 and retry.
+- **Resolve:** nothing to fix in code. Restoring the feed is an owner decision: redeploy the collector, then `gcloud run services update three-ws-api --region us-central1 --update-env-vars LIQUIDATION_COLLECTOR_URL=<url>`.
+
+---
+
 ## 🟢 HTTP 503 `/api/community/*`, `/api/clash*` — `cc_unconfigured` (cc-unconfigured-503)
 
 ```

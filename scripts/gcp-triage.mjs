@@ -392,6 +392,15 @@ const KNOWN_HTTP_SIGNATURES = [
 		action: `pump.fun's Cloudflare managed challenge refused the GO bounty fetch (app log: "[pump-bounties] ... pump.fun GO upstream 403") and the 24h last-good copy had expired or never existed for that key. Nothing in our code is broken and there is no server-side way past a managed challenge. Confirm with: curl -sI https://livestream-api.pump.fun/bounties/tasks?limit=5 | grep cf-mitigated. The board recovers on the first fetch Cloudflare lets through. ${RUNBOOK} §pump-bounties-upstream-challenge.`,
 	},
 	{
+		id: 'liquidation-collector-offline-503',
+		// api/coin/liquidations.js answers a designed 503 collector_offline when
+		// LIQUIDATION_COLLECTOR_URL is unset or the collector does not answer. The
+		// collector was switched off by the 2026-12-03 essentials-only cost plan.
+		test: (g) => g.status === 503 && g.path === '/api/coin/liquidations',
+		class: 'owner',
+		action: `/api/coin/liquidations returns its designed 503 collector_offline: the liquidation-collector service was switched off by the 2026-12-03 essentials-only cost plan, so the liquidations feed is quiet on purpose. No fake data is served. Confirm with: curl -s https://three.ws/api/coin/liquidations. Restoring the feed is an owner decision: redeploy the collector, then gcloud run services update three-ws-api --region us-central1 --update-env-vars LIQUIDATION_COLLECTOR_URL=<url>. ${RUNBOOK} §liquidation-collector-offline.`,
+	},
+	{
 		id: 'cc-unconfigured-503',
 		// Every /api/community/* and /api/clash route wraps the same client and
 		// answers the same designed 503 when CC_API_KEY is absent — match the

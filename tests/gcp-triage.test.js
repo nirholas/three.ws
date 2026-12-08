@@ -133,6 +133,12 @@ describe('gcp-triage HTTP classification', () => {
 		}
 	});
 
+	it('classifies the switched-off liquidation collector 503 as owner-gated', () => {
+		const [finding] = buildFindings([request({ status: 503, path: '/api/coin/liquidations' })]);
+		expect(finding.signature).toBe('liquidation-collector-offline-503');
+		expect(finding.class).toBe('owner');
+	});
+
 	it('classifies Forge upload storage rejection as owner-gated', () => {
 		const [finding] = buildFindings([request({ status: 503, path: '/api/forge-upload' })]);
 		expect(finding.signature).toBe('r2-upload-unavailable');
