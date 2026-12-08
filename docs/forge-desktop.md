@@ -1,7 +1,8 @@
 # three.ws Forge for desktop
 
-three.ws Forge is a free desktop 3D studio for Windows, Linux and Apple silicon
-Macs. It turns a photo into a 3D model with open-source generators running on
+three.ws Forge is a free desktop 3D studio. Installers are published for
+Windows and Linux (64-bit x64); on an Apple silicon Mac it runs from source. It
+turns a photo into a 3D model with open-source generators running on
 your own graphics card, or with the three.ws cloud when you have no GPU. It
 chains mesh tools in a visual node workflow, imports free CC0 models from the
 three.ws library, and publishes the result to your three.ws account in one
@@ -15,10 +16,30 @@ Download page: [three.ws/forge-desktop](https://three.ws/forge-desktop).
 
 ## Get it
 
-[three.ws/forge-desktop](https://three.ws/forge-desktop) offers the build for
-your operating system, every other build with its size and SHA-256, and the
-release notes. Until the first signed installers ship, the page leads with
-running from source, which takes five commands:
+[three.ws/forge-desktop](https://three.ws/forge-desktop) reads the release feed
+at `/releases/forge/release.json` and offers the build for your operating
+system first, with every other build listed with its version, size, date and
+SHA-256, and the release notes. You can always pick a different build from the
+**All downloads** list.
+
+What the page shows depends on the feed:
+
+- **Your platform has a build** (Windows, or Linux as an AppImage or `.deb`):
+  that installer is the main button, and the other platforms are offered below
+  it.
+- **Your platform has no build** (macOS today): the page says so plainly, leads
+  with running from source, and still lists the builds that exist.
+- **On a phone**: the page lists the builds for the computers that have one,
+  since there is nothing to install on the phone itself.
+- **No release is published**: the page says "Not released yet", leads with
+  running from source, and points to the [changelog](https://three.ws/changelog)
+  and its [RSS feed](https://three.ws/changelog.xml), where every new build is
+  announced.
+- **The feed cannot be reached**: a message says the download list did not
+  load and why, with **Try again** and **Run it from source**. The page is
+  never left empty and never shows a button that leads nowhere.
+
+Running from source takes five commands:
 
 ```bash
 git clone --depth 1 https://github.com/nirholas/three.ws
@@ -38,12 +59,33 @@ Python environment), then builds its Python environment and starts its local
 engine on `127.0.0.1:8765`. That takes a few minutes once; later launches start
 in seconds.
 
-**Unsigned builds.** If a download on the page is marked *unsigned*, your OS
-warns the first time you open it. On macOS, open System Settings, then Privacy
-& Security, and choose **Open Anyway**. On Windows, choose **More info**, then
-**Run anyway** in SmartScreen. Compare the SHA-256 on the page with
-`shasum -a 256 <file>` (macOS), `Get-FileHash <file>` (PowerShell) or
-`sha256sum <file>` (Linux) first.
+**Signing and checksums.** Each build on the page carries a *signed* or
+*unsigned* label taken from the release feed; the current builds are unsigned.
+An unsigned build makes your OS warn the first time you open it. On Windows,
+choose **More info**, then **Run anyway** in SmartScreen. On Linux, mark the
+AppImage executable (`chmod +x <file>`) before running it. Before you do,
+compare the SHA-256 shown on the page (a **Copy** button sits beside each one)
+with `Get-FileHash <file>` (PowerShell) or `sha256sum <file>` (Linux). The
+checksums on the page are the ones in the release feed, and each download's
+size matches it.
+
+## System requirements
+
+- **Windows:** Windows 10 or 11, 64-bit (x64). Installer (`.exe`).
+- **Linux:** 64-bit (x64) Ubuntu 20.04+, Debian 11+, Fedora 39+ or another
+  current glibc distribution. AppImage or `.deb`.
+- **macOS:** no build is published yet. On an Apple silicon Mac (M1 or later)
+  with macOS 12 Monterey or later, run Forge from source.
+- **Disk:** about 1 GB for the app and its core Python environment. Each local
+  generator adds its own PyTorch install and model weights, several GB per
+  model, so leave 20 GB or more free to generate locally.
+- **Local generation:** an NVIDIA GPU (CUDA), an AMD Radeon GPU (ROCm, on
+  Windows and Linux), or Apple silicon when running from source. Graphics
+  memory decides which models run: Hunyuan3D-2 needs about 6 GB for shape alone
+  and 16 GB with texture, TripoSG at least 8 GB, and TRELLIS at least 16 GB on an
+  NVIDIA card. The figures come from each model's own documentation.
+- **Cloud generation:** no GPU needed. Generation runs on three.ws servers and
+  uses your three.ws plan.
 
 ## Generate
 
@@ -107,15 +149,42 @@ uploads the GLB. When it is done, the popover links to the new page and copies
 its URL in a click. If you are not signed in, the popover offers sign-in
 first.
 
+## The local engine and the browser
+
+Forge's Python engine listens on `127.0.0.1:8765`, which is also Modly's
+default port. Any web page you visit can send requests to a loopback address,
+so the engine only answers the Forge app itself:
+
+- **Loopback only.** It binds to `127.0.0.1`, and it refuses a request whose
+  `Host` header is not `127.0.0.1`, `localhost` or `[::1]`, which defeats DNS
+  rebinding.
+- **A per-launch token.** Each time Forge starts, the app generates a random
+  token and hands it to the engine. Every request must carry it in the
+  `X-Forge-Token` header, which only the app attaches. A request without it
+  gets `401`.
+- **Foreign origins refused.** A request that names an `Origin` other than the
+  app's own window gets `403` before it runs, so another site can neither read
+  an answer nor trigger a change, even if it had the token. CORS admits only
+  the app's own origin, never a wildcard.
+
+This means a website, three.ws included, cannot drive Forge for desktop. The
+**Use your GPU** panel on [three.ws/forge](https://three.ws/forge) connects to
+[Modly](./modly.md) instead, and only after you press **Connect**: nothing on
+your computer is contacted when the page loads. It only ever talks to
+`http://127.0.0.1:8765` or `http://localhost:8765` (or a loopback address you
+save in the panel), and its engines appear in the engine picker only while
+Modly is connected with a model downloaded. If a run on your GPU fails, Forge
+offers the same photo to a hosted engine. When Forge for desktop is running,
+the panel tells you that another app holds Modly's port and does not accept web
+pages: generate in the desktop app, or quit it and start Modly to generate
+from the browser.
+
 ## Command line and agents
 
-A running Forge can be driven without the UI through the stdlib-only CLI in
-[`apps/forge-desktop/tools/forge-cli/`](../apps/forge-desktop/tools/forge-cli/SKILL.md):
-
-```bash
-python apps/forge-desktop/tools/forge-cli/agent.py health
-python apps/forge-desktop/tools/forge-cli/agent.py generate --image ./input.png --output ./export.glb
-```
+[`apps/forge-desktop/tools/forge-cli/`](../apps/forge-desktop/tools/forge-cli/SKILL.md)
+holds a stdlib-only CLI for the engine's HTTP API. It does not send the
+engine's per-launch token yet, so a running Forge answers its requests with
+`401`. Use the app's own UI to generate until the CLI supports the token.
 
 ## Troubleshooting
 
@@ -124,6 +193,7 @@ python apps/forge-desktop/tools/forge-cli/agent.py generate --image ./input.png 
 | First-run setup stops at "Creating Python environment" | Run `npm run prepare-resources` in `apps/forge-desktop`, then relaunch. It stages a Python that includes `ensurepip`. |
 | "Could not reach three.ws" in Settings | Check your connection and press **Retry**. A rejected API key shows **Dismiss** instead: create a new key and paste it again. |
 | The library lists models but shows no thumbnails, or a model will not open | Your network blocks `*.r2.dev`, where the library's models and previews are hosted. Allow it, or download the model from [three.ws/objects](https://three.ws/objects) on another network and open it with **Import**. |
+| The three.ws/forge **Use your GPU** panel says another app is using Modly's port | Forge for desktop is running and holds port 8765. Generate in the desktop app, or quit it, start Modly, and press **Retry**. |
 | A local model runs out of memory | Pick a smaller variant in the Models tab (Mini or Turbo), or use the three.ws cloud nodes. |
 | Something else failed | **Settings, then Logs** shows the Errors, Runtime (the Python engine) and App logs for this session and earlier ones, with a Copy button for bug reports. |
 

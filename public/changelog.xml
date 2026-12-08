@@ -23,6 +23,14 @@
 			<description>Release notes on X used to go out as short replies under one pinned post, trimmed to fit, so they never showed on the profile. Each release is now its own post with the same text the Telegram channel carries: the full summary, a link to the commits behind it, the changelog page and its tags. Partnership news goes first, then payments, and posts go out between 15:00 and 18:00 UTC (US morning), when the most people are reading. Older releases that went out on Telegram follow a few a day in the same window, close together.</description>
 		</item>
 		<item>
+			<title>Forge for desktop refuses other websites, and three.ws/forge explains when it holds Modly's port</title>
+			<link>https://three.ws/forge-desktop</link>
+			<guid isPermaLink="false">2026-12-08:Forge for desktop refuses other websites, and three.ws/forge explains when it holds Modly's port</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>security</category>
+			<description>Forge for desktop runs its 3D engine on your own computer, on the same port Modly uses. The engine already demanded a secret only the app knows, and now it also turns away any request that comes from another website before the request does anything, so no site you visit can change its settings or start a job. On three.ws/forge, the Use your GPU panel used to say Modly was not running when Forge for desktop was open on that port. It now says another app is using the port and that it does not accept web pages, and tells you to generate in the desktop app or quit it and start Modly. The Forge for desktop guide now lists the builds that really exist (Windows and Linux, with macOS from source), the system requirements, how to check a download's checksum, and how the local engine keeps websites out.</description>
+		</item>
+		<item>
 			<title>The Home Assistant link refuses more admin services and shuts down cleanly</title>
 			<link>https://three.ws/docs/home-relay</link>
 			<guid isPermaLink="false">2026-12-08:The Home Assistant link refuses more admin services and shuts down cleanly</guid>
@@ -37,6 +45,14 @@
 			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
 			<category>fix</category>
 			<description>The post on running image-to-3D on NVIDIA L4 and RTX PRO 6000 Blackwell GPUs said the free Forge lane needs no account. Making a model has needed a free three.ws account for a while, so the post now says so: a free account, no API key, no payment. A test now checks this post, the NVIDIA page, the NVIDIA benchmarks page and the Audio2Face demo, so none of them can promise anonymous generation again.</description>
+		</item>
+		<item>
+			<title>The standalone package repositories install, build and test on their own</title>
+			<link>https://three.ws/docs</link>
+			<guid isPermaLink="false">2026-12-08:The standalone package repositories install, build and test on their own</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Many three.ws packages are also published as their own GitHub repositories. A dozen of them could only run their tests from inside the main three.ws repository, and several (the retargeting, sign language, walking avatar and VS Code packages) imported shared files that the standalone copy did not include, so cloning one and running npm install and npm test failed straight away. Each standalone copy now carries the shared files it needs, declares its test runner and every package it uses, and keeps checks against the main platform in the main repository. The 3D VS Code extension also stops telling Copilot that generating a model needs no account.</description>
 		</item>
 		<item>
 			<title>The status page shows switched-off background jobs and services as off, not down</title>
