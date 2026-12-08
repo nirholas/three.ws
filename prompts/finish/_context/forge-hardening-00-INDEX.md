@@ -91,7 +91,7 @@ Each agent stops at the CLAUDE.md gates and reports. These are yours:
 | [120](../../awaiting-owner/120-forge-hardening-20-nvidia-hosted-trellis-lane.md) | TRELLIS hosted by NVIDIA (NVCF) | Make the NVIDIA-hosted TRELLIS lane a fallback we can rely on | 0 |
 | [121](../../awaiting-owner/121-forge-hardening-21-byok-geometry-lanes.md) | bring-your-own-key lanes | Make the bring-your-own-key lanes safe with users' keys and honest about failures | 0 |
 | [122](../../awaiting-owner/122-forge-hardening-22-multi-view-inputs.md) | multiple photos and generated views | Make multi-view generation help when it works and vanish when it does not | 1 |
-| [123](../../incomplete/123-forge-hardening-23-background-removal-photo-prep.md) | background removal and photo preparation | Make photo preparation dependable: background removal, cropping and review | 0 |
+| [123](../../awaiting-owner/123-forge-hardening-23-background-removal-photo-prep.md) | background removal and photo preparation | Make photo preparation dependable: background removal, cropping and review | 0 |
 | [124](../../archive/124-forge-hardening-24-quality-gate-and-retry.md) | quality gate and automatic retry | Make sure the quality gate can only improve results, never block or double-spend them | 0 |
 | [125](../../archive/125-forge-hardening-25-cache-correctness.md) | generation and catalog caches | Make caching correct: never a wrong model, never a failed one, never a removed one | 0 |
 | [126](../../archive/126-forge-hardening-26-progress-and-wait-experience.md) | waiting experience | Make the wait honest: real progress, real estimates, and no silence | 1 |

@@ -1,5 +1,7 @@
 # Forge hardening 23: Make photo preparation dependable: background removal, cropping and review
 
+**Status (2026-12-08):** agent work done and committed (07c457eab8, 64e17d955a, 8ee2b21cfd, 8928abab11, f442662a97); every definition-of-done line verified. What remains is the owner's: push and deploy the API so the Workbench fallback goes live, rebuild `rembg-service` so its mask check goes live, and set `GCP_REMBG_URL` (production `/api/forge-rembg` answers 503 unconfigured). Steps: row 103 of `prompts/finish/_context/production-100-OWNER-ACTIONS.md`.
+
 **How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository and send it. Nothing else is needed. This order depends on no other order: every fact, command and rule it needs is in this file. It is safe to run on its own, in any order, and at the same time as every other `forge-hardening` order. Its path in the repo is `prompts/incomplete/123-forge-hardening-23-background-removal-photo-prep.md`.
 
 **Priority:** P1. **Area:** background removal and photo preparation. **Dev port:** 4123. **Written:** 2026-11-26, from live production testing of Forge that day. Status claims rot, which is why Step 0 re-measures before you change anything.
