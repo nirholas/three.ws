@@ -1,6 +1,6 @@
-# OWNER-ACTIONS history, part 4 (Row 72 onward)
+# OWNER-ACTIONS history, part 4 (Row 72 to Row 90)
 
-The full text of each row in [production-100-OWNER-ACTIONS.md](production-100-OWNER-ACTIONS.md) from row 72 on, moved here verbatim on 2026-12-08 so the live table stays under the 50,000-character limit. The live table is authoritative for what is open; when you re-measure a row, update its line there and append the dated evidence to that row's section here.
+The full text of each row in [production-100-OWNER-ACTIONS.md](production-100-OWNER-ACTIONS.md) from row 72 on, moved here verbatim on 2026-12-08 so the live table stays under the 50,000-character limit. Rows 91 on are in [part 5](production-100-OWNER-ACTIONS-HISTORY-5.md). The live table is authoritative for what is open; when you re-measure a row, update its line there and append the dated evidence to that row's section here.
 
 ## Row 72
 
@@ -106,21 +106,6 @@ Production cannot run any Game-Ready export today. On 2026-12-08 `GCP_REMESH_URL
 1. Decide whether the remesh worker should take public traffic again (it runs with CPU always allocated, so each use bills up to about 15 instance-minutes; see `docs/ops/gcp-production.md`). If yes: `gcloud run services update remesh-service --region us-central1 --project aerial-vehicle-466722-p5 --ingress all`, then `gcloud run services update three-ws-api --region us-central1 --project aerial-vehicle-466722-p5 --update-env-vars GCP_REMESH_URL=https://remesh-service-lp642k3kpa-uc.a.run.app`. Leave the minimum instances where they are.
 2. `git push threews main`, then load the `deploy-runbook` skill and run `npm run deploy:gcp:full`.
 3. After both, an agent can check it live with no owner needed: `curl -s 'https://three.ws/api/forge?catalog=1' | jq .tools.remesh` should say `available: true`; then one Game-Ready export of a public go-kart from `/api/forged` (Unity preset, height 1.2) should return `outputs.zip` and `package.fbx_check` with `up_axis` `+Y` and `front_axis` `+Z`. Unzip it and confirm `GoKart.fbx`, `Textures/` and `README.txt`. Then move order 137 from `prompts/awaiting-owner/` to `prompts/archive/`.
-
-## Row 92
-
-**Ship the Forge phone fixes** (added 2026-12-08 by the work-order runner, order 162 attempt 1). The phone and tablet fixes to `/forge` are committed and not yet live: production runs 0759dcbb3. They keep Generate above the on-screen keyboard, bring a restored job into view after a discarded tab reloads, open the native share sheet on touch phones, show the poster while the model loads, keep a 44px cinema exit on touch screens, size viewer buttons and header links at 44px, keep phone inputs at 16px so the browser does not zoom, and stop the "Your first 3D creation" card from covering someone else's opened model (fe0e5123f4, a926cbba30, 1fac94ac84). Record in [forge-hardening-PROGRESS.md](forge-hardening-PROGRESS.md).
-
-1. `git push threews main`, then load the `deploy-runbook` skill and run `npm run deploy:gcp:full`.
-2. After the deploy an agent can check it with no owner needed: `curl -s https://three.ws/api/version` should name a commit that contains 1fac94ac84, then open https://three.ws/forge?share=3abad6b1-e026-4d4e-934e-9ea71655bc70 in Chromium at 360x740 with touch emulation (or a real phone) and confirm the poster shows while the model loads, the share button opens the system share sheet, cinema mode keeps a 44px exit button, and no "Your first 3D creation" card appears. `tests/e2e/forge-mobile.spec.js` runs the same checks against a local server (`E2E_PORT=<port> npx playwright test tests/e2e/forge-mobile.spec.js`). Then move order 162 from `prompts/awaiting-owner/` to `prompts/archive/`.
-
-## Row 91
-
-**Ship the Forge smoke run fixes, then switch the smoke cron on** (added 2026-12-08 by the work-order runner, order 171 attempt 1). Committed on `main` and not yet live (e6bf038f99, cb7236e4d8, 6a30435aa3, febd0c8838): `/api/cron/forge-smoke` now fails a text prompt that came back without a reference image (the 2026-11-26 blind spot, when NVIDIA's text-to-mesh lane answered 200 and the old run passed), names the step, provider and response of every failure, records throttles with the stated wait, pages through `sendOpsAlert`, adds an evening slot that alternates a photo reconstruction and a Simplify (1.5 GPU generations a day on average), tags its rows `source = 'smoke'` so they stay out of `/api/nvidia/stats` and the galleries, and shows its history at `GET /api/ops/forge-smoke`. Production runs 0759dcbb3 with cron profile `essentials`, which holds `forge-smoke` off, so it does not run there today. No migration, secret, service or Cloud Scheduler job changes. Runbook: [docs/ops/forge-smoke.md](../../../docs/ops/forge-smoke.md).
-
-1. `git push threews main`, then load the `deploy-runbook` skill and run `npm run deploy:gcp:full`.
-2. Switch the cron on (config only): read what is there with `node scripts/read-service-env.mjs '^CRON_EXTRA$'`. If it is empty, run `gcloud run services update three-ws-api --region us-central1 --project aerial-vehicle-466722-p5 --update-env-vars CRON_EXTRA=forge-smoke`. If it already holds names, keep them and change gcloud's delimiter so the commas survive: `--update-env-vars '^|^CRON_EXTRA=<existing names>,forge-smoke'`.
-3. After steps 1 and 2 an agent can check it with no owner needed: `curl -s 'https://three.ws/api/cron/scheduler-tick?dry=1' -H "authorization: Bearer $CRON_SECRET"` at 09:30 or 21:30 UTC lists `/api/cron/forge-smoke` as due, and after that slot `curl -s https://three.ws/api/ops/forge-smoke -H "x-ops-secret: $OPS_SECRET" | jq .summary` shows the run's outcome. Then move order 171 from `prompts/awaiting-owner/` to `prompts/archive/`.
 
 ## Row 90
 
