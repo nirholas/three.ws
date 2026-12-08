@@ -20,6 +20,7 @@
 
 import { forgeCopyError, forgeErrorFromResponse, forgeErrorMessage, forgeJobFailedError } from './forge-errors.js';
 import { createToolStatusCheck } from './forge-tool-status.js';
+import { loadForgeTools, toolUnavailable } from './forge-tool-availability.js';
 
 const resultPanel = document.getElementById('state-result');
 const viewer = document.getElementById('viewer');
@@ -213,6 +214,9 @@ if (resultPanel && viewer) {
 	let runToken = 0;
 	let elapsedTimer = null;
 	let unconfigured = false;
+	// The server's catalog said the segment worker is not deployed: neither the
+	// panel nor the result bar's "Split into parts" link to /segment is offered.
+	let notOffered = false;
 
 	const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -314,7 +318,7 @@ if (resultPanel && viewer) {
 		panel.dataset.state = 'unconfigured';
 		setStatus(
 			message ||
-				'Splitting needs the segment worker configured on this deployment (GCP_SEGMENT_URL). The controls light up once it’s set.',
+				'Split into parts is not available on this site right now. Your model is unchanged.',
 			'error',
 		);
 		runBtn.disabled = true;
@@ -517,9 +521,11 @@ if (resultPanel && viewer) {
 		partList.classList.add('is-hidden');
 		summary.classList.add('is-hidden');
 		after.classList.add('is-hidden');
-		setStatus(unconfigured ? '' : '', '');
-		if (!unconfigured) setBusy(false);
-		panel.hidden = false;
+		if (!unconfigured) {
+			setStatus('', '');
+			setBusy(false);
+		}
+		panel.hidden = notOffered;
 	}
 
 	// ── Wiring ─────────────────────────────────────────────────────────────────
@@ -539,6 +545,18 @@ if (resultPanel && viewer) {
 
 	syncMethod('auto');
 	runLabel.textContent = 'Split into parts';
+
+	// The catalog's `segment` flag is the same gate POST /api/forge-segment
+	// applies. An unreadable catalog leaves everything offered, and the
+	// endpoint's own 503 still lands as the honest note above.
+	loadForgeTools().then((tools) => {
+		if (!toolUnavailable(tools, 'segment')) return;
+		notOffered = true;
+		markUnconfigured();
+		panel.hidden = true;
+		const link = document.getElementById('forge-segment-btn');
+		if (link) link.hidden = true;
+	});
 
 	// Primary signal: forge.js announces the model explicitly.
 	document.addEventListener('forge:model-ready', (e) => {

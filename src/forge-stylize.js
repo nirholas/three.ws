@@ -27,6 +27,7 @@
 
 import { STYLIZE_FILTERS, STYLIZE_FILTER_BY_KEY } from './shared/stylize-filters.js';
 import { forgeCopyError, forgeErrorFromResponse, forgeErrorMessage, forgeJobFailedError } from './forge-errors.js';
+import { loadForgeTools, toolUnavailable } from './forge-tool-availability.js';
 
 const POLL_INTERVAL_MS = 2000;
 const MAX_POLL_MS = 3 * 60 * 1000;
@@ -82,6 +83,9 @@ if (panel && viewer) {
 	let runToken = 0; // bumped on each apply/step to abort stale polls
 	let elapsedTimer = null;
 	let unconfigured = false;
+	// The server's catalog said the stylize worker is not deployed: the panel is
+	// not offered at all, rather than shown with filters that can only fail.
+	let notOffered = false;
 	let localOnly = false; // the current model has no URL the worker can fetch
 	let sourceDownload = null; // the page Download as it was for the source model
 
@@ -433,7 +437,7 @@ if (panel && viewer) {
 		else if (unconfigured) showFailure('Stylize is off on this site right now.');
 		else setStatus('Pick a filter to restyle this model.', '');
 		if (!unconfigured) setBusy(false);
-		panel.hidden = false;
+		panel.hidden = notOffered;
 	}
 
 	// Wiring -------------------------------------------------------------------
@@ -449,6 +453,17 @@ if (panel && viewer) {
 		setStatus('Showing the original model. Your looks are still in the history.');
 	});
 	offerBtn.addEventListener('click', openMaterials);
+
+	// The catalog's `stylize` flag is the same gate POST /api/forge-stylize
+	// applies. An unreadable catalog leaves the panel offered, and the endpoint's
+	// own 503 still lands as the honest "off on this site" note.
+	loadForgeTools().then((tools) => {
+		if (!toolUnavailable(tools, 'stylize')) return;
+		notOffered = true;
+		unconfigured = true;
+		panel.dataset.state = 'unconfigured';
+		panel.hidden = true;
+	});
 
 	// Primary signal: forge.js announces the model explicitly.
 	document.addEventListener('forge:model-ready', (e) => {

@@ -74,7 +74,9 @@ describe('Stylize source model', () => {
 		expect(panel.hidden).toBe(false);
 		document.querySelector('.stylize-card[data-style="voxel"]').click();
 		await flushObservers();
-		expect(globalThis.fetch).not.toHaveBeenCalled();
+		// The one catalog read (which tools the server can run) is expected; no stylize request is.
+		const requests = globalThis.fetch.mock.calls.filter(([u]) => !String(u).startsWith('/api/forge?catalog'));
+		expect(requests).toHaveLength(0);
 		expect(document.getElementById('stylize-status').textContent).toMatch(/saved model/i);
 	});
 

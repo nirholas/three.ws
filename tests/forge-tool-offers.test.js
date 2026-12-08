@@ -202,3 +202,157 @@ describe('Restyle Studio: Regenerate part', () => {
 		}
 	});
 });
+
+// Measured on 2026-12-08 (forge-hardening order 183): after the 2026-12-07 GCP
+// project move, production's catalog reported every editing worker unavailable
+// except the OpenUSD export, yet /forge still offered Rig, Stylize, Split into
+// parts, the Quad and Low-poly optimizers and the FBX and 3MF downloads. Each
+// one ran only to answer 501/503 after the click. These pin that each of them
+// reads the catalog's tools map first, and that an unreadable catalog leaves
+// them all offered (the endpoint's own answer is still the truth then).
+describe('Forge result tools on /forge', () => {
+	function mountResult() {
+		document.body.innerHTML = `
+			<section id="state-result">
+				<div class="result-bar">
+					<p id="result-label">Brass desk lamp</p>
+					<div class="actions">
+						<button id="forge-ar-btn" type="button">AR</button>
+						<a class="btn btn--ghost" id="forge-segment-btn" title="Split this model into selectable parts">Split into parts</a>
+						<a class="btn btn--ghost" id="download" href="${GLB_URL}" download="lamp.glb">Download GLB</a>
+					</div>
+				</div>
+			</section>
+			<model-viewer id="viewer"></model-viewer>
+			<div class="stylize" id="stylize-panel" data-busy="false" hidden>
+				<div id="stylize-gallery"></div>
+				<div class="stylize-controls is-hidden" id="stylize-controls">
+					<label id="stylize-res-label" for="stylize-res">Resolution</label>
+					<input type="range" id="stylize-res" min="8" max="96" value="32" />
+					<output id="stylize-res-val">32</output>
+					<button type="button" id="stylize-apply">Re-apply</button>
+					<a id="stylize-download" download hidden>Download</a>
+					<button type="button" id="stylize-revert" hidden>Revert</button>
+				</div>
+				<p id="stylize-status" role="status"></p>
+			</div>`;
+	}
+
+	async function load(modulePath, catalog) {
+		stubFetch(catalog);
+		mountResult();
+		await import(modulePath);
+		document.dispatchEvent(new CustomEvent('forge:model-ready', { detail: { glbUrl: GLB_URL, label: 'Brass desk lamp' } }));
+		await vi.advanceTimersByTimeAsync(1);
+	}
+
+	const OFFLINE = {
+		rig: { available: false },
+		stylize: { available: false },
+		segment: { available: false },
+		remesh: { available: false },
+	};
+	const ONLINE = {
+		rig: { available: true },
+		stylize: { available: true },
+		segment: { available: true },
+		remesh: { available: true },
+	};
+
+	describe('Rig for animation', () => {
+		it('is not offered when the server reports auto-rig unavailable', async () => {
+			await load('../src/forge-rig.js', OFFLINE);
+			expect(document.getElementById('forge-rig-btn').hidden).toBe(true);
+		});
+
+		it('stays offered when rig is available or the catalog cannot be read', async () => {
+			for (const catalog of [ONLINE, 'error']) {
+				vi.resetModules();
+				await load('../src/forge-rig.js', catalog);
+				expect(document.getElementById('forge-rig-btn').hidden).toBe(false);
+			}
+		});
+	});
+
+	describe('Stylize', () => {
+		it('keeps the panel hidden when the stylize worker is unavailable', async () => {
+			await load('../src/forge-stylize.js', OFFLINE);
+			expect(document.getElementById('stylize-panel').hidden).toBe(true);
+			const posts = global.fetch.mock.calls.filter(([u]) => String(u).startsWith('/api/forge-stylize'));
+			expect(posts).toHaveLength(0);
+		});
+
+		it('shows the panel when stylize is available or the catalog cannot be read', async () => {
+			for (const catalog of [ONLINE, 'error']) {
+				vi.resetModules();
+				await load('../src/forge-stylize.js', catalog);
+				expect(document.getElementById('stylize-panel').hidden).toBe(false);
+			}
+		});
+	});
+
+	describe('Split into parts', () => {
+		it('offers neither the panel nor the /segment link when the segment worker is unavailable', async () => {
+			await load('../src/forge-segment.js', OFFLINE);
+			expect(document.querySelector('.segmentp').hidden).toBe(true);
+			expect(document.getElementById('forge-segment-btn').hidden).toBe(true);
+		});
+
+		it('offers both when segment is available or the catalog cannot be read', async () => {
+			for (const catalog of [ONLINE, 'error']) {
+				vi.resetModules();
+				await load('../src/forge-segment.js', catalog);
+				expect(document.querySelector('.segmentp').hidden).toBe(false);
+				expect(document.getElementById('forge-segment-btn').hidden).toBe(false);
+			}
+		});
+	});
+
+	describe('Optimize', () => {
+		const modeBtn = (mode) => document.querySelector(`.optimize .opt-mode button[data-mode="${mode}"]`);
+		const formats = () => [...document.querySelectorAll('.optimize .opt-format option')].filter((o) => !o.hidden && !o.disabled).map((o) => o.value);
+
+		it('offers only the in-process triangle GLB optimize when the remesh worker is unavailable', async () => {
+			await load('../src/forge-optimize.js', OFFLINE);
+			expect(modeBtn('triangle').hidden).toBe(false);
+			expect(modeBtn('quad').hidden).toBe(true);
+			expect(modeBtn('lowpoly').hidden).toBe(true);
+			expect(formats()).toEqual(['glb']);
+			const note = document.querySelector('.optimize .opt-worker-note');
+			expect(note.hidden).toBe(false);
+			expect(note.textContent).toMatch(/not available/i);
+			expect(note.textContent).not.toMatch(/GCP_|_URL|_KEY/);
+		});
+
+		it('offers every mode and format when remesh is available or the catalog cannot be read', async () => {
+			for (const catalog of [ONLINE, 'error']) {
+				vi.resetModules();
+				await load('../src/forge-optimize.js', catalog);
+				for (const mode of ['triangle', 'quad', 'lowpoly']) expect(modeBtn(mode).hidden, mode).toBe(false);
+				expect(formats()).toEqual(['glb', 'obj', 'fbx', 'stl', 'ply', 'usdz', '3mf']);
+				expect(document.querySelector('.optimize .opt-worker-note').hidden).toBe(true);
+			}
+		});
+	});
+
+	describe('Download format menu', () => {
+		const row = (id) => document.querySelector(`.export-item[data-format="${id}"]`);
+
+		it('does not offer the server-converted FBX and 3MF rows when the remesh worker is unavailable', async () => {
+			await load('../src/forge-export.js', OFFLINE);
+			expect(row('fbx').hidden).toBe(true);
+			expect(row('3mf').hidden).toBe(true);
+			expect(row('obj').hidden).toBe(false);
+			expect(row('usdz').hidden).toBe(false);
+		});
+
+		it('offers them when remesh is available or the catalog cannot be read', async () => {
+			for (const catalog of [ONLINE, 'error']) {
+				vi.resetModules();
+				await load('../src/forge-export.js', catalog);
+				expect(row('fbx').hidden).toBe(false);
+				expect(row('3mf').hidden).toBe(false);
+			}
+		});
+	});
+});

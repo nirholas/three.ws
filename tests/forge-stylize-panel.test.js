@@ -257,6 +257,8 @@ describe('Stylize: an unavailable worker fails honestly and offers the presets',
 		let polls = 0;
 		globalThis.fetch = vi.fn(async (url, init) => {
 			if (init?.method === 'POST') return json({ job_id: JOB(1), status: 'queued' }, 202);
+			// The panel's one catalog read (src/forge-tool-availability.js) is not a poll.
+			if (!String(url).includes('?job=')) return json({}, 404);
 			polls += 1;
 			if (polls <= 6) return json({ error: 'rate_limited', retry_after: 5 }, 429, { 'retry-after': '5' });
 			return json({ job_id: JOB(1), status: 'done', result_url: VOXEL, face_count: 1200 });

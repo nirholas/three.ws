@@ -35,6 +35,7 @@
 import { mountMeshTools } from './mesh-ops/panel.js';
 import { forgeCopyError, forgeErrorFromResponse, forgeErrorMessage, forgeJobFailedError } from './forge-errors.js';
 import { createToolStatusCheck } from './forge-tool-status.js';
+import { loadForgeTools, toolUnavailable } from './forge-tool-availability.js';
 
 const resultPanel = document.getElementById('state-result');
 const viewer = document.getElementById('viewer');
@@ -151,6 +152,7 @@ if (resultPanel && viewer) {
 			.seg button[aria-pressed='true'] { background: var(--surface-3); color: var(--ink); }
 			.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 			.opt-mode-hint { font-size: var(--text-xs); color: var(--ink-dim); line-height: 1.4; min-height: 1.4em; margin: 0; }
+			.opt-worker-note { font-size: var(--text-xs); color: var(--ink-dim); line-height: 1.4; margin: 0; padding: 6px 8px; border: 1px dashed var(--border, rgba(255,255,255,0.14)); border-radius: 6px; }
 			.opt-row { display: flex; gap: var(--space-md); flex-wrap: wrap; }
 			.opt-row .opt-field { flex: 1 1 140px; }
 			.opt-select {
@@ -227,6 +229,7 @@ if (resultPanel && viewer) {
 					<button type="button" data-mode="lowpoly" aria-pressed="false">Low-poly</button>
 				</div>
 				<p class="opt-mode-hint"></p>
+				<p class="opt-worker-note" hidden>Quad retopo, Low-poly and the other file formats are not available on this site right now. Triangle optimize to GLB still runs.</p>
 			</div>
 			<div class="opt-row">
 				<label class="opt-field">
@@ -662,4 +665,23 @@ if (resultPanel && viewer) {
 	});
 
 	applyMode('triangle');
+
+	// Quad retopo, Low-poly and every non-GLB format run on the remesh worker;
+	// a triangle GLB is optimized in-process by POST /api/forge-remesh and needs
+	// no worker. When the catalog's `remesh` flag says the worker is not
+	// deployed, offer only what can run, with a note saying why. An unreadable
+	// catalog leaves every mode and format offered.
+	loadForgeTools().then((tools) => {
+		if (!toolUnavailable(tools, 'remesh')) return;
+		for (const b of modeGroup.querySelectorAll('button[data-mode]')) {
+			if (b.dataset.mode !== 'triangle') b.hidden = true;
+		}
+		for (const opt of [...formatSel.options]) {
+			if (opt.value !== 'glb') opt.remove();
+		}
+		formatSel.value = 'glb';
+		if (state.mode !== 'triangle') applyMode('triangle');
+		else syncCompat();
+		panel.querySelector('.opt-worker-note').hidden = false;
+	});
 }

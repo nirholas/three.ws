@@ -37,6 +37,7 @@ import { copyReadme3d, describeResult } from './readme-3d-copy.js';
 import { exportBaseName, exportFileName } from './forge-export-files.js';
 import { clipBounds, menuPlacement } from './forge-export-menu-clamp.js';
 import { createLogger } from './shared/log.js';
+import { loadForgeTools, toolUnavailable } from './forge-tool-availability.js';
 import { creationIdFromGlbUrl, mountSlicerMenuItems } from './slicer-handoff.js';
 import { mountCraftcloudMenuItem } from './craftcloud-print.js';
 import { mountMinecraftMenuItem } from './forge-minecraft.js';
@@ -234,6 +235,19 @@ if (download && resultPanel) {
 		menu.appendChild(item);
 		itemStatus.set(f.id, item.querySelector('.status'));
 	}
+
+	// FBX and 3MF are converted by the remesh worker (POST /api/forge-remesh
+	// convert). When the catalog's `remesh` flag says that worker is not
+	// deployed, those rows are not offered; every other row converts in the
+	// browser and stays. An unreadable catalog leaves them all offered.
+	loadForgeTools().then((tools) => {
+		if (!toolUnavailable(tools, 'remesh')) return;
+		for (const f of FORMATS) {
+			if (!f.server) continue;
+			const row = menu.querySelector(`.export-item[data-format="${f.id}"]`);
+			if (row) row.hidden = true;
+		}
+	});
 
 	// Slicer handoff rows (OrcaSlicer, Bambu Studio). They download the stored
 	// creation from /api/slicer/<id>/model.stl, so they appear only for a model

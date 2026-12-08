@@ -28,6 +28,7 @@ import { rememberFromResponse } from '../shared/forge-manage-tokens.js';
 import { signedInForUploads, accountState, renderUploadSignIn, renderCreateSignIn, uploadSignInUrl, UPLOAD_SIGN_IN_SHORT } from '../shared/upload-sign-in.js';
 import { createThrottlePanel } from '../forge-throttle.js';
 import { forgeErrorFromResponse, forgeJobFailedError, announceForgeError, forgeErrorDescriptor } from '../forge-errors.js';
+import { loadForgeTools, toolUnavailable } from '../forge-tool-availability.js';
 import { RESUME_WINDOW_MS, createRunGate, newIdempotencyKey } from '../forge-inflight.js';
 import { createHiddenClock, waitUntilVisible, fetchJobStatus, nextBackoff } from '../shared/resilient-poll.js';
 import { byokUseNote, mountByokKeyField } from '../shared/byok-key-ui.js';
@@ -1922,8 +1923,15 @@ function showResult(glbUrl, label, meta, { autoSaved = false, posterUrl = null }
 		'download',
 		exportFileName(label, 'glb'),
 	);
-	// Cross-link into Parts Studio with this exact model pre-loaded.
-	if (els.segmentBtn) els.segmentBtn.href = `/segment?mesh=${encodeURIComponent(glbUrl)}`;
+	// Cross-link into Parts Studio with this exact model pre-loaded, unless the
+	// server's catalog says the segment worker is not deployed (an unreadable
+	// catalog leaves the link offered).
+	if (els.segmentBtn) {
+		els.segmentBtn.href = `/segment?mesh=${encodeURIComponent(glbUrl)}`;
+		loadForgeTools().then((tools) => {
+			if (toolUnavailable(tools, 'segment')) els.segmentBtn.hidden = true;
+		});
+	}
 	if (els.openInComposer) els.openInComposer.href = `/compose?glb=${encodeURIComponent(glbUrl)}`;
 	// Offer "Refine" when a higher tier exists and this job can be re-run. Use the
 	// tier the result was actually produced at (meta), falling back to the current

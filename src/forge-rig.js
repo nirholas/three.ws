@@ -24,6 +24,7 @@
 // page that doesn't have the result actions bar.
 
 import { forgeErrorFromResponse, forgeJobFailedError } from './forge-errors.js';
+import { loadForgeTools, toolUnavailable } from './forge-tool-availability.js';
 import {
 	RIG_POLL_BUDGET_MS,
 	RIG_POLL_INTERVAL_MS,
@@ -487,6 +488,17 @@ if (actions && resultBar && viewer) {
 	}
 
 	btn.addEventListener('click', runRig);
+
+	// Offer the button only when the server can rig. The catalog's `rig` flag is
+	// the same gate POST /api/forge?action=rig applies (GCP UniRig worker or the
+	// Replicate rerig lane); when it says no, a visitor would only learn that
+	// after pressing. An unreadable catalog leaves the button offered.
+	loadForgeTools().then((tools) => {
+		if (!toolUnavailable(tools, 'rig')) return;
+		unconfigured = true;
+		hidePanel();
+		btn.hidden = true;
+	});
 
 	function onNewSource(glbUrl, label, creationId = null) {
 		if (!glbUrl || glbUrl === originalGlbUrl || isTabLocal(glbUrl)) return;
