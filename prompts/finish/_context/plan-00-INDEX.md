@@ -141,7 +141,7 @@ On 2026-11-03 every tracked markdown file in this repository (2969 of them) was 
 | 765 | [First-party campaign attribution so each marketing kit's results can be measured without a third-party tool](../../awaiting-owner/765-plan-growth-campaign-attribution-ledger.md) | growth | 34 |
 | 766 | [Give /play NPCs an observation, reflection and planning loop with real wallets](../../awaiting-owner/766-plan-play-generative-npc-loop.md) | play | 34 |
 | 767 | [Finished Coin Wars results echo into the world activity ticker and the chart-screen jumbotron](../../archive/767-plan-play-war-results-ticker-jumbotron.md) | play | 32 |
-| 768 | [Webcam ASL recognition understands 250 everyday signs, not only fingerspelling](../../incomplete/768-plan-sign-asl-word-level-recognition.md) | sign | 32 |
+| 768 | [Webcam ASL recognition understands 250 everyday signs, not only fingerspelling](../../awaiting-owner/768-plan-sign-asl-word-level-recognition.md) | sign | 32 |
 | 769 | [Let embedders supply the skill-trust allowlist on the agent-3d element](../769-plan-agent-skill-trust-allowlist-attributes.md) | agent | 30 |
 | 770 | [Agora citizens work as cartographers again, with diorama compose running inside the job budget](../../awaiting-owner/770-plan-agora-cartographer-profession-reactivation.md) | agora | 30 |
 | 771 | [Forge-Off themed event boards with daily windows and a landing page](../771-plan-forge-off-themed-event-boards-landing.md) | forge | 30 |

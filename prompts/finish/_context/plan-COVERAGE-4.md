@@ -242,7 +242,7 @@ Rows `docs/ops/image-selfie-3d-review-2026-10-09.md` to `docs/x-partner-series.m
 | `docs/shopify-app.md` | covered-by-existing:production-100-OWNER-ACTIONS.md row 54 | app shipped (order 091 closed 2026-11-04); remaining is Partner account setup in owner actions |
 | `docs/short-form-venue-kit-2026-09.md` | not-a-plan | paste-ready posting copy, needs owner approval to post |
 | `docs/showcase.md` | no-open-work | shipped feature doc, referenced files exist, no open work |
-| `docs/sign-language.md` | order | [768](../../incomplete/768-plan-sign-asl-word-level-recognition.md). roadmap item 2 unbuilt; item 4 shipped (@three-ws/sign-language 0.1.1 on npm); items 1 and 3 need signers |
+| `docs/sign-language.md` | order | [768](../../awaiting-owner/768-plan-sign-asl-word-level-recognition.md). roadmap item 2 built, its model awaits the owner-run training (row 77); item 4 shipped (@three-ws/sign-language 0.1.1 on npm); items 1 and 3 need signers |
 | `docs/signals.md` | no-open-work | shipped feature doc, referenced files exist, no open work |
 | `docs/signature-wall.md` | no-open-work | shipped feature doc, referenced files exist, no open work |
 | `docs/sim-readiness.md` | no-open-work | shipped feature doc, referenced files exist, no open work |

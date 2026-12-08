@@ -174,7 +174,7 @@ Rows `third_party/designcode-agent-skills/agent-skills/web-design/funky-purple-c
 | `workers/granite-guardian/README.md` | order | [734](../734-plan-workers-fleet-status-and-ship-readiness.md). not deployed; verify build and tests |
 | `workers/longcat/README.md` | order | [977](../../awaiting-owner/977-plan-avatar-longcat-gpu-host-bringup.md). needs 80GB GPU (quota 0) and 44.8GB staged weights; GATED on quota |
 | `workers/model-anigen/README.md` | covered-by-existing:944-best3d-03-rig-anything.md | AniGen lane in rig-anything order |
-| `workers/model-asl-recognition/README.md` | order | [768](../../incomplete/768-plan-sign-asl-word-level-recognition.md). roadmap: word-level recognition via PopSign retrain |
+| `workers/model-asl-recognition/README.md` | order | [768](../../awaiting-owner/768-plan-sign-asl-word-level-recognition.md). roadmap: word-level recognition via PopSign retrain |
 | `workers/model-holopart/README.md` | covered-by-existing:945-best3d-04-editable-parts.md | HoloPart in editable parts order |
 | `workers/model-hunyuan3d/README.md` | no-open-work | deployed worker reference (service live in gcloud run services list) |
 | `workers/model-lato2/README.md` | order | [734](../734-plan-workers-fleet-status-and-ship-readiness.md). no service; verify build |
