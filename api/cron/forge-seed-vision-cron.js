@@ -1,5 +1,5 @@
 // @ts-check
-// GET /api/cron/forge-seed-vision-cron: per-minute cron that runs stage 2 of the
+// GET /api/cron/forge-seed-vision-cron: five-minute cron that runs stage 2 of the
 // catalog quality gate (render + Vertex judge) on seed assets that already
 // passed the mesh gate, then publishes or quarantines them.
 //
@@ -18,7 +18,7 @@
 //      on its own, so the lock is gone the moment the claim returns.
 //   2. Judge each claimed row in turn, each inside min(SEED_VISION_ASSET_MS, what
 //      is left of the tick). A row the tick has no time left for gets its lease
-//      back and waits for the next minute.
+//      back and waits for the next tick.
 //   3. Route the verdict through api/_lib/seed-publish.js, the same publish/rig/
 //      quarantine path the seed cron uses:
 //        judged, accepted   → rig or publish (routeSeedKeeper)

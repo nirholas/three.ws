@@ -8314,11 +8314,11 @@
 		},
 		{
 			"path": "/api/cron/forge-seed-cron",
-			"schedule": "* * * * *"
+			"schedule": "*/5 * * * *"
 		},
 		{
 			"path": "/api/cron/forge-seed-vision-cron",
-			"schedule": "* * * * *"
+			"schedule": "*/5 * * * *"
 		},
 		{
 			"path": "/api/cron/sketchfab-showcase",

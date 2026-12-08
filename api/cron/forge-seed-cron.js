@@ -1,5 +1,5 @@
 // @ts-check
-// GET /api/cron/forge-seed-cron — per-minute cron that grows the forge gallery
+// GET /api/cron/forge-seed-cron: five-minute cron that grows the forge gallery
 // with real AI-generated 3D avatars and accessories, each attributed to a fresh
 // user account with an OG single-word username.
 //
@@ -186,7 +186,7 @@ async function gateCreation({ creationId, glbUrl, prompt, category }) {
 }
 
 // Seed generations must never leave the free lanes: this cron runs unattended
-// every minute, so one silent fallthrough to a paid third-party engine bills the
+// every five minutes, so one silent fallthrough to a paid third-party engine bills the
 // platform continuously with nobody watching. A paid lane is recorded on the row
 // and reported, and the asset is still published (the spend already happened,
 // throwing the mesh away would waste it twice), but the reason string makes the

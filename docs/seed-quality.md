@@ -137,7 +137,7 @@ GPU time: on 2026-08-12 two seed jobs were lost that way inside one day, both to
 the same transient storage error ("We encountered an internal error. Please try
 again."). But an unbounded retry would let one ungateable mesh occupy a slot in
 the `SEED_CRON_GATE` batch forever and starve every newer generation behind it.
-Three attempts costs three ticks (three minutes) and then moves on.
+Three attempts costs three ticks (fifteen minutes at the five-minute schedule) and then moves on.
 
 Retries surface as `gate_retry` entries in the tick's `gate_results`, with a
 `gate_retries` count on the response, so a lane that keeps blipping is visible
@@ -335,7 +335,7 @@ generated ──► forge-seed-cron: mesh gate
                  ▼
              mesh_passed  (mesh verdict stored, mesh_passed_at = now)
                  │
-                 ▼  forge-seed-vision-cron, every minute
+                 ▼  forge-seed-vision-cron, every five minutes
              claim (lease) ──► render + judge
                  │ accepted ──────────► rigging / done (published)
                  │ rejected ──────────► rejected (forge/rejected/ + sidecar)
