@@ -34,6 +34,8 @@ Order 750 (x402 batch-settlement on Solana) moved in on 2026-12-08 from [../inco
 
 Order 872 (NVIDIA Kimodo as a second text-to-motion engine) moved in on 2026-12-08 from [../incomplete/](../incomplete/). Its worker, the wiring that takes Kimodo only after the current engine fails, the backup gate, the eval runner with the rig check and the current engine's side of the 40-prompt comparison, docs and changelog entry are committed and tested. What remains: the Meta Llama 3 license click on Hugging Face, staging the weights and deploying the worker (two Cloud Builds), the latency, comparison and rig runs on the live worker, `GCP_KIMODO_URL`, the API deploy and your decision on which engine serves first. The steps are row 76 of the same file.
 
+Order 873 (one scene idea becomes a matched kit of 3D objects, `/forge/kit`) moved in on 2026-12-08 from [../incomplete/](../incomplete/). The brainstorm on Nemotron, the kit runner with its fairness gate, the page, the zip, OpenUSD and Blender deliveries, docs and changelog entry are committed and tested, and one real 4-object kit ran end to end on the dev server. What remains: push, the API deploy, and the Inception portal edit once real kits have finished in production. The steps are row 78 of [production-100-OWNER-ACTIONS.md](../finish/_context/production-100-OWNER-ACTIONS.md).
+
 Order 897 (skinned splat avatars on Spark) moved in on 2026-12-08 from [../incomplete/](../incomplete/). Its real-GPU frame time (Tesla T4), the `<agent-3d clip>` screenshots and clip description, and a test-first fix for avatars freezing on `clip="walk"` are committed. What remains is the production deploy only, item 1 of [realism-OWNER-ACTIONS.md](../finish/_context/realism-OWNER-ACTIONS.md).
 
 ## What each order still needs

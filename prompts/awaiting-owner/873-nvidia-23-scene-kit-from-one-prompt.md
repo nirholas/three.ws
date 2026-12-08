@@ -1,5 +1,7 @@
 # nvidia 23: One scene idea becomes a matched kit of 3D props, delivered as GLBs, one OpenUSD stage and a Blender import, without slowing anyone else's generation
 
+**Status 2026-12-08 (work-order runner, attempt 1): awaiting owner.** Every agent step is committed and verified: the brainstorm, kit runner and fairness gate (0e24b43cab; 37 tests in `tests/scene-kit.test.js` and `tests/scene-kit-fairness.test.js`), the `/forge/kit` page (43fa6e0e2d), the time-left countdown (d706a9e309), docs (28e68ae0ab, 360cd4c846) and the changelog (a241f85ce3, c9a8345a7f). One real 4-object kit ran end to end on the dev server against production: 4,259 ms to a Nemotron proposal, at most 1,186 s to a finished kit against a 643 s estimate, 4 of 4 objects, Blender imported all 4, the OpenUSD stage validated with 0 errors. No diff to the tier order, the text-to-image rung order or `workers/model-trellis/`. What remains is the owner's: `git push threews main`, `npm run deploy:gcp:full`, and the Inception portal edit once real kits have finished in production, all in row 78 of [production-100-OWNER-ACTIONS.md](../finish/_context/production-100-OWNER-ACTIONS.md). Once that is done and `/forge/kit` is checked live, move this file to `prompts/archive/`.
+
 How to run: paste this file's repo path into a fresh Claude Code chat in this repository and say "run this work order". It depends on no other order. Dev port: 3273 (`npm run dev -- --port 3273 --strictPort`; never port 3000).
 
 ## Operating clause (binding)

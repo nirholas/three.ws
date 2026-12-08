@@ -1,6 +1,27 @@
 # Design: one scene idea becomes a matched kit of props
 
-**Status:** planned, not built. Work order: [873](../../../prompts/incomplete/873-nvidia-23-scene-kit-from-one-prompt.md). Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
+**Status (2026-12-08):** built and verified on the dev server, deploy owner-gated, under evaluation until it serves in production. Commits 0e24b43cab (API, runner and fairness gate), 43fa6e0e2d (the `/forge/kit` page), 28e68ae0ab (docs), a241f85ce3 (changelog), d706a9e309 (time-left countdown), 360cd4c846 (measured numbers). Work order [873](../../../prompts/awaiting-owner/873-nvidia-23-scene-kit-from-one-prompt.md) waits on the owner for push, deploy and the Inception portal edit. Feature doc: [docs/scene-kit.md](../../scene-kit.md). Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
+
+## Where it stands, and what the design got wrong
+
+- **All six phases are done in code; only the deploy is left.** One real 4-object kit ran end to end on the dev server against the production APIs (numbers below and in [docs/scene-kit.md](../../scene-kit.md#measured-on-the-dev-server-2026-12-08)).
+- **The batch bookkeeping carries the kit.** Step 0 found `/api/forge-batch` already keeps its state in Redis per account, so a kit is a batch of kind `kit` with a `kit` block (idea, style, names, sizes). No table and no migration.
+- **The brainstorm model.** The design said "a Nemotron model"; the one that answers fast enough for an interactive form is `nvidia/nemotron-3.5-lightning-30b-a3b` (4,259 ms for a 4-object proposal). Moderation goes through NemoGuard first, as chat does.
+- **The gate needed two checks, not one.** Holding the next object while anyone is in line is not enough on its own: a kit object already submitted could still take the rung from a visitor who arrived a second later. The `x-forge-background: kit` header makes the job itself yield at the rung, and it can only make its sender wait longer, so it needs no token.
+- **The estimate reads low on slow objects.** It is a median (161 s per object from the last 31 jobs that day); two of the four objects took 416 and 433 s, so the kit took about 1.8 times its estimate. The page now counts the running object down from its server start time instead of holding the number flat.
+- **OpenUSD delivery found a production gap.** `GCP_USD_EXPORT_URL` was missing from `three-ws-api` (lost in the 2026-12-07 project move), so every OpenUSD export, kit or single, answered `not_configured`. Restored as a config-only change (revision three-ws-api-00583-4w7).
+- **Prompt adherence is the Forge lane's, not the kit's.** In the measured kit the anvil came out closer to a jug and the bellows to a crate. Every object is an ordinary Forge job on the protected lanes, which this build may not re-tune. Recorded, not changed.
+
+## Measured (2026-12-08, dev server, production APIs)
+
+| Number | Value |
+|---|---|
+| One sentence to a proposal | 4,259 ms |
+| One sentence to a finished 4-object kit | at most 1,186 s (estimate shown: 643 s) |
+| Per object | 180, 157, 416 and at most 433 s |
+| Objects per kit that passed | 4 of 4, 1 attempt each |
+| Interactive wait added by a running kit | none: an interactive request mid-kit is served before the kit's next object (`tests/scene-kit-fairness.test.js`); the real kit yielded 0 times because nobody was in line |
+| Deliverables | Blender 4.2 imported 4 of 4 at their size hints; the OpenUSD stage opened with 0 unresolved layers and 0 validator errors |
 
 ## What it is
 
@@ -97,7 +118,7 @@ Forge job costs today. The limit is the image rung, not money.
 
 ## Owner steps
 
-Push and deploy.
+Push, deploy, then the Inception portal edit once `/forge/kit` has served real kits. Exact commands: row 78 of [production-100-OWNER-ACTIONS.md](../../../prompts/finish/_context/production-100-OWNER-ACTIONS.md).
 
 ## What we can say, and when
 
