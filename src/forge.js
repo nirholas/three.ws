@@ -76,6 +76,7 @@ import {
 } from './forge-control-state.js';
 import { rememberFromResponse } from './shared/forge-manage-tokens.js';
 import { signedInForUploads, accountState, renderUploadSignIn, renderCreateSignIn, uploadSignInUrl, UPLOAD_SIGN_IN_SHORT } from './shared/upload-sign-in.js';
+import { sharedCreationMiss } from './forge-shared-miss.js';
 import { showSignInAction, clearSignInAction } from './forge-sign-in-action.js';
 import { forgeAuthHref, installSignInDraftCapture, takeSignInDraft, restoredDraftNote } from './forge-sign-in-return.js';
 import { promptFromQuery } from './forge-entry-handoff.js';
@@ -3259,10 +3260,16 @@ async function openSharedCreation(shareId) {
 	}
 	if (creation?.glb_url) {
 		openCreation(creation);
-	} else {
-		showError(
-			"This shared creation isn't available — it may have been removed or is still generating.",
-		);
+		return;
+	}
+	// A private model answers only its maker. Signed out (a "your model is
+	// ready" link opened on another device), the way to it is sign-in and back.
+	const miss = sharedCreationMiss(await accountState(), location);
+	showError(miss.message, { title: miss.title });
+	if (miss.signIn && els.retry) {
+		const action = showSignInAction(els.retry, miss.signIn);
+		const ax = document.activeElement;
+		if (!ax || ax === document.body || ax === els.retry) action.focus({ preventScroll: true });
 	}
 }
 
