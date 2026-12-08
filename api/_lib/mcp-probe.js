@@ -25,6 +25,7 @@
 // and no credential is ever sent.
 
 import { readFile } from 'node:fs/promises';
+import { checkToolCatalog, checkToolSchema } from './tool-schema-portability.js';
 
 export const PROBE_PROTOCOL_VERSION = '2025-06-18';
 export const STEP_TIMEOUT_MS = 10_000;
@@ -184,10 +185,20 @@ export function chooseProbeCall(path, tools) {
 // request when one tool's input schema root is not a plain object: "tool
 // parameter root must be an object type (root schema is an anyOf/oneOf union
 // with a non-object branch)". The handshake still passes, so check it here.
-const ROOT_COMBINATORS = ['anyOf', 'oneOf', 'allOf', 'not', 'if', 'then', 'else', 'enum', 'const'];
+// The rules, with their sources, live in api/_lib/tool-schema-portability.js.
+const ROOT_RULES = new Set(['mcp-root-object', 'xai-root-object']);
 export function clientAcceptsRootSchema(schema) {
-	if (!schema || typeof schema !== 'object' || schema.type !== 'object') return false;
-	return !ROOT_COMBINATORS.some((k) => Object.hasOwn(schema, k));
+	return !checkToolSchema(schema, 'xai').some((v) => ROOT_RULES.has(v.rule));
+}
+
+/** Every reason xAI would refuse this tools/list, one line per tool. */
+function xaiRefusals(tools) {
+	const byTool = new Map();
+	for (const v of checkToolCatalog(tools, 'xai')) {
+		const key = v.tool ?? '(catalog)';
+		if (!byTool.has(key)) byTool.set(key, v.message);
+	}
+	return [...byTool].map(([tool, message]) => `${tool} (${message})`);
 }
 
 // ---------------------------------------------------------------------------
@@ -296,8 +307,8 @@ export async function probeServer(target, { fetchImpl = fetch, stepTimeoutMs = S
 			const result = expectResult('tools/list', await rpc(target.server, 'tools/list', {}));
 			if (!Array.isArray(result.tools) || result.tools.length === 0) throw new StepError('tools/list returned no tools');
 			detail.toolCount = result.tools.length;
-			const rejected = result.tools.filter((t) => !clientAcceptsRootSchema(t?.inputSchema)).map((t) => t?.name);
-			if (rejected.length) throw new StepError(`xAI refuses every tool on this server while one has a non-object or union root schema: ${rejected.join(', ')}`);
+			const refusals = xaiRefusals(result.tools);
+			if (refusals.length) throw new StepError(`xAI refuses every tool on this server while one breaks its tool schema rules: ${refusals.join('; ')}`);
 			return result.tools;
 		});
 

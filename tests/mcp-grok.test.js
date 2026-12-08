@@ -50,6 +50,7 @@ import { dispatch as rawDispatch, toolCatalogFor, GROK_CALL_BUDGET_MS } from '..
 import { signedInDispatch } from './_helpers/studio-account.js';
 import { callerSubject, grokSession } from '../api/_mcp-studio/handler.js';
 import grokHandler from '../api/mcp-grok.js';
+import { checkToolCatalog } from '../api/_lib/tool-schema-portability.js';
 
 const req = { headers: { host: 'three.ws', 'x-forwarded-proto': 'https' } };
 const auth = { userId: null, rateKey: '127.0.0.1', scope: '' };
@@ -120,14 +121,11 @@ describe('grok surface catalog', () => {
 	// schema has a union at its root: HTTP 400 "invalid_client_tool_schema ...
 	// tool parameter root must be an object type (root schema is an anyOf/oneOf
 	// union with a non-object branch)". One bad tool takes every tool offline
-	// for every Grok model calling us, so each root must be a plain object.
-	it('gives every tool a plain object root schema that xAI accepts', () => {
-		const rejected = toolCatalogFor('grok')
-			.filter((t) => {
-				const s = t.inputSchema || {};
-				return s.type !== 'object' || ['anyOf', 'oneOf', 'allOf', 'not', 'if', 'then', 'else', 'enum', 'const'].some((k) => k in s);
-			})
-			.map((t) => t.name);
+	// for every Grok model calling us, so each schema must meet xAI's documented
+	// rules (api/_lib/tool-schema-portability.js; tests/tool-schema-portability
+	// sweeps every other server and provider).
+	it('gives every tool a schema that xAI accepts', () => {
+		const rejected = checkToolCatalog(toolCatalogFor('grok'), 'xai').map((v) => `${v.tool}${v.path}: ${v.message}`);
 		expect(rejected).toEqual([]);
 	});
 
