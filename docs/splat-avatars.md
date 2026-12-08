@@ -128,6 +128,22 @@ npx vite --port 4897 --strictPort &
 npm run bench:splat-avatar -- --adapter hardware --cpu 4 --seconds 30 --json splat-avatar-bench.json
 ```
 
+The 2026-12-08 host, for anyone without a local GPU (project `aerial-vehicle-466722-p5` has T4 quota; the project has no default compute service account, hence the two flags):
+
+```
+gcloud compute instances create splat-bench --zone us-central1-a --machine-type n1-standard-8 \
+  --accelerator type=nvidia-tesla-t4,count=1 --maintenance-policy TERMINATE \
+  --image-family common-cu129-ubuntu-2204-nvidia-580 --image-project deeplearning-platform-release \
+  --boot-disk-size 100GB --no-service-account --no-scopes
+# on the VM: Vulkan needs the GL userspace at the same version as the kernel driver
+sudo apt-get install -y libnvidia-gl-580-server linux-modules-nvidia-580-server-open-gcp linux-gcp && sudo reboot
+# from the dev machine: run the bench on the VM against the local dev server
+gcloud compute ssh splat-bench --zone us-central1-a --command 'cd ~/bench && node scripts/splat-avatar-bench.mjs --adapter hardware --cpu 4' -- -R 4897:localhost:4897
+gcloud compute instances delete splat-bench --zone us-central1-a --quiet
+```
+
+`~/bench` on the VM holds `scripts/splat-avatar-bench.mjs`, `scripts/capture-splat-avatar-shots.mjs` and `scripts/lib/bench-browser.mjs` beside `npm i playwright sharp` and `npx playwright install chromium`. If `vulkaninfo --summary` lists only llvmpipe, the userspace and kernel driver versions differ (`nvidia-smi` against `dpkg -l libnvidia-gl-580-server`).
+
 `--cpu 4` throttles the CPU to a mid-range laptop. A pass is a desktop median frame interval at or under 16.7 ms (the 60 Hz floor, within a frame's jitter) with 300,000 splats drawn, and a low-power p95 at or under 33 ms. Record the adapter line the bench prints beside the numbers.
 
 ## Seen on a real GPU
