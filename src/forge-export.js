@@ -35,6 +35,7 @@
 
 import { copyReadme3d, describeResult } from './readme-3d-copy.js';
 import { exportBaseName, exportFileName } from './forge-export-files.js';
+import { clipBounds, menuPlacement } from './forge-export-menu-clamp.js';
 import { createLogger } from './shared/log.js';
 import { creationIdFromGlbUrl, mountSlicerMenuItems } from './slicer-handoff.js';
 import { mountCraftcloudMenuItem } from './craftcloud-print.js';
@@ -296,20 +297,28 @@ if (download && resultPanel) {
 	const MENU_GAP_PX = 8;
 	function clampIntoView() {
 		const anchor = split.getBoundingClientRect();
+		// From layout, not getBoundingClientRect(): a scroll can re-run this
+		// mid-transition, when the rect still carries the animating transform.
+		// The bound is the result card, not only the screen: the card clips its
+		// overflow, and at 1280px it cut the format names off the menu's left.
+		// At 320px the card is narrower than the menu, so it is narrowed too.
+		menu.style.removeProperty('width');
+		const { shift, width } = menuPlacement({
+			anchorRight: anchor.right,
+			menuWidth: menu.offsetWidth,
+			bound: clipBounds(menu),
+			gutter: VIEWPORT_GUTTER_PX,
+		});
+		if (width !== null) menu.style.width = `${width}px`;
+		if (shift) menu.style.setProperty('--export-menu-shift', `${shift}px`);
+		else menu.style.removeProperty('--export-menu-shift');
+		// Vertical room after the width is settled: a narrowed menu is taller.
 		const above = anchor.top - MENU_GAP_PX - VIEWPORT_GUTTER_PX;
 		const below = innerHeight - anchor.bottom - MENU_GAP_PX - VIEWPORT_GUTTER_PX;
 		// Scrolled so the button is near the top: open downward instead.
 		const down = above < menu.scrollHeight && below > above;
 		menu.classList.toggle('opens-down', down);
 		menu.style.setProperty('--export-menu-max-h', `${Math.max(200, Math.floor(down ? below : above))}px`);
-		// From layout, not getBoundingClientRect(): a scroll can re-run this
-		// mid-transition, when the rect still carries the animating transform.
-		const left = anchor.right - menu.offsetWidth;
-		if (left < VIEWPORT_GUTTER_PX) {
-			menu.style.setProperty('--export-menu-shift', `${Math.ceil(VIEWPORT_GUTTER_PX - left)}px`);
-		} else {
-			menu.style.removeProperty('--export-menu-shift');
-		}
 	}
 
 	function setOpen(open) {
