@@ -17,6 +17,7 @@ import {
 	attemptsToday,
 	nextWork,
 	seedFor,
+	spreadOrder,
 	packStats,
 	EXPORTER_CLASSES,
 	TRELLIS_INSTANCE_USD_PER_S,
@@ -184,9 +185,9 @@ describe('judge verdict', () => {
 	});
 
 	it('fails a judge rejection, a visible brand or readable text', () => {
-		expect(judgeVerdict({ ...q, pass: false, reason: 'incomplete' }, clean).outcome).toBe('fail');
+		expect(judgeVerdict({ ...q, pass: false, reason: 'incomplete' }, clean)).toMatchObject({ outcome: 'fail', code: 'judge_failed' });
 		expect(judgeVerdict(q, { brand_or_logo: true, readable_text: false, detail: 'swoosh' }).reason).toMatch(/swoosh/);
-		expect(judgeVerdict(q, { brand_or_logo: false, readable_text: true }).outcome).toBe('fail');
+		expect(judgeVerdict(q, { brand_or_logo: false, readable_text: true })).toMatchObject({ outcome: 'fail', code: 'brand_visible' });
 	});
 });
 
@@ -227,6 +228,14 @@ describe('resumable manifest', () => {
 		expect(MAX_ATTEMPTS).toBe(2);
 		m.assets.d = { status: 'held', attempts: [{ started_at: '2026-12-08T04:00:00Z', outcome: 'held' }] };
 		expect(nextWork(m, objects).held.map((o) => o.id)).toEqual(['d']);
+	});
+
+	it('builds round-robin across classes so a partial run covers every class', () => {
+		expect(spreadOrder(objects).map((o) => o.id)).toEqual(['a', 'c', 'b', 'd']);
+		const order = spreadOrder(objectsDoc.objects);
+		expect(order).toHaveLength(objectsDoc.objects.length);
+		const firstClasses = new Set(order.slice(0, 38).map((o) => o.class));
+		expect(firstClasses.size).toBe(new Set(objectsDoc.objects.map((o) => o.class)).size);
 	});
 
 	it('gives each attempt a new, stable seed', () => {

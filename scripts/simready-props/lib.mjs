@@ -200,10 +200,10 @@ export function massVerdict(report) {
  */
 export function judgeVerdict(quality, brand) {
 	if (!quality || quality.qa_available !== true) return { outcome: 'held', reason: 'quality judge unavailable' };
-	if (quality.pass !== true) return { outcome: 'fail', reason: `quality judge: ${quality.reason || 'did not pass'}`.slice(0, 240) };
+	if (quality.pass !== true) return { outcome: 'fail', code: 'judge_failed', reason: `quality judge: ${quality.reason || 'did not pass'}`.slice(0, 240) };
 	if (!brand || typeof brand !== 'object' || typeof brand.brand_or_logo !== 'boolean') return { outcome: 'held', reason: 'brand check unavailable' };
-	if (brand.brand_or_logo) return { outcome: 'fail', reason: `brand or logo visible${brand.detail ? `: ${brand.detail}` : ''}`.slice(0, 240) };
-	if (brand.readable_text) return { outcome: 'fail', reason: `readable text visible${brand.detail ? `: ${brand.detail}` : ''}`.slice(0, 240) };
+	if (brand.brand_or_logo) return { outcome: 'fail', code: 'brand_visible', reason: `brand or logo visible${brand.detail ? `: ${brand.detail}` : ''}`.slice(0, 240) };
+	if (brand.readable_text) return { outcome: 'fail', code: 'brand_visible', reason: `readable text visible${brand.detail ? `: ${brand.detail}` : ''}`.slice(0, 240) };
 	return { outcome: 'pass', reason: `quality ${quality.score ?? 'pass'}, no brand, logo or text` };
 }
 
@@ -236,6 +236,24 @@ export function nextWork(manifest, objects) {
 		else if (a.status === 'pending' && (a.attempts || []).length < MAX_ATTEMPTS) fresh.push(o);
 	}
 	return { held, fresh };
+}
+
+/**
+ * Build order: one object per class in turn (round-robin, list order within a
+ * class), so a partial run already covers every class and the per-class pass
+ * rates mean something early.
+ */
+export function spreadOrder(objects) {
+	const queues = new Map();
+	for (const o of objects) {
+		if (!queues.has(o.class)) queues.set(o.class, []);
+		queues.get(o.class).push(o);
+	}
+	const out = [];
+	while (out.length < objects.length) {
+		for (const q of queues.values()) if (q.length) out.push(q.shift());
+	}
+	return out;
 }
 
 /** A new seed per attempt, stable for a given object and attempt number. */
