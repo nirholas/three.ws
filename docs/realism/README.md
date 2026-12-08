@@ -50,6 +50,8 @@ WebGPU could not be measured here. SwiftShader's WebGPU device loses its instanc
 
 Eye shading alone has been measured on a Tesla T4 (2026-12-08, 100 interleaved ABBA rounds, median of paired differences): 0.0% on WebGL2 (95% interval -0.5% to +0.8%) and -0.6% on WebGPU (-2.9% to +0.1%), inside its 2% budget. Method and both runs: [eyes.md](eyes.md#frame-cost).
 
+Hair shading alone has been measured on the same T4 (2026-12-08, `off` against `hair` paired per round): about 20 µs a frame on WebGL2, +1.1% to +2.7% across sessions on a 1.0 to 1.1 ms frame, and below the bench's resolution on WebGPU (-5.4% to +1.95%). Runs and the optimisations that took it down from +3.3% to +4.0%: [hair.md](hair.md#frame-time-tesla-t4-2026-12-08).
+
 The owed measurement, on any machine with a GPU, for both renderers:
 
 ```
