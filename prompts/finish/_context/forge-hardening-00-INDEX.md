@@ -98,7 +98,7 @@ Each agent stops at the CLAUDE.md gates and reports. These are yours:
 | [127](../../archive/127-forge-hardening-27-auth-gating-and-sign-in.md) | sign-in flow around Forge | Make the sign-in wall lose no one: keep the prompt, explain why, and recover from expiry | 0 |
 | [128](../../incomplete/128-forge-hardening-28-generation-controls-honored.md) | generation options | Make every control on the page do what it says, or take it off the page | 1 |
 | [129](../129-forge-hardening-29-paid-tier-quote-and-keep.md) | pricing, quotes and pay-to-keep (no spending) | Audit the paid paths of Forge so nobody is ever charged for nothing | 0 |
-| [130](../../incomplete/130-forge-hardening-30-rig-tool.md) | tools: auto-rig | Make "Rig" turn any reasonable model into one that can move, or say clearly why it cannot | 0 |
+| [130](../../awaiting-owner/130-forge-hardening-30-rig-tool.md) | tools: auto-rig | Make "Rig" turn any reasonable model into one that can move, or say clearly why it cannot | 0 |
 | [131](../../incomplete/131-forge-hardening-31-motion-tool.md) | tools: text to motion | Make "describe a motion" produce an animation that plays, on every rigged model | 0 |
 | [132](../132-forge-hardening-32-remesh-and-optimize-tool.md) | tools: remesh and optimize | Make "Optimize" produce a smaller model that still looks like the original | 0 |
 | [133](../../incomplete/133-forge-hardening-33-stylize-and-materials-tool.md) | tools: stylize and materials | Make restyling change the look without wrecking the model | 0 |
