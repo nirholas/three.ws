@@ -120,7 +120,7 @@ export function toKitty(png, { columns } = {}) {
 export function toITerm(png, { columns } = {}) {
 	const base64 = Buffer.from(png).toString('base64');
 	const size = columns ? `;width=${columns}` : '';
-	return `${ESC}]1337;File=inline=1${size};preserveAspectRatio=1:${base64}`;
+	return `${ESC}]1337;File=inline=1${size};preserveAspectRatio=1:${base64}\u0007`;
 }
 
 /**

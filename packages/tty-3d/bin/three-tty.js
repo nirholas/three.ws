@@ -294,7 +294,7 @@ if (process.stdin.isTTY) {
 	process.stdin.setEncoding('utf8');
 	process.stdin.on('data', (key) => {
 		const o = renderer.orbit;
-		if (key === 'q' || key === '') quit(0);
+		if (key === 'q' || key === '\u0003') quit(0);
 		else if (key === ' ') paused = !paused;
 		else if (key === `${ESC}[C` || key === 'd') renderer.setOrbit({ yaw: o.yaw + 0.2 });
 		else if (key === `${ESC}[D` || key === 'a') renderer.setOrbit({ yaw: o.yaw - 0.2 });

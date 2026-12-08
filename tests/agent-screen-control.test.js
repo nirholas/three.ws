@@ -76,7 +76,7 @@ describe('sanitizeEvent, keys and text', () => {
 	});
 
 	it('drops text that is empty after stripping', () => {
-		expect(sanitizeEvent({ t: 'text', text: '\n\t' })).toBeNull();
+		expect(sanitizeEvent({ t: 'text', text: '\n\t\u0007' })).toBeNull();
 		expect(sanitizeEvent({ t: 'text', text: '' })).toBeNull();
 	});
 

@@ -107,7 +107,7 @@ vi.mock('../src/glb-canonicalize.js', () => ({
 // fetch — so stubbing global.fetch no longer intercepts it. Mock the one guarded
 // helper instead; the real allowlist/extract logic stays intact for the SSRF
 // specs. Hand back a small valid-looking GLB buffer.
-const FAKE_GLB = Buffer.from('glTF\u0000\u0000\u0000rigged-bytes');
+const FAKE_GLB = Buffer.from('glTF\u0002\u0000\u0000\u0000rigged-bytes');
 vi.mock('../api/_lib/provider-result-url.js', async (importOriginal) => {
 	const actual = await importOriginal();
 	return { ...actual, fetchProviderGlbBuffer: vi.fn(async () => FAKE_GLB) };

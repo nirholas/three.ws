@@ -23,7 +23,7 @@ function start(name, cmd, args, color) {
 		stdio: ['ignore', 'pipe', 'pipe'],
 		env: process.env,
 	});
-	const tag = `[${color}m[${name}][0m`;
+	const tag = `\u001b[${color}m[${name}]\u001b[0m`;
 	const pipe = (stream, target) => {
 		let buf = '';
 		stream.setEncoding('utf8');

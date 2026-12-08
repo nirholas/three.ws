@@ -47,7 +47,7 @@ const MOTION_VALUES = new Set(['idle', 'walk', 'run']);
 const CLASH_WEAPON = Object.freeze({ kind: 'ranged', dmg: 34, range: 26, aimTol: 0.32 });
 
 function clean(s, max = 64) {
-	return typeof s === 'string' ? s.replace(/[\u0000-]/g, '').trim().slice(0, max) : '';
+	return typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max) : '';
 }
 function pickColor(seed) {
 	let h = 0;

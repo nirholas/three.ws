@@ -87,7 +87,7 @@ const HOLE = '__EXPR__';
 /** Hostname for a URL-ish string, or null when it is relative or unknowable. */
 export function hostOf(raw) {
 	if (typeof raw !== 'string') return null;
-	const m = raw.match(/^https?:\/\/([^/?#]+)/i);
+	const m = raw.match(/^https?:\/\/([^/?#\u0001]+)/i);
 	return m ? m[1].toLowerCase() : null;
 }
 

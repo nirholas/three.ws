@@ -163,7 +163,7 @@ export function buildAnnouncement(text) {
 // A stable signature for a model's visible content, so the bridge can skip re-sending
 // an identical frame (BLE writes are precious) while still detecting any change.
 export function hudSignature(model) {
-	return (model?.lines || []).join('');
+	return (model?.lines || []).join('\u0001');
 }
 
 // ── Brilliant Labs Frame wire format (first-party, documented) ────────────────

@@ -33,7 +33,7 @@ describe('loom sanitizers', () => {
 		expect(sanitizePrompt('  a brass   telescope  on a tripod  ')).toBe(
 			'a brass telescope on a tripod',
 		);
-		expect(sanitizePrompt('abcd')).toBe('abcd');
+		expect(sanitizePrompt('a\u0007bcd')).toBe('abcd');
 	});
 
 	it('falls back to the anonymous author and caps the length', () => {
