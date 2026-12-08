@@ -52,7 +52,9 @@ Flags: `--lane=<id|id,id|all>` (default `all` = every lane `/api/forge?catalog`
 reports as `configured`), `--tier=<draft|standard|high|all>` (default
 `standard,high`), `--prompts=<id,id,...|all>` (default `all`), `--base-url`
 (default `https://three.ws`), `--resume=<run file>`, `--concurrency=<n>`
-(default `1`), `--dry-run`.
+(default `1`), `--dry-run`, `--help` (prints the usage and starts nothing). An
+unknown or value-less flag exits 2 before any network call, so a typo such as
+`--lanes=` can never widen a one-lane check into a full live sweep.
 
 `--concurrency` matters because a full sweep is long: one `(prompt, lane, tier)`
 combo costs a generation plus 3 renders plus 6 judge calls, so 23 prompts x 4

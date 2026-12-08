@@ -13,6 +13,7 @@
 //     [--prompts=qb01,qb02,...] [--base-url=https://three.ws] [--resume=<run-file>]
 //     [--concurrency=<n>] [--dry-run]
 //   node scripts/quality-bench.mjs --compare=latest,previous
+//   node scripts/quality-bench.mjs --help   (usage only; an unknown flag exits 2 before any network call)
 //
 // Requires GOOGLE_CLOUD_PROJECT + GCP credentials (GCP_SERVICE_ACCOUNT_JSON, or the
 // ambient Cloud Run/GCE metadata server) to score with Vertex Gemini — the same
@@ -38,11 +39,45 @@ const BENCH_DIR = path.join(ROOT, 'data', 'quality-bench');
 const RUNS_DIR = path.join(BENCH_DIR, 'runs');
 const PROMPTS_FILE = path.join(BENCH_DIR, 'prompts.json');
 
+const USAGE = `Usage:
+  node scripts/quality-bench.mjs [--lane=<id|id,id|all>] [--tier=<draft|standard|high|all>]
+    [--prompts=qb01,qb02,...|all] [--base-url=https://three.ws] [--resume=<run-file>]
+    [--concurrency=<n>] [--dry-run]
+  node scripts/quality-bench.mjs --compare=latest,previous
+  node scripts/quality-bench.mjs --help
+
+Every run without --dry-run or --compare submits REAL Forge generations to --base-url
+(default https://three.ws): 23 prompts x every configured image lane x the chosen tiers.
+Check the count with --dry-run first. See data/quality-bench/README.md.
+
+  --lane=<ids>         lanes to sweep (default all = every lane /api/forge?catalog reports configured)
+  --tier=<tiers>       draft, standard, high or all (default standard,high)
+  --prompts=<ids>      prompt ids from data/quality-bench/prompts.json (default all)
+  --base-url=<url>     deployment to run against (default https://three.ws)
+  --resume=<run file>  continue a run in data/quality-bench/runs/, skipping recorded combos
+  --concurrency=<n>    parallel combos (default 1; keep at or below the lane count)
+  --dry-run            print how many combos would run, submit nothing
+  --compare=<a>,<b>    compare two run files (latest, previous or a file name); exit 1 on regression
+  --help, -h           print this text`;
+
+const VALUE_FLAGS = new Set(['lane', 'tier', 'prompts', 'base-url', 'resume', 'compare', 'concurrency']);
+const BOOLEAN_FLAGS = new Set(['dry-run', 'help']);
+
+// Every unknown or malformed flag is a hard stop. The default run submits several
+// hundred live generations, so a typo (--lanes= for --lane=) that is silently
+// dropped turns a one-lane check into a full sweep.
 function parseArgs(argv) {
-	const args = { lane: 'all', tier: 'standard,high', prompts: 'all', baseUrl: 'https://three.ws', concurrency: 1, dryRun: false };
+	const args = { lane: 'all', tier: 'standard,high', prompts: 'all', baseUrl: 'https://three.ws', concurrency: 1, dryRun: false, help: false };
 	for (const raw of argv) {
-		const [k, ...rest] = raw.replace(/^--/, '').split('=');
+		if (raw === '-h') {
+			args.help = true;
+			continue;
+		}
+		if (!raw.startsWith('--')) throw usageError(`unexpected argument ${raw}`);
+		const [k, ...rest] = raw.slice(2).split('=');
 		const v = rest.join('=');
+		if (!VALUE_FLAGS.has(k) && !BOOLEAN_FLAGS.has(k)) throw usageError(`unknown flag --${k}`);
+		if (VALUE_FLAGS.has(k) && !rest.length) throw usageError(`--${k} needs a value (--${k}=...)`);
 		if (k === 'lane') args.lane = v;
 		else if (k === 'tier') args.tier = v;
 		else if (k === 'prompts') args.prompts = v;
@@ -51,8 +86,13 @@ function parseArgs(argv) {
 		else if (k === 'compare') args.compare = v;
 		else if (k === 'concurrency') args.concurrency = Math.max(1, Number(v) || 1);
 		else if (k === 'dry-run') args.dryRun = true;
+		else if (k === 'help') args.help = true;
 	}
 	return args;
+}
+
+function usageError(message) {
+	return Object.assign(new Error(message), { code: 'usage' });
 }
 
 async function loadPrompts() {
@@ -269,7 +309,19 @@ async function compareRuns(spec) {
 }
 
 async function main() {
-	const args = parseArgs(process.argv.slice(2));
+	let args;
+	try {
+		args = parseArgs(process.argv.slice(2));
+	} catch (err) {
+		if (err.code !== 'usage') throw err;
+		console.error(`quality-bench: ${err.message}\n\n${USAGE}`);
+		process.exitCode = 2;
+		return;
+	}
+	if (args.help) {
+		console.log(USAGE);
+		return;
+	}
 	if (args.compare) {
 		await compareRuns(args.compare);
 		return;
