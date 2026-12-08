@@ -18,10 +18,17 @@ every frame, and the root path must match to within a millimetre. The JS tests
 gate and play it through libraryReadyClip.
 
     python3 scripts/kimodo-soma-fixture.py      (numpy required)
+
+Any other raw current-engine clip (a `motion-clips/mdm/<task>.json` the worker
+wrote) goes through the same path for the browser rig check in
+scripts/nvidia-kimodo-eval.mjs:
+
+    python3 scripts/kimodo-soma-fixture.py --source <clip.json> --out <out.json>
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -133,12 +140,21 @@ def round_clip(clip: dict) -> dict:
 
 
 def main() -> int:
-    source = json.loads(SOURCE.read_text())
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--source", type=Path, default=SOURCE, help="raw current-engine clip JSON")
+    parser.add_argument("--out", type=Path, default=OUT, help="where to write the SOMA-carried clip")
+    parser.add_argument("--fps", type=int, default=OUT_FPS, help="output frame rate (the API's default request is 30)")
+    args = parser.parse_args()
+    out_fps: int = args.fps
+    source_path: Path = args.source.resolve()
+    out_path: Path = args.out.resolve()
+    source = json.loads(source_path.read_text())
     local, root, times = local_quats(source)
     soma = to_soma77(forward_kinematics(local, root))
     duration = float(times[-1])
-    n_out = int(round(duration * OUT_FPS)) + 1
-    clip = soma_motion_to_clip(soma, fps=OUT_FPS, n_frames=n_out, name="kimodo-soma-walk")
+    n_out = int(round(duration * out_fps)) + 1
+    name = "kimodo-soma-walk" if source_path == SOURCE else f"kimodo-soma-{source.get('name') or source_path.stem}"
+    clip = soma_motion_to_clip(soma, fps=out_fps, n_frames=n_out, name=name)
 
     # Round trip: compare against the source sampled at the same instants.
     out_local, out_root, out_times = local_quats(clip)
@@ -151,17 +167,21 @@ def main() -> int:
     err = np.degrees(np.arccos(np.clip(np.sum(got * src_dirs, axis=2), -1.0, 1.0)))
     root_err = float(np.abs(out_root - src_pos[:, 0]).max())
     worst = float(err.max())
-    print(f"{n_out} frames at {OUT_FPS} fps; worst bone direction error {worst:.3f} deg; root error {root_err * 1000:.4f} mm")
+    print(f"{n_out} frames at {out_fps} fps; worst bone direction error {worst:.3f} deg; root error {root_err * 1000:.4f} mm")
     if worst > MAX_BONE_ERROR_DEG or root_err > MAX_ROOT_ERROR_M:
         print("round trip out of tolerance; fixture not written", file=sys.stderr)
         return 1
 
     clip = round_clip(clip)
+    try:
+        label = source_path.relative_to(ROOT)
+    except ValueError:
+        label = source_path.name
     clip["userData"] = {
-        "fixture": "tests/fixtures/text2motion-walk-clip.json through SOMA-77 positions and workers/model-kimodo/soma_to_clip.py",
+        "fixture": f"{label} through SOMA-77 positions and workers/model-kimodo/soma_to_clip.py",
     }
-    OUT.write_text(json.dumps(clip, separators=(",", ":")) + "\n")
-    print(f"wrote {OUT.relative_to(ROOT)} ({OUT.stat().st_size} bytes)")
+    out_path.write_text(json.dumps(clip, separators=(",", ":")) + "\n")
+    print(f"wrote {out_path} ({out_path.stat().st_size} bytes)")
     return 0
 
 
