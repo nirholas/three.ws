@@ -295,6 +295,13 @@ if (!explicitFiles.length) {
 //               CLAUDE.md requires explicit owner approval before that lands in
 //               a commit, so registering one is a decision, never a default.
 const UNPUBLISHED_DOCS = new Map([
+	['aibase-mcp-listing', 'internal: paste-ready directory submission kit the owner files by hand, not a reader-facing doc'],
+	['launch-directories-kit', 'internal: launch-board submission plan and copy the owner files by hand, not a reader-facing doc'],
+	['grok-ecosystem-opportunities', 'internal: Grok for Startups research sweep that feeds docs/grok-roadmap.md, not a reader-facing doc'],
+	['grok-showcase-and-tools', 'internal: second Grok research pass ranking demos and giveaway tools, not a reader-facing doc'],
+	['x-timeline-ideas', 'internal: third Grok research pass on X-native ideas, with unverified sources flagged, not a reader-facing doc'],
+	['x-demo-playbook', 'internal: study of how other accounts post demos, input to our own posting, not a reader-facing doc'],
+	['nvidia-showcase-research', 'internal: partner co-marketing research, companion to the unpublished NVIDIA visibility maps'],
 	['nvidia-ai-infra-benchmark-play', 'internal: owner-gated partner outreach plan (nothing in it is posted), like the other visibility maps'],
 	['x-content-relaunch-checklist', 'internal: owner-gated relaunch steps for @trythreews auto-publishing, not a reader-facing doc'],
 	['orphaned-avatar-campaign', 'owner-gated: landing copy and post drafts awaiting owner wording approval before anything is published'],

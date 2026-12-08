@@ -61,7 +61,7 @@ from a remembered figure. The production service shape comes from
 | An agent turn, Vertex Gemini 2.5 Flash | **$0.0025** | `costMicroUsd` over the real 6,359-token home prompt (the room graph) plus 250 output tokens |
 | An agent turn, Claude Haiku 4.5 | **$0.0076** | same prompt, same function |
 | An agent turn, Claude Sonnet 5 | **$0.0228** | same prompt, same function |
-| A voice minute | **$0** | the default lanes are keyless: Edge Read Aloud TTS ([`api/_lib/tts-edge.js`](../api/_lib/tts-edge.js)) and NVIDIA Riva ASR ([`api/_lib/asr-nvidia.js`](../api/_lib/asr-nvidia.js)) |
+| A voice minute | **$0** to the caller | the default TTS lane is Gemini TTS on the platform's Google credits ([`api/_lib/tts-gemini.js`](../api/_lib/tts-gemini.js), `DEFAULT_PROVIDER_ID` in [`api/_lib/voice-providers.js`](../api/_lib/voice-providers.js)), and ASR is NVIDIA Riva on its free tier ([`api/_lib/asr-nvidia.js`](../api/_lib/asr-nvidia.js)) |
 | An action-log row | negligible | a busy evening of voice control is a few dozen rows of a few hundred bytes |
 
 ### What that measurement changed
