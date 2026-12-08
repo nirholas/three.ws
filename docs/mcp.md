@@ -2235,6 +2235,32 @@ Two things to know about the guarantee:
 
 Contributors: `npm run audit:mcp-safety` enforces this. It parses each tool's handler, follows the functions it actually calls, and fails the build when a tool declares `readOnlyHint: true` while writing to the database or sending a transaction, when an irreversible action declares `destructiveHint: false`, or when a tool ships no annotations at all (the MCP spec defaults `destructiveHint` to `true` when omitted, so an unannotated tool tells clients to treat a harmless read as dangerous). The check is part of `npm run gate`; `npm run audit:mcp-safety -- --list` prints every tool with the evidence found in its handler.
 
+## Tool schema rules
+
+One tool with a schema a provider refuses can take a whole server offline for that provider. xAI answers HTTP 400 for the entire request when any one tool breaks its rules, so a single bad `inputSchema` stops every tool on the server from reaching Grok. Every tool three.ws publishes, hosted or as an npm package, meets the rules below. A new tool must meet them too.
+
+| Rule | Applies to | Source |
+| --- | --- | --- |
+| `inputSchema` is an object whose root has `type: "object"` | every client | [MCP schema 2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25/schema#tool-inputschema) |
+| The root is never nullable, and a root `anyOf`/`oneOf` has only `type: "object"` branches | xAI | [xAI function calling](https://docs.x.ai/developers/tools/function-calling#parameter-schema) |
+| No empty `enum`, `anyOf`, `oneOf` or `allOf`, at any depth | xAI | [xAI rejected schemas](https://docs.x.ai/developers/model-capabilities/text/structured-outputs#rejected-schemas) |
+| No property whose schema is the literal `false` | xAI | [xAI rejected schemas](https://docs.x.ai/developers/model-capabilities/text/structured-outputs#rejected-schemas) |
+| `items` is one schema, never an array (a zod `z.tuple` produces an array) | xAI | [xAI rejected schemas](https://docs.x.ai/developers/model-capabilities/text/structured-outputs#rejected-schemas) |
+| Every `pattern` is a valid regex with no backreference, `\p{...}` escape or `\b` word boundary | xAI | [xAI rejected schemas](https://docs.x.ai/developers/model-capabilities/text/structured-outputs#rejected-schemas) |
+| At most 1,000 tools in one request | xAI | [xAI function calling](https://docs.x.ai/developers/tools/function-calling) |
+| The root carries no `anyOf` | OpenAI | [OpenAI structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs#root-objects-must-not-be-anyof-and-must-be-an-object) |
+| Tool name is 1 to 128 of `a-z A-Z 0-9 _ : . -` | Gemini | [Gemini FunctionDeclaration](https://ai.google.dev/api/caching#FunctionDeclaration) |
+| Tool name matches `^[a-zA-Z0-9_-]{1,128}$` | Anthropic | [Claude Messages API](https://platform.claude.com/docs/en/api/messages/create) |
+
+When a tool needs a constraint these rules forbid in the schema, keep the published schema portable and enforce the constraint in the handler:
+
+- **"Give one of these fields."** Do not put `anyOf: [{required: ['id']}, {required: ['handle']}]` at the root. Publish a plain object, say "Give one of: id or handle." in the schema's `description`, and have the handler refuse a call with neither, with a clear error, before it does any work. `get_avatar`, `render_avatar` and `avatar_embed_code` in `@three-ws/avatar-mcp` and `pano_capture_start` on the free studio work this way.
+- **A fixed-length list of numbers.** Use `z.array(z.number()).length(3)`, not `z.tuple([...])`. It publishes `items` plus `minItems`/`maxItems` of 3, and the SDK still rejects two or four numbers. The Blender MCP's `location` and `look` view vectors work this way.
+
+Strict-mode-only limits (OpenAI `strict: true`, Anthropic structured outputs) and Gemini's legacy OpenAPI `parameters` subset are not rules here: MCP clients do not send tools in those modes.
+
+Contributors: [`api/_lib/tool-schema-portability.js`](../api/_lib/tool-schema-portability.js) encodes every rule with its source (`checkToolSchema(schema, client)` for one schema, `checkToolCatalog(tools, client)` for a whole `tools/list`). [`tests/tool-schema-portability.test.js`](../tests/tool-schema-portability.test.js) sweeps every hosted server and every stdio package against the clients it serves: the free studio and Grok surfaces against xAI, OpenAI and Anthropic, the ChatGPT surface against OpenAI, and every other server against all four. `npm run probe:mcp-clients` fails a live server whose `tools/list` breaks an xAI rule, and names the tool and the rule.
+
 ---
 
 ## Related
