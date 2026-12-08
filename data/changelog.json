@@ -3,6 +3,36 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "Skin glow costs half as much, leaves hair alone, and avatar swaps stop leaking GPU memory",
+			"summary": "The soft skin glow on avatars was measured on a real GPU for the first time and made cheaper: it now adds about 0.2 to 0.3 milliseconds a frame instead of 0.5, because it draws only the skin for its mask instead of the whole scene a second time, and skips pixels that are not skin. The fringe and hair resting over the forehead, and glasses frames close to the face, are no longer softened along with the skin, on both renderers. Swapping avatars in the viewer used to leave each old avatar's skeleton data on the graphics card, ten textures per swap for the default avatar; it is now freed, so a long session of trying on avatars holds steady.",
+			"tags": [
+				"improvement",
+				"fix"
+			],
+			"link": "/docs/realism/skin-sss"
+		},
+		{
+			"date": "2026-12-08",
+			"title": "Hear one avatar say a line in nine languages, with its mouth following each",
+			"summary": "A new demo at /demos/multilingual-avatar lets you type a line and hear one avatar say it in English, Spanish, French, German, Italian, Chinese, Japanese, Hindi or Vietnamese, each in an NVIDIA voice of that language, with the mouth moving to the new audio. Every translation is checked by translating it back with a second model before the avatar says it. A line that fails the check is not spoken: you see the score and the back-translation and can try again. Names and numbers come through unchanged. Languages are named in their own script, only the ones that passed a live test are offered, and \"Export all languages\" saves one video per language. Talk mode gets the same \"say it in\" switcher for the avatar's last reply, and any site can add it with the speak-languages attribute on <agent-3d> or call speakIn() from its own code.",
+			"tags": [
+				"feature",
+				"docs"
+			],
+			"link": "/docs/multilingual-avatar"
+		},
+		{
+			"date": "2026-12-08",
+			"title": "Make 3D models from a sandboxed NVIDIA NemoClaw agent",
+			"summary": "A new tested example runs an NVIDIA NemoClaw agent, with the OpenClaw or Hermes harness, that makes 3D models through the free three.ws studio MCP server inside an OpenShell sandbox. The policy lets the agent call only the three tools that make a model, names every other studio tool as denied, allows downloads from the three.ws CDN only, and lets it write only in its workspace. Your API key stays with the sandbox gateway, so the agent never sees it. The guide covers setup, a verify script that proves each allow and refusal from the sandbox log, and a worked example that saves a GLB and reports its size and triangle count.",
+			"tags": [
+				"feature",
+				"docs"
+			],
+			"link": "/docs/nemoclaw"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "Describe-it agent design picks the right body for finance agents",
 			"summary": "When you describe an agent on /create-agent and let the copilot design it, a finance or markets persona is meant to start on the sharp Max body. The copilot was still suggesting a starter body the wizard no longer has, so those agents quietly started on the default Vern body instead. It now only suggests bodies the wizard can select, and a test keeps the two lists in step.",
 			"tags": [

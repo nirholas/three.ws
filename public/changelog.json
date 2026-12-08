@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T07:56:04.264Z",
+	"generated_at": "2026-12-08T08:37:40.139Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -9,9 +9,39 @@
 		{
 			"date": "2026-12-08",
 			"type": "launch",
+			"title": "Docs · Multilingual talking avatar",
+			"summary": "Make an avatar repeat a line in nine languages, each in an NVIDIA voice of that language, with a back-translation check before it speaks and the face following the new audio. The speak-languages attribute, speakIn(), the API and the measured numbers.",
+			"link": "/docs/multilingual-avatar",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "launch",
 			"title": "Docs · Scene kit",
 			"summary": "How the scene kit turns one idea into a matched set of 3D objects: Nemotron on NVIDIA NIM proposes them, the free Forge lane builds them one at a time while always yielding to visitors, and the set downloads as GLBs, a zip, an OpenUSD stage and a Blender script.",
 			"link": "/docs/scene-kit",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "launch",
+			"title": "Docs · three.ws in NVIDIA NemoClaw",
+			"summary": "Run an NVIDIA NemoClaw agent that makes 3D models through the free three.ws studio MCP server inside an OpenShell sandbox: three tools allowed, every other tool denied by name, writes only in the workspace, the API key held by the gateway. Tested config, policy, verify script and run records.",
+			"link": "/docs/nemoclaw",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "launch",
+			"title": "One line, every language, one face",
+			"summary": "Type a line and hear one avatar say it in nine languages, each in an NVIDIA voice of that language, checked by back-translation before it is spoken, with the mouth following every one. Export a clip per language.",
+			"link": "/demos/multilingual-avatar",
 			"tags": [
 				"launch"
 			]
@@ -99,6 +129,16 @@
 		{
 			"date": "2026-12-08",
 			"type": "update",
+			"title": "Describe-it agent design picks the right body for finance agents",
+			"summary": "When you describe an agent on /create-agent and let the copilot design it, a finance or markets persona is meant to start on the sharp Max body. The copilot was still suggesting a starter body the wizard no longer has, so those agents quietly started on the default Vern body instead. It now only suggests bodies the wizard can select, and a test keeps the two lists in step.",
+			"link": "/create-agent",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
 			"title": "Docs search finds common terms again",
 			"summary": "Searching the docs for a term that appears on many pages, such as x402, could return nothing useful because the index cut those terms off. Common terms now return the sections that are actually about them.",
 			"link": "/docs",
@@ -172,6 +212,17 @@
 		{
 			"date": "2026-12-08",
 			"type": "update",
+			"title": "Hear one avatar say a line in nine languages, with its mouth following each",
+			"summary": "A new demo at /demos/multilingual-avatar lets you type a line and hear one avatar say it in English, Spanish, French, German, Italian, Chinese, Japanese, Hindi or Vietnamese, each in an NVIDIA voice of that language, with the mouth moving to the new audio. Every translation is checked by translating it back with a second model before the avatar says it. A line that fails the check is not spoken: you see the score and the back-translation and can try again. Names and numbers come through unchanged. Languages are named in their own script, only the ones that passed a live test are offered, and \"Export all languages\" saves one video per language. Talk mode gets the same \"say it in\" switcher for the avatar's last reply, and any site can add it with the speak-languages attribute on <agent-3d> or call speakIn() from its own code.",
+			"link": "/docs/multilingual-avatar",
+			"tags": [
+				"feature",
+				"docs"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
 			"title": "Image descriptions say when the image itself is the problem",
 			"summary": "When every vision model rejects an image, the image API now answers 422 with the reason and the formats it accepts (JPEG, PNG, WebP or GIF). It used to answer 502 and blame a model's billing. Images labelled SVG, HEIC or AVIF are refused at once instead of being tried on every model first. An image a model could not read also no longer slows the service for everyone else.",
 			"link": "/docs/api-reference",
@@ -185,6 +236,27 @@
 			"title": "Launch pages load their receipt with far fewer chain reads",
 			"summary": "A launch page's receipt used to recompute the whole token fact sheet on its own, so every visit read a day of on-chain trades twice. It now shares one cached read with the stats panel. A coin's creation transaction never changes, so it is now looked up once and remembered instead of on every refresh. Shared receipt images reuse the same cached receipt. Receipts load faster, and less often fall back to throttled public nodes when Solana RPC is busy.",
 			"link": "/launches",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Make 3D models from a sandboxed NVIDIA NemoClaw agent",
+			"summary": "A new tested example runs an NVIDIA NemoClaw agent, with the OpenClaw or Hermes harness, that makes 3D models through the free three.ws studio MCP server inside an OpenShell sandbox. The policy lets the agent call only the three tools that make a model, names every other studio tool as denied, allows downloads from the three.ws CDN only, and lets it write only in its workspace. Your API key stays with the sandbox gateway, so the agent never sees it. The guide covers setup, a verify script that proves each allow and refusal from the sandbox log, and a worked example that saves a GLB and reports its size and triangle count.",
+			"link": "/docs/nemoclaw",
+			"tags": [
+				"feature",
+				"docs"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "New accounts see why /pay cannot make them a held wallet",
+			"summary": "On /pay, an account opened on or after 2 December 2026 that pressed Generate wallet instantly got \"Failed to generate wallet: product_closed\". Accounts from that date do not get a wallet held by three.ws, so the setup window now explains that, says what still works (paying from a wallet you connect yourself, and withdrawals for older accounts), links to the closed-products page, and hides the two buttons that cannot succeed. Other failures read as a plain sentence, with a sign-in prompt when you are signed out, instead of a raw error code.",
+			"link": "/pay",
 			"tags": [
 				"fix"
 			]
@@ -226,6 +298,17 @@
 			"summary": "Opening the share popover on /app threw an error and nothing appeared. It opens again and shares a link to your own model, or to the default avatar when you have not picked one yet.",
 			"link": "/app",
 			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Skin glow costs half as much, leaves hair alone, and avatar swaps stop leaking GPU memory",
+			"summary": "The soft skin glow on avatars was measured on a real GPU for the first time and made cheaper: it now adds about 0.2 to 0.3 milliseconds a frame instead of 0.5, because it draws only the skin for its mask instead of the whole scene a second time, and skips pixels that are not skin. The fringe and hair resting over the forehead, and glasses frames close to the face, are no longer softened along with the skin, on both renderers. Swapping avatars in the viewer used to leave each old avatar's skeleton data on the graphics card, ten textures per swap for the default avatar; it is now freed, so a long session of trying on avatars holds steady.",
+			"link": "/docs/realism/skin-sss",
+			"tags": [
+				"improvement",
 				"fix"
 			]
 		},
