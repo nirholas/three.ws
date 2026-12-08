@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T13:41:06.793Z",
+	"generated_at": "2026-12-08T13:41:33.265Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -430,6 +430,16 @@
 			"tags": [
 				"feature",
 				"docs"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Making 3D models from ChatGPT now gets the same fixes as the Forge page",
+			"summary": "The ChatGPT connector runs on its own copy of the Forge engine, and three fixes the Forge page already had now reach it. When a model is made from several labeled photos on an engine that reads only one, it now uses the photo you labeled front instead of whichever came first. During a brief image-storage hiccup ChatGPT no longer gets a huge block of raw image data back as the preview, and an outside engine that cannot take the picture is turned down with a short wait, so ChatGPT tells you it is busy and offers the free built-in engine instead of saying models cannot be made. Scripts that pay for High-quality models with prepaid credits can now use a three.ws API key there, as they already could on Forge. A new check fails the build whenever one copy gains a fix the other lacks.",
+			"link": null,
+			"tags": [
+				"fix"
 			]
 		},
 		{

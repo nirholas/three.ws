@@ -3,6 +3,12 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "Making 3D models from ChatGPT now gets the same fixes as the Forge page",
+			"summary": "The ChatGPT connector runs on its own copy of the Forge engine, and three fixes the Forge page already had now reach it. When a model is made from several labeled photos on an engine that reads only one, it now uses the photo you labeled front instead of whichever came first. During a brief image-storage hiccup ChatGPT no longer gets a huge block of raw image data back as the preview, and an outside engine that cannot take the picture is turned down with a short wait, so ChatGPT tells you it is busy and offers the free built-in engine instead of saying models cannot be made. Scripts that pay for High-quality models with prepaid credits can now use a three.ws API key there, as they already could on Forge. A new check fails the build whenever one copy gains a fix the other lacks.",
+			"tags": ["fix"]
+		},
+		{
+			"date": "2026-12-08",
 			"title": "Forge Studio keeps your prompt through sign-in and picks a running model back up after a reload",
 			"summary": "Forge Studio now keeps the promises the main Forge page already kept. Signing in from the Studio brings you back with your prompt, mode, quality and engine still set. A model that is still being made when you reload, close the tab or lose your connection is picked back up where it was instead of leaving an empty page, and a long generation is called \"still being made\" (it lands in your gallery when it finishes) rather than a failure. On a phone, cinema mode always shows its exit button, the quality and aspect buttons are thumb-sized, and the Studio loads faster because the wallet code waits until after the page is up.",
 			"tags": ["fix", "improvement"],

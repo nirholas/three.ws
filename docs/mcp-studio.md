@@ -840,6 +840,12 @@ exact clone of `/api/forge`: same lanes, tiers, job tokens, and `forge_creations
 rows, cloned so the ChatGPT pipeline can be tuned without touching the forge or
 any surface that rides it. The agent-facing REST endpoints (`/api/3d/generate`,
 `/api/v1/ai/text-to-3d`) stay on `/api/forge`.
+Fixes made to `/api/forge` are ported to the clone, and
+`tests/api/gpt-forge-parity.test.js` fails when the two handlers drift apart in
+the error codes, body fields, query parameters or request headers they use,
+outside a listed set of intentional differences (the website's progress crumbs,
+world and gallery destinations, and region report on one side; ticket handles
+and the ChatGPT waiting-line link on the other).
 
 The inline widget loads Google's `<model-viewer>` from one pinned URL in
 [`api/_lib/model-viewer-cdn.js`](../api/_lib/model-viewer-cdn.js), which is also

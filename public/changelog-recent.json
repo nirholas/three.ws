@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-08T13:29:50.647Z",
+	"generated_at": "2026-12-08T13:41:33.317Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5058,
+	"total": 5060,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -320,6 +320,17 @@
 		{
 			"date": "2026-12-08",
 			"type": "update",
+			"title": "Forge Studio keeps your prompt through sign-in and picks a running model back up after a reload",
+			"summary": "Forge Studio now keeps the promises the main Forge page already kept. Signing in from the Studio brings you back with your prompt, mode, quality and engine still set. A model that is still being made when you reload, close the tab or lose your connection is picked back up where it was instead of leaving an empty page, and a long generation is called \"still being made\" (it lands in your gallery when it finishes) rather than a failure. On a phone, cinema mode always shows its exit button, the quality and aspect buttons are thumb-sized, and the Studio loads faster because the wallet code waits until after the page is up.",
+			"link": "/forge-studio",
+			"tags": [
+				"fix",
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
 			"title": "Forge tells you once when a model is ready or fails, and the link always gets you there",
 			"summary": "When a 3D model finishes or fails while you are away, you now get one notice per channel, even when the background finisher reports the same result twice. A failed model now also emails you, with a Try again button that opens the Forge with your prompt and quality filled back in, and a model that actually finished is never reported as failed. The model's name in a notice is kept to one short line. Two models finishing a minute apart both stay on your phone instead of the second replacing the first. Every Forge email now has a one-click unsubscribe that turns off only those emails. A ready link opened on a device where you are not signed in now offers Sign in and brings you back to the model, instead of saying it does not exist. Webhook receivers get a stable event id, so a repeat of the same result is not delivered twice.",
 			"link": "/forge",
@@ -422,6 +433,16 @@
 			"tags": [
 				"feature",
 				"docs"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Making 3D models from ChatGPT now gets the same fixes as the Forge page",
+			"summary": "The ChatGPT connector runs on its own copy of the Forge engine, and three fixes the Forge page already had now reach it. When a model is made from several labeled photos on an engine that reads only one, it now uses the photo you labeled front instead of whichever came first. During a brief image-storage hiccup ChatGPT no longer gets a huge block of raw image data back as the preview, and an outside engine that cannot take the picture is turned down with a short wait, so ChatGPT tells you it is busy and offers the free built-in engine instead of saying models cannot be made. Scripts that pay for High-quality models with prepaid credits can now use a three.ws API key there, as they already could on Forge. A new check fails the build whenever one copy gains a fix the other lacks.",
+			"link": null,
+			"tags": [
+				"fix"
 			]
 		},
 		{
@@ -1543,28 +1564,6 @@
 			"link": "/hub",
 			"tags": [
 				"launch"
-			]
-		},
-		{
-			"date": "2026-12-04",
-			"type": "update",
-			"title": "A new homepage: every 3D model made on three.ws, image first",
-			"summary": "The three.ws homepage is now an archive of the work itself. Every public 3D model made in the Forge fills the page in a masonry feed that keeps loading as you scroll, newest first or most liked first, with chips for avatars, items, accessories, creatures, vehicles and scenes. Open any card to see the model in 3D, hover it to read the prompt, or press Make one like it to start the Forge with that prompt filled in. A prompt box at the top takes you straight to the Forge. The page is light and quiet by default and follows dark mode if you chose it. The web desktop moved to /desktop, and every old desktop link, including the installed app, still opens it.",
-			"link": "/archive",
-			"tags": [
-				"feature",
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-04",
-			"type": "update",
-			"title": "Blender MCP model generation works for prompts Forge has already made",
-			"summary": "blender_forge_import in @three-ws/blender-mcp failed with \"returned no job id\" whenever Forge answered a prompt from its cache. It now takes the finished model from that answer and imports it straight away.",
-			"link": null,
-			"tags": [
-				"fix",
-				"sdk"
 			]
 		}
 	]

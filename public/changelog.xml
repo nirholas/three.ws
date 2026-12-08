@@ -335,6 +335,14 @@
 			<description>A new tested example runs an NVIDIA NemoClaw agent, with the OpenClaw or Hermes harness, that makes 3D models through the free three.ws studio MCP server inside an OpenShell sandbox. The policy lets the agent call only the three tools that make a model, names every other studio tool as denied, allows downloads from the three.ws CDN only, and lets it write only in its workspace. Your API key stays with the sandbox gateway, so the agent never sees it. The guide covers setup, a verify script that proves each allow and refusal from the sandbox log, and a worked example that saves a GLB and reports its size and triangle count.</description>
 		</item>
 		<item>
+			<title>Making 3D models from ChatGPT now gets the same fixes as the Forge page</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-08:Making 3D models from ChatGPT now gets the same fixes as the Forge page</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>The ChatGPT connector runs on its own copy of the Forge engine, and three fixes the Forge page already had now reach it. When a model is made from several labeled photos on an engine that reads only one, it now uses the photo you labeled front instead of whichever came first. During a brief image-storage hiccup ChatGPT no longer gets a huge block of raw image data back as the preview, and an outside engine that cannot take the picture is turned down with a short wait, so ChatGPT tells you it is busy and offers the free built-in engine instead of saying models cannot be made. Scripts that pay for High-quality models with prepaid credits can now use a three.ws API key there, as they already could on Forge. A new check fails the build whenever one copy gains a fix the other lacks.</description>
+		</item>
+		<item>
 			<title>Market boards, the team library and a handful of dead links work again</title>
 			<link>https://three.ws/pump-dashboard</link>
 			<guid isPermaLink="false">2026-12-08:Market boards, the team library and a handful of dead links work again</guid>
