@@ -96,6 +96,110 @@ generation lanes; they follow the same task shape and bearer secret.
 
 ---
 
+## Forge fleet truth (measured 2026-12-08)
+
+What the code calls, what production is configured with, and what the page
+offers, side by side. Measured on 2026-12-08 against production commit
+`0759dcbb3` (built 2026-12-08T05:29Z) from public endpoints only, because
+`gcloud` needed a fresh login: `GET /api/forge?health=1`, `GET /api/forge?catalog=1`,
+`GET /api/nvidia/stats` (7 days) and one `GET /health` per CPU-only editing
+service. No GPU worker was woken, nothing was deployed, no config was changed.
+Re-measure with the same three URLs, then `npm run workers:fleet -- --markdown`
+(needs `gcloud auth login`) for the Cloud Run side, which
+[workers-fleet.md](./workers-fleet.md) last captured on 2026-11-13.
+
+The shared key `GCP_RECONSTRUCTION_KEY` is present on `three-ws-api` (the OpenUSD
+export, which needs it, reports available, and `trellis_selfhost`, which
+requires it, serves). What is missing is every editing-worker URL: the
+2026-12-07 project move dropped them, and only `GCP_USD_EXPORT_URL` was put back
+(2026-12-08, revision `three-ws-api-00583-4w7`).
+
+Shape is the repo default in each worker's `cloudbuild.yaml` (GPU, vCPU, memory,
+minimum instances); the live floor can differ and needs `gcloud` to read.
+
+| Worker dir | Cloud Run service | Shape (repo default) | Env var on `three-ws-api` | Features that call it | Production on 2026-12-08 |
+|---|---|---|---|---|---|
+| `workers/model-trellis` | `model-trellis` | L4, 8 vCPU, 32 GiB, min 2 | `MODEL_TRELLIS_URL` | Photo and text to 3D (`trellis_selfhost`) | Serving and **protected**: 2112 done, 12 failed in 7 days (99.4%) |
+| NVIDIA NVCF (not a worker) | none | hosted | `NVIDIA_API_KEY` | Free text and photo to 3D (`trellis_nvcf`) | Serving and **protected**: 382 done, 58 failed (86.8%) |
+| `workers/model-trellis2` | `model-trellis2` | L4, 8 vCPU, 32 GiB, min 0 | `MODEL_TRELLIS2_URL` | `trellis2` photo lane | Unset, lane skipped, 0 jobs |
+| `workers/model-hunyuan3d` | `model-hunyuan3d` | L4, 8 vCPU, 32 GiB, min 0 | `GCP_HUNYUAN3D_URL` | `hunyuan3d` lane | Unset, 0 jobs |
+| `workers/modly` | `model-modly` | L4, 8 vCPU, 32 GiB, min 0 | `MODEL_MODLY_URL` | `modly`, `modly_hunyuan` lanes | Unset |
+| `workers/model-pixal3d` | `model-pixal3d` | L4, 8 vCPU, 32 GiB, min 0 | `MODEL_PIXAL3D_URL` | "Match my photo" lane | Unset, 0 jobs |
+| `workers/model-anigen` | `model-anigen` | L4, 8 vCPU, 32 GiB, min 0 | `MODEL_ANIGEN_URL` | Pre-rigged photo lane | Unset |
+| `workers/model-partcrafter` | `model-partcrafter` | L4, 4 vCPU, 16 GiB, min 0 | `MODEL_PARTCRAFTER_URL` | Editable-parts photo lane | Unset |
+| `workers/model-triposg` | `model-triposg` | L4, 8 vCPU, 32 GiB, min 0 | `GCP_TRIPOSG_URL` | Sketch to 3D, last-resort photo rung | Unset now; 12 done, 2 failed in 7 days, none in the last 24 hours |
+| `workers/remesh` | `remesh-service` | CPU, 8 vCPU, 16 GiB, min 1 | `GCP_REMESH_URL` | Optimize Quad and Low-poly, non-GLB formats, FBX and 3MF downloads, Game-ready, `/remesh` convert, Forge workflows | Unset; `/health` gave no answer in 25 s |
+| `workers/model-lato2` | `model-lato2` | L4, 8 vCPU, 24 GiB, min 0 | `MODEL_LATO2_URL` | Game-ready "Artist mesh" | Unset |
+| `workers/stylize` | `stylize-service` | CPU, 8 vCPU, 16 GiB, min 1 | `GCP_STYLIZE_URL` | Stylize panel, Refine, Forge workflows | Unset; worker healthy (`/health` 200 in 16.8 s) |
+| `workers/segment` | `segment-service` | CPU, 8 vCPU, 16 GiB, min 1 | `GCP_SEGMENT_URL` | Split into parts panel, `/segment` | Unset; worker healthy (`/health` 200 in 14.1 s) |
+| `workers/rembg` | `rembg-service` | CPU, 4 vCPU, 16 GiB, min 1 | `GCP_REMBG_URL` | Background removal (workbench, Dad) | Unset; `/health` gave no answer in 25 s |
+| `workers/rig` | `model-rig` | L4, 4 vCPU, 16 GiB, min 1 | `GCP_UNIRIG_URL` (or the Replicate rerig lane: `REPLICATE_API_TOKEN` plus `REPLICATE_RERIG_MODEL`) | Rig for animation, `/rig`, Game-ready rig | Both unset; not probed (GPU) |
+| `workers/rig-nonhuman` | `model-rig-nonhuman` | L4, 4 vCPU, 16 GiB, min 0 | `RIG_NONHUMAN_URL` on `model-rig`, not on the API | Non-humanoid rigs, called only by `model-rig` | Unreachable while `model-rig` is |
+| `workers/texture` | `texture-service` | L4, 8 vCPU, 32 GiB, min 0 | `GCP_TEXTURE_URL` | Magic Brush, Retexture, Tile | Unset |
+| `workers/texture-ultratex` | `texture-ultratex-service` | L4, 8 vCPU, 32 GiB, min 0 | `GCP_TEXTURE_ULTRATEX_URL` | UltraTex retexture | Unset |
+| `workers/model-text2motion` | `model-text2motion` | L4, 4 vCPU, 16 GiB, min 0 | `GCP_TEXT2MOTION_URL` | Text to motion (viewer, `/pose`) | Unset |
+| `workers/model-holopart` | `model-holopart` | L4, 4 vCPU, 16 GiB, min 0 | `MODEL_HOLOPART_URL` | Restyle "Regenerate part", `/segment` complete parts | Unset |
+| `workers/model-sam3d-objects` | `model-sam3d-objects` | GPU (`_GPU_TYPE`), min 0 | `MODEL_SAM3D_URL` | Scene objects from a photo | Unset |
+| `workers/model-triposplat` | `model-triposplat` | L4, 4 vCPU, 16 GiB, min 0 | `MODEL_TRIPOSPLAT_URL` | Splat generation | Unset |
+| `workers/usd-export` | `usd-export-service` | CPU, 8 vCPU, 16 GiB, min 0 | `GCP_USD_EXPORT_URL` | OpenUSD export | **Set** and serving (`/health` 200 in 14.1 s, catalog `usd_export` available) |
+| `workers/model-triposr` | `model-triposr` | L4, 4 vCPU, 16 GiB, min 0 | none | None: no API mode reads it | Deployed (2026-11-13 snapshot), never called |
+| `workers/agent-forge` | none (operator CLI) | none | none | Headless Live Avatar Forge caster | Not a service |
+
+### Mismatches found on 2026-12-08
+
+1. **Every editing worker URL is missing in production.** The catalog reported
+   all twelve editing tools unavailable except `usd_export`, but `/forge` still
+   offered Rig, Stylize, Split into parts (panel and `/segment` link), Quad and
+   Low-poly optimize with every file format, and the FBX and 3MF downloads; each
+   failed with 501/503 after the click. Fixed in code: each now reads the
+   catalog `tools` map and hides what cannot run (`tests/forge-tool-offers.test.js`).
+   The Artist mesh, Magic Brush and Regenerate part were already gated.
+2. **The catalog said auto-rig was unavailable when the Replicate rerig lane
+   could serve it.** The rig handler falls back to Replicate when the GCP worker
+   is unset; the catalog did not. Fixed (`tests/api/forge-tool-availability.test.js`).
+3. **Seven generation lanes are configured in code and unset in production**:
+   `trellis2`, `hunyuan3d`, `modly`, `modly_hunyuan`, `pixal3d`, `anigen`,
+   `partcrafter`, plus `triposg`. Routing skips them honestly and the catalog
+   reports them `configured: false`; nothing is offered that cannot run. Turning
+   any of them on is an owner decision (GPU quota and cost); `trellis2` has its own
+   decision record in [trellis2-lane-decision.md](./trellis2-lane-decision.md).
+4. **Restoring the URLs is one owner command** once `gcloud auth login` is done:
+   read each URL with `gcloud run services describe <service> --region us-central1
+   --project aerial-vehicle-466722-p5 --format='value(status.url)'` and set them
+   with `gcloud run services update three-ws-api --region us-central1 --project
+   aerial-vehicle-466722-p5 --update-env-vars GCP_REMESH_URL=...,GCP_STYLIZE_URL=...`
+   (never `--set-env-vars`, which replaces the whole set). The exact list is in
+   `prompts/finish/_context/production-100-OWNER-ACTIONS.md` (row for order 183).
+
+### Deployed but never called (owner decision on cost)
+
+- **`model-triposr`**: deployed (L4, min 0 by repo default), and no API mode,
+  lane or page reads a TripoSR worker URL; the only TripoSR in the code is the
+  Hugging Face Space rung in `api/_providers/huggingface.js`. At min 0 it costs
+  only image storage and any stray wake; delete the service or wire a lane.
+- **Editing services with a warm floor that production cannot reach**: by repo
+  default `remesh-service`, `segment-service`, `stylize-service` and
+  `rembg-service` (CPU) and `model-rig` (one L4 GPU, the costly one) keep one
+  instance warm. While their URLs are unset on `three-ws-api` that floor serves
+  nothing. The 14 to 17 second `/health` answers from segment and stylize read as
+  cold starts, so their live floor may already be 0; confirm with
+  `gcloud run services describe <service> --format='value(spec.template.metadata.annotations)'`.
+  Either restore the URLs (mismatch 4) or lower the floors; this order changes
+  neither.
+- **`model-rig-nonhuman`**: called only by `model-rig`, so it is idle while
+  `model-rig` is unreachable. Min 0, so no idle GPU cost.
+
+### Health routes and READMEs (checked 2026-12-08)
+
+Every Forge worker's `GET /health` reads state that is already loaded (flags,
+`torch.cuda.is_available()`, a lock-free counter) and none loads a model, so a
+platform probe never pays a cold load. `workers/agent-forge` is a CLI with no
+route. Every Forge worker README states what it serves, its GPU and memory, its
+cold start and how it deploys. `npm run check:vendored` passes (105 vendored
+copies across 69 workers).
+
+---
+
 ## Environment
 
 A self-host lane is **configured** only when its worker URL **and** the shared
@@ -113,7 +217,7 @@ faked.
 | `MODEL_ANIGEN_URL`      | `anigen`               | Cloud Run URL of `model-anigen`. |
 | `MODEL_PARTCRAFTER_URL` | `partcrafter`          | Cloud Run URL of `model-partcrafter`. |
 | `GCP_TRIPOSG_URL`       | `sketch`, `triposg`    | Cloud Run URL of `model-triposg`. Serves the sketch lane and the last-resort, untextured photo rung of the poll-time failover. |
-| `GCP_UNIRIG_URL`        | auto-rig (`rerig`)     | Cloud Run URL of `model-rig` (the env name predates the engine swap that retired the old `unirig` service). Required for rigging: it is the only `rerig` backend, so without it the provider reports the mode unsupported rather than submitting anywhere. The provider speaks the worker's native schema (`mesh_gcs_url` in, `rigged_gcs_url` out) when this is set. |
+| `GCP_UNIRIG_URL`        | auto-rig (`rerig`)     | Cloud Run URL of `model-rig` (the env name predates the engine swap that retired the old `unirig` service). Without it the rig handler falls back to the Replicate rerig lane (`REPLICATE_API_TOKEN` plus `REPLICATE_RERIG_MODEL`), and with neither the catalog reports `rig` unavailable and `/forge` does not offer the button. The provider speaks the worker's native schema (`mesh_gcs_url` in, `rigged_gcs_url` out) when this is set. |
 | `GCP_RECONSTRUCTION_KEY`| all of the above       | Shared bearer secret every worker checks (`avatar-reconstruction-key` in Secret Manager; `model-rig`'s `API_KEY` references the same secret). |
 | `GCP_REMESH_URL`        | Game-Ready export      | `model`/`remesh` worker (post-gen). |
 | `MODEL_LATO2_URL`       | Game-Ready "Artist mesh" | Cloud Run URL of `model-lato2` (LATO.2, MIT). Optional: unset means the Artist mesh topology quietly delivers QuadriFlow output. Deploy: run `workers/model-lato2/stage_weights.sh`, then `gcloud builds submit --config workers/model-lato2/cloudbuild.yaml`. |
