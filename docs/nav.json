@@ -158,6 +158,10 @@
 					"path": "forge-pipeline"
 				},
 				{
+					"label": "Game-Ready export (Unity, Unreal, Godot, glTF)",
+					"path": "forge-gameready"
+				},
+				{
 					"label": "OpenUSD export (simulation-ready)",
 					"path": "openusd-export"
 				},

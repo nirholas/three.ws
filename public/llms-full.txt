@@ -5467,6 +5467,12 @@ URL: https://three.ws/docs/sim-readiness
 
 A free physics grade for any 3D model: whether a rigid-body solver can use it as-is, whether its size is real meters or a generator's unit box, and its exact volume, centre of mass and inertia tensor.
 
+### Docs · Game-Ready export (Unity, Unreal, Godot, glTF)
+
+URL: https://three.ws/docs/forge-gameready
+
+Turn a Forge model into one zip a game engine opens as it is: the engine's axes and units, the pivot at the base, a real-world size, levels of detail, convex collision named for each importer, packed textures and a readme with the measured facts.
+
 ### Docs · OpenUSD export (simulation-ready)
 
 URL: https://three.ws/docs/openusd-export

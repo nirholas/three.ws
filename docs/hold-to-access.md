@@ -168,7 +168,7 @@ how an unbuilt feature ends up reading as a benefit, so when a gate ships, flip 
 | Feature | Min tier | Status | Pay-per-use | Backend |
 |---------|----------|--------|-------------|---------|
 | `forge.high` — High-quality generation (200k poly + PBR) | Bronze | **Live** | yes | [`api/forge.js`](../api/forge.js) |
-| `forge.gameready` — Game-ready export (Unity/Unreal) | Bronze | **Live** | yes | [`api/forge-gameready.js`](../api/forge-gameready.js) |
+| `forge.gameready`: Game-ready export (Unity, Unreal, Godot, glTF) | Bronze | **Live** | yes | [`api/forge-gameready.js`](../api/forge-gameready.js) |
 | `forge.keep`: Keep a Forge generation (original file) | Bronze | Off by default (`enforced: false`) | per-tier `forge.keep.<tier>` | [`api/forge-keep.js`](../api/forge-keep.js) |
 | `worlds.private`: Private, invite-only worlds | Silver | **Live** | no (hold-only) | [`api/world/[action].js`](../api/world/[action].js), [`api/_lib/world-store.js`](../api/_lib/world-store.js) |
 | `mcp.priority` — Priority MCP routing | Silver | Planned | — | not built (no shared queue) |

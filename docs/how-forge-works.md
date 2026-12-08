@@ -29,7 +29,7 @@ A finished model is a starting point, not a dead end:
 - **Make it move.** One click adds a full skeleton (52 bones, face blendshapes) so a humanoid model can walk, wave, and talk. This powers every animated avatar on the platform.
 - **Change its look.** Say "make it chrome" or "wooden" and the material changes without regenerating the shape.
 - **Refine it by talking.** "Bigger helmet." "More rust." Each refinement is a new version in a history you can rewind or branch.
-- **Make it game-ready.** Retopology to a clean polygon budget that drops straight into Unity or Unreal.
+- **Make it game-ready.** Retopology to a clean polygon budget, packaged as one zip for Unity, Unreal, Godot or the web: the engine's axes and units, the pivot at the base, a real-world size, collision, levels of detail and a readme ([Game-Ready export](./forge-gameready.md)).
 - **Share and remix.** Publish it, let others remix it, and earn royalties on-chain when they do.
 
 ## Agents use the exact same machinery

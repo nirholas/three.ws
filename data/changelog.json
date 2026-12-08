@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "Game-Ready export delivers one zip your game engine opens as it is",
+			"summary": "Pick Unity, Unreal, Godot or the web, and optionally an asset name and a height in metres, and Game-Ready now hands back one tidy package: a folder with predictable names, the model in the engine's own axes and units with its pivot at the base, levels of detail and a convex collision mesh named the way each engine's importer expects, packed textures, and a readme that lists every file, the import steps and what was measured. The FBX is read back before it ships, so its up axis, forward axis and scale are checked rather than assumed, and if it cannot be made the package says so and carries a GLB the engine reads instead of promising what is not there. Rigged and animated models keep their skeleton and clips. The Forge Workflows Game-ready node picks the engine too and links the package first.",
+			"tags": [
+				"feature",
+				"fix"
+			],
+			"link": "/docs/forge-gameready"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "Avatar hair highlights cost half as much, and see-through hair cards stop flickering",
 			"summary": "The strand highlights that run along an avatar's hair were checked on a real graphics card on both renderers, for long, bob and short styles and with a wardrobe hair colour, and now cost about a fiftieth of a millisecond a frame, down from about twice that. Uploaded avatars whose hair is drawn as see-through cards no longer show strands popping in front of each other as the camera turns: on capable devices the cards are drawn with smooth, sort-free edges, and low power devices keep the hair exactly as before. The viewer also re-applies hair shading when the graphics pipeline changes after an avatar loads, so the highlights never fall back to the wrong edge quality.",
 			"tags": [
