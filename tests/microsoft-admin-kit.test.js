@@ -69,6 +69,15 @@ describe('extractViteManifest', () => {
 		expect(extractViteManifest(src)).toEqual({ name: 'a } b', id: '/x', nested: { k: [1, 2] } });
 	});
 
+	it('follows manifest: NAME to the top-level const the config keeps it in', () => {
+		const src = "const PWA_MANIFEST = { name: 'a } b', id: '/x', nested: { k: [1, 2] } };\nexport default { plugins: [VitePWA({ manifest: PWA_MANIFEST, workbox: {} })] };";
+		expect(extractViteManifest(src)).toEqual({ name: 'a } b', id: '/x', nested: { k: [1, 2] } });
+	});
+
+	it('fails loudly when the named manifest const is missing', () => {
+		expect(() => extractViteManifest('VitePWA({ manifest: GONE })')).toThrow(/const GONE/);
+	});
+
 	it('fails loudly when the block is missing', () => {
 		expect(() => extractViteManifest('export default {}')).toThrow(/VitePWA/);
 	});
