@@ -3743,7 +3743,13 @@ How three.ws implements x402 HTTP 402 paid agent skills: the challenge, verify, 
 
 URL: https://three.ws/docs/x402-upto
 
-Pay for what the call used: the buyer authorizes a cap, the seller settles the measured charge and the rest of the deposit is refunded. Seller and buyer APIs, failure behavior, and the batch-settlement finding.
+Pay for what the call used: the buyer authorizes a cap, the seller settles the measured charge and the rest of the deposit is refunded. Seller and buyer APIs, failure behavior, and limits.
+
+### Docs · x402 batch-settlement on Solana
+
+URL: https://three.ws/docs/x402-batch-settlement
+
+One deposit, many paid calls, one claim: off-chain vouchers stored in Postgres and redeemed on chain every 5 minutes. Env flags, tables, the redeem cron, the grace floor, the devnet proof and limits.
 
 ### Docs · x402 for VS Code
 
