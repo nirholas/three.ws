@@ -40,6 +40,15 @@ describe('ESSENTIAL_CRONS', () => {
 		}
 	});
 
+	it('keeps the Teams Forge sweep running, so a card whose run died still ends with a model or a message', () => {
+		// Production runs the default essentials profile with no CRON_EXTRA. If the
+		// sweep is held off there, nothing settles an orphaned "Create a 3D model"
+		// card and it sits on "generating" in a shared channel.
+		expect(isCronEnabled('/api/cron/teams-forge-sweep', {})).toBe(true);
+		const tick = partitionCrons(declared.filter((c) => c.path === '/api/cron/teams-forge-sweep'), {});
+		expect(tick.enabled.map((c) => c.path)).toEqual(['/api/cron/teams-forge-sweep']);
+	});
+
 	it('keeps the seed generators, GPU keepwarm and the x402 seed ring off', () => {
 		for (const id of ['forge-seed-cron', 'forge-seed-vision-cron', 'avaturn-seed-cron', 'gpu-keepwarm', 'x402-seed-cron']) {
 			expect(isCronEnabled(id, {})).toBe(false);

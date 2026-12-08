@@ -27,6 +27,10 @@ export const ESSENTIAL_CRONS = Object.freeze(
 		'forge-finalize',
 		'forge-paid-make-whole',
 		'forge-storage-purge',
+		// Teams and Copilot "Create a 3D model": settle a card whose run died, so
+		// it ends with the model or a message instead of "generating" forever in
+		// a shared channel. One cache read when no Teams job is active.
+		'teams-forge-sweep',
 		// x402 and payments: settle, reconcile and verify money rows against the
 		// chain, expire and confirm purchases, and pay out withdrawals users
 		// already requested. These hold real obligations to real users.

@@ -100,7 +100,9 @@ from a dead one.
 
 A run can die mid-job (an instance is recycled, a deploy rolls), and a card
 refresh only happens when someone looks at the card. The cron
-`/api/cron/teams-forge-sweep` (every 2 minutes, `CRON_SECRET`) walks the index
+`/api/cron/teams-forge-sweep` (every 2 minutes, `CRON_SECRET`; one of the
+essential crons in `api/_lib/cron-profile.js`, so it runs under the default
+`CRON_PROFILE` without a `CRON_EXTRA` entry) walks the index
 of unfinished jobs (`teams-forge:active`) and, for each one whose run has
 stopped beating:
 
