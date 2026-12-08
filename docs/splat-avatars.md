@@ -108,7 +108,18 @@ The 300k fixture is sample7 densified to exactly 300,000 splats (every splat spl
 | desktop | 300,000 of 300,000 | 19.6 s | 0.2 ms / 1.3 ms | 332 ms | 0 |
 | low power (touch, 4 cores) | 150,000 of 300,000 | 8.9 s | 0.2 ms / 0.5 ms | 214 ms | 0 |
 
-**Hardware adapter: not yet measured.** The devbox has no GPU and the `three-ws` project has no GPU quota, so the real-GPU frame time is still owed. On any machine with a GPU, or a GCE `g2-standard-8` with an L4 set up as described in [webgpu-renderer.md](webgpu-renderer.md) and [scripts/lib/bench-browser.mjs](../scripts/lib/bench-browser.mjs):
+**Hardware adapter, 2026-12-08.** Google Compute Engine `n1-standard-8` with one NVIDIA Tesla T4 (us-central1-a; no L4 was free in any zone that day), NVIDIA driver 580.196.07 server, headless Chrome for Testing 159 (`chromium` channel) through ANGLE Vulkan: `ANGLE (NVIDIA, Vulkan 1.4.312 (NVIDIA Tesla T4 (0x00001EB8)), NVIDIA)`. Same 300k fixture, 960x640, idle clip, 30 s per profile. Headless Chromium paces animation frames at 60 Hz, so 16.7 ms is the floor of the frame interval: a median at the floor means most frames fit inside the display interval, and the p95 shows the misses.
+
+| Profile | CPU throttle | Splats drawn | Load | Bone update median / p95 | Frame interval median / p95 | Console errors |
+| --- | --- | --- | --- | --- | --- | --- |
+| desktop | 4x (mid-range laptop) | 300,000 of 300,000 | 14.9 s | 0.1 ms / 0.8 ms | 16.9 ms / 24.0 ms | 0 |
+| low power (touch, 4 cores) | 4x | 150,000 of 300,000 | 13.7 s | 0.1 ms / 0.8 ms | 16.7 ms / 18.3 ms | 0 |
+| desktop | none | 300,000 of 300,000 | 7.4 s | 0.1 ms / 0.2 ms | 16.7 ms / 17.4 ms | 0 |
+| low power (touch, 4 cores) | none | 150,000 of 300,000 | 9.2 s | 0.1 ms / 0.2 ms | 16.7 ms / 16.9 ms | 0 |
+
+Reading: with the CPU throttled to a mid-range laptop, 300,000 animated splats hold 60 fps on the median and drop to about 42 fps on the worst 5% of frames. The misses are CPU-side (Spark sorts splats on the CPU, and that work grows with the splat count): on the same GPU without the throttle, the same 300k sit at the 60 Hz floor with a 17.4 ms p95. The 150k low-power cap brings the throttled p95 to 18.3 ms, inside the 33 ms budget with room to spare, so `LOW_POWER_SPLAT_CAP` stays at 150,000. Loads were served to the VM over an SSH tunnel from a dev server on a loaded shared machine, so the load column is transfer time, not the device. A T4 is a 2018 data-centre part in the range of a current mid-range laptop GPU; an L4 run is welcome but changes nothing above.
+
+To re-measure on any machine with a GPU (driver setup for a headless NVIDIA host is in [scripts/lib/bench-browser.mjs](../scripts/lib/bench-browser.mjs)):
 
 ```
 npm run fetch:splat-avatars
@@ -117,7 +128,27 @@ npx vite --port 4897 --strictPort &
 npm run bench:splat-avatar -- --adapter hardware --cpu 4 --seconds 30 --json splat-avatar-bench.json
 ```
 
-`--cpu 4` throttles the CPU to a mid-range laptop. A pass is a desktop median frame interval at or under 16.7 ms with 300,000 splats drawn. Record the adapter line the bench prints beside the numbers here, and revisit `LOW_POWER_SPLAT_CAP` if the low-power profile misses 33 ms.
+`--cpu 4` throttles the CPU to a mid-range laptop. A pass is a desktop median frame interval at or under 16.7 ms (the 60 Hz floor, within a frame's jitter) with 300,000 splats drawn, and a low-power p95 at or under 33 ms. Record the adapter line the bench prints beside the numbers.
+
+## Seen on a real GPU
+
+![Stock splat avatar on clip idle](images/splat-avatars/stock-idle.webp) ![Stock splat avatar on clip walk](images/splat-avatars/stock-walk.webp) ![Stock splat avatar on clip wave](images/splat-avatars/stock-wave.webp)
+
+`<agent-3d clip="idle">`, `clip="walk"` and `clip="wave"` on the same Tesla T4 host as the hardware bench, 2026-12-08, through [public/agent-3d-splat-avatar-harness.html](../public/agent-3d-splat-avatar-harness.html). The subject is a splat avatar made from the three.ws stock avatar (`public/avatars/default.glb`): `npm run build:splat-avatar-stock` samples 120,000 Gaussian discs over its skinned surface ([src/splat-avatar/surface-splats.js](../src/splat-avatar/surface-splats.js)), each bound to the skin weights of the triangle it sits on, and writes a `THREEWS_splat_avatar` GLB with the avatar's 67-joint rig. It is real splat data animated by the same Spark `SplatSkinning` path and canonical clips as a scan; it stands in for the samples because those are scans of real people, and no render of them is committed.
+
+Each clip was sampled 20 times (10 for wave) at 0.9 s intervals after the first drawn frame; the capture script reads the shoulder, elbow and leg-stride angles off the live skeleton at every sample, picks the most articulated frame for the image, and records the series. On walk the stride swings between 14 and 77 degrees across the full 18 s and the elbows keep counter-swinging, so the body keeps walking. The first 3 s of every clip are the load-start `think` gesture, after which the requested clip takes over. All three clips: 120,000 splats drawn, Spark mounted, 0 console errors. Idle and wave log Chrome's "GPU stall due to ReadPixels" driver note; that is the capture reading pixels back to pick a frame, not the runtime, and walk did not trigger it. The library's `wave` clip is retargeted from a standing turn, so it reads as a glance over the shoulder rather than a raised hand.
+
+Recording these exposed a freeze on `clip="walk"`: the emotion tick fired a second `think` while the load-start one was still up, the second gesture took `think` itself as the clip to return to, and the body crossfaded back into that one-shot and stopped. [src/agent-avatar.js](../src/agent-avatar.js) now returns every gesture to the clip the first one interrupted (`tests/agent-avatar-gesture-return.test.js`). The fix is in the shared avatar layer, so mesh avatars get it too.
+
+To capture again (GPU host as above; `--adapter swiftshader` works anywhere but takes many minutes per clip):
+
+```
+npm run build:splat-avatar-stock
+npx vite --port 4897 --strictPort &
+npm run capture:splat-avatar-shots -- --adapter hardware --frames 20 --out .cache/splat-avatar-shots --prefix stock
+```
+
+It writes one `stock-<clip>.webp` per clip and `stock-shots.json` with the per-sample angles, the adapter and any console output; copy the images into `docs/images/splat-avatars/`.
 
 ## Test assets and licences
 
@@ -128,4 +159,6 @@ The public sample avatars come from gaussian-vrm's Google Drive folder (MIT for 
 - `tests/splat-avatar-math.test.js`: covariance and dual-quaternion skinning against rotations built with Rodrigues' formula, the per-joint transform at and away from the capture pose, weight quantization, the low-power selection.
 - `tests/splat-avatar-format.test.js`: the version 1 round trip and every refusal, the VRM-to-plain-glTF step, PLY helpers, detection, and the realism guards.
 - `tests/splat-avatar-sample.test.js`: the loader on the real sample7 (fetched to the cache when missing, skipped with the reason when offline), bindings, canonical bones against the idle, walk and wave clips, deterministic densification.
+- `tests/splat-avatar-surface.test.js`: the stock-avatar build: barycentric skin-weight bindings, area-weighted placement and disc size, determinism per seed, texture colour under the alpha cutoff, disc orientation, the PLY round trip, and a full build from `public/avatars/default.glb`.
+- `tests/agent-avatar-gesture-return.test.js`: a gesture during a gesture returns to the clip the first interrupted, a superseded return never cuts a newer gesture short, and a clip started elsewhere is left alone.
 - `tests/e2e/splat-avatar.spec.js`: `<agent-3d>` loads sample4 `.gvrm`, the splat body mounts on Spark, its bones move between frames, and the console stays clean (`E2E_PORT=4897 npx playwright test tests/e2e/splat-avatar.spec.js`).

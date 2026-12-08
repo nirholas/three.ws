@@ -60,7 +60,7 @@ async function run(browser, profile) {
 		await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });
 	}
 	const t0 = Date.now();
-	await page.goto(`${base}/agent-3d-splat-avatar-harness.html?src=${encodeURIComponent(model)}`, { waitUntil: 'domcontentloaded' });
+	await page.goto(`${base}/agent-3d-splat-avatar-harness.html?src=${encodeURIComponent(model)}`, { waitUntil: 'domcontentloaded', timeout: 600_000 });
 	await page.waitForFunction(() => document.getElementById('a3d')?._viewer?._splatAvatar, null, { timeout: 600_000 });
 	const loadMs = Date.now() - t0;
 	const stats = await page.evaluate(async (ms) => {

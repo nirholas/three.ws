@@ -15,6 +15,7 @@ Spark (`@sparkjsdev/spark`, MIT) is the only splat renderer used here.
 | `viewer-glue.js` | The viewer's side, so `src/viewer.js` needs only three hooks: `gvrmToGlbUrl(url)` before loading, `mountSplatAvatar(viewer, gltf)` after `setContent`, and its `dispose()` in `clear()`. Rebinds Spark after a context loss (`viewer-canvas-replaced`). |
 | `gvrm.js` | Clean-room reader and converter for gaussian-vrm's `.gvrm` zip: `readGvrm`, `convertGvrmToSplatAvatar`, plus the PLY and glTF helpers it uses (`parsePlyHeader`, `readPlyCenters`, `filterPlyRows`, `readGltfAccessor`, `plainGltfFromVrm`, `poseFromBoneOperations`, `skinnedPositions`). No three-vrm, no GLTFLoader, so it runs in a worker and in Node. |
 | `gvrm-worker.js` | Module worker that runs `convertGvrmToSplatAvatar` off the main thread for `viewer-glue.js`. |
+| `surface-splats.js` | Splat avatars from skinned mesh avatars: `sampleSkinnedSurface` lays flat Gaussian discs over the posed surface, coloured from the base colour texture, each bound to its triangle's barycentric skin-weight blend (exact by construction); `writeGaussianPly` writes them as a 3DGS PLY. `scripts/build-splat-avatar-from-glb.mjs` (`npm run build:splat-avatar-stock`) uses it to make a splat avatar of the stock `default.glb` for docs, screenshots and tests, so none of those need a scan of a real person. |
 
 ## Scan-to-avatar creator modules
 
@@ -56,7 +57,7 @@ renderer.setAnimationLoop(() => {
 ## Tests
 
 ```
-npx vitest run tests/splat-avatar-math.test.js tests/splat-avatar-format.test.js tests/splat-avatar-sample.test.js
+npx vitest run tests/splat-avatar-math.test.js tests/splat-avatar-format.test.js tests/splat-avatar-sample.test.js tests/splat-avatar-surface.test.js
 E2E_PORT=4897 npx playwright test tests/e2e/splat-avatar.spec.js
 ```
 
