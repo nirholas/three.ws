@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T05:36:49.416Z",
+	"generated_at": "2026-12-08T06:20:22.185Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -9,9 +9,59 @@
 		{
 			"date": "2026-12-08",
 			"type": "update",
+			"title": "Club dance tips only offer tracks that exist",
+			"summary": "The dance-tip suggestions in the club no longer offer a track that was removed, and the offbeat move is back with the hip-hop set where it belongs.",
+			"link": "/club",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
 			"title": "Coin pages check domain availability only when you scroll to the domains panel",
 			"summary": "Each coin page offers available domain names for the project, and every check spends a daily lookup allowance shared by all visitors. The panel used to run its check on every page view, including the many that never scroll that far, so the allowance ran out early in the day and the panel showed nothing useful. It now checks when the panel is about to come into view, and links straight to the full domain search before then.",
 			"link": "/domains",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Cookie settings open from the footer",
+			"summary": "The cookie settings button in the app footer did nothing because the site's security policy blocked its inline handler. It now opens your cookie choices from every page that shows the footer.",
+			"link": "/app",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Docs search finds common terms again",
+			"summary": "Searching the docs for a term that appears on many pages, such as x402, could return nothing useful because the index cut those terms off. Common terms now return the sections that are actually about them.",
+			"link": "/docs",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Every Forge refusal explains itself",
+			"summary": "Thirty-two reasons the generation API can turn a request down used to show the same generic message. Each now has its own title, a plain explanation of what happened, and what to do next.",
+			"link": "/forge",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Every page lives at three.ws only",
+			"summary": "Pages opened on the platform's internal Cloud Run address now forward permanently to the same page on three.ws. Link previews and search results point at the real site, pages load through the content cache, and coin pages there stop re-reading launch data from Solana on every crawler visit. The API keeps answering at both addresses.",
+			"link": "/launches",
 			"tags": [
 				"fix"
 			]
@@ -41,6 +91,76 @@
 		{
 			"date": "2026-12-08",
 			"type": "update",
+			"title": "Forge Workflows asks you to sign in instead of failing a save",
+			"summary": "A signed-out visitor whose workflow reached the save step saw the step crash. The step now explains that saving needs an account and offers a Sign in button that brings you back to the same workflow afterwards, ready to retry.",
+			"link": "/forge/workflows",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Image descriptions say when the image itself is the problem",
+			"summary": "When every vision model rejects an image, the image API now answers 422 with the reason and the formats it accepts (JPEG, PNG, WebP or GIF). It used to answer 502 and blame a model's billing. Images labelled SVG, HEIC or AVIF are refused at once instead of being tried on every model first. An image a model could not read also no longer slows the service for everyone else.",
+			"link": "/docs/api-reference",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Launch pages load their receipt with far fewer chain reads",
+			"summary": "A launch page's receipt used to recompute the whole token fact sheet on its own, so every visit read a day of on-chain trades twice. It now shares one cached read with the stats panel. A coin's creation transaction never changes, so it is now looked up once and remembered instead of on every refresh. Shared receipt images reuse the same cached receipt. Receipts load faster, and less often fall back to throttled public nodes when Solana RPC is busy.",
+			"link": "/launches",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Scene Forge share cards show at full width",
+			"summary": "Links to a Scene Forge scene now declare their preview image size, so chat apps and social sites render the share card at full width on the first paste.",
+			"link": "/scene-forge/play",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Sharing from /app works again",
+			"summary": "Opening the share popover on /app threw an error and nothing appeared. It opens again and shares a link to your own model, or to the default avatar when you have not picked one yet.",
+			"link": "/app",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Splat downloads save in their real format, and photo to splat says when it is paused",
+			"summary": "In the Forge Studio lab, the Splat Viewer and Mesh to Splats tools now save a download under its real format: an uploaded PLY capture saves as .ply with the PLY content type, behind a button that names the format, where it used to save as a generic file under a button that said .splat. On the Splat page, the Generate from a photo card checks whether the photo to splat GPU is running before you pick a photo. While it is paused, the card says so up front and points to the Studio lab's Mesh to Splats tool, instead of uploading your photo and refusing it afterwards.",
+			"link": "/splat",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "The $THREE allowance panel loads again",
+			"summary": "The allowance panel on the $THREE dashboard page showed a load error instead of its spending cap and expiry choices. It loads again, with the preset caps, the 30 day, 90 day and no-expiry options, and the estimate of how many Forge generations and skill calls your allowance covers.",
+			"link": "/dashboard/three-token",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
 			"title": "The Home Assistant link refuses more admin services and shuts down cleanly",
 			"summary": "The relay and the Home Assistant integration now also refuse services that administer the house rather than a device: purging or disabling the history database, changing log levels or clearing the system log, downloading files onto the host, moving the home's location, reloading config entries, and posting persistent notifications through the notify platform. Integration 1.0.3 also closes its relay sessions properly when Home Assistant shuts down, and a pairing attempt that reaches a captive portal or proxy page now shows a clear error instead of crashing the setup dialog. The integration now ships with its own test suite.",
 			"link": "/docs/home-relay",
@@ -52,9 +172,29 @@
 		{
 			"date": "2026-12-08",
 			"type": "update",
+			"title": "The news reader respects publishers",
+			"summary": "Opening an article in the news reader now honors each publisher's robots.txt, never reads through third-party proxies, and for publishers that do not allow reuse shows a short excerpt with a link to the original instead of the full text.",
+			"link": "/news",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
 			"title": "The NVIDIA L4 and Blackwell engineering post now says making a model needs a free account",
 			"summary": "The post on running image-to-3D on NVIDIA L4 and RTX PRO 6000 Blackwell GPUs said the free Forge lane needs no account. Making a model has needed a free three.ws account for a while, so the post now says so: a free account, no API key, no payment. A test now checks this post, the NVIDIA page, the NVIDIA benchmarks page and the Audio2Face demo, so none of them can promise anonymous generation again.",
 			"link": "/blog/image-to-3d-on-nvidia-l4-and-blackwell",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "The premium vanity shop lists only keys it can deliver",
+			"summary": "The premium vanity address shop now lists, counts, and sells only addresses whose sealed key the server can actually open, and an address it cannot deliver is turned away before you are asked to pay. If a key ever fails to open before your payment settles, you are not charged and the address goes straight back on the shelf instead of disappearing.",
+			"link": "/vanity/premium",
 			"tags": [
 				"fix"
 			]

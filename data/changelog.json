@@ -3,6 +3,69 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "The $THREE allowance panel loads again",
+			"summary": "The allowance panel on the $THREE dashboard page showed a load error instead of its spending cap and expiry choices. It loads again, with the preset caps, the 30 day, 90 day and no-expiry options, and the estimate of how many Forge generations and skill calls your allowance covers.",
+			"tags": ["fix"],
+			"link": "/dashboard/three-token"
+		},
+		{
+			"date": "2026-12-08",
+			"title": "Sharing from /app works again",
+			"summary": "Opening the share popover on /app threw an error and nothing appeared. It opens again and shares a link to your own model, or to the default avatar when you have not picked one yet.",
+			"tags": ["fix"],
+			"link": "/app"
+		},
+		{
+			"date": "2026-12-08",
+			"title": "Forge Workflows asks you to sign in instead of failing a save",
+			"summary": "A signed-out visitor whose workflow reached the save step saw the step crash. The step now explains that saving needs an account and offers a Sign in button that brings you back to the same workflow afterwards, ready to retry.",
+			"tags": ["fix"],
+			"link": "/forge/workflows"
+		},
+		{
+			"date": "2026-12-08",
+			"title": "Every Forge refusal explains itself",
+			"summary": "Thirty-two reasons the generation API can turn a request down used to show the same generic message. Each now has its own title, a plain explanation of what happened, and what to do next.",
+			"tags": ["fix"],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-08",
+			"title": "The news reader respects publishers",
+			"summary": "Opening an article in the news reader now honors each publisher's robots.txt, never reads through third-party proxies, and for publishers that do not allow reuse shows a short excerpt with a link to the original instead of the full text.",
+			"tags": ["fix"],
+			"link": "/news"
+		},
+		{
+			"date": "2026-12-08",
+			"title": "Club dance tips only offer tracks that exist",
+			"summary": "The dance-tip suggestions in the club no longer offer a track that was removed, and the offbeat move is back with the hip-hop set where it belongs.",
+			"tags": ["fix"],
+			"link": "/club"
+		},
+		{
+			"date": "2026-12-08",
+			"title": "Docs search finds common terms again",
+			"summary": "Searching the docs for a term that appears on many pages, such as x402, could return nothing useful because the index cut those terms off. Common terms now return the sections that are actually about them.",
+			"tags": ["fix"],
+			"link": "/docs"
+		},
+		{
+			"date": "2026-12-08",
+			"title": "Scene Forge share cards show at full width",
+			"summary": "Links to a Scene Forge scene now declare their preview image size, so chat apps and social sites render the share card at full width on the first paste.",
+			"tags": ["fix"],
+			"link": "/scene-forge/play"
+		},
+		{
+			"date": "2026-12-08",
+			"title": "Cookie settings open from the footer",
+			"summary": "The cookie settings button in the app footer did nothing because the site's security policy blocked its inline handler. It now opens your cookie choices from every page that shows the footer.",
+			"tags": ["fix"],
+			"link": "/app"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "The premium vanity shop lists only keys it can deliver",
 			"summary": "The premium vanity address shop now lists, counts, and sells only addresses whose sealed key the server can actually open, and an address it cannot deliver is turned away before you are asked to pay. If a key ever fails to open before your payment settles, you are not charged and the address goes straight back on the shelf instead of disappearing.",
 			"tags": ["fix"],

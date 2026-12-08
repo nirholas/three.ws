@@ -1,20 +1,70 @@
 {
-	"generated_at": "2026-12-08T05:36:49.522Z",
+	"generated_at": "2026-12-08T06:20:22.223Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4982,
+	"total": 4996,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
 		{
 			"date": "2026-12-08",
 			"type": "update",
+			"title": "Club dance tips only offer tracks that exist",
+			"summary": "The dance-tip suggestions in the club no longer offer a track that was removed, and the offbeat move is back with the hip-hop set where it belongs.",
+			"link": "/club",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
 			"title": "Coin pages check domain availability only when you scroll to the domains panel",
 			"summary": "Each coin page offers available domain names for the project, and every check spends a daily lookup allowance shared by all visitors. The panel used to run its check on every page view, including the many that never scroll that far, so the allowance ran out early in the day and the panel showed nothing useful. It now checks when the panel is about to come into view, and links straight to the full domain search before then.",
 			"link": "/domains",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Cookie settings open from the footer",
+			"summary": "The cookie settings button in the app footer did nothing because the site's security policy blocked its inline handler. It now opens your cookie choices from every page that shows the footer.",
+			"link": "/app",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Docs search finds common terms again",
+			"summary": "Searching the docs for a term that appears on many pages, such as x402, could return nothing useful because the index cut those terms off. Common terms now return the sections that are actually about them.",
+			"link": "/docs",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Every Forge refusal explains itself",
+			"summary": "Thirty-two reasons the generation API can turn a request down used to show the same generic message. Each now has its own title, a plain explanation of what happened, and what to do next.",
+			"link": "/forge",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Every page lives at three.ws only",
+			"summary": "Pages opened on the platform's internal Cloud Run address now forward permanently to the same page on three.ws. Link previews and search results point at the real site, pages load through the content cache, and coin pages there stop re-reading launch data from Solana on every crawler visit. The API keeps answering at both addresses.",
+			"link": "/launches",
 			"tags": [
 				"fix"
 			]
@@ -44,6 +94,76 @@
 		{
 			"date": "2026-12-08",
 			"type": "update",
+			"title": "Forge Workflows asks you to sign in instead of failing a save",
+			"summary": "A signed-out visitor whose workflow reached the save step saw the step crash. The step now explains that saving needs an account and offers a Sign in button that brings you back to the same workflow afterwards, ready to retry.",
+			"link": "/forge/workflows",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Image descriptions say when the image itself is the problem",
+			"summary": "When every vision model rejects an image, the image API now answers 422 with the reason and the formats it accepts (JPEG, PNG, WebP or GIF). It used to answer 502 and blame a model's billing. Images labelled SVG, HEIC or AVIF are refused at once instead of being tried on every model first. An image a model could not read also no longer slows the service for everyone else.",
+			"link": "/docs/api-reference",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Launch pages load their receipt with far fewer chain reads",
+			"summary": "A launch page's receipt used to recompute the whole token fact sheet on its own, so every visit read a day of on-chain trades twice. It now shares one cached read with the stats panel. A coin's creation transaction never changes, so it is now looked up once and remembered instead of on every refresh. Shared receipt images reuse the same cached receipt. Receipts load faster, and less often fall back to throttled public nodes when Solana RPC is busy.",
+			"link": "/launches",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Scene Forge share cards show at full width",
+			"summary": "Links to a Scene Forge scene now declare their preview image size, so chat apps and social sites render the share card at full width on the first paste.",
+			"link": "/scene-forge/play",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Sharing from /app works again",
+			"summary": "Opening the share popover on /app threw an error and nothing appeared. It opens again and shares a link to your own model, or to the default avatar when you have not picked one yet.",
+			"link": "/app",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Splat downloads save in their real format, and photo to splat says when it is paused",
+			"summary": "In the Forge Studio lab, the Splat Viewer and Mesh to Splats tools now save a download under its real format: an uploaded PLY capture saves as .ply with the PLY content type, behind a button that names the format, where it used to save as a generic file under a button that said .splat. On the Splat page, the Generate from a photo card checks whether the photo to splat GPU is running before you pick a photo. While it is paused, the card says so up front and points to the Studio lab's Mesh to Splats tool, instead of uploading your photo and refusing it afterwards.",
+			"link": "/splat",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "The $THREE allowance panel loads again",
+			"summary": "The allowance panel on the $THREE dashboard page showed a load error instead of its spending cap and expiry choices. It loads again, with the preset caps, the 30 day, 90 day and no-expiry options, and the estimate of how many Forge generations and skill calls your allowance covers.",
+			"link": "/dashboard/three-token",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
 			"title": "The Home Assistant link refuses more admin services and shuts down cleanly",
 			"summary": "The relay and the Home Assistant integration now also refuse services that administer the house rather than a device: purging or disabling the history database, changing log levels or clearing the system log, downloading files onto the host, moving the home's location, reloading config entries, and posting persistent notifications through the notify platform. Integration 1.0.3 also closes its relay sessions properly when Home Assistant shuts down, and a pairing attempt that reaches a captive portal or proxy page now shows a clear error instead of crashing the setup dialog. The integration now ships with its own test suite.",
 			"link": "/docs/home-relay",
@@ -55,9 +175,29 @@
 		{
 			"date": "2026-12-08",
 			"type": "update",
+			"title": "The news reader respects publishers",
+			"summary": "Opening an article in the news reader now honors each publisher's robots.txt, never reads through third-party proxies, and for publishers that do not allow reuse shows a short excerpt with a link to the original instead of the full text.",
+			"link": "/news",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
 			"title": "The NVIDIA L4 and Blackwell engineering post now says making a model needs a free account",
 			"summary": "The post on running image-to-3D on NVIDIA L4 and RTX PRO 6000 Blackwell GPUs said the free Forge lane needs no account. Making a model has needed a free three.ws account for a while, so the post now says so: a free account, no API key, no payment. A test now checks this post, the NVIDIA page, the NVIDIA benchmarks page and the Audio2Face demo, so none of them can promise anonymous generation again.",
 			"link": "/blog/image-to-3d-on-nvidia-l4-and-blackwell",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "The premium vanity shop lists only keys it can deliver",
+			"summary": "The premium vanity address shop now lists, counts, and sells only addresses whose sealed key the server can actually open, and an address it cannot deliver is turned away before you are asked to pay. If a key ever fails to open before your payment settles, you are not charged and the address goes straight back on the shelf instead of disappearing.",
+			"link": "/vanity/premium",
 			"tags": [
 				"fix"
 			]
@@ -1413,148 +1553,6 @@
 			"link": "/docs/sanctions-screening",
 			"tags": [
 				"feature"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "update",
-			"title": "Scene Forge gallery shows the scenes themselves, not the compiler's debug view",
-			"summary": "Every Scene Forge thumbnail and share image is now a clean render from the scene's own camera. Before, they showed the compiler's debug overlay: a reference grid, wireframe boxes and node labels drawn over the scene. Existing scenes were re-rendered. The gallery now sits centred under the prompt box and shows each thumbnail whole instead of cropping its sides. Scenes compiled from a script without a title are named after their prompt or their main objects instead of all being called \"Hand-written scene\".",
-			"link": "/scene-forge",
-			"tags": [
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "update",
-			"title": "Scene Forge: describe a scene or drop in a photo and get a live, interactive 3D scene",
-			"summary": "Scene Forge turns a sentence or a photo into a real interactive 3D scene with physics, tap and grab interactions and lighting. Google's open-source three-live compiler checks every scene before you see it, and any problems it finds go back to the model to fix. Each scene gets a page where you can refine it in words, edit it with AI or in code, simulate its physics, play it step by step and download GLB, USDZ, the script and a contact sheet. Share a link that carries the whole scene, view it in AR on iPhone and Android, or enter it in VR on a headset. Agents get the same tools over MCP.",
-			"link": "/scene-forge",
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "update",
-			"title": "Scene Forge's gym works on every scene, not only scenes with a character",
-			"summary": "The gym panel on a Scene Forge scene now offers what that scene can actually do. A scene with a character keeps the walking pad, a scene with something you can tap gets a Tap button, and every scene gets Advance 0.5 s to watch the physics run. Before, a scene without a character tried to push an object, which the gym does not support, so every step failed. The walking companion no longer sits on top of the gym's Start button, and the result panels no longer print the word \"null\". Agents using the gym over MCP now see exactly which actions it accepts.",
-			"link": "/scene-forge",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "update",
-			"title": "Seal your agent's wallet keys behind a hardware key",
-			"summary": "A new Key protection tab in the agent wallet shows where each key your agent signs with is held, and lets you move its Solana, EVM, Hyperliquid and session keys behind a Google Cloud hardware security module. Each key is checked against its address before it is sealed and nothing changes unless all of them pass. Once sealed, a leaked database or server environment cannot open the keys, every signature is an access-checked call in the audit log, and any new key the agent gets later, such as a vanity address or a session key, is sealed the same way. The tab states the tradeoff before you confirm: a sealed agent cannot sign while the hardware key service is unreachable. Agents you do not seal keep working exactly as before.",
-			"link": "/agents",
-			"tags": [
-				"security",
-				"feature"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "update",
-			"title": "Search engines now see 18 verified three.ws profiles as one entity",
-			"summary": "The Organization structured data on the home, enterprise and press pages now lists every verified official three.ws profile (X, Telegram, GitHub, Hugging Face, npm, VS Code Marketplace, Open VSX, AWS Builder Center, the IBM Community user group, Microsoft and Alibaba Cloud Marketplace, MCP directories, HackerNoon, CoinGecko and CoinMarketCap), up from 9 on the home page and 2 on the press page. Google and Bing use this list to connect those profiles to three.ws in their knowledge graph. It is generated from the listings registry, so a profile that stops resolving drops out automatically.",
-			"link": null,
-			"tags": [
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "update",
-			"title": "See and send what an agent holds on Base, Robinhood Chain and BNB Chain",
-			"summary": "A new EVM chains tab in the Agent Wallet shows what an agent's EVM address holds on Base, Robinhood Chain and BNB Chain, live, with explorer links. The owner can send ETH, BNB or USDC to an address on the agent's Allowlist: review a quote with gas, ceilings and anything blocking the send, then confirm. Retries never send twice. The same balances, quotes and confirmed transfers are available to AI clients as MCP tools. Solana stays the agent's home wallet.",
-			"link": "/docs/agent-wallets#the-evm-leg-wallet",
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "update",
-			"title": "Synthetic Data Studio: labeled computer-vision datasets from your 3D models",
-			"summary": "Pick objects from the catalog, a Forge model or any public GLB, set the scene and the randomization, and get COCO, YOLO and KITTI with exact instance and semantic masks, depth, normals and 2D and 3D boxes. The new /synthetic page previews the real label passes in your browser before you spend anything, and every mask, box and occlusion figure is read from the rendered scene, never from an image model. Up to 24 images is free. Larger sets cost $20 per 1,000 images (photoreal transfer adds $100 per 1,000), settled over x402 on Solana. AI clients get the same through the generate_synthetic_dataset MCP tool.",
-			"link": "/synthetic",
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "update",
-			"title": "Synthetic training data colors grey objects, hides objects behind clutter, and measures itself",
-			"summary": "A new tint setting colors grey and white surfaces such as cardboard and metal cans, which a hue shift alone could not change, while colored surfaces only get deeper and are never washed out. Half the clutter now lands right beside the objects being labeled, so they get partly hidden the way they are on a real warehouse floor. Every dataset report now measures, per class, how widely colors spread and how often objects are hidden, and a compare command lines two datasets up. On matched runs the tint raised color saturation by 13 to 36 percent, and nearby clutter raised the share of partly hidden spray cans from about 6 to 16 percent. These figures describe the training data: whether a detector improves on real cameras still has to be scored on real labeled images.",
-			"link": "/docs/synthetic-recipes",
-			"tags": [
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "update",
-			"title": "Synthetic training data: YAML recipes, staged curricula, recolored materials and real clutter",
-			"summary": "Write a synthetic dataset recipe in YAML and get errors and typo warnings with line numbers. A curriculum renders it in stages that only ever widen: pose, camera and color first, then lighting and surface grime, then clutter. The renderer now gives every object its own randomized hue, saturation, brightness and grime, and can scatter real models from the asset catalog (wet-floor signs, barrels, propane tanks) as unlabeled clutter instead of plain boxes. Occlusion labels are fixed: objects away from the scene origin were measured against the wrong geometry. Ready-made curricula cover a warehouse pallet jack detector and an overhead conveyor inspection line, and one command writes worker-ready jobs with every catalog model resolved.",
-			"link": "/docs/synthetic-recipes",
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "update",
-			"title": "Take your configured home into any OpenUSD viewer",
-			"summary": "The home configurator now has a Download USD button. It writes your house as an OpenUSD stage with real door and window openings and a floor per room, plus a switchable choice for every option group (flooring, ceiling height, cabinets and the rest), each carrying its price. Open it in the /usd viewer and flip the ceiling from 8 ft to 10 ft or the flooring from oak to walnut, and the house changes.",
-			"link": "/homes",
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "update",
-			"title": "Team asset store: shared 3D libraries with versions, and scenes that offer the update",
-			"summary": "Create a workspace with owner, editor and viewer roles, add models with a license and lineage, and publish immutable versions. Scene Studio gets an Assets tab: place a model, and when someone publishes a new version the scene offers it and swaps it in place, keeping the transform, as one undoable step. Pin a model to hold its version. Search by words and meaning with class, license and polycount filters, export a scene as an OpenUSD package with real references, or reach it all over REST and three new MCP tools.",
-			"link": "/workspace",
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "update",
-			"title": "Terms of Service version 4: copyright complaints, plans, credits and refunds",
-			"summary": "The Terms now include a full copyright complaint procedure: what a notice must contain, what happens after a takedown, how to send a counter-notice and when content comes back, and how repeat infringers are handled. A new Plans, Credits, and Payments section explains one-time 30-day passes, prepaid credits (not withdrawable, refunded when a paid action fails), recurring charges and how to stop them, marketplace purchases, and the refund policy, including the 14-day withdrawal right in the EEA and UK. Sign-up and sign-in now ask you to confirm you are at least 13, and the Terms state the parental-consent age for the EEA and UK.",
-			"link": "/legal/tos",
-			"tags": [
-				"docs"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "update",
-			"title": "Test your agent's speed and behavior with Agent Evals",
-			"summary": "Agent Evals is a new open source toolkit that runs scripted conversations against a live three.ws agent and reports what happened. Write scenarios as JSON or CSV, run them from the command line or a local web page, and get time to first chunk and total time percentiles for typed and spoken turns, a named reason for every failure, checks on the words and actions of each reply, and an optional grade from an agent acting as judge. It is derived under Apache-2.0 from Convai Evals and ships as a satellite repository.",
-			"link": null,
-			"tags": [
-				"sdk",
-				"feature"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "update",
-			"title": "The subprocessor list now includes the fallback AI providers",
-			"summary": "Kilo Code, OVHcloud AI Endpoints, Pollinations and LLM7.io answer some text requests when the main AI providers refuse or are unavailable. They are now listed on the subprocessors page with their region and terms, and named in the Privacy Policy.",
-			"link": "/trust/subprocessors",
-			"tags": [
-				"docs"
 			]
 		}
 	]
