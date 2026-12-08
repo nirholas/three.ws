@@ -68,6 +68,7 @@ Before anything runs, the graph is checked and every problem is listed on the no
 - a link between ports of different types;
 - a loop of links (repeat steps with For Each instead);
 - a node with a missing setting, such as an empty prompt or no photo;
+- a processing step (Remesh, Auto-rig, Segment, Stylize or Game-ready) whose worker this site does not have right now, read from the live catalog's tools map (`GET /api/forge?catalog=1`, the same map the main Forge page uses to hide those tools). Remove the step, or link the next step to the one before it, and the rest runs. This is checked before the run, so a graph never spends a generation only to stop at a step that could not work. When the catalog cannot be read, every step stays runnable and the endpoint's own answer is shown;
 - a For Each nested inside another, or a node fed by two For Each nodes;
 - warnings that do not block a run, such as a For Each with nothing after it.
 
@@ -160,7 +161,7 @@ A file is data, never code. Fields the format does not define are dropped (on th
 | <kbd>Ctrl</kbd>+scroll | Zoom at the pointer |
 | Two-finger pinch | Zoom at the fingers on a touch screen (drag with two fingers to pan) |
 
-Nodes are reachable with <kbd>Tab</kbd>, and the palette works by click as well as by drag.
+Nodes are reachable with <kbd>Tab</kbd>, and the palette works by click as well as by drag. Ports are wired from the keyboard in the inspector: select a node and each input under **Inputs** lists the outputs that fit it. A palette step whose worker this site does not have is marked **Offline** and cannot be added.
 
 ## On a tablet
 
@@ -192,7 +193,7 @@ The For Each loop semantics, the typed-port model and the idea of a local-GPU ge
 | `src/forge-workflows/results.js` | Preview viewer and result links. |
 | `src/forge-workflows/ui.js` | Small DOM helpers shared by the editor, inspector and page. |
 | `src/forge-workflows/templates.js` | The four templates. |
-| `tests/forge-workflows-graph.test.js`, `tests/forge-workflows-runner.test.js`, `tests/forge-workflows-errors.test.js`, `tests/forge-workflows-viewport.test.js`, `tests/forge-workflows-line.test.js` | Unit tests for the graph and import screening, the runner (skip reasons, throttle waits, cancel and resume), the refusal wording, pinch zoom, and keeping a place in line. |
+| `tests/forge-workflows-graph.test.js`, `tests/forge-workflows-runner.test.js`, `tests/forge-workflows-errors.test.js`, `tests/forge-workflows-viewport.test.js`, `tests/forge-workflows-line.test.js`, `tests/forge-workflows-gameready.test.js`, `tests/forge-workflows-save-auth.test.js` | Unit tests for the graph, preflight (including steps the server cannot run) and import screening, the runner (skip reasons, throttle waits, cancel and resume), the refusal wording, pinch zoom, keeping a place in line, the Game-ready engine package, and sign-in on a signed-out save. |
 | `tests/e2e/forge-workflows-phone.spec.js` | Browser check of the phone step list (`E2E_PORT=4149 npx playwright test tests/e2e/forge-workflows-phone.spec.js` against a running dev server). |
 
 Related: [Forge](./forge.md), [Workbench](./workbench.md), [Modly](./modly.md), [How Forge works](./how-forge-works.md).
