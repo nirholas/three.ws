@@ -1,10 +1,10 @@
-# Forge hardening 55: Make "create a 3D model" in Teams finish with a model or a clear message, every time
+# Forge hardening 59: Make "turn this photo into a scene" return a usable set of objects, or decline cleanly
 
-**Status (2026-12-07):** code, tests and docs are committed (5ff5534edc, 2cf3568012): every end state updates the card, the sweep cron `/api/cron/teams-forge-sweep` recovers orphaned cards, redelivered messages are answered once, and cards are bounded and escaped. What remains is owner-only: deploy (`npm run deploy:gcp:full`, production still serves 1fb31ead4), after which the scheduler tick picks up the new cron on its own, then one live proof with `CRON_SECRET` set: `node scripts/teams-forge-e2e.mjs` (it makes one real model).
+**Status (2026-12-08):** awaiting owner. Production cannot serve the feature: `GET https://three.ws/api/forge-scene-objects?status` answered `{"available":false,"reason":"backend_unconfigured"}` because the SAM 3D Objects worker was never deployed and `MODEL_SAM3D_URL` is unset. AR Studio's "From a photo" tab already asks that probe and shows "not switched on yet" with a way to the ready-made objects (checked in a real browser at desktop and phone width). The input guards, the unconfigured answer and the nothing-found result were already covered by tests. One gap was fixed test-first in 891011e9b0: a failed start (worker cold, out of memory, Google front end refusal, worker error, vision outage) used to show the provider's raw error. It now answers 502 with a plain message, an `error_code`, `retryable` and a refund, and the page offers "Try again". Docs in c26efaa71d, changelog in febd0c8838. What remains is owner-only, row 88 of `prompts/finish/_context/production-100-OWNER-ACTIONS.md`: accept the SAM License, stage the weights, build the worker on a 32 GB+ GPU, set `MODEL_SAM3D_URL`, push, and run `npm run deploy:gcp:full`.
 
-**How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository and send it. Nothing else is needed. This order depends on no other order: every fact, command and rule it needs is in this file. It is safe to run on its own, in any order, and at the same time as every other `forge-hardening` order. Its path in the repo is `prompts/incomplete/155-forge-hardening-55-teams-and-copilot-bot.md`.
+**How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository and send it. Nothing else is needed. This order depends on no other order: every fact, command and rule it needs is in this file. It is safe to run on its own, in any order, and at the same time as every other `forge-hardening` order. Its path in the repo is `prompts/awaiting-owner/159-forge-hardening-59-photo-to-scene-objects.md`.
 
-**Priority:** P2. **Area:** surfaces: Microsoft Teams and Copilot. **Dev port:** 4155. **Written:** 2026-11-26, from live production testing of Forge that day. Status claims rot, which is why Step 0 re-measures before you change anything.
+**Priority:** P2. **Area:** a photo into a scene of objects. **Dev port:** 4159. **Written:** 2026-11-26, from live production testing of Forge that day. Status claims rot, which is why Step 0 re-measures before you change anything.
 
 ## Operating clause (binding)
 
@@ -41,7 +41,7 @@ Dozens of sessions may be working in this same worktree at once, many of them on
 - Hot files that many orders touch: `api/forge.js`, `src/forge.js`, `src/forge-studio/forge.js`, `api/_lib/forge-tiers.js`, `api/_mcp3d/text-to-image.js`, `docs/forge.md`, `data/changelog.json`, `public/locales/*.json`. Prefer a new module plus a one-line call site over a large edit inside a hot file. Edit hot files last, with the smallest possible diff, and commit within minutes.
 - `api/gpt-forge.js` is a deliberate clone of `api/forge.js` that serves the ChatGPT surfaces, and `src/forge-studio/` holds copies of several `src/forge-*.js` modules. When you fix a defect in one copy, check the other for the same defect, fix it there too if it is in your scope, and say in the report which copies you checked.
 - If a file changed under you, re-read it and re-apply your smallest diff. If another session already fixed your bug, verify their fix against your failing test, keep the test if it adds coverage, and report that.
-- Start any dev server on this order's own port: `npx vite --port 4155 --strictPort`. Never the default 3000.
+- Start any dev server on this order's own port: `npx vite --port 4159 --strictPort`. Never the default 3000.
 - Scratch files, screenshots and logs go in your session scratchpad, never in the repo.
 
 ## How to test Forge for real
@@ -75,12 +75,13 @@ curl -s https://three.ws/api/auth/me -H "cookie: $COOKIE" | head -c 300
 
 ## Why this order matters
 
-Forge can be asked for a model from inside a Microsoft Teams or Copilot chat. A chat bot has one chance: it posts a card, and that card must end up showing a model or an explanation. A card stuck on "generating" forever in a company's shared channel is a public failure in front of exactly the people who decide whether their company uses the product.
+One of Forge's more ambitious features takes a single photo and returns the objects in it as separate 3D models arranged as a scene. It runs on a large model on its own GPU worker, which is very likely asleep. Features like this are where a visitor's patience runs out: a long cold start with no information, then an error.
 
 ## What is known about this area (re-verify)
 
-- Code: `api/_lib/teams-forge.js` (job records keyed by the Teams activity, so retries land on the same generation), `api/_lib/teams-forge-bot.js`, `api/_lib/teams-forge-cards.js`. A scripted check exists at `scripts/teams-forge-e2e.mjs`. Suite: `tests/teams-forge.test.js`.
-- A real Teams tenant is not available on this machine. Prove behavior with the suite, with tests at the Bot Framework boundary, and with the script if it runs without tenant credentials.
+- Endpoint: `api/forge-scene-objects.js` (`POST /api/forge-scene-objects` with an `image_url` and optional boxes). Worker: `workers/model-sam3d-objects/`. Server helpers: `api/_lib/forge-objects.js`.
+- Under the spend rule of 2026-11-25 the worker scales to zero when idle. Never change its floor. A cold start is expected and must be communicated, not hidden.
+- This counts as a tool call. At most one live call, and only if the health check shows the worker is configured.
 
 ## Step 0: re-derive the current state
 
@@ -102,38 +103,38 @@ curl -s 'https://three.ws/api/forge?health=1' | head -c 1500; echo
 # Is the code you are reading the code production runs?
 git fetch threews main --quiet; git log --oneline -1 threews/main
 curl -s https://three.ws/api/version | head -c 320; echo
-npx vitest run tests/teams-forge.test.js 2>&1 | tail -6
-sed -n '1,40p' scripts/teams-forge-e2e.mjs
-grep -n "export" api/_lib/teams-forge.js api/_lib/teams-forge-bot.js api/_lib/teams-forge-cards.js | head -40
+sed -n '1,50p' api/forge-scene-objects.js
+grep -n "process.env\.[A-Z0-9_]*" -o api/forge-scene-objects.js api/_lib/forge-objects.js | sort -u
+grep -rn "forge-scene-objects" src pages --include=*.js --include=*.html -l | head
+ls tests tests/api | grep -iE "scene-objects|sam3d|forge-objects"
 ```
 
 ## Files in scope
 
-- `api/_lib/teams-forge.js`
-- `api/_lib/teams-forge-bot.js`
-- `api/_lib/teams-forge-cards.js`
-- `scripts/teams-forge-e2e.mjs`
-- `tests/teams-forge.test.js`
+- `api/forge-scene-objects.js`
+- `api/_lib/forge-objects.js`
+- `workers/model-sam3d-objects/`
+- `tests/api/forge-scene-objects.test.js` (new)
 
 Read the tests that already cover these files before writing new ones (`ls tests tests/api | grep -i forge`), and put new tests beside them.
 
 ## Tasks
 
-1. Describe the life of one request: the incoming activity, the claim, the generation, the polling, the card updates, the end states.
-2. Every end state updates the card: success (preview image, open and download buttons), throttled (says when it will retry or asks the user to try again at a time), limit reached, sign-in or account linking needed, generation failed, and timed out. Write a test per end state that asserts the card content.
-3. No orphaned cards: if the process that was polling dies, something else finishes the job and updates the card (find what does this, or add it using the platform's existing background completion). Test the recovery path.
-4. Retries from Teams never start a second generation. Test two identical activities arriving together.
-5. Incoming requests are authenticated as coming from Microsoft (token validation at the boundary) and a request that fails validation is refused. Confirm the check exists and is tested.
-6. Cards render within the platform's limits: sizes, image dimensions and types, button counts, and text that is safe when the prompt contains markup.
-7. Run the scripted check if it can run without tenant credentials. If it cannot, document in the script's header the exact variables it needs.
+1. Establish whether the feature can serve today: is the worker deployed and configured, and where is it offered in the product.
+2. If it cannot serve, it must not be offered as if it could: the entry point is hidden or shows an honest "not available right now", decided from the server's own answer, never from a hard-coded flag in the page.
+3. If it can serve: tell the user before they start how long a cold start takes, show real progress, and let them leave and come back.
+4. Input handling: the image address is validated against server-side request forgery the same way other Forge inputs are, sizes and types are limited, and boxes are checked for range and count.
+5. Results are checked before they are shown: each object is a valid model, the count is sane, the objects are positioned relative to each other, and an empty result is reported as "nothing found to lift out of this photo" rather than as an error.
+6. Failure handling: worker cold, worker error, timeout and out-of-memory each map to a clear message and a retry, and a failed call does not spend the user's allowance.
+7. The scene opens in the viewer with each object selectable, and downloads as one file or per object.
 
 ## Definition of done
 
 Every line is checkable. If you cannot verify one, say so explicitly and do not claim done.
 
-- A test per end state asserts the final card.
-- A test proves duplicate activities share one generation.
-- A test proves an unauthenticated activity is refused.
+- A test proves a private or loopback image address is refused.
+- A test proves an unconfigured worker yields the honest unavailable answer.
+- A test proves an empty result is reported as a clean "nothing found".
 - Step 0 output is in the report, including which lanes were protected at the time.
 - Every fix has a test that failed first for the reported reason and passes now: `npx vitest run <your test files>`.
 - The protected-lane suites still pass: `npx vitest run tests/api/forge-trellis-selfhost.test.js tests/api/forge-lane-routing.test.js tests/api/forge-tiers.test.js tests/api/forge-free-first.test.js`. If one was already red before you started, show that with `git stash`-free evidence (run it at Step 0) and do not claim it.

@@ -145,10 +145,10 @@ Each agent stops at the CLAUDE.md gates and reports. These are yours:
 |---|---|---|---|
 | [147](../../archive/147-forge-hardening-47-compare-view.md) | compare view | Make side-by-side comparison accurate and smooth | 0 |
 | [148](../../incomplete/148-forge-hardening-48-reel-and-showcase.md) | turntable videos and showcase | Make the shareable video of a model come out right on every browser | 0 |
-| [155](../../incomplete/155-forge-hardening-55-teams-and-copilot-bot.md) | surfaces: Microsoft Teams and Copilot | Make "create a 3D model" in Teams finish with a model or a clear message, every time | 0 |
+| [155](../../awaiting-owner/155-forge-hardening-55-teams-and-copilot-bot.md) | surfaces: Microsoft Teams and Copilot | Make "create a 3D model" in Teams finish with a model or a clear message, every time | 0 |
 | [157](../../incomplete/157-forge-hardening-57-audio2face-facial-animation.md) | NVIDIA Audio2Face for talking avatars | Make facial animation fall back gracefully when NVIDIA's service is unavailable | 0 |
 | [158](../../incomplete/158-forge-hardening-58-garment-generation.md) | wardrobe garments from a prompt | Make generated clothing fit the avatar it is made for | 1 |
-| [159](../../incomplete/159-forge-hardening-59-photo-to-scene-objects.md) | a photo into a scene of objects | Make "turn this photo into a scene" return a usable set of objects, or decline cleanly | 0 |
+| [159](../../awaiting-owner/159-forge-hardening-59-photo-to-scene-objects.md) | a photo into a scene of objects | Make "turn this photo into a scene" return a usable set of objects, or decline cleanly | 0 |
 | [165](../../incomplete/165-forge-hardening-65-translations-and-rtl.md) | quality: languages | Make Forge read correctly in every language it claims to support | 0 |
 | [174](../../awaiting-owner/174-forge-hardening-74-notifications-and-webhooks.md) | operations: telling users and integrations a model is ready | Make "tell me when it is ready" dependable | 0 |
 | [180](../../incomplete/180-forge-hardening-80-forge-off-events.md) | Forge Off competitions | Make Forge Off events run fairly from open to crowning | 0 |

@@ -96,3 +96,7 @@ were closed; the audit lists them under A.
 
 Filenames keep their numbers, so a link or note that names an order by number still identifies
 the same work.
+
+Order 155 (Teams and Copilot "Create a 3D model") moved in on 2026-12-08 from [../incomplete/](../incomplete/). Its end-state cards, orphaned-card sweep, duplicate-activity guard, token check and bounded cards were already live in 0759dcbb3. The run found the sweep held off by the default essentials cron profile, and a test-first fix that makes it essential is committed. What remains: push, the API deploy, and one live `scripts/teams-forge-e2e.mjs` run that makes one real model, row 87 of [production-100-OWNER-ACTIONS.md](../finish/_context/production-100-OWNER-ACTIONS.md).
+
+Order 159 (a photo into a scene of objects) moved in on 2026-12-08 from [../incomplete/](../incomplete/). AR Studio already offers Scene from a photo only when `/api/forge-scene-objects?status` says it can serve, and production says it cannot: the SAM 3D Objects worker was never deployed. A test-first fix that turns a failed start into a plain message with Try again and a refund is committed. What remains: the GPU decision, the SAM License, staging the weights, building the worker, `MODEL_SAM3D_URL`, push and the API deploy, row 88 of [production-100-OWNER-ACTIONS.md](../finish/_context/production-100-OWNER-ACTIONS.md).
