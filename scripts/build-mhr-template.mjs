@@ -228,7 +228,10 @@ async function main() {
 			if (map.size === 0 && !always) return;
 			const dense = new Float32Array(count * 3);
 			for (const [i, d] of map) dense.set(d, i * 3);
-			const acc = accessor('VEC3', dense).setSparse(true);
+			// Sparse costs an index plus a VEC3 per moved vertex, dense a VEC3 per
+			// vertex: the near-dense corrective targets are smaller written dense.
+			const indexBytes = count < 65536 ? 2 : 4;
+			const acc = accessor('VEC3', dense).setSparse(map.size * (indexBytes + 12) < count * 12);
 			prim.addTarget(doc.createPrimitiveTarget(morph).setAttribute('POSITION', acc));
 			targets.push(morph);
 		};
@@ -246,6 +249,28 @@ async function main() {
 		rootNode.addChild(node);
 		stats.push({ name, verts: count, tris: read(part.indices).length / 3, morphs: targets.length });
 	}
+
+	// The corrective network for src/pose-correctives.js, on the root node so
+	// GLTFLoader hands it to the runtime as that node's userData.
+	const pc = manifest.pose_correctives;
+	const b64 = (key) => Buffer.from(read(key).buffer).toString('base64');
+	rootNode.setExtras({
+		poseCorrectives: {
+			version: 1,
+			source: 'MHR v1.2.2 pose correctives (Apache-2.0), restricted to the canonical skeleton',
+			bones: manifest.bones,
+			parents: manifest.bone_parents,
+			joints: pc.joints,
+			bind: b64(pc.bind),
+			hidden: pc.hidden,
+			rowPtr: b64(pc.rowPtr),
+			cols: b64(pc.cols),
+			weights: b64(pc.weights),
+			basis: b64(pc.basis),
+			targets: pc.targets,
+			reference: pc.reference,
+		},
+	});
 
 	const bodyTypes = {};
 	for (const [type, preset] of Object.entries(manifest.presets)) {

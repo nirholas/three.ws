@@ -23,6 +23,7 @@ import {
 	retargetClip,
 } from './animation-retarget.js';
 import { relaxUndrivenArms } from './animation-arm-relax.js';
+import { createPoseCorrectives } from './pose-correctives.js';
 import { log } from './shared/log.js';
 
 // Past this many degrees off vertical, the rig's Hips have tipped onto their
@@ -148,6 +149,8 @@ export class AnimationManager {
 		this._clipGate = null;
 		/** @type {object|null} The attached model's VRM instance (vrm-loader.js), if any. */
 		this._vrm = null;
+		/** @type {ReturnType<typeof createPoseCorrectives>} The attached model's pose-corrective driver (pose-correctives.js), if it ships one. */
+		this._poseCorrectives = null;
 		/** @type {{ avatarId?: string, avatarUrl?: string }} Context for the fallen-pose guard's reports. */
 		this._avatarContext = {};
 		/** @type {Set<string>} `${avatarUrl}|${clip}` keys whose fallen-pose has already been reported (debounce). */
@@ -236,6 +239,9 @@ export class AnimationManager {
 		// instance stashed by src/game/vrm-loader.js's prepareVrmModel(), not on
 		// any node the mixer touches, so they need their own per-frame tick below.
 		this._vrm = model?.userData?.vrm || null;
+		// Pose-corrective morphs (a template that ships them, like the MHR one):
+		// weighed from the bone rotations after every mixer step.
+		this._poseCorrectives = createPoseCorrectives(model);
 
 		for (const [name, clip] of this.clips) {
 			const bound = this._retarget(clip);
@@ -406,6 +412,8 @@ export class AnimationManager {
 		this._hipGroundLocalY = 0;
 		this._clipGate = null;
 		this._vrm = null;
+		this._poseCorrectives?.reset();
+		this._poseCorrectives = null;
 		this.actions.clear();
 		this.currentAction = null;
 		this.currentName = null;
@@ -1013,6 +1021,7 @@ export class AnimationManager {
 		// Spring-bone physics, look-at and expression blending: the reference
 		// implementation's own per-frame step, independent of the mixer above.
 		this._vrm?.update(delta);
+		this._poseCorrectives?.update();
 	}
 
 	/** @returns {string[]} */

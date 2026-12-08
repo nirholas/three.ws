@@ -1,63 +1,98 @@
-import sys, numpy as np, torch
-sys.path.insert(0,'/home/nich/three.ws/scripts')
+#!/usr/bin/env python3
+"""
+Measure MHR's pose correctives on the template's own animation.
+
+MHR deforms its rest mesh with learned pose correctives before skinning;
+templates/mhr.glb is a glTF, which has no pose-space deformers of its own. This
+reads the clip poses scripts/capture-mhr-clip-poses.mjs recorded (the local
+rotation of all 52 canonical bones as src/animation-manager.js drives them,
+sampled evenly over each clip), maps each pose onto MHR's joint parameters
+(the pose-corrective section of scripts/build-mhr-template-data.py), runs MHR's
+corrective network, and reports per clip how far the correctives move the mesh.
+It then fits a K-component corrective basis to the pooled poses and reports how
+much of the correction K morph targets reproduce, on the poses it was fitted to
+and on each clip held out of the fit.
+
+    node scripts/capture-mhr-clip-poses.mjs [--out=<file>]
+    <cache>/venv/bin/python -s scripts/measure-mhr-pose-correctives.py [--poses <file>] [--cache <dir>]
+
+Millimetres throughout, per vertex over LOD1.
+"""
+
+from __future__ import annotations
+
+import argparse
 import importlib.util
-spec=importlib.util.spec_from_file_location('bd','/home/nich/three.ws/scripts/build-mhr-template-data.py'); bd=importlib.util.module_from_spec(spec); sys.modules['bd']=bd; spec.loader.exec_module(bd)
+import os
+import sys
 from pathlib import Path
-from mhr.mhr import MHR
-A=Path('/home/nich/.cache/mhr/src/assets')
-model=MHR.from_files(folder=A,device=torch.device('cpu'),lod=1,wants_pose_correctives=True)
-names=list(model.character.parameter_transform.names)
-mhr=bd.load_mhr(A)
-bones,par,world,Wc,owner=bd.canonical_rig(mhr)
-def q2m(q):
-    x,y,z,w=q
-    return np.array([[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],[2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],[2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]])
-def mats(sk):
-    out=[]
-    for s in sk:
-        M=np.eye(4); M[:3,:3]=q2m(s[3:7])*s[7]; M[:3,3]=s[:3]; out.append(M)
-    return np.array(out)
-z=torch.zeros(1,45)
-def run(pose, corr):
-    mp=torch.zeros(1,204)
-    for k,v in pose.items(): mp[0,names.index(k)]=v
-    v,sk=model(z,mp,None,apply_correctives=corr)
-    return v[0].detach().numpy().astype(np.float64), sk[0].detach().numpy().astype(np.float64)
-v0,sk0=run({},False)
-B=mats(sk0)
-def lbs_full(sk):
-    T=mats(sk)@np.linalg.inv(B)
-    out=np.zeros_like(v0)
-    vh=np.c_[v0,np.ones(len(v0))]
-    for j in range(len(B)):
-        w=mhr['W'][:,j]
-        out+= w[:,None]*(vh@T[j].T)[:,:3]
-    return out
-def lbs_fold(sk):
-    T=mats(sk)@np.linalg.inv(B)
-    vh=np.c_[v0,np.ones(len(v0))]
-    # canonical bone b uses transform of its own mapped joint
-    cj={}
-    for m,c in bd.MHR_TO_CANON.items(): cj[bones.index(c)]=mhr['joint_names'].index(m)
-    out=np.zeros_like(v0)
-    for b in range(len(bones)):
-        out+=Wc[:,b][:,None]*(vh@T[cj[b]].T)[:,:3]
-    return out
-poses={
- 'walkish':{'l_upleg_ry':0.5,'r_upleg_ry':-0.3,'l_knee_bend':0.2,'r_knee_bend':0.9,'l_elbow_bend':0.5,'r_elbow_bend':0.7,'l_uparm_ry':-0.35,'r_uparm_ry':0.35,'spine1_rx_flexible':0.05,'spine2_rx_flexible':0.05},
- 'wave':{'r_uparm_rz':-2.2,'r_elbow_bend':1.2,'r_wrist_rz':0.4},
- 'sit':{'l_upleg_ry':1.5,'r_upleg_ry':1.5,'l_knee_bend':1.5,'r_knee_bend':1.5},
- 'elbow90':{'l_elbow_bend':1.57,'r_elbow_bend':1.57},
- 'armraise':{'l_uparm_rz':1.2,'r_uparm_rz':-1.2},
- 'armfwd':{'l_uparm_ry':1.2,'r_uparm_ry':-1.2},
- 'forearmroll':{'l_lowarm_twist':1.2,'r_lowarm_twist':1.2},
- 'hipflex':{'l_upleg_ry':1.2,'r_upleg_ry':-0.6,'l_knee_bend':1.6,'r_knee_bend':0.3},
- 'spinebend':{'spine0_rx_flexible':0.3,'spine1_rx_flexible':0.3,'spine2_rx_flexible':0.3,'head_bend':0.4,'neck_bend':0.3},
-}
-print('pose  fullLBSvsMHRnocorr  foldVsFull  corrective(max,p99)  foldVsMHR(corr)  (mm)')
-for n,p in poses.items():
-    vn,sk=run(p,False); vc,_=run(p,True)
-    full=lbs_full(sk); fold=lbs_fold(sk)
-    mm=lambda a,b:np.linalg.norm(a-b,axis=1)*10
-    e1=mm(full,vn); e2=mm(fold,full); e3=mm(vc,vn); e4=mm(fold,vc)
-    print(n, round(e1.max(),2), round(e2.max(),2), round(e2.mean(),3), round(e3.max(),2), round(np.percentile(e3,99),2), round(e3.mean(),3), round(e4.max(),2), round(e4.mean(),3))
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def load_data_module():
+    path = ROOT / "scripts" / "build-mhr-template-data.py"
+    spec = importlib.util.spec_from_file_location("mhr_template_data", path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["mhr_template_data"] = mod
+    spec.loader.exec_module(mod)  # sets the numeric pins before numpy loads
+    return mod
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--poses", default=str(ROOT / "scripts" / "data" / "mhr-clip-poses.json"),
+                    help="the file capture-mhr-clip-poses.mjs wrote")
+    ap.add_argument("--cache", default=os.environ.get("MHR_CACHE") or str(ROOT / ".cache" / "mhr"))
+    ap.add_argument("--ks", default="8,16,24,32,48", help="basis sizes to evaluate")
+    args = ap.parse_args()
+
+    bd = load_data_module()
+    import numpy as np
+
+    assets = Path(args.cache).resolve() / "src" / "assets"
+    mhr = bd.load_mhr(assets)
+    bones, parent_idx, _, Wc, owner = bd.canonical_rig(mhr)
+    if any(p >= b for b, p in enumerate(parent_idx)):
+        raise RuntimeError("canonical bones must list every parent before its children")
+    joints = bd.corrective_joints(mhr, owner)
+    W1, W2 = bd.load_correctives(assets)
+    clips = bd.load_clip_poses(Path(args.poses), bones)
+    region = np.asarray(bones)[Wc.argmax(1)]
+
+    print(f"{len(joints)} of MHR's 125 local joints turn on the template; "
+          f"{int((np.abs(W1[:, [6 * j['slot'] + k for j in joints for k in range(6)]]).sum(1) > 0).sum())} "
+          f"of 3000 hidden units can fire")
+    offsets = {}
+    print("\nclip            poses  max   p99   mean  >3mm   worst region")
+    for clip, quats in clips.items():
+        h = np.maximum(bd.pose_features(quats, parent_idx, joints) @ W1.T, 0.0)
+        x = (h.astype(np.float32) @ W2).astype(np.float64)  # (N, V*3) cm
+        offsets[clip] = x
+        mm = np.linalg.norm(x.reshape(len(x), -1, 3), axis=2) * 10
+        worst = mm.max(0)
+        top = np.argsort(-worst)[:200]
+        names, counts = np.unique(region[top], return_counts=True)
+        lead = ", ".join(n for n in names[np.argsort(-counts)][:3])
+        print(f"{clip:15s} {len(x):5d} {worst.max():5.1f} {np.percentile(worst, 99):5.1f} "
+              f"{mm.mean():5.2f} {(worst > 3).mean() * 100:4.1f}%  {lead}")
+
+    ks = [int(k) for k in args.ks.split(",")]
+    kmax = max(ks)
+    pooled = np.vstack(list(offsets.values()))
+    full = bd.corrective_basis(pooled, kmax)
+    held_bases = {clip: bd.corrective_basis(np.vstack([v for c, v in offsets.items() if c != clip]), kmax)
+                  for clip in offsets}
+
+    def residual_mm(x, basis):
+        r = x - (x @ basis.T) @ basis
+        return np.linalg.norm(r.reshape(len(r), -1, 3), axis=2) * 10
+
+    print("\nK   fitted: max   p99 residual   held-out clip: worst max residual (clip)")
+    for k in ks:
+        rmm = residual_mm(pooled, full[:k])
+        held = max((float(residual_mm(offsets[c], b[:k]).max()), c) for c, b in held_bases.items())
+        print(f"{k:3d} {rmm.max():12.2f} {np.percentile(rmm.max(0), 99):6.2f}   {held[0]:12.2f} ({held[1]})")
+
+if __name__ == "__main__":
+    main()

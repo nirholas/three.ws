@@ -237,6 +237,107 @@ def test_sidecar_matches_the_mhr_forward_pass_under_half_a_millimetre():
             (HERE / name).unlink(missing_ok=True)
 
 
+def _pose_correctives(glb):
+    node = next(n for n in glb.nodes if n.name == "ReconstructionTemplate")
+    return node.extras["poseCorrectives"]
+
+
+def _target(glb, mesh_name, target_name):
+    mesh = _mesh(glb, mesh_name)
+    target = mesh.primitives[0].targets[mesh.extras["targetNames"].index(target_name)]
+    return glb_ops._read_accessor(glb, glb.binary_blob(), target["POSITION"] if isinstance(target, dict) else target.POSITION)
+
+
+def test_pose_correctives_ship_as_morph_targets_with_their_network():
+    """MHR's pose correctives ride as K morph targets on Body and Head plus the
+    network src/pose-correctives.js runs (one sparse layer, a ReLU, the basis)."""
+    glb = load(SPEC, "neutral")
+    pc = _pose_correctives(glb)
+    import base64
+    k, hidden = len(pc["targets"]), pc["hidden"]
+    assert pc["version"] == 1 and k == 24
+    assert pc["bones"] == [j.replace("mixamorig:", "") for j in glb_ops.template_info(glb)["skinJoints"]]
+    assert len(np.frombuffer(base64.b64decode(pc["bind"]), np.float32)) == 9 * len(pc["joints"])
+    row_ptr = np.frombuffer(base64.b64decode(pc["rowPtr"]), np.uint32)
+    assert len(row_ptr) == hidden + 1 and row_ptr[-1] == len(np.frombuffer(base64.b64decode(pc["weights"]), np.float32))
+    assert len(np.frombuffer(base64.b64decode(pc["basis"]), np.float32)) == k * hidden
+    body = set(_mesh(glb, "Body").extras["targetNames"])
+    head = set(_mesh(glb, "Head").extras["targetNames"])
+    assert set(pc["targets"]) <= body and set(pc["targets"]) <= head
+    reach = [np.linalg.norm(_target(glb, "Body", t), axis=1).max() for t in pc["targets"]]
+    assert min(reach) > 0.005, "every corrective target moves the body by millimetres at full weight"
+    # The face is left alone: correctives only reach the neck end of the Head.
+    head_reach = max(np.linalg.norm(_target(glb, "Head", t), axis=1).max() for t in pc["targets"])
+    assert head_reach < max(reach)
+
+
+def test_pose_correctives_match_mhr_itself():
+    """The template's pose-to-feature mapping against MHR's own: random poses of
+    the canonical skeleton become MHR world rotations (every folded joint turns
+    with its canonical bone), MHR's inverse kinematics gives its joint
+    parameters, and MHR's corrective model computes its features and offsets.
+    Our features must agree to float precision, and the shipped morph targets
+    driven by the shipped weights must carry most of MHR's correction on the
+    reference poses from the animation library."""
+    python, assets = _mhr_env()
+    if not python.exists() or not (assets / "corrective_activation.npz").exists():
+        pytest.skip("MHR assets not fetched: run `node scripts/fetch-mhr-assets.mjs`")
+    glb = load(SPEC, "neutral")
+    pc = _pose_correctives(glb)
+    ref = np.array([r["pose"] for r in pc["reference"]], dtype=np.float64)
+    np.save(HERE / ".mhr_ref_poses.npy", ref)
+    code = (
+        "import importlib.util, sys, numpy as np, torch\n"
+        "from pathlib import Path\n"
+        "from scipy.spatial.transform import Rotation\n"
+        f"spec = importlib.util.spec_from_file_location('bd', {str(ROOT / 'scripts' / 'build-mhr-template-data.py')!r})\n"
+        "bd = importlib.util.module_from_spec(spec); sys.modules['bd'] = bd; spec.loader.exec_module(bd)\n"
+        "from mhr.mhr import MHR\n"
+        f"assets = Path({str(assets)!r})\n"
+        "mhr = bd.load_mhr(assets)\n"
+        "bones, parents, _, _, owner = bd.canonical_rig(mhr)\n"
+        "joints = bd.corrective_joints(mhr, owner)\n"
+        "m = MHR.from_files(folder=assets, device=torch.device('cpu'), lod=1, wants_pose_correctives=True)\n"
+        "sk0 = m(torch.zeros(1, 45), torch.zeros(1, 204), None, apply_correctives=False)[1][0].detach().numpy().astype(np.float64)\n"
+        "rng = np.random.default_rng(11)\n"
+        "axis = rng.normal(size=(8, len(bones), 3)); axis /= np.linalg.norm(axis, axis=-1, keepdims=True)\n"
+        "ang = rng.uniform(0, 1.6, size=(8, len(bones), 1))\n"
+        "rand = np.concatenate([axis * np.sin(ang / 2), np.cos(ang / 2)], -1)\n"
+        f"ref = np.load({str(HERE / '.mhr_ref_poses.npy')!r}).reshape(-1, len(bones), 4)\n"
+        "quats = np.concatenate([rand, ref])\n"
+        # The reference poses are stored to six decimals, so a hair off unit length.
+        "quats /= np.linalg.norm(quats, axis=-1, keepdims=True)\n"
+        "ours = bd.pose_features(quats, parents, joints)\n"
+        "R = bd.quat_to_mat(quats); D = np.empty_like(R)\n"
+        "for b, p in enumerate(parents): D[:, b] = R[:, b] if p < 0 else D[:, p] @ R[:, b]\n"
+        "Wb = bd.quat_to_mat(sk0[:, 3:7])\n"
+        "sk = np.repeat(sk0[None], len(quats), 0)\n"
+        "sk[:, :, 3:7] = Rotation.from_matrix((D[:, np.asarray(owner)] @ Wb[None]).reshape(-1, 3, 3)).as_quat().reshape(len(quats), -1, 4)\n"
+        "jp = m.character_torch.skeleton.skeleton_state_to_joint_parameters(torch.tensor(sk, dtype=torch.float64)).float()\n"
+        "theirs = m.pose_correctives_model._pose_features_from_joint_params(jp).detach().numpy()\n"
+        "offsets = m.pose_correctives_model(jp).detach().numpy()\n"
+        f"np.savez({str(HERE / '.mhr_correctives.npz')!r}, ours=ours, theirs=theirs, offsets_cm=offsets[len(rand):])\n"
+    )
+    try:
+        subprocess.run([str(python), "-s", "-c", code], check=True, capture_output=True, timeout=900)
+        got = np.load(HERE / ".mhr_correctives.npz")
+        feature_err = np.abs(got["ours"] - got["theirs"]).max()
+        assert feature_err < 1e-5, f"pose features differ from MHR's by {feature_err:.2e}"
+        assert np.abs(got["theirs"]).max() > 0.5, "the random poses should bend the joints"
+        shape = mhr_shape.load()
+        src = shape.src["Body"]
+        targets = np.stack([_target(glb, "Body", t) for t in pc["targets"]])  # (K, V, 3) m
+        for r, truth_cm in zip(pc["reference"], got["offsets_cm"]):
+            truth = truth_cm.reshape(-1, 3)[src] * 0.01
+            approx = np.tensordot(np.asarray(r["weights"]), targets, 1)
+            err = np.linalg.norm(approx - truth, axis=1).max()
+            full = np.linalg.norm(truth, axis=1).max()
+            assert err < 0.02 and err < 0.5 * full, f"{r['clip']}: corrective residual {err * 1000:.1f} mm of {full * 1000:.1f} mm"
+    finally:
+        for name in (".mhr_ref_poses.npy", ".mhr_correctives.npz"):
+            (HERE / name).unlink(missing_ok=True)
+
+
 def test_build_is_deterministic():
     python, _ = _mhr_env()
     manifest = Path(os.environ.get("MHR_CACHE") or ROOT / ".cache" / "mhr") / "build" / "manifest.json"

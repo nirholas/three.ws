@@ -34,6 +34,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -88,6 +89,15 @@ for _p, _s in SIDES.items():
 FOLD_OVERRIDE = {"l_wrist_twist": "LeftHand", "r_wrist_twist": "RightHand"}
 
 HEAD_SPLIT_WEIGHT = 0.5  # same split the Anny template uses
+
+# Pose correctives: the clip poses the basis is fitted to (recorded in the live
+# viewer by scripts/mhr-template-proof.mjs --poses) and how many morph targets
+# carry it. scripts/measure-mhr-pose-correctives.py chose the count.
+CLIP_POSES = ROOT / "scripts" / "data" / "mhr-clip-poses.json"
+CORRECTIVE_TARGETS = 24
+# Basis entries under this many metres at full weight are left out of the
+# sparse morph accessors.
+CORRECTIVE_FLOOR_M = 2e-5
 SKIN_SRGB_NOTE = "neutral albedo is written by the node builder"
 
 
@@ -627,6 +637,144 @@ def pc_table(basis):
     return rows
 
 
+# ---------------------------------------------------------------------------
+# Pose correctives
+# ---------------------------------------------------------------------------
+#
+# MHR adds learned pose correctives to the rest mesh before skinning: features
+# are the 6D rotation (first two columns of the joint's parameter rotation,
+# minus identity) of its 125 local joints, then a sparse 750 -> 3000 layer, a
+# ReLU, and 3000 vertex blendshapes. Neither layer has a bias, so the rest pose
+# gets exactly no correction.
+#
+# The template's bones carry no bind rotation, so a clip's local bone
+# quaternions give every bone's world rotation change D_b. An MHR joint j
+# folded onto canonical bone o(j) turns with it, so its world rotation is
+# D_o(j) Wb_j (Wb_j its bind world rotation) and its parameter rotation is
+# Wb_j^T D_o(p)^T D_o(j) Wb_j, p its parent. A joint that folds onto the same
+# bone as its parent gets identity. Checked against MHR's own joint parameters
+# to 3e-7 on random poses.
+
+
+def canonical_name(name):
+    """A bone name as GLTFLoader leaves it (mixamorigHips) or as written (mixamorig:Hips)."""
+    return re.sub(r"^mixamorig:?", "", name)
+
+
+def quat_to_mat(q):
+    x, y, z, w = (q[..., i] for i in range(4))
+    return np.stack([
+        np.stack([1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], -1),
+        np.stack([2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], -1),
+        np.stack([2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)], -1),
+    ], -2)
+
+
+def corrective_joints(mhr, owner):
+    """For each of MHR's 125 local joints that can turn on the template: its
+    feature slot, its bind world rotation, and the canonical bones it and its
+    parent fold onto. Joints that fold onto their parent's bone never move."""
+    bp = np.asarray(mhr["character"].bind_pose, dtype=np.float64)
+    Wb = bp[:, :3, :3] / np.linalg.norm(bp[:, :3, 0], axis=1)[:, None, None]
+    par = mhr["joint_parents"]
+    out = []
+    for j in range(2, len(par)):
+        if owner[j] != owner[par[j]]:
+            out.append({"slot": j - 2, "joint": mhr["joint_names"][j], "bind": Wb[j], "bone": owner[j], "parent_bone": owner[par[j]]})
+    return out
+
+
+def pose_features(quats, parent_idx, joints):
+    """(N, 52, 4) local bone quaternions (xyzw) -> (N, 750) corrective features."""
+    R = quat_to_mat(np.asarray(quats, dtype=np.float64))
+    D = np.empty_like(R)
+    for b, p in enumerate(parent_idx):
+        D[:, b] = R[:, b] if p < 0 else D[:, p] @ R[:, b]
+    feats = np.zeros((len(R), 125, 6))
+    for jt in joints:
+        Rj = jt["bind"].T @ np.swapaxes(D[:, jt["parent_bone"]], 1, 2) @ D[:, jt["bone"]] @ jt["bind"]
+        feats[:, jt["slot"]] = np.stack([Rj[:, 0, 0] - 1, Rj[:, 1, 0], Rj[:, 2, 0], Rj[:, 0, 1], Rj[:, 1, 1] - 1, Rj[:, 2, 1]], -1)
+    return feats.reshape(len(R), 750)
+
+
+def load_correctives(assets: Path):
+    """MHR's corrective network: W1 (3000, 750) and the blendshapes (3000, V*3) in cm."""
+    act = np.load(assets / "corrective_activation.npz")
+    W1 = np.zeros(act["posedirs_sparse_mask"].shape, dtype=np.float64)
+    rows, cols = act["0.sparse_indices"]
+    W1[rows, cols] = act["0.sparse_weight"]
+    W2 = np.load(assets / f"corrective_blendshapes_lod{LOD}.npz")["corrective_blendshapes"]
+    return W1, W2.reshape(W2.shape[0], -1)
+
+
+def load_clip_poses(path: Path, bones):
+    """The clip poses scripts/mhr-template-proof.mjs --poses recorded, reordered
+    to `bones`: {clip: (N, 52, 4)}."""
+    data = json.loads(Path(path).read_text())
+    order = [data["bones"].index(next(n for n in data["bones"] if canonical_name(n) == b)) for b in bones]
+    return {clip: np.asarray(p, dtype=np.float64).reshape(len(p), -1, 4)[:, order] for clip, p in data["clips"].items()}
+
+
+def corrective_basis(X, k):
+    """The k leading right singular vectors of X (N poses x V*3), from the eigen-
+    decomposition of the N x N Gram matrix (N is a few hundred, V*3 is 55k), with
+    the largest entry of every vector made positive so the signs are fixed."""
+    w, V = np.linalg.eigh(X @ X.T)
+    order = np.argsort(-w, kind="stable")[:k]
+    U = (V[:, order].T @ X) / np.sqrt(w[order])[:, None]
+    U *= np.sign(U[np.arange(len(U)), np.abs(U).argmax(1)])[:, None]
+    return U
+
+
+def fit_pose_correctives(assets: Path, mhr, owner, bones, parent_idx, n_targets):
+    """MHR's corrective network restricted to the joints the template can turn,
+    and an n_targets basis of what it does to the mesh over the recorded clip
+    poses. The runtime (src/pose-correctives.js) runs the restricted network and
+    projects its output onto the basis: weights = M relu(W1 x), where M is the
+    basis times the blendshape matrix, so a pose outside the fitted set still
+    gets the exact projection of its own correction."""
+    joints = corrective_joints(mhr, owner)
+    W1, W2 = load_correctives(assets)
+    cols = [6 * jt["slot"] + k for jt in joints for k in range(6)]
+    W1a = W1[:, cols]
+    live = np.flatnonzero(np.abs(W1a).sum(1) > 0)
+    W1a, W2a = W1a[live], W2[live]
+    clips = load_clip_poses(CLIP_POSES, bones)
+    quats = np.vstack(list(clips.values()))
+    h = np.maximum(pose_features(quats, parent_idx, joints)[:, cols] @ W1a.T, 0.0)
+    X = (h.astype(np.float32) @ W2a).astype(np.float64)  # (N, V*3) cm
+    U = corrective_basis(X, n_targets)
+    C = X @ U.T
+    scale = np.abs(C).max(0)  # weights span [-1, 1] over the clips
+    M = (U @ W2a.T.astype(np.float64)) / scale[:, None]  # (K, H)
+    res = X - C @ U
+    res_mm = np.linalg.norm(res.reshape(len(X), -1, 3), axis=2) * 10
+    full_mm = np.linalg.norm(X.reshape(len(X), -1, 3), axis=2) * 10
+    nz = W1a != 0
+    row_ptr = np.concatenate([[0], np.cumsum(nz.sum(1))]).astype(np.uint32)
+    rr, cc = np.nonzero(nz)
+    # Reference poses for the runtime test: the pose with the largest correction in each clip.
+    reference, start = [], 0
+    for clip, q in clips.items():
+        i = start + int(full_mm[start:start + len(q)].max(1).argmax())
+        reference.append({"clip": clip, "pose": [round(float(v), 6) for v in quats[i].ravel()],
+                          "weights": [round(float(v), 7) for v in (M @ h[i])]})
+        start += len(q)
+    return {
+        "targets": (U * scale[:, None]).reshape(n_targets, -1, 3) * 0.01,  # (K, V, 3) m at weight 1
+        "joints": [[int(jt["bone"]), int(jt["parent_bone"])] for jt in joints],
+        "bind": np.stack([jt["bind"] for jt in joints]).astype(np.float32),
+        "row_ptr": row_ptr, "cols": cc.astype(np.uint16), "weights": W1a[rr, cc].astype(np.float32),
+        "basis": M.astype(np.float32), "hidden": int(len(live)),
+        "reference": reference,
+        "report": {"poses": int(len(X)), "clips": {c: len(q) for c, q in clips.items()},
+                   "joints": len(joints), "hidden_units": int(len(live)), "targets": int(n_targets),
+                   "max_correction_mm": round(float(full_mm.max()), 3),
+                   "residual_max_mm": round(float(res_mm.max()), 3),
+                   "residual_p99_mm": round(float(np.percentile(res_mm.max(0), 99)), 3)},
+    }
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--cache", required=True, help="the directory scripts/fetch-mhr-assets.mjs filled")
@@ -639,7 +787,7 @@ def main():
     TEMPLATES.mkdir(parents=True, exist_ok=True)
 
     mhr = load_mhr(assets)
-    bones, parent_idx, bone_world, Wc, _ = canonical_rig(mhr)
+    bones, parent_idx, bone_world, Wc, owner = canonical_rig(mhr)
     joints4, weights4 = top4(Wc)
     head_w = head_weight(mhr)
     skin_parts, is_head = build_skin_parts(mhr, head_w, joints4, weights4)
@@ -804,6 +952,22 @@ def main():
         for part in gen:
             sparse(part, morph, deltas[part])
 
+    # Pose correctives: K morph targets on the skin and the network that weighs them.
+    pc = fit_pose_correctives(assets, mhr, owner, bones, parent_idx, CORRECTIVE_TARGETS)
+    corrective_names = [f"corrective_{k:02d}" for k in range(CORRECTIVE_TARGETS)]
+    for k, name in enumerate(corrective_names):
+        delta = pc["targets"][k]
+        delta = np.where(np.linalg.norm(delta, axis=1, keepdims=True) >= CORRECTIVE_FLOOR_M, delta, 0.0)
+        sparse("Body", name, delta[skin_parts["Body"]["src"]])
+        sparse("Head", name, delta[head_src])
+    pose_correctives = {
+        "targets": corrective_names, "joints": pc["joints"], "hidden": pc["hidden"],
+        "bind": emit("pc_bind", pc["bind"]), "rowPtr": emit("pc_row_ptr", pc["row_ptr"]),
+        "cols": emit("pc_cols", pc["cols"]), "weights": emit("pc_weights", pc["weights"]),
+        "basis": emit("pc_basis", pc["basis"]), "reference": pc["reference"],
+    }
+    print(f"pose correctives: {pc['report']}", flush=True)
+
     # --- shape sidecar for the worker (no mhr_model.pt needed)
     side = {
         "mean_cm": v0.astype(np.float32), "basis_q": q, "basis_scale": q_scale,
@@ -832,6 +996,7 @@ def main():
         "arrays": arrays,
         "anchors": {k: [round(float(x), 6) for x in v] for k, v in anchors.items()},
         "presets": presets,
+        "pose_correctives": pose_correctives,
         "eye": {"radius_m": round(float(sph["radius"]) * 0.01, 6)},
         "mhr": {
             "sidecar": "mhr_shape.npz",
@@ -841,7 +1006,8 @@ def main():
         },
         "report": {"arkit": arkit_report, "linearity_mm": round(linearity_mm, 5), "pc_table": pc_table(basis),
                    "stature": stature_report, "floor_shift_cm": round(floor_shift, 4),
-                   "basis_quantisation_max_mm": round(float(q_scale.max() * 0.5 * 10), 5)},
+                   "basis_quantisation_max_mm": round(float(q_scale.max() * 0.5 * 10), 5),
+                   "pose_correctives": pc["report"]},
     }
     (build / "manifest.json").write_text(json.dumps(manifest, indent=1, sort_keys=True))
     print(f"wrote {build / 'manifest.json'} and {TEMPLATES / 'mhr_shape.npz'} "
