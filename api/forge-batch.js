@@ -328,6 +328,7 @@ function waitSeconds(data, res) {
 export function classifySubmit(status, data, { background = false } = {}) {
 	if (status >= 200 && status < 300) return 'accepted';
 	const error = data?.error || '';
+	if (status === 409 && error === 'idempotency_in_progress') return 'collect';
 	// Background work told to wait: the reference line is busy (forge_yielding),
 	// or the image provider stated a wait for this very request.
 	if (background && (error === 'forge_yielding' || (status === 429 && data?.limit === 'provider_busy'))) return 'yield';
@@ -337,6 +338,17 @@ export function classifySubmit(status, data, { background = false } = {}) {
 	return 'failed';
 }
 
+// One item is one generation however often it is sent. Its submit key rides on
+// every /api/forge submit for it (api/_lib/forge-idempotency.js): a resend after
+// a timed-out submit (the first may still be starting a job), after a stated
+// wait, or from a poll that overlaps another collects the job /api/forge
+// already started instead of starting and charging a second. retryItem drops
+// the key only when the item had a job that failed, so that retry is new work.
+function submitKey(item) {
+	if (!item.submit_key) item.submit_key = `batch-item.${randomUUID()}`;
+	return item.submit_key;
+}
+
 async function submitItem(base, headers, item, now, { background = false } = {}) {
 	item.attempts = (item.attempts || 0) + 1;
 	item.started_at = now;
@@ -344,7 +356,7 @@ async function submitItem(base, headers, item, now, { background = false } = {})
 	try {
 		res = await fetch(`${base}/api/forge`, {
 			method: 'POST',
-			headers,
+			headers: { ...headers, 'idempotency-key': submitKey(item) },
 			body: JSON.stringify(item.body),
 			signal: AbortSignal.timeout(SUBMIT_TIMEOUT_MS),
 		});
@@ -361,6 +373,21 @@ async function submitItem(base, headers, item, now, { background = false } = {})
 	}
 	const data = await res.json().catch(() => ({}));
 	const kind = classifySubmit(res.status, data, { background });
+
+	// An earlier send of this same item is still starting its job: collect it
+	// shortly. Not a refusal (no counter moves) and bounded by the claim's own
+	// lifetime on the server.
+	if (kind === 'collect') {
+		item.attempts -= 1;
+		const wait = Math.min(MAX_WAIT_S, Math.max(1, Math.ceil(Number(data.retry_after) || 2)));
+		Object.assign(item, {
+			status: 'waiting',
+			retry_at: new Date(now + wait * 1000).toISOString(),
+			message: 'This item is still being started. Collecting it in a moment.',
+		});
+		delete item.line;
+		return 'waiting';
+	}
 
 	if (kind === 'yield') {
 		item.attempts -= 1;
@@ -555,7 +582,7 @@ export function batchStatus(items) {
 }
 
 // The forwarded request body and the throttle bookkeeping stay server-side.
-const INTERNAL_ITEM_FIELDS = new Set(['body', 'refusals', 'line_waits', 'yields']);
+const INTERNAL_ITEM_FIELDS = new Set(['body', 'refusals', 'line_waits', 'yields', 'submit_key']);
 function publicItem(item) {
 	return Object.fromEntries(Object.entries(item).filter(([k]) => !INTERNAL_ITEM_FIELDS.has(k)));
 }
@@ -820,6 +847,10 @@ async function retryItem(req, res, who, batchId, url) {
 				message: 'Another batch of yours is running. Retry this item when it has finished.',
 			});
 		}
+		// A job that ran and failed is done with: the retry is a new generation
+		// under a new key. With no job yet (a timed-out or refused submit) the
+		// key stays, so a job the lost submit did start is collected, not doubled.
+		if (item.job_id) delete item.submit_key;
 		for (const k of ['error', 'message', 'retryable', 'retry_at', 'line', 'job_id', 'glb_url', 'finished_at', 'refusals', 'line_waits']) {
 			delete item[k];
 		}
