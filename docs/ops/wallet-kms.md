@@ -123,7 +123,7 @@ The order matters. Code older than this change cannot read `kms1:` rows, so no s
        CLOUDSDK_CORE_ACCOUNT=nich@sperax.io npm run deploy:gcp:full   # three-ws-api, rebuilds the shared image
        npm run deploy:sniper                                          # agent-sniper
 
-3. **Give every reader the key, the API last.** Config-only updates are pre-approved. `--update-env-vars` keeps the rest of the env. With `WALLET_KMS_WRITES` unset this only lets the services open KMS envelopes and lets owners opt in; default writes stay on the env key.
+3. **Give every reader the key, the API last** (API done 2026-12-08, revision three-ws-api-00579; the sniper is scaled to zero and `npm run deploy:sniper` carries the API's custody env on its next rollout). Config-only updates are pre-approved. `--update-env-vars` keeps the rest of the env. With `WALLET_KMS_WRITES` unset this only lets the services open KMS envelopes and lets owners opt in; default writes stay on the env key.
 
        K=projects/aerial-vehicle-466722-p5/locations/us-central1/keyRings/wallet-custody/cryptoKeys/secret-box
        gcloud run services update agent-sniper --region us-central1 --project aerial-vehicle-466722-p5 --account nich@sperax.io --update-env-vars WALLET_KMS_KEY=$K
@@ -131,7 +131,7 @@ The order matters. Code older than this change cannot read `kms1:` rows, so no s
 
 4. **Prove the opt-in.** Seal a test agent from its wallet's Key protection tab, check its `encrypted_solana_secret` starts with `kms1:`, and make one small signed action with it (a devnet airdrop or a tiny withdrawal). Then create a fresh agent and check its row still starts with `v2:`.
 
-5. **Switch every write over (later).** Set `WALLET_KMS_WRITES=all` on the sniper, then the API. Prove a fresh agent wallet now starts with `kms1:`. The health canary in `api/_lib/health-probes.js` seals and opens through the same path on every probe.
+5. **Switch every write over (later).** Set `WALLET_KMS_WRITES=all` on the sniper, then the API. Prove a fresh agent wallet now starts with `kms1:`. `GET /api/health` proves the key itself: whenever `WALLET_KMS_KEY` is set, the wallet probe's `secret_box_kms` check seals and opens a canary through it (cached for a minute). It reads `degraded` on a KMS failure in `opt-in` mode and `down` under `all`.
 
        gcloud run services update agent-sniper --region us-central1 --project aerial-vehicle-466722-p5 --account nich@sperax.io --update-env-vars WALLET_KMS_WRITES=all
        gcloud run services update three-ws-api --region us-central1 --project aerial-vehicle-466722-p5 --account nich@sperax.io --update-env-vars WALLET_KMS_WRITES=all
