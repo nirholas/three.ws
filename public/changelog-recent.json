@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-08T12:43:40.443Z",
+	"generated_at": "2026-12-08T12:55:57.152Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5051,
+	"total": 5052,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -470,6 +470,16 @@
 			"title": "Pressing again, retrying or a dropped connection never makes a second model in Forge",
 			"summary": "A repeated request now returns the first job instead of starting and charging another, everywhere a model is made: generate and rig, the editing tools (remesh, stylize, split into parts, background removal, motion, part completion, Gaussian splats, scene objects, game-ready), Iterate, batch items, the ChatGPT app and the developer API. Iterate's Retry button resends the same change and collects it if it was already running, while a new change is always new work. A batch item whose submit timed out picks up the job it already started. Two identical requests at the same instant make one model and use your allowance once.",
 			"link": "/forge",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Remove Background in the Workbench never stops a run",
+			"summary": "When background removal is not available, cannot reach its service, finds no subject, keeps the whole picture, or is still working after 90 seconds, the Workbench now says why in amber and sends your original photo on to Generate instead of failing the run or waiting up to 12 minutes. The removal service itself now refuses to hand back an empty or untouched cutout as a success.",
+			"link": "/workbench",
 			"tags": [
 				"fix"
 			]
@@ -1555,17 +1565,6 @@
 			"link": "/docs/free-llm-apis",
 			"tags": [
 				"launch"
-			]
-		},
-		{
-			"date": "2026-12-03",
-			"type": "update",
-			"title": "Agents set to Encrypted IPFS memory load again",
-			"summary": "An agent whose owner chose Encrypted IPFS for its memory failed to start on three.ws. It now starts and keeps that conversation's memory in the browser, as it already did when embedded on other sites. We also removed an unused way of deriving the encryption key from a wallet signature: anyone who could later recover the wallet key from its public half could have used it to read the pinned memory. The rule for the replacement key is written into the code and the security inventory.",
-			"link": null,
-			"tags": [
-				"fix",
-				"security"
 			]
 		}
 	]

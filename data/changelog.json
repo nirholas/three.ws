@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "Remove Background in the Workbench never stops a run",
+			"summary": "When background removal is not available, cannot reach its service, finds no subject, keeps the whole picture, or is still working after 90 seconds, the Workbench now says why in amber and sends your original photo on to Generate instead of failing the run or waiting up to 12 minutes. The removal service itself now refuses to hand back an empty or untouched cutout as a success.",
+			"tags": ["fix"],
+			"link": "/workbench"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "Rename your models from My creations",
 			"summary": "Every model in My creations now has a Rename button. Type a name, press Enter, and it heads the card, the model page, its link preview and its share page; Undo puts the old name back, and an empty name goes back to the prompt. Only the model's creator can rename it, and names pass the same content check as comments.",
 			"tags": ["feature"],

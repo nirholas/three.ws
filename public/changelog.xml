@@ -367,6 +367,14 @@
 			<description>A repeated request now returns the first job instead of starting and charging another, everywhere a model is made: generate and rig, the editing tools (remesh, stylize, split into parts, background removal, motion, part completion, Gaussian splats, scene objects, game-ready), Iterate, batch items, the ChatGPT app and the developer API. Iterate's Retry button resends the same change and collects it if it was already running, while a new change is always new work. A batch item whose submit timed out picks up the job it already started. Two identical requests at the same instant make one model and use your allowance once.</description>
 		</item>
 		<item>
+			<title>Remove Background in the Workbench never stops a run</title>
+			<link>https://three.ws/workbench</link>
+			<guid isPermaLink="false">2026-12-08:Remove Background in the Workbench never stops a run</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>When background removal is not available, cannot reach its service, finds no subject, keeps the whole picture, or is still working after 90 seconds, the Workbench now says why in amber and sends your original photo on to Generate instead of failing the run or waiting up to 12 minutes. The removal service itself now refuses to hand back an empty or untouched cutout as a success.</description>
+		</item>
+		<item>
 			<title>Rename your models from My creations</title>
 			<link>https://three.ws/mine</link>
 			<guid isPermaLink="false">2026-12-08:Rename your models from My creations</guid>
