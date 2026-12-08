@@ -74,9 +74,12 @@ live state subscription, and calling device services.
 
 **Refused outright, and no confirmation anywhere unlocks them:** every service on
 `shell_command`, `python_script`, `hassio`, `supervisor`, `backup`, `update`, `cloud`, `config`,
-`auth` and `command_line`, plus `homeassistant.restart`, `homeassistant.stop` and the reload
-services. Those administer your machine rather than a device, so this integration never runs them
-on three.ws's behalf.
+`auth`, `command_line`, `recorder`, `logger`, `system_log` and `downloader`, plus
+`homeassistant.restart`, `homeassistant.stop`, `homeassistant.set_location`, the reload services,
+and persistent notifications (`persistent_notification.create` and `notify.persistent_notification`).
+Those administer your machine rather than a device: they would wipe your history, rewrite your
+logs, write files to the host, or move your home, so this integration never runs them on
+three.ws's behalf.
 
 There is no path through this integration that lets three.ws pick an arbitrary URL, run arbitrary
 code, or reach anything else on your network.
@@ -108,6 +111,10 @@ another in three.ws.
 **"This three.ws integration is too old for the relay"**: update it in HACS and restart. The
 pairing survives an update; nothing has to be redone.
 
+**"Pairing failed. Check the Home Assistant log"**: three.ws answered with something unexpected.
+The log line says what. The usual cause is a captive portal or a proxy answering in place of
+three.ws, so check that this machine reaches `https://three.ws` directly.
+
 **The connection sensor is off**: the integration is not dialled in. It retries with backoff and
 comes back on its own. `last_error` says why. Nothing needs re-pairing.
 
@@ -124,7 +131,14 @@ custom_components/three_ws/
   binary_sensor.py  the connectivity entity
 ```
 
-The relay side, the protocol and the tests live in the
+The integration's own tests run against a real Home Assistant core:
+
+```
+pip install pytest-homeassistant-custom-component
+pytest
+```
+
+The relay side, the protocol and its tests live in the
 [three.ws repository](https://github.com/nirholas/three.ws): `services/home-relay/`,
 `docs/home-relay.md`, and `tests/home-relay-*.test.js`.
 

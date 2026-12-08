@@ -21,7 +21,7 @@ from typing import Any
 from homeassistant.auth.const import GROUP_ID_ADMIN
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Event, HomeAssistant
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.loader import async_get_integration
 
@@ -75,7 +75,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data[DOMAIN][entry.entry_id] = client
     client.start()
 
-    entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, lambda _event: client.stop()))
+    async def _async_stop_on_shutdown(_event: Event) -> None:
+        # A coroutine function, so Home Assistant awaits it on the event loop.
+        # A plain lambda returning client.stop() would run as an executor job
+        # and leave the coroutine unawaited, with every session still open.
+        await client.stop()
+
+    # async_listen rather than async_listen_once: a one-shot listener removes
+    # itself when it fires, and the unload that follows a shutdown would then
+    # try to remove it again and log an error.
+    entry.async_on_unload(hass.bus.async_listen(EVENT_HOMEASSISTANT_STOP, _async_stop_on_shutdown))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     _LOGGER.info("three.ws is dialling relay %s", entry.data[CONF_RELAY_ID])
     return True

@@ -67,7 +67,7 @@ class ThreeWsConfigFlow(ConfigFlow, domain=DOMAIN):
         session = async_get_clientsession(self.hass)
         version = self.hass.data.get(f"{DOMAIN}_version", "1.0.0")
         try:
-            response = await session.post(
+            async with session.post(
                 f"{platform_url}/api/home/pair/redeem",
                 json={
                     "code": code,
@@ -75,23 +75,30 @@ class ThreeWsConfigFlow(ConfigFlow, domain=DOMAIN):
                     "agent": {"name": "three.ws Home Assistant integration", "version": version},
                 },
                 timeout=aiohttp.ClientTimeout(total=20),
-            )
+            ) as response:
+                if response.status == 404:
+                    raise PairingError("invalid_code")
+                if response.status == 409:
+                    raise PairingError("code_used")
+                if response.status == 410:
+                    raise PairingError("code_expired")
+                if response.status == 426:
+                    raise PairingError("upgrade_required")
+                if response.status >= 400:
+                    _LOGGER.error("three.ws pairing failed with HTTP %s", response.status)
+                    raise PairingError("unknown")
+                try:
+                    payload = await response.json()
+                except (aiohttp.ContentTypeError, ValueError) as err:
+                    # A captive portal or a proxy error page answers 200 with HTML.
+                    _LOGGER.error("three.ws pairing answered with something that is not JSON: %s", err)
+                    raise PairingError("unknown") from err
         except (aiohttp.ClientError, TimeoutError) as err:
             raise PairingError("cannot_connect") from err
 
-        if response.status == 404:
-            raise PairingError("invalid_code")
-        if response.status == 409:
-            raise PairingError("code_used")
-        if response.status == 410:
-            raise PairingError("code_expired")
-        if response.status == 426:
-            raise PairingError("upgrade_required")
-        if response.status >= 400:
-            _LOGGER.error("three.ws pairing failed with HTTP %s", response.status)
+        if not isinstance(payload, dict):
+            _LOGGER.error("three.ws pairing answered with JSON that is not an object")
             raise PairingError("unknown")
-
-        payload = await response.json()
         missing = [key for key in ("relayId", "relayUrl", "installToken") if not payload.get(key)]
         if missing:
             _LOGGER.error("three.ws pairing response was missing %s", ", ".join(missing))

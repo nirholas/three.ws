@@ -56,6 +56,10 @@ describe('scripts/export-hacs-repo.mjs', () => {
 			'custom_components/three_ws/brand/dark_icon@2x.png',
 			'.github/workflows/hassfest.yml',
 			'.github/workflows/hacs.yml',
+			'pyproject.toml',
+			'tests/conftest.py',
+			'tests/test_init.py',
+			'tests/test_config_flow.py',
 		]) {
 			expect(files).toContain(f);
 		}

@@ -10,5 +10,5 @@
   "iot_class": "cloud_push",
   "issue_tracker": "https://github.com/nirholas/three-ws-home-assistant/issues",
   "requirements": [],
-  "version": "1.0.2"
+  "version": "1.0.3"
 }

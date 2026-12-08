@@ -34,9 +34,16 @@ cpSync(join(SOURCE, 'custom_components'), join(OUT, 'custom_components'), {
 	filter: (src) => basename(src) !== '__pycache__' && !/\.py[cod]$/.test(src),
 });
 
+// The integration's own pytest suite and its config, so the standalone repo can
+// run the same tests against a real Home Assistant core.
+cpSync(join(SOURCE, 'tests'), join(OUT, 'tests'), {
+	recursive: true,
+	filter: (src) => basename(src) !== '__pycache__' && !/\.py[cod]$/.test(src),
+});
+
 // Repository-root files the standalone repo needs that already live next to
 // the integration in this monorepo.
-for (const file of ['hacs.json', 'README.md', 'info.md', 'LICENSE', '.gitignore']) {
+for (const file of ['hacs.json', 'README.md', 'info.md', 'LICENSE', '.gitignore', 'pyproject.toml']) {
 	cpSync(join(SOURCE, file), join(OUT, file));
 }
 
@@ -107,7 +114,7 @@ const report = {
 	domain: manifest.domain,
 	version: manifest.version,
 	homeassistantMinimum: hacsManifest.homeassistant,
-	files: ['custom_components/three_ws/**', 'hacs.json', 'README.md', 'info.md', 'LICENSE', '.gitignore', '.github/workflows/hassfest.yml', '.github/workflows/hacs.yml'],
+	files: ['custom_components/three_ws/**', 'tests/**', 'pyproject.toml', 'hacs.json', 'README.md', 'info.md', 'LICENSE', '.gitignore', '.github/workflows/hassfest.yml', '.github/workflows/hacs.yml'],
 };
 console.log(`Exported ${manifest.name} v${manifest.version} to ${OUT}`);
 console.log(JSON.stringify(report, null, 2));
