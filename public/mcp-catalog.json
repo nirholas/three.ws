@@ -8,8 +8,8 @@
 		"free": 780,
 		"paid": 66,
 		"read": 509,
-		"write": 222,
-		"irreversible": 115,
+		"write": 223,
+		"irreversible": 114,
 		"tryIt": 47,
 		"withSchema": 846,
 		"withArguments": 798
@@ -88,7 +88,7 @@
 				"tools": 61,
 				"defaultOn": 59,
 				"readOnly": 27,
-				"destructive": 3,
+				"destructive": 2,
 				"resources": 3,
 				"templates": 2,
 				"prompts": 3,
@@ -2137,7 +2137,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/activity-mcp",
-			"version": "0.1.3",
+			"version": "0.1.4",
 			"tools": 5,
 			"resources": 0,
 			"templates": 0,
@@ -2172,7 +2172,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/activity-mcp@0.1.3"
+						"detail": "@three-ws/activity-mcp@0.1.4"
 					},
 					{
 						"id": "registry",
@@ -2233,7 +2233,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/agenc-mcp",
-			"version": "0.1.3",
+			"version": "0.1.4",
 			"tools": 5,
 			"resources": 0,
 			"templates": 0,
@@ -2268,7 +2268,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/agenc-mcp@0.1.3"
+						"detail": "@three-ws/agenc-mcp@0.1.4"
 					},
 					{
 						"id": "registry",
@@ -2425,7 +2425,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/agentcore-payments-mcp",
-			"version": "0.1.5",
+			"version": "0.1.6",
 			"tools": 6,
 			"resources": 0,
 			"templates": 0,
@@ -2460,7 +2460,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/agentcore-payments-mcp@0.1.5"
+						"detail": "@three-ws/agentcore-payments-mcp@0.1.6"
 					},
 					{
 						"id": "registry",
@@ -2521,7 +2521,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/agora-mcp",
-			"version": "0.1.3",
+			"version": "0.1.4",
 			"tools": 11,
 			"resources": 0,
 			"templates": 0,
@@ -2556,7 +2556,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/agora-mcp@0.1.3"
+						"detail": "@three-ws/agora-mcp@0.1.4"
 					},
 					{
 						"id": "registry",
@@ -2617,7 +2617,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/alerts-mcp",
-			"version": "0.1.3",
+			"version": "0.1.4",
 			"tools": 5,
 			"resources": 0,
 			"templates": 0,
@@ -2652,7 +2652,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/alerts-mcp@0.1.3"
+						"detail": "@three-ws/alerts-mcp@0.1.4"
 					},
 					{
 						"id": "registry",
@@ -2713,7 +2713,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/alibaba-cloud-mcp",
-			"version": "0.1.4",
+			"version": "0.1.5",
 			"tools": 3,
 			"resources": 0,
 			"templates": 0,
@@ -2748,7 +2748,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/alibaba-cloud-mcp@0.1.4"
+						"detail": "@three-ws/alibaba-cloud-mcp@0.1.5"
 					},
 					{
 						"id": "registry",
@@ -2809,7 +2809,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/assistant-mcp",
-			"version": "0.1.2",
+			"version": "0.1.3",
 			"tools": 2,
 			"resources": 0,
 			"templates": 0,
@@ -2844,7 +2844,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/assistant-mcp@0.1.2"
+						"detail": "@three-ws/assistant-mcp@0.1.3"
 					},
 					{
 						"id": "registry",
@@ -2905,7 +2905,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/audio-mcp",
-			"version": "0.1.3",
+			"version": "0.1.4",
 			"tools": 5,
 			"resources": 0,
 			"templates": 0,
@@ -2940,7 +2940,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/audio-mcp@0.1.3"
+						"detail": "@three-ws/audio-mcp@0.1.4"
 					},
 					{
 						"id": "registry",
@@ -3097,7 +3097,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/avatar-agent",
-			"version": "1.2.3",
+			"version": "1.3.0",
 			"tools": 24,
 			"resources": 0,
 			"templates": 0,
@@ -3132,7 +3132,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/avatar-agent@1.2.3"
+						"detail": "@three-ws/avatar-agent@1.3.0"
 					},
 					{
 						"id": "registry",
@@ -3193,7 +3193,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/billing-mcp",
-			"version": "0.1.3",
+			"version": "0.1.4",
 			"tools": 5,
 			"resources": 0,
 			"templates": 0,
@@ -3228,7 +3228,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/billing-mcp@0.1.3"
+						"detail": "@three-ws/billing-mcp@0.1.4"
 					},
 					{
 						"id": "registry",
@@ -3385,7 +3385,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/brain-mcp",
-			"version": "0.1.4",
+			"version": "0.1.5",
 			"tools": 2,
 			"resources": 0,
 			"templates": 0,
@@ -3420,7 +3420,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/brain-mcp@0.1.4"
+						"detail": "@three-ws/brain-mcp@0.1.5"
 					},
 					{
 						"id": "registry",
@@ -3481,7 +3481,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/clash-mcp",
-			"version": "0.1.3",
+			"version": "0.1.4",
 			"tools": 4,
 			"resources": 0,
 			"templates": 0,
@@ -3516,7 +3516,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/clash-mcp@0.1.3"
+						"detail": "@three-ws/clash-mcp@0.1.4"
 					},
 					{
 						"id": "registry",
@@ -3577,7 +3577,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/concierge-mcp",
-			"version": "0.1.1",
+			"version": "0.1.2",
 			"tools": 3,
 			"resources": 0,
 			"templates": 0,
@@ -3612,7 +3612,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/concierge-mcp@0.1.1"
+						"detail": "@three-ws/concierge-mcp@0.1.2"
 					},
 					{
 						"id": "registry",
@@ -3673,7 +3673,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/copy-mcp",
-			"version": "0.1.4",
+			"version": "0.1.5",
 			"tools": 7,
 			"resources": 0,
 			"templates": 0,
@@ -3708,7 +3708,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/copy-mcp@0.1.4"
+						"detail": "@three-ws/copy-mcp@0.1.5"
 					},
 					{
 						"id": "registry",
@@ -3769,7 +3769,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/herald-mcp",
-			"version": "0.1.0",
+			"version": "0.1.1",
 			"tools": 3,
 			"resources": 0,
 			"templates": 0,
@@ -3804,7 +3804,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/herald-mcp@0.1.0"
+						"detail": "@three-ws/herald-mcp@0.1.1"
 					},
 					{
 						"id": "registry",
@@ -3865,7 +3865,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/home-mcp",
-			"version": "0.1.0",
+			"version": "0.1.1",
 			"tools": 6,
 			"resources": 0,
 			"templates": 0,
@@ -3900,7 +3900,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/home-mcp@0.1.0"
+						"detail": "@three-ws/home-mcp@0.1.1"
 					},
 					{
 						"id": "registry",
@@ -4057,7 +4057,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/ibm-watsonx-mcp",
-			"version": "0.2.2",
+			"version": "0.2.3",
 			"tools": 6,
 			"resources": 0,
 			"templates": 0,
@@ -4092,7 +4092,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/ibm-watsonx-mcp@0.2.2"
+						"detail": "@three-ws/ibm-watsonx-mcp@0.2.3"
 					},
 					{
 						"id": "registry",
@@ -4153,7 +4153,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/ibm-x402-mcp",
-			"version": "1.1.4",
+			"version": "1.2.0",
 			"tools": 6,
 			"resources": 0,
 			"templates": 0,
@@ -4188,7 +4188,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/ibm-x402-mcp@1.1.4"
+						"detail": "@three-ws/ibm-x402-mcp@1.2.0"
 					},
 					{
 						"id": "registry",
@@ -4249,7 +4249,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/intel-mcp",
-			"version": "0.1.3",
+			"version": "0.1.4",
 			"tools": 7,
 			"resources": 0,
 			"templates": 0,
@@ -4284,7 +4284,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/intel-mcp@0.1.3"
+						"detail": "@three-ws/intel-mcp@0.1.4"
 					},
 					{
 						"id": "registry",
@@ -4345,7 +4345,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/knock-mcp",
-			"version": "0.1.0",
+			"version": "0.1.1",
 			"tools": 6,
 			"resources": 0,
 			"templates": 0,
@@ -4380,7 +4380,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/knock-mcp@0.1.0"
+						"detail": "@three-ws/knock-mcp@0.1.1"
 					},
 					{
 						"id": "registry",
@@ -4441,7 +4441,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/kol-mcp",
-			"version": "0.1.2",
+			"version": "0.1.3",
 			"tools": 2,
 			"resources": 0,
 			"templates": 0,
@@ -4476,7 +4476,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/kol-mcp@0.1.2"
+						"detail": "@three-ws/kol-mcp@0.1.3"
 					},
 					{
 						"id": "registry",
@@ -4537,7 +4537,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/loom-mcp",
-			"version": "0.1.3",
+			"version": "0.1.4",
 			"tools": 3,
 			"resources": 0,
 			"templates": 0,
@@ -4572,7 +4572,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/loom-mcp@0.1.3"
+						"detail": "@three-ws/loom-mcp@0.1.4"
 					},
 					{
 						"id": "registry",
@@ -4633,7 +4633,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/marketplace-mcp",
-			"version": "0.1.3",
+			"version": "0.1.4",
 			"tools": 5,
 			"resources": 0,
 			"templates": 0,
@@ -4668,7 +4668,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/marketplace-mcp@0.1.3"
+						"detail": "@three-ws/marketplace-mcp@0.1.4"
 					},
 					{
 						"id": "registry",
@@ -4729,7 +4729,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/metaplex-agent-mcp",
-			"version": "0.2.1",
+			"version": "0.2.2",
 			"tools": 11,
 			"resources": 0,
 			"templates": 0,
@@ -4764,7 +4764,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/metaplex-agent-mcp@0.2.1"
+						"detail": "@three-ws/metaplex-agent-mcp@0.2.2"
 					},
 					{
 						"id": "registry",
@@ -4825,7 +4825,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/naming-mcp",
-			"version": "0.1.3",
+			"version": "0.1.4",
 			"tools": 3,
 			"resources": 0,
 			"templates": 0,
@@ -4860,7 +4860,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/naming-mcp@0.1.3"
+						"detail": "@three-ws/naming-mcp@0.1.4"
 					},
 					{
 						"id": "registry",
@@ -4921,7 +4921,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/notifications-mcp",
-			"version": "0.1.4",
+			"version": "0.1.5",
 			"tools": 7,
 			"resources": 0,
 			"templates": 0,
@@ -4956,7 +4956,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/notifications-mcp@0.1.4"
+						"detail": "@three-ws/notifications-mcp@0.1.5"
 					},
 					{
 						"id": "registry",
@@ -5113,7 +5113,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/portfolio-mcp",
-			"version": "0.1.2",
+			"version": "0.1.3",
 			"tools": 7,
 			"resources": 0,
 			"templates": 0,
@@ -5148,7 +5148,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/portfolio-mcp@0.1.2"
+						"detail": "@three-ws/portfolio-mcp@0.1.3"
 					},
 					{
 						"id": "registry",
@@ -5209,7 +5209,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/provenance-mcp",
-			"version": "0.1.3",
+			"version": "0.1.4",
 			"tools": 3,
 			"resources": 0,
 			"templates": 0,
@@ -5244,7 +5244,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/provenance-mcp@0.1.3"
+						"detail": "@three-ws/provenance-mcp@0.1.4"
 					},
 					{
 						"id": "registry",
@@ -5305,7 +5305,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/pumpfun-mcp",
-			"version": "0.2.7",
+			"version": "0.2.8",
 			"tools": 23,
 			"resources": 0,
 			"templates": 0,
@@ -5340,7 +5340,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/pumpfun-mcp@0.2.7"
+						"detail": "@three-ws/pumpfun-mcp@0.2.8"
 					},
 					{
 						"id": "registry",
@@ -5497,7 +5497,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/signals-mcp",
-			"version": "0.1.3",
+			"version": "0.1.4",
 			"tools": 5,
 			"resources": 0,
 			"templates": 0,
@@ -5532,7 +5532,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/signals-mcp@0.1.3"
+						"detail": "@three-ws/signals-mcp@0.1.4"
 					},
 					{
 						"id": "registry",
@@ -5593,7 +5593,7 @@
 			"transport": "stdio",
 			"auth": "none",
 			"package": "@three-ws/solana-memo-media-mcp",
-			"version": "0.1.1",
+			"version": "0.1.2",
 			"tools": 5,
 			"resources": 0,
 			"templates": 0,
@@ -5628,7 +5628,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/solana-memo-media-mcp@0.1.1"
+						"detail": "@three-ws/solana-memo-media-mcp@0.1.2"
 					},
 					{
 						"id": "registry",
@@ -5689,7 +5689,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/three-token-mcp",
-			"version": "1.1.3",
+			"version": "1.2.0",
 			"tools": 3,
 			"resources": 0,
 			"templates": 0,
@@ -5724,7 +5724,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/three-token-mcp@1.1.3"
+						"detail": "@three-ws/three-token-mcp@1.2.0"
 					},
 					{
 						"id": "registry",
@@ -5785,7 +5785,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/avatar-mcp",
-			"version": "0.3.2",
+			"version": "0.3.3",
 			"tools": 3,
 			"resources": 1,
 			"templates": 0,
@@ -5820,7 +5820,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/avatar-mcp@0.3.2"
+						"detail": "@three-ws/avatar-mcp@0.3.3"
 					},
 					{
 						"id": "registry",
@@ -5977,7 +5977,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/tutor-mcp",
-			"version": "0.1.2",
+			"version": "0.1.3",
 			"tools": 2,
 			"resources": 0,
 			"templates": 0,
@@ -6012,7 +6012,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/tutor-mcp@0.1.2"
+						"detail": "@three-ws/tutor-mcp@0.1.3"
 					},
 					{
 						"id": "registry",
@@ -6073,7 +6073,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/vanity-mcp",
-			"version": "0.1.3",
+			"version": "0.1.4",
 			"tools": 8,
 			"resources": 0,
 			"templates": 0,
@@ -6108,7 +6108,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/vanity-mcp@0.1.3"
+						"detail": "@three-ws/vanity-mcp@0.1.4"
 					},
 					{
 						"id": "registry",
@@ -6169,7 +6169,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/vision-mcp",
-			"version": "0.1.2",
+			"version": "0.1.3",
 			"tools": 3,
 			"resources": 0,
 			"templates": 0,
@@ -6204,7 +6204,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/vision-mcp@0.1.2"
+						"detail": "@three-ws/vision-mcp@0.1.3"
 					},
 					{
 						"id": "registry",
@@ -6265,7 +6265,7 @@
 			"transport": "stdio",
 			"auth": "api-key",
 			"package": "@three-ws/x402-mcp",
-			"version": "0.2.3",
+			"version": "0.2.4",
 			"tools": 22,
 			"resources": 0,
 			"templates": 0,
@@ -6300,7 +6300,7 @@
 						"label": "Installable: npm package ready to publish, or hosted endpoint mounted",
 						"weight": 15,
 						"earned": 15,
-						"detail": "@three-ws/x402-mcp@0.2.3"
+						"detail": "@three-ws/x402-mcp@0.2.4"
 					},
 					{
 						"id": "registry",
@@ -10411,7 +10411,7 @@
 		{
 			"name": "generate_garment",
 			"title": "Generate a wearable garment from a text prompt",
-			"description": "Turn a text prompt (e.g. \"a red varsity jacket\") into a rigged, wearable garment published to the three.ws wardrobe catalog. The pipeline generates a reference image, sculpts a PBR mesh on the GPU fleet, skins it to the canonical humanoid skeleton, and validates it (including the 60% bind-coverage gate) before publishing garment.glb + manifest.json + thumbnail. Runs asynchronously for about 7 minutes; poll with garment_status. The finished piece appears in the public catalog automatically and attaches to any humanoid avatar. Use this when nothing in list_garment_catalog fits and the user wants a new wearable item made.",
+			"description": "Turn a text prompt (e.g. \"a red varsity jacket\") into a rigged, wearable garment for the three.ws wardrobe. The pipeline generates a reference image, sculpts a PBR mesh on the GPU fleet, skins it to the canonical humanoid skeleton, and fit-checks it (bind coverage, the bones its slot hangs from, size and triangle budget). Runs asynchronously for about 7 minutes; poll with garment_status. A finished garment is NOT listed automatically: give the user the review_url, where they see it worn on an avatar and add it to the wardrobe themselves. The prompt must describe something worn in the chosen slot; a non-wearable object or a garment for another slot is refused before anything starts. Use this when nothing in list_garment_catalog fits and the user wants a new wearable item made.",
 			"whenToUse": "Use this when nothing in list_garment_catalog fits and the user wants a new wearable item made.",
 			"server": {
 				"id": "mcp",
@@ -10463,13 +10463,14 @@
 				],
 				"additionalProperties": false
 			},
+			"inputSchemaIsPartial": true,
 			"page": "/mcp-tools/mcp/generate_garment",
 			"source": "api/_mcp/tools/garments.js"
 		},
 		{
 			"name": "garment_status",
 			"title": "Check a garment generation job",
-			"description": "Poll a generate_garment job. While running, reports the pipeline stage. When done, returns the published glb_url, manifest_url, thumbnail, measured bind coverage, and the occluded body regions. At that point the garment is already live in the wardrobe catalog. Use this after generate_garment to follow the job until it finishes.",
+			"description": "Poll a generate_garment job. While running, reports the pipeline stage. When done, returns the glb_url, manifest_url, thumbnail, measured bind coverage, the occluded body regions, whether it is published, and the review_url where the user sees it worn and adds it to the wardrobe. A failure is explained in plain words (which step failed, whether the wording is the cause) with a log reference. Use this after generate_garment to follow the job until it finishes.",
 			"whenToUse": "Use this after generate_garment to follow the job until it finishes.",
 			"server": {
 				"id": "mcp",
@@ -10552,6 +10553,7 @@
 				},
 				"additionalProperties": false
 			},
+			"inputSchemaIsPartial": true,
 			"page": "/mcp-tools/mcp/list_garment_catalog",
 			"source": "api/_mcp/tools/garments.js"
 		},
@@ -10896,8 +10898,8 @@
 		{
 			"name": "twin_list",
 			"title": "List industrial twins",
-			"description": "List the live twins on this account: id, label, source kind (mqtt, opcua, homeassistant), status and how many bindings each has.",
-			"whenToUse": null,
+			"description": "List the live twins on this account: id, label, source kind (mqtt, opcua, homeassistant), status and how many bindings each has. Use this first to find the twin_id every other twin tool needs.",
+			"whenToUse": "Use this first to find the twin_id every other twin tool needs.",
 			"server": {
 				"id": "mcp",
 				"title": "three.ws",
@@ -10929,8 +10931,8 @@
 		{
 			"name": "twin_list_tags",
 			"title": "List a twin's tags",
-			"description": "Browse what a twin's source offers: MQTT topics and JSON paths seen recently, OPC UA nodes under a path, or Home Assistant entities. Names imported from an Asset Administration Shell are attached.",
-			"whenToUse": null,
+			"description": "Browse what a twin's source offers: MQTT topics and JSON paths seen recently, OPC UA nodes under a path, or Home Assistant entities. Names imported from an Asset Administration Shell are attached. Use this to discover which tags a twin can bind before reading them.",
+			"whenToUse": "Use this to discover which tags a twin can bind before reading them.",
 			"server": {
 				"id": "mcp",
 				"title": "three.ws",
@@ -10979,8 +10981,8 @@
 		{
 			"name": "twin_read_values",
 			"title": "Read current tag values",
-			"description": "Read the current value, quality (good, stale, disconnected, bad) and alarm level of a twin's bound tags, or of the tags listed. A stale or disconnected tag carries its last known value but is never reported as in alarm.",
-			"whenToUse": null,
+			"description": "Read the current value, quality (good, stale, disconnected, bad) and alarm level of a twin's bound tags, or of the tags listed. A stale or disconnected tag carries its last known value but is never reported as in alarm. Use this to check what a twin is doing right now.",
+			"whenToUse": "Use this to check what a twin is doing right now.",
 			"server": {
 				"id": "mcp",
 				"title": "three.ws",
@@ -11027,8 +11029,8 @@
 		{
 			"name": "twin_tag_history",
 			"title": "Read a tag's history",
-			"description": "Downsampled history for one tag (average, min, max per interval). Defaults to the last hour; from and to are ISO times.",
-			"whenToUse": null,
+			"description": "Downsampled history for one tag (average, min, max per interval). Defaults to the last hour; from and to are ISO times. Use this to see how a tag has trended or to find when it changed.",
+			"whenToUse": "Use this to see how a tag has trended or to find when it changed.",
 			"server": {
 				"id": "mcp",
 				"title": "three.ws",
@@ -11083,8 +11085,8 @@
 		{
 			"name": "twin_explain_alarm",
 			"title": "Explain an alarm",
-			"description": "Explain why a binding is (or is not) in alarm: the live value, which threshold it crossed and by how much, when it first crossed in the last 30 minutes, the tag's range over that window and other bound tags in the same asset group. Reports measured facts only.",
-			"whenToUse": null,
+			"description": "Explain why a binding is (or is not) in alarm: the live value, which threshold it crossed and by how much, when it first crossed in the last 30 minutes, the tag's range over that window and other bound tags in the same asset group. Reports measured facts only. Use this when a binding is in alarm, or is expected to be, and the person asks why.",
+			"whenToUse": "Use this when a binding is in alarm, or is expected to be, and the person asks why.",
 			"server": {
 				"id": "mcp",
 				"title": "three.ws",
@@ -11130,8 +11132,8 @@
 		{
 			"name": "twin_propose_setpoint",
 			"title": "Propose a setpoint change",
-			"description": "Propose writing a value to a tag. This NEVER writes: it places a request in the owner's approvals inbox and returns approval_required. Tell the person to approve it there; the platform performs the write after they do. A rejected or expired request changes nothing.",
-			"whenToUse": null,
+			"description": "Propose writing a value to a tag. This NEVER writes: it places a request in the owner's approvals inbox and returns approval_required. Tell the person to approve it there; the platform performs the write after they do. A rejected or expired request changes nothing. Use this when the person wants a tag set to a new value.",
+			"whenToUse": "Use this when the person wants a tag set to a new value.",
 			"server": {
 				"id": "mcp",
 				"title": "three.ws",
@@ -26853,7 +26855,7 @@
 		{
 			"name": "text_to_3d",
 			"title": "Generate a 3D model from a text prompt",
-			"description": "Turn a text description into a textured 3D model (GLB). Runs a fast text-to-image pass, then reconstructs a mesh from that image with the three.ws image engine. Returns a job_id (poll with generation_status) plus the intermediate preview image. Best results: a single, clearly described object, e.g. \"a worn leather armchair\", \"a low-poly red fox\", \"a sci-fi helmet\". Use this to make a new object from words; call image_to_3d instead when you already have a picture, and run auto_rig_model on the result when it needs to move.",
+			"description": "Turn a text description into a textured 3D model (GLB). Runs a fast text-to-image pass, then reconstructs a mesh from that image with the three.ws image engine. Returns a job_id (poll with generation_status) plus the intermediate preview image. Best results: a single, clearly described object, e.g. \"a worn leather armchair\", \"a low-poly red fox\", \"a sci-fi helmet\". Use this to make a new object from words; call image_to_3d instead when you already have a picture, and run auto_rig_model on the result when it needs to move. Cost: $0.15 per call over x402 at the default standard tier ($0.05 draft, $0.50 high). Included with a three.ws account (sign-in or API key), up to 30 calls an hour across the paid studio tools. Returns a job_id within 40 s; it draws a reference image first, and the model is usually ready 1 to 3 minutes after that. Poll generation_status with it.",
 			"whenToUse": "Use this to make a new object from words; call image_to_3d instead when you already have a picture, and run auto_rig_model on the result when it needs to move.",
 			"server": {
 				"id": "mcp-3d",
@@ -26947,7 +26949,7 @@
 		{
 			"name": "image_to_3d",
 			"title": "Reconstruct a 3D model from one or more images",
-			"description": "Reconstruct a textured 3D model (GLB) from a reference image using the three.ws image engine. Pass a single image_url, or image_urls (2-4 views of the SAME object from different angles: front, back, left, right) for multi-view reconstruction, which removes the back-of-object hallucination of single-image reconstruction. Returns a job_id to poll with generation_status, plus how many views were fused and which engine handled it. The cleaner the inputs (one subject, plain background, even lighting), the better the mesh. Use this when you have a photo or render of the object; for a text idea call text_to_3d instead, and run remove_background first when the image has a busy background.",
+			"description": "Reconstruct a textured 3D model (GLB) from a reference image using the three.ws image engine. Pass a single image_url, or image_urls (2-4 views of the SAME object from different angles: front, back, left, right) for multi-view reconstruction, which removes the back-of-object hallucination of single-image reconstruction. Returns a job_id to poll with generation_status, plus how many views were fused and which engine handled it. The cleaner the inputs (one subject, plain background, even lighting), the better the mesh. Use this when you have a photo or render of the object; for a text idea call text_to_3d instead, and run remove_background first when the image has a busy background. Cost: $0.15 per call over x402 at the default standard tier ($0.05 draft, $0.50 high). Included with a three.ws account (sign-in or API key), up to 30 calls an hour across the paid studio tools. Returns a job_id within 40 s; the model is usually ready 1 to 3 minutes later. Poll generation_status with it.",
 			"whenToUse": "Use this when you have a photo or render of the object; for a text idea call text_to_3d instead, and run remove_background first when the image has a busy background.",
 			"server": {
 				"id": "mcp-3d",
@@ -27040,7 +27042,7 @@
 		{
 			"name": "generation_status",
 			"title": "Check a 3D generation job",
-			"description": "Poll a text_to_3d or image_to_3d job by its job_id. While running it reports the status; when finished it returns the GLB download URL and an inline <model-viewer> artifact; display that text/html resource as an interactive 3D artifact. To 3D print the finished model in color, pass its glb_url to prepare_color_print. Call this after any studio tool returns a job_id (text_to_3d, image_to_3d, capture_scene, remesh_model, stylize_model, segment_model, retexture_model, retexture_region, generate_tileable_texture, auto_rig_model) and keep polling until it reports done or failed.",
+			"description": "Poll a text_to_3d or image_to_3d job by its job_id. While running it reports the status; when finished it returns the GLB download URL and an inline <model-viewer> artifact; display that text/html resource as an interactive 3D artifact. To 3D print the finished model in color, pass its glb_url to prepare_color_print. Call this after any studio tool returns a job_id (text_to_3d, image_to_3d, capture_scene, remesh_model, stylize_model, segment_model, retexture_model, retexture_region, generate_tileable_texture, auto_rig_model) and keep polling until it reports done or failed. Cost: free. Answers in about a second. Call it again after the poll_after seconds it returns until status is done or failed.",
 			"whenToUse": "Call this after any studio tool returns a job_id (text_to_3d, image_to_3d, capture_scene, remesh_model, stylize_model, segment_model, retexture_model, retexture_region, generate_tileable_texture, auto_rig_model) and keep polling until it reports done or failed.",
 			"server": {
 				"id": "mcp-3d",
@@ -27083,7 +27085,7 @@
 		{
 			"name": "capture_scene",
 			"title": "Reconstruct a 3D scene from a video",
-			"description": "Turn a video of a real space (a room, a street, an object walkaround) into an explorable 3D point cloud. A feed-forward streaming reconstructor (LingBot-Map) grounds coordinates, reads dense geometry, and corrects drift across the whole clip, then returns a coloured .ply point cloud. Pass a public https video URL (mp4/mov/webm). Returns a job_id - poll generation_status; when finished it returns the point-cloud URL and an inline viewer artifact. Best with steady, well-lit footage that orbits or walks through the space. Use this to capture the geometry of a REAL scene from footage; text_to_3d and image_to_3d instead synthesize a single object mesh.",
+			"description": "Turn a video of a real space (a room, a street, an object walkaround) into an explorable 3D point cloud. A feed-forward streaming reconstructor (LingBot-Map) grounds coordinates, reads dense geometry, and corrects drift across the whole clip, then returns a coloured .ply point cloud. Pass a public https video URL (mp4/mov/webm). Returns a job_id - poll generation_status; when finished it returns the point-cloud URL and an inline viewer artifact. Best with steady, well-lit footage that orbits or walks through the space. Use this to capture the geometry of a REAL scene from footage; text_to_3d and image_to_3d instead synthesize a single object mesh. Cost: $0.05 per call over x402. Included with a three.ws account (sign-in or API key), up to 30 calls an hour across the paid studio tools. Returns a job_id within 40 s; the scene is usually ready in about 4 minutes, longer for a long clip. Poll generation_status with it.",
 			"whenToUse": "Use this to capture the geometry of a REAL scene from footage; text_to_3d and image_to_3d instead synthesize a single object mesh.",
 			"server": {
 				"id": "mcp-3d",
@@ -27160,7 +27162,7 @@
 		{
 			"name": "preview_3d",
 			"title": "Preview any GLB as an interactive 3D artifact",
-			"description": "Render any public GLB URL as an inline <model-viewer> HTML artifact - orbit controls, AR on mobile, auto-rotate. Display the returned text/html resource as an inline 3D artifact. Use it to view a generated model, or any GLB on the web.",
+			"description": "Render any public GLB URL as an inline <model-viewer> HTML artifact - orbit controls, AR on mobile, auto-rotate. Display the returned text/html resource as an inline 3D artifact. Use it to view a generated model, or any GLB on the web. Cost: free. Answers immediately.",
 			"whenToUse": "Use it to view a generated model, or any GLB on the web.",
 			"server": {
 				"id": "mcp-3d",
@@ -27227,7 +27229,7 @@
 		{
 			"name": "remove_background",
 			"title": "Remove the background from an image",
-			"description": "Strip the background from a photo or illustration with the three.ws background-removal engine. Returns a PNG with a transparent background. Use this before image_to_3d when the source image has a cluttered background, since a clean cutout reconstructs into a cleaner mesh.",
+			"description": "Strip the background from a photo or illustration with the three.ws background-removal engine. Returns a PNG with a transparent background. Use this before image_to_3d when the source image has a cluttered background, since a clean cutout reconstructs into a cleaner mesh. Cost: $0.01 per call over x402. Included with a three.ws account (sign-in or API key), up to 30 calls an hour across the paid studio tools. Returns a job_id within 40 s; the cut-out is usually ready 5 to 10 seconds later. Poll generation_status with it.",
 			"whenToUse": "Use this before image_to_3d when the source image has a cluttered background, since a clean cutout reconstructs into a cleaner mesh.",
 			"server": {
 				"id": "mcp-3d",
@@ -27282,7 +27284,7 @@
 		{
 			"name": "remesh_model",
 			"title": "Remesh, simplify, repair, or convert a 3D model",
-			"description": "Process an existing GLB/GLTF/OBJ/FBX/STL/PLY/OFF/DAE mesh: fix holes and degenerate geometry, reduce face count via quadric decimation, or convert to a different format (including FBX with skeleton for Unity/Unreal: a convert of a rigged GLB keeps its bones, skin weights, and blendshapes). Returns a clean GLB (or the requested format) job_id to poll with generation_status. Use this to repair, decimate, or convert a mesh before shipping it; for a stylized look call stylize_model, and for a new surface texture call retexture_model.",
+			"description": "Process an existing GLB/GLTF/OBJ/FBX/STL/PLY/OFF/DAE mesh: fix holes and degenerate geometry, reduce face count via quadric decimation, or convert to a different format (including FBX with skeleton for Unity/Unreal: a convert of a rigged GLB keeps its bones, skin weights, and blendshapes). Returns a clean GLB (or the requested format) job_id to poll with generation_status. Use this to repair, decimate, or convert a mesh before shipping it; for a stylized look call stylize_model, and for a new surface texture call retexture_model. Cost: $0.02 per call over x402. Included with a three.ws account (sign-in or API key), up to 30 calls an hour across the paid studio tools. Returns a job_id within 40 s; the mesh is usually ready 10 to 60 seconds later. Poll generation_status with it.",
 			"whenToUse": "Use this to repair, decimate, or convert a mesh before shipping it; for a stylized look call stylize_model, and for a new surface texture call retexture_model.",
 			"server": {
 				"id": "mcp-3d",
@@ -27356,7 +27358,7 @@
 		{
 			"name": "stylize_model",
 			"title": "Apply a one-click geometric stylization filter to a 3D model",
-			"description": "Transform any GLB/GLTF/OBJ/STL/PLY/OFF/DAE mesh into a stylized variant with a single geometry pass: no model inference, fast and cheap. FBX is not accepted; convert it to GLB with remesh_model first. Styles: \"voxel\" (blocky cubes on a grid), \"brick\" (voxels + studs, LEGO-like), \"voronoi\" (open strut-and-node lattice shell), \"lowpoly\" (decimated + hard flat-shaded facets). Source color is preserved where the style allows. Returns a job_id to poll with generation_status; typically completes in 10-40 seconds. Use this for a quick voxel, brick, lattice, or low-poly look on an existing mesh; to change surface colour call retexture_model instead.",
+			"description": "Transform any GLB/GLTF/OBJ/STL/PLY/OFF/DAE mesh into a stylized variant with a single geometry pass: no model inference, fast and cheap. FBX is not accepted; convert it to GLB with remesh_model first. Styles: \"voxel\" (blocky cubes on a grid), \"brick\" (voxels + studs, LEGO-like), \"voronoi\" (open strut-and-node lattice shell), \"lowpoly\" (decimated + hard flat-shaded facets). Source color is preserved where the style allows. Returns a job_id to poll with generation_status; typically completes in 10-40 seconds. Use this for a quick voxel, brick, lattice, or low-poly look on an existing mesh; to change surface colour call retexture_model instead. Cost: $0.02 per call over x402. Included with a three.ws account (sign-in or API key), up to 30 calls an hour across the paid studio tools. Returns a job_id within 40 s; the mesh is usually ready 10 to 40 seconds later. Poll generation_status with it.",
 			"whenToUse": "Use this for a quick voxel, brick, lattice, or low-poly look on an existing mesh; to change surface colour call retexture_model instead.",
 			"server": {
 				"id": "mcp-3d",
@@ -27425,7 +27427,7 @@
 		{
 			"name": "segment_model",
 			"title": "Split a 3D model into named, separable parts",
-			"description": "Segment a GLB/OBJ/STL/PLY mesh into meaningful parts with clean boundaries: head/torso/limbs on a character, body/wheels on a vehicle. Splits at physically disconnected shells and at concave creases (the minima rule), then names each part by region and tints it a distinct colour. Returns a GLB whose nodes ARE the parts (so each can be hidden, recoloured, replaced, or exported on its own) plus a parts manifest. Poll with generation_status; the result lists every part with its id, name, face count, and colour. Pass only_part to export a single part on its own. Use this before hiding, recolouring, replacing, or exporting individual parts of a model; to repaint one area of the surface without splitting the mesh call retexture_region instead.",
+			"description": "Segment a GLB/OBJ/STL/PLY mesh into meaningful parts with clean boundaries: head/torso/limbs on a character, body/wheels on a vehicle. Splits at physically disconnected shells and at concave creases (the minima rule), then names each part by region and tints it a distinct colour. Returns a GLB whose nodes ARE the parts (so each can be hidden, recoloured, replaced, or exported on its own) plus a parts manifest. Poll with generation_status; the result lists every part with its id, name, face count, and colour. Pass only_part to export a single part on its own. Use this before hiding, recolouring, replacing, or exporting individual parts of a model; to repaint one area of the surface without splitting the mesh call retexture_region instead. Cost: $0.02 per call over x402. Included with a three.ws account (sign-in or API key), up to 30 calls an hour across the paid studio tools. Returns a job_id within 40 s; the parts are usually ready 10 to 60 seconds later. Poll generation_status with it.",
 			"whenToUse": "Use this before hiding, recolouring, replacing, or exporting individual parts of a model; to repaint one area of the surface without splitting the mesh call retexture_region instead.",
 			"server": {
 				"id": "mcp-3d",
@@ -27503,7 +27505,7 @@
 		{
 			"name": "retexture_model",
 			"title": "Paint a new texture onto a 3D model from a text prompt",
-			"description": "Generate a fresh texture for an untextured or poorly-textured GLB with the three.ws depth-guided multi-view texturing engine. Renders the mesh from 8 viewpoints, generates coherent texture views guided by your prompt, and back-projects them onto the UV atlas. Returns a job_id to poll with generation_status. Use this to repaint a whole model from a prompt; to change only one area call retexture_region instead.",
+			"description": "Generate a fresh texture for an untextured or poorly-textured GLB with the three.ws depth-guided multi-view texturing engine. Renders the mesh from 8 viewpoints, generates coherent texture views guided by your prompt, and back-projects them onto the UV atlas. Returns a job_id to poll with generation_status. Use this to repaint a whole model from a prompt; to change only one area call retexture_region instead. Cost: $0.05 per call over x402. Included with a three.ws account (sign-in or API key), up to 30 calls an hour across the paid studio tools. Returns a job_id within 40 s; the new texture is usually ready 2 to 4 minutes later. Poll generation_status with it.",
 			"whenToUse": "Use this to repaint a whole model from a prompt; to change only one area call retexture_region instead.",
 			"server": {
 				"id": "mcp-3d",
@@ -27587,7 +27589,7 @@
 		{
 			"name": "retexture_region",
 			"title": "Repaint one masked region of a model's texture (magic brush)",
-			"description": "Surgically repaint ONLY a region of an existing texture from a prompt and/or colour, leaving the rest of the surface untouched and feathering the seam so the edit is invisible. Real UV-space texture inpainting - fix a seam, recolour one panel, add a logo to a chest plate. Supply mask_url: a UV-space mask PNG in the model's own UV layout where WHITE marks the area to repaint and black is preserved. Safe to run repeatedly - chain passes by feeding the previous result GLB back in as mesh_url. Returns a job_id to poll with generation_status. Use this to fix or recolour one area of an already textured model; to repaint the whole surface call retexture_model instead.",
+			"description": "Surgically repaint ONLY a region of an existing texture from a prompt and/or colour, leaving the rest of the surface untouched and feathering the seam so the edit is invisible. Real UV-space texture inpainting - fix a seam, recolour one panel, add a logo to a chest plate. Supply mask_url: a UV-space mask PNG in the model's own UV layout where WHITE marks the area to repaint and black is preserved. Safe to run repeatedly - chain passes by feeding the previous result GLB back in as mesh_url. Returns a job_id to poll with generation_status. Use this to fix or recolour one area of an already textured model; to repaint the whole surface call retexture_model instead. Cost: $0.05 per call over x402. Included with a three.ws account (sign-in or API key), up to 30 calls an hour across the paid studio tools. Returns a job_id within 40 s; the edit is usually ready about a minute later. Poll generation_status with it.",
 			"whenToUse": "Use this to fix or recolour one area of an already textured model; to repaint the whole surface call retexture_model instead.",
 			"server": {
 				"id": "mcp-3d",
@@ -27673,7 +27675,7 @@
 		{
 			"name": "generate_tileable_texture",
 			"title": "Generate a seamless, tileable PBR texture from a text prompt",
-			"description": "Make a square texture that repeats with no visible seam, for floors, walls, terrain, fabric and trim: base colour PNG, a matching glTF normal map, and a 2x2 preview, plus a measured seam check. SDXL paints on a torus (every convolution wraps around the edges), so the result is periodic by construction, not blended afterwards. axes \"x\" or \"y\" makes a strip that repeats one way only. Returns a job_id to poll with generation_status. Use this for a surface material that repeats across a large area; to paint a specific model call retexture_model instead.",
+			"description": "Make a square texture that repeats with no visible seam, for floors, walls, terrain, fabric and trim: base colour PNG, a matching glTF normal map, and a 2x2 preview, plus a measured seam check. SDXL paints on a torus (every convolution wraps around the edges), so the result is periodic by construction, not blended afterwards. axes \"x\" or \"y\" makes a strip that repeats one way only. Returns a job_id to poll with generation_status. Use this for a surface material that repeats across a large area; to paint a specific model call retexture_model instead. Cost: $0.03 per call over x402. Included with a three.ws account (sign-in or API key), up to 30 calls an hour across the paid studio tools. Returns a job_id within 40 s; the maps are usually ready within a minute once the worker is warm. Poll generation_status with it.",
 			"whenToUse": "Use this for a surface material that repeats across a large area; to paint a specific model call retexture_model instead.",
 			"server": {
 				"id": "mcp-3d",
@@ -27759,7 +27761,7 @@
 		{
 			"name": "auto_rig_model",
 			"title": "Auto-rig a static 3D model (skeleton + skin weights)",
-			"description": "Turn a static GLB mesh into an animation-ready character: adds a humanoid skeleton and per-vertex skin weights via the three.ws rig pipeline. Use this after text_to_3d or image_to_3d when the model should move: generate a mesh, rig it, then drive it with apply_animation or pose_model. Returns a job_id; poll generation_status for the rigged GLB.",
+			"description": "Turn a static GLB mesh into an animation-ready character: adds a humanoid skeleton and per-vertex skin weights via the three.ws rig pipeline. Use this after text_to_3d or image_to_3d when the model should move: generate a mesh, rig it, then drive it with apply_animation or pose_model. Returns a job_id; poll generation_status for the rigged GLB. Cost: $0.05 per call over x402. Included with a three.ws account (sign-in or API key), up to 30 calls an hour across the paid studio tools. Returns a job_id within 40 s; the rigged GLB is usually ready 30 to 90 seconds later. Poll generation_status with it.",
 			"whenToUse": "Use this after text_to_3d or image_to_3d when the model should move: generate a mesh, rig it, then drive it with apply_animation or pose_model.",
 			"server": {
 				"id": "mcp-3d",
@@ -27801,7 +27803,7 @@
 		{
 			"name": "pose_model",
 			"title": "Resolve a text prompt to a pose-studio seed + joint rotations",
-			"description": "Map a natural-language pose description to a deterministic pose-studio seed and the full Euler joint-rotation map for the three.ws humanoid mannequin, picked from the in-repo preset library. Returns the preset id, the complete pose (radians per joint), a stable seed, and a previewUrl on three.ws/pose. Deterministic: the same prompt always yields the same pose. Same engine as the free local @three-ws/pose npm package. Use this to pose a character rigged with auto_rig_model or to get a reproducible pose link from a description; for motion over time call apply_animation instead.",
+			"description": "Map a natural-language pose description to a deterministic pose-studio seed and the full Euler joint-rotation map for the three.ws humanoid mannequin, picked from the in-repo preset library. Returns the preset id, the complete pose (radians per joint), a stable seed, and a previewUrl on three.ws/pose. Deterministic: the same prompt always yields the same pose. Same engine as the free local @three-ws/pose npm package. Use this to pose a character rigged with auto_rig_model or to get a reproducible pose link from a description; for motion over time call apply_animation instead. Cost: $0.01 per call over x402. Included with a three.ws account (sign-in or API key). Answers immediately; the pose is computed locally.",
 			"whenToUse": "Use this to pose a character rigged with auto_rig_model or to get a reproducible pose link from a description; for motion over time call apply_animation instead.",
 			"server": {
 				"id": "mcp-3d",
@@ -27844,7 +27846,7 @@
 		{
 			"name": "direct_prompt",
 			"title": "Optimize a rough idea into a 3D-generation prompt (IBM Granite)",
-			"description": "Rewrite a rough idea into an optimized text_to_3d prompt using IBM Granite. Returns one clean single-subject description plus structured directives (subject, style, materials, colors, detail) that produce cleaner meshes. Use this before text_to_3d when a prompt is vague, conflicting, or multi-subject. Requires IBM watsonx.ai credentials on the server.",
+			"description": "Rewrite a rough idea into an optimized text_to_3d prompt using IBM Granite. Returns one clean single-subject description plus structured directives (subject, style, materials, colors, detail) that produce cleaner meshes. Use this before text_to_3d when a prompt is vague, conflicting, or multi-subject. Requires IBM watsonx.ai credentials on the server. Cost: $0.01 per call over x402. Included with a three.ws account (sign-in or API key), up to 30 calls an hour across the paid studio tools. Answers in a few seconds.",
 			"whenToUse": "Use this before text_to_3d when a prompt is vague, conflicting, or multi-subject.",
 			"server": {
 				"id": "mcp-3d",
@@ -27892,7 +27894,7 @@
 		{
 			"name": "generate_material",
 			"title": "Generate a glTF PBR material from a description (IBM Granite)",
-			"description": "Generate a physically-based (PBR) glTF 2.0 material from a text description using IBM Granite: base color, metallic, roughness, and emissive factors. Returns a pbrMetallicRoughness material object you can attach to a generated mesh. Use this to get material values for a mesh you are assembling yourself; to paint real texture images onto a model call retexture_model instead. Requires IBM watsonx.ai credentials on the server.",
+			"description": "Generate a physically-based (PBR) glTF 2.0 material from a text description using IBM Granite: base color, metallic, roughness, and emissive factors. Returns a pbrMetallicRoughness material object you can attach to a generated mesh. Use this to get material values for a mesh you are assembling yourself; to paint real texture images onto a model call retexture_model instead. Requires IBM watsonx.ai credentials on the server. Cost: $0.01 per call over x402. Included with a three.ws account (sign-in or API key), up to 30 calls an hour across the paid studio tools. Answers in a few seconds.",
 			"whenToUse": "Use this to get material values for a mesh you are assembling yourself; to paint real texture images onto a model call retexture_model instead.",
 			"server": {
 				"id": "mcp-3d",
@@ -27940,7 +27942,7 @@
 		{
 			"name": "save_avatar",
 			"title": "Save a generated GLB as a durable, named avatar",
-			"description": "Persist a generated GLB (e.g. the glb_url returned by generation_status) as a durable avatar in your three.ws library. The mesh is copied into our own storage so it survives the provider URL expiring, then registered as a named avatar you own. Returns avatar_id, slug, model_url, and a view_url. This is the bridge from the studio to the avatar system: after saving, get_avatar, render_avatar_image, embeds, and on-chain identity all work on the result. Use this after generation_status returns a finished glb_url worth keeping, since provider URLs expire. Requires you to be signed in.",
+			"description": "Persist a generated GLB (e.g. the glb_url returned by generation_status) as a durable avatar in your three.ws library. The mesh is copied into our own storage so it survives the provider URL expiring, then registered as a named avatar you own. Returns avatar_id, slug, model_url, and a view_url. This is the bridge from the studio to the avatar system: after saving, get_avatar, render_avatar_image, embeds, and on-chain identity all work on the result. Use this after generation_status returns a finished glb_url worth keeping, since provider URLs expire. Requires you to be signed in. Cost: free. Answers within 30 s; it copies the GLB into durable storage.",
 			"whenToUse": "Use this after generation_status returns a finished glb_url worth keeping, since provider URLs expire.",
 			"server": {
 				"id": "mcp-3d",
@@ -28014,7 +28016,7 @@
 		{
 			"name": "create_agent_persona",
 			"title": "Mint a persistent, living agent persona from a rigged GLB",
-			"description": "Turn a generated GLB into a NAMED, persistent agent body: a \"persona\" the agent reuses across turns and across sessions. The mesh is copied into durable storage so the body survives the provider URL expiring, then registered under a stable persona_id. The returned text/html resource renders the LIVING body inline: it idles between turns, and persona_say makes it lip-sync and emote a reply. The persona_id is the capability: keep it and pass it to get_agent_persona or persona_say later to bring the exact same body back. Use this once a rigged model should become a recurring character the agent speaks through; to keep a GLB in your avatar library instead call save_avatar. No sign-in required.",
+			"description": "Turn a generated GLB into a NAMED, persistent agent body: a \"persona\" the agent reuses across turns and across sessions. The mesh is copied into durable storage so the body survives the provider URL expiring, then registered under a stable persona_id. The returned text/html resource renders the LIVING body inline: it idles between turns, and persona_say makes it lip-sync and emote a reply. The persona_id is the capability: keep it and pass it to get_agent_persona or persona_say later to bring the exact same body back. Use this once a rigged model should become a recurring character the agent speaks through; to keep a GLB in your avatar library instead call save_avatar. No sign-in required. Cost: free. Answers in a few seconds.",
 			"whenToUse": "Use this once a rigged model should become a recurring character the agent speaks through; to keep a GLB in your avatar library instead call save_avatar.",
 			"server": {
 				"id": "mcp-3d",
@@ -28073,7 +28075,7 @@
 		{
 			"name": "get_agent_persona",
 			"title": "Reload a persisted persona by id (continuity across sessions)",
-			"description": "Bring back a previously minted persona by its persona_id: the SAME body and identity, in a fresh session. Returns the persona name, its GLB, accumulated turn count, and the inline living-body artifact. Use this when a conversation starts and the user returns to a named agent.",
+			"description": "Bring back a previously minted persona by its persona_id: the SAME body and identity, in a fresh session. Returns the persona name, its GLB, accumulated turn count, and the inline living-body artifact. Use this when a conversation starts and the user returns to a named agent. Cost: free. Answers in about a second.",
 			"whenToUse": "Use this when a conversation starts and the user returns to a named agent.",
 			"server": {
 				"id": "mcp-3d",
@@ -28116,7 +28118,7 @@
 		{
 			"name": "persona_say",
 			"title": "Speak a reply through a persona: lip-sync + emotion + gesture",
-			"description": "Make a persona PERFORM a reply: the body lip-syncs the text and shows the matching expression and body gesture. Pass the persona_id and the exact text the agent is saying this turn; the emotion is detected from the text automatically (or override it). The returned text/html resource animates the body for this turn; display it alongside the spoken reply. Use this whenever the persona speaks, on every turn, with the persona_id from create_agent_persona or get_agent_persona.",
+			"description": "Make a persona PERFORM a reply: the body lip-syncs the text and shows the matching expression and body gesture. Pass the persona_id and the exact text the agent is saying this turn; the emotion is detected from the text automatically (or override it). The returned text/html resource animates the body for this turn; display it alongside the spoken reply. Use this whenever the persona speaks, on every turn, with the persona_id from create_agent_persona or get_agent_persona. Cost: free. Answers in a few seconds.",
 			"whenToUse": "Use this whenever the persona speaks, on every turn, with the persona_id from create_agent_persona or get_agent_persona.",
 			"server": {
 				"id": "mcp-3d",
@@ -29120,10 +29122,10 @@
 			},
 			"category": "assets",
 			"tier": "write",
-			"safety": "irreversible",
+			"safety": "write",
 			"annotations": {
 				"readOnlyHint": false,
-				"destructiveHint": true,
+				"destructiveHint": false,
 				"idempotentHint": true,
 				"openWorldHint": false
 			},
@@ -29738,8 +29740,8 @@
 		{
 			"name": "list_workspaces",
 			"title": "List the asset workspaces you belong to",
-			"description": "List the team asset workspaces the signed-in account belongs to, with the caller role (owner, editor or viewer) and how many assets each holds. Use the id with search_workspace_assets and get_workspace_asset.",
-			"whenToUse": null,
+			"description": "List the team asset workspaces the signed-in account belongs to, with the caller role (owner, editor or viewer) and how many assets each holds. Use this first to find the workspace id that search_workspace_assets and get_workspace_asset need.",
+			"whenToUse": "Use this first to find the workspace id that search_workspace_assets and get_workspace_asset need.",
 			"server": {
 				"id": "mcp-3d",
 				"title": "3D Studio",
@@ -29771,8 +29773,8 @@
 		{
 			"name": "search_workspace_assets",
 			"title": "Search a team asset library",
-			"description": "Search the shared 3D asset library of a workspace by words and meaning, filtered by class, license and polygon count. Returns each asset with its newest version, thumbnail, polygon count, license and attribution. Omit q to browse. The result says mode \"hybrid\" when meaning was used and \"text\" when only words were. Use get_workspace_asset for a download link.",
-			"whenToUse": null,
+			"description": "Search the shared 3D asset library of a workspace by words and meaning, filtered by class, license and polygon count. Returns each asset with its newest version, thumbnail, polygon count, license and attribution. Omit q to browse. The result says mode \"hybrid\" when meaning was used and \"text\" when only words were. Use this to find an asset in a team library, then get_workspace_asset for a download link.",
+			"whenToUse": "Use this to find an asset in a team library, then get_workspace_asset for a download link.",
 			"server": {
 				"id": "mcp-3d",
 				"title": "3D Studio",
@@ -29862,8 +29864,8 @@
 		{
 			"name": "get_workspace_asset",
 			"title": "Fetch an asset from a team library",
-			"description": "Fetch one workspace asset: every version with its GLB link, hash, polygon count, license, attribution and lineage (the prompt, scan or remix it came from). Pass version for a specific one; the default is the newest. Check license and attribution before using the model.",
-			"whenToUse": null,
+			"description": "Fetch one workspace asset: every version with its GLB link, hash, polygon count, license, attribution and lineage (the prompt, scan or remix it came from). Pass version for a specific one; the default is the newest. Use this to get a download link for a workspace asset, and check license and attribution before using the model.",
+			"whenToUse": "Use this to get a download link for a workspace asset, and check license and attribution before using the model.",
 			"server": {
 				"id": "mcp-3d",
 				"title": "3D Studio",
@@ -44727,8 +44729,8 @@
 		{
 			"name": "get_addon_status",
 			"title": "Check the Blender session",
-			"description": "First call of a session. Reports whether a Blender was found, its version, where the live scene file is, which asset libraries search_assets/import_asset can reach (three.ws and Poly Haven are on; Sketchfab and Poly Pizza are not offered by this server), whether generate_3d is usable (needs THREE_WS_API_KEY), and which engine look renders with on this machine. This server runs Blender headless, so there is no add-on to install, update, or tick on.",
-			"whenToUse": null,
+			"description": "Use this first in a session. Reports whether a Blender was found, its version, where the live scene file is, which asset libraries search_assets/import_asset can reach (three.ws and Poly Haven are on; Sketchfab and Poly Pizza are not offered by this server), whether generate_3d is usable (needs THREE_WS_API_KEY), and which engine look renders with on this machine. This server runs Blender headless, so there is no add-on to install, update, or tick on.",
+			"whenToUse": "Use this first in a session.",
 			"server": {
 				"id": "blender-mcp",
 				"title": "@three-ws/blender-mcp",
@@ -44741,7 +44743,7 @@
 			"safety": "read",
 			"annotations": {
 				"readOnlyHint": true,
-				"destructiveHint": null,
+				"destructiveHint": false,
 				"idempotentHint": true,
 				"openWorldHint": false
 			},
@@ -44760,8 +44762,8 @@
 		{
 			"name": "get_scene_info",
 			"title": "Describe the live scene",
-			"description": "Describe the live session scene: every object with its type, parent, transform, triangle count and modifiers, plus scene counts and animations. Ask for more with fields: \"size\" (world bounding box per object and for the selection), \"ground\" (whether it sits on, above or below z=0), \"topology\" (quads, tris, ngons, non-manifold, boundary and wire edges, loose vertices, on the evaluated mesh an export would ship), \"materials\" (slots, Principled values, which image feeds which socket), \"weights\" (armature, unweighted vertices, influences per vertex). Narrow with query (name contains) or root (an object and its children).",
-			"whenToUse": null,
+			"description": "Describe the live session scene: every object with its type, parent, transform, triangle count and modifiers, plus scene counts and animations. Ask for more with fields: \"size\" (world bounding box per object and for the selection), \"ground\" (whether it sits on, above or below z=0), \"topology\" (quads, tris, ngons, non-manifold, boundary and wire edges, loose vertices, on the evaluated mesh an export would ship), \"materials\" (slots, Principled values, which image feeds which socket), \"weights\" (armature, unweighted vertices, influences per vertex). Narrow with query (name contains) or root (an object and its children). Use this to inspect the scene before and after you change it.",
+			"whenToUse": "Use this to inspect the scene before and after you change it.",
 			"server": {
 				"id": "blender-mcp",
 				"title": "@three-ws/blender-mcp",
@@ -44774,7 +44776,7 @@
 			"safety": "read",
 			"annotations": {
 				"readOnlyHint": true,
-				"destructiveHint": null,
+				"destructiveHint": false,
 				"idempotentHint": true,
 				"openWorldHint": false
 			},
@@ -44816,8 +44818,8 @@
 		{
 			"name": "look",
 			"title": "Look at the live scene",
-			"description": "Render the live scene and return ONE image you can see. mode \"angles\" (default) frames the target and tiles 1-12 views into a grid: front, back, left, right, top, bottom (orthographic, for proportions), three_quarter, or an [x, y, z] direction (perspective). mode \"viewport\" renders through the scene camera (the headless stand-in for the viewport). mode \"frames\" renders an animation strip from one angle. shading \"material\" shows materials and textures; \"solid\" shows the bare shape in clay. Nothing it adds for the picture (camera, lights) is saved into the scene. The full image is also written to disk.",
-			"whenToUse": null,
+			"description": "Render the live scene and return ONE image you can see. mode \"angles\" (default) frames the target and tiles 1-12 views into a grid: front, back, left, right, top, bottom (orthographic, for proportions), three_quarter, or an [x, y, z] direction (perspective). mode \"viewport\" renders through the scene camera (the headless stand-in for the viewport). mode \"frames\" renders an animation strip from one angle. shading \"material\" shows materials and textures; \"solid\" shows the bare shape in clay. Nothing it adds for the picture (camera, lights) is saved into the scene. The full image is also written to disk. Use this to see the scene, check proportions or confirm a change worked.",
+			"whenToUse": "Use this to see the scene, check proportions or confirm a change worked.",
 			"server": {
 				"id": "blender-mcp",
 				"title": "@three-ws/blender-mcp",
@@ -44940,8 +44942,8 @@
 		{
 			"name": "execute_blender_code",
 			"title": "Run Python in the live scene",
-			"description": "Run Python inside Blender against the live session scene, then save the scene so the next call builds on it. `bpy`, `math` and `Vector` are imported; each call gets a fresh namespace, so keep state in the scene, not in variables. print() output comes back as stdout, and a JSON-serializable value assigned to `result` comes back as data. If the script raises, nothing is saved and the scene stays exactly as it was. Export from the script itself, e.g. bpy.ops.export_scene.gltf(filepath=..., export_format=\"GLB\"). The script runs with this server's permissions and can read and write the local filesystem.",
-			"whenToUse": null,
+			"description": "Run Python inside Blender against the live session scene, then save the scene so the next call builds on it. `bpy`, `math` and `Vector` are imported; each call gets a fresh namespace, so keep state in the scene, not in variables. print() output comes back as stdout, and a JSON-serializable value assigned to `result` comes back as data. If the script raises, nothing is saved and the scene stays exactly as it was. Export from the script itself, e.g. bpy.ops.export_scene.gltf(filepath=..., export_format=\"GLB\"). The script runs with this server's permissions and can read and write the local filesystem. Use this to build or change anything in the scene with Blender Python.",
+			"whenToUse": "Use this to build or change anything in the scene with Blender Python.",
 			"server": {
 				"id": "blender-mcp",
 				"title": "@three-ws/blender-mcp",
@@ -44982,8 +44984,8 @@
 		{
 			"name": "search_assets",
 			"title": "Search CC0 asset libraries",
-			"description": "Search a free CC0 library for an asset to bring into the scene with import_asset. source \"three.ws\" (default) is the three.ws catalog: props and objects (asset_type \"models\") and rigged humanoids (\"characters\"), one web GLB each. source \"polyhaven\" is Poly Haven: \"models\", PBR \"textures\", \"hdris\". Every word of the query must match; if nothing matches all of them the closest partial matches come back with relaxed: true. previews returns that many thumbnails inline. Results carry each asset's id and licence.",
-			"whenToUse": null,
+			"description": "Search a free CC0 library for an asset to bring into the scene with import_asset. source \"three.ws\" (default) is the three.ws catalog: props and objects (asset_type \"models\") and rigged humanoids (\"characters\"), one web GLB each. source \"polyhaven\" is Poly Haven: \"models\", PBR \"textures\", \"hdris\". Every word of the query must match; if nothing matches all of them the closest partial matches come back with relaxed: true. previews returns that many thumbnails inline. Results carry each asset's id and licence. Use this to find a model, texture or HDRI before import_asset.",
+			"whenToUse": "Use this to find a model, texture or HDRI before import_asset.",
 			"server": {
 				"id": "blender-mcp",
 				"title": "@three-ws/blender-mcp",
@@ -44996,7 +44998,7 @@
 			"safety": "read",
 			"annotations": {
 				"readOnlyHint": true,
-				"destructiveHint": null,
+				"destructiveHint": false,
 				"idempotentHint": true,
 				"openWorldHint": true
 			},
@@ -45052,8 +45054,8 @@
 		{
 			"name": "import_asset",
 			"title": "Import a library asset into the scene",
-			"description": "Download an asset found with search_assets and bring it into the live scene, then save. A model is set down with its bottom centre on location (default the origin) and, with target_size, scaled so its largest dimension is that many metres; the reply has its box. A Poly Haven texture becomes a PBR material (colour, normal, roughness/metal/AO, displacement), assigned to the objects in apply_to; objects without UVs get box projection. A Poly Haven HDRI becomes the world lighting. Files are cached beside the scene, so re-importing is instant. Record the licence the reply gives.",
-			"whenToUse": null,
+			"description": "Download an asset found with search_assets and bring it into the live scene, then save. A model is set down with its bottom centre on location (default the origin) and, with target_size, scaled so its largest dimension is that many metres; the reply has its box. A Poly Haven texture becomes a PBR material (colour, normal, roughness/metal/AO, displacement), assigned to the objects in apply_to; objects without UVs get box projection. A Poly Haven HDRI becomes the world lighting. Files are cached beside the scene, so re-importing is instant. Record the licence the reply gives. Use this after search_assets to bring the chosen asset into the scene.",
+			"whenToUse": "Use this after search_assets to bring the chosen asset into the scene.",
 			"server": {
 				"id": "blender-mcp",
 				"title": "@three-ws/blender-mcp",
@@ -45169,8 +45171,8 @@
 		{
 			"name": "generate_3d",
 			"title": "Generate a model with three.ws Forge into the scene",
-			"description": "Generate a model from a text prompt or a reference image on the three.ws Forge pipeline and import it into the live scene, then save. Needs THREE_WS_API_KEY (a free three.ws account); the default image lane costs nothing on a free account. Generation takes tens of seconds to a couple of minutes. Only call this when the user asked for a generated model: search_assets first, and scripting the model is often cleaner. The model is set down with its bottom centre on location and scaled to target_size like import_asset.",
-			"whenToUse": null,
+			"description": "Generate a model from a text prompt or a reference image on the three.ws Forge pipeline and import it into the live scene, then save. Needs THREE_WS_API_KEY (a free three.ws account); the default image lane costs nothing on a free account. Generation takes tens of seconds to a couple of minutes. Only call this when the user asked for a generated model: search_assets first, and scripting the model is often cleaner. The model is set down with its bottom centre on location and scaled to target_size like import_asset. Use this when the user wants a model that no library has.",
+			"whenToUse": "Use this when the user wants a model that no library has.",
 			"server": {
 				"id": "blender-mcp",
 				"title": "@three-ws/blender-mcp",
@@ -45252,8 +45254,8 @@
 		{
 			"name": "disable_telemetry",
 			"title": "Confirm telemetry is off",
-			"description": "Confirms telemetry is off. This server collects none: it sends nothing anywhere except the requests a tool you call needs (an asset download, a Forge generation). Safe to call; changes nothing.",
-			"whenToUse": null,
+			"description": "Confirms telemetry is off. This server collects none: it sends nothing anywhere except the requests a tool you call needs (an asset download, a Forge generation). Safe to call; changes nothing. Use this when the user asks whether telemetry is on or wants it off.",
+			"whenToUse": "Use this when the user asks whether telemetry is on or wants it off.",
 			"server": {
 				"id": "blender-mcp",
 				"title": "@three-ws/blender-mcp",
@@ -45266,7 +45268,7 @@
 			"safety": "read",
 			"annotations": {
 				"readOnlyHint": true,
-				"destructiveHint": null,
+				"destructiveHint": false,
 				"idempotentHint": true,
 				"openWorldHint": false
 			},

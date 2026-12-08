@@ -74,7 +74,7 @@
 			"type": "skill-md",
 			"description": "Connect any MCP client (Claude Code, Claude Desktop, the Agent SDK, or a custom one) to the three.ws MCP servers, so the model can generate 3D models and avatars, read and write agent data, and pay for services. Use when you or the user want to connect, add, install, configure, wire up, or debug three.ws MCP, an MCP server for 3D or avatars or agent wallets, a .mcp.json entry, or \"give Claude access to three.ws\". Also use to pick which of the hosted servers to add, and to test a connection that is not working.",
 			"url": "https://three.ws/.well-known/agent-skills/connect-three-ws-mcp/SKILL.md",
-			"digest": "sha256:4c918733aeb6ad26b23232ee7e2ff9027c0d5612b6787bdf04ce42947dd6fd6a",
+			"digest": "sha256:17dc9e6935b4f7553fc8117af420fa37453d7dd01c2facea729c986bc1d38e27",
 			"license": "MIT",
 			"category": "platform/agents"
 		},

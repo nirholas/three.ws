@@ -4868,7 +4868,7 @@
 			"tools": 61,
 			"defaultOn": 59,
 			"readOnly": 27,
-			"destructive": 3,
+			"destructive": 2,
 			"resources": 3,
 			"templates": 2,
 			"prompts": 3,
@@ -6426,7 +6426,7 @@
 			"category": "integrations",
 			"safety": "read",
 			"price": 0,
-			"whenToUse": null,
+			"whenToUse": "Use this first to find the twin_id every other twin tool needs.",
 			"page": "https://three.ws/mcp-tools/mcp/twin_list"
 		},
 		{
@@ -6436,7 +6436,7 @@
 			"category": "integrations",
 			"safety": "read",
 			"price": 0,
-			"whenToUse": null,
+			"whenToUse": "Use this to discover which tags a twin can bind before reading them.",
 			"page": "https://three.ws/mcp-tools/mcp/twin_list_tags"
 		},
 		{
@@ -6446,7 +6446,7 @@
 			"category": "integrations",
 			"safety": "read",
 			"price": 0,
-			"whenToUse": null,
+			"whenToUse": "Use this to check what a twin is doing right now.",
 			"page": "https://three.ws/mcp-tools/mcp/twin_read_values"
 		},
 		{
@@ -6456,7 +6456,7 @@
 			"category": "integrations",
 			"safety": "read",
 			"price": 0,
-			"whenToUse": null,
+			"whenToUse": "Use this to see how a tag has trended or to find when it changed.",
 			"page": "https://three.ws/mcp-tools/mcp/twin_tag_history"
 		},
 		{
@@ -6466,7 +6466,7 @@
 			"category": "integrations",
 			"safety": "read",
 			"price": 0,
-			"whenToUse": null,
+			"whenToUse": "Use this when a binding is in alarm, or is expected to be, and the person asks why.",
 			"page": "https://three.ws/mcp-tools/mcp/twin_explain_alarm"
 		},
 		{
@@ -6476,7 +6476,7 @@
 			"category": "integrations",
 			"safety": "write",
 			"price": 0,
-			"whenToUse": null,
+			"whenToUse": "Use this when the person wants a tag set to a new value.",
 			"page": "https://three.ws/mcp-tools/mcp/twin_propose_setpoint"
 		},
 		{
@@ -9424,7 +9424,7 @@
 			"server": "mcp-3d",
 			"title": "Close Agent Gym Episode",
 			"category": "assets",
-			"safety": "irreversible",
+			"safety": "write",
 			"price": 0,
 			"whenToUse": "Use this when an episode is done.",
 			"page": "https://three.ws/mcp-tools/mcp-3d/three_live_gym_close"
@@ -9536,7 +9536,7 @@
 			"category": "assets",
 			"safety": "read",
 			"price": 0,
-			"whenToUse": null,
+			"whenToUse": "Use this first to find the workspace id that search_workspace_assets and get_workspace_asset need.",
 			"page": "https://three.ws/mcp-tools/mcp-3d/list_workspaces"
 		},
 		{
@@ -9546,7 +9546,7 @@
 			"category": "assets",
 			"safety": "read",
 			"price": 0,
-			"whenToUse": null,
+			"whenToUse": "Use this to find an asset in a team library, then get_workspace_asset for a download link.",
 			"page": "https://three.ws/mcp-tools/mcp-3d/search_workspace_assets"
 		},
 		{
@@ -9556,7 +9556,7 @@
 			"category": "assets",
 			"safety": "read",
 			"price": 0,
-			"whenToUse": null,
+			"whenToUse": "Use this to get a download link for a workspace asset, and check license and attribution before using the model.",
 			"page": "https://three.ws/mcp-tools/mcp-3d/get_workspace_asset"
 		},
 		{
@@ -12056,7 +12056,7 @@
 			"category": "utility",
 			"safety": "read",
 			"price": 0,
-			"whenToUse": null,
+			"whenToUse": "Use this first in a session.",
 			"page": "https://three.ws/mcp-tools/blender-mcp/get_addon_status"
 		},
 		{
@@ -12066,7 +12066,7 @@
 			"category": "utility",
 			"safety": "read",
 			"price": 0,
-			"whenToUse": null,
+			"whenToUse": "Use this to inspect the scene before and after you change it.",
 			"page": "https://three.ws/mcp-tools/blender-mcp/get_scene_info"
 		},
 		{
@@ -12076,7 +12076,7 @@
 			"category": "utility",
 			"safety": "write",
 			"price": 0,
-			"whenToUse": null,
+			"whenToUse": "Use this to see the scene, check proportions or confirm a change worked.",
 			"page": "https://three.ws/mcp-tools/blender-mcp/look"
 		},
 		{
@@ -12086,7 +12086,7 @@
 			"category": "utility",
 			"safety": "irreversible",
 			"price": 0,
-			"whenToUse": null,
+			"whenToUse": "Use this to build or change anything in the scene with Blender Python.",
 			"page": "https://three.ws/mcp-tools/blender-mcp/execute_blender_code"
 		},
 		{
@@ -12096,7 +12096,7 @@
 			"category": "utility",
 			"safety": "read",
 			"price": 0,
-			"whenToUse": null,
+			"whenToUse": "Use this to find a model, texture or HDRI before import_asset.",
 			"page": "https://three.ws/mcp-tools/blender-mcp/search_assets"
 		},
 		{
@@ -12106,7 +12106,7 @@
 			"category": "utility",
 			"safety": "write",
 			"price": 0,
-			"whenToUse": null,
+			"whenToUse": "Use this after search_assets to bring the chosen asset into the scene.",
 			"page": "https://three.ws/mcp-tools/blender-mcp/import_asset"
 		},
 		{
@@ -12116,7 +12116,7 @@
 			"category": "utility",
 			"safety": "write",
 			"price": 0,
-			"whenToUse": null,
+			"whenToUse": "Use this when the user wants a model that no library has.",
 			"page": "https://three.ws/mcp-tools/blender-mcp/generate_3d"
 		},
 		{
@@ -12126,7 +12126,7 @@
 			"category": "utility",
 			"safety": "read",
 			"price": 0,
-			"whenToUse": null,
+			"whenToUse": "Use this when the user asks whether telemetry is on or wants it off.",
 			"page": "https://three.ws/mcp-tools/blender-mcp/disable_telemetry"
 		},
 		{
