@@ -33,6 +33,10 @@ const VENDORED = [
 	'test_bake_raster.py',
 	'runai_weights.py',
 	'test_runai_weights.py',
+	// The motion decode shared by model-text2motion and model-kimodo: both
+	// engines must emit the same track names, rotation basis and root convention.
+	'motion_decode.py',
+	'smpl_to_clip.py',
 ];
 
 const WORKERS_DIR = 'workers';

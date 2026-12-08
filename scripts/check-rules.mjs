@@ -131,6 +131,11 @@ const SKIP = [
 	// Upstream's comments are not ours to rewrite; the copies are pinned by
 	// tests/vendored-deps.test.js and tests/vendor-patched-deps.test.js.
 	/^(.+\/)?vendor\/(minimatch|elliptic|deepmerge|bigint-buffer|lodash\.set|faker)\//,
+	// The Kimodo worker's byte-identical copy of the current motion worker's
+	// decode (scripts/check-vendored-workers.mjs pins the bytes). Its prose is
+	// workers/model-text2motion's, a protected Forge lane that is not edited
+	// to fix typography; that original stays scanned whenever it changes.
+	/^workers\/model-kimodo\/smpl_to_clip\.py$/,
 	/\.min\.(js|css)$/,
 	/package-lock\.json$/,
 	/\.(png|jpg|jpeg|gif|webp|glb|gltf|bin|woff2?|ttf|mp4|wasm|ico|svg)$/i,

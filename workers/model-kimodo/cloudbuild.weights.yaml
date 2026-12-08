@@ -1,0 +1,78 @@
+# Stage the pinned Kimodo weight tree (Kimodo-SOMA-SEED-v1.1 plus its LLM2Vec /
+# Llama 3 8B Instruct text encoder) from the Hugging Face Hub into the
+# europe-west4 weights bucket, every byte checked against the Hub's records.
+#
+#   TMPDIR=/home/user/.cache/gcloud-tmp gcloud builds submit \
+#     --config workers/model-kimodo/cloudbuild.weights.yaml \
+#     --project aerial-vehicle-466722-p5 workers/model-kimodo
+#
+# Prerequisite: the Hugging Face account that owns the `hf-token` secret has
+# accepted the Meta Llama 3 Community License at
+# https://huggingface.co/meta-llama/Meta-Llama-3-8B-Instruct (a gated repo).
+# stage_weights.py names that click if the Hub refuses.
+#
+# Re-runs exit early when gs://.../kimodo/REVISION already names the pins in
+# kimodo_weights.py. The worker proves MANIFEST.json at every cold start, so a
+# partial sync can never serve.
+serviceAccount: projects/aerial-vehicle-466722-p5/serviceAccounts/three-ws-build@aerial-vehicle-466722-p5.iam.gserviceaccount.com
+
+substitutions:
+  _WEIGHTS_BUCKET: three-ws-model-weights-euw4
+  _WEIGHTS_PATH: kimodo
+
+availableSecrets:
+  secretManager:
+    - versionName: projects/aerial-vehicle-466722-p5/secrets/hf-token/versions/latest
+      env: HF_TOKEN
+
+steps:
+  - id: check-weights
+    name: python:3.12-slim
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        python3 -c "import kimodo_weights; print(kimodo_weights.STAGED_REVISION)" > /workspace/want-revision
+        cat /workspace/want-revision
+
+  - id: compare-revision
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        if gcloud storage cat "gs://${_WEIGHTS_BUCKET}/${_WEIGHTS_PATH}/REVISION" 2>/dev/null | grep -qxFf /workspace/want-revision; then
+          echo "weights already staged on these pins"
+          touch /workspace/weights-staged
+        fi
+
+  - id: download-and-verify
+    name: python:3.12-slim
+    entrypoint: bash
+    secretEnv: [HF_TOKEN]
+    args:
+      - -ceu
+      - |
+        [ -f /workspace/weights-staged ] && exit 0
+        python3 stage_weights.py --out /workspace/kimodo --mount-root /weights/${_WEIGHTS_PATH}
+
+  - id: upload-weights
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        [ -f /workspace/weights-staged ] && exit 0
+        # REVISION goes last: its presence is what marks the tree complete.
+        mv /workspace/kimodo/REVISION /workspace/REVISION
+        gcloud storage rsync --recursive --delete-unmatched-destination-objects \
+          --exclude='^REVISION$' /workspace/kimodo "gs://${_WEIGHTS_BUCKET}/${_WEIGHTS_PATH}"
+        gcloud storage cp /workspace/REVISION "gs://${_WEIGHTS_BUCKET}/${_WEIGHTS_PATH}/REVISION"
+
+options:
+  machineType: E2_HIGHCPU_8
+  # ~17.4 GB of weights staged on the build disk before the sync.
+  diskSizeGb: 100
+  logging: CLOUD_LOGGING_ONLY
+
+timeout: 3600s
