@@ -9,7 +9,9 @@ import { runSessionJob } from '../../lib/session.js';
 import { generateModel, slug } from '../forge-import.js';
 import { ASSET_DIR } from '../../config.js';
 
-const vec3 = z.tuple([z.number(), z.number(), z.number()]);
+// Three numbers as a fixed-length array, not z.tuple: a tuple serializes to a
+// draft-07 `items` array, which xAI refuses (HTTP 400) for every tool on the server.
+const vec3 = z.array(z.number()).length(3);
 
 export const def = {
 	name: 'generate_3d',

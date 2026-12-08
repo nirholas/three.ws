@@ -11,7 +11,9 @@ import { resolveOutput } from '../../lib/paths.js';
 import { INLINE_IMAGE_MAX_BYTES, WORKDIR } from '../../config.js';
 
 const VIEW_NAMES = ['front', 'back', 'left', 'right', 'top', 'bottom', 'three_quarter'];
-const view = z.union([z.enum(VIEW_NAMES), z.tuple([z.number(), z.number(), z.number()])]);
+// A direction is three numbers as a fixed-length array, not z.tuple: a tuple
+// serializes to a draft-07 `items` array, which xAI refuses (HTTP 400).
+const view = z.union([z.enum(VIEW_NAMES), z.array(z.number()).length(3)]);
 
 export const def = {
 	name: 'look',
