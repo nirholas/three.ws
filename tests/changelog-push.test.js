@@ -11,10 +11,12 @@ import {
 	backfillHash,
 	backfillProvenance,
 	loadXBackfill,
+	loadXPriority,
 	planXTick,
 	publishXPost,
 	xLaneConfig,
 	xFilterReason,
+	xPriority,
 	loadXFilter,
 	pushTelegramLane,
 	pushXLane,
@@ -89,12 +91,12 @@ describe('formatTelegramMessage', () => {
 });
 
 describe('formatXPost', () => {
-	it('is the Telegram announcement in plain text, with the permalink as the last URL', () => {
+	it('is the Telegram announcement in plain text without the Update: lead, with the permalink as the last URL', () => {
 		const e = entry({ date: '2026-12-07', title: 'A motion with Loop off can be played again', summary: 'It stops on its last frame.', tags: ['fix'] });
 		const t = formatXPost(e, { count: 6, compareUrl: 'https://github.com/nirholas/three.ws/compare/aaa...bbb' });
 		expect(t).toBe(
 			[
-				'Update: A motion with Loop off can be played again',
+				'A motion with Loop off can be played again',
 				'',
 				'It stops on its last frame.',
 				'',
@@ -116,7 +118,7 @@ describe('formatXPost', () => {
 describe('formatXPostCompact', () => {
 	it('keeps the full title and trims a long summary to 280 as X counts it', () => {
 		const t = formatXPostCompact(entry({ summary: 'word '.repeat(200).trim() }));
-		expect(t.startsWith('Update: A test release\n\n')).toBe(true);
+		expect(t.startsWith('A test release\n\n')).toBe(true);
 		expect(xLength(t)).toBeLessThanOrEqual(280);
 		expect(t).toContain('…');
 		expect(t).toMatch(/https:\/\/three\.ws\/changelog\/\S+$/);
@@ -152,28 +154,84 @@ describe('backfill snapshot', () => {
 	});
 });
 
+describe('xPriority', () => {
+	const priority = loadXPriority();
+	const plain = { tags: [], summary: 'Nothing special.' };
+
+	it('ships ranking rules that all compile and carry a reason', () => {
+		expect(priority.rules.length).toBeGreaterThan(3);
+		expect(priority.linkBonus).toBeGreaterThan(0);
+	});
+
+	it('scores a title match in full, a summary-only match at half, and a repair note as a penalty', () => {
+		const inTitle = xPriority({ ...plain, title: 'Holding $THREE unlocks private worlds' }, priority);
+		const inSummary = xPriority({ ...plain, title: 'Private worlds', summary: 'Holding $THREE unlocks them.' }, priority);
+		expect(inTitle).toBe(2 * inSummary);
+		expect(xPriority({ ...plain, title: 'Private worlds' }, priority)).toBe(0);
+		expect(xPriority({ ...plain, title: 'Private worlds open again' }, priority)).toBeLessThan(0);
+		expect(xPriority({ ...plain, title: 'Fixed private worlds' }, priority)).toBeLessThan(0);
+	});
+
+	it('adds the tag weights and the link bonus for a real page, not the changelog itself', () => {
+		const base = { title: 'Private worlds', summary: 'x', tags: ['feature'] };
+		const tagged = xPriority(base, priority);
+		expect(tagged).toBe(priority.tags.feature.weight);
+		expect(xPriority({ ...base, link: '/worlds' }, priority)).toBe(tagged + priority.linkBonus);
+		expect(xPriority({ ...base, link: '/changelog' }, priority)).toBe(tagged);
+	});
+
+	it('ranks a reason to hold or spend $THREE over trading tools, and trading tools over plain work', () => {
+		const hold = xPriority({ title: 'Your $THREE holder tier now shows across the site', summary: 'x', tags: ['feature'] }, priority);
+		const trade = xPriority({ title: 'Set a per-trade cap for your autopilot', summary: 'x', tags: ['feature'] }, priority);
+		const plainWork = xPriority({ title: 'Forge downloads open in Blender', summary: 'x', tags: ['feature'] }, priority);
+		expect(hold).toBeGreaterThan(trade);
+		expect(trade).toBeGreaterThan(plainWork);
+	});
+});
+
 describe('planXTick', () => {
 	const now = Date.parse('2026-12-08T12:00:00Z');
 	const cfg = { dailyCap: 15, backfillDaily: 5, liveDaily: 10 };
 	const filter = loadXFilter();
+	const priority = loadXPriority();
 	const old = (title, date = '2026-07-01', over = {}) => ({ date, title, summary: 'Old work.', tags: ['fix'], ...over });
 	const fresh = (title, over = {}) => ({ date: '2026-12-08', title, summary: 'New work.', tags: ['fix'], ...over });
 	const snapshotOf = (...entries) => ({ through: '2026-12-02', entries: new Map(entries.map((e) => [backfillHash(e), 0])) });
 
-	it('posts live fixes newest-first and backfills only what Telegram carried, oldest first', () => {
+	it('backfills only what Telegram carried, and breaks equal scores newest first', () => {
 		const posted1 = old('first on telegram', '2026-06-01');
 		const posted2 = old('second on telegram', '2026-07-01');
 		const neverOnTelegram = old('never announced', '2026-05-01');
 		const feed = { entries: [fresh('c'), fresh('b'), fresh('a'), fresh('z'), posted2, neverOnTelegram, posted1] };
-		const plan = planXTick({ feed, state: {}, cfg, filter, backfill: snapshotOf(posted1, posted2), now });
-		expect(plan.live.map((e) => e.title)).toEqual(['a', 'b', 'c']);
-		expect(plan.backfill.map((e) => e.title)).toEqual(['first on telegram']);
+		const plan = planXTick({ feed, state: {}, cfg, filter, backfill: snapshotOf(posted1, posted2), priority, now });
+		expect(plan.live.map((e) => e.title)).toEqual(['c', 'b', 'a']);
+		expect(plan.backfill.map((e) => e.title)).toEqual(['second on telegram']);
 		expect(plan.backlog).toEqual({ live: 4, backfill: 2 });
+	});
+
+	it('posts the highest $THREE score first in both shares, whatever the date', () => {
+		const oldHolder = old('Holding $THREE now unlocks a premium feature', '2026-06-18', { tags: ['feature'] });
+		const oldTrading = old('Traders can price the latency of their calls', '2026-09-03', { tags: ['feature'] });
+		const newerPlain = old('Docs pages load faster', '2026-11-20', { tags: ['improvement'] });
+		const feed = {
+			entries: [
+				fresh('A crash on the settings page no longer happens'),
+				fresh('A launchpad where every coin is bought with $THREE', { tags: ['feature'] }),
+				newerPlain,
+				oldTrading,
+				oldHolder,
+			],
+		};
+		const backfill = snapshotOf(oldHolder, oldTrading, newerPlain);
+		const plan = planXTick({ feed, state: {}, cfg: { ...cfg, liveDaily: 1 }, filter, backfill, priority, now });
+		expect(plan.live.map((e) => e.title)).toEqual(['A launchpad where every coin is bought with $THREE']);
+		expect(plan.backfillQueue.map((e) => e.title)).toEqual([oldHolder.title, oldTrading.title, newerPlain.title]);
+		expect(plan.backfill).toEqual([oldHolder]);
 	});
 
 	it('treats everything from `through` on as Telegram-posted, and ages skipped live entries into the backfill', () => {
 		const workerEra = old('worker posted this', '2026-12-03');
-		const plan = planXTick({ feed: { entries: [workerEra] }, state: {}, cfg, filter, backfill: snapshotOf(), now });
+		const plan = planXTick({ feed: { entries: [workerEra] }, state: {}, cfg, filter, backfill: snapshotOf(), priority, now });
 		expect(plan.backfill.map((e) => e.title)).toEqual(['worker posted this']);
 	});
 
@@ -188,7 +246,7 @@ describe('planXTick', () => {
 				done,
 			],
 		};
-		const plan = planXTick({ feed, state: { done: [backfillHash(done)] }, cfg, filter, backfill: snapshotOf(done), now });
+		const plan = planXTick({ feed, state: { done: [backfillHash(done)] }, cfg, filter, backfill: snapshotOf(done), priority, now });
 		expect(plan.live).toEqual([]);
 		expect(plan.backfill).toEqual([]);
 	});
@@ -198,17 +256,17 @@ describe('planXTick', () => {
 		const backfill = snapshotOf(feed.entries[1]);
 		const hourAgo = now - 3_600_000;
 		// A backfill post an hour ago: the next is not due for 24h/5.
-		let plan = planXTick({ feed, state: { recent: [hourAgo], backfillRecent: [hourAgo], lastBackfillAt: hourAgo }, cfg, filter, backfill, now });
+		let plan = planXTick({ feed, state: { recent: [hourAgo], backfillRecent: [hourAgo], lastBackfillAt: hourAgo }, cfg, filter, backfill, priority, now });
 		expect(plan.backfill).toEqual([]);
 		expect(plan.live.map((e) => e.title)).toEqual(['live one']);
 		// Ten live posts in 24h: live is full, backfill still gets its share.
 		const tenLive = Array.from({ length: 10 }, (_, i) => now - (i + 1) * 60_000);
-		plan = planXTick({ feed, state: { recent: tenLive }, cfg, filter, backfill, now });
+		plan = planXTick({ feed, state: { recent: tenLive }, cfg, filter, backfill, priority, now });
 		expect(plan.live).toEqual([]);
 		expect(plan.backfill.map((e) => e.title)).toEqual(['history']);
 		// The whole cap spent: nothing at all.
 		const full = Array.from({ length: 15 }, (_, i) => now - (i + 1) * 60_000);
-		plan = planXTick({ feed, state: { recent: full, backfillRecent: full.slice(0, 5) }, cfg, filter, backfill, now });
+		plan = planXTick({ feed, state: { recent: full, backfillRecent: full.slice(0, 5) }, cfg, filter, backfill, priority, now });
 		expect(plan.live).toEqual([]);
 		expect(plan.backfill).toEqual([]);
 	});

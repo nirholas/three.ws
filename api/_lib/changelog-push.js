@@ -21,9 +21,11 @@
 // data/changelog-telegram-state.json (baked into the image) so the cron
 // continues where the manual script left off, and it never posts an entry
 // older than CUTOFF_DAYS, so a reset cannot flood the channel with backlog.
-// The X lane posts the same "Update:" announcement Telegram carries, and works
-// through older Telegram-posted entries at a fixed daily share (see the X lane
-// section below), so its backlog is metered, never flooded.
+// The X lane posts the Telegram announcement without its "Update:" lead, picks
+// the entries most likely to bring $THREE buyers first
+// (data/changelog-x-priority.json), and works through older Telegram-posted
+// entries at a fixed daily share (see the X lane section below), so its backlog
+// is metered, never flooded.
 //
 // The Telegram lane's selection, format and run loop live in
 // changelog-telegram-core.js, which the free Cloudflare Worker in
@@ -152,15 +154,20 @@ export async function pushTelegramLane(feed) {
 
 // --- X lane ------------------------------------------------------------------
 
-// The X lane posts each release as its own post, in the same "Update:" format
-// the community Telegram channel carries (title, summary, the commits behind
-// it, the permalink, date and tags). It replaced the single reply thread on
-// 2026-12-08: replies under one anchor never showed on the profile.
+// The X lane posts each release as its own post, in the format the community
+// Telegram channel carries minus its "Update:" lead (title, summary, the
+// commits behind it, the permalink, date and tags). It replaced the single
+// reply thread on 2026-12-08: replies under one anchor never showed on the
+// profile.
+//
+// Both shares go highest $THREE score first (xPriority over
+// data/changelog-x-priority.json: entries that give a reason to hold or spend
+// the coin, then trading and launch tools, then the rest; ties newest first).
 //
 // Two shares of one daily budget:
-//   live       entries from the last CUTOFF_DAYS, newest first
+//   live       entries from the last CUTOFF_DAYS
 //   backfill   older entries that went out on Telegram but never as an X post,
-//              oldest first, one at a time, spread evenly over the day. The
+//              one at a time, spread evenly over the day. The
 //              set comes from data/changelog-x-backfill.json (entries before
 //              its `through` date) plus every entry from `through` on, which
 //              the Cloudflare Worker posts to Telegram without exception. A
@@ -233,6 +240,35 @@ export function backfillProvenance(value) {
 	return { count, compareUrl };
 }
 
+/** The ranking rules (data/changelog-x-priority.json), regexes compiled once. */
+export function loadXPriority() {
+	const raw = loadRepoState('changelog-x-priority.json') || {};
+	return {
+		tags: raw.tags || {},
+		linkBonus: raw.linkBonus?.weight || 0,
+		rules: (raw.rules || []).map((r) => ({ re: new RegExp(r.pattern, 'i'), weight: r.weight })),
+	};
+}
+
+/**
+ * How likely an entry is to bring $THREE buyers, from the ranking rules: tag
+ * weights, plus each rule in full on a title match and half on a summary-only
+ * match (a penalty always counts in full), plus the link bonus for an entry
+ * that links a real page.
+ * @param {object} e changelog entry
+ * @param {ReturnType<typeof loadXPriority>} priority
+ */
+export function xPriority(e, priority) {
+	let score = 0;
+	for (const t of new Set(e.tags || [])) score += priority.tags[t]?.weight || 0;
+	for (const { re, weight } of priority.rules) {
+		if (re.test(e.title || '')) score += weight;
+		else if (re.test(e.summary || '')) score += weight < 0 ? weight : weight / 2;
+	}
+	if (e.link && e.link !== '/changelog' && !e.link.startsWith('/changelog/')) score += priority.linkBonus;
+	return score;
+}
+
 // X counts every URL as 23 chars (t.co wrapping) and each astral codepoint as 2.
 const URL_WEIGHT = 23;
 export const weightedLength = (s) => [...s].reduce((n, ch) => n + (ch.codePointAt(0) > 0xffff ? 2 : 1), 0);
@@ -242,7 +278,8 @@ export const xLength = (s) => weightedLength(String(s).replace(/https?:\/\/\S+/g
 const detailUrlFor = (e) => `https://three.ws/changelog/${slugify(e.title, e.date)}`;
 
 /**
- * The Telegram announcement as an X post: same lines, plain text. The
+ * The Telegram announcement as an X post: same lines, plain text, without the
+ * "Update:" lead (the title stands on its own on a profile). The
  * permalink is the last URL, so X builds the link card from the three.ws page.
  * @param {object} e changelog entry
  * @param {{count: number, compareUrl: string}|null} [provenance]
@@ -253,7 +290,7 @@ export function formatXPost(e, provenance = null) {
 		provenance && provenance.count > 0
 			? ['', `shipped in ${provenance.count} commit${provenance.count === 1 ? '' : 's'}: ${provenance.compareUrl}`]
 			: [];
-	return [`Update: ${e.title}`, '', e.summary, ...shipped, '', `${detailUrlFor(e)} · ${e.date}${hashtags ? ` · ${hashtags}` : ''}`].join('\n');
+	return [e.title, '', e.summary, ...shipped, '', `${detailUrlFor(e)} · ${e.date}${hashtags ? ` · ${hashtags}` : ''}`].join('\n');
 }
 
 /**
@@ -263,7 +300,7 @@ export function formatXPost(e, provenance = null) {
 export function formatXPostCompact(e) {
 	const suffix = `\n\n${detailUrlFor(e)}`;
 	const budget = 280 - (2 + URL_WEIGHT);
-	const titlePart = `Update: ${e.title}\n\n`;
+	const titlePart = `${e.title}\n\n`;
 	let body = `${titlePart}${e.summary}`;
 	if (weightedLength(body) > budget) {
 		const summaryBudget = budget - weightedLength(titlePart) - 1; // 1 for the ellipsis
@@ -328,10 +365,11 @@ export function xLaneConfig(env = process.env) {
  *   cfg: {dailyCap: number, backfillDaily: number, liveDaily: number},
  *   filter: object,
  *   backfill: {through: string, entries: Map<string, string|0>},
+ *   priority: ReturnType<typeof loadXPriority>,
  *   now?: number,
  * }} p
  */
-export function planXTick({ feed, state, cfg, filter, backfill, now = Date.now() }) {
+export function planXTick({ feed, state, cfg, filter, backfill, priority, now = Date.now() }) {
 	const done = new Set(state.done || []);
 	const recent = (state.recent || []).filter((t) => now - t < DAY_MS);
 	const backfillRecent = (state.backfillRecent || []).filter((t) => now - t < DAY_MS);
@@ -349,12 +387,13 @@ export function planXTick({ feed, state, cfg, filter, backfill, now = Date.now()
 		// everything after it (the Worker posts every non-launch entry).
 		if (e.date < backfill.through && !backfill.entries.has(h)) return;
 		if (xFilterReason(e, filter, { requireTags: false })) return;
-		(e.date >= cutoff ? live : old).push({ e, index });
+		(e.date >= cutoff ? live : old).push({ e, index, score: xPriority(e, priority) });
 	});
-	// The feed is newest first, so a higher index is older on the same date.
-	const chronological = (a, b) => (a.e.date < b.e.date ? -1 : a.e.date > b.e.date ? 1 : b.index - a.index);
-	live.sort(chronological);
-	old.sort(chronological);
+	// Highest $THREE score first; ties go to the newest entry (the feed is newest
+	// first, so a lower index is newer on the same date).
+	const ranked = (a, b) => b.score - a.score || (a.e.date > b.e.date ? -1 : a.e.date < b.e.date ? 1 : a.index - b.index);
+	live.sort(ranked);
+	old.sort(ranked);
 
 	const total = cfg.dailyCap - recent.length;
 	const liveUsed = Math.max(0, recent.length - backfillRecent.length);
@@ -367,8 +406,9 @@ export function planXTick({ feed, state, cfg, filter, backfill, now = Date.now()
 		cfg.backfillDaily - backfillRecent.length > 0 && backfillDue && total - Math.min(liveRoom, live.length) > 0 ? 1 : 0;
 
 	return {
-		live: (liveRoom > 0 ? live.slice(-liveRoom) : []).map((x) => x.e),
+		live: live.slice(0, liveRoom).map((x) => x.e),
 		backfill: old.slice(0, backfillRoom).map((x) => x.e),
+		backfillQueue: old.map((x) => x.e),
 		backlog: { live: live.length, backfill: old.length },
 		budget: { used24h: recent.length, backfill24h: backfillRecent.length, dailyCap: cfg.dailyCap, backfillDaily: cfg.backfillDaily },
 	};
@@ -424,7 +464,14 @@ export async function pushXLane(feed) {
 
 	const cfg = xLaneConfig();
 	const backfill = loadXBackfill();
-	const plan = planXTick({ feed, state: { done: [...done], recent, backfillRecent, lastBackfillAt }, cfg, filter: loadXFilter(), backfill });
+	const plan = planXTick({
+		feed,
+		state: { done: [...done], recent, backfillRecent, lastBackfillAt },
+		cfg,
+		filter: loadXFilter(),
+		backfill,
+		priority: loadXPriority(),
+	});
 	const report = { posted: 0, backfilled: 0, backlog: plan.backlog };
 	if (plan.live.length === 0 && plan.backfill.length === 0) {
 		await saveState(); // persist the pruned 24h windows

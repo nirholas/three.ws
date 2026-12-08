@@ -10,7 +10,8 @@
 //
 // Two lanes, independent of each other:
 //   Telegram gets every entry.
-//   X gets the same "Update:" announcement as its own post, for every entry
+//   X gets the same announcement (minus the "Update:" lead) as its own post,
+//     highest $THREE score first (data/changelog-x-priority.json), for every entry
 //     that passes data/changelog-x-filter.json (nothing about wallets, funds,
 //     payment internals, keys, outages, security or other coins), under a daily
 //     cap, plus a metered backfill of older entries Telegram carried. X was

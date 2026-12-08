@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Snapshot which changelog entries went out on the community Telegram channel,
-// so the X lane can backfill exactly those, in the same "Update:" format.
+// so the X lane can backfill exactly those, in the Telegram format.
 //
 // Writes data/changelog-x-backfill.json, read by api/_lib/changelog-push.js
 // (pushXLane, backfill share). Each Telegram-posted entry is stored under a

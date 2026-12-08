@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Preview what the automatic X changelog lane will post. Sends nothing.
+// Preview what the automatic X changelog lane will post, and in what order
+// (highest $THREE score first, data/changelog-x-priority.json). Sends nothing.
 //
 // Posting is done only by /api/cron/changelog-push (api/_lib/changelog-push.js,
 // pushXLane), which keeps its record in Postgres, so a second poster here could
@@ -9,6 +10,7 @@
 // Usage:
 //   node scripts/changelog-x.mjs                 # the next tick, plus the backlog
 //   node scripts/changelog-x.mjs --backfill=10   # the next 10 backfill posts, as posted
+//   node scripts/changelog-x.mjs --rank=40       # the backfill order as one line each, with scores
 //   DATABASE_URL=... node scripts/changelog-x.mjs   # against production state
 //
 // Reads public/changelog.json (run `npm run build:pages` first if it is stale).
@@ -22,15 +24,19 @@ import {
 	formatXPost,
 	loadXBackfill,
 	loadXFilter,
+	loadXPriority,
 	planXTick,
 	xLaneConfig,
 	xLength,
+	xPriority,
 } from '../api/_lib/changelog-push.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 process.chdir(root);
 const backfillArg = process.argv.find((a) => a.startsWith('--backfill='));
 const backfillCount = backfillArg ? Math.max(1, Number(backfillArg.split('=')[1]) || 1) : 0;
+const rankArg = process.argv.find((a) => a.startsWith('--rank='));
+const rankCount = rankArg ? Math.max(1, Number(rankArg.split('=')[1]) || 1) : 0;
 
 const feed = JSON.parse(readFileSync(resolve(root, 'public/changelog.json'), 'utf8'));
 
@@ -48,16 +54,34 @@ if (process.env.DATABASE_URL) {
 const cfg = xLaneConfig();
 const filter = loadXFilter();
 const backfill = loadXBackfill();
+const priority = loadXPriority();
 const show = (label, e, provenance) => {
 	const text = formatXPost(e, provenance);
-	console.log(`\n--- ${label} · ${xLength(text)} chars as X counts them ---\n${text}`);
+	console.log(`\n--- ${label} · score ${xPriority(e, priority)} · ${xLength(text)} chars as X counts them ---\n${text}`);
 };
+
+if (rankCount) {
+	// The whole queue in posting order: the planner with room for every entry.
+	const plan = planXTick({
+		feed,
+		state: { done: state.done || [] },
+		cfg: { dailyCap: Infinity, backfillDaily: Infinity, liveDaily: 0 },
+		filter,
+		backfill,
+		priority,
+	});
+	console.log(`backfill queue: ${plan.backlog.backfill}`);
+	for (const e of plan.backfillQueue.slice(0, rankCount)) {
+		console.log(`${String(xPriority(e, priority)).padStart(6)}  ${e.date}  ${e.title}`);
+	}
+	process.exit(0);
+}
 
 if (backfillCount) {
 	// Walk the backfill as successive ticks would, ignoring the daily spacing.
 	const done = [...(state.done || [])];
 	for (let i = 0; i < backfillCount; i++) {
-		const plan = planXTick({ feed, state: { done }, cfg: { ...cfg, liveDaily: 0 }, filter, backfill });
+		const plan = planXTick({ feed, state: { done }, cfg: { ...cfg, liveDaily: 0 }, filter, backfill, priority });
 		const e = plan.backfill[0];
 		if (!e) break;
 		show(`backfill ${i + 1} of ${plan.backlog.backfill}`, e, backfillProvenance(backfill.entries.get(backfillHash(e))));
@@ -66,7 +90,7 @@ if (backfillCount) {
 	process.exit(0);
 }
 
-const plan = planXTick({ feed, state, cfg, filter, backfill });
+const plan = planXTick({ feed, state, cfg, filter, backfill, priority });
 console.log(`budget: ${plan.budget.used24h}/${cfg.dailyCap} posts in the last 24h (${plan.budget.backfill24h}/${cfg.backfillDaily} backfill)`);
 console.log(`backlog: ${plan.backlog.live} live, ${plan.backlog.backfill} backfill`);
 console.log(`at ${cfg.backfillDaily}/day the backfill takes ${cfg.backfillDaily ? Math.ceil(plan.backlog.backfill / cfg.backfillDaily) : 'infinite'} days`);

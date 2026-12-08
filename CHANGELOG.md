@@ -6,7 +6,7 @@ Public history for [three.ws](https://three.ws), newest first. New pages come fr
 
 ## 2026-12-08
 
-- **Every release gets its own post on X, written the way the Telegram channel writes it**: Release notes on X used to go out as short replies under one pinned post, trimmed to fit, so they never showed on the profile. Each release is now its own post with the same text the Telegram channel carries: the full summary, a link to the commits behind it, the changelog page and its tags. Older releases that went out on Telegram follow at a few a day, oldest first, so the history fills in on X without crowding the timeline. (`/changelog`) `[improvement]`
+- **Every release gets its own post on X, written the way the Telegram channel writes it**: Release notes on X used to go out as short replies under one pinned post, trimmed to fit, so they never showed on the profile. Each release is now its own post with the same text the Telegram channel carries: the full summary, a link to the commits behind it, the changelog page and its tags. The releases that give people a reason to hold or spend $THREE go first (holder tiers and perks, paying in $THREE, the $THREE page), then trading and launch tools, then the rest. Older releases that went out on Telegram follow at a few a day in that same order, so the history fills in on X without crowding the timeline. (`/changelog`) `[improvement]`
 
 ## 2026-12-07
 

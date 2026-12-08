@@ -1,0 +1,46 @@
+{
+	"$comment": "Which changelog entries the X lane (api/_lib/changelog-push.js, planXTick) posts first, ranked by how likely each one is to bring buyers and holders to $THREE. Platform revenue does not buy $THREE back (api/_lib/launch-economics.js), so demand comes from people who want to hold or spend the coin: an entry that gives a reason to do that ranks first, then trading and launch tools (traders are the readers most likely to buy), then everything else. Score = the tag weight of each tag + every matching rule's weight, full when the rule matches the title and half when only the summary does (negative weights always count in full) + linkBonus for an entry that links a real page. Ties go to the newest entry. Every weight records why, so changing one is a decision, not a guess. Preview the order with `npm run changelog:x:preview -- --backfill=20`.",
+	"tags": {
+		"feature": { "weight": 20, "reason": "Something new to try is the strongest reason to visit." },
+		"sdk": { "weight": 10, "reason": "Builders bring their own users." },
+		"improvement": { "weight": 8, "reason": "A better version of something people already use." }
+	},
+	"linkBonus": { "weight": 5, "reason": "A post that lands on the feature's own page turns a reader into a visitor." },
+	"rules": [
+		{
+			"pattern": "\\$THREE\\b|\\bTHREE (token|coin)\\b",
+			"weight": 50,
+			"reason": "Names the coin, so every reader sees $THREE next to a reason to use the platform."
+		},
+		{
+			"pattern": "\\bhold(s|ing)? \\$?THREE\\b|\\$?THREE holders?\\b|\\bholders?[- ]only\\b|\\bhold gate\\b|\\btoken[- ]gated\\b|\\b(bronze|silver|gold|platinum|diamond) (holders?|tier)\\b",
+			"weight": 40,
+			"reason": "Holding the coin unlocks something, which is a direct reason to buy and keep it."
+		},
+		{
+			"pattern": "\\bpay(s|ing)? (with|in) \\$?THREE\\b|\\bin \\$THREE\\b|\\bbuy(s|ing)? \\$?THREE\\b|\\$THREE (price|chart|page|buy)\\b",
+			"weight": 35,
+			"reason": "Spending or buying the coin on three.ws is volume by definition."
+		},
+		{
+			"pattern": "\\blaunch(es|ed|ing)? (a |an |your |their )?(own )?(coin|token)s?\\b|\\b(coin|token) launch(es|er)?\\b|\\blaunchpad\\b|\\bone-click buy\\b",
+			"weight": 20,
+			"reason": "Coin launching on three.ws brings the traders most likely to buy $THREE."
+		},
+		{
+			"pattern": "\\btrad(e|es|ing|er|ers)\\b|\\bswaps?\\b|\\bmarket ?cap\\b|\\bwhales?\\b|\\bdue diligence\\b",
+			"weight": 15,
+			"reason": "Trading tools put the platform in front of people who already buy coins."
+		},
+		{
+			"pattern": "\\bagents?\\b",
+			"weight": 5,
+			"reason": "Agents are the product the coin is attached to."
+		},
+		{
+			"pattern": "\\bagain\\b|\\bno longer (fail|break|crash|hang)|^fix(ed|es)?\\b",
+			"weight": -10,
+			"reason": "A repair note reads as an admission; a feature that works sells better than one that works again."
+		}
+	]
+}
