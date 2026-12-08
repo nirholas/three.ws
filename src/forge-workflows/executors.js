@@ -578,7 +578,9 @@ export const EXECUTORS = {
 
 	async gameready({ params, inputs, signal, progress }) {
 		const meshUrl = await publicMeshUrl(inputs.mesh, { signal, progress });
-		const body = { mesh_url: meshUrl, topology: params.topology, poly_budget: Number(params.polyBudget), texture_size: Number(params.textureSize), formats: ['glb', 'fbx'] };
+		// A graph saved before the node had an engine field runs as Unity, the
+		// endpoint's default too.
+		const body = { mesh_url: meshUrl, engine: params.engine || 'unity', topology: params.topology, poly_budget: Number(params.polyBudget), texture_size: Number(params.textureSize) };
 		const { done, url } = await processMesh({
 			endpoint: '/api/forge-gameready',
 			what: 'Game-ready',
@@ -589,7 +591,13 @@ export const EXECUTORS = {
 			pick: (d) => d.outputs?.glb?.url,
 		});
 		const mesh = meshFrom(inputs.mesh, url, { fbxUrl: done.outputs?.fbx?.url || null, faceCount: done.face_count ?? null });
-		const links = mesh.fbxUrl ? [{ label: 'Download FBX', href: mesh.fbxUrl, download: true }] : [];
+		// The zip is the deliverable (one folder, the engine's names, a readme);
+		// the FBX alone follows for whoever wants a single file.
+		const zip = done.outputs?.zip;
+		const links = [
+			...(zip?.url ? [{ label: 'Download package', href: zip.url, download: zip.name || true }] : []),
+			...(mesh.fbxUrl ? [{ label: 'Download FBX', href: mesh.fbxUrl, download: true }] : []),
+		];
 		return { outputs: { mesh }, result: { mesh, links, stats: done.face_count ? `${done.face_count.toLocaleString('en-US')} faces` : '' } };
 	},
 

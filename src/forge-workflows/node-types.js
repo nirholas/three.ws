@@ -13,6 +13,8 @@
 //   showIf(params) (hide the field when false), transient (never exported),
 //   signatureExclude (editing it does not invalidate a cached result).
 
+import { ENGINE_IDS, DEFAULT_ENGINE, presetSummary } from '../../api/_lib/gameready-presets.js';
+
 /** Engines the workflow can drive, read from the live /api/forge catalog. */
 export function engineOptions(ctx, mode) {
 	const options = [{ value: 'auto', label: 'Auto (best free engine)' }];
@@ -322,10 +324,17 @@ export const NODE_TYPES = {
 	gameready: {
 		label: 'Game-ready',
 		category: 'process',
-		blurb: 'Retopologizes to a poly budget and bakes PBR textures, with GLB and FBX ready for Unity or Unreal. A $THREE holder tool.',
+		blurb: 'Retopologizes to a poly budget and bakes PBR textures, then packages the model for Unity, Unreal, Godot or the web: pivot at the base, the engine\'s names, levels of detail and collision where it reads them, and a readme, in one zip. A $THREE holder tool.',
 		inputs: [{ id: 'mesh', type: 'mesh', label: 'Model' }],
 		outputs: [{ id: 'mesh', type: 'mesh', label: 'Model' }],
 		params: [
+			{
+				id: 'engine',
+				label: 'Engine',
+				kind: 'select',
+				default: DEFAULT_ENGINE,
+				options: ENGINE_IDS.map((id) => ({ value: id, label: presetSummary(id).label })),
+			},
 			{
 				id: 'topology',
 				label: 'Topology',
@@ -359,7 +368,8 @@ export const NODE_TYPES = {
 			},
 		],
 		summary(params) {
-			return `${params.topology} · ${Number(params.polyBudget).toLocaleString('en-US')} polys`;
+			const engine = presetSummary(params.engine || DEFAULT_ENGINE)?.label || '';
+			return `${engine} · ${params.topology} · ${Number(params.polyBudget).toLocaleString('en-US')} polys`;
 		},
 	},
 
