@@ -46,6 +46,8 @@ Order 888 (screen-space skin scattering on WebGL2) moved in on 2026-12-08 from [
 
 Order 768 (webcam ASL word signs, 250 PopSign words) moved in on 2026-12-08 from [../incomplete/](../incomplete/). Its worker endpoint, proxy mode, browser client, both UI switches (hidden until a word model answers), the training and eval code, the docs and a camera Permissions-Policy fix are committed, and the whole path was driven in headless Chromium with a real validation clip through a 12-sign plumbing model. What remains is row 77 of [production-100-OWNER-ACTIONS.md](../finish/_context/production-100-OWNER-ACTIONS.md) ([full record](../finish/_context/production-100-OWNER-ACTIONS-HISTORY-4.md#row-77)): push and deploy, let the PopSign extraction finish, run the L4 training (Vertex AI refused it over the billing account, and unattended sessions may not create a Cloud Run GPU job), and install the model only if it clears 80% signer-disjoint top-1. Then an agent writes the results and runs the live checks.
 
+Order 877 (a watch that pages ops the day an NVIDIA contest, hackathon or call for submissions opens) moved in on 2026-12-08 from [../incomplete/](../incomplete/). Its source readers, rule classifier, dedupe, GTC page watch, cron, 68 tests on real-feed fixtures, tracker and runbook are committed, and two live local runs read 11 of 11 sources with no repeat alerts. What remains: push, the API deploy, and naming the cron in `CRON_EXTRA`. The steps are row 82 of [production-100-OWNER-ACTIONS.md](../finish/_context/production-100-OWNER-ACTIONS.md).
+
 ## What each order still needs
 
 The audit's **CODE-DONE/OWNER** section lists every order here with its exact remaining step,

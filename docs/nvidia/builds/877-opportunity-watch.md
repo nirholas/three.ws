@@ -1,6 +1,44 @@
 # Design: a watch for NVIDIA contests, calls and events
 
-**Status:** planned, not built. Work order: [877](../../../prompts/incomplete/877-nvidia-27-nvidia-contest-and-event-watch.md). Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
+**Status (2026-12-08):** built, tested and run against the live sources; it starts with the next deploy, which is owner-gated. Commits 028498f12f (library, cron, `vercel.json` entry, 68 tests on real-feed fixtures) and 7b1a0a6b58 (the [tracker](../../nvidia-opportunities.md), the [runbook](../../ops/nvidia-opportunity-watch.md), the ops note). Work order [877](../../../prompts/awaiting-owner/877-nvidia-27-nvidia-contest-and-event-watch.md) waits on the owner for push, deploy and `CRON_EXTRA`. Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
+
+## Where it stands, and what the design got wrong
+
+Measured on 2026-12-08, two runs of the real handler in one process against the
+live sources, state in memory, alerts captured:
+
+| Run | Sources read | Items | Opportunities found | Alerts |
+|---|---|---|---|---|
+| 1 | 11 of 11 | 268 | 3 | 0 |
+| 2 | 11 of 11 (5 answered 304) | 150 | 3 | 0 |
+
+The three were real (the GTC Berlin Golden Ticket contest, the V2D Challenge and
+the Physical AI Sprint Hackathon at Actuate 26), all closed or stale, so nothing
+alerted, which is right. No false positives across the 268 items. On saved
+copies of the real posts, the Cosmos Cookoff and G-Assist hackathon each merge
+into one opportunity with the right deadline (2026-03-05 and 2025-07-20).
+
+What the design got wrong:
+
+- **"A dated row in docs/nvidia-opportunities.md" cannot come from the cron.**
+  Production cannot commit to the repo. The alert links to the tracker, and a
+  person adds the row with the decision to enter, which is the part that matters.
+- **"One alert per item" would have paged several times per contest.** NVIDIA
+  cross-posts one contest to two forums and posts reminders and deadline
+  extensions. The watch groups posts by the event's capitalised name and keeps
+  the latest deadline, so one contest is one alert.
+- **Title rules alone missed the G-Assist hackathon post.** The blog feed's
+  description is the article's first paragraph, not a summary, and the title
+  did not say "hackathon". Two rules were added: a prize named in the title, and
+  an opening paragraph that pairs a call to action with a named event and a prize.
+- **"A new cron starts with the next deploy" is only half true.** Production runs
+  the `essentials` cron profile, so the cron also has to be named in `CRON_EXTRA`.
+- **The forum is not one feed.** `/c/announcements/1.rss` is gone (404); the
+  live announcement categories are 84, 87, 56, 302 and 490. The forum answers
+  429 to bursts, so sources on one host are read one at a time.
+- **GTC Washington, D.C. had passed before the watch was built.** It is in the
+  tracker as a past row; the watch now alerts when the GTC startup or
+  call-for-submissions page changes, which is how GTC 2027's slots will show up.
 
 ## What it is
 
@@ -83,7 +121,9 @@ A few HTTP requests and one small LLM call per new item, twice a day.
 
 ## Owner steps
 
-Push and deploy. After that it runs by itself. When an alert arrives, decide
+Push, deploy, and add `nvidia-opportunity-watch` to `CRON_EXTRA` on
+`three-ws-api` (the command is in the [runbook](../../ops/nvidia-opportunity-watch.md#turning-it-on)).
+After that it runs by itself. When an alert arrives, decide
 whether to enter.
 
 ## What we can say, and when

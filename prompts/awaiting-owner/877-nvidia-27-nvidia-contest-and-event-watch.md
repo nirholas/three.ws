@@ -1,5 +1,7 @@
 # nvidia 27: We hear about every NVIDIA contest, hackathon and call for submissions the day it opens, with the deadline and the entry we could make
 
+**Status 2026-12-08 (work-order runner, attempt 1): awaiting owner.** Every agent step is committed and verified. The source readers, rule classifier, dedupe, page-change watch and alerts are in `api/_lib/nvidia-opportunities.js`, the cron in `api/cron/nvidia-opportunity-watch.js` with one `vercel.json` entry (`37 7,19 * * *`), and 68 tests on real-feed fixtures in `tests/nvidia-opportunity-watch.test.js` (028498f12f). The tracker `docs/nvidia-opportunities.md`, the runbook `docs/ops/nvidia-opportunity-watch.md` and the ops note are in 7b1a0a6b58. Two live runs on 2026-12-08: 11 of 11 sources read, 268 items, 3 real opportunities found (all closed or stale, so 0 alerts), and 0 alerts on the second run. What remains is the owner's: push, the `three-ws-api` deploy, and adding the cron to `CRON_EXTRA` (row 82 of [production-100-OWNER-ACTIONS.md](../finish/_context/production-100-OWNER-ACTIONS.md)).
+
 How to run: paste this file's repo path into a fresh Claude Code chat in this repository and say "run this work order". It depends on no other order. Dev port: 3277 (`npm run dev -- --port 3277 --strictPort`; never port 3000).
 
 ## Operating clause (binding)
