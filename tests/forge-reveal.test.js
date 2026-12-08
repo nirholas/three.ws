@@ -8,6 +8,7 @@
 // renderer.compileAsync (parallel shader compile) before the first frame.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { guardTimers, stopTimers, trackTimers } from './helpers/timer-hygiene.js';
 
 const events = [];
 let compileDelayMs = 30;
@@ -148,6 +149,7 @@ vi.mock('../src/viewer/internal.js', () => ({ getMeshoptDecoder: async () => ({}
 vi.mock('../src/shared/dev-r2-proxy.js', () => ({ resolveDevR2Url: (url) => url }));
 
 beforeEach(() => {
+	trackTimers();
 	events.length = 0;
 	compileDelayMs = 30;
 	parallelCompile = true;
@@ -172,6 +174,7 @@ beforeEach(() => {
 afterEach(() => {
 	vi.unstubAllGlobals();
 	vi.restoreAllMocks();
+	stopTimers();
 });
 
 describe('playForgeReveal', () => {
@@ -218,3 +221,5 @@ describe('playForgeReveal', () => {
 		expect(warn).not.toHaveBeenCalled();
 	}, 20_000);
 });
+
+guardTimers('forge-reveal');

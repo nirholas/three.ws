@@ -1432,7 +1432,12 @@ refuses every non-loopback socket and DNS lookup):
   once the race settles. One left pending in a jsdom file fires after the
   environment is torn down, throws on `document`, and Vitest exits 1 with every
   test green. The JSON reporter does not print that error, so judge a run by
-  its exit code and read it with a text reporter (`--reporter=dot`).
+  its exit code and read it with a text reporter (`--reporter=dot`). A jsdom
+  file that boots a real page module (which starts rotations, countdowns, poll
+  loops and load deadlines of its own) calls `trackTimers()` and `stopTimers()`
+  from `tests/helpers/timer-hygiene.js` in its `beforeEach` and `afterEach`,
+  and ends with `guardTimers('<name>')`, a test that fails while the file
+  leaves any timer running.
 - **No retries, no longer timeouts.** A flaky test gets its cause fixed.
 - **Every test asserts.** No empty, `.only` or `.todo` test. `skipIf` only for
   a real environment guard (Python missing, a database URL already set in the

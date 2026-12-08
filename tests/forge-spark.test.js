@@ -11,6 +11,7 @@
 // page's own markup, stubbing only the network boundary.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { guardTimers, stopTimers, trackTimers } from './helpers/timer-hygiene.js';
 import { readFileSync } from 'node:fs';
 import { ENTRY_DRAFT_KEYS, saveEntryDraft } from '../src/forge-entry-handoff.js';
 
@@ -75,10 +76,12 @@ const actionHrefs = () =>
 beforeEach(() => {
 	localStorage.clear();
 	window.history.replaceState(null, '', '/forge-spark');
+	trackTimers();
 });
 afterEach(() => {
 	document.body.innerHTML = '';
 	vi.useRealTimers();
+	stopTimers();
 });
 
 describe('/forge-spark, signed out', () => {
@@ -331,3 +334,5 @@ describe('/forge-spark, signed in', () => {
 		expect($('#actions').hidden).toBe(false);
 	});
 });
+
+guardTimers('forge-spark');

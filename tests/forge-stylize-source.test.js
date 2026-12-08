@@ -10,6 +10,7 @@
 // instead of a doomed request.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { guardTimers, stopTimers, trackTimers } from './helpers/timer-hygiene.js';
 
 const SAVED = 'https://three.ws/cdn/forge/nvidia/4069e114-0f2e-4ec1-ae77-8b2cad540366.glb';
 const RESULT = 'https://storage.googleapis.com/three-ws-avatar-reconstructions/stylize/c22471f6.glb';
@@ -36,6 +37,7 @@ const flushObservers = () => new Promise((r) => setTimeout(r, 0));
 
 describe('Stylize source model', () => {
 	beforeEach(() => {
+		trackTimers();
 		vi.resetModules();
 		globalThis.fetch = vi.fn(async (url, init) => {
 			if (init?.method === 'POST') {
@@ -46,6 +48,7 @@ describe('Stylize source model', () => {
 	});
 	afterEach(() => {
 		delete globalThis.fetch;
+		stopTimers();
 	});
 
 	it('keeps stylizing the saved model after another tool shows a local blob edit', async () => {
@@ -86,3 +89,5 @@ describe('Stylize source model', () => {
 		expect(JSON.parse(post[1].body).mesh_url).toBe(SAVED);
 	});
 });
+
+guardTimers('forge-stylize-source');

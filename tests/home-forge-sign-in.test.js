@@ -7,7 +7,8 @@
 // first prompt simply died. These tests drive the real module against the real
 // chamber markup from pages/home.html, stubbing only the network boundary.
 
-import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { guardTimers, stopTimers, trackTimers } from './helpers/timer-hygiene.js';
 import { readFileSync } from 'node:fs';
 
 vi.mock('../src/three-access.js', () => ({
@@ -68,40 +69,6 @@ async function boot() {
 
 const $ = (s) => document.querySelector(s);
 const chamberState = () => $('[data-hf-chamber]').dataset.hfState;
-
-// Every real timer a test's module starts is recorded so the test can stop it
-// when it ends (see the hygiene check at the bottom of the file). Fake timers
-// installed by a test sit on top of these and are dropped by useRealTimers().
-const realTimers = { setTimeout, setInterval, clearTimeout, clearInterval };
-const started = new Map();
-function trackTimers() {
-	globalThis.setTimeout = (fn, ms, ...args) => {
-		const id = realTimers.setTimeout((...a) => {
-			started.delete(id);
-			fn(...a);
-		}, ms, ...args);
-		started.set(id, realTimers.clearTimeout);
-		return id;
-	};
-	globalThis.setInterval = (fn, ms, ...args) => {
-		const id = realTimers.setInterval(fn, ms, ...args);
-		started.set(id, realTimers.clearInterval);
-		return id;
-	};
-	globalThis.clearTimeout = (id) => {
-		started.delete(id);
-		realTimers.clearTimeout(id);
-	};
-	globalThis.clearInterval = (id) => {
-		started.delete(id);
-		realTimers.clearInterval(id);
-	};
-}
-function stopTimers() {
-	for (const [id, clear] of started) clear(id);
-	started.clear();
-	Object.assign(globalThis, realTimers);
-}
 
 beforeEach(() => {
 	localStorage.clear();
@@ -231,17 +198,6 @@ describe('homepage Forge says what the main page says', () => {
 
 // src/home-forge.js runs page-lifetime timers (the hero placeholder rotation
 // every 3.2 s, toast and countdown timers), and every boot() imports a fresh
-// copy. In a browser the page owns them. Here they outlived jsdom: one fired
-// after the file's teardown, read `document`, and Vitest failed a run in which
-// every test passed. The file must hand its fork back with no timer of its own.
-const liveTimers = () => process.getActiveResourcesInfo().filter((r) => r === 'Timeout').length;
-let timersAtStart = 0;
-beforeAll(() => {
-	timersAtStart = liveTimers();
-});
-
-describe('homepage Forge test hygiene', () => {
-	it('leaves no timer running once its tests are done', () => {
-		expect(liveTimers()).toBe(timersAtStart);
-	});
-});
+// copy. Left running they outlived jsdom, one fired after the file's teardown,
+// read `document`, and Vitest failed a run in which every test passed.
+guardTimers('homepage Forge');
