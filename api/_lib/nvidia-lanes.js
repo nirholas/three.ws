@@ -12,7 +12,8 @@
 //   gpu      self-hosted Cloud Run GPU workers. The probe is the same /health
 //            check ?health=1 runs (api/_lib/forge-health.js); the worker reports
 //            the GPU it runs on, so the GPU type is measured, never mapped by
-//            hand.
+//            hand. Our Audio2Face-3D worker (workers/model-a2f) is probed by
+//            animating real speech, the request /api/a2f sends it.
 //
 // api/cron/nvidia-lane-probes.js runs the due probes and stores one row per
 // probe in nvidia_lane_probes. buildNvidiaStats() reads those rows plus the
@@ -30,13 +31,14 @@ import { NVIDIA_VISION_MODELS } from './vision.js';
 import { NIM_EMBED_TAG } from './embeddings.js';
 import { classifyPublishSafety, publishSafetyConfig } from './publish-safety.js';
 import { synthesizeNvidiaTts, NVIDIA_TTS_MODEL } from './tts-nvidia.js';
-import { animateNvidiaA2F } from './a2f-nvidia.js';
+import { animateNvidiaA2F, normalizeA2fAudio } from './a2f-nvidia.js';
+import { a2fSelfhostConfigured, animateSelfhostA2F, SELFHOST_MODEL } from './a2f-selfhost.js';
 import { probeForgeLane } from './forge-health.js';
 import { readSubmitOutcomes } from './forge-events.js';
 import { BACKENDS, backendIsConfigured } from './forge-tiers.js';
 import { ABANDONED_AFTER_MINUTES, JOB_COUNTING, successPct } from './forge-job-rates.js';
 import { NIM_FLUX_MODEL, NIM_FLUX_URL, NIM_FLUX_TIMEOUT_MS, nimFluxBody } from './nim-flux.js';
-import { backendWorkerHost, regionFromHost } from './gpu-worker-host.js';
+import { backendWorkerHost, hostOf, regionFromHost } from './gpu-worker-host.js';
 
 const NIM_BASE = 'https://integrate.api.nvidia.com/v1';
 const HOSTED_TIMEOUT_MS = 45_000;
@@ -102,6 +104,19 @@ export const NVIDIA_LANES = Object.freeze([
 		everyMinutes: 180,
 		model: () => 'audio2face-3d',
 		probe: probeAudio2Face,
+	},
+	{
+		// Our own Audio2Face-3D service (workers/model-a2f): NVIDIA's open SDK
+		// with a TensorRT engine on a Cloud Run GPU, the lane /api/a2f takes when
+		// the hosted one fails. It scales to zero, so a probe can include a cold
+		// start; the detail says when it did.
+		id: 'audio2face_selfhost',
+		label: 'Speech to facial animation, self-hosted',
+		technology: 'NVIDIA Audio2Face-3D SDK with TensorRT',
+		kind: 'gpu',
+		everyMinutes: 360,
+		model: () => SELFHOST_MODEL,
+		probe: probeAudio2FaceSelfhost,
 	},
 	{
 		// The Forge reference-image rung (api/_mcp3d/text-to-image.js). It timed
@@ -372,6 +387,45 @@ async function probeAudio2Face() {
 		return fromGrpcError(err, 'audio2face-3d', Date.now() - started);
 	}
 }
+
+// Same speech as the hosted probe, synthesized untimed, then one timed
+// /animate on our worker with the budget a cold GPU start needs.
+const SELFHOST_PROBE_TIMEOUT_MS = 180_000;
+async function probeAudio2FaceSelfhost({ animate = animateSelfhostA2F, synthesize = synthesizeNvidiaTts } = {}) {
+	if (!a2fSelfhostConfigured()) {
+		return { status: 'unconfigured', model: SELFHOST_MODEL, detail: 'A2F_SELFHOST_URL is not set on this deployment.' };
+	}
+	const host = hostOf(env.A2F_SELFHOST_URL);
+	const where = { worker_host: host, region: regionFromHost(host) };
+	let clip;
+	try {
+		const wav = (await synthesize({ text: 'Hello there.', format: 'wav', timeoutMs: HOSTED_TIMEOUT_MS }))?.audio;
+		clip = normalizeA2fAudio({ wav });
+	} catch (err) {
+		return { status: 'degraded', model: SELFHOST_MODEL, ...where, detail: `Skipped: the speech input could not be synthesized (${GRPC_CODE_STATUS[err?.code]?.detail || 'TTS failed'}).` };
+	}
+	const started = Date.now();
+	try {
+		const out = await animate({ mono16k: clip.mono16k, durationSec: clip.durationSec, timeoutMs: SELFHOST_PROBE_TIMEOUT_MS });
+		const latency = Date.now() - started;
+		const w = out.worker || {};
+		return {
+			status: 'ok',
+			latency_ms: latency,
+			model: out.model || SELFHOST_MODEL,
+			gpu_name: w.gpu || null,
+			...where,
+			detail: w.instanceRequests === 1 ? `Cold start: the first request on a new instance (engine from ${w.engine || 'unknown'}).` : null,
+		};
+	} catch (err) {
+		return {
+			...fromGrpcError(err, SELFHOST_MODEL, Date.now() - started),
+			http_status: Number.isFinite(err?.status) ? err.status : null,
+			...where,
+		};
+	}
+}
+export { probeAudio2FaceSelfhost };
 
 async function probeForgeWorkerLane(backend) {
 	const out = await probeForgeLane(backend);

@@ -20,7 +20,8 @@
 //   { audio: <base64 s16le mono 16 kHz>, sampleRateHz: 16000,
 //     emotion: { <A2F emotion>: 0..1 } | null }
 //   -> { ok, fps, blendShapeNames, frames: [{ t, w }], durationSec, model,
-//        gpu, tensorrt, engine: { key, source }, timings: { inferenceMs, totalMs } }
+//        gpu, tensorrt, engine: { key, source }, timings: { inferenceMs, totalMs },
+//        instance: { requests, uptimeSec } }
 
 import { env } from './env.js';
 import { createA2fBreaker, isServiceFailure, validateA2fTrack } from './a2f-fallback.js';
@@ -212,6 +213,8 @@ export async function animateSelfhostA2F({ mono16k, durationSec, emotion, timeou
 			tensorrt: body.tensorrt || null,
 			engine: body.engine?.source || null,
 			inferenceMs: Number.isFinite(body.timings?.inferenceMs) ? body.timings.inferenceMs : null,
+			// 1 means this request started the instance (a cold start).
+			instanceRequests: Number.isFinite(body.instance?.requests) ? body.instance.requests : null,
 		},
 	};
 	const check = validateA2fTrack(animation, durationSec);
