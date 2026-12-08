@@ -89,6 +89,23 @@ function gpuChip(gpu) {
 
 // ── Lane grid ────────────────────────────────────────────────────────────────
 
+// The 7 day shadow figures of a lane that runs one (today the self-hosted
+// image engine): prompts another rung served, also generated on the engine and
+// never served. Pure, so the card and its test read the same numbers.
+export function shadowSummary(shadow) {
+	const w = shadow?.['7d'];
+	if (!w) return null;
+	if (!w.runs) return { metrics: null, note: `Shadow runs: ${w.note || 'none in the last 7 days'}. A sample of served prompts is also generated here, never served, once the engine is deployed.` };
+	return {
+		metrics: [
+			{ label: 'Shadow 7d', value: `${w.runs} run${w.runs === 1 ? '' : 's'}` },
+			{ label: 'Image ok', value: pct(w.success_pct) },
+			{ label: 'Gen p50', value: formatMs(w.p50_ms) },
+		],
+		note: [w.blank ? `${w.blank} blank frame${w.blank === 1 ? '' : 's'}` : null, w.failed ? `${w.failed} failed` : null].filter(Boolean).join(', ') || null,
+	};
+}
+
 function laneCard(lane) {
 	const last = lane.last_probe;
 	const w7 = lane.probes['7d'];
@@ -109,6 +126,7 @@ function laneCard(lane) {
 			el('div', {}, el('dt', { text: '7d p50' }), el('dd', { text: w7.count ? formatMs(w7.p50_ms) : '-' })),
 			el('div', {}, el('dt', { text: '7d up' }), el('dd', { text: w7.count ? pct(w7.availability_pct) : '-' })),
 		),
+		shadowBlock(lane.shadow),
 		el('footer', { class: 'nvl-card-foot' },
 			lane.gpu ? gpuChip(lane.gpu) : null,
 			lane.gpu?.region ? el('span', { text: lane.gpu.region }) : null,
@@ -118,6 +136,18 @@ function laneCard(lane) {
 		!w7.count && last.status !== 'none' && last.status !== 'unconfigured' ? el('p', { class: 'nvl-empty-note', text: w7.note }) : null,
 		last.status === 'unconfigured' ? el('p', { class: 'nvl-empty-note', text: 'This worker is not deployed on the production service yet, so it is not probed and counts toward no availability figure.' }) : null,
 		last.status === 'none' ? el('p', { class: 'nvl-empty-note', text: `First probe runs within ${lane.cadence_minutes} minutes of deploy.` }) : null,
+	);
+}
+
+function shadowBlock(shadow) {
+	const s = shadowSummary(shadow);
+	if (!s) return null;
+	if (!s.metrics) return el('p', { class: 'nvl-empty-note', text: s.note });
+	return el('div', { class: 'nvl-shadow' },
+		el('dl', { class: 'nvl-metrics', 'aria-label': 'Shadow runs, last 7 days, never served' },
+			s.metrics.map((m) => el('div', {}, el('dt', { text: m.label }), el('dd', { text: m.value }))),
+		),
+		s.note ? el('p', { class: 'nvl-empty-note', text: s.note }) : null,
 	);
 }
 

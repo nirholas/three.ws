@@ -39,6 +39,8 @@ import { BACKENDS, backendIsConfigured } from './forge-tiers.js';
 import { ABANDONED_AFTER_MINUTES, JOB_COUNTING, successPct } from './forge-job-rates.js';
 import { NIM_FLUX_MODEL, NIM_FLUX_URL, NIM_FLUX_TIMEOUT_MS, nimFluxBody } from './nim-flux.js';
 import { backendWorkerHost, hostOf, regionFromHost } from './gpu-worker-host.js';
+import { imageEngineUrl, IMAGE_ENGINE_SHADOW_LANE } from './image-engine.js';
+import { isWorkerWarm } from './worker-warmth.js';
 
 const NIM_BASE = 'https://integrate.api.nvidia.com/v1';
 const HOSTED_TIMEOUT_MS = 45_000;
@@ -129,6 +131,23 @@ export const NVIDIA_LANES = Object.freeze([
 		everyMinutes: 60,
 		model: () => NIM_FLUX_MODEL,
 		probe: probeNimFlux,
+	},
+	{
+		// Our own reference-image engine (workers/model-image): an open-weights
+		// text-to-image model on an L4, the last rung behind the keyless one
+		// (api/_lib/image-engine.js). It scales to zero, so the probe reads
+		// /health only while an instance is running and never starts one. The
+		// real measurement is the shadow run: a sample of prompts other rungs
+		// served is also generated here, never served, and recorded under
+		// shadowLane; /api/nvidia/stats folds those rows into this lane.
+		id: 'image_selfhost',
+		label: 'Text to image, self-hosted engine',
+		technology: 'NVIDIA L4 on Cloud Run',
+		kind: 'gpu',
+		everyMinutes: 360,
+		model: () => 'self-hosted image engine',
+		shadowLane: IMAGE_ENGINE_SHADOW_LANE,
+		probe: () => probeImageEngine(),
 	},
 	{
 		id: 'trellis_nvcf',
@@ -427,6 +446,48 @@ async function probeAudio2FaceSelfhost({ animate = animateSelfhostA2F, synthesiz
 }
 export { probeAudio2FaceSelfhost };
 
+// The image engine's /health: unauthenticated on the worker, the bearer sent
+// anyway so a future gate keeps the probe working. Verdicts match the Forge
+// GPU workers (forge-health.js): load_error is down, ready false is degraded,
+// a 5xx or no answer is down.
+const IMAGE_HEALTH_TIMEOUT_MS = 10_000;
+async function probeImageEngine() {
+	const url = imageEngineUrl();
+	if (!url) return { status: 'unconfigured', detail: 'MODEL_IMAGE_URL is not set on this deployment.' };
+	const host = hostOf(url);
+	const where = { worker_host: host, region: regionFromHost(host) };
+	let warm = null;
+	try {
+		warm = await isWorkerWarm(url);
+	} catch {
+		warm = null;
+	}
+	if (warm === false) {
+		return { status: 'ok', ...where, detail: 'Scaled to zero; the next request cold-starts it. /health is read only while an instance runs, so this check never wakes it.' };
+	}
+	const key = process.env.GCP_RECONSTRUCTION_KEY?.trim();
+	const started = Date.now();
+	let res;
+	try {
+		res = await fetch(`${url}/health`, {
+			headers: key ? { authorization: `Bearer ${key}` } : {},
+			signal: AbortSignal.timeout(IMAGE_HEALTH_TIMEOUT_MS),
+		});
+	} catch (err) {
+		return { status: 'down', latency_ms: Date.now() - started, ...where, detail: `The engine is unreachable (${err?.name === 'TimeoutError' ? 'timed out' : 'no answer'}).` };
+	}
+	const latency = Date.now() - started;
+	if (res.status >= 500) return { status: 'down', http_status: res.status, latency_ms: latency, ...where, detail: `The engine returned HTTP ${res.status}.` };
+	const body = await res.json().catch(() => null);
+	const text = (v) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 80) : null);
+	const read = { http_status: res.status, latency_ms: latency, model: text(body?.model), gpu_name: text(body?.gpu_name), ...where };
+	if (res.status >= 400) return { status: 'down', ...read, detail: `The engine answered HTTP ${res.status} on /health.` };
+	if (body?.load_error) return { status: 'down', ...read, detail: `The engine failed to load its model: ${body.load_error}` };
+	if (body?.ready === false) return { status: 'degraded', ...read, detail: 'The engine is up but still loading its weights.' };
+	return { status: 'ok', ...read };
+}
+export { probeImageEngine };
+
 async function probeForgeWorkerLane(backend) {
 	const out = await probeForgeLane(backend);
 	if (!out) return { status: 'unconfigured', detail: 'No probe exists for this lane.' };
@@ -521,6 +582,24 @@ async function probeAggregates(sql, days) {
 	`;
 }
 
+// Shadow runs of a lane (rows under its shadowLane id): runs, images, blank
+// frames, failures, and the engine-reported generation time over the images.
+async function shadowAggregates(sql, days, shadowLanes) {
+	if (!shadowLanes.length) return [];
+	return sql`
+		select lane,
+			count(*)::int as runs,
+			count(*) filter (where status = 'ok')::int as ok,
+			count(*) filter (where status = 'degraded')::int as blank,
+			count(*) filter (where status = 'down')::int as failed,
+			percentile_disc(0.5) within group (order by latency_ms) filter (where status = 'ok' and latency_ms is not null) as p50,
+			percentile_disc(0.95) within group (order by latency_ms) filter (where status = 'ok' and latency_ms is not null) as p95
+		from nvidia_lane_probes
+		where probed_at > now() - make_interval(days => ${days}) and lane = any(${shadowLanes})
+		group by lane
+	`;
+}
+
 async function jobAggregates(sql, days, backends) {
 	return sql`
 		select backend,
@@ -583,6 +662,20 @@ function probeWindow(row, w) {
 	};
 }
 
+export function shadowWindow(row, w) {
+	if (!row || !row.runs) return { runs: 0, note: `no shadow runs in the last ${WINDOW_PHRASE[w]}` };
+	const ms = (v) => (num(v) == null ? null : Math.round(num(v)));
+	return {
+		runs: row.runs,
+		ok: row.ok,
+		blank: row.blank,
+		failed: row.failed,
+		success_pct: Math.round((row.ok / row.runs) * 1000) / 10,
+		p50_ms: ms(row.p50),
+		p95_ms: ms(row.p95),
+	};
+}
+
 // Counted by the rules in forge-job-rates.js (JOB_COUNTING): abandoned rows
 // count as failed, in-progress rows count as neither.
 function jobWindow(row, w) {
@@ -615,6 +708,7 @@ export const METHODOLOGY = Object.freeze({
 	serving: `Each lane that runs Forge jobs says whether it served over the last 7 days: serving (configured and at least one job finished done), failing (configured, jobs finished but none done), idle (configured, no finished job: shown as idle, never as healthy), not_configured (the lane's environment is not set on this deployment, whatever it ran before).`,
 	freshness: `last_probe.age_minutes is how old the newest probe is; last_probe.stale is true once it is older than ${STALE_AFTER_CADENCES} probe cadences, which means the probe cron stopped writing for that lane and its status is history, not the present. generated_at says when this payload was computed; cache says how long a CDN copy may be served.`,
 	other_lanes: 'other_lanes lists every Forge 3D lane outside the NVIDIA set that runs on the platform\'s own account (bring-your-own-key lanes are left out: they run on the user\'s key), with the same job windows. The selfie avatar reconstruction pipeline is not listed: it writes a forge_creations row only when a reconstruction succeeds (failures are kept in avatar_regen_jobs), so a rate over those rows would always read 100%.',
+	shadow: 'The self-hosted image engine is the last reference-image rung, so it rarely serves. To measure it anyway, a sampled share of the prompts another rung already served (IMAGE_ENGINE_SHADOW_RATE, 5% by default) is also generated on the engine, after the caller has its answer, and never served. shadow counts those runs: ok is a usable image, blank is an image the flat-frame check rejected, failed is no image (an error or a timeout); success_pct is ok over runs. p50_ms and p95_ms are the engine\'s own generation time over the ok runs, read from the worker, because the API instance is throttled once its response has gone. Its health probe reads /health only while an instance is running, so the probe never starts the engine.',
 	end_to_end: 'Job success counts only generations that became a job on a lane. The end-to-end rate beside it covers every Forge generation request accepted past sign-in over the last 24 hours, on every lane, including requests that ended before a job existed (a limiter, the reference image, a lane refusing the submit): jobs are credited at the window\'s job success rate and every pre-job ending counts as a failure.',
 });
 
@@ -680,7 +774,8 @@ export async function buildNvidiaStats({ sql = defaultSql, readSubmits = readSub
 	const others = otherForgeLanes();
 	const backends = [...NVIDIA_LANES.map((l) => l.jobBackend).filter(Boolean), ...others.map((b) => b.id)];
 	const windowKeys = Object.keys(STATS_WINDOWS);
-	const [latest, probeRows, jobRows, fleet, preJob] = await Promise.all([
+	const shadowLanes = NVIDIA_LANES.map((l) => l.shadowLane).filter(Boolean);
+	const [latest, probeRows, jobRows, fleet, preJob, shadowRows] = await Promise.all([
 		latestProbes(sql),
 		Promise.all(windowKeys.map((w) => probeAggregates(sql, STATS_WINDOWS[w]))),
 		Promise.all(windowKeys.map((w) => jobAggregates(sql, STATS_WINDOWS[w], backends))),
@@ -688,12 +783,14 @@ export async function buildNvidiaStats({ sql = defaultSql, readSubmits = readSub
 		Promise.resolve()
 			.then(() => readSubmits())
 			.catch(() => null),
+		Promise.all(windowKeys.map((w) => shadowAggregates(sql, STATS_WINDOWS[w], shadowLanes))),
 	]);
 	const now = Date.now();
 	const by = (rows, key) => new Map(rows.map((r) => [r[key], r]));
 	const latestBy = by(latest, 'lane');
 	const probesBy = Object.fromEntries(windowKeys.map((w, i) => [w, by(probeRows[i], 'lane')]));
 	const jobsBy = Object.fromEntries(windowKeys.map((w, i) => [w, by(jobRows[i], 'backend')]));
+	const shadowBy = Object.fromEntries(windowKeys.map((w, i) => [w, by(shadowRows[i], 'lane')]));
 	const jobWindows = (backend) => Object.fromEntries(windowKeys.map((w) => [w, jobWindow(jobsBy[w].get(backend), w)]));
 
 	const lanes = NVIDIA_LANES.map((l) => {
@@ -711,6 +808,7 @@ export async function buildNvidiaStats({ sql = defaultSql, readSubmits = readSub
 			probes: Object.fromEntries(windowKeys.map((w) => [w, probeWindow(probesBy[w].get(l.id), w)])),
 			jobs,
 			serving: jobs ? servingVerdict(l.jobBackend, jobs) : null,
+			...(l.shadowLane ? { shadow: Object.fromEntries(windowKeys.map((w) => [w, shadowWindow(shadowBy[w].get(l.shadowLane), w)])) } : {}),
 		};
 	});
 
@@ -760,19 +858,22 @@ export function statsToCsv(stats) {
 		'jobs_done', 'jobs_failed', 'job_success_pct', 'job_p50_ms', 'job_p95_ms', 'gpu_p50_ms', 'gpu_p95_ms',
 		'gpu', 'region', 'last_status', 'last_probed_at', 'note',
 		'jobs_abandoned', 'jobs_in_progress', 'serving', 'last_probe_stale',
+		'shadow_runs', 'shadow_ok', 'shadow_blank', 'shadow_failed', 'shadow_success_pct', 'shadow_p50_ms', 'shadow_p95_ms',
 	];
 	const lines = [header.join(',')];
 	for (const l of stats.lanes) {
 		for (const w of stats.windows) {
 			const p = l.probes[w];
 			const j = l.jobs?.[w] || null;
-			const note = [p.note, j?.note].filter(Boolean).join('; ');
+			const sh = l.shadow?.[w] || null;
+			const note = [p.note, j?.note, sh?.note].filter(Boolean).join('; ');
 			lines.push([
 				l.id, l.label, l.technology, l.kind, l.model, w,
 				p.count, p.availability_pct, p.p50_ms, p.p95_ms,
 				j?.done, j?.failed, j?.success_pct, j?.p50_ms, j?.p95_ms, j?.gpu_p50_ms, j?.gpu_p95_ms,
 				l.gpu?.name, l.gpu?.region, l.last_probe.status, l.last_probe.probed_at, note,
 				j?.abandoned, j?.in_progress, l.serving?.state, l.last_probe.stale,
+				sh?.runs, sh?.ok, sh?.blank, sh?.failed, sh?.success_pct, sh?.p50_ms, sh?.p95_ms,
 			].map(csvCell).join(','));
 		}
 	}

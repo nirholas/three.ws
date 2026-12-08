@@ -132,6 +132,13 @@
 	color: var(--text);
 }
 
+.nvl-shadow {
+	display: grid;
+	gap: 4px;
+	padding-top: 8px;
+	border-top: 1px dashed var(--border);
+}
+
 .nvl-card-foot {
 	display: flex;
 	flex-wrap: wrap;

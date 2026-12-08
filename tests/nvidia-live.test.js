@@ -2,7 +2,7 @@
 // /nvidia/benchmarks fleet chart (src/nvidia-live.js).
 
 import { describe, it, expect } from 'vitest';
-import { formatMs, timeAxis } from '../src/nvidia-live.js';
+import { formatMs, timeAxis, shadowSummary } from '../src/nvidia-live.js';
 
 describe('formatMs', () => {
 	it('shows a dash for a missing value instead of inventing one', () => {
@@ -38,5 +38,27 @@ describe('timeAxis', () => {
 		const { max } = timeAxis(5 * 3_600_000);
 		expect(max).toBeGreaterThanOrEqual(5 * 3_600_000);
 		expect(max % 3_600_000).toBe(0);
+	});
+});
+
+describe('shadowSummary', () => {
+	it('shows the engine\'s 7 day shadow runs: count, image success and generation p50', () => {
+		const s = shadowSummary({ '7d': { runs: 6, ok: 4, blank: 1, failed: 1, success_pct: 66.7, p50_ms: 2000, p95_ms: 2600 } });
+		expect(s.metrics).toEqual([
+			{ label: 'Shadow 7d', value: '6 runs' },
+			{ label: 'Image ok', value: '66.7%' },
+			{ label: 'Gen p50', value: '2.00 s' },
+		]);
+		expect(s.note).toBe('1 blank frame, 1 failed');
+	});
+
+	it('says there were no shadow runs instead of showing zeros', () => {
+		const s = shadowSummary({ '7d': { runs: 0, note: 'no shadow runs in the last 7 days' } });
+		expect(s.metrics).toBeNull();
+		expect(s.note).toMatch(/no shadow runs in the last 7 days/);
+	});
+
+	it('renders nothing for a lane that runs no shadow', () => {
+		expect(shadowSummary(undefined)).toBeNull();
 	});
 });

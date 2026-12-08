@@ -54,7 +54,7 @@ delete process.env.HF_TOKEN;
 delete process.env.MODEL_TRELLIS2_URL;
 
 const { regionFromHost, backendWorkerHost, hostOf } = await import('../api/_lib/gpu-worker-host.js');
-const { recordProbe, buildNvidiaStats, statsToCsv, sanitizeDetail, gpuFamily, dueLanes, NVIDIA_LANES, laneById: laneByIdFor } = await import('../api/_lib/nvidia-lanes.js');
+const { recordProbe, buildNvidiaStats, statsToCsv, sanitizeDetail, gpuFamily, dueLanes, NVIDIA_LANES, laneById: laneByIdFor, shadowWindow } = await import('../api/_lib/nvidia-lanes.js');
 const { createCreation, materializeCreation, markFailed } = await import('../api/_lib/forge-store.js');
 const { default: statsHandler, STATS_CACHE } = await import('../api/nvidia/stats.js');
 const { successPct, ABANDONED_AFTER_MINUTES, JOB_COUNTING } = await import('../api/_lib/forge-job-rates.js');
@@ -128,6 +128,15 @@ describe('aggregation on the real schema', () => {
 			status: 'ok', http_status: 200, latency_ms: 280, model: 'trellis-image-large',
 			gpu_name: 'NVIDIA L4', worker_host: WORKER_HOST, region: regionFromHost(WORKER_HOST),
 		}, { sql });
+
+		// Shadow runs of the self-hosted image engine (api/_lib/image-engine.js
+		// records them through recordProbe): four images, one blank frame, one
+		// failure. They are measurements of the engine, never served to anyone.
+		for (const ms of [1800, 2000, 2200, 2600]) {
+			await recordProbe('image_selfhost_shadow', { status: 'ok', http_status: 200, latency_ms: ms, model: 'sana-sprint-1.6b', detail: 'warm; caller served by nim/flux.2-klein-4b' }, { sql });
+		}
+		await recordProbe('image_selfhost_shadow', { status: 'degraded', http_status: 200, latency_ms: 1900, model: 'sana-sprint-1.6b', detail: 'blank frame; warm' }, { sql });
+		await recordProbe('image_selfhost_shadow', { status: 'down', http_status: 500, detail: 'image engine returned 500' }, { sql });
 
 		// Real forge jobs on that lane: three completed, one failed.
 		const [user] = await sql`insert into users (email, display_name) values ('nvidia.stats@contoso.example', 'Stats Tester') returning id`;
@@ -229,6 +238,22 @@ describe('aggregation on the real schema', () => {
 		expect(row.p50_ms).toBeGreaterThanOrEqual(40_000);
 	});
 
+	it('folds the image engine\'s shadow runs into its lane: success, blank frames, failures and generation time', () => {
+		const lane = stats.lanes.find((l) => l.id === 'image_selfhost');
+		expect(lane.shadow['7d']).toEqual({ runs: 6, ok: 4, blank: 1, failed: 1, success_pct: 66.7, p50_ms: 2000, p95_ms: 2600 });
+		expect(lane.shadow['24h'].runs).toBe(6);
+		// Shadow rows are not health probes: the lane's own probe windows stay empty.
+		expect(lane.probes['7d'].count).toBe(0);
+		expect(typeof stats.methodology.shadow).toBe('string');
+		// Only lanes that run a shadow carry the block.
+		expect(stats.lanes.find((l) => l.id === 'nim_chat').shadow).toBeUndefined();
+		expect(stats.lanes.map((l) => l.id)).not.toContain('image_selfhost_shadow');
+	});
+
+	it('says plainly when the engine ran no shadow in a window', () => {
+		expect(shadowWindow(undefined, '30d')).toEqual({ runs: 0, note: 'no shadow runs in the last 30 days' });
+	});
+
 	it('probes a lane only once its cadence has elapsed', async () => {
 		const due = (await dueLanes({ sql })).map((l) => l.id);
 		expect(due).not.toContain('nim_chat');
@@ -259,6 +284,14 @@ describe('aggregation on the real schema', () => {
 		expect(lines[0]).toMatch(/^lane,/);
 		expect(res.body).toContain('nim_chat');
 		expect(res.body).toContain('trellis_selfhost');
+		const header = lines[0].split(',');
+		// The label is quoted (it holds a comma); the shadow columns are the
+		// numeric tail of the row, so they are read from the end.
+		const engine7d = lines.find((l) => l.startsWith('image_selfhost,') && l.includes(',7d,')).split(',');
+		const col = (name) => engine7d[engine7d.length - (header.length - header.indexOf(name))];
+		expect(col('shadow_runs')).toBe('6');
+		expect(col('shadow_success_pct')).toBe('66.7');
+		expect(col('shadow_p50_ms')).toBe('2000');
 	});
 
 	it('rejects writes', async () => {
