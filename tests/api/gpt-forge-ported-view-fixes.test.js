@@ -240,3 +240,43 @@ describe('ChatGPT clone: a lane that reads one photo gets the photo labeled fron
 		expect(gcpSubmit.mock.calls[0][0].params.images).toEqual([BACK]);
 	});
 });
+
+// What ChatGPT is told. The studio client (gpt-forge-client.js) reads a 503
+// with a stated wait as "busy, come back then" and a 503 without one as "this
+// deployment cannot make models", so the storage refusal must carry its wait.
+describe('ChatGPT clone: what the assistant hears about a storage refusal', () => {
+	it('reaches the studio client as a busy engine with a wait and the server reason, not as unconfigured', async () => {
+		const { startForge } = await import('../../api/_mcp-studio/gpt-forge-client.js');
+		const realFetch = globalThis.fetch;
+		globalThis.fetch = vi.fn(async (url, init = {}) => {
+			const u = new URL(String(url));
+			if (u.pathname !== '/api/gpt-forge') throw new Error(`unexpected network call: ${url}`);
+			const req = makeReq(JSON.parse(String(init.body)));
+			req.headers = { ...req.headers, ...Object.fromEntries(Object.entries(init.headers || {}).map(([k, v]) => [k.toLowerCase(), v])) };
+			const res = makeRes();
+			await handler(req, res);
+			return new Response(JSON.stringify(res.body), { status: res.statusCode, headers: { 'content-type': 'application/json' } });
+		});
+		try {
+			const err = await startForge('https://three.ws', {
+				prompt: 'a carved oak owl figurine',
+				tier: 'standard',
+				backend: 'trellis',
+				auth: { authorization: 'Bearer gpt-forge-parity-user' },
+			}).catch((e) => e);
+			expect(err).toBeInstanceOf(Error);
+			expect(err.code).toBe('busy');
+			expect(err.retryAfter).toBeGreaterThan(0);
+			expect(err.serverMessage).toMatch(/storage/i);
+		} finally {
+			globalThis.fetch = realFetch;
+		}
+	});
+
+	it('states the wait on the answer and in the Retry-After header', async () => {
+		const res = await submit({ prompt: 'a carved oak owl figurine', tier: 'standard', backend: 'trellis' });
+		expect(res.statusCode).toBe(503);
+		expect(res.body.retry_after).toBeGreaterThan(0);
+		expect(String(res.headers['retry-after'])).toBe(String(res.body.retry_after));
+	});
+});

@@ -2190,13 +2190,17 @@ async function startJobUnguarded(req, res, line) {
 			// park it. Our own GPU workers decode a data URI and carry on untouched; a
 			// third-party reconstructor fetches a URL and cannot, so it is refused here
 			// with the actual cause instead of being sent a data URI it rejects opaquely.
+			// The stated wait is what the studio client reads as "busy, come back then"
+			// (gpt-forge-client.js); without it ChatGPT would hear "not configured".
 			if (isInlineImageRef(referenceImageUrl) && !backendAcceptsInlineViews(backendId)) {
+				res.setHeader('retry-after', '60');
 				return json(res, 503, {
 					error: 'storage_unavailable',
 					message:
 						'Our image storage is not accepting writes right now, so this engine cannot be given the reference view. Try again on the free built-in engine, or retry shortly.',
 					backend: backendId,
 					retryable: true,
+					retry_after: 60,
 					retry_backends: retryBackendSuggestions({ attempted: [backendId], hasImage: false, country }).filter(
 						backendAcceptsInlineViews,
 					),
