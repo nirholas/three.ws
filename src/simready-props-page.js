@@ -8,7 +8,19 @@
  * ?sort=, ?asset=) so a filtered view or one prop can be linked.
  */
 
+import { fetchFirst } from './shared/failover-fetch.js';
+
+// The bucket answers on two storage frontends (path style and virtual-host
+// style), so a stall on one still loads the index from the other.
 const INDEX_URL = 'https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/index.json';
+const INDEX_PROVIDERS = [
+	{ name: 'gcs-path', url: INDEX_URL, init: { cache: 'no-store' } },
+	{
+		name: 'gcs-host',
+		url: 'https://three-ws-avatar-reconstructions.storage.googleapis.com/simready-props/index.json',
+		init: { cache: 'no-store' },
+	},
+];
 const MODEL_VIEWER_SRC = 'https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js';
 const MODEL_VIEWER_SRI = 'sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p';
 
@@ -44,9 +56,7 @@ const duration = (s) => (!Number.isFinite(s) ? 'n/a' : s < 90 ? `${Math.round(s)
 async function load() {
 	showLoading();
 	try {
-		const res = await fetch(INDEX_URL, { cache: 'no-store' });
-		if (!res.ok) throw new Error(`the index answered HTTP ${res.status}`);
-		const body = await res.json();
+		const { value: body } = await fetchFirst(INDEX_PROVIDERS, { timeoutMs: 10_000, label: 'the asset index' });
 		if (!body || !Array.isArray(body.assets)) throw new Error('the index has no asset list');
 		index = body;
 		assets = body.assets;

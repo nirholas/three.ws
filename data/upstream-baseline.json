@@ -223,6 +223,8 @@
 		"api/shopify/callback.js::__expr__::fetch": "D",
 		"src/desktop/os/apps/weather-data.js::api.open-meteo.com::fetch": "D",
 		"src/runtime/whisper-stt.js::esm.sh::loadModule": "B",
+		"src/simready-props-page.js::storage.googleapis.com::fetchFirst": "B",
+		"src/simready-props-page.js::three-ws-avatar-reconstructions.storage.googleapis.com::fetchFirst": "B",
 		"api/_lib/news-failover.js::cryptocurrency.cv::fetchUpstreamJson": "C"
 	}
 }
