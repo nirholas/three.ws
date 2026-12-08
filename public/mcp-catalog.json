@@ -29338,7 +29338,7 @@
 		{
 			"name": "export_ar",
 			"title": "Export a model for AR (\"View in your space\")",
-			"description": "Turn a generated 3D model (GLB URL) into a one-tap \"View in your space\" AR experience. Returns a device-aware AR launch link (iOS Quick Look, Android Scene Viewer, desktop WebGL - branched on the viewer's device), the interactive viewer link, and a conformant Spatial MCP artifact with the AR handoff populated. Use it after generating a model so the user can place it on their desk through their phone. For a rigged avatar (an agent's body) pass kind:\"avatar\": the response then also carries irlUrl, a living-agent link that walks, animates, and talks with the user through their camera in their real room.",
+			"description": "Turn a generated 3D model (GLB URL) into a one-tap \"View in your space\" AR experience. Returns a device-aware AR launch link (Quick Look on iPhone and iPad, Scene Viewer or WebXR on Android, a QR code to hand off to a phone on desktop: branched on the viewer's device), the interactive viewer link, and a conformant Spatial MCP artifact with the AR handoff populated. Use it after generating a model so the user can place it on their desk through their phone. For a rigged avatar (an agent's body) pass kind:\"avatar\": the response then also carries irlUrl, a living-agent link that walks, animates, and talks with the user through their camera in their real room.",
 			"whenToUse": "Use it after generating a model so the user can place it on their desk through their phone.",
 			"server": {
 				"id": "mcp-3d",

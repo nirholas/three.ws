@@ -1,13 +1,15 @@
 // export_ar — turn any generated GLB into a one-tap "View in your space" AR link.
 //
-// Given a GLB URL, it returns a device-aware AR launch link (/api/ar, which
-// branches on User-Agent: iOS Quick Look, Android Scene Viewer, desktop WebGL),
+// Given a GLB URL, it returns a device-aware AR launch link (/api/ar, which hands
+// every device to /ar/view: Quick Look on iPhone and iPad, Scene Viewer or
+// WebXR on Android, a QR hand-off to the phone on desktop),
 // the interactive viewer link, and the raw Scene Viewer intent — shaped as a
 // conformant Spatial MCP artifact (specs/SPATIAL_MCP.md) with the AR handoff
 // populated. Free, read-only, and coin-clean: no payment, wallet, token, session,
 // or trace fields, so the response ships unchanged on the OpenAI free track. The
-// actual GLB→USDZ conversion for iOS happens in the launch page via model-viewer
-// (three.js USDZExporter) — a real conversion, no server-side USD tooling.
+// actual GLB to USDZ conversion for iOS happens on the device in /ar/view
+// (three.js USDZExporter via src/usdz-pipeline.js): a real conversion, grounded
+// on the floor, with no server-side USD tooling.
 
 import { buildSpatialArtifact } from '../../_lib/spatial-mcp.js';
 import {
@@ -39,8 +41,8 @@ export const toolDefs = [
 		},
 		description:
 			'Turn a generated 3D model (GLB URL) into a one-tap "View in your space" AR experience. Returns a ' +
-			'device-aware AR launch link (iOS Quick Look, Android Scene Viewer, desktop WebGL — branched on the ' +
-			"viewer's device), the interactive viewer link, and a conformant Spatial MCP artifact with the AR handoff " +
+			'device-aware AR launch link (Quick Look on iPhone and iPad, Scene Viewer or WebXR on Android, a QR ' +
+			"code to hand off to a phone on desktop: branched on the viewer's device), the interactive viewer link, and a conformant Spatial MCP artifact with the AR handoff " +
 			'populated. Use it after generating a model so the user can place it on their desk through their phone. ' +
 			'For a rigged avatar (an agent\'s body) pass kind:"avatar": the response then also carries irlUrl, a ' +
 			'living-agent link that walks, animates, and talks with the user through their camera in their real room.',
