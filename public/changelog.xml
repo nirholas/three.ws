@@ -319,6 +319,14 @@
 			<description>A new tested example runs an NVIDIA NemoClaw agent, with the OpenClaw or Hermes harness, that makes 3D models through the free three.ws studio MCP server inside an OpenShell sandbox. The policy lets the agent call only the three tools that make a model, names every other studio tool as denied, allows downloads from the three.ws CDN only, and lets it write only in its workspace. Your API key stays with the sandbox gateway, so the agent never sees it. The guide covers setup, a verify script that proves each allow and refusal from the sandbox log, and a worked example that saves a GLB and reports its size and triangle count.</description>
 		</item>
 		<item>
+			<title>Models you leave generating finish once, and wait for you on every device</title>
+			<link>https://three.ws/forge</link>
+			<guid isPermaLink="false">2026-12-08:Models you leave generating finish once, and wait for you on every device</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Closing the Forge tab no longer risks a model. Re-rigs now finish in the background like every other job, a broken file the background finisher picks up is retried or failed with a reason instead of being saved as done, and a job finished by the background and by your open page at the same moment is stored and announced once. When you come back signed in, on this device or another one, the finished model is already in your gallery.</description>
+		</item>
+		<item>
 			<title>New accounts see why /pay cannot make them a held wallet</title>
 			<link>https://three.ws/pay</link>
 			<guid isPermaLink="false">2026-12-08:New accounts see why /pay cannot make them a held wallet</guid>

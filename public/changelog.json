@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T12:24:43.374Z",
+	"generated_at": "2026-12-08T12:26:14.087Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -408,6 +408,16 @@
 			"tags": [
 				"feature",
 				"docs"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Models you leave generating finish once, and wait for you on every device",
+			"summary": "Closing the Forge tab no longer risks a model. Re-rigs now finish in the background like every other job, a broken file the background finisher picks up is retried or failed with a reason instead of being saved as done, and a job finished by the background and by your open page at the same moment is stored and announced once. When you come back signed in, on this device or another one, the finished model is already in your gallery.",
+			"link": "/forge",
+			"tags": [
+				"fix"
 			]
 		},
 		{
