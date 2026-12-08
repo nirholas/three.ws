@@ -12,6 +12,7 @@ import { Color } from 'three';
 import { loadSpark, detectSplatFormat, mountSplatScene, SPLAT_EXTENSIONS_LABEL } from './splat-stage.js';
 import { initHotspotTimeline } from './splat-hotspots.js';
 import { generateSplat, validatePhoto, SplatGenerateError } from './splat-generate.js';
+import { loadForgeTools, toolUnavailable } from './forge-tool-availability.js';
 import { fetchSplatBytes, currentByteBudget, formatBytes, formatProgress } from './splat-fetch.js';
 import { splatDownloadName, splatMimeType, sniffSplatFileType } from './splat-files.js';
 import { detectSplatSupport, rememberForce3d } from './splat-capability.js';
@@ -546,6 +547,7 @@ function initGenerate() {
 	let file = null;
 	let thumbUrl = null;
 	let controller = null;
+	let paused = false; // the server said the image-to-splat lane is off
 
 	// `link` appends one action to the message, such as where to sign in.
 	const setStatus = (text, kind, link = null) => {
@@ -563,6 +565,7 @@ function initGenerate() {
 	};
 
 	const setFile = (next) => {
+		if (paused) return; // a photo dropped on a paused card would only be refused
 		const invalid = next ? validatePhoto(next) : null;
 		if (invalid) { setStatus(invalid, 'error'); return; }
 		file = next;
@@ -576,13 +579,30 @@ function initGenerate() {
 	};
 
 	const setBusy = (busy) => {
-		go.disabled = busy;
-		pick.disabled = busy;
-		urlInput.disabled = busy;
-		detail.disabled = busy;
+		const off = busy || paused;
+		go.disabled = off;
+		pick.disabled = off;
+		urlInput.disabled = off;
+		detail.disabled = off;
 		cancel.hidden = !busy;
-		setText(goLabel, busy ? 'Generating\u2026' : 'Generate splat');
+		setText(goLabel, busy ? 'Generating\u2026' : paused ? 'Paused' : 'Generate splat');
 	};
+
+	// Ask before anyone picks a photo: the catalog's tools map carries the same
+	// gate POST /api/forge-splat applies (src/forge-tool-availability.js). When
+	// the GPU lane is off the card says so up front, so no photo is written to
+	// storage only to be refused. Unknown (catalog unreadable) stays offered.
+	loadForgeTools().then((tools) => {
+		if (!toolUnavailable(tools, 'triposplat') || controller) return;
+		paused = true;
+		$('#sp-gen-card')?.classList.add('is-paused');
+		setBusy(false);
+		setStatus(
+			'Making splats from a photo is paused right now. You can still open any splat by file or link, or turn a 3D model into splats in the Studio lab.',
+			'paused',
+			{ href: '/forge-studio?mode=lab', label: 'Open the Studio lab' },
+		);
+	});
 
 	pick.addEventListener('click', () => fileInput.click());
 	fileInput.addEventListener('change', (e) => {
@@ -605,7 +625,7 @@ function initGenerate() {
 	cancel.addEventListener('click', () => controller?.abort());
 
 	go.addEventListener('click', async () => {
-		if (controller) return;
+		if (controller || paused) return;
 		const imageUrl = urlInput.value.trim();
 		if (!file && !imageUrl) { setStatus('Choose a photo, or paste a public https image URL.', 'error'); return; }
 		controller = new AbortController();
