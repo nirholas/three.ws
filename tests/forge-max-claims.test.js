@@ -10,14 +10,9 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 
-const FORGE_JS = readFileSync('src/forge.js', 'utf8');
 const API = readFileSync('api/forge.js', 'utf8');
 const PAGES = JSON.parse(readFileSync('data/pages.json', 'utf8'));
 
-function maxSubtitle() {
-	const block = FORGE_JS.match(/const isMax = path === '\/forge-max';[\s\S]*?\n\}\)\(\);/)[0];
-	return block.match(/tag\.textContent =\s*'([^']+)'/)[1];
-}
 function maxCatalogEntry() {
 	const all = [];
 	const walk = (o) => {
@@ -32,7 +27,10 @@ function maxCatalogEntry() {
 }
 
 let qualityGateAppliesTo;
+let maxSubtitle;
 beforeAll(async () => {
+	const mode = await import('../src/forge-max-mode.js');
+	maxSubtitle = () => mode.FORGE_MAX_SUBTITLE;
 	process.env.NODE_ENV = 'development';
 	delete process.env.FORGE_QUALITY_GATE;
 	({ qualityGateAppliesTo } = await import('../api/forge.js'));

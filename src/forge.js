@@ -89,6 +89,7 @@ import { uploadForgePhoto } from './shared/forge-upload-client.js';
 import { createLineWaiter } from './forge-line-wait.js';
 import { submitRefusal } from './forge-submit-refusal.js';
 import { installKeyboardInset, prefersNativeShare, shareNatively, applyViewerPoster } from './forge-mobile.js';
+import { brandForgeMax, FORGE_MAX_TITLE } from './forge-max-mode.js';
 ensureStateKitStyles();
 //
 // Drives /api/forge. Three paths share one polling loop:
@@ -5168,13 +5169,11 @@ function claimDocumentTitle(title) {
 })();
 
 // Quality deep links: /forge-max lands on the Forge with the High tier pinned,
-// so the top tier has a stable URL instead of living behind a selector. The
-// subtitle names only what High changes on every lane (vision check with one
-// remake, a fresh run, the $THREE gate); the face budget reaches only engines
-// that take one, so it is not promised (tests/forge-max-claims.test.js). ?tier=draft|
-// standard|high presets the selector on any forge URL the same way. selectTier
-// validates its input, so an unknown ?tier= value is a no-op; the High-tier
-// $THREE gate still applies exactly as if the user clicked the button.
+// so the top tier has a stable URL instead of living behind a selector; its copy
+// lives in src/forge-max-mode.js. ?tier=draft|standard|high presets the selector
+// on any forge URL the same way. selectTier validates its input, so an unknown
+// ?tier= value is a no-op; the High-tier $THREE gate still applies exactly as if
+// the user clicked the button.
 (() => {
 	const path = location.pathname.replace(/\/+$/, '');
 	const isMax = path === '/forge-max';
@@ -5182,20 +5181,8 @@ function claimDocumentTitle(title) {
 	const wanted = tierParam || (isMax ? 'high' : '');
 	if (wanted) selectTier(wanted);
 	if (!isMax) return;
-	claimDocumentTitle('Forge Max: Highest-Quality Text & Image to 3D · three.ws');
-	// Re-brand the header for the dedicated destination. Dropping the i18n
-	// attributes keeps the locale loader from clobbering the swapped copy.
-	const h1 = document.querySelector('.forge-head h1');
-	const tag = document.querySelector('.forge-head p');
-	if (h1) {
-		h1.removeAttribute('data-i18n');
-		h1.textContent = 'Forge Max';
-	}
-	if (tag) {
-		tag.removeAttribute('data-i18n-html');
-		tag.textContent =
-			'The Forge with the High tier set: every model gets a vision check and can be remade once if it falls short, and every run is fresh, never served from a cache. A $THREE holder perk.';
-	}
+	claimDocumentTitle(FORGE_MAX_TITLE);
+	brandForgeMax(document);
 })();
 
 // Hooks for the companion modules (forge-dropzone.js, forge-showcase.js) —
