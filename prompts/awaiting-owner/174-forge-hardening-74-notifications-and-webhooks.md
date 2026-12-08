@@ -1,6 +1,8 @@
 # Forge hardening 74: Make "tell me when it is ready" dependable
 
-**How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository and send it. Nothing else is needed. This order depends on no other order: every fact, command and rule it needs is in this file. It is safe to run on its own, in any order, and at the same time as every other `forge-hardening` order. Its path in the repo is `prompts/incomplete/174-forge-hardening-74-notifications-and-webhooks.md`.
+**Status (2026-12-08):** awaiting the owner. The agent work is committed: each Forge outcome is announced once per channel and a finished model is never announced as failed, failures email the creator with a Try again link, Forge pushes are tagged per model, webhooks carry deterministic event ids, and both Forge emails carry a one-click unsubscribe (`c581cc250b`); a ready link opened signed out offers sign-in and returns to the model (`c3f532a11e`); docs and changelog (`6046a3efb1`). What remains is the owner's push and `npm run deploy:gcp:full` after the `deploy-runbook` skill, row 86 of [production-100-OWNER-ACTIONS.md](../finish/_context/production-100-OWNER-ACTIONS.md).
+
+**How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository and send it. Nothing else is needed. This order depends on no other order: every fact, command and rule it needs is in this file. It is safe to run on its own, in any order, and at the same time as every other `forge-hardening` order. Its path in the repo is `prompts/awaiting-owner/174-forge-hardening-74-notifications-and-webhooks.md`.
 
 **Priority:** P2. **Area:** operations: telling users and integrations a model is ready. **Dev port:** 4174. **Written:** 2026-11-26, from live production testing of Forge that day. Status claims rot, which is why Step 0 re-measures before you change anything.
 

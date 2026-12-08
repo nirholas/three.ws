@@ -107,6 +107,14 @@ Production cannot run any Game-Ready export today. On 2026-12-08 `GCP_REMESH_URL
 2. `git push threews main`, then load the `deploy-runbook` skill and run `npm run deploy:gcp:full`.
 3. After both, an agent can check it live with no owner needed: `curl -s 'https://three.ws/api/forge?catalog=1' | jq .tools.remesh` should say `available: true`; then one Game-Ready export of a public go-kart from `/api/forged` (Unity preset, height 1.2) should return `outputs.zip` and `package.fbx_check` with `up_axis` `+Y` and `front_axis` `+Z`. Unzip it and confirm `GoKart.fbx`, `Textures/` and `README.txt`. Then move order 137 from `prompts/awaiting-owner/` to `prompts/archive/`.
 
+## Row 86
+
+**Ship once-only Forge notices, failure email and one-click unsubscribe** (added 2026-12-08 by the work-order runner, order 174 attempt 1). Committed on `main` and not yet live (production ran 0759dcbb3 when this was written): a finished or failed Forge model is announced once per channel however many times the finalizer reports it, a model that finished is never announced as failed, failures email the creator with a Try again link that refills the prompt and tier, Forge pushes are tagged per model, both Forge emails carry a signed one-click unsubscribe (`/api/notifications/unsubscribe`) with RFC 8058 headers, `forge.completed` and `forge.failed` webhooks carry deterministic event ids, and a ready link opened signed out offers sign-in and returns to the model. Commits c581cc250b, c3f532a11e and 6046a3efb1; record in [forge-hardening-PROGRESS.md](forge-hardening-PROGRESS.md).
+
+1. `git push threews main`
+2. Load the `deploy-runbook` skill and run `npm run deploy:gcp:full`.
+3. After the deploy an agent can check it live, no owner needed: `curl -s -o /dev/null -w '%{http_code}' 'https://three.ws/api/notifications/unsubscribe?token=bad'` should answer 400 with the "This link does not work" page, and `https://three.ws/forge?share=3f2a9c1e-1111-4111-8111-111111111111` opened signed out should show "Sign in to open this model" with a Sign in button to `/login?next=%2Fforge%3Fshare%3D3f2a9c1e-1111-4111-8111-111111111111`. Then move order 174 from `prompts/awaiting-owner/` to `prompts/archive/`.
+
 ## Row 85
 
 **Ship the Forge retention and storage fixes, then restore the R2 credential** (added 2026-12-08 by the work-order runner, order 172 attempt 1). Committed on `main` and not yet live: the quality stage's automatic retire refuses any model with a claim on it (public, viewed, kept, paid, remixed, avatar, published, older than 6 hours, or unverifiable); deleting a model and draining the purge queue keep any object another live creation points at; a finished row never keeps a provider's expiring preview link; mesh and preview writes carry a Content-MD5 that storage verifies; the thumbnail backfill is clamped and has a per-tick deadline.

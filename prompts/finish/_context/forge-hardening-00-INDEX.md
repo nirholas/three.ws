@@ -150,7 +150,7 @@ Each agent stops at the CLAUDE.md gates and reports. These are yours:
 | [158](../../incomplete/158-forge-hardening-58-garment-generation.md) | wardrobe garments from a prompt | Make generated clothing fit the avatar it is made for | 1 |
 | [159](../../incomplete/159-forge-hardening-59-photo-to-scene-objects.md) | a photo into a scene of objects | Make "turn this photo into a scene" return a usable set of objects, or decline cleanly | 0 |
 | [165](../../incomplete/165-forge-hardening-65-translations-and-rtl.md) | quality: languages | Make Forge read correctly in every language it claims to support | 0 |
-| [174](../../incomplete/174-forge-hardening-74-notifications-and-webhooks.md) | operations: telling users and integrations a model is ready | Make "tell me when it is ready" dependable | 0 |
+| [174](../../awaiting-owner/174-forge-hardening-74-notifications-and-webhooks.md) | operations: telling users and integrations a model is ready | Make "tell me when it is ready" dependable | 0 |
 | [180](../../incomplete/180-forge-hardening-80-forge-off-events.md) | Forge Off competitions | Make Forge Off events run fairly from open to crowning | 0 |
 | [181](../../archive/181-forge-hardening-81-desktop-app-and-local-generation.md) | Forge desktop and local engines | Make the Forge desktop path honest about what it is and correct about how to install it | 0 |
 | [185](../../incomplete/185-forge-hardening-85-region-restricted-engines.md) | compliance: engines that may not serve some regions | Make region restrictions exact, tested and kindly worded | 0 |
