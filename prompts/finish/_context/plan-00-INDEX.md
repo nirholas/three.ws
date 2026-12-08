@@ -124,7 +124,7 @@ On 2026-11-03 every tracked markdown file in this repository (2969 of them) was 
 | 753 | [Add a "Holders only" control to Widget Studio so token-gated embeds can be created without the API](../753-plan-embed-widget-studio-holder-gate-control.md) | embed | 40 |
 | 754 | [Fact-checker benchmark ranks evidence by source quality, runs on its cron against live sources, and publishes a verifiable accuracy score](../../incomplete/754-plan-factcheck-benchmark-evidence-ranking-and-publish.md) | factcheck | 40 |
 | 755 | [Open inference network gets a paid buyer endpoint and a node earnings ledger](../../awaiting-owner/755-plan-inference-network-buyer-endpoint-and-earnings.md) | inference | 38 |
-| 756 | [Robinhood Chain USDG becomes an accepted x402 rail through hood402, behind an env flag](../../incomplete/756-plan-robinhood-hood402-x402-payment-rail.md) | robinhood | 30 |
+| 756 | [Robinhood Chain USDG becomes an accepted x402 rail through hood402, behind an env flag](../../awaiting-owner/756-plan-robinhood-hood402-x402-payment-rail.md) | robinhood | 30 |
 
 ## P3. Polish, developer experience, exploratory
 

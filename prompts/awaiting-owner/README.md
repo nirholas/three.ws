@@ -22,6 +22,8 @@ On 2026-12-07 eight more moved in from [../incomplete/](../incomplete/) after th
 - 895 (SAM 3D Body worker) and 896 (identity shape fit): accept the SAM License on Hugging Face, stage the weights, deploy the worker and set `SAM3D_BODY_URL` on staging, then run the likeness table. 896 also needs a Firestore TTL on `avatar_reconstruction_jobs.expires_at`.
 - 898 (splat scan to avatar): the production deploy only. The full end-to-end run passed on 2026-12-06.
 
+On 2026-12-08 order 756 moved in from [../incomplete/](../incomplete/). It is the one order here whose code is not yet committed: the agent work is finished and verified, but the coin commit gate holds it until the owner approves the saved patch (`.git/work-orders/held/756-plan-robinhood-hood402-x402-payment-rail.patch`). The steps are row 71 of [production-100-OWNER-ACTIONS.md](../finish/_context/production-100-OWNER-ACTIONS.md).
+
 ## What each order still needs
 
 The audit's **CODE-DONE/OWNER** section lists every order here with its exact remaining step,

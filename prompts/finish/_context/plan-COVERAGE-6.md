@@ -392,7 +392,7 @@ Rows `packages/companion-sdk/README.md` to `robinhood/robinhood-chain-examples/e
 | `robinhood/hood-tokenlist/README.md` | no-open-work | reference README for shipped package, no open-work markers |
 | `robinhood/hood-traders/README.md` | no-open-work | reference README for shipped package, no open-work markers |
 | `robinhood/hood402/facilitator/README.md` | no-open-work | reference README for shipped package, no open-work markers |
-| `robinhood/hood402/INTEGRATION.md` | order | [756](../../incomplete/756-plan-robinhood-hood402-x402-payment-rail.md). plan never executed; no hood402 usage in api/ |
+| `robinhood/hood402/INTEGRATION.md` | order | [756](../../awaiting-owner/756-plan-robinhood-hood402-x402-payment-rail.md). plan never executed; no hood402 usage in api/ |
 | `robinhood/hood402/README.md` | no-open-work | reference README for shipped package, no open-work markers |
 | `robinhood/hoodkit/examples/react-demo/README.md` | no-open-work | reference README for shipped package, no open-work markers |
 | `robinhood/hoodkit/README.md` | no-open-work | reference README for shipped package, no open-work markers |
