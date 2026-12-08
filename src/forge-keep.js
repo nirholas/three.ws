@@ -40,6 +40,29 @@ export function describeQuote(q) {
 
 let seq = 0;
 
+// The page redraws the estimate, and with it this line, several times while it
+// loads (catalog, lane timings, access, locale), and those draws overlap, so the
+// browser cache could not answer them: production sent the same quote request
+// four times per visit. An answer holds for as long as the endpoint says it may
+// be cached (private, max-age=30), so overlapping and repeat draws share one
+// request. A failed request is forgotten at once, so the next draw asks again.
+const QUOTE_TTL_MS = 30_000;
+const quoteCache = new Map();
+
+function fetchQuote(query, headers) {
+	const hit = quoteCache.get(query);
+	if (hit && Date.now() - hit.at < QUOTE_TTL_MS) return hit.promise;
+	const promise = fetch(`/api/forge-quote?${query}`, { headers }).then((res) => {
+		if (!res.ok) throw new Error(String(res.status));
+		return res.json();
+	});
+	quoteCache.set(query, { at: Date.now(), promise });
+	promise.catch(() => {
+		if (quoteCache.get(query)?.promise === promise) quoteCache.delete(query);
+	});
+	return promise;
+}
+
 /**
  * Fetch and render the quote for the current composer state into `el`.
  * Stale responses (a faster, later request) are dropped. A failed preview clears
@@ -54,9 +77,7 @@ export async function renderQuote(el, { tier, path, backend, images = false, hea
 	if (backend) sp.set('backend', backend);
 	if (images) sp.set('images', '1');
 	try {
-		const res = await fetch(`/api/forge-quote?${sp}`, { headers });
-		if (!res.ok) throw new Error(String(res.status));
-		const q = await res.json();
+		const q = await fetchQuote(sp.toString(), headers);
 		if (mine !== seq) return null;
 		el.textContent = describeQuote(q);
 		el.hidden = !el.textContent;
