@@ -55,6 +55,7 @@ import { isWorldRetired, WORLD_RETIRED_DETAIL, WORLD_RETIRED_ON } from '../world
 import { treasuryWalletOrNull } from '../token/config.js';
 import { guardianConfig } from '../granite-guardian.js';
 import { alertChannels, alertChannelGaps, parseAlertRecipients } from '../alert-channels.js';
+import { isCronEnabled } from '../cron-profile.js';
 
 const DB_PING_TIMEOUT_MS = 2_500;
 const DB_SLOW_MS = 1_000;
@@ -132,6 +133,33 @@ function worstOf(statuses) {
 	if (statuses.includes('down')) return 'down';
 	if (statuses.includes('degraded')) return 'degraded';
 	return 'ok';
+}
+
+// Subsystems whose only feed is a set of crons. When the cron profile
+// (api/_lib/cron-profile.js) holds every one of them off, a stale reading is the
+// planned state, not an outage, so it is reported as `held` and left out of the
+// roll-up the same way `retired` is.
+const CRON_FED = Object.freeze({
+	mcp_probe: ['mcp-probe'],
+	agent_index: ['solana-attestations-crawl', 'erc8004-crawl'],
+});
+
+/**
+ * Turn an unhealthy reading into `held` when every cron that feeds it is off.
+ * Pure, exported for tests.
+ * @param {object} check  a subsystem record
+ * @param {string[]} cronIds  the crons that keep it fresh
+ * @param {Record<string, string|undefined>} [env]
+ */
+export function holdIfCronsOff(check, cronIds, env = process.env) {
+	if (!check || !UNHEALTHY.includes(check.status)) return check;
+	if (cronIds.some((id) => isCronEnabled(id, env))) return check;
+	return {
+		...check,
+		status: 'held',
+		heldStatus: check.status,
+		detail: `held off by the cron profile (${cronIds.join(', ')} not running; CRON_PROFILE=all or CRON_EXTRA restores them). Last reading: ${check.detail}`,
+	};
 }
 
 // ── Individual subsystem checks. Each returns a subsystem record and never
@@ -939,10 +967,10 @@ export async function gatherSubsystemHealth({ probeDb = true } = {}) {
 		probeDb ? checkAgoraEconomy() : Promise.resolve({ name: 'agora_economy', label: 'Agora economy (citizens daemon, devnet)', advisory: true, status: 'unknown', detail: 'probe skipped' }),
 	];
 	/** @type {SubsystemCheck[]} */
-	const subsystems = await Promise.all(checks);
+	const subsystems = (await Promise.all(checks)).map((s) => (CRON_FED[s?.name] ? holdIfCronsOff(s, CRON_FED[s.name]) : s));
 
 	const counts = subsystems.reduce((acc, s) => {
-		if (s.status === 'retired') return acc;
+		if (s.status === 'retired' || s.status === 'held') return acc;
 		acc[s.status] = (acc[s.status] || 0) + 1;
 		return acc;
 	}, /** @type {Record<string, number>} */ ({}));

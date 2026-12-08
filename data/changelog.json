@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "The status page shows switched-off background jobs as off, not down",
+			"summary": "Some background jobs are switched off on purpose to keep running costs down, and the status page reported the checks they feed (the MCP connector probe and the agent index) as outages. Those checks now read \"switched off\" with a neutral marker and no longer pull the overall status to down, so a red light on the status page means something is actually broken.",
+			"tags": [
+				"fix"
+			],
+			"link": "/status"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "The NVIDIA L4 and Blackwell engineering post now says making a model needs a free account",
 			"summary": "The post on running image-to-3D on NVIDIA L4 and RTX PRO 6000 Blackwell GPUs said the free Forge lane needs no account. Making a model has needed a free three.ws account for a while, so the post now says so: a free account, no API key, no payment. A test now checks this post, the NVIDIA page, the NVIDIA benchmarks page and the Audio2Face demo, so none of them can promise anonymous generation again.",
 			"tags": [

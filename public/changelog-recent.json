@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-08T04:00:47.006Z",
+	"generated_at": "2026-12-08T05:08:01.647Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4977,
+	"total": 4978,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -25,6 +25,16 @@
 			"title": "The NVIDIA L4 and Blackwell engineering post now says making a model needs a free account",
 			"summary": "The post on running image-to-3D on NVIDIA L4 and RTX PRO 6000 Blackwell GPUs said the free Forge lane needs no account. Making a model has needed a free three.ws account for a while, so the post now says so: a free account, no API key, no payment. A test now checks this post, the NVIDIA page, the NVIDIA benchmarks page and the Audio2Face demo, so none of them can promise anonymous generation again.",
 			"link": "/blog/image-to-3d-on-nvidia-l4-and-blackwell",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "The status page shows switched-off background jobs as off, not down",
+			"summary": "Some background jobs are switched off on purpose to keep running costs down, and the status page reported the checks they feed (the MCP connector probe and the agent index) as outages. Those checks now read \"switched off\" with a neutral marker and no longer pull the overall status to down, so a red light on the status page means something is actually broken.",
+			"link": "/status",
 			"tags": [
 				"fix"
 			]
@@ -1543,16 +1553,6 @@
 			"link": "/voice",
 			"tags": [
 				"security"
-			]
-		},
-		{
-			"date": "2026-12-01",
-			"type": "launch",
-			"title": "Docs · Use it anywhere: one Forge model, every destination",
-			"summary": "The studio on every model page that turns a Forge model into website embed code for nine stacks, an MP4 or GIF turntable, share links, an AR QR code, phone wallpapers, a sticker pack, USDZ, a PowerPoint slide, a GitHub STL block, game-engine files and a 3D print. Plus the hosted embed parameters and the browser check.",
-			"link": "/docs/use-anywhere",
-			"tags": [
-				"launch"
 			]
 		}
 	]
