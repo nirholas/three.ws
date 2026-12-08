@@ -103,7 +103,7 @@ TMPDIR=/home/user/.cache/gcloud-tmp gcloud builds submit \
   --substitutions=SHORT_SHA=$(git rev-parse --short HEAD),_IMAGE_MODEL=sana-sprint-1.6b .
 ```
 
-Then run the bench (`node scripts/nvidia/image-engine-bench.mjs`, see the
+Then run the bench (`node scripts/nvidia-image-engine-bench.mjs`, see the
 eval doc). Only after that, point the API at the engine with a config-only
 change:
 
