@@ -25,6 +25,7 @@ import { getMeshoptDecoder } from '../../viewer/internal.js';
 import { GENERATORS } from './generators.js';
 import { meshToSplatBuffer } from './mesh-to-splat.js';
 import { loadSpark, detectSplatFormat, mountSplatScene, SPLAT_EXTENSIONS, SPLAT_EXTENSIONS_LABEL } from '../../splat-stage.js';
+import { splatDownloadName, splatExtension, splatMimeType } from '../../splat-files.js';
 import { launchTalk } from '../talk-launch.js';
 
 let _inited = false;
@@ -39,7 +40,7 @@ let _splat = null; // handle from mountSplatScene
 const MESHSPLAT_TOOL = {
 	id: 'meshsplat',
 	label: 'Mesh → Splats',
-	blurb: 'Our own splat lane: resample any mesh — a Lab model or an uploaded GLB — into a Gaussian-splat radiance field, downloadable as .splat.',
+	blurb: 'Our own splat lane: resample any mesh (a Lab model, or a GLB you upload, such as one downloaded from Forge) into a Gaussian-splat radiance field, downloadable as .splat.',
 	kind: 'meshsplat',
 	controls: [
 		{
@@ -343,7 +344,7 @@ async function convertToSplats() {
 		source = await loadGlbScene(f.buffer);
 		sourceLabel = f.name;
 	}
-	if (!source) throw new Error('No model yet — generate one with a mesh tool first, or upload a GLB.');
+	if (!source) throw new Error('No model yet. Generate one with a mesh tool first, or upload a GLB.');
 	status('Sampling surface into Gaussians… 0%');
 	const { buffer, count, textured } = await meshToSplatBuffer(source, {
 		count: Number(params.count),
@@ -353,10 +354,7 @@ async function convertToSplats() {
 	if (params.source === 'upload') disposeObject(source); // free the uploaded scene
 	const colorNote = textured ? ' · textured' : '';
 	await renderSplatBuffer(buffer, `${count.toLocaleString()} splats from ${sourceLabel}${colorNote}`, undefined, false);
-	// .splat download
-	if (_lastSplatUrl) URL.revokeObjectURL(_lastSplatUrl);
-	_lastSplatUrl = URL.createObjectURL(new Blob([buffer], { type: 'application/octet-stream' }));
-	setDownload(_lastSplatUrl, `meshsplat-${Date.now()}.splat`, 'Download .splat');
+	setSplatDownload(buffer, `meshsplat-${Date.now()}.splat`, 'splat');
 }
 
 // ── Gaussian splats ───────────────────────────────────────────────────────────
@@ -411,9 +409,16 @@ async function renderSplatFile() {
 	}
 	await renderSplatBuffer(buffer, label, format, flip);
 	// Allow re-downloading the loaded/sample splat.
+	setSplatDownload(buffer, uploaded ? uploaded.name : 'sample.splat', format);
+}
+
+// The download carries the extension and content type of the bytes it holds
+// (src/splat-files.js), whatever the upload was called: a PLY capture uploaded
+// as "capture.bin" saves as capture.bin.ply, typed application/x-ply.
+function setSplatDownload(buffer, name, format) {
 	if (_lastSplatUrl) URL.revokeObjectURL(_lastSplatUrl);
-	_lastSplatUrl = URL.createObjectURL(new Blob([buffer], { type: 'application/octet-stream' }));
-	setDownload(_lastSplatUrl, uploaded ? uploaded.name : 'sample.splat', 'Download .splat');
+	_lastSplatUrl = URL.createObjectURL(new Blob([buffer], { type: splatMimeType(format) }));
+	setDownload(_lastSplatUrl, splatDownloadName(name, format), `Download .${splatExtension(format)}`);
 }
 
 async function renderSplatBuffer(buffer, label, format, flip = false) {
