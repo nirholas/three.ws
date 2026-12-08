@@ -753,6 +753,30 @@
 	.nav-end { display: none; }
 }
 
+/* Measured fit (initFit in public/nav.js). The width breakpoints above were
+   tuned for English; a longer language needs the collapse earlier. nav.js
+   measures the real row and sets data-fit on the header: "compact" applies the
+   1180px collapse (icon-only search, walk and My creations), "drawer" the
+   1080px drawer layout. The title and aria-label of each control keep its
+   name reachable once the label is gone. */
+.nav[data-fit] .nav-search-label,
+.nav[data-fit] .nav-search-hint,
+.nav[data-fit] .nav-walk-label,
+.nav[data-fit] .nav-mine-label { display: none; }
+/* :where() keeps this at the base rule's weight so hover and active still win. */
+:where(.nav[data-fit]) .nav-search-btn {
+	width: 36px; height: 36px; padding: 0;
+	justify-content: center; border-radius: 8px;
+	border-color: transparent;
+}
+:where(.nav[data-fit]) .nav-search-ico { width: 16px; height: 16px; }
+.nav[data-fit] .nav-end .nav-mine { padding: 6px 9px; }
+.nav[data-fit='drawer'] .nav-main { display: none; }
+.nav[data-fit='drawer'] .nav-inner { padding: 14px 20px; gap: 16px; }
+.nav[data-fit='drawer'] .brand { padding: 10px 8px; margin: -10px -8px; }
+.nav[data-fit='drawer'] .nav-toggle { display: flex; }
+.nav[data-fit='drawer'] .nav-end { display: none; }
+
 /* ── Microinteractions (B11) — press feedback + reduced motion ───────────── */
 /* Active states: one tint deeper than hover so every press reads instantly. */
 .nav-main > a:active,

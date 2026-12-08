@@ -394,11 +394,56 @@ if (document.readyState === 'loading') {
 
 function initNav(root) {
 	initDropdowns(root);
+	initFit(root);
 	initDrawer(root);
 	initWalkToggle(root);
 	initAuthHint(root);
 	initActivePage(root);
 	initTierToggles(root);
+}
+
+// ── Measured fit ────────────────────────────────────────────────────────────
+// nav.css collapses the row at fixed widths (labels at 1180px, the drawer at
+// 1080px) that were tuned against English. Spanish, German and Russian labels
+// run longer, so at 1100-1280px the translated row ran past the viewport and
+// clipped the end controls. Measure the real row instead: after every resize,
+// font load, language switch and text or visibility change inside it, try the
+// full row, then the compact row, then the drawer, and keep the first that fits.
+// All three tries happen inside one frame, so nothing paints in between.
+const FIT_LEVELS = ['', 'compact', 'drawer'];
+function initFit(root) {
+	const header = root.querySelector('.nav');
+	const inner = header && header.querySelector('.nav-inner');
+	if (!inner) return;
+	let queued = false;
+	function fit() {
+		queued = false;
+		for (const level of FIT_LEVELS) {
+			if (level) header.setAttribute('data-fit', level);
+			else header.removeAttribute('data-fit');
+			if (level === 'drawer' || inner.scrollWidth <= inner.clientWidth + 1) break;
+		}
+	}
+	function schedule() {
+		if (queued) return;
+		queued = true;
+		requestAnimationFrame(fit);
+	}
+	new MutationObserver(schedule).observe(inner, {
+		subtree: true,
+		childList: true,
+		characterData: true,
+		attributes: true,
+		attributeFilter: ['hidden', 'data-auth-named'],
+	});
+	// The language and the Simple/Everything tier both live on <html>.
+	new MutationObserver(schedule).observe(document.documentElement, {
+		attributes: true,
+		attributeFilter: ['lang', 'class'],
+	});
+	window.addEventListener('resize', schedule);
+	if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule, () => {});
+	schedule();
 }
 
 // Simple ⇄ Everything switches, wired by delegation so the handler survives any
@@ -841,8 +886,13 @@ function initDrawer(root) {
 			}
 		}
 	});
+	// Close the drawer once the row can carry the controls again. The menu
+	// button's own visibility says so: it shows below 1080px and whenever the
+	// measured fit (initFit) chose the drawer, which runs first on the same frame.
 	window.addEventListener('resize', () => {
-		if (window.innerWidth > 1080 && isOpen()) setOpen(false);
+		requestAnimationFrame(() => {
+			if (isOpen() && getComputedStyle(toggle).display === 'none') setOpen(false);
+		});
 	});
 }
 
