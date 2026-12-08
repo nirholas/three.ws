@@ -293,40 +293,61 @@ class Output:
 def _download(url: str, split: str, sign: str, out: "Output", limit: int | None, on_file=None):
     """Stream one archive: extract its mp4s to a temp dir while hashing it and
     mirroring it to raw/ in the same pass. on_file(path) is called as each clip
-    lands, so landmark extraction overlaps the rest of the download."""
+    lands, so landmark extraction overlaps the rest of the download.
+
+    Returns (tmp_dir, files, tee, truncated). `truncated` is True when the host
+    sent every byte it advertised but the tar stops inside a member (PopSign's
+    test/into.tar is published that way): the complete clips are kept and the
+    cut one is dropped, because no retry can fetch more. A stream that ends
+    short of its Content-Length is a dropped connection and raises, so the
+    caller retries; tarfile alone would read a cut inside a header as a clean
+    end of archive."""
     tmp = Path(tempfile.mkdtemp(prefix=f"popsign-{split}-{sign}-"))
     sink = out.raw_sink(f"raw/game/{split}/{sign}.tar") if limit is None else None
     files: list[str] = []
+    truncated = False
     try:
         with fetch(url, timeout=120) as resp:
+            advertised = int(resp.headers.get("Content-Length") or 0)
             tee = TeeReader(resp, sink)
-            with tarfile.open(fileobj=io.BufferedReader(tee, 8 * 1024 * 1024), mode="r|") as tar:
-                for member in tar:
-                    if not member.isfile() or not member.name.lower().endswith(".mp4"):
-                        continue
-                    if limit is not None and len(files) >= limit:
-                        break
-                    dest = tmp / Path(member.name).name
-                    with tar.extractfile(member) as src, open(dest, "wb") as dst:
-                        while True:
-                            buf = src.read(1 << 20)
-                            if not buf:
-                                break
-                            dst.write(buf)
-                    files.append(str(dest))
-                    if on_file is not None:
-                        on_file(str(dest))
+            dest = None
+            try:
+                with tarfile.open(fileobj=io.BufferedReader(tee, 8 * 1024 * 1024), mode="r|") as tar:
+                    for member in tar:
+                        if not member.isfile() or not member.name.lower().endswith(".mp4"):
+                            continue
+                        if limit is not None and len(files) >= limit:
+                            break
+                        dest = tmp / Path(member.name).name
+                        with tar.extractfile(member) as src, open(dest, "wb") as dst:
+                            while True:
+                                buf = src.read(1 << 20)
+                                if not buf:
+                                    break
+                                dst.write(buf)
+                        files.append(str(dest))
+                        dest = None
+                        if on_file is not None:
+                            on_file(files[-1])
+            except (tarfile.ReadError, EOFError):
+                if limit is not None or not advertised or tee.bytes < advertised:
+                    raise
+                truncated = True
+                if dest is not None:
+                    dest.unlink(missing_ok=True)
             if limit is None:
                 # Drain any tar padding so the hash and the mirror cover the whole file.
                 while tee.read(1 << 20):
                     pass
+                if advertised and tee.bytes != advertised:
+                    raise OSError(f"{split}/{sign}: stream ended at {tee.bytes} of {advertised} bytes")
         if sink is not None:
             sink.close()
     except BaseException:
         # The job runs on an in-memory disk: never leak a failed attempt's clips.
         shutil.rmtree(tmp, ignore_errors=True)
         raise
-    return tmp, files, tee
+    return tmp, files, tee, truncated
 
 
 def process_archive(split: str, sign: str, out: Output, model_path: str, workers: int, limit: int | None) -> dict:
@@ -341,7 +362,7 @@ def process_archive(split: str, sign: str, out: Output, model_path: str, workers
         for attempt in range(4):
             futures = []
             try:
-                tmp, files, tee = _download(
+                tmp, files, tee, truncated = _download(
                     url, split, sign, out, limit, on_file=lambda p: futures.append(pool.submit(_extract_safe, p))
                 )
                 break
@@ -398,6 +419,7 @@ def process_archive(split: str, sign: str, out: Output, model_path: str, workers
         "archive_sha256": tee.sha.hexdigest() if limit is None else None,
         "archive_bytes": tee.bytes,
         "videos": len(files),
+        "truncated_source": truncated,
         "extracted": len(seqs),
         "failed": failures,
         "frames_total": int(lengths.sum()),

@@ -10,8 +10,10 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import prepare_popsign  # noqa: E402
 from prepare_popsign import (  # noqa: E402
     SPLITS,
+    Output,
     TeeReader,
     ThreadedSink,
     load_plan,
@@ -93,3 +95,55 @@ def test_threaded_sink_surfaces_an_upload_error_on_close():
             break
     with pytest.raises(OSError, match="upload failed"):
         sink.close()
+
+
+def _tar(names_sizes):
+    import tarfile
+
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w") as tar:
+        for name, size in names_sizes:
+            info = tarfile.TarInfo(name)
+            info.size = size
+            tar.addfile(info, io.BytesIO(bytes([65 + len(name) % 26]) * size))
+    return buf.getvalue()
+
+
+class _Resp(io.BytesIO):
+    def __init__(self, body, length):
+        super().__init__(body)
+        self.headers = {"Content-Length": str(length)}
+
+
+def _serve(monkeypatch, body, length):
+    monkeypatch.setattr(prepare_popsign, "fetch", lambda url, timeout=0: _Resp(body, length))
+
+
+def test_download_keeps_the_complete_clips_of_an_archive_the_host_serves_truncated(tmp_path, monkeypatch):
+    # PopSign's test/into.tar is cut off inside its last member: the host sends
+    # every byte it advertises, and no retry can ever get more.
+    full = _tar([("into/a.8035-into-1.mp4", 3000), ("into/b.8036-into-2.mp4", 3000), ("into/c.8037-into-3.mp4", 3000)])
+    cut = full[: 2 * (512 + 3072) + 512 + 1300]  # inside the third clip's data
+    _serve(monkeypatch, cut, len(cut))
+    tmp, files, tee, truncated = prepare_popsign._download("u", "test", "into", Output(str(tmp_path)), None)
+    assert truncated is True
+    assert [Path(f).name for f in files] == ["a.8035-into-1.mp4", "b.8036-into-2.mp4"]
+    assert sorted(p.name for p in tmp.iterdir()) == ["a.8035-into-1.mp4", "b.8036-into-2.mp4"]
+    assert tee.bytes == len(cut)
+
+
+def test_download_retries_a_stream_that_drops_before_the_advertised_length(tmp_path, monkeypatch):
+    import tarfile
+
+    full = _tar([("x/a.8035-x-1.mp4", 3000), ("x/b.8036-x-2.mp4", 3000)])
+    cut = full[:4000]
+    _serve(monkeypatch, cut, len(full))
+    with pytest.raises((tarfile.TarError, EOFError, OSError)):
+        prepare_popsign._download("u", "test", "x", Output(str(tmp_path)), None)
+
+
+def test_download_of_a_whole_archive_is_not_truncated(tmp_path, monkeypatch):
+    full = _tar([("x/a.8035-x-1.mp4", 3000)])
+    _serve(monkeypatch, full, len(full))
+    _tmp, files, tee, truncated = prepare_popsign._download("u", "test", "x", Output(str(tmp_path)), None)
+    assert truncated is False and len(files) == 1 and tee.bytes == len(full)
