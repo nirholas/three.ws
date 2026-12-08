@@ -5,7 +5,8 @@
  * authorities actually let someone do, supply and decimals, the top-10
  * holder share, where trading fees are routed, the creation transaction's
  * version and size, and the Trade Safety Firewall's risk flags. Every input
- * already exists elsewhere on the platform (api/pump/token-stats.js,
+ * already exists elsewhere on the platform (api/pump/token-stats.js, read
+ * through its shared cache so a page loading both never builds it twice,
  * the fee-info action in api/pump/[action].js, api/_lib/trade-firewall.js,
  * inspectWireTransaction): this endpoint composes them into one object
  * instead of sending a trader to five different panels.
@@ -28,7 +29,7 @@ import { getConnection } from '../_lib/pump.js';
 import { assessTradeSafety } from '../_lib/trade-firewall.js';
 import { findCreation } from '../_lib/coin/creation-tx.js';
 import { stableStringify } from '../_lib/asset-provenance.js';
-import { buildStats } from './token-stats.js';
+import { readStats } from './token-stats.js';
 import { computeFeeInfo } from './[action].js';
 
 const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -132,7 +133,7 @@ export async function buildReceipt(mint, network) {
 	const connection = getConnection({ network });
 
 	const [statsResult, feeResult, riskResult, creationResult] = await Promise.allSettled([
-		buildStats(mint),
+		readStats(mint),
 		computeFeeInfo(new PublicKey(mint), network),
 		assessTradeSafety({ network, mint, side: 'buy', quoteAmount: DEFAULT_PROBE_LAMPORTS }),
 		findCreation(connection, mint, { network }),

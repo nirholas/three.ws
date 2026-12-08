@@ -374,6 +374,24 @@ export async function buildStats(mint) {
 	};
 }
 
+// One read of the fact sheet per mint, shared by this endpoint and the launch
+// receipt (api/pump/launch-receipt.js). The /launches/<mint> page requests both
+// at once, so concurrent misses on one instance join a single build instead of
+// each paging a day of on-chain trades.
+const inflightStats = new Map();
+
+/** The cached fact sheet for a mint, built at most once per instance at a time. */
+export function readStats(mint) {
+	let pending = inflightStats.get(mint);
+	if (!pending) {
+		pending = cacheWrapLastGood(`pump:token-stats:${mint}`, CACHE_TTL_S, () => buildStats(mint)).finally(() =>
+			inflightStats.delete(mint),
+		);
+		inflightStats.set(mint, pending);
+	}
+	return pending;
+}
+
 export default wrap(async (req, res) => {
 	if (cors(req, res, { methods: 'GET,OPTIONS', origins: '*' })) return;
 	if (!method(req, res, ['GET'])) return;
@@ -385,7 +403,7 @@ export default wrap(async (req, res) => {
 	const mint = (url.searchParams.get('mint') || '').trim();
 	if (!MINT_RE.test(mint)) return error(res, 400, 'invalid_mint', 'mint must be a base58 address');
 
-	const body = await cacheWrapLastGood(`pump:token-stats:${mint}`, CACHE_TTL_S, () => buildStats(mint));
+	const body = await readStats(mint);
 	res.setHeader('cache-control', 'public, max-age=15, s-maxage=20');
 	return json(res, 200, body);
 });

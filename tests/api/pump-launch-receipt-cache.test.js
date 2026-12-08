@@ -47,7 +47,7 @@ vi.mock('../../api/_lib/pump.js', () => ({ getConnection: vi.fn(() => fakeConnec
 
 const sources = { stats: 0 };
 vi.mock('../../api/pump/token-stats.js', () => ({
-	buildStats: vi.fn(async () => {
+	readStats: vi.fn(async () => {
 		sources.stats++;
 		return { authorities: { mint_authority: null, freeze_authority: null, decimals: 6, supply: '1000000000000000' }, holders: { count: 3, top10_pct: 0.5 } };
 	}),

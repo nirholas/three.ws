@@ -32,7 +32,7 @@ vi.mock('../../api/_lib/cache.js', () => ({
 }));
 
 vi.mock('../../api/pump/token-stats.js', () => ({
-	buildStats: vi.fn(async () => {
+	readStats: vi.fn(async () => {
 		if (state.statsErr) throw state.statsErr;
 		return state.stats;
 	}),
