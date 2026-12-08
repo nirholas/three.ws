@@ -109,7 +109,7 @@ Each agent stops at the CLAUDE.md gates and reports. These are yours:
 | [138](../../awaiting-owner/138-forge-hardening-38-splat-generation-and-viewer.md) | Gaussian splats | Make splats generate, load and look right | 1 |
 | [139](../../incomplete/139-forge-hardening-39-core-export-formats.md) | downloads and export formats | Make every download open in the tool it is meant for | 0 |
 | [140](../../incomplete/140-forge-hardening-40-office-and-engine-exports.md) | exports: PowerPoint, OpenUSD, OneDrive, engines, Minecraft | Make the special exports work end to end, or remove the ones that do not | 0 |
-| [141](../../incomplete/141-forge-hardening-41-print-pipeline.md) | 3D printing: prepare, slicer hand-off, print quote | Make "Print it" lead to an object that can actually be printed | 0 |
+| [141](../../archive/141-forge-hardening-41-print-pipeline.md) | 3D printing: prepare, slicer hand-off, print quote | Make "Print it" lead to an object that can actually be printed | 0 |
 | [142](../../incomplete/142-forge-hardening-42-ar-viewing.md) | AR on phones and headsets | Make "View in your room" work on the phones people actually have | 0 |
 | [143](../../incomplete/143-forge-hardening-43-share-embed-and-previews.md) | sharing, embeds, link previews | Make every shared Forge link look good and load fast, everywhere it is pasted | 0 |
 | [144](../../incomplete/144-forge-hardening-44-my-creations-management.md) | a user's own models: list, manage, delete | Make "My creations" a place people can rely on to find and manage their work | 0 |
