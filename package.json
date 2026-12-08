@@ -228,6 +228,8 @@
 		"build:globe-geometry": "node scripts/build-globe-geometry.mjs",
 		"fetch:splat-avatars": "node scripts/fetch-splat-avatar-samples.mjs sample4 sample7",
 		"build:splat-avatar-fixture": "node scripts/build-splat-avatar-perf-fixture.mjs",
+		"build:splat-avatar-stock": "node scripts/build-splat-avatar-from-glb.mjs",
+		"capture:splat-avatar-shots": "node scripts/capture-splat-avatar-shots.mjs",
 		"bench:splat-avatar": "node scripts/splat-avatar-bench.mjs",
 		"build:ofac-crypto-list": "node scripts/build-ofac-crypto-list.mjs",
 		"build:pages": "node scripts/build-community-registry.mjs && node scripts/build-page-index.mjs && node scripts/i18n-annotate.mjs --apply --no-wire --pages=\"public/sitemap/index.html\"",

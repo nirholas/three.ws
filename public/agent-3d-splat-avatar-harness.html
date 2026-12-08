@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <title>agent-3d splat avatar test harness</title>
 <!--
-	Playwright-only fixture for tests/e2e/splat-avatar.spec.js. Imports /src/element.js directly so
-	the spec exercises today's source. ?src= names the avatar (a .gvrm or a THREEWS_splat_avatar GLB);
-	the samples live in the gitignored .cache/splat-avatars/ (npm run fetch:splat-avatars).
+	Playwright-only fixture for tests/e2e/splat-avatar.spec.js and scripts/capture-splat-avatar-shots.mjs.
+	Imports /src/element.js directly so they exercise today's source. ?src= names the avatar (a .gvrm or a
+	THREEWS_splat_avatar GLB); ?clip= sets the element's clip attribute (idle, walk, wave, ...). The avatars
+	live in the gitignored .cache/splat-avatars/ (npm run fetch:splat-avatars, npm run build:splat-avatar-stock).
 	Not linked from any nav.
 -->
 <style>html,body{margin:0;height:100%;background:#202124}agent-3d{display:block;width:640px;height:640px}</style>
@@ -14,8 +15,10 @@
 <body>
 <agent-3d id="a3d" eager></agent-3d>
 <script type="module">
-	const src = new URLSearchParams(location.search).get('src');
-	if (src) document.getElementById('a3d').setAttribute('src', src);
+	const params = new URLSearchParams(location.search);
+	const el = document.getElementById('a3d');
+	if (params.get('clip')) el.setAttribute('clip', params.get('clip'));
+	if (params.get('src')) el.setAttribute('src', params.get('src'));
 </script>
 <script type="module" src="/src/element.js"></script>
 </body>
