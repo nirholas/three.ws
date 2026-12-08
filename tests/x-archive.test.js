@@ -14,6 +14,7 @@ import {
 	mergeScrapes,
 	normalizeScrape,
 	parseCount,
+	partnerOf,
 	percentile,
 	topicsOf,
 } from '../scripts/x-archive-lib.mjs';
@@ -468,5 +469,33 @@ describe('loading the price series', () => {
 				},
 			}),
 		).rejects.toThrow(/180 days/);
+	});
+});
+
+describe('partnerOf', () => {
+	it('names the partner of an announcement that says what the relationship is', () => {
+		expect(partnerOf('three.ws is now live on the @Microsoft Marketplace. Turn any AI into a living 3D agent.')).toBe('Microsoft');
+		expect(partnerOf('three.ws has been named an OpenAI Partner. As part of the OpenAI Partner Network...')).toBe('OpenAI');
+		expect(partnerOf('Today: The third in-world meetup of the three.ws User Group hosted by @IBM')).toBe('IBM');
+		expect(partnerOf('We are thrilled to announce three.ws has been accepted into the NVIDIA Developer Program')).toBe('NVIDIA');
+	});
+
+	it('credits the partner named first, not one mentioned later in the post', () => {
+		expect(partnerOf("We're partnering with the University of Southern California (USC) to build the agent economy, with IBM tooling")).toBe('USC');
+		expect(partnerOf("three.ws is listed on @AnthropicAI's official MCP Registry, and our OpenAI connector is next")).toBe('Anthropic');
+	});
+
+	it('ignores a partner named without a relationship, or only after the opening', () => {
+		expect(partnerOf('We tried the new IBM model on our avatars today and it is fast.')).toBeNull();
+		const late = `${'A long post about avatar animation and the pose studio. '.repeat(4)}We are an official IBM partner.`;
+		expect(partnerOf(late)).toBeNull();
+		expect(partnerOf('')).toBeNull();
+		expect(partnerOf(undefined)).toBeNull();
+	});
+
+	it("does not count a post addressed to someone or congratulating someone else's news", () => {
+		expect(partnerOf('@someone We are building 3D on-chain. Yes, we are partnered with IBM.')).toBeNull();
+		expect(partnerOf('Congrats to @friend on becoming an OpenAI Select Partner.')).toBeNull();
+		expect(partnerOf('.@trythreews officially listed on Anthropic MCP Registry')).toBe('Anthropic');
 	});
 });

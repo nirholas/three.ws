@@ -294,6 +294,7 @@
 		"x:archive:analyze": "node scripts/x-archive-analyze.mjs",
 		"x:archive:price": "node scripts/x-archive-price-impact.mjs",
 		"x:archive:volume": "node scripts/x-volume-impact.mjs",
+		"x:archive:brands": "node scripts/x-brand-moments.mjs",
 		"x:articles:pull": "node scripts/x-articles-pull.mjs",
 		"x:volume": "node scripts/x-volume-study.mjs",
 		"audit:deploy": "node scripts/audit-deploy-artifacts.mjs",

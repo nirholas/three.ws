@@ -1,0 +1,2047 @@
+{
+	"generatedAt": "2026-12-08T03:53:52.440Z",
+	"handle": "trythreews",
+	"sources": {
+		"timeline": "data/x-research/trythreews.json",
+		"timelinePosts": 1612,
+		"interactions": "data/x-archive/analysis/trythreews-brand-interactions.json",
+		"accountsSearched": 106,
+		"candles": "data/x-archive/analysis/trythreews-three-candles.json",
+		"candlesThrough": "2026-12-08T03:30:00.000Z"
+	},
+	"method": {
+		"event": "A head post (original or quote; replies excluded) or a brand post, measured with volumeAt from api/_lib/x-content/volume-impact.js: volume in the bars after it against the median of the same window on the previous 7 days (lift, log2), and net of the same measure for the window before it.",
+		"partnership": "A head post that names a partner (IBM, OpenAI, Microsoft, AWS, Google Cloud, NVIDIA, Alibaba Cloud, Anthropic, xAI, USC) and says what the relationship is (\\bpartner|\\bjoin(s|ing)? forces|\\bmarketplace\\b|\\baccepted into\\b|\\bmember of\\b|\\bnamed an?\\b|\\bofficial(ly)?\\b|\\buser group\\b|\\bmeetup\\b|\\bhosted by\\b|\\bstrategic\\b|\\bprogram\\b|\\bregistry\\b|\\bapproved\\b).",
+		"moments": "Head posts within an hour of each other form one moment; a moment is a partnership moment when any post in it is one.",
+		"totals": "Partner and overall totals take the union of the 4-hour windows after the posts (unionExcess), so trading in hours two posts share is counted once.",
+		"rewards": "Excess USD x 0.106507 SOL per $1,000, the creator fee wallet's last-30-day rate from data/x-archive/analysis/trythreews-volume-impact.json."
+	},
+	"rewardsSolPerThousandUsd": 0.106507,
+	"counts": {
+		"headPosts": 258,
+		"moments": 220,
+		"partnershipMoments": 40,
+		"partnershipPosts": 42,
+		"brandEvents": 2
+	},
+	"summary": {
+		"partnershipMoments": {
+			"measured": 40,
+			"medianLift": 1.752,
+			"medianPre": 0.581,
+			"medianNet": 0.542,
+			"medianMultiple": 3.37,
+			"meanExcessUsd": 80564,
+			"medianExcessUsd": 31890,
+			"doubledShare": 0.725
+		},
+		"otherMoments": {
+			"measured": 180,
+			"medianLift": 0.128,
+			"medianPre": -0.186,
+			"medianNet": 0.262,
+			"medianMultiple": 1.09,
+			"meanExcessUsd": 20617,
+			"medianExcessUsd": 826,
+			"doubledShare": 0.211
+		},
+		"partnershipPlacebo": {
+			"measured": 45,
+			"medianLift": -0.319,
+			"medianPre": 0.079,
+			"medianNet": -0.354,
+			"medianMultiple": 0.8,
+			"meanExcessUsd": 3502,
+			"medianExcessUsd": -1832,
+			"doubledShare": 0.133
+		},
+		"partnershipExcessUsd4h": 2908420,
+		"brandExcessUsd4h": 6428572
+	},
+	"comparison": {
+		"h1": {
+			"lift": {
+				"key": "partnership",
+				"label": "Partnership announcement",
+				"metric": "lift",
+				"with": 40,
+				"without": 180,
+				"medianLiftWith": 2.862,
+				"medianLiftWithout": 0.288,
+				"liftDiff": 2.575,
+				"ci95": [
+					1.984,
+					3.274
+				],
+				"clear": true,
+				"meanExcessWith": 36731,
+				"meanExcessWithout": 8151
+			},
+			"net": {
+				"key": "partnership",
+				"label": "Partnership announcement",
+				"metric": "net",
+				"with": 40,
+				"without": 180,
+				"medianLiftWith": 1.046,
+				"medianLiftWithout": 0.458,
+				"liftDiff": 0.588,
+				"ci95": [
+					0.047,
+					1.428
+				],
+				"clear": true,
+				"meanExcessWith": 36731,
+				"meanExcessWithout": 8151
+			}
+		},
+		"h4": {
+			"lift": {
+				"key": "partnership",
+				"label": "Partnership announcement",
+				"metric": "lift",
+				"with": 40,
+				"without": 180,
+				"medianLiftWith": 1.752,
+				"medianLiftWithout": 0.128,
+				"liftDiff": 1.625,
+				"ci95": [
+					1.132,
+					2.651
+				],
+				"clear": true,
+				"meanExcessWith": 80564,
+				"meanExcessWithout": 20617
+			},
+			"net": {
+				"key": "partnership",
+				"label": "Partnership announcement",
+				"metric": "net",
+				"with": 40,
+				"without": 179,
+				"medianLiftWith": 0.542,
+				"medianLiftWithout": 0.262,
+				"liftDiff": 0.28,
+				"ci95": [
+					-0.025,
+					1.059
+				],
+				"clear": false,
+				"meanExcessWith": 80564,
+				"meanExcessWithout": 20626
+			}
+		},
+		"h24": {
+			"lift": {
+				"key": "partnership",
+				"label": "Partnership announcement",
+				"metric": "lift",
+				"with": 40,
+				"without": 180,
+				"medianLiftWith": 0.78,
+				"medianLiftWithout": -0.163,
+				"liftDiff": 0.943,
+				"ci95": [
+					0.091,
+					1.519
+				],
+				"clear": true,
+				"meanExcessWith": 450004,
+				"meanExcessWithout": 34483
+			},
+			"net": {
+				"key": "partnership",
+				"label": "Partnership announcement",
+				"metric": "net",
+				"with": 39,
+				"without": 176,
+				"medianLiftWith": -0.016,
+				"medianLiftWithout": -0.101,
+				"liftDiff": 0.086,
+				"ci95": [
+					-0.507,
+					0.766
+				],
+				"clear": false,
+				"meanExcessWith": 459700,
+				"meanExcessWithout": 32210
+			}
+		}
+	},
+	"partners": [
+		{
+			"partner": "Anthropic",
+			"posts": 3,
+			"medianH4Multiple": 3.4,
+			"excessUsd4h": 904541,
+			"rewardsSol4h": 96.3
+		},
+		{
+			"partner": "IBM",
+			"posts": 16,
+			"medianH4Multiple": 4.9,
+			"excessUsd4h": 864758,
+			"rewardsSol4h": 92.1
+		},
+		{
+			"partner": "OpenAI",
+			"posts": 4,
+			"medianH4Multiple": 3.4,
+			"excessUsd4h": 544792,
+			"rewardsSol4h": 58
+		},
+		{
+			"partner": "NVIDIA",
+			"posts": 3,
+			"medianH4Multiple": 1.5,
+			"excessUsd4h": 242590,
+			"rewardsSol4h": 25.8
+		},
+		{
+			"partner": "Microsoft",
+			"posts": 3,
+			"medianH4Multiple": 28.4,
+			"excessUsd4h": 219223,
+			"rewardsSol4h": 23.3
+		},
+		{
+			"partner": "Google Cloud",
+			"posts": 2,
+			"medianH4Multiple": 3.2,
+			"excessUsd4h": 183431,
+			"rewardsSol4h": 19.5
+		},
+		{
+			"partner": "AWS",
+			"posts": 5,
+			"medianH4Multiple": 2.5,
+			"excessUsd4h": 51421,
+			"rewardsSol4h": 5.5
+		},
+		{
+			"partner": "USC",
+			"posts": 1,
+			"medianH4Multiple": 3.3,
+			"excessUsd4h": 32074,
+			"rewardsSol4h": 3.4
+		},
+		{
+			"partner": "xAI",
+			"posts": 1,
+			"medianH4Multiple": 8.8,
+			"excessUsd4h": 21233,
+			"rewardsSol4h": 2.3
+		},
+		{
+			"partner": "Alibaba Cloud",
+			"posts": 4,
+			"medianH4Multiple": 2.5,
+			"excessUsd4h": -155643,
+			"rewardsSol4h": 0
+		}
+	],
+	"brandEvents": [
+		{
+			"id": "2061418285896269952",
+			"url": "https://x.com/IBM/status/2061418285896269952",
+			"account": "IBM",
+			"group": "partners",
+			"at": "2026-06-01T12:03:13.000Z",
+			"kind": "replied_to",
+			"text": "@trythreews We're super excited about this 😀",
+			"impressions": 434970,
+			"quoteCount": 94,
+			"cascadePosts": 577,
+			"cascadeWithin1h": 0,
+			"cascadeWithin4h": 38,
+			"firstQuoteAt": "2026-06-01T13:29:59.000Z",
+			"volume": {
+				"h1": {
+					"lift": 2.884,
+					"net": 1.176,
+					"multiple": 7.4,
+					"afterUsd": 18192,
+					"usualUsd": 2421,
+					"excessUsd": 15771
+				},
+				"h4": {
+					"lift": 9.234,
+					"net": 8.344,
+					"multiple": 602.2,
+					"afterUsd": 5438163,
+					"usualUsd": 8980,
+					"excessUsd": 5429183
+				},
+				"h24": {
+					"lift": 6.755,
+					"net": 5.057,
+					"multiple": 108,
+					"afterUsd": 9706530,
+					"usualUsd": 89818,
+					"excessUsd": 9616712
+				}
+			},
+			"rewardsSol4h": 578.2,
+			"cascade": [
+				{
+					"at": "2026-06-01T11:00Z",
+					"usd": 1068,
+					"quotes": 0
+				},
+				{
+					"at": "2026-06-01T11:15Z",
+					"usd": 3059,
+					"quotes": 0
+				},
+				{
+					"at": "2026-06-01T11:30Z",
+					"usd": 4330,
+					"quotes": 0
+				},
+				{
+					"at": "2026-06-01T11:45Z",
+					"usd": 4067,
+					"quotes": 0
+				},
+				{
+					"at": "2026-06-01T12:00Z",
+					"usd": 4723,
+					"quotes": 0
+				},
+				{
+					"at": "2026-06-01T12:15Z",
+					"usd": 4288,
+					"quotes": 0
+				},
+				{
+					"at": "2026-06-01T12:30Z",
+					"usd": 5243,
+					"quotes": 0
+				},
+				{
+					"at": "2026-06-01T12:45Z",
+					"usd": 4145,
+					"quotes": 0
+				},
+				{
+					"at": "2026-06-01T13:00Z",
+					"usd": 4515,
+					"quotes": 0
+				},
+				{
+					"at": "2026-06-01T13:15Z",
+					"usd": 4436,
+					"quotes": 1
+				},
+				{
+					"at": "2026-06-01T13:30Z",
+					"usd": 121468,
+					"quotes": 5
+				},
+				{
+					"at": "2026-06-01T13:45Z",
+					"usd": 2914125,
+					"quotes": 12
+				},
+				{
+					"at": "2026-06-01T14:00Z",
+					"usd": 1126341,
+					"quotes": 1
+				},
+				{
+					"at": "2026-06-01T14:15Z",
+					"usd": 272339,
+					"quotes": 3
+				},
+				{
+					"at": "2026-06-01T14:30Z",
+					"usd": 188933,
+					"quotes": 3
+				},
+				{
+					"at": "2026-06-01T14:45Z",
+					"usd": 113062,
+					"quotes": 5
+				},
+				{
+					"at": "2026-06-01T15:00Z",
+					"usd": 88488,
+					"quotes": 0
+				},
+				{
+					"at": "2026-06-01T15:15Z",
+					"usd": 259402,
+					"quotes": 3
+				},
+				{
+					"at": "2026-06-01T15:30Z",
+					"usd": 111198,
+					"quotes": 4
+				},
+				{
+					"at": "2026-06-01T15:45Z",
+					"usd": 116030,
+					"quotes": 1
+				}
+			]
+		},
+		{
+			"id": "2061488909264040194",
+			"url": "https://x.com/IBM/status/2061488909264040194",
+			"account": "IBM",
+			"group": "partners",
+			"at": "2026-06-01T16:43:51.000Z",
+			"kind": "replied_to",
+			"text": "@trythreews 🤝",
+			"impressions": 72441,
+			"quoteCount": 10,
+			"cascadePosts": 16,
+			"cascadeWithin1h": 1,
+			"cascadeWithin4h": 1,
+			"firstQuoteAt": "2026-06-01T16:53:41.000Z",
+			"volume": {
+				"h1": {
+					"lift": 7.134,
+					"net": -0.757,
+					"multiple": 140.5,
+					"afterUsd": 581927,
+					"usualUsd": 4092,
+					"excessUsd": 577835
+				},
+				"h4": {
+					"lift": 6.357,
+					"net": -2.941,
+					"multiple": 82,
+					"afterUsd": 1011678,
+					"usualUsd": 12289,
+					"excessUsd": 999389
+				},
+				"h24": {
+					"lift": 5.605,
+					"net": -0.911,
+					"multiple": 48.7,
+					"afterUsd": 4709523,
+					"usualUsd": 96707,
+					"excessUsd": 4612816
+				}
+			},
+			"rewardsSol4h": 106.4,
+			"cascade": [
+				{
+					"at": "2026-06-01T15:30Z",
+					"usd": 111198,
+					"quotes": 0
+				},
+				{
+					"at": "2026-06-01T15:45Z",
+					"usd": 116030,
+					"quotes": 0
+				},
+				{
+					"at": "2026-06-01T16:00Z",
+					"usd": 104149,
+					"quotes": 0
+				},
+				{
+					"at": "2026-06-01T16:15Z",
+					"usd": 85998,
+					"quotes": 0
+				},
+				{
+					"at": "2026-06-01T16:30Z",
+					"usd": 168283,
+					"quotes": 0
+				},
+				{
+					"at": "2026-06-01T16:45Z",
+					"usd": 186600,
+					"quotes": 1
+				},
+				{
+					"at": "2026-06-01T17:00Z",
+					"usd": 214811,
+					"quotes": 0
+				},
+				{
+					"at": "2026-06-01T17:15Z",
+					"usd": 122847,
+					"quotes": 0
+				},
+				{
+					"at": "2026-06-01T17:30Z",
+					"usd": 57668,
+					"quotes": 0
+				},
+				{
+					"at": "2026-06-01T17:45Z",
+					"usd": 43424,
+					"quotes": 0
+				},
+				{
+					"at": "2026-06-01T18:00Z",
+					"usd": 34248,
+					"quotes": 0
+				},
+				{
+					"at": "2026-06-01T18:15Z",
+					"usd": 65057,
+					"quotes": 0
+				},
+				{
+					"at": "2026-06-01T18:30Z",
+					"usd": 37248,
+					"quotes": 0
+				},
+				{
+					"at": "2026-06-01T18:45Z",
+					"usd": 37969,
+					"quotes": 0
+				},
+				{
+					"at": "2026-06-01T19:00Z",
+					"usd": 17807,
+					"quotes": 0
+				},
+				{
+					"at": "2026-06-01T19:15Z",
+					"usd": 36379,
+					"quotes": 0
+				},
+				{
+					"at": "2026-06-01T19:30Z",
+					"usd": 50458,
+					"quotes": 0
+				},
+				{
+					"at": "2026-06-01T19:45Z",
+					"usd": 20406,
+					"quotes": 0
+				},
+				{
+					"at": "2026-06-01T20:00Z",
+					"usd": 29043,
+					"quotes": 0
+				},
+				{
+					"at": "2026-06-01T20:15Z",
+					"usd": 35003,
+					"quotes": 0
+				}
+			]
+		}
+	],
+	"partnershipPosts": [
+		{
+			"id": "2126459163370991710",
+			"url": "https://x.com/trythreews/status/2126459163370991710",
+			"at": "2026-11-27T23:32:26.000Z",
+			"partner": "xAI",
+			"impressions": 4555,
+			"quotes": 5,
+			"likes": 88,
+			"volume": {
+				"h1": {
+					"lift": 4.117,
+					"net": -0.53,
+					"multiple": 17.4,
+					"afterUsd": 10082,
+					"usualUsd": 534,
+					"excessUsd": 9548
+				},
+				"h4": {
+					"lift": 3.134,
+					"net": 0.229,
+					"multiple": 8.8,
+					"afterUsd": 23914,
+					"usualUsd": 2680,
+					"excessUsd": 21233
+				},
+				"h24": {
+					"lift": -0.229,
+					"net": -0.917,
+					"multiple": 0.9,
+					"afterUsd": 36317,
+					"usualUsd": 42565,
+					"excessUsd": -6248
+				}
+			},
+			"rewardsSol4h": 2.3
+		},
+		{
+			"id": "2124887067280990694",
+			"url": "https://x.com/trythreews/status/2124887067280990694",
+			"at": "2026-11-23T15:25:29.000Z",
+			"partner": "NVIDIA",
+			"impressions": 5549,
+			"quotes": 5,
+			"likes": 107,
+			"volume": {
+				"h1": {
+					"lift": 0.831,
+					"net": 0.653,
+					"multiple": 1.8,
+					"afterUsd": 1137,
+					"usualUsd": 618,
+					"excessUsd": 520
+				},
+				"h4": {
+					"lift": 0.617,
+					"net": 0.503,
+					"multiple": 1.5,
+					"afterUsd": 3473,
+					"usualUsd": 2246,
+					"excessUsd": 1227
+				},
+				"h24": {
+					"lift": -0.296,
+					"net": -1.558,
+					"multiple": 0.8,
+					"afterUsd": 13616,
+					"usualUsd": 16729,
+					"excessUsd": -3113
+				}
+			},
+			"rewardsSol4h": 0.1
+		},
+		{
+			"id": "2119183548775309712",
+			"url": "https://x.com/trythreews/status/2119183548775309712",
+			"at": "2026-11-07T21:41:45.000Z",
+			"partner": "IBM",
+			"impressions": 5312,
+			"quotes": 2,
+			"likes": 67,
+			"volume": {
+				"h1": {
+					"lift": -0.12,
+					"net": -0.458,
+					"multiple": 0.9,
+					"afterUsd": 568,
+					"usualUsd": 621,
+					"excessUsd": -53
+				},
+				"h4": {
+					"lift": 0.272,
+					"net": -0.538,
+					"multiple": 1.2,
+					"afterUsd": 7521,
+					"usualUsd": 6220,
+					"excessUsd": 1300
+				},
+				"h24": {
+					"lift": -1.389,
+					"net": -1.475,
+					"multiple": 0.4,
+					"afterUsd": 25913,
+					"usualUsd": 67936,
+					"excessUsd": -42023
+				}
+			},
+			"rewardsSol4h": 0.1
+		},
+		{
+			"id": "2118735202491179191",
+			"url": "https://x.com/trythreews/status/2118735202491179191",
+			"at": "2026-11-06T16:00:11.000Z",
+			"partner": "IBM",
+			"impressions": 2200,
+			"quotes": 0,
+			"likes": 58,
+			"volume": {
+				"h1": {
+					"lift": 2.785,
+					"net": -0.326,
+					"multiple": 6.9,
+					"afterUsd": 21259,
+					"usualUsd": 3043,
+					"excessUsd": 18217
+				},
+				"h4": {
+					"lift": 2.088,
+					"net": -0.069,
+					"multiple": 4.3,
+					"afterUsd": 43056,
+					"usualUsd": 10086,
+					"excessUsd": 32970
+				},
+				"h24": {
+					"lift": 0.674,
+					"net": -0.6,
+					"multiple": 1.6,
+					"afterUsd": 108890,
+					"usualUsd": 68232,
+					"excessUsd": 40658
+				}
+			},
+			"rewardsSol4h": 3.5
+		},
+		{
+			"id": "2118721491240120596",
+			"url": "https://x.com/trythreews/status/2118721491240120596",
+			"at": "2026-11-06T15:05:42.000Z",
+			"partner": "IBM",
+			"impressions": 2474,
+			"quotes": 1,
+			"likes": 72,
+			"volume": {
+				"h1": {
+					"lift": 2.924,
+					"net": 1.471,
+					"multiple": 7.6,
+					"afterUsd": 22233,
+					"usualUsd": 2887,
+					"excessUsd": 19347
+				},
+				"h4": {
+					"lift": 2.503,
+					"net": 1.163,
+					"multiple": 5.7,
+					"afterUsd": 63429,
+					"usualUsd": 11145,
+					"excessUsd": 52284
+				},
+				"h24": {
+					"lift": 0.949,
+					"net": -0.281,
+					"multiple": 1.9,
+					"afterUsd": 128805,
+					"usualUsd": 66710,
+					"excessUsd": 62095
+				}
+			},
+			"rewardsSol4h": 5.6
+		},
+		{
+			"id": "2118487389404618942",
+			"url": "https://x.com/trythreews/status/2118487389404618942",
+			"at": "2026-11-05T23:35:27.000Z",
+			"partner": "IBM",
+			"impressions": 5534,
+			"quotes": 7,
+			"likes": 124,
+			"volume": {
+				"h1": {
+					"lift": 2.2,
+					"net": 2.563,
+					"multiple": 4.6,
+					"afterUsd": 9301,
+					"usualUsd": 1985,
+					"excessUsd": 7316
+				},
+				"h4": {
+					"lift": 3.174,
+					"net": 4.686,
+					"multiple": 9,
+					"afterUsd": 95344,
+					"usualUsd": 10518,
+					"excessUsd": 84825
+				},
+				"h24": {
+					"lift": 1.734,
+					"net": 3.81,
+					"multiple": 3.3,
+					"afterUsd": 223427,
+					"usualUsd": 67124,
+					"excessUsd": 156302
+				}
+			},
+			"rewardsSol4h": 9
+		},
+		{
+			"id": "2117299545231294948",
+			"url": "https://x.com/trythreews/status/2117299545231294948",
+			"at": "2026-11-02T16:55:23.000Z",
+			"partner": "IBM",
+			"impressions": 6283,
+			"quotes": 2,
+			"likes": 121,
+			"volume": {
+				"h1": {
+					"lift": 4.071,
+					"net": 8.393,
+					"multiple": 16.8,
+					"afterUsd": 10523,
+					"usualUsd": 579,
+					"excessUsd": 9944
+				},
+				"h4": {
+					"lift": 1.691,
+					"net": 4.156,
+					"multiple": 3.2,
+					"afterUsd": 38425,
+					"usualUsd": 11866,
+					"excessUsd": 26559
+				},
+				"h24": {
+					"lift": 0.65,
+					"net": 0.807,
+					"multiple": 1.6,
+					"afterUsd": 69263,
+					"usualUsd": 44126,
+					"excessUsd": 25137
+				}
+			},
+			"rewardsSol4h": 2.8
+		},
+		{
+			"id": "2116272731335671872",
+			"url": "https://x.com/trythreews/status/2116272731335671872",
+			"at": "2026-10-30T20:55:12.000Z",
+			"partner": "IBM",
+			"impressions": 15437,
+			"quotes": 5,
+			"likes": 107,
+			"volume": {
+				"h1": {
+					"lift": 4.531,
+					"net": 1.162,
+					"multiple": 23.1,
+					"afterUsd": 11911,
+					"usualUsd": 467,
+					"excessUsd": 11444
+				},
+				"h4": {
+					"lift": 3.842,
+					"net": 0.356,
+					"multiple": 14.3,
+					"afterUsd": 39741,
+					"usualUsd": 2725,
+					"excessUsd": 37015
+				},
+				"h24": {
+					"lift": 3.266,
+					"net": -0.582,
+					"multiple": 9.6,
+					"afterUsd": 107181,
+					"usualUsd": 11100,
+					"excessUsd": 96081
+				}
+			},
+			"rewardsSol4h": 3.9
+		},
+		{
+			"id": "2116005466040127761",
+			"url": "https://x.com/trythreews/status/2116005466040127761",
+			"at": "2026-10-30T03:13:11.000Z",
+			"partner": "Microsoft",
+			"impressions": 7771,
+			"quotes": 7,
+			"likes": 131,
+			"volume": {
+				"h1": {
+					"lift": 6.074,
+					"net": -2.039,
+					"multiple": 67.4,
+					"afterUsd": 11080,
+					"usualUsd": 115,
+					"excessUsd": 10965
+				},
+				"h4": {
+					"lift": 4.826,
+					"net": -0.451,
+					"multiple": 28.4,
+					"afterUsd": 28661,
+					"usualUsd": 962,
+					"excessUsd": 27699
+				},
+				"h24": {
+					"lift": 3.452,
+					"net": -1.108,
+					"multiple": 10.9,
+					"afterUsd": 122439,
+					"usualUsd": 11140,
+					"excessUsd": 111300
+				}
+			},
+			"rewardsSol4h": 3
+		},
+		{
+			"id": "2115897469267739088",
+			"url": "https://x.com/trythreews/status/2115897469267739088",
+			"at": "2026-10-29T20:04:02.000Z",
+			"partner": "Microsoft",
+			"impressions": 9139,
+			"quotes": 4,
+			"likes": 133,
+			"volume": {
+				"h1": {
+					"lift": 5.576,
+					"net": 0.647,
+					"multiple": 47.7,
+					"afterUsd": 45696,
+					"usualUsd": 909,
+					"excessUsd": 44787
+				},
+				"h4": {
+					"lift": 4.707,
+					"net": 1.349,
+					"multiple": 26.1,
+					"afterUsd": 79538,
+					"usualUsd": 2998,
+					"excessUsd": 76540
+				},
+				"h24": {
+					"lift": 4.037,
+					"net": -0.185,
+					"multiple": 16.4,
+					"afterUsd": 185162,
+					"usualUsd": 11234,
+					"excessUsd": 173928
+				}
+			},
+			"rewardsSol4h": 8.2
+		},
+		{
+			"id": "2115549489750761680",
+			"url": "https://x.com/trythreews/status/2115549489750761680",
+			"at": "2026-10-28T21:01:18.000Z",
+			"partner": "Microsoft",
+			"impressions": 6852,
+			"quotes": 8,
+			"likes": 118,
+			"volume": {
+				"h1": {
+					"lift": 6.604,
+					"net": 5.616,
+					"multiple": 97.3,
+					"afterUsd": 54817,
+					"usualUsd": 514,
+					"excessUsd": 54303
+				},
+				"h4": {
+					"lift": 5.537,
+					"net": 3.126,
+					"multiple": 46.4,
+					"afterUsd": 117463,
+					"usualUsd": 2480,
+					"excessUsd": 114983
+				},
+				"h24": {
+					"lift": 4.918,
+					"net": 3.55,
+					"multiple": 30.2,
+					"afterUsd": 334126,
+					"usualUsd": 11001,
+					"excessUsd": 323125
+				}
+			},
+			"rewardsSol4h": 12.2
+		},
+		{
+			"id": "2110762764759175170",
+			"url": "https://x.com/trythreews/status/2110762764759175170",
+			"at": "2026-10-15T16:00:33.000Z",
+			"partner": "OpenAI",
+			"impressions": 3488,
+			"quotes": 4,
+			"likes": 72,
+			"volume": {
+				"h1": {
+					"lift": 2.636,
+					"net": 2.571,
+					"multiple": 6.2,
+					"afterUsd": 4838,
+					"usualUsd": 736,
+					"excessUsd": 4102
+				},
+				"h4": {
+					"lift": 0.496,
+					"net": 0.391,
+					"multiple": 1.4,
+					"afterUsd": 9252,
+					"usualUsd": 6546,
+					"excessUsd": 2707
+				},
+				"h24": {
+					"lift": 0.008,
+					"net": -0.016,
+					"multiple": 1,
+					"afterUsd": 19629,
+					"usualUsd": 19519,
+					"excessUsd": 110
+				}
+			},
+			"rewardsSol4h": 0.3
+		},
+		{
+			"id": "2109372976231743595",
+			"url": "https://x.com/trythreews/status/2109372976231743595",
+			"at": "2026-10-11T19:58:02.000Z",
+			"partner": "OpenAI",
+			"impressions": 5280,
+			"quotes": 4,
+			"likes": 83,
+			"volume": {
+				"h1": {
+					"lift": 4.691,
+					"net": 5.713,
+					"multiple": 25.8,
+					"afterUsd": 8212,
+					"usualUsd": 270,
+					"excessUsd": 7942
+				},
+				"h4": {
+					"lift": 1.598,
+					"net": 3.307,
+					"multiple": 3,
+					"afterUsd": 11864,
+					"usualUsd": 3886,
+					"excessUsd": 7978
+				},
+				"h24": {
+					"lift": -0.077,
+					"net": 1.053,
+					"multiple": 0.9,
+					"afterUsd": 31524,
+					"usualUsd": 33254,
+					"excessUsd": -1729
+				}
+			},
+			"rewardsSol4h": 0.8
+		},
+		{
+			"id": "2098297296270291454",
+			"url": "https://x.com/trythreews/status/2098297296270291454",
+			"at": "2026-09-11T06:27:14.000Z",
+			"partner": "AWS",
+			"impressions": 6123,
+			"quotes": 2,
+			"likes": 135,
+			"volume": {
+				"h1": {
+					"lift": 1.155,
+					"net": -0.722,
+					"multiple": 2.2,
+					"afterUsd": 5910,
+					"usualUsd": 2627,
+					"excessUsd": 3284
+				},
+				"h4": {
+					"lift": 1.275,
+					"net": -0.69,
+					"multiple": 2.4,
+					"afterUsd": 22612,
+					"usualUsd": 9313,
+					"excessUsd": 13299
+				},
+				"h24": {
+					"lift": -0.278,
+					"net": -0.214,
+					"multiple": 0.8,
+					"afterUsd": 83035,
+					"usualUsd": 100722,
+					"excessUsd": -17687
+				}
+			},
+			"rewardsSol4h": 1.4
+		},
+		{
+			"id": "2090822505032532362",
+			"url": "https://x.com/trythreews/status/2090822505032532362",
+			"at": "2026-08-21T15:25:05.000Z",
+			"partner": "USC",
+			"impressions": 22321,
+			"quotes": 11,
+			"likes": 210,
+			"volume": {
+				"h1": {
+					"lift": 2.177,
+					"net": -0.886,
+					"multiple": 4.5,
+					"afterUsd": 11411,
+					"usualUsd": 2484,
+					"excessUsd": 8926
+				},
+				"h4": {
+					"lift": 1.719,
+					"net": 0.698,
+					"multiple": 3.3,
+					"afterUsd": 46023,
+					"usualUsd": 13948,
+					"excessUsd": 32074
+				},
+				"h24": {
+					"lift": 1.215,
+					"net": 0.681,
+					"multiple": 2.3,
+					"afterUsd": 142814,
+					"usualUsd": 61489,
+					"excessUsd": 81325
+				}
+			},
+			"rewardsSol4h": 3.4
+		},
+		{
+			"id": "2086185587606966488",
+			"url": "https://x.com/trythreews/status/2086185587606966488",
+			"at": "2026-08-08T20:19:38.000Z",
+			"partner": "IBM",
+			"impressions": 16896,
+			"quotes": 3,
+			"likes": 180,
+			"volume": {
+				"h1": {
+					"lift": -0.757,
+					"net": 1.074,
+					"multiple": 0.6,
+					"afterUsd": 7449,
+					"usualUsd": 12620,
+					"excessUsd": -5172
+				},
+				"h4": {
+					"lift": -0.823,
+					"net": 0.56,
+					"multiple": 0.6,
+					"afterUsd": 17335,
+					"usualUsd": 30694,
+					"excessUsd": -13359
+				},
+				"h24": {
+					"lift": -1.697,
+					"net": -0.764,
+					"multiple": 0.3,
+					"afterUsd": 77747,
+					"usualUsd": 252156,
+					"excessUsd": -174409
+				}
+			},
+			"rewardsSol4h": 0
+		},
+		{
+			"id": "2085742637529870405",
+			"url": "https://x.com/trythreews/status/2085742637529870405",
+			"at": "2026-08-07T14:59:30.000Z",
+			"partner": "IBM",
+			"impressions": 13171,
+			"quotes": 0,
+			"likes": 158,
+			"volume": {
+				"h1": {
+					"lift": 4.776,
+					"net": 1.425,
+					"multiple": 27.4,
+					"afterUsd": 163768,
+					"usualUsd": 5930,
+					"excessUsd": 157839
+				},
+				"h4": {
+					"lift": 2.799,
+					"net": -0.093,
+					"multiple": 7,
+					"afterUsd": 260381,
+					"usualUsd": 37366,
+					"excessUsd": 223015
+				},
+				"h24": {
+					"lift": 1.268,
+					"net": 0.325,
+					"multiple": 2.4,
+					"afterUsd": 416592,
+					"usualUsd": 172999,
+					"excessUsd": 243593
+				}
+			},
+			"rewardsSol4h": 23.8
+		},
+		{
+			"id": "2085724793253625989",
+			"url": "https://x.com/trythreews/status/2085724793253625989",
+			"at": "2026-08-07T13:48:36.000Z",
+			"partner": "IBM",
+			"impressions": 8256,
+			"quotes": 5,
+			"likes": 185,
+			"volume": {
+				"h1": {
+					"lift": 3.105,
+					"net": -0.63,
+					"multiple": 8.6,
+					"afterUsd": 41562,
+					"usualUsd": 4786,
+					"excessUsd": 36776
+				},
+				"h4": {
+					"lift": 3.319,
+					"net": 0.627,
+					"multiple": 10,
+					"afterUsd": 283620,
+					"usualUsd": 28376,
+					"excessUsd": 255244
+				},
+				"h24": {
+					"lift": 1.46,
+					"net": 0.641,
+					"multiple": 2.8,
+					"afterUsd": 455153,
+					"usualUsd": 165458,
+					"excessUsd": 289695
+				}
+			},
+			"rewardsSol4h": 27.2
+		},
+		{
+			"id": "2085684765286637618",
+			"url": "https://x.com/trythreews/status/2085684765286637618",
+			"at": "2026-08-07T11:09:32.000Z",
+			"partner": "IBM",
+			"impressions": 24095,
+			"quotes": 14,
+			"likes": 229,
+			"volume": {
+				"h1": {
+					"lift": 2.815,
+					"net": 0.06,
+					"multiple": 7,
+					"afterUsd": 40452,
+					"usualUsd": 5704,
+					"excessUsd": 34748
+				},
+				"h4": {
+					"lift": 2.891,
+					"net": 2.329,
+					"multiple": 7.4,
+					"afterUsd": 153024,
+					"usualUsd": 20591,
+					"excessUsd": 132433
+				},
+				"h24": {
+					"lift": 1.752,
+					"net": 1.081,
+					"multiple": 3.4,
+					"afterUsd": 549614,
+					"usualUsd": 163100,
+					"excessUsd": 386514
+				}
+			},
+			"rewardsSol4h": 14.1
+		},
+		{
+			"id": "2084824351493575066",
+			"url": "https://x.com/trythreews/status/2084824351493575066",
+			"at": "2026-08-05T02:10:34.000Z",
+			"partner": "IBM",
+			"impressions": 38050,
+			"quotes": 10,
+			"likes": 236,
+			"volume": {
+				"h1": {
+					"lift": 3.434,
+					"net": 0.87,
+					"multiple": 10.8,
+					"afterUsd": 65158,
+					"usualUsd": 5982,
+					"excessUsd": 59176
+				},
+				"h4": {
+					"lift": 2.818,
+					"net": 0.28,
+					"multiple": 7.1,
+					"afterUsd": 117389,
+					"usualUsd": 16607,
+					"excessUsd": 100782
+				},
+				"h24": {
+					"lift": 0.767,
+					"net": -0.689,
+					"multiple": 1.7,
+					"afterUsd": 298315,
+					"usualUsd": 175335,
+					"excessUsd": 122981
+				}
+			},
+			"rewardsSol4h": 10.7
+		},
+		{
+			"id": "2084704775665566007",
+			"url": "https://x.com/trythreews/status/2084704775665566007",
+			"at": "2026-08-04T18:15:25.000Z",
+			"partner": "Google Cloud",
+			"impressions": 21236,
+			"quotes": 14,
+			"likes": 242,
+			"volume": {
+				"h1": {
+					"lift": 3.593,
+					"net": 0.721,
+					"multiple": 12.1,
+					"afterUsd": 52590,
+					"usualUsd": 4311,
+					"excessUsd": 48279
+				},
+				"h4": {
+					"lift": 2.806,
+					"net": 1.379,
+					"multiple": 7,
+					"afterUsd": 209739,
+					"usualUsd": 29952,
+					"excessUsd": 179787
+				},
+				"h24": {
+					"lift": 1.949,
+					"net": 1.019,
+					"multiple": 3.9,
+					"afterUsd": 492558,
+					"usualUsd": 127495,
+					"excessUsd": 365062
+				}
+			},
+			"rewardsSol4h": 19.1
+		},
+		{
+			"id": "2082227422850941395",
+			"url": "https://x.com/trythreews/status/2082227422850941395",
+			"at": "2026-07-28T22:11:18.000Z",
+			"partner": "OpenAI",
+			"impressions": 267639,
+			"quotes": 34,
+			"likes": 332,
+			"volume": {
+				"h1": {
+					"lift": 6.547,
+					"net": 5.493,
+					"multiple": 93.5,
+					"afterUsd": 201196,
+					"usualUsd": 2103,
+					"excessUsd": 199093
+				},
+				"h4": {
+					"lift": 4.684,
+					"net": 4.257,
+					"multiple": 25.7,
+					"afterUsd": 368928,
+					"usualUsd": 14307,
+					"excessUsd": 354621
+				},
+				"h24": {
+					"lift": 1.848,
+					"net": 2.882,
+					"multiple": 3.6,
+					"afterUsd": 584341,
+					"usualUsd": 162271,
+					"excessUsd": 422070
+				}
+			},
+			"rewardsSol4h": 37.8
+		},
+		{
+			"id": "2079402677268820257",
+			"url": "https://x.com/trythreews/status/2079402677268820257",
+			"at": "2026-07-21T03:06:46.000Z",
+			"partner": "NVIDIA",
+			"impressions": 29049,
+			"quotes": 10,
+			"likes": 334,
+			"volume": {
+				"h1": {
+					"lift": 0.722,
+					"net": 1.924,
+					"multiple": 1.6,
+					"afterUsd": 15372,
+					"usualUsd": 9300,
+					"excessUsd": 6071
+				},
+				"h4": {
+					"lift": -0.236,
+					"net": 0.839,
+					"multiple": 0.8,
+					"afterUsd": 34132,
+					"usualUsd": 40210,
+					"excessUsd": -6078
+				},
+				"h24": {
+					"lift": -1.055,
+					"net": 0.352,
+					"multiple": 0.5,
+					"afterUsd": 185030,
+					"usualUsd": 384401,
+					"excessUsd": -199371
+				}
+			},
+			"rewardsSol4h": 0
+		},
+		{
+			"id": "2078321037868167313",
+			"url": "https://x.com/trythreews/status/2078321037868167313",
+			"at": "2026-07-18T03:28:43.000Z",
+			"partner": "IBM",
+			"impressions": 25070,
+			"quotes": 26,
+			"likes": 320,
+			"volume": {
+				"h1": {
+					"lift": -0.936,
+					"net": 0.531,
+					"multiple": 0.5,
+					"afterUsd": 6827,
+					"usualUsd": 13111,
+					"excessUsd": -6284
+				},
+				"h4": {
+					"lift": -0.807,
+					"net": -0.072,
+					"multiple": 0.6,
+					"afterUsd": 34952,
+					"usualUsd": 61186,
+					"excessUsd": -26234
+				},
+				"h24": {
+					"lift": -1.568,
+					"net": -1.85,
+					"multiple": 0.3,
+					"afterUsd": 166778,
+					"usualUsd": 494646,
+					"excessUsd": -327868
+				}
+			},
+			"rewardsSol4h": 0
+		},
+		{
+			"id": "2077196551018213486",
+			"url": "https://x.com/trythreews/status/2077196551018213486",
+			"at": "2026-07-15T01:00:24.000Z",
+			"partner": "OpenAI",
+			"impressions": 86941,
+			"quotes": 33,
+			"likes": 350,
+			"volume": {
+				"h1": {
+					"lift": 3.207,
+					"net": 1.676,
+					"multiple": 9.2,
+					"afterUsd": 118252,
+					"usualUsd": 12759,
+					"excessUsd": 105493
+				},
+				"h4": {
+					"lift": 1.941,
+					"net": -0.033,
+					"multiple": 3.8,
+					"afterUsd": 242614,
+					"usualUsd": 63127,
+					"excessUsd": 179487
+				},
+				"h24": {
+					"lift": 1.436,
+					"net": -1.953,
+					"multiple": 2.7,
+					"afterUsd": 1019054,
+					"usualUsd": 376698,
+					"excessUsd": 642356
+				}
+			},
+			"rewardsSol4h": 19.1
+		},
+		{
+			"id": "2075403358907850879",
+			"url": "https://x.com/trythreews/status/2075403358907850879",
+			"at": "2026-07-10T02:14:54.000Z",
+			"partner": "NVIDIA",
+			"impressions": 25768,
+			"quotes": 17,
+			"likes": 251,
+			"volume": {
+				"h1": {
+					"lift": 4.034,
+					"net": 3.136,
+					"multiple": 16.4,
+					"afterUsd": 207626,
+					"usualUsd": 12631,
+					"excessUsd": 194995
+				},
+				"h4": {
+					"lift": 3.145,
+					"net": 3.115,
+					"multiple": 8.8,
+					"afterUsd": 278922,
+					"usualUsd": 31481,
+					"excessUsd": 247441
+				},
+				"h24": {
+					"lift": 0.775,
+					"net": 0.657,
+					"multiple": 1.7,
+					"afterUsd": 593003,
+					"usualUsd": 346598,
+					"excessUsd": 246406
+				}
+			},
+			"rewardsSol4h": 26.4
+		},
+		{
+			"id": "2070018210880262272",
+			"url": "https://x.com/trythreews/status/2070018210880262272",
+			"at": "2026-06-25T05:36:15.000Z",
+			"partner": "IBM",
+			"impressions": 22825,
+			"quotes": 12,
+			"likes": 350,
+			"volume": {
+				"h1": {
+					"lift": 2.399,
+					"net": 1.01,
+					"multiple": 5.3,
+					"afterUsd": 71632,
+					"usualUsd": 13541,
+					"excessUsd": 58091
+				},
+				"h4": {
+					"lift": 0.997,
+					"net": -0.377,
+					"multiple": 2,
+					"afterUsd": 150831,
+					"usualUsd": 75570,
+					"excessUsd": 75261
+				},
+				"h24": {
+					"lift": -0.151,
+					"net": -0.728,
+					"multiple": 0.9,
+					"afterUsd": 585371,
+					"usualUsd": 650100,
+					"excessUsd": -64729
+				}
+			},
+			"rewardsSol4h": 8
+		},
+		{
+			"id": "2069980721637466313",
+			"url": "https://x.com/trythreews/status/2069980721637466313",
+			"at": "2026-06-25T03:07:17.000Z",
+			"partner": "IBM",
+			"impressions": 19750,
+			"quotes": 6,
+			"likes": 226,
+			"volume": {
+				"h1": {
+					"lift": 1.182,
+					"net": -0.413,
+					"multiple": 2.3,
+					"afterUsd": 55864,
+					"usualUsd": 24593,
+					"excessUsd": 31271
+				},
+				"h4": {
+					"lift": 1.093,
+					"net": 0.151,
+					"multiple": 2.1,
+					"afterUsd": 226424,
+					"usualUsd": 106123,
+					"excessUsd": 120301
+				},
+				"h24": {
+					"lift": 0.044,
+					"net": -0.375,
+					"multiple": 1,
+					"afterUsd": 698256,
+					"usualUsd": 677406,
+					"excessUsd": 20850
+				}
+			},
+			"rewardsSol4h": 12.8
+		},
+		{
+			"id": "2064000778248093918",
+			"url": "https://x.com/trythreews/status/2064000778248093918",
+			"at": "2026-06-08T15:05:07.000Z",
+			"partner": "Alibaba Cloud",
+			"impressions": 47526,
+			"quotes": 12,
+			"likes": 410,
+			"volume": {
+				"h1": {
+					"lift": -1.272,
+					"net": 0.568,
+					"multiple": 0.4,
+					"afterUsd": 60610,
+					"usualUsd": 146477,
+					"excessUsd": -85867
+				},
+				"h4": {
+					"lift": -0.959,
+					"net": 0.169,
+					"multiple": 0.5,
+					"afterUsd": 242861,
+					"usualUsd": 472181,
+					"excessUsd": -229320
+				},
+				"h24": {
+					"lift": -0.639,
+					"net": 1.205,
+					"multiple": 0.6,
+					"afterUsd": 1425235,
+					"usualUsd": 2219154,
+					"excessUsd": -793919
+				}
+			},
+			"rewardsSol4h": 0
+		},
+		{
+			"id": "2062325751840432172",
+			"url": "https://x.com/trythreews/status/2062325751840432172",
+			"at": "2026-06-04T00:09:10.000Z",
+			"partner": "Anthropic",
+			"impressions": 137726,
+			"quotes": 69,
+			"likes": 650,
+			"volume": {
+				"h1": {
+					"lift": 6.434,
+					"net": 2.186,
+					"multiple": 86.5,
+					"afterUsd": 327588,
+					"usualUsd": 3740,
+					"excessUsd": 323848
+				},
+				"h4": {
+					"lift": 5.44,
+					"net": -0.201,
+					"multiple": 43.4,
+					"afterUsd": 904943,
+					"usualUsd": 20801,
+					"excessUsd": 884143
+				},
+				"h24": {
+					"lift": 4.965,
+					"net": 0.112,
+					"multiple": 31.2,
+					"afterUsd": 8093309,
+					"usualUsd": 259069,
+					"excessUsd": 7834240
+				}
+			},
+			"rewardsSol4h": 94.2
+		},
+		{
+			"id": "2061223014507946022",
+			"url": "https://x.com/trythreews/status/2061223014507946022",
+			"at": "2026-05-31T23:07:16.000Z",
+			"partner": "IBM",
+			"impressions": 146237,
+			"quotes": 60,
+			"likes": 551,
+			"volume": {
+				"h1": {
+					"lift": 4.396,
+					"net": 3.993,
+					"multiple": 21.1,
+					"afterUsd": 49071,
+					"usualUsd": 2284,
+					"excessUsd": 46787
+				},
+				"h4": {
+					"lift": 3.434,
+					"net": 3.787,
+					"multiple": 10.8,
+					"afterUsd": 85202,
+					"usualUsd": 7839,
+					"excessUsd": 77363
+				},
+				"h24": {
+					"lift": 6.286,
+					"net": 5.871,
+					"multiple": 78,
+					"afterUsd": 7525423,
+					"usualUsd": 96364,
+					"excessUsd": 7429059
+				}
+			},
+			"rewardsSol4h": 8.2
+		},
+		{
+			"id": "2060863325714755639",
+			"url": "https://x.com/trythreews/status/2060863325714755639",
+			"at": "2026-05-30T23:18:00.000Z",
+			"partner": "AWS",
+			"impressions": 17978,
+			"quotes": 0,
+			"likes": 226,
+			"volume": {
+				"h1": {
+					"lift": 2.552,
+					"net": 1.698,
+					"multiple": 5.9,
+					"afterUsd": 3273,
+					"usualUsd": 517,
+					"excessUsd": 2756
+				},
+				"h4": {
+					"lift": 1.52,
+					"net": -0.559,
+					"multiple": 2.9,
+					"afterUsd": 18539,
+					"usualUsd": 6430,
+					"excessUsd": 12110
+				},
+				"h24": {
+					"lift": 0.639,
+					"net": -1.533,
+					"multiple": 1.6,
+					"afterUsd": 100913,
+					"usualUsd": 64776,
+					"excessUsd": 36137
+				}
+			},
+			"rewardsSol4h": 1.3
+		},
+		{
+			"id": "2060592330504020377",
+			"url": "https://x.com/trythreews/status/2060592330504020377",
+			"at": "2026-05-30T05:21:10.000Z",
+			"partner": "AWS",
+			"impressions": 25983,
+			"quotes": 3,
+			"likes": 163,
+			"volume": {
+				"h1": {
+					"lift": 4.446,
+					"net": 4.604,
+					"multiple": 21.8,
+					"afterUsd": 11204,
+					"usualUsd": 466,
+					"excessUsd": 10738
+				},
+				"h4": {
+					"lift": 1.808,
+					"net": 2.918,
+					"multiple": 3.5,
+					"afterUsd": 18838,
+					"usualUsd": 5345,
+					"excessUsd": 13493
+				},
+				"h24": {
+					"lift": 2.578,
+					"net": 1.148,
+					"multiple": 6,
+					"afterUsd": 280456,
+					"usualUsd": 46939,
+					"excessUsd": 233517
+				}
+			},
+			"rewardsSol4h": 1.4
+		},
+		{
+			"id": "2059821472156446844",
+			"url": "https://x.com/trythreews/status/2059821472156446844",
+			"at": "2026-05-28T02:18:03.000Z",
+			"partner": "AWS",
+			"impressions": 4561,
+			"quotes": 0,
+			"likes": 50,
+			"volume": {
+				"h1": {
+					"lift": 2.689,
+					"net": 2.602,
+					"multiple": 6.4,
+					"afterUsd": 5119,
+					"usualUsd": 751,
+					"excessUsd": 4367
+				},
+				"h4": {
+					"lift": 0.588,
+					"net": 1.357,
+					"multiple": 1.5,
+					"afterUsd": 9204,
+					"usualUsd": 6108,
+					"excessUsd": 3096
+				},
+				"h24": {
+					"lift": -0.211,
+					"net": -1.101,
+					"multiple": 0.9,
+					"afterUsd": 44813,
+					"usualUsd": 51877,
+					"excessUsd": -7064
+				}
+			},
+			"rewardsSol4h": 0.3
+		},
+		{
+			"id": "2059675892981633179",
+			"url": "https://x.com/trythreews/status/2059675892981633179",
+			"at": "2026-05-27T16:39:34.000Z",
+			"partner": "Google Cloud",
+			"impressions": 6122,
+			"quotes": 1,
+			"likes": 41,
+			"volume": {
+				"h1": {
+					"lift": -0.788,
+					"net": -1.761,
+					"multiple": 0.6,
+					"afterUsd": 1052,
+					"usualUsd": 1853,
+					"excessUsd": -801
+				},
+				"h4": {
+					"lift": 0.505,
+					"net": 0.09,
+					"multiple": 1.4,
+					"afterUsd": 12289,
+					"usualUsd": 8645,
+					"excessUsd": 3644
+				},
+				"h24": {
+					"lift": -0.489,
+					"net": -1.145,
+					"multiple": 0.7,
+					"afterUsd": 43356,
+					"usualUsd": 60877,
+					"excessUsd": -17521
+				}
+			},
+			"rewardsSol4h": 0.4
+		},
+		{
+			"id": "2059456289789657537",
+			"url": "https://x.com/trythreews/status/2059456289789657537",
+			"at": "2026-05-27T02:06:56.000Z",
+			"partner": "AWS",
+			"impressions": 12365,
+			"quotes": 9,
+			"likes": 175,
+			"volume": {
+				"h1": {
+					"lift": 2.591,
+					"net": 0.68,
+					"multiple": 6,
+					"afterUsd": 5612,
+					"usualUsd": 890,
+					"excessUsd": 4722
+				},
+				"h4": {
+					"lift": 1.343,
+					"net": 1.052,
+					"multiple": 2.5,
+					"afterUsd": 15506,
+					"usualUsd": 6082,
+					"excessUsd": 9424
+				},
+				"h24": {
+					"lift": 0.89,
+					"net": 1.73,
+					"multiple": 1.9,
+					"afterUsd": 95627,
+					"usualUsd": 51562,
+					"excessUsd": 44065
+				}
+			},
+			"rewardsSol4h": 1
+		},
+		{
+			"id": "2057780453709648200",
+			"url": "https://x.com/trythreews/status/2057780453709648200",
+			"at": "2026-05-22T11:07:46.000Z",
+			"partner": "Anthropic",
+			"impressions": 13018,
+			"quotes": 3,
+			"likes": 200,
+			"volume": {
+				"h1": {
+					"lift": -2.017,
+					"net": -0.211,
+					"multiple": 0.2,
+					"afterUsd": 541,
+					"usualUsd": 2343,
+					"excessUsd": -1802
+				},
+				"h4": {
+					"lift": -1.684,
+					"net": -0.428,
+					"multiple": 0.3,
+					"afterUsd": 5060,
+					"usualUsd": 16369,
+					"excessUsd": -11308
+				},
+				"h24": {
+					"lift": -1.896,
+					"net": -1.072,
+					"multiple": 0.3,
+					"afterUsd": 25365,
+					"usualUsd": 94515,
+					"excessUsd": -69150
+				}
+			},
+			"rewardsSol4h": 0
+		},
+		{
+			"id": "2055518637763764581",
+			"url": "https://x.com/trythreews/status/2055518637763764581",
+			"at": "2026-05-16T05:20:07.000Z",
+			"partner": "Alibaba Cloud",
+			"impressions": 3336,
+			"quotes": 0,
+			"likes": 25,
+			"volume": {
+				"h1": {
+					"lift": 2.116,
+					"net": 3.712,
+					"multiple": 4.3,
+					"afterUsd": 17717,
+					"usualUsd": 4048,
+					"excessUsd": 13669
+				},
+				"h4": {
+					"lift": 1.466,
+					"net": 2.573,
+					"multiple": 2.8,
+					"afterUsd": 93013,
+					"usualUsd": 33643,
+					"excessUsd": 59370
+				},
+				"h24": {
+					"lift": -0.178,
+					"net": -0.155,
+					"multiple": 0.9,
+					"afterUsd": 281068,
+					"usualUsd": 318087,
+					"excessUsd": -37020
+				}
+			},
+			"rewardsSol4h": 6.3
+		},
+		{
+			"id": "2055517252964024561",
+			"url": "https://x.com/trythreews/status/2055517252964024561",
+			"at": "2026-05-16T05:14:37.000Z",
+			"partner": "Alibaba Cloud",
+			"impressions": 35547,
+			"quotes": 13,
+			"likes": 126,
+			"volume": {
+				"h1": {
+					"lift": 0.316,
+					"net": 0.94,
+					"multiple": 1.2,
+					"afterUsd": 5529,
+					"usualUsd": 4431,
+					"excessUsd": 1098
+				},
+				"h4": {
+					"lift": 1.579,
+					"net": 2.597,
+					"multiple": 3,
+					"afterUsd": 92410,
+					"usualUsd": 30899,
+					"excessUsd": 61511
+				},
+				"h24": {
+					"lift": -0.163,
+					"net": -0.137,
+					"multiple": 0.9,
+					"afterUsd": 283606,
+					"usualUsd": 317510,
+					"excessUsd": -33904
+				}
+			},
+			"rewardsSol4h": 6.6
+		},
+		{
+			"id": "2053598468267200864",
+			"url": "https://x.com/trythreews/status/2053598468267200864",
+			"at": "2026-05-10T22:10:03.000Z",
+			"partner": "Anthropic",
+			"impressions": 16094,
+			"quotes": 7,
+			"likes": 77,
+			"volume": {
+				"h1": {
+					"lift": 2.909,
+					"net": 3.072,
+					"multiple": 7.5,
+					"afterUsd": 25254,
+					"usualUsd": 3319,
+					"excessUsd": 21935
+				},
+				"h4": {
+					"lift": 1.785,
+					"net": 0.49,
+					"multiple": 3.4,
+					"afterUsd": 44617,
+					"usualUsd": 12911,
+					"excessUsd": 31706
+				},
+				"h24": {
+					"lift": 1.692,
+					"net": 1.726,
+					"multiple": 3.2,
+					"afterUsd": 406340,
+					"usualUsd": 125724,
+					"excessUsd": 280616
+				}
+			},
+			"rewardsSol4h": 3.4
+		},
+		{
+			"id": "2052167399399735476",
+			"url": "https://x.com/trythreews/status/2052167399399735476",
+			"at": "2026-05-06T23:23:30.000Z",
+			"partner": "IBM",
+			"impressions": 6527,
+			"quotes": 9,
+			"likes": 49,
+			"volume": {
+				"h1": {
+					"lift": 3.323,
+					"net": 3.469,
+					"multiple": 10,
+					"afterUsd": 30274,
+					"usualUsd": 2980,
+					"excessUsd": 27294
+				},
+				"h4": {
+					"lift": 1.819,
+					"net": 1.656,
+					"multiple": 3.5,
+					"afterUsd": 45648,
+					"usualUsd": 12902,
+					"excessUsd": 32746
+				},
+				"h24": {
+					"lift": 0.784,
+					"net": 0.168,
+					"multiple": 1.7,
+					"afterUsd": 144163,
+					"usualUsd": 83676,
+					"excessUsd": 60487
+				}
+			},
+			"rewardsSol4h": 3.5
+		},
+		{
+			"id": "2051893054584553680",
+			"url": "https://x.com/trythreews/status/2051893054584553680",
+			"at": "2026-05-06T05:13:21.000Z",
+			"partner": "Alibaba Cloud",
+			"impressions": 5748,
+			"quotes": 2,
+			"likes": 39,
+			"volume": {
+				"h1": {
+					"lift": 0.646,
+					"net": 1.017,
+					"multiple": 1.6,
+					"afterUsd": 3834,
+					"usualUsd": 2432,
+					"excessUsd": 1402
+				},
+				"h4": {
+					"lift": 1.124,
+					"net": 0.524,
+					"multiple": 2.2,
+					"afterUsd": 21239,
+					"usualUsd": 9718,
+					"excessUsd": 11521
+				},
+				"h24": {
+					"lift": 0.958,
+					"net": null,
+					"multiple": 1.9,
+					"afterUsd": 147993,
+					"usualUsd": 76132,
+					"excessUsd": 71861
+				}
+			},
+			"rewardsSol4h": 1.2
+		}
+	]
+}

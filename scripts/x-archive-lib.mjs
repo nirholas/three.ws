@@ -460,3 +460,37 @@ export function analyze(posts, { handle = null, minPostsForLift = 5 } = {}) {
 			.slice(0, 20),
 	};
 }
+
+// A partnership announcement names a partner and says what the relationship is,
+// both in its opening (PARTNERSHIP_LEAD characters): a post about something else
+// that mentions a partner further down is not an announcement. The partner named
+// first is the one the post is about. A post that opens by addressing an account
+// ("@someone ...") is a reply in all but name, and one that opens by congratulating
+// someone is about their news, not ours: neither counts.
+export const PARTNERS = [
+	{ name: 'IBM', re: /\bIBM\b/i },
+	{ name: 'OpenAI', re: /\bOpenAI\b/i },
+	{ name: 'Microsoft', re: /\bMicrosoft\b|\bAzure\b/i },
+	{ name: 'AWS', re: /\bAWS\b|Amazon Web Services/i },
+	{ name: 'Google Cloud', re: /Google ?Cloud/i },
+	{ name: 'NVIDIA', re: /\bNVIDIA/i },
+	{ name: 'Alibaba Cloud', re: /\bAlibaba/i },
+	{ name: 'Anthropic', re: /\bAnthropic/i },
+	{ name: 'xAI', re: /\bxAI\b|Grok for Startups/i },
+	{ name: 'USC', re: /University of Southern California|\bUSC\b/ },
+];
+export const RELATIONSHIP =
+	/\bpartner|\bjoin(s|ing)? forces|\bmarketplace\b|\baccepted into\b|\bmember of\b|\bnamed an?\b|\bofficial(ly)?\b|\buser group\b|\bmeetup\b|\bhosted by\b|\bstrategic\b|\bprogram\b|\bregistry\b|\bapproved\b/i;
+export const PARTNERSHIP_LEAD = 160;
+export const NOT_OUR_NEWS = /^\s*(@\w|congrat)/i;
+
+export function partnerOf(text) {
+	const lead = String(text || '').slice(0, PARTNERSHIP_LEAD);
+	if (NOT_OUR_NEWS.test(lead) || !RELATIONSHIP.test(lead)) return null;
+	let best = null;
+	for (const p of PARTNERS) {
+		const m = p.re.exec(lead);
+		if (m && (best === null || m.index < best.index)) best = { name: p.name, index: m.index };
+	}
+	return best ? best.name : null;
+}

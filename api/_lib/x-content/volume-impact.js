@@ -136,6 +136,39 @@ export function volumeAt(series, atSec, { baselineDays = BASELINE_DAYS, floor = 
 	return out;
 }
 
+/**
+ * Excess volume over the union of the windows that open after each event. Posts a
+ * couple of hours apart share part of their windows, so summing each post's own
+ * excess would credit the shared hours twice. Overlapping windows merge into one
+ * span, measured against the median of the same span on the previous days; a span
+ * with under half the baseline days of history is skipped and not counted.
+ */
+export function unionExcess(series, atSecs, seconds = 4 * 3600, { baselineDays = BASELINE_DAYS } = {}) {
+	const bs = series.barSeconds;
+	const merged = [];
+	for (const start of atSecs.map((t) => Math.ceil(t / bs) * bs).sort((x, y) => x - y)) {
+		const last = merged[merged.length - 1];
+		if (last && start <= last[1]) last[1] = Math.max(last[1], start + seconds);
+		else merged.push([start, start + seconds]);
+	}
+	let after = 0;
+	let expected = 0;
+	let spansMeasured = 0;
+	for (const [from, to] of merged) {
+		const actual = windowSum(series, from, to);
+		const past = [];
+		for (let d = 1; d <= baselineDays; d++) {
+			const v = windowSum(series, from - d * DAY, to - d * DAY);
+			if (v !== null) past.push(v);
+		}
+		if (actual === null || past.length < Math.ceil(baselineDays / 2)) continue;
+		after += actual;
+		expected += median(past);
+		spansMeasured += 1;
+	}
+	return { spans: merged.length, spansMeasured, after: round(after), expected: round(expected), excess: round(after - expected) };
+}
+
 export const PLACEBO_SHIFT_DAYS = [-3, -2, 2, 3];
 
 /**

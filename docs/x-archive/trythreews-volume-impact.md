@@ -67,7 +67,7 @@ The 1-hour and 4-hour effects survive both checks. The 24-hour one does not surv
 
 What this says, plainly:
 
-- **Partnership news is the content that moves volume.** The big partner posts: the reply to IBM on 1 June, thanks to the cloud partners on 4 June, OpenAI Partner on 28 July, the IBM blog on 7 August. Being listed or verified somewhere without a named partner did nothing measurable. That includes the crypto launchpad $THREE trades on and a blockchain-infrastructure startup program.
+- **Partnership news is the content that moves volume.** The biggest single event was not our post at all: IBM replying to our partnership post on 1 June ([trythreews-brand-moments.md](trythreews-brand-moments.md)). The big partner posts: the exchange with IBM on 1 June, thanks to the cloud partners on 4 June, OpenAI Partner on 28 July, the IBM blog on 7 August. Being listed or verified somewhere without a named partner did nothing measurable. That includes the crypto launchpad $THREE trades on and a blockchain-infrastructure startup program.
 - **Naming $THREE does not help on its own.** Lift with it is positive, but it reverses once the trend before the post is removed. Too few posts named it to tell more.
 - **Changelog-style "we shipped X" posts show no effect.** This matters for the automated changelog lane: its posts are exactly this style.
 - **Engagement goes with volume.** The posts people liked most were also the ones followed by trading, which is consistent with the post itself doing the work.
@@ -95,7 +95,7 @@ Excess volume in the 4 hours after, against the usual for that hour, and the cre
 
 | When (UTC) | What | 4h excess | Multiple | Rewards |
 | --- | --- | --- | --- | --- |
-| 2026-06-01 14:12 | Reply to IBM: "we cannot wait to show everyone what we have been working on" | +$2.15M | 170x | 229 SOL |
+| 2026-06-01 14:12 | Our reply to IBM: "we cannot wait to show everyone what we have been working on" (sent after the jump; see below) | +$2.15M | 170x | 229 SOL |
 | 2026-06-04 00:35 | Thanks to the cloud partners | +$1.24M | 56x | 132 SOL |
 | 2026-06-03 22:29 | (text not archived) | +$737k | 44x | 79 SOL |
 | 2026-06-02 07:34 | The Animations & Poses Studio is live, with video | +$568k | 42x | 60 SOL |
@@ -104,6 +104,8 @@ Excess volume in the 4 hours after, against the usual for that hour, and the cre
 | 2026-06-22 06:56 | Drop-in payment modal for paid endpoints, with video | +$316k | 5x | 34 SOL |
 | 2026-08-07 13:48 | The IBM blog post on the meetup | +$255k | 10x | 27 SOL |
 | 2026-06-25 00:59 | "three.ws is live on IBM" | +$204k | 2x | 22 SOL |
+
+The top row needs a correction. The volume on 1 June followed IBM's own reply to our partnership post, at 12:03 UTC, two hours before ours: in the 4 hours after IBM's reply volume ran 602x the usual, $5.43M above it (about 578 SOL). Our reply landed after the jump had started. The full account, and every other brand reply and partnership post, is in [trythreews-brand-moments.md](trythreews-brand-moments.md).
 
 1 to 4 June dominates the dollar totals. Medians are used everywhere above so that one week cannot decide every result, but treat the dollar figures as "what happened after", not "what the post alone caused".
 
@@ -121,7 +123,7 @@ The changelog X lane (`api/_lib/changelog-push.js`) used to rank entries by gues
 
 ## Limits
 
-- **Posts after 2026-11-14 are not in the data yet.** The pipeline's stored outcomes stop there, and the local scrapes stop earlier. A scrape of @trythreews from 2026-11-01 on, saved into `data/x-archive/` in the same shape as the existing scrape files, is picked up by the next `npm run x:archive:volume` with no other change.
+- **Posts after 2026-11-14 are not in this study yet.** The pipeline's stored outcomes stop there, and the local scrapes stop earlier. The X API timeline store (`data/x-research/trythreews.json`, 1,612 posts through 2026-12-05) covers them and is what the brand study uses; folding it into this study is a rerun away once `scripts/x-volume-impact.mjs` reads that store.
 - **Observational, not an experiment.** The placebo and the pre-trend check remove the two biggest biases (time of day, posting into a rally). They cannot remove news the market heard elsewhere at the same time, such as a partner announcing on its own channels.
 - **Samples are small.** 172 moments overall; most features have 15 to 70. The intervals are reported so a reader can see which results are firm (hand-written, the 15:00 window, partnership, bursts) and which are suggestive (payments, tagging accounts).
 - **The changelog lane is automated, and automated posts showed no lift.** The new ranking and window give its posts the best odds the data supports. The lever the data points to is still a hand-written partnership post in the US morning, ideally as a short burst.

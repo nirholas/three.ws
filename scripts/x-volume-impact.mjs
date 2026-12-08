@@ -91,7 +91,7 @@ async function loadScrapedPosts() {
 		for (const file of await listArchiveFiles(path.resolve(REPO_ROOT, dir))) {
 			const name = path.basename(file);
 			if (!name.startsWith(`${HANDLE}-`) && !name.startsWith(`${HANDLE}_tweets_`)) continue;
-			if (/-articles-|-engagement|-candles|-volume-impact/.test(name)) continue;
+			if (/-articles-|-engagement|-candles|-volume-impact|-brand-/.test(name)) continue;
 			scrapes.push(await readScrapeFile(file));
 		}
 	}

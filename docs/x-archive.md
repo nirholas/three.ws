@@ -90,6 +90,10 @@ Unlike the engagement report it is not generated, so update it after a fresh pul
 
 GeckoTerminal's keyless tier serves only the last 180 days of 15 minute candles, so every bar the script reads is merged into `data/x-archive/analysis/<handle>-three-candles.json` and the series only grows. Posts older than every archived bar keep the returns the previous output measured, counted in the document's `carried` field. The tests for the pure parts are in [tests/x-archive.test.js](../tests/x-archive.test.js).
 
+## $THREE volume, brand replies and partnerships
+
+The company earns on volume, not price, so two more commands measure trading volume after posts. `npm run x:archive:volume` covers every post ([report](x-archive/trythreews-volume-impact.md)). `npm run x:archive:brands` covers the two kinds of post that moved the most: brands replying to, quoting or mentioning @trythreews, found through X API search over the accounts in `data/x-brand-accounts.json`, and our own partnership announcements ([report](x-archive/trythreews-brand-moments.md)). Add `-- --pull` to search X again first; it counts matches before reading and refuses a read over `--budget` posts.
+
 ## Two measurement rules worth knowing
 
 **Reposts are not our posts.** A profile scrape returns the whole timeline, and

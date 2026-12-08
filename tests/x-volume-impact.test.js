@@ -8,6 +8,7 @@ import {
 	quietMoments,
 	suggestedWeight,
 	summarizeLifts,
+	unionExcess,
 	volumeAt,
 	volumeSeries,
 	windowSum,
@@ -81,6 +82,33 @@ describe('volumeAt', () => {
 		expect(volumeAt(s, T0 + 2 * DAY).h1).toBeNull(); // only two days of history
 		expect(volumeAt(s, T0 + 13.5 * DAY).h24).toBeNull(); // the day after is not in yet
 		expect(volumeAt(s, T0 + 13.5 * DAY).h1).not.toBeNull();
+	});
+});
+
+describe('unionExcess', () => {
+	it('counts the volume of overlapping windows once, against the usual for the merged span', () => {
+		const a = T0 + 8 * DAY;
+		const b = a + 2 * 3600; // two hours later: the 4-hour windows overlap by two hours
+		const spike = {};
+		for (let t = a; t < a + 6 * 3600; t += BAR_SECONDS) spike[t] = 1000;
+		const s = flatSeries(14, 100, spike);
+		const u = unionExcess(s, [b, a]);
+		expect(u.spans).toBe(1);
+		expect(u.spansMeasured).toBe(1);
+		// One 6-hour span: 24 bars, each $1,000 above the usual $100.
+		expect(u.expected).toBe(2400);
+		expect(u.excess).toBe(24_000);
+		// Summing each post's own window would credit the shared two hours twice.
+		const perPost = volumeAt(s, a).h4.excess + volumeAt(s, b).h4.excess;
+		expect(perPost).toBe(32_000);
+	});
+
+	it('keeps separate spans apart and skips a span without enough history', () => {
+		const s = flatSeries();
+		const u = unionExcess(s, [T0 + 8 * DAY, T0 + 9 * DAY, T0 + 3600]);
+		expect(u.spans).toBe(3);
+		expect(u.spansMeasured).toBe(2);
+		expect(u.excess).toBe(0);
 	});
 });
 

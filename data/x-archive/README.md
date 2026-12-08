@@ -13,6 +13,8 @@ its API terms again.
 | `<handle>-articles-<YYYY-MM-DD>.json` | Every X Article the account has published, written by `npm run x:articles:pull`: title, preview, full plain text, exact metrics, and the replies and quote posts readers left under each one. Carries `"source": "x-api-v2"`. |
 | `analysis/<handle>-engagement.json` | The computed analysis behind the readable report in [docs/x-archive/](../../docs/x-archive/). Generated, not hand-edited. (Named `analysis/`, not `reports/`, because the repo's `.gitignore` drops any directory called `reports/`.) |
 | `analysis/<handle>-volume-impact.json` | Which posts moved $THREE trading volume, written by `npm run x:archive:volume`: each post moment's 1h/4h/24h volume against the same hour on the previous week, net of the trend before it, against a same-hour placebo, plus feature and hour-of-day comparisons, the measured weight of every changelog X lane pattern, and the creator-rewards rate. No post text. Readable report: [docs/x-archive/trythreews-volume-impact.md](../../docs/x-archive/trythreews-volume-impact.md). |
+| `analysis/<handle>-brand-interactions.json` | Every post from the accounts in `data/x-brand-accounts.json` that replied to, quoted, reposted, mentioned or linked the account, found by `npm run x:archive:brands -- --pull` (X API full-archive search), with the time and follower count of each quote it drew (and each repost of those quotes). No quoter handles or text. |
+| `analysis/<handle>-brand-moments.json` | Those brand posts and the account's partnership announcements measured against $THREE volume by `npm run x:archive:brands`: 1h/4h/24h lift and excess, a 15-minute volume and quote cascade around each brand post, partnership against other moments with intervals, per-partner totals and creator rewards. Readable report: [docs/x-archive/trythreews-brand-moments.md](../../docs/x-archive/trythreews-brand-moments.md). |
 | `analysis/<handle>-three-candles.json` | Every 15-minute $THREE/SOL candle `npm run x:archive:price` has read, as `[t, o, h, l, c, v]` rows with the pool they came from. Merged on every run, never truncated: GeckoTerminal's keyless tier only serves the last 180 days, so this file is the only place older bars survive. |
 
 Snapshots are additive. Never overwrite an old one to "update" a post: the
@@ -75,7 +77,21 @@ It also measures every pattern in `data/changelog-x-priority.json` and prints th
 weight each has earned, so the changelog X lane's ranking is always a rerun of
 this command.
 
-A fourth command pulls the long-form side of the account:
+The brand command measures the two kinds of post that moved the most volume: a
+brand replying to us, and our own partnership announcements.
+
+```bash
+npm run x:archive:brands                  # offline: measure the stored brand posts and partnership announcements
+npm run x:archive:brands -- --pull        # search X for posts from data/x-brand-accounts.json about us first (paid)
+npm run x:archive:brands -- --budget 400  # refuse a pull that would read more than 400 posts
+```
+
+It reads the account's API timeline (`data/x-research/<handle>.json`) and the
+candle archive. A pull counts matches before reading anything and stops if the
+read would pass the budget. Method and findings:
+[docs/x-archive/trythreews-brand-moments.md](../../docs/x-archive/trythreews-brand-moments.md).
+
+Another command pulls the long-form side of the account:
 
 ```bash
 npm run x:articles:pull                     # every Article, its full text, its replies and quotes

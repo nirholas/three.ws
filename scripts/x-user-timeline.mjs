@@ -30,16 +30,14 @@
  * e.g. GCP_PROJECT=three-ws node scripts/x-user-timeline.mjs poteto
  */
 
-import { readFileSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { resolveBearer, xGet } from './x-api-read.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '..');
 const STORE_DIR = path.join(REPO_ROOT, 'data', 'x-research');
-const API = 'https://api.x.com/2';
 const PRICE_POST = 0.005;
 const PRICE_USER = 0.01;
 
@@ -145,84 +143,6 @@ function mergePost(store, incoming, source) {
 function engagement(p) {
 	const m = p.metrics || {};
 	return (m.like_count || 0) + (m.retweet_count || 0) + (m.reply_count || 0) + (m.quote_count || 0) + (m.bookmark_count || 0);
-}
-
-// ---------- credentials ----------
-
-function loadDotEnv() {
-	for (const file of ['.env.local', '.env']) {
-		let raw;
-		try {
-			raw = readFileSync(path.resolve(REPO_ROOT, file), 'utf8');
-		} catch {
-			continue;
-		}
-		for (const line of raw.split('\n')) {
-			const m = line.match(/^([A-Z_][A-Z0-9_]*)=(.*)$/);
-			if (m && !process.env[m[1]]) process.env[m[1]] = m[2].trim().replace(/^["']|["']$/g, '');
-		}
-	}
-}
-
-function readServiceVar(name) {
-	try {
-		return execFileSync('node', [path.join(HERE, 'read-service-env.mjs'), `^${name}$`, '--raw'], {
-			encoding: 'utf8',
-			stdio: ['ignore', 'pipe', 'pipe'],
-		}).trim();
-	} catch (err) {
-		return { error: (err.stderr || err.message || '').trim().split('\n').filter(Boolean).pop() };
-	}
-}
-
-function envOrService(name) {
-	if (process.env[name]) return process.env[name];
-	const v = readServiceVar(name);
-	return typeof v === 'string' && v ? v : null;
-}
-
-// App-only bearer from the consumer key and secret (POST /oauth2/token, client_credentials).
-async function mintAppBearer(key, secret) {
-	const res = await fetch('https://api.x.com/oauth2/token', {
-		method: 'POST',
-		headers: {
-			Authorization: `Basic ${Buffer.from(`${encodeURIComponent(key)}:${encodeURIComponent(secret)}`).toString('base64')}`,
-			'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
-		},
-		body: 'grant_type=client_credentials',
-	});
-	const body = await res.json().catch(() => ({}));
-	if (!res.ok || body.token_type !== 'bearer') throw new Error(`X oauth2/token ${res.status}: ${JSON.stringify(body).slice(0, 300)}`);
-	return body.access_token;
-}
-
-async function resolveBearer() {
-	loadDotEnv();
-	const bearer = envOrService('X_API_BEARER');
-	if (bearer) return bearer;
-	const key = envOrService('X_API_KEY');
-	const secret = key && envOrService('X_API_SECRET');
-	if (key && secret) return mintAppBearer(key, secret);
-	const probe = readServiceVar('X_API_KEY');
-	throw new Error(
-		'No X credential found: X_API_BEARER, or X_API_KEY plus X_API_SECRET, in the environment, .env, or the Cloud Run service.' +
-			(probe?.error ? `\n  Cloud Run read: ${probe.error}\n  Set GCP_PROJECT and CLOUDSDK_CORE_ACCOUNT to the project and account that own three-ws-api.` : ''),
-	);
-}
-
-// ---------- X API ----------
-
-async function xGet(pathname, params, bearer) {
-	const url = new URL(API + pathname);
-	for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null) url.searchParams.set(k, String(v));
-	const res = await fetch(url, { headers: { Authorization: `Bearer ${bearer}` } });
-	const body = await res.text();
-	if (!res.ok) {
-		const reset = res.headers.get('x-rate-limit-reset');
-		const hint = res.status === 429 && reset ? ` (rate limited until ${new Date(Number(reset) * 1000).toISOString()})` : '';
-		throw new Error(`X API ${res.status} on ${pathname}${hint}: ${body.slice(0, 400)}`);
-	}
-	return JSON.parse(body);
 }
 
 function bestVideoUrl(media) {
