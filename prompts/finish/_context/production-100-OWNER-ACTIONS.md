@@ -121,8 +121,7 @@ Each row is a pointer: what the owner does, and where the full record lives. The
 | 108 | **Ship Forge Studio parity** 2026-12-08, order 150. [record](production-100-OWNER-ACTIONS-HISTORY-6.md#row-108). | push, deploy | Studio sign-in draft and reload resume | [150](../../awaiting-owner/150-forge-hardening-50-studio-page-parity.md) |
 | 109 | **Ship honest waiting-line counting in Forge health** 2026-12-08, orders 178, 180. [record](production-100-OWNER-ACTIONS-HISTORY-6.md#row-109). | push, deploy | Health counts a place in line as a place, not a failure | [178](../../awaiting-owner/178-forge-hardening-78-concurrency-and-queue-honesty.md) |
 | 110 | **Reword 224ec9390f, ship always-on Enhance** 2026-12-08, order 179. [record](production-100-OWNER-ACTIONS-HISTORY-6.md#row-110). | reword, push, deploy | Enhance never returns the raw prompt | [179](../../awaiting-owner/179-forge-hardening-79-prompt-help-and-enhancement.md) |
-
-The notes that used to follow these rows (2026-09-01 and 2026-09-02) are in [production-100-OWNER-ACTIONS-HISTORY-1.md](production-100-OWNER-ACTIONS-HISTORY-1.md#sweep-notes).
+| 111 | **Ship Forge region gate, edge proof** 2026-12-08, order 185. [record](production-100-OWNER-ACTIONS-HISTORY-6.md#row-111). | push, deploy, LB header, config | Region gate on every way in | [185](../../awaiting-owner/185-forge-hardening-85-region-restricted-engines.md) |
 
 ## How agents use this file
 
@@ -135,9 +134,9 @@ The notes that used to follow these rows (2026-09-01 and 2026-09-02) are in [pro
 
 ## Retire this file when the campaign is done (required)
 
-This file is shared context rather than a single order, so it outlives the
-prompts that cite it. Delete it in the commit that closes the LAST prompt of
-this campaign, once nothing else in `prompts/finish/` references it:
+This file is shared context, so it outlives the prompts that cite it. Delete
+it in the commit that closes the LAST prompt of this campaign, once nothing
+else in `prompts/finish/` references it:
 
        grep -rl 'production-100-OWNER-ACTIONS' prompts/finish/
        git rm prompts/finish/_context/production-100-OWNER-ACTIONS.md
