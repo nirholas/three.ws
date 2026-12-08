@@ -24,6 +24,6 @@ scikit-learn==1.5.2
 traitlets==5.14.3
 imageio==2.36.0
 av==13.1.0
-openexr==3.2.7
+openexr==3.4.19
 pycocotools==2.0.8
 pyyaml==6.0.2
