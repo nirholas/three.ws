@@ -97,9 +97,14 @@ Three cooperating pieces:
    `tests/api/forge-poll-terminal.test.js`).
 
    Forge Studio ([src/forge-studio/forge.js](../src/forge-studio/forge.js))
-   shares the run gate, the `Idempotency-Key`, the hidden-tab pause and the
-   transport-aware poll, and polls for the same 50 minutes. It does not resume
-   across a reload: the job still finishes server-side and lands in the gallery.
+   shares all of it: the record written before the POST (under its own key,
+   `forge-studio:inflight`, so each page resumes only what it started), the
+   once-only POST, the resume on load, the run gate, the hidden-tab pause and
+   the transport-aware poll, for the same 50 minutes. When either page's own
+   budget runs out it says the model is still being made and keeps the record
+   (`stillBeingMadeError`), and Try again checks on that job instead of sending
+   a second one. `tests/forge-studio-parity.test.js` pins both pages to the
+   resume, the sign-in round trip, the lazy wallet and the touch cinema exit;
    `tests/forge-submit-once-wiring.test.js` pins both pages to the shared
    modules, and `node scripts/forge-duplicate-submit-check.mjs` (against
    `npx vite --port 4186 --strictPort`) proves it in a real browser: a double

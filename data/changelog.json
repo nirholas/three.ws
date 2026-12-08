@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "Forge Studio keeps your prompt through sign-in and picks a running model back up after a reload",
+			"summary": "Forge Studio now keeps the promises the main Forge page already kept. Signing in from the Studio brings you back with your prompt, mode, quality and engine still set. A model that is still being made when you reload, close the tab or lose your connection is picked back up where it was instead of leaving an empty page, and a long generation is called \"still being made\" (it lands in your gallery when it finishes) rather than a failure. On a phone, cinema mode always shows its exit button, the quality and aspect buttons are thumb-sized, and the Studio loads faster because the wallet code waits until after the page is up.",
+			"tags": ["fix", "improvement"],
+			"link": "/forge-studio"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "Parts Studio explains every split, keeps your textures and lets you undo each edit",
 			"summary": "Splitting a model into parts on /segment now keeps the model's own textures and colours on every part, tells you that every face is accounted for, and says plainly when a model is one fused surface with nothing to split instead of handing back one giant part. Hide, isolate, recolour and delete each step back with Undo or Ctrl+Z, and the part buttons are drawn as real icons that show on every system. Fill hidden surfaces falls back to the quick split when the heavier engine is busy or off, so you still get parts. When the splitter is not running the page says so before you start and turns the Segment button off, and a signed-out visitor gets a Sign in link that brings them back to the same model.",
 			"tags": ["improvement", "fix"],
