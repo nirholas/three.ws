@@ -34,6 +34,7 @@ import { chromium } from 'playwright';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs';
 import { dirname, join, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { freemem, loadavg } from 'node:os';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const FIXTURE = join(ROOT, 'data/digital-human/question-16k.wav');
@@ -195,52 +196,89 @@ async function soak(opts) {
 	};
 	const browser = await launch();
 	const context = await newContext(browser, opts);
-	const page = await context.newPage();
-	const problems = watch(page, log);
+	const problems = [];
 	const started = Date.now();
 	const end = started + opts.minutes * 60_000;
 	const turns = [];
+	const heap = [];
 	let resets = 0;
 	let attracts = 0;
-	page.on('console', (m) => {
-		if (m.text().startsWith('[kiosk] auto-reset')) resets++;
-		if (m.text().startsWith('[kiosk] attract:')) attracts++;
-	});
-	// A kiosk must never leave its page on its own. Count any navigation after
-	// the first load as a problem, then bring the kiosk back and carry on.
-	let loaded = false;
 	let navigations = 0;
-	page.on('framenavigated', (f) => {
-		if (f !== page.mainFrame() || !loaded) return;
-		navigations++;
-		problems.push({ at: stamp(), kind: 'navigation', text: f.url() });
-		log(`navigation ${f.url()}`);
-	});
+	let crashes = 0;
+	let loaded = false;
+	let crashed = false;
+	let page = null;
+	// One kiosk tab, with every listener the soak needs. A crashed tab is
+	// replaced by a fresh one, the way a kiosk browser reloads it.
+	const attach = async () => {
+		page = await context.newPage();
+		const p = page;
+		const live = watch(p, log);
+		p.on('console', (m) => {
+			if (m.text().startsWith('[kiosk] auto-reset')) resets++;
+			if (m.text().startsWith('[kiosk] attract:')) attracts++;
+		});
+		// A kiosk must never leave its page on its own. Count any navigation after
+		// the first load as a problem, then bring the kiosk back and carry on.
+		p.on('framenavigated', (f) => {
+			if (p !== page || f !== p.mainFrame() || !loaded) return;
+			navigations++;
+			problems.push({ at: stamp(), kind: 'navigation', text: f.url() });
+			log(`navigation ${f.url()}`);
+		});
+		p.on('crash', () => {
+			if (p !== page) return;
+			crashes++;
+			crashed = true;
+			const free = Math.round(freemem() / 2 ** 20);
+			problems.push({ at: stamp(), kind: 'crash', text: `renderer crashed (host free memory ${free} MiB)` });
+			log(`renderer crashed (host free memory ${free} MiB, load ${loadavg()[0].toFixed(0)})`);
+		});
+		return live;
+	};
+	let live = await attach();
+	const collect = () => {
+		problems.push(...live.splice(0));
+	};
+	const boot = async () => {
+		loaded = false;
+		await openDemo(page, opts, { kiosk: '1' });
+		await page.click('#kiosk-start');
+		loaded = true;
+	};
 	const recover = async () => {
+		if (crashed) {
+			crashed = false;
+			await page.close().catch(() => {});
+			live = await attach();
+			await boot();
+			log('kiosk reopened in a fresh tab after the crash');
+			return;
+		}
 		await page.waitForFunction(() => window.__digitalHuman?.state().avatarReady, null, { timeout: 180_000 });
 		if (await page.locator('#kiosk-start').isVisible()) await page.click('#kiosk-start');
 		log('kiosk back after navigation');
 	};
 
 	log(`soak start: ${opts.base}/audio2face?kiosk=1, ${opts.minutes} min, a spoken turn every ${opts.turnEvery} s${opts.login ? ', signed in' : ''}`);
-	await openDemo(page, opts, { kiosk: '1' });
-	await page.click('#kiosk-start');
-	loaded = true;
+	await boot();
 	log('start gate tapped; kiosk running');
 	let nextTurn = Date.now() + 20_000;
 	let nextSnapshot = Date.now() + 60_000;
 
 	while (Date.now() < end) {
-		if (!(await dhState(page))) await recover();
+		collect();
+		if (crashed || !(await dhState(page))) await recover();
 		if (Date.now() >= nextTurn) {
 			const s = await dhState(page);
 			if (s && !s.turnRunning) {
 				log(`turn ${turns.length + 1}: holding the talk button`);
-				await holdToTalk(page);
 				try {
+					await holdToTalk(page);
 					await settleTurn(page);
-				} catch {
-					log(`turn ${turns.length + 1}: still running after 120 s`);
+				} catch (err) {
+					if (crashed) continue;
+					log(`turn ${turns.length + 1}: not settled (${String(err.message).split('\n')[0]})`);
 				}
 				const after = (await dhState(page)) || {};
 				const t = summarizeTurn(after.lastTurn);
@@ -251,9 +289,12 @@ async function soak(opts) {
 		}
 		const s = Date.now() >= nextSnapshot ? await dhState(page) : null;
 		if (s) {
+			const mb = await page.evaluate(() => Math.round((performance.memory?.usedJSHeapSize || 0) / 2 ** 20)).catch(() => null);
+			heap.push({ at: stamp(), mb });
 			log(
 				`snapshot: ${Math.round((Date.now() - started) / 60_000)} min, turnRunning ${s.turnRunning}, speaking ${s.speaking}, ` +
-					`lanes ${Object.entries(s.lanes).map(([k, v]) => `${k}=${v.state}`).join(' ')}, asset cache ${s.assetCache}`,
+					`lanes ${Object.entries(s.lanes).map(([k, v]) => `${k}=${v.state}`).join(' ')}, asset cache ${s.assetCache}, ` +
+					`JS heap ${mb} MiB, host free ${Math.round(freemem() / 2 ** 20)} MiB`,
 			);
 			nextSnapshot = Date.now() + 60_000;
 		}
@@ -271,6 +312,7 @@ async function soak(opts) {
 	const cacheState = (await dhState(page)).assetCache;
 	log(`reload: controller ${controller}, avatar from worker ${fromWorker.length ? fromWorker.map((u) => new URL(u).pathname).join(',') : 'none'}, asset cache ${cacheState}`);
 	await page.screenshot({ path: join(opts.out, 'soak-end.png') });
+	collect();
 	await browser.close();
 
 	const okTurns = turns.filter((t) => !t.failedStage && t.degraded !== 'llm' && t.timings?.ttsFirstAudio != null);
@@ -282,7 +324,9 @@ async function soak(opts) {
 		turnsSpoken: okTurns.length,
 		autoResets: resets,
 		navigations,
+		rendererCrashes: crashes,
 		attractLines: attracts,
+		jsHeapMiB: { first: heap[0]?.mb ?? null, last: heap.at(-1)?.mb ?? null, max: Math.max(...heap.map((h) => h.mb || 0)) },
 		serviceWorker: { controller, avatarFromWorker: fromWorker.length > 0, assetCache: cacheState },
 		consoleErrors: problems.filter((p) => p.kind === 'console.error' || p.kind === 'pageerror').length,
 		consoleWarnings: problems.filter((p) => p.kind === 'console.warning').length,

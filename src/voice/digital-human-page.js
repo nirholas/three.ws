@@ -33,6 +33,7 @@ import {
 	summarizeTimings,
 } from './digital-human-pipeline.js';
 import { StreamSpeechPlayer } from './stream-speech-player.js';
+import { createKioskLoop } from './kiosk-loop.js';
 import { speakWithVisemes, browserVoiceSupported } from './viseme-fallback.js';
 import { gateUtterance, encodeWav } from './utterance-gate.js';
 import { mountEmotionPanel } from './emotion-panel.js';
@@ -62,10 +63,11 @@ const ATTRACT_LINES = [
 	{ text: 'My face is animated live by NVIDIA Audio2Face, straight from my voice. Come say hello.', needsFace: true },
 	{ text: 'Press and hold to talk. I will answer out loud, in real time.' },
 ];
-const KIOSK_ATTRACT_AFTER_MS = 30_000;
-const KIOSK_ATTRACT_EVERY_MS = 45_000;
-const KIOSK_RESET_AFTER_MS = 75_000;
 const WARM_EVERY_MS = 4 * 60_000;
+// The kiosk's quiet clock (attract lines, idle reset); see src/voice/kiosk-loop.js.
+const kiosk = createKioskLoop();
+kiosk.start(performance.now());
+let attracting = false;
 const MIC_PREROLL_S = 0.3;
 const MIC_POSTROLL_MS = 140;
 const MIC_IDLE_RELEASE_MS = 45_000;
@@ -662,7 +664,8 @@ function settleIdle() {
 				? 'Hold the button and ask me anything.'
 				: 'Ready. Hold to talk, or type a question.',
 		);
-	markActive();
+	// An attract line ending is the kiosk talking to itself, not a visitor.
+	kiosk.activity(performance.now(), { source: attracting ? 'attract' : 'visitor' });
 }
 
 function makeSink(bubble) {
@@ -968,13 +971,10 @@ client
 	.catch(() => {});
 
 // ── Kiosk: attract loop, idle reset, warm ping ─────────────────────────────
-let lastActive = performance.now();
-let lastAttract = 0;
 let attractIndex = 0;
-let attracting = false;
 const attractCache = new Map(); // line -> recorded stream events (replayed offline)
 function markActive() {
-	lastActive = performance.now();
+	kiosk.activity(performance.now());
 }
 
 async function attract() {
@@ -982,7 +982,6 @@ async function attract() {
 	const lines = ATTRACT_LINES.filter((l) => faceLive || !l.needsFace);
 	const line = lines[attractIndex++ % lines.length].text;
 	attracting = true;
-	lastAttract = performance.now();
 	const player = audio();
 	captionEl.textContent = line;
 	console.info('[kiosk] attract:', line);
@@ -1013,21 +1012,19 @@ async function attract() {
 }
 
 function kioskTick() {
-	const idle = performance.now() - lastActive;
-	if (turnRunning || pressing || speech?.speaking) return;
-	if (idle > KIOSK_RESET_AFTER_MS && (conversation.length || logEl.querySelector('.bubble'))) {
+	const actions = kiosk.tick(performance.now(), {
+		busy: turnRunning || pressing || !!speech?.speaking,
+		attracting,
+		hasConversation: Boolean(conversation.length || logEl.querySelector('.bubble')),
+	});
+	if (actions.includes('reset')) {
 		resetConversation();
 		controls.target.copy(CAMERA_HOME.target);
 		camera.position.copy(CAMERA_HOME.pos);
 		clearError();
 		console.info('[kiosk] auto-reset after idle');
 	}
-	if (
-		!attracting &&
-		idle > KIOSK_ATTRACT_AFTER_MS &&
-		performance.now() - lastAttract > KIOSK_ATTRACT_EVERY_MS
-	)
-		attract();
+	if (actions.includes('attract')) attract();
 }
 
 // Booth Wi-Fi drops; a kiosk that reloads must still show the avatar. The
@@ -1082,8 +1079,7 @@ function startKiosk() {
 		warm();
 		setInterval(warm, WARM_EVERY_MS);
 		setInterval(kioskTick, 1000);
-		markActive();
-		lastAttract = 0;
+		kiosk.start(performance.now());
 		resize();
 	};
 	gate.addEventListener('click', go, { once: true });
