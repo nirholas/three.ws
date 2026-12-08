@@ -20,7 +20,11 @@
  *
  * Per state and width it records:
  *   - a screenshot of the stage, scrolled into view
- *   - console errors and warnings, uncaught page errors, failed requests
+ *   - console errors and warnings, uncaught page errors, failed requests;
+ *     on a Vite dev base each forwarded message is traced back to the script
+ *     that logged it, so a library's warning is filed as third-party, and an
+ *     unhandled rejection whose reason is a DOM Event names the event and the
+ *     element that fired it instead of the bare word "Event"
  *   - cumulative layout shift since the page loaded (unexpected jumps only)
  *   - for the states marked `audit`, at the first width only: every visible
  *     control in the composer or stage that no :hover or :focus-visible rule
@@ -759,9 +763,73 @@ function classifyConsole(msg) {
 	const text = msg.text();
 	if (/GL Driver Message \(OpenGL, Performance/i.test(text)) return 'ignore';
 	if (/^Failed to load resource/i.test(text)) return 'network';
-	const url = msg.location()?.url || '';
-	if (url && !url.startsWith(BASE) && !url.startsWith('https://three.ws')) return 'third-party';
-	return 'page';
+	return classifyUrl(msg.location()?.url || '');
+}
+
+const classifyUrl = (url) => (url && !url.startsWith(BASE) && !url.startsWith('https://three.ws') ? 'third-party' : 'page');
+
+// The Vite dev server forwards browser warnings and errors to its terminal by
+// wrapping console.warn and console.error, so on a dev base every message
+// reports @vite/client as its source and a library's warning (model-viewer's
+// RGBELoader notice, say) would count against Forge. This init script wraps
+// both first, so it sits underneath Vite's wrapper, and records the real
+// caller's script URL from the stack for each message.
+const CONSOLE_SOURCE_INIT = `
+(() => {
+	const seen = (window.__galleryConsoleSrc = []);
+	for (const level of ['warn', 'error']) {
+		const original = console[level];
+		console[level] = function (...args) {
+			const frames = String(new Error().stack || '').split('\\n').slice(1);
+			let url = '';
+			for (const line of frames) {
+				const m = line.match(/(https?:\\/\\/[^\\s()]+?):\\d+:\\d+/);
+				if (m && !m[1].includes('/@vite/client')) {
+					url = m[1];
+					break;
+				}
+			}
+			// An Error argument prints as its stack, whose first line can name a
+			// minified class instead of err.name, so keep the bare message too.
+			const msg = args[0] instanceof Error ? String(args[0].message || '').slice(0, 120) : '';
+			seen.push({ head: String(args[0] ?? '').slice(0, 120), msg, url });
+			return original.apply(this, args);
+		};
+	}
+	// A promise rejected with a DOM Event (a script or image that failed to
+	// load) reaches Playwright's pageerror as the bare word "Event". Name the
+	// event and what fired it so the report says which file to fix.
+	const rejected = (window.__galleryEventRejections = []);
+	window.addEventListener('unhandledrejection', (e) => {
+		const r = e.reason;
+		if (!(r instanceof Event)) return;
+		const t = r.target;
+		const what = t ? (t.tagName ? t.tagName.toLowerCase() : t.constructor?.name || '') : '';
+		const src = t?.src || t?.href || t?.url || '';
+		rejected.push(r.type + ' event from ' + (what || 'unknown target') + (src ? ' ' + src : ''));
+	});
+})();
+`;
+
+// Re-attribute messages that Vite's wrapper claimed, by matching each one's
+// opening text to the caller recorded underneath it.
+async function reattributeViteConsole(page, record) {
+	if (record.pageErrors.some((e) => /^Event\b/.test(e))) {
+		const named = await page.evaluate(() => window.__galleryEventRejections || []).catch(() => []);
+		let i = 0;
+		record.pageErrors = record.pageErrors.map((e) => (/^Event\b/.test(e) && named[i] ? `Unhandled rejection: ${named[i++]}` : e));
+	}
+	// With the wrapper underneath Vite's, Chromium reports either @vite/client
+	// or no URL at all for a forwarded message; both get the recorded caller.
+	const viaVite = record.console.filter((c) => !c.at || c.at.includes('/@vite/client'));
+	if (!viaVite.length) return;
+	const seen = await page.evaluate(() => window.__galleryConsoleSrc || []).catch(() => []);
+	for (const c of viaVite) {
+		const hit = seen.find((s) => (s.head && c.text.startsWith(s.head)) || (s.msg && c.text.includes(s.msg)));
+		if (!hit?.url) continue;
+		c.at = hit.url;
+		c.kind = classifyUrl(hit.url);
+	}
 }
 
 // Every visible control in the Forge main column that shows no change on a
@@ -896,6 +964,7 @@ async function runState(browser, state, width, sessionJar) {
 	});
 	if (state.auth && sessionJar.length && !BASE.startsWith('https://three.ws')) await ctx.addCookies(sessionJar);
 	await ctx.addInitScript(CLS_INIT);
+	await ctx.addInitScript(CONSOLE_SOURCE_INIT);
 	// The cookie banner is its own designed state (src/shared/cookie-consent.js)
 	// and would cover the bottom of every screen here, so it is answered (no
 	// analytics) before the page loads. The first-visit state keeps it.
@@ -1055,6 +1124,7 @@ async function runState(browser, state, width, sessionJar) {
 		})
 		.catch(() => ({}));
 	record.text = visibleText;
+	await reattributeViteConsole(page, record);
 	const g = await page.evaluate(() => window.__gallery).catch(() => null);
 	record.cls = g ? Math.round(g.cls * 1000) / 1000 : null;
 	record.shifts = g?.shifts || [];
