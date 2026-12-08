@@ -57,6 +57,9 @@
 	document.addEventListener('tws:feature-done', function (e) {
 		var detail = e && e.detail;
 		if (!detail || detail.feature !== 'forge') return;
+		// A share link or gallery card opens a model someone made earlier,
+		// often someone else: that is not this visitor's first creation.
+		if (detail.opened) return;
 		if (firedThisSession) return;
 		if (hasForgedBefore()) return;
 		firedThisSession = true;

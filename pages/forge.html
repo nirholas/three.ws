@@ -2092,6 +2092,15 @@
 			.viewer-shell.is-loading.has-load-error .viewer-skeleton {
 				display: none;
 			}
+			/* A creation with a preview image shows it (model-viewer's poster)
+			   while the GLB downloads: the skeleton becomes a light veil with
+			   its sheen and label instead of an opaque cover. */
+			.viewer-shell.has-poster .viewer-skeleton {
+				background: rgba(11, 10, 9, 0.28);
+			}
+			html[data-theme='light'] .viewer-shell.has-poster .viewer-skeleton {
+				background: rgba(243, 238, 233, 0.28);
+			}
 			.viewer-skeleton-sheen {
 				position: absolute;
 				inset: 0;
@@ -3914,6 +3923,16 @@
 					font-size: var(--text-sm);
 					min-height: 44px;
 				}
+				/* The stacked rail puts Generate several screens below the prompt
+				   box. Keep it pinned to the bottom of the screen while the
+				   composer is in view, above the on-screen keyboard
+				   (--forge-kb-inset, src/forge-mobile.js) and the home indicator. */
+				#generate {
+					position: sticky;
+					bottom: calc(var(--forge-kb-inset, 0px) + env(safe-area-inset-bottom, 0px) + var(--space-sm));
+					z-index: 5;
+					box-shadow: 0 10px 30px -6px rgba(0, 0, 0, 0.55);
+				}
 			}
 
 			/* Fullscreen cinema bar must clear the home-indicator / notch. */
@@ -3921,6 +3940,62 @@
 				padding-bottom: calc(var(--space-sm) + env(safe-area-inset-bottom, 0px));
 				padding-left: max(var(--space-md), env(safe-area-inset-left, 0px));
 				padding-right: max(var(--space-md), env(safe-area-inset-right, 0px));
+			}
+
+			/* Cinema on a touch screen: there is no hover to reveal the bar and
+			   no F or Esc key, so the exit is always shown as one thumb-sized
+			   button and the rest of the bar stays out of the shot. */
+			@media (hover: none) {
+				.result.is-cinema .result-bar {
+					opacity: 1;
+					background: none;
+					justify-content: flex-end;
+					pointer-events: none;
+				}
+				.result.is-cinema .result-bar > :not(.actions),
+				.result.is-cinema .result-bar .actions > :not(#cinema) {
+					display: none;
+				}
+				.result.is-cinema #cinema {
+					pointer-events: auto;
+					min-width: 44px;
+					min-height: 44px;
+					justify-content: center;
+					background: rgba(12, 13, 16, 0.72);
+					border-color: rgba(255, 255, 255, 0.28);
+					color: #f2f3f5;
+				}
+				.result.is-cinema::after {
+					display: none;
+				}
+			}
+
+			/* Phone floors at every width. The 720px block above only reaches a
+			   phone held upright; a landscape phone is 840 to 930px wide and
+			   still a finger on glass. */
+			@media (hover: none) and (pointer: coarse) {
+				.forge-head-link {
+					display: inline-flex;
+					align-items: center;
+					box-sizing: border-box;
+					min-height: 44px;
+				}
+				/* iOS zooms the page into any focused field under 16px. */
+				.forge-rail input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+				.forge-rail textarea,
+				.forge-rail select {
+					font-size: max(16px, 1em);
+				}
+				.aspect button,
+				.seg button {
+					min-height: 44px;
+				}
+				/* Badge text set in em of an already small chip fell to 8 to 9px. */
+				.aspect button .eng-free,
+				.tier-lock,
+				.engine-legend .el-free {
+					font-size: max(11px, 0.68em);
+				}
 			}
 
 			/* ── Your GPU (Modly) ───────────────────────────────────────────────

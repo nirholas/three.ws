@@ -207,7 +207,15 @@ function injectStyles() {
 		.result.is-cinema .viewer-controls { top: 14px; left: 16px; bottom: auto; opacity: 0; }
 		.result.is-cinema .viewer-controls:hover,
 		.result.is-cinema .viewer-controls:focus-within { opacity: 1; }
-		@media (hover: none) and (pointer: coarse) { .viewer-keys { display: none; } }
+		@media (hover: none) and (pointer: coarse) {
+			.viewer-keys { display: none; }
+			/* A finger needs a 44px target; 32px is a pointer-sized pill. */
+			.viewer-ctl { min-height: 44px; padding: 0 14px; }
+			/* Touch has no hover to reveal them, so in cinema they would be
+			   invisible yet still tappable over the model. Cinema on touch keeps
+			   only its own exit. */
+			.result.is-cinema .viewer-controls { display: none; }
+		}
 		@media (prefers-reduced-motion: reduce) {
 			.viewer-controls, .viewer-ctl { transition: none; }
 			.viewer-ctl:active { transform: none; }
