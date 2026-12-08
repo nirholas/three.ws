@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T07:05:25.383Z",
+	"generated_at": "2026-12-08T07:09:42.526Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -207,6 +207,17 @@
 			"link": "/splat",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Text to motion gets a second engine, NVIDIA Kimodo, under evaluation",
+			"summary": "When you describe a motion (\"walk forward and wave\") and the engine that makes it fails, you get nothing back today. We built a second engine on an NVIDIA L4 GPU running NVIDIA's open Kimodo model, which steps in only after the first engine has failed, so nothing that works today changes. Every clip it makes still has to pass the same quality check as the animation library (no skating feet, no sinking into the floor, no upside-down playback) or the request is refunded. It is switched off until it is deployed and measured: the first engine's side of a 40-prompt comparison is already published, and Kimodo's side follows the deploy.",
+			"link": "/animations",
+			"tags": [
+				"infra",
+				"improvement"
 			]
 		},
 		{

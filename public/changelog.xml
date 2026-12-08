@@ -167,6 +167,14 @@
 			<description>In the Forge Studio lab, the Splat Viewer and Mesh to Splats tools now save a download under its real format: an uploaded PLY capture saves as .ply with the PLY content type, behind a button that names the format, where it used to save as a generic file under a button that said .splat. On the Splat page, the Generate from a photo card checks whether the photo to splat GPU is running before you pick a photo. While it is paused, the card says so up front and points to the Studio lab's Mesh to Splats tool, instead of uploading your photo and refusing it afterwards.</description>
 		</item>
 		<item>
+			<title>Text to motion gets a second engine, NVIDIA Kimodo, under evaluation</title>
+			<link>https://three.ws/animations</link>
+			<guid isPermaLink="false">2026-12-08:Text to motion gets a second engine, NVIDIA Kimodo, under evaluation</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>infra</category>
+			<description>When you describe a motion (&quot;walk forward and wave&quot;) and the engine that makes it fails, you get nothing back today. We built a second engine on an NVIDIA L4 GPU running NVIDIA's open Kimodo model, which steps in only after the first engine has failed, so nothing that works today changes. Every clip it makes still has to pass the same quality check as the animation library (no skating feet, no sinking into the floor, no upside-down playback) or the request is refunded. It is switched off until it is deployed and measured: the first engine's side of a 40-prompt comparison is already published, and Kimodo's side follows the deploy.</description>
+		</item>
+		<item>
 			<title>The &lt;agent-3d&gt; embed downloads 5MB again, not 26MB</title>
 			<link>https://three.ws/usd</link>
 			<guid isPermaLink="false">2026-12-08:The &lt;agent-3d&gt; embed downloads 5MB again, not 26MB</guid>
