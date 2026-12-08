@@ -125,6 +125,10 @@ export async function runNextReleaseEval({
 	return { status: 'done', modelId: row.model_id, lane: report.lane, verdict: report.verdict || 'skip', row: saved };
 }
 
+// vercel.json declares 300s for this route; wrapCron only honors it when the
+// budget is passed in, otherwise it cuts the run at its 120s default.
+export const maxDuration = 300;
+
 export default wrapCron(async (req, res) => {
 	if (!method(req, res, ['GET', 'POST'])) return;
 	if (!requireCron(req, res)) return;
@@ -135,4 +139,4 @@ export default wrapCron(async (req, res) => {
 	const out = await runNextReleaseEval({ client: nimClient({ key: env.NVIDIA_API_KEY }) });
 	const { row, ...summary } = out;
 	return json(res, 200, summary);
-}, { maxDurationMs: 300_000 });
+}, { maxDurationMs: maxDuration * 1000 });

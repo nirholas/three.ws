@@ -12,9 +12,13 @@ import { json, method, wrapCron } from '../_lib/http.js';
 import { requireCron } from '../_lib/cron-auth.js';
 import { sweepContentSafety } from '../_lib/content-safety-sweep.js';
 
+// vercel.json declares 300s for this route; wrapCron only honors it when the
+// budget is passed in, otherwise it cuts the run at its 120s default.
+export const maxDuration = 300;
+
 export default wrapCron(async (req, res) => {
 	if (!method(req, res, ['GET'])) return;
 	if (!requireCron(req, res)) return;
 	const stats = await sweepContentSafety();
 	return json(res, 200, { ok: true, ...stats });
-});
+}, { maxDurationMs: maxDuration * 1000 });

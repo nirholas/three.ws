@@ -11,6 +11,10 @@ import { json, method, wrapCron } from '../_lib/http.js';
 import { requireCron } from '../_lib/cron-auth.js';
 import { NVIDIA_LANES, runLaneProbes } from '../_lib/nvidia-lanes.js';
 
+// vercel.json declares 300s for this route; wrapCron only honors it when the
+// budget is passed in, otherwise it cuts the run at its 120s default.
+export const maxDuration = 300;
+
 export default wrapCron(async (req, res) => {
 	if (!method(req, res, ['GET'])) return;
 	if (!requireCron(req, res)) return;
@@ -28,4 +32,4 @@ export default wrapCron(async (req, res) => {
 		console.warn(`[nvidia-lane-probes] down: ${down.map((r) => `${r.lane}(${r.detail || 'no detail'})`).join(', ')}`);
 	}
 	return json(res, 200, { ok: true, probed: results.length, results });
-}, { maxDurationMs: 280_000 });
+}, { maxDurationMs: maxDuration * 1000 });
