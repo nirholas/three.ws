@@ -40,7 +40,7 @@ export const TOOL_SPECS = [
 		tags: ['3d', 'glb', 'threews'],
 		userDescription: 'Generate a textured 3D model (GLB) from a description on the free three.ws lane.',
 		modelDescription:
-			'Generate a textured, downloadable 3D model (GLB) from a text description using the free three.ws text to 3D lane (no key, no account). ' +
+			'Generate a textured, downloadable 3D model (GLB) from a text description using the free three.ws text to 3D lane (free of charge; needs the user\'s three.ws account, connected with "3D: Connect my three.ws Account"). ' +
 			'Describe ONE object, character or creature: lead with the subject, then materials and colours. ' +
 			'Search for a ready-made asset with threews_find_asset first when a common object would do. ' +
 			'Returns the GLB URL, a browser viewer URL and, when saveToWorkspace is true, the workspace path it was saved to. ' +

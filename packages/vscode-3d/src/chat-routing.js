@@ -118,7 +118,7 @@ export function followupsFor(metadata = {}) {
 /** The help card shown when a request names no action. */
 export function helpMarkdown() {
 	return [
-		'I can put 3D models into this workspace with three.ws. Free, no key and no account.',
+		'I can put 3D models into this workspace with three.ws. Generating is free with a three.ws account (run "3D: Connect my three.ws Account"); finding ready-made assets needs no account.',
 		'',
 		...COMMANDS.map((c) => `- \`/${c.name}\` ${c.description}.`),
 		'',
