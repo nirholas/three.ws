@@ -13,7 +13,9 @@ import {
 } from '../three-access.js';
 import { renderLock, lockStateFromAccess } from '../three-lock.js';
 import { payForHighGeneration, forgetPaidProof } from './forge-pay.js';
-import { initWalletButton, getConnectedWalletAddress } from '../wallet.js';
+// src/wallet.js carries the Solana SDK; it loads after first paint (or on an
+// early Connect press), never on the first load of the page.
+import { startForgeWallet, getConnectedWalletAddress } from '../forge-wallet-lazy.js';
 import { openSketchCanvas } from './sketch-canvas.js';
 import { guardSketchFile } from './sketch-guard.js';
 import { mountPromptDictation } from '../voice/prompt-dictation.js';
@@ -27,9 +29,20 @@ import { fetchTerritory, applyRegionNote, regionButtonTitle } from '../forge-reg
 import { rememberFromResponse } from '../shared/forge-manage-tokens.js';
 import { signedInForUploads, accountState, renderUploadSignIn, renderCreateSignIn, uploadSignInUrl, UPLOAD_SIGN_IN_SHORT } from '../shared/upload-sign-in.js';
 import { createThrottlePanel } from '../forge-throttle.js';
+import { showSignInAction, clearSignInAction } from '../forge-sign-in-action.js';
+import { installSignInDraftCapture, takeSignInDraft, restoredDraftNote } from '../forge-sign-in-return.js';
 import { forgeErrorFromResponse, forgeJobFailedError, announceForgeError, forgeErrorDescriptor } from '../forge-errors.js';
 import { loadForgeTools, toolUnavailable } from '../forge-tool-availability.js';
-import { RESUME_WINDOW_MS, createRunGate, newIdempotencyKey } from '../forge-inflight.js';
+import {
+	RESUME_WINDOW_MS,
+	STUDIO_INFLIGHT_KEY,
+	createInflightStore,
+	createRunGate,
+	keepsInflight,
+	newIdempotencyKey,
+	postGenerationOnce,
+	stillBeingMadeError,
+} from '../forge-inflight.js';
 import { createHiddenClock, waitUntilVisible, fetchJobStatus, nextBackoff } from '../shared/resilient-poll.js';
 import { byokUseNote, mountByokKeyField } from '../shared/byok-key-ui.js';
 import { createLaneTimings, describeRange, describeWait, announceFor, formatClock } from '../forge-eta.js';
@@ -181,6 +194,27 @@ let pollAbort = false;
 // One generation per tab: the button, Ctrl/Cmd+Enter (and its auto-repeat) and
 // the pay-then-generate path all go through run(), which takes this first.
 const runGate = createRunGate();
+// Leave-the-page continuity (src/forge-inflight.js), as on /forge. The
+// generation is recorded BEFORE its POST goes out, with the exact request and
+// the Idempotency-Key it is sent under, and gains its job id when the POST
+// answers. A reload, a closed and reopened tab or a dropped connection resends
+// that request under that key (the server answers with the first job, never a
+// second), or, once the job id is known, simply polls it again. Studio keeps
+// its record under its own key, so each page resumes only what it started.
+// Cleared on completion, a terminal failure, or cancel.
+const inflightStore = createInflightStore({ key: STUDIO_INFLIGHT_KEY });
+
+function saveInflight(job, label) {
+	inflightStore.attachJob(job, { label });
+}
+
+function readInflight() {
+	return inflightStore.read();
+}
+
+function clearInflight() {
+	inflightStore.clear();
+}
 let mode = 'text'; // 'text' | 'image' | 'sketch' — input mode (prompt vs photos vs drawing)
 let lastJob = null; // { prompt, imageUrls } — for retry
 // Automatic engine hops taken for the current submission (lane_failed → switch
@@ -431,8 +465,11 @@ function noteWaitLane(data, { submit = false } = {}) {
 	return waitLane.backend !== before;
 }
 
-function startElapsed() {
-	waitClock.start();
+// `resumed` = { waitedS, onLane } for a generation picked back up after a
+// reload: the clock continues from when it was first sent, not from zero.
+function startElapsed(resumed) {
+	if (resumed) waitClock.resume(resumed.waitedS, { onLane: resumed.onLane });
+	else waitClock.start();
 	waitLane = { backend: selectedEngine.backend, cold: false, coldS: null, wasCold: false, bootS: 0 };
 	stopElapsed();
 	waitPhase = undefined;
@@ -1526,7 +1563,10 @@ function forgeHeaders(extra) {
 	return h;
 }
 
-async function startJob({ prompt, imageUrls, skipValidation, payment }) {
+// The request body for one generation, built once: it is recorded with its
+// Idempotency-Key before it is sent, and a resend after a reload sends exactly
+// this body again.
+function composeJobBody({ prompt, imageUrls, skipValidation, payment }) {
 	const base = { path: selectedEngine.path, tier: selectedTier, backend: selectedEngine.backend };
 	// Only what the selected engine honors goes out: a tier or aspect ratio it
 	// would ignore is one the API refuses (api/_lib/forge-options.js).
@@ -1547,7 +1587,15 @@ async function startJob({ prompt, imageUrls, skipValidation, payment }) {
 		body.payment_id = payment.paymentId;
 		body.ref_id = payment.refId;
 	}
+	return body;
+}
 
+const JOINING_NOTE =
+	'This request is already being started, by another tab or an earlier visit. Waiting for that generation instead of starting a second one.';
+
+// Send one generation request. `idempotencyKey` is the key recorded with it:
+// a duplicate under the same key collects the first job rather than making one.
+async function startJob(body, idempotencyKey) {
 	// Platform-keyed High is the $THREE-gated combination — mint/refresh the holder's tier
 	// pass and AWAIT it so forgeHeaders attaches a fresh, RPC-free proof on this very
 	// request. An eligible holder then clears the server gate even if a live on-chain read
@@ -1559,14 +1607,17 @@ async function startJob({ prompt, imageUrls, skipValidation, payment }) {
 	if (highTierNeedsPass()) await getTierPass({ interactive: Boolean(_highAccess?.eligible) });
 
 	// The Idempotency-Key makes any resend of this exact request (a retried
-	// socket, a duplicate dispatch) answer with the first job instead of starting
-	// and charging a second one (api/_lib/forge-idempotency.js).
-	const res = await fetch('/api/forge', {
-		method: 'POST',
-		headers: forgeHeaders({ 'content-type': 'application/json', 'idempotency-key': newIdempotencyKey() }),
-		body: JSON.stringify(body),
+	// socket, a duplicate dispatch, a reload mid-POST) answer with the first job
+	// instead of starting and charging a second one (api/_lib/forge-idempotency.js).
+	const { res, data } = await postGenerationOnce({
+		url: '/api/forge',
+		body,
+		key: idempotencyKey,
+		headers: forgeHeaders(),
+		page: '/forge-studio',
+		onWaiting: () => showToast(JOINING_NOTE, { type: 'info', duration: 8000 }),
+		isCancelled: () => pollAbort,
 	});
-	const data = await res.json().catch(() => ({}));
 	// What a refusal means is read once for both composers
 	// (src/forge-submit-refusal.js), so /forge and /forge-studio say the same.
 	const refusal = submitRefusal(res.status, data, res.headers);
@@ -1693,9 +1744,9 @@ async function runPollLoop(jobId, runNow, hidden) {
 		}
 	}
 	if (pollAbort) return null;
-	throw new Error(
-		'Generation timed out. The model may be too complex — try fewer views or a simpler prompt.',
-	);
+	// The page's own budget ran out, not the job: it is still running on the
+	// server, keeps its record, and lands in the gallery when it finishes.
+	throw stillBeingMadeError('/forge-studio');
 }
 
 // Post the human verdict on a creation — the labeled half of the data flywheel.
@@ -2246,7 +2297,10 @@ function showError(message, { allowOverride = false, title = null } = {}) {
 		// state that reveals it fills it with engine switches, so reset the name.
 		els.errorLanes.setAttribute('aria-label', 'Retry on another engine');
 	}
-	if (els.retry) els.retry.disabled = false;
+	if (els.retry) {
+		els.retry.disabled = false;
+		clearSignInAction(els.retry);
+	}
 	showState('error');
 	revealStage();
 	// The async flow just landed on an error: put keyboard focus on the primary
@@ -2273,15 +2327,80 @@ function revealStage() {
 }
 
 // Making a model needs an account (api/forge.js answers 401 sign_in_required).
-// The stage shows why and a sign-in link that returns here, in place of Retry,
-// which could only be refused again.
+// The stage shows why, and a primary Sign in that returns here takes Retry's
+// place, since Retry could only be refused again. Following it saves the
+// composer (installSignInDraftCapture below), so the promise in the prompt,
+// "prompt and settings kept", holds on this page too.
 function showCreateSignIn() {
 	const sessionEnded = sessionWasSignedIn;
 	showError('', { title: sessionEnded ? 'Your session ended' : 'Sign in to make a 3D model' });
-	if (els.retry) els.retry.disabled = true;
 	const link = renderCreateSignIn(els.errorMessage, { sessionEnded });
+	const action = els.retry ? showSignInAction(els.retry, { href: link.href, label: link.textContent }) : link;
 	const ax = document.activeElement;
-	if (!ax || ax === document.body || ax === els.generate || ax === els.retry) link.focus({ preventScroll: true });
+	if (!ax || ax === document.body || ax === els.generate || ax === els.retry) action.focus({ preventScroll: true });
+}
+
+// The prompt field of the active input mode.
+function promptFieldFor(m) {
+	if (m === 'image') return els.imagePrompt;
+	if (m === 'sketch') return els.sketchPrompt;
+	return els.prompt;
+}
+
+// What the composer holds right now, saved when a sign-in link is followed
+// (src/forge-sign-in-return.js validates it field by field on the way back).
+function readComposerDraft() {
+	return {
+		prompt: promptFieldFor(mode)?.value || '',
+		mode,
+		tier: selectedTier,
+		engineId: userPickedEngine ? selectedEngine.id : null,
+		aspect: aspectRatio,
+		hadPhotos: slots.some((s) => s.state !== 'empty') || sketch.state !== 'empty',
+		creationId: lastShownGlb ? currentCreationId : null,
+	};
+}
+
+// Put the saved composer back after the round trip, ready to generate in one
+// click. A generation being picked back up or a share link keeps the stage; the
+// composer is restored either way.
+async function restoreSignInDraft() {
+	const draft = takeSignInDraft(globalThis.localStorage);
+	if (!draft) return;
+	const tab = els.modeSwitch?.querySelector(`button[data-mode="${draft.mode}"]`);
+	if (draft.mode !== mode && tab && !tab.hidden) setMode(draft.mode);
+	selectTier(draft.tier);
+	if (draft.engineId) {
+		const btn = els.engine?.querySelector(`button[data-engine="${draft.engineId}"]:not(:disabled)`);
+		if (btn) {
+			userPickedEngine = true;
+			selectEngine(btn);
+		}
+	}
+	els.aspect?.querySelector(`button[data-aspect="${draft.aspect}"]`)?.click();
+	const field = promptFieldFor(mode);
+	if (draft.prompt && field) {
+		field.value = draft.prompt;
+		field.dispatchEvent(new Event('input', { bubbles: true }));
+	}
+	showToast(restoredDraftNote(draft), { type: 'info', duration: 10000 });
+	if (readInflight() || window.__forgeShareId) return;
+	if (draft.creationId) await reopenCreation(draft.creationId);
+	els.generate?.scrollIntoView({ block: 'center' });
+	els.generate?.focus({ preventScroll: true });
+}
+
+// Reopen the model that was on screen when the visitor left to sign in, so an
+// edit they were about to make is one click away again. Quiet on failure: the
+// model is in their creations either way.
+async function reopenCreation(id) {
+	try {
+		const res = await fetch(`/api/forge-creation?id=${encodeURIComponent(id)}`, { headers: CLIENT_HEADERS });
+		const data = await res.json().catch(() => ({}));
+		if (data?.creation?.glb_url) openCreation(data.creation);
+	} catch {
+		// Offline or gone: the gallery still lists it.
+	}
 }
 
 // Whether the visitor had a session when this page loaded. A 401 after that is
@@ -2460,6 +2579,15 @@ async function run(cfg, { handoff = false } = {}) {
 		runGate.leave(gateToken);
 		return;
 	}
+	// The same request is already live (another tab, or this one before a
+	// reload) and has its job: show that generation rather than start a second.
+	const joined = inflightStore.matching(composeJobBody(cfg));
+	if (joined?.jobId) {
+		lastJob = cfg;
+		runGate.leave(gateToken);
+		await resumeInflight({ note: JOINED_NOTE });
+		return;
+	}
 	// Captured before the single-use payment proof is stripped — tells the upgrade
 	// funnel conversion which path (pay-per-use vs. hold) closed the loop.
 	const wasPaidGeneration = !!cfg.payment;
@@ -2523,9 +2651,21 @@ async function run(cfg, { handoff = false } = {}) {
 	showState('generating');
 
 	const label = cfg.prompt || (isImage ? 'Multi-view reconstruction' : '');
+	// Recorded before it is sent: a reload or a closed tab during the POST resends
+	// this exact request under this key and collects the job it started. A
+	// request already being started elsewhere is joined under ITS key and body.
+	const body = joined?.body || composeJobBody(cfg);
+	const idempotencyKey = joined?.key || newIdempotencyKey();
+	if (!joined) inflightStore.beginSubmit({ key: idempotencyKey, body, label });
 
 	try {
-		const job = await startJob(cfg);
+		const job = await startJob(body, idempotencyKey);
+		// Cancelled while the request was open: the job exists server-side and the
+		// finalizer files it, but this page must not pick it back up.
+		if (pollAbort) {
+			clearInflight();
+			return;
+		}
 		// The job row exists from here: the lane clock starts now, and the first
 		// poll's job age corrects it.
 		waitClock.accepted();
@@ -2550,8 +2690,11 @@ async function run(cfg, { handoff = false } = {}) {
 		// itself returns the finished model with a null job_id. Polling that
 		// null id would loop on invalid_job until the timeout, losing a result
 		// that already succeeded.
-		const done = job.status === 'done' && job.glb_url ? job : await pollUntilDone(job.job_id);
+		const isAsync = !(job.status === 'done' && job.glb_url);
+		if (isAsync) saveInflight(job, label);
+		const done = isAsync ? await pollUntilDone(job.job_id) : job;
 		if (pollAbort || !done) return; // cancelled
+		clearInflight();
 
 		// A pay-per-use proof is single-use and now redeemed on the server — drop it
 		// so a later Retry/Refine of this job never replays a spent payment. The pay
@@ -2595,6 +2738,9 @@ async function run(cfg, { handoff = false } = {}) {
 		}
 	} catch (err) {
 		if (pollAbort) return;
+		// A job that may still be alive (a dropped connection, a spent polling
+		// budget) keeps its record for the next visit; anything else is over.
+		if (!keepsInflight(err)) clearInflight();
 		if (err.kind === 'sign_in') {
 			showCreateSignIn();
 			return;
@@ -2725,6 +2871,133 @@ async function run(cfg, { handoff = false } = {}) {
 		// A lane hop has already taken the gate over; its own run ends the busy state.
 		if (runGate.leave(gateToken)) setBusy(false);
 	}
+}
+
+const JOINED_NOTE =
+	'This exact request is already being made, in another tab or an earlier visit. Showing that generation here instead of starting a second one.';
+
+// Resend a recorded request. One that is only holding a place in the image-step
+// line waits for its turn like a fresh submit does, then goes out again under a
+// new key. Null when the person gave the place up.
+async function startResumedJob(inflight) {
+	let key = inflight.key;
+	for (;;) {
+		try {
+			return await startJob(inflight.body, key);
+		} catch (err) {
+			if (err.kind !== 'queued' || pollAbort) throw err;
+			stopElapsed();
+			tabTitle.idle();
+			els.generateLabel.textContent = 'In line…';
+			const outcome = await lineWaiter.wait(err.line);
+			if (outcome === 'left' || pollAbort) return null;
+			key = newIdempotencyKey();
+			inflightStore.beginSubmit({ key, body: inflight.body, label: inflight.label });
+			setBusy(true);
+			startElapsed();
+			showState('generating');
+		}
+	}
+}
+
+// Pick back up a generation recorded before a reload, a closed tab or a dropped
+// connection. The server holds all job state, so this is polling the same job
+// id (or resending the recorded request under its recorded key, when the page
+// left before the POST answered). The panel restores in its mesh step with an
+// honest elapsed count.
+async function resumeInflight({ note } = {}) {
+	const inflight = readInflight();
+	if (!inflight) return false;
+	const gateToken = runGate.enter();
+	if (!gateToken) return false;
+	const path = inflight.path || inflight.body?.path || null;
+	const backend = inflight.backend || inflight.body?.backend || null;
+	const tier = inflight.tier || inflight.body?.tier || selectedTier;
+
+	pollAbort = false;
+	currentCreationId = inflight.creationId || null;
+	setBusy(true);
+	// The earlier step provably finished (the job exists, or its request was
+	// recorded whole), so the mesh step is the live one; the next real poll
+	// refines the rest.
+	announcedStep = null;
+	setStepLabel('image', path === 'sketch' ? 'Sketch uploaded' : path === 'geometry' ? 'Geometry-first, no reference image' : 'Reference ready');
+	setStepLabel('mesh', path === 'geometry' || path === 'sketch' ? `Generating ${tier} mesh` : 'Reconstructing textured mesh');
+	setStep('image', 'done');
+	setStep('mesh', 'active');
+	setStep('finish', 'pending');
+	const preview = inflight.previewImageUrl || inflight.body?.image_urls?.[0] || null;
+	els.genPreview.innerHTML = '<div class="shimmer" aria-hidden="true"></div>';
+	if (preview) {
+		const img = new Image();
+		img.alt = 'Reference view';
+		img.src = preview;
+		img.onload = () => {
+			els.genPreview.innerHTML = '';
+			els.genPreview.appendChild(img);
+		};
+	}
+	startElapsed({ waitedS: (Date.now() - inflight.startedAt) / 1000, onLane: Boolean(inflight.jobId) });
+	if (backend) waitLane.backend = backend;
+	showState('generating');
+	showToast(note || 'Welcome back. This generation kept running while you were away.', { type: 'info', duration: 8000 });
+	// A reload lands at the top of the page; on a phone the restored progress
+	// panel sits a screen or more below the composer. Bring it into view.
+	revealStage();
+
+	try {
+		let jobId = inflight.jobId;
+		let done = null;
+		if (!jobId) {
+			const job = await startResumedJob(inflight);
+			if (!job || pollAbort) return true;
+			waitClock.accepted();
+			noteWaitLane(job, { submit: true });
+			rememberFromResponse(job);
+			if (job.creation_id) currentCreationId = job.creation_id;
+			if (job.status === 'done' && job.glb_url) done = job;
+			else {
+				saveInflight(job, inflight.label);
+				jobId = job.job_id;
+			}
+		}
+		if (!done) done = await pollUntilDone(jobId);
+		if (pollAbort || !done) return true;
+		clearInflight();
+		rememberFromResponse(done);
+		if (done.creation_id) currentCreationId = done.creation_id;
+		setStep('mesh', 'done');
+		setStep('finish', 'done');
+		markProgressDone();
+		showResult(
+			done.glb_url,
+			inflight.label || 'Forged model',
+			{
+				views_used: done.views_used,
+				multiview: done.multiview,
+				backend: done.backend ?? backend,
+				tier: done.tier ?? tier,
+				path: done.path ?? path,
+			},
+			{ autoSaved: !!done.creation_id },
+		);
+		loadGallery();
+		if (!done.preview_image_url && !inflight.previewImageUrl) capturePoster(currentCreationId);
+	} catch (err) {
+		if (pollAbort) return true;
+		// A job that may still be alive keeps its record for the next visit.
+		if (!keepsInflight(err)) clearInflight();
+		stopElapsed();
+		if (err.kind === 'sign_in') {
+			showCreateSignIn();
+			return true;
+		}
+		const failure = forgeErrorDescriptor(err, 'generation_failed');
+		showError(failure.message, { title: failure.title });
+	} finally {
+		if (runGate.leave(gateToken)) setBusy(false);
+	}
+	return true;
 }
 
 // Gather + validate the active mode's composer inputs into a run cfg, or null
@@ -2965,6 +3238,8 @@ els.providerKey?.addEventListener('input', () => {
 
 els.cancel.addEventListener('click', () => {
 	pollAbort = true;
+	// A cancelled job is not picked back up on the next visit.
+	clearInflight();
 	// Waiting in line: the place goes to the next person.
 	lineWaiter.leave();
 	runGate.reset();
@@ -2996,7 +3271,11 @@ function retryLastJob() {
 	stopRateLimitCountdown();
 	if (els.categoryPicker) els.categoryPicker.hidden = true;
 	destinationPicker.hide();
-	if (lastJob && (lastJob.prompt || (lastJob.imageUrls && lastJob.imageUrls.length))) {
+	// "Still being made" says Try again checks on it: a generation that is still
+	// recorded is picked back up, never sent a second time.
+	if (readInflight()) {
+		resumeInflight();
+	} else if (lastJob && (lastJob.prompt || (lastJob.imageUrls && lastJob.imageUrls.length))) {
 		run(lastJob);
 	} else {
 		showState('empty');
@@ -3209,7 +3488,13 @@ document.addEventListener('forge:open-creation', (e) => {
 
 // Build the quality/engine controls from the live catalog (tiers, backends,
 // cost/time matrix). Falls back silently to the defaults if it can't load.
-loadCatalog();
+const catalogReady = loadCatalog();
+
+// Sign-in round trip (src/forge-sign-in-return.js), as on /forge: save the
+// composer whenever a sign-in or registration link is followed, and put it back
+// once the catalog has built the engine buttons it may name.
+installSignInDraftCapture(readComposerDraft);
+catalogReady.then(restoreSignInDraft);
 
 // Surface the $THREE holder gate on the High control up front (pill + note),
 // independent of the catalog so the affordance lands even on older deploys.
@@ -3218,7 +3503,7 @@ reflectHighButtonAccess();
 // Forge-local wallet connect (Part A): wire the connect chip + auto-connect a trusted
 // wallet so a connected holder's High unlock + free-quota perk surface with no reload.
 // Re-read the gate + perk line whenever the wallet connects or disconnects.
-initWalletButton();
+startForgeWallet().catch(() => {});
 updatePerkLine();
 window.addEventListener('wallet:changed', () => {
 	reflectHighButtonAccess();
@@ -3229,5 +3514,11 @@ window.addEventListener('wallet:changed', () => {
 // Surface any previously forged models for this browser on load.
 loadGallery().then(() => {
 	const shareId = window.__forgeShareId;
-	if (shareId) openSharedCreation(shareId);
+	if (shareId) {
+		openSharedCreation(shareId);
+		return;
+	}
+	// A generation left running by a reload, a closed tab or a dropped
+	// connection is picked back up where it is.
+	resumeInflight();
 });

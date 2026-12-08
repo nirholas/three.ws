@@ -2855,6 +2855,55 @@
 				padding-right: max(var(--space-md), env(safe-area-inset-right, 0px));
 			}
 
+			/* Cinema on a touch screen: there is no hover to reveal the bar and
+			   no F or Esc key, so the exit is always shown as one thumb-sized
+			   button and the rest of the bar stays out of the shot (as on /forge). */
+			@media (hover: none) {
+				.result.is-cinema .result-bar {
+					opacity: 1;
+					background: none;
+					justify-content: flex-end;
+					pointer-events: none;
+				}
+				.result.is-cinema .result-bar > :not(.actions),
+				.result.is-cinema .result-bar .actions > :not(#cinema) {
+					display: none;
+				}
+				.result.is-cinema #cinema {
+					pointer-events: auto;
+					min-width: 44px;
+					min-height: 44px;
+					justify-content: center;
+					background: rgba(12, 13, 16, 0.72);
+					border-color: rgba(255, 255, 255, 0.28);
+					color: #f2f3f5;
+				}
+				.result.is-cinema::after {
+					display: none;
+				}
+			}
+
+			/* Phone floors at every width. The 720px block above only reaches a
+			   phone held upright; a landscape phone is 840 to 930px wide and
+			   still a finger on glass. */
+			@media (hover: none) and (pointer: coarse) {
+				/* iOS zooms the page into any focused field under 16px. */
+				.forge-rail input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+				.forge-rail textarea,
+				.forge-rail select {
+					font-size: max(16px, 1em);
+				}
+				.aspect button {
+					min-height: 44px;
+				}
+				/* Badge text set in em of an already small chip fell to 8 to 9px. */
+				.aspect button .eng-free,
+				.tier-lock,
+				.engine-legend .el-free {
+					font-size: max(11px, 0.68em);
+				}
+			}
+
 			/* ========================================================================
 			   Studio merge — page-level Object / Avatar mode switch + the avatar
 			   (prompt → rigged avatar) pane. All avatar rules are scoped under

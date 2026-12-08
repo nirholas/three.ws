@@ -101,7 +101,10 @@ describe('Forge Studio sends only what the engine honors', () => {
 	});
 
 	it('every generation body goes through honoredRequest', () => {
-		expect(fnBody(src, 'startJob')).toMatch(/honoredRequest\(/);
+		// Built once in composeJobBody (it is recorded before the POST and resent
+		// whole after a reload); startJob only sends it.
+		expect(fnBody(src, 'composeJobBody')).toMatch(/honoredRequest\(/);
+		expect(fnBody(src, 'startJob')).not.toMatch(/image_urls:|aspect_ratio:/);
 	});
 
 	it('a tier the engine ignores is locked with its reason, and the tier falls back to the default', () => {
