@@ -211,7 +211,7 @@ if (resultPanel && viewer) {
 	panel.dataset.open = 'false';
 	panel.innerHTML = `
 		<button class="optimize-toggle" type="button" aria-expanded="false">
-			<span>Optimize: repair, smooth, decimate, quad remesh &amp; low-poly</span>
+			<span class="optimize-title">Optimize: repair, smooth, decimate, quad remesh &amp; low-poly</span>
 			<svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
 				stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 				<polyline points="6 9 12 15 18 9" />
@@ -683,5 +683,6 @@ if (resultPanel && viewer) {
 		if (state.mode !== 'triangle') applyMode('triangle');
 		else syncCompat();
 		panel.querySelector('.opt-worker-note').hidden = false;
+		panel.querySelector('.optimize-title').textContent = 'Optimize: repair, smooth, decimate';
 	});
 }

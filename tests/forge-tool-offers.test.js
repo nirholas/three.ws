@@ -322,6 +322,7 @@ describe('Forge result tools on /forge', () => {
 			expect(note.hidden).toBe(false);
 			expect(note.textContent).toMatch(/not available/i);
 			expect(note.textContent).not.toMatch(/GCP_|_URL|_KEY/);
+			expect(document.querySelector('.optimize .optimize-toggle').textContent).not.toMatch(/quad|low-poly/i);
 		});
 
 		it('offers every mode and format when remesh is available or the catalog cannot be read', async () => {
@@ -331,6 +332,7 @@ describe('Forge result tools on /forge', () => {
 				for (const mode of ['triangle', 'quad', 'lowpoly']) expect(modeBtn(mode).hidden, mode).toBe(false);
 				expect(formats()).toEqual(['glb', 'obj', 'fbx', 'stl', 'ply', 'usdz', '3mf']);
 				expect(document.querySelector('.optimize .opt-worker-note').hidden).toBe(true);
+				expect(document.querySelector('.optimize .optimize-toggle').textContent).toMatch(/quad remesh & low-poly/);
 			}
 		});
 	});
