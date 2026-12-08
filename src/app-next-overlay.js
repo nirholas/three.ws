@@ -4,6 +4,7 @@ import { getMe, readAuthHint, saveRemoteGlbToAccount } from './account.js';
 import { log } from './shared/log.js';
 import { xIntentUrl } from './shared/share-targets.js';
 import { buildEmbedCredit } from '../api/_lib/embed.js';
+import { isDefaultStageAvatar } from './default-stage-avatar.js';
 
 const STORAGE_HINT_KEY = 'nxt:first-hint-dismissed';
 const CHIP_ROTATE_MS = 9000;
