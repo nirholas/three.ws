@@ -51,16 +51,9 @@ SIWX is a poor fit for per-call metered routes (a returning wallet is served wit
 - The sponsor key doubles as voucher signer. Keep it out of any `X402_PAY_TO_*` wallet and rotate it like the other sponsor secrets.
 - The offered `maxTimeoutSeconds` is 600; the facilitator refuses channels that live longer than 3600 s.
 
-## Batch settlement: finding
+## Batch settlement
 
-`@x402/svm` 2.28.0 ships `batch-settlement/{client,server,facilitator}`, so this is not a missing-package gap. What `batch-settlement` needs that `upto` does not:
-
-1. A **durable voucher store**. The package exports only `MemoryBatchOperationStore`; vouchers are worth nothing until claimed, so losing the process loses revenue. A Postgres-backed `BatchOperationStore` plus a migration is required.
-2. A **redemption worker**. `BatchSvmScheme.createChannelManager(...)` claims accumulated vouchers and distributes what settles, and must run on a schedule well inside the forced-close grace period (a Cloud Scheduler cron).
-3. **Wiring the scheme's lifecycle hooks into `paidEndpoint`**: pre-settle (commit voucher charges for steady-state requests), post-settle (finalize deposits and refunds), and the abort and cancel hooks that drop reservations.
-4. An **on-chain run**. The claim and distribute transactions can only be proven against a funded cluster; the local facilitator in `tests/helpers/` cannot stand in for them.
-
-`upto` ships first because it needs none of that state. The `upto` spec option and the deposit-before-handler and cancel paths in `x402-paid-endpoint.js` are the template for the batch hooks.
+`batch-settlement` is shipped: one deposit, many paid calls, one claim. It needed what `upto` does not: a durable voucher store in Postgres, a redemption cron inside the forced-close grace period, the lifecycle hooks in `paidEndpoint`, and a devnet proof (`scripts/x402-batch-devnet-proof.mjs`). `paidEndpoint({ batch: true })` turns it on per route, behind `X402_BATCH_ENABLED=true`. Env flags, tables, the cron, hook semantics and limits are in [x402-batch-settlement.md](x402-batch-settlement.md).
 
 ## Tests
 

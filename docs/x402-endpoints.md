@@ -379,6 +379,7 @@ input and do not promote any specific token.
 - [Pump Launcher](pump-launcher.md) — the full launch flow, inputs/outputs, and the free `symbol` → launch → `launches` funnel.
 - [x402 protocol](x402.md) — the challenge/settle mechanics.
 - [x402 buyer client](x402-buyer.md) — how to pay these endpoints in code.
+- [x402 batch-settlement](x402-batch-settlement.md): one deposit and off-chain vouchers for many paid calls, redeemed on chain every 5 minutes.
 - [Financial controls](financial-controls.md): where settled payments are recorded.
 - [Autonomous x402 loop](autonomous-x402.md) — the scheduled buyer that drives volume through these endpoints.
 - [MCP tools](mcp-tools.md) — the same capabilities exposed as paid MCP tools.

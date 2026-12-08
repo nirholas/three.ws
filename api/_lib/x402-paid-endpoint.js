@@ -401,7 +401,6 @@ export function buildRequirements({ priceAtomics, networks, resourceUrl, payToOv
 //
 // `spec.requiredScope` (optional), OAuth scope the route declares for
 // bypass-via-Bearer. Passed to the hook in routeConfig.requiredScope.
-// The `upto` accept for a route: Solana USDC to the route's payee, amount = cap.
 // The `batch-settlement` accept for a route: the per-call price to the route's
 // Solana payee, with the channel terms (fee payer, receiver authorizer, grace
 // period) folded into `extra` by the official server scheme.
@@ -412,6 +411,7 @@ async function buildBatchOffer({ priceAtomics, payTo }) {
 	return buildBatchRequirement({ amountAtomics: BigInt(priceAtomics), payTo: solTo, asset });
 }
 
+// The `upto` accept for a route: Solana USDC to the route's payee, amount = cap.
 async function buildUptoOffer({ upto, resourceUrl, payTo }) {
 	const solTo = payTo?.solana || env.X402_PAY_TO_SOLANA;
 	if (!solTo || !env.X402_ASSET_MINT_SOLANA) return null;
