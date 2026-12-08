@@ -337,7 +337,9 @@ const defaultDeps = {
 	forge: (args, ctx, origin) => TOOLS.forge_free.handler(args, null, reqFor(origin), ctx),
 	collect: (origin, jobId, shape) => collectJob(origin, jobId, shape),
 	dispatch: (key, origin) => dispatchRun(key, origin),
-	fetch: (...a) => fetch(...a),
+	// Delegates the caller's init unchanged: postLine passes its own
+	// DELIVERY_TIMEOUT_MS abort signal, so the deadline lives there.
+	fetch: (url, init) => fetch(url, init),
 };
 
 export function depsWith(overrides = {}) {
