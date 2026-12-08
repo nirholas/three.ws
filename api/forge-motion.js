@@ -23,17 +23,34 @@
  * (src/animation-retarget.js), identical to a preset. Routes to the worker via
  * the GCP provider's `text2motion` mode when GCP_TEXT2MOTION_URL is set.
  *
+ * Backup engine (work order 872): with GCP_KIMODO_URL set, a request the
+ * current engine fails (its submit errors, or its job ends failed on a poll)
+ * is handed to NVIDIA Kimodo (workers/model-kimodo), and its clip is served
+ * only after it passes the motion library's quality gate. Those answers carry
+ * `engine: "kimodo"` and `quality`, and a poll that hands a job over answers
+ * with the Kimodo job id to follow. Unset, none of it runs. See
+ * api/_lib/motion-fallback.js.
+ *
  * Tripo (and the rest of the field) cannot generate animation from a prompt —
  * this is the differentiating capability, reusing our rig + retarget + library.
  */
 
 import { cors, json, method, readJson, wrap, rateLimited } from './_lib/http.js';
 import { limits, clientIp, refundUnlessServed } from './_lib/rate-limit.js';
-import { noteGenerationCharge, recordChargeForJob, refundFailedGeneration } from './_lib/forge-charge-ledger.js';
+import { noteGenerationCharge, recordChargeForJob, refundFailedGeneration, moveCharges } from './_lib/forge-charge-ledger.js';
 import { requireCreator } from './_lib/creator-account.js';
 import { createRegenProvider } from './_providers/gcp.js';
 import { fetchUpstream } from './_lib/upstream-fetch.js';
-import { libraryReadyClip } from './_lib/motion-seed.js';
+import { libraryReadyClip, decodeJobEnvelope } from './_lib/motion-seed.js';
+import {
+	KIMODO_MODE,
+	backupEngineConfigured,
+	wrapJobId,
+	looksWrapped,
+	unwrapJobId,
+	fallbackTaskId,
+	gateBackupClip,
+} from './_lib/motion-fallback.js';
 import { checkMotionPrompt } from '../src/motion-prompt-check.js';
 
 // Provider job ids are base64url JSON envelopes (packJobId in _providers/gcp.js)
@@ -127,27 +144,57 @@ async function startJob(req, res) {
 		return unconfigured(res);
 	}
 
+	const params = { prompt, duration_seconds: duration, fps };
+	const backup = provider.supportsMode(KIMODO_MODE);
 	try {
-		const job = await provider.submit({
-			mode: 'text2motion',
-			sourceUrl: null,
-			params: { prompt, duration_seconds: duration, fps },
-		});
-		await recordChargeForJob(res, `tool:${job.extJobId}`);
+		const job = await provider.submit({ mode: 'text2motion', sourceUrl: null, params });
+		// With the backup engine configured, the id carries the signed request
+		// so a later failed poll can hand it over (api/_lib/motion-fallback.js).
+		const jobId = backup ? wrapJobId(job.extJobId, params) : job.extJobId;
+		await recordChargeForJob(res, `tool:${jobId}`);
 		return json(res, 202, {
-			job_id: job.extJobId,
+			job_id: jobId,
 			status: 'queued',
 			eta_seconds: job.eta,
 			note,
 		});
 	} catch (err) {
+		if (backup) {
+			const taken = await submitBackup(provider, params);
+			if (taken) {
+				await recordChargeForJob(res, `tool:${taken.extJobId}`);
+				return json(res, 202, {
+					job_id: taken.extJobId,
+					status: 'queued',
+					eta_seconds: taken.eta,
+					note,
+					engine: 'kimodo',
+				});
+			}
+		}
 		if (workerDown(res, err)) return;
 		return json(res, 502, { error: 'motion_failed', message: err?.message || 'Motion generation could not start.' });
 	}
 }
 
+// The current engine failed; the backup engine takes the same request. Null
+// when it cannot (its own failure is logged, and the caller answers with the
+// current engine's error).
+async function submitBackup(provider, params) {
+	try {
+		return await provider.submit({ mode: KIMODO_MODE, sourceUrl: null, params });
+	} catch (err) {
+		console.warn('[forge-motion] the backup motion engine could not take the job', err?.message || err);
+		return null;
+	}
+}
+
 async function pollJob(req, res, jobId) {
-	if (!JOB_ID_RE.test(jobId)) {
+	// A wrapped id exists only while the backup engine is configured; unset,
+	// ids are checked exactly as they always were.
+	const claimsWrapped = backupEngineConfigured() && looksWrapped(jobId);
+	const wrapped = claimsWrapped ? unwrapJobId(jobId) : null;
+	if (claimsWrapped ? !wrapped : !JOB_ID_RE.test(jobId)) {
 		return json(res, 400, { error: 'invalid_job', message: 'Malformed job id.' });
 	}
 
@@ -163,11 +210,20 @@ async function pollJob(req, res, jobId) {
 		return unconfigured(res);
 	}
 
+	if (wrapped) return pollWithBackup(res, provider, jobId, wrapped);
+	if (backupEngineConfigured() && decodeJobEnvelope(jobId)?.mode === KIMODO_MODE) {
+		return pollBackupJob(res, provider, jobId);
+	}
+
 	const result = await provider.status(jobId);
 	const clip = result.status === 'done' && result.resultClipUrl ? await convertedClip(result.resultClipUrl) : null;
 	// A job its lane failed hands its charge back (once; never for an unusable input).
 	if (result.status === 'failed') await refundFailedGeneration(`tool:${jobId}`, result.error);
-	return json(res, 200, {
+	return json(res, 200, pollBody(jobId, result, clip));
+}
+
+function pollBody(jobId, result, clip) {
+	return {
 		job_id: jobId,
 		status: result.status,
 		clip_url: result.resultClipUrl || null,
@@ -180,15 +236,79 @@ async function pollJob(req, res, jobId) {
 		frames: typeof result.frames === 'number' ? result.frames : null,
 		fps: typeof result.fps === 'number' ? result.fps : null,
 		error: result.error || null,
+	};
+}
+
+// A current-engine job issued while the backup engine is configured. Until it
+// fails it answers exactly as an unwrapped job does; when it fails, the same
+// request goes to Kimodo and the answer names the Kimodo job to follow. The
+// charge moves with it, so the generation is refunded only if Kimodo fails too.
+async function pollWithBackup(res, provider, wrappedId, request) {
+	const result = await provider.status(request.jobId);
+	if (result.status !== 'failed') {
+		const clip = result.status === 'done' && result.resultClipUrl ? await convertedClip(result.resultClipUrl) : null;
+		return json(res, 200, pollBody(wrappedId, result, clip));
+	}
+	const taken = await submitBackup(provider, {
+		prompt: request.prompt,
+		duration_seconds: request.duration_seconds,
+		fps: request.fps,
+		job_id: fallbackTaskId(wrappedId),
 	});
+	if (!taken) {
+		await refundFailedGeneration(`tool:${wrappedId}`, result.error);
+		return json(res, 200, pollBody(wrappedId, result, null));
+	}
+	await moveCharges(`tool:${wrappedId}`, `tool:${taken.extJobId}`);
+	return json(res, 200, {
+		...pollBody(taken.extJobId, { status: 'queued' }, null),
+		engine: 'kimodo',
+		eta_seconds: taken.eta,
+	});
+}
+
+// A Kimodo job. Its clip is served only when it passes the motion library's
+// quality gate; one that fails is a failed job, refunded, never played.
+async function pollBackupJob(res, provider, jobId) {
+	const result = await provider.status(jobId);
+	let clip = null;
+	let quality = null;
+	if (result.status === 'done' && result.resultClipUrl) {
+		const raw = await fetchClip(result.resultClipUrl);
+		if (raw) {
+			quality = gateBackupClip(raw);
+			if (quality.pass) {
+				clip = toLibraryClip(raw);
+			} else {
+				result.status = 'failed';
+				result.error = `The backup motion engine's clip failed the quality check: ${quality.rules.join('; ')}.`;
+			}
+		}
+	}
+	if (result.status === 'failed') await refundFailedGeneration(`tool:${jobId}`, result.error);
+	return json(res, 200, { ...pollBody(jobId, result, clip), engine: 'kimodo', quality });
 }
 
 // A failed conversion degrades to the raw clip URL rather than failing a
 // generation the GPU already paid for.
 async function convertedClip(url) {
+	const raw = await fetchClip(url);
+	return raw ? toLibraryClip(raw) : null;
+}
+
+async function fetchClip(url) {
 	try {
 		const res = await fetchUpstream(url, {}, { name: 'lane:motion-clip', timeoutMs: 15_000, attempts: 2 });
-		return libraryReadyClip(await res.json());
+		return await res.json();
+	} catch (err) {
+		console.warn('[forge-motion] clip conversion failed', err?.message || err);
+		return null;
+	}
+}
+
+function toLibraryClip(raw) {
+	try {
+		return libraryReadyClip(raw);
 	} catch (err) {
 		console.warn('[forge-motion] clip conversion failed', err?.message || err);
 		return null;

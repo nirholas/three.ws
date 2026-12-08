@@ -69,13 +69,19 @@ const IN_PLACE_MIN_TRAVEL_M = 0.05;
  * @param {string} prompt
  * @param {number} seconds elapsed
  * @param {number|null} eta the job's estimate in seconds, when it gave one
+ * @param {string|null} [engine] 'kimodo' once the backup engine has the job
  */
-export function motionWaitText(prompt, seconds, eta) {
+export function motionWaitText(prompt, seconds, eta, engine = null) {
 	const short = prompt.length > 40 ? `${prompt.slice(0, 39)}…` : prompt;
-	const base = `Generating “${short}”: ${seconds}s`;
+	const backup = engine === 'kimodo';
+	const base = backup
+		? `The first motion engine failed, so the backup engine is generating “${short}”: ${seconds}s`
+		: `Generating “${short}”: ${seconds}s`;
 	const expected = Number(eta) > 0 ? Number(eta) : GEN_WARM_SECONDS;
 	if (seconds <= expected) return `${base}.`;
-	return `${base}. The motion GPU was asleep and is starting up; the first run after a quiet spell can take a few minutes.`;
+	return backup
+		? `${base}. The backup motion GPU was asleep and is starting up; its first run after a quiet spell can take a few minutes.`
+		: `${base}. The motion GPU was asleep and is starting up; the first run after a quiet spell can take a few minutes.`;
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -845,18 +851,23 @@ export class AnimationLibrary {
 
 		const token = ++this._genToken;
 		this._setGenBusy(true);
-		const t0 = performance.now();
+		let t0 = performance.now();
 		let eta = null;
+		let engine = null;
 		const tick = () => {
 			if (token !== this._genToken) return;
-			this.setStatus(motionWaitText(prompt, Math.floor((performance.now() - t0) / 1000), eta), 'busy');
+			this.setStatus(motionWaitText(prompt, Math.floor((performance.now() - t0) / 1000), eta, engine), 'busy');
 		};
 		tick();
 		this._genTimer = setInterval(tick, 1000);
 
 		try {
-			const job = await this._runMotionJob(prompt, token, (seconds) => {
+			const job = await this._runMotionJob(prompt, token, (seconds, by) => {
+				// The backup engine taking over restarts the clock its estimate counts from.
+				if (by && by !== engine) t0 = performance.now();
 				eta = seconds;
+				engine = by;
+				tick();
 			});
 			if (token !== this._genToken || !job) return; // superseded / aborted
 			this._stopGenTimer();
@@ -899,7 +910,10 @@ export class AnimationLibrary {
 	}
 
 	/**
-	 * Submit a motion job and poll until its clip is ready.
+	 * Submit a motion job and poll until its clip is ready. When the server
+	 * hands the job to the backup engine (a poll answering with another job_id
+	 * and engine "kimodo"), follow the new job with a fresh deadline.
+	 * @param {(seconds: number|null, engine: string|null) => void} [onEta]
 	 * @returns {Promise<{ clip: object, fps: number|null, frames: number|null, note: string|null } | null>}
 	 *   null when a newer request superseded this one
 	 */
@@ -946,21 +960,31 @@ export class AnimationLibrary {
 			// The server hands the allowance back on any 5xx, so a failed start costs nothing.
 			throw fail('The motion generator could not start this job. Nothing was used from your allowance; try again.');
 		}
-		if (typeof sub.eta_seconds === 'number') onEta?.(sub.eta_seconds);
+		let jobId = sub.job_id;
+		let engine = sub.engine || null;
+		if (typeof sub.eta_seconds === 'number') onEta?.(sub.eta_seconds, engine);
 
-		const deadline = performance.now() + GEN_MAX_POLL_MS;
+		let deadline = performance.now() + GEN_MAX_POLL_MS;
 		let convertRetries = GEN_CONVERT_RETRIES;
 		while (token === this._genToken && performance.now() < deadline) {
 			await sleep(GEN_POLL_INTERVAL_MS);
 			if (token !== this._genToken) return null;
 			let res;
 			try {
-				res = await fetch(`/api/forge-motion?job=${encodeURIComponent(sub.job_id)}`, { credentials: 'include' });
+				res = await fetch(`/api/forge-motion?job=${encodeURIComponent(jobId)}`, { credentials: 'include' });
 			} catch {
 				continue; // a dropped connection mid-poll is not a failed job
 			}
 			const data = await res.json().catch(() => ({}));
 			if (res.status === 400) throw fail(data.message || 'The motion job was lost. Try again.');
+			if (typeof data.job_id === 'string' && data.job_id && data.job_id !== jobId) {
+				jobId = data.job_id;
+				deadline = performance.now() + GEN_MAX_POLL_MS;
+			}
+			if (data.engine && data.engine !== engine) {
+				engine = data.engine;
+				onEta?.(typeof data.eta_seconds === 'number' ? data.eta_seconds : null, engine);
+			}
 			const timing = { fps: data.fps ?? null, frames: data.frames ?? null, note: sub.note ?? null };
 			// The server converts the clip into the library basis on every poll.
 			// The raw worker clip (clip_url) is in a different rest pose and would

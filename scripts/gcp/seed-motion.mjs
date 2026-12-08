@@ -65,6 +65,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { gateMotionClip, explainMotionGate, MOTION_GATE_VERSION } from '../../api/_lib/motion-quality.js';
+import { innerJobId } from '../../api/_lib/motion-fallback.js';
 import {
 	assertSelfHostedLane,
 	closeLoopSeam,
@@ -253,9 +254,11 @@ async function awaitClipDirect(jobId) {
 
 function finishSubmit(data) {
 	// The strict assertion names the worker, not just the platform: a job must
-	// have run on our own model-text2motion Cloud Run service.
+	// have run on our own model-text2motion Cloud Run service. With the backup
+	// engine configured the endpoint wraps that envelope (api/_lib/motion-fallback.js);
+	// a submit the backup engine took has no text2motion envelope and is refused.
 	try {
-		return { jobId: data.job_id, lane: assertSelfHostedLane(data.job_id).host };
+		return { jobId: data.job_id, lane: assertSelfHostedLane(innerJobId(data.job_id)).host };
 	} catch (err) {
 		throw new PaidLaneError(err.message);
 	}
@@ -271,6 +274,9 @@ async function awaitClip(jobId) {
 		const data = await res.json().catch(() => ({}));
 		if (!res.ok) throw new Error(`poll ${res.status}: ${JSON.stringify(data).slice(0, 200)}`);
 		if (data.error) throw new Error(`worker: ${data.error}`);
+		// The library is seeded from the current engine only: a job the endpoint
+		// handed to the backup engine is that engine's failure, not a clip to keep.
+		if (data.engine === 'kimodo') throw new Error('worker: failed, and the endpoint handed the job to the backup engine');
 		if (data.clip_url) return data.clip_url;
 		if (data.status === 'failed') throw new Error('worker reported failed with no error text');
 	}

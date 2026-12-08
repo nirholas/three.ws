@@ -169,3 +169,24 @@ export async function refundFailedGeneration(jobId, error) {
 	}
 	return n;
 }
+
+/**
+ * The job moved to another engine under a new id (api/forge-motion.js hands a
+ * failed motion job to its backup engine): carry every charge recorded under
+ * the old id over to the new one, so the new job's failure refunds it and its
+ * success keeps it. Each entry is popped once, so two polls racing the same
+ * handover move each charge exactly once. Never throws. Returns how many moved.
+ */
+export async function moveCharges(fromJobId, toJobId) {
+	if (!fromJobId || !toJobId || fromJobId === toJobId) return 0;
+	let n = 0;
+	try {
+		for (let charge = await popCharge(fromJobId); charge; charge = await popCharge(fromJobId)) {
+			await recordCharge(toJobId, charge);
+			n += 1;
+		}
+	} catch (err) {
+		console.warn('[forge-charge] could not move a charge to the new job:', err?.message || err);
+	}
+	return n;
+}

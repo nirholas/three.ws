@@ -212,6 +212,11 @@ function serviceUrlForMode(mode) {
 			return readEnv('GCP_HUNYUAN3D_URL');
 		case 'text2motion':
 			return readEnv('GCP_TEXT2MOTION_URL');
+		case 'text2motion_kimodo':
+			// NVIDIA Kimodo (workers/model-kimodo): the backup motion engine,
+			// reached only by api/forge-motion.js after text2motion has failed a
+			// request. Same /infer + /tasks contract and clip JSON.
+			return readEnv('GCP_KIMODO_URL');
 		case 'video2scene':
 			// Streaming video → 3D point-cloud worker (workers/model-video2scene,
 			// LingBot-Map). Standard /infer + /tasks/:id task shape; result is a PLY.
@@ -696,6 +701,20 @@ function buildWorkerRequest(request) {
 		};
 	}
 
+	if (mode === 'text2motion_kimodo') {
+		// The text2motion body plus the two fields only the Kimodo worker reads:
+		// a seed, and a job id the API derives from the failed request so a
+		// repeated fallback names the same task. Both are sent only when set.
+		const body = {
+			prompt: params?.prompt || '',
+			duration_seconds: params?.duration_seconds ?? 4,
+			fps: params?.fps ?? 30,
+		};
+		if (Number.isInteger(params?.seed)) body.seed = params.seed;
+		if (typeof params?.job_id === 'string' && params.job_id) body.job_id = params.job_id;
+		return { path: '/infer', resultKey: 'result_url', body };
+	}
+
 	if (mode === 'text2motion') {
 		// Text→motion has no source mesh: the prompt rides in params. The worker
 		// returns a three.js AnimationClip JSON URL (result_url), not a GLB.
@@ -797,6 +816,8 @@ const MODE_ETA = {
 	// The photo pipeline runs 50 sampler steps against scribble's 16.
 	triposg: 60,
 	text2motion: 30,
+	// The 8B text encoder loads before the first sample; warm it is seconds.
+	text2motion_kimodo: 120,
 	rerig: 45,
 	video2scene: 240,
 	// CPU pose+segmentation over every frame: scales with clip length; a 30 s
@@ -1009,7 +1030,7 @@ export function createRegenProvider({ reconstructUrl } = {}) {
 						if (typeof data[k] === 'number' && Number.isFinite(data[k])) result[k] = data[k];
 					}
 					if (typeof data.axes === 'string') result.axes = data.axes;
-				} else if (mode === 'text2motion') {
+				} else if (mode === 'text2motion' || mode === 'text2motion_kimodo') {
 					// The result is a three.js AnimationClip JSON, not a mesh.
 					result.resultClipUrl = url;
 					if (typeof data.frames === 'number') result.frames = data.frames;

@@ -132,6 +132,52 @@ describe('wait text', () => {
 		expect(motionWaitText('a person waves', 40, 25)).toMatch(/asleep and is starting up/);
 		expect(motionWaitText('a person waves', 31, null)).toMatch(/asleep/);
 	});
+
+	it('says when the backup engine has taken over, and why it may take longer', () => {
+		expect(motionWaitText('a person waves', 12, 120, 'kimodo')).toBe(
+			'The first motion engine failed, so the backup engine is generating “a person waves”: 12s.',
+		);
+		expect(motionWaitText('a person waves', 130, 120, 'kimodo')).toMatch(/backup motion GPU was asleep/);
+	});
+});
+
+describe('the backup motion engine', () => {
+	it('follows the job the server hands over and plays its clip', async () => {
+		vi.useFakeTimers();
+		const { lib } = makeLibrary();
+		const etas = [];
+		fetchMock.mockResolvedValueOnce(json(202, { job_id: 'primary-job-0001', status: 'queued', eta_seconds: 30 }));
+		fetchMock.mockResolvedValueOnce(
+			json(200, { job_id: 'kimodo-job-00001', status: 'queued', engine: 'kimodo', eta_seconds: 120, clip: null }),
+		);
+		fetchMock.mockResolvedValueOnce(json(200, { job_id: 'kimodo-job-00001', status: 'running', engine: 'kimodo' }));
+		fetchMock.mockResolvedValueOnce(
+			json(200, { job_id: 'kimodo-job-00001', status: 'done', engine: 'kimodo', clip: WALK, fps: 15, frames: 59 }),
+		);
+		const run = lib._runMotionJob('a person walks forward', lib._genToken, (seconds, engine) => etas.push([seconds, engine]));
+		await vi.advanceTimersByTimeAsync(2500 * 4);
+		const job = await run;
+		expect(job.clip).toEqual(WALK);
+		const polled = fetchMock.mock.calls.slice(1).map(([url]) => String(url));
+		expect(polled[0]).toContain('job=primary-job-0001');
+		expect(polled[1]).toContain('job=kimodo-job-00001');
+		expect(polled[2]).toContain('job=kimodo-job-00001');
+		expect(etas).toEqual([[30, null], [120, 'kimodo']]);
+	});
+
+	it('names the backup engine from the start when it took the submit', async () => {
+		vi.useFakeTimers();
+		const { lib } = makeLibrary();
+		const etas = [];
+		fetchMock.mockResolvedValueOnce(
+			json(202, { job_id: 'kimodo-job-00002', status: 'queued', eta_seconds: 120, engine: 'kimodo' }),
+		);
+		fetchMock.mockResolvedValueOnce(json(200, { job_id: 'kimodo-job-00002', status: 'done', engine: 'kimodo', clip: WALK }));
+		const run = lib._runMotionJob('a person walks forward', lib._genToken, (seconds, engine) => etas.push([seconds, engine]));
+		await vi.advanceTimersByTimeAsync(2500);
+		expect((await run).clip).toEqual(WALK);
+		expect(etas).toEqual([[120, 'kimodo']]);
+	});
 });
 
 describe('In place', () => {

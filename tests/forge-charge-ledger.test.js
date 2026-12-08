@@ -113,6 +113,23 @@ describe.each([
 		expect(await L.refundFailedGeneration('job-4', 'lane down')).toBe(2);
 		expect(refunds.paid.sort()).toEqual(['user:x', 'user:y']);
 	});
+	it('moves a job\'s charges to the job that took it over, each exactly once', async () => {
+		const L = await load(makeRedis());
+		for (const key of ['user:m', 'user:n']) {
+			const res = {};
+			L.noteGenerationCharge(res, { hourly: { key, free: true } });
+			await L.recordChargeForJob(res, 'tool:job-old');
+		}
+		const [first, second] = await Promise.all([
+			L.moveCharges('tool:job-old', 'tool:job-new'),
+			L.moveCharges('tool:job-old', 'tool:job-new'),
+		]);
+		expect(first + second).toBe(2);
+		expect(await L.refundFailedGeneration('tool:job-old', 'lane down')).toBe(0);
+		expect(await L.refundFailedGeneration('tool:job-new', 'lane down')).toBe(2);
+		expect(refunds.free.map(([k]) => k).sort()).toEqual(['user:m', 'user:n']);
+		expect(await L.moveCharges('tool:job-new', 'tool:job-new')).toBe(0);
+	});
 });
 
 describe('charge ledger when Redis fails mid-flight', () => {

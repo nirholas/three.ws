@@ -183,9 +183,17 @@ Both write `data/evals/kimodo/runs/` and rebuild the tables in
 ## API wiring
 
 `api/_providers/gcp.js` reaches this service as mode `text2motion_kimodo`
-when `GCP_KIMODO_URL` is set. `api/_lib/motion-seed.js` tries it only after the
-current engine failed, and only when that variable is set; the request to the
-current engine is unchanged byte for byte (`tests/motion-seed-kimodo.test.js`).
+when `GCP_KIMODO_URL` is set. `api/forge-motion.js` (with
+`api/_lib/motion-fallback.js`) sends every request to the current engine first,
+byte for byte as before, and takes Kimodo only after it failed: when the submit
+fails, or when its job ends failed on a later poll. The poll case works from a
+signed job id (`kf1-...`) that carries the request, so a poll cannot start a
+Kimodo job nobody paid for; the charge moves to the Kimodo job exactly once
+(`moveCharges` in `api/_lib/forge-charge-ledger.js`). Every Kimodo clip passes
+the motion library's gate (`api/_lib/motion-quality.js`) before it is served, or
+the job fails and is refunded. With the variable unset none of this runs.
+Proven by `tests/forge-motion-kimodo.test.js`. The library seeder
+(`scripts/gcp/seed-motion.mjs`) never seeds a Kimodo clip.
 
 ```bash
 gcloud run services update three-ws-api --region us-central1 --project aerial-vehicle-466722-p5 \
