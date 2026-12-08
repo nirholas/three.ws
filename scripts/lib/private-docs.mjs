@@ -15,6 +15,9 @@
 // unsent post and outreach drafts; agent work orders; internal research and
 // benchmarks. These stay in the repo and off the website.
 
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join, posix, relative, sep } from 'node:path';
+
 /** Whole subtrees of docs/ (first path segment, or a nested prefix). */
 export const PRIVATE_DOC_DIRS = Object.freeze([
 	'internal',
@@ -65,4 +68,53 @@ export function isPrivateDoc(rel) {
 	if (!p) return false;
 	if (FILES.has(p)) return true;
 	return PRIVATE_DOC_DIRS.some((dir) => p === dir || p.startsWith(`${dir}/`));
+}
+
+// Markdown image embeds: ![alt](target "optional title").
+const IMAGE_EMBED = /!\[[^\]]*\]\(\s*<?([^)\s>]+)/g;
+
+const safeDecode = (s) => {
+	try {
+		return decodeURI(s);
+	} catch {
+		return s;
+	}
+};
+
+/**
+ * Images a public doc embeds from inside docs/ that the build withholds. The
+ * dev server serves docs/ straight from disk, so a figure under a private
+ * folder renders locally and 404s on the live site (docs/forge-photo-prep.md,
+ * 2026-12-08). Only relative targets that resolve inside docs/ to a file that
+ * exists are judged; site-absolute and remote URLs are another audit's job.
+ * @param {string} docsDir absolute path of docs/
+ * @returns {{doc: string, asset: string, line: number}[]}
+ */
+export function withheldDocAssets(docsDir) {
+	const out = [];
+	const walk = (dir) => {
+		for (const e of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+			const full = join(dir, e.name);
+			const rel = relative(docsDir, full).split(sep).join('/');
+			if (isPrivateDoc(rel)) continue;
+			if (e.isDirectory()) {
+				walk(full);
+				continue;
+			}
+			if (!e.name.endsWith('.md')) continue;
+			readFileSync(full, 'utf8')
+				.split('\n')
+				.forEach((text, i) => {
+					for (const m of text.matchAll(IMAGE_EMBED)) {
+						const ref = m[1].split(/[?#]/)[0];
+						if (!ref || /^([a-z][a-z0-9+.-]*:|\/)/i.test(ref)) continue;
+						const asset = posix.normalize(posix.join(posix.dirname(rel), safeDecode(ref)));
+						if (asset.startsWith('../') || !existsSync(join(docsDir, asset))) continue;
+						if (isPrivateDoc(asset)) out.push({ doc: rel, asset, line: i + 1 });
+					}
+				});
+		}
+	};
+	walk(docsDir);
+	return out;
 }

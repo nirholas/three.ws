@@ -14,6 +14,9 @@
  *   • internal /api/* → must resolve to a vercel route or an api/ handler file.
  *   • stub hrefs (#, "", javascript:void(0)) → flagged; never allowed to ship.
  *   • dangling routes — a vercel route whose .html dest has no source file.
+ *   • withheld doc images: a public docs/*.md embeds a figure from a folder the
+ *     build keeps off the site (scripts/lib/private-docs.mjs), so it renders
+ *     on the dev server and 404s in production.
  *   • external http(s) links → collected; liveness checked only with --external
  *     (network) so the default run is deterministic and offline/CI-safe.
  *
@@ -26,13 +29,15 @@
  *   node scripts/audit-links.mjs --json       # machine-readable report to stdout
  *   node scripts/audit-links.mjs --report     # write reports/link-audit-*.json
  *
- * Exit code is non-zero when broken internal links, stub hrefs, or dangling
- * routes are found — so it can gate CI. External failures only warn.
+ * Exit code is non-zero when broken internal links, stub hrefs, dangling
+ * routes, or withheld doc images are found, so it can gate CI. External
+ * failures only warn.
  */
 
 import { readFileSync, existsSync, statSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve, join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withheldDocAssets } from './lib/private-docs.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
@@ -614,6 +619,7 @@ const files = LINK_SURFACES.flatMap((d) => walk(join(ROOT, d), exts));
 for (const f of files) scanFile(f);
 
 const dangling = danglingRoutes();
+const withheldAssets = withheldDocAssets(join(ROOT, 'docs'));
 const externalUrls = [...findings.external.keys()];
 
 let externalDead = [];
@@ -624,6 +630,7 @@ const report = {
 	brokenInternal: findings.brokenInternal,
 	stubs: findings.stubs,
 	danglingRoutes: dangling,
+	withheldDocAssets: withheldAssets,
 	externalCount: externalUrls.length,
 	externalDead,
 	dynamicSkipped: findings.dynamic,
@@ -646,6 +653,9 @@ if (AS_JSON) {
 	line(`Dangling routes (→ missing file) : ${dangling.length}`);
 	for (const d of dangling) line(`  ✗ ${d.src} → ${d.dest}`);
 	line('');
+	line(`Doc images the build withholds : ${withheldAssets.length}`);
+	for (const w of withheldAssets) line(`  ✗ docs/${w.asset}  (embedded by docs/${w.doc}:${w.line})`);
+	line('');
 	line(`External links collected : ${externalUrls.length}`);
 	if (CHECK_EXTERNAL) {
 		line(`Dead external links : ${externalDead.length}`);
@@ -664,5 +674,5 @@ if (WRITE_REPORT) {
 	console.log(`\nReport: ${out.replace(ROOT + '/', '')}`);
 }
 
-const hardFails = findings.brokenInternal.length + findings.stubs.length + dangling.length;
+const hardFails = findings.brokenInternal.length + findings.stubs.length + dangling.length + withheldAssets.length;
 if (hardFails > 0) process.exitCode = 1;

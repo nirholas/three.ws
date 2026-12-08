@@ -6,10 +6,10 @@
 // now feeds all three outputs.
 
 import { describe, it, expect } from 'vitest';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { isPrivateDoc } from '../scripts/lib/private-docs.mjs';
+import { isPrivateDoc, withheldDocAssets } from '../scripts/lib/private-docs.mjs';
 import { buildIndex } from '../scripts/build-docs-search-index.mjs';
 
 describe('isPrivateDoc', () => {
@@ -52,30 +52,35 @@ describe('forge-photo-prep figures', () => {
 	});
 
 	// Any image a public article embeds from docs/ must itself be published.
-	it('every image a public doc embeds from docs/ is published', async () => {
-		const { readdirSync, readFileSync, existsSync } = await import('node:fs');
-		const { join, relative, posix } = await import('node:path');
-		const docs = join(import.meta.dirname, '..', 'docs');
-		const withheld = [];
-		const walk = (dir) => {
-			for (const e of readdirSync(dir, { withFileTypes: true })) {
-				const full = join(dir, e.name);
-				const rel = relative(docs, full).split('\\').join('/');
-				if (isPrivateDoc(rel)) continue;
-				if (e.isDirectory()) walk(full);
-				else if (e.name.endsWith('.md')) {
-					for (const m of readFileSync(full, 'utf8').matchAll(/!\[[^\]]*\]\(\s*([^)\s]+)/g)) {
-						const ref = m[1];
-						if (/^([a-z]+:|\/|#|data:)/i.test(ref)) continue;
-						const target = posix.normalize(posix.join(posix.dirname(rel), ref.split(/[?#]/)[0]));
-						if (target.startsWith('..') || !existsSync(join(docs, target))) continue;
-						if (isPrivateDoc(target)) withheld.push(`${rel} -> ${target}`);
-					}
-				}
-			}
-		};
-		walk(docs);
-		expect(withheld).toEqual([]);
+	it('every image a public doc embeds from docs/ is published', () => {
+		expect(withheldDocAssets(join(import.meta.dirname, '..', 'docs'))).toEqual([]);
+	});
+});
+
+describe('withheldDocAssets', () => {
+	it('flags a public doc that embeds a withheld image, and nothing else', () => {
+		const dir = mkdtempSync(join(tmpdir(), 'withheld-assets-'));
+		try {
+			mkdirSync(join(dir, 'ops'));
+			mkdirSync(join(dir, 'guide', 'img'), { recursive: true });
+			writeFileSync(join(dir, 'ops', 'diagram.png'), 'x');
+			writeFileSync(join(dir, 'guide', 'img', 'shot.webp'), 'x');
+			writeFileSync(
+				join(dir, 'guide', 'page.md'),
+				['# Page', '![shot](img/shot.webp)', '![diagram](../ops/diagram.png "title")', '![abs](/docs/img/a.png)', '![remote](https://example.com/a.png)', '![gone](img/missing.png)'].join('\n'),
+			);
+			// A private doc may embed private images freely.
+			writeFileSync(join(dir, 'ops', 'runbook.md'), '![diagram](diagram.png)');
+			expect(withheldDocAssets(dir)).toEqual([{ doc: 'guide/page.md', asset: 'ops/diagram.png', line: 3 }]);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	});
+
+	it('is a hard failure of npm run audit:links', () => {
+		const src = readFileSync(join(import.meta.dirname, '..', 'scripts', 'audit-links.mjs'), 'utf8');
+		expect(src).toMatch(/withheldDocAssets\(/);
+		expect(src).toMatch(/const hardFails = [^;]*withheldAssets\.length/);
 	});
 });
 
