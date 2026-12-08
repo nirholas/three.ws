@@ -1,6 +1,6 @@
 # Crypto Trading & Analytics
 
-UX Flow Atlas — Cluster 07. Read/monitor dashboards plus the interactive trading surfaces
+UX Flow Atlas: Cluster 07. Read/monitor dashboards plus the interactive trading surfaces
 that sit on the pump.fun + Oracle + sniper data engines. Every route traced to real source.
 
 Routing convention in this repo: a page route is served from its file under `pages/` (Vite multi-page input)
@@ -11,14 +11,14 @@ coin-intel, pump-visualizer and pump-live: adding a coin on any surface shows up
 
 ---
 
-### Oracle — `/oracle`
+### Oracle: `/oracle`
 - **Source:** `pages/oracle.html`, `src/oracle.js` (~2700 lines), lazy `src/oracle-graph.js` (3D force graph), `src/oracle-tape.js` (live trade tape in the coin drawer)
 - **Entry point:** nav link "Oracle"; direct URL; SEO/share links from `coinShareUrl()`. `/oracle/coin/<mint>` is now a standalone full conviction coin page (server-rendered by `api/oracle-share.js` in the markets-hub style: score dial, pillar bars, chart, launch intelligence; `public/oracle-coin.js` adds the shared chart-source switcher, so its Line and Agent trades views sit beside DexScreener, Birdeye, GMGN, DEXTools and GeckoTerminal tabs, and the $THREE page alone adds a Posts view (every @trythreews post plotted at the price it went out at, sized by engagement and coloured by the +4h return, with +1h/+4h/+24h medians against the any-time baseline, read from `public/data/trythreews-post-impact.json`, rebuilt by `npm run x:archive:price`), and the terminal pills carry a `from=oracle-share` tag), reached from the drawer's "Full page ↗" action. The server-rendered hero also carries the score's measured odds (what share of calls in that band won, against the random-launch base rate, read from `conviction-calibration.json` via `hitRateFor`) and a "Since the call" strip (peak multiple, graduated / rugged / still live, market cap now) joined from `pump_coin_outcomes`, so the first paint and the share preview never show an unqualified 100/prime on a coin the market has already resolved; the share description gets a "since:" clause for the same reason. The page asks `GET /api/oracle/coin?...&miss=empty`, so a coin the Oracle never observed answers 204 (no console 404) and the page says so once: the hero dial reads "not observed" and the conviction column "Oracle has not observed this coin" with a "Browse scored coins" link, instead of polling for a score that cannot arrive; only a 503 or network failure shows "Oracle scoring is catching up" and re-checks on a backoff (four retries, then a "Check again" button). Coin identity falls back to DexScreener when pump.fun does not answer, coin art is proxied through `/api/img`, and the route is GET-only.
 - **Prerequisites / gates:** Public dashboard for all read views (feed, movers, wallets, edge, proof, agents, activity, graph). The **Agent** (arm) tab requires sign-in + an existing 3D agent with a custodial Solana wallet; Live mode spends real (capped) SOL.
 - **Steps (N):**
   1. Arrive on `/oracle` → the shared trading risk note (`src/shared/risk-note-mount.js`, "Past performance does not predict future results... Risk Disclosure" linking `/legal/risk`) is mounted as the first child of `<main>` and restored if a render removes it; the same note tops `/trader/<id>` and the trading hub. `boot()` populates category filter, binds tab/seg listeners, reads URL filters (`tier`, `category`, `minScore`, `view`), loads the **feed** view.
   2. System: `GET /api/oracle/feed?...` renders conviction cards (0 to 100 score, tier pill prime/strong/lean/watch/avoid). Each card's "Oracle's take" quotes the coin's own evidence (up to two reason clauses served with the feed, each with its lift over the base rate; the pillar template survives only for rows cached before reasons shipped), an odds chip states what that score band has actually returned ("N% held 2x+", shown once the band has 100+ resolved coins), and an outcome chip (graduated ✓ / rugged ✕ / peak Nx) lands once the market resolves the coin. If backend not migrated → "Oracle is warming up" honest empty state.
-  3. System: opens SSE `EventSource('/api/oracle/action-stream')` — new scored coins stream in live; "Live · fused conviction" / "Reconnecting…" indicator.
+  3. System: opens SSE `EventSource('/api/oracle/action-stream')`: new scored coins stream in live; "Live · fused conviction" / "Reconnecting…" indicator.
   4. (optional) Filter: click `#tierSeg` tier buttons / category select / min-score / sort seg / ★-watchlist-only toggle / breadth-bar tier segments → `syncFilterUrl()` + `loadFeed()` (URL is shareable). A hero "Join the live Telegram feed" button appears when `/api/oracle/stats` reports a configured public signals channel.
   5. (optional) Switch view tab: `movers`, `wallets` (reputation leaderboard), `edge` (tier backtest win-rate; the hero names the specific bands that invert the ladder instead of claiming calibration, states the fitted event's own hit rate (a 3x run or graduation) beside the stricter clean-win rate, and each calibration row shows "claims N%" next to the realized bar, with "n/a" for an unmeasured band), `proof` (resolved wins), `agents` (agent win-rate ledger), `activity` (live agent actions), `graph` (3D force graph, lazy-imports oracle-graph.js).
   6. (optional) Click a coin card → `openDrawer(mint)` → `GET /api/oracle/coin?mint=...&miss=empty` renders the 4-pillar conviction breakdown (who/how/what/move); oracle-tape.js streams that coin's live trades. A 204 or 404 titles the drawer "Not observed" ("Oracle has not observed this coin", with "Open full coin page ↗"); any other failure titles it "Score unavailable" with a Try again button.
@@ -29,18 +29,18 @@ coin-intel, pump-visualizer and pump-live: adding a coin on any surface shows up
 - **External calls / dependencies:** `/api/oracle/feed`, `/api/oracle/coin`, `/api/oracle/search`, `/api/oracle/movers`, `/api/oracle/categories`, `/api/oracle/backtest`, `/api/oracle/wins`, `/api/oracle/stats` (hero statline, label-coverage status + Telegram channel link), `/api/oracle/activity`, `/api/oracle/watch` (GET+POST), `/api/oracle/follow` (GET+POST), `/api/oracle/telegram-chat` (GET), `/api/agents`; SSE `/api/oracle/action-stream`; oracle-tape live trade stream in drawer.
 - **Success state:** live conviction feed scoring every pump.fun launch in real time; coin drawer with pillar breakdown; armed agent acting on the stream (simulate logs / live spends capped SOL), actions graded into a win-rate ledger.
 - **Empty / error states:** "Oracle is warming up" (backend not live); "No launches clear your filters" + Reset; the symbol search answers in the dropdown rather than closing it, quoting the query back ("No scored coin matches “<q>”. Oracle only searches launches it has scored.") on a miss and "Search is unavailable right now. Try again in a moment." on an outage, and a stale response can no longer overwrite a query the reader has moved on from; drawer "Not observed" / "Score unavailable"; "No ranked agents yet"; SSE auto-reconnects ("Reconnecting…"); `api()` returns `{ok:false}` on timeout (12s abort) and degrades gracefully; during a database outage the oracle endpoints (stats, feed, coin, activity, backtest, categories, follow, batch) answer 503 with Retry-After instead of a confident empty record, so the page shows its warming/retry state rather than "0 scored, 0 armed". When more than 20% of scored coins have an unknown outcome label, `/api/oracle/stats` returns `win_rate` and `market_base_rate` as null with `labels.status: "degraded"`, and the hero's win-rate and base-rate tiles show a dash with "outcome labels delayed, rate withheld" instead of a resolved count that would read as a perfect record.
-- **Step count:** 3 required (arrive → feed → live stream, all automatic) + ~6 optional read interactions, + a 6-field gated arm flow (steps 8–9).
+- **Step count:** 3 required (arrive → feed → live stream, all automatic) + ~6 optional read interactions, + a 6-field gated arm flow (steps 8-9).
 
 ---
 
-### Agent Activity — `/activity`
+### Agent Activity: `/activity`
 - **Source:** `pages/activity.html` (self-contained; inline module, no `src/*` import)
 - **Entry point:** nav; "Copy trades →" CTAs link to `/trader/<agent_id>`; linked from oracle activity view.
-- **Prerequisites / gates:** None — public live monitor.
+- **Prerequisites / gates:** None: public live monitor.
 - **Steps (N):**
   1. Arrive → inline module sets `API='/api/oracle/activity'`, `STREAM_API='/api/oracle/action-stream'`, loads first page.
   2. System: `GET /api/oracle/activity?...` renders rows (agent, verb closed↑/↓/entered, $symbol, tier pill, sim/live tag, outcome win/loss/flat/open, PnL) + summary KPIs. The KPIs merge `/api/oracle/stats` with the 7-day rollup; a value the API does not carry prints "n/a" (never a dash or a fake zero), PnL (7d) stays "n/a" until a settled action carries a realized figure, and the win-rate tile is coloured against the market's own base rate rather than a fixed 50%.
-  3. System: opens SSE `/api/oracle/action-stream` — new agent actions prepend live.
+  3. System: opens SSE `/api/oracle/action-stream`: new agent actions prepend live.
   4. (optional) Filter by tier chip, mode pill (sim/live), or outcome → re-fetch with `?tier=&mode=&outcome=`.
   5. (optional) Load more (cursor pagination).
   6. (optional) Click "Copy trades →" on a winning/open row → navigate to that agent's trader profile (`/trader/<id>`).
@@ -52,10 +52,10 @@ coin-intel, pump-visualizer and pump-live: adding a coin on any surface shows up
 
 ---
 
-### Trending — `/trending`
+### Trending: `/trending`
 - **Source:** `pages/trending.html` (inline module; imports `/src/shared/agent-wallet-chip.js`)
 - **Entry point:** nav "Trending"; footer; share links.
-- **Prerequisites / gates:** None — public dashboard.
+- **Prerequisites / gates:** None: public dashboard.
 - **Steps (N):**
   1. Arrive → inline module binds tab buttons (Agents / Trusted / Coins; arrow keys move between them) + window buttons (24h / 7d / All time), honors a `?tab=` deep link and keeps it in the address bar with `pushState`, loads default (Agents, 24h).
   2. System: `GET /api/trending?window=24h&limit=10` renders ranked list (agents by real chat activity, with wallet chip; coins by Oracle conviction score among coins scored inside the selected window, or every retained coin for All time, with ties broken by momentum and smart-wallet count so the board does not reshuffle on reload).
@@ -64,7 +64,7 @@ coin-intel, pump-visualizer and pump-live: adding a coin on any surface shows up
   5. (optional) Click a row → `/agents/<id>` for an agent, `/oracle/coin/<mint>` for a coin, `/agents/<id>/wallet#reputation` for a trusted row. The whole row is the link, so the wallet chip renders without its Tip button and popover (tipping lives on the agent page).
 - **Decision points / branches:** Agents / Trusted / Coins tab; 3 time windows; per-tab retry button on fetch failure.
 - **External calls / dependencies:** `GET /api/trending?window=&limit=10`; `GET /api/reputation/leaderboard?limit=25` (Trusted tab). The `/api/trending` response also carries a `markets` list (open Event Markets ranked by picks placed or changed in the last hour, the same one-hour window for every `window`); this page does not render it.
-- **Success state:** what's hot right now — top agents and top conviction coins across windows.
+- **Success state:** what's hot right now: top agents and top conviction coins across windows.
 - **Empty / error states:** per-tab designed empty copy that names the window ("No agent chats in this window yet.", "No coins scored in the last 24 hours.") with a widen-the-window hint and a `/create` or `/oracle` link; per-tab error + Retry button (`#agentRetry` / `#coinRetry`). Server side, an unparseable `limit` falls back to 10 (max 20) instead of failing both rankings into a fake "nothing trending", and a ranking that does fail is logged before it degrades to empty.
 - **Step count:** 2 required (arrive → list) + ~3 optional (tab, window, drill-in).
 
@@ -90,10 +90,10 @@ coin-intel, pump-visualizer and pump-live: adding a coin on any surface shows up
 
 ---
 
-### Trader Leaderboard — `/leaderboard`
+### Trader Leaderboard: `/leaderboard`
 - **Source:** `pages/leaderboard.html`, `src/leaderboard.js` (imports `src/trader-format.js`, `src/shared/agent-wallet-chip.js`, `src/leaderboard-earned.js`)
 - **Entry point:** nav "Leaderboard"; footer.
-- **Prerequisites / gates:** None — public ranked board.
+- **Prerequisites / gates:** None: public ranked board.
 - **Steps (N):**
   1. Arrive → `readUrl()` hydrates state (tab/network/window/sort/verified), live-refreshing every 20s. Two boards share the page: **Trading** (default) and **Earned** (`?tab=earned`, picked before first paint so it never flashes the trading view).
   2. System: `GET /api/sniper/leaderboard?network=&window=&sort=&verified=` renders ranked rows (agent name + verified badge, wallet chip, unique coins, copiers count); top 3 styled. Each row also carries `win_streak` and `hot_streak` (3 or more consecutive wins within the last 25 closed positions); the Arena board (`src/play/arena.js`) shows the streak badge, this page does not.
@@ -111,13 +111,13 @@ coin-intel, pump-visualizer and pump-live: adding a coin on any surface shows up
 
 ---
 
-### Coin Radar — `/radar`
+### Coin Radar: `/radar`
 - **Source:** `pages/radar.html`, `src/radar.js` (imports `src/shared/log.js`, mounted via `mountRadar`)
 - **Entry point:** nav; share links.
-- **Prerequisites / gates:** None — public dashboard.
+- **Prerequisites / gates:** None: public dashboard.
 - **Steps (N):**
   1. Arrive → `mountRadar()` reads URL (`category`, `minQuality`), builds toolbar, polls every 12s.
-  2. System: `GET /api/pump/coin-intel?...` renders coins observed in first ~90s of trading — classified, risk-scored ("organic, or a bundle/rug?"). Unmeasured signals render "not measured", never 0.
+  2. System: `GET /api/pump/coin-intel?...` renders coins observed in first ~90s of trading: classified, risk-scored ("organic, or a bundle/rug?"). Unmeasured signals render "not measured", never 0.
   3. (optional) Filter by category chips (meme/ai/tech/…) → URL + reload.
   4. (optional) Min-quality slider → reload on change.
   5. (optional) Watch toggle per coin → `ld_watchlist`.
@@ -131,13 +131,13 @@ coin-intel, pump-visualizer and pump-live: adding a coin on any surface shows up
 
 ---
 
-### Watchlist — `/watchlist`
+### Watchlist: `/watchlist`
 - **Source:** `pages/watchlist.html`, `src/watchlist.js` (imports `src/pump/coin-status-card.js`)
 - **Entry point:** nav; closes the loop from any "Watch" button across the platform (writes `ld_watchlist`).
-- **Prerequisites / gates:** None — device-local, private, no account. Synced across tabs via `storage` event.
+- **Prerequisites / gates:** None: device-local, private, no account. Synced across tabs via `storage` event.
 - **Steps (N):**
   1. (prerequisite) On any coin surface (oracle/radar/trades/launches/etc.) click ☆ Watch → mint stored in `ld_watchlist`.
-  2. Arrive on `/watchlist` → `readList()` reads + validates mints (base58 32–44).
+  2. Arrive on `/watchlist` → `readList()` reads + validates mints (base58 32-44).
   3. System: for each mint mounts a live coin-status card (`mountCoinStatus` → one `/api/pump/coin` fetch/coin), with deterministic mint identicon placeholder behind real pump.fun logo; refreshes every 90s. A mint pump.fun's indexer answers "unknown" for (`/api/pump/coin?miss=empty` returns 204) is remembered for the page's life and read from the bonding curve instead, so refreshes do not repeat a known miss. The Trending suggestion chips resolve launch art through `/api/img` (IPFS and metadata-JSON logos included). A parallel `GET /api/oracle/batch?mints=` sweep (chunks of 20) paints a conviction badge per card; a mint the Oracle answered for but has not scored gets an "unrated" badge linking to `/oracle/coin/<mint>`, and a chunk that failed leaves its cards' badges untouched rather than calling them unscored.
   4. System: detects tier upgrades vs `wl_last_tiers` and surfaces changes. The summary tiles (market cap, 24h volume, graduated, average conviction) aggregate only the coins that actually report each figure, with a hover note giving the coverage ("Combined across 3 of 5 watched coins"), and the tier bar carries a muted "not scored yet" segment for the remainder so the distribution never implies an opinion the Oracle has not given.
   5. (optional) Toggle alerts (`#wl-alerts`, `wl_alerts_on`).
@@ -147,14 +147,14 @@ coin-intel, pump-visualizer and pump-live: adding a coin on any surface shows up
 - **External calls / dependencies:** `GET /api/pump/coin` (one per watched coin, via coin-status-card); `GET /api/oracle/batch?mints=&network=mainnet` (conviction badges, chunks of 20).
 - **Success state:** private tracked-coin board with live status cards, tier-change detection, deep links back to profiles.
 - **Empty / error states:** empty state when no mints saved (tells user to Watch coins elsewhere); invalid mints filtered out; per-card load handled by coin-status widget; a summary tile shows the no-value dash rather than a fabricated $0 when no coin reports the figure, and the tier bar reads "Awaiting Oracle scores" or "Oracle unreachable" when nothing is scored.
-- **Step count:** 1 required to view (arrive) — payoff depends on the prerequisite Watch action elsewhere; + ~3 optional (alerts, clear, drill-in).
+- **Step count:** 1 required to view (arrive): payoff depends on the prerequisite Watch action elsewhere; + ~3 optional (alerts, clear, drill-in).
 
 ---
 
-### Pump Dashboard (Token Cockpit) — `/pump-dashboard`
+### Pump Dashboard (Token Cockpit): `/pump-dashboard`
 - **Source:** `pages/pump-dashboard.html` (large inline module, ~5000 lines); imports `src/solana/vanity/grinder.js`, `src/solana/vanity/validation.js`, `src/shared/state-kit.js`; uses `src/wallet.js`
 - **Entry point:** nav; "Open Token Cockpit →" from `/dashboard/tokens`; `/autopilot`; sitemap; deep link `?agent=<id>` auto-opens the Default Agent panel; `#hash` deep-links any tab.
-- **Prerequisites / gates:** Public — no auth/$THREE gate for the core dashboard. Wallet connect is **optional** (unlocks Wallet snapshot). Server-backed tabs (Agents, Alert rules, API keys) return 401 → sign-in prompts. Watches/Claims tabs require a custom PumpKit backend.
+- **Prerequisites / gates:** Public: no auth/$THREE gate for the core dashboard. Wallet connect is **optional** (unlocks Wallet snapshot). Server-backed tabs (Agents, Alert rules, API keys) return 401 → sign-in prompts. Watches/Claims tabs require a custom PumpKit backend.
 - **Steps (N):**
   1. Arrive → `DOMContentLoaded` bootstrap restores config from localStorage (api/ws/rpc/key), resolves `?agent=`/`#hash`, binds nav + controls.
   2. System: `connectApi()` polls `GET /api/healthz` (15s) → status dot; `connectWebSocket()` opens `wss://pumpportal.fun/api/data`, subscribes `subscribeNewToken` + `subscribeMigration` (exponential backoff, 8-attempt cap → manual Reconnect banner).
@@ -176,7 +176,7 @@ coin-intel, pump-visualizer and pump-live: adding a coin on any surface shows up
 
 ---
 
-### Strategy Lab — `/strategy-lab`
+### Strategy Lab: `/strategy-lab`
 - **Source:** `public/strategy-lab.html` (pre-built static; ~1250 lines, text-only UI, no 3D); `vercel.json` rewrite `/strategy-lab → /strategy-lab.html`
 - **Entry point:** nav / direct URL; `data/pages.json` + changelog entry.
 - **Prerequisites / gates:** Validate + Backtest + Simulate run are **public** (read-only MCP, real on-chain data, no signing). **Live run** requires sign-in, an agent with a provisioned Solana wallet, balance ≥ 0.02 SOL, and an explicit confirmation dialog. Network toggle mainnet/devnet.
@@ -184,7 +184,7 @@ coin-intel, pump-visualizer and pump-live: adding a coin on any surface shows up
   1. Arrive → spec editor + results/portfolio panels render; `GET /api/agents` populates agent dropdown if signed in; pick network.
   2. (optional) Select agent → `onAgentChange()` → `GET /api/agents/{id}/solana?network=` shows wallet address + balance; provision via `POST` if none; low-balance warning < 0.02 SOL.
   3. Load a preset (Momentum / Snipe / Mean-revert) **or** hand-edit the JSON spec (`scan`, `filters`, `entry`, `exit`, `caps`).
-  4. **Validate** → `POST /api/pump/strategy-validate` → "Valid — N filters, M exit rules" or red issues list.
+  4. **Validate** → `POST /api/pump/strategy-validate` → a "Valid" verdict with the filter and exit-rule counts or red issues list.
   5. (optional) **Backtest** → `POST /api/pump/strategy-backtest` (real on-chain data, no auth) → metrics grid (PnL, ROI, win rate, trades, max drawdown, SOL deployed) + per-trade table.
   5b. (optional) **Enter tomorrow's battle** (`#toBattle`) → stores the spec in `sessionStorage` key `three:battle-draft` and navigates to `/battle`, which names it, checks it against the battle rules and enters it into the next 24-hour UTC paper round (1 SOL paper bankroll, no funds move; docs: `docs/strategy-battle.md`). If the browser blocks session storage the status line tells you to copy the JSON and paste it on `/battle` instead.
   6. **Run** → `POST /api/pump/strategy-run` `{durationSec, mode:'simulate'|'live', network, agentId?}` → SSE stream of start/log/enter/exit/skip/done events into the live activity log.
@@ -193,15 +193,15 @@ coin-intel, pump-visualizer and pump-live: adding a coin on any surface shows up
 - **Decision points / branches:** preset vs custom spec; Validate→Backtest→Run pipeline; simulate (public) vs live (gated, signs real tx); mainnet vs devnet; portfolio empty vs holdings; balance/auth gates on live.
 - **External calls / dependencies:** `/api/agents`, `/api/agents/{id}/solana` (GET+POST), `/api/pump/strategy-validate`, `/api/pump/strategy-backtest`, `/api/pump/strategy-run` (SSE), `/api/pump/portfolio`, `/api/pump/strategy-close-all`; backend MCP → Solana RPC + pump.fun indexer; agent hot wallet signs in live mode.
 - **Success state:** spec validates clean; backtest returns trade history + ROI; run executes entries/exits with live-streaming log; portfolio reflects on-chain holdings; positions closable any time.
-- **Empty / error states:** "select agent" / "No Solana wallet"; "Invalid — N errors" issues panel; backtest error; low-balance warning; "no token holdings"; "■ stopped"; errors surfaced with `error_description`.
+- **Empty / error states:** "select agent" / "No Solana wallet"; "Invalid" verdict with an error count and issues panel; backtest error; low-balance warning; "no token holdings"; "■ stopped"; errors surfaced with `error_description`.
 - **Step count:** 4 required (arrive → spec → Validate → Run, simulate path) + ~4 optional (backtest, portfolio, close-all, live mode). Most interactive route in the cluster.
 
 ---
 
-### Smart Money Radar — `/smart-money`
+### Smart Money Radar: `/smart-money`
 - **Source:** `pages/smart-money.html` (self-contained inline module); backend `api/pump/smart-money.js`
 - **Entry point:** nav; share links.
-- **Prerequisites / gates:** None — public, IP rate-limited only; CORS `*`.
+- **Prerequisites / gates:** None: public, IP rate-limited only; CORS `*`.
 - **Steps (N):**
   1. Arrive → inline module reads `ld_watchlist`, renders 6 skeletons, calls `refresh()`; auto-refresh every 20s (pauses when tab hidden). `?wallet=<addr>` or `?mint=<addr>` (base58) opens that drawer straight away, so a wallet cited elsewhere on the platform lands on its track record instead of an unfiltered board.
   2. System: `GET /api/pump/smart-money?limit=60` (feed: coins ranked by smart_money_score, proven-wallet count, smart buy volume) + parallel `?leaderboard=1&limit=60` (top wallets by reputation).
@@ -210,7 +210,7 @@ coin-intel, pump-visualizer and pump-live: adding a coin on any surface shows up
   5. (optional) Click coin → drawer `GET /api/pump/smart-money?mint=<mint>` (notable wallets, labels) + async `GET /api/oracle/coin?mint=` to enrich with conviction pillars.
   6. (optional) Click wallet → drawer `GET /api/pump/smart-money?wallet=<addr>` (win rate, record, recent coins).
 - **Decision points / branches:** Feed vs wallets tab; coin scored vs "not scored"; wallet has record vs none; Oracle enrichment present vs absent.
-- **External calls / dependencies:** `GET /api/pump/smart-money` (feed / `?leaderboard=1` / `?mint=` / `?wallet=`), async `GET /api/oracle/coin`. Data sourced from `coin_smart_money` + `wallet_reputation` tables fed by the off-browser sniper engine — no direct browser RPC/WS.
+- **External calls / dependencies:** `GET /api/pump/smart-money` (feed / `?leaderboard=1` / `?mint=` / `?wallet=`), async `GET /api/oracle/coin`. Data sourced from `coin_smart_money` + `wallet_reputation` tables fed by the off-browser sniper engine: no direct browser RPC/WS.
 - **Success state:** 60 fresh coins ranked by buyer pedigree; wallet reputation board (smart_money/sniper/dumper/rugger labels); coin + wallet drawers.
 - **Empty / error states:** "No proven money on a fresh coin yet"; "No wallets ranked yet"; drawer "Not scored yet" / "No track record yet"; "Couldn't reach the radar" + Retry; stale badge with last-update + "Retry now". A cold failure (nothing cached yet) paints "Couldn't reach the radar" with Retry on both the feed and the Top wallets view and says whether the API answered a status or was unreachable from the browser; the drawers show the explanatory "Not scored yet" (with a pump.fun link) / "No track record yet" (with a Solscan link) only when the radar answered, and offer Retry when it did not; on the Watchlist view a coin the radar could not be reached for reads "Couldn't load this one" with Retry rather than "Not on the radar yet", and if every lookup was unreachable one message covers the whole list.
 - **Step count:** 1 required (arrive → feed) + ~5 optional (tab, watch, inspect coin/wallet, fork).
@@ -236,13 +236,13 @@ coin-intel, pump-visualizer and pump-live: adding a coin on any surface shows up
 
 ---
 
-### Coin Intelligence — `/coin-intel`
+### Coin Intelligence: `/coin-intel`
 - **Source:** `pages/coin-intel.html` (self-contained inline module); backend `api/pump/intel.js`
 - **Entry point:** nav; share links. (Distinct from `/api/pump/coin-intel` used by `/radar`.)
-- **Prerequisites / gates:** None — public, IP rate-limited; CORS `*`.
+- **Prerequisites / gates:** None: public, IP rate-limited; CORS `*`.
 - **Steps (N):**
   1. Arrive → inline module reads `ld_watchlist`, renders category chips + 6 skeletons; `loadStats()` (`?view=learning`) + `loadRadar()`; auto-refresh 15s.
-  2. System: `GET /api/pump/intel?view=feed&limit=60` renders cards (quality score ring 0–100, verdict pill strong/watch/caution/avoid, organic-vs-bundle bar, risk flags, narrative).
+  2. System: `GET /api/pump/intel?view=feed&limit=60` renders cards (quality score ring 0-100, verdict pill strong/watch/caution/avoid, organic-vs-bundle bar, risk flags, narrative).
   3. (optional) Toolbar filters: search (220ms debounce), category chips, verdict dropdown, quality dropdown → `loadRadar()`.
   4. (optional) Watch toggle per coin → `ld_watchlist`.
   5. (optional) Switch tab: Radar / Leaderboard (`?view=leaderboard`) / Smart-Money Traders (`?view=traders`) / What it learned (`?view=learning`, signal weights + outcome distribution + coverage) / **Scout** (`src/coin-intel-scout.js` over `GET /api/pump/sentiment-scout`: the last hour of launches ranked by sourced momentum, every claim carrying its source URL, the time it was true, and for social or paid claims the on-chain facts read in the same run; X posts quoting the exact contract address are counted by distinct voice and one-account shilling is flagged).
@@ -259,24 +259,24 @@ coin-intel, pump-visualizer and pump-live: adding a coin on any surface shows up
 - **Source:** `public/gmgn.html` (pre-built static; ~900 lines); backend `api/agents/gmgn.js`; `vercel.json` rewrite `/gmgn → /gmgn.html`, `/api/agents/gmgn-feed → /api/agents/gmgn?_handler=feed`
 - **Two read lanes on one backend:** `GET /api/agents/gmgn-feed` streams SSE (what this page uses); `GET /api/agents/gmgn` returns the same board as one JSON response for callers that cannot hold a stream open (server-side fetches, agent tool calls, curl). Both accept `chain`, `interval`, and `minSmartBuys`; the JSON lane also accepts `limit` (1-50, default 25) and answers `{ data: { chain, interval, min_smart_buys, source, count, items } }` with the same normalized item shape the `smart_entry` events carry.
 - **Entry point:** nav / direct URL.
-- **Prerequisites / gates:** None — public live feed. Narration needs browser Web Speech API; "My agents" avatar tab needs auth.
+- **Prerequisites / gates:** None: public live feed. Narration needs browser Web Speech API; "My agents" avatar tab needs auth.
 - **Steps (N):**
   1. Arrive → 3D agent (CZ default) loads into `<model-viewer>` (auto-rotate); params parsed (chain=sol, interval=1h, minSmartBuys=2, narrate, avatar, mood).
   2. System: SSE `EventSource('/api/agents/gmgn-feed?chain=sol&interval=1h&minSmartBuys=2')` → `hello` event (status pill "Live · SOL · 1h"), last 10 events replayed (dimmed), then `smart_entry` events stream live.
   3. System per event: render card (symbol, market cap, smart-buy delta, price change, and a DEXTools link through the counted `/api/coin/dextools` redirect on chains DEXTools covers), trigger agent animation by delta/new flag, optional TTS narration, increment stats, "↑ N new" jump button if scrolled.
-  4. (optional) Change chain (sol/eth/base/bsc), interval (1m–24h), minSmartBuys; mood (chill/normal/hype); narration toggle.
+  4. (optional) Change chain (sol/eth/base/bsc), interval (1m-24h), minSmartBuys; mood (chill/normal/hype); narration toggle.
   5. (optional) Avatar picker modal → `GET /api/avatars/public` + `GET /api/avatars` → "Use this avatar" swaps model.
   6. (optional) **Apply** (`#ctl-reconnect`) → `connect()` closes old EventSource, opens new with updated params.
   7. (optional) $THREE spotlight tile updates when smart-money activity hits CA `FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump`.
 - **Decision points / branches:** chain/interval/minSmartBuys filters; narration on/off; mood; default vs community vs my-agents avatar tabs; manual vs auto reconnect.
 - **External calls / dependencies:** SSE `/api/agents/gmgn-feed` (upstream GMGN.ai feed via `connectGmgnFeed`); `/api/avatars/public`, `/api/avatars`; model-viewer CDN.
 - **Success state:** green live dot; smart-money entries stream with animated, optionally-speaking agent; stats tick; instant reconnect on filter change.
-- **Empty / error states:** "Connecting…" (yellow); "Waiting for events…"; "Error — retrying…" with 4–5s backoff auto-reconnect; "Session ended — reconnecting…"; avatar load error recoverable via re-pick.
+- **Empty / error states:** "Connecting…" (yellow); "Waiting for events…"; an "Error" status that retries with a 4-5s backoff; a "Session ended" status that reconnects; avatar load error recoverable via re-pick.
 - **Step count:** 2 required (arrive → SSE feed) + ~5 optional (filters, mood, avatar, reconnect). Mostly a live monitor with reactive avatar.
 
 ---
 
-### Pump.fun Live Agent — `/pumpfun`
+### Pump.fun Live Agent: `/pumpfun`
 - **Source:** `public/pumpfun.html` (pre-built static; ~2000 lines); backend `api/agents/pumpfun.js`; `vercel.json` rewrites `/pumpfun → /pumpfun.html`, `/api/agents/pumpfun-feed → /api/agents/pumpfun?_handler=feed`, `…pumpfun-metadata → ?_handler=metadata`
 - **Entry point:** nav / direct URL; `?asset=<pubkey>` binds a specific agent.
 - **Prerequisites / gates:** Public for the live feed. Binding an agent / viewing its wallet needs auth (`GET /api/agents`). Provisioning a wallet is a `POST`.
@@ -297,10 +297,10 @@ coin-intel, pump-visualizer and pump-live: adding a coin on any surface shows up
 
 ---
 
-### Pump Visualizer (3D) — `/pump-visualizer`
+### Pump Visualizer (3D): `/pump-visualizer`
 - **Source:** `pages/pump-visualizer.html` (inline Three.js module: OrbitControls + EffectComposer/UnrealBloom); `vercel.json` rewrite `/pump-visualizer → /pump-visualizer.html`
 - **Entry point:** nav / direct URL.
-- **Prerequisites / gates:** None — public. WebGL required; degrades to DOM list fallback if unavailable.
+- **Prerequisites / gates:** None: public. WebGL required; degrades to DOM list fallback if unavailable.
 - **Steps (N):**
   1. Arrive → theme/nav boot; WebGL capability check → build Three.js scene (camera fly-in, starfield, bloom, auto-rotating OrbitControls).
   2. System: `GET /api/pump/trending?limit=50&rich=1` (+ `GET /api/pump/helius-stats` for SOL→USD) renders top-50 tokens as spheres on a Fibonacci sphere, sized by log market cap, colored by tier, with lazy artwork via `/api/img`; staggered pop-in.
@@ -318,10 +318,10 @@ coin-intel, pump-visualizer and pump-live: adding a coin on any surface shows up
 
 ---
 
-### Pump Live Feed (3D Agent) — `/pump-live`
+### Pump Live Feed (3D Agent): `/pump-live`
 - **Source:** `pages/pump-live.html` (inline module + imports `src/viewer.js`, Three.js); `vercel.json` rewrite `/pump-live → /pump-live.html`
 - **Entry point:** nav; footer.
-- **Prerequisites / gates:** None — public live monitor. 3D agent is optional (feed works without WebGL/GLB).
+- **Prerequisites / gates:** None: public live monitor. 3D agent is optional (feed works without WebGL/GLB).
 - **Steps (N):**
   1. Arrive → feed module starts immediately (does NOT wait on Three.js); skeleton cards; viewer.js + GLB load in parallel.
   2. System: `GET /api/pump/helius-stats` for SOL price (caps shown in SOL until USD lands, then rehydrated).
@@ -337,7 +337,7 @@ coin-intel, pump-visualizer and pump-live: adding a coin on any surface shows up
 
 ---
 
-### Constellation — `/constellation`
+### Constellation: `/constellation`
 - **Source:** `pages/constellation.html`, `src/constellation/main.js` (~790 lines), `src/constellation/embedding.js` (PCA/MDS + neighbor lookup)
 - **Entry point:** nav / direct URL.
 - **Prerequisites / gates:** The galaxy, its live stats and its semantic layout are public; the per-star Granite analysis needs a signed-in account (it runs on the platform's own model keys), so `GET /api/auth/me` is resolved once at boot and a signed-out visitor gets a sign-in / create-account notice in the panel instead of a doomed request. WebGL required (fatal overlay if absent, no fallback). IBM Granite (watsonx) optional: without it, tokens place by rank instead of semantic space.
@@ -403,5 +403,5 @@ coin-intel, pump-visualizer and pump-live: adding a coin on any surface shows up
 - All 18 routes located and traced to real source. No missing sources.
 - The 2026-07 market-data family (`/markets` and its news, digest, archive, trending and Robinhood sub-pages, plus `/coins`, `/heatmap`, `/screener`, `/exchanges`, `/derivatives`, `/stablecoins`, `/dex-volumes`, `/chains`, `/yields`, `/fees`, `/hacks`, `/converter`, `/compare`) runs on CoinGecko, DeFiLlama and the news ingest rather than on the pump.fun + Oracle + sniper engines, so it is out of this cluster's scope and not yet covered by any cluster.
 - `/gmgn`, `/pumpfun`, `/strategy-lab` are **pre-built static** pages in `public/` (not `pages/`), wired by `vercel.json` rewrites — easy to miss in a `pages/` listing.
-- `/coin-intel` (page `api/pump/intel`) and `/radar` (`api/pump/coin-intel`) are two distinct engines despite similar names — do not conflate.
-- The leaderboard/activity payoff is the trader profile at `/trader` (`src/trader.js`), reached by drilling into a row — outside this cluster's enumerated routes but noted as the terminal step.
+- `/coin-intel` (page `api/pump/intel`) and `/radar` (`api/pump/coin-intel`) are two distinct engines despite similar names: do not conflate.
+- The leaderboard/activity payoff is the trader profile at `/trader` (`src/trader.js`), reached by drilling into a row: outside this cluster's enumerated routes but noted as the terminal step.
