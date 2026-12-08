@@ -193,7 +193,11 @@ describe('GET /api/healthz — resend probe', () => {
 		expect(body.resend).toBe('key_invalid');
 	});
 
-	it('reports "key_invalid" on a 500 from Resend', async () => {
+	// A 5xx, a 429 or a transport failure says nothing about the key. Reporting
+	// those as key_invalid sent operators to rotate a working credential (seen in
+	// production on 2026-12-08: a cold instance timed out the 3 s probe and
+	// healthz said key_invalid for five minutes while the key listed domains fine).
+	it('reports "unreachable", not "key_invalid", on a 500 from Resend', async () => {
 		process.env.RESEND_API_KEY = 're_test_key';
 		globalThis.fetch = vi.fn(async () => ({
 			ok: false,
@@ -201,16 +205,46 @@ describe('GET /api/healthz — resend probe', () => {
 			text: async () => 'server error',
 		}));
 		const { body } = await callHealthz();
-		expect(body.resend).toBe('key_invalid');
+		expect(body.resend).toBe('unreachable');
 	});
 
-	it('reports "key_invalid" when the fetch rejects (timeout / network error)', async () => {
+	it('reports "unreachable" on a 429 from Resend', async () => {
+		process.env.RESEND_API_KEY = 're_test_key';
+		globalThis.fetch = vi.fn(async () => ({
+			ok: false,
+			status: 429,
+			text: async () => '{"name":"rate_limit_exceeded"}',
+		}));
+		const { body } = await callHealthz();
+		expect(body.resend).toBe('unreachable');
+	});
+
+	it('reports "unreachable" when the fetch rejects (timeout / network error)', async () => {
 		process.env.RESEND_API_KEY = 're_test_key';
 		globalThis.fetch = vi.fn(async () => {
 			throw new Error('timeout');
 		});
 		const { body } = await callHealthz();
-		expect(body.resend).toBe('key_invalid');
+		expect(body.resend).toBe('unreachable');
+	});
+
+	it('re-probes an unreachable result after 30 seconds instead of holding it for 5 minutes', async () => {
+		process.env.RESEND_API_KEY = 're_test_key';
+		const t0 = Date.now();
+		const now = vi.spyOn(Date, 'now').mockReturnValue(t0);
+		try {
+			globalThis.fetch = vi.fn(async () => {
+				throw new Error('timeout');
+			});
+			expect((await callHealthz()).body.resend).toBe('unreachable');
+			globalThis.fetch = vi.fn(async () => ({ ok: true, status: 200, text: async () => '' }));
+			now.mockReturnValue(t0 + 10_000);
+			expect((await callHealthz()).body.resend).toBe('unreachable');
+			now.mockReturnValue(t0 + 31_000);
+			expect((await callHealthz()).body.resend).toBe('configured');
+		} finally {
+			now.mockRestore();
+		}
 	});
 
 	it('caches the probe result for 5 minutes (no second fetch within the window)', async () => {

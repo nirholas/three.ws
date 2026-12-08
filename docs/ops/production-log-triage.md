@@ -1255,6 +1255,20 @@ timeout
 
 ---
 
+## 🟡 HTTP 502 `{"error":"worker_error","status":404}` from a GPU/CPU worker proxy (worker-ingress-internal)
+
+```
+502 GET /api/asl-recognition       body: {"error":"worker_error","status":404}
+502 POST /api/forge-stylize        (the worker's request log shows nothing at that time)
+```
+
+- **Cause:** the worker's Cloud Run ingress is `internal`, while `three-ws-api` egresses with `private-ranges-only`. The API calls the worker's public `*.run.app` URL over the internet, so Cloud Run refuses it at the front end with a 404 and the request never reaches the container. A workstation inside the VPC can still reach the worker, so a direct curl from here succeeding proves nothing.
+- **Why it happens:** on 2026-12-04 the essentials-only cost plan set ingress `internal` on every worker outside the essentials (site, avatars, API, x402, Forge). That is how those workers are kept off at $0. `model-trellis` and `three-ws-multiplayer` stay `all`.
+- **Resolve:** a worker that is off must not have its URL on the API, so the feature answers its designed `unconfigured`/`unavailable` response (and env-gated Forge and avatar lanes fall through to the next configured lane) instead of an opaque 502. On 2026-12-08 the 24 URLs pointing at internal workers were removed from `three-ws-api` (revision 00576): every `GCP_*_URL` for asl-recognition, garment-forge, hunyuan3d, pointcloud-ingest, product-shot, avatar-reconstruction, rembg, remesh, segment, stylize, synthetic-data, text2motion, three-live, triposg, twin-optimizer, unirig, usd-check, usd-export, video2motion, plus `MODEL_PIXAL3D_URL`, `MODEL_TRIPOSPLAT_URL`, `LIQUIDATION_COLLECTOR_URL`, `PULSE_URL` and `COSMOS_WORKER_URL`. With no Replicate token set, avatar reconstruct now runs on the free Hugging Face lane. Find any new mismatch with `gcloud run services list --region us-central1 --format="value(metadata.name,metadata.annotations['run.googleapis.com/ingress'])"` against the `*.run.app` values in the API env.
+- **Bringing a worker back** is an owner decision (it costs compute). Do both halves: `gcloud run services update <worker> --region us-central1 --ingress all`, then `gcloud run services update three-ws-api --region us-central1 --update-env-vars <VAR>=https://<worker>-lp642k3kpa-uc.a.run.app`. The worker still requires `GCP_RECONSTRUCTION_KEY` as a bearer token. Never switch the API to `--vpc-egress all-traffic` for this: every internet call would then need Cloud NAT.
+
+---
+
 ## 🟢 HTTP 503 `/api/coin/liquidations`: `collector_offline` (liquidation-collector-offline-503)
 
 - **Source:** [api/coin/liquidations.js](../../api/coin/liquidations.js). It proxies the liquidation collector at `LIQUIDATION_COLLECTOR_URL` and answers a designed `503 collector_offline` when the variable is unset or the collector does not answer. It never serves fabricated data.

@@ -19,6 +19,10 @@ const VERSION = process.env.VERCEL_GIT_COMMIT_SHA || process.env.npm_package_ver
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const RESEND_CACHE_TTL_MS = CACHE_TTL_MS;
+// A failed round trip (timeout, 5xx, 429) says nothing about the key, so it is
+// held only briefly: a cold instance that times out the first probe recovers on
+// the next healthz read instead of reporting a bad credential for five minutes.
+const RESEND_UNREACHABLE_TTL_MS = 30 * 1000;
 // The pumpfun-monitor cron runs every 3 min and upserts bot_heartbeat. Allow 2×
 // the interval before declaring the worker stopped, so a single skipped tick
 // doesn't flap the status.
@@ -141,13 +145,15 @@ async function probeResend() {
 		} else if (r.status === 403) {
 			result = 'configured';
 		} else {
-			result = 'key_invalid';
+			// 5xx, 429 or anything else: Resend did not judge the key at all.
+			result = 'unreachable';
 		}
 	} catch {
-		result = 'key_invalid';
+		result = 'unreachable';
 	}
 
-	_resendCache = { value: result, expiresAt: now + RESEND_CACHE_TTL_MS };
+	const ttl = result === 'unreachable' ? RESEND_UNREACHABLE_TTL_MS : RESEND_CACHE_TTL_MS;
+	_resendCache = { value: result, expiresAt: now + ttl };
 	return result;
 }
 
