@@ -118,7 +118,7 @@ On 2026-11-03 every tracked markdown file in this repository (2969 of them) was 
 | 747 | [Memory file layer gets real semantic recall instead of substring matching](../747-plan-memory-file-layer-semantic-recall.md) | memory | 44 |
 | 748 | [Run the catalog vision gate on its own cron so seeded models are judged on appearance, not just structure](../../awaiting-owner/748-plan-seed-vision-gate-own-cron.md) | forge | 44 |
 | 749 | Clear every X content queue validator error and refilm the stale approved posts, stopping before approve (shipped) | x-content | 44 |
-| 750 | [x402 batch-settlement on Solana with a Postgres voucher store and a scheduled redemption worker](../../incomplete/750-plan-x402-batch-settlement-durable-vouchers.md) | x402 | 44 |
+| 750 | [x402 batch-settlement on Solana with a Postgres voucher store and a scheduled redemption worker](../../awaiting-owner/750-plan-x402-batch-settlement-durable-vouchers.md) | x402 | 44 |
 | 751 | [Re-measure Forge model quality and rig coverage on the live fleet and record the ceilings that gate backend choice](../../incomplete/751-plan-forge-quality-bench-fleet-ceilings-remeasure.md) | forge | 42 |
 | 752 | [@three-ws/naming-mcp can be npm-published again, with a guard so no published package depends on a private one](../752-plan-mcp-naming-publish-without-private-dependency.md) | mcp | 42 |
 | 753 | [Add a "Holders only" control to Widget Studio so token-gated embeds can be created without the API](../753-plan-embed-widget-studio-holder-gate-control.md) | embed | 40 |

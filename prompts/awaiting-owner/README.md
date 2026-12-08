@@ -28,6 +28,8 @@ Order 870 (Forge's own image engine on an NVIDIA L4) moved in on 2026-12-08 from
 
 Order 871 (our own Audio2Face-3D service on an NVIDIA L4) moved in on 2026-12-08 from [../incomplete/](../incomplete/). Its worker, the API lane behind the hosted function, the streamed digital-human rescue, the `/nvidia` lane probe, docs and changelog entry are committed and tested. What remains: staging the weights, the worker secret and deploy (Cloud Build), the eval run that measures cold, warm and parity, then `A2F_SELFHOST_URL`, the API deploy and your call on which lane serves first. The steps are row 74 of the same file.
 
+Order 750 (x402 batch-settlement on Solana) moved in on 2026-12-08 from [../incomplete/](../incomplete/). The Postgres voucher stores, the `paidEndpoint` `batch` option, the 5-minute redeem cron, the devnet proof script, the tests and the docs are committed, and it ships switched off. What remains: the owner applies migration `20261208120000_x402_batch_settlement.sql` and runs the devnet proof (it signs devnet transactions, which the unattended runner may not do). The steps are row 75 of [production-100-OWNER-ACTIONS.md](../finish/_context/production-100-OWNER-ACTIONS.md).
+
 ## What each order still needs
 
 The audit's **CODE-DONE/OWNER** section lists every order here with its exact remaining step,
