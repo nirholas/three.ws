@@ -189,13 +189,16 @@ describe('master wallet page wiring', () => {
 	});
 
 	it('renders a create invitation rather than an error when no wallet exists', () => {
-		expect(controller).toContain("state.phase = 'empty'");
+		// Accounts created after the custody cutoff are told to connect their own
+		// wallet instead (the 'selfcustody' phase); only an account that can still be
+		// given a platform wallet sees the create invitation.
+		expect(controller).toContain("res.data?.custody_available === false ? 'selfcustody' : 'empty'");
 		expect(controller).toMatch(/do not have a master wallet yet/i);
 		expect(controller).toContain("data-act=\"create\"");
 	});
 
 	it('designs every state, including signed out and failure', () => {
-		for (const phase of ['loading', 'anon', 'empty', 'ready', 'error']) {
+		for (const phase of ['loading', 'anon', 'empty', 'selfcustody', 'ready', 'error']) {
 			expect(controller).toContain(`${phase}:`);
 		}
 		expect(controller).toContain('/login?next=');

@@ -3,7 +3,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const fetchMock = vi.fn();
 vi.stubGlobal('fetch', fetchMock);
 
+// The post reader only talks to the official X API, and only with credentials.
+vi.stubEnv('X_BEARER_TOKEN', 'synthetic-token');
+
 const { correlateXPost } = await import('../src/social/x-post-impact.js');
+const { resetXApiState } = await import('../api/_lib/x-api.js');
 
 // ── helpers ────────────────────────────────────────────────────────────────
 
@@ -17,26 +21,29 @@ function quoteRes(tokensOut, realSolLamports) {
 	};
 }
 
-function synRes(author, text, extra = {}) {
+// One post as the official X API v2 answers it (api/_lib/x-api.js fetchXPostById).
+function xApiRes(author, text, tweet = {}) {
 	return {
 		ok: true,
 		status: 200,
-		text: async () =>
-			JSON.stringify({
+		headers: { get: () => null },
+		json: async () => ({
+			data: {
+				id: '1894000000000000000',
 				text,
 				created_at: '2026-10-01T12:00:00.000Z',
-				favorite_count: 42,
-				conversation_count: 7,
-				user: { name: author, screen_name: author },
-				mediaDetails: [],
-				...extra,
-			}),
+				author_id: '77',
+				public_metrics: { like_count: 42, reply_count: 7, retweet_count: 3, quote_count: 1, impression_count: 900 },
+				...tweet,
+			},
+			includes: { users: [{ id: '77', name: author, username: author }] },
+		}),
 	};
 }
 
-const down = { ok: false, status: 500, text: async () => '' };
+const down = { ok: false, status: 500, headers: { get: () => null }, json: async () => ({}) };
 
-// Route by URL so the post reader's three rungs and the two quote calls stay independent.
+// Route by URL so the X API post read and the two quote calls stay independent.
 function route({ post, quotes }) {
 	let q = 0;
 	fetchMock.mockImplementation(async (url) => {
@@ -49,12 +56,15 @@ function route({ post, quotes }) {
 // ── tests ──────────────────────────────────────────────────────────────────
 
 describe('correlateXPost', () => {
-	beforeEach(() => fetchMock.mockReset());
+	beforeEach(() => {
+		fetchMock.mockReset();
+		resetXApiState();
+	});
 
 	it('computes positive deltaPct when price increases and returns metrics', async () => {
 		// before: 1/10000 SOL per token; after: 1/9000 → +11.1%
 		route({
-			post: synRes('alice', 'moon soon'),
+			post: xApiRes('alice', 'moon soon'),
 			quotes: [quoteRes(10000, 50_000_000_000), quoteRes(9000, 55_000_000_000)],
 		});
 
@@ -78,7 +88,7 @@ describe('correlateXPost', () => {
 
 	it('computes negative deltaPct when price drops', async () => {
 		route({
-			post: synRes('bob', 'dump incoming'),
+			post: xApiRes('bob', 'dump incoming'),
 			quotes: [quoteRes(9000, 50_000_000_000), quoteRes(10000, 45_000_000_000)],
 		});
 
@@ -90,7 +100,7 @@ describe('correlateXPost', () => {
 
 	it('returns post=null when every post rung fails mid-body, still computes price delta', async () => {
 		route({
-			post: { ok: true, status: 200, text: async () => '{not json' },
+			post: { ok: true, status: 200, headers: { get: () => null }, json: async () => { throw new SyntaxError('Unexpected token n in JSON'); } },
 			quotes: [quoteRes(10000, 50_000_000_000), quoteRes(10000, 50_000_000_000)],
 		});
 
@@ -124,7 +134,7 @@ describe('correlateXPost', () => {
 	it('derives ts from the post created_at and keeps the post id', async () => {
 		const id = '1894000000000000000';
 		route({
-			post: synRes('carol', 'gm'),
+			post: xApiRes('carol', 'gm'),
 			quotes: [quoteRes(10000, 50_000_000_000)],
 		});
 

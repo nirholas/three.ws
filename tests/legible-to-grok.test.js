@@ -224,11 +224,19 @@ describe('/m/:id head (server/creation-head.mjs)', () => {
 		expect(metaContent(html, 'property', 'og:image')).toBe(poster.replace(/&/g, '&amp;'));
 		expect(metaContent(html, 'property', 'og:url')).toBe(`https://three.ws/m/${ANON_CREATION_FIXTURE.id}`);
 		expect(html).toContain(`<link rel="canonical" href="https://three.ws/m/${ANON_CREATION_FIXTURE.id}" />`);
-		expect(html).toMatch(/<title>A small chrome toy rocket on a launch pad, glossy metal · 3D Model · three\.ws<\/title>/);
+		// The <title> keeps only the opening of a long prompt so search results do not
+		// cut it; the JSON-LD name above and the H1 carry the full text.
+		expect(html).toMatch(/<title>A small chrome toy rocket on a launch pad… · 3D Model · three\.ws<\/title>/);
 		// The localized generic strings can no longer overwrite the creation's own.
 		expect(html.match(/<head[\s\S]*<\/head>/)[0]).not.toMatch(/data-i18n-attr="content:model\.meta_og_title"/);
-		// The body is untouched.
-		expect(html.slice(html.indexOf('<body'))).toBe(MODEL_SHELL.slice(MODEL_SHELL.indexOf('<body')));
+		// The only body change is the crawler-visible H1 and description seeded into
+		// the empty #mp-info section (the page script replaces them on hydrate).
+		const seeded = /(<section\b[^>]*\bid="mp-info"[^>]*>)<h1 class="mp-title">[^<]*<\/h1><p class="mp-kicker">[^<]*<\/p>(<\/section>)/;
+		expect(html.slice(html.indexOf('<body'))).toMatch(seeded);
+		expect(html.slice(html.indexOf('<body')).replace(seeded, '$1$2')).toBe(
+			MODEL_SHELL.slice(MODEL_SHELL.indexOf('<body')),
+		);
+		expect(html).toContain('<h1 class="mp-title">A small chrome toy rocket on a launch pad, glossy metal</h1>');
 	});
 
 	it('credits a signed-in creator, escapes the prompt, and renders the web variant', () => {
