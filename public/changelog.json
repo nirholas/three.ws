@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T11:47:09.952Z",
+	"generated_at": "2026-12-08T12:04:46.106Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -84,6 +84,16 @@
 			"link": "/forge/kit",
 			"tags": [
 				"launch"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "360 motion capture says when it could not find the person, and offers to pick again",
+			"summary": "When you capture motion from a 360 video and nobody can be found on the sphere, or the person you clicked never shows up, the job used to fail with a bare internal error reference. Now it says what happened and puts you straight back in the person picker. The API documentation for 360 uploads now also names the real pipeline stages, the 1,000-part upload limit and the reply a single raw .insp photo gets.",
+			"link": "/motion-swap",
+			"tags": [
+				"fix"
 			]
 		},
 		{
@@ -409,6 +419,16 @@
 			"link": "/docs/openusd-export#simulation-check",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Phones see the main content and the cookie question sooner on /play, the marketplace and the home page",
+			"summary": "The cookie consent banner used to wait for every script on the page, so on a slow phone it popped up 5 to 50 seconds in, after you had started using the page. It now appears as soon as the page opens. On /play the welcome card shows straight away while the 3D world loads behind it, and \"Drop in now\" pressed early takes you in the moment the world is ready. The marketplace starts loading its featured avatars together with the page instead of after the agent list, and the home page no longer redraws its headline when translations load.",
+			"link": "/play",
+			"tags": [
+				"improvement"
 			]
 		},
 		{

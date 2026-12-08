@@ -144,3 +144,56 @@ Verified in a Pixel 5 emulated browser (SwiftShader WebGL) against the after bui
 2. `/play` is still far over: the world's own bundle (700 KB gzip static closure) plus Rapier load before the first frame. A mobile "enter world" step that defers both is the next lever.
 3. `/marketplace` and `/coin` LCP track API latency (hero thumbnail, live price), not bundle size.
 4. TBT* under 600 ms at 4x CPU is not reachable on these pages with lazy loading alone; it needs per-page main-thread budgets.
+
+## Re-measure and fixes (2026-12-08)
+
+### Before (production, https://three.ws, 2026-12-08T11:22:54Z)
+
+`node scripts/mobile-perf.mjs --budget --runs 3 --base https://three.ws` against production at `0759dcbb3`, Pixel 5, slow 4G, 4x CPU, median of 3. Host load average about 185 on 32 cores, so TBT* is inflated (the 4x CPU throttle sits on top of a saturated host) and LCP swings by seconds between runs.
+
+| page | LCP ms | CLS | TBT* ms | transfer | LCP element |
+|---|---|---|---|---|---|
+| /play | 52024 | 0.000 | 88245 | 2810 KB | `p#tw-consent-desc` |
+| / | 18408 | 0.000 | 14216 | 1467 KB | `h1.hero-h` |
+| /marketplace | 18356 | 0.001 | 10733 | 763 KB | `img.market-hero-poster` |
+| /forge | 7208 | 0.005 | 6063 | 1166 KB | `p#tw-consent-desc` |
+| /agents/d94d2a50-... | 4660 | 0.002 | 13085 | 3239 KB | `p#tw-consent-desc` |
+| /coin/FeMb...pump | 3132 | 0.001 | 3819 | 848 KB | `p#tw-consent-desc` |
+
+CLS clears on every page. `--budget` reported 11 breaches: LCP on five pages (all but coin) and TBT* on all six. The LCP element column was the lead: on four of six pages the largest paint was the cookie banner's paragraph, and on the other two it was content that was already on screen being repainted or that sat at the end of a request chain.
+
+### Root cause 1: the cookie banner waited for every module script
+
+[src/shared/cookie-consent.js](../../src/shared/cookie-consent.js) opened the banner on `DOMContentLoaded`. Module scripts hold that event back until they have downloaded and run, so the banner opened when the page's heaviest bundle finished: 52 s into /play (DCL 46.7 s), 7.2 s into /forge, 4.7 s into an agent profile. Its 44,730 px² paragraph was then the page's largest paint, and a visitor could use the page for most of a minute before being asked for consent. The banner needs only `<body>`; `whenBodyReady` now opens it as soon as the body exists. Pinned by [tests/cookie-consent.test.js](../../tests/cookie-consent.test.js) ("the banner does not wait for the page scripts"). On the dev server, the banner on /play now opens about when the intro card does (3.5 s, with the world still loading) instead of after the world.
+
+### Root cause 2: the i18n pass rebuilt the home heading over a whitespace difference
+
+The identical-write guard in [src/i18n.js](../../src/i18n.js) (added 2026-09-08 for the same symptom) compared `innerHTML` byte for byte. `h1.hero-h` in `pages/home.html` is written across indented lines and `en.json` holds it on one line, so the guard said "different" and the catalog pass rebuilt the heading, which Chrome scores as a fresh LCP candidate when the catalog lands. Verified with a MutationObserver in a Pixel 5 browser: production replaces the heading's child nodes at 4.2 s (6 nodes added), and the fixed build leaves the original node in place. Runs of whitespace now compare collapsed, except in `pre`, `textarea` and `white-space: pre*` elements, for both `data-i18n` and `data-i18n-html`. Pinned by [tests/i18n-idempotent-writes.test.js](../../tests/i18n-idempotent-writes.test.js). The guard is site-wide, so every page with an indented translated element benefits.
+
+### Root cause 3: the marketplace hero sat at the end of a three-step waterfall
+
+The hero poster's slide list (`/api/explore?source=avatar&quality=high&limit=12`) waited for the page script, then for `/api/marketplace/agents` to finish, and only then requested the poster. An inline fetch in the `<head>` of `pages/marketplace.html` now starts it with the page, `loadFeatured` in [src/marketplace.js](../../src/marketplace.js) takes that promise (asking again only if it failed), and the hero no longer waits on the agents list. A `<link rel="preload" as="fetch">` was tried first and dropped: CDP showed Chrome sending the request a second time because it did not reuse the preload for this uncached response. Pinned by [tests/marketplace-hero-early-fetch.test.js](../../tests/marketplace-hero-early-fetch.test.js). Dev server, Pixel 5, no throttling: one hero-list request at 209 ms (done at 770 ms, before the agents list starts), poster painted at 1,992 ms against 5,380 ms before.
+
+### Root cause 4: /play mounted its intro card after building the world
+
+The first-visit intro card was mounted at the end of the world's constructor, behind the page's single entry chunk (three.js, Rapier and the world, about 700 KB gzip). `pages/play.html` now loads [src/game/play-entry.js](../../src/game/play-entry.js), which shows the card at once above the loader and dynamically imports [src/game/play-world.js](../../src/game/play-world.js) (the original module list, in order). A "Drop in now" pressed before the world is ready is queued until the world reports `cc:app-ready`; a boot failure dismisses the card without marking it seen. Pinned by [tests/play-intro-early.test.js](../../tests/play-intro-early.test.js) (10 tests, all failing before the change). Dev server, Pixel 5 with SwiftShader WebGL: the card was visible at 1.1 to 3.5 s with the loader still up, the primary button focused with a visible ring (`0 0 0 2px #060607, 0 0 0 4px #fff`), and Drop in entered the $THREE world (`?coin=FeMb...pump`) and closed the card.
+
+### After
+
+A production build cannot be made on this shared host (the `prebuild` chain rewrites tracked files in a tree other sessions are editing, and `build` needs a 6 GB heap at load 190), and the fixes are not deployed yet, so the production after column waits on the deploy. Measured evidence so far, Pixel 5 profile:
+
+| page | change | before | after |
+|---|---|---|---|
+| /play, /forge, agent profile, coin | consent banner opens | at DOMContentLoaded (46.7 s on /play in production) | as soon as `<body>` exists (about 0.8 to 3.5 s on the dev server, before DCL on /play) |
+| / | `h1.hero-h` rebuilt by i18n | yes, at 4.2 s (production) | no, original node kept (dev server) |
+| /marketplace | hero poster paint (dev, unthrottled) | 5,380 ms | 1,992 ms |
+| /marketplace | hero list request start (dev) | after the agents list | 209 ms, beside the page |
+| /play | intro card visible | after the world builds | 1.1 to 3.5 s, above the loader (dev) |
+
+Expected production effect: LCP on /forge, the agent profile and coin falls to whichever content paints first (the banner no longer arrives late), / stops re-dating to the catalog fetch, and /marketplace loses one API round trip plus the agents-list wait. TBT* is unchanged by these fixes and stays over 600 ms on every page.
+
+### Remaining work (2026-12-08)
+
+1. Deploy (`git push threews main`, then `npm run deploy:gcp:full`) and run `node scripts/mobile-perf.mjs --budget --runs 3 --base https://three.ws` on a quiet host to record the production after column.
+2. TBT* under 600 ms at 4x CPU is not met on any page (3.8 to 88 s measured on a saturated host). /play needs the world's 700 KB bundle and Rapier split behind the intro; the home and agent pages need their `agent-3d` and `skin-detail` chunks (about 500 KB of script) deferred until the stage scrolls into view or is touched.
+3. /play LCP may stay over 4 s on a phone until the world bundle is smaller: the intro card and the banner now paint early, but they stay the LCP only while nothing larger paints after them.

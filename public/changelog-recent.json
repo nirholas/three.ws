@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-08T11:29:32.337Z",
+	"generated_at": "2026-12-08T12:04:46.217Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5042,
+	"total": 5044,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -87,6 +87,16 @@
 			"link": "/forge/kit",
 			"tags": [
 				"launch"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "360 motion capture says when it could not find the person, and offers to pick again",
+			"summary": "When you capture motion from a 360 video and nobody can be found on the sphere, or the person you clicked never shows up, the job used to fail with a bare internal error reference. Now it says what happened and puts you straight back in the person picker. The API documentation for 360 uploads now also names the real pipeline stages, the 1,000-part upload limit and the reply a single raw .insp photo gets.",
+			"link": "/motion-swap",
+			"tags": [
+				"fix"
 			]
 		},
 		{
@@ -417,6 +427,16 @@
 		{
 			"date": "2026-12-08",
 			"type": "update",
+			"title": "Phones see the main content and the cookie question sooner on /play, the marketplace and the home page",
+			"summary": "The cookie consent banner used to wait for every script on the page, so on a slow phone it popped up 5 to 50 seconds in, after you had started using the page. It now appears as soon as the page opens. On /play the welcome card shows straight away while the 3D world loads behind it, and \"Drop in now\" pressed early takes you in the moment the world is ready. The marketplace starts loading its featured avatars together with the page instead of after the agent list, and the home page no longer redraws its headline when translations load.",
+			"link": "/play",
+			"tags": [
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
 			"title": "Scene Forge share cards show at full width",
 			"summary": "Links to a Scene Forge scene now declare their preview image size, so chat apps and social sites render the share card at full width on the first paste.",
 			"link": "/scene-forge/play",
@@ -552,7 +572,7 @@
 			"date": "2026-12-08",
 			"type": "update",
 			"title": "The Forge viewer is easier to use from the keyboard and with a screen reader",
-			"summary": "On /forge, the Reset view button now puts the keyboard on the model itself, so the arrow keys turn it straight away instead of doing nothing. Screen readers now hear the model description and the list of keys on the part of the viewer that actually takes focus, not only on its outer frame. On /forged, each card used to add a second Tab stop that did nothing; the turntable now stays out of the way, so Tab moves from one card link to the next and a click on the turntable still opens the preview. The format menu beside Download GLB now closes as soon as you Tab away from it, instead of staying open over the button you moved to. The rigging timer is easier to read, and the name and Claim links on a walking companion are now big enough to hit reliably.",
+			"summary": "On /forge, the Reset view button now puts the keyboard on the model itself, so the arrow keys turn it straight away instead of doing nothing. Screen readers now hear the model description and the list of keys on the part of the viewer that actually takes focus, not only on its outer frame. On /forged, each card used to add a second Tab stop that did nothing; the turntable now stays out of the way, so Tab moves from one card link to the next and a click on the turntable still opens the preview. Pressing / on /forged still jumps to the search, but no longer steals the character from other text fields on the page. The format menu beside Download GLB now closes as soon as you Tab away from it, instead of staying open over the button you moved to. The rigging timer is easier to read, and the name and Claim links on a walking companion are now big enough to hit reliably. On a phone or a zoomed-in window, Generate now pins to the bottom of the screen once you start composing rather than on first load, where it covered most of the engine buttons, and moving through the form with Tab never leaves the focused control hidden behind it.",
 			"link": "/forge",
 			"tags": [
 				"fix"
@@ -1549,26 +1569,6 @@
 			"link": "/gallery",
 			"tags": [
 				"fix"
-			]
-		},
-		{
-			"date": "2026-12-03",
-			"type": "update",
-			"title": "The hosted CLI installers now carry a post-quantum signature",
-			"summary": "Every installer script under three.ws/cli now ships two independent signatures: the existing Ed25519 one and a new ML-DSA-87 signature (FIPS 204, the post-quantum algorithm the NSA's CNSA 2.0 suite names for software signing). An install can still be checked even if Ed25519 is one day broken. The public key and the steps to verify with OpenSSL 3.5 or Node are in the CLI docs. The release check refuses to publish a script that is missing either signature.",
-			"link": null,
-			"tags": [
-				"security"
-			]
-		},
-		{
-			"date": "2026-12-03",
-			"type": "update",
-			"title": "three.ws attestations are getting a post-quantum co-signature",
-			"summary": "Run receipts, hire attestations, inference receipts, 3D provenance credentials, agent manifests and x402 preflights are signed with Ed25519. Each is gaining a second signature, ML-DSA-87 (FIPS 204, the post-quantum algorithm in the NSA's CNSA 2.0 suite), over the same bytes, so a record made now can still be told apart from a forgery after Ed25519 is broken. Every three.ws verifier already checks the second signature and rejects one that is present but invalid. The signing key is rolling out in stages: new records are co-signed once it is live, older records are then co-signed in place, and after that verifiers require the co-signature, which stops an attacker from simply leaving it off. The public keys are pinned in the open-source repository and served at /.well-known/three-ws-pq-keys. The construction, the verification rules and a short verify example are in the new docs page.",
-			"link": "/docs/post-quantum",
-			"tags": [
-				"security"
 			]
 		}
 	]

@@ -71,6 +71,14 @@
 			<description>Describe one scene and get a matched set of 3D objects. Nemotron on NVIDIA NIM proposes 4 to 12 objects with a shared style and real sizes; you edit the list; the free Forge lane builds them one at a time, always behind anyone waiting for a single model. Download every GLB, a zip, one OpenUSD stage that lays them out on a ground plane, and a Blender script that imports the same layout.</description>
 		</item>
 		<item>
+			<title>360 motion capture says when it could not find the person, and offers to pick again</title>
+			<link>https://three.ws/motion-swap</link>
+			<guid isPermaLink="false">2026-12-08:360 motion capture says when it could not find the person, and offers to pick again</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>When you capture motion from a 360 video and nobody can be found on the sphere, or the person you clicked never shows up, the job used to fail with a bare internal error reference. Now it says what happened and puts you straight back in the person picker. The API documentation for 360 uploads now also names the real pipeline stages, the 1,000-part upload limit and the reply a single raw .insp photo gets.</description>
+		</item>
+		<item>
 			<title>A second facial-animation service for talking avatars, under evaluation</title>
 			<link>https://three.ws/nvidia</link>
 			<guid isPermaLink="false">2026-12-08:A second facial-animation service for talking avatars, under evaluation</guid>
@@ -317,6 +325,14 @@
 			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
 			<category>feature</category>
 			<description>After an OpenUSD export finishes in Forge, the export row now shows whether the file behaves in a simulator: it is dropped onto a floor in seven orientations and checked for landing, settling, sinking and gaining energy, and a camera ring checks that the label the exporter wrote is visible. Each failure comes with what to change, and the full report is one click away. The check is under evaluation and not switched on in production yet, so for now the row tells you it did not run; the files are offered first either way and never wait on it.</description>
+		</item>
+		<item>
+			<title>Phones see the main content and the cookie question sooner on /play, the marketplace and the home page</title>
+			<link>https://three.ws/play</link>
+			<guid isPermaLink="false">2026-12-08:Phones see the main content and the cookie question sooner on /play, the marketplace and the home page</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>The cookie consent banner used to wait for every script on the page, so on a slow phone it popped up 5 to 50 seconds in, after you had started using the page. It now appears as soon as the page opens. On /play the welcome card shows straight away while the 3D world loads behind it, and &quot;Drop in now&quot; pressed early takes you in the moment the world is ready. The marketplace starts loading its featured avatars together with the page instead of after the agent list, and the home page no longer redraws its headline when translations load.</description>
 		</item>
 		<item>
 			<title>Scene Forge share cards show at full width</title>
