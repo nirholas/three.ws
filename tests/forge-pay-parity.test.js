@@ -42,8 +42,17 @@ const sheet = () => document.querySelector('.fpay-modal');
 
 // A copy that skips a safeguard opens the sheet and waits for a click that never
 // comes, so give the call a short deadline instead of letting the test hang.
-const settleSoon = (p) =>
-	Promise.race([p, new Promise((r) => setTimeout(() => r({ pending: true, sheetOpen: !!sheet() }), 300))]);
+// The deadline is cleared as soon as the race settles: left pending, it fired
+// after the file's last test, once jsdom had been torn down and the fork had
+// moved on to a node-environment file, and `document` threw an uncaught
+// ReferenceError that failed the whole run with every test green.
+const settleSoon = (p) => {
+	let deadline;
+	const timedOut = new Promise((r) => {
+		deadline = setTimeout(() => r({ pending: true, sheetOpen: !!sheet() }), 300);
+	});
+	return Promise.race([p, timedOut]).finally(() => clearTimeout(deadline));
+};
 
 describe.each([
 	['src/forge-pay.js', () => import('../src/forge-pay.js')],
