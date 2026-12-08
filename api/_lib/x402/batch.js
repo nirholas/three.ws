@@ -51,6 +51,16 @@ const MAX_WITHDRAW_DELAY = 2_592_000;
 // How long one paid request may take. The client requires withdrawDelay >= it.
 export const BATCH_MAX_TIMEOUT_SECONDS = 300;
 
+// How often /api/cron/x402-batch-redeem runs (vercel.json: every 5 minutes).
+// A closing channel's newest voucher must be sealed before its grace period
+// ends, so every grace period this deployment opens channels with spans at
+// least BATCH_MIN_REDEEM_PASSES passes: a pass or two lost to an RPC outage
+// still leaves several more before any voucher value is forfeited. With the
+// default 86,400 s grace that is 288 passes; the floor is 1,800 s (6 passes).
+export const BATCH_REDEEM_INTERVAL_SECONDS = 300;
+export const BATCH_MIN_REDEEM_PASSES = 6;
+const MIN_GRACE_SECONDS = Math.max(MIN_WITHDRAW_DELAY, BATCH_MIN_REDEEM_PASSES * BATCH_REDEEM_INTERVAL_SECONDS);
+
 // Error codes the server scheme returns, named here so callers can branch.
 export const BATCH_ERRORS = Object.freeze({
 	CUMULATIVE_AMOUNT_MISMATCH: 'invalid_batch_settlement_svm_cumulative_amount_mismatch',
@@ -71,7 +81,7 @@ export function batchNetwork() {
 export function batchWithdrawDelaySeconds() {
 	const raw = Number(process.env.X402_BATCH_WITHDRAW_DELAY_SECONDS);
 	if (!Number.isInteger(raw) || raw <= 0) return BATCH_DEFAULT_WITHDRAW_DELAY_SECONDS;
-	return Math.min(MAX_WITHDRAW_DELAY, Math.max(MIN_WITHDRAW_DELAY, raw, BATCH_MAX_TIMEOUT_SECONDS));
+	return Math.min(MAX_WITHDRAW_DELAY, Math.max(MIN_GRACE_SECONDS, raw, BATCH_MAX_TIMEOUT_SECONDS));
 }
 
 /** The mint batch routes are priced in: the route's Solana stablecoin asset. */

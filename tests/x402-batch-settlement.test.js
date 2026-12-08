@@ -488,3 +488,128 @@ describe('batch-settlement through paidEndpoint', () => {
 		expect(facilitator.countTransactions('open')).toBe(opensBefore);
 	});
 });
+
+describe('redeem cron (/api/cron/x402-batch-redeem)', () => {
+	it('is scheduled at the interval the grace floor is derived from', async () => {
+		const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+		const entries = vercel.crons.filter((c) => c.path === '/api/cron/x402-batch-redeem');
+		expect(entries).toHaveLength(1);
+		const minutes = batchMod.BATCH_REDEEM_INTERVAL_SECONDS / 60;
+		expect(entries[0].schedule).toBe(`*/${minutes} * * * *`);
+		// The tick fires it on every interval boundary and not in between.
+		const { dueCrons } = await import('../api/_lib/cron-tick.js');
+		const fires = (iso) => dueCrons(entries, new Date(iso)).due.length === 1;
+		expect(fires('2026-12-08T06:00:00Z')).toBe(true);
+		expect(fires(`2026-12-08T06:0${minutes}:00Z`)).toBe(true);
+		expect(fires('2026-12-08T06:01:00Z')).toBe(false);
+		// Every grace period spans at least BATCH_MIN_REDEEM_PASSES passes,
+		// whatever the deployment configures.
+		const prev = process.env.X402_BATCH_WITHDRAW_DELAY_SECONDS;
+		try {
+			process.env.X402_BATCH_WITHDRAW_DELAY_SECONDS = '900';
+			expect(batchMod.batchWithdrawDelaySeconds()).toBe(
+				batchMod.BATCH_MIN_REDEEM_PASSES * batchMod.BATCH_REDEEM_INTERVAL_SECONDS,
+			);
+			delete process.env.X402_BATCH_WITHDRAW_DELAY_SECONDS;
+			expect(batchMod.batchWithdrawDelaySeconds() / batchMod.BATCH_REDEEM_INTERVAL_SECONDS).toBe(288);
+		} finally {
+			if (prev === undefined) delete process.env.X402_BATCH_WITHDRAW_DELAY_SECONDS;
+			else process.env.X402_BATCH_WITHDRAW_DELAY_SECONDS = prev;
+		}
+	});
+
+	it('refuses a caller without the cron secret', async () => {
+		const prev = process.env.CRON_SECRET;
+		process.env.CRON_SECRET = 'batch-redeem-test-secret';
+		try {
+			const { default: handler } = await import('../api/cron/x402-batch-redeem.js');
+			const { req, res } = mockReqRes({ url: '/api/cron/x402-batch-redeem' });
+			await handler(req, res);
+			expect(res.statusCode).toBe(401);
+		} finally {
+			if (prev === undefined) delete process.env.CRON_SECRET;
+			else process.env.CRON_SECRET = prev;
+		}
+	});
+
+	it('claims and pays out every live channel in one pass, then has nothing left to do', async () => {
+		enableBatch();
+		const { runBatchRedeemPass } = await import('../api/_lib/x402/batch-redeem.js');
+		const { endpoint, url } = makeRoute();
+		const b = await buyer();
+		const pay = b.pay(endpoint);
+		for (let i = 0; i < 5; i++) expect((await pay(url)).status).toBe(200);
+		const [row] = await channelRow(b.signer.address);
+		const claimsBefore = facilitator.countTransactions('claim');
+
+		const alerts = [];
+		const summary = await runBatchRedeemPass({ alert: async (...a) => alerts.push(a) });
+		expect(summary.ok).toBe(true);
+		expect(summary.network).toBe(NETWORK);
+		expect(summary.claimed).toContain(row.channel_id);
+		expect(summary.distributed).toContain(row.channel_id);
+		expect(summary.transactions.claim).toHaveLength(1);
+		expect(summary.transactions.payout).toHaveLength(1);
+		expect(facilitator.countTransactions('claim')).toBe(claimsBefore + 1);
+		expect(facilitator.channels.get(row.channel_id).paidOut).toBe(PRICE * 5n);
+		expect(alerts).toHaveLength(0);
+
+		const again = await runBatchRedeemPass({ alert: async (...a) => alerts.push(a) });
+		expect(again.claimed).toHaveLength(0);
+		expect(again.distributed).toHaveLength(0);
+		expect(facilitator.countTransactions('claim')).toBe(claimsBefore + 1);
+	});
+
+	it('skips the pass while another replica holds the redeem lease', async () => {
+		enableBatch();
+		const { runBatchRedeemPass } = await import('../api/_lib/x402/batch-redeem.js');
+		const { acquireRedeemLease, releaseRedeemLease } = await import('../api/_lib/x402/batch-store.js');
+		const { endpoint, url } = makeRoute();
+		const b = await buyer();
+		expect((await b.pay(endpoint)(url)).status).toBe(200);
+		const claimsBefore = facilitator.countTransactions('claim');
+
+		const token = await acquireRedeemLease({ network: NETWORK, ttlSeconds: 60 });
+		expect(token).toBeTruthy();
+		try {
+			const skipped = await runBatchRedeemPass({ alert: async () => {} });
+			expect(skipped.skipped).toBe('pass_in_progress');
+			expect(facilitator.countTransactions('claim')).toBe(claimsBefore);
+		} finally {
+			await releaseRedeemLease({ network: NETWORK, token });
+		}
+		const ran = await runBatchRedeemPass({ alert: async () => {} });
+		expect(ran.skipped).toBeUndefined();
+		expect(facilitator.countTransactions('claim')).toBe(claimsBefore + 1);
+	});
+
+	it('alerts when a closing channel still holds unclaimed vouchers inside one interval of forced close', async () => {
+		enableBatch();
+		const { runBatchRedeemPass } = await import('../api/_lib/x402/batch-redeem.js');
+		const { PgBatchChannelStore } = await import('../api/_lib/x402/batch-store.js');
+		const { endpoint, url } = makeRoute();
+		const b = await buyer();
+		const pay = b.pay(endpoint);
+		for (let i = 0; i < 2; i++) expect((await pay(url)).status).toBe(200);
+		const [row] = await channelRow(b.signer.address);
+
+		// The buyer requested a forced close whose grace has run out: the seal can
+		// no longer land, so the value is at risk and ops must hear about it.
+		const store = new PgBatchChannelStore({ network: NETWORK });
+		const nowSec = Math.floor(Date.now() / 1000);
+		await store.update(row.channel_id, (s) => ({
+			...s,
+			status: 'closing',
+			closeRequestedAt: nowSec - Number(s.withdrawDelay) - 10,
+		}));
+
+		const alerts = [];
+		const summary = await runBatchRedeemPass({ alert: async (title, detail, opts) => alerts.push({ title, detail, opts }) });
+		expect(summary.ok).toBe(false);
+		expect(summary.nearForcedClose.map((c) => c.channelId)).toContain(row.channel_id);
+		const near = summary.nearForcedClose.find((c) => c.channelId === row.channel_id);
+		expect(near.unclaimed).toBe(String(PRICE * 2n));
+		expect(alerts.some((a) => /near forced close/.test(a.title) && a.detail.includes(row.channel_id))).toBe(true);
+		expect(alerts.some((a) => /redeem pass hit/.test(a.title) && /grace period elapsed/.test(a.detail))).toBe(true);
+	});
+});

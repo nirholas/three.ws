@@ -575,3 +575,40 @@ export async function batchLedgerTotals(network) {
 	`;
 	return rows[0];
 }
+
+// The redeem pass takes one lease per network in the channel lease table, under
+// a key no base58 channel id can collide with. Cloud Scheduler fires the cron
+// once per interval, but a slow pass (an RPC stall inside a claim) can still be
+// running when the next one starts on another replica. Both would submit the
+// same claim; the second lands as a wasted fee. The lease makes a pass a no-op
+// while another holds it, and a crashed holder's lease expires on its own.
+const redeemLeaseKey = (network) => `redeem-pass:${network}`;
+
+/**
+ * Take the redeem lease for a network. Resolves the lease token, or null when
+ * another pass holds an unexpired lease.
+ * @param {{ network: string, ttlSeconds: number }} opts
+ */
+export async function acquireRedeemLease({ network, ttlSeconds }) {
+	const token = randomUUID();
+	const rows = await sql`
+		INSERT INTO x402_batch_channel_locks (channel_id, token, expires_at)
+		VALUES (${redeemLeaseKey(network)}, ${token}, now() + make_interval(secs => ${ttlSeconds}::float8))
+		ON CONFLICT (channel_id) DO UPDATE
+			SET token = EXCLUDED.token, expires_at = EXCLUDED.expires_at
+			WHERE x402_batch_channel_locks.expires_at < now()
+		RETURNING token
+	`;
+	return rows.length && rows[0].token === token ? token : null;
+}
+
+/**
+ * Release a redeem lease this pass holds. A lease that already expired and was
+ * taken by another pass is left alone.
+ * @param {{ network: string, token: string }} opts
+ */
+export async function releaseRedeemLease({ network, token }) {
+	await sql`
+		DELETE FROM x402_batch_channel_locks WHERE channel_id = ${redeemLeaseKey(network)} AND token = ${token}
+	`;
+}

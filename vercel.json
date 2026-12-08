@@ -16,7 +16,7 @@
 		"api/cron/{economy-tick,copy-fanout,mirror-fanout,signal-fanout,three-holders-snapshot,x402-autonomous-loop,pulse-tick,coin-intel-observe,launcher-tick,reflect-sweep,solana-autodeploy,db-retention,purge-deleted-accounts,custody-attest,x402-wallet-custody-audit,sniper-optimize,sniper-evolve,oracle-realized-labels,oracle-calibrate,arena-tick,strategy-battle-tick}.js": {
 			"maxDuration": 120
 		},
-		"api/cron/{strategy-fanout,gmgn-seed,nvidia-lane-probes,nim-release-eval}.js": {
+		"api/cron/{strategy-fanout,nvidia-lane-probes,nim-release-eval}.js": {
 			"maxDuration": 300
 		},
 		"api/cron/treasury-topup.js": {
@@ -8046,10 +8046,6 @@
 			"schedule": "*/2 * * * *"
 		},
 		{
-			"path": "/api/cron/gmgn-seed",
-			"schedule": "0 3 * * *"
-		},
-		{
 			"path": "/api/cron/kol-tracker-refresh",
 			"schedule": "*/10 * * * *"
 		},
@@ -8408,6 +8404,10 @@
 		{
 			"path": "/api/cron/x402-settlement-reconcile",
 			"schedule": "*/2 * * * *"
+		},
+		{
+			"path": "/api/cron/x402-batch-redeem",
+			"schedule": "*/5 * * * *"
 		},
 		{
 			"path": "/api/cron/wallets-leak-scan",
