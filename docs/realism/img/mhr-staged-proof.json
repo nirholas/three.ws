@@ -1,0 +1,102 @@
+{
+  "model": "gs://three-ws-avatar-reconstructions/avatars/56b3827c-c0a2-4a08-82aa-146184fb8a37.glb (served to the page as /__proof/avatar.glb)",
+  "base": "http://localhost:4894",
+  "clips": {
+    "idle": {
+      "spineDeg": 5.7,
+      "armDeg": 22.9,
+      "fingersDeg": 30.6,
+      "legDeg": 21.7,
+      "betweenFramesDeg": 19
+    },
+    "walk": {
+      "spineDeg": 7.6,
+      "armDeg": 22.8,
+      "fingersDeg": 49.9,
+      "legDeg": 42.6,
+      "betweenFramesDeg": 51.5
+    },
+    "wave": {
+      "spineDeg": 15.5,
+      "armDeg": 57.4,
+      "fingersDeg": 57.8,
+      "legDeg": 58.6,
+      "betweenFramesDeg": 0.5
+    }
+  },
+  "visemes": {
+    "viseme_aa": {
+      "maxVertexMoveMm": 40.1,
+      "relative": true
+    },
+    "viseme_O": {
+      "maxVertexMoveMm": 23.9,
+      "relative": true
+    },
+    "viseme_FF": {
+      "maxVertexMoveMm": 2.7,
+      "relative": true
+    },
+    "viseme_PP": {
+      "maxVertexMoveMm": 31.6,
+      "relative": true
+    }
+  },
+  "errors": [],
+  "bones": 52,
+  "wardrobe": {
+    "garments": [
+      {
+        "slot": "hair",
+        "id": "short-wavy-brown-hair-hairstyle-510390",
+        "ok": true,
+        "coverage": 1,
+        "reason": null,
+        "occludes": []
+      },
+      {
+        "slot": "top",
+        "id": "a-white-oxford-cotton-dress-cf4ea6",
+        "ok": true,
+        "coverage": 1,
+        "reason": null,
+        "occludes": [
+          "torso",
+          "upperArms"
+        ]
+      }
+    ],
+    "occluded": [
+      "torso",
+      "upperArms"
+    ],
+    "method": "bone-cull"
+  },
+  "talk": {
+    "text": "The quick brown fox jumps over a lazy dog. She checks the thin violin, and we all hum.",
+    "driver": "src/runtime/lipsync.js startLipsync",
+    "frames": 451,
+    "peak": {
+      "viseme_sil": 0,
+      "viseme_PP": 0.979,
+      "viseme_FF": 0.884,
+      "viseme_TH": 0.987,
+      "viseme_DD": 0.987,
+      "viseme_kk": 0.884,
+      "viseme_CH": 0.987,
+      "viseme_SS": 0.884,
+      "viseme_nn": 0,
+      "viseme_RR": 0.884,
+      "viseme_aa": 0.885,
+      "viseme_E": 0.884,
+      "viseme_I": 0.885,
+      "viseme_O": 0.884,
+      "viseme_U": 0.884
+    },
+    "visemesOver0_3": 13,
+    "restAfterEnd": true
+  },
+  "correctives": {
+    "error": "the loaded model carries no poseCorrectives"
+  }
+}

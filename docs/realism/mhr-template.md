@@ -156,13 +156,21 @@ The body also renders pale next to a brown face on this photo (see the speaking 
 
 ### Staging
 
-Staging is the unwired service `avatar-reconstruction-staging` (project `three-ws`, us-east1, min 0, max 1, `RECON_TEMPLATE=mhr`), URL https://avatar-reconstruction-staging-360846920264.us-east1.run.app. Production (`avatar-reconstruction`) is not touched. Build from committed code and deploy with the steps in the header of `workers/avatar-reconstruction/cloudbuild.staging.yaml` (`git archive HEAD` build context, then `gcloud run deploy avatar-reconstruction-staging`, `--account nich@three.ws`). Score it:
+Staging was the unwired service `avatar-reconstruction-staging` (project `three-ws`, us-east1, min 0, max 1, `RECON_TEMPLATE=mhr`), URL https://avatar-reconstruction-staging-360846920264.us-east1.run.app. It went down with project three-ws on 2026-12-07 (its trial billing ended); production (`avatar-reconstruction`, project `aerial-vehicle-466722-p5`, us-central1) was never touched and still runs `RECON_TEMPLATE=wolf3d` (checked 2026-12-08). The next staging service is built from committed code and deployed beside production in `aerial-vehicle-466722-p5` with the commands in the header of `workers/avatar-reconstruction/cloudbuild.staging.yaml`, which also scores it:
 
 ```
-python -m eval.run_eval --photos eval/refs --url https://avatar-reconstruction-staging-360846920264.us-east1.run.app --out eval/reports/staging-mhr.json
+python -m eval.run_eval --photos eval/refs --url <staging service URL> --keep-glb --out eval/reports/staging-mhr.json
 ```
 
 Measured on 2026-12-05 against that service (build 28805d8f from aea509cc45, one image, the template switched between runs with `--update-env-vars RECON_TEMPLATE=...`), six benchmark faces, 0 failures: mhr mean 0.1440 (worst 0.1464), parametric 0.1539 (0.1564), wolf3d 0.1573 (0.1596). They match the local run above to four decimals. Production stays on `wolf3d` until the pale body is fixed and the shape-fit row exists; the reasoning is in [README.md](README.md#likeness).
+
+**Viewer proof of a staged output (2026-12-08).** The staging jobs wrote their GLBs to `gs://three-ws-avatar-reconstructions/avatars/`, which outlived the service. The MHR output of one synthesised benchmark face from the scoring run above (`56b3827c-c0a2-4a08-82aa-146184fb8a37.glb`, written 2026-12-05 23:32 UTC) was loaded unchanged through `scripts/mhr-template-proof.mjs --file` on the real `/avatar-embed` page. Its file carries the canonical 52 `mixamorig:` bones, a Head with 69 morph targets (52 ARKit, 15 visemes, the two body-type morphs), the five MHR materials and the painted skin and eye textures. In the viewer, with page console errors 0 ([mhr-staged-proof.json](img/mhr-staged-proof.json)):
+
+- clips: idle, walk and wave move arms 23 to 57 degrees, legs 22 to 59 and fingers 31 to 58 from bind pose ([idle](img/mhr-staged-idle.png), [walk](img/mhr-staged-walk.png), [wave](img/mhr-staged-wave.png));
+- lipsync: the agent runtime's text lipsync (`src/runtime/lipsync.js`) speaking a pangram drives 13 of the 15 visemes past 0.3 on the reconstructed head, and every weight returns to 0 at the end ([talk](img/mhr-staged-talk.png), [face viseme_aa](img/mhr-staged-face-viseme-aa.png), [face neutral](img/mhr-staged-face-neutral.png));
+- wardrobe: the first catalog hair and top bind through `attachGarment` at coverage 1.00, with the torso and upper arms hidden under the top ([render](img/mhr-staged-wardrobe.png)).
+
+The run exits nonzero only at the corrective stage, because this file was built before the template gained its pose correctives (2026-12-08); showing them on a reconstruction needs a staging image built from the current template (item 2 of the realism owner actions). The frames also show what keeps the template off production: the painted face ends at a visible mask edge, the body is paler than the face, the eyes read too white, and the catalog top fits the broader MHR torso badly (the fit gap under [Wardrobe](#wardrobe)).
 
 The image copies `mhr.glb`, the UV map and the `mhr_shape.npz` sidecar (the shape fit below uses it) and excludes `mhr_model.pt` (`.dockerignore`).
 
