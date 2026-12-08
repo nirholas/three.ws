@@ -122,6 +122,7 @@ audio level and the applied mouth weights, per utterance.
 | Profile | Mouth lead | Utterances | Median | p95 | FPS idle / in call |
 | --- | --- | --- | --- | --- | --- |
 | Laptop (1440x900) | none | 32 | 297 ms | 476 ms | 60.0 / 58.0 |
+| Laptop (1440x900) | `?mouthLead=200` | 32 | 31.7 ms | 381.4 ms | 56.0 / 59.5 |
 | Laptop (1440x900) | `?mouthLead=250` | 32 | -51.5 ms | 145.4 ms | 60.0 / 59.5 |
 | Phone (390x844, DPR 3, CPU 4x throttled) | none | 33 | 268 ms | 558 ms | 58.8 / 53.6 |
 
@@ -130,8 +131,9 @@ smooths mouth weights toward their target every frame. The offset is the same
 on both profiles, so it is a property of the player and not of the device.
 `?mouthLead=<ms>` holds the bot's audio back by that many milliseconds and
 leaves the mouth alone. With 250 ms, the mouth arrives within a frame or two
-of the sound. The cost is 250 ms of extra voice-to-voice latency, so the
-default is off.
+of the sound. At 200 ms the median is close too, but the tail is not: a few
+utterances still trail by about 400 ms, so 250 is the value to use. The cost
+is 250 ms of extra voice-to-voice latency, so the default is off.
 
 **Latency the face adds.** The blueprint reports voice-to-voice latency itself.
 We ran its benchmark (`benchmarking_tools/scaling-perf/benchmark.py`, RTVI

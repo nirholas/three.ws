@@ -64,6 +64,7 @@ Vulkan by `scripts/measure-sync.mjs`.
 | Measure | Laptop profile | Phone profile |
 | --- | --- | --- |
 | Audio-to-mouth offset, no lead (median / p95) | 297 / 476 ms (n = 32) | 268 / 558 ms (n = 33) |
+| Offset with `?mouthLead=200` (median / p95) | 31.7 / 381.4 ms (n = 32) | not measured |
 | Offset with `?mouthLead=250` (median / p95) | -51.5 / 145.4 ms (n = 32) | not measured |
 | Frame rate, idle / in call | 60.0 / 58.0 fps | 58.8 / 53.6 fps (p5 30.0) |
 | Voice-to-voice, blueprint's own metric (median / p95) | 0.894 / 1.351 s (n = 46) | 0.904 / 1.030 s (n = 35) |
