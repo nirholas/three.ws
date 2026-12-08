@@ -6,7 +6,9 @@
 // of thousands of possible prompts stays inside what the TRELLIS lane
 // reconstructs beautifully (single isolated subject, chunky silhouette, a
 // named material, no thin wires, no glass-only builds, no multi-object
-// scenes). The family design mirrors the prompt coach in
+// scenes, and nothing TRELLIS rebuilds badly from one reference image: no
+// steam, glow or sparkle, no figure caught mid-motion, no trailing foliage;
+// tests/forge-prompt-gen.test.js pins that list). The family design mirrors the prompt coach in
 // forge-prompt-studio.js: every generated prompt carries a material word and
 // never trips the multi-subject heuristics.
 //
@@ -24,22 +26,22 @@ const art = (phrase) => `${/^[aeiou]/.test(phrase) ? 'an' : 'a'} ${phrase}`;
 // and patina/roughness reads as intentional surface detail.
 const STATUE_SUBJECTS = [
 	'an astronaut',
-	'a ballerina mid-twirl',
+	'a kneeling ballerina',
 	'a seated lion',
 	'a coiled dragon',
 	'a meditating monk',
 	'a chess knight',
 	'a perched owl',
 	'a rearing horse',
-	'a leaping koi fish',
+	'a curled koi fish',
 	'a curled-up cat',
 	'a standing bear',
-	'a twisting abstract ribbon',
+	'a smooth abstract arch',
 ];
 const STATUE_MATERIALS = [
 	['weathered bronze', 'green patina'],
 	['carved white marble', 'soft grey veining'],
-	['polished black obsidian', 'glassy sheen'],
+	['polished black obsidian', 'smooth dark sheen'],
 	['terracotta', 'warm matte finish'],
 	['carved jade', 'polished deep green'],
 	['sandstone', 'wind-worn texture'],
@@ -89,11 +91,11 @@ const PLANTS = [
 	'fiddle-leaf fig',
 	'jade succulent',
 	'aloe vera',
-	'trailing pothos',
+	'rubber plant',
 	'bonsai juniper',
 	'barrel cactus',
-	'lavender bush',
-	'boston fern',
+	'echeveria rosette',
+	'snake plant',
 	'flowering orchid',
 ];
 const POTS = [
@@ -126,7 +128,7 @@ const FOODS = [
 	['a ripe pomegranate split open', 'glossy ruby seeds'],
 	['a stack of pastel macarons', 'glossy smooth shells'],
 	['a honey jar with a wooden dipper', 'warm golden light'],
-	['a steaming bowl of ramen', 'glossy ceramic bowl'],
+	['a bowl of ramen with a soft-boiled egg', 'glossy ceramic bowl'],
 	['a watermelon with a cut wedge', 'glossy rind, juicy red flesh'],
 ];
 
@@ -137,7 +139,7 @@ const PROP_BUILDERS = [
 	(rng) =>
 		`a glazed ceramic teapot, ${pick(['cobalt blue', 'oxblood red', 'matte sage green', 'speckled cream'], rng)}, studio lighting`,
 	(rng) =>
-		`a ${pick(['brass', 'copper', 'wrought iron'], rng)} storm lantern, weathered patina, warm glow`,
+		`a ${pick(['brass', 'copper', 'wrought iron'], rng)} storm lantern, weathered patina, riveted frame`,
 	(rng) => `a treasure chest, ${pick(['dark oak', 'weathered cedar', 'ebony wood'], rng)}, tarnished iron bands`,
 	(rng) =>
 		`a ${pick(['worn cognac leather', 'mustard velvet', 'deep green velvet', 'charcoal wool'], rng)} armchair, studio lighting`,
@@ -186,7 +188,7 @@ export const FAMILIES = [
 		const mineral = pick(MINERALS, rng);
 		return rng() < 0.5
 			? `a cluster of ${mineral} crystals on raw grey rock, glossy facets`
-			: `${art(mineral)} geode, sparkling crystal core, soft studio light`;
+			: `${art(mineral)} geode, faceted crystal core, soft studio light`;
 	},
 	function food(rng) {
 		const [subject, finish] = pick(FOODS, rng);

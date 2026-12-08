@@ -98,6 +98,39 @@ function readChipRow(id) {
 	return labels;
 }
 
+// What the lanes that actually serve text prompts rebuild badly. Both are
+// TRELLIS (trellis_selfhost and trellis_nvcf carried every finished text job
+// in the 7 days to 2026-12-08), and TRELLIS reconstructs one painted reference
+// image into a single solid mesh. So a see-through or mirror-like body comes
+// back as a blurry opaque lump, a wisp of steam, a glow or sparkle becomes a
+// floating blob or a baked smear, a figure caught mid-motion loses its thin
+// limbs and fins, and fine trailing foliage collapses into a sheet. The
+// generator promises prompts that forge well (its header), so it never emits
+// these, and neither do the starter chips the page ships before it loads.
+const RECONSTRUCTION_HOSTILE_RE =
+	/\b(?:glass|glassy|transparent|translucent|see-through|steam|steaming|smoke|smoky haze|mist|wisps?|glow|sparkl\w*|mid-(?:twirl|air|leap|jump|stride|flight|swing|spin|run)\w*|leaping|flying|twirl\w*|twisting|trailing|fern|feathery)\b/;
+
+describe('prompts suit the serving lane', () => {
+	it('no family emits a subject TRELLIS rebuilds badly from one reference image', () => {
+		for (const family of FAMILIES) {
+			for (let seed = 1; seed <= 400; seed++) {
+				const p = family(lcg(seed * 104729));
+				expect(p, p).not.toMatch(RECONSTRUCTION_HOSTILE_RE);
+			}
+		}
+	});
+
+	it('the starter chips the page ships (shown until the generator rotates them) follow the same rules', () => {
+		for (const id of ['examples', 'empty-starters']) {
+			for (const label of readChipRow(id)) {
+				expect(label, label).not.toMatch(RECONSTRUCTION_HOSTILE_RE);
+				expect(label, label).toMatch(MATERIAL_RE);
+				expect(label, label).not.toMatch(MULTI_SUBJECT_RE);
+			}
+		}
+	});
+});
+
 // The chip rows on /forge wrap, so a replacement set that is wider overall adds
 // a line and pushes the page down. generateForgeChipSet exists to make that
 // impossible; these lock the budget contract that the CLS fix rests on.
