@@ -126,6 +126,13 @@ export function applyHairShadingTSL(material, mesh, ctx = {}) {
 
 	const hasCutout = !!(material.map || material.alphaMap) && material.alphaTest > 0;
 	node.alphaToCoverage = hasCutout && (ctx.msaa || 0) >= MIN_ALPHA_COVERAGE_SAMPLES;
+	if (node.alphaToCoverage) {
+		// Coverage alpha needs no sorting: blended (glTF BLEND) hair draws in the
+		// opaque pass with depth writes on, so its cards occlude each other instead
+		// of flickering as they re-sort. The original keeps its blend for removal.
+		node.transparent = false;
+		node.depthWrite = true;
+	}
 	node.needsUpdate = true;
 
 	originals.set(node, material);

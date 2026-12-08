@@ -103,8 +103,11 @@ describe('hair shading patch', () => {
 		expect(PRIMARY_SHIFT).toBeLessThan(0); // towards the root
 		expect(SECONDARY_SHIFT).toBeGreaterThan(0); // towards the tip
 		expect(f).toContain('reflectedLight.directSpecular += hairSpec;');
-		expect(f).toContain('getIBLRadiance(hairV, hairNI');
-		expect(f.match(/getIBLRadiance\(/g)).toHaveLength(1);
+		// The environment sheen reuses the radiance three already fetched for the
+		// pixel; a second cube-UV lookup cost half the feature's frame time.
+		expect(f).toContain('#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )');
+		expect(f).toContain('fres * hairMask * iblRadiance * (');
+		expect(f).not.toContain('getIBLRadiance(hairV');
 		expect(f.indexOf('reflectedLight.indirectSpecular')).toBeLessThan(f.lastIndexOf('#include <aomap_fragment>'));
 	});
 
@@ -165,7 +168,11 @@ describe('hair shading patch', () => {
 		for (const fn of ['getDirectionalLightInfo', 'getPointLightInfo', 'getSpotLightInfo', 'getSunLightInfo']) {
 			expect(ShaderChunk.lights_pars_begin).toContain(fn);
 		}
-		expect(ShaderChunk.envmap_physical_pars_fragment).toContain('getIBLRadiance(');
+		// The hair tail runs after lights_fragment_maps, where iblRadiance is declared.
+		expect(ShaderChunk.lights_fragment_maps).toContain('vec3 iblRadiance = getIBLRadiance(');
+		expect(ShaderChunk.meshphysical_frag.indexOf('#include <lights_fragment_maps>')).toBeLessThan(
+			ShaderChunk.meshphysical_frag.indexOf('#include <aomap_fragment>'),
+		);
 		expect(ShaderChunk.skinnormal_vertex).toContain('mat4 skinMatrix');
 	});
 });
@@ -213,6 +220,30 @@ describe('hair shading feature', () => {
 		expect(material.alphaToCoverage).toBe(false);
 		expect(material.depthWrite).toBe(true);
 		expect(material.transparent).toBe(false);
+	});
+
+	it('takes blended hair out of the sorted transparent pass while coverage alpha is on, and puts it back', () => {
+		// A glTF BLEND hair (dancing-twerk's Ch17_hair) loads transparent with depth
+		// writes off, and the base hair pass adds its 0.35 alpha test. Left in the
+		// transparent pass its cards sort per object and never occlude each other,
+		// which flickers as the head turns, however soft the coverage edge is.
+		const material = hairMaterial();
+		material.transparent = true;
+		material.depthWrite = false;
+		const { root } = avatar(material);
+		const blendState = () => [material.alphaToCoverage, material.transparent, material.depthWrite];
+
+		applyRealismFeatures(root, on(), { backend: 'webgl', msaa: 4 });
+		expect(blendState()).toEqual([true, false, true]);
+
+		// Without MSAA (low power) the original blend and alpha test come back.
+		applyRealismFeatures(root, on(), { backend: 'webgl', msaa: 0 });
+		expect(blendState()).toEqual([false, true, false]);
+		expect(material.alphaTest).toBe(0.35);
+
+		applyRealismFeatures(root, on(), { backend: 'webgl', msaa: 4 });
+		applyRealismFeatures(root, on({ hair: false }), { backend: 'webgl', msaa: 4 });
+		expect(blendState()).toEqual([false, true, false]);
 	});
 
 	it('leaves a material with no cutout texture alone for alpha, but still shades it', () => {
@@ -386,6 +417,28 @@ describe('hair shading on WebGPU', () => {
 		hair.material.sheenNode.traverse((n) => reads.add(n));
 		expect(reads.has(tsl.diffuseColor)).toBe(true);
 		expect(reads.has(tsl.materialColor)).toBe(false);
+	});
+
+	it('draws blended hair in the opaque pass with coverage alpha, and leaves the original blended', () => {
+		const material = hairMaterial();
+		material.transparent = true;
+		material.depthWrite = false;
+		const withMsaa = avatar(material);
+		applyRealismFeatures(withMsaa.root, on(), { backend: 'webgpu', nodeLib, msaa: 4 });
+		const node = withMsaa.hair.material;
+		expect([node.alphaToCoverage, node.transparent, node.depthWrite]).toEqual([true, false, true]);
+		expect([material.transparent, material.depthWrite]).toEqual([true, false]);
+		applyRealismFeatures(withMsaa.root, on({ hair: false }), { backend: 'webgpu', nodeLib, msaa: 4 });
+		expect(withMsaa.hair.material).toBe(material);
+		expect([material.transparent, material.depthWrite]).toEqual([true, false]);
+
+		const lowPowerMaterial = hairMaterial();
+		lowPowerMaterial.transparent = true;
+		lowPowerMaterial.depthWrite = false;
+		const lowPower = avatar(lowPowerMaterial);
+		applyRealismFeatures(lowPower.root, on(), { backend: 'webgpu', nodeLib, msaa: 1 });
+		const blended = lowPower.hair.material;
+		expect([blended.alphaToCoverage, blended.transparent, blended.depthWrite]).toEqual([false, true, false]);
 	});
 
 	it('keeps the alpha test below 4 samples', () => {

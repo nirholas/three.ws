@@ -17,14 +17,13 @@
  * vector. The shader expands t'.H into (T.H + shift * N.H) / sqrt(1 + shift^2),
  * so each light costs two dot products and the shifts are worked out once per
  * pixel. A value-noise shift, read from one shared 3D lattice texture, breaks the
- * uniformity card to card. The two lobes are also fed through the environment
- * map: the normal is first pulled onto the plane perpendicular to the strand (a
- * fibre has a ring of normals, not one), biased towards the viewer, then shifted
- * along T by the mean of the two lobe shifts and sent through three's own
- * prefiltered radiance lookup once, weighted white plus tinted. That is what
- * makes the highlight stretch and slide along the strands as the camera or the
- * light moves. The texture noise, the hoisted shifts and the single environment
- * fetch are what keep the feature inside its 2% frame-time budget on a Tesla T4
+ * uniformity card to card. Every direct light (directional, point, spot, sun)
+ * feeds both lobes, which is what makes the highlight stretch and slide along
+ * the strands as the camera or the light moves. The environment adds a sheen
+ * from the prefiltered radiance three has already sampled for the pixel,
+ * masked strand by strand and weighted white plus tinted. The texture noise,
+ * the hoisted shifts and reusing that environment sample instead of a second
+ * lookup are what keep the feature inside its 2% frame-time budget on a Tesla T4
  * (measurements in docs/realism/hair.md).
  *
  * Why not three's built-in `anisotropy`: it produces one stretched lobe, has no
@@ -66,10 +65,6 @@ export const SECONDARY_EXPONENT = 36;
 /** Strength of each lobe against the light colour (direct) and the environment (IBL). */
 export const DIRECT_STRENGTH = [0.05, 0.03];
 export const IBL_STRENGTH = [0.012, 0.016];
-/** How far the environment normal is pulled to the viewer's side of the fibre ring. */
-export const IBL_BEND = 0.55;
-/** Shift of the environment lobes per unit of the direct shift (the lookup is a normal, not a half vector). */
-export const IBL_SHIFT_SCALE = 1.4;
 /** Linear albedo at and above which the secondary lobe reaches full strength. */
 export const SECONDARY_TINT_KNEE = 0.5;
 /** Per-strand shift jitter amplitude. */
@@ -182,7 +177,7 @@ export function hairShadingPatch({ alphaCoverage = false, cutoff = DEFAULT_CUTOF
 	const flags = alphaCoverage ? `A${f(cutoff)}` : '-';
 	return {
 		id: HAIR_PATCH_ID,
-		key: `${HAIR_PATCH_ID}:v7:${flags}:${f(PRIMARY_SHIFT)}:${f(SECONDARY_SHIFT)}:${PRIMARY_EXPONENT}:${SECONDARY_EXPONENT}:${f(SECONDARY_TINT_KNEE)}:${f(STRAND_FREQ_ACROSS)}:${f(STRAND_FREQ_ALONG)}:${f(STRAND_MASK_FLOOR)}:${f(DIRECT_STRENGTH[0])}:${f(DIRECT_STRENGTH[1])}`,
+		key: `${HAIR_PATCH_ID}:v8:${flags}:${f(PRIMARY_SHIFT)}:${f(SECONDARY_SHIFT)}:${PRIMARY_EXPONENT}:${SECONDARY_EXPONENT}:${f(SECONDARY_TINT_KNEE)}:${f(STRAND_FREQ_ACROSS)}:${f(STRAND_FREQ_ALONG)}:${f(STRAND_MASK_FLOOR)}:${f(DIRECT_STRENGTH[0])}:${f(DIRECT_STRENGTH[1])}`,
 		apply(shader) {
 			shader.uniforms[NOISE_UNIFORM] = { value: hairNoiseTexture() };
 			shader.vertexShader = shader.vertexShader
@@ -296,19 +291,15 @@ void main() {`;
 		#pragma unroll_loop_end
 		#endif
 		reflectedLight.directSpecular += hairSpec;
-		#if defined( USE_ENVMAP )
+		#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
 		{
-			vec3 ring = normalize(hairN - hairT * dot(hairN, hairT));
-			vec3 toView = hairV - hairT * dot(hairV, hairT);
-			vec3 bent = dot(toView, toView) > 1e-8 ? normalize(toView) : ring;
-			vec3 nEff = normalize(mix(ring, bent, ${f(IBL_BEND)}));
-			// One environment lookup for both lobes, at the mean of their shifts and
-			// roughnesses: the prefiltered map is already blurred at hair roughness,
-			// so a second fetch bought little and was the largest single cost.
-			vec3 hairNI = normalize(nEff + hairT * (${f(((PRIMARY_SHIFT + SECONDARY_SHIFT) / 2) * IBL_SHIFT_SCALE)} + hairJitter * 1.25));
-			vec3 hairIBL = getIBLRadiance(hairV, hairNI, clamp(material.roughness + 0.08, 0.12, 1.0));
+			// Three has already sampled the prefiltered environment for this pixel
+			// at the hair's roughness (iblRadiance, lights_fragment_maps). The lobes
+			// reuse that sample, masked strand by strand and weighted white plus
+			// tinted: a second cube-UV lookup along a fibre-bent normal cost half
+			// the feature's frame time on a T4 for a change the blur hides.
 			float fres = 0.35 + 0.65 * pow(1.0 - saturate(dot(hairN, hairV)), 3.0);
-			reflectedLight.indirectSpecular += fres * hairMask * hairIBL * (${f(IBL_STRENGTH[0])} + hairTint * ${f(IBL_STRENGTH[1])});
+			reflectedLight.indirectSpecular += fres * hairMask * iblRadiance * (${f(IBL_STRENGTH[0])} + hairTint * ${f(IBL_STRENGTH[1])});
 		}
 		#endif
 	}
@@ -341,13 +332,22 @@ function applyWebGL(material, mesh, ctx) {
 	const alphaCoverage = hasCutout && (ctx.msaa || 0) >= MIN_ALPHA_COVERAGE_SAMPLES;
 	let state = states.get(material);
 	if (!state) {
-		state = { alphaToCoverage: material.alphaToCoverage === true };
+		state = {
+			alphaToCoverage: material.alphaToCoverage === true,
+			transparent: material.transparent,
+			depthWrite: material.depthWrite,
+		};
 		states.set(material, state);
 	}
-	if (material.alphaToCoverage !== alphaCoverage) {
-		material.alphaToCoverage = alphaCoverage;
-		material.needsUpdate = true;
-	}
+	// Coverage alpha needs no sorting, so blended hair (glTF BLEND) moves to the
+	// opaque pass with depth writes on: left transparent, its cards sort per object
+	// and never occlude each other, which flickers as the head turns. Without
+	// coverage the material's own blend comes back.
+	setTransparency(material, {
+		alphaToCoverage: alphaCoverage,
+		transparent: alphaCoverage ? false : state.transparent,
+		depthWrite: alphaCoverage ? true : state.depthWrite,
+	});
 	addMaterialPatch(material, hairShadingPatch({ alphaCoverage, cutoff: material.alphaTest || DEFAULT_CUTOFF }));
 	if (!alphaCoverage && hasCutout) log(`"${material.name}" keeps its alpha test (MSAA samples ${ctx.msaa || 0})`);
 }
@@ -356,12 +356,23 @@ function removeWebGL(material) {
 	removeMaterialPatch(material, HAIR_PATCH_ID);
 	const state = states.get(material);
 	if (state) {
-		if (material.alphaToCoverage !== state.alphaToCoverage) {
-			material.alphaToCoverage = state.alphaToCoverage;
-			material.needsUpdate = true;
-		}
+		setTransparency(material, state);
 		states.delete(material);
 	}
+}
+
+function setTransparency(material, { alphaToCoverage, transparent, depthWrite }) {
+	if (
+		material.alphaToCoverage === alphaToCoverage &&
+		material.transparent === transparent &&
+		material.depthWrite === depthWrite
+	) {
+		return;
+	}
+	material.alphaToCoverage = alphaToCoverage;
+	material.transparent = transparent;
+	material.depthWrite = depthWrite;
+	material.needsUpdate = true;
 }
 
 /** Registry descriptor: features.js registers it, applyRealismFeatures drives it. */
