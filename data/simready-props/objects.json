@@ -1,0 +1,4232 @@
+{
+	"schema": "three.ws/simready-props/objects@1",
+	"description": "Everyday objects for the open SimReady prop pack. Each entry is one Forge prompt, the class label the OpenUSD exporter writes as UsdSemantics, and the real-world longest dimension the exported asset is scaled to.",
+	"fields": {
+		"id": "stable asset id and folder name",
+		"name": "human-readable object name",
+		"class": "class label written into UsdSemantics (an OpenUSD exporter class, workers/usd-export/semantics.py)",
+		"prompt": "the Forge text prompt",
+		"size_m": "longest dimension in meters the asset is scaled to",
+		"size_range_m": "[min, max] longest dimension seen on real examples",
+		"size_basis": "standard (a published specification, cited in size_source) or typical_range",
+		"size_source": "the citation or the basis of the typical range",
+		"density_kg_m3": "optional effective density override when the class default does not fit the object"
+	},
+	"objects": [
+		{
+			"id": "dining-chair",
+			"name": "dining chair",
+			"class": "chair",
+			"prompt": "a wooden dining chair with four straight legs and a slatted back",
+			"size_m": 0.9,
+			"size_range_m": [
+				0.8,
+				1
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "folding-chair",
+			"name": "folding chair",
+			"class": "chair",
+			"prompt": "a grey metal folding chair with a flat seat",
+			"size_m": 0.82,
+			"size_range_m": [
+				0.75,
+				0.9
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "office-chair",
+			"name": "office chair",
+			"class": "chair",
+			"prompt": "a black mesh office chair on five caster wheels",
+			"size_m": 1.05,
+			"size_range_m": [
+				0.9,
+				1.2
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "bar-stool",
+			"name": "bar stool",
+			"class": "chair",
+			"prompt": "a round wooden bar stool with a footrest ring",
+			"size_m": 0.75,
+			"size_range_m": [
+				0.6,
+				0.8
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "step-stool",
+			"name": "step stool",
+			"class": "chair",
+			"prompt": "a small two-step plastic step stool",
+			"size_m": 0.45,
+			"size_range_m": [
+				0.3,
+				0.55
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "rocking-chair",
+			"name": "rocking chair",
+			"class": "chair",
+			"prompt": "a wooden rocking chair with curved runners",
+			"size_m": 1.05,
+			"size_range_m": [
+				0.95,
+				1.15
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "garden-bench",
+			"name": "garden bench",
+			"class": "chair",
+			"prompt": "a wooden garden bench with a slatted seat and backrest",
+			"size_m": 1.5,
+			"size_range_m": [
+				1.2,
+				1.8
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "piano-bench",
+			"name": "piano bench",
+			"class": "chair",
+			"prompt": "a black lacquered piano bench",
+			"size_m": 0.75,
+			"size_range_m": [
+				0.6,
+				0.9
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "armchair",
+			"name": "armchair",
+			"class": "sofa",
+			"prompt": "a fabric armchair with thick cushions",
+			"size_m": 0.95,
+			"size_range_m": [
+				0.8,
+				1.05
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "loveseat",
+			"name": "loveseat",
+			"class": "sofa",
+			"prompt": "a two-seat grey fabric loveseat",
+			"size_m": 1.5,
+			"size_range_m": [
+				1.3,
+				1.7
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "ottoman",
+			"name": "ottoman",
+			"class": "sofa",
+			"prompt": "a square upholstered ottoman footstool",
+			"size_m": 0.6,
+			"size_range_m": [
+				0.45,
+				0.8
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "bean-bag-chair",
+			"name": "bean bag chair",
+			"class": "sofa",
+			"prompt": "a round fabric bean bag chair",
+			"size_m": 0.9,
+			"size_range_m": [
+				0.7,
+				1.1
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "coffee-table",
+			"name": "coffee table",
+			"class": "table",
+			"prompt": "a rectangular wooden coffee table",
+			"size_m": 1.1,
+			"size_range_m": [
+				0.9,
+				1.3
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "side-table",
+			"name": "side table",
+			"class": "table",
+			"prompt": "a small round wooden side table",
+			"size_m": 0.55,
+			"size_range_m": [
+				0.45,
+				0.65
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "dining-table",
+			"name": "dining table",
+			"class": "table",
+			"prompt": "a rectangular wooden dining table for six",
+			"size_m": 1.8,
+			"size_range_m": [
+				1.5,
+				2.1
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "folding-table",
+			"name": "folding table",
+			"class": "table",
+			"prompt": "a white plastic folding table with metal legs",
+			"size_m": 1.8,
+			"size_range_m": [
+				1.2,
+				1.85
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "writing-desk",
+			"name": "writing desk",
+			"class": "table",
+			"prompt": "a simple wooden writing desk with one drawer",
+			"size_m": 1.2,
+			"size_range_m": [
+				1,
+				1.5
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "nightstand",
+			"name": "nightstand",
+			"class": "cabinet",
+			"prompt": "a wooden nightstand with two drawers",
+			"size_m": 0.6,
+			"size_range_m": [
+				0.45,
+				0.7
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "bookshelf",
+			"name": "bookshelf",
+			"class": "cabinet",
+			"prompt": "a tall wooden bookshelf with five shelves",
+			"size_m": 1.8,
+			"size_range_m": [
+				1.5,
+				2
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "filing-cabinet",
+			"name": "filing cabinet",
+			"class": "cabinet",
+			"prompt": "a grey steel filing cabinet with four drawers",
+			"size_m": 1.3,
+			"size_range_m": [
+				0.7,
+				1.35
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "chest-of-drawers",
+			"name": "chest of drawers",
+			"class": "cabinet",
+			"prompt": "a wooden chest of drawers with brass knobs",
+			"size_m": 1.1,
+			"size_range_m": [
+				0.9,
+				1.3
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "wardrobe",
+			"name": "wardrobe",
+			"class": "cabinet",
+			"prompt": "a tall wooden wardrobe with two doors",
+			"size_m": 2,
+			"size_range_m": [
+				1.8,
+				2.1
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "tv-stand",
+			"name": "tv stand",
+			"class": "cabinet",
+			"prompt": "a low wooden tv stand with open shelves",
+			"size_m": 1.5,
+			"size_range_m": [
+				1.2,
+				1.8
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "shoe-rack",
+			"name": "shoe rack",
+			"class": "cabinet",
+			"prompt": "a three-tier bamboo shoe rack",
+			"size_m": 0.8,
+			"size_range_m": [
+				0.6,
+				1
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "storage-cube",
+			"name": "storage cube",
+			"class": "box",
+			"prompt": "a fabric storage cube with handles",
+			"size_m": 0.33,
+			"size_range_m": [
+				0.3,
+				0.38
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 40
+		},
+		{
+			"id": "toolbox",
+			"name": "toolbox",
+			"class": "box",
+			"prompt": "a red metal toolbox with a carry handle",
+			"size_m": 0.5,
+			"size_range_m": [
+				0.4,
+				0.6
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "tackle-box",
+			"name": "tackle box",
+			"class": "box",
+			"prompt": "a green plastic tackle box with a latch",
+			"size_m": 0.38,
+			"size_range_m": [
+				0.3,
+				0.45
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "cardboard-box",
+			"name": "cardboard box",
+			"class": "box",
+			"prompt": "a closed brown cardboard shipping box with tape",
+			"size_m": 0.4,
+			"size_range_m": [
+				0.3,
+				0.6
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 50
+		},
+		{
+			"id": "wooden-crate",
+			"name": "wooden crate",
+			"class": "box",
+			"prompt": "a slatted wooden crate",
+			"size_m": 0.6,
+			"size_range_m": [
+				0.4,
+				0.8
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "plastic-storage-bin",
+			"name": "plastic storage bin",
+			"class": "box",
+			"prompt": "a clear plastic storage bin with a lid",
+			"size_m": 0.6,
+			"size_range_m": [
+				0.45,
+				0.7
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 80
+		},
+		{
+			"id": "shoebox",
+			"name": "shoebox",
+			"class": "box",
+			"prompt": "a plain white cardboard shoebox",
+			"size_m": 0.33,
+			"size_range_m": [
+				0.3,
+				0.36
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 60
+		},
+		{
+			"id": "jewelry-box",
+			"name": "jewelry box",
+			"class": "box",
+			"prompt": "a small wooden jewelry box with a hinged lid",
+			"size_m": 0.2,
+			"size_range_m": [
+				0.12,
+				0.28
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "lunch-box",
+			"name": "lunch box",
+			"class": "box",
+			"prompt": "a blue plastic lunch box with a clip lid",
+			"size_m": 0.25,
+			"size_range_m": [
+				0.2,
+				0.3
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "tissue-box",
+			"name": "tissue box",
+			"class": "box",
+			"prompt": "a plain rectangular tissue box with a tissue sticking out",
+			"size_m": 0.24,
+			"size_range_m": [
+				0.22,
+				0.26
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 60
+		},
+		{
+			"id": "cash-box",
+			"name": "cash box",
+			"class": "box",
+			"prompt": "a grey metal cash box with a handle",
+			"size_m": 0.3,
+			"size_range_m": [
+				0.25,
+				0.35
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "mailbox",
+			"name": "mailbox",
+			"class": "box",
+			"prompt": "a black metal mailbox with a curved top",
+			"size_m": 0.48,
+			"size_range_m": [
+				0.4,
+				0.55
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "first-aid-kit",
+			"name": "first aid kit",
+			"class": "box",
+			"prompt": "a white plastic first aid kit case with a red cross",
+			"size_m": 0.3,
+			"size_range_m": [
+				0.2,
+				0.35
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "bread-box",
+			"name": "bread box",
+			"class": "box",
+			"prompt": "a wooden bread box with a roll top",
+			"size_m": 0.4,
+			"size_range_m": [
+				0.35,
+				0.45
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "recipe-box",
+			"name": "recipe box",
+			"class": "box",
+			"prompt": "a small wooden recipe card box",
+			"size_m": 0.16,
+			"size_range_m": [
+				0.13,
+				0.2
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "desk-lamp",
+			"name": "desk lamp",
+			"class": "lamp",
+			"prompt": "an adjustable metal desk lamp",
+			"size_m": 0.45,
+			"size_range_m": [
+				0.35,
+				0.6
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "floor-lamp",
+			"name": "floor lamp",
+			"class": "lamp",
+			"prompt": "a tall floor lamp with a fabric shade",
+			"size_m": 1.6,
+			"size_range_m": [
+				1.4,
+				1.8
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "table-lamp",
+			"name": "table lamp",
+			"class": "lamp",
+			"prompt": "a ceramic table lamp with a white shade",
+			"size_m": 0.55,
+			"size_range_m": [
+				0.4,
+				0.7
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "lantern",
+			"name": "lantern",
+			"class": "lamp",
+			"prompt": "a metal camping lantern with a glass globe",
+			"size_m": 0.3,
+			"size_range_m": [
+				0.2,
+				0.4
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "flashlight",
+			"name": "flashlight",
+			"class": "lamp",
+			"prompt": "a black aluminium flashlight",
+			"size_m": 0.2,
+			"size_range_m": [
+				0.12,
+				0.3
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "candle-holder",
+			"name": "candle holder",
+			"class": "lamp",
+			"prompt": "a brass candle holder with a white candle",
+			"size_m": 0.2,
+			"size_range_m": [
+				0.1,
+				0.3
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "oil-lamp",
+			"name": "oil lamp",
+			"class": "lamp",
+			"prompt": "a glass oil lamp with a brass base",
+			"size_m": 0.3,
+			"size_range_m": [
+				0.2,
+				0.4
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "lava-lamp",
+			"name": "lava lamp",
+			"class": "lamp",
+			"prompt": "a lava lamp with a silver base",
+			"size_m": 0.4,
+			"size_range_m": [
+				0.35,
+				0.45
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "pendant-light",
+			"name": "pendant light",
+			"class": "lamp",
+			"prompt": "a metal dome pendant light fixture",
+			"size_m": 0.35,
+			"size_range_m": [
+				0.25,
+				0.5
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "flower-vase",
+			"name": "flower vase",
+			"class": "vase",
+			"prompt": "a tall white ceramic flower vase",
+			"size_m": 0.3,
+			"size_range_m": [
+				0.2,
+				0.4
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "glass-vase",
+			"name": "glass vase",
+			"class": "vase",
+			"prompt": "a clear glass cylinder vase",
+			"size_m": 0.25,
+			"size_range_m": [
+				0.2,
+				0.35
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "urn",
+			"name": "urn",
+			"class": "vase",
+			"prompt": "a large terracotta urn with handles",
+			"size_m": 0.45,
+			"size_range_m": [
+				0.3,
+				0.6
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "jug",
+			"name": "jug",
+			"class": "vase",
+			"prompt": "a ceramic water jug with a handle",
+			"size_m": 0.28,
+			"size_range_m": [
+				0.2,
+				0.35
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "watering-can",
+			"name": "watering can",
+			"class": "vase",
+			"prompt": "a galvanised metal watering can",
+			"size_m": 0.45,
+			"size_range_m": [
+				0.35,
+				0.55
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "coffee-mug",
+			"name": "coffee mug",
+			"class": "cup",
+			"prompt": "a plain ceramic coffee mug",
+			"size_m": 0.12,
+			"size_range_m": [
+				0.09,
+				0.13
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "teacup",
+			"name": "teacup",
+			"class": "cup",
+			"prompt": "a porcelain teacup on a saucer",
+			"size_m": 0.1,
+			"size_range_m": [
+				0.08,
+				0.12
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "wine-glass",
+			"name": "wine glass",
+			"class": "cup",
+			"prompt": "a clear stemmed wine glass",
+			"size_m": 0.21,
+			"size_range_m": [
+				0.18,
+				0.24
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "drinking-glass",
+			"name": "drinking glass",
+			"class": "cup",
+			"prompt": "a clear glass tumbler",
+			"size_m": 0.14,
+			"size_range_m": [
+				0.1,
+				0.16
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "travel-mug",
+			"name": "travel mug",
+			"class": "cup",
+			"prompt": "a stainless steel travel mug with a lid",
+			"size_m": 0.2,
+			"size_range_m": [
+				0.17,
+				0.23
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "beer-stein",
+			"name": "beer stein",
+			"class": "cup",
+			"prompt": "a ceramic beer stein with a hinged pewter lid",
+			"size_m": 0.2,
+			"size_range_m": [
+				0.15,
+				0.25
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "espresso-cup",
+			"name": "espresso cup",
+			"class": "cup",
+			"prompt": "a small white espresso cup",
+			"size_m": 0.07,
+			"size_range_m": [
+				0.06,
+				0.08
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "measuring-cup",
+			"name": "measuring cup",
+			"class": "cup",
+			"prompt": "a glass measuring cup with a spout",
+			"size_m": 0.15,
+			"size_range_m": [
+				0.12,
+				0.2
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "paper-cup",
+			"name": "paper cup",
+			"class": "cup",
+			"prompt": "a plain white paper coffee cup with a lid",
+			"size_m": 0.12,
+			"size_range_m": [
+				0.09,
+				0.15
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "sippy-cup",
+			"name": "sippy cup",
+			"class": "cup",
+			"prompt": "a plastic toddler sippy cup with two handles",
+			"size_m": 0.17,
+			"size_range_m": [
+				0.15,
+				0.2
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "water-bottle",
+			"name": "water bottle",
+			"class": "bottle",
+			"prompt": "a stainless steel water bottle with a screw cap",
+			"size_m": 0.25,
+			"size_range_m": [
+				0.2,
+				0.3
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "wine-bottle",
+			"name": "wine bottle",
+			"class": "bottle",
+			"prompt": "an unlabeled dark green glass wine bottle with a cork",
+			"size_m": 0.3,
+			"size_range_m": [
+				0.29,
+				0.32
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "milk-bottle",
+			"name": "milk bottle",
+			"class": "bottle",
+			"prompt": "a glass milk bottle filled with milk",
+			"size_m": 0.24,
+			"size_range_m": [
+				0.2,
+				0.27
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "spray-bottle",
+			"name": "spray bottle",
+			"class": "bottle",
+			"prompt": "a plain white plastic spray bottle with a trigger",
+			"size_m": 0.25,
+			"size_range_m": [
+				0.2,
+				0.3
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "shampoo-bottle",
+			"name": "shampoo bottle",
+			"class": "bottle",
+			"prompt": "a plain unlabeled plastic shampoo bottle",
+			"size_m": 0.22,
+			"size_range_m": [
+				0.18,
+				0.25
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "olive-oil-bottle",
+			"name": "olive oil bottle",
+			"class": "bottle",
+			"prompt": "an unlabeled glass olive oil bottle with a pour spout",
+			"size_m": 0.28,
+			"size_range_m": [
+				0.24,
+				0.32
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "thermos",
+			"name": "thermos",
+			"class": "bottle",
+			"prompt": "a green insulated thermos flask",
+			"size_m": 0.3,
+			"size_range_m": [
+				0.25,
+				0.35
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "baby-bottle",
+			"name": "baby bottle",
+			"class": "bottle",
+			"prompt": "a plastic baby bottle with a silicone nipple",
+			"size_m": 0.18,
+			"size_range_m": [
+				0.15,
+				0.2
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "soap-dispenser",
+			"name": "soap dispenser",
+			"class": "bottle",
+			"prompt": "a ceramic hand soap dispenser with a pump",
+			"size_m": 0.18,
+			"size_range_m": [
+				0.15,
+				0.22
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "perfume-bottle",
+			"name": "perfume bottle",
+			"class": "bottle",
+			"prompt": "a faceted glass perfume bottle with an atomiser",
+			"size_m": 0.12,
+			"size_range_m": [
+				0.08,
+				0.15
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "ketchup-bottle",
+			"name": "ketchup bottle",
+			"class": "bottle",
+			"prompt": "a plain red plastic squeeze bottle",
+			"size_m": 0.2,
+			"size_range_m": [
+				0.18,
+				0.23
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "mason-jar",
+			"name": "mason jar",
+			"class": "bottle",
+			"prompt": "a glass mason jar with a metal lid",
+			"size_m": 0.14,
+			"size_range_m": [
+				0.12,
+				0.18
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "salt-shaker",
+			"name": "salt shaker",
+			"class": "bottle",
+			"prompt": "a glass salt shaker with a metal top",
+			"size_m": 0.1,
+			"size_range_m": [
+				0.07,
+				0.12
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "pepper-mill",
+			"name": "pepper mill",
+			"class": "bottle",
+			"prompt": "a wooden pepper mill",
+			"size_m": 0.22,
+			"size_range_m": [
+				0.15,
+				0.3
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "honey-jar",
+			"name": "honey jar",
+			"class": "bottle",
+			"prompt": "a glass honey jar with a wooden dipper",
+			"size_m": 0.12,
+			"size_range_m": [
+				0.1,
+				0.14
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "cereal-bowl",
+			"name": "cereal bowl",
+			"class": "bowl",
+			"prompt": "a plain ceramic cereal bowl",
+			"size_m": 0.16,
+			"size_range_m": [
+				0.14,
+				0.18
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "mixing-bowl",
+			"name": "mixing bowl",
+			"class": "bowl",
+			"prompt": "a stainless steel mixing bowl",
+			"size_m": 0.28,
+			"size_range_m": [
+				0.22,
+				0.33
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "salad-bowl",
+			"name": "salad bowl",
+			"class": "bowl",
+			"prompt": "a wooden salad bowl",
+			"size_m": 0.28,
+			"size_range_m": [
+				0.25,
+				0.32
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "pet-food-bowl",
+			"name": "pet food bowl",
+			"class": "bowl",
+			"prompt": "a stainless steel pet food bowl with a rubber base",
+			"size_m": 0.2,
+			"size_range_m": [
+				0.15,
+				0.25
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "fruit-bowl",
+			"name": "fruit bowl",
+			"class": "bowl",
+			"prompt": "a woven wicker fruit bowl",
+			"size_m": 0.3,
+			"size_range_m": [
+				0.25,
+				0.35
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "soup-bowl",
+			"name": "soup bowl",
+			"class": "bowl",
+			"prompt": "a ceramic soup bowl with a wide rim",
+			"size_m": 0.15,
+			"size_range_m": [
+				0.13,
+				0.18
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "dinner-plate",
+			"name": "dinner plate",
+			"class": "bowl",
+			"prompt": "a round white ceramic dinner plate",
+			"size_m": 0.27,
+			"size_range_m": [
+				0.25,
+				0.29
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "serving-platter",
+			"name": "serving platter",
+			"class": "bowl",
+			"prompt": "an oval ceramic serving platter",
+			"size_m": 0.4,
+			"size_range_m": [
+				0.35,
+				0.45
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "colander",
+			"name": "colander",
+			"class": "bowl",
+			"prompt": "a metal colander with two handles",
+			"size_m": 0.3,
+			"size_range_m": [
+				0.25,
+				0.35
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "mortar-and-pestle",
+			"name": "mortar and pestle",
+			"class": "bowl",
+			"prompt": "a granite mortar and pestle",
+			"size_m": 0.15,
+			"size_range_m": [
+				0.12,
+				0.2
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "cooking-pot",
+			"name": "cooking pot",
+			"class": "pot",
+			"prompt": "a stainless steel cooking pot with a lid",
+			"size_m": 0.35,
+			"size_range_m": [
+				0.3,
+				0.4
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "frying-pan",
+			"name": "frying pan",
+			"class": "pot",
+			"prompt": "a black cast iron frying pan with a handle",
+			"size_m": 0.48,
+			"size_range_m": [
+				0.4,
+				0.55
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "saucepan",
+			"name": "saucepan",
+			"class": "pot",
+			"prompt": "a stainless steel saucepan with a long handle",
+			"size_m": 0.38,
+			"size_range_m": [
+				0.32,
+				0.42
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "tea-kettle",
+			"name": "tea kettle",
+			"class": "pot",
+			"prompt": "a stainless steel stovetop tea kettle",
+			"size_m": 0.25,
+			"size_range_m": [
+				0.2,
+				0.3
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "teapot",
+			"name": "teapot",
+			"class": "pot",
+			"prompt": "a ceramic teapot with a curved spout",
+			"size_m": 0.22,
+			"size_range_m": [
+				0.18,
+				0.28
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "dutch-oven",
+			"name": "dutch oven",
+			"class": "pot",
+			"prompt": "an enamelled cast iron dutch oven with a lid",
+			"size_m": 0.32,
+			"size_range_m": [
+				0.28,
+				0.36
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "wok",
+			"name": "wok",
+			"class": "pot",
+			"prompt": "a carbon steel wok with a wooden handle",
+			"size_m": 0.5,
+			"size_range_m": [
+				0.4,
+				0.55
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "flower-pot",
+			"name": "flower pot",
+			"class": "pot",
+			"prompt": "a terracotta flower pot",
+			"size_m": 0.2,
+			"size_range_m": [
+				0.12,
+				0.3
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "coffee-pot",
+			"name": "coffee pot",
+			"class": "pot",
+			"prompt": "a glass coffee carafe with a black handle",
+			"size_m": 0.25,
+			"size_range_m": [
+				0.2,
+				0.3
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "bucket",
+			"name": "bucket",
+			"class": "pot",
+			"prompt": "a galvanised metal bucket with a wire handle",
+			"size_m": 0.3,
+			"size_range_m": [
+				0.25,
+				0.35
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "trash-can",
+			"name": "trash can",
+			"class": "pot",
+			"prompt": "a stainless steel pedal trash can",
+			"size_m": 0.6,
+			"size_range_m": [
+				0.4,
+				0.75
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "roasting-pan",
+			"name": "roasting pan",
+			"class": "pot",
+			"prompt": "a metal roasting pan with handles",
+			"size_m": 0.42,
+			"size_range_m": [
+				0.35,
+				0.48
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "pressure-cooker",
+			"name": "pressure cooker",
+			"class": "pot",
+			"prompt": "a stainless steel pressure cooker",
+			"size_m": 0.4,
+			"size_range_m": [
+				0.32,
+				0.45
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "wine-barrel",
+			"name": "wine barrel",
+			"class": "barrel",
+			"prompt": "an oak wine barrel with metal hoops",
+			"size_m": 0.95,
+			"size_range_m": [
+				0.85,
+				1
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "rain-barrel",
+			"name": "rain barrel",
+			"class": "barrel",
+			"prompt": "a plastic rain barrel with a spigot",
+			"size_m": 0.9,
+			"size_range_m": [
+				0.8,
+				1.1
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "oil-drum",
+			"name": "oil drum",
+			"class": "barrel",
+			"prompt": "a blue steel oil drum",
+			"size_m": 0.88,
+			"size_range_m": [
+				0.85,
+				0.9
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 200
+		},
+		{
+			"id": "keg",
+			"name": "keg",
+			"class": "barrel",
+			"prompt": "a stainless steel beverage keg",
+			"size_m": 0.59,
+			"size_range_m": [
+				0.55,
+				0.62
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 250
+		},
+		{
+			"id": "planter-barrel",
+			"name": "planter barrel",
+			"class": "barrel",
+			"prompt": "a half wooden barrel planter",
+			"size_m": 0.45,
+			"size_range_m": [
+				0.35,
+				0.6
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "backpack",
+			"name": "backpack",
+			"class": "bag",
+			"prompt": "a plain navy blue backpack",
+			"size_m": 0.48,
+			"size_range_m": [
+				0.4,
+				0.55
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "duffel-bag",
+			"name": "duffel bag",
+			"class": "bag",
+			"prompt": "a black canvas duffel bag",
+			"size_m": 0.6,
+			"size_range_m": [
+				0.5,
+				0.75
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "tote-bag",
+			"name": "tote bag",
+			"class": "bag",
+			"prompt": "a plain canvas tote bag",
+			"size_m": 0.42,
+			"size_range_m": [
+				0.38,
+				0.5
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "handbag",
+			"name": "handbag",
+			"class": "bag",
+			"prompt": "a plain brown leather handbag",
+			"size_m": 0.32,
+			"size_range_m": [
+				0.25,
+				0.4
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "suitcase",
+			"name": "suitcase",
+			"class": "bag",
+			"prompt": "a hard-shell grey suitcase with wheels",
+			"size_m": 0.7,
+			"size_range_m": [
+				0.55,
+				0.8
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "briefcase",
+			"name": "briefcase",
+			"class": "bag",
+			"prompt": "a brown leather briefcase",
+			"size_m": 0.45,
+			"size_range_m": [
+				0.4,
+				0.48
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "grocery-bag",
+			"name": "grocery bag",
+			"class": "bag",
+			"prompt": "a brown paper grocery bag",
+			"size_m": 0.4,
+			"size_range_m": [
+				0.35,
+				0.45
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 30
+		},
+		{
+			"id": "laundry-basket",
+			"name": "laundry basket",
+			"class": "bag",
+			"prompt": "a white plastic laundry basket",
+			"size_m": 0.6,
+			"size_range_m": [
+				0.45,
+				0.65
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 60
+		},
+		{
+			"id": "picnic-basket",
+			"name": "picnic basket",
+			"class": "bag",
+			"prompt": "a wicker picnic basket with a lid",
+			"size_m": 0.45,
+			"size_range_m": [
+				0.4,
+				0.5
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 80
+		},
+		{
+			"id": "wallet",
+			"name": "wallet",
+			"class": "bag",
+			"prompt": "a plain brown leather bifold wallet",
+			"size_m": 0.11,
+			"size_range_m": [
+				0.1,
+				0.12
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "cosmetic-bag",
+			"name": "cosmetic bag",
+			"class": "bag",
+			"prompt": "a small zippered cosmetic bag",
+			"size_m": 0.22,
+			"size_range_m": [
+				0.18,
+				0.26
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "sleeping-bag",
+			"name": "sleeping bag",
+			"class": "bag",
+			"prompt": "a rolled up green sleeping bag in a stuff sack",
+			"size_m": 0.45,
+			"size_range_m": [
+				0.35,
+				0.55
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 150
+		},
+		{
+			"id": "over-ear-headphones",
+			"name": "over-ear headphones",
+			"class": "headphones",
+			"prompt": "plain black over-ear headphones",
+			"size_m": 0.2,
+			"size_range_m": [
+				0.17,
+				0.22
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "earbuds-case",
+			"name": "earbuds case",
+			"class": "headphones",
+			"prompt": "a small white wireless earbuds charging case",
+			"size_m": 0.06,
+			"size_range_m": [
+				0.05,
+				0.07
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "smartphone",
+			"name": "smartphone",
+			"class": "phone",
+			"prompt": "a plain black smartphone with a blank screen",
+			"size_m": 0.15,
+			"size_range_m": [
+				0.14,
+				0.17
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "landline-phone",
+			"name": "landline phone",
+			"class": "phone",
+			"prompt": "a beige corded desk telephone",
+			"size_m": 0.22,
+			"size_range_m": [
+				0.18,
+				0.25
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "rotary-phone",
+			"name": "rotary phone",
+			"class": "phone",
+			"prompt": "a vintage black rotary dial telephone",
+			"size_m": 0.23,
+			"size_range_m": [
+				0.2,
+				0.25
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "walkie-talkie",
+			"name": "walkie talkie",
+			"class": "phone",
+			"prompt": "a plain black walkie talkie with an antenna",
+			"size_m": 0.18,
+			"size_range_m": [
+				0.15,
+				0.22
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "laptop-computer",
+			"name": "laptop computer",
+			"class": "laptop",
+			"prompt": "an open plain silver laptop computer",
+			"size_m": 0.34,
+			"size_range_m": [
+				0.3,
+				0.38
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "tablet-computer",
+			"name": "tablet computer",
+			"class": "laptop",
+			"prompt": "a plain black tablet computer",
+			"size_m": 0.25,
+			"size_range_m": [
+				0.2,
+				0.28
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "computer-monitor",
+			"name": "computer monitor",
+			"class": "monitor",
+			"prompt": "a plain black flat computer monitor on a stand",
+			"size_m": 0.6,
+			"size_range_m": [
+				0.5,
+				0.7
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "television",
+			"name": "television",
+			"class": "monitor",
+			"prompt": "a plain black flat screen television on a stand",
+			"size_m": 1.2,
+			"size_range_m": [
+				0.8,
+				1.45
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "crt-television",
+			"name": "crt television",
+			"class": "monitor",
+			"prompt": "a vintage boxy crt television",
+			"size_m": 0.55,
+			"size_range_m": [
+				0.45,
+				0.65
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "computer-keyboard",
+			"name": "computer keyboard",
+			"class": "keyboard",
+			"prompt": "a plain black computer keyboard",
+			"size_m": 0.44,
+			"size_range_m": [
+				0.35,
+				0.46
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "computer-mouse",
+			"name": "computer mouse",
+			"class": "keyboard",
+			"prompt": "a plain grey computer mouse",
+			"size_m": 0.12,
+			"size_range_m": [
+				0.1,
+				0.13
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "calculator",
+			"name": "calculator",
+			"class": "keyboard",
+			"prompt": "a plain grey desktop calculator",
+			"size_m": 0.16,
+			"size_range_m": [
+				0.13,
+				0.2
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "typewriter",
+			"name": "typewriter",
+			"class": "keyboard",
+			"prompt": "a vintage manual typewriter",
+			"size_m": 0.45,
+			"size_range_m": [
+				0.35,
+				0.5
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "digital-camera",
+			"name": "digital camera",
+			"class": "camera",
+			"prompt": "a plain black compact digital camera",
+			"size_m": 0.13,
+			"size_range_m": [
+				0.1,
+				0.15
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "film-camera",
+			"name": "film camera",
+			"class": "camera",
+			"prompt": "a vintage silver film camera",
+			"size_m": 0.14,
+			"size_range_m": [
+				0.12,
+				0.16
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "camcorder",
+			"name": "camcorder",
+			"class": "camera",
+			"prompt": "a plain black handheld camcorder",
+			"size_m": 0.2,
+			"size_range_m": [
+				0.12,
+				0.25
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "binoculars",
+			"name": "binoculars",
+			"class": "camera",
+			"prompt": "a pair of black binoculars",
+			"size_m": 0.17,
+			"size_range_m": [
+				0.12,
+				0.2
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "security-camera",
+			"name": "security camera",
+			"class": "camera",
+			"prompt": "a white dome security camera",
+			"size_m": 0.2,
+			"size_range_m": [
+				0.15,
+				0.25
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "bluetooth-speaker",
+			"name": "bluetooth speaker",
+			"class": "speaker",
+			"prompt": "a plain grey cylindrical portable speaker",
+			"size_m": 0.18,
+			"size_range_m": [
+				0.12,
+				0.22
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "bookshelf-speaker",
+			"name": "bookshelf speaker",
+			"class": "speaker",
+			"prompt": "a wooden bookshelf loudspeaker",
+			"size_m": 0.3,
+			"size_range_m": [
+				0.25,
+				0.35
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "radio",
+			"name": "radio",
+			"class": "speaker",
+			"prompt": "a vintage wooden table radio",
+			"size_m": 0.3,
+			"size_range_m": [
+				0.2,
+				0.35
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "alarm-clock",
+			"name": "alarm clock",
+			"class": "speaker",
+			"prompt": "a round metal twin-bell alarm clock",
+			"size_m": 0.12,
+			"size_range_m": [
+				0.08,
+				0.16
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "smart-speaker",
+			"name": "smart speaker",
+			"class": "speaker",
+			"prompt": "a plain fabric-covered cylindrical smart speaker",
+			"size_m": 0.15,
+			"size_range_m": [
+				0.1,
+				0.2
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "megaphone",
+			"name": "megaphone",
+			"class": "speaker",
+			"prompt": "a white handheld megaphone",
+			"size_m": 0.35,
+			"size_range_m": [
+				0.3,
+				0.4
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "gamepad",
+			"name": "gamepad",
+			"class": "game controller",
+			"prompt": "a plain black wireless gamepad",
+			"size_m": 0.16,
+			"size_range_m": [
+				0.15,
+				0.17
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "joystick",
+			"name": "joystick",
+			"class": "game controller",
+			"prompt": "a plain black arcade joystick on a base",
+			"size_m": 0.2,
+			"size_range_m": [
+				0.15,
+				0.25
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "tv-remote",
+			"name": "tv remote",
+			"class": "game controller",
+			"prompt": "a plain black tv remote control",
+			"size_m": 0.18,
+			"size_range_m": [
+				0.15,
+				0.22
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "microwave-oven",
+			"name": "microwave oven",
+			"class": "device",
+			"prompt": "a plain white microwave oven",
+			"size_m": 0.5,
+			"size_range_m": [
+				0.45,
+				0.55
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "toaster",
+			"name": "toaster",
+			"class": "device",
+			"prompt": "a stainless steel two-slice toaster",
+			"size_m": 0.3,
+			"size_range_m": [
+				0.25,
+				0.35
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "blender",
+			"name": "blender",
+			"class": "device",
+			"prompt": "a countertop blender with a glass jar",
+			"size_m": 0.4,
+			"size_range_m": [
+				0.35,
+				0.45
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "coffee-maker",
+			"name": "coffee maker",
+			"class": "device",
+			"prompt": "a black drip coffee maker with a glass carafe",
+			"size_m": 0.35,
+			"size_range_m": [
+				0.3,
+				0.4
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "electric-kettle",
+			"name": "electric kettle",
+			"class": "device",
+			"prompt": "a stainless steel electric kettle on a base",
+			"size_m": 0.25,
+			"size_range_m": [
+				0.22,
+				0.28
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "stand-mixer",
+			"name": "stand mixer",
+			"class": "device",
+			"prompt": "a plain red stand mixer with a steel bowl",
+			"size_m": 0.36,
+			"size_range_m": [
+				0.32,
+				0.4
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "hair-dryer",
+			"name": "hair dryer",
+			"class": "device",
+			"prompt": "a plain black hair dryer",
+			"size_m": 0.25,
+			"size_range_m": [
+				0.2,
+				0.3
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "desk-fan",
+			"name": "desk fan",
+			"class": "device",
+			"prompt": "a white oscillating desk fan",
+			"size_m": 0.4,
+			"size_range_m": [
+				0.3,
+				0.45
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "space-heater",
+			"name": "space heater",
+			"class": "device",
+			"prompt": "a small oil-filled radiator space heater",
+			"size_m": 0.45,
+			"size_range_m": [
+				0.3,
+				0.6
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "vacuum-cleaner",
+			"name": "vacuum cleaner",
+			"class": "device",
+			"prompt": "an upright vacuum cleaner",
+			"size_m": 1.1,
+			"size_range_m": [
+				0.9,
+				1.2
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "sewing-machine",
+			"name": "sewing machine",
+			"class": "device",
+			"prompt": "a white sewing machine",
+			"size_m": 0.42,
+			"size_range_m": [
+				0.38,
+				0.48
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "clothes-iron",
+			"name": "clothes iron",
+			"class": "device",
+			"prompt": "a plain steam clothes iron",
+			"size_m": 0.28,
+			"size_range_m": [
+				0.25,
+				0.3
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "printer",
+			"name": "printer",
+			"class": "device",
+			"prompt": "a plain grey desktop printer",
+			"size_m": 0.45,
+			"size_range_m": [
+				0.4,
+				0.5
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "router",
+			"name": "router",
+			"class": "device",
+			"prompt": "a plain black wifi router with antennas",
+			"size_m": 0.25,
+			"size_range_m": [
+				0.2,
+				0.3
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "power-strip",
+			"name": "power strip",
+			"class": "device",
+			"prompt": "a white power strip with six outlets",
+			"size_m": 0.3,
+			"size_range_m": [
+				0.25,
+				0.4
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "air-purifier",
+			"name": "air purifier",
+			"class": "device",
+			"prompt": "a white tower air purifier",
+			"size_m": 0.6,
+			"size_range_m": [
+				0.4,
+				0.7
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "humidifier",
+			"name": "humidifier",
+			"class": "device",
+			"prompt": "a white ultrasonic humidifier",
+			"size_m": 0.3,
+			"size_range_m": [
+				0.25,
+				0.35
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "smoke-detector",
+			"name": "smoke detector",
+			"class": "device",
+			"prompt": "a round white smoke detector",
+			"size_m": 0.14,
+			"size_range_m": [
+				0.12,
+				0.15
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "kitchen-scale",
+			"name": "kitchen scale",
+			"class": "device",
+			"prompt": "a flat digital kitchen scale",
+			"size_m": 0.2,
+			"size_range_m": [
+				0.18,
+				0.23
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "bathroom-scale",
+			"name": "bathroom scale",
+			"class": "device",
+			"prompt": "a glass digital bathroom scale",
+			"size_m": 0.32,
+			"size_range_m": [
+				0.3,
+				0.34
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "electric-toothbrush",
+			"name": "electric toothbrush",
+			"class": "device",
+			"prompt": "a white electric toothbrush on its charger",
+			"size_m": 0.24,
+			"size_range_m": [
+				0.22,
+				0.26
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "wall-clock",
+			"name": "wall clock",
+			"class": "device",
+			"prompt": "a round wall clock with a white face",
+			"size_m": 0.3,
+			"size_range_m": [
+				0.25,
+				0.35
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "sneaker",
+			"name": "sneaker",
+			"class": "shoe",
+			"prompt": "a plain white canvas sneaker",
+			"size_m": 0.29,
+			"size_range_m": [
+				0.25,
+				0.31
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "leather-boot",
+			"name": "leather boot",
+			"class": "shoe",
+			"prompt": "a brown leather ankle boot",
+			"size_m": 0.3,
+			"size_range_m": [
+				0.27,
+				0.33
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "rain-boot",
+			"name": "rain boot",
+			"class": "shoe",
+			"prompt": "a yellow rubber rain boot",
+			"size_m": 0.38,
+			"size_range_m": [
+				0.33,
+				0.42
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "slipper",
+			"name": "slipper",
+			"class": "shoe",
+			"prompt": "a grey fleece house slipper",
+			"size_m": 0.28,
+			"size_range_m": [
+				0.25,
+				0.3
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "sandal",
+			"name": "sandal",
+			"class": "shoe",
+			"prompt": "a brown leather sandal",
+			"size_m": 0.27,
+			"size_range_m": [
+				0.24,
+				0.3
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "high-heel-shoe",
+			"name": "high heel shoe",
+			"class": "shoe",
+			"prompt": "a black high heel shoe",
+			"size_m": 0.25,
+			"size_range_m": [
+				0.22,
+				0.27
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "bicycle-helmet",
+			"name": "bicycle helmet",
+			"class": "helmet",
+			"prompt": "a plain white bicycle helmet",
+			"size_m": 0.28,
+			"size_range_m": [
+				0.26,
+				0.3
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "hard-hat",
+			"name": "hard hat",
+			"class": "helmet",
+			"prompt": "a yellow construction hard hat",
+			"size_m": 0.3,
+			"size_range_m": [
+				0.28,
+				0.32
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "motorcycle-helmet",
+			"name": "motorcycle helmet",
+			"class": "helmet",
+			"prompt": "a plain black full-face motorcycle helmet",
+			"size_m": 0.32,
+			"size_range_m": [
+				0.3,
+				0.34
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "baseball-cap",
+			"name": "baseball cap",
+			"class": "hat",
+			"prompt": "a plain navy baseball cap",
+			"size_m": 0.28,
+			"size_range_m": [
+				0.25,
+				0.3
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "fedora",
+			"name": "fedora",
+			"class": "hat",
+			"prompt": "a grey felt fedora hat",
+			"size_m": 0.32,
+			"size_range_m": [
+				0.3,
+				0.35
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "straw-sun-hat",
+			"name": "straw sun hat",
+			"class": "hat",
+			"prompt": "a wide-brim straw sun hat",
+			"size_m": 0.42,
+			"size_range_m": [
+				0.35,
+				0.5
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "beanie",
+			"name": "beanie",
+			"class": "hat",
+			"prompt": "a knitted wool beanie",
+			"size_m": 0.25,
+			"size_range_m": [
+				0.22,
+				0.28
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "cowboy-hat",
+			"name": "cowboy hat",
+			"class": "hat",
+			"prompt": "a brown leather cowboy hat",
+			"size_m": 0.38,
+			"size_range_m": [
+				0.35,
+				0.42
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "sunglasses",
+			"name": "sunglasses",
+			"class": "glasses",
+			"prompt": "a pair of black sunglasses",
+			"size_m": 0.14,
+			"size_range_m": [
+				0.13,
+				0.15
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "reading-glasses",
+			"name": "reading glasses",
+			"class": "glasses",
+			"prompt": "a pair of thin metal reading glasses",
+			"size_m": 0.14,
+			"size_range_m": [
+				0.13,
+				0.15
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "safety-goggles",
+			"name": "safety goggles",
+			"class": "glasses",
+			"prompt": "clear plastic safety goggles",
+			"size_m": 0.17,
+			"size_range_m": [
+				0.15,
+				0.19
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "ski-goggles",
+			"name": "ski goggles",
+			"class": "glasses",
+			"prompt": "ski goggles with a mirrored lens",
+			"size_m": 0.19,
+			"size_range_m": [
+				0.17,
+				0.2
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "wristwatch",
+			"name": "wristwatch",
+			"class": "jewelry",
+			"prompt": "a plain silver analog wristwatch with a leather strap",
+			"size_m": 0.24,
+			"size_range_m": [
+				0.2,
+				0.26
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "ring",
+			"name": "ring",
+			"class": "jewelry",
+			"prompt": "a plain gold ring",
+			"size_m": 0.022,
+			"size_range_m": [
+				0.018,
+				0.025
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "necklace",
+			"name": "necklace",
+			"class": "jewelry",
+			"prompt": "a silver chain necklace with a round pendant",
+			"size_m": 0.2,
+			"size_range_m": [
+				0.15,
+				0.25
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "bracelet",
+			"name": "bracelet",
+			"class": "jewelry",
+			"prompt": "a silver bangle bracelet",
+			"size_m": 0.075,
+			"size_range_m": [
+				0.065,
+				0.08
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "pocket-watch",
+			"name": "pocket watch",
+			"class": "jewelry",
+			"prompt": "a brass pocket watch with a chain",
+			"size_m": 0.05,
+			"size_range_m": [
+				0.045,
+				0.06
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "t-shirt",
+			"name": "t-shirt",
+			"class": "garment",
+			"prompt": "a plain white t-shirt laid flat",
+			"size_m": 0.72,
+			"size_range_m": [
+				0.65,
+				0.8
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "hoodie",
+			"name": "hoodie",
+			"class": "garment",
+			"prompt": "a plain grey hoodie laid flat",
+			"size_m": 0.72,
+			"size_range_m": [
+				0.65,
+				0.8
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "jeans",
+			"name": "jeans",
+			"class": "garment",
+			"prompt": "a pair of plain blue jeans laid flat",
+			"size_m": 1.05,
+			"size_range_m": [
+				0.95,
+				1.1
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "winter-coat",
+			"name": "winter coat",
+			"class": "garment",
+			"prompt": "a plain black winter coat on a hanger",
+			"size_m": 0.9,
+			"size_range_m": [
+				0.8,
+				1
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "scarf",
+			"name": "scarf",
+			"class": "garment",
+			"prompt": "a striped knitted wool scarf",
+			"size_m": 1.6,
+			"size_range_m": [
+				1.4,
+				1.8
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "pair-of-gloves",
+			"name": "pair of gloves",
+			"class": "garment",
+			"prompt": "a pair of brown leather gloves",
+			"size_m": 0.25,
+			"size_range_m": [
+				0.22,
+				0.28
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "apron",
+			"name": "apron",
+			"class": "garment",
+			"prompt": "a plain beige kitchen apron",
+			"size_m": 0.85,
+			"size_range_m": [
+				0.75,
+				0.95
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "claw-hammer",
+			"name": "claw hammer",
+			"class": "hammer",
+			"prompt": "a claw hammer with a wooden handle",
+			"size_m": 0.33,
+			"size_range_m": [
+				0.3,
+				0.35
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "mallet",
+			"name": "mallet",
+			"class": "hammer",
+			"prompt": "a wooden mallet",
+			"size_m": 0.3,
+			"size_range_m": [
+				0.25,
+				0.35
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "sledgehammer",
+			"name": "sledgehammer",
+			"class": "hammer",
+			"prompt": "a sledgehammer with a long wooden handle",
+			"size_m": 0.9,
+			"size_range_m": [
+				0.75,
+				0.95
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "screwdriver",
+			"name": "screwdriver",
+			"class": "tool",
+			"prompt": "a flathead screwdriver with a plastic handle",
+			"size_m": 0.2,
+			"size_range_m": [
+				0.15,
+				0.25
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "wrench",
+			"name": "wrench",
+			"class": "tool",
+			"prompt": "a steel adjustable wrench",
+			"size_m": 0.25,
+			"size_range_m": [
+				0.15,
+				0.3
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "pliers",
+			"name": "pliers",
+			"class": "tool",
+			"prompt": "a pair of pliers with red grips",
+			"size_m": 0.2,
+			"size_range_m": [
+				0.15,
+				0.25
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "handsaw",
+			"name": "handsaw",
+			"class": "tool",
+			"prompt": "a handsaw with a wooden handle",
+			"size_m": 0.6,
+			"size_range_m": [
+				0.5,
+				0.7
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 1500
+		},
+		{
+			"id": "tape-measure",
+			"name": "tape measure",
+			"class": "tool",
+			"prompt": "a yellow retractable tape measure",
+			"size_m": 0.08,
+			"size_range_m": [
+				0.06,
+				0.1
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 1000
+		},
+		{
+			"id": "power-drill",
+			"name": "power drill",
+			"class": "tool",
+			"prompt": "a plain cordless power drill",
+			"size_m": 0.25,
+			"size_range_m": [
+				0.2,
+				0.3
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 900
+		},
+		{
+			"id": "spirit-level",
+			"name": "spirit level",
+			"class": "tool",
+			"prompt": "an aluminium spirit level",
+			"size_m": 0.6,
+			"size_range_m": [
+				0.4,
+				0.8
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 600
+		},
+		{
+			"id": "paint-roller",
+			"name": "paint roller",
+			"class": "tool",
+			"prompt": "a paint roller with a plastic handle",
+			"size_m": 0.25,
+			"size_range_m": [
+				0.22,
+				0.3
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 300
+		},
+		{
+			"id": "paintbrush",
+			"name": "paintbrush",
+			"class": "tool",
+			"prompt": "a flat paintbrush with a wooden handle",
+			"size_m": 0.25,
+			"size_range_m": [
+				0.2,
+				0.3
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 500
+		},
+		{
+			"id": "garden-trowel",
+			"name": "garden trowel",
+			"class": "tool",
+			"prompt": "a garden trowel with a wooden handle",
+			"size_m": 0.3,
+			"size_range_m": [
+				0.28,
+				0.34
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 1500
+		},
+		{
+			"id": "shovel",
+			"name": "shovel",
+			"class": "tool",
+			"prompt": "a garden shovel with a wooden handle",
+			"size_m": 1.2,
+			"size_range_m": [
+				1,
+				1.4
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 800
+		},
+		{
+			"id": "rake",
+			"name": "rake",
+			"class": "tool",
+			"prompt": "a garden leaf rake",
+			"size_m": 1.6,
+			"size_range_m": [
+				1.4,
+				1.8
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 150
+		},
+		{
+			"id": "broom",
+			"name": "broom",
+			"class": "tool",
+			"prompt": "a straw broom with a wooden handle",
+			"size_m": 1.4,
+			"size_range_m": [
+				1.2,
+				1.5
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 150
+		},
+		{
+			"id": "mop",
+			"name": "mop",
+			"class": "tool",
+			"prompt": "a string mop with a wooden handle",
+			"size_m": 1.3,
+			"size_range_m": [
+				1.2,
+				1.5
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 200
+		},
+		{
+			"id": "dustpan",
+			"name": "dustpan",
+			"class": "tool",
+			"prompt": "a plastic dustpan",
+			"size_m": 0.32,
+			"size_range_m": [
+				0.28,
+				0.36
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 150
+		},
+		{
+			"id": "scissors",
+			"name": "scissors",
+			"class": "tool",
+			"prompt": "a pair of steel scissors with plastic handles",
+			"size_m": 0.2,
+			"size_range_m": [
+				0.15,
+				0.25
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 2000
+		},
+		{
+			"id": "kitchen-knife",
+			"name": "kitchen knife",
+			"class": "tool",
+			"prompt": "a chef kitchen knife with a wooden handle",
+			"size_m": 0.32,
+			"size_range_m": [
+				0.25,
+				0.35
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 2500
+		},
+		{
+			"id": "spatula",
+			"name": "spatula",
+			"class": "tool",
+			"prompt": "a silicone kitchen spatula",
+			"size_m": 0.32,
+			"size_range_m": [
+				0.28,
+				0.36
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 500
+		},
+		{
+			"id": "whisk",
+			"name": "whisk",
+			"class": "tool",
+			"prompt": "a stainless steel balloon whisk",
+			"size_m": 0.28,
+			"size_range_m": [
+				0.25,
+				0.32
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 300
+		},
+		{
+			"id": "rolling-pin",
+			"name": "rolling pin",
+			"class": "tool",
+			"prompt": "a wooden rolling pin",
+			"size_m": 0.45,
+			"size_range_m": [
+				0.4,
+				0.5
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 700
+		},
+		{
+			"id": "cutting-board",
+			"name": "cutting board",
+			"class": "tool",
+			"prompt": "a rectangular wooden cutting board",
+			"size_m": 0.4,
+			"size_range_m": [
+				0.3,
+				0.45
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 700
+		},
+		{
+			"id": "ladle",
+			"name": "ladle",
+			"class": "tool",
+			"prompt": "a stainless steel soup ladle",
+			"size_m": 0.32,
+			"size_range_m": [
+				0.28,
+				0.36
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 900
+		},
+		{
+			"id": "can-opener",
+			"name": "can opener",
+			"class": "tool",
+			"prompt": "a manual can opener with black grips",
+			"size_m": 0.2,
+			"size_range_m": [
+				0.18,
+				0.22
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 2000
+		},
+		{
+			"id": "corkscrew",
+			"name": "corkscrew",
+			"class": "tool",
+			"prompt": "a waiter's corkscrew",
+			"size_m": 0.13,
+			"size_range_m": [
+				0.1,
+				0.15
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 2500
+		},
+		{
+			"id": "stapler",
+			"name": "stapler",
+			"class": "tool",
+			"prompt": "a black desktop stapler",
+			"size_m": 0.18,
+			"size_range_m": [
+				0.15,
+				0.22
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 2000
+		},
+		{
+			"id": "tape-dispenser",
+			"name": "tape dispenser",
+			"class": "tool",
+			"prompt": "a weighted desk tape dispenser",
+			"size_m": 0.15,
+			"size_range_m": [
+				0.12,
+				0.18
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 1500
+		},
+		{
+			"id": "hole-punch",
+			"name": "hole punch",
+			"class": "tool",
+			"prompt": "a metal two-hole paper punch",
+			"size_m": 0.15,
+			"size_range_m": [
+				0.12,
+				0.18
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 1500
+		},
+		{
+			"id": "pencil",
+			"name": "pencil",
+			"class": "tool",
+			"prompt": "a yellow wooden pencil with an eraser",
+			"size_m": 0.19,
+			"size_range_m": [
+				0.175,
+				0.19
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 600
+		},
+		{
+			"id": "pen",
+			"name": "pen",
+			"class": "tool",
+			"prompt": "a plain black ballpoint pen",
+			"size_m": 0.14,
+			"size_range_m": [
+				0.13,
+				0.15
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 900
+		},
+		{
+			"id": "ruler",
+			"name": "ruler",
+			"class": "tool",
+			"prompt": "a plain wooden 30 centimeter ruler",
+			"size_m": 0.3,
+			"size_range_m": [
+				0.3,
+				0.31
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 700
+		},
+		{
+			"id": "padlock",
+			"name": "padlock",
+			"class": "tool",
+			"prompt": "a brass padlock",
+			"size_m": 0.08,
+			"size_range_m": [
+				0.05,
+				0.1
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "fire-extinguisher",
+			"name": "fire extinguisher",
+			"class": "tool",
+			"prompt": "a red fire extinguisher",
+			"size_m": 0.5,
+			"size_range_m": [
+				0.4,
+				0.6
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 900
+		},
+		{
+			"id": "acoustic-guitar",
+			"name": "acoustic guitar",
+			"class": "musical instrument",
+			"prompt": "a natural wood acoustic guitar",
+			"size_m": 1,
+			"size_range_m": [
+				0.95,
+				1.05
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "violin",
+			"name": "violin",
+			"class": "musical instrument",
+			"prompt": "a wooden violin",
+			"size_m": 0.6,
+			"size_range_m": [
+				0.59,
+				0.6
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "ukulele",
+			"name": "ukulele",
+			"class": "musical instrument",
+			"prompt": "a wooden soprano ukulele",
+			"size_m": 0.53,
+			"size_range_m": [
+				0.5,
+				0.6
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "drum",
+			"name": "drum",
+			"class": "musical instrument",
+			"prompt": "a snare drum with a chrome rim",
+			"size_m": 0.36,
+			"size_range_m": [
+				0.3,
+				0.4
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "tambourine",
+			"name": "tambourine",
+			"class": "musical instrument",
+			"prompt": "a wooden tambourine with metal jingles",
+			"size_m": 0.25,
+			"size_range_m": [
+				0.2,
+				0.3
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "trumpet",
+			"name": "trumpet",
+			"class": "musical instrument",
+			"prompt": "a brass trumpet",
+			"size_m": 0.5,
+			"size_range_m": [
+				0.48,
+				0.53
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "flute",
+			"name": "flute",
+			"class": "musical instrument",
+			"prompt": "a silver concert flute",
+			"size_m": 0.67,
+			"size_range_m": [
+				0.65,
+				0.68
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "harmonica",
+			"name": "harmonica",
+			"class": "musical instrument",
+			"prompt": "a chrome harmonica",
+			"size_m": 0.1,
+			"size_range_m": [
+				0.1,
+				0.11
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "xylophone",
+			"name": "xylophone",
+			"class": "musical instrument",
+			"prompt": "a toy wooden xylophone with mallets",
+			"size_m": 0.6,
+			"size_range_m": [
+				0.4,
+				0.7
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "recorder",
+			"name": "recorder",
+			"class": "musical instrument",
+			"prompt": "a plastic soprano recorder",
+			"size_m": 0.32,
+			"size_range_m": [
+				0.3,
+				0.33
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "hardcover-book",
+			"name": "hardcover book",
+			"class": "book",
+			"prompt": "a closed plain hardcover book",
+			"size_m": 0.24,
+			"size_range_m": [
+				0.2,
+				0.28
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "stack-of-books",
+			"name": "stack of books",
+			"class": "book",
+			"prompt": "a stack of three plain closed books",
+			"size_m": 0.25,
+			"size_range_m": [
+				0.2,
+				0.3
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "notebook",
+			"name": "notebook",
+			"class": "book",
+			"prompt": "a spiral-bound notebook with a plain cover",
+			"size_m": 0.21,
+			"size_range_m": [
+				0.2,
+				0.3
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "photo-album",
+			"name": "photo album",
+			"class": "book",
+			"prompt": "a leather photo album",
+			"size_m": 0.32,
+			"size_range_m": [
+				0.28,
+				0.35
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "dictionary",
+			"name": "dictionary",
+			"class": "book",
+			"prompt": "a thick plain closed dictionary",
+			"size_m": 0.26,
+			"size_range_m": [
+				0.22,
+				0.28
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "basketball",
+			"name": "basketball",
+			"class": "ball",
+			"prompt": "an orange basketball",
+			"size_m": 0.24,
+			"size_range_m": [
+				0.238,
+				0.248
+			],
+			"size_basis": "standard",
+			"size_source": "FIBA Official Basketball Rules, size 7 ball: circumference 749-780 mm, diameter 0.238-0.248 m",
+			"density_kg_m3": 85
+		},
+		{
+			"id": "soccer-ball",
+			"name": "soccer ball",
+			"class": "ball",
+			"prompt": "a black and white soccer ball",
+			"size_m": 0.22,
+			"size_range_m": [
+				0.216,
+				0.226
+			],
+			"size_basis": "standard",
+			"size_source": "IFAB Laws of the Game, Law 2: circumference 68-70 cm, diameter 0.216-0.223 m",
+			"density_kg_m3": 65
+		},
+		{
+			"id": "tennis-ball",
+			"name": "tennis ball",
+			"class": "ball",
+			"prompt": "a yellow felt tennis ball",
+			"size_m": 0.067,
+			"size_range_m": [
+				0.0654,
+				0.0686
+			],
+			"size_basis": "standard",
+			"size_source": "ITF Rules of Tennis, Appendix I: diameter 6.54-6.86 cm",
+			"density_kg_m3": 370
+		},
+		{
+			"id": "golf-ball",
+			"name": "golf ball",
+			"class": "ball",
+			"prompt": "a white dimpled golf ball",
+			"size_m": 0.0427,
+			"size_range_m": [
+				0.04267,
+				0.0435
+			],
+			"size_basis": "standard",
+			"size_source": "R&A and USGA Rules of Golf equipment rules: diameter not less than 42.67 mm",
+			"density_kg_m3": 1130
+		},
+		{
+			"id": "baseball",
+			"name": "baseball",
+			"class": "ball",
+			"prompt": "a white baseball with red stitching",
+			"size_m": 0.074,
+			"size_range_m": [
+				0.0729,
+				0.0748
+			],
+			"size_basis": "standard",
+			"size_source": "MLB Official Baseball Rules 3.01: circumference 9-9.25 in, diameter 0.073-0.075 m",
+			"density_kg_m3": 750
+		},
+		{
+			"id": "volleyball",
+			"name": "volleyball",
+			"class": "ball",
+			"prompt": "a white and blue volleyball",
+			"size_m": 0.21,
+			"size_range_m": [
+				0.207,
+				0.213
+			],
+			"size_basis": "standard",
+			"size_source": "FIVB Official Volleyball Rules 3.1: circumference 65-67 cm, diameter 0.207-0.213 m",
+			"density_kg_m3": 55
+		},
+		{
+			"id": "table-tennis-ball",
+			"name": "table tennis ball",
+			"class": "ball",
+			"prompt": "a white table tennis ball",
+			"size_m": 0.04,
+			"size_range_m": [
+				0.0398,
+				0.0402
+			],
+			"size_basis": "standard",
+			"size_source": "ITTF Handbook, Laws 2.03: diameter 40 mm",
+			"density_kg_m3": 80
+		},
+		{
+			"id": "beach-ball",
+			"name": "beach ball",
+			"class": "ball",
+			"prompt": "a striped inflatable beach ball",
+			"size_m": 0.5,
+			"size_range_m": [
+				0.4,
+				0.6
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 10
+		},
+		{
+			"id": "bowling-ball",
+			"name": "bowling ball",
+			"class": "ball",
+			"prompt": "a dark blue bowling ball",
+			"size_m": 0.217,
+			"size_range_m": [
+				0.2135,
+				0.2183
+			],
+			"size_basis": "standard",
+			"size_source": "USBC Equipment Specifications: diameter 8.500-8.595 in (0.2159-0.2183 m)",
+			"density_kg_m3": 1300
+		},
+		{
+			"id": "american-football",
+			"name": "american football",
+			"class": "ball",
+			"prompt": "a brown leather american football",
+			"size_m": 0.28,
+			"size_range_m": [
+				0.279,
+				0.286
+			],
+			"size_basis": "standard",
+			"size_source": "NFL Official Playing Rules, Rule 2: long axis 11-11.25 in (0.279-0.286 m)",
+			"density_kg_m3": 60
+		},
+		{
+			"id": "rugby-ball",
+			"name": "rugby ball",
+			"class": "ball",
+			"prompt": "a white rugby ball",
+			"size_m": 0.29,
+			"size_range_m": [
+				0.28,
+				0.3
+			],
+			"size_basis": "standard",
+			"size_source": "World Rugby Laws of the Game, Law 2: length 280-300 mm",
+			"density_kg_m3": 60
+		},
+		{
+			"id": "billiard-ball",
+			"name": "billiard ball",
+			"class": "ball",
+			"prompt": "a red billiard ball",
+			"size_m": 0.05715,
+			"size_range_m": [
+				0.05715,
+				0.05715
+			],
+			"size_basis": "standard",
+			"size_source": "WPA Equipment Specifications: diameter 2.25 in (57.15 mm)",
+			"density_kg_m3": 1700
+		},
+		{
+			"id": "cricket-ball",
+			"name": "cricket ball",
+			"class": "ball",
+			"prompt": "a red leather cricket ball",
+			"size_m": 0.072,
+			"size_range_m": [
+				0.0712,
+				0.0729
+			],
+			"size_basis": "standard",
+			"size_source": "MCC Laws of Cricket, Law 4: circumference 22.4-22.9 cm",
+			"density_kg_m3": 860
+		},
+		{
+			"id": "hockey-puck",
+			"name": "hockey puck",
+			"class": "ball",
+			"prompt": "a black rubber ice hockey puck",
+			"size_m": 0.0762,
+			"size_range_m": [
+				0.0762,
+				0.0762
+			],
+			"size_basis": "standard",
+			"size_source": "IIHF Official Rule Book, Rule 22: diameter 76.2 mm (3 in)",
+			"density_kg_m3": 1420
+		},
+		{
+			"id": "teddy-bear",
+			"name": "teddy bear",
+			"class": "toy",
+			"prompt": "a brown plush teddy bear",
+			"size_m": 0.35,
+			"size_range_m": [
+				0.2,
+				0.5
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 80
+		},
+		{
+			"id": "rubber-duck",
+			"name": "rubber duck",
+			"class": "toy",
+			"prompt": "a yellow rubber duck",
+			"size_m": 0.1,
+			"size_range_m": [
+				0.08,
+				0.12
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "toy-car",
+			"name": "toy car",
+			"class": "toy",
+			"prompt": "a red toy car",
+			"size_m": 0.12,
+			"size_range_m": [
+				0.07,
+				0.15
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "building-blocks",
+			"name": "building blocks",
+			"class": "toy",
+			"prompt": "a small stack of colourful wooden building blocks",
+			"size_m": 0.15,
+			"size_range_m": [
+				0.1,
+				0.2
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "spinning-top",
+			"name": "spinning top",
+			"class": "toy",
+			"prompt": "a wooden spinning top",
+			"size_m": 0.08,
+			"size_range_m": [
+				0.06,
+				0.1
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "yo-yo",
+			"name": "yo-yo",
+			"class": "toy",
+			"prompt": "a red plastic yo-yo",
+			"size_m": 0.06,
+			"size_range_m": [
+				0.055,
+				0.07
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "toy-train-engine",
+			"name": "toy train engine",
+			"class": "toy",
+			"prompt": "a wooden toy train engine",
+			"size_m": 0.2,
+			"size_range_m": [
+				0.15,
+				0.25
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "rocking-horse",
+			"name": "rocking horse",
+			"class": "toy",
+			"prompt": "a wooden rocking horse",
+			"size_m": 0.9,
+			"size_range_m": [
+				0.7,
+				1
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 300
+		},
+		{
+			"id": "dollhouse",
+			"name": "dollhouse",
+			"class": "toy",
+			"prompt": "a small wooden dollhouse",
+			"size_m": 0.7,
+			"size_range_m": [
+				0.5,
+				0.9
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 150
+		},
+		{
+			"id": "kite",
+			"name": "kite",
+			"class": "toy",
+			"prompt": "a diamond-shaped fabric kite",
+			"size_m": 0.9,
+			"size_range_m": [
+				0.7,
+				1.1
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 30
+		},
+		{
+			"id": "skateboard",
+			"name": "skateboard",
+			"class": "toy",
+			"prompt": "a plain wooden skateboard",
+			"size_m": 0.8,
+			"size_range_m": [
+				0.78,
+				0.83
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 400
+		},
+		{
+			"id": "dice",
+			"name": "dice",
+			"class": "toy",
+			"prompt": "a white six-sided die with black pips",
+			"size_m": 0.016,
+			"size_range_m": [
+				0.012,
+				0.02
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 1200
+		},
+		{
+			"id": "chess-king",
+			"name": "chess king",
+			"class": "toy",
+			"prompt": "a wooden chess king piece",
+			"size_m": 0.095,
+			"size_range_m": [
+				0.085,
+				0.105
+			],
+			"size_basis": "standard",
+			"size_source": "FIDE Handbook, Standards of Chess Equipment: king height about 9.5 cm",
+			"density_kg_m3": 700
+		},
+		{
+			"id": "chessboard",
+			"name": "chessboard",
+			"class": "toy",
+			"prompt": "a wooden chessboard",
+			"size_m": 0.5,
+			"size_range_m": [
+				0.4,
+				0.55
+			],
+			"size_basis": "standard",
+			"size_source": "FIDE Handbook, Standards of Chess Equipment: square side 5-6 cm, playing area 0.40-0.48 m",
+			"density_kg_m3": 700
+		},
+		{
+			"id": "puzzle-box",
+			"name": "puzzle box",
+			"class": "toy",
+			"prompt": "a closed cardboard jigsaw puzzle box",
+			"size_m": 0.3,
+			"size_range_m": [
+				0.25,
+				0.4
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 150
+		},
+		{
+			"id": "snow-globe",
+			"name": "snow globe",
+			"class": "toy",
+			"prompt": "a glass snow globe on a wooden base",
+			"size_m": 0.12,
+			"size_range_m": [
+				0.08,
+				0.15
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 1500
+		},
+		{
+			"id": "potted-cactus",
+			"name": "potted cactus",
+			"class": "plant",
+			"prompt": "a small cactus in a terracotta pot",
+			"size_m": 0.25,
+			"size_range_m": [
+				0.15,
+				0.35
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "potted-fern",
+			"name": "potted fern",
+			"class": "plant",
+			"prompt": "a fern in a ceramic pot",
+			"size_m": 0.5,
+			"size_range_m": [
+				0.35,
+				0.7
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "succulent",
+			"name": "succulent",
+			"class": "plant",
+			"prompt": "a small succulent in a concrete pot",
+			"size_m": 0.12,
+			"size_range_m": [
+				0.08,
+				0.15
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "bonsai-tree",
+			"name": "bonsai tree",
+			"class": "plant",
+			"prompt": "a bonsai tree in a shallow pot",
+			"size_m": 0.35,
+			"size_range_m": [
+				0.2,
+				0.5
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "house-plant",
+			"name": "house plant",
+			"class": "plant",
+			"prompt": "a leafy rubber plant in a white pot",
+			"size_m": 0.8,
+			"size_range_m": [
+				0.5,
+				1.2
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "orchid",
+			"name": "orchid",
+			"class": "plant",
+			"prompt": "a white orchid in a pot",
+			"size_m": 0.5,
+			"size_range_m": [
+				0.4,
+				0.6
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "flower-bouquet",
+			"name": "flower bouquet",
+			"class": "plant",
+			"prompt": "a bouquet of mixed flowers wrapped in paper",
+			"size_m": 0.45,
+			"size_range_m": [
+				0.35,
+				0.55
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "garden-stone",
+			"name": "garden stone",
+			"class": "rock",
+			"prompt": "a smooth grey garden stone",
+			"size_m": 0.3,
+			"size_range_m": [
+				0.2,
+				0.4
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "pebble",
+			"name": "pebble",
+			"class": "rock",
+			"prompt": "a smooth river pebble",
+			"size_m": 0.06,
+			"size_range_m": [
+				0.03,
+				0.08
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "brick",
+			"name": "brick",
+			"class": "rock",
+			"prompt": "a red clay brick",
+			"size_m": 0.194,
+			"size_range_m": [
+				0.194,
+				0.194
+			],
+			"size_basis": "standard",
+			"size_source": "ASTM C216 modular brick, specified length 7-5/8 in (0.194 m)",
+			"density_kg_m3": 1900
+		},
+		{
+			"id": "cinder-block",
+			"name": "cinder block",
+			"class": "rock",
+			"prompt": "a grey concrete cinder block",
+			"size_m": 0.397,
+			"size_range_m": [
+				0.397,
+				0.397
+			],
+			"size_basis": "standard",
+			"size_source": "ASTM C90 nominal 8x8x16 in unit, actual length 15-5/8 in (0.397 m)",
+			"density_kg_m3": 1100
+		},
+		{
+			"id": "stepping-stone",
+			"name": "stepping stone",
+			"class": "rock",
+			"prompt": "a round concrete stepping stone",
+			"size_m": 0.4,
+			"size_range_m": [
+				0.3,
+				0.5
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 2200
+		},
+		{
+			"id": "apple",
+			"name": "apple",
+			"class": "fruit",
+			"prompt": "a red apple",
+			"size_m": 0.08,
+			"size_range_m": [
+				0.07,
+				0.09
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "banana",
+			"name": "banana",
+			"class": "fruit",
+			"prompt": "a ripe yellow banana",
+			"size_m": 0.19,
+			"size_range_m": [
+				0.15,
+				0.22
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "orange",
+			"name": "orange",
+			"class": "fruit",
+			"prompt": "an orange",
+			"size_m": 0.08,
+			"size_range_m": [
+				0.07,
+				0.09
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "pear",
+			"name": "pear",
+			"class": "fruit",
+			"prompt": "a green pear",
+			"size_m": 0.1,
+			"size_range_m": [
+				0.08,
+				0.12
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "lemon",
+			"name": "lemon",
+			"class": "fruit",
+			"prompt": "a yellow lemon",
+			"size_m": 0.07,
+			"size_range_m": [
+				0.06,
+				0.08
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "pineapple",
+			"name": "pineapple",
+			"class": "fruit",
+			"prompt": "a whole pineapple with leaves",
+			"size_m": 0.3,
+			"size_range_m": [
+				0.25,
+				0.35
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "watermelon",
+			"name": "watermelon",
+			"class": "fruit",
+			"prompt": "a whole watermelon",
+			"size_m": 0.3,
+			"size_range_m": [
+				0.25,
+				0.4
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 950
+		},
+		{
+			"id": "strawberry",
+			"name": "strawberry",
+			"class": "fruit",
+			"prompt": "a red strawberry",
+			"size_m": 0.035,
+			"size_range_m": [
+				0.025,
+				0.045
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "avocado",
+			"name": "avocado",
+			"class": "fruit",
+			"prompt": "a whole avocado",
+			"size_m": 0.1,
+			"size_range_m": [
+				0.08,
+				0.12
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "coconut",
+			"name": "coconut",
+			"class": "fruit",
+			"prompt": "a brown coconut",
+			"size_m": 0.15,
+			"size_range_m": [
+				0.12,
+				0.2
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "pumpkin",
+			"name": "pumpkin",
+			"class": "fruit",
+			"prompt": "an orange pumpkin",
+			"size_m": 0.3,
+			"size_range_m": [
+				0.2,
+				0.4
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples",
+			"density_kg_m3": 600
+		},
+		{
+			"id": "bunch-of-grapes",
+			"name": "bunch of grapes",
+			"class": "fruit",
+			"prompt": "a bunch of purple grapes",
+			"size_m": 0.18,
+			"size_range_m": [
+				0.12,
+				0.22
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "loaf-of-bread",
+			"name": "loaf of bread",
+			"class": "food",
+			"prompt": "a loaf of crusty bread",
+			"size_m": 0.3,
+			"size_range_m": [
+				0.25,
+				0.35
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "croissant",
+			"name": "croissant",
+			"class": "food",
+			"prompt": "a golden croissant",
+			"size_m": 0.13,
+			"size_range_m": [
+				0.1,
+				0.15
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "donut",
+			"name": "donut",
+			"class": "food",
+			"prompt": "a glazed donut",
+			"size_m": 0.09,
+			"size_range_m": [
+				0.08,
+				0.1
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "cupcake",
+			"name": "cupcake",
+			"class": "food",
+			"prompt": "a cupcake with white frosting",
+			"size_m": 0.07,
+			"size_range_m": [
+				0.06,
+				0.08
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "birthday-cake",
+			"name": "birthday cake",
+			"class": "food",
+			"prompt": "a round birthday cake with candles",
+			"size_m": 0.25,
+			"size_range_m": [
+				0.2,
+				0.3
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "pizza",
+			"name": "pizza",
+			"class": "food",
+			"prompt": "a whole cheese pizza",
+			"size_m": 0.3,
+			"size_range_m": [
+				0.25,
+				0.35
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "hamburger",
+			"name": "hamburger",
+			"class": "food",
+			"prompt": "a hamburger with lettuce and tomato",
+			"size_m": 0.11,
+			"size_range_m": [
+				0.09,
+				0.13
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "sandwich",
+			"name": "sandwich",
+			"class": "food",
+			"prompt": "a sandwich cut in half",
+			"size_m": 0.13,
+			"size_range_m": [
+				0.1,
+				0.15
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "cheese-wheel",
+			"name": "cheese wheel",
+			"class": "food",
+			"prompt": "a wheel of yellow cheese",
+			"size_m": 0.35,
+			"size_range_m": [
+				0.25,
+				0.4
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "egg",
+			"name": "egg",
+			"class": "food",
+			"prompt": "a brown chicken egg",
+			"size_m": 0.057,
+			"size_range_m": [
+				0.05,
+				0.063
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "pretzel",
+			"name": "pretzel",
+			"class": "food",
+			"prompt": "a soft pretzel",
+			"size_m": 0.13,
+			"size_range_m": [
+				0.1,
+				0.15
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "carrot",
+			"name": "carrot",
+			"class": "food",
+			"prompt": "an orange carrot with green leaves",
+			"size_m": 0.18,
+			"size_range_m": [
+				0.15,
+				0.22
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "potato",
+			"name": "potato",
+			"class": "food",
+			"prompt": "a brown potato",
+			"size_m": 0.1,
+			"size_range_m": [
+				0.08,
+				0.12
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "onion",
+			"name": "onion",
+			"class": "food",
+			"prompt": "a yellow onion",
+			"size_m": 0.08,
+			"size_range_m": [
+				0.06,
+				0.1
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "bell-pepper",
+			"name": "bell pepper",
+			"class": "food",
+			"prompt": "a red bell pepper",
+			"size_m": 0.1,
+			"size_range_m": [
+				0.08,
+				0.12
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		},
+		{
+			"id": "corn-cob",
+			"name": "corn cob",
+			"class": "food",
+			"prompt": "an ear of yellow corn",
+			"size_m": 0.2,
+			"size_range_m": [
+				0.17,
+				0.23
+			],
+			"size_basis": "typical_range",
+			"size_source": "Typical range of the longest dimension across common household and retail examples"
+		}
+	]
+}
