@@ -64,6 +64,7 @@ import {
 	spreadOrder,
 	assetStatusAfter,
 	chargedAttempts,
+	forgeSubmitBody,
 	generationPrompt,
 	rerouteDecision,
 	validateObjects,
@@ -75,7 +76,6 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OBJECTS_PATH = join(ROOT, 'data/simready-props/objects.json');
 const MANIFEST_PATH = join(ROOT, 'data/simready-props/manifest.json');
 const BASE_URL = (process.env.BASE_URL || 'https://three.ws').replace(/\/$/, '');
-const BACKEND = 'trellis_selfhost';
 const FORGE_TIMEOUT_MS = 20 * 60_000;
 const EXPORT_TIMEOUT_MS = 20 * 60_000;
 
@@ -219,7 +219,7 @@ async function waitForClearLine() {
 
 /** Submit one generation, yielding to visitors; resolves with the submit body. */
 async function submitForge(object, seed) {
-	const body = JSON.stringify({ prompt: generationPrompt(object), seed, visibility: 'public', backend: BACKEND });
+	const body = JSON.stringify(forgeSubmitBody(object, seed));
 	for (;;) {
 		if (!(await waitForClearLine())) return null;
 		let r = await forgeFetch('/api/forge', { method: 'POST', body });
@@ -425,6 +425,7 @@ async function runAttempt(object, asset, attempt) {
 		attempt.backend = submitted.backend || null;
 		attempt.text_to_image_model = submitted.text_to_image_model ?? null;
 		attempt.views_used = submitted.views_used ?? null;
+		if (submitted.cached === true) attempt.cached = true;
 		attempt.submitted_at = now();
 		if (submitted.status === 'done' && submitted.glb_url) Object.assign(attempt, doneFields(submitted));
 		saveManifest();

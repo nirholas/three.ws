@@ -42,6 +42,18 @@ export const EXPORT_INSTANCE_USD_PER_S = 8 * RATES.vcpu_per_s + 16 * RATES.gib_p
 export const STANDALONE_CLASSES = Object.freeze(new Set(['bag', 'shoe', 'hat', 'helmet', 'glasses', 'jewelry', 'garment', 'headphones']));
 const STANDALONE_SUFFIX = ', shown alone as a standalone object';
 
+export const FORGE_BACKEND = 'trellis_selfhost';
+
+/**
+ * The POST /api/forge body for one attempt. force_regenerate skips Forge's
+ * result cache: a cached result can be another account's public generation of
+ * the same prompt (on 2026-12-08 the keyboard came back instantly from one made
+ * on the hosted NVIDIA lane), and the pack holds only generations it ran itself.
+ */
+export function forgeSubmitBody(object, seed) {
+	return { prompt: generationPrompt(object), seed, visibility: 'public', backend: FORGE_BACKEND, force_regenerate: true };
+}
+
 /** The prompt Forge is sent for an object; the judge still scores against object.prompt. */
 export function generationPrompt(object) {
 	return STANDALONE_CLASSES.has(object.class) ? `${object.prompt}${STANDALONE_SUFFIX}` : object.prompt;
@@ -159,6 +171,7 @@ export function licenseVerdict(job) {
 	const model = job?.text_to_image_model || null;
 	const views = job?.views_used == null ? null : Number(job.views_used);
 	const chain = { backend, text_to_image_model: model, views_used: views };
+	if (job?.cached === true) return { allowed: false, reason: 'a cached result, not a generation this account ran', chain };
 	if (backend !== 'trellis_selfhost') return { allowed: false, reason: `reconstruction backend ${backend || 'unknown'} is not open-release`, chain };
 	if (!model || !OPEN_IMAGE_MODELS.test(model)) return { allowed: false, reason: `reference image model ${model || 'unknown'} is not open-release`, chain };
 	if (views != null && views > 1) return { allowed: false, reason: `${views} views fused; turnaround views come from Vertex Gemini edits`, chain };

@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import {
 	validateObjects,
 	generationPrompt,
+	forgeSubmitBody,
 	chargedAttempts,
 	assetStatusAfter,
 	rerouteDecision,
@@ -515,5 +516,34 @@ describe('lane reroutes do not use up an object', () => {
 		expect(rerouteDecision(1)).toEqual({ action: 'wait', seconds: 300 });
 		expect(rerouteDecision(2)).toEqual({ action: 'wait', seconds: 600 });
 		expect(rerouteDecision(3).action).toBe('stop');
+	});
+});
+
+describe('forgeSubmitBody: what the builder asks Forge for', () => {
+	// 2026-12-08 08:15 and 08:20: three computer-keyboard "generations" came
+	// back done in the same millisecond they were submitted, with backend
+	// nvidia: Forge's result cache handed back an earlier public generation of
+	// the same prompt. A cached result can be anyone's creation, and the pack
+	// holds only generations its own account ran, so every submit skips the
+	// cache read.
+	it('always asks for a fresh generation on the self-host TRELLIS lane', () => {
+		const body = forgeSubmitBody({ id: 'computer-keyboard', class: 'keyboard', prompt: 'a plain black computer keyboard' }, 2018724818);
+		expect(body).toEqual({
+			prompt: 'a plain black computer keyboard',
+			seed: 2018724818,
+			visibility: 'public',
+			backend: 'trellis_selfhost',
+			force_regenerate: true,
+		});
+	});
+
+	it('sends the standalone prompt for worn objects', () => {
+		expect(forgeSubmitBody({ id: 'beanie', class: 'hat', prompt: 'a knitted wool beanie' }, 1).prompt).toBe('a knitted wool beanie, shown alone as a standalone object');
+	});
+
+	it('keeps a cached result out of the pack even on the open lane', () => {
+		const v = licenseVerdict({ backend: 'trellis_selfhost', text_to_image_model: 'pollinations/flux', views_used: 1, cached: true });
+		expect(v.allowed).toBe(false);
+		expect(v.reason).toMatch(/cached/);
 	});
 });
