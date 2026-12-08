@@ -40,7 +40,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve, basename, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
-import { parseImageDigest, resolveRolloutImage } from './lib/sniper-rollout-image.mjs';
+import { parseImageDigest, resolveRolloutImage, rolloutUpdateArgs, custodyEnvToCarry, scalingProblems } from './lib/sniper-rollout-image.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, '..');
@@ -49,6 +49,8 @@ const PROJECT = process.env.GCP_PROJECT || 'aerial-vehicle-466722-p5';
 const REGION = process.env.GCP_REGION || 'us-central1';
 const REPO = 'workers'; // Artifact Registry repo (shared by the worker images)
 const SERVICE = 'agent-sniper';
+// The API seals agent keys; the sniper must open them with the same KMS settings.
+const API_SERVICE = 'three-ws-api';
 const RUNTIME_SA = `agent-sniper-sa@${PROJECT}.iam.gserviceaccount.com`;
 // Build identity for `gcloud builds submit`. This project has no legacy Cloud
 // Build service account (newer GCP projects don't auto-create
@@ -282,9 +284,14 @@ function deploy() {
 		let image;
 		try { image = resolveRolloutImage({ imageRepo, latestDigest: parseImageDigest(described.stdout) || described.stdout.trim() }); }
 		catch (e) { die(e.message); }
-		log(`service exists (was ${existing.stdout.trim()}): rolling a new revision of ${image} (running env preserved, incl. any live cutover)…`);
-		const r = gcloud(['run', 'services', 'update', SERVICE, `--region=${REGION}`, `--image=${image}`]);
+		const envUpdates = custodyEnvToCarry({ api: serviceEnv(API_SERVICE), sniper: serviceEnv(SERVICE) });
+		if (Object.keys(envUpdates).length) {
+			log(`carrying the API's Cloud KMS custody settings onto the sniper: ${Object.keys(envUpdates).join(', ')}`);
+		}
+		log(`service exists (was ${existing.stdout.trim()}): rolling a new revision of ${image} (running env preserved, incl. any live cutover; one always-on instance pinned)…`);
+		const r = gcloud(rolloutUpdateArgs({ service: SERVICE, region: REGION, image, envUpdates }));
 		if (r.status !== 0) die('gcloud run services update failed');
+		verifyScaling();
 		ok('new revision rolled out with the running config intact');
 		warn('the checked-in cloudrun.yaml was NOT applied (it would clobber the running env). To change service config, use `gcloud run services update --update-env-vars` per key.');
 		return;
@@ -295,6 +302,32 @@ function deploy() {
 	const r = gcloud(['run', 'services', 'replace', CLOUDRUN, `--region=${REGION}`]);
 	if (r.status !== 0) die('gcloud run services replace failed');
 	ok('service config applied');
+}
+
+// Plain env values of a Cloud Run service (secret refs are skipped: only the
+// non-secret KMS resource names are ever compared or carried).
+function serviceEnv(service) {
+	if (DRY_RUN) return {};
+	const r = gcloud(['run', 'services', 'describe', service, `--region=${REGION}`, '--format=json'],
+		{ mutating: false, capture: true });
+	if (r.status !== 0) die(`could not read the env of ${service}`);
+	const env = {};
+	for (const e of JSON.parse(r.stdout).spec?.template?.spec?.containers?.[0]?.env || []) {
+		if (typeof e.value === 'string') env[e.name] = e.value;
+	}
+	return env;
+}
+
+// Read the scaling back off the revision that now serves: a rollout that left
+// the worker able to scale to zero is a failed deploy, not a warning.
+function verifyScaling() {
+	if (DRY_RUN) return;
+	const r = gcloud(['run', 'services', 'describe', SERVICE, `--region=${REGION}`,
+		'--format=json(spec.template.metadata.annotations)'], { mutating: false, capture: true });
+	if (r.status !== 0) die('could not read back the rolled revision\'s scaling');
+	const problems = scalingProblems(JSON.parse(r.stdout).spec?.template?.metadata?.annotations || {});
+	if (problems.length) die(`the rolled revision is mis-scaled: ${problems.join('; ')}`);
+	ok('one always-on instance (minScale = maxScale = 1)');
 }
 
 async function verifyHeartbeat() {

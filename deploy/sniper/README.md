@@ -32,6 +32,16 @@ would each independently pass the daily-budget check and **double-spend**.
 constraint, not a cost choice — do not scale it out without first replacing the
 in-process lock with an atomic DB spend reservation.
 
+`scripts/deploy-sniper.mjs` pins `--min-instances=1 --max-instances=1` on every
+image rollout and reads the scaling back off the new revision, failing the
+deploy if it is anything else. A plain `services update --image` is not enough:
+on 2026-11-25 it produced revision `agent-sniper-00041` with `maxScale=1` and no
+`minScale`, and the worker scaled to zero minutes after boot. The same rollout
+copies the API's Cloud KMS custody settings (`WALLET_KMS_KEY`,
+`WALLET_KMS_KEY_PREVIOUS`, `WALLET_KMS_WRITES`) onto the sniper when they
+differ, because a sniper without `WALLET_KMS_KEY` cannot sign for an agent
+whose keys are sealed ([docs/ops/wallet-kms.md](../../docs/ops/wallet-kms.md)).
+
 ## Required GCP setup (one time)
 
 Project `aerial-vehicle-466722-p5`, region `us-central1` (override with
