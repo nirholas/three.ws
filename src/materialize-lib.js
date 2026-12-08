@@ -248,6 +248,36 @@ export function arScaleAttribute(scale) {
 	return `${value} ${value} ${value}`;
 }
 
+const GUARDED = Symbol('three.ws:ar-scene-guard');
+
+/**
+ * model-viewer 4.4.0 (the latest release) calls `arRenderer.onUpdateScene()`
+ * whenever `scale` or `orientation` changes on a loaded model. That method adds
+ * an AR menu panel to the presented scene without checking that an AR session
+ * exists, so outside AR it throws "Cannot read properties of null (reading
+ * 'add')". This page sets `scale` on every quote so AR places the ordered size,
+ * which made every size change throw. Run it only while AR is presenting, the
+ * only time it has anything to update. The renderer is a singleton shared by
+ * every viewer on the page, reached through the element's Symbol('renderer')
+ * getter; a viewer of any other shape is left alone.
+ * @returns {boolean} whether the renderer is guarded
+ */
+export function guardArSceneUpdates(viewer) {
+	if (!viewer || typeof viewer !== 'object') return false;
+	let key = null;
+	for (let proto = viewer; proto && !key; proto = Object.getPrototypeOf(proto)) {
+		key = Object.getOwnPropertySymbols(proto).find((s) => s.description === 'renderer') || null;
+	}
+	const ar = key ? viewer[key]?.arRenderer : null;
+	if (!ar || typeof ar.onUpdateScene !== 'function') return false;
+	if (ar.onUpdateScene[GUARDED]) return true;
+	const original = ar.onUpdateScene;
+	const guarded = (...args) => (ar.isPresenting ? original.apply(ar, args) : undefined);
+	guarded[GUARDED] = true;
+	ar.onUpdateScene = guarded;
+	return true;
+}
+
 /**
  * Turn a rejection from the quote engine into what the panel shows: the reason,
  * the fix, and the buttons that resolve it. Never a bare error.

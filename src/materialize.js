@@ -23,6 +23,7 @@ import {
 	SHIPPING_COUNTRIES,
 	apiErrorMessage,
 	arScaleAttribute,
+	guardArSceneUpdates,
 	clampHeight,
 	defaultHeight,
 	editionNote,
@@ -822,6 +823,9 @@ function applyArScale() {
 		button.hidden = true;
 		return;
 	}
+	// Outside an AR session model-viewer 4.4.0 throws on a scale change to a
+	// loaded model; the guard is idempotent and a no-op before the element upgrades.
+	guardArSceneUpdates(viewer);
 	viewer.setAttribute('scale', attr);
 	viewer.setAttribute('ar-scale', 'fixed');
 	// The button is always offered. A desktop browser cannot place anything, but

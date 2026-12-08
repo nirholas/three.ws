@@ -8,6 +8,7 @@ import { describe, it, expect } from 'vitest';
 import {
 	SHIPPING_COUNTRIES,
 	arScaleAttribute,
+	guardArSceneUpdates,
 	clampHeight,
 	defaultHeight,
 	formatLeadTime,
@@ -215,6 +216,65 @@ describe('arScaleAttribute', () => {
 		expect(arScaleAttribute(0)).toBeNull();
 		expect(arScaleAttribute(-2)).toBeNull();
 		expect(arScaleAttribute(undefined)).toBeNull();
+	});
+});
+
+// model-viewer 4.4.0 calls arRenderer.onUpdateScene() whenever `scale` changes
+// on a loaded model, and that method adds a menu panel to the presented scene
+// without checking that an AR session exists. /materialize sets `scale` on every
+// quote so AR places the ordered size, so every size change threw
+// "Cannot read properties of null (reading 'add')" into the console. This fake
+// keeps model-viewer's shape: the renderer behind a Symbol('renderer') getter on
+// the element's prototype, onUpdateScene an instance arrow function.
+function fakeViewer() {
+	const calls = [];
+	const arRenderer = {
+		presentedScene: null,
+		get isPresenting() {
+			return this.presentedScene != null;
+		},
+	};
+	arRenderer.onUpdateScene = () => {
+		arRenderer.presentedScene.add('menu-panel');
+		calls.push('panel');
+	};
+	const renderer = { arRenderer };
+	const RENDERER = Symbol('renderer');
+	class Element {
+		get [RENDERER]() {
+			return renderer;
+		}
+	}
+	class ModelViewer extends Element {}
+	return { viewer: new ModelViewer(), arRenderer, calls };
+}
+
+describe('guardArSceneUpdates', () => {
+	it('reproduces the model-viewer throw outside AR when unguarded', () => {
+		const { arRenderer } = fakeViewer();
+		expect(() => arRenderer.onUpdateScene()).toThrow(/reading 'add'/);
+	});
+	it('skips the AR scene update while no AR session is presenting', () => {
+		const { viewer, arRenderer, calls } = fakeViewer();
+		expect(guardArSceneUpdates(viewer)).toBe(true);
+		expect(() => arRenderer.onUpdateScene()).not.toThrow();
+		expect(calls).toEqual([]);
+	});
+	it('still runs it during an AR session, and guarding twice wraps once', () => {
+		const { viewer, arRenderer, calls } = fakeViewer();
+		guardArSceneUpdates(viewer);
+		const once = arRenderer.onUpdateScene;
+		expect(guardArSceneUpdates(viewer)).toBe(true);
+		expect(arRenderer.onUpdateScene).toBe(once);
+		const added = [];
+		arRenderer.presentedScene = { add: (x) => added.push(x) };
+		arRenderer.onUpdateScene();
+		expect(added).toEqual(['menu-panel']);
+		expect(calls).toEqual(['panel']);
+	});
+	it('leaves a viewer it does not recognise alone', () => {
+		expect(guardArSceneUpdates(null)).toBe(false);
+		expect(guardArSceneUpdates({})).toBe(false);
 	});
 });
 
