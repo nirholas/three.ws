@@ -7,7 +7,8 @@ with the original materials and PBR textures preserved byte-for-byte.
 This service replaced the retired `unirig` deployment, whose live instance
 produced generically named 22-bone skeletons (unusable by the platform
 retargeter), no blendshapes, and 20-minute latencies. The cutover is done:
-`GCP_UNIRIG_URL` on `three-ws-api` points here, the old Cloud Run service is
+`GCP_UNIRIG_URL` on `three-ws-api` pointed here (it was dropped by the
+2026-12-07 project move; see Fleet facts below), the old Cloud Run service is
 deleted, and its worker directory was removed on 2026-08-11. The env var keeps
 its historical name.
 
@@ -117,10 +118,10 @@ an instance that does not own the task and 404 a job running fine on the other.
 The config said `max = 2` until 2026-08-11; the live service picks the fix up on
 its next deploy.
 
-## Cutover (already applied)
+## Point the API at this service
 
-`GCP_UNIRIG_URL` on `three-ws-api` already resolves to this service. Re-run
-this only after a redeploy that changes the service URL:
+Run this after a redeploy that changes the service URL, and after a project
+move that drops the variable (as on 2026-12-07):
 
 ```bash
 gcloud run services update three-ws-api --region us-central1 \
@@ -219,7 +220,7 @@ precondition, which once discarded a completed rig on a dropped connection.
 Checked against the code and the `three-ws-api` service env for the Forge fleet audit (`docs/ops/gcp-model-workers.md`).
 
 - **Serves:** Auto-rig (`GCP_UNIRIG_URL`, mode `rerig`); it calls `model-rig-nonhuman` itself for non-humanoid meshes.
-- **Production:** Wired: `GCP_UNIRIG_URL` points at `model-rig`.
+- **Production:** Not wired since the 2026-12-07 project move. On 2026-12-08 `GET /api/forge?catalog=1` reported `tools.rig.available: false` and `/api/forge?health=1` reported the Auto-rig worker unconfigured, so `GCP_UNIRIG_URL` is unset on `three-ws-api` in `aerial-vehicle-466722-p5` and no Replicate rigger is set either. Restoring it is row 97 of `prompts/finish/_context/production-100-OWNER-ACTIONS.md`.
 - **GPU and memory:** 1 x NVIDIA L4, 4 vCPU, 16 GiB.
 - **Cold start:** The lifespan loads MIA's six checkpoints and the ARKit template before the port answers (TCP startup probe, 60 s period). Not timed on 2026-11-27: timing it would wake the GPU. Repo default `_MIN_INSTANCES` is "1"; the live floor is 0 since the owner's 2026-11-25 spend cut, so pass `--substitutions=_MIN_INSTANCES=0` on a redeploy unless the owner has approved a warm floor.
 - **Deploy:** `gcloud builds submit --config workers/rig/cloudbuild.yaml .` (see Deploy above).
