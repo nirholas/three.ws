@@ -106,7 +106,7 @@ Each agent stops at the CLAUDE.md gates and reports. These are yours:
 | [135](../../incomplete/135-forge-hardening-35-iterate-and-refine.md) | iterate, refine and "more like this" | Make "change this" and "more like this" behave like a conversation, not a lottery | 2 |
 | [136](../../incomplete/136-forge-hardening-36-texture-lanes.md) | texture generation and upscaling | Make texturing dependable and worth the wait | 0 |
 | [137](../../incomplete/137-forge-hardening-37-game-ready-export.md) | tools: game-ready | Make "Game-ready" produce a file a game engine opens without complaint | 0 |
-| [138](../../incomplete/138-forge-hardening-38-splat-generation-and-viewer.md) | Gaussian splats | Make splats generate, load and look right | 1 |
+| [138](../../awaiting-owner/138-forge-hardening-38-splat-generation-and-viewer.md) | Gaussian splats | Make splats generate, load and look right | 1 |
 | [139](../../incomplete/139-forge-hardening-39-core-export-formats.md) | downloads and export formats | Make every download open in the tool it is meant for | 0 |
 | [140](../../incomplete/140-forge-hardening-40-office-and-engine-exports.md) | exports: PowerPoint, OpenUSD, OneDrive, engines, Minecraft | Make the special exports work end to end, or remove the ones that do not | 0 |
 | [141](../../incomplete/141-forge-hardening-41-print-pipeline.md) | 3D printing: prepare, slicer hand-off, print quote | Make "Print it" lead to an object that can actually be printed | 0 |
