@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "The webcam sign demo and the chat's sign button can open your camera again",
+			"summary": "Signing into your camera on /sign-language, and the camera button in the agent chat on /app, stopped with \"Camera access is blocked\" before the browser ever asked: the site's security policy denied the camera on every page. Those pages now allow it, so the browser asks once and fingerspelling (and word signs, once their model is live) read what you sign. The microphone and every other permission stay off there.",
+			"tags": ["fix"],
+			"link": "/sign-language"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "Skin glow costs half as much, leaves hair alone, and avatar swaps stop leaking GPU memory",
 			"summary": "The soft skin glow on avatars was measured on a real GPU for the first time and made cheaper: it now adds about 0.2 to 0.3 milliseconds a frame instead of 0.5, because it draws only the skin for its mask instead of the whole scene a second time, and skips pixels that are not skin. The fringe and hair resting over the forehead, and glasses frames close to the face, are no longer softened along with the skin, on both renderers. Swapping avatars in the viewer used to leave each old avatar's skeleton data on the graphics card, ten textures per swap for the default avatar; it is now freed, so a long session of trying on avatars holds steady.",
 			"tags": [
