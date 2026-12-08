@@ -81,7 +81,7 @@
 			.sl-stage-fallback a { color: var(--ink); }
 
 			@media (prefers-reduced-motion: reduce) {
-				.sl-stage-skeleton-head, .sl-stage-skeleton-body { animation: none; opacity: .6; }
+				.sl-stage-skeleton-head, .sl-stage-skeleton-body, .sl-cam-skel, #sl-cam-preview.is-loading::after { animation: none; opacity: .6; }
 			}
 			.sl-status { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px; font-family: var(--font-mono); font-size: 13px; color: var(--ink); background: linear-gradient(to top, rgba(0,0,0,.55), transparent); pointer-events: none; min-height: 20px; }
 			:root[data-theme='light'] .sl-status { color: #fff; }
@@ -142,6 +142,43 @@
 			.sl-cam-result[data-state='low'] { border-color: rgba(239,68,68,.5); }
 			.sl-cam-result[data-state='ok'] { border-color: rgba(56,211,159,.5); }
 			.sl-cam-hint { font-size: 13px; color: var(--ink-dim); line-height: 1.5; }
+			.sl-cam-modes[hidden] { display: none; }
+			.sl-cam-modes { align-self: flex-start; }
+			.sl-cam-modes .sl-opt { font-size: 13px; padding: 7px 14px; }
+			.sl-cam-modes .sl-opt[aria-checked='true'] { color: var(--ink); background: rgba(167,139,250,.2); }
+			.sl-cam-modes .sl-opt:disabled { opacity: .55; cursor: default; }
+			#sl-cam-preview.is-loading { display: grid; place-items: center; background: var(--surface-2); }
+			#sl-cam-preview.is-loading::after { content: ''; width: 46%; height: 58%; border-radius: 48% 48% 22% 22%; background: rgba(167,139,250,.14); animation: sl-stage-breathe 1.6s ease-in-out infinite; }
+			.sl-cam-result[data-state='empty'] { color: var(--ink-dim); font-size: 15px; }
+			.sl-cam-result[data-state='loading'] { display: grid; gap: 10px; }
+			.sl-cam-skel { height: 14px; border-radius: 7px; background: rgba(167,139,250,.14); animation: sl-stage-breathe 1.6s ease-in-out infinite; }
+			.sl-cam-skel:nth-child(2) { width: 72%; animation-delay: .15s; }
+			.sl-cam-skel:nth-child(3) { width: 48%; animation-delay: .3s; }
+			.sl-webcam-grid:has(> #sl-cam-preview[hidden]) { grid-template-columns: minmax(0, 520px); }
+			.sl-webcam .sl-cam-msg { margin: 0; font-size: 15px; line-height: 1.5; color: inherit; max-width: none; }
+			.sl-cam-msg + .sl-guesses { margin-top: 12px; }
+			.sl-cam-retry { margin-top: 10px; }
+			.sl-guesses { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+			.sl-guess {
+				appearance: none; width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center;
+				text-align: left; font: inherit; color: var(--ink); background: var(--surface-1); border: 1px solid var(--stroke);
+				border-radius: 10px; padding: 10px 12px; cursor: pointer;
+				transition: border-color var(--duration-fast) var(--ease-standard), background var(--duration-fast) var(--ease-standard);
+			}
+			.sl-guess:hover { border-color: rgba(167,139,250,.65); background: rgba(167,139,250,.08); }
+			.sl-guess:active { transform: scale(.99); background: rgba(167,139,250,.14); }
+			.sl-guess:focus-visible { outline: 2px solid rgba(167,139,250,.9); outline-offset: 1px; }
+			.sl-guess-word { font-size: 17px; font-weight: 600; }
+			.sl-guesses li:first-child .sl-guess-word { font-size: 20px; }
+			.sl-guess-pct { font-family: var(--font-mono); font-size: 13px; color: var(--ink-dim); }
+			.sl-guess-bar { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--surface-2); overflow: hidden; }
+			.sl-guess-bar > span { display: block; height: 100%; background: rgba(167,139,250,.75); border-radius: 2px; }
+			.sl-webcam .sl-guess-tip { margin: 8px 0 0; font-size: 12px; color: var(--ink-dim); }
+			.sl-cam-attrib[hidden] { display: none; }
+			.sl-webcam .sl-cam-attrib { font-size: 12px; color: var(--ink-dim); line-height: 1.5; margin: 0; }
+			.sl-cam-attrib a { color: var(--ink-dim); text-decoration: underline; text-underline-offset: 2px; }
+			.sl-cam-attrib a:hover { color: var(--ink); }
+			.sl-cam-attrib a:focus-visible { outline: 2px solid rgba(167,139,250,.9); outline-offset: 2px; border-radius: 3px; }
 
 			/* Speed + dominant hand */
 			.sl-settings { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 16px; }
@@ -428,8 +465,13 @@
 				<div class="sl-webcam-grid">
 					<div id="sl-cam-preview" hidden></div>
 					<div class="sl-cam-side">
+						<div class="sl-opts sl-cam-modes" id="sl-cam-modes" role="radiogroup" aria-label="What to read" hidden>
+							<button class="sl-opt" type="button" role="radio" aria-checked="true" data-mode="fingerspelling">Fingerspelling</button>
+							<button class="sl-opt" type="button" role="radio" aria-checked="false" tabindex="-1" data-mode="signs">Word signs (250)</button>
+						</div>
 						<button id="sl-cam-btn" class="sl-btn" type="button" data-i18n="sign_language.start_signing">🎥 Start signing</button>
 						<div id="sl-cam-result" class="sl-cam-result" aria-live="polite"></div>
+						<p class="sl-cam-attrib" id="sl-cam-attrib" hidden></p>
 						<p class="sl-cam-hint" data-i18n="sign_language.best_results_good_light_hand_in_frame">
 							Best results: good light, hand in frame, one letter at a time. Numbers and
 							the full A-Z alphabet are supported.

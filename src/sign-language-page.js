@@ -444,7 +444,13 @@ async function boot() {
 	}
 
 	// ── Webcam sign-in demo ───────────────────────────────────────────────────
-	wireWebcamDemo(setStatus);
+	wireWebcamDemo(setStatus, {
+		onPick: (word) => {
+			if (spellInput) spellInput.value = word;
+			stageHost.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' });
+			spellIt();
+		},
+	});
 
 	// ── The sign API, live on the same page ───────────────────────────────────
 	// The console calls /api/sign for real and draws the timeline that comes
@@ -497,68 +503,249 @@ async function boot() {
 	await startStage();
 }
 
-function wireWebcamDemo(setStatus) {
+/**
+ * The webcam demo: fingerspelling, and word signs when the deployed worker
+ * carries the word model. The mode switch only appears when the proxy serves
+ * the signs schema, so it never offers a model that is not there.
+ * @param {(msg: string) => void} setStatus
+ * @param {{ onPick?: (word: string) => void }} [opts] `onPick` signs a chosen
+ *   guess back on the avatar.
+ */
+function wireWebcamDemo(setStatus, { onPick } = {}) {
 	const btn = $('#sl-cam-btn');
 	const previewWrap = $('#sl-cam-preview');
 	const resultEl = $('#sl-cam-result');
+	const modesEl = $('#sl-cam-modes');
+	const hintEl = $('.sl-cam-hint');
+	const attribEl = $('#sl-cam-attrib');
 	if (!btn) return;
 
+	const START_LABEL = btn.textContent.trim() || '🎥 Start signing';
+	const HINTS = {
+		fingerspelling: hintEl?.textContent.trim() ?? '',
+		signs: 'Best results: good light, both hands and your face in frame. Press start, sign one word, then stop.',
+	};
+	const EMPTY = {
+		fingerspelling: 'Fingerspell a word and we show what we read here.',
+		signs: 'Sign a word, we show our best guesses here. Tap one to watch the avatar sign it back.',
+	};
+
+	let mode = 'fingerspelling';
 	let input = null;
 	let active = false;
+	let stopping = false;
+	let guesses = null;
+
+	const setResult = (state, ...nodes) => {
+		resultEl.dataset.state = state;
+		resultEl.setAttribute('aria-busy', state === 'loading' ? 'true' : 'false');
+		resultEl.replaceChildren(...nodes);
+	};
+	const para = (text) => Object.assign(document.createElement('p'), { className: 'sl-cam-msg', textContent: text });
+	const showEmpty = () => setResult('empty', para(EMPTY[mode]));
+	const showLoading = () =>
+		setResult('loading', ...[0, 1, 2].map(() => Object.assign(document.createElement('span'), { className: 'sl-cam-skel' })));
+	const showError = (message, { retry = false } = {}) => {
+		const nodes = [para(message)];
+		if (retry) {
+			const again = Object.assign(document.createElement('button'), {
+				type: 'button',
+				className: 'sl-btn sl-btn-quiet sl-cam-retry',
+				textContent: 'Try again',
+			});
+			again.addEventListener('click', () => btn.click());
+			nodes.push(again);
+		}
+		setResult('low', ...nodes);
+	};
+
+	const renderGuesses = (list, confidence) => {
+		const unsure = guesses.isLowConfidence(confidence);
+		const ol = document.createElement('ol');
+		ol.className = 'sl-guesses';
+		ol.setAttribute('aria-label', 'Best guesses');
+		for (const g of list) {
+			const li = document.createElement('li');
+			const b = document.createElement('button');
+			b.type = 'button';
+			b.className = 'sl-guess';
+			b.setAttribute('aria-label', `${g.label}, ${g.percent} percent. Sign it back.`);
+			const word = Object.assign(document.createElement('span'), { className: 'sl-guess-word', textContent: g.label });
+			const pct = Object.assign(document.createElement('span'), { className: 'sl-guess-pct', textContent: `${g.percent}%` });
+			const bar = Object.assign(document.createElement('span'), { className: 'sl-guess-bar' });
+			const fill = document.createElement('span');
+			fill.style.width = `${Math.max(2, g.percent)}%`;
+			bar.appendChild(fill);
+			b.append(word, pct, bar);
+			b.addEventListener('click', () => onPick?.(g.text));
+			li.appendChild(b);
+			ol.appendChild(li);
+		}
+		const nodes = [];
+		if (unsure) nodes.push(para('Not sure about this one. Try again with your hands fully in frame, or pick the right word below.'));
+		nodes.push(ol);
+		if (onPick) nodes.push(Object.assign(document.createElement('p'), { className: 'sl-guess-tip', textContent: 'Tap a guess to watch the avatar sign it back.' }));
+		setResult(unsure ? 'low' : 'ok', ...nodes);
+	};
+
+	const resetButton = () => {
+		active = false;
+		stopping = false;
+		btn.disabled = false;
+		btn.textContent = START_LABEL;
+		btn.classList.remove('is-live');
+		previewWrap.classList.remove('is-loading');
+		previewWrap.hidden = true;
+		previewWrap.replaceChildren();
+		syncModes();
+	};
+
+	const syncModes = () => {
+		if (!modesEl) return;
+		for (const b of modesEl.querySelectorAll('[role="radio"]')) {
+			const on = b.dataset.mode === mode;
+			b.setAttribute('aria-checked', String(on));
+			b.tabIndex = on ? 0 : -1;
+			b.disabled = active || stopping;
+		}
+		if (hintEl) hintEl.textContent = HINTS[mode];
+		if (attribEl) attribEl.hidden = mode !== 'signs';
+	};
+
+	const selectMode = (next) => {
+		if (next === mode || active || stopping) return;
+		mode = next;
+		input?.setMode(mode);
+		syncModes();
+		showEmpty();
+	};
+
+	// Read what was captured: the user pressed stop, or the capture cap did.
+	const finish = async () => {
+		if (stopping) return;
+		stopping = true;
+		btn.disabled = true;
+		btn.textContent = 'Reading…';
+		syncModes();
+		previewWrap.hidden = true;
+		showLoading();
+		try {
+			const out = await input.stop();
+			if (out.mode === 'signs') {
+				const list = guesses.topGuesses(out.signs, 3);
+				if (list.length) renderGuesses(list, out.confidence);
+				else showError('No sign read. Try again with both hands and your face in frame.', { retry: true });
+			} else if (out.text) {
+				setResult(out.confidence != null && out.confidence < 0.4 ? 'low' : 'ok', para(out.text));
+			} else {
+				showError('No fingerspelling read: try again, a little slower.', { retry: true });
+			}
+		} catch (e) {
+			const { kind, message } = guesses.describeCaptureError(e);
+			showError(message, { retry: kind !== 'offline' });
+		}
+		resetButton();
+	};
 
 	btn.addEventListener('click', async () => {
-		if (active) {
-			btn.disabled = true;
-			btn.textContent = 'Reading…';
-			try {
-				const { text, confidence } = await input.stop();
-				if (text) {
-					resultEl.textContent = text;
-					resultEl.dataset.state = confidence != null && confidence < 0.4 ? 'low' : 'ok';
-				} else {
-					resultEl.textContent = 'No fingerspelling read: try again, a little slower.';
-					resultEl.dataset.state = 'low';
-				}
-			} catch (e) {
-				resultEl.textContent = e?.message || 'Transcription failed.';
-				resultEl.dataset.state = 'low';
-			}
-			active = false;
-			btn.disabled = false;
-			btn.textContent = '🎥 Start signing';
-			btn.classList.remove('is-live');
-			previewWrap.hidden = true;
-			previewWrap.innerHTML = '';
-			return;
-		}
+		if (stopping) return;
+		if (active) return finish();
+		btn.disabled = true;
+		previewWrap.replaceChildren();
+		previewWrap.classList.add('is-loading');
+		previewWrap.hidden = false;
+		showLoading();
 		try {
 			if (!input) {
-				const { SignInput } = await import('./sign-input.js');
+				const [{ SignInput }, g] = await Promise.all([import('./sign-input.js'), loadGuesses()]);
 				input = new SignInput({
+					mode,
 					onState: (s, d) => {
-						if (s === 'capturing') setStatus(`Reading your signing… ${d?.frames ?? 0} frames`);
-						else if (s === 'transcribing') setStatus('Transcribing…');
-						else setStatus('');
+						if (s === 'loading') setStatus('Loading the hand tracker…');
+						else if (s === 'capturing') setStatus(`Reading your signing… ${d?.frames ?? 0} frames`);
+						else if (s === 'transcribing') {
+							setStatus(mode === 'signs' ? 'Recognizing the sign…' : 'Transcribing…');
+							// The capture cap stopped it: collect the result the same way.
+							if (active && !stopping) finish();
+						} else setStatus('');
 					},
 				});
+				guesses = g;
 			}
 			await input.start();
-			previewWrap.innerHTML = '';
 			const v = input.videoElement;
 			v.className = 'sl-cam-video';
-			previewWrap.appendChild(v);
-			previewWrap.hidden = false;
+			previewWrap.classList.remove('is-loading');
+			previewWrap.replaceChildren(v);
 			active = true;
-			btn.textContent = '⏹ Stop & read';
+			btn.disabled = false;
+			btn.textContent = mode === 'signs' ? '⏹ Stop & guess' : '⏹ Stop & read';
 			btn.classList.add('is-live');
-			resultEl.textContent = '';
-			resultEl.removeAttribute('data-state');
+			syncModes();
+			showEmpty();
 		} catch (e) {
-			resultEl.textContent = e?.message || 'Camera unavailable: check browser permissions.';
-			resultEl.dataset.state = 'low';
 			input?.cancel();
+			resetButton();
+			const g = guesses ?? (await loadGuesses());
+			const { kind, message } = g.describeCaptureError(e);
+			showError(message, { retry: kind !== 'offline' });
 		}
 	});
+
+	if (attribEl) {
+		loadGuesses().then((g) => {
+			const credit = document.createElement('a');
+			credit.href = g.SIGN_ATTRIBUTION_URL;
+			credit.target = '_blank';
+			credit.rel = 'noopener';
+			credit.textContent = 'PopSign ASL v1.0';
+			const licence = document.createElement('a');
+			licence.href = g.SIGN_LICENCE_URL;
+			licence.target = '_blank';
+			licence.rel = 'noopener';
+			licence.textContent = 'CC BY 4.0';
+			attribEl.replaceChildren(
+				'Word signs: model trained by three.ws on ',
+				credit,
+				' (Starner et al., Georgia Tech, RIT and DPAN), ',
+				licence,
+				'.',
+			);
+		});
+	}
+
+	if (modesEl) {
+		modesEl.addEventListener('click', (e) => {
+			const b = e.target.closest('[role="radio"]');
+			if (b) selectMode(b.dataset.mode);
+		});
+		// Radio-group keyboard model: arrows move and select.
+		modesEl.addEventListener('keydown', (e) => {
+			if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+			e.preventDefault();
+			const radios = [...modesEl.querySelectorAll('[role="radio"]')];
+			const i = radios.findIndex((r) => r.dataset.mode === mode);
+			const step = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1;
+			const next = radios[(i + step + radios.length) % radios.length];
+			selectMode(next.dataset.mode);
+			next.focus();
+		});
+		loadGuesses()
+			.then((g) => g.probeSignsMode())
+			.then((live) => {
+				modesEl.hidden = !live;
+			});
+	}
+
+	syncModes();
+	showEmpty();
+}
+
+let _guesses = null;
+/** src/sign-guesses.js, loaded once and only when the webcam demo needs it. */
+function loadGuesses() {
+	_guesses ??= import('./sign-guesses.js');
+	return _guesses;
 }
 
 if (document.readyState === 'loading') {

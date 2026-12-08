@@ -859,61 +859,245 @@ export class NichAgent {
 	}
 
 	/**
-	 * Webcam sign input: first click opens the camera and captures signing
-	 * (with a mirrored self-view for framing); second click stops, transcribes
-	 * the fingerspelling (src/sign-input.js → /api/asl-recognition), and drops
-	 * the text into the message box for review before sending.
+	 * Webcam sign input (src/sign-input.js -> /api/asl-recognition). With only
+	 * fingerspelling deployed, the first click opens the camera and the second
+	 * transcribes into the message box. When the worker also serves word signs,
+	 * the button opens a tray to pick Spell or Word sign; a word capture comes
+	 * back as up to three guess chips, and tapping one inserts it. Text is never
+	 * sent on its own: the user reviews it in the box first.
 	 */
 	async _toggleSignInput(btn) {
-		if (this._signInput?.capturing) {
-			btn.disabled = true;
-			try {
-				const { text, confidence } = await this._signInput.stop();
-				const input = this.panel.querySelector('.nich-input');
-				if (text) {
-					input.value = (input.value ? `${input.value} ` : '') + text;
-					input.focus();
-					if (confidence != null && confidence < 0.4) {
-						this._addMessage(
-							'agent',
-							'I wasn’t confident about that one — check the text before sending, or try signing with your hand a bit closer to the camera.',
-							'status',
-						);
-					}
-				} else {
-					this._addMessage('agent', 'I couldn’t read any fingerspelling there — face the camera and spell a little slower.', 'status');
-				}
-			} catch (e) {
-				this._addMessage('agent', e?.message || 'Transcription failed.', 'status');
+		if (this._signInput?.capturing) return this._finishSignInput();
+		if (this._signTray) return this._closeSignTray();
+		btn.disabled = true;
+		const guesses = await import('./sign-guesses.js');
+		this._signGuesses = guesses;
+		const live = await guesses.probeSignsMode(window.ASL_API_BASE || undefined);
+		btn.disabled = false;
+		if (live) this._openSignTray();
+		else this._startSignInput('fingerspelling');
+	}
+
+	_signHost() {
+		return this.panel.querySelector('.nich-controls');
+	}
+
+	_openSignTray() {
+		const g = this._signGuesses;
+		let mode = 'fingerspelling';
+		try {
+			if (localStorage.getItem('nich:sign-mode') === 'signs') mode = 'signs';
+		} catch {
+			// Storage blocked: start in fingerspelling.
+		}
+		const tray = document.createElement('div');
+		tray.className = 'nich-signtray';
+		tray.setAttribute('role', 'group');
+		tray.setAttribute('aria-label', 'Sign into your camera');
+		tray.innerHTML = `
+			<div class="nich-signtray-row">
+				<div class="nich-signtray-modes" role="radiogroup" aria-label="What to read">
+					<button type="button" role="radio" data-mode="fingerspelling">Spell</button>
+					<button type="button" role="radio" data-mode="signs">Word sign</button>
+				</div>
+				<button type="button" class="nich-signtray-go">Start camera</button>
+				<button type="button" class="nich-signtray-close" aria-label="Close sign input">&times;</button>
+			</div>
+			<div class="nich-signtray-out" aria-live="polite"></div>
+			<p class="nich-signtray-credit"></p>`;
+		const credit = tray.querySelector('.nich-signtray-credit');
+		const link = (href, text) => Object.assign(document.createElement('a'), { href, target: '_blank', rel: 'noopener', textContent: text });
+		credit.append('Word signs: trained on ', link(g.SIGN_ATTRIBUTION_URL, 'PopSign ASL v1.0'), ', ', link(g.SIGN_LICENCE_URL, 'CC BY 4.0'), '.');
+		const radios = [...tray.querySelectorAll('[role="radio"]')];
+		const sync = () => {
+			for (const r of radios) {
+				const on = r.dataset.mode === mode;
+				r.setAttribute('aria-checked', String(on));
+				r.tabIndex = on ? 0 : -1;
+				r.disabled = !!this._signInput?.capturing || this._signBusy;
 			}
-			btn.disabled = false;
-			btn.classList.remove('active');
-			btn.setAttribute('aria-pressed', 'false');
-			this._signPreview?.remove();
-			this._signPreview = null;
+			credit.hidden = mode !== 'signs';
+			tray.dataset.mode = mode;
+		};
+		const select = (next) => {
+			if (next === mode || this._signInput?.capturing || this._signBusy) return;
+			mode = next;
+			try {
+				localStorage.setItem('nich:sign-mode', mode);
+			} catch {
+				// Storage blocked: the choice lasts this tray only.
+			}
+			tray.querySelector('.nich-signtray-out').replaceChildren();
+			sync();
+		};
+		tray.querySelector('.nich-signtray-modes').addEventListener('click', (e) => {
+			const r = e.target.closest('[role="radio"]');
+			if (r) select(r.dataset.mode);
+		});
+		tray.querySelector('.nich-signtray-modes').addEventListener('keydown', (e) => {
+			if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+			e.preventDefault();
+			const next = radios[(radios.findIndex((r) => r.dataset.mode === mode) + 1) % radios.length];
+			select(next.dataset.mode);
+			next.focus();
+		});
+		tray.querySelector('.nich-signtray-go').addEventListener('click', () => {
+			if (this._signInput?.capturing) this._finishSignInput();
+			else if (!this._signBusy) this._startSignInput(mode);
+		});
+		tray.querySelector('.nich-signtray-close').addEventListener('click', () => this._closeSignTray());
+		this._signTraySync = sync;
+		this._signTray = tray;
+		const host = this._signHost();
+		host.parentNode.insertBefore(tray, host);
+		const btn = this.panel.querySelector('.nich-signcam');
+		btn.classList.add('open');
+		btn.setAttribute('aria-expanded', 'true');
+		sync();
+		tray.querySelector('[aria-checked="true"]')?.focus();
+	}
+
+	_closeSignTray() {
+		this._signInput?.cancel();
+		this._signPreview?.remove();
+		this._signPreview = null;
+		this._signTray?.remove();
+		this._signTray = null;
+		const btn = this.panel.querySelector('.nich-signcam');
+		btn?.classList.remove('active', 'open');
+		btn?.setAttribute('aria-pressed', 'false');
+		btn?.removeAttribute('aria-expanded');
+	}
+
+	/** Render a note (and optional guess chips) in the tray, or as a chat status line without one. */
+	_signNote(text, chips = []) {
+		const out = this._signTray?.querySelector('.nich-signtray-out');
+		if (!out) {
+			if (text) this._addMessage('agent', text, 'status');
 			return;
+		}
+		const nodes = [];
+		if (text) nodes.push(Object.assign(document.createElement('p'), { className: 'nich-signtray-note', textContent: text }));
+		if (chips.length) {
+			const row = document.createElement('div');
+			row.className = 'nich-signtray-chips';
+			row.setAttribute('role', 'group');
+			row.setAttribute('aria-label', 'Best guesses: tap one to add it to your message');
+			for (const g of chips) {
+				const chip = document.createElement('button');
+				chip.type = 'button';
+				chip.className = 'nich-signtray-chip';
+				chip.setAttribute('aria-label', `Add “${g.text}” to your message (${g.percent} percent)`);
+				chip.append(g.label, Object.assign(document.createElement('span'), { textContent: `${g.percent}%` }));
+				chip.addEventListener('click', () => {
+					this._insertSignText(g.text);
+					out.replaceChildren();
+				});
+				row.appendChild(chip);
+			}
+			nodes.push(row);
+		}
+		out.replaceChildren(...nodes);
+	}
+
+	_insertSignText(text) {
+		const input = this.panel.querySelector('.nich-input');
+		input.value = (input.value ? `${input.value} ` : '') + text;
+		input.focus();
+	}
+
+	async _startSignInput(mode) {
+		const btn = this.panel.querySelector('.nich-signcam');
+		const go = this._signTray?.querySelector('.nich-signtray-go');
+		this._signBusy = true;
+		this._signTraySync?.();
+		if (go) {
+			go.disabled = true;
+			go.textContent = 'Opening camera…';
 		}
 		try {
 			if (!this._signInput) {
 				const { SignInput } = await import('./sign-input.js');
-				this._signInput = new SignInput({ apiBase: window.ASL_API_BASE || undefined });
+				this._signInput = new SignInput({
+					apiBase: window.ASL_API_BASE || undefined,
+					mode,
+					onState: (s) => {
+						// The capture cap stopped it: collect the result the same way.
+						if (s === 'transcribing' && this._signCapturing) this._finishSignInput();
+					},
+				});
+			} else {
+				this._signInput.setMode(mode);
 			}
+			this._signNote('');
 			await this._signInput.start();
+			this._signCapturing = true;
 			const video = this._signInput.videoElement;
 			video.className = 'nich-sign-preview';
-			const controls = this.panel.querySelector('.nich-controls');
-			controls.parentNode.insertBefore(video, controls);
+			const host = this._signHost();
+			host.parentNode.insertBefore(video, host);
 			this._signPreview = video;
 			btn.classList.add('active');
 			btn.setAttribute('aria-pressed', 'true');
+			if (go) go.textContent = mode === 'signs' ? 'Stop & guess' : 'Stop & read';
+			this._signNote(mode === 'signs' ? 'Sign one word, then stop. Keep both hands and your face in view.' : 'Fingerspell, then stop.');
 		} catch (e) {
-			this._addMessage(
-				'agent',
-				e?.message || 'Camera unavailable — check browser permissions.',
-				'status',
-			);
 			this._signInput?.cancel();
+			const g = this._signGuesses ?? (await import('./sign-guesses.js'));
+			this._signNote(g.describeCaptureError(e).message);
+			if (go) go.textContent = 'Start camera';
+		} finally {
+			this._signBusy = false;
+			if (go) go.disabled = false;
+			this._signTraySync?.();
 		}
+	}
+
+	async _finishSignInput() {
+		if (!this._signCapturing) return;
+		this._signCapturing = false;
+		const btn = this.panel.querySelector('.nich-signcam');
+		const go = this._signTray?.querySelector('.nich-signtray-go');
+		this._signBusy = true;
+		btn.disabled = true;
+		if (go) {
+			go.disabled = true;
+			go.textContent = 'Reading…';
+		}
+		this._signPreview?.remove();
+		this._signPreview = null;
+		try {
+			const out = await this._signInput.stop();
+			if (out.mode === 'signs') {
+				const g = this._signGuesses;
+				const chips = g.topGuesses(out.signs, 3);
+				if (!chips.length) this._signNote('I couldn’t read a sign there. Try again with both hands and your face in view.');
+				else if (g.isLowConfidence(out.confidence))
+					this._signNote('Not sure about this one. Pick the right word, or try again a little closer to the camera.', chips);
+				else this._signNote('Tap a guess to add it to your message.', chips);
+			} else if (out.text) {
+				this._insertSignText(out.text);
+				this._signNote(
+					out.confidence != null && out.confidence < 0.4
+						? 'I wasn’t confident about that one. Check the text before sending, or sign with your hand a bit closer to the camera.'
+						: '',
+				);
+			} else {
+				this._signNote('I couldn’t read any fingerspelling there. Face the camera and spell a little slower.');
+			}
+		} catch (e) {
+			const g = this._signGuesses ?? (await import('./sign-guesses.js'));
+			this._signNote(g.describeCaptureError(e).message);
+		}
+		this._signBusy = false;
+		btn.disabled = false;
+		btn.classList.remove('active');
+		btn.setAttribute('aria-pressed', 'false');
+		if (go) {
+			go.disabled = false;
+			go.textContent = 'Start camera';
+		}
+		this._signTraySync?.();
 	}
 
 	// ── Message Rendering ────────────────────────────────────────────────────

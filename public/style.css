@@ -5832,6 +5832,191 @@ body[data-viewer-mode='explore'] #layout-switch {
 	background: #000;
 }
 
+.nich-signcam.open {
+	filter: none;
+	border-color: rgba(167, 139, 250, 0.6);
+}
+
+/* Sign tray: Spell / Word sign, the camera control, and word-sign guesses. */
+.nich-signtray {
+	margin: 0 10px 6px;
+	padding: 8px;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	border-radius: var(--radius-sm);
+	background: rgba(255, 255, 255, 0.04);
+	font-size: 12px;
+}
+
+.nich-signtray-row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	flex-wrap: wrap;
+}
+
+.nich-signtray-modes {
+	display: inline-flex;
+	gap: 2px;
+	padding: 2px;
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	border-radius: 999px;
+}
+
+.nich-signtray-modes button,
+.nich-signtray-go,
+.nich-signtray-close,
+.nich-signtray-chip {
+	appearance: none;
+	font: inherit;
+	cursor: pointer;
+	transition:
+		color var(--duration-fast) var(--ease-standard),
+		background var(--duration-fast) var(--ease-standard),
+		border-color var(--duration-fast) var(--ease-standard);
+}
+
+.nich-signtray-modes button {
+	border: 0;
+	background: transparent;
+	color: rgba(255, 255, 255, 0.6);
+	padding: 3px 10px;
+	border-radius: 999px;
+}
+
+.nich-signtray-modes button:hover:not(:disabled) {
+	color: rgba(255, 255, 255, 0.92);
+}
+
+.nich-signtray-modes button[aria-checked='true'] {
+	color: #fff;
+	background: rgba(167, 139, 250, 0.24);
+}
+
+.nich-signtray-modes button:disabled,
+.nich-signtray-go:disabled {
+	opacity: 0.55;
+	cursor: default;
+}
+
+.nich-signtray-go {
+	margin-left: auto;
+	padding: 3px 12px;
+	border-radius: 999px;
+	color: #fff;
+	background: rgba(167, 139, 250, 0.18);
+	border: 1px solid rgba(167, 139, 250, 0.5);
+}
+
+.nich-signtray-go:hover:not(:disabled) {
+	background: rgba(167, 139, 250, 0.3);
+}
+
+.nich-signtray-close {
+	border: 0;
+	background: transparent;
+	color: rgba(255, 255, 255, 0.55);
+	font-size: 16px;
+	line-height: 1;
+	padding: 2px 6px;
+	border-radius: var(--radius-sm);
+}
+
+.nich-signtray-close:hover {
+	color: #fff;
+	background: rgba(255, 255, 255, 0.08);
+}
+
+.nich-signtray-modes button:focus-visible,
+.nich-signtray-go:focus-visible,
+.nich-signtray-close:focus-visible,
+.nich-signtray-chip:focus-visible,
+.nich-signtray-credit a:focus-visible {
+	outline: none;
+	box-shadow: 0 0 0 2px rgba(167, 139, 250, 0.55);
+}
+
+.nich-signtray-modes button:active:not(:disabled),
+.nich-signtray-go:active:not(:disabled),
+.nich-signtray-chip:active {
+	transform: scale(0.97);
+}
+
+.nich-signtray-out:empty {
+	display: none;
+}
+
+.nich-signtray-note {
+	margin: 0;
+	color: rgba(255, 255, 255, 0.72);
+	line-height: 1.45;
+}
+
+.nich-signtray-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 6px;
+}
+
+.nich-signtray-chip {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 6px;
+	padding: 4px 10px;
+	border-radius: 999px;
+	color: #fff;
+	font-size: 13px;
+	background: rgba(255, 255, 255, 0.06);
+	border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.nich-signtray-chip:first-child {
+	border-color: rgba(167, 139, 250, 0.6);
+	background: rgba(167, 139, 250, 0.14);
+}
+
+.nich-signtray-chip:hover {
+	border-color: rgba(167, 139, 250, 0.8);
+	background: rgba(167, 139, 250, 0.22);
+}
+
+.nich-signtray-chip span {
+	font-size: 11px;
+	color: rgba(255, 255, 255, 0.55);
+	font-variant-numeric: tabular-nums;
+}
+
+.nich-signtray-credit {
+	margin: 0;
+	font-size: 10.5px;
+	color: rgba(255, 255, 255, 0.45);
+}
+
+.nich-signtray-credit[hidden] {
+	display: none;
+}
+
+.nich-signtray-credit a {
+	color: inherit;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.nich-signtray-credit a:hover {
+	color: rgba(255, 255, 255, 0.85);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.nich-signtray-modes button:active:not(:disabled),
+	.nich-signtray-go:active:not(:disabled),
+	.nich-signtray-chip:active {
+		transform: none;
+	}
+}
+
 .nich-model-select {
 	background: rgba(255, 255, 255, 0.06);
 	color: rgba(255, 255, 255, 0.78);
