@@ -3,6 +3,26 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "The Forge health check now fails when text prompts get no reference image",
+			"summary": "The Forge's automatic end-to-end check now walks the same path a typed prompt takes, and it fails when the step that paints the reference image breaks, even if a 3D model still comes back from a lane that needs no image. That was the gap on 2026-11-26, when text prompts failed for hours and the check stayed green. Every run is recorded as passed, passed on a named fallback, throttled or failed (with the step, the provider and its answer). A failure, or a pass that only worked because the last image provider answered, reaches the team straight away. The check now runs twice a day and alternates a photo upload with an editing tool in the evening. Its test models stay out of the public galleries and out of the success numbers that decide which engines are trusted, and are deleted after each run.",
+			"tags": [
+				"fix",
+				"infra"
+			],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-08",
+			"title": "AR Studio's Scene from a photo says plainly when it is off, waking up or did not start",
+			"summary": "The From a photo tab in AR Studio turns one photo into a 3D model of each object in it, laid out the way they sat. It asks the server first and, while the GPU model behind it is not switched on, says so and points you to the ready-made objects instead of offering a form that can only fail. When it is on, it says before you start that the model sleeps when idle and a first scene waits a few minutes, shows each real stage and the elapsed time, and picks the wait back up if you leave and come back. A start that fails now says what happened in plain words (the model is still waking up, ran out of memory, could not be reached, or could not pick out the objects just now) and offers Try again, where it used to show the server's raw error. A failed start never uses your allowance, and a photo with nothing to lift out says Nothing found instead of reporting an error.",
+			"tags": [
+				"improvement",
+				"fix"
+			],
+			"link": "/ar/studio"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "The Forge works properly on a phone",
 			"summary": "On a phone, the Generate button now stays on screen beside the prompt box and above the keyboard instead of sitting several screens down. A generation picked up again after a reload scrolls into view. Cinema mode always shows a thumb-sized exit on a touch screen, where there is no hover or Esc key. The Share button opens your phone's own share sheet, with the in-page panel as the fallback when the sheet cannot open. A shared model shows its preview image while the 3D file downloads instead of a blank panel. Viewer buttons, chips and header links are at least 44px tall, badges are at least 11px, and fields no longer make iPhones zoom in, in landscape as well as upright.",
 			"tags": [
