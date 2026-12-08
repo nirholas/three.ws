@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T13:42:13.793Z",
+	"generated_at": "2026-12-08T13:47:11.171Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -542,6 +542,17 @@
 			"link": "/mine",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Restyle materials gives you 15 instant looks, and a look's download is now full quality",
+			"summary": "Restyle materials under a finished Forge model offers 15 looks in two groups. Finishes: glossy, satin, matte, lacquer, metallic paint and velvet. Materials: clay, glazed ceramic, chrome, gold, copper, brushed steel, glass, neon and holographic. Each applies in moments on your own device, with no server call and no quota, and changes only the surface: the shape, UVs and textures stay exactly as they were. Every look is a step you can click back to, along with the original. A model reopened from the gallery or a share link shows a lighter copy built for phones, and a look's download used to be built from that copy. It is now built from the full-resolution file, so the download matches the original's quality.",
+			"link": "/forge",
+			"tags": [
+				"feature",
+				"fix"
 			]
 		},
 		{

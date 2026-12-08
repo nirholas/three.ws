@@ -423,6 +423,14 @@
 			<description>Every model in My creations now has a Rename button. Type a name, press Enter, and it heads the card, the model page, its link preview and its share page; Undo puts the old name back, and an empty name goes back to the prompt. Only the model's creator can rename it, and names pass the same content check as comments.</description>
 		</item>
 		<item>
+			<title>Restyle materials gives you 15 instant looks, and a look's download is now full quality</title>
+			<link>https://three.ws/forge</link>
+			<guid isPermaLink="false">2026-12-08:Restyle materials gives you 15 instant looks, and a look's download is now full quality</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Restyle materials under a finished Forge model offers 15 looks in two groups. Finishes: glossy, satin, matte, lacquer, metallic paint and velvet. Materials: clay, glazed ceramic, chrome, gold, copper, brushed steel, glass, neon and holographic. Each applies in moments on your own device, with no server call and no quota, and changes only the surface: the shape, UVs and textures stay exactly as they were. Every look is a step you can click back to, along with the original. A model reopened from the gallery or a share link shows a lighter copy built for phones, and a look's download used to be built from that copy. It is now built from the full-resolution file, so the download matches the original's quality.</description>
+		</item>
+		<item>
 			<title>Rig says plainly when auto-rig is switched off</title>
 			<link>https://three.ws/forge</link>
 			<guid isPermaLink="false">2026-12-08:Rig says plainly when auto-rig is switched off</guid>
