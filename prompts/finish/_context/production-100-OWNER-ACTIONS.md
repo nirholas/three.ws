@@ -106,6 +106,7 @@ Each row is a pointer: what the owner does, and where the full record lives. The
 | 93 | **Ship the garment fixes, settle the Vertex hold, rebuild and decide on the garment worker** 2026-12-08, order 158. [record](production-100-OWNER-ACTIONS-HISTORY-5.md#row-93). | push, deploy, billing, one Cloud Build, one decision, two config commands | Wardrobe garments made from a prompt, fit-checked and tried on before they are listed | [158](../../awaiting-owner/158-forge-hardening-58-garment-generation.md) |
 | 94 | **Log gcloud in, build and GPU-verify the 360 splat worker** 2026-12-08, order 337. [record](production-100-OWNER-ACTIONS-HISTORY-5.md#row-94). | login, Cloud Build | Image for 347 | [337](../../awaiting-owner/337-insta360-07-pano2splat-service.md) |
 | 95 | **Ship the Forge keyboard and screen reader fixes** 2026-12-08, order 161. [record](production-100-OWNER-ACTIONS-HISTORY-5.md#row-95). | push, deploy | Forge and /forged usable by keyboard and screen reader | [161](../../awaiting-owner/161-forge-hardening-61-accessibility.md) |
+| 96 | **Build the 360 workers, ship the Insta360 campaign** 2026-12-08, order 347. [record](production-100-OWNER-ACTIONS-HISTORY-5.md#row-96). | login, builds, push, deploy, stores | Live 360 lanes | [347](../../awaiting-owner/347-insta360-17-integration-and-ship.md) |
 
 The notes that used to follow these rows (2026-09-01 and 2026-09-02) are in [production-100-OWNER-ACTIONS-HISTORY-1.md](production-100-OWNER-ACTIONS-HISTORY-1.md#sweep-notes).
 

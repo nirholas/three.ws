@@ -1,5 +1,7 @@
 # insta360 17 (runs last): end-to-end on real Insta360 footage, every seam fixed, one-command ship, one owner message
 
+Runner status 2026-12-08 (attempt 1): the contract audit and its fixes (ba8bdd11b2, 275bdf94ef), the full-plan ship dry run (b43bdaa543) and the runbook (ed03124991) are committed, and the landing page passes locally and on three.ws. Tasks 2, 3 and 4 (GPU verify, quality pass on real `.insv`, the chain against real worker images) did not run: gcloud and ADC answer `invalid_rapt` and the runner may not submit a Cloud Build, so no image is verified. Retired to awaiting-owner; the batched owner message is row 96 of [production-100-OWNER-ACTIONS.md](../finish/_context/production-100-OWNER-ACTIONS.md). Return this file to `incomplete/` once `deploy/insta360/images.json` holds verified digests.
+
 How to run: paste this file's repo path into a fresh Claude Code chat in this repository and say "run this work order". Run it AFTER orders 331 to 346 have each been run once (archived or left with a dated status line). It does not need them to be perfect: finding and fixing their seams is this order's job. Dev port: 3347.
 
 ## Operating clause (binding)
