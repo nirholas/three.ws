@@ -87,6 +87,14 @@
 			<description>We are building a pack of everyday props (chairs, lamps, mugs, tools, crates and more, 319 objects in 38 classes) that robotics and simulation teams can drop straight into a physics scene. Each prop is made on Forge, exported to OpenUSD with a collision shape, a mass and a semantic class label, checked with OpenUSD's usdchecker and the NVIDIA Asset Validator, and reviewed by a quality gate that drops anything broken, off-prompt or carrying a logo. Every prop comes as an OpenUSD package, a USDZ, a GLB and its validator report, and the whole pack is released under CC0, so you can use it commercially with no attribution. Browse, search and preview the props in 3D on /simready/props; new props appear as the build finishes them.</description>
 		</item>
 		<item>
+			<title>AR Studio's Scene from a photo says plainly when it is off, waking up or did not start</title>
+			<link>https://three.ws/ar/studio</link>
+			<guid isPermaLink="false">2026-12-08:AR Studio's Scene from a photo says plainly when it is off, waking up or did not start</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>The From a photo tab in AR Studio turns one photo into a 3D model of each object in it, laid out the way they sat. It asks the server first and, while the GPU model behind it is not switched on, says so and points you to the ready-made objects instead of offering a form that can only fail. When it is on, it says before you start that the model sleeps when idle and a first scene waits a few minutes, shows each real stage and the elapsed time, and picks the wait back up if you leave and come back. A start that fails now says what happened in plain words (the model is still waking up, ran out of memory, could not be reached, or could not pick out the objects just now) and offers Try again, where it used to show the server's raw error. A failed start never uses your allowance, and a photo with nothing to lift out says Nothing found instead of reporting an error.</description>
+		</item>
+		<item>
 			<title>Avatar eyes hold up from every angle, and avatars with hundreds of expressions render on WebGPU</title>
 			<link>https://three.ws/docs/realism/eyes</link>
 			<guid isPermaLink="false">2026-12-08:Avatar eyes hold up from every angle, and avatars with hundreds of expressions render on WebGPU</guid>
@@ -375,12 +383,28 @@
 			<description>On a laptop or desktop screen the result card hid the left edge of the download menu, so format names were cut off (OpenUSD read as USD). The menu now stays inside the card on both sides at every width, and narrows itself on small phones where the card is narrower than the menu.</description>
 		</item>
 		<item>
+			<title>The Forge health check now fails when text prompts get no reference image</title>
+			<link>https://three.ws/forge</link>
+			<guid isPermaLink="false">2026-12-08:The Forge health check now fails when text prompts get no reference image</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>The Forge's automatic end-to-end check now walks the same path a typed prompt takes, and it fails when the step that paints the reference image breaks, even if a 3D model still comes back from a lane that needs no image. That was the gap on 2026-11-26, when text prompts failed for hours and the check stayed green. Every run is recorded as passed, passed on a named fallback, throttled or failed (with the step, the provider and its answer). A failure, or a pass that only worked because the last image provider answered, reaches the team straight away. The check now runs twice a day and alternates a photo upload with an editing tool in the evening. Its test models stay out of the public galleries and out of the success numbers that decide which engines are trusted, and are deleted after each run.</description>
+		</item>
+		<item>
 			<title>The Forge viewer is easier to use from the keyboard and with a screen reader</title>
 			<link>https://three.ws/forge</link>
 			<guid isPermaLink="false">2026-12-08:The Forge viewer is easier to use from the keyboard and with a screen reader</guid>
 			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
 			<category>fix</category>
 			<description>On /forge, the Reset view button now puts the keyboard on the model itself, so the arrow keys turn it straight away instead of doing nothing. Screen readers now hear the model description and the list of keys on the part of the viewer that actually takes focus, not only on its outer frame. On /forged, each card used to add a second Tab stop that did nothing; the turntable now stays out of the way, so Tab moves from one card link to the next and a click on the turntable still opens the preview.</description>
+		</item>
+		<item>
+			<title>The Forge works properly on a phone</title>
+			<link>https://three.ws/forge</link>
+			<guid isPermaLink="false">2026-12-08:The Forge works properly on a phone</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>On a phone, the Generate button now stays on screen beside the prompt box and above the keyboard instead of sitting several screens down. A generation picked up again after a reload scrolls into view. Cinema mode always shows a thumb-sized exit on a touch screen, where there is no hover or Esc key. The Share button opens your phone's own share sheet, with the in-page panel as the fallback when the sheet cannot open. A shared model shows its preview image while the 3D file downloads instead of a blank panel. Opening someone else's model no longer pops up a &quot;Your first 3D creation&quot; card over it. Viewer buttons, chips and header links are at least 44px tall, badges are at least 11px, and fields no longer make iPhones zoom in, in landscape as well as upright.</description>
 		</item>
 		<item>
 			<title>The Home Assistant link refuses more admin services and shuts down cleanly</title>

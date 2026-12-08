@@ -24,7 +24,7 @@
 		{
 			"date": "2026-12-08",
 			"title": "The Forge works properly on a phone",
-			"summary": "On a phone, the Generate button now stays on screen beside the prompt box and above the keyboard instead of sitting several screens down. A generation picked up again after a reload scrolls into view. Cinema mode always shows a thumb-sized exit on a touch screen, where there is no hover or Esc key. The Share button opens your phone's own share sheet, with the in-page panel as the fallback when the sheet cannot open. A shared model shows its preview image while the 3D file downloads instead of a blank panel. Viewer buttons, chips and header links are at least 44px tall, badges are at least 11px, and fields no longer make iPhones zoom in, in landscape as well as upright.",
+			"summary": "On a phone, the Generate button now stays on screen beside the prompt box and above the keyboard instead of sitting several screens down. A generation picked up again after a reload scrolls into view. Cinema mode always shows a thumb-sized exit on a touch screen, where there is no hover or Esc key. The Share button opens your phone's own share sheet, with the in-page panel as the fallback when the sheet cannot open. A shared model shows its preview image while the 3D file downloads instead of a blank panel. Opening someone else's model no longer pops up a \"Your first 3D creation\" card over it. Viewer buttons, chips and header links are at least 44px tall, badges are at least 11px, and fields no longer make iPhones zoom in, in landscape as well as upright.",
 			"tags": [
 				"improvement",
 				"fix"

@@ -93,6 +93,19 @@ The landing state is a prompt box, an engine picker and a feed, so the first loa
 
 `npm run check:forge-perf` (`scripts/forge-perf-budget.mjs`) measures the gzipped script the built page loads before any dynamic import, and `npm run check:dist` fails a build that pushes it past the budget written at the top of that script (240 KB; the page measured 213 KB across 48 scripts on 2026-12-07, down from 598 KB). A change that trips it has put something heavy back on the first load: make it a dynamic import, or raise the budget in the same commit and say why. `--url https://three.ws` measures a live deployment the same way. `tests/forge-first-load.test.js` pins the module graph: no entry statically reaches three.js, a wallet SDK, model-viewer or the model tools.
 
+### On a phone
+
+The page is built for a finger on a 360px screen as much as for a mouse. `tests/e2e/forge-mobile.spec.js` drives it as a 360x740 touch phone and pins each of these:
+
+- **Generate stays reachable.** The stacked rail puts Generate several screens below the prompt box, so under 720px it is pinned to the bottom of the screen while the composer is in view. `src/forge-mobile.js` publishes the on-screen keyboard's height (from `visualViewport`) as `--forge-kb-inset`, and the button rides above the keyboard and the home indicator.
+- **A restored job is on screen.** A generation resumed after a reload or a trip to another app scrolls its progress panel into view, the same way a fresh Generate tap does.
+- **Polling sleeps with the tab.** Status polls pause after a minute hidden and fire the moment the tab is shown again (`visibilitychange`, `pageshow`, `online`).
+- **The viewer owns the gesture.** One finger orbits and a pinch zooms without scrolling the page under it. Render resolution drops on a throttled GPU, and a lost WebGL context or a browser without WebGL shows the preview image and the download instead of a blank box.
+- **A preview shows while the model downloads.** A creation that has a preview image paints it as the viewer's poster, under a light loading veil, instead of an opaque skeleton.
+- **Cinema mode has a way out.** Touch has no hover and no Esc key, so in cinema the exit is always shown as one 44px button and the rest of the bar, the viewer buttons and the key hint stay out of the shot.
+- **Share opens the phone's share sheet.** On a touch screen with `navigator.share`, the Share button opens the platform sheet with the permalink. The in-page share panel opens only when the sheet cannot (unsupported, blocked or failed), never after the visitor cancels it.
+- **Floors at every width, landscape included.** On a coarse pointer every rail field is at least 16px (so iOS does not zoom on focus), chips, the header links and the viewer buttons are at least 44px tall, and engine and tier badges are at least 11px.
+
 ### Several photos and generated views
 
 Image-to-3D takes up to four photos of one object (the page's slots: front,
@@ -211,6 +224,7 @@ The finished model can be inspected without a mouse. Logic:
   through the page's polite and assertive live regions, once per change.
 - **Cinema mode** makes everything behind the fullscreen viewer inert, so Tab
   stays inside it, and returns focus to the **Cinema** button when it closes.
+  On a touch screen its exit stays visible as a 44px button (see *On a phone*).
   Dialogs (share, embed, compare) keep focus inside while open, close on
   Escape and return focus to the control that opened them.
 - **[/forged](https://three.ws/forged)** cards have one named link per
