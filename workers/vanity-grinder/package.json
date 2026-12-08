@@ -12,6 +12,7 @@
 	"dependencies": {
 		"bs58": "^5.0.0",
 		"@neondatabase/serverless": "^1.2.1",
+		"@solana/web3.js": "^1.99.0",
 		"cockatiel": "^4.0.0",
 		"lru-cache": "^11.5.3",
 		"undici": "^8.12.4",

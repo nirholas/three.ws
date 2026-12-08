@@ -34,9 +34,13 @@ COPY public/risk-ack.js ./public/risk-ack.js
 COPY data/plans.json ./data/plans.json
 COPY data/mcp-catalog.json ./data/mcp-catalog.json
 COPY data/microsoft-marketplace.json ./data/microsoft-marketplace.json
+COPY data/ofac-crypto-addresses.json ./data/ofac-crypto-addresses.json
 COPY community-skills/tools/registry.mjs ./community-skills/tools/registry.mjs
 COPY packages/avatar-agent-mcp/src/lib/jito-tip-accounts.js ./packages/avatar-agent-mcp/src/lib/jito-tip-accounts.js
 COPY packages/x402-server/src/facilitator ./packages/x402-server/src/facilitator
+COPY packages/home-bridge/src/errors.js ./packages/home-bridge/src/errors.js
+COPY packages/home-bridge/src/url.js ./packages/home-bridge/src/url.js
+COPY services/home-relay/src/token.js ./services/home-relay/src/token.js
 RUN npm run build --prefix agent-payments-sdk
 
 RUN npm prune --omit=dev --ignore-scripts || true
