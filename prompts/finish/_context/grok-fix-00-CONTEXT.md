@@ -24,7 +24,7 @@ Run 451, 454, 456, 457 and 458 at once; each is independent. Run 452 last, becau
 - [451](../../awaiting-owner/451-grok-fix-01-deploy-and-prove-live.md) Deploy `main` and prove the connector live through xAI. Running it is the deploy approval.
 - [454](../../awaiting-owner/454-grok-fix-04-tool-schema-portability.md) One schema-portability gate across every MCP server.
 - [456](../../awaiting-owner/456-grok-fix-06-llm-eval-grok-columns.md) Run the Grok 4.7 columns of the LLM eval.
-- [457](../../incomplete/457-grok-fix-07-ref-image-eval-grok-column.md) Run the Grok Imagine column of the reference-image eval.
+- [457](../../awaiting-owner/457-grok-fix-07-ref-image-eval-grok-column.md) Run the Grok Imagine column of the reference-image eval. The eval is ready; the live run is the owner's, row 457 of [grok-OWNER-ACTIONS.md](grok-OWNER-ACTIONS.md).
 - [458](../../archive/458-grok-fix-08-examples-and-grok-build-live.md) Make all six Grok examples and a Grok Build model turn pass live, against a tunnel to a local server if production is not fixed yet.
 - [452](../../incomplete/452-grok-fix-02-repost-thread-honest.md) **Last.** Assemble [the repost thread](../../../docs/x-posts/2026-11-27-grok-for-startups-repost.md): refresh its numbers, fill the eval post, check every surface and link, print the final text. Running it is approval to commit the funding source its post 18 names.
 

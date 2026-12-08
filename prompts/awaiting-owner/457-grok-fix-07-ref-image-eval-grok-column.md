@@ -1,5 +1,7 @@
 # 457 grok-fix-07: Run the Grok Imagine column of the reference-image eval with the local key
 
+**Runner status (2026-12-08, retired to awaiting-owner):** Step 0 is done. The xAI column was empty. The `--prod-env` key overwrite was real and is fixed test-first, the line 888 to 889 wording and the Reproduce line no longer suggest a production install, and `--report-only` keeps committed side-by-sides on a checkout without the cache (`32ea14acdc`). The model id and the $0.04 image price were checked, so the full 40 fit the cap ($3.20 at most). `gcloud` needs reauth. The unattended runner may not spend xAI credits or read the key file, so tasks 1 to 7 wait on the owner: row 457 of [grok-OWNER-ACTIONS.md](../finish/_context/grok-OWNER-ACTIONS.md). After the run, move this order back to `prompts/incomplete/` for tasks 4 to 7.
+
 **How to run:** paste this whole file into a fresh Claude Code chat opened at `/home/nich/three.ws`. Read `CLAUDE.md` and `docs/ops/forge-protected-lanes.md` before step 0.
 
 **Operating clause (binding):** finish 100% in this session; do not ask the owner questions; no mocks, fake data, TODOs or stubs; never write the em-dash or en-dash character; bug fixes are test-first; stage explicit paths only and commit promptly with a message that describes the diff. Deploys and pushes are owner-gated. This order is independent of orders 451 to 456 and 458.
