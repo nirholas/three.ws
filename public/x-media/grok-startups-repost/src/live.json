@@ -1,14 +1,14 @@
 {
 	"uptime": {
-		"fetchedAt": "2026-11-27T23:15:25.749Z",
+		"fetchedAt": "2026-12-08T14:41:50.558Z",
 		"intervalSeconds": 300,
-		"probes": 1668,
-		"passed": 1659,
-		"successRate": 0.9946043165467626,
-		"handshakeP50Ms": 159,
-		"handshakeP95Ms": 2720,
+		"probes": 764,
+		"passed": 754,
+		"successRate": 0.9869109947643979,
+		"handshakeP50Ms": 154,
+		"handshakeP95Ms": 2763,
 		"toolCallP50Ms": 42,
-		"toolCallP95Ms": 241
+		"toolCallP95Ms": 345
 	},
 	"source": "https://three.ws/api/status/mcp, server /api/mcp-grok, window 7d"
 }

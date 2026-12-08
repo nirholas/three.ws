@@ -1,0 +1,19 @@
+{
+	"window": "Grok connector, Oct 8 to Dec 7, 2026",
+	"calls": "6,893",
+	"days": "61 of 61",
+	"prompts": "837",
+	"renders": "497",
+	"weeks": [
+		["Oct 5", 1125],
+		["Oct 12", 180],
+		["Oct 19", 362],
+		["Oct 26", 1552],
+		["Nov 2", 1381],
+		["Nov 9", 473],
+		["Nov 16", 633],
+		["Nov 23", 727],
+		["Nov 30", 449],
+		["Dec 7", 11]
+	]
+}

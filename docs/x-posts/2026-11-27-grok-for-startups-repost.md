@@ -1,20 +1,21 @@
 # Grok for Startups repost thread (2026-11-27)
 
-The thread that reposts three.ws's Grok for Startups announcement from @trythreews, with the highest-priority Grok work built since. Thirteen posts, plus a companion X Article that carries the rest. Owner decisions 2026-11-27: keep the original nine posts as written, remove only the co-marketing clause from post 1, add the new Grok work, and keep the thread short by moving the lower-priority new posts into the article. The original went out on 2026-11-25 and came down on 2026-11-27 at xAI's request (the program gives credits; it does not include co-marketing).
+The thread that reposts three.ws's Grok for Startups announcement from @trythreews, with the highest-priority Grok work built since. Thirteen posts, plus a companion X Article that carries the rest. Owner decisions 2026-11-27: keep the original nine posts as written, remove only the joint-marketing clause from post 1, add the new Grok work, and keep the thread short by moving the lower-priority new posts into the article. The original went out on 2026-11-25 and came down on 2026-11-27 at xAI's request (the program gives credits; it does not include joint marketing).
 
 House voice: one link per post, no hashtags, no emoji, no dashes. The account has X Premium, so posts run long, but the timeline cuts each one at about 280 characters behind "Show more": the opening of every post (everything before its first extra paragraph) fits 280 on its own and is the hook, and the paragraphs after it are the substance for readers who open it.
 
-## Status: final assembly runs last
+## Status: ready to post (assembled 2026-12-08)
 
-The thread text and cards are final except for the refreshed usage numbers in posts 3 and 10 and the article link in post 12. Order [452](../../prompts/incomplete/452-grok-fix-02-repost-thread-honest.md) refreshes the numbers, confirms every surface each post names is live and checks every link. Post order on the day: delete the 2026-11-25 thread, publish the companion article, paste its link into post 12, then post the thread.
+Step 0.2 on production (revision `0759dcbb3`, which contains `a99f32c10`) printed `mcp-grok 21 tools, rejected: []` and `mcp-studio 21 tools, rejected: []`, so Grok can use three.ws through the xAI API.
+No posts were cut: every post's surface checked live on 2026-12-08 (see "Live checks" below), so the thread stays at thirteen.
 
-The `[NEW]` markers are notes for us, not post text. Strip them when pasting.
+Post order on the day: delete the 2026-11-25 thread, publish the companion article, paste its link into post 12 (`ARTICLE_URL`), then post the thread. Order [452](../../prompts/awaiting-owner/452-grok-fix-02-repost-thread-honest.md) assembled it.
 
 ## What changed from the 2026-11-25 thread
 
 - **Post 1:** "Now we're working directly with the xAI, @SpaceXSI and Cursor teams on co-marketing" is gone. Post 1 is rewritten around the 3D layer on top of superintelligence (owner, 2026-11-27); it keeps "first crypto-native company", the marketplace line and the production-logs line, and says the program comes with credits across Grok, Grok Build, Grok Bot and the Grok API: the program terms list those as the Eligible Services and let a participant say publicly that it is in the program, while the credit amount, tranche structure and expiry in the approval email stay confidential. @SpaceXSI stays as a plain company mention at the end of the opening paragraph, with no relationship claim.
 - **Post 6:** the personal tag @ericzakariasson is gone. Tags are company accounts only, never individual staff (owner, 2026-11-27).
-- **Post 10 (was 7):** "2 errors" is gone from the text, and the usage card shows the 718 distinct prompts in that slot instead (owner, 2026-11-27).
+- **Post 10 (was 7):** "2 errors" is gone from the text, and the usage card shows the distinct prompts in that slot instead (owner, 2026-11-27).
 - Nothing else in the original nine (now posts 1 to 4, 6, 8, 10, 11 and 13) changed.
 - **Links:** `utm_content=announce` became `utm_content=repost` (and `repost-<post>` on the new posts) so the repost's clicks count separately.
 - **Added to the thread:** posts 5 (launch stack cutaway), 7 (Grok Build and Cursor plugins), 9 (Ask @grok) and 12 (the companion article).
@@ -48,7 +49,7 @@ The `[NEW]` markers are notes for us, not post text. Strip them when pasting.
 
 > Grok checks its own work. Before it answers, it can render the model and look at it, so a broken mesh gets caught before you ever see it.
 >
-> 426 checks so far.
+> 497 checks so far.
 >
 > The check returns the model from several angles, plus its triangles, materials and textures. Grok can see whether the chair actually has four legs, whether the back is finished, whether anything melted together, and then regenerate, naming the fault it found.
 >
@@ -64,7 +65,7 @@ The `[NEW]` markers are notes for us, not post text. Strip them when pasting.
 >
 > Every number cites a public source, and our build fails if one doesn't. https://three.ws/anatomy/85160213-4c15-4b00-ba96-5990b9385249?utm_source=x&utm_campaign=grok-startups&utm_content=repost
 
-**5/ (media: [`public/x-media/grok-startups-repost/post-05-launch-stack.mp4`](../../public/x-media/grok-startups-repost/post-05-launch-stack.mp4), still [`public/anatomy/og/launch-stack.png`](../../public/anatomy/og/launch-stack.png)) [NEW]**
+**5/ (media: [`public/x-media/grok-startups-repost/post-05-launch-stack.mp4`](../../public/x-media/grok-startups-repost/post-05-launch-stack.mp4), still [`public/anatomy/og/launch-stack.png`](../../public/anatomy/og/launch-stack.png))**
 
 > Then the whole rocket: a fully reusable two-stage launch system as an interactive cutaway, in proportion. 29 parts, a 10 step tour, and both stages come home to the tower.
 >
@@ -82,7 +83,7 @@ The `[NEW]` markers are notes for us, not post text. Strip them when pasting.
 >
 > Grok can even give itself a body: save a rigged character as a persona, and it lip-syncs, emotes and gestures as it replies, the same body every session. https://three.ws/grok?utm_source=x&utm_campaign=grok-startups&utm_content=repost
 
-**7/ (media: [`public/x-media/grok-startups-repost/post-07.png`](../../public/x-media/grok-startups-repost/post-07.png)) [NEW]**
+**7/ (media: [`public/x-media/grok-startups-repost/post-07.png`](../../public/x-media/grok-startups-repost/post-07.png))**
 
 > In Grok Build, xAI's coding agent, three.ws is a plugin: /make-3d, /rig and /embed right in the terminal, plus an art director agent that checks its own models.
 >
@@ -98,7 +99,7 @@ The `[NEW]` markers are notes for us, not post text. Strip them when pasting.
 >
 > One command runs all six against production, so you know they work before you copy them. https://three.ws/grok?utm_source=x&utm_campaign=grok-startups&utm_content=repost-examples#build-examples
 
-**9/ (media: [`public/x-media/grok-startups-repost/post-09.png`](../../public/x-media/grok-startups-repost/post-09.png)) [NEW]**
+**9/ (media: [`public/x-media/grok-startups-repost/post-09.png`](../../public/x-media/grok-startups-repost/post-09.png))**
 
 > Every model, avatar and cutaway on three.ws has an Ask @grok button beside Share on X.
 >
@@ -108,11 +109,11 @@ The `[NEW]` markers are notes for us, not post text. Strip them when pasting.
 
 > Grok was using us before we got in.
 >
-> 5,547 tool calls in 44 days. Traffic every single day.
+> 6,893 tool calls in 61 days. Traffic every single day.
 >
-> 1,243 of those calls made or changed a model: 517 free text to 3D runs, 283 avatars, 236 art-directed meshes, 118 rigs and 89 refinements.
+> 1,558 of those calls made or changed a model: 642 free text to 3D runs, 346 avatars, 318 art-directed meshes, 134 rigs and 118 refinements.
 >
-> The number we watch most: 718 distinct prompts written by people and agents we have never met, not by our own tests or demos. That is real demand, before a single announcement.
+> The number we watch most: 837 distinct prompts written by people and agents we have never met, not by our own tests or demos. That is real demand, before a single announcement.
 
 **11/ (media: [`public/x-media/grok-startups-repost/post-11.png`](../../public/x-media/grok-startups-repost/post-11.png))**
 
@@ -122,7 +123,7 @@ The `[NEW]` markers are notes for us, not post text. Strip them when pasting.
 >
 > Guides to the program say it looks for venture-backed startups. We had none. We had a product people were already using every day, and a community that paid for it to exist.
 
-**12/ (quotes the companion X Article, whose cover is the media) [NEW]**
+**12/ (quotes the companion X Article, whose cover is the media)**
 
 > Everything else we built on Grok is in the article: a starter app you can fork, four Grok Bot tasks timed on production, webhooks that wake your Grok Bot, 360 capture, agents that answer on your own xAI key, and a connector whose uptime is public.
 >
@@ -138,17 +139,28 @@ The `[NEW]` markers are notes for us, not post text. Strip them when pasting.
 
 ## Sources for the new work (thread posts 5, 7 and 9, and the article)
 
-- **Post 5 (launch stack):** [api/_lib/anatomy/featured/launch-stack.js](../../api/_lib/anatomy/featured/launch-stack.js): 29 parts, 10 tour steps, 33 booster engines, 6 upper-stage engines, hot staging, boostback, the tower catch, heat shield and two forward plus two aft flaps. Sources page and audit: [docs/anatomy/rocket-engines-sources.md](../anatomy/rocket-engines-sources.md); `tests/anatomy-featured.test.js` fails if a number is unsourced. Live id `d72da3e9-8aae-47cd-a96c-45ccd33bf1a0` (200 on 2026-11-27). The post names no vehicle or company, matching the cutaway, which carries no logos or trade dress.
+- **Post 5 (launch stack):** [api/_lib/anatomy/featured/launch-stack.js](../../api/_lib/anatomy/featured/launch-stack.js): 29 parts, 10 tour steps, 33 booster engines, 6 upper-stage engines, hot staging, boostback, the tower catch, heat shield and two forward plus two aft flaps. Sources page and audit: [docs/anatomy/rocket-engines-sources.md](../anatomy/rocket-engines-sources.md); `tests/anatomy-featured.test.js` fails if a number is unsourced. Live id `d72da3e9-8aae-47cd-a96c-45ccd33bf1a0` (200 on 2026-12-08). The post names no vehicle or company, matching the cutaway, which carries no logos or trade dress.
 - **Post 7 (Grok Build plugin):** [integrations/grok/three-ws/](../../integrations/grok/three-ws/README.md): commands `make-3d`, `rig`, `embed`, `three-ws-init`; agent `3d-art-director` (four-side render, two-round hard stop); one MCP server, no executables. "Installed in under a second" is from the 2026-11-20 changelog entry. A live Grok Build model turn is order 458's proof.
 - **Article, Grok 3D starter:** [satellites/grok-3d-starter/README.md](../../satellites/grok-3d-starter/README.md) (one Node server, one page, one dependency `three`, keys held server side), public at `github.com/nirholas/three.ws/tree/main/satellites/grok-3d-starter`. Needs the reader's own xAI key and a free three.ws key. The quoted ask and follow-up are a real run on grok-4.7 against production, recorded with both GLBs, the tool calls and timings in [public/x-media/grok-startups-repost/src/starter.json](../../public/x-media/grok-startups-repost/src/starter.json).
 - **Article, Grok Bot task templates:** [pages/grok.html](../../pages/grok.html) `#build`, the "Grok Bot task templates" cards: 3.0 s (catalog kit), 194.0 s (prop pack), 301.6 s (photo to 3D), 455.4 s (rigged mascot, under 8 minutes). Setup command from [packages/three-ws-cli](../../packages/three-ws-cli/README.md); `@three-ws/cli@0.1.1` on npm includes the `grok-bot` client (checked 2026-11-27).
 - **Article, webhooks that wake Grok Bot:** [pages/grok.html](../../pages/grok.html) "Let three.ws wake your Grok Bot" and [api/_lib/webhook-dispatch.js](../../api/_lib/webhook-dispatch.js) (encrypted bearer token on each delivery, signature headers, retries, delivery log); changelog 2026-11-04.
-- **Article, 360 capture:** [api/_mcp-studio/pano-tools.js](../../api/_mcp-studio/pano-tools.js): `pano_capture_start` (360 footage to a Gaussian splat), `pano_scene_create` (one 360 photo to a metric depth shell GLB with the camera at the origin, plus a PLY point cloud), and the `pano_capture_status`, `pano_capture_list`, `pano_scene_status` tools, on `/api/mcp-studio` and `/api/mcp-grok` for signed-in accounts. Through the xAI API these work only once the schema fix `a99f32c10` is deployed (order 451).
+- **Article, 360 capture:** [api/_mcp-studio/pano-tools.js](../../api/_mcp-studio/pano-tools.js): `pano_capture_start` (360 footage to a Gaussian splat), `pano_scene_create` (one 360 photo to a metric depth shell GLB with the camera at the origin, plus a PLY point cloud), and the `pano_capture_status`, `pano_capture_list`, `pano_scene_status` tools, on `/api/mcp-studio` and `/api/mcp-grok` for signed-in accounts. Through the xAI API they need the schema fix `a99f32c10`, which is live: step 0.2 printed `rejected: []` on 2026-12-08.
 - **Article, agents on your own xAI key:** [api/_lib/agent-grok-key.js](../../api/_lib/agent-grok-key.js) (an owner's saved xAI key bills that owner's agents), the provider keys panel on `/dashboard/account`, and the 2026-11-21 changelog entries "Grok conversations reuse xAI's prompt cache" and "Agents set to Grok Build 0.1 now answer on Grok 4.7". The post promises nothing on our key: production carries no platform xAI key by owner decision.
-- **Article, connector uptime:** `https://three.ws/api/status/mcp`, the Grok server's `windows.7d` (`passed`, `probes`, `handshakeP50Ms`); 1,652 of 1,660 and 159 ms on 2026-11-27. Refresh on posting day. Probe: [api/_lib/mcp-probe.js](../../api/_lib/mcp-probe.js), every 5 minutes from `api/cron/mcp-probe.js`.
+- **Article, connector uptime:** `https://three.ws/api/status/mcp`, the Grok server's `windows.7d` (`passed`, `probes`, `handshakeP50Ms`); 754 of 764 and 154 ms on 2026-12-08, matching [src/live.json](../../public/x-media/grok-startups-repost/src/live.json) and `article-uptime.png`. Refresh both on posting day by re-running the card script. Probe: [api/_lib/mcp-probe.js](../../api/_lib/mcp-probe.js), every 5 minutes from `api/cron/mcp-probe.js`.
 - **Post 9 (Ask @grok):** the 2026-11-20 changelog entry "Ask @grok about any model, avatar or machine, straight from its page" ([src/model-page.js](../../src/model-page.js), [src/avatar-page.js](../../src/avatar-page.js), [src/forge.js](../../src/forge.js)).
 - **Models on cards 2, 3 and 9:** made through `/api/mcp-grok` exactly as Grok calls it (`forge_free`, `refine_model` "make it chrome", `forge_avatar` plus `rig_mesh`, `look_at_model`), recorded in [public/x-media/grok-startups-repost/src/models.json](../../public/x-media/grok-startups-repost/src/models.json) by `node scripts/grok-startups-post-models.mjs --set repost`. The prompts describe the objects generically (an electric sports car, an electric pickup, a humanoid robot) and name no company or product.
-- **Posts 3 and 10 numbers:** the [co-marketing kit appendix](../partners/xai-comarketing-kit.md#appendix-where-every-number-comes-from), refreshed on posting day with `node scripts/grok-comarketing-numbers.mjs --from 2026-10-08 --to <the day before posting>`.
+- **Posts 3 and 10 numbers:** `node scripts/grok-comarketing-numbers.mjs --from 2026-10-08 --to 2026-12-07`, run on 2026-12-08 against the production database (read-only), method in the [partner kit appendix](../partners/xai-comarketing-kit.md#appendix-where-every-number-comes-from). It printed 6,893 tool calls on all 61 days; 1,558 generation calls (`forge_free` 642, `forge_avatar` 260 plus `text_to_avatar` 86 = 346 avatars, `mesh_forge` 318, `rig_mesh` 134, `refine_model` 118); 497 `look_at_model` checks; 861 distinct prompts, 24 of them our own, 837 from callers. The same figures are in [src/usage.json](../../public/x-media/grok-startups-repost/src/usage.json), which cards 3 and 10 read. The script now leaves out our own connector probe (`api/cron/mcp-probe.js` calls `search_docs` every five minutes, signed out): 3,489 calls in this window, never added back. The window runs past the 2026-11-25 announcement; post 10's "before we got in" wording is kept as the owner ordered. Through 2026-11-24 alone the same script prints 5,948 calls on 48 days and 769 caller prompts, so the claim holds on the pre-announcement window too.
+- **Post 4 (rocket engine):** the original post's "47 parts" is the record's `stats.instances` (47 placed parts); the cutaway labels 30 of them and the page says "30 labelled parts". Kept as written (owner, 2026-11-27); `/api/anatomy?id=85160213-4c15-4b00-ba96-5990b9385249` returned 47 instances and 10 steps on 2026-12-08.
+
+### Live checks (2026-12-08)
+
+- **Step 0.2:** both connectors `rejected: []` (above).
+- **Post 4:** the cutaway URL returned 200; record `stats` 47 instances, 10 steps.
+- **Post 5:** the cutaway URL returned 200; `/api/anatomy?id=d72da3e9-8aae-47cd-a96c-45ccd33bf1a0` names 29 parts and 10 steps.
+- **Posts 6 and 8:** order 451's schema fix `a99f32c10` is in production revision `0759dcbb3` (`/api/version`), and step 0.2 prints `rejected: []`. [grok-fix-PROGRESS.md](../../prompts/finish/_context/grok-fix-PROGRESS.md) records order 458: all six examples PASS live (Python, Node and curl also against production with no override), and Grok Build 1.0.92 ran a headless model turn with the plugin. No sentence in post 8 is contradicted; the cards were rendered with `--smoke-passed`.
+- **Post 7:** [integrations/grok/three-ws/](../../integrations/grok/three-ws/README.md) has the `make-3d`, `rig`, `embed` and `three-ws-init` commands and the `3d-art-director` agent; `integrations/cursor/three-ws/commands` has `make-3d`, `rig` and `embed`.
+- **Post 9:** the production `/forge` bundle imports the share module that carries the `Ask @grok` action, and the live model page `/m/0007decd-32cf-4a5e-b954-fe66fd18177d` carries `"@type":"3DModel"` JSON-LD, so the "structured data" clause stays.
+- **Links:** every URL in posts 4 to 9 returned 200.
 
 ## Held back until the production xAI key is on
 
@@ -165,7 +177,7 @@ Also left out on purpose: the read-only Solana market tools on the Grok Bot conn
 
 One file per post in [public/x-media/grok-startups-repost/](../../public/x-media/grok-startups-repost/), each post's file named in its header above. The cards are the original thread's look (near-black ground, Inter, thin line art, the three.ws, Grok and SpaceXSI marks, an "NN / 13" counter), drawn by Claude from real data. Video only where a real render exists:
 
-- **Post 1:** `public/x-media/grok-startups-announce/head.mp4`, the original head video (it never carried the co-marketing line).
+- **Post 1:** `public/x-media/grok-startups-announce/head.mp4`, the original head video (it never carried the post 1 clause that was removed).
 - **Post 4:** `public/x-media/grok-startups-announce/ffsc-engine.mp4`, the original engine cutaway video.
 - **Post 5:** `post-05-launch-stack.mp4`, an 18.5 second render of the live launch stack cutaway.
 - **Posts 2, 3, 6 to 11 and 13:** `post-NN.png`, 1200x675 at 2x. The 3D subjects are a white electric sports car and its chrome refine plus a rigged humanoid robot (posts 2 and 3) and a stainless electric pickup (post 9), every one a real model.
