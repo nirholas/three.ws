@@ -3,6 +3,20 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "Market boards, the team library and a handful of dead links work again",
+			"summary": "pump.fun switched off the listing its trending board came from, so /pump-dashboard, the home market card, the 3D heatmap, the new-launch feed and the paid whale and trending reports showed an outage or came back empty. They now read pump.fun's live board and its recently traded launches, ranked by market cap, and keep only pump.fun coins on Solana. The sniper's check on how many coins a creator has launched works again. In Scene Studio and on /workspace the team library lists and creates workspaces; before, the request to list them answered not found for everyone. A signed-out visitor on /scene now gets a sign-in link in the Assets tab instead of being sent away from the page. /account goes to your account settings, the admin consent page and the panorama scene links lead somewhere real, and listing icons on /bazaar load through three.ws, so a publisher's dead host no longer fills the console with errors. A full sweep of every page's console found these.",
+			"tags": ["fix"],
+			"link": "/pump-dashboard"
+		},
+		{
+			"date": "2026-12-08",
+			"title": "Forge Workflows flags a step the site cannot run before the run starts",
+			"summary": "On /forge/workflows, a Remesh, Auto-rig, Segment, Stylize or Game-ready step whose worker this site does not have right now is now named on its card before you press Run, with what to do: remove the step, or link the next step to the one before it, and the rest runs. Until now a graph such as Text to rigged character spent its generation first and only then stopped at the step that could never work. The palette marks those steps Offline, and the add menu you get by dropping a link on empty canvas leaves them out. It reads the same live list the main Forge page uses to hide those tools.",
+			"tags": ["fix", "improvement"],
+			"link": "/forge/workflows"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "The Audio2Face digital human answers sooner, heals itself and runs a booth on its own",
 			"summary": "On /audio2face the avatar now starts speaking a median 2.4 seconds after you stop talking, down from 4.2, and the slowest turns fell from 13 seconds to 6 (20 live turns each). The demo now uses Nemotron 3.5 Lightning, the model that reaches its first word fastest, and starts each next sentence the moment the last one's audio is ready. Four lights (Ears, Brain, Voice, Face) show which service is answering; when one fails, the next one takes over in the same turn and the light says so, instead of the avatar going quiet. Open it with ?kiosk=1 for an unattended booth: tap once for fullscreen, a big hold-to-talk button, short invitations when nobody is talking, a fresh start after 75 seconds of quiet, and the avatar kept on the device so a dropped connection does not blank the screen. Press L for a live latency readout per stage.",
 			"tags": ["feature", "improvement"],

@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-08T13:17:34.927Z",
+	"generated_at": "2026-12-08T13:24:53.521Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5054,
+	"total": 5056,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -341,6 +341,17 @@
 		{
 			"date": "2026-12-08",
 			"type": "update",
+			"title": "Forge Workflows flags a step the site cannot run before the run starts",
+			"summary": "On /forge/workflows, a Remesh, Auto-rig, Segment, Stylize or Game-ready step whose worker this site does not have right now is now named on its card before you press Run, with what to do: remove the step, or link the next step to the one before it, and the rest runs. Until now a graph such as Text to rigged character spent its generation first and only then stopped at the step that could never work. The palette marks those steps Offline, and the add menu you get by dropping a link on empty canvas leaves them out. It reads the same live list the main Forge page uses to hide those tools.",
+			"link": "/forge/workflows",
+			"tags": [
+				"fix",
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
 			"title": "Game-Ready export delivers one zip your game engine opens as it is",
 			"summary": "Pick Unity, Unreal, Godot or the web, and optionally an asset name and a height in metres, and Game-Ready now hands back one tidy package: a folder with predictable names, the model in the engine's own axes and units with its pivot at the base, levels of detail and a convex collision mesh named the way each engine's importer expects, packed textures, and a readme that lists every file, the import steps and what was measured. The FBX is read back before it ships, so its up axis, forward axis and scale are checked rather than assumed, and if it cannot be made the package says so and carries a GLB the engine reads instead of promising what is not there. Rigged and animated models keep their skeleton and clips. The Forge Workflows Game-ready node picks the engine too and links the package first.",
 			"link": "/docs/forge-gameready",
@@ -411,6 +422,16 @@
 			"tags": [
 				"feature",
 				"docs"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Market boards, the team library and a handful of dead links work again",
+			"summary": "pump.fun switched off the listing its trending board came from, so /pump-dashboard, the home market card, the 3D heatmap, the new-launch feed and the paid whale and trending reports showed an outage or came back empty. They now read pump.fun's live board and its recently traded launches, ranked by market cap, and keep only pump.fun coins on Solana. The sniper's check on how many coins a creator has launched works again. In Scene Studio and on /workspace the team library lists and creates workspaces; before, the request to list them answered not found for everyone. A signed-out visitor on /scene now gets a sign-in link in the Assets tab instead of being sent away from the page. /account goes to your account settings, the admin consent page and the panorama scene links lead somewhere real, and listing icons on /bazaar load through three.ws, so a publisher's dead host no longer fills the console with errors. A full sweep of every page's console found these.",
+			"link": "/pump-dashboard",
+			"tags": [
+				"fix"
 			]
 		},
 		{
@@ -1543,27 +1564,6 @@
 			"link": "/docs/mcp-3d-studio",
 			"tags": [
 				"feature"
-			]
-		},
-		{
-			"date": "2026-12-04",
-			"type": "update",
-			"title": "The Hub: 3D, agents, trading, markets, DeFi and your wallet in one workspace",
-			"summary": "A new page at /hub puts every three.ws tool in one window. A rail down the left switches between nine domains (3D, Agents, Trade, Markets, DeFi, Wallet, Play, Explore and Build), each with its tools grouped by what you want to do. Click a tool and it opens in a tab beside the ones you already have open, without its own header and footer, so you can generate a model, check a market and talk to an agent without losing your place. One search covers every tool and page, the assistant docks next to your work and can open tools for you, and a prompt on the home view either asks the assistant or sends your text straight to Forge as a 3D prompt. Under the prompt, a wall of real models made on three.ws: open one in a tab, or press Use this prompt to start from its prompt. Pins, recents and open tabs are remembered, and any tab can be shared as a link. The Hub is linked from the site header and the desktop Start menu.",
-			"link": "/hub",
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-12-04",
-			"type": "update",
-			"title": "The three.ws Blender MCP keeps a live scene and works as blender-kiln's Blender",
-			"summary": "@three-ws/blender-mcp 0.6.0 adds a live session: one Blender scene that persists between calls, so an agent can build a model over many steps with no Blender window open. It uses the tool names blender-kiln calls, so kiln can run on it with no add-on: execute_blender_code changes the scene and leaves it untouched if the script fails, get_scene_info measures size, ground contact and topology, and look returns a tiled picture from any angle. search_assets and import_asset bring in CC0 models, PBR textures and HDRIs from the three.ws catalog and Poly Haven, and generate_3d puts a new Forge model straight into the scene.",
-			"link": "https://github.com/nirholas/three.ws/tree/main/packages/blender-mcp#use-with-blender-kiln",
-			"tags": [
-				"feature",
-				"sdk"
 			]
 		}
 	]

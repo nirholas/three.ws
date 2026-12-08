@@ -263,6 +263,14 @@
 			<description>A signed-out visitor whose workflow reached the save step saw the step crash. The step now explains that saving needs an account and offers a Sign in button that brings you back to the same workflow afterwards, ready to retry.</description>
 		</item>
 		<item>
+			<title>Forge Workflows flags a step the site cannot run before the run starts</title>
+			<link>https://three.ws/forge/workflows</link>
+			<guid isPermaLink="false">2026-12-08:Forge Workflows flags a step the site cannot run before the run starts</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>On /forge/workflows, a Remesh, Auto-rig, Segment, Stylize or Game-ready step whose worker this site does not have right now is now named on its card before you press Run, with what to do: remove the step, or link the next step to the one before it, and the rest runs. Until now a graph such as Text to rigged character spent its generation first and only then stopped at the step that could never work. The palette marks those steps Offline, and the add menu you get by dropping a link on empty canvas leaves them out. It reads the same live list the main Forge page uses to hide those tools.</description>
+		</item>
+		<item>
 			<title>Game-Ready export delivers one zip your game engine opens as it is</title>
 			<link>https://three.ws/docs/forge-gameready</link>
 			<guid isPermaLink="false">2026-12-08:Game-Ready export delivers one zip your game engine opens as it is</guid>
@@ -317,6 +325,14 @@
 			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
 			<category>feature</category>
 			<description>A new tested example runs an NVIDIA NemoClaw agent, with the OpenClaw or Hermes harness, that makes 3D models through the free three.ws studio MCP server inside an OpenShell sandbox. The policy lets the agent call only the three tools that make a model, names every other studio tool as denied, allows downloads from the three.ws CDN only, and lets it write only in its workspace. Your API key stays with the sandbox gateway, so the agent never sees it. The guide covers setup, a verify script that proves each allow and refusal from the sandbox log, and a worked example that saves a GLB and reports its size and triangle count.</description>
+		</item>
+		<item>
+			<title>Market boards, the team library and a handful of dead links work again</title>
+			<link>https://three.ws/pump-dashboard</link>
+			<guid isPermaLink="false">2026-12-08:Market boards, the team library and a handful of dead links work again</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>pump.fun switched off the listing its trending board came from, so /pump-dashboard, the home market card, the 3D heatmap, the new-launch feed and the paid whale and trending reports showed an outage or came back empty. They now read pump.fun's live board and its recently traded launches, ranked by market cap, and keep only pump.fun coins on Solana. The sniper's check on how many coins a creator has launched works again. In Scene Studio and on /workspace the team library lists and creates workspaces; before, the request to list them answered not found for everyone. A signed-out visitor on /scene now gets a sign-in link in the Assets tab instead of being sent away from the page. /account goes to your account settings, the admin consent page and the panorama scene links lead somewhere real, and listing icons on /bazaar load through three.ws, so a publisher's dead host no longer fills the console with errors. A full sweep of every page's console found these.</description>
 		</item>
 		<item>
 			<title>Models you leave generating finish once, and wait for you on every device</title>
