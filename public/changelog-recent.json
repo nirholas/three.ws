@@ -1,14 +1,24 @@
 {
-	"generated_at": "2026-12-08T05:26:12.689Z",
+	"generated_at": "2026-12-08T05:34:27.313Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4979,
+	"total": 4980,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Coin pages check domain availability only when you scroll to the domains panel",
+			"summary": "Each coin page offers available domain names for the project, and every check spends a daily lookup allowance shared by all visitors. The panel used to run its check on every page view, including the many that never scroll that far, so the allowance ran out early in the day and the panel showed nothing useful. It now checks when the panel is about to come into view, and links straight to the full domain search before then.",
+			"link": "/domains",
+			"tags": [
+				"fix"
+			]
+		},
 		{
 			"date": "2026-12-08",
 			"type": "update",
@@ -1540,17 +1550,6 @@
 			"title": "threews: a command line for the three.ws API",
 			"summary": "A Go CLI that creates and runs agents, sends messages, schedules automations and calls any of the 224 documented operations from a terminal or script. It signs in with an API key, checks its commands against a pinned copy of the OpenAPI contract, and never pays or spends on-chain without an explicit --yes after printing the request.",
 			"link": null,
-			"tags": [
-				"feature",
-				"sdk"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "update",
-			"title": "Vision Assistant: talk with your three.ws agent about whatever you are looking at",
-			"summary": "A new open-source app for your three.ws agents. Share a camera, a browser tab, a window, your screen, a selected area or an image, then ask about it by voice or by typing. Your agent answers in its own persona and voice, and you can talk over a reply to stop it. It runs on the three.ws API (speech recognition, your agent's chat brain, vision and text to speech) through a small server that keeps your API key off the browser. Run it locally with one key from the API & Embed dashboard, or host it with the included Node server or Docker image. It is derived under Apache-2.0 from Convai's web vision assistant, with full attribution in its NOTICE.",
-			"link": "/dashboard/api",
 			"tags": [
 				"feature",
 				"sdk"

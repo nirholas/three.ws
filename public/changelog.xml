@@ -7,6 +7,14 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>Coin pages check domain availability only when you scroll to the domains panel</title>
+			<link>https://three.ws/domains</link>
+			<guid isPermaLink="false">2026-12-08:Coin pages check domain availability only when you scroll to the domains panel</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Each coin page offers available domain names for the project, and every check spends a daily lookup allowance shared by all visitors. The panel used to run its check on every page view, including the many that never scroll that far, so the allowance ran out early in the day and the panel showed nothing useful. It now checks when the panel is about to come into view, and links straight to the full domain search before then.</description>
+		</item>
+		<item>
 			<title>Every release gets its own post on X, written the way the Telegram channel writes it</title>
 			<link>https://three.ws/changelog</link>
 			<guid isPermaLink="false">2026-12-08:Every release gets its own post on X, written the way the Telegram channel writes it</guid>

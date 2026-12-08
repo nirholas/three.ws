@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "Coin pages check domain availability only when you scroll to the domains panel",
+			"summary": "Each coin page offers available domain names for the project, and every check spends a daily lookup allowance shared by all visitors. The panel used to run its check on every page view, including the many that never scroll that far, so the allowance ran out early in the day and the panel showed nothing useful. It now checks when the panel is about to come into view, and links straight to the full domain search before then.",
+			"tags": [
+				"fix"
+			],
+			"link": "/domains"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "The Home Assistant link refuses more admin services and shuts down cleanly",
 			"summary": "The relay and the Home Assistant integration now also refuse services that administer the house rather than a device: purging or disabling the history database, changing log levels or clearing the system log, downloading files onto the host, moving the home's location, reloading config entries, and posting persistent notifications through the notify platform. Integration 1.0.3 also closes its relay sessions properly when Home Assistant shuts down, and a pairing attempt that reaches a captive portal or proxy page now shows a clear error instead of crashing the setup dialog. The integration now ships with its own test suite.",
 			"tags": [
