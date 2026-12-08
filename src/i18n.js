@@ -172,6 +172,28 @@ function normalizedHtml(value) {
 	return htmlNormalizer.innerHTML;
 }
 
+// Markup is indented for people; catalogs hold one line. A heading written
+// across indented lines renders exactly like its one-line catalog value, but a
+// byte comparison calls them different and rebuilds the node, which re-dates LCP
+// as above (`/` reported 18,408 ms on `h1.hero-h` on 2026-12-08 for this reason
+// alone). Runs of whitespace collapse when rendered, so compare collapsed forms,
+// except where the element keeps its whitespace (pre, textarea, white-space: pre*).
+const collapseWs = (s) => s.replace(/\s+/g, ' ').trim();
+function keepsWhitespace(el) {
+	if (el.closest?.('pre, textarea')) return true;
+	try {
+		const ws = getComputedStyle(el).whiteSpace || '';
+		return ws.startsWith('pre') || ws === 'break-spaces';
+	} catch {
+		return false;
+	}
+}
+function rendersSame(el, current, next) {
+	if (current === next) return true;
+	if (collapseWs(current) !== collapseWs(next)) return false;
+	return !keepsWhitespace(el);
+}
+
 export function applyCatalog(root, t) {
 	if (!root) return;
 	root.querySelectorAll?.('[data-i18n]').forEach((el) => {
@@ -191,7 +213,7 @@ export function applyCatalog(root, t) {
 			if (el.dataset.authNamed === '1') return;
 		}
 		if (pageRewrote(el, key, false)) return;
-		if (el.textContent === v) return;
+		if (rendersSame(el, el.textContent, v)) return;
 		el.textContent = v;
 		noteWrite(el, v);
 	});
@@ -208,7 +230,7 @@ export function applyCatalog(root, t) {
 		}
 		if (pageRewrote(el, key, true)) return;
 		const normalized = normalizedHtml(v);
-		if (el.innerHTML === normalized) return;
+		if (rendersSame(el, el.innerHTML, normalized)) return;
 		el.innerHTML = normalized;
 		noteWrite(el, normalized);
 	});

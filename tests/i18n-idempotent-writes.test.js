@@ -56,6 +56,35 @@ describe('applyCatalog leaves an already-correct node alone', () => {
 		expect([...el.childNodes]).toEqual(before);
 	});
 
+	it('keeps a multi-line heading whose markup differs from the catalog only in indentation', () => {
+		// pages/home.html writes its hero heading across indented lines; the
+		// catalog holds it on one line. The two render identically, but a byte
+		// comparison of innerHTML said "different", so the heading was rebuilt and
+		// `/` reported LCP 18,408 ms on `h1.hero-h` against production on
+		// 2026-12-08 (Pixel 5, slow 4G, 4x CPU).
+		document.body.innerHTML =
+			'<h1 data-i18n-html="home.hero_h">\n\t\t\tThe 3D agent<br/>\n\t\t\tlayer of the<br/>\n\t\t\t<em>internet.</em>\n\t\t</h1>';
+		const el = document.querySelector('h1');
+		const before = [...el.childNodes];
+		applyCatalog(document, identity({ 'home.hero_h': 'The 3D agent<br> layer of the<br> <em>internet.</em>' }));
+		expect([...el.childNodes]).toEqual(before);
+	});
+
+	it('keeps an indented text node that matches the catalog once whitespace is collapsed', () => {
+		document.body.innerHTML = '<p data-i18n="a.b">\n\t\tMake a 3D agent\n\t\tfrom a selfie.\n\t</p>';
+		const el = document.querySelector('p');
+		const before = el.firstChild;
+		applyCatalog(document, identity({ 'a.b': 'Make a 3D agent from a selfie.' }));
+		expect(el.firstChild).toBe(before);
+	});
+
+	it('still rewrites when the only difference is whitespace inside a pre-formatted element', () => {
+		document.body.innerHTML = '<pre data-i18n="c.d">npm  i</pre>';
+		const el = document.querySelector('pre');
+		applyCatalog(document, identity({ 'c.d': 'npm i' }));
+		expect(el.textContent).toBe('npm i');
+	});
+
 	it('still replaces markup when the translation differs', () => {
 		document.body.innerHTML = '<h1 data-i18n-html="h.1">The 3D agent<br>layer.</h1>';
 		const el = document.querySelector('h1');
