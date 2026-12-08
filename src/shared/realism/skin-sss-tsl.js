@@ -49,14 +49,20 @@ import {
 	orthographicDepthToViewZ,
 } from 'three/tsl';
 import { SKIN_MASK_LAYER, isSkinMaterial } from './skin-mask.js';
-import { buildSkinKernel, SSS_WIDTH_FRACTION, TRANSLUCENCY_STRENGTH } from './skin-sss.js';
+import {
+	buildSkinKernel,
+	SSS_CONTINUITY_FRACTION,
+	SSS_SKIN_DEPTH_FRACTION,
+	SSS_WIDTH_FRACTION,
+	TRANSLUCENCY_STRENGTH,
+} from './skin-sss.js';
 
 export const SKIN_SSS_TSL_ID = 'skin-sss-tsl';
 
 /** Same knee as the WebGL blur: colour above it is specular and stays sharp. */
 export const SSS_KNEE = 0.85;
-/** Depth tolerance as a fraction of the model size, as in SkinSSSPass._syncUniforms. */
-export const SSS_DEPTH_TOLERANCE_FRACTION = 0.004;
+/** Blur continuity tolerance as a fraction of the model size, as in SkinSSSPass._syncUniforms. */
+export const SSS_DEPTH_TOLERANCE_FRACTION = SSS_CONTINUITY_FRACTION;
 
 const originals = new WeakMap();
 
@@ -211,6 +217,7 @@ export function createSssUniforms() {
 		far: uniform(1000),
 		widthWorld: uniform(0.006),
 		depthTol: uniform(0.01),
+		skinTol: uniform(0.0008),
 	};
 }
 
@@ -222,6 +229,7 @@ export function syncSssUniforms(u, camera, contentSize) {
 	u.far.value = camera.far;
 	u.widthWorld.value = contentSize * SSS_WIDTH_FRACTION;
 	u.depthTol.value = contentSize * SSS_DEPTH_TOLERANCE_FRACTION;
+	u.skinTol.value = contentSize * SSS_SKIN_DEPTH_FRACTION;
 }
 
 /**
@@ -253,7 +261,9 @@ export function buildSkinSssNode({ scene, camera, scenePass, lit, u }) {
 	const lin = (d) => (ortho ? orthographicDepthToViewZ(d, u.near, u.far) : perspectiveDepthToViewZ(d, u.near, u.far)).negate();
 
 	// Skin only where the skin-only render is the nearest surface in the scene
-	// (and the mask pass drew geometry there: a cleared depth of 1 is background).
+	// to within skinTol, so hair and glasses frames resting a few millimetres over
+	// the face are not skin (and the mask pass drew geometry there: a cleared
+	// depth of 1 is background).
 	const skinAt = (uv) => {
 		const z = lin(sceneDepth.sample(uv).r);
 		const md = maskDepth.sample(uv).r;
@@ -261,7 +271,7 @@ export function buildSkinSssNode({ scene, camera, scenePass, lit, u }) {
 			.sample(uv)
 			.r.greaterThan(0.5)
 			.and(md.lessThan(0.99999))
-			.and(abs(lin(md).sub(z)).lessThan(u.depthTol));
+			.and(abs(lin(md).sub(z)).lessThan(u.skinTol));
 		return { z, isSkin };
 	};
 

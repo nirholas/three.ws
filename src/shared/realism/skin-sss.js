@@ -138,6 +138,7 @@ uniform float nearPlane;
 uniform float farPlane;
 uniform float widthWorld;
 uniform float depthTol;
+uniform float skinTol;
 uniform float knee;
 varying vec2 vUv;
 
@@ -147,14 +148,15 @@ float lin(float d) {
 		: -perspectiveDepthToViewZ(d, nearPlane, farPlane);
 }
 
-// Skin only where the skin-only render is the nearest surface in the scene.
-// The mask is read first: most of the frame is not skin, and those pixels then
+// Skin only where the skin-only render is the nearest surface in the scene,
+// to within skinTol: hair and glasses frames a few millimetres over the face
+// are the nearest surface there and must not pass. The mask is read first: most of the frame is not skin, and those pixels then
 // cost one fetch here instead of three.
 bool skinAt(vec2 uv, out float z) {
 	z = 0.0;
 	if (texture2D(tMask, uv).r < 0.5) return false;
 	z = lin(texture2D(tDepth, uv).r);
-	return abs(lin(texture2D(tMaskDepth, uv).r) - z) < depthTol;
+	return abs(lin(texture2D(tMaskDepth, uv).r) - z) < skinTol;
 }
 
 void main() {
@@ -196,6 +198,21 @@ void main() {
 /** Scattering width as a fraction of the model's bounding diagonal (about 6 mm on a 2 m figure). */
 export const SSS_WIDTH_FRACTION = 0.003;
 
+/**
+ * Largest depth step between two skin pixels the blur still treats as one
+ * surface (8 mm on a 2 m figure): gentle curvature passes, the jaw against the
+ * neck behind it does not.
+ */
+export const SSS_CONTINUITY_FRACTION = 0.004;
+
+/**
+ * How closely the skin-only mask depth must match the scene depth for a pixel to
+ * count as skin (0.8 mm on a 2 m figure). Both renders draw the same skinned
+ * triangles from the same matrices, so a real skin pixel matches to well under
+ * this; hair and glasses frames resting a few millimetres over the skin do not.
+ */
+export const SSS_SKIN_DEPTH_FRACTION = 0.0004;
+
 function makeBlurMaterial(vertical, kernel) {
 	return new ShaderMaterial({
 		defines: { SSS_TAPS, ...(vertical ? { PASS_V: '' } : {}) },
@@ -213,6 +230,7 @@ function makeBlurMaterial(vertical, kernel) {
 			farPlane: { value: 1000 },
 			widthWorld: { value: 0.006 },
 			depthTol: { value: 0.01 },
+			skinTol: { value: 0.0008 },
 			knee: { value: 0.85 },
 		},
 		vertexShader: VERT,
@@ -387,7 +405,8 @@ export class SkinSSSPass extends Pass {
 		u.nearPlane.value = cam.near;
 		u.farPlane.value = cam.far;
 		u.widthWorld.value = this.contentSize * SSS_WIDTH_FRACTION;
-		u.depthTol.value = this.contentSize * 0.004;
+		u.depthTol.value = this.contentSize * SSS_CONTINUITY_FRACTION;
+		u.skinTol.value = this.contentSize * SSS_SKIN_DEPTH_FRACTION;
 		u.tMask.value = this._maskTarget.texture;
 		u.tMaskDepth.value = this._maskTarget.depthTexture;
 		u.tDepth.value = this._depthTexture;
