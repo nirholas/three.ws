@@ -19,7 +19,7 @@
 // buildAnomalySignal) take plain data so they are unit-testable without network;
 // detectPumpVolumeAnomaly() wires them to the live feeds.
 
-import { fetchPumpTrades } from '../pump-feed-fetch.js';
+import { fetchPumpTrades, pumpListingUrl, pumpLaunchRows } from '../pump-feed-fetch.js';
 
 const PUMP_FRONTEND_BASE =
 	process.env.PUMP_FRONTEND_BASE || 'https://frontend-api-v3.pump.fun';
@@ -243,11 +243,11 @@ async function fetchCandidates(fetchJson, limit) {
 	);
 	let list = Array.isArray(live) ? live : Array.isArray(live?.coins) ? live.coins : [];
 	if (list.length < 3) {
-		// Fallback: most-recently-traded coins are the next-best "active" proxy.
-		const recent = await fetchJson(
-			`${PUMP_FRONTEND_BASE}/coins?offset=0&limit=${n}&sort=last_trade_timestamp&order=DESC&includeNsfw=false`,
-		);
-		const r = Array.isArray(recent) ? recent : Array.isArray(recent?.coins) ? recent.coins : [];
+		// Fallback: most-recently-traded pump.fun launches are the next-best
+		// "active" proxy. The search route lists every chain and launchpad, so
+		// keep pump.fun's own Solana rows (GET /coins answers 404 since 2026-12-08).
+		const recent = await fetchJson(pumpListingUrl({ sort: 'last_trade_timestamp', limit: n }));
+		const r = pumpLaunchRows(recent) || [];
 		if (r.length > list.length) list = r;
 	}
 	return list

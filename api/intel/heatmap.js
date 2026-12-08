@@ -36,11 +36,11 @@ import { limits, clientIp } from '../_lib/rate-limit.js';
 import { normalizeGatewayURL } from '../../src/ipfs.js';
 import { fetchUpstreamJson, lastGood } from '../_lib/upstream-fetch.js';
 import { pumpCoinSearchUrl, pickPumpCoin } from '../_lib/pump-coin-search.js';
+import { fetchPumpBoard } from '../_lib/pump-feed-fetch.js';
 
 // The one and only coin three.ws promotes. Always present, always featured.
 const THREE_MINT = 'FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump';
 
-const PUMP_FRONTEND_BASE = 'https://frontend-api-v3.pump.fun';
 const DEXSCREENER_BASE = 'https://api.dexscreener.com';
 const UPSTREAM_TIMEOUT_MS = 6000;
 const TTL_MS = 20_000;
@@ -78,21 +78,13 @@ async function fetchJson(url, init, lastGoodKey = null) {
 	}
 }
 
-// Trending mints from the public pump.fun feed (no key). Returns mint pubkeys
-// only; the per-token market data comes from Dexscreener below.
+// Trending mints from pump.fun's market-cap board (no key): its live board plus
+// recently traded launches, served with a last-good copy (GET /coins, the old
+// board route, answers 404 since 2026-12-08). Returns mint pubkeys only; the
+// per-token market data comes from Dexscreener below.
 async function fetchTrendingMints(limit) {
-	const url = new URL('/coins', PUMP_FRONTEND_BASE);
-	url.searchParams.set('offset', '0');
-	url.searchParams.set('limit', String(limit));
-	url.searchParams.set('sort', 'market_cap');
-	url.searchParams.set('order', 'DESC');
-	url.searchParams.set('includeNsfw', 'false');
-	const body = await fetchJson(url, { headers: { accept: 'application/json' } }, `heatmap:trending:${limit}`);
-	const coins = Array.isArray(body) ? body : Array.isArray(body?.coins) ? body.coins : null;
-	if (!Array.isArray(coins)) return [];
-	return coins
-		.map((c) => (typeof c.mint === 'string' ? c.mint : typeof c.address === 'string' ? c.address : ''))
-		.filter((m) => m.length >= 32);
+	const board = await fetchPumpBoard({ limit, timeoutMs: UPSTREAM_TIMEOUT_MS }).catch(() => null);
+	return (board?.rows || []).map((c) => c.mint);
 }
 
 // Best (highest 24h volume) Dexscreener pair per mint, keyed by base token mint.

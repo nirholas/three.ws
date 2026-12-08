@@ -103,7 +103,7 @@ import { THREE_WS_VANITY, hasThreeWsMark } from '../../src/solana/vanity/brand.j
 import { grindVanityNode, GrindExhaustedError } from '../../src/solana/vanity/grinder-node.js';
 import { logger } from '../_lib/usage.js';
 import { cacheGet, cacheSet } from '../_lib/cache.js';
-import { pumpFetchJson, fetchPumpCoin, fetchPumpTrades, pumpSearchUrl, solanaSearchRows } from '../_lib/pump-feed-fetch.js';
+import { pumpFetchJson, fetchPumpCoin, fetchPumpTrades, fetchPumpBoard, pumpSearchUrl, solanaSearchRows } from '../_lib/pump-feed-fetch.js';
 import { getCurveView } from '../_lib/pump-curve-view.js';
 import { collectFeeAgentSchema } from '../_lib/pump-fee-schemas.js';
 import { isRpcOutageError, staleEnvelope } from '../_lib/rpc-degrade.js';
@@ -4196,7 +4196,6 @@ async function handleChannelFeed(req, res) {
 
 // ── trending / search (proxies for the CORS-protected pump.fun frontend API) ──
 
-const PUMP_FRONTEND_BASE = 'https://frontend-api-v3.pump.fun';
 const TRENDING_CACHE = { at: 0, body: null };
 const TRENDING_TTL_MS = 15_000;
 
@@ -4226,44 +4225,18 @@ async function handleTrending(req, res) {
 	}
 	const url = new URL(req.url, `http://${req.headers.host}`);
 	const limit = readLimit(url, 50, 100);
-	const upstream = new URL('/coins', PUMP_FRONTEND_BASE);
-	upstream.searchParams.set('offset', '0');
-	upstream.searchParams.set('limit', String(limit));
-	upstream.searchParams.set('sort', 'market_cap');
-	upstream.searchParams.set('order', 'DESC');
-	upstream.searchParams.set('includeNsfw', 'false');
-	let resp;
-	try {
-		resp = await fetch(upstream, {
-			headers: { accept: 'application/json' },
-			signal: AbortSignal.timeout(8000),
-		});
-	} catch {
-		// Upstream timeout/network blip: serve the last good list if we have one
-		// rather than 500-ing the trending feed.
+	// The market-cap board: pump.fun's live board plus recently traded launches
+	// (GET /coins, the old board route, answers 404 since 2026-12-08).
+	const board = await fetchPumpBoard({ limit, timeoutMs: 8000 }).catch(() => null);
+	if (!board?.rows) {
+		// Upstream down: serve the last good list rather than fail the feed.
 		if (TRENDING_CACHE.body) {
 			res.setHeader('cache-control', 'public, max-age=15');
 			return json(res, 200, TRENDING_CACHE.body);
 		}
-		return error(res, 504, 'upstream_timeout', 'pump.fun did not respond');
+		return error(res, 502, 'upstream_failed', 'pump.fun did not answer');
 	}
-	if (!resp.ok) return error(res, 502, 'upstream_failed', `pump.fun returned ${resp.status}`);
-	// pump.fun can answer 200 with an empty/truncated body; resp.json() then throws
-	// "Unexpected end of JSON input" → an unhandled 500. Fall back to the last good
-	// list (or an empty feed) instead of crashing.
-	let body;
-	try {
-		body = await resp.json();
-	} catch {
-		if (TRENDING_CACHE.body) {
-			res.setHeader('cache-control', 'public, max-age=15');
-			return json(res, 200, TRENDING_CACHE.body);
-		}
-		body = [];
-	}
-	const arr = repairCoinImages(
-		Array.isArray(body) ? body : Array.isArray(body?.coins) ? body.coins : [],
-	);
+	const arr = repairCoinImages(board.rows.map((c) => ({ ...c })));
 	TRENDING_CACHE.at = now;
 	TRENDING_CACHE.body = arr;
 	res.setHeader('cache-control', 'public, max-age=15');

@@ -108,3 +108,69 @@ describe('pump.fun board after the listing route retired', () => {
 		expect(data[0]).toMatchObject({ created_at: 1796734960000, creator: mint('creator', 1) });
 	});
 });
+
+describe('the rest of the platform off the retired listing route', () => {
+	it('lists the newest launches for /api/crypto/launches and the agent runtime', async () => {
+		const { fetchRecentPumpCoins } = await fresh('../api/_lib/pump-launch-feed.js');
+		const out = await fetchRecentPumpCoins({ limit: 10 });
+		expect(out.kind).toBe('ok');
+		expect(out.coins.map((c) => c.symbol)).toEqual(['new1', 'new2']);
+	});
+
+	it('pages a creator\'s launches through the search route', async () => {
+		const CREATOR = mint('creator', 7);
+		const total = 67;
+		const asked = [];
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (input) => {
+				const url = new URL(String(input));
+				asked.push(url);
+				if (url.pathname !== '/coins/search-unrestricted' || url.searchParams.get('creator') !== CREATOR) {
+					return json({ statusCode: 404, message: `Cannot GET ${url.pathname}` }, 404);
+				}
+				const offset = Number(url.searchParams.get('offset'));
+				const limit = Number(url.searchParams.get('limit'));
+				return json(Array.from({ length: Math.max(0, Math.min(limit, total - offset)) }, (_, i) => coin('made', offset + i, { creator: CREATOR })));
+			}),
+		);
+		const { collectCreatorCoins } = await fresh('../api/_lib/pump-coin-search.js');
+		const getJson = async (url) => {
+			const r = await fetch(url);
+			return r.ok ? r.json() : null;
+		};
+		const coins = await collectCreatorCoins(getJson, CREATOR);
+		expect(coins).toHaveLength(67);
+		expect(asked.map((u) => [u.searchParams.get('offset'), u.searchParams.get('limit'), u.searchParams.get('sort')])).toEqual([
+			['0', '50', 'created_timestamp'],
+			['50', '50', 'created_timestamp'],
+		]);
+	});
+
+	// Static guard: every server module that listed pump.fun coins asked the
+	// retired route directly (the heatmap, the x402 whale and trending-score
+	// reports, the legacy /api/pump/trending action, the new-launch feed and the
+	// volume-anomaly fallback). None may go back to it.
+	it('no server module requests GET /coins', async () => {
+		const { readdirSync, readFileSync } = await import('node:fs');
+		const { join, relative } = await import('node:path');
+		const root = join(import.meta.dirname, '..');
+		const hits = [];
+		const walk = (dir) => {
+			for (const e of readdirSync(dir, { withFileTypes: true })) {
+				if (e.name === 'node_modules' || e.name.startsWith('.')) continue;
+				const full = join(dir, e.name);
+				if (e.isDirectory()) walk(full);
+				else if (/\.(m?js)$/.test(e.name)) {
+					readFileSync(full, 'utf8').split('\n').forEach((line, i) => {
+						if (/^\s*(\/\/|\*)/.test(line)) return;
+						if (/\/coins\?|URL\(\s*['"`]\/coins['"`]/.test(line)) hits.push(`${relative(root, full)}:${i + 1}`);
+					});
+				}
+			}
+		};
+		walk(join(root, 'api'));
+		walk(join(root, 'server'));
+		expect(hits).toEqual([]);
+	});
+});

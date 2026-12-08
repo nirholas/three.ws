@@ -1,8 +1,8 @@
 // pump.fun's coin search, the one listing route that still answers per query.
 //
 // On 2026-11-25 pump.fun retired GET /coins/<mint> (404 "Cannot GET" for every
-// mint) and started ignoring `searchTerm` on GET /coins, which now returns the
-// market-cap board whatever the query. GET /coins/search-unrestricted is what
+// mint) and started ignoring `searchTerm` on GET /coins, which then returned the
+// market-cap board whatever the query; by 2026-12-08 GET /coins answers 404. GET /coins/search-unrestricted is what
 // its own site uses: keyed by `searchTerm`, it returns full coin records (name,
 // symbol, image, creator, complete, usd_market_cap, supply, pools). It searches
 // several chains and fuzzy-matches, so callers keep Solana rows only and, for
@@ -75,15 +75,20 @@ export function pumpCoinSearchUrl(mint) {
 export const PUMP_CREATOR_PAGE = 50;
 
 /**
- * One page of the coins a creator launched. Replaces
- * GET /coins/user-created-coins/<creator>, retired on 2026-11-25; the listing
- * route still honours a `creator` filter (verified: every row matches).
+ * One page of the coins a creator launched, newest first. Replaces
+ * GET /coins/user-created-coins/<creator>, retired on 2026-11-25, and then
+ * GET /coins?creator=, retired on 2026-12-08 with the rest of that route. The
+ * search route honours the same `creator` filter with an empty term (verified
+ * 2026-12-08: every row matches and pages of 50 do not overlap).
  */
 export function pumpCreatorCoinsUrl(creator, offset = 0) {
-	const url = new URL('/coins', PUMP_SEARCH_BASE);
+	const url = new URL('/coins/search-unrestricted', PUMP_SEARCH_BASE);
+	url.searchParams.set('searchTerm', '');
 	url.searchParams.set('creator', String(creator));
 	url.searchParams.set('offset', String(Math.max(0, Math.floor(offset))));
 	url.searchParams.set('limit', String(PUMP_CREATOR_PAGE));
+	url.searchParams.set('sort', 'created_timestamp');
+	url.searchParams.set('order', 'DESC');
 	url.searchParams.set('includeNsfw', 'true');
 	return url.toString();
 }

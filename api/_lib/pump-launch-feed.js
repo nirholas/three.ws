@@ -2,16 +2,15 @@
 //
 // The live sniper worker consumes a WebSocket; a stateless Vercel cron can't hold
 // one open, so the runtime polls the SAME pump.fun frontend API the rest of the
-// codebase already uses (PUMP_FRONTEND_BASE) for the most-recent launches, sorted
-// newest-first. Every field is real on-chain/feed data — no synthetic launches,
-// ever. pump.fun's public launch feed is mainnet-only; devnet has no equivalent,
+// codebase already uses (its search route, api/_lib/pump-coin-search.js) for the
+// most-recent launches, sorted newest-first. Every field is real on-chain/feed
+// data, no synthetic launches, ever. pump.fun's public launch feed is mainnet-only; devnet has no equivalent,
 // so recentPumpLaunches() returns [] there (entries simply don't fire on devnet —
 // open positions still exit via real on-chain re-quotes).
 
 import { solPriceUsd as sharedSolPriceUsd } from './sol-price.js';
-import { collectCreatorCoins } from './pump-coin-search.js';
+import { collectCreatorCoins, pumpListingUrl, pumpLaunchRows } from './pump-coin-search.js';
 
-const PUMP_FRONTEND_BASE = process.env.PUMP_FRONTEND_BASE || 'https://frontend-api-v3.pump.fun';
 const FETCH_TIMEOUT_MS = 6_000;
 const UA = 'three.ws-strategy-runtime/1';
 
@@ -88,11 +87,11 @@ const solPriceUsd = () => sharedSolPriceUsd();
  */
 export async function fetchRecentPumpCoins({ limit = 50 } = {}) {
 	const n = Math.min(100, Math.max(1, Number(limit) || 50));
-	const url = `${PUMP_FRONTEND_BASE}/coins?offset=0&limit=${n}&sort=created_timestamp&order=DESC&includeNsfw=false`;
-	const data = await fetchJsonWithTimeout(url);
+	// The search route lists every chain and launchpad, newest first; ask for
+	// three times the page so n pump.fun launches on Solana survive the filter.
+	const data = await fetchJsonWithTimeout(pumpListingUrl({ sort: 'created_timestamp', limit: n * 3 }));
 	if (data == null) return { kind: 'upstream_down', coins: [] };
-	const coins = Array.isArray(data) ? data : Array.isArray(data?.coins) ? data.coins : [];
-	return { kind: 'ok', coins };
+	return { kind: 'ok', coins: (pumpLaunchRows(data) ?? []).slice(0, n) };
 }
 
 /**

@@ -105,8 +105,9 @@ describe('searchPumpFun (command palette fallback)', () => {
 	});
 });
 
-// pump.fun retired /coins/user-created-coins/<creator> the same day. The
-// listing route's `creator` filter replaces it, but only pages of 50 are exact.
+// pump.fun retired /coins/user-created-coins/<creator> the same day. A
+// `creator` filter replaces it (on the search route since GET /coins went on
+// 2026-12-08), but only pages of 50 are exact.
 describe('collectCreatorCoins', () => {
 	it('pages the creator listing 50 at a time until a short page', async () => {
 		const { collectCreatorCoins } = await import('../api/_lib/pump-coin-search.js');
@@ -123,9 +124,9 @@ describe('collectCreatorCoins', () => {
 		const coins = await collectCreatorCoins(getJson, CREATOR);
 		expect(coins).toHaveLength(117);
 		expect(asked.map((u) => [u.pathname, u.searchParams.get('creator'), u.searchParams.get('offset'), u.searchParams.get('limit')])).toEqual([
-			['/coins', CREATOR, '0', '50'],
-			['/coins', CREATOR, '50', '50'],
-			['/coins', CREATOR, '100', '50'],
+			['/coins/search-unrestricted', CREATOR, '0', '50'],
+			['/coins/search-unrestricted', CREATOR, '50', '50'],
+			['/coins/search-unrestricted', CREATOR, '100', '50'],
 		]);
 		expect(await collectCreatorCoins(getJson, CREATOR, { max: 60 })).toHaveLength(60);
 	});

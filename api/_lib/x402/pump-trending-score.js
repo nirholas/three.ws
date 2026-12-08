@@ -12,10 +12,7 @@
 // Pure scoring helpers (buildPumpTrendingSignal) take plain data so they are
 // unit-testable without network. detectPumpTrending() wires them to live feeds.
 
-import { fetchPumpTrades } from '../pump-feed-fetch.js';
-
-const PUMP_FRONTEND_BASE =
-	process.env.PUMP_FRONTEND_BASE || 'https://frontend-api-v3.pump.fun';
+import { fetchPumpTrades, fetchPumpBoard } from '../pump-feed-fetch.js';
 
 // Trades at or above this SOL amount count as "whale" activity.
 export const WHALE_SOL_THRESHOLD =
@@ -145,23 +142,13 @@ export function buildPumpTrendingSignal(coins, score) {
 
 // ── live feed fetchers ────────────────────────────────────────────────────────
 
+// The market-cap board (pump.fun's live board plus recently traded launches,
+// ranked by market cap: GET /coins, the old board route, answers 404 since
+// 2026-12-08).
 async function fetchTrendingCoins(limit) {
-	const url = new URL('/coins', PUMP_FRONTEND_BASE);
-	url.searchParams.set('offset', '0');
-	url.searchParams.set('limit', String(limit));
-	url.searchParams.set('sort', 'market_cap');
-	url.searchParams.set('order', 'DESC');
-	url.searchParams.set('includeNsfw', 'false');
-	const r = await fetch(url, {
-		headers: { accept: 'application/json' },
-		signal: AbortSignal.timeout(7000),
-	});
-	if (!r.ok) return null;
-	const body = await r.json().catch(() => null);
-	const coins = Array.isArray(body) ? body : Array.isArray(body?.coins) ? body.coins : null;
-	if (!Array.isArray(coins)) return null;
-	return coins
-		.filter((c) => c && typeof c.mint === 'string' && c.mint.length >= 32)
+	const board = await fetchPumpBoard({ limit, timeoutMs: 7000 });
+	if (!board?.rows) return null;
+	return board.rows
 		.map((c, i) => ({
 			mint: c.mint,
 			symbol: c.symbol || '?',

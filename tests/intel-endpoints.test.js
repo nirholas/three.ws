@@ -21,6 +21,8 @@ vi.mock('../api/_lib/rate-limit.js', () => ({
 }));
 
 const getYieldPoolsMock = vi.fn();
+// The pump.fun board is cached per process; each case stubs its own upstreams.
+vi.mock('../api/_lib/cache.js', () => ({ cacheGet: async () => null, cacheSet: async () => {} }));
 vi.mock('../api/_lib/market-data.js', () => ({ getYieldPools: (...a) => getYieldPoolsMock(...a) }));
 
 const getSmartMoneyForMintMock = vi.fn();
@@ -70,8 +72,10 @@ function stubUpstreams({ trending = [OTHER_MINT], pairs = null, meta = { symbol:
 	const dexPairs = pairs ?? [pair(THREE_MINT), pair(OTHER_MINT)];
 	vi.stubGlobal('fetch', vi.fn(async (input) => {
 		const url = String(input);
-		if (url.includes('/coins?') || /\/coins\?/.test(url)) {
-			return new Response(JSON.stringify(trending.map((mint) => ({ mint }))), { status: 200 });
+		// The market-cap board comes from pump.fun's live board (GET /coins, the
+		// old board route, answers 404 since 2026-12-08).
+		if (url.includes('/coins/currently-live')) {
+			return new Response(JSON.stringify(trending.map((mint) => ({ mint, program: 'pump' }))), { status: 200 });
 		}
 		if (url.includes('/latest/dex/tokens/')) {
 			if (dexStatus !== 200) return new Response('upstream down', { status: dexStatus });
@@ -81,6 +85,7 @@ function stubUpstreams({ trending = [OTHER_MINT], pairs = null, meta = { symbol:
 		// was retired on 2026-11-25; the old route answers 404.
 		if (url.includes('/coins/search-unrestricted')) {
 			const term = new URL(url).searchParams.get('searchTerm');
+			if (!term) return new Response('[]', { status: 200 });
 			return new Response(JSON.stringify(meta ? [{ mint: term, ...meta }] : []), { status: 200 });
 		}
 		return new Response('not found', { status: 404 });

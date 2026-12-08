@@ -2,7 +2,8 @@
 // enrichCreatorStats. pump.fun retired GET /coins/user-created-coins/<creator>
 // on 2026-11-25 (404), so every candidate came back with creator_launches null
 // and the gate could not tell a first-time creator from a serial rugger. The
-// history now comes from the listing route's `creator` filter, paged.
+// history now comes from the search route's `creator` filter, paged (GET
+// /coins?creator= served it until that route went on 2026-12-08).
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
@@ -19,7 +20,7 @@ describe('enrichCreatorStats', () => {
 		const total = 73;
 		vi.stubGlobal('fetch', vi.fn(async (url) => {
 			const u = new URL(String(url));
-			if (u.pathname !== '/coins' || u.searchParams.get('creator') !== CREATOR) {
+			if (u.pathname !== '/coins/search-unrestricted' || u.searchParams.get('creator') !== CREATOR) {
 				return new Response(JSON.stringify({ statusCode: 404 }), { status: 404 });
 			}
 			const offset = Number(u.searchParams.get('offset'));

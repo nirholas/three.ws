@@ -26,7 +26,7 @@ import { sql } from '../_lib/db.js';
 import { priceFor } from '../_lib/x402-prices.js';
 import { recentPumpLaunches } from '../_lib/pump-launch-feed.js';
 import { readBody } from '../_lib/http.js';
-import { pumpFetchJson, fetchPumpTrades } from '../_lib/pump-feed-fetch.js';
+import { fetchPumpBoard, fetchPumpTrades } from '../_lib/pump-feed-fetch.js';
 
 const ROUTE = '/api/x402/pump-agent-audit';
 
@@ -434,9 +434,6 @@ const getEndpoint = paidEndpoint({
 // the sniper gate can avoid front-running and confirm genuine large-buyer
 // conviction before entering a position.
 
-const PUMP_FRONTEND_BASE_AUDIT =
-	process.env.PUMP_FRONTEND_BASE || 'https://frontend-api-v3.pump.fun';
-
 // Minimum SOL in a single transaction to qualify as a whale buy.
 const WHALE_SOL_THRESHOLD = Number(process.env.PUMP_WHALE_SOL_THRESHOLD || 5);
 
@@ -447,12 +444,11 @@ const WHALE_TRADE_COINS = 5;
 const WHALE_LIMIT_DEFAULT = 5;
 const WHALE_LIMIT_MAX = 25;
 
+// The market-cap board: pump.fun's live board plus recently traded launches
+// (GET /coins, the old board route, answers 404 since 2026-12-08).
 async function fetchTopCoins(limit) {
-	const url = `${PUMP_FRONTEND_BASE_AUDIT}/coins?offset=0&limit=${limit}&sort=market_cap&order=DESC&includeNsfw=false`;
-	const { ok, body } = await pumpFetchJson(url, { timeoutMs: 7000, retries: 1 });
-	if (!ok) return [];
-	const coins = Array.isArray(body) ? body : Array.isArray(body?.coins) ? body.coins : [];
-	return coins.filter((c) => c && typeof c.mint === 'string' && c.mint.length >= 32);
+	const board = await fetchPumpBoard({ limit, timeoutMs: 7000 });
+	return board?.rows || [];
 }
 
 // pump.fun retired its HTTP trade feeds on 2026-11-25; fetchPumpTrades decodes
