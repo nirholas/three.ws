@@ -26,7 +26,7 @@ Set a pose, drop a keyframe on the playhead, move the playhead, re-pose, drop an
 
 ### Preset and text-to-animation library
 
-A curated gallery of ready-made motion clips sits beside the timeline. Picking one retargets it onto the loaded rig and plays it live in the same viewport, then offers an animated-GLB export. The library also drives a text-to-animation path (`POST /api/forge-motion`), so you can describe a motion and get a clip retargeted onto your figure. While a preset previews, it owns the figure and the keyframe timeline yields, so the two never fight over bone transforms.
+A curated gallery of ready-made motion clips sits beside the timeline. Picking one retargets it onto the loaded rig and plays it live in the same viewport, then offers an animated-GLB export. The library also drives a text-to-animation path (`POST /api/forge-motion`), so you can describe a motion and get a clip retargeted onto your figure. The describe box reads the editing catalog (`GET /api/forge?health=1`, `editing.text2motion`) as the panel opens: when no motion generator is set up on the deployment it is switched off with a note pointing at the presets and the Spell box, and when the generator reads down it stays usable under a warning that a failed description costs nothing from your allowance. While a preset previews, it owns the figure and the keyframe timeline yields, so the two never fight over bone transforms.
 
 ### ASL fingerspelling
 
