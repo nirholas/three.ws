@@ -66,6 +66,50 @@ async def test_finished_tts_turn_publishes_transcript_and_gesture():
 
 
 @pytest.mark.asyncio
+async def test_sentence_frames_without_spaces_are_joined_with_a_space():
+    """Magpie TTS in NVIDIA's Nemotron Voice Agent emits one TTSTextFrame per sentence, with no spaces.
+
+    A live run published "Hello!I'm Nemotron." until the processor joined
+    parts the way Pipecat's own aggregators do.
+    """
+    processor = ThreeWsAvatarProcessor()
+
+    down_frames, _ = await run_test(
+        processor,
+        frames_to_send=[
+            TTSStartedFrame(),
+            TTSTextFrame("Hello!", "sentence"),
+            TTSTextFrame("I'm Nemotron, your friendly voice assistant.", "sentence"),
+            TTSTextFrame("How can I help you today?", "sentence"),
+            TTSStoppedFrame(),
+        ],
+    )
+
+    published = [f.message for f in down_frames if isinstance(f, OutputTransportMessageUrgentFrame)]
+    assert published[0] == {
+        "type": "transcript",
+        "text": "Hello! I'm Nemotron, your friendly voice assistant. How can I help you today?",
+    }
+
+
+@pytest.mark.asyncio
+async def test_frames_that_carry_their_own_spaces_are_not_padded():
+    """Word-timestamp TTS services mark frames as already spaced; no extra space goes in."""
+    processor = ThreeWsAvatarProcessor()
+    parts = [TTSTextFrame(text, "word") for text in ("Sure", ", ", "it's ", "done.")]
+    for part in parts:
+        part.includes_inter_frame_spaces = True
+
+    down_frames, _ = await run_test(
+        processor,
+        frames_to_send=[TTSStartedFrame(), *parts, TTSStoppedFrame()],
+    )
+
+    published = [f.message for f in down_frames if isinstance(f, OutputTransportMessageUrgentFrame)]
+    assert published[0] == {"type": "transcript", "text": "Sure, it's done."}
+
+
+@pytest.mark.asyncio
 async def test_tts_text_outside_a_turn_is_not_published():
     """Without a TTSStoppedFrame, no buffered text is ever published."""
     processor = ThreeWsAvatarProcessor()

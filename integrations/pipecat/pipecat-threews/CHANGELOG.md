@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-08
+
+### Fixed
+
+- Replies from TTS services that emit one `TTSTextFrame` per sentence with no
+  space between them (NVIDIA Magpie through the Nemotron Voice Agent
+  blueprint, for example) were published run together ("Hello!I'm..."). The
+  processor now joins frames that do not carry their own inter-frame spaces
+  with a single space, leaves word-level frames that do carry them untouched,
+  and collapses repeated whitespace in the published transcript.
+
 ## [0.2.0] - 2026-12-08
 
 ### Added

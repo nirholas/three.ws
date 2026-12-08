@@ -144,8 +144,33 @@ class ThreeWsAvatarProcessor(FrameProcessor):
         self._topic = topic
         self._message_format = message_format
         self._tts_text_buffer = ""
+        self._buffer_spaced = False
         self._speaking_tts = False
         self._last_user_transcript = ""
+
+    def _append_tts_text(self, frame: TTSTextFrame) -> None:
+        """Add one TTS text part to the turn buffer, spacing parts the way Pipecat's aggregators do.
+
+        Sentence-level services (NVIDIA Magpie, for one) send each sentence
+        without a trailing space and leave ``includes_inter_frame_spaces``
+        False, so two such parts need a space between them. Word-timestamp
+        services mark parts that already carry their spaces; those are joined
+        as they are.
+        """
+        text = frame.text
+        if not text:
+            return
+        spaced = bool(getattr(frame, "includes_inter_frame_spaces", False))
+        buffer = self._tts_text_buffer
+        if buffer:
+            if not spaced and not self._buffer_spaced:
+                buffer += " "
+            elif (
+                spaced != self._buffer_spaced and not buffer[-1].isspace() and not text[0].isspace()
+            ):
+                buffer += " "
+        self._tts_text_buffer = buffer + text
+        self._buffer_spaced = spaced
 
     async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
         """Observe TTS and user-turn frames, then forward every frame unchanged.
@@ -165,10 +190,10 @@ class ThreeWsAvatarProcessor(FrameProcessor):
         if isinstance(frame, TTSStartedFrame):
             self._speaking_tts = True
         elif isinstance(frame, TTSTextFrame):
-            self._tts_text_buffer += frame.text
+            self._append_tts_text(frame)
         elif isinstance(frame, TTSStoppedFrame) and self._speaking_tts:
             self._speaking_tts = False
-            text = self._tts_text_buffer.strip()
+            text = " ".join(self._tts_text_buffer.split())
             self._tts_text_buffer = ""
             if text:
                 await self._publish({"type": "transcript", "text": text})
