@@ -70,8 +70,8 @@ README](../../packages/home-bridge/README.md#a-house-you-cannot-dial-into).
 [`allowlist.json`](allowlist.json) is the contract: which frame types cross, which Home Assistant
 WebSocket commands may be sent into a house, which event types may come back, and which service
 domains are refused outright (`shell_command`, `python_script`, `hassio`, `supervisor`, `backup`,
-`update`, `cloud`, `config`, `auth`, `command_line`, plus named services like
-`homeassistant.restart`).
+`update`, `cloud`, `config`, `auth`, `command_line`, `recorder`, `logger`, `system_log`,
+`downloader`, plus named services like `homeassistant.restart` and `homeassistant.set_location`).
 
 It is enforced twice: here in JavaScript, and again in Python inside the house. Two enforcement
 points that drift apart would be worse than one, so the Python side **reads this generated file**

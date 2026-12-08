@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "The Home Assistant link refuses more admin services and shuts down cleanly",
+			"summary": "The relay and the Home Assistant integration now also refuse services that administer the house rather than a device: purging or disabling the history database, changing log levels or clearing the system log, downloading files onto the host, moving the home's location, reloading config entries, and posting persistent notifications through the notify platform. Integration 1.0.3 also closes its relay sessions properly when Home Assistant shuts down, and a pairing attempt that reaches a captive portal or proxy page now shows a clear error instead of crashing the setup dialog. The integration now ships with its own test suite.",
+			"tags": [
+				"fix",
+				"security"
+			],
+			"link": "/docs/home-relay"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "The status page shows switched-off background jobs as off, not down",
 			"summary": "Some background jobs are switched off on purpose to keep running costs down, and the status page reported the checks they feed (the MCP connector probe and the agent index) as outages. Those checks now read \"switched off\" with a neutral marker and no longer pull the overall status to down, so a red light on the status page means something is actually broken.",
 			"tags": [
