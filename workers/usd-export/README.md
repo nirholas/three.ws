@@ -145,7 +145,7 @@ Full write-up: [`docs/openusd-export.md`](../../docs/openusd-export.md).
 Checked against the code and the `three-ws-api` service env for the Forge fleet audit (`docs/ops/gcp-model-workers.md`).
 
 - **Serves:** OpenUSD export (`api/forge/export-usd.js`).
-- **Production:** Wired: `GCP_USD_EXPORT_URL` is set.
+- **Production:** Wired: `GCP_USD_EXPORT_URL` is set. It went missing in the 2026-12-07 project move (every export answered `not_configured`) and was restored on 2026-12-08, revision `three-ws-api-00583-4w7`.
 - **GPU and memory:** CPU only (no GPU): 8 vCPU, 16 GiB.
 - **Cold start:** No model: startup imports OpenUSD, so a cold start is the container boot. Scales to zero (repo default `_MIN_INSTANCES` is 0).
 - **Deploy:** `gcloud builds submit` on a `git archive HEAD workers/usd-export` export (see Deploy above).
