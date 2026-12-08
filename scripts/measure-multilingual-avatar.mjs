@@ -167,6 +167,19 @@ async function runBrowser() {
 	const consoleErrors = [];
 	page.on('console', (m) => m.type() === 'error' && consoleErrors.push(m.text()));
 	page.on('pageerror', (e) => consoleErrors.push(String(e)));
+	// On a dev server in a shared tree, any file another process saves makes Vite
+	// push a full reload over its HMR socket and the run dies mid-language. Answer
+	// that socket here so the page stays put. Production pages open no such socket.
+	const host = new URL(url).host;
+	await page.routeWebSocket((u) => u.host === host && u.searchParams.has('token'), () => {});
+	// The translation check score rides on the API answer, not on the events.
+	const checks = new Map();
+	page.on('response', async (res) => {
+		if (res.request().method() !== 'POST' || !res.url().includes('/api/tts/speak-in-language')) return;
+		const body = await res.json().catch(() => null);
+		const code = body?.target?.code;
+		if (code) checks.set(code, { score: body.check?.score ?? null, attempts: body.check?.attempts ?? null, translationModel: body.check?.translationModel || body.model || null });
+	});
 	await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 180_000 });
 	await page.waitForFunction(() => document.querySelector('agent-3d')?.hasAttribute('data-ready') || document.querySelector('agent-3d')?._viewer, null, { timeout: 180_000 });
 	await page.waitForSelector('[data-lang-button]', { timeout: 60_000 });
@@ -223,8 +236,9 @@ async function runBrowser() {
 				}),
 			code,
 		);
+		Object.assign(timing, checks.get(code) || {});
 		console.log(
-			`${code.padEnd(3)} first audio ${timing.audioMs ?? '-'} ms  first face frame ${timing.faceMs ?? '-'} ms (${timing.faceSource || '-'})  A2F ${timing.a2fMs ?? '-'} ms${timing.error ? `  ERROR ${timing.error}` : ''}`,
+			`${code.padEnd(3)} first audio ${timing.audioMs ?? '-'} ms  first face frame ${timing.faceMs ?? '-'} ms (${timing.faceSource || '-'})  A2F ${timing.a2fMs ?? '-'} ms  check ${timing.score ?? '-'}${timing.attempts > 1 ? ` after ${timing.attempts} attempts` : ''}${timing.error ? `  ERROR ${timing.error}` : ''}`,
 		);
 		rows.push(timing);
 		await page.waitForFunction(() => !document.querySelector('agent-3d')?.speakingLanguage, null, { timeout: 60_000 }).catch(() => {});
