@@ -31,6 +31,8 @@
 //                                         wrap() returns for an `expose`d error
 //
 // api/forge/webhook/ answers a provider, not a person, and is not scanned.
+// api/_lib/forge-background-budget.js answers the background crons (its refusal
+// codes say why a seed tick was held) and never a person, so it is left out too.
 // api/gpt-forge.js serves the ChatGPT surfaces with their own copy layer.
 
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -50,6 +52,9 @@ export const SHARED_CODES = [
 	{ code: 'rate_limited', status: 429, file: 'api/_lib/http.js' },
 	{ code: 'sign_in_required', status: 401, file: 'api/_lib/creator-account.js' },
 ];
+
+// Helpers under api/_lib/forge-*.js whose codes never reach a person.
+const NOT_PERSON_FACING = new Set(['api/_lib/forge-background-budget.js']);
 
 function listJs(dir) {
 	let names;
@@ -73,7 +78,7 @@ export function forgeSourceFiles(root = DEFAULT_ROOT) {
 		...listJs(lib).filter((p) => /[\\/]forge-[^\\/]+\.js$/.test(p)),
 		join(lib, 'require-three.js'),
 	];
-	return [...new Set(files)].sort();
+	return [...new Set(files)].filter((p) => !NOT_PERSON_FACING.has(relative(root, p).split('\\').join('/'))).sort();
 }
 
 const CODE = '([a-z][a-z0-9_]*)';
