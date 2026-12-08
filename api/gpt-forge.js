@@ -101,6 +101,7 @@ import {
 	isSelfHostImageLane,
 	selfHostLaneName,
 	nextSelfHostImageLane,
+	backendAcceptsInlineViews,
 } from './_lib/forge-tiers.js';
 import {
 	laneHealthSnapshot,
@@ -116,6 +117,7 @@ import { resolveProviderKey, resolveCallerProviderKey } from './_lib/forge-provi
 import { KEY_SHAPES, byokFailureResponse, byokPollFailure, rejectedKeyBody } from './_lib/forge-byok-guard.js';
 import { validateForgeImage } from './_lib/forge-image-validate.js';
 import { findUnsafeUrl, verifyUploadedReferences } from './_lib/forge-input-guard.js';
+import { isInlineImageRef } from './_lib/image-persist.js';
 import {
 	extendWithTurnaroundViews,
 	droppedViewsNote,
@@ -2123,6 +2125,14 @@ async function startJobUnguarded(req, res, line) {
 		// view synthesized from the prompt (text→3D). `referenceImageUrl` is the
 		// primary view: the durable preview + the synthesis target.
 		let referenceImageUrl;
+		// What we ECHO and STORE for the reference view, as opposed to what we send
+		// the reconstructor. They differ in one case: a storage outage makes
+		// referenceImageUrl an inline data URI (_lib/image-persist.js), which our
+		// own workers decode and which must never reach ChatGPT (tools.js hands
+		// preview_image_url to the model) or the forge_creations row. Null there
+		// means "no durable preview", which is the truth. Same as api/forge.js,
+		// and reference_image_urls drops an inline view for the same reason.
+		let reportableRefUrl = null;
 		let textToImageModel;
 		let views;
 		// The art-directed rewrite that painted the reference, when it differed
@@ -2134,6 +2144,7 @@ async function startJobUnguarded(req, res, line) {
 		if (isImageMode) {
 			views = imageUrls;
 			referenceImageUrl = imageUrls[0];
+			reportableRefUrl = referenceImageUrl;
 			textToImageModel = null;
 		} else {
 			// Granite art-director pass (on by default; pass director:false to skip):
@@ -2174,6 +2185,23 @@ async function startJobUnguarded(req, res, line) {
 			referenceImageUrl = synthesized.imageUrl;
 			textToImageModel = synthesized.model;
 			views = [referenceImageUrl];
+			reportableRefUrl = isInlineImageRef(referenceImageUrl) ? null : referenceImageUrl;
+			// The reference view came back inline because object storage refused to
+			// park it. Our own GPU workers decode a data URI and carry on untouched; a
+			// third-party reconstructor fetches a URL and cannot, so it is refused here
+			// with the actual cause instead of being sent a data URI it rejects opaquely.
+			if (isInlineImageRef(referenceImageUrl) && !backendAcceptsInlineViews(backendId)) {
+				return json(res, 503, {
+					error: 'storage_unavailable',
+					message:
+						'Our image storage is not accepting writes right now, so this engine cannot be given the reference view. Try again on the free built-in engine, or retry shortly.',
+					backend: backendId,
+					retryable: true,
+					retry_backends: retryBackendSuggestions({ attempted: [backendId], hasImage: false, country }).filter(
+						backendAcceptsInlineViews,
+					),
+				});
+			}
 		}
 
 		// Multi-view conditioning: rotate the primary view (the caller's uploaded
@@ -2193,15 +2221,16 @@ async function startJobUnguarded(req, res, line) {
 		// picture) the job carries on at once with the views it already holds.
 		const singleView = narrowToSingleView({
 			views,
-			labels: null,
+			labels: opts.viewLabels,
 			backendId,
 			engineLabel: BACKENDS[backendId]?.label,
 		});
 		if (singleView.views !== views) {
 			views = singleView.views;
 			referenceImageUrl = views[0];
+			reportableRefUrl = referenceImageUrl;
 		}
-		if (backendId === 'trellis_selfhost' && tier.id !== 'draft' && views.length === 1) {
+		if (backendId === 'trellis_selfhost' && tier.id !== 'draft' && views.length === 1 && !isInlineImageRef(referenceImageUrl)) {
 			markSubmitStage('views');
 		}
 		const turnaround = await extendWithTurnaroundViews({
@@ -2437,7 +2466,7 @@ async function startJobUnguarded(req, res, line) {
 					ipHash: hashIp(ip),
 					prompt: prompt || (isImageMode ? 'image-to-3d' : ''),
 					aspect: isImageMode ? null : aspect,
-					previewImageUrl: referenceImageUrl,
+					previewImageUrl: reportableRefUrl,
 					replicateJobId: job.extJobId,
 					textToImageModel: isImageMode ? null : textToImageModel,
 					viewsRequested: Math.max(views.length, isImageMode ? suppliedViewCount : 0),
@@ -2464,8 +2493,8 @@ async function startJobUnguarded(req, res, line) {
 					tier: tier.id,
 					backend: backendId,
 					prompt: prompt || null,
-					preview_image_url: referenceImageUrl,
-					reference_image_urls: views,
+					preview_image_url: reportableRefUrl,
+					reference_image_urls: views.filter((v) => !isInlineImageRef(v)),
 					...viewsReport({
 						requested: Math.max(views.length, isImageMode ? suppliedViewCount : 0),
 						used: job.viewsUsed ?? views.length,
@@ -2515,7 +2544,7 @@ async function startJobUnguarded(req, res, line) {
 					tier,
 					path,
 					mode: isImageMode ? 'image_to_3d' : 'text_to_3d',
-					previewImageUrl: referenceImageUrl,
+					previewImageUrl: reportableRefUrl,
 					textToImageModel,
 					directedPrompt,
 					direction,
@@ -2564,7 +2593,7 @@ async function startJobUnguarded(req, res, line) {
 					tier,
 					path,
 					mode: isImageMode ? 'image_to_3d' : 'text_to_3d',
-					previewImageUrl: referenceImageUrl,
+					previewImageUrl: reportableRefUrl,
 					textToImageModel,
 					directedPrompt,
 					direction,
@@ -2752,7 +2781,7 @@ async function startJobUnguarded(req, res, line) {
 						tier,
 						path,
 						mode: isImageMode ? 'image_to_3d' : 'text_to_3d',
-						previewImageUrl: referenceImageUrl,
+						previewImageUrl: reportableRefUrl,
 						textToImageModel,
 						directedPrompt,
 						direction,
@@ -2822,7 +2851,7 @@ async function startJobUnguarded(req, res, line) {
 			ipHash: hashIp(ip),
 			prompt: prompt || (isImageMode ? 'image-to-3d' : ''),
 			aspect,
-			previewImageUrl: referenceImageUrl,
+			previewImageUrl: reportableRefUrl,
 			replicateJobId: job.extJobId,
 			textToImageModel,
 			viewsRequested,
@@ -2858,8 +2887,8 @@ async function startJobUnguarded(req, res, line) {
 			tier: tier.id,
 			backend: backendId,
 			prompt: prompt || null,
-			preview_image_url: referenceImageUrl,
-			reference_image_urls: views,
+			preview_image_url: reportableRefUrl,
+			reference_image_urls: views.filter((v) => !isInlineImageRef(v)),
 			...viewsReport({
 				requested: viewsRequested,
 				used: viewsUsed,
