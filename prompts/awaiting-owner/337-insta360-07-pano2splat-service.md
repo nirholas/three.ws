@@ -1,5 +1,7 @@
 # insta360 07: the `model-pano2splat` service: HTTP API, GPU image, Cloud Build and a GPU job harness
 
+Runner status 2026-12-08 (attempt 1): the service, image config, verify harness and tests are committed and pass (49 service tests; cross-instance cancel and durable final state fixed in f57c53f8de; README completed in 05f5b108ca). What remains is the image build and the GPU verify job, which need a fresh `gcloud auth login` (both gcloud and ADC answer `invalid_rapt`) and a Cloud Build the unattended runner may not submit. Owner steps: row 94 of [production-100-OWNER-ACTIONS.md](../finish/_context/production-100-OWNER-ACTIONS.md). Service deploy waits on 347.
+
 How to run: paste this file's repo path into a fresh Claude Code chat in this repository and say "run this work order". Independent of every other `insta360-` order, so it can run in parallel with all of them. No dev server.
 
 ## Operating clause (binding)
