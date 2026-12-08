@@ -247,6 +247,14 @@
 			<description>The jobs that fill the showcase with new avatars now step aside whenever someone is waiting for a model, was turned away a few minutes ago, or has a model generating. They also only use a small share of each hour's capacity, nothing at all when the image service is down to its last provider, and they wait as long as Forge asks instead of retrying. The success rates on /nvidia now count only the models people asked for, with the platform's own runs shown separately.</description>
 		</item>
 		<item>
+			<title>Forge Studio keeps your prompt through sign-in and picks a running model back up after a reload</title>
+			<link>https://three.ws/forge-studio</link>
+			<guid isPermaLink="false">2026-12-08:Forge Studio keeps your prompt through sign-in and picks a running model back up after a reload</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Forge Studio now keeps the promises the main Forge page already kept. Signing in from the Studio brings you back with your prompt, mode, quality and engine still set. A model that is still being made when you reload, close the tab or lose your connection is picked back up where it was instead of leaving an empty page, and a long generation is called &quot;still being made&quot; (it lands in your gallery when it finishes) rather than a failure. On a phone, cinema mode always shows its exit button, the quality and aspect buttons are thumb-sized, and the Studio loads faster because the wallet code waits until after the page is up.</description>
+		</item>
+		<item>
 			<title>Forge tells you once when a model is ready or fails, and the link always gets you there</title>
 			<link>https://three.ws/forge</link>
 			<guid isPermaLink="false">2026-12-08:Forge tells you once when a model is ready or fails, and the link always gets you there</guid>

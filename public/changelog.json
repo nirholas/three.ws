@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T13:29:50.579Z",
+	"generated_at": "2026-12-08T13:41:06.793Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -311,6 +311,17 @@
 			"summary": "The jobs that fill the showcase with new avatars now step aside whenever someone is waiting for a model, was turned away a few minutes ago, or has a model generating. They also only use a small share of each hour's capacity, nothing at all when the image service is down to its last provider, and they wait as long as Forge asks instead of retrying. The success rates on /nvidia now count only the models people asked for, with the platform's own runs shown separately.",
 			"link": "/forge",
 			"tags": [
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Forge Studio keeps your prompt through sign-in and picks a running model back up after a reload",
+			"summary": "Forge Studio now keeps the promises the main Forge page already kept. Signing in from the Studio brings you back with your prompt, mode, quality and engine still set. A model that is still being made when you reload, close the tab or lose your connection is picked back up where it was instead of leaving an empty page, and a long generation is called \"still being made\" (it lands in your gallery when it finishes) rather than a failure. On a phone, cinema mode always shows its exit button, the quality and aspect buttons are thumb-sized, and the Studio loads faster because the wallet code waits until after the page is up.",
+			"link": "/forge-studio",
+			"tags": [
+				"fix",
 				"improvement"
 			]
 		},
