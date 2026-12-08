@@ -1,8 +1,12 @@
 """Run the simulation check over many real OpenUSD exports and report pass rates by class.
 
-    # 1. (optional) export public Forge creations through production first,
-    #    one creation id per line, balanced across classes:
-    python eval_exports.py export --creations ids.txt --api https://three.ws
+    # 1. (optional) pick public Forge creations balanced across the exporter's
+    #    classes, and export them, through the site API or the worker directly:
+    python eval_exports.py sample --per-group 25 --out sample.json
+    python eval_exports.py export --creations sample.json --api https://three.ws --tasks-out tasks.txt
+    USD_EXPORT_KEY=... python eval_exports.py export --creations sample.json \\
+        --worker https://usd-export-service-....run.app --tasks-out tasks.txt
+    #    (then pass --tasks tasks.txt to `check`)
 
     # 2a. every engine and the renderer, on the deployed GPU service:
     SIM_KEY=... python eval_exports.py check --service https://sim-validate-....run.app \\
@@ -225,25 +229,130 @@ def report(rows: list[dict], meta: dict) -> str:
     return "\n".join(out)
 
 
+# ---------------------------------------------------------------- picking creations
+
+ARCHIVE_PATH = "/api/forge-gallery"
+CREATION_PATH = "/api/forge-creation"
+
+
+def _exporter_classify():
+    """The exporter's own classifier (workers/usd-export/semantics.py), so the
+    sample is balanced over the classes the exporter will actually assign."""
+    sibling = Path(__file__).resolve().parent.parent / "usd-export"
+    if str(sibling) not in sys.path:
+        sys.path.insert(0, str(sibling))
+    from semantics import classify  # noqa: PLC0415  (only the sample step needs it)
+
+    return classify
+
+
+def balance(creations: list[dict], classify, per_group: int) -> list[dict]:
+    """At most per_group creations per exporter group, newest first, one per
+    distinct prompt, skipping prompts the exporter cannot classify (they all
+    land in the generic `object` class and say nothing about a class)."""
+    picked: dict[str, list[dict]] = defaultdict(list)
+    seen_prompts: set[str] = set()
+    for c in creations:
+        prompt = (c.get("prompt") or "").strip()
+        key = prompt.lower()
+        if not prompt or key in seen_prompts:
+            continue
+        cls = classify(prompt, c.get("model_category"))
+        group = cls.cls.group
+        if cls.source == "default" or len(picked[group]) >= per_group:
+            continue
+        seen_prompts.add(key)
+        picked[group].append({"id": c["id"], "prompt": prompt, "category": c.get("model_category"),
+                              "label": cls.cls.label, "group": group})
+    return [c for group in sorted(picked) for c in picked[group]]
+
+
+def sample_creations(api: str, per_group: int, pages: int) -> list[dict]:
+    """Public Forge creations from the archive, balanced across exporter groups."""
+    classify = _exporter_classify()
+    creations, cursor = [], None
+    with httpx.Client(timeout=30.0) as client:
+        for _ in range(pages):
+            params = {"scope": "archive", "sort": "fresh"}
+            if cursor:
+                params["cursor"] = cursor
+            r = client.get(f"{api}{ARCHIVE_PATH}", params=params)
+            r.raise_for_status()
+            body = r.json()
+            creations += body.get("creations") or []
+            cursor = body.get("next_cursor")
+            if not cursor:
+                break
+    return balance(creations, classify, per_group)
+
+
 # ---------------------------------------------------------------- export step
 
-def export_creations(ids: list[str], api: str, workers: int) -> None:
-    """Start a production OpenUSD export for each Forge creation id and wait for it."""
-    def one(cid: str) -> str:
-        with httpx.Client(timeout=60.0) as client:
-            r = client.post(f"{api}/api/forge/export-usd", json={"id": cid})
-            if r.status_code >= 400:
-                return f"{cid} refused: {r.status_code} {r.text[:200]}"
-            job = r.json()
-            deadline = time.monotonic() + 900
-            while job.get("status") in ("queued", "running") and time.monotonic() < deadline:
-                time.sleep(POLL_S)
-                job = client.get(f"{api}/api/forge/export-usd", params={"job": job["job"]}).json()
-            return f"{cid} {job.get('status')} {job.get('job')}"
+def _read_ids(path: str) -> list[dict]:
+    """A sample file (JSON list from `sample`) or one creation id per line."""
+    text = Path(path).read_text()
+    if text.lstrip().startswith("["):
+        return json.loads(text)
+    return [{"id": l.strip()} for l in text.splitlines() if l.strip()]
 
+
+def export_creations(items: list[dict], api: str, workers: int, worker: str | None = None,
+                     worker_key: str = "") -> list[dict]:
+    """Export each Forge creation and wait for it.
+
+    Through the site API (`/api/forge/export-usd`, needs the export switched on
+    and an account), or straight to the usd-export worker with its bearer key,
+    sending exactly what api/_lib/usd-export.js sends for a creation id: the
+    stored glb_url, prompt and model_category. Either way the files land in the
+    public bucket under usd/<task>/ where `check` finds them.
+    """
+    def via_api(item: dict, client: httpx.Client) -> dict:
+        r = client.post(f"{api}/api/forge/export-usd", json={"id": item["id"]})
+        if r.status_code >= 400:
+            return {"status": "refused", "error": f"{r.status_code} {r.text[:200]}"}
+        job = r.json()
+        deadline = time.monotonic() + 900
+        while job.get("status") in ("queued", "running") and time.monotonic() < deadline:
+            time.sleep(POLL_S)
+            job = client.get(f"{api}/api/forge/export-usd", params={"job": job["job"]}).json()
+        return {"status": job.get("status"), "task": job.get("job"), "error": job.get("error")}
+
+    def via_worker(item: dict, client: httpx.Client) -> dict:
+        r = client.get(f"{api}{CREATION_PATH}", params={"id": item["id"]})
+        creation = (r.json() or {}).get("creation") if r.status_code == 200 else None
+        if not creation or not creation.get("glb_url"):
+            return {"status": "refused", "error": f"no public finished creation ({r.status_code})"}
+        glb = creation["glb_url"]
+        payload = {"glb_url": glb if not glb.startswith("/") else f"{api}{glb}",
+                   "prompt": creation.get("prompt") or None, "creation_id": item["id"]}
+        if creation.get("model_category"):
+            payload["category"] = creation["model_category"]
+        headers = {"authorization": f"Bearer {worker_key}"}
+        r = client.post(f"{worker}/export", json=payload, headers=headers)
+        if r.status_code >= 400:
+            return {"status": "refused", "error": f"{r.status_code} {r.text[:200]}"}
+        task = r.json()
+        deadline = time.monotonic() + 900
+        while task.get("status") in ("queued", "running") and time.monotonic() < deadline:
+            time.sleep(POLL_S)
+            task = client.get(f"{worker}/tasks/{task['task_id']}", headers=headers).json()
+        return {"status": task.get("status"), "task": task.get("task_id"), "error": task.get("error")}
+
+    def one(item: dict) -> dict:
+        try:
+            with httpx.Client(timeout=60.0) as client:
+                result = via_worker(item, client) if worker else via_api(item, client)
+        except Exception as exc:  # one creation is a row, never the end of the run
+            result = {"status": "error", "error": f"{type(exc).__name__}: {exc}"[:300]}
+        return {**item, **result}
+
+    results = []
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        for line in pool.map(one, ids):
-            print(line, flush=True)
+        for row in pool.map(one, items):
+            results.append(row)
+            print(f"{row['id']} {row.get('group', '')} {row['status']} {row.get('task') or row.get('error') or ''}",
+                  flush=True)
+    return results
 
 
 # ---------------------------------------------------------------- CLI
@@ -252,10 +361,18 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    ex = sub.add_parser("export", help="export Forge creations through the production API")
-    ex.add_argument("--creations", required=True, help="file with one creation id per line")
+    sm = sub.add_parser("sample", help="pick public Forge creations balanced across exporter classes")
+    sm.add_argument("--api", default="https://three.ws")
+    sm.add_argument("--per-group", type=int, default=25)
+    sm.add_argument("--pages", type=int, default=150, help="archive pages to read (24 creations each)")
+    sm.add_argument("--out", required=True)
+
+    ex = sub.add_parser("export", help="export Forge creations (site API, or the usd-export worker directly)")
+    ex.add_argument("--creations", required=True, help="a `sample` JSON file, or one creation id per line")
     ex.add_argument("--api", default="https://three.ws")
+    ex.add_argument("--worker", help="usd-export worker base URL (bearer key in $USD_EXPORT_KEY)")
     ex.add_argument("--workers", type=int, default=2)
+    ex.add_argument("--tasks-out", help="write the finished export task ids here, for `check --tasks`")
 
     ck = sub.add_parser("check", help="check every finished export")
     ck.add_argument("--bucket", default="three-ws-avatar-reconstructions")
@@ -275,9 +392,25 @@ def main(argv=None) -> int:
 
     a = ap.parse_args(argv)
 
+    if a.cmd == "sample":
+        picked = sample_creations(a.api.rstrip("/"), a.per_group, a.pages)
+        Path(a.out).write_text(json.dumps(picked, indent=1))
+        for group, n in sorted(Counter(c["group"] for c in picked).items()):
+            print(f"{group}: {n}", file=sys.stderr)
+        print(f"{len(picked)} creations", file=sys.stderr)
+        return 0
+
     if a.cmd == "export":
-        ids = [l.strip() for l in Path(a.creations).read_text().splitlines() if l.strip()]
-        export_creations(ids, a.api.rstrip("/"), a.workers)
+        worker_key = os.environ.get("USD_EXPORT_KEY", "")
+        if a.worker and not worker_key:
+            print("set USD_EXPORT_KEY to the usd-export worker's bearer key", file=sys.stderr)
+            return 2
+        results = export_creations(_read_ids(a.creations), a.api.rstrip("/"), a.workers,
+                                   a.worker.rstrip("/") if a.worker else None, worker_key)
+        done = [r["task"] for r in results if r["status"] == "done" and r.get("task")]
+        if a.tasks_out:
+            Path(a.tasks_out).write_text("\n".join(done) + "\n")
+        print(f"{len(done)} of {len(results)} exported", file=sys.stderr)
         return 0
 
     if a.cmd == "report":

@@ -111,7 +111,7 @@ value, and is written into each `simulation.json`. The short form:
 cd workers/sim-validate
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
-API_KEY=t GCS_BUCKET=t python -m pytest -q test_checks.py test_main.py
+python -m pytest -q test_checks.py test_main.py test_eval_exports.py
 SIM_VALIDATE_NEWTON=1 python -m pytest -q test_checks.py -k newton   # a real Newton drop (about 20 s on CPU)
 ```
 
@@ -149,6 +149,11 @@ curl -s "$URL/checks/<check_id>" -H "authorization: Bearer $KEY"
 
 Pinned versions are in `requirements.txt`; the Dockerfile installs exactly
 those from PyPI, so the image is reproducible from this directory.
+ovphysx and ovstage are wheels on PyPI. ovrtx 0.7.0 is published on PyPI as an
+sdist only, a `wheel-stub` package whose build step downloads the matching
+wheel from NVIDIA's own index (`https://pypi.nvidia.com/`); `pip install -r
+requirements.txt` handles that with no extra flag, but the build host needs
+outbound access to pypi.nvidia.com as well as pypi.org.
 
 - **Newton 1.8.0** and **Warp 1.20.0**: Apache-2.0.
 - **OpenUSD (usd-core 26.8)**: Tomorrow Open Source Technology License (Apache-2.0 based).
