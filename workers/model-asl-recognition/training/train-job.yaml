@@ -1,0 +1,43 @@
+# Vertex AI custom job that trains and evaluates the 250-sign PopSign model on
+# one NVIDIA L4 (GCP credits, pre-approved). Stock prebuilt TensorFlow GPU
+# image, no image build: train_job.sh pulls the code from CODE_URI.
+#
+# Stage the code, then submit (RUN_URI names the run; keep one per attempt):
+#   gcloud storage cp workers/model-asl-recognition/training/{columns,model,shards,train_islr,eval_islr}.py \
+#     workers/model-asl-recognition/training/{requirements-train.txt,train_job.sh} \
+#     workers/model-asl-recognition/inference_args.json gs://three-ws-datasets/popsign_v1_0/code/train-v1/
+#   gcloud ai custom-jobs create --region us-central1 --project aerial-vehicle-466722-p5 \
+#     --display-name popsign-train --config workers/model-asl-recognition/training/train-job.yaml
+#
+# g2-standard-16 gives 64 GB of RAM: the full train split sits in memory as
+# float16 (about 7 GB) and 16 vCPUs keep the per-clip augmentation ahead of
+# the GPU. The test split is read only by eval_islr.py after training.
+workerPoolSpecs:
+  - machineSpec:
+      machineType: g2-standard-16
+      acceleratorType: NVIDIA_L4
+      acceleratorCount: 1
+    replicaCount: 1
+    diskSpec:
+      bootDiskType: pd-ssd
+      bootDiskSizeGb: 200
+    containerSpec:
+      imageUri: us-docker.pkg.dev/vertex-ai/training/tf-gpu.2-17.py310:latest
+      command: [sh, -c]
+      args:
+        - >-
+          pip install -q google-cloud-storage==3.17.3 &&
+          python -c "import os; from google.cloud import storage; b, _, p = os.environ['CODE_URI'][5:].partition('/'); storage.Client().bucket(b).blob(p + '/train_job.sh').download_to_filename('/tmp/train_job.sh')" &&
+          exec sh /tmp/train_job.sh
+      env:
+        - name: CODE_URI
+          value: gs://three-ws-datasets/popsign_v1_0/code/train-v1
+        - name: DATA_URI
+          value: gs://three-ws-datasets/popsign_v1_0
+        - name: RUN_URI
+          value: gs://three-ws-datasets/popsign_v1_0/runs/train-v1
+        - name: TRAIN_ARGS
+          value: --epochs 120
+serviceAccount: popsign-training@aerial-vehicle-466722-p5.iam.gserviceaccount.com
+scheduling:
+  timeout: 86400s

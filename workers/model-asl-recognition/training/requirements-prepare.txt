@@ -1,0 +1,8 @@
+# The extraction stack prepare_popsign.py was verified with locally (2026-12-08).
+# mediapipe pulls opencv-contrib-python, which needs libGL (prepare_job.sh
+# installs libgl1); headless is pinned to the same build so the two agree.
+mediapipe==1.2.3
+opencv-contrib-python==5.1.0.95
+opencv-python-headless==5.1.0.95
+numpy==2.4.6
+google-cloud-storage==3.17.3

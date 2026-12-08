@@ -1,0 +1,51 @@
+# Cloud Run job that extracts every PopSign ASL v1.0 game archive into landmark
+# shards (one task per split/sign archive, 750 in all). Stock python image, no
+# image build: prepare_job.sh installs the pinned stack and pulls the code from
+# CODE_URI. Create or update it, then run it:
+# The task index space is a saved plan (PLAN_URI), written once with
+#   python prepare_popsign.py --print-plan --out . > plan.json
+# and ordered test, val, train so evaluation shards land first.
+#   gcloud run jobs replace workers/model-asl-recognition/training/prepare-job.yaml \
+#     --region us-east1 --project aerial-vehicle-466722-p5
+#   gcloud run jobs execute popsign-prepare --region us-east1 --project aerial-vehicle-466722-p5
+# us-east1 keeps the burst off the us-central1 quota production serves from,
+# and sits next to the Georgia Tech host the archives stream from.
+# Parallelism is 24: the host is one lighttpd server, and 40 tasks starting at
+# once made it answer 503 to everyone (2026-12-08). Extraction is CPU bound
+# (about 0.9 s per clip on 8 vCPU), so 24 tasks finish the 200k clips in
+# roughly two hours while the download stays well under what the host serves.
+apiVersion: run.googleapis.com/v1
+kind: Job
+metadata:
+  name: popsign-prepare
+  labels:
+    purpose: popsign-asl-training
+spec:
+  template:
+    spec:
+      taskCount: 750
+      parallelism: 24
+      template:
+        spec:
+          serviceAccountName: popsign-training@aerial-vehicle-466722-p5.iam.gserviceaccount.com
+          maxRetries: 3
+          timeoutSeconds: 14400
+          containers:
+            - image: docker.io/library/python:3.11-slim
+              command: [sh, -c]
+              args:
+                - >-
+                  pip install -q google-cloud-storage==3.17.3 &&
+                  python -c "import os; from google.cloud import storage; b, _, p = os.environ['CODE_URI'][5:].partition('/'); storage.Client().bucket(b).blob(p + '/prepare_job.sh').download_to_filename('/tmp/prepare_job.sh')" &&
+                  exec sh /tmp/prepare_job.sh
+              env:
+                - name: CODE_URI
+                  value: gs://three-ws-datasets/popsign_v1_0/code/prepare-v4
+                - name: OUT_URI
+                  value: gs://three-ws-datasets/popsign_v1_0
+                - name: PLAN_URI
+                  value: gs://three-ws-datasets/popsign_v1_0/code/prepare-v4/plan.json
+              resources:
+                limits:
+                  cpu: '8'
+                  memory: 32Gi
