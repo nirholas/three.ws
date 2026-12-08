@@ -67,6 +67,18 @@ export const ENHANCE_BUDGET_MS = 6_000;
 const VERTEX_SHARE_MS = 2_500;
 const MIN_CHAIN_MS = 1_000;
 
+// Shorten a model rewrite to `cap` characters at the last whole clause (a
+// comma, semicolon or full stop), so it never ends mid-phrase ("...wool, soft
+// even"). Falls back to the last whole word only when no clause boundary
+// keeps at least half the room.
+export function trimToClause(text, cap) {
+	if (text.length <= cap) return text;
+	const head = text.slice(0, cap + 1);
+	const lastClause = Math.max(head.lastIndexOf(','), head.lastIndexOf(';'), head.lastIndexOf('.'));
+	const cut = lastClause >= cap / 2 ? head.slice(0, lastClause) : text.slice(0, cap).replace(/\s\S*$/, '');
+	return cut.replace(/[\s,;:.]+$/, '').trim();
+}
+
 export function enhanceBudgetMs(source = process.env) {
 	const n = Number(source.FORGE_ENHANCE_BUDGET_MS);
 	return Number.isFinite(n) && n >= 1_000 && n <= 30_000 ? n : ENHANCE_BUDGET_MS;
@@ -577,7 +589,7 @@ export default wrap(async (req, res) => {
 	const problem = enhanceRewriteProblem(prompt, raw);
 	if (problem) return builtin(problem, soonestRetrySeconds());
 	const cap = Math.min(MAX_IN, Math.max(MAX_OUT, raw.length));
-	if (prompt.length > cap) prompt = prompt.slice(0, cap).replace(/\s\S*$/, '').replace(/[\s,;:]+$/, '').trim();
+	if (prompt.length > cap) prompt = trimToClause(prompt, cap);
 
 	return json(res, 200, {
 		prompt,

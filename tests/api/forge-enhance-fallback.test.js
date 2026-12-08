@@ -237,6 +237,26 @@ describe('the 2026-12-08 production failure: a reasoning rung answers empty', ()
 	});
 });
 
+describe('a model rewrite longer than the box keeps', () => {
+	it('ends at the last whole clause, never mid-phrase', async () => {
+		// The rewrite a keyless rung returned for "a knight" in the browser check
+		// on 2026-12-08, which came back cut to "...coarse woven wool, soft even".
+		const long =
+			'A single full-length medieval knight in a neutral standing pose, facing forward with arms relaxed at his sides, ' +
+			'wearing weathered steel plate armor with visible hammer marks, rivets, and scuffed edges over coarse woven wool, ' +
+			'soft even softbox lighting, plain light-grey seamless background';
+		process.env.FORGE_ENHANCE_VERTEX = 'off';
+		globalThis.fetch = vi.fn(async () => reply(long));
+		const out = await enhance('a knight');
+		expect(out.body.builtin).toBeUndefined();
+		expect(out.body.prompt.length).toBeLessThanOrEqual(240);
+		expect(long.startsWith(out.body.prompt)).toBe(true);
+		// What follows the kept text in the model's answer starts a new clause.
+		expect(long.slice(out.body.prompt.length)).toMatch(/^[,.;]/);
+		expect(out.body.prompt).toMatch(/coarse woven wool$/);
+	});
+});
+
 describe('a rung that reported no credits', () => {
 	it('is skipped on the next request while the rungs that only answered empty are asked again', async () => {
 		process.env.FORGE_ENHANCE_VERTEX = 'off';
