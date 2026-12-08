@@ -540,6 +540,9 @@ async function loadList(reset = false, opts = {}) {
 		els.grid.setAttribute('aria-busy', 'true');
 		els.grid.innerHTML = skeletonHTML(8, 'card');
 	}
+	// The hero poster is the page's largest paint; ask for its slides beside the
+	// agents list, not after it (pages/marketplace.html starts this request in <head>).
+	if (reset && !opts.agentsOnly) loadFeatured();
 	try {
 		const url = new URL(`${API}/marketplace/agents`, location.origin);
 		if (state.category) url.searchParams.set('category', state.category);
@@ -571,7 +574,6 @@ async function loadList(reset = false, opts = {}) {
 	// them and avoid the flicker/extra requests.
 	if (reset && !opts.agentsOnly) {
 		loadPublicAvatars();
-		loadFeatured();
 		loadOnchainAgents(true);
 		loadMarketplacePulse();
 	}
@@ -938,7 +940,11 @@ async function loadFeatured() {
 		url.searchParams.set('source', 'avatar');
 		url.searchParams.set('quality', 'high');
 		url.searchParams.set('limit', '12');
-		const r = await fetch(url);
+		// pages/marketplace.html starts this exact request in <head>; take it once.
+		// If it failed (or the markup lacks it), ask again here.
+		const early = window.__marketHeroList;
+		window.__marketHeroList = null;
+		const r = (early && (await early.catch(() => null))) || (await fetch(url));
 		if (!r.ok) throw new Error(`HTTP ${r.status}`);
 		const j = await r.json();
 		const named = (j?.items || []).filter(
