@@ -1,6 +1,6 @@
 # Forge hardening 42: Make "View in your room" work on the phones people actually have
 
-**How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository and send it. Nothing else is needed. This order depends on no other order: every fact, command and rule it needs is in this file. It is safe to run on its own, in any order, and at the same time as every other `forge-hardening` order. Its path in the repo is `prompts/incomplete/142-forge-hardening-42-ar-viewing.md`.
+**How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository and send it. Nothing else is needed. This order depends on no other order: every fact, command and rule it needs is in this file. It is safe to run on its own, in any order, and at the same time as every other `forge-hardening` order. Its path in the repo is `prompts/archive/142-forge-hardening-42-ar-viewing.md`.
 
 **Priority:** P1. **Area:** AR on phones and headsets. **Dev port:** 4142. **Written:** 2026-11-26, from live production testing of Forge that day. Status claims rot, which is why Step 0 re-measures before you change anything.
 
