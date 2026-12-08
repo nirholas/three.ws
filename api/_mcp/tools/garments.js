@@ -15,7 +15,8 @@
 import { limits } from '../../_lib/rate-limit.js';
 import { env } from '../../_lib/env.js';
 import { fetchUpstream } from '../../_lib/upstream-fetch.js';
-import { GARMENT_SLOTS, checkGarmentRequest, describeGarmentFailure } from '../../_lib/garment-request.js';
+import { GARMENT_SLOTS, checkGarmentRequest, describeGarmentFailure, screenGarmentPrompt } from '../../_lib/garment-request.js';
+import { screenText } from '../../_lib/content-safety.js';
 
 const reviewUrl = (jobId) => `${env.APP_ORIGIN}/wardrobe?job=${jobId}`;
 const CATALOG_URL = 'https://storage.googleapis.com/three-ws-garments/garments/catalog.json';
@@ -82,10 +83,16 @@ export const toolDefs = [
 		},
 		async handler(args, auth) {
 			// Answered before the allowance is charged: an unknown slot, an empty
-			// description, a thing that is not worn, a garment for another slot.
+			// description, a thing that is not worn, a garment for another slot,
+			// and a description the prompt content check flags.
 			const checked = checkGarmentRequest(args);
 			if (!checked.ok) {
 				const { ok: _ok, status: _status, message, ...detail } = checked;
+				throw rpcError(-32602, message, detail);
+			}
+			const blocked = await screenGarmentPrompt(checked.prompt, screenText);
+			if (blocked) {
+				const { status: _status, message, ...detail } = blocked;
 				throw rpcError(-32602, message, detail);
 			}
 			const rl = await limits.mcp3dGenerate(auth.userId || auth.rateKey);

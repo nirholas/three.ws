@@ -247,6 +247,34 @@ export function checkGarmentRequest(body) {
 }
 
 /**
+ * The prompt content check, run on a request checkGarmentRequest() accepted and
+ * before the allowance is charged: the same check a Forge batch runs on every
+ * line before it generates anything (api/forge-batch.js). It refuses only on a
+ * definite flag. A classifier that cannot answer lets the job start, because
+ * the garment cannot reach the public wardrobe without passing the fail-closed
+ * listing screen at publish time. The classifier is injected so this module
+ * stays free of network calls; callers pass content-safety.js screenText.
+ * @param {string} prompt  the normalised prompt checkGarmentRequest() returned
+ * @param {(text: string) => Promise<{ flagged?: boolean, categories?: string[] }>} screen
+ * @returns {Promise<null | { status: 422, error: 'content_blocked', message: string, categories?: string[] }>}
+ */
+export async function screenGarmentPrompt(prompt, screen) {
+	const verdict = await Promise.resolve()
+		.then(() => screen(prompt))
+		.catch(() => null);
+	if (!verdict?.flagged) return null;
+	const categories = Array.isArray(verdict.categories) ? verdict.categories.filter((c) => typeof c === 'string') : [];
+	return {
+		status: 422,
+		error: 'content_blocked',
+		message:
+			'This description was flagged by the content check, so no garment was started and nothing was charged. ' +
+			'Rephrase it and describe the garment itself: colour, material and cut.',
+		...(categories.length ? { categories } : {}),
+	};
+}
+
+/**
  * The worker records every failure as an opaque "internal error (ref …)" and
  * keeps the stage it died in. Turn that into what the person needs: which step
  * failed, whether their wording is the cause, and that nothing was published.

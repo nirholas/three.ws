@@ -52,9 +52,12 @@ vi.mock('../../api/_lib/forge-charge-ledger.js', () => ({
 }));
 
 const screenCreation = vi.fn(async () => ({ verdict: 'clear', categories: [], csam: false, reasons: [] }));
+// The prompt check Forge batches run before any generation (api/forge-batch.js).
+const screenText = vi.fn(async () => ({ checked: true, flagged: false, categories: [] }));
 vi.mock('../../api/_lib/content-safety.js', async (importActual) => ({
 	...(await importActual()),
 	screenCreation: (...args) => screenCreation(...args),
+	screenText: (...args) => screenText(...args),
 }));
 
 // The fake worker. Each test sets `worker.jobs[id]` and reads `worker.calls`.
@@ -165,6 +168,8 @@ beforeEach(() => {
 	generateLimit.mockImplementation(async () => ({ success: true, reset: Date.now() + 1000 }));
 	screenCreation.mockClear();
 	screenCreation.mockImplementation(async () => ({ verdict: 'clear', categories: [], csam: false, reasons: [] }));
+	screenText.mockClear();
+	screenText.mockImplementation(async () => ({ checked: true, flagged: false, categories: [] }));
 });
 
 describe('POST /api/garment-forge: answered before any generation starts', () => {
@@ -202,6 +207,31 @@ describe('POST /api/garment-forge: answered before any generation starts', () =>
 		expect(r.body.message).toMatch(/sneakers/);
 		expect(submits()).toHaveLength(0);
 		expect(generateLimit).not.toHaveBeenCalled();
+	});
+
+	it('refuses a description the content check flags, before charging or starting a job', async () => {
+		screenText.mockImplementation(async () => ({ checked: true, flagged: true, categories: ['hate'] }));
+		const r = await call({ body: { prompt: 'a black t-shirt with a slur printed on it', slot: 'top' } });
+		expect(screenText).toHaveBeenCalledWith('a black t-shirt with a slur printed on it');
+		expect(r.status).toBe(422);
+		expect(r.body.error).toBe('content_blocked');
+		expect(r.body.message).toMatch(/content check/);
+		expect(r.body.message).toMatch(/rephrase/i);
+		expect(r.body.categories).toEqual(['hate']);
+		expect(submits()).toHaveLength(0);
+		expect(generateLimit).not.toHaveBeenCalled();
+	});
+
+	it('still starts the job when the content check cannot answer, since listing is screened again fail-closed', async () => {
+		screenText.mockImplementation(async () => { throw new Error('classifier timeout'); });
+		const r = await call({ body: { prompt: 'a grey wool beanie', slot: 'headwear' } });
+		expect(r.status).toBe(202);
+		expect(submits()).toHaveLength(1);
+	});
+
+	it('does not spend a content check on a request that is already invalid', async () => {
+		await call({ body: { prompt: 'a red sports car', slot: 'headwear' } });
+		expect(screenText).not.toHaveBeenCalled();
 	});
 
 	it('asks a signed-out caller to sign in and starts nothing', async () => {

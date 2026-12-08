@@ -24,6 +24,13 @@ vi.mock('../../api/_lib/rate-limit.js', () => ({
 	},
 }));
 
+// The prompt check Forge batches run before any generation (api/forge-batch.js).
+const screenText = vi.fn(async () => ({ checked: true, flagged: false, categories: [] }));
+vi.mock('../../api/_lib/content-safety.js', async (importActual) => ({
+	...(await importActual()),
+	screenText: (...args) => screenText(...args),
+}));
+
 const { toolDefs } = await import('../../api/_mcp/tools/garments.js');
 
 const JOB_ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
@@ -45,6 +52,8 @@ const jsonResponse = (body, status = 200) => ({
 
 beforeEach(() => {
 	fetchMock.mockReset();
+	screenText.mockClear();
+	screenText.mockImplementation(async () => ({ checked: true, flagged: false, categories: [] }));
 	rlOk = true;
 	process.env.GCP_GARMENT_FORGE_URL = 'https://garment-forge.test/';
 	process.env.GCP_RECONSTRUCTION_KEY = 'worker-secret';
@@ -120,6 +129,20 @@ describe('generate_garment', () => {
 			message: expect.stringContaining('/forge'),
 			data: expect.objectContaining({ error: 'not_wearable' }),
 		});
+		expect(fetchMock).not.toHaveBeenCalled();
+		expect(limits.mcp3dGenerate).not.toHaveBeenCalled();
+	});
+
+	it('refuses a description the content check flags before charging or starting a GPU job', async () => {
+		const { limits } = await import('../../api/_lib/rate-limit.js');
+		limits.mcp3dGenerate.mockClear();
+		screenText.mockImplementation(async () => ({ checked: true, flagged: true, categories: ['hate'] }));
+		await expect(call('generate_garment', { prompt: 'a black t-shirt with a slur printed on it', slot: 'top' })).rejects.toMatchObject({
+			code: -32602,
+			message: expect.stringContaining('content check'),
+			data: expect.objectContaining({ error: 'content_blocked', categories: ['hate'] }),
+		});
+		expect(screenText).toHaveBeenCalledWith('a black t-shirt with a slur printed on it');
 		expect(fetchMock).not.toHaveBeenCalled();
 		expect(limits.mcp3dGenerate).not.toHaveBeenCalled();
 	});

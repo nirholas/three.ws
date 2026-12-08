@@ -27,7 +27,8 @@
  *   2. the request itself (api/_lib/garment-request.js): an unknown slot, an
  *      empty description, a thing that is not worn ("a car" for headwear) or a
  *      garment filed under the wrong slot is answered here, before the allowance
- *      is charged and before any GPU minute is spent
+ *      is charged and before any GPU minute is spent; then the same prompt
+ *      content check a Forge batch runs (screenGarmentPrompt)
  *   3. the generation allowance, refunded when the job fails
  *   4. the worker, asked to STAGE the result: a finished job is not in the
  *      public catalog. The person sees it worn on an avatar first, and only
@@ -50,8 +51,8 @@ import { noteGenerationCharge, recordChargeForJob, refundFailedGeneration } from
 import { requireCreator } from './_lib/creator-account.js';
 import { getRequestUser } from './_lib/auth.js';
 import { fetchUpstream } from './_lib/upstream-fetch.js';
-import { screenCreation } from './_lib/content-safety.js';
-import { checkGarmentRequest, describeGarmentFailure } from './_lib/garment-request.js';
+import { screenCreation, screenText } from './_lib/content-safety.js';
+import { checkGarmentRequest, describeGarmentFailure, screenGarmentPrompt } from './_lib/garment-request.js';
 
 // The worker is a Cloud Run service reached over public HTTPS: a submit is
 // not idempotent (it starts a GPU job), so it gets one attempt and a long
@@ -153,6 +154,11 @@ async function startJob(req, res, cfg) {
 	const checked = checkGarmentRequest(body);
 	if (!checked.ok) {
 		const { ok: _ok, status, ...answer } = checked;
+		return json(res, status, answer);
+	}
+	const blocked = await screenGarmentPrompt(checked.prompt, screenText);
+	if (blocked) {
+		const { status, ...answer } = blocked;
 		return json(res, status, answer);
 	}
 
