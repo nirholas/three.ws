@@ -83,13 +83,25 @@ function normalizeAvatar(a) {
 
 const VISIBILITIES = new Set(['public', 'unlisted', 'private']);
 
+/** The names a model card needs to rename it: the owner's own name ('' when
+ *  never renamed), the name it falls back to without one, and its prompt, which
+ *  search still matches after a rename. */
+function modelNames(custom, prompt, fallback) {
+	const own = String(custom || '').trim();
+	return {
+		customTitle: own,
+		defaultTitle: String((own ? prompt : fallback) || prompt || 'Forged model').trim(),
+		prompt: String(prompt || ''),
+	};
+}
+
 function forgeAgainHref(prompt) {
 	return prompt ? `/forge?prompt=${encodeURIComponent(prompt)}` : null;
 }
 
 /** A model from /api/forge/mine: the signed-in account's own, any visibility,
- *  from any device. `manage` means this visitor may rename visibility and delete
- *  it (the server checks again on every change). */
+ *  from any device. `manage` means this visitor may rename it, change who can
+ *  open it and delete it (the server checks again on every change). */
 function normalizeAccountModel(m) {
 	const category = m.category && m.category !== 'other' ? m.category : '';
 	return {
@@ -97,6 +109,7 @@ function normalizeAccountModel(m) {
 		key: `model:${m.id}`,
 		id: m.id,
 		title: truncate(m.title || m.prompt || 'Forged model', 60) || 'Forged model',
+		...modelNames(m.renamed ? m.title : '', m.prompt, m.title),
 		sub: category ? `3D model · ${category}` : '3D model',
 		poster: m.previewImageUrl || null,
 		model: m.webGlbUrl || m.glbUrl || null,
@@ -142,7 +155,8 @@ function normalizeForgeCreation(c) {
 		kind: 'model',
 		key: `model:${c.id}`,
 		id: c.id,
-		title: truncate(c.prompt || 'Forged model', 60) || 'Forged model',
+		title: truncate(c.title || c.prompt || 'Forged model', 60) || 'Forged model',
+		...modelNames(c.title, c.prompt, c.prompt),
 		sub: c.model_category && c.model_category !== 'other' ? `3D model · ${c.model_category}` : '3D model',
 		poster: c.preview_image_url || null,
 		model: c.web_glb_url || c.glb_url || null,

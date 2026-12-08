@@ -2631,8 +2631,8 @@ it again or delete it and no shared cache keeps a copy.
 
 ### Owner credentials
 
-A creation belongs to whoever made it. The owner-only calls below (visibility,
-tags, delete) accept any one of:
+A creation belongs to whoever made it. The owner-only calls below (rename,
+visibility, tags, delete) accept any one of:
 
 | Credential | Where it comes from |
 | --- | --- |
@@ -2668,6 +2668,30 @@ is not the owner (same answer as a missing id), `503 update_failed` when
 nothing changed. The same endpoint edits tags with `{ "tags": [...] }`
 (see [creation-descriptions.md](./creation-descriptions.md)).
 
+### Rename a creation: `PATCH /api/forge-creation`
+
+```
+PATCH /api/forge-creation?id=<uuid>
+x-forge-client: <id>  or  x-forge-manage-token: <token>  or  a session
+{ "title": "Grandma's pot" }
+→ 200 { "title": "Grandma's pot" }
+```
+
+Gives a finished model its own name, up to 120 characters. Whitespace is
+collapsed and control or invisible characters are dropped. `""` or `null`
+clears it (`200 { "title": null }`) and the model is named after its prompt
+again. The name heads the owner's library (`GET /api/forge/mine` returns it as
+`title` with `renamed: true`, prompt alongside), the model page and its link
+preview, and `/forge/share/<id>`. Public galleries and search keep showing the
+prompt.
+
+Ownership is checked before anything else. A caller who is not the owner gets
+`404 not_found`, the same answer a missing id gets, and the name is never sent
+to the text check. `400 invalid_title` for a non-string or an over-long name,
+`422 rejected` when the name fails the slur filter or the content-safety text
+check (a check that is not configured or does not answer is not a verdict),
+`503 update_failed` when nothing changed.
+
 ### Delete a creation: `DELETE /api/forge-creation`
 
 ```
@@ -2679,9 +2703,13 @@ x-forge-client: <id>  or  x-forge-manage-token: <token>  or  a session
 Permanent deletion, from "Your creations" or the model page, for any
 [owner credential](#owner-credentials).
 It erases everything the platform stored for that creation: the durable GLB,
-the preview image, any uploaded reference photos the generation was
-conditioned on (the image-to-3D source pictures), the row itself, and with it
-the model's presence in the community showcase, share links, and embeds.
+its phone-sized and LOD delivery copies, the preview image and poster, the
+card thumbnails and resized image variants, any uploaded reference photos the
+generation was conditioned on (the image-to-3D source pictures), the row
+itself, and with it the model's presence in the owner's library, the community
+showcase, the archive, search, share links, and embeds. Files another live
+model still uses are kept. The CDN copies of every removed path are purged,
+and the share link answers the "removed by its creator" page.
 Votes and comments cascade away with the row. Storage objects that cannot be
 deleted at that moment go to a purge queue that a cron retries every 15
 minutes, and `/cdn/` stops serving the model as soon as the row is gone.

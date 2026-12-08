@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "Rename your models from My creations",
+			"summary": "Every model in My creations now has a Rename button. Type a name, press Enter, and it heads the card, the model page, its link preview and its share page; Undo puts the old name back, and an empty name goes back to the prompt. Only the model's creator can rename it, and names pass the same content check as comments.",
+			"tags": ["feature"],
+			"link": "/mine"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "Models you leave generating finish once, and wait for you on every device",
 			"summary": "Closing the Forge tab no longer risks a model. Re-rigs now finish in the background like every other job, a broken file the background finisher picks up is retried or failed with a reason instead of being saved as done, and a job finished by the background and by your open page at the same moment is stored and announced once. When you come back signed in, on this device or another one, the finished model is already in your gallery.",
 			"tags": ["fix"],

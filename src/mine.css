@@ -114,6 +114,21 @@
 .mn-vis-select:disabled { opacity: .5; cursor: progress; }
 .mn-vis-select option { color: #111; background: #fff; }
 .mn-manage .mn-action { flex: 0 0 auto; }
+.mn-manage { flex-wrap: wrap; }
+.mn-vis { flex-basis: 110px; }
+
+/* ── Inline rename ──────────────────────────────────────────────────────── */
+.mn-rename { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.mn-rename-input { width: 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: var(--text-sm, .88rem); font-weight: 600; color: var(--ink-bright, #fff); background: var(--surface-2, rgba(255,255,255,.05)); border: 1px solid var(--stroke-strong, rgba(255,255,255,.18)); border-radius: var(--radius-md, 9px); padding: 7px 9px; transition: border-color var(--duration-fast) var(--ease-standard), background var(--duration-fast) var(--ease-standard); }
+.mn-rename-input:hover { background: var(--surface-3, rgba(255,255,255,.09)); }
+.mn-rename-input:focus-visible { outline: 2px solid var(--accent, #fff); outline-offset: 2px; border-color: var(--ink-bright, #fff); }
+.mn-rename-input::placeholder { color: var(--ink-faint, #666); font-weight: 400; }
+.mn-rename-input:disabled { opacity: .6; cursor: progress; }
+.mn-rename-note { margin: 0; font-size: var(--text-2xs, .7rem); color: var(--ink-faint, #666); line-height: 1.4; }
+.mn-rename-note[data-tone='error'] { color: var(--danger, #f87171); }
+.mn-rename-row { display: flex; gap: 6px; }
+.mn-rename-row .mn-action--primary { flex: 1 1 auto; }
+.mn-rename[aria-busy='true'] .mn-action--primary { cursor: progress; }
 
 /* ── Load older + undo bar ──────────────────────────────────────────────── */
 .mn-more { display: flex; justify-content: center; margin-top: var(--space-lg, 24px); }

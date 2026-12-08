@@ -1,6 +1,6 @@
 /**
- * Owner actions on a forged model from /mine: change who can open it, and
- * delete it. Each call sends every owner credential this visitor holds (the
+ * Owner actions on a forged model from /mine: rename it, change who can open
+ * it, and delete it. Each call sends every owner credential this visitor holds (the
  * session cookie, this browser's forge id, and the model's manage token if the
  * forge left one here); the server accepts any one and answers a model that is
  * missing and one that belongs to someone else the same way.
@@ -108,4 +108,40 @@ export async function deleteModel(id) {
 		return { outcome: 'sign_in', message: 'Your session ended. Sign in again to delete this model.' };
 	}
 	return { outcome: 'error', message: body.message || 'Could not delete right now. Nothing was removed; try again shortly.' };
+}
+
+/** The longest name the server keeps (api/_lib/creation-title.js). */
+export const MAX_MODEL_NAME = 120;
+
+/**
+ * Rename a model. An empty name goes back to the name the prompt gives it.
+ * @param {string} id
+ * @param {string} title
+ * @returns {Promise<{ outcome: 'saved'|'rejected'|'invalid'|'not_yours'|'sign_in'|'error', title?: string|null, message: string }>}
+ */
+export async function renameModel(id, title) {
+	let res;
+	try {
+		res = await ownerRequest(id, { method: 'PATCH', body: JSON.stringify({ title }) });
+	} catch {
+		return { outcome: 'error', message: 'Could not reach three.ws. The name did not change; try again.' };
+	}
+	const body = await readBody(res);
+	if (res.status === 200) {
+		const saved = typeof body.title === 'string' && body.title ? body.title : null;
+		return { outcome: 'saved', title: saved, message: saved ? `Renamed to "${saved}".` : 'Name cleared. It is named after its prompt again.' };
+	}
+	if (res.status === 422) {
+		return { outcome: 'rejected', message: body.message || 'That name did not pass the content check. Choose a different name.' };
+	}
+	if (res.status === 400) {
+		return { outcome: 'invalid', message: `Use at most ${MAX_MODEL_NAME} characters.` };
+	}
+	if (res.status === 404) {
+		return { outcome: 'not_yours', message: 'This model is no longer yours to rename, or it was already deleted.' };
+	}
+	if (res.status === 401) {
+		return { outcome: 'sign_in', message: 'Your session ended. Sign in again to rename this model.' };
+	}
+	return { outcome: 'error', message: body.message || 'Could not rename it right now. Nothing changed; try again shortly.' };
 }

@@ -23,10 +23,10 @@
  * only to a hashed browser id, so the browser-scoped feed is what rescues those.
  * All feeds are merged and de-duplicated by id (src/mine-sources.js).
  *
- * The owner manages each model in place (src/mine-manage.js): who can open it,
- * download, copy the link, and delete behind a hold-to-confirm dialog. A
- * visibility change can be undone from the bar it leaves; a delete cannot, so
- * it asks first.
+ * The owner manages each model in place (src/mine-manage.js): rename it, who
+ * can open it, download, copy the link, and delete behind a hold-to-confirm
+ * dialog. A rename or a visibility change can be undone from the bar it leaves;
+ * a delete cannot, so it asks first.
  */
 
 import { createLogger } from './shared/log.js';
@@ -36,8 +36,8 @@ import {
 	ensureStateKitStyles,
 	attachRetry,
 } from './shared/state-kit.js';
-import { fetchSession, loadEverything, loadMoreModels } from './mine-sources.js';
-import { deleteModel, setVisibility, VISIBILITY_HINT, VISIBILITY_LABEL } from './mine-manage.js';
+import { fetchSession, loadEverything, loadMoreModels, truncate } from './mine-sources.js';
+import { deleteModel, MAX_MODEL_NAME, renameModel, setVisibility, VISIBILITY_HINT, VISIBILITY_LABEL } from './mine-manage.js';
 import { confirmAction } from './shared/confirm-action.js';
 import { resizedImageUrl } from './shared/image-url.js';
 import { toast, toastError } from './shared/toast.js';
@@ -62,6 +62,8 @@ const state = {
 	// nextBefore of the account's model feed: more models exist past this point.
 	modelsCursor: null,
 	loadingMore: false,
+	// The key of the card whose name is being edited, if any.
+	renaming: null,
 };
 
 // Card posters paint at most ~300 px wide; 512 covers that at 2x and is one of
@@ -206,10 +208,43 @@ function actionsHTML(item) {
 		: '';
 	return `${open}${edit}${copy}
 		<div class="mn-manage">
+			<button type="button" class="mn-action" data-rename-key="${esc(item.key)}" aria-label="Rename ${esc(item.title)}">Rename</button>
 			${visibilityControl(item)}
 			${download}
 			<button type="button" class="mn-action mn-action--danger" data-delete-key="${esc(item.key)}" aria-label="Delete ${esc(item.title)}">Delete</button>
 		</div>`;
+}
+
+/** The inline rename form that stands in for a card's name while it is edited. */
+function renameFormHTML(item) {
+	const inputId = `mn-rename-${esc(item.id)}`;
+	return `
+		<form class="mn-rename" data-rename-form="${esc(item.key)}" novalidate>
+			<label class="mn-sr-only" for="${inputId}">New name for ${esc(item.title)}</label>
+			<input id="${inputId}" class="mn-rename-input" name="title" type="text" maxlength="${MAX_MODEL_NAME}"
+				value="${esc(item.customTitle || item.defaultTitle || item.title)}"
+				placeholder="${esc(item.defaultTitle || 'Name this model')}" autocomplete="off" spellcheck="true"
+				aria-describedby="${inputId}-note" enterkeyhint="done" />
+			<p class="mn-rename-note" id="${inputId}-note" aria-live="polite">Leave it empty to name it after its prompt again.</p>
+			<div class="mn-rename-row">
+				<button type="submit" class="mn-action mn-action--primary">Save name</button>
+				<button type="button" class="mn-action mn-action--quiet" data-rename-cancel>Cancel</button>
+			</div>
+		</form>`;
+}
+
+function bodyHTML(item) {
+	if (state.renaming === item.key) return renameFormHTML(item);
+	const meta = [item.sub, item.createdAt ? relativeTime(item.createdAt) : '']
+		.filter(Boolean)
+		.map((t) => `<span>${esc(t)}</span>`)
+		.join('');
+	const flag = item.flag ? `<span class="mn-flag" data-flag="${esc(item.flag)}">${esc(item.flag)}</span>` : '';
+	const name = item.href
+		? `<a class="mn-name" href="${esc(item.href)}" title="${esc(item.title)}">${esc(item.title)}</a>`
+		: `<span class="mn-name" title="${esc(item.title)}">${esc(item.title)}</span>`;
+	return `${name}
+			<div class="mn-meta">${meta}${flag}</div>`;
 }
 
 function cardHTML(item) {
@@ -219,17 +254,9 @@ function cardHTML(item) {
 	const previewBtn = item.model
 		? `<button type="button" class="mn-preview-btn">3D</button>`
 		: '';
-	const meta = [item.sub, item.createdAt ? relativeTime(item.createdAt) : '']
-		.filter(Boolean)
-		.map((t) => `<span>${esc(t)}</span>`)
-		.join('');
-	const flag = item.flag ? `<span class="mn-flag" data-flag="${esc(item.flag)}">${esc(item.flag)}</span>` : '';
 	// A failed or running generation has no model yet, so nothing to link to.
 	const thumbTag = item.href ? 'a' : 'div';
 	const thumbAttrs = item.href ? `href="${esc(item.href)}" aria-label="Open ${esc(item.title)}"` : '';
-	const name = item.href
-		? `<a class="mn-name" href="${esc(item.href)}" title="${esc(item.title)}">${esc(item.title)}</a>`
-		: `<span class="mn-name" title="${esc(item.title)}">${esc(item.title)}</span>`;
 
 	return `
 	<article class="mn-card" data-kind="${esc(item.kind)}" data-key="${esc(item.key)}"${item.unfinished ? ` data-unfinished="${esc(item.unfinished)}"` : ''}>
@@ -241,8 +268,7 @@ function cardHTML(item) {
 			${previewBtn}
 		</${thumbTag}>
 		<div class="mn-body">
-			${name}
-			<div class="mn-meta">${meta}${flag}</div>
+			${bodyHTML(item)}
 		</div>
 		<div class="mn-actions">${actionsHTML(item)}</div>
 	</article>`;
@@ -267,7 +293,8 @@ function visibleItems() {
 	return state.items.filter((item) => {
 		if (state.filter !== 'all' && item.kind !== state.filter) return false;
 		if (!q) return true;
-		return `${item.title} ${item.sub}`.toLowerCase().includes(q);
+		// A renamed model is still found by the words it was forged from.
+		return `${item.title} ${item.sub} ${item.prompt || ''}`.toLowerCase().includes(q);
 	});
 }
 
@@ -473,6 +500,108 @@ async function changeVisibility(key, next, select, { undo = true } = {}) {
 	toastError(out.outcome === 'sign_in' ? `${out.message} Use Sign in at the top of the page.` : out.message);
 }
 
+// ── Rename ──────────────────────────────────────────────────────────────────
+
+function cardFor(key) {
+	return [...document.querySelectorAll('.mn-card')].find((c) => c.dataset.key === key) || null;
+}
+
+/** Swap one card's name for the rename form (or back) without re-rendering the
+ *  grid, so live 3D previews elsewhere on the page keep running. */
+function refreshCardBody(key) {
+	const item = itemByKey(key);
+	const body = cardFor(key)?.querySelector('.mn-body');
+	if (item && body) body.innerHTML = bodyHTML(item);
+	return body;
+}
+
+function startRename(key) {
+	const item = itemByKey(key);
+	if (!item?.manage) return;
+	if (state.renaming && state.renaming !== key) cancelRename(state.renaming, { focus: false });
+	state.renaming = key;
+	const input = refreshCardBody(key)?.querySelector('.mn-rename-input');
+	if (input) {
+		input.focus();
+		input.select();
+	}
+}
+
+function cancelRename(key, { focus = true } = {}) {
+	if (state.renaming !== key) return;
+	state.renaming = null;
+	refreshCardBody(key);
+	if (focus) cardFor(key)?.querySelector('[data-rename-key]')?.focus();
+}
+
+/** Apply a saved name to the item: its own name, or back to the fallback. */
+function applyName(item, saved) {
+	item.customTitle = saved || '';
+	item.title = truncate(saved || item.defaultTitle || 'Forged model', 60);
+}
+
+async function submitRename(key, form) {
+	const item = itemByKey(key);
+	if (!item) return;
+	const input = form.querySelector('.mn-rename-input');
+	const note = form.querySelector('.mn-rename-note');
+	const wanted = input.value.replace(/\s+/g, ' ').trim();
+	// Typing back the name it already falls back to is the same as clearing it.
+	const next = wanted === item.defaultTitle && !item.customTitle ? '' : wanted;
+	if (next === item.customTitle) {
+		cancelRename(key);
+		return;
+	}
+	if ([...next].length > MAX_MODEL_NAME) {
+		note.textContent = `Use at most ${MAX_MODEL_NAME} characters.`;
+		note.dataset.tone = 'error';
+		input.focus();
+		return;
+	}
+	const previous = item.customTitle;
+	form.setAttribute('aria-busy', 'true');
+	form.querySelectorAll('input, button').forEach((el) => (el.disabled = true));
+	note.textContent = 'Saving the name';
+	note.dataset.tone = '';
+	const out = await renameModel(item.id, next);
+	if (out.outcome === 'saved') {
+		applyName(item, out.title);
+		state.renaming = null;
+		render();
+		cardFor(key)?.querySelector('[data-rename-key]')?.focus();
+		showUndo(out.message, () => undoRename(key, previous));
+		return;
+	}
+	if (out.outcome === 'not_yours') {
+		state.renaming = null;
+		state.items = state.items.filter((i) => i.key !== key);
+		renderCounts();
+		render();
+		toastError(out.message);
+		return;
+	}
+	// Rejected, too long, session ended or the server could not save: the form
+	// stays open with what they typed, and says why.
+	form.removeAttribute('aria-busy');
+	form.querySelectorAll('input, button').forEach((el) => (el.disabled = false));
+	note.textContent = out.outcome === 'sign_in' ? `${out.message} Use Sign in at the top of the page.` : out.message;
+	note.dataset.tone = 'error';
+	input.focus();
+}
+
+async function undoRename(key, previous) {
+	const item = itemByKey(key);
+	if (!item) return;
+	const out = await renameModel(item.id, previous);
+	if (out.outcome === 'saved') {
+		applyName(item, out.title);
+		render();
+		showUndo(out.title ? `Name restored to "${truncateTitle(out.title)}".` : 'Name restored. It is named after its prompt again.', null);
+		return;
+	}
+	toastError(out.message);
+}
+
 function truncateTitle(title) {
 	const t = String(title || '');
 	return t.length > 40 ? `${t.slice(0, 39)}…` : t;
@@ -596,6 +725,21 @@ function wireControls() {
 			return;
 		}
 
+		const rename = e.target.closest('[data-rename-key]');
+		if (rename) {
+			e.preventDefault();
+			startRename(rename.dataset.renameKey);
+			return;
+		}
+
+		const cancel = e.target.closest('[data-rename-cancel]');
+		if (cancel) {
+			e.preventDefault();
+			const form = cancel.closest('[data-rename-form]');
+			if (form) cancelRename(form.dataset.renameForm);
+			return;
+		}
+
 		const del = e.target.closest('[data-delete-key]');
 		if (del) {
 			e.preventDefault();
@@ -652,6 +796,21 @@ function wireControls() {
 		},
 		true,
 	);
+
+	grid.addEventListener('submit', (e) => {
+		const form = e.target.closest('[data-rename-form]');
+		if (!form) return;
+		e.preventDefault();
+		submitRename(form.dataset.renameForm, form);
+	});
+
+	grid.addEventListener('keydown', (e) => {
+		if (e.key !== 'Escape') return;
+		const form = e.target.closest?.('[data-rename-form]');
+		if (!form || form.getAttribute('aria-busy') === 'true') return;
+		e.preventDefault();
+		cancelRename(form.dataset.renameForm);
+	});
 
 	grid.addEventListener('change', (e) => {
 		const select = e.target.closest('[data-vis-key]');

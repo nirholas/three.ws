@@ -90,3 +90,41 @@ describe('deleteModel', () => {
 		expect(JSON.parse(store['forge:manage'])[ID].token).toBe(TOKEN);
 	});
 });
+
+describe('renameModel', () => {
+	it('sends the name with every owner credential and reports the saved name', async () => {
+		next = { status: 200, body: { title: 'Study lamp' } };
+		const { renameModel } = await mod();
+		const out = await renameModel(ID, 'Study lamp');
+		expect(out).toMatchObject({ outcome: 'saved', title: 'Study lamp' });
+		expect(calls[0].init.method).toBe('PATCH');
+		expect(calls[0].init.headers['x-forge-client']).toBe('cid-123');
+		expect(calls[0].init.headers['x-forge-manage-token']).toBe(TOKEN);
+		expect(JSON.parse(calls[0].init.body)).toEqual({ title: 'Study lamp' });
+	});
+
+	it('reports a cleared name as going back to the prompt', async () => {
+		next = { status: 200, body: { title: null } };
+		const { renameModel } = await mod();
+		const out = await renameModel(ID, '');
+		expect(out.outcome).toBe('saved');
+		expect(out.title).toBeNull();
+		expect(out.message).toMatch(/prompt/);
+	});
+
+	it('maps a content refusal, a bad name, a refusal, an ended session and a fault to distinct outcomes', async () => {
+		const { renameModel } = await mod();
+		next = { status: 422, body: { error: 'rejected', message: 'That name did not pass the content check.' } };
+		expect(await renameModel(ID, 'x')).toMatchObject({ outcome: 'rejected', message: 'That name did not pass the content check.' });
+		next = { status: 400, body: { error: 'invalid_title' } };
+		expect(await renameModel(ID, 'x')).toMatchObject({ outcome: 'invalid' });
+		next = { status: 404, body: { error: 'not_found' } };
+		expect(await renameModel(ID, 'x')).toMatchObject({ outcome: 'not_yours' });
+		next = { status: 401, body: {} };
+		expect(await renameModel(ID, 'x')).toMatchObject({ outcome: 'sign_in' });
+		next = { status: 503, body: { error: 'update_failed', message: 'later' } };
+		expect(await renameModel(ID, 'x')).toMatchObject({ outcome: 'error', message: 'later' });
+		next = { throws: true };
+		expect((await renameModel(ID, 'x')).outcome).toBe('error');
+	});
+});

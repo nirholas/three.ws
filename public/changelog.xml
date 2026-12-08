@@ -367,6 +367,14 @@
 			<description>A repeated request now returns the first job instead of starting and charging another, everywhere a model is made: generate and rig, the editing tools (remesh, stylize, split into parts, background removal, motion, part completion, Gaussian splats, scene objects, game-ready), Iterate, batch items, the ChatGPT app and the developer API. Iterate's Retry button resends the same change and collects it if it was already running, while a new change is always new work. A batch item whose submit timed out picks up the job it already started. Two identical requests at the same instant make one model and use your allowance once.</description>
 		</item>
 		<item>
+			<title>Rename your models from My creations</title>
+			<link>https://three.ws/mine</link>
+			<guid isPermaLink="false">2026-12-08:Rename your models from My creations</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Every model in My creations now has a Rename button. Type a name, press Enter, and it heads the card, the model page, its link preview and its share page; Undo puts the old name back, and an empty name goes back to the prompt. Only the model's creator can rename it, and names pass the same content check as comments.</description>
+		</item>
+		<item>
 			<title>Rig says plainly when auto-rig is switched off</title>
 			<link>https://three.ws/forge</link>
 			<guid isPermaLink="false">2026-12-08:Rig says plainly when auto-rig is switched off</guid>

@@ -124,6 +124,23 @@ describe('/mine sources for a signed-in account', () => {
 		expect(copies[0].visibility).toBe('unlisted');
 	});
 
+	it("carries the owner's name, the fallback name and the prompt a rename needs", async () => {
+		routes['/api/forge/mine'] = () =>
+			respond({ models: [{ ...UNLISTED, title: 'Study lamp', renamed: true }, { ...PRIVATE, renamed: false }], nextBefore: null });
+		const { items } = await load();
+		expect(items.find((i) => i.id === UNLISTED.id)).toMatchObject({ title: 'Study lamp', customTitle: 'Study lamp', defaultTitle: 'a brass desk lamp', prompt: 'a brass desk lamp' });
+		expect(items.find((i) => i.id === PRIVATE.id)).toMatchObject({ title: 'A brass desk lamp', customTitle: '', defaultTitle: 'A brass desk lamp' });
+	});
+
+	it("names a browser-forged model by its owner's name too", async () => {
+		vi.stubGlobal('localStorage', { getItem: () => 'cid-123' });
+		routes['/api/forge/mine'] = () => respond({ models: [], nextBefore: null });
+		routes['/api/forge-gallery'] = () =>
+			respond({ enabled: true, creations: [{ id: 'b-1', prompt: 'a clay teapot', title: 'Teapot one', glb_url: '/cdn/t.glb', created_at: UNLISTED.createdAt }] });
+		const { items } = await load();
+		expect(items.find((i) => i.id === 'b-1')).toMatchObject({ title: 'Teapot one', customTitle: 'Teapot one', defaultTitle: 'a clay teapot', manage: true });
+	});
+
 	it('loads the next page of account models from the cursor', async () => {
 		routes['/api/forge/mine'] = () => respond({ models: [PRIVATE], nextBefore: null });
 		const { loadMoreModels } = await import('../src/mine-sources.js');

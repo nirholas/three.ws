@@ -1336,7 +1336,13 @@ A creation belongs to whoever made it, proven by one of three credentials: the h
 - **Provider callbacks** (`/api/forge/webhook/tripo`) are verified by HMAC with a five minute replay window and a one-time delivery claim, keyed on both the delivery id and the signature itself, so a captured callback cannot be replayed under a fresh delivery id. A callback can act only on a job whose backend is Tripo, and the file it names must be a public https address (no userinfo, no internal host, no DNS answer that is an internal address).
 - **Cookie-authenticated writes** that change shared content (comments) require a CSRF token tied to the account.
 
-The two-account tests that pin all of this are in `tests/api/forge-ownership-security.test.js`.
+The two-account tests that pin all of this are in `tests/api/forge-ownership-security.test.js`, and `tests/forge-creation-ownership-db.test.js` runs the same refusals, the rename and the full delete chain (row, every stored file, every listing, CDN purge, removed share page) against the real schema.
+
+### Managing your models on /mine
+
+`/mine` lists every finished model the account made, on any device and at every visibility, newest first, 48 at a time with "Load older models" (`GET /api/forge/mine?include=unfinished`), plus failed and running generations as their own cards (failed ones offer Try again and Remove). Each model card can be renamed in place (`PATCH /api/forge-creation { title }`, undo from the bar it leaves), switched between Public, Link only and Only me (undo from the bar), downloaded as GLB, opened, forged again from its prompt, its link copied, and deleted behind a hold-to-confirm dialog, which cannot be undone. A rename heads the library card, the model page, its link preview and `/forge/share/<id>`; public galleries and search keep showing the prompt.
+
+**What is not claimed.** There is no claim flow. A model made in a browser before its maker signed in stays keyed to that browser's id: it appears on `/mine` (through `GET /api/forge-gallery`) and stays manageable only in the browser that made it, or anywhere its manage token is stored. It is not moved to the account, so another device signed in to the same account does not see it.
 
 ## Bring your own provider key
 
