@@ -1,6 +1,47 @@
 # Design: an avatar that says one line in every supported language
 
-**Status:** planned, not built. Work order: [878](../../../prompts/incomplete/878-nvidia-28-multilingual-talking-avatar.md). Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
+**Status:** built and tested on 2026-12-08, deploy owner-gated (under evaluation). Commits 9482d744f0 (API), facf9a04ae (switcher, embed, talk mode, demo), a94a91fda7 (embed and API docs), 80b84a8be7 (feature doc with the measured numbers). Feature doc: [docs/multilingual-avatar.md](../../multilingual-avatar.md). Written 2026-11-26 as a plan; part of the [NVIDIA build plan](README.md).
+
+## As built (2026-12-08)
+
+- **Nine languages, from live probes on 2026-12-08:** en, es, fr, de, it, zh
+  (Simplified), ja, hi, vi. The model also lists Korean, Arabic and Brazilian
+  Portuguese voices, but the protected speech lane maps those tags to en-US, so
+  they are refused until the owner decides to map them.
+- **Translation check:** every one of 160 real lines (20 per language) passed at
+  threshold 40. No wrong-line control passed, and every dropped-half control
+  failed. One retry (Mandarin, the line with a price).
+- **Face:** amplitude lipsync from the first sample, handing over to the
+  language's own Audio2Face-3D track when it lands. NVIDIA's hosted A2F function
+  timed out on every call on 2026-12-08, production included, so every measured
+  line used the lipsync face. The mouth moved for all nine languages in the
+  browser.
+- **Embed:** `speak-languages` attribute and `speakIn()` on `<agent-3d>`,
+  verified on a plain HTML page served from another origin.
+- **Export:** "Export all languages" rendered the Spanish clip in headless
+  Chromium on software rendering: an 8.9 s MP4 (H.264 and Opus), 410 s to
+  render without a GPU.
+- **Latency and the full numbers:** [docs/multilingual-avatar.md](../../multilingual-avatar.md#latency-browser-dev-server).
+
+### Design misses
+
+- **"The face follows it through the existing path" undersold the timing.** As
+  first built, the first face event waited for the A2F answer, so a
+  hosted-lane outage held every line's audio for the full face wait. The audio
+  now starts with the lipsync face. The A2F track takes over mid-line, and once
+  the lane has answered no track, later lines skip the wait.
+- **The face lane's own 10-an-hour anonymous limit** is tighter than this
+  feature's 40 lines an hour. Past it, a line plays with the lipsync face and
+  the client stops asking until `retry-after`.
+- **"The nine in the code" were nine, but three more voices exist upstream**
+  (ko, ar, pt) that the lane cannot route. That is an owner decision, not a
+  probe failure.
+- **Masked numbers lose their counters in Japanese.** Numbers reach the model as
+  placeholders, so it never sees "9 in the morning" as a time. Riva Translate
+  then wrote 朝の9に ("at morning's 9") where 午前9時 is natural, and once
+  Ultra's version back-translated as "9 9" and the check refused the line. The
+  check catches the bad cases; the clumsy ones that pass are the cost of a
+  guarantee that a number is never changed.
 
 ## What it is
 
@@ -79,8 +120,26 @@ translated text + audio
 
 ## The numbers it leaves behind
 
-A table with one row per supported language: time from click to first audio,
-time to first face frame, and the translation check score.
+Measured 2026-12-08 in headless Chromium on the dev server, every line fresh
+(not cached). The face was the amplitude lipsync in every row because the hosted
+Audio2Face-3D function was timing out that day.
+
+| Language | Click to first audio | First face frame | Check score |
+|---|---|---|---|
+| English | 2,614 ms | 2,615 ms | none (source) |
+| Español | 3,070 ms | 3,070 ms | 67.7 |
+| Français | 5,091 ms | 5,059 ms | 79.0 |
+| Deutsch | 4,912 ms | 4,912 ms | 94.6 |
+| Italiano | 3,027 ms | 3,002 ms | 92.9 |
+| 中文 | 3,473 ms | 3,473 ms | 58.2 |
+| 日本語 | 3,518 ms | 3,459 ms | 67.7 |
+| हिन्दी | 2,336 ms | 2,324 ms | 100 |
+| Tiếng Việt | 2,698 ms | 2,683 ms | 85.5 |
+
+Median 3,070 ms to first audio. Calibration: 160 of 160 real lines passed the
+check at threshold 40, and no control passed. Server split, models and the one
+refused Japanese line are in the
+[feature doc](../../multilingual-avatar.md#latency-browser-dev-server).
 
 ## Cost
 
