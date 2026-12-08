@@ -23,7 +23,7 @@ export const STYLES = Object.freeze({
 	// the free-floor styles. The twerk loops on the pole for the full duration.
 	twerk: {
 		clip: 'twerk', label: 'Pole Twerk', loop: true, durationSec: 12,
-		track: 'im-in-love-wit-a-stripper-fast', pole: true,
+		track: 'pole', pole: true,
 	},
 
 	// Choreographed routines: sequences chain multiple clips back-to-back at

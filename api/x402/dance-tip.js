@@ -107,7 +107,7 @@ const OUTPUT_SCHEMA = {
 		durationSec: { type: 'integer', minimum: 1, maximum: 60 },
 		track: {
 			type: 'string',
-			enum: ['rumba', 'silly', 'thriller', 'capoeira', 'hiphop', 'pole', 'im-in-love-wit-a-stripper-fast'],
+			enum: ['rumba', 'silly', 'thriller', 'capoeira', 'hiphop', 'pole'],
 			description: 'Audio loop name — /public/club/audio/<track>.{ogg,mp3}.',
 		},
 		sequence: {

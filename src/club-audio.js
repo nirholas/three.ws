@@ -666,6 +666,7 @@ const TRACK_BY_DANCE = Object.freeze({
 	thriller: 'thriller',
 	capoeira: 'capoeira',
 	hiphop: 'hiphop',
+	offabean: 'hiphop',
 	twerk: 'pole',
 	spin: 'pole',
 	climb: 'pole',
