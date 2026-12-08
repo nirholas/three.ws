@@ -15,6 +15,18 @@ vi.mock('../../api/_lib/auth.js', async (orig) => ({
 	getRequestUser: async () => ({ id: 'forge-test-user' }),
 }));
 
+// Network boundary: a text prompt runs the art director over the LLM chain, and
+// the NVIDIA and Hugging Face keys this suite sets turn on those chain rungs
+// (integrate.api.nvidia.com, router.huggingface.co) besides the keyless ones.
+// The director is not under test and is fail-soft, so the chain refuses at once
+// and the prompt goes on unchanged.
+vi.mock('../../api/_lib/llm.js', async (orig) => ({
+	...(await orig()),
+	llmComplete: vi.fn(async () => {
+		throw new Error('llm chain offline in this test');
+	}),
+}));
+
 const calls = vi.hoisted(() => ({ module: 0, ladder: 0 }));
 
 // The keyless rung's refusal on 2026-11-26, as the ladder throws it.

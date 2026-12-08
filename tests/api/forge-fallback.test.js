@@ -11,7 +11,7 @@
  * (backend:nvidia), so the routing is visible and never silent.
  */
 
-import { describe, it, expect, vi, beforeAll } from 'vitest';
+import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 
 // POST /api/forge needs an account (api/_lib/creator-account.js). These tests
 // exercise what happens past that gate, so the caller is a signed-in account.
@@ -33,6 +33,32 @@ beforeAll(() => {
 		JWT_SECRET: 'test-jwt-secret-at-least-32-characters-long',
 	});
 });
+
+// Network boundary. The art director runs over the LLM chain (the NVIDIA key set
+// above turns on that rung too); it is fail-soft and not under test, so the chain
+// refuses at once.
+vi.mock('../../api/_lib/llm.js', async (orig) => ({
+	...(await orig()),
+	llmComplete: vi.fn(async () => {
+		throw new Error('llm chain offline in this test');
+	}),
+}));
+
+// The lane-health snapshot probes the self-hosted Hunyuan3D worker's /health
+// before it routes a text prompt. These tests are about the free NVIDIA lane
+// catching what the other lanes cannot serve, so that worker answers 503 (down)
+// here. The suite used to leave this to a real DNS lookup of the fake host
+// failing; a resolver that answered would have routed the prompt to Hunyuan3D.
+// Any other outbound fetch fails the test instead of reaching the internet.
+const HUNYUAN_HEALTH = 'https://hunyuan3d.example.run.app/health';
+let fetchSpy;
+beforeAll(() => {
+	fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+		if (String(url) === HUNYUAN_HEALTH) return new Response('worker down', { status: 503 });
+		throw new Error(`forge-fallback test made a real network call: ${url}`);
+	});
+});
+afterAll(() => fetchSpy.mockRestore());
 
 // Self-hosted Hunyuan3D Cloud Run worker (the image→3D fallback) accepts the job
 // and returns a poll handle, exactly like api/_providers/gcp.js.
@@ -155,6 +181,8 @@ describe('forge free-first fallback when the paid lane is over-quota', () => {
 		expect(res.body.backend).toBe('nvidia');
 		expect(res.body.glb_url).toBe('https://cdn.example/free.glb');
 		expect(nvidiaTextTo3d).toHaveBeenCalled();
+		// The route was decided by the worker's real health answer, not a guess.
+		expect(fetchSpy.mock.calls.some(([url]) => String(url) === HUNYUAN_HEALTH)).toBe(true);
 	});
 
 	it('degrades an image upload to the self-hosted Hunyuan3D worker (not NVIDIA — it is text-only)', async () => {

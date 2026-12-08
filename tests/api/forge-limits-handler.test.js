@@ -33,6 +33,16 @@ vi.mock('../../api/_lib/auth.js', async (orig) => ({
 	getRequestUser: async () => ({ id: currentUser }),
 }));
 
+// Network boundary: a text prompt runs the art director over the keyless LLM
+// chain, which would call real hosts. The director is not under test and is
+// fail-soft, so the chain refuses at once and the prompt goes on unchanged.
+vi.mock('../../api/_lib/llm.js', async (orig) => ({
+	...(await orig()),
+	llmComplete: vi.fn(async () => {
+		throw new Error('llm chain offline in this test');
+	}),
+}));
+
 // In-memory stand-in for the Upstash REST client: the handful of commands the
 // limiter, the daily cap and the charge ledger issue. Anything else rejects, so
 // every other caller takes its own fail-soft branch exactly as it would on a

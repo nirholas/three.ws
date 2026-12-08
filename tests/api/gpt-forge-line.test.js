@@ -23,6 +23,16 @@ vi.mock('../../api/_lib/auth.js', async (orig) => ({
 	},
 }));
 
+// Network boundary: a text prompt runs the art director over the keyless LLM
+// chain, which would call real hosts. The director is not under test and is
+// fail-soft, so the chain refuses at once and the prompt goes on unchanged.
+vi.mock('../../api/_lib/llm.js', async (orig) => ({
+	...(await orig()),
+	llmComplete: vi.fn(async () => {
+		throw new Error('llm chain offline in this test');
+	}),
+}));
+
 vi.mock('../../api/_lib/forge-lane-health.js', () => ({
 	laneHealthSnapshot: vi.fn(async () => ({ byId: {}, statusMap: {} })),
 	markLaneUnhealthy: vi.fn(async () => {}),

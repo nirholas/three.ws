@@ -41,6 +41,17 @@ vi.mock('../../api/_lib/forge-reference-image.js', () => ({
 	generateReferenceImage: (...args) => state.refImpl(...args),
 }));
 
+// When the reference module throws, api/forge.js makes one more attempt on the
+// standing text-to-image ladder (seedReferenceImage). With the Replicate token
+// set above that ladder would call api.replicate.com for real; here it is down
+// too, so a broken reference step stays a hard failure.
+vi.mock('../../api/_mcp3d/text-to-image.js', async (importOriginal) => ({
+	...(await importOriginal()),
+	textToImage: vi.fn(async () => {
+		throw Object.assign(new Error('text-to-image ladder exhausted'), { code: 'provider_error' });
+	}),
+}));
+
 vi.mock('../../api/_providers/replicate.js', () => ({
 	createRegenProvider: () => ({
 		submit: vi.fn(async () => ({ extJobId: 'repjob0123456789abcdef' })),
@@ -112,7 +123,7 @@ const realFetch = globalThis.fetch;
 function routeFetchToHandler() {
 	globalThis.fetch = vi.fn((url, init = {}) => {
 		const u = new URL(String(url));
-		if (!u.pathname.startsWith('/api/gpt-forge')) return realFetch(url, init);
+		if (!u.pathname.startsWith('/api/gpt-forge')) return Promise.reject(new Error(`ticket roundtrip test made a real network call: ${url}`));
 		return new Promise((resolve, reject) => {
 			const body = init.body ? Buffer.from(String(init.body)) : null;
 			const req = {

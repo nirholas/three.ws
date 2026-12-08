@@ -28,6 +28,22 @@ vi.mock('../api/_lib/auth.js', async (orig) => ({
 	getRequestUser: async () => ({ id: 'forge-test-user' }),
 }));
 
+// Network boundary. A text prompt runs the art director (the keyless LLM chain)
+// and then synthesizes a reference image before it reaches the lane. Neither is
+// under test here, and both would otherwise call real hosts: the chain refuses
+// at once (the director is fail-soft, so the prompt goes on unchanged) and the
+// reference image is a fixed URL, so the request lands on the unconfigured lane.
+vi.mock('../api/_lib/llm.js', async (orig) => ({
+	...(await orig()),
+	llmComplete: vi.fn(async () => {
+		throw new Error('llm chain offline in this test');
+	}),
+}));
+vi.mock('../api/_mcp3d/text-to-image.js', async (orig) => ({
+	...(await orig()),
+	textToImage: vi.fn(async () => ({ imageUrl: 'https://cdn.example/ref.png', model: 'flux' })),
+}));
+
 let forge;
 
 function mockRes() {
