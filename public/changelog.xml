@@ -295,6 +295,14 @@
 			<description>Some background jobs and services are switched off on purpose to keep running costs down, and the status page reported them (the MCP connector probe, the agent index, the self-hosted governance model and the marketplace chat bot) as outages. They now read &quot;switched off&quot; with a neutral marker and no longer pull the overall status to down, so a red light on the status page means something is actually broken.</description>
 		</item>
 		<item>
+			<title>Webcam sign input gets a word mode, ready for its model</title>
+			<link>https://three.ws/docs/sign-language</link>
+			<guid isPermaLink="false">2026-12-08:Webcam sign input gets a word mode, ready for its model</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>The webcam on /sign-language and the camera button in agent chat can now read whole signs from a 250-word everyday vocabulary, not just fingerspelling, as soon as the word model is installed. Until then the choice stays hidden instead of showing a switch that fails. In chat the camera opens a small tray to pick Fingerspelling or Word signs, and a word capture ends in tappable guesses that drop the chosen word into your message; unsure guesses are marked as such. When recognition is switched off for the site, or the recognizer is waking up, you now get a plain sentence saying so instead of a raw error. The model is trained on PopSign ASL v1.0 (Georgia Tech, RIT and DPAN, CC BY 4.0) using its own signer-disjoint splits, and goes in only after it reads at least 80% of signs correctly from signers it never saw.</description>
+		</item>
+		<item>
 			<title>x402 batch settlement on Solana: one deposit, many paid calls</title>
 			<link>https://three.ws/changelog</link>
 			<guid isPermaLink="false">2026-12-08:x402 batch settlement on Solana: one deposit, many paid calls</guid>

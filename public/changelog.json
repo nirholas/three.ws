@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T07:32:26.917Z",
+	"generated_at": "2026-12-08T07:56:04.264Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -371,6 +371,16 @@
 			"link": "/status",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Webcam sign input gets a word mode, ready for its model",
+			"summary": "The webcam on /sign-language and the camera button in agent chat can now read whole signs from a 250-word everyday vocabulary, not just fingerspelling, as soon as the word model is installed. Until then the choice stays hidden instead of showing a switch that fails. In chat the camera opens a small tray to pick Fingerspelling or Word signs, and a word capture ends in tappable guesses that drop the chosen word into your message; unsure guesses are marked as such. When recognition is switched off for the site, or the recognizer is waking up, you now get a plain sentence saying so instead of a raw error. The model is trained on PopSign ASL v1.0 (Georgia Tech, RIT and DPAN, CC BY 4.0) using its own signer-disjoint splits, and goes in only after it reads at least 80% of signs correctly from signers it never saw.",
+			"link": "/docs/sign-language",
+			"tags": [
+				"feature"
 			]
 		},
 		{
