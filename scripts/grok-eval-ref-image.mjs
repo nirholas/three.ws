@@ -827,7 +827,7 @@ async function writeReport(prompts, results) {
 	L.push('');
 	L.push('Read from the xAI developer docs on 2026-11-20; `api/_lib/xai-image.js` cites the same pages.');
 	L.push('');
-	L.push('- **Endpoint:** `POST https://api.x.ai/v1/images/generations` with a Bearer key, `response_format: "b64_json"`, an `aspect_ratio`, and `n: 1`. Images come back inline, so nothing depends on a temporary xAI URL.');
+	L.push('- **Endpoint:** `POST https://api.x.ai/v1/images/generations`, authorized with the xAI API key in the Authorization header, with `response_format: "b64_json"`, an `aspect_ratio`, and `n: 1`. Images come back inline, so nothing depends on a temporary xAI URL.');
 	L.push('- **Model:** `grok-imagine-image-2.0` (`XAI_IMAGINE_IMAGE_MODEL` in `api/_lib/chat-models.js`). Listed at $0.04 per image and 6 requests per second, served from us-east-1 and us-west-2, with a `quality` of low, medium or auto.');
 	L.push('- **Metering:** every response carries `usage.cost_in_usd_ticks` (1 USD = 10,000,000,000 ticks); the harness sums it per row, and production usage rows record the calls under client id `xai-imagine`.');
 	L.push('- **Sources:** https://docs.x.ai/developers/models/grok-imagine-image-2.0.md, https://docs.x.ai/developers/rest-api-reference/inference/images.md, https://docs.x.ai/developers/model-capabilities/images/generation.md');
