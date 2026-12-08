@@ -7,6 +7,14 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>A second facial-animation service for talking avatars, under evaluation</title>
+			<link>https://three.ws/nvidia</link>
+			<guid isPermaLink="false">2026-12-08:A second facial-animation service for talking avatars, under evaluation</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>infra</category>
+			<description>NVIDIA's hosted Audio2Face function answered none of its last 24 checks, so talking avatars have mostly been moving their mouths from audio loudness alone. We built our own facial-animation service from NVIDIA's open Audio2Face-3D SDK, running on an NVIDIA L4 GPU with TensorRT. Once it is switched on, it animates a face whenever the hosted function fails, in exactly the same format, so the page needs no change; with it off, nothing changes. Its health checks appear on /nvidia beside the hosted lane. It stays under evaluation until it serves real visitors.</description>
+		</item>
+		<item>
 			<title>Club dance tips only offer tracks that exist</title>
 			<link>https://three.ws/club</link>
 			<guid isPermaLink="false">2026-12-08:Club dance tips only offer tracks that exist</guid>

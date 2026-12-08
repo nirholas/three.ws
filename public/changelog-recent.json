@@ -1,14 +1,24 @@
 {
-	"generated_at": "2026-12-08T06:33:48.632Z",
+	"generated_at": "2026-12-08T06:35:43.754Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4998,
+	"total": 4999,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "A second facial-animation service for talking avatars, under evaluation",
+			"summary": "NVIDIA's hosted Audio2Face function answered none of its last 24 checks, so talking avatars have mostly been moving their mouths from audio loudness alone. We built our own facial-animation service from NVIDIA's open Audio2Face-3D SDK, running on an NVIDIA L4 GPU with TensorRT. Once it is switched on, it animates a face whenever the hosted function fails, in exactly the same format, so the page needs no change; with it off, nothing changes. Its health checks appear on /nvidia beside the hosted lane. It stays under evaluation until it serves real visitors.",
+			"link": "/nvidia",
+			"tags": [
+				"infra"
+			]
+		},
 		{
 			"date": "2026-12-08",
 			"type": "update",
@@ -1544,16 +1554,6 @@
 			"link": "/press",
 			"tags": [
 				"fix"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "update",
-			"title": "Prepaid x402 balances and the platform's x402 traffic are back",
-			"summary": "x402 stays fully open. You can again deposit USDC on Solana at /x402-prepaid and pay for x402 calls by signing in with your wallet instead of signing every payment, and withdraw whatever you do not spend at any time, to the wallet that funded it. Deposits from wallets on the US Treasury sanctions list are not credited. The platform's own x402 traffic that keeps paid endpoints exercised is running again, and it is still left out of every public volume and demand figure, so the numbers you see come only from outside buyers.",
-			"link": "/x402-prepaid",
-			"tags": [
-				"improvement"
 			]
 		}
 	]

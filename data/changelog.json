@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "A second facial-animation service for talking avatars, under evaluation",
+			"summary": "NVIDIA's hosted Audio2Face function answered none of its last 24 checks, so talking avatars have mostly been moving their mouths from audio loudness alone. We built our own facial-animation service from NVIDIA's open Audio2Face-3D SDK, running on an NVIDIA L4 GPU with TensorRT. Once it is switched on, it animates a face whenever the hosted function fails, in exactly the same format, so the page needs no change; with it off, nothing changes. Its health checks appear on /nvidia beside the hosted lane. It stays under evaluation until it serves real visitors.",
+			"tags": ["infra"],
+			"link": "/nvidia"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "x402 batch settlement on Solana: one deposit, many paid calls",
 			"summary": "Paid endpoints can now offer x402 batch settlement on Solana. A buyer opens a payment channel with one deposit and pays every later call with a signed off-chain voucher, so a 20-call session costs three on-chain transactions instead of twenty. Vouchers are stored durably in Postgres and redeemed on chain every 5 minutes, well inside the window in which a buyer could reclaim unclaimed funds, and operators are alerted before any voucher value is at risk. The offer is opt-in per route and per deployment; with it off, every payment challenge is exactly what it was.",
 			"tags": ["feature"]
