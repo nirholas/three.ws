@@ -9,7 +9,9 @@
 //
 // `available` here is the exact gate each tool's handler applies before it
 // dispatches: the GCP provider's supportsMode(mode) for the regen-provider
-// tools, and usdWorkerConfig() for the OpenUSD export. It reads env presence
+// tools, usdWorkerConfig() for the OpenUSD export, and for auto-rig the GCP
+// rigger or else the Replicate rerig model, the same two lanes POST
+// /api/forge?action=rig tries in that order. It reads env presence
 // only. It never sends a request to a worker, so reading it cannot wake a
 // scale-to-zero GPU container.
 //
@@ -17,6 +19,7 @@
 // tool id, a label and a boolean. No env var name and no worker address.
 
 import { createRegenProvider } from '../_providers/gcp.js';
+import { createRegenProvider as createReplicateProvider } from '../_providers/replicate.js';
 import { usdWorkerConfig } from './usd-export.js';
 
 // One entry per Forge tool that needs a worker. `mode` is the regen-provider
@@ -29,7 +32,7 @@ export const FORGE_TOOLS = Object.freeze([
 	Object.freeze({ id: 'stylize', label: 'Stylize', mode: 'stylize', worker: 'workers/stylize', handler: 'api/forge-stylize.js' }),
 	Object.freeze({ id: 'segment', label: 'Segment into parts', mode: 'segment', worker: 'workers/segment', handler: 'api/forge-segment.js' }),
 	Object.freeze({ id: 'rembg', label: 'Background removal', mode: 'rembg', worker: 'workers/rembg', handler: 'api/forge-rembg.js' }),
-	Object.freeze({ id: 'rig', label: 'Auto-rig', mode: 'rerig', worker: 'workers/rig', handler: 'api/forge.js?action=rig' }),
+	Object.freeze({ id: 'rig', label: 'Auto-rig', mode: 'rerig', replicateFallback: true, worker: 'workers/rig', handler: 'api/forge.js?action=rig' }),
 	Object.freeze({ id: 'text2motion', label: 'Animate from text', mode: 'text2motion', worker: 'workers/model-text2motion', handler: 'api/forge-motion.js' }),
 	Object.freeze({ id: 'texture', label: 'Magic Brush region retexture', mode: 'retex_region', worker: 'workers/texture', handler: 'api/studio/retexture-region.js' }),
 	Object.freeze({ id: 'holopart', label: 'Regenerate a part (HoloPart)', mode: 'holopart', worker: 'workers/model-holopart', handler: 'api/forge-holopart.js' }),
@@ -45,6 +48,16 @@ function regenProviderOrNull() {
 		// No GCP_RECONSTRUCTION_KEY: every worker tool is unreachable, which is
 		// exactly what the handlers answer too.
 		return null;
+	}
+}
+
+// The Replicate lane the rig handler falls back to: a platform token plus a
+// REPLICATE_RERIG_MODEL. No token means no lane, exactly as the handler sees it.
+function replicateSupports(mode) {
+	try {
+		return createReplicateProvider().supportsMode(mode);
+	} catch {
+		return false;
 	}
 }
 
@@ -65,7 +78,9 @@ export function forgeToolAvailability() {
 			t.id,
 			{
 				label: t.label,
-				available: t.usd ? usdAvailable() : Boolean(provider?.supportsMode(t.mode)),
+				available: t.usd
+					? usdAvailable()
+					: Boolean(provider?.supportsMode(t.mode)) || Boolean(t.replicateFallback && replicateSupports(t.mode)),
 			},
 		]),
 	);

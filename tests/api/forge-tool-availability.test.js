@@ -42,6 +42,8 @@ const WORKER_ENV = [
 	'MODEL_TRIPOSPLAT_URL',
 	'GCP_USD_EXPORT_URL',
 	'MODEL_TRELLIS2_URL',
+	'REPLICATE_API_TOKEN',
+	'REPLICATE_RERIG_MODEL',
 ];
 
 const saved = Object.fromEntries(WORKER_ENV.map((k) => [k, process.env[k]]));
@@ -96,6 +98,32 @@ describe('forgeToolAvailability', () => {
 		setEnv(urlsOnly);
 		const tools = forgeToolAvailability();
 		for (const [id, t] of Object.entries(tools)) expect(t.available, id).toBe(false);
+	});
+
+	// The production catalog on 2026-12-08, after the 2026-12-07 project move:
+	// the shared key and MODEL_TRELLIS_URL survived, GCP_USD_EXPORT_URL was put
+	// back that morning, and every editing worker URL was gone. The catalog must
+	// say so for each tool rather than let the page offer them.
+	it('reports every editing tool unavailable when only the key and the USD export URL are set', async () => {
+		const { forgeToolAvailability } = await import('../../api/_lib/forge-tool-availability.js');
+		setEnv({ GCP_RECONSTRUCTION_KEY: 'test-key', GCP_USD_EXPORT_URL: 'https://usd.example.run.app' });
+		const tools = forgeToolAvailability();
+		expect(tools.usd_export.available).toBe(true);
+		for (const [id, t] of Object.entries(tools)) {
+			if (id !== 'usd_export') expect(t.available, id).toBe(false);
+		}
+	});
+
+	// POST /api/forge?action=rig falls back to Replicate when REPLICATE_RERIG_MODEL
+	// is set (api/forge.js handleRig). The catalog has to apply the same gate, or
+	// the page hides a rig button that would have worked.
+	it('reports auto-rig available when only the Replicate rerig model is configured', async () => {
+		const { forgeToolAvailability } = await import('../../api/_lib/forge-tool-availability.js');
+		setEnv({ REPLICATE_API_TOKEN: 'r8_test', REPLICATE_RERIG_MODEL: 'owner/rigger:abc' });
+		expect(forgeToolAvailability().rig.available).toBe(true);
+
+		setEnv({ REPLICATE_API_TOKEN: 'r8_test' });
+		expect(forgeToolAvailability().rig.available).toBe(false);
 	});
 
 	it('never leaks an env var name or worker address into the public payload', async () => {
