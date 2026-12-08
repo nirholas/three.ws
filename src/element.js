@@ -767,6 +767,7 @@ class Agent3DElement extends HTMLElement {
 			'skill-trust',
 			'skill-trusted-authors',
 			'skill-trusted-origins',
+			'speak-languages',
 		];
 	}
 
@@ -1038,6 +1039,7 @@ class Agent3DElement extends HTMLElement {
 			this._syncEditor();
 			return;
 		}
+		if (name === 'speak-languages') this._mountSpeakLanguages();
 		if (!this._mounted) return;
 		if (['mode', 'position', 'width', 'height', 'responsive'].includes(name))
 			this._applyLayout();
@@ -1294,6 +1296,96 @@ class Agent3DElement extends HTMLElement {
 		// soon as we know the agent id (now if `agent-id` is set, else after boot
 		// resolves the manifest).
 		this._mountWalletAffordance();
+
+		// The language switcher (`speak-languages`): repeats the last line in
+		// another language. Opt-in; no attribute, no fetch, no module load.
+		this._mountSpeakLanguages();
+	}
+
+	// Mount (or re-mount, or remove) the language switcher. Re-entrant: the
+	// shell can be re-rendered, and the attribute can change at any time.
+	_mountSpeakLanguages() {
+		if (!this.shadowRoot) return;
+		const attr = this.getAttribute('speak-languages');
+		const off = attr === null || attr.trim().toLowerCase() === 'off';
+		if (off || !this._speakLangHost?.isConnected) {
+			this._speakLangMount?.destroy();
+			this._speakLangMount = null;
+			this._speakLangHost?.remove();
+			this._speakLangHost = null;
+		}
+		if (off) return;
+		if (this._speakLangMount) {
+			this._speakLangMount.refresh(attr);
+			return;
+		}
+		// Still loading: the pending mount reads the attribute when it lands.
+		if (this._speakLangHost) return;
+		const host = document.createElement('div');
+		host.className = 'speak-languages';
+		Object.assign(host.style, { position: 'absolute', inset: '0', pointerEvents: 'none', zIndex: '15' });
+		this.shadowRoot.appendChild(host);
+		this._speakLangHost = host;
+		this._speakLanguageVoice()
+			.then((voice) => {
+				if (this._speakLangHost !== host || !host.isConnected || this._speakLangMount) return;
+				this._speakLangMount = this._speakLangModule.mountLanguageSwitcher(host, voice, {
+					attr: this.getAttribute('speak-languages') || '',
+				});
+			})
+			.catch((e) => log.warn('[agent-3d] language switcher failed to load', e));
+	}
+
+	/** @private The element's LanguageVoice, made on first use. */
+	async _speakLanguageVoice() {
+		if (!this._speakLangVoice) {
+			this._speakLangModule = await import('./voice/speak-in-language.js');
+			if (!this._speakLangVoice) {
+				this._speakLangVoice = new this._speakLangModule.LanguageVoice(this);
+				if (this._lastSpokenLine) this._speakLangVoice.setLastLine(this._lastSpokenLine.text, this._lastSpokenLine.from);
+			}
+		}
+		return this._speakLangVoice;
+	}
+
+	/** @private Remember the avatar's latest line, for speakIn() and the switcher. */
+	_rememberSpokenLine(text, from = 'en') {
+		const t = String(text ?? '').trim();
+		if (!t) return;
+		this._lastSpokenLine = { text: t, from };
+		this._speakLangVoice?.setLastLine(t, from);
+	}
+
+	/**
+	 * Say a line in another language, in a voice of that language, with the face
+	 * driven from that audio. `text` defaults to the avatar's last line; passing
+	 * one makes it the last line. Resolves when the line has been spoken with
+	 * the server's answer (translated text, voice, check score, timings);
+	 * rejects with an error whose `code` names the failure
+	 * (unsupported_language, translation_check_failed, speech_unavailable,
+	 * rate_limited, network, no_line). docs/multilingual-avatar.md.
+	 *
+	 *   await el.speakIn('ja');
+	 *   await el.speakIn('es', 'Welcome to three.ws.');
+	 *
+	 * @param {string} language  'es', 'ja', 'zh-CN', ...
+	 * @param {string} [text]
+	 * @param {{ from?: string, voice?: string, keep?: string[] }} [opts]
+	 */
+	async speakIn(language, text, opts = {}) {
+		if (!this._avatar) await this._waitForReady();
+		const voice = await this._speakLanguageVoice();
+		return voice.speakIn(language, text, opts);
+	}
+
+	/** The line speakIn() and the language switcher repeat, or null. */
+	get lastLine() {
+		return this._speakLangVoice?.lastLine?.text ?? this._lastSpokenLine?.text ?? null;
+	}
+
+	/** The language code of the line playing through speakIn(), or null. */
+	get speakingLanguage() {
+		return this._speakLangVoice?.speaking ?? null;
 	}
 
 	// Mount (or re-mount) the self-contained wallet chip into the shadow root. The
@@ -2323,6 +2415,7 @@ class Agent3DElement extends HTMLElement {
 							this._lastToolSentiment = undefined;
 						}
 						if (detail.role === 'assistant' && detail.content) {
+							this._rememberSpokenLine(detail.content);
 							protocol.emit({
 								type: ACTION_TYPES.SPEAK,
 								payload: { text: detail.content, sentiment: detail.sentiment ?? 0 },
@@ -3630,6 +3723,11 @@ class Agent3DElement extends HTMLElement {
 			this._stageHost = null;
 			this._stageAgentId = null;
 		}
+		try {
+			// Stops the line and unhooks the frame loop; the instance (and the
+			// last line) survives a budget teardown and rebinds on the next line.
+			this._speakLangVoice?.dispose();
+		} catch {}
 		try {
 			this._stopSpokenAudio();
 		} catch {}

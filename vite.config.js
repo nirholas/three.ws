@@ -1487,6 +1487,7 @@ const appConfig = {
 				'demos-lipsync-tts': resolve(__dirname, 'public/demos/lipsync-tts.html'),
 				'demos-lipsync-mic': resolve(__dirname, 'public/demos/lipsync-mic.html'),
 				'demos-audio2face': resolve(__dirname, 'public/demos/audio2face.html'),
+				'demos-multilingual-avatar': resolve(__dirname, 'public/demos/multilingual-avatar.html'),
 				'demos-erc8004': resolve(__dirname, 'public/demos/erc8004.html'),
 				'demos-button-jump': resolve(__dirname, 'public/demos/button-jump.html'),
 				'demos-button': resolve(__dirname, 'public/demos/button.html'),

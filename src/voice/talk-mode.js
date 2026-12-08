@@ -22,6 +22,7 @@ import { openVoiceCloneModal } from './voice-clone-modal.js';
 import { TALK_LANGUAGES, detectTalkLanguage, talkLanguage } from './talk-languages.js';
 import { nextPreset, PRESET_LABELS } from './camera-presets.js';
 import { WalletIntentController } from './wallet-intent.js';
+import { LanguageVoice, createSpeakLanguageClient, mountLanguageSwitcher } from './speak-in-language.js';
 import { log } from '../shared/log.js';
 
 let activeSession = null;
@@ -85,6 +86,18 @@ export function openTalkMode({ avatar, systemPromptFn }) {
 	let controller = null;
 	let unloading = false;
 
+	// "Say it in": repeat the avatar's last reply in another language, in a voice
+	// of that language, through the same mouth driver as every reply
+	// (docs/multilingual-avatar.md).
+	const langHost = document.createElement('div');
+	langHost.className = 'tws-talk-say-in';
+	stage.appendChild(langHost);
+	const langVoice = new LanguageVoice(overlay, {
+		client: createSpeakLanguageClient({ credentials: 'include' }),
+		play: (audio) => controller.playClip(audio),
+	});
+	const langSwitcher = mountLanguageSwitcher(langHost, langVoice);
+
 	scene
 		.mount({ container: stage, glbUrl: glbBlob ? undefined : glbUrl, glbBlob, cameraPreset: 'half' })
 		.then(async (root) => {
@@ -133,7 +146,10 @@ export function openTalkMode({ avatar, systemPromptFn }) {
 		systemPromptFn,
 		language: readStoredTalkLanguage(),
 		mouthTarget,
-		onMessage: (m) => appendTranscript(transcriptEl, m),
+		onMessage: (m) => {
+			appendTranscript(transcriptEl, m);
+			if (m.role === 'assistant') langVoice.setLastLine(m.content, controller?.language || 'en');
+		},
 		onInterim: (t) => setPartial(partialEl, t),
 		onStateChange: (s) => {
 			setStatus(statusEl, s);
@@ -357,6 +373,10 @@ export function openTalkMode({ avatar, systemPromptFn }) {
 		unloading = true;
 		try {
 			walletCtl?.dispose();
+		} catch {}
+		try {
+			langSwitcher.destroy();
+			langVoice.dispose();
 		} catch {}
 		try {
 			controller?.stop();
@@ -667,6 +687,9 @@ const TALK_CSS = `
 }
 .tws-talk-stage {
 	min-height: 0; position: relative;
+}
+.tws-talk-say-in {
+	position: absolute; inset: 0; pointer-events: none;
 }
 .tws-talk-stage canvas {
 	width: 100% !important; height: 100% !important; display: block;

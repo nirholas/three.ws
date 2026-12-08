@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Multilingual talking avatar · one line, nine languages · three.ws</title>
+		<meta name="description" content="Type a line and hear a 3D avatar say it in nine languages. Each translation is checked by back-translation, voiced by an NVIDIA Magpie voice of that language, and the face is driven from that language's own audio." />
+		<link rel="canonical" href="https://three.ws/demos/multilingual-avatar" />
+		<meta property="og:title" content="Multilingual talking avatar · three.ws" />
+		<meta property="og:description" content="One line, nine languages, one face. Checked translations, native voices, and a mouth that follows each language's audio." />
+		<meta property="og:url" content="https://three.ws/demos/multilingual-avatar" />
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="three.ws" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content="Multilingual talking avatar · three.ws" />
+		<meta name="twitter:description" content="One line, nine languages, one face." />
+		<meta name="twitter:site" content="@trythreews" />
+		<link rel="stylesheet" href="/style.css" />
+		<link rel="stylesheet" href="/nav.css" />
+		<style>
+			:root { color-scheme: dark; }
+			body { background: #060606; color: #eee; font: 15px/1.5 -apple-system, system-ui, sans-serif; margin: 0; }
+			.stage { width: 100%; box-sizing: border-box; max-width: 1100px; margin: 0 auto; padding: 48px 24px 90px; }
+			.crumb a { color: #8a8d98; text-decoration: none; }
+			.crumb a:hover, .crumb a:focus-visible { color: #76e0a1; }
+			h1 { font-size: 28px; font-weight: 600; letter-spacing: -0.015em; margin: 14px 0 8px; }
+			.sub { color: #8a8d98; max-width: 68ch; margin: 0 0 8px; }
+			.models { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 26px; }
+			.chip { display: inline-flex; align-items: center; gap: 7px; background: #0e140f; border: 1px solid #1d2a20; color: #9fe9bd; border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 600; }
+			.chip .dot { width: 7px; height: 7px; border-radius: 50%; background: #76e0a1; box-shadow: 0 0 8px #76e0a1; }
+			.chip.voice { background: #0d1117; border-color: #1c2430; color: #8fb7ff; }
+			.chip.voice .dot { background: #5b9bff; box-shadow: 0 0 8px #5b9bff; }
+			.row { display: grid; grid-template-columns: 1fr 380px; gap: 22px; }
+			@media (max-width: 900px) { .row { grid-template-columns: 1fr; } }
+			.viewer-host { position: relative; background: #0c0e0c; border: 1.5px solid #1c241d; border-radius: 14px; min-height: 500px; height: min(78vh, 760px); overflow: hidden; }
+			@media (max-width: 900px) { .viewer-host { height: 62vh; min-height: 420px; } }
+			.viewer-host agent-3d { display: block; width: 100%; height: 100%; }
+			.viewer-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px; color: #8a8d98; font-size: 13px; background: #0c0e0c; z-index: 2; }
+			.viewer-loading[hidden] { display: none; }
+			.viewer-face { position: absolute; bottom: 12px; left: 12px; max-width: calc(100% - 24px); z-index: 1; background: rgba(0,0,0,0.6); padding: 5px 11px; border-radius: 999px; font-size: 11.5px; color: #8a8d98; font-weight: 600; }
+			.viewer-face[hidden] { display: none; }
+			.viewer-face b { color: #cfeede; }
+			.spinner { width: 30px; height: 30px; border-radius: 50%; border: 3px solid #1c241d; border-top-color: #76e0a1; animation: spin 0.8s linear infinite; }
+			@keyframes spin { to { transform: rotate(360deg); } }
+			@media (prefers-reduced-motion: reduce) { .spinner, .btn-spin { animation-duration: 2.4s; } .skeleton { animation: none; } }
+			.panel { background: #0c0e0c; border: 1.5px solid #1c241d; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+			.panel textarea { background: #070807; border: 1px solid #1c241d; color: #eee; padding: 11px 12px; border-radius: 9px; font: inherit; min-height: 88px; resize: vertical; }
+			.panel select { background: #070807; border: 1px solid #1c241d; color: #eee; padding: 8px 10px; border-radius: 9px; font: inherit; width: 100%; }
+			.panel textarea:hover, .panel select:hover { border-color: #2a382c; }
+			.panel textarea:focus-visible, .panel select:focus-visible { outline: 2px solid #2c6b46; outline-offset: 1px; border-color: #2c6b46; }
+			.panel label, .panel .label { font-size: 11px; color: #8a8d98; text-transform: uppercase; letter-spacing: 0.08em; }
+			.field { display: flex; flex-direction: column; gap: 5px; }
+			.count { font-size: 11px; color: #6a6d75; text-align: right; }
+			.langs { display: flex; flex-wrap: wrap; gap: 8px; }
+			.lang { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 96px; background: rgba(255,255,255,0.04); color: #eee; border: 1px solid #1f2a21; border-radius: 10px; padding: 8px 11px; font: inherit; cursor: pointer; text-align: left; transition: background var(--duration-fast, 120ms) var(--ease-standard, ease), border-color var(--duration-fast, 120ms) var(--ease-standard, ease), transform var(--duration-instant, 60ms) var(--ease-standard, ease); }
+			.lang .native { font-size: 15px; font-weight: 600; }
+			.lang .english { font-size: 11px; color: #8a8d98; }
+			.lang:hover:not(:disabled) { background: rgba(118,224,161,0.08); border-color: #2c6b46; }
+			.lang:active:not(:disabled) { transform: translateY(1px); background: rgba(118,224,161,0.14); }
+			.lang:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+			.lang[aria-pressed='true'] { border-color: #76e0a1; background: rgba(118,224,161,0.12); }
+			.lang[aria-busy='true'] .native::after { content: ''; display: inline-block; width: 10px; height: 10px; margin-left: 7px; border-radius: 50%; border: 2px solid rgba(118,224,161,0.3); border-top-color: #76e0a1; animation: spin 0.7s linear infinite; vertical-align: -1px; }
+			.lang:disabled { opacity: 0.45; cursor: not-allowed; }
+			.skeleton { height: 46px; width: 96px; border-radius: 10px; background: linear-gradient(90deg, #111511 0%, #182019 50%, #111511 100%); background-size: 200% 100%; animation: shimmer 1.3s ease-in-out infinite; }
+			@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+			.caption { border-top: 1px solid #161c17; padding-top: 12px; display: flex; flex-direction: column; gap: 6px; min-height: 64px; }
+			.caption .said { font-size: 19px; line-height: 1.4; color: #f2f5f2; overflow-wrap: anywhere; }
+			.caption .said.empty { font-size: 13px; color: #6a6d75; }
+			.caption .meta { font-size: 12px; color: #8a8d98; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+			.caption .meta b { color: #cfeede; font-weight: 600; }
+			.notice { border-radius: 9px; padding: 11px 13px; font-size: 13px; line-height: 1.5; display: flex; flex-direction: column; gap: 8px; }
+			.notice[hidden] { display: none; }
+			.notice.error { background: rgba(255,120,86,0.08); border: 1px solid rgba(255,120,86,0.3); color: #ffc6ad; }
+			.notice.warn { background: rgba(255,210,122,0.07); border: 1px solid rgba(255,210,122,0.28); color: #ffe2a8; }
+			.notice .detail { color: #d9d2c6; font-size: 12.5px; overflow-wrap: anywhere; }
+			.notice .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+			.btn { background: #76e0a1; color: #06140c; border: 0; border-radius: 9px; padding: 10px 14px; font: inherit; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: filter var(--duration-fast, 120ms) var(--ease-standard, ease), transform var(--duration-instant, 60ms) var(--ease-standard, ease); }
+			.btn:hover:not(:disabled) { filter: brightness(1.07); }
+			.btn:active:not(:disabled) { transform: translateY(1px); }
+			.btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+			.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+			.btn.secondary { background: rgba(255,255,255,0.07); color: #eee; }
+			.btn.secondary:hover:not(:disabled) { background: rgba(255,255,255,0.11); filter: none; }
+			.btn.small { padding: 6px 11px; font-size: 12.5px; }
+			.btn-spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(6,20,12,0.35); border-top-color: #06140c; animation: spin 0.7s linear infinite; }
+			.export { border-top: 1px solid #161c17; padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+			.export .hint { font-size: 12px; color: #8a8d98; margin: 0; }
+			.export-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+			.export-list li { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; font-size: 12.5px; color: #8a8d98; background: rgba(255,255,255,0.03); border-radius: 8px; padding: 7px 10px; }
+			.export-list li b { color: #e6ece7; font-weight: 600; }
+			.export-list li.fail { color: #ffc6ad; }
+			.export-list a { color: #76e0a1; font-weight: 600; text-decoration: none; border-radius: 4px; }
+			.export-list a:hover { text-decoration: underline; }
+			.export-list a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+			.foot { color: #6a6d75; font-size: 12px; margin-top: 28px; max-width: 70ch; }
+			.foot code { color: #9fe9bd; }
+			.foot a { color: #76e0a1; }
+			.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+		</style>
+		<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Multilingual talking avatar","description":"A 3D avatar repeats one line in nine languages: checked translations, NVIDIA Magpie voices of each language, and a face driven from each language's audio.","url":"https://three.ws/demos/multilingual-avatar","isPartOf":{"@type":"WebSite","@id":"https://three.ws/#website","name":"three.ws","url":"https://three.ws"}}</script>
+	</head>
+	<body>
+		<header><div id="nav-container"></div></header>
+
+		<main class="stage">
+			<div class="crumb"><a href="/demos">Demos</a></div>
+			<h1>One line, every language, one face</h1>
+			<p class="sub">
+				Type a line, then pick a language. The line is translated, checked by translating it back,
+				spoken by a voice of that language, and the avatar's mouth follows that language's own audio.
+			</p>
+			<div class="models">
+				<span class="chip"><span class="dot"></span>Translation checked by back-translation</span>
+				<span class="chip voice"><span class="dot"></span>NVIDIA Magpie TTS Multilingual</span>
+				<span class="chip"><span class="dot"></span>NVIDIA Audio2Face-3D</span>
+			</div>
+
+			<div class="row">
+				<div class="viewer-host">
+					<agent-3d src="/avatars/default.glb" eager kiosk background="transparent" aria-label="Talking avatar"></agent-3d>
+					<div class="viewer-loading" data-viewer-loading>
+						<div class="spinner" aria-hidden="true"></div>
+						<span>Loading the avatar</span>
+					</div>
+					<div class="viewer-face" data-face hidden aria-live="polite"></div>
+				</div>
+
+				<section class="panel" aria-label="Say it in another language">
+					<div class="field">
+						<label for="ml-line">Line</label>
+						<textarea id="ml-line" data-line maxlength="500" spellcheck="true">Welcome to three.ws. I can say this in many languages, and my face follows every one.</textarea>
+						<div class="count" data-count aria-hidden="true"></div>
+					</div>
+					<div class="field">
+						<label for="ml-from">Written in</label>
+						<select id="ml-from" data-from disabled><option value="en">English</option></select>
+					</div>
+
+					<div class="field">
+						<span class="label" id="ml-langs-label">Say it in</span>
+						<div class="langs" data-langs role="group" aria-labelledby="ml-langs-label" aria-busy="true">
+							<div class="skeleton" aria-hidden="true"></div>
+							<div class="skeleton" aria-hidden="true"></div>
+							<div class="skeleton" aria-hidden="true"></div>
+							<div class="skeleton" aria-hidden="true"></div>
+							<div class="skeleton" aria-hidden="true"></div>
+							<span class="sr-only">Loading the languages</span>
+						</div>
+					</div>
+
+					<div class="notice error" data-notice role="alert" hidden></div>
+
+					<div class="caption" aria-live="polite">
+						<div class="said empty" data-said>Pick a language to hear the line in it.</div>
+						<div class="meta" data-meta></div>
+					</div>
+
+					<div class="export">
+						<span class="label">Clips</span>
+						<p class="hint" data-export-hint>Render one video clip per language, each with its caption.</p>
+						<div>
+							<button type="button" class="btn secondary" data-export disabled>Export all languages</button>
+						</div>
+						<ul class="export-list" data-export-list aria-live="polite"></ul>
+					</div>
+				</section>
+			</div>
+
+			<p class="foot">
+				Powered by <code>/api/tts/speak-in-language</code> (translate, back-translate, check, then
+				speak with a Magpie voice of the target language) and <code>/api/a2f</code> (Audio2Face-3D on
+				that audio). Languages are the ones a live probe of the speech model confirmed. Put the same
+				switcher on any page with <code>&lt;agent-3d speak-languages&gt;</code>; see
+				<a href="/docs/multilingual-avatar">the docs</a>.
+			</p>
+		</main>
+
+		<script src="/nav.js" defer></script>
+		<script type="module" src="/src/voice/multilingual-avatar-page.js"></script>
+		<script src="/brand.js" defer></script>
+		<div id="footer-container"></div>
+		<script src="/footer.js"></script>
+		<script type="module" src="/i18n.js"></script>
+	</body>
+</html>

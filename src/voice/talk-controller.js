@@ -684,9 +684,31 @@ export class TalkController {
 
 		const url = URL.createObjectURL(blob);
 		const audio = new Audio();
+		audio.src = url;
+		await this._startPlayback(audio, () => URL.revokeObjectURL(url));
+	}
+
+	/**
+	 * Play a clip that is already made (a line repeated in another language)
+	 * through the same audio graph and lipsync driver as a reply. Resolves when
+	 * the clip ends or is cut off; rejects when it cannot start.
+	 * @param {HTMLAudioElement} audio
+	 * @returns {Promise<void>}
+	 */
+	async playClip(audio) {
+		this._stopPlayback();
+		let done;
+		const ended = new Promise((resolve) => {
+			done = resolve;
+		});
+		await this._startPlayback(audio, done);
+		return ended;
+	}
+
+	/** @private Wire `audio` to the mouth and play it. `onDone` runs once when it ends, fails or is stopped. */
+	async _startPlayback(audio, onDone) {
 		audio.crossOrigin = 'anonymous';
 		audio.volume = this._volume;
-		audio.src = url;
 		this._currentAudioEl = audio;
 
 		// Build the audio graph so the analyser can read what's about to play.
@@ -711,13 +733,22 @@ export class TalkController {
 
 		this._setState('speaking');
 
+		let finished = false;
+		const finish = () => {
+			if (finished) return;
+			finished = true;
+			if (this._playbackDone === finish) this._playbackDone = null;
+			onDone?.();
+		};
+		// A pause from _stopPlayback() fires no `ended`, so it settles the clip here.
+		this._playbackDone = finish;
 		const cleanup = () => {
-			URL.revokeObjectURL(url);
 			this._driver?.stop();
 			this._currentTap?.disconnect();
 			this._currentTap = null;
 			this._currentAudioEl = null;
 			this._setState('idle');
+			finish();
 		};
 		audio.onended = cleanup;
 		audio.onerror = () => {
@@ -746,6 +777,7 @@ export class TalkController {
 			this._currentTap = null;
 		}
 		this._driver?.stop();
+		this._playbackDone?.();
 	}
 
 	async _fetchTtsEleven(text, voiceId) {
