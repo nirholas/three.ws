@@ -884,6 +884,8 @@
 
 <script type="module">
 import { apiFetch } from '/src/api.js';
+import { requestAgentWallet } from '/src/pay-agent-wallet.js';
+import { renderClosedNotice } from '/src/shared/closed-product.js';
 const $ = (id) => document.getElementById(id);
 const conv = $('conv'), stepsEl = $('steps'), receiptEl = $('receipt');
 const promptEl = $('prompt'), sendBtn = $('send'), quickEl = $('quick');
@@ -1121,8 +1123,19 @@ genBtn.addEventListener('click', async () => {
   genBtn.dataset.i18nOwned = '1';
   genBtn.childNodes[1].textContent = ' Generating…';
   try {
-    const r = await apiFetch(`/api/agents/${pendingGenAgentId}/solana`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}', allowAnonymous: true });
-    if (!r.ok) throw new Error((await r.json()).error || 'gen_failed');
+    const result = await requestAgentWallet(apiFetch, pendingGenAgentId);
+    if (result.closed) {
+      // Custody cutoff: this account cannot hold a platform wallet, so neither
+      // button can succeed. Show why and what still works instead of them.
+      genBtn.hidden = true;
+      vanityBtn.hidden = true;
+      $('genClosed')?.remove();
+      const notice = renderClosedNotice(result.closed);
+      notice.id = 'genClosed';
+      $('genBody').after(notice);
+      return;
+    }
+    if (!result.ok) throw new Error(result.message);
     hideOverlay(genOverlay);
     // reload agents to get the new address
     await loadAgents();
