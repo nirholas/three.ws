@@ -101,6 +101,23 @@ took it rather than on its side.
 }
 ```
 
+A result is checked before it is published. When the mask kept nothing (under
+0.2% of the frame at alpha 128 or more) or kept the whole frame (96% or more,
+so nothing was cut away), the task ends `failed` with `"reason": "empty"` or
+`"reason": "whole_frame"` and an `error` that says which, and no PNG is
+uploaded. The limits are the ones the browser's photo check uses
+(`THRESHOLDS` in `src/forge-photo-prep/core.js`), so a caller treats it like
+any failed removal and goes on with the original photo.
+
+```json
+{
+	"task_id": "3f2c…",
+	"status": "failed",
+	"reason": "empty",
+	"error": "background removal found no subject; use the original photo, or retake it with one object against a plain background"
+}
+```
+
 Unknown ids return `404`. A failure carries an `error` string: when the fault is
 in the submitted image (a URL that 404s or 403s, a file that is not an image, a
 data URI that is not valid base64) the message says exactly that, so the caller
@@ -235,6 +252,7 @@ python3 workers/rembg/test_task_store.py      # GCS task records
 python3 workers/rembg/test_forwarder.py       # GPU-lane hand-off and fallback
 API_KEY=x GCS_BUCKET=x python3 workers/rembg/test_rembg_smoke.py   # real cutout
 API_KEY=x GCS_BUCKET=x python3 workers/rembg/test_task_routes.py   # routes, polls across instances
+API_KEY=x GCS_BUCKET=x python3 workers/rembg/test_result_checks.py # empty and whole-frame masks fail the task
 python3 workers/rembg/test_triton_metrics.py  # Triton metrics math
 ```
 
@@ -245,8 +263,12 @@ matching masks for every model, then fires 8 concurrent jobs and requires the
 dynamic batcher to have stacked them without changing any output.
 
 [`test_rembg_policy.py`](test_rembg_policy.py) covers the pure rules in
-[`rembg_policy.py`](rembg_policy.py): model-alias resolution and the task
-retention policy. It needs nothing but the standard library.
+[`rembg_policy.py`](rembg_policy.py): model-alias resolution, the task
+retention policy and the result check (`mask_verdict`). It needs nothing but the
+standard library. [`test_result_checks.py`](test_result_checks.py) runs the real
+app and task pipeline with only the model call replaced, and proves an empty or
+whole-frame mask fails its task while a real subject still completes. It needs
+the Python requirements but not the weights.
 [`test_rembg_smoke.py`](test_rembg_smoke.py) is the core-path test: it cuts a
 subject out with both baked-in models and asserts the corners came back
 transparent and the subject opaque, plus that bad input is rejected with a

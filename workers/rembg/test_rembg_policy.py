@@ -21,7 +21,9 @@ from rembg_policy import (
     SourceImageError,
     canonical_model,
     gpu_providers,
+    mask_verdict,
     prune_tasks,
+    removal_failure_message,
 )
 
 PASS = 0
@@ -124,5 +126,39 @@ check("empty provider list is not a GPU", gpu_providers([]) == [])
 check("SourceImageError is a ValueError", issubclass(SourceImageError, ValueError))
 check("SourceImageError carries its message",
       str(SourceImageError("the image URL returned HTTP 403")) == "the image URL returned HTTP 403")
+
+# ── result checks: an empty or whole-frame mask is a failed removal ─────────
+# A removal that found nothing returns a fully transparent PNG, and one that
+# cut nothing away returns the photo untouched. Both used to be reported as
+# "done", so the Workbench fed the 3D lane an empty image or a photo with its
+# table still attached. mask_verdict reads the alpha histogram (256 counts).
+
+
+def histogram(subject: int, total: int, alpha: int = 255) -> list:
+    counts = [0] * 256
+    counts[alpha] += subject
+    counts[0] += total - subject
+    return counts
+
+
+TOTAL = 320 * 320
+check("an all-transparent result is an empty removal",
+      mask_verdict(histogram(0, TOTAL)) == (False, "empty"))
+check("a few stray specks are an empty removal",
+      mask_verdict(histogram(int(TOTAL * 0.001), TOTAL)) == (False, "empty"))
+check("an untouched opaque result kept the whole frame",
+      mask_verdict(histogram(TOTAL, TOTAL)) == (False, "whole_frame"))
+check("all but a thin rim kept is the whole frame",
+      mask_verdict(histogram(int(TOTAL * 0.97), TOTAL)) == (False, "whole_frame"))
+check("faint alpha below the cutoff does not count as subject",
+      mask_verdict(histogram(TOTAL, TOTAL, alpha=40)) == (False, "empty"))
+check("a subject filling half the frame passes",
+      mask_verdict(histogram(TOTAL // 2, TOTAL)) == (True, None))
+check("the smallest real bench subject (4%) passes",
+      mask_verdict(histogram(int(TOTAL * 0.04), TOTAL)) == (True, None))
+check("an empty histogram is an empty removal", mask_verdict([0] * 256) == (False, "empty"))
+check("each failure has a sentence a person can act on",
+      "no subject" in removal_failure_message("empty")
+      and "whole picture" in removal_failure_message("whole_frame"))
 
 print(f"\n{PASS} checks passed")

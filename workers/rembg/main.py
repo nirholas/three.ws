@@ -70,7 +70,9 @@ from rembg_policy import (
     TASK_RETENTION_S,
     canonical_model,
     gpu_providers,
+    mask_verdict,
     prune_tasks,
+    removal_failure_message,
 )
 from forwarder import ForwardError, forward_percent, forward_submit, should_forward
 from task_store import TaskNotFound, load_task, persist_task, public_view
@@ -281,6 +283,21 @@ async def _process_inner(task_id: str, image_src: str, model_name: str) -> None:
         try:
             img = await loop.run_in_executor(None, _decode_image, image_src)
             result = await loop.run_in_executor(None, _run_removal, img, model_name)
+
+            # A mask that kept nothing or everything is a failed removal, not a
+            # result: the caller goes on with the original photo instead of
+            # sending the 3D lane an empty image or the photo untouched.
+            ok, reason = mask_verdict(result.getchannel("A").histogram())
+            if not ok:
+                log.info("[%s] removal rejected: %s mask", task_id, reason)
+                _tasks[task_id].update({
+                    "status": "failed",
+                    "reason": reason,
+                    "error": removal_failure_message(reason),
+                    "elapsed_ms": int((time.time() - t0) * 1000),
+                    "finished_at": time.time(),
+                })
+                return
 
             buf = io.BytesIO()
             result.save(buf, format="PNG")

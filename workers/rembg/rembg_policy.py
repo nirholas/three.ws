@@ -122,3 +122,45 @@ def gpu_providers(available: Iterable[str]) -> list:
         "CoreMLExecutionProvider",
     )
     return [name for name in available if name in accelerated]
+
+
+# Result checks, the same limits the browser's photo check uses
+# (THRESHOLDS in src/forge-photo-prep/core.js), so a removal judged failed on
+# the device is judged failed here too. Calibrated on the ten-photo bench in
+# docs/forge-photo-prep.md: real subjects cover 4% to 52% of the frame.
+MASK_CUTOFF = 128
+NO_SUBJECT_COVERAGE = 0.002
+WHOLE_FRAME_COVERAGE = 0.96
+
+
+def mask_verdict(alpha_histogram: list) -> tuple:
+    """Did the removal produce a usable cut-out? Returns ``(ok, reason)``.
+
+    ``alpha_histogram`` is the 256-bin histogram of the result's alpha channel
+    (PIL's ``image.getchannel("A").histogram()``). A result with no subject
+    (under 0.2% of the frame at alpha 128 or more) is ``"empty"``; one that kept
+    96% or more of the frame cut nothing away and is ``"whole_frame"``. Either
+    way the cut-out would only mislead the 3D lane, so the task fails and the
+    caller goes on with the original photo.
+    """
+    total = sum(alpha_histogram)
+    subject = sum(alpha_histogram[MASK_CUTOFF:])
+    coverage = subject / total if total else 0.0
+    if coverage < NO_SUBJECT_COVERAGE:
+        return False, "empty"
+    if coverage >= WHOLE_FRAME_COVERAGE:
+        return False, "whole_frame"
+    return True, None
+
+
+def removal_failure_message(reason: str) -> str:
+    """The task error for a failed removal: what happened and what to do."""
+    if reason == "whole_frame":
+        return (
+            "background removal kept the whole picture, so nothing was cut away; "
+            "use the original photo (the 3D engine separates the subject itself)"
+        )
+    return (
+        "background removal found no subject; use the original photo, "
+        "or retake it with one object against a plain background"
+    )
