@@ -2,13 +2,28 @@
 // the page that asks for one, so the list a buyer picks from and the codes the
 // server accepts can never disagree.
 //
-// The list is ISO 3166 alpha-2 as the runtime's own Intl data knows it, minus
-// the codes that name no place a parcel can go. Pure, no DOM.
-
-// Two-letter codes Intl names that are not countries anything ships to:
-// unions, the "unknown" and "outlying" placeholders. "UK" gets its own answer
-// because buyers type it for what ISO 3166 calls GB.
-const NOT_A_COUNTRY = new Set(['EU', 'EZ', 'UN', 'QO', 'ZZ', 'UK']);
+// The codes are the 249 assigned ISO 3166-1 alpha-2 countries plus Kosovo
+// (XK, user-assigned in ISO but used by every carrier and by Craftcloud); the
+// names come from the runtime's Intl data. An explicit list, not "every code
+// Intl can name": Intl also names withdrawn codes (DD East Germany, SU, YU,
+// ZR, FX...), exceptionally reserved ones (AC, IC, EA...) and the XA/XB
+// pseudo-locales, which put "Germany" and "France" in the list twice and let
+// a buyer price shipping to a country that no longer exists. A fixed list is
+// also the same in Node and in every browser. Pure, no DOM.
+const SHIPPABLE = new Set(
+	(
+		'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ ' +
+		'BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR ' +
+		'CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR ' +
+		'GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ' +
+		'ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ ' +
+		'LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ ' +
+		'MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF ' +
+		'PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI ' +
+		'SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR ' +
+		'TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW'
+	).split(' '),
+);
 
 let regionNames = null;
 function names() {
@@ -18,7 +33,7 @@ function names() {
 
 /** The English name for a shippable two-letter code, or null. */
 export function countryName(code) {
-	if (typeof code !== 'string' || !/^[A-Z]{2}$/.test(code) || NOT_A_COUNTRY.has(code)) return null;
+	if (typeof code !== 'string' || !SHIPPABLE.has(code)) return null;
 	const name = names().of(code);
 	return name && name !== code ? name : null;
 }
@@ -47,12 +62,9 @@ let cached = null;
 export function shipCountries() {
 	if (cached) return cached;
 	const out = [];
-	for (let a = 65; a <= 90; a += 1) {
-		for (let b = 65; b <= 90; b += 1) {
-			const code = String.fromCharCode(a, b);
-			const name = countryName(code);
-			if (name) out.push({ code, name });
-		}
+	for (const code of SHIPPABLE) {
+		const name = countryName(code);
+		if (name) out.push({ code, name });
 	}
 	cached = out.sort((x, y) => x.name.localeCompare(y.name, 'en'));
 	return cached;
