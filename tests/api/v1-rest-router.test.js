@@ -33,7 +33,7 @@ vi.mock('../../api/_lib/cache.js', () => ({
 	acquireLock: async (k) => (store.has(k) ? false : (store.set(k, 1), true)),
 	releaseLock: async (k) => void store.delete(k),
 }));
-vi.mock('../../api/_lib/usage.js', () => ({ recordEvent: () => {} }));
+vi.mock('../../api/_lib/usage.js', async (importOriginal) => ({ ...(await importOriginal()), recordEvent: () => {} }));
 
 const loadOwnedAgentMock = vi.fn();
 vi.mock('../../api/_lib/agents-v1/agents.js', async (importOriginal) => ({

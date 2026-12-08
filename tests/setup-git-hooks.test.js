@@ -32,6 +32,8 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const installer = join(repoRoot, 'scripts', 'setup-git-hooks.mjs');
 const checkRules = join(repoRoot, 'scripts', 'check-rules.mjs');
 const checkSecrets = join(repoRoot, 'scripts', 'check-secrets.mjs');
+// check-rules.mjs imports its post-quantum scanner from scripts/lib.
+const pqScan = join(repoRoot, 'scripts', 'lib', 'pq-scan.mjs');
 
 const ZERO = '0'.repeat(40);
 // Assembled at runtime so this file does not itself contain a literal the
@@ -43,8 +45,9 @@ let repo;
 let shimDir;
 
 /**
- * Copy the installer (and both checkers the hook shells out to) into `dir` as
- * scripts/, mirroring the real layout.
+ * Copy the installer (and both checkers the hook shells out to, plus the
+ * library module check-rules imports) into `dir` as scripts/, mirroring the
+ * real layout.
  *
  * The installer deliberately resolves its target repo from its own file
  * location rather than from cwd, because postinstall runs with an
@@ -57,6 +60,8 @@ function stageScripts(dir) {
 	copyFileSync(installer, join(dir, 'scripts', 'setup-git-hooks.mjs'));
 	copyFileSync(checkRules, join(dir, 'scripts', 'check-rules.mjs'));
 	copyFileSync(checkSecrets, join(dir, 'scripts', 'check-secrets.mjs'));
+	mkdirSync(join(dir, 'scripts', 'lib'), { recursive: true });
+	copyFileSync(pqScan, join(dir, 'scripts', 'lib', 'pq-scan.mjs'));
 }
 
 /** Run the staged installer inside `dir`; returns { code, out }. */

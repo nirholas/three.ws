@@ -10,6 +10,13 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
+// Revoke asks through the styled press-and-hold dialog (src/shared/confirm-action.js,
+// covered by tests/confirm-action.test.js), not window.confirm. Resolving it here
+// stands in for the person completing the hold; the cases below are about what the
+// page sends after that yes.
+const confirmAction = vi.hoisted(() => vi.fn(async () => true));
+vi.mock('../src/shared/confirm-action.js', () => ({ confirmAction }));
+
 const SUB = {
 	id: 'sub_live',
 	name: 'my key',
@@ -85,6 +92,7 @@ function writes() {
 
 beforeEach(() => {
 	calls.length = 0;
+	confirmAction.mockClear();
 	responses.action = null;
 	responses.actionStatus = 200;
 });
@@ -104,9 +112,17 @@ describe('billing keys page: CSRF on writes', () => {
 		responses.action = { ok: true, action: 'revoke', id: SUB.id };
 		await clickAction('revoke', SUB.id);
 
+		expect(confirmAction).toHaveBeenCalledWith(expect.objectContaining({ tone: 'danger', hold: true }));
 		const [post] = writes();
 		expect(post.headers['x-csrf-token']).toBe('csrf-abc123');
 		expect(JSON.parse(post.body)).toEqual({ action: 'revoke', id: SUB.id });
+	});
+
+	it('sends nothing when the revoke is not confirmed', async () => {
+		confirmAction.mockResolvedValueOnce(false);
+		await clickAction('revoke', SUB.id);
+		expect(writes()).toHaveLength(0);
+		expect(calls.some((c) => c.url === '/api/csrf-token')).toBe(false);
 	});
 
 	it('never reuses a token: each write asks for its own', async () => {

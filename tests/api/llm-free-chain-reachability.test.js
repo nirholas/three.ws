@@ -60,7 +60,6 @@ const FREE_CHAIN = [
 	{ provider: 'sambanova', host: HOSTS.sambanova, model: 'Meta-Llama-3.3-70B-Instruct' },
 	{ provider: 'mistral', host: HOSTS.mistral, model: 'mistral-small-latest' },
 	{ provider: 'zai', host: HOSTS.zai, model: 'glm-4.7-flash' },
-	{ provider: 'cloudflare', host: HOSTS.cloudflare, model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast' },
 	// Hugging Face Inference Providers, one rung per token's monthly credit.
 	{ provider: 'huggingface', host: HOSTS.huggingface, model: 'meta-llama/Llama-3.3-70B-Instruct', auth: 'hf-a' },
 	{ provider: 'huggingface#2', host: HOSTS.huggingface, model: 'meta-llama/Llama-3.3-70B-Instruct', auth: 'hf-b' },
@@ -68,6 +67,9 @@ const FREE_CHAIN = [
 	{ provider: 'kilo', host: HOSTS.kilo, model: 'nvidia/nemotron-3-ultra-550b-a55b:free' },
 	{ provider: 'kilo:super', host: HOSTS.kilo, model: 'nvidia/nemotron-3.5-super-vl:free' },
 	{ provider: 'ovh', host: HOSTS.ovh, model: 'Meta-Llama-3_3-70B-Instruct' },
+	// Workers Paid bills overage past 10,000 neurons a day, so Cloudflare rides behind the
+	// keyless Kilo and OVH rungs (api/_lib/llm.js, 0c4b7ab976).
+	{ provider: 'cloudflare', host: HOSTS.cloudflare, model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast' },
 	{ provider: 'gemini', host: HOSTS.gemini, model: 'gemini-2.5-flash-lite' },
 	{ provider: 'vertex-gemini', host: HOSTS.vertex, model: 'google/gemini-2.5-flash' },
 	{ provider: 'pollinations', host: HOSTS.pollinations, model: 'openai-fast' },
