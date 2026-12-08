@@ -16,6 +16,15 @@
 //   • different body  422 idempotency_key_reused
 //   • first call fails (non-2xx) the key is released so the retry can run
 // A request without the header is untouched.
+//
+// Two duplicates can arrive at the same instant (a double submit, a retry that
+// races its own original). Exactly one wins the store's atomic claim and runs;
+// the other is told 409 and collects the winner's answer on its retry. A loser
+// that cannot read the claim it lost (a read that failed over to an empty local
+// fallback) is told to wait too, never run: the claim proves someone holds the
+// key. The store being unreachable never fails the request (fail open), and a
+// per-instance claim still holds back a duplicate that reaches the same
+// instance while the first runs.
 
 import { json, readBody } from './http.js';
 import {
@@ -35,6 +44,22 @@ import {
 // its own if the instance dies mid-run so the key is never stuck.
 const RUNNING_TTL_S = 300;
 const BODY_LIMIT = 8_000;
+
+// Keys whose first call is running on this instance, with that call's body
+// hash. Checked before the shared store and taken synchronously, so it holds
+// whatever the store is doing: answering, degraded to memory, or throwing.
+const runningHere = new Map();
+
+const RUNNING = (bodyHash) => ({ state: 'running', bodyHash });
+
+async function tryClaim(storeKey, bodyHash) {
+	try {
+		return await claimIdempotent(storeKey, RUNNING(bodyHash), RUNNING_TTL_S);
+	} catch {
+		// The store is unreachable: run (fail open). runningHere covers this instance.
+		return true;
+	}
+}
 
 function storeKeyFor(scope, caller, key) {
 	return idempotencyStoreKey('forge', sha256Hex(caller).slice(0, 32), `${scope}:${key}`);
@@ -90,10 +115,11 @@ function captureEnd(res) {
  * Run a forge create handler at most once per (caller, scope, Idempotency-Key).
  * @param {import('http').IncomingMessage & { body?: unknown }} req
  * @param {import('http').ServerResponse} res
- * @param {{ scope: string, caller: string | (() => Promise<string>), run: () => Promise<unknown> }} opts
+ * @param {{ scope: string, caller: string | (() => Promise<string>), run: () => Promise<unknown>, bodyLimit?: number }} opts
  *   `caller` may be a function so a request without the header never pays to resolve it.
+ *   `bodyLimit` is the wrapped handler's own body limit, so a body it accepts is never refused here.
  */
-export async function withForgeIdempotency(req, res, { scope, caller, run }) {
+export async function withForgeIdempotency(req, res, { scope, caller, run, bodyLimit = BODY_LIMIT }) {
 	let key;
 	try {
 		key = normalizeIdempotencyKey(req.headers?.['idempotency-key']);
@@ -113,7 +139,7 @@ export async function withForgeIdempotency(req, res, { scope, caller, run }) {
 	// that is malformed or too large reads as empty or never finishes.
 	let raw;
 	try {
-		raw = await readBody(req, BODY_LIMIT);
+		raw = await readBody(req, bodyLimit);
 	} catch (err) {
 		req.bodyReadError = err;
 		return run();
@@ -132,30 +158,44 @@ export async function withForgeIdempotency(req, res, { scope, caller, run }) {
 	const storeKey = storeKeyFor(scope, who, key);
 	const bodyHash = fingerprint(body);
 
+	const here = runningHere.get(storeKey);
+	if (here !== undefined) return answerExisting(res, RUNNING(here), bodyHash);
 	const existing = await readIdempotent(storeKey);
 	if (existing) return answerExisting(res, existing, bodyHash);
+	// Another request on this instance may have claimed while the read was out.
+	const raced = runningHere.get(storeKey);
+	if (raced !== undefined) return answerExisting(res, RUNNING(raced), bodyHash);
+	runningHere.set(storeKey, bodyHash);
 
-	const won = await claimIdempotent(storeKey, { state: 'running', bodyHash }, RUNNING_TTL_S);
-	if (!won) {
-		const record = await readIdempotent(storeKey);
-		if (record) return answerExisting(res, record, bodyHash);
-	}
-
-	const capture = captureEnd(res);
 	try {
-		await run();
-	} catch (err) {
-		await releaseIdempotent(storeKey).catch(() => {});
-		throw err;
-	} finally {
-		capture.restore();
-	}
+		if (!(await tryClaim(storeKey, bodyHash))) {
+			const record = await readIdempotent(storeKey);
+			if (record) return answerExisting(res, record, bodyHash);
+			// The key is held, but its record cannot be read. It may have just been
+			// released by a first call that failed, so claim once more; if it is
+			// still held, the holder is running: wait for it rather than start a
+			// second generation beside it.
+			if (!(await tryClaim(storeKey, bodyHash))) return answerExisting(res, RUNNING(bodyHash), bodyHash);
+		}
 
-	const status = res.statusCode;
-	const answer = capture.json();
-	if (status >= 200 && status < 300 && answer !== undefined) {
-		await writeIdempotent(storeKey, { state: 'done', bodyHash, status, body: answer }, IDEMPOTENCY_TTL_S).catch(() => {});
-	} else {
-		await releaseIdempotent(storeKey).catch(() => {});
+		const capture = captureEnd(res);
+		try {
+			await run();
+		} catch (err) {
+			await releaseIdempotent(storeKey).catch(() => {});
+			throw err;
+		} finally {
+			capture.restore();
+		}
+
+		const status = res.statusCode;
+		const answer = capture.json();
+		if (status >= 200 && status < 300 && answer !== undefined) {
+			await writeIdempotent(storeKey, { state: 'done', bodyHash, status, body: answer }, IDEMPOTENCY_TTL_S).catch(() => {});
+		} else {
+			await releaseIdempotent(storeKey).catch(() => {});
+		}
+	} finally {
+		runningHere.delete(storeKey);
 	}
 }
