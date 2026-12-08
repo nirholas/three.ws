@@ -85,6 +85,8 @@ Identity score error (ISE, lower is better) on six benchmark faces, scored again
 python -m eval.run_eval --photos eval/refs --url https://avatar-reconstruction-staging-360846920264.us-east1.run.app --out eval/reports/staging-<template>.json
 ```
 
+That service went down with project three-ws on 2026-12-07. The next staging service is built and deployed in `aerial-vehicle-466722-p5` (us-central1, beside production) with the commands in the header of `workers/avatar-reconstruction/cloudbuild.staging.yaml`; the staged outputs scored below are still in `gs://three-ws-avatar-reconstructions/avatars/`.
+
 | Template | Mean | Median | Worst | Template floor | Failed |
 | --- | --- | --- | --- | --- | --- |
 | wolf3d (production today) | 0.1573 | 0.1576 | 0.1596 | 0.3981 | 0 of 6 |
