@@ -15,6 +15,13 @@
 			"tags": [
 				"fix"
 			],
+		{
+			"date": "2026-12-08",
+			"title": "Forge speaks your language in its notes, errors, prices, community strip and photo check",
+			"summary": "Forge's buttons and panels were already translated, but about 90 messages the page writes while it works still appeared in English whatever language you chose: the high quality price line, the photo check, the sketch upload slot, the waiting line and network notes, the messages when Forge moves your model to a backup engine, the storage countdown, every status and error from the local Modly engine, the save to avatars row, the gallery error and the share card. Every error explanation (what went wrong, why, and what to do next, across more than a hundred kinds of failure, including the wait before you can try again) and the community strip under the forge (its heading, sort tabs, time ago, vote, Details and Remix buttons, and its empty and error states) were English too. They now follow your language like the rest of the page, and switching language mid-session updates them too. Prices and percentages are written your way (0,50 $ in German, Arabic digits in Arabic). A message not yet translated into your language reads in clear English, never as a code or a blank, and a new check stops untranslated text from returning to the page.",
+			"tags": ["fix"],
+			"link": "/forge"
+		},
 			"link": "/status"
 		},
 		{
