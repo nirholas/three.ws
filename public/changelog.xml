@@ -215,6 +215,14 @@
 			<description>Release notes on X used to go out as short replies under one pinned post, trimmed to fit, so they never showed on the profile. Each release is now its own post with the same text the Telegram channel carries: the full summary, a link to the commits behind it, the changelog page and its tags. Partnership news goes first, then payments, and posts go out between 15:00 and 18:00 UTC (US morning), when the most people are reading. Older releases that went out on Telegram follow a few a day in the same window, close together.</description>
 		</item>
 		<item>
+			<title>Forge celebrates only a model you can see, and recovers after a dropped connection</title>
+			<link>https://three.ws/forge</link>
+			<guid isPermaLink="false">2026-12-08:Forge celebrates only a model you can see, and recovers after a dropped connection</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>When a finished model's file would not load, Forge showed its error panel and threw confetti and a &quot;what now?&quot; card over it at the same time. The celebration now waits until the model is actually on screen, and never comes for a file that is missing, broken or cut short. On a phone, the first-creation card was squeezed into a narrow column of one or two words per line; it now spans the screen with readable lines. If your connection dropped while a model was still being made, the 3D decoder failed to download and every compressed model after it, including the finished one, refused to load until you reloaded the page. Forge now fetches the decoder again as soon as you are back online, so the model appears without a reload.</description>
+		</item>
+		<item>
 			<title>Forge for desktop refuses other websites, and three.ws/forge explains when it holds Modly's port</title>
 			<link>https://three.ws/forge-desktop</link>
 			<guid isPermaLink="false">2026-12-08:Forge for desktop refuses other websites, and three.ws/forge explains when it holds Modly's port</guid>
@@ -229,6 +237,14 @@
 			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
 			<category>infra</category>
 			<description>Text to 3D starts by drawing a reference picture, and every service that draws it today runs on someone else's quota, which is why a busy afternoon can leave you waiting on a free image service that allows about one picture every 45 seconds. We built our own image engine on an NVIDIA L4 GPU, running NVIDIA's open SANA-Sprint model. It is switched off until its first measurements are in. Once on, it only steps in when the free service is busy or failing, so nothing that works today changes. You can follow its success rate and generation time on the NVIDIA page as the lane &quot;Text to image, self-hosted engine&quot;.</description>
+		</item>
+		<item>
+			<title>Forge keeps region-licensed engines to the regions their licence allows, on every way in</title>
+			<link>https://three.ws/forge</link>
+			<guid isPermaLink="false">2026-12-08:Forge keeps region-licensed engines to the regions their licence allows, on every way in</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>The Hunyuan3D engines carry a licence that excludes the EU, the UK and South Korea, and Forge already refused them there on the main page. Batch runs, new versions from Iterate, the MCP and A2A connectors, drops and the developer API reach Forge through our own servers, which made those requests look like they came from the United States, so a visitor in an excluded region could still be served a Hunyuan3D model through them. Each of those paths now carries the visitor's own region, signed so it cannot be faked, and a stalled job that moves to another engine stays inside what that region allows. Anyone who never picks an engine notices nothing: the default engines are open everywhere, and someone who does pick an excluded one gets a plain reason and a one-click alternative.</description>
 		</item>
 		<item>
 			<title>Forge never deletes a model someone has a claim on, and every finished model keeps its own files</title>
@@ -253,6 +269,14 @@
 			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
 			<category>improvement</category>
 			<description>The jobs that fill the showcase with new avatars now step aside whenever someone is waiting for a model, was turned away a few minutes ago, or has a model generating. They also only use a small share of each hour's capacity, nothing at all when the image service is down to its last provider, and they wait as long as Forge asks instead of retrying. The success rates on /nvidia now count only the models people asked for, with the platform's own runs shown separately.</description>
+		</item>
+		<item>
+			<title>Forge speaks your language in its notes, errors, prices, community strip and photo check</title>
+			<link>https://three.ws/forge</link>
+			<guid isPermaLink="false">2026-12-08:Forge speaks your language in its notes, errors, prices, community strip and photo check</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Forge's buttons and panels were already translated, but about 90 messages the page writes while it works still appeared in English whatever language you chose: the high quality price line, the photo check, the sketch upload slot, the waiting line and network notes, the messages when Forge moves your model to a backup engine, the storage countdown, every status and error from the local Modly engine, the save to avatars row, the gallery error and the share card. Every error explanation (what went wrong, why, and what to do next, across more than a hundred kinds of failure, including the wait before you can try again) and the community strip under the forge (its heading, sort tabs, time ago, vote, Details and Remix buttons, and its empty and error states) were English too. They now follow your language like the rest of the page, and switching language mid-session updates them too. Prices and percentages are written your way (0,50 $ in German, Arabic digits in Arabic). A message not yet translated into your language reads in clear English, never as a code or a blank, and a new check stops untranslated text from returning to the page.</description>
 		</item>
 		<item>
 			<title>Forge Studio keeps your prompt through sign-in and picks a running model back up after a reload</title>
@@ -285,6 +309,22 @@
 			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
 			<category>fix</category>
 			<description>On /forge/workflows, a Remesh, Auto-rig, Segment, Stylize or Game-ready step whose worker this site does not have right now is now named on its card before you press Run, with what to do: remove the step, or link the next step to the one before it, and the rest runs. Until now a graph such as Text to rigged character spent its generation first and only then stopped at the step that could never work. The palette marks those steps Offline, and the add menu you get by dropping a link on empty canvas leaves them out. It reads the same live list the main Forge page uses to hide those tools.</description>
+		</item>
+		<item>
+			<title>Forge-Off shows a withdrawn winner cleanly and documents every rule of a themed event</title>
+			<link>https://three.ws/forge-off</link>
+			<guid isPermaLink="false">2026-12-08:Forge-Off shows a withdrawn winner cleanly and documents every rule of a themed event</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>When a crowned Forge-Off model is later deleted, made private or stopped by the content check, its board now says &quot;Winner withdrawn&quot; with the label and title laid out on their own lines, instead of running the two together. The Forge-Off guide now walks through an event's whole life (upcoming, open, each day closing at midnight UTC, crowned within the hour, ended, archived) and lists the contest rules exactly as the boards apply them: only votes cast before a board closes count, a vote from the model's own browser does not count, at most three votes from one network count toward an entry, ties go to the earliest entry, and a crown is permanent.</description>
+		</item>
+		<item>
+			<title>Forge's Enhance always hands back a better prompt, Undo survives your edits, and the art director can be switched off</title>
+			<link>https://three.ws/forge</link>
+			<guid isPermaLink="false">2026-12-08:Forge's Enhance always hands back a better prompt, Undo survives your edits, and the art director can be switched off</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>Enhance used to wait up to ten seconds and then give you your own words back whenever the AI helpers were busy. It now answers within about six seconds every time: if no model gives a usable rewrite, built-in rules tighten your prompt instead, and the note under the box says which helper wrote it. A long rewrite is shortened at its last whole clause instead of mid-phrase, and the built-in wording no longer makes the prompt coach call your prompt two subjects. Undo now brings back your original words even after you edited the rewrite. A new Art director switch beside Enhance lets you send your exact words to the image painter instead of a rewritten brief; Forge and Forge Studio both remember it. Surprise me and the starter chips now suggest only solid, single objects that the 3D rebuild handles well, leaving out glass, steam, glow and mid-motion poses.</description>
 		</item>
 		<item>
 			<title>Forge's health page counts a place in the waiting line as a place, not a failed request</title>

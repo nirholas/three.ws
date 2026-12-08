@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-08T14:05:14.201Z",
+	"generated_at": "2026-12-08T14:44:32.681Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5063,
+	"total": 5069,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -276,6 +276,16 @@
 		{
 			"date": "2026-12-08",
 			"type": "update",
+			"title": "Forge celebrates only a model you can see, and recovers after a dropped connection",
+			"summary": "When a finished model's file would not load, Forge showed its error panel and threw confetti and a \"what now?\" card over it at the same time. The celebration now waits until the model is actually on screen, and never comes for a file that is missing, broken or cut short. On a phone, the first-creation card was squeezed into a narrow column of one or two words per line; it now spans the screen with readable lines. If your connection dropped while a model was still being made, the 3D decoder failed to download and every compressed model after it, including the finished one, refused to load until you reloaded the page. Forge now fetches the decoder again as soon as you are back online, so the model appears without a reload.",
+			"link": "/forge",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
 			"title": "Forge for desktop refuses other websites, and three.ws/forge explains when it holds Modly's port",
 			"summary": "Forge for desktop runs its 3D engine on your own computer, on the same port Modly uses. The engine already demanded a secret only the app knows, and now it also turns away any request that comes from another website before the request does anything, so no site you visit can change its settings or start a job. On three.ws/forge, the Use your GPU panel used to say Modly was not running when Forge for desktop was open on that port. It now says another app is using the port and that it does not accept web pages, and tells you to generate in the desktop app or quit it and start Modly. The Forge for desktop guide now lists the builds that really exist (Windows and Linux, with macOS from source), the system requirements, how to check a download's checksum, and how the local engine keeps websites out.",
 			"link": "/forge-desktop",
@@ -294,6 +304,17 @@
 			"tags": [
 				"infra",
 				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Forge keeps region-licensed engines to the regions their licence allows, on every way in",
+			"summary": "The Hunyuan3D engines carry a licence that excludes the EU, the UK and South Korea, and Forge already refused them there on the main page. Batch runs, new versions from Iterate, the MCP and A2A connectors, drops and the developer API reach Forge through our own servers, which made those requests look like they came from the United States, so a visitor in an excluded region could still be served a Hunyuan3D model through them. Each of those paths now carries the visitor's own region, signed so it cannot be faked, and a stalled job that moves to another engine stays inside what that region allows. Anyone who never picks an engine notices nothing: the default engines are open everywhere, and someone who does pick an excluded one gets a plain reason and a one-click alternative.",
+			"link": "/forge",
+			"tags": [
+				"fix",
+				"security"
 			]
 		},
 		{
@@ -325,6 +346,16 @@
 			"link": "/forge",
 			"tags": [
 				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Forge speaks your language in its notes, errors, prices, community strip and photo check",
+			"summary": "Forge's buttons and panels were already translated, but about 90 messages the page writes while it works still appeared in English whatever language you chose: the high quality price line, the photo check, the sketch upload slot, the waiting line and network notes, the messages when Forge moves your model to a backup engine, the storage countdown, every status and error from the local Modly engine, the save to avatars row, the gallery error and the share card. Every error explanation (what went wrong, why, and what to do next, across more than a hundred kinds of failure, including the wait before you can try again) and the community strip under the forge (its heading, sort tabs, time ago, vote, Details and Remix buttons, and its empty and error states) were English too. They now follow your language like the rest of the page, and switching language mid-session updates them too. Prices and percentages are written your way (0,50 $ in German, Arabic digits in Arabic). A message not yet translated into your language reads in clear English, never as a code or a blank, and a new check stops untranslated text from returning to the page.",
+			"link": "/forge",
+			"tags": [
+				"fix"
 			]
 		},
 		{
@@ -368,6 +399,38 @@
 			"tags": [
 				"fix",
 				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Forge-Off shows a withdrawn winner cleanly and documents every rule of a themed event",
+			"summary": "When a crowned Forge-Off model is later deleted, made private or stopped by the content check, its board now says \"Winner withdrawn\" with the label and title laid out on their own lines, instead of running the two together. The Forge-Off guide now walks through an event's whole life (upcoming, open, each day closing at midnight UTC, crowned within the hour, ended, archived) and lists the contest rules exactly as the boards apply them: only votes cast before a board closes count, a vote from the model's own browser does not count, at most three votes from one network count toward an entry, ties go to the earliest entry, and a crown is permanent.",
+			"link": "/forge-off",
+			"tags": [
+				"fix",
+				"docs"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Forge's Enhance always hands back a better prompt, Undo survives your edits, and the art director can be switched off",
+			"summary": "Enhance used to wait up to ten seconds and then give you your own words back whenever the AI helpers were busy. It now answers within about six seconds every time: if no model gives a usable rewrite, built-in rules tighten your prompt instead, and the note under the box says which helper wrote it. A long rewrite is shortened at its last whole clause instead of mid-phrase, and the built-in wording no longer makes the prompt coach call your prompt two subjects. Undo now brings back your original words even after you edited the rewrite. A new Art director switch beside Enhance lets you send your exact words to the image painter instead of a rewritten brief; Forge and Forge Studio both remember it. Surprise me and the starter chips now suggest only solid, single objects that the 3D rebuild handles well, leaving out glass, steam, glow and mid-motion poses.",
+			"link": "/forge",
+			"tags": [
+				"improvement",
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Forge's health page counts a place in the waiting line as a place, not a failed request",
+			"summary": "When the image step is busy, Forge gives you a numbered place in its waiting line and starts your model when your turn comes. The health and statistics pages used to count that place as a failed request, so on a busy day they reported a much worse success rate than people actually got, and listed the waiting line as the top cause of failure. A place is now counted on its own (queued_places in /api/forge?health=1 and /api/nvidia/stats), the turn that follows is counted once, as the request it really is, and only someone who leaves the line (Cancel) or whose place lapses after the page closed counts as an ending. A full line, which turns someone away, still counts as one. Older counts already stored are read the same corrected way.",
+			"link": "/status",
+			"tags": [
+				"fix"
 			]
 		},
 		{
@@ -1503,68 +1566,6 @@
 			"link": "/materialize",
 			"tags": [
 				"fix"
-			]
-		},
-		{
-			"date": "2026-12-05",
-			"type": "update",
-			"title": "Pricing and home pages now state the real limits and fee",
-			"summary": "The free plan lists what the platform actually enforces: unlimited agents, 10 custom avatars and 110+ animation clips, with 500 custom avatars on Pro. The platform fee on paid skills and marketplace sales reads 2.5% everywhere, matching what the payment code charges, instead of the conflicting 0% and 2.9% the pages showed before. The fee on the pricing page now loads from the live pricing API, and a test now fails if any of these numbers drifts from the code that enforces it.",
-			"link": "/pricing",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-05",
-			"type": "update",
-			"title": "Print any model in up to 8 colors on an AMS or MMU printer",
-			"summary": "The 3D print panel on a model page now has a Colors picker. Pick 2 to 8 filaments and the model's own colors are split into that many, or enter the colors of the spools you actually have loaded and every surface snaps to the nearest one. You see each slot's color and how much of the model it covers before you send. Open in OrcaSlicer or Bambu Studio then hands the slicer a painted 3MF with the filaments already assigned, so it slices straight into color changes. Agents get the same file in one call from the new prepare_color_print tool on the 3D Studio MCP server.",
-			"link": "/forge",
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-12-05",
-			"type": "update",
-			"title": "The Telegram channel gets every commit and update again",
-			"summary": "Since 3 December the three.ws Telegram channel had stopped receiving new commits and changelog updates. The feed now runs on its own free host instead of our Google Cloud servers. Every commit to main gets its own message with its preview card, and every update is announced once the release that ships it is live. It picks up exactly where the channel stopped, so nothing is posted twice, and anything from the last three days that was missed goes out first.",
-			"link": "https://t.me/three_ws",
-			"tags": [
-				"fix",
-				"infra"
-			]
-		},
-		{
-			"date": "2026-12-05",
-			"type": "update",
-			"title": "The three.ws landing page is the homepage again, and the model archive moves to /archive",
-			"summary": "Going to three.ws now opens the landing page: what three.ws is, a live 3D agent, the Forge, the one-tag embed and a start on every flow. It was at /classic, and that address now redirects to the homepage. The archive of every public 3D model made in the Forge moves to /archive, with the same category chips, sorting and infinite scroll. Links shared while the archive was the homepage, such as three.ws/?category=avatar, open the archive, and old web desktop links and the installed app still open /desktop.",
-			"link": "/",
-			"tags": [
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-05",
-			"type": "update",
-			"title": "three.ws stops accepting outdated TLS, and every code change is checked for post-quantum downgrades",
-			"summary": "The three.ws and www.three.ws edge now refuses TLS 1.0, TLS 1.1 and the older CBC cipher suites, following the NSA's December 2026 post-quantum advisory and RFC 8996. Modern browsers and apps are unaffected and keep the hybrid post-quantum key exchange (X25519MLKEM768) on TLS 1.3; only clients from before about 2014 are cut off. Four background services moved to a Node version that negotiates post-quantum key exchange on their outbound connections. Every commit to the open-source repository is now checked for changes that would weaken post-quantum protection, such as re-enabling old TLS, falling back to a runtime without ML-KEM, or adding classical-only key exchange, and is refused unless the exception is documented. The cryptography inventory records what is post-quantum today, what is not yet and why.",
-			"link": "/docs/post-quantum",
-			"tags": [
-				"security",
-				"infra"
-			]
-		},
-		{
-			"date": "2026-12-05",
-			"type": "update",
-			"title": "Turn a full-body scan into your own animated avatar",
-			"summary": "The new Splat Avatar creator takes a Gaussian-splat scan from a phone app such as Polycam, Scaniverse or Luma and turns it into a photoreal avatar that idles, walks, waves and dances. Drop the file in. The page stands the scan upright, crops away the floor and the room, and fits a skeleton to your body from twelve rendered views. Then it shows how well the fit went before you save. The scan is processed in your browser, and only the finished avatar is uploaded. Saving asks you to confirm the scan is of you or of an adult who agreed to it. The avatar shows up in your creations and attaches to an agent like any other. Deleting it deletes the scan. A scan that cannot rig is refused with the reason and how to fix it: sitting, arms down, someone half out of view, or no person at all.",
-			"link": "/splat-avatar",
-			"tags": [
-				"feature"
 			]
 		}
 	]

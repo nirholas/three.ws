@@ -156,6 +156,35 @@ The submit response always reports `views_requested` (photos supplied),
 to reorder it, or focus it and press Alt with an arrow key; Delete removes it.
 The first place is the front view a one-image engine reads.
 
+### Writing the prompt: Surprise me, Enhance, Undo and the art director
+
+The text composer carries three helpers, all optional:
+
+- **Surprise me** (`src/forge-prompt-gen.js`) and the starter chips pick a
+  subject the serving lane rebuilds well. TRELLIS, which serves text jobs,
+  reconstructs one reference image into a solid mesh, so they stick to single,
+  solid, opaque objects and leave out glass, steam, glow, sparkle, mid-motion
+  poses and fine trailing foliage (`tests/forge-prompt-gen.test.js` sweeps every
+  family against that list).
+- **Enhance** (`POST /api/forge-enhance`, Ctrl or Cmd+E) rewrites what you typed
+  into a sharper single-subject prompt and puts it in the box, where you read and
+  edit it before Generate. It always answers within about 6 s. When no model
+  gives a usable rewrite in that time, the built-in rules
+  (`api/_lib/forge-prompt-builtin.js`) tighten the prompt instead, and the note
+  under the box says the built-in helper wrote it. A long model rewrite is
+  shortened at its last whole clause, never mid-phrase.
+- **Undo** brings back your own words. It survives hand edits to the rewrite and
+  a second Enhance, and retires only when the box is cleared or already holds
+  your original prompt.
+- **Art director** is a switch beside Enhance (`src/forge-director-pref.js`,
+  remembered per browser, on by default). On, `POST /api/forge` rewrites the
+  prompt into a brief before the reference image is painted and the page shows
+  that brief after the run. Off, the job is sent with `director: false` and the
+  reference painter gets your exact words. Forge and Forge Studio both honor it.
+
+How the enhance budget, the chain and the built-in fallback fit together is in
+[Forge direction](ops/llm-lanes.md#forge-direction-the-chain-its-cooldowns-and-failing-open).
+
 ### Watching a generation happen
 
 `POST /api/forge` is one long request, and most of the wait lives inside it: the

@@ -109,8 +109,11 @@ Two Forge steps ask this chain to rewrite a prompt: the art director that runs
 inside `POST /api/forge` before the reference image is painted
 (`directForReference` in `api/_lib/forge-direction.js`, task `forge_director`),
 and the page's Enhance button (`POST /api/forge-enhance`, task
-`forge_enhance`). Both are optional. When no model can help, the user's own
-prompt goes forward unchanged, fast, and the response says so.
+`forge_enhance`). Both are optional. When no model can help, the director
+lets the user's own prompt go forward unchanged, fast, and says so; Enhance
+answers with its built-in, rule-based rewrite instead
+(`api/_lib/forge-prompt-builtin.js`), so the user always gets a better prompt
+to read, edit or undo.
 
 ### Real order under the production key set (2026-11-26)
 
@@ -139,7 +142,7 @@ which puts NVIDIA Lightning first and drops its later Lightning rung.
 
 The director also tries watsonx Granite first, for at most 4 s of its budget, when
 `WATSONX_API_KEY` is set. Enhance tries Vertex Gemini directly first, for at
-most 4 s, unless `FORGE_ENHANCE_VERTEX=off`; that direct call shares cooldown
+most 2.5 s, unless `FORGE_ENHANCE_VERTEX=off`; that direct call shares cooldown
 memory with rung 12 (`noteLaneRefusal` / `laneCoolingSeconds` in `llm.js`), so
 a billing 403 seen by either side stops both from asking again.
 
@@ -156,7 +159,7 @@ keyed by rung name and model, held in memory per Cloud Run instance:
 ### Budgets
 
 - Director: one shared budget of 8 s for watsonx plus the chain, `FORGE_DIRECTOR_BUDGET_MS` (clamped 1,000 to 20,000).
-- Enhance: one shared budget of 10 s for the direct Vertex call plus the chain, `FORGE_ENHANCE_BUDGET_MS` (clamped 1,000 to 30,000).
+- Enhance: one shared budget of 6 s for the direct Vertex call plus the chain, `FORGE_ENHANCE_BUDGET_MS` (clamped 1,000 to 30,000). A rewrite that breaks a quality rule fails over to the next rung (`accept`), and whatever is left of the budget when the chain gives up goes to the built-in rewrite, which takes milliseconds.
 - Both call `llmComplete({ strictCooldowns: true })`: when every rung is cooling it throws `LlmChainCoolingError` (`code: 'chain_cooling'`, `retryAfterS`) without touching the network, instead of re-asking the least-recently-cooled rung.
 
 With the three refusals production returned on 2026-11-26 (OpenRouter 402,
@@ -181,12 +184,14 @@ unavailable, its rewrite was not usable, or direction was off otherwise.
 
 `POST /api/forge-enhance`:
 
-- 200 `{ prompt, enhanced: true }`: a usable rewrite.
-- 200 `{ prompt: <the user's prompt>, enhanced: false, reason }`: the rewrite was empty, over 1,000 characters, a refusal, a link, or about a different subject.
-- 503 `{ error: 'llm_unavailable', prompt: <the user's prompt>, enhanced: false, retry_after? }`: no model is available; `retry_after` is the soonest rung's cooldown.
+- 200 `{ prompt, enhanced: true, provider, model }`: a model rewrite. One longer than the box keeps (240 characters, or the user's own length when that is longer) is shortened at its last whole clause.
+- 200 `{ prompt, enhanced: true, builtin: true, provider: 'builtin', fallback_reason, retry_after? }`: no model gave a usable rewrite in time (`fallback_reason` is `chain_cooling`, `llm_unavailable`, `unusable_rewrite`, `budget` or the quality rule the last reply broke), so the built-in rules wrote it. `retry_after` is the soonest rung's cooldown.
+- 200 `{ prompt: <the user's prompt>, enhanced: false, builtin: true, reason: 'already_detailed' }`: no model helped and the prompt already carries every cue the built-in rules add.
 
 Every Enhance button uses `src/forge-enhance-request.js`, which ends a stalled
-request at 15 s and shows one sentence for each outcome.
+request at 9 s and shows one sentence for each outcome. Measured on 2026-12-08
+with no provider keys: the first request answered with the built-in rewrite in
+6.0 s, the next in 72 ms because the refusals were remembered.
 
 ## Adding Claude: one command
 
