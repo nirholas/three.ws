@@ -518,6 +518,26 @@ describe('redeem cron (/api/cron/x402-batch-redeem)', () => {
 		}
 	});
 
+	it('broadcasts a devnet deployment through the devnet RPC, never the mainnet one', async () => {
+		const { NETWORK_SOLANA_DEVNET, NETWORK_SOLANA_MAINNET } = await import('../api/_lib/x402/solana-networks.js');
+		const keys = ['X402_BATCH_RPC_URL', 'SOLANA_RPC_URL', 'SOLANA_RPC_URL_DEVNET'];
+		const prev = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+		try {
+			delete process.env.X402_BATCH_RPC_URL;
+			process.env.SOLANA_RPC_URL = 'https://mainnet-rpc.batch.test';
+			process.env.SOLANA_RPC_URL_DEVNET = 'https://devnet-rpc.batch.test';
+			expect(batchMod.batchRpcUrl(NETWORK_SOLANA_DEVNET)).toBe('https://devnet-rpc.batch.test');
+			expect(batchMod.batchRpcUrl(NETWORK_SOLANA_MAINNET)).toBe('https://mainnet-rpc.batch.test');
+			process.env.X402_BATCH_RPC_URL = 'https://pinned-rpc.batch.test';
+			expect(batchMod.batchRpcUrl(NETWORK_SOLANA_DEVNET)).toBe('https://pinned-rpc.batch.test');
+		} finally {
+			for (const k of keys) {
+				if (prev[k] === undefined) delete process.env[k];
+				else process.env[k] = prev[k];
+			}
+		}
+	});
+
 	it('refuses a caller without the cron secret', async () => {
 		const prev = process.env.CRON_SECRET;
 		process.env.CRON_SECRET = 'batch-redeem-test-secret';

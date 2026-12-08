@@ -30,7 +30,7 @@
 
 import { env } from '../env.js';
 import { loadFeePayerKeypair } from './self-facilitator.js';
-import { NETWORK_SOLANA_MAINNET } from './solana-networks.js';
+import { NETWORK_SOLANA_DEVNET, NETWORK_SOLANA_MAINNET } from './solana-networks.js';
 import {
 	PgBatchChannelStore,
 	PgBatchOperationStore,
@@ -75,6 +75,17 @@ let _override = null;
 /** The CAIP-2 network batch channels live on. Mainnet unless overridden. */
 export function batchNetwork() {
 	return _override?.network || process.env.X402_BATCH_NETWORK || NETWORK_SOLANA_MAINNET;
+}
+
+/**
+ * The RPC the facilitator and the redeem worker read and broadcast through:
+ * X402_BATCH_RPC_URL when set, else the deployment's RPC for the batch
+ * network, so a devnet deployment never sends a channel transaction to the
+ * mainnet endpoint.
+ */
+export function batchRpcUrl(network = batchNetwork()) {
+	if (process.env.X402_BATCH_RPC_URL) return process.env.X402_BATCH_RPC_URL;
+	return network === NETWORK_SOLANA_DEVNET ? env.SOLANA_RPC_URL_DEVNET : env.SOLANA_RPC_URL;
 }
 
 /** The forced-close grace period every new channel is opened with. */
@@ -158,7 +169,7 @@ async function buildBundle() {
 	} else {
 		const { createKeyPairSignerFromBytes } = await import('@solana/kit');
 		signer = await createKeyPairSignerFromBytes(loadFeePayerKeypair().secretKey);
-		rpcUrl = env.SOLANA_RPC_URL;
+		rpcUrl = batchRpcUrl(network);
 		facilitatorClient = await productionFacilitator(signer, network, rpcUrl);
 	}
 	const store = new PgBatchChannelStore({ network });
