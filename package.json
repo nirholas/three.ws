@@ -15,6 +15,7 @@
 		"url": "https://github.com/nirholas/three.ws/issues"
 	},
 	"overrides": {
+		"unzipper@<0.12.4": "^0.12.5",
 		"serialize-javascript": ">=7.0.5",
 		"@esbuild-plugins/node-globals-polyfill": "^0.2.0",
 		"axios": "^1.20.0",
