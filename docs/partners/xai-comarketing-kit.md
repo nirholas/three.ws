@@ -359,6 +359,13 @@ node scripts/grok-comarketing-numbers.mjs --from 2026-10-08 --to 2026-11-20
 Run on 2026-11-20 against the production database (read-only). It prints counts only; prompt
 text is never printed or stored.
 
+Since 2026-12-08 the script leaves out our own connector probe, which calls `search_docs` on the
+endpoint every five minutes, signed out, from `api/cron/mcp-probe.js` (rule and test:
+`scripts/lib/grok-usage-numbers.mjs`, `tests/grok-comarketing-numbers.test.js`), and prints how many
+calls it left out. The probe started on 2026-11-20 and adds 22 calls to this window, so the figures
+below include at most 22 of its calls. Re-run on 2026-12-08, the window reads 5,619 calls: the rows
+for the rest of 2026-11-20 landed after this run.
+
 | Figure | Value | Query |
 |---|---|---|
 | Tool calls on `/api/mcp-grok` | 5,547 | `usage_events` rows for the grok surface with a tool name, `created_at` in the window |
