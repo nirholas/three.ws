@@ -173,6 +173,32 @@ beforeEach(() => {
 });
 
 describe('POST /api/garment-forge: answered before any generation starts', () => {
+	// Production runs with the worker switched off under the essentials-only
+	// cost plan, so this is the answer real shoppers see on /wardrobe. It used
+	// to tell them to set two environment variables.
+	it('tells a shopper generation is switched off, without operator wording, when the worker is not configured', async () => {
+		const saved = process.env.GCP_GARMENT_FORGE_URL;
+		delete process.env.GCP_GARMENT_FORGE_URL;
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		try {
+			for (const r of [await call({ body: { prompt: 'a navy crew neck t-shirt', slot: 'top' } }), await poll()]) {
+				expect(r.status).toBe(503);
+				expect(r.body.error).toBe('unconfigured');
+				expect(r.body.message).not.toMatch(/GCP_|RECONSTRUCTION|env|Cloud Run|workers\//i);
+				expect(r.body.message).toMatch(/switched off/i);
+				expect(r.body.message).toMatch(/nothing was (started|charged)/i);
+				expect(r.body.message).toMatch(/wardrobe/i);
+			}
+			expect(submits()).toHaveLength(0);
+			expect(generateLimit).not.toHaveBeenCalled();
+			// The operator detail moves to the server log.
+			expect(warn.mock.calls.flat().join(' ')).toMatch(/GCP_GARMENT_FORGE_URL/);
+		} finally {
+			warn.mockRestore();
+			process.env.GCP_GARMENT_FORGE_URL = saved;
+		}
+	});
+
 	it('refuses a thing that is not worn ("a car" for headwear) without starting a job or charging', async () => {
 		const r = await call({ body: { prompt: 'a red sports car', slot: 'headwear' } });
 		expect(r.status).toBe(422);

@@ -78,13 +78,18 @@ function config() {
 	return base && key ? { base, key } : null;
 }
 
+// Shoppers on /wardrobe read this message, so it says what they can do; the
+// operator detail (which variables are missing) goes to the server log.
 function unconfigured(res) {
+	console.warn(
+		'[garment-forge] unconfigured: set GCP_GARMENT_FORGE_URL and GCP_RECONSTRUCTION_KEY on this service ' +
+			'to the URL and bearer secret of the workers/garment-forge Cloud Run service',
+	);
 	return json(res, 503, {
 		error: 'unconfigured',
 		message:
-			'Garment generation is not configured. Set GCP_GARMENT_FORGE_URL and ' +
-			'GCP_RECONSTRUCTION_KEY to the URL and bearer secret of the deployed ' +
-			'workers/garment-forge Cloud Run service.',
+			'Making new garments is switched off on three.ws right now, so nothing was started or charged. ' +
+			'Every piece already in the wardrobe (/wardrobe) can still be worn.',
 	});
 }
 
