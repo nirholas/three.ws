@@ -72,11 +72,14 @@ describe('/forged cards', () => {
 		}
 	});
 
-	it('a prop still being written has an unlinked tile whose viewer is inert too', async () => {
+	// With no model there is nothing to preview: the tile is unlinked and holds
+	// no viewer at all (an empty <model-viewer> was a focus stop with no model).
+	it('a prop still being written has an unlinked tile with no focusable viewer', async () => {
 		const doc = await load({ props: [{ ...FEED.props[0], glb_url: '' }], stats: FEED.stats });
 		const card = doc.querySelector('.ch-card');
 		expect(card.querySelector('a.ch-card-thumb')).toBeNull();
-		expect(card.querySelector('model-viewer').hasAttribute('inert')).toBe(true);
+		expect(card.querySelector('model-viewer')).toBeNull();
+		expect(card.querySelector('.ch-card-pending').textContent).toMatch(/still being written/);
 	});
 
 	// The page binds "/" to the search box. Measured on 2026-12-08: it fired in

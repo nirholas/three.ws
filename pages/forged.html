@@ -104,7 +104,9 @@
 				text-transform: capitalize; transition: border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), background var(--duration-fast) var(--ease-standard);
 			}
 			.ch-chip:hover { border-color: var(--stroke-strong); color: var(--ink); }
+			.ch-chip:active { transform: translateY(1px); }
 			.ch-chip.is-active { background: var(--accent); color: var(--on-accent, #0b0b0f); border-color: transparent; font-weight: 600; }
+			.ch-chip-n { font-family: var(--font-mono); font-size: 11px; opacity: .7; margin-left: 2px; }
 
 			.ch-grid {
 				display: grid; gap: 16px;
@@ -122,6 +124,17 @@
 				background: radial-gradient(120% 120% at 50% 20%, rgba(255,255,255,.05), rgba(0,0,0,.25));
 			}
 			.ch-card-mv { width: 100%; height: 100%; --poster-color: transparent; background: transparent; }
+			/* The rendered thumbnail: sized by width/height attributes and the square
+			   thumb box, so a card never shifts when its image arrives. */
+			.ch-card-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+			.ch-card-fail, .ch-card-pending {
+				position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+				gap: 6px; padding: 16px; text-align: center; color: var(--ink-dim); font-size: 12.5px;
+			}
+			.ch-card-fail { color: var(--ink); }
+			.ch-card-fail svg { color: #f5a524; }
+			.ch-card-fail small { color: var(--ink-dim); font-size: 11.5px; }
+			.ch-card-pending span { font-family: var(--font-mono); font-size: 11.5px; }
 			.ch-card-pill {
 				position: absolute; top: 10px; left: 10px; z-index: 2;
 				font-family: var(--font-mono); font-size: 10px; letter-spacing: .05em; text-transform: uppercase;
@@ -148,6 +161,7 @@
 			}
 			.ch-btn--primary { background: var(--accent); color: var(--on-accent, #0b0b0f); border-color: transparent; }
 			.ch-btn--primary:hover { filter: brightness(1.08); }
+			.ch-btn:active, .ch-hbtn:active { transform: translateY(1px); }
 			.ch-btn--ghost { background: var(--surface-1); color: var(--ink); }
 			.ch-btn--ghost:hover { border-color: var(--stroke-strong); background: var(--surface-2); }
 
@@ -189,10 +203,39 @@
 			.ch-hbtn--primary { background: var(--accent); color: var(--on-accent, #0b0b0f); border-color: transparent; }
 			.ch-hbtn--secondary { background: var(--surface-1); color: var(--ink); }
 			.ch-hbtn--secondary:hover { border-color: var(--stroke-strong); }
+			.ch-hbtn--primary:hover { filter: brightness(1.08); }
+
+			/* Paging footer: the next page loads on its own as the visitor nears the
+			   bottom; the button is the keyboard and no-observer path, and a failed
+			   page waits here for a retry with the cards above left in place. */
+			.fg-more { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 20px; }
+			.fg-more-skel { width: 100%; }
+			.fg-more-skel .ch-skeleton { aspect-ratio: 1 / 1.45; }
+			.fg-more-error {
+				display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px;
+				padding: 12px 16px; border: 1px solid rgba(245,165,36,.4); border-radius: var(--radius-md);
+				background: rgba(245,165,36,.07); color: var(--ink); font-size: 13.5px;
+			}
+			.fg-more-error .ch-state-detail { font-size: 12px; }
+			.fg-end {
+				display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
+				margin-top: 28px; padding: 28px 16px; border-top: 1px solid var(--stroke); color: var(--ink-dim);
+			}
+			.fg-end p { margin: 0; font-size: 14px; }
+			.fg-end strong { color: var(--ink); }
+			.fg-end-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 
 			@media (max-width: 560px) {
 				.ch-grid, .ch-skeleton-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
 				.ch-card-actions { flex-wrap: wrap; }
+				.ch-toolbar { gap: 8px; padding: 10px 0; }
+				.ch-search-wrap { flex: 1 1 100%; max-width: none; }
+				.ch-search-kbd { display: none; }
+				.ch-count { margin-left: auto; }
+				.ch-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; margin-right: calc(-1 * clamp(16px, 4vw, 40px)); }
+				.ch-chips::-webkit-scrollbar { display: none; }
+				.ch-chip { flex: none; }
+				.fg-receipt { font-size: 11px; gap: 6px; }
 			}
 		</style>
 	</head>
@@ -227,7 +270,7 @@
 			<div class="ch-toolbar" role="toolbar" aria-label="Search and sort agent-forged props">
 				<div class="ch-search-wrap">
 					<svg class="ch-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-					<input type="search" class="ch-search" placeholder="Search prompts…" aria-label="Search prompts" autocomplete="off" data-role="search" />
+					<input type="search" class="ch-search" placeholder="Search prompts…" aria-label="Search prompts" autocomplete="off" maxlength="100" data-role="search" />
 					<kbd class="ch-search-kbd" aria-hidden="true">/</kbd>
 				</div>
 				<select class="ch-sort" data-role="sort" aria-label="Sort props">
@@ -251,6 +294,28 @@
 
 			<div data-role="grid" class="ch-grid" hidden></div>
 
+			<div data-role="more" class="fg-more" hidden>
+				<div data-role="more-loading" class="ch-skeleton-grid fg-more-skel" role="status" aria-label="Loading more props" hidden>
+					<div class="ch-skeleton"></div><div class="ch-skeleton"></div><div class="ch-skeleton"></div>
+				</div>
+				<button type="button" class="ch-hbtn ch-hbtn--secondary" data-role="load-more" data-i18n="forged.load_more">Load more props</button>
+				<div data-role="more-error" class="fg-more-error" role="alert" hidden>
+					<span data-i18n="forged.couldn_t_load_more_props">Couldn't load more props.</span>
+					<!-- Written by the page script with the server's reason: no data-i18n. -->
+					<span class="ch-state-detail" data-role="more-error-msg"></span>
+					<button type="button" class="ch-hbtn ch-hbtn--secondary" data-role="more-retry" data-i18n="forged.try_again">Try again</button>
+				</div>
+			</div>
+
+			<div data-role="end" class="fg-end" hidden>
+				<!-- The count is written by the page script, so the line carries no data-i18n. -->
+				<p>That's every one of the <strong data-role="end-count"></strong>. New props land as the agents buy them.</p>
+				<div class="fg-end-actions">
+					<a href="/forge" class="ch-hbtn ch-hbtn--primary" data-i18n="forged.forge_your_own">Forge your own</a>
+					<button type="button" class="ch-hbtn ch-hbtn--secondary" data-role="to-top" data-i18n="forged.back_to_top">Back to top</button>
+				</div>
+			</div>
+
 			<div data-role="empty" class="ch-state" hidden>
 				<div class="ch-state-icon">🤖</div>
 				<h2 data-i18n="forged.the_agents_haven_t_forged_anything_yet">The agents haven't forged anything yet</h2>
@@ -265,8 +330,10 @@
 			<div data-role="empty-search" class="ch-state" hidden>
 				<div class="ch-state-icon">🔍</div>
 				<h2 data-i18n="forged.no_matches">No matches</h2>
-				<p data-i18n="forged.no_props_match_your_search">No props match your search.</p>
-				<button class="ch-hbtn ch-hbtn--secondary" data-role="clear-search" data-i18n="forged.clear_search">Clear search</button>
+				<!-- Names the search and category; written by the page script, no data-i18n. -->
+				<p class="ch-state-detail" data-role="empty-search-detail"></p>
+				<p data-i18n="forged.try_a_shorter_search">Try a shorter search, another category, or clear the filters to see every prop.</p>
+				<button type="button" class="ch-hbtn ch-hbtn--secondary" data-role="clear-search" data-i18n="forged.clear_filters">Clear filters</button>
 			</div>
 
 			<div data-role="error" class="ch-state" hidden>
@@ -277,7 +344,7 @@
 				     data-i18n key: the translation pass runs after the failed fetch and would
 				     overwrite it with the generic sentence above. -->
 				<p class="ch-state-detail" data-role="error-msg"></p>
-				<button class="ch-hbtn ch-hbtn--secondary" data-role="retry" data-i18n="forged.try_again">Try again</button>
+				<button type="button" class="ch-hbtn ch-hbtn--secondary" data-role="retry" data-i18n="forged.try_again">Try again</button>
 			</div>
 		</main>
 
