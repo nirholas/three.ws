@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T10:41:10.074Z",
+	"generated_at": "2026-12-08T10:47:01.359Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -508,7 +508,7 @@
 			"date": "2026-12-08",
 			"type": "update",
 			"title": "The Forge viewer is easier to use from the keyboard and with a screen reader",
-			"summary": "On /forge, the Reset view button now puts the keyboard on the model itself, so the arrow keys turn it straight away instead of doing nothing. Screen readers now hear the model description and the list of keys on the part of the viewer that actually takes focus, not only on its outer frame. On /forged, each card used to add a second Tab stop that did nothing; the turntable now stays out of the way, so Tab moves from one card link to the next and a click on the turntable still opens the preview.",
+			"summary": "On /forge, the Reset view button now puts the keyboard on the model itself, so the arrow keys turn it straight away instead of doing nothing. Screen readers now hear the model description and the list of keys on the part of the viewer that actually takes focus, not only on its outer frame. On /forged, each card used to add a second Tab stop that did nothing; the turntable now stays out of the way, so Tab moves from one card link to the next and a click on the turntable still opens the preview. The format menu beside Download GLB now closes as soon as you Tab away from it, instead of staying open over the button you moved to. The rigging timer is easier to read, and the name and Claim links on a walking companion are now big enough to hit reliably.",
 			"link": "/forge",
 			"tags": [
 				"fix"

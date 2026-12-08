@@ -230,6 +230,14 @@ The finished model can be inspected without a mouse. Logic:
 - **[/forged](https://three.ws/forged)** cards have one named link per
   turntable ("category: preview prompt in 3D"). The turntable itself is inert,
   so it adds no extra Tab stop and a click on it still opens the link.
+- **The format menu** (the caret beside Download GLB) opens with focus on its
+  first format. The arrow keys move through it, and Escape closes it and returns
+  focus to the caret. Tabbing to anything that is not the caret or a menu item
+  closes it, including Download GLB, which shares the split button.
+- **Checked by axe.** The e2e suite runs axe on the finished-model state, which
+  only a signed-in browser reaches, and fails on any serious or critical
+  finding. Two such findings were fixed there: the rigging timer's contrast, and
+  the 24px minimum target for the walk companion's name and Claim links.
 
 ### Saying what a model is for
 
