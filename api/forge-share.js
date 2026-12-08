@@ -25,7 +25,7 @@ import { cors, wrap } from './_lib/http.js';
 import { env } from './_lib/env.js';
 import { isUuid } from './_lib/validate.js';
 import { scriptJson, truncateChars, stripLoneSurrogates } from './_lib/safe-text.js';
-import { creationJsonLd, renderPosterUrl, renderableGlb } from './_lib/creation-jsonld.js';
+import { creationJsonLd, renderableGlb } from './_lib/creation-jsonld.js';
 import { normalizeStoredUrl } from './_lib/r2.js';
 
 const MODEL_VIEWER_CDN = 'https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js';
@@ -97,15 +97,16 @@ export default wrap(async (req, res) => {
 				{ url: row.glb_url, sizeBytes: row.size_bytes },
 			])
 		: null;
-	const poster = viewGlb ? renderPosterUrl(origin, viewGlb) : null;
 	const previewImageUrl = normalizeStoredUrl(row.preview_image_url) || null;
-	// The card image is a real 1200x630 render of the model (/api/render/glb),
-	// the same poster /m/:id uses. Without one, /api/forge-og letterboxes the
-	// square reference image (or paints a text card) into a true 1200x630
-	// raster, so the declared dimensions below are always honest.
-	const ogImage = poster || `${origin}/api/forge-og?id=${id}`;
-	// What a person sees first: the render, else the reference image.
-	const pageImage = poster || previewImageUrl;
+	// The card image is /api/forge-og: a 1200x630 render of the finished model
+	// as a JPEG of tens of KB, else the reference image letterboxed, else a text
+	// card. It never answers an error, so the declared dimensions below are
+	// always honest and the card is never blank (the raw /api/render/glb PNG it
+	// replaces was hundreds of KB and answered JSON when a render failed).
+	const ogImage = `${origin}/api/forge-og?id=${id}`;
+	// What a person sees first: that same cached card for a finished model, so
+	// the poster paints from one small image; the reference image while forging.
+	const pageImage = viewGlb ? ogImage : previewImageUrl;
 	// X player card: interactive embed when the GLB is ready, degrading to the
 	// summary_large_image tags below for crawlers (Discord, Slack) that never
 	// fetch twitter:player. X shows a player card only for an approved domain,
@@ -129,7 +130,7 @@ export default wrap(async (req, res) => {
 		description: desc,
 		glbUrl: finished ? row.glb_url : null,
 		glbSizeBytes: row.size_bytes,
-		thumbnailUrl: poster || previewImageUrl || null,
+		thumbnailUrl: pageImage || null,
 		image: ogImage,
 		creator,
 		dateCreated: row.created_at,

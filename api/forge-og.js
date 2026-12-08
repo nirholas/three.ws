@@ -3,12 +3,17 @@
  * -----------------------
  * GET /api/forge-og?id=<creation_id>      (also /api/forge/:id/og)
  *
- * The 1200x630 card a chat app unfurls for a shared Forge model, used by the
- * share page (api/forge-share.js) whenever the model itself cannot be rendered
- * by /api/render/glb (still generating, or no renderable GLB).
+ * The 1200x630 card a chat app unfurls for a shared Forge model: the share
+ * page (api/forge-share.js) points og:image, twitter:image, its poster and its
+ * JSON-LD thumbnail here, so one cached image serves the crawler and the
+ * person.
  *
  * Always a raster image at exactly 1200x630, because X, Facebook, LinkedIn and
- * Discord do not render SVG and crop anything that is not 1.91:1:
+ * Discord do not render SVG and crop anything that is not 1.91:1. A ladder,
+ * each rung taken only when the one above it cannot answer:
+ *   - a finished model: a render of the model itself (the same frame
+ *     /api/render/glb paints), as a JPEG of tens of KB rather than the
+ *     renderer's PNG of hundreds (api/_lib/forge-og-render.js);
  *   - with a reference image: that image letterboxed over a blurred, darkened
  *     cover of itself, as a JPEG (a square WebP would be cropped or dropped);
  *   - without one, or when it cannot be fetched or decoded: a PNG text card
@@ -16,7 +21,9 @@
  *   - a missing, private or malformed id: one generic PNG card, 404, identical
  *     in every case so a private model's id leaks nothing.
  * If rasterizing itself fails, the request is redirected to the static Forge
- * card (/og/forge-og.png), so a crawler is never handed an error image.
+ * card (/og/forge-og.png), so a crawler is never handed an error image. Only
+ * the render of a finished model is cached for a day: anything painted while
+ * the model is unfinished, or because a better rung failed, lives 5 minutes.
  *
  * No client-key auth: if a creator has the ID they've chosen to share it.
  * UUIDs are unguessable by construction. A private model (which is what a
@@ -31,14 +38,17 @@ import { isUuid } from './_lib/validate.js';
 import { normalizeStoredUrl } from './_lib/r2.js';
 import { fetchUpstreamPublic } from './_lib/upstream-fetch.js';
 import { stripLoneSurrogates } from './_lib/safe-text.js';
+import { clientIp } from './_lib/rate-limit.js';
+import { renderableGlb } from './_lib/creation-jsonld.js';
+import { renderModelCard } from './_lib/forge-og-render.js';
 
 const W = 1200;
 const H = 630;
 
-// A finished model's reference image does not change.
+// A finished model's card does not change.
 const CACHE_CARD = 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800';
-// A fallback painted because the image could not be fetched may be replaced by
-// the real one in a minute; never pin it for a day.
+// A fallback painted because a better rung failed, or for a model still being
+// forged, may be replaced by the real card in a minute; never pin it for a day.
 const CACHE_TRANSIENT = 'public, max-age=300, s-maxage=300';
 // A dead id may come alive (a model made public again).
 const CACHE_MISSING = 'public, max-age=60, s-maxage=60';
@@ -66,7 +76,8 @@ export default wrap(async (req, res) => {
 	let row;
 	try {
 		[row] = await sql`
-			SELECT id, prompt, preview_image_url
+			SELECT id, prompt, preview_image_url, status,
+			       glb_url, web_glb_url, web_size_bytes, size_bytes
 			FROM forge_creations
 			WHERE id = ${id}
 			  AND (visibility IS NULL OR visibility IN ('public', 'unlisted'))
@@ -82,24 +93,44 @@ export default wrap(async (req, res) => {
 	if (!row) return sendTextCard(res, origin, 404, CACHE_MISSING, GENERIC);
 
 	const card = { prompt: row.prompt || 'Forged creation', kicker: '3D model forged on three.ws' };
+
+	// The same choice as the share page's viewer: the light web GLB, else the
+	// original, skipping one the renderer would refuse for its size.
+	const glbUrl = row.status === 'done' && row.glb_url
+		? renderableGlb([
+				{ url: normalizeStoredUrl(row.web_glb_url) || null, sizeBytes: row.web_size_bytes },
+				{ url: normalizeStoredUrl(row.glb_url) || null, sizeBytes: row.size_bytes },
+			])
+		: null;
+	if (glbUrl) {
+		const jpeg = await renderModelCard({ glbUrl, ip: clientIp(req) });
+		if (jpeg) return sendImage(res, 'image/jpeg', CACHE_CARD, jpeg);
+	}
+	// Below the render, nothing is final for a model that has one coming or one
+	// that just failed to paint.
+	const settled = row.status === 'done' && !glbUrl ? CACHE_CARD : CACHE_TRANSIENT;
+
 	const previewUrl = normalizeStoredUrl(row.preview_image_url) || null;
-	if (!previewUrl) return sendTextCard(res, origin, 200, CACHE_CARD, card);
+	if (!previewUrl) return sendTextCard(res, origin, 200, settled, card);
 
 	const bytes = await fetchPreview(previewUrl);
 	if (bytes) {
 		try {
-			const jpeg = await letterbox(bytes);
-			res.statusCode = 200;
-			res.setHeader('content-type', 'image/jpeg');
-			res.setHeader('cache-control', CACHE_CARD);
-			res.end(jpeg);
-			return;
+			return sendImage(res, 'image/jpeg', settled, await letterbox(bytes));
 		} catch (err) {
 			console.warn('[forge-og] reference image did not decode:', String(err?.message || err).slice(0, 160));
 		}
 	}
 	return sendTextCard(res, origin, 200, CACHE_TRANSIENT, card);
 });
+
+function sendImage(res, type, cacheControl, bytes) {
+	res.statusCode = 200;
+	res.setHeader('content-type', type);
+	res.setHeader('content-length', String(bytes.length));
+	res.setHeader('cache-control', cacheControl);
+	res.end(bytes);
+}
 
 /** The reference image's bytes, or null when it is unreachable, not an image, or too large. */
 async function fetchPreview(url) {

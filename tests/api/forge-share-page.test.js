@@ -12,6 +12,12 @@
 //     ship a lone surrogate into the title and every preview tag;
 //   - a model with no renderable GLB used its square reference image as
 //     og:image while declaring it 1200x630, so cards cropped it.
+//
+// Second pass, 2026-12-08: a finished model's og:image, poster and JSON-LD
+// thumbnail pointed straight at /api/render/glb, a 129 to 330 KB PNG that took
+// 2 to 5.4 s cold and answered JSON (no image at all) whenever the render
+// failed. They now point at /api/forge-og, which serves that render as a small
+// JPEG and falls back to the reference image or a text card, never an error.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const sqlMock = vi.fn(async () => []);
@@ -134,7 +140,7 @@ describe('a shared model opens as its own fast page', () => {
 		const res = await get(ID);
 		expect(res.statusCode).toBe(200);
 		expect(res.body).not.toContain('location.replace');
-		const poster = `https://three.ws/api/render/glb?glbUrl=${encodeURIComponent(WEB_GLB)}&amp;width=1200&amp;height=630`;
+		const poster = `https://three.ws/api/forge-og?id=${ID}`;
 		// The poster is a plain <img> in the HTML, so it paints before any script.
 		expect(res.body).toMatch(new RegExp(`<img class="share-poster"[^>]*src="${poster.replace(/[.?*+^$()|[\]\\]/g, '\\$&')}"`));
 		expect(res.body).toContain(`<model-viewer`);
@@ -196,6 +202,21 @@ describe('the preview a chat app unfurls', () => {
 		expect(meta(h, 'property', 'og:image:width')).toBe('1200');
 		expect(meta(h, 'property', 'og:image:height')).toBe('630');
 		expect(meta(h, 'name', 'twitter:image')).toBe(`https://three.ws/api/forge-og?id=${ID}`);
+	});
+
+	it('points a finished model at the card endpoint, which never answers an error, not at the raw renderer', async () => {
+		sqlMock.mockResolvedValueOnce([row()]);
+		const res = await get(ID);
+		const h = head(res.body);
+		const card = `https://three.ws/api/forge-og?id=${ID}`;
+		expect(meta(h, 'property', 'og:image')).toBe(card);
+		expect(meta(h, 'name', 'twitter:image')).toBe(card);
+		expect(meta(h, 'property', 'fc:frame:image')).toBe(card);
+		expect(res.body).not.toContain('/api/render/glb');
+		const ld = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(res.body)[1]);
+		const node = Array.isArray(ld['@graph']) ? ld['@graph'].find((n) => n['@type'] === '3DModel') : ld;
+		expect(node.thumbnailUrl).toBe(card);
+		expect(node.image).toBe(card);
 	});
 
 	it('is specific to the model: title, description, canonical and card type', async () => {

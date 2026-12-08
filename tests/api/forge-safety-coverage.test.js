@@ -42,6 +42,17 @@ vi.mock('../../api/_lib/upstream-fetch.js', async (importActual) => {
 		},
 	};
 });
+// The card's first rung renders the model's GLB in a headless browser. The
+// seeded GLB URL is synthetic, so the renderer is the boundary here: it is
+// called (and recorded) and refuses, and the card takes its next rung, the
+// reference image, exactly as it does in production when a render fails.
+const glbRender = vi.hoisted(() => ({ calls: [] }));
+vi.mock('../../api/_lib/render-glb.js', () => ({
+	renderGlbToPng: async ({ glbUrl }) => {
+		glbRender.calls.push(String(glbUrl));
+		throw Object.assign(new Error('glb fetch failed: upstream returned 404'), { status: 400 });
+	},
+}));
 vi.mock('../../api/_lib/r2.js', async (importActual) => {
 	const actual = await importActual();
 	const refuse = () => {
@@ -180,10 +191,12 @@ describe('the social preview image honours visibility', () => {
 	it('paints the preview of a public or unlisted model into the card instead of redirecting to it', async () => {
 		for (const visibility of ['public', 'unlisted']) {
 			previewFetch.calls.length = 0;
+			glbRender.calls.length = 0;
 			const out = await og(await seed({ visibility, safety_status: 'clear' }));
 			expect(out.status).toBe(200);
 			expect(out.headers.location).toBeUndefined();
 			expect(out.headers['content-type']).toBe('image/jpeg');
+			expect(glbRender.calls).toEqual(['https://x.test/m.glb']);
 			expect(previewFetch.calls).toEqual(['https://x.test/p.png']);
 		}
 	});
@@ -193,10 +206,12 @@ describe('the social preview image honours visibility', () => {
 		const blocked = await seed({ visibility: 'private', safety_status: 'blocked', prompt: 'withheld flagged thing' });
 		for (const [id, word] of [[priv, 'secret'], [blocked, 'withheld']]) {
 			previewFetch.calls.length = 0;
+			glbRender.calls.length = 0;
 			const out = await og(id);
 			expect(out.status).toBe(404);
 			expect(out.headers.location).toBeUndefined();
 			expect(previewFetch.calls).toEqual([]);
+			expect(glbRender.calls).toEqual([]);
 			expect(out.text).not.toContain(word);
 		}
 	});

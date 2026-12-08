@@ -685,8 +685,9 @@ describe('forge-share', () => {
 		const res = await call(share, { url: `/api/forge-share?id=${UUID}` });
 		expect(res.statusCode).toBe(200);
 		expect(res.headers['content-type']).toContain('text/html');
-		// The card is a 1200x630 render of the model, not the square reference image.
-		expect(res.body).toContain(`property="og:image" content="https://three.ws/api/render/glb?glbUrl=${encodeURIComponent(MESH)}`);
+		// The card is the 1200x630 card endpoint (a render of the model as a small
+		// JPEG, with fallbacks), not the square reference image or the raw renderer.
+		expect(res.body).toContain(`property="og:image" content="https://three.ws/api/forge-og?id=${UUID}"`);
 		expect(res.body).toContain('name="twitter:card" content="summary_large_image"');
 		expect(res.body).toContain('property="fc:frame" content="vNext"');
 		expect(res.body).toContain('application/json+oembed');
@@ -770,12 +771,12 @@ describe('forge-share', () => {
 		const model = ld['@graph'][0];
 		expect(model['@type']).toBe('3DModel');
 		expect(model.encoding[0]).toMatchObject({ contentUrl: MESH, encodingFormat: 'model/gltf-binary' });
-		expect(model.thumbnailUrl).toContain(`/api/render/glb?glbUrl=${encodeURIComponent(MESH)}`);
+		expect(model.thumbnailUrl).toBe(`https://three.ws/api/forge-og?id=${UUID}`);
 		expect(model.creator).toMatchObject({ url: 'https://three.ws/u/nirholas' });
 		expect(model.license).toBe('https://three.ws/legal/tos');
 		expect(model.sameAs).toBe(`https://three.ws/m/${UUID}`);
-		// No reference image, so the card is the render of the model itself.
-		expect(res.body).toContain(`name="twitter:image" content="https://three.ws/api/render/glb?glbUrl=`);
+		// No reference image: the card endpoint renders the model itself.
+		expect(res.body).toContain(`name="twitter:image" content="https://three.ws/api/forge-og?id=${UUID}"`);
 	});
 
 	it('answers a malformed or unknown id with a 404 page that leads back to Forge', async () => {
