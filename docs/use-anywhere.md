@@ -33,6 +33,13 @@ The iframe points at `https://three.ws/forge/embed`. It takes these query parame
 The studio builds this for you with the right `src`; copy it from there rather than writing it by hand.
 
 The embed never shows the site's cookie banner when it runs inside someone else's page: a framed page cannot ask for consent on the host's behalf, so analytics stay off there unless the visitor already chose on three.ws itself.
+It also leaves out the site's floating language picker, so nothing of three.ws sits over the corner of your page.
+
+### Pasting the snippets
+
+- **`<model-viewer>`.** three.ws serves models compressed with `EXT_meshopt_compression`, and model-viewer cannot open those until it is told where the decoder is. The snippet's first lines do that, pointing at `https://three.ws/vendor/meshopt_decoder.js`. Keep them above the model-viewer script tag, once per page. Without them the model never appears and the console says `setMeshoptDecoder must be called before loading compressed files`. If your page already sets `self.ModelViewerElement`, the snippet adds to it instead of replacing it.
+- **A strict Content Security Policy.** The iframe needs only `frame-src https://three.ws/;` and runs no script on your page (checked under `default-src 'self'; frame-src https://three.ws/;`). A policy without `style-src 'unsafe-inline'` also blocks the snippet's `style="..."` attributes, so the frame keeps a default border; move those few rules into your own stylesheet in that case. The `<model-viewer>` and `<agent-3d>` snippets run scripts on your page, so they need `script-src` for their CDN (`https://cdn.jsdelivr.net` and `https://three.ws` for model-viewer and its decoder, `https://three.ws` for agent-3d) plus `connect-src https://three.ws` for the model and lighting files; the model-viewer decoder lines are an inline script, so allow them by hash or put them in a file of your own. On a locked-down site the iframe is the simplest choice.
+- **Transparent background.** Pick **Transparent** and your page shows through behind the model in all three viewer snippets; the iframe is told to be clear as well.
 
 ## Social
 

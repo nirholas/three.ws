@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-08T09:20:20.390Z",
+	"generated_at": "2026-12-08T09:35:04.428Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5026,
+	"total": 5027,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -335,6 +335,16 @@
 			"link": "/forge/kit",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Shared Forge models unfurl with a small, reliable preview, and pasted embeds just work",
+			"summary": "A shared Forge model link now unfurls as a compact render of the model that loads fast and stays small enough for WhatsApp, and when a render is not possible it falls back to the reference image or a designed card instead of a broken image. The copied model-viewer snippet now opens three.ws's compressed models on any site, where before it showed an empty box, and the iframe embed no longer shows the site's language picker over your page.",
+			"link": "/forge",
+			"tags": [
+				"fix"
 			]
 		},
 		{
@@ -1549,16 +1559,6 @@
 			"title": "Home Configurator: Walk the House, Pick Options, See the Price",
 			"summary": "Open a builder's floor plan as a furnished 3D house. Walk every room, switch finishes, ceiling height, roof and facade, watch the price and rules update, view it in AR and send the configuration to the builder.",
 			"link": "/homes",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "launch",
-			"title": "Live Industrial Twin: MQTT and OPC UA Tags Bound to 3D Geometry",
-			"summary": "How /twin/:id binds MQTT, Sparkplug B and OPC UA tags to meshes with colour, motion, readouts and alarm outlines, keeps history, imports asset shells, and sends setpoint changes through an approvals inbox instead of writing to the plant.",
-			"link": "/docs/industrial-twin",
 			"tags": [
 				"launch"
 			]

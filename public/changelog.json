@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T09:20:20.145Z",
+	"generated_at": "2026-12-08T09:35:04.254Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -332,6 +332,16 @@
 			"link": "/forge/kit",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Shared Forge models unfurl with a small, reliable preview, and pasted embeds just work",
+			"summary": "A shared Forge model link now unfurls as a compact render of the model that loads fast and stays small enough for WhatsApp, and when a render is not possible it falls back to the reference image or a designed card instead of a broken image. The copied model-viewer snippet now opens three.ws's compressed models on any site, where before it showed an empty box, and the iframe embed no longer shows the site's language picker over your page.",
+			"link": "/forge",
+			"tags": [
+				"fix"
 			]
 		},
 		{
