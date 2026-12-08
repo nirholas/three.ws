@@ -172,8 +172,11 @@ async function everyoneChecksIn(users) {
 const waiting = (from, to) => Array.from({ length: to - from }, (_, i) => `u${from + i}`);
 
 describe('POST /api/forge with twenty people and a saturated image rung', () => {
-	// Taken once the first refusal has landed, so it is never earlier than the
-	// moment the provider's stated wait started.
+	// Every arrival and check-in runs on an injected clock, one millisecond apart.
+	// Two arrivals in the same millisecond have no arrival order (the line breaks
+	// that tie by identity, in memory and in Redis alike, so "u10" sorts ahead of
+	// "u9"), and on the real clock a fast run put neighbours in the same tick and
+	// failed the order assertions at random. People do not arrive in one tick.
 	let T0 = 0;
 	const at = (ms) => vi.spyOn(Date, 'now').mockReturnValue(T0 + ms);
 
@@ -181,8 +184,9 @@ describe('POST /api/forge with twenty people and a saturated image rung', () => 
 		state.refImpl = async () => {
 			throw refusal();
 		};
-		const res = await submit('u0', 0);
 		T0 = Date.now();
+		at(0);
+		const res = await submit('u0', 0);
 		expect(res.statusCode).toBe(429);
 		expect(res.body).toMatchObject({ error: 'forge_queued', queued: true, position: 1, eta_seconds: 45 });
 		expect(res.body.message).not.toMatch(/limit/i);
@@ -192,7 +196,10 @@ describe('POST /api/forge with twenty people and a saturated image rung', () => 
 	it('queues the next nineteen in order without touching the rung or their allowance', async () => {
 		const before = state.paidLimiterCalls + state.freeLimiterCalls;
 		const out = [];
-		for (let i = 1; i < 20; i++) out.push(await submit(`u${i}`, i));
+		for (let i = 1; i < 20; i++) {
+			at(i);
+			out.push(await submit(`u${i}`, i));
+		}
 		expect(out.map((r) => r.statusCode)).toEqual(Array(19).fill(429));
 		expect(out.map((r) => r.body.position)).toEqual(Array.from({ length: 19 }, (_, i) => i + 2));
 		expect(out.every((r) => r.body.error === 'forge_queued' && !/limit/i.test(r.body.message))).toBe(true);
@@ -203,6 +210,7 @@ describe('POST /api/forge with twenty people and a saturated image rung', () => 
 	});
 
 	it('says full past the defined depth, with when to come back', async () => {
+		at(20);
 		const res = await submit('u20', 20);
 		expect(res.statusCode).toBe(503);
 		expect(res.body.error).toBe('forge_full');
@@ -210,12 +218,15 @@ describe('POST /api/forge with twenty people and a saturated image rung', () => 
 	});
 
 	it('keeps one place per person however often they press Generate', async () => {
+		at(21);
 		const a = await submit('u5', 105);
+		at(22);
 		const b = await submit('u5', 205);
 		expect([a.body.position, b.body.position]).toEqual([6, 6]);
 	});
 
 	it('tells a person checking in where they are', async () => {
+		at(23);
 		const res = await checkIn('u3');
 		expect(res.statusCode).toBe(200);
 		expect(res.body).toMatchObject({ in_line: true, your_turn: false, position: 4 });
@@ -224,6 +235,7 @@ describe('POST /api/forge with twenty people and a saturated image rung', () => 
 
 	it('makes a background seed job yield while people wait', async () => {
 		const calls = state.refCalls;
+		at(24);
 		const res = await submit(null, 99, { headers: { 'x-forge-seed': 'test-cron-secret' } });
 		expect(res.statusCode).toBe(503);
 		expect(res.body.error).toBe('forge_yielding');
