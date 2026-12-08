@@ -22,7 +22,7 @@ Proven live with the key on 2026-11-27: a direct xAI call with the old catalog r
 Run 451, 454, 456, 457 and 458 at once; each is independent. Run 452 last, because it assembles the thread from their results.
 
 - [451](../../awaiting-owner/451-grok-fix-01-deploy-and-prove-live.md) Deploy `main` and prove the connector live through xAI. Running it is the deploy approval.
-- [454](../../incomplete/454-grok-fix-04-tool-schema-portability.md) One schema-portability gate across every MCP server.
+- [454](../../awaiting-owner/454-grok-fix-04-tool-schema-portability.md) One schema-portability gate across every MCP server.
 - [456](../../awaiting-owner/456-grok-fix-06-llm-eval-grok-columns.md) Run the Grok 4.7 columns of the LLM eval.
 - [457](../../incomplete/457-grok-fix-07-ref-image-eval-grok-column.md) Run the Grok Imagine column of the reference-image eval.
 - [458](../../archive/458-grok-fix-08-examples-and-grok-build-live.md) Make all six Grok examples and a Grok Build model turn pass live, against a tunnel to a local server if production is not fixed yet.
