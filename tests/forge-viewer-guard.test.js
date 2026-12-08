@@ -13,6 +13,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { JSDOM } from 'jsdom';
 import {
 	parseGlbHead,
+	codecFor,
 	classifyViewerFailure,
 	failureCopy,
 	attachViewerGuard,
@@ -136,6 +137,18 @@ describe('failureCopy', () => {
 
 	it('names the decoder that could not run', () => {
 		expect(failureCopy('decoder', { codec: 'KTX2 (Basis Universal)', hasDownload: true }).body).toContain('KTX2');
+	});
+
+	// Measured 2026-12-08: a meshopt + KTX2 model (three.js facecap) whose KTX2
+	// transcoder died under the CSP was blamed on "the meshopt decoder", the one
+	// that had run fine, because only the first required codec was named.
+	it('names every decoder a model needs, not just the first', () => {
+		const head = { kind: 'glb', extensionsRequired: ['EXT_meshopt_compression', 'KHR_texture_basisu'] };
+		expect(codecFor(head)).toBe('meshopt + KTX2 (Basis Universal)');
+		// The two meshopt extension names are one decoder.
+		expect(codecFor({ kind: 'glb', extensionsRequired: ['EXT_meshopt_compression', 'KHR_meshopt_compression'] })).toBe('meshopt');
+		expect(codecFor({ kind: 'glb', extensionsRequired: ['KHR_materials_variants'] })).toBe('');
+		expect(failureCopy('decoder', { codec: codecFor(head), hasDownload: true }).body).toContain('meshopt + KTX2');
 	});
 
 	it('does not offer a retry that cannot help on a device without WebGL', () => {

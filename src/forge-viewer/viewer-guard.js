@@ -72,10 +72,15 @@ export function parseGlbHead(input) {
 	return { kind: 'other' };
 }
 
-/** The decoder a parsed head needs, by the name a reader knows it, or ''. */
+/**
+ * Every decoder a parsed head needs, by the name a reader knows it, or ''.
+ * All of them, so a model that needs meshopt and KTX2 is not blamed on the one
+ * that ran fine when the other is the one that died.
+ */
 export function codecFor(head) {
-	for (const ext of head?.extensionsRequired || []) if (CODECS[ext]) return CODECS[ext];
-	return '';
+	const names = [];
+	for (const ext of head?.extensionsRequired || []) if (CODECS[ext] && !names.includes(CODECS[ext])) names.push(CODECS[ext]);
+	return names.join(' + ');
 }
 
 /**
