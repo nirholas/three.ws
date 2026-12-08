@@ -263,6 +263,12 @@ These keys regenerate automatically within seconds to minutes.
 | `rl:*` | Rate-limit windows; rebuild on next request |
 | `x402:rl:*` | Subscription rate-limit sorted sets; rebuild on next call |
 | `forge-smoke:last` | Last cron result; regenerated on next run (≤24h) |
+| `forge-smoke:runs` | Smoke run history (last 60 runs, 90-day TTL); losing it only empties `/api/ops/forge-smoke` until the next run |
+| `forge-smoke:lock` | Overlap lock (360s TTL) |
+| `forge-smoke:inflight:<slot>` | Crash marker for a run in progress (`text`, `rotate`); cleared when the run finishes |
+| `forge-smoke:wait:<leg>` | A provider's stated wait, so a re-run inside it records skipped |
+| `forge-smoke:subject` | The morning model the evening leg works on (36h TTL) |
+| `forge-smoke:edit-outputs` | Editing-leg outputs still to delete |
 | `uptime:snapshots` | Rolling 24h probe data; regenerated on next uptime cron |
 | `uptime:daily` | 90-day aggregate; rebuilds incrementally from new probes |
 | `usage:buffer` | Usage-event RPUSH buffer; flushed to DB by cron, then DEL'd |
