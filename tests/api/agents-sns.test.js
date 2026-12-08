@@ -33,8 +33,16 @@ vi.mock('../../api/_lib/db.js', () => ({
 	sql: vi.fn(async (strings, ...vals) => {
 		const q = (typeof strings === 'string' ? strings : strings.join('?')).toLowerCase();
 		if (/update agent_identities/.test(q)) {
-			sqlState.writes.push(JSON.parse(vals[0]));
-			return [];
+			// api/_lib/agent-meta.js patches meta key-wise in one UPDATE:
+			//   meta = (meta - $dropped::text[]) || $set::jsonb
+			// Apply the same merge to the stored row and record the resulting meta,
+			// so a write asserts what the agent's meta looks like afterwards.
+			const [dropped, set] = vals;
+			const next = { ...(sqlState.agent?.meta || {}), ...JSON.parse(set) };
+			for (const key of dropped) if (!(key in JSON.parse(set))) delete next[key];
+			sqlState.writes.push(next);
+			sqlState.agent = { ...sqlState.agent, meta: next };
+			return [{ meta: next }];
 		}
 		if (/from user_wallets/.test(q)) return sqlState.linked;
 		if (/from agent_identities/.test(q)) return sqlState.agent ? [sqlState.agent] : [];

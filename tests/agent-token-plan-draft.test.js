@@ -36,6 +36,8 @@ vi.mock('../api/_lib/feed.js', () => ({ publishFeedEvent: vi.fn(async () => {}) 
 
 const { deriveDraftPlan, ensureDraftPlan } = await import('../api/_lib/agent-token-plan.js');
 const { createAgentIdentity } = await import('../api/_lib/agent-create.js');
+const { resetCustodyPolicyCache } = await import('../api/_lib/custody-policy.js');
+const walletMod = await import('../api/_lib/agent-wallet.js');
 const { planReadiness } = await import('../api/_lib/agent-token-plan.js');
 
 const AGENT_ID = '11111111-1111-4111-8111-111111111111';
@@ -45,7 +47,15 @@ beforeEach(() => {
 	sqlCalls.length = 0;
 	sqlQueue.length = 0;
 	walletCalls.length = 0;
+	resetCustodyPolicyCache();
+	vi.clearAllMocks();
 });
+
+// createAgentIdentity asks the custody policy (api/_lib/custody-policy.js) for the
+// owner's account age before it mints a key. Platform-held wallets exist only for
+// accounts opened before the 2026-12-02 cutoff.
+const LEGACY_OWNER = [{ created_at: '2026-01-01T00:00:00.000Z' }];
+const NEW_OWNER = [{ created_at: '2026-12-02T00:00:01.000Z' }];
 
 describe('deriveDraftPlan', () => {
 	it('takes the coin name from the agent and a ticker from its first word', () => {
@@ -113,6 +123,7 @@ describe('ensureDraftPlan', () => {
 
 describe('createAgentIdentity', () => {
 	it('drafts a plan for the new agent and provisions the Solana wallet when minting failed', async () => {
+		sqlQueue.push(LEGACY_OWNER); // custody policy: owner's account age
 		// insert agent_identities
 		sqlQueue.push([{ id: AGENT_ID, user_id: USER_ID, name: 'Ada Ledger', description: 'Keeps the books.', meta: {}, avatar_id: null }]);
 		const res = await createAgentIdentity({ userId: USER_ID, name: 'Ada Ledger', description: 'Keeps the books.' });
@@ -123,8 +134,22 @@ describe('createAgentIdentity', () => {
 	});
 
 	it('does not re-provision a wallet the agent already has', async () => {
+		sqlQueue.push(LEGACY_OWNER); // custody policy: owner's account age
 		sqlQueue.push([{ id: AGENT_ID, user_id: USER_ID, name: 'Ada', meta: { solana_address: 'SoLwallet1111111111111111111111111111111111' }, avatar_id: null }]);
 		await createAgentIdentity({ userId: USER_ID, name: 'Ada' });
 		expect(walletCalls).toEqual([]);
+	});
+
+	it('creates a new account agent walletless: no key is minted and the insert carries no wallet', async () => {
+		sqlQueue.push(NEW_OWNER); // custody policy: owner's account age
+		sqlQueue.push([{ id: AGENT_ID, user_id: USER_ID, name: 'Ada', meta: {}, avatar_id: null }]);
+		const res = await createAgentIdentity({ userId: USER_ID, name: 'Ada' });
+		expect(res.agent.id).toBe(AGENT_ID);
+		expect(walletMod.generateAgentWallet).not.toHaveBeenCalled();
+		expect(walletMod.generateSolanaAgentWallet).not.toHaveBeenCalled();
+		const insert = sqlCalls.find((c) => /insert into agent_identities/i.test(c.text));
+		expect(insert.values).toContain(null); // wallet_address
+		const metaParam = insert.values.find((v) => typeof v === 'string' && v.startsWith('{'));
+		expect(metaParam).not.toMatch(/encrypted_/);
 	});
 });

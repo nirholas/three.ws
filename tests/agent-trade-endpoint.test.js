@@ -525,8 +525,11 @@ describe('PUT /api/agents/:id/trade/limits: input validation', () => {
 	}
 
 	function savedLimits() {
-		const write = sqlState.calls.filter((c) => /update agent_identities set meta/.test(c.q)).pop();
-		return write ? JSON.parse(write.values[0]).trade_limits : null;
+		// api/_lib/agent-meta.js writes only the changed keys:
+		//   meta = (meta - $dropped::text[]) || $set::jsonb
+		// so the second bound value is the patch holding trade_limits.
+		const write = sqlState.calls.filter((c) => /update agent_identities\s+set meta/.test(c.q)).pop();
+		return write ? JSON.parse(write.values[1]).trade_limits : null;
 	}
 
 	it('rejects a negative cap instead of silently clearing it', async () => {

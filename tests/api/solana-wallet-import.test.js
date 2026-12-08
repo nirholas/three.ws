@@ -66,6 +66,13 @@ vi.mock('../../api/_lib/agent-wallet.js', () => ({
 }));
 
 const { default: handler } = await import('../../api/agents/solana-wallet.js');
+const { resetCustodyPolicyCache } = await import('../../api/_lib/custody-policy.js');
+
+// Importing a key stores it platform-held, so the handler asks the custody policy
+// (api/_lib/custody-policy.js) for the owner's account age right after loading
+// the agent. Only accounts opened before the 2026-12-02 cutoff may import.
+const LEGACY_OWNER = [{ user_id: 'u1', created_at: '2026-01-01T00:00:00.000Z' }];
+const NEW_OWNER = [{ user_id: 'u1', created_at: '2026-12-02T00:00:01.000Z' }];
 
 // ── Helpers ──────────────────────────────────────────────────────────────
 function makeReq({ method = 'POST', body = null } = {}) {
@@ -93,6 +100,7 @@ beforeEach(() => {
 	authState.session = null;
 	sqlState.queue = [];
 	sqlState.calls = [];
+	resetCustodyPolicyCache();
 });
 
 describe('POST /api/agents/:id/solana — import vanity wallet', () => {
@@ -113,6 +121,7 @@ describe('POST /api/agents/:id/solana — import vanity wallet', () => {
 	it('rejects malformed secret_key', async () => {
 		authState.session = { id: 'u1' };
 		sqlState.queue.push([{ id: 'agent-1', user_id: 'u1', meta: {} }]);
+		sqlState.queue.push(LEGACY_OWNER); // custody policy: owner's account age
 		const { status, body } = await invoke({ body: { secret_key: [1, 2, 3] } });
 		expect(status).toBe(400);
 		expect(body.error_description).toMatch(/64-byte/);
@@ -121,6 +130,7 @@ describe('POST /api/agents/:id/solana — import vanity wallet', () => {
 	it('rejects vanity_prefix that does not match keypair', async () => {
 		authState.session = { id: 'u1' };
 		sqlState.queue.push([{ id: 'agent-1', user_id: 'u1', meta: {} }]);
+		sqlState.queue.push(LEGACY_OWNER); // custody policy: owner's account age
 		const kp = Keypair.generate();
 		// pick a prefix that almost certainly isn't a real prefix of the address
 		const claimedPrefix = kp.publicKey.toBase58().startsWith('Z') ? 'AAAA' : 'ZZZZ';
@@ -134,6 +144,7 @@ describe('POST /api/agents/:id/solana — import vanity wallet', () => {
 	it('imports a valid keypair successfully', async () => {
 		authState.session = { id: 'u1' };
 		sqlState.queue.push([{ id: 'agent-1', user_id: 'u1', meta: {} }]);
+		sqlState.queue.push(LEGACY_OWNER); // custody policy: owner's account age
 		sqlState.queue.push([]); // UPDATE result (empty)
 		const kp = Keypair.generate();
 		const realPrefix = kp.publicKey.toBase58().slice(0, 1); // first char is always valid
@@ -149,12 +160,26 @@ describe('POST /api/agents/:id/solana — import vanity wallet', () => {
 	it('rejects import when agent already has a wallet', async () => {
 		authState.session = { id: 'u1' };
 		sqlState.queue.push([{ id: 'agent-1', user_id: 'u1', meta: { solana_address: 'ExistingAddr111' } }]);
+		sqlState.queue.push(LEGACY_OWNER); // custody policy: owner's account age
 		const kp = Keypair.generate();
 		const { status, body } = await invoke({
 			body: { secret_key: Array.from(kp.secretKey) },
 		});
 		expect(status).toBe(409);
 		expect(body.error).toBe('conflict');
+	});
+});
+
+describe('POST /api/agents/:id/solana - custody cutoff', () => {
+	it('refuses an import for an account opened after the cutoff (451) and stores nothing', async () => {
+		authState.session = { id: 'u1' };
+		sqlState.queue.push([{ id: 'agent-1', user_id: 'u1', meta: {} }]);
+		sqlState.queue.push(NEW_OWNER);
+		const kp = Keypair.generate();
+		const { status, body } = await invoke({ body: { secret_key: Array.from(kp.secretKey) } });
+		expect(status).toBe(451);
+		expect(body.error).toBe('product_closed');
+		expect(sqlState.calls.some((c) => /update agent_identities/i.test(c.query))).toBe(false);
 	});
 });
 

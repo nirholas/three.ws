@@ -58,6 +58,14 @@ vi.mock('../../api/_lib/agent-wallet.js', () => ({
 
 // Import the handler AFTER mocks are declared.
 const { default: handler } = await import('../../api/agents.js');
+const { resetCustodyPolicyCache } = await import('../../api/_lib/custody-policy.js');
+const walletMod = await import('../../api/_lib/agent-wallet.js');
+
+// Before minting a key, agent creation asks the custody policy
+// (api/_lib/custody-policy.js) for the owner's account age. Platform-held wallets
+// exist only for accounts opened before the 2026-12-02 cutoff.
+const LEGACY_OWNER = [{ created_at: '2026-01-01T00:00:00.000Z' }];
+const NEW_OWNER = [{ created_at: '2026-12-02T00:00:01.000Z' }];
 
 // ── Test helpers ──────────────────────────────────────────────────────────
 
@@ -105,6 +113,9 @@ beforeEach(() => {
 	authState.bearer = null;
 	sqlState.queue = [];
 	sqlState.calls = [];
+	resetCustodyPolicyCache();
+	walletMod.generateAgentWallet.mockClear();
+	walletMod.generateSolanaAgentWallet.mockClear();
 });
 
 // ── Tests ─────────────────────────────────────────────────────────────────
@@ -252,8 +263,9 @@ describe('GET /api/agents/me — identity bootstrap', () => {
 
 	it('auto-creates a default agent when none exists', async () => {
 		authState.session = { id: 'user-4' };
-		// First SELECT → empty; INSERT → empty; Re-SELECT → the new row.
+		// First SELECT → empty; custody check → legacy owner; INSERT → empty; Re-SELECT → the new row.
 		sqlState.queue.push([]); // first lookup
+		sqlState.queue.push(LEGACY_OWNER); // custody policy: owner's account age
 		sqlState.queue.push([]); // insert result
 		sqlState.queue.push([
 			{
@@ -271,8 +283,28 @@ describe('GET /api/agents/me — identity bootstrap', () => {
 		expect(status).toBe(200);
 		expect(body.agent.id).toBe('agent-4');
 		expect(body.agent.wallet_address).toBe('0xabc0000000000000000000000000000000000001');
-		// Three sql calls: select, insert, select
-		expect(sqlState.calls).toHaveLength(3);
+		// Four sql calls: select, custody check, insert, select
+		expect(sqlState.calls).toHaveLength(4);
+		expect(walletMod.generateAgentWallet).toHaveBeenCalledTimes(1);
+	});
+
+	it('auto-creates a walletless default agent for an account opened after the custody cutoff', async () => {
+		authState.session = { id: 'user-4b' };
+		sqlState.queue.push([]); // first lookup
+		sqlState.queue.push(NEW_OWNER); // custody policy: owner's account age
+		sqlState.queue.push([]); // insert result
+		sqlState.queue.push([
+			{ id: 'agent-4b', user_id: 'user-4b', name: 'Agent', skills: ['greet'], meta: {}, wallet_address: null, created_at: '2026-12-03T00:00:00Z' },
+		]);
+
+		const { status, body } = await invoke({ method: 'GET', url: '/api/agents/me' });
+		expect(status).toBe(200);
+		expect(body.agent.id).toBe('agent-4b');
+		expect(walletMod.generateAgentWallet).not.toHaveBeenCalled();
+		expect(walletMod.generateSolanaAgentWallet).not.toHaveBeenCalled();
+		const insert = sqlState.calls.find((c) => /INSERT INTO agent_identities/i.test(c.query));
+		expect(insert.values).toContain(null); // wallet_address
+		expect(insert.values.find((v) => typeof v === 'string' && v.startsWith('{'))).toBe('{}');
 	});
 
 	it('returns { agent: null, warning } when the agents table is missing', async () => {
@@ -315,6 +347,7 @@ describe('POST /api/agents — create', () => {
 
 	it('creates and returns a new agent on happy path', async () => {
 		authState.session = { id: 'user-7' };
+		sqlState.queue.push(LEGACY_OWNER); // custody policy: owner's account age
 		sqlState.queue.push([
 			{
 				id: 'agent-7',

@@ -90,6 +90,13 @@ const MIGRATION = readFileSync(
 	'utf8',
 );
 
+// The purge queues the processor erasure in the same transaction as the delete
+// and refuses to run without this table (api/_lib/account-purge.js purgeOne).
+const PROCESSOR_QUEUE_MIGRATION = readFileSync(
+	new URL('../../api/_lib/migrations/20261128190000_processor_erasure_requests.sql', import.meta.url),
+	'utf8',
+);
+
 const SCHEMA = `
 create table users (
 	id uuid primary key default gen_random_uuid(),
@@ -231,6 +238,7 @@ beforeEach(async () => {
 	dbState.pg = new PGlite();
 	await dbState.pg.exec(SCHEMA);
 	await dbState.pg.exec(MIGRATION);
+	await dbState.pg.exec(PROCESSOR_QUEUE_MIGRATION);
 	sessionState.created = [];
 });
 

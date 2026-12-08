@@ -37,13 +37,23 @@ vi.mock('../../api/_lib/env.js', () => ({
 }));
 
 const { provisionAgentWallets } = await import('../../api/_lib/agent-wallet.js');
+const { resetCustodyPolicyCache } = await import('../../api/_lib/custody-policy.js');
+const { ProductClosedError } = await import('../../api/_lib/closed-products.js');
 
-// Queue the four DB responses one provisionAgentWallets() call makes:
-// EVM SELECT, EVM UPDATE, Solana SELECT, Solana UPDATE.
-function queueProvision(agentId) {
+// Platform-held wallets are only minted for accounts opened before the
+// 2026-12-02 custody cutoff (api/_lib/custody-policy.js), so the forker below is
+// a legacy account. The policy reads the owner's created_at before each mint.
+const LEGACY_OWNER = [{ user_id: 'forker', created_at: '2026-01-01T00:00:00.000Z' }];
+const NEW_OWNER = [{ user_id: 'forker', created_at: '2026-12-02T00:00:01.000Z' }];
+
+// Queue the six DB responses one provisionAgentWallets() call makes:
+// EVM SELECT, custody check, EVM UPDATE, Solana SELECT, custody check, Solana UPDATE.
+function queueProvision(agentId, owner = LEGACY_OWNER) {
 	sqlState.queue.push([{ id: agentId, wallet_address: null, meta: {} }]); // EVM select
+	sqlState.queue.push(owner); // custody policy: owner's account age
 	sqlState.queue.push([{ wallet_address: 'claimed' }]); // EVM atomic claim (update ... returning)
 	sqlState.queue.push([{ id: agentId, meta: {} }]); // Solana select
+	sqlState.queue.push(owner); // custody policy: owner's account age
 	sqlState.queue.push([{ id: agentId }]); // Solana atomic claim (update ... returning)
 }
 
@@ -67,6 +77,7 @@ function persistedFor(agentId) {
 beforeEach(() => {
 	sqlState.queue = [];
 	sqlState.calls = [];
+	resetCustodyPolicyCache();
 });
 
 describe('ownership invariant · fork mints a fresh, isolated wallet', () => {
@@ -101,6 +112,15 @@ describe('ownership invariant · fork mints a fresh, isolated wallet', () => {
 			expect(JSON.stringify(u.values)).not.toContain(src.solSecret);
 			expect(JSON.stringify(u.values)).not.toContain(src.evmSecret);
 		}
+	});
+});
+
+describe('ownership invariant · a new account fork stays walletless', () => {
+	it('refuses to mint a platform-held wallet for a fork owned by an account opened after the cutoff', async () => {
+		queueProvision('new-account-fork', NEW_OWNER);
+		await expect(provisionAgentWallets('new-account-fork')).rejects.toBeInstanceOf(ProductClosedError);
+		const writes = sqlState.calls.filter((c) => /update agent_identities/i.test(c.query));
+		expect(writes).toHaveLength(0);
 	});
 });
 

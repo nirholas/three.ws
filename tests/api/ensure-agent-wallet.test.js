@@ -32,6 +32,14 @@ vi.mock('../../api/_lib/usage.js', () => ({
 }));
 
 const { ensureAgentWallet } = await import('../../api/_lib/agent-wallet.js');
+const { resetCustodyPolicyCache } = await import('../../api/_lib/custody-policy.js');
+const { ProductClosedError } = await import('../../api/_lib/closed-products.js');
+
+// The custody policy (api/_lib/custody-policy.js) reads the owner's created_at
+// right after the agent row, before any key is minted. Platform-held wallets are
+// only minted for accounts opened before the 2026-12-02 cutoff.
+const LEGACY_OWNER = (userId) => [{ user_id: userId, created_at: '2026-01-01T00:00:00.000Z' }];
+const NEW_OWNER = (userId) => [{ user_id: userId, created_at: '2026-12-02T00:00:01.000Z' }];
 
 function updateCalls() {
 	return sqlState.calls.filter((c) => /update agent_identities/i.test(c.query));
@@ -41,6 +49,7 @@ beforeEach(() => {
 	sqlState.queue = [];
 	sqlState.calls = [];
 	auditEvents.length = 0;
+	resetCustodyPolicyCache();
 });
 
 describe('ensureAgentWallet', () => {
@@ -59,6 +68,7 @@ describe('ensureAgentWallet', () => {
 
 	it('lazily provisions and persists a fresh wallet when none exists', async () => {
 		sqlState.queue.push([{ id: 'agent-2', user_id: 'user-2', meta: {} }]);
+		sqlState.queue.push(LEGACY_OWNER('user-2'));
 
 		const res = await ensureAgentWallet('agent-2', 'user-2', { reason: 'deposit' });
 
@@ -79,6 +89,7 @@ describe('ensureAgentWallet', () => {
 
 	it('audit-logs the lazy provision with the public address but never the secret', async () => {
 		sqlState.queue.push([{ id: 'agent-3', user_id: 'user-3', meta: {} }]);
+		sqlState.queue.push(LEGACY_OWNER('user-3'));
 
 		const res = await ensureAgentWallet('agent-3', 'user-3', { reason: 'withdraw' });
 
@@ -96,6 +107,7 @@ describe('ensureAgentWallet', () => {
 	it('repairs a row whose address is present but the secret is missing', async () => {
 		const address = Keypair.generate().publicKey.toBase58();
 		sqlState.queue.push([{ id: 'agent-4', user_id: 'user-4', meta: { solana_address: address } }]);
+		sqlState.queue.push(LEGACY_OWNER('user-4'));
 
 		const res = await ensureAgentWallet('agent-4', 'user-4');
 
@@ -111,6 +123,7 @@ describe('ensureAgentWallet', () => {
 			{ id: 'agent-5', user_id: 'user-5', meta: { solana_address: 'not-a-real-base58-address!!', encrypted_solana_secret: 'ZW5j' } },
 		]);
 
+		sqlState.queue.push(LEGACY_OWNER('user-5'));
 		const res = await ensureAgentWallet('agent-5', 'user-5');
 
 		expect(res.created).toBe(true);
@@ -118,8 +131,20 @@ describe('ensureAgentWallet', () => {
 		expect(updateCalls()).toHaveLength(1);
 	});
 
+	it('refuses to mint a platform-held wallet for an account opened after the custody cutoff', async () => {
+		sqlState.queue.push([{ id: 'agent-7', user_id: 'user-7', meta: {} }]);
+		sqlState.queue.push(NEW_OWNER('user-7'));
+
+		await expect(ensureAgentWallet('agent-7', 'user-7', { reason: 'deposit' })).rejects.toBeInstanceOf(
+			ProductClosedError,
+		);
+		expect(updateCalls()).toHaveLength(0);
+		expect(auditEvents).toHaveLength(0);
+	});
+
 	it('never leaks the decrypted secret in the returned value', async () => {
 		sqlState.queue.push([{ id: 'agent-6', user_id: 'user-6', meta: {} }]);
+		sqlState.queue.push(LEGACY_OWNER('user-6'));
 		const res = await ensureAgentWallet('agent-6', 'user-6');
 		expect(Object.keys(res).sort()).toEqual(['address', 'created']);
 	});
