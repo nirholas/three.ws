@@ -1,0 +1,2039 @@
+{
+  "engine": "current",
+  "date": "2026-12-08",
+  "records": {
+    "walk-forward-relaxed": {
+      "id": "walk-forward-relaxed",
+      "group": "walks",
+      "prompt": "a person walks forward at a relaxed, even pace with natural arm swing",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/29875626-61fa-4943-88f6-a72a2dfe0525.json",
+      "created": "2026-09-02T19:05:53.537000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": true,
+        "reasons": [],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 120,
+          "duration": 3.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 37.34386269051116,
+          "maxFrameStepDeg": 17.886604590790558,
+          "loopSeamDeg": 39.65843215603379,
+          "rootTravelMetres": 4.447059656088175,
+          "maxRootSpeedMetresPerSecond": 1.666027856661036,
+          "footSlideMetres": 0.38155312287188414,
+          "footSlideRatio": 0.3877221703239078,
+          "groundPenetrationMetres": 0.05361436827285257,
+          "missingBones": [],
+          "worldStepRatio": 1.1859511511988206,
+          "worldTravelMetres": 5.537239047034378,
+          "worstWitnessJoint": "LeftFoot",
+          "slidePerStride": 0.12176047938040604,
+          "plantedFrames": 113,
+          "loopSeamMetres": 0.3872980615204483
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 3.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/walk-forward-relaxed.jpg"
+      },
+      "judge": {
+        "match": 4,
+        "natural": 4,
+        "reason": "The side view shows clear forward walking with natural arm swing, while the front view shows minimal displacement but consistent stepping motion.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "walk-confident": {
+      "id": "walk-confident",
+      "group": "walks",
+      "prompt": "a person strides forward confidently with the chest lifted and long steps",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/e6d1788a-0bfe-408d-b25a-b596625398b8.json",
+      "created": "2026-09-02T19:05:53.518000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": false,
+        "reasons": [
+          "foot_slide"
+        ],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 120,
+          "duration": 3.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 82.72504326786513,
+          "maxFrameStepDeg": 27.528285529756943,
+          "loopSeamDeg": 60.80163596540827,
+          "rootTravelMetres": 0.1113334742979303,
+          "maxRootSpeedMetresPerSecond": 0.0628946212159669,
+          "footSlideMetres": 0.1575601636742594,
+          "footSlideRatio": 0.16010763627503144,
+          "groundPenetrationMetres": 0.10779198291043238,
+          "missingBones": [],
+          "worldStepRatio": 1.191759835651388,
+          "worldTravelMetres": 4.80786144113142,
+          "worstWitnessJoint": "LeftHand",
+          "slidePerStride": 19.76134286573045,
+          "plantedFrames": 66,
+          "loopSeamMetres": 0.3250279515660917
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 3.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/walk-confident.jpg"
+      },
+      "judge": {
+        "match": 2,
+        "natural": 2,
+        "reason": "The character bounces in place with arms crossed rather than striding forward with long steps, and the feet slide without planting.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "walk-tired": {
+      "id": "walk-tired",
+      "group": "walks",
+      "prompt": "an exhausted person trudges forward slowly with slumped shoulders and heavy feet",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/f7522155-54b6-478b-b1e2-e6aa4b0e14ba.json",
+      "created": "2026-09-02T19:05:54.719000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": true,
+        "reasons": [],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 150,
+          "duration": 4.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 49.594179358489114,
+          "maxFrameStepDeg": 32.489230277906145,
+          "loopSeamDeg": 75.61752666854765,
+          "rootTravelMetres": 3.370676304095236,
+          "maxRootSpeedMetresPerSecond": 1.644306101390822,
+          "footSlideMetres": 0.5273296587286624,
+          "footSlideRatio": 0.5358556581047674,
+          "groundPenetrationMetres": 0.05898412116411399,
+          "missingBones": [],
+          "worldStepRatio": 1.55786987916515,
+          "worldTravelMetres": 5.094518839031238,
+          "worstWitnessJoint": "Head",
+          "slidePerStride": 0.10257673947969632,
+          "plantedFrames": 112,
+          "loopSeamMetres": 0.5158939220659475
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 4.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/walk-tired.jpg"
+      },
+      "judge": {
+        "match": 4,
+        "natural": 3,
+        "reason": "The animation clearly depicts a slow, exhausted trudge with slumped shoulders and heavy footfalls, though the side view shows slight foot sliding during weight transfer.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "walk-sneak": {
+      "id": "walk-sneak",
+      "group": "walks",
+      "prompt": "a person creeps forward slowly in a low crouch, placing each foot carefully",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/1cf478ff-0ac9-473e-9dc6-bca49ba396be.json",
+      "created": "2026-09-02T19:05:52.378000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": false,
+        "reasons": [
+          "foot_slide"
+        ],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 150,
+          "duration": 4.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 37.98821449034473,
+          "maxFrameStepDeg": 15.64578710829868,
+          "loopSeamDeg": 143.3364076448431,
+          "rootTravelMetres": 0.09578553816624222,
+          "maxRootSpeedMetresPerSecond": 0.05256952397532632,
+          "footSlideMetres": 0.3507970664454806,
+          "footSlideRatio": 0.35646884219362335,
+          "groundPenetrationMetres": 0,
+          "missingBones": [],
+          "worldStepRatio": 2.0033953546757766,
+          "worldTravelMetres": 3.3536396835058926,
+          "worstWitnessJoint": "LeftToeBase",
+          "slidePerStride": 1.858561208234106,
+          "plantedFrames": 6,
+          "loopSeamMetres": 0.887791311599522
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 4.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/walk-sneak.jpg"
+      },
+      "judge": {
+        "match": 2,
+        "natural": 2,
+        "reason": "The character remains in a prone crawling position rather than a low crouch and slides forward without clear, careful foot placement.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "walk-backward": {
+      "id": "walk-backward",
+      "group": "walks",
+      "prompt": "a person walks backwards steadily while facing forward",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/a3cc9296-f3c4-4d6d-b464-a1c3d2a59b69.json",
+      "created": "2026-09-02T19:05:54.633000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": true,
+        "reasons": [],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 120,
+          "duration": 3.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 39.44646337366953,
+          "maxFrameStepDeg": 18.84964951074099,
+          "loopSeamDeg": 41.55851034892774,
+          "rootTravelMetres": 4.242412704892241,
+          "maxRootSpeedMetresPerSecond": 1.7022714370683163,
+          "footSlideMetres": 0.3868802678461922,
+          "footSlideRatio": 0.393135445926326,
+          "groundPenetrationMetres": 0.04440006462888617,
+          "missingBones": [],
+          "worldStepRatio": 1.1436494297242605,
+          "worldTravelMetres": 5.163876841061501,
+          "worstWitnessJoint": "RightHand",
+          "slidePerStride": 0.09277495180480506,
+          "plantedFrames": 93,
+          "loopSeamMetres": 0.30525423798672147
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 3.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/walk-backward.jpg"
+      },
+      "judge": {
+        "match": 1,
+        "natural": 1,
+        "reason": "The character walks forward while facing forward, not backwards.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "jog-steady": {
+      "id": "jog-steady",
+      "group": "walks",
+      "prompt": "a person jogs forward at a steady moderate pace with rhythmic arm swing",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/59ae1010-cd03-4899-91fd-7380976f7730.json",
+      "created": "2026-09-02T19:05:56.722000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": false,
+        "reasons": [
+          "foot_slide"
+        ],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 120,
+          "duration": 3.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 125.02275606092184,
+          "maxFrameStepDeg": 31.70810645346965,
+          "loopSeamDeg": 79.38302580799383,
+          "rootTravelMetres": 0.15338361617718577,
+          "maxRootSpeedMetresPerSecond": 0.06673479923184764,
+          "footSlideMetres": 0.9071031506969697,
+          "footSlideRatio": 0.9217694240022698,
+          "groundPenetrationMetres": 0.05521601741514799,
+          "missingBones": [],
+          "worldStepRatio": 1.275383456289101,
+          "worldTravelMetres": 13.858395433108393,
+          "worstWitnessJoint": "Head",
+          "slidePerStride": 3.6621389754792344,
+          "plantedFrames": 33,
+          "loopSeamMetres": 0.49308013503104847
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 3.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/jog-steady.jpg"
+      },
+      "judge": {
+        "match": 4,
+        "natural": 4,
+        "reason": "The animation clearly depicts a jogging motion with rhythmic arm swing and forward progression, though the side view shows slight foot sliding and limited vertical bounce.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "run-sprint": {
+      "id": "run-sprint",
+      "group": "walks",
+      "prompt": "a person sprints forward at full speed with a strong forward lean and driving arms",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/9a51f20b-9291-4e3f-bf50-14337b11fc4f.json",
+      "created": "2026-09-02T19:05:57.785000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": true,
+        "reasons": [],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 90,
+          "duration": 2.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 81.9984995278165,
+          "maxFrameStepDeg": 31.657020649748436,
+          "loopSeamDeg": 46.3937116028411,
+          "rootTravelMetres": 3.605655918371601,
+          "maxRootSpeedMetresPerSecond": 3.6129912899797825,
+          "footSlideMetres": 0.34366613301130167,
+          "footSlideRatio": 0.34922261402302196,
+          "groundPenetrationMetres": 0.05483379105001408,
+          "missingBones": [],
+          "worldStepRatio": 1.7622424310210745,
+          "worldTravelMetres": 6.514495702857076,
+          "worstWitnessJoint": "LeftToeBase",
+          "slidePerStride": 0.1331955442826557,
+          "plantedFrames": 44,
+          "loopSeamMetres": 0.1662868798527286
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 2.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/run-sprint.jpg"
+      },
+      "judge": {
+        "match": 3,
+        "natural": 2,
+        "reason": "The side view shows a sprinting motion with forward lean and arm drive, but the front view lacks corresponding arm movement and the feet slide without planting, making the motion unnatural.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "walk-limp": {
+      "id": "walk-limp",
+      "group": "walks",
+      "prompt": "an injured person limps forward favouring the right leg",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/1b25acc1-0e96-41eb-9924-90e2ca3ea0e9.json",
+      "created": "2026-09-02T19:06:02.248000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": true,
+        "reasons": [],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 150,
+          "duration": 4.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 6.136451489950239,
+          "maxFrameStepDeg": 4.388253689616212,
+          "loopSeamDeg": 10.482552792660545,
+          "rootTravelMetres": 0.017254602893771488,
+          "maxRootSpeedMetresPerSecond": 0.01734708479797991,
+          "footSlideMetres": 0.4176479001497273,
+          "footSlideRatio": 0.42440053709545306,
+          "groundPenetrationMetres": 0,
+          "missingBones": [],
+          "worldStepRatio": 2.4580702374434624,
+          "worldTravelMetres": 0.493695507056854,
+          "worstWitnessJoint": "LeftToeBase",
+          "slidePerStride": 0.3483878460793315,
+          "plantedFrames": 149,
+          "loopSeamMetres": 0.055200107909057085
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 4.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/walk-limp.jpg"
+      },
+      "judge": {
+        "match": 1,
+        "natural": 1,
+        "reason": "The avatar remains stationary in place with no forward progression or limping gait, instead performing a repetitive bending motion.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "wave-hello": {
+      "id": "wave-hello",
+      "group": "gestures",
+      "prompt": "a person raises their right hand and waves hello in a friendly greeting",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/3c5f3513-ddc5-4bff-9979-a66583beb94f.json",
+      "created": "2026-09-09T06:02:32.352000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": true,
+        "reasons": [],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 120,
+          "duration": 3.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 26.286147434624606,
+          "maxFrameStepDeg": 17.636597640216188,
+          "loopSeamDeg": 72.50333283522357,
+          "rootTravelMetres": 0.005095600892648073,
+          "maxRootSpeedMetresPerSecond": 0.004191430601057826,
+          "footSlideMetres": 0.23768945940894645,
+          "footSlideRatio": 0.24153248274185207,
+          "groundPenetrationMetres": 0.005243883568885933,
+          "missingBones": [],
+          "worldStepRatio": 1.4640264019492983,
+          "worldTravelMetres": 6.050398281859021,
+          "worstWitnessJoint": "LeftHand",
+          "slidePerStride": 0.22661155811970593,
+          "plantedFrames": 117,
+          "loopSeamMetres": 0.8333603239233852
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 3.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/wave-hello.jpg"
+      },
+      "judge": {
+        "match": 4,
+        "natural": 3,
+        "reason": "The right hand clearly raises into a wave, but the arm stays mostly straight and the hand does not visibly open or move side-to-side, making the greeting feel stiff rather than fully natural.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "nod-yes": {
+      "id": "nod-yes",
+      "group": "gestures",
+      "prompt": "a person nods their head up and down in clear agreement",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/0211af44-0f68-4658-897c-a2a651a1f1fd.json",
+      "created": "2026-09-09T06:02:38.859000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": true,
+        "reasons": [],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 90,
+          "duration": 2.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 16.089905222204514,
+          "maxFrameStepDeg": 20.448141923661215,
+          "loopSeamDeg": 8.840757416041459,
+          "rootTravelMetres": 0.003310648968456349,
+          "maxRootSpeedMetresPerSecond": 0.004105421933983171,
+          "footSlideMetres": 0.19084092003859798,
+          "footSlideRatio": 0.1939264843307851,
+          "groundPenetrationMetres": 0.0060057303341412675,
+          "missingBones": [],
+          "worldStepRatio": 3.802487678031799,
+          "worldTravelMetres": 2.682497351621979,
+          "worstWitnessJoint": "RightToeBase",
+          "slidePerStride": 0.15065441439729726,
+          "plantedFrames": 80,
+          "loopSeamMetres": 0.02874370410723781
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 2.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/nod-yes.jpg"
+      },
+      "judge": {
+        "match": 1,
+        "natural": 1,
+        "reason": "The character raises an arm rather than nodding the head up and down.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "shrug": {
+      "id": "shrug",
+      "group": "gestures",
+      "prompt": "a person shrugs both shoulders with palms turned up in a who-knows gesture",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/da965143-ffbe-4475-b6a3-a6a930892b6c.json",
+      "created": "2026-09-09T06:02:39.886000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": true,
+        "reasons": [],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 90,
+          "duration": 2.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 11.672770921759271,
+          "maxFrameStepDeg": 16.24300789165212,
+          "loopSeamDeg": 84.93163099583609,
+          "rootTravelMetres": 0.006543560998483062,
+          "maxRootSpeedMetresPerSecond": 0.00476420583104546,
+          "footSlideMetres": 0.21291481604176174,
+          "footSlideRatio": 0.21635727667087198,
+          "groundPenetrationMetres": 0.012462740450481565,
+          "missingBones": [],
+          "worldStepRatio": 1.3203348234377132,
+          "worldTravelMetres": 1.5806326116198472,
+          "worstWitnessJoint": "RightHand",
+          "slidePerStride": 0.16331322705505746,
+          "plantedFrames": 89,
+          "loopSeamMetres": 0.5801211797124813
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 2.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/shrug.jpg"
+      },
+      "judge": {
+        "match": 3,
+        "natural": 3,
+        "reason": "The animation shows both arms rising from a T-pose to an upward position, but the palms do not clearly turn up and the shoulders do not distinctly shrug, making it only partly match the requested who-knows gesture.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "applaud": {
+      "id": "applaud",
+      "group": "gestures",
+      "prompt": "a person claps their hands together in steady applause",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/114f53b0-aaa4-43dc-bf87-fede46b8a592.json",
+      "created": "2026-09-09T06:02:43.288000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": true,
+        "reasons": [],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 120,
+          "duration": 3.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 11.958890281971096,
+          "maxFrameStepDeg": 16.943289814569077,
+          "loopSeamDeg": 96.65371991132935,
+          "rootTravelMetres": 0.004604771736158629,
+          "maxRootSpeedMetresPerSecond": 0.009864965278903261,
+          "footSlideMetres": 0.22091115884455306,
+          "footSlideRatio": 0.22448290636777066,
+          "groundPenetrationMetres": 0.034380971832563736,
+          "missingBones": [],
+          "worldStepRatio": 2.5123398590379504,
+          "worldTravelMetres": 1.8816820934621574,
+          "worstWitnessJoint": "LeftToeBase",
+          "slidePerStride": 0.1674613634381746,
+          "plantedFrames": 118,
+          "loopSeamMetres": 0.7888654972617368
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 3.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/applaud.jpg"
+      },
+      "judge": {
+        "match": 1,
+        "natural": 3,
+        "reason": "The character crosses their arms rather than clapping their hands together.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "bow-formal": {
+      "id": "bow-formal",
+      "group": "gestures",
+      "prompt": "a person bows forward from the waist respectfully and straightens back up",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/700c6dcf-b422-4b35-baf1-9d98872512d4.json",
+      "created": "2026-09-09T06:02:51.599000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": true,
+        "reasons": [],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 120,
+          "duration": 3.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 12.807108531762529,
+          "maxFrameStepDeg": 4.616028469774753,
+          "loopSeamDeg": 14.32485269312532,
+          "rootTravelMetres": 0.013627366323422369,
+          "maxRootSpeedMetresPerSecond": 0.015667779194979192,
+          "footSlideMetres": 0.4532352518811749,
+          "footSlideRatio": 0.46056327413595205,
+          "groundPenetrationMetres": 0.05774753476099577,
+          "missingBones": [],
+          "worldStepRatio": 1.421705327046645,
+          "worldTravelMetres": 2.285246409738024,
+          "worstWitnessJoint": "RightFoot",
+          "slidePerStride": 0.4635433612260073,
+          "plantedFrames": 117,
+          "loopSeamMetres": 0.06843051199903642
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 3.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/bow-formal.jpg"
+      },
+      "judge": {
+        "match": 5,
+        "natural": 4,
+        "reason": "The frames clearly show a respectful bow from the waist followed by returning to an upright stance, with feet planted and balanced human motion throughout.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "point-forward": {
+      "id": "point-forward",
+      "group": "gestures",
+      "prompt": "a person points straight ahead with an extended right arm",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/83d22054-113b-4e5c-afa7-3c74257c1eb4.json",
+      "created": "2026-09-09T06:02:55.893000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": true,
+        "reasons": [],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 90,
+          "duration": 2.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 18.235242165129268,
+          "maxFrameStepDeg": 18.843310975499378,
+          "loopSeamDeg": 8.709484504719514,
+          "rootTravelMetres": 0.0029411674801245874,
+          "maxRootSpeedMetresPerSecond": 0.003900927581671452,
+          "footSlideMetres": 0.1275998375932243,
+          "footSlideRatio": 0.12966290405971848,
+          "groundPenetrationMetres": 0.03436621740910445,
+          "missingBones": [],
+          "worldStepRatio": 1.9436412413842654,
+          "worldTravelMetres": 3.134350425242182,
+          "worstWitnessJoint": "LeftHand",
+          "slidePerStride": 0.10553959190244822,
+          "plantedFrames": 89,
+          "loopSeamMetres": 0.01257938761401648
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 2.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/point-forward.jpg"
+      },
+      "judge": {
+        "match": 3,
+        "natural": 4,
+        "reason": "The right arm raises but points upward rather than straight ahead, though the motion is smooth and the feet remain planted.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "cheer-fists": {
+      "id": "cheer-fists",
+      "group": "gestures",
+      "prompt": "a person throws both fists into the air and cheers in celebration",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/b155108a-ebe8-4e5e-9340-68823fd9d197.json",
+      "created": "2026-09-09T06:03:08.562000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": true,
+        "reasons": [],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 120,
+          "duration": 3.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 32.0692021083662,
+          "maxFrameStepDeg": 45.67954452291243,
+          "loopSeamDeg": 128.3064951130785,
+          "rootTravelMetres": 0.007273414697158206,
+          "maxRootSpeedMetresPerSecond": 0.006155822712365794,
+          "footSlideMetres": 0.3059091123265533,
+          "footSlideRatio": 0.310855128272497,
+          "groundPenetrationMetres": 0.11105061136079586,
+          "missingBones": [],
+          "worldStepRatio": 3.3863271634360865,
+          "worldTravelMetres": 3.1005448237224584,
+          "worstWitnessJoint": "RightHand",
+          "slidePerStride": 0.21835909318265798,
+          "plantedFrames": 119,
+          "loopSeamMetres": 0.7901609654524326
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 3.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/cheer-fists.jpg"
+      },
+      "judge": {
+        "match": 4,
+        "natural": 4,
+        "reason": "The avatar clearly throws both fists upward in a celebratory motion with feet planted, though the arms remain slightly bent rather than fully extended.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "interaction-handshake": {
+      "id": "interaction-handshake",
+      "group": "gestures",
+      "prompt": "a person extends their right hand forward and shakes hands with someone",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/4c93e2b1-fbc7-4b39-983e-3fbd0d4032a8.json",
+      "created": "2026-09-09T06:04:28.326000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": true,
+        "reasons": [],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 120,
+          "duration": 3.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 15.614113542377572,
+          "maxFrameStepDeg": 18.776870826679755,
+          "loopSeamDeg": 96.20942563697099,
+          "rootTravelMetres": 0.004925473274747686,
+          "maxRootSpeedMetresPerSecond": 0.0018745589021304462,
+          "footSlideMetres": 0.23314241376473857,
+          "footSlideRatio": 0.23691191931292654,
+          "groundPenetrationMetres": 0.048334688788677735,
+          "missingBones": [],
+          "worldStepRatio": 1.3798934635299898,
+          "worldTravelMetres": 3.423923522054094,
+          "worstWitnessJoint": "LeftHand",
+          "slidePerStride": 0.23314241376473865,
+          "plantedFrames": 119,
+          "loopSeamMetres": 0.8988492694468995
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 3.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/interaction-handshake.jpg"
+      },
+      "judge": {
+        "match": 3,
+        "natural": 3,
+        "reason": "The right arm extends forward as requested, but the hand never makes contact with another person, so only part of the described handshake action is shown.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "dance-hip-hop": {
+      "id": "dance-hip-hop",
+      "group": "dances",
+      "prompt": "a dancer performs a bouncing hip hop groove with sharp arm accents",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/eff15a00-7675-430b-9823-3a57a0dcd249.json",
+      "created": "2026-09-09T06:03:19.632000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": false,
+        "reasons": [
+          "foot_slide"
+        ],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 150,
+          "duration": 4.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 127.39555761758339,
+          "maxFrameStepDeg": 39.86745753791523,
+          "loopSeamDeg": 120.63670947078634,
+          "rootTravelMetres": 0.19972663613833,
+          "maxRootSpeedMetresPerSecond": 0.10654453928120468,
+          "footSlideMetres": 0.5803229413580471,
+          "footSlideRatio": 0.5897057495389615,
+          "groundPenetrationMetres": 0.073457739319442,
+          "missingBones": [],
+          "worldStepRatio": 2.1220210610078936,
+          "worldTravelMetres": 11.342635782302052,
+          "worstWitnessJoint": "LeftToeBase",
+          "slidePerStride": 7.107026859353755,
+          "plantedFrames": 19,
+          "loopSeamMetres": 0.6845512650177324
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 4.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/dance-hip-hop.jpg"
+      },
+      "judge": {
+        "match": 4,
+        "natural": 4,
+        "reason": "The frames show a clear bouncing hip-hop groove with sharp arm accents, though the side view reveals slight foot sliding.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "dance-two-step": {
+      "id": "dance-two-step",
+      "group": "dances",
+      "prompt": "a person does a relaxed two-step dance shifting side to side to a beat",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/414cea5d-fe05-4bc3-ac5c-4d259307e01a.json",
+      "created": "2026-09-09T06:03:28.435000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": false,
+        "reasons": [
+          "foot_slide"
+        ],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 150,
+          "duration": 4.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 85.84556163025992,
+          "maxFrameStepDeg": 32.33731425187598,
+          "loopSeamDeg": 61.24815456554606,
+          "rootTravelMetres": 0.13622790153757475,
+          "maxRootSpeedMetresPerSecond": 0.07847230643868852,
+          "footSlideMetres": 0.22520245216229004,
+          "footSlideRatio": 0.22884358240188646,
+          "groundPenetrationMetres": 0.041149632413281234,
+          "missingBones": [],
+          "worldStepRatio": 1.6888661355318448,
+          "worldTravelMetres": 6.652947458891038,
+          "worstWitnessJoint": "LeftToeBase",
+          "slidePerStride": 7.817615349674069,
+          "plantedFrames": 57,
+          "loopSeamMetres": 0.45178274677793345
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 4.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/dance-two-step.jpg"
+      },
+      "judge": {
+        "match": 4,
+        "natural": 3,
+        "reason": "The animation shows a side-to-side weight shift with arm movements consistent with a relaxed two-step, but the feet appear to slide slightly rather than planting cleanly on the floor.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "dance-robot": {
+      "id": "dance-robot",
+      "group": "dances",
+      "prompt": "a dancer performs a stiff robotic dance with sharp mechanical arm pops",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/4a66c734-e932-476d-a47e-81ad8d8121a0.json",
+      "created": "2026-09-09T06:03:34.685000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": false,
+        "reasons": [
+          "foot_slide"
+        ],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 150,
+          "duration": 4.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 91.28150347043082,
+          "maxFrameStepDeg": 23.838630087368276,
+          "loopSeamDeg": 134.82872236206418,
+          "rootTravelMetres": 0.07578360499729848,
+          "maxRootSpeedMetresPerSecond": 0.034936251337723274,
+          "footSlideMetres": 2.2223366734101706,
+          "footSlideRatio": 2.258267975162989,
+          "groundPenetrationMetres": 0.051502456824381496,
+          "missingBones": [],
+          "worldStepRatio": 1.4700351216142644,
+          "worldTravelMetres": 8.11481358275952,
+          "worstWitnessJoint": "LeftHand",
+          "slidePerStride": 28.201527846850198,
+          "plantedFrames": 114,
+          "loopSeamMetres": 0.5960970668070973
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 4.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/dance-robot.jpg"
+      },
+      "judge": {
+        "match": 4,
+        "natural": 2,
+        "reason": "The frames show sharp, mechanical arm pops consistent with a stiff robotic dance, but the side view reveals unnatural leaning and weight shifts that break plausible human balance.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "dance-salsa": {
+      "id": "dance-salsa",
+      "group": "dances",
+      "prompt": "a dancer performs a salsa basic step with quick weight changes and hip motion",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/ae8e5e0f-2b6c-4f97-ba02-d6040d12e8da.json",
+      "created": "2026-09-09T06:03:35.466000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": false,
+        "reasons": [
+          "foot_slide"
+        ],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 150,
+          "duration": 4.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 120.13912949114344,
+          "maxFrameStepDeg": 31.517228940643015,
+          "loopSeamDeg": 80.74004239559545,
+          "rootTravelMetres": 0.11641072619135588,
+          "maxRootSpeedMetresPerSecond": 0.0487407809364344,
+          "footSlideMetres": 0.19587228279875435,
+          "footSlideRatio": 0.19903919543735815,
+          "groundPenetrationMetres": 0.08801576448325499,
+          "missingBones": [],
+          "worldStepRatio": 1.3414054783391607,
+          "worldTravelMetres": 7.935332451004544,
+          "worstWitnessJoint": "RightFoot",
+          "slidePerStride": 14.210357094427131,
+          "plantedFrames": 62,
+          "loopSeamMetres": 0.07305906143645399
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 4.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/dance-salsa.jpg"
+      },
+      "judge": {
+        "match": 3,
+        "natural": 2,
+        "reason": "The animation shows rhythmic weight shifts and hip motion consistent with a salsa basic, but the feet slide across the floor rather than planting cleanly, reducing naturalness.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "dance-celebration-spin": {
+      "id": "dance-celebration-spin",
+      "group": "dances",
+      "prompt": "a person spins around once with arms out wide in joyful celebration",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/16ec364c-6706-4660-a083-951e9d20fca2.json",
+      "created": "2026-09-09T06:03:50.741000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": false,
+        "reasons": [
+          "foot_slide"
+        ],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 120,
+          "duration": 3.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 93.93300250707145,
+          "maxFrameStepDeg": 70.26586774097359,
+          "loopSeamDeg": 62.40136647984282,
+          "rootTravelMetres": 0.08898447908119483,
+          "maxRootSpeedMetresPerSecond": 0.06821199248607374,
+          "footSlideMetres": 0.42402994849694464,
+          "footSlideRatio": 0.430885772015483,
+          "groundPenetrationMetres": 0.1174760799797083,
+          "missingBones": [],
+          "worldStepRatio": 2.1411678816565445,
+          "worldTravelMetres": 17.26056068353996,
+          "worstWitnessJoint": "LeftHand",
+          "slidePerStride": 6.129219507428381,
+          "plantedFrames": 5,
+          "loopSeamMetres": 0.24254369394836783
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 3.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/dance-celebration-spin.jpg"
+      },
+      "judge": {
+        "match": 4,
+        "natural": 3,
+        "reason": "The avatar completes a full spin with arms outstretched, but the side view shows slight foot sliding and stiff posture.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "dance-arms-up": {
+      "id": "dance-arms-up",
+      "group": "dances",
+      "prompt": "a person dances with both arms raised overhead swaying to music",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/874d2cc1-8a09-429f-b305-784581be38a7.json",
+      "created": "2026-09-09T06:03:42.896000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": false,
+        "reasons": [
+          "frame_discontinuity"
+        ],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 150,
+          "duration": 4.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 6.830857132913091,
+          "maxFrameStepDeg": 20.01186990187482,
+          "loopSeamDeg": 70.75763389626582,
+          "rootTravelMetres": 0.0036513730208073197,
+          "maxRootSpeedMetresPerSecond": 0.005507392063169024,
+          "footSlideMetres": 0.1402354893926634,
+          "footSlideRatio": 0.14250285227521434,
+          "groundPenetrationMetres": 0.06640998049391215,
+          "missingBones": [],
+          "worldStepRatio": 19.37051751767065,
+          "worldTravelMetres": 0.9420728846096297,
+          "worstWitnessJoint": "RightHand",
+          "slidePerStride": 0.14023548939266342,
+          "plantedFrames": 149,
+          "loopSeamMetres": 0.544318446523252
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 4.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/dance-arms-up.jpg"
+      },
+      "judge": {
+        "match": 4,
+        "natural": 4,
+        "reason": "The animation clearly shows both arms raised overhead with swaying motion, though the side view reveals slight foot sliding that reduces naturalness.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "sport-basketball-shot": {
+      "id": "sport-basketball-shot",
+      "group": "sports",
+      "prompt": "a basketball player rises into a jump shot and follows through with the wrist",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/ad06201a-983b-4a27-b87d-0ab17d7a7ae7.json",
+      "created": "2026-09-09T06:04:11.808000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": true,
+        "reasons": [],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 120,
+          "duration": 3.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 79.11118305372018,
+          "maxFrameStepDeg": 63.22568061579779,
+          "loopSeamDeg": 110.12067288889112,
+          "rootTravelMetres": 0.15550277501559567,
+          "maxRootSpeedMetresPerSecond": 0.21983286070452107,
+          "footSlideMetres": 0.41273115401433996,
+          "footSlideRatio": 0.41940429576424487,
+          "groundPenetrationMetres": 0.10523293806321257,
+          "missingBones": [],
+          "worldStepRatio": 2.2819733717044928,
+          "worldTravelMetres": 6.5129285061752595,
+          "worstWitnessJoint": "Head",
+          "slidePerStride": 0,
+          "plantedFrames": 0,
+          "loopSeamMetres": 0.9465786535667676
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 3.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/sport-basketball-shot.jpg"
+      },
+      "judge": {
+        "match": 3,
+        "natural": 2,
+        "reason": "The animation shows a rise and arm extension consistent with a jump shot, but the feet slide across the floor and the landing lacks weight, making the motion feel unnatural.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "sport-soccer-kick": {
+      "id": "sport-soccer-kick",
+      "group": "sports",
+      "prompt": "a soccer player plants and strikes a ball forward with the instep",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/53ff0889-e09f-45f1-8981-ca65556884c1.json",
+      "created": "2026-09-09T06:04:12.687000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": true,
+        "reasons": [],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 120,
+          "duration": 3.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 16.065501347444417,
+          "maxFrameStepDeg": 14.413339271777735,
+          "loopSeamDeg": 7.919370290503855,
+          "rootTravelMetres": 0.03352021211279727,
+          "maxRootSpeedMetresPerSecond": 0.03859839444013693,
+          "footSlideMetres": 0.32471300923883234,
+          "footSlideRatio": 0.3299630513488438,
+          "groundPenetrationMetres": 0.049015441737474755,
+          "missingBones": [],
+          "worldStepRatio": 2.9555875139261496,
+          "worldTravelMetres": 1.4029908692148487,
+          "worstWitnessJoint": "RightToeBase",
+          "slidePerStride": 0.3537686730874139,
+          "plantedFrames": 100,
+          "loopSeamMetres": 0.018219386809603826
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 3.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/sport-soccer-kick.jpg"
+      },
+      "judge": {
+        "match": 2,
+        "natural": 2,
+        "reason": "The avatar crouches and leans forward but never strikes a ball or performs a soccer kick, and no ball is visible.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "sport-golf-swing": {
+      "id": "sport-golf-swing",
+      "group": "sports",
+      "prompt": "a golfer takes a full backswing and follows through smoothly",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/cc39d65a-5979-4fa4-a1bd-8177198d01b5.json",
+      "created": "2026-09-09T06:04:15.933000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": false,
+        "reasons": [
+          "foot_slide"
+        ],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 150,
+          "duration": 4.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 26.095248094245527,
+          "maxFrameStepDeg": 20.373815456689048,
+          "loopSeamDeg": 28.889405491356516,
+          "rootTravelMetres": 0.04195173513279804,
+          "maxRootSpeedMetresPerSecond": 0.02478552672836515,
+          "footSlideMetres": 0.9771251577259564,
+          "footSlideRatio": 0.9929235645616976,
+          "groundPenetrationMetres": 0.035942158058945434,
+          "missingBones": [],
+          "worldStepRatio": 2.943445670783383,
+          "worldTravelMetres": 6.803479597790662,
+          "worstWitnessJoint": "RightToeBase",
+          "slidePerStride": 1.1026890258340032,
+          "plantedFrames": 144,
+          "loopSeamMetres": 0.12206462671839151
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 4.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/sport-golf-swing.jpg"
+      },
+      "judge": {
+        "match": 2,
+        "natural": 2,
+        "reason": "The animation shows a partial backswing but lacks a follow-through and exhibits unnatural, jerky movements with poor balance.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "sport-tennis-serve": {
+      "id": "sport-tennis-serve",
+      "group": "sports",
+      "prompt": "a tennis player tosses the ball up and serves overhead",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/4f45cf5c-444f-4959-a749-4c9b89f117c1.json",
+      "created": "2026-09-09T06:04:16.408000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": true,
+        "reasons": [],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 120,
+          "duration": 3.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 53.768440783003875,
+          "maxFrameStepDeg": 20.74574278387171,
+          "loopSeamDeg": 77.45007154226782,
+          "rootTravelMetres": 1.9184345699327499,
+          "maxRootSpeedMetresPerSecond": 0.6761178560095576,
+          "footSlideMetres": 1.269982750776583,
+          "footSlideRatio": 1.2905161532916058,
+          "groundPenetrationMetres": 0.07019329213225686,
+          "missingBones": [],
+          "worldStepRatio": 2.6787439907337838,
+          "worldTravelMetres": 6.304802307650102,
+          "worstWitnessJoint": "LeftToeBase",
+          "slidePerStride": 0.13122849610674897,
+          "plantedFrames": 41,
+          "loopSeamMetres": 0.5742036343012454
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 3.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/sport-tennis-serve.jpg"
+      },
+      "judge": {
+        "match": 2,
+        "natural": 2,
+        "reason": "The animation shows a throwing-like motion but lacks a visible ball toss and overhead racket serve, and the feet slide while the body posture is unbalanced.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "sport-jumping-jacks": {
+      "id": "sport-jumping-jacks",
+      "group": "sports",
+      "prompt": "a person performs jumping jacks with arms and legs opening and closing",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/b2615603-8129-4210-a2b5-098cc36c00e0.json",
+      "created": "2026-09-09T06:04:17.305000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": false,
+        "reasons": [
+          "foot_slide"
+        ],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 120,
+          "duration": 3.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 107.53746017470634,
+          "maxFrameStepDeg": 30.316731100196304,
+          "loopSeamDeg": 29.481558822378403,
+          "rootTravelMetres": 0.162993332921291,
+          "maxRootSpeedMetresPerSecond": 0.10356879092149736,
+          "footSlideMetres": 0.3265959448414326,
+          "footSlideRatio": 0.3318764307307902,
+          "groundPenetrationMetres": 0.10421249137775629,
+          "missingBones": [],
+          "worldStepRatio": 1.3365080684300896,
+          "worldTravelMetres": 12.87086618424559,
+          "worstWitnessJoint": "Head",
+          "slidePerStride": 1.5967336302691106,
+          "plantedFrames": 23,
+          "loopSeamMetres": 0.14858543914301892
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 3.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/sport-jumping-jacks.jpg"
+      },
+      "judge": {
+        "match": 4,
+        "natural": 3,
+        "reason": "The animation clearly depicts jumping jacks with arms and legs opening and closing, but the side view shows the feet lifting off the floor, making the motion less grounded than a natural jumping jack.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "sport-lunge": {
+      "id": "sport-lunge",
+      "group": "sports",
+      "prompt": "a person steps forward into a deep lunge and pushes back to standing",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/a5665eb9-2634-4409-ab0e-07eedc173b70.json",
+      "created": "2026-09-18T20:06:36.004000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": false,
+        "reasons": [
+          "frame_discontinuity"
+        ],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 120,
+          "duration": 3.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 34.28142906793155,
+          "maxFrameStepDeg": 148.0515158486639,
+          "loopSeamDeg": 175.2350783322639,
+          "rootTravelMetres": 0.0320535893500113,
+          "maxRootSpeedMetresPerSecond": 0.026571038503287393,
+          "footSlideMetres": 0.45535177840459123,
+          "footSlideRatio": 0.4627140211958382,
+          "groundPenetrationMetres": 0.04480703294953188,
+          "missingBones": [],
+          "worldStepRatio": 8.17213634169962,
+          "worldTravelMetres": 1.8788275651793123,
+          "worstWitnessJoint": "LeftFoot",
+          "slidePerStride": 0.2206018554218574,
+          "plantedFrames": 32,
+          "loopSeamMetres": 0.7678396038188652
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 3.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/sport-lunge.jpg"
+      },
+      "judge": {
+        "match": 1,
+        "natural": 1,
+        "reason": "The animation shows a person bending forward and collapsing downward rather than stepping into a deep lunge and pushing back to standing.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "idle-breathing": {
+      "id": "idle-breathing",
+      "group": "idles",
+      "prompt": "a person stands still and relaxed, breathing gently with tiny weight shifts",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/5d4a1e34-ec4b-4acf-8cb1-5e59185dc7ba.json",
+      "created": "2026-09-02T19:06:06.568000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": false,
+        "reasons": [
+          "motion_too_still"
+        ],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 150,
+          "duration": 4.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 1.621172901417063,
+          "maxFrameStepDeg": 0.36974893271382475,
+          "loopSeamDeg": 2.489129653225182,
+          "rootTravelMetres": 0.0018115695584561499,
+          "maxRootSpeedMetresPerSecond": 0.001219688163805985,
+          "footSlideMetres": 0.09187076500885032,
+          "footSlideRatio": 0.09335615478767705,
+          "groundPenetrationMetres": 0.025989185026229347,
+          "missingBones": [],
+          "worldStepRatio": 0.21564258371472825,
+          "worldTravelMetres": 0.14039631572571193,
+          "worstWitnessJoint": "LeftHand",
+          "slidePerStride": 0.08341775865537449,
+          "plantedFrames": 149,
+          "loopSeamMetres": 0.03726091523939457
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 4.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/idle-breathing.jpg"
+      },
+      "judge": {
+        "match": 2,
+        "natural": 3,
+        "reason": "The avatar remains almost completely static across all frames, showing no visible breathing or weight shifts.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "idle-shift-weight": {
+      "id": "idle-shift-weight",
+      "group": "idles",
+      "prompt": "a person stands and shifts their weight from one hip to the other while waiting",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/f99d503b-3ebb-4024-9ffb-b05598a2f214.json",
+      "created": "2026-09-02T19:06:06.720000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": true,
+        "reasons": [],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 150,
+          "duration": 4.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 9.466515900061442,
+          "maxFrameStepDeg": 6.589599380779026,
+          "loopSeamDeg": 5.784901977132014,
+          "rootTravelMetres": 0.006102549552921227,
+          "maxRootSpeedMetresPerSecond": 0.0066576817344326635,
+          "footSlideMetres": 0.22904397436220666,
+          "footSlideRatio": 0.2327472153049233,
+          "groundPenetrationMetres": 0.04409653679557485,
+          "missingBones": [],
+          "worldStepRatio": 1.3971269632587904,
+          "worldTravelMetres": 0.9146432499078085,
+          "worstWitnessJoint": "RightHand",
+          "slidePerStride": 0.17435065748995898,
+          "plantedFrames": 146,
+          "loopSeamMetres": 0.04774677347887361
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 4.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/idle-shift-weight.jpg"
+      },
+      "judge": {
+        "match": 3,
+        "natural": 3,
+        "reason": "The character shifts weight between hips, but feet slide slightly and the motion is subtle, making it only partly convincing.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "idle-arms-crossed": {
+      "id": "idle-arms-crossed",
+      "group": "idles",
+      "prompt": "a person stands with arms folded across the chest, glancing slowly left and right",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/0fb9bbb5-e5ad-4327-aa0e-2df7e53f40dd.json",
+      "created": "2026-09-02T19:06:07.650000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": true,
+        "reasons": [],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 150,
+          "duration": 4.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 9.378715096312344,
+          "maxFrameStepDeg": 15.251170879344038,
+          "loopSeamDeg": 90.8695381549469,
+          "rootTravelMetres": 0.0034807312702084476,
+          "maxRootSpeedMetresPerSecond": 0.002334067913709847,
+          "footSlideMetres": 0.1518145540110872,
+          "footSlideRatio": 0.1542691301407568,
+          "groundPenetrationMetres": 0.043885941098877376,
+          "missingBones": [],
+          "worldStepRatio": 2.279354648836859,
+          "worldTravelMetres": 1.5190914640137254,
+          "worstWitnessJoint": "RightHand",
+          "slidePerStride": 0.1492910219569085,
+          "plantedFrames": 146,
+          "loopSeamMetres": 0.9643931149100256
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 4.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/idle-arms-crossed.jpg"
+      },
+      "judge": {
+        "match": 2,
+        "natural": 2,
+        "reason": "The arms are not folded across the chest and the head turns into an unnatural upward salute rather than glancing left and right.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "idle-look-around": {
+      "id": "idle-look-around",
+      "group": "idles",
+      "prompt": "a standing person slowly scans the room, turning the head left then right",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/bc5db295-431f-4a39-88ea-58699bb7153c.json",
+      "created": "2026-09-09T06:02:22.455000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": true,
+        "reasons": [],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 150,
+          "duration": 4.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 11.240605759791698,
+          "maxFrameStepDeg": 16.937401290419714,
+          "loopSeamDeg": 84.58976725998842,
+          "rootTravelMetres": 0.004716472737621492,
+          "maxRootSpeedMetresPerSecond": 0.0028746533134500264,
+          "footSlideMetres": 0.21609308241523437,
+          "footSlideRatio": 0.21958693005940963,
+          "groundPenetrationMetres": 0.03824138311664242,
+          "missingBones": [],
+          "worldStepRatio": 1.9266112565217475,
+          "worldTravelMetres": 3.5325618712690887,
+          "worstWitnessJoint": "LeftHand",
+          "slidePerStride": 0.21609308241523426,
+          "plantedFrames": 149,
+          "loopSeamMetres": 0.7542416338179482
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 4.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/idle-look-around.jpg"
+      },
+      "judge": {
+        "match": 2,
+        "natural": 2,
+        "reason": "The avatar raises its arms to its head rather than turning its head left and right while standing still.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "idle-impatient": {
+      "id": "idle-impatient",
+      "group": "idles",
+      "prompt": "a person waits impatiently, tapping one foot and checking their wrist",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/b57aa9be-e1eb-4503-b178-1a7370081f98.json",
+      "created": "2026-09-09T06:02:18.136000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": true,
+        "reasons": [],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 150,
+          "duration": 4.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 7.5863718348967835,
+          "maxFrameStepDeg": 18.084975771292346,
+          "loopSeamDeg": 48.54631958119712,
+          "rootTravelMetres": 0.0038865283999480493,
+          "maxRootSpeedMetresPerSecond": 0.0038254108089061777,
+          "footSlideMetres": 0.14645005402676062,
+          "footSlideRatio": 0.14881789556306455,
+          "groundPenetrationMetres": 0.054446073727342365,
+          "missingBones": [],
+          "worldStepRatio": 1.2388242206844182,
+          "worldTravelMetres": 2.58832908698087,
+          "worstWitnessJoint": "LeftHand",
+          "slidePerStride": 0.15277997462469092,
+          "plantedFrames": 148,
+          "loopSeamMetres": 0.4465037872574362
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 4.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/idle-impatient.jpg"
+      },
+      "judge": {
+        "match": 2,
+        "natural": 2,
+        "reason": "The character checks their wrist but does not tap a foot, and the side view shows an unnatural forward lean and arm extension.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "idle-combat-ready": {
+      "id": "idle-combat-ready",
+      "group": "idles",
+      "prompt": "a fighter bounces lightly on the balls of their feet with fists raised, ready to strike",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/626fcc79-42e9-4908-b23f-2c3d4a4dbcbe.json",
+      "created": "2026-09-09T06:02:23.376000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": false,
+        "reasons": [
+          "foot_slide"
+        ],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 120,
+          "duration": 3.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 89.90964437743689,
+          "maxFrameStepDeg": 68.24611254097097,
+          "loopSeamDeg": 104.70560987647343,
+          "rootTravelMetres": 0.1393561875438243,
+          "maxRootSpeedMetresPerSecond": 0.09113882014818084,
+          "footSlideMetres": 0.9960063920999612,
+          "footSlideRatio": 1.0121100755114234,
+          "groundPenetrationMetres": 0.051081051378532125,
+          "missingBones": [],
+          "worldStepRatio": 2.1557301230612027,
+          "worldTravelMetres": 8.191495507032265,
+          "worstWitnessJoint": "LeftFoot",
+          "slidePerStride": 2.9374989571627026,
+          "plantedFrames": 12,
+          "loopSeamMetres": 1.47693105918097
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 3.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/idle-combat-ready.jpg"
+      },
+      "judge": {
+        "match": 2,
+        "natural": 2,
+        "reason": "The animation shows high kicks and lunges rather than a light bounce on the balls of the feet with raised fists.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "idle-sit-ground": {
+      "id": "idle-sit-ground",
+      "group": "sit_stand",
+      "prompt": "a person lowers themselves to sit cross-legged on the ground and settles",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/e3364a01-d672-4782-8ac7-6b9fd88b8802.json",
+      "created": "2026-09-09T06:02:25.962000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": true,
+        "reasons": [],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 150,
+          "duration": 4.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 24.417182723134673,
+          "maxFrameStepDeg": 35.89708531553746,
+          "loopSeamDeg": 170.5152023562638,
+          "rootTravelMetres": 0.04435746694015005,
+          "maxRootSpeedMetresPerSecond": 0.04653012875595992,
+          "footSlideMetres": 0.2416432638120467,
+          "footSlideRatio": 0.2455502132551494,
+          "groundPenetrationMetres": 0.028171658522324377,
+          "missingBones": [],
+          "worldStepRatio": 2.179573239251779,
+          "worldTravelMetres": 2.152154827204251,
+          "worstWitnessJoint": "LeftFoot",
+          "slidePerStride": 0.14266197685141177,
+          "plantedFrames": 13,
+          "loopSeamMetres": 1.0644462444124612
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 4.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/idle-sit-ground.jpg"
+      },
+      "judge": {
+        "match": 4,
+        "natural": 3,
+        "reason": "The character clearly lowers into a cross-legged seated position and settles, but the descent is abrupt and the feet appear to slide rather than remain planted.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "idle-stand-up": {
+      "id": "idle-stand-up",
+      "group": "sit_stand",
+      "prompt": "a person seated on the ground pushes up onto their feet and stands tall",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/871858da-83e1-4696-80ad-110e1919b6f1.json",
+      "created": "2026-09-09T06:02:27.637000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": true,
+        "reasons": [],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 120,
+          "duration": 3.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 29.77185456102987,
+          "maxFrameStepDeg": 48.39317906058004,
+          "loopSeamDeg": 177.3858068047179,
+          "rootTravelMetres": 0.05059941925930979,
+          "maxRootSpeedMetresPerSecond": 0.03819532108212326,
+          "footSlideMetres": 0.5145048602838628,
+          "footSlideRatio": 0.5228235050730806,
+          "groundPenetrationMetres": 0.031500168005511434,
+          "missingBones": [],
+          "worldStepRatio": 2.7547178294677117,
+          "worldTravelMetres": 2.0215298127260666,
+          "worstWitnessJoint": "RightHand",
+          "slidePerStride": 0.37734439630071737,
+          "plantedFrames": 16,
+          "loopSeamMetres": 1.037097875977096
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 3.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/idle-stand-up.jpg"
+      },
+      "judge": {
+        "match": 2,
+        "natural": 2,
+        "reason": "The animation shows a person standing up from a bent position rather than pushing up from a seated position on the ground, and the feet appear to slide across the floor.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "idle-crouch-down": {
+      "id": "idle-crouch-down",
+      "group": "sit_stand",
+      "prompt": "a person crouches down onto their heels and stays low, then rises",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/46aed2fd-94fe-45f5-a6ab-50e0e316a1e1.json",
+      "created": "2026-09-09T06:02:27.806000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": false,
+        "reasons": [
+          "motion_too_still"
+        ],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 150,
+          "duration": 4.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 2.3686569833647875,
+          "maxFrameStepDeg": 0.46259645693916834,
+          "loopSeamDeg": 2.6685100138203284,
+          "rootTravelMetres": 0.003191382250912969,
+          "maxRootSpeedMetresPerSecond": 0.0018005007751916897,
+          "footSlideMetres": 0.09721226689564286,
+          "footSlideRatio": 0.09878401942877409,
+          "groundPenetrationMetres": 0,
+          "missingBones": [],
+          "worldStepRatio": 0.44443054311535807,
+          "worldTravelMetres": 0.20421363143924265,
+          "worstWitnessJoint": "LeftHand",
+          "slidePerStride": 0,
+          "plantedFrames": 0,
+          "loopSeamMetres": 0.019173941327717093
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 4.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/idle-crouch-down.jpg"
+      },
+      "judge": {
+        "match": 1,
+        "natural": 1,
+        "reason": "The character remains in a static crouched position throughout all frames without rising, and appears to float above the floor with no planted feet.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "sport-squat": {
+      "id": "sport-squat",
+      "group": "sit_stand",
+      "prompt": "a person performs a deep bodyweight squat and drives back up",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/7b422b3e-a8ce-44e3-bb4a-483210f39299.json",
+      "created": "2026-09-09T06:04:20.342000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": true,
+        "reasons": [],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 120,
+          "duration": 3.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 36.332596197722154,
+          "maxFrameStepDeg": 59.3324668789561,
+          "loopSeamDeg": 49.029195775939435,
+          "rootTravelMetres": 0.04618950154342343,
+          "maxRootSpeedMetresPerSecond": 0.04384822391977446,
+          "footSlideMetres": 0.09811448762502971,
+          "footSlideRatio": 0.09970082749124287,
+          "groundPenetrationMetres": 0.01251912491454182,
+          "missingBones": [],
+          "worldStepRatio": 3.5152048395206617,
+          "worldTravelMetres": 2.256742316031772,
+          "worstWitnessJoint": "Head",
+          "slidePerStride": 0.06420019745189953,
+          "plantedFrames": 9,
+          "loopSeamMetres": 0.16835450485589323
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 3.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/sport-squat.jpg"
+      },
+      "judge": {
+        "match": 3,
+        "natural": 2,
+        "reason": "The character squats down but never drives back up, ending in a crouch instead of returning to standing.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "interaction-pickup-ground": {
+      "id": "interaction-pickup-ground",
+      "group": "sit_stand",
+      "prompt": "a person bends down, picks something up off the floor, and stands back up",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/6da3cacf-8543-46a4-9f42-7025e76274c5.json",
+      "created": "2026-09-09T06:04:35.451000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": true,
+        "reasons": [],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 150,
+          "duration": 4.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 37.19884416154967,
+          "maxFrameStepDeg": 85.36260916186411,
+          "loopSeamDeg": 85.66937338114147,
+          "rootTravelMetres": 0.05686798823632423,
+          "maxRootSpeedMetresPerSecond": 0.041224148573885885,
+          "footSlideMetres": 0.2556775219251726,
+          "footSlideRatio": 0.2598113808051636,
+          "groundPenetrationMetres": 0.050236306731385696,
+          "missingBones": [],
+          "worldStepRatio": 4.98313862752389,
+          "worldTravelMetres": 3.701263478779053,
+          "worstWitnessJoint": "LeftToeBase",
+          "slidePerStride": 0.4203600046872636,
+          "plantedFrames": 43,
+          "loopSeamMetres": 0.9037028131165088
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 4.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/interaction-pickup-ground.jpg"
+      },
+      "judge": {
+        "match": 3,
+        "natural": 2,
+        "reason": "The character bends down and reaches toward the floor but never rises back up, and the feet slide noticeably during the motion.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "sport-toe-touch": {
+      "id": "sport-toe-touch",
+      "group": "sit_stand",
+      "prompt": "a person bends forward at the waist to touch their toes and rolls back up",
+      "seed": null,
+      "clipUrl": "https://storage.googleapis.com/three-ws-avatar-reconstructions/motion-clips/mdm/89083bc8-f681-4221-aefb-3562fa82d220.json",
+      "created": "2026-09-18T20:06:39.293000+00:00",
+      "wallMs": null,
+      "gate": {
+        "pass": true,
+        "reasons": [],
+        "gateVersion": 2,
+        "metrics": {
+          "frames": 120,
+          "duration": 3.966666666666667,
+          "fps": 30,
+          "rotationTracks": 22,
+          "hasRootTrack": true,
+          "nonFinite": 0,
+          "timeRegressions": 0,
+          "worstQuatNormError": 7.12551395665173e-9,
+          "meanAngularSpeedDeg": 25.973049132121083,
+          "maxFrameStepDeg": 11.416521750459166,
+          "loopSeamDeg": 88.46701960858012,
+          "rootTravelMetres": 0.053954405664649145,
+          "maxRootSpeedMetresPerSecond": 0.04647656666340232,
+          "footSlideMetres": 0.12999411062545796,
+          "footSlideRatio": 0.13209588830426716,
+          "groundPenetrationMetres": 0,
+          "missingBones": [],
+          "worldStepRatio": 1.2696201372065141,
+          "worldTravelMetres": 1.5658926616259776,
+          "worstWitnessJoint": "RightHand",
+          "slidePerStride": 0.20478528694342543,
+          "plantedFrames": 55,
+          "loopSeamMetres": 0.1829392241752304
+        }
+      },
+      "render": {
+        "coverage": 1,
+        "duration": 3.966666666666667,
+        "file": ".cache/kimodo-eval/filmstrips/current/sport-toe-touch.jpg"
+      },
+      "judge": {
+        "match": 3,
+        "natural": 2,
+        "reason": "The animation shows a forward bend and return, but the character collapses into a prone position rather than touching their toes and rolling back up, and the feet slide noticeably on the floor.",
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    }
+  },
+  "source": "gcs",
+  "workerHost": null,
+  "consoleErrors": []
+}

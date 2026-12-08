@@ -1,0 +1,82 @@
+{
+  "date": "2026-12-08",
+  "source": "supplied clips",
+  "rigs": {
+    "/avatars/cz.glb": {
+      "bones": 52,
+      "canonical": 52,
+      "height": 1.644
+    },
+    "/avatars/xbot.glb": {
+      "bones": 67,
+      "canonical": 52,
+      "height": 1.777
+    }
+  },
+  "clips": [
+    {
+      "id": "walk-kimodo",
+      "origin": "walk-kimodo.json",
+      "gate": true,
+      "plays": {
+        "/avatars/cz.glb": {
+          "coverage": 1,
+          "duration": 3.967,
+          "errors": [],
+          "file": ".cache/kimodo-eval/rigs/walk-kimodo-cz.jpg",
+          "judge": null
+        },
+        "/avatars/xbot.glb": {
+          "coverage": 1,
+          "duration": 3.967,
+          "errors": [],
+          "file": ".cache/kimodo-eval/rigs/walk-kimodo-xbot.jpg",
+          "judge": null
+        }
+      }
+    },
+    {
+      "id": "dance-kimodo",
+      "origin": "dance-kimodo.json",
+      "gate": false,
+      "plays": {
+        "/avatars/cz.glb": {
+          "coverage": 1,
+          "duration": 4.967,
+          "errors": [],
+          "file": ".cache/kimodo-eval/rigs/dance-kimodo-cz.jpg",
+          "judge": null
+        },
+        "/avatars/xbot.glb": {
+          "coverage": 1,
+          "duration": 4.967,
+          "errors": [],
+          "file": ".cache/kimodo-eval/rigs/dance-kimodo-xbot.jpg",
+          "judge": null
+        }
+      }
+    },
+    {
+      "id": "sit-kimodo",
+      "origin": "sit-kimodo.json",
+      "gate": true,
+      "plays": {
+        "/avatars/cz.glb": {
+          "coverage": 1,
+          "duration": 4.967,
+          "errors": [],
+          "file": ".cache/kimodo-eval/rigs/sit-kimodo-cz.jpg",
+          "judge": null
+        },
+        "/avatars/xbot.glb": {
+          "coverage": 1,
+          "duration": 4.967,
+          "errors": [],
+          "file": ".cache/kimodo-eval/rigs/sit-kimodo-xbot.jpg",
+          "judge": null
+        }
+      }
+    }
+  ],
+  "pass": true
+}

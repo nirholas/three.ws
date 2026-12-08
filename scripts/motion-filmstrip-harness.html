@@ -40,7 +40,9 @@
 
 			let CELL_W = 220;
 			let CELL_H = 360;
-			const MODEL_URL = '/avatars/cz.glb';
+			// ?model=/avatars/xbot.glb renders on another rig (the Kimodo rig check,
+			// scripts/nvidia-kimodo-eval.mjs, plays every clip on two).
+			const MODEL_URL = new URLSearchParams(location.search).get('model') || '/avatars/cz.glb';
 
 			const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 			renderer.setSize(CELL_W, CELL_H);
@@ -144,18 +146,25 @@
 				model.updateMatrixWorld(true);
 			}
 
-			function placeCamera(view) {
+			// `shift` moves the fixed framing along the ground with the hips, for
+			// clips that travel (opts.follow): the floor grid still shows the motion.
+			function placeCamera(view, shift = null) {
 				const az = view === 'side' ? Math.PI / 2 : view === 'q' ? THREE.MathUtils.degToRad(35) : 0;
 				const el = THREE.MathUtils.degToRad(6);
+				const center = bindCenter.clone();
+				if (shift) center.add(shift);
 				camera.position.set(
-					bindCenter.x + bindDist * Math.cos(el) * Math.sin(az),
-					bindCenter.y + bindDist * Math.sin(el),
-					bindCenter.z + bindDist * Math.cos(el) * Math.cos(az),
+					center.x + bindDist * Math.cos(el) * Math.sin(az),
+					center.y + bindDist * Math.sin(el),
+					center.z + bindDist * Math.cos(el) * Math.cos(az),
 				);
-				camera.lookAt(bindCenter);
-				key.target.position.copy(bindCenter);
+				camera.lookAt(center);
+				key.target.position.copy(center);
 				key.target.updateMatrixWorld();
+				key.position.set(center.x + 2.2, 4.5, center.z + 3.2);
 			}
+
+			const hipsBone = () => (model && canonicalToNode?.has('Hips') && model.getObjectByName(canonicalToNode.get('Hips'))) || null;
 
 			// Render `count` frames across the clip at fixed camera, tile into a grid.
 			function renderFilmstrip(clipJson, name, opts = {}) {
@@ -210,6 +219,10 @@
 						// frame 0 at exactly t=duration.
 						mixer.update(Math.min(bound.duration - 1e-3, Math.max(0.0001, t)));
 						model.updateMatrixWorld(true);
+						if (opts.follow && hipsBone()) {
+							const hips = hipsBone().getWorldPosition(new THREE.Vector3());
+							placeCamera(views[r], new THREE.Vector3(hips.x - bindCenter.x, 0, hips.z - bindCenter.z));
+						}
 						renderer.render(scene, camera);
 						ctx.drawImage(renderer.domElement, i * CELL_W, r * CELL_H);
 						action.stop();
@@ -225,7 +238,10 @@
 					}
 					mixer.uncacheClip(bound);
 				}
-				return { dataUrl: out.toDataURL('image/png'), coverage, duration: bound.duration };
+				// opts.format 'jpeg' keeps a filmstrip small enough to send inline to a
+				// vision model (the Kimodo comparison's blind judge).
+				const dataUrl = opts.format === 'jpeg' ? out.toDataURL('image/jpeg', 0.85) : out.toDataURL('image/png');
+				return { dataUrl, coverage, duration: bound.duration };
 			}
 
 			window.__film = { ready: boot(), renderFilmstrip };

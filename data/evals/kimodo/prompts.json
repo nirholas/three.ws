@@ -1,0 +1,322 @@
+[
+  {
+    "id": "walk-forward-relaxed",
+    "group": "walks",
+    "category": "locomotion",
+    "prompt": "a person walks forward at a relaxed, even pace with natural arm swing",
+    "duration_seconds": 4,
+    "seed": 872000
+  },
+  {
+    "id": "walk-confident",
+    "group": "walks",
+    "category": "locomotion",
+    "prompt": "a person strides forward confidently with the chest lifted and long steps",
+    "duration_seconds": 4,
+    "seed": 872001
+  },
+  {
+    "id": "walk-tired",
+    "group": "walks",
+    "category": "locomotion",
+    "prompt": "an exhausted person trudges forward slowly with slumped shoulders and heavy feet",
+    "duration_seconds": 5,
+    "seed": 872002
+  },
+  {
+    "id": "walk-sneak",
+    "group": "walks",
+    "category": "locomotion",
+    "prompt": "a person creeps forward slowly in a low crouch, placing each foot carefully",
+    "duration_seconds": 5,
+    "seed": 872003
+  },
+  {
+    "id": "walk-backward",
+    "group": "walks",
+    "category": "locomotion",
+    "prompt": "a person walks backwards steadily while facing forward",
+    "duration_seconds": 4,
+    "seed": 872004
+  },
+  {
+    "id": "jog-steady",
+    "group": "walks",
+    "category": "locomotion",
+    "prompt": "a person jogs forward at a steady moderate pace with rhythmic arm swing",
+    "duration_seconds": 4,
+    "seed": 872005
+  },
+  {
+    "id": "run-sprint",
+    "group": "walks",
+    "category": "locomotion",
+    "prompt": "a person sprints forward at full speed with a strong forward lean and driving arms",
+    "duration_seconds": 3,
+    "seed": 872006
+  },
+  {
+    "id": "walk-limp",
+    "group": "walks",
+    "category": "locomotion",
+    "prompt": "an injured person limps forward favouring the right leg",
+    "duration_seconds": 5,
+    "seed": 872007
+  },
+  {
+    "id": "wave-hello",
+    "group": "gestures",
+    "category": "emote",
+    "prompt": "a person raises their right hand and waves hello in a friendly greeting",
+    "duration_seconds": 4,
+    "seed": 872008
+  },
+  {
+    "id": "nod-yes",
+    "group": "gestures",
+    "category": "emote",
+    "prompt": "a person nods their head up and down in clear agreement",
+    "duration_seconds": 3,
+    "seed": 872009
+  },
+  {
+    "id": "shrug",
+    "group": "gestures",
+    "category": "emote",
+    "prompt": "a person shrugs both shoulders with palms turned up in a who-knows gesture",
+    "duration_seconds": 3,
+    "seed": 872010
+  },
+  {
+    "id": "applaud",
+    "group": "gestures",
+    "category": "emote",
+    "prompt": "a person claps their hands together in steady applause",
+    "duration_seconds": 4,
+    "seed": 872011
+  },
+  {
+    "id": "bow-formal",
+    "group": "gestures",
+    "category": "emote",
+    "prompt": "a person bows forward from the waist respectfully and straightens back up",
+    "duration_seconds": 4,
+    "seed": 872012
+  },
+  {
+    "id": "point-forward",
+    "group": "gestures",
+    "category": "emote",
+    "prompt": "a person points straight ahead with an extended right arm",
+    "duration_seconds": 3,
+    "seed": 872013
+  },
+  {
+    "id": "cheer-fists",
+    "group": "gestures",
+    "category": "emote",
+    "prompt": "a person throws both fists into the air and cheers in celebration",
+    "duration_seconds": 4,
+    "seed": 872014
+  },
+  {
+    "id": "interaction-handshake",
+    "group": "gestures",
+    "category": "interaction",
+    "prompt": "a person extends their right hand forward and shakes hands with someone",
+    "duration_seconds": 4,
+    "seed": 872015
+  },
+  {
+    "id": "dance-hip-hop",
+    "group": "dances",
+    "category": "dance",
+    "prompt": "a dancer performs a bouncing hip hop groove with sharp arm accents",
+    "duration_seconds": 5,
+    "seed": 872016
+  },
+  {
+    "id": "dance-two-step",
+    "group": "dances",
+    "category": "dance",
+    "prompt": "a person does a relaxed two-step dance shifting side to side to a beat",
+    "duration_seconds": 5,
+    "seed": 872017
+  },
+  {
+    "id": "dance-robot",
+    "group": "dances",
+    "category": "dance",
+    "prompt": "a dancer performs a stiff robotic dance with sharp mechanical arm pops",
+    "duration_seconds": 5,
+    "seed": 872018
+  },
+  {
+    "id": "dance-salsa",
+    "group": "dances",
+    "category": "dance",
+    "prompt": "a dancer performs a salsa basic step with quick weight changes and hip motion",
+    "duration_seconds": 5,
+    "seed": 872019
+  },
+  {
+    "id": "dance-celebration-spin",
+    "group": "dances",
+    "category": "dance",
+    "prompt": "a person spins around once with arms out wide in joyful celebration",
+    "duration_seconds": 4,
+    "seed": 872020
+  },
+  {
+    "id": "dance-arms-up",
+    "group": "dances",
+    "category": "dance",
+    "prompt": "a person dances with both arms raised overhead swaying to music",
+    "duration_seconds": 5,
+    "seed": 872021
+  },
+  {
+    "id": "sport-basketball-shot",
+    "group": "sports",
+    "category": "sport",
+    "prompt": "a basketball player rises into a jump shot and follows through with the wrist",
+    "duration_seconds": 4,
+    "seed": 872022
+  },
+  {
+    "id": "sport-soccer-kick",
+    "group": "sports",
+    "category": "sport",
+    "prompt": "a soccer player plants and strikes a ball forward with the instep",
+    "duration_seconds": 4,
+    "seed": 872023
+  },
+  {
+    "id": "sport-golf-swing",
+    "group": "sports",
+    "category": "sport",
+    "prompt": "a golfer takes a full backswing and follows through smoothly",
+    "duration_seconds": 5,
+    "seed": 872024
+  },
+  {
+    "id": "sport-tennis-serve",
+    "group": "sports",
+    "category": "sport",
+    "prompt": "a tennis player tosses the ball up and serves overhead",
+    "duration_seconds": 4,
+    "seed": 872025
+  },
+  {
+    "id": "sport-jumping-jacks",
+    "group": "sports",
+    "category": "sport",
+    "prompt": "a person performs jumping jacks with arms and legs opening and closing",
+    "duration_seconds": 4,
+    "seed": 872026
+  },
+  {
+    "id": "sport-lunge",
+    "group": "sports",
+    "category": "sport",
+    "prompt": "a person steps forward into a deep lunge and pushes back to standing",
+    "duration_seconds": 4,
+    "seed": 872027
+  },
+  {
+    "id": "idle-breathing",
+    "group": "idles",
+    "category": "idle",
+    "prompt": "a person stands still and relaxed, breathing gently with tiny weight shifts",
+    "duration_seconds": 5,
+    "seed": 872028
+  },
+  {
+    "id": "idle-shift-weight",
+    "group": "idles",
+    "category": "idle",
+    "prompt": "a person stands and shifts their weight from one hip to the other while waiting",
+    "duration_seconds": 5,
+    "seed": 872029
+  },
+  {
+    "id": "idle-arms-crossed",
+    "group": "idles",
+    "category": "idle",
+    "prompt": "a person stands with arms folded across the chest, glancing slowly left and right",
+    "duration_seconds": 5,
+    "seed": 872030
+  },
+  {
+    "id": "idle-look-around",
+    "group": "idles",
+    "category": "idle",
+    "prompt": "a standing person slowly scans the room, turning the head left then right",
+    "duration_seconds": 5,
+    "seed": 872031
+  },
+  {
+    "id": "idle-impatient",
+    "group": "idles",
+    "category": "idle",
+    "prompt": "a person waits impatiently, tapping one foot and checking their wrist",
+    "duration_seconds": 5,
+    "seed": 872032
+  },
+  {
+    "id": "idle-combat-ready",
+    "group": "idles",
+    "category": "idle",
+    "prompt": "a fighter bounces lightly on the balls of their feet with fists raised, ready to strike",
+    "duration_seconds": 4,
+    "seed": 872033
+  },
+  {
+    "id": "idle-sit-ground",
+    "group": "sit_stand",
+    "category": "idle",
+    "prompt": "a person lowers themselves to sit cross-legged on the ground and settles",
+    "duration_seconds": 5,
+    "seed": 872034
+  },
+  {
+    "id": "idle-stand-up",
+    "group": "sit_stand",
+    "category": "idle",
+    "prompt": "a person seated on the ground pushes up onto their feet and stands tall",
+    "duration_seconds": 4,
+    "seed": 872035
+  },
+  {
+    "id": "idle-crouch-down",
+    "group": "sit_stand",
+    "category": "idle",
+    "prompt": "a person crouches down onto their heels and stays low, then rises",
+    "duration_seconds": 5,
+    "seed": 872036
+  },
+  {
+    "id": "sport-squat",
+    "group": "sit_stand",
+    "category": "sport",
+    "prompt": "a person performs a deep bodyweight squat and drives back up",
+    "duration_seconds": 4,
+    "seed": 872037
+  },
+  {
+    "id": "interaction-pickup-ground",
+    "group": "sit_stand",
+    "category": "interaction",
+    "prompt": "a person bends down, picks something up off the floor, and stands back up",
+    "duration_seconds": 5,
+    "seed": 872038
+  },
+  {
+    "id": "sport-toe-touch",
+    "group": "sit_stand",
+    "category": "sport",
+    "prompt": "a person bends forward at the waist to touch their toes and rolls back up",
+    "duration_seconds": 4,
+    "seed": 872039
+  }
+]
