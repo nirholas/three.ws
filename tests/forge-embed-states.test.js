@@ -64,3 +64,17 @@ describe('Forge embed failure states', () => {
 		expect(document.querySelectorAll('.msg h1')).toHaveLength(1);
 	});
 });
+
+// The embed sits inside someone else's page, so the site-wide language picker
+// that /i18n.js floats onto every page would cover the corner of their model
+// (seen rendering the snippet in a blank page, 2026-12-08). The other embeds
+// (avatar-embed, walk-embed) already opt out the same way.
+describe('Forge embed chrome', () => {
+	it('opts out of the floating language picker', () => {
+		const { document } = open('?src=https%3A%2F%2Fthree.ws%2Fcdn%2Fm.glb');
+		expect(document.body.hasAttribute('data-no-lang-switcher')).toBe(true);
+		expect(readFileSync('src/i18n.js', 'utf8')).toContain(
+			"if (document.body.hasAttribute('data-no-lang-switcher')) return;",
+		);
+	});
+});

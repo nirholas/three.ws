@@ -82,9 +82,9 @@ function walkCompanionSnippet() {
 }
 
 const TAB_FOOTERS = {
-	iframe: 'Drops a live, orbitable model on any site — AR-ready on phones.',
+	iframe: 'Drops a live, orbitable model on any site, AR-ready on phones.',
 	component: 'A <model-viewer> element you style and control yourself.',
-	agent3d: "Drops the platform's own pure-3D web component — no third-party script.",
+	agent3d: "Drops the platform's own pure-3D web component, with no third-party script.",
 	'page-agent': 'Add to your agent: a talking, lipsync guide that narrates your page as this body.',
 	walk: 'Add to your site: a corner companion visitors can walk around as this body.',
 };
