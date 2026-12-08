@@ -71,7 +71,7 @@ const BRIDGED_MODULES = [
 // The English argument may be a single-quoted, double-quoted or backtick
 // literal without interpolation (the bridge interpolates {{vars}} itself).
 const LITERAL = String.raw`(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"|\`((?:[^\`\\$]|\\.)*)\`)`;
-const T_CALL = new RegExp(String.raw`\bft\(\s*'(forge\.[\w.]+)'\s*,\s*` + LITERAL, 'g');
+const T_CALL = new RegExp(String.raw`\b(?:ft|ftIfTranslated)\(\s*'(forge\.[\w.]+)'\s*,\s*` + LITERAL, 'g');
 const PLURAL_CALL = new RegExp(
 	String.raw`\bfplural\(\s*'(forge\.[\w.]+)'\s*,[^,]+,\s*` + LITERAL + String.raw`\s*,\s*` + LITERAL,
 	'g',
@@ -328,7 +328,7 @@ function bareEnglish(source) {
 		if (node.type === 'ImportDeclaration' || node.type.startsWith('Export') && node.source) return;
 		if (node.type === 'CallExpression') {
 			const name = calleeName(node);
-			if (name === 'ft' || name === 'fplural' || /^console\./.test(name)) return;
+			if (name === 'ft' || name === 'ftIfTranslated' || name === 'fplural' || /^console\./.test(name)) return;
 			// A selector, event name, storage key or URL argument is code; a
 			// callback passed beside it still writes copy, so it is walked.
 			if (NON_COPY_CALLEES.test(name)) {

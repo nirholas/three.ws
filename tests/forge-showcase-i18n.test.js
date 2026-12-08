@@ -11,6 +11,7 @@
 // These tests run the real module against a stubbed feed and a German runtime.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 
 const DE = {
 	'forge.ui.showcase_sub_fresh': 'Was andere gerade geschmiedet haben.',
@@ -133,6 +134,23 @@ describe('the Forge community strip reads in the reader language', () => {
 		const grid = document.getElementById('showcase-grid');
 		expect(grid.querySelector('.tws-es-title').textContent).toBe('Community-Feed nicht geladen');
 		expect(grid.querySelector('[data-sk-action="showcase-retry"]').textContent).toBe('Erneut versuchen');
+	});
+
+	// The real runtime answers a key its locale lacks with the English catalog
+	// value. Arabic translates the markup's earlier sentence but not yet the
+	// newer one this script writes, so the strip read in English (seen in a real
+	// browser on /forge?lang=ar at 390 px, 2026-12-08).
+	it('keeps the translated earlier sentence while a locale lacks the newer one', async () => {
+		const en = JSON.parse(readFileSync(`${process.cwd()}/public/locales/en.json`, 'utf8'));
+		const lookup = (table, key) => key.split('.').reduce((o, k) => (o == null ? undefined : o[k]), table);
+		const AR = 'ما قام الآخرون بإنشائه للتو. افتح واحدًا في العارض، أو <strong>Remix</strong> موجهه واجعله خاصًا بك.';
+		const ar = { forge: { what_other_people_just_forged_open_one: AR } };
+		globalThis.threewsI18n = {
+			getLocale: () => 'ar',
+			t: (key) => lookup(ar, key) ?? lookup(en, key) ?? key,
+		};
+		await load(ok(FEED));
+		expect(document.querySelector('#showcase .showcase-sub').innerHTML).toBe(AR);
 	});
 
 	it('falls back to complete English with no runtime at all', async () => {

@@ -60,6 +60,21 @@ export function plural(key, count, one, other, vars) {
 	return Number(count) === 1 ? t(`${key}.one`, one, merged) : t(`${key}.other`, other, merged);
 }
 
+/**
+ * Like `t()`, but null while the reader's locale still reads the key in English
+ * (the runtime answers a key a locale lacks with the English catalog value).
+ * Lets a call site prefer an older sentence the locale has translated over
+ * newer copy it has not, rather than drop into English.
+ * @param {string} key
+ * @param {string} fallback the English source text, equal to en.json
+ * @param {Record<string, string|number>} [vars]
+ * @returns {string|null}
+ */
+export function ftIfTranslated(key, fallback, vars) {
+	const value = t(key, fallback, vars);
+	return value === interpolate(fallback, vars) ? null : value;
+}
+
 /** The locale the page is displayed in. */
 export function locale() {
 	try {

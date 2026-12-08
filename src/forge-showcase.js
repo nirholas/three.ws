@@ -16,7 +16,15 @@ import { ensureModelViewer } from './shared/model-viewer-loader.js';
 import { resizedImageUrl } from './shared/image-url.js';
 import { skeletonHTML, emptyStateHTML, errorStateHTML, ensureStateKitStyles } from './shared/state-kit.js';
 import { showcaseView } from './forge-showcase-view.js';
-import { t as ft, plural as fplural, formatNumber, formatTimeAgo, formatUsd, onLocaleChange } from './forge-i18n.js';
+import {
+	t as ft,
+	ftIfTranslated,
+	plural as fplural,
+	formatNumber,
+	formatTimeAgo,
+	formatUsd,
+	onLocaleChange,
+} from './forge-i18n.js';
 ensureStateKitStyles();
 ensureShowcaseVoteStyles();
 
@@ -797,10 +805,26 @@ function updateShowcaseCopy() {
 					'forge.ui.showcase_sub_top',
 					'The most-voted models this week. <strong>Upvote</strong> your favorites; the weekly winner is crowned every Monday.',
 				)
-			: ft(
-					'forge.ui.showcase_sub_fresh',
-					'What other people just forged. Open one in the viewer, <strong>Remix</strong> its prompt, or <strong>upvote</strong> the best.',
-				);
+			: freshSub();
+}
+
+// A locale that has not translated the newer sentence yet still has the
+// markup's earlier one (it leaves out upvoting), which reads better than English.
+function freshSub() {
+	return (
+		ftIfTranslated(
+			'forge.ui.showcase_sub_fresh',
+			'What other people just forged. Open one in the viewer, <strong>Remix</strong> its prompt, or <strong>upvote</strong> the best.',
+		) ??
+		ftIfTranslated(
+			'forge.what_other_people_just_forged_open_one',
+			'What other people just forged. Open one in the viewer, or <strong>Remix</strong> its prompt and make it yours.',
+		) ??
+		ft(
+			'forge.ui.showcase_sub_fresh',
+			'What other people just forged. Open one in the viewer, <strong>Remix</strong> its prompt, or <strong>upvote</strong> the best.',
+		)
+	);
 }
 
 const SORT_LABELS = {
