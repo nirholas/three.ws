@@ -18,6 +18,7 @@
 //
 // Usage:
 //   node scripts/verify-forge-onedrive.mjs --base http://localhost:3136 --expect enabled [--out dir]
+//   node scripts/verify-forge-onedrive.mjs --base https://three.ws --expect disabled
 // Docs: docs/onedrive.md.
 
 import { mkdirSync } from 'node:fs';
@@ -68,7 +69,9 @@ if (Boolean(config.oneDrive?.enabled) !== (expect === 'enabled')) fail(`config: 
 	const res = await fetch(`${base}/auth/microsoft/redirect`);
 	const html = await res.text();
 	console.log(`bridge: GET /auth/microsoft/redirect -> ${res.status}`);
-	if (!res.ok || !/redirect-bridge/.test(html)) fail(`bridge: /auth/microsoft/redirect did not serve the MSAL bridge (${res.status})`);
+	// The dev server serves the source module (redirect-bridge.js); a built site
+	// serves the bundled page entry (/assets/microsoft-auth-redirect-<hash>.js).
+	if (!res.ok || !/redirect-bridge|\/assets\/microsoft-auth-redirect-[\w-]+\.js/.test(html)) fail(`bridge: /auth/microsoft/redirect did not serve the MSAL bridge (${res.status})`);
 }
 
 // ---- the browser ---------------------------------------------------------------

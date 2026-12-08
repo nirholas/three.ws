@@ -75,6 +75,8 @@ None of these permissions need admin consent by default. Tenants that restrict u
 
 **Turn it on:** `MS_ENTRA_SSO_CLIENT_ID` on the Cloud Run service (it is already set wherever Sign in with Microsoft is live). `/api/config` then returns `oneDrive.enabled: true`, and both actions appear in Forge.
 
+**Verify it.** `node scripts/verify-forge-onedrive.mjs --base https://three.ws --expect enabled` drives Forge in a real browser up to Microsoft's sign-in page and fails on any console error. Before the client id is set, `--expect disabled` proves both actions stay hidden. Point `--base` at a dev server (`http://localhost:3136`) to check a local build.
+
 ## Privacy
 
 Files go straight between the browser and Microsoft Graph. three.ws servers never see your Microsoft tokens or the files you pick. The only exception is that saving fetches the PPTX from three.ws, as the regular download does. Tokens live in this tab's `sessionStorage` and are cleared by **Switch account** or by closing the tab.
