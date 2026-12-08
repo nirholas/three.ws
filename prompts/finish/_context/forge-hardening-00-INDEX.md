@@ -113,7 +113,7 @@ Each agent stops at the CLAUDE.md gates and reports. These are yours:
 | [142](../../archive/142-forge-hardening-42-ar-viewing.md) | AR on phones and headsets | Make "View in your room" work on the phones people actually have | 0 |
 | [143](../../awaiting-owner/143-forge-hardening-43-share-embed-and-previews.md) | sharing, embeds, link previews | Make every shared Forge link look good and load fast, everywhere it is pasted | 0 |
 | [144](../../awaiting-owner/144-forge-hardening-44-my-creations-management.md) | a user's own models: list, manage, delete | Make "My creations" a place people can rely on to find and manage their work | 0 |
-| [145](../../incomplete/145-forge-hardening-45-community-gallery.md) | the public gallery at /forged | Make the public gallery fast, safe and worth browsing | 0 |
+| [145](../../awaiting-owner/145-forge-hardening-45-community-gallery.md) | the public gallery at /forged | Make the public gallery fast, safe and worth browsing | 0 |
 | [146](../../archive/146-forge-hardening-46-batch-generation.md) | batch generation | Make batch generation safe for one GPU and clear for the user | 2 |
 | [149](../../incomplete/149-forge-hardening-49-workflows-editor.md) | Forge workflows (node editor) | Make the workflow editor run a chain of steps reliably | 1 |
 | [150](../../incomplete/150-forge-hardening-50-studio-page-parity.md) | surfaces: Forge Studio | Bring Forge Studio level with the main Forge page, and stop the two from drifting | 1 |

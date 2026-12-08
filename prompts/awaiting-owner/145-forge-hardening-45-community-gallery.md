@@ -1,6 +1,8 @@
 # Forge hardening 45: Make the public gallery fast, safe and worth browsing
 
-**How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository and send it. Nothing else is needed. This order depends on no other order: every fact, command and rule it needs is in this file. It is safe to run on its own, in any order, and at the same time as every other `forge-hardening` order. Its path in the repo is `prompts/incomplete/145-forge-hardening-45-community-gallery.md`.
+**Status (2026-12-08):** awaiting the owner. Rendered thumbnails for every prop (fdc0bc0616), cursor paging with server-side filters and designed states on `/forged` (4c1bc23389), comment reporting on `/m/:id` (0e6554c0f6), and the docs and changelog entry (610dbd8f2a) are committed with their tests. What remains is the owner's: push and deploy, row 105 of [production-100-OWNER-ACTIONS.md](../finish/_context/production-100-OWNER-ACTIONS.md). Then an agent checks `thumb_url` and the end of the list on production.
+
+**How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository and send it. Nothing else is needed. This order depends on no other order: every fact, command and rule it needs is in this file. It is safe to run on its own, in any order, and at the same time as every other `forge-hardening` order. Its path in the repo is `prompts/awaiting-owner/145-forge-hardening-45-community-gallery.md`.
 
 **Priority:** P1. **Area:** the public gallery at /forged. **Dev port:** 4145. **Written:** 2026-11-26, from live production testing of Forge that day. Status claims rot, which is why Step 0 re-measures before you change anything.
 
