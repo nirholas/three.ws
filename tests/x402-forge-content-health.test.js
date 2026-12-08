@@ -13,13 +13,15 @@ import { describe, it, expect, vi } from 'vitest';
 // x402-thumbnail-regen.test.js): a single vi.fn impl defined in the factory,
 // mutated per test via `llmState`. When `llmState.error` is set the completion
 // rejects (generator outage); otherwise it resolves with `llmState.result` after
-// an optional delay. The single awaiting consumer in runForgeHealthCheck handles
-// the rejection, so vitest never sees an unhandled one.
+// an optional delay. The delay moves a faked Date forward instead of sleeping:
+// the probe measures latency with Date.now(), so a 5 s completion costs the test
+// nothing. The single awaiting consumer in runForgeHealthCheck handles the
+// rejection, so vitest never sees an unhandled one.
 const llmState = { result: null, error: null, delayMs: 0, lastArgs: null };
 vi.mock('../api/_lib/llm.js', () => ({
 	llmComplete: vi.fn(async (args) => {
 		llmState.lastArgs = args;
-		if (llmState.delayMs) await new Promise((r) => setTimeout(r, llmState.delayMs));
+		if (llmState.delayMs) vi.setSystemTime(Date.now() + llmState.delayMs);
 		if (llmState.error) throw llmState.error;
 		return llmState.result;
 	}),
@@ -71,12 +73,17 @@ describe('runForgeHealthCheck — content-generation verdict', () => {
 	});
 
 	it('flips within_budget false when the completion exceeds the 5s SLA', async () => {
-		setLlm({ result: { text: 'slow', provider: 'groq', model: 'x', usage: { output: 1 } }, delayMs: 5010 });
-		const r = await runForgeHealthCheck({});
-		expect(r.generated).toBe(true);
-		expect(r.within_budget).toBe(false);
-		expect(r.latency_ms).toBeGreaterThan(5000);
-	}, 10_000);
+		vi.useFakeTimers({ toFake: ['Date'] });
+		try {
+			setLlm({ result: { text: 'slow', provider: 'groq', model: 'x', usage: { output: 1 } }, delayMs: 5010 });
+			const r = await runForgeHealthCheck({});
+			expect(r.generated).toBe(true);
+			expect(r.within_budget).toBe(false);
+			expect(r.latency_ms).toBeGreaterThanOrEqual(5010);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
 
 	it('never throws — a generator outage settles as generated:false', async () => {
 		setLlm({ error: Object.assign(new Error('no provider'), { code: 'llm_unavailable' }) });
