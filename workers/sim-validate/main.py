@@ -64,6 +64,9 @@ MAX_CONCURRENT = int(os.environ.get("MAX_CONCURRENT", "1"))
 MAX_USD_BYTES = 128 * 1024 * 1024
 PREFIX = "sim"
 STALE_SECONDS = 1800
+# The API asks on every poll of the export, so a check that errored is answered
+# from its record for ten minutes before a new POST may run it again.
+ERROR_RETRY_SECONDS = 600
 STAGES = ["fetching", "physics", "sensors", "uploading"]
 
 _bucket: Optional[storage.Bucket] = None
@@ -262,6 +265,8 @@ async def check(req: CheckRequest, background: BackgroundTasks, authorization: O
             return JSONResponse(existing, status_code=200)
         if existing.get("status") in ("queued", "running") and age < STALE_SECONDS:
             return JSONResponse(existing, status_code=202)
+        if existing.get("status") == "error" and age < ERROR_RETRY_SECONDS:
+            return JSONResponse(existing, status_code=200)
     record = {
         "check_id": key, "status": "queued", "stage": "queued", "stages": STAGES,
         "checker": checks.CHECKER_VERSION, "created_at": int(time.time()),

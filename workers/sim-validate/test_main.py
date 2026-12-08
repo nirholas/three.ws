@@ -84,3 +84,26 @@ def test_published_files_carry_no_nvidia_timing():
     assert "wall_s_internal" not in out["physics"]["engines"]["ovphysx"]
     assert out["physics"]["engines"]["ovphysx"]["simulated_s"] == 6.0
     assert out["physics"]["engines"]["newton"]["wall_s"] == 19.0
+
+
+def test_an_errored_check_is_not_rerun_on_every_poll(monkeypatch):
+    """The API asks on every export poll; a check that just errored must not restart the GPU run each time."""
+    errored = {"check_id": "c" * 40, "status": "error", "stage": "physics", "error": "not a USD layer",
+               "updated_at": int(main.time.time())}
+    writes = []
+    monkeypatch.setattr(main, "_read_status", lambda key: dict(errored))
+    monkeypatch.setattr(main, "_write_status", lambda key, record: writes.append(record))
+    runs = []
+
+    async def fake_guarded(key, req, record):
+        runs.append(key)
+
+    monkeypatch.setattr(main, "_guarded", fake_guarded)
+    r = client.post("/check", json={"usd_url": USD}, headers=AUTH)
+    assert r.status_code == 200 and r.json()["status"] == "error"
+    assert writes == [] and runs == []
+
+    errored["updated_at"] -= main.ERROR_RETRY_SECONDS + 1
+    r = client.post("/check", json={"usd_url": USD}, headers=AUTH)
+    assert r.status_code == 202 and r.json()["status"] == "queued"
+    assert writes and writes[0]["status"] == "queued" and len(runs) == 1

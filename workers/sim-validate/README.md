@@ -57,7 +57,9 @@ GET /health -> { ok, service, checker, gpu, engines: { ovphysx, ovrtx, newton, w
   128 MiB.
 - Checks are content addressed: `check_id = sha256(checker, usd_url, seed)`.
   Posting the same asset again is a storage read, so the API asks on every
-  poll. A record stuck in `queued` or `running` for 30 minutes is re-run.
+  poll. A record stuck in `queued` or `running` for 30 minutes is re-run;
+  an errored check is answered from its record for 10 minutes, so polling does
+  not restart a GPU run that just failed, and the next POST after that retries it.
 - Stages, in order: `fetching`, `physics`, `sensors`, `uploading`.
 - Results live at `gs://$GCS_BUCKET/sim/<check_id>/`: `status.json` (no-store),
   `simulation.json` (the full section with every drop trace and thresholds,
