@@ -189,10 +189,28 @@ export function video2motionUpdateArgs(image) {
 	];
 }
 
-/** Point three-ws-api at the new workers. Never --set-env-vars: it replaces the whole env set. */
-export function apiEnvArgs(urls) {
+/**
+ * What a dry run prints in place of a value the real run reads first: the
+ * verified digest from images.json, or the URL Cloud Run assigns on create.
+ * Never passed to gcloud: a real run refuses to start without the real value.
+ */
+export function pendingImageRef(spec) {
+	return `<verified ${spec.name} digest, deploy/insta360/images.json>`;
+}
+
+export function pendingServiceUrl(spec) {
+	return `<URL of ${spec.name}>`;
+}
+
+/**
+ * Point three-ws-api at the new workers. Never --set-env-vars: it replaces the
+ * whole env set. `planned: true` (dry run only) prints a missing worker URL as
+ * its pendingServiceUrl marker instead of refusing.
+ */
+export function apiEnvArgs(urls, { planned = false } = {}) {
 	const pairs = GPU_SERVICES.map((s) => {
 		const url = urls?.[s.key];
+		if (!url && planned) return `${s.envVar}=${pendingServiceUrl(s)}`;
 		if (!/^https:\/\/[^\s,]+$/.test(String(url || ''))) throw new Error(`no https URL for ${s.name}: "${url}"`);
 		return `${s.envVar}=${url.replace(/\/+$/, '')}`;
 	});

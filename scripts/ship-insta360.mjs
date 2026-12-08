@@ -48,6 +48,8 @@ import {
 	judgePoll,
 	laneChecks,
 	parseImagesFile,
+	pendingImageRef,
+	pendingServiceUrl,
 	video2motionUpdateArgs,
 } from './lib/insta360-ship-plan.mjs';
 
@@ -88,6 +90,27 @@ function gcloudJson(args) {
 	return r.stdout ? JSON.parse(r.stdout) : null;
 }
 
+// A real run stops on the first failed live read. A dry run exists to show the
+// owner the whole plan, so it records the failure as a blocker, falls back to
+// the documented default and keeps printing commands.
+let liveReadsBlocked = false;
+async function liveRead(label, fn, fallback) {
+	try {
+		return await fn();
+	} catch (err) {
+		if (!DRY) throw err;
+		const signedOut = /gcloud auth login|Reauthentication failed|reauthenticat/i.test(err.message);
+		if (!liveReadsBlocked) {
+			liveReadsBlocked = true;
+			const why = signedOut ? 'gcloud is signed out: run gcloud auth login, then rerun this dry run' : err.message.split('\n').find((l) => /\S/.test(l) && !l.startsWith('gcloud ')) || err.message.split('\n')[0];
+			log(`  BLOCKER: live reads failed (${why})`);
+			summary.push(['live reads', signedOut ? 'blocked: gcloud auth login, then rerun the dry run' : `blocked: ${why}`]);
+		}
+		log(`  live read skipped: ${label}`);
+		return fallback;
+	}
+}
+
 // A real run refuses to start without every verified digest. A dry run keeps
 // going so the owner can see the rest of the plan, and names what is missing.
 function readImages() {
@@ -101,12 +124,16 @@ function readImages() {
 	return images;
 }
 
-function checkImagesExist(images) {
+async function checkImagesExist(images) {
 	step('1. Verified images exist in Artifact Registry');
 	for (const [key, ref] of Object.entries(images)) {
-		gcloud(['artifacts', 'docker', 'images', 'describe', ref, `--project=${PROJECT}`, '--format=value(image_summary.digest)']);
-		log(`  ok  ${key}  ${ref}`);
+		const found = await liveRead(`${key} image ${ref}`, () => {
+			gcloud(['artifacts', 'docker', 'images', 'describe', ref, `--project=${PROJECT}`, '--format=value(image_summary.digest)']);
+			return true;
+		}, false);
+		if (found) log(`  ok  ${key}  ${ref}`);
 	}
+	if (!Object.keys(images).length) log('  nothing to check: no verified image recorded yet');
 }
 
 async function readL4Quotas() {
@@ -144,9 +171,20 @@ function readGpuPins(region) {
 
 async function pickRegion() {
 	step('2. GPU region from live L4 quota');
-	const quotas = await readL4Quotas();
-	const held = {};
-	for (const { region } of GPU_REGIONS) held[region] = readGpuPins(region);
+	const live = await liveRead('L4 quota and warm GPU pins', async () => {
+		const quotas = await readL4Quotas();
+		const held = {};
+		for (const { region } of GPU_REGIONS) held[region] = readGpuPins(region);
+		return { quotas, held };
+	}, null);
+	if (!live) {
+		const region = REGION_OVERRIDE || GPU_REGIONS[0].region;
+		chooseGpuRegion({ quotas: { [region]: GPU_SERVICES.length }, held: {}, override: REGION_OVERRIDE });
+		log(`  -> ${region} (unconfirmed: L4 quota not read)`);
+		summary.push(['GPU region', `${region} (unconfirmed: L4 quota not read)`]);
+		return { region, headroom: null };
+	}
+	const { quotas, held } = live;
 	const pick = chooseGpuRegion({ quotas, held, override: REGION_OVERRIDE });
 	for (const r of pick.report) log(`  ${r.region}: L4 limit ${r.limit}, warm pins ${r.held}, free ${r.headroom}`);
 	log(`  -> ${pick.region}`);
@@ -159,34 +197,28 @@ function serviceUrl(name, region) {
 	return r.ok && r.stdout ? r.stdout : null;
 }
 
-function deployWorkers(images, region) {
+async function deployWorkers(images, region) {
 	step('3. Create or update the workers');
 	const urls = {};
 	for (const spec of GPU_SERVICES) {
 		const existed = serviceUrl(spec.name, region.region);
-		if (!images[spec.key]) {
-			log(`  ${spec.name}: skipped in this dry run (no verified image)`);
-			urls[spec.key] = existed;
-			continue;
-		}
-		log(`  ${spec.name}: ${existed ? `update (${existed})` : 'create'} in ${region.region}`);
-		gcloud(gpuDeployArgs(spec, { region: region.region, image: images[spec.key] }), { mutate: true });
+		// Only a dry run gets here without a verified image (readImages refuses a real run).
+		const image = images[spec.key] || pendingImageRef(spec);
+		log(`  ${spec.name}: ${existed ? `update (${existed})` : liveReadsBlocked ? 'create or update' : 'create'} in ${region.region}${images[spec.key] ? '' : ' once its image is verified'}`);
+		gcloud(gpuDeployArgs(spec, { region: region.region, image }), { mutate: true });
 		urls[spec.key] = DRY ? existed : serviceUrl(spec.name, region.region);
-		summary.push([spec.name, `${images[spec.key].split('@')[1].slice(0, 19)} at ${urls[spec.key] || '(URL assigned on create)'}`]);
+		summary.push([spec.name, images[spec.key] ? `${image.split('@')[1].slice(0, 19)} at ${urls[spec.key] || '(URL assigned on create)'}` : 'waits on a GPU-verified image']);
 	}
-	const v2mCurrent = gcloud(['run', 'services', 'describe', VIDEO2MOTION.name, `--project=${PROJECT}`, `--region=${VIDEO2MOTION.region}`, '--format=value(spec.template.spec.containers[0].image)']).stdout;
+	const v2mCurrent = await liveRead(`${VIDEO2MOTION.name} current image`, () => gcloud(['run', 'services', 'describe', VIDEO2MOTION.name, `--project=${PROJECT}`, `--region=${VIDEO2MOTION.region}`, '--format=value(spec.template.spec.containers[0].image)']).stdout, null);
 	urls.video2motion = serviceUrl(VIDEO2MOTION.name, VIDEO2MOTION.region);
-	if (!images.video2motion) {
-		log(`  ${VIDEO2MOTION.name}: skipped in this dry run (no verified image), stays on ${v2mCurrent}`);
-		return urls;
-	}
-	if (v2mCurrent === images.video2motion) {
+	const v2mImage = images.video2motion || pendingImageRef(VIDEO2MOTION);
+	if (v2mCurrent && v2mCurrent === images.video2motion) {
 		log(`  ${VIDEO2MOTION.name}: already on ${images.video2motion}`);
 	} else {
-		log(`  ${VIDEO2MOTION.name}: ${v2mCurrent} -> ${images.video2motion}`);
-		gcloud(video2motionUpdateArgs(images.video2motion), { mutate: true });
+		log(`  ${VIDEO2MOTION.name}: ${v2mCurrent || '(current image not read)'} -> ${v2mImage}`);
+		gcloud(video2motionUpdateArgs(v2mImage), { mutate: true });
 	}
-	summary.push([VIDEO2MOTION.name, `${images.video2motion.split('@')[1].slice(0, 19)} at ${urls.video2motion}`]);
+	summary.push([VIDEO2MOTION.name, images.video2motion ? `${v2mImage.split('@')[1].slice(0, 19)} at ${urls.video2motion || '(URL not read)'}` : 'waits on a GPU-verified image']);
 	return urls;
 }
 
@@ -194,7 +226,7 @@ async function waitHealthy(urls) {
 	step('4. Wait for /health');
 	const specs = [...GPU_SERVICES, VIDEO2MOTION];
 	if (DRY) {
-		for (const spec of specs) log(`  [dry-run] poll ${urls[spec.key] || `<${spec.name} URL>`}/health until ready`);
+		for (const spec of specs) log(`  [dry-run] poll ${urls[spec.key] || pendingServiceUrl(spec)}/health until ready`);
 		return;
 	}
 	await Promise.all(
@@ -220,14 +252,17 @@ async function waitHealthy(urls) {
 	);
 }
 
-function wireApi(urls) {
+async function wireApi(urls) {
 	step(`5. Point ${API_SERVICE.name} at the workers`);
-	const env = gcloudJson(['run', 'services', 'describe', API_SERVICE.name, `--project=${PROJECT}`, `--region=${API_SERVICE.region}`]);
+	const env = await liveRead(`${API_SERVICE.name} current env`, () => gcloudJson(['run', 'services', 'describe', API_SERVICE.name, `--project=${PROJECT}`, `--region=${API_SERVICE.region}`]), null);
 	const current = Object.fromEntries((env?.spec?.template?.spec?.containers?.[0]?.env || []).map((e) => [e.name, e.value ?? `<secret ${e.valueFrom?.secretKeyRef?.name}>`]));
-	if (!current.GCP_RECONSTRUCTION_KEY) throw new Error(`${API_SERVICE.name} has no GCP_RECONSTRUCTION_KEY; the workers would reject every call`);
+	if (env && !current.GCP_RECONSTRUCTION_KEY) throw new Error(`${API_SERVICE.name} has no GCP_RECONSTRUCTION_KEY; the workers would reject every call`);
+	if (!env) log(`  GCP_RECONSTRUCTION_KEY on ${API_SERVICE.name}: not read (the real run checks it before changing anything)`);
 	const unknown = GPU_SERVICES.filter((s) => !urls[s.key]);
 	if (unknown.length) {
-		for (const s of unknown) log(`  [dry-run] ${s.envVar}: ${current[s.envVar] ?? '(unset)'} -> URL of ${s.name} once it exists`);
+		// Only a dry run gets here: a real deploy always returns each worker's URL.
+		for (const s of unknown) log(`  ${s.envVar}: ${env ? (current[s.envVar] ?? '(unset)') : '(not read)'} -> ${pendingServiceUrl(s)} once it exists`);
+		gcloud(apiEnvArgs(urls, { planned: true }), { mutate: true });
 		summary.push([API_SERVICE.name, `env update waits on ${unknown.map((s) => s.name).join(', ')}`]);
 		return;
 	}
@@ -315,11 +350,11 @@ async function main() {
 	let lanes = [];
 	if (!VERIFY_ONLY) {
 		const images = readImages();
-		checkImagesExist(images);
+		await checkImagesExist(images);
 		const region = await pickRegion();
-		const urls = deployWorkers(images, region);
+		const urls = await deployWorkers(images, region);
 		await waitHealthy(urls);
-		wireApi(urls);
+		await wireApi(urls);
 	}
 	if (!SKIP_VERIFY) lanes = await verifyLanes();
 

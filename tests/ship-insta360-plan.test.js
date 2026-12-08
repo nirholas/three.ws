@@ -13,6 +13,7 @@ import {
 	judgePoll,
 	laneChecks,
 	parseImagesFile,
+	pendingImageRef,
 	video2motionUpdateArgs,
 } from '../scripts/lib/insta360-ship-plan.mjs';
 
@@ -109,6 +110,14 @@ describe('gcloud argument lists', () => {
 		expect(args).toContain('--update-env-vars=GCP_PANO2SPLAT_URL=https://model-pano2splat-x.a.run.app,GCP_PANODEPTH_URL=https://model-panodepth-x.a.run.app');
 		expect(args.join(' ')).not.toMatch(/--set-env-vars/);
 		expect(() => apiEnvArgs({ pano2splat: 'http://insecure', panodepth: 'https://ok' })).toThrow(/no https URL for model-pano2splat/);
+	});
+
+	it('prints a pending worker URL only when a dry run plans the env update', () => {
+		const args = apiEnvArgs({ pano2splat: 'https://model-pano2splat-x.a.run.app' }, { planned: true });
+		expect(args).toContain('--update-env-vars=GCP_PANO2SPLAT_URL=https://model-pano2splat-x.a.run.app,GCP_PANODEPTH_URL=<URL of model-panodepth>');
+		expect(() => apiEnvArgs({ pano2splat: 'https://model-pano2splat-x.a.run.app' })).toThrow(/no https URL for model-panodepth/);
+		expect(pendingImageRef(spec('pano2splat'))).toBe('<verified model-pano2splat digest, deploy/insta360/images.json>');
+		expect(() => parseImagesFile({ pano2splat: { image: pendingImageRef(spec('pano2splat')) } })).toThrow(/must be/);
 	});
 
 	it('reports which API env vars change', () => {
