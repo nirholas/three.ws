@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "Scene kit: one idea in, a matched set of 3D objects out",
+			"summary": "Type one scene, like a medieval blacksmith workshop, and Forge's new scene kit proposes 4 to 12 objects that belong in it, all in one shared style and at real sizes. NVIDIA's Nemotron model on NVIDIA NIM writes the list, and another model steps in if it is unavailable. You edit, remove or add objects before anything is made, then the free lane builds them one at a time while you watch each one arrive. A kit always steps aside for anyone waiting on a single model, so it never slows other visitors down. Reload or switch devices and the kit picks up where it was. Take the set away as separate GLBs, one zip, an OpenUSD stage that places every object at its size, or a Blender script that imports and lays them out. Objects that could not be made are named, never silently missing.",
+			"tags": [
+				"feature"
+			],
+			"link": "/forge/kit"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "The SimReady props page keeps loading when a storage server stalls",
 			"summary": "The SimReady props page reads its list of props straight from storage. If that server stalled, the page sat on its loading placeholders forever. It now gives up on a stalled server after 10 seconds and loads the same list from a second storage address, so the props appear either way. If both fail, the page says so and offers a retry. Smaller fixes in the same pass: a scene kit Forge cannot build now tells you which object to fix instead of showing a generic error, and FAQ toggles, checkbox labels and inline links on the Basecamp, Linear, Notion, Slack, Reality Capture, Synthetic Data, Product Shots, Workspace and Faketoshi pages now react when you hover them.",
 			"tags": ["fix"],
