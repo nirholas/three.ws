@@ -21,7 +21,6 @@
 
 import { ensureX402 } from '../../shared/x402-loader.js';
 import { log } from '../../shared/log.js';
-import { renderMarkdown } from '../../shared/markdown.js';
 
 const ENDPOINT = '/api/zauth-reposcan';
 const DEFAULT_REPO = 'nirholas/three.ws';
@@ -110,9 +109,45 @@ function injectStyles() {
 // (marked + DOMPurify). Headings shift down two levels so the panel's own
 // heading stays dominant. The previous local renderer built DOM nodes by hand
 // and supported neither code blocks, italics, nor ordered lists.
+//
+// The renderer (about 89 KB of marked plus DOMPurify) loads when a scan
+// starts, not with the /play world: the report is the only thing in the world
+// that needs it, and it is shown only after a paid scan finishes. A report
+// shown before the renderer arrives reads as plain text until it does, and a
+// renderer that cannot load leaves it as plain text.
+let markdownModule = null;
+let markdownLoading = null;
+function loadMarkdown() {
+	if (!markdownLoading) {
+		markdownLoading = import('../../shared/markdown.js').then(
+			(mod) => (markdownModule = mod),
+			(err) => {
+				markdownLoading = null;
+				throw err;
+			},
+		);
+	}
+	return markdownLoading;
+}
+
 function renderZauthMarkdown(md) {
 	const root = el('div', { class: 'zauth-md' });
-	root.innerHTML = renderMarkdown(md, { demoteHeadings: 2 });
+	const fill = (mod) => {
+		root.innerHTML = mod.renderMarkdown(md, { demoteHeadings: 2 });
+	};
+	if (markdownModule) {
+		fill(markdownModule);
+		return root;
+	}
+	root.textContent = md;
+	root.style.whiteSpace = 'pre-wrap';
+	loadMarkdown().then(
+		(mod) => {
+			root.style.whiteSpace = '';
+			fill(mod);
+		},
+		(err) => log.warn('[npc] report renderer failed to load, showing the report as text:', err?.message),
+	);
 	return root;
 }
 
@@ -324,6 +359,9 @@ export function openZauthScanner(npc, { ui } = {}) {
 		}
 		paying = true;
 		render();
+		// A paid scan ends in a report: start loading its renderer now, minutes
+		// before the report can land.
+		loadMarkdown().catch(() => {});
 		try {
 			const X402 = await ensureX402();
 			const out = await X402.pay({
