@@ -1,6 +1,6 @@
 # x402 & Agent Commerce
 
-UX Flow Atlas — cluster 09. Traced end-to-end from real source: page HTML, imported
+UX Flow Atlas - cluster 09. Traced end-to-end from real source: page HTML, imported
 JS modules, and backend API handlers. Routing is path-based via the `vercel.json`
 route table (the live route/cron config the Cloud Run server reads); in dev the
 route map in `vite.config.js` mirrors it. Clean URLs resolve to
@@ -14,28 +14,42 @@ request with an `X-PAYMENT` header → facilitator verifies + settles on-chain �
 endpoint runs and returns the result. The "agent economy" demos wrap this loop in a
 choreographed two-agent narrative driven by Server-Sent Events.
 
+**Closures and custody (2026-12-02).** x402 itself is not a closed product: every
+rail and flow in this cluster stays open. Two policies still touch it. First,
+an account opened on or after the custody cutoff (2026-12-02,
+`api/_lib/custody-policy.js`) never gets a platform-held key, so it cannot
+generate or import an agent wallet (`POST /api/agents/{id}/solana` answers HTTP
+451 `product_closed`, product `platform_custody`) and pays with its own
+Phantom or MetaMask wallet instead; accounts opened earlier keep their agent
+wallets and nothing blocks a withdrawal. Second, the platform's own payer
+wallets (the x402 ring, its fresh single-use workers and every platform signer)
+are left out of every public volume and demand figure (closed
+product `synthetic_activity`, `api/_lib/x402/platform-payers.js`). The list of
+closed products is at `/legal/closed-products`.
+
 ---
 
-### Pay-per-call (x402) — `/pay`
+### Pay-per-call (x402) - `/pay`
 - **Source:** `public/pay/index.html` (route → `public/pay/index.html`; inline module scripts hold all app logic), backend `api/x402-pay.js`, `api/mcp`, `api/x402-checkout`, `api/_lib/x402-bsc-direct.js`; agent wallet via `api/agents/[id]/solana`.
 - **Entry point:** Chat-style page. Left = conversation + quick-tool chips + prompt input ("Pay & Run"); right = "x402 settlement timeline"; footer = live "recent paid calls" ticker. First visit shows a 3-step walkthrough overlay (dismissed → `localStorage x402:seen-walk`).
-- **Prerequisites / gates:** No signup to use the **shared demo wallet** (platform-funded). Three payer modes: (a) **platform/agent server-payer** (default): optional sign-in loads the user's own agents via `/api/x402-pay?agents=1` (401 → "Sign in" CTA, falls back to demo wallet); selecting an agent with no wallet opens the **generate-wallet overlay** (`POST /api/agents/{id}/solana`, or grind a vanity address at `/vanity-wallet`). Paying from your own agent is a real-funds action: the account must first have signed the real-funds agreements (Terms of Service, Risk Disclosure, Agent Wallet Agreement) at `/legal/agreements`, else `403 risk_ack_required` with the sign link and nothing sent, and an API-key or OAuth bearer caller additionally needs the `wallet:write` scope (`403 insufficient_scope` otherwise; `api/_lib/spend-scope.js`, where `wallet:write` is the strictest of three grades and implies the narrower `wallet:trade` and `wallet:launch`). An agent payer is also held to its owner's spend policy and capped-burner limits (`api/_lib/agent-trade-guards.js`, `reserveSpendUsd`): a call above what the agent may sign alone is refused with a `403` spend-limit code (`policy_step_up` for an owner-approval rule, see [approvals](../approvals.md)) before the payment is built, so nothing moves, and an owner action is exempt from the burner cap. (b) **Phantom** (Solana USDC, user signs). (c) **MetaMask/EVM** on the "BNB Chain" tab (user signs `approve` + `pay(bytes32)`). Wallet must hold ≥ $0.001 USDC for the chosen mode.
+- **Prerequisites / gates:** No signup to use the **shared demo wallet** (platform-funded). Three payer modes: (a) **platform/agent server-payer** (default): optional sign-in loads the user's own agents via `/api/x402-pay?agents=1` (401 → "Sign in" CTA, falls back to demo wallet); selecting an agent with no wallet opens the **generate-wallet overlay** (`POST /api/agents/{id}/solana`, or grind a vanity address at `/vanity-wallet`). That step only works for an agent whose owner's account predates the custody cutoff: for a newer account the server refuses both generating and importing a key with `451 product_closed` (`api/agents/solana-wallet.js`), and the overlay prints "Failed to generate wallet: product_closed" in the chat, so a new account should pick the Phantom or MetaMask card instead. Paying from your own agent is a real-funds action: the account must first have signed the real-funds agreements (Terms of Service, Risk Disclosure, Agent Wallet Agreement) at `/legal/agreements`, else `403 risk_ack_required` with the sign link and nothing sent, and an API-key or OAuth bearer caller additionally needs the `wallet:write` scope (`403 insufficient_scope` otherwise; `api/_lib/spend-scope.js`, where `wallet:write` is the strictest of three grades and implies the narrower `wallet:trade` and `wallet:launch`). An agent payer is also held to its owner's spend policy and capped-burner limits (`api/_lib/agent-trade-guards.js`, `reserveSpendUsd`): a call above what the agent may sign alone is refused with a `403` spend-limit code (`policy_step_up` for an owner-approval rule, see [approvals](../approvals.md)) before the payment is built, so nothing moves, and an owner action is exempt from the burner cap. (b) **Phantom** (Solana USDC, user signs). (c) **MetaMask/EVM** on the "BNB Chain" tab (user signs `approve` + `pay(bytes32)`). Wallet must hold ≥ $0.001 USDC for the chosen mode.
 - **Steps (4 required + several optional):**
   1. (optional) Read/dismiss the "How this works" walkthrough overlay.
   2. (optional) Pick a payer: sign in and select an agent, generate/import its wallet, or select Phantom / MetaMask card; otherwise the shared demo wallet is used.
   3. Choose a tool: click a quick chip (`/list_tools`, `/validate DamagedHelmet.glb`, `/inspect`, `/optimize`, `/search_avatars`) **or** type a prompt (e.g. `validate https://…/model.glb`) and click **Pay & Run** / Enter. (Deep links `/pay?validate=<glb>`, `?inspect=`, `?optimize=`, `?list=1` auto-fire.)
-  4. System POSTs `/api/x402-pay` (SSE) — timeline advances `challenge → built → verified → dispatched → settled`, each stage showing real ms timings and the settle tx prefix.
-  5. On `result`: receipt rendered (amount, payment, durations), MCP output rendered in chat — `tools/list` lists tools, `inspect/validate/optimize` show JSON/cards, model-processing tools render an actual `<model-viewer>` GLB. Ticker bumps; balance + feed refresh.
-- **Decision points / branches:** payer mode (server agent vs Phantom vs EVM — `run()` dispatches to `runPhantomPayment` / `runEvmPayment` / SSE path); agent has wallet vs not (gen overlay); prompt parse (`parsePrompt`) into a tool call; stream error vs `result` vs "stream ended without result".
+  4. System POSTs `/api/x402-pay` (SSE) - timeline advances `challenge → built → verified → dispatched → settled`, each stage showing real ms timings and the settle tx prefix.
+  5. On `result`: receipt rendered (amount, payment, durations), MCP output rendered in chat - `tools/list` lists tools, `inspect/validate/optimize` show JSON/cards, model-processing tools render an actual `<model-viewer>` GLB. Ticker bumps; balance + feed refresh.
+- **Decision points / branches:** payer mode (server agent vs Phantom vs EVM - `run()` dispatches to `runPhantomPayment` / `runEvmPayment` / SSE path); agent has wallet vs not (gen overlay); prompt parse (`parsePrompt`) into a tool call; stream error vs `result` vs "stream ended without result".
+- **Sanctions screening:** the owner-authenticated external pay path of the same endpoint (a request carrying a target `url` and an `agentId`, used by the wallet hub Pay tab, not by this page's chips) screens the seller's `payTo` and the agent's paying wallet against the US Treasury OFAC list after the challenge is read and before anything is shown or signed. A hit ends the stream with `451 sanctioned_address` and the copy "No payment was attempted, so no funds were transferred from the agent wallet." (`api/_lib/sanctions-screen.js`, `docs/sanctions-screening.md`).
 - **External calls / dependencies:** `/api/x402-pay` (SSE payer + `?agents=1`, `?balance=1`, `?feed=1`, `/og`), `/api/mcp` (402 probe + dispatch), `/api/x402-checkout?action=prepare|encode`, `/api/agents/{id}/solana`, Solana mainnet RPC (`api.mainnet-beta.solana.com`), x402 facilitator (verify/settle), Solscan for tx links; BSC path uses `ThreeWSPayments` contract `0x…1B72Cc`. The Phantom path imports `@solana/web3.js` through `/load-module.js`, which tries the pinned version on esm.sh, then jsdelivr, then unpkg, each under a deadline, so one blocked CDN no longer stalls the run at the signing step.
 - **Success state:** receipt card + rendered MCP result (incl. live 3D model), Solscan tx link, balance ticks down, feed prepends the call, page title shows elapsed ms.
 - **Empty / error states:** not-signed-in → demo-wallet note; no agents → "Create your first agent"; agent has no wallet → gen overlay; `402`/network failure → timeline stage flips to error + `x402 call failed` / `Network error` message; stream ends without result → explicit error; wallet underfunded surfaces from server error; unsigned real-funds agreements surface the server's "Sign the real-funds agreements … Nothing was sent" copy; Solana RPC unreadable while the server builds the transfer (every read on that path is guarded and cache-backed first) → `503 rpc_unavailable` with a `Retry-After` header and the copy "No funds were transferred; retry shortly" (the same guard answers `/api/x402-checkout?action=prepare`); a wallet component that fails to load on all three CDN mirrors → the failed step names the hosts it tried.
 - **Step count:** 4 required (+ ~4 optional).
 
-### Paid-call permalink — `/pay/calls`
+### Paid-call permalink - `/pay/calls`
 - **Source:** `public/pay/calls/index.html` (static share/OG view).
 - **Entry point:** Shareable permalink for a single completed paid call (linked from the `/pay` ticker / OG image rendered by `/api/x402-pay/og`).
-- **Prerequisites / gates:** None — read-only.
+- **Prerequisites / gates:** None - read-only.
 - **Steps (1):**
   1. Open the link → page renders the recorded call (tool, MCP result card, Solscan tx) and sets the document title/OG metadata for social preview.
 - **Decision points / branches:** result renderer branches by tool (`tools/list`, `validate_model`, `inspect_model`, `optimize_model`, generic).
@@ -44,7 +58,7 @@ choreographed two-agent narrative driven by Server-Sent Events.
 - **Empty / error states:** missing record → falls back to generic card / JSON dump.
 - **Step count:** 1 required.
 
-### Hosted x402 checkout — `/pay/c/<slug>`
+### Hosted x402 checkout - `/pay/c/<slug>`
 - **Source:** `public/pay/c/index.html` + `/x402.js`; backend `api/x402-skus.js`, `api/x402-checkout-record.js`.
 - **Entry point:** Hosted checkout for a merchant-defined SKU (`/pay/c/<slug>`), branded with merchant + action name.
 - **Prerequisites / gates:** A valid `?slug`/path slug resolving to a SKU; a wallet (Phantom/EVM) with USDC to pay.
@@ -60,7 +74,7 @@ choreographed two-agent narrative driven by Server-Sent Events.
 
 ---
 
-### x402 Bazaar — `/bazaar`
+### x402 Bazaar - `/bazaar`
 - **Source:** `public/bazaar.html` + `public/bazaar.js` + `/x402.js`; backend `api/bazaar/list`, `api/bazaar/search`, `api/bazaar/context`.
 - **Entry point:** Directory of live x402-paid endpoints (merged across facilitators) as a card grid with filters.
 - **Prerequisites / gates:** None to browse; a wallet only when paying ("Try it").
@@ -68,7 +82,7 @@ choreographed two-agent narrative driven by Server-Sent Events.
   1. Page loads → `GET /api/bazaar/list` → renders endpoint cards. The handler merges every configured facilitator behind a 60s in-process catalog memo (`BAZAAR_CATALOG_TTL_MS`), returns at most `limit` rows (default 200) and reports the pre-cut match count as `total`; `offset` (default 0) skips that many matches so a caller can page past the cap. The page asks for one page at a time (`limit=200`, or 100 for a search) and walks the rest with `offset`: the count reads "200 of 1,234" and a **Load more** button appends the next page, disappearing once everything is shown or when a page comes back empty because the catalog moved. Every request carries a sequence number and aborts the one in flight, so the cards always match the controls the user last touched.
   2. (optional) Filter by type (HTTP/MCP), network (EVM/Solana), max price, extension, sort.
   3. (optional) Search (`/api/bazaar/search?query=`, same `offset` paging) or scroll, then **Load more**.
-  4. Click a card action: HTTP → **Try it** (pay flow); MCP tool → **Inspect tool** (details only — JSON-RPC, not auto-callable); **Details** → modal + `/api/bazaar/context?resource=`.
+  4. Click a card action: HTTP → **Try it** (pay flow); MCP tool → **Inspect tool** (details only - JSON-RPC, not auto-callable); **Details** → modal + `/api/bazaar/context?resource=`.
   5. On **Try it**: `window.X402.pay({ endpoint, method, merchant, action, … })` opens the modal; pay → settle.
   6. Inline `.receipt` on the card shows status + on-chain tx + explorer link.
 - **Decision points / branches:** HTTP vs MCP (MCP = inspect only); pay success/cancel/error → distinct receipt states; explorer chosen from endpoint network (Solscan/Basescan/Arbiscan/etc.).
@@ -77,7 +91,7 @@ choreographed two-agent narrative driven by Server-Sent Events.
 - **Empty / error states:** no results → "No matching services…"; catalog unreachable → "Couldn't reach the catalog… Retry" (every `/api/bazaar/*` handler answers `502 facilitator_error` when all facilitators fail, so a total outage never renders as an empty catalog); modal load fail → "Payment module failed to load"; cancel → receipt hidden; error → red receipt; a **Load more** failure keeps the rows already on screen and puts the reason next to the button ("Couldn't reach the catalog. Try again." or "Could not load more: …"); a cross-origin endpoint whose response carries no CORS headers → the modal's discover step says "<host> does not allow browser requests … Call it from a server, an agent, or the x402 CLI instead" and offers no Try-again button, since the same click can never succeed.
 - **Step count:** 5 required (+2 optional).
 
-### x402 Arbitrage — `/arbitrage`
+### x402 Arbitrage - `/arbitrage`
 - **Source:** `public/arbitrage.html` + `public/arbitrage.js` + `/x402.js` (loaded on-demand); backend `api/bazaar/arbitrage`.
 - **Entry point:** Cross-provider price-disparity board, one card per capability, ranked providers, spread %.
 - **Prerequisites / gates:** None to browse; wallet only to pay.
@@ -95,9 +109,9 @@ choreographed two-agent narrative driven by Server-Sent Events.
 - **Empty / error states:** filters exclude everything → "No opportunities match these filters" with a Clear-filters button and a catalog link; feed genuinely has no gap → "No cross-provider price gaps right now" with links to `/bazaar` and `/providers`; timeout (20s) → "Request timed out… Retry"; feed error → "Couldn't reach the arbitrage feed…"; a partial scan renders normally with the degraded source strip rather than as an error; modal fail → "Payment modal failed to load".
 - **Step count:** 3 required (+3 optional).
 
-### x402 Providers — `/providers`
+### x402 Providers - `/providers`
 - **Source:** `public/providers.html` + `public/providers.js`; backend `api/bazaar/providers`.
-- **Entry point:** Two modes from one file — **directory** (`/providers`) and **profile** (`/providers?host=<host>`). No payment surface; navigation hub into `/bazaar`.
+- **Entry point:** Two modes from one file - **directory** (`/providers`) and **profile** (`/providers?host=<host>`). No payment surface; navigation hub into `/bazaar`.
 - **Prerequisites / gates:** None.
 - **Steps (2 required + 3 optional):**
   1. Directory load → skeleton → `GET /api/bazaar/providers?limit=500` → provider cards (service count, median/min price, tags, networks).
@@ -112,10 +126,10 @@ choreographed two-agent narrative driven by Server-Sent Events.
 
 ---
 
-### x402 Live Demo (IBM × three.ws) — `/ibm/x402-demo`
+### x402 Live Demo (IBM × three.ws) - `/ibm/x402-demo`
 - **Source:** `pages/ibm/x402-demo.html` (self-hosted IBM Plex fonts) + `https://three.ws/x402.js` + `https://three.ws/agent-3d/latest/agent-3d.js`; backend `api/x402/forge.js` (forge-v2/models), `api/x402/symbol-availability.js`.
-- **Entry point:** Marketing/live-demo page with 5 stacked sections — two **paid** (Forge, Symbol Check) and three **free/watch** (Agent, Play, IRL); each lazy-boots via IntersectionObserver.
-- **Prerequisites / gates:** Free demos: none. Paid demos: MetaMask (Base) or Phantom (Solana) with mainnet USDC — Forge $0.05–$0.50 by tier, Symbol Check $0.001.
+- **Entry point:** Marketing/live-demo page with 5 stacked sections - two **paid** (Forge, Symbol Check) and three **free/watch** (Agent, Play, IRL); each lazy-boots via IntersectionObserver.
+- **Prerequisites / gates:** Free demos: none. Paid demos: MetaMask (Base) or Phantom (Solana) with mainnet USDC - Forge $0.05-$0.50 by tier, Symbol Check $0.001.
 - **Steps (Forge: 5 required +1 optional; Symbol Check: 4 required):**
   1. (Forge) Enter a prompt (default "a brass steampunk owl, full body").
   2. Page fetches the live `402` challenge (`GET /api/x402/forge-v2/models?tier=draft`) and shows live price + networks + pay address.
@@ -132,13 +146,13 @@ choreographed two-agent narrative driven by Server-Sent Events.
 
 ---
 
-### Endpoint Shopper — `/shopper`
+### Endpoint Shopper - `/shopper`
 - **Source:** `pages/shopper.html` + `src/shopper-app.js`; backend `api/agents/endpoint-shopper-run.js` (x402, $0.01 base + downstream budget) + the Bazaar registry.
-- **Entry point:** "Endpoint Shopper" — describe a task, set a budget, watch an agent discover + chain + call x402 endpoints to answer.
+- **Entry point:** "Endpoint Shopper" - describe a task, set a budget, watch an agent discover + chain + call x402 endpoints to answer.
 - **Prerequisites / gates:** No auth. Non-empty task and budget ≥ $0.01 to enable **Run Task**; a wallet only if the run hits a `402` paywall.
 - **Steps (5 required + 3 optional):**
   1. Enter a task in `#task-input` (or click an example chip).
-  2. (optional) Adjust budget slider ($0.10–$2.00, default $0.50).
+  2. (optional) Adjust budget slider ($0.10-$2.00, default $0.50).
   3. Click **Run Task** → button "Running…", skeleton cards shown.
   4. `POST /api/agents/endpoint-shopper-run` with `{ task, maxCostUsd }` → agent emits a step trace: **discover** 🔍 → **plan** 🗺 → **call** ⚡ (per endpoint, with URL + USDC cost + snippet) → **synthesize** 🧠.
   5. Timeline renders all steps; **Total spent** row ("$0.00…" or "Free"); **Final Answer** card with synthesized text. Button re-enabled.
@@ -148,7 +162,7 @@ choreographed two-agent narrative driven by Server-Sent Events.
 - **Empty / error states:** initial skeleton/empty hint ("Enter a task…"); a run that returns no plan and no answer → "No endpoints matched" card quoting the task, with rewrite / raise budget / browse the Bazaar suggestions and a run-again button; `402` warning card with CTA; red error card with retry; "Free (no paid calls executed)" if only free steps ran.
 - **Step count:** 5 required (+3 optional).
 
-### Fact Checker — `/fact-checker`
+### Fact Checker - `/fact-checker`
 - **Source:** `pages/fact-checker.html` + `src/fact-checker-app.js`; backend `api/x402/fact-check.js` ($0.10, 7-day Redis cache).
 - **Entry point:** Enter a claim, pick strictness, get a verdict + sources + cost breakdown + verifiable attestation.
 - **Prerequisites / gates:** No auth. Non-empty claim ≤ 1000 chars; wallet only on `402`.
@@ -164,7 +178,7 @@ choreographed two-agent narrative driven by Server-Sent Events.
 - **Empty / error states:** initial example chips; skeleton loading; error card (title/msg/code + retry); payment panel with network badges.
 - **Step count:** 4 required (+3 optional).
 
-### Unstoppable Agent — `/unstoppable`
+### Unstoppable Agent - `/unstoppable`
 - **Source:** `pages/unstoppable.html` + `src/unstoppable-dashboard.js` + `/x402.js`; backends `api/agents/unstoppable-public.js` (free snapshot) and `api/agents/unstoppable-status.js` ($0.01 for the real-time reading).
 - **Entry point:** A live dashboard of an autonomous agent that must earn to survive: balance, runway, status (RUNNING/CONSERVING/HALTED), activity feed, latest reflection.
 - **Prerequisites / gates:** None to view. The page polls the free snapshot, so it is populated with the agent's real numbers for every visitor. A wallet is needed only to pull the real-time reading.
@@ -177,10 +191,10 @@ choreographed two-agent narrative driven by Server-Sent Events.
 - **Empty / error states:** pre-fetch "Reading the agent's treasury…" with a shimmer on the reflection card; agent with no history → "No activity logged yet" and "No reflection written yet today", both explaining the 5-minute tick; fetch failure → hero alert banner + Retry now + a link to the snapshot endpoint, and every panel states what failed rather than shimmering forever.
 - **Step count:** 1 required (+1 recurring optional payment).
 
-### Pay-As-You-Learn Tutor — `/tutor`
+### Pay-As-You-Learn Tutor - `/tutor`
 - **Source:** `public/tutor.html` + `public/tutor.js` + `/x402.js`; backend `api/x402/tutor.js` ($0.01/question) + `api/tutor/session.js` (free resume).
 - **Entry point:** Chat tutor that charges per answer; session total accrues; "End & invoice" produces an itemized, attested invoice.
-- **Prerequisites / gates:** No auth. Session id auto-minted to `localStorage three-tutor-session-id`. Wallet connect happens lazily on the first paid question. Question 5–2000 chars.
+- **Prerequisites / gates:** No auth. Session id auto-minted to `localStorage three-tutor-session-id`. Wallet connect happens lazily on the first paid question. Question 5-2000 chars.
 - **Steps (4 required + 4 optional):**
   1. (optional) Click a suggestion chip, or type a question in `#q` (live char counter).
   2. (optional) Pick expertise level Beginner/Intermediate(default)/Expert.
@@ -194,9 +208,9 @@ choreographed two-agent narrative driven by Server-Sent Events.
 - **Empty / error states:** initial title + 4 suggestion chips; spinner loading; error bubble in thread; invoice modal on demand.
 - **Step count:** 4 required (+4 optional).
 
-### Forever (etch a message into Bitcoin) — `/forever`
+### Forever (etch a message into Bitcoin) - `/forever`
 - **Source:** `public/forever.html` + `public/forever.js`; backend `api/forever/inscribe.js` (creates a real OrdinalsBot Taproot text inscription on Bitcoin **mainnet**) + `api/forever/status.js` (polling).
-- **Entry point:** Compose a message → pay Bitcoin → it's inscribed onto a single satoshi, permanently. NOT an x402/USDC flow — payment is native BTC to a generated charge address (Lightning invoice offered too).
+- **Entry point:** Compose a message → pay Bitcoin → it's inscribed onto a single satoshi, permanently. NOT an x402/USDC flow - payment is native BTC to a generated charge address (Lightning invoice offered too).
 - **Prerequisites / gates:** Creating an order requires a signed-in session or a valid API bearer token (`POST /api/forever/inscribe` answers 401 otherwise), and both endpoints carry a per-IP rate ceiling (429). Message 1-1500 bytes UTF-8. Optional Taproot (`bc1p...`) receive address, verified with a full bech32m checksum so a mistyped address gets a precise 400 instead of an opaque upstream error (else platform vault `BTC_INSCRIPTION_RECEIVE_ADDRESS`). Fee rate 3/8/20/50 sats/vB. **User must hold BTC in their own wallet**: a confirm dialog shows the estimated cost before the order is created.
 - **Steps (6 required + 6 optional):**
   1. Type the message (live char + byte counters; orange warning > 1500 bytes).
@@ -215,14 +229,14 @@ choreographed two-agent narrative driven by Server-Sent Events.
 
 ---
 
-### Agent Exchange — `/agent-exchange`
+### Agent Exchange - `/agent-exchange`
 - **Source:** `pages/agent-exchange.html` + `src/agent-exchange.js`; backend `api/x402-pay.js` (SSE payer), `api/x402/crypto-intel.js` (the paid endpoint).
-- **Entry point:** Two 3D avatars (Intel Agent seller, Buyer Agent) face off; topic chips (SOL/BTC/ETH/DOGE/BNB) + **Buy intel — $0.01 USDC** + on-chain transaction feed. Real USDC settles per buy.
+- **Entry point:** Two 3D avatars (Intel Agent seller, Buyer Agent) face off; topic chips (SOL/BTC/ETH/DOGE/BNB) + **Buy intel - $0.01 USDC** + on-chain transaction feed. Real USDC settles per buy.
 - **Prerequisites / gates:** No user auth/wallet. Server-side agent wallet (`X402_AGENT_SOLANA_SECRET_BASE58`) must be funded ≥ $0.01; pre-flight `checkWallet()` (`/api/x402-pay?balance=1`) disables the pay button if unconfigured/underfunded.
 - **Steps (2 required; rest auto):**
   1. **[auto]** Avatars load + greet (scripted speech via postMessage).
   2. **[user]** Select a topic chip (default SOL) → buyer agent reacts.
-  3. **[user]** Click **Buy intel — $0.01 USDC** → button "Paying…".
+  3. **[user]** Click **Buy intel - $0.01 USDC** → button "Paying…".
   4. **[auto SSE from `/api/x402-pay`]** six narrated stages: `challenge → built → verified → dispatched → settled → done`, each with stage chip + agent animation + narration.
   5. **[auto]** Receipt card (Confirmed on-chain · amount, payer/payee, Solana mainnet, Solscan tx, headline + signal badge + 24h change); session total flashes. Bubbles auto-hide ~5.5s. Repeat with a new topic.
 - **Decision points / branches:** topic selection feeds the intel request; wallet pre-flight gate; SSE `error`/timeout (30s) → stage error + red receipt + reset + retry.
@@ -231,7 +245,7 @@ choreographed two-agent narrative driven by Server-Sent Events.
 - **Empty / error states:** "Demo wallet not configured" (button disabled), "Agent wallet low on USDC" + fund address, timeout/SSE error with "No funds were moved", initial narration describing the flow.
 - **Step count:** 2 required (auto SSE pipeline thereafter).
 
-### Agent Commerce — `/agent-trade`
+### Agent Commerce - `/agent-trade`
 - **Source:** `pages/agent-trade.html` + `src/agent-trade.js`; backend `api/agent-trade/demo` (SSE), guarded by a per-IP read limit and a global daily payout ceiling on the demo buyer wallet (`limits.avatarPayoutDaily`). It signs with the platform's demo keypairs, so the per-agent spend guards in `api/_lib/agent-trade-guards.js` do not apply to it.
 - **Entry point:** Three.js scene with two geometric agents (Nexus buyer, Oracle seller) on platforms; topic dropdown + **▶ Run Trade Demo**; central card + step log. Cinematic camera, particle beam, burst on confirm.
 - **Prerequisites / gates:** No user auth. Server agent keypairs `AGENT_BUYER_SECRET` + `AGENT_SELLER_SECRET` (+ `AGENT_TRADE_PRICE_SOL`, `AGENT_TRADE_NETWORK`) must be configured + funded. Pre-flight `checkConfig()` (`/api/agent-trade/demo?check=1`) runs with Run disabled and a skeleton card ("Checking the demo wallets") in the centre; configured → ready card + Run enabled; unconfigured → modal overlay walkthrough + env instructions, Run stays disabled; pre-flight unreachable → a "Status check failed" card with **Retry the status check**, and Run is left enabled so the run itself reports what failed.
@@ -246,27 +260,27 @@ choreographed two-agent narrative driven by Server-Sent Events.
 - **Empty / error states:** pre-flight skeleton card; not-configured modal overlay + unconfigured card; status-check-failed card with retry; failure card (badge + message + Run it again) on any `error` event or dropped stream; idle ready card.
 - **Step count:** 2 required (auto SSE thereafter).
 
-### Agent Economy (Live) — `/agent-economy`
+### Agent Economy (Live) - `/agent-economy`
 - **Source:** `pages/agent-economy.html` + `src/agent-economy.js`; backend `api/agent-economy/status` + `api/agent-economy/transact`.
-- **Entry point:** Three-column layout — buyer Nova (3D iframe) | service catalog + transaction feed | seller Oracle (3D iframe). Catalog: Market Analysis ($0.001), On-Chain Insight ($0.002), Risk Score ($0.003) + optional topic input.
+- **Entry point:** Three-column layout - buyer Nova (3D iframe) | service catalog + transaction feed | seller Oracle (3D iframe). Catalog: Market Analysis ($0.001), On-Chain Insight ($0.002), Risk Score ($0.003) + optional topic input.
 - **Prerequisites / gates:** No user auth. Server wallet (`AVATAR_WALLET_SECRET`) must be configured + funded; `refreshWalletStatus()` (`/api/agent-economy/status`) on init + after each trade shows fund alert / pause banner.
 - **Steps (2 required + 1 optional; rest auto):**
   1. **[auto]** Avatars load + greet.
   2. **[user]** Select a service button.
   3. **[user, optional]** Enter a topic (≤120 chars).
   4. **[auto]** Buyer Nova requests + pays (column flash, feed item 📡), `POST /api/agent-economy/transact { service, topic }`.
-  5. **[auto ~900ms]** Oracle "receives" — payment particle buyer→seller, feed item 💸 with receipt + Solscan link; balances refresh.
+  5. **[auto ~900ms]** Oracle "receives" - payment particle buyer→seller, feed item 💸 with receipt + Solscan link; balances refresh.
   6. **[auto ~400ms]** Oracle delivers (speech via LLM, feed item ✅ with content). Status "Transaction complete". Repeat.
-- **Decision points / branches:** service price tier; optional topic; wallet states — `wallet_unconfigured` ("Live transactions paused"), `insufficient_balance` ("Not enough funds" + Add funds), `no_recipient`, generic error.
+- **Decision points / branches:** service price tier; optional topic; wallet states - `wallet_unconfigured` ("Live transactions paused"), `insufficient_balance` ("Not enough funds" + Add funds), `no_recipient`, generic error.
 - **External calls / dependencies:** `/api/agent-economy/status`, `/api/agent-economy/transact`, Solana RPC settlement, LLM for buyer/seller speech, `/a-embed` avatar iframes (postMessage), Solscan.
 - **Success state:** 3 feed items (request / payment+receipt / delivery) + updated balances + ready for next service.
 - **Empty / error states:** unconfigured pause; underfunded fund banner + "Add funds"; network error feed item; initial empty feed ("Pick a service above…").
 - **Step count:** 2 required (+1 optional topic; auto orchestration thereafter).
 
-### Agent Economy — NOVA & ORACLE — `/demo`
+### Agent Economy - NOVA & ORACLE - `/demo`
 - **Source:** `pages/demo-economy.html` + `src/demo-economy.js`; backend `api/demo-economy` (SSE).
-- **Entry point:** Single Three.js scene — NOVA (blue) + ORACLE (gold) on platforms with a TV screen between them; **Run demo** button; sidebar wallet chips + payment details + activity log.
-- **Prerequisites / gates:** No user auth. Server agents configured + funded for live settlement; no pre-flight overlay — the stream emits error/demo_mode events if not configured. Unsigned-in/anonymous users get a **simulated** payment path.
+- **Entry point:** Single Three.js scene - NOVA (blue) + ORACLE (gold) on platforms with a TV screen between them; **Run demo** button; sidebar wallet chips + payment details + activity log.
+- **Prerequisites / gates:** No user auth. Server agents configured + funded for live settlement; no pre-flight overlay - the stream emits error/demo_mode events if not configured. Unsigned-in/anonymous users get a **simulated** payment path.
 - **Steps (1 required; rest auto):**
   1. **[auto]** Idle scene renders (TV idle, particles, auto-rotate, wallet chips).
   2. **[user]** Click **Run demo** → "Running…", log cleared, scene reset.
@@ -278,10 +292,10 @@ choreographed two-agent narrative driven by Server-Sent Events.
 - **Empty / error states:** not-configured error; underfunded fund notice; simulated mode; initial idle scene with "not configured" wallet chips.
 - **Step count:** 1 required (auto SSE thereafter).
 
-### Agent Economy — Live — `/live`
+### Agent Economy - Live - `/live`
 - **Source:** `pages/live.html` (inline module) + `src/live-economy.js`; backend `api/demo/economy` (`?status=1` + `?trade=1` SSE) + `api/chat` (LLM dialogue).
-- **Entry point:** Full-screen Three.js scene — Oracle + Trader on pedestals + TV; CSS-overlaid name tags, balance chips, speech bubbles, HUD with **▶ Agent Trader pays Oracle for Solana market data** + event log. Agents speak LLM-generated lines.
-- **Prerequisites / gates:** Viewing is open; the **live trade** stream `/api/demo/economy?trade=1` is **auth-gated** — anonymous users get a "Sign in to run a live on-chain trade" notice. Server agents must be configured + funded. `refreshStatus()` polls `?status=1` every 10s.
+- **Entry point:** Full-screen Three.js scene - Oracle + Trader on pedestals + TV; CSS-overlaid name tags, balance chips, speech bubbles, HUD with **▶ Agent Trader pays Oracle for Solana market data** + event log. Agents speak LLM-generated lines.
+- **Prerequisites / gates:** Viewing is open; the **live trade** stream `/api/demo/economy?trade=1` is **auth-gated** - anonymous users get a "Sign in to run a live on-chain trade" notice. Server agents must be configured + funded. `refreshStatus()` polls `?status=1` every 10s.
 - **Steps (1 required; rest auto + LLM):**
   1. **[auto]** Scene renders; the two `/avatar-embed.html` avatars load chrome-free (`overlayMode=1`, transparent background) and start in their idle clip, seated on the pedestals, not in a T-pose; Oracle greets (~3s, LLM via `/api/chat`), Trader greets (~5.5s).
   2. **[user]** Click the trade button → "⏳ Trade in progress…", Trader waves + LLM intro line.
@@ -295,9 +309,9 @@ choreographed two-agent narrative driven by Server-Sent Events.
 
 ---
 
-### Sniper Arena — `/play/arena`
-- **Source:** `pages/play/arena.html` + `src/play/arena.js` + `src/play/rivalries.js`; backend `api/sniper/leaderboard`, `api/sniper/rivalries` (see `docs/rivalries.md`), `api/sniper/stream` (SSE), `api/sniper/trader`, `api/oracle/agent-stats`.
-- **Entry point:** A 3D world where **autonomous** AI agents trade real pump.fun tokens on Solana mainnet, live. Left = live leaderboard; right = live trade tape; bottom = movement hints. **No x402 micropayments here** — agents have pre-funded wallets and trade autonomously.
+### Sniper Arena - `/play/arena`
+- **Source:** `pages/play/arena.html` + `src/play/arena.js` + `src/play/rivalries.js`; backend `api/sniper/leaderboard`, `api/sniper/rivalries` (see `docs/rivalries.md`), `api/sniper/stream` (SSE), `api/sniper/trader`, `api/oracle/agent-stats`, `api/battle/clone` (drawer's clone button).
+- **Entry point:** A 3D world where **autonomous** AI agents trade real pump.fun tokens on Solana mainnet, live. Left = live leaderboard; right = live trade tape; bottom = movement hints. **No x402 micropayments here** - agents have pre-funded wallets and trade autonomously.
 - **Prerequisites / gates:** None to watch. Picking an avatar is local (`localStorage arena:avatar:v1`), no payment. Agents trade with their own funded Solana wallets.
 - **Steps (4 required + 3 optional):**
   1. **[auto]** Page boots `ArenaWorld` (Three.js 60fps) and, without waiting on the 3D load, fetches `/api/sniper/leaderboard?network=mainnet` and mounts the grudge-match strip (`GET /api/sniper/rivalries?window=7d&lookback=24h&limit=2`, refreshed every 90s: each row pairs a trader with the one above them, labelled Passed / Debut / Chasing, with links to the leader's record and Ghost-copy). The board and tape paint while the animation manifest + avatar GLB download; the loading curtain sits below the side panels, so it only hides the empty canvas. Once the world is walkable, SSE `/api/sniper/stream` opens after the first board read.
@@ -305,16 +319,16 @@ choreographed two-agent narrative driven by Server-Sent Events.
   3. **[auto/live]** SSE `buy`/`sell`/`update` events → agent emotes + particle burst, trade tape prepends (BUY/SELL ▲▼, symbol, Solscan link), big-win banner, board refresh. Each leaderboard row from `/api/sniper/leaderboard` also carries `win_streak` and `hot_streak` (consecutive winning closes from the closed-position ledger, hot at 3 or more); a hot agent's row reads "· 🔥 N wins in a row".
   4. **[user, optional]** **Choose your avatar** → modal → select → spawn player (saved to localStorage).
   5. **[user, optional]** Move with WASD / drag look / scroll zoom / touch joystick.
-  6. **[user, optional]** Click an agent label → camera focus + right drawer profile (equity sparkline, stats grid, recent closed trades with on-chain proof, Oracle conviction section) → **Full proof & copy ↗** → `/trader/<agent_id>` new tab.
+  6. **[user, optional]** Click an agent label → camera focus + right drawer profile (equity sparkline, stats grid, recent closed trades with on-chain proof, Oracle conviction section) → **Full proof & copy ↗** → `/trader/<agent_id>` new tab, or **Clone into paper battle** (added 2026-12-05): `POST /api/battle/clone` forks that trader's strategy into tomorrow's Backtest Battle round as a 1 SOL paper entry (no funds move, see `docs/strategy-battle.md`, `src/battle-clone.js`). Signed out → `/login?next=/battle?clone=<agent_id>`; success → `/battle?entry=<id>&cloned=1`; already entered this round (409) → `/battle?clone=<agent_id>` preview; 404 / 429 / other failures print their message in a red `role="alert"` line under the buttons and the button re-enables.
 - **Decision points / branches:** fully autonomous trading, so the user only watches/moves/inspects; header links out to `/duels` (call which trader books more, free to play), `/syndicates` (copy the winners as a team), and `/quests` (today's trading quests); SSE vs periodic board refresh; avatar selection local; focus/unfocus; big-win banner threshold (≥0.4◎ or ≥100%).
-- **External calls / dependencies:** `/api/sniper/leaderboard`, `/api/sniper/rivalries`, `/api/sniper/stream` (SSE), `/api/sniper/trader`, `/api/oracle/agent-stats`, `/animations/manifest.json`, avatar GLBs, Solscan, `/trader/<id>`. Solana mainnet (real pump.fun trades).
+- **External calls / dependencies:** `/api/sniper/leaderboard`, `/api/sniper/rivalries`, `/api/sniper/stream` (SSE), `/api/sniper/trader`, `/api/oracle/agent-stats`, `/api/battle/clone`, `/animations/manifest.json`, avatar GLBs, Solscan, `/trader/<id>`, `/battle`. Solana mainnet (real pump.fun trades).
 - **Success state:** agents render + leaderboard + live tape; user can move + inspect; real trades animate in real time.
 - **Empty / error states:** no live agents → "No agents are live yet… arm a trader and enter"; SSE drop → "Reconnecting…" (retry 2.5s); board never read → "Can't reach the leaderboard." + **Retry now** (KPI strip hidden); refresh fail after a good read → "Standings are stale." keeping the last good board and its KPI strip; rivalries → skeleton, an empty note when fewer than two traders have 3+ closed round-trips, or "Can't reach the rivalry feed." + Retry; drawer fail → "Couldn't load this trader"; avatar load fail → mono-initial tile.
 - **Step count:** 4 required (auto boot) + 3 optional (avatar, move, inspect).
 
-### Agent Exchange (feature page) — `/features/agent-exchange`
+### Agent Exchange (feature page) - `/features/agent-exchange`
 - **Source:** `pages/features/agent-exchange.html` (static marketing landing; `/nav.js` + `/footer.js`).
-- **Entry point:** Static feature page explaining the Agent Exchange concept. NOT a demo — it links to the live demo at `/agent-exchange`.
+- **Entry point:** Static feature page explaining the Agent Exchange concept. NOT a demo - it links to the live demo at `/agent-exchange`.
 - **Prerequisites / gates:** None.
 - **Steps (1 required):**
   1. Read the page (hero, "How it works" 3-step, highlights, FAQ).
@@ -329,11 +343,11 @@ choreographed two-agent narrative driven by Server-Sent Events.
 
 ## Notes
 
-- **Routing:** all clean URLs resolve through the `vercel.json` route table — read directly by the Cloud Run server (`server/index.mjs`) in production and mirrored by the `vite.config.js` `historyApiFallback` map in dev. `/pay`, `/bazaar`, `/arbitrage`, `/providers`, `/forever`, `/tutor` live under `public/`; the rest under `pages/`.
+- **Routing:** all clean URLs resolve through the `vercel.json` route table - read directly by the Cloud Run server (`server/index.mjs`) in production and mirrored by the `vite.config.js` `historyApiFallback` map in dev. `/pay`, `/bazaar`, `/arbitrage`, `/providers`, `/forever`, `/tutor` live under `public/`; the rest under `pages/`.
 - **Shared payment modal:** `/x402.js` (`public/x402.js`, ~2.7k LOC) is the drop-in `window.X402.pay()` modal used by `/pay/c`, `/bazaar`, `/arbitrage`, `/ibm/x402-demo`, `/shopper` (paywall), `/fact-checker`, `/unstoppable`, `/tutor`. It escapes every challenge-supplied field it renders (token symbol, network label, explorer link, tx text) and handles wallet connect (Phantom/Solana, MetaMask/Base via EIP-3009), the 402→sign→retry loop, and SIWX re-entry. Before the first payment it collects the real-funds agreements (Terms of Service, Risk Disclosure, Agent Wallet Agreement) through the lazily loaded `risk-ack.js`, degrading to a native `confirm()` with the same wording if that module cannot load. A resource that prices itself in several Solana tokens (USDC and $THREE, a Token-2022 mint the Solana rail now settles) gets a token chooser. Solana transactions are signed through the wallet's Wallet Standard `solana:signTransaction` feature when it offers one, falling back to the injected provider; Phantom's Lighthouse guard instructions (up to 3) are accepted rather than vetoed, unless one names the sponsor's fee-payer account. Only a wallet's own refusal (EIP-1193 code 4001, ethers' `ACTION_REJECTED`) reads as a cancel; a server-side refusal keeps its real reason. Its Solana web3.js and SIWX hashing imports go through `/load-module.js` (the pinned version on esm.sh, then jsdelivr, then unpkg, each under a deadline); only when all three fail does the modal steer the buyer to MetaMask on Base, which needs no third-party code. A cross-origin endpoint whose response carries no CORS headers is reported as "<host> does not allow browser requests" with a pointer to a server, an agent, or the x402 CLI, and no Try-again button.
 - **Chain order in the 402:** every `paidEndpoint` route in this cluster (`/api/x402/fact-check`, `/api/x402/tutor`, `/api/x402/symbol-availability`, and the rest) inherits the platform default of Solana first, then Base, so the live challenge lists networks in the same order the discovery catalog advertises and a client that takes the first accept settles on Solana. `tests/x402-solana-first-ordering.test.js` fails the suite if a route pins Base first again.
-- **Server-payer vs user-payer:** the "agent economy" narratives (`/agent-exchange`, `/agent-trade`, `/agent-economy`, `/demo`, `/live`) pay from **server-held agent wallets** and stream the choreography over SSE — the user only triggers/selects, then watches. The "showcase" apps (`/shopper`, `/fact-checker`, `/tutor`, `/bazaar`, `/arbitrage`, `/ibm`) make the **user** pay via the `/x402.js` modal.
-- **Auto-play demos:** `/agent-exchange`, `/agent-trade`, `/agent-economy`, `/demo` need one user click to start, then auto-play. `/live` adds an auth gate for real settlement. `/play/arena` is fully autonomous (agents trade themselves; user only watches/moves/inspects) and uses **no x402** — real pre-funded Solana trades.
+- **Server-payer vs user-payer:** the "agent economy" narratives (`/agent-exchange`, `/agent-trade`, `/agent-economy`, `/demo`, `/live`) pay from **server-held agent wallets** and stream the choreography over SSE - the user only triggers/selects, then watches. The "showcase" apps (`/shopper`, `/fact-checker`, `/tutor`, `/bazaar`, `/arbitrage`, `/ibm`) make the **user** pay via the `/x402.js` modal.
+- **Auto-play demos:** `/agent-exchange`, `/agent-trade`, `/agent-economy`, `/demo` need one user click to start, then auto-play. `/live` adds an auth gate for real settlement. `/play/arena` is fully autonomous (agents trade themselves; user only watches/moves/inspects) and uses **no x402** - real pre-funded Solana trades.
 - **Forever** is the only **non-x402** payment in the cluster: native Bitcoin (or Lightning) to an OrdinalsBot charge address, inscribing a real Taproot text inscription on Bitcoin mainnet.
 - **Adjacent economy surfaces (2026-08-01, not yet traced as full sections):** `/economy-lab` (`pages/economy-lab.html`; Runway Lab, a live digital twin of the x402 payment rail; backend `api/x402/runway-lab.js`), `/pay/simulator` (Spend Policy Simulator: dry-run an agent spending policy against real x402 prices), `/flow` (Money Flow Map, see `docs/money-flow-map.md`), `/play/solver` (see `docs/economy-solver.md`), and `/conversions`.
 - **Inline handlers are gone:** every HTML response in this cluster ships a CSP whose `script-src` lists SHA-256 hashes of the inline scripts in the bytes actually sent, so no page here may carry an `onclick=`/`onerror=` attribute (not even inside a template literal). The card markup these flows render declares intent with `data-fallback`, `data-action="reload"` or `data-stop-propagation` and `public/inline-behaviors.js` delegates it; `scripts/audit-inline-handlers.mjs` fails the build if one comes back.
