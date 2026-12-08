@@ -1,0 +1,31 @@
+# model-image: one open-weights text-to-image pipeline on an NVIDIA L4.
+# torch is installed first in the Dockerfile (2.5.1, cu121); transformers 5
+# needs torch>=2.4.
+#
+# diffusers 0.38.0 ships both candidate pipelines (SanaSprintPipeline since
+# 0.33, Flux2KleinPipeline since 0.37) and is the release the other GPU workers
+# pin. transformers 5.11.0 carries Gemma2 (Sana's text encoder) and Qwen3
+# (FLUX.2 klein's); 5.10.x reads torch.float8_e8m0fnu at import, which torch
+# < 2.7 lacks (tests/worker-transformers-torch-compat.test.js).
+diffusers==0.38.0
+transformers==5.11.0
+accelerate==1.15.0
+huggingface_hub==1.33.0
+safetensors==0.8.0
+sentencepiece==0.2.0
+Pillow==13.0.0  # clears every 11.x/12.x decoder advisory; needs Python 3.11 (see Dockerfile)
+
+# Server
+fastapi==0.115.0
+uvicorn[standard]==0.32.0
+pydantic>=2.0.0
+httpx>=0.27.0
+
+# GCP
+google-cloud-storage==2.18.0
+
+# NVIDIA Run:ai Model Streamer (Apache-2.0): streams the safetensors tree from
+# gs:// straight onto the GPU at cold start (runai_weights.py), authenticating
+# with the runtime service account through ADC.
+runai-model-streamer==0.17.0
+runai-model-streamer-gcs==0.17.0
