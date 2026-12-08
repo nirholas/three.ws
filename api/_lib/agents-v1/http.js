@@ -128,7 +128,7 @@ export function defineRouter({ base, routes }) {
 	const compiled = routes.map((r) => ({ ...r, match: compilePath(r.path) }));
 	const allMethods = [...new Set(routes.map((r) => r.method))];
 
-	return async function handler(req, res) {
+	async function handler(req, res) {
 		const ctx = { requestId: randomUUID(), req, res };
 		res.setHeader('x-request-id', ctx.requestId);
 		if (cors(req, res, { methods: [...allMethods, 'OPTIONS'].join(','), origins: '*' })) return;
@@ -257,7 +257,13 @@ export function defineRouter({ base, routes }) {
 			console.error(`[v1] ${req.method} ${url.pathname} failed (${ctx.requestId}):`, err);
 			return sendError(res, ctx, 500, 'internal_error', 'The request failed unexpectedly. Quote the requestId if you report it.');
 		}
-	};
+	}
+
+	// The table rides on the handler so tests can prove every declared route is
+	// reachable through the file resolver (tests/api-router-reachability.test.js).
+	handler.base = base;
+	handler.routes = routes.map(({ method, path, name }) => ({ method, path, name }));
+	return handler;
 }
 
 function shape(ctx, result) {

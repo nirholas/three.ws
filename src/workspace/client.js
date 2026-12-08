@@ -25,7 +25,10 @@ const qs = (params) => {
 	return s ? `?${s}` : '';
 };
 
-export const listWorkspaces = () => call('').then((d) => d.workspaces);
+// allowAnonymous: a caller with a designed signed-out state (Scene Studio's
+// Assets tab, on a page open to everyone) gets the 401 back instead of a page
+// redirect to /login.
+export const listWorkspaces = ({ allowAnonymous = false } = {}) => call('', { allowAnonymous }).then((d) => d.workspaces);
 export const createWorkspace = (name) => call('', { method: 'POST', body: { name } }).then((d) => d.workspace);
 export const getWorkspace = (id) => call(`/${id}`);
 export const renameWorkspace = (id, name) => call(`/${id}`, { method: 'PATCH', body: { name } }).then((d) => d.workspace);

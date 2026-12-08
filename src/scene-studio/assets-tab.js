@@ -255,10 +255,16 @@ export function createAssetsPanel(editor) {
 	async function loadWorkspaces() {
 		skeleton();
 		try {
-			state.workspaces = await api.listWorkspaces();
+			// The studio is open to everyone: a signed-out visitor stays here and is
+			// offered a sign-in link, not redirected off the page.
+			state.workspaces = await api.listWorkspaces({ allowAnonymous: true });
 		} catch (err) {
 			state.workspaces = null;
-			results.replaceChildren(h('div', { class: 'tws-as-empty is-error' }, err.status === 401 ? 'Sign in to use your team library.' : errText(err), ' ', h('button', { type: 'button', class: 'tws-as-btn tws-as-small', onclick: loadWorkspaces }, 'Try again')));
+			const next = encodeURIComponent(location.pathname + location.search + location.hash);
+			const action = err.status === 401
+				? h('a', { class: 'tws-as-btn tws-as-small', href: `/login?next=${next}` }, 'Sign in')
+				: h('button', { type: 'button', class: 'tws-as-btn tws-as-small', onclick: loadWorkspaces }, 'Try again');
+			results.replaceChildren(h('div', { class: 'tws-as-empty is-error' }, err.status === 401 ? 'Sign in to use your team library.' : errText(err), ' ', action));
 			return;
 		}
 		const stored = readLocal(WS_KEY);
@@ -454,6 +460,7 @@ const CSS = `
 .tws-as-btn:active:not(:disabled) { transform: scale(0.97); }
 .tws-as-btn:disabled { opacity: 0.5; cursor: default; }
 .tws-as-btn:focus-visible { outline: 2px solid #6ee7b7; outline-offset: 2px; }
+a.tws-as-btn { display: inline-block; text-decoration: none; }
 .tws-as-small { padding: 5px 9px; font-size: 11.5px; }
 .tws-as-go { background: #e8e8ec; color: #0a0a0f; border-color: transparent; font-weight: 600; }
 .tws-as-go:hover:not(:disabled) { background: #fff; }
