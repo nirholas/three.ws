@@ -60,7 +60,7 @@
 		{
 			"date": "2026-12-08",
 			"title": "Phones see the main content and the cookie question sooner on /play, the marketplace and the home page",
-			"summary": "The cookie consent banner used to wait for every script on the page, so on a slow phone it popped up 5 to 50 seconds in, after you had started using the page. It now appears as soon as the page opens. On /play the welcome card shows straight away while the 3D world loads behind it, and \"Drop in now\" pressed early takes you in the moment the world is ready. The marketplace starts loading its featured avatars together with the page instead of after the agent list, and the home page no longer redraws its headline when translations load.",
+			"summary": "The cookie consent banner used to wait for every script on the page, so on a slow phone it popped up 5 to 50 seconds in, after you had started using the page. It now appears as soon as the page opens. On /play the welcome card shows straight away while the 3D world loads behind it, and \"Drop in now\" pressed early takes you in the moment the world is ready. The marketplace starts loading its featured avatars together with the page instead of after the agent list, and the home page no longer redraws its headline when translations load. The /play world also starts with less script to run: the text formatter only one stall's scan report uses now loads when a scan starts.",
 			"tags": ["improvement"],
 			"link": "/play"
 		},

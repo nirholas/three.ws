@@ -197,3 +197,32 @@ Expected production effect: LCP on /forge, the agent profile and coin falls to w
 1. Deploy (`git push threews main`, then `npm run deploy:gcp:full`) and run `node scripts/mobile-perf.mjs --budget --runs 3 --base https://three.ws` on a quiet host to record the production after column.
 2. TBT* under 600 ms at 4x CPU is not met on any page (3.8 to 88 s measured on a saturated host). /play needs the world's 700 KB bundle and Rapier split behind the intro; the home and agent pages need their `agent-3d` and `skin-detail` chunks (about 500 KB of script) deferred until the stage scrolls into view or is touched.
 3. /play LCP may stay over 4 s on a phone until the world bundle is smaller: the intro card and the banner now paint early, but they stay the LCP only while nothing larger paints after them.
+
+## Main-thread pass (2026-12-08, second attempt)
+
+### Why there are no new timing numbers
+
+Production still serves `0759dcbb3` (`/api/version`, checked 12:25 UTC), so none of the 2026-12-08 fixes above are live and a production re-measure would repeat the before table. The host sat at load average 187 on 8 CPUs: a one-run probe of two pages (`node scripts/mobile-perf.mjs --pages /agents/d94d2a50-...,/ --runs 1`) did not finish inside ten minutes. Under the 4x CPU throttle on a host that saturated, TBT* measures the host, not the page, so this pass worked from the static import graph (deterministic) and a browser check instead.
+
+### Corrections to the remaining-work list
+
+Two leads in "Remaining work (2026-12-08)" were checked against the code and are not where the blocking time is:
+
+- **Rapier is already on demand.** [src/physics/physics-world.js](../../src/physics/physics-world.js) loads `@dimforge/rapier3d-compat` with a dynamic `import()`. It is not in the /play world's static graph.
+- **The skin-detail chunk is WebGPU-only.** [src/viewer.js](../../src/viewer.js) imports `skin-detail-tsl.js` inside `Viewer.prepareRenderer`, which returns early unless WebGPU is requested (`?renderer=webgpu`). The default mobile path is WebGL2 and never fetches it.
+
+### What the /play world chunk holds
+
+`src/game/play-world.js` (the chunk `play-entry.js` imports behind the intro card) has a static closure of about 2.23 MB minified (esbuild, splitting on, dynamic imports excluded). Largest inputs: three.js 705 KB, `@pixiv/three-vrm` 152 KB, `coincommunities.js` 111 KB, `coincommunities-ui.js` 98 KB, `yuka` 78 KB (the ambient crowd, which runs at boot), `@colyseus/schema` 61 KB, `marked` 56 KB, `@three.ez/instanced-mesh` 46 KB, `dompurify` 33 KB.
+
+### Fix: the Markdown renderer leaves the world chunk
+
+`marked` and DOMPurify (about 89 KB minified together) were in the world for one NPC's scan report, which only appears after a visitor opens that NPC's panel and a paid scan finishes. The chain was `play-world.js -> coincommunities.js -> npc/world-life.js -> npc/npc-catalog.js -> shared/markdown.js` (through the scan NPC's own module, which the catalog imports). The renderer is now a dynamic import that starts when a scan starts, minutes before a report can land. A report shown before it arrives reads as plain text until it does, and stays plain text if the renderer cannot load. Pinned by [tests/play-world-markdown-lazy.test.js](../../tests/play-world-markdown-lazy.test.js): no static chain from the world to `marked` or `dompurify`, and the dynamic loader is still there. Both tests failed before the change.
+
+Browser check (dev server on port 4733, Pixel 5 profile): importing the NPC module requested no Markdown files. Opening its panel showed the live state (the scan endpoint answers 410 Gone, so the panel says the scanner is closed and nothing was charged), fetched no Markdown files, put Tab focus on the close button with a visible outline, and closed on Escape. The only console line was that real 410. In the first version, which warmed the renderer when the panel opened, `shared/markdown.js`, `marked` and `dompurify` were requested 12 to 280 ms after opening. That proved the dynamic import resolves, and is why the warm-up moved to the start of the scan.
+
+### Remaining work (2026-12-08, second attempt)
+
+1. Owner: `git push threews main`, then `npm run deploy:gcp:full`. Then, on a host that is not saturated, `node scripts/mobile-perf.mjs --budget --runs 3 --base https://three.ws` to record the production after column.
+2. TBT* under 600 ms at 4x CPU on /play and the home page means not running their 3D work during load. That is the world itself on /play (about 2.2 MB of minified script before it can boot) and the live hero avatar on the home page. Both are what those pages are for, so whether to keep them on the load path (with per-surface budgets for 3D pages) or wait for the visitor's first interaction is the owner's product call. It should be made from the post-deploy numbers, not from numbers taken on this host.
+3. Smaller cuts still on the table, each worth measuring after the deploy: `coincommunities-ui.js` (98 KB) holds panels that open on demand, and `@pixiv/three-vrm` (152 KB) is only needed when a VRM avatar is in the scene.
