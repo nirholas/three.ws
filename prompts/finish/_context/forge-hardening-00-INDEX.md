@@ -118,7 +118,7 @@ Each agent stops at the CLAUDE.md gates and reports. These are yours:
 | [149](../../awaiting-owner/149-forge-hardening-49-workflows-editor.md) | Forge workflows (node editor) | Make the workflow editor run a chain of steps reliably | 1 |
 | [150](../../awaiting-owner/150-forge-hardening-50-studio-page-parity.md) | surfaces: Forge Studio | Bring Forge Studio level with the main Forge page, and stop the two from drifting | 1 |
 | [151](../../awaiting-owner/151-forge-hardening-51-home-and-alternate-entry-points.md) | surfaces: homepage, /forge-max, /forge-spark, embed | Make every other way into Forge behave like the front door | 1 |
-| [152](../../incomplete/152-forge-hardening-52-mcp-3d-tools.md) | surfaces: MCP tools for 3D | Make the MCP tools for 3D reliable for the AI agents that call them | 1 |
+| [152](../../awaiting-owner/152-forge-hardening-52-mcp-3d-tools.md) | surfaces: MCP tools for 3D | Make the MCP tools for 3D reliable for the AI agents that call them | 1 |
 | [153](../../incomplete/153-forge-hardening-53-programmatic-api.md) | surfaces: the developer API | Make the developer API for 3D generation correct, documented and hard to misuse | 1 |
 | [154](../../awaiting-owner/154-forge-hardening-54-chatgpt-forge-clone-parity.md) | surfaces: the ChatGPT pipeline | Make the ChatGPT copy of the Forge pipeline carry every fix the original has | 0 |
 | [156](../../incomplete/156-forge-hardening-56-nvidia-nim-demo-pages.md) | surfaces: the NVIDIA NIM demo pages | Make the NVIDIA NIM demo pages either work or say clearly what they need | 0 |
