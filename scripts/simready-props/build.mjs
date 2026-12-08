@@ -121,6 +121,11 @@ const manifest = existsSync(MANIFEST_PATH)
 	? JSON.parse(readFileSync(MANIFEST_PATH, 'utf8'))
 	: emptyManifest({ account: readDotEnv('SIMREADY_PACK_USERNAME'), dailyCap: DAILY_CAP });
 manifest.daily_cap = DAILY_CAP;
+// Re-state every recorded license verdict under the current rules, so the
+// published manifest never carries a reason the rules have since corrected.
+for (const asset of Object.values(manifest.assets)) {
+	for (const attempt of asset.attempts || []) if (attempt.license) attempt.license = licenseVerdict(attempt);
+}
 
 function saveManifest() {
 	manifest.updated_at = now();

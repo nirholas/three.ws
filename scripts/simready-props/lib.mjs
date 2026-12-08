@@ -112,20 +112,33 @@ export function queuedDecision(body) {
 	return { action: 'wait', waitSeconds: Number.isFinite(hint) && hint > 0 ? Math.min(Math.max(hint, 5), 60) : 15 };
 }
 
-// The only image model whose outputs carry no restriction on open release:
-// FLUX.1 [schnell], Apache-2.0, served keyless by Pollinations as "flux".
+// The pack's license. Every component whose output ends up in an asset either
+// claims no rights in that output or licenses only its own software; see
+// docs/simready-prop-pack.md, "License", for the quoted clauses.
+export const PACK_LICENSE = 'CC0-1.0';
+
+// The one reference-image rung whose outputs are cleared for open release. The
+// rung reports itself as "pollinations/flux", but Pollinations' Classic API
+// (image.pollinations.ai) rewrites model=flux to "sana", which its registry
+// serves as Lykon DreamShaper 8 LCM (CreativeML OpenRAIL-M, section 6: the
+// licensor "claims no rights in the Output You generate using the Model").
 const OPEN_IMAGE_MODELS = /^pollinations\/flux(?:$|[-/])/;
+export const OPEN_IMAGE_MODEL_SERVED = 'DreamShaper 8 LCM (Pollinations Classic API, reported as pollinations/flux)';
 
 /**
  * May this generation be released openly? See docs/simready-prop-pack.md,
  * "License". Allowed chain: self-hosted TRELLIS (MIT weights, our GPU) fed one
- * reference image painted by FLUX.1 [schnell] (Apache-2.0). Excluded:
+ * reference image from the keyless Pollinations Classic rung. Excluded, because
+ * their terms restrict what may be done with the output:
  *   - backend "nvidia" (hosted TRELLIS NIM): NVIDIA API Trial Terms 1.2, 1.4, 4.2
  *     forbid production use and distribution of Generated Content;
  *   - a NIM FLUX reference image: same terms;
  *   - a Vertex Gemini reference or turnaround view: Service Specific Terms bar
  *     using output to build competing models and require us to keep end
- *     users from doing so, which an open dataset license cannot promise.
+ *     users from doing so, which an open dataset license cannot promise;
+ *   - the Hugging Face routed FLUX.1 [schnell] rungs (fal, WaveSpeed): the
+ *     weights are Apache-2.0, but those providers' own output terms were not
+ *     reviewed for this pack, so their images stay out until they are.
  */
 export function licenseVerdict(job) {
 	const backend = job?.backend || null;
@@ -135,7 +148,7 @@ export function licenseVerdict(job) {
 	if (backend !== 'trellis_selfhost') return { allowed: false, reason: `reconstruction backend ${backend || 'unknown'} is not open-release`, chain };
 	if (!model || !OPEN_IMAGE_MODELS.test(model)) return { allowed: false, reason: `reference image model ${model || 'unknown'} is not open-release`, chain };
 	if (views != null && views > 1) return { allowed: false, reason: `${views} views fused; turnaround views come from Vertex Gemini edits`, chain };
-	return { allowed: true, reason: 'self-hosted TRELLIS from a FLUX.1 [schnell] reference', chain };
+	return { allowed: true, reason: 'self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference', chain };
 }
 
 /** Zero validator errors on both the USD and the USDZ, from the exporter's report.json. */
@@ -223,8 +236,9 @@ export function attemptsToday(manifest, now = new Date()) {
 
 /**
  * What to do next, in object-list order: held assets get judged again first
- * (no new generation), then objects never finished. Included and excluded
- * objects are done; an object with MAX_ATTEMPTS failed attempts is excluded.
+ * (no new generation), then objects never finished, including one whose
+ * attempt a stop interrupted. Included and excluded objects are done; an
+ * object with MAX_ATTEMPTS failed attempts is excluded.
  */
 export function nextWork(manifest, objects) {
 	const held = [];
@@ -233,7 +247,13 @@ export function nextWork(manifest, objects) {
 		const a = manifest?.assets?.[o.id];
 		if (!a) fresh.push(o);
 		else if (a.status === 'held') held.push(o);
-		else if (a.status === 'pending' && (a.attempts || []).length < MAX_ATTEMPTS) fresh.push(o);
+		else if (a.status === 'pending') {
+			// A new attempt is allowed below the cap; an attempt a stop interrupted
+			// (no outcome yet) is resumed even when it is the last one allowed.
+			const tries = a.attempts || [];
+			const inFlight = tries.length > 0 && !tries.at(-1).outcome;
+			if (inFlight || tries.length < MAX_ATTEMPTS) fresh.push(o);
+		}
 	}
 	return { held, fresh };
 }
@@ -375,7 +395,7 @@ export function publicIndex(manifest, objects, { now = new Date() } = {}) {
 	}
 	return {
 		schema: 'three.ws/simready-props/index@1',
-		license: 'CC-BY-4.0',
+		license: PACK_LICENSE,
 		generated_at: now.toISOString(),
 		stats: packStats(manifest, objects, { now }),
 		assets,
@@ -392,3 +412,179 @@ export const OUTCOMES = Object.freeze({
 	judge_failed: 'quality judge failed',
 	brand_visible: 'brand, logo or text visible',
 });
+
+// ── the dataset package (assemble.mjs) ───────────────────────────────────────
+
+/** The files every asset folder holds, keyed by the manifest's `files` field. */
+export const DATASET_FILES = Object.freeze({
+	usd_zip: 'asset.zip',
+	usdz: 'asset.usdz',
+	glb: 'model.glb',
+	preview: 'preview.png',
+	report: 'report.json',
+});
+
+/**
+ * One row of metadata.jsonl. `file_name` points at the preview so a dataset
+ * viewer that reads image folders shows every asset with its columns; the
+ * other paths are relative to the dataset root.
+ */
+export function datasetRecord(entry) {
+	const dir = `assets/${entry.id}`;
+	const paths = {};
+	for (const [key, name] of Object.entries(DATASET_FILES)) if (entry.files?.[key]) paths[key] = `${dir}/${name}`;
+	return {
+		file_name: paths.preview || null,
+		id: entry.id,
+		name: entry.name,
+		class: entry.class,
+		prompt: entry.prompt,
+		size_m: entry.size_m,
+		mass_kg: entry.mass_kg,
+		density_kg_m3: entry.density_kg_m3,
+		material: entry.material,
+		triangles: entry.triangles,
+		collision_hulls: entry.collision_hulls,
+		seed: entry.seed,
+		quality_score: entry.quality_score,
+		openusd: entry.validators?.openusd ?? null,
+		usdchecker_validators: entry.validators?.usdchecker_validators ?? null,
+		asset_validator: entry.validators?.asset_validator ?? null,
+		asset_validator_rules: entry.validators?.asset_validator_rules ?? null,
+		exporter: entry.validators?.exporter ?? null,
+		coacd: entry.validators?.coacd ?? null,
+		usd_package: paths.usd_zip || null,
+		usdz: paths.usdz || null,
+		glb: paths.glb || null,
+		report: paths.report || null,
+		license: PACK_LICENSE,
+	};
+}
+
+const pct = (x) => (x == null ? 'n/a' : `${Math.round(x * 100)}%`);
+
+/**
+ * The dataset card (README.md with the Hugging Face front matter). Wording is
+ * technical on purpose: how the assets were made, by which models, on what
+ * hardware, their limits and the license. tests/simready-props.test.js holds
+ * it to that (no commercial vocabulary, no claim beyond Inception membership).
+ */
+export function datasetCard(index, { repo = 'three-ws/simready-props' } = {}) {
+	const s = index.stats || {};
+	const assets = index.assets || [];
+	const classes = [...new Set(assets.map((a) => a.class))].sort();
+	const v = assets.find((a) => a.validators)?.validators || {};
+	const sizeCat = assets.length < 1000 ? 'n<1K' : assets.length < 10000 ? '1K<n<10K' : '10K<n<100K';
+	const classRows = Object.entries(s.by_class || {})
+		.sort(([x], [y]) => x.localeCompare(y))
+		.map(([c, r]) => `| ${c} | ${r.included} | ${r.excluded} | ${pct(r.pass_rate)} |`);
+	const reasonRows = Object.entries(s.exclusion_reasons || {}).map(([code, n]) => `| ${OUTCOMES[code] || code} | ${n} |`);
+	return `---
+license: cc0-1.0
+pretty_name: three.ws SimReady Props
+language:
+- en
+task_categories:
+- robotics
+- text-to-3d
+tags:
+- openusd
+- usd
+- simready
+- simulation
+- physics
+- synthetic-data
+- 3d
+- glb
+size_categories:
+- ${sizeCat}
+---
+
+# three.ws SimReady Props
+
+${assets.length} everyday objects generated from text by [three.ws](https://three.ws) Forge and exported as
+simulation-ready OpenUSD: real-world scale, convex collision, mass and inertia, friction and restitution,
+semantic class labels, and a validator report per asset. Released under CC0 1.0 (public domain dedication).
+
+Browse the pack with a 3D preview at https://three.ws/simready/props.
+
+## Layout
+
+\`\`\`
+metadata.jsonl              one row per asset (columns below); file_name is the preview image
+assets/<id>/asset.zip       OpenUSD package: asset.usda, asset.usd (binary crate) and textures/
+assets/<id>/asset.usdz      the same stage as a single USDZ
+assets/<id>/model.glb       the source mesh as generated (glTF binary)
+assets/<id>/preview.png     768 px render of model.glb
+assets/<id>/report.json     the exporter's report: scale, physics, semantics, every validator finding
+LICENSE                     CC0 1.0 Universal
+SHA256SUMS                  checksums of every file above
+\`\`\`
+
+Columns of \`metadata.jsonl\`: \`id\`, \`name\`, \`class\`, \`prompt\`, \`size_m\` (bounding box after scaling, meters,
+Z up), \`mass_kg\`, \`density_kg_m3\`, \`material\`, \`triangles\`, \`collision_hulls\`, \`seed\`, \`quality_score\`
+(0-100 from the vision judge), the validator versions (\`openusd\`, \`usdchecker_validators\`, \`asset_validator\`,
+\`asset_validator_rules\`), \`exporter\`, \`coacd\`, the file paths and \`license\`.
+
+## How the assets were made
+
+1. **Object list.** ${s.objects ?? 'Every'} generic everyday objects (furniture, containers, kitchenware, tools, toys,
+   storage and more), each with a text prompt, a class label and a real-world longest dimension. Sizes cite a
+   published standard where one exists (sports equipment, masonry units) and otherwise state a typical range.
+   No brand or product names are used.
+2. **Reference image.** One image per object from the keyless Pollinations Classic API, which serves
+   Lykon DreamShaper 8 LCM (a Stable Diffusion 1.5 fine-tune, CreativeML OpenRAIL-M).
+3. **3D reconstruction.** Microsoft TRELLIS (\`TRELLIS-image-large\`, MIT), self-hosted on one NVIDIA L4 GPU on
+   Google Cloud Run. TRELLIS also bakes the PBR texture from its own Gaussian and mesh decoders.
+4. **OpenUSD export.** The three.ws exporter (\`${v.exporter || 'threews.usd.export.v1'}\`) scales the mesh so its
+   longest side matches the object's real size, decomposes it into convex hulls with CoACD ${v.coacd || ''},
+   authors UsdPhysics rigid body, collision, mass (class density times mesh volume), inertia and a physics
+   material, and applies UsdSemantics class labels. Stage units: meters, Z up.
+5. **Validation.** OpenUSD ${v.openusd || ''} UsdValidation (the \`usdchecker\` engine, ${v.usdchecker_validators ?? ''} validators) and the
+   NVIDIA Asset Validator ${v.asset_validator || ''} (${v.asset_validator_rules ?? ''} rules) run on both the USD package and the USDZ.
+   An asset is included only with zero errors on both. Warnings are kept in \`report.json\`.
+6. **Gates.** The mass must be consistent with the size and class (collision volume 2-100% of the bounding box,
+   implied bulk density 5-9000 kg/m3). A vision quality judge scores the preview against the prompt, and a
+   second check rejects any preview showing a brand, a logo or readable text. A failed asset is generated once
+   more with a different seed and otherwise excluded.
+
+## Numbers from the build
+
+- Included: ${s.included ?? assets.length}; excluded: ${s.excluded ?? 0}; pass rate: ${pct(s.pass_rate)}.
+- Median generation time per attempt: ${s.median_generation_seconds ?? 'n/a'} s on one L4 (the GPU time each asset
+  takes); median end-to-end time per asset (generation, export, validation, judging): ${s.median_asset_seconds ?? 'n/a'} s.
+
+| Class | Included | Excluded | Pass rate |
+|---|---|---|---|
+${classRows.join('\n') || '| (none yet) | 0 | 0 | n/a |'}
+
+${reasonRows.length ? `| Exclusion reason | Assets |\n|---|---|\n${reasonRows.join('\n')}\n` : 'No asset has been excluded so far.\n'}
+Classes present: ${classes.join(', ') || 'none'}.
+
+## Limits
+
+- **Generated geometry.** Shapes come from a single generated image. They look like the object, but are not
+  measured from a real one: hidden sides are inferred, thin parts can be thick or fused, and meshes are not
+  guaranteed watertight or manifold (the validator warnings in \`report.json\` say where).
+- **Approximate mass.** Mass is a class density times the mesh volume, not a weighed value. Hollow objects
+  (bins, cups, boxes) can come out heavier than the real thing.
+- **Convex collision.** Collision is a CoACD convex decomposition, so concave detail (the inside of a cup,
+  the gap under a chair rail) is approximated.
+- **One material per asset.** Friction and restitution come from the class's dominant material.
+- **Not articulated.** Doors, drawers and lids are part of a single rigid body.
+
+## License
+
+CC0 1.0 Universal. To the extent possible under law, three.ws waives all copyright and related rights in these
+assets. No component in the pipeline claims rights in its output: CreativeML OpenRAIL-M section 6 says the
+licensor "claims no rights in the Output You generate using the Model", and TRELLIS (MIT), CoACD (MIT) and
+OpenUSD license only their software. The full reasoning, with every clause quoted, is at
+https://github.com/nirholas/three.ws/blob/main/docs/simready-prop-pack.md.
+
+Every asset was generated for this pack by three.ws's own account; none is a visitor's creation.
+
+## About
+
+three.ws is a member of the NVIDIA Inception program. Dataset repository: \`${repo}\`.
+`;
+}

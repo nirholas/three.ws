@@ -20,6 +20,10 @@ import {
 	spreadOrder,
 	packStats,
 	publicIndex,
+	datasetRecord,
+	datasetCard,
+	DATASET_FILES,
+	PACK_LICENSE,
 	EXPORTER_CLASSES,
 	TRELLIS_INSTANCE_USD_PER_S,
 	EXPORT_INSTANCE_USD_PER_S,
@@ -100,9 +104,18 @@ describe('yield to visitors', () => {
 describe('license allowlist', () => {
 	const open = { backend: 'trellis_selfhost', text_to_image_model: 'pollinations/flux', views_used: 1 };
 
-	it('allows self-hosted TRELLIS from a FLUX.1 schnell reference', () => {
+	it('allows self-hosted TRELLIS from the Pollinations Classic reference, named as what it really serves', () => {
 		expect(licenseVerdict(open).allowed).toBe(true);
 		expect(licenseVerdict({ ...open, views_used: undefined }).allowed).toBe(true);
+		// The Classic API rewrites model=flux to DreamShaper 8 LCM; the reason must
+		// not claim FLUX.1 [schnell], which is not what painted the reference.
+		expect(licenseVerdict(open).reason).toMatch(/DreamShaper 8 LCM/);
+		expect(licenseVerdict(open).reason).not.toMatch(/schnell/i);
+	});
+
+	it('keeps the Hugging Face routed FLUX rungs out until their output terms are reviewed', () => {
+		expect(licenseVerdict({ ...open, text_to_image_model: 'hf/fal-ai/flux-schnell' }).allowed).toBe(false);
+		expect(licenseVerdict({ ...open, text_to_image_model: 'hf/wavespeed/flux-schnell' }).allowed).toBe(false);
 	});
 
 	it('excludes the hosted NIM reconstruction', () => {
@@ -231,6 +244,13 @@ describe('resumable manifest', () => {
 		expect(nextWork(m, objects).held.map((o) => o.id)).toEqual(['d']);
 	});
 
+	it('resumes a final attempt that a stop interrupted instead of stranding the object as pending', () => {
+		const m = manifest();
+		// Stopped while the retry (attempt 2 of 2) was still generating: no outcome yet.
+		m.assets.c.attempts.push({ started_at: '2026-12-08T03:00:00Z', forge_job: 'job-2' });
+		expect(nextWork(m, objects).fresh.map((o) => o.id)).toEqual(['c', 'd']);
+	});
+
 	it('builds round-robin across classes so a partial run covers every class', () => {
 		expect(spreadOrder(objects).map((o) => o.id)).toEqual(['a', 'c', 'b', 'd']);
 		const order = spreadOrder(objectsDoc.objects);
@@ -275,7 +295,8 @@ describe('public index', () => {
 		expect(idx.assets[0]).toMatchObject({ class: 'cup', seed: 7, mass_kg: 0.3, files: { glb: 'g', usdz: 'u' } });
 		expect(idx.assets[0].attempts).toBeUndefined();
 		expect(idx.stats.exclusion_reasons).toEqual({ license_excluded: 1 });
-		expect(idx.license).toBe('CC-BY-4.0');
+		expect(idx.license).toBe('CC0-1.0');
+		expect(PACK_LICENSE).toBe('CC0-1.0');
 	});
 });
 
@@ -283,5 +304,81 @@ describe('cost rates', () => {
 	it('prices an L4 TRELLIS instance and the CPU exporter from Cloud Run rates', () => {
 		expect(TRELLIS_INSTANCE_USD_PER_S).toBeCloseTo(0.0003947, 7);
 		expect(EXPORT_INSTANCE_USD_PER_S).toBeCloseTo(0.000176, 7);
+	});
+});
+
+describe('dataset package', () => {
+	const entry = {
+		id: 'teacup',
+		name: 'teacup',
+		class: 'cup',
+		prompt: 'a plain white ceramic teacup',
+		size_m: [0.11, 0.09, 0.07],
+		mass_kg: 0.21,
+		density_kg_m3: 2400,
+		material: 'ceramic',
+		triangles: 30000,
+		collision_hulls: 9,
+		seed: 42,
+		quality_score: 80,
+		validators: { openusd: '0.26.8', usdchecker_validators: 28, asset_validator: '1.18.0', asset_validator_rules: 40, exporter: 'threews.usd.export.v1', coacd: '1.0.14' },
+		files: { glb: 'g', usdz: 'u', usd_zip: 'z', report: 'r', preview: 'p' },
+	};
+
+	it('writes one metadata row per asset with relative paths and the validator versions', () => {
+		const row = datasetRecord(entry);
+		expect(row.file_name).toBe('assets/teacup/preview.png');
+		expect(row).toMatchObject({
+			usd_package: 'assets/teacup/asset.zip',
+			usdz: 'assets/teacup/asset.usdz',
+			glb: 'assets/teacup/model.glb',
+			report: 'assets/teacup/report.json',
+			openusd: '0.26.8',
+			asset_validator: '1.18.0',
+			coacd: '1.0.14',
+			mass_kg: 0.21,
+			seed: 42,
+			license: 'CC0-1.0',
+		});
+		expect(Object.values(DATASET_FILES).sort()).toEqual(['asset.usdz', 'asset.zip', 'model.glb', 'preview.png', 'report.json']);
+	});
+
+	it('leaves a path null when the asset has no such file instead of inventing one', () => {
+		const row = datasetRecord({ ...entry, files: { glb: 'g' } });
+		expect(row.file_name).toBeNull();
+		expect(row.usdz).toBeNull();
+		expect(row.glb).toBe('assets/teacup/model.glb');
+	});
+
+	const index = {
+		license: 'CC0-1.0',
+		stats: {
+			objects: 319,
+			included: 1,
+			excluded: 1,
+			pass_rate: 0.5,
+			by_class: { cup: { included: 1, excluded: 1, pass_rate: 0.5 } },
+			exclusion_reasons: { validation_failed: 1 },
+			median_generation_seconds: 130,
+			median_asset_seconds: 300,
+			median_gpu_usd_per_attempt: 0.05,
+		},
+		assets: [entry],
+	};
+	const card = datasetCard(index);
+
+	it('states the license, the models, the hardware and the limits', () => {
+		expect(card.startsWith('---\nlicense: cc0-1.0\n')).toBe(true);
+		for (const needle of ['TRELLIS-image-large', 'DreamShaper 8 LCM', 'NVIDIA L4', 'CoACD', 'NVIDIA Asset Validator', 'Approximate mass', 'Convex collision', 'Generated geometry', 'CC0 1.0']) {
+			expect(card).toContain(needle);
+		}
+		expect(card).toContain('| cup | 1 | 1 | 50% |');
+		expect(card).toContain('| validator error | 1 |');
+	});
+
+	it('stays technical: no commercial vocabulary, no NVIDIA claim beyond Inception membership, no long dashes', () => {
+		expect(card).not.toMatch(/\b(token|tokens|coin|crypto|price|pricing|monetiz\w*|revenue|\$THREE|solana|wallet|partner\w*|endorse\w*|premier)\b/i);
+		expect(card).toContain('three.ws is a member of the NVIDIA Inception program.');
+		expect(card).not.toMatch(/[\u2013\u2014]/);
 	});
 });
