@@ -26,6 +26,13 @@
 //              every average. The floor keeps a quiet hour from turning $3 into
 //              $30 into a "10x".
 //   excess     after - expected, in USD: what a moment added in money terms.
+//   pre        the same lift for the window that ENDS where the post's bar
+//              starts. A post sent into volume that was already climbing (the
+//              team posts more when something is happening) shows a high `pre`;
+//              `net` = lift - pre is what is left once that is taken out.
+//   placebo    each moment moved to the same time of day a few days either side,
+//              wherever no post was near. Same regime, same hour, no post: the
+//              fairest "what if we had said nothing" the data can give.
 //
 // GeckoTerminal leaves out bars in which nothing traded, so a missing bar is
 // zero volume, which is the truth for volume (unlike price, where a gap is unknown).
@@ -95,36 +102,63 @@ export function groupMoments(posts, gapSeconds = MOMENT_GAP_SECONDS) {
 export function volumeAt(series, atSec, { baselineDays = BASELINE_DAYS, floor = FLOOR_USD } = {}) {
 	const bs = series.barSeconds;
 	const first = Math.ceil(atSec / bs) * bs;
+	const preEnd = Math.floor(atSec / bs) * bs;
+	const usual = (from, seconds) => {
+		const past = [];
+		for (let d = 1; d <= baselineDays; d++) {
+			const v = windowSum(series, from - d * DAY, from - d * DAY + seconds);
+			if (v !== null) past.push(v);
+		}
+		return past.length >= Math.ceil(baselineDays / 2) ? median(past) : null;
+	};
+	const lift = (actual, expected) => Math.log2((actual + floor) / (expected + floor));
 	const out = {};
 	for (const { key, seconds } of VOLUME_HORIZONS) {
 		const after = windowSum(series, first, first + seconds);
-		const past = [];
-		for (let d = 1; d <= baselineDays; d++) {
-			const v = windowSum(series, first - d * DAY, first - d * DAY + seconds);
-			if (v !== null) past.push(v);
-		}
-		const expected = past.length >= Math.ceil(baselineDays / 2) ? median(past) : null;
+		const expected = usual(first, seconds);
 		if (after === null || expected === null) {
 			out[key] = null;
 			continue;
 		}
+		const before = windowSum(series, preEnd - seconds, preEnd);
+		const beforeUsual = usual(preEnd - seconds, seconds);
+		const pre = before === null || beforeUsual === null ? null : lift(before, beforeUsual);
+		const l = lift(after, expected);
 		out[key] = {
 			after: round(after),
 			expected: round(expected),
 			excess: round(after - expected),
-			lift: round(Math.log2((after + floor) / (expected + floor)), 3),
+			lift: round(l, 3),
+			pre: round(pre, 3),
+			net: pre === null ? null : round(l - pre, 3),
 		};
 	}
 	return out;
 }
 
+export const PLACEBO_SHIFT_DAYS = [-3, -2, 2, 3];
+
 /**
- * Instants with no post nearby, every `stepSeconds`: what an ordinary moment
- * looks like, so a post's lift can be told apart from the coin's own swings.
+ * Each moment moved by whole days, kept only where no post was within
+ * `clearSeconds`: the same hour in the same stretch of the coin's life.
  */
-export function quietMoments(series, postSecs, { stepSeconds = 2 * 3600, clearSeconds = 6 * 3600, ...opts } = {}) {
+export function placeboMoments(series, momentSecs, postSecs, { shiftDays = PLACEBO_SHIFT_DAYS, clearSeconds = 6 * 3600, ...opts } = {}) {
+	const near = nearChecker(postSecs, clearSeconds);
+	const rows = [];
+	for (const at of momentSecs) {
+		for (const d of shiftDays) {
+			const t = at + d * DAY;
+			if (near(t)) continue;
+			const volume = volumeAt(series, t, opts);
+			if (volume.h1 || volume.h4 || volume.h24) rows.push({ atSec: t, shiftedFrom: at, volume });
+		}
+	}
+	return rows;
+}
+
+function nearChecker(postSecs, clearSeconds) {
 	const sorted = [...postSecs].sort((a, b) => a - b);
-	const near = (t) => {
+	return (t) => {
 		let lo = 0;
 		let hi = sorted.length - 1;
 		while (lo <= hi) {
@@ -135,6 +169,14 @@ export function quietMoments(series, postSecs, { stepSeconds = 2 * 3600, clearSe
 		}
 		return false;
 	};
+}
+
+/**
+ * Instants with no post nearby, every `stepSeconds`: what an ordinary moment
+ * looks like, so a post's lift can be told apart from the coin's own swings.
+ */
+export function quietMoments(series, postSecs, { stepSeconds = 2 * 3600, clearSeconds = 6 * 3600, ...opts } = {}) {
+	const near = nearChecker(postSecs, clearSeconds);
 	const rows = [];
 	for (let t = series.start + BASELINE_DAYS * DAY; t + DAY <= series.end; t += stepSeconds) {
 		if (near(t)) continue;
@@ -175,9 +217,13 @@ function bootstrapDiff(a, b, stat, { resamples = 2000, random = seededRandom(7) 
 export function summarizeLifts(rows, key = 'h4') {
 	const measured = rows.map((r) => r.volume?.[key]).filter(Boolean);
 	const lifts = measured.map((m) => m.lift);
+	const pres = measured.map((m) => m.pre).filter((v) => v !== null && v !== undefined);
+	const nets = measured.map((m) => m.net).filter((v) => v !== null && v !== undefined);
 	return {
 		measured: measured.length,
 		medianLift: round(median(lifts), 3),
+		medianPre: round(median(pres), 3),
+		medianNet: round(median(nets), 3),
 		medianMultiple: lifts.length ? round(2 ** median(lifts), 2) : null,
 		meanExcessUsd: round(mean(measured.map((m) => m.excess)), 0),
 		medianExcessUsd: round(median(measured.map((m) => m.excess)), 0),
@@ -187,23 +233,26 @@ export function summarizeLifts(rows, key = 'h4') {
 
 /**
  * For each feature, the moments that have it against the moments that do not:
- * median lift and a bootstrap 95% interval on the difference, plus excess USD.
+ * the median of `metric` (lift, or net of the pre-post trend) and a bootstrap
+ * 95% interval on the difference, plus the mean excess USD.
  * @param {{volume: object}[]} rows moments with `volume` from volumeAt
  * @param {{key: string, label: string, test: (row: any) => boolean}[]} features
  */
-export function featureLifts(rows, features, { key = 'h4', resamples = 2000, seed = 7 } = {}) {
-	const measured = rows.filter((r) => r.volume?.[key]);
+export function featureLifts(rows, features, { key = 'h4', metric = 'lift', resamples = 2000, seed = 7 } = {}) {
+	const has = (r) => r.volume?.[key] && r.volume[key][metric] !== null && r.volume[key][metric] !== undefined;
+	const measured = rows.filter(has);
 	const out = [];
 	for (const f of features) {
 		const withIt = measured.filter((r) => f.test(r));
 		const without = measured.filter((r) => !f.test(r));
-		const a = withIt.map((r) => r.volume[key].lift);
-		const b = without.map((r) => r.volume[key].lift);
+		const a = withIt.map((r) => r.volume[key][metric]);
+		const b = without.map((r) => r.volume[key][metric]);
 		const ci = bootstrapDiff(a, b, median, { resamples, random: seededRandom(seed) });
 		const diff = a.length && b.length ? median(a) - median(b) : null;
 		out.push({
 			key: f.key,
 			label: f.label,
+			metric,
 			with: withIt.length,
 			without: without.length,
 			medianLiftWith: round(median(a), 3),

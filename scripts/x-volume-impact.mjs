@@ -22,9 +22,10 @@
  * fee index for the coin's creator wallet, so the report can say what a post
  * earned, not only what it traded.
  *
- * Committed output never carries another coin's ticker: post excerpts have any
- * cashtag other than $THREE replaced with $[coin], and features name the kind
- * of post, not the project.
+ * The written file carries post links, times, features and numbers, never the
+ * copy: a post's text can name another project, and anything naming one needs
+ * the owner's approval before it is committed. The console summary prints a
+ * short excerpt of each top post, for reading locally.
  */
 
 import { readFileSync } from 'node:fs';
@@ -39,6 +40,7 @@ import {
 	MOMENT_GAP_SECONDS,
 	featureLifts,
 	groupMoments,
+	placeboMoments,
 	quietMoments,
 	summarizeLifts,
 	volumeAt,
@@ -162,9 +164,10 @@ async function loadCandles() {
 async function rewardsPerDollar(series) {
 	const { fetchCreatorFeeBuckets } = await import('../api/_lib/pump-creator-fees.js');
 	const { solPriceUsd } = await import('../api/_lib/sol-price.js');
-	const [buckets, solUsd] = await Promise.all([fetchCreatorFeeBuckets(CREATOR_WALLET, '1d'), solPriceUsd()]);
+	const [res, solUsd] = await Promise.all([fetchCreatorFeeBuckets(CREATOR_WALLET, '1d'), solPriceUsd()]);
+	if (!res.ok) throw new Error(res.error);
 	const days = [];
-	for (const b of buckets) {
+	for (const b of res.value) {
 		const start = Math.floor(Date.parse(b.bucket_start) / 1000);
 		const volume = series.bars.length ? sumRange(series, start, start + DAY) : null;
 		if (volume === null || volume <= 0) continue;
@@ -197,7 +200,6 @@ function sumRange(series, from, to) {
 // ── Features ─────────────────────────────────────────────────────────────────
 
 const OTHER_CASHTAG = /\$(?!THREE\b)[A-Za-z][A-Za-z0-9]{1,9}\b/;
-const redact = (text) => text.replace(new RegExp(OTHER_CASHTAG.source, 'g'), '$[coin]');
 const hourUtc = (sec) => new Date(sec * 1000).getUTCHours();
 const dayUtc = (sec) => new Date(sec * 1000).getUTCDay();
 
@@ -209,7 +211,7 @@ function describeMoment(m) {
 		atSec: m.atSec,
 		at: new Date(m.atSec * 1000).toISOString(),
 		posts: m.posts.map((p) => ({ id: p.id, url: `https://x.com/${HANDLE}/status/${p.id}`, at: new Date(p.atSec * 1000).toISOString() })),
-		excerpt: redact(m.posts[0].text.replace(/\s+/g, ' ').trim()).slice(0, 160),
+		excerpt: m.posts[0].text.replace(/\s+/g, ' ').trim().slice(0, 160),
 		topics: [...topics],
 		video: m.posts.some((p) => p.video),
 		image: m.posts.some((p) => p.image),
@@ -252,6 +254,11 @@ function featureSet(rows) {
 		{ key: 'us_hours', label: 'Sent 13:00 to 22:59 UTC (US day)', test: (r) => r.hourUtc >= 13 && r.hourUtc <= 22 },
 		{ key: 'asia_hours', label: 'Sent 00:00 to 07:59 UTC (Asia day)', test: (r) => r.hourUtc <= 7 },
 		{ key: 'weekend', label: 'Sent on a weekend (UTC)', test: (r) => r.weekend },
+		...[0, 3, 6, 9, 12, 15, 18, 21].map((h) => ({
+			key: `utc_${String(h).padStart(2, '0')}`,
+			label: `Sent ${String(h).padStart(2, '0')}:00 to ${String(h + 2).padStart(2, '0')}:59 UTC`,
+			test: (r) => r.hourUtc >= h && r.hourUtc < h + 3,
+		})),
 		{ key: 'top_likes', label: 'Top quarter by likes', test: (r) => Number.isFinite(r.likes) && r.likes >= topLikes, only: known('likes') },
 		{ key: 'top_impressions', label: 'Top quarter by impressions', test: (r) => Number.isFinite(r.impressions) && r.impressions >= topImpressions, only: known('impressions') },
 	];
@@ -259,8 +266,10 @@ function featureSet(rows) {
 
 // A feature is only compared among rows where it can be known: "written by
 // hand" means nothing for a scraped post the pipeline never recorded.
-function featureLiftsAll(rows, features, key) {
-	return features.flatMap((f) => featureLifts(f.only ? rows.filter(f.only) : rows, [f], { key }));
+function featureLiftsAll(rows, features, key, metric) {
+	return features
+		.flatMap((f) => featureLifts(f.only ? rows.filter(f.only) : rows, [f], { key, metric }))
+		.sort((x, y) => (y.liftDiff ?? -Infinity) - (x.liftDiff ?? -Infinity));
 }
 
 // ── Run ──────────────────────────────────────────────────────────────────────
@@ -275,23 +284,35 @@ console.log(`posts: ${posts.length} own head posts (${scraped.length} scraped, $
 
 const moments = groupMoments(posts, MOMENT_GAP_SECONDS).map((m) => ({ ...describeMoment(m), volume: volumeAt(series, m.atSec) }));
 const measured = moments.filter((m) => m.volume.h4);
-const quiet = quietMoments(
+const postSecs = posts.map((p) => p.atSec);
+const quiet = quietMoments(series, postSecs);
+const placebo = placeboMoments(
 	series,
-	posts.map((p) => p.atSec),
+	moments.map((m) => m.atSec),
+	postSecs,
 );
 
+const versus = (control, key, metric) =>
+	featureLifts(
+		[...moments.map((m) => ({ ...m, isPost: true })), ...control.map((q) => ({ ...q, isPost: false }))],
+		[{ key: 'post', label: 'A post went out', test: (r) => r.isPost }],
+		{ key, metric },
+	)[0];
 const horizons = {};
 for (const key of ['h1', 'h4', 'h24']) {
-	const vsQuiet = featureLifts(
-		[...moments.map((m) => ({ ...m, isPost: true })), ...quiet.map((q) => ({ ...q, isPost: false }))],
-		[{ key: 'post', label: 'A post went out', test: (r) => r.isPost }],
-		{ key },
-	)[0];
-	horizons[key] = { posts: summarizeLifts(moments, key), quiet: summarizeLifts(quiet, key), postVsQuiet: vsQuiet };
+	horizons[key] = {
+		posts: summarizeLifts(moments, key),
+		placebo: summarizeLifts(placebo, key),
+		quiet: summarizeLifts(quiet, key),
+		postVsPlacebo: versus(placebo, key, 'lift'),
+		postVsPlaceboNet: versus(placebo, key, 'net'),
+		postVsQuiet: versus(quiet, key, 'lift'),
+	};
 }
 
 const features = featureSet(measured);
-const featuresBy = { h4: featureLiftsAll(measured, features, 'h4'), h24: featureLiftsAll(measured, features, 'h24') };
+const featuresBy = {};
+for (const key of ['h4', 'h24']) for (const metric of ['lift', 'net']) featuresBy[`${key}_${metric}`] = featureLiftsAll(measured, features, key, metric);
 
 // Hour of day: median 4h lift of posts sent in each 3-hour UTC block, beside
 // what an ordinary moment in that block does.
@@ -326,7 +347,6 @@ const top = (key, n = 15) =>
 		.map((m) => ({
 			at: m.at,
 			posts: m.posts,
-			excerpt: m.excerpt,
 			topics: m.topics,
 			video: m.video,
 			source: m.source,
@@ -351,36 +371,40 @@ const doc = {
 		module: 'api/_lib/x-content/volume-impact.js',
 	},
 	series: { from: new Date(series.start * 1000).toISOString(), to: new Date(series.end * 1000).toISOString(), bars: candles.length },
-	counts: { posts: posts.length, moments: moments.length, measured: measured.length, quiet: quiet.length },
+	counts: { posts: posts.length, moments: moments.length, measured: measured.length, placebo: placebo.length, quiet: quiet.length },
 	rewards,
 	horizons,
 	features: featuresBy,
 	hourBlocks,
 	top: { h4: top('h4'), h24: top('h24') },
-	moments: moments.map(({ atSec, ...m }) => m),
+	moments: moments.map(({ atSec, excerpt, ...m }) => m),
 };
 
-const pct = (lift) => (lift === null ? 'n/a' : `${lift >= 0 ? '+' : ''}${Math.round((2 ** lift - 1) * 100)}%`);
+const pct = (lift) => (lift === null || lift === undefined ? 'n/a' : `${lift >= 0 ? '+' : ''}${Math.round((2 ** lift - 1) * 100)}%`);
 for (const key of ['h1', 'h4', 'h24']) {
 	const h = horizons[key];
 	console.log(
-		`${key}: posts median ${pct(h.posts.medianLift)} vs usual (n=${h.posts.measured}), quiet moments ${pct(h.quiet.medianLift)} (n=${h.quiet.measured}); ` +
-			`difference ${h.postVsQuiet.liftDiff} log2, 95% CI ${JSON.stringify(h.postVsQuiet.ci95)}; mean excess $${h.posts.meanExcessUsd} vs $${h.quiet.meanExcessUsd}`,
+		`${key}: posts ${pct(h.posts.medianLift)} vs usual (pre ${pct(h.posts.medianPre)}, net ${pct(h.posts.medianNet)}, n=${h.posts.measured}); ` +
+			`placebo ${pct(h.placebo.medianLift)} (net ${pct(h.placebo.medianNet)}, n=${h.placebo.measured}); quiet ${pct(h.quiet.medianLift)}; ` +
+			`post-placebo ${h.postVsPlacebo.liftDiff} ${JSON.stringify(h.postVsPlacebo.ci95)}, net ${h.postVsPlaceboNet.liftDiff} ${JSON.stringify(h.postVsPlaceboNet.ci95)}`,
 	);
 }
-console.log('\nfeatures at +4h (median log2 lift with vs without, CI on the difference):');
-for (const f of featuresBy.h4) {
-	console.log(`  ${f.clear ? '*' : ' '} ${f.label.padEnd(58)} n=${String(f.with).padStart(3)}/${String(f.without).padStart(3)}  ${String(f.liftDiff).padStart(7)}  ${JSON.stringify(f.ci95)}  excess $${f.meanExcessWith} vs $${f.meanExcessWithout}`);
+for (const [name, list] of Object.entries(featuresBy)) {
+	console.log(`\nfeatures ${name} (median with vs without, 95% CI on the difference):`);
+	for (const f of list) {
+		console.log(`  ${f.clear ? '*' : ' '} ${f.label.padEnd(58)} n=${String(f.with).padStart(3)}/${String(f.without).padStart(3)}  ${String(f.liftDiff).padStart(7)}  ${JSON.stringify(f.ci95)}  excess $${f.meanExcessWith} vs $${f.meanExcessWithout}`);
+	}
 }
-console.log('\nfeatures at +24h:');
-for (const f of featuresBy.h24) {
-	console.log(`  ${f.clear ? '*' : ' '} ${f.label.padEnd(58)} n=${String(f.with).padStart(3)}/${String(f.without).padStart(3)}  ${String(f.liftDiff).padStart(7)}  ${JSON.stringify(f.ci95)}  excess $${f.meanExcessWith} vs $${f.meanExcessWithout}`);
-}
-console.log('\nhour blocks (UTC), median 4h lift: posts vs quiet');
-for (const b of hourBlocks) console.log(`  ${b.utc}  ${pct(b.posts.medianLift).padStart(6)} (n=${b.posts.measured})  ${pct(b.quiet.medianLift).padStart(6)} (n=${b.quiet.measured})`);
+console.log('\nhour blocks (UTC), median 4h lift and net: posts vs quiet');
+for (const b of hourBlocks) console.log(`  ${b.utc}  ${pct(b.posts.medianLift).padStart(6)} net ${pct(b.posts.medianNet).padStart(6)} (n=${b.posts.measured})  ${pct(b.quiet.medianLift).padStart(6)} (n=${b.quiet.measured})`);
 if (rewards) console.log(`\ncreator rewards: ${rewards.feeSol} SOL on $${rewards.volumeUsd} over ${rewards.days} days = ${rewards.solPerThousandUsd} SOL per $1k traded (${rewards.usdPerThousandUsd ? `$${rewards.usdPerThousandUsd}` : 'n/a'} at $${rewards.solUsd}/SOL)`);
-console.log('\ntop moments by +24h excess volume:');
-for (const t of doc.top.h24) console.log(`  ${t.at.slice(0, 16)}  +$${Math.round(t.excess)} (${t.multiple}x)  ${t.source || '?'}  ${t.video ? 'video ' : ''}${t.topics.join(',')}  ${t.excerpt.slice(0, 90)}`);
+const excerptAt = new Map(moments.map((m) => [m.at, m.excerpt]));
+for (const key of ['h4', 'h24']) {
+	console.log(`\ntop moments by +${key.slice(1)} excess volume:`);
+	for (const t of doc.top[key]) {
+		console.log(`  ${t.at.slice(0, 16)}  +$${Math.round(t.excess)} (${t.multiple}x)  ${t.source || '?'}  ${t.video ? 'video ' : ''}${t.topics.join(',')}  ${(excerptAt.get(t.at) || '').slice(0, 90)}`);
+	}
+}
 
 if (!TO_STDOUT) {
 	await mkdir(path.dirname(OUT_FILE), { recursive: true });
