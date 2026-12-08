@@ -57,5 +57,8 @@
 		"@three-ws/solana-agent": "^0.2.0",
 		"bs58": "^6.0.0",
 		"zod": "^4.6.7"
+	},
+	"overrides": {
+		"zod": "$zod"
 	}
 }
