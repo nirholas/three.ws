@@ -1,29 +1,35 @@
-// Game-Ready export — the one-click engine-ready output for the forge result
-// view. Layered onto the live model (forge.js dispatches `forge:model-ready`),
-// it drives the real /api/forge-gameready route to retopologize the current mesh
-// to a poly budget and deliver a textured GLB + an FBX for Unity/Unreal in one
-// job.
+// Game-Ready export: the engine package for the forge result view. Layered onto
+// the live model (forge.js dispatches `forge:model-ready`), it drives the real
+// /api/forge-gameready route, which retopologizes the mesh to a poly budget and
+// then shapes it for one engine: pivot at the bottom centre, an optional
+// real-world height, the engine's naming, levels of detail and a convex
+// collision hull where that engine reads them, an FBX in the engine's axes for
+// Unity and Unreal (read back and checked), all in one zip with a readme.
 //
-//   • Quad — field-aligned QuadriFlow retopology: clean edge loops that deform
-//            well for rigging & animation.
-//   • Tri  — silhouette-preserving low-poly with the source texture re-unwrapped
-//            and re-baked onto the new mesh.
+//   - Quad: field-aligned QuadriFlow retopology, clean edge loops that deform
+//     well for rigging and animation.
+//   - Tri: silhouette-preserving low-poly with the source texture re-unwrapped
+//     and re-baked onto the new mesh.
+//   - Keep skeleton and animations: no retopology, the rigged source is shaped
+//     as it is, so its skin weights and clips survive.
 //
-// The panel proves its value the way game devs screenshot it: the before→after
-// poly delta and a live wireframe of the retopologized mesh. Nothing fakes
-// progress — it polls the job; the wireframe is the real returned GLB.
+// What the panel promises for each engine comes from the same preset module the
+// packager builds from (api/_lib/gameready-presets.js), and what it reports
+// after the export is what the server measured in the finished package. Nothing
+// fakes progress: it polls the job and names the stage the server reports.
 //
 // Charging: the export runs the remesh GPU worker (real cost), so it's a $THREE
-// holder perk with a one-time pay-per-export path — the same hold-or-pay model as
-// High-tier generation. A verified holder exports free; a non-holder is offered the
-// designed $THREE pay modal and the export retries with the settled proof. The
-// price is whatever the server gate quotes — never hardcoded here.
+// holder perk with a one-time pay-per-export path, the same hold-or-pay model as
+// High-tier generation. A verified holder exports free; a non-holder is offered
+// the designed $THREE pay modal and the export retries with the settled proof.
+// The price is whatever the server gate quotes, never hardcoded here.
 
 import { payForConsumption, forgetPaidProof } from './forge-pay.js';
 import { attachTierPass, getAccess, getTierPass } from './three-access.js';
 import { loadForgeTools, toolUnavailable } from './forge-tool-availability.js';
 import { resolveDevR2Url } from './shared/dev-r2-proxy.js';
 import { forgeCopyError, forgeErrorFromResponse, forgeErrorMessage, forgeJobFailedError } from './forge-errors.js';
+import { ENGINE_IDS, DEFAULT_ENGINE, presetSummary } from '../api/_lib/gameready-presets.js';
 
 const resultPanel = document.getElementById('state-result');
 const viewer = document.getElementById('viewer');
@@ -53,8 +59,15 @@ if (resultPanel && viewer && triggerBtn) {
 	const SLIDER_MIN = 1_000;
 	const SLIDER_MAX = 200_000;
 
+	// The same bounds api/forge-gameready.js applies to height_m and name.
+	const HEIGHT_MIN_M = 0.01;
+	const HEIGHT_MAX_M = 1000;
+	const NAME_MAX = 60;
+	const ENGINE_KEY = 'forge:gameready-engine';
+	const ENGINE_SHORT = { unity: 'Unity', unreal: 'Unreal', godot: 'Godot', gltf: 'glTF / web' };
+
 	const TOPO_HINTS = {
-		quad: 'Field-aligned QuadriFlow retopology — clean quad-dominant edge loops that deform well for rigging & animation.',
+		quad: 'Field-aligned QuadriFlow retopology: clean quad-dominant edge loops that deform well for rigging and animation.',
 		artist: 'Artist-style low-poly from a generative retopology model (LATO.2): even triangles that follow the form, capped at about 10k faces. Checked for holes; a QuadriFlow mesh is delivered instead if the check fails.',
 		tri: 'Silhouette-preserving low-poly. UVs are re-unwrapped and the original texture re-baked onto the new mesh for real-time engines.',
 	};
@@ -91,7 +104,41 @@ if (resultPanel && viewer && triggerBtn) {
 			.gr-row .gr-field { flex: 1 1 150px; }
 			.gr-select { background: var(--surface-1); border: 1px solid var(--stroke); border-radius: var(--radius-md); color: var(--ink); font-family: var(--font-mono); font-size: var(--text-xs); padding: 0.45rem 0.6rem; }
 			.gr-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-			.gr-formats { display: flex; gap: var(--space-md); flex-wrap: wrap; }
+			.gr-input { background: var(--surface-1); border: 1px solid var(--stroke); border-radius: var(--radius-md); color: var(--ink); font-family: var(--font-mono); font-size: var(--text-xs); padding: 0.45rem 0.6rem; min-width: 0; transition: border-color 0.15s; }
+			.gr-input:hover { border-color: var(--ink-dim); }
+			.gr-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+			.gr-input[aria-invalid='true'] { border-color: var(--danger); }
+			.gr-input::placeholder { color: var(--ink-dim); }
+			.gr-engine { flex-wrap: wrap; }
+			.gr-engine button { font-weight: 600; }
+			.gr-engine button:active, .gr-topo button:active, .gr-presets button:active { background: var(--surface-2, var(--surface-3)); }
+			.gr-engine-facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; font-size: var(--text-xs); color: var(--ink-dim); line-height: 1.4; }
+			.gr-engine-facts li { position: relative; padding-left: 1rem; }
+			.gr-engine-facts li::before { content: ''; position: absolute; left: 0.2rem; top: 0.55em; width: 0.35rem; height: 0.35rem; border-radius: 50%; background: var(--accent); }
+			.gr-hint { font-size: var(--text-xs); color: var(--ink-dim); line-height: 1.4; margin: 0; }
+			.gr-retopo { display: flex; flex-direction: column; gap: var(--space-md); transition: opacity 0.15s; }
+			.gr-retopo[data-off='true'] { opacity: 0.45; }
+			.gr-seg button:disabled, .gr-presets button:disabled, .gr-select:disabled, .gr-budget-row input[type='range']:disabled { cursor: not-allowed; }
+			.gr-seg button:disabled:hover, .gr-presets button:disabled:hover { color: var(--ink-dim); }
+			.gr-result { display: none; flex-direction: column; gap: var(--space-sm); }
+			.gr-result.is-shown { display: flex; }
+			.gr-facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.3rem var(--space-md); margin: 0; font-size: var(--text-xs); }
+			.gr-facts dt { color: var(--ink-dim); font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.04em; }
+			.gr-facts dd { margin: 0; color: var(--ink); font-family: var(--font-mono); overflow-wrap: anywhere; }
+			.gr-facts dd[data-kind='ok'] { color: var(--success); }
+			.gr-facts dd[data-kind='bad'] { color: var(--danger); }
+			.gr-warnings { margin: 0; padding: 0.6rem 0.8rem 0.6rem 1.8rem; font-size: var(--text-xs); color: var(--ink); line-height: 1.45; border: 1px solid var(--stroke); border-left: 3px solid var(--warning, var(--accent)); border-radius: var(--radius-md); background: var(--surface-1); }
+			.gr-warnings:empty { display: none; }
+			.gr-downloads .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+			@media (max-width: 520px) {
+				.gr-row { flex-direction: column; }
+				.gr-row .gr-field { flex: 0 0 auto; }
+				.gr-engine button { flex: 1 1 40%; }
+				.gr-wire-toggle { margin-left: 0; }
+				.gr-facts { grid-template-columns: 1fr; gap: 0.1rem; }
+				.gr-facts dd { margin-bottom: 0.35rem; }
+				.gr-downloads .btn { flex: 1 1 100%; justify-content: center; }
+			}
 			.gr-check { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink); cursor: pointer; }
 			.gr-check input { accent-color: var(--accent); width: 1rem; height: 1rem; cursor: pointer; }
 			.gr-check input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -137,31 +184,54 @@ if (resultPanel && viewer && triggerBtn) {
 		<div class="gr-head">
 			<h3 tabindex="-1">Game-Ready export</h3>
 		</div>
-		<p class="gr-sub">Retopologize this model to a poly budget and export an engine-ready asset — a textured GLB plus an FBX for Unity &amp; Unreal — in one click.</p>
+		<p class="gr-sub">One zip your engine opens as it is: pivot at the base, real-world height, the engine's naming, levels of detail and a convex collision hull where the engine reads them, and a readme of what was measured.</p>
 		<div class="gr-field">
-			<span class="gr-label">Topology</span>
-			<div class="gr-seg gr-topo" role="group" aria-label="Topology">
-				<button type="button" data-topo="quad" aria-pressed="true">Quad retopo</button>
-				<button type="button" data-topo="tri" aria-pressed="false">Tri low-poly</button>
-				<button type="button" data-topo="artist" aria-pressed="false">Artist mesh</button>
+			<span class="gr-label" id="gr-engine-label">Engine</span>
+			<div class="gr-seg gr-engine" role="group" aria-labelledby="gr-engine-label">
+				${ENGINE_IDS.map(
+					(id) =>
+						`<button type="button" data-engine="${id}" aria-pressed="false" title="${presetSummary(id).label}">${ENGINE_SHORT[id] || presetSummary(id).label}</button>`,
+				).join('')}
 			</div>
-			<p class="gr-topo-hint"></p>
-		</div>
-		<div class="gr-field">
-			<span class="gr-label">Poly budget — <span class="gr-budget-unit">target faces</span></span>
-			<div class="gr-budget-row">
-				<input class="gr-budget" type="range" min="${SLIDER_MIN}" max="${SLIDER_MAX}" step="1000" value="15000"
-					aria-label="Poly budget (target faces)" />
-				<span class="gr-budget-val" aria-live="polite">15k</span>
-				<div class="gr-presets" role="group" aria-label="Poly budget presets">
-					${PRESETS.map(
-						([v, short, tag]) =>
-							`<button type="button" data-budget="${v}" aria-pressed="false" title="${tag}">${short}</button>`,
-					).join('')}
-				</div>
-			</div>
+			<ul class="gr-engine-facts" aria-live="polite"></ul>
 		</div>
 		<div class="gr-row">
+			<label class="gr-field">
+				<span class="gr-label">Asset name</span>
+				<input class="gr-input gr-name" type="text" maxlength="${NAME_MAX}" autocomplete="off" spellcheck="false" />
+			</label>
+			<label class="gr-field">
+				<span class="gr-label">Height in metres</span>
+				<input class="gr-input gr-height" type="number" inputmode="decimal" min="${HEIGHT_MIN_M}" max="${HEIGHT_MAX_M}" step="0.01" placeholder="As generated" aria-describedby="gr-height-hint" />
+			</label>
+		</div>
+		<p class="gr-hint" id="gr-height-hint">The model is scaled so its height is this many metres (its longest side, for a flat model). Leave it empty to keep the generated size; the readme states the size either way.</p>
+		<label class="gr-check"><input type="checkbox" class="gr-rig-check" /> Keep skeleton and animations</label>
+		<p class="gr-rig is-hidden">For a rigged or animated model. The skeleton, skin weights and clips are kept, and the mesh keeps its original topology, because rebuilding it would break the skin weights. Topology, poly budget and texture size do not apply: the textures stay as they are.</p>
+		<div class="gr-retopo">
+			<div class="gr-field">
+				<span class="gr-label">Topology</span>
+				<div class="gr-seg gr-topo" role="group" aria-label="Topology">
+					<button type="button" data-topo="quad" aria-pressed="true">Quad retopo</button>
+					<button type="button" data-topo="tri" aria-pressed="false">Tri low-poly</button>
+					<button type="button" data-topo="artist" aria-pressed="false">Artist mesh</button>
+				</div>
+				<p class="gr-topo-hint"></p>
+			</div>
+			<div class="gr-field">
+				<span class="gr-label">Poly budget: <span class="gr-budget-unit">target faces</span></span>
+				<div class="gr-budget-row">
+					<input class="gr-budget" type="range" min="${SLIDER_MIN}" max="${SLIDER_MAX}" step="1000" value="15000"
+						aria-label="Poly budget (target faces)" />
+					<span class="gr-budget-val" aria-live="polite">15k</span>
+					<div class="gr-presets" role="group" aria-label="Poly budget presets">
+						${PRESETS.map(
+							([v, short, tag]) =>
+								`<button type="button" data-budget="${v}" aria-pressed="false" title="${tag}">${short}</button>`,
+						).join('')}
+					</div>
+				</div>
+			</div>
 			<label class="gr-field">
 				<span class="gr-label">Texture</span>
 				<select class="gr-select gr-texsize">
@@ -169,32 +239,27 @@ if (resultPanel && viewer && triggerBtn) {
 					<option value="2048">2048px</option>
 				</select>
 			</label>
-			<div class="gr-field">
-				<span class="gr-label">Formats</span>
-				<div class="gr-formats">
-					<label class="gr-check"><input type="checkbox" class="gr-fmt" value="glb" checked /> GLB (preview)</label>
-					<label class="gr-check"><input type="checkbox" class="gr-fmt" value="fbx" checked /> FBX</label>
-				</div>
-			</div>
 		</div>
-		<label class="gr-check gr-rig-toggle"><input type="checkbox" class="gr-rig-check" /> Preserve rig on FBX</label>
-		<p class="gr-rig is-hidden">Retopology rebuilds geometry, so a retopologized FBX is a clean re-riggable mesh. Tick this only if your source is skinned and you need the existing skeleton kept — the FBX is then exported at the original topology.</p>
 		<div class="gr-actions">
 			<button class="btn btn--primary gr-run" type="button"><span class="gr-run-label">Export game-ready</span></button>
-			<button class="btn btn--ghost btn-ghost gr-wire-toggle" type="button" aria-pressed="false" hidden title="Show the retopologized wireframe">Wireframe</button>
+			<button class="btn btn--ghost btn-ghost gr-wire-toggle" type="button" aria-pressed="false" hidden title="Show the delivered mesh as a wireframe">Wireframe</button>
 			<span class="gr-status" role="status" aria-live="polite"></span>
 		</div>
-		<p class="gr-pay-note">$THREE holders export free — others pay once per export in $THREE. <a href="/three-token">Hold $THREE →</a></p>
+		<p class="gr-pay-note">$THREE holders export free. Others pay once per export in $THREE. <a href="/three-token">Hold $THREE →</a></p>
 		<div class="gr-skeleton" aria-hidden="true"></div>
 		<div class="gr-delta" aria-live="polite"></div>
-		<div class="gr-downloads"></div>
+		<div class="gr-result" aria-live="polite">
+			<div class="gr-downloads"></div>
+			<dl class="gr-facts"></dl>
+			<ul class="gr-warnings"></ul>
+		</div>
 	`;
 	resultPanel.appendChild(panel);
 
 	// Wireframe overlay lives inside the viewer shell, above the model-viewer.
 	const wireOverlay = document.createElement('div');
 	wireOverlay.className = 'gr-wire-overlay';
-	wireOverlay.innerHTML = `<span class="gr-wire-badge">Retopology wireframe</span>`;
+	wireOverlay.innerHTML = `<span class="gr-wire-badge">Delivered mesh wireframe</span>`;
 	(viewerShell || viewer.parentElement)?.appendChild(wireOverlay);
 
 	const topoGroup = panel.querySelector('.gr-topo');
@@ -203,8 +268,11 @@ if (resultPanel && viewer && triggerBtn) {
 	const budgetVal = panel.querySelector('.gr-budget-val');
 	const presetGroup = panel.querySelector('.gr-presets');
 	const texsizeSel = panel.querySelector('.gr-texsize');
-	const fmtChecks = [...panel.querySelectorAll('.gr-fmt')];
-	const rigToggle = panel.querySelector('.gr-rig-toggle');
+	const engineGroup = panel.querySelector('.gr-engine');
+	const engineFacts = panel.querySelector('.gr-engine-facts');
+	const nameInput = panel.querySelector('.gr-name');
+	const heightInput = panel.querySelector('.gr-height');
+	const retopoBox = panel.querySelector('.gr-retopo');
 	const rigCheck = panel.querySelector('.gr-rig-check');
 	const rigHint = panel.querySelector('.gr-rig');
 	const runBtn = panel.querySelector('.gr-run');
@@ -212,13 +280,17 @@ if (resultPanel && viewer && triggerBtn) {
 	const wireBtn = panel.querySelector('.gr-wire-toggle');
 	const statusEl = panel.querySelector('.gr-status');
 	const deltaEl = panel.querySelector('.gr-delta');
+	const resultEl = panel.querySelector('.gr-result');
 	const downloadsEl = panel.querySelector('.gr-downloads');
+	const factsEl = panel.querySelector('.gr-facts');
+	const warningsEl = panel.querySelector('.gr-warnings');
 	const payNote = panel.querySelector('.gr-pay-note');
 
 	const state = {
 		glbUrl: null,
 		label: 'model',
 		topology: 'quad',
+		engine: DEFAULT_ENGINE,
 		sourceFaces: null,
 		running: false,
 		pollAbort: false,
@@ -228,7 +300,7 @@ if (resultPanel && viewer && triggerBtn) {
 
 	// ── Helpers ────────────────────────────────────────────────────────────────
 	function fmtCount(n) {
-		if (!Number.isFinite(n)) return '—';
+		if (!Number.isFinite(n)) return 'n/a';
 		if (n >= 10_000) return `${(n / 1000).toFixed(n >= 100_000 ? 0 : 1).replace(/\.0$/, '')}k`;
 		return n.toLocaleString();
 	}
@@ -246,14 +318,56 @@ if (resultPanel && viewer && triggerBtn) {
 		runLabel.textContent = running ? 'Exporting…' : 'Export game-ready';
 	}
 
-	function selectedFormats() {
-		return fmtChecks.filter((c) => c.checked).map((c) => c.value);
+	// Keeping the rig skips retopology on the server (rebuilding the mesh would
+	// break the skin weights), so the retopology settings are switched off rather
+	// than left looking like they still apply.
+	function syncRig() {
+		const keep = rigCheck.checked;
+		rigHint.classList.toggle('is-hidden', !keep);
+		retopoBox.dataset.off = String(keep);
+		for (const el of retopoBox.querySelectorAll('button, input, select')) el.disabled = keep;
 	}
 
-	function syncRigVisibility() {
-		const fbx = fmtChecks.find((c) => c.value === 'fbx')?.checked;
-		rigToggle.style.display = fbx ? 'inline-flex' : 'none';
-		rigHint.classList.toggle('is-hidden', !(fbx && rigCheck.checked));
+	function applyEngine(engine) {
+		const summary = presetSummary(engine) ? engine : DEFAULT_ENGINE;
+		state.engine = summary;
+		for (const b of engineGroup.querySelectorAll('button')) {
+			b.setAttribute('aria-pressed', String(b.dataset.engine === summary));
+		}
+		engineFacts.replaceChildren(
+			...presetSummary(summary).lines.map((line) => {
+				const li = document.createElement('li');
+				li.textContent = line;
+				return li;
+			}),
+		);
+		try {
+			localStorage.setItem(ENGINE_KEY, summary);
+		} catch {
+			// Private mode: the choice just is not remembered.
+		}
+	}
+
+	function savedEngine() {
+		try {
+			const saved = localStorage.getItem(ENGINE_KEY);
+			return ENGINE_IDS.includes(saved) ? saved : DEFAULT_ENGINE;
+		} catch {
+			return DEFAULT_ENGINE;
+		}
+	}
+
+	// The height the request carries: null for "keep the generated size", a
+	// number in range, or NaN when what was typed cannot be sent.
+	function readHeight() {
+		const raw = heightInput.value.trim();
+		if (raw === '') return null;
+		const v = Number(raw);
+		return Number.isFinite(v) && v >= HEIGHT_MIN_M && v <= HEIGHT_MAX_M ? v : NaN;
+	}
+
+	function syncHeightValidity() {
+		heightInput.setAttribute('aria-invalid', String(Number.isNaN(readHeight())));
 	}
 
 	function snapPresets(value) {
@@ -269,8 +383,8 @@ if (resultPanel && viewer && triggerBtn) {
 		if (snap) snapPresets(v);
 	}
 
-	// Default the budget to a fraction of the model's current size — a real
-	// reduction target, not a fixed number — snapped to the nearest preset.
+	// Default the budget to a fraction of the model's current size (a real
+	// reduction target, not a fixed number), snapped to the nearest preset.
 	function defaultBudgetFor(sourceFaces) {
 		if (!Number.isFinite(sourceFaces) || sourceFaces <= 0) return 15_000;
 		const target = Math.round(sourceFaces * 0.3);
@@ -283,7 +397,7 @@ if (resultPanel && viewer && triggerBtn) {
 				nearest = v;
 			}
 		}
-		// Never propose a budget above the source — that would add, not reduce.
+		// Never propose a budget above the source: that would add, not reduce.
 		return Math.min(nearest, Math.max(SLIDER_MIN, Math.round(sourceFaces)));
 	}
 
@@ -345,40 +459,127 @@ if (resultPanel && viewer && triggerBtn) {
 				setBudget(defaultBudgetFor(tris));
 			}
 		} catch {
-			// Network/CORS hiccup — leave the sensible default budget in place.
+			// Network/CORS hiccup: leave the sensible default budget in place.
 		}
 	}
 
-	function safeLabel() {
-		return state.label.replace(/[^a-z0-9]+/gi, '-').slice(0, 48).replace(/^-|-$/g, '') || 'forge';
+	function fmtBytes(n) {
+		if (!Number.isFinite(n) || n <= 0) return '';
+		if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+		return `${Math.max(1, Math.round(n / 1024))} KB`;
 	}
 
-	function renderDownloads(outputs) {
-		downloadsEl.innerHTML = '';
-		const order = ['glb', 'fbx'];
-		const budget = Number(budgetSlider.value);
-		for (const fmt of order) {
-			const out = outputs[fmt];
-			if (!out?.url) continue;
-			const a = document.createElement('a');
-			a.className = 'btn btn--primary';
-			a.href = out.url;
-			a.setAttribute('download', `${safeLabel()}-${state.topology}-${fmtCount(budget)}.${fmt}`);
-			a.textContent = `Download ${fmt.toUpperCase()}`;
-			a.rel = 'noopener';
-			downloadsEl.appendChild(a);
+	function fileName(url, fallback) {
+		try {
+			return decodeURIComponent(new URL(url, location.href).pathname.split('/').pop()) || fallback;
+		} catch {
+			return fallback;
 		}
-		downloadsEl.classList.toggle('is-shown', downloadsEl.childElementCount > 0);
+	}
+
+	function downloadLink(href, name, text, primary) {
+		const a = document.createElement('a');
+		a.className = primary ? 'btn btn--primary' : 'btn btn--ghost btn-ghost';
+		a.href = href;
+		a.setAttribute('download', name);
+		a.rel = 'noopener';
+		a.textContent = text;
+		return a;
+	}
+
+	// The zip is the deliverable: one folder, predictable names, the readme. The
+	// FBX alone and the preview GLB (LOD0, what the viewer shows) follow for
+	// whoever wants a single file.
+	function renderDownloads(outputs, pkg) {
+		const links = [];
+		if (outputs.zip?.url) {
+			const size = fmtBytes(Number(outputs.zip.bytes));
+			links.push(downloadLink(outputs.zip.url, outputs.zip.name || fileName(outputs.zip.url, 'gameready.zip'), `Download package${size ? ` (${size})` : ''}`, true));
+		}
+		if (outputs.fbx?.url) {
+			const name = /\.fbx$/i.test(pkg?.main_file || '') ? pkg.main_file : fileName(outputs.fbx.url, 'model.fbx');
+			links.push(downloadLink(outputs.fbx.url, name, 'FBX only', links.length === 0));
+		}
+		if (outputs.glb?.url) {
+			links.push(downloadLink(outputs.glb.url, fileName(outputs.glb.url, 'model.glb'), outputs.zip?.url ? 'Preview GLB' : 'Download GLB', links.length === 0));
+		}
+		downloadsEl.replaceChildren(...links);
+		downloadsEl.classList.toggle('is-shown', links.length > 0);
+	}
+
+	function metres(v) {
+		return Number.isFinite(v) ? v.toFixed(2) : 'n/a';
+	}
+
+	function count(n) {
+		return Number(n).toLocaleString('en-US');
+	}
+
+	// What the server measured in the finished package, so the user sees the
+	// result before unzipping it.
+	function renderPackage(data) {
+		const pkg = data.package;
+		const rows = [];
+		const row = (label, value, kind) => rows.push([label, value, kind]);
+		if (pkg) {
+			const f = pkg.facts || {};
+			row('Engine', presetSummary(pkg.engine)?.label || pkg.engine);
+			row('Main file', pkg.main_file);
+			if (Array.isArray(f.size)) {
+				row('Size', `${f.size.map(metres).join(' x ')} m${f.heightRequested ? `, scaled to ${metres(f.heightRequested)} m tall` : ', as generated'}`);
+			}
+			row('Pivot', f.pivotAtBottomCentre ? 'bottom centre, resting on the ground' : 'not at the bottom centre (see the readme)', f.pivotAtBottomCentre ? null : 'bad');
+			if (Array.isArray(f.lodTriangles) && f.lodTriangles.length) {
+				row('Triangles', f.lodTriangles.length > 1 ? f.lodTriangles.map((t, i) => `LOD${i} ${count(t)}`).join(', ') : count(f.lodTriangles[0]));
+			}
+			if (f.hullTriangles > 0) row('Collision', `convex hull, ${count(f.hullTriangles)} triangles`);
+			if (Array.isArray(f.textures) && f.textures.length) {
+				row('Textures', f.textures.map((t) => `${t.width} x ${t.height} ${String(t.mimeType || '').replace('image/', '').toUpperCase()}`).join(', '));
+			}
+			if (f.jointCount > 0 || f.animations?.length) {
+				row('Rig', `kept: ${count(f.jointCount || 0)} joints, ${f.animations?.length || 0} animation(s)`);
+			}
+			const check = pkg.fbx_check;
+			if (check) {
+				const upIndex = 'XYZ'.indexOf(String(check.up_axis || '').slice(1));
+				const tall = Array.isArray(check.size_m) && upIndex >= 0 ? `, ${metres(check.size_m[upIndex])} m tall` : '';
+				row('FBX', check.ok
+					? `FBX check passed: up ${check.up_axis}, front ${check.front_axis}${tall}`
+					: `FBX check failed: ${(check.problems || []).join(' ')}`, check.ok ? 'ok' : 'bad');
+			}
+		}
+		factsEl.replaceChildren(
+			...rows.flatMap(([label, value, kind]) => {
+				const dt = document.createElement('dt');
+				dt.textContent = label;
+				const dd = document.createElement('dd');
+				dd.textContent = value;
+				if (kind) dd.dataset.kind = kind;
+				return [dt, dd];
+			}),
+		);
+		warningsEl.replaceChildren(
+			...(pkg?.warnings || []).map((w) => {
+				const li = document.createElement('li');
+				li.textContent = w;
+				return li;
+			}),
+		);
 	}
 
 	function renderDelta(data) {
 		const after = data.face_count;
+		if (data.preserve_rig) {
+			deltaEl.innerHTML = `<span class="gr-to">${Number.isFinite(after) ? after.toLocaleString() : 'n/a'} tris</span> <span class="gr-tag">original topology, rig kept</span>`;
+			deltaEl.classList.add('is-shown');
+			return;
+		}
 		const unit = state.topology === 'quad' || (state.topology === 'artist' && Object.values(data.engines || {}).includes('quadriflow_fallback')) ? (data.quad_ratio > 0 ? 'quads' : 'faces') : 'tris';
 		const parts = [];
 		if (Number.isFinite(state.sourceFaces)) {
 			parts.push(`<span class="gr-from">${state.sourceFaces.toLocaleString()} tris</span><span class="gr-arrow">→</span>`);
 		}
-		parts.push(`<span class="gr-to">${Number.isFinite(after) ? after.toLocaleString() : '—'} ${unit}</span>`);
+		parts.push(`<span class="gr-to">${Number.isFinite(after) ? after.toLocaleString() : 'n/a'} ${unit}</span>`);
 		if (Number.isFinite(state.sourceFaces) && Number.isFinite(after) && after > 0 && after < state.sourceFaces) {
 			const pct = Math.round((1 - after / state.sourceFaces) * 100);
 			parts.push(`<span class="gr-tag">−${pct}%</span>`);
@@ -437,7 +638,7 @@ if (resultPanel && viewer && triggerBtn) {
 		return new Promise((r) => setTimeout(r, ms));
 	}
 
-	async function startExport(formats, payment) {
+	async function startExport(request, payment) {
 		// Carry the holder's $THREE tier pass so an eligible holder clears the gate
 		// (no payment); harmless / empty for everyone else. A non-holder attaches the
 		// settled pay-per-export proof instead.
@@ -445,12 +646,7 @@ if (resultPanel && viewer && triggerBtn) {
 			method: 'POST',
 			headers: attachTierPass({ 'content-type': 'application/json', ...CLIENT_HEADERS }),
 			body: JSON.stringify({
-				mesh_url: state.glbUrl,
-				topology: state.topology,
-				poly_budget: Number(budgetSlider.value),
-				texture_size: Number(texsizeSel.value),
-				formats,
-				preserve_rig: rigCheck.checked && formats.includes('fbx'),
+				...request,
 				...(payment?.paymentId && payment?.refId
 					? { payment_id: payment.paymentId, ref_id: payment.refId }
 					: {}),
@@ -460,7 +656,7 @@ if (resultPanel && viewer && triggerBtn) {
 		if (res.status === 503 || data.error === 'unconfigured') {
 			throw forgeErrorFromResponse(res.status, { ...data, error: 'unconfigured' });
 		}
-		// $THREE hold-or-pay gate, or a pay-per-export proof that didn't verify — both
+		// $THREE hold-or-pay gate, or a pay-per-export proof that didn't verify: both
 		// recoverable by paying once. Tag it so run() can open the pay modal and retry.
 		if (
 			res.status === 402 &&
@@ -473,7 +669,7 @@ if (resultPanel && viewer && triggerBtn) {
 			e.gate = data;
 			throw e;
 		}
-		// Proof already spent — clear it and re-offer Pay so a retry never replays it.
+		// Proof already spent: clear it and re-offer Pay so a retry never replays it.
 		if (res.status === 409 && data.error === 'payment_already_used') {
 			const e = forgeErrorFromResponse(res.status, data);
 			e.kind = 'pay_required';
@@ -492,19 +688,19 @@ if (resultPanel && viewer && triggerBtn) {
 	// Start the export, transparently handling the $THREE hold-or-pay gate: a holder
 	// passes straight through; a non-holder is offered the one-time pay modal, then
 	// the export retries with the settled proof. Returns the job id, or null when the
-	// user dismissed the payment. The price comes from the server gate — never
-	// hardcoded — so it stays correct if the catalog price changes.
-	async function startWithGate(formats) {
+	// user dismissed the payment. The price comes from the server gate (never
+	// hardcoded), so it stays correct if the catalog price changes.
+	async function startWithGate(request) {
 		// Prove the holding BEFORE the first attempt, so an eligible holder is never
 		// shown a pay modal for an export their $THREE already covers.
 		await primeTierProof();
 		try {
-			return await startExport(formats);
+			return await startExport(request);
 		} catch (err) {
 			if (err.kind !== 'pay_required') throw err;
 			const usd = Number(err.gate?.pay_per_use?.usd) || 0;
-			if (!(usd > 0)) throw err; // hold-only with no pay path — surface the gate copy
-			return await payAndStart(formats, usd);
+			if (!(usd > 0)) throw err; // hold-only with no pay path: surface the gate copy
+			return await payAndStart(request, usd);
 		}
 	}
 
@@ -514,12 +710,20 @@ if (resultPanel && viewer && triggerBtn) {
 	// started (the server redeemed it) or the server refused it, and keep it when
 	// the request faulted so the next try is free. A refused reused proof is
 	// replaced by one fresh payment, never more.
-	async function payAndStart(formats, usd, allowFresh = true) {
+	// What the pay sheet says is bought: the picked engine's package, told from
+	// the same preset the packager builds it from.
+	function payConfirm(request) {
+		const summary = presetSummary(request.engine);
+		const mesh = request.preserve_rig ? 'skeleton and clips kept' : 'retopologized and re-baked';
+		return `One ${summary.label} game-ready package (${summary.lines[0]}, ${mesh}), paid in $THREE.`;
+	}
+
+	async function payAndStart(request, usd, allowFresh = true) {
 		setStatus('Waiting for payment…');
 		const paid = await payForConsumption({
 			usd,
 			unit: 'one Game-Ready export',
-			confirm: 'One engine-ready export (retopology + PBR re-bake), paid in $THREE.',
+			confirm: payConfirm(request),
 			footnote: '$THREE is the only coin on three.ws. Draft &amp; Standard generation stay free.',
 			successText: 'Payment confirmed. Starting your export…',
 			refPrefix: 'forge-gameready',
@@ -529,15 +733,25 @@ if (resultPanel && viewer && triggerBtn) {
 			return null;
 		}
 		try {
-			const jobId = await startExport(formats, { paymentId: paid.paymentId, refId: paid.refId });
+			const jobId = await startExport(request, { paymentId: paid.paymentId, refId: paid.refId });
 			forgetPaidProof(paid.paymentId);
 			return jobId;
 		} catch (err) {
 			if (err.kind !== 'pay_required') throw err;
 			forgetPaidProof(paid.paymentId);
-			if (paid.reused && allowFresh) return payAndStart(formats, usd, false);
+			if (paid.reused && allowFresh) return payAndStart(request, usd, false);
 			throw err;
 		}
+	}
+
+	// The server names the stage it is in (api/forge-gameready.js), so the
+	// status says what is actually happening.
+	function stageText(data) {
+		const engine = ENGINE_SHORT[data.engine || state.engine] || 'your engine';
+		if (data.status !== 'running') return 'Queued…';
+		if (data.stage === 'packaging') return `Shaping for ${engine}: pivot, scale, levels of detail, collision…`;
+		if (data.stage === 'fbx') return `Writing the FBX in ${engine} axes and checking it…`;
+		return data.preserve_rig || rigCheck.checked ? 'Preparing the rigged model…' : 'Retopologizing and baking…';
 	}
 
 	async function pollExport(jobId) {
@@ -551,7 +765,7 @@ if (resultPanel && viewer && triggerBtn) {
 			const data = await res.json().catch(() => ({}));
 			if (data.status === 'done' && data.outputs) return data;
 			if (data.status === 'failed') throw forgeJobFailedError(data.error, 'gameready_failed');
-			setStatus(data.status === 'running' ? 'Retopologizing & baking…' : 'Queued…');
+			setStatus(stageText(data));
 		}
 		if (state.pollAbort) return null;
 		throw forgeCopyError('The export is taking too long', 'The export took too long and was stopped. Try again with a lower poly budget.');
@@ -559,7 +773,7 @@ if (resultPanel && viewer && triggerBtn) {
 
 	function applyResult(data) {
 		const outputs = data.outputs || {};
-		// GLB renders inline — swap the live viewer so the new topology shows
+		// GLB renders inline: swap the live viewer so the new topology shows
 		// immediately and feeds the wireframe preview.
 		if (outputs.glb?.url) {
 			viewer.setAttribute('src', outputs.glb.url);
@@ -567,33 +781,47 @@ if (resultPanel && viewer && triggerBtn) {
 			wireBtn.hidden = false;
 			resetWireframe();
 		} else {
-			// FBX-only export: no inline GLB to preview, so the wireframe stays off.
+			// No preview GLB came back, so the wireframe stays off.
 			wireBtn.hidden = true;
 			hideWireframe();
 		}
 		renderDelta(data);
-		renderDownloads(outputs);
+		renderDownloads(outputs, data.package);
+		renderPackage(data);
+		resultEl.classList.add('is-shown');
 	}
 
 	async function run() {
 		if (state.running || !state.glbUrl) return;
-		const formats = selectedFormats();
-		if (formats.length === 0) {
-			setStatus('Pick at least one format (GLB or FBX).', 'error');
+		const height = readHeight();
+		if (Number.isNaN(height)) {
+			syncHeightValidity();
+			setStatus(`Height must be between ${HEIGHT_MIN_M} and ${HEIGHT_MAX_M} metres, or empty to keep the generated size.`, 'error');
+			heightInput.focus();
 			return;
 		}
+		const request = {
+			mesh_url: state.glbUrl,
+			engine: state.engine,
+			name: nameInput.value.trim().slice(0, NAME_MAX) || state.label,
+			topology: state.topology,
+			poly_budget: Number(budgetSlider.value),
+			texture_size: Number(texsizeSel.value),
+			preserve_rig: rigCheck.checked,
+			...(height != null ? { height_m: height } : {}),
+		};
 		state.pollAbort = false;
 		setRunning(true);
 		setStatus('Starting…');
 		deltaEl.classList.remove('is-shown');
-		downloadsEl.classList.remove('is-shown');
+		resultEl.classList.remove('is-shown');
 		try {
-			const jobId = await startWithGate(formats);
-			if (!jobId) return; // user dismissed the $THREE payment — already messaged
+			const jobId = await startWithGate(request);
+			if (!jobId) return; // user dismissed the $THREE payment, already messaged
 			const done = await pollExport(jobId);
 			if (!done) return; // superseded by a newer model / cancelled
 			applyResult(done);
-			setStatus('Done — engine-ready asset is ready to download.', 'done');
+			setStatus('Done. Your package is ready to download.', 'done');
 		} catch (err) {
 			setStatus(forgeErrorMessage(err, 'gameready_failed'), 'error');
 		} finally {
@@ -716,7 +944,7 @@ if (resultPanel && viewer && triggerBtn) {
 			},
 			undefined,
 			() => {
-				/* load error — keep the overlay hidden, user still has the textured viewer */
+				/* load error: keep the overlay hidden, user still has the textured viewer */
 				hideWireframe();
 			},
 		);
@@ -791,8 +1019,12 @@ if (resultPanel && viewer && triggerBtn) {
 		if (btn) setBudget(Number(btn.dataset.budget));
 	});
 
-	for (const c of fmtChecks) c.addEventListener('change', syncRigVisibility);
-	rigCheck.addEventListener('change', syncRigVisibility);
+	engineGroup.addEventListener('click', (e) => {
+		const btn = e.target.closest('button[data-engine]');
+		if (btn) applyEngine(btn.dataset.engine);
+	});
+	heightInput.addEventListener('input', syncHeightValidity);
+	rigCheck.addEventListener('change', syncRig);
 
 	runBtn.addEventListener('click', run);
 
@@ -807,11 +1039,12 @@ if (resultPanel && viewer && triggerBtn) {
 		if (!url) return;
 		state.glbUrl = url;
 		state.label = e.detail?.label || 'model';
+		nameInput.value = state.label.slice(0, NAME_MAX);
 		state.previewUrl = null;
 		state.pollAbort = true; // cancel any in-flight poll for the previous model
 		setStatus('');
 		deltaEl.classList.remove('is-shown');
-		downloadsEl.classList.remove('is-shown');
+		resultEl.classList.remove('is-shown');
 		wireBtn.hidden = true;
 		hideWireframe();
 		openPanel(false);
@@ -836,7 +1069,8 @@ if (resultPanel && viewer && triggerBtn) {
 	});
 
 	// Initial render.
+	applyEngine(savedEngine());
 	applyTopology('quad');
 	setBudget(15_000);
-	syncRigVisibility();
+	syncRig();
 }
