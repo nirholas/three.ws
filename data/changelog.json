@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "Describe-it agent design picks the right body for finance agents",
+			"summary": "When you describe an agent on /create-agent and let the copilot design it, a finance or markets persona is meant to start on the sharp Max body. The copilot was still suggesting a starter body the wizard no longer has, so those agents quietly started on the default Vern body instead. It now only suggests bodies the wizard can select, and a test keeps the two lists in step.",
+			"tags": [
+				"fix"
+			],
+			"link": "/create-agent"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "New accounts see why /pay cannot make them a held wallet",
 			"summary": "On /pay, an account opened on or after 2 December 2026 that pressed Generate wallet instantly got \"Failed to generate wallet: product_closed\". Accounts from that date do not get a wallet held by three.ws, so the setup window now explains that, says what still works (paying from a wallet you connect yourself, and withdrawals for older accounts), links to the closed-products page, and hides the two buttons that cannot succeed. Other failures read as a plain sentence, with a sign-in prompt when you are signed out, instead of a raw error code.",
 			"tags": [

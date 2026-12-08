@@ -84,7 +84,7 @@ const GOOD_SPEC = JSON.stringify({
 	category: 'general',
 	greeting: 'I watch the market so you do not have to. What do you want to know?',
 	persona: 'You are Market Oracle, a sharp, plain-spoken markets analyst. You cite data and refuse to shill.',
-	avatar_starter: 'cz',
+	avatar_starter: 'max',
 	voice: 'browser',
 });
 
