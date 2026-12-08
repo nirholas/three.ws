@@ -38,15 +38,25 @@ payload directly (see `_decode_image` in
 [workers/model-trellis/main.py](../../workers/model-trellis/main.py), and the
 same contract in `model-hunyuan3d` and `model-triposg`).
 
-So `persistImageBytes` no longer throws on a storage fault. It returns the view
-inline as a `data:` URI, and the generation continues:
+So `persistImageBytes` no longer throws on a storage fault. Since the GCS
+fallback bucket landed (`STORAGE_FALLBACK_BUCKET`,
+[api/_lib/storage-fallback.js](../../api/_lib/storage-fallback.js)) there are two
+rungs below R2: `putObject` itself writes to the fallback bucket under the same
+key when R2 refuses the credential or cannot be reached, and only when that write
+fails too does `persistImageBytes` return the view inline as a `data:` URI:
 
 | Condition | Result |
 |---|---|
-| Bucket healthy | Durable `https://` URL, exactly as before |
-| Storage infrastructure fault, payload under 4 MB | Inline `data:` URI, generation proceeds |
-| Storage infrastructure fault, payload over 4 MB | Rethrows (never smuggle megabytes into a request body) |
+| R2 healthy | Durable `/cdn/` URL, exactly as before |
+| R2 infrastructure fault, fallback bucket accepts the write | Durable `/cdn/` URL; `/cdn/` reads the object from the fallback bucket |
+| Both stores fail, payload under 4 MB | Inline `data:` URI, generation proceeds |
+| Both stores fail, payload over 4 MB | Rethrows (never smuggle megabytes into a request body) |
 | Any other error | Rethrows (a programming bug must not hide behind a fallback) |
+
+While R2 keeps refusing the credential, `api/_lib/r2.js` stops asking it for a
+cooling-down window and goes straight to the fallback bucket. Objects served
+through that degraded path carry a 60 second cache lifetime instead of the usual
+day, so the CDN picks the R2 copy back up soon after the credential is restored.
 
 "Storage infrastructure fault" is `isStorageInfrastructureError` in
 [api/_lib/r2.js](../../api/_lib/r2.js): a rejected or revoked credential, a
@@ -95,6 +105,78 @@ fetches by URL), so those generations reconstruct from the single view.
 durable copy of its reference view, cannot use multi-view fusion, and cannot run
 on a vendor lane. Restore the credential; the failover only buys the time to do
 it without the product being down.
+
+## A finished model's bytes
+
+A lane hands back the mesh (and sometimes a preview) as a link on the provider's
+host, which expires within hours. `materializeCreation` in
+[api/_lib/forge-store.js](../../api/_lib/forge-store.js) is the only writer of
+`status = 'done'`, and it marks a row done only after it has copied the mesh into
+our own storage:
+
+- The copy is written with `putObject({ verify: true })`: the body's MD5 travels
+  as `Content-MD5`, and R2 and the GCS fallback bucket both recompute it and
+  refuse a mismatch, so a write that resolves is a checked write.
+- `glb_url` on a done row is always our own `/cdn/` URL. If the mesh copy fails,
+  the row is not marked done.
+- The preview is copied the same way. If that copy fails, the row keeps the
+  preview only when it is already ours (a `/cdn/` upload or reference image) or
+  inline. A provider's link is cleared, so the poster step and the thumbnail
+  backfill give the model a real image instead of a gray box hours later.
+
+Previewless models are healed by
+[api/cron/forge-thumbnail-backfill.js](../../api/cron/forge-thumbnail-backfill.js)
+every five minutes: a failed render is retried up to three times, and a model that
+cannot be rendered shows the designed gradient card built from its prompt. The
+backfill shares the API container, so its sizes are clamped (24 models, 3 parallel
+renders, 100 legacy re-encodes per tick) and each tick stops starting renders at a
+deadline that keeps the last one inside its time budget.
+
+## What deletes Forge files, and what never does
+
+Nothing deletes a Forge model by age. Exactly three code paths remove Forge rows
+or stored objects; the rules live in
+[api/_lib/forge-retention.js](../../api/_lib/forge-retention.js) and are pinned
+by `tests/api/forge-retention-rules.test.js`.
+
+1. **`deleteCreation`: a person asked.** The owner deletes a model, a moderator
+   takes one down, or a removal request is honored. The row and its objects (the
+   mesh and its web and LOD copies, the preview, uploaded source images, the
+   display thumbnail, game-ready exports and resized variants) go together. An
+   object goes to the purge queue only if storage is down at that moment, and
+   `/cdn/` refuses to serve a queued key, so a deleted model is gone at once
+   either way. One exception: an object another live creation still points at
+   (a quality retry or re-generation reuses the same uploaded photo, a remix can
+   start from its parent's preview) is kept, with its variants, and goes with the
+   last row that uses it.
+2. **`retireAttempt`: the quality stage discards a losing attempt.** This is the
+   only automatic delete, and it is refused whenever any of these holds:
+   - **public**: visibility is public or unset (showcase, feeds, search);
+   - **viewed**: the model page was opened at least once, or it has a comment;
+   - **kept**: a pay-to-keep payment was redeemed for it;
+   - **paid**: an x402 settlement, a paid High submit, a credit spend or refund,
+     or a Game-Ready redemption is bound to it;
+   - **remixed**: another creation names it as its parent;
+   - **avatar**: a live avatar was saved from its mesh;
+   - **published**: a Sketchfab listing, a board or event win, a print order or
+     a print certificate;
+   - **aged**: older than 6 hours (an attempt is only ever retired moments after
+     it was made);
+   - **unverified**: the database could not answer, so nothing is assumed.
+
+   Embeds point at the same `/cdn/` mesh URL as the model page, so an embedded
+   model is covered by the public and viewed holds.
+3. **`drainStoragePurges`: finishing a delete storage refused.** The cron
+   (`api/cron/forge-storage-purge.js`, every 15 minutes) retries queued objects
+   and prefixes once storage answers again. Before deleting it asks which queued
+   keys a live creation points at; those are kept and the entry is closed with
+   `last_error = 'kept: a live creation references this object'`, which also
+   lets `/cdn/` serve the key again. A resized-variant prefix whose source image
+   is still in use is kept whole. If the database cannot answer, nothing is
+   deleted on that run.
+
+A purge is never run by hand from an agent session; it destroys data that cannot
+be regenerated.
 
 ## Proving it, instead of assuming it
 
