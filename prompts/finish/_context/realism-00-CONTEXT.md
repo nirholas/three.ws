@@ -19,7 +19,7 @@ Two tracks, plus documentation and measurement:
 | 890 | `890-realism-04-skin-micro-detail.md` | Pore-level detail normal, cavity and specular occlusion on skin | nothing |
 | 891 | `891-realism-05-eye-shading.md` | Iris parallax under the cornea, limbal ring, wet eye occlusion | nothing |
 | 892 | `892-realism-06-hair-shading.md` | Anisotropic hair highlights and order-independent cutout transparency | nothing |
-| 893 | `893-realism-07-mhr-template-glb.md` | Build an MHR avatar template GLB with our skeleton names, ARKit-52 and visemes | nothing |
+| 893 | `archive/893-realism-07-mhr-template-glb.md` | Build an MHR avatar template GLB with our skeleton names, ARKit-52 and visemes | nothing |
 | 894 | `894-realism-08-recon-template-mhr.md` | `RECON_TEMPLATE=mhr` in the avatar-reconstruction worker, staged and verified | 893 |
 | 895 | `895-realism-09-sam3d-body-worker.md` | New `workers/model-sam3d-body` GPU worker: photo to MHR parameters | nothing (live weights need the owner's HF click) |
 | 896 | `896-realism-10-identity-shape-fit.md` | Fit MHR head and body shape from the user's photos inside reconstruction | 894, 895 |

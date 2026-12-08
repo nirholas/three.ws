@@ -30,7 +30,7 @@ Selfie reconstruction paints the user's face onto a template and reshapes the he
 
 ## Prerequisite
 
-Order 893 (`893-realism-07-mhr-template-glb.md`) builds `workers/avatar-reconstruction/templates/mhr.glb`. Step 0 checks for it. If the GLB or its line in `prompts/finish/_context/realism-PROGRESS.md` is missing, open `prompts/incomplete/893-realism-07-mhr-template-glb.md` and do all of it first, including its close-out, then continue here. Never run this order while another session is running 893.
+Order 893 (`prompts/archive/893-realism-07-mhr-template-glb.md`, shipped) builds `workers/avatar-reconstruction/templates/mhr.glb`. Step 0 checks for it. If the GLB or its line in `prompts/finish/_context/realism-PROGRESS.md` is missing, open `prompts/archive/893-realism-07-mhr-template-glb.md` and do all of it first, including its close-out, then continue here. Never run this order while another session is running 893.
 
 ## Current state (measured 2026-11-21; re-verify)
 

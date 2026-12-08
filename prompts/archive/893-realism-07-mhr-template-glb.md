@@ -2,6 +2,8 @@
 
 Status 2026-12-05: shipped and proven (commits aab40ba8a4, 1c61ca7f3e, 618c11cc61). Remaining before this order can be deleted: (1) no talk clip drives the visemes live, the proof reads each viseme's vertex reach from geometry and renders viseme_aa, so a lip-sync clip run belongs to order 894 or the talk-clip owner; (2) the pose-corrective driver is not shipped by documented decision (docs/realism/mhr-template.md); (3) a byte-identical rebuild from a clean MHR cache is untested, determinism of the build is covered by test_mhr_template.py. Registration in the worker is order 894.
 
+Status 2026-12-08: all three items closed (commits a1ee1f128f, 415541339c, c2acd3cb1f). (1) The proof drives a sentence through src/runtime/lipsync.js live: 13 of 15 visemes over 0.3 across 451 frames (sil and nn are never emitted by text lipsync by design). (2) Pose correctives ship as 24 morph targets with their network in extras.poseCorrectives and a per-frame driver (src/pose-correctives.js, hooked into AnimationManager) that matches the build to 1.7e-7 and removes an 86 mm knee pinch on the crouch reference pose. (3) A clean-cache rebuild is byte-identical (GLB sha256 71908a87...c5f457, npz 478d81dd...b54309). Retired to prompts/archive/.
+
 
 ## How to run
 
