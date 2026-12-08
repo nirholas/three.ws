@@ -67,6 +67,12 @@ const SKIPPED = [
 	/^node_modules\//,
 	/(^|\/)guards\.json$/,
 	/(^|\/)check-model-viewer-version\.mjs$/,
+	// Recorded answers from third-party models in AEO runs: frozen evidence of
+	// what each model said on that date, never served and never rewritten.
+	/^docs\/aeo\/runs\//,
+	// Work-order prompts quote the versions they were written against; nothing
+	// in prompts/ is loaded by a page.
+	/^prompts\//,
 ];
 
 // A reference whose version is a template interpolation (`@google/model-viewer@

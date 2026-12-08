@@ -18,7 +18,7 @@ import uuid
 from pathlib import Path
 
 STUDIO = "http://127.0.0.1:8000"
-MODEL_VIEWER_CDN = "https://cdn.jsdelivr.net/npm/@google/model-viewer@4.3.1/dist/model-viewer.min.js"
+MODEL_VIEWER_CDN = "https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js"
 
 STAGE_LABELS = (
     ("background_removal_ms", "Background removal (U2-Net, ONNX Runtime CUDA)"),
