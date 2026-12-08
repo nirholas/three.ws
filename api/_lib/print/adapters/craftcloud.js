@@ -4,8 +4,11 @@
 //
 // Verified live on 2026-10-13, no account or key required for any of the
 // calls this adapter makes:
-//   POST {CUSTOMER_API}/model/upload/initiate  {fileName, fileUnit}
+//   POST {CUSTOMER_API}/model/upload/initiate  {fileName, fileUnit, fileSizeBytes}
 //     -> 201 { uploadId, uploadUrl }            uploadUrl is a presigned S3 PUT
+//   (fileSizeBytes became required on 2026-12-08: without it initiate answers
+//   400 "fileSizeBytes must be an integer number", and the presigned URL now
+//   signs content-length, so the PUT must carry exactly that many bytes.)
 //   PUT  {uploadUrl}  <raw file bytes>           -> 200 from S3 directly
 //   POST {CUSTOMER_API}/model/upload/confirm    {uploadId}
 //     -> 201 [{ modelId, isParsing, dimensions, volume, ... }]
@@ -119,9 +122,13 @@ async function callJson(base, path, init = {}) {
  * @param {string} [fileUnit]
  */
 export async function uploadModel(bytes, fileName, fileUnit = 'mm') {
+	const fileSizeBytes = bytes?.byteLength ?? 0;
+	if (!Number.isInteger(fileSizeBytes) || fileSizeBytes <= 0) {
+		throw new AdapterUpstreamError(key, `refusing to upload an empty file (${fileName})`);
+	}
 	const initiate = await callJson(CUSTOMER_API_BASE, '/model/upload/initiate', {
 		method: 'POST',
-		body: JSON.stringify({ fileName, fileUnit }),
+		body: JSON.stringify({ fileName, fileUnit, fileSizeBytes }),
 	});
 	const uploadUrl = initiate?.uploadUrl;
 	const uploadId = initiate?.uploadId;
