@@ -29,6 +29,7 @@
 import { createHash, createSign } from 'node:crypto';
 import { Transform } from 'node:stream';
 import { getGcpAccessToken, parseServiceAccount } from './gcp-auth.js';
+import { pipeline } from 'node:stream/promises';
 
 const GCS_XML = 'https://storage.googleapis.com';
 const TIMEOUT_MS = 30_000;
@@ -281,6 +282,33 @@ export function mirrorSettledWithin(settled, maxMs = MIRROR_HOLD_MS) {
 		() => clearTimeout(timer),
 		() => clearTimeout(timer),
 	);
+}
+
+/**
+ * pipeline() the streams into the response, treating a client that hangs up as
+ * the client's business rather than a failure of the upstream being streamed.
+ * A client that has its whole Content-Length usually closes the connection
+ * without waiting for the end that holdEndUntil keeps back for a mirror, and
+ * pipeline() reports that as ERR_STREAM_PREMATURE_CLOSE. Anything else, an
+ * upstream that breaks mid-body included, still throws.
+ * @param {import('node:http').ServerResponse} res
+ * @param {...import('node:stream').Stream} streams
+ * @returns {Promise<void>}
+ */
+export async function pipeToClient(res, ...streams) {
+	let clientGone = false;
+	const onClose = () => {
+		if (!res.writableFinished) clientGone = true;
+	};
+	res.once('close', onClose);
+	try {
+		await pipeline(...streams, res);
+	} catch (err) {
+		if (clientGone && err?.code === 'ERR_STREAM_PREMATURE_CLOSE') return;
+		throw err;
+	} finally {
+		res.off('close', onClose);
+	}
 }
 
 /**

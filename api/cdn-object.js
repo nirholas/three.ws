@@ -18,11 +18,10 @@
 // does render into an opaque origin. See `isInlineSafe` below.
 
 import { Readable } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
 import { GetObjectCommand, HeadObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { cors, error, wrap } from './_lib/http.js';
 import { r2, isStorageInfrastructureError, bucketDomainUrlOrNull } from './_lib/r2.js';
-import { fallbackBucket, fallbackFetch, fallbackHead, noteFallback, mirrorWhileServing, holdEndUntil, mirrorSettledWithin } from './_lib/storage-fallback.js';
+import { fallbackBucket, fallbackFetch, fallbackHead, noteFallback, mirrorWhileServing, holdEndUntil, pipeToClient, mirrorSettledWithin } from './_lib/storage-fallback.js';
 import { fetchUpstream } from './_lib/upstream-fetch.js';
 import { env } from './_lib/env.js';
 import { parseVariantKey, variantObjectKey } from '../src/shared/cdn-variant.js';
@@ -160,10 +159,10 @@ async function streamDegraded(req, res, key, upstream, range, { mirror = false }
 	}
 	if (mirror && !range) {
 		const { body, settled } = mirrorWhileServing(key, upstream);
-		await pipeline(Readable.fromWeb(body), holdEndUntil(settled), res);
+		await pipeToClient(res, Readable.fromWeb(body), holdEndUntil(settled));
 		return;
 	}
-	await pipeline(Readable.fromWeb(upstream.body), res);
+	await pipeToClient(res, Readable.fromWeb(upstream.body));
 }
 
 function clearObjectHeaders(res) {

@@ -4,7 +4,6 @@
 // from its prior single-file form.
 
 import { Readable } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
 
 import { GetObjectCommand } from '@aws-sdk/client-s3';
 import { z } from 'zod';
@@ -28,7 +27,7 @@ import {
 } from '../../_lib/r2.js';
 import { env } from '../../_lib/env.js';
 import { fetchUpstream } from '../../_lib/upstream-fetch.js';
-import { fallbackBucket, fallbackFetch, noteFallback, mirrorWhileServing, holdEndUntil } from '../../_lib/storage-fallback.js';
+import { fallbackBucket, fallbackFetch, noteFallback, mirrorWhileServing, holdEndUntil, pipeToClient } from '../../_lib/storage-fallback.js';
 
 import { pinToIPFS, ipfsPinningConfigured } from '../../_lib/ipfs-pin.js';
 export default wrap(async (req, res) => {
@@ -633,10 +632,10 @@ async function streamGlbResponse(res, upstream, cacheControl, mirrorKey = null) 
 	res.setHeader('cache-control', cacheControl);
 	if (mirrorKey) {
 		const { body, settled } = mirrorWhileServing(mirrorKey, upstream);
-		await pipeline(Readable.fromWeb(body), holdEndUntil(settled), res);
+		await pipeToClient(res, Readable.fromWeb(body), holdEndUntil(settled));
 		return;
 	}
-	await pipeline(Readable.fromWeb(upstream.body), res);
+	await pipeToClient(res, Readable.fromWeb(upstream.body));
 }
 
 // The hosts an absolute storage key may point at: the app origin (static
