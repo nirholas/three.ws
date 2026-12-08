@@ -2144,6 +2144,10 @@
 			"dest": "/forge-workflows.html"
 		},
 		{
+			"src": "/forge/kit/?",
+			"dest": "/scene-kit.html"
+		},
+		{
 			"src": "/lab/trellis2/?",
 			"dest": "/lab-trellis2.html"
 		},

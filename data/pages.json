@@ -1122,6 +1122,14 @@
 					"added": "2026-10-09"
 				},
 				{
+					"path": "/forge/kit",
+					"title": "Scene Kit: A Set of 3D Objects from One Idea",
+					"description": "Describe one scene and get a matched set of 3D objects. Nemotron on NVIDIA NIM proposes 4 to 12 objects with a shared style and real sizes; you edit the list; the free Forge lane builds them one at a time, always behind anyone waiting for a single model. Download every GLB, a zip, one OpenUSD stage that lays them out on a ground plane, and a Blender script that imports the same layout.",
+					"priority": 0.7,
+					"changefreq": "weekly",
+					"added": "2026-12-08"
+				},
+				{
 					"path": "/lab/trellis2",
 					"title": "TRELLIS.2 Lab: Every Parameter of Microsoft Research's Image-to-3D Model",
 					"description": "Run Microsoft Research's open TRELLIS.2 image-to-3D model with every parameter exposed: voxel resolution, seed, texture size, face budget and per-stage sampler steps and guidance. Inspect the GLB in texture, wireframe and normal views with real mesh stats, and compare it side by side with another engine on the same photo through a shareable link.",
