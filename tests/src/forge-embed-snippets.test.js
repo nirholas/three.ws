@@ -16,6 +16,7 @@ import {
 	embedPageUrl,
 	absoluteGlb,
 } from '../../src/forge-embed-snippets.js';
+import { resolveConfig } from '../../walk-sdk/src/config.js';
 
 const GLB = 'https://cdn.test/robot.glb';
 const TITLE = 'A friendly robot';
@@ -138,8 +139,43 @@ describe('buildWalkCompanionSnippet — "add to your site"', () => {
 		// only works for a platform avatar id, not an arbitrary GLB URL.
 		expect(snippet).toContain("source: 'static'");
 		expect(snippet).toContain("rig: 'shared'");
-		expect(snippet).toContain('walk.bootstrap()');
 		expect(snippet).toContain(TITLE);
+	});
+
+	// Pasted into a blank page on another site (2026-12-08) the snippet showed
+	// nothing: bootstrap() only mounts for ?walk=1 or a visitor who enabled the
+	// companion before, and once mounted, the shared rig fetched
+	// /animations/manifest.json from the host site and failed with a 404. These
+	// run the pasted module body against the real walk-sdk config resolver.
+	function runWalkSnippet(stored) {
+		const body = buildWalkCompanionSnippet(GLB, TITLE)
+			.match(/<script type="module">([\s\S]*?)<\/script>/)[1]
+			.replace(/import \{ createWalkCompanion \} from '@three-ws\/walk';/, '');
+		const calls = [];
+		let opts = null;
+		const storage = new Map(stored == null ? [] : [[resolveConfig({}).keys.enabled, stored]]);
+		const localStorage = { getItem: (k) => (storage.has(k) ? storage.get(k) : null) };
+		const createWalkCompanion = (o) => {
+			opts = o;
+			return { enable: () => calls.push('enable'), bootstrap: () => calls.push('bootstrap') };
+		};
+		new Function('createWalkCompanion', 'localStorage', body)(createWalkCompanion, localStorage);
+		return { calls, config: resolveConfig(opts) };
+	}
+
+	it('shows the companion to a first-time visitor on another site', () => {
+		expect(runWalkSnippet(null).calls).toEqual(['enable']);
+	});
+
+	it('leaves it closed for a visitor who closed it, and open for one who kept it', () => {
+		expect(runWalkSnippet('0').calls).toEqual(['bootstrap']);
+		expect(runWalkSnippet('1').calls).toEqual(['bootstrap']);
+	});
+
+	it('loads the shared animation clips and fallback avatars from three.ws, not the host site', () => {
+		const { config } = runWalkSnippet(null);
+		expect(config.manifestUrl).toBe('https://three.ws/animations/manifest.json');
+		expect(config.assetBase).toBe('https://three.ws');
 	});
 
 	it('falls back to a sane default title when none is given', () => {

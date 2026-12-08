@@ -182,7 +182,14 @@ walk.bootstrap();
 
 `createWalkCompanion` is **side-effect free on import**, nothing touches the DOM, and no Three.js is fetched, until you call `bootstrap()` or `enable()`. A page that never turns the companion on pays nothing for shipping the import.
 
-`bootstrap()` is the app-style entry: it auto-mounts based on the visitor's saved preference, honors `?walk=` deep links, and resumes the playground after a page "dive." If you'd rather drive it yourself:
+`bootstrap()` is the app-style entry: it auto-mounts based on the visitor's saved preference, honors `?walk=` deep links, and resumes the playground after a page "dive." A first-time visitor has no saved preference, so `bootstrap()` alone mounts nothing for them. To show the companion on a first visit and respect a visitor who closed it afterwards, call `enable()` when nothing is saved yet (the key is `<storagePrefix>:companion:enabled`, `walk:companion:enabled` by default), which is what the Forge embed panel's walk snippet does:
+
+```js
+if (localStorage.getItem('walk:companion:enabled') === null) walk.enable();
+else walk.bootstrap();
+```
+
+If you'd rather drive it yourself:
 
 ```js
 const walk = createWalkCompanion({ defaultAvatarId: 'fox' });

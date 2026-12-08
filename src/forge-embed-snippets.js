@@ -224,7 +224,10 @@ export function buildPageAgentSnippet(glbUrl, title) {
 // @three-ws/walk — an idling corner companion the visitor can detach into a
 // full-page playground. `avatars` overrides the built-in roster with one
 // custom entry (rig:'shared' retargets idle/walk/wave from the platform's
-// shared clip library, matching forge_avatar/rig_mesh output).
+// shared clip library, matching forge_avatar/rig_mesh output). The clip
+// manifest and fallback avatars load from three.ws, since the host site serves
+// none of them, and enable() on a first visit is what mounts it: bootstrap()
+// alone mounts only for ?walk=1 or a visitor who turned it on before.
 export function buildWalkCompanionSnippet(glbUrl, title) {
 	const name = String(title || '').trim() || 'Your avatar';
 	return (
@@ -233,6 +236,9 @@ export function buildWalkCompanionSnippet(glbUrl, title) {
 		`  import { createWalkCompanion } from '@three-ws/walk';\n\n` +
 		`  const walk = createWalkCompanion({\n` +
 		`    defaultAvatarId: 'mine',\n` +
+		`    // The shared idle/walk/wave clips and fallback avatars come from three.ws.\n` +
+		`    assetBase: '${ORIGIN}',\n` +
+		`    manifestUrl: '${ORIGIN}/animations/manifest.json',\n` +
 		`    avatars: [{\n` +
 		`      id: 'mine', name: ${jsString(name)}, emoji: '✨', category: 'Yours',\n` +
 		`      asset: ${jsString(glbUrl)}, source: 'static', rig: 'shared',\n` +
@@ -240,7 +246,9 @@ export function buildWalkCompanionSnippet(glbUrl, title) {
 		`      tags: ['custom'],\n` +
 		`    }],\n` +
 		`  });\n` +
-		`  walk.bootstrap();\n` +
+		`  // Shown on a first visit; after that the visitor's own open/closed choice stands.\n` +
+		`  if (localStorage.getItem('walk:companion:enabled') === null) walk.enable();\n` +
+		`  else walk.bootstrap();\n` +
 		`</script>`
 	);
 }
