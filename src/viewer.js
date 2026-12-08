@@ -47,6 +47,7 @@ import {
 	MANAGER,
 	getDecoders,
 	traverseMaterials,
+	disposeContent,
 } from './viewer/internal.js';
 import { addLights, removeLights } from './viewer/lights.js';
 import { getCubeMapTexture } from './viewer/environment.js';
@@ -3021,29 +3022,7 @@ export class Viewer {
 		this.annotationEls = [];
 
 		this.scene.remove(this.content);
-
-		// dispose BVH acceleration structures before geometry
-		this.content.traverse((node) => {
-			if (node.isMesh && node.geometry?.boundsTree) {
-				node.geometry.disposeBoundsTree();
-			}
-		});
-
-		// dispose geometry
-		this.content.traverse((node) => {
-			if (!node.geometry) return;
-
-			node.geometry.dispose();
-		});
-
-		// dispose textures
-		traverseMaterials(this.content, (material) => {
-			for (const key in material) {
-				if (key !== 'envMap' && material[key] && material[key].isTexture) {
-					material[key].dispose();
-				}
-			}
-		});
+		disposeContent(this.content);
 
 		this.content = null;
 		if (!this._disposed) this.invalidate();

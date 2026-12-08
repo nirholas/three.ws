@@ -104,6 +104,38 @@ export function getMeshoptDecoder() {
 	return _meshoptDecoderPromise;
 }
 
+/**
+ * Free the GPU resources a loaded model owns once it leaves the scene: BVH
+ * acceleration structures, skeleton bone textures, geometries and material
+ * textures. The scene environment map is shared with the viewer, so it is never
+ * disposed here.
+ */
+export function disposeContent(object) {
+	const skeletons = new Set();
+	object.traverse((node) => {
+		if (node.isMesh && node.geometry?.boundsTree) {
+			node.geometry.disposeBoundsTree();
+		}
+		// Every rendered SkinnedMesh uploads its skeleton's bone matrices as a
+		// DataTexture; meshes of one avatar usually share a skeleton.
+		if (node.isSkinnedMesh && node.skeleton) skeletons.add(node.skeleton);
+	});
+	for (const skeleton of skeletons) skeleton.dispose();
+
+	object.traverse((node) => {
+		if (!node.geometry) return;
+		node.geometry.dispose();
+	});
+
+	traverseMaterials(object, (material) => {
+		for (const key in material) {
+			if (key !== 'envMap' && material[key] && material[key].isTexture) {
+				material[key].dispose();
+			}
+		}
+	});
+}
+
 export function traverseMaterials(object, callback) {
 	const seen = new Set();
 	object.traverse((node) => {
