@@ -9,7 +9,7 @@
 // opts.commit(nextWorkflow, label), which owns undo history and autosave.
 
 import { canConnect, connect, findPort, inputPorts, outputPorts, createNode } from './graph.js';
-import { PALETTE } from './node-types.js';
+import { PALETTE, nodeUnavailable } from './node-types.js';
 import { h, svg, icon, ICONS } from './ui.js';
 import { MIN_ZOOM, clampZoom, pinchView } from './viewport.js';
 const GRID = 8;
@@ -554,6 +554,7 @@ export function createEditor(root, opts) {
 		for (const group of PALETTE) {
 			for (const type of group.types) {
 				const def = types[type];
+				if (nodeUnavailable(def, opts.getContext())) continue;
 				const probe = createNode(types, type, at);
 				const port = inputPorts(def, probe.params).find((p) => p.type === from.type);
 				if (port) choices.push({ type, def, port: port.id });

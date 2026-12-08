@@ -12,8 +12,14 @@
 //   min / max / step (number), hint (one line under the field),
 //   showIf(params) (hide the field when false), transient (never exported),
 //   signatureExclude (editing it does not invalidate a cached result).
+//
+// `tool` names the entry in the live catalog's tools map (GET /api/forge?catalog,
+// api/_lib/forge-tool-availability.js) whose worker the node's endpoint needs.
+// Preflight blocks the node when the server says that tool cannot run, so a run
+// never spends a generation only to stop at a step that was never going to work.
 
 import { ENGINE_IDS, DEFAULT_ENGINE, presetSummary } from '../../api/_lib/gameready-presets.js';
+import { toolUnavailable } from '../forge-tool-availability.js';
 
 /** Engines the workflow can drive, read from the live /api/forge catalog. */
 export function engineOptions(ctx, mode) {
@@ -213,6 +219,7 @@ export const NODE_TYPES = {
 	remesh: {
 		label: 'Remesh',
 		category: 'process',
+		tool: 'remesh',
 		blurb: 'Rebuilds the topology: clean triangles, quads, or a low-poly look, at a face budget.',
 		inputs: [{ id: 'mesh', type: 'mesh', label: 'Model' }],
 		outputs: [{ id: 'mesh', type: 'mesh', label: 'Model' }],
@@ -262,6 +269,7 @@ export const NODE_TYPES = {
 	rig: {
 		label: 'Auto-rig',
 		category: 'process',
+		tool: 'rig',
 		blurb: 'Adds a humanoid skeleton so the model can be animated. Works best on a character standing upright.',
 		inputs: [{ id: 'mesh', type: 'mesh', label: 'Model' }],
 		outputs: [{ id: 'mesh', type: 'mesh', label: 'Rigged model' }],
@@ -274,6 +282,7 @@ export const NODE_TYPES = {
 	segment: {
 		label: 'Segment',
 		category: 'process',
+		tool: 'segment',
 		blurb: 'Splits the model into separate named parts you can recolor or animate one by one.',
 		inputs: [{ id: 'mesh', type: 'mesh', label: 'Model' }],
 		outputs: [{ id: 'mesh', type: 'mesh', label: 'Parts' }],
@@ -299,6 +308,7 @@ export const NODE_TYPES = {
 	stylize: {
 		label: 'Stylize',
 		category: 'process',
+		tool: 'stylize',
 		blurb: 'Rebuilds the model in a new style: voxels, bricks, Voronoi cells or low-poly facets.',
 		inputs: [{ id: 'mesh', type: 'mesh', label: 'Model' }],
 		outputs: [{ id: 'mesh', type: 'mesh', label: 'Model' }],
@@ -324,6 +334,7 @@ export const NODE_TYPES = {
 	gameready: {
 		label: 'Game-ready',
 		category: 'process',
+		tool: 'remesh',
 		blurb: 'Retopologizes to a poly budget and bakes PBR textures, then packages the model for Unity, Unreal, Godot or the web: pivot at the base, the engine\'s names, levels of detail and collision where it reads them, and a readme, in one zip. A $THREE holder tool.',
 		inputs: [{ id: 'mesh', type: 'mesh', label: 'Model' }],
 		outputs: [{ id: 'mesh', type: 'mesh', label: 'Model' }],
@@ -472,6 +483,13 @@ export const PALETTE = [
 	{ id: 'process', label: 'Process', types: ['remesh', 'rig', 'segment', 'stylize', 'gameready'] },
 	{ id: 'output', label: 'Outputs', types: ['preview', 'export', 'save'] },
 ];
+
+/** True when the live catalog says this node's editing tool has no worker on the server. */
+export function nodeUnavailable(def, ctx) {
+	return Boolean(def?.tool && toolUnavailable(ctx?.catalog?.tools, def.tool));
+}
+
+export const UNAVAILABLE_NOTE = 'Not available on three.ws right now: the server has no worker for this step.';
 
 /** Resolve a param's options (static list or a function of the live context). */
 export function paramOptions(param, ctx, params) {

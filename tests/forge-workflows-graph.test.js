@@ -162,6 +162,41 @@ describe('preflight', () => {
 		expect(down.some((i) => i.level === 'warning' && /down/.test(i.message))).toBe(true);
 	});
 
+	it('blocks a step whose editing tool the server says it cannot run, before any generation is spent', () => {
+		// The live catalog's tools map (api/_lib/forge-tool-availability.js), as
+		// production answered it on 2026-12-08: no rig, remesh, segment or stylize worker.
+		const tools = {
+			rig: { label: 'Auto-rig', available: false },
+			remesh: { label: 'Optimize and Game-Ready export', available: false },
+			segment: { label: 'Segment into parts', available: false },
+			stylize: { label: 'Stylize', available: false },
+		};
+		const chain = (step) =>
+			wf(
+				[
+					['p', 'prompt', 0, 0, { text: 'a knight' }],
+					['g', 'generate', 200, 0],
+					['s', step, 400, 0],
+					['v', 'preview', 600, 0],
+				],
+				[
+					['p', 'text', 'g', 'prompt'],
+					['g', 'mesh', 's', 'mesh'],
+					['s', 'mesh', 'v', 'mesh'],
+				],
+			);
+		for (const step of ['rig', 'remesh', 'segment', 'stylize', 'gameready']) {
+			const blocking = blockingIssues(preflight(chain(step), T, { catalog: { backends: [], tools } }));
+			expect(blocking.map((i) => i.nodeId), step).toEqual(['s']);
+			expect(blocking[0].message, step).toMatch(/cannot run on three\.ws right now/);
+			expect(blocking[0].message, step).toMatch(/Remove this step/);
+		}
+		// An available tool, an unknown tool and a catalog that did not load all stay runnable.
+		expect(blockingIssues(preflight(chain('rig'), T, { catalog: { backends: [], tools: { rig: { available: true } } } }))).toEqual([]);
+		expect(blockingIssues(preflight(chain('rig'), T, { catalog: { backends: [], tools: {} } }))).toEqual([]);
+		expect(blockingIssues(preflight(chain('rig'), T, { catalog: null }))).toEqual([]);
+	});
+
 	it('blocks a Modly engine until Modly is connected with a downloaded model', () => {
 		const w = wf(
 			[

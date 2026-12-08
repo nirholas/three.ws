@@ -17,6 +17,8 @@
 // node-types.js; every function here takes the registry as an argument so the
 // core stays independent of which endpoints back the nodes.
 
+import { toolUnavailable } from '../forge-tool-availability.js';
+
 export const WORKFLOW_KIND = 'three.ws/forge-workflow';
 export const WORKFLOW_VERSION = 1;
 export const PORT_TYPES = ['image', 'text', 'mesh'];
@@ -379,6 +381,13 @@ export function preflight(workflow, types, ctx = {}) {
 				key: `${n.id}:missing:${portId}`,
 				nodeId: n.id,
 				message: `${label(n)} needs ${article(port?.type || 'text')} connected to ${port?.label || portId}.`,
+			});
+		}
+		if (def.tool && toolUnavailable(ctx.catalog?.tools, def.tool)) {
+			push({
+				key: `${n.id}:tool-unavailable`,
+				nodeId: n.id,
+				message: `${label(n)} cannot run on three.ws right now: the server has no worker for it. Remove this step, or link the next step to the one before it, and run the rest.`,
 			});
 		}
 		for (const message of def.validate ? def.validate(n, ctx) || [] : []) {

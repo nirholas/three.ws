@@ -18,7 +18,7 @@ import {
 	serializeWorkflow,
 	topoSort,
 } from './graph.js';
-import { NODE_TYPES, PALETTE } from './node-types.js';
+import { NODE_TYPES, PALETTE, UNAVAILABLE_NOTE, nodeUnavailable } from './node-types.js';
 import { TEMPLATES, instantiateTemplate } from './templates.js';
 import { createRunner, summarizeNode } from './runner.js';
 import { EXECUTORS, CLIENT_HEADERS, setErrorContext } from './executors.js';
@@ -142,9 +142,14 @@ function buildShell() {
 							class: `fw-palette-item cat-${def.category}`,
 							draggable: 'true',
 							title: def.blurb,
+							dataset: { type },
 							on: {
-								click: () => guardEdit() && editor.addNode(type),
+								click: () => {
+									if (nodeUnavailable(def, ctx)) return toast(`${def.label}: ${UNAVAILABLE_NOTE}`, { tone: 'error' });
+									if (guardEdit()) editor.addNode(type);
+								},
 								dragstart: (e) => {
+									if (nodeUnavailable(def, ctx)) return e.preventDefault();
 									e.dataTransfer.setData('application/x-fw-node', type);
 									e.dataTransfer.effectAllowed = 'copy';
 								},
@@ -726,11 +731,26 @@ async function loadContext() {
 	ctx.signedIn = me ? Boolean(me.user) : undefined;
 	setErrorContext({ signedIn: ctx.signedIn, catalog });
 	if (!catalog) toast('The engine list did not load, so engine checks are limited. Auto still picks a working engine when you run.', { tone: 'error', timeout: 7000 });
+	paintPaletteAvailability();
 	recomputeIssues();
 	editor.render();
 	inspector.render();
 	if (isLinear()) renderLinear();
 	updateChrome();
+}
+
+// Mark the steps the server cannot run, the same tools the main Forge page
+// hides. They stay listed (a template or an imported file may already hold
+// one, and preflight names it on the node) but cannot be added.
+function paintPaletteAvailability() {
+	for (const b of els.palette.querySelectorAll('.fw-palette-item')) {
+		const def = types[b.dataset.type];
+		const off = nodeUnavailable(def, ctx);
+		b.classList.toggle('is-unavailable', off);
+		b.setAttribute('aria-disabled', off ? 'true' : 'false');
+		b.draggable = !off;
+		b.title = off ? `${def.label}: ${UNAVAILABLE_NOTE}` : def.blurb;
+	}
 }
 
 // ── Boot ────────────────────────────────────────────────────────────────────

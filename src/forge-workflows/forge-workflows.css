@@ -250,6 +250,11 @@
 }
 .fw-palette-item:hover { background: var(--surface-2); border-color: var(--stroke); color: var(--ink-bright); }
 .fw-palette-item:active { cursor: grabbing; background: var(--surface-3); }
+.fw-palette-item.is-unavailable { color: var(--ink-dim); cursor: not-allowed; }
+.fw-palette-item.is-unavailable .fw-node-dot { opacity: 0.4; }
+.fw-palette-item.is-unavailable::after { content: 'Offline'; margin-left: auto; font-size: var(--text-2xs); color: var(--ink-dim); }
+.fw-palette-item.is-unavailable:hover { background: transparent; border-color: var(--stroke); color: var(--ink-dim); }
+.fw-palette-item.is-unavailable:active { cursor: not-allowed; background: transparent; }
 
 .cat-input { --fw-cat: var(--fw-input); }
 .cat-generate { --fw-cat: var(--fw-generate); }
