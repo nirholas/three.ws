@@ -142,6 +142,7 @@ import {
 import { isStorageInfrastructureError } from './_lib/r2.js';
 import { getSessionUser } from './_lib/auth.js';
 import { requireCreator, resolveCreator } from './_lib/creator-account.js';
+import { forgeCaller, withForgeIdempotency } from './_lib/forge-idempotency.js';
 import { constantTimeEquals } from './_lib/crypto.js';
 import {
 	forgeRequestHash,
@@ -3851,10 +3852,16 @@ export default wrap(async (req, res) => {
 			await markTicketSubmitting(ticket).catch((err) => console.warn(`[forge] submit ticket mark failed: ${err?.message || err}`));
 			captureTicketOutcome(res, ticket);
 		}
+		// A resend under the same Idempotency-Key (the studio client's retry after
+		// a submit timeout, a duplicate tool call) collects the first job instead
+		// of starting a second one (_lib/forge-idempotency.js). Inside the ticket
+		// capture, so a replayed answer is recorded under the ticket too. Scoped
+		// apart from /api/forge so a key never crosses between the two surfaces.
+		const caller = () => forgeCaller(req);
 		if (isRig) {
-			return startRigJob(req, res);
+			return withForgeIdempotency(req, res, { scope: 'gpt-rig', caller, run: () => startRigJob(req, res) });
 		}
-		return submit.run(() => withPaidGenerationScope(() => startJob(req, res)));
+		return submit.run(() => withForgeIdempotency(req, res, { scope: 'gpt-generate', caller, run: () => withPaidGenerationScope(() => startJob(req, res)) }));
 	}
 
 	// ?catalog: the tier + backend + cost/time matrix the composer renders.

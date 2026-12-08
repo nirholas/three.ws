@@ -21,6 +21,7 @@ import { selfOrigin } from '../_lib/self-origin.js';
 import { tracedFetch } from '../_lib/tracing.js';
 import { watsonxConfig, watsonxChatComplete } from '../_lib/watsonx.js';
 import { llmComplete } from '../_lib/llm.js';
+import { randomUUID } from 'node:crypto';
 import { TICKET_HEADER, newTicket, ticketHandle } from '../_lib/forge-submit-ticket.js';
 // The rewrite guard and fallback-reason tail are shared with forge-client.js so
 // the two clients cannot drift apart again (this copy once had its own,
@@ -237,6 +238,14 @@ function signInFailure(data, base) {
 // `auth` is the caller's credential or platform-job headers (see submitHeaders).
 export async function startForge(base, { prompt, imageUrls, aspect, backend, path, tier, internal, director, seed, strictTier = false, auth }, { deadline, ticket: givenTicket } = {}) {
 	const ticket = givenTicket || (deadline ? newTicket() : null);
+	// One Idempotency-Key per request this call makes. The resend after a submit
+	// timeout is the same request, so it carries the same key and collects the
+	// first job if that submit was still running server-side, instead of starting
+	// a second one beside it. A degraded high to standard resend is a different
+	// request, so the tier is part of the key (the server refuses a key reused
+	// with a different body).
+	const callKey = randomUUID();
+	const callStarted = Date.now();
 	const attempt = async (tierId, withInternal) => {
 		const payload = {
 			...(prompt ? { prompt } : {}),
@@ -250,25 +259,35 @@ export async function startForge(base, { prompt, imageUrls, aspect, backend, pat
 			// variation) and keys its own result-cache entry (../_lib/forge-cache.js).
 			...(Number.isInteger(seed) && seed >= 0 ? { seed } : {}),
 		};
-		let res;
-		try {
-			res = await tracedFetch('studio gpt-forge submit', `${base}/api/gpt-forge`, {
-				method: 'POST',
-				headers: {
-					'content-type': 'application/json',
-					...submitHeaders(auth, withInternal),
-					...(ticket ? { [TICKET_HEADER]: ticket } : {}),
-				},
-				body: JSON.stringify(payload),
-				signal: AbortSignal.timeout(submitWindow(deadline, SUBMIT_TIMEOUT_MS, ticket ? TICKET_SUBMIT_FLOOR_MS : SUBMIT_FLOOR_MS)),
-			});
-		} catch (err) {
-			if (err?.name === 'TimeoutError' || err?.name === 'AbortError')
-				throw failure('timeout', 'the 3D generator took too long to accept the job; try again');
-			throw failure('provider_error', `the 3D generator is unreachable: ${err?.message || err}`);
+		const idempotencyKey = `${callKey}.${tierId || 'default'}`;
+		for (;;) {
+			let res;
+			try {
+				res = await tracedFetch('studio gpt-forge submit', `${base}/api/gpt-forge`, {
+					method: 'POST',
+					headers: {
+						'content-type': 'application/json',
+						'idempotency-key': idempotencyKey,
+						...submitHeaders(auth, withInternal),
+						...(ticket ? { [TICKET_HEADER]: ticket } : {}),
+					},
+					body: JSON.stringify(payload),
+					signal: AbortSignal.timeout(submitWindow(deadline, SUBMIT_TIMEOUT_MS, ticket ? TICKET_SUBMIT_FLOOR_MS : SUBMIT_FLOOR_MS)),
+				});
+			} catch (err) {
+				if (err?.name === 'TimeoutError' || err?.name === 'AbortError')
+					throw failure('timeout', 'the 3D generator took too long to accept the job; try again');
+				throw failure('provider_error', `the 3D generator is unreachable: ${err?.message || err}`);
+			}
+			const data = await res.json().catch(() => ({}));
+			if (!(res.status === 409 && data?.error === 'idempotency_in_progress')) return { res, data };
+			// The first submit under this key is still being started: wait for it
+			// and collect its job, within the call's own time.
+			const waitMs = Math.max(250, (Number(data.retry_after) || 2) * 1000);
+			if (Date.now() + waitMs >= (deadline || callStarted + SUBMIT_TIMEOUT_MS))
+				throw failure('timeout', 'the 3D generator is still starting this job; try again');
+			await sleep(waitMs);
 		}
-		const data = await res.json().catch(() => ({}));
-		return { res, data };
 	};
 
 	let res;

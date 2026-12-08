@@ -243,3 +243,39 @@ describe('a ChatGPT submit slower than its call budget', () => {
 		expect(String(next.body.error)).not.toMatch(/https?:\/\/|stack|at \w+ \(/);
 	}, 20_000);
 });
+
+describe('a repeated ChatGPT submit under one Idempotency-Key', () => {
+	it('starts one generation: a duplicate mid-submit waits, a later one gets the first job back', async () => {
+		let paints = 0;
+		state.refImpl = async () => {
+			paints += 1;
+			await new Promise((r) => setTimeout(r, 800));
+			return { imageUrl: 'https://cdn.test/oak.png', model: 'pollinations/flux' };
+		};
+		const init = {
+			method: 'POST',
+			headers: { 'content-type': 'application/json', authorization: 'Bearer chatgpt-user-idem', 'idempotency-key': 'gpt-idem-key-0001' },
+			body: JSON.stringify({ prompt: 'a carved oak idempotent figurine', tier: 'standard', backend: 'trellis' }),
+		};
+		const first = globalThis.fetch(`${BASE}/api/gpt-forge`, init);
+		for (let i = 0; i < 200 && paints === 0; i++) await new Promise((r) => setTimeout(r, 10));
+		expect(paints).toBe(1);
+
+		const dup = await globalThis.fetch(`${BASE}/api/gpt-forge`, init);
+		expect(dup.status).toBe(409);
+		expect((await dup.json()).error).toBe('idempotency_in_progress');
+
+		const firstRes = await first;
+		const firstBody = await firstRes.json();
+		expect({ status: firstRes.status, body: firstBody }).toMatchObject({ status: 200 });
+		expect(firstBody.job_id).toBeTruthy();
+
+		// The answer reaches the caller as the handler ends; its record is written
+		// a moment after. A resend before that is told 409 and retries, so wait.
+		await landed();
+		const again = await globalThis.fetch(`${BASE}/api/gpt-forge`, init);
+		expect(again.status).toBe(200);
+		expect((await again.json()).job_id).toBe(firstBody.job_id);
+		expect(paints).toBe(1);
+	}, 20_000);
+});
