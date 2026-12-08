@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "AR Forge sends each device to the AR that works on it, and desktop always gets a link to your phone",
+			"summary": "On an iPhone, the View in your space button on AR Forge (/ar) now opens the AR launch page, which stands the model on the floor at a believable size in Quick Look. Before, it offered to send the model to your phone, or opened a Quick Look copy that could sink into the floor. Inside Instagram, TikTok and other in-app browsers, the button opens the same page, which tells you which browser to open. Android Chrome starts AR straight from the tap. On desktop the button brings up the hand-off: a QR code plus the link with a Copy button, and the link still works when the QR code cannot load. The export_ar MCP tool and the AR docs now describe the desktop QR hand-off instead of a desktop viewer.",
+			"tags": ["fix"],
+			"link": "/ar"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "The avatar and Blender MCP servers load in Grok, and every published tool schema is checked against each AI provider's rules",
 			"summary": "Three tools in @three-ws/avatar-mcp (render_avatar, avatar_embed_code, get_avatar) asked for one of id, handle or model with a schema shape that xAI rejects for the whole request and OpenAI rejects for the tool, so Grok could not use any tool on that server. The Blender MCP's import_asset, generate_3d and look published their 3D vectors in a form xAI also rejects. All six now publish schemas every provider accepts, and still refuse the same bad calls as before, with the same messages. Every hosted server and npm package is now checked against xAI, OpenAI, Gemini and Anthropic's documented tool schema rules on every test run, and the connector probe names the tool and rule when a live server breaks one. The rules and their sources are in the MCP docs.",
 			"tags": ["fix"],

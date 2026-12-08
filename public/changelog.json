@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T11:11:20.443Z",
+	"generated_at": "2026-12-08T11:16:06.891Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -104,6 +104,16 @@
 			"link": "/simready/props",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "AR Forge sends each device to the AR that works on it, and desktop always gets a link to your phone",
+			"summary": "On an iPhone, the View in your space button on AR Forge (/ar) now opens the AR launch page, which stands the model on the floor at a believable size in Quick Look. Before, it offered to send the model to your phone, or opened a Quick Look copy that could sink into the floor. Inside Instagram, TikTok and other in-app browsers, the button opens the same page, which tells you which browser to open. Android Chrome starts AR straight from the tap. On desktop the button brings up the hand-off: a QR code plus the link with a Copy button, and the link still works when the QR code cannot load. The export_ar MCP tool and the AR docs now describe the desktop QR hand-off instead of a desktop viewer.",
+			"link": "/ar",
+			"tags": [
+				"fix"
 			]
 		},
 		{
