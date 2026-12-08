@@ -143,7 +143,7 @@ Each agent stops at the CLAUDE.md gates and reports. These are yours:
 
 | Order | Area | What it does | Live generations |
 |---|---|---|---|
-| [147](../../incomplete/147-forge-hardening-47-compare-view.md) | compare view | Make side-by-side comparison accurate and smooth | 0 |
+| [147](../../archive/147-forge-hardening-47-compare-view.md) | compare view | Make side-by-side comparison accurate and smooth | 0 |
 | [148](../../incomplete/148-forge-hardening-48-reel-and-showcase.md) | turntable videos and showcase | Make the shareable video of a model come out right on every browser | 0 |
 | [155](../../incomplete/155-forge-hardening-55-teams-and-copilot-bot.md) | surfaces: Microsoft Teams and Copilot | Make "create a 3D model" in Teams finish with a model or a clear message, every time | 0 |
 | [157](../../incomplete/157-forge-hardening-57-audio2face-facial-animation.md) | NVIDIA Audio2Face for talking avatars | Make facial animation fall back gracefully when NVIDIA's service is unavailable | 0 |
