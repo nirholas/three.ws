@@ -226,11 +226,11 @@ def _compact(section: dict) -> dict:
     for name, e in (physics.get("engines") or {}).items():
         engines[name] = {k: e.get(k) for k in ("status", "reason", "name", "version", "device", "passed",
                                                "drops", "drops_passed", "causes", "max_penetration_m",
-                                               "max_energy_growth", "upright_rests", "solver") if k in e}
+                                               "max_peak_penetration_m", "max_energy_growth", "upright_rests", "solver") if k in e}
         if e.get("per_orientation"):
             engines[name]["per_orientation"] = [
                 {k: d.get(k) for k in ("orientation", "passed", "causes", "time_to_rest_s", "penetration_m",
-                                       "energy_growth", "rest_tilt_deg", "rest_upright", "rest_on_local_axis")}
+                                       "peak_penetration_m", "energy_growth", "rest_tilt_deg", "rest_upright", "rest_on_local_axis")}
                 for d in e["per_orientation"]]
     sensors = section["sensors"]
     return {

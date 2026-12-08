@@ -19,7 +19,7 @@ from typing import Iterable, Optional
 
 import numpy as np
 
-CHECKER_VERSION = "threews.sim.check.v1"
+CHECKER_VERSION = "threews.sim.check.v2"
 GRAVITY_M_S2 = 9.81
 
 
@@ -61,9 +61,16 @@ THRESHOLDS: dict[str, Threshold] = {
         "as the exporter's Newton drop test."),
     "max_penetration": Threshold(
         0.01, "m",
-        "Contact solvers keep a few millimeters of slop. More than 1 cm below the floor means a "
-        "hull passed through it (tunnelling, or a hull too thin for the step), not compliance. "
-        "For bodies whose smallest side is under 10 cm the limit shrinks to 10% of that side."),
+        "Read at rest, over the final half second: contact solvers keep a few millimeters of slop, "
+        "so a body resting more than 1 cm below the floor is sunk into it, not compliant. For "
+        "bodies whose smallest side is under 10 cm the limit shrinks to 10% of that side. The "
+        "depth is not read at the instant of impact: v1 did, and failed a figure that went 1.4 cm "
+        "under for a few frames while toppling at 1.6 m/s and then rested 2 mm under."),
+    "pass_through": Threshold(
+        0.25, "fraction of the smallest side",
+        "At any instant, including impact. A quarter of the body's thinnest side below the floor is "
+        "a part passing through it (a hull thinner than one step of travel), even if the solver "
+        "pushes it back out afterwards. Never tighter than the rest limit."),
     "min_penetration_limit": Threshold(
         0.002, "m",
         "Floor of the size-scaled penetration limit: 2 mm, the solver slop itself. A tighter "
@@ -89,6 +96,12 @@ def penetration_limit(extent_m: Iterable[float]) -> float:
     """The penetration limit for a body with these axis-aligned extents."""
     smallest = float(min(extent_m))
     return max(_t("min_penetration_limit"), min(_t("max_penetration"), 0.1 * smallest))
+
+
+def pass_through_limit(extent_m: Iterable[float]) -> float:
+    """The deepest any instant may go below the floor before it counts as a part passing through."""
+    extent = list(extent_m)
+    return max(penetration_limit(extent), _t("pass_through") * float(min(extent)))
 
 
 # ---------------------------------------------------------------- orientations
@@ -244,9 +257,11 @@ def analyze_drop(body: BodyProps, trace: Trace) -> dict:
     if len(trace.t) < 2:
         raise ValueError("a drop trace needs at least two samples")
     limit = penetration_limit(body.extent)
+    through = pass_through_limit(body.extent)
     if not _finite(trace):
         return {"passed": False, "causes": ["exploded"], "exploded": True, "finite": False,
-                "settled": False, "fell": False, "penetration_m": None, "penetration_limit_m": round(limit, 4)}
+                "settled": False, "fell": False, "penetration_m": None, "peak_penetration_m": None,
+                "penetration_limit_m": round(limit, 4), "pass_through_limit_m": round(through, 4)}
 
     rots = quats_to_matrices(trace.quat)                          # (F, 3, 3)
     world_pts_z = np.einsum("fij,nj->fni", rots, body.hull_points)[..., 2] + trace.pos[:, None, 2]
@@ -274,7 +289,11 @@ def analyze_drop(body: BodyProps, trace: Trace) -> dict:
         after = trace.t >= trace.t[contact_idx[0]]
         rest_from = _rest_since(trace.t[after], rest_mask[after], _t("rest_window"))
     settled = rest_from is not None
-    penetration = max(0.0, -float(lowest.min()))
+    # Depth at rest: over the final window, which is the rest itself for a body that settled
+    # (the engines stop a window after every body rests) and the last motion for one that did not.
+    final = trace.t >= trace.t[-1] - _t("rest_window")
+    penetration = max(0.0, -float(lowest[final].min()))
+    peak = max(0.0, -float(lowest.min()))
     exploded = growth > _t("energy_growth")
 
     final_rot = rots[-1]
@@ -289,7 +308,7 @@ def analyze_drop(body: BodyProps, trace: Trace) -> dict:
         causes.append("did_not_fall")
     if exploded:
         causes.append("exploded")
-    if penetration > limit:
+    if penetration > limit or peak > through:
         causes.append("penetrated_floor")
     if fell and not settled:
         causes.append("did_not_settle")
@@ -302,6 +321,8 @@ def analyze_drop(body: BodyProps, trace: Trace) -> dict:
         "time_to_rest_s": round(rest_from, 3) if settled else None,
         "penetration_m": round(penetration, 5),
         "penetration_limit_m": round(limit, 4),
+        "peak_penetration_m": round(peak, 5),
+        "pass_through_limit_m": round(through, 4),
         "exploded": exploded,
         "energy_growth": round(growth, 4),
         "max_linear_speed_m_s": round(float(lin_speed.max()), 4),
@@ -328,9 +349,11 @@ ADVICE = {
         "Re-export after simplifying the model (fewer thin or intersecting parts), or export it as a "
         "static prop if it never needs to move."),
     "penetrated_floor": (
-        "Part of the body sank through the floor.",
-        "A collision hull is thinner than one simulation step of travel. Thicken thin parts (blades, "
-        "sheets, legs) in the model and export again."),
+        "Part of the body rested below the floor, or went far through it on impact.",
+        "At impact it means a collision hull is thinner than one simulation step of travel: thicken "
+        "thin parts (blades, sheets, legs) and export again. At rest it usually means the collision "
+        "hulls carry more than 64 vertices, which physics engines cut down, so the hull that is "
+        "simulated is smaller than the one in the file: export again with fewer, simpler parts."),
     "did_not_settle": (
         "The body kept rocking or rolling for the whole time limit.",
         "Round or very narrow bases never come to rest. That is expected for balls and wheels; for "
@@ -367,6 +390,7 @@ def summarize_engine(drops: list[dict], engine: dict) -> dict:
         "drops": len(drops),
         "causes": causes,
         "max_penetration_m": max((d["penetration_m"] or 0.0) for d in drops) if drops else None,
+        "max_peak_penetration_m": max((d.get("peak_penetration_m") or 0.0) for d in drops) if drops else None,
         "max_energy_growth": max((d.get("energy_growth") or 0.0) for d in drops) if drops else None,
         "upright_rests": sum(1 for d in drops if d.get("rest_upright")),
     }

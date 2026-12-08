@@ -95,8 +95,8 @@ def load_export(client: httpx.Client, bucket: str, task: str) -> dict | None:
 
 # What a failed drop keeps: which orientation, why, and the numbers that say how
 # far it was from passing (a creeping roll versus a hull through the floor).
-DROP_KEYS = ("orientation", "causes", "penetration_m", "penetration_limit_m", "final_linear_speed_m_s",
-             "final_angular_speed_rad_s")
+DROP_KEYS = ("orientation", "causes", "penetration_m", "penetration_limit_m", "peak_penetration_m",
+             "final_linear_speed_m_s", "final_angular_speed_rad_s")
 
 
 def _row(export: dict, section: dict | None, error: str | None = None) -> dict:
@@ -113,7 +113,8 @@ def _row(export: dict, section: dict | None, error: str | None = None) -> dict:
         "causes": physics.get("causes") or [],
         "engines": {
             name: {k: e.get(k) for k in ("status", "reason", "version", "passed", "drops", "drops_passed",
-                                         "causes", "max_penetration_m", "max_energy_growth", "upright_rests")
+                                         "causes", "max_penetration_m", "max_peak_penetration_m",
+                                         "max_energy_growth", "upright_rests")
                    if k in e}
             for name, e in (physics.get("engines") or {}).items()
         },

@@ -133,6 +133,65 @@ def test_a_small_sink_inside_the_limit_passes(box):
     assert out["passed"], out["causes"]
 
 
+def _dip(trace, depth, start_s, length_s):
+    """Push the body `depth` further into the floor for `length_s` from `start_s`."""
+    pos = trace.pos.copy()
+    during = (trace.t >= start_s) & (trace.t < start_s + length_s)
+    pos[during, 2] -= depth
+    return checks.Trace(trace.t, pos, trace.quat, trace.lin_vel, trace.ang_vel)
+
+
+def test_a_brief_dip_at_impact_that_recovers_is_not_penetration(box):
+    # Measured in Newton on a real export (a dog figure): its lowest point went
+    # 1.36 cm under the floor for a few frames as it toppled onto its side at
+    # 1.6 m/s, then rested 2.2 mm under it. That is contact compliance during
+    # an impact, not a hull through the floor, and v1 failed it on the peak.
+    _, body, _ = box
+    p = checks.place_drops(body, checks.drop_orientations(0))[0]
+    trace = drop_trace(body, p, sink=0.002)
+    out = checks.analyze_drop(body, _dip(trace, 0.012, 0.5, 0.03))
+    assert out["passed"], out["causes"]
+    assert math.isclose(out["penetration_m"], 0.002, abs_tol=1e-6)
+    assert math.isclose(out["peak_penetration_m"], 0.014, abs_tol=1e-6)
+
+
+def test_resting_deeper_than_the_limit_is_penetration_even_without_a_peak(box):
+    _, body, _ = box
+    p = checks.place_drops(body, checks.drop_orientations(0))[0]
+    out = checks.analyze_drop(body, drop_trace(body, p, sink=0.02))
+    assert not out["passed"] and out["causes"] == ["penetrated_floor"]
+    assert math.isclose(out["penetration_m"], 0.02, abs_tol=1e-6)
+
+
+def test_a_part_pushed_far_through_the_floor_fails_even_when_it_comes_back(box):
+    # A quarter of the thinnest side (5 cm for this 20 cm box) under the floor
+    # at any instant is a hull passing through, whatever happens after.
+    _, body, _ = box
+    p = checks.place_drops(body, checks.drop_orientations(0))[0]
+    out = checks.analyze_drop(body, _dip(drop_trace(body, p), 0.06, 0.5, 0.03))
+    assert not out["passed"] and out["causes"] == ["penetrated_floor"]
+    assert out["penetration_m"] < 1e-6
+    assert math.isclose(out["peak_penetration_m"], 0.06, abs_tol=1e-6)
+    assert math.isclose(out["pass_through_limit_m"], 0.05, abs_tol=1e-6)
+
+
+def test_penetration_of_a_body_that_never_settles_is_read_over_the_last_window(box):
+    _, body, _ = box
+    p = checks.place_drops(body, checks.drop_orientations(0))[0]
+    trace = drop_trace(body, p, sink=0.02, rock=0.5)
+    window = trace.t >= trace.t[-1] - checks.THRESHOLDS["rest_window"].value
+    pos = trace.pos.copy()
+    pos[window, 2] += 0.02  # out of the floor only for the final half second
+    out = checks.analyze_drop(body, checks.Trace(trace.t, pos, trace.quat, trace.lin_vel, trace.ang_vel))
+    assert out["causes"] == ["did_not_settle"]
+    assert out["penetration_m"] < 1e-6
+    assert math.isclose(out["peak_penetration_m"], 0.02, abs_tol=1e-6)
+
+
+def test_the_checker_version_names_the_rest_depth_rule():
+    assert checks.CHECKER_VERSION == "threews.sim.check.v2"
+
+
 def test_energy_gained_at_contact_is_an_explosion(box):
     _, body, _ = box
     p = checks.place_drops(body, checks.drop_orientations(0))[0]

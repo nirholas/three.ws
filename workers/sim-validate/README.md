@@ -86,7 +86,8 @@ value, and is written into each `simulation.json`. The short form:
 | time limit | 6 s | landing plus tipping or sliding ends within about 3 s at furniture scale; still moving at 6 s is rocking or rolling |
 | rest window | 0.5 s | speeds must stay low for half a second, so the top of a bounce is not read as rest |
 | rest speed | 0.05 m/s, 0.05 rad/s | under 1 mm or 0.05 degrees per 60 fps frame: no visible motion |
-| floor penetration | 1 cm (10% of the smallest side under 10 cm, never below 2 mm) | solver slop is millimeters; more is a hull passing through the floor |
+| floor penetration at rest | 1 cm (10% of the smallest side under 10 cm, never below 2 mm), read over the final half second | solver slop is millimeters; a body resting deeper is sunk into the floor. Read at rest, not at impact: checker v1 read the deepest instant and failed a figure that dipped 1.4 cm while toppling and rested 2 mm under |
+| pass-through at any instant | a quarter of the smallest side, never below the rest limit | that deep, even for one frame, is a part going through the floor (a hull thinner than one step), whatever the solver does after |
 | energy growth | 10% | a body dropped from rest can only lose energy; a gain means overlapping hulls are being pushed apart |
 | sensor views | 3 of 4 cameras, 64 px minimum | one view may see only the floor past a thin edge; most views missing means the label is lost |
 
