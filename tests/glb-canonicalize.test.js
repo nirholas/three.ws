@@ -1037,6 +1037,106 @@ describe('finger chains across rig conventions', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Auto-Rig Pro (Blender) deform skeleton. Centre bones carry a `.x` suffix
+// (`root.x`, `spine_01.x`, `neck.x`), limbs are `*_stretch.l/.r`, and the
+// fingers keep a `c_` prefix (`c_index1.l`). Found by scripts/audit-rig-coverage.mjs
+// on 2026-12-08: uploaded ARP characters mapped only the hands and feet, so they
+// failed the clip gate and stood in a bind-pose T-pose.
+// ---------------------------------------------------------------------------
+describe('Auto-Rig Pro skeleton', () => {
+	it.each([
+		['root.x',            'Hips'],      // ARP's root.x IS the pelvis: legs and spine both hang off it
+		['spine_01.x',        'Spine'],
+		['spine_02.x',        'Spine1'],
+		['spine_03.x',        'Spine2'],
+		['neck.x',            'Neck'],
+		['head.x',            'Head'],
+		['arm_stretch.l',     'LeftArm'],
+		['arm_stretch.r',     'RightArm'],
+		['forearm_stretch.l', 'LeftForeArm'],
+		['forearm_stretch.r', 'RightForeArm'],
+		['thigh_stretch.l',   'LeftUpLeg'],
+		['thigh_stretch.r',   'RightUpLeg'],
+		['leg_stretch.l',     'LeftLeg'],
+		['leg_stretch.r',     'RightLeg'],
+		['toes_01.l',         'LeftToeBase'],
+		['toes_01.r',         'RightToeBase'],
+		['c_thumb1.l',        'LeftHandThumb1'],
+		['c_thumb3.r',        'RightHandThumb3'],
+		['c_index1.l',        'LeftHandIndex1'],
+		['c_index2.r',        'RightHandIndex2'],
+		['c_middle3.l',       'LeftHandMiddle3'],
+		['c_ring2.r',         'RightHandRing2'],
+		['c_pinky1.l',        'LeftHandPinky1'],
+		['c_pinky3.r',        'RightHandPinky3'],
+	])('maps %s → %s', (input, expected) => {
+		expect(canonicalizeBoneName(input)).toBe(expected);
+	});
+
+	it('leaves twist, metacarpal and helper bones unmapped', () => {
+		// Twist bones share the limb's swing; binding a clip track to one would
+		// rotate the limb twice. The canonical set has no metacarpal for the four
+		// fingers, and the rest are face, tail or chain helpers.
+		for (const name of [
+			'arm_twist.l', 'forearm_twist.r', 'thigh_twist.l', 'leg_twist.r',
+			'c_arm_twist_offset.l', 'c_index1_base.l', 'c_middle1_base.r',
+			'c_ear_01.l', 'c_tail_00.x', 'c_chain_00.l', 'jawbone.x', 'root',
+		]) {
+			expect(canonicalizeBoneName(name), name).toBeNull();
+		}
+	});
+
+	it('splits shoulder.l (ARP clavicle) from arm_stretch.l (upper arm) on a full skeleton', () => {
+		// ARP names the clavicle `shoulder.l`, which a hand-built rig uses for its
+		// upper arm, so both resolve to LeftArm. arm_stretch.l is the real upper
+		// arm; the collision resolver must demote the clavicle to LeftShoulder.
+		const json = {
+			nodes: [
+				{ name: 'root.x', children: [1, 15, 20] },              // 0
+				{ name: 'spine_01.x', children: [2] },                  // 1
+				{ name: 'spine_02.x', children: [3] },                  // 2
+				{ name: 'spine_03.x', children: [4, 6, 11] },           // 3
+				{ name: 'neck.x', children: [5] },                      // 4
+				{ name: 'head.x' },                                     // 5
+				{ name: 'shoulder.l', children: [7] },                  // 6
+				{ name: 'arm_stretch.l', children: [8, 25] },           // 7
+				{ name: 'forearm_stretch.l', children: [9, 26] },       // 8
+				{ name: 'hand.l', children: [10] },                     // 9
+				{ name: 'c_index1.l' },                                 // 10
+				{ name: 'shoulder.r', children: [12] },                 // 11
+				{ name: 'arm_stretch.r', children: [13] },              // 12
+				{ name: 'forearm_stretch.r', children: [14] },          // 13
+				{ name: 'hand.r' },                                     // 14
+				{ name: 'thigh_stretch.l', children: [16, 27] },        // 15
+				{ name: 'leg_stretch.l', children: [17] },              // 16
+				{ name: 'foot.l', children: [18] },                     // 17
+				{ name: 'toes_01.l' },                                  // 18
+				{ name: 'unused' },                                     // 19
+				{ name: 'thigh_stretch.r', children: [21] },            // 20
+				{ name: 'leg_stretch.r', children: [22] },              // 21
+				{ name: 'foot.r', children: [23] },                     // 22
+				{ name: 'toes_01.r' },                                  // 23
+				{ name: 'Body', mesh: 0, skin: 0 },                     // 24
+				{ name: 'arm_twist.l' },                                // 25
+				{ name: 'forearm_twist.l' },                            // 26
+				{ name: 'thigh_twist.l' },                              // 27
+			],
+			skins: [{ joints: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 25, 26, 27] }],
+		};
+		canonicalizeJointNodes(json);
+		const names = json.nodes.map((n) => n.name);
+		expect(names.slice(0, 19)).toEqual([
+			'Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head',
+			'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'LeftHandIndex1',
+			'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand',
+			'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase',
+		]);
+		expect(names.slice(20, 24)).toEqual(['RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase']);
+		expect(names.slice(25)).toEqual(['arm_twist.l', 'forearm_twist.l', 'thigh_twist.l']);
+	});
+});
+
+// ---------------------------------------------------------------------------
 // Anatomical-Latin rigs: the convention the canonicalizer had never seen. Scan
 // pipelines and anatomy kits name every joint for the bone itself. Before these
 // aliases the whole skeleton mapped 3 of 52 joints (pelvis, scapula.L/R) and

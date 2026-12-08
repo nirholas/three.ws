@@ -264,6 +264,17 @@ const EXTRA_ALIASES = (() => {
 		['cervical', 'Neck'], ['cranium', 'Head'], ['skull', 'Head'],
 	]) put(v, c);
 
+	// Auto-Rig Pro (Blender) deform skeleton: centre bones carry a `.x` suffix.
+	// ARP's `root.x` is the pelvis (both legs and the spine hang off it), not the
+	// transform above the skeleton, so it maps to Hips while a bare `root` stays
+	// unmapped. Its limbs are `*_stretch.l/.r` and its fingers `c_<finger>N.l`,
+	// listed in the SIDED table below. Found by scripts/audit-rig-coverage.mjs on
+	// 2026-12-08: uploaded ARP characters mapped only their hands and feet.
+	for (const [v, c] of [
+		['root.x', 'Hips'], ['spine_01.x', 'Spine'], ['spine_02.x', 'Spine1'],
+		['spine_03.x', 'Spine2'], ['neck.x', 'Neck'], ['head.x', 'Head'],
+	]) put(v, c);
+
 	// Side-paired limb bones, given as the LEFT spelling + its canonical; the
 	// right twin is derived by swapping the side token (left→right, leading l→r,
 	// trailing L→R). Covers VRM 1.0 camelCase, Daz/Genesis (`lShldr`, `lThigh`),
@@ -298,6 +309,13 @@ const EXTRA_ALIASES = (() => {
 		['leftAnkle', 'LeftFoot'],
 		['leftElbow', 'LeftForeArm'],
 		['leftWrist', 'LeftHand'],
+		// Auto-Rig Pro limbs. Its clavicle is `shoulder.l`, which the `shoulderL`
+		// entry above maps to LeftArm; resolveArmShoulderCollisions demotes it to
+		// LeftShoulder because `arm_stretch` is spelled like an upper arm. The
+		// `*_twist` bones and the `c_<finger>1_base` metacarpals stay unmapped.
+		['arm_stretch.L', 'LeftArm'], ['forearm_stretch.L', 'LeftForeArm'],
+		['thigh_stretch.L', 'LeftUpLeg'], ['leg_stretch.L', 'LeftLeg'],
+		['toes_01.L', 'LeftToeBase'],
 		['leftCollar', 'LeftShoulder'], ['leftClavicle', 'LeftShoulder'],
 		['leftToe', 'LeftToeBase'],
 		// Second Life / OpenSim limb chain: `m`-prefixed with a trailing side word
@@ -405,6 +423,8 @@ const EXTRA_ALIASES = (() => {
 		for (let n = 1; n <= 3; n++) {
 			SIDED.push([`${vf}${n}L`, `LeftHand${cf}${n}`]);
 			SIDED.push([`${vf}Finger${n}L`, `LeftHand${cf}${n}`]);
+			// Auto-Rig Pro keeps its finger deform bones behind a `c_` prefix.
+			SIDED.push([`c_${vf}${n}.L`, `LeftHand${cf}${n}`]);
 		}
 		SIDED.push([`${vf}L`, `LeftHand${cf}1`]);
 		SIDED.push([`${vf}FingerL`, `LeftHand${cf}1`]);
@@ -530,7 +550,8 @@ function _lookupBone(name) {
 // A joint spelled like the shoulder blade / collar bone rather than the limb.
 const CLAVICLE_SPELLING = /shoulder|clavicle|collar|scapula/i;
 // A joint spelled like the upper arm itself.
-const UPPER_ARM_SPELLING = /upper.?arm|humerus/i;
+// Auto-Rig Pro's `arm_stretch.l` is its upper arm (its clavicle is `shoulder.l`).
+const UPPER_ARM_SPELLING = /upper.?arm|humerus|arm.?stretch/i;
 // Clavicle-only spellings: `shoulder` is deliberately absent, because SMPL-style
 // rigs use it FOR the upper arm (`left_shoulder`) and name the clavicle
 // `left_collar`. Used by the mirror-image pass.
