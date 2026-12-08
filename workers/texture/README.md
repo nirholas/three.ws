@@ -38,10 +38,14 @@ other half of "the surface reads as real" this campaign targets.
 
 ## Status: built, not currently deployed
 
-Production moved to project `three-ws` on 2026-12-05 and the texture worker
-was not brought over. On 2026-12-07 `GET https://three.ws/api/studio/retexture-region?health=1`
-answered `{"available":false,"message":"Magic Brush is not available on this
-deployment right now: the texture worker is not running."}`. Every caller takes
+Production moved to project `three-ws` on 2026-12-05 and back to
+`aerial-vehicle-466722-p5` on 2026-12-07, and the texture worker was never
+deployed in either. On 2026-12-08 (production at 0759dcbb3)
+`GET https://three.ws/api/studio/retexture-region?health=1` still answered
+`{"available":false,"message":"Magic Brush is not available on this
+deployment right now: the texture worker is not running."}`, `/api/forge?catalog=1`
+reported `tools.texture.available: false`, and `/api/forge?health=1` listed the
+Retexture worker as unconfigured. Every caller takes
 its designed missing-lane path: the editor shows Magic Brush as unavailable with
 a Check again button instead of the paint controls, the HTTP gateway answers
 `501 region_retex_unconfigured` to a submit, and the MCP tools raise a JSON-RPC
@@ -52,14 +56,21 @@ either (checked 2026-08-11 and 2026-09-04).
 **Step 1 of "Bringing it up" is already done.** The checkpoints were staged on
 2026-09-04: `gs://three-ws-model-weights/sdxl-texture` holds 15.7 GiB across
 the four repos below, so a deploy no longer has to download SDXL inside the
-first request. Only the two `gcloud` commands (build/deploy, then point the site
-at the service) remain, and both need owner approval per the deploy gate in
-CLAUDE.md. Re-check the staged tree with `gsutil du -s
+first request. Only the build/deploy and pointing the site at the service
+remain, and both need owner approval per the deploy gate in CLAUDE.md. One
+command does both (build and deploy with a floor of 0, then `GCP_TEXTURE_URL`
+on `three-ws-api` with `--update-env-vars`):
+
+```bash
+PROJECT_ID=aerial-vehicle-466722-p5 SERVICES="texture" WIRE_SITE=1 workers/deploy/deploy-editing.sh
+```
+
+Re-check the staged tree with `gsutil du -s
 gs://three-ws-model-weights/sdxl-texture`; re-check the service with:
 
 ```bash
-gcloud run services list --project three-ws --region us-central1 | grep texture
-gcloud run services describe three-ws-api --project three-ws --region us-central1 \
+gcloud run services list --project aerial-vehicle-466722-p5 --region us-central1 | grep texture
+gcloud run services describe three-ws-api --project aerial-vehicle-466722-p5 --region us-central1 \
   --format='value(spec.template.spec.containers[0].env)' | tr ',' '\n' | grep TEXTURE
 ```
 
