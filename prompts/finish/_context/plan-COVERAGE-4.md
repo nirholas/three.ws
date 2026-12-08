@@ -16,7 +16,7 @@ Rows `docs/ops/image-selfie-3d-review-2026-10-09.md` to `docs/x-partner-series.m
 | `docs/ops/payment-outcomes.md` | no-open-work | reference |
 | `docs/ops/play-store-developer-page.md` | owner-only | Play Console steps |
 | `docs/ops/production-log-triage.md` | no-open-work | runbook; used as context for rpc and alerts orders |
-| `docs/ops/production-sweep-2026-09-15.md` | order | [262](../../incomplete/262-plan-i18n-restore-language-picker-manifest.md). only surviving finding is the i18n backlog; rest re-measured and resolved |
+| `docs/ops/production-sweep-2026-09-15.md` | order | [262](../../awaiting-owner/262-plan-i18n-restore-language-picker-manifest.md). only surviving finding is the i18n backlog; rest re-measured and resolved |
 | `docs/ops/pump-upstream-watch.md` | no-open-work | reference |
 | `docs/ops/README.md` | no-open-work | index |
 | `docs/ops/redis.md` | no-open-work | reference |
@@ -25,11 +25,11 @@ Rows `docs/ops/image-selfie-3d-review-2026-10-09.md` to `docs/x-partner-series.m
 | `docs/ops/search-indexing.md` | owner-only | Search Console and indexing submissions |
 | `docs/ops/security-exceptions.md` | no-open-work | reference |
 | `docs/ops/seo-keyword-plan.md` | not-a-plan | keyword strategy content |
-| `docs/ops/site-health-audit-2026-09-15.md` | order | [262](../../incomplete/262-plan-i18n-restore-language-picker-manifest.md). i18n lint backlog; other findings covered by site-console-resweep-and-fix |
+| `docs/ops/site-health-audit-2026-09-15.md` | order | [262](../../awaiting-owner/262-plan-i18n-restore-language-picker-manifest.md). i18n lint backlog; other findings covered by site-console-resweep-and-fix |
 | `docs/ops/sniper-fleet-review-2026-10-01.md` | order | [980](../980-plan-sniper-moonbag-manager-and-latency-telemetry.md). plan items 9 and 11 unbuilt; 8 and 12 are on-chain owner actions |
 | `docs/ops/solana-rpc-lanes.md` | order | [268](../268-plan-solana-rpc-call-volume-budget-and-read-cache.md). live rpc_lanes degraded |
 | `docs/ops/stranded-wallets.md` | order | [972](../../awaiting-owner/972-plan-wallet-key-dedicated-reseal-rotation.md). shared key finding and rotation tooling |
-| `docs/ops/swarm-100-audit.md` | order | [262](../../incomplete/262-plan-i18n-restore-language-picker-manifest.md). only open finding is i18n coverage |
+| `docs/ops/swarm-100-audit.md` | order | [262](../../awaiting-owner/262-plan-i18n-restore-language-picker-manifest.md). only open finding is i18n coverage |
 | `docs/ops/trading-bot-report.md` | no-open-work | report |
 | `docs/ops/wallet-key-migration.md` | order | [972](../../awaiting-owner/972-plan-wallet-key-dedicated-reseal-rotation.md). duplicate key values not fixed |
 | `docs/ops/wallet-rescue.md` | owner-only | moves real funds, owner action |

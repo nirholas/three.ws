@@ -1,5 +1,24 @@
 # Restore the 85-language picker by closing the missing keys, draining the lint backlog and republishing the locale manifest
 
+**Status (2026-12-08, attempt 1 of 2):** Retired to awaiting-owner, row 98 of `production-100-OWNER-ACTIONS.md`. Step 0 measured:
+- `en.json`: 26,238 leaf keys in 713 top-level sections.
+- Live manifest: 84 locales.
+- Behind: ar, de, es, fa, fil, fr, hi, id, it, ja, ko, ms, nl, pl, pt-BR, ru, th, tr, uk, vi, zh-CN and zh-TW about 490 keys each; 61 locales 505 to 526; `am` 1,210.
+- Lint: 32,719 problems, of which 31,556 are missing keys and 839 blank values.
+- `gcloud`: `invalid_rapt`.
+
+Done:
+- The echo gate stopped rejecting identifiers and values that are correctly English everywhere, with the reasons kept in `data/i18n-verbatim-keys.json` (3e02bd2b53).
+- The 22 languages were refilled on the `threews` lane, passed repair, and lint clean except 7 to 18 blank keys each (5ed68c58ff). Coin-gated keys were held in `.git/work-orders/held/262-plan-i18n-restore-language-picker-manifest.patch`.
+- Browser check at `npx vite --port 4262`: the switcher on /, /irl, /pricing and /workbench lists every manifest locale; `ar` renders `dir=rtl`; `ja` and `es` apply. There are no raw keys, a later key falls back to English, and the console shows no i18n errors.
+- That check found the header clipping in Spanish, German and Russian, fixed test-first (1a4f2aa0db, 7346af7a18).
+- Docs and changelog (00f13d2a99).
+
+Remains:
+- The owner's `gcloud auth login`.
+- About 31,000 keys for 62 locales on the direct NVIDIA keys. An agent can then repair, prune, regenerate the manifest and close this order.
+- The push and deploy.
+
 **Status (2026-11-15):** Not complete, owner-gated on paid translation capacity. Re-measured: en.json 25641 leaf keys; 58051 locale keys missing in total. The manifest (threshold `manifestThreshold: 0.99` in `.i18nrc.json`) now lists 38 locales after the 2026-11-13 batches (2cc51a519, ba7e56f0d). 33 of those are 4 keys behind; kn 115, ne 144, sk 193, sw 193; held back: am 474, pl 618, no 824, el 1023, mr 1079, and 38 locales at 1268 (none translated since the original seed). Every backend probed live and dead: Vertex generateContent 403 "pay your outstanding balance" (projects/93741856042); OpenRouter (the only non-Vertex key on the live service) 402, 38.40 used of 38 credits; threews proxy (`--provider=threews` with the QA session plus owned agent d1fcafd8) 502 upstream 403 on a real 4-key `es` run; there is no OpenAI, Anthropic, Groq or Gemini key in .env or on the service. Owner: pay the GCP balance (or top up OpenRouter), then run `GOOGLE_CLOUD_PROJECT=aerial-vehicle-466722-p5 npm run i18n:extract && GOOGLE_CLOUD_PROJECT=aerial-vehicle-466722-p5 npm run i18n:translate -- --locales=<shard>` until the dry-run reports 0 keys (tasks 2-8 remain; `scripts/check-i18n-parity.mjs` already exists for task 5).
 
 **Status (2026-11-13):** Not complete, owner-gated on GCP billing. Re-measured: en.json 25634 leaf keys; 8 locales complete and listed in the manifest (en, es, zh-CN, ja, ko, fr, de, pt-BR; pt-BR landed via 1e8b85ae2), 77 locales 624-1114 keys behind. Every translation backend probed live and dead: Vertex 403 unpaid balance (projects/93741856042); prod `google-api-key` secret "API key not valid"; OpenRouter 402 no credits; OpenAI `billing_not_active`; threews proxy 502 upstream 403; Groq free tier exhausted (qwen3.8-27b 1000 RPD used, gpt-oss-120b 200k TPD used, and ~10M tokens of work could never fit it anyway). Also found: en.json `connect.every_client_you_connect_appears_under_dashb` is stale and truncated against pages/connect.html (pt-BR lint shows 1 markup drift from it); `npm run i18n:extract` will refresh it in the post-billing run. Owner: pay the outstanding GCP balance, then any session runs `GOOGLE_CLOUD_PROJECT=aerial-vehicle-466722-p5 npm run i18n:extract && GOOGLE_CLOUD_PROJECT=aerial-vehicle-466722-p5 npm run i18n:translate` in `--locales=` shards (tasks 2-8 remain).
@@ -10,7 +29,7 @@
 
 **Status (2026-11-04):** Not complete. Step 0 re-measured: en.json has 25187 leaf keys; 84 of 85 locale files are 640-666 keys behind (es 50, af/am/ar/as 611-619), so the manifest still lists only `en`. Task 1 (threshold-aware `buildManifest` and `tests/i18n-manifest-publish.test.js`) already shipped in 91282baf6. Remaining: tasks 2-8 (translate ~56k keys, repair, lint to 0, parity check, manifest, browser check, docs and changelog). Blocked this session because the shared `node_modules` is broken (`scripts/i18n-translate.mjs` fails with `Cannot find package 'dotenv'`), so no translate, lint or vitest could run; Vertex billing (OWNER-ACTIONS row 20) must also be probed once deps exist, with fallback to `--provider=gemini`. Owner: the next session with a healthy `node_modules` (run Step 0 onward); no owner decision needed.
 
-**How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository (`/home/user/three.ws`) and send it. Nothing else is needed: everything this order depends on is in this file, including a verbatim copy of the planning docs it came from. It is safe to run on its own, in any order, and at the same time as any other work order. Its path in the repo is `prompts/incomplete/262-plan-i18n-restore-language-picker-manifest.md`.
+**How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository (`/home/user/three.ws`) and send it. Nothing else is needed: everything this order depends on is in this file, including a verbatim copy of the planning docs it came from. It is safe to run on its own, in any order, and at the same time as any other work order. Its path in the repo is `prompts/awaiting-owner/262-plan-i18n-restore-language-picker-manifest.md`.
 
 **Priority:** P1, unshipped fix or half-built user-visible feature (score 78 of 100 inside the tier). **Area:** i18n. **Written:** 2026-11-03, from a review of the planning corpus that read the source docs listed at the bottom and checked them against the code. Status claims rot, which is why Step 0 re-measures before you build anything.
 
@@ -122,7 +141,7 @@ Every line must be verified with the actual command output or browser observatio
 
 1. Verify every Definition of done line with real output in front of you.
 2. Commit with explicit paths and a message that describes the diff: `type(scope): what changed and why a reader would care`. Split unrelated changes into separate commits. If the diff references a crypto project other than $THREE, stop and ask the owner before that commit (CLAUDE.md commit gate).
-3. If every Definition of done line passes, delete this work order in your final commit (`git rm prompts/incomplete/262-plan-i18n-restore-language-picker-manifest.md`) and append one dated line to `prompts/finish/_context/plan-PROGRESS.md` (create it if missing): the date, `262-plan-i18n-restore-language-picker-manifest.md`, the commit SHAs, and one sentence on what shipped.
+3. If every Definition of done line passes, delete this work order in your final commit (`git rm prompts/awaiting-owner/262-plan-i18n-restore-language-picker-manifest.md`) and append one dated line to `prompts/finish/_context/plan-PROGRESS.md` (create it if missing): the date, `262-plan-i18n-restore-language-picker-manifest.md`, the commit SHAs, and one sentence on what shipped.
 4. If the last step belongs to the owner or an outside party, finish everything else, keep this file, add a dated "Status" paragraph directly under its title saying exactly what remains and who owns it, and append the same to `prompts/finish/_context/plan-PROGRESS.md`.
 5. Never push or deploy unless the owner's message that started this session explicitly told you to. Leave the ship as one command (`git push threews main`, then `npm run deploy:gcp:full` per `.claude/skills/deploy-runbook/SKILL.md`) and name it in the report.
 

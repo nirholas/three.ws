@@ -108,6 +108,7 @@ Each row is a pointer: what the owner does, and where the full record lives. The
 | 95 | **Ship the Forge keyboard and screen reader fixes** 2026-12-08, order 161. [record](production-100-OWNER-ACTIONS-HISTORY-5.md#row-95). | push, deploy | Forge and /forged usable by keyboard and screen reader | [161](../../awaiting-owner/161-forge-hardening-61-accessibility.md) |
 | 96 | **Build the 360 workers, ship the Insta360 campaign** 2026-12-08, order 347. [record](production-100-OWNER-ACTIONS-HISTORY-5.md#row-96). | login, builds, push, deploy, stores | Live 360 lanes | [347](../../awaiting-owner/347-insta360-17-integration-and-ship.md) |
 | 97 | **Restore the Forge editing-worker URLs, ship the tool gating** 2026-12-08, order 183. [record](production-100-OWNER-ACTIONS-HISTORY-5.md#row-97). | login, config command, push, deploy, cost decision | Forge editing tools that run instead of failing after the click | [183](../../awaiting-owner/183-forge-hardening-83-worker-fleet-truth.md) |
+| 98 | **Fill 62 languages** 2026-12-08. [record](production-100-OWNER-ACTIONS-HISTORY-5.md#row-98). | login, deploy | i18n | [262](../../awaiting-owner/262-plan-i18n-restore-language-picker-manifest.md) |
 
 The notes that used to follow these rows (2026-09-01 and 2026-09-02) are in [production-100-OWNER-ACTIONS-HISTORY-1.md](production-100-OWNER-ACTIONS-HISTORY-1.md#sweep-notes).
 

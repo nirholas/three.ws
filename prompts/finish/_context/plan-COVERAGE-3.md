@@ -309,7 +309,7 @@ Rows `docs/agent-system.md` to `docs/ops/ibm-hosted-page-audit.md` of the per-fi
 | `docs/huggingface-3d-ai-agent-platform.md` | not-a-plan | published article |
 | `docs/huggingface-agent-feedback-loop.md` | not-a-plan | published article |
 | `docs/huggingface.md` | no-open-work | integration reference |
-| `docs/i18n.md` | order | [262](../../incomplete/262-plan-i18n-restore-language-picker-manifest.md). manifest lists only English; 623 keys missing in all locales |
+| `docs/i18n.md` | order | [262](../../awaiting-owner/262-plan-i18n-restore-language-picker-manifest.md). manifest lists only English; 623 keys missing in all locales |
 | `docs/ibm-community-any-skeleton-animation-post.md` | not-a-plan | published community post |
 | `docs/ibm-community-any-skeleton-animation-thread.md` | not-a-plan | social thread |
 | `docs/ibm-community-article.md` | not-a-plan | published article |

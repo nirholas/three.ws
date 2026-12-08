@@ -39,7 +39,7 @@ On 2026-11-03 every tracked markdown file in this repository (2969 of them) was 
 | 259 | [Expose self-custody signing, session keys, key export and balance history as routes, tools and wallet UI](../../awaiting-owner/259-plan-wallet-self-custody-routes-export-history.md) | wallet | 84 |
 | 260 | [Close the 2026-10-25 security audit (32 unvalidated findings) and sweep the seven surfaces it never reached](../260-plan-security-close-oct25-audit-and-sweep-gaps.md) | security | 82 |
 | 261 | [Give the learning loop its owner surface: /settings/memory, memory and user-model routes, learned-skill review](../261-plan-agent-memory-settings-page-and-api.md) | agent | 78 |
-| 262 | [Restore the 85-language picker by closing the missing keys, draining the lint backlog and republishing the locale manifest](../../incomplete/262-plan-i18n-restore-language-picker-manifest.md) | i18n | 78 |
+| 262 | [Restore the 85-language picker by closing the missing keys, draining the lint backlog and republishing the locale manifest](../../awaiting-owner/262-plan-i18n-restore-language-picker-manifest.md) | i18n | 78 |
 | 263 | [Redeploy the stale GPU worker images that carry already-shipped fixes, and add a drift check so a worker fix cannot sit unbuilt again](../../awaiting-owner/947-plan-ops-gpu-worker-images-redeploy-and-drift-check.md) | ops | 78 |
 | 264 | [Deleted accounts are permanently purged after 30 days, as the privacy policy promises](../264-plan-auth-purge-deleted-accounts-after-30-days.md) | auth | 74 |
 | 265 | [Proof of custody anchors on Solana again: 522 epochs, zero anchored, public integrity page down](../265-plan-custody-proof-anchor-restore.md) | custody | 74 |
