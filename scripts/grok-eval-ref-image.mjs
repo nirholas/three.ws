@@ -26,7 +26,8 @@
 // docs/evals/img/. Raw images and renders are cached in .cache/ (gitignored).
 //
 //   npm run grok:eval-ref-image -- --prod-env                       baseline, all 40
-//   npm run grok:eval-ref-image -- --prod-env --providers xai       add the xAI column
+//   GROK_API_KEY="$(cat <key file>)" npm run grok:eval-ref-image -- --prod-env --providers xai
+//                                                                   add the xAI column
 //   npm run grok:eval-ref-image -- --prod-env --only props-01,hard-05 --force
 //   npm run grok:eval-ref-image -- --report-only                    rebuild the doc
 //
@@ -45,10 +46,12 @@
 // --no-judge      skip the pairwise judge
 // --report-only   do not generate anything, rebuild the report from results
 // --render-base   origin serving /api/render/glb (default https://three.ws)
-// --prod-env      read the image, storage, TRELLIS, vision and xAI env from the
+// --prod-env      read the image, storage, TRELLIS and vision env from the
 //                 three-ws-api Cloud Run service into this process only. The
 //                 database and Redis are deliberately not loaded, so the eval
-//                 never writes production usage rows or cooldown keys.
+//                 never writes production usage rows or cooldown keys. An xAI
+//                 key already in this process's environment is kept, and the
+//                 service's copy is then never read.
 //
 // Exit codes: 0 ok; 1 a stage failed for every row; 2 usage or setup error.
 
@@ -74,6 +77,24 @@ const PROVIDER_LABEL = { baseline: 'Production lane (baseline)', xai: 'Grok Imag
 // DATABASE_URL, REDIS_* and KV_* are left out on purpose.
 const ENV_WANTED =
 	/^(NVIDIA_|NIM_|HF_TOKEN$|S3_|R2_|STORAGE_|APP_ORIGIN$|PUBLIC_APP_ORIGIN$|GOOGLE_CLOUD_|GCP_RECONSTRUCTION_KEY$|GCP_REMBG_URL$|GCP_SERVICE_ACCOUNT_JSON$|MODEL_TRELLIS_URL$|VERTEX_|TEXT_TO_IMAGE_|REPLICATE_|GROK_API_KEY$|XAI_|OPENROUTER_|CLOUDFLARE_ACCOUNT_ID$|CLOUDFLARE_AI_|OPENAI_API_KEY$|FORGE_REFERENCE_)/;
+
+// The xAI key is passed to one command from a local file by the operator, so a
+// key already in the shell wins over anything the service carries, and the
+// service's copy is then never read (`keep` in loadCloudRunEnv).
+const XAI_KEY_ENVS = ['GROK_API_KEY', 'XAI_API_KEY'];
+
+export function loadProdEnv() {
+	return loadCloudRunEnv({ wanted: ENV_WANTED, required: ['MODEL_TRELLIS_URL', 'GCP_RECONSTRUCTION_KEY'], keep: XAI_KEY_ENVS });
+}
+
+export const XAI_KEY_MISSING =
+	"the xai column needs GROK_API_KEY (or XAI_API_KEY) in this process's environment; pass it to this one command, for example GROK_API_KEY=\"$(cat <key file>)\" npm run grok:eval-ref-image -- --prod-env --providers xai";
+
+export const REPRODUCE_LINES = [
+	'npm run grok:eval-ref-image -- --prod-env                    # baseline column, resumable',
+	'GROK_API_KEY="$(cat <key file>)" npm run grok:eval-ref-image -- --prod-env --providers xai    # Grok Imagine column + blind judge; the key lives in this process only',
+	'npm run grok:eval-ref-image -- --report-only                 # rebuild this page from the results file',
+];
 
 const TRELLIS_POLL_MS = 5_000;
 const TRELLIS_TIMEOUT_MS = 10 * 60_000;
@@ -690,8 +711,17 @@ function decide(prompts, results) {
 	return out;
 }
 
-async function writeSideBySides(prompts, results) {
-	mkdirSync(IMG_DIR, { recursive: true });
+// The tiles come from raw images in .cache/ (gitignored), so a checkout without
+// that cache cannot rebuild them. Each written image's captions are recorded in
+// a manifest beside it, and a prompt whose cache is gone keeps its committed
+// image and those captions instead of dropping out of the report.
+const SIDE_BY_SIDE_MANIFEST = 'ref-image-side-by-side.json';
+
+export async function writeSideBySides(prompts, results, { root = ROOT, imgDir = IMG_DIR, reportDir = dirname(REPORT_FILE) } = {}) {
+	mkdirSync(imgDir, { recursive: true });
+	const manifestFile = join(imgDir, SIDE_BY_SIDE_MANIFEST);
+	const committed = existsSync(manifestFile) ? JSON.parse(readFileSync(manifestFile, 'utf8')) : {};
+	const manifest = {};
 	const both = (id) => results.rows[`baseline:${id}`]?.reference?.ok && results.rows[`xai:${id}`]?.reference?.ok;
 	const cats = [...new Set(prompts.map((p) => p.category))];
 	const picks = [];
@@ -713,11 +743,19 @@ async function writeSideBySides(prompts, results) {
 			const row = results.rows[`${provider}:${p.id}`];
 			if (!row?.reference?.ok) continue;
 			for (const [kind, path] of [['reference', row.reference.path], ['render', row.render?.ok ? row.render.path : null]]) {
-				if (!path || !existsSync(join(ROOT, path))) continue;
+				if (!path || !existsSync(join(root, path))) continue;
 				cells.push({ label: `${provider === 'xai' ? 'Grok Imagine' : 'Baseline'} ${kind}`, path });
 			}
 		}
-		if (!cells.length) continue;
+		const file = join(imgDir, `ref-image-${p.id}.jpg`);
+		const entry = { id: p.id, category: p.category, prompt: p.prompt, file: relative(reportDir, file) };
+		if (!cells.length) {
+			if (Array.isArray(committed[p.id]) && existsSync(file)) {
+				manifest[p.id] = committed[p.id];
+				written.push({ ...entry, cells: committed[p.id] });
+			}
+			continue;
+		}
 		const width = cells.length * T;
 		const svg = Buffer.from(
 			`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${LABEL_H}"><rect width="100%" height="100%" fill="#111"/>${cells
@@ -726,18 +764,19 @@ async function writeSideBySides(prompts, results) {
 		);
 		const tiles = await Promise.all(
 			cells.map(async (c, i) => ({
-				input: await sharp(join(ROOT, c.path)).flatten({ background: '#ffffff' }).resize(T, T, { fit: 'contain', background: '#ffffff' }).png().toBuffer(),
+				input: await sharp(join(root, c.path)).flatten({ background: '#ffffff' }).resize(T, T, { fit: 'contain', background: '#ffffff' }).png().toBuffer(),
 				left: i * T,
 				top: LABEL_H,
 			})),
 		);
-		const file = join(IMG_DIR, `ref-image-${p.id}.jpg`);
 		await sharp({ create: { width, height: T + LABEL_H, channels: 3, background: '#ffffff' } })
 			.composite([{ input: svg, left: 0, top: 0 }, ...tiles])
 			.jpeg({ quality: 82 })
 			.toFile(file);
-		written.push({ id: p.id, category: p.category, prompt: p.prompt, file: relative(dirname(REPORT_FILE), file), cells: cells.map((c) => c.label) });
+		manifest[p.id] = cells.map((c) => c.label);
+		written.push({ ...entry, cells: manifest[p.id] });
 	}
+	writeFileSync(manifestFile, `${JSON.stringify(manifest, null, '\t')}\n`);
 	return written;
 }
 
@@ -762,7 +801,7 @@ async function writeReport(prompts, results) {
 	L.push('');
 	if (!summaries.xai) {
 		L.push(
-			`**The production default is unchanged.** Only the baseline column exists: ${summaries.baseline?.n ?? 0} of ${prompts.length} prompts were run on the lane production serves today, and the Grok Imagine column has not been generated because no xAI API key is configured on this deployment yet. \`FORGE_REF_IMAGE_PROVIDER\` stays unset (the Vertex lane, then the text-to-image ladder). Once the key is set, one command adds the xAI column and the pairwise judgments, and this section is recomputed from them.`,
+			`**The production default is unchanged.** Only the baseline column exists: ${summaries.baseline?.n ?? 0} of ${prompts.length} prompts were run on the lane production serves today, and the Grok Imagine column has not been generated yet. \`FORGE_REF_IMAGE_PROVIDER\` stays unset (the Vertex lane, then the text-to-image ladder). One command under Reproduce, with an xAI key in that process's environment only, adds the xAI column and the pairwise judgments, and this section is recomputed from them.`,
 		);
 	} else {
 		const winners = decisions.filter((d) => d.wins).map((d) => d.cat);
@@ -855,9 +894,7 @@ async function writeReport(prompts, results) {
 	L.push('## Reproduce');
 	L.push('');
 	L.push('```bash');
-	L.push('npm run grok:eval-ref-image -- --prod-env                    # baseline column, resumable');
-	L.push('npm run grok:eval-ref-image -- --prod-env --providers xai    # Grok Imagine column + blind judge (needs GROK_API_KEY on Cloud Run)');
-	L.push('npm run grok:eval-ref-image -- --report-only                 # rebuild this page from the results file');
+	L.push(...REPRODUCE_LINES);
 	L.push('```');
 	L.push('');
 	mkdirSync(dirname(REPORT_FILE), { recursive: true });
@@ -880,13 +917,13 @@ async function main() {
 	}
 
 	if (opts.prodEnv) {
-		const n = loadCloudRunEnv({ wanted: ENV_WANTED, required: ['MODEL_TRELLIS_URL', 'GCP_RECONSTRUCTION_KEY'] });
+		const n = loadProdEnv();
 		console.log(`loaded ${n} env vars from Cloud Run (no database, no Redis)`);
 	}
 	for (const k of ['DATABASE_URL', 'REDIS_URL', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_URL', 'KV_REST_API_TOKEN']) delete process.env[k];
 	if (!process.env.MODEL_TRELLIS_URL || !process.env.GCP_RECONSTRUCTION_KEY) usage('MODEL_TRELLIS_URL and GCP_RECONSTRUCTION_KEY are unset; pass --prod-env');
 	if (opts.providers.includes('xai') && !process.env.GROK_API_KEY && !process.env.XAI_API_KEY) {
-		usage('the xai column needs GROK_API_KEY (or XAI_API_KEY) on the Cloud Run service; run `npm run setup:xai-key` first');
+		usage(XAI_KEY_MISSING);
 	}
 
 	const [ref, gcp, tiers, vision, chat] = await Promise.all([

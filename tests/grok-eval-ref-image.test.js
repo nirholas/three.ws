@@ -1,10 +1,14 @@
 // Unit tests for the pure pieces of scripts/grok-eval-ref-image.mjs: the
 // reference-image analyzer (fed real PNGs rendered with sharp), the objective
-// score, and the concurrency gate that serializes the image step.
+// score, the concurrency gate that serializes the image step, and the
+// side-by-side images the report embeds.
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import sharp from 'sharp';
-import { analyzeReferenceImage, objectiveScore, createGate } from '../scripts/grok-eval-ref-image.mjs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { analyzeReferenceImage, objectiveScore, createGate, writeSideBySides } from '../scripts/grok-eval-ref-image.mjs';
 
 async function png(svgBody, size = 512) {
 	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><rect width="100%" height="100%" fill="#ffffff"/>${svgBody}</svg>`;
@@ -107,5 +111,48 @@ describe('createGate', () => {
 		const gate = createGate(1);
 		await expect(gate(async () => { throw new Error('boom'); })).rejects.toThrow('boom');
 		await expect(gate(async () => 'next')).resolves.toBe('next');
+	});
+});
+
+// The side-by-side tiles are composited from raw images in .cache/, which is
+// gitignored. A --report-only rebuild on a checkout without that cache must keep
+// the images already committed under docs/evals/img/ instead of dropping them.
+describe('writeSideBySides', () => {
+	let root;
+	const prompts = [{ id: 'props-01', category: 'props', prompt: 'a brass telescope' }];
+	const row = {
+		reference: { ok: true, path: '.cache/grok-eval-ref-image/baseline/props-01.ref.png' },
+		render: { ok: true, path: '.cache/grok-eval-ref-image/baseline/props-01.render.png' },
+	};
+	const results = { rows: { 'baseline:props-01': row }, judgments: {}, runs: [] };
+	const dirs = () => ({ root, imgDir: join(root, 'docs/evals/img'), reportDir: join(root, 'docs/evals') });
+
+	beforeEach(() => {
+		root = mkdtempSync(join(tmpdir(), 'ref-image-sbs-'));
+	});
+	afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+	it('composites the cached images and records what each tile shows', async () => {
+		mkdirSync(join(root, '.cache/grok-eval-ref-image/baseline'), { recursive: true });
+		for (const p of [row.reference.path, row.render.path]) writeFileSync(join(root, p), await png('<circle cx="256" cy="256" r="150" fill="#b03020"/>'));
+		const out = await writeSideBySides(prompts, results, dirs());
+		expect(out).toEqual([{ id: 'props-01', category: 'props', prompt: 'a brass telescope', file: 'img/ref-image-props-01.jpg', cells: ['Baseline reference', 'Baseline render'] }]);
+		expect(existsSync(join(root, 'docs/evals/img/ref-image-props-01.jpg'))).toBe(true);
+		const manifest = JSON.parse(readFileSync(join(root, 'docs/evals/img/ref-image-side-by-side.json'), 'utf8'));
+		expect(manifest['props-01']).toEqual(['Baseline reference', 'Baseline render']);
+	});
+
+	it('keeps a committed image, with its recorded captions, when the cache is gone', async () => {
+		mkdirSync(join(root, 'docs/evals/img'), { recursive: true });
+		writeFileSync(join(root, 'docs/evals/img/ref-image-props-01.jpg'), await sharp({ create: { width: 8, height: 8, channels: 3, background: '#fff' } }).jpeg().toBuffer());
+		writeFileSync(join(root, 'docs/evals/img/ref-image-side-by-side.json'), JSON.stringify({ 'props-01': ['Baseline reference', 'Baseline render'] }));
+		const out = await writeSideBySides(prompts, results, dirs());
+		expect(out).toEqual([{ id: 'props-01', category: 'props', prompt: 'a brass telescope', file: 'img/ref-image-props-01.jpg', cells: ['Baseline reference', 'Baseline render'] }]);
+	});
+
+	it('skips a prompt with neither a cache nor a captioned committed image', async () => {
+		mkdirSync(join(root, 'docs/evals/img'), { recursive: true });
+		writeFileSync(join(root, 'docs/evals/img/ref-image-props-01.jpg'), await sharp({ create: { width: 8, height: 8, channels: 3, background: '#fff' } }).jpeg().toBuffer());
+		expect(await writeSideBySides(prompts, results, dirs())).toEqual([]);
 	});
 });
