@@ -136,7 +136,7 @@ Each agent stops at the CLAUDE.md gates and reports. These are yours:
 | [176](../176-forge-hardening-76-documentation-truth.md) | quality: Forge documentation | Make every Forge document say what the product does today | 0 |
 | [178](../../incomplete/178-forge-hardening-78-concurrency-and-queue-honesty.md) | operations: many users at once | Make Forge behave well when many people generate at the same moment | 0 |
 | [179](../../incomplete/179-forge-hardening-79-prompt-help-and-enhancement.md) | the prompt box: suggestions and "enhance" | Make the prompt helpers produce better models, and work when the LLM is down | 0 |
-| [183](../../incomplete/183-forge-hardening-83-worker-fleet-truth.md) | operations: every GPU worker Forge can reach | Make sure every worker Forge offers is real and reachable, and that Forge offers nothing else | 0 |
+| [183](../../awaiting-owner/183-forge-hardening-83-worker-fleet-truth.md) | operations: every GPU worker Forge can reach | Make sure every worker Forge offers is real and reachable, and that Forge offers nothing else | 0 |
 | [186](../../incomplete/186-forge-hardening-86-duplicate-submits-and-retries.md) | reliability: the same request sent twice | Make a repeated request return the first job, never a second generation | 0 |
 
 ### P2: secondary surfaces and polish (12)

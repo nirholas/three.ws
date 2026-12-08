@@ -1,6 +1,8 @@
 # Forge hardening 83: Make sure every worker Forge offers is real and reachable, and that Forge offers nothing else
 
-**How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository and send it. Nothing else is needed. This order depends on no other order: every fact, command and rule it needs is in this file. It is safe to run on its own, in any order, and at the same time as every other `forge-hardening` order. Its path in the repo is `prompts/incomplete/183-forge-hardening-83-worker-fleet-truth.md`.
+**Status (2026-12-08):** agent work done and committed; only owner steps remain. The fleet table and mismatches are in `docs/ops/gcp-model-workers.md` "Forge fleet truth (measured 2026-12-08)", and `/forge` and `/forge-studio` now hide every editing tool the server reports as unavailable (01210dd148, 82742b2339, e78a21bc6a). The owner restores the editing-worker URLs on `three-ws-api` with one `--update-env-vars` command, pushes, deploys, and decides the idle-cost items: row 97 of [production-100-OWNER-ACTIONS.md](../finish/_context/production-100-OWNER-ACTIONS.md). After that an agent runs row 97 step 6 and moves this file to `prompts/archive/`.
+
+**How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository and send it. Nothing else is needed. This order depends on no other order: every fact, command and rule it needs is in this file. It is safe to run on its own, in any order, and at the same time as every other `forge-hardening` order. Its path in the repo is `prompts/awaiting-owner/183-forge-hardening-83-worker-fleet-truth.md`.
 
 **Priority:** P1. **Area:** operations: every GPU worker Forge can reach. **Dev port:** 4183. **Written:** 2026-11-26, from live production testing of Forge that day. Status claims rot, which is why Step 0 re-measures before you change anything.
 
