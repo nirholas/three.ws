@@ -92,7 +92,7 @@ GeckoTerminal's keyless tier serves only the last 180 days of 15 minute candles,
 
 ## $THREE volume, brand replies and partnerships
 
-The company earns on volume, not price, so two more commands measure trading volume after posts. `npm run x:archive:volume` covers every post ([report](x-archive/trythreews-volume-impact.md)). `npm run x:archive:brands` covers the two kinds of post that moved the most: brands replying to, quoting or mentioning @trythreews, found through X API search over the accounts in `data/x-brand-accounts.json`, and our own partnership announcements ([report](x-archive/trythreews-brand-moments.md)). Add `-- --pull` to search X again first; it counts matches before reading and refuses a read over `--budget` posts.
+Two more commands measure trading volume after posts, rather than price. `npm run x:archive:volume` covers every post ([report](x-archive/trythreews-volume-impact.md)). `npm run x:archive:brands` covers the two kinds of post that moved the most: brands replying to, quoting or mentioning @trythreews, found through X API search over the accounts in `data/x-brand-accounts.json`, and our own partnership announcements ([report](x-archive/trythreews-brand-moments.md)). Add `-- --pull` to search X again first; it counts matches before reading and refuses a read over `--budget` posts.
 
 ## Two measurement rules worth knowing
 

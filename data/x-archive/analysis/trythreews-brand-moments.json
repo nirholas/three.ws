@@ -1,5 +1,5 @@
 {
-	"generatedAt": "2026-12-08T03:53:52.440Z",
+	"generatedAt": "2026-12-08T04:00:16.798Z",
 	"handle": "trythreews",
 	"sources": {
 		"timeline": "data/x-research/trythreews.json",
@@ -13,10 +13,8 @@
 		"event": "A head post (original or quote; replies excluded) or a brand post, measured with volumeAt from api/_lib/x-content/volume-impact.js: volume in the bars after it against the median of the same window on the previous 7 days (lift, log2), and net of the same measure for the window before it.",
 		"partnership": "A head post that names a partner (IBM, OpenAI, Microsoft, AWS, Google Cloud, NVIDIA, Alibaba Cloud, Anthropic, xAI, USC) and says what the relationship is (\\bpartner|\\bjoin(s|ing)? forces|\\bmarketplace\\b|\\baccepted into\\b|\\bmember of\\b|\\bnamed an?\\b|\\bofficial(ly)?\\b|\\buser group\\b|\\bmeetup\\b|\\bhosted by\\b|\\bstrategic\\b|\\bprogram\\b|\\bregistry\\b|\\bapproved\\b).",
 		"moments": "Head posts within an hour of each other form one moment; a moment is a partnership moment when any post in it is one.",
-		"totals": "Partner and overall totals take the union of the 4-hour windows after the posts (unionExcess), so trading in hours two posts share is counted once.",
-		"rewards": "Excess USD x 0.106507 SOL per $1,000, the creator fee wallet's last-30-day rate from data/x-archive/analysis/trythreews-volume-impact.json."
+		"totals": "Partner and overall totals take the union of the 4-hour windows after the posts (unionExcess), so trading in hours two posts share is counted once."
 	},
-	"rewardsSolPerThousandUsd": 0.106507,
 	"counts": {
 		"headPosts": 258,
 		"moments": 220,
@@ -173,71 +171,61 @@
 			"partner": "Anthropic",
 			"posts": 3,
 			"medianH4Multiple": 3.4,
-			"excessUsd4h": 904541,
-			"rewardsSol4h": 96.3
+			"excessUsd4h": 904541
 		},
 		{
 			"partner": "IBM",
 			"posts": 16,
 			"medianH4Multiple": 4.9,
-			"excessUsd4h": 864758,
-			"rewardsSol4h": 92.1
+			"excessUsd4h": 864758
 		},
 		{
 			"partner": "OpenAI",
 			"posts": 4,
 			"medianH4Multiple": 3.4,
-			"excessUsd4h": 544792,
-			"rewardsSol4h": 58
+			"excessUsd4h": 544792
 		},
 		{
 			"partner": "NVIDIA",
 			"posts": 3,
 			"medianH4Multiple": 1.5,
-			"excessUsd4h": 242590,
-			"rewardsSol4h": 25.8
+			"excessUsd4h": 242590
 		},
 		{
 			"partner": "Microsoft",
 			"posts": 3,
 			"medianH4Multiple": 28.4,
-			"excessUsd4h": 219223,
-			"rewardsSol4h": 23.3
+			"excessUsd4h": 219223
 		},
 		{
 			"partner": "Google Cloud",
 			"posts": 2,
 			"medianH4Multiple": 3.2,
-			"excessUsd4h": 183431,
-			"rewardsSol4h": 19.5
+			"excessUsd4h": 183431
 		},
 		{
 			"partner": "AWS",
 			"posts": 5,
 			"medianH4Multiple": 2.5,
-			"excessUsd4h": 51421,
-			"rewardsSol4h": 5.5
+			"excessUsd4h": 51421
 		},
 		{
 			"partner": "USC",
 			"posts": 1,
 			"medianH4Multiple": 3.3,
-			"excessUsd4h": 32074,
-			"rewardsSol4h": 3.4
+			"excessUsd4h": 32074
 		},
 		{
 			"partner": "xAI",
 			"posts": 1,
 			"medianH4Multiple": 8.8,
-			"excessUsd4h": 21233,
-			"rewardsSol4h": 2.3
+			"excessUsd4h": 21233
 		},
 		{
 			"partner": "Alibaba Cloud",
 			"posts": 4,
 			"medianH4Multiple": 2.5,
-			"excessUsd4h": -155643,
-			"rewardsSol4h": 0
+			"excessUsd4h": -155643
 		}
 	],
 	"brandEvents": [
@@ -281,7 +269,6 @@
 					"excessUsd": 9616712
 				}
 			},
-			"rewardsSol4h": 578.2,
 			"cascade": [
 				{
 					"at": "2026-06-01T11:00Z",
@@ -425,7 +412,6 @@
 					"excessUsd": 4612816
 				}
 			},
-			"rewardsSol4h": 106.4,
 			"cascade": [
 				{
 					"at": "2026-06-01T15:30Z",
@@ -564,8 +550,7 @@
 					"usualUsd": 42565,
 					"excessUsd": -6248
 				}
-			},
-			"rewardsSol4h": 2.3
+			}
 		},
 		{
 			"id": "2124887067280990694",
@@ -600,8 +585,7 @@
 					"usualUsd": 16729,
 					"excessUsd": -3113
 				}
-			},
-			"rewardsSol4h": 0.1
+			}
 		},
 		{
 			"id": "2119183548775309712",
@@ -636,8 +620,7 @@
 					"usualUsd": 67936,
 					"excessUsd": -42023
 				}
-			},
-			"rewardsSol4h": 0.1
+			}
 		},
 		{
 			"id": "2118735202491179191",
@@ -672,8 +655,7 @@
 					"usualUsd": 68232,
 					"excessUsd": 40658
 				}
-			},
-			"rewardsSol4h": 3.5
+			}
 		},
 		{
 			"id": "2118721491240120596",
@@ -708,8 +690,7 @@
 					"usualUsd": 66710,
 					"excessUsd": 62095
 				}
-			},
-			"rewardsSol4h": 5.6
+			}
 		},
 		{
 			"id": "2118487389404618942",
@@ -744,8 +725,7 @@
 					"usualUsd": 67124,
 					"excessUsd": 156302
 				}
-			},
-			"rewardsSol4h": 9
+			}
 		},
 		{
 			"id": "2117299545231294948",
@@ -780,8 +760,7 @@
 					"usualUsd": 44126,
 					"excessUsd": 25137
 				}
-			},
-			"rewardsSol4h": 2.8
+			}
 		},
 		{
 			"id": "2116272731335671872",
@@ -816,8 +795,7 @@
 					"usualUsd": 11100,
 					"excessUsd": 96081
 				}
-			},
-			"rewardsSol4h": 3.9
+			}
 		},
 		{
 			"id": "2116005466040127761",
@@ -852,8 +830,7 @@
 					"usualUsd": 11140,
 					"excessUsd": 111300
 				}
-			},
-			"rewardsSol4h": 3
+			}
 		},
 		{
 			"id": "2115897469267739088",
@@ -888,8 +865,7 @@
 					"usualUsd": 11234,
 					"excessUsd": 173928
 				}
-			},
-			"rewardsSol4h": 8.2
+			}
 		},
 		{
 			"id": "2115549489750761680",
@@ -924,8 +900,7 @@
 					"usualUsd": 11001,
 					"excessUsd": 323125
 				}
-			},
-			"rewardsSol4h": 12.2
+			}
 		},
 		{
 			"id": "2110762764759175170",
@@ -960,8 +935,7 @@
 					"usualUsd": 19519,
 					"excessUsd": 110
 				}
-			},
-			"rewardsSol4h": 0.3
+			}
 		},
 		{
 			"id": "2109372976231743595",
@@ -996,8 +970,7 @@
 					"usualUsd": 33254,
 					"excessUsd": -1729
 				}
-			},
-			"rewardsSol4h": 0.8
+			}
 		},
 		{
 			"id": "2098297296270291454",
@@ -1032,8 +1005,7 @@
 					"usualUsd": 100722,
 					"excessUsd": -17687
 				}
-			},
-			"rewardsSol4h": 1.4
+			}
 		},
 		{
 			"id": "2090822505032532362",
@@ -1068,8 +1040,7 @@
 					"usualUsd": 61489,
 					"excessUsd": 81325
 				}
-			},
-			"rewardsSol4h": 3.4
+			}
 		},
 		{
 			"id": "2086185587606966488",
@@ -1104,8 +1075,7 @@
 					"usualUsd": 252156,
 					"excessUsd": -174409
 				}
-			},
-			"rewardsSol4h": 0
+			}
 		},
 		{
 			"id": "2085742637529870405",
@@ -1140,8 +1110,7 @@
 					"usualUsd": 172999,
 					"excessUsd": 243593
 				}
-			},
-			"rewardsSol4h": 23.8
+			}
 		},
 		{
 			"id": "2085724793253625989",
@@ -1176,8 +1145,7 @@
 					"usualUsd": 165458,
 					"excessUsd": 289695
 				}
-			},
-			"rewardsSol4h": 27.2
+			}
 		},
 		{
 			"id": "2085684765286637618",
@@ -1212,8 +1180,7 @@
 					"usualUsd": 163100,
 					"excessUsd": 386514
 				}
-			},
-			"rewardsSol4h": 14.1
+			}
 		},
 		{
 			"id": "2084824351493575066",
@@ -1248,8 +1215,7 @@
 					"usualUsd": 175335,
 					"excessUsd": 122981
 				}
-			},
-			"rewardsSol4h": 10.7
+			}
 		},
 		{
 			"id": "2084704775665566007",
@@ -1284,8 +1250,7 @@
 					"usualUsd": 127495,
 					"excessUsd": 365062
 				}
-			},
-			"rewardsSol4h": 19.1
+			}
 		},
 		{
 			"id": "2082227422850941395",
@@ -1320,8 +1285,7 @@
 					"usualUsd": 162271,
 					"excessUsd": 422070
 				}
-			},
-			"rewardsSol4h": 37.8
+			}
 		},
 		{
 			"id": "2079402677268820257",
@@ -1356,8 +1320,7 @@
 					"usualUsd": 384401,
 					"excessUsd": -199371
 				}
-			},
-			"rewardsSol4h": 0
+			}
 		},
 		{
 			"id": "2078321037868167313",
@@ -1392,8 +1355,7 @@
 					"usualUsd": 494646,
 					"excessUsd": -327868
 				}
-			},
-			"rewardsSol4h": 0
+			}
 		},
 		{
 			"id": "2077196551018213486",
@@ -1428,8 +1390,7 @@
 					"usualUsd": 376698,
 					"excessUsd": 642356
 				}
-			},
-			"rewardsSol4h": 19.1
+			}
 		},
 		{
 			"id": "2075403358907850879",
@@ -1464,8 +1425,7 @@
 					"usualUsd": 346598,
 					"excessUsd": 246406
 				}
-			},
-			"rewardsSol4h": 26.4
+			}
 		},
 		{
 			"id": "2070018210880262272",
@@ -1500,8 +1460,7 @@
 					"usualUsd": 650100,
 					"excessUsd": -64729
 				}
-			},
-			"rewardsSol4h": 8
+			}
 		},
 		{
 			"id": "2069980721637466313",
@@ -1536,8 +1495,7 @@
 					"usualUsd": 677406,
 					"excessUsd": 20850
 				}
-			},
-			"rewardsSol4h": 12.8
+			}
 		},
 		{
 			"id": "2064000778248093918",
@@ -1572,8 +1530,7 @@
 					"usualUsd": 2219154,
 					"excessUsd": -793919
 				}
-			},
-			"rewardsSol4h": 0
+			}
 		},
 		{
 			"id": "2062325751840432172",
@@ -1608,8 +1565,7 @@
 					"usualUsd": 259069,
 					"excessUsd": 7834240
 				}
-			},
-			"rewardsSol4h": 94.2
+			}
 		},
 		{
 			"id": "2061223014507946022",
@@ -1644,8 +1600,7 @@
 					"usualUsd": 96364,
 					"excessUsd": 7429059
 				}
-			},
-			"rewardsSol4h": 8.2
+			}
 		},
 		{
 			"id": "2060863325714755639",
@@ -1680,8 +1635,7 @@
 					"usualUsd": 64776,
 					"excessUsd": 36137
 				}
-			},
-			"rewardsSol4h": 1.3
+			}
 		},
 		{
 			"id": "2060592330504020377",
@@ -1716,8 +1670,7 @@
 					"usualUsd": 46939,
 					"excessUsd": 233517
 				}
-			},
-			"rewardsSol4h": 1.4
+			}
 		},
 		{
 			"id": "2059821472156446844",
@@ -1752,8 +1705,7 @@
 					"usualUsd": 51877,
 					"excessUsd": -7064
 				}
-			},
-			"rewardsSol4h": 0.3
+			}
 		},
 		{
 			"id": "2059675892981633179",
@@ -1788,8 +1740,7 @@
 					"usualUsd": 60877,
 					"excessUsd": -17521
 				}
-			},
-			"rewardsSol4h": 0.4
+			}
 		},
 		{
 			"id": "2059456289789657537",
@@ -1824,8 +1775,7 @@
 					"usualUsd": 51562,
 					"excessUsd": 44065
 				}
-			},
-			"rewardsSol4h": 1
+			}
 		},
 		{
 			"id": "2057780453709648200",
@@ -1860,8 +1810,7 @@
 					"usualUsd": 94515,
 					"excessUsd": -69150
 				}
-			},
-			"rewardsSol4h": 0
+			}
 		},
 		{
 			"id": "2055518637763764581",
@@ -1896,8 +1845,7 @@
 					"usualUsd": 318087,
 					"excessUsd": -37020
 				}
-			},
-			"rewardsSol4h": 6.3
+			}
 		},
 		{
 			"id": "2055517252964024561",
@@ -1932,8 +1880,7 @@
 					"usualUsd": 317510,
 					"excessUsd": -33904
 				}
-			},
-			"rewardsSol4h": 6.6
+			}
 		},
 		{
 			"id": "2053598468267200864",
@@ -1968,8 +1915,7 @@
 					"usualUsd": 125724,
 					"excessUsd": 280616
 				}
-			},
-			"rewardsSol4h": 3.4
+			}
 		},
 		{
 			"id": "2052167399399735476",
@@ -2004,8 +1950,7 @@
 					"usualUsd": 83676,
 					"excessUsd": 60487
 				}
-			},
-			"rewardsSol4h": 3.5
+			}
 		},
 		{
 			"id": "2051893054584553680",
@@ -2040,8 +1985,7 @@
 					"usualUsd": 76132,
 					"excessUsd": 71861
 				}
-			},
-			"rewardsSol4h": 1.2
+			}
 		}
 	]
 }

@@ -1,6 +1,6 @@
 # Which @trythreews posts move $THREE trading volume
 
-The company earns creator rewards on the $THREE pool: a share of every trade, whichever way the price moves. We do not sell supply or trade the coin, so price going up or down is not revenue. Volume is. This study asks one question: **after which X posts did more $THREE trading happen than would have happened anyway?**
+Price is a noisy measure of whether anyone noticed a post; trading activity is a direct one. This study asks one question: **after which X posts did more $THREE trading happen than would have happened anyway?**
 
 - Data: `data/x-archive/analysis/trythreews-volume-impact.json`.
 - Code: `api/_lib/x-content/volume-impact.js`, `scripts/x-volume-impact.mjs`.
@@ -14,7 +14,6 @@ The company earns creator rewards on the $THREE pool: a share of every trade, wh
 4. **Bursts beat lone posts.** Two or more posts within an hour outdrew a single post, raw and net of the trend.
 5. **Hand-written posts work; automated ones did not.** Posts the team wrote by hand: median 4-hour volume 1.9x the usual. Posts the automated pipeline wrote: 0.76x, below the usual. September and October, the months the pipeline carried the account, show a median lift of zero.
 
-**What volume is worth:** over the last 30 days the creator fee wallet took 71.57 SOL on $671,959 traded. That is **0.1065 SOL per $1,000 of volume** (about $6.32 at $59/SOL). A median post moment added about $4,350 of volume in 4 hours, roughly 0.46 SOL. The best single moment added $2.15M, about 229 SOL.
 
 ## How a post is measured
 
@@ -91,21 +90,21 @@ Median 4-hour lift of posts sent in each 3-hour UTC block, beside an ordinary no
 
 ## The biggest moments
 
-Excess volume in the 4 hours after, against the usual for that hour, and the creator rewards that excess carries at today's rate:
+Excess volume in the 4 hours after, against the usual for that hour:
 
-| When (UTC) | What | 4h excess | Multiple | Rewards |
-| --- | --- | --- | --- | --- |
-| 2026-06-01 14:12 | Our reply to IBM: "we cannot wait to show everyone what we have been working on" (sent after the jump; see below) | +$2.15M | 170x | 229 SOL |
-| 2026-06-04 00:35 | Thanks to the cloud partners | +$1.24M | 56x | 132 SOL |
-| 2026-06-03 22:29 | (text not archived) | +$737k | 44x | 79 SOL |
-| 2026-06-02 07:34 | The Animations & Poses Studio is live, with video | +$568k | 42x | 60 SOL |
-| 2026-06-01 23:43 | Agents reacting with custom animations, with video | +$391k | 56x | 42 SOL |
-| 2026-07-28 22:11 | three.ws named an OpenAI Partner | +$355k | 26x | 38 SOL |
-| 2026-06-22 06:56 | Drop-in payment modal for paid endpoints, with video | +$316k | 5x | 34 SOL |
-| 2026-08-07 13:48 | The IBM blog post on the meetup | +$255k | 10x | 27 SOL |
-| 2026-06-25 00:59 | "three.ws is live on IBM" | +$204k | 2x | 22 SOL |
+| When (UTC) | What | 4h excess | Multiple |
+| --- | --- | --- | --- |
+| 2026-06-01 14:12 | Our reply to IBM: "we cannot wait to show everyone what we have been working on" (sent after the jump; see below) | +$2.15M | 170x |
+| 2026-06-04 00:35 | Thanks to the cloud partners | +$1.24M | 56x |
+| 2026-06-03 22:29 | (text not archived) | +$737k | 44x |
+| 2026-06-02 07:34 | The Animations & Poses Studio is live, with video | +$568k | 42x |
+| 2026-06-01 23:43 | Agents reacting with custom animations, with video | +$391k | 56x |
+| 2026-07-28 22:11 | three.ws named an OpenAI Partner | +$355k | 26x |
+| 2026-06-22 06:56 | Drop-in payment modal for paid endpoints, with video | +$316k | 5x |
+| 2026-08-07 13:48 | The IBM blog post on the meetup | +$255k | 10x |
+| 2026-06-25 00:59 | "three.ws is live on IBM" | +$204k | 2x |
 
-The top row needs a correction. The volume on 1 June followed IBM's own reply to our partnership post, at 12:03 UTC, two hours before ours: in the 4 hours after IBM's reply volume ran 602x the usual, $5.43M above it (about 578 SOL). Our reply landed after the jump had started. The full account, and every other brand reply and partnership post, is in [trythreews-brand-moments.md](trythreews-brand-moments.md).
+The top row needs a correction. The volume on 1 June followed IBM's own reply to our partnership post, at 12:03 UTC, two hours before ours: in the 4 hours after IBM's reply volume ran 602x the usual, $5.43M above it. Our reply landed after the jump had started. The full account, and every other brand reply and partnership post, is in [trythreews-brand-moments.md](trythreews-brand-moments.md).
 
 1 to 4 June dominates the dollar totals. Medians are used everywhere above so that one week cannot decide every result, but treat the dollar figures as "what happened after", not "what the post alone caused".
 

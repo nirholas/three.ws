@@ -1,9 +1,8 @@
 // What $THREE trading volume did after each post the account sent.
 //
-// Volume is what pays the company: the creator rewards on the $THREE pool are a
-// share of every trade, whichever way the price goes. So the question this
-// module answers is not "did the price go up" (price-impact.js) but "did more
-// trading happen after this post than would have happened anyway".
+// The question this module answers is not "did the price go up"
+// (price-impact.js) but "did more trading happen after this post than would
+// have happened anyway": how much attention a post drew from the market.
 //
 // Pure functions over the 15-minute candle series price-impact.js loads
 // ({ t, v }, `t` in epoch seconds at the bar open, `v` in USD), so the archive
@@ -25,7 +24,7 @@
 //              volume is heavy-tailed and one whale day would otherwise decide
 //              every average. The floor keeps a quiet hour from turning $3 into
 //              $30 into a "10x".
-//   excess     after - expected, in USD: what a moment added in money terms.
+//   excess     after - expected, in USD.
 //   pre        the same lift for the window that ENDS where the post's bar
 //              starts. A post sent into volume that was already climbing (the
 //              team posts more when something is happening) shows a high `pre`;

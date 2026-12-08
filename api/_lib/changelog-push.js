@@ -160,10 +160,9 @@ export async function pushTelegramLane(feed) {
 // reply thread on 2026-12-08: replies under one anchor never showed on the
 // profile.
 //
-// The company earns from $THREE creator rewards, which scale with trading
-// volume, so the lane ranks and times posts by what moved volume in the past.
-// data/changelog-x-priority.json holds weights and a posting window, both
-// taken from the study that matched each account post against $THREE volume
+// The lane ranks and times posts by what drew the most response to past
+// posts. data/changelog-x-priority.json holds weights and a posting window,
+// both taken from the study of every account post
 // (docs/x-archive/trythreews-volume-impact.md). Both shares go highest score
 // first (xPriority; ties newest first) and post only inside the window.
 //

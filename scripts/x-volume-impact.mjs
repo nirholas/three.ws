@@ -6,8 +6,8 @@
  *   node scripts/x-volume-impact.mjs            # write data/x-archive/analysis/<handle>-volume-impact.json
  *   node scripts/x-volume-impact.mjs --stdout   # print the summary, write nothing
  *
- * The company earns creator rewards on every $THREE trade, so volume (not price)
- * is the number a post should move. For every own head post (no reposts, no
+ * Volume, not price, is the measure: how much more trading followed a post. For
+ * every own head post (no reposts, no
  * replies) this measures the USD traded on the pool in the 1h, 4h and 24h after
  * it against what the same window carried at the same time of day over the
  * previous week (api/_lib/x-content/volume-impact.js has the method and why).
@@ -18,9 +18,7 @@
  * (app_settings.x_content_outcomes: impressions, and whether a person or the
  * pipeline wrote the post) when DATABASE_URL is set. Candles come from the
  * archive npm run x:archive:price keeps, topped up from GeckoTerminal and merged
- * back. Creator rewards per dollar of volume are measured from pump.fun's own
- * fee index for the coin's creator wallet, so the report can say what a post
- * earned, not only what it traded.
+ * back.
  *
  * The written file carries post links, times, features and numbers, never the
  * copy: a post's text can name another project, and anything naming one needs
@@ -66,9 +64,6 @@ for (const envFile of ['.env.local', '.env']) {
 const args = process.argv.slice(2);
 const HANDLE = 'trythreews';
 const TO_STDOUT = args.includes('--stdout');
-// The fee recipient on the graduated $THREE PumpSwap pool, read on-chain with
-// resolveCoinCreators (api/_lib/pump-creator-fees.js).
-const CREATOR_WALLET = '9wgvwps9qK5jNniC5RJdrYCfaV3CLKTnxYVqBjXwegEV';
 const CANDLE_FILE = path.resolve(REPO_ROOT, ARCHIVE_DIR, 'analysis', `${HANDLE}-three-candles.json`);
 const OUT_FILE = path.resolve(REPO_ROOT, ARCHIVE_DIR, 'analysis', `${HANDLE}-volume-impact.json`);
 const SCRAPE_DIRS = [ARCHIVE_DIR, path.join(ARCHIVE_DIR, 'analysis'), 'data/archives'];
@@ -156,46 +151,6 @@ async function loadCandles() {
 	const candles = mergeCandles(samePool ? archivedBars : [], fresh.candles);
 	if (candles.length < 2) throw new Error('GeckoTerminal returned no $THREE candles');
 	return { pool: fresh.pool, candles, freshBars: fresh.candles.length, archivedBars: samePool ? archivedBars.length : 0 };
-}
-
-// ── Creator rewards per dollar traded ────────────────────────────────────────
-
-// pump.fun's index carries 30 days of daily creator-fee buckets. Matched day by
-// day to the candle volume, their ratio is what one dollar of trading pays.
-async function rewardsPerDollar(series) {
-	const { fetchCreatorFeeBuckets } = await import('../api/_lib/pump-creator-fees.js');
-	const { solPriceUsd } = await import('../api/_lib/sol-price.js');
-	const [res, solUsd] = await Promise.all([fetchCreatorFeeBuckets(CREATOR_WALLET, '1d'), solPriceUsd()]);
-	if (!res.ok) throw new Error(res.error);
-	const days = [];
-	for (const b of res.value) {
-		const start = Math.floor(Date.parse(b.bucket_start) / 1000);
-		const volume = series.bars.length ? sumRange(series, start, start + DAY) : null;
-		if (volume === null || volume <= 0) continue;
-		days.push({ day: b.bucket_start.slice(0, 10), feeSol: Number(b.fee_lamports) / 1e9, volumeUsd: Math.round(volume) });
-	}
-	// The whole-window ratio, not a mean of daily ratios: a quiet day with a
-	// rounding-sized fee would otherwise swing it.
-	const feeSol = days.reduce((a, d) => a + d.feeSol, 0);
-	const volumeUsd = days.reduce((a, d) => a + d.volumeUsd, 0);
-	return {
-		days: days.length,
-		feeSol: Math.round(feeSol * 1e4) / 1e4,
-		volumeUsd,
-		solPerThousandUsd: volumeUsd ? Math.round((feeSol / volumeUsd) * 1000 * 1e6) / 1e6 : null,
-		solUsd: solUsd || null,
-		usdPerThousandUsd: volumeUsd && solUsd ? Math.round(((feeSol * solUsd) / volumeUsd) * 1000 * 100) / 100 : null,
-		daily: days,
-	};
-}
-
-function sumRange(series, from, to) {
-	const a = Math.max(from, series.start);
-	const b = Math.min(to, series.end);
-	if (b <= a) return null;
-	let sum = 0;
-	for (let i = Math.round((a - series.start) / series.barSeconds); i < Math.round((b - series.start) / series.barSeconds); i++) sum += series.bars[i];
-	return sum;
 }
 
 // ── Features ─────────────────────────────────────────────────────────────────
@@ -351,13 +306,6 @@ for (let h = 0; h < 24; h += 3) {
 	});
 }
 
-let rewards = null;
-try {
-	rewards = await rewardsPerDollar(series);
-} catch (err) {
-	console.log(`creator rewards unavailable: ${err.message}`);
-}
-
 const top = (key, n = 15) =>
 	[...moments]
 		.filter((m) => m.volume[key])
@@ -373,7 +321,6 @@ const top = (key, n = 15) =>
 			likes: m.likes,
 			...m.volume[key],
 			multiple: Math.round(((m.volume[key].after + FLOOR_USD) / (m.volume[key].expected + FLOOR_USD)) * 100) / 100,
-			rewardsSol: rewards?.solPerThousandUsd ? Math.round((m.volume[key].excess / 1000) * rewards.solPerThousandUsd * 1e4) / 1e4 : null,
 		}));
 
 const doc = {
@@ -391,7 +338,6 @@ const doc = {
 	},
 	series: { from: new Date(series.start * 1000).toISOString(), to: new Date(series.end * 1000).toISOString(), bars: candles.length },
 	counts: { posts: posts.length, moments: moments.length, measured: measured.length, placebo: placebo.length, quiet: quiet.length },
-	rewards,
 	horizons,
 	features: featuresBy,
 	priorityRules: { moments: withText.length, rules: priorityRules },
@@ -422,7 +368,6 @@ for (const r of priorityRules) {
 }
 console.log('\nhour blocks (UTC), median 4h lift and net: posts vs quiet');
 for (const b of hourBlocks) console.log(`  ${b.utc}  ${pct(b.posts.medianLift).padStart(6)} net ${pct(b.posts.medianNet).padStart(6)} (n=${b.posts.measured})  ${pct(b.quiet.medianLift).padStart(6)} (n=${b.quiet.measured})`);
-if (rewards) console.log(`\ncreator rewards: ${rewards.feeSol} SOL on $${rewards.volumeUsd} over ${rewards.days} days = ${rewards.solPerThousandUsd} SOL per $1k traded (${rewards.usdPerThousandUsd ? `$${rewards.usdPerThousandUsd}` : 'n/a'} at $${rewards.solUsd}/SOL)`);
 const excerptAt = new Map(moments.map((m) => [m.at, m.excerpt]));
 for (const key of ['h4', 'h24']) {
 	console.log(`\ntop moments by +${key.slice(1)} excess volume:`);

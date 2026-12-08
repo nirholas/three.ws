@@ -3,9 +3,9 @@
  * Which brand moments moved $THREE trading volume: a brand replying to,
  * quoting or naming @trythreews, and our own partnership announcements.
  *
- * The company earns creator rewards on every $THREE trade, so the measure is
- * volume. The general study (scripts/x-volume-impact.mjs) credited the biggest
- * day on record to our reply to IBM. Read at the second, the volume started
+ * The measure is trading volume, not price. The general study
+ * (scripts/x-volume-impact.mjs) credited the biggest day on record to our reply
+ * to IBM. Read at the second, the volume started
  * after IBM's own reply to us, once traders began quoting it, and before our
  * reply. This script measures that class of event on its own.
  *
@@ -20,7 +20,6 @@
  *   data/x-research/<handle>.json                       our timeline from the X API, exact to the second
  *                                                       (node scripts/x-user-timeline.mjs <handle> --replies)
  *   data/x-archive/analysis/<handle>-three-candles.json $THREE 15-minute candles (npm run x:archive:volume)
- *   data/x-archive/analysis/<handle>-volume-impact.json the creator-rewards rate
  * Writes:
  *   data/x-archive/analysis/<handle>-brand-interactions.json  (--pull) brand posts, and when each quote of them landed
  *   data/x-archive/analysis/<handle>-brand-moments.json       every measured event, no post text of ours
@@ -69,7 +68,6 @@ const ACCOUNTS_FILE = path.join(REPO_ROOT, 'data', 'x-brand-accounts.json');
 const TIMELINE_FILE = path.join(REPO_ROOT, 'data', 'x-research', `${HANDLE}.json`);
 const ANALYSIS_DIR = path.join(REPO_ROOT, 'data', 'x-archive', 'analysis');
 const CANDLE_FILE = path.join(ANALYSIS_DIR, `${HANDLE}-three-candles.json`);
-const STUDY_FILE = path.join(ANALYSIS_DIR, `${HANDLE}-volume-impact.json`);
 const INTERACTIONS_FILE = path.join(ANALYSIS_DIR, `${HANDLE}-brand-interactions.json`);
 const OUT_FILE = path.join(ANALYSIS_DIR, `${HANDLE}-brand-moments.json`);
 
@@ -255,8 +253,6 @@ async function measure(interactionsDoc) {
 	const candleDoc = await readJson(CANDLE_FILE, { hint: 'Run `npm run x:archive:volume` first: it archives the candles.' });
 	const candles = candleDoc.candles.map((c) => (Array.isArray(c) ? { t: c[0], v: c[5] } : c));
 	const series = volumeSeries(candles, BAR_SECONDS);
-	const study = await readJson(STUDY_FILE, { required: false });
-	const solPerUsd = (study?.rewards?.solPerThousandUsd || 0) / 1000;
 	const timeline = await readJson(TIMELINE_FILE, { hint: `Pull it with \`node scripts/x-user-timeline.mjs ${HANDLE} --replies --max 3200\`.` });
 
 	// Head posts only: a reply sits under someone else's post and reaches far fewer people.
@@ -301,7 +297,6 @@ async function measure(interactionsDoc) {
 				quotes: p.quotes,
 				likes: p.likes,
 				volume: volumeBrief(v),
-				rewardsSol4h: v.h4 ? round(Math.max(0, v.h4.excess) * solPerUsd, 1) : null,
 			};
 		})
 		.filter((p) => p.volume.h4);
@@ -326,7 +321,6 @@ async function measure(interactionsDoc) {
 			cascadeWithin4h: within(4 * 3600),
 			firstQuoteAt: quotes[0]?.at || null,
 			volume: volumeBrief(v),
-			rewardsSol4h: v.h4 ? round(Math.max(0, v.h4.excess) * solPerUsd, 1) : null,
 			cascade: cascade(series, atSec, quotes),
 		};
 	});
@@ -339,7 +333,7 @@ async function measure(interactionsDoc) {
 	const partners = Object.entries(byPartner)
 		.map(([partner, rows]) => {
 			const excess = totalExcess(rows);
-			return { partner, posts: rows.length, medianH4Multiple: round(2 ** median(rows.map((r) => r.volume.h4.lift)), 1), excessUsd4h: Math.round(excess), rewardsSol4h: round(Math.max(0, excess) * solPerUsd, 1) };
+			return { partner, posts: rows.length, medianH4Multiple: round(2 ** median(rows.map((r) => r.volume.h4.lift)), 1), excessUsd4h: Math.round(excess) };
 		})
 		.sort((a, b) => b.excessUsd4h - a.excessUsd4h);
 
@@ -359,9 +353,7 @@ async function measure(interactionsDoc) {
 			partnership: `A head post that names a partner (${PARTNERS.map((p) => p.name).join(', ')}) and says what the relationship is (${RELATIONSHIP.source}).`,
 			moments: 'Head posts within an hour of each other form one moment; a moment is a partnership moment when any post in it is one.',
 			totals: 'Partner and overall totals take the union of the 4-hour windows after the posts (unionExcess), so trading in hours two posts share is counted once.',
-			rewards: `Excess USD x ${study?.rewards?.solPerThousandUsd ?? '?'} SOL per $1,000, the creator fee wallet's last-30-day rate from ${path.relative(REPO_ROOT, STUDY_FILE)}.`,
 		},
-		rewardsSolPerThousandUsd: study?.rewards?.solPerThousandUsd ?? null,
 		counts: { headPosts: heads.length, moments: measured.length, partnershipMoments: partnerMoments.length, partnershipPosts: partnershipPosts.length, brandEvents: brandEvents.length },
 		summary: {
 			partnershipMoments: summarizeLifts(partnerMoments, 'h4'),
@@ -393,10 +385,10 @@ function print(doc) {
 	console.log(`\nbrand posts about @${doc.handle} (${doc.sources.accountsSearched ?? '?'} accounts searched): ${doc.brandEvents.length}`);
 	for (const b of doc.brandEvents) {
 		console.log(`  ${b.at.slice(0, 16)} @${b.account} ${b.kind}: ${JSON.stringify(b.text.slice(0, 60))}`);
-		console.log(`    4h ${b.volume.h4?.multiple ?? '.'}x usual, excess ${usd(b.volume.h4?.excessUsd)}, ~${b.rewardsSol4h ?? '.'} SOL; ${b.quoteCount} quotes; ${b.cascadePosts} quotes and reposts of them, ${b.cascadeWithin1h} in the first hour, ${b.cascadeWithin4h} in four, first at ${b.firstQuoteAt?.slice(11, 16) ?? '.'}`);
+		console.log(`    4h ${b.volume.h4?.multiple ?? '.'}x usual, excess ${usd(b.volume.h4?.excessUsd)}; ${b.quoteCount} quotes; ${b.cascadePosts} quotes and reposts of them, ${b.cascadeWithin1h} in the first hour, ${b.cascadeWithin4h} in four, first at ${b.firstQuoteAt?.slice(11, 16) ?? '.'}`);
 	}
 	console.log(`\nby partner (our announcements, 4h excess):`);
-	for (const p of doc.partners) console.log(`  ${p.partner.padEnd(14)} ${String(p.posts).padStart(3)} posts  median ${String(p.medianH4Multiple).padStart(5)}x  ${usd(p.excessUsd4h).padStart(11)}  ~${p.rewardsSol4h} SOL`);
+	for (const p of doc.partners) console.log(`  ${p.partner.padEnd(14)} ${String(p.posts).padStart(3)} posts  median ${String(p.medianH4Multiple).padStart(5)}x  ${usd(p.excessUsd4h).padStart(11)}`);
 	console.log(`\ntotal 4h excess: brand posts ${usd(s.brandExcessUsd4h)}, all our partnership posts ${usd(s.partnershipExcessUsd4h)}`);
 }
 
