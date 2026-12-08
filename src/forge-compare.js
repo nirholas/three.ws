@@ -375,6 +375,53 @@ function el(tag, className, text) {
 const FOCUSABLE =
 	'button:not([disabled]), input:not([disabled]), a[href], model-viewer, [tabindex]:not([tabindex="-1"])';
 
+// model-viewer's own starting camera, restored on a reused viewer so the next
+// pair opens framed from the front rather than where the last pair was left.
+const DEFAULT_ORBIT = '0deg 75deg 105%';
+
+// What every compare viewer shares. Per pair only the model and its alt text change.
+const VIEWER_ATTRS = {
+	'camera-controls': '',
+	'disable-pan': '',
+	'touch-action': 'pan-y',
+	'interaction-prompt': 'none',
+	// The same light, exposure and tone mapping as the main Forge viewer,
+	// so neither side looks better or worse for reasons of its own.
+	'shadow-intensity': '1.0',
+	'shadow-softness': '0.9',
+	exposure: '1.5',
+	'tone-mapping': 'aces',
+	'environment-image': '/environments/gallery/env.hdr',
+	crossorigin: 'anonymous',
+	// Load both now. The default waits until a viewer nears the viewport,
+	// and on a phone the stacked model B starts below the fold: it sat on
+	// its skeleton until scrolled to, with nothing for the linked camera
+	// to follow.
+	loading: 'eager',
+};
+
+const holdsFocus = (node) => document.activeElement === node || !!node.contains?.(document.activeElement);
+
+/**
+ * Move focus to `target` and report whether it took. A custom element such as
+ * <model-viewer> keeps its focusable part in its shadow root, and focus() on
+ * the host alone does nothing, so that part is tried next.
+ */
+function focusInto(target, preventScroll) {
+	if (!target?.isConnected || target === document.body) return false;
+	target.focus?.({ preventScroll });
+	if (holdsFocus(target)) return true;
+	const root = target.shadowRoot;
+	if (!root) return false;
+	for (const selector of ['[tabindex="0"]', FOCUSABLE]) {
+		for (const node of root.querySelectorAll(selector)) {
+			node.focus?.({ preventScroll });
+			if (holdsFocus(target)) return true;
+		}
+	}
+	return false;
+}
+
 export function createCompare({ engineLabel, clientHeaders = {}, onChoose } = {}) {
 	const els = {
 		toggle: document.getElementById('compare-toggle'),
@@ -409,8 +456,34 @@ export function createCompare({ engineLabel, clientHeaders = {}, onChoose } = {}
 	// Facts read once per creation; reopening the same pair costs no requests.
 	const factsCache = new Map();
 
+	// The page's engineLabel() answers 'the engine' for a missing id (wording for
+	// the middle of a sentence), so a creation saved without its backend is named
+	// here instead of being passed through.
 	const label = (c) =>
-		[engineLabel?.(c.backend) || c.backend || 'Unknown engine', c.tier].filter(Boolean).join(' · ');
+		[c.backend ? engineLabel?.(c.backend) || c.backend : 'Unknown engine', c.tier].filter(Boolean).join(' · ');
+
+	// Two <model-viewer> elements for the life of the page, reused by every open.
+	// A fresh pair per open was never freed: Chromium's style cache kept each
+	// closed viewer alive through the SVG icon in its shadow root, so ten open
+	// and close cycles left 19 detached viewers. Reuse caps it at two.
+	const viewerPool = [];
+	function pooledViewer(index) {
+		if (!viewerPool[index]) {
+			const viewer = document.createElement('model-viewer');
+			for (const [k, v] of Object.entries(VIEWER_ATTRS)) viewer.setAttribute(k, v);
+			viewerPool[index] = viewer;
+		}
+		return viewerPool[index];
+	}
+
+	// Close-time cleanup for a pooled viewer: drop its model so the GPU memory is
+	// freed, put the camera back to its default, and take it out of the page.
+	function unloadViewer(viewer) {
+		viewer.removeAttribute('src');
+		viewer.cameraOrbit = DEFAULT_ORBIT;
+		viewer.fieldOfView = 'auto';
+		viewer.remove();
+	}
 
 	// Controls the page markup does not carry: reset, the scale note and a
 	// status line for screen readers. Built once, reused on every open.
@@ -576,30 +649,12 @@ export function createCompare({ engineLabel, clientHeaders = {}, onChoose } = {}
 
 		pane.append(head, stage, facts, choose);
 
-		const viewer = document.createElement('model-viewer');
+		const viewer = pooledViewer(index);
 		const src = c.web_glb_url || c.glb_url;
-		const attrs = {
-			alt: `Model ${letter}: ${c.prompt || 'forged model'}, made with ${label(c)}`,
-			'camera-controls': '',
-			'disable-pan': '',
-			'touch-action': 'pan-y',
-			'interaction-prompt': 'none',
-			// The same light, exposure and tone mapping as the main Forge viewer,
-			// so neither side looks better or worse for reasons of its own.
-			'shadow-intensity': '1.0',
-			'shadow-softness': '0.9',
-			exposure: '1.5',
-			'tone-mapping': 'aces',
-			'environment-image': '/environments/gallery/env.hdr',
-			crossorigin: 'anonymous',
-			// Load both now. The default waits until a viewer nears the viewport,
-			// and on a phone the stacked model B starts below the fold: it sat on
-			// its skeleton until scrolled to, with nothing for the linked camera
-			// to follow.
-			loading: 'eager',
-		};
-		for (const [k, v] of Object.entries(attrs)) viewer.setAttribute(k, v);
+		viewer.setAttribute('alt', `Model ${letter}: ${c.prompt || 'forged model'}, made with ${label(c)}`);
 		stage.prepend(viewer);
+		// The viewer outlives this open; its listeners go when the session closes.
+		const live = { signal: s.abort.signal };
 
 		let counted = false;
 		const ready = () => {
@@ -628,15 +683,17 @@ export function createCompare({ engineLabel, clientHeaders = {}, onChoose } = {}
 			const p = Number(e.detail?.totalProgress);
 			if (Number.isFinite(p)) bar.style.transform = `scaleX(${Math.max(0.04, Math.min(1, p))})`;
 		};
-		viewer.addEventListener('load', ready);
-		viewer.addEventListener('error', failed);
-		viewer.addEventListener('progress', progress);
+		viewer.addEventListener('load', ready, live);
+		viewer.addEventListener('error', failed, live);
+		viewer.addEventListener('progress', progress, live);
 		retry.addEventListener('click', () => {
 			error.hidden = true;
 			skeleton.hidden = false;
 			pane.setAttribute('aria-busy', 'true');
 			viewer.removeAttribute('src');
-			requestAnimationFrame(() => viewer.setAttribute('src', src));
+			requestAnimationFrame(() => {
+				if (!s.abort.signal.aborted) viewer.setAttribute('src', src);
+			});
 		});
 		viewer.setAttribute('src', src);
 
@@ -685,7 +742,7 @@ export function createCompare({ engineLabel, clientHeaders = {}, onChoose } = {}
 		session.link?.dispose();
 		session.resize?.disconnect();
 		clearTimeout(session.resizeTimer);
-		for (const v of session.viewers) v.remove();
+		for (const v of session.viewers) unloadViewer(v);
 		session = null;
 		els.panes.replaceChildren();
 	}
@@ -698,8 +755,12 @@ export function createCompare({ engineLabel, clientHeaders = {}, onChoose } = {}
 		heldModalFlag = false;
 		status.textContent = '';
 		document.removeEventListener('keydown', onKeydown, true);
-		const target = focusTarget?.isConnected ? focusTarget : lastFocused?.isConnected ? lastFocused : els.toggle;
-		target?.focus?.({ preventScroll: !!focusTarget });
+		// The chosen model when a winner was picked, else where the user came
+		// from; the Compare toggle when neither can take focus (the tray that
+		// held the opener hides once compare mode ends).
+		for (const target of [focusTarget, lastFocused, els.toggle]) {
+			if (focusInto(target, !!focusTarget)) break;
+		}
 	}
 
 	function onKeydown(e) {
