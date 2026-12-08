@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T06:20:22.185Z",
+	"generated_at": "2026-12-08T06:32:40.754Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -86,6 +86,17 @@
 				"security",
 				"fix",
 				"desktop"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Forge gets its own image engine on an NVIDIA GPU, under evaluation",
+			"summary": "Text to 3D starts by drawing a reference picture, and every service that draws it today runs on someone else's quota, which is why a busy afternoon can leave you waiting on a free image service that allows about one picture every 45 seconds. We built our own image engine on an NVIDIA L4 GPU, running NVIDIA's open SANA-Sprint model. It is switched off until its first measurements are in. Once on, it only steps in when the free service is busy or failing, so nothing that works today changes. You can follow its success rate and generation time on the NVIDIA page as the lane \"Text to image, self-hosted engine\".",
+			"link": "/nvidia",
+			"tags": [
+				"infra",
+				"improvement"
 			]
 		},
 		{
@@ -218,6 +229,16 @@
 			"link": "/status",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "x402 batch settlement on Solana: one deposit, many paid calls",
+			"summary": "Paid endpoints can now offer x402 batch settlement on Solana. A buyer opens a payment channel with one deposit and pays every later call with a signed off-chain voucher, so a 20-call session costs three on-chain transactions instead of twenty. Vouchers are stored durably in Postgres and redeemed on chain every 5 minutes, well inside the window in which a buyer could reclaim unclaimed funds, and operators are alerted before any voucher value is at risk. The offer is opt-in per route and per deployment; with it off, every payment challenge is exactly what it was.",
+			"link": null,
+			"tags": [
+				"feature"
 			]
 		},
 		{

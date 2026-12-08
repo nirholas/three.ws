@@ -3,6 +3,19 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "x402 batch settlement on Solana: one deposit, many paid calls",
+			"summary": "Paid endpoints can now offer x402 batch settlement on Solana. A buyer opens a payment channel with one deposit and pays every later call with a signed off-chain voucher, so a 20-call session costs three on-chain transactions instead of twenty. Vouchers are stored durably in Postgres and redeemed on chain every 5 minutes, well inside the window in which a buyer could reclaim unclaimed funds, and operators are alerted before any voucher value is at risk. The offer is opt-in per route and per deployment; with it off, every payment challenge is exactly what it was.",
+			"tags": ["feature"]
+		},
+		{
+			"date": "2026-12-08",
+			"title": "Forge gets its own image engine on an NVIDIA GPU, under evaluation",
+			"summary": "Text to 3D starts by drawing a reference picture, and every service that draws it today runs on someone else's quota, which is why a busy afternoon can leave you waiting on a free image service that allows about one picture every 45 seconds. We built our own image engine on an NVIDIA L4 GPU, running NVIDIA's open SANA-Sprint model. It is switched off until its first measurements are in. Once on, it only steps in when the free service is busy or failing, so nothing that works today changes. You can follow its success rate and generation time on the NVIDIA page as the lane \"Text to image, self-hosted engine\".",
+			"tags": ["infra", "improvement"],
+			"link": "/nvidia"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "The $THREE allowance panel loads again",
 			"summary": "The allowance panel on the $THREE dashboard page showed a load error instead of its spending cap and expiry choices. It loads again, with the preset caps, the 30 day, 90 day and no-expiry options, and the estimate of how many Forge generations and skill calls your allowance covers.",
 			"tags": ["fix"],

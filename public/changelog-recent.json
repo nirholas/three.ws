@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-08T06:20:22.223Z",
+	"generated_at": "2026-12-08T06:32:40.825Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4996,
+	"total": 4998,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -89,6 +89,17 @@
 				"security",
 				"fix",
 				"desktop"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Forge gets its own image engine on an NVIDIA GPU, under evaluation",
+			"summary": "Text to 3D starts by drawing a reference picture, and every service that draws it today runs on someone else's quota, which is why a busy afternoon can leave you waiting on a free image service that allows about one picture every 45 seconds. We built our own image engine on an NVIDIA L4 GPU, running NVIDIA's open SANA-Sprint model. It is switched off until its first measurements are in. Once on, it only steps in when the free service is busy or failing, so nothing that works today changes. You can follow its success rate and generation time on the NVIDIA page as the lane \"Text to image, self-hosted engine\".",
+			"link": "/nvidia",
+			"tags": [
+				"infra",
+				"improvement"
 			]
 		},
 		{
@@ -221,6 +232,16 @@
 			"link": "/status",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "x402 batch settlement on Solana: one deposit, many paid calls",
+			"summary": "Paid endpoints can now offer x402 batch settlement on Solana. A buyer opens a payment channel with one deposit and pays every later call with a signed off-chain voucher, so a 20-call session costs three on-chain transactions instead of twenty. Vouchers are stored durably in Postgres and redeemed on chain every 5 minutes, well inside the window in which a buyer could reclaim unclaimed funds, and operators are alerted before any voucher value is at risk. The offer is opt-in per route and per deployment; with it off, every payment challenge is exactly what it was.",
+			"link": null,
+			"tags": [
+				"feature"
 			]
 		},
 		{
@@ -1533,26 +1554,6 @@
 			"link": "/x402-prepaid",
 			"tags": [
 				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "update",
-			"title": "Product Shots: generated scenes around your product, and the product is never redrawn",
-			"summary": "Drop a GLB at /product-shots, pick a layout and a size, describe the scene and get a still where the real render of your product is pasted back through its mask, bit for bit. SSIM inside the mask is measured on the finished image and anything below 0.98 is refused and never charged. Upload a CSV of prompts, aspect ratios and copy lines for a whole batch. A free watermarked preview is on the page, full size images cost $0.08 USDC over x402 and carry a signed content credential naming your source asset that anyone can verify, and the product_shot MCP tool does the same for agents.",
-			"link": "/docs/product-shots",
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "update",
-			"title": "Sanctioned wallet addresses are now blocked before money moves",
-			"summary": "Withdrawals, EVM transfers, vault deposits, human-task escrow and payouts, and x402 payments now check both wallets against the 526 digital currency addresses on the US Treasury OFAC sanctions list (Solana, Ethereum and ERC-20 stablecoins, Tron, Bitcoin and more). A match is refused with HTTP 451 sanctioned_address, nothing is signed, and an audit row is written. The list refreshes from Treasury every day and falls back to a committed snapshot if Treasury is unreachable. This is in addition to the existing region block.",
-			"link": "/docs/sanctions-screening",
-			"tags": [
-				"feature"
 			]
 		}
 	]

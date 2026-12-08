@@ -43,6 +43,7 @@ Because it is one key for everything, a deployment either has the whole NVIDIA l
 | **Text-to-speech** | `magpie-tts-multilingual` (Riva) | `api/_lib/tts-nvidia.js` | ✅ |
 | **Document extraction** (PDF knowledge) | `nvidia/nemotron-page-elements-v3`, `nvidia/nemotron-table-structure-v1`, `nvidia/nemotron-graphic-elements-v1`, `nvidia/nemotron-ocr-v2`, charts read by `nvidia/nemotron-3.5-super-vl-120b-a12b` | `api/_lib/pdf-extract.js`, `api/_lib/nvidia-doc-extract.js` | Under evaluation |
 | **World video** (text or avatar scene to world) | `nvidia/Cosmos3-Nano` (open weights, self-hosted on one RTX PRO 6000), prompt upsampling on `nvidia/nemotron-3.5-super-vl-120b-a12b`; hosted `cosmos-predict1-7b` and `-5b` kept as fallback rungs (404 for this account) | `api/_lib/cosmos-ladder.js`, `api/_providers/cosmos-worker.js`, `workers/model-cosmos/` | Under evaluation |
+| **Facial animation** (speech to ARKit face) | Audio2Face-3D on NVIDIA's hosted function; our own Audio2Face-3D SDK service (`Audio2Face-3D-v2.3.1-James`, TensorRT on one L4) behind it, built and not deployed | `api/a2f.js`, `api/_lib/a2f-nvidia.js`, `api/_lib/a2f-selfhost.js`, `workers/model-a2f/` | Hosted ✅; self-hosted under evaluation |
 
 ---
 
@@ -102,6 +103,18 @@ FLUX.2 klein 4B is the **free NVIDIA text-to-image lane**. Probed live on 2026-1
 - General text→image wherever the platform needs a synthesized image.
 
 **Ladder order.** When `GOOGLE_CLOUD_PROJECT` is set, Vertex Imagen leads by default because it outdraws distilled FLUX for photoreal reference images and spends the GCP credit pool the platform is funded to burn (`VERTEX_IMAGEN_FIRST=0` restores the NIM-first order). After that: NVIDIA FLUX.2 klein 4B (free) → the Hugging Face router (`HF_TOKEN`; fal-ai, then WaveSpeed, both serving FLUX.1-schnell in a few seconds; `/api/v1/ai/image?health=1` probes each rung for credit and route) → the Livepeer federation lane (behind `LIVEPEER_FEDERATION_ENABLED`) → Pollinations (keyless, so a fallback always exists past every keyed rung) → Replicate `flux-schnell` ($0.003/image, the paid backstop). The whole ladder shares one budget, `TEXT_TO_IMAGE_BUDGET_MS` (default 60 s): each lane gets a bounded slice of what remains so a stalled provider cannot hold a Forge submit for minutes, and exhausting the budget returns a retryable `rate_limited` error (`retryAfter: 15`) rather than a hung request.
+
+### 2a. Our own reference-image engine on an NVIDIA L4 (under evaluation)
+
+**Worker:** [workers/model-image/](../workers/model-image) · **Rung:** [api/_lib/image-engine.js](../api/_lib/image-engine.js) · **Evidence:** [docs/nvidia/evals/image-engine-2026-12-08.md](nvidia/evals/image-engine-2026-12-08.md).
+
+Every rung above runs on someone else's quota. This one runs on ours: one open-weights model on one NVIDIA L4, Cloud Run service `model-image` in `us-east4` (minimum 0, maximum 1), away from the protected `trellis_selfhost` L4s in `us-central1`. The default model is NVIDIA SANA-Sprint 1.6B 1024px (2 steps; Apache-2.0, text encoder Gemma-2-2B-IT under the Gemma Terms of Use). The second candidate, FLUX.2 [klein] 4B (Apache-2.0), is one config change away (`IMAGE_MODEL=flux2-klein-4b`). Weights come only from `gs://three-ws-model-weights/image/<model>/`, streamed onto the GPU by the NVIDIA Run:ai Model Streamer. The same prompt, ratio and seed give the same PNG.
+
+- **Last rung, behind the keyless one.** `textToImage` reaches it only after the walk threw and the keyless rung was part of it (failed, or parked on a wait it stated), and only while the budget left holds the engine's start-up: 15 s warm, `IMAGE_ENGINE_COLD_START_MS` cold (default 150 s, to be replaced by the measured cold p95). A cold engine is skipped on the default 60 s budget instead of holding the caller. It has its own breaker key, `image-rung:forge-selfhost-image`.
+- **Unset means absent.** With `MODEL_IMAGE_URL` unset there is no rung, no breaker key and no shadow; `tests/text-to-image-selfhost-rung.test.js` pins that the ladder is the one that ran before.
+- **Shadow runs.** `IMAGE_ENGINE_SHADOW_RATE` (default 5%) of served prompts are replayed on the engine in the background with the same prompt and seed, checked for blank frames and recorded under `image_selfhost_shadow`. They are never served.
+- **On `/nvidia`.** Lane `image_selfhost` on `/api/nvidia/stats`: a health probe read only while Cloud Monitoring counts a running instance (so it never wakes the engine), plus shadow success, image-ok rate and generation p50.
+- **Status.** Built and tested; weights staging, the worker deploy, the bench (`node scripts/nvidia-image-engine-bench.mjs`) and setting `MODEL_IMAGE_URL` on `three-ws-api` are owner steps. Do not claim it serves production until the eval doc's results and shadow sections are filled.
 
 ---
 
@@ -253,6 +266,21 @@ A PDF uploaded to an agent's knowledge is read page by page as layout: page elem
 
 ---
 
+## 11. Facial animation: Audio2Face-3D
+
+<a id="facial-animation"></a>
+
+**Hosted:** NVIDIA's Audio2Face-3D function over NVCF gRPC (`grpc.nvcf.nvidia.com:443`, function id pinned in `A2F_DEFAULT_FUNCTION_ID`, self-healing on rotation) · **Self-hosted:** `nvidia/Audio2Face-3D-v2.3.1-James` (NVIDIA Open Model License) on the open Audio2Face-3D SDK (MIT) with a TensorRT engine, Cloud Run L4 in europe-west4 (`three-ws-a2f`, minimum 0, maximum 1)
+**Source:** [api/a2f.js](../api/a2f.js), [api/_lib/a2f-nvidia.js](../api/_lib/a2f-nvidia.js) (hosted), [api/_lib/a2f-selfhost.js](../api/_lib/a2f-selfhost.js) (ours), [workers/model-a2f](../workers/model-a2f/README.md), browser playback [src/voice/a2f-player.js](../src/voice/a2f-player.js) · **Eval:** [docs/nvidia/evals/audio2face-selfhost-2026-12-08.md](nvidia/evals/audio2face-selfhost-2026-12-08.md) · **Status:** the hosted lane is live; the self-hosted SDK service is under evaluation (built and tested, not deployed).
+
+Speech in, a 30 fps track of ARKit blendshape weights out, played on ARKit, VRM, viseme or bone rigs, with an optional emotion that drives brows, eyes and cheeks. Demo: [/demos/audio2face](https://three.ws/demos/audio2face).
+
+- **Lane order.** The hosted function first, unless its breaker is open. Our SDK service second, only when `A2F_SELFHOST_URL` is set and the hosted call failed or was skipped; a breaker-open request goes straight to it. The amplitude track computed from the audio last. Unset, the second lane does not exist.
+- **Measured.** The hosted function answered 0 of 24 probes in the 7 days to 2026-12-08 (8 of 115 over 30 days). The self-hosted service's cold, warm and parity numbers come from `node scripts/nvidia-a2f-selfhost-eval.mjs` once it is deployed.
+- **Health.** Both are lanes on [/nvidia](https://three.ws/nvidia) and `/api/nvidia/stats`: `audio2face` and `audio2face_selfhost`.
+
+---
+
 ## Day-0 release pipeline
 
 **Source:** [api/cron/nim-release-eval.js](../api/cron/nim-release-eval.js), [api/_lib/nim-lanes.js](../api/_lib/nim-lanes.js), [api/_lib/nim-lane-eval.js](../api/_lib/nim-lane-eval.js), [api/_lib/nim-release-store.js](../api/_lib/nim-release-store.js), eval sets in [data/evals/](../data/evals/).
@@ -293,8 +321,12 @@ Run it by hand: `node scripts/nvidia-lane-eval.mjs --model <id>` (one model, wri
 | `TEXT_TO_IMAGE_BUDGET_MS` | Shared deadline for the whole text-to-image ladder (§2), default 60000 |
 | `VERTEX_IMAGEN_FIRST=0` | Puts the free NIM FLUX lane ahead of Vertex Imagen again (§2) |
 | `HF_TOKEN` | Unlocks the Hugging Face router rungs (fal-ai, WaveSpeed) in the text-to-image ladder (§2) |
+| `MODEL_IMAGE_URL` | Our self-hosted image engine as the last rung behind the keyless one, plus its shadow runs (§2a); called with the shared `GCP_RECONSTRUCTION_KEY` bearer; unset, the rung does not exist |
+| `IMAGE_ENGINE_COLD_START_MS`, `IMAGE_ENGINE_SHADOW_RATE` | Budget a cold engine needs before the rung is tried (default 150000), and the share of served prompts shadowed (default 0.05) (§2a) |
 | `COSMOS_WORKER_URL`, `COSMOS_WORKER_KEY` | The self-hosted Cosmos 3 Nano world rung (§10) |
 | `NVIDIA_COSMOS_INVOKE_URL` | Pins the hosted Cosmos predict1 rungs to one endpoint (§10) |
+| `NVIDIA_A2F_FUNCTION_ID` | Pins a different hosted Audio2Face-3D function (§11) |
+| `A2F_SELFHOST_URL`, `A2F_SELFHOST_KEY` | Our self-hosted Audio2Face-3D SDK lane behind the hosted function (§11); unset, the lane does not exist |
 
 ---
 

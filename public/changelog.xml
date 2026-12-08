@@ -71,6 +71,14 @@
 			<description>Forge for desktop runs its 3D engine on your own computer, on the same port Modly uses. The engine already demanded a secret only the app knows, and now it also turns away any request that comes from another website before the request does anything, so no site you visit can change its settings or start a job. On three.ws/forge, the Use your GPU panel used to say Modly was not running when Forge for desktop was open on that port. It now says another app is using the port and that it does not accept web pages, and tells you to generate in the desktop app or quit it and start Modly. The Forge for desktop guide now lists the builds that really exist (Windows and Linux, with macOS from source), the system requirements, how to check a download's checksum, and how the local engine keeps websites out.</description>
 		</item>
 		<item>
+			<title>Forge gets its own image engine on an NVIDIA GPU, under evaluation</title>
+			<link>https://three.ws/nvidia</link>
+			<guid isPermaLink="false">2026-12-08:Forge gets its own image engine on an NVIDIA GPU, under evaluation</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>infra</category>
+			<description>Text to 3D starts by drawing a reference picture, and every service that draws it today runs on someone else's quota, which is why a busy afternoon can leave you waiting on a free image service that allows about one picture every 45 seconds. We built our own image engine on an NVIDIA L4 GPU, running NVIDIA's open SANA-Sprint model. It is switched off until its first measurements are in. Once on, it only steps in when the free service is busy or failing, so nothing that works today changes. You can follow its success rate and generation time on the NVIDIA page as the lane &quot;Text to image, self-hosted engine&quot;.</description>
+		</item>
+		<item>
 			<title>Forge Workflows asks you to sign in instead of failing a save</title>
 			<link>https://three.ws/forge/workflows</link>
 			<guid isPermaLink="false">2026-12-08:Forge Workflows asks you to sign in instead of failing a save</guid>
@@ -173,6 +181,14 @@
 			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
 			<category>fix</category>
 			<description>Some background jobs and services are switched off on purpose to keep running costs down, and the status page reported them (the MCP connector probe, the agent index, the self-hosted governance model and the marketplace chat bot) as outages. They now read &quot;switched off&quot; with a neutral marker and no longer pull the overall status to down, so a red light on the status page means something is actually broken.</description>
+		</item>
+		<item>
+			<title>x402 batch settlement on Solana: one deposit, many paid calls</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-08:x402 batch settlement on Solana: one deposit, many paid calls</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Paid endpoints can now offer x402 batch settlement on Solana. A buyer opens a payment channel with one deposit and pays every later call with a signed off-chain voucher, so a 20-call session costs three on-chain transactions instead of twenty. Vouchers are stored durably in Postgres and redeemed on chain every 5 minutes, well inside the window in which a buyer could reclaim unclaimed funds, and operators are alerted before any voucher value is at risk. The offer is opt-in per route and per deployment; with it off, every payment challenge is exactly what it was.</description>
 		</item>
 		<item>
 			<title>A motion with Loop off can be played again in Pose Studio</title>
