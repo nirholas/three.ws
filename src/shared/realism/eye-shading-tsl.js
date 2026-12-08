@@ -25,6 +25,9 @@ const IRIS_DEPTH_RATIO = 2.5 / 5.9;
 const LIMBAL_STRENGTH = 0.5;
 const WET_CLEARCOAT_BOOST = 0.55;
 const CORNEA_IOR = 1.376;
+// Same as eye-shading.js: the sclera fill ring sits this many pixel footprints
+// outside the iris so grazing-angle mip levels do not pull the iris edge in.
+const SCLERA_FILL_FOOTPRINTS = 2;
 
 // Surface values carried from the source material onto the node material.
 const CARRY = [
@@ -108,8 +111,9 @@ function buildNodeMaterial(webgpu, tsl, source, iris, hasLid, uniforms) {
 			const r0 = length(d0);
 			const rS = length(uvS.sub(centre));
 			const irisMask = float(1).sub(smoothstep(R.mul(0.97), R.mul(1.03), rS));
-			const clampedUv = centre.add(d0.div(max(r0, 1e-5)).mul(R.mul(1.08)));
-			const scleraUv = select(r0.lessThan(R.mul(1.08)), clampedUv, uv0);
+			const fillR = R.mul(1.08).add(max(length(dux), length(duy)).mul(SCLERA_FILL_FOOTPRINTS));
+			const clampedUv = centre.add(d0.div(max(r0, 1e-5)).mul(fillR));
+			const scleraUv = select(r0.lessThan(fillR), clampedUv, uv0);
 			const irisCol = texture(source.map, uvS).grad(dux, duy).rgb;
 			let scleraCol = texture(source.map, scleraUv).grad(dux, duy).rgb;
 			if (iris.flatSclera) {

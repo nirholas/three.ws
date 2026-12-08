@@ -72,6 +72,7 @@ export function createEyeDriver(mesh, uniforms) {
 	const previous = mesh.onBeforeRender;
 	const up = new Vector3();
 	const rootUp = new Vector3();
+	const headUp = new Vector3();
 
 	function onBeforeRender(renderer, scene, camera, geometry, material, group) {
 		previous?.call(this, renderer, scene, camera, geometry, material, group);
@@ -87,11 +88,12 @@ export function createEyeDriver(mesh, uniforms) {
 
 		// Head up in world space: the head bone's Y axis while it stays near the
 		// avatar's own up (rigs differ in bone axes), else the avatar root's up.
+		// The renderer has updated every world matrix before it calls this hook,
+		// and it runs once per eye per scene pass, so it allocates nothing.
 		rootUp.copy(WORLD_UP).transformDirection(root.matrixWorld);
 		up.copy(rootUp);
 		if (head) {
-			head.updateWorldMatrix(true, false);
-			const headUp = new Vector3(0, 1, 0).transformDirection(head.matrixWorld);
+			headUp.copy(WORLD_UP).transformDirection(head.matrixWorld);
 			if (headUp.dot(rootUp) > 0.6) up.copy(headUp);
 		}
 		uniforms.up.value.copy(up.transformDirection(camera.matrixWorldInverse));

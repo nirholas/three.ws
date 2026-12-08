@@ -54,6 +54,14 @@ export const IRIS_DEPTH_RATIO = 2.5 / 5.9;
 export const CORNEA_IOR = 1.376;
 export const LIMBAL_STRENGTH = 0.5;
 export const WET_STRENGTH = 0.55;
+/**
+ * Where the iris slides off its painted disc the uncovered sclera is filled from
+ * a ring just outside the iris, pushed out by this many pixel footprints in UV.
+ * At grazing angles the texture is read several mip levels down, and a ring at a
+ * fixed 1.08 radii still blends in the dark iris edge, which the radial fill then
+ * smears into grey streaks. Two footprints clear the trilinear kernel.
+ */
+export const SCLERA_FILL_FOOTPRINTS = 2;
 
 const log = (...args) => globalThis.console?.debug?.('[realism:eyes]', ...args);
 
@@ -139,7 +147,8 @@ float eyeWet = 0.0;
 		float r0 = length(d0);
 		float rS = length(uvS - uEyeIris.xy);
 		float irisMask = 1.0 - smoothstep(uEyeIris.z * 0.97, uEyeIris.z * 1.03, rS);
-		vec2 scleraUv = r0 < uEyeIris.z * 1.08 ? uEyeIris.xy + d0 / max(r0, 1e-5) * uEyeIris.z * 1.08 : uv0;
+		float fillR = uEyeIris.z * 1.08 + ${SCLERA_FILL_FOOTPRINTS.toFixed(1)} * max(length(gx), length(gy));
+		vec2 scleraUv = r0 < fillR ? uEyeIris.xy + d0 / max(r0, 1e-5) * fillR : uv0;
 		vec3 irisCol = textureGrad(map, uvS, gx, gy).rgb;
 		vec3 scleraCol = textureGrad(map, scleraUv, gx, gy).rgb;
 		#ifdef EYE_VEINS
