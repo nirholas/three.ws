@@ -15,6 +15,14 @@
 			<description>Give NVIDIA's Nemotron Voice Agent blueprint a three.ws avatar that renders in the caller's browser, applied as an overlay with no fork. One command on hosted endpoints, any avatar, and measured lip-sync offset, added latency and frame rate on a laptop and a phone.</description>
 		</item>
 		<item>
+			<title>Docs · Game-Ready export (Unity, Unreal, Godot, glTF)</title>
+			<link>https://three.ws/docs/forge-gameready</link>
+			<guid isPermaLink="false">2026-12-08:Docs · Game-Ready export (Unity, Unreal, Godot, glTF)</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Turn a Forge model into one zip a game engine opens as it is: the engine's axes and units, the pivot at the base, a real-world size, levels of detail, convex collision named for each importer, packed textures and a readme with the measured facts.</description>
+		</item>
+		<item>
 			<title>Docs · Multilingual talking avatar</title>
 			<link>https://three.ws/docs/multilingual-avatar</link>
 			<guid isPermaLink="false">2026-12-08:Docs · Multilingual talking avatar</guid>
@@ -191,6 +199,14 @@
 			<description>A signed-out visitor whose workflow reached the save step saw the step crash. The step now explains that saving needs an account and offers a Sign in button that brings you back to the same workflow afterwards, ready to retry.</description>
 		</item>
 		<item>
+			<title>Game-Ready export delivers one zip your game engine opens as it is</title>
+			<link>https://three.ws/docs/forge-gameready</link>
+			<guid isPermaLink="false">2026-12-08:Game-Ready export delivers one zip your game engine opens as it is</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Pick Unity, Unreal, Godot or the web, and optionally an asset name and a height in metres, and Game-Ready now hands back one tidy package: a folder with predictable names, the model in the engine's own axes and units with its pivot at the base, levels of detail and a convex collision mesh named the way each engine's importer expects, packed textures, and a readme that lists every file, the import steps and what was measured. The FBX is read back before it ships, so its up axis, forward axis and scale are checked rather than assumed, and if it cannot be made the package says so and carries a GLB the engine reads instead of promising what is not there. Rigged and animated models keep their skeleton and clips. The Forge Workflows Game-ready node picks the engine too and links the package first.</description>
+		</item>
+		<item>
 			<title>Get it printed quotes work again, with one row per shop and material</title>
 			<link>https://three.ws/docs/forge</link>
 			<guid isPermaLink="false">2026-12-08:Get it printed quotes work again, with one row per shop and material</guid>
@@ -276,7 +292,7 @@
 			<guid isPermaLink="false">2026-12-08:Shared Forge models unfurl with a small, reliable preview, and pasted embeds just work</guid>
 			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
 			<category>fix</category>
-			<description>A shared Forge model link now unfurls as a compact render of the model that loads fast and stays small enough for WhatsApp, and when a render is not possible it falls back to the reference image or a designed card instead of a broken image. The copied model-viewer snippet now opens three.ws's compressed models on any site, where before it showed an empty box, and the iframe embed no longer shows the site's language picker over your page.</description>
+			<description>A shared Forge model link now unfurls as a compact render of the model that loads fast and stays small enough for WhatsApp, and when a render is not possible it falls back to the reference image or a designed card instead of a broken image. The copied model-viewer snippet now opens three.ws's compressed models on any site, where before it showed an empty box, the iframe embed no longer shows the site's language picker over your page, and the walk companion snippet now appears in the corner on a visitor's first visit instead of staying hidden.</description>
 		</item>
 		<item>
 			<title>Sharing from /app works again</title>

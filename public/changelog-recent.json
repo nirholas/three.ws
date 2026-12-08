@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-08T09:36:27.941Z",
+	"generated_at": "2026-12-08T09:46:05.764Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5028,
+	"total": 5030,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -15,6 +15,16 @@
 			"title": "Docs · A face for NVIDIA's Nemotron Voice Agent",
 			"summary": "Give NVIDIA's Nemotron Voice Agent blueprint a three.ws avatar that renders in the caller's browser, applied as an overlay with no fork. One command on hosted endpoints, any avatar, and measured lip-sync offset, added latency and frame rate on a laptop and a phone.",
 			"link": "/docs/nvidia-voice-agent-face",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "launch",
+			"title": "Docs · Game-Ready export (Unity, Unreal, Godot, glTF)",
+			"summary": "Turn a Forge model into one zip a game engine opens as it is: the engine's axes and units, the pivot at the base, a real-world size, levels of detail, convex collision named for each importer, packed textures and a readme with the measured facts.",
+			"link": "/docs/forge-gameready",
 			"tags": [
 				"launch"
 			]
@@ -247,6 +257,17 @@
 		{
 			"date": "2026-12-08",
 			"type": "update",
+			"title": "Game-Ready export delivers one zip your game engine opens as it is",
+			"summary": "Pick Unity, Unreal, Godot or the web, and optionally an asset name and a height in metres, and Game-Ready now hands back one tidy package: a folder with predictable names, the model in the engine's own axes and units with its pivot at the base, levels of detail and a convex collision mesh named the way each engine's importer expects, packed textures, and a readme that lists every file, the import steps and what was measured. The FBX is read back before it ships, so its up axis, forward axis and scale are checked rather than assumed, and if it cannot be made the package says so and carries a GLB the engine reads instead of promising what is not there. Rigged and animated models keep their skeleton and clips. The Forge Workflows Game-ready node picks the engine too and links the package first.",
+			"link": "/docs/forge-gameready",
+			"tags": [
+				"feature",
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
 			"title": "Get it printed quotes work again, with one row per shop and material",
 			"summary": "Live print prices from Craftcloud's network had stopped loading on every model after Craftcloud changed its upload API, and they load again. The price table now shows one row per shop and material, priced at its cheapest color with the colors it comes in shown as swatches, ranked by the price delivered to you, so you can compare PLA, PETG, resin and nylon across shops instead of scrolling one shop's PLA in sixty colors. The Ship to list names each country once and no longer offers countries that no longer exist. On Materialize, changing the print size no longer throws an error into the browser console.",
 			"link": "/docs/forge",
@@ -352,7 +373,7 @@
 			"date": "2026-12-08",
 			"type": "update",
 			"title": "Shared Forge models unfurl with a small, reliable preview, and pasted embeds just work",
-			"summary": "A shared Forge model link now unfurls as a compact render of the model that loads fast and stays small enough for WhatsApp, and when a render is not possible it falls back to the reference image or a designed card instead of a broken image. The copied model-viewer snippet now opens three.ws's compressed models on any site, where before it showed an empty box, and the iframe embed no longer shows the site's language picker over your page.",
+			"summary": "A shared Forge model link now unfurls as a compact render of the model that loads fast and stays small enough for WhatsApp, and when a render is not possible it falls back to the reference image or a designed card instead of a broken image. The copied model-viewer snippet now opens three.ws's compressed models on any site, where before it showed an empty box, the iframe embed no longer shows the site's language picker over your page, and the walk companion snippet now appears in the corner on a visitor's first visit instead of staying hidden.",
 			"link": "/forge",
 			"tags": [
 				"fix"
@@ -1540,26 +1561,6 @@
 			"title": "Docs · Synthetic dataset recipes and curricula",
 			"summary": "Write synthetic computer-vision dataset recipes in YAML with line-numbered errors, render them as staged curricula that widen pose, color, lighting, textures and clutter, and emit worker-ready COCO, YOLO and KITTI jobs from the CLI.",
 			"link": "/docs/synthetic-recipes",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "launch",
-			"title": "Docs · Team Asset Store",
-			"summary": "Roles, immutable versions, pinned and latest reference policies, the scene reference convention, search, the REST routes, OpenUSD export and the MCP tools.",
-			"link": "/docs/asset-store",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "launch",
-			"title": "Factory Twin From Office Files: Column Mapper, Re-import, Optimizer and USD Export",
-			"summary": "How /twin/new turns a PowerPoint, PDF or image plan and an Excel or CSV machine list into a placed factory twin, with live re-import, layout optimization, shift simulation and OpenUSD export.",
-			"link": "/docs/factory-twin-from-files",
 			"tags": [
 				"launch"
 			]
