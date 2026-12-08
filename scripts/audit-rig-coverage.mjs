@@ -22,7 +22,10 @@
  *   node scripts/audit-rig-coverage.mjs --failing          # dump rigs that do NOT animate
  *   node scripts/audit-rig-coverage.mjs --json out.json    # machine-readable report
  *
- * Requires DATABASE_URL and S3_PUBLIC_DOMAIN (both in .env).
+ * Requires DATABASE_URL (.env.local). GLBs are read through the first-party
+ * /cdn/<key> proxy on APP_ORIGIN (default https://three.ws), the same path
+ * api/_lib/r2.js publicUrl() hands out, because the raw bucket domain cannot
+ * serve objects held in the GCS fallback bucket.
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -170,6 +173,23 @@ export function scoreRig(json) {
 	};
 }
 
+/**
+ * Where the audit reads an avatar's GLB. Bucket keys go through the first-party
+ * /cdn/<key> proxy, never the raw S3_PUBLIC_DOMAIN bucket URL: objects written
+ * while R2 refused the platform's credential live in the GCS fallback bucket,
+ * which only /cdn/ can read, so the raw domain answered 404 for them and the
+ * audit filed real rigs under fetch errors. Mirrors api/_lib/r2.js cdnUrl().
+ *
+ * @param {string} storageKey avatars.storage_key (bucket key or absolute URL)
+ * @param {string} origin site origin, e.g. https://three.ws
+ * @returns {string}
+ */
+export function avatarGlbUrl(storageKey, origin) {
+	if (/^https?:\/\//i.test(storageKey)) return storageKey;
+	const base = String(origin).replace(/\/+$/, '');
+	return `${base}/cdn/${storageKey.split('/').map(encodeURIComponent).join('/')}`;
+}
+
 async function fetchRange(url, endInclusive) {
 	const res = await fetch(url, {
 		headers: { range: `bytes=0-${endInclusive}` },
@@ -227,9 +247,8 @@ async function main() {
 	}
 
 	const dbUrl = readEnv('DATABASE_URL');
-	const cdn = readEnv('S3_PUBLIC_DOMAIN');
-	if (!dbUrl) throw new Error('DATABASE_URL is required (see .env)');
-	if (!cdn) throw new Error('S3_PUBLIC_DOMAIN is required (see .env)');
+	const origin = readEnv('APP_ORIGIN') || 'https://three.ws';
+	if (!dbUrl) throw new Error('DATABASE_URL is required (.env.local)');
 
 	const { neon } = await import('@neondatabase/serverless');
 	const sql = neon(dbUrl);
@@ -247,10 +266,7 @@ async function main() {
 	console.log(`auditing ${rows.length} avatars${args.source ? ` (source=${args.source})` : ''}…\n`);
 
 	const results = await mapPool(rows, CONCURRENCY, async (row) => {
-		const key = row.storage_key;
-		const url = /^https?:\/\//i.test(key)
-			? key
-			: `${cdn}/${key.split('/').map(encodeURIComponent).join('/')}`;
+		const url = avatarGlbUrl(row.storage_key, origin);
 		try {
 			const json = await fetchGltfJson(url);
 			// A stored object that is not a readable GLB at all — a wrong-format

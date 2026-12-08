@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { parseGlbJsonChunk, glbJsonChunkEnd, scoreRig } from '../scripts/audit-rig-coverage.mjs';
+import { parseGlbJsonChunk, glbJsonChunkEnd, scoreRig, avatarGlbUrl } from '../scripts/audit-rig-coverage.mjs';
 import { CANONICAL_BONES } from '../src/glb-canonicalize.js';
 import { canonicalClipGate } from '../src/canonical-clip-gate.js';
 
@@ -233,5 +233,32 @@ describe('scoreRig', () => {
 		]));
 		expect(s.animates).toBe(false);
 		expect(s.core).toBe(0);
+	});
+});
+
+// The audit used to build `${S3_PUBLIC_DOMAIN}/<key>`, the raw *.r2.dev bucket
+// domain. Every avatar written while R2 refused the platform's credential lives in
+// the GCS fallback bucket, which only the first-party /cdn/<key> proxy can read
+// (api/_lib/r2.js publicUrl, fixed the same way on 2026-11-25), so the audit
+// counted those avatars as http-404 errors instead of scoring their rigs. On
+// 2026-12-08 the newest production avatar answered 404 on the raw domain and 206
+// through /cdn/.
+describe('avatarGlbUrl', () => {
+	it('reads a bucket key through the first-party /cdn/ proxy, never the raw bucket domain', () => {
+		const url = avatarGlbUrl('u/ba88fbaa/draft-9wxabt/mxelbgh9.glb', 'https://three.ws');
+		expect(url).toBe('https://three.ws/cdn/u/ba88fbaa/draft-9wxabt/mxelbgh9.glb');
+		expect(url).not.toMatch(/r2\.dev/);
+	});
+
+	it('encodes each path segment the way api/_lib/r2.js encodeR2Key does', () => {
+		expect(avatarGlbUrl('u/a b/my#model.glb', 'https://three.ws')).toBe('https://three.ws/cdn/u/a%20b/my%23model.glb');
+	});
+
+	it('drops a trailing slash on the origin', () => {
+		expect(avatarGlbUrl('u/x/y.glb', 'http://localhost:4751/')).toBe('http://localhost:4751/cdn/u/x/y.glb');
+	});
+
+	it('passes an absolute storage_key through untouched', () => {
+		expect(avatarGlbUrl('https://three.ws/avatars/realistic-male.glb', 'https://three.ws')).toBe('https://three.ws/avatars/realistic-male.glb');
 	});
 });
