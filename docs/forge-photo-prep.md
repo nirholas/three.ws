@@ -87,4 +87,22 @@ The TRELLIS.2 worker keeps its own BiRefNet matting and runs it only on opaque i
 - **prepared**: the on-device crop with its background, matted by BiRefNet on the GPU.
 - **cutout**: the on-device crop with the U²-Netp alpha, so BiRefNet is skipped.
 
-MEASUREMENT_SECTION
+## Measured
+
+On 2026-12-08 the on-device half of the bench ran on all ten photos in [`forge-photo-prep/photos`](./forge-photo-prep/photos) with `node scripts/forge-photo-prep-bench.mjs --skip-generate --base=<dev server>`: headless Chromium on a shared 8-core Linux box with no GPU, so every pass ran on WebAssembly. The generation half (the three variants through TRELLIS.2 on the GPU) was not run, because it starts real generations; run the same command without `--skip-generate`, with `TRELLIS2_URL` and `TRELLIS2_KEY` set as the script header describes, to measure it.
+
+- Inference took 4.0 to 18.4 s per photo (median 11.4 s); the whole pass, decode to encoded upload, took a median of 18.3 s. A cold model load added 13 to 29 s to the first photo of a session on that loaded box and well under a second after that.
+- Coverage of the kept subject ran from 4.1% (the defocused scooter) to 51.8% (the backpack), well inside the 0.2% and 96% failure limits.
+- Warnings matched the photos: chair `cut_off` (the subject runs into the frame edge), defocused scooter `subject_small` and `blurry`, mug `blurry`, teapot `multiple_subjects` (two objects), and none for the other six, including the cluttered museum shot of the teddy bear.
+- The prepared uploads were 34% of the original bytes in total (2.0 MB against 5.9 MB) and the cutouts 26%. No output was upscaled: four photos whose subject crop was under 1024 px (scooter 473, sneaker 564, mug 738, lemon 993) kept their source size, and the rest were capped at 1024.
+
+The same day a browser walkthrough on `/forge` with four photo types gave these results. Every dialog opened with nothing sent before confirm, and Esc left the slot empty.
+
+- Plain background (sneaker): the slot read "preparing" within 0.2 s, and review opened at 20.0 s with "Looks good" and "WebAssembly · 18.2 s".
+- Clutter (teddy bear in a museum): review opened at 17.8 s with "Looks good".
+- Already transparent (a PNG cutout of the sneaker): review opened at 1.0 s with "This photo already has a transparent background, so background removal was skipped" and "Your transparency · 0.4 s". The model was never loaded.
+- Several objects (teapot): review opened at 17.2 s with "More than one object is in the photo" and "Use anyway".
+
+## Server background removal (Workbench)
+
+The Workbench's Remove Background step uses the server worker ([`workers/rembg`](../workers/rembg/README.md) through `/api/forge-rembg`), not this on-device check. The worker applies the same two limits to its own mask before it publishes a cutout: under 0.2% of the frame kept, or 96% or more, fails the task with `reason` `empty` or `whole_frame` and a one-line message instead of reporting an empty or untouched image as done. The Workbench treats that, an unconfigured or unreachable service, a refused request, and a removal still running after 90 seconds (`REMBG_MAX_WAIT_MS` in [`src/workbench/api.js`](../src/workbench/api.js)) the same way: the step turns amber, says why ("not available on this deployment", "took too long (over 90 s)"), and the original photo goes on to Generate. Only Cancel stops the run.
