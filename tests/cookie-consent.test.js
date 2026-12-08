@@ -13,6 +13,7 @@ import {
 	applyToPosthog,
 	isFramed,
 	shouldAskUnprompted,
+	whenBodyReady,
 } from '../src/shared/cookie-consent.js';
 
 function memoryStorage(seed = {}) {
@@ -163,5 +164,45 @@ describe('embedded pages never ask', () => {
 		expect(shouldAskUnprompted({ status: 'unset', hasAnalytics: false, framed: false })).toBe(false);
 		expect(shouldAskUnprompted({ status: 'granted', hasAnalytics: true, framed: false })).toBe(false);
 		expect(shouldAskUnprompted({ status: 'denied', hasAnalytics: true, framed: false })).toBe(false);
+	});
+});
+
+describe('the banner does not wait for the page scripts', () => {
+	// The banner used to open on DOMContentLoaded. Module scripts hold that event
+	// back until they have downloaded and run, so on a Pixel 5 profile (slow 4G,
+	// 4x CPU) the banner first painted at 52 s on /play, 7.2 s on /forge and
+	// 4.7 s on an agent profile (2026-12-08), and its paragraph was the page's
+	// largest paint. A visitor could use the page for most of a minute before
+	// being asked. It needs only <body>, which exists long before that.
+	function fakeDoc({ body }) {
+		const listeners = [];
+		return {
+			body,
+			readyState: 'loading',
+			addEventListener: (type, fn, opts) => listeners.push({ type, fn, opts }),
+			fire(type) {
+				for (const l of listeners.filter((x) => x.type === type)) l.fn();
+			},
+			listeners,
+		};
+	}
+
+	it('opens straight away while the document is still loading, once <body> exists', () => {
+		const doc = fakeDoc({ body: {} });
+		const show = vi.fn();
+		whenBodyReady(doc, show);
+		expect(show).toHaveBeenCalledTimes(1);
+		expect(doc.listeners).toHaveLength(0);
+	});
+
+	it('waits for DOMContentLoaded only when there is no <body> yet, and opens once', () => {
+		const doc = fakeDoc({ body: null });
+		const show = vi.fn();
+		whenBodyReady(doc, show);
+		expect(show).not.toHaveBeenCalled();
+		doc.body = {};
+		doc.fire('DOMContentLoaded');
+		expect(show).toHaveBeenCalledTimes(1);
+		expect(doc.listeners[0].opts).toEqual({ once: true });
 	});
 });

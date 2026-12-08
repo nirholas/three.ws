@@ -174,6 +174,14 @@ const STYLE = `
 @media (prefers-reduced-motion:reduce){.tw-consent button{transition:none}}
 `;
 
+// Run fn as soon as <body> exists. The banner needs nothing else, and waiting
+// for DOMContentLoaded tied it to the page's module scripts: on a slow phone it
+// opened (and painted the page's largest text) tens of seconds after load began.
+export function whenBodyReady(doc, fn) {
+	if (doc.body) fn();
+	else doc.addEventListener('DOMContentLoaded', fn, { once: true });
+}
+
 function mountBanner(store) {
 	const doc = document;
 	let root = null;
@@ -296,9 +304,7 @@ function boot() {
 	// Only top-level pages that actually run analytics (the PostHog stub is
 	// present) ask unprompted. Other pages still get the footer "Cookie settings".
 	if (shouldAskUnprompted({ status: initial.status, hasAnalytics: Boolean(window.posthog), framed: isFramed(window) })) {
-		const show = () => ensureBanner().open();
-		if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show, { once: true });
-		else show();
+		whenBodyReady(document, () => ensureBanner().open());
 	}
 }
 
