@@ -1426,6 +1426,11 @@ refuses every non-loopback socket and DNS lookup):
   failing stub answers 500). Set `FORGE_QUALITY_GATE=off` in a handler test
   that finishes jobs but is not about the vision QA gate, which otherwise
   launches Chromium to render each model.
+- **No timer outlives its test.** A deadline raced against a call is cleared
+  once the race settles. One left pending in a jsdom file fires after the
+  environment is torn down, throws on `document`, and Vitest exits 1 with every
+  test green. The JSON reporter does not print that error, so judge a run by
+  its exit code and read it with a text reporter (`--reporter=dot`).
 - **No retries, no longer timeouts.** A flaky test gets its cause fixed.
 - **Every test asserts.** No empty, `.only` or `.todo` test. `skipIf` only for
   a real environment guard (Python missing, a database URL already set in the
