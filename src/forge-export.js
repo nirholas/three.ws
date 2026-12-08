@@ -370,9 +370,11 @@ if (download && resultPanel) {
 		}
 	});
 	// Tabbing away from an open menu closes it, so it never sits open behind the
-	// keyboard user's focus.
+	// keyboard user's focus. The menu belongs to the caret: Download GLB shares
+	// the split wrapper but is a different control, so moving to it closes too.
 	split.addEventListener('focusout', (e) => {
-		if (isOpen() && e.relatedTarget && !split.contains(e.relatedTarget)) setOpen(false);
+		const to = e.relatedTarget;
+		if (isOpen() && to && to !== caret && !menu.contains(to)) setOpen(false);
 	});
 
 	// ---- conversion ----------------------------------------------------------

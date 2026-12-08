@@ -554,7 +554,9 @@ function injectStyles() {
 		.rig-panel[data-kind='failed'] { background: color-mix(in srgb, var(--danger) 6%, transparent); border-color: color-mix(in srgb, var(--danger) 35%, var(--stroke)); }
 		.rig-text { flex: 1 1 16rem; min-width: 0; line-height: 1.45; }
 		.rig-text strong { color: var(--ink); }
-		.rig-clock { font-variant-numeric: tabular-nums; color: var(--ink-dim); opacity: 0.8; }
+		/* No opacity on top of --ink-dim: the panel's own text color is the
+		   dimmest that still meets 4.5:1, and 0.8 opacity took the clock below it. */
+		.rig-clock { font-variant-numeric: tabular-nums; color: var(--ink-dim); }
 		.rig-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-left: auto; }
 		.rig-spinner {
 			width: 12px; height: 12px; border-radius: 50%; flex: none;

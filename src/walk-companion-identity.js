@@ -47,6 +47,9 @@ function ensureChipStyles() {
 		'border:1px solid rgba(255,255,255,.14);transition:background .15s ease,border-color .15s ease;}',
 		'.walk-companion-id:hover{background:rgba(12,14,20,.9);border-color:rgba(255,255,255,.28);}',
 		'.walk-companion-id-name{overflow:hidden;text-overflow:ellipsis;}',
+		// The name and Claim links are 10.5px text, a 13px-tall target. A 24px
+		// target (WCAG 2.5.8) with a negative margin keeps the chip its size.
+		'a.walk-companion-id-name,.walk-companion-id-claim{line-height:24px;margin:-6px 0;}',
 		'.walk-companion-id-claim{color:#8ab4ff;text-decoration:none;font-weight:700;}',
 		'.walk-companion-id-claim:hover,.walk-companion-id-claim:focus-visible{color:#b7d1ff;text-decoration:underline;}',
 		'.walk-companion-id-claim:focus-visible{outline:2px solid #7aa2ff;outline-offset:2px;border-radius:4px;}',

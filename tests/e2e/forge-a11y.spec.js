@@ -114,6 +114,22 @@ async function install(page) {
 		(url) => url.pathname === '/api/forge-gallery',
 		(r) => r.fulfill({ json: { enabled: false, creations: [] } }),
 	);
+	// Download asks the pay-to-keep gate first. The fixture's creation id is not
+	// a real row, so the live handler would refuse it (400 invalid_creation) and
+	// hold the file back; answer what api/forge-keep.js sends with the gate off.
+	await page.route(
+		(url) => url.pathname === '/api/forge-keep',
+		(r) =>
+			r.fulfill({
+				json: {
+					enabled: false,
+					kept: true,
+					reason: 'pay_to_keep_off',
+					tier: 'draft',
+					download_url: RESULT_GLB,
+				},
+			}),
+	);
 	return calls;
 }
 
@@ -160,17 +176,22 @@ test.describe('Forge, keyboard and screen reader', () => {
 
 	/** @type {import('@playwright/test').Page} */
 	let page;
+	/** @type {import('@playwright/test').BrowserContext} */
+	let ctx;
 	let calls;
 
 	test.beforeAll(async ({ browser }) => {
-		page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
+		// A context of its own, not browser.newPage(): @axe-core/playwright
+		// refuses a page that has no explicit context.
+		ctx = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+		page = await ctx.newPage();
 		calls = await install(page);
 		await generateByKeyboard(page);
 		expect(calls.generate).toBe(1);
 	});
 
 	test.afterAll(async () => {
-		await page?.close();
+		await ctx?.close();
 	});
 
 	test('the wait speaks through one polite channel, not the whole stage', async () => {
@@ -208,18 +229,24 @@ test.describe('Forge, keyboard and screen reader', () => {
 		const orbit = () => page.evaluate(() => document.getElementById('viewer').getCameraOrbit());
 		// model-viewer applies a new cameraOrbit on its next update and then eases
 		// the camera toward it over several frames, so read the view once it has
-		// come to rest, or the read races the key handler.
+		// come to rest, or the read races the key handler. The camera only moves
+		// when a frame renders, and on a loaded machine a software-GL frame can
+		// take longer than any fixed sleep, so wait on frames and call the view
+		// settled only after several frames in a row leave it unchanged.
 		const goal = () =>
 			page.evaluate(async () => {
 				const v = document.getElementById('viewer');
 				await v.updateComplete;
+				const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 				const same = (a, b) =>
 					Math.abs(a.theta - b.theta) < 1e-4 && Math.abs(a.phi - b.phi) < 1e-4 && Math.abs(a.radius - b.radius) < 1e-4;
+				await frame();
 				let prev = v.getCameraOrbit();
-				for (let i = 0; i < 50; i++) {
-					await new Promise((r) => setTimeout(r, 100));
+				let still = 0;
+				for (let i = 0; i < 300 && still < 4; i++) {
+					await frame();
 					const cur = v.getCameraOrbit();
-					if (same(cur, prev)) return cur;
+					still = same(cur, prev) ? still + 1 : 0;
 					prev = cur;
 				}
 				return prev;
