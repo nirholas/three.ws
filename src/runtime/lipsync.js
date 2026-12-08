@@ -236,11 +236,14 @@ export function alignmentToSequence(alignment) {
  *
  * @param {string} text — the spoken text
  * @param {import('three').Object3D} root — avatar root (or scene) to traverse for morph targets
+ * @param {() => number} [now] the clock, in ms; defaults to performance.now. A
+ *   caller that steps frames itself (an offline render, a headless proof) passes
+ *   its own so the lane advances by frames rather than wall time.
  * @returns {{ stop(): void }}
  */
-export function startLipsync(text, root) {
+export function startLipsync(text, root, now = () => performance.now()) {
 	if (!text || !root) return { stop: () => {} };
 	const sequence = _tokenize(text);
-	const t0 = performance.now();
-	return playVisemeSequence(root, sequence, () => performance.now() - t0);
+	const t0 = now();
+	return playVisemeSequence(root, sequence, () => now() - t0);
 }
