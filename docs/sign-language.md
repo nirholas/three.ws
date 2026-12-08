@@ -168,6 +168,8 @@ Two things worth knowing before you use it:
 
 Best results: good light, hand in frame, one letter at a time, and hold the last letter for a beat. Capture stops itself after 20 seconds.
 
+The site denies the camera on every page by default (`Permissions-Policy` in `vercel.json`). A route-scoped policy grants `camera=(self)` on `/sign-language`, `/app` and `/app-next`, the pages that mount the sign input, and nothing else; `tests/sign-camera-headers.test.js` pins both halves. A new page that embeds the sign input needs its path added to that route, or Chromium refuses the camera before any prompt and the visitor sees "Camera access is blocked".
+
 ---
 
 # Part 2: Building with it
