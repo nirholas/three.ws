@@ -9,7 +9,7 @@
 // A regression had left only the CURLY-quote branch working, so the far more
 // common straight-quoted reply ("a knight in armor") kept its quotes all the way
 // into the image prompt. These pin both quote styles, plus the label strip and
-// the fall-back-to-the-user's-own-words behavior.
+// the fall-back to the user's own words (plus the built-in cues).
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Readable } from 'node:stream';
@@ -19,6 +19,9 @@ const llmComplete = vi.fn(async () => ({ text: 'a plain reply', provider: 'test'
 vi.mock('../../api/_lib/llm.js', () => ({
 	llmComplete: (...a) => llmComplete(...a),
 	LlmUnavailableError: class LlmUnavailableError extends Error {},
+	llmCooldownSnapshot: () => [],
+	noteLaneRefusal: () => {},
+	laneCoolingSeconds: () => 0,
 }));
 
 // The Vertex director lane is optional and fail-soft; keep it out of the way so
@@ -96,9 +99,10 @@ describe('POST /api/forge-enhance, prompt cleanup', () => {
 		expect(body.prompt).toBe('a matte ceramic teapot');
 	});
 
-	it("falls back to the user's own words when the rewrite comes back degenerate", async () => {
+	it("keeps the user's own words, tightened by the built-in rules, when the rewrite comes back degenerate", async () => {
 		const body = await enhance('.', 'a small brass compass');
-		expect(body.prompt).toBe('a small brass compass');
+		expect(body.prompt.startsWith('a small brass compass, ')).toBe(true);
+		expect(body).toMatchObject({ builtin: true, enhanced: true, fallback_reason: 'empty', original: 'a small brass compass' });
 	});
 
 	it('returns the subject class and its negative prompt alongside the rewrite', async () => {

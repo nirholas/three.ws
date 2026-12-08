@@ -17,36 +17,60 @@
 //
 // Runs on the same free-first LLM chain as every other text feature on the site
 // (Groq / OpenRouter / NVIDIA lead; host's paid keys are last resort). The whole
-// rewrite shares one short budget (FORGE_ENHANCE_BUDGET_MS, 10 s by default), a
-// provider that refused for credits or billing is not asked again until its
-// cooldown ends, and when nothing can answer it returns 503 llm_unavailable with
-// the user's prompt unchanged (`prompt`, `enhanced: false`, `retry_after` when
-// known). A rewrite that is empty, far too long, a refusal, a provider notice or
-// about a different subject comes back as 200 with the user's own prompt,
-// `enhanced: false` and the `reason`. Enhancement is a boost, never a gate.
+// rewrite shares one short budget (FORGE_ENHANCE_BUDGET_MS, 6 s by default), and
+// a provider that refused for credits or billing is not asked again until its
+// cooldown ends.
+//
+// Every rewrite passes the same quality rules (enhanceRewriteProblem): it keeps
+// the user's subject and most of their stated details, adds no second subject,
+// fits the 1000 characters the image step accepts, carries no instruction aimed
+// at a model and introduces no sexual or graphic content. A model rewrite that
+// breaks one (an empty answer from a reasoning model that spent its tokens
+// thinking, a refusal, a ramble) fails over to the next provider.
+//
+// When no provider produces a usable rewrite inside the budget, the endpoint
+// answers with its built-in, rule-based rewrite (api/_lib/forge-prompt-builtin.js)
+// rather than the user's words unchanged: `builtin: true`, `provider: 'builtin'`,
+// `fallback_reason` (why no model rewrite was used) and `retry_after` when a
+// provider is cooling. It only answers `enhanced: false` with
+// `reason: 'already_detailed'` when the prompt already carries every cue.
+// Enhancement is a boost, never a gate: there is no 503 path.
 
 import { cors, method, wrap, error, readJson, json, rateLimited } from './_lib/http.js';
 import { limits, clientIp } from './_lib/rate-limit.js';
-import { llmComplete, LlmUnavailableError, noteLaneRefusal, laneCoolingSeconds, llmCooldownSnapshot } from './_lib/llm.js';
+import { llmComplete, noteLaneRefusal, laneCoolingSeconds, llmCooldownSnapshot } from './_lib/llm.js';
 import { getGcpAccessToken } from './_lib/gcp-auth.js';
 import { isRefusal, isOffTopic } from './_lib/prompt-rewrite-guards.js';
+import {
+	builtinRewrite,
+	addsModelInstructions,
+	introducesUnsafeTerms,
+	dropsUserDetails,
+	BUILTIN_PROVIDER,
+	BUILTIN_MODEL,
+	FORGE_PROMPT_MAX_CHARS,
+} from './_lib/forge-prompt-builtin.js';
 
-const MAX_IN = 1000;
+const MAX_IN = FORGE_PROMPT_MAX_CHARS;
+// A model rewrite is trimmed to this so the textarea stays readable, but never
+// below the length of what the user typed: trimming must not cut their details.
 const MAX_OUT = 240;
+// Room for a reasoning model (groq's gpt-oss-120b, Gemini 2.5 Flash) to think
+// AND answer. At 200 tokens gpt-oss-120b spent all of them thinking and
+// returned an empty completion (production, 2026-12-08).
+const MAX_TOKENS = 512;
 
 // One bound for the whole rewrite, the direct Vertex lane and the chain
-// together. The button is a nicety in front of Generate: it used to wait 8 s on
-// Vertex and then up to the chain's default 30 s before saying anything.
-export const ENHANCE_BUDGET_MS = 10_000;
-const VERTEX_SHARE_MS = 4_000;
+// together. The button is a nicety in front of Generate: a few seconds, then
+// the built-in rewrite. Production measured 10.3 s for an unchanged prompt.
+export const ENHANCE_BUDGET_MS = 6_000;
+const VERTEX_SHARE_MS = 2_500;
 const MIN_CHAIN_MS = 1_000;
 
 export function enhanceBudgetMs(source = process.env) {
 	const n = Number(source.FORGE_ENHANCE_BUDGET_MS);
 	return Number.isFinite(n) && n >= 1_000 && n <= 30_000 ? n : ENHANCE_BUDGET_MS;
 }
-
-export const ENHANCE_UNAVAILABLE_MESSAGE = 'The prompt helper is unavailable right now, so your prompt is unchanged.';
 
 // The direct Vertex lane shares its cooldown memory with the chain's own
 // vertex-gemini rung (same name and model), see noteLaneRefusal in llm.js.
@@ -326,7 +350,7 @@ function vertexDirectorEnabled() {
 	return !/^(0|false|no|off)$/i.test(String(process.env.FORGE_ENHANCE_VERTEX ?? '').trim() || 'on');
 }
 
-async function vertexDirect({ system, user, maxTokens = 200, timeoutMs = 8_000 }) {
+async function vertexDirect({ system, user, maxTokens = MAX_TOKENS, timeoutMs = VERTEX_SHARE_MS }) {
 	const project = process.env.GOOGLE_CLOUD_PROJECT;
 	const location = process.env.GOOGLE_CLOUD_LOCATION_GEMINI || 'global';
 	const model = vertexModel();
@@ -357,11 +381,73 @@ async function vertexDirect({ system, user, maxTokens = 200, timeoutMs = 8_000 }
 	return { text: text.trim(), provider: 'vertex-gemini', model };
 }
 
+// A second subject the rewrite brought in: a person, animal or vehicle the
+// user never named, joined to the scene by a connector ("a knight riding a
+// dragon", "a teapot beside a cat"), any subject multiplied by a group word
+// the user did not use ("two dragons"), or a "beside a"/"next to a" phrase the
+// user did not write. The reconstructor needs one subject; two fuse into one
+// malformed mesh. Hyphenated compounds ("horse-hair brush") are single tokens
+// and never match. Generic words that describe the one subject ("face",
+// "portrait") are not counted as a second one.
+const NOT_A_SECOND_SUBJECT = new Set(['face', 'portrait', 'selfie', 'avatar', 'animal', 'creature', 'vehicle', 'pet', 'cook']);
+const SUBJECT_NOUNS = new Set(
+	[...PERSON_WORDS, ...ANIMAL_WORDS, ...VEHICLE_WORDS].filter((w) => !w.includes(' ') && !NOT_A_SECOND_SUBJECT.has(w)),
+);
+const CONNECT_BEFORE = new Set(['beside', 'alongside', 'with', 'and', 'riding', 'holding', 'carrying', 'near', 'next', 'plus', 'by', 'atop', 'on', 'hugging', 'petting']);
+const CONNECT_AFTER = new Set(['riding', 'holding', 'carrying', 'and', 'beside', 'with', 'next', 'alongside', 'on', 'atop', 'hugging', 'petting', 'leading']);
+const ARTICLES = new Set(['a', 'an', 'the', 'its', 'his', 'her', 'their', 'small', 'little', 'tiny', 'young', 'baby']);
+const GROUP_WORDS = /\b(two|three|four|five|several|multiple|pair of|group of|crowd of|family of|herd of|flock of|pack of|team of|couple of|army of|many)\s+((?:[a-z'-]+\s*){1,3})/gi;
+const BESIDE_PHRASE = /\b(beside|next to|alongside|accompanied by|surrounded by|together with)\s+(?:a|an|the|two|some|its|his|her|their)\b/gi;
+
+function nounOf(token) {
+	if (SUBJECT_NOUNS.has(token)) return token;
+	if (token.endsWith('es') && SUBJECT_NOUNS.has(token.slice(0, -2))) return token.slice(0, -2);
+	if (token.endsWith('s') && SUBJECT_NOUNS.has(token.slice(0, -1))) return token.slice(0, -1);
+	if (token.endsWith('ies') && SUBJECT_NOUNS.has(`${token.slice(0, -3)}y`)) return `${token.slice(0, -3)}y`;
+	if (token === 'men') return 'man';
+	if (token === 'women') return 'woman';
+	if (token === 'wolves') return 'wolf';
+	if (token === 'mice') return 'mouse';
+	return null;
+}
+const tokensOf = (text) =>
+	String(text || '')
+		.toLowerCase()
+		.split(/\s+/)
+		.map((t) => t.replace(/^[^a-z]+|[^a-z]+$/g, ''))
+		.filter(Boolean);
+
+export function addsSecondSubject(rewrite, raw) {
+	const rawLower = String(raw || '').toLowerCase();
+	const rawNouns = new Set(tokensOf(raw).map(nounOf).filter(Boolean));
+	const toks = tokensOf(rewrite);
+	for (let i = 0; i < toks.length; i++) {
+		const noun = nounOf(toks[i]);
+		if (!noun || rawNouns.has(noun)) continue;
+		// Skip articles and short modifiers between the connector and the noun.
+		let j = i - 1;
+		while (j >= 0 && i - j <= 3 && ARTICLES.has(toks[j])) j--;
+		if (j >= 0 && i - j <= 3 && CONNECT_BEFORE.has(toks[j])) return true;
+		if (i + 1 < toks.length && CONNECT_AFTER.has(toks[i + 1])) return true;
+	}
+	for (const m of String(rewrite || '').matchAll(GROUP_WORDS)) {
+		if (rawLower.includes(m[1].toLowerCase())) continue;
+		// The group word counts when one of the next three words is a subject noun.
+		if (tokensOf(m[2]).some((t) => nounOf(t))) return true;
+	}
+	for (const m of String(rewrite || '').matchAll(BESIDE_PHRASE)) {
+		if (!rawLower.includes(m[1].toLowerCase())) return true;
+	}
+	return false;
+}
+
 /**
  * Why a cleaned rewrite must not replace the user's prompt, or null when it is
- * usable. Each case is worse than the user's own words: nothing, a ramble the
- * pipeline would truncate mid-thought, the model declining, a provider notice
- * carrying a link, or a description of a different subject.
+ * usable. Every rewrite, from a model or from the built-in rules, passes these:
+ * nothing at all, longer than the image step accepts, the model declining, a
+ * provider notice carrying a link, a different subject, an instruction aimed at
+ * the model, a second subject, sexual or graphic content the user did not ask
+ * for, or most of the user's own details dropped.
  */
 export function enhanceRewriteProblem(cleaned, raw) {
 	if (cleaned.length < 3) return 'empty';
@@ -369,6 +455,10 @@ export function enhanceRewriteProblem(cleaned, raw) {
 	if (isRefusal(cleaned)) return 'refusal';
 	if (/https?:\/\//i.test(cleaned)) return 'link';
 	if (isOffTopic(cleaned, raw)) return 'off_topic';
+	if (addsModelInstructions(cleaned, raw)) return 'model_instruction';
+	if (addsSecondSubject(cleaned, raw)) return 'second_subject';
+	if (introducesUnsafeTerms(cleaned, raw)) return 'content';
+	if (dropsUserDetails(cleaned, raw)) return 'dropped_details';
 	return null;
 }
 
@@ -410,54 +500,7 @@ export default wrap(async (req, res) => {
 
 	const deadline = Date.now() + enhanceBudgetMs();
 	const remaining = () => deadline - Date.now();
-	// The chain is down: say so once, hand the prompt back untouched, and say
-	// when asking again could help.
-	const unavailable = (retryAfter) =>
-		error(res, 503, 'llm_unavailable', ENHANCE_UNAVAILABLE_MESSAGE, {
-			prompt: raw,
-			original: raw,
-			enhanced: false,
-			...(retryAfter ? { retry_after: retryAfter } : {}),
-		});
-
-	let result;
-	// Preferred lane: Vertex Gemini on GCP credits for a higher-quality rewrite,
-	// but only when the caller did not opt into the Nemotron lane and the lane is
-	// not cooling after a refusal, always with automatic fallthrough to the
-	// free-first chain below. A Vertex failure here is swallowed so it can never
-	// regress the endpoint.
-	if (!preferNvidia && vertexDirectorEnabled() && !laneCoolingSeconds(VERTEX_LANE, vertexModel())) {
-		try {
-			result = await vertexDirect({
-				system,
-				user: userPrompt,
-				maxTokens: 200,
-				timeoutMs: Math.min(VERTEX_SHARE_MS, remaining()),
-			});
-		} catch (err) {
-			console.warn('[forge-enhance] vertex director lane failed, using free chain:', err?.message);
-		}
-	}
-	if (!result) {
-		if (remaining() < MIN_CHAIN_MS) return unavailable(null);
-		try {
-			result = await llmComplete({
-				system,
-				user: userPrompt,
-				maxTokens: 200,
-				preferNvidia,
-				timeoutMs: remaining(),
-				// Every provider cooling: answer at once instead of asking them all.
-				strictCooldowns: true,
-				track: { tool: 'forge-enhance', clientId: clientIp(req) },
-			});
-		} catch (err) {
-			if (err instanceof LlmUnavailableError) return unavailable(null);
-			if (err?.code === 'chain_cooling') return unavailable(err.retryAfterS);
-			console.error('[forge-enhance] LLM failed', err.status || '', err.message);
-			return unavailable(soonestRetrySeconds());
-		}
-	}
+	const usable = (text) => !enhanceRewriteProblem(cleanPrompt(text), raw);
 
 	const isRealistic = !style || style === 'photorealistic';
 	// Universal + photoreal (when realistic) + subject-specific failure modes,
@@ -465,22 +508,76 @@ export default wrap(async (req, res) => {
 	// reference-image module never disagree on what to steer away from.
 	const negativePrompt = subjectNegativePrompt(raw, { realistic: isRealistic });
 
-	let prompt = cleanPrompt(result.text);
-	const problem = enhanceRewriteProblem(prompt, raw);
-	if (problem) {
-		return json(res, 200, {
-			prompt: raw,
+	// No model produced a usable rewrite: the built-in rules do, at once. The
+	// user always gets a better prompt to look at, edit or undo, never their
+	// own words back after a wait.
+	const builtin = (fallbackReason, retryAfter = null) => {
+		const out = builtinRewrite(raw, { style, subject });
+		const common = {
 			original: raw,
-			enhanced: false,
-			reason: problem,
 			negative_prompt: negativePrompt,
 			subject,
 			style_applied: style,
-			provider: result.provider,
-			model: result.model,
-		});
+			provider: BUILTIN_PROVIDER,
+			model: BUILTIN_MODEL,
+			builtin: true,
+			fallback_reason: fallbackReason,
+			...(retryAfter ? { retry_after: retryAfter } : {}),
+		};
+		if (!out.added.length || enhanceRewriteProblem(out.prompt, raw)) {
+			return json(res, 200, { ...common, prompt: raw, enhanced: false, reason: 'already_detailed' });
+		}
+		return json(res, 200, { ...common, prompt: out.prompt, enhanced: true });
+	};
+
+	let result;
+	let lastProblem = null;
+	// Preferred lane: Vertex Gemini on GCP credits for a higher-quality rewrite,
+	// but only when the caller did not opt into the Nemotron lane and the lane is
+	// not cooling after a refusal. A failure or an unusable rewrite falls through
+	// to the free-first chain below, then to the built-in rewrite.
+	if (!preferNvidia && vertexDirectorEnabled() && !laneCoolingSeconds(VERTEX_LANE, vertexModel())) {
+		try {
+			const v = await vertexDirect({
+				system,
+				user: userPrompt,
+				timeoutMs: Math.min(VERTEX_SHARE_MS, remaining()),
+			});
+			if (usable(v.text)) result = v;
+			else lastProblem = enhanceRewriteProblem(cleanPrompt(v.text), raw);
+		} catch (err) {
+			console.warn('[forge-enhance] vertex director lane failed, using free chain:', err?.message);
+		}
 	}
-	if (prompt.length > MAX_OUT) prompt = prompt.slice(0, MAX_OUT).replace(/\s\S*$/, '').trim();
+	if (!result) {
+		if (remaining() < MIN_CHAIN_MS) return builtin(lastProblem || 'budget', soonestRetrySeconds());
+		try {
+			result = await llmComplete({
+				system,
+				user: userPrompt,
+				maxTokens: MAX_TOKENS,
+				preferNvidia,
+				timeoutMs: remaining(),
+				// A rewrite that breaks a quality rule (empty, refusal, second
+				// subject...) fails over to the next rung instead of ending the chain.
+				accept: usable,
+				// Every provider cooling: answer at once instead of asking them all.
+				strictCooldowns: true,
+				track: { tool: 'forge-enhance', clientId: clientIp(req) },
+			});
+		} catch (err) {
+			if (err?.code === 'chain_cooling') return builtin('chain_cooling', err.retryAfterS);
+			const unusable = err?.attempts?.some?.((a) => a.error === 'unusable completion' || a.error === 'empty completion');
+			console.warn('[forge-enhance] no model rewrite, using the built-in one:', err?.status || '', err?.message);
+			return builtin(lastProblem || (unusable ? 'unusable_rewrite' : 'llm_unavailable'), soonestRetrySeconds());
+		}
+	}
+
+	let prompt = cleanPrompt(result.text);
+	const problem = enhanceRewriteProblem(prompt, raw);
+	if (problem) return builtin(problem, soonestRetrySeconds());
+	const cap = Math.min(MAX_IN, Math.max(MAX_OUT, raw.length));
+	if (prompt.length > cap) prompt = prompt.slice(0, cap).replace(/\s\S*$/, '').replace(/[\s,;:]+$/, '').trim();
 
 	return json(res, 200, {
 		prompt,

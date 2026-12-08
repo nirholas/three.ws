@@ -6,7 +6,9 @@
 // Before the fix a dead chain cost the direct Vertex lane's 8 s plus the
 // chain's default 30 s, came back as 502 "Could not enhance the prompt. Try
 // again.", and the next click asked every refusing provider again. A refusal
-// or an off-topic reply was handed back as the "enhanced" prompt.
+// or an off-topic reply was handed back as the "enhanced" prompt. Since
+// 2026-12-08 none of these returns the user's words unchanged either: the
+// built-in rules rewrite them (tests/api/forge-enhance-fallback.test.js).
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Readable } from 'node:stream';
@@ -130,16 +132,13 @@ afterEach(() => {
 });
 
 describe('Enhance with the whole chain refusing', () => {
-	it('says the helper is unavailable in under a second and hands the prompt back unchanged', async () => {
+	it('answers in under a second with the built-in rewrite of the user prompt', async () => {
 		routeFetch(refusalFor);
 		const out = await enhance('a rocking chair');
 		expect(out.ms).toBeLessThan(1000);
-		expect(out.status).toBe(503);
-		expect(out.body.error).toBe('llm_unavailable');
-		expect(out.body.prompt).toBe('a rocking chair');
-		expect(out.body.enhanced).toBe(false);
-		expect(out.body.error_description).toMatch(/unavailable/i);
-		expect(out.body.error_description).not.toMatch(/try again|tweak/i);
+		expect(out.status).toBe(200);
+		expect(out.body).toMatchObject({ builtin: true, enhanced: true, original: 'a rocking chair', fallback_reason: 'llm_unavailable' });
+		expect(out.body.prompt.startsWith('a rocking chair, ')).toBe(true);
 	});
 
 	it('the next click makes no network call at all and states when to retry', async () => {
@@ -149,8 +148,8 @@ describe('Enhance with the whole chain refusing', () => {
 		const out = await enhance('a brass lantern');
 		expect(second).toEqual([]);
 		expect(out.ms).toBeLessThan(250);
-		expect(out.status).toBe(503);
-		expect(out.body).toMatchObject({ error: 'llm_unavailable', prompt: 'a brass lantern', enhanced: false });
+		expect(out.status).toBe(200);
+		expect(out.body).toMatchObject({ builtin: true, fallback_reason: 'chain_cooling', original: 'a brass lantern' });
 		expect(out.body.retry_after).toBeGreaterThan(0);
 	});
 
@@ -163,13 +162,13 @@ describe('Enhance with the whole chain refusing', () => {
 				}),
 		);
 		const out = await enhance('a rocking chair');
-		expect(out.status).toBe(503);
-		expect(out.body.prompt).toBe('a rocking chair');
+		expect(out.status).toBe(200);
+		expect(out.body.builtin).toBe(true);
 		expect(out.ms).toBeLessThan(3000);
 	}, 10_000);
 });
 
-describe('a bad rewrite is discarded in favor of the user prompt', () => {
+describe('a bad rewrite is discarded in favor of the built-in rewrite of the user prompt', () => {
 	// Vertex off so Groq (the first free rung) answers with the scripted reply.
 	const answerWith = (text) => {
 		process.env.FORGE_ENHANCE_VERTEX = 'off';
@@ -182,11 +181,13 @@ describe('a bad rewrite is discarded in favor of the user prompt', () => {
 		off_topic: 'A brushed aluminium desk lamp with a weighted round base, centered on a seamless light-grey sweep',
 	};
 	for (const [reason, text] of Object.entries(cases)) {
-		it(`${reason}: returns the user prompt, marked not enhanced`, async () => {
+		it(`${reason}: never forwarded; the user prompt comes back with the built-in cues`, async () => {
 			answerWith(text);
 			const out = await enhance('a rocking chair');
 			expect(out.status).toBe(200);
-			expect(out.body).toMatchObject({ prompt: 'a rocking chair', enhanced: false, reason });
+			expect(out.body).toMatchObject({ builtin: true, enhanced: true, original: 'a rocking chair' });
+			expect(out.body.prompt.startsWith('a rocking chair, ')).toBe(true);
+			expect(out.body.prompt).not.toContain(text.trim().slice(0, 30));
 		});
 	}
 
