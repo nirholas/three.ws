@@ -31,6 +31,7 @@
 
 import { escapeHtml } from './shared/coin-format.js';
 import { planIteration } from './shared/iterate-plan.js';
+import { iterateKey, postIterate } from './shared/iterate-request.js';
 import { ensureModelViewer } from './shared/model-viewer-loader.js';
 import {
 	KIND_COPY,
@@ -361,10 +362,11 @@ if (actions && resultBar && viewer) {
 		tick();
 		const timer = setInterval(tick, 1000);
 		try {
-			const res = await fetch('/api/forge-iterate', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json', 'x-forge-client': CLIENT_ID },
-				body: JSON.stringify({
+			const { res, data } = await postIterate({
+				key: iterateKey(request),
+				headers: { 'x-forge-client': CLIENT_ID },
+				isCurrent: () => token === runToken,
+				body: {
 					glb_url: glbUrl,
 					instruction: request.instruction || undefined,
 					mode: request.mode,
@@ -373,9 +375,8 @@ if (actions && resultBar && viewer) {
 					parent_index: Array.isArray(lineage) && request.parentIndex >= 0 ? request.parentIndex : undefined,
 					...(Number.isInteger(request.seed) ? { seed: request.seed } : {}),
 					...(request.allowNewSubject ? { allow_new_subject: true } : {}),
-				}),
+				},
 			});
-			const data = await res.json().catch(() => ({}));
 			if (token !== runToken) return;
 			if (!res.ok || !data.glbUrl) {
 				setStatus(failureMessage(res.status, data), 'error');

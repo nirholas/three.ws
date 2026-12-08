@@ -301,3 +301,69 @@ describe('api/forge-iterate — handler', () => {
 		expect(res.statusCode).toBe(405);
 	});
 });
+
+// A repeated iterate (a double press, the retry button after a network drop or
+// a busy answer) must not build a second model. The endpoint runs once per
+// Idempotency-Key, and forwards a key derived from it to /api/forge with a seed
+// derived from it, so a resend sends /api/forge the identical request and
+// collects the same job instead of starting another.
+describe('api/forge-iterate: one model per Idempotency-Key', () => {
+	let fetchMock;
+	beforeEach(() => {
+		fetchMock = vi.fn();
+		vi.stubGlobal('fetch', fetchMock);
+	});
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
+	});
+
+	const variation = { glb_url: 'https://three.ws/cdn/a/b.glb', mode: 'variation', parent_prompt: 'a brass lantern' };
+	const done = () => forgeResponse(200, { status: 'done', glb_url: 'https://three.ws/cdn/v/v.glb', creation_id: 'v1' });
+
+	it('forwards a key derived from its own to /api/forge, and none when it was sent none', async () => {
+		fetchMock.mockResolvedValueOnce(done()).mockResolvedValueOnce(done());
+		await handler(mockReq({ body: variation, headers: { 'idempotency-key': 'iter-key-0001' } }), mockRes());
+		expect(fetchMock.mock.calls[0][1].headers['idempotency-key']).toBe('iterate:iter-key-0001');
+		await handler(mockReq({ body: variation }), mockRes());
+		expect(fetchMock.mock.calls[1][1].headers['idempotency-key']).toBeUndefined();
+	});
+
+	it('a resend after a busy answer sends /api/forge the identical request, seed included', async () => {
+		fetchMock.mockResolvedValueOnce(forgeResponse(429, { message: 'busy', retry_after: 5 })).mockResolvedValueOnce(done());
+		const first = mockRes();
+		await handler(mockReq({ body: variation, headers: { 'idempotency-key': 'iter-key-0002' } }), first);
+		expect(first.statusCode).toBe(429);
+		const second = mockRes();
+		await handler(mockReq({ body: variation, headers: { 'idempotency-key': 'iter-key-0002' } }), second);
+		expect(second.statusCode).toBe(200);
+		const [a, b] = fetchMock.mock.calls.map((c) => c[1]);
+		expect(b.headers['idempotency-key']).toBe(a.headers['idempotency-key']);
+		expect(JSON.parse(b.body)).toEqual(JSON.parse(a.body));
+		expect(parsed(second).seed).toBe(JSON.parse(a.body).seed);
+	});
+
+	it('a duplicate while the first is still running waits instead of building a second model', async () => {
+		let release;
+		fetchMock.mockImplementationOnce(() => new Promise((r) => { release = () => r(done()); }));
+		const firstRes = mockRes();
+		const first = handler(mockReq({ body: variation, headers: { 'idempotency-key': 'iter-key-0003' } }), firstRes);
+		for (let i = 0; i < 50 && !release; i++) await new Promise((r) => setTimeout(r, 0));
+		const dup = mockRes();
+		await handler(mockReq({ body: variation, headers: { 'idempotency-key': 'iter-key-0003' } }), dup);
+		expect(dup.statusCode).toBe(409);
+		expect(parsed(dup).error).toBe('idempotency_in_progress');
+		release();
+		await first;
+		expect(firstRes.statusCode).toBe(200);
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+	});
+
+	it('answers busy with a back-off when /api/forge is still starting the same request', async () => {
+		fetchMock.mockResolvedValueOnce(forgeResponse(409, { error: 'idempotency_in_progress', retry_after: 2 }));
+		const res = mockRes();
+		await handler(mockReq({ body: variation, headers: { 'idempotency-key': 'iter-key-0004' } }), res);
+		expect(res.statusCode).toBe(429);
+		expect(parsed(res)).toMatchObject({ error: 'busy', retry_after: 2 });
+	});
+});

@@ -29,10 +29,13 @@
  * to /api/forge so the inner call is gated and attributed to the same person.
  */
 
+import { createHash } from 'node:crypto';
 import { cors, json, method, readJson, wrap, rateLimited } from './_lib/http.js';
 import { limits, clientIp } from './_lib/rate-limit.js';
 import { originFromReq, viewerUrl } from './_mcp-studio/forge-client.js';
 import { requireCreator, forwardCreatorAuth } from './_lib/creator-account.js';
+import { forgeCaller, withForgeIdempotency } from './_lib/forge-idempotency.js';
+import { IDEMPOTENCY_KEY_MAX, normalizeIdempotencyKey } from './_lib/idempotency.js';
 import {
 	composeRefinement,
 	seedLineage,
@@ -46,6 +49,8 @@ import { restyleMaterialFromInstruction, MaterialStudioError } from './_lib/mate
 // auto: the server decides look vs shape from the words (src/shared/iterate-plan.js).
 // look / shape: the user overrode that decision. variation: "more like this".
 const MODES = new Set(['auto', 'look', 'shape', 'variation']);
+// The body carries the version history (parent_lineage), so it is large.
+const BODY_LIMIT = 200_000;
 
 const INPUT_KEYS = ['mode', 'prompt', 'instruction', 'parentPrompt', 'seed', 'backend', 'creationId'];
 
@@ -162,7 +167,33 @@ function clientIdFrom(req) {
 // as busy rather than as a bare gateway timeout.
 const SUBMIT_TIMEOUT_MS = Number(process.env.FORGE_ITERATE_SUBMIT_MS) || 60_000;
 
-async function submitForge(base, payload, clientId, auth) {
+// The key this iteration sends /api/forge, derived from the caller's own so a
+// resend of the same iteration sends the same key (with the same seed, below)
+// and collects the job the first one started. Kept within the key length limit.
+const INNER_PREFIX = 'iterate:';
+function innerKeyFor(key) {
+	if (!key) return null;
+	return key.length + INNER_PREFIX.length <= IDEMPOTENCY_KEY_MAX
+		? `${INNER_PREFIX}${key}`
+		: `${INNER_PREFIX}${createHash('sha256').update(key).digest('hex')}`;
+}
+
+// A seed sequence fixed by the key: the same iteration asks for the same seed
+// every time it is sent, so /api/forge sees the identical request.
+function keyedRng(key) {
+	let n = 0;
+	return () => createHash('sha256').update(`${key}:${n++}`).digest().readUInt32BE(0) / 2 ** 32;
+}
+
+function idempotencyKeyOf(req) {
+	try {
+		return normalizeIdempotencyKey(req.headers?.['idempotency-key']);
+	} catch {
+		return null;
+	}
+}
+
+async function submitForge(base, payload, clientId, auth, idempotencyKey = null) {
 	let res;
 	try {
 		res = await fetch(`${base}/api/forge`, {
@@ -170,6 +201,7 @@ async function submitForge(base, payload, clientId, auth) {
 			headers: {
 				'content-type': 'application/json',
 				...(clientId ? { 'x-forge-client': clientId } : {}),
+				...(idempotencyKey ? { 'idempotency-key': idempotencyKey } : {}),
 				...auth,
 			},
 			body: JSON.stringify(payload),
@@ -201,6 +233,11 @@ async function submitForge(base, payload, clientId, auth) {
 	}
 	if (res.status === 429) {
 		return { error: 'busy', status: 429, message: data?.message || 'The 3D generator is busy; try again shortly.', retryAfter: data?.retry_after };
+	}
+	// This same iteration is still being started by an earlier send: it is not
+	// lost, and the caller collects it by sending again shortly.
+	if (res.status === 409 && data?.error === 'idempotency_in_progress') {
+		return { error: 'busy', status: 429, message: 'This change is still being started. Try again in a moment to collect it.', retryAfter: Number(data.retry_after) || 2 };
 	}
 	const completedSync = data?.status === 'done' && data?.glb_url;
 	if (!res.ok || !(data?.job_id || completedSync)) {
@@ -247,12 +284,26 @@ export default wrap(async (req, res) => {
 	const who = await requireCreator(req, res, { action: 'refine a 3D model' });
 	if (!who) return;
 
+	// A repeated iteration under the same Idempotency-Key (a double press, the
+	// retry button after a dropped connection) gets the first answer instead of
+	// a second model (_lib/forge-idempotency.js). Ahead of the rate limit, so a
+	// replay is never counted against the allowance twice.
+	return withForgeIdempotency(req, res, {
+		scope: 'iterate',
+		caller: () => forgeCaller(req),
+		bodyLimit: BODY_LIMIT,
+		run: () => iterate(req, res, who),
+	});
+});
+
+async function iterate(req, res, who) {
 	const clientId = clientIdFrom(req);
 	const auth = forwardCreatorAuth(req);
 	const rl = await limits.forgeIterate(who.user ? `user:${who.user.id}` : clientId || clientIp(req));
 	if (!rl.success) return rateLimited(res, rl);
+	const idempotencyKey = idempotencyKeyOf(req);
 
-	const body = await readJson(req, 200_000).catch(() => null);
+	const body = await readJson(req, BODY_LIMIT).catch(() => null);
 	if (!body || typeof body !== 'object') {
 		return json(res, 400, { error: 'invalid_json', message: 'Malformed JSON body.' });
 	}
@@ -312,9 +363,10 @@ export default wrap(async (req, res) => {
 	const composed = isVariation ? parentPrompt : composeRefinement(parentPrompt, instruction);
 	const parentSeed = parseSeed(parent.inputs?.seed) ?? parseSeed(body.parent_seed);
 	let seed = isVariation ? null : parseSeed(body.seed);
-	while (seed === null || seed === parentSeed) seed = mintSeed();
+	const rng = idempotencyKey ? keyedRng(idempotencyKey) : Math.random;
+	while (seed === null || seed === parentSeed) seed = mintSeed(rng);
 
-	const submitted = await submitForge(base, { prompt: composed, seed }, clientId, auth);
+	const submitted = await submitForge(base, { prompt: composed, seed }, clientId, auth, innerKeyFor(idempotencyKey));
 	if (submitted.error) {
 		return json(res, submitted.status, {
 			error: submitted.error,
@@ -382,4 +434,4 @@ export default wrap(async (req, res) => {
 		lineage,
 		activeIndex: lineage.length - 1,
 	});
-});
+}

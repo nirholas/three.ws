@@ -136,6 +136,31 @@ describe('Studio Iterate panel', () => {
 		expect(retried.parent_index).toBe(1);
 	});
 
+	it('sends one Idempotency-Key per change: Retry reuses it, a new press and Iterate anyway get new ones', async () => {
+		globalThis.fetch = vi
+			.fn()
+			.mockResolvedValueOnce(fail(504, { error: 'timeout', message: 'Iteration is taking longer than expected.' }))
+			.mockResolvedValueOnce(
+				fail(422, { error: 'different_object', message: 'That describes a different object.', suggested_prompt: 'a castle' }),
+			)
+			.mockResolvedValueOnce(ok({ kind: 'shape', glbUrl: V2, lineage: [L0, L2], activeIndex: 1 }))
+			.mockResolvedValueOnce(ok({ kind: 'shape', glbUrl: V1, lineage: [L0, L2, { ...L2, index: 2, glbUrl: V1 }], activeIndex: 2 }));
+		await load();
+		await apply('add wings');
+		recoverButton(/retry/i).click();
+		await vi.waitFor(() => expect(recoverButton(/iterate anyway/i)).toBeTruthy());
+		recoverButton(/iterate anyway/i).click();
+		await vi.waitFor(() => expect($('viewer').getAttribute('src')).toBe(V2));
+		await apply('make it taller');
+
+		const keys = globalThis.fetch.mock.calls.map(([, init]) => init.headers['idempotency-key']);
+		expect(keys).toHaveLength(4);
+		expect(keys.every((k) => typeof k === 'string' && k.length >= 16)).toBe(true);
+		expect(keys[1]).toBe(keys[0]);
+		expect(keys[2]).not.toBe(keys[1]);
+		expect(keys[3]).not.toBe(keys[2]);
+	});
+
 	it('branches from an earlier version, keeps later ones, and shows the chain and what made it', async () => {
 		globalThis.fetch = vi
 			.fn()

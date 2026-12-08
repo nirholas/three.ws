@@ -29,6 +29,7 @@
 
 import { escapeHtml } from '../shared/coin-format.js';
 import { planIteration } from '../shared/iterate-plan.js';
+import { iterateKey, postIterate } from '../shared/iterate-request.js';
 import { ensureModelViewer } from '../shared/model-viewer-loader.js';
 import {
 	KIND_COPY,
@@ -273,10 +274,11 @@ if (resultPanel && viewer) {
 		stopElapsed();
 		elapsedTimer = setInterval(tick, 1000);
 		try {
-			const res = await fetch('/api/forge-iterate', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json', ...CLIENT_HEADERS },
-				body: JSON.stringify({
+			const { res, data } = await postIterate({
+				key: iterateKey(req),
+				headers: CLIENT_HEADERS,
+				isCurrent: () => token === runToken,
+				body: {
 					glb_url: glbUrl,
 					instruction: req.instruction || undefined,
 					mode: req.mode,
@@ -284,9 +286,8 @@ if (resultPanel && viewer) {
 					parent_lineage: Array.isArray(lineage) ? lineage : undefined,
 					parent_index: Array.isArray(lineage) && req.parentIndex >= 0 ? req.parentIndex : undefined,
 					...(req.allowNewSubject ? { allow_new_subject: true } : {}),
-				}),
+				},
 			});
-			const data = await res.json().catch(() => ({}));
 			if (token !== runToken) return;
 			stopElapsed();
 			if (!res.ok || !data.glbUrl) {
