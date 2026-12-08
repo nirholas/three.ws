@@ -516,6 +516,13 @@ NVIDIA has not answered and the catalog does not list us. Checked 2026-12-08 bef
 - `/api/forge?health=1`: 12 of 12 jobs succeeded in the last 24 hours (`trellis_selfhost` 10,
   `nvidia` 2), and the NVIDIA NIM backend is in rotation. Health reads "degraded" only because
   the chat LLM chain is failing, which is not on the model-making path a reviewer walks.
+  The paid LLM rungs fail on billing, not code. Each provider was called directly on
+  2026-12-08: Vertex Gemini answers 403 "issues with your billing account, please resolve /
+  pay your outstanding balance" for project 93741856042 (billing account
+  01B467-A61905-9A97D2, open and enabled); OpenAI answers `billing_not_active`; OpenRouter
+  answers 402, with $38.40 used of $38 bought. The free rungs (Groq, NVIDIA Nemotron) answer,
+  so chat still works. The x402 LLM proxy uses only the paid rungs and is down until billing
+  is fixed. It settles payment only after an answer, so no buyer is charged.
 
 A named reviewer has the record open, so one short check-in is normal at this point. It does
 not restart the five-ask thread. It keeps to the catalog, tells her the test login is ready
