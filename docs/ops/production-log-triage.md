@@ -47,6 +47,16 @@ var or add quota · 🟢 self-healing, no action needed.
 > each tick and re-pages a degradation that persists. Source of the roll-up:
 > [api/_lib/ops/subsystem-health.js](../../api/_lib/ops/subsystem-health.js). This
 > table remains the deep reference for what each state means and how to clear it.
+>
+> A subsystem switched off on purpose reads **`held`** ("switched off" on /status),
+> keeps its last reading in `detail` and `heldStatus`, and never counts toward the
+> roll-up or pages. Two sources: every cron that feeds it is held off by the cron
+> profile (`mcp_probe`, `agent_index`; restore with `CRON_PROFILE=all` or
+> `CRON_EXTRA`), or its name is in **`HEALTH_SWITCHED_OFF`** on `three-ws-api`
+> (comma list; set 2026-12-08 to `granite_guardian,okx_chat_bot`, the services the
+> essentials-only cost plan turned off). A listed subsystem that reads healthy
+> keeps its real status. When a service comes back, drop its name:
+> `gcloud run services update three-ws-api --region us-central1 --update-env-vars HEALTH_SWITCHED_OFF=<remaining names>`.
 
 ---
 

@@ -29,6 +29,9 @@
 //   unknown   — no signal yet (a cron hasn't reported, a probe was skipped).
 //   retired   - formally decommissioned on purpose (see world-retirement.js). Listed
 //               so the history is visible, but never counted, rolled up or alerted.
+//   held      - switched off on purpose: every feeding cron is held off by the cron
+//               profile, or the subsystem is listed in HEALTH_SWITCHED_OFF. Carries
+//               `heldStatus` (the reading it replaced); never counted or rolled up.
 // Only `degraded` and `down` count against the overall roll-up; `paused`,
 // `unknown` and `retired` are surfaced but neutral. `retired` is also left out of
 // `counts`.
@@ -159,6 +162,43 @@ export function holdIfCronsOff(check, cronIds, env = process.env) {
 		status: 'held',
 		heldStatus: check.status,
 		detail: `held off by the cron profile (${cronIds.join(', ')} not running; CRON_PROFILE=all or CRON_EXTRA restores them). Last reading: ${check.detail}`,
+	};
+}
+
+// Subsystems the owner switched off on purpose (HEALTH_SWITCHED_OFF, a comma
+// list of subsystem names). The essentials-only cost plan turned services off by
+// setting their Cloud Run ingress to internal or dropping them, which no probe can
+// tell apart from an outage. A listed subsystem that reads unhealthy is reported
+// `held`; one that reads healthy keeps its real status, so a stale entry never
+// hides a working service. Remove the name to judge it normally again.
+
+/**
+ * @param {Record<string, string|undefined>} [env]
+ * @returns {Set<string>}
+ */
+export function switchedOffSubsystems(env = process.env) {
+	return new Set(
+		String(env.HEALTH_SWITCHED_OFF || '')
+			.split(',')
+			.map((v) => v.trim().toLowerCase())
+			.filter(Boolean),
+	);
+}
+
+/**
+ * Turn an unhealthy reading into `held` when the subsystem is switched off on
+ * purpose. Pure, exported for tests.
+ * @param {object} check  a subsystem record
+ * @param {Record<string, string|undefined>} [env]
+ */
+export function holdIfSwitchedOff(check, env = process.env) {
+	if (!check || !UNHEALTHY.includes(check.status)) return check;
+	if (!switchedOffSubsystems(env).has(check.name)) return check;
+	return {
+		...check,
+		status: 'held',
+		heldStatus: check.status,
+		detail: `switched off on purpose (listed in HEALTH_SWITCHED_OFF; remove it there once the service is back). Last reading: ${check.detail}`,
 	};
 }
 
@@ -967,7 +1007,9 @@ export async function gatherSubsystemHealth({ probeDb = true } = {}) {
 		probeDb ? checkAgoraEconomy() : Promise.resolve({ name: 'agora_economy', label: 'Agora economy (citizens daemon, devnet)', advisory: true, status: 'unknown', detail: 'probe skipped' }),
 	];
 	/** @type {SubsystemCheck[]} */
-	const subsystems = (await Promise.all(checks)).map((s) => (CRON_FED[s?.name] ? holdIfCronsOff(s, CRON_FED[s.name]) : s));
+	const subsystems = (await Promise.all(checks)).map((s) =>
+		holdIfSwitchedOff(CRON_FED[s?.name] ? holdIfCronsOff(s, CRON_FED[s.name]) : s),
+	);
 
 	const counts = subsystems.reduce((acc, s) => {
 		if (s.status === 'retired' || s.status === 'held') return acc;

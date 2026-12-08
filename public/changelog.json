@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T05:09:15.780Z",
+	"generated_at": "2026-12-08T05:26:12.576Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -19,6 +19,17 @@
 		{
 			"date": "2026-12-08",
 			"type": "update",
+			"title": "The Home Assistant link refuses more admin services and shuts down cleanly",
+			"summary": "The relay and the Home Assistant integration now also refuse services that administer the house rather than a device: purging or disabling the history database, changing log levels or clearing the system log, downloading files onto the host, moving the home's location, reloading config entries, and posting persistent notifications through the notify platform. Integration 1.0.3 also closes its relay sessions properly when Home Assistant shuts down, and a pairing attempt that reaches a captive portal or proxy page now shows a clear error instead of crashing the setup dialog. The integration now ships with its own test suite.",
+			"link": "/docs/home-relay",
+			"tags": [
+				"fix",
+				"security"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
 			"title": "The NVIDIA L4 and Blackwell engineering post now says making a model needs a free account",
 			"summary": "The post on running image-to-3D on NVIDIA L4 and RTX PRO 6000 Blackwell GPUs said the free Forge lane needs no account. Making a model has needed a free three.ws account for a while, so the post now says so: a free account, no API key, no payment. A test now checks this post, the NVIDIA page, the NVIDIA benchmarks page and the Audio2Face demo, so none of them can promise anonymous generation again.",
 			"link": "/blog/image-to-3d-on-nvidia-l4-and-blackwell",
@@ -29,8 +40,8 @@
 		{
 			"date": "2026-12-08",
 			"type": "update",
-			"title": "The status page shows switched-off background jobs as off, not down",
-			"summary": "Some background jobs are switched off on purpose to keep running costs down, and the status page reported the checks they feed (the MCP connector probe and the agent index) as outages. Those checks now read \"switched off\" with a neutral marker and no longer pull the overall status to down, so a red light on the status page means something is actually broken.",
+			"title": "The status page shows switched-off background jobs and services as off, not down",
+			"summary": "Some background jobs and services are switched off on purpose to keep running costs down, and the status page reported them (the MCP connector probe, the agent index, the self-hosted governance model and the marketplace chat bot) as outages. They now read \"switched off\" with a neutral marker and no longer pull the overall status to down, so a red light on the status page means something is actually broken.",
 			"link": "/status",
 			"tags": [
 				"fix"

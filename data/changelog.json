@@ -13,8 +13,8 @@
 		},
 		{
 			"date": "2026-12-08",
-			"title": "The status page shows switched-off background jobs as off, not down",
-			"summary": "Some background jobs are switched off on purpose to keep running costs down, and the status page reported the checks they feed (the MCP connector probe and the agent index) as outages. Those checks now read \"switched off\" with a neutral marker and no longer pull the overall status to down, so a red light on the status page means something is actually broken.",
+			"title": "The status page shows switched-off background jobs and services as off, not down",
+			"summary": "Some background jobs and services are switched off on purpose to keep running costs down, and the status page reported them (the MCP connector probe, the agent index, the self-hosted governance model and the marketplace chat bot) as outages. They now read \"switched off\" with a neutral marker and no longer pull the overall status to down, so a red light on the status page means something is actually broken.",
 			"tags": [
 				"fix"
 			],
