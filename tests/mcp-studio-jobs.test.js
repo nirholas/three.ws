@@ -267,7 +267,7 @@ describe('get_job', () => {
 		const r = await call('get_job', { job_id: 'jobtok-80' });
 		expect(r.isError).toBe(true);
 		expect(r.structuredContent).toMatchObject({ status: 'failed', reason: 'generation_failed', job_id: 'jobtok-80' });
-		expect(r.structuredContent.retryable).toBeUndefined();
+		expect(r.structuredContent.retryable).toBe(false);
 		expect(r.structuredContent.remedy).toMatch(/Start a new generation/);
 		expect(r.content[0].text).toContain('The mesh came back empty');
 	});

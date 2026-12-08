@@ -107,4 +107,17 @@ describe('sendAuthChallenge status negotiation', () => {
 		expect(crawlerRes.statusCode).toBe(402);
 		expect(crawlerRes.getHeader('www-authenticate')).toBeUndefined();
 	});
+
+	it('tells an MCP client without credentials the exact page to make an API key on', async () => {
+		// An agent whose client cannot run the OAuth flow needs the one link a
+		// person opens to make a key, not only the CLI command.
+		const res = await challengeFor({ accept: 'text/event-stream' });
+		expect(res.statusCode).toBe(401);
+		const body = JSON.parse(res.body);
+		expect(body.setup).toMatchObject({
+			command: 'npx three-ws setup',
+			api_keys_url: 'https://three.ws/dashboard/api-keys',
+		});
+		expect(body.setup.message).toContain('https://three.ws/dashboard/api-keys');
+	});
 });

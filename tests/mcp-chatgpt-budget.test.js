@@ -191,7 +191,7 @@ describe('check_job keeps a pending job collectable', () => {
 		globalThis.fetch = jsonFetch(404, { message: 'unknown job' });
 		const r = await dispatch(callMsg('check_job', { job_id: 'job-expired-1' }), auth, req, { surface: 'chatgpt' });
 		expect(r.result.isError).toBe(true);
-		expect(r.result.structuredContent.retryable).toBeUndefined();
+		expect(r.result.structuredContent.retryable).toBe(false);
 	});
 
 	it('hands a pending refinement its version history', async () => {

@@ -266,7 +266,8 @@ describe('pano_capture_status', () => {
 		respond = () => ({ status: 200, body: { job_id: JOB, status: 'failed', stage: 'sfm', progress: 0.5, error: { code: 'registration_failed', message: 'The camera path could not be recovered. Walk more slowly.' } } });
 		const out = await call('pano_capture_status', { job_id: JOB });
 		expect(out.result.isError).toBe(true);
-		expect(out.result.content[0].text).toBe('The camera path could not be recovered. Walk more slowly.');
+		expect(out.result.content[0].text.split('\n')[0]).toBe('The camera path could not be recovered. Walk more slowly.');
+		expect(out.result.structuredContent).toMatchObject({ code: 'registration_failed', retryable: false });
 	});
 
 	it('relays a 404 for a job the account does not own', async () => {

@@ -58,6 +58,9 @@ import { IDEMPOTENCY_KEY_PROP, jobFields, withIdempotency } from './jobs.js';
 import { newTicket } from '../_lib/forge-submit-ticket.js';
 import { renderTurntable, describeGeometry, fetchGeometryStats } from '../_lib/3d-vision.js';
 import { buildSpatialArtifact } from '../_lib/spatial-mcp.js';
+import { BACKENDS } from '../_lib/forge-tiers.js';
+import { glbSizeBytes } from '../_mcp3d/job-result.js';
+import { withStudioFacts } from './tool-facts.js';
 // Signed, per-stage run receipts: what each stage was expected to do, what it
 // actually did, and the verdict (api/_lib/run-receipt.js, docs/run-receipts.md).
 // openRun/closeRun bracket a job-starting handler; completeRun finishes a
@@ -170,6 +173,48 @@ function ok({ glbUrl, base, kind, prompt, rigged, referenceImageUrl }) {
 	};
 }
 
+// The two facts about a finished file an agent reports or budgets with, beside
+// the links ok() builds: its size in bytes and the engine that made it. Both
+// come from the job's own poll frame (/api/gpt-forge reports `backend` and the
+// quality metrics' sizeBytes); a frame without a size falls back to a HEAD on
+// the file through the pinned SSRF guard (../_mcp3d/job-result.js), which
+// answers null rather than wait past its 4 s bound. The engine goes out under
+// its public catalog name (forge-tiers.js BACKENDS label, e.g. "TRELLIS
+// (self-host)"), never the internal lane id: studio results carry no internal
+// identifiers (tests/mcp-studio.test.js data minimization), and a backend the
+// catalog does not name is left out rather than echoed.
+function frameSizeBytes(frame) {
+	const n = Number(frame?.quality?.metrics?.sizeBytes ?? frame?.size_bytes);
+	return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+}
+
+function megabytes(bytes) {
+	return bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1e3))} KB`;
+}
+
+function engineName(frame) {
+	const id = typeof frame?.backend === 'string' ? frame.backend : '';
+	return id && Object.hasOwn(BACKENDS, id) ? BACKENDS[id].label : null;
+}
+
+async function withModelFacts(envelope, frame) {
+	const sc = envelope?.structuredContent;
+	if (!sc || envelope.isError || !sc.glbUrl) return envelope;
+	const engine = engineName(frame);
+	const size = frameSizeBytes(frame) ?? (await glbSizeBytes(sc.glbUrl));
+	if (!engine && !size) return envelope;
+	const line = `File: ${sc.format || 'glb'}${size ? `, ${megabytes(size)} (${size} bytes)` : ''}${engine ? `, made by ${engine}` : ''}.`;
+	const content = Array.isArray(envelope.content) ? [...envelope.content] : [];
+	const at = content.findIndex((c) => c && c.type === 'text');
+	if (at >= 0) content[at] = { ...content[at], text: `${content[at].text}\n${line}` };
+	else content.unshift({ type: 'text', text: line });
+	return {
+		...envelope,
+		content,
+		structuredContent: { ...sc, ...(size ? { size_bytes: size } : {}), ...(engine ? { engine } : {}) },
+	};
+}
+
 // `extra` carries machine-readable facts about the failure, such as
 // `retryable: true` when the job is fine and only the check itself failed.
 export function toolError(message, extra = {}) {
@@ -179,6 +224,14 @@ export function toolError(message, extra = {}) {
 		isError: true,
 	};
 }
+
+// The three refusals a handler writes itself, coded at the source so the
+// dispatcher's failure facts (./agent-failure.js) know which one it was: a call
+// the caller must change, a prompt the content gate refused, and an inline wait
+// that ended before the generator handed back a job to check.
+const invalidInput = (message) => toolError(message, { code: 'invalid_input' });
+const safetyRefusal = (message) => toolError(message, { code: 'safety_blocked' });
+const stillRunning = (message) => toolError(message, { code: 'timeout' });
 
 // Lift the timing/warmth facts a poll payload carries into the shape
 // pendingResult() reads. One helper rather than seven inline spreads, so a new
@@ -535,11 +588,11 @@ async function finishMesh(run, { base, ctx, submit, jobOptsArgs, timeoutEnv = 'S
 	}
 	if (job._timedOut || !job.glb_url) {
 		run.mesh(null, { error: 'The inline wait ended before the job returned a handle to collect it with.', ms });
-		return closeRun(run, toolError('Generation is taking longer than expected. Please try again.'), { base });
+		return closeRun(run, stillRunning('Generation is taking longer than expected. Please try again.'), { base });
 	}
 	run.mesh(job, { ms });
 	run.add(deliveryStage({ frame: job }));
-	return closeRun(run, ok({ glbUrl: job.glb_url, base, kind, prompt, rigged, referenceImageUrl: job.preview_image_url }), { base });
+	return closeRun(run, await withModelFacts(ok({ glbUrl: job.glb_url, base, kind, prompt, rigged, referenceImageUrl: job.preview_image_url }), job), { base });
 }
 
 // The shared tail of rigging: submit the rig job, read the delivered file back
@@ -562,19 +615,19 @@ async function finishRig(run, { base, ctx, meshUrl, jobOptsArgs, what = 'rigged 
 	}
 	if (job._timedOut || !job.glb_url) {
 		run.add(rigStage({ error: 'The inline wait ended before the rig job returned a handle to collect it with.', ms: Date.now() - t0 }));
-		return closeRun(run, toolError('Rigging is taking longer than expected. Please try again.'), { base });
+		return closeRun(run, stillRunning('Rigging is taking longer than expected. Please try again.'), { base });
 	}
 	const rigMs = Date.now() - t0;
 	const inspected = await inspectRiggedGlb(job.glb_url);
 	run.add(rigStage({ report: inspected.report, inspectError: inspected.error, ms: rigMs }));
 	run.add(deliveryStage({ frame: job }));
-	return closeRun(run, done(job), { base });
+	return closeRun(run, await withModelFacts(done(job), job), { base });
 }
 
 async function handleForgeFree(args, _auth, req, ctx = {}) {
 	const base = originFromReq(req);
 	const prompt = String(args.prompt || '').trim();
-	if (prompt.length < 3) return toolError('Provide a text prompt of at least 3 characters.');
+	if (prompt.length < 3) return invalidInput('Provide a text prompt of at least 3 characters.');
 	// Standard by default, and every doc describing this tool says exactly that.
 	// The high tier is a real, working option, not a stub: it runs on our own
 	// async Hunyuan3D worker (GCP_HUNYUAN3D_URL) behind a genuine poll handle,
@@ -591,7 +644,7 @@ async function handleForgeFree(args, _auth, req, ctx = {}) {
 	const run = openRun('forge_free', { prompt, tier });
 	const safety = checkPromptSafety(prompt);
 	run.add(inputStage({ allowed: safety.allowed, message: safety.message, hasPrompt: true }));
-	if (!safety.allowed) return closeRun(run, toolError(safety.message), { base, outcome: 'refused', redactPrompt: true });
+	if (!safety.allowed) return closeRun(run, safetyRefusal(safety.message), { base, outcome: 'refused', redactPrompt: true });
 	// Known brand marks resolve deterministically; everything else runs the
 	// subject-classified Granite director (fail-soft: original prompt on any
 	// failure) so this free lane gets the same photoreal-reference treatment as
@@ -630,17 +683,17 @@ async function handleTextToAvatar(args, _auth, req, ctx = {}) {
 	const base = originFromReq(req);
 	const prompt = String(args.prompt || '').trim();
 	const imageUrl = args.image_url ? String(args.image_url).trim() : '';
-	if (!prompt && !imageUrl) return toolError('Provide a text prompt or a reference image_url.');
+	if (!prompt && !imageUrl) return invalidInput('Provide a text prompt or a reference image_url.');
 	const run = openRun('text_to_avatar', { prompt, hasImage: Boolean(imageUrl), tier: AVATAR_TIER });
 	const safety = prompt ? checkPromptSafety(prompt) : { allowed: true };
 	run.add(inputStage({ allowed: safety.allowed, message: safety.message, hasPrompt: Boolean(prompt), hasImage: Boolean(imageUrl) }));
-	if (!safety.allowed) return closeRun(run, toolError(safety.message), { base, outcome: 'refused', redactPrompt: true });
+	if (!safety.allowed) return closeRun(run, safetyRefusal(safety.message), { base, outcome: 'refused', redactPrompt: true });
 	try {
 		await guardImage(imageUrl);
 	} catch (err) {
 		const message = err.userMessage ? err.message : 'That image URL could not be used.';
 		run.add(inputRejected({ expected: 'A public image URL the generator can fetch.', message }));
-		return closeRun(run, toolError(message), { base, outcome: 'refused' });
+		return closeRun(run, invalidInput(message), { base, outcome: 'refused' });
 	}
 	// Granite avatar director (text mode only, fail-soft): without this the raw
 	// words reconstructed straight into TRELLIS/Hunyuan3D with no photoreal
@@ -671,17 +724,17 @@ async function handleMeshForge(args, _auth, req, ctx = {}) {
 	const base = originFromReq(req);
 	const prompt = String(args.prompt || '').trim();
 	const imageUrl = args.image_url ? String(args.image_url).trim() : '';
-	if (!prompt && !imageUrl) return toolError('Provide a text prompt or a reference image_url.');
+	if (!prompt && !imageUrl) return invalidInput('Provide a text prompt or a reference image_url.');
 	const run = openRun('mesh_forge', { prompt, hasImage: Boolean(imageUrl), tier: 'standard' });
 	const safety = prompt ? checkPromptSafety(prompt) : { allowed: true };
 	run.add(inputStage({ allowed: safety.allowed, message: safety.message, hasPrompt: Boolean(prompt), hasImage: Boolean(imageUrl) }));
-	if (!safety.allowed) return closeRun(run, toolError(safety.message), { base, outcome: 'refused', redactPrompt: true });
+	if (!safety.allowed) return closeRun(run, safetyRefusal(safety.message), { base, outcome: 'refused', redactPrompt: true });
 	try {
 		await guardImage(imageUrl);
 	} catch (err) {
 		const message = err.userMessage ? err.message : 'That image URL could not be used.';
 		run.add(inputRejected({ expected: 'A public image URL the generator can fetch.', message }));
-		return closeRun(run, toolError(message), { base, outcome: 'refused' });
+		return closeRun(run, invalidInput(message), { base, outcome: 'refused' });
 	}
 	// Known brand marks resolve deterministically (no LLM knows a niche mark's
 	// geometry; the lexicon spec is already tight, so a rewrite could only hurt)
@@ -727,14 +780,14 @@ async function handleMeshForge(args, _auth, req, ctx = {}) {
 async function handleRigMesh(args, _auth, req, ctx = {}) {
 	const base = originFromReq(req);
 	const glbUrl = String(args.glb_url || '').trim();
-	if (!/^https?:\/\//i.test(glbUrl)) return toolError('Provide an http(s) URL to a GLB mesh to rig.');
+	if (!/^https?:\/\//i.test(glbUrl)) return invalidInput('Provide an http(s) URL to a GLB mesh to rig.');
 	const run = openRun('rig_mesh', { rig: true });
 	try {
 		await guardImage(glbUrl);
 	} catch (err) {
 		const message = err.userMessage ? err.message : 'That GLB URL could not be used.';
 		run.add(inputRejected({ expected: 'A public GLB URL the rigger can fetch.', message }));
-		return closeRun(run, toolError(message), { base, outcome: 'refused' });
+		return closeRun(run, invalidInput(message), { base, outcome: 'refused' });
 	}
 	run.add({ id: 'input', label: 'Input', expected: 'A public GLB URL the rigger can fetch.', observed: 'Received a public GLB URL.', verdict: 'met' });
 	run.add(subjectGateStage({ givenMesh: true }));
@@ -751,17 +804,17 @@ async function handleForgeAvatar(args, _auth, req, ctx = {}) {
 	const base = originFromReq(req);
 	const prompt = String(args.prompt || '').trim();
 	const imageUrl = args.image_url ? String(args.image_url).trim() : '';
-	if (!prompt && !imageUrl) return toolError('Provide a text prompt or a reference image_url.');
+	if (!prompt && !imageUrl) return invalidInput('Provide a text prompt or a reference image_url.');
 	const run = openRun('forge_avatar', { prompt, hasImage: Boolean(imageUrl), tier: AVATAR_TIER, rig: true });
 	const safety = prompt ? checkPromptSafety(prompt) : { allowed: true };
 	run.add(inputStage({ allowed: safety.allowed, message: safety.message, hasPrompt: Boolean(prompt), hasImage: Boolean(imageUrl) }));
-	if (!safety.allowed) return closeRun(run, toolError(safety.message), { base, outcome: 'refused', redactPrompt: true });
+	if (!safety.allowed) return closeRun(run, safetyRefusal(safety.message), { base, outcome: 'refused', redactPrompt: true });
 	const nonHumanoid = Boolean(prompt && !imageUrl && looksNonHumanoid(prompt));
 	run.add(subjectGateStage({ hasImage: Boolean(imageUrl), nonHumanoid, override: args.allow_non_humanoid === true }));
 	if (nonHumanoid && args.allow_non_humanoid !== true) {
 		return closeRun(
 			run,
-			toolError(
+			invalidInput(
 				'That looks like an object rather than a character. Auto-rigging needs a humanoid figure. Use the 3D mesh generator for objects, or set allow_non_humanoid to override.',
 			),
 			{ base, outcome: 'refused' },
@@ -772,7 +825,7 @@ async function handleForgeAvatar(args, _auth, req, ctx = {}) {
 	} catch (err) {
 		const message = err.userMessage ? err.message : 'That image URL could not be used.';
 		run.add(inputRejected({ expected: 'A public image URL the generator can fetch.', message }));
-		return closeRun(run, toolError(message), { base, outcome: 'refused' });
+		return closeRun(run, invalidInput(message), { base, outcome: 'refused' });
 	}
 	// Stage 1: generate the mesh (Granite director in text mode, fail-soft).
 	let effective = prompt;
@@ -812,7 +865,7 @@ async function handleForgeAvatar(args, _auth, req, ctx = {}) {
 	}
 	if (gen._timedOut || !gen.glb_url) {
 		run.mesh(null, { error: 'The inline wait ended before the job returned a handle to collect it with.', ms: Date.now() - t0 });
-		return closeRun(run, toolError('Generation is taking longer than expected. Please try again.'), { base });
+		return closeRun(run, stillRunning('Generation is taking longer than expected. Please try again.'), { base });
 	}
 	run.mesh(gen, { ms: Date.now() - t0 });
 
@@ -886,23 +939,23 @@ function rehydrateLineage(clientLineage) {
 async function handleRefineModel(args, _auth, req, ctx = {}) {
 	const base = originFromReq(req);
 	const glbUrl = String(args.glb_url || '').trim();
-	if (!/^https?:\/\//i.test(glbUrl)) return toolError('Provide the http(s) glb_url of the model to refine.');
+	if (!/^https?:\/\//i.test(glbUrl)) return invalidInput('Provide the http(s) glb_url of the model to refine.');
 	const instruction = String(args.instruction || '').trim();
-	if (!instruction) return toolError('Provide an instruction describing the change, e.g. "make it metallic".');
+	if (!instruction) return invalidInput('Provide an instruction describing the change, e.g. "make it metallic".');
 	const safety = checkPromptSafety(instruction);
-	if (!safety.allowed) return toolError(safety.message);
+	if (!safety.allowed) return safetyRefusal(safety.message);
 
 	const parentPrompt = typeof args.parent_prompt === 'string' ? args.parent_prompt.trim() : '';
 	if (parentPrompt) {
 		const ps = checkPromptSafety(parentPrompt);
-		if (!ps.allowed) return toolError(ps.message);
+		if (!ps.allowed) return safetyRefusal(ps.message);
 	}
 	const refImageUrl = args.reference_image_url ? String(args.reference_image_url).trim() : '';
 	try {
 		await guardImage(glbUrl);
 		if (refImageUrl) await guardImage(refImageUrl);
 	} catch (err) {
-		return toolError(err.userMessage ? err.message : 'That URL could not be used.');
+		return invalidInput(err.userMessage ? err.message : 'That URL could not be used.');
 	}
 
 	const composed = composeRefinement(parentPrompt, instruction);
@@ -964,7 +1017,7 @@ async function handleRefineModel(args, _auth, req, ctx = {}) {
 			refine,
 			jobTool: ctx.jobTool,
 		});
-	if (job._timedOut || !job.glb_url) return toolError('Refinement is taking longer than expected. Please try again.');
+	if (job._timedOut || !job.glb_url) return stillRunning('Refinement is taking longer than expected. Please try again.');
 
 	const lineage = appendVersion(baseLineage, {
 		glbUrl: job.glb_url,
@@ -1082,7 +1135,7 @@ export async function collectJob(base, jobId, shape = {}, { jobTool = 'check_job
 		// The tool call that started this job left its receipt pending (it handed
 		// out a job handle instead of waiting); record what the job actually
 		// produced and link it, now that a collection resolved it.
-		return doneJob(await completeRun(envelope, { base, jobId, data }), jobId, data);
+		return doneJob(await completeRun(await withModelFacts(envelope, data), { base, jobId, data }), jobId, data);
 	}
 	if (data.status === 'failed' && data.reason === 'busy' && data.queued) {
 		// The submit took a real place in the image waiting line (_lib/forge-line.js).
@@ -1135,7 +1188,7 @@ export async function collectJob(base, jobId, shape = {}, { jobTool = 'check_job
 // Without it the only way back to a pending job was browsing the raw poll URL.
 async function handleCheckJob(args, _auth, req, ctx = {}) {
 	const jobId = String(args.job_id || '').trim();
-	if (!jobId) return toolError('Provide the job_id a pending generation returned.');
+	if (!jobId) return invalidInput('Provide the job_id a pending generation returned.');
 	return collectJob(originFromReq(req), jobId, args.refine ? { refine: args.refine } : {}, { jobTool: ctx.jobTool });
 }
 
@@ -1203,7 +1256,7 @@ async function handleLookAtModel(args, _auth, req) {
 	const base = originFromReq(req);
 	const glbUrl = String(args?.glb_url || '').trim();
 	if (!/^https:\/\//i.test(glbUrl)) {
-		return toolError('glb_url must be a public https URL to a .glb file.');
+		return invalidInput('glb_url must be a public https URL to a .glb file.');
 	}
 
 	let turntable;
@@ -1502,7 +1555,9 @@ const BASE_DEFS = [
 // with the same key returns that job instead of starting another (./jobs.js).
 export const JOB_STARTERS = ['forge_free', 'text_to_avatar', 'mesh_forge', 'rig_mesh', 'forge_avatar', 'refine_model'];
 
-const DEFS = BASE_DEFS.map((def) =>
+// Each job tool's description ends with what it costs and how long it takes
+// (./tool-facts.js).
+const DEFS = BASE_DEFS.map((plain) => ({ ...plain, description: withStudioFacts(plain.name, plain.description) })).map((def) =>
 	JOB_STARTERS.includes(def.name)
 		? {
 				...def,

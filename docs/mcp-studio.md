@@ -280,10 +280,21 @@ needs to display the model — no internal identifiers:
   "viewerUrl": "https://three.ws/viewer?src=…",
   "arUrl": "https://three.ws/api/ar?src=…&title=…",
   "format": "glb",
+  "size_bytes": 6806448,
+  "engine": "TRELLIS (self-host)",
   "prompt": "a friendly round robot mascot, glossy white plastic",
   "referenceImageUrl": "https://three.ws/cdn/creations/…/model-ref.png"
 }
 ```
+
+`size_bytes` and `engine` tell an agent how big the file is before it downloads
+it and which engine made it, so it can report both without a second request.
+They come from the job's own status frame; a frame that lacks a size falls back
+to one bounded `HEAD` on the file. `engine` is the engine's public catalog name
+(the `label` in `api/_lib/forge-tiers.js`), never an internal lane id, and is
+left out when the catalog does not name the engine. The text block ends with the
+same facts in one line, for example
+`File: glb, 6.8 MB (6806448 bytes), made by TRELLIS (self-host).`
 
 `referenceImageUrl` is the concept image the generator paints first and then
 sculpts into 3D (the forge's image-generation step). The inline widget uses it
@@ -295,6 +306,70 @@ Rigged avatars additionally carry `irlUrl`, the living-agent handoff into
 [IRL](./irl.md), and the inline widget's AR button becomes **Bring it to life**.
 Every result also includes a `spatial` field, the open Spatial MCP artifact
 (`specs/SPATIAL_MCP.md`) so any Spatial-MCP renderer can display the model.
+
+### Errors
+
+Every failed call, from any studio tool, has the same machine-readable shape in
+`structuredContent`, so an agent with no person watching can decide from the
+result alone whether to wait, change the call, or send a person somewhere:
+
+```json
+{
+  "error": true,
+  "code": "busy",
+  "message": "The 3D generator is busy right now and started nothing. Tell the user the generator is busy, then call this tool again in about 30s with the same arguments.",
+  "retryable": true,
+  "retry_after": 30,
+  "help_url": "https://three.ws/status"
+}
+```
+
+- `code` is a stable snake_case id (the list below, or a capture worker's own
+  reason when it has a more specific one).
+- `message` is the plain sentence the tool wrote.
+- `retryable` is always a boolean: `true` only when the same call, unchanged,
+  can succeed later.
+- `retry_after` is the number of seconds to wait, present whenever `retryable`
+  is true (a throttle states its own window). A job check on a generation that
+  never started also carries it, to say when to start a new one.
+- `help_url` is the page a person should open: the API key page for a missing
+  account, connected-apps settings for a missing scope, the status page for a
+  busy or broken engine, and this section otherwise.
+
+Fields a tool already set (`failure_code`, `reason`, `reset_at`, `queued`,
+`sign_in_url`, `api_keys_url`, `remedy`, `job_id`) are kept beside these. The
+text block gains one closing line with the same rule, for example
+`Retry: the same call can succeed in about 30 s. Help: https://three.ws/status`.
+
+The codes, whether they are retryable, and the default wait:
+
+- `sign_in_required`: no account on the call. Not retryable. `help_url` is the
+  API key page; the result also carries `sign_in_url` (OAuth) and
+  `api_keys_url`.
+- `insufficient_scope`, `tool_not_granted`: the token lacks the scope or tool.
+  Not retryable; reconnect the app.
+- `busy` (30 s), `rate_limited` (60 s), `daily_limit` (3600 s, or until
+  `reset_at`): throttles. Retryable after `retry_after` seconds.
+- `timeout` (15 s), `provider_error` (30 s), `tier_unavailable` (60 s),
+  `check_failed` (10 s), `service_unavailable` (5 s), `internal_error` (30 s):
+  transient faults. Retryable.
+- `lane_offline`, `not_configured`: the engine asked for is down or not set up.
+  Not retryable as is; `retry_backends`, when present, names engines to ask
+  instead.
+- `unknown_job`, `generation_failed`: the job id is wrong or expired, or the job
+  failed. Not retryable; start a new generation.
+- `invalid_input`, `safety_blocked`, `idempotency_key_reused`,
+  `invalid_idempotency_key`: change the call. Not retryable.
+- `tool_error`: anything else. Not retryable.
+
+`api/_mcp-studio/agent-failure.js` holds the table, and
+`tests/mcp-studio-agent-answers.test.js` pins one case per class.
+
+Each generation tool's description also ends with what a call costs, what it
+needs, and how long it takes: free with a free three.ws account (OAuth sign-in
+or an API key), 4 generations a minute and 30 an hour per account, an answer
+within 40 seconds (the finished model, or `status: "pending"` and a `job_id` for
+`check_job`), and the usual time until the model is ready.
 
 ### Run receipts
 
@@ -504,8 +579,10 @@ What each status adds:
 `unknown_job` (the id is mistyped or expired; start a new one) or
 `check_failed` with `status: "unknown"`, `retryable: true` and `retry_after`
 (the status check itself timed out or was rate-limited; the job keeps running,
-so call again after `retry_after` seconds). A failed job is never marked
-`retryable`, so a client that loops on `retryable` never polls a dead job.
+so call again after `retry_after` seconds). A failed job always carries
+`retryable: false`, so a client that loops on `retryable` never polls a dead
+job. Every failure also carries the shared fields described in
+[Errors](#errors).
 
 ### Retries and `idempotency_key`
 

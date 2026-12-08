@@ -16,6 +16,8 @@
 import { recordEvent, logger } from '../_lib/usage.js';
 import { madeModelUrl, usageClientLabel } from './usage-tags.js';
 import { sanitizeToolError } from '../_lib/mcp-error-sanitize.js';
+import { agentFailure, thrownFailure } from './agent-failure.js';
+import { originFromReq } from './gpt-forge-client.js';
 import { TOOL_CATALOG, TOOLS } from './tools.js';
 import { PERSONA_TOOL_CATALOG, PERSONA_TOOLS } from './persona-tools.js';
 import { CATALOG_TOOL_CATALOG, CATALOG_TOOLS } from './catalog-tools.js';
@@ -398,7 +400,15 @@ function summarize(args) {
 // belongs to its key and usage_events labels the call by both; `opts.onProgress`
 // receives status frames when the client asked for progress notifications;
 // `opts.account` is the verified caller, which a creator tool requires.
+//
+// Every failed result leaves here with the shared failure facts (code,
+// retryable, retry_after, help_url; see ./agent-failure.js), whichever gate,
+// handler or catch produced it.
 async function onToolCall(params, auth, started, req, surface, opts = {}) {
+	return agentFailure(await runToolCall(params, auth, started, req, surface, opts), { base: originFromReq(req) });
+}
+
+async function runToolCall(params, auth, started, req, surface, opts = {}) {
 	const { name, arguments: args = {} } = params || {};
 	const tool = typeof name === 'string' && Object.hasOwn(surface.tools, name) ? surface.tools[name] : null;
 	if (!tool) throw rpcError(-32602, `unknown tool: ${name}`);
@@ -445,7 +455,7 @@ async function onToolCall(params, auth, started, req, surface, opts = {}) {
 		recordEvent({ ...who, kind: 'tool_call', tool: name, status: 'error', latencyMs: Date.now() - started, meta: { error: err.message, server: surface.server } });
 		if (err.code && typeof err.code === 'number') throw err;
 		const { message } = sanitizeToolError(err, { tool: name, server: surface.server, log });
-		return { content: [{ type: 'text', text: `Error: ${message}` }], isError: true };
+		return thrownFailure(message, { base: originFromReq(req), userMessage: Boolean(err?.userMessage), code: typeof err?.code === 'string' ? err.code : null });
 	}
 }
 

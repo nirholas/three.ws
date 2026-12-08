@@ -18,12 +18,16 @@ function quoteString(s) {
 }
 
 // Every 401 from a hosted MCP server tells a person reading it how to fix it
-// with one command. An MCP client runs its own OAuth off the WWW-Authenticate
+// with one command, and names the page to make an API key on for a client that
+// cannot run OAuth (an agent framework, a script). An MCP client runs its own OAuth off the WWW-Authenticate
 // header and ignores these fields; a developer looking at a raw 401 in curl or
 // a client log gets the answer instead of a trip through the docs.
 export const SETUP_HINT = Object.freeze({
 	command: 'npx three-ws setup',
-	message: 'Run `npx three-ws setup` to sign in and wire three.ws into your MCP client in one step.',
+	message:
+		'Run `npx three-ws setup` to sign in and wire three.ws into your MCP client in one step, ' +
+		'or make an API key at https://three.ws/dashboard/api-keys and send it as `Authorization: Bearer <key>`.',
+	api_keys_url: 'https://three.ws/dashboard/api-keys',
 	docs: 'https://three.ws/docs/cli',
 });
 
