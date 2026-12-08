@@ -774,6 +774,12 @@ URL: https://three.ws/forge/workflows
 
 A visual workflow builder for the Forge. Link a prompt or a photo to any live 3D engine, then remesh, rig, segment, restyle or make it game-ready, preview it inline, export the GLB and save it to your library, all in one run. Batch many prompts with ForEach, re-run from a failed step without redoing the rest, or generate on your own GPU with Modly. Starts from four templates.
 
+### Scene Kit: A Set of 3D Objects from One Idea
+
+URL: https://three.ws/forge/kit
+
+Describe one scene and get a matched set of 3D objects. Nemotron on NVIDIA NIM proposes 4 to 12 objects with a shared style and real sizes; you edit the list; the free Forge lane builds them one at a time, always behind anyone waiting for a single model. Download every GLB, a zip, one OpenUSD stage that lays them out on a ground plane, and a Blender script that imports the same layout.
+
 ### TRELLIS.2 Lab: Every Parameter of Microsoft Research's Image-to-3D Model
 
 URL: https://three.ws/lab/trellis2

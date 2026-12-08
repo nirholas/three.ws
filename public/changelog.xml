@@ -135,6 +135,14 @@
 			<description>A launch page's receipt used to recompute the whole token fact sheet on its own, so every visit read a day of on-chain trades twice. It now shares one cached read with the stats panel. A coin's creation transaction never changes, so it is now looked up once and remembered instead of on every refresh. Shared receipt images reuse the same cached receipt. Receipts load faster, and less often fall back to throttled public nodes when Solana RPC is busy.</description>
 		</item>
 		<item>
+			<title>OpenUSD exports show a physics and sensor check under the download links</title>
+			<link>https://three.ws/docs/openusd-export#simulation-check</link>
+			<guid isPermaLink="false">2026-12-08:OpenUSD exports show a physics and sensor check under the download links</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>After an OpenUSD export finishes in Forge, the export row now shows whether the file behaves in a simulator: it is dropped onto a floor in seven orientations and checked for landing, settling, sinking and gaining energy, and a camera ring checks that the label the exporter wrote is visible. Each failure comes with what to change, and the full report is one click away. The check is under evaluation and not switched on in production yet, so for now the row tells you it did not run; the files are offered first either way and never wait on it.</description>
+		</item>
+		<item>
 			<title>Scene Forge share cards show at full width</title>
 			<link>https://three.ws/scene-forge/play</link>
 			<guid isPermaLink="false">2026-12-08:Scene Forge share cards show at full width</guid>
@@ -175,6 +183,14 @@
 			<description>The allowance panel on the $THREE dashboard page showed a load error instead of its spending cap and expiry choices. It loads again, with the preset caps, the 30 day, 90 day and no-expiry options, and the estimate of how many Forge generations and skill calls your allowance covers.</description>
 		</item>
 		<item>
+			<title>The Forge download menu no longer cuts off format names on desktop</title>
+			<link>https://three.ws/forge</link>
+			<guid isPermaLink="false">2026-12-08:The Forge download menu no longer cuts off format names on desktop</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>On a laptop or desktop screen the result card hid the left edge of the download menu, so format names were cut off (OpenUSD read as USD). The menu now stays inside the card on both sides at every width, and narrows itself on small phones where the card is narrower than the menu.</description>
+		</item>
+		<item>
 			<title>The Home Assistant link refuses more admin services and shuts down cleanly</title>
 			<link>https://three.ws/docs/home-relay</link>
 			<guid isPermaLink="false">2026-12-08:The Home Assistant link refuses more admin services and shuts down cleanly</guid>
@@ -205,6 +221,14 @@
 			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
 			<category>fix</category>
 			<description>The premium vanity address shop now lists, counts, and sells only addresses whose sealed key the server can actually open, and an address it cannot deliver is turned away before you are asked to pay. If a key ever fails to open before your payment settles, you are not charged and the address goes straight back on the shelf instead of disappearing.</description>
+		</item>
+		<item>
+			<title>The Splat Viewer brings your scene back after the browser drops its 3D view</title>
+			<link>https://three.ws/splat</link>
+			<guid isPermaLink="false">2026-12-08:The Splat Viewer brings your scene back after the browser drops its 3D view</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>When a browser resets its 3D graphics (after a GPU hiccup, or when a phone reclaims memory while the tab sits in the background), the Splat Viewer used to ask you to load the scene again, which meant picking the file or pasting its link a second time. It now shows a Restore the scene button that rebuilds the scene from the file it already holds, download included, in one click, and it no longer logs a warning to the console while it cleans up.</description>
 		</item>
 		<item>
 			<title>The standalone package repositories install, build and test on their own</title>

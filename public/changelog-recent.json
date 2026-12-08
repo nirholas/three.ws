@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-08T07:01:44.089Z",
+	"generated_at": "2026-12-08T07:05:25.458Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5003,
+	"total": 5006,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -175,6 +175,16 @@
 		{
 			"date": "2026-12-08",
 			"type": "update",
+			"title": "OpenUSD exports show a physics and sensor check under the download links",
+			"summary": "After an OpenUSD export finishes in Forge, the export row now shows whether the file behaves in a simulator: it is dropped onto a floor in seven orientations and checked for landing, settling, sinking and gaining energy, and a camera ring checks that the label the exporter wrote is visible. Each failure comes with what to change, and the full report is one click away. The check is under evaluation and not switched on in production yet, so for now the row tells you it did not run; the files are offered first either way and never wait on it.",
+			"link": "/docs/openusd-export#simulation-check",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
 			"title": "Scene Forge share cards show at full width",
 			"summary": "Links to a Scene Forge scene now declare their preview image size, so chat apps and social sites render the share card at full width on the first paste.",
 			"link": "/scene-forge/play",
@@ -226,6 +236,16 @@
 		{
 			"date": "2026-12-08",
 			"type": "update",
+			"title": "The Forge download menu no longer cuts off format names on desktop",
+			"summary": "On a laptop or desktop screen the result card hid the left edge of the download menu, so format names were cut off (OpenUSD read as USD). The menu now stays inside the card on both sides at every width, and narrows itself on small phones where the card is narrower than the menu.",
+			"link": "/forge",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
 			"title": "The Home Assistant link refuses more admin services and shuts down cleanly",
 			"summary": "The relay and the Home Assistant integration now also refuse services that administer the house rather than a device: purging or disabling the history database, changing log levels or clearing the system log, downloading files onto the host, moving the home's location, reloading config entries, and posting persistent notifications through the notify platform. Integration 1.0.3 also closes its relay sessions properly when Home Assistant shuts down, and a pairing attempt that reaches a captive portal or proxy page now shows a clear error instead of crashing the setup dialog. The integration now ships with its own test suite.",
 			"link": "/docs/home-relay",
@@ -260,6 +280,16 @@
 			"title": "The premium vanity shop lists only keys it can deliver",
 			"summary": "The premium vanity address shop now lists, counts, and sells only addresses whose sealed key the server can actually open, and an address it cannot deliver is turned away before you are asked to pay. If a key ever fails to open before your payment settles, you are not charged and the address goes straight back on the shelf instead of disappearing.",
 			"link": "/vanity/premium",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "The Splat Viewer brings your scene back after the browser drops its 3D view",
+			"summary": "When a browser resets its 3D graphics (after a GPU hiccup, or when a phone reclaims memory while the tab sits in the background), the Splat Viewer used to ask you to load the scene again, which meant picking the file or pasting its link a second time. It now shows a Restore the scene button that rebuilds the scene from the file it already holds, download included, in one click, and it no longer logs a warning to the console while it cleans up.",
+			"link": "/splat",
 			"tags": [
 				"fix"
 			]
@@ -1523,36 +1553,6 @@
 			"title": "Forge Reel: a Spec sheet shot with the model's real numbers",
 			"summary": "Reel on /forge has a new Spec sheet shot. It opens on the wireframe, sweeps the textured surface in with a scan line, and overlays the file's measured face and vertex counts, texture resolution and PBR maps, the image the model was rebuilt from, and a strip of its actual texture channels. Every number is read from the GLB, never typed in. The same shot renders frame by frame to a smooth 1080p MP4 from the command line for posts.",
 			"link": "/forge",
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "update",
-			"title": "Furnished houses load in half the time on phones",
-			"summary": "Every furniture model in a furnished house is now brought down to a phone-sized budget before the house uses it: at most 25,000 triangles and 1024 px textures, with no visible change to the piece. The sample home's furniture went from 55 MB to 11 MB, so the home configurator loads in about 12 s instead of 25 s on a phone, and Floor Plan to 3D finishes furnishing a plan about 2 s after the 3D view appears instead of nearly 7 s.",
-			"link": "/floor-plan-to-3d",
-			"tags": [
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "update",
-			"title": "Home configurator: walk a furnished house and see your price",
-			"summary": "Open a builder's floor plan at /homes/two-bed-apartment as a furnished 3D house. Walk every room, switch finishes, ceiling height, roof and facade, and watch the price update. Options that conflict are blocked with the reason, you can copy a link to your exact configuration, download an itemized PDF, view the house in AR, ask questions answered from the builder's own options, and send the configuration to the builder. The floor plan page now also reads PDF plans.",
-			"link": "/homes",
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "update",
-			"title": "Live industrial twin: MQTT and OPC UA tags drive a 3D scene, and setpoints wait for approval",
-			"summary": "Connect an MQTT broker (JSON or Sparkplug B), an OPC UA server or Home Assistant, open /twin/<id>, click a part of your glTF or OpenUSD model and bind a tag to it: colour ramp, rotation, translation, readout and amber or red alarm outlines. Stale and lost tags are ghosted instead of clearing the scene, hovering or tapping a part shows a last-hour sparkline, history exports as CSV, and an asset shell import names the tags. Your agent can list tags, read values and history, explain an alarm and propose a setpoint. A setpoint is never written automatically: it lands in your approvals inbox and runs only after you approve it.",
-			"link": "/docs/industrial-twin",
 			"tags": [
 				"feature"
 			]
