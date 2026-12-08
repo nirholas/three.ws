@@ -23,6 +23,12 @@ DEV_API_PROXY=http://localhost:8080 npx vite --port 3211 --strictPort &
 AUDIT_BASE=http://localhost:3211 CONCURRENCY=3 npm run audit:console -- --report
 ```
 
+### Budget and target
+
+Plan the run before starting it. On 2026-12-08, at a 1-minute load of 150 to 190 on 32 cores, the sweep managed about 4 routes a minute against `https://three.ws` and about 1.5 a minute against a local Vite (each page's first transform is the bottleneck there), so the full 1,151 routes on both viewports would have taken 9 hours and more than a day respectively. On a quiet box it is far faster; on a busy one, sweep the money pages and any route you changed instead, and leave the full run for a quiet window.
+
+`AUDIT_BASE=https://three.ws` sweeps the live site with no local servers at all. It measures what users get, so a page added since the last deploy reads as a 404 (deploy lag); re-run each failure against your own Vite before calling it a defect. The report's **Target** line names the server it measured.
+
 ### Baseline gate
 
 `scripts/audit-console.baseline.json` maps route to viewport to the accepted error count. The target is empty. The sweep exits non-zero only when a route/viewport exceeds its baseline, and prints each new error plus any count that dropped. After fixing errors, ratchet the file down with `--update-baseline` (it rewrites only the routes and viewports that were measured and drops zeros). Never add an entry to hide a defect: fix the source, or filter environment noise in `scripts/lib/console-noise.mjs` with a stated reason.
