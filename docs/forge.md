@@ -1386,6 +1386,57 @@ exits nonzero on a >1.0 mean-score drop. See
 [data/quality-bench/README.md](../data/quality-bench/README.md) and the
 dashboard at [/quality-bench](https://three.ws/quality-bench) (internal).
 
+## Testing Forge
+
+One command runs every Forge unit test (about 370 files, every test file whose
+path contains `forge`, including `gpt-forge` and the Garment and Agent Forge
+suites):
+
+```bash
+npx vitest run forge
+```
+
+It takes about two and a half minutes on a busy 8-core machine, makes no
+network call, and should come back green three times in a row with the same
+results. The protected-lane pins are the part to run on their own after any
+Forge routing change:
+
+```bash
+npx vitest run tests/api/forge-protected-lanes.test.js tests/api/forge-trellis-selfhost.test.js tests/api/forge-lane-routing.test.js tests/api/forge-tiers.test.js tests/api/forge-free-first.test.js
+```
+
+The rules every Forge test follows (audited 2026-12-08 with a harness that
+refuses every non-loopback socket and DNS lookup):
+
+- **No real host.** Stub at the boundary, never deeper. A handler test that
+  reaches the art director mocks `llmComplete` in `api/_lib/llm.js` to throw
+  (the director is fail-soft, so the job goes on without it). A test that can
+  reach the reference-image step mocks `textToImage` in
+  `api/_mcp3d/text-to-image.js`. Worker health probes and outbound calls are
+  stubbed on `fetch` by URL, and anything unexpected throws instead of going
+  out. Image addresses in fixtures use reserved names (`cdn.example`,
+  `cdn.test`), and the SSRF guard's lookups go through
+  [tests/_helpers/reserved-dns.js](../tests/_helpers/reserved-dns.js), which
+  answers reserved names NXDOMAIN and throws on a real name. A test must
+  not pass only because a fake host failed to resolve.
+- **No waiting on the clock.** Use `vi.useFakeTimers()` or an injected clock
+  (`vi.spyOn(Date, 'now')`). A test never depends on two calls landing in
+  different milliseconds, and a stub never returns a status the code retries
+  after a real sleep (NIM FLUX retries 502, 503 and 504 after 1.2 s, so a
+  failing stub answers 500). Set `FORGE_QUALITY_GATE=off` in a handler test
+  that finishes jobs but is not about the vision QA gate, which otherwise
+  launches Chromium to render each model.
+- **No retries, no longer timeouts.** A flaky test gets its cause fixed.
+- **Every test asserts.** No empty, `.only` or `.todo` test. `skipIf` only for
+  a real environment guard (Python missing, a database URL already set in the
+  repo env), and the cases that do not need the guard live outside it.
+- **Expensive setup is shared.** A suite that needs a database boots one PGlite
+  in `beforeAll` and truncates between cases instead of booting one per test.
+- **Protected lanes stay pinned.** [tests/api/forge-protected-lanes.test.js](../tests/api/forge-protected-lanes.test.js)
+  pins what [forge-protected-lanes.md](./ops/forge-protected-lanes.md) forbids
+  changing. A red pin means a protected lane moved: undo the change, never the
+  pin.
+
 ## Related
 
 - [The Forge pipeline](./forge-pipeline.md) is the architecture deep dive: the engine grid, routing, failover, job lifecycle, workers, and payments, end to end. [How the Forge works](./how-forge-works.md) is the same story in plain language.
