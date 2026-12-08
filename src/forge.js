@@ -57,6 +57,7 @@ import { createWaitClock } from './forge-wait-clock.js';
 import { createTabTitle } from './forge-tab-title.js';
 import { announcePolite } from './forge-sr.js';
 import { createCompare } from './forge-compare.js';
+import { capturePosterFrame } from './forge-poster-frame.js';
 import { initForgeDestinationPicker, storedForgeDestination } from './shared/forge-destination-picker.js';
 import { openedFromShare } from './shared/share-beacon.js';
 import { generateWithModly, defaultModlyParams } from './modly-local.js';
@@ -2535,41 +2536,11 @@ function sendCategory(modelCategory) {
 // to render as glyph placeholders. Once the finished mesh is standing in the
 // viewer, render it onto a small studio-backdrop canvas and attach it to the
 // creation row (POST /api/forge-poster — fill-only, owner-scoped, best-effort).
-const POSTER_MAX_DIM = 640;
+// The frame is read and encoded asynchronously (src/forge-poster-frame.js).
 const postedPosters = new Set();
 
-function renderPosterFrame(sourceDataUrl) {
-	return new Promise((resolve) => {
-		const img = new Image();
-		img.onload = () => {
-			const scale = Math.min(1, POSTER_MAX_DIM / Math.max(img.width, img.height, 1));
-			const w = Math.max(1, Math.round(img.width * scale));
-			const h = Math.max(1, Math.round(img.height * scale));
-			const canvas = document.createElement('canvas');
-			canvas.width = w;
-			canvas.height = h;
-			const ctx = canvas.getContext('2d');
-			if (!ctx) return resolve(null);
-			// Same studio backdrop as the live viewer, so mesh posters read as a
-			// consistent set next to flux reference images in the galleries.
-			const backdrop = ctx.createRadialGradient(w / 2, 0, 0, w / 2, 0, Math.max(w, h) * 1.2);
-			backdrop.addColorStop(0, '#1a1612');
-			backdrop.addColorStop(0.7, '#0b0a09');
-			backdrop.addColorStop(1, '#0b0a09');
-			ctx.fillStyle = backdrop;
-			ctx.fillRect(0, 0, w, h);
-			ctx.drawImage(img, 0, 0, w, h);
-			const webp = canvas.toDataURL('image/webp', 0.85);
-			// Browsers without webp encoding silently hand back PNG — send what we got.
-			resolve(webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/png'));
-		};
-		img.onerror = () => resolve(null);
-		img.src = sourceDataUrl;
-	});
-}
-
 async function capturePoster(creationId) {
-	if (!creationId || postedPosters.has(creationId) || !els.viewer?.toDataURL) return;
+	if (!creationId || postedPosters.has(creationId) || !els.viewer?.toBlob) return;
 	postedPosters.add(creationId);
 	try {
 		if (!els.viewer.loaded) {
@@ -2581,7 +2552,7 @@ async function capturePoster(creationId) {
 		await sleep(REDUCED_MOTION ? 300 : 1500);
 		// A newer generation or an opened creation replaced the model — skip.
 		if (currentCreationId !== creationId) return;
-		const frame = await renderPosterFrame(els.viewer.toDataURL('image/png'));
+		const frame = await capturePosterFrame(els.viewer);
 		if (!frame) return;
 		const res = await fetch('/api/forge-poster', {
 			method: 'POST',
