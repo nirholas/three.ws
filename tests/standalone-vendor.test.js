@@ -87,6 +87,16 @@ describe('findSpecifiers', () => {
 		const text = ["// import x from './commented.js';", " * import { y } from 'doc-example';", "const msg = `copy from '${a}' later`;"].join('\n');
 		expect(findSpecifiers(text)).toEqual([]);
 	});
+
+	it('ignores import statements that sit inside string literals', () => {
+		const text = [
+			"const lines = [\"import { test } from '@playwright/test';\", 'x'];",
+			"assert.ok(!s.includes(\"import '@three-ws/concierge'\"));",
+			"const t = `import a from 'templated';`;",
+			"import real from './real.js'; import './side.js';",
+		].join('\n');
+		expect(findSpecifiers(text).map((h) => h.spec)).toEqual(['./real.js', './side.js']);
+	});
 });
 
 describe('packageOf', () => {

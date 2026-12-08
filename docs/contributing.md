@@ -260,8 +260,14 @@ Every mirror must pass `npm install && npm test` on its own, outside the
 monorepo. [`tests/standalone-mirrors.test.js`](../tests/standalone-mirrors.test.js)
 enforces the rules that make that true: no package script reaches outside its
 directory (`vitest run --root ../..`), every runner a `test`, `build` or
-`typecheck` script calls is a declared dependency, and a staged tree imports
-nothing outside itself. A test that checks the package against the rest of the
+`typecheck` script calls is a declared dependency, every bare package the
+package's own files import (tests and scripts included) is declared in its own
+`package.json` rather than borrowed from the monorepo root's `node_modules`,
+and a staged tree imports nothing outside itself. Name a monorepo fixture with
+a literal `new URL('<relative path>', import.meta.url)` so the vendorer can
+follow it; a path built with `join(root, ...)` is invisible to it. An import
+that is genuinely optional (loaded in a `try`) is declared as an optional peer
+through `peerDependenciesMeta`. A test that checks the package against the rest of the
 monorepo (route tables in `api/`, a page under `pages/`) belongs in the root
 `tests/`, not in the package. `sync:repos` finishes by
 printing the exact `git push --force` command per mirror; publishing a mirror

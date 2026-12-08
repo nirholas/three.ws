@@ -11,7 +11,7 @@
 // it. They are here so it cannot come back silently.
 
 import { describe, it, expect, beforeAll } from 'vitest';
-import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
 	loadModel,
 	createRenderer,
@@ -28,9 +28,9 @@ import { mat4Identity, mat4Multiply, mat4FromTRS, mat4Invert, slerp } from '../s
 import { framebufferToText } from '../src/term.js';
 import { createFramebuffer } from '../src/raster.js';
 
-const root = resolve(import.meta.dirname, '../../..');
-const CESIUM = resolve(root, 'public/avatars/cesium-man.glb');
-const BRAINSTEM = resolve(root, 'public/avatars/brainstem.glb');
+// Literal URLs, so the standalone mirror's sync vendors these exact fixtures.
+const CESIUM = fileURLToPath(new URL('../../../public/avatars/cesium-man.glb', import.meta.url));
+const BRAINSTEM = fileURLToPath(new URL('../../../public/avatars/brainstem.glb', import.meta.url));
 
 let cesium;
 let brainstem;

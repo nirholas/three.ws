@@ -10,8 +10,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseGlb, packGlb, extractImages, stripImages } from '../src/glb.js';
 
-const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
-const AVATAR = `${ROOT}public/avatars/default.glb`;
+// A literal URL, so the standalone mirror's sync vendors this exact fixture.
+const AVATAR = fileURLToPath(new URL('../../../public/avatars/default.glb', import.meta.url));
 
 function readAvatar() {
 	const buf = readFileSync(AVATAR);

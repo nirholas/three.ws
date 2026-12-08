@@ -20,7 +20,7 @@ describe('single source of truth', () => {
 		// implementation; the package ships a copy so `npm i` works offline. This
 		// guard makes drift impossible to ship: change one, re-copy the other.
 		const packaged = readFileSync(path.join(PKG, 'src/index.js'), 'utf8');
-		const canonical = readFileSync(path.join(PKG, '../../public/spatial-mcp/spatial-validator.js'), 'utf8');
+		const canonical = readFileSync(new URL('../../../public/spatial-mcp/spatial-validator.js', import.meta.url), 'utf8');
 		expect(packaged).toBe(canonical);
 	});
 });

@@ -68,6 +68,7 @@
 		"@nirholas/pump-sdk": "^3.1.0",
 		"@solana/spl-token": "^0.4.14",
 		"@solana/web3.js": "^1.98.4",
+		"bn.js": "^5.2.5",
 		"bs58": "^6.0.0",
 		"draco3dgltf": "^1.5.7",
 		"ethers": "^6.16.0",

@@ -29,12 +29,13 @@ const RESOLVE_SUFFIXES = ['', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.mt
 const BUILTINS = new Set(builtinModules.flatMap((m) => [m, m.split('/')[0]]));
 
 // Module specifiers in import/export statements, dynamic import(), require()
-// and vitest's module mocks. The import clause is limited to identifier,
-// brace, comma, star and whitespace characters so a `from '...'` inside a
-// template string or a comment sentence is not mistaken for an import.
+// and vitest's module mocks. A static import or export must open a statement
+// (line start or after a semicolon), and its clause is limited to identifier,
+// brace, comma, star and whitespace characters, so an import line quoted in a
+// string, a template or a comment sentence is not mistaken for an import.
 const SPECIFIER_PATTERNS = [
-	/\b(?:import|export)\s+(?:type\s+)?[\w$*{},\s]*?\bfrom\s*(['"])([^'"\n]+)\1/g,
-	/\bimport\s*(['"])([^'"\n]+)\1/g,
+	/(?:^|;)[ \t]*(?:import|export)\s+(?:type\s+)?[\w$*{},\s]*?\bfrom\s*(['"])([^'"\n]+)\1/gm,
+	/(?:^|;)[ \t]*import\s*(['"])([^'"\n]+)\1/gm,
 	/\bimport\s*\(\s*(['"])([^'"\n]+)\1\s*\)/g,
 	/\brequire\s*\(\s*(['"])([^'"\n]+)\1\s*\)/g,
 	/\bvi\.(?:mock|doMock|unmock|importActual|importMock)\s*\(\s*(['"])([^'"\n]+)\1/g,

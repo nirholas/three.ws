@@ -5,12 +5,18 @@
 // walk whose side view is no wider than the front view, is a broken picture.
 
 import { describe, it, expect, beforeAll } from 'vitest';
-import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createScene, createRenderer, ColorMode, loadModel } from '../src/index.js';
 import { createFramebuffer, renderToFramebuffer } from '../src/raster.js';
 import { torusMesh } from '../src/solid.js';
 
-const root = resolve(import.meta.dirname, '../../..');
+// Scenes look avatars up under <cwd>/public/avatars. Every file they load is
+// named by a literal URL, so the standalone mirror's sync vendors it, and the
+// scene cwd is derived from those URLs rather than from the monorepo layout.
+const CESIUM = new URL('../../../public/avatars/cesium-man.glb', import.meta.url);
+const FOX = new URL('../../../public/avatars/fox.glb', import.meta.url);
+const root = fileURLToPath(new URL('../..', CESIUM));
+if (fileURLToPath(new URL('../..', FOX)) !== root) throw new Error('scene avatars must share one root');
 const size = { cwd: root, width: 56, height: 24, mode: ColorMode.MONO };
 
 function covered(fb) {
@@ -156,7 +162,7 @@ describe('terminal scenes', () => {
 	});
 
 	it('honours a starting yaw on the model renderer', async () => {
-		const model = await loadModel(resolve(root, 'public/avatars/cesium-man.glb'));
+		const model = await loadModel(fileURLToPath(CESIUM));
 		const side = createRenderer(model, { width: 40, height: 18, mode: ColorMode.MONO, yaw: Math.PI / 2, spin: 0, pitch: 0, zoom: 1.05 });
 		const ahead = createRenderer(model, { width: 40, height: 18, mode: ColorMode.MONO, yaw: 0, spin: 0, pitch: 0, zoom: 1.05 });
 		expect(side.frame(0.5)).not.toBe(ahead.frame(0.5));

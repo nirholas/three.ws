@@ -3,10 +3,11 @@
 // The unit suite covers the pure logic; this covers the half that only a browser
 // can answer: does the bundle boot, does a WebGL context come up, does the tray
 // load a live catalogue, and does a real GLB actually make it into the scene.
-// It is deliberately not part of `npm test`, because it needs Playwright and a
-// downloaded browser, which no consumer of this package should have to install.
+// It is deliberately not part of `npm test`, because it needs a downloaded
+// browser. Playwright itself is a devDependency (consumers of the package never
+// install it); the browser is a one-time download:
 //
-//   npm i -D playwright && npx playwright install chromium
+//   npx playwright install chromium
 //   node scripts/smoke-browser.mjs
 //
 // Exits non-zero on any console error, any page error, or any failed step.
@@ -23,7 +24,7 @@ let chromium;
 try {
 	({ chromium } = await import('playwright'));
 } catch {
-	console.error('This check needs Playwright:\n  npm i -D playwright && npx playwright install chromium\n');
+	console.error('This check needs Playwright, a devDependency. Run `npm install`, then:\n  npx playwright install chromium\n');
 	process.exit(2);
 }
 

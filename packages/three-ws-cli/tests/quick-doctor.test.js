@@ -271,19 +271,28 @@ describe('three-ws agent status and team', () => {
 });
 
 describe('hosted installer scripts', () => {
-	const dir = path.resolve(import.meta.dirname, '../../../public/cli');
-	const pub = crypto.createPublicKey(fs.readFileSync(path.join(dir, 'signing-key.pem')));
+	// Literal URLs, so the standalone mirror's sync vendors these exact files.
+	const files = {
+		'install.sh': new URL('../../../public/cli/install.sh', import.meta.url),
+		'install.sh.sha256': new URL('../../../public/cli/install.sh.sha256', import.meta.url),
+		'install.sh.sig': new URL('../../../public/cli/install.sh.sig', import.meta.url),
+		'claude.sh': new URL('../../../public/cli/claude.sh', import.meta.url),
+		'claude.sh.sha256': new URL('../../../public/cli/claude.sh.sha256', import.meta.url),
+		'claude.sh.sig': new URL('../../../public/cli/claude.sh.sig', import.meta.url),
+		'signing-key.pem': new URL('../../../public/cli/signing-key.pem', import.meta.url),
+	};
+	const pub = crypto.createPublicKey(fs.readFileSync(files['signing-key.pem']));
 
 	for (const name of ['install.sh', 'claude.sh']) {
 		it(`${name} matches its published checksum and signature`, () => {
-			const bytes = fs.readFileSync(path.join(dir, name));
-			const sum = fs.readFileSync(path.join(dir, `${name}.sha256`), 'utf8').trim();
+			const bytes = fs.readFileSync(files[name]);
+			const sum = fs.readFileSync(files[`${name}.sha256`], 'utf8').trim();
 			expect(sum).toBe(`${crypto.createHash('sha256').update(bytes).digest('hex')}  ${name}`);
-			expect(crypto.verify(null, bytes, pub, fs.readFileSync(path.join(dir, `${name}.sig`)))).toBe(true);
+			expect(crypto.verify(null, bytes, pub, fs.readFileSync(files[`${name}.sig`]))).toBe(true);
 		});
 
 		it(`${name} runs nothing until the whole file has been read, and never touches credentials`, () => {
-			const text = fs.readFileSync(path.join(dir, name), 'utf8');
+			const text = fs.readFileSync(files[name], 'utf8');
 			expect(text.trimEnd().endsWith('main "$@"')).toBe(true);
 			expect(text).not.toMatch(/credentials\.json|sudo |\.bashrc|\.zshrc|\.profile/);
 		});

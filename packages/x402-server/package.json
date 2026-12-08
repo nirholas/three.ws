@@ -1,7 +1,7 @@
 {
   "name": "@three-ws/x402-server",
   "version": "0.2.0",
-  "description": "The merchant side of x402 \u2014 turn any HTTP endpoint into a paid one. Issue 402 challenges, price SKUs, verify and settle the X-PAYMENT header on Solana and Base, and take a platform fee. Advertise the two main assets \u2014 USDC and $THREE \u2014 in one challenge. Includes a self-hostable Solana facilitator (verify, settle, anti-drain gate, sponsor guards) and an attack suite to test any facilitator.",
+  "description": "The merchant side of x402: turn any HTTP endpoint into a paid one. Issue 402 challenges, price SKUs, verify and settle the X-PAYMENT header on Solana and Base, and take a platform fee. Advertise the two main assets, USDC and $THREE, in one challenge. Includes a self-hostable Solana facilitator (verify, settle, anti-drain gate, sponsor guards) and an attack suite to test any facilitator.",
   "type": "module",
   "main": "./src/index.js",
   "module": "./src/index.js",
@@ -93,6 +93,7 @@
     "@solana/spl-token": "^0.4.0",
     "@solana/web3.js": "^1.95.0",
     "bs58": "^6.0.0",
+    "express": "^5.2.1",
     "fastify": "^5.0.0"
   }
 }

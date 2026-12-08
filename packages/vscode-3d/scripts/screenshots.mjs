@@ -18,7 +18,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { createRequire } from 'node:module';
+import { _electron } from 'playwright-core';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const out = join(root, 'images');
@@ -27,9 +27,6 @@ if (process.platform === 'linux' && !process.env.DISPLAY) {
 	const run = spawnSync('xvfb-run', ['-a', '-s', '-screen 0 1440x900x24', process.execPath, fileURLToPath(import.meta.url)], { stdio: 'inherit' });
 	process.exit(run.status ?? 1);
 }
-
-const require = createRequire(join(root, '..', '..', 'package.json'));
-const { _electron } = require('playwright-core');
 
 const cache = join(root, '.vscode-test');
 const build = existsSync(cache) ? readdirSync(cache).filter((d) => d.startsWith('vscode-')).sort().pop() : null;

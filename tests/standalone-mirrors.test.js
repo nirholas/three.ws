@@ -11,7 +11,7 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, sta
 import { tmpdir } from 'node:os';
 import { resolve, join, dirname, relative } from 'node:path';
 import Ajv from 'ajv';
-import { findSpecifiers, vendorMonorepoImports } from '../scripts/lib/standalone-vendor.mjs';
+import { findSpecifiers, packageOf, vendorMonorepoImports } from '../scripts/lib/standalone-vendor.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const manifest = JSON.parse(readFileSync(resolve(ROOT, 'data/standalone-mirrors.json'), 'utf8'));
@@ -127,4 +127,37 @@ describe('outbound sync mirrors run standalone', () => {
 		}
 		expect(offenders).toEqual([]);
 	});
+
+	// In the monorepo every package resolves the root node_modules, so a bare
+	// import its own manifest forgets still works here and dies with "Cannot
+	// find package" in the mirror. Vendored three.ws files are checked by the
+	// vendorer itself, a nested folder with its own package.json is a local
+	// package with its own manifest, and `vscode` is supplied by the editor host.
+	it('every bare package a mirror imports is declared in its own package.json', () => {
+		const offenders = [];
+		for (const m of syncMirrors) {
+			const pkgAbs = resolve(ROOT, m.path);
+			const pkg = JSON.parse(readFileSync(join(pkgAbs, 'package.json'), 'utf8'));
+			const declared = { ...pkg.dependencies, ...pkg.devDependencies, ...pkg.peerDependencies, ...pkg.optionalDependencies };
+			for (const file of walkSources(pkgAbs)) {
+				const rel = relative(pkgAbs, file);
+				if (rel.startsWith(join('vendor', 'three.ws'))) continue;
+				if (insideNestedPackage(pkgAbs, file)) continue;
+				for (const { spec, kind } of findSpecifiers(readFileSync(file, 'utf8'))) {
+					const name = kind === 'module' ? packageOf(spec) : null;
+					if (!name || declared[name] || name === pkg.name) continue;
+					if (name === 'vscode' && pkg.engines?.vscode) continue;
+					offenders.push(`${m.repo} ${rel} imports ${name}`);
+				}
+			}
+		}
+		expect(offenders).toEqual([]);
+	});
 });
+
+function insideNestedPackage(pkgAbs, file) {
+	for (let dir = dirname(file); dir.length > pkgAbs.length; dir = dirname(dir)) {
+		if (existsSync(join(dir, 'package.json'))) return true;
+	}
+	return false;
+}

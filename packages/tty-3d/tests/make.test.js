@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync, utimesSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -267,19 +267,5 @@ describe('three-tty make flags', () => {
 		expect(result.status).toBe(1);
 		expect(result.stderr).toMatch(/not a photo or a video/);
 		expect(result.stderr).not.toMatch(/could not load/);
-	});
-});
-
-describe('tty page wiring', () => {
-	it('offers a prompt, a photo, and a video on the page', () => {
-		const html = readFileSync(join(import.meta.dirname, '../../../pages/tty.html'), 'utf8');
-		expect(html).toContain('id="make-prompt"');
-		expect(html).toContain('id="make-photo"');
-		expect(html).toContain('id="make-video"');
-		expect(html).toContain('id="make-status"');
-		const page = readFileSync(join(import.meta.dirname, '../../../src/tty-page.js'), 'utf8');
-		expect(page).toContain("from '../packages/tty-3d/src/make.js'");
-		expect(page).not.toContain('find-media');
-		expect(page).not.toContain('video-frame');
 	});
 });

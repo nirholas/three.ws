@@ -68,6 +68,10 @@
     "meshoptimizer": "^1.2.0",
     "sharp": "^0.35.5"
   },
+  "devDependencies": {
+    "gltf-validator": "^2.0.0-dev.3.10",
+    "three": "^0.187.0"
+  },
   "publishConfig": {
     "access": "public"
   }

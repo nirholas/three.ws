@@ -15,9 +15,9 @@ import { parseClipJson } from '../src/clips.js';
 import { encodePng, encodeApng } from '../src/encode.js';
 import { decodePng } from '../src/image.js';
 
-const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
-const AVATAR = `${ROOT}public/avatars/default.glb`;
-const CLIP = `${ROOT}public/animations/clips/idle.json`;
+// Literal URLs, so the standalone mirror's sync vendors these exact fixtures.
+const AVATAR = fileURLToPath(new URL('../../../public/avatars/default.glb', import.meta.url));
+const CLIP = fileURLToPath(new URL('../../../public/animations/clips/idle.json', import.meta.url));
 
 let model;
 
