@@ -21,7 +21,7 @@ is "under evaluation", here and in everything we send NVIDIA.
 
 | # | Build | Design | Order | New GPU service | The number it leaves behind | Status |
 |---|---|---|---|---|---|---|
-| 1 | Our own Audio2Face-3D face service | [871](871-self-hosted-audio2face.md) | [order](../../../prompts/incomplete/871-nvidia-21-self-hosted-audio2face-worker.md) | yes | share of talking-avatar requests that get real facial animation; cold and warm latency; match against the hosted lane | planned |
+| 1 | Our own Audio2Face-3D face service | [871](871-self-hosted-audio2face.md) | [order](../../../prompts/awaiting-owner/871-nvidia-21-self-hosted-audio2face-worker.md) | yes | share of talking-avatar requests that get real facial animation; cold and warm latency; match against the hosted lane | built and tested, deploy owner-gated ([eval](../evals/audio2face-selfhost-2026-12-08.md)) |
 | 2 | Kimodo motion engine beside the current one | [872](872-kimodo-motion-engine.md) | [order](../../../prompts/incomplete/872-nvidia-22-kimodo-motion-engine.md) | yes | success rate, latency and quality scores on the same 40 prompts through both engines | planned |
 | 3 | One scene idea becomes a matched kit of props | [873](873-scene-kit.md) | [order](../../../prompts/incomplete/873-nvidia-23-scene-kit-from-one-prompt.md) | no | time from one sentence to a finished kit; objects per kit that pass | planned |
 | 4 | three.ws tools for NemoClaw agents under an OpenShell policy | [874](874-nemoclaw-openshell.md) | [order](../../../prompts/incomplete/874-nvidia-24-nemoclaw-openshell-integration.md) | no | three recorded end-to-end runs; a policy proven to deny what it should | planned |

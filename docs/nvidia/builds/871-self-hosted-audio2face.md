@@ -1,6 +1,16 @@
 # Design: our own Audio2Face-3D face service
 
-**Status:** planned, not built. Work order: [871](../../../prompts/incomplete/871-nvidia-21-self-hosted-audio2face-worker.md). Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
+**Status (2026-12-08):** built and tested, deploy owner-gated, under evaluation. Commits a2b2c64c47 (API lane), 58a11648cc (streamed digital-human rescue), 5516be5ea9 (lane probe), ed16f66b64 (worker and eval script). Work order [871](../../../prompts/awaiting-owner/871-nvidia-21-self-hosted-audio2face-worker.md) waits on the owner for the deploy and the measured run. Eval: [audio2face-selfhost-2026-12-08.md](../evals/audio2face-selfhost-2026-12-08.md). Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
+
+## Where it stands, and what the design got wrong
+
+- **Phases 1, 2, 4 and 6 are done in code; 3 and 5 wait on the deploy.** License clauses are quoted in the eval. The worker (`workers/model-a2f/`), the API lane behind `A2F_SELFHOST_URL`, the streamed digital-human rescue and the `audio2face_selfhost` lane probe are committed with 78 tests (39 worker, 39 API). The Cloud Run service, its secret and the staged weights do not exist yet: unattended sessions may not deploy. `node scripts/nvidia-a2f-selfhost-eval.mjs` produces the five cold, thirty warm and parity numbers in one run once it does.
+- **Measured at build time:** the hosted lane answered 0 of 24 probes in the 7 days to 2026-12-08 (8 of 115 in 30 days), worse than the 7 of 56 this plan started from.
+- **The SDK already does the blendshape solve.** Both model families output geometry, and the SDK's own `IBlendshapeSolver` turns it into ARKit weights against the model's rig, so no separate solve had to be written. The worker solves skin only, on the CPU, with the network on the GPU through TensorRT.
+- **Head rotation is a parity gap.** The hosted function answers 55 channels (52 ARKit plus head roll, pitch and yaw); the SDK has no head rotation, so those three hold 0 on our lane.
+- **Variant:** the regression model (`Audio2Face-3D-v2.3.1-James`), chosen on the SDK's documented behavior (stateless, any frame rate, one explicit emotion per call) rather than a measured comparison with the v3.0 diffusion model, which needs the GPU the deploy brings.
+- **Region:** europe-west4, not us-central1, so it never competes with the protected TRELLIS L4. The weights stay in the us-central1 bucket, read once per cold start across regions.
+
 
 ## What it is
 
