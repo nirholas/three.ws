@@ -201,6 +201,24 @@ empty list, which is indistinguishable from "not there yet" on purpose. Crumbs
 expire after five minutes, and they only ever hold what the response itself
 carries moments later, so a trace id grants no access to anything.
 
+### When the model will not show
+
+The result viewer is watched by `src/forge-viewer/viewer-guard.js`, so it never
+leaves a blank canvas or a skeleton that runs forever. When the lighter
+delivery file fails, it silently tries the full-resolution original once. When
+that fails too, it probes the file and says what actually went wrong: the file
+is not there, it is not a 3D model, it is corrupt or cut short, a decoder could
+not run, the WebGL context was lost, or the device has no WebGL. Each message
+offers a retry and the GLB download where they can help, with the preview
+still behind it.
+
+The finished-model moments wait for the same answer. `whenModelShown(viewer)`
+resolves true only once the model has loaded and passed the truncation check,
+and Forge sends `tws:feature-done` only then. That event drives the
+first-creation confetti and card (`public/forge-celebrate.js`) and the "what
+now?" card (`public/feature-discovery.js`), so a model that fails to load gets
+the failure message, never a celebration over it.
+
 ### Keyboard and screen readers on the result
 
 The finished model can be inspected without a mouse. Logic:
