@@ -14,7 +14,7 @@ It ships as an option first. With `WALLET_KMS_KEY` set and `WALLET_KMS_WRITES` l
 - A leaked env file, Cloud Run env export or `.env.local`. `WALLET_ENCRYPTION_KEY` opens nothing sealed under KMS.
 - Both leaked together. Neither half can unwrap a data key; only an authenticated KMS call can.
 - A row rewritten by someone with database write access to name a key they control. An envelope opens only when it names `WALLET_KMS_KEY` or a key listed in `WALLET_KMS_KEY_PREVIOUS`.
-- Silent bulk theft. Every unwrap is an IAM-checked call recorded in Cloud Audit Logs (data-access logging for `cloudkms.googleapis.com`, enabled on project `three-ws` 2026-12-02 by the setup script), and access ends the moment a binding is removed.
+- Silent bulk theft. Every unwrap is an IAM-checked call recorded in Cloud Audit Logs (data-access logging for `cloudkms.googleapis.com`, enabled on project `aerial-vehicle-466722-p5`), and access ends the moment a binding is removed.
 
 **Not closed, and what limits it:**
 - **A compromised running service** (code execution inside the API or sniper) can still ask KMS to unwrap, because it is the identity KMS trusts, and nothing in the application stops it from signing whatever it likes. What KMS changes is the shape of that theft: the attacker has to keep the service compromised while unwrapping, every unwrap lands in the audit log, and removing the service account's binding ends it at once. Offline theft from a copied dump is no longer possible.
@@ -27,19 +27,19 @@ It ships as an option first. With `WALLET_KMS_KEY` set and `WALLET_KMS_WRITES` l
 
 ## The key
 
-    WALLET_KMS_KEY=projects/three-ws/locations/us-central1/keyRings/wallet-custody/cryptoKeys/secret-box
+    WALLET_KMS_KEY=projects/aerial-vehicle-466722-p5/locations/us-central1/keyRings/wallet-custody/cryptoKeys/secret-box
 
-- HSM protection level. Symmetric encryption, automatic rotation every 90 days.
+- HSM protection level. Symmetric encryption, automatic rotation every 90 days (next 2027-03-08).
 - Destroy hold of 120 days, the maximum. A scheduled destroy of a version can be cancelled for four months before any wallet sealed under it is lost.
-- **2026-12-07: project `three-ws` lost billing and production moved back to `aerial-vehicle-466722-p5`.** Its keys are unreachable until that project is linked to a billing account again, and keys cannot be exported. No secret-box record is sealed under it; the x402 backup copies and the unsold vanity inventory are. Recovery steps: [gcp-project-migration.md](gcp-project-migration.md#what-is-still-stranded-in-three-ws). New keys go in `aerial-vehicle-466722-p5`.
-- Lives in project `three-ws`, not `aerial-vehicle-466722-p5`. The old project's billing account refuses Vertex calls (seen 2026-11-28), and production must not depend on that account for wallet access. KMS IAM is cross-project, so services in the old project use the key directly.
+- Created 2026-12-08 in `aerial-vehicle-466722-p5`, the project production serves from. The first key (`projects/three-ws/.../secret-box`, created 2026-12-02) became unreachable on 2026-12-07 when project `three-ws` lost billing; keys cannot be exported. No secret-box record was ever sealed under it, so nothing was lost. The x402 backup copies and the unsold vanity inventory sealed under that project's other keys are still stranded. Recovery steps: [gcp-project-migration.md](gcp-project-migration.md#what-is-still-stranded-in-three-ws).
+- Keep the key in the project whose billing production already depends on. A wallet sealed under a key in a project that loses billing cannot sign until billing returns, which is why the re-seal of existing rows (rollout step 6) stays owner-gated: it removes the last env-key copy of each secret.
+- KMS data-access audit logs (`DATA_READ`, `DATA_WRITE` for `cloudkms.googleapis.com`) are on in `aerial-vehicle-466722-p5`, so every unwrap is recorded.
 
 `roles/cloudkms.cryptoKeyEncrypterDecrypter` is granted to exactly these identities:
 
 - `three-ws@aerial-vehicle-466722-p5.iam.gserviceaccount.com`: the production API `three-ws-api`.
 - `agent-sniper-sa@aerial-vehicle-466722-p5.iam.gserviceaccount.com`: the sniper worker, which signs with agent wallets.
-- `three-ws@three-ws.iam.gserviceaccount.com`: the API in the new project.
-- `user:nich@three.ws`: the operator running the re-seal CLI.
+- `user:nich@sperax.io`: the operator running the re-seal and custody CLIs.
 
 **Which identity calls KMS.** secret-box calls KMS as the service's runtime service account, read from the Cloud Run metadata server ([api/_lib/gcp-auth.js](../../api/_lib/gcp-auth.js) `getRuntimeAccessToken`), and never through `GCP_SERVICE_ACCOUNT_JSON`. `three-ws-api` carries that variable (the exported `vercel-inference@` key from secret `gcp-vercel-inference-sa-key`) and every other GCP client in the API uses it, so without this rule the API's wallet KMS calls would run as `vercel-inference@`, which holds no binding here, and every write and read would fail with a 403. Granting that account instead would put a long-lived key file in the env back in front of the wallets, which is the exact exposure this change removes. Operator CLIs are the one exception: they call as the operator's gcloud login.
 
@@ -116,7 +116,7 @@ The wallet hub tab ([src/agent-wallet-hub/tabs/keyseal.js](../../src/agent-walle
 
 The order matters. Code older than this change cannot read `kms1:` rows, so no service gets `WALLET_KMS_KEY` before it runs this code. Steps 1 to 4 are the opt-in phase and leave every existing row and every default write exactly as they were. Steps 5 to 7 are the full switchover, for later.
 
-1. **Key and IAM** (done 2026-12-02): `scripts/gcp/wallet-kms-setup.sh` with the identities above.
+1. **Key and IAM** (done 2026-12-02 in `three-ws`, re-done 2026-12-08 in `aerial-vehicle-466722-p5`): `scripts/gcp/wallet-kms-setup.sh` with the identities above.
 
 2. **Deploy the code everywhere that reads these columns.** Each deploy is owner-gated.
 
@@ -125,7 +125,7 @@ The order matters. Code older than this change cannot read `kms1:` rows, so no s
 
 3. **Give every reader the key, the API last.** Config-only updates are pre-approved. `--update-env-vars` keeps the rest of the env. With `WALLET_KMS_WRITES` unset this only lets the services open KMS envelopes and lets owners opt in; default writes stay on the env key.
 
-       K=projects/three-ws/locations/us-central1/keyRings/wallet-custody/cryptoKeys/secret-box
+       K=projects/aerial-vehicle-466722-p5/locations/us-central1/keyRings/wallet-custody/cryptoKeys/secret-box
        gcloud run services update agent-sniper --region us-central1 --project aerial-vehicle-466722-p5 --account nich@sperax.io --update-env-vars WALLET_KMS_KEY=$K
        gcloud run services update three-ws-api --region us-central1 --project aerial-vehicle-466722-p5 --account nich@sperax.io --update-env-vars WALLET_KMS_KEY=$K
 
@@ -141,7 +141,7 @@ The order matters. Code older than this change cannot read `kms1:` rows, so no s
        export DATABASE_URL="$(node scripts/read-service-env.mjs '^DATABASE_URL$' --raw)"
        export WALLET_ENCRYPTION_KEY="$(node scripts/read-service-env.mjs '^WALLET_ENCRYPTION_KEY$' --raw)"
        export JWT_SECRET="$(node scripts/read-service-env.mjs '^JWT_SECRET$' --raw)"
-       export KMS_GCLOUD_ACCOUNT=nich@three.ws
+       export KMS_GCLOUD_ACCOUNT=nich@sperax.io
        RESEAL_NEW_KMS_KEY=$K node scripts/reseal-custodial-wallets.mjs            # dry run
        RESEAL_NEW_KMS_KEY=$K node scripts/reseal-custodial-wallets.mjs --apply --hold-mismatched   # owner-gated
 
@@ -229,7 +229,7 @@ The order matters. Code older than this change cannot read `kms1:` rows, so no s
 
 ## Operator CLIs
 
-Every CLI that opens custodial secrets (`reseal-custodial-wallets.mjs`, `audit-custodial-key-health.mjs`, `rekey-stale-launch-wallets.mjs`) installs a gcloud access token for KMS when `WALLET_KMS_KEY` or `WALLET_KMS_KEY_PREVIOUS` is set ([scripts/lib/operator-kms-token.mjs](../../scripts/lib/operator-kms-token.mjs)). Set `KMS_GCLOUD_ACCOUNT=nich@three.ws` (the operator holding decrypt on the key); without the KMS variables a CLI cannot open `kms1:` rows, and the custody audit refuses to run rather than call every wallet lost. `vanity-kms-rotate.mjs` and `x402-wallet-custody.mjs --rotate-backup` call KMS as the operator's gcloud login and need no KMS variables.
+Every CLI that opens custodial secrets (`reseal-custodial-wallets.mjs`, `audit-custodial-key-health.mjs`, `rekey-stale-launch-wallets.mjs`) installs a gcloud access token for KMS when `WALLET_KMS_KEY` or `WALLET_KMS_KEY_PREVIOUS` is set ([scripts/lib/operator-kms-token.mjs](../../scripts/lib/operator-kms-token.mjs)). Set `KMS_GCLOUD_ACCOUNT=nich@sperax.io` (the operator holding decrypt on the key); without the KMS variables a CLI cannot open `kms1:` rows, and the custody audit refuses to run rather than call every wallet lost. `vanity-kms-rotate.mjs` and `x402-wallet-custody.mjs --rotate-backup` call KMS as the operator's gcloud login and need no KMS variables.
 
 ## Known limits
 

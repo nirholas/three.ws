@@ -16,13 +16,14 @@
 # Idempotent: safe to re-run. Full runbook: docs/ops/wallet-kms.md.
 #
 # Usage:
-#   ACCOUNT=nich@three.ws \
-#   RUNTIME_SAS="three-ws@aerial-vehicle-466722-p5.iam.gserviceaccount.com agent-sniper-sa@aerial-vehicle-466722-p5.iam.gserviceaccount.com three-ws@three-ws.iam.gserviceaccount.com" \
-#   OPERATORS="user:nich@three.ws" \
+#   ACCOUNT=nich@sperax.io \
+#   RUNTIME_SAS="three-ws@aerial-vehicle-466722-p5.iam.gserviceaccount.com agent-sniper-sa@aerial-vehicle-466722-p5.iam.gserviceaccount.com" \
+#   OPERATORS="user:nich@sperax.io" \
 #   ./scripts/gcp/wallet-kms-setup.sh
 #
 # Env:
-#   PROJECT_ID   default three-ws (the project that holds the key)
+#   PROJECT_ID   default aerial-vehicle-466722-p5 (the project production serves
+#                from; keep the key where production billing already lives)
 #   ACCOUNT      gcloud account that administers PROJECT_ID (optional)
 #   LOCATION     default us-central1
 #   KEYRING      default wallet-custody
@@ -35,7 +36,7 @@
 
 set -euo pipefail
 
-PROJECT_ID="${PROJECT_ID:-three-ws}"
+PROJECT_ID="${PROJECT_ID:-aerial-vehicle-466722-p5}"
 LOCATION="${LOCATION:-us-central1}"
 KEYRING="${KEYRING:-wallet-custody}"
 KEY="${KEY:-secret-box}"
