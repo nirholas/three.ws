@@ -663,10 +663,27 @@ export class AgentAvatar {
 	}
 
 	_playAmClip(am, clipName, duration, prevName) {
-		const prev = prevName ?? am.currentName;
+		// One gesture at a time owns the return: a newer gesture cancels the older
+		// one's timer, so the older timer can never cut the newer gesture short.
+		clearTimeout(this._playAmClipTimer);
+		this._playAmClipTimer = null;
+		const current = prevName ?? am.currentName;
+		// A gesture landing while an earlier one is still up returns to what the
+		// earlier one interrupted, never to the earlier gesture itself: gesture
+		// clips are one-shots, and returning into one plays it out once and leaves
+		// the body frozen on its last frame with nothing running.
+		const prev = this._gestureReturn && this._gestureReturn.clip === current ? this._gestureReturn.prev : current;
+		this._gestureReturn = null;
 		am.play(clipName);
-		if (prev && am.isLoaded(prev)) {
-			this._playAmClipTimer = setTimeout(() => am.crossfadeTo(prev, 0.4), duration * 1000);
+		if (prev && prev !== clipName && am.isLoaded(prev)) {
+			this._gestureReturn = { clip: clipName, prev };
+			this._playAmClipTimer = setTimeout(() => {
+				this._playAmClipTimer = null;
+				this._gestureReturn = null;
+				// Return only while the gesture still holds the body: a clip something
+				// else started meanwhile (a new state, the host page) stays.
+				if (am.currentName === clipName) am.crossfadeTo(prev, 0.4);
+			}, duration * 1000);
 		}
 	}
 
