@@ -134,7 +134,8 @@ Each page's server-rendered head carries `twitter:card=summary_large_image` and 
 
 | Page | `og:image` / `twitter:image` | Rendered by |
 |---|---|---|
-| `/m/:id` and `/forge/share/:id` | `/api/render/glb?glbUrl=<model>&width=1200&height=630`, a render of the GLB | `server/creation-head.mjs`, `api/forge-share.js` |
+| `/m/:id` | `/api/render/glb?glbUrl=<model>&width=1200&height=630`, a render of the GLB | `server/creation-head.mjs` |
+| `/forge/share/:id` | `/api/forge-og?id=<id>`, a small 1200x630 JPEG render of the model that falls back to its reference image, then to a designed text card, and never answers an error | `api/forge-share.js`, `api/forge-og.js` |
 | `/avatars/:id` | `/api/avatars/:id/og` | `api/avatar-detail-og.js`, which `vercel.json` serves to link-preview crawlers |
 | `/anatomy/:id` | `/api/anatomy-og?id=<id>`, the machine's isometric line drawing on a branded card | `server/anatomy-head.mjs`, `api/anatomy-og.js` |
 
