@@ -26,10 +26,12 @@
 // Response: { props: [...], next_cursor, stats } where next_cursor is null on
 //            the last page and stats ({ total, done, queued, spent_usdc,
 //            categories: {...}, latest_ts }) is sent with the first page only.
-// Each prop: { id, ts, prompt, category, tier, status, glb_url, novelty,
+// Each prop: { id, ts, prompt, category, tier, status, glb_url, thumb_url, novelty,
 //              cluster_id, price_usdc, payer, payer_short, payer_kind, tx_sig,
 //              explorer_url, viewer_url }. payer_kind is 'fresh' when a
 //              never-used wallet from the fresh-wallet workers lane bought it.
+//              thumb_url is the 512px WebP the thumbnail cron rendered from the
+//              GLB (api/_lib/forged-thumbs.js), or null until it has.
 //
 // Moderation: a prop an operator hides (scripts/forged-moderate.mjs) leaves
 // every view, every count and every cached page at once (api/_lib/forged-feed.js).
@@ -41,7 +43,7 @@ import { cacheGet, cacheSet } from './_lib/cache.js';
 import {
 	SORTS,
 	decodeFeedCursor,
-	ensureModerationColumns,
+	ensureFeedColumns,
 	feedGeneration,
 	forgedFeedStats,
 	listForgedProps,
@@ -74,6 +76,7 @@ function toProp(row) {
 		tier: row.tier,
 		status: row.status,
 		glb_url: glbUrl,
+		thumb_url: row.thumb_url ? normalizeStoredUrl(row.thumb_url) : null,
 		novelty: row.novelty != null ? Number(row.novelty) : null,
 		cluster_id: row.cluster_id,
 		price_usdc: priceUsdc,
@@ -130,7 +133,7 @@ export default async function handler(req, res) {
 			return json(res, 200, cached, { 'cache-control': `public, max-age=${FEED_TTL_S}` });
 		}
 
-		await ensureModerationColumns();
+		await ensureFeedColumns();
 		const { rows, nextCursor } = await listForgedProps({ sort, category, includeAll, q, after, limit });
 		const payload = { props: rows.map(toProp), next_cursor: nextCursor };
 		// Stats ride on the first page only; later pages are just more props.

@@ -15,6 +15,10 @@ const upgradeLegacyBatch = vi.fn(async () => ({ scanned: 0, upgraded: 0, failed:
 
 vi.mock('../api/_lib/cron-auth.js', () => ({ requireCron: () => true }));
 vi.mock('../api/_lib/forge-store.js', () => ({ forgeStoreEnabled: () => true }));
+const renderForgedThumbBatch = vi.fn(async () => ({ results: [], claimed: 0, rendered: 0, failed: 0, aborted: false }));
+vi.mock('../api/_lib/forged-thumbs.js', () => ({
+	renderForgedThumbBatch: (...a) => renderForgedThumbBatch(...a),
+}));
 vi.mock('../api/_lib/forge-thumbs.js', () => ({
 	coverage: async () => cov,
 	renderBatch: (...a) => renderBatch(...a),
@@ -43,7 +47,7 @@ function makeRes() {
 
 async function load(env) {
 	vi.resetModules();
-	for (const k of ['FORGE_THUMBNAIL_RENDER_BATCH', 'FORGE_THUMBNAIL_CONCURRENCY', 'FORGE_THUMBNAIL_UPGRADE_BATCH']) delete process.env[k];
+	for (const k of ['FORGE_THUMBNAIL_RENDER_BATCH', 'FORGE_THUMBNAIL_CONCURRENCY', 'FORGE_THUMBNAIL_UPGRADE_BATCH', 'FORGED_THUMBNAIL_RENDER_BATCH']) delete process.env[k];
 	Object.assign(process.env, env);
 	const mod = await import('../api/cron/forge-thumbnail-backfill.js');
 	return mod;
@@ -99,4 +103,14 @@ test('a render tick carries a deadline that ends inside maxDuration with room fo
 	const budget = mod.maxDuration * 1000;
 	expect(deadlineAt + mod.WORST_RENDER_MS).toBeLessThanOrEqual(after + budget);
 	expect(deadlineAt + mod.WORST_RENDER_MS).toBeGreaterThanOrEqual(before + budget);
+});
+
+test('the /forged prop share is clamped too, and shares the tick deadline', async () => {
+	renderForgedThumbBatch.mockClear();
+	const mod = await load({ FORGED_THUMBNAIL_RENDER_BATCH: '90' });
+	const before = Date.now();
+	await tick(mod);
+	const opts = renderForgedThumbBatch.mock.calls.at(-1)[0];
+	expect(opts.limit).toBe(mod.THUMB_BOUNDS.forgedBatch.max);
+	expect(opts.deadlineAt).toBeLessThanOrEqual(before + mod.maxDuration * 1000 - mod.WORST_RENDER_MS + 1000);
 });

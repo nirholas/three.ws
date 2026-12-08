@@ -12,6 +12,11 @@
 // The feed's cache keys carry a generation that a hide or unhide bumps, so no
 // cached page keeps serving a removed prop: the old keys are simply never read
 // again and expire on their own TTL.
+//
+// Thumbnails: the agents' props are geometry-first (no reference image), so
+// the thumbnail cron renders each GLB to a 512px WebP (api/_lib/forged-thumbs.js)
+// and stamps thumb_url. Cards show that image and load the 3D model only when
+// there is no image yet or the visitor opens it.
 
 import { sql } from './db.js';
 import { cacheGet, cacheSet } from './cache.js';
@@ -28,21 +33,37 @@ const GEN_TTL_S = 30 * 24 * 3600;
 
 let schemaReady = null;
 
-// hidden_at / hidden_reason are added once per warm container. The column check
-// comes first so a warm table is never touched by ALTER (which takes an
-// exclusive lock even when the column already exists). IF EXISTS on the table
-// keeps a fresh database, where the buying pipeline has not created it yet, on
-// the feed's normal empty path.
-export function ensureModerationColumns() {
+// Columns this layer adds to the buying pipeline's table: moderation
+// (hidden_at, hidden_reason) and the thumbnail ledger (thumb_url plus the
+// attempt count, lease and last error the render cron keeps per row).
+const FEED_COLUMNS = {
+	hidden_at: 'timestamptz',
+	hidden_reason: 'text',
+	thumb_url: 'text',
+	thumb_attempts: 'int NOT NULL DEFAULT 0',
+	thumb_claimed_at: 'timestamptz',
+	thumb_error: 'text',
+};
+
+// The columns are added once per warm container. The column check comes first
+// so a warm table is never touched by ALTER (which takes an exclusive lock even
+// when the column already exists). IF EXISTS on the table keeps a fresh
+// database, where the buying pipeline has not created it yet, on the feed's
+// normal empty path.
+export function ensureFeedColumns() {
 	if (!schemaReady) {
 		schemaReady = (async () => {
+			const names = Object.keys(FEED_COLUMNS);
 			const cols = await sql`
 				select column_name from information_schema.columns
-				where table_name = 'forge_autonomous_props' and column_name in ('hidden_at', 'hidden_reason')
+				where table_name = 'forge_autonomous_props' and column_name = any(${names}::text[])
 			`;
-			if (cols.length === 2) return;
-			await sql`ALTER TABLE IF EXISTS forge_autonomous_props ADD COLUMN IF NOT EXISTS hidden_at timestamptz`;
-			await sql`ALTER TABLE IF EXISTS forge_autonomous_props ADD COLUMN IF NOT EXISTS hidden_reason text`;
+			const have = new Set(cols.map((c) => c.column_name));
+			for (const name of names) {
+				if (have.has(name)) continue;
+				// Names and types come from FEED_COLUMNS above, never from input.
+				await sql(`ALTER TABLE IF EXISTS forge_autonomous_props ADD COLUMN IF NOT EXISTS ${name} ${FEED_COLUMNS[name]}`, []);
+			}
 		})().catch((err) => {
 			schemaReady = null;
 			throw err;
@@ -143,7 +164,7 @@ export async function listForgedProps({ sort = 'newest', category = null, includ
 	const parts = sortParts(sort, after);
 	const pattern = searchPattern(q);
 	const rows = await sql`
-		SELECT p.id, p.ts, p.prompt, p.category, p.tier, p.status, p.glb_url, p.novelty,
+		SELECT p.id, p.ts, p.prompt, p.category, p.tier, p.status, p.glb_url, p.thumb_url, p.novelty,
 		       p.cluster_id, p.tx_sig, p.payer, p.amount_atomic, ${parts.key} AS sort_key,
 		       CASE WHEN f.pubkey IS NOT NULL THEN 'fresh' ELSE 'agent' END AS payer_kind
 		FROM forge_autonomous_props p
@@ -192,7 +213,7 @@ export async function forgedFeedStats() {
 
 // Hide a prop from every public read. Returns false when no such prop exists.
 export async function hideForgedProp(id, reason) {
-	await ensureModerationColumns();
+	await ensureFeedColumns();
 	const rows = await sql`
 		UPDATE forge_autonomous_props
 		SET hidden_at = coalesce(hidden_at, now()), hidden_reason = ${String(reason || '').slice(0, 500) || null}
@@ -205,7 +226,7 @@ export async function hideForgedProp(id, reason) {
 }
 
 export async function unhideForgedProp(id) {
-	await ensureModerationColumns();
+	await ensureFeedColumns();
 	const rows = await sql`
 		UPDATE forge_autonomous_props SET hidden_at = NULL, hidden_reason = NULL
 		WHERE id = ${id}::bigint
@@ -217,7 +238,7 @@ export async function unhideForgedProp(id) {
 }
 
 export async function listHiddenForgedProps(limit = 100) {
-	await ensureModerationColumns();
+	await ensureFeedColumns();
 	return sql`
 		SELECT id, ts, prompt, category, hidden_at, hidden_reason
 		FROM forge_autonomous_props WHERE hidden_at IS NOT NULL

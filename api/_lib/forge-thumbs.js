@@ -197,15 +197,15 @@ export async function renderThumbnail({ id, glb_url: glbUrl }) {
 	return { id, key, url, bytes: webp.length, ms: Date.now() - t0, filled: updated.length > 0 };
 }
 
-// Drain `limit` claimed models, `concurrency` at a time, sharing one chromium
+// Drain claimed render jobs, `concurrency` at a time, sharing one chromium
 // instance. If the browser dies the batch ABORTS (rather than charging a retry
-// to every remaining good model) and refunds untouched claims — identical
-// failure semantics to the avatar backfill.
-// `deadlineAt` (epoch ms) bounds the batch in time: once it passes no new
-// render starts, the ones in flight finish, and every claim not reached gets
-// its attempt back. The cron sets it so a tick ends inside its maxDuration.
-export async function renderBatch({ limit = 8, concurrency = 2, deadlineAt = null, onResult } = {}) {
-	const jobs = await claimCreations(limit);
+// to every remaining good job) and refunds untouched claims: identical failure
+// semantics to the avatar backfill. `deadlineAt` (epoch ms) bounds the batch in
+// time: once it passes no new render starts, the ones in flight finish, and
+// every claim not reached gets its attempt back. Shared by the forge creations
+// backfill below and the /forged props backfill (api/_lib/forged-thumbs.js);
+// each passes its own render, fail and rollback for its own ledger.
+export async function drainRenderJobs({ jobs, concurrency = 2, deadlineAt = null, render, fail, rollback, onResult }) {
 	if (!jobs.length) return { claimed: 0, rendered: 0, failed: 0, aborted: false, deadline: false, results: [] };
 	let deadline = false;
 	const timeLeft = () => {
@@ -223,7 +223,7 @@ export async function renderBatch({ limit = 8, concurrency = 2, deadlineAt = nul
 		while (queue.length && !aborted && timeLeft()) {
 			const job = queue.shift();
 			try {
-				const r = await renderThumbnail(job);
+				const r = await render(job);
 				const ok = { id: job.id, status: 'done', ...r };
 				results.push(ok);
 				onResult?.(ok);
@@ -231,13 +231,13 @@ export async function renderBatch({ limit = 8, concurrency = 2, deadlineAt = nul
 				const msg = err?.message || 'render_failed';
 				if (isBrowserInfrastructureError(err)) {
 					aborted = msg;
-					await rollbackClaim(job.id);
+					await rollback(job.id);
 					const infra = { id: job.id, status: 'aborted', error: msg };
 					results.push(infra);
 					onResult?.(infra);
 					return;
 				}
-				await failClaim(job.id, msg);
+				await fail(job.id, msg);
 				const bad = { id: job.id, status: 'failed', error: msg };
 				results.push(bad);
 				onResult?.(bad);
@@ -248,7 +248,7 @@ export async function renderBatch({ limit = 8, concurrency = 2, deadlineAt = nul
 
 	// Untouched claims from an aborted or out-of-time batch must not keep their
 	// charged attempt.
-	for (const job of queue) await rollbackClaim(job.id);
+	for (const job of queue) await rollback(job.id);
 
 	return {
 		claimed: jobs.length,
@@ -258,6 +258,20 @@ export async function renderBatch({ limit = 8, concurrency = 2, deadlineAt = nul
 		deadline,
 		results,
 	};
+}
+
+// Drain `limit` claimed forge creations through drainRenderJobs.
+export async function renderBatch({ limit = 8, concurrency = 2, deadlineAt = null, onResult } = {}) {
+	const jobs = await claimCreations(limit);
+	return drainRenderJobs({
+		jobs,
+		concurrency,
+		deadlineAt,
+		render: renderThumbnail,
+		fail: failClaim,
+		rollback: rollbackClaim,
+		onResult,
+	});
 }
 
 // Heal rows that still point at the original 768² PNG: read the stored object,

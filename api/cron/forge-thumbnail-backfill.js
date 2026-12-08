@@ -21,6 +21,13 @@
 //   FORGE_THUMBNAIL_RENDER_BATCH      models rendered per tick (default 8, max 24)
 //   FORGE_THUMBNAIL_CONCURRENCY       parallel renders (default 2, max 3)
 //   FORGE_THUMBNAIL_UPGRADE_BATCH     legacy PNGs re-encoded per tick (default 25, max 100)
+//   FORGED_THUMBNAIL_RENDER_BATCH     /forged props rendered per tick (default 2, max 8)
+//
+// /forged props: every tick also renders a few of the agent-bought props in
+// forge_autonomous_props that have no thumbnail yet (api/_lib/forged-thumbs.js),
+// after the creations batch and inside the same deadline, so the gallery's
+// cards become lazy images instead of one live GLB download each. A small
+// fixed share per tick means a large creations backlog can never starve it.
 //
 // Bounds: the renders share the API container with live traffic, so the env
 // values are clamped (THUMB_BOUNDS) and a value that is not a number falls back
@@ -38,6 +45,7 @@ import { json, method, wrapCron } from '../_lib/http.js';
 import { logger } from '../_lib/usage.js';
 import { forgeStoreEnabled } from '../_lib/forge-store.js';
 import { renderBatch, coverage, upgradeLegacyBatch } from '../_lib/forge-thumbs.js';
+import { renderForgedThumbBatch } from '../_lib/forged-thumbs.js';
 import { requireCron } from '../_lib/cron-auth.js';
 import { backgroundOff } from '../_lib/forge-background-budget.js';
 
@@ -51,6 +59,7 @@ export const THUMB_BOUNDS = {
 	renderBatch: { min: 0, max: 24, fallback: 8 },
 	concurrency: { min: 1, max: 3, fallback: 2 },
 	upgradeBatch: { min: 0, max: 100, fallback: 25 },
+	forgedBatch: { min: 0, max: 8, fallback: 2 },
 };
 
 // Time left in maxDuration for the render that started just before the
@@ -70,6 +79,7 @@ function bounded(raw, { min, max, fallback }) {
 const RENDER_BATCH = bounded(process.env.FORGE_THUMBNAIL_RENDER_BATCH, THUMB_BOUNDS.renderBatch);
 const CONCURRENCY = bounded(process.env.FORGE_THUMBNAIL_CONCURRENCY, THUMB_BOUNDS.concurrency);
 const UPGRADE_BATCH = bounded(process.env.FORGE_THUMBNAIL_UPGRADE_BATCH, THUMB_BOUNDS.upgradeBatch);
+const FORGED_BATCH = bounded(process.env.FORGED_THUMBNAIL_RENDER_BATCH, THUMB_BOUNDS.forgedBatch);
 
 export default wrapCron(async (req, res) => {
 	const startedAt = Date.now();
@@ -91,6 +101,24 @@ export default wrapCron(async (req, res) => {
 		return json(res, 200, { ok: true, background: 'off', rendered: 0, note: 'FORGE_BACKGROUND is off: background renders are switched off' });
 	}
 
+	const deadlineAt = startedAt + maxDuration * 1000 - WORST_RENDER_MS;
+	// The /forged share of the tick. Never claims once the deadline has passed,
+	// and a failure here is logged and reported without failing the tick.
+	const runForged = async () => {
+		if (!FORGED_BATCH || Date.now() >= deadlineAt) return null;
+		try {
+			const r = await renderForgedThumbBatch({ limit: FORGED_BATCH, concurrency: 1, deadlineAt });
+			for (const x of r.results) {
+				if (x.status === 'done') log.info('forged_rendered', { id: x.id, bytes: x.bytes, ms: x.ms });
+				else if (x.status === 'failed') log.warn('forged_render_failed', { id: x.id, error: x.error });
+			}
+			return { claimed: r.claimed, rendered: r.rendered, failed: r.failed, aborted: r.aborted };
+		} catch (err) {
+			log.warn('forged_batch_failed', { message: err?.message });
+			return { error: err?.message || 'forged_batch_failed' };
+		}
+	};
+
 	const cov = await coverage();
 	if (dryRun) {
 		return json(res, 200, { ok: true, dry_run: true, coverage: cov, render_batch: RENDER_BATCH });
@@ -109,15 +137,17 @@ export default wrapCron(async (req, res) => {
 	const renderable = Math.max(0, cov.missing - (cov.exhausted || 0));
 	if (RENDER_BATCH === 0 || renderable === 0) {
 		const upgrade = await runUpgrade();
-		return json(res, 200, { ok: true, coverage: cov, rendered: 0, upgrade, note: 'nothing to render' });
+		const forged = await runForged();
+		return json(res, 200, { ok: true, coverage: cov, rendered: 0, upgrade, forged, note: 'nothing to render' });
 	}
 
 	let result;
 	try {
-		result = await renderBatch({ limit: RENDER_BATCH, concurrency: CONCURRENCY, deadlineAt: startedAt + maxDuration * 1000 - WORST_RENDER_MS });
+		result = await renderBatch({ limit: RENDER_BATCH, concurrency: CONCURRENCY, deadlineAt });
 	} catch (err) {
 		log.warn('render_batch_failed', { message: err?.message });
-		return json(res, 200, { ok: false, reason: `render_failed: ${err?.message}`, coverage: cov });
+		const forged = await runForged();
+		return json(res, 200, { ok: false, reason: `render_failed: ${err?.message}`, coverage: cov, forged });
 	}
 
 	for (const r of result.results) {
@@ -130,6 +160,7 @@ export default wrapCron(async (req, res) => {
 	// The exhausted ledger can count rows that have since been covered, so a
 	// render tick may claim nothing. Spend that tick on the upgrade instead.
 	const upgrade = result.claimed === 0 ? await runUpgrade() : null;
+	const forged = await runForged();
 
 	return json(res, 200, {
 		ok: true,
@@ -140,5 +171,6 @@ export default wrapCron(async (req, res) => {
 		aborted: result.aborted,
 		deadline: result.deadline,
 		upgrade,
+		forged,
 	});
 }, { maxDurationMs: maxDuration * 1000 });

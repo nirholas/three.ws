@@ -18,6 +18,10 @@ const upgradeLegacyBatch = vi.fn(async () => ({ scanned: 25, upgraded: 25, faile
 
 vi.mock('../api/_lib/cron-auth.js', () => ({ requireCron: () => true }));
 vi.mock('../api/_lib/forge-store.js', () => ({ forgeStoreEnabled: () => true }));
+const renderForgedThumbBatch = vi.fn(async () => ({ results: [], claimed: 0, rendered: 0, failed: 0, aborted: false }));
+vi.mock('../api/_lib/forged-thumbs.js', () => ({
+	renderForgedThumbBatch: (...a) => renderForgedThumbBatch(...a),
+}));
 vi.mock('../api/_lib/forge-thumbs.js', () => ({
 	coverage: async () => cov,
 	renderBatch: (...a) => renderBatch(...a),
@@ -53,6 +57,7 @@ async function tick() {
 }
 
 beforeEach(() => {
+	renderForgedThumbBatch.mockClear();
 	renderBatch.mockClear();
 	upgradeLegacyBatch.mockClear();
 });
@@ -81,4 +86,24 @@ test('a render tick that claims nothing runs the upgrade', async () => {
 	expect(renderBatch).toHaveBeenCalledTimes(1);
 	expect(upgradeLegacyBatch).toHaveBeenCalledTimes(1);
 	expect(res.body.upgrade).toMatchObject({ upgraded: 25 });
+});
+
+test('every tick also renders a share of the /forged props, after the creations batch', async () => {
+	cov = { total: 100, covered: 90, missing: 10, exhausted: 0 };
+	renderBatch.mockResolvedValueOnce({ results: [], claimed: 8, rendered: 8, failed: 0, aborted: null });
+	renderForgedThumbBatch.mockResolvedValueOnce({ results: [{ id: 7, status: 'done', bytes: 41000, ms: 3000 }], claimed: 2, rendered: 2, failed: 0, aborted: false });
+	const res = await tick();
+	expect(renderForgedThumbBatch).toHaveBeenCalledTimes(1);
+	expect(renderForgedThumbBatch.mock.calls[0][0]).toMatchObject({ limit: 2, concurrency: 1 });
+	expect(renderBatch.mock.invocationCallOrder[0]).toBeLessThan(renderForgedThumbBatch.mock.invocationCallOrder[0]);
+	expect(res.body.forged).toMatchObject({ claimed: 2, rendered: 2 });
+});
+
+test('the /forged share runs when the creations backlog is empty, and its failure does not fail the tick', async () => {
+	cov = { total: 100, covered: 100, missing: 0, exhausted: 0 };
+	renderForgedThumbBatch.mockRejectedValueOnce(new Error('db hiccup'));
+	const res = await tick();
+	expect(res.statusCode).toBe(200);
+	expect(res.body.ok).toBe(true);
+	expect(res.body.forged).toEqual({ error: 'db hiccup' });
 });
