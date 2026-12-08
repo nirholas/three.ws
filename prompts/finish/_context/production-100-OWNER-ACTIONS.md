@@ -11,7 +11,7 @@ on it; some resolve themselves as other work lands.
 
 ## Open rows
 
-Each row is a pointer: what the owner does, and where the full record lives. The full text and re-measurement history of every row is in the history parts [production-100-OWNER-ACTIONS-HISTORY-1.md](production-100-OWNER-ACTIONS-HISTORY-1.md), [production-100-OWNER-ACTIONS-HISTORY-2.md](production-100-OWNER-ACTIONS-HISTORY-2.md), [production-100-OWNER-ACTIONS-HISTORY-3.md](production-100-OWNER-ACTIONS-HISTORY-3.md), [production-100-OWNER-ACTIONS-HISTORY-4.md](production-100-OWNER-ACTIONS-HISTORY-4.md), [production-100-OWNER-ACTIONS-HISTORY-5.md](production-100-OWNER-ACTIONS-HISTORY-5.md) (the sweep notes that used to sit in this heading are in [production-100-OWNER-ACTIONS-HISTORY-1.md](production-100-OWNER-ACTIONS-HISTORY-1.md#sweep-notes)). Row numbers are stable: code and runbooks cite them.
+Each row is a pointer: what the owner does, and where the full record lives. The full text and re-measurement history of every row is in history parts [1](production-100-OWNER-ACTIONS-HISTORY-1.md), [2](production-100-OWNER-ACTIONS-HISTORY-2.md), [3](production-100-OWNER-ACTIONS-HISTORY-3.md), [4](production-100-OWNER-ACTIONS-HISTORY-4.md) and [5](production-100-OWNER-ACTIONS-HISTORY-5.md) (the sweep notes once in this heading are in [part 1](production-100-OWNER-ACTIONS-HISTORY-1.md#sweep-notes)). Row numbers are stable: code and runbooks cite them.
 
 | # | Action | Size | Unblocks | Detail lives in |
 |---|---|---|---|---|
@@ -116,6 +116,7 @@ Each row is a pointer: what the owner does, and where the full record lives. The
 | 103 | **Ship photo-prep fallbacks, rebuild rembg** 2026-12-08, order 123. [record](production-100-OWNER-ACTIONS-HISTORY-5.md#row-103). | push, deploy, login, build, config | Removal never dead-ends a run | [123](../../awaiting-owner/123-forge-hardening-23-background-removal-photo-prep.md) |
 | 104 | **Deploy the texture worker, then prove a retexture** 2026-12-08, order 136. [record](production-100-OWNER-ACTIONS-HISTORY-5.md#row-104). | login, one deploy script | Magic Brush and retexture live | [136](../../awaiting-owner/136-forge-hardening-36-texture-lanes.md) |
 | 105 | **Ship the paged /forged gallery with thumbnails** 2026-12-08, order 145. [record](production-100-OWNER-ACTIONS-HISTORY-5.md#row-105). | push, deploy | All 410 props reachable; cards load images, not GLBs | [145](../../awaiting-owner/145-forge-hardening-45-community-gallery.md) |
+| 106 | **Turn on Save to OneDrive** 2026-12-08, order 140. [record](production-100-OWNER-ACTIONS-HISTORY-5.md#row-106). | Entra app, config | OneDrive pick and save in Forge | [140](../../awaiting-owner/140-forge-hardening-40-office-and-engine-exports.md) |
 
 The notes that used to follow these rows (2026-09-01 and 2026-09-02) are in [production-100-OWNER-ACTIONS-HISTORY-1.md](production-100-OWNER-ACTIONS-HISTORY-1.md#sweep-notes).
 
