@@ -3093,19 +3093,14 @@ async function startRigJob(req, res) {
 				providerName = 'replicate';
 			}
 		} catch {
-			return unconfigured(res);
+			// No Replicate token: there is no Replicate rigger either, which is
+			// the rig_unconfigured answer below, not text-to-3D's own 503.
 		}
 	}
 
 	// Rigging stays dormant until a rerig lane is configured, surface a clean
 	// 501 rather than a generic provider error so callers can branch on it.
-	if (!provider) {
-		return json(res, 501, {
-			error: 'rig_unconfigured',
-			message:
-				'Auto-rigging is not configured on this deployment (set GCP_RECONSTRUCTION_URL + GCP_RECONSTRUCTION_KEY, or REPLICATE_RERIG_MODEL).',
-		});
-	}
+	if (!provider) return rigUnconfigured(res);
 
 	// Rigging runs on platform-paid GCP/Replicate capacity, so it needs the same
 	// breakers as /api/forge?action=rig and the paid reconstruction lanes: the
@@ -3180,9 +3175,7 @@ async function startRigJob(req, res) {
 			eta_seconds: typeof job.eta === 'number' ? job.eta : null,
 		});
 	} catch (err) {
-		if (err?.code === 'mode_unconfigured') {
-			return json(res, 501, { error: 'rig_unconfigured', message: err.message });
-		}
+		if (err?.code === 'mode_unconfigured') return rigUnconfigured(res);
 		if (err?.code === 'rate_limited' || err?.providerStatus === 429) {
 			// The rigger turned the job away, so this call does not count: the 429
 			// hands the hourly slot back (refundUnlessServed).
@@ -3202,6 +3195,19 @@ async function startRigJob(req, res) {
 // The lane id the health report gives the rig worker (EDITING_WORKERS in
 // api/_lib/forge-health.js), so both read and write the same pause.
 const RIG_LANE_ID = 'rig';
+
+// No rig worker on this deployment (no GCP_UNIRIG_URL and no Replicate
+// rigger). Nothing a caller does changes that, so it offers no retry and names
+// no setting; the 501 hands the allowance back like every refusal.
+function rigUnconfigured(res) {
+	return json(res, 501, {
+		error: 'rig_unconfigured',
+		title: 'Auto-rig is switched off',
+		message:
+			'Auto-rig is switched off on this deployment: no rig worker is configured, so trying again will not help. Your model is unchanged and this did not count against your rig allowance.',
+		retryable: false,
+	});
+}
 
 function rigOffline(res) {
 	return json(res, 503, {
